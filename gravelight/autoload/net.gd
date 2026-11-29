@@ -60,6 +60,10 @@ var slots: int = 0
 var my_name: String = "Player"
 ## UPDATE 22: the local identity, cached for offline reads (Net.identity).
 var _local_identity: Dictionary = {}
+## UPDATE 22 (T-298): the identities Net.identity() had to build (bots, companions, a human who sent none yet), by
+## "pid:survivor". Building one reads two data files and sanitizes; the HUD asks every frame. Cleared whenever the
+## roster changes, the profile is saved, or send_identity() runs.
+var _identity_cache: Dictionary = {}
 ## Client: the token that proves "I was here" when rejoining after a drop (LobbyService keeps it).
 var session_token: String = ""
 ## Makes the WebRTC signaling channel for a lobby (LobbyService sets it: Supabase or the mock relay).
@@ -96,6 +100,7 @@ func _ready() -> void:
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(_on_connection_failed)
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
+	roster_changed.connect(invalidate_identity)   # UPDATE 22 (T-298): Net.identity()'s cache follows the roster
 
 
 func cfg() -> Dictionary:
@@ -681,6 +686,7 @@ func _expire_drop(pid: int) -> void:
 	if bool(d.get("bot", false)):
 		(roster[pid] as Dictionary)["away"] = false
 		(roster[pid] as Dictionary)["name"] = "Bot"
+		(roster[pid] as Dictionary)["identity"] = PlayerIdentity.bot_identity(pid, String(character_of(pid)))   # T-298: the player is gone for good
 	else:
 		roster.erase(pid)
 		if session != null:
@@ -716,7 +722,7 @@ func send_kits() -> void:
 ## UPDATE 22 (T-297, MULTIPLAYER_PROGRESSION.md section 5): sends this peer's identity again after it changed in
 ## the lobby (Customize, the card editor). The host sanitizes it, keeps it in the roster and shares it.
 func send_identity() -> void:
-	_local_identity = {}
+	invalidate_identity()
 	if is_host():
 		if roster.has(1):
 			(roster[1] as Dictionary)["identity"] = PlayerIdentity.sanitize(PlayerIdentity.build_local())
@@ -727,6 +733,9 @@ func send_identity() -> void:
 
 ## Everyone's way to read a player's identity (UPDATE 22): online, the sanitized roster copy; offline, the local
 ## profile for you and the bot set for bots and companions. Never read ProfileSave for another player.
+## Cheap enough for every frame (T-298): online a roster lookup; anything that has to be built (a bot's card, the
+## default, the local profile's offline) is cached until the roster changes or the profile is saved. The returned
+## dictionary is shared: read it, never change it.
 func identity(pid: int) -> Dictionary:
 	if is_online():
 		var r: Dictionary = roster.get(pid, {})
@@ -734,18 +743,30 @@ func identity(pid: int) -> Dictionary:
 		if d is Dictionary and not (d as Dictionary).is_empty():
 			return d
 		if bool(r.get("bot", false)) or r.is_empty():
-			return PlayerIdentity.bot_identity(pid, String(character_of(pid)))
-		return PlayerIdentity.default_identity()
+			return _cached_bot_identity(pid)
+		if not _identity_cache.has("default"):
+			_identity_cache["default"] = PlayerIdentity.default_identity()
+		return _identity_cache["default"]
 	if pid == local_player_id() and not GameState.is_bot(pid):
 		if _local_identity.is_empty():
 			_local_identity = PlayerIdentity.sanitize(PlayerIdentity.build_local())
 		return _local_identity
-	return PlayerIdentity.bot_identity(pid, String(character_of(pid)))
+	return _cached_bot_identity(pid)
 
 
-## The local identity cache (offline reads); cleared on send_identity() and whenever the profile is saved.
+func _cached_bot_identity(pid: int) -> Dictionary:
+	var survivor: String = String(character_of(pid))
+	var key: String = "%d:%s" % [pid, survivor]
+	if not _identity_cache.has(key):
+		_identity_cache[key] = PlayerIdentity.bot_identity(pid, survivor)
+	return _identity_cache[key]
+
+
+## The identity caches (the local one for offline reads, the built ones); cleared on send_identity(), on every
+## roster change and whenever the profile is saved.
 func invalidate_identity() -> void:
 	_local_identity = {}
+	_identity_cache.clear()
 
 
 func _on_connection_failed() -> void:
@@ -816,6 +837,7 @@ func _rpc_hello(character: String, egg_slot: bool, token: String = "", pname: St
 ## Host: a dropped client is back within the grace (T-138): same pid, same survivor, same body. Its bot (if any)
 ## hands the body back; the client loads the running match and the session resyncs it (NetMatch.resync_peer).
 func _rejoin_peer(peer: int, pid: int, pname: String) -> void:
+	pname = PlayerIdentity.clean_name(pname) if pname != "" else ""   # UPDATE 22 (T-298): word-filtered here too
 	var d: Dictionary = _dropped.get(pid, {})
 	_dropped.erase(pid)
 	_peer_pid[peer] = pid
