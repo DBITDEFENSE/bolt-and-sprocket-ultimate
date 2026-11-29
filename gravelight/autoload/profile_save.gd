@@ -5,7 +5,7 @@ extends Node
 ## when the match ends (game over, quitting to the menu, or restarting), so the game-over screen can show it.
 
 const PATH: String = "user://gravelight_profile.json"
-const CURRENT_VERSION: int = 3
+const CURRENT_VERSION: int = 4   # v4: UPDATE 22 (T-297, docs/gravelight/MULTIPLAYER_PROGRESSION.md section 4)
 const LOCAL_PLAYER: int = 1   # solo player id; in co-op the local id comes from Net (local_id())
 
 var profile: Dictionary = {}
@@ -80,6 +80,32 @@ static func new_profile() -> Dictionary:
 		"challenge_career": {},
 		"challenges_done": [],
 		"muster": _default_muster(),
+	}.merged(v4_defaults())
+
+
+## UPDATE 22 (T-297): the keys profile v4 adds, with their defaults (MULTIPLAYER_PROGRESSION.md section 4). Pure.
+static func v4_defaults() -> Dictionary:
+	var outfits: Dictionary = {}
+	for c: String in ["dutch", "peg", "deacon", "wren"]:
+		outfits[c] = "default"
+	return {
+		"card": {"title": "", "tag": "", "showcase": ["", "", ""], "favorite": ""},
+		"outfits": outfits,
+		"weapon_cosmetics": {},
+		"gestures": ["gesture_salute", "gesture_thumbs_up", "gesture_point", "gesture_wave"],
+		"chalk": "chalk_kilroy",
+		"quick_chat": ["qc_on_me", "qc_need_help", "qc_thanks", "qc_reviving", "qc_low_ammo", "qc_open_door", "qc_power", "qc_follow"],
+		"medals": {},
+		"veteran_xp": 0,
+		"tokens": {"available": 0, "spent": []},
+		"deployment": {"id": "", "xp": 0, "claimed": []},
+		"map_mastery": {},
+		"weapon_xp": {},
+		"weapon_challenges": {},
+		"challenge_board": {"daily": {"key": "", "progress": {}, "done": []}, "weekly": {"key": "", "progress": {}, "done": []},
+			"squad": {}, "career": {}, "sealed_done": []},
+		"recent_squad": [],
+		"records_opt_in": false,
 	}
 
 
@@ -109,6 +135,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 		data = _migrate_to_2(data)
 	if int(data.get("version", 0)) < 3:
 		data = _migrate_to_3(data)
+	if int(data.get("version", 0)) < 4:
+		data = _migrate_to_4(data)
 	return data
 
 
@@ -141,6 +169,22 @@ static func _migrate_to_3(data: Dictionary) -> Dictionary:
 			m[c] = {"pistol": "m1911", "habits": []}
 	data["muster"] = m
 	data["version"] = 3
+	return data
+
+
+## v4 (UPDATE 22, T-297): the squad keys (card, outfits, weapon cosmetics, gestures, chalk, quick chat, medals,
+## Veteran XP, tokens, the Deployment, map mastery, weapon XP, the challenge board, recent squadmates). Append-only:
+## a key that exists is never touched, so nothing a v3 profile holds is lost (test_profile_v4 with a real v3 fixture).
+static func _migrate_to_4(data: Dictionary) -> Dictionary:
+	var defs: Dictionary = v4_defaults()
+	for k: String in defs.keys():
+		if not data.has(k):
+			data[k] = defs[k]
+		elif defs[k] is Dictionary and data[k] is Dictionary:
+			for sk: Variant in (defs[k] as Dictionary).keys():
+				if not (data[k] as Dictionary).has(sk):
+					data[k][sk] = defs[k][sk]
+	data["version"] = 4
 	return data
 
 
@@ -196,6 +240,7 @@ func save_profile() -> void:
 	f.store_string(JSON.stringify(profile, "  "))
 	f.close()
 	DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(path))
+	Net.invalidate_identity()   # UPDATE 22: the next Net.identity(local) read rebuilds from the saved profile
 
 
 func _ensure_shape() -> void:

@@ -1,0 +1,4 @@
+{
+  "_doc": "UPDATE 22 section 3: weapon challenge camos (kind challenge) and class mastery camos (kind class_mastery). The kill camos (olive_drab..gold) and Nachtglas come from progression.json camos. Looks go through WeaponModels / the weapon shader only.",
+  "camo": []
+}
