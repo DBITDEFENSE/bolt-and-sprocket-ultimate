@@ -1,3 +1,17 @@
+# Morning report: 2026-11-29, later (smoother Use, NPCs walk about, parkour checked, MERGED)
+
+**Merged to master and pushed**, with the parkour work below.
+
+- **Holding F is easier**: you no longer have to stand on one spot and look exactly at the thing. Use reaches a bit
+  further (2.8 m, was 2.3), picks whatever is nearest your crosshair in a cone (wider when you are right next to it),
+  and once you start holding it stays locked on even if your aim drifts. The Mystery Crate works while looking
+  straight ahead. Still never through a wall.
+- **NPCs walk about**: the standing people you can talk to stroll a few steps round their spot, pause, look round,
+  and go back. They stop and turn to you when you come within 3 m, and hide when zombies come.
+- **Parkour checked**: an independent review found five bugs, all fixed: buying a wall gun through a thin wall,
+  co-op guests not getting trick-shot Scrip, being thrown off zip-line towers after a wall jump, a ladder grabbed
+  mid-air sending you back, and a wall run that could get stuck.
+
 # Morning report: 2026-11-29 (parkour, zip lines up, trick shots, quieter bots)
 
 **On branch `claude/parkour`, not merged yet: play it first** (see NEEDS_DEVIN). Headless only, nothing on your screen.

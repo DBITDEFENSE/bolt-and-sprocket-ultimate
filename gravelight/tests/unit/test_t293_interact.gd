@@ -161,6 +161,16 @@ func test_who_strolls() -> void:
 func test_a_stroll_stays_near_and_out_of_walls() -> void:
 	var was: int = GameState.phase
 	GameState.phase = GameState.Phase.PLAYING
+	# a world of its own: navmesh regions and bodies other tests leave in the shared world would refuse every goal
+	var vp: SubViewport = SubViewport.new()
+	vp.own_world_3d = true
+	vp.size = Vector2i(8, 8)
+	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child_autofree(vp)
+	var host_was: Node3D = _host
+	_host = Node3D.new()
+	vp.add_child(_host)
+	_box(Vector3(-20, -1, -20), Vector3(20, 0, 20))
 	var ep: ExtraPerson = ExtraPerson.new()
 	ep.cfg = {"bodies": [{"pose": "stand", "at": [6, 0, 6]}]}
 	_host.add_child(ep)
@@ -187,6 +197,7 @@ func test_a_stroll_stays_near_and_out_of_walls() -> void:
 	assert_gt(far, 0.5, "walked off the spot")
 	assert_lte(far, radius + 0.05, "and stayed within the radius")
 	GameState.phase = was
+	_host = host_was
 
 
 func test_not_through_a_thin_wall_at_a_wall_buy() -> void:
