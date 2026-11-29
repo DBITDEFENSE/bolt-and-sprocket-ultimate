@@ -283,8 +283,16 @@ func _kill_one(at: Vector3, rng_seed: int) -> Zombie:
 
 ## The same, retried with the next seeds until the death is one that pops the head (a head kill whose death clip is
 ## the head snap does not pop it; the clip is a roll).
+## T-292: each try starts from fresh Scrip and notes the kill count, so a caller measures only the try that popped
+## (a retried head-snap kill pays and signals too; which seed pops depends on the global RNG the earlier tests left).
+var _kills_before_pop: int = 0
+var _kill_count: int = 0
+
+
 func _kill_popping(at: Vector3, rng_seed: int) -> Zombie:
 	for k: int in 30:
+		Economy.reset([1])
+		_kills_before_pop = _kill_count
 		var z: Zombie = _kill_one(at, rng_seed + k * 101)
 		if bool(z.get("_head_popped")):
 			return z
@@ -295,13 +303,11 @@ func _kill_popping(at: Vector3, rng_seed: int) -> Zombie:
 func test_a_kill_pays_and_counts_in_its_frame_and_only_the_gore_follows() -> void:
 	GLSettings.values["gore"] = "low"   # severs without the blood spray (no Effects singletons needed)
 	var results: Dictionary = {}
-	var kills: Array = [0]
-	var count: Callable = func(_e: StringName, _l: StringName, _w: StringName, _b: int) -> void: kills[0] += 1
+	_kill_count = 0
+	var count: Callable = func(_e: StringName, _l: StringName, _w: StringName, _b: int) -> void: _kill_count += 1
 	GLBus.enemy_killed.connect(count)
 	for on: bool in [false, true]:
 		Zombie.t283_death = on
-		Economy.reset([1])
-		var killed0: int = kills[0]
 		var z: Zombie = _kill_popping(Vector3(2.0 if on else -2.0, 0, 0), 21)
 		assert_not_null(z, "a head-popping death found")
 		if z == null:
@@ -322,8 +328,8 @@ func test_a_kill_pays_and_counts_in_its_frame_and_only_the_gore_follows() -> voi
 			assert_true(z.is_severed("Head"), "and it does come off")
 		else:
 			assert_true(z.is_severed("Head"), "switched off: in the frame of the hit, as before")
-		results[on] = {"pay": pay, "kills": kills[0] - killed0}
-		assert_eq(kills[0] - killed0, 1, "the kill signal in the frame of the hit")
+		results[on] = {"pay": pay, "kills": _kill_count - _kills_before_pop}
+		assert_eq(_kill_count - _kills_before_pop, 1, "the kill signal in the frame of the hit")
 		z.queue_free()
 	assert_eq(results[true]["pay"], results[false]["pay"], "the same pay")
 	assert_eq(results[true]["kills"], results[false]["kills"], "the same count of kills")

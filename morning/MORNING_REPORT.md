@@ -1,3 +1,29 @@
+# Morning report: 2026-11-29 (parkour, zip lines up, trick shots, quieter bots)
+
+**On branch `claude/parkour`, not merged yet: play it first** (see NEEDS_DEVIN). Headless only, nothing on your screen.
+
+- **Wall run**: sprint-jump alongside a tall wall: you run on it for about a second, gun up, view tilted. Let go of
+  forward to drop off.
+- **Wall jump**: jump next to a wall in the air, or off a wall run: you kick away and keep your speed. Two per jump,
+  and never twice off the same wall, so you can't climb one wall.
+- **Mantle**: you climb ledges up to 2 m now (was 1.3). Sprint into a waist-high rail or crate and you vault it
+  without pressing jump, at full speed. Crouch in the air at speed and you slide out of the landing.
+- **Trick shots**: mid-air shots are accurate when aimed (hip fire in the air spreads less too). Bonus Scrip for kills
+  on a wall run (+30), on a zip line (+30), mid-vault (+20), in the air after a wall jump / wall run / slide-jump /
+  zip drop (+25), sliding (+10); x1.5 on a headshot. Shows as "+75  TRICK SHOT x3".
+- **Zip lines go up**: hold Use at the bottom post and the winch hauls you to the tower deck. Jump while riding to let
+  go mid-line. A ride up is only offered once the tower's area is open.
+- **No cheese**: a parkour landing on a roof, outside the map or in a locked area puts you back where you last stood.
+- **Bots talk less**: "window's open" at most twice a round from round 4 (45 s apart, only near you); fewer reload /
+  board / cover / chatter lines from round 4; the more bots, the longer the gap between lines. Downs, revives and
+  boss calls are unchanged.
+- Bots move exactly as before (parkour is for players only).
+
+Checks: script check clean; unit tests 2,727 of 2,728 at the last run, then one old flaky test fixed (final run below);
+smokes pass: ladders (every zip line ridden down and back up), movement feel x2, squads, interact, after-launch.
+
+---
+
 # Morning report: 2026-11-25/26 (tank view, explosions, rocket site, U-boats, frame rate, scarier zombies)
 
 **Seven jobs merged and pushed to master.** Nothing was shown on your screen: pictures came from software renders under
