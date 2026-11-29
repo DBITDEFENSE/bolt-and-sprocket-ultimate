@@ -5,6 +5,7 @@ extends Node
 ##       keys: max_health, revive_speed_mult, reload_time_mult, fire_rate_mult, unlimited_sprint, move_speed_mult,
 ##             sway_mult, ads_time_mult, head_damage_mult, weapon_slots, self_explosive_immune,
 ##             fall_damage_immune, slide_shockwave_damage, slide_shockwave_radius
+##   stat_max(player, key, default) -> float the largest value of `key` over the owned perks (T-294 climb_max_h)
 ##   has_perk(player, perk_id) -> bool
 ##   owned(player) -> Array
 ##   base_cap() -> int                        the match's tonic cap: perks.json "cap" (6), "classic_cap" (4) with Classic Rules
@@ -187,6 +188,18 @@ func stat(player: int, key: String, default: Variant) -> Variant:
 	if key == "move_speed_mult" and _active(player, "boost"):
 		value = float(value) * float(_boost_mult.get(player, 1.0))
 	return value
+
+
+## T-294: the largest value of a numeric effect over everything the player holds (stat() takes the last perk bought;
+## a climb height from Marathon Malt and Skyhook Sekt must keep the higher one whatever the order).
+func stat_max(player: int, key: String, default: float) -> float:
+	var best: float = default
+	var tiers_p: Dictionary = _tiers.get(player, {})
+	for perk_id: Variant in owned(player):
+		var effects: Dictionary = effects_for(StringName(perk_id), int(tiers_p.get(String(perk_id), 1)))
+		if effects.has(key):
+			best = maxf(best, float(effects[key]))
+	return best
 
 
 ## Ledger Lager III (T-141): the tip a Marke kill pays on top of the Marke bonus (UPDATE 09 contract C1/C6; 0 without it).
