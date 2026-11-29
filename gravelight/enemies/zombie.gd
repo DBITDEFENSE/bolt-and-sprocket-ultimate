@@ -4504,6 +4504,8 @@ func puppet_gone() -> void:
 ## A one-off presentation event from the host (boss attacks; severs and knockdown sides for the shared body).
 func puppet_fx(what: StringName, args: Array) -> void:
 	match what:
+		&"jetpack":
+			JetpackZombies.on_fx(self, args)   # T-295: the Duesenlaeufer's pack, flames, ring, slam, crash
 		&"sever":
 			if args.size() >= 2:
 				Net.applying = true
