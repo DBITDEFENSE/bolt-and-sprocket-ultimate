@@ -935,7 +935,7 @@ func _rpc_identity(d: Dictionary) -> void:
 	var pid: int = _sender_pid()
 	if not roster.has(pid):
 		return
-	var clean: Dictionary = PlayerIdentity.sanitize(d)
+	var clean: Dictionary = PlayerIdentity.sanitize_peer(d)   # T-298: (and no "bot" flag from a human)
 	if clean.is_empty():
 		return   # over the size cap: keep what we had
 	(roster[pid] as Dictionary)["identity"] = clean

@@ -136,7 +136,7 @@ static func sanitize(raw: Variant) -> Dictionary:
 	if JSON.stringify(src).length() > SIZE_CAP:
 		return {}
 	var d: Dictionary = default_identity()
-	d["tag"] = clean_tag(str(src.get("tag", "")))
+	d["tag"] = clean_tag(src["tag"] if src.get("tag", null) is String else "")   # T-298: a non-string tag is no tag
 	d["rank"] = clampi(_int(src.get("rank", 1), 1), 1, _max_rank())
 	d["prestige"] = clampi(_int(src.get("prestige", 0), 0), 0, _max_prestige())
 	d["veteran"] = clampi(_int(src.get("veteran", 0), 0), 0, VETERAN_MAX)
@@ -175,6 +175,14 @@ static func sanitize(raw: Variant) -> Dictionary:
 	d["quick_chat"] = _pick_list("quick_chat", src.get("quick_chat", null), QUICK_CHAT_MAX, d["quick_chat"])
 	if bool(src.get("bot", false)):
 		d["bot"] = true
+	return d
+
+
+## What the host runs on a blob a peer sent (T-298): sanitize(), and a human can never claim to be a bot (the "bot"
+## flag is only ever set by the host, in bot_identity()). {} (over the cap) stays {}.
+static func sanitize_peer(raw: Variant) -> Dictionary:
+	var d: Dictionary = sanitize(raw)
+	d.erase("bot")
 	return d
 
 
