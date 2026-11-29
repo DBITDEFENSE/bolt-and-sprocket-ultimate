@@ -485,6 +485,8 @@ func on_zombie_effect(pid: int, net_id: int, effect: StringName, a: float, b: fl
 	match effect:
 		&"ignite":
 			z.ignite(a, b, pid)
+		&"ignite_sp":   # T-297: a client's flamethrower burn that spreads (b = seconds + 1000 x hops)
+			z.ignite(a, clampf(fmod(b, 1000.0), 0.0, 12.0), pid, clampi(int(b / 1000.0), 0, 3))
 		&"frost":
 			z.apply_frost(a, b)
 		&"stagger":
