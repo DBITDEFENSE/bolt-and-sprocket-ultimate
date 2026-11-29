@@ -227,7 +227,9 @@ func _process(delta: float) -> void:
 			_state = MapState.current()
 			canvas.set_state(_state)
 		_apply_settings()
-	if InputMap.has_action(&"minimap_zoom") and Input.is_action_just_pressed(&"minimap_zoom") and visible:
+	# T-294: a pad button shared with Rocket Man's rocket jump (D-pad left by default) jumps instead while the perk is held
+	var rj_shared: bool = RocketJump.local_armed and InputMap.has_action(RocketJump.ACTION) and Input.is_action_just_pressed(RocketJump.ACTION)
+	if InputMap.has_action(&"minimap_zoom") and Input.is_action_just_pressed(&"minimap_zoom") and visible and not rj_shared:
 		zoom_level = (zoom_level + 1) % 3
 		GLSettings.values["minimap_zoom"] = zoom_level
 	if not visible or _state == null:

@@ -1,5 +1,5 @@
 {
-  "_doc": "Default bindings. Keys use Godot key names; pads use JoyButton/JoyAxis names.",
+  "_doc": "Default bindings. Keys use Godot key names; pads use JoyButton/JoyAxis names. T-294: rocket_jump (Rocket Man) is X and D-pad left; every pad button was taken, so it shares D-pad left with minimap_zoom, which yields to it while the perk is held (Minimap); both are rebindable in Settings > Controls.",
   "move_forward": {
     "key": "W",
     "pad_axis": "LEFT_Y-"
@@ -27,6 +27,10 @@
   "sprint": {
     "key": "Shift",
     "pad": "LEFT_STICK"
+  },
+  "rocket_jump": {
+    "key": "X",
+    "pad": "DPAD_LEFT"
   },
   "fire": {
     "mouse": "LEFT",

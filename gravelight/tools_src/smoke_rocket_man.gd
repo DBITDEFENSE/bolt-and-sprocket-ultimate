@@ -7,6 +7,9 @@ extends Node
 ##                 zombie 6.8 m off (past a frag's 6 m, inside Rocket Man's 7.5 m) is hit; another player's frag would
 ##                 not be boosted (the multipliers are the owner's)
 ##   tier IV       the launch's own blast leaves the holder untouched
+##   rocket jump   T-294: the buy shows the how-to with the bound key, the HUD shows the charge; a press launches the
+##                 holder (over 1.8 m up, a chain move), the take-off hurts and staggers a zombie at their feet and not
+##                 them, the charge is spent and recharges
 ## Prints "[rocket_man] ..." lines and "[rocket_man] RESULT: PASS/FAIL"; exit code 0/1.
 ##   godot --headless --audio-driver Dummy --path . res://gravelight/tools_src/smoke_rocket_man.tscn
 
@@ -104,6 +107,7 @@ func _run() -> void:
 	for z: String in ["YARD", "GROUNDS", "STABLE", "FORSTWEG", "STELLUNG"]:
 		GameState.open_zone(StringName(z))
 	await _machine()
+	await _rocket_jump()
 	await _blast()
 	_finish()
 
@@ -170,3 +174,35 @@ func _blast() -> void:
 	rl._blast(rl.global_position)
 	await _frames(2)
 	_check(p.hp >= hp1 and int(rl.last_blast.get("players", -1)) == 0, "tier IV: the V2's blast does not touch the holder")
+
+
+## T-294: the rocket jump, in the clearing.
+func _rocket_jump() -> void:
+	var p: Player = _p()
+	var hud: Hud = get_tree().get_first_node_in_group(&"hud") as Hud
+	var banner: Label = hud.get("_banner") as Label if hud != null else null
+	_check(banner != null and banner.text.contains("ROCKET JUMP") and banner.text.contains("[%s]" % RocketJump.key_text(false)),
+		"the buy shows the how-to with the bound key (%s)" % (banner.text if banner != null else "no HUD"))
+	var rl: Label = hud.get("_rocket_label") as Label if hud != null else null
+	_check(rl != null and rl.visible and rl.text.begins_with("ROCKET"), "the HUD shows the charge (%s)" % (rl.text if rl != null else "-"))
+	_check(InputMap.has_action(RocketJump.ACTION), "the rocket_jump action is bound")
+	p.global_position = Vector3(110.0, 0.05, 50.0)
+	p.velocity = Vector3.ZERO
+	await _frames(8)
+	var z: Zombie = await _zombie_at(Vector3(111.2, 0.0, 50.0))
+	var z_hp: float = z.hp if z != null else 0.0
+	var hp0: float = p.hp
+	var start: Vector3 = p.global_position
+	var fired0: int = p.rj_fired
+	p.rj_test_press = true
+	var peak: float = start.y
+	for i: int in 50:
+		await get_tree().physics_frame
+		peak = maxf(peak, p.global_position.y)
+	_check(p.rj_fired == fired0 + 1, "a press launched")
+	_check(peak > start.y + 1.8, "up (%.2f m)" % (peak - start.y))
+	_check(p.hp >= hp0, "the take-off does not hurt the holder (hp %.0f -> %.0f)" % [hp0, p.hp])
+	_check(z != null and z.hp < z_hp, "the zombie at the feet is hurt (%.0f -> %.0f)" % [z_hp, z.hp if z != null else -1.0])
+	_check(p.rj_charges == 0 and p.rj_cd > 0.0, "the charge is spent and recharging (%.1f s)" % p.rj_cd)
+	_root().director.kill_all(true)
+	await _frames(4)
