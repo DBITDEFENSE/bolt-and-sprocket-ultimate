@@ -40,3 +40,10 @@ accounts, which the game doesn't have).
   curl -s "https://fkoebguijrmlqdqrsgdy.supabase.co/rest/v1/lobbies?select=code,map_id,players" -H "apikey: <anon key>"
   ```
   `[]` (or a list) means the table is live; a 404 / "relation does not exist" means the migration wasn't applied.
+
+## Paused project (free plan)
+Supabase pauses a free project after about a week without traffic. The game then says "Couldn't reach the lobby
+service" (the project's address stops resolving). `.github/workflows/supabase-keepalive.yml` reads the table every
+second day so it stays awake (DECISIONS T-296). If it pauses anyway: open
+https://supabase.com/dashboard/project/fkoebguijrmlqdqrsgdy and press **Restore** (a few minutes), then run the
+health check above.
