@@ -96,9 +96,10 @@ func _on_draw() -> void:
 	# the demons
 	var red: Color = Color(1.0, 0.25, 0.15, 0.95)
 	var centre: Vector2 = vp * 0.5
-	for d: Node3D in flight.call(&"demon_list"):
-		if not is_instance_valid(d):
-			continue
+	for dv: Variant in flight.call(&"demon_list"):
+		if not is_instance_valid(dv):
+			continue   # (shot down and freed this frame)
+		var d: Node3D = dv as Node3D
 		var p: Vector3 = d.global_position
 		if not cam.is_position_behind(p):
 			var s: Vector2 = cam.unproject_position(p)

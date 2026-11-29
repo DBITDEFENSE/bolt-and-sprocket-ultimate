@@ -39,6 +39,7 @@ var _wing_r: Node3D = null
 var _model: Node3D = null
 var _screech_cd: float = 0.0
 var manual: bool = false               # tests: tick() is called by hand, not by the physics loop
+var _joust_in: bool = false            # JOUST: false while it runs out ahead of the jet, true once it has turned in
 
 
 func setup(f: Node3D, c: Dictionary, round_n: int) -> void:
@@ -132,6 +133,7 @@ func tick(delta: float) -> void:
 			if dist < 170.0 and not behind and _t > 1.0 and randf() < float(cfg.get("joust_chance", 0.4)) * 0.02:
 				state = St.JOUST
 				_t = 0.0
+				_joust_in = tf.dot(-to_t) > 0.0   # already ahead of it: straight in
 				_screech()
 			elif dist < float(cfg.get("tail_m", 26.0)) * 1.8 and behind:
 				state = St.ATTACK
@@ -153,6 +155,19 @@ func tick(delta: float) -> void:
 			elif _t > 7.0 or (dist < 12.0 and (-global_basis.z).dot(to_t) < 0.0):
 				_begin_break()   # overshot it, or the pass took too long
 		St.JOUST:
+			if not _joust_in:
+				# run out ahead of the jet and off to one side, fast, then turn in for a head-on pass
+				want = (tp + tf * 170.0 + _side * 30.0 + Vector3.UP * 6.0 - global_position).normalized()
+				speed = boost * float(cfg.get("extend_mult", 1.2))
+				if tf.dot(-to_t) > 0.0 and dist > 120.0:
+					_joust_in = true
+					_t = 0.0
+					_screech()
+				elif _t > 12.0:
+					state = St.PURSUE
+					_t = 0.0
+				_steer(want, speed, delta)
+				return
 			want = (tp + tf * clampf(dist * 0.3, 0.0, 40.0) - global_position).normalized()
 			speed = boost
 			var jcone: float = cos(deg_to_rad(float(cfg.get("bolt_cone_deg", 9.0)) * 1.5))
@@ -168,7 +183,9 @@ func tick(delta: float) -> void:
 		St.BREAK:
 			want = (_side + Vector3.UP * 0.35 - global_basis.z * 0.4).normalized()
 			if _t > float(cfg.get("break_s", 2.4)):
-				state = St.PURSUE
+				# after a pass: come round for another on the tail, or run out ahead for a head-on (joust_chance)
+				state = St.JOUST if randf() < float(cfg.get("joust_chance", 0.4)) else St.PURSUE
+				_joust_in = false
 				_t = 0.0
 		St.EVADE:
 			want = (_side - global_basis.z * 0.5).normalized()

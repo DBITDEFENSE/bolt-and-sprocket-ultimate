@@ -156,15 +156,16 @@ static func touchdown_ok(s: State, on_strip: bool, lc: Dictionary) -> bool:
 	return absf(rad_to_deg(bank_angle(s.basis))) <= float(lc.get("max_roll_deg", 15.0))
 
 
-## Is the flat point `p` on the strip {center, dir, length, width}?
-static func on_strip(p: Vector3, strip: Dictionary) -> bool:
+## Is the flat point `p` on the strip {center, dir, length, width}, grown by `margin_w` m each side and
+## `margin_l` m at each end (the landing's allowance: the grass beside a short strip is still the field)?
+static func on_strip(p: Vector3, strip: Dictionary, margin_w: float = 0.0, margin_l: float = 0.0) -> bool:
 	var c: Vector3 = strip.get("center", Vector3.ZERO)
 	var d: Vector3 = strip.get("dir", Vector3.FORWARD)
 	d = Vector3(d.x, 0.0, d.z).normalized()
 	var off: Vector3 = Vector3(p.x - c.x, 0.0, p.z - c.z)
 	var along: float = off.dot(d)
 	var across: float = off.dot(d.cross(Vector3.UP))
-	return absf(along) <= float(strip.get("length", 240.0)) * 0.5 and absf(across) <= float(strip.get("width", 26.0)) * 0.5
+	return absf(along) <= float(strip.get("length", 240.0)) * 0.5 + margin_l and absf(across) <= float(strip.get("width", 26.0)) * 0.5 + margin_w
 
 
 ## The bounds: 0 inside warn_m, 1 between warn_m and turn_m (warn), 2 past turn_m (turned home).

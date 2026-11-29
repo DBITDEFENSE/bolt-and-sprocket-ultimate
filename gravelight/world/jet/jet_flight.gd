@@ -282,9 +282,30 @@ func _step_roll(inp: Dictionary, delta: float) -> void:
 		_gear_t = 0.0
 		if pilot != null and pilot.is_local:
 			AudioDirector.play_2d("kranich_wind_gust", -6.0)
-	if not JetRules.on_strip(s.pos, strip) and s.speed > 6.0 and not lifted:
-		# off the end of the strip on the ground: into the grass, it ploughs and stops
-		s.speed = maxf(0.0, s.speed - 30.0 * delta)
+	if not lifted:
+		if not JetRules.on_strip(s.pos, strip):
+			# off the strip on the ground: the grass drags at the wheels (a take-off can still lift off it)
+			s.speed = maxf(0.0, s.speed - float(_lc.get("grass_drag", 4.0)) * delta)
+		_ground_obstacle()
+
+
+## On the ground: something solid in front of the nose (a hangar wall, a fence) stops it; fast, it is a crash.
+func _ground_obstacle() -> void:
+	if s.speed < 0.5 or phase == Phase.DONE:
+		return
+	var flat: Vector3 = Vector3(s.fwd().x, 0.0, s.fwd().z).normalized()
+	var from: Vector3 = s.pos + Vector3.UP * 1.3
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + flat * (3.2 + s.speed * 0.05), MASK_GROUND)
+	if pilot != null and is_instance_valid(pilot):
+		q.exclude = [pilot.get_rid()]
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return
+	if s.speed > float(_lc.get("bump_speed", 12.0)):
+		_crash(hit["position"])
+	else:
+		s.speed = 0.0
+		s.throttle = 0.0
 
 
 func _step_air(inp: Dictionary, delta: float, pilotless: bool = false) -> void:
@@ -312,7 +333,7 @@ func _step_air(inp: Dictionary, delta: float, pilotless: bool = false) -> void:
 		hit = {"position": Vector3(s.pos.x, th, s.pos.z), "normal": Vector3.UP if LandscapeTerrain.on_flat(s.pos.x, s.pos.z) else Vector3(0.0, 0.5, 0.5).normalized()}
 	var at: Vector3 = hit["position"]
 	var nrm: Vector3 = hit["normal"]
-	if not pilotless and nrm.y > 0.85 and JetRules.touchdown_ok(s, JetRules.on_strip(at, strip), _lc):
+	if not pilotless and nrm.y > 0.85 and JetRules.touchdown_ok(s, JetRules.on_strip(at, strip, float(_lc.get("strip_margin_m", 0.0)), float(_lc.get("length_margin_m", 0.0))), _lc):
 		s.pos = at
 		s.sink = 0.0
 		s.on_ground = true
@@ -328,8 +349,13 @@ func _step_rollout(delta: float) -> void:
 	s.throttle = 0.0
 	s.speed = maxf(0.0, s.speed - float(_lc.get("rollout_brake", 8.0)) * delta)
 	var flat: Vector3 = Vector3(s.fwd().x, 0.0, s.fwd().z).normalized()
+	if not JetRules.on_strip(s.pos, strip):
+		s.speed = maxf(0.0, s.speed - float(_lc.get("grass_drag", 4.0)) * delta)
 	s.pos += flat * s.speed * delta
 	s.pos.y = _ground_y(s.pos, s.pos.y)
+	_ground_obstacle()
+	if phase == Phase.DONE:
+		return
 	if s.speed <= float(_lc.get("end_speed", 2.5)):
 		landed = true
 		_land_end()
@@ -836,7 +862,9 @@ func _sound(_delta: float) -> void:
 func _warnings() -> void:
 	var w: String = ""
 	if phase == Phase.AIR:
-		if not s.engine:
+		if ground_ahead_clearance(2.5) < 12.0 and not JetRules.on_strip(s.pos, strip, 40.0, 120.0):
+			w = "PULL UP"
+		elif not s.engine:
 			w = "ENGINES OUT: GLIDE TO THE STRIP OR BAIL"
 		elif JetRules.stalled(s, _f):
 			w = "STALL: NOSE DOWN"
@@ -851,6 +879,12 @@ func _warnings() -> void:
 	elif phase == Phase.ROLL and s.speed < 1.0 and s.throttle <= 0.01:
 		w = ""
 	warn = w
+
+
+## Metres between the jet and the ground where it will be in `seconds` at this velocity (the PULL UP warning).
+func ground_ahead_clearance(seconds: float) -> float:
+	var ahead: Vector3 = s.pos + s.velocity() * seconds
+	return ahead.y - _ground_y(Vector3(ahead.x, maxf(ahead.y, s.pos.y), ahead.z), -1000.0)
 
 
 ## The pilot's readout (JetHud).
