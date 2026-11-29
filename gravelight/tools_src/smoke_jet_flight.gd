@@ -21,11 +21,14 @@ var _f: JetFlight
 var _y: float = 0.0
 var _killed_by: Array = []
 var _booms: Array = []
+var _log: FlightLog = null
 
 
 func _ready() -> void:
 	ProfileSave.path = "user://_qa_jet_flight_profile.json"
 	ProfileSave.profile = ProfileSave.new_profile()
+	if FlightLog.arg_path() != "":
+		_log = FlightLog.attach(get_tree(), FlightLog.arg_path())   # (-- --flight-log=<path>: the flight recorder)
 	_run.call_deferred()
 
 
@@ -395,6 +398,8 @@ func _run() -> void:
 
 
 func _finish() -> void:
+	if _log != null:
+		_log.save()
 	print("[jet] RESULT %s (%d failed)" % ["PASS" if _fails.is_empty() else "FAIL", _fails.size()])
 	for f: String in _fails:
 		print("[jet]   - " + f)
