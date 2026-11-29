@@ -1,3 +1,43 @@
+# Morning report: 2026-11-29, later (smoother Use, NPCs walk about, parkour checked, MERGED)
+
+**Merged to master and pushed**, with the parkour work below.
+
+- **Holding F is easier**: you no longer have to stand on one spot and look exactly at the thing. Use reaches a bit
+  further (2.8 m, was 2.3), picks whatever is nearest your crosshair in a cone (wider when you are right next to it),
+  and once you start holding it stays locked on even if your aim drifts. The Mystery Crate works while looking
+  straight ahead. Still never through a wall.
+- **NPCs walk about**: the standing people you can talk to stroll a few steps round their spot, pause, look round,
+  and go back. They stop and turn to you when you come within 3 m, and hide when zombies come.
+- **Parkour checked**: an independent review found five bugs, all fixed: buying a wall gun through a thin wall,
+  co-op guests not getting trick-shot Scrip, being thrown off zip-line towers after a wall jump, a ladder grabbed
+  mid-air sending you back, and a wall run that could get stuck.
+
+# Morning report: 2026-11-29 (parkour, zip lines up, trick shots, quieter bots)
+
+**On branch `claude/parkour`, not merged yet: play it first** (see NEEDS_DEVIN). Headless only, nothing on your screen.
+
+- **Wall run**: sprint-jump alongside a tall wall: you run on it for about a second, gun up, view tilted. Let go of
+  forward to drop off.
+- **Wall jump**: jump next to a wall in the air, or off a wall run: you kick away and keep your speed. Two per jump,
+  and never twice off the same wall, so you can't climb one wall.
+- **Mantle**: you climb ledges up to 2 m now (was 1.3). Sprint into a waist-high rail or crate and you vault it
+  without pressing jump, at full speed. Crouch in the air at speed and you slide out of the landing.
+- **Trick shots**: mid-air shots are accurate when aimed (hip fire in the air spreads less too). Bonus Scrip for kills
+  on a wall run (+30), on a zip line (+30), mid-vault (+20), in the air after a wall jump / wall run / slide-jump /
+  zip drop (+25), sliding (+10); x1.5 on a headshot. Shows as "+75  TRICK SHOT x3".
+- **Zip lines go up**: hold Use at the bottom post and the winch hauls you to the tower deck. Jump while riding to let
+  go mid-line. A ride up is only offered once the tower's area is open.
+- **No cheese**: a parkour landing on a roof, outside the map or in a locked area puts you back where you last stood.
+- **Bots talk less**: "window's open" at most twice a round from round 4 (45 s apart, only near you); fewer reload /
+  board / cover / chatter lines from round 4; the more bots, the longer the gap between lines. Downs, revives and
+  boss calls are unchanged.
+- Bots move exactly as before (parkour is for players only).
+
+Checks: script check clean; unit tests 2,728: 2,727 passing, 1 risky (the known one), 0 failing (one old flaky test fixed on the way);
+smokes pass: ladders (every zip line ridden down and back up), movement feel x2, squads, interact, after-launch.
+
+---
+
 # Morning report: 2026-11-25/26 (tank view, explosions, rocket site, U-boats, frame rate, scarier zombies)
 
 **Seven jobs merged and pushed to master.** Nothing was shown on your screen: pictures came from software renders under

@@ -557,7 +557,7 @@
     "3": 20.0,
     "4": -1.0
   },
-  "player_chatter_gap": 3.5,
+  "player_chatter_gap": 5.0,
   "ambient_gap": 45.0,
   "chars_per_second_inv": 0.065,
   "min_duration": 1.5,
@@ -829,7 +829,7 @@
       "FOREMAN": 12.0,
       "POWERUP_SEEN": 8.0,
       "CRATE_MOVED": 12.0,
-      "WINDOW_OPEN": 6.0,
+      "WINDOW_OPEN": 30.0,
       "HEADSHOT": 4.0,
       "STREAK": 12.0,
       "BOARD": 4.0,

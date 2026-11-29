@@ -1,5 +1,9 @@
 # NEEDS DEVIN
 
+## 2026-11-29
+- [ ] **Play the parkour + Use + NPC update (T-292/T-293, merged to master) and say what feels off.** Run Play.bat as usual. Try a sprint-jump along a wall, jump off it, climb a head-high crate, sprint into a rail, ride a tower zip line back up, and a few rounds with 3 bots past round 4. Every number is in `data/gravelight/movement.json` "parkour" (wall-run length, wall-jump push, trick bonuses) if something feels off; the Use cone is in `data/gravelight/player.json` "interact", the NPC strolls in `people_extra.json` "wander".
+- [ ] **The repo is public: the purchased mocap pack (Zombie Starter 2.7) is downloadable.** Decide: back to private (and invite Joselin as a collaborator), or remove the pack from history and recreate the repo.
+
 ## 2026-11-25
 - [ ] **Say yes or no to one rendered benchmark on your PC** (off-screen, sound off, a few minutes; 24 and 48 zombies, the T-281/T-283 fixes on and off). It is the only real proof of 60 FPS on the 5090. The command is at the end of `docs/perf/t281_zombie_count_2026-11.md`.
 - [ ] **Install launcher 1.2.0 by hand** (`build\launcher\ClaudeZombiesLauncher-Setup-1.2.0.exe`; launchers don't update themselves). Press PLAY once: it stays up until the game window shows. If the game closes at start, the dialog says why and offers safe mode. If it still fails, send `%LOCALAPPDATA%\ClaudeZombies\launcher\logs\launcher_play.log`.

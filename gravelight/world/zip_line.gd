@@ -18,7 +18,12 @@ extends Interactable
 ## T-268 (the owner: "3 zip lines that go to 3 different spots on the map"): a map may list several; each is its own
 ## node at its own anchor with its own prompt ("... ride the zip line <target>"). A row may name a "zone": the line
 ## is chained (its "locked_text" is the prompt, a use is refused) until that zone is open, so a line that lands
-## beyond a paid door never skips the door. Lines run down only; nothing grabs a rider.
+## beyond a paid door never skips the door. Nothing grabs a rider.
+## T-292 (the owner: "make sure you can go up the ziplines aswell"): a ZipLineFoot at the low post (at `to_pos`) rides
+## the line UP: the winch hauls the trolley up at UP_SPEED (eased in, slowed over the last BUMPER metres) and the rider
+## is set down on the tower deck under the anchor (found by a ray when first needed). Only while the deck's zone is
+## open, so the line never skips a paid door the other way either. Jump on the line (either way, after the hang has
+## settled) lets go with the trolley's speed and a small hop: a drop into a trick shot (Player.zip_release).
 
 const MOUNT_S: float = 0.4        # to the bar, turning down the line
 const LAND_S: float = 0.3         # the drop off the bar at the post
@@ -36,6 +41,9 @@ const HAND_L_BASIS: Basis = Basis(Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(0
 const HANDS_DOWN_R: Vector3 = Vector3(0.2, -0.3, -0.26)
 const HANDS_DOWN_L: Vector3 = Vector3(-0.2, -0.32, -0.26)
 const BAR_X: float = 0.17         # the hands this far either side of the bar's middle
+const UP_SPEED: float = 5.0       # T-292: the winch's pace up the line (m/s)
+const UP_ACCEL: float = 3.0       # its ease in (m/s^2)
+const LET_GO_AFTER: float = 0.25  # seconds of hang before a jump lets go
 
 @export var end_pos: Vector3 = Vector3.ZERO     # the cable's low end (world)
 @export var to_pos: Vector3 = Vector3.ZERO      # where the rider is set down (feet)
@@ -45,6 +53,7 @@ const BAR_X: float = 0.17         # the hands this far either side of the bar's 
 @export var target: String = "down the line"
 @export var zone: StringName = &""              # usable only once this zone is open ("" = always), T-268
 @export var locked_text: String = "The trolley is chained"
+@export var up_target: String = "up to the tower"   # T-292: the foot's prompt
 
 var rides: int = 0                              # the smokes count these
 var _busy: Dictionary = {}                      # player id -> the ride's state (see ride)
@@ -52,6 +61,10 @@ var _trolley: Node3D = null
 var _wheels: Array[Node3D] = []
 var _tab: PackedFloat32Array = []               # cumulative cable length at i / SAMPLES
 var _length: float = 1.0
+var foot: ZipLineFoot = null                    # T-292: the use spot at the low post
+var _top_land: Vector3 = Vector3.INF            # T-292: where an up ride sets the rider down (found on first use)
+var _top_probed: bool = false
+var let_goes: int = 0                           # T-292: jumps off the line (tests)
 
 
 func _ready() -> void:
@@ -62,6 +75,48 @@ func _ready() -> void:
 	_build_trolley()
 	_build_table()
 	set_physics_process(false)
+	if to_pos != Vector3.ZERO:
+		foot = ZipLineFoot.new()
+		foot.name = "Foot"
+		foot.line = self
+		add_child(foot)
+		foot.global_position = to_pos
+		foot.global_rotation = Vector3.ZERO
+
+
+## T-292: the deck under the anchor an up ride lands on (a ray down from the mount spot), or INF when there is none.
+func top_landing() -> Vector3:
+	if _top_probed:
+		return _top_land
+	if not is_inside_tree():
+		return Vector3.INF
+	_top_probed = true
+	var m: Vector3 = mount_pos(global_position.y)
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(m - Vector3.UP * 0.6, m - Vector3.UP * 8.0, 1)
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty() and (hit["normal"] as Vector3).y > 0.7:
+		_top_land = (hit["position"] as Vector3) + Vector3.UP * 0.02
+	return _top_land
+
+
+## T-292: the deck's zone is open (or it is in none); a ride up never enters a shut one.
+func top_open() -> bool:
+	var t: Vector3 = top_landing()
+	if not t.is_finite():
+		return false
+	if not is_inside_tree() or get_tree().get_nodes_in_group(&"zone_volumes").is_empty():
+		return true
+	var z: StringName = ZoneVolume.zone_at(get_tree(), t + Vector3.UP * 0.2)
+	return z == &"" or GameState.is_zone_open(z)
+
+
+## T-292: may `player` ride this line up now? `strict` adds the per-player checks (alive, not on it, not carried).
+func can_ride_up(player: Player, strict: bool) -> bool:
+	if not is_open() or not top_open():
+		return false
+	if not strict:
+		return true
+	return player != null and player.is_alive() and not bool(player.get("downed")) and not _busy.has(player.player_id) and player.carry == null
 
 
 func get_prompt(_player: Player) -> String:
@@ -195,8 +250,9 @@ func is_riding(player: Player) -> bool:
 	return player != null and _busy.has(player.player_id)
 
 
-## Starts the ride: the Player is carried (begin_carry) and this node moves them every physics frame (_tick).
-func ride(player: Player) -> void:
+## Starts the ride: the Player is carried (begin_carry) and this node moves them every physics frame (_tick). `up`
+## (T-292): from the low post up to the deck, hauled by the winch.
+func ride(player: Player, up: bool = false) -> void:
 	rides += 1
 	var from: Vector3 = player.global_position
 	var wind: AudioStreamPlayer = AudioDirector.make_loop_2d("wind_howl", player, -40.0)
@@ -206,7 +262,14 @@ func ride(player: Player) -> void:
 		"p": player, "t": 0.0, "from": from, "phase": 0, "s": 0.0, "v": 0.6, "a": 0.0,
 		"ell": global_position.y - from.y, "ell_v": 0.0, "alpha": 0.0, "alpha_v": 0.0,
 		"beta": 0.0, "beta_v": 0.35 * (1.0 if randf() < 0.5 else -1.0),
-		"yaw0": player.rotation.y, "wind": wind, "land_t": 0.0, "land_from": from}
+		"yaw0": player.rotation.y, "wind": wind, "land_t": 0.0, "land_from": from, "up": up}
+	if up:
+		var st0: Dictionary = _busy[player.player_id]
+		st0["s"] = maxf(0.0, _length - 0.45)
+		st0["v"] = 0.0
+		st0["ell"] = end_pos.y - from.y
+		if _trolley != null:
+			_trolley.global_position = cable_point(_t_at(float(st0["s"])))   # the trolley waits at the post
 	player.begin_carry(self)
 	if player.weapons != null:
 		player.weapons.set_hands(&"hang")
@@ -246,7 +309,8 @@ func _tick(pid: Variant, st: Dictionary, delta: float) -> void:
 	var t: float = st["t"]
 	var dir_h: Vector3 = line_dir()
 	var side: Vector3 = dir_h.cross(Vector3.UP)
-	var face: float = face_yaw()
+	var up: bool = bool(st.get("up", false))
+	var face: float = face_yaw() + (PI if up else 0.0)   # T-292: up the line faces the tower
 	var from: Vector3 = st["from"]
 	var pos: Vector3
 	var head: Vector3 = Vector3.ZERO
@@ -259,7 +323,8 @@ func _tick(pid: Variant, st: Dictionary, delta: float) -> void:
 	if t < MOUNT_S:
 		# under the anchor, turning down the line, the hands up to the bar
 		var a: float = smoothstep(0.0, 1.0, t / MOUNT_S)
-		pos = from.lerp(mount_pos(from.y), a)
+		var under: Vector3 = mount_pos(from.y) if not up else Vector3(end_pos.x, from.y, end_pos.z) - dir_h * 0.45
+		pos = from.lerp(under, a)
 		p.rotation.y = lerp_angle(float(st["yaw0"]), face, a)
 		head.y = -0.02 * sin(a * PI)
 		p.global_position = pos   # (the hands are aimed from where the eye is now)
@@ -268,6 +333,9 @@ func _tick(pid: Variant, st: Dictionary, delta: float) -> void:
 			hr = HANDS_DOWN_R.lerp(p.weapons.vm_target(g0[0]), a)
 			hl = HANDS_DOWN_L.lerp(p.weapons.vm_target(g0[1]), a)
 		shoulder = 0.1 * a
+	elif int(st["phase"]) == 0 and wants_let_go(p, t):
+		_let_go(pid, st, p, up)
+		return
 	elif int(st["phase"]) == 0:
 		# off the deck: the hang settles from the standing reach to `hang` on a stiff spring (the arms take the
 		# weight); the trolley rolls; the body is a pendulum lagging the pull, with a side sway that dies down
@@ -278,7 +346,7 @@ func _tick(pid: Variant, st: Dictionary, delta: float) -> void:
 		ell += ell_v * delta
 		st["ell"] = ell
 		st["ell_v"] = ell_v
-		var r: Array = _roll_step(st["s"], st["v"], delta)
+		var r: Array = _motor_step(st["s"], st["v"], delta) if up else _roll_step(st["s"], st["v"], delta)
 		var s: float = r[0]
 		var v: float = r[1]
 		var acc: float = r[2]
@@ -307,7 +375,7 @@ func _tick(pid: Variant, st: Dictionary, delta: float) -> void:
 			if tan_v.cross(Vector3.UP).length() > 0.01:
 				_trolley.look_at(cp + tan_v, Vector3.UP)
 			for wh: Node3D in _wheels:
-				wh.rotation.x += v * delta / WHEEL_R
+				wh.rotation.x += v * delta / WHEEL_R * (-1.0 if up else 1.0)
 		var k: float = clampf(v / maxf(speed, 0.5), 0.0, 1.0)
 		pitch = alpha * 0.45
 		roll = beta * 0.9
@@ -322,11 +390,13 @@ func _tick(pid: Variant, st: Dictionary, delta: float) -> void:
 		# the hands on the real bar: over the head, ahead when the body lags, aside with the sway
 		p.global_position = pos
 		shoulder = 0.25 * clampf((ell - (global_position.y - from.y)) / maxf(hang - (global_position.y - from.y), 0.1), 0.0, 1.0)
+		if up:
+			shoulder = 0.25   # T-292: hauled up from the post, the arms carry the weight from the start
 		if p.weapons != null:
 			var g1: Array = bar_grips()
 			hr = p.weapons.vm_target(g1[0])
 			hl = p.weapons.vm_target(g1[1])
-		if s >= _length:
+		if (s <= 0.0) if up else (s >= _length):
 			st["phase"] = 1
 			st["land_t"] = 0.0
 			st["land_from"] = pos
@@ -336,14 +406,17 @@ func _tick(pid: Variant, st: Dictionary, delta: float) -> void:
 		# the drop at the post
 		st["land_t"] = float(st["land_t"]) + delta
 		var c: float = smoothstep(0.0, 1.0, float(st["land_t"]) / LAND_S)
-		pos = (st["land_from"] as Vector3).lerp(to_pos, c)
+		var land_at: Vector3 = top_landing() if up else to_pos
+		if not land_at.is_finite():
+			land_at = to_pos
+		pos = (st["land_from"] as Vector3).lerp(land_at, c)
 		head.y = -0.04 * sin(c * PI)
 		fov = 5.0 * (1.0 - c)
 		var wind2: Node = st.get("wind")
 		if wind2 != null and is_instance_valid(wind2):
 			(wind2 as AudioStreamPlayer).volume_db = lerpf(-14.0, -40.0, c)
 		if float(st["land_t"]) >= LAND_S:
-			p.global_position = to_pos
+			p.global_position = land_at
 			p.velocity = Vector3.ZERO
 			_finish(pid, st, p)
 			p.land_dip(minf(float(st["v"]), 5.0))
@@ -358,6 +431,32 @@ func _tick(pid: Variant, st: Dictionary, delta: float) -> void:
 		p.weapons.hands_shoulder = shoulder
 		p.weapons.hand_r = Transform3D(HAND_R_BASIS, hr)
 		p.weapons.hand_l = Transform3D(HAND_L_BASIS, hl)
+
+
+## T-292: the winch's step up the line (s falls toward 0): eased in at UP_ACCEL to UP_SPEED, slowed over the last
+## BUMPER metres. Returns [s, v, a] like _roll_step, a along the line's downhill direction (hauling up is negative).
+func _motor_step(s: float, v: float, dt: float) -> Array:
+	var cap: float = UP_SPEED if s > BUMPER else lerpf(1.2, UP_SPEED, clampf(s / BUMPER, 0.0, 1.0))
+	var v2: float = minf(v + UP_ACCEL * dt, cap)
+	if v > cap:
+		v2 = maxf(cap, v - BRAKE * dt)
+	v2 = maxf(v2, 0.8)
+	var felt: float = -clampf((v2 - v) / maxf(dt, 0.0001), -BRAKE, BRAKE)
+	return [s - v2 * dt, v2, felt]
+
+
+## T-292: the local human pressed jump on the line, after the hang settled.
+func wants_let_go(p: Player, t: float) -> bool:
+	return t > MOUNT_S + LET_GO_AFTER and p.is_local and not p.is_bot and not p.bot_driven and Input.is_action_just_pressed(&"jump")
+
+
+## T-292: lets go of the bar: the trolley's velocity and a small hop go to the body (Player.zip_release).
+func _let_go(pid: Variant, st: Dictionary, p: Player, up: bool) -> void:
+	var tc: float = _t_at(float(st["s"]))
+	var vel: Vector3 = cable_tangent(tc) * float(st["v"]) * (-1.0 if up else 1.0)
+	let_goes += 1
+	_finish(pid, st, p)
+	p.zip_release(vel + Vector3.UP * 2.2)
 
 
 func _park_trolley() -> void:
@@ -409,6 +508,7 @@ static func spawn_all(root: Node3D, map_id: StringName) -> Array[ZipLine]:
 		z.target = str(row.get("target", "down the line"))
 		z.zone = StringName(str(row.get("zone", "")))
 		z.locked_text = str(row.get("locked_text", "The trolley is chained"))
+		z.up_target = str(row.get("up_target", "up to the tower"))
 		z.position = ClimbLink._v3(row.get("pos", [0, 0, 0]))
 		z.rotation.y = deg_to_rad(float(row.get("yaw", 0.0)))
 		holder.add_child(z)
