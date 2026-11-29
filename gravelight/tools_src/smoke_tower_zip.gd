@@ -46,6 +46,14 @@ func _nav_gap(pos: Vector3) -> Vector2:   # (horizontal, vertical) from the near
 
 
 ## Stands the player at `at` looking at `pt` (level when `level`).
+var _hits: int = 0
+
+
+func _on_damaged(pid: int, _amount: float) -> void:
+	if _p != null and pid == _p.player_id:
+		_hits += 1
+
+
 func _place(at: Vector3, pt: Vector3, level: bool = true) -> void:
 	Input.action_release(&"interact")
 	Input.action_release(&"jump")
@@ -105,6 +113,7 @@ func _raise(at: Vector3) -> Zombie:
 
 func _run() -> void:
 	Campaign.reset()
+	GLBus.player_damaged.connect(_on_damaged)
 	_map = (load("res://gravelight/maps/map00_crossroads/map00.tscn") as PackedScene).instantiate() as Node3D
 	get_tree().root.add_child(_map)
 	await _frames(12)
@@ -228,8 +237,10 @@ func _zombies() -> void:
 	var deck: Vector3 = _zip("YardZip").top_landing()
 	# a pack of three in the yard, the player on the top platform (rode up there)
 	await _place(deck, deck + Vector3(0, 1.6, -3.0))
-	GameState.god_mode = false
-	_p.hp = 100.0
+	# The player stays in god mode: a hit still sends GLBus.player_damaged (amount 0), so the hits are counted without
+	# the player ever going down (solo, a downed player ends the match and every later hit is ignored).
+	GameState.god_mode = true
+	_hits = 0
 	var pack: Array[Zombie] = []
 	for i: int in 3:
 		var zz: Zombie = _raise(foot + Vector3(-2.0 + i * 2.0, 0, -5.0))
@@ -242,31 +253,28 @@ func _zombies() -> void:
 	while t < 120.0 and up.size() < pack.size():
 		await _frames(6)
 		t += 0.1
-		if _p.hp < 100.0 and hit_at < 0.0:
+		if _hits > 0 and hit_at < 0.0:
 			hit_at = t
-		_p.hp = maxf(_p.hp, 40.0)   # (keep the player standing so the rest keep coming)
 		for zq: Zombie in pack:
 			if zq.is_active() and zq.state != Zombie.State.CLIMB_LINK and absf(zq.global_position.y - deck.y) < 0.6:
 				up[zq] = true
 	_check(up.size() == pack.size(), "all three dead climbed both ladders onto the top platform (%d of 3 in %.0f s)" % [up.size(), t])
 	_check(hit_at > 0.0 and hit_at < 90.0, "the first of them hit the player up there (after %.0f s)" % hit_at)
-	GameState.god_mode = true
-	_p.hp = 100.0
 	dir.kill_all(true)
 	await _frames(30)
 	# a rider at each landing is reached
 	for zn: String in LINES:
 		var z: ZipLine = _zip(zn)
 		await _place(z.to_pos, z.to_pos + Vector3(0, 1.6, -3.0))
-		GameState.god_mode = false
-		_p.hp = 100.0
+		_hits = 0
 		var zl: Zombie = _raise(z.to_pos + (z.global_position - z.to_pos).normalized() * Vector3(1, 0, 1) * 7.0)
 		var tl: float = 0.0
-		while zl != null and tl < 40.0 and _p.hp >= 100.0:
+		while zl != null and tl < 40.0 and _hits == 0:
 			await _frames(6)
 			tl += 0.1
-		_check(_p.hp < 100.0, "%s: a zombie reaches a player standing at the landing and hits them (after %.0f s)" % [zn, tl])
-		GameState.god_mode = true
-		_p.hp = 100.0
+		if _hits == 0 and zl != null:
+			print("[tower_zip]   diag %s: zombie %s at %s, state %s, %.1f m from the player, downed %s, phase %s" % [zn, zl.enemy_id,
+				zl.global_position, zl.state, zl.global_position.distance_to(_p.global_position), _p.downed, GameState.phase])
+		_check(_hits > 0, "%s: a zombie reaches a player standing at the landing and hits them (after %.0f s)" % [zn, tl])
 		dir.kill_all(true)
 		await _frames(30)
