@@ -1509,7 +1509,24 @@ func companion_body(pid: int) -> Player:
 
 ## Whitelisted client -> host calls on the session itself (on_quest_request "call").
 func net_callable() -> Array:
-	return ["net_by_bell_dome"]
+	return ["net_by_bell_dome", "net_by_trick"]
+
+
+## T-293: a guest's trick-shot kills (Player._trick_tick on their machine) are paid here. Capped per slip and spaced,
+## so a forged call cannot print money: at most TRICK_MAX a slip, one slip per TRICK_GAP_S per player.
+const TRICK_MAX: int = 400
+const TRICK_GAP_S: float = 0.25
+var _trick_at: Dictionary = {}
+
+
+func net_by_trick(pid: int, amount: Variant) -> void:
+	if not players.has(pid) or not (amount is int or amount is float):
+		return
+	var now: float = Time.get_ticks_msec() / 1000.0
+	if now < float(_trick_at.get(pid, -INF)) + TRICK_GAP_S:
+		return
+	_trick_at[pid] = now
+	Economy.award(pid, clampi(int(amount), 0, TRICK_MAX))
 
 
 ## The dome's settings as they travel: [pos, radius, seconds, slow, damage_mult, pull, color, upgraded].

@@ -187,3 +187,25 @@ func test_a_stroll_stays_near_and_out_of_walls() -> void:
 	assert_gt(far, 0.5, "walked off the spot")
 	assert_lte(far, radius + 0.05, "and stayed within the radius")
 	GameState.phase = was
+
+
+func test_not_through_a_thin_wall_at_a_wall_buy() -> void:
+	# a wall buy's board: its use box 0.22 deep, 0.12 off the far face of a 0.2 m wall; the player in the room behind
+	_box(Vector3(-3, 0, -1.7), Vector3(3, 3, -1.5))
+	var t: UseThing = UseThing.new()
+	t.interact_size = Vector3(1.0, 0.8, 0.22)
+	_host.add_child(t)
+	t.global_position = Vector3(0.6, 1.5, -1.82)   # its near face 0.01 m past the wall's far face (z = -1.7)
+	await _frames(2)
+	assert_null(_probe(), "the board on the other side of the wall: no prompt")
+	_p.global_position = Vector3(0, 0, -2.6)
+	_p.rotation.y = PI   # now in its room, facing it
+	await _frames(2)
+	assert_eq(_probe(), t, "from its own side: found, its own wall behind it does not block it")
+
+
+func test_bot_mode_ends_a_wall_run() -> void:
+	_p.bot_driven = true
+	_p.wallrunning = true
+	_p.drive_bot(1.0 / 60.0, MoveIntent.new())
+	assert_false(_p.wallrunning, "no parkour for a bot-driven body: the run is over")

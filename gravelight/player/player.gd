@@ -613,6 +613,8 @@ func _update_movement(delta: float) -> void:
 	if jump_pressed:
 		_mantle_air = true                    # this jump may catch a ledge on the way (cleared on landing)
 	var pk: bool = _pk_on()
+	if not pk and wallrunning:
+		wallrunning = false
 	if not sliding and not prone and (jump_pressed or (forward and (_mantle_buffer > 0.0 or (not on_floor and (_mantle_air or _mi.jump_held))))):
 		if not (jump_pressed and wallrunning) and _try_mantle():
 			return
@@ -1544,7 +1546,8 @@ func _pk_on_floor() -> void:
 		_pk_legal_pos = global_position
 		return
 	var z: StringName = ZoneVolume.zone_at(get_tree(), global_position + Vector3.UP * 0.2)
-	if z != &"" and GameState.is_zone_open(z):
+	if z == &"" or GameState.is_zone_open(z):
+		# (outside every zone: a zip line's tower deck, a ladder's top; stood on without a chain move, so it is legal)
 		_pk_legal_pos = global_position
 		_pk_legal_zone = z
 
@@ -1582,8 +1585,9 @@ func pk_illegal_landing(at: Vector3) -> bool:
 	var map_rid: RID = get_world_3d().navigation_map
 	if map_rid.is_valid() and not NavigationServer3D.map_get_regions(map_rid).is_empty():
 		var c: Vector3 = NavigationServer3D.map_get_closest_point(map_rid, at)
-		if at.y - c.y > float(_pk().get("nav_guard_dy", 1.8)):
-			return true
+		var dy: float = float(_pk().get("nav_guard_dy", 1.8))
+		if at.y - c.y > dy and at.y - _pk_legal_pos.y > dy:
+			return true   # (high over the navmesh AND over where the chain began: a deck off the navmesh is no roof)
 	return false
 
 
@@ -1646,7 +1650,12 @@ func _trick_tick(delta: float) -> void:
 	_trick_flush_t -= delta
 	if _trick_flush_t > 0.0 and delta > 0.0:
 		return
-	var paid: int = Economy.award(player_id, _trick_amount)
+	var paid: int = 0
+	if Net.is_client() and Net.session != null:
+		Net.session.request_call(Net.session, &"net_by_trick", [_trick_amount])   # T-293: the host pays a guest's trick
+		paid = _trick_amount
+	else:
+		paid = Economy.award(player_id, _trick_amount)
 	var text: String = _trick_label + (" x%d" % _trick_pending if _trick_pending > 1 else "")
 	GLBus.bonus_awarded.emit(player_id, &"trick", paid, text)
 	AudioDirector.play_2d("perk_skyhook_hop", -10.0, 0.05)
@@ -1670,6 +1679,8 @@ func begin_carry(by: Node) -> void:
 	_sprint_toggled = false
 	mantling = false
 	wallrunning = false        # T-292
+	_pk_chain = false          # T-293: a carry ends the chain (zip_release starts a new one)
+	_slide_queued = 0.0
 	interact_target = null
 	prompt_text = ""
 	interact_progress = 0.0
@@ -2287,10 +2298,30 @@ func _use_clear(space: PhysicsDirectSpaceState3D, from: Vector3, pt: Vector3, it
 	var res: Dictionary = space.intersect_ray(q)
 	if res.is_empty():
 		return true
-	if from.distance_to(res["position"]) >= from.distance_to(pt) - 0.3:
-		return true
 	var col: Node = res["collider"] as Node
-	return col != null and (col == it or it.is_ancestor_of(col))
+	if col != null and (col == it or it.is_ancestor_of(col)):
+		return true
+	var hit: Vector3 = res["position"]
+	if from.distance_to(hit) >= from.distance_to(pt) - 0.05:
+		return true
+	return _in_use_box(it, hit, 0.05)
+
+
+## `at` is inside one of the interactable's use boxes (grown by `pad`): a solid face inside the box is its own (a wall
+## buy's chalk board on the wall it hangs on), not a wall between.
+static func _in_use_box(it: Interactable, at: Vector3, pad: float) -> bool:
+	if it.area == null:
+		return false
+	for c: Node in it.area.get_children():
+		var cs: CollisionShape3D = c as CollisionShape3D
+		var box: BoxShape3D = (cs.shape as BoxShape3D) if cs != null else null
+		if box == null:
+			continue
+		var loc: Vector3 = cs.global_transform.affine_inverse() * at
+		var half: Vector3 = box.size * 0.5 + Vector3.ONE * pad
+		if absf(loc.x) <= half.x and absf(loc.y) <= half.y and absf(loc.z) <= half.z:
+			return true
+	return false
 
 
 func _update_camera(delta: float) -> void:

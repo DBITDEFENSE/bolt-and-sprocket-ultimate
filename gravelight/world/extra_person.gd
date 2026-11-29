@@ -520,7 +520,7 @@ func _wander_halted(W: Dictionary, b: PatronBody) -> bool:
 func _wander_pick(W: Dictionary, b: PatronBody) -> Vector3:
 	_w_picks += 1
 	var from: Vector3 = b.global_position
-	if _w_picks % 3 == 0 and from.distance_to(_w_home) > 0.2:
+	if _w_picks % 3 == 0 and from.distance_to(_w_home) > 0.2 and wander_clear(b.get_world_3d().direct_space_state, from, _w_home):
 		return _w_home
 	var radius: float = float(W.get("radius_m", 2.2))
 	var nav: RID = b.get_world_3d().navigation_map
@@ -536,8 +536,15 @@ func _wander_pick(W: Dictionary, b: PatronBody) -> Vector3:
 			goal = NavigationServer3D.map_get_closest_point(nav, want)
 			if Vector2(goal.x - want.x, goal.z - want.z).length() > 0.3 or absf(goal.y - _w_home.y) > float(W.get("nav_dy", 0.5)):
 				continue
-		if not wander_clear(b.get_world_3d().direct_space_state, from, goal):
+		var space: PhysicsDirectSpaceState3D = b.get_world_3d().direct_space_state
+		if not wander_clear(space, from, goal):
 			continue
+		# the navmesh sits up to a cell (0.25 m) over the floor: stand on the floor itself
+		var down: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(goal + Vector3(0, 0.6, 0), goal - Vector3(0, 0.8, 0), 1)
+		var fl: Dictionary = space.intersect_ray(down)
+		if fl.is_empty() or absf((fl["position"] as Vector3).y - _w_home.y) > float(W.get("nav_dy", 0.5)):
+			continue
+		goal.y = (fl["position"] as Vector3).y
 		return goal
 	return Vector3.INF
 
