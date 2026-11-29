@@ -3,7 +3,7 @@ extends Node
 ##   1. the controller is on Map 0; the spawn hook tags Gangers from from_round, capped, each with the pack on its back
 ##   2. outdoors (the Carters' Yard, the grounds): a pair of spots 7-11 m apart the hop accepts is found, and every
 ##      accepted landing is on the navmesh in an open zone
-##   3. indoors (the taproom, the stable, upstairs, the cellars): no pair is ever accepted (the roof)
+##   3. indoors (the taproom, the stable, upstairs, the cellars, the airfield's two hangars): no pair is ever accepted (the roof)
 ##   4. a tagged zombie raised in the yard with the player standing outdoors hops on its own, lands on or near them and
 ##      the slam hits them (the player in god mode: GLBus.player_damaged still counts the hit)
 ##   5. the same zombie and player inside the inn: it walks, never hops
@@ -11,7 +11,7 @@ extends Node
 ##   godot --headless --audio-driver Dummy --path . res://gravelight/tools_src/smoke_jetpack_zombie.tscn
 
 const OUT_ZONES: PackedStringArray = ["YARD", "GROUNDS"]
-const IN_ZONES: PackedStringArray = ["TAPROOM", "STABLE", "UPSTAIRS", "CELLAR"]
+const IN_ZONES: PackedStringArray = ["TAPROOM", "STABLE", "UPSTAIRS", "CELLAR", "HALLE_EINS", "HALLE_ZWEI"]   # (the airfield's hangars: roofs 7 m up)
 
 var _fails: PackedStringArray = []
 var _map: Node3D
