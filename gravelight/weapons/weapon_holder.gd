@@ -337,7 +337,7 @@ func spread_deg() -> float:
 	var walk: float = float(GLData.table("player")["walk_speed"])
 	var move_pen: float = clampf(player.horizontal_speed() / walk, 0.0, 1.3) * float(mv.get("walk_spread_deg", 2.2)) * (1.0 - ads_t)
 	# T-262: a carrier adds its own (a horse by its gait)
-	return base + bloom * (1.0 - 0.7 * ads_t) + move_pen + (0.0 if player.is_on_floor() else 4.0) + player.carry_spread
+	return base + bloom * (1.0 - 0.7 * ads_t) + move_pen + player.air_spread_deg(ads_t) + player.carry_spread   # T-292: the air cone (aimed, mostly gone)
 
 
 func fov_mult() -> float:

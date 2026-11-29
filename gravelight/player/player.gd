@@ -213,6 +213,30 @@ var _step_hold: float = 0.0              # seconds the body waits after a step (
 var _eye_prev: float = EYE_STAND
 var _phase_prev: float = 0.0
 var _slide_k_prev: float = 0.0
+## T-292 parkour (movement.json "parkour"; humans only, never bots): wall runs, wall jumps, the higher climb, speed
+## vaults, the landing slide, and the trick-shot bonus. See the "parkour" section below.
+var wallrunning: bool = false
+var pk_test: bool = false                # tests: parkour on for a bot-driven test body (never set in play)
+var wall_runs: int = 0                   # started this match (tools / tests)
+var wall_jumps: int = 0                  # done this match (tools / tests)
+var trick_kills: int = 0                 # kills that paid a trick bonus this match
+var _wr_t: float = 0.0                   # seconds into the current wall run
+var _wr_n: Vector3 = Vector3.ZERO        # the wall's normal (horizontal) while running
+var _wr_roll: float = 0.0                # eased camera roll away from the wall (radians)
+var _wall_last_n: Vector3 = Vector3.ZERO # the last wall run / jumped from (no climbing one wall by repeating)
+var _wall_last_p: Vector3 = Vector3.INF
+var _walljumps_left: int = 0
+var _pk_chain: bool = false              # airborne from a wall run / wall jump / slide-jump / zip line drop
+var _pk_chain_t: float = 0.0             # seconds since the chain move (a kill this soon after still counts)
+var _pk_legal_pos: Vector3 = Vector3.INF # last floor spot in an open zone (a chain landing in a shut one comes back here)
+var _pk_legal_zone: StringName = &""
+var _slide_queued: float = 0.0           # crouch pressed in the air at speed: slide on landing within this many s
+var _mantle_dur: float = 0.4             # this mantle's length (higher climbs take longer)
+var _run_speed: float = 0.0              # last tick's horizontal speed before the move (a wall hit zeroes the real one)
+var _trick_pending: int = 0              # trick kills not yet paid (a multi-kill pays once)
+var _trick_amount: int = 0
+var _trick_label: String = ""
+var _trick_flush_t: float = 0.0
 ## Update 03 section 3 (T-056): the movement code reads this, not Input. The local human fills it from Input
 ## each frame (_read_move_intent); a bot's BotLocomotion passes its own to drive_bot().
 var _mi: MoveIntent = MoveIntent.new()
@@ -259,6 +283,7 @@ func _ready() -> void:
 	GLBus.explosion.connect(_on_explosion)
 	GLBus.perks_changed.connect(_on_perks_changed)
 	GLBus.player_status.connect(_on_player_status)
+	GLBus.enemy_killed.connect(_on_enemy_killed_pk)   # T-292 trick shots
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -586,9 +611,15 @@ func _update_movement(delta: float) -> void:
 	var forward: bool = input.y < -0.3
 	if jump_pressed:
 		_mantle_air = true                    # this jump may catch a ledge on the way (cleared on landing)
+	var pk: bool = _pk_on()
 	if not sliding and not prone and (jump_pressed or (forward and (_mantle_buffer > 0.0 or (not on_floor and (_mantle_air or _mi.jump_held))))):
-		if _try_mantle():
+		if not (jump_pressed and wallrunning) and _try_mantle():
 			return
+	# T-292 speed vault: sprinting into a waist-high rail or crate takes it without a jump
+	if pk and sprinting and on_floor and forward and not sliding and is_on_wall() and _try_mantle(true):
+		return
+	if pk:
+		_pk_tick(delta, input, wish, on_floor)
 	if jump_pressed and sliding and on_floor:
 		_slide_jump()
 	elif jump_pressed and prone:
@@ -628,6 +659,8 @@ func _update_movement(delta: float) -> void:
 	elif _lunge_t > 0.0:
 		_lunge_t -= delta
 		horizontal = _lunge_vel
+	elif wallrunning:
+		horizontal = _wallrun_horizontal(horizontal)
 	elif on_floor:
 		# acceleration curves: ~accel_time to full speed whatever the target, a short slide to a stop
 		var walk: float = float(_cfg["walk_speed"])
@@ -641,7 +674,7 @@ func _update_movement(delta: float) -> void:
 		horizontal = horizontal.move_toward(wish * target_speed, rate * delta)
 	else:
 		# air control: weak, and never faster than you left the ground (no bunny-hop gain)
-		horizontal = horizontal.move_toward(wish * target_speed, float(_mv.get("air_accel", 5.0)) * float(PerkManager.stat(player_id, "air_accel_mult", 1.0)) * delta)
+		horizontal = horizontal.move_toward(wish * target_speed, float(_mv.get("air_accel", 5.0)) * float(PerkManager.stat(player_id, "air_accel_mult", 1.0)) * (float(_pk().get("air_accel_mult", 1.0)) if pk else 1.0) * delta)
 		var cap: float = maxf(_air_cap, target_speed) * float(_mv.get("air_speed_cap_mult", 1.0))
 		if horizontal.length() > cap:
 			horizontal = horizontal.limit_length(cap)
@@ -656,6 +689,9 @@ func _update_movement(delta: float) -> void:
 		jumped = true
 		weapons.on_jump()
 		GLBus.player_jumped.emit(player_id, global_position)
+	# T-292: off a wall (running on it or just next to it in the air) a jump kicks away from it
+	if not jumped and pk and jump_pressed and not on_floor and _coyote_t <= 0.0 and not sliding and not prone and _try_wall_jump(wish):
+		jumped = true
 	if on_floor:
 		if not jumped and velocity.y < 0.0:
 			velocity.y = -0.5
@@ -671,10 +707,13 @@ func _update_movement(delta: float) -> void:
 			AudioDirector.play_2d("perk_skyhook_hop", -6.0, 0.1)
 			GLBus.player_jumped.emit(player_id, global_position)
 			PerkManager.note_proc(player_id, &"skyhook_sekt", &"hop")
-		velocity.y -= GameState.g_player() * _fall_gravity_mult() * delta
+		velocity.y -= GameState.g_player() * _fall_gravity_mult() * _wallrun_gravity() * delta
+		if wallrunning:
+			velocity.y = maxf(velocity.y, -float(_pk().get("wallrun_max_fall", 1.2)))
 	_update_stance_shape(delta)
 	_slide_k = move_toward(_slide_k, 1.0 if sliding else 0.0, delta * (9.0 if sliding else 5.0))
 	var fall_speed: float = -velocity.y
+	_run_speed = horizontal.length()
 	# T-236: a step put the body ahead by the width of the edge; it waits that long (the eye keeps walking)
 	var held: bool = _step_hold > 0.0 and on_floor and not jumped
 	_step_hold = maxf(0.0, _step_hold - delta) if held else 0.0
@@ -689,8 +728,12 @@ func _update_movement(delta: float) -> void:
 		_step_assist(wish, horizontal)       # kerbs and low props are walked up, short drops walked down
 	_ease_view_off(delta)
 	if not _was_on_floor and is_on_floor():
+		if pk:
+			_pk_landed()
 		_on_landed(fall_speed)
 	if is_on_floor():
+		if pk:
+			_pk_on_floor()
 		_coyote_t = float(J.get("coyote_time", 0.1))
 		_air_cap = horizontal_speed()
 		_floor_y = global_position.y
@@ -726,6 +769,9 @@ func _update_stance_input(delta: float, wish: Vector3, on_floor: bool, S: Dictio
 			_crouch_hold_t = -1.0
 		elif (sprinting or (fast and sprint_held())) and on_floor and _slide_cd <= 0.0:
 			_start_slide(wish)
+			_crouch_hold_t = -1.0
+		elif not on_floor and fast and not crouching and _pk_on():
+			_slide_queued = float(_pk().get("landing_slide_window", 0.6))   # T-292: slide out of the landing
 			_crouch_hold_t = -1.0
 		elif crouching and prone_on:
 			_crouch_release_stands = true      # decided on release: a tap stands, a hold goes prone
@@ -816,7 +862,8 @@ func _on_landed(fall_speed: float) -> void:
 		var hv: Vector2 = Vector2(velocity.x, velocity.z)
 		var walk: float = float(_cfg["sprint_speed"] if sprinting else _cfg["walk_speed"])
 		if hv.length() > walk:
-			var keep: float = walk + (hv.length() - walk) * (1.0 - float(_mv.get("land_speed_loss", 0.35)))
+			var loss: float = float(_pk().get("land_speed_loss", _mv.get("land_speed_loss", 0.35))) if _pk_on() else float(_mv.get("land_speed_loss", 0.35))
+			var keep: float = walk + (hv.length() - walk) * (1.0 - loss)   # (T-292: parkour keeps more of a run's speed)
 			hv = hv.limit_length(keep)
 			velocity.x = hv.x
 			velocity.z = hv.y
@@ -1033,11 +1080,23 @@ func _view_frac() -> float:
 # ---------------------------------------------------------------- mantle / vault
 
 ## Tries to start a mantle or vault over what is in front (movement.json "mantle"). Returns true if one started.
-func _try_mantle() -> bool:
-	var plan: Dictionary = probe_mantle()
+func _try_mantle(auto: bool = false) -> bool:
+	var plan: Dictionary = probe_mantle(auto)
 	if plan.is_empty():
 		return false
 	var M: Dictionary = _mv.get("mantle", {})
+	var run_up: float = maxf(horizontal_speed(), _run_speed)   # (the rail already stopped the body last tick)
+	var fast: bool = sprinting or run_up > float(_cfg["walk_speed"]) + 0.5
+	# T-292: a climb above max_h takes longer (climb_extra_s per metre over it); a vault at speed is quicker and keeps
+	# the speed (speed_vault_*), so a run over rails and crates flows
+	_mantle_dur = maxf(0.1, float(M.get("seconds", 0.4)))
+	var rise: float = float(plan["top"]) - float(plan.get("ref_y", global_position.y))
+	_mantle_dur += maxf(0.0, rise - float(M.get("max_h", 1.3))) * float(M.get("climb_extra_s", 0.35))
+	var speed_vault: bool = bool(plan["vault"]) and fast and _pk_on()
+	if speed_vault:
+		_mantle_dur *= float(M.get("speed_vault_time_mult", 0.75))
+	if wallrunning:
+		_end_wallrun(false)   # off the wall onto the ledge
 	_mantle_buffer = 0.0
 	mantling = true
 	mantles += 1
@@ -1049,6 +1108,8 @@ func _try_mantle() -> bool:
 	_mantle_vault = bool(plan["vault"])
 	var fwd: Vector3 = plan["dir"]
 	_mantle_exit = fwd * maxf(float(M.get("exit_speed", 3.2)), minf(horizontal_speed(), float(_cfg["walk_speed"])))
+	if speed_vault:
+		_mantle_exit = fwd * maxf(_mantle_exit.length(), run_up * float(M.get("speed_vault_keep", 0.95)))
 	velocity = Vector3.ZERO
 	weapons.on_landed(3.5)                 # the gun dips as the hands go to the ledge
 	_shake = maxf(_shake, 0.06)
@@ -1061,8 +1122,9 @@ func _try_mantle() -> bool:
 ## crouched capsule so it can never end inside geometry; barricade windows, doors, no_mantle colliders, spots off
 ## the navmesh, outside every zone or in a closed zone, and anything without a floor under it are refused.
 ## Returns {"points": [rise, across, land], "vault": bool, "dir": Vector3, "top": float}.
-func probe_mantle() -> Dictionary:
+func probe_mantle(auto: bool = false) -> Dictionary:
 	var M: Dictionary = _mv.get("mantle", {})
+	var human: bool = _pk_on()
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var fwd: Vector3 = -global_basis.z
 	fwd.y = 0.0
@@ -1074,7 +1136,10 @@ func probe_mantle() -> Dictionary:
 	var radius: float = _capsule.radius
 	var block_mask: int = MASK_MOVE & ~(1 << 2)      # world, barricades, doors (zombies are checked by the sweep)
 	var hit: Dictionary = {}
-	for h: float in [0.35, 0.7, 1.05, 1.25]:
+	var heights: Array = [0.35, 0.7, 1.05, 1.25]
+	if human and not auto:
+		heights.append_array(M.get("climb_probe_heights", [1.5, 1.75, 1.95]) as Array)   # T-292: the higher climb
+	for h: float in heights:
 		# measured from the floor you left, so a ledge is still found on the way up a jump
 		var from: Vector3 = Vector3(feet.x, ref_y + h, feet.z)
 		if from.y < feet.y + 0.05:
@@ -1094,6 +1159,8 @@ func probe_mantle() -> Dictionary:
 	var face: Vector3 = hit["position"]
 	var min_h: float = float(M.get("min_h", 0.5))
 	var max_h: float = float(M.get("max_h", 1.3))
+	if human:
+		max_h = float(M.get("auto_vault_max_h", 1.15)) if auto else maxf(max_h, float(M.get("climb_max_h", max_h)))
 	var tp: Vector3 = face + into * 0.18
 	var q2: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(Vector3(tp.x, ref_y + max_h + 0.5, tp.z), Vector3(tp.x, ref_y + min_h - 0.2, tp.z), block_mask, [get_rid()])
 	var top: Dictionary = space.intersect_ray(q2)
@@ -1115,6 +1182,8 @@ func probe_mantle() -> Dictionary:
 			land = face + into * (d + radius + 0.08)
 			break
 		d += 0.15
+	if auto and not vault:
+		return {}                                   # a run only carries you over thin things, never up onto a ledge
 	if vault:
 		var ql: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(Vector3(land.x, top_y + 0.3, land.z), Vector3(land.x, ref_y - 1.6, land.z), block_mask, [get_rid()])
 		var lh: Dictionary = space.intersect_ray(ql)
@@ -1135,7 +1204,7 @@ func probe_mantle() -> Dictionary:
 		return {}
 	if not _mantle_spot_allowed(feet, land, float(M.get("nav_tolerance", 1.2)), float(M.get("barricade_clear", 1.6))):
 		return {}
-	return {"points": PackedVector3Array([rise, across, land]), "vault": vault, "dir": into, "top": top_y}
+	return {"points": PackedVector3Array([rise, across, land]), "vault": vault, "dir": into, "top": top_y, "ref_y": ref_y}
 
 
 func _no_mantle(col: Object) -> bool:
@@ -1208,8 +1277,7 @@ func _mantle_spot_allowed(from: Vector3, land: Vector3, nav_tol: float, bar_clea
 ## 0.4 s scripted move along the planned path (rise, across, drop); the camera and gun dip with it. Ends with a
 ## little forward speed so a vault flows into the run.
 func _tick_mantle(delta: float) -> void:
-	var M: Dictionary = _mv.get("mantle", {})
-	var dur: float = maxf(0.1, float(M.get("seconds", 0.4)))
+	var dur: float = maxf(0.1, _mantle_dur)
 	_mantle_t += delta
 	var k: float = clampf(_mantle_t / dur, 0.0, 1.0)
 	var pos: Vector3
@@ -1243,8 +1311,347 @@ func _tick_mantle(delta: float) -> void:
 func mantle_k() -> float:
 	if not mantling:
 		return 0.0
-	var dur: float = maxf(0.1, float((_mv.get("mantle", {}) as Dictionary).get("seconds", 0.4)))
-	return sin(clampf(_mantle_t / dur, 0.0, 1.0) * PI)
+	return sin(clampf(_mantle_t / maxf(0.1, _mantle_dur), 0.0, 1.0) * PI)
+
+
+# ---------------------------------------------------------------- parkour (T-292)
+# The owner (2026-11-29): "improve the movement make it more parkour like make mantleing and wall jumping a thing ...
+# i want the player to be able to feel like they can trick shot". Humans only (bots keep the movement their paths
+# were tuned on). Wall run: in the air, moving forward at wallrun_min_speed or more alongside a tall wall (not into
+# it), at least wallrun_min_height off the floor you left; gravity is low at first and returns over wallrun_max_s; the
+# gun stays up (no sprint), the view rolls away from the wall. Wall jump: jump in the air beside a wall (or on a wall
+# run) kicks out along its normal, keeps the speed along the wall, and steers toward the stick; walljumps per airtime,
+# never twice in a row off the same stretch of wall (same_wall_m), so one wall cannot be climbed. A chain landing (after
+# a wall run / wall jump / slide-jump / zip line drop) in a shut zone, outside every zone, or far above the navmesh
+# (nav_guard_dy) puts you back on the last floor you stood on in an open zone: paid doors and roofs stay out of reach.
+
+func _pk() -> Dictionary:
+	return _mv.get("parkour", {})
+
+
+## Parkour is on for this body: a local human (not a squad bot or the player-bot mode) with movement.json parkour on.
+func _pk_on() -> bool:
+	if not pk_test and (not is_local or is_bot or bot_driven):
+		return false
+	var P: Dictionary = _pk()
+	return not P.is_empty() and bool(P.get("enabled", true))
+
+
+## The chain moves (wall run, wall jump, slide-jump, a zip line drop) open a trick window that lasts while airborne.
+func pk_mark_chain() -> void:
+	_pk_chain = true
+	_pk_chain_t = 0.0
+
+
+func _pk_tick(delta: float, input: Vector2, _wish: Vector3, on_floor: bool) -> void:
+	var P: Dictionary = _pk()
+	_slide_queued = maxf(0.0, _slide_queued - delta)
+	if _pk_chain:
+		_pk_chain_t += delta
+	_trick_tick(delta)
+	if on_floor:
+		if wallrunning:
+			_end_wallrun(false)
+		return
+	if wallrunning:
+		_wr_t += delta
+		var w: Dictionary = wall_probe(-_wr_n)
+		var stay: bool = not w.is_empty() and (w["n"] as Vector3).dot(_wr_n) > 0.8
+		if stay:
+			_wr_n = w["n"]
+		if not stay or _wr_t >= float(P.get("wallrun_max_s", 1.1)) or input.y > -0.2 or is_on_ceiling() \
+				or horizontal_speed() < float(P.get("wallrun_min_speed", 4.2)) * 0.6:
+			_end_wallrun(true)
+	else:
+		_try_wallrun_start(input)
+
+
+## A tall wall `dir` of the body within reach: {"n": its horizontal normal, "p": the hit} or {}. Two rays (waist and
+## head height) must both find it, so rails, crates and sills are never run on; world geometry only (no zombies,
+## barricades, doors or the map's invisible edge), nothing with the no_mantle / no_wallrun meta.
+func wall_probe(dir: Vector3) -> Dictionary:
+	dir.y = 0.0
+	if dir.length_squared() < 0.01:
+		return {}
+	dir = dir.normalized()
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var reach: float = _capsule.radius + float(_pk().get("wall_reach", 0.45))
+	var out: Dictionary = {}
+	for h: float in [0.8, 1.5]:
+		var from: Vector3 = global_position + Vector3.UP * h
+		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + dir * reach, 1, [get_rid()])
+		var hit: Dictionary = space.intersect_ray(q)
+		if hit.is_empty():
+			return {}
+		var n: Vector3 = hit["normal"]
+		if absf(n.y) > 0.3 or _no_mantle(hit["collider"] as Object):
+			return {}
+		var c: Node = hit["collider"] as Node
+		if c != null and (c.has_meta("no_wallrun") or (c.get_parent() != null and c.get_parent().has_meta("no_wallrun"))):
+			return {}
+		if out.is_empty():
+			out = {"n": Vector3(n.x, 0.0, n.z).normalized(), "p": hit["position"]}
+	return out
+
+
+func _same_wall(n: Vector3, p: Vector3) -> bool:
+	if not _wall_last_p.is_finite():
+		return false
+	return n.dot(_wall_last_n) > 0.85 and Vector2(p.x - _wall_last_p.x, p.z - _wall_last_p.z).length() < float(_pk().get("same_wall_m", 2.5))
+
+
+func _try_wallrun_start(input: Vector2) -> void:
+	var P: Dictionary = _pk()
+	if input.y > -0.3 or sliding or prone or crouching or mantling or carry != null or _lunge_t > 0.0 or is_pushed():
+		return
+	var hv: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
+	if hv.length() < float(P.get("wallrun_min_speed", 4.2)):
+		return
+	if global_position.y - _floor_y < float(P.get("wallrun_min_height", 0.25)):
+		return
+	var dir: Vector3 = hv.normalized()
+	var side: Vector3 = dir.cross(Vector3.UP)
+	for s: Vector3 in [side, -side]:
+		var w: Dictionary = wall_probe(s)
+		if w.is_empty():
+			continue
+		var n: Vector3 = w["n"]
+		if absf(n.dot(dir)) > 0.55 or _same_wall(n, w["p"]):
+			continue   # running into it, not along it; or the wall just left
+		_start_wallrun(n, hv)
+		return
+
+
+func _start_wallrun(n: Vector3, hv: Vector3) -> void:
+	var P: Dictionary = _pk()
+	wallrunning = true
+	wall_runs += 1
+	_wr_t = 0.0
+	_wr_n = n
+	sprinting = false            # the gun comes up: shoot off the wall
+	velocity.y = maxf(velocity.y * 0.5, float(P.get("wallrun_entry_lift", 1.0)))
+	_air_cap = maxf(_air_cap, maxf(hv.length(), float(P.get("wallrun_speed", 7.4))))
+	_walljumps_left = maxi(_walljumps_left, 1)   # a wall run can always be jumped off
+	pk_mark_chain()
+	_footstep(-4.0)
+	weapons.on_landed(1.5)
+
+
+func _end_wallrun(detach: bool) -> void:
+	if not wallrunning:
+		return
+	wallrunning = false
+	_wall_last_n = _wr_n
+	_wall_last_p = global_position
+	if detach:
+		var push: Vector3 = _wr_n * float(_pk().get("wallrun_detach_push", 1.0))
+		velocity.x += push.x
+		velocity.z += push.z
+
+
+## On a wall run the speed follows the wall at wallrun_speed or better (never past the run-up's cap), held lightly
+## against it so move_and_slide keeps the contact round gentle bends.
+func _wallrun_horizontal(h: Vector3) -> Vector3:
+	var P: Dictionary = _pk()
+	var t: Vector3 = h - _wr_n * h.dot(_wr_n)
+	if t.length() < 0.1:
+		return h
+	var run: float = float(P.get("wallrun_speed", 7.4))
+	var spd: float = minf(maxf(t.length(), run), maxf(run, _air_cap))
+	return t.normalized() * spd - _wr_n * float(P.get("wallrun_stick", 0.6))
+
+
+func _wallrun_gravity() -> float:
+	if not wallrunning:
+		return 1.0
+	var P: Dictionary = _pk()
+	var k: float = clampf(_wr_t / maxf(0.1, float(P.get("wallrun_max_s", 1.1))), 0.0, 1.0)
+	return lerpf(float(P.get("wallrun_gravity_start", 0.12)), float(P.get("wallrun_gravity_end", 0.9)), k * k)
+
+
+## Jump off a wall: on a wall run, or in the air with a wall within reach (walljumps per airtime, not the same wall
+## twice running). The kick: walljump_push out along the normal, walljump_keep_along of the speed along the wall,
+## walljump_steer toward the stick (never back into the wall), capped at walljump_max_speed; up at walljump_up_mult of
+## a jump. Returns true when it jumped.
+func _try_wall_jump(wish: Vector3) -> bool:
+	var P: Dictionary = _pk()
+	var n: Vector3
+	var p: Vector3
+	if wallrunning:
+		n = _wr_n
+		p = global_position
+		_end_wallrun(false)
+	else:
+		if _walljumps_left <= 0 or mantling or carry != null:
+			return false
+		var hv0: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
+		var dirs: Array[Vector3] = []
+		if hv0.length() > 0.5:
+			dirs.append(hv0.normalized())
+		dirs.append_array([-global_basis.z, global_basis.z, global_basis.x, -global_basis.x])
+		var best: Dictionary = {}
+		var bd: float = INF
+		for d: Vector3 in dirs:
+			var w: Dictionary = wall_probe(d)
+			if w.is_empty():
+				continue
+			var dd: float = (w["p"] as Vector3).distance_to(global_position + Vector3.UP * 0.8)
+			if dd < bd:
+				bd = dd
+				best = w
+		if best.is_empty():
+			return false
+		n = best["n"]
+		p = best["p"]
+		if _same_wall(n, p):
+			return false
+	_walljumps_left = maxi(0, _walljumps_left - 1)
+	var hv: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
+	var along: Vector3 = hv - n * hv.dot(n)
+	var out: Vector3 = n * float(P.get("walljump_push", 4.8))
+	if wish.length_squared() > 0.01:
+		var wd: Vector3 = wish.normalized()
+		if wd.dot(n) > -0.2:
+			out += wd * float(P.get("walljump_steer", 1.6))
+	var h: Vector3 = (along * float(P.get("walljump_keep_along", 0.9)) + out).limit_length(float(P.get("walljump_max_speed", 9.5)))
+	velocity.x = h.x
+	velocity.z = h.z
+	velocity.y = float(_cfg["jump_velocity"]) * GameState.jump_mult() * float(P.get("walljump_up_mult", 1.05))
+	_air_cap = maxf(_air_cap, h.length())
+	_wall_last_n = n
+	_wall_last_p = p
+	wall_jumps += 1
+	_jump_buf = 0.0
+	_mantle_air = true            # a ledge on the way up is still caught
+	pk_mark_chain()
+	weapons.on_jump()
+	_footstep(-2.0)
+	_shake = maxf(_shake, 0.05)
+	GLBus.player_jumped.emit(player_id, global_position)
+	return true
+
+
+## Every floor tick: the air budget comes back, and (every tenth tick) the spot is remembered if its zone is open.
+func _pk_on_floor() -> void:
+	_walljumps_left = int(_pk().get("walljumps", 2))
+	_wall_last_p = Vector3.INF
+	if wallrunning:
+		_end_wallrun(false)
+	if Engine.get_physics_frames() % 10 != 0 and _pk_legal_pos.is_finite():
+		return
+	if get_tree().get_nodes_in_group(&"zone_volumes").is_empty():
+		_pk_legal_pos = global_position
+		return
+	var z: StringName = ZoneVolume.zone_at(get_tree(), global_position + Vector3.UP * 0.2)
+	if z != &"" and GameState.is_zone_open(z):
+		_pk_legal_pos = global_position
+		_pk_legal_zone = z
+
+
+## The landing tick: a chain landing in a forbidden spot goes back; a crouch pressed in the air at speed slides on.
+func _pk_landed() -> void:
+	if wallrunning:
+		_end_wallrun(false)
+	var chain: bool = _pk_chain
+	_pk_chain = false
+	if chain and pk_illegal_landing(global_position):
+		global_position = _pk_legal_pos
+		velocity = Vector3.ZERO
+		_slide_queued = 0.0
+		_shake = maxf(_shake, 0.1)
+		return
+	if _slide_queued > 0.0 and _slide_cd <= 0.0 and not sliding:
+		var hv: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
+		if hv.length() >= float((_cfg.get("slide", {}) as Dictionary).get("min_sprint_speed", 4.0)):
+			_start_slide(hv)
+	_slide_queued = 0.0
+
+
+## A chain landing at `at` that must not stand: a shut zone (not the one you left from), outside every zone when you
+## came from one, or more than nav_guard_dy over the nearest navmesh (a roof, a tall stack).
+func pk_illegal_landing(at: Vector3) -> bool:
+	if not _pk_legal_pos.is_finite():
+		return false
+	if not get_tree().get_nodes_in_group(&"zone_volumes").is_empty():
+		var z: StringName = ZoneVolume.zone_at(get_tree(), at + Vector3.UP * 0.2)
+		if z == &"" and _pk_legal_zone != &"":
+			return true
+		if z != &"" and z != _pk_legal_zone and not GameState.is_zone_open(z):
+			return true
+	var map_rid: RID = get_world_3d().navigation_map
+	if map_rid.is_valid() and not NavigationServer3D.map_get_regions(map_rid).is_empty():
+		var c: Vector3 = NavigationServer3D.map_get_closest_point(map_rid, at)
+		if at.y - c.y > float(_pk().get("nav_guard_dy", 1.8)):
+			return true
+	return false
+
+
+## Hip / airborne cone: in the air (movement.json air_spread_deg), most of it gone when aimed (air_spread_ads_mult),
+## halved again on a wall run. A carried body keeps the old flat 4 degrees off the floor (the horse's own spread rides
+## on top).
+func air_spread_deg(ads: float) -> float:
+	if is_on_floor():
+		return 0.0
+	if carry != null:
+		return 4.0
+	var k: float = lerpf(1.0, float(_mv.get("air_spread_ads_mult", 1.0)), clampf(ads, 0.0, 1.0))
+	if wallrunning:
+		k *= float(_pk().get("wallrun_spread_mult", 0.5))
+	return float(_mv.get("air_spread_deg", 4.0)) * k
+
+
+## What a kill by this player right now is worth as a trick (movement.json parkour.trick): [label, scrip] or ["", 0].
+func trick_kind() -> Array:
+	var T: Dictionary = _pk().get("trick", {})
+	if T.is_empty() or not bool(T.get("enabled", true)):
+		return ["", 0]
+	if wallrunning:
+		return ["WALL-RUN KILL", int(T.get("wallrun", 30))]
+	if carry is ZipLine:
+		return ["ZIP-LINE KILL", int(T.get("zip", 30))]
+	if mantling:
+		return ["VAULT KILL", int(T.get("vault", 20))]
+	if not is_on_floor() and _pk_chain:
+		return ["TRICK SHOT", int(T.get("air", 25))]
+	if sliding:
+		return ["SLIDE KILL", int(T.get("slide", 10))]
+	return ["", 0]
+
+
+func _on_enemy_killed_pk(_enemy_id: StringName, limb: StringName, _weapon_id: StringName, by_player: int) -> void:
+	if by_player != player_id or not _pk_on():
+		return
+	var tk: Array = trick_kind()
+	var amt: int = int(tk[1])
+	if amt <= 0:
+		return
+	var label: String = str(tk[0])
+	if limb == &"head":
+		amt = roundi(float(amt) * float((_pk().get("trick", {}) as Dictionary).get("head_mult", 1.5)))
+		label += " + HEADSHOT"
+	trick_kills += 1
+	_trick_pending += 1
+	_trick_amount += amt
+	_trick_label = label
+	_trick_flush_t = 0.3
+	if carry != null or mantling:
+		_trick_tick(0.0)   # (the movement tick that pays it does not run while carried)
+
+
+## Pays the trick kills gathered in the last 0.3 s as one slip ("+75  TRICK SHOT x3").
+func _trick_tick(delta: float) -> void:
+	if _trick_pending <= 0:
+		return
+	_trick_flush_t -= delta
+	if _trick_flush_t > 0.0 and delta > 0.0:
+		return
+	var paid: int = Economy.award(player_id, _trick_amount)
+	var text: String = _trick_label + (" x%d" % _trick_pending if _trick_pending > 1 else "")
+	GLBus.bonus_awarded.emit(player_id, &"trick", paid, text)
+	AudioDirector.play_2d("perk_skyhook_hop", -10.0, 0.05)
+	_trick_pending = 0
+	_trick_amount = 0
+	_trick_label = ""
 
 
 ## T-230: a ladder or a zip line takes the body. `by` sets global_position every physics frame until end_carry; the
@@ -1261,6 +1668,7 @@ func begin_carry(by: Node) -> void:
 	sliding = false
 	_sprint_toggled = false
 	mantling = false
+	wallrunning = false        # T-292
 	interact_target = null
 	prompt_text = ""
 	interact_progress = 0.0
@@ -1294,6 +1702,17 @@ func end_carry(by: Node) -> void:
 	_floor_y = global_position.y
 	if weapons != null:
 		weapons.set_hands(&"")
+
+
+## T-292: let go of a zip line's bar mid-ride: the trolley's velocity becomes the body's; a ledge on the way is still
+## caught, and the drop counts as a chain move (trick shots; a landing in a shut zone comes back).
+func zip_release(v: Vector3) -> void:
+	velocity = v
+	_air_cap = horizontal_speed()
+	_coyote_t = 0.0
+	_mantle_air = true
+	if _pk_on():
+		pk_mark_chain()
 
 
 func _reset_carry_view() -> void:
@@ -1444,6 +1863,8 @@ func _slide_jump() -> void:
 	_slide_cd = maxf(_slide_cd, float(S.get("cooldown", 0.45)))
 	_jump_buf = 0.0
 	_coyote_t = 0.0
+	if _pk_on():
+		pk_mark_chain()
 
 
 func is_sliding() -> bool:
@@ -1809,7 +2230,12 @@ func _update_camera(delta: float) -> void:
 	_punch_roll = move_toward(_punch_roll, 0.0, delta * maxf(0.2, absf(_punch_roll) * 6.0))
 	# T-220: the flight's roll obeys the Camera Sway / Turbulence comfort setting (ext_roll_deg itself is the gameplay value)
 	_ext_roll = lerpf(_ext_roll, deg_to_rad(CameraSway.roll_deg(ext_roll_deg)), 1.0 - exp(-3.0 * delta))
-	camera.rotation.z = -_lean * 0.12 - slide_k * (deg_to_rad(float(S.get("cam_tilt_deg", 3.5))) * (0.6 + 0.4 * side)) + _roll + bob_roll + _punch_roll + mk * 0.05 + _ext_roll + carry_roll
+	# T-292: a wall run tips the view away from the wall
+	if wallrunning and (downed or carry != null):
+		wallrunning = false
+	var wr_target: float = -signf(_wr_n.dot(global_basis.x)) * deg_to_rad(float(_pk().get("wallrun_roll_deg", 9.0))) * bob_scale if wallrunning else 0.0
+	_wr_roll = lerpf(_wr_roll, wr_target, 1.0 - exp(-10.0 * delta))
+	camera.rotation.z = -_lean * 0.12 - slide_k * (deg_to_rad(float(S.get("cam_tilt_deg", 3.5))) * (0.6 + 0.4 * side)) + _roll + bob_roll + _punch_roll + mk * 0.05 + _ext_roll + carry_roll + _wr_roll
 	# shake (smooth pseudo-noise rather than per-frame white noise, scaled by the Screen Shake setting)
 	_shake = maxf(0.0, _shake - delta * 1.8)
 	_shake_t += delta * 38.0

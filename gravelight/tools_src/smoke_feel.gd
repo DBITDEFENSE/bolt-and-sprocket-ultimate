@@ -2,7 +2,7 @@ extends Node
 ## Update 02 §1 (T-046) movement-feel QA on the Test Range: drives the real Player through its input actions and
 ## checks there are no eaten inputs (fire / ADS out of a sprint, fire during a slide), Hold and Toggle sprint, the
 ## acceleration curve, prone, and mantling: a vault over a 1.1 m block, a climb onto a deep 0.9 m platform, and
-## refusals for a 1.6 m wall and a zombie barricade window; never ending inside geometry.
+## refusals for a 2.4 m wall (T-292: humans climb up to 2.0 m) and a zombie barricade window; never ending inside geometry.
 ## Usage: godot --headless --audio-driver Dummy --path . res://gravelight/tools_src/smoke_feel.tscn
 ## Prints "[feel-qa] ..." lines and "[feel-qa] RESULT PASS|FAIL".
 
@@ -97,8 +97,8 @@ func _run() -> void:
 	RoundManager.stop()
 	GameState.phase = GameState.Phase.PLAYING
 	_p.set_process_unhandled_input(false)
-	# extra geometry: a 1.6 m wall, a deep 0.9 m platform, and a barricaded window in a 0.9 m sill wall
-	_box("TallWall", Vector3(30.0, 0, 20.0), Vector3(32.0, 1.6, 20.4))
+	# extra geometry: a 2.4 m wall (over the T-292 climb limit), a deep 0.9 m platform, and a barricaded window in a 0.9 m sill wall
+	_box("TallWall", Vector3(30.0, 0, 20.0), Vector3(32.0, 2.4, 20.4))
 	_box("Platform", Vector3(36.0, 0, 18.0), Vector3(40.0, 0.9, 21.0))
 	_box("SillWall", Vector3(3.2, 0, 20.0), Vector3(4.8, 0.9, 20.3))
 	var bar: Barricade = Barricade.new()
@@ -236,7 +236,7 @@ func _run() -> void:
 	_check(not _embedded(), "standing on it, not inside it")
 	_release_all()
 
-	# ---- refusals: a 1.6 m wall, and a barricaded zombie window
+	# ---- refusals: a 2.4 m wall, and a barricaded zombie window
 	await _place(Vector3(31.0, 0.05, 21.2), 0.0)
 	m0 = _p.mantles
 	Input.action_press(&"move_forward")
@@ -245,7 +245,7 @@ func _run() -> void:
 	await _frames(2)
 	Input.action_release(&"jump")
 	await _frames(40)
-	_check(_p.mantles == m0 and _p.global_position.z > 20.3, "no mantle over a 1.6 m wall")
+	_check(_p.mantles == m0 and _p.global_position.z > 20.3, "no mantle over a 2.4 m wall")
 	_release_all()
 	await _place(Vector3(4.0, 0.05, 21.2), 0.0)
 	m0 = _p.mantles

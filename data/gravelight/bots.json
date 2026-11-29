@@ -334,7 +334,7 @@
       "WINDOW_OPEN": 15.0,
       "COVER": 12.0,
       "PING": 6.0,
-      "CHATTER": 30.0
+      "CHATTER": 60.0
     },
     "force_categories": [
       "CMD",
@@ -342,7 +342,19 @@
       "DOWN",
       "GRUMBLE",
       "TALLY"
-    ]
+    ],
+    "cooldown_per_extra_bot": 0.3,
+    "quiet": {
+      "_doc": "T-292 (the owner, 2026-11-29: too many 'window's open' lines after round 3, too much bot dialogue). From from_round on: the squad gap x cooldown_mult, per-bot gaps x per_bot_mult, these chances replace callouts.chance, and WINDOW_OPEN is said at most window_per_round times a round, window_gap_s apart, once per window per window_per_window_s, only for windows within window_open_m of the human. cooldown_per_extra_bot: the squad gap grows by this share of cooldown_s for every bot past the first (3 bots: x1.6).",
+      "from_round": 4,
+      "cooldown_mult": 1.5,
+      "per_bot_mult": 1.5,
+      "chance": {"WINDOW_OPEN": 0.35, "RELOAD": 0.12, "BOARD": 0.25, "COVER": 0.35, "HEADSHOT": 0.02, "CRAWLER": 0.02, "POWERUP_SEEN": 0.4, "AMMO_LOW": 0.35, "CRATE_MOVED": 0.5, "PING": 0.6, "CHATTER": 0.5},
+      "window_per_round": 2,
+      "window_gap_s": 45.0,
+      "window_per_window_s": 120.0,
+      "window_open_m": 10.0
+    }
   },
   "commands": {
     "_doc": "The squad command wheel (hold bot_command, default T / D-pad down): follow (default), hold (the bots hold the spot the human points at, in a ring of ring_radius_m, and only repair boards within hold_repair_radius_m of it), repair (boards anywhere within repair_range_m of the leader, also mid-round when nothing is within repair_quiet_m), revive (revives first, even under fire; no shopping; a tight follow at revive_follow_m). Applies to every BotBrain (and later companions). point_range_m: how far the hold spot can be pointed. wheel_deadzone_px / wheel_radius_px: mouse travel to pick a segment. orders: the wheel's segments, clockwise from the top, each {id, label}; Update 03: every order is a high-weight action for 60 s or until done (data/gravelight/ai/actions.json orders): follow, hold, train (with the human's loop), repair, revive, buy_perks (perks now, the reserve ignored), save_scrip (no shopping), open_door (the door or power switch the human looks at), fetch_part (the buildable part the human looks at). The acknowledging line is VO category CMD_<ID>.",

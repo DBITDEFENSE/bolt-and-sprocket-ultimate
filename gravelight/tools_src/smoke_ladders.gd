@@ -154,6 +154,25 @@ func _ride_and_check(zip: ZipLine, stand: Vector3) -> void:
 	_check(_p.weapons.hands_mode == &"", label + ": the gun is back after it")
 	await _frames(20)
 	_check(_p.is_on_floor() and _p.global_position.distance_to(zip.to_pos) < 0.6, label + ": the rider stands free at the landing (not in a post or a wall)")
+	# T-292: and back up the line from the post
+	var deck: Vector3 = zip.top_landing()
+	_check(deck.is_finite() and absf(deck.y - stand.y) < 0.35, label + ": the up ride's deck is the platform (%s vs %s)" % [str(deck), str(stand)])
+	_check(zip.foot != null and zip.foot.can_interact(_p) and zip.foot.get_prompt(_p).contains(zip.up_target), label + ": the post offers the ride up (" + (zip.foot.get_prompt(_p) if zip.foot != null else "no foot") + ")")
+	if not deck.is_finite() or zip.foot == null:
+		return
+	var crowd: String = ""
+	for it: Node in get_tree().get_nodes_in_group(&"interactables"):
+		if it != zip.foot and it != zip and it is Node3D and (it as Node3D).global_position.distance_to(zip.to_pos) < 1.8:
+			crowd += " " + String(it.name)
+	_check(crowd == "", label + ": the post's use spot crowds no other interactable (" + crowd + ")")
+	zip.ride(_p, true)
+	var n: int = 0
+	while zip.is_riding(_p) and n < 60 * 20:
+		await _frames(1)
+		n += 1
+	_check(not zip.is_riding(_p) and n > 60 * 2, label + ": the ride up takes a few seconds (%.1f s)" % (n / 60.0))
+	await _frames(20)
+	_check(_p.carry == null and _p.is_on_floor() and _p.global_position.distance_to(deck) < 0.6, label + ": up on the platform, standing free (at %s, deck %s)" % [str(_p.global_position), str(deck)])
 
 
 func _stand(at: Vector3) -> void:

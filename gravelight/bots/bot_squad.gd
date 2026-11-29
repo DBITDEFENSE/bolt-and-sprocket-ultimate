@@ -71,6 +71,8 @@ var _shared_t: float = -1.0
 var _roles_t: float = -10.0
 var _call_t: float = 0.0
 var _window_said: Dictionary = {}
+var _window_last: float = -INF          # T-292: the squad's last WINDOW_OPEN (quiet rounds space them)
+var _window_round_n: int = 0            # T-292: WINDOW_OPEN calls this round
 var _tallies: Dictionary = {}
 ## T-237: counts the thinks of every brain in the squad (BotBrain.think_slot: one brain thinks per physics tick).
 var think_seq: int = 0
@@ -1098,11 +1100,18 @@ func _squad_callouts(now: float) -> void:
 			if caller != null:
 				callout(caller, "SPRINTER_BEHIND", false, z.global_position, "SPRINTER")
 			return
+	# T-292: in a quiet round windows are open all the time; one call per window_quiet_per_window_s at most, the
+	# squad's window calls window_quiet_gap_s apart, and at most window_quiet_per_round of them a round
+	var quiet: bool = quiet_round(cc, RoundManager.current_round)
+	var Q: Dictionary = cc.get("quiet", {})
+	if quiet and (now - _window_last < float(Q.get("window_gap_s", 45.0)) or _window_round_n >= int(Q.get("window_per_round", 2))):
+		return
+	var per_window: float = float(Q.get("window_per_window_s", 120.0)) if quiet else 25.0
 	for n: Node in get_tree().get_nodes_in_group(&"barricades"):
 		var b: Barricade = n as Barricade
 		if b == null or b.boards > 0:
 			continue
-		if float(_window_said.get(b.get_instance_id(), -INF)) > now - 25.0:
+		if float(_window_said.get(b.get_instance_id(), -INF)) > now - per_window:
 			continue
 		var climbing: bool = false
 		for e2: Variant in blackboard.known(now):
@@ -1113,11 +1122,13 @@ func _squad_callouts(now: float) -> void:
 			continue
 		var h: Player = human()
 		var ref: Vector3 = h.global_position if h != null else b.global_position
-		if b.global_position.distance_to(ref) > float(cc.get("window_open_m", 18.0)):
+		if b.global_position.distance_to(ref) > float(Q.get("window_open_m", 10.0) if quiet else cc.get("window_open_m", 18.0)):
 			continue
 		var caller2: BotBrain = _nearest_standing_brain(b.global_position)
 		if caller2 != null and callout(caller2, "WINDOW_OPEN", false, b.global_position + Vector3.UP * 1.2, "WINDOW OPEN"):
 			_window_said[b.get_instance_id()] = now
+			_window_last = now
+			_window_round_n += 1
 			return
 
 
@@ -1138,8 +1149,8 @@ func callout(bot: BotBrain, category: String, force: bool = false, ping_at: Vect
 	var key: String = "%d:%s" % [bot.player.player_id, fam]
 	if _t < float(_bot_cd.get(key, -1.0)):
 		return false
-	var chances: Dictionary = cc.get("chance", {})
-	var chance: float = float(chances.get(category, chances.get(fam, 0.0)))
+	var round_n: int = RoundManager.current_round
+	var chance: float = callout_chance(cc, category, fam, round_n)
 	if not force and (chance <= 0.0 or randf() > chance):
 		return false
 	var spk: StringName = GLVO.CHARACTER_SPEAKERS.get(bot.player.character_id, &"")
@@ -1149,12 +1160,38 @@ func callout(bot: BotBrain, category: String, force: bool = false, ping_at: Vect
 	if not ok and category.begins_with("PING_"):
 		ok = GLVO.play_category(spk, "POWERUP_SEEN", 1.0, bot.player.player_id)
 	if ok:
-		_callout_t = float(cc.get("cooldown_s", 7.0))
-		_bot_cd[key] = _t + float((cc.get("per_bot_cooldown_s", {}) as Dictionary).get(fam, 0.0))
+		_callout_t = callout_gap(cc, round_n, brains.size())
+		_bot_cd[key] = _t + float((cc.get("per_bot_cooldown_s", {}) as Dictionary).get(fam, 0.0)) * (float((cc.get("quiet", {}) as Dictionary).get("per_bot_mult", 1.0)) if quiet_round(cc, round_n) else 1.0)
 		if ping_at != Vector3.INF:
 			ping(ping_at, ping_text if ping_text != "" else category.replace("_", " "), bot)
 		return true
 	return false
+
+
+## T-292 (the owner: "reduce the amount of this window is open dialogues after round 3 ... the dialogue becomes a
+## little overboard with all the bots"): from callouts.quiet.from_round on the squad is quieter.
+static func quiet_round(cc: Dictionary, round_n: int) -> bool:
+	var q: Dictionary = cc.get("quiet", {})
+	return not q.is_empty() and round_n >= int(q.get("from_round", 4))
+
+
+## The roll for a bark: callouts.chance (category, else family), replaced by quiet.chance in a quiet round.
+static func callout_chance(cc: Dictionary, category: String, fam: String, round_n: int) -> float:
+	var chances: Dictionary = cc.get("chance", {})
+	var c: float = float(chances.get(category, chances.get(fam, 0.0)))
+	if quiet_round(cc, round_n):
+		var qc: Dictionary = (cc.get("quiet", {}) as Dictionary).get("chance", {})
+		c = float(qc.get(category, qc.get(fam, c)))
+	return c
+
+
+## The squad's gap after a line: cooldown_s, longer for every bot past the first (cooldown_per_extra_bot, a share
+## of cooldown_s) and x quiet.cooldown_mult in a quiet round.
+static func callout_gap(cc: Dictionary, round_n: int, n_bots: int) -> float:
+	var gap: float = float(cc.get("cooldown_s", 7.0)) * (1.0 + float(cc.get("cooldown_per_extra_bot", 0.0)) * maxf(0.0, float(n_bots - 1)))
+	if quiet_round(cc, round_n):
+		gap *= float((cc.get("quiet", {}) as Dictionary).get("cooldown_mult", 1.0))
+	return gap
 
 
 ## A world-space ping (and the blackboard's log of it).
@@ -1438,6 +1475,7 @@ func _on_enemy_killed(_enemy_id: StringName, _limb: StringName, _weapon_id: Stri
 
 func _on_round_started(_round: int, _special: bool) -> void:
 	_round_t = 0.0
+	_window_round_n = 0
 	_claims.clear()
 	blackboard.clear_round_claims()
 	for b: BotBrain in brains:
