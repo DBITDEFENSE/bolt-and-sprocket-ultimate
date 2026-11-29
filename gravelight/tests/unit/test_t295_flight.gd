@@ -104,6 +104,9 @@ func _zombie(at: Vector3, hp: float = 400.0) -> Zombie:
 	z.activate({"enemy_id": "ganger", "tier": "walk", "health": hp, "variant": "villager"}, _spawn, null)
 	z.global_position = at
 	z._enter(Zombie.State.CHASE)
+	# standing targets: this world has no navmesh, and a chasing zombie's path query before the map's first sync is an
+	# engine error (in the full suite it fails the test)
+	z.set_physics_process(false)
 	return z
 
 
