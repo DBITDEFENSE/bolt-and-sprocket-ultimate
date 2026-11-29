@@ -1,0 +1,54 @@
+{
+  "_doc": "UPDATE 22 section 2 (T-297, docs/gravelight/MULTIPLAYER_PROGRESSION.md): Player Card parts. calling_card and emblem rows add to the pre-UPDATE 22 ones in progression.json (folded in by Cosmetics); title and showcase are new. A row: id, name, optional unlock {rank|prestige|veteran|challenge|sealed|medal|mastery|deployment|token: value}, optional animated, optional art keys for PlayerCard. Section 2 grows this table.",
+  "calling_card": [],
+  "emblem": [
+    {
+      "id": "emblem_dog_tag",
+      "name": "Dog Tag",
+      "free": true
+    }
+  ],
+  "title": [
+    {
+      "id": "title_recruit",
+      "name": "Recruit",
+      "free": true
+    }
+  ],
+  "showcase": [
+    {
+      "id": "stat_kills",
+      "name": "Career kills",
+      "stat": "kills"
+    },
+    {
+      "id": "stat_headshots",
+      "name": "Career headshots",
+      "stat": "headshots"
+    },
+    {
+      "id": "stat_revives",
+      "name": "Teammates revived",
+      "stat": "revives"
+    },
+    {
+      "id": "stat_rounds",
+      "name": "Rounds survived",
+      "stat": "rounds"
+    },
+    {
+      "id": "stat_best_round",
+      "name": "Best round",
+      "stat": "best_round"
+    },
+    {
+      "id": "stat_eggs",
+      "name": "Easter eggs finished",
+      "stat": "eggs"
+    }
+  ],
+  "defaults": {
+    "calling_card": "card_ledger_stamp",
+    "emblem": "emblem_dog_tag"
+  }
+}

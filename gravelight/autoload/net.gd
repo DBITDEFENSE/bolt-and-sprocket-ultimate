@@ -58,6 +58,8 @@ var fill_bots: bool = false
 var slots: int = 0
 ## This peer's display name (shown in the roster and the lobby list).
 var my_name: String = "Player"
+## UPDATE 22: the local identity, cached for offline reads (Net.identity).
+var _local_identity: Dictionary = {}
 ## Client: the token that proves "I was here" when rejoining after a drop (LobbyService keeps it).
 var session_token: String = ""
 ## Makes the WebRTC signaling channel for a lobby (LobbyService sets it: Supabase or the mock relay).
@@ -269,7 +271,8 @@ func _become_host() -> void:
 	_tokens.clear()
 	_dropped.clear()
 	roster = {1: {"peer": 1, "character": String(GameState.character_id), "ready": true, "egg_slot": _egg_slot(),
-		"kits": Muster.profile_kits(), "name": my_name}}   # the Muster (T-079): every survivor's sidearm and Field Habits
+		"kits": Muster.profile_kits(), "name": my_name,   # the Muster (T-079): every survivor's sidearm and Field Habits
+		"identity": PlayerIdentity.sanitize(PlayerIdentity.build_local())}}   # UPDATE 22 (T-297)
 	last_error = ""
 	roster_changed.emit()
 
@@ -488,8 +491,9 @@ func fill_bot_slots() -> void:
 	for pid: int in range(2, max_slots() + 1):
 		if roster.has(pid):
 			continue
-		roster[pid] = {"peer": 0, "character": _free_character(""), "ready": true, "egg_slot": false, "bot": true,
-			"name": "Bot"}
+		var ch: String = _free_character("")
+		roster[pid] = {"peer": 0, "character": ch, "ready": true, "egg_slot": false, "bot": true,
+			"name": "Bot", "identity": PlayerIdentity.bot_identity(pid, ch)}   # UPDATE 22: bots show a card too
 	_broadcast_roster()
 
 
@@ -695,6 +699,7 @@ func rejoin_pid(token: String) -> int:
 func _on_connected() -> void:
 	_rpc_hello.rpc_id(1, String(GameState.character_id), _egg_slot(), session_token, my_name)
 	_rpc_kits.rpc_id(1, Muster.profile_kits())   # after the hello (same reliable channel, so in order)
+	_rpc_identity.rpc_id(1, PlayerIdentity.build_local())   # UPDATE 22 (T-297): card, rank, outfits, camos ...
 
 
 ## The Muster (T-079): sends this peer's loadouts (one per survivor, from the profile) to the host again after
@@ -706,6 +711,41 @@ func send_kits() -> void:
 			_broadcast_roster()
 	elif is_client():
 		_rpc_kits.rpc_id(1, Muster.profile_kits())
+
+
+## UPDATE 22 (T-297, MULTIPLAYER_PROGRESSION.md section 5): sends this peer's identity again after it changed in
+## the lobby (Customize, the card editor). The host sanitizes it, keeps it in the roster and shares it.
+func send_identity() -> void:
+	_local_identity = {}
+	if is_host():
+		if roster.has(1):
+			(roster[1] as Dictionary)["identity"] = PlayerIdentity.sanitize(PlayerIdentity.build_local())
+			_broadcast_roster()
+	elif is_client():
+		_rpc_identity.rpc_id(1, PlayerIdentity.build_local())
+
+
+## Everyone's way to read a player's identity (UPDATE 22): online, the sanitized roster copy; offline, the local
+## profile for you and the bot set for bots and companions. Never read ProfileSave for another player.
+func identity(pid: int) -> Dictionary:
+	if is_online():
+		var r: Dictionary = roster.get(pid, {})
+		var d: Variant = r.get("identity", null)
+		if d is Dictionary and not (d as Dictionary).is_empty():
+			return d
+		if bool(r.get("bot", false)) or r.is_empty():
+			return PlayerIdentity.bot_identity(pid, String(character_of(pid)))
+		return PlayerIdentity.default_identity()
+	if pid == local_player_id() and not GameState.is_bot(pid):
+		if _local_identity.is_empty():
+			_local_identity = PlayerIdentity.sanitize(PlayerIdentity.build_local())
+		return _local_identity
+	return PlayerIdentity.bot_identity(pid, String(character_of(pid)))
+
+
+## The local identity cache (offline reads); cleared on send_identity() and whenever the profile is saved.
+func invalidate_identity() -> void:
+	_local_identity = {}
 
 
 func _on_connection_failed() -> void:
@@ -746,7 +786,7 @@ func _rpc_hello(character: String, egg_slot: bool, token: String = "", pname: St
 	if not is_host():
 		return
 	var peer: int = multiplayer.get_remote_sender_id()
-	pname = clean_name(pname)
+	pname = PlayerIdentity.clean_name(pname)   # UPDATE 22: printable, 24 chars, word-filtered
 	if in_match:
 		var back: int = rejoin_pid(token)
 		if back != 0:
@@ -862,6 +902,22 @@ func _rpc_roster(r: Dictionary) -> void:
 	if roster.has(local_pid):
 		GameState.character_id = StringName(str((roster[local_pid] as Dictionary)["character"]))
 	roster_changed.emit()
+
+
+## Host: a peer's identity (UPDATE 22, T-297): sanitized (unknown ids -> defaults, over 4 KB -> ignored) and shared.
+## Lobby only, like the kits; a rejoin keeps the roster entry, so the identity comes back with the pid.
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_identity(d: Dictionary) -> void:
+	if not is_host() or in_match:
+		return
+	var pid: int = _sender_pid()
+	if not roster.has(pid):
+		return
+	var clean: Dictionary = PlayerIdentity.sanitize(d)
+	if clean.is_empty():
+		return   # over the size cap: keep what we had
+	(roster[pid] as Dictionary)["identity"] = clean
+	_broadcast_roster()
 
 
 ## Host: a peer's Muster loadouts (T-079), checked (known sidearms and habits, at most the slot cap) and shared.
