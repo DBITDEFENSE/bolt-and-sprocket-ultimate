@@ -1,0 +1,9 @@
+Title: GRAVELIGHT Duesenlaeufer rocket pack sounds (T-295): whine, burst, slam, sputter
+Author: GRAVELIGHT project (in-house, synthesized by Claude Code)
+Source: this repository (gravelight/tools_src/gen_audio_duesen.py, gen_audio.py's DSP core; no recordings, no samples)
+License: Ours (original work, in-house)
+Credit line: none needed
+Format: WAV (mono, generated)
+Downloaded: n/a (made 2026-11-29)
+Files used: duesen_whine_01..02.wav, duesen_burst_01..02.wav, duesen_slam_01..02.wav, duesen_sputter_01..02.wav
+Game use: JetpackZombies (data/gravelight/audio.json keys duesen_whine, duesen_burst, duesen_slam, duesen_sputter)
