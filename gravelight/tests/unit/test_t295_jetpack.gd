@@ -265,3 +265,57 @@ func test_the_pack_rides_on_the_back() -> void:
 	assert_between(local.y, 0.9, 1.6, "at chest height (%.2f)" % local.y)
 	assert_gt(local.z, 0.05, "behind the body: the dead face -Z (%.2f)" % local.z)
 	assert_eq((pack.get_meta("flames", []) as Array).size(), 2, "two flames")
+
+
+func test_moved_during_the_tell_it_does_not_hop() -> void:
+	# (review: a blast or a shove during the tell moved it; the arc planned from the old spot would land off every check)
+	var z: Zombie = _zombie(O + Vector3(0, 0.05, 0), 2000.0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_j.make(z)
+	var plan: Dictionary = _j.plan_hop(z, O + Vector3(8, 0, 0), Vector3.ZERO)
+	assert_false(plan.is_empty(), "a hop")
+	if plan.is_empty():
+		return
+	var d: Dictionary = _j.packs[z]
+	_j.start_windup(z, d, plan)
+	z.global_position += Vector3(0.0, 0.0, JetpackZombies.MOVED_M + 0.5)   # shoved sideways during the tell
+	_j.launch(z, d)
+	assert_eq(_j.state_of(z), JetpackZombies.S.GROUND, "no hop: back to walking")
+	assert_eq(int(_j.counts.get("cancelled", 0)), 1, "the tell was called off")
+	assert_eq(int(_j.counts["jumps"]), 0, "it never took off")
+	assert_null(d["ring"], "the ring is gone")
+	assert_almost_eq(float(d["cd"]), float(_j.cfg["cooldown_s"]), 0.01, "the cooldown before the next try")
+	# barely moved (under MOVED_M): the hop goes ahead
+	var plan2: Dictionary = _j.plan_hop(z, z.global_position + Vector3(8, 0, 0), Vector3.ZERO)
+	if not plan2.is_empty():
+		_j.start_windup(z, d, plan2)
+		z.global_position += Vector3(0.1, 0, 0)
+		_j.launch(z, d)
+		assert_eq(_j.state_of(z), JetpackZombies.S.AIR, "a nudge under the limit: it hops")
+
+
+func test_a_corpse_holds_no_place_and_a_reborn_body_can_be_tagged() -> void:
+	# (review: dead bodies counted until INACTIVE, filling the cap; a pooled body reborn before the next tick kept its
+	# stale entry and could not be tagged again)
+	_j.cfg["chance"] = 1.0
+	var cap: int = JetpackZombies.cap_for(_j.cfg, RoundManager.current_round)
+	assert_eq(cap, 1, "round 10: one at a time")
+	var z: Zombie = _zombie(O + Vector3(0, 0.05, 0), 300.0)
+	await get_tree().physics_frame
+	_j.make(z)
+	assert_eq(_j.active_count(), 1, "one live Duesenlaeufer")
+	z.take_damage(z.hp + 10.0, &"head", &"m1_garand", PID, &"bullet")
+	assert_eq(z.state, Zombie.State.DEAD, "dead (the body lies there)")
+	assert_eq(_j.active_count(), 0, "its corpse holds no place under the cap")
+	var other: Zombie = _zombie(O + Vector3(3, 0.05, 0))
+	_j._on_enemy_spawned(&"ganger", other.get_instance_id())
+	assert_true(_j.is_tagged(other), "so the next Ganger may become one")
+	# the same pooled body reborn (a new life) before the controller's next tick
+	other.take_damage(other.hp + 10.0, &"head", &"m1_garand", PID, &"bullet")
+	z.activate({"enemy_id": "ganger", "tier": "walk", "health": 300.0, "variant": "soldier"}, _spawn, null)
+	z.global_position = O + Vector3(0, 0.05, 0)
+	z._enter(Zombie.State.CHASE)
+	_j._on_enemy_spawned(&"ganger", z.get_instance_id())
+	assert_true(_j.is_tagged(z), "the reborn body is tagged again")
+	assert_eq(int((_j.packs[z] as Dictionary)["life"]), int(z.get("_life")), "for this life")

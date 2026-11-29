@@ -24,6 +24,7 @@ const GROUP: StringName = &"jetpack_zombies"
 const PACK_FOLDER: String = "jetpack"
 const MASK_ARC: int = Zombie.LAYER_WORLD | Zombie.LAYER_DOOR
 const FLAME_LEN: float = 0.55
+const MOVED_M: float = 0.5   # moved further than this during the tell: the planned arc no longer holds
 
 enum S { GROUND, WINDUP, AIR, RECOVER }
 
@@ -141,10 +142,12 @@ static func of(tree: SceneTree) -> JetpackZombies:
 	return tree.get_first_node_in_group(GROUP) as JetpackZombies if tree != null else null
 
 
+## The live Duesenlaeufer (a corpse still wearing its pack does not hold a place under the cap).
 func active_count() -> int:
 	var n: int = 0
 	for z: Variant in packs.keys():
-		if _valid(z as Zombie):
+		var zz: Zombie = z as Zombie
+		if _valid(zz) and zz.is_active():
 			n += 1
 	return n
 
@@ -163,8 +166,12 @@ func _on_enemy_spawned(enemy_id: StringName, node_id: int) -> void:
 	if not host or enemy_id != &"ganger":
 		return
 	var z: Zombie = instance_from_id(node_id) as Zombie
-	if z == null or z.puppet or z is HomageBoss or z is Foreman or z is Screamer or packs.has(z):
+	if z == null or z.puppet or z is HomageBoss or z is Foreman or z is Screamer:
 		return
+	if packs.has(z):
+		if _valid(z) and int((packs[z] as Dictionary)["life"]) == int(z.get("_life")):
+			return
+		_untag(z)   # a pooled body reborn before the next tick: its last life's entry goes, this life may be tagged
 	if z.has_meta("groom") or str(z.get_meta("person", "")) != "" or z.is_crawler:
 		return   # (another system's kind, a risen person, a crawler)
 	if active_count() >= cap_for(cfg, RoundManager.current_round):
@@ -510,6 +517,7 @@ func start_windup(z: Zombie, d: Dictionary, plan: Dictionary) -> void:
 	d["land"] = plan["land"]
 	d["v"] = plan["v"]
 	d["air"] = plan["air"]
+	d["from"] = z.global_position
 	z.external_push(Vector3.ZERO, float(cfg.get("windup_s", 0.75)) + 0.1)
 	_set_ring(d, z, plan["land"] as Vector3)
 	AudioDirector.play_3d("duesen_whine", z.global_position + Vector3.UP * 1.2, 0.0)
@@ -517,6 +525,11 @@ func start_windup(z: Zombie, d: Dictionary, plan: Dictionary) -> void:
 
 
 func launch(z: Zombie, d: Dictionary) -> void:
+	# The arc was planned from where the tell began: a blast or a shove since then would land it somewhere none of the
+	# checks were made for (a roof, a shut zone, off the navmesh). Moved more than MOVED_M: no hop, back to walking.
+	if z.global_position.distance_to(d.get("from", z.global_position) as Vector3) > MOVED_M:
+		cancel(z, d)
+		return
 	var v: Vector3 = d["v"]
 	var air: float = float(d["air"])
 	z.external_push(Vector3(v.x, 0.0, v.z), air + 1.0)
@@ -593,6 +606,14 @@ func _crash_look(z: Zombie, d: Dictionary, by_player: int) -> void:
 	if not blast.is_empty():
 		Explosion.detonate(self, at + Vector3.UP * 0.8, blast, by_player, &"duesen_crash")
 	AudioDirector.play_3d("duesen_sputter", at + Vector3.UP, 2.0)
+
+
+## The tell is called off (moved during it): walking again, the ring gone, the cooldown before the next try.
+func cancel(z: Zombie, d: Dictionary) -> void:
+	counts["cancelled"] = int(counts.get("cancelled", 0)) + 1
+	_end_flight(z, d)
+	d["cd"] = float(cfg.get("cooldown_s", 6.0))
+	_fx(z, ["cancel"])
 
 
 func _end_flight(z: Zombie, d: Dictionary) -> void:
@@ -684,6 +705,9 @@ static func on_fx(z: Zombie, args: Array) -> void:
 			_clear_ring(d)
 			if args.size() > 1:
 				_slam_look(args[1] as Vector3, float(j.cfg.get("slam_radius_m", 2.6)))
+		"cancel":
+			d["s"] = S.GROUND
+			_clear_ring(d)
 		"crash":
 			d["s"] = S.GROUND
 			_clear_ring(d)
