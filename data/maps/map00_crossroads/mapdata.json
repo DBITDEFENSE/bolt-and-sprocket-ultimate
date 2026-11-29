@@ -16,7 +16,7 @@
     1056
   ],
   "baked_at": "2026-11-24T17:58:35",
-  "poi_signature": "ff18fdef25a67c155a1abc2244767412",
+  "poi_signature": "7363d1ab6b67aa2379be88340ec56aa5",
   "floors": [
     {
       "id": "cellar",
@@ -1369,6 +1369,20 @@
   ],
   "pois": [
     {
+      "id": "ammo_box:Gameplay/AmmoBox_Airfield",
+      "type": "ammo_box",
+      "pos": [
+        -75.0,
+        0.0,
+        11.7
+      ],
+      "floor": 1,
+      "label": "Ammo box",
+      "price": 250,
+      "node_path": "Gameplay/AmmoBox_Airfield",
+      "key": "Gameplay/AmmoBox_Airfield"
+    },
+    {
       "id": "ammo_box:Gameplay/AmmoBox_Cellar",
       "type": "ammo_box",
       "pos": [
@@ -1542,6 +1556,25 @@
       }
     },
     {
+      "id": "door:Gameplay/Door_Airfield",
+      "type": "door",
+      "pos": [
+        -20.0,
+        0.0,
+        30.0
+      ],
+      "floor": 1,
+      "label": "The Airfield",
+      "price": 1500,
+      "node_path": "Gameplay/Door_Airfield",
+      "key": "Gameplay/Door_Airfield",
+      "data": {
+        "door_id": "door_airfield",
+        "opens_zone": "SCHNEISE",
+        "requires_power": false
+      }
+    },
+    {
       "id": "door:Gameplay/Door_Cellar",
       "type": "door",
       "pos": [
@@ -1614,6 +1647,25 @@
       "data": {
         "door_id": "door_gate",
         "opens_zone": "GROUNDS",
+        "requires_power": false
+      }
+    },
+    {
+      "id": "door:Gameplay/Door_Hangar2",
+      "type": "door",
+      "pos": [
+        -106.0,
+        0.0,
+        28.83
+      ],
+      "floor": 1,
+      "label": "Hangar Two",
+      "price": 1000,
+      "node_path": "Gameplay/Door_Hangar2",
+      "key": "Gameplay/Door_Hangar2",
+      "data": {
+        "door_id": "door_hangar2",
+        "opens_zone": "HALLE_ZWEI",
         "requires_power": false
       }
     },

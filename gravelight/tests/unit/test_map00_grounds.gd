@@ -81,7 +81,8 @@ func test_edge_layer_pockets_and_the_barn() -> void:
 		var beyond: float = maxf(maxf(lo.x - p.x, p.x - hi.x), maxf(lo.y - p.z, p.z - hi.y))
 		assert_true(beyond >= 3.0 and beyond <= 6.0, "%s stands %.1f m beyond the edge" % [sp.name, beyond])
 	assert_eq(n_edge, 13)
-	assert_eq(n_gates, 13 + MapRocketGen.pockets().size(), "one gate per pocket (T-276: and one per pocket of the rocket site)")
+	assert_eq(n_gates, 13 + MapRocketGen.pockets().size() + MapAirfieldGen.pockets().size(),
+		"one gate per pocket (T-276: and one per pocket of the rocket site; T-295: and of the airfield)")
 	assert_eq(Rect2(map.get("drop_bounds")), Rect2(-20, -30, 80, 94))
 	# the barn: Door 4 and the great doors stay where they were, the west wall's fittings moved with it
 	assert_almost_eq((map.find_child("Door_Yard", true, false) as Node3D).position, Vector3(8, 0, 34), Vector3(0.01, 0.01, 0.01))

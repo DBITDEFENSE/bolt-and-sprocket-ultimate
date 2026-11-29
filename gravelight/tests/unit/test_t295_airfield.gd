@@ -134,7 +134,7 @@ func test_fitting() -> void:
 	assert_true(GameState.has_flag(&"ho229_flyable"))
 	assert_signal_emitted(jet, "repaired")
 	assert_signal_emit_count(jet, "part_fitted", 5)
-	assert_eq(jet.net_local(), true, "flying runs on the pilot's machine")
+	assert_eq(jet.net_local(), false, "fitting and flying both run on the host (T-295 review: JetHub mirrors the start to the pilot's machine)")
 	assert_almost_eq(jet.hold_time(null), Ho229Airframe.FLY_HOLD_SECONDS, 0.001)
 
 

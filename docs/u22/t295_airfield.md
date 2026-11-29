@@ -83,8 +83,9 @@ Wing" (`objectives.json`, five steps on `zone_open FLUGFELD`, `airfield_power`, 
 - When flyable the prompt is "Hold [F] to fly the Ho 229" (1 s hold) and `interact(player)` calls
   **`JetFlight.begin(player, airframe)`** (a static function on a global class named `JetFlight`, looked up through
   `ProjectSettings.get_global_class_list()`, so this branch compiles without it; until it exists the prompt reads "The Ho
-  229 is repaired. Not ready to fly yet" and Use does nothing). `net_local()` is true while flyable: **the call runs on
-  the pilot's own machine**, not the host. It sets flag `ho229_flown` first.
+  229 is repaired. Not ready to fly yet" and Use does nothing). Since the T-295 review the use runs on the host like any
+  other (`net_local()` false); `JetFlight.begin` goes through the map's `JetHub`, which mirrors the start so the pilot's
+  own machine flies and every other draws the jet. It sets flag `ho229_flown` first.
 - `model_root() -> Node3D`: the GLB's root under the airframe (the visible jet; FLIGHT may reparent or move the
   airframe node itself).
 - `anchor(name) -> Node3D`: empties in the model: `Seat` (the pilot's eye), `Gun_L` / `Gun_R` (cannon muzzles in the

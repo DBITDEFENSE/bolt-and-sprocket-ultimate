@@ -522,12 +522,17 @@ static func _dress_hangar(d: Node3D, h: Rect2, open_front: bool) -> void:
 		Props.block(g, Vector3(H2_DOOR.y, 0.05, z1 + 0.02), Vector3(x1 - t, 5.5, z1 + 0.18), "board_wood")
 		Props.block(g, Vector3(H2_DOOR.x, H2_DOOR_H, z1 + 0.02), Vector3(H2_DOOR.y, 5.5, z1 + 0.18), "board_wood")
 		Props.block(g, Vector3(x0 - 0.2, 5.5, z1), Vector3(x1 + 0.2, 5.68, z1 + 0.3), "olive_steel")
-		Props.block(g, Vector3(H2_DOOR.x - 0.08, 0, z1 + 0.18), Vector3(H2_DOOR.y + 0.08, H2_DOOR_H + 0.08, z1 + 0.22), "beam")
+		# the small door's frame: two jambs and a lintel round the opening (the door itself is Door_Hangar2)
+		Props.block(g, Vector3(H2_DOOR.x - 0.1, 0, z1 + 0.02), Vector3(H2_DOOR.x, H2_DOOR_H + 0.1, z1 + 0.24), "beam")
+		Props.block(g, Vector3(H2_DOOR.y, 0, z1 + 0.02), Vector3(H2_DOOR.y + 0.1, H2_DOOR_H + 0.1, z1 + 0.24), "beam")
+		Props.block(g, Vector3(H2_DOOR.x - 0.1, H2_DOOR_H, z1 + 0.02), Vector3(H2_DOOR.y + 0.1, H2_DOOR_H + 0.1, z1 + 0.24), "beam")
 	for pxi: int in range(int(x0), int(x1) + 1, 4):
 		var px: float = float(pxi)
 		for pz: float in [z0 - 0.08, z1 + 0.08]:
 			if open_front and pz > z0 and px > H1_DOOR.x - 0.1 and px < H1_DOOR.y + 0.1:
 				continue
+			if not open_front and pz > z0 and px > H2_DOOR.x - 0.4 and px < H2_DOOR.y + 0.4:
+				continue   # (no post in front of hangar two's small door)
 			Props.block(g, Vector3(px - 0.12, 0, pz - 0.12), Vector3(px + 0.12, top, pz + 0.12), "beam")
 	# the pitched roof (two slopes over the eaves), its ridge and snow on it; trusses inside every 4 m
 	var w: float = h.size.y + 0.8

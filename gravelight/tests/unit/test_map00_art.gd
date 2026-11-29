@@ -31,8 +31,8 @@ const MAP: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
 ## alcove, the twelve machine footprints out of the vault, and one footprint box on each of the 17 perk spots
 ## (PERK_SPOTS) all over the map.
 const NAV_FP: Dictionary = {
-	"Navigation": "9237b011590a4331b27e296eac575abd97f7a4b8",   # 2026-11-24 (T-276 on T-275: the V2 site east of the grounds, the forest track, the Rocket Man spot's bake box; T-275's was 19e80f..., T-268's d26ff6...)
-	"NavigationBreachOpen": "0ec1fda9203dd7e3c78f6181d8fd6cfc8e345f0e",
+	"Navigation": "501c1f15bd6d6d1a0c4fba6d8d78e7a78fcd2568",   # 2026-11-29 (T-295: the airfield gate in the west fence and the forest track to it; diffed against T-276's 9237b0...: 7 polygons gone and 29 added, all at x -40..-16, z 21..36; the field itself is NavigationAirfield's. T-275's was 19e80f..., T-268's d26ff6...)
+	"NavigationBreachOpen": "d7f269836f0ecfd04563be4f0e75f62357ac6377",   # (T-295: the same inside the fence; the rest of its change is the uncarved strip west of the fence, which the track's walls split. T-276's was 0ec1fd...)
 }
 ## Library-prop triangles within CAM_RADIUS of any capture camera (data/gravelight/capture_cams.json).
 const CAM_RADIUS: float = 12.0
@@ -65,7 +65,7 @@ func test_navmesh_unchanged_by_the_art_pass() -> void:
 		assert_not_null(r, rn)
 		if r == null:
 			continue
-		assert_eq(nav_fingerprint(r.navigation_mesh), str(NAV_FP[rn]), "%s is byte-for-byte the T-136 bake (T-093 art pass; T-106 dropped furniture-top islands; T-120 the bar walkway; T-126 the wreck's cabin; T-136 the bank in the old woodshed; T-179 the cellar's late-delivery bay; T-211 the C-47; T-229 the sniper tower's deck and the cellar hatch cut; 2026-11-12 the hall, the attic flight and the bar walkway widened)" % rn)
+		assert_eq(nav_fingerprint(r.navigation_mesh), str(NAV_FP[rn]), "%s is byte-for-byte the T-136 bake (T-093 art pass; T-106 dropped furniture-top islands; T-120 the bar walkway; T-126 the wreck's cabin; T-136 the bank in the old woodshed; T-179 the cellar's late-delivery bay; T-211 the C-47; T-229 the sniper tower's deck and the cellar hatch cut; 2026-11-12 the hall, the attic flight and the bar walkway widened; T-295 the airfield gate and the forest track)" % rn)
 
 
 ## T-120: the walkway between the bar's west end and the stairwell wall (the way to the Old Cellar door) is open.
