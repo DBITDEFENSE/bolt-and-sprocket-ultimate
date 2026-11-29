@@ -179,12 +179,13 @@
   },
   "marathon_malt": {
    "name": "Marathon Malt",
-   "desc": "Sprint as long as you like, and move a step quicker everywhere.",
+   "desc": "Sprint as long as you like, move a step quicker, and climb walls and fences up to 3 m.",
    "cost": 2000,
    "needs_power": true,
    "effects": {
     "unlimited_sprint": true,
-    "move_speed_mult": 1.1
+    "move_speed_mult": 1.1,
+    "climb_max_h": 3.0
    },
    "color": "#8fc4f0",
    "abbr": "MM",
@@ -414,7 +415,7 @@
   },
   "skyhook_sekt": {
    "name": "Skyhook Sekt",
-   "desc": "Air control, one hop in the air, soft landings and longer slides. The floor is a suggestion.",
+   "desc": "Air control, a hop in the air, soft landings, longer slides, climbs up to 3.5 m. The floor is a suggestion.",
    "cost": 2500,
    "needs_power": true,
    "effects": {
@@ -426,7 +427,8 @@
     "slide_speed_mult": 1.25,
     "slide_duration_mult": 1.2,
     "push_resist": 0.3,
-    "pull_resist": 0.5
+    "pull_resist": 0.5,
+    "climb_max_h": 3.5
    },
    "color": "#9fc6e6",
    "abbr": "SK",
