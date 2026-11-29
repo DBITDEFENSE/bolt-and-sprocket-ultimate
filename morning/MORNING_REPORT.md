@@ -1,3 +1,12 @@
+# Morning report: 2026-11-29, late (flamethrower, co-op perk tiers)
+
+- **Flamethrower**: reaches 13 m (upgraded 18), stops at walls, and keeps killing in late rounds (its damage follows
+  the round's zombie health). Zombies it hits now visibly burn (flames, embers, smoke) for 4 s and the fire jumps to
+  zombies pressed against them. Your co-op partners see the flames too.
+- **Co-op perks**: when a friend bought a tier, it did apply, but their perk icons showed YOUR perks, so nothing
+  seemed to change. Their icons now show their own perks. A friend's own perk mastery now unlocks tiers for them
+  (before, only the host's counted).
+
 # Morning report: 2026-11-29, night (jetpack zombies, the airfield, the Ho 229, flying demons, MERGED)
 
 **Merged to master and pushed.**
