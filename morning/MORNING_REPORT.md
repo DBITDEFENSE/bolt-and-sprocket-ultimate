@@ -1,3 +1,17 @@
+# Morning report: 2026-11-29, night (jetpack zombies, the airfield, the Ho 229, flying demons, MERGED)
+
+**Merged to master and pushed.**
+
+- **Jetpack zombies** (from round 8 on Map 0, a few at a time): outdoors they flare their thrusters (an orange ring
+  shows where they will land), hop at you and slam down. Never indoors or under a roof. Shoot them in the air.
+- **The airfield**: through a new gate in the west fence (1500), past the woods: a runway, a control hut and two
+  hangars. The second hangar needs the field generator cranked first.
+- **The Ho 229**: a wrecked flying wing in hangar one. Find its five parts (both engines, canopy, nose and main gear;
+  one is back on the grounds by the hay wagon), fit them, then hold F to fly.
+- **Flying**: Shift/C throttle, W/S A/D or the mouse to steer, left mouse cannon, right mouse bombs, V for the cockpit,
+  hold Space to bail out. Fuel runs out in about 3 minutes; land on the runway (slow and level) to refuel.
+  Flying demons come for you in waves; turn inside them and shoot them head-on.
+
 # Morning report: 2026-11-29, evening (climbing, tower zip lines, ray gun, Rocket Man, MERGED)
 
 **Merged to master and pushed.**
