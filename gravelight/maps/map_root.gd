@@ -164,6 +164,7 @@ func _ready() -> void:
 	ZoneAmbience.attach(self)   # T-145: per-zone beds + one-shots when data/gravelight/ambience/<map>.json exists
 	_attach_map_ambience()   # UPDATE 10 (contract C1): the living world from data/gravelight/<map>_ambience.json
 	DayCycle.attach(self)   # T-259: one day every 24 rounds (data/gravelight/day_cycle.json); presentation only
+	JetHub.attach(self)   # T-295: the Ho 229's flights (data/gravelight/jet.json "maps")
 	CrucibleRoom.attach(self)   # T-175: the Crucible's room (props, lights, hum, forge fx) from data/gravelight/crucible_rooms.json
 	(func() -> void: LampGlow.attach(self)).call_deferred()   # lamp glass dims with its light (T-057)
 	print("[ShadowProxies] %s: %s" % [map_id, str(ShadowProxies.build_all(self))])   # the batches' shadows drawn from a few merged depth meshes (T-070; T-266: every batch container)

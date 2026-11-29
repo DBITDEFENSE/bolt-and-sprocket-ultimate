@@ -173,6 +173,7 @@ var carry_spread: float = 0.0             # T-262: degrees the carrier adds to t
 var carry_look_mult: float = 1.0          # scales the look input (a zoomed sight turns slower)
 var carry_pitch_lim: Vector2 = Vector2(deg_to_rad(-88.0), deg_to_rad(88.0))   # the view pitch's range (radians, min / max)
 var carry_sight: bool = false             # the carrier draws its own sight: the HUD's crosshair is off
+var carry_no_weapons: bool = false        # T-295: the carrier has no use for the player's guns (the Ho 229): the weapon tick is skipped; off with every begin_carry / end_carry
 var mantles: int = 0                     # mantles / vaults started this match (tools)
 var _mv: Dictionary = {}
 var _sprint_toggled: bool = false        # Toggle sprint mode: on until cancelled / you stop moving forward
@@ -520,7 +521,9 @@ func _physics_process(delta: float) -> void:
 		_update_health(delta)
 		_update_interaction(delta)
 	rocket_jump_tick(delta)   # T-294 Rocket Man
-	weapons.tick(delta, _gather_intent())
+	var intent: Dictionary = _gather_intent()
+	if not (carry != null and carry_no_weapons):
+		weapons.tick(delta, intent)   # (T-295: the jet's pilot has no guns of their own in hand; the jet's cannon is theirs)
 	_view_live = true
 	if smooth_view:
 		_tick_prev = _tick_cur if _tick_cur.is_finite() else global_position
@@ -1711,6 +1714,7 @@ func _trick_tick(delta: float) -> void:
 ## movement are off. The mouse stays the player's (the controller may clamp the yaw to the ladder).
 func begin_carry(by: Node) -> void:
 	carry = by
+	carry_no_weapons = false   # T-295 (the jet sets it after begin_carry)
 	_view_off = Vector3.ZERO   # T-236: no eased step offset under a carried body
 	_lunge_t = 0.0             # a lunge or a knockback in flight ends here (its clock only runs in _update_movement)
 	carry_fire = false
@@ -1740,6 +1744,7 @@ func end_carry(by: Node) -> void:
 	if carry != null and is_instance_valid(carry) and carry != by:
 		return
 	carry = null
+	carry_no_weapons = false
 	if not has_status(&"knockdown"):
 		_lunge_t = 0.0   # a push taken in the saddle is not served on the way down (a knockdown's throw still is)
 	carry_fire = false
