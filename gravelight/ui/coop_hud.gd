@@ -104,12 +104,12 @@ func _ready() -> void:
 
 func _on_downed(pid: int) -> void:
 	if pid != Net.local_player_id():
-		_banner("%s is down!" % Net.display_name(pid))
+		_banner("%s is down!" % Net.label_name(pid))
 
 
 func _on_revived(pid: int, by: int) -> void:
 	if pid != Net.local_player_id() and by != Net.local_player_id():
-		_banner("%s is back up" % Net.display_name(pid))
+		_banner("%s is back up" % Net.label_name(pid))
 
 
 func _banner(text: String) -> void:
@@ -191,7 +191,7 @@ static func _row(s: NetMatch, pid: int, companion: bool) -> Dictionary:
 		state = "reviving" if s.coop.reviver_of(pid) != 0 else "down"
 	elif s.coop.is_dead(pid):
 		state = "cold" if companion else "out"
-	return {"pid": pid, "name": Net.display_name(pid), "color": COMPANION_COL if companion else Net.player_color(pid),
+	return {"pid": pid, "name": Net.label_name(pid), "color": COMPANION_COL if companion else Net.player_color(pid),
 		"state": state, "bleed": s.coop.bleed_left(pid), "companion": companion,
 		"scrip": Economy.get_scrip(pid) if not companion or Economy.has_account(pid) else -1, "caps": caps_of(pid)}   # (T-245: a companion's own Scrip, T-177)
 
@@ -236,7 +236,7 @@ func _update_center(s: NetMatch) -> void:
 	if s.coop.is_downed(me):
 		var by: int = s.coop.reviver_of(me)
 		if by != 0:
-			_center.text = "%s is reviving you..." % Net.display_name(by)
+			_center.text = "%s is reviving you..." % Net.label_name(by)
 		else:
 			_center.text = "YOU'RE DOWN  ·  keep firing, crawl to cover"
 		_bar.visible = true
@@ -246,6 +246,17 @@ func _update_center(s: NetMatch) -> void:
 		_center.text = "BLED OUT  ·  back next round" + (("\nwatching %s   [%s] next" % [who, Interactable.prompt_key(&"fire")]) if who != "" else "")
 	else:
 		_center.text = ""
+
+
+## T-297: a name cut with "..." so `name + suffix` fits `max_w` pixels (usernames run to 24 letters; the scoreboard's
+## name column is 216 px before SCRIP).
+static func fit_name(f: Font, name_s: String, fs: int, max_w: float, suffix: String = "") -> String:
+	if f == null or f.get_string_size(name_s + suffix, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= max_w:
+		return name_s + suffix
+	var n: String = name_s
+	while n.length() > 1 and f.get_string_size(n + "..." + suffix, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > max_w:
+		n = n.left(n.length() - 1)
+	return n.strip_edges() + "..." + suffix
 
 
 ## The status word for a row's state ("" while standing). Shared by the panel and the scoreboard.
@@ -418,7 +429,7 @@ class Scoreboard extends Control:
 		if stamp != null:
 			var title: String = "SQUAD LEDGER  ·  ROUND %d" % RoundManager.current_round
 			draw_string(stamp, o + Vector2(24, 40), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, CoopHud.PAPER)
-		var cols: Array = [["SURVIVOR", 24.0], ["SCRIP", 250.0], ["KILLS", 360.0], ["TONICS", 450.0]]
+		var cols: Array = [["PLAYER", 24.0], ["SCRIP", 250.0], ["KILLS", 360.0], ["TONICS", 450.0]]
 		if font != null:
 			for c: Array in cols:
 				draw_string(font, o + Vector2(float(c[1]), 74), str(c[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, MenuKit.DIM)
@@ -434,7 +445,7 @@ class Scoreboard extends Control:
 			var col: Color = (r["color"] as Color).lightened(0.2) if not out else CoopHud.OUT_COL
 			var base: float = mid + float(fs) * 0.34
 			if font != null:
-				var nm: String = str(r["name"]) + ("  (you)" if bool(r.get("you", false)) else "")
+				var nm: String = CoopHud.fit_name(font, str(r["name"]), fs, 216.0, "  (you)" if bool(r.get("you", false)) else "")
 				draw_string(font, Vector2(o.x + 24, base), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 				var sw: String = CoopHud.state_text(r)
 				if sw != "":
@@ -494,4 +505,4 @@ class Markers extends Control:
 			draw_rect(Rect2(clamped - Vector2(10, 3), Vector2(20, 6)), col)
 			var d: float = cam.global_position.distance_to(p.global_position)
 			if font != null:
-				draw_string(font, clamped + Vector2(-60, 34), "%s  %dm" % [Net.display_name(int(pid)), int(d)], HORIZONTAL_ALIGNMENT_CENTER, 120, 16, Color(1, 0.85, 0.8))
+				draw_string(font, clamped + Vector2(-60, 34), "%s  %dm" % [Net.label_name(int(pid)), int(d)], HORIZONTAL_ALIGNMENT_CENTER, 120, 16, Color(1, 0.85, 0.8))

@@ -1,0 +1,53 @@
+{
+  "_doc": "UPDATE 22 section 7: Quick Chat lines (preset only, no free text). A row: id (qc_*), text (the subtitle), default (on the starting wheel), unlock. Voice: vo/lines.json keys qc_<line>_<survivor> (TTS placeholders until the owner records them).",
+  "quick_chat": [
+    {
+      "id": "qc_on_me",
+      "text": "On me!",
+      "default": true,
+      "free": true
+    },
+    {
+      "id": "qc_need_help",
+      "text": "I need help here!",
+      "default": true,
+      "free": true
+    },
+    {
+      "id": "qc_thanks",
+      "text": "Thanks.",
+      "default": true,
+      "free": true
+    },
+    {
+      "id": "qc_reviving",
+      "text": "Hold on, I'm coming for you.",
+      "default": true,
+      "free": true
+    },
+    {
+      "id": "qc_low_ammo",
+      "text": "Running low on ammo.",
+      "default": true,
+      "free": true
+    },
+    {
+      "id": "qc_open_door",
+      "text": "Let's open this door.",
+      "default": true,
+      "free": true
+    },
+    {
+      "id": "qc_power",
+      "text": "Somebody get the power on.",
+      "default": true,
+      "free": true
+    },
+    {
+      "id": "qc_follow",
+      "text": "Follow me.",
+      "default": true,
+      "free": true
+    }
+  ]
+}

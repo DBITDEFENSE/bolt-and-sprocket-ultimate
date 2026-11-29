@@ -165,3 +165,43 @@ func test_small_caps_draw_every_tier() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_eq(n, (GLData.table("perks")["perks"] as Dictionary).size() * 16)
+
+
+## T-297 (the owner: "make it so the users username pops up instead of the bots, also jakob and trudi were both called
+## dutch on the scoreboard"): online, humans show their username, bots and companions their survivor's name, and Jakub
+## and Trudi are themselves (they are no roster players; before, the roster lookup fell back to "dutch").
+func test_online_names_usernames_and_companions() -> void:
+	var was_mode: Net.Mode = Net.mode
+	var was_roster: Dictionary = Net.roster
+	var was_chars: Dictionary = GameState.characters.duplicate()
+	Net.mode = Net.Mode.HOST
+	Net.roster = {1: {"peer": 1, "character": "dutch", "name": "Slice", "bot": false},
+		2: {"peer": 7, "character": "peg", "name": "LilBro", "bot": false},
+		3: {"peer": 0, "character": "wren", "name": "Bot", "bot": true},
+		4: {"peer": 9, "character": "deacon", "name": "", "bot": false}}
+	GameState.characters[9] = &"jakub"
+	GameState.characters[90] = &"trudi"
+	_s.companions[9] = null
+	_s.coop.add_companion(9)
+	var by: Dictionary = {}
+	for r: Dictionary in CoopHud.board_rows(_s, null):
+		by[int(r["pid"])] = str(r["name"])
+	Net.mode = was_mode
+	Net.roster = was_roster
+	GameState.characters = was_chars
+	assert_eq(by.get(1), "Slice", "you: your username")
+	assert_eq(by.get(2), "LilBro", "a friend: their username")
+	assert_eq(by.get(3), "Wren", "a bot keeps its survivor's name")
+	assert_eq(by.get(4), "Deacon", "no username: the survivor's name")
+	assert_eq(by.get(9), "Jakub", "Jakub is Jakub online, not Dutch")
+	assert_eq(by.get(90), "Trudi", "Trudi is Trudi online, not Dutch")
+
+
+func test_long_usernames_fit_the_scoreboard_column() -> void:
+	var f: Font = ThemeDB.fallback_font
+	var fs: int = 20
+	var long_name: String = "AVeryLongUsernameIndeed24"
+	var cut: String = CoopHud.fit_name(f, long_name, fs, 216.0, "  (you)")
+	assert_true(f.get_string_size(cut, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= 216.0, "fits: %s" % cut)
+	assert_true(cut.ends_with("...  (you)"), "cut with ... and keeps (you): %s" % cut)
+	assert_eq(CoopHud.fit_name(f, "Slice", fs, 216.0, "  (you)"), "Slice  (you)", "a short name is untouched")

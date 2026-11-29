@@ -200,7 +200,7 @@ func test_v2_profile_migrates_to_v3() -> void:
 		"unlocked": ["card_ledger_stamp"], "equipped": {"m1911_pick": "grip:checkered"}, "challenges": {}, "challenge_career": {},
 		"challenges_done": [], "maps_unlocked": ["map00_crossroads"], "best_round": {}, "intel": [], "egg_rewards": {}}
 	var m: Dictionary = ProfileSave.migrate(v2)
-	assert_eq(int(m["version"]), 3)
+	assert_eq(int(m["version"]), ProfileSave.CURRENT_VERSION, "v2 runs every later step (v3 the Muster, v4 UPDATE 22)")
 	assert_eq(int(m["xp"]), 9000, "nothing else changes")
 	assert_eq(str(m["equipped"]["m1911_pick"]), "grip:checkered")
 	for c: String in ["dutch", "peg", "deacon", "wren"]:

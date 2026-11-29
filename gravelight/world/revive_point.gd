@@ -33,7 +33,7 @@ func _owner_downed() -> bool:
 func get_prompt(player: Player) -> String:
 	if not can_interact(player):
 		return ""
-	return "Hold [%s] to revive %s" % [prompt_key(&"interact"), Net.display_name(owner_player.player_id)]
+	return "Hold [%s] to revive %s" % [prompt_key(&"interact"), Net.label_name(owner_player.player_id)]
 
 
 func can_interact(player: Player) -> bool:

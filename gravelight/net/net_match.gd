@@ -485,7 +485,7 @@ func on_zombie_effect(pid: int, net_id: int, effect: StringName, a: float, b: fl
 	match effect:
 		&"ignite":
 			z.ignite(a, b, pid)
-		&"ignite_sp":   # T-298: a client's flamethrower burn that spreads (b = seconds + 1000 x hops)
+		&"ignite_sp":   # T-320: a client's flamethrower burn that spreads (b = seconds + 1000 x hops)
 			z.ignite(a, clampf(fmod(b, 1000.0), 0.0, 12.0), pid, clampi(int(b / 1000.0), 0, 3))
 		&"frost":
 			z.apply_frost(a, b)
@@ -1463,7 +1463,7 @@ func _stop_spectate() -> void:
 
 
 func spectate_name() -> String:
-	return Net.display_name(_spectate_pid) if _spectate_pid != 0 else ""
+	return Net.label_name(_spectate_pid) if _spectate_pid != 0 else ""
 
 
 func _update_spectate(delta: float) -> void:

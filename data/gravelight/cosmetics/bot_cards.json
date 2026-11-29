@@ -1,0 +1,37 @@
+{
+  "_doc": "UPDATE 22 section 2: the cards bots show so a slot never looks empty (PlayerIdentity.bot_identity). One row per survivor; ids must be known Cosmetics ids.",
+  "bots": [
+    {
+      "survivor": "dutch",
+      "bg": "card_rail_spike",
+      "emblem": "emblem_shovel_and_pick",
+      "title": "title_recruit",
+      "tag": "AI",
+      "rank": 12
+    },
+    {
+      "survivor": "peg",
+      "bg": "card_snow_fence",
+      "emblem": "emblem_broken_bell",
+      "title": "title_recruit",
+      "tag": "AI",
+      "rank": 9
+    },
+    {
+      "survivor": "deacon",
+      "bg": "card_field_radio",
+      "emblem": "emblem_tally_mark",
+      "title": "title_recruit",
+      "tag": "AI",
+      "rank": 15
+    },
+    {
+      "survivor": "wren",
+      "bg": "card_pit_lamp",
+      "emblem": "emblem_cracked_lens",
+      "title": "title_recruit",
+      "tag": "AI",
+      "rank": 11
+    }
+  ]
+}

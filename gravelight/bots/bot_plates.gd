@@ -130,7 +130,7 @@ class Plates extends Control:
 	func _plate(p: Player, at: Vector2, a: float) -> void:
 		var pid: int = p.player_id
 		var w: float = BotPlates.PLATE_W
-		var name_s: String = Net.display_name(pid)
+		var name_s: String = Net.label_name(pid)
 		var col: Color = Net.player_color(pid)
 		var perks: Array = PerkManager.owned(pid)
 		var cap_r: float = 9.0

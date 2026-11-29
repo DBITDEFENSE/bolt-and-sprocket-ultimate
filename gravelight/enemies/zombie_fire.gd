@@ -1,6 +1,6 @@
 class_name ZombieFire
 extends Node3D
-## T-298 (the owner: "the flamethrower sucks make it better and actully light the zombies on fire"). The flames on a
+## T-320 (the owner: "the flamethrower sucks make it better and actully light the zombies on fire"). The flames on a
 ## burning zombie: before, Zombie.ignite only built up a char tint and spat blood, so nothing looked on fire. One node
 ## per zombie body, made the first time it burns and kept with the pooled body: flames up the legs, torso and head (the
 ## fire zombie's Props.flames), embers and a little smoke, a flickering light (at most LIGHT_CAP lit at once: unshadowed,

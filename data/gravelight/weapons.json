@@ -1262,7 +1262,7 @@
    "wall_price": 0,
    "upgraded": "flamethrower_up",
    "stream": {
-    "_t298_doc": "T-298 (the owner: 'the flamethrower sucks make it better and actully light the zombies on fire and range further'): reach 7 -> 13 m, cone 15 -> 18 deg; each tick (20/s) hits for the flat damage or tick_frac of the round's zombie health, whichever is more, and sets the zombie burning for burn_seconds at burn_dps or burn_frac of round health per second; the burn jumps to zombies touching it (spread hops, flame_spread); burning zombies show flames (ZombieFire).",
+    "_t320_doc": "T-320 (the owner: 'the flamethrower sucks make it better and actully light the zombies on fire and range further'): reach 7 -> 13 m, cone 15 -> 18 deg; each tick (20/s) hits for the flat damage or tick_frac of the round's zombie health, whichever is more, and sets the zombie burning for burn_seconds at burn_dps or burn_frac of round health per second; the burn jumps to zombies touching it (spread hops, flame_spread); burning zombies show flames (ZombieFire).",
     "reach": 13.0,
     "cone_deg": 18.0,
     "tick_rate": 20.0,
@@ -3061,7 +3061,7 @@
   "self_radius": 3.0
  },
  "flame_spread": {
-  "_doc": "T-298: a burning zombie with hops left sets alight the zombies within radius_m (and 1.5 m of its height) every every_s, for seconds_mult of its own burn left (not under min_seconds), one hop fewer.",
+  "_doc": "T-320: a burning zombie with hops left sets alight the zombies within radius_m (and 1.5 m of its height) every every_s, for seconds_mult of its own burn left (not under min_seconds), one hop fewer.",
   "every_s": 0.5,
   "radius_m": 1.8,
   "seconds_mult": 0.75,

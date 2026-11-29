@@ -1,0 +1,29 @@
+{
+  "_doc": "UPDATE 22 section 7: gestures (a 4-slot wheel). A row: id (gesture_*), name, default (on the starting wheel), unlock, pose keys.",
+  "gesture": [
+    {
+      "id": "gesture_salute",
+      "name": "Salute",
+      "default": true,
+      "free": true
+    },
+    {
+      "id": "gesture_thumbs_up",
+      "name": "Thumbs Up",
+      "default": true,
+      "free": true
+    },
+    {
+      "id": "gesture_point",
+      "name": "Point",
+      "default": true,
+      "free": true
+    },
+    {
+      "id": "gesture_wave",
+      "name": "Wave",
+      "default": true,
+      "free": true
+    }
+  ]
+}
