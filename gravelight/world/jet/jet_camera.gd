@@ -13,14 +13,18 @@ const LOOK_AHEAD: float = 30.0
 var cockpit: bool = false
 var eye: Vector3 = Vector3(0.0, 1.55, -1.25)
 var base_fov: float = 75.0
+var aim: Vector3 = Vector3.ZERO      # T-332 mouse-aim: the camera looks along the pilot's aim (ZERO: along the nose)
+var look: Vector2 = Vector2.ZERO     # T-332 free look: (yaw, pitch) off that, radians
 var _pos: Vector3 = Vector3.INF
 var _up: Vector3 = Vector3.UP
+var _dir: Vector3 = Vector3.ZERO
 
 
 func _init() -> void:
 	cull_mask = cull_mask & ~WeaponHolder.VM_LAYER
 	near = 0.05
-	far = 1600.0
+	far = 6000.0
+	add_to_group(&"flight_camera")   # (T-334: MapRoot's flight render profile looks for this group)
 
 
 func begin(from: Camera3D) -> void:
@@ -40,17 +44,28 @@ func toggle() -> void:
 func follow(xf: Transform3D, speed: float, delta: float) -> void:
 	var fwd: Vector3 = -xf.basis.z
 	if cockpit:
-		global_transform = Transform3D(xf.basis, xf * eye)
+		var cb: Basis = xf.basis
+		if look != Vector2.ZERO:
+			cb = cb * Basis(Vector3.UP, look.x) * Basis(Vector3.RIGHT, look.y)
+		global_transform = Transform3D(cb, xf * eye)
 		fov = base_fov
 		return
-	var flat_up: Vector3 = Vector3.UP.lerp(xf.basis.y, 0.35).normalized()
-	var want: Vector3 = xf.origin - fwd * CHASE_BACK + flat_up * CHASE_UP
+	# the view's direction: the aim in mouse-aim (the aim circle sits in the middle of the screen and the jet drifts
+	# in the frame as it comes round to it), else the nose; free look turns it without touching the aim
+	var want_dir: Vector3 = aim.normalized() if aim.length() > 0.5 else fwd
+	if look != Vector2.ZERO:
+		var a: Vector2 = JetInstructor.angles_of(want_dir)
+		want_dir = JetInstructor.dir_of(a.x + look.x, clampf(a.y + look.y, -1.45, 1.45))
+	if _dir == Vector3.ZERO:
+		_dir = want_dir
+	_dir = _dir.slerp(want_dir, 1.0 - exp(-14.0 * delta)).normalized() if _dir.angle_to(want_dir) > 0.0005 else want_dir
+	var flat_up: Vector3 = Vector3.UP.lerp(xf.basis.y, 0.15 if aim.length() > 0.5 else 0.35).normalized()
+	var want: Vector3 = xf.origin - _dir * CHASE_BACK + flat_up * CHASE_UP
 	if not _pos.is_finite():
 		_pos = want
 	var k: float = 1.0 - exp(-10.0 * delta)
 	_pos = _pos.lerp(want, k)
 	_up = _up.lerp(flat_up, k).normalized()
-	var look: Vector3 = xf.origin + fwd * LOOK_AHEAD
-	if _pos.distance_to(look) > 0.1:
-		global_transform = Transform3D(Basis.looking_at(look - _pos, _up), _pos)
-	fov = base_fov + clampf((speed - 40.0) * 0.18, 0.0, 14.0)
+	if absf(_dir.dot(_up)) < 0.995:
+		global_transform = Transform3D(Basis.looking_at(_dir, _up), _pos)
+	fov = base_fov + clampf((speed - 50.0) * 0.14, 0.0, 14.0)

@@ -1,5 +1,5 @@
 {
-  "_doc": "Default bindings. Keys use Godot key names; pads use JoyButton/JoyAxis names. T-294: rocket_jump (Rocket Man) is X and D-pad left; every pad button was taken, so it shares D-pad left with minimap_zoom, which yields to it while the perk is held (Minimap); both are rebindable in Settings > Controls. T-295: the jet_* actions fly the Ho 229 (JetFlight) and only act while flying; the ground actions they share keys / buttons with (Shift sprint, C crouch, Q tactical, E lean, V knife, Space jump; A, B, LB, RB, L3, R3 on a pad) do nothing in the cockpit (the pilot's own guns are put away: Player.carry_no_weapons), so they do not clash.",
+  "_doc": "Default bindings. Keys use Godot key names; pads use JoyButton/JoyAxis names. T-294: rocket_jump (Rocket Man) is X and D-pad left; every pad button was taken, so it shares D-pad left with minimap_zoom, which yields to it while the perk is held (Minimap); both are rebindable in Settings > Controls. T-295: the jet_* actions fly the Ho 229 (JetFlight) and only act while flying; the ground actions they share keys / buttons with (Shift sprint, C crouch, Q tactical, E lean, V knife, Space jump; A, B, LB, RB, L3, R3 on a pad) do nothing in the cockpit (the pilot's own guns are put away: Player.carry_no_weapons), so they do not clash. T-332 (UPDATE 23): jet_gear (G / D-pad right), jet_flaps (Z / D-pad left: up, take-off, landing), jet_airbrake (B / Y, held; the wheel brakes on the ground), jet_engine (I: stop and start the engines), jet_free_look (Alt held: look round without moving the aim; a pad's right stick always looks round).",
   "move_forward": {
     "key": "W",
     "pad_axis": "LEFT_Y-"
@@ -59,6 +59,24 @@
   "jet_bail": {
     "key": "Space",
     "pad": "LEFT_STICK"
+  },
+  "jet_gear": {
+    "key": "G",
+    "pad": "DPAD_RIGHT"
+  },
+  "jet_flaps": {
+    "key": "Z",
+    "pad": "DPAD_LEFT"
+  },
+  "jet_airbrake": {
+    "key": "B",
+    "pad": "Y"
+  },
+  "jet_engine": {
+    "key": "I"
+  },
+  "jet_free_look": {
+    "key": "Alt"
   },
   "fire": {
     "mouse": "LEFT",
