@@ -20,8 +20,9 @@ shader, scale, budgets, naming, readability, how to add an asset); it is unchang
 - **Colour:** muted greys, browns and cold blues. Most of the frame sits inside a 30% saturation box. Heavy fog.
 - **Accents:** **Nachtglas violet** is the only bright supernatural colour anywhere. **Blood red** is the second
   accent. Everything else that glows is a practical lamp: warm, dim, flickering.
-- **Light:** warm practicals against cold ambient. Nights are darker than they were; what you see, you see because
-  something is lit, not because the air is grey.
+- **Light:** warm practicals against cold ambient. Nights are readable (UPDATE 23 §7, T-337: "it's way too dark at
+  night"): the ground, the edges of a room and a zombie at 20 m always show, by a cold moon and a cold ambient floor,
+  while the warm places stay the warmest and brightest things in the frame.
 - **Surface:** nothing is clean. A roughness floor, a dirt layer and wear on every material, so assets from different
   artists sit in one world.
 - **Not:** photoreal (free assets can't reach it and near-real faces fall into the uncanny valley); not low-poly
@@ -204,10 +205,15 @@ or blood will read as one: don't make it.
    is warm (`#ffa85c` to `#ff8c33`, sodium `#e8b86a`); the ambient and the moon are cold (`#384566`, `#8099f2`); the
    fog takes the ambient's colour. Mercury floods (`#c8d8e8`) are the exception and always sit opposite a sodium one
    (Totenhafen's hall, T-063) so warm-against-cold is kept inside one frame.
-2. **Darker nights.** Ambient energy on the winter maps drops to 0.8–0.9 of what it was (the grades' `ambient
-   energy_scale`), SDFGI bounce does the filling on High and the flat fill stays as Low's fallback (T-061/062).
-   The horror layer's darker night (T-192, 0.9 brightness) still stacks on top. Darker means *fewer lit places*,
-   not a dimmer everything: the lamps keep their energy and their shadows.
+2. **Readable nights (T-337, was "Darker nights", T-208).** The grades keep their ambient scales and the horror
+   layer's 0.9 brightness (T-192); the night on every map with a day is then lifted per map in data, by the `night`
+   table of `data/gravelight/day_cycle.json` that DayCycle lays over the authored night: a stronger, slightly cooler
+   moon key and in-scatter, an ambient floor (a higher one under a roof and below ground, where there is no moon),
+   exposure per map, the fog's in-scatter. Never by flattening the grade, lifting the LUT's black or crushing
+   contrast: the lamps keep their energy and their shadows, and a lit window still stands well clear of the wall
+   beside it. The player's **Night visibility** (Off / Low / High, default Low, Settings > Video beside the
+   Brightness) adds a toe lift of the darkest display values at night only (the post pass, `night_visibility` in
+   the same file); Off is the tuned look below.
 3. **Readability is a hard rule.** Zombies and pickups stay readable at night: a zombie 20 m away in the dark must
    separate from the ground by at least 12 luma levels (its rim from the moon, its infection glow, its outline
    against fog), a buyable, a drop, a crate, a perk machine and a door plaque keep their T-088 shapes and colours
@@ -260,7 +266,7 @@ grade); `sheet.jpg` is all of them side by side for the blind review.
 
 | Do | Don't | See |
 |---|---|---|
-| Let the night be dark and the inn's windows be the warmest thing for a hundred metres. | Lift the ambient until the snow glows blue on its own: a lit field is a stage, not a winter night. | `map00_crossroads_after` vs `_before`: the road and the field drop into frost shadow; the windows, the lantern by the door and the wreck's glow stay |
+| Let the night be cold and blue and the inn's windows be the warmest thing for a hundred metres; the field reads by the moon (T-337). | Lift the ambient until the snow glows white on its own, or lift the blacks to grey: a flat field is a stage, not a winter night. | `map00_crossroads_after` vs `_before`: the road and the field drop into frost shadow; the windows, the lantern by the door and the wreck's glow stay |
 | Keep the fog dark, lit only where a lamp reaches into it. | Grey fog that brightens the far field and flattens the inn into the sky. | `map00_crossroads_after`: the tree line goes into `#1a2230`, not grey |
 | Cold steel on the surface, warm salt below: one map, two temperatures, blended by the lift ride. | A single grade for a map with an underground: the depths go moon-blue and the salt reads as snow. | `map01_kaltenbrunn_*`; the depth zones in `data/look/map01_kaltenbrunn.json` |
 | Storm green in the air, wet black on the ground, and red only on the lanterns. | A blue night everywhere: Totenhafen is not Map 0 with water. | `map02_totenhafen_after`: the sheds' walls go green-grey, the floor goes to wet black, the lanterns keep red |

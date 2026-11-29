@@ -386,6 +386,11 @@ func _graphics() -> void:
 	_choice("Volumetric fog", "gfx_fog", PackedStringArray(["off", "low", "high", "ultra"]), ["Off", "Low", "High", "Ultra"])
 	_choice("Level of detail", "gfx_lod", PackedStringArray(["low", "medium", "high", "ultra"]), ["Low", "Medium", "High", "Ultra"])
 	content.add_child(MenuKit.row("Brightness", MenuKit.slider(0.7, 1.4, 0.05, float(GLSettings.values.get("brightness", 1.0)), _setter("brightness"), "x")))
+	# T-337: night visibility beside the brightness: lifts only the darkest values, only at night
+	var nv_ids: PackedStringArray = GLSettings.NIGHT_VISIBILITY
+	content.add_child(MenuKit.row("Night visibility", MenuKit.options(PackedStringArray(["Off", "Low", "High"]),
+		maxi(0, nv_ids.find(str(GLSettings.values.get("night_visibility", "low")))), func(i: int) -> void: GLSettings.set_value("night_visibility", nv_ids[i]))))
+	content.add_child(MenuKit.help("At night the darkest parts of the picture are lifted a little, so the ground, the walls and the dead stay readable on a dim screen. Lamps, fire and the daylight are left alone. Off shows the night as it was lit."))
 	content.add_child(MenuKit.switch_row("Smooth motion (high-refresh screens)", bool(GLSettings.values.get("smooth_motion", true)), _setter("smooth_motion")))
 	content.add_child(MenuKit.help("The camera and the gun move every frame instead of 60 times a second: on a 144 or 240 Hz screen aiming and strafing stop looking steppy. On by default."))
 	content.add_child(MenuKit.switch_row("Smooth zombies (high-refresh screens)", bool(GLSettings.values.get("zombie_smooth", true)), _setter("zombie_smooth")))

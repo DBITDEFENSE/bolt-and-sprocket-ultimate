@@ -77,14 +77,28 @@ func _ready() -> void:
 		else:
 			_out = ProjectSettings.globalize_path("res://").path_join("morning/screenshots").path_join(milestone)
 	DirAccess.make_dir_recursive_absolute(_out)
+	# T-337: Godot 4.7 hides the engine's own --position / --resolution from OS.get_cmdline_args(), so the shared
+	# Settings no longer knows this is a tool run and put the window in the player's saved mode (borderless
+	# fullscreen on the owner's screen, the frames at the screen's size). A capture is always a 1280x720 window, put
+	# as far off the screen as the OS lets it go; the player's settings file is not touched (nothing is saved).
+	Settings.values["windowMode"] = "windowed"
+	_window_fixed = false
 	AudioServer.set_bus_mute(AudioServer.get_bus_index("Master"), true)
 	ProfileSave.path = "user://_qa_capture_profile.json"
 	ProfileSave.profile = ProfileSave.new_profile()
 	_run.call_deferred()
 
 
+var _window_fixed: bool = true
+
+
 func _process(_d: float) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE   # never hold the mouse
+	if DisplayServer.get_name() != "headless" and (not _window_fixed or DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED):
+		_window_fixed = true
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		DisplayServer.window_set_size(Vector2i(1280, 720))
+		DisplayServer.window_set_position(Vector2i(-4000, -4000))
 
 
 func _secs(s: float) -> void:
@@ -107,6 +121,8 @@ func _shot(name: String) -> void:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var img: Image = get_viewport().get_texture().get_image()
+	if _saved.is_empty():
+		print("[capture] window mode %d size %s at %s, frame %s" % [DisplayServer.window_get_mode(), DisplayServer.window_get_size(), DisplayServer.window_get_position(), img.get_size()])
 	var path: String = _out.path_join(name + ".png")
 	img.save_png(path)
 	_saved.append(path)
@@ -310,6 +326,8 @@ func _cam_set() -> void:
 			# T-167: wait (up to shot_on_timeout s) for a GLBus signal, e.g. tide_cable_spark, and shoot the next frame
 			await _wait_signal(str(cam["shot_on"]), float(cam.get("shot_on_timeout", 6.0)))
 		await _shot("%02d_%s" % [i, cname])
+		if kind == "zombie" and subject != null and is_instance_valid(subject) and p.camera != null:
+			_zombie_box("%02d_%s" % [i, cname], p.camera, subject)
 		for es: Array in env_saved:
 			(es[0] as Environment).ambient_light_source = es[1]
 			(es[0] as Environment).ambient_light_color = es[2]
@@ -327,6 +345,32 @@ func _cam_set() -> void:
 			if map.squad != null:
 				map.squad.process_mode = Node.PROCESS_MODE_INHERIT
 			await _secs(0.5)
+
+
+## T-337: where a posed zombie stands in the frame, saved next to the shot as <name>.json {"box_uv": [x0, y0, x1, y1]
+## (fractions of the frame), "dist": metres from the eye, "fov"} so tools/luma_table.py can measure it against the ground.
+func _zombie_box(name: String, cam: Camera3D, z: Node3D) -> void:
+	# unproject_position answers in the viewport's visible (content-scale) rect, 1920x1080 here whatever the window:
+	# the box is saved as fractions of the frame (0..1) and the luma tool scales it to the image it reads
+	var vis: Vector2 = cam.get_viewport().get_visible_rect().size
+	var k: Vector2 = Vector2.ONE / vis if vis.x > 0.0 and vis.y > 0.0 else Vector2.ONE
+	var lo: Vector2 = Vector2(1e9, 1e9)
+	var hi: Vector2 = Vector2(-1e9, -1e9)
+	var right: Vector3 = cam.global_basis.x
+	for h: float in [0.0, 0.9, 1.85]:
+		for s: float in [-0.35, 0.35]:
+			var w: Vector3 = z.global_position + Vector3.UP * h + right * s
+			if cam.is_position_behind(w):
+				return
+			var sp: Vector2 = cam.unproject_position(w) * k
+			lo = lo.min(sp)
+			hi = hi.max(sp)
+	var d: Dictionary = {"box_uv": [snappedf(lo.x, 0.0001), snappedf(lo.y, 0.0001), snappedf(hi.x, 0.0001), snappedf(hi.y, 0.0001)],
+		"dist": snappedf(cam.global_position.distance_to(z.global_position), 0.1), "fov": cam.fov}
+	var f: FileAccess = FileAccess.open(_out.path_join(name + ".json"), FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(d))
+	print("[capture] zombie box %s: %s" % [name, d])
 
 
 ## T-144 (the u09_menu_previews set, "mode": "maps"): one establishing frame per map, each cam naming its own
