@@ -6576,6 +6576,62 @@
         1.08
       ],
       "vol_jitter_db": 2.0
+    },
+    "duesen_burst": {
+      "files": [
+        "res://gravelight/audio/sfx/duesen/duesen_burst_01.wav",
+        "res://gravelight/audio/sfx/duesen/duesen_burst_02.wav"
+      ],
+      "volume_db": 2.0,
+      "pitch": [
+        0.92,
+        1.08
+      ],
+      "max_voices": 3,
+      "bus": "SFX",
+      "attenuation": "loud"
+    },
+    "duesen_slam": {
+      "files": [
+        "res://gravelight/audio/sfx/duesen/duesen_slam_01.wav",
+        "res://gravelight/audio/sfx/duesen/duesen_slam_02.wav"
+      ],
+      "volume_db": 2.0,
+      "pitch": [
+        0.92,
+        1.06
+      ],
+      "max_voices": 3,
+      "bus": "SFX",
+      "attenuation": "loud"
+    },
+    "duesen_sputter": {
+      "files": [
+        "res://gravelight/audio/sfx/duesen/duesen_sputter_01.wav",
+        "res://gravelight/audio/sfx/duesen/duesen_sputter_02.wav"
+      ],
+      "volume_db": 0.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "max_voices": 2,
+      "bus": "SFX",
+      "attenuation": "world"
+    },
+    "duesen_whine": {
+      "files": [
+        "res://gravelight/audio/sfx/duesen/duesen_whine_01.wav",
+        "res://gravelight/audio/sfx/duesen/duesen_whine_02.wav"
+      ],
+      "volume_db": 0.0,
+      "pitch": [
+        0.95,
+        1.05
+      ],
+      "max_voices": 3,
+      "bus": "SFX",
+      "attenuation": "world"
     }
   }
 }

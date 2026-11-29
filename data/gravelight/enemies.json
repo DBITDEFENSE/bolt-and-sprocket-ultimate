@@ -414,6 +414,51 @@
         0.22,
         0.1
       ]
+    },
+    "duesenlaeufer": {
+      "_doc": "T-295 (the owner: \"ZOMBIES THAT HAVE JETPACKS AND THAT WILL HIT A QUICK JUMP AND SLAM ON OR NEAR THE PLAYER ... THEY CAN'T USE JETPACK IN DOORS\"): the Duesenlaeufer, a dead man in a field-built rocket pack. Not a pooled kind: JetpackZombies (gravelight/enemies/jetpack_zombies.gd) tags Gangers on spawn on the listed maps from from_round (chance per Ganger spawn, at most max_active, +1 every extra_every rounds up to max_active_cap) and straps the pack on (assets/ours/world/jetpack). Outdoors, within min_m..max_m of its target with a clear arc, no roof over the take-off or the landing, the landing on the navmesh in an open zone: it stops and telegraphs (windup_s: thrusters flare, the whine, a ring where it will land), then hops (air_s from the distance, air_min_s..air_max_s) to a spot within land_spread_m of where the target will be in lead_s, and SLAMS: slam_damage + slam_damage_per_round x round (capped slam_damage_max) at the centre, edge_mult at slam_radius_m, knockback slam_push m/s; then recover_s standing and cooldown_s (+ cooldown_jitter_s) before the next. kill_bonus: Scrip to its killer on top of a Ganger's. Any hit in the air fails the pack: it crashes and dies (crash_blast: a small blast that hurts only the dead round it). Under a roof (anything solid up to roof_check_m over 1 m up: the stable's roof is 7 m up) or with anything in the arc it walks like any Ganger.",
+      "kind": "ganger_variant",
+      "maps": [
+        "map00_crossroads"
+      ],
+      "health_mult": 1.4,
+      "kill_bonus": 50,
+      "from_round": 8,
+      "chance": 0.12,
+      "max_active": 1,
+      "extra_every": 6,
+      "max_active_cap": 3,
+      "first_jump_s": 2.5,
+      "min_m": 4.5,
+      "max_m": 14.0,
+      "max_dy_m": 3.0,
+      "windup_s": 0.75,
+      "air_min_s": 0.7,
+      "air_max_s": 1.05,
+      "air_per_m": 0.035,
+      "lead_s": 0.35,
+      "land_spread_m": 0.9,
+      "roof_check_m": 14.0,
+      "slam_radius_m": 2.6,
+      "slam_damage": 30,
+      "slam_damage_per_round": 2.0,
+      "slam_damage_max": 70,
+      "edge_mult": 0.4,
+      "slam_push": 6.5,
+      "recover_s": 0.6,
+      "cooldown_s": 6.0,
+      "cooldown_jitter_s": 3.0,
+      "crash_blast": {
+        "radius": 2.5,
+        "damage": 120,
+        "edge_mult": 0.3,
+        "self_damage_near": 0,
+        "self_damage_far": 0,
+        "self_near_m": 0.0,
+        "no_blast_jump": true,
+        "sound": "duesen_sputter",
+        "sound_db": 0.0
+      }
     }
   },
   "soviet_risen": {

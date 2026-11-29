@@ -509,12 +509,14 @@ func _build_mist() -> void:
 		for i: int in count:
 			var b: float = 360.0 * (float(i) + rng.randf_range(-0.3, 0.3)) / float(count)
 			var rr: float = r + rng.randf_range(-12.0, 12.0)
+			var w: float = rr * TAU / float(count) * 1.7
+			rr = _mist_clear_radius(b, rr, w, 40.0 + r * 0.12)   # T-295: a card never stands on the play space (the airfield reaches the first band)
 			var p: Vector3 = LandscapeTerrain.at_bearing(b, rr)
 			var y: float = LandscapeTerrain.height(p.x, p.z) + float(band[1]) * rng.randf_range(0.6, 1.2)
 			var mi: MeshInstance3D = MeshInstance3D.new()
 			mi.name = "Mist"
 			var pl: PlaneMesh = PlaneMesh.new()
-			pl.size = Vector2(rr * TAU / float(count) * 1.7, 40.0 + r * 0.12)
+			pl.size = Vector2(w, 40.0 + r * 0.12)
 			mi.mesh = pl
 			mi.material_override = m
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -522,6 +524,32 @@ func _build_mist() -> void:
 			mi.rotation.y = -deg_to_rad(b) + PI
 			mi.rotation.x = deg_to_rad(rng.randf_range(-4.0, 4.0))
 			add_child(mi)
+
+
+## T-295: the radius a mist card (a near-flat sheet `w` wide along the circle, `d` deep along the bearing) at bearing `b`
+## stands at so that no part of it (a 5 x 3 grid over it) is within 10 m of an annex (the flat play space beside the slab;
+## the slab itself is well inside the first band; another map's landscape has no annex, so nothing moves there): `rr` itself when it is clear (every card before the airfield), else
+## pushed out in 4 m steps. The airfield (MapAirfieldGen.ANNEX) reaches the first band, 136 m out; one card stood in
+## hangar two's doorway (smoke_map00_alive's doorway clearance).
+static func _mist_clear_radius(b: float, rr: float, w: float, d: float) -> float:
+	var out: float = rr
+	for step: int in 25:
+		var c: Vector3 = LandscapeTerrain.at_bearing(b, out)
+		var side: Vector3 = LandscapeTerrain.dir_of(b + 90.0)
+		var radial: Vector3 = LandscapeTerrain.dir_of(b)
+		var clear: bool = true
+		for k: float in [-0.5, -0.25, 0.0, 0.25, 0.5]:
+			for m: float in [-0.5, 0.0, 0.5]:
+				var q: Vector3 = c + side * (w * k) + radial * (d * m)
+				for an: Rect2 in LandscapeTerrain.ANNEX:
+					if an.grow(10.0).has_point(Vector2(q.x, q.z)):
+						clear = false
+			if not clear:
+				break
+		if clear:
+			return out
+		out += 4.0
+	return out
 
 
 # ================================================================== undergrowth (T-093)

@@ -147,6 +147,7 @@ func _ready() -> void:
 	EggModeTag.attach(self)   # T-181: the Easter Egg Mode practice tag (EggMode)
 	BoundsGuard.attach(self)   # T-185: anyone far outside the playable space is brought back down
 	HorseRound.attach(self)   # T-240: the undead horses' rounds (the map json's "round_bosses" rows)
+	JetpackZombies.attach(self)   # T-295: the Duesenlaeufer (enemies.json "duesenlaeufer": tagged Gangers in rocket packs; every peer, the host decides)
 	ShermanEvent.attach(self)   # T-249: the Sherman, rounds 30..40 (the map json's "sherman_event" block; every peer, the host decides)
 	LazarusCinema.attach(self)   # T-194: the LAZARUS cutscenes at a match start (every peer; the host decides)
 	for q: String in quest_files:
@@ -163,6 +164,7 @@ func _ready() -> void:
 	ZoneAmbience.attach(self)   # T-145: per-zone beds + one-shots when data/gravelight/ambience/<map>.json exists
 	_attach_map_ambience()   # UPDATE 10 (contract C1): the living world from data/gravelight/<map>_ambience.json
 	DayCycle.attach(self)   # T-259: one day every 24 rounds (data/gravelight/day_cycle.json); presentation only
+	JetHub.attach(self)   # T-295: the Ho 229's flights (data/gravelight/jet.json "maps")
 	CrucibleRoom.attach(self)   # T-175: the Crucible's room (props, lights, hum, forge fx) from data/gravelight/crucible_rooms.json
 	(func() -> void: LampGlow.attach(self)).call_deferred()   # lamp glass dims with its light (T-057)
 	print("[ShadowProxies] %s: %s" % [map_id, str(ShadowProxies.build_all(self))])   # the batches' shadows drawn from a few merged depth meshes (T-070; T-266: every batch container)

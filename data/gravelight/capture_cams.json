@@ -18228,6 +18228,116 @@
           "note": "into the cutter over its gunwale (the planking's inside)"
         }
       ]
+    },
+    "t295": {
+      "_doc": "T-295: Map 0's airfield west of the grounds (MapAirfieldGen, Ho229Airframe) at noon (DayCycle.hold_hour). Shot through tools/wsl_godot.sh only; saved under docs/captures/t295/.",
+      "map": "res://gravelight/maps/map00_crossroads/map00.tscn",
+      "bots": 0,
+      "settle_s": 6.0,
+      "cams": [
+        {
+          "name": "gate_noon",
+          "pos": [
+            -10.0,
+            0,
+            30.0
+          ],
+          "yaw": 90.0,
+          "pitch": -1.0,
+          "settle_s": 4.0,
+          "note": "T-295: the bought gate in the grounds' west fence, shut, its price, the FELDFLUGPLATZ board",
+          "do": [
+            "callv:DayCycle:hold_hour:12:1"
+          ]
+        },
+        {
+          "name": "firebreak_noon",
+          "pos": [
+            -21.5,
+            0,
+            30.0
+          ],
+          "yaw": 90.0,
+          "pitch": 1.0,
+          "settle_s": 4.0,
+          "note": "down the firebreak from the open gate onto the field",
+          "do": [
+            "open:Door_Airfield"
+          ]
+        },
+        {
+          "name": "field_mouth_noon",
+          "pos": [
+            -46.0,
+            0,
+            31.0
+          ],
+          "yaw": 100.0,
+          "pitch": 3.0,
+          "settle_s": 4.0,
+          "note": "the field from the firebreak's mouth: the hangars right, the runway left"
+        },
+        {
+          "name": "hangar1_front_noon",
+          "pos": [
+            -72.0,
+            0,
+            48.0
+          ],
+          "yaw": 0.0,
+          "pitch": 5.0,
+          "settle_s": 4.0,
+          "note": "hangar one's open front and the stripped Ho 229 on its jacks"
+        },
+        {
+          "name": "hangar1_inside_noon",
+          "pos": [
+            -63.5,
+            0,
+            27.0
+          ],
+          "yaw": 49.0,
+          "pitch": 2.0,
+          "settle_s": 4.0,
+          "note": "inside hangar one: the jet, the trusses, the bench"
+        },
+        {
+          "name": "hangar2_front_noon",
+          "pos": [
+            -106.0,
+            0,
+            42.0
+          ],
+          "yaw": 0.0,
+          "pitch": 5.0,
+          "settle_s": 4.0,
+          "note": "hangar two shut, its small door, the generator at its corner"
+        },
+        {
+          "name": "runway_noon",
+          "pos": [
+            -48.0,
+            0,
+            66.0
+          ],
+          "yaw": 90.0,
+          "pitch": 1.0,
+          "settle_s": 4.0,
+          "note": "down the 110 m runway from its east end, the threshold bars, the edge lamps, the engine stand at the far end"
+        },
+        {
+          "name": "parts_hut_noon",
+          "pos": [
+            -62.0,
+            0,
+            47.0
+          ],
+          "yaw": -60.0,
+          "pitch": -4.0,
+          "settle_s": 4.0,
+          "note": "the control hut, the canopy's crate, the windsock"
+        }
+      ]
     }
   }
 }

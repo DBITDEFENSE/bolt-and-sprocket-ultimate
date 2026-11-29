@@ -303,6 +303,7 @@ func resync_peer(pid: int) -> void:
 			var kind_class: int = 1 if z is Foreman else (2 if z is Screamer else 0)
 			Net._rpc_zev.rpc_id(peer, z.net_id, &"spawn", [String(z.enemy_id), String(z.tier), z.variant_name(), z.max_hp,
 				z.global_position, z.rotation.y, int(z.state), kind_class, z.net_sub_state(), str(z.get_meta("person", ""))])
+			JetpackZombies.resync(z, peer)   # T-295: its rocket pack (after the spawn)
 	for n: Node in get_tree().get_nodes_in_group(&"doors"):
 		if bool(n.get("is_open")) and n.has_method("_net_open"):
 			Net._rpc_world.rpc_id(peer, String(map.get_path_to(n)), &"_net_open", [])
@@ -959,6 +960,7 @@ func _send_spawn(z: Zombie) -> void:
 	var kind_class: int = 1 if z is Foreman else (2 if z is Screamer else 0)
 	Net._rpc_zev.rpc(z.net_id, &"spawn", [String(z.enemy_id), String(z.tier), z.variant_name(), z.max_hp, z.global_position,
 		z.rotation.y, int(z.state), kind_class, z.net_sub_state(), str(z.get_meta("person", ""))])   # [9] T-099: a risen person
+	JetpackZombies.resync(z)   # T-295: its rocket pack, after the spawn
 
 
 ## Host: a zombie died (Zombie._die). The death variant goes to the clients so the fall matches.

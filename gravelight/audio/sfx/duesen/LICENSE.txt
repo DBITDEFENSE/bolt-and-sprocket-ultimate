@@ -1,0 +1,4 @@
+Ours (original work)
+
+Synthesized for GRAVELIGHT by gravelight/tools_src/gen_audio_duesen.py (gen_audio.py's DSP core):
+no recordings, no samples. May be used, changed and shipped with the game like the project's own code.
