@@ -233,6 +233,7 @@ var _pk_legal_pos: Vector3 = Vector3.INF # last floor spot in an open zone (a ch
 var _pk_legal_zone: StringName = &""
 var _slide_queued: float = 0.0           # crouch pressed in the air at speed: slide on landing within this many s
 var _mantle_dur: float = 0.4             # this mantle's length (higher climbs take longer)
+var _mantle_rise_end: float = 0.4        # T-294: the share of the move spent pulling up (longer on a perk's tall climb)
 var _run_speed: float = 0.0              # last tick's horizontal speed before the move (a wall hit zeroes the real one)
 var _trick_pending: int = 0              # trick kills not yet paid (a multi-kill pays once)
 var _trick_amount: int = 0
@@ -285,6 +286,7 @@ func _ready() -> void:
 	GLBus.perks_changed.connect(_on_perks_changed)
 	GLBus.player_status.connect(_on_player_status)
 	GLBus.enemy_killed.connect(_on_enemy_killed_pk)   # T-292 trick shots
+	GLBus.perk_bought.connect(_on_perk_bought_rj)     # T-294 Rocket Man's how-to
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -517,6 +519,7 @@ func _physics_process(delta: float) -> void:
 		_update_movement(delta)
 		_update_health(delta)
 		_update_interaction(delta)
+	rocket_jump_tick(delta)   # T-294 Rocket Man
 	weapons.tick(delta, _gather_intent())
 	_view_live = true
 	if smooth_view:
@@ -1109,6 +1112,7 @@ func _try_mantle(auto: bool = false) -> bool:
 	_mantle_from = global_position
 	_mantle_pts = plan["points"]
 	_mantle_vault = bool(plan["vault"])
+	_mantle_rise_end = float(M.get("perk_rise_frac", 0.55)) if bool(plan.get("tall", false)) else 0.4
 	var fwd: Vector3 = plan["dir"]
 	_mantle_exit = fwd * maxf(float(M.get("exit_speed", 3.2)), minf(horizontal_speed(), float(_cfg["walk_speed"])))
 	if speed_vault:
@@ -1142,6 +1146,13 @@ func probe_mantle(auto: bool = false) -> Dictionary:
 	var heights: Array = [0.35, 0.7, 1.05, 1.25]
 	if human and not auto:
 		heights.append_array(M.get("climb_probe_heights", [1.5, 1.75, 1.95]) as Array)   # T-292: the higher climb
+	# T-294: Marathon Malt / Skyhook Sekt climb walls and fences (climb_max_h, the higher of the two)
+	var base_climb: float = float(M.get("climb_max_h", 2.0))
+	var perk_h: float = perk_climb_h() if human and not auto else 0.0
+	if perk_h > base_climb:
+		for ph: Variant in (M.get("perk_probe_heights", [2.25, 2.6, 2.95, 3.3]) as Array):
+			if float(ph) < perk_h:
+				heights.append(float(ph))
 	for h: float in heights:
 		# measured from the floor you left, so a ledge is still found on the way up a jump
 		var from: Vector3 = Vector3(feet.x, ref_y + h, feet.z)
@@ -1164,13 +1175,27 @@ func probe_mantle(auto: bool = false) -> Dictionary:
 	var max_h: float = float(M.get("max_h", 1.3))
 	if human:
 		max_h = float(M.get("auto_vault_max_h", 1.15)) if auto else maxf(max_h, float(M.get("climb_max_h", max_h)))
-	var tp: Vector3 = face + into * 0.18
-	var q2: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(Vector3(tp.x, ref_y + max_h + 0.5, tp.z), Vector3(tp.x, ref_y + min_h - 0.2, tp.z), block_mask, [get_rid()])
-	var top: Dictionary = space.intersect_ray(q2)
-	if top.is_empty() or (top["normal"] as Vector3).y < 0.7 or _no_mantle(top["collider"] as Object):
-		return {}
-	var top_y: float = (top["position"] as Vector3).y
-	if top_y - ref_y < min_h or top_y - ref_y > max_h or top_y < feet.y + 0.1:
+	if perk_h > max_h:
+		if _edge_only_wall(space, Vector3(feet.x, ref_y + 0.35, feet.z), fwd, radius + float(M.get("reach", 0.75)) + 0.3, [get_rid()]):
+			return {}                               # T-294: the map's own edge (a boundary fence) is never climbed
+		max_h = perk_h
+	# the top, 0.18 m in from the face; T-294: a perk climb also looks closer in, so a fence thinner than that has a top
+	var offsets: Array = [0.18]
+	if perk_h > 0.0:
+		offsets.append_array(M.get("perk_thin_samples", [0.08, 0.03]) as Array)
+	var top_y: float = NAN
+	for off: Variant in offsets:
+		var tp: Vector3 = face + into * float(off)
+		var q2: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(Vector3(tp.x, ref_y + max_h + 0.5, tp.z), Vector3(tp.x, ref_y + min_h - 0.2, tp.z), block_mask, [get_rid()])
+		var top: Dictionary = space.intersect_ray(q2)
+		if top.is_empty() or (top["normal"] as Vector3).y < 0.7 or _no_mantle(top["collider"] as Object):
+			continue
+		var ty: float = (top["position"] as Vector3).y
+		if ty - ref_y < min_h or ty - ref_y > max_h or ty < feet.y + 0.1:
+			continue
+		top_y = ty
+		break
+	if is_nan(top_y):
 		return {}
 	# vault or climb: does the top end within vault_depth (the far side drops back toward the floor)?
 	var vault: bool = false
@@ -1207,7 +1232,24 @@ func probe_mantle(auto: bool = false) -> Dictionary:
 		return {}
 	if not _mantle_spot_allowed(feet, land, float(M.get("nav_tolerance", 1.2)), float(M.get("barricade_clear", 1.6))):
 		return {}
-	return {"points": PackedVector3Array([rise, across, land]), "vault": vault, "dir": into, "top": top_y, "ref_y": ref_y}
+	return {"points": PackedVector3Array([rise, across, land]), "vault": vault, "dir": into, "top": top_y, "ref_y": ref_y,
+		"tall": top_y - ref_y > base_climb + 0.01}
+
+
+## T-294: the climb height a movement perk gives this player (0 without one): the highest climb_max_h they hold.
+func perk_climb_h() -> float:
+	return PerkManager.stat_max(player_id, "climb_max_h", 0.0)
+
+
+## T-294: what stands in front at knee height is only the map's edge (layer 11, no world layer): a boundary fence or
+## the invisible edge wall. The yards' fences are world up to their rails and edge above, so they are climbable.
+static func _edge_only_wall(space: PhysicsDirectSpaceState3D, from: Vector3, fwd: Vector3, reach: float, exclude: Array[RID] = []) -> bool:
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + fwd * reach, 1 | (1 << 10), exclude)
+	var hit: Dictionary = space.intersect_ray(q)
+	if hit.is_empty():
+		return false
+	var co: CollisionObject3D = hit["collider"] as CollisionObject3D
+	return co != null and (co.collision_layer & (1 << 10)) != 0 and (co.collision_layer & 1) == 0
 
 
 func _no_mantle(col: Object) -> bool:
@@ -1284,8 +1326,8 @@ func _tick_mantle(delta: float) -> void:
 	_mantle_t += delta
 	var k: float = clampf(_mantle_t / dur, 0.0, 1.0)
 	var pos: Vector3
-	var rise_end: float = 0.4
-	var across_end: float = 0.8 if _mantle_vault else 1.0
+	var rise_end: float = _mantle_rise_end
+	var across_end: float = (0.8 if _mantle_vault else 1.0) if rise_end < 0.79 else 1.0
 	if k < rise_end:
 		var a: float = smoothstep(0.0, 1.0, k / rise_end)
 		pos = _mantle_from.lerp(_mantle_pts[0], a)
@@ -2148,11 +2190,12 @@ func _update_interaction(delta: float) -> void:
 	interact_progress = clampf(_hold_t / need, 0.0, 1.0)
 	if _hold_t >= need:
 		_hold_t = 0.0
-		if interact_target.can_interact(self):
-			use_interactable(interact_target)
+		var used: Interactable = interact_target   # T-294: a use that carries the player (zip line, ladder) clears interact_target
+		if used.can_interact(self):
+			use_interactable(used)
 		else:
 			AudioDirector.play_2d("deny", -4.0)
-		if not interact_target.repeats():
+		if not used.repeats():
 			_hold_locked = true
 			_set_hold_node(null)
 
@@ -2881,5 +2924,138 @@ func _on_explosion(pos: Vector3, radius: float) -> void:
 
 
 func _exit_tree() -> void:
+	if is_local and not is_bot:
+		RocketJump.local_armed = false   # T-294
 	if _vac_fx:
 		_set_vacuum_mix(false)
+
+
+# ================================================================== T-294 Rocket Man: the rocket jump
+# (RocketJump holds the rules and the numbers; this is the holder's state and tick. Kept apart from the movement
+# code: one call from _physics_process, one signal from _ready.)
+
+var rj_max: int = 0               # charges Rocket Man gives now (0: no rocket jump)
+var rj_charges: int = 0           # charges ready
+var rj_cd: float = 0.0            # seconds until the next charge comes back
+var rj_fired: int = 0             # rocket jumps made this match (tests, the HUD)
+var rj_test_press: bool = false   # tests: one press without Input
+var _rj_air_used: bool = false    # the one air use this airtime is spent
+var _rj_ready_hints: int = 0      # "ready" reminders shown this match
+
+
+## The holder's tick: the charges follow the perk (bought, a tier, lost), recharge, and a press launches.
+func rocket_jump_tick(delta: float) -> void:
+	var human: bool = (is_local and not is_bot and not bot_driven) or pk_test
+	var n: Dictionary = RocketJump.numbers(player_id) if human else {}
+	var want: int = int(n.get("charges", 0))
+	if want != rj_max:
+		rj_charges = want if rj_max <= 0 else clampi(rj_charges + (want - rj_max), 0, want)
+		rj_max = want
+		if rj_charges >= rj_max:
+			rj_cd = 0.0
+	if is_local and not is_bot and not bot_driven:
+		RocketJump.local_armed = rj_max > 0
+	if rj_max <= 0:
+		rj_test_press = false
+		return
+	if rj_charges < rj_max:
+		var before: int = rj_charges
+		var r: Array = RocketJump.recharge(rj_charges, rj_max, rj_cd, float(n["cooldown"]), delta)
+		rj_charges = int(r[0])
+		rj_cd = float(r[1])
+		if rj_charges > before and before == 0:
+			_rocket_hint_ready()
+	if is_on_floor():
+		_rj_air_used = false
+	var pressed: bool = rj_test_press or (InputMap.has_action(RocketJump.ACTION) and Input.is_action_just_pressed(RocketJump.ACTION))
+	rj_test_press = false
+	if pressed:
+		try_rocket_jump()
+
+
+## A rocket jump now, if a charge is ready and the body may fly: true when it launched.
+func try_rocket_jump() -> bool:
+	var n: Dictionary = RocketJump.numbers(player_id)
+	if n.is_empty() or rj_charges <= 0 or carry != null or mantling or downed or noclip or not _pk_on():
+		return false
+	if GameState.phase != GameState.Phase.PLAYING and not pk_test:
+		return false
+	var grounded: bool = is_on_floor() or _coyote_t > 0.0
+	if not grounded and _rj_air_used:
+		AudioDirector.play_2d("deny", -8.0)
+		return false
+	if sliding:
+		_end_slide(false)
+	if prone:
+		_set_prone(false)
+	crouching = false
+	if wallrunning:
+		_end_wallrun(true)
+	var input: Vector2 = _mi.move if _mi != null else Vector2.ZERO
+	var wish: Vector3 = global_basis * Vector3(input.x, 0.0, input.y)
+	var v: Vector3 = RocketJump.launch_velocity(wish, -global_basis.z, n, not grounded)
+	var h: Vector3 = Vector3(v.x, 0.0, v.z)
+	# the horizontal throw holds through the lift-off (the lunge runs before the floor's friction), then air control
+	_lunge_t = 0.22
+	_lunge_vel = h
+	_air_cap = maxf(_air_cap, h.length())
+	velocity.x = h.x
+	velocity.z = h.z
+	velocity.y = maxf(velocity.y, v.y)
+	_coyote_t = 0.0
+	_jump_buf = 0.0
+	_mantle_air = true   # a rocket jump forward into a ledge still catches it
+	if not grounded:
+		_rj_air_used = true
+	rj_charges -= 1
+	if rj_cd <= 0.0:
+		rj_cd = float(n["cooldown"])
+	rj_fired += 1
+	pk_mark_chain()   # T-292's guard: a roof or a shut zone sends the landing back
+	_shake = maxf(_shake, 0.35)
+	weapons.on_jump()
+	GLBus.player_jumped.emit(player_id, global_position)
+	PerkManager.note_proc(player_id, &"rocket_man", &"rocket_jump")
+	AudioDirector.play_2d("gun_launcher", -4.0, 0.06)
+	_rocket_blast(n)
+	if not pk_test:
+		RocketJump.count_use()
+	return true
+
+
+## The take-off: a blast of the holder's own at their feet (their Rocket Man immunity keeps it off them); what it
+## leaves standing reels (not the bosses). A co-op guest's hits go to the host as every explosion's do.
+func _rocket_blast(n: Dictionary) -> void:
+	var at: Vector3 = global_position + Vector3.UP * 0.15
+	var cfg: Dictionary = RocketJump.blast_cfg(n, float(RoundManager.current_health()))
+	Explosion.detonate(self, at, cfg, player_id, &"rocket_jump")
+	var reach: float = float(cfg["radius"]) * PerkManager.explosive_mults(player_id).y
+	var dir: ZombieDirector = get_tree().get_first_node_in_group(&"director") as ZombieDirector
+	if dir == null:
+		return
+	for z: Zombie in dir.active_zombies():
+		if z.is_active() and not PerkManager.OVERCLOCK_BOSSES.has(String(z.enemy_id)) and z.global_position.distance_to(global_position) <= reach:
+			z.force_stagger()
+
+
+func _rocket_hud() -> Hud:
+	return get_tree().get_first_node_in_group(&"hud") as Hud
+
+
+## Bought: the how-to, with the key bound now on the device in use.
+func _on_perk_bought_rj(pid: int, perk_id: StringName) -> void:
+	if pid != player_id or perk_id != &"rocket_man" or not is_local or is_bot:
+		return
+	var hud: Hud = _rocket_hud()
+	if hud != null:
+		hud.show_banner(RocketJump.howto_text(GLSettings.using_pad), 7.0)
+
+
+## A charge is back after the holder ran dry: a short reminder, the first few times.
+func _rocket_hint_ready() -> void:
+	if not is_local or is_bot or bot_driven or _rj_ready_hints >= RocketJump.READY_HINTS_PER_MATCH or RocketJump.uses() >= RocketJump.READY_HINT_USES:
+		return
+	_rj_ready_hints += 1
+	var hud: Hud = _rocket_hud()
+	if hud != null:
+		hud.show_banner(RocketJump.ready_text(GLSettings.using_pad), 2.5)

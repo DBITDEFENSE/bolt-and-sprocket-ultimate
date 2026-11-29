@@ -117,7 +117,11 @@
     "climb_extra_s": 0.35,
     "auto_vault_max_h": 1.15,
     "speed_vault_time_mult": 0.75,
-    "speed_vault_keep": 0.95
+    "speed_vault_keep": 0.95,
+    "_t294_doc": "T-294, humans only: a movement perk's climb_max_h (perks.json: Marathon Malt 3.0, Skyhook Sekt 3.5; the higher one counts, PerkManager.stat_max) lifts climb_max_h to it, so walls and the yards' 2.3 m fences are climbed; a thin top (fence, wall) is gone over and down the far side. perk_probe_heights find the face of a taller wall from the air; perk_thin_samples m past the face find the top of a fence thinner than 0.18 m; perk_rise_frac is the share of a perk climb spent pulling up (0.4 for a mantle). Never over a wall that is only the map's edge (layer 11 from the floor up), into a shut zone, out of every zone or off the navmesh (_mantle_spot_allowed).",
+    "perk_probe_heights": [2.25, 2.6, 2.95, 3.3],
+    "perk_thin_samples": [0.08, 0.03],
+    "perk_rise_frac": 0.55
   },
   "air_spread_deg": 2.5,
   "air_spread_ads_mult": 0.2,

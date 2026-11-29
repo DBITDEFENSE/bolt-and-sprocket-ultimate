@@ -1,3 +1,15 @@
+# Morning report: 2026-11-29, evening (climbing, tower zip lines, ray gun, Rocket Man, MERGED)
+
+**Merged to master and pushed.**
+
+- **Climb walls and fences with the movement perks**: Marathon Malt climbs up to 3 m, Skyhook Sekt up to 3.5 m; a
+  fence or thin wall is climbed over and you drop down the far side. Never into a locked area or over the map's edge.
+- **Tower zip lines**: up and down work on all three; the bottom post is now easy to use from any side, says why
+  when it is locked, and the prompts say which way you go. Zombies climb both ladders to the top (checked).
+- **Ray gun**: it pointed 32 degrees off to the left at the hip; now it points at the crosshair.
+- **Rocket Man**: press **X** (pad: **D-pad left**) to rocket jump, on the ground or once in mid-air, with a blast
+  at your feet. A how-to pops up when you buy it; rebind it in Settings > Controls.
+
 # Morning report: 2026-11-29, later (smoother Use, NPCs walk about, parkour checked, MERGED)
 
 **Merged to master and pushed**, with the parkour work below.
