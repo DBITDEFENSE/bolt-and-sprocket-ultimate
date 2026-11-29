@@ -126,7 +126,11 @@
         "MASCHINENRAUM": "The Dynamo Room",
         "OLD_CELLAR": "The Old Cellar",
         "FORSTWEG": "The Forest Track",
-        "STELLUNG": "The Launch Site"
+        "STELLUNG": "The Launch Site",
+        "SCHNEISE": "The Firebreak",
+        "FLUGFELD": "The Airfield",
+        "HALLE_EINS": "Hangar One",
+        "HALLE_ZWEI": "Hangar Two"
       }
     },
     "map01_kaltenbrunn": {
