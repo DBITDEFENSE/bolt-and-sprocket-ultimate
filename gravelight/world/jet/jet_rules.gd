@@ -70,7 +70,7 @@ static func step_air(s: State, inp: Dictionary, dt: float, f: Dictionary, fc: Di
 	var bs: Basis = s.basis.orthonormalized()
 	# the stick: about the airframe's own axes
 	bs = bs.rotated(bs.x, deg_to_rad(float(f.get("pitch_rate", 70.0))) * auth * pitch_in * dt)
-	bs = bs.rotated(-bs.z, -deg_to_rad(float(f.get("roll_rate", 150.0))) * auth * roll_in * dt)
+	bs = bs.rotated(-bs.z, deg_to_rad(float(f.get("roll_rate", 150.0))) * auth * roll_in * dt)   # (+ about the nose: the right wing goes down)
 	bs = bs.rotated(bs.y, -deg_to_rad(float(f.get("yaw_rate", 28.0))) * auth * yaw_in * dt)
 	# a bank turns the heading (about the world's up), and with the stick centred the wings come back level
 	var roll_now: float = bank_angle(bs)

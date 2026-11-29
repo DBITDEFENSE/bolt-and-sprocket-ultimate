@@ -304,7 +304,10 @@ func _step_air(inp: Dictionary, delta: float, pilotless: bool = false) -> void:
 		q.exclude = [pilot.get_rid()]
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
 	if hit.is_empty():
-		return
+		var th: float = JetHub.terrain_height(get_tree(), s.pos.x, s.pos.z)
+		if s.pos.y > th:
+			return
+		hit = {"position": Vector3(s.pos.x, th, s.pos.z), "normal": Vector3.UP if LandscapeTerrain.on_flat(s.pos.x, s.pos.z) else Vector3(0.0, 0.5, 0.5).normalized()}
 	var at: Vector3 = hit["position"]
 	var nrm: Vector3 = hit["normal"]
 	if not pilotless and nrm.y > 0.85 and JetRules.touchdown_ok(s, JetRules.on_strip(at, strip), _lc):
@@ -405,8 +408,12 @@ func _weapons(inp: Dictionary, delta: float) -> void:
 
 ## Where the cannon's four streams meet ahead of the nose.
 func gun_point() -> Vector3:
-	var t: Transform3D = _xf_cur if _xf_cur != Transform3D() else global_transform
-	return t * Vector3(0.0, 1.4, -float(_cc.get("converge_m", 300.0)))
+	return xf_now() * Vector3(0.0, 1.4, -float(_cc.get("converge_m", 300.0)))
+
+
+## The jet where it is this tick (the node's own transform follows at the end of the tick).
+func xf_now() -> Transform3D:
+	return Transform3D(s.basis, s.pos)
 
 
 ## One round from the next muzzle: the first of the dead near its line (or a demon on it) before the world, else the
@@ -417,10 +424,11 @@ func fire_cannon_once() -> void:
 	var muz: Array = _cc.get("muzzles", [[0.0, 1.4, -2.8]])
 	var m: Array = muz[_muzzle_i % muz.size()]
 	_muzzle_i += 1
-	var from: Vector3 = global_transform * Vector3(float(m[0]), float(m[1]), float(m[2]))
+	var xf: Transform3D = xf_now()
+	var from: Vector3 = xf * Vector3(float(m[0]), float(m[1]), float(m[2]))
 	var dir: Vector3 = (gun_point() - from).normalized()
 	var spread: float = deg_to_rad(float(_cc.get("spread_deg", 0.7)))
-	dir = dir.rotated(global_basis.y, randf_range(-spread, spread)).rotated(global_basis.x, randf_range(-spread, spread)).normalized()
+	dir = dir.rotated(xf.basis.y, randf_range(-spread, spread)).rotated(xf.basis.x, randf_range(-spread, spread)).normalized()
 	var reach: float = float(_cc.get("range_m", 600.0))
 	var to: Vector3 = from + dir * reach
 	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, MASK_GROUND)
@@ -518,7 +526,7 @@ func drop_bomb() -> void:
 	b.drag = float(_bc.get("drag", 0.02))
 	b.flight = self
 	get_parent().add_child(b)
-	b.global_position = global_transform * Vector3(0.0, 0.6, 0.2)
+	b.global_position = xf_now() * Vector3(0.0, 0.6, 0.2)
 	AudioDirector.play_3d("a1_bomb_whistle", b.global_position, 0.0, 0.05)
 
 
@@ -632,7 +640,8 @@ func bail() -> void:
 	var p: Player = pilot
 	_release_pilot()
 	if p != null and is_instance_valid(p):
-		Parachute.drop(p, global_transform * Vector3(0.0, 3.0, 0.0), s.velocity())
+		var chute: Parachute = Parachute.drop(p, xf_now() * Vector3(0.0, 3.0, 0.0), s.velocity())
+		chute.home = home_spot()
 	_go_pilotless()
 
 
@@ -768,12 +777,42 @@ func _ground_y(at: Vector3, fallback: float) -> float:
 	if pilot != null and is_instance_valid(pilot):
 		q.exclude = [pilot.get_rid()]
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
-	return (hit["position"] as Vector3).y if not hit.is_empty() else fallback
+	var y: float = (hit["position"] as Vector3).y if not hit.is_empty() else -INF
+	y = maxf(y, JetHub.terrain_height(get_tree(), at.x, at.z))
+	return y if y > -INF else fallback
 
 
-## A place to stand near `p`: the ground under it, a little up.
+## The ground under `p` for the demons (the world, and the open country on a terrain map).
+func ground_at(p: Vector3) -> float:
+	return _ground_y(p, -1000.0)
+
+
+## A place to stand near `p`: walkable ground in an open zone (JetFlight.landing_spot), else beside the airframe.
 func _safe_spot(p: Vector3) -> Vector3:
-	return Vector3(p.x, _ground_y(p + Vector3.UP * 30.0, p.y) + 0.1, p.z)
+	return landing_spot(self, p, home_spot())
+
+
+## Beside where the airframe stood (the airfield is open: the pilot got there).
+func home_spot() -> Vector3:
+	var at: Vector3 = airframe.global_position if airframe != null and is_instance_valid(airframe) else s.pos
+	var side: Vector3 = airframe.global_basis.x if airframe != null and is_instance_valid(airframe) else Vector3.RIGHT
+	return at - side * 9.0 + Vector3.UP * 0.1
+
+
+## Where a body set down at `p` may stand: solid ground under it (the open country is no floor) in a zone that is
+## open (or outside every zone), so neither a bail out nor a crash skips a paid door; else `home`.
+static func landing_spot(n: Node3D, p: Vector3, home: Vector3) -> Vector3:
+	if n == null or not n.is_inside_tree():
+		return p
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(p + Vector3.UP * 3.0, p + Vector3.DOWN * 60.0, 1)
+	var hit: Dictionary = n.get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return home
+	var at: Vector3 = (hit["position"] as Vector3) + Vector3.UP * 0.1
+	var z: StringName = ZoneVolume.zone_at(n.get_tree(), at + Vector3.UP * 0.2)
+	if z != &"" and not GameState.is_zone_open(z):
+		return home
+	return at
 
 
 func _gear_anim(delta: float) -> void:
@@ -892,6 +931,8 @@ class JetBomb extends Node3D:
 		var to: Vector3 = from + vel * delta
 		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, JetFlight.MASK_GROUND)
 		var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+		if hit.is_empty() and to.y <= JetHub.terrain_height(get_tree(), to.x, to.z):
+			hit = {"position": Vector3(to.x, JetHub.terrain_height(get_tree(), to.x, to.z), to.z)}
 		if not hit.is_empty() or life <= 0.0:
 			var at: Vector3 = hit["position"] if not hit.is_empty() else from
 			burst_at = at

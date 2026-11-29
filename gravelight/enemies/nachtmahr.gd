@@ -6,14 +6,16 @@ extends Node3D
 ## Model: assets/ours/world/nachtmahr (tools_src/blender/world/nachtmahr.py): Body, WingL, WingR, Eyes; the wings flap.
 ##
 ## The dogfight, as a small state machine:
-##   PURSUE   flies for a point on the jet's tail (tail_m behind and a little above), boosted while far.
+##   PURSUE   flies for a point on the jet's tail (tail_m behind and a little above), boosted while far; inside 170 m
+##            some (joust_chance) come at the jet head-on instead (JOUST): a short window in the gun's sight.
+##   JOUST    straight at the jet's nose, spitting bolts; a claw if it gets there, else it passes and breaks.
 ##   ATTACK   on the tail and close: leads the jet, spits bolts when the jet is inside its cone and range, and dives in
 ##            for a claw pass when within claw_m; a pass (or a claw) sends it to BREAK.
 ##   BREAK    peels off to one side and climbs for break_s, then pursues again.
 ##   EVADE    hit by the cannon: jinks sideways for evade_s (a demon under fire is harder to keep in the sight).
 ##   FALLING  shot down: tumbles and burns down to the ground, where it bursts.
 
-enum St { PURSUE, ATTACK, BREAK, EVADE, FALLING }
+enum St { PURSUE, ATTACK, BREAK, EVADE, FALLING, JOUST }
 
 const MODEL: String = "nachtmahr"
 
@@ -127,7 +129,11 @@ func tick(delta: float) -> void:
 			else:
 				speed = maxf(speed, tv.length() * 1.05)
 			var behind: bool = tf.dot(-to_t / maxf(dist, 0.01)) < -0.25   # (the demon is aft of the jet's wing)
-			if dist < float(cfg.get("tail_m", 26.0)) * 1.8 and behind:
+			if dist < 170.0 and not behind and _t > 1.0 and randf() < float(cfg.get("joust_chance", 0.4)) * 0.02:
+				state = St.JOUST
+				_t = 0.0
+				_screech()
+			elif dist < float(cfg.get("tail_m", 26.0)) * 1.8 and behind:
 				state = St.ATTACK
 				_t = 0.0
 				_screech()
@@ -146,6 +152,19 @@ func tick(delta: float) -> void:
 				_begin_break()
 			elif _t > 7.0 or (dist < 12.0 and (-global_basis.z).dot(to_t) < 0.0):
 				_begin_break()   # overshot it, or the pass took too long
+		St.JOUST:
+			want = (tp + tf * clampf(dist * 0.3, 0.0, 40.0) - global_position).normalized()
+			speed = boost
+			var jcone: float = cos(deg_to_rad(float(cfg.get("bolt_cone_deg", 9.0)) * 1.5))
+			if _bolt_cd <= 0.0 and dist < float(cfg.get("bolt_range", 90.0)) * 1.5 and (-global_basis.z).dot(to_t / maxf(dist, 0.01)) > jcone:
+				_spit(tp, tv)
+			if dist < float(cfg.get("claw_m", 5.0)) and _claw_cd <= 0.0:
+				_claw_cd = float(cfg.get("claw_cd", 2.2))
+				claws += 1
+				flight.call(&"take_damage", float(cfg.get("claw_damage", 11.0)), self)
+				_begin_break()
+			elif _t > 8.0 or (dist < 25.0 and (-global_basis.z).dot(to_t) < 0.0):
+				_begin_break()   # it passed
 		St.BREAK:
 			want = (_side + Vector3.UP * 0.35 - global_basis.z * 0.4).normalized()
 			if _t > float(cfg.get("break_s", 2.4)):
@@ -231,9 +250,12 @@ func _fall(delta: float) -> void:
 func _ground_below() -> float:
 	if not is_inside_tree():
 		return -1000.0
+	if flight != null and is_instance_valid(flight) and flight.has_method(&"ground_at"):
+		return float(flight.call(&"ground_at", global_position))
 	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 2.0, global_position + Vector3.DOWN * 300.0, 1)
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
-	return (hit["position"] as Vector3).y if not hit.is_empty() else -1000.0
+	var y: float = (hit["position"] as Vector3).y if not hit.is_empty() else -1000.0
+	return maxf(y, JetHub.terrain_height(get_tree(), global_position.x, global_position.z))
 
 
 static func _fallback_model() -> Node3D:

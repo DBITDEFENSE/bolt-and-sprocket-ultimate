@@ -155,6 +155,28 @@ func test_rules_burn_stall_and_strip() -> void:
 	assert_eq(JetRules.wave_size(99, GLData.table("jet")["demons"]), int(GLData.table("jet")["demons"]["cap"]), "capped")
 
 
+func test_stick_right_banks_and_turns_right() -> void:
+	var t: Dictionary = GLData.table("jet")
+	var s: JetRules.State = JetRules.State.new()
+	s.on_ground = false
+	s.speed = 70.0
+	s.throttle = 0.7
+	s.pos = Vector3(0, 300, 0)
+	for i: int in 30:
+		JetRules.step_air(s, {"roll": 1.0}, DT, t["flight"], t["fuel"])
+	assert_gt(JetRules.bank_angle(s.basis), deg_to_rad(30.0), "stick right: the right wing goes down")
+	assert_lt(s.basis.x.y, -0.4, "(its tip below the left)")
+	for i: int in 60:
+		JetRules.step_air(s, {"roll": 0.0}, DT, t["flight"], t["fuel"])
+	assert_gt(s.fwd().x, 0.2, "and the bank turns the nose right")
+	for i: int in 240:
+		JetRules.step_air(s, {}, DT, t["flight"], t["fuel"])
+	assert_lt(absf(JetRules.bank_angle(s.basis)), deg_to_rad(8.0), "let go, the wings come back level")
+	for i: int in 60:
+		JetRules.step_air(s, {"pitch": 1.0}, DT, t["flight"], t["fuel"])
+	assert_gt(JetRules.pitch_angle(s.basis), deg_to_rad(20.0), "stick back: the nose comes up")
+
+
 func test_takes_off_at_speed() -> void:
 	var f: JetFlight = _fly()
 	assert_eq(_p.carry, f, "the pilot rides it")

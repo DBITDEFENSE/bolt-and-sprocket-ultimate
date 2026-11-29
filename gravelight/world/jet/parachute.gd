@@ -9,6 +9,7 @@ var cfg: Dictionary = {}
 var vel: Vector3 = Vector3.ZERO
 var landed: bool = false
 var input_override: Variant = null      # tests / smokes: a Vector2 of steering instead of the keys
+var home: Vector3 = Vector3.INF         # where to set the body down if it comes down where it may not stand
 var _t: float = 0.0
 var _canopy: Node3D = null
 
@@ -77,9 +78,12 @@ func step(delta: float) -> void:
 	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from + Vector3.UP * 0.5, to + Vector3.DOWN * 0.1, 1)
 	q.exclude = [player.get_rid()]
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+	var th: float = JetHub.terrain_height(get_tree(), to.x, to.z)
+	if hit.is_empty() and to.y <= th:
+		hit = {"position": Vector3(to.x, th, to.z)}
 	if not hit.is_empty():
 		global_position = hit["position"]
-		player.global_position = global_position + Vector3.UP * 0.05
+		player.global_position = JetFlight.landing_spot(self, global_position, home if home.is_finite() else global_position)
 		_land()
 		return
 	global_position = to

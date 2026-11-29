@@ -13,6 +13,7 @@ extends Node
 const DEMON_GAP_S: float = 0.3
 
 var flights: Dictionary = {}          # pid -> JetFlight (this machine's pilot) or JetFollower
+var terrain: bool = false             # the map's open country is LandscapeTerrain without colliders (jet.json terrain_maps)
 var _ready_at: Dictionary = {}        # airframe instance id -> Time.get_ticks_msec() when it may fly again
 var _paid_at: Dictionary = {}
 
@@ -23,7 +24,16 @@ static func attach(map: Node) -> void:
 		return
 	var h: JetHub = JetHub.new()
 	h.name = "JetHub"
+	h.terrain = (t.get("terrain_maps", []) as Array).has(String(GameState.map_id))
 	map.add_child(h)
+
+
+## The open country's height at (x, z) where it counts as ground (a terrain map with a hub), else -INF.
+static func terrain_height(tree: SceneTree, x: float, z: float) -> float:
+	var h: JetHub = find(tree)
+	if h == null or not h.terrain:
+		return -INF
+	return LandscapeTerrain.height(x, z)
 
 
 static func find(tree: SceneTree) -> JetHub:
