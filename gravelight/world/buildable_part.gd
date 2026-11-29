@@ -9,13 +9,18 @@ const QUEST: StringName = &"map01_requiem"   # the Totenglocke's (kept for the o
 const NAMES: Dictionary = {&"tg_part_bell": "the small bronze bell", &"tg_part_frame": "the firing frame",
 	&"tg_part_crank": "the crank assembly",
 	&"ls_part_coil": "the relay coil", &"ls_part_cradle": "the gyro cradle", &"ls_part_lens": "the lead-glass lens",
-	&"undertow_pump": "the diver's pump", &"undertow_head": "the harpoon head", &"undertow_shard": "the coffin shard"}
+	&"undertow_pump": "the diver's pump", &"undertow_head": "the harpoon head", &"undertow_shard": "the coffin shard",
+	# T-295: the Ho 229's five (Ho229Part, fixed spots on Map 0's airfield and grounds)
+	&"ho_engine_l": "the port turbojet", &"ho_engine_r": "the starboard turbojet", &"ho_canopy": "the canopy",
+	&"ho_nose_gear": "the nose gear leg", &"ho_main_gear": "the main gear legs"}
 ## buildable id -> {quest, random (the quest's random key with the seeded spot per part), parts, label}
 const BUILDABLES: Dictionary = {
 	&"totenglocke": {"quest": &"map01_requiem", "random": "parts", "parts": [&"tg_part_bell", &"tg_part_frame", &"tg_part_crank"], "label": "Totenglocke"},
 	&"lodestone": {"quest": &"map04_kuendigung", "random": "ls_parts", "parts": [&"ls_part_coil", &"ls_part_cradle", &"ls_part_lens"], "label": "Lodestone"},
 	# T-153: Totenhafen's harpoon gun (the shard only exists after the third coffin goes over the sea stairs)
 	&"undertow": {"quest": &"map02_letzte_fahrt", "random": "ut_parts", "parts": [&"undertow_pump", &"undertow_head", &"undertow_shard"], "label": "Undertow"},
+	# T-295: Map 0's flying wing (no quest: Ho229Part's spots are fixed; Ho229Airframe fits them, not a workbench)
+	&"ho229": {"parts": [&"ho_engine_l", &"ho_engine_r", &"ho_canopy", &"ho_nose_gear", &"ho_main_gear"], "label": "Ho 229"},
 }
 
 @export var part_id: StringName = &"tg_part_bell"

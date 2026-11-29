@@ -202,6 +202,99 @@
               ]
             }
           ]
+        },
+        {
+          "id": "ho229_repair",
+          "title": "The Flying Wing",
+          "public": true,
+          "show_when": {
+            "any": [
+              {
+                "zone_open": "FLUGFELD"
+              },
+              {
+                "flag_at_least": [
+                  "ho229_found",
+                  1
+                ]
+              }
+            ]
+          },
+          "steps": [
+            {
+              "id": "s1_field",
+              "when": {
+                "zone_open": "FLUGFELD"
+              },
+              "done": "Opened the way to the airfield west of the inn.",
+              "hint": "Past the west fence the trees were cut back for something with wings.",
+              "guide": "Buy the field gate in the grounds' west fence (1,500) and follow the firebreak to the airfield.",
+              "where": "The grounds, the west fence",
+              "nodes": [
+                "Door_Airfield"
+              ]
+            },
+            {
+              "id": "s2_power",
+              "when": {
+                "flag": "airfield_power"
+              },
+              "done": "The field generator is running.",
+              "hint": "Hangar two is dark and its door is dead. Something by its corner still has fuel in it.",
+              "guide": "Hold USE at the field generator between the two hangars (4 s); hangar two's small door can then be bought (1,000).",
+              "where": "The airfield, between the hangars",
+              "nodes": [
+                "AirfieldGenerator"
+              ]
+            },
+            {
+              "id": "s3_parts",
+              "when": {
+                "flag_at_least": [
+                  "ho229_found",
+                  5
+                ]
+              },
+              "done": "All five of the jet's parts found.",
+              "hint": "Two engines, a canopy, a nose leg, the main legs. Labelled crates have a way of wandering ({n}/5).",
+              "guide": "The port engine is in hangar two, the starboard engine at the runway's far end, the canopy by the control hut, the main gear by the fuel bowser, the nose gear by the hay wagon on the grounds ({n}/5).",
+              "where": "Round the airfield and the grounds",
+              "progress": {
+                "flag": "ho229_found",
+                "max": 5
+              }
+            },
+            {
+              "id": "s4_fit",
+              "when": {
+                "flag": "ho229_flyable"
+              },
+              "done": "The Ho 229 is repaired.",
+              "hint": "The flying wing in hangar one is missing what you found. Put it back ({n}/5).",
+              "guide": "Hold USE at the Ho 229's cockpit in hangar one to fit each part you hold ({n}/5).",
+              "where": "Hangar one",
+              "nodes": [
+                "Ho229"
+              ],
+              "progress": {
+                "flag": "ho229_fitted",
+                "max": 5
+              }
+            },
+            {
+              "id": "s5_fly",
+              "when": {
+                "flag": "ho229_flown"
+              },
+              "done": "Took the Ho 229 up.",
+              "hint": "It is ready. Somebody has to climb in.",
+              "guide": "Hold USE at the repaired Ho 229's cockpit to fly it.",
+              "where": "Hangar one",
+              "nodes": [
+                "Ho229"
+              ]
+            }
+          ]
         }
       ]
     },

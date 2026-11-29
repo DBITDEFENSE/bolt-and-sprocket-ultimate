@@ -25,7 +25,7 @@ const SLAB_MAX: Vector2 = Vector2(70.0, 75.0)
 ## T-276: more flat ground beside the slab (Map 0's rocket site east of the grounds, MapRocketGen.ANNEX): the terrain
 ## has a hole there too and starts at height 0 round its edges. On the 5 m lattice. Cleared by use_profile (another
 ## map's landscape keeps its own ground), put back by reset_profile.
-const DEFAULT_ANNEX: Array[Rect2] = [Rect2(70.0, 10.0, 65.0, 60.0)]
+const DEFAULT_ANNEX: Array[Rect2] = [Rect2(70.0, 10.0, 65.0, 60.0), Rect2(-175.0, -5.0, 130.0, 90.0)]   # (T-295: and the airfield west, MapAirfieldGen.ANNEX)
 static var ANNEX: Array[Rect2] = DEFAULT_ANNEX
 const CELL: float = 5.0
 ## Lattice origin, aligned so the slab edges fall on grid lines.
