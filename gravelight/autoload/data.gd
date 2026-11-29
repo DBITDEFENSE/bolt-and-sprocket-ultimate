@@ -17,6 +17,7 @@ const TABLES: PackedStringArray = [
 	"pilot",   # T-126: GRAVELIGHT ONE's trapped pilot (TrappedPilot), Map 0's wreck
 	"squads",   # T-142: the relief squads (ReliefSquad, Soldier, SoldierBrain)
 	"vfx",   # UPDATE 05 section 6 (T-095): muzzle flashes, casings, impact debris, atmosphere (Effects)
+	"jet",   # T-295: the Ho 229 the players fly (JetFlight, JetRules), the Nachtmahr demons
 
 ]
 

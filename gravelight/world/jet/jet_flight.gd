@@ -1,0 +1,916 @@
+class_name JetFlight
+extends Node3D
+## T-295: flying the repaired Ho 229 (the owner: "EVENTUALLY THEY CAN USE ALL THE PARTS TO REPAIR THE JET AND FLY IT, ONCE
+## FLYING THEY CAN ATTACK ZOMBIES ON THE GROUND WITH GUNS AND BOMBS BUT FUEL IS LIMITED, THEY WILL ALSO BE ATTACKED BY
+## FLYING DEMONS AND THEY WILL GET INTO DOG FIGHTS ETC.").
+##
+## Entry: JetFlight.begin(player, airframe) (the airfield's Ho229Airframe calls it when the repaired jet is used; the
+## airframe contract is in JetStandIn). With a JetHub on the map the start is mirrored to every peer; the pilot's own
+## machine runs this node, the others draw a JetHub.JetFollower.
+##
+## One flight, on the pilot's machine:
+##   ROLL      on the strip where the airframe stood: throttle up, the nose comes up past rotate_speed when the stick
+##             is pulled. Before it moves, Use (or bail) climbs out again.
+##   AIR       JetRules.step_air every tick; the ground under the path is swept each tick: a touchdown on the strip
+##             slow, level and gently enough rolls out (ROLLOUT), anything else is a crash. Past the map's bounds the
+##             HUD warns and then the jet is turned home. Fuel burns by throttle; dry, the engines stop and it glides.
+##   ROLLOUT   brakes down the strip; stopped, the flight ends, the airframe stands there again (jet_returned) and
+##             the ground crew's turnaround starts (JetHub).
+##   PILOTLESS the pilot bailed (Parachute) or was thrown out by a shot-up airframe: it glides down and crashes.
+## Weapons: the nose cannon (fire) and bombs (jet_bomb) with a bomb sight. Demons: Nachtmahr waves while airborne.
+## Controls (input_defaults.json, Settings > Controls): move keys / left stick pitch and roll (S / stick back = nose up),
+## the mouse / right stick too; jet_yaw_left / right; jet_throttle_up / down and the wheel; fire; jet_bomb; jet_camera
+## (chase / cockpit); jet_bail (hold). Numbers: data/gravelight/jet.json.
+
+signal ended(landed: bool)
+
+enum Phase { ROLL, AIR, ROLLOUT, PILOTLESS, DONE }
+
+const MASK_GROUND: int = 1 | (1 << 8)      # the world and the doors: what a jet runs into
+const BAIL_HOLD_S: float = 0.6
+
+var pilot: Player = null
+var airframe: Node3D = null
+var hub: JetHub = null
+var phase: int = Phase.ROLL
+var s: JetRules.State = JetRules.State.new()
+var health: float = 100.0
+var ammo: int = 360
+var bombs: int = 6
+var strip: Dictionary = {}
+var input_override: Variant = null       # tests / smokes: a Dictionary {pitch, roll, yaw, throttle, fire, bomb, bail}
+var test_zombies: Array = []             # tests: the dead the cannon / bombs look at when there is no director
+var demons: Array = []
+var kills: int = 0                       # the dead the cannon killed (tests, smokes)
+var demon_kills: int = 0
+var bombs_dropped: int = 0
+var crashed: bool = false
+var landed: bool = false
+var bailed: bool = false
+var warn: String = ""
+var airborne_t: float = 0.0
+var waves: int = 0
+var demons_enabled: bool = true
+var manual: bool = false                 # tests: step() is called by hand, not by the physics loop
+var cam: JetCamera = null
+var hud: JetHud = null
+
+var _f: Dictionary = {}
+var _fc: Dictionary = {}
+var _cc: Dictionary = {}
+var _bc: Dictionary = {}
+var _lc: Dictionary = {}
+var _bounds: Dictionary = {}
+var _dc: Dictionary = {}
+var _model: Node3D = null
+var _gear: Array[Node3D] = []
+var _gear_t: float = 0.0
+var _shot_acc: float = 0.0
+var _muzzle_i: int = 0
+var _bomb_cd: float = 0.0
+var _bail_t: float = 0.0
+var _wave_t: float = 0.0
+var _xf_prev: Transform3D = Transform3D()
+var _xf_cur: Transform3D = Transform3D()
+var _engine: AudioStreamPlayer3D = null
+var _wind: AudioStreamPlayer3D = null
+var _snd_t: float = 0.0
+var _wheel_thr: float = 0.0
+var _use_released: bool = false
+var _look_prev: Vector2 = Vector2.INF
+var _hit_flash: float = 0.0
+
+
+# ================================================================== entry
+
+## The repaired airframe was used by `player`: fly it (mirrored through the map's JetHub when there is one).
+static func begin(player: Player, airframe: Node3D) -> void:
+	if not can_fly(player, airframe):
+		return
+	var h: JetHub = JetHub.find(player.get_tree())
+	if h != null:
+		h.start(player, airframe)
+	else:
+		spawn_local(player, airframe, null)
+
+
+## May `player` take `airframe` up now? (Humans only, standing, not in a carry, the ground crew done.)
+static func can_fly(player: Player, airframe: Node3D) -> bool:
+	if player == null or airframe == null or not is_instance_valid(player) or not is_instance_valid(airframe):
+		return false
+	if player.is_bot or player.bot_driven or player.downed or player.spectating:
+		return false
+	if player.carry != null and not (player.carry is JetFlight):
+		return false
+	var h: JetHub = JetHub.find(player.get_tree())
+	if h != null and (h.is_flying(player.player_id) or h.ready_in(airframe) > 0.0):
+		return false
+	return true
+
+
+## The ground crew's time left on `airframe` (0 = ready), for the airframe's prompt.
+static func ready_in(tree: SceneTree, airframe: Node3D) -> float:
+	var h: JetHub = JetHub.find(tree)
+	return h.ready_in(airframe) if h != null else 0.0
+
+
+## The pilot's machine: the flight itself.
+static func spawn_local(player: Player, airframe: Node3D, h: JetHub) -> JetFlight:
+	var f: JetFlight = JetFlight.new()
+	f.pilot = player
+	f.airframe = airframe
+	f.hub = h
+	var parent: Node = airframe.get_parent() if airframe.get_parent() != null else player.get_parent()
+	parent.add_child(f)
+	f._start()
+	return f
+
+
+## A fresh visual copy of the airframe for the flight (its own build_flight_model, else the stand-in's).
+static func make_model(af: Node3D) -> Node3D:
+	if af != null and is_instance_valid(af) and af.has_method(&"build_flight_model"):
+		var m: Variant = af.call(&"build_flight_model")
+		if m is Node3D:
+			return m
+	return JetStandIn.make_model()
+
+
+func _start() -> void:
+	var t: Dictionary = GLData.table("jet")
+	_f = t.get("flight", {})
+	_fc = t.get("fuel", {})
+	_cc = t.get("cannon", {})
+	_bc = t.get("bombs", {})
+	_lc = t.get("landing", {})
+	_bounds = t.get("bounds", {})
+	_dc = t.get("demons", {})
+	health = float((t.get("health", {}) as Dictionary).get("max", 100.0))
+	ammo = int(_cc.get("ammo", 360))
+	bombs = int(_bc.get("count", 6))
+	s.fuel = float(_fc.get("max", 100.0))
+	s.throttle = float(_f.get("start_throttle", 0.0))
+	s.on_ground = true
+	strip = _strip_of(airframe, t)
+	var xf: Transform3D = airframe.global_transform.orthonormalized()
+	var flat: Vector3 = Vector3(-xf.basis.z.x, 0.0, -xf.basis.z.z).normalized()
+	if flat.length() < 0.5:
+		flat = Vector3.FORWARD
+	s.basis = Basis.looking_at(flat, Vector3.UP)
+	s.pos = xf.origin
+	s.pos.y = _ground_y(s.pos, s.pos.y)
+	global_transform = Transform3D(s.basis, s.pos)
+	_xf_prev = global_transform
+	_xf_cur = global_transform
+	_model = make_model(airframe)
+	_model.position.y = float(_f.get("body_clearance", 1.1))
+	add_child(_model)
+	for nm: String in ["nose_gear", "main_gear"]:
+		var g: Node3D = _find(_model, nm)
+		if g != null:
+			_gear.append(g)
+	airframe.visible = false
+	_engine = AudioDirector.make_loop_3d("kranich_engine_outside", self, -4.0)
+	_wind = AudioDirector.make_loop_3d("kranich_wind_roar", self, -30.0)
+	if pilot != null:
+		pilot.begin_carry(self)
+		pilot.carry_no_weapons = true
+		pilot.carry_sight = true
+		pilot.velocity = Vector3.ZERO
+		if pilot.weapons != null:
+			pilot.weapons.visible = false
+		if pilot.is_local and pilot.is_inside_tree():
+			cam = JetCamera.new()
+			var e: Array = _f.get("eye", [0.0, 1.85, -1.25])
+			cam.eye = Vector3(float(e[0]), float(e[1]), float(e[2]))
+			add_child(cam)
+			cam.begin(pilot.camera)
+			hud = JetHud.new()
+			hud.flight = self
+			add_child(hud)
+			_howto()
+	_place_pilot()
+
+
+static func _strip_of(af: Node3D, t: Dictionary) -> Dictionary:
+	if af != null and af.has_method(&"runway"):
+		var r: Variant = af.call(&"runway")
+		if r is Dictionary and not (r as Dictionary).is_empty():
+			return r
+	var rc: Dictionary = t.get("runway", {})
+	var c: Array = rc.get("center", [-105.0, 0.0, 30.0])
+	var d: Array = rc.get("dir", [0.0, 0.0, -1.0])
+	return {"center": Vector3(float(c[0]), float(c[1]), float(c[2])), "dir": Vector3(float(d[0]), float(d[1]), float(d[2])),
+		"length": float(rc.get("length", 240.0)), "width": float(rc.get("width", 26.0))}
+
+
+static func _find(n: Node, nm: String) -> Node3D:
+	if n.name == nm and n is Node3D:
+		return n as Node3D
+	for c: Node in n.get_children():
+		var r: Node3D = _find(c, nm)
+		if r != null:
+			return r
+	return null
+
+
+# ================================================================== the tick
+
+func _physics_process(delta: float) -> void:
+	if not manual:
+		step(delta)
+
+
+func step(delta: float) -> void:
+	if phase == Phase.DONE:
+		return
+	_xf_prev = _xf_cur
+	if phase != Phase.PILOTLESS and (pilot == null or not is_instance_valid(pilot) or pilot.downed or pilot.carry != self):
+		if phase == Phase.AIR:
+			_go_pilotless()
+		else:
+			_finish(false)
+			return
+	var inp: Dictionary = _read_input(delta)
+	_bomb_cd -= delta
+	_hit_flash = maxf(0.0, _hit_flash - delta)
+	match phase:
+		Phase.ROLL:
+			_step_roll(inp, delta)
+		Phase.AIR:
+			_step_air(inp, delta)
+		Phase.ROLLOUT:
+			_step_rollout(delta)
+		Phase.PILOTLESS:
+			_step_air({"pitch": -0.15, "roll": 0.0, "yaw": 0.0, "throttle": -1.0}, delta, true)
+	if phase == Phase.DONE:
+		return
+	if phase == Phase.AIR or phase == Phase.ROLL:
+		_weapons(inp, delta)
+	global_transform = Transform3D(s.basis, s.pos)
+	_xf_cur = global_transform
+	_place_pilot()
+	_gear_anim(delta)
+	_sound(delta)
+	if phase == Phase.AIR:
+		airborne_t += delta
+		_demon_waves(delta)
+	_warnings()
+
+
+func _process(_delta: float) -> void:
+	if phase == Phase.DONE:
+		return
+	var frac: float = Engine.get_physics_interpolation_fraction()
+	var xf: Transform3D = _xf_prev.interpolate_with(_xf_cur, frac)
+	if _model != null:
+		_model.global_transform = Transform3D(xf.basis, xf * Vector3(0.0, float(_f.get("body_clearance", 1.1)), 0.0))
+	if cam != null and is_instance_valid(cam):
+		cam.follow(xf, s.speed, _delta)
+
+
+func _step_roll(inp: Dictionary, delta: float) -> void:
+	# climb out again before it rolls: Use (once the Use that boarded is let go) or the bail key
+	if s.speed < 3.0 and (bool(inp.get("use", false)) or bool(inp.get("bail", false))):
+		_climb_out()
+		return
+	var gy: float = _ground_y(s.pos, s.pos.y)
+	var lifted: bool = JetRules.step_ground(s, inp, delta, _f, _fc, gy)
+	if lifted:
+		phase = Phase.AIR
+		_gear_t = 0.0
+		if pilot != null and pilot.is_local:
+			AudioDirector.play_2d("kranich_wind_gust", -6.0)
+	if not JetRules.on_strip(s.pos, strip) and s.speed > 6.0 and not lifted:
+		# off the end of the strip on the ground: into the grass, it ploughs and stops
+		s.speed = maxf(0.0, s.speed - 30.0 * delta)
+
+
+func _step_air(inp: Dictionary, delta: float, pilotless: bool = false) -> void:
+	var from: Vector3 = s.pos
+	var b: int = JetRules.bounds_state(s.pos, _bounds)
+	if b == 2 and not pilotless:
+		inp["roll"] = JetRules.home_roll(s, _bounds)
+		inp["pitch"] = clampf(float(inp.get("pitch", 0.0)), -0.2, 0.4)
+	# the ceiling: thrust fades over the soft ceiling, the nose is pushed down at the hard one
+	var alt: float = s.pos.y
+	if alt > float(_bounds.get("ceiling_soft", 210.0)):
+		inp["throttle"] = minf(float(inp.get("throttle", 0.0)), -0.5)
+	if alt > float(_bounds.get("ceiling", 260.0)):
+		inp["pitch"] = -0.6
+	JetRules.step_air(s, inp, delta, _f, _fc)
+	# the ground under the path
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from + Vector3.UP * 0.6, s.pos, MASK_GROUND)
+	if pilot != null and is_instance_valid(pilot):
+		q.exclude = [pilot.get_rid()]
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return
+	var at: Vector3 = hit["position"]
+	var nrm: Vector3 = hit["normal"]
+	if not pilotless and nrm.y > 0.85 and JetRules.touchdown_ok(s, JetRules.on_strip(at, strip), _lc):
+		s.pos = at
+		s.sink = 0.0
+		s.on_ground = true
+		var flat: Vector3 = Vector3(s.fwd().x, 0.0, s.fwd().z).normalized()
+		s.basis = Basis.looking_at(flat, Vector3.UP)
+		phase = Phase.ROLLOUT
+		AudioDirector.play_3d("sherman_clang", at, -6.0, 0.1)
+		return
+	_crash(at)
+
+
+func _step_rollout(delta: float) -> void:
+	s.throttle = 0.0
+	s.speed = maxf(0.0, s.speed - float(_lc.get("rollout_brake", 8.0)) * delta)
+	var flat: Vector3 = Vector3(s.fwd().x, 0.0, s.fwd().z).normalized()
+	s.pos += flat * s.speed * delta
+	s.pos.y = _ground_y(s.pos, s.pos.y)
+	if s.speed <= float(_lc.get("end_speed", 2.5)):
+		landed = true
+		_land_end()
+
+
+# ================================================================== input
+
+func _read_input(delta: float) -> Dictionary:
+	var inp: Dictionary = {"pitch": 0.0, "roll": 0.0, "yaw": 0.0, "throttle": 0.0, "fire": false, "bomb": false, "bail": false, "use": false, "camera": false}
+	if input_override is Dictionary:
+		for k: Variant in (input_override as Dictionary).keys():
+			inp[k] = (input_override as Dictionary)[k]
+		return inp
+	if pilot == null or not pilot.is_local or GameState.input_blocked or GameState.phase != GameState.Phase.PLAYING:
+		return inp
+	var mv: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back", 0.15)
+	inp["pitch"] = mv.y           # back (S, the stick pulled) = nose up
+	inp["roll"] = mv.x
+	# the mouse / right stick: the change in the player's own look this tick, as stick rate; then the look is
+	# put back level so it never meets its limits
+	var la: Vector2 = pilot.look_angles()
+	if _look_prev.is_finite():
+		var dp: float = la.x - _look_prev.x
+		var dy: float = wrapf(la.y - _look_prev.y, -PI, PI)
+		inp["pitch"] = clampf(float(inp["pitch"]) + dp / maxf(delta, 0.001) / 3.0 * float(_f.get("mouse_pitch", 1.6)), -1.0, 1.0)
+		inp["roll"] = clampf(float(inp["roll"]) - dy / maxf(delta, 0.001) / 3.0 * float(_f.get("mouse_roll", 2.4)), -1.0, 1.0)
+	pilot.set_look_pitch(0.0)
+	pilot.rotation.y = atan2(-s.fwd().x, -s.fwd().z)
+	_look_prev = pilot.look_angles()
+	inp["yaw"] = _axis(&"jet_yaw_left", &"jet_yaw_right")
+	inp["throttle"] = clampf(_axis(&"jet_throttle_down", &"jet_throttle_up") + _wheel_thr, -1.0, 1.0)
+	_wheel_thr = 0.0
+	inp["fire"] = Input.is_action_pressed(&"fire")
+	inp["bomb"] = InputMap.has_action(&"jet_bomb") and Input.is_action_just_pressed(&"jet_bomb")
+	inp["camera"] = InputMap.has_action(&"jet_camera") and Input.is_action_just_pressed(&"jet_camera")
+	inp["bail"] = InputMap.has_action(&"jet_bail") and Input.is_action_pressed(&"jet_bail")
+	var use_held: bool = Input.is_action_pressed(&"interact")
+	if not use_held:
+		_use_released = true
+	inp["use"] = _use_released and use_held
+	return inp
+
+
+static func _axis(neg: StringName, pos: StringName) -> float:
+	if not InputMap.has_action(neg) or not InputMap.has_action(pos):
+		return 0.0
+	return Input.get_action_strength(pos) - Input.get_action_strength(neg)
+
+
+## The mouse wheel while seated (Player._unhandled_input): a throttle notch.
+func carry_wheel(notch: int) -> void:
+	s.throttle = clampf(s.throttle + 0.1 * notch, 0.0, 1.0)
+
+
+# ================================================================== weapons
+
+func _weapons(inp: Dictionary, delta: float) -> void:
+	if bool(inp.get("camera", false)) and cam != null:
+		cam.toggle()
+	if phase == Phase.AIR:
+		if bool(inp.get("bail", false)):
+			_bail_t += delta
+			if _bail_t >= BAIL_HOLD_S:
+				bail()
+				return
+		else:
+			_bail_t = 0.0
+	if bool(inp.get("fire", false)) and ammo > 0:
+		_shot_acc += delta * float(_cc.get("rpm", 900)) / 60.0
+		while _shot_acc >= 1.0 and ammo > 0:
+			_shot_acc -= 1.0
+			fire_cannon_once()
+	else:
+		_shot_acc = minf(_shot_acc, 0.99)
+	if bool(inp.get("bomb", false)) and phase == Phase.AIR:
+		drop_bomb()
+
+
+## Where the cannon's four streams meet ahead of the nose.
+func gun_point() -> Vector3:
+	var t: Transform3D = _xf_cur if _xf_cur != Transform3D() else global_transform
+	return t * Vector3(0.0, 1.4, -float(_cc.get("converge_m", 300.0)))
+
+
+## One round from the next muzzle: the first of the dead near its line (or a demon on it) before the world, else the
+## world. Damage to the dead goes through take_damage (a co-op client's hit is the host's to apply); demons are hit
+## here (they live on this machine).
+func fire_cannon_once() -> void:
+	ammo -= 1
+	var muz: Array = _cc.get("muzzles", [[0.0, 1.4, -2.8]])
+	var m: Array = muz[_muzzle_i % muz.size()]
+	_muzzle_i += 1
+	var from: Vector3 = global_transform * Vector3(float(m[0]), float(m[1]), float(m[2]))
+	var dir: Vector3 = (gun_point() - from).normalized()
+	var spread: float = deg_to_rad(float(_cc.get("spread_deg", 0.7)))
+	dir = dir.rotated(global_basis.y, randf_range(-spread, spread)).rotated(global_basis.x, randf_range(-spread, spread)).normalized()
+	var reach: float = float(_cc.get("range_m", 600.0))
+	var to: Vector3 = from + dir * reach
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, MASK_GROUND)
+	if pilot != null and is_instance_valid(pilot):
+		q.exclude = [pilot.get_rid()]
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+	var world_d: float = reach
+	if not hit.is_empty():
+		world_d = from.distance_to(hit["position"])
+	var end: Vector3 = from + dir * world_d
+	# a demon on the line?
+	var best_d: float = world_d
+	var best_demon: Nachtmahr = null
+	for d: Variant in demons:
+		if not is_instance_valid(d) or not (d as Nachtmahr).is_alive():
+			continue
+		var dm: Nachtmahr = d
+		var r: Array = _along(from, dir, dm.global_position)
+		if float(r[0]) > 0.0 and float(r[0]) < best_d and float(r[1]) <= float(_dc.get("hit_radius", 1.6)):
+			best_d = float(r[0])
+			best_demon = dm
+	var z: Zombie = null
+	var zl: Array = first_on_line(_zombies(), from, dir, best_d, float(_cc.get("hit_wide_m", 1.6)))
+	if zl[0] != null:
+		z = zl[0]
+		best_d = float(zl[1])
+		best_demon = null
+	var pid: int = pilot.player_id if pilot != null and is_instance_valid(pilot) else 0
+	if best_demon != null:
+		end = from + dir * best_d
+		if best_demon.take_hit(float(_cc.get("demon_damage", 34.0)), pid):
+			pass
+	elif z != null:
+		end = z.global_position + Vector3.UP
+		if z.take_damage(JetRules.cannon_damage(float(RoundManager.current_health()), _cc), &"torso", &"jet_cannon", pid, &"bullet", true):
+			kills += 1
+		Effects.blood(end, -dir)
+	elif not hit.is_empty():
+		Effects.impact(hit["position"], hit["normal"], "", hit.get("collider"))
+	if _muzzle_i % 2 == 0:
+		Effects.tracer(from, end, false, &"mg", false)
+	_snd_t -= 1.0
+	if _snd_t <= 0.0:
+		_snd_t = 3.0
+		AudioDirector.play_3d("war_fighter_mg", from, 0.0, 0.08)
+
+
+## [metres along the line, metres from the line] of point `p` from `from` along unit `dir`.
+static func _along(from: Vector3, dir: Vector3, p: Vector3) -> Array:
+	var off: Vector3 = p - from
+	var a: float = off.dot(dir)
+	return [a, (off - dir * a).length()]
+
+
+## The first of `zs` (alive) whose body is within `wide` m of the line, no farther than `reach`: [zombie or null, m].
+static func first_on_line(zs: Array, from: Vector3, dir: Vector3, reach: float, wide: float) -> Array:
+	var best: Zombie = null
+	var best_a: float = reach
+	for v: Variant in zs:
+		var z: Zombie = v as Zombie
+		if z == null or not is_instance_valid(z) or not z.is_active():
+			continue
+		var r: Array = _along(from, dir, z.global_position + Vector3.UP * 0.9)
+		if float(r[0]) > 0.0 and float(r[0]) < best_a and float(r[1]) <= wide:
+			best_a = float(r[0])
+			best = z
+	return [best, best_a]
+
+
+func _zombies() -> Array:
+	if not test_zombies.is_empty():
+		return test_zombies
+	var dir: ZombieDirector = get_tree().get_first_node_in_group(&"director") as ZombieDirector
+	return dir.active_zombies() if dir != null else []
+
+
+## Where a bomb let go now would land (the bomb sight); INF when none is left or it is on the ground.
+func bomb_point() -> Vector3:
+	if bombs <= 0 or phase != Phase.AIR:
+		return Vector3.INF
+	var gy: float = _ground_y(s.pos, s.pos.y - 200.0)
+	return JetRules.bomb_impact(s.pos, s.velocity(), gy, 9.8, float(_bc.get("drag", 0.02)))[0]
+
+
+func drop_bomb() -> void:
+	if bombs <= 0 or _bomb_cd > 0.0:
+		return
+	bombs -= 1
+	bombs_dropped += 1
+	_bomb_cd = float(_bc.get("gap_s", 0.35))
+	var b: JetBomb = JetBomb.new()
+	b.vel = s.velocity()
+	b.by_player = pilot.player_id if pilot != null and is_instance_valid(pilot) else 0
+	b.cfg = JetRules.bomb_cfg(float(RoundManager.current_health()), _bc)
+	b.drag = float(_bc.get("drag", 0.02))
+	b.flight = self
+	get_parent().add_child(b)
+	b.global_position = global_transform * Vector3(0.0, 0.6, 0.2)
+	AudioDirector.play_3d("a1_bomb_whistle", b.global_position, 0.0, 0.05)
+
+
+# ================================================================== the demons
+
+func _demon_waves(delta: float) -> void:
+	demons = demons.filter(func(d: Variant) -> bool: return is_instance_valid(d))
+	if not demons_enabled or _dc.is_empty():
+		return
+	if airborne_t < float(_dc.get("first_after_s", 8.0)):
+		return
+	var alive: int = 0
+	for d: Variant in demons:
+		if (d as Nachtmahr).is_alive():
+			alive += 1
+	if alive > 0:
+		_wave_t = 0.0
+		return
+	_wave_t += delta
+	if waves > 0 and _wave_t < float(_dc.get("gap_s", 18.0)):
+		return
+	spawn_wave()
+
+
+## A wave of Nachtmahre from out of the sky round the jet (none ahead in plain view: from the sides and behind).
+func spawn_wave() -> void:
+	_wave_t = 0.0
+	waves += 1
+	var n: int = mini(JetRules.wave_size(RoundManager.current_round, _dc), int(_dc.get("alive_cap", 8)) - demons.size())
+	var rr: float = float(_dc.get("spawn_r", 230.0))
+	for i: int in n:
+		var ang: float = PI * 0.5 + (PI * float(i) / maxf(1.0, float(n - 1)) if n > 1 else PI * 0.5)
+		var flat_fwd: Vector3 = Vector3(s.fwd().x, 0.0, s.fwd().z).normalized()
+		if flat_fwd.length() < 0.5:
+			flat_fwd = Vector3.FORWARD
+		var dir: Vector3 = flat_fwd.rotated(Vector3.UP, ang)
+		var at: Vector3 = s.pos + dir * rr * 0.6 + Vector3.UP * randf_range(10.0, 40.0)
+		spawn_demon(at)
+	if pilot != null and is_instance_valid(pilot) and pilot.is_local:
+		AudioDirector.play_2d("screamer", -4.0)
+
+
+func spawn_demon(at: Vector3) -> Nachtmahr:
+	var d: Nachtmahr = Nachtmahr.new()
+	d.setup(self, _dc, RoundManager.current_round)
+	get_parent().add_child(d)
+	d.global_position = at
+	var to: Vector3 = (s.pos - at)
+	if to.length() > 0.1 and absf(to.normalized().y) < 0.98:
+		d.look_at(s.pos, Vector3.UP)
+	d.vel = -d.global_basis.z * float(_dc.get("speed", 62.0))
+	demons.append(d)
+	return d
+
+
+func demon_list() -> Array:
+	return demons
+
+
+## A Nachtmahr went down: Scrip for the pilot (the host pays a client's).
+func on_demon_killed(_d: Node) -> void:
+	demon_kills += 1
+	if pilot == null or not is_instance_valid(pilot):
+		return
+	if Net.is_client() and Net.session != null and hub != null:
+		Net.session.request_call(hub, &"net_by_demon_kill", [])
+	else:
+		Economy.award(pilot.player_id, int(_dc.get("scrip", 120)))
+
+
+## The demons' view of the jet.
+func is_hunted() -> bool:
+	return phase == Phase.AIR
+
+
+func target_pos() -> Vector3:
+	return s.pos + s.basis * Vector3(0.0, 1.2, 0.0)
+
+
+func target_fwd() -> Vector3:
+	return s.fwd()
+
+
+func target_vel() -> Vector3:
+	return s.velocity()
+
+
+## A claw or a bolt on the airframe. At 0 it goes down: the pilot is thrown clear if there is height, else rides it in.
+func take_damage(amount: float, _by: Node = null) -> void:
+	if phase != Phase.AIR or amount <= 0.0:
+		return
+	health = maxf(0.0, health - amount)
+	_hit_flash = 0.3
+	if pilot != null and is_instance_valid(pilot) and pilot.is_local:
+		AudioDirector.play_2d("impact_flesh", -6.0)
+	if health <= 0.0:
+		var alt: float = s.pos.y - _ground_y(s.pos, s.pos.y - 300.0)
+		if alt >= float((GLData.table("jet").get("crash", {}) as Dictionary).get("bail_min_alt", 20.0)):
+			bail()
+		else:
+			_crash(s.pos)
+
+
+# ================================================================== the end of a flight
+
+## Out of the cockpit by parachute; the jet glides on without them and crashes.
+func bail() -> void:
+	if phase != Phase.AIR:
+		return
+	bailed = true
+	var p: Player = pilot
+	_release_pilot()
+	if p != null and is_instance_valid(p):
+		Parachute.drop(p, global_transform * Vector3(0.0, 3.0, 0.0), s.velocity())
+	_go_pilotless()
+
+
+func _go_pilotless() -> void:
+	phase = Phase.PILOTLESS
+	_clear_demons()
+	_notify_end(false)
+
+
+func _crash(at: Vector3) -> void:
+	crashed = true
+	var p: Player = pilot if phase != Phase.PILOTLESS else null
+	var pid: int = p.player_id if p != null and is_instance_valid(p) else 0
+	Explosion.detonate(self, at + Vector3.UP * 0.5, JetRules.bomb_cfg(float(RoundManager.current_health()), _bc), pid, &"jet_crash")
+	AudioDirector.play_3d("war_plane_down", at, 4.0)
+	if p != null and is_instance_valid(p):
+		_release_pilot()
+		p.global_position = _safe_spot(at)
+		p.take_hit(float((GLData.table("jet").get("crash", {}) as Dictionary).get("pilot_damage", 70.0)), self)
+	if airframe != null and is_instance_valid(airframe) and airframe.has_method(&"jet_lost"):
+		airframe.call(&"jet_lost", at)
+	elif airframe != null and is_instance_valid(airframe):
+		airframe.visible = true   # (the stand-in: back where it stood)
+	if phase != Phase.PILOTLESS:
+		_clear_demons()
+		_notify_end(false)
+	_done()
+
+
+func _land_end() -> void:
+	var xf: Transform3D = Transform3D(s.basis, s.pos)
+	var p: Player = pilot
+	_release_pilot()
+	if p != null and is_instance_valid(p):
+		p.global_position = _safe_spot(s.pos + s.basis.x * -5.0)
+		p.velocity = Vector3.ZERO
+	if airframe != null and is_instance_valid(airframe):
+		airframe.visible = true
+		if airframe.has_method(&"jet_returned"):
+			airframe.call(&"jet_returned", xf)
+		else:
+			airframe.global_transform = xf
+	_clear_demons()
+	_notify_end(true, xf)
+	_done()
+
+
+func _climb_out() -> void:
+	var p: Player = pilot
+	_release_pilot()
+	if p != null and is_instance_valid(p):
+		p.global_position = _safe_spot(s.pos + s.basis.x * -5.0)
+	if airframe != null and is_instance_valid(airframe):
+		airframe.visible = true
+	_notify_end(false, Transform3D(), false)
+	_done()
+
+
+func _finish(was_landed: bool) -> void:
+	_release_pilot()
+	if airframe != null and is_instance_valid(airframe):
+		airframe.visible = true
+	_clear_demons()
+	_notify_end(was_landed)
+	_done()
+
+
+var _notified: bool = false
+
+
+func _notify_end(was_landed: bool, xf: Transform3D = Transform3D(), turnaround: bool = true) -> void:
+	if _notified:
+		return
+	_notified = true
+	var pid: int = pilot.player_id if pilot != null and is_instance_valid(pilot) else -1
+	if hub != null and is_instance_valid(hub):
+		if turnaround:
+			hub.local_ended(pid, airframe, was_landed, xf)
+		else:
+			hub.flights.erase(pid)
+			if not Net.is_client():
+				Net.mirror(hub, &"net_end", [pid, false, Transform3D()])
+	ended.emit(was_landed)
+
+
+func _release_pilot() -> void:
+	var p: Player = pilot
+	if cam != null and is_instance_valid(cam):
+		cam.current = false
+		cam.queue_free()
+		cam = null
+	if hud != null and is_instance_valid(hud):
+		hud.queue_free()
+		hud = null
+	if p == null or not is_instance_valid(p):
+		return
+	p.carry_no_weapons = false
+	if p.weapons != null:
+		p.weapons.visible = true
+	if p.carry == self:
+		p.end_carry(self)
+	if p.is_local and p.camera != null and p.is_inside_tree():
+		p.camera.make_current()
+
+
+func _clear_demons() -> void:
+	for d: Variant in demons:
+		if is_instance_valid(d):
+			(d as Nachtmahr).flight = null
+	demons.clear()
+
+
+func _done() -> void:
+	phase = Phase.DONE
+	pilot = null
+	queue_free()
+
+
+# ================================================================== helpers
+
+func _place_pilot() -> void:
+	if pilot == null or not is_instance_valid(pilot) or pilot.carry != self:
+		return
+	var c: Array = _f.get("cockpit", [0.0, 1.25, -1.3])
+	pilot.global_position = global_transform * Vector3(float(c[0]), float(c[1]), float(c[2]))
+	pilot.velocity = s.velocity()
+
+
+func _ground_y(at: Vector3, fallback: float) -> float:
+	if not is_inside_tree():
+		return fallback
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(at + Vector3.UP * 4.0, at + Vector3.DOWN * 400.0, MASK_GROUND)
+	if pilot != null and is_instance_valid(pilot):
+		q.exclude = [pilot.get_rid()]
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+	return (hit["position"] as Vector3).y if not hit.is_empty() else fallback
+
+
+## A place to stand near `p`: the ground under it, a little up.
+func _safe_spot(p: Vector3) -> Vector3:
+	return Vector3(p.x, _ground_y(p + Vector3.UP * 30.0, p.y) + 0.1, p.z)
+
+
+func _gear_anim(delta: float) -> void:
+	var up: bool = phase == Phase.AIR or phase == Phase.PILOTLESS
+	_gear_t = clampf(_gear_t + (delta if up else -delta) * 0.8, 0.0, 1.0)
+	for g: Node3D in _gear:
+		g.visible = _gear_t < 0.95
+		g.scale = Vector3.ONE * (1.0 - _gear_t * 0.7)
+
+
+func _sound(_delta: float) -> void:
+	if _engine != null:
+		_engine.pitch_scale = 0.7 + s.throttle * 0.6 if s.engine else 0.3
+		_engine.volume_db = -4.0 if s.engine else -40.0
+	if _wind != null:
+		_wind.volume_db = lerpf(-30.0, 0.0, clampf(s.speed / 100.0, 0.0, 1.0))
+
+
+func _warnings() -> void:
+	var w: String = ""
+	if phase == Phase.AIR:
+		if not s.engine:
+			w = "ENGINES OUT: GLIDE TO THE STRIP OR BAIL"
+		elif JetRules.stalled(s, _f):
+			w = "STALL: NOSE DOWN"
+		elif JetRules.bounds_state(s.pos, _bounds) >= 1:
+			w = "BOUNDARY: TURN BACK"
+		elif s.fuel <= float(_fc.get("critical", 10.0)):
+			w = "FUEL CRITICAL: LAND NOW"
+		elif s.fuel <= float(_fc.get("low", 25.0)):
+			w = "FUEL LOW"
+		elif health <= 30.0:
+			w = "AIRFRAME DAMAGED"
+	elif phase == Phase.ROLL and s.speed < 1.0 and s.throttle <= 0.01:
+		w = ""
+	warn = w
+
+
+## The pilot's readout (JetHud).
+func hud_readout() -> Dictionary:
+	var gy: float = _ground_y(s.pos, s.pos.y)
+	return {
+		"speed": s.speed, "alt": maxf(0.0, s.pos.y - gy), "throttle": s.throttle,
+		"fuel_pct": 100.0 * s.fuel / maxf(1.0, float(_fc.get("max", 100.0))),
+		"fuel_low": float(_fc.get("low", 25.0)), "fuel_crit": float(_fc.get("critical", 10.0)),
+		"ammo": ammo, "bombs": bombs, "hp_pct": 100.0 * health / maxf(1.0, float((GLData.table("jet").get("health", {}) as Dictionary).get("max", 100.0))),
+		"demons": demons.size(), "warn": warn,
+	}
+
+
+## The how-to on a player's first flights (jet.json howto_flights), with the keys bound now on the device in use.
+func _howto() -> void:
+	var seen: int = 0
+	if ProfileSave.profile.get("hints_seen", null) is Dictionary:
+		seen = int((ProfileSave.profile["hints_seen"] as Dictionary).get("jet_flights", 0))
+	if seen >= int(GLData.table("jet").get("howto_flights", 2)) or hud == null:
+		return
+	if not (ProfileSave.profile.get("hints_seen", null) is Dictionary):
+		ProfileSave.profile["hints_seen"] = {}
+	ProfileSave.profile["hints_seen"]["jet_flights"] = seen + 1
+	ProfileSave.save_profile()
+	hud.show_howto(howto_text(GLSettings.using_pad), 14.0)
+
+
+static func key(action: StringName, pad: bool) -> String:
+	var raw: String = GLSettings.binding_label(action, pad)
+	return MenuSettings.pad_name(raw) if pad else raw
+
+
+static func howto_text(pad: bool) -> String:
+	if pad:
+		return "Ho 229: [%s] throttle up, [%s] throttle down. Left stick: pull back to climb, sideways to roll. [%s] cannon, [%s] bomb, [%s] yaw. Land slow and level on the strip to refuel. Hold [%s] to bail out. [%s] cockpit view." % [
+			key(&"jet_throttle_up", true), key(&"jet_throttle_down", true), key(&"fire", true), key(&"jet_bomb", true),
+			key(&"jet_yaw_left", true) + "/" + key(&"jet_yaw_right", true), key(&"jet_bail", true), key(&"jet_camera", true)]
+	return "Ho 229: [%s] throttle up, [%s] throttle down (or the wheel). [S] / mouse up climbs, [A] [D] / mouse roll. [%s] cannon, [%s] bomb, [%s] [%s] yaw. Land slow and level on the strip to refuel. Hold [%s] to bail out. [%s] cockpit view." % [
+		key(&"jet_throttle_up", false), key(&"jet_throttle_down", false), key(&"fire", false), key(&"jet_bomb", false),
+		key(&"jet_yaw_left", false), key(&"jet_yaw_right", false), key(&"jet_bail", false), key(&"jet_camera", false)]
+
+
+func _exit_tree() -> void:
+	if phase != Phase.DONE:
+		_release_pilot()
+		_clear_demons()
+
+
+## A bomb on its way down: the jet's velocity, gravity and a little drag; it bursts where it meets the world.
+class JetBomb extends Node3D:
+	var vel: Vector3 = Vector3.ZERO
+	var by_player: int = 0
+	var cfg: Dictionary = {}
+	var drag: float = 0.02
+	var flight: Node = null
+	var life: float = 30.0
+	var burst_at: Vector3 = Vector3.INF
+
+	func _ready() -> void:
+		var m: MeshInstance3D = MeshInstance3D.new()
+		var cm: CapsuleMesh = CapsuleMesh.new()
+		cm.radius = 0.18
+		cm.height = 1.1
+		m.mesh = cm
+		m.rotation_degrees = Vector3(90, 0, 0)
+		var mat: StandardMaterial3D = StandardMaterial3D.new()
+		mat.albedo_color = Color(0.2, 0.22, 0.2)
+		m.material_override = mat
+		add_child(m)
+
+	func _physics_process(delta: float) -> void:
+		step(delta)
+
+	func step(delta: float) -> void:
+		life -= delta
+		vel += Vector3.DOWN * 9.8 * delta
+		vel -= vel * drag * delta
+		var from: Vector3 = global_position
+		var to: Vector3 = from + vel * delta
+		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, JetFlight.MASK_GROUND)
+		var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty() or life <= 0.0:
+			var at: Vector3 = hit["position"] if not hit.is_empty() else from
+			burst_at = at
+			_burst(at)
+			return
+		global_position = to
+		if vel.length() > 0.5 and absf(vel.normalized().y) < 0.99:
+			look_at(to + vel, Vector3.UP)
+
+	func _burst(at: Vector3) -> void:
+		var zs: Array = []
+		if flight != null and is_instance_valid(flight):
+			zs = flight.call(&"_zombies")
+		Explosion.detonate(self, at + Vector3.UP * 0.3, cfg, by_player, &"jet_bomb")
+		if flight != null and is_instance_valid(flight) and not (flight.get("test_zombies") as Array).is_empty():
+			# (tests: no director, so Explosion found nobody; the same blast on the test's dead)
+			var radius: float = float(cfg["radius"]) * PerkManager.explosive_mults(by_player).y
+			for v: Variant in zs:
+				var z: Zombie = v as Zombie
+				if z != null and is_instance_valid(z) and z.is_active() and z.global_position.distance_to(at) <= radius:
+					z.take_damage(float(cfg["damage"]), &"torso", &"jet_bomb", by_player, &"explosive")
+		queue_free()

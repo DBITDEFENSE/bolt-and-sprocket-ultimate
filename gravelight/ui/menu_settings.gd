@@ -10,7 +10,9 @@ const SUBTITLE_SIZES: PackedStringArray = ["normal", "large", "largest"]   # T-2
 const SUBTITLE_BACKS: PackedStringArray = ["off", "light", "dark"]
 const ACTION_NAMES: Dictionary = {
 	"move_forward": "Move forward", "move_back": "Move back", "move_left": "Move left", "move_right": "Move right",
-	"jump": "Jump", "crouch": "Crouch / slide", "sprint": "Sprint", "rocket_jump": "Rocket jump (Rocket Man)", "fire": "Fire", "ads": "Aim", "alt_fire": "Alt-fire",
+	"jump": "Jump", "crouch": "Crouch / slide", "sprint": "Sprint", "rocket_jump": "Rocket jump (Rocket Man)", "jet_throttle_up": "Jet: throttle up", "jet_throttle_down": "Jet: throttle down",
+	"jet_yaw_left": "Jet: yaw left", "jet_yaw_right": "Jet: yaw right", "jet_bomb": "Jet: drop bomb", "jet_camera": "Jet: cockpit / chase view",
+	"jet_bail": "Jet: bail out (hold)", "fire": "Fire", "ads": "Aim", "alt_fire": "Alt-fire",
 	"reload": "Reload", "interact": "Use / buy", "melee": "Knife", "lethal": "Grenade", "tactical": "Tactical",
 	"swap_weapon": "Swap weapon", "weapon_1": "Weapon 1", "weapon_2": "Weapon 2", "weapon_3": "Weapon 3",
 	"lean_left": "Lean left", "lean_right": "Lean right", "pause": "Pause", "ui_scoreboard": "Scoreboard",

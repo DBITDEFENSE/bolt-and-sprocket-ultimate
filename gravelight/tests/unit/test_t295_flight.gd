@@ -1,0 +1,319 @@
+extends GutTest
+## T-295: flying the Ho 229 (JetFlight, JetRules, Parachute, JetBomb) and the Nachtmahr's dogfight, in a world of its
+## own (a SubViewport with own_world_3d: a 4 km flat floor), with the stand-in airframe (JetStandIn). The flight is
+## stepped by hand (JetFlight.manual) inside physics frames, several steps a frame.
+
+const DT: float = 1.0 / 60.0
+const PID: int = 1
+
+var _vp: SubViewport
+var _host: Node3D
+var _p: Player
+var _af: JetStandIn
+var _spawn: ZombieSpawn
+var _round_before: int
+var _phase_before: GameState.Phase
+
+
+func before_each() -> void:
+	seed(7)
+	GLSettings.values["gore"] = "off"
+	GameState.gravity_scale = 1.0
+	_phase_before = GameState.phase
+	GameState.phase = GameState.Phase.PLAYING   # (a hit on the pilot counts only in play)
+	GameState.player_ids = [PID]
+	var ids: Array[int] = [PID]
+	Economy.reset(ids)
+	_round_before = RoundManager.current_round
+	RoundManager.current_round = 5
+	_vp = SubViewport.new()
+	_vp.own_world_3d = true
+	_vp.size = Vector2i(8, 8)
+	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child_autofree(_vp)
+	_host = Node3D.new()
+	_vp.add_child(_host)
+	_box(Vector3(-2000, -2, -2000), Vector3(2000, 0, 2000))
+	_p = Player.new()
+	_p.player_id = PID
+	_p.bot_driven = true   # (the jet is spawned directly; bot mode keeps the body's own tick out of the way)
+	_host.add_child(_p)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_af = JetStandIn.new()
+	_host.add_child(_af)
+	_af.global_position = Vector3(0, 0, 0)
+	_af.strip = {"center": Vector3(0, 0, -100), "dir": Vector3(0, 0, -1), "length": 600.0, "width": 40.0}
+	_spawn = ZombieSpawn.new()
+	_spawn.kind = &"ground"
+	_host.add_child(_spawn)
+	await get_tree().physics_frame
+
+
+func after_each() -> void:
+	RoundManager.current_round = _round_before
+	GameState.phase = _phase_before
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _box(a: Vector3, b: Vector3) -> void:
+	var body: StaticBody3D = StaticBody3D.new()
+	var cs: CollisionShape3D = CollisionShape3D.new()
+	var bs: BoxShape3D = BoxShape3D.new()
+	bs.size = (b - a).abs()
+	cs.shape = bs
+	body.add_child(cs)
+	_host.add_child(body)
+	body.global_position = (a + b) * 0.5
+
+
+func _fly() -> JetFlight:
+	var f: JetFlight = JetFlight.spawn_local(_p, _af, null)
+	f.manual = true
+	f.demons_enabled = false
+	return f
+
+
+## `seconds` of flight at `inp`, `per` steps a physics frame.
+func _run(f: JetFlight, inp: Dictionary, seconds: float, per: int = 10) -> void:
+	f.input_override = inp
+	var n: int = int(seconds / DT)
+	var i: int = 0
+	while i < n and is_instance_valid(f) and f.phase != JetFlight.Phase.DONE:
+		await get_tree().physics_frame
+		for k: int in per:
+			if i >= n or not is_instance_valid(f) or f.phase == JetFlight.Phase.DONE:
+				break
+			f.step(DT)
+			i += 1
+
+
+## Puts a flight in the air at `pos`, nose along `fwd`, at `speed`.
+func _airborne(f: JetFlight, pos: Vector3, fwd: Vector3, speed: float) -> void:
+	f.phase = JetFlight.Phase.AIR
+	f.s.on_ground = false
+	f.s.pos = pos
+	f.s.basis = Basis.looking_at(fwd.normalized(), Vector3.UP)
+	f.s.speed = speed
+	f.s.throttle = 0.7
+	f.global_transform = Transform3D(f.s.basis, f.s.pos)
+
+
+func _zombie(at: Vector3, hp: float = 400.0) -> Zombie:
+	var z: Zombie = Zombie.new()
+	_host.add_child(z)
+	z.activate({"enemy_id": "ganger", "tier": "walk", "health": hp, "variant": "villager"}, _spawn, null)
+	z.global_position = at
+	z._enter(Zombie.State.CHASE)
+	return z
+
+
+func test_data_and_controls() -> void:
+	var t: Dictionary = GLData.table("jet")
+	for k: String in ["flight", "fuel", "cannon", "bombs", "health", "bounds", "landing", "demons", "runway"]:
+		assert_true(t.has(k), k)
+	GLSettings.apply_bindings()
+	for a: String in ["jet_throttle_up", "jet_throttle_down", "jet_yaw_left", "jet_yaw_right", "jet_bomb", "jet_camera", "jet_bail"]:
+		assert_true(InputMap.has_action(StringName(a)), "%s in the input map" % a)
+		var kb: bool = false
+		var pad: bool = false
+		for ev: InputEvent in InputMap.action_get_events(StringName(a)):
+			kb = kb or ev is InputEventKey or ev is InputEventMouseButton
+			pad = pad or ev is InputEventJoypadButton or ev is InputEventJoypadMotion
+		assert_true(kb, "%s has a keyboard / mouse default" % a)
+		assert_true(pad, "%s has a controller default" % a)
+		assert_true(MenuSettings.ACTION_NAMES.has(a), "%s has a row in Settings > Controls" % a)
+	var txt: String = JetFlight.howto_text(false)
+	assert_string_contains(txt, "[%s]" % GLSettings.binding_label(&"jet_throttle_up", false), "the how-to names the bound key")
+	assert_string_contains(JetFlight.howto_text(true), "[%s]" % MenuSettings.pad_name(GLSettings.binding_label(&"jet_bail", true)))
+
+
+func test_rules_burn_stall_and_strip() -> void:
+	var fc: Dictionary = GLData.table("jet")["fuel"]
+	var r: Array = JetRules.burn(0.05, 1.0, 1.0, fc)
+	assert_eq(float(r[0]), 0.0, "the tank runs dry")
+	assert_false(bool(r[1]), "and the engines stop")
+	var f: Dictionary = GLData.table("jet")["flight"]
+	assert_lt(JetRules.authority(5.0, f), 0.3, "little authority at a crawl")
+	assert_almost_eq(JetRules.authority(80.0, f), 1.0, 0.001, "all of it at speed")
+	var s: JetRules.State = JetRules.State.new()
+	s.on_ground = false
+	s.basis = Basis.looking_at(Vector3(0, 0.2, -1).normalized(), Vector3.UP)
+	s.speed = 20.0
+	s.throttle = 0.0
+	s.pos = Vector3(0, 200, 0)
+	assert_true(JetRules.stalled(s, f), "slower than the stall in the air")
+	var before: float = JetRules.pitch_angle(s.basis)
+	for i: int in 120:
+		JetRules.step_air(s, {}, DT, f, fc)
+	assert_lt(JetRules.pitch_angle(s.basis), before - 0.2, "a stall drops the nose")
+	assert_gt(s.sink, 2.0, "and it sinks")
+	var strip: Dictionary = {"center": Vector3.ZERO, "dir": Vector3(0, 0, -1), "length": 100.0, "width": 20.0}
+	assert_true(JetRules.on_strip(Vector3(5, 0, 40), strip))
+	assert_false(JetRules.on_strip(Vector3(15, 0, 40), strip), "off its side")
+	assert_false(JetRules.on_strip(Vector3(0, 0, 60), strip), "past its end")
+	assert_eq(JetRules.wave_size(1, GLData.table("jet")["demons"]), 2)
+	assert_eq(JetRules.wave_size(99, GLData.table("jet")["demons"]), int(GLData.table("jet")["demons"]["cap"]), "capped")
+
+
+func test_takes_off_at_speed() -> void:
+	var f: JetFlight = _fly()
+	assert_eq(_p.carry, f, "the pilot rides it")
+	assert_false(_af.visible, "the parked airframe gives way to the flying one")
+	await _run(f, {"throttle": 1.0, "pitch": 0.6}, 1.0)
+	assert_eq(f.phase, JetFlight.Phase.ROLL, "the stick does nothing below rotate speed")
+	await _run(f, {"throttle": 1.0}, 4.5)
+	var rot: float = float(GLData.table("jet")["flight"]["rotate_speed"])
+	assert_gt(f.s.speed, rot, "past rotate speed on the roll")
+	await _run(f, {"throttle": 1.0, "pitch": 0.5}, 6.0)
+	assert_eq(f.phase, JetFlight.Phase.AIR, "pulled up, it flies")
+	await _run(f, {"throttle": 1.0}, 4.0)
+	assert_gt(f.s.pos.y, 15.0, "and climbs away")
+	assert_false(f.crashed)
+	assert_true(_p.global_position.distance_to(f.s.pos) < 4.0, "the pilot's body goes with it")
+
+
+func test_climbs_out_before_it_rolls() -> void:
+	var f: JetFlight = _fly()
+	await _run(f, {"use": true}, 0.1, 1)
+	assert_false(is_instance_valid(f) and f.phase != JetFlight.Phase.DONE, "the flight is over")
+	assert_null(_p.carry, "the pilot is out")
+	assert_true(_af.visible, "the airframe stands there again")
+
+
+func test_fuel_burns_to_empty_then_glides() -> void:
+	var f: JetFlight = _fly()
+	_airborne(f, Vector3(0, 400, 0), Vector3(0, 0, -1), 70.0)
+	f.s.fuel = 0.3
+	await _run(f, {"throttle": 1.0}, 2.0)
+	assert_false(f.s.engine, "dry: the engines stop")
+	assert_string_contains(f.warn, "ENGINES OUT")
+	var speed0: float = f.s.speed
+	await _run(f, {"throttle": 1.0, "pitch": -0.2}, 3.0)
+	assert_eq(f.phase, JetFlight.Phase.AIR, "it glides on")
+	assert_gt(f.s.speed, speed0 * 0.6, "trading height for speed, not falling out of the sky")
+
+
+func test_bomb_explodes_as_the_pilots() -> void:
+	var f: JetFlight = _fly()
+	var z: Zombie = _zombie(Vector3(0, 0, -40))
+	f.test_zombies = [z]
+	_airborne(f, Vector3(0, 30, 0), Vector3(0, 0, -1), 0.5)
+	f.s.sink = 0.0
+	var seen: Array = []
+	var cb: Callable = func(_e: StringName, _l: StringName, w: StringName, by: int) -> void: seen.append([w, by])
+	GLBus.enemy_killed.connect(cb)
+	var booms: Array = [0]
+	var cb2: Callable = func(_pos: Vector3, _r: float) -> void: booms[0] += 1
+	GLBus.explosion.connect(cb2)
+	f.drop_bomb()
+	assert_eq(f.bombs, int(GLData.table("jet")["bombs"]["count"]) - 1, "one bomb gone")
+	# the bomb lands under the jet (a near-standstill drop); move the zombie under it
+	z.global_position = Vector3(0, 0, 0)
+	for i: int in 240:
+		await get_tree().physics_frame
+		if booms[0] > 0:
+			break
+	GLBus.enemy_killed.disconnect(cb)
+	GLBus.explosion.disconnect(cb2)
+	assert_gt(booms[0], 0, "the bomb burst")
+	assert_false(z.is_active(), "and killed the dead under it")
+	assert_eq(seen.size(), 1)
+	if seen.size() == 1:
+		assert_eq(seen[0][0], &"jet_bomb")
+		assert_eq(int(seen[0][1]), PID, "as the pilot's kill")
+
+
+func test_cannon_kills_the_dead_below() -> void:
+	var f: JetFlight = _fly()
+	var z: Zombie = _zombie(Vector3(0, 0, -80), 5000.0)
+	f.test_zombies = [z]
+	var at: Vector3 = Vector3(0, 30, 0)
+	var aim: Vector3 = (z.global_position + Vector3.UP * 0.9) - (at + Vector3.UP * 1.4)
+	_airborne(f, at, aim, 60.0)
+	var hp0: float = z.hp
+	for i: int in 20:
+		f.fire_cannon_once()
+	assert_lt(z.hp, hp0, "the cannon hits the dead on its line")
+	assert_eq(f.ammo, int(GLData.table("jet")["cannon"]["ammo"]) - 20, "rounds spent")
+
+
+func test_cannon_shoots_a_demon_down() -> void:
+	var f: JetFlight = _fly()
+	_airborne(f, Vector3(0, 100, 0), Vector3(0, 0, -1), 60.0)
+	var d: Nachtmahr = f.spawn_demon(Vector3(0, 101.4, -80))
+	d.manual = true
+	d.hp = 60.0
+	var paid0: int = Economy.get_scrip(PID)
+	for i: int in 30:
+		f.fire_cannon_once()
+	assert_false(d.is_alive(), "shot down")
+	assert_eq(f.demon_kills, 1)
+	assert_gt(Economy.get_scrip(PID), paid0, "it pays")
+
+
+func test_a_demon_gets_on_the_tail_and_hits() -> void:
+	var f: JetFlight = _fly()
+	_airborne(f, Vector3(0, 150, 0), Vector3(0, 0, -1), 55.0)
+	var d: Nachtmahr = f.spawn_demon(Vector3(30, 160, 160))
+	d.manual = true
+	var d0: float = d.global_position.distance_to(f.s.pos)
+	var hp0: float = f.health
+	var i: int = 0
+	while i < 1500 and f.health >= hp0:
+		await get_tree().physics_frame
+		for k: int in 10:
+			f.input_override = {"throttle": 0.0, "roll": 0.15}
+			f.step(DT)
+			if is_instance_valid(d):
+				d.tick(DT)
+			i += 1
+	assert_true(is_instance_valid(d), "still hunting")
+	assert_lt(f.health, hp0, "it clawed or burned the airframe")
+	assert_true(d.claws + d.bolts_fired > 0, "by a claw pass or a bolt")
+	assert_lt(d.global_position.distance_to(f.s.pos), d0, "it closed on the jet")
+
+
+func test_shot_up_high_bails_low_crashes() -> void:
+	var f: JetFlight = _fly()
+	_airborne(f, Vector3(0, 120, 0), Vector3(0, 0, -1), 60.0)
+	f.take_damage(500.0)
+	assert_true(f.bailed, "high: the pilot is thrown clear")
+	assert_true(_p.carry is Parachute, "under a canopy")
+	var chute: Parachute = _p.carry
+	chute.input_override = Vector2.ZERO
+	for i: int in 3000:
+		await get_tree().physics_frame
+		if _p.carry == null:
+			break
+	assert_null(_p.carry, "down on the ground")
+	assert_lt(_p.global_position.y, 1.0)
+	# low: it rides it in
+	var f2: JetFlight = _fly()
+	_airborne(f2, Vector3(0, 6, 0), Vector3(0, 0, -1), 60.0)
+	_p.hp = 150.0
+	f2.take_damage(500.0)
+	assert_true(f2.crashed, "low: a crash")
+	assert_lt(_p.hp, 150.0, "and the pilot is hurt")
+	assert_null(_p.carry)
+
+
+func test_lands_on_the_strip_and_rolls_out() -> void:
+	var f: JetFlight = _fly()
+	_airborne(f, Vector3(0, 3.0, 0), Vector3(0, -0.04, -1), 42.0)
+	f.s.throttle = 0.0
+	await _run(f, {"throttle": -1.0}, 20.0)
+	assert_true(f.landed, "a slow, level touchdown on the strip lands")
+	assert_false(f.crashed)
+	assert_eq(_af.returned, 1, "the airframe is told where it stopped")
+	assert_true(_af.visible)
+	assert_null(_p.carry, "the pilot climbs out")
+
+
+func test_a_fast_dive_into_the_ground_crashes() -> void:
+	var f: JetFlight = _fly()
+	_airborne(f, Vector3(0, 20, 0), Vector3(0, -0.6, -1), 95.0)
+	_p.hp = 150.0
+	await _run(f, {"throttle": 1.0, "pitch": -0.5}, 5.0)
+	assert_true(f.crashed, "into the ground at speed: a crash")
+	assert_false(f.landed)
+	assert_lt(_p.hp, 150.0)
