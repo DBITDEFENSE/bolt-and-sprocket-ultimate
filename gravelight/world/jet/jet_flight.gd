@@ -152,6 +152,8 @@ func _start() -> void:
 	s.on_ground = true
 	strip = _strip_of(airframe, t)
 	var xf: Transform3D = airframe.global_transform.orthonormalized()
+	if airframe.has_method(&"flight_start_transform"):
+		xf = airframe.call(&"flight_start_transform")   # T-295: the airfield's runway threshold, not the hangar
 	var flat: Vector3 = Vector3(-xf.basis.z.x, 0.0, -xf.basis.z.z).normalized()
 	if flat.length() < 0.5:
 		flat = Vector3.FORWARD

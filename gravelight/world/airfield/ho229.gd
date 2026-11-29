@@ -194,6 +194,9 @@ func _fitted_fx(pid: String, n: int) -> void:
 func get_prompt(_player: Player) -> String:
 	if is_flyable():
 		if flight_available():
+			var wait: float = float(flight_script().call("ready_in", get_tree(), self)) if is_inside_tree() else 0.0
+			if wait > 0.0:
+				return "The ground crew is refuelling the Ho 229: %d s" % ceili(wait)
 			return "Hold [%s] to fly the Ho 229" % prompt_key(&"interact")
 		return "The Ho 229 is repaired. Not ready to fly yet"
 	var nxt: StringName = next_to_fit()
@@ -280,3 +283,59 @@ func takeoff_start() -> Vector3:
 ## The runway's heading as a yaw (degrees, Node3D.rotation.y: 0 = the nose toward -Z, 90 = toward -X).
 func takeoff_heading_deg() -> float:
 	return takeoff_yaw_deg
+
+
+# ------------------------------------------------------------------ T-295 integration (JetFlight reads these)
+
+## The runway as JetFlight's strip {center, dir, length, width}: from the take-off point along the take-off heading,
+## the field's whole length (the 110 m concrete plus the grass at both ends) and the concrete with a margin.
+const RUNWAY_LENGTH_M: float = 116.0
+const RUNWAY_WIDTH_M: float = 14.0
+const RUNWAY_BACK_M: float = 6.0   # the strip starts this far behind the take-off point
+
+
+func runway() -> Dictionary:
+	if takeoff_pos == Vector3.ZERO:
+		return {}
+	var dir: Vector3 = runway_dir()
+	return {"center": takeoff_pos + dir * (RUNWAY_LENGTH_M * 0.5 - RUNWAY_BACK_M), "dir": dir,
+		"length": RUNWAY_LENGTH_M, "width": RUNWAY_WIDTH_M}
+
+
+## The take-off heading as a flat unit vector (takeoff_yaw_deg: 0 = toward -Z, 90 = toward -X).
+func runway_dir() -> Vector3:
+	var y: float = deg_to_rad(takeoff_yaw_deg)
+	return Vector3(-sin(y), 0.0, -cos(y))
+
+
+## Where a flight starts: the crew has towed the jet out to the runway's threshold, nose down the runway.
+func flight_start_transform() -> Transform3D:
+	var at: Vector3 = takeoff_pos if takeoff_pos != Vector3.ZERO else global_position
+	return Transform3D(Basis(Vector3.UP, deg_to_rad(takeoff_yaw_deg)), at)
+
+
+## A whole visual copy of the jet for the flight: every part shown, the jacks gone.
+func build_flight_model() -> Node3D:
+	if _model == null:
+		return null
+	var m: Node3D = _model.duplicate() as Node3D
+	for pn: Variant in PART_NODES.values():
+		var n: Node3D = WorldArt.part(m, str(pn))
+		if n != null:
+			n.visible = true
+	var j: Node3D = WorldArt.part(m, "Jacks")
+	if j != null:
+		j.visible = false
+	m.transform = Transform3D.IDENTITY
+	return m
+
+
+## Landed and stopped: the ground crew tows it back into the hangar (the airframe stays where it stands; JetHub's
+## turnaround timer is the wait before the next flight).
+func jet_returned(_xf: Transform3D) -> void:
+	visible = true
+
+
+## Shot down or crashed: the crew patches a spare airframe together over the same turnaround (no parts to find again).
+func jet_lost(_at: Vector3) -> void:
+	visible = true
