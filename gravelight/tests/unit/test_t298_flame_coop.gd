@@ -1,5 +1,5 @@
 extends GutTest
-## T-297: the flamethrower (reach, round-scaled damage, burns that show and spread) and the co-op perk fixes (the cap
+## T-298: the flamethrower (reach, round-scaled damage, burns that show and spread) and the co-op perk fixes (the cap
 ## row follows the local player; a player's own profile unlocks its tiers on the host).
 
 const PID: int = 1

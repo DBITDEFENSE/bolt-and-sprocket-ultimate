@@ -7,7 +7,7 @@ extends CanvasLayer
 ## T-183 (the owner: "the perk circles on the screen are a little bit too big"): perk_cap 54 -> 40 px at 1080p, the
 ## gap 10 -> 8 (six caps: 364 -> 280 px wide); the tier band's numeral still shows (it needs a 30 px cap).
 
-## T-297: the LOCAL player's caps. Was a fixed 1, so a co-op client saw the host's tonics and tiers and never its own
+## T-298: the LOCAL player's caps. Was a fixed 1, so a co-op client saw the host's tonics and tiers and never its own
 ## (the owner: "perks in coop dont get upgraded when the player buys them"). -1 = follow Net.local_player_id().
 var player_id: int = -1
 var _row: Control

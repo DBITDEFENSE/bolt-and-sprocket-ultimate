@@ -79,7 +79,7 @@ var _flash_t: float = 0.0
 var _flame: CPUParticles3D
 var _flame_t: float = 0.0
 var _flame_snd_t: float = 0.0
-var _stream_len: float = 13.0      # T-297: how far the stream runs before a wall stops it (this tick)
+var _stream_len: float = 13.0      # T-298: how far the stream runs before a wall stops it (this tick)
 var _stream_reach: float = 13.0
 const FLAME_SPEED: float = 30.0    # m/s: the stream particles' mean speed (lifetime x speed ~ the reach)
 var _burst_left: int = 0
@@ -1042,7 +1042,7 @@ func _fire_projectile(w: WeaponInstance) -> void:
 	_report_fire(1, w.id, cam.global_position, cam.global_position + dir * 2.0)
 
 
-## The flamethrower's tick numbers at this round (T-297): the stream's damage per tick and the burn's damage per second
+## The flamethrower's tick numbers at this round (T-298): the stream's damage per tick and the burn's damage per second
 ## follow the round's zombie health (tick_frac / burn_frac of it, never under the flat damage / burn_dps), so the fire
 ## still kills at round 25 instead of tickling. {"tick": dmg, "burn_dps": dps, "burn_s": s, "spread": hops}.
 static func stream_numbers(w: WeaponInstance, round_health: float) -> Dictionary:
@@ -1061,7 +1061,7 @@ func _fire_stream(w: WeaponInstance) -> void:
 	var fwd: Vector3 = -cam.global_basis.z
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var nums: Dictionary = stream_numbers(w, float(RoundManager.current_health()))
-	# T-297: the stream ends at the first wall: the flames stop there and nothing behind it burns
+	# T-298: the stream ends at the first wall: the flames stop there and nothing behind it burns
 	var wall_q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(cam.global_position, cam.global_position + fwd * reach, 1)
 	wall_q.exclude = [player.get_rid()]
 	var wall_hit: Dictionary = space.intersect_ray(wall_q)
@@ -1918,7 +1918,7 @@ func _rebuild_gun() -> void:
 	_flash_mesh.set_meta("size", float(FLASH_SCALE.get(w.weapon_class(), 1.0)) * WeaponKitModels.flash_scale(w))
 	_muzzle.add_child(_flash_mesh)
 	_flash_mesh.hide()
-	# T-297: a real stream (it was 60 orange balls that died at 6 m): soft additive flame puffs that leave the nozzle
+	# T-298: a real stream (it was 60 orange balls that died at 6 m): soft additive flame puffs that leave the nozzle
 	# thin and white-hot, swell and redden as they go, and reach the weapon's range (the speed is cut per tick where a
 	# wall stops the stream, _tick_flame_reach)
 	_flame = CPUParticles3D.new()

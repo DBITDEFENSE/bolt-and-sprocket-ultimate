@@ -1,5 +1,5 @@
 extends Node
-## T-297 (the owner: "perks in coop dont get upgraded when the player buys them"). Headless co-op smoke: runs as the
+## T-298 (the owner: "perks in coop dont get upgraded when the player buys them"). Headless co-op smoke: runs as the
 ## HOST, starts a second headless Godot as the CLIENT on 127.0.0.1 (as smoke_coop does), and on Map 0:
 ##   1. the host turns the power on, sets round 16 and gives the client Scrip (the tier gates: power, min_round);
 ##   2. the client walks up to Ironhide Stout's machine and drinks it (host-validated purchase);
@@ -7,11 +7,11 @@ extends Node
 ##      the Scrip spent, the max health (tier II raises it) and the prompt moving on to the next tier; on the HOST: the
 ##      client's tier there too;
 ##   4. the host brews its own tonic's tier II and the client must see it;
-##   5. T-297 flamethrower: the client fires its flamethrower at three zombies the host puts 8 m in front of it (the host
+##   5. T-298 flamethrower: the client fires its flamethrower at three zombies the host puts 8 m in front of it (the host
 ##      must see them burning or dead), and the host sets a fourth alight out of the client's reach: the client must
-##      show flames on it (the ZF_BURN snapshot bit; before T-297 nothing burned visibly anywhere).
+##      show flames on it (the ZF_BURN snapshot bit; before T-298 nothing burned visibly anywhere).
 ## The mastery gate stays on (fresh profiles: every tier locked). After the drink the client's tier II must be locked;
-## then the CLIENT's own profile earns the mastery (T-297: a player's own unlocks count, not only the host's) and, once
+## then the CLIENT's own profile earns the mastery (T-298: a player's own unlocks count, not only the host's) and, once
 ## its hold has told the host, every tier brews. The host's tonic tier comes from the host's own mastery.
 ## Usage: godot --headless --path . res://gravelight/tools_src/smoke_coop_perks.tscn
 
@@ -36,7 +36,7 @@ var _want_tier: int = 1
 var _scrip_before: int = 0
 var _price: int = 0
 var _host_brewed: bool = false
-var _flame_ids: Array = []      # T-297: the flamethrower's zombies (net ids: three in front, one set alight by the host)
+var _flame_ids: Array = []      # T-298: the flamethrower's zombies (net ids: three in front, one set alight by the host)
 var _flame_zs: Array = []
 var _frame: int = 0
 var _shots: int = 0
@@ -179,7 +179,7 @@ func _host_brew() -> void:
 	_host_brewed = true
 
 
-## T-297: three zombies 8 m in front of the client (on the navmesh) for its flamethrower, and a fourth 6 m to the side
+## T-298: three zombies 8 m in front of the client (on the navmesh) for its flamethrower, and a fourth 6 m to the side
 ## that the host sets alight itself (the client must show its flames from the snapshot's burning bit).
 func _host_flame(data: Dictionary) -> void:
 	var map: MapRoot = get_tree().current_scene as MapRoot

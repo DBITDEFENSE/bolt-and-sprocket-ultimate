@@ -138,7 +138,7 @@ var _burn_t: float = 0.0
 var _burn_dps: float = 0.0
 var _burn_by: int = 0
 var _burn_tick: float = 0.0
-var _burn_spread: int = 0          # T-297: how many more hops this fire may jump to a zombie touching this one
+var _burn_spread: int = 0          # T-298: how many more hops this fire may jump to a zombie touching this one
 var _spread_tick: float = 0.0
 var _flinch_dir: float = 1.0
 ## Torso damage multiplier (Glasshides, M4). Armor-piercing / armor-ignoring rounds skip it.
@@ -2194,7 +2194,7 @@ func _active_lure() -> Node3D:
 	return null
 
 
-## Sets the zombie on fire (flamethrower, incendiary rounds). Refreshes rather than stacks. `spread` (T-297): how many
+## Sets the zombie on fire (flamethrower, incendiary rounds). Refreshes rather than stacks. `spread` (T-298): how many
 ## hops the fire may jump to zombies touching this one (the flamethrower's; 0 = it stays on this body).
 func ignite(dps: float, seconds: float, by_player: int, spread: int = 0) -> void:
 	if puppet:
@@ -2213,7 +2213,7 @@ func ignite(dps: float, seconds: float, by_player: int, spread: int = 0) -> void
 	_tick_fire_fx()
 
 
-## T-297: the flames on the body (ZombieFire), on the host and on co-op clients: on while it burns and still walks.
+## T-298: the flames on the body (ZombieFire), on the host and on co-op clients: on while it burns and still walks.
 func _tick_fire_fx() -> void:
 	var on: bool = _burn_t > 0.0 and state != State.DEAD and state != State.INACTIVE
 	var f: ZombieFire = get_node_or_null("ZombieFire") as ZombieFire
@@ -2301,7 +2301,7 @@ func _update_burn(delta: float) -> void:
 	if _burn_tick <= 0.0:
 		_burn_tick = 0.25
 		take_damage(_burn_dps * 0.25, &"torso", &"fire", _burn_by, &"fire")
-	# T-297: the fire jumps to the dead pressing round this one (a hop less each time, a shorter burn), so a packed
+	# T-298: the fire jumps to the dead pressing round this one (a hop less each time, a shorter burn), so a packed
 	# crowd goes up; data in weapons.json "flame_spread"
 	_spread_tick -= delta
 	if _burn_spread > 0 and _spread_tick <= 0.0 and _burn_t > 0.0 and is_active():
@@ -4463,7 +4463,7 @@ func _puppet_tick(delta: float) -> void:
 		hp = max_hp * float((interp.aux >> 8) & 0xFF) / 255.0
 		is_last = (zf & NetMatch.ZF_LAST) != 0
 		if (zf & NetMatch.ZF_BURN) != 0:
-			_burn_t = maxf(_burn_t, 0.4)   # T-297: the host says it burns: the flames show here too
+			_burn_t = maxf(_burn_t, 0.4)   # T-298: the host says it burns: the flames show here too
 		if (zf & NetMatch.ZF_CRAWL) != 0 and not is_crawler:
 			Net.applying = true
 			become_crawler()
