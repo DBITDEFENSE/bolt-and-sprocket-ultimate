@@ -39,6 +39,7 @@
   "revive_seconds": 4.0,
   "bleedout_seconds": 45.0,
   "interact_hold_seconds": 0.35,
+  "interact": {"range": 2.8, "cone_deg": 22.0, "near_m": 1.5, "near_cone_deg": 38.0, "sticky_deg": 40.0, "sticky_extra_m": 0.8, "hold_grace_s": 0.25},
   "traits": {
     "dutch_melee_mult": 1.1,
     "peg_extra_grenades": 1,

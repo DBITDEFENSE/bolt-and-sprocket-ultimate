@@ -410,12 +410,150 @@ func _physics_process(delta: float) -> void:
 		_check_t = 0.4
 		_react_to_dead()
 		_greet()
+	_wander(delta)
 	if rounds_left > 0 and GameState.phase == GameState.Phase.PLAYING:
 		match str((cfg.get("favour", {}) as Dictionary).get("reward", {}).get("kind", "")):
 			"revive_point":
 				_serve(delta)
 			"cover":
 				_cover(delta)
+
+
+# ================================================================== T-293: a short stroll
+
+## T-293 (the owner: "have the npcs walk around a little bit to make them feel more alive"): a standing person who is
+## talked to where they stand strolls a few steps round their spot (people_extra.json "wander": radius_m), pauses,
+## looks about (NpcLife), and now and then goes back to the spot itself. They stop while a survivor is within
+## stop_near_m (they turn to you instead), while their card is open, while scared or cowering and while a reward of
+## theirs runs; the Talk prompt walks with them. Each step's goal is checked on the navmesh and with one ray at knee
+## height, so nobody walks through a wall or off a ledge. Off: wander.enabled false, or "wander": false per person.
+var wander_on: bool = false
+var wander_legs: int = 0              # tests / tools: strolls started
+var _w_home: Vector3 = Vector3.ZERO
+var _w_home_yaw: float = 0.0
+var _w_goal: Vector3 = Vector3.INF
+var _w_pause: float = 0.0
+var _w_picks: int = 0
+
+
+func _wander_cfg() -> Dictionary:
+	return ExtraPeople.cfg().get("wander", {}) as Dictionary
+
+
+## Whether this person strolls: the table allows it, they have a body of their own that stands, and they are talked to
+## where they stand (a counter or a cage: talk_at keeps them put).
+func can_wander() -> bool:
+	var W: Dictionary = _wander_cfg()
+	if not bool(W.get("enabled", false)) or not bool(cfg.get("wander", true)) or cfg.has("talk_at") or bodies.is_empty():
+		return false
+	var b0: Dictionary = (cfg.get("bodies", []) as Array)[0] if not (cfg.get("bodies", []) as Array).is_empty() else {}
+	return bool(b0.get("body", true)) and str(b0.get("pose", "stand")) == "stand"
+
+
+func _wander(delta: float) -> void:
+	if not wander_on:
+		if _w_picks < 0 or bodies.is_empty() or not bodies[0].is_inside_tree():
+			return
+		if not can_wander():
+			_w_picks = -1   # never: asked once
+			return
+		wander_on = true
+		_w_home = bodies[0].global_position
+		_w_home_yaw = bodies[0].rotation.y
+		var W0: Dictionary = _wander_cfg()
+		_w_pause = _rng.randf_range(float(W0.get("first_pause_s", 4.0)), float(W0.get("first_pause_s", 4.0)) * 2.5)
+	var W: Dictionary = _wander_cfg()
+	var b: PatronBody = bodies[0]
+	if _wander_halted(W, b):
+		if b.pose != &"stand":
+			_w_goal = Vector3.INF   # scared: the stroll is off; the next starts from where they are
+		return
+	if _w_goal == Vector3.INF:
+		_w_pause -= delta
+		if _w_pause > 0.0:
+			# between strolls, at the spot itself: they settle back to the way they faced
+			if b.global_position.distance_to(_w_home) < 0.15:
+				b.rotation.y = lerp_angle(b.rotation.y, _w_home_yaw, 1.0 - exp(-1.5 * delta))
+			return
+		_w_goal = _wander_pick(W, b)
+		if _w_goal == Vector3.INF:
+			_w_pause = 1.5   # nowhere free this time
+			return
+		wander_legs += 1
+	var to: Vector3 = _w_goal - b.global_position
+	var flat: Vector3 = Vector3(to.x, 0.0, to.z)
+	var d: float = flat.length()
+	if d < 0.06:
+		b.global_position = _w_goal
+		_w_goal = Vector3.INF
+		var pr: Array = W.get("pause_s", [4.0, 10.0])
+		_w_pause = _rng.randf_range(float(pr[0]), float(pr[1]))
+		_event("wander_stop")
+	else:
+		var step: float = minf(d, float(W.get("speed", 0.85)) * delta)
+		var dir: Vector3 = flat / d
+		var np: Vector3 = b.global_position + dir * step
+		np.y = lerpf(b.global_position.y, _w_goal.y, clampf(step / maxf(d, 0.001), 0.0, 1.0))
+		b.global_position = np
+		b.rotation.y = lerp_angle(b.rotation.y, atan2(-dir.x, -dir.z), 1.0 - exp(-6.0 * delta))
+	if talk != null:
+		talk.global_position = b.global_position
+
+
+func _wander_halted(W: Dictionary, b: PatronBody) -> bool:
+	if not present() or _card != null or _scared_t > 0.0 or rounds_left > 0 or b.pose != &"stand" or not b.is_visible_in_tree():
+		return true
+	if GameState.phase != GameState.Phase.PLAYING:
+		return true
+	# a survivor close by: they stop and turn to you (NpcLife turns the body)
+	if map != null:
+		var r: float = float(W.get("stop_near_m", 3.0))
+		for k: Variant in map.players.keys():
+			var p: Player = map.players[k] as Player
+			if p != null and not p.is_bot and p.global_position.distance_to(b.global_position) < r:
+				return true
+	return false
+
+
+## The next goal: every third stroll back to the spot, else a point within radius_m of it that is on the navmesh at
+## the same floor and can be walked to in a straight line. INF: none found.
+func _wander_pick(W: Dictionary, b: PatronBody) -> Vector3:
+	_w_picks += 1
+	var from: Vector3 = b.global_position
+	if _w_picks % 3 == 0 and from.distance_to(_w_home) > 0.2:
+		return _w_home
+	var radius: float = float(W.get("radius_m", 2.2))
+	var nav: RID = b.get_world_3d().navigation_map
+	var has_nav: bool = NavigationServer3D.map_get_iteration_id(nav) > 0
+	for _try: int in 6:
+		var ang: float = _rng.randf() * TAU
+		var r: float = _rng.randf_range(minf(0.8, radius * 0.5), radius)
+		var want: Vector3 = _w_home + Vector3(cos(ang) * r, 0.0, sin(ang) * r)
+		if want.distance_to(from) < 0.6:
+			continue
+		var goal: Vector3 = want
+		if has_nav:
+			goal = NavigationServer3D.map_get_closest_point(nav, want)
+			if Vector2(goal.x - want.x, goal.z - want.z).length() > 0.3 or absf(goal.y - _w_home.y) > float(W.get("nav_dy", 0.5)):
+				continue
+		if not wander_clear(b.get_world_3d().direct_space_state, from, goal):
+			continue
+		return goal
+	return Vector3.INF
+
+
+## A straight walk from `a` to `b` with nothing solid in the way at knee and chest height (and a little past the goal,
+## so a body does not stop with its face in a wall).
+static func wander_clear(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3) -> bool:
+	var dir: Vector3 = Vector3(b.x - a.x, 0.0, b.z - a.z)
+	if dir.length() < 0.01:
+		return true
+	var past: Vector3 = b + dir.normalized() * 0.4
+	for h: float in [0.45, 1.3]:
+		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(a + Vector3(0, h, 0), past + Vector3(0, h, 0), 1)
+		if not space.intersect_ray(q).is_empty():
+			return false
+	return true
 
 
 ## T-246: a survivor walking up gets one of the person's own talk lines (no new voice), once per approach and at

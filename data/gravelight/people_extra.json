@@ -5,6 +5,7 @@
   "scared_m": 8.0,
   "line_gap_s": 6.0,
   "card_close_s": 25.0,
+  "wander": {"_doc": "T-293: a standing person strolls round their spot (ExtraPerson._wander); per person \"wander\": false keeps them put", "enabled": true, "radius_m": 2.2, "speed": 0.85, "pause_s": [4.0, 10.0], "first_pause_s": 4.0, "stop_near_m": 3.0, "nav_dy": 0.5},
   "people": {
     "ruhland": {
       "name": "Ilse Ruhland",

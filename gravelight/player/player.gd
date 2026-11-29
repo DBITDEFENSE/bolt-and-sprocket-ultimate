@@ -142,6 +142,7 @@ var _vac_bot_t: float = 0.0
 var _status_fx: CanvasLayer = null
 var _hold_t: float = 0.0
 var _hold_locked: bool = false
+var _hold_lost_t: float = 0.0     # T-293: seconds the held target has been out of the use cone (a short grace keeps the hold)
 var _lean: float = 0.0
 var _eye: float = EYE_STAND
 var _shake: float = 0.0
@@ -2104,9 +2105,22 @@ func _set_heartbeat(on: bool) -> void:
 
 
 func _update_interaction(delta: float) -> void:
+	var held: bool = Input.is_action_pressed(&"interact")
 	interact_target = _probe_interactable()
 	prompt_text = "" if interact_target == null else interact_target.get_prompt(self)
-	var held: bool = Input.is_action_pressed(&"interact")
+	# T-293: a hold that loses its target for a moment (the aim slipped past the edge, a zombie stepped through) is
+	# paused, not lost: within `hold_grace_s` the target stays and the bar keeps what it had.
+	if held and (interact_target == null or prompt_text == "") and _hold_node != null and is_instance_valid(_hold_node) \
+			and _hold_t > 0.0 and not _hold_locked:
+		_hold_lost_t += delta
+		if _hold_lost_t <= float(_interact_cfg().get("hold_grace_s", 0.25)):
+			var keep_prompt: String = _hold_node.get_prompt(self)
+			if keep_prompt != "":
+				interact_target = _hold_node
+				prompt_text = keep_prompt
+				return
+	else:
+		_hold_lost_t = 0.0
 	if interact_target == null or prompt_text == "" or not held:
 		_hold_t = 0.0
 		interact_progress = 0.0
@@ -2152,18 +2166,131 @@ func _set_hold_node(n: Interactable) -> void:
 		n.hold_changed(self, true)
 
 
+## T-293 (the owner: "it feels like they have to stand in a very specific spot"): what Use is aimed at. Three passes:
+##  1. while Use is held, the thing being held stays the target as long as it is inside a wide cone (sticky_deg) and
+##     in reach: nudging the aim or stepping sideways no longer drops the bar;
+##  2. the thin ray straight down the view (as before, a little further: player.json interact.range);
+##  3. if that finds nothing with a prompt, the nearest use box inside a forgiving cone (cone_deg, wider within
+##     near_m), whichever is closest to the crosshair, with a clear line to it (no prompts through walls).
+## Only the local human player asks (bots and puppets do not), so its sphere query and few rays cost nothing.
 func _probe_interactable() -> Interactable:
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var from: Vector3 = camera.global_position
-	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from - camera.global_basis.z * INTERACT_RANGE, MASK_INTERACT, [get_rid()])
+	var fwd: Vector3 = -camera.global_basis.z
+	var I: Dictionary = _interact_cfg()
+	var reach: float = float(I.get("range", INTERACT_RANGE))
+	# 1. the hold in progress
+	if Input.is_action_pressed(&"interact") and _hold_t > 0.0 and _hold_node != null and is_instance_valid(_hold_node) \
+			and _hold_node.area != null and _hold_node.is_inside_tree():
+		var sc: Array = _use_aim(_hold_node, from, fwd, reach + float(I.get("sticky_extra_m", 0.8)))
+		if not sc.is_empty() and float(sc[0]) <= float(I.get("sticky_deg", 40.0)) and _use_clear(space, from, sc[2], _hold_node):
+			return _hold_node
+	# 2. the ray
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + fwd * reach, MASK_INTERACT, [get_rid()])
 	q.collide_with_areas = true
 	var res: Dictionary = space.intersect_ray(q)
+	var ray_hit: Interactable = null
+	if not res.is_empty():
+		var col: Node = res["collider"] as Node
+		if col is Area3D and col.get_parent() is Interactable:
+			ray_hit = col.get_parent() as Interactable
+			if ray_hit.get_prompt(self) != "":
+				return ray_hit
+	# 3. the cone
+	var best: Interactable = _cone_interactable(space, from, fwd, reach, I, ray_hit)
+	return best if best != null else ray_hit
+
+
+func _interact_cfg() -> Dictionary:
+	if _cfg.is_empty():
+		return {}
+	return _cfg.get("interact", {}) as Dictionary
+
+
+## The use box inside the cone nearest the crosshair (degrees off it, then distance), with a clear line to it.
+func _cone_interactable(space: PhysicsDirectSpaceState3D, from: Vector3, fwd: Vector3, reach: float, I: Dictionary,
+		skip: Interactable) -> Interactable:
+	var sq: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	var sphere: SphereShape3D = SphereShape3D.new()
+	sphere.radius = reach + 1.0
+	sq.shape = sphere
+	sq.transform = Transform3D(Basis.IDENTITY, from)
+	sq.collision_mask = Interactable.LAYER_INTERACTABLE
+	sq.collide_with_areas = true
+	sq.collide_with_bodies = false
+	var hits: Array[Dictionary] = space.intersect_shape(sq, 32)
+	var cone: float = float(I.get("cone_deg", 22.0))
+	var near_m: float = float(I.get("near_m", 1.5))
+	var near_cone: float = float(I.get("near_cone_deg", 38.0))
+	var best: Interactable = null
+	var best_score: float = INF
+	var seen: Dictionary = {}
+	for h: Dictionary in hits:
+		var a: Area3D = h.get("collider") as Area3D
+		if a == null or seen.has(a) or not (a.get_parent() is Interactable):
+			continue
+		seen[a] = true
+		var it: Interactable = a.get_parent() as Interactable
+		if it == skip or not it.is_visible_in_tree():
+			continue
+		var sc: Array = _use_aim(it, from, fwd, reach)
+		if sc.is_empty():
+			continue
+		var deg: float = float(sc[0])
+		var dist: float = float(sc[1])
+		if deg > (near_cone if dist <= near_m else cone):
+			continue
+		var score: float = deg + dist * 3.0
+		if score >= best_score or it.get_prompt(self) == "" or not _use_clear(space, from, sc[2], it):
+			continue
+		best = it
+		best_score = score
+	return best
+
+
+## [degrees off the view, distance, the box's point nearest the view line] for an interactable's use box within
+## `reach`, or [] (out of reach, or behind). The nearest point: the point of the view line nearest the box's middle,
+## clamped into the box.
+func _use_aim(it: Interactable, from: Vector3, fwd: Vector3, reach: float) -> Array:
+	if it.area == null:
+		return []
+	var best: Array = []
+	for c: Node in it.area.get_children():
+		var cs: CollisionShape3D = c as CollisionShape3D
+		if cs == null or cs.disabled or cs.shape == null:
+			continue
+		var xf: Transform3D = cs.global_transform
+		var centre: Vector3 = xf.origin
+		var t: float = clampf((centre - from).dot(fwd), 0.0, reach)
+		var on_line: Vector3 = from + fwd * t
+		var pt: Vector3 = centre
+		var box: BoxShape3D = cs.shape as BoxShape3D
+		if box != null:
+			var half: Vector3 = box.size * 0.5
+			var loc: Vector3 = xf.affine_inverse() * on_line
+			pt = xf * Vector3(clampf(loc.x, -half.x, half.x), clampf(loc.y, -half.y, half.y), clampf(loc.z, -half.z, half.z))
+		var to: Vector3 = pt - from
+		var dist: float = to.length()
+		if dist > reach:
+			continue
+		var deg: float = 0.0 if dist < 0.05 else rad_to_deg(fwd.angle_to(to))
+		if deg > 90.0:
+			continue
+		if best.is_empty() or deg < float(best[0]):
+			best = [deg, dist, pt]
+	return best
+
+
+## Nothing solid between the eye and `pt` except the interactable's own body (a crate's lid, a door's leaf).
+func _use_clear(space: PhysicsDirectSpaceState3D, from: Vector3, pt: Vector3, it: Interactable) -> bool:
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, pt, 1 | (1 << 8), [get_rid()])
+	var res: Dictionary = space.intersect_ray(q)
 	if res.is_empty():
-		return null
+		return true
+	if from.distance_to(res["position"]) >= from.distance_to(pt) - 0.3:
+		return true
 	var col: Node = res["collider"] as Node
-	if col is Area3D and col.get_parent() is Interactable:
-		return col.get_parent() as Interactable
-	return null
+	return col != null and (col == it or it.is_ancestor_of(col))
 
 
 func _update_camera(delta: float) -> void:
