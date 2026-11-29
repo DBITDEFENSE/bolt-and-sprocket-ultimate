@@ -18338,6 +18338,278 @@
           "note": "the control hut, the canopy's crate, the windsock"
         }
       ]
+    },
+    "u23_flight": {
+      "_doc": "T-334 (UPDATE 23 section 4): the flight route of gravelight/tools_src/flight_capture.gd (not tools_src/capture.gd): the Ho 229 frozen at each point (JetFlight.manual), shot from the chase and the cockpit camera, with the census of what the map hides there. pos is the jet (world metres, y over the ground's zero), heading a compass bearing (0 = north / -Z, 90 = east), pitch + nose up, bank + right wing down, degrees; speed m/s (the chase camera's FOV).",
+      "map": "res://gravelight/maps/map00_crossroads/map00.tscn",
+      "route": [
+        {
+          "name": "grounds050",
+          "pos": [
+            60.0,
+            50.0,
+            20.0
+          ],
+          "heading": 270.0,
+          "pitch": -12.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "50 m over the grounds' east side, west across the inn toward the airfield"
+        },
+        {
+          "name": "grounds150",
+          "pos": [
+            110.0,
+            150.0,
+            20.0
+          ],
+          "heading": 270.0,
+          "pitch": -22.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "150 m, east of the grounds, west across the map"
+        },
+        {
+          "name": "grounds250",
+          "pos": [
+            160.0,
+            250.0,
+            20.0
+          ],
+          "heading": 270.0,
+          "pitch": -30.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "250 m, east of the grounds, west across the map"
+        },
+        {
+          "name": "field050",
+          "pos": [
+            -180.0,
+            50.0,
+            40.0
+          ],
+          "heading": 90.0,
+          "pitch": -12.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "50 m west of the airfield, east along it toward the grounds"
+        },
+        {
+          "name": "field150",
+          "pos": [
+            -230.0,
+            150.0,
+            40.0
+          ],
+          "heading": 90.0,
+          "pitch": -22.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "150 m west of the airfield, east across the map"
+        },
+        {
+          "name": "field250",
+          "pos": [
+            -280.0,
+            250.0,
+            40.0
+          ],
+          "heading": 90.0,
+          "pitch": -30.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "250 m west of the airfield, east across the map"
+        },
+        {
+          "name": "inn_low",
+          "pos": [
+            12.0,
+            50.0,
+            120.0
+          ],
+          "heading": 0.0,
+          "pitch": -14.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "a low pass from the south over the inn"
+        },
+        {
+          "name": "oblique_ne",
+          "pos": [
+            150.0,
+            200.0,
+            -130.0
+          ],
+          "heading": 225.0,
+          "pitch": -26.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "from the north-east, down across the inn to the airfield"
+        },
+        {
+          "name": "oblique_sw",
+          "pos": [
+            -200.0,
+            160.0,
+            210.0
+          ],
+          "heading": 45.0,
+          "pitch": -22.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "from the south-west, across the airfield to the grounds"
+        },
+        {
+          "name": "top_inn",
+          "pos": [
+            12.0,
+            250.0,
+            60.0
+          ],
+          "heading": 0.0,
+          "pitch": -70.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "250 m up, looking almost straight down on the inn"
+        },
+        {
+          "name": "out_north",
+          "pos": [
+            12.0,
+            250.0,
+            -150.0
+          ],
+          "heading": 0.0,
+          "pitch": -8.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "250 m up north of the map, looking outward (north) at the far country"
+        },
+        {
+          "name": "out_west",
+          "pos": [
+            -200.0,
+            150.0,
+            40.0
+          ],
+          "heading": 270.0,
+          "pitch": -6.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "150 m up west of the airfield, looking outward (west)"
+        },
+        {
+          "name": "out_south",
+          "pos": [
+            12.0,
+            200.0,
+            220.0
+          ],
+          "heading": 180.0,
+          "pitch": -6.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "200 m up south of the map, looking outward (south) at the mountains"
+        }
+      ]
+    },
+    "u23_flight_bounds": {
+      "_doc": "T-334: the same cameras at the edge of UPDATE 23's flight space (jet.json bounds: turned home 900 m from (12, 20), ceiling 700 m): what the world looks like from where the jet can now go.",
+      "map": "res://gravelight/maps/map00_crossroads/map00.tscn",
+      "route": [
+        {
+          "name": "edge_s_in",
+          "pos": [
+            12.0,
+            550.0,
+            900.0
+          ],
+          "heading": 0.0,
+          "pitch": -22.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "880 m south of the centre, 550 m up, looking in across the whole map"
+        },
+        {
+          "name": "edge_s_out",
+          "pos": [
+            12.0,
+            550.0,
+            900.0
+          ],
+          "heading": 180.0,
+          "pitch": -10.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "the same spot looking outward (south)"
+        },
+        {
+          "name": "edge_w_in",
+          "pos": [
+            -868.0,
+            300.0,
+            20.0
+          ],
+          "heading": 90.0,
+          "pitch": -12.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "880 m west, 300 m up, looking in (east)"
+        },
+        {
+          "name": "edge_ne_out",
+          "pos": [
+            634.0,
+            450.0,
+            -602.0
+          ],
+          "heading": 45.0,
+          "pitch": -8.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "880 m north-east, 450 m up, looking outward"
+        },
+        {
+          "name": "ceiling_in",
+          "pos": [
+            12.0,
+            690.0,
+            520.0
+          ],
+          "heading": 0.0,
+          "pitch": -48.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "at the ceiling 500 m south, the whole map below"
+        },
+        {
+          "name": "ceiling_out",
+          "pos": [
+            12.0,
+            690.0,
+            -300.0
+          ],
+          "heading": 0.0,
+          "pitch": -12.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "at the ceiling north of the map, looking outward"
+        },
+        {
+          "name": "edge_low_in",
+          "pos": [
+            -600.0,
+            90.0,
+            640.0
+          ],
+          "heading": 45.0,
+          "pitch": -4.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "low (90 m) far out south-west, looking in over the country"
+        }
+      ]
     }
   }
 }
