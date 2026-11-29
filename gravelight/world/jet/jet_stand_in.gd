@@ -25,8 +25,16 @@ func _ready() -> void:
 		add_child(m)
 
 
+var solid: bool = true
+
+
 func runway() -> Dictionary:
 	return strip
+
+
+## The airframe contract's set_solid: its Use area and collider off while it is out (the stand-in only records it).
+func set_solid(on: bool) -> void:
+	solid = on
 
 
 func jet_returned(xf: Transform3D) -> void:

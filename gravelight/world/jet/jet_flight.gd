@@ -79,6 +79,7 @@ var _wheel_thr: float = 0.0
 var _use_released: bool = false
 var _look_prev: Vector2 = Vector2.INF
 var _hit_flash: float = 0.0
+var _pid: int = -1
 
 
 # ================================================================== entry
@@ -105,7 +106,17 @@ static func can_fly(player: Player, airframe: Node3D) -> bool:
 	var h: JetHub = JetHub.find(player.get_tree())
 	if h != null and (h.is_flying(player.player_id) or h.ready_in(airframe) > 0.0):
 		return false
-	return true
+	return not airframe_busy(player.get_tree(), airframe)
+
+
+## Is a flight (this machine's, or another pilot's drawn here) out with `airframe`? One jet, one flight.
+static func airframe_busy(tree: SceneTree, airframe: Node3D) -> bool:
+	for n: Node in tree.get_nodes_in_group(&"jet_flights"):
+		if is_instance_valid(n) and n.get("airframe") == airframe and not n.is_queued_for_deletion():
+			if n is JetFlight and (n as JetFlight).phase == Phase.DONE:
+				continue
+			return true
+	return false
 
 
 ## The ground crew's time left on `airframe` (0 = ready), for the airframe's prompt.
@@ -136,6 +147,8 @@ static func make_model(af: Node3D) -> Node3D:
 
 
 func _start() -> void:
+	add_to_group(&"jet_flights")
+	_pid = pilot.player_id if pilot != null else -1
 	var t: Dictionary = GLData.table("jet")
 	_f = t.get("flight", {})
 	_fc = t.get("fuel", {})
@@ -171,6 +184,8 @@ func _start() -> void:
 		if g != null:
 			_gear.append(g)
 	airframe.visible = false
+	if airframe.has_method(&"set_solid"):
+		airframe.call(&"set_solid", false)   # (its Use area and collider are off while it is out)
 	_engine = AudioDirector.make_loop_3d("kranich_engine_outside", self, -4.0)
 	_wind = AudioDirector.make_loop_3d("kranich_wind_roar", self, -30.0)
 	if pilot != null:
@@ -228,6 +243,13 @@ func step(delta: float) -> void:
 	_xf_prev = _xf_cur
 	if phase != Phase.PILOTLESS and (pilot == null or not is_instance_valid(pilot) or pilot.downed or pilot.carry != self):
 		if phase == Phase.AIR:
+			# downed (or taken out of the seat) in the air: off the jet, the view back, the body on legal ground
+			var p: Player = pilot if pilot != null and is_instance_valid(pilot) else null
+			var was_carried: bool = p != null and p.carry == self
+			_release_pilot()
+			if p != null and was_carried:
+				p.global_position = landing_spot(self, s.pos, home_spot())
+				p.velocity = Vector3.ZERO
 			_go_pilotless()
 		else:
 			_finish(false)
@@ -365,11 +387,15 @@ func _step_rollout(delta: float) -> void:
 
 func _read_input(delta: float) -> Dictionary:
 	var inp: Dictionary = {"pitch": 0.0, "roll": 0.0, "yaw": 0.0, "throttle": 0.0, "fire": false, "bomb": false, "bail": false, "use": false, "camera": false}
+	if phase != Phase.ROLL and phase != Phase.AIR:
+		return inp   # (rolling out, gliding on empty: nobody's hands on it)
+	if pilot == null or not is_instance_valid(pilot) or pilot.carry != self:
+		return inp
 	if input_override is Dictionary:
 		for k: Variant in (input_override as Dictionary).keys():
 			inp[k] = (input_override as Dictionary)[k]
 		return inp
-	if pilot == null or not pilot.is_local or GameState.input_blocked or GameState.phase != GameState.Phase.PLAYING:
+	if not pilot.is_local or GameState.input_blocked or GameState.phase != GameState.Phase.PLAYING:
 		return inp
 	var mv: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back", 0.15)
 	inp["pitch"] = mv.y           # back (S, the stick pulled) = nose up
@@ -584,6 +610,8 @@ func spawn_wave() -> void:
 	_wave_t = 0.0
 	waves += 1
 	var n: int = mini(JetRules.wave_size(RoundManager.current_round, _dc), int(_dc.get("alive_cap", 8)) - demons.size())
+	if n > 0 and Net.is_client() and Net.session != null and hub != null:
+		Net.session.request_call(hub, &"net_by_wave", [n])   # (the host pays for no more demons than rose)
 	var rr: float = float(_dc.get("spawn_r", 230.0))
 	for i: int in n:
 		var ang: float = PI * 0.5 + (PI * float(i) / maxf(1.0, float(n - 1)) if n > 1 else PI * 0.5)
@@ -744,14 +772,10 @@ func _notify_end(was_landed: bool, xf: Transform3D = Transform3D(), turnaround: 
 	if _notified:
 		return
 	_notified = true
-	var pid: int = pilot.player_id if pilot != null and is_instance_valid(pilot) else -1
+	if airframe != null and is_instance_valid(airframe) and airframe.has_method(&"set_solid"):
+		airframe.call(&"set_solid", true)
 	if hub != null and is_instance_valid(hub):
-		if turnaround:
-			hub.local_ended(pid, airframe, was_landed, xf)
-		else:
-			hub.flights.erase(pid)
-			if not Net.is_client():
-				Net.mirror(hub, &"net_end", [pid, false, Transform3D()])
+		hub.local_ended(_pid, airframe, was_landed, xf, turnaround)
 	ended.emit(was_landed)
 
 
@@ -821,14 +845,21 @@ func _safe_spot(p: Vector3) -> Vector3:
 
 
 ## Beside where the airframe stood (the airfield is open: the pilot got there).
+## Beside the strip, on the airframe's side of it (the field is open: the pilot took off from it).
 func home_spot() -> Vector3:
-	var at: Vector3 = airframe.global_position if airframe != null and is_instance_valid(airframe) else s.pos
-	var side: Vector3 = airframe.global_basis.x if airframe != null and is_instance_valid(airframe) else Vector3.RIGHT
-	return at - side * 9.0 + Vector3.UP * 0.1
+	var c: Vector3 = strip.get("center", s.pos)
+	var d: Vector3 = strip.get("dir", Vector3.FORWARD)
+	var right: Vector3 = Vector3(d.x, 0.0, d.z).normalized().cross(Vector3.UP)
+	var toward: Vector3 = (airframe.global_position - c) if airframe != null and is_instance_valid(airframe) else right
+	var side: float = 1.0 if toward.dot(right) >= 0.0 else -1.0
+	var at: Vector3 = c + right * side * (float(strip.get("width", 14.0)) * 0.5 + 8.0)
+	return Vector3(at.x, _ground_y(at + Vector3.UP * 20.0, c.y) + 0.1, at.z)
 
 
-## Where a body set down at `p` may stand: solid ground under it (the open country is no floor) in a zone that is
-## open (or outside every zone), so neither a bail out nor a crash skips a paid door; else `home`.
+## Where a body set down at `p` may stand, by the parkour guard's rules (Player.pk_illegal_landing): solid ground
+## under it (the open country is no floor), inside an open zone (outside every zone is a roof or beyond the map, on a
+## map with zones), and on the navmesh's level (no more than nav_guard_dy over it, within 1.5 m of it on the flat):
+## neither a bail out nor a crash skips a paid door or leaves a body on a hangar's roof; else `home`.
 static func landing_spot(n: Node3D, p: Vector3, home: Vector3) -> Vector3:
 	if n == null or not n.is_inside_tree():
 		return p
@@ -837,10 +868,22 @@ static func landing_spot(n: Node3D, p: Vector3, home: Vector3) -> Vector3:
 	if hit.is_empty():
 		return home
 	var at: Vector3 = (hit["position"] as Vector3) + Vector3.UP * 0.1
-	var z: StringName = ZoneVolume.zone_at(n.get_tree(), at + Vector3.UP * 0.2)
-	if z != &"" and not GameState.is_zone_open(z):
-		return home
-	return at
+	return at if spot_legal(n, at) else home
+
+
+static func spot_legal(n: Node3D, at: Vector3) -> bool:
+	var tree: SceneTree = n.get_tree()
+	if not tree.get_nodes_in_group(&"zone_volumes").is_empty():
+		var z: StringName = ZoneVolume.zone_at(tree, at + Vector3.UP * 0.2)
+		if z == &"" or not GameState.is_zone_open(z):
+			return false
+	var map_rid: RID = n.get_world_3d().navigation_map
+	if map_rid.is_valid() and not NavigationServer3D.map_get_regions(map_rid).is_empty():
+		var c: Vector3 = NavigationServer3D.map_get_closest_point(map_rid, at)
+		var dy: float = float(((GLData.table("movement") as Dictionary).get("parkour", {}) as Dictionary).get("nav_guard_dy", 1.8))
+		if at.y - c.y > dy or Vector2(at.x - c.x, at.z - c.z).length() > 1.5:
+			return false
+	return true
 
 
 func _gear_anim(delta: float) -> void:

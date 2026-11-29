@@ -215,9 +215,10 @@ func hold_time(_player: Player) -> float:
 	return FLY_HOLD_SECONDS if is_flyable() else FIT_SECONDS
 
 
-## Flying runs on the pilot's own machine (JetFlight drives the local player); fitting runs on the host.
+## Fitting and flying both run on the host (T-295 review): a client's use reaches the host, whose JetFlight.begin
+## (through the map's JetHub) mirrors the start, so the pilot's own machine flies and every other draws the jet.
 func net_local() -> bool:
-	return is_flyable()
+	return false
 
 
 func interact(player: Player) -> void:
