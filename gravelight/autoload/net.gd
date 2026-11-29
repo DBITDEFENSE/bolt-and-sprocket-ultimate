@@ -164,11 +164,29 @@ func character_of(pid: int) -> StringName:
 	if not is_online():
 		return GameState.character_of(pid)   # solo with AI teammates: each bot plays its own survivor
 
-	return StringName(str((roster.get(pid, {}) as Dictionary).get("character", "dutch")))
+	if roster.has(pid):
+		return StringName(str((roster[pid] as Dictionary).get("character", "dutch")))
+	# T-297: Jakub and the map companions are no roster players; their bodies register their survivor in
+	# GameState.characters on every peer. Before, they fell through to "dutch" online (two Dutches on the scoreboard).
+	return StringName(GameState.characters.get(pid, &"dutch"))
 
 
 func display_name(pid: int) -> String:
 	return str(DISPLAY.get(String(character_of(pid)), "Player %d" % pid))
+
+
+## T-297: the name players read for a pid on the HUD, the scoreboard and the nameplates. A human shows their username
+## (the lobby name online, the profile's name for you in solo); bots and companions keep their survivor's name.
+func label_name(pid: int) -> String:
+	if is_online():
+		var r: Dictionary = roster.get(pid, {})
+		if not r.is_empty() and not bool(r.get("bot", false)):
+			var n: String = str(r.get("name", "")).strip_edges()
+			if n != "":
+				return n
+	elif pid == local_player_id() and not GameState.is_bot(pid) and ProfileSave.profile.has("display_name"):
+		return clean_name(str(ProfileSave.profile["display_name"]))
+	return display_name(pid)
 
 
 ## The person behind a pid: their lobby display name ("Bot" for a bot), else the survivor's name.

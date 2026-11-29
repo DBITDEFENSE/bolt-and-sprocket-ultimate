@@ -210,7 +210,7 @@ func _report(res: Dictionary, what: String) -> void:
 		var pid: int = int(res.get("pid", -1))
 		var who: String = ""
 		if pid > 0:
-			who = "  ·  " + ("Jakub" if pid == 9 else Net.display_name(pid))
+			who = "  ·  " + ("Jakub" if pid == 9 else Net.label_name(pid))
 			var st: String = marks.status_of(pid)
 			if st != "":
 				who += ": " + st

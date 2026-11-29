@@ -36,7 +36,7 @@ static func ledger(stats: Dictionary) -> Array:
 		var vals: Array = []
 		for c: Array in LEDGER_COLS:
 			vals.append(int(row.get(c[1], row.get(String(c[1]), 0))))
-		out.append([Net.display_name(int(pid)), vals])
+		out.append([Net.label_name(int(pid)), vals])
 	if out.is_empty():
 		var vals2: Array = []
 		for c2: Array in LEDGER_COLS:

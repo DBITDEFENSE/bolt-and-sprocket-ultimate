@@ -1461,7 +1461,7 @@ func _stop_spectate() -> void:
 
 
 func spectate_name() -> String:
-	return Net.display_name(_spectate_pid) if _spectate_pid != 0 else ""
+	return Net.label_name(_spectate_pid) if _spectate_pid != 0 else ""
 
 
 func _update_spectate(delta: float) -> void:
