@@ -19,7 +19,7 @@
   boss calls are unchanged.
 - Bots move exactly as before (parkour is for players only).
 
-Checks: script check clean; unit tests 2,727 of 2,728 at the last run, then one old flaky test fixed (final run below);
+Checks: script check clean; unit tests 2,728: 2,727 passing, 1 risky (the known one), 0 failing (one old flaky test fixed on the way);
 smokes pass: ladders (every zip line ridden down and back up), movement feel x2, squads, interact, after-launch.
 
 ---
