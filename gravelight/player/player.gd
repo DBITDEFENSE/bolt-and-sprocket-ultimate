@@ -2190,11 +2190,12 @@ func _update_interaction(delta: float) -> void:
 	interact_progress = clampf(_hold_t / need, 0.0, 1.0)
 	if _hold_t >= need:
 		_hold_t = 0.0
-		if interact_target.can_interact(self):
-			use_interactable(interact_target)
+		var used: Interactable = interact_target   # T-294: a use that carries the player (zip line, ladder) clears interact_target
+		if used.can_interact(self):
+			use_interactable(used)
 		else:
 			AudioDirector.play_2d("deny", -4.0)
-		if not interact_target.repeats():
+		if not used.repeats():
 			_hold_locked = true
 			_set_hold_node(null)
 
