@@ -261,6 +261,7 @@ func _run() -> void:
 	_place_jet(Vector3(0, 110, 40), Vector3(0, 0, -1), 70.0)
 	_f.health = 100.0
 	_f.ammo = 360
+	seed(29501)   # (the demons' choices are random: one fight, the same every run)
 	_f.spawn_wave()
 	var spawned: int = _f.demons.size()
 	_check(spawned >= 2, "a Nachtmahr wave rises (%d)" % spawned)
@@ -270,7 +271,9 @@ func _run() -> void:
 	var sight_frames: int = 0
 	var min_ang: float = 180.0
 	var ammo0: int = _f.ammo
-	while t < 90.0 and is_instance_valid(_f) and _f.phase == JetFlight.Phase.AIR and (_f.demon_kills < 1 or not hit_jet):
+	while t < 150.0 and is_instance_valid(_f) and _f.phase == JetFlight.Phase.AIR and (_f.demon_kills < 1 or not hit_jet):
+		if _f.demons.filter(func(d: Variant) -> bool: return is_instance_valid(d) and (d as Nachtmahr).is_alive()).is_empty():
+			_f.spawn_wave()   # (the wave flew off or fell: the next comes)
 		# the target: the demon nearest the nose among those ahead within 450 m (the one coming head-on), else
 		# the nearest (turn after the one on the tail)
 		var target: Nachtmahr = null

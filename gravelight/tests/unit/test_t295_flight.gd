@@ -339,3 +339,91 @@ func test_a_fast_dive_into_the_ground_crashes() -> void:
 	assert_true(f.crashed, "into the ground at speed: a crash")
 	assert_false(f.landed)
 	assert_lt(_p.hp, 150.0)
+
+
+# ------------------------------------------------------------------ the T-295 review's fixes
+
+func test_one_jet_one_flight() -> void:
+	assert_false(JetFlight.airframe_busy(get_tree(), _af), "parked: free")
+	var f: JetFlight = _fly()
+	assert_true(JetFlight.airframe_busy(get_tree(), _af), "out on a flight: nobody else may take it")
+	assert_false(_af.solid, "its Use area and collider are off while it is out")
+	await _run(f, {"use": true}, 0.1, 1)
+	await get_tree().process_frame
+	assert_false(JetFlight.airframe_busy(get_tree(), _af), "back: free again")
+	assert_true(_af.solid, "and solid again")
+
+
+func test_a_pilot_downed_in_the_air_is_set_down() -> void:
+	var f: JetFlight = _fly()
+	_airborne(f, Vector3(0, 80, 0), Vector3(0, 0, -1), 60.0)
+	await _run(f, {"throttle": 0.5}, 0.1, 1)
+	_p.downed = true
+	await _run(f, {"throttle": 0.5}, 0.1, 1)
+	assert_ne(_p.carry, f, "released from the seat")
+	assert_null(_p.carry)
+	assert_lt(_p.global_position.y, 1.0, "set down on the ground, not dragged along at 80 m")
+	assert_true(not is_instance_valid(f) or f.phase == JetFlight.Phase.PILOTLESS, "the jet goes on empty")
+	_p.downed = false
+
+
+func test_an_empty_jet_does_not_steer_the_bailed_pilot() -> void:
+	var f: JetFlight = _fly()
+	_airborne(f, Vector3(0, 150, 0), Vector3(0, 0, -1), 60.0)
+	f.bail()
+	assert_true(_p.carry is Parachute)
+	f.input_override = null
+	_p.rotation.y = 1.0
+	_p.set_look_pitch(0.3)
+	for i: int in 10:
+		await get_tree().physics_frame
+		if is_instance_valid(f) and f.phase != JetFlight.Phase.DONE:
+			f.step(DT)
+	assert_almost_eq(_p.rotation.y, 1.0, 0.001, "the gliding jet leaves the pilot's heading alone")
+	assert_almost_eq(_p.look_angles().x, 0.3, 0.001, "and their view")
+
+
+func test_landing_spots_follow_the_guard() -> void:
+	var open_z: ZoneVolume = ZoneVolume.new()
+	open_z.zone_id = &"T295_FIELD"
+	open_z.size = Vector3(100, 20, 100)
+	_host.add_child(open_z)
+	open_z.global_position = Vector3(0, -1, 0)
+	var shut: ZoneVolume = ZoneVolume.new()
+	shut.zone_id = &"T295_SHUT"
+	shut.size = Vector3(40, 20, 40)
+	_host.add_child(shut)
+	shut.global_position = Vector3(120, -1, 0)
+	GameState.open_zone(&"T295_FIELD")
+	var home: Vector3 = Vector3(5, 0.1, 5)
+	var a: Vector3 = JetFlight.landing_spot(_af, Vector3(10, 30, -10), home)
+	assert_almost_eq(a.x, 10.0, 0.01, "inside an open zone: where it came down")
+	assert_lt(a.y, 1.0, "on the ground")
+	assert_eq(JetFlight.landing_spot(_af, Vector3(120, 30, 0), home), home, "a shut zone: home")
+	assert_eq(JetFlight.landing_spot(_af, Vector3(400, 30, 0), home), home, "outside every zone (a roof, beyond the map): home")
+	GameState.open_zones.erase(&"T295_FIELD")
+
+
+func test_demon_kills_are_paid_only_for_a_live_flights_demons() -> void:
+	var hub: JetHub = JetHub.new()
+	_host.add_child(hub)
+	var s0: int = Economy.get_scrip(PID)
+	hub.net_by_demon_kill(PID)
+	assert_eq(Economy.get_scrip(PID), s0, "no flight: nothing")
+	var fo: JetHub.JetFollower = JetHub.JetFollower.new()
+	fo.pilot = _p
+	fo.airframe = _af
+	_host.add_child(fo)
+	hub.flights[PID] = fo
+	hub.net_by_demon_kill(PID)
+	assert_eq(Economy.get_scrip(PID), s0, "a flight but no demons risen: nothing")
+	hub.net_by_wave(PID, 99)
+	var cap: int = JetRules.wave_size(RoundManager.current_round, GLData.table("jet")["demons"])
+	assert_eq(fo.allowed, cap, "a wave counts no more than a wave's size")
+	hub.net_by_wave(PID, 99)
+	assert_eq(fo.allowed, cap, "and not again straight away")
+	for i: int in cap + 2:
+		hub._paid_at.clear()
+		hub.net_by_demon_kill(PID)
+	assert_eq(fo.paid, cap, "paid for the demons that rose, no more")
+	assert_gt(Economy.get_scrip(PID), s0, "and it paid")

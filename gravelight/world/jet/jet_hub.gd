@@ -68,14 +68,29 @@ func any_flight() -> bool:
 	return false
 
 
-## The host's (or solo's) start of a flight.
+## The host's (or solo's) start of a flight. On a client (a use that ran there) the start is asked of the host.
 func start(p: Player, airframe: Node3D) -> void:
 	if p == null or airframe == null:
 		return
 	if Net.is_client():
-		return   # (a client's use is the host's to run; it hears net_start)
+		if Net.session != null and p.is_local:
+			Net.session.request_call(self, &"net_by_start", [String(get_parent().get_path_to(airframe))])
+		return
 	Net.mirror(self, &"net_start", [p.player_id, String(get_parent().get_path_to(airframe))])
 	_start_here(p, airframe)
+
+
+## Client -> host: player `pid` wants to fly the airframe at `airframe_path` (validated here: a flyable airframe that
+## no flight holds, the crew done, the player able to fly).
+func net_by_start(pid: int, airframe_path: String) -> void:
+	var af: Node3D = get_parent().get_node_or_null(NodePath(airframe_path)) as Node3D
+	var p: Player = player_by_id(get_tree(), pid)
+	if af == null or p == null or not JetFlight.can_fly(p, af):
+		return
+	if af.has_method(&"is_flyable") and not bool(af.call(&"is_flyable")):
+		return
+	GameState.set_flag(&"ho229_flown", true)
+	start(p, af)
 
 
 func net_start(pid: int, airframe_path: String) -> void:
@@ -97,26 +112,34 @@ func _start_here(p: Player, airframe: Node3D) -> void:
 		get_parent().add_child(f)
 		flights[p.player_id] = f
 		airframe.visible = false
+		if airframe.has_method(&"set_solid"):
+			airframe.call(&"set_solid", false)
 
 
-## The pilot's machine: its flight is over. `landed_xf` (on a landing) is where the jet stopped.
-func local_ended(pid: int, airframe: Node3D, landed: bool, landed_xf: Transform3D) -> void:
+## The pilot's machine: its flight is over (landed: `landed_xf` is where the jet stopped; `turnaround`: the crew's
+## refuel follows, not after a climb-out before the roll). Every end reaches the host, which mirrors it.
+func local_ended(pid: int, airframe: Node3D, landed: bool, landed_xf: Transform3D, turnaround: bool = true) -> void:
 	flights.erase(pid)
 	if Net.is_client() and Net.session != null:
-		Net.session.request_call(self, &"net_by_end", [landed, landed_xf])
+		Net.session.request_call(self, &"net_by_end", [landed, landed_xf, turnaround])
 		return
-	_host_end(pid, airframe, landed, landed_xf)
+	_host_end(pid, airframe, landed, landed_xf, turnaround)
 
 
-func net_by_end(pid: int, landed: bool, landed_xf: Variant) -> void:
+## Client pilot -> host: their flight is over. The host draws the end on its own machine too (its airframe shown,
+## moved to where the jet stopped), starts the crew's turnaround and mirrors the end to the other clients.
+func net_by_end(pid: int, landed: bool, landed_xf: Variant, turnaround: bool = true) -> void:
 	var f: Variant = flights.get(pid, null)
-	var af: Node3D = (f as JetFollower).airframe if f is JetFollower and is_instance_valid(f) else null
-	_end_here(pid)
-	_host_end(pid, af, landed, landed_xf as Transform3D if landed_xf is Transform3D else Transform3D())
+	if not (f is JetFollower and is_instance_valid(f)):
+		return   # (no flight of theirs here: nothing to end)
+	var af: Node3D = (f as JetFollower).airframe
+	var xf: Transform3D = landed_xf as Transform3D if landed_xf is Transform3D else Transform3D()
+	net_end(pid, landed, xf)
+	_host_end(pid, af, landed, xf, turnaround)
 
 
-func _host_end(pid: int, airframe: Node3D, landed: bool, landed_xf: Transform3D) -> void:
-	if airframe != null:
+func _host_end(pid: int, airframe: Node3D, landed: bool, landed_xf: Transform3D, turnaround: bool = true) -> void:
+	if airframe != null and turnaround:
 		set_turnaround(airframe, float(GLData.table("jet").get("turnaround_s", 20.0)))
 	Net.mirror(self, &"net_end", [pid, landed, landed_xf])
 
@@ -127,8 +150,13 @@ func net_end(pid: int, landed: bool, landed_xf: Transform3D) -> void:
 		var af: Node3D = (f as JetFollower).airframe
 		if af != null and is_instance_valid(af):
 			af.visible = true
+			if af.has_method(&"set_solid"):
+				af.call(&"set_solid", true)
 			if landed:
-				af.global_transform = landed_xf
+				if af.has_method(&"jet_returned"):
+					af.call(&"jet_returned", landed_xf)
+				else:
+					af.global_transform = landed_xf
 	_end_here(pid)
 
 
@@ -139,17 +167,40 @@ func _end_here(pid: int) -> void:
 		(f as JetFollower).queue_free()
 
 
-## A client pilot shot a demon down: the host pays (one per DEMON_GAP_S per player).
+## Client pilot -> host: a demon wave rose round their jet. The host lets the flight be paid for that many (at most a
+## wave's size, no sooner than half the wave gap after the last).
+func net_by_wave(pid: int, count: int) -> void:
+	var f: Variant = flights.get(pid, null)
+	if not (f is JetFollower and is_instance_valid(f)):
+		return
+	var fo: JetFollower = f
+	var dc: Dictionary = GLData.table("jet").get("demons", {})
+	var now: float = Time.get_ticks_msec() / 1000.0
+	if now < fo.last_wave_at + float(dc.get("gap_s", 18.0)) * 0.5:
+		return
+	fo.last_wave_at = now
+	fo.allowed += clampi(count, 0, JetRules.wave_size(RoundManager.current_round, dc))
+
+
+## Client pilot -> host: they shot a demon down. Paid only while their flight is live here, never more than the
+## demons their waves brought, and one per DEMON_GAP_S.
 func net_by_demon_kill(pid: int) -> void:
+	var f: Variant = flights.get(pid, null)
+	if not (f is JetFollower and is_instance_valid(f)):
+		return
+	var fo: JetFollower = f
+	if fo.paid >= fo.allowed:
+		return
 	var now: float = Time.get_ticks_msec() / 1000.0
 	if now < float(_paid_at.get(pid, -INF)) + DEMON_GAP_S:
 		return
 	_paid_at[pid] = now
+	fo.paid += 1
 	Economy.award(pid, int((GLData.table("jet").get("demons", {}) as Dictionary).get("scrip", 120)))
 
 
 func net_callable() -> Array:
-	return ["net_by_end", "net_by_demon_kill"]
+	return ["net_by_start", "net_by_end", "net_by_wave", "net_by_demon_kill"]
 
 
 static func player_by_id(tree: SceneTree, pid: int) -> Player:
@@ -165,6 +216,9 @@ static func player_by_id(tree: SceneTree, pid: int) -> Player:
 class JetFollower extends Node3D:
 	var pilot: Player = null
 	var airframe: Node3D = null
+	var allowed: int = 0                 # host: demons this flight's waves brought (net_by_wave)
+	var paid: int = 0                    # host: demon kills paid for this flight
+	var last_wave_at: float = -INF
 	var _model: Node3D = null
 	var _prev: Vector3 = Vector3.INF
 	var _fwd: Vector3 = Vector3.FORWARD
@@ -172,6 +226,7 @@ class JetFollower extends Node3D:
 	var _cockpit: Vector3 = Vector3(0.0, 1.05, -1.4)
 
 	func _ready() -> void:
+		add_to_group(&"jet_flights")
 		var fl: Dictionary = GLData.table("jet").get("flight", {})
 		var c: Array = fl.get("cockpit", [0.0, 1.05, -1.4])
 		_cockpit = Vector3(float(c[0]), float(c[1]), float(c[2]))
