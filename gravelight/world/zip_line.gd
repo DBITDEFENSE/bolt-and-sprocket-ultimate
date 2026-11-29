@@ -24,6 +24,9 @@ extends Interactable
 ## is set down on the tower deck under the anchor (found by a ray when first needed). Only while the deck's zone is
 ## open, so the line never skips a paid door the other way either. Jump on the line (either way, after the hang has
 ## settled) lets go with the trolley's speed and a small hop: a drop into a trick shot (Player.zip_release).
+## T-294 (the owner: "make it so the player can go up or down ziplines to the watch tower"): the prompts say which way
+## ("ride the zip line down to ..." / "up to the watchtower"); the foot's use box covers the post too, and says why
+## while the deck is shut ("top_locked_text").
 
 const MOUNT_S: float = 0.4        # to the bar, turning down the line
 const LAND_S: float = 0.3         # the drop off the bar at the post
@@ -54,6 +57,7 @@ const LET_GO_AFTER: float = 0.25  # seconds of hang before a jump lets go
 @export var zone: StringName = &""              # usable only once this zone is open ("" = always), T-268
 @export var locked_text: String = "The trolley is chained"
 @export var up_target: String = "up to the tower"   # T-292: the foot's prompt
+@export var top_locked_text: String = "The winch is locked: the tower is not open yet"   # T-294: the foot while the deck is shut
 
 var rides: int = 0                              # the smokes count these
 var _busy: Dictionary = {}                      # player id -> the ride's state (see ride)
@@ -509,6 +513,7 @@ static func spawn_all(root: Node3D, map_id: StringName) -> Array[ZipLine]:
 		z.zone = StringName(str(row.get("zone", "")))
 		z.locked_text = str(row.get("locked_text", "The trolley is chained"))
 		z.up_target = str(row.get("up_target", "up to the tower"))
+		z.top_locked_text = str(row.get("top_locked_text", z.top_locked_text))
 		z.position = ClimbLink._v3(row.get("pos", [0, 0, 0]))
 		z.rotation.y = deg_to_rad(float(row.get("yaw", 0.0)))
 		holder.add_child(z)

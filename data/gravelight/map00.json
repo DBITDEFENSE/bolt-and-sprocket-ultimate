@@ -184,7 +184,9 @@
       "speed": 9.0,
       "hang": 2.7,
       "sag": 0.45,
-      "target": "across the yard to the hitching rail",
+      "target": "down to the hitching rail in the yard",
+      "up_target": "up to the watchtower",
+      "top_locked_text": "The winch is locked: the Carters' Yard is not open",
       "_doc": "T-229 the yard's zip line; T-230: hang 2.7 = the rider's feet under the cable with the arms up (the bar is 0.56 under it). T-268: one of three from the top platform's roof posts; this one stays inside the Carters' Yard, landing between the cart and the trough, 7 m from the horse's rail: always usable (24.6 m, 27 degrees)"
     },
     {
@@ -208,7 +210,9 @@
       "speed": 9.0,
       "hang": 2.7,
       "sag": 0.45,
-      "target": "north to the passage behind the inn",
+      "target": "down to the passage behind the inn",
+      "up_target": "up to the watchtower",
+      "top_locked_text": "The winch is locked: the Carters' Yard is not open",
       "zone": "GROUNDS",
       "locked_text": "The trolley is chained: the grounds are not open",
       "_doc": "T-268: north past the stable's west wall, over the yard's fence, down into the passage between the inn and the stable. The landing is on the grounds, so the line is chained until the grounds are open (the yard's gate or the front door): a zip line never skips a paid door (25.5 m, 26 degrees)"
@@ -234,7 +238,9 @@
       "speed": 9.0,
       "hang": 2.7,
       "sag": 0.45,
-      "target": "over the fence to the bank road",
+      "target": "down over the fence to the bank road",
+      "up_target": "up to the watchtower",
+      "top_locked_text": "The winch is locked: the Carters' Yard is not open",
       "zone": "GROUNDS",
       "locked_text": "The trolley is chained: the grounds are not open",
       "_doc": "T-268: south-west over the yard's fences to the road by the savings bank's shed. On the grounds: chained until they are open (24.6 m, 27 degrees)"
