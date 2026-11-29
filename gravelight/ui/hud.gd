@@ -19,6 +19,7 @@ var _scrip_anchor: Control
 var _ammo_label: Label
 var _weapon_label: Label
 var _nade_label: Label
+var _rocket_label: Label   # T-294: Rocket Man's rocket jump (charges, the key, the recharge)
 var _prompt: Label
 var _hold_bar: ProgressBar
 var _crosshair: Crosshair
@@ -209,7 +210,9 @@ func _ready() -> void:
 	_weapon_label = _label(_br, "", MenuKit.size("hud_weapon"), PAPER, MenuKit.type_font())
 	_ammo_label = _label(_br, "", MenuKit.size("hud_ammo"), PAPER, MenuKit.font("mono_bold"))
 	_nade_label = _label(_br, "", MenuKit.size("hud_nade"), PAPER, MenuKit.mono_font())
-	for l: Label in [_scrip_label, _weapon_label, _ammo_label, _nade_label]:
+	_rocket_label = _label(_br, "", MenuKit.size("hud_nade"), Color(1.0, 0.68, 0.36), MenuKit.mono_font())
+	_rocket_label.visible = false
+	for l: Label in [_scrip_label, _weapon_label, _ammo_label, _nade_label, _rocket_label]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	# center
 	_scope = ScopeOverlay.new()
@@ -352,6 +355,9 @@ func _process(delta: float) -> void:
 	if cook >= 0.0 and GameState.has_trait(&"peg"):
 		nades = "COOK %.1f   %s" % [cook, nades]
 	_nade_label.text = nades
+	var rj: String = RocketJump.hud_text(player.rj_charges, player.rj_max, player.rj_cd, GLSettings.using_pad)
+	_rocket_label.visible = rj != ""
+	_rocket_label.text = rj
 	# prompt
 	_denied_t = maxf(0.0, _denied_t - delta)
 	_prompt.text = player.prompt_text

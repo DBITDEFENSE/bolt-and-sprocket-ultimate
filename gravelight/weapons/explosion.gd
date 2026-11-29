@@ -36,7 +36,8 @@ static func detonate(ctx: Node3D, pos: Vector3, cfg: Dictionary, by_player: int,
 			continue
 		if p.has_explosive_immunity():
 			PerkManager.blast_heal(p, pos, radius)   # Blastproof II: the blast heals instead (T-075)
-			PerkManager.blast_jump(p, pos, by_player)   # Rocket Man: your own blast at your feet throws you clear (T-276)
+			if not bool(cfg.get("no_blast_jump", false)):   # (T-294: the rocket jump's own take-off is the throw)
+				PerkManager.blast_jump(p, pos, by_player)   # Rocket Man: your own blast at your feet throws you clear (T-276)
 			continue
 		var pd: float = pos.distance_to(p.global_position + Vector3.UP)
 		if pd <= float(cfg.get("self_near_m", 3.0)):
