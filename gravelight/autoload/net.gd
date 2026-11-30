@@ -22,6 +22,8 @@ extends Node
 ## match for everyone with "The host left the match." (no host migration).
 
 signal roster_changed
+## UPDATE 22 (T-305): the set of After-Action summaries changed (a peer's arrived).
+signal summaries_changed
 signal joined
 signal join_failed(reason: String)
 signal disconnected(reason: String)
@@ -84,6 +86,8 @@ var session: NetMatch = null
 var match_seed: int = 0
 var map_scene: String = ""
 var in_match: bool = false
+## UPDATE 22 (T-305): pid -> that peer's trimmed After-Action summary (AfterAction.trim_summary); cleared when a match starts.
+var summaries: Dictionary = {}
 var last_error: String = ""
 ## True while a client applies something the host sent (a puppet call must not be forwarded back).
 var applying: bool = false
@@ -534,6 +538,7 @@ func return_to_lobby() -> void:
 
 
 func _begin_match(scene: String, seed_value: int, campaign: bool = false) -> void:
+	summaries = {}
 	map_scene = scene
 	match_seed = seed_value
 	in_match = true
@@ -561,6 +566,7 @@ func _begin_match(scene: String, seed_value: int, campaign: bool = false) -> voi
 
 
 func _to_lobby() -> void:
+	summaries = {}
 	in_match = false
 	rejoining = false
 	if is_host():
@@ -777,6 +783,47 @@ func send_medal(pid: int, medal_id: String) -> void:
 	if replicating():
 		_rpc_medal.rpc(pid, medal_id)
 	ProfileSave.receive_medal(pid, medal_id)
+
+
+## UPDATE 22 (T-305): this peer's own After-Action summary (ProfileSave.last_summary), trimmed. A client sends it to the
+## host (which shares the set); the host stores and shares it; offline it just fills the local set.
+func send_summary(summary: Dictionary) -> void:
+	var clean: Dictionary = AfterAction.trim_summary(summary)
+	if is_client():
+		_rpc_summary.rpc_id(1, clean)
+		return
+	summaries[local_pid] = clean
+	summaries_changed.emit()
+	if replicating():
+		_rpc_summaries.rpc(summaries)
+
+
+## Host: a peer's summary (size-capped, then trimmed), stored under its pid and shared with everyone.
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_summary(d: Dictionary) -> void:
+	if not is_host() or not in_match:
+		return
+	var pid: int = _sender_pid()
+	if not roster.has(pid) or is_bot_pid(pid):
+		return
+	if JSON.stringify(d).length() > int(AfterAction.cfg().get("summary_max_bytes", 8192)):
+		return
+	summaries[pid] = AfterAction.trim_summary(d)
+	summaries_changed.emit()
+	_rpc_summaries.rpc(summaries)
+
+
+## Client: the host's shared set of summaries (trimmed again here; the screen trusts the numbers, as rank is trusted).
+@rpc("authority", "call_remote", "reliable")
+func _rpc_summaries(set: Dictionary) -> void:
+	if not _from_host():
+		return
+	var clean: Dictionary = AfterAction.trim_set(set)
+	var mine: Variant = summaries.get(local_pid, null)
+	summaries = clean
+	if mine != null and not summaries.has(local_pid):
+		summaries[local_pid] = mine
+	summaries_changed.emit()
 
 
 func _on_connection_failed() -> void:
