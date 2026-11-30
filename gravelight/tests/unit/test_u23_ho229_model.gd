@@ -345,3 +345,53 @@ func test_the_airframe_wears_the_model() -> void:
 	var hood: Node3D = (fm as Ho229Model).part("Canopy_Hood")
 	assert_true(hood.transform.is_equal_approx(hood.get_meta(&"ho_rest")), "the copy's canopy at its true rest (not the parked jet's open pose)")
 	assert_true(fm.has_method(&"set_pose") and fm.has_method(&"set_instruments"), "the contract the flight calls")
+
+
+func test_wing_damage_draws_with_the_value() -> void:
+	if not _need():
+		return
+	_m.set_state(&"flying")
+	assert_eq(_m.damage_patches_shown(), Vector2i.ZERO, "a sound airframe")
+	_m.set_pose({"dmg": {"wing_r": 0.6}})
+	assert_eq(_m.damage_patches_shown(), Vector2i(0, 2), "0.6 on the right wing: two sections shot away there")
+	assert_not_null((_m.part("WingOuter_R") as GeometryInstance3D).material_overlay, "bullet holes and scorch")
+	_m.set_pose({"dmg": {"wing_l": 1.0}})
+	assert_eq(_m.damage_patches_shown(), Vector2i(3, 2), "and the left wing at 1.0: all three")
+	var lod1: Node3D = _m.part("Dmg_L_1").find_child("Dmg_L_1_LOD1", true, false) as Node3D
+	assert_not_null(lod1, "a darker patch for the far view")
+	assert_gt((lod1 as GeometryInstance3D).visibility_range_begin, 10.0, "drawn only from LOD1's range")
+	_m.set_pose({"dmg": {"wing_l": 0.0, "wing_r": 0.0}})
+	assert_eq(_m.damage_patches_shown(), Vector2i.ZERO, "repaired")
+	assert_null((_m.part("Airframe") as GeometryInstance3D).material_overlay, "no overlay left")
+
+
+func test_the_pilot_rides_in_flight_and_hides_from_the_cockpit_view() -> void:
+	if not _need():
+		return
+	var pl: Node3D = _m.part("Pilot")
+	assert_not_null(pl, "the pilot figure")
+	_m.set_state(&"parked")
+	assert_false(pl.visible, "nobody sits in the parked jet")
+	_m.set_state(&"flying")
+	assert_true(pl.visible, "in flight he sits there (seen from the chase camera)")
+	var cam: Camera3D = Camera3D.new()
+	add_child_autofree(cam)
+	cam.global_position = _m.part("Eye").global_position
+	cam.make_current()
+	_m.advance(0.016)
+	assert_false(pl.visible, "the cockpit view does not look out through his head")
+	cam.global_position += Vector3(0, 4, 15)
+	_m.advance(0.016)
+	assert_true(pl.visible)
+
+
+func test_the_intakes_are_closed_cowls() -> void:
+	if not _need():
+		return
+	# no chrome hoop of the engine hangs ahead of the wing: the lip is the airframe's cowl, the fan sits deep inside
+	var air: Node3D = _m.part("Airframe")
+	var cowl_front: float = WorldArt.local_aabb(air).position.z
+	var eng: AABB = WorldArt.local_aabb(_m.part("engine_l"))
+	assert_gt(eng.position.z + _m.part("engine_l").position.z, cowl_front + 0.2, "the engine starts well inside the cowl")
+	var fan: Node3D = _m.part("Fan_L")
+	assert_gt(fan.position.z, cowl_front + 0.3, "the fan is deep in the duct")

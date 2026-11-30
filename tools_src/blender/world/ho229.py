@@ -58,6 +58,8 @@ INTERIOR = W.paint("3a3c39")  # the cockpit's dark grey
 FRAME = W.paint("4a523f")     # the canopy frame (the top colour)
 COWL_TOP = W.paint("55604a")
 COWL_UNDER = W.paint("8b989f")
+DUCT = W.paint("1c1d1b")
+GLASS_INNER = "ho229_glass_inner"   # (Ho229Model's fresnel shader: the pilot sees they are behind glass)
 STEEL = "mats_steel"
 DARK = "mats_char"
 CHROME = "mats_chrome_worn"
@@ -546,6 +548,18 @@ def skin_build(level):
         faces = cut(bm, poly_planes(ell), 1, bbox_of(ell))
         extract(bm, faces).free()
         COCKPIT_POLY.extend(ell)
+        # the ducts: the leading edge's skin inside each intake's cowl goes (else it shows down the intake)
+        for sd in (-1.0, 1.0):
+            ex = sd * S.ENGINE_X
+            ey = S.mid_y(ex) - 0.05
+            zl = S.le_z(ex) - 0.16
+            inside = []
+            for f in bm.faces:
+                c = f.calc_center_median()
+                if c.z < zl + 0.9 and ((c.x - ex) / (0.38 * 1.06)) ** 2 + ((c.y - ey) / (0.38 * 0.86)) ** 2 < 1.0:
+                    inside.append(f)
+            if inside:
+                bmesh.ops.delete(bm, geom=inside, context="FACES")
     # split off the outer panels
     outer = {}
     ls = _side(bm)
@@ -610,43 +624,54 @@ def hinge_axis(h0, h1, aft_up=True):
 # ================================================================== pieces of the airframe
 
 def intake_cowl(node, s, level=0):
-    """The intake's short cowl ahead of the leading edge (skin paint) and its dark duct closed by a back wall."""
+    """The intake: one solid cowl rolled from the duct inside, round a thick lip, back over the outside into the wing
+    root (no gap between lip and skin), the duct dark down to the fan's face, a dark wall behind the fan. Plain paint
+    outside (the atlas's planform projection would smear down the cowl's sides): the top colour above, the
+    underside's below; worn bare metal on the lip; the duct dark."""
     x = s * S.ENGINE_X
     y = S.mid_y(x) - 0.05
     zl = S.le_z(x) - 0.16
-    prof = [(0.39, 0.0), (0.41, 0.08), (0.43, 0.22), (0.45, 0.5)] if level == 0 else [(0.39, 0.0), (0.45, 0.5)]
+    # the profile (radius, depth behind the lip's front) from deep in the duct, round the lip, back along the outside
+    full = [(0.300, 0.66), (0.310, 0.45), (0.322, 0.22), (0.335, 0.07), (0.350, 0.012), (0.372, -0.012), (0.398, -0.006),
+            (0.418, 0.03), (0.436, 0.12), (0.452, 0.3), (0.468, 0.55), (0.48, 0.85)]
+    lite = [(0.305, 0.6), (0.33, 0.1), (0.372, -0.012), (0.42, 0.04), (0.455, 0.35), (0.48, 0.85)]
+    tiny = [(0.33, 0.3), (0.37, -0.01), (0.44, 0.1), (0.48, 0.8)]
+    prof = full if level == 0 else (lite if level == 1 else tiny)
+    lip_lo, lip_hi = 0.335, 0.418
+    segs = {0: 32, 1: 14, 2: 8}[level]
+    sx, sy = 1.06, 0.86
     tmp = bmesh.new()
     rings = []
-    segs = 28 if level == 0 else 12
     for (r, d) in prof:
-        ring = []
-        for k in range(segs):
-            a = math.tau * k / segs
-            ring.append(tmp.verts.new((x + math.cos(a) * r * 1.06, y + math.sin(a) * r * 0.86, zl + d)))
-        rings.append(ring)
-    for i in range(len(rings) - 1):
+        rings.append([tmp.verts.new((x + math.cos(math.tau * k / segs) * r * sx, y + math.sin(math.tau * k / segs) * r * sy, zl + d))
+                      for k in range(segs)])
+    kinds = {}
+    for i in range(len(prof) - 1):
+        (r0, d0), (r1, d1) = prof[i], prof[i + 1]
+        nr, nd = (d1 - d0), -(r1 - r0)        # the profile's outward normal in (radius, depth)
+        rm = 0.5 * (r0 + r1)
+        kind = "duct" if rm < lip_lo else ("lip" if rm <= lip_hi else "out")
         for k in range(segs):
             k1 = (k + 1) % segs
-            tmp.faces.new((rings[i][k], rings[i][k1], rings[i + 1][k1], rings[i + 1][k]))
-    tmp.normal_update()
-    for f in tmp.faces:      # outward from the intake's axis
-        c = f.calc_center_median()
-        if f.normal.dot(Vector((c.x - x, c.y - y, 0.0))) < 0:
-            f.normal_flip()
-    # (plain paint: the atlas's planform projection would smear down the cowl's sides) the top colour above, the
-    # underside's below
-    lo = bmesh.new()
-    lo_faces = [f for f in tmp.faces if f.calc_center_median().y <= y]
-    nb = extract(tmp, lo_faces) if lo_faces else None
+            f = tmp.faces.new((rings[i][k], rings[i][k1], rings[i + 1][k1], rings[i + 1][k]))
+            c = f.calc_center_median()
+            radial = Vector((c.x - x, c.y - y, 0.0))
+            radial = radial.normalized() if radial.length > 1e-6 else Vector((1.0, 0.0, 0.0))
+            want = radial * nr + Vector((0.0, 0.0, 1.0)) * nd
+            f.normal_update()
+            if f.normal.dot(want) < 0:
+                f.normal_flip()
+            kinds[f] = (kind, c.y <= y)
+    groups = {"duct": [], "lip": [], "top": [], "under": []}
+    for f, (kind, low) in kinds.items():
+        groups[kind if kind != "out" else ("under" if low else "top")].append(f)
+    mats = {"duct": DUCT, "lip": ("mats_steel" if level == 0 else COWL_TOP), "top": COWL_TOP, "under": COWL_UNDER}
+    for g in ("duct", "lip", "under"):
+        if groups[g]:
+            node.add(extract(tmp, groups[g]), mats[g], True)
     node.add(tmp, COWL_TOP, True)
-    if nb is not None:
-        node.add(nb, COWL_UNDER, True)
-    lo.free()
-    if level == 1:
-        return
-    # the duct's dark lining and its back wall (what you see down the intake with the engine out)
-    W.cyl(node, (x, y, zl + 0.32), 0.335, 0.64, DARK, axis="z", segs=24, caps=False)
-    W.cyl(node, (x, y, zl + 0.66), 0.34, 0.02, DARK, axis="z", segs=24)
+    # the wall behind the fan (seen down the intake with the engine out)
+    W.cyl(node, (x, y, zl + prof[0][1] + 0.01), prof[0][0] * 1.02, 0.02, DUCT, axis="z", segs=segs, smooth=False)
 
 
 def blister(node, s, upper, level=0):
@@ -949,18 +974,31 @@ def canopy(level, node):
     for f in tmp.faces:      # outward from the bubble's middle
         if f.normal.dot(f.calc_center_median() - cen) < 0:
             f.normal_flip()
+    if level == 0:
+        inner = Node("Canopy_Inner", tuple(node.xf.translation), (1.0, 0.0, 0.0), parent=node)
+        ib = tmp.copy()
+        for f in ib.faces:
+            f.normal_flip()
+        inner.add(ib, GLASS_INNER, True)
     node.add(tmp, GLASS if level == 0 else W.glass("6d8290"), True)
     if level != 0:
         return
-    # the frame: the foot rail, a front and a rear hoop, the spine
+    # the frame: the foot rail; the windscreen's front frame (two slim posts up the bubble from the front corners to a
+    # crossbar above the pilot's line of sight, so the middle of the view stays clear); the rear hoop and the spine
     foot = [canopy_dome_pt(math.sin(a), math.cos(a), 0.0) for a in [math.tau * k / 40 for k in range(41)]]
-    W.tube(node, foot, 0.028, FRAME, segs=6, caps=False)
-    for zf in (-0.62, 0.35):
-        xm = math.sqrt(max(0.0, 1.0 - zf * zf))
-        hoop = [canopy_dome_pt(xm * u, zf, 0.008) for u in [-1.0 + 2.0 * k / 16 for k in range(17)]]
-        W.tube(node, hoop, 0.014, FRAME, segs=6, caps=True)
+    W.tube(node, foot, 0.022, FRAME, segs=6, caps=False)
+    for sd in (-1.0, 1.0):
+        a = math.pi + sd * 0.62
+        post = [canopy_dome_pt(math.sin(a) * r, math.cos(a) * r, 0.006) for r in [1.0 - 0.58 * k / 8 for k in range(9)]]
+        W.tube(node, post, 0.011, FRAME, segs=6, caps=True)
+    bar = [canopy_dome_pt(math.sin(a) * 0.42, math.cos(a) * 0.42, 0.006) for a in [math.pi - 0.62 + 1.24 * k / 8 for k in range(9)]]
+    W.tube(node, bar, 0.011, FRAME, segs=6, caps=True)
+    zf = 0.35
+    xm = math.sqrt(max(0.0, 1.0 - zf * zf))
+    hoop = [canopy_dome_pt(xm * u, zf, 0.008) for u in [-1.0 + 2.0 * k / 16 for k in range(17)]]
+    W.tube(node, hoop, 0.013, FRAME, segs=6, caps=True)
     spine = [canopy_dome_pt(0.0, zf, 0.008) for zf in [0.35 + 0.65 * k / 6 for k in range(7)]]
-    W.tube(node, spine, 0.016, FRAME, segs=6, caps=True)
+    W.tube(node, spine, 0.014, FRAME, segs=6, caps=True)
     # the handle and the hinge lugs at the back
     W.box(node, (0.42, S.SILL_Y + 0.02, -1.4), (0.47, S.SILL_Y + 0.05, -1.2), BLACK, 0.008)
 
@@ -975,25 +1013,27 @@ def engine(node, s, level):
     zl = S.le_z(x) - 0.17
     ze = S.te_z(x) + 0.12
     if level == 2:
-        W.torus(node, (x, y, zl), 0.37, 0.05, STEEL, axis="z", segs=10, rsegs=4)
         W.cyl(node, (x, y, ze - 0.1), 0.29, 0.4, DARK, axis="z", segs=8)
         return
     seg = 32 if level == 0 else 14
-    W.torus(node, (x, y, zl), 0.375, 0.05 if level == 0 else 0.055, CHROME, axis="z", segs=seg, rsegs=8 if level == 0 else 4)
+    # the compressor casing's front flange, deep in the cowl's duct just behind the fan (the cowl's lip is the
+    # airframe's: no ring hangs in front of the wing)
+    W.torus(node, (x, y, S.le_z(x) + 0.36), 0.25, 0.014, CHROME, axis="z", segs=seg, rsegs=6 if level == 0 else 4)
+    W.cyl(node, (x, y, S.le_z(x) + 0.37), 0.255, 0.01, DUCT, axis="z", segs=seg)     # the compressor's dark face
     W.cyl(node, (x, y, ze - 0.22), 0.3, 0.55, DARK, axis="z", r2=0.27, segs=seg)
     W.cyl(node, (x, y, ze + 0.02), 0.28, 0.06, CHROME, axis="z", segs=seg)
     if level == 1:
         W.cyl(node, (x, y, ze), 0.1, 0.3, CHROME, axis="z", r2=0.03, segs=8)
         return
     length = (ze - 0.4) - (zl + 0.6)
-    W.cyl(node, (x, y, (zl + 0.6 + ze - 0.4) * 0.5), 0.36, length, STEEL, axis="z", segs=24)
+    W.cyl(node, (x, y, (zl + 0.6 + ze - 0.4) * 0.5), 0.36, length, STEEL, axis="z", segs=18)
     for k in range(6):
         zz = zl + 0.75 + k * length / 5.0
-        W.torus(node, (x, y, zz), 0.37, 0.022, CHROME, axis="z", segs=24, rsegs=5)
+        W.torus(node, (x, y, zz), 0.37, 0.022, CHROME, axis="z", segs=18, rsegs=4)
     W.obox(node, (x, y - 0.38, zl + 0.6 + length * 0.4), (0.3, 0.14, 0.9), STEEL, bevel=0.03)
     W.obox(node, (x + 0.3 * s, y + 0.1, zl + 0.6 + length * 0.55), (0.12, 0.16, 0.7), BLACK, bevel=0.02)
     W.tube(node, [(x - 0.25, y + 0.28, zl + 0.9), (x - 0.32, y + 0.2, zl + 1.6), (x - 0.3, y + 0.12, zl + 2.6)], 0.018, "mats_copper", segs=6)
-    W.cyl(node, (x, y, zl + 0.55), 0.355, 0.12, STEEL, axis="z", segs=24)
+    W.cyl(node, (x, y, zl + 0.55), 0.355, 0.12, STEEL, axis="z", segs=24, caps=False)
     # the nozzle's bullet (the adjustable cone)
     W.cyl(node, (x, y, ze - 0.05), 0.13, 0.42, CHROME, axis="z", r2=0.035, segs=14)
 
@@ -1001,15 +1041,15 @@ def engine(node, s, level):
 def fan(node, s):
     x = s * S.ENGINE_X
     y = S.mid_y(x) - 0.05
-    z = S.le_z(x) + 0.12
-    W.cyl(node, (x, y, z - 0.12), 0.11, 0.26, CHROME, axis="z", r2=0.02, segs=16)
-    W.cyl(node, (x, y, z + 0.02), 0.13, 0.06, STEEL, axis="z", segs=16)
+    z = S.le_z(x) + 0.3      # deep in the duct (the duct's narrowest is 0.27 m tall there)
+    W.cyl(node, (x, y, z - 0.1), 0.095, 0.22, CHROME, axis="z", r2=0.02, segs=16)
+    W.cyl(node, (x, y, z + 0.02), 0.11, 0.06, STEEL, axis="z", segs=16)
     for k in range(14):
         a = 360.0 * k / 14
         ar = math.radians(a)
-        cx = x + math.cos(ar) * 0.22
-        cy = y + math.sin(ar) * 0.22
-        W.obox(node, (cx, cy, z + 0.02), (0.012, 0.19, 0.07), STEEL, rot=(0.0, 0.0, a - 90.0), bevel=0.0)
+        cx = x + math.cos(ar) * 0.172
+        cy = y + math.sin(ar) * 0.172
+        W.obox(node, (cx, cy, z + 0.02), (0.01, 0.14, 0.06), STEEL, rot=(0.0, 0.0, a - 90.0), bevel=0.0)
 
 
 # ================================================================== the gear
@@ -1134,6 +1174,108 @@ def bay_parts(air, name, bm_piece, data):
     return doors
 
 
+
+# ================================================================== battle damage, the pilot
+
+# where the wings show their wounds (starboard; mirrored to port): (x, z, radius); the third lies on the outer panel
+DMG_SPOTS = [(3.3, 0.25, 0.36), (4.7, 1.15, 0.3), (6.05, 0.95, 0.26)]
+HOLE = W.paint("141412")
+TORN = W.paint("3f4636")
+
+
+def _on_top(x, z, lift):
+    return Vector((x, S.upper_y(x, z) + lift, z))
+
+
+def damage_patch(node, cx, cz, R, seed, level=0):
+    """A shot-away section of the top skin: the dark hole, its splintered plywood rim, the ribs and the spar across it,
+    a few torn flaps of skin bent up round the edge (LOD1: a dark patch)."""
+    tmp = bmesh.new()
+    n = 14 if level == 0 else 8
+    pts = []
+    for k in range(n):
+        a = math.tau * k / n
+        r = R * ((0.55 + 0.45 * W._hash01(seed, k, "r")) if level == 0 else 0.9)
+        pts.append((cx + math.cos(a) * r * 1.3, cz + math.sin(a) * r))
+    c = tmp.verts.new(_on_top(cx, cz, 0.007 if level == 0 else 0.012))
+    ring = [tmp.verts.new(_on_top(x, z, 0.007 if level == 0 else 0.012)) for (x, z) in pts]
+    for k in range(n):
+        tmp.faces.new((c, ring[(k + 1) % n], ring[k]))
+    for f in tmp.faces:
+        f.normal_update()
+        if f.normal.y < 0:
+            f.normal_flip()
+    node.add(tmp, HOLE if level == 0 else W.paint("23251f"), False)
+    if level != 0:
+        return
+    # the splintered rim (a ring of bare plywood just outside the hole)
+    rim = bmesh.new()
+    ri = [rim.verts.new(_on_top(x, z, 0.009)) for (x, z) in pts]
+    ro = [rim.verts.new(_on_top(cx + (x - cx) * 1.12, cz + (z - cz) * 1.12, 0.006)) for (x, z) in pts]
+    for k in range(n):
+        k1 = (k + 1) % n
+        rim.faces.new((ri[k], ri[k1], ro[k1], ro[k]))
+    for f in rim.faces:
+        f.normal_update()
+        if f.normal.y < 0:
+            f.normal_flip()
+    node.add(rim, W.paint("5a4630"), False)      # the torn plywood, darkened
+    # the ribs (chordwise) and the spar (spanwise) seen through it, a little below the skin's line
+    for dx in (-0.45, 0.4):
+        x = cx + dx * R * 1.3
+        a, b = _on_top(x, cz - R * 0.6, 0.012), _on_top(x, cz + R * 0.6, 0.012)
+        W.strut(node, a, b, 0.024, PLY, round_=False)
+    W.strut(node, _on_top(cx - R * 0.85, cz + R * 0.1, 0.014), _on_top(cx + R * 0.85, cz + R * 0.1, 0.014), 0.03, PLY, round_=False)
+    # torn flaps of skin bent up round the edge
+    for k in range(0, n, 3):
+        (x0, z0), (x1, z1) = pts[k], pts[(k + 1) % n]
+        mx, mz = 0.5 * (x0 + x1), 0.5 * (z0 + z1)
+        ox, oz = (mx - cx), (mz - cz)
+        L = math.hypot(ox, oz)
+        ox, oz = ox / L, oz / L
+        tip = _on_top(mx - ox * 0.07, mz - oz * 0.07, 0.05 + 0.03 * abs(math.sin(k + seed)))
+        fl = bmesh.new()
+        v = [fl.verts.new(_on_top(x0, z0, 0.01)), fl.verts.new(_on_top(x1, z1, 0.01)), fl.verts.new(tip)]
+        fl.faces.new(v)
+        fl.faces.new(list(reversed([fl.verts.new(q.co + Vector((0, -0.004, 0))) for q in v])))
+        node.add(fl, TORN, False)
+
+
+def damage(air, outer_nodes):
+    for s in (-1.0, 1.0):
+        sn = "R" if s > 0 else "L"
+        for i, (x, z, R) in enumerate(DMG_SPOTS):
+            xx = s * x
+            par = outer_nodes[s] if x > S.OUTER_SPLIT else air
+            d = Node("Dmg_%s_%d" % (sn, i + 1), (xx, S.upper_y(xx, z), z), parent=par)
+            damage_patch(d, xx, z, R, i * 3 + (1 if s > 0 else 2))
+            d1 = Node("Dmg_%s_%d_LOD1" % (sn, i + 1), (xx, S.upper_y(xx, z), z), parent=d)
+            damage_patch(d1, xx, z, R * 1.1, 0, level=1)
+
+
+def pilot(air):
+    """The pilot, seated (seen from the chase camera; Ho229Model hides him in the cockpit view): a leather flying
+    helmet with goggles pushed up, the head, a jacket over the shoulders, the arms to the stick and the throttle."""
+    pl = Node("Pilot", (0.0, 1.72, -0.98), parent=air)
+    jacket = "lib_leather__2c2620"
+    W.obox(pl, (0.0, 1.96, -0.9), (0.38, 0.44, 0.24), jacket, rot=(-8.0, 0.0, 0.0), bevel=0.04, segs=1)
+    W.cyl(pl, (0.0, 2.16, -0.94), 0.085, 0.46, jacket, axis="x", segs=10)
+    W.cyl(pl, (0.0, 2.26, -0.98), 0.055, 0.1, W.paint("8f7360"), segs=10)
+    W.sphere(pl, (0.0, 2.39, -1.03), (0.17, 0.2, 0.19), W.paint("a5826a"), segs=10, rings=6)
+    W.sphere(pl, (0.0, 2.43, -1.0), (0.205, 0.2, 0.225), "lib_leather__3a2c20", segs=14, rings=7)
+    W.box(pl, (-0.1, 2.33, -0.93), (0.1, 2.37, -0.88), "lib_leather__3a2c20", 0.01)
+    for sx in (-0.045, 0.045):
+        W.cyl(pl, (sx, 2.5, -1.1), 0.03, 0.025, "mats_chrome", axis="z", segs=10)
+        W.cyl(pl, (sx, 2.5, -1.115), 0.024, 0.006, GLASS, axis="z", segs=10)
+    W.torus(pl, (0.0, 2.49, -1.0), 0.105, 0.008, W.paint("2a2420"), rot=(0.0, 0.0, 0.0), segs=12, rsegs=3)
+    W.box(pl, (-0.17, 1.66, -1.18), (0.17, 1.75, -0.86), W.paint("3b3d36"), 0.03)      # the thighs on the seat
+    for sx, hand in ((0.2, (0.02, 1.78, -1.43)), (-0.2, (-0.32, 1.8, -1.33))):
+        elbow = (sx * 0.85, 1.9, -1.2)
+        W.strut(pl, (sx, 2.14, -0.96), elbow, 0.09, jacket, segs=6)
+        W.strut(pl, elbow, hand, 0.075, jacket, segs=6)
+        W.sphere(pl, hand, 0.06, W.paint("3a2f26"), segs=6, rings=4)
+
+
 # ================================================================== the jacks, the breaks
 
 def jacks(node):
@@ -1181,6 +1323,9 @@ def lod_skin(air, outer_nodes, level):
     bm, outer, _ = skin_build(level)
     n = Node("Airframe_LOD%d" % level, parent=air)
     n.add_skin(bm)
+    if level == 2:
+        for s in (-1.0, 1.0):
+            intake_cowl(n, s, 2)
     if level == 1:
         for s in (-1.0, 1.0):
             intake_cowl(n, s, 1)
@@ -1239,6 +1384,9 @@ def build():
     racks(air)
     cockpit_surround(air)
     cockpit(air)
+    # battle damage (shown by Ho229Model from dmg.wing_l / wing_r) and the pilot (shown in flight)
+    damage(air, outer_nodes)
+    pilot(air)
     # the far versions of the skin
     lod_skin(air, outer_nodes, 1)
     lod_skin(air, outer_nodes, 2)

@@ -39,10 +39,10 @@ def hexc(s):
     return np.array([int(s[i:i + 2], 16) / 255.0 for i in (0, 2, 4)], dtype=np.float32)
 
 
-DARK = hexc("3f4636")      # the splinter's dark grey-green
-LIGHT = hexc("5a614a")     # its lighter tone
+DARK = hexc("2b2c22")      # the splinter: a dark green-brown
+LIGHT = hexc("404a3b")     # the ground colour: a worn grey-green
 UNDER = hexc("8b989f")     # light blue-grey below
-PRIMER = hexc("86573a")    # red-brown primer on replaced panels
+PRIMER = hexc("6a4532")    # dull red-brown primer on a replaced panel
 PLY = hexc("9c7c54")       # bare plywood
 PLY_DARK = hexc("5e4429")
 METAL = hexc("8e9193")     # bare steel / dural
@@ -233,7 +233,7 @@ def skin_half(upper):
         n = 34
         sx = rng.uniform(-8.8, 8.8, n)
         sz = rng.uniform(-3.8, 3.6, n) * 0.55   # cells stretched along the span
-        tone = rng.random(n) > 0.5
+        tone = rng.random(n) > 0.4    # (True = the grey-green ground: about 60 %)
         best = np.full((H, W), 1e9, dtype=np.float32)
         par = np.zeros((H, W), dtype=bool)
         for i in range(n):
@@ -246,9 +246,9 @@ def skin_half(upper):
     else:
         base = np.broadcast_to(UNDER, (H, W, 3)).copy()
     # sun-faded and dirty, low frequency
-    base *= (0.93 + 0.12 * big)[..., None]
+    base *= (0.9 + 0.1 * big)[..., None]
     base *= (0.97 + 0.05 * mid)[..., None]
-    rough = 0.6 + 0.12 * mid + 0.06 * fine
+    rough = 0.7 + 0.1 * mid + 0.05 * fine     # late-war paint is matte
     metallic = np.zeros((H, W), dtype=np.float32)
     height = np.zeros((H, W), dtype=np.float32)
 
@@ -282,7 +282,7 @@ def skin_half(upper):
 
     # ---- replaced panels in primer, the torn plywood patch near the port tip (top)
     if upper:
-        for (x0, x1, z0, z1) in ((3.6, 4.5, -0.65, 0.05), (-1.65, -1.2, 0.3, 0.95), (5.85, 6.5, 0.9, 1.4)):
+        for (x0, x1, z0, z1) in ((3.78, 4.32, -0.58, -0.12),):
             m = ((X > x0) & (X < x1) & (Z > z0) & (Z < z1)).astype(np.float32)
             m = blur(m, 0.6)
             base = base * (1 - m[..., None]) + (PRIMER * (0.9 + 0.15 * mid[..., None])) * m[..., None]

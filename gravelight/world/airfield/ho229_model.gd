@@ -45,6 +45,8 @@ const DEFAULT_CFG: Dictionary = {
 	"gauges": {"ias_max_kmh": 1000.0, "ias_deg": [-160.0, 160.0], "alt_m_per_turn": 1000.0, "alt_km_per_turn": 10000.0,
 		"turn_deg": 40.0, "slip_deg": 26.0, "fuel_deg": [-120.0, 120.0], "rpm_deg": [-150.0, 150.0], "rpm_scale": 0.9},
 	"parked": {"snow": 0.2, "canopy": 1.0},
+	"damage": {"patch_at": [0.3, 0.55, 0.8], "holes": 0.45},
+	"pilot": {"show": true, "hide_within_m": 0.6},
 	"fx": {"haze_from": 0.3, "flame_from": 0.86, "start_smoke_s": 3.0, "dust_speed": 4.0, "vapour_from": 0.05},
 	"wreck": {"drop": 0.95, "pitch_deg": -5.0, "roll_deg": 6.0, "tip_offset": [2.6, -1.62, 3.6], "tip_rot_deg": [0.0, 34.0, -8.0],
 		"fire_s": 40.0, "elevon_deg": [14.0, -20.0, 9.0, -6.0]},
@@ -74,6 +76,9 @@ var _tilt: Transform3D = Transform3D.IDENTITY
 var _forced_lod: int = -1
 var _overlay_snow: ShaderMaterial
 var _overlay_char: ShaderMaterial
+var _overlay_dmg: ShaderMaterial
+## Show the seated pilot in flight (hidden whenever the current camera sits at the Eye: the cockpit view).
+var show_pilot: bool = true
 var _ready_done: bool = false
 
 
@@ -88,6 +93,8 @@ func _ready() -> void:
 	_collect()
 	apply_lod_ranges(self, cfg)
 	_reticle_mat()
+	_glass_mat()
+	show_pilot = bool((cfg["pilot"] as Dictionary).get("show", true))
 	_ready_done = true
 	_apply()
 	set_state(state)
@@ -124,7 +131,8 @@ func _collect() -> void:
 		"DragRudder_D_R", "Door_N_L", "Door_N_R", "Door_M_LO", "Door_M_LI", "Door_M_RI", "Door_M_RO", "NoseLeg", "NoseSteer",
 		"NoseWheel", "MainLeg_L", "MainLeg_R", "MainWheel_L", "MainWheel_R", "Canopy_Hood", "Stick", "Throttle_L",
 		"Throttle_R", "Fan_L", "Fan_R", "Airframe", "WingOuter_R", "WingOuter_L", "engine_l", "engine_r", "canopy",
-		"Break_R_stub", "Break_R_tip", "Reticle", "Cockpit"])
+		"Break_R_stub", "Break_R_tip", "Reticle", "Cockpit", "Pilot", "Canopy_Inner", "Eye",
+		"Dmg_L_1", "Dmg_L_2", "Dmg_L_3", "Dmg_R_1", "Dmg_R_2", "Dmg_R_3"])
 	for nm: String in names:
 		var n: Node3D = find_child(nm, true, false) as Node3D
 		if n == null:
@@ -157,6 +165,7 @@ func set_pose(p: Dictionary) -> void:
 				var d: Dictionary = (_raw["dmg"] as Dictionary).duplicate()
 				d.merge(p[k] as Dictionary, true)
 				_raw["dmg"] = d
+				_damage_changed()
 			_:
 				if _tgt.has(key):
 					var lo: float = -1.0 if key in ["pitch", "roll", "yaw", "nosewheel"] else 0.0
@@ -195,6 +204,8 @@ func set_state(s: StringName) -> void:
 			set_snow(0.0)
 			_wreck_pose(false)
 	_reticle_vis()
+	_damage_changed()
+	_pilot_vis()
 	settle()
 	set_process(true)
 
@@ -209,15 +220,84 @@ func set_snow(amount: float) -> void:
 	if _overlay_snow != null:
 		_overlay_snow.set_shader_parameter(&"amount", snow)
 		_overlay_snow.set_shader_parameter(&"origin", _origin())
-	if state == &"wreck":
+	_apply_overlays()
+
+
+## The skin's overlay: snow when there is snow, else the battle damage when a wing is hit, else none (the wreck's char
+## is _wreck_pose's).
+func _apply_overlays() -> void:
+	if state == &"wreck" or not _ready_done:
 		return
 	var air: Node = _n.get("Airframe")
 	if air == null:
 		return
+	var use: Material = null
+	if snow > 0.001:
+		use = _overlay_snow
+	elif _wing_dmg() != Vector2.ZERO:
+		if _overlay_dmg == null:
+			_overlay_dmg = _overlay(DAMAGE_SHADER)
+		var wd: Vector2 = _wing_dmg()
+		_overlay_dmg.set_shader_parameter(&"dmg_l", wd.x * float((cfg["damage"] as Dictionary).get("holes", 0.45)) / 0.45)
+		_overlay_dmg.set_shader_parameter(&"dmg_r", wd.y * float((cfg["damage"] as Dictionary).get("holes", 0.45)) / 0.45)
+		_overlay_dmg.set_shader_parameter(&"model_inv", _model_inv())
+		use = _overlay_dmg
 	for mi: MeshInstance3D in WorldArt.meshes(air):
-		if mi.get_parent() != null and (mi.name.begins_with("Break_") or _under(mi, "Cockpit")):
+		var nm: String = String(mi.name)
+		if nm.begins_with("Break_") or nm.begins_with("Dmg_") or nm == "Canopy_Inner" or _under(mi, "Cockpit") or _under(mi, "Pilot"):
 			continue
-		mi.material_overlay = _overlay_snow if snow > 0.001 else null
+		mi.material_overlay = use
+
+
+## dmg.wing_l / wing_r (0..1).
+func _wing_dmg() -> Vector2:
+	var d: Dictionary = _raw.get("dmg", {})
+	return Vector2(clampf(float(d.get("wing_l", 0.0)), 0.0, 1.0), clampf(float(d.get("wing_r", 0.0)), 0.0, 1.0))
+
+
+func _model_inv() -> Transform3D:
+	return global_transform.affine_inverse() if is_inside_tree() else transform.affine_inverse()
+
+
+## The wings' wounds: the shot-away sections (Dmg_<side>_<n>, more as the value grows past damage.patch_at) and the
+## bullet holes and scorch of the overlay. The wreck shows them all.
+func _damage_changed() -> void:
+	if not _ready_done:
+		return
+	var wd: Vector2 = _wing_dmg() if state != &"wreck" else Vector2.ONE
+	var at: Array = (cfg["damage"] as Dictionary).get("patch_at", [0.3, 0.55, 0.8])
+	for i: int in 3:
+		for sd: String in ["L", "R"]:
+			var n: Node3D = _n.get("Dmg_%s_%d" % [sd, i + 1])
+			if n != null:
+				n.visible = (wd.x if sd == "L" else wd.y) >= float(at[mini(i, at.size() - 1)])
+	_apply_overlays()
+
+
+## Wing damage drawn now (tests): how many shot-away sections show per side.
+func damage_patches_shown() -> Vector2i:
+	var out: Vector2i = Vector2i.ZERO
+	for i: int in 3:
+		var l: Node3D = _n.get("Dmg_L_%d" % (i + 1))
+		var r: Node3D = _n.get("Dmg_R_%d" % (i + 1))
+		if l != null and l.visible:
+			out.x += 1
+		if r != null and r.visible:
+			out.y += 1
+	return out
+
+
+func _pilot_vis() -> void:
+	var p: Node3D = _n.get("Pilot")
+	if p == null:
+		return
+	var on: bool = state == &"flying" and show_pilot
+	if on and is_inside_tree():
+		var cam: Camera3D = get_viewport().get_camera_3d()
+		var eye: Node3D = _n.get("Eye")
+		if cam != null and eye != null and cam.global_position.distance_to(eye.global_position) < float((cfg["pilot"] as Dictionary).get("hide_within_m", 0.6)):
+			on = false
+	p.visible = on
 
 
 ## Jumps every eased value to its target (captures, a freshly placed jet).
@@ -252,6 +332,9 @@ func advance(dt: float) -> void:
 	if bool(_raw.get("on_ground", false)) and float(_cur["gear"]) > 0.9:
 		_wheel_rot -= float(_raw.get("speed", 0.0)) / 0.3 * dt
 	_apply()
+	if _overlay_dmg != null and snow <= 0.001 and _wing_dmg() != Vector2.ZERO:
+		_overlay_dmg.set_shader_parameter(&"model_inv", _model_inv())
+	_pilot_vis()
 	var fx_on: bool = _effects(dt)
 	if not moving and not fx_on and sp == Vector2.ZERO and (float(_raw.get("speed", 0.0)) < 0.1 or not bool(_raw.get("on_ground", false))):
 		set_process(false)
@@ -405,6 +488,15 @@ static func apply_lod_ranges(root: Node, c: Dictionary = {}, forced: int = -1) -
 		mi.visibility_range_begin_margin = bm
 		mi.visibility_range_end = e
 		mi.visibility_range_end_margin = em
+
+
+## A part node shown on its own (Ho229Part's pickup, no Ho229Model on it): its LOD ranges, the canopy's inner sheen
+## shell hidden (it needs this script's shader).
+static func prepare_part(p: Node3D) -> void:
+	apply_lod_ranges(p)
+	var g: Node3D = p.find_child("Canopy_Inner", true, false) as Node3D
+	if g != null:
+		g.visible = false
 
 
 static func _under(n: Node, ancestor: String) -> bool:
@@ -755,6 +847,64 @@ void fragment() {
 }
 """
 
+const DAMAGE_SHADER: String = """shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_back;
+uniform float dmg_l = 0.0;
+uniform float dmg_r = 0.0;
+uniform mat4 model_inv = mat4(1.0);
+varying vec3 mpos;
+float h21(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float vnoise(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y);
+}
+void vertex() { mpos = (model_inv * (MODEL_MATRIX * vec4(VERTEX, 1.0))).xyz; }
+void fragment() {
+	float d = (mpos.x < 0.0 ? dmg_l : dmg_r) * smoothstep(1.5, 2.1, abs(mpos.x));
+	if (d <= 0.001) { discard; }
+	vec2 g = mpos.xz / 0.2;
+	vec2 cell = floor(g);
+	vec2 f = fract(g) - 0.5;
+	float h = h21(cell + 3.7);
+	vec2 off = vec2(h21(cell + 17.3), h21(cell + 41.7)) - 0.5;
+	float r = 0.06 + 0.07 * h21(cell + 5.1);
+	float dist = length(f - off * 0.5);
+	float burst = smoothstep(0.35, 0.75, vnoise(mpos.xz * 0.9 + 7.0));
+	float hit = step(h, d * 0.5 * burst);
+	float hole = hit * (1.0 - smoothstep(r * 0.65, r, dist));
+	float ring = hit * clamp((1.0 - smoothstep(r, r * 1.45, dist)) - hole, 0.0, 1.0);
+	float n = vnoise(mpos.xz * 1.2) * 0.6 + vnoise(mpos.xz * 4.3) * 0.4;
+	float scorch = d * smoothstep(0.66 - d * 0.22, 0.88, n);
+	vec3 col = vec3(0.08, 0.072, 0.06);
+	col = mix(col, vec3(0.3, 0.25, 0.18), clamp(ring * 1.5, 0.0, 1.0));
+	col = mix(col, vec3(0.012), hole);
+	ALBEDO = col;
+	ROUGHNESS = 0.9;
+	ALPHA = clamp(max(max(hole, ring * 0.7), scorch * 0.6), 0.0, 1.0);
+}
+"""
+
+const GLASS_SHADER: String = """shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_back, shadows_disabled;
+uniform vec3 tint = vec3(0.6, 0.66, 0.72);
+varying vec3 lpos;
+float h21(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float vnoise(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y);
+}
+void vertex() { lpos = VERTEX; }
+void fragment() {
+	float fr = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 4.0);
+	float lines = smoothstep(0.488, 0.497, abs(fract(dot(lpos, vec3(37.0, 11.0, 23.0))) - 0.5));
+	float lines2 = smoothstep(0.49, 0.498, abs(fract(dot(lpos, vec3(-19.0, 29.0, 31.0))) - 0.5));
+	float patchy = smoothstep(0.66, 0.85, vnoise(lpos.xz * 7.0 + lpos.y * 3.0));
+	float smear = smoothstep(0.5, 1.0, vnoise(lpos.xz * 2.2)) * 0.5;
+	float near = 1.0 - smoothstep(0.6, 1.6, length(VERTEX));   // scratches and smears only up close (the pilot's view)
+	ALBEDO = tint * (fr * (0.05 + 0.15 * near) + ((lines + lines2) * patchy * 0.04 + smear * 0.01) * near + 0.003 * near);
+}
+"""
+
 const CHAR_SHADER: String = """shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_back;
 uniform float amount = 1.0;
@@ -865,6 +1015,15 @@ func _reticle_mat() -> void:
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	r.material_override = m
 	r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## The canopy's inner shell: a faint fresnel sheen and a few scratches (additive): the pilot sees the glass.
+func _glass_mat() -> void:
+	var g: MeshInstance3D = _n.get("Canopy_Inner") as MeshInstance3D
+	if g == null:
+		return
+	g.material_override = _overlay(GLASS_SHADER)
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _reticle_vis() -> void:

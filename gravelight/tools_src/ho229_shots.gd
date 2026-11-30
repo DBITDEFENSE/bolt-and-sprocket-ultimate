@@ -245,6 +245,12 @@ func _studio_set() -> void:
 			_look(Vector3(0.0, -14.0, 1.0), Vector3(0, 1.4, 0.9), 50.0)
 			await _shoot("studio_under_" + lit[0])
 			_ground.visible = true
+	if _day and _want("studio_intake"):
+		_light(true)
+		_look(Vector3(3.6, 1.9, -6.2), Vector3(1.05, 1.35, -3.3), 40.0)
+		await _shoot("studio_intake_close_day")
+		_look(Vector3(0.6, 1.45, -5.6), Vector3(1.05, 1.38, -3.0), 30.0)
+		await _shoot("studio_intake_down_the_duct_day")
 	if _night and _want("studio_night_worklight"):
 		_light(false)
 		_lamp.visible = true
@@ -252,6 +258,8 @@ func _studio_set() -> void:
 		await _shoot("studio_night_worklight")
 		_look(Vector3(2.4, 2.6, -4.6), Vector3(0, 1.8, -1.2), 45.0)
 		await _shoot("studio_night_worklight_cockpit")
+		_look(Vector3(3.6, 1.9, -6.2), Vector3(1.05, 1.35, -3.3), 40.0)
+		await _shoot("studio_night_worklight_intake")
 		_lamp.visible = false
 	_light(true)
 	# ---- the parked states
@@ -327,7 +335,20 @@ func _studio_set() -> void:
 			_light(false)
 			await _shoot("studio_state_damaged_smoke_fire_night")
 			_light(true)
-			_pose({"dmg": {"engine_l": 0, "engine_r": 0, "fuel_leak": false}, "spool_l": 0.0, "spool_r": 0.0}, false)
+			# the wings shot up: the port wing at 0.5, the starboard at 1.0 (dmg.wing_l / wing_r)
+			_pose({"dmg": {"engine_l": 0, "engine_r": 0, "fuel_leak": false, "wing_l": 0.5, "wing_r": 1.0}}, false)
+			await get_tree().create_timer(0.6).timeout
+			_look(Vector3(0.0, 13.0, 9.0), Vector3(0.0, 5.0, 0.6), 55.0)
+			await _shoot("studio_state_wing_damage_day")
+			_look(Vector3(7.5, 7.6, 3.5), Vector3(4.6, 5.6, 0.8), 50.0)
+			await _shoot("studio_state_wing_damage_close")
+			_look(Vector3(0.0, 60.0, 90.0), Vector3(0.0, 5.0, 0.6), 9.0)
+			await _shoot("studio_state_wing_damage_far_lod1", 0.8)
+			_light(false)
+			_look(Vector3(0.0, 13.0, 9.0), Vector3(0.0, 5.0, 0.6), 55.0)
+			await _shoot("studio_state_wing_damage_night")
+			_light(true)
+			_pose({"dmg": {"wing_l": 0.0, "wing_r": 0.0}, "spool_l": 0.0, "spool_r": 0.0}, false)
 			await get_tree().create_timer(1.0).timeout
 			# a cold start: the spools rise from zero
 			_pose({"spool_l": 0.3, "spool_r": 0.3}, false)
@@ -550,6 +571,33 @@ func _map_set() -> void:
 			_cam.look_at_from_position(xf * (v2[1] as Vector3), xf * (v2[2] as Vector3), Vector3.UP)
 			_cam.make_current()
 			await _shoot("map_hangar1_lamp_%s_night" % v2[0], 1.0)
+		lamp.queue_free()
+	# out on the runway's threshold under the map's own sky (the flight's copy, gear down, engines idling): the honest
+	# daylight look of the paint, not the studio's
+	if _want("map_apron"):
+		var fm: Node3D = jet.build_flight_model()
+		if fm != null:
+			map.add_child(fm)
+			fm.global_transform = jet.flight_start_transform()
+			if fm.has_method("set_pose"):
+				fm.call("set_pose", {"gear": 1.0, "on_ground": true, "spool_l": 0.25, "spool_r": 0.25})
+				fm.call("settle")
+			var fxf: Transform3D = fm.global_transform
+			var aviews: Array = [["front_quarter", Vector3(-8.5, 2.4, -10.5), Vector3(0.0, 1.3, 0.0), 55.0],
+				["rear_quarter", Vector3(9.0, 3.2, 10.0), Vector3(0.0, 1.3, 0.5), 55.0],
+				["side_high", Vector3(14.0, 8.0, 3.0), Vector3(0.0, 1.2, 0.0), 55.0]]
+			for lit2: Array in [["day", 12.0], ["night", 0.0]]:
+				if (lit2[0] == "day" and not _day) or (lit2[0] == "night" and not _night):
+					continue
+				if dc != null:
+					dc.hold_hour(float(lit2[1]))
+				await get_tree().create_timer(2.5).timeout
+				for av: Array in aviews:
+					_cam.fov = float(av[3])
+					_cam.look_at_from_position(fxf * (av[1] as Vector3), fxf * (av[2] as Vector3), Vector3.UP)
+					_cam.make_current()
+					await _shoot("map_apron_%s_%s" % [av[0], lit2[0]], 1.0)
+			fm.queue_free()
 	map.queue_free()
 	await get_tree().process_frame
 
