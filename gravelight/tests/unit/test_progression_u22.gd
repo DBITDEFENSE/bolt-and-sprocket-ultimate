@@ -118,7 +118,7 @@ func test_practice_map_and_egg_mode_earn_nothing() -> void:
 	assert_true(ProfileSave.practice)
 	ProfileSave._on_enemy_killed(&"ganger", &"head", &"mp40", 1)
 	ProfileSave.receive_medal(ProfileSave.local_id(), "medal_carry")
-	ProfileSave.note_exfil("map00_crossroads")
+	ProfileSave.note_map_exfil("map00_crossroads")
 	ProfileSave.finish_match()
 	GLSettings.values[EggMode.SETTING] = "off"
 	assert_eq(int(ProfileSave.profile["xp"]), 0, "Easter Egg Mode: no XP")
@@ -391,7 +391,7 @@ func test_challenge_camo_unlocks_and_is_listed() -> void:
 
 func test_map_mastery_medals_and_card() -> void:
 	_start()
-	ProfileSave.note_exfil("map00_crossroads")
+	ProfileSave.note_map_exfil("map00_crossroads")
 	ProfileSave._u22_flag(&"seen_sherman", true)
 	ProfileSave._u22_flag(&"seen_air_raid", true)
 	ProfileSave._u22_flag(&"seen_sherman", false)

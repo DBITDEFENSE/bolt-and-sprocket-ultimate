@@ -1787,7 +1787,7 @@ func map_medal_earned(id: String) -> bool:
 
 
 ## The campaign exfil left `map_id` (ExfilPoint, every peer): its exfil map medal.
-func note_exfil(map_id: String) -> void:
+func note_map_exfil(map_id: String) -> void:
 	if practice or not _tracked() or not (map_mastery_cfg().get("maps", {}) as Dictionary).has(map_id):
 		return
 	_map_record(map_id)["exfil"] = true
