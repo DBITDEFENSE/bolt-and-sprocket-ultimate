@@ -350,23 +350,33 @@ func _process(_delta: float) -> void:
 	var eye: Vector3 = cam.global_position if cam != null else Vector3.ZERO
 	var ahead: float = Engine.get_physics_interpolation_fraction() / maxf(1.0, float(Engine.physics_ticks_per_second))
 	var n: int = mini(_pos.size(), MAX_ROUNDS)
-	var length_m: float = float(cc.get("tracer_m", 16.0))
-	var w0: float = float(cc.get("tracer_w", 0.06))
-	var wk: float = float(cc.get("tracer_w_per_m", 0.0016))
-	var gm: float = float(cc.get("tracer_glow_mult", 4.0))
+	var length_m: float = float(cc.get("tracer_m", 45.0))
+	var w0: float = float(cc.get("tracer_w", 0.03))
+	var wk: float = float(cc.get("tracer_w_per_m", 0.0025))
+	var gm: float = float(cc.get("tracer_glow_mult", 3.0))
+	var skip: float = float(cc.get("tracer_skip_m", 6.0))
 	var mv: float = muzzle_speed(cc)
 	for i: int in n:
 		var v: Vector3 = _vel[i]
 		var sp: float = v.length()
 		var dir: Vector3 = v / maxf(0.001, sp)
 		var head: Vector3 = _pos[i] + v * ahead
-		var l: float = minf(length_m, (_age[i] + ahead) * mv + 0.5)
-		var mid: Vector3 = head - dir * (l * 0.5)
-		var w: float = w0 + wk * eye.distance_to(mid)
+		var tail: Vector3 = head - dir * minf(length_m, (_age[i] + ahead) * mv + 0.5)
+		# the first metres in front of the camera are left out (a streak passing the lens would fill the gunsight view)
+		var de: float = eye.distance_to(tail)
+		if de < skip:
+			tail += dir * minf(skip - de, tail.distance_to(head))
+		var l: float = tail.distance_to(head)
+		var mid: Vector3 = (head + tail) * 0.5
+		# about the same width on screen near and far (wk radians), never under w0 metres
+		var w: float = maxf(w0, wk * eye.distance_to(mid))
+		if l < 0.05:
+			w = 0.0
+			l = 0.001
 		var up: Vector3 = Vector3.UP if absf(dir.y) < 0.98 else Vector3.RIGHT
 		var b: Basis = Basis.looking_at(dir, up)
 		_core.multimesh.set_instance_transform(i, Transform3D(b.scaled_local(Vector3(w, w, l)), mid))
-		_glow.multimesh.set_instance_transform(i, Transform3D(b.scaled_local(Vector3(w * gm, w * gm, l * 1.05)), mid))
+		_glow.multimesh.set_instance_transform(i, Transform3D(b.scaled_local(Vector3(w * gm, w * gm, l * 1.02)), mid))
 	_core.multimesh.visible_instance_count = n
 	_glow.multimesh.visible_instance_count = n
 	# the muzzle flashes, on the model where it is drawn this frame

@@ -5,7 +5,7 @@ extends Node
 ##   views       chase, cockpit, gunsight (held; skipped where the camera has no gunsight: the BEFORE run)
 ##   situations  cruise (85 m/s, 150 m over the grounds), turn (a hard pull toward an aim far off the nose, shot past
 ##               4.5 G: the vapour), dive (150 m/s nose down), takeoff (the roll on the strip), fire (the cannon held,
-##               tracers), strafe (a run on the Carters' Yard: the rounds' dust), and the damage states, chase only
+##               tracers), fireturn (firing through the hard turn), strafe (a run on the Carters' Yard: the rounds' dust), and the damage states, chase only
 ##               (engine smoke, fire, out; a torn wing; a fuel leak; skipped where the flight has no JetDamage)
 ##   light       day (DayCycle.hold_hour(12)) and night (0)
 ## Usage (off-screen, silent; one Godot at a time):
@@ -18,7 +18,7 @@ const DAMAGE: Array[String] = ["dmg_engine_smoke", "dmg_engine_fire", "dmg_engin
 
 var _out: String = "user://jet_feel_shots"
 var _views: PackedStringArray = ["chase", "cockpit", "gunsight"]
-var _sits: PackedStringArray = ["cruise", "turn", "dive", "takeoff", "fire", "strafe", "dmg_engine_smoke", "dmg_engine_fire", "dmg_engine_out", "dmg_wing", "dmg_leak"]
+var _sits: PackedStringArray = ["cruise", "turn", "dive", "takeoff", "fire", "fireturn", "strafe", "dmg_engine_smoke", "dmg_engine_fire", "dmg_engine_out", "dmg_wing", "dmg_leak"]
 var _day: bool = true
 var _night: bool = true
 var _map: Node3D
@@ -82,6 +82,14 @@ func _shoot(nm: String) -> void:
 	var gn: Variant = _f.get("_guns") if _alive() else null
 	if gn != null and is_instance_valid(gn):
 		guns = "  rounds %d in the air (%d fired, hits: %d ground %d dead %d demon)" % [gn.live(), gn.fired, gn.hits_ground, gn.hits_dead, gn.hits_demon]
+		if OS.get_cmdline_user_args().has("--debug-guns") and _f.hud != null:
+			print("[feel_shots]   howto %.1f s left, ticks %d, time_scale %.2f" % [float(_f.hud.get("_howto_t")), Engine.get_physics_frames(), Engine.time_scale])
+		if OS.get_cmdline_user_args().has("--debug-guns") and gn.get("_core") != null:
+			var mm: MultiMesh = (gn.get("_core") as MultiMeshInstance3D).multimesh
+			var cxf: Transform3D = get_viewport().get_camera_3d().global_transform
+			for k: int in mm.visible_instance_count:
+				var it: Transform3D = mm.get_instance_transform(k)
+				print("[feel_shots]   tracer %d at %s (camera frame), %.1f m long, %.2f wide" % [k, cxf.affine_inverse() * it.origin, it.basis.z.length(), it.basis.x.length()])
 	print("[feel_shots] shot %s  speed %.0f m/s  G %.1f  height %.0f m  aoa %.1f  fov %.1f%s" % [nm, float(r.get("speed", 0.0)), float(r.get("g", 0.0)), float(r.get("alt", 0.0)), float(r.get("aoa", 0.0)), get_viewport().get_camera_3d().fov, guns])
 
 
@@ -187,6 +195,8 @@ func _place(pos: Vector3, fwd: Vector3, speed: float, throttle: float) -> void:
 	if _f.has_method(&"repair_all"):
 		_f.call(&"repair_all")
 	_f.ammo = 360
+	if _f.hud != null:
+		_f.hud.show_howto("", 0.0)   # (the first flights' how-to would sit over every shot)
 	if _f.cam != null and _f.cam.has_method(&"snap"):
 		_f.cam.call(&"snap")
 
@@ -233,6 +243,13 @@ func _shot(sit: String, view: String, lit: String) -> void:
 			_place(Vector3(420, 180, 30), west, 85.0, 0.6)
 			await _fly(1.2, func() -> Dictionary: return _pilot.cruise(west, 180.0, 85.0))
 			await _fly(0.45, func() -> Dictionary: return _pilot.cruise(west, 180.0, 85.0, {"fire": true}))
+		"fireturn":
+			# firing through a hard turn: the streams bend away behind the nose (what a deflection shot looks like)
+			_place(Vector3(380, 220, 120), west, 105.0, 1.0)
+			var aim2: Vector3 = Vector3(-0.2, 0.15, -1.0).normalized()
+			await _fly(0.4, func() -> Dictionary: return _pilot.cruise(west, 220.0, 105.0))
+			await _fly(1.2, func() -> Dictionary: return _pilot.toward(aim2, 1.0))
+			await _fly(0.5, func() -> Dictionary: return _pilot.toward(aim2, 1.0, {"fire": true}))
 		"strafe":
 			var tgt: Vector3 = Vector3(28.9, 0.0, 42.1)
 			var from: Vector3 = tgt + Vector3(330, 120, 0)
@@ -240,8 +257,11 @@ func _shot(sit: String, view: String, lit: String) -> void:
 			await _fly(1.6, func() -> Dictionary: return _pilot.toward(tgt - _f.s.pos, 0.3))
 			await _fly(0.6, func() -> Dictionary: return _pilot.toward(tgt - _f.s.pos, 0.3, {"fire": true}))
 		_:
+			# the damage states from the free look's front quarter (the chase orbited round to look back at the jet), so the
+			# trail behind it is in the frame (from straight behind a trail runs at the lens and reads as nothing)
 			_place(Vector3(400, 200, 60), west, 85.0, 0.7)
 			_damage(sit)
+			_f.look = Vector2(2.45, -0.22)
 			await _fly(2.5, func() -> Dictionary: return _pilot.cruise(west, 200.0, 85.0))
 	if not _alive():
 		print("[feel_shots] skip %s: the flight ended" % nm)
@@ -249,6 +269,7 @@ func _shot(sit: String, view: String, lit: String) -> void:
 	await _shoot(nm)
 	if sit.begins_with("dmg_") and _f.has_method(&"repair_all"):
 		_f.call(&"repair_all")
+	_f.look = Vector2.ZERO
 
 
 ## A damage state put on the flight for its shot (JetDamage.set_frac).
@@ -260,7 +281,7 @@ func _damage(sit: String) -> void:
 		"dmg_engine_smoke":
 			d.set_frac("engine_r", 0.5)
 		"dmg_engine_fire":
-			d.set_frac("engine_r", 0.2)
+			d.set_frac("engine_r", 0.29)   # (it burns at fire_dps: still alight when the shot is taken 2.5 s on)
 			d.burning[1] = true
 		"dmg_engine_out":
 			d.set_frac("engine_r", 0.0)
