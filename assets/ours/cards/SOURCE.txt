@@ -1,0 +1,10 @@
+Title: GRAVELIGHT Player Card art (UPDATE 22 section 2, T-301)
+Author: GRAVELIGHT project (generated in-house by tools/gen_card_art.py)
+Source: this repository (tools/gen_card_art.py; specs in data/gravelight/cosmetics/cards.json)
+License: Ours (original work, in-house)
+Credit line: none needed
+Format: bg/<id>.jpg 1000x200 (animated: bg/<id>_anim.jpg, 8 frames stacked), emblem/<id>.png 256x256 RGBA, portrait/<survivor>.png 256x256
+Downloaded: n/a (generated 2026-11-29)
+Files used: every file under assets/ours/cards/
+Game use: the Player Card (gravelight/ui/player_card.gd, PlayerCard): backgrounds, emblems, the favourite survivor's portrait
+Notes: portraits cropped from our own T-267 menu renders (docs/captures/t267/after/04_solo_character_<s>.jpg)
