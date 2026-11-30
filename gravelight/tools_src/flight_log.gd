@@ -60,6 +60,8 @@ func _physics_process(delta: float) -> void:
 	var b: Basis = f.s.basis.orthonormalized()
 	var sample: Array = sample_of(b, v, _prev_v, delta)
 	_prev_v = v
+	if f.phase == JetFlight.Phase.AIR:
+		sample = [f.s.aoa, f.s.slip, f.s.g_load]      # (T-331: the flight model's own measure; sample_of made the BEFORE log)
 	var g: float = float(sample[2])
 	var aoa: float = float(sample[0])
 	if f.phase == JetFlight.Phase.AIR:
@@ -88,6 +90,20 @@ static func sample_of(b: Basis, v: Vector3, prev_v: Vector3, dt: float) -> Array
 		var acc: Vector3 = (v - prev_v) / dt
 		g = (acc + Vector3.UP * 9.8).dot(b.y) / 9.8
 	return [aoa, slip, g]
+
+
+## Writes what there is and starts a new log at `new_path` ("" = stop writing).
+func restart(new_path: String) -> void:
+	save()
+	path = new_path
+	rows.clear()
+	marks.clear()
+	max_g = 0.0
+	min_g = 0.0
+	max_aoa = 0.0
+	_t = 0.0
+	_n = 0
+	_prev_v = Vector3.INF
 
 
 func save() -> void:

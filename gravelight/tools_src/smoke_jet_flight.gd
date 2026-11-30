@@ -1,35 +1,53 @@
 extends Node
-## T-295: the Ho 229 on real Map 0, flown by an autopilot through JetFlight.input_override (the stand-in airframe
-## until the airfield's Ho229Airframe merges; its strip is a raised slab the smoke lays west of the grounds where the
-## airfield will be). Checks: the map has a JetHub; JetFlight.begin seats the pilot with the jet's camera, HUD and the
-## how-to; the take-off roll and rotation; a climbing circuit inside the bounds; strafing the dead on the grounds with
-## the cannon; a bomb on a pack (the pilot's kills); a Nachtmahr wave and a dogfight (they hit the jet, the jet shoots
-## one down); the approach and landing on the strip (the airframe stands where it stopped, the pilot is out, the
-## ground crew's turnaround holds the next take-off).
+## T-295 / UPDATE 23 (T-331, T-332): the Ho 229 on real Map 0, flown by the scripted test pilot (JetTestPilot)
+## through JetFlight.input_override.
+##
+##   1  boarding: the map has a JetHub; the repaired airframe's Use seats the pilot with the jet's camera, HUD and
+##      how-to at the runway's threshold, the engines starting.
+##   2  the circuit in **mouse-aim** (the pilot only moves the aim and the throttle lever; the flight's instructor
+##      works the stick): take-off, climb to 150 m, a 180 degree turn, a second, a dive and pull-out, the approach from
+##      the east, the landing, the rollout. It never touches the ground or stalls on the way, the instructor never
+##      asks for more than its G limit or the critical angle of attack (the flight recorder's log), fuel burns, the
+##      gear comes up and goes down, the airframe stands in its hangar again and the crew's turnaround starts.
+##   3  the same circuit in **direct** mode: a scripted stick (pitch / roll / yaw fed in, no instructor in the flight).
+##   4  the weapons and the demons, with the jet placed for each: a strafing run, a bomb on a pack, a Nachtmahr wave
+##      and a dogfight, then a last landing.
+## With `-- --flight-log=<path>` the recorder (FlightLog) writes the mouse-aim circuit's log (speed, height, angle of
+## attack, G over time) to that CSV and the direct circuit's beside it (<path>.direct.csv). `-- --only=circuit`,
+## `direct` or `weapons` runs one part.
 ##   godot --headless --audio-driver Dummy --path . res://gravelight/tools_src/smoke_jet_flight.tscn
 
-const STRIP_C: Vector3 = Vector3(-105.0, 0.0, 30.0)
-const STRIP_LEN: float = 240.0
+const TICK: float = 1.0 / 60.0
 
 var _fails: PackedStringArray = []
 var _map: Node3D
 var _p: Player
-var _af: Node3D                 # the airfield's Ho229Airframe (the stand-in only when the map has none)
+var _af: Node3D
+var _hub: JetHub
 var _strip: Dictionary = {}
 var _ended: Array = []
 var _f: JetFlight
 var _y: float = 0.0
+var _dt: float = TICK
 var _killed_by: Array = []
 var _booms: Array = []
 var _log: FlightLog = null
+var _only: String = ""
 
 
 func _ready() -> void:
 	ProfileSave.path = "user://_qa_jet_flight_profile.json"
 	ProfileSave.profile = ProfileSave.new_profile()
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			_only = a.trim_prefix("--only=")      # circuit / direct / weapons: one part of the smoke
 	if FlightLog.arg_path() != "":
-		_log = FlightLog.attach(get_tree(), FlightLog.arg_path())   # (-- --flight-log=<path>: the flight recorder)
+		_log = FlightLog.attach(get_tree(), FlightLog.arg_path())
 	_run.call_deferred()
+
+
+func _physics_process(delta: float) -> void:
+	_dt = delta
 
 
 func _frames(n: int) -> void:
@@ -38,7 +56,7 @@ func _frames(n: int) -> void:
 
 
 func _check(cond: bool, what: String) -> void:
-	print("[jet] %-74s %s" % [what, "ok" if cond else "FAIL"])
+	print("[jet] %-78s %s" % [what, "ok" if cond else "FAIL"])
 	if not cond:
 		_fails.append(what)
 
@@ -51,64 +69,12 @@ func _on_boom(pos: Vector3, _r: float) -> void:
 	_booms.append(pos)
 
 
-## The strip: a slab over the open country's highest point under it (the country itself has no colliders).
-func _lay_strip() -> void:
-	var top: float = -INF
-	var x: float = STRIP_C.x - 20.0
-	while x <= STRIP_C.x + 20.0:
-		var z: float = STRIP_C.z - STRIP_LEN * 0.5 - 40.0
-		while z <= STRIP_C.z + STRIP_LEN * 0.5 + 40.0:
-			top = maxf(top, LandscapeTerrain.height(x, z))
-			z += 5.0
-		x += 5.0
-	_y = top + 0.3
-	var body: StaticBody3D = StaticBody3D.new()
-	var cs: CollisionShape3D = CollisionShape3D.new()
-	var bs: BoxShape3D = BoxShape3D.new()
-	bs.size = Vector3(40.0, 4.0, STRIP_LEN + 80.0)
-	cs.shape = bs
-	body.add_child(cs)
-	var mi: MeshInstance3D = MeshInstance3D.new()
-	var bm: BoxMesh = BoxMesh.new()
-	bm.size = bs.size
-	mi.mesh = bm
-	body.add_child(mi)
-	_map.add_child(body)
-	body.global_position = Vector3(STRIP_C.x, _y - 2.0, STRIP_C.z)
+func _alive() -> bool:
+	return is_instance_valid(_f) and _f.phase != JetFlight.Phase.DONE
 
 
-func _alt() -> float:
-	return _f.s.pos.y - _f.ground_at(_f.s.pos)
-
-
-## The autopilot's stick toward a world direction `want` (roll the lift onto it, then pull), throttle `thr`.
-func _steer_to(want: Vector3, thr: float, fire: bool = false) -> Dictionary:
-	var b: Basis = _f.s.basis
-	var local: Vector3 = b.inverse() * want.normalized()
-	var bank: float = JetRules.bank_angle(b)
-	if local.z < 0.0 and Vector2(local.x, local.y).length() < 0.34:
-		# within ~20 degrees of the nose: fine aim with the rudder and the elevator, the wings near level
-		return {"pitch": clampf(local.y * 7.0, -1.0, 1.0), "yaw": clampf(local.x * 7.0, -1.0, 1.0),
-			"roll": clampf(-bank * 1.5 + local.x * 1.5, -1.0, 1.0), "throttle": thr, "fire": fire}
-	var want_bank: float = clampf(atan2(local.x, maxf(0.2, local.y + 0.6)) * 1.2, -1.1, 1.1)
-	var roll: float = clampf((want_bank - bank) * 2.0, -1.0, 1.0)
-	var pitch: float = clampf(local.y * 2.5 + 0.35 * absf(sin(bank)) + (0.3 if local.z > 0.0 else 0.0), -0.8, 0.8)
-	return {"pitch": pitch, "roll": roll, "throttle": thr, "fire": fire}
-
-
-## Holds `alt` m over the ground on heading `head` (a flat unit vector).
-func _hold(alt: float, head: Vector3, thr: float = 0.6, fire: bool = false) -> Dictionary:
-	var want: Vector3 = head + Vector3.UP * clampf((alt - _alt()) * 0.03 - _f.s.velocity().y * 0.02, -0.5, 0.5)
-	return _steer_to(want, thr, fire)
-
-
-func _place_jet(pos: Vector3, fwd: Vector3, speed: float) -> void:
-	_f.phase = JetFlight.Phase.AIR
-	_f.s.on_ground = false
-	_f.s.pos = pos
-	_f.s.basis = Basis.looking_at(fwd.normalized(), Vector3.UP)
-	_f.s.speed = speed
-	_f.s.sink = 0.0
+func _flying() -> bool:
+	return is_instance_valid(_f) and _f.phase == JetFlight.Phase.AIR
 
 
 func _raise(at: Vector3) -> Zombie:
@@ -121,6 +87,40 @@ func _raise(at: Vector3) -> Zombie:
 	return null
 
 
+## Puts the flying jet at `pos` on the flight path `fwd` at `speed`, trimmed (gear and flaps up, the engines settled).
+func _place_jet(pos: Vector3, fwd: Vector3, speed: float, throttle: float = 0.6) -> void:
+	_f.phase = JetFlight.Phase.AIR
+	_f.chocked = false
+	_f.s.on_ground = false
+	_f.s.pos = pos
+	_f.s.basis = Basis.looking_at(fwd.normalized(), Vector3.UP)
+	_f.s.gear_down = false
+	_f.s.gear_pos = 0.0
+	_f.s.flap_detent = 0
+	_f.s.flap_pos = 0.0
+	FlightModel.trim_level(_f.s, speed, _f.fm)
+	_f.s.throttle = throttle
+	var n: float = _f.fm.idle_n + (1.0 - _f.fm.idle_n) * throttle
+	_f.s.eng_n = [n, n]
+	_f.aim_dir = fwd.normalized()
+
+
+func _board() -> bool:
+	_hub.set_turnaround(_af, 0.0)
+	await _frames(2)
+	_p.global_position = _af.global_position + _af.global_basis.x * -6.0 + Vector3.UP * 0.2
+	await _frames(3)
+	if _af is Ho229Airframe:
+		(_af as Ho229Airframe).interact(_p)
+	else:
+		JetFlight.begin(_p, _af)
+	await _frames(3)
+	_f = _p.carry as JetFlight
+	if _f != null:
+		_f.ended.connect(func(l: bool) -> void: _ended.append(l))
+	return _f != null
+
+
 func _run() -> void:
 	Campaign.reset()
 	_map = (load("res://gravelight/maps/map00_crossroads/map00.tscn") as PackedScene).instantiate() as Node3D
@@ -131,84 +131,240 @@ func _run() -> void:
 	GameState.god_mode = true
 	GLBus.enemy_killed.connect(_on_killed)
 	GLBus.explosion.connect(_on_boom)
-	var hub: JetHub = JetHub.find(get_tree())
-	_check(hub != null and hub.terrain, "Map 0 has a JetHub (its open country counts as ground)")
+	_hub = JetHub.find(get_tree())
+	_check(_hub != null and _hub.terrain, "Map 0 has a JetHub (its open country counts as ground)")
 	var real: Ho229Airframe = _map.get_node_or_null("Gameplay/Ho229") as Ho229Airframe
-	if real != null:
-		# the airfield's own Ho 229: the field open, all five parts fitted, its runway the strip
-		for zn: StringName in [&"GROUNDS", &"SCHNEISE", &"FLUGFELD", &"HALLE_EINS", &"HALLE_ZWEI"]:
-			GameState.open_zone(zn)
-		for pid: StringName in Ho229Airframe.PARTS:
-			real.install(pid, true)
-		await _frames(5)
-		_af = real
-		_strip = real.runway()
-		_y = (_strip["center"] as Vector3).y
-		_check(real.is_flyable() and not _strip.is_empty(), "the airfield's Ho 229 is repaired and has its runway (%.0f x %.0f m)" % [float(_strip["length"]), float(_strip["width"])])
-		_p.global_position = real.global_position + real.global_basis.x * -6.0 + Vector3.UP * 0.2
-	else:
-		_lay_strip()
-		var sb: JetStandIn = JetStandIn.new()
-		_map.add_child(sb)
-		sb.global_position = Vector3(STRIP_C.x, _y, STRIP_C.z + STRIP_LEN * 0.5 - 15.0)
-		sb.strip = {"center": Vector3(STRIP_C.x, _y, STRIP_C.z), "dir": Vector3(0, 0, -1), "length": STRIP_LEN, "width": 26.0}
-		_af = sb
-		_strip = sb.strip
-		_check(false, "the airfield's Ho 229 is on the map (flying the stand-in instead)")
-		_p.global_position = sb.global_position + Vector3(-8, 0.2, 0)
+	_check(real != null, "the airfield's Ho 229 is on the map")
+	if real == null or _hub == null:
+		_finish()
+		return
+	for zn: StringName in [&"GROUNDS", &"SCHNEISE", &"FLUGFELD", &"HALLE_EINS", &"HALLE_ZWEI"]:
+		GameState.open_zone(zn)
+	for pid: StringName in Ho229Airframe.PARTS:
+		real.install(pid, true)
 	await _frames(5)
-	# ---- board (the airframe's own use: interact, as the held Use ends in)
-	if _af is Ho229Airframe:
-		(_af as Ho229Airframe).interact(_p)
-	else:
-		JetFlight.begin(_p, _af)
-	await _frames(3)
-	_f = _p.carry as JetFlight
-	_check(_f != null, "JetFlight.begin seats the pilot in the jet")
+	_af = real
+	_strip = real.runway()
+	_y = (_strip["center"] as Vector3).y
+	_check(real.is_flyable() and not _strip.is_empty(), "the Ho 229 is repaired and has its runway (%.0f x %.0f m)" % [float(_strip["length"]), float(_strip["width"])])
+	# ---- 1: boarding
+	_check(await _board(), "the airframe's Use seats the pilot in the jet")
 	if _f == null:
 		_finish()
 		return
-	_check(hub.is_flying(_p.player_id), "the hub knows the flight")
+	_check(_hub.is_flying(_p.player_id), "the hub knows the flight")
 	_check(get_viewport().get_camera_3d() is JetCamera, "the jet's camera is the view")
 	_check(_f.hud != null and _f.hud.howto != "", "the HUD is up with the how-to on a first flight")
 	_check(not _af.visible, "the parked airframe gives way to the flying one")
-	_f.ended.connect(func(l: bool) -> void: _ended.append(l))
 	var sd: Vector3 = _strip["dir"]
 	_check(_f.s.pos.distance_to(_strip["center"] - sd * float(_strip["length"]) * 0.5) < 12.0, "the flight starts at the runway's threshold (%s)" % _f.s.pos)
-	# ---- take-off
-	var t: float = 0.0
-	var rot: float = float(GLData.table("jet")["flight"]["rotate_speed"])
-	while t < 20.0 and _f.phase == JetFlight.Phase.ROLL:
-		_f.input_override = {"throttle": 1.0, "pitch": 0.6 if _f.s.speed > rot + 1.0 else 0.0}
-		await _frames(1)
-		t += 1.0 / 60.0
-	_check(_f.phase == JetFlight.Phase.AIR, "the take-off roll lifts off past rotate speed (%.0f m/s after %.1f s)" % [_f.s.speed, t])
-	t = 0.0
-	while t < 12.0 and _alt() < 40.0 and _f.phase == JetFlight.Phase.AIR:
-		_f.input_override = {"throttle": 1.0, "pitch": 0.35}
-		await _frames(1)
-		t += 1.0 / 60.0
-	_check(_alt() >= 40.0 and not _f.crashed, "it climbs away (%.0f m)" % _alt())
-	# ---- a circuit: once round, banked, at 90 m
+	_check(_f.s.spool(0) < 0.05 and _f.s.eng_on, "the engines are starting")
+	# ---- 2: the circuit in mouse-aim
+	if _only == "" or _only == "circuit":
+		await _circuit(false)
+	# ---- 3: the same circuit by a scripted stick (direct mode)
+	if _only == "" or _only == "direct":
+		if not _alive():
+			_check(await _board(), "boarding again for the direct-mode circuit")
+		if _alive():
+			if _log != null:
+				_log.restart(FlightLog.arg_path() + ".direct.csv")
+			await _circuit(true)
+	# ---- 4: the weapons and the demons
+	if _only == "" or _only == "weapons":
+		if not _alive():
+			_check(await _board(), "boarding again for the weapons")
+		if _alive():
+			if _log != null:
+				_log.restart("")          # (placements: not a flight to log)
+			await _weapons()
+	_finish()
+
+
+## One whole circuit: take-off east, climb to 150 m, a 180 degree turn onto west, past the field, a 180 onto east, a
+## dive and pull-out, on east of the grounds, a 180 onto the runway's line, the approach and the landing heading west.
+func _circuit(direct: bool) -> void:
+	var tag: String = "direct" if direct else "mouse-aim"
+	var pilot: JetTestPilot = JetTestPilot.new(_f, direct)
+	_f.assist = not direct             # (direct mode: the raw airframe under a scripted stick)
+	_f.s.assist = _f.assist
+	_f.demons_enabled = false
+	_ended.clear()
+	var east: Vector3 = JetTestPilot.flat(_strip["dir"])
+	var west: Vector3 = -east
+	var c: Vector3 = _strip["center"]
+	var ic: Dictionary = GLData.table("jet")["instructor"]
+	var crit: float = _f.fm.alpha_crit
 	var fuel0: float = _f.s.fuel
-	var head0: Vector3 = Vector3(_f.s.fwd().x, 0, _f.s.fwd().z).normalized()
-	var turned: float = 0.0
-	var prev: Vector3 = head0
+	var worst_stall: float = 0.0
+	var low: float = INF                 # the least height over the ground between the climb-out and the final
 	var max_b: int = 0
-	t = 0.0
-	while t < 60.0 and turned < TAU and _f.phase == JetFlight.Phase.AIR:
-		var h: Vector3 = Vector3(_f.s.fwd().x, 0, _f.s.fwd().z).normalized()
-		var side: Vector3 = h.rotated(Vector3.UP, -0.5)
-		_f.input_override = _hold(90.0, side, 0.75)
+	var far: float = 0.0
+	var t: float = 0.0
+	# -- take-off
+	var start: Vector3 = _f.s.pos
+	while t < 40.0 and _alive() and _f.phase == JetFlight.Phase.ROLL:
+		_f.input_override = pilot.take_off(east)
 		await _frames(1)
-		t += 1.0 / 60.0
-		var nh: Vector3 = Vector3(_f.s.fwd().x, 0, _f.s.fwd().z).normalized()
-		turned += absf(prev.signed_angle_to(nh, Vector3.UP))
-		prev = nh
-		max_b = maxi(max_b, JetRules.bounds_state(_f.s.pos, GLData.table("jet")["bounds"]))
-	_check(turned >= TAU and _f.phase == JetFlight.Phase.AIR, "a full banked circuit (%.0f degrees in %.0f s, %.0f m up)" % [rad_to_deg(turned), t, _alt()])
-	_check(max_b < 2, "it stayed inside the bounds")
-	_check(_f.s.fuel < fuel0, "fuel burns (%.1f -> %.1f)" % [fuel0, _f.s.fuel])
+		t += _dt
+	var roll: float = (_f.s.pos - start).length() if _alive() else -1.0
+	_check(_flying(), "%s: it takes off (%.0f m of roll, %.1f s with the engine start, %.0f m/s)" % [tag, roll, t, _f.s.speed if _alive() else 0.0])
+	if not _flying():
+		return
+	_check(roll < float(_strip["length"]) - 10.0, "%s: ... inside the strip" % tag)
+	_f.max_g_seen = 0.0
+	_f.max_aoa_seen = 0.0
+	# -- the climb-out heading east, then a left-hand 180 onto west, climbing to 150 m
+	pilot.lead_deg = 18.0
+	t = 0.0
+	while t < 40.0 and _flying() and (_f.agl < 60.0 or _f.s.pos.x < c.x + 120.0):
+		_f.input_override = pilot.cruise(east, 150.0, 80.0)
+		await _frames(1)
+		t += _dt
+		worst_stall = maxf(worst_stall, _f.s.stall if _flying() else 0.0)
+	_check(_flying() and not _f.s.gear_down, "%s: it climbs away and the gear is coming up (%.0f m after %.0f s, %.0f m/s)" % [tag, _f.agl if _flying() else 0.0, t, _f.s.speed if _flying() else 0.0])
+	# -- the legs: every turn left-handed. West along the north side, round onto east, over the field.
+	var legs: Array = [
+		["a 180 degree turn onto west, up to 150 m", west, func() -> bool: return _f.s.pos.x < c.x - 300.0 and _f.agl > 135.0],
+		["a second 180 onto east", east, func() -> bool: return pilot.off_heading(east) < 20.0],
+	]
+	for leg: Array in legs:
+		t = 0.0
+		var turned_at: float = -1.0
+		var v_in: float = _f.s.speed if _flying() else 0.0
+		pilot.turn_side(1)
+		while t < 70.0 and _flying() and not (turned_at > 0.0 and (leg[2] as Callable).call()):
+			_f.input_override = pilot.cruise(leg[1], 150.0, 85.0)
+			await _frames(1)
+			t += _dt
+			if not _flying():
+				break
+			worst_stall = maxf(worst_stall, _f.s.stall)
+			low = minf(low, _f.agl)
+			max_b = maxi(max_b, JetRules.bounds_state(_f.s.pos, GLData.table("jet")["bounds"]))
+			far = maxf(far, Vector2(_f.s.pos.x - 12.0, _f.s.pos.z - 20.0).length())
+			if turned_at < 0.0 and pilot.off_heading(leg[1]) < 10.0:
+				turned_at = t
+		_check(_flying() and turned_at > 0.0, "%s: %s (round in %.1f s, %.0f -> %.0f m/s, %.0f m up)" % [tag, leg[0], turned_at, v_in, _f.s.speed if _flying() else 0.0, _f.agl if _flying() else 0.0])
+	if not _flying():
+		_check(false, "%s: still flying after the turns" % tag)
+		return
+	_check(_f.agl > 120.0 and _f.s.gear_pos < 0.05, "%s: at 150 m, the gear up (%.0f m)" % [tag, _f.agl])
+	# -- back over the field on the runway's line, then the dive and the pull-out, heading east
+	var over: Vector3 = Vector3(c.x - 60.0, 0.0, c.z)
+	t = 0.0
+	while t < 40.0 and _flying() and pilot.dist_to(over) > 140.0 and _f.s.pos.x < over.x:
+		_f.input_override = pilot.to_point(over, 150.0, 85.0)
+		await _frames(1)
+		t += _dt
+		if _flying():
+			low = minf(low, _f.agl)
+	var v0: float = _f.s.speed if _flying() else 0.0
+	var top: float = _f.agl if _flying() else 0.0
+	t = 0.0
+	while t < 20.0 and _flying() and _f.agl > 75.0:
+		_f.input_override = pilot.path(east, -28.0, 0.7)
+		await _frames(1)
+		t += _dt
+	var v_dive: float = _f.s.speed if _flying() else 0.0
+	var bottom: float = INF
+	t = 0.0
+	while t < 20.0 and _flying() and (_f.s.vel.y < 0.0 or _f.agl < 85.0):
+		_f.input_override = pilot.cruise(east, 100.0, 60.0, {"airbrake_set": _f.s.speed > 70.0})
+		await _frames(1)
+		t += _dt
+		if _flying():
+			bottom = minf(bottom, _f.agl)
+			worst_stall = maxf(worst_stall, _f.s.stall)
+	_check(_flying() and v_dive > v0 + 8.0, "%s: a dive builds speed (%.0f -> %.0f m/s from %.0f m)" % [tag, v0, v_dive, top])
+	_check(_flying() and bottom > 25.0, "%s: the pull-out (lowest %.0f m, %.1f G at most so far)" % [tag, bottom, _f.max_g_seen if _flying() else 0.0])
+	low = minf(low, bottom)
+	# -- out to a point east of the field and south of the runway's line, slowing down, then a left-hand turn onto
+	# west: the final's own guidance takes the line from there
+	var out: Vector3 = Vector3(c.x + 540.0, 0.0, c.z + 200.0)
+	t = 0.0
+	while t < 60.0 and _flying() and pilot.dist_to(out) > 90.0 and _f.s.pos.x < out.x:
+		_f.input_override = pilot.to_point(out, 90.0, 55.0, {"airbrake_set": _f.s.speed > 60.0})
+		await _frames(1)
+		t += _dt
+		if _flying():
+			far = maxf(far, Vector2(_f.s.pos.x - 12.0, _f.s.pos.z - 20.0).length())
+	if _flying():
+		print("[jet]   %s at the turn point: (%.0f, %.0f) from the strip's centre, %.0f m/s, %.0f m up" % [tag, _f.s.pos.x - c.x, _f.s.pos.z - c.z, _f.s.speed, _f.agl])
+	pilot.turn_side(1)
+	pilot.lead_deg = 35.0          # (slow, the instructor turns gently for a small offset: a firm lead for the base turn)
+	t = 0.0
+	while t < 60.0 and _flying() and pilot.off_heading(west) > 30.0:
+		_f.input_override = pilot.cruise(west, 75.0, 52.0, {"flaps_set": 1 if _f.s.speed < 70.0 else 0, "airbrake_set": _f.s.speed > 60.0})
+		await _frames(1)
+		t += _dt
+		if _flying():
+			worst_stall = maxf(worst_stall, _f.s.stall)
+			max_b = maxi(max_b, JetRules.bounds_state(_f.s.pos, GLData.table("jet")["bounds"]))
+			far = maxf(far, Vector2(_f.s.pos.x - 12.0, _f.s.pos.z - 20.0).length())
+	_check(_flying(), "%s: round onto the runway's line from the east (%.0f m out, %.0f m off the line, %.0f m up)" % [tag, (_f.s.pos.x - c.x) if _flying() else 0.0, absf(_f.s.pos.z - c.z) if _flying() else 0.0, _f.agl if _flying() else 0.0])
+	_check(max_b < 2, "%s: it stayed inside the bounds (%.0f m from the centre at most)" % [tag, far])
+	_check(worst_stall < 0.25, "%s: it never stalled (%.2f at worst)" % [tag, worst_stall])
+	_check(low > 25.0, "%s: it never came near the ground (%.0f m at the lowest)" % [tag, low])
+	if not _flying():
+		return
+	var g_seen: float = _f.max_g_seen
+	var a_seen: float = _f.max_aoa_seen
+	if not direct:
+		_check(g_seen <= float(ic["g_max"]) + 0.5, "%s: the instructor kept inside its G limit (%.1f G at most, limit %.1f)" % [tag, g_seen, float(ic["g_max"])])
+		_check(a_seen <= crit - float(ic["alpha_margin_deg"]) + 1.2, "%s: ... and under the critical angle of attack (%.1f deg at most, critical %.1f)" % [tag, a_seen, crit])
+	else:
+		_check(g_seen <= _f.fm.g_limit + 0.8 and a_seen < crit + 0.5, "%s: the scripted stick stayed inside the airframe's limits (%.1f G, %.1f deg)" % [tag, g_seen, a_seen])
+	_check(_f.s.fuel < fuel0, "%s: fuel burns (%.1f -> %.1f)" % [tag, fuel0, _f.s.fuel])
+	# -- the approach and the landing, heading west
+	pilot.lead_deg = 14.0
+	await _land(pilot, west, tag)
+
+
+## The final approach from where the jet is (roughly lined up east of the strip), the touchdown, the rollout.
+func _land(pilot: JetTestPilot, land_dir: Vector3, tag: String) -> void:
+	var c: Vector3 = _strip["center"]
+	var t: float = 0.0
+	var last: Vector3 = _f.s.pos
+	var last_print: float = -10.0
+	while t < 90.0 and _alive() and _f.phase == JetFlight.Phase.AIR:
+		last = _f.s.pos
+		_f.input_override = pilot.final(_strip, land_dir)
+		await _frames(1)
+		t += _dt
+		if _alive() and t - last_print >= 2.0:
+			last_print = t
+			print("[jet]   %s final t=%.0f x %.0f off %.1f h %.1f v %.1f vy %.1f pitch %.1f gear %.1f flap %.1f thr %.2f" % [tag, t, _f.s.pos.x - c.x, _f.s.pos.z - c.z, _f.s.pos.y - _y, _f.s.speed, _f.s.vel.y, rad_to_deg(JetRules.pitch_angle(_f.s.basis)), _f.s.gear_pos, _f.s.flap_pos, _f.s.throttle])
+	if not _alive():
+		_check(false, "%s: the approach touches down on the strip (the jet is gone: crashed at %s)" % [tag, last])
+		return
+	_check(_f.phase == JetFlight.Phase.ROLLOUT, "%s: the approach touches down on the strip (%.1f m/s sink, %.0f m/s, %.0f m from the centre)" % [tag, _f.last_touchdown_sink, _f.s.speed, absf(_f.s.pos.z - c.z)])
+	var td: Vector3 = _f.s.pos
+	var stop_at: Vector3 = _f.s.pos
+	var hp: float = _f.health
+	t = 0.0
+	while t < 30.0 and _alive():
+		stop_at = _f.s.pos
+		_f.input_override = pilot.final(_strip, land_dir)
+		await _frames(1)
+		t += _dt
+	_check(not _ended.is_empty() and bool(_ended[-1]), "%s: it rolls out and stops: a landing (%.0f m of rollout, airframe %d%%)" % [tag, (stop_at - td).length(), int(hp)])
+	_check(_af.visible, "%s: the airframe stands in its hangar again" % tag)
+	_check(_p.carry == null and _p.global_position.distance_to(stop_at) < 15.0 and _p.global_position.y < stop_at.y + 1.0, "%s: the pilot climbs out beside the jet" % tag)
+	_check(not _hub.is_flying(_p.player_id) and _hub.ready_in(_af) > 0.0, "%s: the ground crew's turnaround starts (%.0f s)" % [tag, _hub.ready_in(_af)])
+	_check(not JetFlight.can_fly(_p, _af), "%s: no take-off again until the crew is done" % tag)
+	_check(get_viewport().get_camera_3d() == _p.camera, "%s: the pilot's own view is back" % tag)
+
+
+## The weapons and the demons, the jet placed for each.
+func _weapons() -> void:
+	var pilot: JetTestPilot = JetTestPilot.new(_f, false)
+	pilot.lead_deg = 60.0             # (a fight: the aim goes straight to the target)
+	_f.assist = true
+	_f.s.assist = true
+	_f.demons_enabled = false
+	_ended.clear()
+	var t: float = 0.0
 	# ---- strafe: the dead in the Carters' Yard
 	var tgt: Vector3 = Vector3(28.9, 0.0, 42.1)
 	var z1: Zombie = _raise(tgt)
@@ -217,16 +373,19 @@ func _run() -> void:
 	if z1 != null:
 		var kills0: int = _f.kills
 		var hp0: float = z1.hp
-		var from: Vector3 = z1.global_position + Vector3(0, 45, 160)
-		_place_jet(from, (z1.global_position + Vector3.UP) - from, 55.0)
+		var from: Vector3 = z1.global_position + Vector3(0, 110, 420)
+		_place_jet(from, (z1.global_position + Vector3.UP) - from, 70.0, 0.3)
 		t = 0.0
-		while t < 3.0 and _f.phase == JetFlight.Phase.AIR and is_instance_valid(z1) and z1.is_active() and _f.s.pos.distance_to(z1.global_position) > 55.0:
+		while t < 6.0 and _flying() and is_instance_valid(z1) and z1.is_active() and _f.s.pos.distance_to(z1.global_position) > 120.0:
 			var aim: Vector3 = (z1.global_position + Vector3.UP * 0.9) - (_f.s.pos + _f.s.basis * Vector3(0, 1.4, 0))
-			_f.input_override = _steer_to(aim, 0.3, true)
+			var on: bool = _f.s.fwd().angle_to(aim) < deg_to_rad(1.5)
+			_f.input_override = pilot.toward(aim, 0.3, {"fire": on})
 			await _frames(1)
-			t += 1.0 / 60.0
+			t += _dt
+		_check(_flying(), "the strafing run does not fly into the ground")
+		if not _flying():
+			return
 		_check(not z1.is_active() or z1.hp < hp0 or _f.kills > kills0, "the cannon strafes a zombie on the ground (%d killed)" % (_f.kills - kills0))
-		_place_jet(_f.s.pos + Vector3.UP * 30.0, Vector3(0, 0.2, -1), 60.0)
 	# ---- bombs: a pack in the yard
 	var pack: Array[Zombie] = []
 	for i: int in 3:
@@ -235,21 +394,25 @@ func _run() -> void:
 			pack.append(zz)
 	await _frames(20)
 	var centre: Vector3 = tgt + Vector3(0, 0, 3.0)
-	var vel: Vector3 = Vector3(0, 0, -50.0)
-	var drop_alt: float = 45.0
-	var imp: Array = JetRules.bomb_impact(Vector3(0, drop_alt, 0), vel, 0.0, 9.8, float(GLData.table("jet")["bombs"]["drag"]))
-	var off: Vector3 = imp[0]
-	_place_jet(centre + Vector3(-off.x, drop_alt, -off.z) - Vector3(0, 0.6, 0.2), Vector3(0, 0, -1), 50.0)
+	var drop_alt: float = 60.0
+	_place_jet(centre + Vector3(0, drop_alt, 320.0), Vector3(0, 0, -1), 70.0, 0.45)
 	_killed_by.clear()
 	_booms.clear()
-	_f.input_override = {"throttle": 0.6, "bomb": true}
-	var drop_from: Vector3 = _f.s.pos
-	await _frames(1)
-	_f.input_override = _hold(60.0, Vector3(0, 0, -1), 0.8)
+	var dropped: bool = false
+	var drop_from: Vector3 = Vector3.INF
 	var bp: Vector3 = Vector3.INF
-	for i: int in 300:
-		_f.input_override = _hold(60.0, Vector3(0, 0, -1), 0.8)
+	t = 0.0
+	while t < 14.0 and _flying():
+		var inp: Dictionary = pilot.cruise(Vector3(0, 0, -1), drop_alt, 70.0)
+		# the bomb sight: let go when the point a bomb would land on reaches the pack
+		var sight: Vector3 = _f.bomb_point()
+		if not dropped and sight.is_finite() and Vector2(sight.x - centre.x, sight.z - centre.z).length() < 3.0:
+			inp["bomb"] = true
+			dropped = true
+			drop_from = _f.s.pos
+		_f.input_override = inp
 		await _frames(1)
+		t += _dt
 		if not _booms.is_empty():
 			bp = _booms[0]
 			break
@@ -257,11 +420,14 @@ func _run() -> void:
 	for k: Array in _killed_by:
 		if k[0] == &"jet_bomb" and int(k[1]) == _p.player_id:
 			bomb_kills += 1
-	_check(bp.is_finite() and Vector2(bp.x - centre.x, bp.z - centre.z).length() < 15.0, "the bomb bursts on the pack (%.1f m from it; dropped at %s, burst at %s, aimed at %s)" % [(Vector2(bp.x - centre.x, bp.z - centre.z).length() if bp.is_finite() else -1.0), drop_from, bp, centre])
+	_check(dropped and bp.is_finite() and Vector2(bp.x - centre.x, bp.z - centre.z).length() < 15.0, "the bomb sight puts a bomb on the pack (%.1f m from it; dropped at %s, burst at %s)" % [(Vector2(bp.x - centre.x, bp.z - centre.z).length() if bp.is_finite() else -1.0), drop_from, bp])
 	_check(bomb_kills >= 1, "the bomb's kills are the pilot's (%d)" % bomb_kills)
 	(_map.get("director") as ZombieDirector).kill_all(true)
+	if not _flying():
+		_check(false, "still flying after the bomb run")
+		return
 	# ---- demons: a wave and a dogfight
-	_place_jet(Vector3(0, 110, 40), Vector3(0, 0, -1), 70.0)
+	_place_jet(Vector3(0, 220, 40), Vector3(0, 0, -1), 85.0, 0.7)
 	_f.health = 100.0
 	_f.ammo = 360
 	seed(29501)   # (the demons' choices are random: one fight, the same every run)
@@ -274,11 +440,10 @@ func _run() -> void:
 	var sight_frames: int = 0
 	var min_ang: float = 180.0
 	var ammo0: int = _f.ammo
-	while t < 150.0 and is_instance_valid(_f) and _f.phase == JetFlight.Phase.AIR and (_f.demon_kills < 1 or not hit_jet):
+	while t < 150.0 and _flying() and (_f.demon_kills < 1 or not hit_jet):
 		if _f.demons.filter(func(d: Variant) -> bool: return is_instance_valid(d) and (d as Nachtmahr).is_alive()).is_empty():
 			_f.spawn_wave()   # (the wave flew off or fell: the next comes)
-		# the target: the demon nearest the nose among those ahead within 450 m (the one coming head-on), else
-		# the nearest (turn after the one on the tail)
+		# the target: the demon nearest the nose among those ahead within 450 m, else the nearest
 		var target: Nachtmahr = null
 		var best: float = INF
 		var best_ang: float = INF
@@ -294,107 +459,50 @@ func _run() -> void:
 				elif best_ang == INF and dd < best:
 					best = dd
 					target = d
-		var inp: Dictionary
+		var inp2: Dictionary
 		if target != null:
 			# the cannon is hitscan: aim at where it is (no lead), fire only inside the hit cone
 			var to_d: Vector3 = target.global_position - (_f.s.pos + _f.s.basis * Vector3(0, 1.4, 0))
-			var cone: float = maxf(deg_to_rad(1.2), atan(2.0 / maxf(1.0, best)))
-			var in_sight: bool = _f.s.fwd().angle_to(to_d) < cone and best < 400.0
+			var cone: float = maxf(deg_to_rad(1.0), atan(3.0 / maxf(1.0, best)))
+			var in_sight: bool = _f.s.fwd().angle_to(to_d) < cone and best < 350.0
 			min_ang = minf(min_ang, rad_to_deg(_f.s.fwd().angle_to(to_d)))
 			if in_sight:
 				sight_frames += 1
-			inp = _steer_to(to_d, 0.85, in_sight)
-			if _alt() < 40.0 or _f.ground_ahead_clearance(3.0) < 35.0:
-				inp = _steer_to(Vector3(_f.s.fwd().x, 0, _f.s.fwd().z).normalized() + Vector3.UP * 0.8, 1.0, in_sight)   # (the ground first)
+			# energy: the throttle up when slow, back when fast
+			# (the nose lags a crossing target a little: aim a third of a second ahead of it)
+			inp2 = pilot.toward(to_d + target.vel * 0.3, 1.0 if _f.s.speed < 95.0 else 0.5, {"fire": in_sight})
 		else:
-			inp = _hold(100.0, Vector3(_f.s.fwd().x, 0, _f.s.fwd().z).normalized().rotated(Vector3.UP, 0.3), 0.8)
-		_f.input_override = inp
+			inp2 = pilot.cruise(JetTestPilot.flat(_f.s.fwd()).rotated(Vector3.UP, 0.3), 200.0, 85.0)
+		_f.input_override = inp2
 		_f.health = maxf(_f.health, 40.0)   # (the smoke wants the whole fight; the airframe's loss is unit-tested)
 		var was: Vector3 = _f.s.pos
 		await _frames(1)
-		if not is_instance_valid(_f) or _f.phase != JetFlight.Phase.AIR:
-			print("[jet]   the fight ended the flight at %s (alt %.0f, ground %.0f)" % [was, was.y, JetHub.terrain_height(get_tree(), was.x, was.z)])
+		if not _flying():
+			print("[jet]   the fight ended the flight at %s (height %.0f, ground %.0f)" % [was, was.y, JetHub.terrain_height(get_tree(), was.x, was.z)])
 			break
-		t += 1.0 / 60.0
+		t += _dt
 		hp_min = minf(hp_min, _f.health)
 		if _f.health < 100.0:
 			hit_jet = true
-	if not is_instance_valid(_f) or _f.phase != JetFlight.Phase.AIR:
+	if not _flying():
 		_check(false, "the jet survives the dogfight")
-		_finish()
 		return
-	print("[jet]   dogfight: %d frames with a demon in the sight, nearest %.1f deg, %d rounds fired" % [sight_frames, min_ang, ammo0 - _f.ammo])
-	var attacks: int = 0
-	for d2: Variant in get_tree().get_nodes_in_group(&"nachtmahr"):
-		attacks += (d2 as Nachtmahr).claws + (d2 as Nachtmahr).bolts_fired
+	print("[jet]   dogfight: %d frames with a demon in the sight, nearest %.1f deg, %d rounds fired, %.1f G at most" % [sight_frames, min_ang, ammo0 - _f.ammo, _f.max_g_seen])
 	_check(hit_jet, "the demons get at the jet (airframe down to %d%%)" % int(hp_min))
 	_check(_f.demon_kills >= 1, "the cannon shoots a demon down in the dogfight (%d in %.0f s)" % [_f.demon_kills, t])
 	_check(_f.phase == JetFlight.Phase.AIR, "the jet is still flying after the fight")
-	# ---- the approach and landing
+	# ---- the last landing, placed on a long final from the east
 	_f.demons_enabled = false
 	for d3: Variant in _f.demons:
 		if is_instance_valid(d3):
 			(d3 as Nachtmahr).queue_free()
 	_f.demons.clear()
-	# landing against the take-off heading, from the open east end over the firebreak (the country west of the field
-	# stands ~16 m high right up to the threshold: an approach from there arrives too high for 116 m of strip)
-	var sdir: Vector3 = -(_strip["dir"] as Vector3)
-	sdir = Vector3(sdir.x, 0.0, sdir.z).normalized()
-	var s_start: Vector3 = (_strip["center"] as Vector3) - sdir * float(_strip["length"]) * 0.5
-	var thr_pt: Vector3 = s_start + sdir * 5.0   # over the threshold at 3 m, then the flare
-	var right: Vector3 = sdir.cross(Vector3.UP)
-	# the approach starts 170 m out, on the glide path or clear of the country under it, whichever is higher
-	var app: Vector3 = thr_pt - sdir * 200.0
-	app.y = maxf(_y + 3.0 + 200.0 * 0.08, JetHub.terrain_height(get_tree(), app.x, app.z) + 10.0)   # on the glide path
-	_place_jet(app, sdir + Vector3.DOWN * 0.06, 44.0)
-	_f.s.throttle = 0.3
-	t = 0.0
-	var last_pos: Vector3 = _f.s.pos
-	while t < 60.0 and is_instance_valid(_f) and _f.phase == JetFlight.Phase.AIR:
-		last_pos = _f.s.pos
-		var to_td: Vector3 = thr_pt - _f.s.pos
-		var along: float = to_td.dot(sdir)                  # metres still to go to the touchdown point
-		var want_alt: float = clampf(maxf(0.0, along) * 0.08 + 3.0, 0.0, 40.0)
-		var clear: float = JetHub.terrain_height(get_tree(), _f.s.pos.x + sdir.x * 30.0, _f.s.pos.z + sdir.z * 30.0) + 6.0 - _y
-		want_alt = maxf(want_alt, clear if along > 60.0 else want_alt)
-		var alt: float = _f.s.pos.y - _y
-		var vy: float = _f.s.velocity().y
-		var want_vy: float = clampf((want_alt - alt) * 0.8 - _f.s.speed * 0.08, -5.5, 1.0)   # (the path's own sink, plus the error)
-		if alt < 2.5:
-			want_vy = -1.8                                    # the flare: settle on
-		var pitch: float = clampf((want_vy - vy) * 0.5, -0.6, 0.6)
-		var off_c: float = -(to_td.dot(right))               # metres right of the centre line
-		var fwd_flat: Vector3 = Vector3(_f.s.fwd().x, 0.0, _f.s.fwd().z).normalized()
-		var head_err: float = fwd_flat.signed_angle_to(sdir, Vector3.UP)   # + = the strip is to the left
-		var want_bank: float = clampf(-off_c * 0.02 - head_err * 1.2, -0.35, 0.35)
-		var roll: float = clampf((want_bank - JetRules.bank_angle(_f.s.basis)) * 2.0, -0.7, 0.7)
-		var thr: float = clampf((33.0 - _f.s.speed) * 0.3, -1.0, 1.0)
-		_f.input_override = {"pitch": pitch, "roll": roll, "throttle": thr}
-		await _frames(1)
-		t += 1.0 / 60.0
-		if not is_instance_valid(_f):
-			print("[jet]   the approach crashed at %s (country %.1f, strip %.1f)" % [last_pos, JetHub.terrain_height(get_tree(), last_pos.x, last_pos.z), _y])
-			break
-		if int(round(t * 60.0)) % 60 == 0:
-			print("[jet]   approach t=%.0f along %.0f off %.1f alt %.1f speed %.1f vy %.1f pitch %.1f bank %.1f phase %d" % [t, along, off_c, alt, _f.s.speed, vy, rad_to_deg(JetRules.pitch_angle(_f.s.basis)), rad_to_deg(JetRules.bank_angle(_f.s.basis)), _f.phase])
-	if not is_instance_valid(_f):
-		_check(false, "a careful approach touches down on the strip (the jet is gone: crashed)")
-		_finish()
-		return
-	_check(_f.phase == JetFlight.Phase.ROLLOUT or _f.landed, "a careful approach touches down on the strip (after %.0f s; crashed %s)" % [t, _f.crashed])
-	var stop_at: Vector3 = _f.s.pos
-	t = 0.0
-	while t < 20.0 and is_instance_valid(_f) and _f.phase != JetFlight.Phase.DONE:
-		stop_at = _f.s.pos
-		await _frames(1)
-		t += 1.0 / 60.0
-	_check(not _ended.is_empty() and bool(_ended[0]), "it rolls out and stops: a landing (stopped %.0f m past the touchdown point)" % (stop_at - thr_pt).dot(sdir))
-	_check(_af.visible, "the airframe stands in its hangar again")
-	_check(_p.carry == null and _p.global_position.distance_to(stop_at) < 15.0 and _p.global_position.y < stop_at.y + 1.0, "the pilot climbs out beside the jet")
-	_check(not hub.is_flying(_p.player_id) and hub.ready_in(_af) > 0.0, "the ground crew's turnaround starts (%.0f s)" % hub.ready_in(_af))
-	_check(not JetFlight.can_fly(_p, _af), "no take-off again until the crew is done")
-	_check(get_viewport().get_camera_3d() == _p.camera, "the pilot's own view is back")
-	_finish()
+	var c: Vector3 = _strip["center"]
+	var west: Vector3 = -JetTestPilot.flat(_strip["dir"])
+	_place_jet(Vector3(c.x + 560.0, _y + 60.0, c.z), west, 50.0, 0.35)
+	_f.health = 100.0
+	pilot.lead_deg = 14.0
+	await _land(pilot, west, "after the fight")
 
 
 func _finish() -> void:

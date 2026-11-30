@@ -47,13 +47,25 @@ static func fly_to(s: JetRules.State, aim_in: Vector3, c: FlightModel.Cfg, ic: D
 	var gain: float = float(ic.get("turn_gain", 2.2)) * clampf(v / c.v_ref, 0.45, 1.3)
 	var hold: Vector3 = up_perp * c.g
 	var cap: float = n_cap * c.g
-	var a_turn: float = minf(gain * ang * v, cap)
-	var lw: Vector3 = d * a_turn + hold
+	# the turn asked, in the airframe's own axes. Up and down (the pull) at full gain: a target above or below the
+	# nose needs no bank. Sideways softer close in (a small offset is a gentle bank; the drag rudders take the last of
+	# it). Each less what the nose is already turning at, so it arrives without swinging through.
+	var th_u: float = ang * d.dot(bs.y)
+	var th_s: float = ang * d.dot(bs.x)
+	var soft: float = absf(th_s) / (absf(th_s) + deg_to_rad(float(ic.get("soft_deg", 6.0))))
+	var damp: float = float(ic.get("turn_damp", 0.35))
+	var turn: Vector3 = bs.y * (v * (gain * th_u - damp * s.q)) + bs.x * (v * (gain * th_s * soft - damp * s.r))
+	var lw: Vector3 = turn + hold
 	if lw.length() > cap:
 		# more than the wing may carry: keep what holds it up, give the turn what is left
-		var dh: float = d.dot(hold)
-		var disc: float = dh * dh - hold.length_squared() + cap * cap
-		lw = d * maxf(0.0, -dh + sqrt(disc)) + hold if disc > 0.0 else hold * (cap / maxf(0.001, hold.length()))
+		var tl: float = turn.length()
+		if tl > 0.001:
+			var tn: Vector3 = turn / tl
+			var dh: float = tn.dot(hold)
+			var disc: float = dh * dh - hold.length_squared() + cap * cap
+			lw = tn * clampf(-dh + sqrt(disc), 0.0, tl) + hold if disc > 0.0 else hold * (cap / maxf(0.001, hold.length()))
+		else:
+			lw = hold * (cap / maxf(0.001, hold.length()))
 	var up_des: Vector3 = lw.normalized() if lw.length() > 0.25 * c.g else bs.y
 	var n_axis: float = lw.dot(bs.y) / c.g
 	var roll_err: float = atan2(up_des.dot(bs.x), up_des.dot(bs.y))
@@ -67,13 +79,16 @@ static func fly_to(s: JetRules.State, aim_in: Vector3, c: FlightModel.Cfg, ic: D
 	var a_need: float = minf(FlightModel.alpha_for_g(n_cmd, v, s.flap_pos, lm, c), crit - margin)
 	var pitch: float = FlightModel.stick_for_alpha(a_need, s, c)
 	var p_max: float = maxf(0.05, FlightModel.roll_rate_max(v, c))
-	var roll: float = clampf(float(ic.get("roll_gain", 4.0)) * roll_err / p_max, -1.0, 1.0)
-	# the drag rudders for the last of the sideways error
-	var yaw: float = 0.0
-	var local: Vector3 = bs.inverse() * aim
-	var fine: float = 1.0 - smoothstep(deg_to_rad(6.0), deg_to_rad(14.0), ang)
-	if fine > 0.0 and local.z < 0.0:
-		yaw = clampf(float(ic.get("yaw_gain", 1.5)) * atan2(local.x, -local.z) / deg_to_rad(maxf(1.0, c.rudder_slip)), -1.0, 1.0) * fine
+	var roll: float = clampf((float(ic.get("roll_gain", 4.0)) * roll_err - float(ic.get("roll_damp", 0.25)) * s.p) / p_max, -1.0, 1.0)
+	# the drag rudders: against the slip (a wing without a fin skids), and, with the nose nearly on the aim, they hold
+	# the little slip that puts it the last of the way sideways
+	var slip: float = 0.0
+	if v > 5.0:
+		slip = asin(clampf((bs.inverse() * s.vel).x / v, -1.0, 1.0))
+	var slip_ref: float = deg_to_rad(maxf(1.0, c.rudder_slip))
+	var fine: float = (1.0 - smoothstep(deg_to_rad(3.0), deg_to_rad(8.0), absf(th_s))) * (1.0 - smoothstep(deg_to_rad(8.0), deg_to_rad(16.0), ang))
+	var slip_want: float = clampf(-th_s * float(ic.get("yaw_gain", 0.8)), -slip_ref * 0.8, slip_ref * 0.8) * fine
+	var yaw: float = clampf(-slip_want / slip_ref + float(ic.get("slip_gain", 1.2)) * (slip - slip_want) / slip_ref, -1.0, 1.0)
 	return {"pitch": pitch, "roll": roll, "yaw": yaw, "floor": floored, "n": n_cmd, "aim": aim}
 
 
@@ -86,14 +101,15 @@ static func floor_aim(s: JetRules.State, aim: Vector3, agl: float, n_cap: float,
 	var pull: float = c.g * maxf(0.6, n_cap - 1.0) / float(ic.get("floor_caution", 1.4))     # the pull-out's acceleration, with a margin
 	var sink: float = maxf(0.0, -s.vel.y)
 	var gamma: float = asin(clampf(sink / v, 0.0, 1.0))
-	# the height a pull-out from this descent takes: the arc, plus the time to roll level and load up
-	var need: float = v * v * (1.0 - cos(gamma)) / pull + sink * float(ic.get("floor_react_s", 0.7))
+	# the height a pull-out from this descent takes: the arc, plus the time to roll the wings level and load up
+	var react: float = float(ic.get("floor_react_s", 0.7)) + absf(JetRules.bank_angle(s.basis)) / maxf(0.4, FlightModel.roll_rate_max(v, c))
+	var need: float = v * v * (1.0 - cos(gamma)) / pull + sink * react
 	var flat: Vector3 = Vector3(s.vel.x, 0.0, s.vel.z)
 	flat = flat.normalized() if flat.length() > 1.0 else Vector3(-s.basis.z.x, 0.0, -s.basis.z.z).normalized()
 	if room < need:
 		return {"aim": (flat + Vector3.UP * 0.3).normalized(), "floored": true}
 	# the steepest descent the room allows
-	var cosg: float = clampf(1.0 - (room - sink * float(ic.get("floor_react_s", 0.7))) * pull / (v * v), -1.0, 1.0)
+	var cosg: float = clampf(1.0 - (room - sink * react) * pull / (v * v), -1.0, 1.0)
 	var max_down: float = sin(acos(cosg))
 	if aim.y < -max_down:
 		var af: Vector3 = Vector3(aim.x, 0.0, aim.z)

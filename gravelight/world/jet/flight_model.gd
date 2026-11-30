@@ -34,7 +34,7 @@ class Cfg:
 	var cl_post: float = 0.93           # the post-stall flat plate: CL = cl_post sin(2 aoa)
 	var neg_scale: float = 0.75         # the critical angle upside down, as a share of alpha_crit
 	var cd0: float = 0.026
-	var k_induced: float = 0.105
+	var k_induced: float = 0.14
 	var cd_stall: float = 0.9           # post-stall: CD += cd_stall sin^2(aoa) x stallness
 	var cy_beta: float = 0.35           # side force per radian of sideslip
 	var ge_h: float = 8.0               # ground effect below this height (m)
@@ -47,8 +47,8 @@ class Cfg:
 	var ceiling_soft: float = 600.0     # thrust fades between the soft and the hard ceiling (bounds)
 	var ceiling: float = 700.0
 	# engines
-	var thrust_static: float = 9.0      # both engines, standing still (m/s^2)
-	var thrust_lapse: float = 0.05      # lost per m/s of speed
+	var thrust_static: float = 12.0     # both engines, standing still (m/s^2)
+	var thrust_lapse: float = 0.075     # lost per m/s of speed
 	var thrust_min: float = 1.2
 	var idle_n: float = 0.3             # idle RPM as a share of full
 	var idle_thrust: float = 0.04       # thrust at idle as a share of full
@@ -74,8 +74,8 @@ class Cfg:
 	var roll_stiff_v: float = 70.0      # above roll_peak_v the rate falls as 1 / (1 + ((V - peak) / this)^2)
 	var roll_tau: float = 0.22          # seconds for the roll rate to build
 	var dihedral: float = 0.6           # roll acceleration (rad/s^2 per radian of sideslip) at v_ref
-	var yaw_stiff: float = 2.2          # weathercock (rad/s)^2 at v_ref
-	var yaw_damp: float = 1.0
+	var yaw_stiff: float = 4.5          # weathercock (rad/s)^2 at v_ref
+	var yaw_damp: float = 1.8
 	var rudder_slip: float = 6.0        # degrees of sideslip a full drag rudder holds
 	var rudder_cd: float = 0.012
 	var adverse_yaw: float = 0.05       # yaw acceleration against a roll, per rad/s of roll asked
@@ -103,7 +103,7 @@ class Cfg:
 	var brake_cd: float = 0.085
 	# ground
 	var roll_friction: float = 0.35
-	var wheel_brake: float = 10.0
+	var wheel_brake: float = 14.0
 	var steer_deg: float = 28.0         # nosewheel: degrees/s at walking pace
 	var steer_fade_v: float = 45.0
 	var rotate_rate: float = 9.0        # degrees/s the nose comes up

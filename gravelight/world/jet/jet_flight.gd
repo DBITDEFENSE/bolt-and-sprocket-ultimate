@@ -177,6 +177,7 @@ static func make_model(af: Node3D) -> Node3D:
 
 func _start() -> void:
 	add_to_group(&"jet_flights")
+	add_to_group(&"play_space")   # (BoundsGuard: the pilot is where they are on purpose; JetHub.play_space_has says why)
 	_pid = pilot.player_id if pilot != null else -1
 	var t: Dictionary = GLData.table("jet")
 	_f = t.get("flight", {})
@@ -275,6 +276,11 @@ static func _find(n: Node, nm: String) -> Node3D:
 	return null
 
 
+## BoundsGuard's question (group play_space): the pilot in the seat is not a body that fell off the map.
+func play_space_has(p: Player) -> bool:
+	return p != null and p == pilot and p.carry == self and phase != Phase.DONE
+
+
 # ================================================================== the tick
 
 func _physics_process(delta: float) -> void:
@@ -368,7 +374,7 @@ func _step_roll(inp: Dictionary, delta: float) -> void:
 	# (jet.json ground.chocks_n at most), so the roll starts with the thrust there
 	if chocked:
 		var n: float = minf(s.spool(0) if bool(s.eng_ok[0]) else 1.0, s.spool(1) if bool(s.eng_ok[1]) else 1.0)
-		var want: float = minf(float((GLData.table("jet").get("ground", {}) as Dictionary).get("chocks_n", 0.8)), fm.idle_n + (1.0 - fm.idle_n) * s.throttle - 0.02)
+		var want: float = minf(float((GLData.table("jet").get("ground", {}) as Dictionary).get("chocks_n", 0.9)), fm.idle_n + (1.0 - fm.idle_n) * s.throttle - 0.02)
 		if not assist or airborne_t > 0.0 or s.speed > 1.0 or (s.throttle > 0.05 and n >= want):
 			chocked = false
 		else:
@@ -609,9 +615,11 @@ func _instruct(inp: Dictionary) -> void:
 		inp["yaw"] = clampf(-wrapf(a.x - head, -PI, PI) * 2.0, -1.0, 1.0)
 		inp["roll"] = 0.0
 		return
-	# the ground ahead counts too (rising country): the lower of here and two seconds on
-	var ahead: Vector3 = s.pos + Vector3(s.vel.x, 0.0, s.vel.z) * 2.0
-	var low: float = minf(agl, s.pos.y - _ground_y(Vector3(ahead.x, s.pos.y, ahead.z), s.pos.y - 2000.0))
+	# the ground ahead counts too (rising country): the least of here and one, two and three seconds on
+	var low: float = agl
+	for k: int in 3:
+		var ahead: Vector3 = s.pos + Vector3(s.vel.x, 0.0, s.vel.z) * float(k + 1)
+		low = minf(low, s.pos.y - _ground_y(Vector3(ahead.x, s.pos.y, ahead.z), s.pos.y - 2000.0))
 	var r: Dictionary = JetInstructor.fly_to(s, aim_dir, fm, _ic, {"agl": low, "floor": s.gear_pos < 0.5 and phase == Phase.AIR})
 	inp["pitch"] = r["pitch"]
 	inp["roll"] = r["roll"]
@@ -770,8 +778,14 @@ func _zombies() -> Array:
 func bomb_point() -> Vector3:
 	if bombs <= 0 or phase != Phase.AIR:
 		return Vector3.INF
-	var gy: float = _ground_y(s.pos, s.pos.y - 200.0)
-	return JetRules.bomb_impact(s.pos, s.velocity(), gy, 9.8, float(_bc.get("drag", 0.02)))[0]
+	# (T-338: the ground where the bomb will land, not under the jet: over rising country the sight read short)
+	var from: Vector3 = xf_now() * Vector3(0.0, 0.6, 0.2)
+	var gy: float = _ground_y(s.pos, s.pos.y - 2000.0)
+	var p: Vector3 = Vector3.INF
+	for i: int in 3:
+		p = JetRules.bomb_impact(from, s.velocity(), gy, 9.8, float(_bc.get("drag", 0.02)))[0]
+		gy = _ground_y(Vector3(p.x, s.pos.y, p.z), gy)
+	return p
 
 
 func drop_bomb() -> void:
