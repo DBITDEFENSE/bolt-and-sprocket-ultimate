@@ -19,6 +19,7 @@ const TABLES: PackedStringArray = [
 	"squads",   # T-142: the relief squads (ReliefSquad, Soldier, SoldierBrain)
 	"vfx",   # UPDATE 05 section 6 (T-095): muzzle flashes, casings, impact debris, atmosphere (Effects)
 	"jet",   # T-295: the Ho 229 the players fly (JetFlight, JetRules), the Nachtmahr demons
+	"squad_social",   # UPDATE 22 (T-304): gestures, chalk marks, quick chat, the feed, the lineup
 
 ]
 

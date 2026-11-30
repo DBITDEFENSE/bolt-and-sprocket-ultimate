@@ -169,7 +169,7 @@
  },
  "categories": {
   "_doc": "Category prefix -> emotion. The longest matching prefix wins; anything unlisted is 'calm'.",
-  "SPRINTER_BEHIND": "shout", "MARK_DANGER": "shout", "SCREAMER": "shout", "BOSS_INCOMING": "shout", "FOREMAN": "shout",
+  "QC": "brisk", "SPRINTER_BEHIND": "shout", "MARK_DANGER": "shout", "SCREAMER": "shout", "BOSS_INCOMING": "shout", "FOREMAN": "shout",
   "GLASSHIDE": "shout", "TEAM_DOWN": "shout", "WINDOW_OPEN": "shout", "ALARM": "shout", "BREAKOUT": "shout",
   "CALL": "shout", "INN_SCREAM": "shout", "INN_WINDOW": "shout", "INN_FLEE": "shout", "INN_CAUGHT": "shout",
   "INN_SHUT": "shout", "INN_DOOR": "raised", "INN_BITTEN": "hurt", "INN_FALL": "hurt", "INN_SURV_TURN": "shout", "INN_CHAT": "calm", "SURV_REVEAL": "raised", "SURV_SCARED": "quiet", "SURV_FLINCH": "shout", "SURV_ARMED": "raised", "SURV_FIGHT": "shout", "SURV_HURT": "shout", "SURV_DOWNED": "hurt", "SURV_DEATH": "hurt", "M1_FOREMAN": "raised", "SKY_PLANE_DOWN": "raised", "JAKUB_FALLEN": "raised", "COVER": "brisk",

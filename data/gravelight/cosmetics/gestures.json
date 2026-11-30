@@ -1,29 +1,73 @@
 {
-  "_doc": "UPDATE 22 section 7: gestures (a 4-slot wheel). A row: id (gesture_*), name, default (on the starting wheel), unlock, pose keys.",
+  "_doc": "UPDATE 22 section 7 (T-304): gestures (a 4-slot wheel, hold gesture_wheel, pick a direction). A row: id (gesture_*), name, default (on the starting wheel), unlock (see MULTIPLAYER_PROGRESSION 4b), pose (the RemoteBody pose key: 'hand' = one hand job on a lowered gun, 'both' = two hands), text (the line the feed shows: '<name> <text>'). Poses are procedural (RemoteBody.GESTURE_POSES); the host checks the wheel and relays.",
   "gesture": [
     {
       "id": "gesture_salute",
       "name": "Salute",
       "default": true,
-      "free": true
+      "free": true,
+      "pose": "salute",
+      "text": "salutes"
     },
     {
       "id": "gesture_thumbs_up",
       "name": "Thumbs Up",
       "default": true,
-      "free": true
+      "free": true,
+      "pose": "thumbs",
+      "text": "gives a thumbs up"
     },
     {
       "id": "gesture_point",
       "name": "Point",
       "default": true,
-      "free": true
+      "free": true,
+      "pose": "point",
+      "text": "points ahead"
     },
     {
       "id": "gesture_wave",
       "name": "Wave",
       "default": true,
-      "free": true
+      "free": true,
+      "pose": "wave",
+      "text": "waves"
+    },
+    {
+      "id": "gesture_tip_cap",
+      "name": "Tip the Cap",
+      "unlock": {
+        "rank": 6
+      },
+      "pose": "cap",
+      "text": "tips the cap"
+    },
+    {
+      "id": "gesture_beckon",
+      "name": "Come Here",
+      "unlock": {
+        "rank": 12
+      },
+      "pose": "beckon",
+      "text": "beckons"
+    },
+    {
+      "id": "gesture_clap",
+      "name": "Slow Clap",
+      "unlock": {
+        "rank": 24
+      },
+      "pose": "clap",
+      "text": "claps"
+    },
+    {
+      "id": "gesture_halt",
+      "name": "Hold Your Fire",
+      "unlock": {
+        "prestige": 1
+      },
+      "pose": "halt",
+      "text": "holds up a hand"
     }
   ]
 }

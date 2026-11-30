@@ -140,8 +140,10 @@ func _run() -> void:
 	# --- Gestures
 	pg = await _page("Gestures")
 	if pg != null:
-		var gs: Array = Cosmetics.rows("gesture")
-		var last: String = str((gs[gs.size() - 1] as Dictionary)["id"])
+		var last: String = ""
+		for gr: Dictionary in Cosmetics.rows("gesture"):   # the last one this profile has (T-304 added locked ones)
+			if ProfileSave.cosmetic_unlocked("gesture", str(gr["id"])):
+				last = str(gr["id"])
 		_check(pg.choose_gesture(0, last), "gestures: slot 1 takes %s" % last)
 		_check(pg.content.find_child("Slot3", true, false) != null, "gestures: four slots")
 		pg.save()

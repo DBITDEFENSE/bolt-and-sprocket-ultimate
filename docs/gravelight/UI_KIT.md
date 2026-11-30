@@ -41,7 +41,11 @@ pages stay clean; the HUD labels add theirs.
 (`powerup_x`). Top-left: the minimap (its bezel's outer edge on the margin), the zone stamp and floor under it.
 Left, under the minimap: the squad panel (T-183, `coop_hud.gd`): one row per teammate, name, state (DOWN with the
 bleed-out clock, REVIVING, BLED OUT, OUT COLD) and small caps (`squad_cap` 16 px, `squad_row_h` 24, the name at
-`coop_row`); no numbers. Hold `ui_scoreboard` (Ctrl / Back) for the scoreboard with Scrip and kills. The HUD's own
+`coop_row`); no numbers. Hold `ui_scoreboard` (Ctrl / Back) for the scoreboard: the player's card, then Scrip, kills, headshots,
+downs, revives, medals, ping and the tonics, a gold HOST chip on the host's card (UPDATE 22, T-304). The squad feed
+(`SquadFeed`, Settings > Gameplay > Squad feed) stacks up to 5 small card rows (medals, revives, downs, doors, gestures,
+quick-chat lines) at the top corner opposite the minimap, under the margin; the match-start intro (`SquadIntro`) and the
+gesture / quick-chat wheels (`SquadWheel`) are centred overlays. The HUD's own
 perk caps are `perk_cap` 40 px (54 before T-183).
 Top-centre: the boss bars (`boss_top`, `boss_width`). The window stretch is `canvas_items` with the aspect kept,
 so a 21:9 monitor letterboxes the 16:9 canvas (the user's own 3440x1440 does); the safe-area margin is ready for
