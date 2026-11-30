@@ -1,5 +1,5 @@
 {
-  "_doc": "UPDATE 22 section 3 (T-299): the Deployment, a free 50-tier reward track (plain name Deployment, subtitle 'Marching Orders') filled by match XP (after the squad bonus). A row: id, name, desc, start and end (local dates, inclusive), xp_per_tier, tiers [{tier, reward {kind calling_card|emblem|title + id, or kind token + count}}]. Deployment (gravelight/progression/deployment.gd) picks the one whose dates hold today; when the last one ends the list runs again from the first, each for its own length, back to back (the id gets _r<n>, so the track resets). Tiers stay claimable until the end date; claiming grants the reward for good (profile.unlocked / tokens).",
+  "_doc": "UPDATE 22 section 3 (T-299): the Deployment, a free 50-tier reward track (plain name Deployment, subtitle 'Marching Orders') filled by match XP (after the squad bonus). A row: id, name, desc, start and end (local dates, inclusive), xp_per_tier, tiers [{tier, reward {kind calling_card|emblem|title|outfit + id, or kind token + count}}] (T-302: tiers 12, 26, 33 and 47 pay the four survivors' Road North outfits). Deployment (gravelight/progression/deployment.gd) picks the one whose dates hold today; when the last one ends the list runs again from the first, each for its own length, back to back (the id gets _r<n>, so the track resets). Tiers stay claimable until the end date; claiming grants the reward for good (profile.unlocked / tokens).",
   "tier_count": 50,
   "deployments": [
     {
@@ -131,8 +131,8 @@
         {
           "tier": 12,
           "reward": {
-            "kind": "emblem",
-            "id": "emblem_rn_12"
+            "kind": "outfit",
+            "id": "outfit_dutch_road"
           },
           "leg": "map01_kaltenbrunn"
         },
@@ -243,8 +243,8 @@
         {
           "tier": 26,
           "reward": {
-            "kind": "emblem",
-            "id": "emblem_rn_26"
+            "kind": "outfit",
+            "id": "outfit_peg_road"
           },
           "leg": "map04a_thalbach"
         },
@@ -299,8 +299,8 @@
         {
           "tier": 33,
           "reward": {
-            "kind": "emblem",
-            "id": "emblem_rn_33"
+            "kind": "outfit",
+            "id": "outfit_deacon_road"
           },
           "leg": "map04b_kranich"
         },
@@ -411,8 +411,8 @@
         {
           "tier": 47,
           "reward": {
-            "kind": "emblem",
-            "id": "emblem_rn_47"
+            "kind": "outfit",
+            "id": "outfit_wren_road"
           },
           "leg": "map04d_mondlicht"
         },

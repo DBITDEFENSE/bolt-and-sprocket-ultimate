@@ -35,6 +35,11 @@ var radius: float = 0.2                # the framed model's bounding sphere (m)
 var box: AABB = AABB(Vector3(-0.1, -0.1, -0.1), Vector3(0.2, 0.2, 0.2))   # the framed model's box, centred
 var swaps: int = 0                     # how many times the model changed (tests)
 var _t: float = 0.0
+## T-302: the viewer's own turn on top of the slow sway (drag with the mouse, or nudge() from the Rotate buttons /
+## the shoulder buttons): radians. Only when `interactive` (Customize); the Loadout keeps its hands-off stage.
+var user_yaw: float = 0.0
+var interactive: bool = false
+var _drag: bool = false
 var _rig: PersonRig = null
 var _swap: Tween = null
 var _lights: Array[Light3D] = []
@@ -138,9 +143,13 @@ func _frame() -> void:
 
 
 ## The sidearm `weapon_id` as the match will hand it over: `finish` and `pick` ("slot:option") apply to the M1911
-## only (M1911Kit.apply_start, the same call WeaponHolder makes), the camo is the profile's.
-func show_weapon(weapon_id: String, finish: StringName = &"", pick: String = "") -> bool:
-	var key: String = "w|%s|%s|%s" % [weapon_id, finish, pick]
+## only (M1911Kit.apply_start, the same call WeaponHolder makes), the camo is the one the profile equips.
+## T-302: `cosmetics` ({camo, charm, stamp, tally}, Customize's draft) shows that camo, charm and kill tally instead
+## of the profile's; {} = what the profile has now.
+func show_weapon(weapon_id: String, finish: StringName = &"", pick: String = "", cosmetics: Dictionary = {}) -> bool:
+	var cos: Dictionary = cosmetics if not cosmetics.is_empty() else ProfileSave.weapon_entry(StringName(weapon_id))
+	var key: String = "w|%s|%s|%s|%s|%s|%s|%d" % [weapon_id, finish, pick, cos.get("camo", ""), cos.get("charm", ""), cos.get("stamp", ""),
+		WeaponCosmetics.tally_marks(int(cos.get("tally", 0)))]
 	if key == model_key:
 		return true
 	var w: WeaponInstance = WeaponInstance.create(StringName(weapon_id))
@@ -148,10 +157,13 @@ func show_weapon(weapon_id: String, finish: StringName = &"", pick: String = "")
 		return false
 	M1911Kit.apply_start(w, pick, finish)
 	w.refresh_kit()
-	var camo: StringName = ProfileSave.camo_for(w.base_id())
-	var m: Node3D = WeaponModels.build(w.base_id(), false, camo, WeaponKitModels.look_of(w))
+	var camo: StringName = StringName(str(cos.get("camo", ""))) if cos.has("camo") else ProfileSave.equipped_camo(w.base_id())
+	var klook: Dictionary = WeaponKitModels.look_of(w)
+	var m: Node3D = WeaponModels.build(w.base_id(), false, camo, klook)
 	if m == null:
 		return false
+	WeaponCosmetics.dress(m, w.base_id(), cos, str(klook.get("sig", "")))
+	m.set_meta("camo", String(camo))
 	for n: Node in m.find_children("*", "Light3D", true, false):   # a kit's flashlight would light the stage
 		(n as Light3D).visible = false
 	var kf: Node3D = m.get_node_or_null("KitFlash") as Node3D
@@ -163,16 +175,20 @@ func show_weapon(weapon_id: String, finish: StringName = &"", pick: String = "")
 	return true
 
 
-## A survivor (dutch / peg / deacon / wren), standing, breathing, turning a little to each side.
-func show_character(id: String) -> bool:
-	var key: String = "c|" + id
+## A survivor (dutch / peg / deacon / wren), standing, breathing, turning a little to each side. T-302: `outfit`
+## (an outfits.json id of that survivor) dresses them in it; "" = the profile's equipped one.
+func show_character(id: String, outfit: String = "") -> bool:
+	if outfit == "":
+		outfit = ProfileSave.outfit_of(id) if Cosmetics.SURVIVORS.has(id) else "default"
+	var key: String = "c|%s|%s" % [id, outfit]
 	if key == model_key:
 		return true
 	var holder: Node3D = Node3D.new()
 	holder.name = "Survivor_" + id
+	holder.set_meta("outfit", outfit)
 	var rig: PersonRig = PersonRig.new()
 	holder.add_child(rig)
-	if not rig.setup(id):
+	if not rig.setup(id, false, outfit):
 		holder.free()
 		return false
 	_rig = rig
@@ -180,6 +196,16 @@ func show_character(id: String) -> bool:
 	_swap_to(holder, key)
 	_pose(0.0)
 	return true
+
+
+## T-302: any small stage piece (Customize's chalk wall): shown like a survivor ("sway") or a weapon ("spin").
+func show_node(n: Node3D, key: String, view_mode: String = "sway") -> void:
+	if key == model_key:
+		n.free()
+		return
+	_rig = null
+	mode = view_mode
+	_swap_to(n, key)
 
 
 func _swap_to(m: Node3D, key: String) -> void:
@@ -239,7 +265,7 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
 	_t += delta
-	pivot.rotation.y = yaw_at(_t, mode, MenuMotion.reduced())
+	pivot.rotation.y = yaw_at(_t, mode, MenuMotion.reduced()) + user_yaw
 	if _rig != null and is_instance_valid(_rig):
 		_pose(_t)
 
@@ -258,4 +284,29 @@ func _pose(t: float) -> void:
 ## Sets the turn to `t` seconds (the capture tool's fixed angles).
 func set_time(t: float) -> void:
 	_t = t
-	pivot.rotation.y = yaw_at(_t, mode, MenuMotion.reduced())
+	pivot.rotation.y = yaw_at(_t, mode, MenuMotion.reduced()) + user_yaw
+
+
+## T-302: lets the viewer turn the model (Customize): a mouse drag turns it, nudge() steps it.
+func make_interactive() -> void:
+	interactive = true
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_default_cursor_shape = Control.CURSOR_DRAG
+
+
+## Turns the model by `rad` (the Rotate buttons, the shoulder buttons); wraps around a full turn.
+func nudge(rad: float) -> void:
+	user_yaw = wrapf(user_yaw + rad, -PI, PI)
+	if pivot != null:
+		pivot.rotation.y = yaw_at(_t, mode, MenuMotion.reduced()) + user_yaw
+
+
+func _gui_input(event: InputEvent) -> void:
+	if not interactive:
+		return
+	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		_drag = (event as InputEventMouseButton).pressed
+		accept_event()
+	elif event is InputEventMouseMotion and _drag:
+		nudge((event as InputEventMouseMotion).relative.x * 0.01)
+		accept_event()

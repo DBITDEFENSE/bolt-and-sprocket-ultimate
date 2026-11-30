@@ -49,18 +49,31 @@ static func available(ch: StringName) -> bool:
 	return true
 
 
-static func _mesh(ch: StringName, node_name: String) -> Mesh:
+static func _mesh(ch: StringName, node_name: String, outfit: String = "") -> Mesh:
 	if not available(ch):
 		return null
-	var key: String = String(ch) + "|" + node_name
+	if OutfitLook.signature(outfit) == "":
+		outfit = ""
+	var key: String = String(ch) + "|" + node_name + ("|" + outfit if outfit != "" else "")
 	if _dressed.has(key):
 		return _dressed[key]
 	var n: MeshInstance3D = (_scenes[ch] as Node).find_child(node_name, true, false) as MeshInstance3D
 	var m: Mesh = n.mesh if n != null else null
 	if m != null and not bool(GLSettings.values.get("plain_arms", false)):
-		m = dress(m)
+		m = dress(m, outfit)
 	_dressed[key] = m
 	return m
+
+
+## T-302: the arms slot a surface belongs to, from its material name (make_arms.py): "sleeve" (sleeve, cuff),
+## "glove" (glove, palm, strap) or "" (skin, buttons: never recoloured).
+static func slot_of(sm: StandardMaterial3D) -> String:
+	var nm: String = String(sm.resource_name).to_lower()
+	if nm.begins_with("sleeve") or nm.begins_with("cuff"):
+		return "sleeve"
+	if nm.begins_with("glove") or nm.begins_with("palm"):
+		return "glove"
+	return ""
 
 
 # ------------------------------------------------------------------ the surface detail (2026-11-12)
@@ -81,12 +94,23 @@ static var _means: Dictionary = {}
 
 
 ## A copy of `src` whose surfaces use the arms shader (the mesh data is shared, only the materials differ).
-static func dress(src: Mesh) -> Mesh:
+## T-302: `outfit` recolours the sleeve and glove surfaces with the outfit's colours (OutfitLook.arms_color), so the
+## first-person arms match the outfit your squad sees; skin and buttons keep theirs.
+static func dress(src: Mesh, outfit: String = "") -> Mesh:
 	var m: Mesh = src.duplicate(false)
 	for si: int in m.get_surface_count():
 		var sm: StandardMaterial3D = m.surface_get_material(si) as StandardMaterial3D
 		if sm != null:
-			m.surface_set_material(si, material_for(sm))
+			var mat: Material = material_for(sm)
+			var slot: String = slot_of(sm)
+			var col: Variant = OutfitLook.arms_color(outfit, slot) if outfit != "" and slot != "" else null
+			if col is Color and mat is ShaderMaterial:
+				mat = (mat as ShaderMaterial).duplicate() as ShaderMaterial
+				(mat as ShaderMaterial).set_shader_parameter("base_color", col as Color)
+			elif col is Color and mat is StandardMaterial3D:
+				mat = (mat as StandardMaterial3D).duplicate() as StandardMaterial3D
+				(mat as StandardMaterial3D).albedo_color = col as Color
+			m.surface_set_material(si, mat)
 	return m
 
 
@@ -171,23 +195,34 @@ static func _radius_key(r: float) -> String:
 
 ## A hand mesh in the fist frame (origin = centre of the gripped part, grip axis +Y, palm +X for the right hand).
 ## null when the character has no set (the holder then uses WeaponModels.hand_mesh).
-static func hand(ch: StringName, left: bool, grip_radius: float, pose: String = "fist") -> Mesh:
+## `outfit` (T-302): the outfit the arms' sleeves and gloves follow ("" = the survivor's own).
+static func hand(ch: StringName, left: bool, grip_radius: float, pose: String = "fist", outfit: String = "") -> Mesh:
 	var p: String = pose
 	if left and p == "trigger":
 		p = "fist"
 	if not left and p == "open":
 		p = "fist"
-	return _mesh(ch, "Hand%s_%s_%s" % ["L" if left else "R", p, _radius_key(grip_radius)])
+	return _mesh(ch, "Hand%s_%s_%s" % ["L" if left else "R", p, _radius_key(grip_radius)], outfit)
 
 
 ## The forearm cuff piece (origin = wrist, +Y up the forearm), or null.
-static func forearm(ch: StringName) -> Mesh:
-	return _mesh(ch, "Forearm")
+static func forearm(ch: StringName, outfit: String = "") -> Mesh:
+	return _mesh(ch, "Forearm", outfit)
 
 
 ## The unit sleeve tube (height 1 along Y, centred), or null.
-static func sleeve(ch: StringName) -> Mesh:
-	return _mesh(ch, "Sleeve")
+static func sleeve(ch: StringName, outfit: String = "") -> Mesh:
+	return _mesh(ch, "Sleeve", outfit)
+
+
+## T-302: the outfit a player's first-person arms wear: their equipped outfit for the survivor the arms are
+## (Net.identity: your own profile offline, the roster copy online). "" for a survivor without outfits.
+static func outfit_for(player: Player, ch: StringName) -> String:
+	if player == null:
+		return ""
+	var outs: Variant = Net.identity(player.player_id).get("outfits", {})
+	var o: String = str((outs as Dictionary).get(String(ch), "")) if outs is Dictionary else ""
+	return o if Cosmetics.outfit_fits(String(ch), o) else ""
 
 
 ## The wrist point of a hand in its frame: the same as the procedural hand's, so the IK chain is unchanged.

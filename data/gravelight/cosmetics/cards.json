@@ -1838,7 +1838,7 @@
       "id": "emblem_rn_12",
       "name": "Chapel Bell",
       "unlock": {
-        "deployment": "dep01_road_north"
+        "mapmedal": "mapmedal_map01_kaltenbrunn_round"
       },
       "art": {
         "set": "road_north",
@@ -1874,7 +1874,7 @@
       "id": "emblem_rn_26",
       "name": "Glider Wing",
       "unlock": {
-        "deployment": "dep01_road_north"
+        "mapmedal": "mapmedal_map04a_thalbach_round"
       },
       "art": {
         "set": "road_north",
@@ -1898,7 +1898,7 @@
       "id": "emblem_rn_33",
       "name": "Clip Point",
       "unlock": {
-        "deployment": "dep01_road_north"
+        "mapmedal": "mapmedal_map04b_kranich_round"
       },
       "art": {
         "set": "road_north",
@@ -1934,7 +1934,7 @@
       "id": "emblem_rn_47",
       "name": "Lunar Lantern",
       "unlock": {
-        "deployment": "dep01_road_north"
+        "mapmedal": "mapmedal_map04d_mondlicht_round"
       },
       "art": {
         "set": "road_north",

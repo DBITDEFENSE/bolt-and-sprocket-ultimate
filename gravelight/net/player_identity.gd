@@ -80,7 +80,35 @@ static func build_local(p: Variant = null) -> Dictionary:
 		d["chalk"] = str(prof["chalk"])
 	if prof.get("quick_chat", null) is Array:
 		d["quick_chat"] = (prof["quick_chat"] as Array).duplicate()
+	fit_weapons(d)
 	return d
+
+
+## T-302: keeps the blob under SIZE_CAP (with room to spare for the host's own fields) by dropping the least telling
+## weapon entries first: entries with nothing on them, then those with only a camo, fewest kills first. A charm or a
+## kill stamp is kept longest (teammates see those). Without this a player with many weapons, charms and stamps could
+## send a blob the host rejects whole.
+static func fit_weapons(d: Dictionary, budget: int = SIZE_CAP - 256) -> void:
+	var weps: Dictionary = d.get("weapons", {}) if d.get("weapons", {}) is Dictionary else {}
+	for w: Variant in weps.keys():
+		var e: Dictionary = weps[w] if weps[w] is Dictionary else {}
+		if str(e.get("camo", "")) == "" and str(e.get("charm", "")) == "" and str(e.get("stamp", "")) == "":
+			weps.erase(w)
+	if JSON.stringify(d).length() <= budget:
+		return
+	var order: Array = weps.keys()
+	order.sort_custom(func(a: Variant, b: Variant) -> bool:
+		var ea: Dictionary = weps[a]
+		var eb: Dictionary = weps[b]
+		var ra: int = (2 if str(ea.get("charm", "")) != "" or str(ea.get("stamp", "")) != "" else 0)
+		var rb: int = (2 if str(eb.get("charm", "")) != "" or str(eb.get("stamp", "")) != "" else 0)
+		if ra != rb:
+			return ra < rb
+		return int(ea.get("tally", 0)) < int(eb.get("tally", 0)))
+	for w2: Variant in order:
+		if JSON.stringify(d).length() <= budget:
+			return
+		weps.erase(w2)
 
 
 ## T-301: the numbers for the stat showcase slots, from a profile ("stat_kills" -> stats.kills; best_round is the

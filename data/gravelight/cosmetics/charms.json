@@ -1,4 +1,148 @@
 {
-  "_doc": "UPDATE 22 section 5: charms hung on a gun. A row: id (charm_*), name, unlock, model keys.",
-  "charm": []
+  "_doc": "UPDATE 22 section 5 (T-302): charms (plain name Charms, subtitle 'Keepsakes'), small trinkets hung on a gun, chosen per weapon (profile weapon_cosmetics.<weapon>.charm, the identity's weapons.<weapon>.charm). A row: id (charm_*), name, subtitle, model (a procedural model key WeaponCosmetics.build_charm knows: dog_tag, bottle_cap, rabbit_foot, chalk_stub, bell, tin_key, nail, casing, key, rail_spike, knot, die, ribbon, compass, ember, bead, spark, needle, shell), unlock (a CosmeticUnlocks rule). Section 4's challenge charms live in challenge_rewards.json with their own model keys. 'mount': where the charm hangs, found from the gun's own mesh: a long gun on the left side ahead of the grip (z_ahead m in front of the grip point, drop: how far down the side, 0 top .. 1 bottom), a pistol from the butt of the grip; 'chain' the cord length (m); 'sway' the pendulum (stiffness, damping, how much the gun's acceleration swings it, the largest swing in radians).",
+  "mount": {
+    "long": {
+      "z_ahead": 0.07,
+      "drop": 0.55,
+      "out": 0.004
+    },
+    "pistol": {
+      "out": 0.004
+    }
+  },
+  "chain": 0.028,
+  "sway": {
+    "stiffness": 38.0,
+    "damping": 4.5,
+    "accel": 0.15,
+    "max": 0.9
+  },
+  "charm": [
+    {
+      "id": "charm_dog_tag",
+      "name": "Dog Tag",
+      "subtitle": "A stamped tin tag on a bead chain",
+      "model": "dog_tag",
+      "unlock": {
+        "rank": 4
+      }
+    },
+    {
+      "id": "charm_bottle_cap",
+      "name": "Bottle Cap",
+      "subtitle": "A crimped cap from a bottle opened after a long night",
+      "model": "bottle_cap",
+      "unlock": {
+        "rank": 8
+      }
+    },
+    {
+      "id": "charm_rabbits_foot",
+      "name": "Rabbit's Foot",
+      "subtitle": "Grey fur on a brass cap, for luck that never runs out",
+      "model": "rabbit_foot",
+      "unlock": {
+        "rank": 12
+      }
+    },
+    {
+      "id": "charm_chalk_stub",
+      "name": "Chalk Stub",
+      "subtitle": "The last inch of the chalk that marked the safe doors",
+      "model": "chalk_stub",
+      "unlock": {
+        "rank": 18
+      }
+    },
+    {
+      "id": "charm_little_bell",
+      "name": "Little Bell",
+      "subtitle": "A brass bell no bigger than a thimble",
+      "model": "bell",
+      "unlock": {
+        "rank": 24
+      }
+    },
+    {
+      "id": "charm_ration_key",
+      "name": "Tin Opener",
+      "subtitle": "The folding opener from a ration tin",
+      "model": "tin_key",
+      "unlock": {
+        "rank": 30
+      }
+    },
+    {
+      "id": "charm_horseshoe_nail",
+      "name": "Horseshoe Nail",
+      "subtitle": "A bent nail from a shoe the horse threw",
+      "model": "nail",
+      "unlock": {
+        "rank": 38
+      }
+    },
+    {
+      "id": "charm_spent_casing",
+      "name": "Spent Casing",
+      "subtitle": "A brass case, the first one that counted",
+      "model": "casing",
+      "unlock": {
+        "rank": 48
+      }
+    },
+    {
+      "id": "charm_lantern_key",
+      "name": "Lantern Key",
+      "subtitle": "The key to the Crossroads Inn's storm lantern",
+      "model": "key",
+      "unlock": {
+        "challenge": "c_map_map00"
+      }
+    },
+    {
+      "id": "charm_rail_spike",
+      "name": "Rail Spike",
+      "subtitle": "A short spike from the Kaltenbrunn mine rails",
+      "model": "rail_spike",
+      "unlock": {
+        "challenge": "c_map_map01"
+      }
+    },
+    {
+      "id": "charm_sailors_knot",
+      "name": "Sailor's Knot",
+      "subtitle": "A monkey's fist tied on the Totenhafen quay",
+      "model": "knot",
+      "unlock": {
+        "challenge": "c_map_map02"
+      }
+    },
+    {
+      "id": "charm_lucky_die",
+      "name": "Lucky Die",
+      "subtitle": "A bone die that never rolls a one for the squad",
+      "model": "die",
+      "unlock": {
+        "challenge": "sq_crates_6"
+      }
+    },
+    {
+      "id": "charm_ribbon_bar",
+      "name": "Ribbon Bar",
+      "subtitle": "A strip of violet ribbon from your first Prestige",
+      "model": "ribbon",
+      "unlock": {
+        "prestige": 1
+      }
+    },
+    {
+      "id": "charm_pocket_compass",
+      "name": "Pocket Compass",
+      "subtitle": "A brass compass that always finds the way home",
+      "model": "compass",
+      "unlock": {
+        "veteran": 25
+      }
+    }
+  ]
 }

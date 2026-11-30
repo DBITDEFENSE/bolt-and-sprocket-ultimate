@@ -821,6 +821,82 @@ func camos_earned(weapon_id: StringName) -> Array:
 	return out
 
 
+# ================================================================== T-302: outfits and weapon cosmetics (your own)
+
+## The camo your own gun shows: the one chosen in Customize (weapon_cosmetics.<w>.camo) while it is earned on that
+## weapon, else the best earned (camo_for). Teammates read theirs from your identity (Net.identity), never from here.
+func equipped_camo(weapon_id: StringName) -> StringName:
+	var e: Dictionary = weapon_cosmetic(weapon_id)
+	var c: String = str(e.get("camo", ""))
+	if c != "" and Cosmetics.known("camo", c) and camo_unlocked_on(weapon_id, c):
+		return StringName(c)
+	return camo_for(weapon_id)
+
+
+## The weapon_cosmetics entry of a weapon ({camo, charm, stamp}, "" each when nothing is chosen). A copy.
+func weapon_cosmetic(weapon_id: StringName) -> Dictionary:
+	var all: Dictionary = profile.get("weapon_cosmetics", {}) if profile.get("weapon_cosmetics", {}) is Dictionary else {}
+	var e: Variant = all.get(base_weapon(weapon_id), {})
+	var d: Dictionary = e if e is Dictionary else {}
+	return {"camo": str(d.get("camo", "")), "charm": str(d.get("charm", "")), "stamp": str(d.get("stamp", ""))}
+
+
+## What your own gun carries (the viewmodel, the Customize preview): the camo, charm, stamp and the kill tally.
+func weapon_entry(weapon_id: StringName) -> Dictionary:
+	var e: Dictionary = weapon_cosmetic(weapon_id)
+	e["camo"] = String(equipped_camo(weapon_id))
+	e["tally"] = weapon_kills(weapon_id)
+	return e
+
+
+## Chooses a weapon cosmetic (`slot` camo / charm / stamp; "" clears it: the best camo, no charm, no tally). A locked
+## id is refused (false): a camo must be earned on that weapon, a charm or stamp unlocked (cosmetic_unlocked). Does
+## not save (Customize saves once).
+func set_weapon_cosmetic(weapon_id: StringName, slot: String, id: String) -> bool:
+	if not ["camo", "charm", "stamp"].has(slot):
+		return false
+	var base: String = base_weapon(weapon_id)
+	if not (GLData.table("weapons")["weapons"] as Dictionary).has(base):
+		return false
+	if id != "":
+		if not Cosmetics.known(slot, id):
+			return false
+		if slot == "camo" and not camo_unlocked_on(StringName(base), id):
+			return false
+		if slot != "camo" and not cosmetic_unlocked(slot, id):
+			return false
+	if not (profile.get("weapon_cosmetics", null) is Dictionary):
+		profile["weapon_cosmetics"] = {}
+	var all: Dictionary = profile["weapon_cosmetics"]
+	var e: Dictionary = all.get(base, {}) if all.get(base, {}) is Dictionary else {}
+	for k: String in ["camo", "charm", "stamp"]:
+		if not e.has(k):
+			e[k] = ""
+	e[slot] = id
+	if str(e["camo"]) == "" and str(e["charm"]) == "" and str(e["stamp"]) == "":
+		all.erase(base)   # nothing chosen: keep the profile (and the identity) small
+	else:
+		all[base] = e
+	return true
+
+
+## The outfit a survivor wears ("default" when none is set or it is no longer unlocked).
+func outfit_of(survivor: String) -> String:
+	var outs: Dictionary = profile.get("outfits", {}) if profile.get("outfits", {}) is Dictionary else {}
+	var o: String = str(outs.get(survivor, "default"))
+	return o if Cosmetics.outfit_fits(survivor, o) and outfit_unlocked(o) else "default"
+
+
+## Puts a survivor in an outfit (a locked one, or one of another survivor's, is refused). Does not save.
+func set_outfit(survivor: String, id: String) -> bool:
+	if not Cosmetics.SURVIVORS.has(survivor) or not Cosmetics.outfit_fits(survivor, id) or not outfit_unlocked(id):
+		return false
+	if not (profile.get("outfits", null) is Dictionary):
+		profile["outfits"] = {}
+	(profile["outfits"] as Dictionary)[survivor] = id
+	return true
+
+
 ## True when a set piece is running (kills count for the set-piece weapon challenge): a boss fight, a holdout or a
 ## cutscene (GameState.in_event) or one of weapon_levels.set_piece_flags.
 func set_piece_active() -> bool:
@@ -1703,6 +1779,8 @@ func cosmetic_unlocked(kind: String, id: String) -> bool:
 	var row: Dictionary = Cosmetics.row(kind, id)
 	if row.is_empty():
 		return false
+	if str(row.get("legacy", "")) != "" and is_unlocked(str(row["legacy"])):
+		return true   # T-302: a Kill Stamp that grew from a round-stamp ink you already own (ink_violet, ink_amber)
 	return CosmeticUnlocks.row_met(row, profile, unlock_context())
 
 
