@@ -40,6 +40,10 @@ static func run(map: Node3D, cam: Camera3D, exclude: Array = []) -> Dictionary:
 	var planes: Array[Plane] = cam.get_frustum()
 	var r: Dictionary = {"eye": [snappedf(eye.x, 0.1), snappedf(eye.y, 0.1), snappedf(eye.z, 0.1)], "far": cam.far,
 		"alt": snappedf(eye.y - _ground_y(map, eye), 0.1), "causes": {}, "groups": {}, "lamps": {}, "notes": []}
+	var env0: Environment = env_of(map, cam)
+	var fog_opaque: float = opaque_distance(env0) if env0 != null else INF   # past it the far plane cuts nothing that shows
+	var fv: FlightView = FlightView.of(map.get_tree())
+	r["profile"] = "flight" if fv != null and fv.active else "ground"
 	var skip: Dictionary = {}
 	for n: Variant in exclude:
 		if is_instance_valid(n):
@@ -105,13 +109,20 @@ static func run(map: Node3D, cam: Camera3D, exclude: Array = []) -> Dictionary:
 			cuts.append([gi, _cause(map, gi), _group(map, gi), d])
 		elif gi.visibility_range_begin > 0.0 and d < gi.visibility_range_begin:
 			pass   # a far LOD while its near partner draws
-		elif _near_dist(box, eye) > cam.far and not (mi != null and String(mi.name) == "SkyDome"):
+		elif _near_dist(box, eye) > cam.far and _near_dist(box, eye) < fog_opaque and not (mi != null and String(mi.name) == "SkyDome"):
 			_add(causes, groups, "far_plane", _group(map, gi))
+	var px_reach: float = FlightView.pixel_reach(cam.fov, float(FlightView.config().get("min_pixels", 1.5)))
+	var subpixel: int = 0
 	for c: Array in cuts:
 		var gi2: GeometryInstance3D = c[0]
-		if _handed_over(lod_begins, gi2.global_transform * _aabb(gi2), gi2.visibility_range_end):
+		var box2: AABB = gi2.global_transform * _aabb(gi2)
+		if _handed_over(lod_begins, box2, gi2.visibility_range_end):
+			continue
+		if box2.get_longest_axis_size() * px_reach < float(c[3]):
+			subpixel += 1   # under min_pixels where it is: nothing a player could see is missing
 			continue
 		_add(causes, groups, str(c[1]), str(c[2]))
+	r["subpixel_cuts"] = subpixel
 	for vc: Variant in viewcells:
 		var cells: ViewCells = vc as ViewCells
 		for g: Variant in cells.groups():
@@ -245,6 +256,9 @@ static func edge_rays(map: Node3D, cam: Camera3D, env: Environment, exclude: Arr
 				var h2: Dictionary = space.intersect_ray(q2)
 				if not h2.is_empty():
 					d = minf(d, eye.distance_to(h2["position"]))
+			var at0: Vector3 = eye + dir * plane_t
+			if d > limit and plane_t <= limit and LandscapeTerrain.slab_distance(at0.x, at0.z) < 6.0:
+				d = plane_t   # the map's own flat ground (the slab and its annexes): drawn by the map's batches
 			if d <= limit:
 				hit_n += 1
 			elif plane_t >= limit:
@@ -253,7 +267,8 @@ static func edge_rays(map: Node3D, cam: Camera3D, env: Environment, exclude: Arr
 				edge += 1
 				if first.size() < 4:
 					var at: Vector3 = eye + dir * plane_t
-					first.append("ray to (%.0f, %.0f) %.0f m away, limit %.0f m" % [at.x, at.z, plane_t, limit])
+					first.append("ray to (%.0f, %.0f) %.0f m away, limit %.0f m, drawn ground %.0f m, eye (%.0f, %.0f, %.0f) dir %s" % [at.x, at.z, plane_t, limit, d,
+						eye.x, eye.y, eye.z, str(dir.snapped(Vector3.ONE * 0.001))])
 	return {"down": down, "ground": hit_n, "hazed": hazed, "edge": edge, "limit_m": snappedf(limit, 1.0), "examples": first}
 
 
@@ -263,7 +278,14 @@ static func _land_space(map: Node3D) -> PhysicsDirectSpaceState3D:
 	var land: Node = map.get_node_or_null("Landscape")
 	if land == null:
 		return null
-	if _space.is_valid() and _space_for == land.get_instance_id():
+	var meshes: Array[MeshInstance3D] = []
+	var key: int = land.get_instance_id()
+	for n: Node in land.find_children("*", "MeshInstance3D", true, false):
+		var mi0: MeshInstance3D = n as MeshInstance3D
+		if mi0.mesh != null and mi0.is_visible_in_tree() and (GROUND_MESHES.has(String(mi0.name)) or mi0.has_meta(GROUND_META)):
+			meshes.append(mi0)
+			key = hash([key, mi0.get_instance_id()])
+	if _space.is_valid() and _space_for == key:
 		return PhysicsServer3D.space_get_direct_state(_space)
 	free_space()
 	_space = PhysicsServer3D.space_create()
@@ -271,11 +293,8 @@ static func _land_space(map: Node3D) -> PhysicsDirectSpaceState3D:
 	_body = PhysicsServer3D.body_create()
 	PhysicsServer3D.body_set_mode(_body, PhysicsServer3D.BODY_MODE_STATIC)
 	PhysicsServer3D.body_set_space(_body, _space)
-	_space_for = land.get_instance_id()
-	for n: Node in land.find_children("*", "MeshInstance3D", true, false):
-		var mi: MeshInstance3D = n as MeshInstance3D
-		if mi.mesh == null or not (GROUND_MESHES.has(String(mi.name)) or mi.has_meta(GROUND_META)):
-			continue
+	_space_for = key
+	for mi: MeshInstance3D in meshes:
 		var sh: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
 		sh.backface_collision = true
 		sh.set_faces(mi.mesh.get_faces())
@@ -371,7 +390,7 @@ static func _ground_y(map: Node3D, p: Vector3) -> float:
 	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(p, p + Vector3.DOWN * 3000.0, 1)
 	var h: Dictionary = map.get_world_3d().direct_space_state.intersect_ray(q)
 	var y: float = (h["position"] as Vector3).y if not h.is_empty() else -INF
-	return maxf(y, LandscapeTerrain.height(p.x, p.z))
+	return maxf(y, LandscapeTerrain.ground_height(p.x, p.z))
 
 
 ## A readable table of census rows ([{name, view, census}]).

@@ -72,10 +72,10 @@
   },
   "bounds": {
     "center": [12.0, 20.0],
-    "warn_m": 300.0,
-    "turn_m": 340.0,
-    "ceiling": 260.0,
-    "ceiling_soft": 210.0
+    "warn_m": 800.0,
+    "turn_m": 900.0,
+    "ceiling": 700.0,
+    "ceiling_soft": 600.0
   },
   "landing": {
     "max_speed": 46.0,

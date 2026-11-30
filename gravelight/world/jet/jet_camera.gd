@@ -20,7 +20,8 @@ var _up: Vector3 = Vector3.UP
 func _init() -> void:
 	cull_mask = cull_mask & ~WeaponHolder.VM_LAYER
 	near = 0.05
-	far = 1600.0
+	far = 2100.0   # T-334: 900 m out and 700 m up the map's far side is ~1,450 m away (FlightView sets flight_view.json far_m)
+	add_to_group(&"flight_camera")   # T-334: FlightView draws the map for the air while this camera is current
 
 
 func begin(from: Camera3D) -> void:

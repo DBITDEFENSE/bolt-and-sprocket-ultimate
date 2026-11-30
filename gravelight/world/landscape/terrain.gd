@@ -49,10 +49,24 @@ const STREAM: Array = [Vector2(-300, -84), Vector2(-160, -62), Vector2(-60, -66)
 	Vector2(150, -76), Vector2(300, -70)]
 const BRIDGE: Vector2 = Vector2(-11.2, -64.0)
 
+## T-334 (UPDATE 23 §4): the far country beyond the mountains, drawn only while a flight camera looks (FarCountry,
+## FlightView): a polar lattice from just under the outer ridge band out to FAR_R1 (geometric rings, FAR_SEGS bearings),
+## rolling upland that rises off the ridge band's back, low and open to the east as the near hills are, and a far range
+## of mountains round FAR_RANGE_R, tallest to the south-west. Nothing collides; the jet takes its height from
+## ground_height(), which interpolates the same lattice the mesh is built from.
+const FAR_R0: float = 334.0
+const FAR_R1: float = 3400.0
+const FAR_RINGS: int = 46
+const FAR_SEGS: int = 288
+const FAR_RANGE_R: float = 2350.0
+const FAR_RANGE_W: float = 750.0
+const RIDGE_SEGS: int = 360
+
 static var _n_hill: FastNoiseLite
 static var _n_near: FastNoiseLite
 static var _n_ridge: FastNoiseLite
 static var _n_forest: FastNoiseLite
+static var _n_far: FastNoiseLite
 
 
 static func use_profile(center: Vector2, h: Callable, crest: Callable) -> void:
@@ -92,6 +106,11 @@ static func _noises() -> void:
 	_n_forest.seed = 777
 	_n_forest.frequency = 0.012
 	_n_forest.fractal_octaves = 2
+	_n_far = FastNoiseLite.new()
+	_n_far.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_n_far.seed = 1945
+	_n_far.frequency = 0.0026
+	_n_far.fractal_octaves = 4
 
 
 static func _u(n: FastNoiseLite, x: float, z: float) -> float:
@@ -298,13 +317,8 @@ static func build_grid() -> ArrayMesh:
 
 ## One ridge band as a ring strip (rows from the inner radius over the crest to the outer edge). Inner edge
 ## heights come from height() so band 0 meets the mid hills; band 1 starts low behind band 0.
-static func build_ridge(band: int, segments: int = 360) -> ArrayMesh:
-	var rr: Vector3 = RIDGE_A if band == 0 else RIDGE_B
-	# profile across the band: [radius, fraction of crest height]
-	var prof: Array = [[rr.x, -1.0], [lerpf(rr.x, rr.y, 0.45), 0.55], [lerpf(rr.x, rr.y, 0.8), 0.92], [rr.y, 1.0],
-		[lerpf(rr.y, rr.z, 0.5), 0.8], [rr.z, 0.45]]
-	if band == 1:
-		prof[0] = [rr.x, 0.3]
+static func build_ridge(band: int, segments: int = RIDGE_SEGS) -> ArrayMesh:
+	var prof: Array = ridge_profile(band)
 	var rows: int = prof.size()
 	var pos: PackedVector3Array = PackedVector3Array()
 	var col: PackedColorArray = PackedColorArray()
@@ -316,9 +330,7 @@ static func build_ridge(band: int, segments: int = 360) -> ArrayMesh:
 			var rad: float = float(prof[k][0])
 			var f: float = float(prof[k][1])
 			var p: Vector3 = Vector3(CENTER.x, 0.0, CENTER.y) + d * rad
-			var y: float = height(p.x, p.z) if f < 0.0 else crest * f
-			if band == 0 and k > 0:
-				y = maxf(y, height(p.x, p.z))
+			var y: float = _ridge_y(band, k, f, crest, p)
 			# snowfields high up, rock and forest lower (r channel = snow cover, b = wooded)
 			var snow: float = smoothstep(0.55, 0.95, f) if band == 1 else 0.25 + 0.5 * f
 			col.append(Color(snow, 0.0, 1.0 if band == 0 else 0.0, 1.0))
@@ -390,3 +402,244 @@ static func ridge_tree_transforms(count: int, seed_v: int) -> Array[Transform3D]
 		var hgt: float = rng.randf_range(11.0, 18.0)
 		out.append(Transform3D(Basis.from_scale(Vector3(hgt * 0.42, hgt, 1.0)), Vector3(p.x, y - 0.6, p.z)))
 	return out
+
+
+# ================================================================== T-334: the drawn surface and the far country
+
+## The ridge band's profile across it: [radius, fraction of crest height] rows (-1: the terrain's own height).
+static func ridge_profile(band: int) -> Array:
+	var rr: Vector3 = RIDGE_A if band == 0 else RIDGE_B
+	var prof: Array = [[rr.x, -1.0], [lerpf(rr.x, rr.y, 0.45), 0.55], [lerpf(rr.x, rr.y, 0.8), 0.92], [rr.y, 1.0],
+		[lerpf(rr.y, rr.z, 0.5), 0.8], [rr.z, 0.45]]
+	if band == 1:
+		prof[0] = [rr.x, 0.3]
+	return prof
+
+
+## One ridge vertex's height (build_ridge and ridge_surface share it).
+static func _ridge_y(band: int, k: int, f: float, crest: float, p: Vector3) -> float:
+	var y: float = height(p.x, p.z) if f < 0.0 else crest * f
+	if band == 0 and k > 0:
+		y = maxf(y, height(p.x, p.z))
+	return y
+
+
+## The ridge band's drawn surface at (x, z): the same lattice build_ridge makes (RIDGE_SEGS bearings x the profile's
+## rows, two triangles a cell split the same way), interpolated in the cell; -INF off the band.
+static func ridge_surface(band: int, x: float, z: float) -> float:
+	var prof: Array = ridge_profile(band)
+	var r: float = radius(x, z)
+	if r < float(prof[0][0]) or r > float(prof[prof.size() - 1][0]):
+		return -INF
+	var k: int = 0
+	while k < prof.size() - 2 and r > float(prof[k + 1][0]):
+		k += 1
+	var r0: float = float(prof[k][0])
+	var r1: float = float(prof[k + 1][0])
+	var v: float = clampf((r - r0) / maxf(0.001, r1 - r0), 0.0, 1.0)
+	var step: float = 360.0 / float(RIDGE_SEGS)
+	var sf: float = bearing(x, z) / step
+	var s: int = int(floor(sf))
+	var u: float = sf - float(s)
+	var h: Array = []
+	for ds: int in 2:
+		var b: float = float(s + ds) * step
+		var crest: float = ridge_crest(band, b)
+		var d: Vector3 = dir_of(b)
+		for dk: int in 2:
+			var row: Array = prof[k + dk]
+			var p: Vector3 = Vector3(CENTER.x, 0.0, CENTER.y) + d * float(row[0])
+			h.append(_ridge_y(band, k + dk, float(row[1]), crest, p))
+	# h: [s k, s k+1, s+1 k, s+1 k+1]; cells split a -> a+1 -> b+1 and a -> b+1 -> b (build_ridge's index order)
+	return _cell_lerp(float(h[0]), float(h[1]), float(h[2]), float(h[3]), u, v)
+
+
+## Height in a lattice cell split along its diagonal: corners (u, v) = (0,0) h00, (0,1) h01, (1,0) h10, (1,1) h11.
+static func _cell_lerp(h00: float, h01: float, h10: float, h11: float, u: float, v: float) -> float:
+	if v >= u:
+		return (1.0 - v) * h00 + (v - u) * h01 + u * h11
+	return (1.0 - u) * h00 + (u - v) * h10 + v * h11
+
+
+## The far range's crest on a bearing (the mountains past the upland): tallest to the south-west, low in the east.
+static func far_range_crest(bearing_deg: float) -> float:
+	_noises()
+	var a: float = deg_to_rad(bearing_deg)
+	var c: Vector2 = Vector2(cos(a), sin(a))
+	var sw: float = 0.5 + 0.5 * cos(deg_to_rad(bearing_deg - 220.0))
+	var broad: float = _n_ridge.get_noise_2d(c.x * 1.1 + 23.0, c.y * 1.1) * 0.5 + 0.5
+	var jag: float = _n_ridge.get_noise_2d(c.x * 7.0 - 17.0, c.y * 7.0) * 0.5 + 0.5
+	return 55.0 + 170.0 * pow(sw, 1.5) * (0.5 + 0.5 * broad) + 45.0 * pow(jag, 2.0) * (0.4 + sw)
+
+
+## The far country's height at (x, z) (for r from FAR_R0 out): it starts just under the outer ridge band's back, rolls
+## out into an upland (low and open to the east), and rises into the far range round FAR_RANGE_R.
+static func far_height(x: float, z: float) -> float:
+	_noises()
+	var r: float = radius(x, z)
+	var b: float = bearing(x, z)
+	var east: float = smoothstep(0.2, 0.95, cos(deg_to_rad(b - 85.0)))
+	var edge: float = ridge_crest(1, b) * 0.36
+	var n: float = _u(_n_far, x, z)
+	var upland: float = (12.0 + 56.0 * pow(n, 1.5)) * (1.0 - 0.5 * east)
+	var h: float = lerpf(edge, upland, smoothstep(346.0, 640.0, r))
+	var t: float = clampf(1.0 - absf(r - FAR_RANGE_R) / FAR_RANGE_W, 0.0, 1.0)
+	h += far_range_crest(b) * pow(t, 1.4) * (0.75 + 0.5 * n)
+	# the roads run on out in shallow cuts
+	h = lerpf(h * 0.6, h, smoothstep(4.0, 30.0, far_road_distance(x, z)))
+	return h
+
+
+## The radius of far ring i (0..FAR_RINGS): geometric, so the cells grow with the distance.
+static func far_ring_r(i: int) -> float:
+	return FAR_R0 * pow(FAR_R1 / FAR_R0, float(i) / float(FAR_RINGS))
+
+
+## The far country's drawn surface at (x, z): the lattice FarCountry builds, interpolated in the cell; -INF off it.
+static func far_surface(x: float, z: float) -> float:
+	var r: float = radius(x, z)
+	if r < FAR_R0 or r > FAR_R1:
+		return -INF
+	var fi: float = log(r / FAR_R0) / log(FAR_R1 / FAR_R0) * float(FAR_RINGS)
+	var k: int = clampi(int(floor(fi)), 0, FAR_RINGS - 1)
+	var r0: float = far_ring_r(k)
+	var r1: float = far_ring_r(k + 1)
+	var v: float = clampf((r - r0) / (r1 - r0), 0.0, 1.0)
+	var step: float = 360.0 / float(FAR_SEGS)
+	var sf: float = bearing(x, z) / step
+	var s: int = int(floor(sf))
+	var u: float = sf - float(s)
+	var h: Array = []
+	for ds: int in 2:
+		var d: Vector3 = dir_of(float(s + ds) * step)
+		for dk: int in 2:
+			var p: Vector3 = Vector3(CENTER.x, 0.0, CENTER.y) + d * (r0 if dk == 0 else r1)
+			h.append(far_height(p.x, p.z))
+	return _cell_lerp(float(h[0]), float(h[1]), float(h[2]), float(h[3]), u, v)
+
+
+## Where the ground is drawn at (x, z) as a flight camera sees it: the highest of the near and mid terrain (inside
+## GRID_R), the two ridge bands and the far country. What the jet, its bombs, the parachute and the demons take as
+## the ground of the open country (JetHub.terrain_height), so a jet never flies through a drawn ridge nor crashes
+## into air. Another map's landscape profile (height_fn) answers with its own height.
+static func ground_height(x: float, z: float) -> float:
+	if height_fn.is_valid():
+		return height(x, z)
+	var r: float = radius(x, z)
+	var h: float = -INF
+	if r <= GRID_R + 3.6:
+		h = height(x, z)
+	if r >= RIDGE_A.x and r <= RIDGE_A.z:
+		h = maxf(h, ridge_surface(0, x, z))
+	if r >= RIDGE_B.x and r <= RIDGE_B.z:
+		h = maxf(h, ridge_surface(1, x, z))
+	if r >= FAR_R0:
+		h = maxf(h, far_surface(x, z))
+	return h if h > -INF else height(x, z)
+
+
+## The roads beyond the near country run straight on from their last leg out to FAR_R1.
+static func far_road_distance(x: float, z: float) -> float:
+	var p: Vector2 = Vector2(x, z)
+	var best: float = 1e9
+	for rd: Array in ROADS:
+		var a: Vector2 = rd[rd.size() - 1]
+		var dir: Vector2 = (a - (rd[rd.size() - 2] as Vector2)).normalized()
+		best = minf(best, _seg_distance(p, a, a + dir * FAR_R1 * 1.2))
+	return best
+
+
+## The far country's vertex masks: r = road, g = frozen water (a lake in the north-west upland), b = forest.
+static func far_masks(x: float, z: float) -> Color:
+	_noises()
+	var road: float = 1.0 - smoothstep(3.0, 7.0, far_road_distance(x, z))
+	var r: float = radius(x, z)
+	var b: float = bearing(x, z)
+	var east: float = smoothstep(0.2, 0.95, cos(deg_to_rad(b - 85.0)))
+	var lake_c: Vector3 = at_bearing(300.0, 980.0)
+	var lake: float = 1.0 - smoothstep(120.0, 150.0, Vector2(x - lake_c.x, (z - lake_c.z) * 1.6).length())
+	var clump: float = smoothstep(0.38, 0.62, _u(_n_forest, x * 0.45, z * 0.45))
+	var high: float = 1.0 - smoothstep(130.0, 210.0, far_height(x, z))
+	var wood: float = clump * (1.0 - 0.6 * east) * high * smoothstep(8.0, 22.0, far_road_distance(x, z)) * (1.0 - lake)
+	return Color(road, lake, clampf(wood, 0.0, 1.0) * smoothstep(FAR_R0, FAR_R0 + 40.0, r), 1.0)
+
+
+## The noise generators made now (they are built lazily; a worker thread must find them made).
+static func prime() -> void:
+	_noises()
+
+
+## The far country as one ArrayMesh: the polar lattice, smooth normals (FarCountry builds it from far_mesh_arrays on
+## a worker thread).
+static func build_far_mesh() -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.create_from_arrays(far_mesh_arrays(), Mesh.PRIMITIVE_TRIANGLES)
+	st.generate_normals()
+	return st.commit()
+
+
+## The far country's lattice as surface arrays (vertices, vertex colours, indices; pure).
+static func far_mesh_arrays() -> Array:
+	var nr: int = FAR_RINGS + 1
+	var ns: int = FAR_SEGS + 1
+	var pos: PackedVector3Array = PackedVector3Array()
+	var col: PackedColorArray = PackedColorArray()
+	pos.resize(nr * ns)
+	col.resize(nr * ns)
+	for s: int in ns:
+		var d: Vector3 = dir_of(360.0 * float(s) / float(FAR_SEGS))
+		for k: int in nr:
+			var p: Vector3 = Vector3(CENTER.x, 0.0, CENTER.y) + d * far_ring_r(k)
+			pos[s * nr + k] = Vector3(p.x, far_height(p.x, p.z), p.z)
+			col[s * nr + k] = far_masks(p.x, p.z)
+	var idx: PackedInt32Array = PackedInt32Array()
+	for s: int in FAR_SEGS:
+		for k: int in FAR_RINGS:
+			var a: int = s * nr + k
+			var bb: int = (s + 1) * nr + k
+			idx.append_array([a, a + 1, bb + 1, a, bb + 1, bb])
+	var arr: Array = []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = pos
+	arr[Mesh.ARRAY_COLOR] = col
+	arr[Mesh.ARRAY_INDEX] = idx
+	return arr
+
+
+## Impostor cards on the far country's woods out to `max_r` (past that the terrain's forest tone carries the woods).
+static func far_forest_transforms(seed_v: int, max_r: float = 1500.0) -> Array[Transform3D]:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = seed_v
+	var out: Array[Transform3D] = []
+	var k: int = 1
+	while k < FAR_RINGS and far_ring_r(k) < max_r:
+		var r: float = far_ring_r(k)
+		var step: float = clampf(r * 0.016, 7.0, 18.0)
+		var n: int = int(TAU * r / step)
+		for i: int in n:
+			var b: float = 360.0 * (float(i) + rng.randf_range(-0.4, 0.4)) / float(n)
+			var rr: float = r + rng.randf_range(-0.45, 0.45) * (far_ring_r(k + 1) - r)
+			var p: Vector3 = at_bearing(b, rr)
+			var w: float = far_masks(p.x, p.z).b
+			if w < 0.05 or rng.randf() > w * 0.85:
+				continue
+			var hgt: float = rng.randf_range(12.0, 19.0) * (1.0 + r / 1500.0)
+			out.append(Transform3D(Basis.from_scale(Vector3(hgt * 0.42, hgt, 1.0)), Vector3(p.x, far_surface(p.x, p.z) - 0.8, p.z)))
+		k += 1
+	return out
+
+
+## The highest drawn ground inside `r_max` metres of CENTER (a lattice of `step` metres; the note's number).
+static func highest_ground(r_max: float, step: float = 10.0) -> Vector3:
+	var best: Vector3 = Vector3(0.0, -INF, 0.0)
+	var x: float = CENTER.x - r_max
+	while x <= CENTER.x + r_max:
+		var z: float = CENTER.y - r_max
+		while z <= CENTER.y + r_max:
+			if radius(x, z) <= r_max:
+				var h: float = ground_height(x, z)
+				if h > best.y:
+					best = Vector3(x, h, z)
+			z += step
+		x += step
+	return best

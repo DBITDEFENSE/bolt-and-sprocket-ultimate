@@ -39,6 +39,8 @@ uniform float star_gain = 1.0;
 uniform float deck_light = 0.05;       // the moon on the whole deck from above (what makes the overcast read at all)
 uniform float high_veil = 0.4;         // the thin high layer in the breaks (0 = none)
 uniform float sun_k = 0.0;           // DayCycle (T-259): 1 = the disc is the sun (full, no maria)
+uniform float ground_haze = 0.0;     // T-334: 1 = under the horizon is haze_color (FlightView, in flight only)
+uniform vec3 haze_color : source_color = vec3(0.07, 0.09, 0.15);
 uniform vec4 flashes[8];
 uniform vec4 flash_cols[8];
 uniform vec4 beams[4];
@@ -175,6 +177,9 @@ void fragment() {
 	col += town * (0.45 + 1.3 * c) * (1.0 - 0.9 * gl_daylight);
 	col += war * (0.35 + 0.9 * c);
 	col += vec3(0.75, 0.78, 0.85) * spots * (0.25 + 0.75 * c);
+	// T-334: from the air (FlightView) the dome under the horizon is the flight fog's haze, not the cloud deck's
+	// band smeared below it: past the far country the land fades into exactly this colour
+	col = mix(col, haze_color, ground_haze * smoothstep(0.03, -0.05, dir.y));
 	col += (hash(FRAGCOORD.xy + fract(TIME) * 61.0) - 0.5) * 0.0009;   // half a display bit: no banding in the near-black
 	ALBEDO = max(col, vec3(0.0)) * exposure;
 }
