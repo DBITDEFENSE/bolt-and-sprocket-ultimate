@@ -845,6 +845,7 @@ func _on_match_started(map_id: StringName) -> void:
 	}
 	if bool(cur_match["active"]):
 		active_challenges(map_id)
+		cur_match["snap"] = cosmetic_snapshot()   # T-299: what this match unlocks = the difference at the end
 	_apply_egg_rewards(map_id)
 	_start_medal_judge()
 
@@ -1010,7 +1011,9 @@ func finish_match() -> void:
 	if not profile.has("best_round"):
 		profile["best_round"] = {}
 	var tracked: bool = not cur_match.is_empty() and bool(cur_match.get("active", false))
-	var snap_before: Dictionary = cosmetic_snapshot() if tracked else {}
+	var snap_before: Dictionary = {}
+	if tracked:
+		snap_before = cur_match["snap"] if cur_match.get("snap", null) is Dictionary else cosmetic_snapshot()
 	if map_key != "" and r > int(profile["best_round"].get(map_key, 0)) and not practice:
 		profile["best_round"][map_key] = r
 	medal_judge = null
@@ -1064,7 +1067,9 @@ func finish_match() -> void:
 		unlocks.append("%s: weapon level %d" % [weapon_name(str(wl["weapon"])), int(wl["after"])])
 	var medals: Array = (cur_match.get("medals", []) as Array).duplicate()
 	var new_items: Dictionary = cosmetic_snapshot_diff(snap_before, cosmetic_snapshot())
-	unlocks.append_array(new_items["names"])
+	for nm: Variant in new_items["names"]:
+		if not unlocks.has(nm):
+			unlocks.append(nm)
 	last_summary = {
 		"xp": earned, "rank_before": rank_before, "rank_after": rank(), "progress_before": prog_before,
 		"progress_after": rank_progress(), "rank_ups": ups, "prestige": prestige(),
