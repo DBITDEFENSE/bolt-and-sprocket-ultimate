@@ -6659,6 +6659,192 @@
       ],
       "bus": "SFX",
       "attenuation": "world"
+    },
+    "jet_airbrake": {
+      "files": [
+        "res://gravelight/audio/jet/jet_airbrake.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": -2.0,
+      "max_voices": 4,
+      "attenuation": "loud",
+      "loop": true
+    },
+    "jet_buffet": {
+      "files": [
+        "res://gravelight/audio/jet/jet_buffet.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": -2.0,
+      "max_voices": 4,
+      "attenuation": "loud",
+      "loop": true
+    },
+    "jet_cannon": {
+      "files": [
+        "res://gravelight/audio/jet/jet_cannon_1.ogg",
+        "res://gravelight/audio/jet/jet_cannon_2.ogg",
+        "res://gravelight/audio/jet/jet_cannon_3.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": 0.0,
+      "pitch": [
+        0.95,
+        1.05
+      ],
+      "max_voices": 4,
+      "attenuation": "loud"
+    },
+    "jet_cannon_far": {
+      "files": [
+        "res://gravelight/audio/jet/jet_cannon_far.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": -2.0,
+      "pitch": [
+        0.94,
+        1.04
+      ],
+      "max_voices": 2,
+      "attenuation": "loud"
+    },
+    "jet_creak": {
+      "files": [
+        "res://gravelight/audio/jet/jet_creak_1.ogg",
+        "res://gravelight/audio/jet/jet_creak_2.ogg",
+        "res://gravelight/audio/jet/jet_creak_3.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": -5.0,
+      "pitch": [
+        0.92,
+        1.08
+      ],
+      "max_voices": 2,
+      "attenuation": "world"
+    },
+    "jet_fire": {
+      "files": [
+        "res://gravelight/audio/jet/jet_fire.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": -3.0,
+      "max_voices": 4,
+      "attenuation": "loud",
+      "loop": true
+    },
+    "jet_flap_motor": {
+      "files": [
+        "res://gravelight/audio/jet/jet_flap_motor.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": -5.0,
+      "max_voices": 4,
+      "attenuation": "loud",
+      "loop": true
+    },
+    "jet_gear_motor": {
+      "files": [
+        "res://gravelight/audio/jet/jet_gear_motor.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": -4.0,
+      "max_voices": 4,
+      "attenuation": "loud",
+      "loop": true
+    },
+    "jet_gear_thunk": {
+      "files": [
+        "res://gravelight/audio/jet/jet_gear_thunk_1.ogg",
+        "res://gravelight/audio/jet/jet_gear_thunk_2.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": -3.0,
+      "pitch": [
+        0.95,
+        1.05
+      ],
+      "max_voices": 2,
+      "attenuation": "world"
+    },
+    "jet_hit": {
+      "files": [
+        "res://gravelight/audio/jet/jet_hit_1.ogg",
+        "res://gravelight/audio/jet/jet_hit_2.ogg",
+        "res://gravelight/audio/jet/jet_hit_3.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": -2.0,
+      "pitch": [
+        0.93,
+        1.07
+      ],
+      "max_voices": 3,
+      "attenuation": "world"
+    },
+    "jet_rattle": {
+      "files": [
+        "res://gravelight/audio/jet/jet_rattle.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": -3.0,
+      "max_voices": 4,
+      "attenuation": "loud",
+      "loop": true
+    },
+    "jet_roar": {
+      "files": [
+        "res://gravelight/audio/jet/jet_roar.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": -2.0,
+      "max_voices": 4,
+      "attenuation": "loud",
+      "loop": true
+    },
+    "jet_touchdown": {
+      "files": [
+        "res://gravelight/audio/jet/jet_touchdown_1.ogg",
+        "res://gravelight/audio/jet/jet_touchdown_2.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": -2.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "max_voices": 2,
+      "attenuation": "loud"
+    },
+    "jet_turbine": {
+      "files": [
+        "res://gravelight/audio/jet/jet_turbine.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": -2.0,
+      "max_voices": 4,
+      "attenuation": "loud",
+      "loop": true
+    },
+    "jet_tyres": {
+      "files": [
+        "res://gravelight/audio/jet/jet_tyres.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": -3.0,
+      "max_voices": 4,
+      "attenuation": "loud",
+      "loop": true
+    },
+    "jet_wind": {
+      "files": [
+        "res://gravelight/audio/jet/jet_wind.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": -3.0,
+      "max_voices": 4,
+      "attenuation": "loud",
+      "loop": true
     }
   }
 }

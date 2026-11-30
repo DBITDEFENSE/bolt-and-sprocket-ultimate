@@ -41,7 +41,15 @@ var airframe: Node3D = null
 var hub: JetHub = null
 var phase: int = Phase.ROLL
 var s: JetRules.State = JetRules.State.new()
-var health: float = 100.0
+var damage: JetDamage = null             # T-333: the airframe by parts (jet_damage.gd); health is the sum they have left
+## The airframe's points left (the sum of JetDamage's parts; at 0 it goes down). Setting it (old code, the smokes)
+## brings the parts to that total: full = a repair.
+var health: float:
+	get:
+		return _dmg().total()
+	set(v):
+		_dmg().set_total(v)
+		_dmg().apply(s)
 var ammo: int = 360
 var bombs: int = 6
 var strip: Dictionary = {}
@@ -109,6 +117,11 @@ var _use_released: bool = false
 var _look_prev: Vector2 = Vector2.INF
 var _hit_flash: float = 0.0
 var _pid: int = -1
+var _guns: JetGunnery = null             # T-333 (guns())
+var _snd: JetSound = null                # T-333 (made on the first tick)
+var _was_ground: bool = true
+var _xf_draw: Transform3D = Transform3D()  # the transform the frame being drawn shows (interpolated)
+var _xf_draw_ok: bool = false
 
 
 # ================================================================== entry
@@ -351,6 +364,8 @@ func _process(_delta: float) -> void:
 		return
 	var frac: float = Engine.get_physics_interpolation_fraction()
 	var xf: Transform3D = _xf_prev.interpolate_with(_xf_cur, frac)
+	_xf_draw = xf
+	_xf_draw_ok = true
 	if _model != null:
 		_model.global_transform = Transform3D(xf.basis, xf * Vector3(0.0, float(_f.get("body_clearance", 1.1)), 0.0))
 	if _model != null and _model.has_method(&"set_pose"):
@@ -360,7 +375,22 @@ func _process(_delta: float) -> void:
 	if cam != null and is_instance_valid(cam):
 		cam.aim = aim_dir if (instructor_on or control_mode == "mouse_aim") else Vector3.ZERO
 		cam.look = look
+		# T-333: what the camera's feel reads (the G squeeze, the shake, the ground rush, the gunsight's line, a cloud)
+		cam.gunsight = gunsight_held()
+		cam.feel = {"g": s.g_load, "buffet": s.buffet, "stall": s.stall, "agl": agl if phase == Phase.AIR else 0.0, "vel": s.vel,
+			"gun": gun_point_drawn(), "in_cloud": JetCamera.cloud_at(get_tree(), xf.origin)}
+		if not cam.ground_fn.is_valid():
+			cam.ground_fn = func(p: Vector3) -> float: return _ground_y(p, -1000.0)
 		cam.follow(xf, s.speed, _delta)
+
+
+## T-333: the gunsight view is held (jet_gunsight; the tests' and the captures' input_override "gunsight").
+func gunsight_held() -> bool:
+	if input_override is Dictionary:
+		return bool((input_override as Dictionary).get("gunsight", false))
+	if pilot == null or not is_instance_valid(pilot) or not pilot.is_local or GameState.input_blocked:
+		return false
+	return phase != Phase.PILOTLESS and InputMap.has_action(&"jet_gunsight") and Input.is_action_pressed(&"jet_gunsight")
 
 
 func _step_roll(inp: Dictionary, delta: float) -> void:
@@ -675,9 +705,40 @@ func _weapons(inp: Dictionary, delta: float) -> void:
 		drop_bomb()
 
 
-## Where the cannon's four streams meet ahead of the nose.
+## Where the cannon's four streams meet ahead of the nose (T-333: converge_m out along the nose from the guns' centre,
+## carried by the jet's velocity over the rounds' time of flight and dropped by gravity: JetGunnery.converge_point).
 func gun_point() -> Vector3:
-	return xf_now() * Vector3(0.0, 1.4, -float(_cc.get("converge_m", 300.0)))
+	return JetGunnery.converge_point(xf_now(), s.vel, _cc, fm.g if fm != null else 9.8)
+
+
+## The same for the frame being drawn (the jet's interpolated transform: the HUD's gun marker and the gunsight view
+## sit still on it at any frame rate).
+func gun_point_drawn() -> Vector3:
+	var xf: Transform3D = _xf_draw if _xf_draw_ok else xf_now()
+	return JetGunnery.converge_point(xf, s.vel, _cc, fm.g if fm != null else 9.8)
+
+
+## The guns (T-333, jet_gunnery.gd): the rounds in the air, their tracers and hits; made on the first shot.
+func guns() -> JetGunnery:
+	if _guns == null or not is_instance_valid(_guns):
+		_guns = JetGunnery.new(self)
+		add_child(_guns)
+	return _guns
+
+
+## The airframe's parts (T-333, jet_damage.gd).
+func _dmg() -> JetDamage:
+	if damage == null:
+		damage = JetDamage.new()
+	return damage
+
+
+## Everything as new (captures, tests; a real repair is the ground crew's turnaround, which starts a fresh flight).
+func repair_all() -> void:
+	_dmg().repair()
+	_dmg().apply(s)
+	s.gear_broken = false
+	s.gear_stress = 0.0
 
 
 ## The jet where it is this tick (the node's own transform follows at the end of the tick).
@@ -685,64 +746,17 @@ func xf_now() -> Transform3D:
 	return Transform3D(s.basis, s.pos)
 
 
-## One round from the next muzzle: the first of the dead near its line (or a demon on it) before the world, else the
-## world. Damage to the dead goes through take_damage (a co-op client's hit is the host's to apply); demons are hit
-## here (they live on this machine).
+## One round from the next muzzle (T-333: a projectile with a time of flight, JetGunnery; the four guns are one
+## stream). Its hits: the dead through Zombie.take_damage (a co-op client's hit is the host's to apply), the demons
+## here (they live on this machine), every kill the pilot's. The round kicks the nose up a touch (cannon.kick_q).
 func fire_cannon_once() -> void:
 	ammo -= 1
-	var muz: Array = _cc.get("muzzles", [[0.0, 1.4, -2.8]])
-	var m: Array = muz[_muzzle_i % muz.size()]
-	_muzzle_i += 1
 	var xf: Transform3D = xf_now()
-	var from: Vector3 = xf * Vector3(float(m[0]), float(m[1]), float(m[2]))
-	var dir: Vector3 = (gun_point() - from).normalized()
-	var spread: float = deg_to_rad(float(_cc.get("spread_deg", 0.7)))
-	dir = dir.rotated(xf.basis.y, randf_range(-spread, spread)).rotated(xf.basis.x, randf_range(-spread, spread)).normalized()
-	var reach: float = float(_cc.get("range_m", 600.0))
-	var to: Vector3 = from + dir * reach
-	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, MASK_GROUND)
-	if pilot != null and is_instance_valid(pilot):
-		q.exclude = [pilot.get_rid()]
-	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
-	var world_d: float = reach
-	if not hit.is_empty():
-		world_d = from.distance_to(hit["position"])
-	var end: Vector3 = from + dir * world_d
-	# a demon on the line?
-	var best_d: float = world_d
-	var best_demon: Nachtmahr = null
-	for d: Variant in demons:
-		if not is_instance_valid(d) or not (d as Nachtmahr).is_alive():
-			continue
-		var dm: Nachtmahr = d
-		var r: Array = _along(from, dir, dm.global_position)
-		if float(r[0]) > 0.0 and float(r[0]) < best_d and float(r[1]) <= float(_dc.get("hit_radius", 1.6)):
-			best_d = float(r[0])
-			best_demon = dm
-	var z: Zombie = null
-	var zl: Array = first_on_line(_zombies(), from, dir, best_d, float(_cc.get("hit_wide_m", 1.6)))
-	if zl[0] != null:
-		z = zl[0]
-		best_d = float(zl[1])
-		best_demon = null
-	var pid: int = pilot.player_id if pilot != null and is_instance_valid(pilot) else 0
-	if best_demon != null:
-		end = from + dir * best_d
-		if best_demon.take_hit(float(_cc.get("demon_damage", 34.0)), pid):
-			pass
-	elif z != null:
-		end = z.global_position + Vector3.UP
-		if z.take_damage(JetRules.cannon_damage(float(RoundManager.current_health()), _cc), &"torso", &"jet_cannon", pid, &"bullet", true):
-			kills += 1
-		Effects.blood(end, -dir)
-	elif not hit.is_empty():
-		Effects.impact(hit["position"], hit["normal"], "", hit.get("collider"))
-	if _muzzle_i % 2 == 0:
-		Effects.tracer(from, end, false, &"mg", false)
-	_snd_t -= 1.0
-	if _snd_t <= 0.0:
-		_snd_t = 3.0
-		AudioDirector.play_3d("war_fighter_mg", from, 0.0, 0.08)
+	var v0: Vector3 = guns().fire_next(xf, s.vel)
+	if not s.on_ground:
+		s.q += float(_cc.get("kick_q", 0.006)) * randf_range(0.6, 1.0)
+	if _snd != null:
+		_snd.cannon(xf * JetGunnery.gun_centre(_cc), v0.normalized())
 
 
 ## [metres along the line, metres from the line] of point `p` from `from` along unit `dir`.
@@ -891,23 +905,40 @@ func target_vel() -> Vector3:
 	return s.velocity()
 
 
-## A claw or a bolt on the airframe. At 0 it goes down: the pilot is thrown clear if there is height, else rides it in.
-func take_damage(amount: float, _by: Node = null) -> void:
+## A claw or a bolt on the airframe (T-333: on a part, JetDamage.part_for: a claw from behind favours the engine on its
+## side, a bolt takes where it struck). At 0 it goes down: the pilot is thrown clear if there is height, else rides
+## it in.
+func take_damage(amount: float, by: Node = null) -> void:
 	if phase != Phase.AIR or amount <= 0.0:
 		return
-	hurt(amount)
-	if pilot != null and is_instance_valid(pilot) and pilot.is_local:
+	var part: String = "all"
+	var at: Vector3 = s.pos
+	if by != null and is_instance_valid(by) and by is Node3D:
+		at = (by as Node3D).global_position
+		part = _dmg().part_for(xf_now().affine_inverse() * at, &"claw" if by is Nachtmahr else &"bolt", randf())
+	hurt(amount, part)
+	if _snd != null:
+		_snd.hit(at)
+	elif pilot != null and is_instance_valid(pilot) and pilot.is_local:
 		AudioDirector.play_2d("impact_flesh", -6.0)
 
 
 ## Airframe points off, from anything (the demons, a pull past the airframe's limit, overspeed, the gear in the wind, a
-## hard landing).
-func hurt(amount: float) -> void:
+## hard landing). T-333: on `part` (JetDamage.PARTS; "all" spreads it; "" = judged from the state: over-G the wings,
+## overspeed the controls, the gear in the wind or a landing the gear).
+func hurt(amount: float, part: String = "") -> void:
 	if amount <= 0.0 or phase == Phase.DONE:
 		return
-	health = maxf(0.0, health - amount)
+	var d: JetDamage = _dmg()
+	d.hit_model(amount, d.part_for_model(s, fm) if part == "" else part)
+	d.apply(s)
 	_hit_flash = 0.3
-	if health <= 0.0:
+	_airframe_end()
+
+
+## At 0 points the airframe goes down: the pilot is thrown clear if there is height, else rides it in.
+func _airframe_end() -> void:
+	if health <= 0.0 and phase != Phase.DONE:
 		var alt: float = s.pos.y - _ground_y(s.pos, s.pos.y - 300.0)
 		if phase == Phase.AIR and alt >= float((GLData.table("jet").get("crash", {}) as Dictionary).get("bail_min_alt", 20.0)):
 			bail()
@@ -1129,17 +1160,26 @@ func pose() -> Dictionary:
 	return {
 		"pitch": stick.x, "roll": stick.y, "yaw": stick.z, "flaps": s.flap_pos, "airbrake": s.brake_pos, "gear": s.gear_pos,
 		"canopy": 0.0, "spool_l": s.spool(0), "spool_r": s.spool(1), "nosewheel": stick.z if s.on_ground else 0.0,
-		"speed": s.speed, "on_ground": s.on_ground, "g": s.g_load,
-		"vapour": clampf((absf(s.g_load) - 4.0) / 2.5, 0.0, 1.0) * clampf(s.speed / 60.0, 0.0, 1.0),
+		"speed": s.speed, "on_ground": s.on_ground, "g": s.g_load, "throttle": s.throttle,
+		"vapour": vapour_of(s.g_load, s.speed, GLData.table("jet").get("camera", {})),
 		"dmg": damage_state(),
 	}
 
 
-## The damage the model shows (T-333 fills the parts in): engine_l / engine_r 0 fine, 1 smoke, 2 fire, 3 out;
-## wing_l / wing_r 0..1; fuel_leak.
+## T-333: the wingtip vapour the model draws (0..1): a hard pull at speed (camera.vapour_from_g .. vapour_full_g, faded
+## in by vapour_speed_mps), and a thin trail at high speed alone (vapour_fast_mps .. vapour_fast_full_mps, at most
+## vapour_fast_max).
+static func vapour_of(g: float, speed: float, cc: Dictionary) -> float:
+	var pull: float = clampf((absf(g) - float(cc.get("vapour_from_g", 3.6))) / maxf(0.1, float(cc.get("vapour_full_g", 6.0)) - float(cc.get("vapour_from_g", 3.6))), 0.0, 1.0)
+	pull *= clampf(speed / maxf(1.0, float(cc.get("vapour_speed_mps", 60.0))), 0.0, 1.0)
+	var fast: float = clampf((speed - float(cc.get("vapour_fast_mps", 135.0))) / maxf(1.0, float(cc.get("vapour_fast_full_mps", 165.0)) - float(cc.get("vapour_fast_mps", 135.0))), 0.0, 1.0)
+	return maxf(pull, fast * float(cc.get("vapour_fast_max", 0.5)))
+
+
+## The damage the model shows (T-333: JetDamage's parts): engine_l / engine_r 0 fine, 1 smoke, 2 fire, 3 out;
+## wing_l / wing_r 0..1 (the share of that wing's points gone); fuel_leak.
 func damage_state() -> Dictionary:
-	return {"engine_l": 0 if bool(s.eng_ok[0]) else 3, "engine_r": 0 if bool(s.eng_ok[1]) else 3, "wing_l": s.wing_loss_l,
-		"wing_r": s.wing_loss_r, "fuel_leak": s.fuel_leak > 0.0}
+	return _dmg().model_state()
 
 
 ## The cockpit's dials (Ho229Model.set_instruments).
@@ -1159,13 +1199,37 @@ func aim_point() -> Vector3:
 	return s.pos + aim_dir * 2000.0
 
 
-func _sound(_delta: float) -> void:
-	var n: float = (s.spool(0) + s.spool(1)) * 0.5      # the whine follows the spools, not the lever
-	if _engine != null:
-		_engine.pitch_scale = 0.35 + n * 0.95
-		_engine.volume_db = lerpf(-40.0, -4.0, clampf(n / maxf(0.05, fm.idle_n), 0.0, 1.0))
+## T-333: the feel's tick, every phase (step() calls it after the airframe moved): an engine fire burns on
+## (JetDamage.tick), the rounds in the air fly on (JetGunnery.tick), and the jet is heard (JetSound: the whine follows
+## each engine's spool, not the lever).
+func _sound(delta: float) -> void:
+	var d: JetDamage = _dmg()
+	if phase == Phase.AIR or phase == Phase.ROLL or phase == Phase.ROLLOUT:
+		if d.tick(delta, s.eng_on and s.fuel > 0.0) > 0.0:
+			_airframe_end()
+			if phase == Phase.DONE:
+				return
+	if d.dirty:
+		d.apply(s)
+	if _guns != null and is_instance_valid(_guns):
+		_guns.tick(delta)
+	if _engine != null:   # (T-295's two loops make way for JetSound)
+		_engine.queue_free()
+		_engine = null
 	if _wind != null:
-		_wind.volume_db = lerpf(-30.0, 0.0, clampf(s.speed / 140.0, 0.0, 1.0))
+		_wind.queue_free()
+		_wind = null
+	if _snd == null:
+		_snd = JetSound.new(false)
+		if _model != null and _model.has_method(&"anchor_positions"):
+			var an: Dictionary = _model.call(&"anchor_positions")
+			if an.has("Exhaust_L"):
+				_snd.exhaust_l = an["Exhaust_L"]
+		add_child(_snd)
+	_snd.update_flight(s, fm, [d.engine_level(0) == 2, d.engine_level(1) == 2], delta)
+	if s.on_ground and not _was_ground and phase == Phase.ROLLOUT:
+		_snd.touchdown(last_touchdown_sink)
+	_was_ground = s.on_ground
 
 
 func _warnings() -> void:
@@ -1212,7 +1276,21 @@ func hud_readout() -> Dictionary:
 		"fuel_low": float(_fc.get("low", 25.0)), "fuel_crit": float(_fc.get("critical", 10.0)),
 		"ammo": ammo, "bombs": bombs, "hp_pct": 100.0 * health / maxf(1.0, float((GLData.table("jet").get("health", {}) as Dictionary).get("max", 100.0))),
 		"demons": demons.size(), "warn": warn,
-	}
+	}.merged(_feel_readout())
+
+
+## T-333: the HUD's part of the readout: the airframe by parts, the engines' states, the leak, the lead on a demon.
+func _feel_readout() -> Dictionary:
+	var d: JetDamage = _dmg()
+	var r: Dictionary = {"dmg": d.readout(), "eng_level_l": d.engine_level(0), "eng_level_r": d.engine_level(1),
+		"leaking": s.fuel_leak > 0.0, "gunsight": cam != null and is_instance_valid(cam) and cam.gunsight,
+		"lead": Vector3.INF, "lead_of": Vector3.INF}
+	if bool(GLSettings.values.get("jet_lead_indicator", true)) and phase == Phase.AIR and not demons.is_empty():
+		var lt: Dictionary = guns().lead_target(xf_now(), s.vel)
+		if not lt.is_empty():
+			r["lead"] = lt["meet"]
+			r["lead_of"] = (lt["demon"] as Node3D).global_position
+	return r
 
 
 ## The how-to on a player's first flights (jet.json howto_flights), with the keys bound now on the device in use.

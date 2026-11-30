@@ -322,6 +322,9 @@ func test_cannon_kills_the_dead_below() -> void:
 	var hp0: float = z.hp
 	for i: int in 20:
 		f.fire_cannon_once()
+	# (T-333: the rounds are projectiles with a time of flight: they reach the dead 80 m off a few ticks later)
+	for i: int in 20:
+		f.guns().tick(DT)
 	assert_lt(z.hp, hp0, "the cannon hits the dead on its line")
 	assert_eq(f.ammo, int(GLData.table("jet")["cannon"]["ammo"]) - 20, "rounds spent")
 
@@ -335,6 +338,8 @@ func test_cannon_shoots_a_demon_down() -> void:
 	var paid0: int = Economy.get_scrip(PID)
 	for i: int in 30:
 		f.fire_cannon_once()
+	for i: int in 20:
+		f.guns().tick(DT)   # (T-333: the rounds' time of flight)
 	assert_false(d.is_alive(), "shot down")
 	assert_eq(f.demon_kills, 1)
 	assert_gt(Economy.get_scrip(PID), paid0, "it pays")

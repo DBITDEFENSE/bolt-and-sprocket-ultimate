@@ -393,8 +393,10 @@ func _weapons() -> void:
 		var best_deg: float = 180.0
 		var on_frames: int = 0
 		while t < 8.0 and _flying() and is_instance_valid(z1) and z1.is_active() and _f.s.pos.distance_to(z1.global_position) > 120.0:
-			var gun: Vector3 = _f.s.pos + _f.s.basis * Vector3(0, 1.4, 0)
-			var aim: Vector3 = (z1.global_position + Vector3.UP * 0.9) - gun
+			# (T-333: the rounds fly 0.2..0.7 s and drop: the gun line goes on the lead point, JetGunnery.lead_point,
+			# which for a standing target is just above it by the drop, allowing for the jet's own velocity)
+			var gun: Vector3 = _f.s.pos + _f.s.basis * JetGunnery.gun_centre(_f.guns().cc)
+			var aim: Vector3 = (JetGunnery.lead_point(gun, _f.s.vel, z1.global_position + Vector3.UP * 0.9, Vector3.ZERO, _f.guns().cc, _f.guns().gravity)[0] as Vector3) - gun
 			var off_deg: float = rad_to_deg(_f.s.fwd().angle_to(aim))
 			var on: bool = off_deg < maxf(0.5, rad_to_deg(atan(1.4 / maxf(1.0, aim.length()))))
 			best_deg = minf(best_deg, off_deg)
@@ -403,6 +405,12 @@ func _weapons() -> void:
 			_f.input_override = pilot.toward(aim, 0.15, {"fire": on, "airbrake_set": _f.s.speed > 70.0})
 			await _frames(1)
 			t += _dt
+		# (T-333: the last rounds are still in the air: pull away for their time of flight before the check)
+		var wait_t: float = 0.0
+		while wait_t < _f.guns().life() + 0.1 and _flying():
+			_f.input_override = pilot.toward(JetTestPilot.flat(_f.s.fwd()) + Vector3.UP * 0.35, 0.6)
+			await _frames(1)
+			wait_t += _dt
 		print("[jet]   strafing run: %d frames on the target, %.2f deg at the nearest, %d rounds, pulled away at %.0f m up" % [on_frames, best_deg, 360 - _f.ammo if _flying() else -1, _f.agl if _flying() else -1.0])
 		_check(_flying(), "the strafing run does not fly into the ground")
 		if not _flying():
