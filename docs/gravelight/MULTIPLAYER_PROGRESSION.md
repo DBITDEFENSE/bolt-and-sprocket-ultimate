@@ -85,7 +85,7 @@ item is the **Requisition Token**, which unlocks an *existing* Loadout item earl
 | Gestures | – | `gestures.json`, `profile.gestures` |
 | Quick Chat | – | `quick_chat.json`, `profile.quick_chat` |
 | Medals Feed | – | `SquadFeed` |
-| After-Action Report | – | `AfterAction` |
+| After-Action Report | – | `AfterAction`, `Net.send_summary`, `Net.summaries` |
 | Lobby Tags | – | `lobby.tags`: `casual`, `high_round`, `egg_hunt`, `campaign` |
 | Play Again | – | `Net.play_again_*` |
 | Recent Squadmates | – | `profile.recent_squad` |
@@ -276,6 +276,8 @@ effect keeps going through the host's existing checks (Loadout via `Muster.sanit
   the state (not downed, climbing or zip-lining; chalk not on an egg surface or a prompt) and relays to everyone.
 - **After-Action Report**: each peer sends its own `ProfileSave.last_summary` (sanitized size and numbers) to the
   host, which shares the set; the screen trusts each peer's numbers, as rank is trusted today.
+  Wire: `Net._rpc_summary` (client to host) and `Net._rpc_summaries` (host to clients); `Net.summaries` is pid -> trimmed
+  summary (`AfterAction.trim_summary`: ids only, clamped, capped). Data: `after_action.json`.
 
 ## 6b. The lobby: settings, vote, kick, Play Again (T-303, `docs/u22/t303_lobby.md`)
 

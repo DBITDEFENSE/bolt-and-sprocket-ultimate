@@ -69,6 +69,10 @@ var _log_path: String = ""
 var _client_result: Dictionary = {}
 var _host_left_msg: String = ""
 var _drop_seen: bool = false
+var _game_over_t: float = 0.0
+var _go_seen_t: float = -1.0
+var _report_ok: bool = false
+var _report_problem_last: String = "no report screen"
 var _rejoin_seen: bool = false
 var _p2_pos: Vector3 = Vector3.ZERO
 var _bot_moved: float = 0.0
@@ -415,6 +419,13 @@ func _host_tick(delta: float) -> void:
 				map._game_over()
 				var t0: Dictionary = Net.play_again_tally()
 				_check("play_again_opens_on_host", "" if bool(t0.get("open", false)) and int(t0.get("humans", 0)) == 2 else "tally %s" % str(t0))
+				_game_over_t = _t
+				_goto("report")
+		"report":
+			# UPDATE 22 (T-305): both peers must reach the After-Action Report with both summaries (before the vote restarts the match)
+			var rep: Node = map.get_node_or_null("AfterAction") if map != null else null
+			if _step_t > 8.0 or (rep != null and _report_problem(rep) == "" and _step_t > 5.0):   # (a few seconds: the client checks its own copy meanwhile)
+				_check("after_action_report_host_both_summaries", "" if rep != null and _report_problem(rep) == "" else "no report with both summaries on the host (%s)" % (_report_problem(rep) if rep != null else "no screen"))
 				Lobbies.play_again_vote("again")
 				var t1: Dictionary = Net.play_again_tally()
 				_check("play_again_waits_for_majority", "" if bool(t1.get("open", false)) and str(t1.get("result", "")) == "" else "tally %s" % str(t1))
@@ -728,13 +739,21 @@ func _client_tick(delta: float) -> void:
 				_fail("the rejoin never completed")
 				_client_finish()
 		"after_rejoin":
+			var rep: Node = map.get_node_or_null("AfterAction") if map != null else null
+			if rep != null and not _report_ok:
+				_report_problem_last = _report_problem(rep)
+				if _report_problem_last == "":
+					_report_ok = true
+					_check("after_action_report_client_both_summaries", "")
+			if _go_seen_t < 0.0 and map != null and GameState.phase == GameState.Phase.GAME_OVER:
+				_go_seen_t = _t
 			if _host_left_msg != "":
 				_goto("host_left")
-			elif not _pa_voted and map != null and GameState.phase == GameState.Phase.GAME_OVER and bool(Net.play_again.get("open", false)):
+			elif not _pa_voted and map != null and GameState.phase == GameState.Phase.GAME_OVER and bool(Net.play_again.get("open", false)) and (_go_seen_t >= 0.0 and _t - _go_seen_t > 14.0):
 				# T-303: the host ended the match; vote "again" on the game-over screen's panel
-				var go: GameOverScreen = null
+				var go: AfterAction = null
 				for ch: Node in map.get_children():
-					if ch is GameOverScreen:
+					if ch is AfterAction:
 						go = ch
 				_check("client_play_again_panel", "" if go != null and go.play_again != null else "no Play Again panel on the client's game over")
 				_pa_voted = true
@@ -781,10 +800,26 @@ func _client_tick(delta: float) -> void:
 			_client_finish()
 
 
+## UPDATE 22 (T-305): "" when the report screen shows both humans' XP reports (pids 1 and 2), else what is missing.
+func _report_problem(rep: Node) -> String:
+	var shown: Dictionary = rep.get("shown_summaries")
+	var net_keys: Array = Net.summaries.keys()
+	if not (shown.has(1) and shown.has(2)):
+		return "the screen shows summaries for %s, the net set holds %s" % [str(shown.keys()), str(net_keys)]
+	if rep.call("column_count") != 2:
+		return "%d columns, expected 2" % int(rep.call("column_count"))
+	for pid: int in [1, 2]:
+		if not (Net.summaries.has(pid) and (Net.summaries[pid] as Dictionary).get("v", 0) == 1):
+			return "no trimmed summary from pid %d in the net set" % pid
+	return ""
+
+
 func _client_finish() -> void:
 	if _done:
 		return
 	_done = true
+	if not _report_ok:
+		_fails.append("the client never reached the After-Action Report with both summaries (%s)" % _report_problem_last)
 	if _bot_moved < 0.5:
 		_fails.append("the bot puppet never moved on the client (%.2f m)" % _bot_moved)
 	if _bot_gun == "":
