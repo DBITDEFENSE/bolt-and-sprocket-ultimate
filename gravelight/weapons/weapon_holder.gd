@@ -79,6 +79,9 @@ var _flash_t: float = 0.0
 var _flame: CPUParticles3D
 var _flame_t: float = 0.0
 var _flame_snd_t: float = 0.0
+var _stream_len: float = 13.0      # T-320: how far the stream runs before a wall stops it (this tick)
+var _stream_reach: float = 13.0
+const FLAME_SPEED: float = 30.0    # m/s: the stream particles' mean speed (lifetime x speed ~ the reach)
 var _burst_left: int = 0
 var _burst_cd: float = 0.0
 var _ground_t: float = 0.0
@@ -1039,6 +1042,16 @@ func _fire_projectile(w: WeaponInstance) -> void:
 	_report_fire(1, w.id, cam.global_position, cam.global_position + dir * 2.0)
 
 
+## The flamethrower's tick numbers at this round (T-320): the stream's damage per tick and the burn's damage per second
+## follow the round's zombie health (tick_frac / burn_frac of it, never under the flat damage / burn_dps), so the fire
+## still kills at round 25 instead of tickling. {"tick": dmg, "burn_dps": dps, "burn_s": s, "spread": hops}.
+static func stream_numbers(w: WeaponInstance, round_health: float) -> Dictionary:
+	var sd: Dictionary = w.data["stream"]
+	return {"tick": maxf(w.f("damage", 40.0), round_health * float(sd.get("tick_frac", 0.0))),
+		"burn_dps": maxf(float(sd["burn_dps"]), round_health * float(sd.get("burn_frac", 0.0))),
+		"burn_s": float(sd["burn_seconds"]), "spread": int(sd.get("spread", 0))}
+
+
 func _fire_stream(w: WeaponInstance) -> void:
 	var sd: Dictionary = w.data["stream"]
 	var reach: float = float(w.property("reach", sd["reach"]))
@@ -1047,18 +1060,28 @@ func _fire_stream(w: WeaponInstance) -> void:
 	var cam: Camera3D = player.camera
 	var fwd: Vector3 = -cam.global_basis.z
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var nums: Dictionary = stream_numbers(w, float(RoundManager.current_health()))
+	# T-320: the stream ends at the first wall: the flames stop there and nothing behind it burns
+	var wall_q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(cam.global_position, cam.global_position + fwd * reach, 1)
+	wall_q.exclude = [player.get_rid()]
+	var wall_hit: Dictionary = space.intersect_ray(wall_q)
+	_stream_len = reach if wall_hit.is_empty() else cam.global_position.distance_to(wall_hit["position"])
+	_stream_reach = reach
 	for z: Zombie in _director_zombies():
-		var chest: Vector3 = z.global_position + Vector3.UP * 1.0
+		var chest: Vector3 = z.global_position + Vector3.UP * (0.35 if z.is_crawler else 1.0)
 		var to_z: Vector3 = chest - cam.global_position
 		var d: float = to_z.length()
-		if d > reach or fwd.dot(to_z / maxf(d, 0.01)) < cos_cone:
+		# the cone, plus a body's width near the nozzle (a zombie at arm's length is never "outside" a 9 degree cone)
+		if d > reach or (fwd.dot(to_z / maxf(d, 0.01)) < cos_cone and (to_z - fwd * fwd.dot(to_z)).length() > 0.45):
+			continue
+		if fwd.dot(to_z) < 0.0:
 			continue
 		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(cam.global_position, chest, 1 | (1 << 8))
 		if not space.intersect_ray(q).is_empty():
 			continue
-		var killed: bool = z.take_damage(w.f("damage", 40.0), &"torso", w.id, player.player_id, &"fire")
+		var killed: bool = z.take_damage(float(nums["tick"]), &"torso", w.id, player.player_id, &"fire")
 		if not killed:
-			z.ignite(float(sd["burn_dps"]), float(sd["burn_seconds"]), player.player_id)
+			z.ignite(float(nums["burn_dps"]), float(nums["burn_s"]), player.player_id, int(nums["spread"]))
 		else:
 			GLBus.enemy_hit_feedback.emit(player.player_id, true, false)
 	_flame_t = 0.12
@@ -1895,21 +1918,34 @@ func _rebuild_gun() -> void:
 	_flash_mesh.set_meta("size", float(FLASH_SCALE.get(w.weapon_class(), 1.0)) * WeaponKitModels.flash_scale(w))
 	_muzzle.add_child(_flash_mesh)
 	_flash_mesh.hide()
+	# T-320: a real stream (it was 60 orange balls that died at 6 m): soft additive flame puffs that leave the nozzle
+	# thin and white-hot, swell and redden as they go, and reach the weapon's range (the speed is cut per tick where a
+	# wall stops the stream, _tick_flame_reach)
 	_flame = CPUParticles3D.new()
 	_flame.emitting = false
-	_flame.amount = 60
-	_flame.lifetime = 0.35
+	_flame.amount = 170
+	_flame.lifetime = 0.46
 	_flame.direction = Vector3(0, 0, -1)
-	_flame.spread = 8.0
-	_flame.initial_velocity_min = 14.0
-	_flame.initial_velocity_max = 20.0
-	_flame.gravity = Vector3(0, 1.5, 0)
-	_flame.scale_amount_min = 0.6
-	_flame.scale_amount_max = 2.2
-	var fm: SphereMesh = SphereMesh.new()
-	fm.radius = 0.12
-	fm.height = 0.24
-	fm.material = Interactable.greybox_mat(Color(1.0, 0.5, 0.15), 6.0)
+	_flame.spread = 5.0
+	_flame.initial_velocity_min = FLAME_SPEED * 0.85
+	_flame.initial_velocity_max = FLAME_SPEED * 1.15
+	_flame.damping_min = 6.0
+	_flame.damping_max = 10.0
+	_flame.gravity = Vector3(0, 2.2, 0)
+	_flame.scale_amount_min = 0.7
+	_flame.scale_amount_max = 1.3
+	var sc: Curve = Curve.new()
+	sc.add_point(Vector2(0.0, 0.25))
+	sc.add_point(Vector2(0.35, 1.0))
+	sc.add_point(Vector2(1.0, 2.4))
+	_flame.scale_amount_curve = sc
+	var ramp: Gradient = Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, 0.18, 0.55, 1.0])
+	ramp.colors = PackedColorArray([Color(1.0, 0.95, 0.75, 1.0), Color(1.0, 0.7, 0.25, 0.95), Color(1.0, 0.35, 0.06, 0.7), Color(0.35, 0.08, 0.02, 0.0)])
+	_flame.color_ramp = ramp
+	var fm: QuadMesh = QuadMesh.new()
+	fm.size = Vector2(0.55, 0.55)
+	fm.material = Props._particle_mat(Color(1.0, 0.6, 0.2), Color(1.0, 0.3, 0.05), 2.5, true)
 	_flame.mesh = fm
 	_flame.local_coords = false
 	_flame.name = "Flame"
@@ -2563,6 +2599,11 @@ func _animate(delta: float, sprinting: bool) -> void:
 	if _flame != null and is_instance_valid(_flame):
 		_flame_t -= delta
 		_flame.emitting = _flame_t > 0.0
+		if flaming:
+			# a wall cuts the stream short: the new puffs fly only as far as it (the damage stops there too)
+			var k: float = clampf(_stream_len / maxf(1.0, _stream_reach), 0.12, 1.0) * clampf(_stream_reach / 13.0, 0.6, 1.6)
+			_flame.initial_velocity_min = FLAME_SPEED * 0.85 * k
+			_flame.initial_velocity_max = FLAME_SPEED * 1.15 * k
 		if _flame_t > 0.0:
 			_flash_light.global_position = mxf.origin - mxf.basis.z
 			_flash_light.light_energy = 3.0
