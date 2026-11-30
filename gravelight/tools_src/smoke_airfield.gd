@@ -141,6 +141,8 @@ func _run() -> void:
 		var dn: Dictionary = _ray(Vector3(gx, 3.0, rw.get_center().y), Vector3(gx, -3.0, rw.get_center().y), 1 | (1 << 8))
 		print("[airfield]   ground under the lane at x %.0f: %s" % [gx, str(dn.get("position", "none")) + " " + str(dn.get("collider", ""))])
 	var tall: int = 0
+	var inside: Rect2 = Rect2(-20.0, MapAirfieldGen.APPROACH_LANE.position.y, 20.0, MapAirfieldGen.APPROACH_LANE.size.y)   # (just inside the fence: reported, not checked)
+	var tall_in: int = 0
 	for mm_n: Node in _map.find_children("*", "MultiMeshInstance3D", true, false):
 		var mmi: MultiMeshInstance3D = mm_n as MultiMeshInstance3D
 		if mmi.multimesh == null or mmi.multimesh.mesh == null or not mmi.is_visible_in_tree():
@@ -152,7 +154,11 @@ func _run() -> void:
 				tall += 1
 				if tall <= 5:
 					print("[airfield]   tall in the lane: %s at %s" % [mmi.name, gxf.origin])
+			elif inside.has_point(Vector2(gxf.origin.x, gxf.origin.z)) and (gxf * Vector3(0, top, 0)).y > 2.0:
+				tall_in += 1
+				print("[airfield]   tall just inside the fence on the axis: %s at %s (top %.1f m)" % [mmi.name, gxf.origin, (gxf * Vector3(0, top, 0)).y])
 	_check(tall == 0, "nothing over 2 m stands in the approach lane (%d found)" % tall)
+	print("[airfield]   tall instanced things just inside the grounds' fence on the axis (x -20..0): %d" % tall_in)
 	var t0: Vector3 = jet.takeoff_start()
 	_check(rw.has_point(Vector2(t0.x, t0.z)) and jet.taxi_path().size() >= 3, "the jet knows its take-off spot (on the runway) and its taxi route")
 	# ---- the navmesh: the field's own region, joined to the map's

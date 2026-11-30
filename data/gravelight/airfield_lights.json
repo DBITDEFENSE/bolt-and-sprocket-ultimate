@@ -6,9 +6,9 @@
     "field": ["airfield_power", "ho229_flyable"]
   },
   "groups": {
-    "h1_shade": {"_doc": "hangar one: hanging enamel shade lamps over the bay (warm)", "rule": "always", "color": "#ffcf96", "energy": 3.0, "range": 15.0, "attenuation": 0.75, "indirect": 1.4, "volumetric": 0.25, "flicker": 0.0},
+    "h1_shade": {"_doc": "hangar one: hanging enamel shade lamps over the bay (warm)", "rule": "always", "color": "#ffcf96", "energy": 3.6, "range": 15.0, "attenuation": 0.75, "indirect": 1.4, "volumetric": 0.25, "flicker": 0.0},
     "h1_work_key": {"_doc": "hangar one: the work light on a stand left of the nose, aimed at the jet; the hangar's ONE shadowed lamp (a spot: 1 shadow view in ShadowBudget)", "rule": "always", "color": "#fff0d8", "energy": 9.0, "range": 20.0, "attenuation": 0.8, "angle": 36.0, "angle_attenuation": 0.8, "shadow": true, "indirect": 1.0, "volumetric": 1.2},
-    "h1_work_fill": {"_doc": "hangar one: the second work light, behind the starboard wing (no shadow)", "rule": "always", "color": "#ffe2bc", "energy": 5.0, "range": 16.0, "attenuation": 0.9, "angle": 42.0, "angle_attenuation": 0.9, "shadow": false, "indirect": 1.0, "volumetric": 0.6},
+    "h1_work_fill": {"_doc": "hangar one: the second work light, behind the starboard wing (no shadow)", "rule": "always", "color": "#ffe2bc", "energy": 6.0, "range": 16.0, "attenuation": 0.9, "angle": 42.0, "angle_attenuation": 0.9, "shadow": false, "indirect": 1.0, "volumetric": 0.6},
     "h1_practical": {"_doc": "hangar one: the warm practicals (the bench lamp, the chalkboard lamp)", "rule": "always", "color": "#ffb46a", "energy": 1.6, "range": 6.0, "attenuation": 1.2, "indirect": 1.5, "volumetric": 0.0, "flicker": 0.0},
     "h1_stove": {"_doc": "hangar one: the stove's fire through its door", "rule": "always", "color": "#ff7a30", "energy": 1.8, "range": 5.5, "attenuation": 1.3, "indirect": 1.5, "volumetric": 0.0, "flicker": 0.22},
     "h1_spill": {"_doc": "hangar one: the gooseneck lamp over the open front, spilling onto the apron", "rule": "always", "color": "#ffcc8c", "energy": 6.0, "range": 16.0, "attenuation": 0.9, "angle": 55.0, "angle_attenuation": 0.7, "shadow": false, "indirect": 0.8, "volumetric": 0.0},
@@ -19,7 +19,7 @@
     "runway_edge": {"_doc": "a real light every few edge lamps (warm white)", "rule": "field", "color": "#ffe2b0", "energy": 1.6, "range": 8.0, "attenuation": 1.2, "indirect": 0.0, "volumetric": 0.0},
     "runway_end": {"_doc": "the real lights at the runway's ends (amber)", "rule": "field", "color": "#ffa040", "energy": 1.8, "range": 9.0, "attenuation": 1.2, "indirect": 0.0, "volumetric": 0.0},
     "approach": {"_doc": "one light under the nearest approach bar at each end", "rule": "field", "color": "#ffe2b0", "energy": 1.4, "range": 8.0, "attenuation": 1.2, "indirect": 0.0, "volumetric": 0.0},
-    "beacon": {"_doc": "the rotating beacon on the control hut (a narrow spot that turns)", "rule": "field", "color": "#fff4dc", "energy": 10.0, "range": 70.0, "attenuation": 1.0, "angle": 7.0, "angle_attenuation": 1.0, "shadow": false, "indirect": 0.0, "volumetric": 1.4},
+    "beacon": {"_doc": "the rotating beacon on the control hut (a narrow spot that turns)", "rule": "field", "color": "#fff4dc", "energy": 10.0, "range": 70.0, "attenuation": 1.0, "angle": 7.0, "angle_attenuation": 1.0, "shadow": false, "indirect": 0.0, "volumetric": 0.6},
     "part_lamp": {"_doc": "the hurricane lantern beside each of the Ho 229's part spots (goes out once the part is taken)", "rule": "always", "color": "#ffb460", "energy": 1.3, "range": 5.0, "attenuation": 1.2, "indirect": 0.6, "volumetric": 0.0}
   },
   "glows": {
