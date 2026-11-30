@@ -171,7 +171,7 @@
     },
     {
       "id": "card_mastery_dutch",
-      "name": "Dutch's Dossier",
+      "name": "Dutch Mastery",
       "unlock": {
         "mastery": "dutch"
       },
@@ -182,7 +182,7 @@
     },
     {
       "id": "card_mastery_peg",
-      "name": "Peg's Dossier",
+      "name": "Peg Mastery",
       "unlock": {
         "mastery": "peg"
       },
@@ -193,7 +193,7 @@
     },
     {
       "id": "card_mastery_deacon",
-      "name": "Deacon's Dossier",
+      "name": "Deacon Mastery",
       "unlock": {
         "mastery": "deacon"
       },
@@ -204,7 +204,7 @@
     },
     {
       "id": "card_mastery_wren",
-      "name": "Wren's Dossier",
+      "name": "Wren Mastery",
       "unlock": {
         "mastery": "wren"
       },
@@ -990,28 +990,28 @@
     },
     {
       "id": "title_mastery_dutch",
-      "name": "Dossier Closed: Dutch",
+      "name": "Master of Dutch",
       "unlock": {
         "mastery": "dutch"
       }
     },
     {
       "id": "title_mastery_peg",
-      "name": "Dossier Closed: Peg",
+      "name": "Master of Peg",
       "unlock": {
         "mastery": "peg"
       }
     },
     {
       "id": "title_mastery_deacon",
-      "name": "Dossier Closed: Deacon",
+      "name": "Master of Deacon",
       "unlock": {
         "mastery": "deacon"
       }
     },
     {
       "id": "title_mastery_wren",
-      "name": "Dossier Closed: Wren",
+      "name": "Master of Wren",
       "unlock": {
         "mastery": "wren"
       }

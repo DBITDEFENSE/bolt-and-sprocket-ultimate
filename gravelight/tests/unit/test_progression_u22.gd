@@ -504,3 +504,45 @@ func test_deployment_claims_grant_rewards() -> void:
 	assert_ne(str(ProfileSave.profile["deployment"]["id"]), "dep01_road_north")
 	assert_eq(int(ProfileSave.profile["deployment"]["xp"]), 0)
 	assert_true(ProfileSave.cosmetic_unlocked(str(first["kind"]), str(first["id"])))
+
+
+# ================================================================== the screens
+
+func test_loadout_token_action_asks_first() -> void:
+	ProfileSave.profile["tokens"]["available"] = 1
+	var s: MenuMuster = MenuMuster.new("dutch")
+	add_child_autofree(s)
+	await wait_physics_frames(2)
+	var b: Button = s.find_child("Token_luger_p08", true, false) as Button
+	assert_not_null(b, "a locked pistol offers the token")
+	assert_null(s.find_child("Token_m1911", true, false), "an open one doesn't")
+	b.pressed.emit()
+	await wait_physics_frames(2)
+	assert_not_null(s.find_child("TokenConfirm", true, false), "it asks first")
+	assert_false(Muster.token_unlocked("luger_p08", ProfileSave.profile), "nothing spent before the yes")
+	(s.find_child("TokenNo", true, false) as Button).pressed.emit()
+	await wait_physics_frames(2)
+	assert_null(s.find_child("TokenConfirm", true, false))
+	assert_eq(ProfileSave.tokens_available(), 1)
+	(s.find_child("Token_luger_p08", true, false) as Button).pressed.emit()
+	await wait_physics_frames(2)
+	(s.find_child("TokenYes", true, false) as Button).pressed.emit()
+	await wait_physics_frames(2)
+	assert_true(Muster.token_unlocked("luger_p08", ProfileSave.profile))
+	assert_eq(ProfileSave.tokens_available(), 0)
+	assert_null(s.find_child("Token_webley", true, false), "no tokens left: no more offers")
+
+
+func test_stats_page_claims_the_deployment() -> void:
+	var row: Dictionary = ProfileSave.deployment_row()
+	ProfileSave.profile["deployment"]["xp"] = int(row["xp_per_tier"]) * 2
+	ProfileSave.profile["weapon_kills"] = {"mp40": 120}
+	var s: MenuStats = MenuStats.new()
+	add_child_autofree(s)
+	await wait_physics_frames(2)
+	var b: Button = s.find_child("ClaimDeployment", true, false) as Button
+	assert_not_null(b)
+	b.pressed.emit()
+	await wait_physics_frames(2)
+	assert_eq(Deployment.claimable(ProfileSave.profile["deployment"], row), [])
+	assert_null(s.find_child("ClaimDeployment", true, false))
