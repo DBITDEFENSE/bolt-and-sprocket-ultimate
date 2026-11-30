@@ -1,0 +1,5 @@
+GRAVELIGHT Player Card art (calling card backgrounds, emblems, survivor portraits).
+License: Ours (original work, in-house). Drawn by our own generator, tools/gen_card_art.py, from the specs in
+data/gravelight/cosmetics/cards.json: procedural shapes, gradients and noise; no source images, no fonts, nothing
+from any commercial game. The portraits are crops of our own in-engine renders of our own character models
+(docs/captures/t267/after). Free to use in this project.
