@@ -758,6 +758,8 @@ func coop_downed(pid: int) -> void:
 
 ## A teammate finished a revive hold (RevivePoint.interact, on the host).
 func coop_revive(target_pid: int, by_pid: int) -> void:
+	if coop.is_downed(target_pid):
+		ProfileSave.note_revive_clock(target_pid, coop.bleed_left(target_pid))   # T-299: the clutch revive medal
 	if not coop.revive(target_pid):
 		return
 	var t: Player = player_of(target_pid)

@@ -11,6 +11,8 @@ extends MenuScreen
 ## attachment), its name, four stat bars and its description. Moving the focus over a pistol shows that pistol, also
 ## a locked one; pressing equips it. The M1911's finish and attachment (they were in Settings > Gameplay) are chosen
 ## here, on the model. The rank and what it unlocks next sit in the header.
+## UPDATE 22 (T-299): a Requisition Token (one per Prestige, and from the Deployment) unlocks a locked sidearm or
+## starting perk ahead of rank, for good: a locked row gets a "Use Requisition Token" button, which asks first.
 
 const NAMES: Dictionary = {"dutch": "Dutch", "peg": "Peg", "deacon": "Deacon", "wren": "Wren"}
 const SIDE_W: float = 660.0
@@ -23,6 +25,8 @@ var view: MenuModelView = null
 ## The pistol the panel shows right now (the focused row's, else the equipped one).
 var shown_pistol: String = ""
 var _note: String = ""
+## T-299: the Loadout item the "Use Requisition Token" confirm is open for ("" = none).
+var _token_ask: String = ""
 var _info_name: Label = null
 var _info_tag: Label = null
 var _info_desc: Label = null
@@ -54,6 +58,11 @@ func build_header() -> void:
 	if r < int(c.get("max_rank", 60)):
 		var into: int = int(ProfileSave.profile.get("xp", 0)) - ProfileSave.total_for_rank(r, c)
 		row.add_child(MenuKit.label("%d / %d XP to rank %d" % [into, ProfileSave.xp_to_next(r, c), r + 1], 18, MenuKit.DIM))
+	var tokens: int = ProfileSave.tokens_available()
+	if tokens > 0:
+		var tl: Label = MenuKit.label("Requisition Tokens: %d" % tokens, 20, MenuKit.GOLD)
+		tl.name = "Tokens"
+		row.add_child(tl)
 	var next: PackedStringArray = []
 	for u: Dictionary in Muster.upcoming(r if p == 0 else int(c.get("max_rank", 60)), 3):
 		next.append("rank %d: %s" % [int(u["rank"]), u["text"]])
@@ -154,8 +163,9 @@ func _build_pistols(kit: Dictionary, prof: Dictionary) -> void:
 		var id: String = str(row["id"])
 		var open: bool = Muster.pistol_unlocked(id, prof, character)
 		var on: bool = str(kit["pistol"]) == id
-		var text: String = "%s%s%s" % ["> " if on else "   ", Muster.pistol_name(id),
-			"   ·   EQUIPPED" if on else ("" if open else "   ·   LOCKED: " + Muster.unlock_text(row))]
+		var text: String = "%s%s%s%s" % ["> " if on else "   ", Muster.pistol_name(id),
+			"   ·   EQUIPPED" if on else ("" if open else "   ·   LOCKED: " + Muster.unlock_text(row)),
+			"   ·   token" if Muster.token_unlocked(id, prof) else ""]
 		var b: Button = MenuKit.button(text, _pick_pistol.bind(id), 22)
 		b.name = "Pistol_" + id
 		b.custom_minimum_size = Vector2(0, 50)
@@ -168,6 +178,8 @@ func _build_pistols(kit: Dictionary, prof: Dictionary) -> void:
 		b.focus_entered.connect(show_pistol.bind(id))
 		b.mouse_entered.connect(show_pistol.bind(id))
 		content.add_child(b)
+		if not open:
+			_build_token_row(id, Muster.pistol_name(id))
 		if id == "m1911" and on:
 			_build_m1911()   # its finish and attachment, right under it
 
@@ -235,6 +247,57 @@ func _build_habits(kit: Dictionary, prof: Dictionary) -> void:
 		b.disabled = not open and not on
 		b.focus_entered.connect(_show_equipped)
 		content.add_child(b)
+		if not open:
+			_build_token_row(id, str(row.get("name", id)))
+
+
+## T-299: under a locked row, with a Requisition Token to spend: the button, or (once pressed) the confirm.
+func _build_token_row(id: String, item_name: String) -> void:
+	var have: int = ProfileSave.tokens_available()
+	if have <= 0:
+		return
+	if _token_ask != id:
+		var b: Button = MenuKit.button("        Use Requisition Token", _ask_token.bind(id), 19)
+		b.name = "Token_" + id
+		_wrap(b)
+		content.add_child(b)
+		return
+	var box: VBoxContainer = VBoxContainer.new()
+	box.name = "TokenConfirm"
+	box.add_child(MenuKit.para("Use a Requisition Token on %s? It unlocks %s now, for every character, and it stays unlocked through every Prestige. You have %d token%s." % [
+		item_name, item_name, have, "" if have == 1 else "s"], 19, MenuKit.GOLD))
+	var h: HBoxContainer = HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12)
+	var yes: Button = MenuKit.button("Yes, use a token", _use_token.bind(id), 20, "ui_confirm")
+	yes.name = "TokenYes"
+	h.add_child(yes)
+	var no: Button = MenuKit.button("No", _cancel_token, 20, "ui_back")
+	no.name = "TokenNo"
+	h.add_child(no)
+	box.add_child(h)
+	content.add_child(box)
+	yes.call_deferred("grab_focus")
+
+
+func _ask_token(id: String) -> void:
+	_token_ask = id
+	rebuild(true)
+
+
+func _cancel_token() -> void:
+	_token_ask = ""
+	rebuild(true)
+
+
+func _use_token(id: String) -> void:
+	_token_ask = ""
+	if ProfileSave.spend_token(id):
+		var nm: String = Muster.pistol_name(id) if not Muster.pistol_def(id).is_empty() else str(Muster.habit_def(id).get("name", id))
+		_note = "%s is unlocked for good (Requisition Token)." % nm
+		AudioDirector.play_2d("ui_rank_up", -4.0, 0.0)
+	else:
+		_note = "Couldn't use a token on that."
+	rebuild(true)
 
 
 ## A section heading with its plain line under it.
