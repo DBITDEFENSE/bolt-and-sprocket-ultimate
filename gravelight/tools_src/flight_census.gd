@@ -257,6 +257,16 @@ static func edge_rays(map: Node3D, cam: Camera3D, env: Environment, exclude: Arr
 				var h2: Dictionary = space.intersect_ray(q2)
 				if not h2.is_empty():
 					d = minf(d, eye.distance_to(h2["position"]))
+				# a ray down a shared triangle edge of the concave shape can slip through: a miss is tried twice more,
+				# a hair to either side (a real hole is metres wide)
+				for jit: Vector3 in [Vector3(0.0007, 0.0, 0.0004), Vector3(-0.0004, 0.0, -0.0007)]:
+					if d <= cam.far:
+						break
+					var q3: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye, eye + (dir + jit).normalized() * cam.far)
+					q3.hit_back_faces = true
+					var h3: Dictionary = space.intersect_ray(q3)
+					if not h3.is_empty():
+						d = minf(d, eye.distance_to(h3["position"]))
 			var at0: Vector3 = eye + dir * plane_t
 			if d > limit and plane_t <= limit and LandscapeTerrain.slab_distance(at0.x, at0.z) < 6.0:
 				d = plane_t   # the map's own flat ground (the slab and its annexes): drawn by the map's batches

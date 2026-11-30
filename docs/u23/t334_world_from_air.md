@@ -20,8 +20,10 @@ sheets lying in the valleys read as a dark trench ring round the map from above;
 Low/Medium) — no shadow anywhere on the ground from altitude; (7) **lamps** fade at 36/56 m on Low/Medium; (8) **the
 ridge bands' outer lip** — a low eye out past the mountains looked under band A into nothing (found by the census's
 edge rays); (9) **BoundsGuard** — a pilot over the map's ceiling (23 m) was "rescued" every 0.25 s with a black flash
-(fixed: carries in the jet or its parachute are exempt). ViewCells are not on Map 0; OcclusionWalls only cull for a
-player's own camera (off in flight already); JetCamera's far plane was 1600 m (now 2100). **Fix: `FlightView`**
+(found here and on `u23-lead` at the same time; the lead's T-331 fix, `play_space` on JetHub / JetFlight / Parachute,
+is the one kept; `smoke_flight_census` asserts zero rescues through the whole route). ViewCells are not on Map 0;
+OcclusionWalls only cull for a player's own camera (off in flight already); JetCamera's far plane was 1600 m (the lead
+set 6000; the profile holds 2100 in flight, `far_m`, past the fog's 1,925 m opaque distance). **Fix: `FlightView`**
 (`gravelight/world/flight_view.gd`, attached by MapRoot to every map, numbers in `data/gravelight/flight_view.json`)
 enters the flight render profile while the current camera is in group `flight_camera` (JetCamera) and leaves it the
 moment it is not (landing, crash, bail, the flight freed, the map left), putting every value back (`test_u23_flight_profile`
@@ -97,7 +99,9 @@ occlusion: off for the jet's camera.
 - **Sun**: per Shadows setting (`sun` in the json): High 2 cascades to 900 m, Ultra 4 to 1,100 m, Medium 1 to 500 m,
   Low none in flight (measured: 450 draw calls and 600 k shadow triangles at the low pass over the inn, the price of
   shadows nobody reads from 50 m up on Low).
-- **Glow cards** for every lamp (one MultiMesh, one draw call): the lamps' pools are a few pixels from 300 m; the cards
+- **Glow cards** for every lamp and for T-336's emissive airfield lamps (group `airfield_glow`: runway edges, approach,
+  beacon; lit as their material's emission energy, so they follow AirfieldLights' switching) (one MultiMesh, one draw
+  call): the lamps' pools are a few pixels from 300 m; the cards
   make the inn, the yard, the hangars and the airfield findable at night. Depth-tested (a roof hides the lamps under
   it), dim by day (`day_gain` 0.15), follow the lamp's energy and visibility (power off, guttered: off).
 - **Mist cards hidden in flight**: they are flat sheets 2-12 m over the valleys; from above they are opaque dark
@@ -119,9 +123,11 @@ occlusion: off for the jet's camera.
 - **Co-op partner (JetFollower)**: their camera is a ground camera and keeps the ground profile. Their far plane is
   400 m (Player), so a jet farther than that is not drawn on their screen (at 400 m it is ~20 px): left for the lead
   (raising Player.camera.far changes the ground game's cost).
-- **BoundsGuard** (`bounds_guard.gd`, one line): a player carried by a JetFlight or a Parachute is exempt. Master
-  blacked the pilot's screen out every 0.25 s over 23 m ("rescue" + fade); a §8-ish fix, but it is exactly a "the map
-  disappears" symptom, so it is here. The lead may prefer to own it in §8.
+- **BoundsGuard**: fca822fb blacked the pilot's screen out every 0.25 s over 23 m ("rescue" + a 0.9-alpha fade). My
+  one-line exemption was dropped at the merge for the lead's `play_space` fix (T-331); the census smoke now asserts no
+  rescue through the whole route up to the 700 m ceiling. The BEFORE set was shot with the guard asleep
+  (`flight_capture --guard=off` was then the default), so it shows the world, not the flicker: a real fca822fb flight
+  over 23 m saw the screen nearly black most of the time (the first census trial, guard awake, logged "[bounds] P1 above at (58.5, 51.0, 20.0): back down at (-152.7, 0.5, 66.0)" on the first frozen point).
 
 ## Files
 
@@ -130,7 +136,7 @@ New: `gravelight/world/flight_view.gd`, `flight_clouds.gd`, `world/landscape/far
 `tools_src/flight_capture.gd/.tscn`, `flight_census.gd`, `smoke_flight_census.gd/.tscn`,
 `tests/unit/test_u23_flight_profile.gd`.
 Touched: `maps/map_root.gd` (one attach line), `world/jet/jet_camera.gd` (group + far, 2 lines), `world/jet/jet_hub.gd`
-(terrain_height -> ground_height), `world/view_cells.gd` (`show_all`), `world/bounds_guard.gd` (exemption),
+(terrain_height -> ground_height), `world/view_cells.gd` (`show_all`), 
 `world/landscape/terrain.gd` (ridge profile shared; ground_height, ridge_surface, far country functions; build_ridge
 unchanged in output), `landscape/shaders/far_fog.gdshaderinc` (depth_mix / depth_fog, default 0 = as before),
 `sky_dome.gdshader` (ground_haze / haze_color, default 0), `data/gravelight/jet.json` (the four bounds values only),
@@ -203,5 +209,31 @@ same).
 
 ## Tests and smokes
 
-TESTS_PLACEHOLDER
+- `check_scripts`: 1,099 scripts, 0 failed (after merging `u23-lead`).
+- `test_u23_flight_profile` (12): enter sets every part; landing, crash (camera freed), bail (no camera), the flight
+  node freed and the map freed all restore every value; the Landscape parts (mist, far shaders, dome, fires, far
+  country, clouds) restore and a second flight reuses the built far country; `FlightView.disabled`; the drawn ground
+  (`ground_height` vs the ridge crests and the far mesh's own vertices, no gap out to 900 m); the highest ground under
+  the cloud base; the cloud query (a broken deck, 15-75 % cloud in its middle); the sun per Shadows setting and back.
+- `smoke_flight_census` PASS before and after the merge: 407 census views (5 altitudes x 8 bearings x 3 radii, in /
+  out / across, chase + every 4th cockpit, and both capture routes), 0 groups hidden by ViewCells/DetailRange, 0 edge
+  rays, 0 far-plane cuts, 0 mist cards between the jet and the ground, the fog lets the inn through from every view
+  outside cloud, the jet's ground = the drawn ground at 160 points, cloud found in the deck and none under it, no
+  BoundsGuard rescue through the route, the map's Environment never written in flight, all 255 changed values back
+  after `_land_end` (the ground profile).
+- Smokes after the merge: `smoke_flight_census`, `smoke_airfield` (37 checks) PASS, `smoke_jet_flight`: see the
+  report. Before the merge also `smoke_jet_flight`, `smoke_map00`, `smoke_map00_alive`, `smoke_map00_cellar_bay`,
+  `smoke_map00_loop` PASS.
+- Full GUT once at the end of the work (before the merge): 2,813 tests, 2,808 passing, 4 failing, 1 risky (the known
+  `test_neural_lines_are_loudness_normalised`). Failing: `test_assets_manifest` and `test_online`
+  (`test_webrtc_is_available_on_desktop_builds`) because this worktree has Git LFS pointer files for the ambientCG
+  textures and the WebRTC DLL (environment, not code); `test_t295_jetpack.test_the_hop_flies_lands_and_slams` (a
+  NavigationServer "query before first sync" error; passes alone, `-gselect=test_t295`: 40/40); and my own
+  `test_u23_flight_profile` sun assert (it assumed High; fixed and the file passes 12/12). The Easter egg guard
+  (`test_u11_egg_guard`) and the navmesh / mapdata / minimap tests passed (no generator, scene or navmesh touched: the
+  pinned hashes do not move).
+- Captures: BEFORE `morning/screenshots/u23/before/flight/` (fca822fb), AFTER `morning/screenshots/u23/after/flight/`
+  (the merged branch), both copied to the main checkout. The draw-call table above was measured before the merge (the
+  rebuilt Ho 229 adds its own triangles in every view; the profile's share is unchanged).
+
 
