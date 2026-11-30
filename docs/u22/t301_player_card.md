@@ -65,6 +65,14 @@ Gestures, Chalk Marks, Quick Chat as "coming soon" (section 5 / 7 make them live
 **Bots**: `bot_cards.json` gives each survivor's bot its own card (survivor card, emblem, title, three stat slots
 with numbers).
 
+**Section 4's rewards** (`cosmetics/challenge_rewards.json`, merged from master): they come through `Cosmetics.rows`, so
+the editor lists them; `gen_card_art.py` gives every row without an `art` spec a deterministic one (`auto_spec`: a
+palette and an icon by keyword, the map-mastery cards as skylines, Sealed Order rewards in violet), and a Sealed Order's
+reward reads "???" with no picture until it is earned (`CardUnlocks.hidden`). Rule keys `challenge` (named from
+`challenges.json`), `sealed` and `weekly_bonus` say themselves in plain words. My `title_field_medic` (revives) clashed
+with section 4's reward of the same id: mine is now `title_first_aider` "First Aider"; `test_no_id_is_defined_twice`
+guards every table.
+
 ## Contract changes (in the design doc)
 - Identity `card.values`: three ints (0..9,999,999), the numbers under the stat showcase slots, built from the local
   profile (`PlayerIdentity.showcase_values`) and clamped by `sanitize` (a slot that isn't `stat_*` is 0). Chosen over
