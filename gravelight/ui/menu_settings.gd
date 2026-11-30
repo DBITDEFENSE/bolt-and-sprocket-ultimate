@@ -12,7 +12,9 @@ const ACTION_NAMES: Dictionary = {
 	"move_forward": "Move forward", "move_back": "Move back", "move_left": "Move left", "move_right": "Move right",
 	"jump": "Jump", "crouch": "Crouch / slide", "sprint": "Sprint", "rocket_jump": "Rocket jump (Rocket Man)", "jet_throttle_up": "Jet: throttle up", "jet_throttle_down": "Jet: throttle down",
 	"jet_yaw_left": "Jet: yaw left", "jet_yaw_right": "Jet: yaw right", "jet_bomb": "Jet: drop bomb", "jet_camera": "Jet: cockpit / chase view",
-	"jet_bail": "Jet: bail out (hold)", "fire": "Fire", "ads": "Aim", "alt_fire": "Alt-fire",
+	"jet_bail": "Jet: bail out (hold)", "jet_gear": "Jet: landing gear", "jet_flaps": "Jet: flaps (up / take-off / landing)",
+	"jet_airbrake": "Jet: airbrake / wheel brakes (hold)", "jet_engine": "Jet: engines stop / start", "jet_free_look": "Jet: free look (hold)",
+	"fire": "Fire", "ads": "Aim", "alt_fire": "Alt-fire",
 	"reload": "Reload", "interact": "Use / buy", "melee": "Knife", "lethal": "Grenade", "tactical": "Tactical",
 	"swap_weapon": "Swap weapon", "weapon_1": "Weapon 1", "weapon_2": "Weapon 2", "weapon_3": "Weapon 3",
 	"lean_left": "Lean left", "lean_right": "Lean right", "pause": "Pause", "ui_scoreboard": "Scoreboard",
@@ -201,6 +203,17 @@ func _controls() -> void:
 	content.add_child(MenuKit.row("Sprint", MenuKit.options(PackedStringArray(["Hold", "Toggle"]), scur,
 		func(i: int) -> void: GLSettings.set_value("sprint_mode", sprint_modes[i]))))
 	content.add_child(MenuKit.switch_row("Prone (hold Crouch)", bool(GLSettings.values.get("prone_enabled", false)), _setter("prone_enabled")))
+	content.add_child(MenuKit.section("Flying (the Ho 229)"))
+	var jet_modes: PackedStringArray = ["mouse_aim", "direct"]
+	var jcur: int = maxi(0, jet_modes.find(str(GLSettings.values.get("jet_controls", "mouse_aim"))))
+	content.add_child(MenuKit.row("Mouse flies by", MenuKit.options(PackedStringArray(["Aim point (the instructor flies)", "Direct (the mouse is the stick)"]), jcur,
+		func(i: int) -> void: GLSettings.set_value("jet_controls", jet_modes[i]))))
+	content.add_child(MenuKit.help("Aim point: move the mouse to where you want to go; the jet turns its nose there inside its limits (it will not stall or fly into the ground with the gear up). W/S and A/D still pull, push and roll. Hold the free look key to look round. Direct: the mouse works the stick itself. A controller always flies by the left stick; the right stick looks round."))
+	content.add_child(MenuKit.switch_row("Stability assist", bool(GLSettings.values.get("jet_assist", true)), _setter("jet_assist")))
+	content.add_child(MenuKit.help("On: the stick stops just short of the stall, small banks level by themselves and the ground crew sets take-off flap. Off: the raw airframe (a hard pull stalls it)."))
+	content.add_child(MenuKit.switch_row("Gear up by itself after take-off", bool(GLSettings.values.get("jet_auto_gear", true)), _setter("jet_auto_gear")))
+	content.add_child(MenuKit.row("Controller stick curve (jet)", MenuKit.slider(1.0, 2.5, 0.1, float(GLSettings.values.get("jet_pad_curve", 1.6)), _setter("jet_pad_curve"), "x")))
+	content.add_child(MenuKit.switch_row("Controller: right stick up / down is the throttle", bool(GLSettings.values.get("jet_pad_throttle_stick", false)), _setter("jet_pad_throttle_stick")))
 	content.add_child(MenuKit.help("Select a binding, then press the new key / button. Esc cancels; so does waiting %d seconds (a controller has no Esc)." % int(REBIND_WAIT_S)))
 	content.add_child(MenuKit.section("Bindings"))
 	_wait_label = MenuKit.label("", 20, MenuKit.GOLD)

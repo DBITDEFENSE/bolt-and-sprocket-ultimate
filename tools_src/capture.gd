@@ -44,6 +44,9 @@ var _ab: bool = false
 ## map. Under software rendering the shots of a pair are a minute of game time apart; when "before" and "again"
 ## differ from each other as much as from "after", the map moved, not the passes.
 var _aba: bool = false
+## T-336: `--fps=S` measures every camera of a "maps" set for S seconds before its shot (vsync off, no frame cap) and
+## prints "[fps] <cam> avg <fps> mean <ms> worst <ms> draws <n>" (render cost only: no round runs in a capture).
+var _fps_s: float = 0.0
 
 
 func _ready() -> void:
@@ -72,6 +75,8 @@ func _ready() -> void:
 				GLSettings.values[kv[0]] = CaptureDo._arg(kv[1])
 		elif a.begins_with("--frames="):
 			_min_frames = int(a.substr(9))
+		elif a.begins_with("--fps="):
+			_fps_s = float(a.substr(6))
 		elif a.begins_with("--preset=") and GLSettings.PRESETS.has(a.substr(9)):
 			GLSettings.path = "user://_qa_capture_settings.cfg"
 			GLSettings.values["graphics_preset"] = a.substr(9)
@@ -485,11 +490,34 @@ func _cam_set_maps(set_d: Dictionary) -> void:
 		if map.player != null:
 			map.player.visible = false
 		await _secs(float(cam.get("settle_s", 2.0)))
+		if _fps_s > 0.0:
+			await _measure_fps(cname)
 		await _shot(cname)
 		if not keep_map:
 			_scene.queue_free()
 			_scene = null
 			await _secs(1.5)
+
+
+## T-336: the frame rate at the current view over _fps_s seconds (vsync off, uncapped).
+func _measure_fps(cname: String) -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	for i: int in 10:
+		await get_tree().process_frame
+	var t0: int = Time.get_ticks_usec()
+	var last: int = t0
+	var worst: int = 0
+	var n: int = 0
+	while Time.get_ticks_usec() - t0 < int(_fps_s * 1000000.0):
+		await get_tree().process_frame
+		var now: int = Time.get_ticks_usec()
+		worst = maxi(worst, now - last)
+		last = now
+		n += 1
+	var mean_ms: float = float(last - t0) / 1000.0 / float(maxi(n, 1))
+	var draws: int = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	print("[fps] %s avg %.1f mean %.2f ms worst %.2f ms draws %d" % [cname, 1000.0 / maxf(mean_ms, 0.001), mean_ms, float(worst) / 1000.0, draws])
 
 
 ## A camera's `do` list: see tools_src/capture_do.gd (shared with the tour clips, T-167).

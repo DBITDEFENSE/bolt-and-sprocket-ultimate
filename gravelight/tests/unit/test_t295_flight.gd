@@ -2,6 +2,9 @@ extends GutTest
 ## T-295: flying the Ho 229 (JetFlight, JetRules, Parachute, JetBomb) and the Nachtmahr's dogfight, in a world of its
 ## own (a SubViewport with own_world_3d: a 4 km flat floor), with the stand-in airframe (JetStandIn). The flight is
 ## stepped by hand (JetFlight.manual) inside physics frames, several steps a frame.
+## UPDATE 23 (T-331): the flying is FlightModel now (test_u23_flight_model, test_u23_instructor); these tests keep what
+## T-295 pinned of the game round the flight (the seat, the weapons, the demons, fuel, landing, crash, bail, the review's
+## fixes), updated to the new model: placements are trimmed, the take-off rotates by lift, a landing needs the gear.
 
 const DT: float = 1.0 / 60.0
 const PID: int = 1
@@ -87,14 +90,29 @@ func _run(f: JetFlight, inp: Dictionary, seconds: float, per: int = 10) -> void:
 			i += 1
 
 
-## Puts a flight in the air at `pos`, nose along `fwd`, at `speed`.
-func _airborne(f: JetFlight, pos: Vector3, fwd: Vector3, speed: float) -> void:
+## Puts a flight in the air at `pos`, flying along `fwd` at `speed`, the gear up, the engines settled at 70 %.
+## `trim`: the nose is raised to the angle of attack that carries it (false: the nose exactly along `fwd`, for gunnery).
+func _airborne(f: JetFlight, pos: Vector3, fwd: Vector3, speed: float, trim: bool = true) -> void:
 	f.phase = JetFlight.Phase.AIR
+	f.chocked = false
 	f.s.on_ground = false
 	f.s.pos = pos
 	f.s.basis = Basis.looking_at(fwd.normalized(), Vector3.UP)
-	f.s.speed = speed
+	f.s.gear_down = false
+	f.s.gear_pos = 0.0
+	f.s.flap_detent = 0
+	f.s.flap_pos = 0.0
+	if trim:
+		FlightModel.trim_level(f.s, speed, f.fm)
+	else:
+		f.s.speed = speed
+		f.s.p = 0.0
+		f.s.q = 0.0
+		f.s.r = 0.0
 	f.s.throttle = 0.7
+	var n: float = f.fm.idle_n + (1.0 - f.fm.idle_n) * 0.7
+	f.s.eng_n = [n, n]
+	f.aim_dir = fwd.normalized()
 	f.global_transform = Transform3D(f.s.basis, f.s.pos)
 
 
@@ -112,10 +130,13 @@ func _zombie(at: Vector3, hp: float = 400.0) -> Zombie:
 
 func test_data_and_controls() -> void:
 	var t: Dictionary = GLData.table("jet")
-	for k: String in ["flight", "fuel", "cannon", "bombs", "health", "bounds", "landing", "demons", "runway"]:
+	for k: String in ["flight", "aero", "engine", "handling", "gear", "flaps", "airbrake", "ground", "instructor", "fuel", "cannon", "bombs", "health", "bounds", "landing", "demons", "runway"]:
 		assert_true(t.has(k), k)
 	GLSettings.apply_bindings()
-	for a: String in ["jet_throttle_up", "jet_throttle_down", "jet_yaw_left", "jet_yaw_right", "jet_bomb", "jet_camera", "jet_bail"]:
+	for a: String in ["jet_engine", "jet_free_look"]:   # (T-332: keyboard only: a pad's right stick always looks round)
+		assert_true(InputMap.has_action(StringName(a)), "%s in the input map" % a)
+		assert_true(MenuSettings.ACTION_NAMES.has(a), "%s has a row in Settings > Controls" % a)
+	for a: String in ["jet_throttle_up", "jet_throttle_down", "jet_yaw_left", "jet_yaw_right", "jet_bomb", "jet_camera", "jet_bail", "jet_gear", "jet_flaps", "jet_airbrake"]:
 		assert_true(InputMap.has_action(StringName(a)), "%s in the input map" % a)
 		var kb: bool = false
 		var pad: bool = false
@@ -135,21 +156,26 @@ func test_rules_burn_stall_and_strip() -> void:
 	var r: Array = JetRules.burn(0.05, 1.0, 1.0, fc)
 	assert_eq(float(r[0]), 0.0, "the tank runs dry")
 	assert_false(bool(r[1]), "and the engines stop")
-	var f: Dictionary = GLData.table("jet")["flight"]
-	assert_lt(JetRules.authority(5.0, f), 0.3, "little authority at a crawl")
-	assert_almost_eq(JetRules.authority(80.0, f), 1.0, 0.001, "all of it at speed")
+	var c: FlightModel.Cfg = JetRules.cfg()
+	# (T-331: the stall is by angle of attack now: far too slow in the air the wing is past its critical angle)
 	var s: JetRules.State = JetRules.State.new()
 	s.on_ground = false
+	s.gear_down = false
+	s.gear_pos = 0.0
 	s.basis = Basis.looking_at(Vector3(0, 0.2, -1).normalized(), Vector3.UP)
 	s.speed = 20.0
 	s.throttle = 0.0
 	s.pos = Vector3(0, 200, 0)
-	assert_true(JetRules.stalled(s, f), "slower than the stall in the air")
 	var before: float = JetRules.pitch_angle(s.basis)
-	for i: int in 120:
-		JetRules.step_air(s, {}, DT, f, fc)
+	var stalled: bool = false
+	var sink: float = 0.0
+	for i: int in 180:
+		JetRules.step_air(s, {"pitch": 1.0}, DT, c)   # (the raw stick held back)
+		stalled = stalled or JetRules.stalled(s)
+		sink = maxf(sink, -s.vel.y)
+	assert_true(stalled, "far slower than the stall in the air: stalled")
 	assert_lt(JetRules.pitch_angle(s.basis), before - 0.2, "a stall drops the nose")
-	assert_gt(s.sink, 2.0, "and it sinks")
+	assert_gt(sink, 2.0, "and it sinks")
 	var strip: Dictionary = {"center": Vector3.ZERO, "dir": Vector3(0, 0, -1), "length": 100.0, "width": 20.0}
 	assert_true(JetRules.on_strip(Vector3(5, 0, 40), strip))
 	assert_false(JetRules.on_strip(Vector3(15, 0, 40), strip), "off its side")
@@ -160,40 +186,74 @@ func test_rules_burn_stall_and_strip() -> void:
 
 func test_stick_right_banks_and_turns_right() -> void:
 	var t: Dictionary = GLData.table("jet")
+	var c: FlightModel.Cfg = JetRules.cfg(t)
+	var ic: Dictionary = t["instructor"]
 	var s: JetRules.State = JetRules.State.new()
 	s.on_ground = false
-	s.speed = 70.0
-	s.throttle = 0.7
+	s.gear_down = false
+	s.gear_pos = 0.0
 	s.pos = Vector3(0, 300, 0)
+	s.eng_n = [0.7, 0.7]
+	s.throttle = 0.6
+	FlightModel.trim_level(s, 70.0, c)
 	for i: int in 30:
-		JetRules.step_air(s, {"roll": 1.0}, DT, t["flight"], t["fuel"])
+		JetRules.step_air(s, {"roll": 1.0}, DT, c)
 	assert_gt(JetRules.bank_angle(s.basis), deg_to_rad(30.0), "stick right: the right wing goes down")
 	assert_lt(s.basis.x.y, -0.4, "(its tip below the left)")
-	for i: int in 60:
-		JetRules.step_air(s, {"roll": 0.0}, DT, t["flight"], t["fuel"])
-	assert_gt(s.fwd().x, 0.2, "and the bank turns the nose right")
+	for i: int in 90:
+		JetRules.step_air(s, {"roll": 0.0, "pitch": 0.4}, DT, c)
+	assert_gt(s.fwd().x, 0.2, "banked and pulled, the nose comes round to the right")
+	# (T-331: the airframe no longer levels itself. Let go in a steep bank, it stays banked; the stability assist
+	# levels only a small bank, JetInstructor.level_assist)
+	var steep: float = JetRules.bank_angle(s.basis)
+	assert_eq(JetInstructor.level_assist(s, 0.0, ic), 0.0, "the assist leaves a steep bank alone")
+	assert_gt(absf(steep), deg_to_rad(25.0), "(it is steep)")
+	var w: JetRules.State = JetRules.State.new()
+	w.on_ground = false
+	w.gear_down = false
+	w.gear_pos = 0.0
+	w.pos = Vector3(0, 300, 0)
+	w.eng_n = [0.7, 0.7]
+	w.throttle = 0.6
+	w.basis = Basis.looking_at(Vector3.FORWARD, Vector3.UP).rotated(Vector3.FORWARD, deg_to_rad(12.0))
+	FlightModel.trim_level(w, 70.0, c)
+	assert_almost_eq(rad_to_deg(JetRules.bank_angle(w.basis)), 12.0, 1.0, "a 12 degree bank")
 	for i: int in 240:
-		JetRules.step_air(s, {}, DT, t["flight"], t["fuel"])
-	assert_lt(absf(JetRules.bank_angle(s.basis)), deg_to_rad(8.0), "let go, the wings come back level")
+		JetRules.step_air(w, {"roll": JetInstructor.level_assist(w, 0.0, ic)}, DT, c)
+	assert_lt(absf(JetRules.bank_angle(w.basis)), deg_to_rad(4.0), "with the assist a small bank comes back level")
+	var u: JetRules.State = JetRules.State.new()
+	u.on_ground = false
+	u.gear_down = false
+	u.gear_pos = 0.0
+	u.pos = Vector3(0, 300, 0)
+	u.eng_n = [0.7, 0.7]
+	FlightModel.trim_level(u, 70.0, c)
+	var p0: float = JetRules.pitch_angle(u.basis)
 	for i: int in 60:
-		JetRules.step_air(s, {"pitch": 1.0}, DT, t["flight"], t["fuel"])
-	assert_gt(JetRules.pitch_angle(s.basis), deg_to_rad(20.0), "stick back: the nose comes up")
+		JetRules.step_air(u, {"pitch": 1.0}, DT, c)
+	assert_gt(JetRules.pitch_angle(u.basis), p0 + deg_to_rad(20.0), "stick back: the nose comes up")
 
 
 func test_takes_off_at_speed() -> void:
 	var f: JetFlight = _fly()
 	assert_eq(_p.carry, f, "the pilot rides it")
 	assert_false(_af.visible, "the parked airframe gives way to the flying one")
-	await _run(f, {"throttle": 1.0, "pitch": 0.6}, 1.0)
-	assert_eq(f.phase, JetFlight.Phase.ROLL, "the stick does nothing below rotate speed")
-	await _run(f, {"throttle": 1.0}, 4.5)
-	var rot: float = float(GLData.table("jet")["flight"]["rotate_speed"])
-	assert_gt(f.s.speed, rot, "past rotate speed on the roll")
-	await _run(f, {"throttle": 1.0, "pitch": 0.5}, 6.0)
-	assert_eq(f.phase, JetFlight.Phase.AIR, "pulled up, it flies")
-	await _run(f, {"throttle": 1.0}, 4.0)
+	assert_eq(f.s.spool(0), 0.0, "the engines start as the pilot sits down")
+	await _run(f, {"throttle": 1.0, "pitch": 1.0}, 2.0)
+	assert_eq(f.phase, JetFlight.Phase.ROLL, "the stick does nothing while the engines come up")
+	assert_true(f.chocked, "(the crew holds it on its brakes)")
+	assert_lt(f.s.speed, 1.0, "... standing still")
+	var secs: float = 2.0
+	while f.phase == JetFlight.Phase.ROLL and secs < 40.0:
+		await _run(f, {"throttle": 1.0, "pitch": 1.0}, 0.1)
+		secs += 0.1
+	assert_eq(f.phase, JetFlight.Phase.AIR, "stick back, it rotates and flies once the wing carries it (%.1f s)" % secs)
+	assert_between(f.s.speed, 28.0, 45.0, "off the ground near the take-off flap's stall speed (%.1f m/s)" % f.s.speed)
+	assert_lt(absf(f.s.pos.z), 80.0, "well inside the airfield's 104 m of strip (%.0f m)" % absf(f.s.pos.z))
+	await _run(f, {"throttle": 1.0, "aim": Vector3(0, 0.2, -1).normalized()}, 5.0)
 	assert_gt(f.s.pos.y, 15.0, "and climbs away")
 	assert_false(f.crashed)
+	assert_lt(f.s.gear_pos, 0.5, "the gear comes up by itself (the assist)")
 	assert_true(_p.global_position.distance_to(f.s.pos) < 4.0, "the pilot's body goes with it")
 
 
@@ -212,18 +272,22 @@ func test_fuel_burns_to_empty_then_glides() -> void:
 	await _run(f, {"throttle": 1.0}, 2.0)
 	assert_false(f.s.engine, "dry: the engines stop")
 	assert_string_contains(f.warn, "ENGINES OUT")
+	await _run(f, {"throttle": 1.0}, 4.0)
+	assert_lt(f.s.spool(0) + f.s.spool(1), 0.1, "the spools wind down")
+	assert_eq(f.s.thrust_l + f.s.thrust_r, 0.0, "no thrust")
 	var speed0: float = f.s.speed
-	await _run(f, {"throttle": 1.0, "pitch": -0.2}, 3.0)
+	var y0: float = f.s.pos.y
+	await _run(f, {"throttle": 1.0, "aim": Vector3(0, -0.1, -1).normalized()}, 6.0)
 	assert_eq(f.phase, JetFlight.Phase.AIR, "it glides on")
 	assert_gt(f.s.speed, speed0 * 0.6, "trading height for speed, not falling out of the sky")
+	assert_lt(y0 - f.s.pos.y, 80.0, "a glide, not a fall (%.0f m in 6 s)" % (y0 - f.s.pos.y))
 
 
 func test_bomb_explodes_as_the_pilots() -> void:
 	var f: JetFlight = _fly()
 	var z: Zombie = _zombie(Vector3(0, 0, -40))
 	f.test_zombies = [z]
-	_airborne(f, Vector3(0, 30, 0), Vector3(0, 0, -1), 0.5)
-	f.s.sink = 0.0
+	_airborne(f, Vector3(0, 30, 0), Vector3(0, 0, -1), 0.5, false)
 	var seen: Array = []
 	var cb: Callable = func(_e: StringName, _l: StringName, w: StringName, by: int) -> void: seen.append([w, by])
 	GLBus.enemy_killed.connect(cb)
@@ -254,7 +318,7 @@ func test_cannon_kills_the_dead_below() -> void:
 	f.test_zombies = [z]
 	var at: Vector3 = Vector3(0, 30, 0)
 	var aim: Vector3 = (z.global_position + Vector3.UP * 0.9) - (at + Vector3.UP * 1.4)
-	_airborne(f, at, aim, 60.0)
+	_airborne(f, at, aim, 60.0, false)
 	var hp0: float = z.hp
 	for i: int in 20:
 		f.fire_cannon_once()
@@ -264,7 +328,7 @@ func test_cannon_kills_the_dead_below() -> void:
 
 func test_cannon_shoots_a_demon_down() -> void:
 	var f: JetFlight = _fly()
-	_airborne(f, Vector3(0, 100, 0), Vector3(0, 0, -1), 60.0)
+	_airborne(f, Vector3(0, 100, 0), Vector3(0, 0, -1), 60.0, false)
 	var d: Nachtmahr = f.spawn_demon(Vector3(0, 101.4, -80))
 	d.manual = true
 	d.hp = 60.0
@@ -287,7 +351,7 @@ func test_a_demon_gets_on_the_tail_and_hits() -> void:
 	while i < 1500 and f.health >= hp0:
 		await get_tree().physics_frame
 		for k: int in 10:
-			f.input_override = {"throttle": 0.0, "roll": 0.15}
+			f.input_override = {"throttle_set": 0.35, "aim": Vector3(0, 0, -1)}   # (straight and level, slow: a sitting target)
 			f.step(DT)
 			if is_instance_valid(d):
 				d.tick(DT)
@@ -324,19 +388,64 @@ func test_shot_up_high_bails_low_crashes() -> void:
 
 func test_lands_on_the_strip_and_rolls_out() -> void:
 	var f: JetFlight = _fly()
-	_airborne(f, Vector3(0, 3.0, 0), Vector3(0, -0.04, -1), 42.0)
+	# over the strip at 2.5 m, the gear and the landing flap down, a little over the stall, settling
+	_airborne(f, Vector3(0, 2.5, 0), Vector3(0, 0, -1), 34.0)
+	f.s.gear_down = true
+	f.s.gear_pos = 1.0
+	f.s.flap_detent = 2
+	f.s.flap_pos = 1.0
+	f.s.basis = Basis.looking_at(Vector3(0, 0, -1), Vector3.UP)
+	FlightModel.trim_level(f.s, 34.0, f.fm)
+	f.s.vel += Vector3.DOWN * 1.5
 	f.s.throttle = 0.0
-	await _run(f, {"throttle": -1.0}, 20.0)
-	assert_true(f.landed, "a slow, level touchdown on the strip lands")
+	f.s.eng_n = [f.fm.idle_n, f.fm.idle_n]
+	await _run(f, {"throttle_set": 0.0}, 25.0)
+	assert_eq(f.touchdowns, 1, "it touched down once")
+	assert_lt(f.last_touchdown_sink, 5.0, "gently enough (%.1f m/s)" % f.last_touchdown_sink)
+	assert_true(f.landed, "a slow, level touchdown on the strip, on its wheels, lands")
 	assert_false(f.crashed)
 	assert_eq(_af.returned, 1, "the airframe is told where it stopped")
 	assert_true(_af.visible)
 	assert_null(_p.carry, "the pilot climbs out")
 
 
+func test_a_touchdown_with_the_gear_up_is_a_crash() -> void:
+	var f: JetFlight = _fly()
+	_airborne(f, Vector3(0, 2.5, 0), Vector3(0, 0, -1), 36.0)
+	f.s.vel += Vector3.DOWN * 1.5
+	_p.hp = 150.0
+	await _run(f, {"throttle_set": 0.0}, 15.0)   # (it floats in the ground effect until the speed is gone)
+	assert_true(f.crashed, "no wheels under it: a crash")
+	assert_false(f.landed)
+
+
+func test_a_touch_and_go_takes_off_again() -> void:
+	var f: JetFlight = _fly()
+	_airborne(f, Vector3(0, 2.0, 0), Vector3(0, 0, -1), 36.0)
+	f.s.gear_down = true
+	f.s.gear_pos = 1.0
+	f.s.flap_detent = 1
+	f.s.flap_pos = 0.5
+	f.s.basis = Basis.looking_at(Vector3(0, 0, -1), Vector3.UP)
+	FlightModel.trim_level(f.s, 36.0, f.fm)
+	f.s.vel += Vector3.DOWN * 1.2
+	f.s.throttle = 0.0
+	f.s.eng_n = [f.fm.idle_n, f.fm.idle_n]
+	var secs: float = 0.0
+	while f.touchdowns == 0 and secs < 15.0 and is_instance_valid(f):
+		await _run(f, {"throttle_set": 0.0}, 0.1)
+		secs += 0.1
+	assert_eq(f.touchdowns, 1, "the wheels touch")
+	assert_eq(f.phase, JetFlight.Phase.ROLLOUT, "rolling out")
+	await _run(f, {"throttle_set": 1.0, "pitch": 0.6}, 8.0)
+	assert_eq(f.phase, JetFlight.Phase.AIR, "throttle forward: it flies again (a touch-and-go)")
+	assert_false(f.landed, "the flight goes on")
+	assert_false(f.crashed)
+
+
 func test_a_fast_dive_into_the_ground_crashes() -> void:
 	var f: JetFlight = _fly()
-	_airborne(f, Vector3(0, 20, 0), Vector3(0, -0.6, -1), 95.0)
+	_airborne(f, Vector3(0, 20, 0), Vector3(0, -0.6, -1), 95.0, false)
 	_p.hp = 150.0
 	await _run(f, {"throttle": 1.0, "pitch": -0.5}, 5.0)
 	assert_true(f.crashed, "into the ground at speed: a crash")

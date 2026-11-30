@@ -57,8 +57,20 @@ func _process(delta: float) -> void:
 	if flight == null or not is_instance_valid(flight):
 		return
 	var r: Dictionary = flight.call(&"hud_readout")
-	_left.text = "SPD %d km/h\nALT %d m\nTHR %d%%\nFUEL %d%%" % [int(float(r["speed"]) * 3.6), int(r["alt"]), int(float(r["throttle"]) * 100.0), int(r["fuel_pct"])]
-	_right.text = "CANNON %d\nBOMBS %d\nAIRFRAME %d%%\nDEMONS %d" % [int(r["ammo"]), int(r["bombs"]), int(r["hp_pct"]), int(r["demons"])]
+	var gear_txt: String = "TORN OFF" if bool(r.get("gear_broken", false)) else ("DOWN" if float(r.get("gear", 1.0)) > 0.95 else ("UP" if float(r.get("gear", 1.0)) < 0.05 else "..."))
+	var flap_txt: String = str(["UP", "TAKE-OFF", "LANDING"][clampi(int(r.get("flaps", 0)), 0, 2)])
+	_left.text = "SPD %d km/h
+ALT %d m
+THR %d%%  L %d  R %d
+FUEL %d%%
+G %.1f  AoA %d" % [int(float(r.get("speed_kmh", float(r["speed"]) * 3.6))), int(r["alt"]), int(float(r["throttle"]) * 100.0),
+		int(float(r.get("spool_l", 0.0)) * 100.0), int(float(r.get("spool_r", 0.0)) * 100.0), int(r["fuel_pct"]), float(r.get("g", 1.0)), int(round(float(r.get("aoa", 0.0))))]
+	_right.text = "CANNON %d
+BOMBS %d
+AIRFRAME %d%%
+GEAR %s  FLAPS %s%s
+DEMONS %d" % [int(r["ammo"]), int(r["bombs"]), int(r["hp_pct"]), gear_txt, flap_txt,
+		"  BRAKE" if float(r.get("airbrake", 0.0)) > 0.3 else "", int(r["demons"])]
 	var fp: float = float(r["fuel_pct"])
 	_left.add_theme_color_override("font_color", Color(1.0, 0.3, 0.2) if fp <= float(r["fuel_crit"]) else (Color(1.0, 0.75, 0.2) if fp <= float(r["fuel_low"]) else Color(0.75, 1.0, 0.7)))
 	_warn.text = str(r["warn"])
@@ -78,6 +90,13 @@ func _on_draw() -> void:
 		return
 	var vp: Vector2 = _draw.get_viewport_rect().size
 	var green: Color = Color(0.7, 1.0, 0.6, 0.9)
+	# the aim circle (mouse-aim: where the pilot wants the nose; the gun cross below is where it points)
+	if flight.has_method(&"aim_point") and bool((flight.call(&"hud_readout") as Dictionary).get("mouse_aim", false)):
+		var ap: Vector3 = flight.call(&"aim_point")
+		if not cam.is_position_behind(ap):
+			var a2: Vector2 = cam.unproject_position(ap)
+			_draw.draw_arc(a2, 22.0, 0.0, TAU, 32, Color(1.0, 1.0, 1.0, 0.85), 1.5)
+			_draw.draw_circle(a2, 1.5, Color(1.0, 1.0, 1.0, 0.85))
 	# the gun cross
 	var gun: Vector3 = flight.call(&"gun_point")
 	if not cam.is_position_behind(gun):

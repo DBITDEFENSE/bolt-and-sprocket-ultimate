@@ -1,41 +1,88 @@
 class_name JetRules
 extends RefCounted
-## T-295: the Ho 229's flight maths, pure (no scene, no physics queries): test_t295_flight drives these directly and
-## JetFlight calls them once a physics tick. Numbers: data/gravelight/jet.json ("flight", "fuel", "landing", "bounds").
+## T-295 / T-331: the Ho 229's rules, pure (no scene, no physics queries): the tests drive these directly and JetFlight
+## calls them once a physics tick. Numbers: data/gravelight/jet.json.
 ##
-## The model is arcade-but-weighty: the airframe flies along its nose at `speed`, which thrust (throttle, while there
-## is fuel), drag (speed squared) and gravity along the nose (a dive gains, a climb bleeds) change. The stick turns the
-## nose at rates scaled by `authority` (nothing at a standstill, all of it from cruise speed up); a bank turns the
-## heading by itself (bank_turn); with no roll input the wings come back level (auto_level). Below stall speed in the
-## air the nose drops and it sinks: the player must dive to get speed back.
+## Since UPDATE 23 (T-331) the flying itself is FlightModel (forces and moments: angle of attack, lift and induced
+## drag, two engines with spool lag, gear, flaps, airbrake, a stall by angle of attack): this class keeps the jet's
+## State, the steps' entry points (step_air, step_ground), and the game's own rules round the flight (the strip, the
+## touchdown, the bounds, the bomb sight, the cannon's and the bombs' damage, the demon waves' size).
 
 
 ## The jet's state, one value of these per flight (JetFlight owns it).
 class State:
 	var pos: Vector3 = Vector3.ZERO
-	var basis: Basis = Basis.IDENTITY
-	var speed: float = 0.0
-	var sink: float = 0.0              # m/s straight down on top of the flight path (stall, low speed)
-	var throttle: float = 0.0
+	var basis: Basis = Basis.IDENTITY     # -z the nose, +x the starboard wing, +y up through the canopy
+	var vel: Vector3 = Vector3.ZERO       # the flight path (world, m/s): not the nose
+	var p: float = 0.0                    # body rates, rad/s: roll (+ right wing down),
+	var q: float = 0.0                    #   pitch (+ nose up),
+	var r: float = 0.0                    #   yaw (+ nose right)
+	var t: float = 0.0                    # seconds flown (the nose's wander runs on it)
+	var throttle: float = 0.0             # the lever, 0..1
+	var eng_on: bool = true               # the engines are started
+	var eng_ok: Array = [true, true]      # [left, right]: false = shot out
+	var eng_n: Array = [0.0, 0.0]         # [left, right] spool, 0 stopped .. idle_n idling .. 1 full
+	var thrust_l: float = 0.0             # m/s^2 each engine gives now
+	var thrust_r: float = 0.0
 	var fuel: float = 100.0
+	var fuel_leak: float = 0.0            # units/s out of a holed tank
+	var engine: bool = true               # false once the tank is dry or both engines are gone
+	var gear_down: bool = true            # the lever
+	var gear_pos: float = 1.0             # 0 up .. 1 down
+	var gear_stress: float = 0.0          # 0..1: how near the gear is to being torn off (down above its limit)
+	var gear_broken: bool = false
+	var flap_detent: int = 0              # 0 up, 1 take-off, 2 landing
+	var flap_pos: float = 0.0             # 0 .. 1
+	var airbrake: bool = false
+	var brake_pos: float = 0.0
 	var on_ground: bool = true
-	var engine: bool = true            # false once the tank is dry
+	var ground_pitch: float = 0.0         # degrees the nose is up while on its wheels
+	var assist: bool = false              # the stick stops under the critical angle (the stability assist)
+	var trim_offset: float = 0.0          # degrees of pitch trim on top of the model's
+	var wing_loss_l: float = 0.0          # battle damage, 0..1 each: lift lost, a pull toward that wing
+	var wing_loss_r: float = 0.0
+	var control_loss: float = 0.0         # 0..1: sluggish controls
+	var stall_side: int = 0               # which wing dropped in this stall (-1 left, 1 right)
+	var damage_pending: float = 0.0       # airframe points the model asked for (over-G, overspeed, gear): JetFlight takes them
+	# what the last tick measured
+	var aoa: float = 0.0                  # degrees
+	var slip: float = 0.0                 # degrees (+ the air from the right)
+	var g_load: float = 1.0               # load factor along the airframe's up
+	var stall: float = 0.0                # 0 flying .. 1 fully stalled
+	var buffet: float = 0.0               # 0..1 approaching the critical angle
+
+	## True speed along the flight path. Setting it puts the path along the nose at that speed (a placement).
+	var speed: float:
+		get:
+			return vel.length()
+		set(v):
+			vel = -basis.z * v
 
 	func fwd() -> Vector3:
 		return -basis.z
 
 	func velocity() -> Vector3:
-		return fwd() * speed + Vector3.DOWN * sink
+		return vel
+
+	func spool(i: int) -> float:
+		return float(eng_n[i])
 
 
-## How much of the stick's rate the airframe has at `speed`: 0.15 at a crawl, rising to 1 at cruise.
-static func authority(speed: float, f: Dictionary) -> float:
-	var stall: float = float(f.get("stall_speed", 34.0))
-	var cruise: float = float(f.get("cruise_speed", 70.0))
-	return clampf(0.15 + 0.85 * (speed - stall * 0.6) / maxf(1.0, cruise - stall * 0.6), 0.15, 1.0)
+## The model's constants out of the jet table, parsed once per table (the tests pass their own tables).
+static var _cfg_of: Dictionary = {}
 
 
-## Fuel after `dt` at `throttle` (0..1): [fuel left, engine still running].
+static func cfg(t: Dictionary = {}) -> FlightModel.Cfg:
+	var table: Dictionary = t if not t.is_empty() else GLData.table("jet")
+	var key: int = table.hash()
+	if not _cfg_of.has(key):
+		if _cfg_of.size() > 16:
+			_cfg_of.clear()
+		_cfg_of[key] = FlightModel.Cfg.from_table(table)
+	return _cfg_of[key]
+
+
+## Fuel after `dt` at `throttle` (0..1) with both engines running: [fuel left, engine still running].
 static func burn(fuel: float, throttle: float, dt: float, fc: Dictionary) -> Array:
 	if fuel <= 0.0:
 		return [0.0, false]
@@ -44,85 +91,21 @@ static func burn(fuel: float, throttle: float, dt: float, fc: Dictionary) -> Arr
 	return [left, left > 0.0]
 
 
-## The speed change per second along the nose.
-static func accel(speed: float, throttle: float, engine: bool, fwd_y: float, f: Dictionary) -> float:
-	var thrust: float = float(f.get("thrust", 15.0)) * clampf(throttle, 0.0, 1.0) if engine else 0.0
-	var drag: float = float(f.get("drag", 0.00165)) * speed * speed
-	return thrust - drag - float(f.get("gravity", 9.8)) * fwd_y
+## Is the airframe stalled (in the air, past the critical angle of attack)? Any speed: a hard pull stalls it fast.
+static func stalled(s: State, _f: Dictionary = {}) -> bool:
+	return not s.on_ground and s.stall > 0.25
 
 
-## Is the airframe stalled (in the air, slower than stall speed)?
-static func stalled(s: State, f: Dictionary) -> bool:
-	return not s.on_ground and s.speed < float(f.get("stall_speed", 34.0))
+## One tick of the air (FlightModel.step_air): `inp` = {pitch -1..1 (+ nose up), roll -1..1 (+ right wing down),
+## yaw -1..1 (+ right), throttle -1..1 (the change asked) or throttle_set 0..1, agl}. Moves the state (pos too).
+## Ground contact is the caller's to find.
+static func step_air(s: State, inp: Dictionary, dt: float, c: FlightModel.Cfg) -> void:
+	FlightModel.step_air(s, inp, dt, c)
 
 
-## One tick of the air: `inp` = {pitch -1..1 (+ nose up), roll -1..1 (+ right wing down), yaw -1..1 (+ right),
-## throttle -1..1 (the change asked for)}. Moves the state (pos too). Ground contact is the caller's to find.
-static func step_air(s: State, inp: Dictionary, dt: float, f: Dictionary, fc: Dictionary) -> void:
-	s.throttle = clampf(s.throttle + float(inp.get("throttle", 0.0)) * float(f.get("throttle_rate", 0.55)) * dt, 0.0, 1.0)
-	var b: Array = burn(s.fuel, s.throttle, dt, fc)
-	s.fuel = float(b[0])
-	s.engine = bool(b[1])
-	var auth: float = authority(s.speed, f)
-	var pitch_in: float = clampf(float(inp.get("pitch", 0.0)), -1.0, 1.0)
-	var roll_in: float = clampf(float(inp.get("roll", 0.0)), -1.0, 1.0)
-	var yaw_in: float = clampf(float(inp.get("yaw", 0.0)), -1.0, 1.0)
-	var bs: Basis = s.basis.orthonormalized()
-	# the stick: about the airframe's own axes
-	bs = bs.rotated(bs.x, deg_to_rad(float(f.get("pitch_rate", 70.0))) * auth * pitch_in * dt)
-	bs = bs.rotated(-bs.z, deg_to_rad(float(f.get("roll_rate", 150.0))) * auth * roll_in * dt)   # (+ about the nose: the right wing goes down)
-	bs = bs.rotated(bs.y, -deg_to_rad(float(f.get("yaw_rate", 28.0))) * auth * yaw_in * dt)
-	# a bank turns the heading (about the world's up), and with the stick centred the wings come back level
-	var roll_now: float = bank_angle(bs)
-	bs = bs.rotated(Vector3.UP, -sin(roll_now) * float(f.get("bank_turn", 0.95)) * auth * dt)
-	if absf(roll_in) < 0.05:
-		var level: float = -roll_now * minf(1.0, float(f.get("auto_level", 1.4)) * dt)
-		bs = bs.rotated(-bs.z, level)
-	# a stall: the nose falls toward 25 degrees down
-	if stalled(s, f):
-		var nose: float = asin(clampf(-bs.z.y, -1.0, 1.0))
-		var want: float = deg_to_rad(-25.0)
-		if nose > want:
-			bs = bs.rotated(bs.x, -deg_to_rad(float(f.get("stall_pitch_rate", 32.0))) * dt)
-	s.basis = bs.orthonormalized()
-	var a: float = accel(s.speed, s.throttle, s.engine, s.fwd().y, f)
-	s.speed = clampf(s.speed + a * dt, 0.0, float(f.get("dive_speed", 125.0)))
-	# sink: below the stall it falls; just above it, a little
-	var stall: float = float(f.get("stall_speed", 34.0))
-	var want_sink: float = 0.0
-	if s.speed < stall:
-		want_sink = (stall - s.speed) * float(f.get("stall_sink", 0.55)) + 2.0
-	elif s.speed < stall * 1.3:
-		want_sink = (stall * 1.3 - s.speed) * float(f.get("low_speed_sink", 0.18))
-	s.sink = move_toward(s.sink, want_sink, 9.8 * dt)
-	s.pos += s.velocity() * dt
-
-
-## One tick on the runway: the throttle and the brakes set the speed, the yaw (rudder / nosewheel) steers, the nose
-## comes up only once rotate_speed is reached and the stick is pulled; true when it lifts off.
-static func step_ground(s: State, inp: Dictionary, dt: float, f: Dictionary, fc: Dictionary, ground_y: float) -> bool:
-	s.throttle = clampf(s.throttle + float(inp.get("throttle", 0.0)) * float(f.get("throttle_rate", 0.55)) * dt, 0.0, 1.0)
-	var b: Array = burn(s.fuel, s.throttle, dt, fc)
-	s.fuel = float(b[0])
-	s.engine = bool(b[1])
-	var a: float = accel(s.speed, s.throttle, s.engine, 0.0, f) - float(f.get("ground_friction", 0.6))
-	if float(inp.get("throttle", 0.0)) < -0.5 and s.throttle <= 0.01:
-		a -= float(f.get("brake", 9.0))
-	s.speed = maxf(0.0, s.speed + a * dt)
-	var flat: Vector3 = Vector3(-s.basis.z.x, 0.0, -s.basis.z.z).normalized()
-	if flat.length() < 0.5:
-		flat = Vector3.FORWARD
-	var yaw_in: float = clampf(float(inp.get("yaw", 0.0)) + float(inp.get("roll", 0.0)) * 0.5, -1.0, 1.0)
-	flat = flat.rotated(Vector3.UP, -deg_to_rad(float(f.get("ground_yaw_rate", 22.0))) * yaw_in * dt * clampf(s.speed / 10.0, 0.0, 1.0))
-	s.basis = Basis.looking_at(flat, Vector3.UP)
-	s.sink = 0.0
-	s.pos += flat * s.speed * dt
-	s.pos.y = ground_y
-	if s.speed >= float(f.get("rotate_speed", 40.0)) and float(inp.get("pitch", 0.0)) > 0.3:
-		s.on_ground = false
-		s.basis = s.basis.rotated(s.basis.x, deg_to_rad(6.0))
-		return true
-	return false
+## One tick on the runway (FlightModel.step_ground); true when it lifts off.
+static func step_ground(s: State, inp: Dictionary, dt: float, c: FlightModel.Cfg, ground_y: float) -> bool:
+	return FlightModel.step_ground(s, inp, dt, c, ground_y)
 
 
 ## The bank (roll) angle of a basis in radians: + right wing down.
@@ -141,19 +124,21 @@ static func pitch_angle(b: Basis) -> float:
 	return asin(clampf(-b.z.y, -1.0, 1.0))
 
 
-## Is a touchdown at this state a landing (inside the strip, slow, level, gentle) or a crash?
+## Is a touchdown at this state a landing (inside the strip, slow, level, gentle, on its wheels) or a crash?
+## Judged on the flight path, not the nose: the ground speed, the sink rate, the nose's pitch and the bank.
 static func touchdown_ok(s: State, on_strip: bool, lc: Dictionary) -> bool:
 	if not on_strip:
 		return false
-	if s.speed > float(lc.get("max_speed", 52.0)):
+	if s.gear_pos < 0.9:
 		return false
-	var vs: float = -s.velocity().y
-	if vs > float(lc.get("max_sink", 7.5)):
+	if Vector2(s.vel.x, s.vel.z).length() > float(lc.get("max_speed", 60.0)):
+		return false
+	if -s.vel.y > float(lc.get("max_sink", 5.0)):
 		return false
 	var p: float = rad_to_deg(pitch_angle(s.basis))
-	if p > float(lc.get("max_pitch_deg", 16.0)) or p < float(lc.get("min_pitch_deg", -6.0)):
+	if p > float(lc.get("max_pitch_deg", 15.0)) or p < float(lc.get("min_pitch_deg", -3.0)):
 		return false
-	return absf(rad_to_deg(bank_angle(s.basis))) <= float(lc.get("max_roll_deg", 15.0))
+	return absf(rad_to_deg(bank_angle(s.basis))) <= float(lc.get("max_roll_deg", 10.0))
 
 
 ## Is the flat point `p` on the strip {center, dir, length, width}, grown by `margin_w` m each side and
@@ -179,14 +164,13 @@ static func bounds_state(p: Vector3, bc: Dictionary) -> int:
 	return 0
 
 
-## The roll input that turns the nose toward the map centre (the auto-turn past turn_m), -1..1.
-static func home_roll(s: State, bc: Dictionary) -> float:
+## The direction to fly to come back inside the bounds (the auto-turn past turn_m): level, toward the map's centre.
+static func home_aim(s: State, bc: Dictionary) -> Vector3:
 	var c: Array = bc.get("center", [12.0, 20.0])
-	var to_c: Vector3 = Vector3(float(c[0]) - s.pos.x, 0.0, float(c[1]) - s.pos.z).normalized()
-	var fwd: Vector3 = Vector3(s.fwd().x, 0.0, s.fwd().z).normalized()
-	var side: float = fwd.cross(to_c).y   # + = the centre is to the left
-	var want_bank: float = clampf(-side * 1.6, -0.9, 0.9) * deg_to_rad(55.0)
-	return clampf((want_bank - bank_angle(s.basis)) * 2.0, -1.0, 1.0)
+	var to_c: Vector3 = Vector3(float(c[0]) - s.pos.x, 0.0, float(c[1]) - s.pos.z)
+	if to_c.length() < 1.0:
+		return Vector3(s.fwd().x, 0.0, s.fwd().z).normalized()
+	return to_c.normalized()
 
 
 ## Where a bomb let go at `from` with velocity `v` meets the ground height `ground_y` (flat estimate, with a little

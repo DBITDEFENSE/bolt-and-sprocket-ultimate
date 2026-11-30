@@ -17,6 +17,8 @@ extends RefCounted
 ##   give:<weapon id>             the weapon in the player's hands (the viewmodel shots)
 ##   round:<n>                    RoundManager.debug_set_round
 ##   wait:<s>                     just wait
+##   far_detail                   lift the plain visibility cut-offs under the map (T-336: a free camera far out)
+##   fog_off                      the map's depth and volumetric fog off (T-336: what the fog hides from far out)
 ## Nodes are found by name anywhere under the map (Gameplay/<name> first).
 
 
@@ -157,6 +159,26 @@ static func run(tree: SceneTree, map: Node, player: Player, ops: Array) -> void:
 						player.rotation.y = deg_to_rad(float(v[3]))
 					if v.size() >= 5:
 						player.set("_pitch", deg_to_rad(float(v[4])))
+			"far_detail":
+				# T-336: lift the plain cut-offs (DetailRange's, a batch's end distance with no begin) under the map, so a
+				# free camera far out over the map sees the play space. A capture aid only, standing in for section 4's
+				# flight render profile (UPDATE 23); LOD pairs (a begin distance) are left as they are.
+				var lifted: int = 0
+				for gn: Node in map.find_children("*", "GeometryInstance3D", true, false):
+					var gi: GeometryInstance3D = gn as GeometryInstance3D
+					if gi.visibility_range_end > 0.0 and gi.visibility_range_begin <= 0.0:
+						gi.visibility_range_end = 0.0
+						lifted += 1
+				print("[capture] far_detail: %d cut-offs lifted" % lifted)
+				await tree.process_frame
+			"fog_off":
+				# T-336: the map's depth fog and volumetric fog off (a capture aid: what the fog hides from a camera far out)
+				for we: Node in map.find_children("*", "WorldEnvironment", true, false):
+					var env: Environment = (we as WorldEnvironment).environment
+					if env != null:
+						env.fog_enabled = false
+						env.volumetric_fog_enabled = false
+				await tree.process_frame
 			"timescale":
 				Engine.time_scale = clampf(float(op[1]) if op.size() > 1 else 1.0, 0.05, 4.0)
 			"boss":
