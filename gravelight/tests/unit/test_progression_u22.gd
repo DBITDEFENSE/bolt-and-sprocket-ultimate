@@ -8,6 +8,7 @@ var _saved_path: String = ""
 var _saved_egg: Variant = null
 var _saved_stats: Dictionary = {}
 var _saved_map: StringName = &""
+var _saved_game_egg: String = "off"
 
 
 func before_all() -> void:
@@ -16,6 +17,7 @@ func before_all() -> void:
 	_saved_egg = GLSettings.values.get(EggMode.SETTING, "off")
 	_saved_stats = GameState.stats.duplicate(true)
 	_saved_map = GameState.map_id
+	_saved_game_egg = GameState.egg_mode
 
 
 func before_each() -> void:
@@ -26,6 +28,7 @@ func before_each() -> void:
 	ProfileSave.today_override = "2026-12-01"
 	ProfileSave.reset_unlock_context()
 	GLSettings.values[EggMode.SETTING] = "off"
+	GameState.egg_mode = "off"
 
 
 func after_all() -> void:
@@ -40,6 +43,7 @@ func after_all() -> void:
 	GLSettings.values[EggMode.SETTING] = _saved_egg
 	GameState.stats = _saved_stats
 	GameState.map_id = _saved_map
+	GameState.egg_mode = _saved_game_egg
 
 
 func _cfg() -> Dictionary:
@@ -113,6 +117,8 @@ func test_practice_map_and_egg_mode_earn_nothing() -> void:
 	assert_eq((ProfileSave.profile["weapon_xp"] as Dictionary).size(), 0)
 	# Easter Egg Mode
 	GLSettings.values[EggMode.SETTING] = "none"
+	var egg0: String = GameState.egg_mode
+	GameState.egg_mode = "none"   # a test before this one may leave the phase at PLAYING, where the match's mode counts
 	assert_true(EggMode.on())
 	_start()
 	assert_true(ProfileSave.practice)
@@ -121,6 +127,7 @@ func test_practice_map_and_egg_mode_earn_nothing() -> void:
 	ProfileSave.note_map_exfil("map00_crossroads")
 	ProfileSave.finish_match()
 	GLSettings.values[EggMode.SETTING] = "off"
+	GameState.egg_mode = egg0
 	assert_eq(int(ProfileSave.profile["xp"]), 0, "Easter Egg Mode: no XP")
 	assert_eq((ProfileSave.profile["medals"] as Dictionary).size(), 0, "no medals")
 	assert_eq((ProfileSave.profile["map_mastery"] as Dictionary).size(), 0, "no map mastery")
