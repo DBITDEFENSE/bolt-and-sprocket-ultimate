@@ -9,7 +9,10 @@ Reads data/gravelight/cosmetics/cards.json and writes, under assets/ours/cards/:
 plus LICENSE.txt / SOURCE.txt in assets/ours/cards/. A row's "art" spec (scene, sky colours, ground / shape / kind, fx,
 anim) picks what is drawn; see the scene functions below. Deterministic: the same spec gives the same picture.
 
-Usage: python -I tools/gen_card_art.py [--only <id>] [--check]   (run from the repo root; numpy + Pillow)
+Rows in the other cosmetics tables (e.g. section 4's challenge_rewards.json) that carry no "art" get a deterministic
+spec from their id and name (auto_spec: a palette, an icon picked by keyword; Sealed Orders in violet).
+
+Usage: python -I tools/gen_card_art.py [--only <id>] [--missing] [--check]   (repo root; numpy + Pillow)
 """
 import json
 import math
@@ -922,6 +925,60 @@ def portrait(survivor):
     return Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8))
 
 
+# ============================================================ rows without an art spec (other sections' tables)
+
+COSMETICS_DIR = os.path.join(ROOT, "data", "gravelight", "cosmetics")
+PALETTES = [("#0b0d14", "#2c3550", "#d9c38a"), ("#120806", "#4a2210", "#ffb35a"), ("#06100a", "#1c3a26", "#9ae0a8"),
+            ("#0e0a14", "#34204a", "#c8a0ff"), ("#0a1016", "#2a4656", "#a8d8f0"), ("#14120c", "#3e3622", "#e0c878"),
+            ("#100a0a", "#3a1818", "#ff8a6a"), ("#0c0c0c", "#30302c", "#d8d8d0")]
+SEALED_PALETTE = ("#05040a", "#1a1028", "#b090e0")
+KEYWORDS = [("plank", "crate"), ("hammer", "anvil"), ("tally", "tally"), ("target", "crosshair"), ("key", "lantern"),
+            ("lever", "pylon"), ("dice", "crate"), ("purse", "tin"), ("whetstone", "spike"), ("bandage", "lens"),
+            ("pip", "star"), ("lamp", "lamp"), ("lantern", "lantern"), ("bell", "bell"), ("radio", "radio"), ("gear", "gear"),
+            ("wrench", "wrench"), ("anchor", "anchor"), ("wing", "wing"), ("moon", "crescent"), ("star", "star"),
+            ("roll", "ledger"), ("ledger", "ledger"), ("clock", "clock"), ("bottle", "bottle"), ("grenade", "grenade"),
+            ("boom", "grenade"), ("fire", "flame"), ("flame", "flame"), ("wave", "wave"), ("magnet", "magnet"), ("torch", "torch"),
+            ("medic", "poppy"), ("revive", "poppy"), ("crown", "star"), ("skull", "poppy"), ("shield", "chevrons"), ("tag", "dogtag")]
+SHAPES = ["bell", "lantern", "lamp", "gear", "clock", "crate", "star", "ledger", "crosshair", "tally", "anchor", "torch"]
+BADGES = ["circle", "shield", "diamond"]
+
+
+def _shape_for(rid, name, pool):
+    key = (rid + " " + name).lower()
+    for word, shape in KEYWORDS:
+        if word in key and shape in pool:
+            return shape
+    return pool[seed_of(rid) % len(pool)]
+
+
+def auto_spec(kind, row):
+    """A deterministic art spec for a row that has none (e.g. section 4's challenge rewards)."""
+    rid = row["id"]
+    sealed = bool(row.get("sealed", False))
+    c1, c2, ink = SEALED_PALETTE if sealed else PALETTES[seed_of(rid) % len(PALETTES)]
+    if kind == "calling_card":
+        return {"scene": "object", "sky": [c1, c2], "shape": _shape_for(rid, row.get("name", ""), SHAPES + ["wave", "flame", "radio", "anvil"]),
+                "ink": ink, "fx": (["stars", "grain"] if sealed else ["rays_soft", "grain"]) if seed_of(rid + "fx") % 2 else ["grain"]}
+    icons = SHAPES + ["poppy", "chevrons", "dogtag", "wrench", "crescent", "wing", "magnet", "wave", "flame"]
+    return {"badge": BADGES[seed_of(rid) % len(BADGES)], "fill": c1, "rim": ink, "icon": _shape_for(rid, row.get("name", ""), icons), "ink": ink}
+
+
+def other_rows():
+    """calling_card / emblem rows from every cosmetics table but cards.json that carry no art spec."""
+    cards, ems = {}, {}
+    for fn in sorted(os.listdir(COSMETICS_DIR)):
+        if not fn.endswith(".json") or fn == "cards.json":
+            continue
+        d = json.load(open(os.path.join(COSMETICS_DIR, fn), encoding="utf-8"))
+        for r in d.get("calling_card", []):
+            if isinstance(r, dict) and "id" in r:
+                cards[r["id"]] = r.get("art") or auto_spec("calling_card", r)
+        for r in d.get("emblem", []):
+            if isinstance(r, dict) and "id" in r:
+                ems[r["id"]] = r.get("art") or auto_spec("emblem", r)
+    return cards, ems
+
+
 # ============================================================ main
 
 def write_meta(folder):
@@ -936,6 +993,7 @@ def main():
     check = "--check" in sys.argv
     if "--only" in sys.argv:
         only = sys.argv[sys.argv.index("--only") + 1]
+    missing_only = "--missing" in sys.argv
     data = json.load(open(CARDS, encoding="utf-8"))
     cards = {}
     for r in data.get("calling_card", []):
@@ -947,6 +1005,11 @@ def main():
         if "art" in r:
             ems[r["id"]] = r["art"]
     ems.update(data.get("legacy_emblem_art", {}))
+    oc, oe = other_rows()
+    for k, v in oc.items():
+        cards.setdefault(k, v)
+    for k, v in oe.items():
+        ems.setdefault(k, v)
     bg_dir, em_dir, po_dir = (os.path.join(OUT, k) for k in ("bg", "emblem", "portrait"))
     missing = []
     for cid in cards:
@@ -966,6 +1029,8 @@ def main():
     for cid, spec in cards.items():
         if only and cid != only:
             continue
+        if missing_only and cid not in missing and cid + "_anim" not in missing:
+            continue
         if spec.get("anim"):
             frames = [scene_frame(cid, spec, i / FRAMES) for i in range(FRAMES)]
             strip = Image.new("RGB", (W, H * FRAMES))
@@ -979,9 +1044,11 @@ def main():
     for eid, spec in ems.items():
         if only and eid != only:
             continue
+        if missing_only and eid not in missing:
+            continue
         emblem(eid, spec).save(os.path.join(em_dir, eid + ".png"), optimize=True)
         print("emblem", eid)
-    if not only:
+    if not only and not missing_only:
         for s in ("dutch", "peg", "deacon", "wren"):
             portrait(s).save(os.path.join(po_dir, s + ".png"), optimize=True)
             print("portrait", s)

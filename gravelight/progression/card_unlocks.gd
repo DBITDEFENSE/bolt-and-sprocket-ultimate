@@ -11,7 +11,7 @@ extends RefCounted
 ## granted is unlocked whatever the rule says), so the swap is one line. Anything in profile.unlocked is unlocked.
 
 const RULE_KEYS: PackedStringArray = ["free", "rank", "prestige", "veteran", "challenge", "egg", "exfil", "best_round",
-	"stat", "dossier", "weapon_kills", "sealed", "medal", "camo"]
+	"stat", "dossier", "weapon_kills", "sealed", "medal", "camo", "weekly_bonus"]
 const STAT_WORDS: Dictionary = {"kills": "Get %d kills", "headshots": "Get %d headshots", "revives": "Revive %d teammates",
 	"rounds": "Survive %d rounds", "doors": "Open %d doors", "boards": "Repair %d boards", "eggs": "Finish %d Easter eggs",
 	"matches": "Play %d matches", "downs": "Go down %d times", "scrip": "Earn %d Scrip"}
@@ -87,6 +87,8 @@ static func _one(key: String, v: Variant, p: Dictionary) -> bool:
 			return int((p.get("medals", {}) as Dictionary).get(str(m.get("id", "")), 0)) >= int(m.get("count", 1))
 		"camo":
 			return _has_camo(p, str(v))
+		"weekly_bonus":
+			return false   # granted into profile.unlocked by the challenge board (section 4) when a week is done
 	return false
 
 
@@ -167,7 +169,9 @@ static func describe(key: String, v: Variant) -> String:
 			var wk: Dictionary = v if v is Dictionary else {}
 			return "Get %d kills with the %s" % [int(wk.get("kills", 1)), _weapon_name(str(wk.get("weapon", "")))]
 		"sealed":
-			return "Complete the Sealed Order"
+			return "Complete a Sealed Order (hidden until you earn it)"
+		"weekly_bonus":
+			return "Complete every Standing Order of a week"
 		"medal":
 			var m: Dictionary = v if v is Dictionary else {"id": str(v), "count": 1}
 			var mrow: Dictionary = Cosmetics.row("showcase", str(m.get("id", "")))
@@ -182,7 +186,18 @@ static func _challenge_name(cid: String) -> String:
 	for c: Variant in ((GLData.load_json("res://data/gravelight/progression.json").get("challenges", {}) as Dictionary).get("pool", [])):
 		if str((c as Dictionary).get("id", "")) == cid:
 			return str((c as Dictionary).get("name", cid))
+	if FileAccess.file_exists("res://data/gravelight/challenges.json"):   # section 4's board: squad / career rows
+		var board: Dictionary = GLData.load_json("res://data/gravelight/challenges.json")
+		for list_key: String in ["squad", "career", "daily", "weekly"]:
+			for c2: Variant in board.get(list_key, []):
+				if c2 is Dictionary and str((c2 as Dictionary).get("id", "")) == cid:
+					return str((c2 as Dictionary).get("name", cid))
 	return cid.capitalize()
+
+
+## Section 4: a Sealed Order's reward row (`sealed: true`) shows "???" for its name while it is locked.
+static func hidden(kind: String, id: String, prof: Variant = null) -> bool:
+	return bool(Cosmetics.row(kind, id).get("sealed", false)) and not unlocked(kind, id, prof)
 
 
 static func _egg_name(quest: String) -> String:

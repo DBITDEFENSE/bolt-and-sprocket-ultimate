@@ -158,9 +158,10 @@ func _grid(kind: String, rows: Array, chosen: String, thumb: Vector2i) -> void:
 		cell.add_theme_constant_override("separation", 2)
 		var b: Button = Button.new()
 		b.name = "Pick_" + (id if id != "" else "none")
-		b.text = ("> " if id == chosen else "") + PlayerCard.item_name(kind, id) if id != "" else ("> " if chosen == "" else "") + "No title"
+		var shown_name: String = "???" if id != "" and CardUnlocks.hidden(kind, id) else PlayerCard.item_name(kind, id)   # a Sealed Order stays hidden
+		b.text = ("> " if id == chosen else "") + shown_name if id != "" else ("> " if chosen == "" else "") + "No title"
 		b.focus_mode = Control.FOCUS_ALL
-		if thumb != Vector2i.ZERO and id != "":
+		if thumb != Vector2i.ZERO and id != "" and not CardUnlocks.hidden(kind, id):
 			b.icon = PlayerCard.art_texture(kind, id, thumb)
 			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
