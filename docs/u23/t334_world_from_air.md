@@ -221,8 +221,13 @@ same).
   outside cloud, the jet's ground = the drawn ground at 160 points, cloud found in the deck and none under it, no
   BoundsGuard rescue through the route, the map's Environment never written in flight, all 255 changed values back
   after `_land_end` (the ground profile).
-- Smokes after the merge: `smoke_flight_census`, `smoke_airfield` (37 checks) PASS, `smoke_jet_flight`: see the
-  report. Before the merge also `smoke_jet_flight`, `smoke_map00`, `smoke_map00_alive`, `smoke_map00_cellar_bay`,
+- Smokes after merging `u23-lead` (490563d8): `smoke_flight_census`, `smoke_airfield` PASS. `smoke_jet_flight` FAIL
+  (2): "the cannon strafes a zombie on the ground (0 killed)" fails the same with the old ground (A/B with
+  `JetHub.terrain_height` back on `height()`: still 0 killed), so it is the flight branch's; "direct: it stayed inside
+  the bounds" fails on one run of two (888 / 945 m against the 900 m turn; with the old ground 867 / 796 m): the test
+  pilot's circuit runs its downwind out over the ridge bands, which are now honest ground (up to ~84 m) that it holds
+  its height above, so it swings a little wider. Suggest a tighter circuit or a margin in that check (the lead's
+  smoke; not edited here). Before the merge also `smoke_jet_flight`, `smoke_map00`, `smoke_map00_alive`, `smoke_map00_cellar_bay`,
   `smoke_map00_loop` PASS.
 - Full GUT once at the end of the work (before the merge): 2,813 tests, 2,808 passing, 4 failing, 1 risky (the known
   `test_neural_lines_are_loudness_normalised`). Failing: `test_assets_manifest` and `test_online`
