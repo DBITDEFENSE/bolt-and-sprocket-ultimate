@@ -27,7 +27,13 @@ static func drop(p: Player, at: Vector3, v: Vector3) -> Parachute:
 	return c
 
 
+## BoundsGuard's question (group play_space): a body under the canopy is coming down on purpose.
+func play_space_has(p: Player) -> bool:
+	return p != null and p == player and p.carry == self
+
+
 func _ready() -> void:
+	add_to_group(&"play_space")
 	_canopy = Node3D.new()
 	var m: MeshInstance3D = MeshInstance3D.new()
 	var sm: SphereMesh = SphereMesh.new()

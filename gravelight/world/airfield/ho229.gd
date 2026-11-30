@@ -69,6 +69,10 @@ func build_greybox() -> void:
 		mi.position = Vector3(0, 1.4, 0)
 		mi.material_override = Interactable.greybox_mat(Color(0.3, 0.34, 0.28))
 		_model.add_child(mi)
+	elif WorldArt.part(_model, "Airframe") != null:
+		# T-335: the model's moving parts, instruments, effects, LODs and states (Ho229Model); parked in the hangar
+		_model.set_script(Ho229Model)
+		(_model as Ho229Model).state = &"parked"
 	add_child(_model)
 	for pid: StringName in PARTS:
 		var n: Node3D = WorldArt.part(_model, str(PART_NODES[pid]))
@@ -328,6 +332,8 @@ func build_flight_model() -> Node3D:
 	if j != null:
 		j.visible = false
 	m.transform = Transform3D.IDENTITY
+	if m is Ho229Model:
+		(m as Ho229Model).state = &"flying"   # (its _ready applies it: canopy shut, no snow, the sight lit)
 	return m
 
 
@@ -338,5 +344,35 @@ func jet_returned(_xf: Transform3D) -> void:
 
 
 ## Shot down or crashed: the crew patches a spare airframe together over the same turnaround (no parts to find again).
-func jet_lost(_at: Vector3) -> void:
+## T-335: and a burnt wreck lies where it came down (Ho229Model's "wreck" state: the starboard outer wing torn off,
+## fire for model.wreck.fire_s, then smoke), cleared after model.wreck.linger_s or by the next loss.
+func jet_lost(at: Vector3) -> void:
 	visible = true
+	spawn_wreck(at)
+
+
+var _wreck: Node3D
+
+
+func spawn_wreck(at: Vector3) -> Node3D:
+	if _model == null or not is_inside_tree() or get_parent() == null:
+		return null
+	if _wreck != null and is_instance_valid(_wreck):
+		_wreck.queue_free()
+	var m: Node3D = build_flight_model()
+	if m == null:
+		return null
+	_wreck = Node3D.new()
+	_wreck.name = "Ho229Wreck"
+	get_parent().add_child(_wreck)
+	_wreck.global_position = at
+	_wreck.rotation.y = fposmod(at.x * 0.37 + at.z * 0.61, TAU)
+	if m is Ho229Model:
+		(m as Ho229Model).state = &"wreck"
+	_wreck.add_child(m)
+	var w: Dictionary = ((GLData.table("jet").get("model", {}) as Dictionary).get("wreck", {}) as Dictionary)
+	var holder: Node3D = _wreck
+	get_tree().create_timer(float(w.get("linger_s", 180.0))).timeout.connect(func() -> void:
+		if is_instance_valid(holder):
+			holder.queue_free())
+	return _wreck

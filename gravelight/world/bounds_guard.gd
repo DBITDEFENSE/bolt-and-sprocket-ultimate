@@ -289,8 +289,6 @@ func check(p: Player, dt: float, has_zones: bool = true) -> StringName:
 func _exempt(p: Player) -> bool:
 	if p.spectating or p.noclip or p.mantling or GameState.input_blocked:
 		return true
-	if p.carry != null and is_instance_valid(p.carry) and (p.carry is JetFlight or p.carry is Parachute):
-		return true   # T-334: a pilot in the Ho 229 or under its parachute is up there on purpose (the guard blacked the screen out every 0.25 s above 23 m)
 	if (p.is_local or p.is_bot) and p.is_on_floor() and p.get_platform_velocity().length() >= 0.05:
 		return true   # riding something that moves (a lift, a platform)
 	for n: Node in get_tree().get_nodes_in_group(&"play_space"):
