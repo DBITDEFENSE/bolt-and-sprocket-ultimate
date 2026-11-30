@@ -68,8 +68,8 @@ item is the **Requisition Token**, which unlocks an *existing* Loadout item earl
 | Squad Bonus | "Strength in Numbers" | `progression.json` `squad_xp` |
 | Medals | "Citations" | `medals.json`, `profile.medals` |
 | Weapon Level | "Range Book" | `weapon_xp` |
-| Challenge Camo | – | `weapon_camos.json` rows `kind: "challenge"` |
-| Mastery Camo | – | class mastery `kind: "class_mastery"`; global **Nachtglas** (existing) |
+| Challenge Camo | – | `cosmetics/camos.json` rows `kind: "challenge"` (T-299) |
+| Mastery Camo | – | `cosmetics/camos.json` rows `kind: "class_mastery"`; global **Nachtglas** (existing) |
 | Survivor Mastery | "Dossier" | `dossiers` (existing) |
 | Map Mastery | "Field Record" | `map_mastery`, map medals `mapmedal_*` |
 | Deployment (free reward track) | "Marching Orders" | `deployments.json`, `profile.deployment` |
@@ -115,15 +115,66 @@ namespaced by prefix (`card_`, `emblem_`, `title_`, `outfit_`, `charm_`, `stamp_
 | `deployment` | `{"id": "", "xp": 0, "claimed": []}` | 3 |
 | `map_mastery` | `{}`: map id → `{"exfil": false, "egg": false, "set_pieces": []}` (best round stays in `best_round`) | 3 |
 | `weapon_xp` | `{}`: base weapon id → XP | 3 |
-| `weapon_challenges` | `{}`: base weapon id → `{challenge id: progress}` | 3 |
+| `weapon_challenges` | `{}`: base weapon id → `{challenge id: progress}` (ids: `headshots`, `crawlers`, `upgraded`, `set_piece`) | 3 |
 | `challenge_board` | `{"daily": {"key": "", "progress": {}, "done": []}, "weekly": {...}, "squad": {}, "career": {}, "sealed_done": []}` | 4 |
 | `recent_squad` | `[]`: newest first, at most 20 `{"name", "tag", "card": {bg, emblem, title}, "survivor", "map", "date"}` | 6 |
 | `records_opt_in` | `false` | 10 |
+
+Section 3 (T-299) added no key: its live state stays in `cur_match` (weapon XP and challenge counters, medals,
+`squad_start`, the live rank) until `finish_match` commits it to the keys above.
 
 Rules: `_migrate_to_4` is pure (static, no autoload reads), tested with a real v3 fixture
 (`gravelight/tests/fixtures/profile_v3.json`) that must come out with every v3 value intact. Saves write
 `gravelight_profile.json` through a temp file and rotate `.bak1..3` (§9); a profile that fails to parse loads the
 newest good backup.
+
+## 4b. Unlock rules: one evaluator for every cosmetic (T-299)
+
+`ProfileSave.cosmetic_unlocked(kind, id)` is the only unlock check; sections 2, 4, 5 and 7 call it (the Player Card
+editor, the Challenges rewards, Customize, gestures / chalk / quick chat). `kind` is a `Cosmetics` kind
+(`calling_card`, `emblem`, `title`, `showcase`, `camo`, `outfit`, `charm`, `stamp`, `chalk`, `gesture`,
+`quick_chat`) or `mapmedal` / `medal`. Its pure part is `CosmeticUnlocks` (`gravelight/progression/cosmetic_unlocks.gd`).
+
+An id is unlocked when: it is `""` (an empty slot) or the slot's free default (`Cosmetics.default_of`, `"default"`
+outfit); it is in `profile.unlocked` (granted: rank rewards, challenge cards, claimed Deployment tiers); the row has
+`"free": true` or no `unlock` dict; or **every** key of its `unlock` dict holds (an unknown key never holds):
+
+| Key | Holds when |
+|---|---|
+| `rank: N` | the rank the Loadout sees (`Muster.effective_rank`: 60 once you hold a Prestige) ≥ N |
+| `prestige: N` | prestige ≥ N |
+| `veteran: N` | Veteran Level ≥ N |
+| `challenge: id` | the challenge is done (`challenges_done`, or the challenge board's done lists / career rows) |
+| `sealed: id` | the Sealed Order is done (`challenge_board.sealed_done`) |
+| `medal: id` (+ `count: N`) | `profile.medals[id]` ≥ 1 (or N) |
+| `mastery: survivor` | that survivor's dossier at its top level |
+| `dossier: N` / `{survivor, level}` | the row's survivor's (or the named one's) dossier level ≥ N (outfits, section 5) |
+| `mapmedal: id` or `[ids]` | that map medal (each of them) earned |
+| `deployment: id` | never by rule: claiming the tier puts the id in `profile.unlocked` |
+| `free: true` | always |
+
+Camos are per weapon: `ProfileSave.camo_unlocked_on(weapon, id)` (kill tiers by kills, a challenge camo by its
+counter reaching `target`, a class mastery camo when the weapon's class is mastered, Nachtglas); for `kind == "camo"`
+`cosmetic_unlocked` answers "earned on any weapon". `camo_for(weapon)` is the best along the chain: Nachtglas >
+class mastery > kill tier.
+
+## 4c. Section 3 numbers and tables (T-299)
+
+| What | Where |
+|---|---|
+| Veteran Levels: `xp_per_level` (20,000), `max_level` (1000), `milestone_every` (25), `badges` (id, name, level, `art`) | `progression.json` `veteran`; rewards = `cards.json` rows with `unlock {veteran: N}` |
+| Requisition Tokens per Prestige | `progression.json` `tokens.per_prestige` |
+| Squad Bonus: `per_other_human_pct` 5, `cap_pct` 15, `same_squad_pct` 10 | `progression.json` `squad_xp` |
+| Weapon Levels: XP per kill / headshot, the curve, `max_level`, the challenge counters, `set_piece_flags` | `progression.json` `weapon_levels` |
+| Map mastery: per map `main_egg`, `round`, `exfil`, `set_pieces` [{id, name, flag or special_round}] | `progression.json` `map_mastery` |
+| Medals: id, name, icon, desc, rule {type, numbers}, xp, cooldown_s; `bots_earn` | `data/gravelight/medals.json` |
+| Deployments: id, name, start, end, xp_per_tier, 50 tiers {tier, reward} | `data/gravelight/deployments.json` |
+| Challenge and class mastery camos with their `look` | `cosmetics/camos.json` |
+
+`last_summary` (the After-Action Report's source) adds: `base_xp`, `squad_bonus_pct`, `squad_bonus_xp`,
+`same_squad`, `squad_others`, `veteran_before`, `veteran_after`, `medals` (ids this match), `weapon_levels`
+([{weapon, before, after}]), `camos` (labels), `map_medals` (ids), `cosmetics` (new ids), `tokens` ({available}),
+`deployment` ({id, name, tier_before, tier_after, claimable}); `unlocks` lists all of it in words.
 
 ## 5. The identity payload (`PlayerIdentity`, `gravelight/net/player_identity.gd`)
 
@@ -177,6 +228,9 @@ effect keeps going through the host's existing checks (Loadout via `Muster.sanit
 - **Medals**: the host evaluates `medals.json` rules on its own event stream (`MedalJudge`), and calls
   `_rpc_medal(pid, medal_id)` to everyone. Every peer shows it in the feed; the peer whose `pid` it is credits the XP
   and the count to its own profile (`ProfileSave.award_medal`). Cooldowns per medal and player live on the host.
+  As built (T-299): `Net.send_medal(pid, id)` (host / solo) sends `_rpc_medal` and calls `ProfileSave.receive_medal`
+  locally; every peer emits `ProfileSave.medal_awarded(pid, id)` (the feed listens); only a tracked match credits
+  (practice maps and Easter Egg Mode earn nothing); bots get no medals (`medals.json` `bots_earn: false`).
 - **Squad Orders**: the host counts squad progress (`ChallengeBoard.squad_event`) and shares the running totals with
   the round state; at the match end each peer credits the final totals to its own profile.
 - **Gestures, Chalk Marks, Quick Chat**: a client asks the host (`request_call`), the host checks the cooldown and
