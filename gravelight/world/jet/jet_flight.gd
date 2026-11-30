@@ -18,8 +18,15 @@ extends Node3D
 ##             the ground crew's turnaround starts (JetHub).
 ##   PILOTLESS the pilot bailed (Parachute) or was thrown out by a shot-up airframe: it glides down and crashes.
 ## Weapons: the nose cannon (fire) and bombs (jet_bomb) with a bomb sight. Demons: Nachtmahr waves while airborne.
-## Controls (input_defaults.json, Settings > Controls): move keys / left stick pitch and roll (S / stick back = nose up),
-## the mouse / right stick too; jet_yaw_left / right; jet_throttle_up / down and the wheel; fire; jet_bomb; jet_camera
+## Flying (UPDATE 23, T-331 / T-332): the flight itself is FlightModel through JetRules.step_air / step_ground (angle
+## of attack, lift and induced drag, two engines with spool lag, gear, flaps, airbrake). Controls
+## (input_defaults.json, Settings > Controls): **mouse-aim** by default on mouse and keys: the mouse moves an aim point,
+## the camera looks along it, and JetInstructor works the stick to put the nose there (inside the G limit, under the
+## critical angle of attack, never into the ground below its floor with the gear up); W/S add pitch and A/D take the
+## roll over while held; jet_free_look (held) looks round without moving the aim. **Direct** (Settings): the mouse is
+## the stick. A pad: the left stick is the stick, the right stick looks round. jet_yaw_left / right (the drag
+## rudders, the nosewheel on the ground); jet_throttle_up / down and the wheel (down at idle on the ground: the wheel
+## brakes); jet_gear, jet_flaps (up / take-off / landing), jet_airbrake (held), jet_engine; fire; jet_bomb; jet_camera
 ## (chase / cockpit); jet_bail (hold). Numbers: data/gravelight/jet.json.
 
 signal ended(landed: bool)
@@ -49,13 +56,35 @@ var landed: bool = false
 var bailed: bool = false
 var warn: String = ""
 var airborne_t: float = 0.0
+var touchdowns: int = 0
+var chocked: bool = true                  # on the brakes at the threshold until the engines are up (the assist)
+var last_touchdown_sink: float = 0.0
 var waves: int = 0
 var demons_enabled: bool = true
 var manual: bool = false                 # tests: step() is called by hand, not by the physics loop
 var cam: JetCamera = null
 var hud: JetHud = null
 
+var fm: FlightModel.Cfg = null             # the flight model's constants (jet.json)
+var assist: bool = true                  # Settings: the stability assist (the stick stops under the critical angle, small banks level)
+var control_mode: String = "mouse_aim"   # Settings: mouse_aim / direct
+var auto_gear: bool = true               # Settings: the gear comes up by itself after take-off
+var aim_dir: Vector3 = Vector3.FORWARD   # mouse-aim: where the pilot wants the nose (world)
+var look: Vector2 = Vector2.ZERO         # free look: (yaw, pitch) off the aim, radians (the camera's)
+var stick: Vector3 = Vector3.ZERO        # the stick this tick: (pitch, roll, yaw), what the model was given
+var agl: float = 0.0                     # metres over the ground this tick
+var instructor_on: bool = false          # the instructor flew this tick (mouse-aim, the turn home)
+var instructor_floor: bool = false       # ... and lifted the aim off the ground
+var max_g_seen: float = 0.0
+var max_aoa_seen: float = 0.0
+
 var _f: Dictionary = {}
+var _ic: Dictionary = {}
+var _gc: Dictionary = {}
+var _hc: Dictionary = {}
+var _gear_manual: bool = false
+var _turn_rate: float = 0.0
+var _head_prev: float = 0.0
 var _fc: Dictionary = {}
 var _cc: Dictionary = {}
 var _bc: Dictionary = {}
@@ -148,6 +177,7 @@ static func make_model(af: Node3D) -> Node3D:
 
 func _start() -> void:
 	add_to_group(&"jet_flights")
+	add_to_group(&"play_space")   # (BoundsGuard: the pilot is where they are on purpose; JetHub.play_space_has says why)
 	_pid = pilot.player_id if pilot != null else -1
 	var t: Dictionary = GLData.table("jet")
 	_f = t.get("flight", {})
@@ -157,12 +187,27 @@ func _start() -> void:
 	_lc = t.get("landing", {})
 	_bounds = t.get("bounds", {})
 	_dc = t.get("demons", {})
+	_ic = t.get("instructor", {})
+	_gc = t.get("gear", {})
+	_hc = t.get("hud", {})
+	fm = JetRules.cfg(t)
+	assist = bool(GLSettings.values.get("jet_assist", true))
+	control_mode = str(GLSettings.values.get("jet_controls", "mouse_aim"))
+	auto_gear = bool(GLSettings.values.get("jet_auto_gear", true))
 	health = float((t.get("health", {}) as Dictionary).get("max", 100.0))
 	ammo = int(_cc.get("ammo", 360))
 	bombs = int(_bc.get("count", 6))
 	s.fuel = float(_fc.get("max", 100.0))
 	s.throttle = float(_f.get("start_throttle", 0.0))
 	s.on_ground = true
+	s.assist = assist
+	s.eng_on = true
+	var n0: float = fm.idle_n if bool((t.get("engine", {}) as Dictionary).get("start_running", false)) else 0.0
+	s.eng_n = [n0, n0]            # (else: the engines start as the pilot sits down, start_s to idle)
+	s.gear_down = true
+	s.gear_pos = 1.0
+	s.flap_detent = 1 if assist else 0   # (with the assist the crew has set take-off flap)
+	s.flap_pos = 0.5 if assist else 0.0
 	strip = _strip_of(airframe, t)
 	var xf: Transform3D = airframe.global_transform.orthonormalized()
 	if airframe.has_method(&"flight_start_transform"):
@@ -171,6 +216,7 @@ func _start() -> void:
 	if flat.length() < 0.5:
 		flat = Vector3.FORWARD
 	s.basis = Basis.looking_at(flat, Vector3.UP)
+	aim_dir = flat
 	s.pos = xf.origin
 	s.pos.y = _ground_y(s.pos, s.pos.y)
 	global_transform = Transform3D(s.basis, s.pos)
@@ -230,6 +276,11 @@ static func _find(n: Node, nm: String) -> Node3D:
 	return null
 
 
+## BoundsGuard's question (group play_space): the pilot in the seat is not a body that fell off the map.
+func play_space_has(p: Player) -> bool:
+	return p != null and p == pilot and p.carry == self and phase != Phase.DONE
+
+
 # ================================================================== the tick
 
 func _physics_process(delta: float) -> void:
@@ -263,11 +314,25 @@ func step(delta: float) -> void:
 		Phase.AIR:
 			_step_air(inp, delta)
 		Phase.ROLLOUT:
-			_step_rollout(delta)
+			_step_rollout(inp, delta)
 		Phase.PILOTLESS:
-			_step_air({"pitch": -0.15, "roll": 0.0, "yaw": 0.0, "throttle": -1.0}, delta, true)
+			_step_air({"pitch": 0.0, "roll": 0.0, "yaw": 0.0, "throttle_set": 0.0}, delta, true)
 	if phase == Phase.DONE:
 		return
+	stick = Vector3(float(inp.get("pitch", 0.0)), float(inp.get("roll", 0.0)), float(inp.get("yaw", 0.0)))
+	if phase == Phase.AIR:
+		max_g_seen = maxf(max_g_seen, absf(s.g_load))
+		max_aoa_seen = maxf(max_aoa_seen, s.aoa)
+	var head: float = atan2(-s.fwd().x, -s.fwd().z)
+	_turn_rate = lerpf(_turn_rate, wrapf(head - _head_prev, -PI, PI) / maxf(delta, 0.0001), 0.2)
+	_head_prev = head
+	# what the model asked of the airframe (over-G, overspeed, the gear in the wind)
+	if s.damage_pending > 0.0:
+		var dmg: float = s.damage_pending
+		s.damage_pending = 0.0
+		hurt(dmg)
+		if phase == Phase.DONE:
+			return
 	if phase == Phase.AIR or phase == Phase.ROLL:
 		_weapons(inp, delta)
 	global_transform = Transform3D(s.basis, s.pos)
@@ -288,27 +353,48 @@ func _process(_delta: float) -> void:
 	var xf: Transform3D = _xf_prev.interpolate_with(_xf_cur, frac)
 	if _model != null:
 		_model.global_transform = Transform3D(xf.basis, xf * Vector3(0.0, float(_f.get("body_clearance", 1.1)), 0.0))
+	if _model != null and _model.has_method(&"set_pose"):
+		_model.call(&"set_pose", pose())
+		if _model.has_method(&"set_instruments"):
+			_model.call(&"set_instruments", instruments())
 	if cam != null and is_instance_valid(cam):
+		cam.aim = aim_dir if (instructor_on or control_mode == "mouse_aim") else Vector3.ZERO
+		cam.look = look
 		cam.follow(xf, s.speed, _delta)
 
 
 func _step_roll(inp: Dictionary, delta: float) -> void:
 	# climb out again before it rolls: Use (once the Use that boarded is let go) or the bail key
-	if s.speed < 3.0 and (bool(inp.get("use", false)) or bool(inp.get("bail", false))):
+	if airborne_t <= 0.0 and s.speed < 3.0 and (bool(inp.get("use", false)) or bool(inp.get("bail", false))):
 		_climb_out()
 		return
 	var gy: float = _ground_y(s.pos, s.pos.y)
-	var lifted: bool = JetRules.step_ground(s, inp, delta, _f, _fc, gy)
+	agl = 0.0
+	# the chocks: with the assist the crew holds it on its brakes until the engines have come up to what the lever asks
+	# (jet.json ground.chocks_n at most), so the roll starts with the thrust there
+	if chocked:
+		var n: float = minf(s.spool(0) if bool(s.eng_ok[0]) else 1.0, s.spool(1) if bool(s.eng_ok[1]) else 1.0)
+		var want: float = minf(float((GLData.table("jet").get("ground", {}) as Dictionary).get("chocks_n", 0.9)), fm.idle_n + (1.0 - fm.idle_n) * s.throttle - 0.02)
+		if not assist or airborne_t > 0.0 or s.speed > 1.0 or (s.throttle > 0.05 and n >= want):
+			chocked = false
+		else:
+			inp["brake"] = 1.0
+	var lifted: bool = JetRules.step_ground(s, inp, delta, fm, gy)
 	if lifted:
 		phase = Phase.AIR
-		_gear_t = 0.0
+		_gear_manual = false
 		if pilot != null and pilot.is_local:
 			AudioDirector.play_2d("kranich_wind_gust", -6.0)
-	if not lifted:
-		if not JetRules.on_strip(s.pos, strip):
-			# off the strip on the ground: the grass drags at the wheels (a take-off can still lift off it)
-			s.speed = maxf(0.0, s.speed - float(_lc.get("grass_drag", 4.0)) * delta)
-		_ground_obstacle()
+		return
+	if not JetRules.on_strip(s.pos, strip):
+		# off the strip on the ground: the grass drags at the wheels (a take-off can still lift off it)
+		s.vel = s.vel.move_toward(Vector3.ZERO, float(_lc.get("grass_drag", 4.0)) * delta)
+	_ground_obstacle()
+	if phase == Phase.DONE:
+		return
+	# after a flight (a go-around that was called off): the throttle back means the rollout again
+	if airborne_t > 0.0 and s.throttle < float(_lc.get("go_around_throttle", 0.6)) * 0.5:
+		phase = Phase.ROLLOUT
 
 
 ## On the ground: something solid in front of the nose (a hangar wall, a fence) stops it; fast, it is a crash.
@@ -332,17 +418,24 @@ func _ground_obstacle() -> void:
 
 func _step_air(inp: Dictionary, delta: float, pilotless: bool = false) -> void:
 	var from: Vector3 = s.pos
-	var b: int = JetRules.bounds_state(s.pos, _bounds)
-	if b == 2 and not pilotless:
-		inp["roll"] = JetRules.home_roll(s, _bounds)
-		inp["pitch"] = clampf(float(inp.get("pitch", 0.0)), -0.2, 0.4)
-	# the ceiling: thrust fades over the soft ceiling, the nose is pushed down at the hard one
-	var alt: float = s.pos.y
-	if alt > float(_bounds.get("ceiling_soft", 210.0)):
-		inp["throttle"] = minf(float(inp.get("throttle", 0.0)), -0.5)
-	if alt > float(_bounds.get("ceiling", 260.0)):
-		inp["pitch"] = -0.6
-	JetRules.step_air(s, inp, delta, _f, _fc)
+	agl = s.pos.y - _ground_y(s.pos, s.pos.y - 2000.0)
+	inp["agl"] = agl
+	if not pilotless:
+		# past the bounds the instructor turns it home; over the ceiling it brings the nose down
+		var b: int = JetRules.bounds_state(s.pos, _bounds)
+		var over: bool = s.pos.y > float(_bounds.get("ceiling", 700.0))
+		if b == 2 or over:
+			var want: Vector3 = JetRules.home_aim(s, _bounds) if b == 2 else Vector3(s.fwd().x, 0.0, s.fwd().z).normalized()
+			if over:
+				want = (want + Vector3.DOWN * 0.3).normalized()
+			aim_dir = want
+			_instruct(inp)
+		# the levers the assist works: the gear up once it climbs away, the flaps up before the air takes them
+		if auto_gear and s.gear_down and not _gear_manual and agl > float(_gc.get("auto_retract_alt", 12.0)) and s.vel.y > 1.0:
+			s.gear_down = false
+		if assist and s.flap_detent > 0 and s.speed > fm.flap_limit * 0.95:
+			s.flap_detent = 0
+	JetRules.step_air(s, inp, delta, fm)
 	# the ground under the path
 	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from + Vector3.UP * 0.6, s.pos, MASK_GROUND)
 	if pilot != null and is_instance_valid(pilot):
@@ -356,25 +449,44 @@ func _step_air(inp: Dictionary, delta: float, pilotless: bool = false) -> void:
 	var at: Vector3 = hit["position"]
 	var nrm: Vector3 = hit["normal"]
 	if not pilotless and nrm.y > 0.85 and JetRules.touchdown_ok(s, JetRules.on_strip(at, strip, float(_lc.get("strip_margin_m", 0.0)), float(_lc.get("length_margin_m", 0.0))), _lc):
-		s.pos = at
-		s.sink = 0.0
-		s.on_ground = true
+		var sink: float = -s.vel.y
 		var flat: Vector3 = Vector3(s.fwd().x, 0.0, s.fwd().z).normalized()
+		s.ground_pitch = clampf(rad_to_deg(JetRules.pitch_angle(s.basis)), 0.0, fm.tail_strike)
+		s.vel = flat * Vector2(s.vel.x, s.vel.z).length()
+		s.pos = at
+		s.on_ground = true
+		s.p = 0.0
+		s.q = 0.0
+		s.r = 0.0
 		s.basis = Basis.looking_at(flat, Vector3.UP)
+		s.basis = s.basis.rotated(s.basis.x, deg_to_rad(s.ground_pitch))
 		phase = Phase.ROLLOUT
+		touchdowns += 1
+		last_touchdown_sink = sink
 		AudioDirector.play_3d("sherman_clang", at, -6.0, 0.1)
+		var hard: float = float(_lc.get("hard_sink", 2.8))
+		if sink > hard:
+			hurt(float(_lc.get("hard_damage", 12.0)) * (sink - hard) / maxf(0.1, float(_lc.get("max_sink", 5.0)) - hard))
 		return
 	_crash(at)
 
 
-func _step_rollout(delta: float) -> void:
-	s.throttle = 0.0
-	s.speed = maxf(0.0, s.speed - float(_lc.get("rollout_brake", 8.0)) * delta)
-	var flat: Vector3 = Vector3(s.fwd().x, 0.0, s.fwd().z).normalized()
+## On its wheels after a touchdown: the pilot still has the nosewheel and the throttle. With the throttle back the
+## wheel brakes are on (the crew's rule); pushed past go_around_throttle it is a touch-and-go: a take-off roll again.
+func _step_rollout(inp: Dictionary, delta: float) -> void:
+	agl = 0.0
+	var go: bool = s.throttle >= float(_lc.get("go_around_throttle", 0.6))
+	if not go:
+		inp["brake"] = 1.0
+	var gy: float = _ground_y(s.pos, s.pos.y)
+	if JetRules.step_ground(s, inp, delta, fm, gy):
+		phase = Phase.AIR
+		return
+	if go:
+		phase = Phase.ROLL
+		return
 	if not JetRules.on_strip(s.pos, strip):
-		s.speed = maxf(0.0, s.speed - float(_lc.get("grass_drag", 4.0)) * delta)
-	s.pos += flat * s.speed * delta
-	s.pos.y = _ground_y(s.pos, s.pos.y)
+		s.vel = s.vel.move_toward(Vector3.ZERO, float(_lc.get("grass_drag", 4.0)) * delta)
 	_ground_obstacle()
 	if phase == Phase.DONE:
 		return
@@ -386,34 +498,97 @@ func _step_rollout(delta: float) -> void:
 # ================================================================== input
 
 func _read_input(delta: float) -> Dictionary:
-	var inp: Dictionary = {"pitch": 0.0, "roll": 0.0, "yaw": 0.0, "throttle": 0.0, "fire": false, "bomb": false, "bail": false, "use": false, "camera": false}
-	if phase != Phase.ROLL and phase != Phase.AIR:
-		return inp   # (rolling out, gliding on empty: nobody's hands on it)
+	var inp: Dictionary = {"pitch": 0.0, "roll": 0.0, "yaw": 0.0, "throttle": 0.0, "brake": 0.0, "fire": false, "bomb": false, "bail": false, "use": false, "camera": false}
+	instructor_on = false
+	instructor_floor = false
+	if phase != Phase.ROLL and phase != Phase.AIR and phase != Phase.ROLLOUT:
+		return inp   # (gliding on empty: nobody's hands on it)
 	if pilot == null or not is_instance_valid(pilot) or pilot.carry != self:
 		return inp
 	if input_override is Dictionary:
-		for k: Variant in (input_override as Dictionary).keys():
-			inp[k] = (input_override as Dictionary)[k]
+		# tests, smokes, the test pilot: the same dictionary the keys make, plus `aim` (a world direction: mouse-aim,
+		# flown by the instructor) and the levers gear_set / flaps_set / airbrake_set / engines_set
+		var ov: Dictionary = input_override
+		for k: Variant in ov.keys():
+			inp[k] = ov[k]
+		if ov.has("gear_set"):
+			set_gear(bool(ov["gear_set"]))
+		if ov.has("flaps_set"):
+			set_flaps(int(ov["flaps_set"]))
+		if ov.has("airbrake_set"):
+			s.airbrake = bool(ov["airbrake_set"])
+		if ov.has("engines_set"):
+			s.eng_on = bool(ov["engines_set"])
+		if ov.has("aim") and ov["aim"] is Vector3:
+			aim_dir = (ov["aim"] as Vector3).normalized()
+			_instruct(inp)
 		return inp
 	if not pilot.is_local or GameState.input_blocked or GameState.phase != GameState.Phase.PLAYING:
 		return inp
+	var pad: bool = GLSettings.using_pad
 	var mv: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back", 0.15)
-	inp["pitch"] = mv.y           # back (S, the stick pulled) = nose up
-	inp["roll"] = mv.x
-	# the mouse / right stick: the change in the player's own look this tick, as stick rate; then the look is
-	# put back level so it never meets its limits
+	if pad:
+		var curve: float = float(GLSettings.values.get("jet_pad_curve", _ic.get("pad_curve", 1.6)))
+		mv = Vector2(signf(mv.x) * pow(absf(mv.x), curve), signf(mv.y) * pow(absf(mv.y), curve))
+	# the mouse / right stick: the change in the player's own look this tick; then the look is put back level so it
+	# never meets its limits
 	var la: Vector2 = pilot.look_angles()
+	var dp: float = 0.0
+	var dy: float = 0.0
 	if _look_prev.is_finite():
-		var dp: float = la.x - _look_prev.x
-		var dy: float = wrapf(la.y - _look_prev.y, -PI, PI)
-		inp["pitch"] = clampf(float(inp["pitch"]) + dp / maxf(delta, 0.001) / 3.0 * float(_f.get("mouse_pitch", 1.6)), -1.0, 1.0)
-		inp["roll"] = clampf(float(inp["roll"]) - dy / maxf(delta, 0.001) / 3.0 * float(_f.get("mouse_roll", 2.4)), -1.0, 1.0)
+		dp = la.x - _look_prev.x
+		dy = wrapf(la.y - _look_prev.y, -PI, PI)
 	pilot.set_look_pitch(0.0)
 	pilot.rotation.y = atan2(-s.fwd().x, -s.fwd().z)
 	_look_prev = pilot.look_angles()
-	inp["yaw"] = _axis(&"jet_yaw_left", &"jet_yaw_right")
-	inp["throttle"] = clampf(_axis(&"jet_throttle_down", &"jet_throttle_up") + _wheel_thr, -1.0, 1.0)
+	var mouse_aim: bool = control_mode == "mouse_aim" and not pad
+	var free: bool = pad or (InputMap.has_action(&"jet_free_look") and Input.is_action_pressed(&"jet_free_look"))
+	if free:
+		# looking round: the aim (and so the airframe's course) stays where it was
+		look = Vector2(clampf(look.x + dy, -2.7, 2.7), clampf(look.y + dp, -1.2, 1.2))
+		if pad and absf(dy) + absf(dp) < 0.0005:
+			look = look.lerp(Vector2.ZERO, 1.0 - exp(-2.5 * delta))
+	else:
+		look = look.lerp(Vector2.ZERO, 1.0 - exp(-10.0 * delta))
+	if mouse_aim:
+		if not free:
+			var a: Vector2 = JetInstructor.angles_of(aim_dir)
+			var lim: float = deg_to_rad(float(_ic.get("aim_pitch_limit_deg", 80.0)))
+			aim_dir = JetInstructor.dir_of(a.x + dy, clampf(a.y + dp, -lim, lim))
+		_instruct(inp)
+		# the keys on top: W/S add to the pitch, A/D take the roll over while held
+		if absf(mv.y) > 0.05:
+			inp["pitch"] = clampf(float(inp["pitch"]) + mv.y, -1.0, 1.0)
+		if absf(mv.x) > 0.05:
+			inp["roll"] = mv.x
+	else:
+		inp["pitch"] = mv.y           # back (S, the stick pulled) = nose up
+		inp["roll"] = mv.x
+		if not pad and not free:
+			# direct: the mouse is the stick (its speed is the deflection)
+			inp["pitch"] = clampf(float(inp["pitch"]) + dp / maxf(delta, 0.001) / 3.0 * float(_ic.get("mouse_stick", 1.6)), -1.0, 1.0)
+			inp["roll"] = clampf(float(inp["roll"]) - dy / maxf(delta, 0.001) / 3.0 * float(_ic.get("mouse_stick_roll", 2.4)), -1.0, 1.0)
+		if assist:
+			inp["roll"] = clampf(float(inp["roll"]) + JetInstructor.level_assist(s, float(inp["roll"]), _ic), -1.0, 1.0)
+		aim_dir = s.fwd()
+	inp["yaw"] = clampf(float(inp["yaw"]) + _axis(&"jet_yaw_left", &"jet_yaw_right"), -1.0, 1.0)
+	var thr: float = _axis(&"jet_throttle_down", &"jet_throttle_up")
+	if pad and bool(GLSettings.values.get("jet_pad_throttle_stick", false)):
+		thr = clampf(thr + _axis(&"look_down", &"look_up"), -1.0, 1.0)   # (option: the right stick's Y is the throttle)
+	inp["throttle"] = clampf(thr + _wheel_thr, -1.0, 1.0)
 	_wheel_thr = 0.0
+	# the levers
+	if _pressed(&"jet_gear"):
+		set_gear(not s.gear_down)
+		_gear_manual = true
+	if _pressed(&"jet_flaps"):
+		set_flaps((s.flap_detent + 1) % 3)
+	if _pressed(&"jet_engine"):
+		s.eng_on = not s.eng_on
+	s.airbrake = InputMap.has_action(&"jet_airbrake") and Input.is_action_pressed(&"jet_airbrake")
+	# on its wheels: the airbrake key, or the throttle held back at idle, is the wheel brakes
+	if s.on_ground and (s.airbrake or (thr < -0.5 and s.throttle <= 0.01)):
+		inp["brake"] = 1.0
 	inp["fire"] = Input.is_action_pressed(&"fire")
 	inp["bomb"] = InputMap.has_action(&"jet_bomb") and Input.is_action_just_pressed(&"jet_bomb")
 	inp["camera"] = InputMap.has_action(&"jet_camera") and Input.is_action_just_pressed(&"jet_camera")
@@ -421,8 +596,48 @@ func _read_input(delta: float) -> Dictionary:
 	var use_held: bool = Input.is_action_pressed(&"interact")
 	if not use_held:
 		_use_released = true
-	inp["use"] = _use_released and use_held
+	inp["use"] = _use_released and use_held and not pad   # (a pad's Use button is the flaps here: it climbs out with bail)
 	return inp
+
+
+static func _pressed(action: StringName) -> bool:
+	return InputMap.has_action(action) and Input.is_action_just_pressed(action)
+
+
+## The instructor flies toward aim_dir: its stick goes into `inp`. On its wheels the aim steers the nosewheel and an
+## aim above the horizon is the stick coming back.
+func _instruct(inp: Dictionary) -> void:
+	instructor_on = true
+	if s.on_ground:
+		var a: Vector2 = JetInstructor.angles_of(aim_dir)
+		var head: float = atan2(-s.fwd().x, -s.fwd().z)
+		inp["pitch"] = clampf(a.y / deg_to_rad(10.0), 0.0, 1.0)
+		inp["yaw"] = clampf(-wrapf(a.x - head, -PI, PI) * 2.0, -1.0, 1.0)
+		inp["roll"] = 0.0
+		return
+	# the ground ahead counts too (rising country): the least of here and one, two and three seconds on
+	var low: float = agl
+	for k: int in 3:
+		var ahead: Vector3 = s.pos + Vector3(s.vel.x, 0.0, s.vel.z) * float(k + 1)
+		low = minf(low, s.pos.y - _ground_y(Vector3(ahead.x, s.pos.y, ahead.z), s.pos.y - 2000.0))
+	var r: Dictionary = JetInstructor.fly_to(s, aim_dir, fm, _ic, {"agl": low, "floor": s.gear_pos < 0.5 and phase == Phase.AIR})
+	inp["pitch"] = r["pitch"]
+	inp["roll"] = r["roll"]
+	inp["yaw"] = r["yaw"]
+	instructor_floor = bool(r["floor"])
+
+
+## The gear lever (not on its wheels, not once it is torn off). True when it moved.
+func set_gear(down: bool) -> bool:
+	if s.gear_broken or (s.on_ground and not down) or s.gear_down == down:
+		return false
+	s.gear_down = down
+	return true
+
+
+## The flap lever: 0 up, 1 take-off, 2 landing.
+func set_flaps(detent: int) -> void:
+	s.flap_detent = clampi(detent, 0, 2)
 
 
 static func _axis(neg: StringName, pos: StringName) -> float:
@@ -563,8 +778,14 @@ func _zombies() -> Array:
 func bomb_point() -> Vector3:
 	if bombs <= 0 or phase != Phase.AIR:
 		return Vector3.INF
-	var gy: float = _ground_y(s.pos, s.pos.y - 200.0)
-	return JetRules.bomb_impact(s.pos, s.velocity(), gy, 9.8, float(_bc.get("drag", 0.02)))[0]
+	# (T-338: the ground where the bomb will land, not under the jet: over rising country the sight read short)
+	var from: Vector3 = xf_now() * Vector3(0.0, 0.6, 0.2)
+	var gy: float = _ground_y(s.pos, s.pos.y - 2000.0)
+	var p: Vector3 = Vector3.INF
+	for i: int in 3:
+		p = JetRules.bomb_impact(from, s.velocity(), gy, 9.8, float(_bc.get("drag", 0.02)))[0]
+		gy = _ground_y(Vector3(p.x, s.pos.y, p.z), gy)
+	return p
 
 
 func drop_bomb() -> void:
@@ -674,15 +895,23 @@ func target_vel() -> Vector3:
 func take_damage(amount: float, _by: Node = null) -> void:
 	if phase != Phase.AIR or amount <= 0.0:
 		return
-	health = maxf(0.0, health - amount)
-	_hit_flash = 0.3
+	hurt(amount)
 	if pilot != null and is_instance_valid(pilot) and pilot.is_local:
 		AudioDirector.play_2d("impact_flesh", -6.0)
+
+
+## Airframe points off, from anything (the demons, a pull past the airframe's limit, overspeed, the gear in the wind, a
+## hard landing).
+func hurt(amount: float) -> void:
+	if amount <= 0.0 or phase == Phase.DONE:
+		return
+	health = maxf(0.0, health - amount)
+	_hit_flash = 0.3
 	if health <= 0.0:
 		var alt: float = s.pos.y - _ground_y(s.pos, s.pos.y - 300.0)
-		if alt >= float((GLData.table("jet").get("crash", {}) as Dictionary).get("bail_min_alt", 20.0)):
+		if phase == Phase.AIR and alt >= float((GLData.table("jet").get("crash", {}) as Dictionary).get("bail_min_alt", 20.0)):
 			bail()
-		else:
+		elif phase != Phase.PILOTLESS:
 			_crash(s.pos)
 
 
@@ -886,20 +1115,57 @@ static func spot_legal(n: Node3D, at: Vector3) -> bool:
 	return true
 
 
-func _gear_anim(delta: float) -> void:
-	var up: bool = phase == Phase.AIR or phase == Phase.PILOTLESS
-	_gear_t = clampf(_gear_t + (delta if up else -delta) * 0.8, 0.0, 1.0)
+## The stand-in model (no Ho229Model.set_pose): its gear nodes shrink away as the gear comes up.
+func _gear_anim(_delta: float) -> void:
+	if _model != null and _model.has_method(&"set_pose"):
+		return
 	for g: Node3D in _gear:
-		g.visible = _gear_t < 0.95
-		g.scale = Vector3.ONE * (1.0 - _gear_t * 0.7)
+		g.visible = s.gear_pos > 0.05
+		g.scale = Vector3.ONE * (0.3 + 0.7 * s.gear_pos)
+
+
+## The airframe's pose for the model (Ho229Model.set_pose; the contract is in docs/u23/WORKER_RULES.md).
+func pose() -> Dictionary:
+	return {
+		"pitch": stick.x, "roll": stick.y, "yaw": stick.z, "flaps": s.flap_pos, "airbrake": s.brake_pos, "gear": s.gear_pos,
+		"canopy": 0.0, "spool_l": s.spool(0), "spool_r": s.spool(1), "nosewheel": stick.z if s.on_ground else 0.0,
+		"speed": s.speed, "on_ground": s.on_ground, "g": s.g_load,
+		"vapour": clampf((absf(s.g_load) - 4.0) / 2.5, 0.0, 1.0) * clampf(s.speed / 60.0, 0.0, 1.0),
+		"dmg": damage_state(),
+	}
+
+
+## The damage the model shows (T-333 fills the parts in): engine_l / engine_r 0 fine, 1 smoke, 2 fire, 3 out;
+## wing_l / wing_r 0..1; fuel_leak.
+func damage_state() -> Dictionary:
+	return {"engine_l": 0 if bool(s.eng_ok[0]) else 3, "engine_r": 0 if bool(s.eng_ok[1]) else 3, "wing_l": s.wing_loss_l,
+		"wing_r": s.wing_loss_r, "fuel_leak": s.fuel_leak > 0.0}
+
+
+## The cockpit's dials (Ho229Model.set_instruments).
+func instruments() -> Dictionary:
+	return {"ias_kmh": shown_kmh(), "alt_m": maxf(0.0, agl), "slip": clampf(s.slip / 10.0, -1.0, 1.0),
+		"turn": clampf(_turn_rate / 0.6, -1.0, 1.0), "fuel": s.fuel / maxf(1.0, float(_fc.get("max", 100.0))),
+		"rpm_l": s.spool(0), "rpm_r": s.spool(1)}
+
+
+## The speed the HUD and the airspeed dial show: km/h x hud.speed_scale (the world is small; see jet.json `hud`).
+func shown_kmh() -> float:
+	return s.speed * 3.6 * float(_hc.get("speed_scale", 2.0))
+
+
+## Where the pilot is aiming, far out along the aim (the HUD's aim circle).
+func aim_point() -> Vector3:
+	return s.pos + aim_dir * 2000.0
 
 
 func _sound(_delta: float) -> void:
+	var n: float = (s.spool(0) + s.spool(1)) * 0.5      # the whine follows the spools, not the lever
 	if _engine != null:
-		_engine.pitch_scale = 0.7 + s.throttle * 0.6 if s.engine else 0.3
-		_engine.volume_db = -4.0 if s.engine else -40.0
+		_engine.pitch_scale = 0.35 + n * 0.95
+		_engine.volume_db = lerpf(-40.0, -4.0, clampf(n / maxf(0.05, fm.idle_n), 0.0, 1.0))
 	if _wind != null:
-		_wind.volume_db = lerpf(-30.0, 0.0, clampf(s.speed / 100.0, 0.0, 1.0))
+		_wind.volume_db = lerpf(-30.0, 0.0, clampf(s.speed / 140.0, 0.0, 1.0))
 
 
 func _warnings() -> void:
@@ -909,8 +1175,12 @@ func _warnings() -> void:
 			w = "PULL UP"
 		elif not s.engine:
 			w = "ENGINES OUT: GLIDE TO THE STRIP OR BAIL"
-		elif JetRules.stalled(s, _f):
-			w = "STALL: NOSE DOWN"
+		elif JetRules.stalled(s):
+			w = "STALL: EASE THE STICK, NOSE DOWN"
+		elif s.gear_pos > 0.05 and s.speed > fm.gear_limit:
+			w = "GEAR: TOO FAST, RAISE IT"
+		elif s.speed > fm.vne:
+			w = "OVERSPEED: THROTTLE BACK, AIRBRAKE"
 		elif JetRules.bounds_state(s.pos, _bounds) >= 1:
 			w = "BOUNDARY: TURN BACK"
 		elif s.fuel <= float(_fc.get("critical", 10.0)):
@@ -934,7 +1204,10 @@ func ground_ahead_clearance(seconds: float) -> float:
 func hud_readout() -> Dictionary:
 	var gy: float = _ground_y(s.pos, s.pos.y)
 	return {
-		"speed": s.speed, "alt": maxf(0.0, s.pos.y - gy), "throttle": s.throttle,
+		"speed": s.speed, "speed_kmh": shown_kmh(), "alt": maxf(0.0, s.pos.y - gy), "throttle": s.throttle,
+		"spool_l": s.spool(0), "spool_r": s.spool(1), "g": s.g_load, "aoa": s.aoa, "buffet": s.buffet, "stall": s.stall,
+		"gear": s.gear_pos, "gear_down": s.gear_down, "gear_broken": s.gear_broken, "flaps": s.flap_detent, "airbrake": s.brake_pos,
+		"mouse_aim": instructor_on or control_mode == "mouse_aim", "floor": instructor_floor, "chocked": chocked and phase == Phase.ROLL,
 		"fuel_pct": 100.0 * s.fuel / maxf(1.0, float(_fc.get("max", 100.0))),
 		"fuel_low": float(_fc.get("low", 25.0)), "fuel_crit": float(_fc.get("critical", 10.0)),
 		"ammo": ammo, "bombs": bombs, "hp_pct": 100.0 * health / maxf(1.0, float((GLData.table("jet").get("health", {}) as Dictionary).get("max", 100.0))),
@@ -962,13 +1235,17 @@ static func key(action: StringName, pad: bool) -> String:
 
 
 static func howto_text(pad: bool) -> String:
+	# (T-332: the keys of the new controls. Mouse-aim is the default on mouse and keys.)
 	if pad:
-		return "Ho 229: [%s] throttle up, [%s] throttle down. Left stick: pull back to climb, sideways to roll. [%s] cannon, [%s] bomb, [%s] yaw. Land slow and level on the strip to refuel. Hold [%s] to bail out. [%s] cockpit view." % [
+		return "Ho 229: [%s] throttle up, [%s] down. Left stick: back to climb, sideways to roll; right stick looks round. [%s] cannon, [%s] bomb, [%s] yaw. [%s] gear, [%s] flaps, hold [%s] airbrake. Land from the east, gear and flaps down, slow. Hold [%s] to bail out. [%s] cockpit view." % [
 			key(&"jet_throttle_up", true), key(&"jet_throttle_down", true), key(&"fire", true), key(&"jet_bomb", true),
-			key(&"jet_yaw_left", true) + "/" + key(&"jet_yaw_right", true), key(&"jet_bail", true), key(&"jet_camera", true)]
-	return "Ho 229: [%s] throttle up, [%s] throttle down (or the wheel). [S] / mouse up climbs, [A] [D] / mouse roll. [%s] cannon, [%s] bomb, [%s] [%s] yaw. Land slow and level on the strip to refuel. Hold [%s] to bail out. [%s] cockpit view." % [
-		key(&"jet_throttle_up", false), key(&"jet_throttle_down", false), key(&"fire", false), key(&"jet_bomb", false),
-		key(&"jet_yaw_left", false), key(&"jet_yaw_right", false), key(&"jet_bail", false), key(&"jet_camera", false)]
+			key(&"jet_yaw_left", true) + "/" + key(&"jet_yaw_right", true), key(&"jet_gear", true), key(&"jet_flaps", true),
+			key(&"jet_airbrake", true), key(&"jet_bail", true), key(&"jet_camera", true)]
+	var mouse: String = "Move the mouse to where you want to go: the jet follows the circle." if str(GLSettings.values.get("jet_controls", "mouse_aim")) == "mouse_aim" else "The mouse is the stick; [S] climbs, [A] [D] roll."
+	return "Ho 229: [%s] throttle up, [%s] down (or the wheel). %s [%s] cannon, [%s] bomb, [%s] [%s] yaw, hold [%s] to look round. [%s] gear, [%s] flaps, hold [%s] airbrake. Land from the east, gear and flaps down, slow. Hold [%s] to bail out. [%s] cockpit view." % [
+		key(&"jet_throttle_up", false), key(&"jet_throttle_down", false), mouse, key(&"fire", false), key(&"jet_bomb", false),
+		key(&"jet_yaw_left", false), key(&"jet_yaw_right", false), key(&"jet_free_look", false), key(&"jet_gear", false),
+		key(&"jet_flaps", false), key(&"jet_airbrake", false), key(&"jet_bail", false), key(&"jet_camera", false)]
 
 
 func _exit_tree() -> void:

@@ -1,5 +1,12 @@
 # NEEDS DEVIN
 
+## 2026-11-30 (UPDATE 23 "WINGS")
+- [ ] **Fly the Ho 229 on your PC and tell me one of: too floaty / too heavy / too fast / too slow.** Also: does mouse-aim feel right, is the take-off too easy, is the landing possible (come in from the east, G gear, Z flaps twice). Each word maps to one or two numbers in `data/gravelight/jet.json` (the last table of `docs/u23/flight_model.md`).
+- [ ] **Look at a night on each map** (Map 0, Kaltenbrunn, Totenhafen, Thalbach) with Night visibility on Low (the default), and say too dark / right / too flat. Two interiors are still under the target because lifting them more would flatten them: Totenhafen's cannery and pens.
+- [ ] **Section 8 of UPDATE 23 was not done: rerun it if you want it.** Its worker (Sonnet 5.5) was stopped by the model's safeguards ("Sonnet 5.5's safeguards flagged this message", `[general_harms]`, request `req_011ChYHJwHZ6HW4ewNkvGQ93`) and I did not work around that. Missing: demons that dogfight on energy and angles, co-op partners seeing the demons, the glide-slope landing guide and GEAR UP warning, the hold-to-start engine sequence. Paste section 8 of `docs/work_orders/UPDATE_23.md` as its own job; DECISIONS T-338 lists what exists.
+- [ ] **Your screen may have shown full-screen game windows while I worked.** Godot 4.7 stopped reporting `--position`, so the "off-screen" capture runs took your saved borderless mode. Fixed in `core/settings.gd` (tool runs now stay small and off-screen); the first captures of this update are 3440 x 1440 because of it.
+- [ ] **Co-op flight is still untried on two machines** (a partner on the ground sees the jet only within 400 m).
+
 ## 2026-11-29
 - [ ] **Try the flamethrower and a co-op tier upgrade (T-320).** Flamethrower numbers: `weapons.json` flamethrower "stream" (reach, tick_frac, burn_frac, spread) and "flame_spread". Nobody has seen the new flames in a rendered game yet; tell me if they look wrong.
 - [ ] **Try the jetpack zombies, the airfield and the Ho 229 (T-295, merged).** Landing is the hard part: come in from the east end, slow (under 52 m/s), level and gently; tell me if it is too hard and I will lengthen the strip. All flight numbers are in `data/gravelight/jet.json`, the jetpack zombie in `enemies.json` "duesenlaeufer". Nobody has seen the jetpack, the demons or the jet in a real rendered game yet.

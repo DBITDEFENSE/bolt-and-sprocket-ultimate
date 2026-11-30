@@ -16,6 +16,9 @@ var flights: Dictionary = {}          # pid -> JetFlight (this machine's pilot) 
 var terrain: bool = false             # the map's open country is LandscapeTerrain without colliders (jet.json terrain_maps)
 var _ready_at: Dictionary = {}        # airframe instance id -> Time.get_ticks_msec() when it may fly again
 var _paid_at: Dictionary = {}
+var _chute_until: Dictionary = {}     # pid -> Time.get_ticks_msec() until which a body in the air is a parachutist's
+
+const CHUTE_S: float = 90.0
 
 
 static func attach(map: Node) -> void:
@@ -28,12 +31,14 @@ static func attach(map: Node) -> void:
 	map.add_child(h)
 
 
-## The open country's height at (x, z) where it counts as ground (a terrain map with a hub), else -INF.
+## The open country's height at (x, z) where it counts as ground (a terrain map with a hub), else -INF. T-334: the
+## ground as drawn from the air (LandscapeTerrain.ground_height: the terrain, the ridge bands and the far country), so
+## the jet, its bombs, the parachute and the demons never pass through a drawn ridge nor stop on air.
 static func terrain_height(tree: SceneTree, x: float, z: float) -> float:
 	var h: JetHub = find(tree)
 	if h == null or not h.terrain:
 		return -INF
-	return LandscapeTerrain.height(x, z)
+	return LandscapeTerrain.ground_height(x, z)
 
 
 static func find(tree: SceneTree) -> JetHub:
@@ -42,6 +47,26 @@ static func find(tree: SceneTree) -> JetHub:
 
 func _ready() -> void:
 	add_to_group(&"jet_hub")
+	add_to_group(&"play_space")   # (T-331: BoundsGuard leaves a pilot alone, see play_space_has)
+
+
+## BoundsGuard's question (group play_space): is `p` somewhere on purpose? A pilot is (in the jet, on this machine or
+## mirrored from another), and so is one coming down by parachute after a flight that ended in the air (CHUTE_S at
+## most, until they stand on a floor). Without this the guard took a flying pilot for a body over the map's ceiling and
+## "brought it back down" every check: the body was put back in the seat the next tick, but the guard's black flash
+## came with each one (T-295's flights flickered black the whole way: part of the owner's "the map despawns").
+func play_space_has(p: Player) -> bool:
+	if p == null or not is_instance_valid(p):
+		return false
+	if is_flying(p.player_id) or p.carry is JetFlight or p.carry is Parachute:
+		return true
+	var until: int = int(_chute_until.get(p.player_id, 0))
+	if until > Time.get_ticks_msec():
+		if p.is_on_floor():
+			_chute_until.erase(p.player_id)
+			return false
+		return true
+	return false
 
 
 ## Seconds until the ground crew has `airframe` ready again (0: ready).
@@ -120,6 +145,8 @@ func _start_here(p: Player, airframe: Node3D) -> void:
 ## refuel follows, not after a climb-out before the roll). Every end reaches the host, which mirrors it.
 func local_ended(pid: int, airframe: Node3D, landed: bool, landed_xf: Transform3D, turnaround: bool = true) -> void:
 	flights.erase(pid)
+	if not landed:
+		_chute_until[pid] = Time.get_ticks_msec() + int(CHUTE_S * 1000.0)
 	if Net.is_client() and Net.session != null:
 		Net.session.request_call(self, &"net_by_end", [landed, landed_xf, turnaround])
 		return
@@ -163,6 +190,7 @@ func net_end(pid: int, landed: bool, landed_xf: Transform3D) -> void:
 func _end_here(pid: int) -> void:
 	var f: Variant = flights.get(pid, null)
 	flights.erase(pid)
+	_chute_until[pid] = Time.get_ticks_msec() + int(CHUTE_S * 1000.0)
 	if f is JetFollower and is_instance_valid(f):
 		(f as JetFollower).queue_free()
 

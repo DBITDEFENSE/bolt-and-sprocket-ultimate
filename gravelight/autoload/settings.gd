@@ -63,6 +63,7 @@ const LOD_Q: Dictionary = {"low": 2.0, "medium": 1.4, "high": 1.0, "ultra": 0.5}
 const SDFGI_RAYS: Dictionary = {"low": 0, "medium": 1, "high": 2, "ultra": 4}     # RenderingServer.ENV_SDFGI_RAY_COUNT_*
 const AA_MODES: PackedStringArray = ["off", "fxaa", "smaa", "msaa2", "msaa4", "msaa8", "taa", "msaa4_taa"]
 const UPSCALERS: PackedStringArray = ["bilinear", "fsr1", "fsr2"]
+const NIGHT_VISIBILITY: PackedStringArray = ["off", "low", "high"]   # T-337: Settings > Video, beside the brightness
 
 var values: Dictionary = {
 	"fov": 80.0,
@@ -90,8 +91,14 @@ var values: Dictionary = {
 	"zombie_smooth": true,         # T-162: the zombies' meshes interpolated between physics ticks (above 60 Hz), within the full-rate animation distance
 	"smooth_motion": true,         # T-133: camera + viewmodel at the render rate, the eye interpolated (high-refresh screens)
 	"brightness": 1.0,             # T-133: scales each map's own adjustment brightness (0.7..1.4)
+	"night_visibility": "low",     # T-337: off / low / high: the post's toe lift of the darkest values at night (LookPost, day_cycle.json night_visibility)
 	"gfx_sharpness": 0.4,          # T-133: the FSR sharpening (0 = sharpest, 2 = softest)
 	"lean_enabled": true,
+	"jet_controls": "mouse_aim",   # T-332 the Ho 229: mouse_aim (the mouse moves an aim point, the instructor flies to it) / direct (the mouse is the stick)
+	"jet_assist": true,            # T-331 stability assist: the stick stops under the stall, small banks level by themselves, the crew sets take-off flap
+	"jet_auto_gear": true,         # T-331 the gear comes up by itself after take-off
+	"jet_pad_curve": 1.6,          # T-332 controller: the stick's response curve in the jet (1 = linear, higher = finer round the centre)
+	"jet_pad_throttle_stick": false,   # T-332 controller: the right stick's up / down is the throttle
 	"sprint_mode": "hold",     # hold / toggle (Update 02 §1)
 	"prone_enabled": false,    # hold crouch to go prone (Update 02 §1)
 	"screen_shake": 1.0,       # 0..1.5: camera shake + recoil FOV punch (weapons, explosions)

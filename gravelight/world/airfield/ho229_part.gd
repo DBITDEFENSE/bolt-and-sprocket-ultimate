@@ -44,6 +44,7 @@ func build_greybox() -> void:
 		inst.free()
 		if p != null:
 			p.visible = true
+			Ho229Model.prepare_part(p)   # T-335: a part node carries its far versions (*_LOD1 / *_LOD2)
 			var box: AABB = WorldArt.local_aabb(p)
 			# sit the part on its base, centred over it (its own transform kept, shifted)
 			var c: Vector3 = p.transform * box.get_center()

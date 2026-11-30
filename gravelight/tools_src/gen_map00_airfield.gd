@@ -120,17 +120,69 @@ const LAMPS: Array = [
 	["OutAfTrackLamp", Vector3(-32.0, 2.55, 33.0), Color(1.0, 0.66, 0.36), 3.2, 12.0, 0.18],
 	["OutAfHutLamp", Vector3(-55.5, 2.3, 41.3), Color(1.0, 0.66, 0.36), 3.0, 11.0, 0.15],
 	["OutAfBowserLamp", Vector3(-90.0, 3.2, 36.2), Color(0.95, 0.78, 0.55), 2.4, 10.0, 0.0],
-	["OutAfRunwayLampE", Vector3(-52.0, 1.2, 60.4), Color(1.0, 0.55, 0.3), 1.6, 8.0, 0.0],
-	["OutAfRunwayLampW", Vector3(-158.0, 1.2, 60.4), Color(1.0, 0.55, 0.3), 1.6, 8.0, 0.0],
 	["OutAfMoonFill", Vector3(-105.0, 9.0, 45.0), Color(0.5, 0.6, 0.85), 0.35, 40.0, 0.0],
-	["AfHall1LampA", Vector3(-77.0, 5.8, 20.0), Color(1.0, 0.84, 0.62), 2.2, 11.0, 0.0],
-	["AfHall1LampB", Vector3(-67.0, 5.8, 20.0), Color(1.0, 0.84, 0.62), 2.2, 11.0, 0.0],
 ]
-## Hangar two's lamps come on with the field generator (AirfieldGenerator.lamp_paths).
-const H2_LAMPS: Array = [
-	["AfHall2LampA", Vector3(-115.0, 5.8, 20.0), Color(1.0, 0.84, 0.62), 2.2, 11.0, 0.0],
-	["AfHall2LampB", Vector3(-105.0, 5.8, 20.0), Color(1.0, 0.84, 0.62), 2.2, 11.0, 0.0],
+## T-336: the hangars' lamps, the runway's and the beacon are AirfieldLights' (build_lights below; every number in
+## data/gravelight/airfield_lights.json). T-295's two 2.2-energy lamps per hangar and the two amber runway-end lamps
+## are gone; hangar two's come on with the generator through AirfieldLights' "power" rule, not lamp_paths.
+
+## T-336: the room the jet needs. Hangar one's dressing keeps out of the jet's footprint and its tow path out of the
+## door (the span, 16.8 m, straight south from the trailing edge): stands and ladders stand behind the trailing edge
+## or in the strips along the side walls. The fit spot at the nose (5.2 m ahead of the jet) is inside this rect.
+const H1_KEEP: Rect2 = Rect2(-80.9, 15.0, 17.8, 15.0)
+## Hangar furniture that touches walkable space: [name, centre on the floor, size, yaw]. Each is a hidden solid under
+## NavigationAirfield (the field's own bake; the map's region never sees it) and the dressing draws it there.
+const H1_SOLIDS: Array = [
+	["AfH1BenchA", Vector3(-80.2, 0, 11.75), Vector3(2.4, 1.0, 0.7), 0.0],
+	["AfH1BenchB", Vector3(-77.6, 0, 11.75), Vector3(2.4, 1.0, 0.7), 0.0],
+	["AfH1Stove", Vector3(-82.8, 0, 14.4), Vector3(0.8, 1.0, 0.8), 0.0],
+	["AfH1EngineStand", Vector3(-69.4, 0, 13.4), Vector3(1.0, 1.1, 1.8), 0.0],
+	["AfH1SpareEngine", Vector3(-82.3, 0, 22.0), Vector3(1.5, 1.3, 3.2), 0.0],
+	["AfH1Crates", Vector3(-61.6, 0, 22.8), Vector3(1.1, 1.0, 2.2), 0.0],
+	["AfH1FuelCart", Vector3(-61.8, 0, 19.0), Vector3(1.1, 1.3, 2.0), 0.0],
+	["AfH1Platform", Vector3(-77.0, 0, 14.15), Vector3(1.2, 1.4, 1.6), 0.0],
+	["AfH1Stepladder", Vector3(-67.0, 0, 14.5), Vector3(0.7, 1.8, 0.9), 0.0],
+	["AfH1Drums", Vector3(-61.84, 0, 27.4), Vector3(2.3, 0.9, 0.8), 0.0],
+	["AfH1Shelves", Vector3(-64.5, 0, 11.6), Vector3(5.0, 2.2, 0.5), 0.0],
+	["AfH1KeyStand", Vector3(-81.3, 0, 26.0), Vector3(0.7, 1.6, 0.7), 0.0],
+	["AfH1FillStand", Vector3(-61.4, 0, 16.4), Vector3(0.7, 1.6, 0.7), 0.0],
 ]
+const H2_SOLIDS: Array = [
+	["AfH2Bench", Vector3(-119.0, 0, 11.75), Vector3(2.4, 1.0, 0.7), 0.0],
+	["AfH2Stove", Vector3(-121.2, 0, 14.6), Vector3(0.8, 1.0, 0.8), 0.0],
+	["AfH2Rack", Vector3(-120.6, 0, 22.0), Vector3(1.6, 1.6, 3.4), 0.0],
+	["AfH2WorkStand", Vector3(-108.2, 0, 25.6), Vector3(0.7, 1.6, 0.7), 0.0],
+	["AfH2Drums", Vector3(-99.95, 0, 27.4), Vector3(2.4, 0.9, 0.8), 0.0],
+	["AfH2Shelves", Vector3(-102.5, 0, 11.6), Vector3(5.0, 2.2, 0.5), 0.0],
+]
+## The lights' heads (see build_lights): the shade lamps over each bay (hung from the tie beams), the work lights on
+## their stands [stand foot, head height, aim point], the lamps over the doors.
+const H1_SHADES: Array = [Vector3(-76.0, 5.0, 15.5), Vector3(-68.0, 5.0, 15.5), Vector3(-76.0, 5.0, 23.5), Vector3(-68.0, 5.0, 23.5),
+	Vector3(-80.0, 5.0, 24.0), Vector3(-64.0, 5.0, 24.0)]
+const H2_SHADES: Array = [Vector3(-114.0, 5.0, 15.5), Vector3(-106.0, 5.0, 15.5), Vector3(-114.0, 5.0, 23.5), Vector3(-106.0, 5.0, 23.5),
+	Vector3(-118.0, 5.0, 19.5), Vector3(-102.0, 5.0, 19.5)]
+const H1_KEY: Array = [Vector3(-81.3, 0, 26.0), 2.7, Vector3(-72.0, 1.2, 19.0)]
+const H1_FILL: Array = [Vector3(-61.4, 0, 16.4), 2.5, Vector3(-71.0, 1.0, 18.5)]
+const H2_WORK: Array = [Vector3(-108.2, 0, 25.6), 2.5, Vector3(-112.0, 0.8, 19.0)]
+## The runway's lights: edge lamps every EDGE_STEP m along both sides (amber within AMBER_M of either end). The jet
+## lands heading west, in from the east (the country west of the strip stands about 16 m high: the lead, T-336): a
+## green threshold bar 1 m beyond the east end, the approach lights down the lane east of it (a centre row of single
+## lamps at APPROACH_ROW_X on short posts, a cross bar of seven at APPROACH_BAR_X), a red end bar at END_X.
+const EDGE_STEP: float = 10.0
+const AMBER_M: float = 20.0
+const APPROACH_ROW_X: Array = [-48.0, -44.0, -40.0, -36.0, -32.0, -28.0, -24.0]
+const APPROACH_BAR_X: float = -36.0
+const END_X: float = -162.0
+## The approach lane (the lead's request, T-336): the forest is felled along the runway's extended centre line from the
+## field's east edge to the grounds' west fence (the strip's 10 m and 5 m either side), so a take-off climbing out and a
+## landing coming in clear the treetops. Trees in it become stumps; low scrub and rocks stay. No colliders (players
+## cannot walk there: it is outside the field's edge wall), no navmesh change. gen_map00's own edge tree line is cut
+## here too (tree_gaps).
+const APPROACH_LANE: Rect2 = Rect2(-44.5, 56.0, 24.5, 20.0)
+## The beacon on the control hut's glazed box, the lanterns by the parts (offsets from each part spot).
+const BEACON: Vector3 = Vector3(-55.5, 4.55, 39.0)
+const PART_LAMPS: Dictionary = {&"ho_engine_l": Vector3(-1.3, 0, 2.6), &"ho_engine_r": Vector3(3.0, 0, 1.6), &"ho_canopy": Vector3(1.6, 0, 1.4),
+	&"ho_nose_gear": Vector3(1.1, 0, -1.0), &"ho_main_gear": Vector3(0.0, 0, -1.1)}
 
 
 # ================================================================== filters gen_map00 applies
@@ -141,7 +193,7 @@ static func fence_cuts() -> Array[Rect2]:
 
 
 static func tree_gaps() -> Array[Rect2]:
-	return [Rect2(TRACK.position.x - 1.0, TRACK.position.y - 0.6, TRACK.size.x + 2.0, TRACK.size.y + 1.2)]
+	return [Rect2(TRACK.position.x - 1.0, TRACK.position.y - 0.6, TRACK.size.x + 2.0, TRACK.size.y + 1.2), APPROACH_LANE]   # (T-336: and the approach lane)
 
 
 static func in_tree_gap(p: Vector2) -> bool:
@@ -306,6 +358,9 @@ static func build_geometry(g: Object) -> void:
 	g.call("box", ag, "AfSockMast", SOCK + Vector3(-0.1, 0, -0.1), SOCK + Vector3(0.1, NAV_SOLID_H, 0.1), "beam", true, false).set_meta("no_mantle", true)
 	for cs: Array in CRATE_STACKS:
 		_solid(ag, "AfCrates", cs[0], cs[1], float(cs[2]))
+	# T-336: the hangars' furniture (benches, stoves, stands, the spare engine, the fuel cart, drums, shelves)
+	for hs: Array in H1_SOLIDS + H2_SOLIDS:
+		_solid(ag, str(hs[0]), hs[1], hs[2], float(hs[3]))
 	for np: Vector3 in net_poles():
 		g.call("box", ag, "AfNetPole", np + Vector3(-0.08, 0, -0.08), np + Vector3(0.08, NAV_SOLID_H, 0.08), "beam", true, false).set_meta("no_mantle", true)
 	# the firebreak's lamp post (the map's region)
@@ -458,7 +513,7 @@ static func _dress_track(d: Node3D) -> void:
 static func _dress_runway(d: Node3D) -> void:
 	var g: Node3D = Props.group(d, "Runway", Vector3.ZERO)
 	var r: Rect2 = RUNWAY
-	Props._noshadow(Props.block(g, Vector3(r.position.x, 0.0, r.position.y), Vector3(r.end.x, 0.03, r.end.y), "concrete_floor"))
+	Props._noshadow(Props.block(g, Vector3(r.position.x, 0.0, r.position.y), Vector3(r.end.x, 0.03, r.end.y), "fl_floor"))   # (T-336: the worn floor concrete; m1_floor read black at night)
 	# the slab joints every 6 m and the swept snow along both edges
 	var x: float = r.position.x + 6.0
 	while x < r.end.x:
@@ -475,13 +530,19 @@ static func _dress_runway(d: Node3D) -> void:
 	var t: Rect2 = TAXIWAY
 	Props._noshadow(Props.block(g, Vector3(t.position.x, 0.0, t.position.y), Vector3(t.end.x, 0.016, t.end.y), "snow_trodden"))
 	Props._noshadow(Props.block(g, Vector3(HANGAR_2.position.x, 0.0, HANGAR_1.end.y), Vector3(HANGAR_1.end.x, 0.012, HANGAR_1.end.y + 6.0), "snow_trodden"))
-	# runway edge lamps (unlit glass domes on stakes) every 18 m along both sides
-	x = r.position.x + 4.0
-	while x < r.end.x:
-		for ez2: float in [r.position.y - 0.9, r.end.y + 0.9]:
-			Props.cyl(g, Vector3(x, 0.25, ez2), 0.04, 0.5, "iron")
-			Props.cyl(g, Vector3(x, 0.55, ez2), 0.09, 0.12, "lamp_amber" if absf(x - r.position.x) < 6.0 or absf(x - r.end.x) < 6.0 else "frosted")
-		x += 18.0
+	# T-336: the runway's light fittings (the stakes, the threshold bars' sockets, the approach bars' posts and cross
+	# arms); the glowing domes on them are AirfieldLights' (build_lights). No colliders: nothing here is in the bake.
+	for p: Vector3 in edge_lamp_points():
+		Props.cyl(g, Vector3(p.x, 0.25, p.z), 0.035, 0.5, "iron")
+		Props.cyl(g, Vector3(p.x, 0.52, p.z), 0.11, 0.05, "iron")
+	for p2: Vector3 in threshold_points():
+		Props._noshadow(Props.cyl(g, Vector3(p2.x, 0.03, p2.z), 0.16, 0.06, "iron"))
+	var cz: float = RUNWAY.get_center().y
+	for ax: float in APPROACH_ROW_X:
+		Props.cyl(g, Vector3(ax, 0.25, cz), 0.035, 0.5, "iron")
+	Props.strut(g, Vector3(APPROACH_BAR_X, 0.5, cz - 3.2), Vector3(APPROACH_BAR_X, 0.5, cz + 3.2), 0.06, "iron")
+	for bz: float in [cz - 3.0, cz + 3.0]:
+		Props.cyl(g, Vector3(APPROACH_BAR_X, 0.25, bz), 0.035, 0.5, "iron")
 
 
 ## A timber hangar: plank walls on posts, a pitched roof on trusses, the sliding doors (hangar one's pushed open to
@@ -512,10 +573,17 @@ static func _dress_hangar(d: Node3D, h: Rect2, open_front: bool) -> void:
 		Props.block(g, Vector3(x0 + t, 0, z1 - t), Vector3(H1_DOOR.x, top, z1), "planks")
 		Props.block(g, Vector3(H1_DOOR.y, 0, z1 - t), Vector3(x1 - t, top, z1), "planks")
 		Props.block(g, Vector3(H1_DOOR.x, H1_DOOR_H, z1 - t), Vector3(H1_DOOR.y, top, z1), "planks")
-		# the sliding door leaves pushed open, outside the walls' line on their rail
-		for lx: float in [x0 - 0.05, x1 - 10.0]:
-			Props.block(g, Vector3(lx, 0.05, z1 + 0.05), Vector3(lx + 10.05, H1_DOOR_H - 0.1, z1 + 0.25), "board_wood")
-		Props.block(g, Vector3(x0 - 0.2, H1_DOOR_H, z1), Vector3(x1 + 0.2, H1_DOOR_H + 0.18, z1 + 0.3), "olive_steel")
+		# the sliding door leaves pushed open past both corners on their rail (T-336: T-295 stood them across the
+		# opening, so only 4 m of the 20 m front showed from the apron and the jet would have towed through them)
+		# (four 5 m leaves on two rails, stacked two by two, so they stand out only 5 m past each corner)
+		for lx: float in [x0 - 5.1, x1 + 0.05]:
+			for rz: float in [0.05, 0.4]:
+				Props.block(g, Vector3(lx, 0.05, z1 + rz), Vector3(lx + 5.05, H1_DOOR_H - 0.1, z1 + rz + 0.18), "board_wood")
+				for bx: float in [lx + 0.1, lx + 2.5, lx + 4.95]:   # the leaves' framing battens and a diagonal brace
+					Props.block(g, Vector3(bx - 0.08, 0.05, z1 + rz + 0.18), Vector3(bx + 0.08, H1_DOOR_H - 0.1, z1 + rz + 0.24), "beam")
+				Props.strut(g, Vector3(lx + 0.2, 0.3, z1 + rz + 0.21), Vector3(lx + 4.85, H1_DOOR_H - 0.4, z1 + rz + 0.21), 0.14, "beam")
+				Props.block(g, Vector3(lx, 0.0, z1 + rz - 0.03), Vector3(lx + 5.05, 0.06, z1 + rz + 0.21), "iron")   # the floor rail
+		Props.block(g, Vector3(x0 - 5.3, H1_DOOR_H, z1), Vector3(x1 + 5.3, H1_DOOR_H + 0.18, z1 + 0.65), "olive_steel")
 	else:
 		# the shut sliding doors across the whole south face, the small door's frame cut into them
 		Props.block(g, Vector3(x0 + t, 0.05, z1 + 0.02), Vector3(H2_DOOR.x, 5.5, z1 + 0.18), "board_wood")
@@ -558,17 +626,24 @@ static func _dress_hangar(d: Node3D, h: Rect2, open_front: bool) -> void:
 			Props.strut(g, Vector3(tx, top - 0.1, cz + s2 * (h.size.y * 0.5 - 0.5)), Vector3(tx, top + ROOF_RISE - 0.1, cz), 0.16, "beam")
 		Props.strut(g, Vector3(tx, top - 0.22, cz), Vector3(tx, top + ROOF_RISE - 0.1, cz), 0.12, "beam")
 		tx += 4.0
-	# the floor: oil-stained concrete
+	# the floor (T-336): a worn concrete slab with a border of packed earth along the walls, oil stains
 	var inner: Rect2 = hangar_inner(h)
-	Props._noshadow(Props.block(g, Vector3(inner.position.x, 0.0, inner.position.y), Vector3(inner.end.x, 0.02, inner.end.y), "concrete_floor"))
-	Props._noshadow(Props.block(g, Vector3(cx - 3.0, 0.02, cz - 2.0), Vector3(cx + 2.0, 0.024, cz + 3.0), "grime"))
-	# a long bench and shelves along the north wall, drums in a corner, a hoist chain
-	Props.block(g, Vector3(x0 + 2.0, 0.0, z0 + t), Vector3(x0 + 8.0, 0.9, z0 + t + 0.8), "furniture")
-	Props.block(g, Vector3(x1 - 7.0, 0.0, z0 + t), Vector3(x1 - 2.0, 2.2, z0 + t + 0.5), "furniture")
+	Props._noshadow(Props.block(g, Vector3(inner.position.x, 0.0, inner.position.y), Vector3(inner.end.x, 0.016, inner.end.y), "dirt"))
+	Props._noshadow(Props.block(g, Vector3(inner.position.x + 1.1, 0.0, inner.position.y + 1.1), Vector3(inner.end.x - 1.1, 0.022, inner.end.y), "fl_floor"))
+	Props._noshadow(Props.block(g, Vector3(cx - 3.0, 0.022, cz - 2.0), Vector3(cx + 2.0, 0.026, cz + 3.0), "grime"))
+	# shelves along the north wall, drums in the front corner (T-336: the long bench is two workbenches now)
+	Props.shelves(g, Vector3(x1 - 4.5, 0, z0 + t), 180.0, 5.0, 2.2, 0.45, 4, 336 if open_front else 337)
 	for k2: int in 3:
-		Props.barrel(g, Vector3(x1 - 1.2 - k2 * 0.75, 0, z1 - 1.6), float(k2) * 30.0)
-	Props.cable(g, Vector3(cx + 3.0, top - 0.2, cz), Vector3(cx + 3.0, 1.8, cz), 0.0, 0.025, 4, "iron")
+		Props.oil_drum(g, Vector3(x1 - 1.2 - k2 * 0.75, 0, z1 - 1.6), ["olive_drab", "rust", "red_paint"][k2])   # (T-336: steel drums, not oak barrels)
+	# the hoist chain hangs behind the jet's trailing edge (T-295 hung it over the starboard wing)
+	Props.cable(g, Vector3(cx + 3.0, top - 0.2, cz - 6.0), Vector3(cx + 3.0, 2.4, cz - 6.0), 0.0, 0.025, 4, "iron")
+	Props.cyl(g, Vector3(cx + 3.0, 2.3, cz - 6.0), 0.09, 0.2, "iron")
 	Props.snow_drift(g, Vector3(cx, 0, z0 - 0.7), Vector3(h.size.x - 1.0, 0.6, 1.2))
+	_dress_walls_inside(g, h, open_front)
+	if open_front:
+		_dress_h1_floor(g)
+	else:
+		_dress_h2_floor(g)
 
 
 static func _dress_hut(d: Node3D) -> void:
@@ -696,6 +771,14 @@ static func _forest(d: Node3D) -> void:
 					else:
 						rows.rocks.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * 0.7, s)), bp - Vector3(0, 0.2, 0)))
 		y += rng.randf_range(3.0, 4.2)
+	# T-336: a lane through the trees for the approach bars beyond both ends of the runway (filtered after the draws,
+	# so the rest of the forest stays exactly where T-295 grew it)
+	for arr: Array in [rows.spruces, rows.birches]:
+		for xf0: Transform3D in arr:
+			if in_approach_lane(Vector2(xf0.origin.x, xf0.origin.z)):
+				_stump(d, Vector3(xf0.origin.x, 0.0, xf0.origin.z), xf0.basis.get_scale().x)
+		var kept: Array = arr.filter(func(xf: Transform3D) -> bool: return not in_approach_lane(Vector2(xf.origin.x, xf.origin.z)))
+		arr.assign(kept)
 	d.add_child(rows)
 	print("airfield: %d spruces, %d birches, %d bushes, %d rocks" % [rows.spruces.size(), rows.birches.size(), rows.bushes.size(), rows.rocks.size()])
 
@@ -807,15 +890,12 @@ static func build_gameplay(g: Object) -> void:
 	ammo.position = Vector3(HANGAR_1.position.x + 9.0, 0, HANGAR_1.position.y + HANGAR_T + 0.35)
 	ammo.rotation.y = deg_to_rad(180.0)
 	gameplay.add_child(ammo)
-	# lamps (no shadows); hangar two's are off until the generator runs
-	for lr: Array in LAMPS + H2_LAMPS:
+	# lamps (no shadows): the field's own outdoor ones; the hangars', the runway's and the beacon are AirfieldLights'
+	for lr: Array in LAMPS:
 		g.call("_lamp", str(lr[0]), lr[1], lr[2], float(lr[3]), float(lr[4]), false, float(lr[5]) > 0.0, float(lr[5]))
+	build_lights(g)
 	var gen: Node3D = g.call("_scripted", Node3D.new(), "res://gravelight/world/airfield/airfield_generator.gd", "AirfieldGenerator", {})
 	gen.position = GENERATOR
-	var lps: Array[NodePath] = []
-	for lr2: Array in H2_LAMPS:
-		lps.append(NodePath("../../" + str(lr2[0])))
-	gen.set("lamp_paths", lps)
 	gameplay.add_child(gen)
 	# the links across the firebreak's mouth between the map's region and the field's
 	var li: int = 0
@@ -840,3 +920,631 @@ static func build_gameplay(g: Object) -> void:
 		pn.position = ps[1]
 		pn.rotation.y = deg_to_rad(float(ps[2]))
 		gameplay.add_child(pn)
+
+
+# ================================================================== T-336: the hangars dressed, the field's lights
+
+## A felled tree's stump in the approach lane: a short trunk, a pale cut face, snow on it.
+static func _stump(d: Node3D, at: Vector3, girth: float) -> void:
+	var r: float = clampf(girth * 0.06, 0.18, 0.32)
+	Props.cyl(d, at + Vector3(0, 0.2, 0), r, 0.4, "bark")
+	Props._noshadow(Props.cyl(d, at + Vector3(0, 0.405, 0), r * 0.92, 0.012, "pine"))
+	Props._noshadow(Props.ball(d, at + Vector3(0.05, 0.43, 0.0), Vector3(r * 1.6, 0.08, r * 1.5), "snow"))
+
+## The runway's edge lamps: every EDGE_STEP m from end to end along both sides.
+static func edge_lamp_points() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var r: Rect2 = RUNWAY
+	var x: float = r.position.x
+	while x <= r.end.x + 0.01:
+		for ez: float in [r.position.y - 0.9, r.end.y + 0.9]:
+			out.append(Vector3(x, 0.0, ez))
+		x += EDGE_STEP
+	return out
+
+
+## True when an edge lamp at `x` shows amber (within AMBER_M of either end of the runway).
+static func edge_is_amber(x: float) -> bool:
+	return x - RUNWAY.position.x < AMBER_M - 0.01 or RUNWAY.end.x - x < AMBER_M - 0.01
+
+
+## Seven flush sockets across the runway at `x` (the green threshold at the east end, the red end bar at the west).
+static func bar_points(x: float) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var z: float = RUNWAY.position.y + 0.5
+	while z <= RUNWAY.end.y - 0.49:
+		out.append(Vector3(x, 0.0, z))
+		z += 1.5
+	return out
+
+
+static func threshold_points() -> Array[Vector3]:
+	return bar_points(RUNWAY.end.x + 1.0) + bar_points(END_X)
+
+
+## The approach lights: the centre row's single lamps (on 0.5 m posts) and the cross bar's seven.
+static func approach_points() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var cz: float = RUNWAY.get_center().y
+	for ax: float in APPROACH_ROW_X:
+		out.append(Vector3(ax, 0.58, cz))
+	return out
+
+
+static func approach_bar_points() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var cz: float = RUNWAY.get_center().y
+	for k: int in 7:
+		if k != 3:   # (the centre row's lamp stands there)
+			out.append(Vector3(APPROACH_BAR_X, 0.58, cz - 3.0 + float(k)))
+	return out
+
+
+static func in_approach_lane(p: Vector2) -> bool:
+	return APPROACH_LANE.has_point(p)
+
+
+## The studs, girts and a grime skirt on a hangar's inner walls, the clerestory windows' frames and dark panes (the
+## glowing outer panes are AirfieldLights').
+static func _dress_walls_inside(g: Node3D, h: Rect2, open_front: bool) -> void:
+	var t: float = HANGAR_T
+	var top: float = HANGAR_H
+	var x0: float = h.position.x + t
+	var x1: float = h.end.x - t
+	var z0: float = h.position.y + t
+	var z1: float = h.end.y - t
+	var z: float = z0 + 1.0
+	while z < z1 - 0.5:
+		Props.block(g, Vector3(x0, 0, z - 0.07), Vector3(x0 + 0.12, top, z + 0.07), "beam")
+		Props.block(g, Vector3(x1 - 0.12, 0, z - 0.07), Vector3(x1, top, z + 0.07), "beam")
+		z += 2.0
+	var x: float = x0 + 1.0
+	while x < x1 - 0.5:
+		if open_front or absf(x - H2_WINDOW_X) > 1.0:
+			Props.block(g, Vector3(x - 0.07, 0, z0), Vector3(x + 0.07, top, z0 + 0.12), "beam")
+		x += 2.0
+	for gy: float in [2.4, 4.8]:
+		Props.block(g, Vector3(x0, gy - 0.07, z0), Vector3(x0 + 0.13, gy + 0.07, z1), "beam")
+		Props.block(g, Vector3(x1 - 0.13, gy - 0.07, z0), Vector3(x1, gy + 0.07, z1), "beam")
+		if open_front:
+			Props.block(g, Vector3(x0, gy - 0.07, z0), Vector3(x1, gy + 0.07, z0 + 0.13), "beam")
+		else:
+			Props.block(g, Vector3(x0, gy - 0.07, z0), Vector3(H2_WINDOW_X - 0.85, gy + 0.07, z0 + 0.13), "beam")
+			Props.block(g, Vector3(H2_WINDOW_X + 0.85, gy - 0.07, z0), Vector3(x1, gy + 0.07, z0 + 0.13), "beam")
+	# a skirt of grime and damp along the foot of the walls
+	Props._noshadow(Props.block(g, Vector3(x0 - 0.005, 0.0, z0), Vector3(x0 + 0.005, 0.55, z1), "grime"))
+	Props._noshadow(Props.block(g, Vector3(x1 - 0.005, 0.0, z0), Vector3(x1 + 0.005, 0.55, z1), "grime"))
+	# the clerestory windows high in both side walls: a frame and dark glass inside, a frame outside
+	for wz: float in clerestory_z(h):
+		for side: float in [-1.0, 1.0]:
+			var wx_in: float = x0 if side < 0.0 else x1
+			var wx_out: float = h.position.x if side < 0.0 else h.end.x
+			Props._noshadow(Props.block(g, Vector3(wx_in - 0.004, 4.4, wz - 0.6), Vector3(wx_in + 0.004, 5.4, wz + 0.6), "window_dark"))
+			for fy: float in [4.35, 5.45]:
+				Props.block(g, Vector3(wx_out - 0.06, fy - 0.05, wz - 0.68), Vector3(wx_out + 0.06, fy + 0.05, wz + 0.68), "beam")
+			for fz: float in [wz - 0.65, wz, wz + 0.65]:
+				Props.block(g, Vector3(wx_out - 0.06, 4.35, fz - 0.04), Vector3(wx_out + 0.06, 5.45, fz + 0.04), "beam")
+
+
+## The clerestory windows' centres along a hangar's side walls.
+static func clerestory_z(h: Rect2) -> Array[float]:
+	return [h.position.y + 3.0, h.position.y + 7.0, h.position.y + 11.0, h.position.y + 15.0]
+
+
+static func _solid_row(rows: Array, nm: String) -> Array:
+	for r: Array in rows:
+		if str(r[0]) == nm:
+			return r
+	return []
+
+
+## A floor hose: round segments through `pts` just over the floor.
+static func _hose(g: Node3D, pts: Array, r: float = 0.03, key: String = "rubber") -> void:
+	for i: int in pts.size() - 1:
+		var mi: MeshInstance3D = Props.strut(g, pts[i], pts[i + 1], r * 2.0, key, true)
+		if mi != null:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## A work light's stand: three splayed legs and a mast up to the head (the head itself is AirfieldLights').
+static func _tripod(g: Node3D, foot: Vector3, head_h: float) -> void:
+	var hub: Vector3 = foot + Vector3(0, 0.9, 0)
+	for k: int in 3:
+		var a: float = TAU * float(k) / 3.0 + 0.4
+		Props.strut(g, hub, foot + Vector3(cos(a) * 0.32, 0.0, sin(a) * 0.32), 0.035, "iron", true)
+	Props.strut(g, foot + Vector3(0, 0.6, 0), foot + Vector3(0, head_h - 0.12, 0), 0.045, "olive_steel", true)
+	Props.cyl(g, hub, 0.06, 0.12, "iron")
+
+
+## An industrial shade lamp hung from a tie beam: the cord, a green enamel shade, its white inside (the bulb glows
+## under it: AirfieldLights).
+static func _shade(g: Node3D, p: Vector3) -> void:
+	Props._noshadow(Props.block(g, Vector3(p.x - 0.008, p.y + 0.22, p.z - 0.008), Vector3(p.x + 0.008, HANGAR_H - 0.35, p.z + 0.008), "rubber"))
+	Props.cyl(g, Vector3(p.x, p.y + 0.27, p.z), 0.05, 0.1, "iron")
+	Props.cone(g, Vector3(p.x, p.y + 0.12, p.z), 0.38, 0.2, "enamel_green")
+	Props._noshadow(Props.cyl(g, Vector3(p.x, p.y + 0.015, p.z), 0.36, 0.012, "enamel_white"))
+
+
+## A wall chart (shapes and lines only, no words or marks): a paper sheet facing local -Z; `style` 0 a swept-wing
+## planform with a grid, 1 a table of ruled boxes, 2 a curve over axes.
+static func _chart(g: Node3D, pos: Vector3, yaw: float, w: float, h: float, style: int) -> void:
+	var c: Node3D = Props.group(g, "Chart", pos, yaw)
+	Props._noshadow(Props.block(c, Vector3(-w * 0.5, -h * 0.5, -0.006), Vector3(w * 0.5, h * 0.5, 0.0), "paper_old"))
+	for px: float in [-w * 0.5 + 0.04, w * 0.5 - 0.04]:
+		Props._noshadow(Props.block(c, Vector3(px - 0.012, h * 0.5 - 0.05, -0.01), Vector3(px + 0.012, h * 0.5 - 0.026, -0.006), "iron"))
+	var ln: float = 0.006
+	var zz: float = -0.009
+	match style:
+		0:
+			for k: int in 5:
+				var gx: float = -w * 0.4 + w * 0.8 * float(k) / 4.0
+				Props._noshadow(Props.block(c, Vector3(gx - 0.002, -h * 0.4, zz), Vector3(gx + 0.002, h * 0.4, zz + 0.002), "grime"))
+			var apex: Vector3 = Vector3(0, h * 0.32, zz)
+			for s: float in [-1.0, 1.0]:
+				var tip: Vector3 = Vector3(s * w * 0.42, -h * 0.12, zz)
+				Props._noshadow(Props.strut(c, apex, tip, ln, "black_paint"))
+				Props._noshadow(Props.strut(c, tip, Vector3(s * w * 0.36, -h * 0.24, zz), ln, "black_paint"))
+				Props._noshadow(Props.strut(c, Vector3(s * w * 0.36, -h * 0.24, zz), Vector3(s * w * 0.12, -h * 0.16, zz), ln, "black_paint"))
+				Props._noshadow(Props.strut(c, Vector3(s * w * 0.12, -h * 0.16, zz), Vector3(0, -h * 0.3, zz), ln, "black_paint"))
+		1:
+			for k2: int in 7:
+				var gy: float = h * 0.38 - h * 0.76 * float(k2) / 6.0
+				Props._noshadow(Props.block(c, Vector3(-w * 0.42, gy - 0.003, zz), Vector3(w * 0.42, gy + 0.003, zz + 0.002), "black_paint"))
+			for gx2: float in [-w * 0.42, -w * 0.15, w * 0.1, w * 0.42]:
+				Props._noshadow(Props.block(c, Vector3(gx2 - 0.003, -h * 0.38, zz), Vector3(gx2 + 0.003, h * 0.38, zz + 0.002), "black_paint"))
+		_:
+			Props._noshadow(Props.block(c, Vector3(-w * 0.4, -h * 0.38, zz), Vector3(-w * 0.4 + 0.006, h * 0.38, zz + 0.002), "black_paint"))
+			Props._noshadow(Props.block(c, Vector3(-w * 0.4, -h * 0.38, zz), Vector3(w * 0.42, -h * 0.38 + 0.006, zz + 0.002), "black_paint"))
+			var prev: Vector3 = Vector3(-w * 0.38, -h * 0.3, zz)
+			for k3: int in 8:
+				var tt: float = float(k3 + 1) / 8.0
+				var p: Vector3 = Vector3(-w * 0.38 + w * 0.78 * tt, -h * 0.3 + h * 0.62 * sin(tt * 2.2), zz)
+				Props._noshadow(Props.strut(c, prev, p, ln, "red_paint"))
+				prev = p
+
+
+## A cast-iron stove on legs with its pipe up the wall and out (the fire's glow is AirfieldLights').
+static func _stove(g: Node3D, at: Vector3, wall_x: float) -> void:
+	for sx: float in [-0.22, 0.22]:
+		for sz: float in [-0.22, 0.22]:
+			Props.block(g, at + Vector3(sx - 0.03, 0, sz - 0.03), at + Vector3(sx + 0.03, 0.2, sz + 0.03), "iron")
+	Props.cyl(g, at + Vector3(0, 0.55, 0), 0.32, 0.7, "loco_black")
+	Props.cyl(g, at + Vector3(0, 0.92, 0), 0.36, 0.05, "iron")
+	Props.block(g, at + Vector3(0.3, 0.35, -0.14), at + Vector3(0.34, 0.62, 0.14), "black_paint")   # the door (toward +x)
+	var top: Vector3 = at + Vector3(0, 0.95, 0)
+	var bend: Vector3 = Vector3(at.x, 5.6, at.z)
+	Props.strut(g, top, bend, 0.14, "loco_black", true)
+	Props.strut(g, bend, Vector3(wall_x - 0.5, 5.6, at.z), 0.14, "loco_black", true)
+	Props.strut(g, Vector3(wall_x - 0.5, 5.6, at.z), Vector3(wall_x - 0.5, HANGAR_H + ROOF_RISE * 0.3, at.z), 0.14, "loco_black", true)
+	Props.cyl(g, Vector3(wall_x - 0.5, HANGAR_H + ROOF_RISE * 0.3 + 0.08, at.z), 0.14, 0.08, "iron")
+	# a coal scuttle and split logs beside it
+	Props.cyl(g, at + Vector3(0.1, 0.17, 0.62), 0.16, 0.34, "iron")
+	Props._noshadow(Props.ball(g, at + Vector3(0.1, 0.34, 0.62), Vector3(0.28, 0.08, 0.28), "coal"))
+	for k: int in 4:
+		Props.cyl(g, at + Vector3(0.05 + float(k % 2) * 0.16, 0.08 + floorf(float(k) / 2.0) * 0.15, -0.6), 0.07, 0.6, "bark", Vector3(0, 0, 90))
+
+
+## Hangar one's floor: the benches and their tool board, the stove, the engine stand, the spare engine under its tarp,
+## parts crates, the fuel cart and its hose, the platform and the stepladder at the trailing edge, oil stains, the
+## jet's tyre tracks out of the door, wall charts, the shade lamps, the work lights' stands and the lamp over the door.
+static func _dress_h1_floor(g: Node3D) -> void:
+	var zw: float = HANGAR_1.position.y + HANGAR_T   # the north wall's inner face
+	var xw: float = HANGAR_1.position.x + HANGAR_T   # the west wall's inner face
+	for nm: String in ["AfH1BenchA", "AfH1BenchB"]:
+		var b: Array = _solid_row(H1_SOLIDS, nm)
+		Props.workbench(g, b[1], 180.0, 2.4, 0.7)
+	# a red toolbox and a hand drill on the benches, the tool board over them
+	Props.block(g, Vector3(-79.2, 0.9, 11.6), Vector3(-78.7, 1.12, 11.85), "red_paint")
+	Props.block(g, Vector3(-79.25, 1.12, 11.68), Vector3(-78.65, 1.14, 11.77), "iron")
+	Props.cyl(g, Vector3(-76.9, 0.95, 11.9), 0.04, 0.1, "olive_steel", Vector3(0, 0, 90))
+	Props.block(g, Vector3(-81.3, 1.25, zw + 0.12), Vector3(-76.6, 2.25, zw + 0.15), "board_wood")
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 3361
+	var tx: float = -81.0
+	while tx < -76.8:
+		var ln: float = rng.randf_range(0.18, 0.42)
+		var ty: float = rng.randf_range(1.45, 2.05)
+		if rng.randf() < 0.5:
+			Props.block(g, Vector3(tx - 0.015, ty - ln * 0.5, zw + 0.15), Vector3(tx + 0.015, ty + ln * 0.5, zw + 0.18), "iron")
+		else:
+			Props.block(g, Vector3(tx - 0.02, ty - ln * 0.5, zw + 0.15), Vector3(tx + 0.02, ty + ln * 0.5, zw + 0.18), "beam")
+			Props.block(g, Vector3(tx - 0.05, ty + ln * 0.5 - 0.06, zw + 0.15), Vector3(tx + 0.05, ty + ln * 0.5, zw + 0.19), "steel")
+		tx += rng.randf_range(0.22, 0.38)
+	# the bench lamp's arm and shade (its light is AirfieldLights')
+	Props.strut(g, Vector3(-78.6, 0.9, 11.55), Vector3(-78.6, 1.5, 11.65), 0.025, "iron", true)
+	Props.strut(g, Vector3(-78.6, 1.5, 11.65), Vector3(-78.6, 1.75, 11.95), 0.025, "iron", true)
+	Props.cone(g, Vector3(-78.6, 1.78, 11.95), 0.1, 0.1, "enamel_green")
+	_stove(g, (_solid_row(H1_SOLIDS, "AfH1Stove")[1] as Vector3), xw)
+	# the engine stand behind the jet: a steel cradle with a stripped compressor drum on it
+	var es: Vector3 = _solid_row(H1_SOLIDS, "AfH1EngineStand")[1]
+	for sx: float in [-0.42, 0.42]:
+		for sz: float in [-0.8, 0.8]:
+			Props.block(g, es + Vector3(sx - 0.04, 0, sz - 0.04), es + Vector3(sx + 0.04, 0.55, sz + 0.04), "olive_steel")
+		Props.block(g, es + Vector3(sx - 0.05, 0.5, -0.85), es + Vector3(sx + 0.05, 0.58, 0.85), "olive_steel")
+	Props.cyl(g, es + Vector3(0, 0.88, 0), 0.32, 1.4, "steel", Vector3(90, 0, 0))
+	for rz: float in [-0.55, -0.2, 0.15, 0.5]:
+		Props.cyl(g, es + Vector3(0, 0.88, rz), 0.35, 0.05, "iron", Vector3(90, 0, 0))
+	Props.cone(g, es + Vector3(0, 0.88, 0.85), 0.3, 0.3, "steel", Vector3(90, 0, 0))
+	# the spare engine on a trolley under a tarp, its nozzle showing at the back, ropes over it
+	var se: Vector3 = _solid_row(H1_SOLIDS, "AfH1SpareEngine")[1]
+	Props.block(g, se + Vector3(-0.6, 0.22, -1.5), se + Vector3(0.6, 0.3, 1.5), "olive_steel")
+	for wz: float in [-1.2, 1.2]:
+		for wx: float in [-0.55, 0.55]:
+			Props.cyl(g, se + Vector3(wx, 0.13, wz), 0.13, 0.08, "rubber", Vector3(0, 0, 90))
+	Props.ball(g, se + Vector3(0, 0.78, -0.1), Vector3(1.35, 1.0, 2.9), "canvas")
+	Props.cone(g, se + Vector3(0, 0.72, 1.45), 0.28, 0.3, "steel", Vector3(90, 0, 0))
+	for rz2: float in [-0.9, 0.4]:
+		Props.strut(g, se + Vector3(-0.68, 0.3, rz2), se + Vector3(0, 1.28, rz2), 0.025, "rope", true)
+		Props.strut(g, se + Vector3(0, 1.28, rz2), se + Vector3(0.68, 0.3, rz2), 0.025, "rope", true)
+	# parts crates in the east strip
+	var cr: Vector3 = _solid_row(H1_SOLIDS, "AfH1Crates")[1]
+	Props.crate(g, cr + Vector3(0, 0, -0.55), 0.98, 4.0, "ERSATZTEILE")
+	Props.crate(g, cr + Vector3(0, 0, 0.55), 0.98, -3.0)
+	Props.crate(g, cr + Vector3(0.05, 0.98, -0.4), 0.7, 12.0)
+	# the fuel cart: a drum lying on a two-wheeled cart, a hand pump, the hose snaking across to the wing root
+	var fc: Vector3 = _solid_row(H1_SOLIDS, "AfH1FuelCart")[1]
+	Props.block(g, fc + Vector3(-0.45, 0.32, -0.9), fc + Vector3(0.45, 0.38, 0.9), "olive_steel")
+	for wx2: float in [-0.5, 0.5]:
+		Props.cyl(g, fc + Vector3(wx2, 0.3, 0.2), 0.3, 0.08, "rubber", Vector3(0, 0, 90))
+	Props.strut(g, fc + Vector3(0, 0.38, -0.9), fc + Vector3(0, 0.9, -1.25), 0.04, "olive_steel", true)
+	Props.cyl(g, fc + Vector3(0, 0.68, 0.0), 0.29, 0.9, "olive_drab", Vector3(90, 0, 0))
+	Props.cyl(g, fc + Vector3(0, 1.05, 0.35), 0.06, 0.3, "red_paint")
+	Props.strut(g, fc + Vector3(0, 1.2, 0.35), fc + Vector3(0.25, 1.25, 0.35), 0.02, "iron", true)
+	_hose(g, [fc + Vector3(-0.1, 1.05, 0.45), fc + Vector3(-0.5, 0.05, 0.9), Vector3(-63.4, 0.04, 21.4), Vector3(-65.8, 0.04, 21.0), Vector3(-68.6, 0.04, 20.4)])
+	# the platform behind the port wing: three steps up to a grated deck with a hand rail
+	var pf: Vector3 = _solid_row(H1_SOLIDS, "AfH1Platform")[1]
+	for k: int in 3:
+		var sz0: float = -0.8 + float(k) * 0.3
+		Props.block(g, pf + Vector3(-0.55, 0.0, sz0), pf + Vector3(0.55, 0.35 + float(k) * 0.35, sz0 + 0.3), "steel_grate" if k == 2 else "olive_steel")
+	Props.block(g, pf + Vector3(-0.6, 0.0, 0.1), pf + Vector3(0.6, 1.4, 0.8), "olive_steel")
+	Props.block(g, pf + Vector3(-0.6, 1.4, 0.1), pf + Vector3(0.6, 1.44, 0.8), "steel_grate")
+	for rx: float in [-0.58, 0.58]:
+		Props.strut(g, pf + Vector3(rx, 1.44, 0.12), pf + Vector3(rx, 2.4, 0.12), 0.035, "iron", true)
+		Props.strut(g, pf + Vector3(rx, 2.4, 0.12), pf + Vector3(rx, 0.6, -0.8), 0.035, "iron", true)
+	# the stepladder at the starboard trailing edge (an A-frame)
+	var sl: Vector3 = _solid_row(H1_SOLIDS, "AfH1Stepladder")[1]
+	for sx2: float in [-0.25, 0.25]:
+		Props.strut(g, sl + Vector3(sx2, 0, -0.42), sl + Vector3(sx2, 1.8, 0.0), 0.04, "board_wood")
+		Props.strut(g, sl + Vector3(sx2, 0, 0.42), sl + Vector3(sx2, 1.8, 0.0), 0.04, "board_wood")
+	for k2: int in 5:
+		var ty2: float = 0.3 + float(k2) * 0.3
+		var zf: float = -0.42 + 0.42 * ty2 / 1.8
+		Props.block(g, sl + Vector3(-0.25, ty2 - 0.02, zf - 0.05), sl + Vector3(0.25, ty2 + 0.02, zf + 0.05), "board_wood")
+	# oil stains, the jet's tyre tracks to the door and out onto the apron
+	for os: Array in [[Vector3(-73.6, 0, 18.2), 0.9], [Vector3(-70.4, 0, 18.4), 0.7], [Vector3(-62.6, 0, 20.8), 0.6], [Vector3(-69.4, 0, 15.2), 0.5],
+			[Vector3(-79.0, 0, 12.9), 0.6], [Vector3(-75.2, 0, 27.0), 0.8], [Vector3(-66.0, 0, 25.5), 0.45]]:
+		Props._noshadow(Props.ball(g, (os[0] as Vector3) + Vector3(0, 0.029, 0), Vector3(float(os[1]) * 1.6, 0.004, float(os[1]) * 1.1), "grime"))
+	for tx2: float in [-73.6, -72.0, -70.4]:
+		Props._noshadow(Props.block(g, Vector3(tx2 - 0.13, 0.026, 17.5 if tx2 != -72.0 else 22.0), Vector3(tx2 + 0.13, 0.03, HANGAR_1.end.y - HANGAR_T), "grime"))
+		Props._noshadow(Props.block(g, Vector3(tx2 - 0.1, 0.012, HANGAR_1.end.y - HANGAR_T), Vector3(tx2 + 0.1, 0.018, HANGAR_1.end.y + 5.0), "mud"))
+	# wall charts (lines and shapes, no words): on the west wall and beside the chalkboard
+	_chart(g, Vector3(xw + 0.135, 1.9, 17.2), -90.0, 0.9, 0.65, 0)
+	_chart(g, Vector3(xw + 0.135, 1.85, 18.4), -90.0, 0.6, 0.8, 1)
+	_chart(g, Vector3(-74.7, 1.9, zw + 0.135), 180.0, 0.7, 0.55, 2)
+	for sp: Vector3 in H1_SHADES:
+		_shade(g, sp)
+	_tripod(g, H1_KEY[0], float(H1_KEY[1]))
+	_tripod(g, H1_FILL[0], float(H1_FILL[1]))
+	# the gooseneck lamp over the open front, outside
+	var hz: float = HANGAR_1.end.y
+	Props.strut(g, Vector3(-72.0, 6.2, hz), Vector3(-72.0, 6.25, hz + 0.75), 0.05, "iron", true)
+	Props.cone(g, Vector3(-72.0, 6.08, hz + 0.75), 0.28, 0.18, "enamel_green")
+
+
+## Hangar two's floor: a bench, a cold stove, a rack of spare wing panels under a tarp, a stowed ladder, charts, oil,
+## the shade lamps, the work light's stand, the lamp over the small door.
+static func _dress_h2_floor(g: Node3D) -> void:
+	var zw: float = HANGAR_2.position.y + HANGAR_T
+	var xw: float = HANGAR_2.position.x + HANGAR_T
+	Props.workbench(g, _solid_row(H2_SOLIDS, "AfH2Bench")[1], 180.0, 2.4, 0.7)
+	_stove(g, (_solid_row(H2_SOLIDS, "AfH2Stove")[1] as Vector3), xw)
+	var rk: Vector3 = _solid_row(H2_SOLIDS, "AfH2Rack")[1]
+	for sz: float in [-1.6, 0.0, 1.6]:
+		for sx: float in [-0.7, 0.7]:
+			Props.block(g, rk + Vector3(sx - 0.04, 0, sz - 0.04), rk + Vector3(sx + 0.04, 1.5, sz + 0.04), "beam")
+	Props.ball(g, rk + Vector3(0, 0.95, 0), Vector3(1.5, 1.2, 3.3), "canvas")
+	Props.obox(g, rk + Vector3(0.0, 1.62, -1.3), Vector3(1.2, 0.04, 0.9), "board_wood", Vector3(0, 0, 8))
+	Props.ladder_stowed(g, Vector3(HANGAR_2.end.x - HANGAR_T - 0.12, 1.4, 16.0), 90.0, 4.0, "board_wood")
+	_chart(g, Vector3(xw + 0.135, 1.9, 17.0), -90.0, 0.9, 0.65, 1)
+	_chart(g, Vector3(-117.0, 1.9, zw + 0.135), 180.0, 0.7, 0.55, 0)
+	for os: Array in [[Vector3(-112.0, 0, 15.0), 0.7], [Vector3(-118.5, 0, 13.0), 0.5], [Vector3(-104.0, 0, 24.0), 0.6]]:
+		Props._noshadow(Props.ball(g, (os[0] as Vector3) + Vector3(0, 0.029, 0), Vector3(float(os[1]) * 1.6, 0.004, float(os[1]) * 1.1), "grime"))
+	for sp: Vector3 in H2_SHADES:
+		_shade(g, sp)
+	_tripod(g, H2_WORK[0], float(H2_WORK[1]))
+	var hz: float = HANGAR_2.end.y
+	var dx: float = (H2_DOOR.x + H2_DOOR.y) * 0.5
+	Props.strut(g, Vector3(dx, 2.75, hz + 0.18), Vector3(dx, 2.78, hz + 0.6), 0.04, "iron", true)
+	Props.cone(g, Vector3(dx, 2.66, hz + 0.6), 0.2, 0.14, "enamel_green")
+
+
+# ------------------------------------------------------------------ AirfieldLights (runtime: airfield_lights.gd)
+
+static func _omni(parent: Node3D, nm: String, pos: Vector3, group: String) -> OmniLight3D:
+	var l: OmniLight3D = OmniLight3D.new()
+	l.name = nm
+	l.position = pos
+	l.shadow_enabled = false
+	l.set_meta(&"af_group", group)
+	parent.add_child(l)
+	return l
+
+
+## A spot light at `pos` aimed at `aim` (its -Z down the beam).
+static func _spot(parent: Node3D, nm: String, pos: Vector3, aim: Vector3, group: String, shadow: bool = false) -> SpotLight3D:
+	var l: SpotLight3D = SpotLight3D.new()
+	l.name = nm
+	var d: Vector3 = (aim - pos).normalized()
+	var up: Vector3 = Vector3.UP if absf(d.y) < 0.95 else Vector3.FORWARD
+	l.transform = Transform3D(Basis.looking_at(d, up), pos)
+	l.shadow_enabled = shadow
+	l.set_meta(&"af_group", group)
+	parent.add_child(l)
+	return l
+
+
+static func _glow_ball(parent: Node3D, pos: Vector3, size: Vector3, kind: String) -> MeshInstance3D:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.mesh = Props.unit_sphere()
+	mi.position = pos
+	mi.scale = size
+	mi.material_override = Mats.get_mat("bulb_warm")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta(&"af_glow", kind)
+	parent.add_child(mi)
+	return mi
+
+
+static func _glow_box(parent: Node3D, a: Vector3, b: Vector3, kind: String) -> MeshInstance3D:
+	var mi: MeshInstance3D = Props.block(parent, a, b, "bulb_warm")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta(&"af_glow", kind)
+	return mi
+
+
+## A work light's head on its stand: a housing turned toward the aim with a glowing lens and the spot in front of it.
+static func _work_head(parent: Node3D, nm: String, row: Array, group: String, bulb: String, shadow: bool) -> void:
+	var pos: Vector3 = (row[0] as Vector3) + Vector3(0, float(row[1]), 0)
+	var aim: Vector3 = row[2]
+	var head: Node3D = Node3D.new()
+	head.name = nm + "Head"
+	var d: Vector3 = (aim - pos).normalized()
+	head.transform = Transform3D(Basis.looking_at(d, Vector3.UP), pos)
+	parent.add_child(head)
+	var hb: MeshInstance3D = Props.block(head, Vector3(-0.2, -0.16, -0.05), Vector3(0.2, 0.16, 0.22), "machine_grey")
+	hb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # (the lamp's own spot sits in front of it)
+	Props.block(head, Vector3(-0.22, -0.18, -0.08), Vector3(0.22, 0.18, -0.05), "iron").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_glow_box(head, Vector3(-0.17, -0.13, -0.085), Vector3(0.17, 0.13, -0.075), bulb)
+	_spot(parent, nm, pos + d * 0.2, aim, group, shadow)
+
+
+## The AirfieldLights node (map root / AirfieldLights): every lamp of the hangars, the runway's lamps and approach
+## bars, the beacon, the lit windows, the lanterns by the parts, the parts chalkboard, the hangar's air (FogVolume,
+## browser cards, the motes' box) and a reflection probe over the jet. Numbers: data/gravelight/airfield_lights.json.
+static func build_lights(g: Object) -> void:
+	var root: Node3D = g.get("map_root")
+	var al: Node3D = g.call("_scripted", Node3D.new(), "res://gravelight/world/airfield/airfield_lights.gd", "AirfieldLights", {})
+	root.add_child(al)
+	# ---- hangar one
+	var h1: Node3D = Props.group(al, "Hangar1Lights", Vector3.ZERO)
+	var i: int = 0
+	for sp: Vector3 in H1_SHADES:
+		_omni(h1, "AfH1Shade%d" % i, sp - Vector3(0, 0.08, 0), "h1_shade")
+		_glow_ball(h1, sp + Vector3(0, 0.03, 0), Vector3(0.13, 0.16, 0.13), "h1_bulb")
+		i += 1
+	_work_head(h1, "AfH1WorkKey", H1_KEY, "h1_work_key", "h1_bulb", true)
+	_work_head(h1, "AfH1WorkFill", H1_FILL, "h1_work_fill", "h1_bulb", false)
+	_omni(h1, "AfH1BenchLamp", Vector3(-78.6, 1.68, 11.98), "h1_practical")
+	_glow_ball(h1, Vector3(-78.6, 1.72, 11.95), Vector3(0.07, 0.08, 0.07), "h1_bulb")
+	var zw: float = HANGAR_1.position.y + HANGAR_T
+	_omni(h1, "AfH1BoardLamp", Vector3(-72.0, 2.95, zw + 0.45), "h1_practical")
+	Props.strut(h1, Vector3(-72.0, 2.75, zw + 0.13), Vector3(-72.0, 2.95, zw + 0.42), 0.025, "iron", true)
+	Props.cone(h1, Vector3(-72.0, 3.02, zw + 0.42), 0.13, 0.12, "enamel_green")
+	_glow_ball(h1, Vector3(-72.0, 2.95, zw + 0.42), Vector3(0.07, 0.08, 0.07), "h1_bulb")
+	var st: Vector3 = _solid_row(H1_SOLIDS, "AfH1Stove")[1]
+	_omni(h1, "AfH1StoveGlow", st + Vector3(0.55, 0.5, 0.0), "h1_stove")
+	_glow_box(h1, st + Vector3(0.335, 0.38, -0.1), st + Vector3(0.345, 0.58, 0.1), "stove")
+	_spot(h1, "AfH1Spill", Vector3(-72.0, 5.98, HANGAR_1.end.y + 0.75), Vector3(-72.0, 0.0, HANGAR_1.end.y + 6.0), "h1_spill")
+	_glow_ball(h1, Vector3(-72.0, 6.0, HANGAR_1.end.y + 0.75), Vector3(0.12, 0.12, 0.12), "h1_bulb")
+	_omni(h1, "AfH1Moonwash", Vector3(-72.0, 3.6, HANGAR_1.end.y - 1.8), "h1_moonwash")
+	# the hangar's air: a fog volume for the shafts (Forward+), two crossed cards down the key light's beam (the
+	# browser), the motes' box, and a reflection probe baked once
+	var inner: Rect2 = hangar_inner(HANGAR_1)
+	var fv: FogVolume = FogVolume.new()
+	fv.name = "AfH1Air"
+	fv.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX
+	# (the back two thirds only: a line of sight out of the open front through 16 m of haze turned the trees outside
+	# paler than the sky behind them, which the volumetric fog leaves alone)
+	var fz0: float = inner.position.y + 0.2
+	var fz1: float = inner.position.y + inner.size.y * 0.66
+	fv.size = Vector3(inner.size.x - 0.4, HANGAR_H - 0.4, fz1 - fz0)
+	fv.position = Vector3(inner.get_center().x, (HANGAR_H - 0.4) * 0.5, (fz0 + fz1) * 0.5)
+	fv.set_meta(&"af_fx", "fog")
+	h1.add_child(fv)
+	var kp: Vector3 = (H1_KEY[0] as Vector3) + Vector3(0, float(H1_KEY[1]), 0)
+	var ka: Vector3 = H1_KEY[2]
+	for k: int in 2:
+		var card: MeshInstance3D = MeshInstance3D.new()
+		card.name = "AfH1ShaftCard%d" % k
+		var q: QuadMesh = QuadMesh.new()
+		q.size = Vector2(1.6, kp.distance_to(ka))
+		card.mesh = q
+		var yax: Vector3 = (ka - kp).normalized()
+		var xax: Vector3 = yax.cross(Vector3.UP).normalized().rotated(yax, PI * 0.5 * float(k))
+		card.transform = Transform3D(Basis(xax, yax, xax.cross(yax)), (kp + ka) * 0.5)
+		card.set_meta(&"af_fx", "card")
+		h1.add_child(card)
+	var mb: Node3D = Node3D.new()
+	mb.name = "AfH1MotesBox"
+	mb.position = Vector3(inner.get_center().x, 2.8, inner.get_center().y + 0.5)
+	mb.scale = Vector3(inner.size.x - 3.0, 5.0, inner.size.y - 2.0)
+	mb.set_meta(&"af_fx", "motes")
+	h1.add_child(mb)
+	var rp: ReflectionProbe = ReflectionProbe.new()
+	rp.name = "AfH1Probe"
+	rp.position = Vector3(inner.get_center().x, 3.5, inner.get_center().y)
+	rp.size = Vector3(inner.size.x, HANGAR_H, inner.size.y)
+	rp.origin_offset = Vector3(0, -1.5, 1.0)
+	rp.box_projection = true
+	rp.interior = true
+	rp.update_mode = ReflectionProbe.UPDATE_ONCE
+	rp.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+	h1.add_child(rp)
+	# the parts chalkboard on the north wall behind the jet: a row per part, struck through and ticked once fitted
+	_parts_board(al, Vector3(-72.0, 0.0, zw + 0.14))
+	# ---- hangar two (dark until the generator runs)
+	var h2: Node3D = Props.group(al, "Hangar2Lights", Vector3.ZERO)
+	i = 0
+	for sp2: Vector3 in H2_SHADES:
+		_omni(h2, "AfH2Shade%d" % i, sp2 - Vector3(0, 0.08, 0), "h2_shade")
+		_glow_ball(h2, sp2 + Vector3(0, 0.03, 0), Vector3(0.13, 0.16, 0.13), "h2_bulb")
+		i += 1
+	_work_head(h2, "AfH2Work", H2_WORK, "h2_work", "h2_bulb", false)
+	var dx: float = (H2_DOOR.x + H2_DOOR.y) * 0.5
+	_spot(h2, "AfH2Spill", Vector3(dx, 2.6, HANGAR_2.end.y + 0.6), Vector3(dx, 0.0, HANGAR_2.end.y + 3.5), "h2_spill")
+	_glow_ball(h2, Vector3(dx, 2.62, HANGAR_2.end.y + 0.6), Vector3(0.09, 0.09, 0.09), "h2_bulb")
+	var hum: Node3D = Node3D.new()
+	hum.name = "H2Hum"
+	hum.position = Vector3(HANGAR_2.get_center().x, 5.0, HANGAR_2.get_center().y)
+	al.add_child(hum)
+	# ---- the lit windows: the hangars' clerestories (outer panes), the hut's glazed box
+	var win: Node3D = Props.group(al, "Windows", Vector3.ZERO)
+	for hr: Array in [[HANGAR_1, "h1_window"], [HANGAR_2, "h2_window"]]:
+		var h: Rect2 = hr[0]
+		for wz: float in clerestory_z(h):
+			_glow_box(win, Vector3(h.position.x - 0.02, 4.4, wz - 0.62), Vector3(h.position.x - 0.006, 5.4, wz + 0.62), str(hr[1]))
+			_glow_box(win, Vector3(h.end.x + 0.006, 4.4, wz - 0.62), Vector3(h.end.x + 0.02, 5.4, wz + 0.62), str(hr[1]))
+	var hc: Vector3 = Vector3(HUT.get_center().x, 0, HUT.get_center().y)
+	var gy0: float = HUT_H + 0.75
+	var gy1: float = HUT_H + 1.3
+	_glow_box(win, hc + Vector3(-0.9, gy0, 1.025), hc + Vector3(0.9, gy1, 1.035), "hut_window")
+	_glow_box(win, hc + Vector3(-0.9, gy0, -1.035), hc + Vector3(0.9, gy1, -1.025), "hut_window")
+	_glow_box(win, hc + Vector3(1.025, gy0, -0.9), hc + Vector3(1.035, gy1, 0.9), "hut_window")
+	_glow_box(win, hc + Vector3(-1.035, gy0, -0.9), hc + Vector3(-1.025, gy1, 0.9), "hut_window")
+	# ---- the runway: domes as one MultiMesh per colour (group airfield_glow at runtime), a real light every few
+	var rw: Node3D = Props.group(al, "RunwayLights", Vector3.ZERO)
+	var whites: Array[Vector3] = []
+	var ambers: Array[Vector3] = []
+	for p: Vector3 in edge_lamp_points():
+		if edge_is_amber(p.x):
+			ambers.append(p + Vector3(0, 0.6, 0))
+		else:
+			whites.append(p + Vector3(0, 0.6, 0))
+	var greens: Array[Vector3] = []
+	for p2: Vector3 in bar_points(RUNWAY.end.x + 1.0):
+		greens.append(p2 + Vector3(0, 0.07, 0))
+	var reds: Array[Vector3] = []
+	for p3: Vector3 in bar_points(END_X):
+		reds.append(p3 + Vector3(0, 0.07, 0))
+	_domes(rw, "EdgeWhite", whites, "edge_white", 0.13)
+	_domes(rw, "EdgeAmber", ambers, "edge_amber", 0.13)
+	_domes(rw, "ThresholdGreen", greens, "threshold_green", 0.12)
+	_domes(rw, "EndRed", reds, "end_red", 0.12)
+	_domes(rw, "Approach", approach_points(), "approach_white", 0.15)
+	_domes(rw, "ApproachBar", approach_bar_points(), "approach_amber", 0.15)
+	i = 0
+	for ex: float in [-125.0, -95.0]:
+		for ez: float in [RUNWAY.position.y - 0.9, RUNWAY.end.y + 0.9]:
+			_omni(rw, "AfRunwayEdge%d" % i, Vector3(ex, 0.75, ez), "runway_edge")
+			i += 1
+	i = 0
+	for ex2: float in [RUNWAY.position.x + 5.0, RUNWAY.end.x - 5.0]:
+		for ez2: float in [RUNWAY.position.y - 0.9, RUNWAY.end.y + 0.9]:
+			_omni(rw, "AfRunwayEnd%d" % i, Vector3(ex2, 0.75, ez2), "runway_end")
+			i += 1
+	_omni(rw, "AfApproachNear", Vector3(-46.0, 0.9, RUNWAY.get_center().y), "approach")
+	_omni(rw, "AfApproachBar", Vector3(APPROACH_BAR_X, 0.9, RUNWAY.get_center().y), "approach")
+	# ---- the beacon on the hut's glazed box (turned by AirfieldLights)
+	var bp: Node3D = Node3D.new()
+	bp.name = "BeaconPivot"
+	bp.position = BEACON
+	al.add_child(bp)
+	Props.cyl(bp, Vector3(0, -0.05, 0), 0.2, 0.3, "iron")
+	Props.cyl(bp, Vector3(0, 0.14, 0), 0.22, 0.04, "iron")
+	_glow_box(bp, Vector3(-0.12, -0.13, -0.215), Vector3(0.12, 0.07, -0.2), "beacon_lens")
+	_glow_box(bp, Vector3(-0.12, -0.13, 0.2), Vector3(0.12, 0.07, 0.215), "beacon_lens")
+	_spot(bp, "AfBeacon", Vector3(0, -0.03, -0.25), Vector3(0, -0.03 + tan(deg_to_rad(-3.0)) * 10.0, -10.25), "beacon")
+	# ---- a lantern by each part's spot (goes out once the part is taken)
+	for ps: Array in PART_SPOTS:
+		var pid: StringName = ps[0]
+		var lp: Node3D = Props.group(al, "PartLamp_" + String(pid), (ps[1] as Vector3) + (PART_LAMPS.get(pid, Vector3(1, 0, 0)) as Vector3))
+		lp.set_meta(&"af_part", String(pid))
+		Props.cyl(lp, Vector3(0, 0.03, 0), 0.09, 0.06, "iron")
+		_glow_box(lp, Vector3(-0.06, 0.06, -0.06), Vector3(0.06, 0.24, 0.06), "part_glint")
+		for cx: float in [-0.065, 0.065]:
+			Props.block(lp, Vector3(cx - 0.008, 0.06, -0.07), Vector3(cx + 0.008, 0.25, 0.07), "iron")
+		Props.cone(lp, Vector3(0, 0.29, 0), 0.09, 0.08, "iron")
+		Props.strut(lp, Vector3(-0.06, 0.33, 0), Vector3(0.06, 0.33, 0), 0.012, "iron", true)
+		_omni(lp, "AfPartLamp", Vector3(0, 0.3, 0), "part_lamp")
+	var lights: Array[Node] = al.find_children("*", "Light3D", true, false)
+	print("airfield lights: %d lights (%d shadowed)" % [lights.size(), lights.filter(func(n: Node) -> bool: return (n as Light3D).shadow_enabled).size()])
+
+
+## One MultiMeshInstance3D of small domes at `pts` (a glow kind).
+static func _domes(parent: Node3D, nm: String, pts: Array, kind: String, r: float) -> void:
+	var mm: MultiMesh = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var sm: SphereMesh = SphereMesh.new()
+	sm.radius = r
+	sm.height = r * 1.5
+	sm.radial_segments = 10
+	sm.rings = 5
+	mm.mesh = sm
+	# a BakedMultiMesh (T-125): a --script run's rendering server keeps no instance buffer, so the node keeps the
+	# transforms itself and fills the MultiMesh when it is ready
+	var mmi: MultiMeshInstance3D = Props.BAKED_MM.new()
+	var xfs: Array[Transform3D] = []
+	for p: Vector3 in pts:
+		xfs.append(Transform3D(Basis.IDENTITY, p))
+	mmi.set("transforms", xfs)
+	mm.instance_count = xfs.size()
+	mmi.name = nm
+	mmi.multimesh = mm
+	mmi.material_override = Mats.get_mat("frosted")
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.set_meta(&"af_glow", kind)
+	parent.add_child(mmi)
+
+
+## The parts chalkboard: a slate in a frame facing +Z (the room), a title and a row per part in chalk; per part a
+## "Strike_<id>" line and a "Tick_<id>" check that AirfieldLights shows once the part is fitted; a chalk sketch of
+## the flying wing beside the list.
+static func _parts_board(al: Node3D, pos: Vector3) -> void:
+	var b: Node3D = Props.group(al, "PartsBoard", pos)
+	Props.block(b, Vector3(-1.4, 0.95, 0.0), Vector3(1.4, 2.6, 0.05), "beam")
+	Props._noshadow(Props.block(b, Vector3(-1.3, 1.05, 0.05), Vector3(1.3, 2.5, 0.06), "black_paint"))
+	Props.block(b, Vector3(-1.3, 0.98, 0.05), Vector3(1.3, 1.02, 0.14), "beam")
+	Props._noshadow(Props.block(b, Vector3(0.6, 1.025, 0.08), Vector3(0.7, 1.05, 0.1), "cream"))   # a stub of chalk in the tray
+	var title: Label3D = _chalk(b, "FEHLTEILE", Vector3(-1.15, 2.33, 0.066), 44)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var y: float = 2.08
+	for ps: Array in PART_SPOTS:
+		var pid: String = String(ps[0])
+		var txt: String = str(ps[4]).split(" - ")[0]
+		var l: Label3D = _chalk(b, txt, Vector3(-1.1, y, 0.066), 36)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		l.name = "Row_" + pid
+		var strike: MeshInstance3D = Props._noshadow(Props.block(b, Vector3(-1.13, y - 0.006, 0.068), Vector3(-1.13 + 0.074 * float(txt.length()) + 0.04, y + 0.008, 0.07), "cream"))
+		strike.name = "Strike_" + pid
+		var tick: Node3D = Props.group(b, "Tick_" + pid, Vector3(0.12, y, 0.068))
+		Props._noshadow(Props.strut(tick, Vector3(-0.06, 0.0, 0), Vector3(0.0, -0.07, 0), 0.016, "cream"))
+		Props._noshadow(Props.strut(tick, Vector3(0.0, -0.07, 0), Vector3(0.13, 0.09, 0), 0.016, "cream"))
+		y -= 0.21
+	# the sketch: a flying wing seen from above (a chevron with a W trailing edge)
+	var c: Vector3 = Vector3(0.82, 1.8, 0.067)
+	var pts: Array = [Vector3(0, 0.32, 0), Vector3(0.42, -0.08, 0), Vector3(0.36, -0.17, 0), Vector3(0.12, -0.1, 0), Vector3(0, -0.22, 0),
+		Vector3(-0.12, -0.1, 0), Vector3(-0.36, -0.17, 0), Vector3(-0.42, -0.08, 0), Vector3(0, 0.32, 0)]
+	for k: int in pts.size() - 1:
+		Props._noshadow(Props.strut(b, c + (pts[k] as Vector3), c + (pts[k + 1] as Vector3), 0.012, "cream"))
+
+
+static func _chalk(parent: Node3D, txt: String, pos: Vector3, size_px: int) -> Label3D:
+	var l: Label3D = Label3D.new()
+	l.text = txt
+	l.font_size = size_px
+	l.pixel_size = 0.0036
+	l.modulate = Color(0.92, 0.9, 0.84, 0.9)
+	l.position = pos
+	SurfaceText.apply(l, SurfaceText.CHALK)
+	parent.add_child(l)
+	return l

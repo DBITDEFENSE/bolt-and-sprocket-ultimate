@@ -17,6 +17,10 @@ uniform float noise_scale = 0.05;
 // T-093: the library's boulder albedo breaks up the rock faces and the ridges' scree (sampled in world space, big)
 uniform sampler2D rock_tex : source_color, filter_linear_mipmap, repeat_enable, hint_default_white;
 uniform float rock_tex_scale = 0.045;
+// T-334: from the air (FlightView) the ridges' dark woods and scoured faces made a black ring round the map that the
+// ground only ever sees edge-on: in flight the woods thin and the snow reaches further down the faces (1 / 0 = as built)
+uniform float wood_mul = 1.0;
+uniform float snow_bias = 0.0;
 
 varying vec3 wpos;
 varying vec3 wnrm;
@@ -50,9 +54,9 @@ void fragment() {
 	vec3 c;
 	if (ridge > 0.5) {
 		// ridges: snowfields high up, scoured rock on the steep faces, dark woods on the nearer band
-		float cover = clamp(COLOR.r + (n - 0.5) * 0.5, 0.0, 1.0);
-		c = mix(rock_c * (0.7 + 0.6 * n), snow * 0.62, smoothstep(0.35, 0.6, cover) * (1.0 - steep * 0.8));
-		c = mix(c, wood_floor * (0.8 + 0.4 * n), COLOR.b * smoothstep(0.3, 0.7, fbm(wpos.xz * 0.11 + 3.0)) * 0.75);
+		float cover = clamp(COLOR.r + (n - 0.5) * 0.5 + snow_bias, 0.0, 1.0);
+		c = mix(rock_c * (0.7 + 0.6 * n), snow * mix(0.62, 0.85, snow_bias), smoothstep(0.35, 0.6, cover) * (1.0 - steep * mix(0.8, 0.35, snow_bias)));
+		c = mix(c, wood_floor * (0.8 + 0.4 * n), COLOR.b * smoothstep(0.3, 0.7, fbm(wpos.xz * 0.11 + 3.0)) * 0.75 * wood_mul);
 	} else {
 		c = mix(snow, rock_c, steep * 0.5);
 		c = mix(c, wood_floor, COLOR.b * 0.65);
