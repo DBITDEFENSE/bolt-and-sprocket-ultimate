@@ -100,7 +100,20 @@ static func config_for(map_id: String) -> Dictionary:
 			out[k] = (out[k] as Dictionary).merged(own[k] as Dictionary, true)   # T-337: a map's night keys over the defaults'
 		else:
 			out[k] = own[k]
+	if nights_off():
+		out.erase("night")   # T-337: `-- --nights=off` plays the authored night (the BEFORE frames, an A/B)
 	return out
+
+
+static var _nights_off: int = -1
+
+
+## T-337: `--nights=off` among the user args (after `--`): the night table is not applied (the night as it was
+## before UPDATE 23 section 7); with `--gl=night_visibility=off` on a capture that is the old look exactly.
+static func nights_off() -> bool:
+	if _nights_off < 0:
+		_nights_off = 1 if OS.get_cmdline_user_args().has("--nights=off") else 0
+	return _nights_off == 1
 
 
 ## T-337: is `map_id` named in the file's `maps` (the maps the day and the night table know)?
@@ -129,7 +142,12 @@ static func night_air(prop: String, v: Variant, n: Dictionary, inside: float = 0
 		"ambient_light_energy":
 			return maxf(float(v) * float(n.get("ambient_scale", 1.0)), tiered(n, "ambient_floor", 0.0, inside, below))
 		"ambient_light_color":
-			return (v as Color).lerp(col(n.get("ambient_tint", "#384566"), v as Color), clampf(float(n.get("ambient_tint_amount", 0.0)), 0.0, 1.0))
+			# the tint and its amount in the same three tiers (a cellar has no moon: its fill may be a neutral one)
+			var t_out: Color = col(n.get("ambient_tint", "#384566"), v as Color)
+			var t_in: Color = col(n.get("ambient_tint_indoor", n.get("ambient_tint", "#384566")), t_out)
+			var t_lo: Color = col(n.get("ambient_tint_below", n.get("ambient_tint_indoor", n.get("ambient_tint", "#384566"))), t_in)
+			var tint: Color = t_out.lerp(t_in, clampf(inside, 0.0, 1.0)).lerp(t_lo, clampf(below, 0.0, 1.0))
+			return (v as Color).lerp(tint, clampf(tiered(n, "ambient_tint_amount", 0.0, inside, below), 0.0, 1.0))
 		"tonemap_exposure":
 			return float(v) * tiered(n, "exposure_scale", 1.0, inside, below)
 		"fog_light_color":
@@ -505,7 +523,7 @@ func _apply_air() -> void:
 	var k: float = day * air_share(indoor, depth, cfg)
 	# T-337: the night value is the authored one lifted by the night table (air_value / night_air)
 	var ins: float = maxf(indoor, depth)   # under a roof or below ground: the night table's indoor tier, then the cellar's
-	_put("ambient_light_color", air_value("ambient_light_color", _base("ambient_light_color"), k, cfg))
+	_put("ambient_light_color", air_value("ambient_light_color", _base("ambient_light_color"), k, cfg, 1.0, 1.0, ins, cellar))
 	_put("ambient_light_energy", air_value("ambient_light_energy", _base("ambient_light_energy"), k, cfg, _amb_mult, _expo_mult, ins, cellar))
 	_put("tonemap_exposure", air_value("tonemap_exposure", _base("tonemap_exposure"), k, cfg, _amb_mult, _expo_mult, ins, cellar))
 	_put("fog_light_color", _fog_at(night_air("fog_light_color", _base("fog_light_color"), cfg.get("night", {})) as Color, k))
