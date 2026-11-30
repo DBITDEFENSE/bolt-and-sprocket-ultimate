@@ -18339,7 +18339,6 @@
         }
       ]
     },
-<<<<<<< HEAD
     "u23_flight": {
       "_doc": "T-334 (UPDATE 23 section 4): the flight route of gravelight/tools_src/flight_capture.gd (not tools_src/capture.gd): the Ho 229 frozen at each point (JetFlight.manual), shot from the chase and the cockpit camera, with the census of what the map hides there. pos is the jet (world metres, y over the ground's zero), heading a compass bearing (0 = north / -Z, 90 = east), pitch + nose up, bank + right wing down, degrees; speed m/s (the chase camera's FOV).",
       "map": "res://gravelight/maps/map00_crossroads/map00.tscn",
@@ -18609,7 +18608,9 @@
           "bank": 0.0,
           "speed": 85.0,
           "note": "low (90 m) far out south-west, looking in over the country"
-=======
+        }
+      ]
+    },
     "u23_nights": {
       "_doc": "T-337 (UPDATE 23 section 7, nights you can play in): fixed night views (DayCycle.hold_hour 0) on every map with a day, the HUD off; each exterior twice, the second with one standing zombie 20 m out in the open (`_z20`, the readability check); the Inn's taproom and Map 0's cellar before the power, an unpowered interior on Kaltenbrunn and Totenhafen, and Map 0's front at 05:30 / 06:30 / 17:30 / 18:30 for the dusk / dawn check. tools/capture.sh-style GPU run: --set=u23_nights --label=<before|after> --preset=high; tools/luma_table.py makes the table (docs/u23/t337_nights.md).",
       "map": "res://gravelight/maps/map00_crossroads/map00.tscn",
@@ -19020,7 +19021,6 @@
           ],
           "walk_s": 0.6,
           "snap": true
->>>>>>> u23-7-nights
         }
       ]
     },
