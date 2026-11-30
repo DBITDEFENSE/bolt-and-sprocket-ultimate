@@ -39,8 +39,8 @@ def hexc(s):
     return np.array([int(s[i:i + 2], 16) / 255.0 for i in (0, 2, 4)], dtype=np.float32)
 
 
-DARK = hexc("4a523f")      # the splinter's dark grey-green
-LIGHT = hexc("646b51")     # its lighter tone
+DARK = hexc("3f4636")      # the splinter's dark grey-green
+LIGHT = hexc("5a614a")     # its lighter tone
 UNDER = hexc("8b989f")     # light blue-grey below
 PRIMER = hexc("86573a")    # red-brown primer on replaced panels
 PLY = hexc("9c7c54")       # bare plywood
@@ -300,8 +300,9 @@ def skin_half(upper):
 
     # ---- leading-edge wear: chips to bare metal (centre) or plywood (outer)
     chipn = value_noise((H, W), 10, seed + 9, 3)
-    wear = smooth(0.12, 0.0, d_le) * 0.85 + smooth(0.06, 0.0, d_te) * 0.3
-    chip = (chipn > 0.78 - wear * 0.5).astype(np.float32) * np.clip(wear * 2.0, 0, 1)
+    wear = smooth(0.07, 0.0, d_le) * 0.8 + smooth(0.04, 0.0, d_te) * 0.25
+    wear *= 0.55 + 0.45 * smooth(0.35, 0.75, big)     # worn in places, not along the whole edge
+    chip = (chipn > 0.84 - wear * 0.35).astype(np.float32) * np.clip(wear * 2.0, 0, 1)
     chip = blur(chip, 0.5)
     under_col = np.where(metal[..., None], METAL[None, None, :], PLY[None, None, :])
     base = base * (1 - chip[..., None]) + under_col * chip[..., None]

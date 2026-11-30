@@ -157,6 +157,7 @@ func _studio_lights() -> void:
 	_env_day.background_mode = Environment.BG_COLOR
 	_env_day.background_color = DayCycle.col(c.get("background_day", [0.3, 0.45, 0.72]))
 	_env_day.volumetric_fog_enabled = false
+	_env_day.fog_enabled = false   # (the map's fog is tuned for its night: by day it greys the model out at 16 m)
 	_sun.light_color = DayCycle.col(c.get("sun_color", "#fff1dc"))
 	_sun.light_energy = float(c.get("sun_energy", 1.3))
 	_sun.rotation_degrees = Vector3(-float(c.get("noon_elevation", 30.0)), -35.0, 0.0)
@@ -208,6 +209,8 @@ func _studio_set() -> void:
 	_jet = Ho229Airframe.new()
 	_studio.add_child(_jet)
 	_model = (_jet as Ho229Airframe).model_root()
+	if _model != null and "frozen" in _model:
+		_model.set("frozen", true)   # the shots step the easing themselves
 	await get_tree().create_timer(0.5).timeout
 	if _day and _want("state_stripped"):
 		_light(true)
@@ -291,6 +294,8 @@ func _studio_set() -> void:
 	_jet = fm
 	_model = fm
 	fm.position = Vector3(0.0, 5.0, 0.0)
+	if "frozen" in fm:
+		fm.set("frozen", true)
 	_state(&"flying")
 	_pose({"gear": 0.0, "flaps": 0.0, "canopy": 0.0, "spool_l": 0.85, "spool_r": 0.85, "speed": 80.0, "on_ground": false})
 	await get_tree().create_timer(0.6).timeout
@@ -307,6 +312,7 @@ func _studio_set() -> void:
 		_light(true)
 	if _want("flight_fx"):
 		if _has("set_pose"):
+			fm.set("frozen", false)
 			_pose({"spool_l": 1.0, "spool_r": 1.0, "vapour": 1.0, "g": 6.0}, false)
 			await get_tree().create_timer(1.4).timeout
 			_look(Vector3(6.0, 7.0, 13.0), Vector3(0.0, 5.0, 1.0), 55.0)
@@ -330,6 +336,8 @@ func _studio_set() -> void:
 			await _shoot("studio_fx_start_smoke_day")
 		else:
 			print("[ho229_shots] skip flight_fx: no Ho229Model")
+	if _model != null and "frozen" in _model:
+		_model.set("frozen", false)
 	if _want("flight_cockpit"):
 		_pose({"spool_l": 0.9, "spool_r": 0.9}, false)
 		await _cockpit_shots("flying")
@@ -396,7 +404,7 @@ func _cockpit_shots(tag: String) -> void:
 		_light(true)
 		if _has("set_pose"):
 			_pose({"pitch": 1.0, "roll": -1.0}, true)
-			_look(eye, eye + Vector3(0, -3.0, -6.0), 75.0)
+			_look(eye + Vector3(0.12, 0.0, 0.1), eye + Vector3(0.0, -3.4, -1.6), 75.0)
 			await _shoot("studio_cockpit_stick_pulled_left")
 			_pose({"pitch": 0.0, "roll": 0.0}, true)
 		_look(eye + Vector3(0.0, 0.02, 0.0), eye + Vector3(0, -2.4, -3.0), 60.0)
@@ -525,6 +533,23 @@ func _map_set() -> void:
 			_cam.look_at_from_position(xf * (v[1] as Vector3), xf * (v[2] as Vector3), Vector3.UP)
 			_cam.make_current()
 			await _shoot(nm, 1.0)
+	# hangar one's lamps are §6's (u23-6-hangars): a capture-only work light so the jet itself can be judged at night
+	if _night and _want("map_hangar1_lamp"):
+		if dc != null:
+			dc.hold_hour(0.0)
+		var lamp: OmniLight3D = OmniLight3D.new()
+		lamp.light_color = Color(1.0, 0.8, 0.55)
+		lamp.light_energy = 4.0
+		lamp.omni_range = 16.0
+		lamp.shadow_enabled = true
+		map.add_child(lamp)
+		lamp.global_position = xf * Vector3(-3.5, 5.0, -5.5)
+		await get_tree().create_timer(1.5).timeout
+		for v2: Array in views:
+			_cam.fov = float(v2[3])
+			_cam.look_at_from_position(xf * (v2[1] as Vector3), xf * (v2[2] as Vector3), Vector3.UP)
+			_cam.make_current()
+			await _shoot("map_hangar1_lamp_%s_night" % v2[0], 1.0)
 	map.queue_free()
 	await get_tree().process_frame
 

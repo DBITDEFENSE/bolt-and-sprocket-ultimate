@@ -122,7 +122,7 @@
   "Airbrake_L": 96,
   "Airbrake_R": 96,
   "Airframe": 9722,
-  "Airframe_LOD1": 1040,
+  "Airframe_LOD1": 1280,
   "Airframe_LOD2": 192,
   "Ball_slip": 64,
   "Break_R_stub": 224,
@@ -190,7 +190,7 @@
  "tris": {
   "jacks": 840,
   "lod0": 30234,
-  "lod1": 2362,
+  "lod1": 2602,
   "lod2": 620
  }
 }

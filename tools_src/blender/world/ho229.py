@@ -56,6 +56,8 @@ COVE = W.paint("2b2d29")      # the dark slots behind the control surfaces
 WELL = W.paint("5f6a6e")      # the wheel wells (the underside's colour, dirtier)
 INTERIOR = W.paint("3a3c39")  # the cockpit's dark grey
 FRAME = W.paint("4a523f")     # the canopy frame (the top colour)
+COWL_TOP = W.paint("55604a")
+COWL_UNDER = W.paint("8b989f")
 STEEL = "mats_steel"
 DARK = "mats_char"
 CHROME = "mats_chrome_worn"
@@ -607,15 +609,15 @@ def hinge_axis(h0, h1, aft_up=True):
 
 # ================================================================== pieces of the airframe
 
-def intake_cowl(node, s):
+def intake_cowl(node, s, level=0):
     """The intake's short cowl ahead of the leading edge (skin paint) and its dark duct closed by a back wall."""
     x = s * S.ENGINE_X
     y = S.mid_y(x) - 0.05
     zl = S.le_z(x) - 0.16
-    prof = [(0.39, 0.0), (0.41, 0.08), (0.43, 0.22), (0.45, 0.5)]
+    prof = [(0.39, 0.0), (0.41, 0.08), (0.43, 0.22), (0.45, 0.5)] if level == 0 else [(0.39, 0.0), (0.45, 0.5)]
     tmp = bmesh.new()
     rings = []
-    segs = 28
+    segs = 28 if level == 0 else 12
     for (r, d) in prof:
         ring = []
         for k in range(segs):
@@ -626,25 +628,35 @@ def intake_cowl(node, s):
         for k in range(segs):
             k1 = (k + 1) % segs
             tmp.faces.new((rings[i][k], rings[i][k1], rings[i + 1][k1], rings[i + 1][k]))
-    bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
-    ls = tmp.faces.layers.int.new("side")
-    tmp.faces.layers.int.new("dark")
-    for f in tmp.faces:
-        f[ls] = 1 if f.calc_center_median().y > y else 2
-    node.add_skin(tmp)
+    tmp.normal_update()
+    for f in tmp.faces:      # outward from the intake's axis
+        c = f.calc_center_median()
+        if f.normal.dot(Vector((c.x - x, c.y - y, 0.0))) < 0:
+            f.normal_flip()
+    # (plain paint: the atlas's planform projection would smear down the cowl's sides) the top colour above, the
+    # underside's below
+    lo = bmesh.new()
+    lo_faces = [f for f in tmp.faces if f.calc_center_median().y <= y]
+    nb = extract(tmp, lo_faces) if lo_faces else None
+    node.add(tmp, COWL_TOP, True)
+    if nb is not None:
+        node.add(nb, COWL_UNDER, True)
+    lo.free()
+    if level == 1:
+        return
     # the duct's dark lining and its back wall (what you see down the intake with the engine out)
     W.cyl(node, (x, y, zl + 0.32), 0.335, 0.64, DARK, axis="z", segs=24, caps=False)
     W.cyl(node, (x, y, zl + 0.66), 0.34, 0.02, DARK, axis="z", segs=24)
 
 
-def blister(node, s, upper):
+def blister(node, s, upper, level=0):
     """The fairing over a turbojet's casing toward the trailing edge, on the top (upper) or the underside."""
     x = s * S.ENGINE_X
     y = S.mid_y(x) - 0.05
     z0 = 0.6 if upper else 1.0
     z1 = S.te_z(x) - 0.02
-    nz = 9
-    segs = 14
+    nz = 9 if level == 0 else 4
+    segs = 14 if level == 0 else 6
     tmp = bmesh.new()
     rings = []
     for i in range(nz + 1):
@@ -847,7 +859,7 @@ def cockpit(air):
     bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
     ck.add(tmp, BLACK, False)
     top = panel_point(0.0, h1, 0.0)
-    W.box(ck, (-0.38, top.y - 0.005, top.z - 0.17), (0.38, top.y + 0.045, top.z + 0.035), LEATHER, 0.02)
+    W.box(ck, (-0.38, top.y - 0.005, top.z - 0.17), (0.38, top.y + 0.045, top.z + 0.035), "lib_leather__3b3129", 0.02)
     for (nm, cell, x, du, R, needles) in DIAL_LAYOUT:
         c = panel_point(x, du, 0.002)
         disc_uv(ck, c, R, cell)
@@ -946,7 +958,7 @@ def canopy(level, node):
     for zf in (-0.62, 0.35):
         xm = math.sqrt(max(0.0, 1.0 - zf * zf))
         hoop = [canopy_dome_pt(xm * u, zf, 0.008) for u in [-1.0 + 2.0 * k / 16 for k in range(17)]]
-        W.tube(node, hoop, 0.018, FRAME, segs=6, caps=True)
+        W.tube(node, hoop, 0.014, FRAME, segs=6, caps=True)
     spine = [canopy_dome_pt(0.0, zf, 0.008) for zf in [0.35 + 0.65 * k / 6 for k in range(7)]]
     W.tube(node, spine, 0.016, FRAME, segs=6, caps=True)
     # the handle and the hinge lugs at the back
@@ -1169,6 +1181,11 @@ def lod_skin(air, outer_nodes, level):
     bm, outer, _ = skin_build(level)
     n = Node("Airframe_LOD%d" % level, parent=air)
     n.add_skin(bm)
+    if level == 1:
+        for s in (-1.0, 1.0):
+            intake_cowl(n, s, 1)
+            blister(n, s, True, 1)
+            blister(n, s, False, 1)
     for s, ob in outer.items():
         on = Node("WingOuter_%s_LOD%d" % ("R" if s > 0 else "L", level), parent=outer_nodes[s])
         on.add_skin(ob)

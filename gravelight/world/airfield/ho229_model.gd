@@ -44,13 +44,15 @@ const DEFAULT_CFG: Dictionary = {
 	"lod": {"lod1_m": 70.0, "lod2_m": 260.0, "margin_m": 12.0, "cockpit_m": 30.0},
 	"gauges": {"ias_max_kmh": 1000.0, "ias_deg": [-160.0, 160.0], "alt_m_per_turn": 1000.0, "alt_km_per_turn": 10000.0,
 		"turn_deg": 40.0, "slip_deg": 26.0, "fuel_deg": [-120.0, 120.0], "rpm_deg": [-150.0, 150.0], "rpm_scale": 0.9},
-	"parked": {"snow": 0.35, "canopy": 1.0},
+	"parked": {"snow": 0.2, "canopy": 1.0},
 	"fx": {"haze_from": 0.3, "flame_from": 0.86, "start_smoke_s": 3.0, "dust_speed": 4.0, "vapour_from": 0.05},
 	"wreck": {"drop": 0.95, "pitch_deg": -5.0, "roll_deg": 6.0, "tip_offset": [2.6, -1.62, 3.6], "tip_rot_deg": [0.0, 34.0, -8.0],
 		"fire_s": 40.0, "elevon_deg": [14.0, -20.0, 9.0, -6.0]},
 }
 
 var cfg: Dictionary = {}
+## Captures and tests: the frame's own easing stops (advance() still steps it).
+var frozen: bool = false
 var state: StringName = &"flying"
 var snow: float = 0.0
 ## Current (eased) and target pose values; raw values (speed, spools, vapour, on_ground, dmg) live in _raw.
@@ -68,6 +70,7 @@ var _fan_rot: Vector2 = Vector2.ZERO
 var _start_t: Vector2 = Vector2(-1.0, -1.0)   # the start smoke's remaining seconds per engine
 var _prev_spool: Vector2 = Vector2.ZERO
 var _wreck_t: float = 0.0
+var _tilt: Transform3D = Transform3D.IDENTITY
 var _forced_lod: int = -1
 var _overlay_snow: ShaderMaterial
 var _overlay_char: ShaderMaterial
@@ -205,6 +208,7 @@ func set_snow(amount: float) -> void:
 		_overlay_snow = _overlay(SNOW_SHADER)
 	if _overlay_snow != null:
 		_overlay_snow.set_shader_parameter(&"amount", snow)
+		_overlay_snow.set_shader_parameter(&"origin", _origin())
 	if state == &"wreck":
 		return
 	var air: Node = _n.get("Airframe")
@@ -254,7 +258,8 @@ func advance(dt: float) -> void:
 
 
 func _process(delta: float) -> void:
-	advance(delta)
+	if not frozen:
+		advance(delta)
 
 
 ## The eased value of a pose key (tests).
@@ -457,6 +462,7 @@ func _wreck_pose(on: bool) -> void:
 		var piv: Vector3 = Vector3(0.0, 1.4, 0.0)
 		var b: Basis = Basis.from_euler(Vector3(deg_to_rad(float(w["pitch_deg"])), 0.0, deg_to_rad(float(w["roll_deg"]))))
 		tilt = Transform3D(Basis.IDENTITY, Vector3(0.0, -float(w["drop"]), 0.0)) * Transform3D(Basis.IDENTITY, piv) * Transform3D(b, Vector3.ZERO) * Transform3D(Basis.IDENTITY, -piv)
+	_tilt = tilt
 	for nm: String in ["Airframe", "engine_l", "engine_r", "canopy"]:
 		var n: Node3D = _n.get(nm)
 		if n != null:
@@ -486,6 +492,7 @@ func _wreck_pose(on: bool) -> void:
 			_rot(SURFACES[i], deg_to_rad(float(ed[i % ed.size()])))
 		if _overlay_char == null:
 			_overlay_char = _overlay(CHAR_SHADER)
+		_overlay_char.set_shader_parameter(&"origin", _origin())
 	for mi: MeshInstance3D in WorldArt.meshes(self):
 		if on:
 			mi.material_overlay = _overlay_char
@@ -550,13 +557,26 @@ func _effects(dt: float) -> bool:
 	if state == &"wreck":
 		_wreck_t += dt
 		var burning: bool = _wreck_t < float((cfg["wreck"] as Dictionary).get("fire_s", 40.0))
-		_emit("WreckFire", "", "fire_big", burning, 1.0, Vector3(0.6, 1.0, 0.2))
-		_emit("WreckFire2", "", "fire", burning, 1.0, Vector3(4.8, 1.2, 1.4))
-		_emit("WreckSmoke", "", "smoke_column", true, 1.0 if burning else 0.5, Vector3(0.5, 1.6, 0.4))
+		_emit("WreckFire", "", "fire_big", burning, 1.0, _tilt * Vector3(0.6, 1.9, 0.6))
+		_emit("WreckFire2", "", "fire", burning, 1.0, _tilt * Vector3(5.45, 1.75, 1.1))
+		_emit("WreckSmoke", "", "smoke_column", true, 1.0 if burning else 0.5, _tilt * Vector3(0.5, 2.4, 0.8))
 		if _overlay_char != null:
 			_overlay_char.set_shader_parameter(&"ember", 1.0 if burning else 0.25)
 		any = true
 	return any
+
+
+## Where the model stands (the overlays' noise is laid out from here: small numbers, no precision blocks).
+func _origin() -> Vector3:
+	return global_position if is_inside_tree() else position
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_ENTER_TREE and _ready_done:
+		if _overlay_snow != null:
+			_overlay_snow.set_shader_parameter(&"origin", _origin())
+		if _overlay_char != null:
+			_overlay_char.set_shader_parameter(&"origin", _origin())
 
 
 func _fx_off(names: Array) -> void:
@@ -596,7 +616,7 @@ const KINDS: Dictionary = {
 	"fire_big": [Color(1.0, 0.45, 0.12, 0.9), 1.6, 0.9, 2.2, 2.5, 30.0, 70, true, true, 0.6],
 	"smoke_column": [Color(0.1, 0.095, 0.09, 0.6), 2.4, 7.0, 2.6, 1.4, 14.0, 70, false, true, 3.5],
 	"leak": [Color(0.85, 0.88, 0.9, 0.28), 0.35, 1.4, 0.6, 0.0, 6.0, 50, false, true, 4.0],
-	"vapour": [Color(0.95, 0.97, 1.0, 0.45), 0.4, 0.7, 0.3, 0.0, 4.0, 80, false, true, 2.5],
+	"vapour": [Color(0.95, 0.97, 1.0, 0.4), 0.22, 0.6, 7.0, 0.0, 2.0, 120, false, true, 2.2],
 	"dust": [Color(0.6, 0.56, 0.5, 0.45), 0.8, 1.4, 1.8, -0.5, 60.0, 30, false, true, 2.2],
 }
 
@@ -612,6 +632,8 @@ func _particles(kind: String) -> GPUParticles3D:
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var pm: ParticleProcessMaterial = ParticleProcessMaterial.new()
 	pm.direction = Vector3(0, 0.3, 1).normalized() if kind in ["start", "smoke", "smoke_dark", "fire", "leak"] else Vector3.UP
+	if kind == "vapour":
+		pm.direction = Vector3.BACK   # (aft: a streak even before the jet's own speed stretches it)
 	if kind == "dust":
 		pm.direction = Vector3(0, 0.5, 1).normalized()
 	pm.spread = float(k[5])
@@ -710,25 +732,26 @@ void fragment() {
 const SNOW_SHADER: String = """shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_back;
 uniform float amount = 0.0;
+uniform vec3 origin = vec3(0.0);
 varying vec3 wpos;
 varying vec3 wnrm;
-float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float h21(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float vnoise(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y);
 }
 void vertex() {
-	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - origin;
 	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 void fragment() {
 	float up = smoothstep(0.45, 0.9, wnrm.y);
 	float n = vnoise(wpos.xz * 2.3) * 0.55 + vnoise(wpos.xz * 9.0) * 0.3 + vnoise(wpos.xz * 31.0) * 0.15;
-	float cover = smoothstep(1.05 - amount, 1.25 - amount, n + up * 0.35);
-	ALBEDO = vec3(0.84, 0.87, 0.92);
+	float cover = smoothstep(1.0 - amount * 0.8, 1.18 - amount * 0.8, n + up * 0.25);
+	ALBEDO = vec3(0.84, 0.87, 0.92) * (0.92 + 0.08 * n);
 	ROUGHNESS = 0.82;
 	SPECULAR = 0.3;
-	ALPHA = clamp(cover * up * min(1.0, amount * 2.5), 0.0, 1.0);
+	ALPHA = clamp(cover * up * min(1.0, amount * 2.5), 0.0, 0.94);
 }
 """
 
@@ -736,21 +759,22 @@ const CHAR_SHADER: String = """shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_back;
 uniform float amount = 1.0;
 uniform float ember = 1.0;
+uniform vec3 origin = vec3(0.0);
 varying vec3 wpos;
-float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float h21(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float vnoise(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y);
 }
-void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - origin; }
 void fragment() {
-	vec2 p = wpos.xz + wpos.y * 0.7;
-	float n = vnoise(p * 1.7) * 0.6 + vnoise(p * 7.0) * 0.4;
-	float e = vnoise(p * 14.0 + TIME * 0.3);
-	ALBEDO = mix(vec3(0.025, 0.022, 0.02), vec3(0.16, 0.13, 0.1), smoothstep(0.35, 0.8, n));
+	vec2 p = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * (wpos.xz + vec2(wpos.y * 0.7, -wpos.y * 0.4));
+	float n = vnoise(p * 0.9) * 0.5 + vnoise(p * 2.7) * 0.3 + vnoise(p * 8.1) * 0.2;
+	float e = vnoise(p * 5.0 + vec2(TIME * 0.15, 0.0));
+	ALBEDO = mix(vec3(0.018, 0.016, 0.015), vec3(0.11, 0.095, 0.08), smoothstep(0.45, 0.85, n));
 	ROUGHNESS = 0.96;
-	EMISSION = vec3(1.0, 0.32, 0.06) * smoothstep(0.82, 0.95, e) * smoothstep(0.45, 0.2, n) * ember * 3.0;
-	ALPHA = clamp(amount * (0.72 + 0.28 * n), 0.0, 1.0);
+	EMISSION = vec3(1.0, 0.32, 0.06) * smoothstep(0.86, 0.97, e) * smoothstep(0.42, 0.25, n) * ember * 2.5;
+	ALPHA = clamp(amount * (0.8 + 0.2 * smoothstep(0.3, 0.7, n)), 0.0, 1.0);
 }
 """
 
