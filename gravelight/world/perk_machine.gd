@@ -115,6 +115,21 @@ func _upgrade_prompt(player: Player) -> String:
 	return ""
 
 
+## T-320: a co-op client starting a hold here first tells the host which tiers its own profile has unlocked (the host's
+## can_upgrade counts them for this player); the hold takes longer than the message.
+func hold_changed(player: Player, active: bool) -> void:
+	if active and player != null and player.is_local and Net.is_client() and Net.session != null:
+		Net.session.request_call(self, &"net_by_unlocks", [PerkManager.unlocked_tiers()])
+
+
+func net_callable() -> Array:
+	return ["net_by_unlocks"]
+
+
+func net_by_unlocks(pid: int, unlocks: Dictionary) -> void:
+	PerkManager.set_peer_unlocks(pid, unlocks)
+
+
 func can_interact(player: Player) -> bool:
 	if _gone or _drinking:
 		return false

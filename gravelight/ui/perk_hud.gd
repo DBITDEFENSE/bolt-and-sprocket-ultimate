@@ -7,7 +7,9 @@ extends CanvasLayer
 ## T-183 (the owner: "the perk circles on the screen are a little bit too big"): perk_cap 54 -> 40 px at 1080p, the
 ## gap 10 -> 8 (six caps: 364 -> 280 px wide); the tier band's numeral still shows (it needs a 30 px cap).
 
-var player_id: int = 1
+## T-320: the LOCAL player's caps. Was a fixed 1, so a co-op client saw the host's tonics and tiers and never its own
+## (the owner: "perks in coop dont get upgraded when the player buys them"). -1 = follow Net.local_player_id().
+var player_id: int = -1
 var _row: Control
 var _font: Font
 var _cap_size: float = 40.0
@@ -32,13 +34,20 @@ func _ready() -> void:
 	_rebuild()
 
 
+## The player whose caps this row shows: the local one (1 solo / host, the client's own id in co-op).
+func shown_pid() -> int:
+	if player_id > 0:
+		return player_id
+	return maxi(1, Net.local_player_id())
+
+
 func _on_perks_changed(pid: int) -> void:
-	if pid == player_id:
+	if pid == shown_pid():
 		_rebuild()
 
 
 func _on_perk_proc(pid: int, perk_id: StringName, _effect: StringName) -> void:
-	if pid != player_id:
+	if pid != shown_pid():
 		return
 	for c: Node in _row.get_children():
 		if c is BottleCap and (c as BottleCap).perk_id == perk_id and not c.is_queued_for_deletion():
@@ -58,11 +67,12 @@ func _rebuild() -> void:
 	for c: Node in _row.get_children():
 		c.queue_free()
 	var i: int = 0
-	for perk_id: Variant in PerkManager.owned(player_id):
+	var pid: int = shown_pid()
+	for perk_id: Variant in PerkManager.owned(pid):
 		var cap: BottleCap = BottleCap.new()
 		cap.perk_id = StringName(perk_id)
-		cap.tier = PerkManager.tier_of(player_id, StringName(perk_id))
-		cap.sealed = PerkManager.is_sealed(player_id, StringName(perk_id))
+		cap.tier = PerkManager.tier_of(pid, StringName(perk_id))
+		cap.sealed = PerkManager.is_sealed(pid, StringName(perk_id))
 		cap.font = _font
 		cap.size = Vector2(_cap_size, _cap_size)
 		cap.position = Vector2(i * (_cap_size + _gap), 0)

@@ -138,6 +138,8 @@ var _burn_t: float = 0.0
 var _burn_dps: float = 0.0
 var _burn_by: int = 0
 var _burn_tick: float = 0.0
+var _burn_spread: int = 0          # T-320: how many more hops this fire may jump to a zombie touching this one
+var _spread_tick: float = 0.0
 var _flinch_dir: float = 1.0
 ## Torso damage multiplier (Glasshides, M4). Armor-piercing / armor-ignoring rounds skip it.
 var armor_torso_mult: float = 1.0
@@ -274,6 +276,8 @@ func activate(spec: Dictionary, spawn: ZombieSpawn, at_target: Player) -> void:
 	_win_progress_best = INF
 	_win_progress_t = 0.0
 	_burn_t = 0.0
+	_burn_spread = 0
+	_fire_off()
 	_frost_t = 0.0
 	_frost_slow = 0.0
 	visor_cracked = false
@@ -609,6 +613,7 @@ func _physics_process(delta: float) -> void:
 	if state != State.DEAD and global_position.y < -30.0:
 		_recycle_for(&"fell")
 	_update_burn(delta)
+	_tick_fire_fx()
 	if _frost_t > 0.0:
 		_frost_t -= delta
 	if _grab_t > 0.0:
@@ -2189,16 +2194,46 @@ func _active_lure() -> Node3D:
 	return null
 
 
-## Sets the zombie on fire (flamethrower, incendiary rounds). Refreshes rather than stacks.
-func ignite(dps: float, seconds: float, by_player: int) -> void:
+## Sets the zombie on fire (flamethrower, incendiary rounds). Refreshes rather than stacks. `spread` (T-320): how many
+## hops the fire may jump to zombies touching this one (the flamethrower's; 0 = it stays on this body).
+func ignite(dps: float, seconds: float, by_player: int, spread: int = 0) -> void:
 	if puppet:
 		if not Net.applying and Net.session != null:
-			Net.session.send_zombie_effect(self, &"ignite", dps, seconds)
+			if spread > 0:   # the host unpacks it (NetMatch &"ignite_sp": seconds + 1000 x spread)
+				Net.session.send_zombie_effect(self, &"ignite_sp", dps, minf(seconds, 99.0) + 1000.0 * float(spread))
+			else:
+				Net.session.send_zombie_effect(self, &"ignite", dps, seconds)
 		_burn_t = maxf(_burn_t, seconds)
+		_tick_fire_fx()
 		return
 	_burn_dps = maxf(_burn_dps if _burn_t > 0.0 else 0.0, dps)
 	_burn_t = maxf(_burn_t, seconds)
 	_burn_by = by_player
+	_burn_spread = maxi(_burn_spread, spread)
+	_tick_fire_fx()
+
+
+## T-320: the flames on the body (ZombieFire), on the host and on co-op clients: on while it burns and still walks.
+func _tick_fire_fx() -> void:
+	var on: bool = _burn_t > 0.0 and state != State.DEAD and state != State.INACTIVE
+	var f: ZombieFire = get_node_or_null("ZombieFire") as ZombieFire
+	if f == null:
+		if not on:
+			return
+		f = ZombieFire.for_zombie(self)
+	f.set_on(on, is_crawler)
+
+
+func _fire_off() -> void:
+	var f: ZombieFire = get_node_or_null("ZombieFire") as ZombieFire
+	if f != null:
+		f.set_on(false)
+
+
+## True while the flames show on this body (tests).
+func fire_shown() -> bool:
+	var f: ZombieFire = get_node_or_null("ZombieFire") as ZombieFire
+	return f != null and f.is_on()
 
 
 ## Red Winter frost: slows movement. Refreshes the timer; never stacks beyond one slow.
@@ -2266,8 +2301,29 @@ func _update_burn(delta: float) -> void:
 	if _burn_tick <= 0.0:
 		_burn_tick = 0.25
 		take_damage(_burn_dps * 0.25, &"torso", &"fire", _burn_by, &"fire")
-		if ZombieGore.blood_allowed():
-			Effects.blood(global_position + Vector3.UP * randf_range(0.6, 1.6), Vector3.UP)
+	# T-320: the fire jumps to the dead pressing round this one (a hop less each time, a shorter burn), so a packed
+	# crowd goes up; data in weapons.json "flame_spread"
+	_spread_tick -= delta
+	if _burn_spread > 0 and _spread_tick <= 0.0 and _burn_t > 0.0 and is_active():
+		var sp: Dictionary = GLData.table("weapons").get("flame_spread", {})
+		_spread_tick = float(sp.get("every_s", 0.5))
+		_spread_fire(float(sp.get("radius_m", 1.8)), float(sp.get("seconds_mult", 0.75)), float(sp.get("min_seconds", 1.5)))
+
+
+func _spread_fire(radius: float, seconds_mult: float, min_seconds: float) -> void:
+	var secs: float = _burn_t * seconds_mult
+	if secs < min_seconds:
+		return
+	var dir: Node = get_tree().get_first_node_in_group(&"director")
+	if dir == null or not dir.has_method(&"active_zombies"):
+		return
+	var r2: float = radius * radius
+	for o: Variant in dir.call(&"active_zombies"):
+		var z: Zombie = o as Zombie
+		if z == null or z == self or z.is_burning() or not z.is_active():
+			continue
+		if z.global_position.distance_squared_to(global_position) <= r2 and absf(z.global_position.y - global_position.y) < 1.5:
+			z.ignite(_burn_dps, secs, _burn_by, _burn_spread - 1)
 
 
 func _nearest_player() -> Player:
@@ -4331,6 +4387,8 @@ func puppet_activate(enemy: StringName, tier_v: StringName, variant: String, hp_
 	is_crawler = false
 	is_last = false
 	_burn_t = 0.0
+	_burn_spread = 0
+	_fire_off()
 	armor_torso_mult = float(_cfg.get("armor_mult", 1.0))
 	target = local_p
 	_reset_presentation()
@@ -4387,6 +4445,10 @@ func _puppet_enter(st: int, _sub: int) -> void:
 
 
 func _puppet_tick(delta: float) -> void:
+	if _burn_t > 0.0:
+		_burn_t = maxf(0.0, _burn_t - delta)
+		_char = minf(1.0, _char + delta * 0.25)
+	_tick_fire_fx()
 	if state == State.DEAD:
 		_puppet_dead(delta)
 		return
@@ -4401,6 +4463,8 @@ func _puppet_tick(delta: float) -> void:
 		var zf: int = (interp.flags >> 8) & 0xFF
 		hp = max_hp * float((interp.aux >> 8) & 0xFF) / 255.0
 		is_last = (zf & NetMatch.ZF_LAST) != 0
+		if (zf & NetMatch.ZF_BURN) != 0:
+			_burn_t = maxf(_burn_t, 0.4)   # T-320: the host says it burns: the flames show here too
 		if (zf & NetMatch.ZF_CRAWL) != 0 and not is_crawler:
 			Net.applying = true
 			become_crawler()
