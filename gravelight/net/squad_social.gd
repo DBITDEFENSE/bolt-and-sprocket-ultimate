@@ -37,7 +37,7 @@ var chalks: Dictionary = {}
 var events: Array = []
 var wheel: SquadWheel = null
 var feed: SquadFeed = null
-var lineup: SquadLineup = null
+var lineup: SquadIntro = null
 ## Tests: bodies by pid when there is no MapRoot.
 var test_bodies: Dictionary = {}
 var _last: Dictionary = {}          # "pid|kind" -> seconds of the last accepted ask (host / offline)
@@ -81,8 +81,8 @@ func _ready() -> void:
 	wheel.social = self
 	add_child(wheel)
 	if map != null:
-		lineup = SquadLineup.new()
-		lineup.name = "SquadLineup"
+		lineup = SquadIntro.new()
+		lineup.name = "SquadIntro"
 		add_child(lineup)
 		lineup.begin()
 

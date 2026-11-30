@@ -322,28 +322,28 @@ func test_feed_listens_to_medals_revives_downs_and_doors() -> void:
 
 # ---------------------------------------------------------------- the lineup
 
-func test_lineup_duration_never_exceeds_the_opening() -> void:
-	assert_eq(SquadLineup.duration(3.5, 3.5), 3.5)
-	assert_eq(SquadLineup.duration(9.0, 3.5), 3.5, "clamped to the opening")
-	assert_eq(SquadLineup.duration(3.5, 2.0), 2.0)
+func test_intro_duration_never_exceeds_the_opening() -> void:
+	assert_eq(SquadIntro.duration(3.5, 3.5), 3.5)
+	assert_eq(SquadIntro.duration(9.0, 3.5), 3.5, "clamped to the opening")
+	assert_eq(SquadIntro.duration(3.5, 2.0), 2.0)
 	var lc: Dictionary = SquadSocial.cfg()["lineup"]
-	var d: float = SquadLineup.duration(float(lc["seconds"]), float(lc["opening_cap_s"]))
+	var d: float = SquadIntro.duration(float(lc["seconds"]), float(lc["opening_cap_s"]))
 	assert_between(d, 3.0, 4.0, "3-4 seconds")
 	assert_lte(d, RoundManager.INTRO_SECONDS, "inside the first round's own intro")
-	assert_true(SquadLineup.should_show(2, true))
-	assert_false(SquadLineup.should_show(1, true), "alone there is no squad")
-	assert_false(SquadLineup.should_show(4, false), "the setting")
+	assert_true(SquadIntro.should_show(2, true))
+	assert_false(SquadIntro.should_show(1, true), "alone there is no squad")
+	assert_false(SquadIntro.should_show(4, false), "the setting")
 
 
-func test_lineup_never_delays_the_rounds_timers() -> void:
+func test_intro_never_delays_the_rounds_timers() -> void:
 	RoundManager.start_game(2)
 	var before: float = RoundManager.break_left
-	var l: SquadLineup = SquadLineup.new()
+	var l: SquadIntro = SquadIntro.new()
 	add_child_autofree(l)
 	l._cfg = SquadSocial.cfg()["lineup"]
 	l.seconds_total = 3.5
 	l.entries = [{"pid": 1, "name": "A", "survivor": "DUTCH", "tex": PlayerCard.for_pid(1, PlayerCard.Size.MEDIUM), "col": Color.WHITE}]
-	l._canvas = SquadLineup.Canvas.new()
+	l._canvas = SquadIntro.Canvas.new()
 	l._canvas.lineup = l
 	l.add_child(l._canvas)
 	l.set_process(true)
@@ -358,13 +358,13 @@ func test_lineup_never_delays_the_rounds_timers() -> void:
 	RoundManager.stop()
 
 
-func test_lineup_runs_its_length_and_skips() -> void:
-	var l: SquadLineup = SquadLineup.new()
+func test_intro_runs_its_length_and_skips() -> void:
+	var l: SquadIntro = SquadIntro.new()
 	add_child_autofree(l)
 	l._cfg = SquadSocial.cfg()["lineup"]
 	l.seconds_total = 3.5
 	l.entries = [{"pid": 1, "name": "A", "survivor": "DUTCH", "tex": PlayerCard.for_pid(1, PlayerCard.Size.MEDIUM), "col": Color.WHITE}]
-	l._canvas = SquadLineup.Canvas.new()
+	l._canvas = SquadIntro.Canvas.new()
 	l._canvas.lineup = l
 	l.add_child(l._canvas)
 	assert_true(l.is_showing())
@@ -382,8 +382,8 @@ func test_lineup_runs_its_length_and_skips() -> void:
 	assert_false(l.is_showing())
 
 
-func test_lineup_ignores_a_key_held_from_loading() -> void:
-	var l: SquadLineup = SquadLineup.new()
+func test_intro_ignores_a_key_held_from_loading() -> void:
+	var l: SquadIntro = SquadIntro.new()
 	add_child_autofree(l)
 	l.seconds_total = 3.5
 	l.elapsed = 0.1

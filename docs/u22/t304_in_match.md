@@ -63,11 +63,11 @@ Scoreboard now too (one row): `CoopHud` is added in `map_root.gd` when there is 
 **Spectate overlay**: the watched teammate's medium card under "watching NAME" (the `_spec_card` T-301 made was never filled;
 it is now), `[fire]` next and `[aim]` previous (`NetMatch._update_spectate`).
 
-**Match-start lineup** (`gravelight/ui/squad_lineup.gd`, `SquadLineup`): 3.5 s (`lineup.seconds`, clamped to
+**Match-start lineup** (`gravelight/ui/squad_intro.gd`, `SquadIntro`; section 6 owns `SquadLineup`, the lobby stage): 3.5 s (`lineup.seconds`, clamped to
 `opening_cap_s` = the 3.5 s intro banner and always inside `RoundManager.INTRO_SECONDS`), the squad's medium cards in a column
 with each survivor's name, staggered fade in, any key / mouse / pad button skips (the first 0.3 s ignored). A CanvasLayer
 overlay and nothing else: no pause, no input block, no call into `RoundManager`, so the first round's timers run exactly as
-before (`test_lineup_never_delays_the_rounds_timers` ticks `RoundManager` beside it). Only with two or more players (bots
+before (`test_intro_never_delays_the_rounds_timers` ticks `RoundManager` beside it). Only with two or more players (bots
 count) and `squad_intro` on.
 
 **Pings** (`core/map/world_marks.gd`): the pinger's mini card (a cached texture on a billboard `Sprite3D`) above the mark's

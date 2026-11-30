@@ -5,6 +5,8 @@ extends CanvasLayer
 
 signal restart_requested
 signal menu_requested
+## T-303: online, the player voted Leave on the Play Again panel (MapRoot takes them out of the match).
+signal leave_requested
 
 
 func _init() -> void:
@@ -21,6 +23,8 @@ const LEDGER_INK: Color = Color(0.2, 0.13, 0.09)
 
 var typed: Label = null
 var ledger_rows: int = 0
+## T-303: the Play Again vote (online only; null in solo).
+var play_again: PlayAgainPanel = null
 
 
 ## T-144: the ledger rows (one per player: kills, headshots, Marke kills, Scrip earned, downs, revives) from the
@@ -133,6 +137,20 @@ func show_stats(stats: Dictionary, map_name: String, seconds: float) -> void:
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 30)
 	box.add_child(buttons)
+	if Net.is_online():   # UPDATE 22 (T-303): online, the squad votes: Play again / Back to lobby / Leave
+		play_again = PlayAgainPanel.new()
+		play_again.chose.connect(func(c: String) -> void:
+			if c == "leave":
+				leave_requested.emit())
+		box.add_child(play_again)
+		var tw0: Tween = create_tween()
+		tw0.tween_property(bg, "color:a", 0.84, 1.5)
+		tw0.parallel().tween_property(box, "modulate:a", 1.0, 1.5).set_delay(1.0)
+		tw0.tween_callback(func() -> void:
+			if play_again.first_button() != null and not play_again.first_button().disabled:
+				play_again.first_button().grab_focus())
+		_type_closing(tw0)
+		return
 	# Co-op: the host restarts everyone (same map) or takes the squad back to the lobby; a client can leave.
 	var coop_client: bool = Net.is_client() and Net.in_match
 	var again: Button = _button("Play again" if not Net.is_online() else ("Again, everyone" if Net.is_host() else "Host decides..."), font)
@@ -150,7 +168,11 @@ func show_stats(stats: Dictionary, map_name: String, seconds: float) -> void:
 	tw.tween_property(bg, "color:a", 0.84, 1.5)
 	tw.parallel().tween_property(box, "modulate:a", 1.0, 1.5).set_delay(1.0)
 	tw.tween_callback(again.grab_focus)
-	# the closing line typed out, a key at a time
+	_type_closing(tw)
+
+
+## The closing line typed out, a key at a time, at the end of `tw`.
+func _type_closing(tw: Tween) -> void:
 	for i2: int in CLOSING_LINE.length():
 		tw.tween_interval(0.055)
 		tw.tween_callback(func() -> void:

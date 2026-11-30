@@ -30,6 +30,25 @@ player and a desktop player can play together.
 - **"No lobby with that code"**: the code is wrong, the host closed it, or it expired (a lobby disappears 2 minutes
   after its host stopped answering).
 
+### In the lobby (UPDATE 22, T-303)
+- **Your squad stands there in 3D**: each player's survivor in their outfit, holding their Loadout pistol with its
+  camo, their Player Card above them. Ready raises the pistol and ticks the card.
+- **Copy invite** copies the code with a short line ("Join my squad in GRAVELIGHT: open Co-op > Join with a Code and
+  type KXMRTA").
+- **The host's settings**: map, bots fill empty slots, public / private, **Classic Rules** and **Easter Egg Mode**
+  (for everyone in the match; your own settings come back afterwards), a starting round (only on maps whose data
+  allows one; none does yet, so it's hidden), the **map vote** (three maps, the host's pick first; ties go to the
+  host's pick; Start plays the winner) and **lobby tags**: Casual, High Round, Egg Hunt, Campaign Run. Find a Game
+  shows the tags and **Quick Match looks for** one tag if you pick it on the Co-op page.
+- **Kick**: the host can remove a player; that player can't join the lobby again for 30 seconds.
+- **Find a Game** marks a lobby whose host uses the name of someone you played with recently ("Played with you
+  before"). Names aren't accounts, so it may be someone else (the tooltip says so). The list of recent squadmates
+  (the last 20) is kept in your profile.
+- **At the end of a match** everyone votes **Play again / Back to lobby / Leave**. A majority of the players (bots
+  don't vote) decides: Play again restarts the same map (or campaign) with the same squad and the same lobby code;
+  Back to lobby takes everyone back; Leave takes only you out. When everyone has voted without a majority the host's
+  vote decides; after 45 seconds without one, it's Back to lobby.
+
 ## LAN (direct IP)
 Still there for playing on one network or testing: lobby screen → **LAN (direct IP)** → **Host a LAN game** on one PC;
 the others type its address (shown on the host's screen; same PC: `127.0.0.1`). This uses UDP port 24785 directly
@@ -155,6 +174,11 @@ withdrawals move Scrip through the host).
   with the identity kept, host leaves) and `smoke_lobby` (the lobby state machine on the mock backend).
 - The identity path is the same on the desktop and in the browser: both transports hand Net a MultiplayerPeer, and the
   client's `_on_connected` sends the hello, the kits and the identity over it (UPDATE 22, T-298).
+- Lobby tags in Supabase need `supabase/migrations/0003_lobby_tags.sql` (a `tags` jsonb column, its check constraint,
+  `lobby_update` taking `tags`). Until it's applied the game still works: `SupabaseLobbyBackend` asks once whether the
+  column exists and otherwise leaves it out of its insert and its Browse select; the tags then travel in the host's
+  entry of the `players` jsonb, which `LobbyRules.row_tags` reads (UPDATE 22, T-303). The rest of the lobby settings
+  never touch the table: they ride in `Net.lobby` to the clients.
 
 ## The browser build: what to expect
 

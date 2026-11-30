@@ -291,6 +291,35 @@ effect keeps going through the host's existing checks (Loadout via `Muster.sanit
 - **After-Action Report**: each peer sends its own `ProfileSave.last_summary` (sanitized size and numbers) to the
   host, which shares the set; the screen trusts each peer's numbers, as rank is trusted today.
 
+## 6b. The lobby: settings, vote, kick, Play Again (T-303, `docs/u22/t303_lobby.md`)
+
+- **Lobby settings** live in `Net.lobby` (host-owned, sent with `_rpc_lobby` / `Net.share_lobby`), never in the
+  identity: `tags` (ids from `data/gravelight/lobby.json`: `casual`, `high_round`, `egg_hunt`, `campaign`, at most 4),
+  `classic` (bool), `egg_mode` (`EggMode.MODES`), `vote_on` (bool), `vote` (`{"maps": [3 map ids, the host's pick
+  first], "votes": {pid: map id}}`), `start_round` (0, or one of `lobby.json` `start_rounds[map]`; no map lists any
+  yet, so the setting is hidden). `Net.apply_lobby_rules()` puts `classic` / `egg_mode` into every peer's
+  `GLSettings.values` at the match start and `restore_own_rules()` gives each player their own back in the lobby.
+- **The lobby row** gets only the tags: the `tags` column (`supabase/migrations/0003_lobby_tags.sql`) when the backend
+  reports it (`supports_tags()`), and always the host's entry in `players` (`players[pid 1].tags`), which every table
+  version stores as sent. Readers use `LobbyRules.row_tags(row)` (the column first, then the host entry).
+- **Map vote**: `Net.map_vote(map_id)` (humans only, in the lobby); `Net.vote_result()` = most votes among the humans
+  present, a tie goes to the host's pick (the host's ballot, else the lobby's map). `Lobbies.start()` plays it.
+- **Kick**: `Net.kick(pid)` (host, lobby only, never pid 1 or a bot): the client gets `_rpc_kicked` (signal
+  `Net.kicked(seconds)`), its session token is refused by `_rpc_hello` for `kick_block_s` (30). The session token is
+  one per process (`Lobbies.client_token()`), so joining again at once doesn't dodge it.
+- **Play Again**: the host's game over calls `Net.play_again_open()`; each human votes `Net.play_again_vote(choice)`
+  (`"again"`, `"lobby"`, `"leave"`; `Lobbies.play_again_vote` also leaves on `"leave"`); every peer gets
+  `Net.play_again_changed(tally)` with `{open, again, lobby, leave, voted, humans, result, votes, mine,
+  seconds_left}`. The host decides with `LobbyRules.play_again_result`: a strict majority of the humans who stay;
+  everyone voted without one: the host's vote; `play_again_s` (45) without one: Back to lobby. `"again"` =
+  `Net.play_again_restart()` (the last `start_match` setup, the same roster and bots, the same `Net.lobby` and code);
+  `"lobby"` = `Net.return_to_lobby()`. `PlayAgainPanel` is the minimal UI (on the game-over screen online); the
+  After-Action Report (§8) can host the same node.
+- **Recent squadmates**: at every online game over (and when leaving mid-match) `Lobbies.record_recent_squad()` puts
+  the other humans into `profile.recent_squad` (the §4 shape; `card` is `{bg, emblem, title}`), newest first, one entry
+  per name + tag, 20 at most. Find a Game marks a public lobby whose `host_name` matches (best effort; the tooltip says
+  names aren't accounts).
+
 ## 7. The progression map
 
 ```mermaid

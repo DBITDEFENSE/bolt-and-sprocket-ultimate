@@ -16,6 +16,13 @@ extends Node
 ## Failures: no answer within `connect_timeout_s` (15) -> failed("Couldn't connect ... (timed out ...)") and back
 ## to the list; the host leaving -> left("The host left the match.") for everyone; a dropped client keeps its
 ## session token for `rejoin_grace_s` (60) and rejoin() puts it back into the running match as the same player.
+##
+## UPDATE 22 section 6 (T-303): the host's settings (lobby tags, Classic Rules, Easter Egg Mode, the map vote, a
+## starting round where the map allows one) live in Net.lobby and reach every client through Net.share_lobby; only
+## the tags also go into the lobby row (the `tags` column when the table has it, else the host's player entry), so
+## Find a Game shows them and Quick Match can filter on one. Kick (Net.kick, a 30 s block for the kicked token),
+## Play Again (play_again_vote), recent squadmates (profile.recent_squad, after every online match) and the share
+## line (share_code) are here too; the rules are LobbyRules'.
 
 signal lobbies_changed(list: Array)
 signal joined(lobby: Dictionary)
@@ -53,6 +60,14 @@ var _push_t: float = -1.0
 var _sweep_t: float = 999.0
 var _leaving: bool = false
 var _retry_create: int = 0
+## T-303: this process's session token, the same for every join (so a kick's block holds against a quick rejoin).
+var _client_token: String = ""
+## T-303 (client): code -> unix time we may join it again (the host kicked us).
+var _kicked_codes: Dictionary = {}
+## T-303: the last invite line share_code() copied (tests read it; headless has no clipboard).
+var last_invite: String = ""
+## T-303: the match (Net.match_seed) whose squad went into profile.recent_squad last.
+var _recorded_seed: int = -1
 
 
 func _ready() -> void:
@@ -81,6 +96,8 @@ func _ready() -> void:
 	Net.disconnected.connect(_on_net_disconnected)
 	Net.roster_changed.connect(_on_roster_changed)
 	Net.match_started.connect(_on_match_started)
+	Net.kicked.connect(_on_kicked)   # T-303
+	GLBus.game_over.connect(func(_stats: Dictionary) -> void: record_recent_squad())   # T-303: after every online match
 
 
 func cfg() -> Dictionary:
@@ -128,6 +145,11 @@ func _set_backend(b: Node, kind: String) -> void:
 
 func _call(fn: String, args: Dictionary, cb: Callable) -> void:
 	backend.call("request", fn, args, cb)
+
+
+## T-303: whether the lobby table takes the `tags` column (0003_lobby_tags.sql applied; the mock always does).
+func backend_has_tags() -> bool:
+	return backend != null and backend.has_method("supports_tags") and bool(backend.call("supports_tags"))
 
 
 # ================================================================== helpers (static: the unit tests use them)
@@ -201,8 +223,8 @@ static func friendly(e: String) -> String:
 
 
 ## Quick Match's pick: the open public lobby (for `map_id`, if given) with the fewest players that still has room;
-## ties go to the newest. {} = none (create one instead).
-static func pick_quick_match(rows: Array, map_id: String = "") -> Dictionary:
+## ties go to the newest. {} = none (create one instead). T-303: `tag` ("" = any) keeps only lobbies with that tag.
+static func pick_quick_match(rows: Array, map_id: String = "", tag: String = "") -> Dictionary:
 	var best: Dictionary = {}
 	for v: Variant in rows:
 		if not (v is Dictionary):
@@ -211,6 +233,8 @@ static func pick_quick_match(rows: Array, map_id: String = "") -> Dictionary:
 		if str(r.get("status", "open")) != "open" or not bool(r.get("is_public", true)):
 			continue
 		if map_id != "" and str(r.get("map_id", "")) != map_id:
+			continue
+		if not LobbyRules.row_has_tag(r, tag):
 			continue
 		var n: int = (r.get("players", []) as Array).size()
 		if n >= int(r.get("max_players", 4)):
@@ -242,7 +266,10 @@ func set_display_name(n: String) -> void:
 
 ## Host a new lobby. Returns its join code at once; `joined(lobby)` follows when the row is stored and the WebRTC
 ## lobby is open (or `failed(reason)`). On the rare code clash a new code is drawn: use the code in `joined`.
-func create(map_id: String, is_public: bool, host_display_name: String = "", max_players: int = 0, fill: bool = false) -> String:
+## T-303: `settings` = the host's lobby settings (tags, classic, egg_mode, vote_on, start_round); missing keys come
+## from default_settings() (the host's own Classic Rules / Egg Mode, no tags, no vote).
+func create(map_id: String, is_public: bool, host_display_name: String = "", max_players: int = 0, fill: bool = false,
+		settings: Dictionary = {}) -> String:
 	if state != State.IDLE:
 		leave()
 	if host_display_name != "":
@@ -252,26 +279,58 @@ func create(map_id: String, is_public: bool, host_display_name: String = "", max
 		"is_public": is_public, "host_name": display_name(), "fill_bots": fill, "max_players": mp,
 		"players": [{"name": display_name(), "character": String(GameState.character_id), "ready": true, "pid": 1,
 			"card": PlayerIdentity.lobby_card(PlayerIdentity.sanitize(PlayerIdentity.build_local()))}]}   # T-301: the browser shows the host's card
+	var st: Dictionary = default_settings()
+	st.merge(clean_settings(settings, str(row["map_id"])), true)
+	(row["players"] as Array)[0]["tags"] = st["tags"]   # T-303: every table version keeps the host's entry as sent
+	if backend_has_tags():
+		row["tags"] = st["tags"]
 	_host_token = make_token()
 	_set_state(State.CREATING)
-	_call("create", {"row": row, "host_token": _host_token}, _on_created.bind(row))
+	_call("create", {"row": row, "host_token": _host_token}, _on_created.bind(row, st))
 	return str(row["code"])
 
 
-func _on_created(ok: bool, _result: Variant, e: String, row: Dictionary) -> void:
+## T-303: the settings a new lobby starts with: no tags, the host's own Classic Rules and Easter Egg Mode, no vote.
+static func default_settings() -> Dictionary:
+	return {"tags": [], "classic": bool(GLSettings.values.get("classic_rules", false)),
+		"egg_mode": EggMode.mode_of(GLSettings.values), "vote_on": false, "start_round": 0}
+
+
+## T-303: only the known settings, each of the right kind (tags: known ids; egg_mode: a known mode; start_round:
+## one the map's data lists, else 0).
+static func clean_settings(d: Dictionary, map_id: String) -> Dictionary:
+	var out: Dictionary = {}
+	if d.has("tags"):
+		out["tags"] = LobbyRules.clean_tags(d["tags"])
+	if d.has("classic"):
+		out["classic"] = bool(d["classic"])
+	if d.has("egg_mode") and EggMode.MODES.has(str(d["egg_mode"])):
+		out["egg_mode"] = str(d["egg_mode"])
+	if d.has("vote_on"):
+		out["vote_on"] = bool(d["vote_on"])
+	if d.has("start_round"):
+		out["start_round"] = int(d["start_round"]) if LobbyRules.start_rounds(map_id).has(int(d["start_round"])) else 0
+	return out
+
+
+func _on_created(ok: bool, _result: Variant, e: String, row: Dictionary, st: Dictionary = {}) -> void:
 	if state != State.CREATING:
 		return
 	if not ok:
 		if e == MockLobbyBackend.ERR_DUPLICATE and _retry_create < 3:
 			_retry_create += 1
 			row["code"] = make_code(int(_cfg.get("join_code_len", 6)))
-			_call("create", {"row": row, "host_token": _host_token}, _on_created.bind(row))
+			_call("create", {"row": row, "host_token": _host_token}, _on_created.bind(row, st))
 			return
 		_retry_create = 0
 		_fail(friendly(e))
 		return
 	_retry_create = 0
 	Net.my_name = display_name()
+	row = row.duplicate(true)
+	row.merge(st, true)   # T-303: the settings ride in Net.lobby (never in the row the backend stores)
+	if bool(row.get("vote_on", false)):
+		row["vote"] = {"maps": vote_maps(str(row["map_id"])), "votes": {}}
 	var err: Error = Net.host_online(row)
 	if err != OK:
 		_call("close", {"code": row["code"], "host_token": _host_token}, func(_a: bool, _b: Variant, _c: String) -> void: pass)
@@ -327,8 +386,12 @@ func join(code: String) -> void:
 	if can_rejoin() and str(_session().get("code", "")) == c:
 		rejoin()
 		return
+	var blocked: float = kicked_seconds_left(c)
+	if blocked > 0.0:   # T-303: the host removed us a moment ago (the host checks the token too)
+		_fail(LobbyRules.kicked_message(blocked))
+		return
 	_set_state(State.JOINING)
-	var token: String = make_token()
+	var token: String = client_token()
 	_call("join", {"code": c, "player": {"name": display_name(), "character": String(GameState.character_id)}},
 		func(ok: bool, result: Variant, e: String) -> void:
 			if state != State.JOINING:
@@ -340,17 +403,18 @@ func join(code: String) -> void:
 
 
 ## Quick Match: the open public lobby (for `map_id`, if given) with the fewest players, else a new public one.
-func quick_match(map_id: String = "") -> void:
+## T-303: `tag` ("" = any) only matches lobbies with that tag; a new lobby made for it carries the tag.
+func quick_match(map_id: String = "", tag: String = "") -> void:
 	if state != State.IDLE:
 		leave()
 	_set_state(State.SEARCHING)
 	_call("list", {}, func(ok: bool, result: Variant, _e: String) -> void:
 		if state != State.SEARCHING:
 			return
-		var pick: Dictionary = pick_quick_match(result as Array if ok and result is Array else [], map_id)
+		var pick: Dictionary = pick_quick_match(result as Array if ok and result is Array else [], map_id, tag)
 		if pick.is_empty():
 			_set_state(State.IDLE)
-			create(map_id if map_id != "" else DEFAULT_MAP, true, "", 0, true)
+			create(map_id if map_id != "" else DEFAULT_MAP, true, "", 0, true, {"tags": [tag] if tag != "" else []})
 		else:
 			join(str(pick["code"])))
 
@@ -413,6 +477,8 @@ func heartbeat() -> void:
 	var status: String = "playing" if Net.in_match else "open"
 	var patch: Dictionary = {"players": roster_rows(), "status": status if not (full and status == "open") else "starting",
 		"fill_bots": Net.fill_bots, "map_id": str(current.get("map_id", DEFAULT_MAP)), "is_public": bool(current.get("is_public", true))}
+	if backend_has_tags():
+		patch["tags"] = LobbyRules.clean_tags(current.get("tags", []))   # T-303 (the host's entry carries them too)
 	_call("update", {"code": current["code"], "host_token": _host_token, "patch": patch}, func(ok: bool, result: Variant, _e: String) -> void:
 		if ok and result is Dictionary and is_host:
 			current.merge(result as Dictionary, true))
@@ -426,6 +492,8 @@ func roster_rows() -> Array:
 		var r: Dictionary = Net.roster[pid]
 		out.append({"name": Net.player_name(pid), "character": str(r.get("character", "")), "ready": bool(r.get("ready", false)) or bool(r.get("bot", false)), "pid": pid,
 			"card": PlayerIdentity.lobby_card(Net.identity(pid))})
+		if pid == 1:
+			(out[out.size() - 1] as Dictionary)["tags"] = LobbyRules.clean_tags(current.get("tags", []))   # T-303
 	return out
 
 
@@ -461,8 +529,144 @@ func set_map(map_id: String) -> void:
 	if not is_host or map_scene(map_id) == "":
 		return
 	current["map_id"] = map_id
-	Net.share_lobby({"map_id": map_id})
+	var d: Dictionary = {"map_id": map_id}
+	if bool(current.get("vote_on", false)):
+		d["vote"] = {"maps": vote_maps(map_id), "votes": {}}   # T-303: a new host pick, a new vote
+	if not LobbyRules.start_rounds(map_id).has(int(current.get("start_round", 0))):
+		current["start_round"] = 0
+		d["start_round"] = 0
+	Net.share_lobby(d)
 	_queue_push()
+
+
+# ================================================================== T-303: the host's settings
+
+## Host: the lobby tags (known ids only, at most tags_max): Find a Game shows them, Quick Match filters on them.
+func set_tags(tags: Array) -> void:
+	if not is_host:
+		return
+	current["tags"] = LobbyRules.clean_tags(tags)
+	Net.share_lobby({"tags": current["tags"]})
+	_queue_push()
+
+
+func toggle_tag(tag: String, on: bool) -> void:
+	var t: Array = LobbyRules.clean_tags(current.get("tags", []))
+	if on and not t.has(tag):
+		t.append(tag)
+	elif not on:
+		t.erase(tag)
+	set_tags(t)
+
+
+## Host: Classic Rules for everyone's match (each peer's own setting comes back in the lobby).
+func set_classic(on: bool) -> void:
+	if is_host:
+		current["classic"] = on
+		Net.share_lobby({"classic": on})
+
+
+## Host: Easter Egg Mode for everyone's match ("off" / "sparse" / "none": practice, no progress, as in solo).
+func set_egg_mode(mode: String) -> void:
+	if is_host and EggMode.MODES.has(mode):
+		current["egg_mode"] = mode
+		Net.share_lobby({"egg_mode": mode})
+
+
+## Host: a starting round the map's data allows (LobbyRules.start_rounds; 0 = from the first round).
+func set_start_round(r: int) -> void:
+	if is_host:
+		current["start_round"] = r if LobbyRules.start_rounds(str(current.get("map_id", ""))).has(r) else 0
+		Net.share_lobby({"start_round": current["start_round"]})
+
+
+## Host: the map vote on (vote_maps maps, the host's pick first; ties go to the host's pick) or off.
+func set_map_vote(on: bool) -> void:
+	if not is_host:
+		return
+	current["vote_on"] = on
+	var d: Dictionary = {"vote_on": on}
+	d["vote"] = {"maps": vote_maps(str(current.get("map_id", DEFAULT_MAP))), "votes": {}} if on else {}
+	Net.share_lobby(d)
+
+
+## The vote's maps: `host_map` first, then others the host has unlocked, drawn per lobby code (stable while it's open).
+func vote_maps(host_map: String) -> Array:
+	var pool: Array = []
+	for m: Array in MenuCharacter.MAPS:
+		if str(m[2]) != "" and ProfileSave.is_map_unlocked(StringName(m[0])):
+			pool.append(str(m[0]))
+	return LobbyRules.vote_choices(host_map, pool, int(LobbyRules.cfg().get("vote_maps", 3)), hash(str(current.get("code", ""))))
+
+
+## Host: removes a player from the lobby; their session token can't join again for kick_block_s.
+func kick(pid: int) -> bool:
+	return is_host and Net.kick(pid)
+
+
+## Client: the host kicked us from `code` a moment ago -> seconds before a join by code is worth trying.
+func kicked_seconds_left(code: String) -> float:
+	if not _kicked_codes.has(code):
+		return 0.0
+	return maxf(0.0, float(_kicked_codes[code]) - Time.get_unix_time_from_system())
+
+
+func _on_kicked(seconds: float) -> void:
+	var code: String = str(current.get("code", Net.lobby.get("code", "")))
+	if code != "":
+		_kicked_codes[code] = Time.get_unix_time_from_system() + seconds
+
+
+## This process's session token (one for every join: a kick's block can't be dodged by joining again at once).
+func client_token() -> String:
+	if _client_token == "":
+		_client_token = make_token()
+	return _client_token
+
+
+## The invite line for this lobby's code, copied to the clipboard (where the platform has one). Returns the line.
+func share_code() -> String:
+	var code: String = str(Net.lobby.get("code", current.get("code", "")))
+	if code == "":
+		return ""
+	last_invite = LobbyRules.invite_line(code)
+	if DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD):
+		DisplayServer.clipboard_set(last_invite)
+	return last_invite
+
+
+## A Play Again ballot (Net.play_again_vote); "leave" also takes this player out of the match and the lobby.
+func play_again_vote(choice: String) -> void:
+	Net.play_again_vote(choice)
+	if choice == "leave":
+		get_tree().create_timer(0.3, true, false, true).timeout.connect(leave)   # (the ballot goes out first)
+
+
+## T-303: the other humans of this online match into profile.recent_squad (newest first, recent_squad_max), once per
+## match: name, squad tag, a card snapshot, survivor, map, date. Bots and companions never count.
+func record_recent_squad() -> void:
+	if not Net.is_online() or Net.match_seed == _recorded_seed or not Net.in_match:
+		return
+	_recorded_seed = Net.match_seed
+	var map_id: String = str(Net.lobby.get("map_id", current.get("map_id", "")))
+	var date: String = Time.get_date_string_from_system()
+	var entries: Array = []
+	for pid: int in Net.human_pids():
+		if pid == Net.local_player_id():
+			continue
+		var r: Dictionary = Net.roster[pid]
+		entries.append(LobbyRules.mate_entry(str(r.get("name", "")), Net.identity(pid), String(Net.character_of(pid)), map_id, date))
+	if entries.is_empty():
+		return
+	var old: Array = ProfileSave.profile.get("recent_squad", []) if ProfileSave.profile.get("recent_squad", []) is Array else []
+	ProfileSave.profile["recent_squad"] = LobbyRules.record_recent(old, entries, int(LobbyRules.cfg().get("recent_squad_max", 20)))
+	ProfileSave.save_profile()
+
+
+## True when a lobby's host name is a recent squadmate's (best effort: display names are not accounts).
+func is_recent_squadmate(host_name: String) -> bool:
+	var l: Variant = ProfileSave.profile.get("recent_squad", [])
+	return l is Array and LobbyRules.is_recent_name(l as Array, host_name)
 
 
 func set_public(on: bool) -> void:
@@ -475,6 +679,8 @@ func set_public(on: bool) -> void:
 
 ## Leave the lobby (or the match). The host closes the row: everyone else gets "The host left the match.".
 func leave() -> void:
+	if state == State.IN_MATCH:
+		record_recent_squad()   # T-303: leaving mid-match still counts as playing together
 	_leaving = true
 	if is_host and _host_token != "" and not current.is_empty():
 		_call("close", {"code": current["code"], "host_token": _host_token}, func(_a: bool, _b: Variant, _c: String) -> void: pass)
@@ -495,6 +701,11 @@ func leave() -> void:
 func start(campaign: bool = false) -> bool:
 	if not is_host or state != State.IN_LOBBY or not Net.all_ready():
 		return false
+	if not campaign and bool(Net.lobby.get("vote_on", false)):
+		var won: String = Net.vote_result()   # T-303: the map vote decides (ties: the host's pick)
+		if won != "" and won != str(current.get("map_id", "")):
+			current["map_id"] = won
+			Net.share_lobby({"map_id": won})
 	var scene: String = Campaign.scene_for(Campaign.first_map()) if campaign else map_scene(str(current.get("map_id", DEFAULT_MAP)))
 	if scene == "":
 		return false
