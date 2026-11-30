@@ -64,6 +64,12 @@ func _ready() -> void:
 		elif a == "--t266-ab" or a == "--t266-aba":
 			_ab = true
 			_aba = a == "--t266-aba"
+		elif a.begins_with("--gl="):
+			# T-337: `--gl=<setting>=<value>` sets one GLSettings value for the run (night_visibility=off), never saved
+			var kv: PackedStringArray = a.substr(5).split("=", true, 1)
+			if kv.size() == 2:
+				GLSettings.path = "user://_qa_capture_settings.cfg"
+				GLSettings.values[kv[0]] = CaptureDo._arg(kv[1])
 		elif a.begins_with("--frames="):
 			_min_frames = int(a.substr(9))
 		elif a.begins_with("--preset=") and GLSettings.PRESETS.has(a.substr(9)):

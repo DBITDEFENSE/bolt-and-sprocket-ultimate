@@ -35,10 +35,13 @@ func test_every_day_map_has_a_night_table_inside_sane_ranges() -> void:
 		assert_between(float(n.get("moon_tint_amount", 0.0)), 0.0, 0.6, id + ": the moon a little cooler, not repainted")
 		assert_between(float(n.get("moon_fog", 1.0)), 0.5, 3.0, id + ": the moon's in-scatter")
 		assert_between(float(n.get("ambient_scale", 1.0)), 1.0, 4.0, id + ": the ambient is lifted, never darkened")
-		assert_between(float(n.get("ambient_floor", 0.0)), 0.0, 1.5, id + ": the ambient floor")
-		assert_between(float(n.get("ambient_floor_indoor", n.get("ambient_floor", 0.0))), 0.0, 1.5, id + ": the indoor floor")
+		assert_between(float(n.get("ambient_floor", 0.0)), 0.0, 2.0, id + ": the ambient floor out of doors")
+		for tier: String in ["indoor", "below"]:
+			assert_between(DayCycle.tiered(n, "ambient_floor", 0.0, 1.0 if tier == "indoor" else 0.0, 1.0 if tier == "below" else 0.0), 0.0, 4.0, id + ": the %s floor" % tier)
+			assert_between(DayCycle.tiered(n, "exposure_scale", 1.0, 1.0 if tier == "indoor" else 0.0, 1.0 if tier == "below" else 0.0), 1.0, 1.8, id + ": %s exposure lifted at most 80 %%" % tier)
 		assert_between(float(n.get("exposure_scale", 1.0)), 1.0, 1.8, id + ": exposure lifted at most 80 %")
-		assert_between(float(n.get("exposure_scale_indoor", n.get("exposure_scale", 1.0))), 1.0, 1.8, id + ": indoor exposure")
+		assert_between(float(n.get("zombie_rim", 0.0)), 0.0, 3.0, id + ": a little rim, not a glow")
+		assert_lt(float(n.get("below_y", -0.5)), 0.0, id + ": the below-ground tier starts below the ground")
 		assert_between(float(n.get("fog_scale", 1.0)), 1.0, 3.0, id + ": the fog's in-scatter")
 		var fa: Color = DayCycle.col(n.get("fog_add", [0, 0, 0]), Color.BLACK)
 		assert_lt(maxf(fa.r, maxf(fa.g, fa.b)), 0.08, id + ": the fog never turns grey (ART_BIBLE section 4)")
@@ -58,6 +61,18 @@ func test_the_night_is_only_ever_lifted() -> void:
 		assert_true(nf.r >= fog.r and nf.g >= fog.g and nf.b >= fog.b, id + ": the fog's in-scatter lifted")
 		var k: Array = DayCycle.night_key(0.5, Color(0.55, 0.6, 0.9), 0.4, n)
 		assert_true(float(k[0]) >= 0.5, id + ": the moon at night")
+
+
+func test_the_tiers_and_the_rim() -> void:
+	var n: Dictionary = {"ambient_floor": 0.3, "ambient_floor_indoor": 1.0, "ambient_floor_below": 2.0}
+	assert_almost_eq(DayCycle.tiered(n, "ambient_floor", 0.0, 0.0, 0.0), 0.3, 0.0001, "out of doors")
+	assert_almost_eq(DayCycle.tiered(n, "ambient_floor", 0.0, 1.0, 0.0), 1.0, 0.0001, "under a roof")
+	assert_almost_eq(DayCycle.tiered(n, "ambient_floor", 0.0, 1.0, 1.0), 2.0, 0.0001, "below ground")
+	assert_almost_eq(DayCycle.tiered(n, "ambient_floor", 0.0, 0.5, 0.0), 0.65, 0.0001, "the roof share blends")
+	assert_almost_eq(DayCycle.tiered({"exposure_scale": 1.2}, "exposure_scale", 1.0, 1.0, 1.0), 1.2, 0.0001, "a missing tier takes the one above")
+	assert_almost_eq(DayCycle.night_rim({"zombie_rim": 2.0}, 0.0), 2.0, 0.0001, "the rim at night")
+	assert_almost_eq(DayCycle.night_rim({"zombie_rim": 2.0}, 1.0), 0.0, 0.0001, "none by day")
+	assert_almost_eq(DayCycle.night_rim({}, 0.0), 0.0, 0.0001)
 
 
 func test_a_map_without_a_night_block_is_left_as_authored() -> void:

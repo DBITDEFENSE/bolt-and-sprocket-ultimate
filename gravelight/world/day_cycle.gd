@@ -23,6 +23,7 @@ const CONFIG: String = "res://data/gravelight/day_cycle.json"
 const NODE_NAME: String = "DayCycle"
 const G_DAY: StringName = &"gl_daylight"
 const G_SKY: StringName = &"gl_day_sky"
+const G_RIM: StringName = &"gl_night_rim"   # T-337: registered by ZombieBody.ensure_globals
 ## sky_dome.gdshader's defaults (a headless run cannot ask the server for them).
 const DOME_DEFAULTS: Dictionary = {"moon_color": Vector3(0.55, 0.62, 0.85), "moon_gain": 1.9, "deck_light": 0.05,
 	"moon_size": 0.021, "moon_dir": Vector3(0.36, 0.64, 0.68), "high_veil": 0.4}
@@ -41,6 +42,9 @@ var held_hour: float = -1.0
 var now: Dictionary = {"day": 0.0, "sun": 0.0, "moon": 1.0, "twilight": 0.0}
 var indoor: float = 0.0
 var depth: float = 0.0
+## T-337: how far the camera is in the night table's below-ground tier (0..1, followed like `depth`).
+var cellar: float = 0.0
+var _in_cellar: float = -1.0
 
 var _round_base: int = -1
 var _key_basis: Basis
@@ -118,23 +122,37 @@ static func knows_map(map_id: String) -> bool:
 ##   fog_scale / fog_add   the fog's colour x then + (its in-scatter: the far field and the sky read as air, not as black)
 ## Every value blends out with the daylight exactly as the night it replaces did (the day keeps T-259's numbers), so
 ## dusk and dawn have no step. A missing key changes nothing.
-static func night_air(prop: String, v: Variant, n: Dictionary, inside: float = 0.0) -> Variant:
+static func night_air(prop: String, v: Variant, n: Dictionary, inside: float = 0.0, below: float = 0.0) -> Variant:
 	if n.is_empty():
 		return v
-	var ins: float = clampf(inside, 0.0, 1.0)
 	match prop:
 		"ambient_light_energy":
-			var fl: float = lerpf(float(n.get("ambient_floor", 0.0)), float(n.get("ambient_floor_indoor", n.get("ambient_floor", 0.0))), ins)
-			return maxf(float(v) * float(n.get("ambient_scale", 1.0)), fl)
+			return maxf(float(v) * float(n.get("ambient_scale", 1.0)), tiered(n, "ambient_floor", 0.0, inside, below))
 		"ambient_light_color":
 			return (v as Color).lerp(col(n.get("ambient_tint", "#384566"), v as Color), clampf(float(n.get("ambient_tint_amount", 0.0)), 0.0, 1.0))
 		"tonemap_exposure":
-			return float(v) * lerpf(float(n.get("exposure_scale", 1.0)), float(n.get("exposure_scale_indoor", n.get("exposure_scale", 1.0))), ins)
+			return float(v) * tiered(n, "exposure_scale", 1.0, inside, below)
 		"fog_light_color":
 			var c: Color = (v as Color) * float(n.get("fog_scale", 1.0))
 			var a: Color = col(n.get("fog_add", [0.0, 0.0, 0.0]), Color.BLACK)
 			return Color(c.r + a.r, c.g + a.g, c.b + a.b, 1.0)
 	return v
+
+
+## The zombies' night rim (`zombie_rim`, the gl_night_rim the skin and kit shaders add as a cold edge light) for a
+## daylight of `day`: full at night, none by day.
+static func night_rim(n: Dictionary, day: float) -> float:
+	return maxf(0.0, float(n.get("zombie_rim", 0.0))) * (1.0 - clampf(day, 0.0, 1.0))
+
+
+## A night value in three tiers: `<key>` out of doors, `<key>_indoor` under a roof (`inside` 0..1), `<key>_below`
+## below ground (`below` 0..1: the camera under the night table's `below_y`, a cellar, the mine); a missing tier
+## takes the one above it.
+static func tiered(n: Dictionary, key: String, fallback: float, inside: float, below: float) -> float:
+	var out_v: float = float(n.get(key, fallback))
+	var in_v: float = float(n.get(key + "_indoor", out_v))
+	var lo_v: float = float(n.get(key + "_below", in_v))
+	return lerpf(lerpf(out_v, in_v, clampf(inside, 0.0, 1.0)), lo_v, clampf(below, 0.0, 1.0))
 
 
 ## The key light at night from its authored energy, colour and fog energy: [energy, colour, fog energy].
@@ -149,9 +167,9 @@ static func night_key(energy: float, c: Color, fog: float, n: Dictionary) -> Arr
 ## One Environment value as `_apply_air` writes it: the night value `base` (the authored one, lifted by the night
 ## table) moved toward the day by `k` (the daylight share in the air, 0..1). `amb_mult` / `expo_mult` are the day's
 ## ambient / exposure over the authored ones. Pure: the unit test samples it over dusk and dawn.
-static func air_value(prop: String, base: Variant, k: float, c: Dictionary, amb_mult: float = 1.0, expo_mult: float = 1.0, inside: float = 0.0) -> Variant:
+static func air_value(prop: String, base: Variant, k: float, c: Dictionary, amb_mult: float = 1.0, expo_mult: float = 1.0, inside: float = 0.0, below: float = 0.0) -> Variant:
 	var n: Dictionary = c.get("night", {})
-	var nv: Variant = night_air(prop, base, n, inside)
+	var nv: Variant = night_air(prop, base, n, inside, below)
 	match prop:
 		"ambient_light_color":
 			return (nv as Color).lerp(col(c.get("ambient_day", "#9eb3d1")), k)
@@ -309,6 +327,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	RenderingServer.global_shader_parameter_set(G_DAY, 0.0)
+	ZombieBody.ensure_globals()
+	RenderingServer.global_shader_parameter_set(G_RIM, 0.0)
 
 
 ## Dev / captures ("callv:DayCycle:hold_hour:12"): holds the day at `h` (negative lets the rounds run it again).
@@ -357,6 +377,11 @@ func _process(delta: float) -> void:
 		indoor = roof
 	if absf(depth - below) < SETTLE_EPS:
 		depth = below
+	# T-337: the night table's "below ground" tier (a cellar, the mine), by its own camera height
+	var cel: float = 1.0 if cam != null and cam.global_position.y < float((cfg.get("night", {}) as Dictionary).get("below_y", -0.5)) else 0.0
+	cellar = lerpf(cellar, cel, k)
+	if absf(cellar - cel) < SETTLE_EPS:
+		cellar = cel
 	_snap = false
 	if _settled():
 		skipped_frames += 1
@@ -368,6 +393,7 @@ func _process(delta: float) -> void:
 		_in_hour = hour
 		_in_indoor = indoor
 		_in_depth = depth
+		_in_cellar = cellar
 	if absf(hour - _applied_hour) > 0.002:
 		_applied_hour = hour
 		_apply_sky()
@@ -384,7 +410,7 @@ static func hour_settled(h: float, applied: float, at_target: bool, step: float 
 
 ## T-265: nothing this frame would write differs from what is there (see ENV_PROPS above).
 func _settled() -> bool:
-	if not hour_settled(hour, _in_hour, _at_target) or indoor != _in_indoor or depth != _in_depth:
+	if not hour_settled(hour, _in_hour, _at_target) or indoor != _in_indoor or depth != _in_depth or cellar != _in_cellar:
 		return false
 	if is_instance_valid(key):
 		if not is_equal_approx(key.light_energy, _key_wrote) or key.light_color != _key_color_wrote 				or key.light_volumetric_fog_energy != _key_fog_wrote or not key.global_basis.is_equal_approx(_key_basis_wrote):
@@ -478,11 +504,14 @@ func _apply_air() -> void:
 	var day: float = float(now["day"])
 	var k: float = day * air_share(indoor, depth, cfg)
 	# T-337: the night value is the authored one lifted by the night table (air_value / night_air)
-	var ins: float = maxf(indoor, depth)   # under a roof or below ground: the night table's indoor floor / exposure
+	var ins: float = maxf(indoor, depth)   # under a roof or below ground: the night table's indoor tier, then the cellar's
 	_put("ambient_light_color", air_value("ambient_light_color", _base("ambient_light_color"), k, cfg))
-	_put("ambient_light_energy", air_value("ambient_light_energy", _base("ambient_light_energy"), k, cfg, _amb_mult, _expo_mult, ins))
-	_put("tonemap_exposure", air_value("tonemap_exposure", _base("tonemap_exposure"), k, cfg, _amb_mult, _expo_mult, ins))
+	_put("ambient_light_energy", air_value("ambient_light_energy", _base("ambient_light_energy"), k, cfg, _amb_mult, _expo_mult, ins, cellar))
+	_put("tonemap_exposure", air_value("tonemap_exposure", _base("tonemap_exposure"), k, cfg, _amb_mult, _expo_mult, ins, cellar))
 	_put("fog_light_color", _fog_at(night_air("fog_light_color", _base("fog_light_color"), cfg.get("night", {})) as Color, k))
+	# T-337: the sky's rim on the zombies' silhouettes (zombie_body.gd's skin and kit shaders), out with the daylight
+	ZombieBody.ensure_globals()
+	RenderingServer.global_shader_parameter_set(G_RIM, night_rim(cfg.get("night", {}), day))
 	_put("background_color", outdoor_background(_base("background_color") as Color))
 	RenderingServer.global_shader_parameter_set(G_DAY, day)
 	RenderingServer.global_shader_parameter_set(G_SKY, col(cfg.get("cloud_day", "#8c98a8")).lerp(col(cfg.get("twilight_sky", "#b06a4a")), float(now["twilight"]) * 0.5))
