@@ -97,6 +97,7 @@ var values: Dictionary = {
 	"jet_auto_gear": true,         # T-331 the gear comes up by itself after take-off
 	"jet_pad_curve": 1.6,          # T-332 controller: the stick's response curve in the jet (1 = linear, higher = finer round the centre)
 	"jet_pad_throttle_stick": false,   # T-332 controller: the right stick's up / down is the throttle
+	"jet_lead_indicator": true,    # T-333 the HUD's lead marker on the demon nearest the gun line (where a round fired now meets it)
 	"sprint_mode": "hold",     # hold / toggle (Update 02 §1)
 	"prone_enabled": false,    # hold crouch to go prone (Update 02 §1)
 	"screen_shake": 1.0,       # 0..1.5: camera shake + recoil FOV punch (weapons, explosions)

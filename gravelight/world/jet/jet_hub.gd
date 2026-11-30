@@ -250,6 +250,8 @@ class JetFollower extends Node3D:
 	var _fwd: Vector3 = Vector3.FORWARD
 	var _bank: float = 0.0
 	var _cockpit: Vector3 = Vector3(0.0, 1.05, -1.4)
+	var _snd: JetSound = null
+	var _vel_est: Vector3 = Vector3.ZERO     # its own estimate of the jet's velocity (from the pilot's moves)
 
 	func _ready() -> void:
 		add_to_group(&"jet_flights")
@@ -258,7 +260,8 @@ class JetFollower extends Node3D:
 		_cockpit = Vector3(float(c[0]), float(c[1]), float(c[2]))
 		_model = JetFlight.make_model(airframe)
 		add_child(_model)
-		AudioDirector.make_loop_3d("kranich_engine_outside", self, 2.0)
+		_snd = JetSound.new(true)   # T-333: the engines and the pass-by from what this machine sees (no messages)
+		add_child(_snd)
 
 	func _process(delta: float) -> void:
 		if pilot == null or not is_instance_valid(pilot):
@@ -267,6 +270,8 @@ class JetFollower extends Node3D:
 		var at: Vector3 = pilot.global_position
 		if _prev.is_finite():
 			var mv: Vector3 = at - _prev
+			if delta > 0.0 and mv.length() < 60.0:   # (a teleport is not a speed)
+				_vel_est = _vel_est.lerp(mv / delta, 1.0 - exp(-3.0 * delta))
 			if mv.length() > 0.05:
 				var nf: Vector3 = mv.normalized()
 				var turn: float = _fwd.cross(nf).y / maxf(delta, 0.0001)
@@ -276,3 +281,5 @@ class JetFollower extends Node3D:
 		var b: Basis = Basis.looking_at(_fwd, Vector3.UP) if absf(_fwd.y) < 0.99 else Basis.IDENTITY
 		b = b.rotated(-b.z, _bank)
 		global_transform = Transform3D(b, at - b * _cockpit)
+		if _snd != null:
+			_snd.update_follower(_vel_est.length(), _vel_est, delta)
