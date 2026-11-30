@@ -333,8 +333,11 @@ func test_customize_page_lists_sections() -> void:
 	var out: Button = c.content.find_child("Outfits", true, false) as Button
 	assert_not_null(out)
 	if out != null:
-		assert_true(out.disabled, "the rest are coming")
-		assert_string_contains(out.text, "coming soon")
+		assert_false(out.disabled, "T-302: Outfits is live")
+	var qc: Button = c.content.find_child("QuickChat", true, false) as Button
+	if qc != null:
+		assert_true(qc.disabled, "Quick Chat is still coming (section 7)")
+		assert_string_contains(qc.text, "coming soon")
 	pc.pressed.emit()
 	await wait_physics_frames(2)
 	assert_not_null(_child_of_type(c, "MenuCardEditor"), "Player Card opens the editor")

@@ -462,7 +462,7 @@ func show_game_over(stats: Dictionary, elapsed: float) -> void:
 	AudioDirector.play_stinger("game_over", 0.0)
 	GLBus.game_over.emit(stats)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	var go: GameOverScreen = GameOverScreen.new()
+	var go: AfterAction = AfterAction.new()   # UPDATE 22 (T-305): the squad report replaces the game-over summary
 	add_child(go)
 	go.show_stats(stats, display_name, elapsed)
 	go.restart_requested.connect(_restart)

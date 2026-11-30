@@ -472,35 +472,40 @@
    "name": "Ashlight Ember",
    "unlock": {
     "challenge": "c_wonder_ashlight"
-   }
+   },
+   "model": "ember"
   },
   {
    "id": "charm_totenglocke_clapper",
    "name": "Clapper Bead",
    "unlock": {
     "challenge": "c_wonder_totenglocke"
-   }
+   },
+   "model": "bead"
   },
   {
    "id": "charm_elmsfeuer_spark",
    "name": "St. Elmo's Spark",
    "unlock": {
     "challenge": "c_wonder_elmsfeuer"
-   }
+   },
+   "model": "spark"
   },
   {
    "id": "charm_lodestone_needle",
    "name": "Compass Needle",
    "unlock": {
     "challenge": "c_wonder_lodestone"
-   }
+   },
+   "model": "needle"
   },
   {
    "id": "charm_undertow_shell",
    "name": "Tide Shell",
    "unlock": {
     "challenge": "c_wonder_undertow"
-   }
+   },
+   "model": "shell"
   }
  ]
 }

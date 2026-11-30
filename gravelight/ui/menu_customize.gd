@@ -1,26 +1,32 @@
 class_name MenuCustomize
 extends MenuScreen
 ## UPDATE 22 (T-301; docs/gravelight/MULTIPLAYER_PROGRESSION.md section 3): main menu -> Customize. One list of what
-## you can change about how your squad sees you. Section 2 made it with the Player Card live; the rest say "coming
-## soon" until their section fills them in (section 5: Outfits, Camos, Charms, Kill Stamps; section 7, T-304: Gestures,
-## Chalk Marks and Quick Chat are live). Add a row to SECTIONS and a case to _open() to make one live.
+## you can change about how your squad sees you. Section 2 made it with the Player Card live; section 5 (T-302) made
+## Outfits, Camos, Charms, Kill Stamps, Gestures and Chalk Marks live (MenuCosmetics, one page each with a rotatable 3D
+## preview); section 7 (T-304) made Quick Chat live (MenuSquadEditor; its gesture and chalk modes stay usable and tested).
+## Add a row to SECTIONS and a case to _open().
 
 ## [label, plain line, live]
 const SECTIONS: Array = [
 	["Player Card", "Your calling card, emblem, title, squad tag and showcase: what your squad sees in the lobby and the scoreboard.", true],
-	["Outfits", "Your survivors' outfits.", false],
-	["Weapon Camos", "The camo each weapon shows, to you and your squad.", false],
-	["Charms", "Small keepsakes that hang off your weapons.", false],
-	["Kill Stamps", "The tally your weapons keep.", false],
+	["Outfits", "What each survivor wears: winter whites, night raid, dress uniform and more. Your squad sees it.", true],
+	["Camos", "The camo each weapon shows, to you and your squad.", true],
+	["Charms", "Small keepsakes that hang off your weapons.", true],
+	["Kill Stamps", "The kill tally your weapons keep, stamped on the stock in your ink.", true],
 	["Gestures", "Your gesture wheel: four gestures your squad sees on your survivor.", true],
 	["Chalk Marks", "The mark you leave on the walls.", true],
 	["Quick Chat", "Your quick-chat lines: eight preset lines your survivor says out loud.", true],
 ]
 
 
+## T-302: the section label -> its MenuCosmetics page.
+const PAGES: Dictionary = {"Outfits": "outfit", "Camos": "camo", "Charms": "charm", "Kill Stamps": "stamp",
+	"Gestures": "gesture", "Chalk Marks": "chalk"}
+
+
 func _init() -> void:
 	super("Customize")
-	subtitle = "How your squad sees you: your Player Card now; outfits, camos and the rest are coming."
+	subtitle = "How your squad sees you: your Player Card, outfits, camos, charms, kill stamps, gestures and chalk marks."
 
 
 func build() -> void:
@@ -39,8 +45,13 @@ func _open(section: String) -> void:
 			var e: MenuCardEditor = MenuCardEditor.new()
 			add_child(e)
 			e.closed.connect(func() -> void: rebuild(true))
-		"Gestures", "Chalk Marks", "Quick Chat":   # UPDATE 22 section 7 (T-304)
-			var k: String = {"Gestures": "gesture", "Chalk Marks": "chalk", "Quick Chat": "quick_chat"}[section]
-			var se: MenuSquadEditor = MenuSquadEditor.new(k)
+		"Quick Chat":   # UPDATE 22 section 7 (T-304); Gestures and Chalk Marks use section 5's 3D-preview pages below
+			var se: MenuSquadEditor = MenuSquadEditor.new("quick_chat")
 			add_child(se)
 			se.closed.connect(func() -> void: rebuild(true))
+		_:
+			if PAGES.has(section):   # T-302
+				var c: MenuCosmetics = MenuCosmetics.new(str(PAGES[section]))
+				c.name = "Page_" + str(PAGES[section])
+				add_child(c)
+				c.closed.connect(func() -> void: rebuild(true))

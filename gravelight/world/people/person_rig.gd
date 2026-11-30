@@ -28,14 +28,36 @@ const WRIST_MAX: float = 1.25
 const CHAR_LAYER: int = 1 << 17
 
 
+## T-302: the outfit the body wears (an outfits.json id of this person, "default" = their own kit).
+var outfit: String = "default"
+var _risen: bool = false
+
+
 ## Builds the body for person `id`; false when the person has no built GLB (the owner keeps its old body).
-func setup(id: String, risen: bool = false) -> bool:
+## `outfit_id` (T-302): one of the person's outfit colourways.
+func setup(id: String, risen: bool = false, outfit_id: String = "") -> bool:
 	if not PeopleBodies.available(id):
 		return false
-	var m: ArrayMesh = PeopleBodies.mesh(id, risen)
+	var m: ArrayMesh = PeopleBodies.mesh(id, risen, outfit_id)
 	if m == null:
 		return false
+	_risen = risen
+	outfit = str(m.get_meta("outfit", "default"))
 	return setup_mesh(m, PeopleBodies.height_of(id), id)
+
+
+## T-302: puts the person in another outfit (a teammate changed it in the lobby, Customize's preview): the outfit's
+## mesh has the same vertices, bones and blend shapes, so only the mesh swaps (the skeleton, the pose, the face
+## driver and the attachments stay). False when nothing changed or the body can't.
+func set_outfit(outfit_id: String) -> bool:
+	if body == null or person_id == "" or not PeopleBodies.available(person_id):
+		return false
+	var m: ArrayMesh = PeopleBodies.mesh(person_id, _risen, outfit_id)
+	if m == null or m == body.mesh:
+		return false
+	body.mesh = m
+	outfit = str(m.get_meta("outfit", "default"))
+	return true
 
 
 ## T-142: the same rig on any merged two-surface body mesh (a relief squad soldier's dressed body: ZombieBody's

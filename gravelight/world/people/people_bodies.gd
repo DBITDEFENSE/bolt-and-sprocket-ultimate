@@ -94,6 +94,25 @@ static func glb_parts(id: String) -> Dictionary:
 	return out
 
 
+## T-302: the part keys a person's built GLB really carries on its clothes, hair and face parts (sorted): what an
+## outfit's colourway may name (test_outfits_data). [] when the person has no GLB.
+static func part_keys_of(id: String) -> PackedStringArray:
+	var out: PackedStringArray = []
+	var keys: Array = ZombieBody.part_keys()
+	var parts: Dictionary = glb_parts(id) if available(id) else {}
+	for nm: String in ["Parts", "Hair", "Kit"]:
+		if not parts.has(nm):
+			continue
+		var c: PackedColorArray = (parts[nm][0] as Array)[Mesh.ARRAY_COLOR]
+		for col: Color in c:
+			var ki: int = int(round(col.r * 255.0))
+			var k: String = str(keys[ki]) if ki < keys.size() else ""
+			if k != "" and not out.has(k):
+				out.append(k)
+	out.sort()
+	return out
+
+
 static func _remap_binds(arrays: Array, skin: Skin) -> void:
 	if skin == null or arrays[Mesh.ARRAY_BONES] == null:
 		return
@@ -113,7 +132,16 @@ static func _color(a: Variant, fallback: Color) -> Color:
 
 
 ## colour / roughness / metallic / emission of a part key for this person (risen: the dead's eyes and lids).
-static func look_of(id: String, key: String, risen: bool = false) -> Array:
+## T-302: `outfit` (an outfits.json id) lays its colourway over the person's palette (OutfitLook.apply); the
+## risen and the default ignore it.
+static func look_of(id: String, key: String, risen: bool = false, outfit: String = "") -> Array:
+	var base0: Array = _look_of(id, key, risen)
+	if risen or outfit == "" or outfit == OutfitLook.DEFAULT:
+		return base0
+	return OutfitLook.apply(base0, OutfitLook.look_of(outfit).get(key, null))
+
+
+static func _look_of(id: String, key: String, risen: bool = false) -> Array:
 	var r: Dictionary = row(id)
 	var tone: Color = _color(r.get("tone"), Color(0.62, 0.5, 0.44))
 	var pal: Dictionary = r.get("palette", {})
@@ -160,9 +188,13 @@ static func skin_material(id: String, risen: bool = false) -> ShaderMaterial:
 	return ZombieBody.skin_material("living")
 
 
-## The merged two-surface skinned mesh with the face blend shapes (cached per person / risen).
-static func mesh(id: String, risen: bool = false) -> ArrayMesh:
-	var key: String = id + (":risen" if risen else "")
+## The merged two-surface skinned mesh with the face blend shapes (cached per person / risen / outfit). T-302:
+## `outfit` (an outfits.json colourway of this person) changes only the kit surface's baked colours: the same
+## vertices, bones and blend shapes, so PersonRig can swap one for the other on the same skeleton.
+static func mesh(id: String, risen: bool = false, outfit: String = "") -> ArrayMesh:
+	if risen or OutfitLook.row(outfit).is_empty() or str(OutfitLook.row(outfit).get("survivor", "")) != id:
+		outfit = ""
+	var key: String = id + (":risen" if risen else "") + ((":" + outfit) if outfit != "" else "")
 	if _meshes.has(key):
 		return _meshes[key]
 	var parts: Dictionary = glb_parts(id)
@@ -231,7 +263,7 @@ static func mesh(id: String, risen: bool = false) -> ArrayMesh:
 			var ki: int = int(round(c[i].r * 255.0))
 			var kname: String = str(keys[ki]) if ki < keys.size() else "dark"
 			if not looks.has(kname):
-				looks[kname] = look_of(id, kname, risen)
+				looks[kname] = look_of(id, kname, risen, outfit)
 			var lk: Array = looks[kname]
 			var ao: float = c[i].g
 			var col: Color = lk[0]
@@ -291,6 +323,7 @@ static func mesh(id: String, risen: bool = false) -> ArrayMesh:
 	var m: ArrayMesh = im.get_mesh()
 	m.set_meta("lod_counts", [im.get_surface_lod_count(0), im.get_surface_lod_count(1)])
 	m.set_meta("person", id)
+	m.set_meta("outfit", outfit if outfit != "" else OutfitLook.DEFAULT)
 	_meshes[key] = m
 	return m
 

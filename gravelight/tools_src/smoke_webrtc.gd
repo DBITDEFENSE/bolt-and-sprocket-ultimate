@@ -33,6 +33,9 @@ extends Node
 ## and title): each side also sets an emblem, a favourite survivor and a stat showcase with its number; the client
 ## sees the host's card in the Browse row (LobbyService.host_card), then each peer sees the other's card data in the
 ## roster (Net.identity: emblem, favourite, showcase id and value) and renders it (PlayerCard, small and medium).
+## UPDATE 22 section 5 (T-302): in the match the client's RemoteBody for the host (pid 1) wears the host's outfit id
+## (its modelled body too) and holds the M1911 with the host's camo id from the host's identity, not the client's own
+## profile camo (CHECK remote_body_wears_host_outfit_and_camo).
 ## UPDATE 22 section 6 (T-303): a full Play Again cycle after the rejoin. The host ends the match (game over on both
 ## peers), the vote opens everywhere, the host votes "again" (1 of 2 humans: no majority yet), the client votes
 ## "again" on its game-over panel, the host restarts: both load the same map again with the same lobby code, the same
@@ -69,6 +72,10 @@ var _log_path: String = ""
 var _client_result: Dictionary = {}
 var _host_left_msg: String = ""
 var _drop_seen: bool = false
+var _game_over_t: float = 0.0
+var _go_seen_t: float = -1.0
+var _report_ok: bool = false
+var _report_problem_last: String = "no report screen"
 var _rejoin_seen: bool = false
 var _p2_pos: Vector3 = Vector3.ZERO
 var _bot_moved: float = 0.0
@@ -97,6 +104,8 @@ var _sq_host_ok: bool = false
 var _sq_seen: bool = false        # T-300: client saw the host's squad total
 var _social_sent: bool = false    # T-304 (host): its own gesture / chat / chalk were sent
 var _sq_credit: int = -1          # T-300: client: its profile's progress on the order after the match was committed
+var _rb_ok: bool = false          # T-302 (client): our RemoteBody for the host wears the host's outfit and camo
+var _rb_last: String = "never saw the host's body"
 var _pa_old: int = 0              # T-303: the map instance before Play Again
 var _pa_voted: bool = false
 var _pa_final: Dictionary = {}    # T-303 host: the tally when the vote closed
@@ -428,6 +437,13 @@ func _host_tick(delta: float) -> void:
 				map._game_over()
 				var t0: Dictionary = Net.play_again_tally()
 				_check("play_again_opens_on_host", "" if bool(t0.get("open", false)) and int(t0.get("humans", 0)) == 2 else "tally %s" % str(t0))
+				_game_over_t = _t
+				_goto("report")
+		"report":
+			# UPDATE 22 (T-305): both peers must reach the After-Action Report with both summaries (before the vote restarts the match)
+			var rep: Node = map.get_node_or_null("AfterAction") if map != null else null
+			if _step_t > 8.0 or (rep != null and _report_problem(rep) == "" and _step_t > 5.0):   # (a few seconds: the client checks its own copy meanwhile)
+				_check("after_action_report_host_both_summaries", "" if rep != null and _report_problem(rep) == "" else "no report with both summaries on the host (%s)" % (_report_problem(rep) if rep != null else "no screen"))
 				Lobbies.play_again_vote("again")
 				var t1: Dictionary = Net.play_again_tally()
 				_check("play_again_waits_for_majority", "" if bool(t1.get("open", false)) and str(t1.get("result", "")) == "" else "tally %s" % str(t1))
@@ -673,6 +689,12 @@ func _client_tick(delta: float) -> void:
 				var w: WeaponInstance = bot.weapons.current() if bot.weapons != null else null
 				if w != null:
 					_bot_gun = String(w.id)
+			# T-302: the host's body here wears the HOST's outfit and holds the gun with the HOST's camo
+			if not _rb_ok and map != null:
+				_rb_last = _host_body_problem(map)
+				if _rb_last == "":
+					_rb_ok = true
+					_check("remote_body_wears_host_outfit_and_camo", "")
 			# Jakub (host-only, T-138): a puppet here, fed by the host's player stream
 			var jak: Player = map.get_node_or_null("Jakub") as Player if map != null else null
 			if jak != null and not _jakub_ok:
@@ -741,13 +763,21 @@ func _client_tick(delta: float) -> void:
 				_fail("the rejoin never completed")
 				_client_finish()
 		"after_rejoin":
+			var rep: Node = map.get_node_or_null("AfterAction") if map != null else null
+			if rep != null and not _report_ok:
+				_report_problem_last = _report_problem(rep)
+				if _report_problem_last == "":
+					_report_ok = true
+					_check("after_action_report_client_both_summaries", "")
+			if _go_seen_t < 0.0 and map != null and GameState.phase == GameState.Phase.GAME_OVER:
+				_go_seen_t = _t
 			if _host_left_msg != "":
 				_goto("host_left")
-			elif not _pa_voted and map != null and GameState.phase == GameState.Phase.GAME_OVER and bool(Net.play_again.get("open", false)):
+			elif not _pa_voted and map != null and GameState.phase == GameState.Phase.GAME_OVER and bool(Net.play_again.get("open", false)) and (_go_seen_t >= 0.0 and _t - _go_seen_t > 14.0):
 				# T-303: the host ended the match; vote "again" on the game-over screen's panel
-				var go: GameOverScreen = null
+				var go: AfterAction = null
 				for ch: Node in map.get_children():
-					if ch is GameOverScreen:
+					if ch is AfterAction:
 						go = ch
 				_check("client_play_again_panel", "" if go != null and go.play_again != null else "no Play Again panel on the client's game over")
 				_pa_voted = true
@@ -794,10 +824,26 @@ func _client_tick(delta: float) -> void:
 			_client_finish()
 
 
+## UPDATE 22 (T-305): "" when the report screen shows both humans' XP reports (pids 1 and 2), else what is missing.
+func _report_problem(rep: Node) -> String:
+	var shown: Dictionary = rep.get("shown_summaries")
+	var net_keys: Array = Net.summaries.keys()
+	if not (shown.has(1) and shown.has(2)):
+		return "the screen shows summaries for %s, the net set holds %s" % [str(shown.keys()), str(net_keys)]
+	if rep.call("column_count") != 2:
+		return "%d columns, expected 2" % int(rep.call("column_count"))
+	for pid: int in [1, 2]:
+		if not (Net.summaries.has(pid) and (Net.summaries[pid] as Dictionary).get("v", 0) == 1):
+			return "no trimmed summary from pid %d in the net set" % pid
+	return ""
+
+
 func _client_finish() -> void:
 	if _done:
 		return
 	_done = true
+	if not _report_ok:
+		_fails.append("the client never reached the After-Action Report with both summaries (%s)" % _report_problem_last)
 	if _bot_moved < 0.5:
 		_fails.append("the bot puppet never moved on the client (%.2f m)" % _bot_moved)
 	if _bot_gun == "":
@@ -815,6 +861,8 @@ func _client_finish() -> void:
 			_fails.append("Hard Truth: never saw the bot's body lying (%s: body %s, dormant %s)" % [_ht_person, str(_saw_body), str(_saw_dormant)])
 		if not _saw_crate:
 			_fails.append("Hard Truth: the death crate never reached the client")
+	if not _rb_ok:
+		_check("remote_body_wears_host_outfit_and_camo", _rb_last)
 	if not _sq_seen:
 		_fails.append("the host's Squad Order total never reached the client (%s)" % str(ProfileSave.squad_state()))
 	elif _sq_credit < 2:
@@ -858,6 +906,29 @@ func _set_identity(want: Dictionary, junk: bool) -> void:
 		(p["outfits"] as Dictionary)["peg"] = "outfit_not_a_real_one"
 		(p["weapon_cosmetics"] as Dictionary)["not_a_gun"] = {"camo": "gold", "charm": "", "stamp": ""}
 	Net.invalidate_identity()
+
+
+## T-302 (client): "" when our RemoteBody for the host wears the host's outfit for Dutch and, while the host holds the
+## plain M1911, shows the host's camo (ID_HOST2) rather than the one our own profile chose for that gun.
+func _host_body_problem(map: MapRoot) -> String:
+	var hp: Player = map.players.get(1) as Player
+	if hp == null or hp.remote_body == null:
+		return "no body for the host"
+	var rb: RemoteBody = hp.remote_body
+	var want_o: String = _outfit_for(str(ID_HOST2["survivor"]))
+	if rb.outfit_id != want_o:
+		return "outfit %s, want the host's %s" % [rb.outfit_id, want_o]
+	if rb.person != null and rb.person.outfit != want_o:
+		return "the modelled body wears %s, want %s" % [rb.person.outfit, want_o]
+	if String(rb._weapon_id) != "m1911":
+		return "the host holds %s (waiting for the M1911)" % rb._weapon_id
+	var mine: String = str(((ProfileSave.profile.get("weapon_cosmetics", {}) as Dictionary).get("m1911", {}) as Dictionary).get("camo", ""))
+	if String(rb.camo_id) != str(ID_HOST2["camo"]):
+		return "camo %s, want the host's %s (ours is %s)" % [rb.camo_id, ID_HOST2["camo"], mine]
+	if String(rb.camo_id) == mine:
+		return "the camo is our own profile's"
+	_notes.append("the host's body: outfit %s, M1911 camo %s (ours: %s)" % [rb.outfit_id, rb.camo_id, mine])
+	return ""
 
 
 static func _outfit_for(survivor: String) -> String:
