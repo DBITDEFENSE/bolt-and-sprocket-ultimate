@@ -38,7 +38,7 @@ Set-piece flags raised only for map mastery (no gameplay reads them): `seen_sher
 
 ## How to test
 
-- Unit: `-gselect=test_medal_judge` (11), `-gselect=test_deployment` (5), `-gselect=test_progression_u22` (26);
+- Unit: `-gselect=test_medal_judge` (11), `-gselect=test_deployment` (5), `-gselect=test_progression_u22` (27);
   the old ones still pass: test_progression, test_muster, test_player_identity, test_profile_v4, test_menu_rework.
 - Smoke: `tools/run_smokes.sh .smoke_logs/x smoke_webrtc` (the host's medal reaches the client and is credited there).
 - By hand: Stats page (Veteran, tokens, Deployment claim, medals, map mastery, weapon levels); Loadout with a token

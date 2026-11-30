@@ -158,7 +158,7 @@ outfit); it is in `profile.unlocked` (granted: rank rewards, challenge cards, cl
 | `rank: N` | the rank the Loadout sees (`Muster.effective_rank`: 60 once you hold a Prestige) ≥ N |
 | `prestige: N` | prestige ≥ N |
 | `veteran: N` | Veteran Level ≥ N |
-| `challenge: id` | the challenge is done (`challenges_done`, or the challenge board's done lists / career rows) |
+| `challenge: id` | the challenge is done (`challenges_done`, the board's daily/weekly done lists, or squad/career/sealed progress ≥ the row's target) |
 | `sealed: id` | the Sealed Order is done (`challenge_board.sealed_done`) |
 | `medal: id` (+ `count: N`) | `profile.medals[id]` ≥ 1 (or N) |
 | `mastery: survivor` | that survivor's dossier at its top level |
@@ -166,6 +166,9 @@ outfit); it is in `profile.unlocked` (granted: rank rewards, challenge cards, cl
 | `mapmedal: id` or `[ids]` | that map medal (each of them) earned |
 | `deployment: id` | never by rule: claiming the tier puts the id in `profile.unlocked` |
 | `free: true` | always |
+| `weekly_bonus: true` | never by rule: section 4 grants the id |
+
+A row with `"sealed": true` (a Sealed Order's reward) shows as `???` in any list while locked: `ProfileSave.cosmetic_name(kind, id)`.
 
 Camos are per weapon: `ProfileSave.camo_unlocked_on(weapon, id)` (kill tiers by kills, a challenge camo by its
 counter reaching `target`, a class mastery camo when the weapon's class is mastered, Nachtglas); for `kind == "camo"`
