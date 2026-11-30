@@ -596,7 +596,7 @@ func _read_input(delta: float) -> Dictionary:
 	var use_held: bool = Input.is_action_pressed(&"interact")
 	if not use_held:
 		_use_released = true
-	inp["use"] = _use_released and use_held
+	inp["use"] = _use_released and use_held and not pad   # (a pad's Use button is the flaps here: it climbs out with bail)
 	return inp
 
 
