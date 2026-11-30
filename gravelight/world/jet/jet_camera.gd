@@ -9,7 +9,7 @@ extends Camera3D
 ##             along the flight path sells the speed (speed_lag_s). Free look orbits the view round the jet.
 ##   cockpit   at the model's Eye anchor (jet.json flight.eye). The head lags and drops a little with G and with the
 ##             push of the throttle / the airbrake, and comes back (head_*); free look turns the head. No viewmodel.
-##   gunsight  held (jet_gunsight): from just above the canopy bow (gunsight_at, off the eye) along the gun line to the
+##   gunsight  held (jet_gunsight): from just above the nose ahead of the windscreen (gunsight_at, off the eye) along the gun line to the
 ##             guns' meeting point, zoomed (gunsight_zoom) and tilted down a little (gunsight_tilt_deg) so the bomb
 ##             sight's point stays in the frame in a dive; blended in and out over a few frames.
 ## On top of every view: the FOV widens with speed (fov_curve, tuned to the U23 speeds: stall 32, cruise 85, top 120,
@@ -160,7 +160,7 @@ static func zoom_fov(base: float, zoom: float) -> float:
 ## The gunsight view's transform for the jet at `xf`, the guns meeting at `gun` (world): from the eye plus
 ## gunsight_at, along the gun line, tilted down by gunsight_tilt_deg, rolled with the airframe.
 static func gunsight_xf(xf: Transform3D, eye_at: Vector3, gun: Vector3, cc: Dictionary) -> Transform3D:
-	var off: Array = cc.get("gunsight_at", [0.0, 0.42, 0.25])
+	var off: Array = cc.get("gunsight_at", [0.0, -0.15, -1.5])
 	var at: Vector3 = xf * (eye_at + Vector3(float(off[0]), float(off[1]), float(off[2])))
 	var dir: Vector3 = (gun - at).normalized() if gun.is_finite() and gun.distance_to(at) > 1.0 else -xf.basis.z
 	var up: Vector3 = xf.basis.y

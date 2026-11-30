@@ -131,7 +131,7 @@ func test_the_gunsight_view() -> void:
 	assert_eq(_cam.gs_blend, 1.0, "held: in the gunsight")
 	var off: Array = cc["gunsight_at"]
 	var at: Vector3 = xf * (_cam.eye + Vector3(float(off[0]), float(off[1]), float(off[2])))
-	assert_lt(_cam.global_position.distance_to(at), 0.05, "from just above the canopy bow")
+	assert_lt(_cam.global_position.distance_to(at), 0.05, "from just above the nose")
 	var gun: Vector3 = xf * Vector3(0, 1.4, -300.0)
 	var tilt: float = rad_to_deg((-_cam.global_basis.z).angle_to(gun - at))
 	assert_almost_eq(tilt, float(cc["gunsight_tilt_deg"]), 0.3, "along the gun line, tilted down a touch")

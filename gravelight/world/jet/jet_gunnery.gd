@@ -54,7 +54,7 @@ func _ready() -> void:
 	_glow = _make_mm(Color(float(col[0]), float(col[1]), float(col[2]), float(cc.get("tracer_glow_alpha", 0.35))))
 	var q: QuadMesh = QuadMesh.new()
 	q.size = Vector2.ONE * float(cc.get("flash_m", 0.9))
-	var fm: StandardMaterial3D = _mat(Color(1.6, 1.1, 0.6, 0.9))
+	var fm: StandardMaterial3D = _mat(Color(1.6, 1.1, 0.6, 0.9), true)
 	fm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	q.material = fm
 	var muz: Array = cc.get("muzzles", [[0.0, 1.4, -2.8]])
@@ -86,11 +86,13 @@ func _make_mm(c: Color) -> MultiMeshInstance3D:
 	return mi
 
 
-static func _mat(c: Color) -> StandardMaterial3D:
+## Mixed, not additive: an additive streak vanishes against the bright snow-cloud sky by day (T-333 capture); a
+## saturated mix reads on it and still glows at night.
+static func _mat(c: Color, add: bool = false) -> StandardMaterial3D:
 	var m: StandardMaterial3D = StandardMaterial3D.new()
 	m.albedo_color = c
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if add else BaseMaterial3D.BLEND_MODE_MIX
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.disable_receive_shadows = true
 	m.disable_fog = true

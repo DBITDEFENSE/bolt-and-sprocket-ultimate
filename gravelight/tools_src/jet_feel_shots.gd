@@ -10,7 +10,7 @@ extends Node
 ##   light       day (DayCycle.hold_hour(12)) and night (0)
 ## Usage (off-screen, silent; one Godot at a time):
 ##   godot --audio-driver Dummy --position -4000,-4000 --resolution 1280x720 --path . res://gravelight/tools_src/jet_feel_shots.tscn \
-##     -- --out=<dir> [--views=chase,cockpit,gunsight] [--sits=cruise,turn,...] [--no-day] [--no-night]
+##     -- --out=<dir> [--views=chase,cockpit,gunsight] [--sits=cruise,turn,...] [--no-day] [--no-night] [--size=1280x720]
 ## JPGs <out>/<view>_<situation>_<day|night>.jpg; a line `[feel_shots] shot <name> ...` per image (speed, G, height).
 
 const MAP: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
@@ -29,6 +29,7 @@ var _f: JetFlight
 var _pilot: JetTestPilot
 var _dt: float = 1.0 / 60.0
 var _gunsight: bool = false
+var _size: Vector2i = Vector2i.ZERO      # --size=1280x720: the window forced to it after the map loads (the map applies the player's own)
 
 
 func _ready() -> void:
@@ -43,6 +44,9 @@ func _ready() -> void:
 			_day = false
 		elif a == "--no-night":
 			_night = false
+		elif a.begins_with("--size="):
+			var wh: PackedStringArray = a.substr(7).split("x")
+			_size = Vector2i(int(wh[0]), int(wh[1]))
 	if not _out.is_absolute_path():
 		_out = ProjectSettings.globalize_path(_out)
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -74,7 +78,11 @@ func _shoot(nm: String) -> void:
 		img.resize(1280, int(1280.0 * float(img.get_height()) / float(img.get_width())), Image.INTERPOLATE_LANCZOS)
 	img.save_jpg(_out.path_join(nm + ".jpg"), 0.88)
 	var r: Dictionary = _f.hud_readout() if _alive() else {}
-	print("[feel_shots] shot %s  speed %.0f m/s  G %.1f  height %.0f m  aoa %.1f" % [nm, float(r.get("speed", 0.0)), float(r.get("g", 0.0)), float(r.get("alt", 0.0)), float(r.get("aoa", 0.0))])
+	var guns: String = ""
+	var gn: Variant = _f.get("_guns") if _alive() else null
+	if gn != null and is_instance_valid(gn):
+		guns = "  rounds %d in the air (%d fired, hits: %d ground %d dead %d demon)" % [gn.live(), gn.fired, gn.hits_ground, gn.hits_dead, gn.hits_demon]
+	print("[feel_shots] shot %s  speed %.0f m/s  G %.1f  height %.0f m  aoa %.1f  fov %.1f%s" % [nm, float(r.get("speed", 0.0)), float(r.get("g", 0.0)), float(r.get("alt", 0.0)), float(r.get("aoa", 0.0)), get_viewport().get_camera_3d().fov, guns])
 
 
 func _alive() -> bool:
@@ -86,6 +94,11 @@ func _run() -> void:
 	_map = (load(MAP) as PackedScene).instantiate() as Node3D
 	get_tree().root.add_child(_map)
 	await get_tree().create_timer(8.0).timeout
+	if _size != Vector2i.ZERO:
+		get_window().mode = Window.MODE_WINDOWED
+		get_window().size = _size
+		get_window().position = Vector2i(-4000, -4000)
+		await get_tree().create_timer(0.5).timeout
 	_p = _map.get_node("Player1") as Player
 	RoundManager.stop()
 	if _map is MapRoot and (_map as MapRoot).director != null:
