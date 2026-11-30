@@ -31,12 +31,14 @@ static func attach(map: Node) -> void:
 	map.add_child(h)
 
 
-## The open country's height at (x, z) where it counts as ground (a terrain map with a hub), else -INF.
+## The open country's height at (x, z) where it counts as ground (a terrain map with a hub), else -INF. T-334: the
+## ground as drawn from the air (LandscapeTerrain.ground_height: the terrain, the ridge bands and the far country), so
+## the jet, its bombs, the parachute and the demons never pass through a drawn ridge nor stop on air.
 static func terrain_height(tree: SceneTree, x: float, z: float) -> float:
 	var h: JetHub = find(tree)
 	if h == null or not h.terrain:
 		return -INF
-	return LandscapeTerrain.height(x, z)
+	return LandscapeTerrain.ground_height(x, z)
 
 
 static func find(tree: SceneTree) -> JetHub:

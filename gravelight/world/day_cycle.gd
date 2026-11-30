@@ -23,6 +23,7 @@ const CONFIG: String = "res://data/gravelight/day_cycle.json"
 const NODE_NAME: String = "DayCycle"
 const G_DAY: StringName = &"gl_daylight"
 const G_SKY: StringName = &"gl_day_sky"
+const G_RIM: StringName = &"gl_night_rim"   # T-337: registered by ZombieBody.ensure_globals
 ## sky_dome.gdshader's defaults (a headless run cannot ask the server for them).
 const DOME_DEFAULTS: Dictionary = {"moon_color": Vector3(0.55, 0.62, 0.85), "moon_gain": 1.9, "deck_light": 0.05,
 	"moon_size": 0.021, "moon_dir": Vector3(0.36, 0.64, 0.68), "high_veil": 0.4}
@@ -41,6 +42,9 @@ var held_hour: float = -1.0
 var now: Dictionary = {"day": 0.0, "sun": 0.0, "moon": 1.0, "twilight": 0.0}
 var indoor: float = 0.0
 var depth: float = 0.0
+## T-337: how far the camera is in the night table's below-ground tier (0..1, followed like `depth`).
+var cellar: float = 0.0
+var _in_cellar: float = -1.0
 
 var _round_base: int = -1
 var _key_basis: Basis
@@ -92,8 +96,155 @@ static func config_for(map_id: String) -> Dictionary:
 	var out: Dictionary = (_cfg_cache.get("defaults", {}) as Dictionary).duplicate(true)
 	var own: Dictionary = (_cfg_cache.get("maps", {}) as Dictionary).get(map_id, {})
 	for k: Variant in own.keys():
-		out[k] = own[k]
+		if str(k) == "night" and out.get(k) is Dictionary and own[k] is Dictionary:
+			out[k] = (out[k] as Dictionary).merged(own[k] as Dictionary, true)   # T-337: a map's night keys over the defaults'
+		else:
+			out[k] = own[k]
+	if nights_off():
+		out.erase("night")   # T-337: `-- --nights=off` plays the authored night (the BEFORE frames, an A/B)
 	return out
+
+
+static var _nights_off: int = -1
+
+
+## T-337: `--nights=off` among the user args (after `--`): the night table is not applied (the night as it was
+## before UPDATE 23 section 7); with `--gl=night_visibility=off` on a capture that is the old look exactly.
+static func nights_off() -> bool:
+	if _nights_off < 0:
+		_nights_off = 1 if OS.get_cmdline_user_args().has("--nights=off") else 0
+	return _nights_off == 1
+
+
+## T-337: is `map_id` named in the file's `maps` (the maps the day and the night table know)?
+static func knows_map(map_id: String) -> bool:
+	if _cfg_cache.is_empty():
+		_cfg_cache = GLData.load_json(CONFIG)
+	return (_cfg_cache.get("maps", {}) as Dictionary).has(map_id)
+
+
+# ------------------------------------------------------------------ T-337: the night table
+
+## The night (UPDATE 23 section 7: "it's way too dark at night"): the file's `night` block lifts the authored night
+## per map instead of the scenes and the grades being edited one by one. What it does, each a pure rule:
+##   moon_energy / moon_tint (+ moon_tint_amount) / moon_fog   the key light at night: energy x, colour toward a
+##                         cooler moonlight, its volumetric in-scatter x (the lamp halos stay the lamps')
+##   ambient_scale / ambient_floor / ambient_tint (+ amount)   the ambient: x, then never under the floor, the
+##                         colour a little cooler
+##   exposure_scale        the tonemap exposure x
+##   fog_scale / fog_add   the fog's colour x then + (its in-scatter: the far field and the sky read as air, not as black)
+## Every value blends out with the daylight exactly as the night it replaces did (the day keeps T-259's numbers), so
+## dusk and dawn have no step. A missing key changes nothing.
+static func night_air(prop: String, v: Variant, n: Dictionary, inside: float = 0.0, below: float = 0.0) -> Variant:
+	if n.is_empty():
+		return v
+	match prop:
+		"ambient_light_energy":
+			return maxf(float(v) * float(n.get("ambient_scale", 1.0)), tiered(n, "ambient_floor", 0.0, inside, below))
+		"ambient_light_color":
+			# the tint and its amount in the same three tiers (a cellar has no moon: its fill may be a neutral one)
+			var t_out: Color = col(n.get("ambient_tint", "#384566"), v as Color)
+			var t_in: Color = col(n.get("ambient_tint_indoor", n.get("ambient_tint", "#384566")), t_out)
+			var t_lo: Color = col(n.get("ambient_tint_below", n.get("ambient_tint_indoor", n.get("ambient_tint", "#384566"))), t_in)
+			var tint: Color = t_out.lerp(t_in, clampf(inside, 0.0, 1.0)).lerp(t_lo, clampf(below, 0.0, 1.0))
+			return (v as Color).lerp(tint, clampf(tiered(n, "ambient_tint_amount", 0.0, inside, below), 0.0, 1.0))
+		"tonemap_exposure":
+			return float(v) * tiered(n, "exposure_scale", 1.0, inside, below)
+		"fog_light_color":
+			var c: Color = (v as Color) * float(n.get("fog_scale", 1.0))
+			var a: Color = col(n.get("fog_add", [0.0, 0.0, 0.0]), Color.BLACK)
+			return Color(c.r + a.r, c.g + a.g, c.b + a.b, 1.0)
+	return v
+
+
+## The moon's orientation at night: the authored one, or (night table `moon_elevation`, degrees above the horizon)
+## the same bearing at that height: a lower moon gives walls a lit and a shadow side and long shadows. The swap to
+## the sun happens in the dark between moonset and first light (the moon's energy is 0 there), so no step shows.
+static func night_moon_basis(authored: Basis, n: Dictionary) -> Basis:
+	if not n.has("moon_elevation") and not n.has("moon_turn"):
+		return authored
+	var to_moon: Vector3 = authored.z   # a DirectionalLight3D shines along -Z: the moon is toward +Z
+	var h: Vector3 = Vector3(to_moon.x, 0.0, to_moon.z)
+	if h.length() < 0.001:
+		h = Vector3(0.0, 0.0, 1.0)
+	# `moon_turn`: degrees the bearing turns (about +Y), so a wall the moon lit flat on gets a raking light
+	h = h.normalized().rotated(Vector3.UP, deg_to_rad(float(n.get("moon_turn", 0.0))))
+	var auth_el: float = rad_to_deg(asin(clampf(to_moon.y, -1.0, 1.0)))
+	var el: float = deg_to_rad(clampf(float(n.get("moon_elevation", auth_el)), 5.0, 85.0))
+	var dir: Vector3 = (h * cos(el) + Vector3.UP * sin(el)).normalized()
+	return Basis.looking_at(-dir, Vector3.UP)
+
+
+## The zombies' night rim (`zombie_rim`, the gl_night_rim the skin and kit shaders add as a cold edge light) for a
+## daylight of `day`: full at night, none by day.
+static func night_rim(n: Dictionary, day: float) -> float:
+	return maxf(0.0, float(n.get("zombie_rim", 0.0))) * (1.0 - clampf(day, 0.0, 1.0))
+
+
+## A night value in three tiers: `<key>` out of doors, `<key>_indoor` under a roof (`inside` 0..1), `<key>_below`
+## below ground (`below` 0..1: the camera under the night table's `below_y`, a cellar, the mine); a missing tier
+## takes the one above it.
+static func tiered(n: Dictionary, key: String, fallback: float, inside: float, below: float) -> float:
+	var out_v: float = float(n.get(key, fallback))
+	var in_v: float = float(n.get(key + "_indoor", out_v))
+	var lo_v: float = float(n.get(key + "_below", in_v))
+	return lerpf(lerpf(out_v, in_v, clampf(inside, 0.0, 1.0)), lo_v, clampf(below, 0.0, 1.0))
+
+
+## The key light at night from its authored energy, colour and fog energy: [energy, colour, fog energy].
+static func night_key(energy: float, c: Color, fog: float, n: Dictionary) -> Array:
+	if n.is_empty():
+		return [energy, c, fog]
+	return [energy * float(n.get("moon_energy", 1.0)),
+		c.lerp(col(n.get("moon_tint", "#8099f2"), c), clampf(float(n.get("moon_tint_amount", 0.0)), 0.0, 1.0)),
+		fog * float(n.get("moon_fog", 1.0))]
+
+
+## One Environment value as `_apply_air` writes it: the night value `base` (the authored one, lifted by the night
+## table) moved toward the day by `k` (the daylight share in the air, 0..1). `amb_mult` / `expo_mult` are the day's
+## ambient / exposure over the authored ones. Pure: the unit test samples it over dusk and dawn.
+static func air_value(prop: String, base: Variant, k: float, c: Dictionary, amb_mult: float = 1.0, expo_mult: float = 1.0, inside: float = 0.0, below: float = 0.0) -> Variant:
+	var n: Dictionary = c.get("night", {})
+	var nv: Variant = night_air(prop, base, n, inside, below)
+	match prop:
+		"ambient_light_color":
+			return (nv as Color).lerp(col(c.get("ambient_day", "#9eb3d1")), k)
+		"ambient_light_energy":
+			return lerpf(float(nv), float(base) * amb_mult, k)
+		"tonemap_exposure":
+			return lerpf(float(nv), float(base) * expo_mult, k)
+	return nv
+
+
+## T-337 night visibility (Settings > Video): the table for `level` (off / low / high) from the file's
+## `night_visibility` block: {"lift": the most it adds to a black pixel (0..1 display), "knee": the display luma above
+## which nothing changes, "tint": the colour of the lift}. Off (or a level the file does not have) lifts nothing.
+static func night_visibility(level: String) -> Dictionary:
+	if _cfg_cache.is_empty():
+		_cfg_cache = GLData.load_json(CONFIG)
+	var t: Dictionary = (_cfg_cache.get("night_visibility", {}) as Dictionary)
+	var row: Dictionary = (t.get("levels", {}) as Dictionary).get(level, {})
+	var tint: Color = col(t.get("tint", [1.0, 1.0, 1.0]), Color.WHITE)
+	var tl: float = maxf(0.05, tint.r * 0.299 + tint.g * 0.587 + tint.b * 0.114)
+	tint = Color(tint.r / tl, tint.g / tl, tint.b / tl)   # luma 1: `lift` is what a black pixel gains in luma
+	return {"lift": float(row.get("lift", 0.0)), "knee": maxf(0.01, float(row.get("knee", 0.25))), "tint": tint}
+
+
+## How much it is night for the post's night lift (0 = full day .. 1 = night): one minus the daylight on a map with a
+## running day; the file's `night_fixed` on a map it names without one (der Kranich's flight, Groom Lake's first
+## light, the Moon); 0 anywhere else (the menu, the reels, a map the file does not know).
+static func night_weight(tree: SceneTree, map_id: String) -> float:
+	if tree != null:
+		for nd: Node in tree.get_nodes_in_group(&"day_cycle"):
+			var d: DayCycle = nd as DayCycle
+			if d == null or not is_instance_valid(d):
+				continue
+			if map_id != "" and is_instance_valid(d.map) and str(d.map.get("map_id")) != map_id:
+				continue
+			return clampf(1.0 - float(d.now.get("day", 0.0)), 0.0, 1.0)
+	if map_id == "" or not knows_map(map_id):
+		return 0.0
+	return clampf(float(config_for(map_id).get("night_fixed", 0.0)), 0.0, 1.0)
 
 
 static func reset_cache() -> void:
@@ -212,6 +363,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	RenderingServer.global_shader_parameter_set(G_DAY, 0.0)
+	ZombieBody.ensure_globals()
+	RenderingServer.global_shader_parameter_set(G_RIM, 0.0)
 
 
 ## Dev / captures ("callv:DayCycle:hold_hour:12"): holds the day at `h` (negative lets the rounds run it again).
@@ -260,6 +413,11 @@ func _process(delta: float) -> void:
 		indoor = roof
 	if absf(depth - below) < SETTLE_EPS:
 		depth = below
+	# T-337: the night table's "below ground" tier (a cellar, the mine), by its own camera height
+	var cel: float = 1.0 if cam != null and cam.global_position.y < float((cfg.get("night", {}) as Dictionary).get("below_y", -0.5)) else 0.0
+	cellar = lerpf(cellar, cel, k)
+	if absf(cellar - cel) < SETTLE_EPS:
+		cellar = cel
 	_snap = false
 	if _settled():
 		skipped_frames += 1
@@ -271,6 +429,7 @@ func _process(delta: float) -> void:
 		_in_hour = hour
 		_in_indoor = indoor
 		_in_depth = depth
+		_in_cellar = cellar
 	if absf(hour - _applied_hour) > 0.002:
 		_applied_hour = hour
 		_apply_sky()
@@ -287,7 +446,7 @@ static func hour_settled(h: float, applied: float, at_target: bool, step: float 
 
 ## T-265: nothing this frame would write differs from what is there (see ENV_PROPS above).
 func _settled() -> bool:
-	if not hour_settled(hour, _in_hour, _at_target) or indoor != _in_indoor or depth != _in_depth:
+	if not hour_settled(hour, _in_hour, _at_target) or indoor != _in_indoor or depth != _in_depth or cellar != _in_cellar:
 		return false
 	if is_instance_valid(key):
 		if not is_equal_approx(key.light_energy, _key_wrote) or key.light_color != _key_color_wrote 				or key.light_volumetric_fog_energy != _key_fog_wrote or not key.global_basis.is_equal_approx(_key_basis_wrote):
@@ -310,16 +469,17 @@ func _apply_key() -> void:
 	var moon: float = float(now["moon"])
 	var tw: float = float(now["twilight"])
 	var is_sun: bool = sun > 0.0 and moon <= 0.0
-	var e: float = _key_energy * moon
-	var c: Color = _key_color
-	var fog: float = _key_fog
+	var nk: Array = night_key(_key_energy, _key_color, _key_fog, cfg.get("night", {}))   # T-337: the night table's moon
+	var e: float = float(nk[0]) * moon
+	var c: Color = nk[1]
+	var fog: float = float(nk[2])
 	if is_sun:
 		e = float(cfg.get("sun_energy", 1.6)) * sun
 		c = col(cfg.get("sun_color", "#fff1dc")).lerp(col(cfg.get("sun_low_color", "#ff9a52")), clampf(tw * 1.2, 0.0, 1.0))
 		fog = _key_fog * float(cfg.get("sun_fog_mult", 0.5))
 		key.global_basis = Basis.looking_at(-sun_dir(hour, cfg), Vector3.UP)
 	else:
-		key.global_basis = _key_basis
+		key.global_basis = night_moon_basis(_key_basis, cfg.get("night", {}))   # T-337: the night table may lower the moon
 	key.light_color = c
 	key.light_volumetric_fog_energy = fog
 	key.light_energy = 0.0 if _key_muted else e
@@ -365,7 +525,7 @@ static func night_of(tree: SceneTree, e: Environment, prop: String) -> Variant:
 ## The fog colour out of doors at this hour (the Landscape's haze and sky follow it; the Environment's own copy is
 ## dimmed for a camera under a roof).
 func outdoor_fog(night: Color) -> Color:
-	return _fog_at(night, float(now["day"]))
+	return _fog_at(night_air("fog_light_color", night, cfg.get("night", {})) as Color, float(now["day"]))   # T-337: the lifted night
 
 
 func outdoor_background(night: Color) -> Color:
@@ -379,10 +539,15 @@ func _fog_at(night: Color, k: float) -> Color:
 func _apply_air() -> void:
 	var day: float = float(now["day"])
 	var k: float = day * air_share(indoor, depth, cfg)
-	_put("ambient_light_color", (_base("ambient_light_color") as Color).lerp(col(cfg.get("ambient_day", "#9eb3d1")), k))
-	_put("ambient_light_energy", float(_base("ambient_light_energy")) * lerpf(1.0, _amb_mult, k))
-	_put("tonemap_exposure", float(_base("tonemap_exposure")) * lerpf(1.0, _expo_mult, k))
-	_put("fog_light_color", _fog_at(_base("fog_light_color") as Color, k))
+	# T-337: the night value is the authored one lifted by the night table (air_value / night_air)
+	var ins: float = maxf(indoor, depth)   # under a roof or below ground: the night table's indoor tier, then the cellar's
+	_put("ambient_light_color", air_value("ambient_light_color", _base("ambient_light_color"), k, cfg, 1.0, 1.0, ins, cellar))
+	_put("ambient_light_energy", air_value("ambient_light_energy", _base("ambient_light_energy"), k, cfg, _amb_mult, _expo_mult, ins, cellar))
+	_put("tonemap_exposure", air_value("tonemap_exposure", _base("tonemap_exposure"), k, cfg, _amb_mult, _expo_mult, ins, cellar))
+	_put("fog_light_color", _fog_at(night_air("fog_light_color", _base("fog_light_color"), cfg.get("night", {})) as Color, k))
+	# T-337: the sky's rim on the zombies' silhouettes (zombie_body.gd's skin and kit shaders), out with the daylight
+	ZombieBody.ensure_globals()
+	RenderingServer.global_shader_parameter_set(G_RIM, night_rim(cfg.get("night", {}), day))
 	_put("background_color", outdoor_background(_base("background_color") as Color))
 	RenderingServer.global_shader_parameter_set(G_DAY, day)
 	RenderingServer.global_shader_parameter_set(G_SKY, col(cfg.get("cloud_day", "#8c98a8")).lerp(col(cfg.get("twilight_sky", "#b06a4a")), float(now["twilight"]) * 0.5))

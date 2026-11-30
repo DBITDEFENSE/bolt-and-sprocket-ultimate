@@ -63,6 +63,7 @@ const LOD_Q: Dictionary = {"low": 2.0, "medium": 1.4, "high": 1.0, "ultra": 0.5}
 const SDFGI_RAYS: Dictionary = {"low": 0, "medium": 1, "high": 2, "ultra": 4}     # RenderingServer.ENV_SDFGI_RAY_COUNT_*
 const AA_MODES: PackedStringArray = ["off", "fxaa", "smaa", "msaa2", "msaa4", "msaa8", "taa", "msaa4_taa"]
 const UPSCALERS: PackedStringArray = ["bilinear", "fsr1", "fsr2"]
+const NIGHT_VISIBILITY: PackedStringArray = ["off", "low", "high"]   # T-337: Settings > Video, beside the brightness
 
 var values: Dictionary = {
 	"fov": 80.0,
@@ -90,6 +91,7 @@ var values: Dictionary = {
 	"zombie_smooth": true,         # T-162: the zombies' meshes interpolated between physics ticks (above 60 Hz), within the full-rate animation distance
 	"smooth_motion": true,         # T-133: camera + viewmodel at the render rate, the eye interpolated (high-refresh screens)
 	"brightness": 1.0,             # T-133: scales each map's own adjustment brightness (0.7..1.4)
+	"night_visibility": "low",     # T-337: off / low / high: the post's toe lift of the darkest values at night (LookPost, day_cycle.json night_visibility)
 	"gfx_sharpness": 0.4,          # T-133: the FSR sharpening (0 = sharpest, 2 = softest)
 	"lean_enabled": true,
 	"jet_controls": "mouse_aim",   # T-332 the Ho 229: mouse_aim (the mouse moves an aim point, the instructor flies to it) / direct (the mouse is the stick)

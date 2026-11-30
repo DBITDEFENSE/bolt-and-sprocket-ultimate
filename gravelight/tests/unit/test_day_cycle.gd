@@ -108,11 +108,14 @@ func test_night_leaves_the_map_as_authored_and_noon_is_day() -> void:
 	var basis0: Basis = moon.global_basis
 	d.hold_hour(0.0)
 	d._process(0.016)
-	assert_almost_eq(env.ambient_light_energy, 0.3, 0.0001)
-	assert_almost_eq(env.tonemap_exposure, 1.3, 0.0001)
-	assert_true(env.fog_light_color.is_equal_approx(Color(0.07, 0.09, 0.15)))
-	assert_almost_eq(moon.light_energy, 0.42, 0.0001)
-	assert_true(moon.light_color.is_equal_approx(Color(0.5, 0.6, 0.95)))
+	# T-337: the night is the authored one through the map's night table (UPDATE 23 section 7), nothing else
+	var n: Dictionary = d.cfg.get("night", {})
+	var nk: Array = DayCycle.night_key(0.42, Color(0.5, 0.6, 0.95), moon.light_volumetric_fog_energy, n)
+	assert_almost_eq(env.ambient_light_energy, float(DayCycle.night_air("ambient_light_energy", 0.3, n)), 0.0001)
+	assert_almost_eq(env.tonemap_exposure, float(DayCycle.night_air("tonemap_exposure", 1.3, n)), 0.0001)
+	assert_true(env.fog_light_color.is_equal_approx(DayCycle.night_air("fog_light_color", Color(0.07, 0.09, 0.15), n)))
+	assert_almost_eq(moon.light_energy, float(nk[0]), 0.0001)
+	assert_true(moon.light_color.is_equal_approx(nk[1]))
 	assert_true(moon.global_basis.is_equal_approx(basis0), "the moon stands where it was authored")
 	d.hold_hour(12.0)
 	d._process(0.016)
@@ -123,7 +126,7 @@ func test_night_leaves_the_map_as_authored_and_noon_is_day() -> void:
 	assert_lt(moon.global_basis.z.z, -0.7, "the key light comes from the south at noon")
 	d.hold_hour(0.0)
 	d._process(0.016)
-	assert_almost_eq(env.ambient_light_energy, 0.3, 0.0001, "and the night comes back exactly")
+	assert_almost_eq(env.ambient_light_energy, float(DayCycle.night_air("ambient_light_energy", 0.3, n)), 0.0001, "and the night comes back exactly")
 	assert_true(moon.global_basis.is_equal_approx(basis0))
 
 

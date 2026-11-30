@@ -51,6 +51,13 @@ func before_each() -> void:
 	_j.cfg["lead_s"] = 0.0
 	_host.add_child(_j)
 	_j.host = true
+	# (T-331: this world's own navigation map has no regions, and a zombie's path query before its first
+	# synchronization is an engine error that fails the test: it showed whenever this script ran after the flight
+	# tests. The map is made active and synchronized here, before any zombie exists.)
+	var nm: RID = _vp.find_world_3d().navigation_map
+	NavigationServer3D.map_set_active(nm, true)
+	if NavigationServer3D.has_method(&"map_force_update"):
+		NavigationServer3D.call(&"map_force_update", nm)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 

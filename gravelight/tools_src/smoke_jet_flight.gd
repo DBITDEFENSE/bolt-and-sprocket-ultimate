@@ -215,9 +215,9 @@ func _circuit(direct: bool) -> void:
 	_f.max_g_seen = 0.0
 	_f.max_aoa_seen = 0.0
 	# -- the climb-out heading east, then a left-hand 180 onto west, climbing to 150 m
-	pilot.lead_deg = 18.0
+	pilot.lead_deg = 22.0
 	t = 0.0
-	while t < 40.0 and _flying() and (_f.agl < 60.0 or _f.s.pos.x < c.x + 400.0):
+	while t < 40.0 and _flying() and (_f.agl < 60.0 or _f.s.pos.x < c.x + 360.0):
 		_f.input_override = pilot.cruise(east, 150.0, 80.0)
 		await _frames(1)
 		t += _dt
@@ -266,7 +266,7 @@ func _circuit(direct: bool) -> void:
 	low = minf(low, bottom)
 	# -- on west past the field, then the second 180, onto east
 	t = 0.0
-	while t < 40.0 and _flying() and _f.s.pos.x > c.x - 230.0:
+	while t < 40.0 and _flying() and _f.s.pos.x > c.x - 120.0:
 		_f.input_override = pilot.cruise(west, 150.0, 78.0)
 		await _frames(1)
 		t += _dt
@@ -386,15 +386,24 @@ func _weapons() -> void:
 	if z1 != null:
 		var kills0: int = _f.kills
 		var hp0: float = z1.hp
-		var from: Vector3 = z1.global_position + Vector3(0, 110, 420)
-		_place_jet(from, (z1.global_position + Vector3.UP) - from, 70.0, 0.3)
+		z1.set_physics_process(false)          # (a standing target)
+		var from: Vector3 = z1.global_position + Vector3(0, 150, 560)
+		_place_jet(from, (z1.global_position + Vector3.UP) - from, 65.0, 0.2)
 		t = 0.0
-		while t < 6.0 and _flying() and is_instance_valid(z1) and z1.is_active() and _f.s.pos.distance_to(z1.global_position) > 120.0:
-			var aim: Vector3 = (z1.global_position + Vector3.UP * 0.9) - (_f.s.pos + _f.s.basis * Vector3(0, 1.4, 0))
-			var on: bool = _f.s.fwd().angle_to(aim) < deg_to_rad(1.5)
-			_f.input_override = pilot.toward(aim, 0.3, {"fire": on})
+		var best_deg: float = 180.0
+		var on_frames: int = 0
+		while t < 8.0 and _flying() and is_instance_valid(z1) and z1.is_active() and _f.s.pos.distance_to(z1.global_position) > 120.0:
+			var gun: Vector3 = _f.s.pos + _f.s.basis * Vector3(0, 1.4, 0)
+			var aim: Vector3 = (z1.global_position + Vector3.UP * 0.9) - gun
+			var off_deg: float = rad_to_deg(_f.s.fwd().angle_to(aim))
+			var on: bool = off_deg < maxf(0.5, rad_to_deg(atan(1.4 / maxf(1.0, aim.length()))))
+			best_deg = minf(best_deg, off_deg)
+			if on:
+				on_frames += 1
+			_f.input_override = pilot.toward(aim, 0.15, {"fire": on, "airbrake_set": _f.s.speed > 70.0})
 			await _frames(1)
 			t += _dt
+		print("[jet]   strafing run: %d frames on the target, %.2f deg at the nearest, %d rounds, pulled away at %.0f m up" % [on_frames, best_deg, 360 - _f.ammo if _flying() else -1, _f.agl if _flying() else -1.0])
 		_check(_flying(), "the strafing run does not fly into the ground")
 		if not _flying():
 			return

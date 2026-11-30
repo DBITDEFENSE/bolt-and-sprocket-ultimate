@@ -401,6 +401,7 @@ static func ensure_globals() -> void:
 	# keeps the add to one call (global_shader_parameter_get_list is editor-only)
 	RenderingServer.global_shader_parameter_add("gl_hum", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.5)
 	RenderingServer.global_shader_parameter_add("gl_round_k", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.1)
+	RenderingServer.global_shader_parameter_add("gl_night_rim", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)   # T-337: DayCycle
 
 
 # ================================================================== the Marke's glint (T-137)
@@ -475,6 +476,7 @@ shader_type spatial;
 render_mode cull_back;
 global uniform float gl_hum;
 global uniform float gl_round_k;
+global uniform float gl_night_rim;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D ridge_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D vein_tex : filter_linear_mipmap, repeat_enable;
@@ -599,6 +601,9 @@ void fragment() {
 	// T-269: readable in the dark without a map light: a floor of its own colour, and a soft edge light in it
 	float fres = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), rim_power);
 	em += base * (vec3(min_light) + rim_color * (rim * fres));
+	// T-337: the sky's rim on the silhouette at night (DayCycle sets gl_night_rim from the night table x the dark):
+	// a cold edge that does not depend on the cloth being pale, so a zombie in front of a black tree still has an outline
+	em += rim_color * (fres * gl_night_rim) * (base * 0.5 + vec3(0.03));
 	EMISSION = em;
 }
 """
@@ -614,6 +619,7 @@ static func kit_shader() -> Shader:
 shader_type spatial;
 render_mode cull_back;
 global uniform float gl_hum;
+global uniform float gl_night_rim;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D fabric_tex : source_color, filter_linear_mipmap, repeat_enable, hint_default_white;
 uniform sampler2D leather_tex : source_color, filter_linear_mipmap, repeat_enable, hint_default_white;
@@ -778,6 +784,9 @@ void fragment() {
 	// T-269: readable in the dark without a map light: a floor of its own colour, and a soft edge light in it
 	float fres = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), rim_power);
 	em += base * (vec3(min_light) + rim_color * (rim * fres));
+	// T-337: the sky's rim on the silhouette at night (DayCycle sets gl_night_rim from the night table x the dark):
+	// a cold edge that does not depend on the cloth being pale, so a zombie in front of a black tree still has an outline
+	em += rim_color * (fres * gl_night_rim) * (base * 0.5 + vec3(0.03));
 	EMISSION = em;
 }
 """

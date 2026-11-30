@@ -1,3 +1,53 @@
+# Morning report: UPDATE 23 "WINGS" (the Ho 229, the world from the air, the hangars, the nights)
+
+**State: merged to master and pushed, except two pieces (see "Not done").** Details: DECISIONS T-330..T-338,
+`docs/u23/`.
+
+**What was wrong, in one line each**
+- "The map despawns": two things. The map's bounds guard thought a flying pilot had fallen off the map and
+  **flashed the screen black every check, the whole flight**. And from above 125 m the fog hid everything: the map
+  was a grey disc. Both fixed; the country now runs out 3.4 km with clouds at 380-500 m.
+- "Flight feels off": it was a rate model (fixed turn rates, self-levelling, no stall). Now a real one: angle of
+  attack, speed lost in hard turns, engines that take 6 s to spool, gear, flaps, airbrake, a stall you can feel.
+- "Hangar graphics": hangar one was black inside by day and by night. Now lit (hanging lamps, two work lights),
+  dressed (benches, engine stands, a chalkboard that ticks off the parts), and the runway has lights.
+- "Too dark at night": every map's night lifted (outdoors 45-75 on the luma scale, was 26-55), with a moon that has
+  a direction, not flat grey. New setting: Video > **Night visibility** (Off / Low / High, default Low).
+
+**How to fly it now**
+- **Mouse-aim (default):** move the mouse to where you want to go. A white circle is your aim; the green cross is
+  where the guns point. The jet turns itself onto the circle and will not stall or hit the ground (gear up).
+- W / S add pull / push, A / D roll, Q / E the drag rudders, **Shift / C throttle** (or the wheel), hold **Alt** to
+  look round.
+- **G** gear, **Z** flaps (up, take-off, landing), hold **B** airbrake (wheel brakes on the ground), **I** engines.
+- Take-off: the engines start by themselves; hold Shift; the crew lets go when they are up; pull the mouse up.
+- **Landing: come in from the EAST, heading west**, down the lane of lights. G, Z twice, about 250 km/h on the HUD,
+  throttle back near the ground. Throttle forward on the runway = go round again.
+- Settings > Controls > "Flying (the Ho 229)": Direct mode (mouse is the stick), stability assist, auto gear.
+- The HUD's km/h is doubled for feel (top speed reads about 860).
+
+**Look at** (`morning/screenshots/u23/`, before / after)
+- `flight/grounds150_chase_h12.png` and `_h00`: the map from 150 m, day and night.
+- `hangars/h1_door_night.png`, `h1_inside_night.png`; `nights/02_m00_yard_inn.png`, `15_m02_quay.png`.
+- `ho229/map_apron_front_quarter_day.jpg`, `studio_cockpit_flying_day.jpg`.
+- Flight logs: `before/flight_log_before.csv`, `after/flight_log_after_mouse_aim.csv`.
+
+**If it feels off, the numbers** (`data/gravelight/jet.json`; the table at the end of `docs/u23/flight_model.md`)
+- Too floaty: `handling.pitch_damp` up, `handling.roll_peak_deg` down.
+- Too heavy: `handling.pitch_stiff` and `roll_peak_deg` up.
+- Too fast / too slow: `engine.thrust_lapse` (up = slower top speed). The HUD number only: `hud.speed_scale`.
+- Turns bleed too much speed: `aero.k_induced` down.
+- Nights still too dark: Night visibility High, then `data/gravelight/day_cycle.json` > `maps.<map>.night` >
+  `exposure_scale` (+0.1 is about +5).
+
+**Not done**
+- **Section 8** (demons retuned as proper dogfighters, co-op partners seeing the demons, the landing guide, the
+  engine-start sequence): its worker was stopped by the model's safety filter and I did not redo it. The demons
+  still fly and fight (a quick retune), but only the pilot sees them, as before. See NEEDS_DEVIN.
+- **Section 3** (camera springs, sounds, tracers and shell drop, damage by parts, the new HUD): SECTION3_STATUS
+
+**Tests:** see the end of DECISIONS T-331 / T-332 and PROGRESS. Every capture is GPU-rendered (none software).
+
 # Morning report: 2026-11-29, late (flamethrower, co-op perk tiers)
 
 - **Flamethrower**: reaches 13 m (upgraded 18), stops at walls, and keeps killing in late rounds (its damage follows

@@ -17,6 +17,12 @@ uniform float flicker = 0.0;
 uniform float legacy = 1.0;
 uniform vec3 shadow_tint = vec3(0.86, 0.92, 1.08);
 uniform float frame = 0.0;   // the grain's frame counter (LookPost advances it; the TIME-free form keeps captures repeatable)
+// T-337 night visibility (Settings > Video, Off / Low / High): a toe lift of the darkest display values only, times
+// night_w (0 by day .. 1 at night, from DayCycle). lift <= knee / 2 keeps it monotone; above the knee nothing moves.
+uniform float night_lift = 0.0;
+uniform float night_knee = 0.25;
+uniform float night_w = 0.0;
+uniform vec3 night_tint = vec3(1.0);
 
 float hash12(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -51,6 +57,11 @@ void fragment() {
 	float lum = dot(c, vec3(0.299, 0.587, 0.114));
 	if (legacy > 0.0) {
 		c = mix(c, mix(c * shadow_tint, c, smoothstep(0.0, 0.35, lum)), legacy);
+	}
+	if (night_lift > 0.0 && night_w > 0.0) {
+		float t = clamp(1.0 - lum / night_knee, 0.0, 1.0);
+		c += night_tint * (night_lift * night_w * t * t);
+		lum = dot(c, vec3(0.299, 0.587, 0.114));
 	}
 	// the oval vignette (1.15 : 1), from 55% of the half-diagonal
 	vec2 vq = q * vec2(1.0, 1.15);
