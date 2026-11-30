@@ -196,7 +196,7 @@ func test_unlock_rules() -> void:
 	assert_eq(CardUnlocks.rule_text("calling_card", "card_kr_clouds"), "Reach Prestige 3")
 	assert_eq(CardUnlocks.rule_text("calling_card", "card_inn_taproom"), "Reach Rank 12")
 	assert_eq(CardUnlocks.rule_text("title", "title_requiem"), "Finish Requiem for Kaltenbrunn")
-	assert_eq(CardUnlocks.rule_text("title", "title_field_medic"), "Revive 50 teammates")
+	assert_eq(CardUnlocks.rule_text("title", "title_first_aider"), "Revive 50 teammates")
 	assert_string_contains(CardUnlocks.rule_text("calling_card", "card_th_harbour"), "Reach round 15 on Totenhafen")
 	assert_string_contains(CardUnlocks.rule_text("emblem", "emblem_wrench"), "character level 3 with Deacon")
 	p["prestige"] = 1
@@ -208,7 +208,7 @@ func test_unlock_rules() -> void:
 	assert_true(CardUnlocks.unlocked("calling_card", "card_th_harbour", p))
 	assert_false(CardUnlocks.unlocked("calling_card", "card_th_spring_flood", p), "round 25 not reached")
 	p["stats"]["revives"] = 50
-	assert_true(CardUnlocks.unlocked("title", "title_field_medic", p))
+	assert_true(CardUnlocks.unlocked("title", "title_first_aider", p))
 	p["weapon_kills"] = {"m1911": 2000}
 	assert_true(CardUnlocks.unlocked("showcase", "camo_gold", p))
 	assert_true(CardUnlocks.unlocked("showcase", "stat_kills", p), "every stat can be shown")
@@ -371,3 +371,51 @@ func test_exfil_end_card_shows_the_squad() -> void:
 	if v != null:
 		assert_eq(v.card_size, PlayerCard.Size.MEDIUM)
 	assert_true(ExfilEndCard.squad_pids().has(Net.local_player_id()))
+
+
+func test_challenge_rewards_show_in_the_editor() -> void:
+	# section 4's challenge_rewards.json rows come through Cosmetics.rows: they get art, a rule, and a Sealed Order's
+	# reward reads "???" until it is earned
+	var sealed: String = ""
+	for r: Dictionary in Cosmetics.rows("calling_card"):
+		if bool(r.get("sealed", false)):
+			sealed = str(r["id"])
+			break
+	if sealed == "":
+		pass_test("no sealed rewards in this build")
+		return
+	assert_true(CardUnlocks.hidden("calling_card", sealed), "hidden while locked")
+	assert_ne(CardUnlocks.rule_text("calling_card", sealed), "")
+	var e: MenuCardEditor = MenuCardEditor.new()
+	add_child_autofree(e)
+	await wait_physics_frames(2)
+	var b: Button = e.content.find_child("Pick_" + sealed, true, false) as Button
+	assert_not_null(b, "the sealed reward is listed")
+	if b != null:
+		assert_eq(b.text, "???", "its name stays hidden")
+		assert_null(b.icon, "and so does its picture")
+	if Cosmetics.known("calling_card", "card_sq_planks"):
+		var sq: Button = e.content.find_child("Pick_card_sq_planks", true, false) as Button
+		assert_not_null(sq, "a squad-order card is listed")
+		if sq != null:
+			assert_eq(sq.text, PlayerCard.item_name("calling_card", "card_sq_planks"))
+		assert_string_contains(CardUnlocks.rule_text("calling_card", "card_sq_planks"), "Complete the challenge")
+	(ProfileSave.profile["unlocked"] as Array).append(sealed)
+	assert_false(CardUnlocks.hidden("calling_card", sealed), "earned: the name shows")
+
+
+func test_no_id_is_defined_twice() -> void:
+	# a later table silently replaces an earlier row with the same id (Cosmetics._add): every id once
+	var seen: Dictionary = {}
+	for fn: String in DirAccess.get_files_at("res://data/gravelight/cosmetics/"):
+		if not fn.ends_with(".json"):
+			continue
+		var d: Dictionary = GLData.load_json("res://data/gravelight/cosmetics/" + fn)
+		for k: Variant in d.keys():
+			if not (d[k] is Array) or not Cosmetics.KINDS.has(str(k)):
+				continue
+			for r: Variant in d[k]:
+				if r is Dictionary and (r as Dictionary).has("id"):
+					var key: String = "%s/%s" % [k, (r as Dictionary)["id"]]
+					assert_false(seen.has(key), "%s in %s and %s" % [key, seen.get(key, ""), fn])
+					seen[key] = fn

@@ -956,7 +956,17 @@ def auto_spec(kind, row):
     rid = row["id"]
     sealed = bool(row.get("sealed", False))
     c1, c2, ink = SEALED_PALETTE if sealed else PALETTES[seed_of(rid) % len(PALETTES)]
+    grounds = {"_inn": "inn", "_mine": "mine", "_harbour": "harbour", "_works": "factory", "_crane": "wing",
+               "_hangar": "hangar", "_moon": "moon"}
     if kind == "calling_card":
+        for word, g in grounds.items():
+            if rid.endswith(word):
+                spec = {"scene": "skyline", "sky": [c1, c2], "ground": g, "fx": ["fog", "grain"] if g not in ("moon", "wing") else ["stars", "grain"]}
+                if g in ("inn", "mine", "harbour"):
+                    spec["moon"] = [0.78, 0.28]
+                if g == "moon":
+                    spec["earth"] = [0.7, 0.32]
+                return spec
         return {"scene": "object", "sky": [c1, c2], "shape": _shape_for(rid, row.get("name", ""), SHAPES + ["wave", "flame", "radio", "anvil"]),
                 "ink": ink, "fx": (["stars", "grain"] if sealed else ["rays_soft", "grain"]) if seed_of(rid + "fx") % 2 else ["grain"]}
     icons = SHAPES + ["poppy", "chevrons", "dogtag", "wrench", "crescent", "wing", "magnet", "wave", "flame"]

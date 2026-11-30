@@ -1216,8 +1216,8 @@
       }
     },
     {
-      "id": "title_field_medic",
-      "name": "Field Medic",
+      "id": "title_first_aider",
+      "name": "First Aider",
       "unlock": {
         "stat": {
           "key": "revives",
