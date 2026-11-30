@@ -59,6 +59,7 @@ var _glow_lamps: Array = []         # [Light3D, base energy]
 var _glow_t: float = 0.0
 var _key: DirectionalLight3D = null
 var _builder: FarCountry.Builder = null
+var _sun_off: Array = []           # suns whose shadow the flight keeps off (ViewCells' moon switch may turn it back on)
 
 
 static func config() -> Dictionary:
@@ -145,6 +146,7 @@ func enter_profile(c: Camera3D) -> void:
 	enters += 1
 	_saved.clear()
 	_params.clear()
+	_sun_off.clear()
 	_put(c, &"far", float(cfg.get("far_m", 2100.0)))
 	_put(get_viewport(), &"mesh_lod_threshold", float(cfg.get("mesh_lod_threshold", 1.0)))
 	for vc: Node in _all(map, func(n: Node) -> bool: return n is ViewCells):
@@ -282,6 +284,7 @@ func _stretch_sun() -> void:
 		var splits: int = int(row[0])
 		if splits <= 0:
 			_put(sun, &"shadow_enabled", false)   # (a setting may drop the sun's shadow in flight: cheaper than any cascade)
+			_sun_off.append(sun)
 			continue
 		var mode: int = DirectionalLight3D.SHADOW_ORTHOGONAL if splits <= 1 else (DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if splits == 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS)
 		_put(sun, &"directional_shadow_mode", mode)
@@ -430,6 +433,9 @@ func _update_glow() -> void:
 func tick(delta: float) -> void:
 	if cam == null or not is_instance_valid(cam):
 		return
+	for sun: Variant in _sun_off:
+		if is_instance_valid(sun) and (sun as DirectionalLight3D).shadow_enabled:
+			_put(sun as DirectionalLight3D, &"shadow_enabled", false)
 	var p: Vector3 = cam.global_position
 	var target: float = clouds.density(p) if clouds != null else 0.0
 	in_cloud = lerpf(in_cloud, target, 1.0 - exp(-6.0 * delta)) if delta > 0.0 else target

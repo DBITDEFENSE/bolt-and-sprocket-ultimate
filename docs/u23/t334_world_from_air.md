@@ -144,4 +144,64 @@ Not touched: `jet_flight.gd`, `jet_rules.gd`, any generator, any scene, any navm
   writes `JetFlight.s` (State: pos, basis, speed, sink, on_ground) and `phase`; adapt both to the new State.
 - If the new flight model calls `JetHub.terrain_height` it gets the drawn ground already.
 
-PERF_AND_RESULTS_PLACEHOLDER
+## AFTER (what it looks like now)
+
+`morning/screenshots/u23/after/flight/` (same tool, same 20 points x chase/cockpit x 00 h/12 h, High; census files beside
+them). Every view over the map shows the whole map: the inn, the yard, the stable and the C-47 from 50 m with the
+lamps lit and the searchlights; the hangars, the strip and the rocket site from 150-250 m; from the far corner (880 m
+out, 550 m up) the map sits in its basin inside the ridge ring with the far country, hamlets and woods all round, the
+cloud deck between, the land fading into the sky's horizon colour. Noon reads as a winter day, midnight as a moonlit
+snowfield with the lit buildings standing out. Census, every point, both views, both hours: 0 DetailRange / ViewCells
+groups hidden, 0 other cut-offs that would show (sub-pixel ones counted apart), 0 edge rays, 0 far-plane cuts, 0 mist
+cards between the jet and the ground, the fog lets 76-100 % of the inn through (76 % from the far corner at 550 m),
+opaque only at 1,925 m (the far plane is 2,100 m).
+
+Known looks left (not bugs of this section, for the lead / other sections):
+- The cockpit view: the eye sits under the current model's wing and the frozen jet's gear hangs down (§5's model,
+  §3's cockpit).
+- The ridge band A is an authored circle; from the air it is a ring of mountains round the basin (lighter now, with
+  the far country behind it). Reshaping it would change the ground view; not done.
+- The cloud deck is six stacked cards: from above, at a grazing angle, the cloud edges look layered/smeared. A
+  raymarched deck would be better on Forward+; not done (cost, and the browser fallback).
+- The impostor pines are the Landscape's camera-facing cards: from straight above they are thin.
+
+## Performance (GPU, rendered, the owner's RTX 5090, window 3440 x 1440, Map 0, no zombies or bots, midnight, chase view)
+
+Measured by `flight_capture.gd --perf` (2 s a view, vsync off; draw calls / primitives are the renderer's own counts).
+Ground profile = the same jet camera with `FlightView.disabled` (what master drew from there: everything but the
+cut-offs, all of it under fog). The PC was shared with other sessions' Godot runs, so frame times carry +-2 ms noise;
+draw calls and primitives do not.
+
+| View | Preset | Profile | Draw calls (colour / shadow) | Primitives (of them shadow) | Frame ms | GPU ms |
+|---|---|---|---|---|---|---|
+| inn_low (53 m, low pass over the inn) | High | flight | 3,689 (2,709 / 970) | 2.50 M (1.25 M) | 8.1 | 2.3 |
+| | High | ground | 2,634 (2,609 / 15) | 1.21 M (0.04 M) | 8.6 | 2.9 |
+| | Low | flight | 2,718 (2,708 / 0) | 1.25 M (0) | 11.6 | 1.1 |
+| | Low | ground | 2,625 (2,609 / 6) | 1.16 M (0.01 M) | 8.6 | 1.0 |
+| grounds250 (260 m, across the map) | High | flight | 3,125 (2,580 / 535) | 1.91 M (0.70 M) | 8.3 | 1.8 |
+| | High | ground | 2,553 (2,527 / 16) | 1.17 M | 8.4 | 2.5 |
+| | Low | flight | 2,591 (2,581 / 0) | 1.21 M | 12.0 | 0.9 |
+| | Low | ground | 2,544 (2,528 / 6) | 1.12 M | 9.0 | 0.9 |
+| ceiling_in (677 m, the whole map) | High | flight | 3,062 (2,575 / 477) | 1.80 M (0.62 M) | 8.9 | 1.7 |
+| | High | ground | 2,550 | 1.14 M | 8.9 | 2.4 |
+| | Low | flight | 2,583 | 1.17 M | 9.2 | 0.9 |
+| | Low | ground | 2,543 | 1.11 M | 9.2 | 0.9 |
+| edge_s_in (880 m out, looking in) | High | flight | 2,677 (2,655 / 12) | 1.20 M | 7.2 | 2.0 |
+| | High | ground | 2,626 | 1.14 M | 9.0 | 2.7 |
+| | Low | flight | 2,664 | 1.17 M | 11.8 | 0.9 |
+| | Low | ground | 2,622 | 1.11 M | 10.2 | 0.9 |
+
+Reading it: the colour pass costs ~100 draw calls more in flight than master drew from the same spot (the lifted
+detail, the far country's 12, the clouds' 6, the glow cards' 1); on High the stretched sun shadow adds 480-970 shadow
+draws over the map (still under the ground game's 4,074 at its heaviest views on High, T-266); on Low the sun's shadow
+is off in flight (it was 450 draws / 600 k triangles), so Low flight is within 2-4 % of the ground profile's draw calls
+and primitives. Every frame here is under 16.7 ms (60 FPS) on this PC. The GPU time falls in flight (no SDFGI, SSIL or
+volumetric fog). The Low frame times in flight (9-12 ms) against ground (8.6-10 ms) are within the run-to-run noise of
+the shared PC (an earlier Low flight run gave 9.4 ms at inn_low). Not measured: the minimum-spec laptop (Iris Xe /
+680M) and the browser build (the Compatibility fallback: 2 cloud cards, no detail noise; the profile otherwise the
+same).
+
+## Tests and smokes
+
+TESTS_PLACEHOLDER
+

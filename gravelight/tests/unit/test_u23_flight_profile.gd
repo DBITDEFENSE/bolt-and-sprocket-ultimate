@@ -103,7 +103,7 @@ func _snapshot() -> Dictionary:
 	var s: Dictionary = {
 		"group_A": _vc.is_shown("A"), "batch_vis": _batch.visible, "batch_end": _batch.visibility_range_end,
 		"small_end": _small.visibility_range_end, "big_end": _big.visibility_range_end,
-		"sun_mode": _moon.directional_shadow_mode, "sun_dist": _moon.directional_shadow_max_distance, "sun_split": _moon.directional_shadow_split_1,
+		"sun_on": _moon.shadow_enabled, "sun_mode": _moon.directional_shadow_mode, "sun_dist": _moon.directional_shadow_max_distance, "sun_split": _moon.directional_shadow_split_1,
 		"lod": _vp.mesh_lod_threshold, "jet_far": _jet.far if is_instance_valid(_jet) else -1.0,
 		"jet_env": _jet.environment if is_instance_valid(_jet) else null,
 		"env": [_env.fog_enabled, _env.fog_mode, _env.fog_density, _env.volumetric_fog_enabled, _env.volumetric_fog_density, _env.sdfgi_enabled,
@@ -133,6 +133,7 @@ func _fly() -> void:
 	_fv._process(0.016)
 	_vc.force_position(null)
 	_vc.update_now()
+	_fv._process(0.016)   # the next frame
 
 
 func _assert_restored(before: Dictionary, how: String) -> void:
@@ -156,7 +157,14 @@ func test_enter_sets_the_flight_profile() -> void:
 	assert_eq(_batch.visibility_range_end, 0.0, "the generators' cut-off is lifted")
 	assert_gt(_big.visibility_range_end, 900.0, "a 3 m prop is drawn out to where it is still 1.5 px")
 	assert_eq(_small.visibility_range_end, 30.0, "a 5 cm one keeps its cut-off (it is under 1.5 px there)")
-	assert_gt(_moon.directional_shadow_max_distance, 400.0, "the sun's shadow reaches for altitude")
+	var rows: Dictionary = FlightView.config()["sun"]
+	var lvl: String = str(GLSettings.gfx("gfx_shadows"))
+	var row: Array = rows.get(lvl, rows["high"])
+	if int(row[0]) <= 0:
+		assert_false(_moon.shadow_enabled, "Shadows %s: no sun shadow in flight" % lvl)
+	else:
+		assert_almost_eq(_moon.directional_shadow_max_distance, float(row[1]), 0.01, "Shadows %s: the sun's shadow reaches for altitude" % lvl)
+		assert_gt(_moon.directional_shadow_max_distance, 400.0, "farther than the ground's 70 m")
 	assert_eq(_jet.far, float(FlightView.config()["far_m"]), "the flight camera's far plane")
 	var fe: Environment = _jet.environment
 	assert_not_null(fe, "the flight camera has its own Environment")
@@ -287,3 +295,25 @@ func test_cloud_query() -> void:
 				inside += 1
 	var share: float = float(inside) / float(n)
 	assert_between(share, 0.15, 0.75, "a broken deck: %.0f %% of the middle of the deck is cloud" % (share * 100.0))
+
+
+func test_sun_per_shadows_setting() -> void:
+	var had: bool = GLSettings.values.has("gfx_shadows")
+	var old: Variant = GLSettings.values.get("gfx_shadows")
+	var rows: Dictionary = FlightView.config()["sun"]
+	for lvl: String in ["high", "low"]:
+		GLSettings.values["gfx_shadows"] = lvl
+		_fly()
+		var row: Array = rows[lvl]
+		if int(row[0]) <= 0:
+			assert_false(_moon.shadow_enabled, "Shadows %s: no sun shadow in flight" % lvl)
+		else:
+			assert_true(_moon.shadow_enabled, "Shadows %s: the sun keeps its shadow" % lvl)
+			assert_almost_eq(_moon.directional_shadow_max_distance, float(row[1]), 0.01, "Shadows %s: reach %.0f m" % [lvl, float(row[1])])
+		_ground.make_current()
+		_fv._process(0.016)
+		assert_true(_moon.shadow_enabled and is_equal_approx(_moon.directional_shadow_max_distance, 70.0), "Shadows %s: the ground's sun back after the landing" % lvl)
+	if had:
+		GLSettings.values["gfx_shadows"] = old
+	else:
+		GLSettings.values.erase("gfx_shadows")
