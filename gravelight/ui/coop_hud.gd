@@ -171,6 +171,7 @@ var _rows_t: float = 0.0
 func _process(_delta: float) -> void:
 	var s: NetMatch = Net.session
 	if s == null:
+		_solo_process()
 		return
 	visible = GameState.phase != GameState.Phase.MENU
 	var vp: Vector2 = get_viewport().get_visible_rect().size
@@ -188,11 +189,24 @@ func _process(_delta: float) -> void:
 	if show_board != _board.visible:
 		_board.visible = show_board
 	if show_board:
-		_board.rows = board_rows(s, sq)
+		_board.rows = board_rows(s, sq, SquadSocial.of(get_tree()))
 		_board.queue_redraw()
 	_update_center(s)
 	_markers.session = s
 	_markers.queue_redraw()
+
+
+## UPDATE 22 (T-304): a plain solo match has no session (no bots, no companion), so no squad panel; the Scoreboard still
+## works: one row, you.
+func _solo_process() -> void:
+	visible = GameState.phase != GameState.Phase.MENU
+	var show_board: bool = force_board or (InputMap.has_action(&"ui_scoreboard") and Input.is_action_pressed(&"ui_scoreboard")
+		and not get_tree().paused)
+	if show_board != _board.visible:
+		_board.visible = show_board
+	if show_board:
+		_board.rows = board_rows(null, null, SquadSocial.of(get_tree()))
+		_board.queue_redraw()
 
 
 ## The panel's top: under the minimap with its stamp and floor line (Update 04, T-065) and under the debug lines
@@ -232,12 +246,15 @@ static func squad_rows(s: NetMatch, me: int) -> Array:
 
 static func _row(s: NetMatch, pid: int, companion: bool) -> Dictionary:
 	var state: String = "up"
-	if s.coop.is_downed(pid):
-		state = "reviving" if s.coop.reviver_of(pid) != 0 else "down"
-	elif s.coop.is_dead(pid):
-		state = "cold" if companion else "out"
+	var bleed: float = 0.0
+	if s != null:
+		if s.coop.is_downed(pid):
+			state = "reviving" if s.coop.reviver_of(pid) != 0 else "down"
+		elif s.coop.is_dead(pid):
+			state = "cold" if companion else "out"
+		bleed = s.coop.bleed_left(pid)
 	return {"pid": pid, "name": Net.label_name(pid), "color": COMPANION_COL if companion else Net.player_color(pid),
-		"state": state, "bleed": s.coop.bleed_left(pid), "companion": companion,
+		"state": state, "bleed": bleed, "companion": companion,
 		"scrip": Economy.get_scrip(pid) if not companion or Economy.has_account(pid) else -1, "caps": caps_of(pid)}   # (T-245: a companion's own Scrip, T-177)
 
 
@@ -254,30 +271,52 @@ static func caps_of(pid: int) -> Array:
 	return out
 
 
-## The scoreboard: everyone (you first), with the numbers: {..row.., you, scrip, kills (-1: not counted)}.
-static func board_rows(s: NetMatch, sq: BotSquad) -> Array:
-	var me: int = Net.local_player_id()
+## The scoreboard: everyone (you first), with the numbers: {..row.., you, scrip, kills (-1: not counted), heads, downs,
+## revives, medals, ping (ms; -1 none, -2 the host's own), host}. UPDATE 22 (T-304): the numbers come from the
+## match's SquadSocial (counted on every peer from the relayed events); `sq` (the bot squad's own kill count) and
+## the local stats are the fallback for a match without one. Plain solo (no session) is one row, you.
+static func board_rows(s: NetMatch, sq: BotSquad, social: SquadSocial = null) -> Array:
+	var me: int = Net.local_player_id() if Net.is_online() else 1
 	var out: Array = []
 	if s == null:
-		return out
-	if s.players.has(me):
-		out.append(_row(s, me, false))
-	out.append_array(squad_rows(s, me))
+		out.append(_row(null, me, false))
+	else:
+		if s.players.has(me):
+			out.append(_row(s, me, false))
+		out.append_array(squad_rows(s, me))
 	for r: Dictionary in out:
 		var pid: int = int(r["pid"])
+		var companion: bool = bool(r.get("companion", false))
 		r["you"] = pid == me
 		var k: int = -1
-		if sq != null:
+		if social != null and not companion:
+			k = int(social.numbers(pid)["kills"])
+		elif sq != null:
 			k = int(sq.kills.get(pid, 0))
 		elif pid == me:
 			k = int(GameState.stats.get(&"kills", 0))
 		r["kills"] = k
+		var has_nums: bool = social != null and not companion
+		var nums: Dictionary = social.numbers(pid) if has_nums else {}
+		r["heads"] = int(nums["heads"]) if has_nums else -1
+		r["downs"] = int(nums["downs"]) if has_nums else -1
+		r["revives"] = int(nums["revives"]) if has_nums else -1
+		r["medals"] = int(nums["medals"]) if has_nums else -1
+		r["host"] = Net.is_online() and pid == 1 and not companion
+		var ping: int = -1
+		if Net.is_online() and not companion and not Net.is_bot_pid(pid):
+			if Net.is_host():
+				ping = -2 if pid == 1 else (social.ping_of(pid) if social != null else -1)
+			else:
+				ping = social.ping_of(pid) if social != null else -1   # (a client: the host measured it and shared it)
+		r["ping"] = ping
 	return out
 
 
 func _update_center(s: NetMatch) -> void:
 	var me: int = Net.local_player_id()
 	_bar.visible = false
+	_spec_card.visible = false
 	if s.coop.is_downed(me):
 		var by: int = s.coop.reviver_of(me)
 		if by != 0:
@@ -288,7 +327,13 @@ func _update_center(s: NetMatch) -> void:
 		_bar.value = s.coop.bleed_left(me) / maxf(1.0, float(GLData.table("player")["bleedout_seconds"]))
 	elif s.coop.is_dead(me):
 		var who: String = s.spectate_name()
-		_center.text = "BLED OUT  ·  back next round" + (("\nwatching %s   [%s] next" % [who, Interactable.prompt_key(&"fire")]) if who != "" else "")
+		var sp: int = s.spectate_pid()
+		_center.text = "BLED OUT  ·  back next round" + (("\nwatching %s   [%s] next  [%s] previous" % [who, Interactable.prompt_key(&"fire"),
+			Interactable.prompt_key(&"ads")]) if who != "" else "")
+		# T-304: the watched teammate's card (a bot's too; the cached texture, animated ones step through their frames)
+		_spec_card.visible = sp != 0 and has_card(sp)
+		if _spec_card.visible:
+			_spec_card.texture = PlayerCard.for_pid(sp, PlayerCard.Size.MEDIUM, Time.get_ticks_msec() / 1000.0)
 	else:
 		_center.text = ""
 
@@ -302,6 +347,13 @@ static func fit_name(f: Font, name_s: String, fs: int, max_w: float, suffix: Str
 	while n.length() > 1 and f.get_string_size(n + "..." + suffix, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > max_w:
 		n = n.left(n.length() - 1)
 	return n.strip_edges() + "..." + suffix
+
+
+## T-304: the Scoreboard's ping cell: "42 ms", "host" (the host's own row), "—" (a bot, offline, not measured yet).
+static func ping_label(ping: int) -> String:
+	if ping == -2:
+		return "host"
+	return "%d ms" % ping if ping >= 0 else "—"
 
 
 ## The status word for a row's state ("" while standing). Shared by the panel and the scoreboard.
@@ -471,9 +523,14 @@ class Scoreboard extends Control:
 		var card_px: Vector2 = Vector2(PlayerCard.size_px(PlayerCard.Size.MEDIUM))
 		var cx0: float = 16.0
 		var col_scrip: float = cx0 + card_px.x + 26.0
-		var col_kills: float = col_scrip + 120.0
-		var col_caps: float = col_kills + 90.0
-		var w: float = col_caps + 300.0
+		var col_kills: float = col_scrip + 112.0
+		var col_heads: float = col_kills + 76.0
+		var col_downs: float = col_heads + 80.0
+		var col_revs: float = col_downs + 76.0
+		var col_medals: float = col_revs + 92.0
+		var col_ping: float = col_medals + 84.0
+		var col_caps: float = col_ping + 96.0
+		var w: float = col_caps + 230.0
 		var cap_r: float = 15.0
 		var h: float = 96.0 + 8.0
 		for r0: Dictionary in rows:
@@ -487,7 +544,8 @@ class Scoreboard extends Control:
 		if stamp != null:
 			var title: String = "SQUAD LEDGER  ·  ROUND %d" % RoundManager.current_round
 			draw_string(stamp, o + Vector2(24, 40), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, CoopHud.PAPER)
-		var cols: Array = [["PLAYER", 24.0], ["SCRIP", col_scrip], ["KILLS", col_kills], ["TONICS", col_caps]]
+		var cols: Array = [["PLAYER", 24.0], ["SCRIP", col_scrip], ["KILLS", col_kills], ["HEADS", col_heads], ["DOWNS", col_downs],
+			["REVIVES", col_revs], ["MEDALS", col_medals], ["PING", col_ping], ["TONICS", col_caps]]
 		if font != null:
 			for c: Array in cols:
 				draw_string(font, o + Vector2(float(c[1]), 74), str(c[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, MenuKit.DIM)
@@ -522,8 +580,14 @@ class Scoreboard extends Control:
 					draw_string(font, Vector2(sx, base + (24.0 if carded else 15.0)), sw, HORIZONTAL_ALIGNMENT_LEFT, -1, 12 if not carded else 14, CoopHud.state_color(r))
 				var scrip: int = int(r.get("scrip", -1))
 				draw_string(font, Vector2(o.x + col_scrip, base), ("ǂ%d" % scrip) if scrip >= 0 else "—", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, CoopHud.SCRIP_COL)
-				var kills: int = int(r.get("kills", -1))
-				draw_string(font, Vector2(o.x + col_kills, base), str(kills) if kills >= 0 else "—", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, CoopHud.PAPER)
+				for nc: Array in [["kills", col_kills], ["heads", col_heads], ["downs", col_downs], ["revives", col_revs], ["medals", col_medals]]:
+					var nv: int = int(r.get(str(nc[0]), -1))
+					draw_string(font, Vector2(o.x + float(nc[1]), base), str(nv) if nv >= 0 else "—", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, CoopHud.PAPER)
+				draw_string(font, Vector2(o.x + col_ping, base), CoopHud.ping_label(int(r.get("ping", -1))), HORIZONTAL_ALIGNMENT_LEFT, -1, fs - 2, MenuKit.DIM)
+				if bool(r.get("host", false)):
+					var hx: float = o.x + cx0 + card_px.x - 54.0   # the host marker: a gold chip on the card's corner
+					draw_rect(Rect2(hx, y + 2.0, 50.0, 16.0), Color(0.95, 0.86, 0.55, 0.92))
+					draw_string(font, Vector2(hx + 6.0, y + 15.0), "HOST", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.1, 0.07, 0.04))
 			var x: float = o.x + col_caps + cap_r
 			for cap: Array in r["caps"]:
 				PerkCap.draw_cap(self, Vector2(x, mid), cap_r, cap[0], bool(cap[2]), stamp, 1.0, int(cap[1]))

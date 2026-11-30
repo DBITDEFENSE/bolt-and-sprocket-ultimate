@@ -865,6 +865,11 @@ func _perk_seed() -> int:
 	return pl.seed_value if pl != null else -1
 
 
+func _social_rtt() -> Dictionary:
+	var soc: SquadSocial = SquadSocial.of(get_tree())
+	return soc.rtt_ms if soc != null else {}
+
+
 func _send_state(delta_since: float) -> void:
 	var d: Dictionary = {
 		"r": [int(RoundManager.state), RoundManager.current_round, RoundManager.is_special_round, RoundManager.to_spawn,
@@ -880,6 +885,7 @@ func _send_state(delta_since: float) -> void:
 		"co": coop.to_net(),
 		"ph": int(GameState.phase),
 		"sq": ProfileSave.squad_state(),   # UPDATE 22 (T-300): the Squad Order totals the host counts
+		"rt": _social_rtt(),   # UPDATE 22 (T-304): each client's round trip, measured by the host (the Scoreboard's ping)
 	}
 	_quest_force -= delta_since
 	var qh: int = hash([QuestManager._state, QuestManager.checkpoints])
@@ -1248,6 +1254,10 @@ func on_state(d: Dictionary) -> void:
 	if d.has("wl"):
 		WeaponLocker.from_net(d["wl"] as Dictionary)   # T-263
 	coop.from_net(d.get("co", {}))
+	if d.has("rt"):
+		var soc: SquadSocial = SquadSocial.of(get_tree())
+		if soc != null:
+			soc.apply_rtt(d["rt"])   # UPDATE 22 (T-304)
 	if d.has("sq"):
 		ProfileSave.squad_apply(d["sq"])   # UPDATE 22 (T-300): every peer credits these at the match end
 	if d.has("q"):
@@ -1491,6 +1501,8 @@ func _update_spectate(delta: float) -> void:
 		_spectate_pid = cands[0]
 	elif Input.is_action_just_pressed(&"fire") and not GameState.input_blocked:
 		_spectate_pid = cands[(cands.find(_spectate_pid) + 1) % cands.size()]
+	elif Input.is_action_just_pressed(&"ads") and not GameState.input_blocked:   # T-304: back to the previous teammate
+		_spectate_pid = cands[(cands.find(_spectate_pid) - 1 + cands.size()) % cands.size()]
 	var t: Player = players[_spectate_pid]
 	var eye: Vector3 = t.head.global_position
 	var back: Vector3 = t.global_basis.z

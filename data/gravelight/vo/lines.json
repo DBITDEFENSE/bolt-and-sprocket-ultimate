@@ -13978,5 +13978,325 @@
     "speaker": "JAK",
     "category": "CHATTER",
     "text": "The ones in the greatcoats. Russians. ...They walked from their own graves to ours. Nobody should have to walk that far."
+  },
+  "qc_on_me_dutch": {
+    "speaker": "DUT",
+    "category": "QC",
+    "text": "On me!"
+  },
+  "qc_on_me_peg": {
+    "speaker": "PEG",
+    "category": "QC",
+    "text": "On me!"
+  },
+  "qc_on_me_deacon": {
+    "speaker": "DEA",
+    "category": "QC",
+    "text": "On me!"
+  },
+  "qc_on_me_wren": {
+    "speaker": "WRN",
+    "category": "QC",
+    "text": "On me!"
+  },
+  "qc_need_help_dutch": {
+    "speaker": "DUT",
+    "category": "QC",
+    "text": "I need help here!"
+  },
+  "qc_need_help_peg": {
+    "speaker": "PEG",
+    "category": "QC",
+    "text": "I need help here!"
+  },
+  "qc_need_help_deacon": {
+    "speaker": "DEA",
+    "category": "QC",
+    "text": "I need help here!"
+  },
+  "qc_need_help_wren": {
+    "speaker": "WRN",
+    "category": "QC",
+    "text": "I need help here!"
+  },
+  "qc_thanks_dutch": {
+    "speaker": "DUT",
+    "category": "QC",
+    "text": "Thanks."
+  },
+  "qc_thanks_peg": {
+    "speaker": "PEG",
+    "category": "QC",
+    "text": "Thanks."
+  },
+  "qc_thanks_deacon": {
+    "speaker": "DEA",
+    "category": "QC",
+    "text": "Thanks."
+  },
+  "qc_thanks_wren": {
+    "speaker": "WRN",
+    "category": "QC",
+    "text": "Thanks."
+  },
+  "qc_reviving_dutch": {
+    "speaker": "DUT",
+    "category": "QC",
+    "text": "Hold on, I'm coming for you."
+  },
+  "qc_reviving_peg": {
+    "speaker": "PEG",
+    "category": "QC",
+    "text": "Hold on, I'm coming for you."
+  },
+  "qc_reviving_deacon": {
+    "speaker": "DEA",
+    "category": "QC",
+    "text": "Hold on, I'm coming for you."
+  },
+  "qc_reviving_wren": {
+    "speaker": "WRN",
+    "category": "QC",
+    "text": "Hold on, I'm coming for you."
+  },
+  "qc_low_ammo_dutch": {
+    "speaker": "DUT",
+    "category": "QC",
+    "text": "Running low on ammo."
+  },
+  "qc_low_ammo_peg": {
+    "speaker": "PEG",
+    "category": "QC",
+    "text": "Running low on ammo."
+  },
+  "qc_low_ammo_deacon": {
+    "speaker": "DEA",
+    "category": "QC",
+    "text": "Running low on ammo."
+  },
+  "qc_low_ammo_wren": {
+    "speaker": "WRN",
+    "category": "QC",
+    "text": "Running low on ammo."
+  },
+  "qc_open_door_dutch": {
+    "speaker": "DUT",
+    "category": "QC",
+    "text": "Let's open this door."
+  },
+  "qc_open_door_peg": {
+    "speaker": "PEG",
+    "category": "QC",
+    "text": "Let's open this door."
+  },
+  "qc_open_door_deacon": {
+    "speaker": "DEA",
+    "category": "QC",
+    "text": "Let's open this door."
+  },
+  "qc_open_door_wren": {
+    "speaker": "WRN",
+    "category": "QC",
+    "text": "Let's open this door."
+  },
+  "qc_power_dutch": {
+    "speaker": "DUT",
+    "category": "QC",
+    "text": "Somebody get the power on."
+  },
+  "qc_power_peg": {
+    "speaker": "PEG",
+    "category": "QC",
+    "text": "Somebody get the power on."
+  },
+  "qc_power_deacon": {
+    "speaker": "DEA",
+    "category": "QC",
+    "text": "Somebody get the power on."
+  },
+  "qc_power_wren": {
+    "speaker": "WRN",
+    "category": "QC",
+    "text": "Somebody get the power on."
+  },
+  "qc_follow_dutch": {
+    "speaker": "DUT",
+    "category": "QC",
+    "text": "Follow me."
+  },
+  "qc_follow_peg": {
+    "speaker": "PEG",
+    "category": "QC",
+    "text": "Follow me."
+  },
+  "qc_follow_deacon": {
+    "speaker": "DEA",
+    "category": "QC",
+    "text": "Follow me."
+  },
+  "qc_follow_wren": {
+    "speaker": "WRN",
+    "category": "QC",
+    "text": "Follow me."
+  },
+  "qc_cover_me_dutch": {
+    "speaker": "DUT",
+    "category": "QC",
+    "text": "Cover me!"
+  },
+  "qc_cover_me_peg": {
+    "speaker": "PEG",
+    "category": "QC",
+    "text": "Cover me!"
+  },
+  "qc_cover_me_deacon": {
+    "speaker": "DEA",
+    "category": "QC",
+    "text": "Cover me!"
+  },
+  "qc_cover_me_wren": {
+    "speaker": "WRN",
+    "category": "QC",
+    "text": "Cover me!"
+  },
+  "qc_nice_shot_dutch": {
+    "speaker": "DUT",
+    "category": "QC",
+    "text": "Nice shot!"
+  },
+  "qc_nice_shot_peg": {
+    "speaker": "PEG",
+    "category": "QC",
+    "text": "Nice shot!"
+  },
+  "qc_nice_shot_deacon": {
+    "speaker": "DEA",
+    "category": "QC",
+    "text": "Nice shot!"
+  },
+  "qc_nice_shot_wren": {
+    "speaker": "WRN",
+    "category": "QC",
+    "text": "Nice shot!"
+  },
+  "qc_watch_out_dutch": {
+    "speaker": "DUT",
+    "category": "QC",
+    "text": "Watch out!"
+  },
+  "qc_watch_out_peg": {
+    "speaker": "PEG",
+    "category": "QC",
+    "text": "Watch out!"
+  },
+  "qc_watch_out_deacon": {
+    "speaker": "DEA",
+    "category": "QC",
+    "text": "Watch out!"
+  },
+  "qc_watch_out_wren": {
+    "speaker": "WRN",
+    "category": "QC",
+    "text": "Watch out!"
+  },
+  "qc_fall_back_dutch": {
+    "speaker": "DUT",
+    "category": "QC",
+    "text": "Fall back!"
+  },
+  "qc_fall_back_peg": {
+    "speaker": "PEG",
+    "category": "QC",
+    "text": "Fall back!"
+  },
+  "qc_fall_back_deacon": {
+    "speaker": "DEA",
+    "category": "QC",
+    "text": "Fall back!"
+  },
+  "qc_fall_back_wren": {
+    "speaker": "WRN",
+    "category": "QC",
+    "text": "Fall back!"
+  },
+  "qc_hold_here_dutch": {
+    "speaker": "DUT",
+    "category": "QC",
+    "text": "Hold this spot."
+  },
+  "qc_hold_here_peg": {
+    "speaker": "PEG",
+    "category": "QC",
+    "text": "Hold this spot."
+  },
+  "qc_hold_here_deacon": {
+    "speaker": "DEA",
+    "category": "QC",
+    "text": "Hold this spot."
+  },
+  "qc_hold_here_wren": {
+    "speaker": "WRN",
+    "category": "QC",
+    "text": "Hold this spot."
+  },
+  "qc_good_work_dutch": {
+    "speaker": "DUT",
+    "category": "QC",
+    "text": "Good work, everyone."
+  },
+  "qc_good_work_peg": {
+    "speaker": "PEG",
+    "category": "QC",
+    "text": "Good work, everyone."
+  },
+  "qc_good_work_deacon": {
+    "speaker": "DEA",
+    "category": "QC",
+    "text": "Good work, everyone."
+  },
+  "qc_good_work_wren": {
+    "speaker": "WRN",
+    "category": "QC",
+    "text": "Good work, everyone."
+  },
+  "qc_sorry_dutch": {
+    "speaker": "DUT",
+    "category": "QC",
+    "text": "Sorry, that was me."
+  },
+  "qc_sorry_peg": {
+    "speaker": "PEG",
+    "category": "QC",
+    "text": "Sorry, that was me."
+  },
+  "qc_sorry_deacon": {
+    "speaker": "DEA",
+    "category": "QC",
+    "text": "Sorry, that was me."
+  },
+  "qc_sorry_wren": {
+    "speaker": "WRN",
+    "category": "QC",
+    "text": "Sorry, that was me."
+  },
+  "qc_one_more_dutch": {
+    "speaker": "DUT",
+    "category": "QC",
+    "text": "One more round."
+  },
+  "qc_one_more_peg": {
+    "speaker": "PEG",
+    "category": "QC",
+    "text": "One more round."
+  },
+  "qc_one_more_deacon": {
+    "speaker": "DEA",
+    "category": "QC",
+    "text": "One more round."
+  },
+  "qc_one_more_wren": {
+    "speaker": "WRN",
+    "category": "QC",
+    "text": "One more round."
   }
 }
