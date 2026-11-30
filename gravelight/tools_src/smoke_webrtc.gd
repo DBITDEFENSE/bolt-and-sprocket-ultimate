@@ -749,7 +749,7 @@ func _client_tick(delta: float) -> void:
 				_go_seen_t = _t
 			if _host_left_msg != "":
 				_goto("host_left")
-			elif not _pa_voted and map != null and GameState.phase == GameState.Phase.GAME_OVER and bool(Net.play_again.get("open", false)) and (_report_ok or _go_seen_t >= 0.0 and _t - _go_seen_t > 8.0):
+			elif not _pa_voted and map != null and GameState.phase == GameState.Phase.GAME_OVER and bool(Net.play_again.get("open", false)) and (_go_seen_t >= 0.0 and _t - _go_seen_t > 14.0):
 				# T-303: the host ended the match; vote "again" on the game-over screen's panel
 				var go: AfterAction = null
 				for ch: Node in map.get_children():
