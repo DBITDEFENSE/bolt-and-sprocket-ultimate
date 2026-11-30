@@ -405,7 +405,7 @@ func _apply_look(rel: Vector2) -> void:
 ## ray is then the last tick's (_pad_assist), not a ray a frame.
 func _pad_look(delta: float, per_frame: bool = false) -> void:
 	var v: Vector2 = Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down", 0.15)
-	if v.length_squared() < 0.0001 or BotCommandWheel.capturing:
+	if v.length_squared() < 0.0001 or (BotCommandWheel.capturing or SquadWheel.capturing):
 		_pad_assist = false
 		return   # (the squad command wheel uses the stick while it is open)
 	v = v * v.length()   # response curve
@@ -426,7 +426,7 @@ func _pad_look(delta: float, per_frame: bool = false) -> void:
 ## The pad's aim-assist ray for the frames until the next tick (smooth motion: the stick itself is read per frame).
 func _pad_assist_tick() -> void:
 	var v: Vector2 = Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down", 0.15)
-	_pad_assist = v.length_squared() >= 0.0001 and not BotCommandWheel.capturing and _crosshair_on_enemy()
+	_pad_assist = v.length_squared() >= 0.0001 and not (BotCommandWheel.capturing or SquadWheel.capturing) and _crosshair_on_enemy()
 
 
 ## The look input since the last call (mouse counts and the stick's equivalent): the viewmodel's sway reads it once

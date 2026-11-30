@@ -120,6 +120,23 @@ func _make(m: Dictionary) -> Dictionary:
 	l.render_priority = 4
 	root.add_child(l)
 	it["label"] = l
+	var owner_pid: int = int(m.get("owner", -1))
+	if _gl and owner_pid > 0 and GameState.player_ids.size() > 1 and CoopHud.has_card(owner_pid):
+		# UPDATE 22 (T-304): the pinger's mini card above the label, so the squad knows whose mark it is (a cached
+		# card texture, taken once when the mark is made)
+		var card: Sprite3D = Sprite3D.new()
+		card.name = "PingerCard"
+		card.texture = PlayerCard.for_pid(owner_pid, PlayerCard.Size.SMALL, 0.0)
+		card.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		card.fixed_size = true
+		card.pixel_size = 0.0006
+		card.no_depth_test = true
+		card.double_sided = true
+		card.shaded = false
+		card.render_priority = 3
+		card.position = Vector3(0, float(_wc.get("label_height_m", 1.7)) + 0.17, 0)
+		root.add_child(card)
+		it["card"] = card
 	return it
 
 
@@ -182,6 +199,8 @@ func _process(_delta: float) -> void:
 				if vis:
 					placed.append(sp)
 		l.visible = vis
+		if it2.has("card"):
+			(it2["card"] as Sprite3D).visible = vis   # T-304
 		(it2["root"] as Node3D).visible = d < hide_m * 1.2
 		if not vis:
 			continue
@@ -190,6 +209,8 @@ func _process(_delta: float) -> void:
 		a *= label_fade(d, cam.unproject_position(l.global_position), get_viewport().get_visible_rect().size, _wc)
 		l.modulate.a = a
 		l.outline_modulate.a = a * 0.8
+		if it2.has("card"):
+			(it2["card"] as Sprite3D).modulate.a = a
 		l.text = label_text(m, d)
 
 

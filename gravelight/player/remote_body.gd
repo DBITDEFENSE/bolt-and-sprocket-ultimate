@@ -65,6 +65,13 @@ const FIDGETS: Dictionary = {
 ## Timed actions (seconds).
 const ACTION_SECONDS: Dictionary = {&"drink": 1.7, &"buy": 0.9, &"repair": 0.75, &"revive": 0.5}
 
+## UPDATE 22 (T-304): the gesture poses (cosmetics/gestures.json rows name one in `pose`). One-hand poses lower the gun
+## into the left hand (like a drink or a knock); `clap` takes both hands (the gun goes on the sling).
+const GESTURE_ONE_HAND: PackedStringArray = ["salute", "thumbs", "point", "wave", "cap", "beckon", "halt"]
+const GESTURE_BOTH: PackedStringArray = ["clap"]
+
+const BLEND_NAMES: Array[StringName] = [&"revive", &"repair", &"drink", &"buy", &"stretch", &"watch", &"tap", &"write", &"warm", &"hug", &"look",
+	&"g_salute", &"g_thumbs", &"g_point", &"g_wave", &"g_cap", &"g_beckon", &"g_halt", &"g_clap"]
 var pid: int = 0
 var character: StringName = &"dutch"
 ## Set by the owner each frame: nothing to shoot, nowhere to go (idle fidgets may play). Remote co-op players:
@@ -615,6 +622,9 @@ func set_weapon(weapon_id: StringName) -> void:
 	_keep_gun(ckey)
 
 
+## T-304: the gesture playing (a pose key of GESTURE_ONE_HAND / GESTURE_BOTH) and its time left.
+var _gesture_pose: StringName = &""
+var _gesture_t: float = 0.0
 var _look_sig: String = ""
 ## T-237: the gun models this body built lately ("weapon id|attachment signature" -> [model, its hold]), the one in
 ## hand included; the others stay under the gun pivot, hidden. At most GUN_CACHE_MAX (the oldest is freed).
@@ -771,6 +781,44 @@ func play_action(kind: StringName) -> void:
 	_fidget_t = -_rng.randf_range(4.0, 8.0)
 
 
+## T-304: a gesture from the wheel (cosmetics/gestures.json id): the pose runs for squad_social.json gesture.pose_s.
+## Working (a revive, a repair) and a down win over it; a new one replaces the old.
+func play_gesture(gesture_id: String) -> void:
+	var pose: String = str(Cosmetics.row("gesture", gesture_id).get("pose", ""))
+	if not (GESTURE_ONE_HAND.has(pose) or GESTURE_BOTH.has(pose)):
+		return
+	_gesture_pose = StringName(pose)
+	_gesture_t = float((GLData.table("squad_social").get("gesture", {}) as Dictionary).get("pose_s", 2.2))
+	_fidget_t = -_rng.randf_range(4.0, 8.0)
+
+
+## The gesture playing now ("" = none); tests.
+func gesture_now() -> StringName:
+	return _gesture_pose if _gesture_t > 0.0 else &""
+
+
+## T-304 (pure): where the gesturing hand is, in world space, for `pose` at time `t` (seconds). `chest` and `head` are
+## the body's global transforms, `k` its scale (s_k()). Chest space: +X right, +Y up, -Z forward.
+static func gesture_hand(pose: StringName, chest: Transform3D, head: Transform3D, t: float, k: float) -> Vector3:
+	match pose:
+		&"salute":
+			return head * Vector3(0.11, 0.17, -0.15)   # the fingertips at the brow
+		&"cap":
+			var out: float = 0.5 + 0.5 * sin(t * 4.0)   # touches the brim, lifts it a little, back
+			return head * (Vector3(0.1, 0.2, -0.1) + Vector3(0.1, -0.04, -0.12) * out)
+		&"thumbs":
+			return chest * (Vector3(0.2, 0.58 + 0.03 * sin(t * 8.0), -0.4) * Vector3(k, 1.0, k))
+		&"point":
+			return chest * (Vector3(0.14, 0.52, -0.72) * Vector3(k, 1.0, k))   # the arm straight out
+		&"wave":
+			return chest * (Vector3(0.24 + 0.12 * sin(t * 10.0), 0.98, -0.12) * Vector3(k, 1.0, k))
+		&"beckon":
+			return chest * (Vector3(0.16, 0.5, -0.36 - 0.14 * (0.5 + 0.5 * sin(t * 9.0))) * Vector3(k, 1.0, k))
+		&"halt":
+			return chest * (Vector3(0.12, 0.72, -0.5) * Vector3(k, 1.0, k))   # the palm held out
+	return chest * Vector3(0.14, 0.42, -0.4)
+
+
 ## A continuous action, called every frame while it lasts: &"revive", &"repair", &"buy" (a hold-to-use).
 func hold_action(kind: StringName) -> void:
 	_hold[kind] = 0.25
@@ -786,6 +834,8 @@ func _active_pose(downed: bool, moving: bool) -> StringName:
 			return k
 	if _act == &"drink" and _act_t > 0.0:
 		return &"drink"
+	if _gesture_t > 0.0 and _gesture_pose != &"":
+		return StringName("g_" + String(_gesture_pose))   # T-304
 	if float(_hold.get(&"buy", 0.0)) > 0.0 or (_act == &"buy" and _act_t > 0.0):
 		return &"buy"
 	if not moving and _fidget_t > 0.0:
@@ -886,6 +936,7 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 	var moving: bool = speed > 0.3
 	_since_shot += delta
 	_act_t = maxf(0.0, _act_t - delta)
+	_gesture_t = maxf(0.0, _gesture_t - delta)
 	for k: Variant in _hold.keys():
 		_hold[k] = maxf(0.0, float(_hold[k]) - delta)
 	_co_op_revive_hint()
@@ -903,7 +954,7 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 		if _fidget_t > 0.0:
 			_fidget_t = -_rng.randf_range(1.0, 2.0)
 	var pose: StringName = _active_pose(downed, moving)
-	for name_k: StringName in [&"revive", &"repair", &"drink", &"buy", &"stretch", &"watch", &"tap", &"write", &"warm", &"hug", &"look"]:
+	for name_k: StringName in BLEND_NAMES:
 		_blend[name_k] = move_toward(float(_blend.get(name_k, 0.0)), 1.0 if pose == name_k else 0.0, delta * 5.0)
 	_down_b = move_toward(_down_b, 1.0 if downed else 0.0, delta * 3.0)
 	_crouch_b = move_toward(_crouch_b, 1.0 if crouch else 0.0, delta * 6.0)
@@ -946,8 +997,12 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 		life.tick(delta, self)
 		lw = (1.0 - _down_b) * (1.0 - kneel) * (1.0 - _crouch_b) * (0.0 if moving else 1.0) * (1.0 - _ads_b)
 	# both hands busy: the gun goes on the sling across the back; one hand busy: held low in the other
-	var sling: float = maxf(maxf(kneel, b_rep), maxf(maxf(b_write, b_stretch), maxf(b_warm, b_hug)))
-	var low: float = maxf(maxf(b_drink, b_buy), maxf(b_watch, b_tap))
+	var b_g1: float = 0.0   # T-304: a one-hand gesture (the strongest blend), a clap (both hands)
+	for gk: StringName in [&"g_salute", &"g_thumbs", &"g_point", &"g_wave", &"g_cap", &"g_beckon", &"g_halt"]:
+		b_g1 = maxf(b_g1, float(_blend[gk]))
+	var b_clap: float = float(_blend[&"g_clap"])
+	var sling: float = maxf(maxf(maxf(kneel, b_rep), maxf(maxf(b_write, b_stretch), maxf(b_warm, b_hug))), b_clap)
+	var low: float = maxf(maxf(maxf(b_drink, b_buy), maxf(b_watch, b_tap)), b_g1)
 	# --- body
 	_pivot.rotation.x = lerpf(0.0, -1.47, _down_b)
 	_tag.position.y = lerpf(2.15, 1.0, _down_b)
@@ -1093,6 +1148,8 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 		elif b_tap > 0.0:
 			var knock: float = maxf(0.0, sin(t_now * 9.0))
 			r_job = cp * Vector3(0.16, 0.34, -0.48 - 0.06 * knock)
+		elif b_g1 > 0.0:
+			r_job = gesture_hand(_gesture_pose, cp, _head.global_transform, t_now, s_k())   # T-304
 		if b_watch <= 0.0:
 			right = right.lerp(r_job, low)
 		else:
@@ -1122,6 +1179,10 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 			var wy: float = 0.6 if person == null else 0.37
 			l_job = cp2 * Vector3(-0.04 + rub, wy, -0.17)
 			r_job2 = cp2 * Vector3(0.04 - rub, wy, -0.17)
+		elif b_clap > 0.0:
+			var gap: float = 0.02 + 0.2 * (0.5 + 0.5 * sin(t_now * 11.0))   # T-304: the hands meet and part
+			l_job = cp2 * (Vector3(-gap * 0.5, 0.5, -0.38) * Vector3(s_k(), 1.0, s_k()))
+			r_job2 = cp2 * (Vector3(gap * 0.5, 0.5, -0.38) * Vector3(s_k(), 1.0, s_k()))
 		elif b_hug > 0.0:
 			# T-246: arms folded / wrapped round in the cold, the wrists crossed in front of the ribs
 			var hy: float = 0.3 if person == null else 0.16

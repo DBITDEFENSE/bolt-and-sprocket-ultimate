@@ -58,7 +58,7 @@ func can_ping() -> bool:
 	if marks == null or marks.state == null or not is_inside_tree() or get_tree().paused:
 		return false
 	if marks.state.game == "gravelight":
-		if GameState.phase != GameState.Phase.PLAYING or GameState.input_blocked or BotCommandWheel.capturing:
+		if GameState.phase != GameState.Phase.PLAYING or GameState.input_blocked or (BotCommandWheel.capturing or SquadWheel.capturing):
 			return false
 	var body: Node3D = marks.state.local_body()
 	if body == null or (body is Player and ((body as Player).spectating or (body as Player).downed)):

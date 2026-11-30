@@ -1178,6 +1178,24 @@ func _rpc_game_over(stats: Dictionary, elapsed: float) -> void:
 		session.on_game_over(stats, elapsed)
 
 
+## UPDATE 22 (T-304): the host's round-trip measurement for the Scoreboard's ping column. The host pings each client
+## every couple of seconds; the client answers at once with the same stamp; the host keeps the difference.
+@rpc("authority", "call_remote", "reliable")
+func _rpc_rtt_ping(stamp_ms: int) -> void:
+	if _from_host():
+		_rpc_rtt_pong.rpc_id(1, stamp_ms)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_rtt_pong(stamp_ms: int) -> void:
+	if not is_host() or session == null:
+		return
+	var pid: int = _sender_pid()
+	var soc: SquadSocial = SquadSocial.of(get_tree())
+	if pid > 0 and soc != null:
+		soc.on_rtt(pid, Time.get_ticks_msec() - stamp_ms)
+
+
 ## UPDATE 22 (T-299): a medal from the host's MedalJudge (Net.send_medal). Only the host may send it.
 @rpc("authority", "call_remote", "reliable")
 func _rpc_medal(pid: int, medal_id: String) -> void:

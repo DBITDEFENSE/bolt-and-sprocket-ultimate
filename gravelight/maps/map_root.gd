@@ -130,6 +130,9 @@ func _ready() -> void:
 			ensure_online_squad()
 	elif not GameState.bot_ids.is_empty():
 		_start_bot_session()
+	else:
+		add_child((load("res://gravelight/ui/coop_hud.gd") as GDScript).new() as CanvasLayer)   # T-304: plain solo has the Scoreboard too (one row)
+	SquadSocial.attach(self)   # UPDATE 22 (T-304): gestures, chalk marks, quick chat, the feed, the wheels, the match-start lineup
 	JakubCompanion.attach(self)   # the prisoner companion (U02 section 6.2): his cage on Map 0, or he travels with you
 	PlayerBot.attach(self)   # player bot mode (T-071): off until F6 / the pause menu / `botmode on` / --botmode
 	for late: String in LATE_SCRIPTS:
