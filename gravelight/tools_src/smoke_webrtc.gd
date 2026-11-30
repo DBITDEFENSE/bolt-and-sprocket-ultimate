@@ -20,10 +20,16 @@ extends Node
 ## T-192 (UPDATE 11): --through=hard_truth: the host's bot (pid 3) bleeds out; its body lies as a dormant zombie in its
 ## survivor's risen body (the client's puppet lies still too), gets up at 4 s, the host puts it down and the death crate
 ## reaches the client over WebRTC (a NetMatch dynamic node).
-## UPDATE 22 section 2 (T-301): Player Cards. Each side sets its own card (host [HOST] on the Searchlight card, client
-## [CLNT] on the Midnight Broadcast card with a title and a stat showcase); the client sees the host's card in the
-## Browse row (LobbyService.host_card), then each peer sees the other's card data in the roster (Net.identity: tag,
-## background, emblem, title, showcase value) and renders it (PlayerCard, small and medium) before the match starts.
+## UPDATE 22 (T-298): identity sync end to end. Before connecting, each side sets its own identity in its profile
+## (squad tag, calling card, title, an outfit that exists for its survivor, a camo on the M1911; the client also a
+## bad tag text, an unknown outfit and an unknown weapon). Each must see the other's sanitized identity in
+## Net.roster[pid]["identity"]; a Net.send_identity() in the lobby (both ways) updates the other peer; the host
+## keeps the client's identity while it is away and after the rejoin. Every check prints a "CHECK <name>: PASS"
+## line (the client's come back through its result file).
+## UPDATE 22 section 2 (T-301): Player Cards, on top of the T-298 identities below (which set the tag, calling card
+## and title): each side also sets an emblem, a favourite survivor and a stat showcase with its number; the client
+## sees the host's card in the Browse row (LobbyService.host_card), then each peer sees the other's card data in the
+## roster (Net.identity: emblem, favourite, showcase id and value) and renders it (PlayerCard, small and medium).
 
 const MAP_ID: String = "map00_crossroads"
 ## UPDATE 10 (C8, T-153): --map=map02 plays Totenhafen; --through=flood,sail runs those host-owned events after the
@@ -69,6 +75,10 @@ var _ht_person: String = ""
 var _saw_body: bool = false       # T-192: client
 var _saw_dormant: bool = false
 var _saw_crate: bool = false
+const ID_HOST: Dictionary = {"tag": "HOST", "bg": "card_snow_fence", "camo": "silver", "survivor": "dutch"}
+const ID_HOST2: Dictionary = {"tag": "HST2", "bg": "card_snow_fence", "camo": "silver", "survivor": "dutch"}
+const ID_CLIENT: Dictionary = {"tag": "CLNT", "raw_tag": "c.l-n t", "bg": "card_rail_spike", "camo": "bronze", "survivor": "wren"}
+const ID_CLIENT2: Dictionary = {"tag": "CLN2", "raw_tag": "cln2", "bg": "card_rail_spike", "camo": "gold", "survivor": "wren"}
 
 
 func _ready() -> void:
@@ -130,30 +140,29 @@ func _goto(step: String) -> void:
 
 # ================================================================== Player Cards (T-301)
 
+## T-301: the card fields T-298's _set_identity leaves alone (it sets tag, calling card and title).
 const CARDS: Dictionary = {
-	"host": {"tag": "HOST", "bg": "card_th_searchlight", "emblem": "emblem_anchor", "title": "title_harbour_master", "favorite": "dutch", "kills": 4321},
-	"client": {"tag": "CLNT", "bg": "card_inn_radio", "emblem": "emblem_crosshair", "title": "title_radio_ham", "favorite": "wren", "kills": 1234}}
+	"host": {"emblem": "emblem_anchor", "favorite": "dutch", "kills": 4321},
+	"client": {"emblem": "emblem_crosshair", "favorite": "wren", "kills": 1234}}
 
 
 func _set_test_card() -> void:
 	var c: Dictionary = CARDS[_role]
 	var p: Dictionary = ProfileSave.profile
-	p["equipped"]["calling_card"] = c["bg"]
 	p["equipped"]["emblem"] = c["emblem"]
-	p["card"] = {"title": c["title"], "tag": c["tag"], "showcase": ["stat_kills", "", ""], "favorite": c["favorite"]}
+	(p["card"] as Dictionary)["showcase"] = ["stat_kills", "", ""]
+	(p["card"] as Dictionary)["favorite"] = c["favorite"]
 	p["stats"]["kills"] = int(c["kills"])
 	Net.invalidate_identity()
 
 
-## Whether `pid`'s identity in our roster is the other side's card, and it renders. "" = fine, else what's wrong.
+## Whether `pid`'s identity in our roster carries the other side's card fields, and its card renders. "" = fine.
 func _card_problem(pid: int, role: String) -> String:
 	var want: Dictionary = CARDS[role]
 	var d: Dictionary = Net.identity(pid)
 	var c: Dictionary = d.get("card", {})
 	var bad: PackedStringArray = []
-	if str(d.get("tag", "")) != want["tag"]:
-		bad.append("tag %s" % d.get("tag", ""))
-	for k: String in ["bg", "emblem", "title", "favorite"]:
+	for k: String in ["emblem", "favorite"]:
 		if str(c.get(k, "")) != str(want[k]):
 			bad.append("%s %s" % [k, c.get(k, "")])
 	if (c.get("showcase", []) as Array).is_empty() or str(c["showcase"][0]) != "stat_kills" or int((c.get("values", [0]) as Array)[0]) != int(want["kills"]):
@@ -178,6 +187,7 @@ func _start_host() -> void:
 		_finish()
 		return
 	GameState.character_id = &"dutch"
+	_set_identity(ID_HOST, false)   # T-298: before the lobby opens (the host's roster row is made then)
 	Lobbies.joined.connect(func(lobby: Dictionary) -> void:
 		_code = str(lobby.get("code", ""))
 		_log("lobby %s open (transport %s)" % [_code, "WebRTC" if Net.is_webrtc() else "ENet"])
@@ -212,6 +222,19 @@ func _host_tick(delta: float) -> void:
 	match _step:
 		"lobby":
 			if Net.human_pids().size() >= 2 and Net.all_ready():
+				# T-298: the client's identity reached us sanitized, and its send_identity() update (made just
+				# before it readied up) too; then the host changes its own and sends it.
+				_check("identity_client_sanitized_on_host", _id_sanitized(_id_of(2)))
+				_check("identity_send_update_reached_host", _id_matches(_id_of(2), ID_CLIENT2))
+				_set_identity(ID_HOST2, false)
+				Net.send_identity()
+				_check("identity_host_send_updates_own_row", _id_matches(_id_of(1), ID_HOST2))
+				_goto("lobby_settle")
+			elif _step_t > 90.0:
+				_fail("the client never joined/readied (roster %s)" % str(Net.roster.keys()))
+				_finish()
+		"lobby_settle":
+			if _step_t > 2.0:   # (the host's identity update goes out before the match start)
 				if Net.character_of(2) == Net.character_of(1):
 					_fail("duplicate survivors in the roster")
 				var cp: String = _card_problem(2, "client")   # T-301: the client's card reached the host
@@ -225,9 +248,6 @@ func _host_tick(delta: float) -> void:
 					_finish()
 					return
 				_goto("loading")
-			elif _step_t > 90.0:
-				_fail("the client never joined/readied (roster %s)" % str(Net.roster.keys()))
-				_finish()
 		"loading":
 			if map != null and map.session != null and map.session.begun:
 				GameState.god_mode = true
@@ -307,6 +327,7 @@ func _host_tick(delta: float) -> void:
 				var p2: Player = map.players.get(2) as Player
 				if p2 == null or not p2.is_bot:
 					_fail("the dropped player's body didn't become a bot")
+				_check("identity_kept_while_away", _id_matches(_id_of(2), ID_CLIENT2))
 				_goto("wait_rejoin")
 			elif _step_t > 30.0:
 				_fail("the host never saw the client drop")
@@ -318,6 +339,9 @@ func _host_tick(delta: float) -> void:
 					_fail("the rejoined player is still a bot on the host")
 				if Net.peer_of(2) <= 1:
 					_fail("pid 2 has no peer after the rejoin")
+				_check("identity_kept_after_rejoin", _id_matches(_id_of(2), ID_CLIENT2))
+				_check("identity_rejoin_reads_through_net", _id_matches(Net.identity(2), ID_CLIENT2))
+				_check("identity_rejoin_name_clean", "" if Net.player_name(2) == "Clienta" else "name '%s'" % Net.player_name(2))
 				_notes.append("rejoin took %.1f s" % _step_t)
 				_goto("settle")
 			elif _step_t > 60.0:
@@ -400,6 +424,7 @@ func _host_report() -> void:
 
 func _start_client() -> void:
 	GameState.character_id = &"dutch"   # the host's survivor: the roster must hand us another one
+	_set_identity(ID_CLIENT, true)   # T-298: before connecting (sent with the hello)
 	Lobbies.use_mock(_port, false)
 	Lobbies.set_display_name("Clienta")
 	Lobbies.lobbies_changed.connect(func(list: Array) -> void:
@@ -408,7 +433,7 @@ func _start_client() -> void:
 				if str((r as Dictionary).get("code", "")) == LobbyService.normalize_code(_code):
 					_notes.append("the lobby is listed in Browse")
 					var hc: Dictionary = LobbyService.host_card(r as Dictionary)   # T-301: the host's card in the row
-					if str(hc.get("tag", "")) != "HOST" or str((hc.get("card", {}) as Dictionary).get("bg", "")) != "card_th_searchlight":
+					if not [str(ID_HOST["tag"]), str(ID_HOST2["tag"])].has(str(hc.get("tag", ""))) or str((hc.get("card", {}) as Dictionary).get("bg", "")) != str(ID_HOST["bg"]) 							or str((hc.get("card", {}) as Dictionary).get("emblem", "")) != str(CARDS["host"]["emblem"]):
 						_fail("the Browse row doesn't carry the host's card: %s" % str(hc))
 					else:
 						_notes.append("the Browse row shows the host's card")
@@ -464,11 +489,18 @@ func _client_tick(delta: float) -> void:
 					_fail("the client's own card didn't come back from the host: " + own)
 				if Net.character_of(2) != &"wren":
 					_fail("couldn't pick a free survivor (have %s)" % Net.character_of(2))
+				# T-298: we see the host's identity, and our own came back from the host sanitized
+				_check("identity_client_sees_host", _id_matches(_id_of(1), ID_HOST))
+				_check("identity_client_echo_sanitized", _id_matches(_id_of(2), ID_CLIENT))
+				_check("identity_client_echo_sanitized_ids", _id_sanitized(_id_of(2)))
+				_set_identity(ID_CLIENT2, true)   # a change in the lobby (Customize): sent again, before readying up
+				Net.send_identity()
 				Lobbies.set_ready(true)
 				_goto("wait_match")
 		"wait_match":
 			if map != null and map.session != null and map.session.begun and map.player != null:
 				GameState.god_mode = true
+				_check("identity_host_update_reached_client", _id_matches(_id_of(1), ID_HOST2))
 				_notes.append("in the match over %s after %.1f s" % ["WebRTC" if Net.is_webrtc() else "ENet", _t])
 				_goto("play")
 			elif _step_t > 120.0:
@@ -543,6 +575,8 @@ func _client_tick(delta: float) -> void:
 					_fail("rejoined as pid %d, not 2" % Net.local_player_id())
 				if Net.character_of(2) != &"wren":
 					_fail("rejoined as %s, not wren" % Net.character_of(2))
+				_check("identity_client_after_rejoin_own", _id_matches(_id_of(2), ID_CLIENT2))
+				_check("identity_client_after_rejoin_host", _id_matches(_id_of(1), ID_HOST2))
 				_notes.append("rejoined as pid %d after %.1f s" % [Net.local_player_id(), _step_t])
 				_goto("after_rejoin")
 			elif _step_t > 60.0:
@@ -599,6 +633,82 @@ func _client_finish() -> void:
 
 
 # ================================================================== shared
+
+## T-298: this side's identity in its own profile: squad tag (as typed), calling card, title, the last outfit that
+## exists for its survivor (the default when outfits.json has none yet), a camo on the M1911. `junk` adds what the
+## host must clean: an unknown outfit for Peg and an unknown weapon.
+func _set_identity(want: Dictionary, junk: bool) -> void:
+	var p: Dictionary = ProfileSave.profile
+	(p["card"] as Dictionary)["tag"] = str(want.get("raw_tag", want["tag"]))
+	(p["card"] as Dictionary)["title"] = "title_recruit"
+	(p["equipped"] as Dictionary)["calling_card"] = str(want["bg"])
+	var s: String = str(want["survivor"])
+	(p["outfits"] as Dictionary)[s] = _outfit_for(s)
+	p["weapon_cosmetics"] = {"m1911": {"camo": str(want["camo"]), "charm": "", "stamp": ""}}
+	if junk:
+		(p["outfits"] as Dictionary)["peg"] = "outfit_not_a_real_one"
+		(p["weapon_cosmetics"] as Dictionary)["not_a_gun"] = {"camo": "gold", "charm": "", "stamp": ""}
+	Net.invalidate_identity()
+
+
+static func _outfit_for(survivor: String) -> String:
+	var ids: Array = Cosmetics.outfits_for(survivor)
+	return str(ids[ids.size() - 1])
+
+
+func _id_of(pid: int) -> Dictionary:
+	var d: Variant = (Net.roster.get(pid, {}) as Dictionary).get("identity", null)
+	return d as Dictionary if d is Dictionary else {}
+
+
+## "" when `d` carries what `want` set, else what differs.
+func _id_matches(d: Dictionary, want: Dictionary) -> String:
+	if d.is_empty():
+		return "no identity"
+	var bad: PackedStringArray = []
+	if str(d.get("tag", "")) != str(want["tag"]):
+		bad.append("tag %s, want %s" % [d.get("tag", ""), want["tag"]])
+	var card: Dictionary = d.get("card", {}) if d.get("card", {}) is Dictionary else {}
+	if str(card.get("bg", "")) != str(want["bg"]):
+		bad.append("card %s, want %s" % [card.get("bg", ""), want["bg"]])
+	if str(card.get("title", "")) != "title_recruit":
+		bad.append("title %s" % card.get("title", ""))
+	var s: String = str(want["survivor"])
+	var outs: Dictionary = d.get("outfits", {}) if d.get("outfits", {}) is Dictionary else {}
+	if str(outs.get(s, "")) != _outfit_for(s):
+		bad.append("outfit %s for %s, want %s" % [outs.get(s, ""), s, _outfit_for(s)])
+	var weps: Dictionary = d.get("weapons", {}) if d.get("weapons", {}) is Dictionary else {}
+	var w: Dictionary = weps.get("m1911", {}) if weps.get("m1911", {}) is Dictionary else {}
+	if str(w.get("camo", "")) != str(want["camo"]):
+		bad.append("m1911 camo %s, want %s" % [w.get("camo", ""), want["camo"]])
+	return "; ".join(bad)
+
+
+## "" when the host cleaned the client's junk: the unknown outfit is the default, the unknown weapon is gone, the tag
+## is A-Z 0-9 only, the blob is under the size cap.
+func _id_sanitized(d: Dictionary) -> String:
+	if d.is_empty():
+		return "no identity"
+	var bad: PackedStringArray = []
+	var outs: Dictionary = d.get("outfits", {}) if d.get("outfits", {}) is Dictionary else {}
+	if str(outs.get("peg", "")) != "default":
+		bad.append("Peg's unknown outfit kept (%s)" % outs.get("peg", ""))
+	var weps: Dictionary = d.get("weapons", {}) if d.get("weapons", {}) is Dictionary else {}
+	if weps.has("not_a_gun"):
+		bad.append("an unknown weapon kept")
+	if PlayerIdentity.clean_tag(str(d.get("tag", ""))) != str(d.get("tag", "")):
+		bad.append("tag not clean: %s" % d.get("tag", ""))
+	if JSON.stringify(d).length() > PlayerIdentity.SIZE_CAP:
+		bad.append("over the size cap")
+	return "; ".join(bad)
+
+
+func _check(check_name: String, problem: String) -> void:
+	if problem == "":
+		_notes.append("CHECK %s: PASS" % check_name)
+		_log("CHECK %s: PASS" % check_name)
+	else:
+		_fail("CHECK %s: FAIL (%s)" % [check_name, problem])
 
 func _qa_send(what: String, data: Dictionary) -> void:
 	if Net.is_online():
