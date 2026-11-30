@@ -39,7 +39,7 @@ other players.
 | 2 | **Player Card**: background, emblem, name, squad tag, rank badge, title, favourite survivor, 3 showcase slots; one cached renderer in 3 sizes; editor (Customize > Player Card); PNG export; bot cards (T-301, `docs/u22/t301_player_card.md`) | `gravelight/ui/player_card.gd` (`PlayerCard`), `image_text.gd`, `player_card_view.gd`, `menu_customize.gd`, `menu_card_editor.gd`, `gravelight/progression/card_unlocks.gd` (`CardUnlocks`), `data/gravelight/cosmetics/cards.json`, art `assets/ours/cards/` (`tools/gen_card_art.py`) |
 | 3 | **Veteran Levels**, **Requisition Tokens**, **Squad Bonus** XP, **Medals**, **Weapon Levels** + challenge camos + class mastery, survivor mastery outfits/titles, **Map Mastery**, the **Deployment** track | `gravelight/progression/*.gd`, `medals.json`, `deployments.json`, `progression.json` |
 | 4 | **Daily / Weekly / Squad Orders / Career / Sealed Orders** challenges, the Challenges screen rebuilt | `challenges.json`, `gravelight/progression/challenge_board.gd`, `menu_challenges.gd` |
-| 5 | **Outfits** (colourways + hero kits), teammates' camos on `RemoteBody`, **Charms**, **Kill Stamps**, the Customize screen | `outfits.json`, `charms.json`, `remote_body.gd`, `menu_customize.gd` |
+| 5 | **Outfits** (28 colourways; hero kits a follow-up), teammates' camos on `RemoteBody`, **Charms**, **Kill Stamps**, the Customize pages (T-302, `docs/u22/t302_outfits.md`) | `cosmetics/outfits.json`, `charms.json`, `stamps.json`, `gravelight/progression/outfit_look.gd` (`OutfitLook`), `gravelight/weapons/weapon_cosmetics.gd` (`WeaponCosmetics`, `CharmSway`), `remote_body.gd`, `menu_customize.gd`, `menu_cosmetics.gd` |
 | 6 | Lobby: 3D squad lineup, host settings (tags, vote, Classic, Egg Mode, start round), kick, **Play Again**, recent squadmates, share code | `menu_lobby.gd`, `lobby_service.gd`, `net.gd` |
 | 7 | In match: intro lineup, **medals feed**, Scoreboard upgrade, spectate card, **Gestures**, **Chalk Marks**, **Quick Chat**, cards on pings | `coop_hud.gd`, `gravelight/ui/squad_feed.gd`, `gravelight/net/squad_social.gd` |
 | 8 | **After-Action Report**: the shared end screen with every player's XP filling at once, squad awards, Play Again vote | `gravelight/ui/after_action.gd` |
@@ -80,7 +80,7 @@ item is the **Requisition Token**, which unlocks an *existing* Loadout item earl
 | Outfits | "Kit Issue" | `outfits.json`, `profile.outfits` |
 | Camos | – | `weapon_cosmetics.<w>.camo` |
 | Charms | "Keepsakes" | `charms.json`, `weapon_cosmetics.<w>.charm` |
-| Kill Stamps | "Tally" | `stamps` (grows from `stamp_ink`), `weapon_cosmetics.<w>.stamp` |
+| Kill Stamps | "Tally" | `stamps.json` (grows from `stamp_ink`: rows with `legacy_ink`), `weapon_cosmetics.<w>.stamp` |
 | Chalk Marks (sprays) | – | `chalk.json`, `profile.chalk` |
 | Gestures | – | `gestures.json`, `profile.gestures` |
 | Quick Chat | – | `quick_chat.json`, `profile.quick_chat` |
@@ -105,7 +105,7 @@ namespaced by prefix (`card_`, `emblem_`, `title_`, `outfit_`, `charm_`, `stamp_
 |---|---|---|
 | `card` | `{"title": "", "tag": "", "showcase": ["", "", ""], "favorite": ""}` (background and emblem stay in `equipped`) | 2 |
 | `outfits` | `{"dutch": "default", "peg": "default", "deacon": "default", "wren": "default"}` | 5 |
-| `weapon_cosmetics` | `{}`: base weapon id → `{"camo": "" (best earned), "charm": "", "stamp": ""}` | 5 |
+| `weapon_cosmetics` | `{}`: base weapon id → `{"camo": "" (best earned), "charm": "", "stamp": "" (no tally)}`; an entry with all three blank is dropped (`ProfileSave.set_weapon_cosmetic`) | 5 |
 | `gestures` | `["gesture_salute", "gesture_thumbs_up", "gesture_point", "gesture_wave"]` | 7 |
 | `chalk` | `"chalk_kilroy"` (the equipped mark) | 7 |
 | `quick_chat` | the 8 default line ids from `quick_chat.json` | 7 |
@@ -221,6 +221,19 @@ host, checked there (`PlayerIdentity.sanitize()`), stored as `Net.roster[pid]["i
 | `card.*`, `outfits.*`, `gestures`, `chalk`, `quick_chat` | known ids from their data tables | → the default for that slot |
 | `card.values` (T-301) | 3 ints, 0..9,999,999: the number under each `stat_*` showcase slot (from the sender's profile, `PlayerIdentity.showcase_values`) | non-numbers → 0; a slot that isn't `stat_*` → 0 |
 | `weapons` | at most 48 entries, known base weapon ids, `tally` 0..999999 | unknown weapons dropped, unknown cosmetic ids → `""` |
+
+Section 5 (T-302) on `outfits` and `weapons`:
+- `outfits.<survivor>`: an `outfits.json` row of that survivor (a colourway: part key -> {color sRGB, roughness, wear},
+  laid over the person's palette by `OutfitLook` / `PeopleBodies.mesh(id, risen, outfit)`); `RemoteBody` and the
+  lobby lineup (`SquadLineup.dresser` = `OutfitLook.dress_rig`) dress the owner's body in it; the first-person arms
+  follow the local player's own (`Arms.outfit_for`).
+- `weapons.<w>`: `camo` is what teammates draw on that gun (`RemoteBody.set_weapon` passes it to `WeaponModels.build`;
+  an upgraded gun shows Nachtglas whatever it says), `charm` a `charm_*` id hung on it, `stamp` the ink of the kill
+  tally and `tally` the weapon's career kills (one mark per 50, groups of five, capped: stamps.json `tally`); `stamp`
+  `""` = no tally. `PlayerIdentity.fit_weapons` (in `build_local`) drops entries with nothing on them and, past
+  `SIZE_CAP - 256`, the least telling ones (camo-only, fewest kills first), so the host never rejects a dressed
+  profile whole.
+- Your own gun reads your profile (`ProfileSave.equipped_camo` / `weapon_entry`), everyone else's their identity.
 
 The display **name** is not in the blob: it stays in the roster's `name` from the hello (`Net.clean_name`, 24 chars),
 and from UPDATE 22 the host also runs it through the same word filter (`PlayerIdentity.clean_name`).

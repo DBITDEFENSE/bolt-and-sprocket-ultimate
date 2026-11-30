@@ -9,14 +9,15 @@ extends Control
 ## three lights, no shadows, no sky, so it costs nothing while the lobby room page is closed (the viewport only
 ## draws while visible) and looks the same on Forward+ and Compatibility. Numbers: data/gravelight/lobby.json
 ## "lineup". Everything a slot shows comes from Net (roster, kits, Net.identity, Net.label_name): rows_from_net().
-## Outfits: section 5 fills `dresser` (Callable(rig: PersonRig, survivor: String, outfit_id: String)); until then
-## every survivor wears their default kit and the outfit id is only read (outfit_of). The card is PlayerCard's small size.
+## Outfits: section 5 fills `dresser` (Callable(rig: PersonRig, survivor: String, outfit_id: String)) with
+## OutfitLook.dress_rig (T-302): each survivor wears their owner's outfit; the sidearm carries the owner's charm and
+## kill tally too (WeaponCosmetics.dress from the identity). The card is PlayerCard's small size.
 
 const BODY_BOX: Vector3 = Vector3(0.72, 1.86, 0.44)
 const TICK_COLOR: Color = Color(0.55, 0.85, 0.35)
 
 ## Section 5's hook: dresses a built survivor in an outfit (null = default kits only).
-static var dresser: Callable = Callable()
+static var dresser: Callable = OutfitLook.dress_rig   # T-302: section 5 fills it (the outfit's colourway)
 
 var cfg: Dictionary = {}
 var viewport: SubViewport = null
@@ -173,6 +174,7 @@ func sync(rows: Array, max_slots: int = 4) -> void:
 		var pid: int = int(row.get("pid", 0))
 		seen[pid] = true
 		var key: String = "%s|%s|%s|%s" % [row.get("survivor", ""), row.get("outfit", ""), row.get("pistol", ""), row.get("camo", "")]
+		key += "|" + _cos_key(row)   # T-302: a new charm or ink on the sidearm redraws it
 		if not slots.has(pid) or bool((slots[pid] as Dictionary).get("leaving", false)):
 			if slots.has(pid):
 				_free_slot(pid)
@@ -185,6 +187,16 @@ func sync(rows: Array, max_slots: int = 4) -> void:
 		if not seen.has(int(pid2)) and not bool((slots[pid2] as Dictionary).get("leaving", false)):
 			_remove_slot(int(pid2))
 	_place_all()
+
+
+## T-302: the sidearm's charm and ink from the row's identity ("" when none).
+static func _cos_key(row: Dictionary) -> String:
+	var ident: Variant = row.get("identity", {})
+	var weps: Variant = (ident as Dictionary).get("weapons", {}) if ident is Dictionary else {}
+	var e: Variant = (weps as Dictionary).get(str(row.get("pistol", "m1911")), {}) if weps is Dictionary else {}
+	if not (e is Dictionary):
+		return ""
+	return "%s/%s/%d" % [(e as Dictionary).get("charm", ""), (e as Dictionary).get("stamp", ""), WeaponCosmetics.tally_marks(int((e as Dictionary).get("tally", 0)), true)]
 
 
 func _spacing() -> float:
@@ -288,6 +300,11 @@ func _rebuild_model(pid: int, row: Dictionary, key: String) -> void:
 	var w: WeaponInstance = WeaponInstance.create(StringName(str(row.get("pistol", "m1911"))))
 	if w != null:
 		gun = WeaponModels.build(w.base_id(), false, StringName(str(row.get("camo", ""))))
+		var ident: Variant = row.get("identity", {})
+		var weps: Variant = (ident as Dictionary).get("weapons", {}) if ident is Dictionary else {}
+		var ent: Variant = (weps as Dictionary).get(String(w.base_id()), {}) if weps is Dictionary else {}
+		if ent is Dictionary:
+			WeaponCosmetics.dress(gun, w.base_id(), ent as Dictionary)   # T-302: the owner's charm and tally
 	if gun != null:
 		for n: Node in gun.find_children("*", "Light3D", true, false):
 			(n as Light3D).visible = false
