@@ -2168,5 +2168,92 @@
   "defaults": {
     "calling_card": "card_ledger_stamp",
     "emblem": "emblem_dog_tag"
+  },
+  "layout": {
+    "_doc": "PlayerCard's unit layout: everything is placed on a 1000 x 200 card and scaled to the size asked for (small, medium, large share the 5:1 shape). Rects are [x, y, w, h]; px are font sizes on the unit card; min_px is the smallest font any size uses.",
+    "unit": [
+      1000,
+      200
+    ],
+    "sizes": {
+      "small": [
+        360,
+        72
+      ],
+      "medium": [
+        600,
+        120
+      ],
+      "large": [
+        1200,
+        240
+      ]
+    },
+    "min_px": 8,
+    "border": 3,
+    "emblem": [
+      14,
+      14,
+      172,
+      172
+    ],
+    "text_x": 200,
+    "name": {
+      "baseline": 64,
+      "px": 42,
+      "max_w": 460
+    },
+    "tag": {
+      "px": 34
+    },
+    "title": {
+      "baseline": 102,
+      "px": 26,
+      "max_w": 460
+    },
+    "badge": [
+      676,
+      18,
+      128,
+      106
+    ],
+    "badge_rank_px": 50,
+    "badge_sub_px": 18,
+    "badge_head_px": 14,
+    "portrait": [
+      818,
+      14,
+      168,
+      172
+    ],
+    "showcase": {
+      "x": 200,
+      "y": 132,
+      "w": 152,
+      "h": 54,
+      "gap": 6,
+      "value_px": 26,
+      "name_px": 18,
+      "label_px": 14
+    },
+    "shade": {
+      "left": 0.62,
+      "right": 0.12,
+      "band": 0.55,
+      "band_y": 124
+    },
+    "anim_frames": 8,
+    "anim_fps": 8.0,
+    "export": {
+      "landscape": [
+        1920,
+        1080
+      ],
+      "portrait": [
+        1080,
+        1920
+      ],
+      "dir": "user://cards/"
+    }
   }
 }
