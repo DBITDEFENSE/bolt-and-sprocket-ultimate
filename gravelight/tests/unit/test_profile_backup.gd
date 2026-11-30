@@ -9,12 +9,18 @@ const DIR: String = "user://_test_t298/"
 var _saved_profile: Dictionary
 var _saved_path: String
 var _saved_note: String
+var _saved_phase: int
+var _saved_in_match: bool
 
 
 func before_each() -> void:
 	_saved_profile = ProfileSave.profile.duplicate(true)
 	_saved_path = ProfileSave.path
 	_saved_note = ProfileSave.load_note
+	_saved_phase = GameState.phase
+	_saved_in_match = Net.in_match
+	Net.in_match = false
+	GameState.phase = GameState.Phase.MENU   # (import is main-menu only; an earlier test may leave a match phase)
 	_wipe(DIR)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR + "exports/"))
 	ProfileSave.path = DIR + "profile.json"
@@ -25,6 +31,8 @@ func after_each() -> void:
 	ProfileSave.profile = _saved_profile
 	ProfileSave.path = _saved_path
 	ProfileSave.load_note = _saved_note
+	GameState.phase = _saved_phase as GameState.Phase
+	Net.in_match = _saved_in_match
 	_wipe(DIR)
 
 
@@ -325,3 +333,19 @@ func test_net_identity_caches_built_identities_until_the_roster_changes() -> voi
 	Net.mode = was_mode
 	Net.roster = was_roster
 	Net.invalidate_identity()
+
+
+func test_settings_import_is_refused_in_a_match() -> void:
+	var f: String = ProfileSave.export_profile(DIR + "exports/")
+	GameState.phase = GameState.Phase.PLAYING
+	var st: MenuSettings = MenuSettings.new()
+	add_child_autofree(st)
+	await wait_physics_frames(2)
+	st.call("_set_tab", MenuSettings.TABS.find("Profile"))
+	st.set("_import_path", f)
+	st.call("_check_import")
+	await wait_physics_frames(2)
+	assert_null(st.content.find_child("ConfirmImport", true, false), "no confirm offered mid-match")
+	var status: Label = st.content.find_child("ProfileStatus", true, false) as Label
+	assert_not_null(status)
+	assert_string_contains(status.text, "main menu")

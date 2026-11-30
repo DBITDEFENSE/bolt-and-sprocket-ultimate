@@ -44,9 +44,9 @@ Branch `u22-09-sync`, built on the T-297 core (profile v4, `PlayerIdentity`, the
   `user://` (a few small files per run; harmless).
 
 ## How to test
-- `-gselect=test_profile_backup` (17: rotation, corrupt main -> bak1, corrupt bak1 -> bak2 -> bak3, all corrupt, a
+- `-gselect=test_profile_backup` (18: rotation, corrupt main -> bak1, corrupt bak1 -> bak2 -> bak3, all corrupt, a
   corrupt main never rotates in, export -> import round trip, .pre_import, v3 import migrates, bad files refused,
-  newest export, the Settings > Profile confirm flow, load note, export path, `Net.identity()` cache).
+  newest export, the Settings > Profile confirm flow, refused mid-match, load note, export path, `Net.identity()` cache).
 - `-gselect=test_player_identity` (15, 5 new: bad tag text, unknown keys / wrong shapes, oversize text, idempotent,
   no bot flag from a human); `-gselect=test_profile_v4` (migration, unchanged).
 - `tools/run_smokes.sh .smoke_logs/<dir> smoke_webrtc` (the CHECK lines are in its log).
