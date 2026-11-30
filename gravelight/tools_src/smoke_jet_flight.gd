@@ -215,9 +215,9 @@ func _circuit(direct: bool) -> void:
 	_f.max_g_seen = 0.0
 	_f.max_aoa_seen = 0.0
 	# -- the climb-out heading east, then a left-hand 180 onto west, climbing to 150 m
-	pilot.lead_deg = 18.0
+	pilot.lead_deg = 22.0
 	t = 0.0
-	while t < 40.0 and _flying() and (_f.agl < 60.0 or _f.s.pos.x < c.x + 400.0):
+	while t < 40.0 and _flying() and (_f.agl < 60.0 or _f.s.pos.x < c.x + 360.0):
 		_f.input_override = pilot.cruise(east, 150.0, 80.0)
 		await _frames(1)
 		t += _dt
@@ -266,7 +266,7 @@ func _circuit(direct: bool) -> void:
 	low = minf(low, bottom)
 	# -- on west past the field, then the second 180, onto east
 	t = 0.0
-	while t < 40.0 and _flying() and _f.s.pos.x > c.x - 230.0:
+	while t < 40.0 and _flying() and _f.s.pos.x > c.x - 120.0:
 		_f.input_override = pilot.cruise(west, 150.0, 78.0)
 		await _frames(1)
 		t += _dt
