@@ -489,3 +489,26 @@ func test_gesture_hand_positions_differ_per_pose() -> void:
 		assert_true(v.is_finite(), pose)
 		seen[v] = true
 	assert_gte(seen.size(), 6, "the poses put the hand in different places")
+
+
+# ---------------------------------------------------------------- pings
+
+func test_a_ping_marker_carries_the_pingers_card() -> void:
+	var ids_before: Array = GameState.player_ids.duplicate()
+	var bots_before: Array = GameState.bot_ids.duplicate()
+	GameState.player_ids = [1, 2]
+	GameState.bot_ids = [2]
+	var wm: WorldMarks = WorldMarks.new()
+	add_child_autofree(wm)
+	var it: Dictionary = wm._make({"id": 1, "pos": Vector3.ZERO, "kind": "go", "owner": 2})
+	var card: Sprite3D = it.get("card") as Sprite3D
+	assert_not_null(card, "the pinger's mini card is on the marker")
+	if card != null:
+		assert_eq(card.texture, PlayerCard.for_pid(2, PlayerCard.Size.SMALL, 0.0), "the cached card texture, not a new one")
+		assert_true(card.fixed_size and card.billboard != BaseMaterial3D.BILLBOARD_DISABLED, "it faces the player at a steady size")
+	GameState.player_ids = [1]
+	GameState.bot_ids = []
+	var alone: Dictionary = wm._make({"id": 2, "pos": Vector3.ZERO, "kind": "go", "owner": 1})
+	assert_false(alone.has("card"), "alone there is nobody to tell apart")
+	GameState.player_ids = ids_before
+	GameState.bot_ids = bots_before

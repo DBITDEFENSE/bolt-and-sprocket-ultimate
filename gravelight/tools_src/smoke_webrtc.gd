@@ -776,13 +776,20 @@ func _social_actions(who: String) -> void:
 	var from: Vector3 = body.camera.global_position
 	var cc: Dictionary = SquadSocial.cfg()["chalk"]
 	var done: bool = false
-	for i: int in 16:
-		var yaw: float = TAU * float(i) / 16.0
+	var why: Dictionary = {}
+	for i: int in 48:
+		var yaw: float = TAU * float(i) / 48.0
 		var dir: Vector3 = Vector3(sin(yaw), 0.0, cos(yaw))
-		var h: Dictionary = soc.view_hit(from, dir, 3.5, body)
-		if h.is_empty() or absf((h["normal"] as Vector3).y) > 0.3:
+		var h: Dictionary = soc.view_hit(from, dir, 4.8, body)
+		if h.is_empty():
+			why["open"] = int(why.get("open", 0)) + 1
 			continue
-		if ChalkRules.verdict(get_tree(), h["collider"] as Node, h["position"] as Vector3, cc) != "":
+		if absf((h["normal"] as Vector3).y) > 0.3:
+			why["floor"] = int(why.get("floor", 0)) + 1
+			continue
+		var verdict: String = ChalkRules.verdict(get_tree(), h["collider"] as Node, h["position"] as Vector3, cc)
+		if verdict != "":
+			why[verdict] = int(why.get(verdict, 0)) + 1
 			continue
 		body.rotation.y = atan2(-dir.x, -dir.z)
 		var r: Dictionary = soc.request_chalk()
@@ -790,8 +797,9 @@ func _social_actions(who: String) -> void:
 		if done:
 			_log("%s: chalk asked at %s" % [who, str(h["position"])])
 			break
+		why["refused " + str(r["reason"])] = int(why.get("refused " + str(r["reason"]), 0)) + 1
 	if not done:
-		_fail("%s: no wall to chalk within reach of the spawn (or the ask was refused)" % who)
+		_fail("%s: no wall to chalk within reach of the spawn (or the ask was refused): %s" % [who, str(why)])
 
 
 ## "" when `soc` saw `pid` do a gesture, say a line and chalk (and the bodies / marks show it).

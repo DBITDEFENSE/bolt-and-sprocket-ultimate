@@ -84,6 +84,14 @@ host checks every sidearm and Field Habit against the unlock rules, `Muster.sani
 damage and hits (hit validation), downs and revives, perks, doors and the Easter eggs. The identity never reaches any
 of those.
 
+**In a match: gestures, chalk marks and quick chat** (T-304, `docs/u22/t304_in_match.md`). A gesture, a chalk mark or a
+quick-chat line is a request to the host, never something a client shows to the others itself. The host checks it
+against **that player's own wheel** (the ids the host holds in their identity, not whatever the request says), a cooldown
+and the player's state (not down, bled out, climbing, riding or driving), then tells everyone. A chalk mark is judged on
+the host's own view of the wall (a client cannot chalk somewhere other than where it looks) and is **never placed on an
+Easter egg surface or over a prompt**. Quick chat is preset lines only: there is no free text anywhere, so nothing to
+moderate. The Scoreboard's ping is measured by the host.
+
 **What the host does to every identity it receives** (`PlayerIdentity.sanitize`, run on the host before it shares
 anything):
 - **Ids only.** Every card, emblem, title, outfit, camo, charm, stamp, gesture, chalk mark and quick-chat line must be
