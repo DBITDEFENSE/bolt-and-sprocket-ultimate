@@ -18,6 +18,7 @@ const MAPS: Array = [
 
 var _only: PackedStringArray = []
 var _hour: float = 0.0
+var _at: Vector3 = Vector3.INF
 
 
 func _ready() -> void:
@@ -26,6 +27,10 @@ func _ready() -> void:
 			_only = a.substr(7).split(",", false)
 		elif a.begins_with("--hour="):
 			_hour = float(a.substr(7))
+		elif a.begins_with("--at="):
+			var v: PackedStringArray = a.substr(5).split(",")
+			if v.size() >= 3:
+				_at = Vector3(float(v[0]), float(v[1]), float(v[2]))
 	AudioServer.set_bus_mute(AudioServer.get_bus_index("Master"), true)
 	ProfileSave.path = "user://_qa_night_census_profile.json"
 	ProfileSave.profile = ProfileSave.new_profile()
@@ -54,6 +59,9 @@ func _run() -> void:
 		var dc: DayCycle = DayCycle.of(map)
 		if dc != null:
 			dc.hold_hour(_hour)
+		if _at != Vector3.INF and map.get("player") != null:
+			(map.get("player") as Node3D).global_position = _at   # `--at=x,y,z`: the values a camera there gets (a cellar, a room)
+			await _secs(3.0)
 		await _secs(1.5)
 		print("NIGHT " + JSON.stringify(snapshot(map)))
 		map.queue_free()
@@ -100,6 +108,10 @@ static func snapshot(map: Node) -> Dictionary:
 	if dc != null:
 		out["hour"] = snappedf(dc.hour, 0.01)
 		out["day"] = snappedf(float(dc.now.get("day", 0.0)), 0.001)
+		out["indoor"] = snappedf(dc.indoor, 0.01)
+		out["below"] = snappedf(dc.cellar, 0.01)
+		var cam: Camera3D = map.get_viewport().get_camera_3d()
+		out["camera_y"] = snappedf(cam.global_position.y, 0.01) if cam != null else null
 	var key: DirectionalLight3D = map.find_child("Moon", true, false) as DirectionalLight3D
 	if key == null:
 		for n: Node in map.find_children("*", "DirectionalLight3D", true, false):

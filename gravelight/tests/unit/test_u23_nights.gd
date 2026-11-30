@@ -37,8 +37,8 @@ func test_every_day_map_has_a_night_table_inside_sane_ranges() -> void:
 		assert_between(float(n.get("ambient_scale", 1.0)), 1.0, 4.0, id + ": the ambient is lifted, never darkened")
 		assert_between(float(n.get("ambient_floor", 0.0)), 0.0, 2.0, id + ": the ambient floor out of doors")
 		for tier: String in ["indoor", "below"]:
-			assert_between(DayCycle.tiered(n, "ambient_floor", 0.0, 1.0 if tier == "indoor" else 0.0, 1.0 if tier == "below" else 0.0), 0.0, 4.0, id + ": the %s floor" % tier)
-			assert_between(DayCycle.tiered(n, "exposure_scale", 1.0, 1.0 if tier == "indoor" else 0.0, 1.0 if tier == "below" else 0.0), 1.0, 1.8, id + ": %s exposure lifted at most 80 %%" % tier)
+			assert_between(DayCycle.tiered(n, "ambient_floor", 0.0, 1.0 if tier == "indoor" else 0.0, 1.0 if tier == "below" else 0.0), 0.0, 8.0, id + ": the %s floor" % tier)
+			assert_between(DayCycle.tiered(n, "exposure_scale", 1.0, 1.0 if tier == "indoor" else 0.0, 1.0 if tier == "below" else 0.0), 1.0, 2.6, id + ": %s exposure (no moon in there: the lamps and the fill carry it)" % tier)
 		assert_between(float(n.get("exposure_scale", 1.0)), 1.0, 1.8, id + ": exposure lifted at most 80 %")
 		assert_between(float(n.get("zombie_rim", 0.0)), 0.0, 3.0, id + ": a little rim, not a glow")
 		assert_lt(float(n.get("below_y", -0.5)), 0.0, id + ": the below-ground tier starts below the ground")

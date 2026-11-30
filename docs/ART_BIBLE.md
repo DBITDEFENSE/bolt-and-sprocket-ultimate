@@ -105,15 +105,20 @@ mood.
 
 | Time of day | Where | Mean | Floor | Ceiling | Notes |
 |---|---|---|---|---|---|
-| **Night, exterior** | Map 0's field and road, Kaltenbrunn's yard, Totenhafen's quay, Thalbach's street | 26–55 | ≤ 8 | 140–200 | true black is allowed in the corners; windows and fire clip to white only in their core (T-061's 26–71 power-off means still hold) |
-| **Night, interior, unpowered** | the taproom by lamplight, the barracks, the pen's sheds | 30–60 | ≤ 10 | 160–220 | every play space has a visible source (T-061/062/063); nothing is black because "it's night" |
-| **Night, interior, powered** | after the switch | 45–80 | ≤ 12 | 180–235 | the sweep adds light, not saturation |
+| **Night, exterior** | Map 0's field, yard and airfield, Kaltenbrunn's yard, Totenhafen's quay, Thalbach's street | **45–75** (T-337; was 26–55) | ≤ 15 | 85–200 | the ground and a zombie at 20 m always read (§8.3); windows, lamps and fire stay the brightest things and clip to white only in their core |
+| **Night, interior, unpowered** | the taproom by lamplight, the barracks, the cannery, Map 0's cellar before the lever | **50–80** (T-337; was 30–60) | ≤ 15 | 90–220 | every play space has a visible source (T-061/062/063); the edges of the room read; nothing is black because "it's night" |
+| **Night, interior, powered** | after the switch | 55–90 | ≤ 15 | 180–235 | the sweep adds light, not saturation |
 | **Dusk / dawn** | der Kranich over the cloud deck, Thalbach under the raid glow, the Kaltenbrunn depths' sodium | 50–85 | ≤ 10 | 190–235 | the one time a sky may be a colour (dawn blue `#232c38` to `#6f86a8`) |
 | **Day** | Groom Lake's salt | 95–140 | ≥ 12 | 235–250 | dust lifts the blacks; the salt is the only thing allowed near white |
 | **Vacuum** | Mondlicht's yard | 20–60 | 0 | 240–255 | hard sun, black sky, no air: the one place blacks go to 0 and whites to 255 |
 | **The reels / menu** | archive black-and-white | 60–110 | 8–14 (a print's lifted black) | 200–230 | no colour; grain and vignette carry the frame |
 
-The player's Brightness slider (T-133, 0.7–1.4) scales each map's own grade; these rows are at 1.0.
+The player's Brightness slider (T-133, 0.7–1.4) scales each map's own grade; these rows are at 1.0 and with
+**Night visibility Off** (T-337: Low, the default, and High add a toe lift of the darkest values at night only; the
+table of what each adds is in `docs/u23/t337_nights.md`). The night rows (T-337, UPDATE 23 §7, "it's way too dark
+at night") are measured on GPU captures (Forward+, High preset, 1280x720) of the `u23_nights` cameras with
+`tools/luma_table.py` (Rec. 709 luma of the 8-bit sRGB frame, the whole frame); a software (llvmpipe) render reads
+darker. The night is set per map in `data/gravelight/day_cycle.json` `night`, never in a scene or a generator.
 
 ## 4. Fog density ranges
 
