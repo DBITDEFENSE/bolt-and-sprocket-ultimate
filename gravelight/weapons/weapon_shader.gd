@@ -139,16 +139,17 @@ static func material_for(src: BaseMaterial3D, opts: Dictionary, fwd: Vector3, up
 	m.set_shader_parameter("frost", maxf(0.0, frost))
 	m.set_shader_parameter("nachtglas", 1.0 if bool(opts.get("upgraded", false)) else 0.0)
 	var camo: StringName = StringName(str(opts.get("camo", "")))
-	if camo != &"" and WeaponModels.CAMO_TINT.has(camo):
-		var c: Color = WeaponModels.CAMO_TINT[camo]
-		if camo == &"nachtglas":
+	var cl: Dictionary = WeaponModels.camo_look(camo)   # T-299: the kill camos and the camos.json looks alike
+	if not cl.is_empty():
+		var c: Color = cl["tint"]
+		if bool(cl["nachtglas"]):
 			m.set_shader_parameter("nachtglas", 0.7)
 		else:
 			m.set_shader_parameter("camo_tint", Color(c.r, c.g, c.b, 1.0))
 			# a tint brighter than white (winter) is a field whitewash: the shader's own capped, chipped path (T-098)
 			m.set_shader_parameter("whitewash", 1.0 if maxf(c.r, maxf(c.g, c.b)) > 1.0 else 0.0)
-			if camo in [&"gold", &"silver", &"bronze"]:
-				m.set_shader_parameter("camo_metal", 0.9)
+			if float(cl["metal"]) > 0.0:
+				m.set_shader_parameter("camo_metal", float(cl["metal"]))
 	var finish: String = str(opts.get("finish", ""))
 	if finish != "":
 		var d: Dictionary = M1911Kit.finish_def(StringName(finish))

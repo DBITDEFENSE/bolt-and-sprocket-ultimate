@@ -2569,6 +2569,7 @@ func _die(limb: StringName, weapon_id: StringName, by_player: int, kind: StringN
 	_death_burst()
 	BotProf.add(&"z.die.sound", pt)
 	pt = BotProf.t()
+	ProfileSave.last_kill_crawler = is_crawler   # T-299: the crawler weapon challenge (read once by ProfileSave)
 	GLBus.enemy_killed.emit(enemy_id, limb, weapon_id, by_player)
 	BotProf.add(&"z.die.bus_killed", pt)
 	pt = BotProf.t()

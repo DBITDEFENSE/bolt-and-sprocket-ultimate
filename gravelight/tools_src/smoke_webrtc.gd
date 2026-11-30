@@ -90,6 +90,8 @@ var _ht_person: String = ""
 var _saw_body: bool = false       # T-192: client
 var _saw_dormant: bool = false
 var _saw_crate: bool = false
+var _medals_seen: Array = []      # T-299 (client): [pid, medal id] from ProfileSave.medal_awarded
+var _medal_sent: bool = false     # T-299 (host)
 var _sq_sent: bool = false        # T-300: host emitted the two board repairs
 var _sq_host_ok: bool = false
 var _sq_seen: bool = false        # T-300: client saw the host's squad total
@@ -320,6 +322,11 @@ func _host_tick(delta: float) -> void:
 				_host_act2(map)
 			for z: Zombie in map.director.active_zombies():
 				z.take_damage(99999.0, &"head", &"m1911", 1, &"bullet")
+			if RoundManager.current_round >= 3 and not _medal_sent:
+				# T-299: the host's medal path to everyone (Net.send_medal -> _rpc_medal); the client credits its own
+				_medal_sent = true
+				Net.send_medal(2, "medal_door_crew")
+				_log("host: medal_door_crew sent to pid 2 (the judge's own so far: %s)" % str(ProfileSave.profile.get("medals", {})))
 			if RoundManager.current_round >= 3:
 				_log("round %d reached (2 rounds played)" % RoundManager.current_round)
 				if not _through.is_empty():
@@ -537,6 +544,7 @@ func _start_client() -> void:
 		_fail("lobby failed in '%s': %s" % [_step, reason])
 		_client_finish())
 	Net.host_left.connect(func(reason: String) -> void: _host_left_msg = reason)
+	ProfileSave.medal_awarded.connect(func(pid: int, id: String) -> void: _medals_seen.append([pid, id]))   # T-299
 	Lobbies.left.connect(func(reason: String) -> void:
 		if reason == Net.HOST_LEFT:
 			_host_left_msg = reason
@@ -802,6 +810,13 @@ func _client_finish() -> void:
 		_notes.append("the client credited the squad total at the match end (progress %d)" % _sq_credit)
 	if not _bank_ok:
 		_fails.append("the client's bank deposit never round-tripped (balance %d)" % BankAccount.balance())
+	# T-299: the host's medal reached the client and the client (its owner) credited it
+	if not _medals_seen.has([2, "medal_door_crew"]):
+		_fails.append("the host's medal never reached the client (saw %s)" % str(_medals_seen))
+	elif int((ProfileSave.profile.get("medals", {}) as Dictionary).get("medal_door_crew", 0)) < 1:
+		_fails.append("the client saw its medal but didn't credit it")
+	else:
+		_notes.append("medals seen on the client: %s" % str(_medals_seen))
 	var res: Dictionary = {"pass": _fails.is_empty(), "fails": Array(_fails), "notes": Array(_notes)}
 	var f: FileAccess = FileAccess.open(RESULT_FILE, FileAccess.WRITE)
 	if f != null:

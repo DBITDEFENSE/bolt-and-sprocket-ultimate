@@ -1008,12 +1008,12 @@ def main():
     cards = {}
     for r in data.get("calling_card", []):
         if "art" in r:
-            cards[r["id"]] = r["art"]
+            cards[r["id"]] = r["art"] if "sky" in r["art"] else auto_spec("calling_card", r)   # T-299 rows carry only a set tag
     cards.update(data.get("legacy_art", {}))
     ems = {}
     for r in data.get("emblem", []):
         if "art" in r:
-            ems[r["id"]] = r["art"]
+            ems[r["id"]] = r["art"] if "badge" in r["art"] else auto_spec("emblem", r)
     ems.update(data.get("legacy_emblem_art", {}))
     oc, oe = other_rows()
     for k, v in oc.items():
