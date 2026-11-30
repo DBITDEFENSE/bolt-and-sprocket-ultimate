@@ -36,7 +36,7 @@ other players.
 
 | § | Adds | Code home |
 |---|---|---|
-| 2 | **Player Card**: background, emblem, name, squad tag, rank badge, title, favourite survivor, 3 showcase slots; one cached renderer in 3 sizes; editor; PNG export; bot cards | `gravelight/ui/player_card.gd` (`PlayerCard`), `data/gravelight/cards.json` |
+| 2 | **Player Card**: background, emblem, name, squad tag, rank badge, title, favourite survivor, 3 showcase slots; one cached renderer in 3 sizes; editor (Customize > Player Card); PNG export; bot cards (T-301, `docs/u22/t301_player_card.md`) | `gravelight/ui/player_card.gd` (`PlayerCard`), `image_text.gd`, `player_card_view.gd`, `menu_customize.gd`, `menu_card_editor.gd`, `gravelight/progression/card_unlocks.gd` (`CardUnlocks`), `data/gravelight/cosmetics/cards.json`, art `assets/ours/cards/` (`tools/gen_card_art.py`) |
 | 3 | **Veteran Levels**, **Requisition Tokens**, **Squad Bonus** XP, **Medals**, **Weapon Levels** + challenge camos + class mastery, survivor mastery outfits/titles, **Map Mastery**, the **Deployment** track | `gravelight/progression/*.gd`, `medals.json`, `deployments.json`, `progression.json` |
 | 4 | **Daily / Weekly / Squad Orders / Career / Sealed Orders** challenges, the Challenges screen rebuilt | `challenges.json`, `gravelight/progression/challenge_board.gd`, `menu_challenges.gd` |
 | 5 | **Outfits** (colourways + hero kits), teammates' camos on `RemoteBody`, **Charms**, **Kill Stamps**, the Customize screen | `outfits.json`, `charms.json`, `remote_body.gd`, `menu_customize.gd` |
@@ -136,7 +136,7 @@ host, checked there (`PlayerIdentity.sanitize()`), stored as `Net.roster[pid]["i
   "tag": "DBIT",                       # 0–4 chars, A–Z 0–9 only, word-filtered; "" = none
   "rank": 37, "prestige": 2, "veteran": 0,   # clamped 1..60, 0..max_prestige, 0..1000
   "card": {"bg": "card_ledger_stamp", "emblem": "commendation_1", "title": "title_night_shift",
-           "showcase": ["stat_kills", "mapmedal_map00_exfil", ""], "favorite": "peg"},
+           "showcase": ["stat_kills", "mapmedal_map00_exfil", ""], "values": [4321, 0, 0], "favorite": "peg"},
   "outfits": {"dutch": "default", "peg": "outfit_peg_winter", "deacon": "default", "wren": "default"},
   "weapons": {"m1911": {"camo": "gold", "charm": "charm_dog_tag", "stamp": "stamp_red", "tally": 412}},
   "gestures": ["gesture_salute", "gesture_thumbs_up", "gesture_point", "gesture_wave"],
@@ -151,6 +151,7 @@ host, checked there (`PlayerIdentity.sanitize()`), stored as `Net.roster[pid]["i
 | `tag` | 4 chars, `[A-Z0-9]`, `data/gravelight/name_filter.json` | stripped to the allowed charset; a filtered word → `""` |
 | `rank` / `prestige` / `veteran` | clamped | non-numbers → 1 / 0 / 0 |
 | `card.*`, `outfits.*`, `gestures`, `chalk`, `quick_chat` | known ids from their data tables | → the default for that slot |
+| `card.values` (T-301) | 3 ints, 0..9,999,999: the number under each `stat_*` showcase slot (from the sender's profile, `PlayerIdentity.showcase_values`) | non-numbers → 0; a slot that isn't `stat_*` → 0 |
 | `weapons` | at most 48 entries, known base weapon ids, `tally` 0..999999 | unknown weapons dropped, unknown cosmetic ids → `""` |
 
 The display **name** is not in the blob: it stays in the roster's `name` from the hello (`Net.clean_name`, 24 chars),
@@ -167,6 +168,17 @@ and from UPDATE 22 the host also runs it through the same word filter (`PlayerId
 - readers: `Net.identity(pid)` returns the sanitized blob or `PlayerIdentity.default_identity()`; every UI reads
   through it, never through `ProfileSave` for anyone but the local player (this is the `RemoteBody` camo bug: it read
   the local profile's camo for everyone).
+
+**The lobby row** (T-301): every `players[]` entry of a lobby row also carries `card` =
+`PlayerIdentity.lobby_card(identity)` (tag, rank, prestige, veteran, bg, emblem, title, favourite; about 200 bytes), so
+the browser shows the host's Player Card before you join. Readers go through `LobbyService.host_card(row)`, which runs
+it through `PlayerIdentity.sanitize`. `players` is jsonb (no migration); an old row without `card` shows the default.
+
+**Player Card unlocks** (T-301): every calling card, emblem, title and showcase row in `cards.json` carries an `unlock`
+rule (`rank`, `prestige`, `veteran`, `challenge`, `egg`, `exfil`, `best_round`, `stat`, `dossier`, `weapon_kills`,
+`sealed`, `medal`, `camo`, or `free`); `CardUnlocks.unlocked(kind, id, profile)` evaluates it and
+`CardUnlocks.rule_text` says it in plain words. When section 3's `ProfileSave.cosmetic_unlocked(kind, id)` exists it is
+asked first; ids in `profile.unlocked` are always unlocked.
 
 **Trust** (also in `docs/ONLINE.md`): cosmetics and rank are trusted from each peer's own profile. A tampered game
 could show items it didn't earn; that's fine among friends and it can't change a match. Anything with a gameplay
