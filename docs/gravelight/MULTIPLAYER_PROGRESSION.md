@@ -125,6 +125,20 @@ Rules: `_migrate_to_4` is pure (static, no autoload reads), tested with a real v
 `gravelight_profile.json` through a temp file and rotate `.bak1..3` (§9); a profile that fails to parse loads the
 newest good backup.
 
+Backups, export and import as shipped (T-298, `docs/u22/t298_profile_sync.md`):
+- **Rotation**: every `save_profile()` copies the current main file to `.bak1` (shifting `.bak1` -> `.bak2` -> `.bak3`,
+  the old `.bak3` goes) *only if the main file parses*, so a damaged file never pushes a good backup out.
+- **Load**: a main file that exists but doesn't parse (empty, cut short, not a JSON object) is copied to `.corrupt` and
+  the newest backup that parses loads (`.bak1`, `.bak2`, `.bak3`), else a new profile; `ProfileSave.load_note` says
+  what happened (Settings > Profile shows it) and a `push_warning` logs it. A *missing* main file is a fresh profile.
+- **Export** (`ProfileSave.export_profile()`): `user://exports/gravelight_profile_<date>_<time>.json` =
+  `{"gravelight_profile_export": 1, "exported": "<ISO date>", "profile": {...}}`.
+- **Import** (`ProfileSave.read_import(path)` then, after an in-game confirm, `import_profile(p)`): an export file or a
+  plain profile file; refused at 2 MB or more, when it isn't a JSON object, its version is above `CURRENT_VERSION` or
+  not a whole number, it has none of `xp` / `stats` / `rank`, or any key a fresh profile has is of the wrong JSON type
+  (`ProfileSave.shape_error`). It is migrated like any load. The current profile is saved first and copied to
+  `gravelight_profile.json.pre_import` (and is `.bak1` after the import). Only from the main menu (not in a match).
+
 ## 5. The identity payload (`PlayerIdentity`, `gravelight/net/player_identity.gd`)
 
 One small dictionary per player, ids only, built from the local profile (`PlayerIdentity.build_local()`), sent to the
@@ -163,10 +177,17 @@ and from UPDATE 22 the host also runs it through the same word filter (`PlayerId
   the lobby only (like kits). The host's own identity goes in at `host_online` / `host_game` and on `send_identity()`.
 - bots: `PlayerIdentity.bot_identity(pid, survivor)` from `data/gravelight/bot_cards.json`, set by the host when it
   makes a bot slot.
-- rejoin: the roster entry is kept while a player is away, so the identity comes back with the pid.
+- rejoin: the roster entry is kept while a player is away, so the identity comes back with the pid (the client's
+  `_rpc_identity` on reconnect is ignored in a match, as kits are). `_rejoin_peer` runs the name through
+  `PlayerIdentity.clean_name` itself (T-298). When the grace runs out and a bot keeps the slot, the slot's identity
+  becomes `bot_identity()`.
 - readers: `Net.identity(pid)` returns the sanitized blob or `PlayerIdentity.default_identity()`; every UI reads
   through it, never through `ProfileSave` for anyone but the local player (this is the `RemoteBody` camo bug: it read
-  the local profile's camo for everyone).
+  the local profile's camo for everyone). It is cheap every frame (T-298): online a roster lookup; anything it must
+  build (a bot card, the default, the local one offline) is cached and the cache is cleared on every `roster_changed`,
+  every profile save and every `send_identity()`. The returned dictionary is shared: read it, never change it.
+- transports: ENet, desktop WebRTC and the browser build all go through `multiplayer.connected_to_server` ->
+  `_on_connected`, so the identity path is the same everywhere (checked end to end by `smoke_webrtc`, T-298).
 
 **Trust** (also in `docs/ONLINE.md`): cosmetics and rank are trusted from each peer's own profile. A tampered game
 could show items it didn't earn; that's fine among friends and it can't change a match. Anything with a gameplay

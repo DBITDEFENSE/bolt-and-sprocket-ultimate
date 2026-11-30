@@ -148,3 +148,56 @@ func test_cosmetics_fold_in_the_old_ids() -> void:
 	assert_false(Cosmetics.known("camo", "Gold"), "ids are lower case")
 	assert_false(Cosmetics.is_id("a b"))
 	assert_false(Cosmetics.is_id("x".repeat(49)))
+
+
+# ================================================================== T-298: sanitize hardening
+
+func test_bad_text_in_the_tag() -> void:
+	assert_eq(str(PlayerIdentity.sanitize({"tag": 1234})["tag"]), "", "a number is not a tag")
+	assert_eq(str(PlayerIdentity.sanitize({"tag": null})["tag"]), "", "nor is null (it used to read NULL)")
+	assert_eq(str(PlayerIdentity.sanitize({"tag": ["AB"]})["tag"]), "")
+	assert_eq(str(PlayerIdentity.sanitize({"tag": "5h1t"})["tag"]), "", "leetspeak is filtered")
+	assert_eq(str(PlayerIdentity.sanitize({"tag": "ÄBÇ€"})["tag"]), "B", "A-Z 0-9 only")
+	assert_eq(str(PlayerIdentity.sanitize({"tag": "<b>"})["tag"]), "B", "no markup")
+	assert_eq(str(PlayerIdentity.sanitize({"tag": "a\nb\tc"})["tag"]), "ABC", "no control characters")
+
+
+func test_unknown_keys_and_wrong_shapes() -> void:
+	var c: Dictionary = PlayerIdentity.sanitize({"evil": "x", "card": "junk", "outfits": [1, 2], "weapons": "lots",
+		"gestures": "wave", "quick_chat": {"a": 1}, "chalk": 5, "v": 99})
+	var d: Dictionary = PlayerIdentity.default_identity()
+	assert_false(c.has("evil"), "only the payload's own keys")
+	assert_eq(c.keys().size(), d.keys().size(), "the default's key set")
+	assert_eq(c["card"], d["card"], "a card that isn't a dictionary is the default card")
+	assert_eq(c["outfits"], d["outfits"])
+	assert_eq(c["weapons"], {})
+	assert_eq(c["gestures"], d["gestures"])
+	assert_eq(c["quick_chat"], d["quick_chat"])
+	assert_eq(str(c["chalk"]), str(d["chalk"]))
+	assert_eq(int(c["v"]), PlayerIdentity.VERSION, "the version is ours, never the sender's")
+
+
+func test_oversize_text_is_rejected_whole() -> void:
+	assert_eq(PlayerIdentity.sanitize({"tag": "A".repeat(PlayerIdentity.SIZE_CAP)}), {}, "a giant tag: the whole blob is rejected")
+	var w: Dictionary = {}
+	for i: int in 400:
+		w["weapon_%d" % i] = {"camo": "gold"}
+	assert_eq(PlayerIdentity.sanitize({"weapons": w}), {}, "hundreds of entries are over the cap")
+
+
+func test_sanitize_is_idempotent() -> void:
+	var raw: Dictionary = {"tag": "d.b-i t!", "rank": 30.7, "card": {"bg": "card_ledger_stamp", "showcase": ["stat_kills"]},
+		"weapons": {"m1911": {"camo": "gold", "tally": 12}}, "gestures": ["gesture_wave"]}
+	var once: Dictionary = PlayerIdentity.sanitize(raw)
+	assert_eq(PlayerIdentity.sanitize(once), once, "a clean blob passes through unchanged")
+	assert_eq(str(once["tag"]), "DBIT")
+	assert_eq(int(once["rank"]), 30)
+
+
+func test_a_human_cannot_claim_to_be_a_bot() -> void:
+	var raw: Dictionary = PlayerIdentity.default_identity()
+	raw["bot"] = true
+	assert_true(bool(PlayerIdentity.sanitize(raw).get("bot", false)), "sanitize keeps it (bot_identity uses it)")
+	assert_false(PlayerIdentity.sanitize_peer(raw).has("bot"), "what the host runs on a peer's blob drops it")
+	raw["padding"] = "x".repeat(PlayerIdentity.SIZE_CAP)
+	assert_eq(PlayerIdentity.sanitize_peer(raw), {}, "oversize stays rejected")
