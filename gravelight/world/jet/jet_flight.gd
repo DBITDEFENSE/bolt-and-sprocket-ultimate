@@ -245,8 +245,6 @@ func _start() -> void:
 	airframe.visible = false
 	if airframe.has_method(&"set_solid"):
 		airframe.call(&"set_solid", false)   # (its Use area and collider are off while it is out)
-	_engine = AudioDirector.make_loop_3d("kranich_engine_outside", self, -4.0)
-	_wind = AudioDirector.make_loop_3d("kranich_wind_roar", self, -30.0)
 	if pilot != null:
 		pilot.begin_carry(self)
 		pilot.carry_no_weapons = true
@@ -493,7 +491,6 @@ func _step_air(inp: Dictionary, delta: float, pilotless: bool = false) -> void:
 		phase = Phase.ROLLOUT
 		touchdowns += 1
 		last_touchdown_sink = sink
-		AudioDirector.play_3d("sherman_clang", at, -6.0, 0.1)
 		var hard: float = float(_lc.get("hard_sink", 2.8))
 		if sink > hard:
 			hurt(float(_lc.get("hard_damage", 12.0)) * (sink - hard) / maxf(0.1, float(_lc.get("max_sink", 5.0)) - hard))

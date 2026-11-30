@@ -1,6 +1,6 @@
 # Morning report: UPDATE 23 "WINGS" (the Ho 229, the world from the air, the hangars, the nights)
 
-**State: merged to master and pushed, except two pieces (see "Not done").** Details: DECISIONS T-330..T-338,
+**State: merged to master and pushed, except section 8 (see "Not done").** Details: DECISIONS T-330..T-338,
 `docs/u23/`.
 
 **What was wrong, in one line each**
@@ -30,6 +30,7 @@
 - `flight/grounds150_chase_h12.png` and `_h00`: the map from 150 m, day and night.
 - `hangars/h1_door_night.png`, `h1_inside_night.png`; `nights/02_m00_yard_inn.png`, `15_m02_quay.png`.
 - `ho229/map_apron_front_quarter_day.jpg`, `studio_cockpit_flying_day.jpg`.
+- `feel/chase_fireturn_day.jpg`, `feel/chase_dmg_engine_fire_night.jpg`, `feel/gunsight_strafe_day.jpg`.
 - Flight logs: `before/flight_log_before.csv`, `after/flight_log_after_mouse_aim.csv`.
 
 **If it feels off, the numbers** (`data/gravelight/jet.json`; the table at the end of `docs/u23/flight_model.md`)
@@ -44,7 +45,12 @@
 - **Section 8** (demons retuned as proper dogfighters, co-op partners seeing the demons, the landing guide, the
   engine-start sequence): its worker was stopped by the model's safety filter and I did not redo it. The demons
   still fly and fight (a quick retune), but only the pilot sees them, as before. See NEEDS_DEVIN.
-- **Section 3** (camera springs, sounds, tracers and shell drop, damage by parts, the new HUD): SECTION3_STATUS
+**Also in (section 3, the feel):** the chase camera looks where you aim and the jet swings in the frame; hold
+**Caps Lock** for a zoomed gunsight view; V is still the cockpit. The cannon fires real rounds now (tracers, a little
+drop, lead your target: the HUD shows where to shoot at a demon). Damage is by part: an engine smokes, burns, then
+quits (press **I** to shut the engines down and put a fire out), a shot-up wing pulls to one side, a holed tank leaks.
+New sounds for the engines, wind, gear, flaps, airbrake and cannon. New HUD with a small plan of the jet showing what
+is hit. Weak spots I saw in the captures: the cockpit view's frame and dark panel, engine smoke that is faint by day.
 
 **Tests:** see the end of DECISIONS T-331 / T-332 and PROGRESS. Every capture is GPU-rendered (none software).
 

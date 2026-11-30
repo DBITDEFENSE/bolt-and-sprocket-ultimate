@@ -366,6 +366,8 @@ static var _cloud_script: Script = null
 ## How deep in a cloud `pos` is, 0..1: §4's FlightSky.cloud_at(pos) (static) when the class has it, else a node in group
 ## flight_clouds with cloud_at(pos), else 0 (no clouds yet).
 static func cloud_at(tree: SceneTree, pos: Vector3) -> float:
+	if tree != null and FlightView.of(tree) != null:
+		return clampf(FlightView.cloud_at(tree, pos), 0.0, 1.0)   # (T-334's cloud deck, wired by the lead)
 	if not _cloud_checked:
 		_cloud_checked = true
 		for cl: Dictionary in ProjectSettings.get_global_class_list():
