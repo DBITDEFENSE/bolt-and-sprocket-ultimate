@@ -48,6 +48,23 @@ Branch `u22-06-lobby`. Contract: `docs/gravelight/MULTIPLAYER_PROGRESSION.md` §
 8. **Live rows**: the room page and the lineup rebuild on every `roster_changed` (kits and identity changes included);
    the lineup diffs: only a changed survivor / outfit / pistol / camo rebuilds a model, a changed card redraws.
 
+## Play Again API (for §8, the After-Action Report)
+The whole surface §8 needs; the host side runs itself.
+- `Net.play_again_vote(choice: String)`: this player's ballot, `"again"` / `"lobby"` / `"leave"` (`LobbyRules.CHOICES`;
+  labels in `LobbyRules.CHOICE_LABELS`). Ignored when no vote is open. Use `Lobbies.play_again_vote(choice)` from UI:
+  the same, and on `"leave"` it also takes this player out (`Lobbies.leave()` 0.3 s later, after the ballot went out);
+  the screen then goes to the main menu itself (see `MapRoot._leave_after_vote`).
+- `signal Net.play_again_changed(tally: Dictionary)`: every peer, whenever the vote opens, a ballot arrives or it
+  closes. `tally` = `{open: bool, again: int, lobby: int, leave: int, voted: int, humans: int, result: "" | "again" |
+  "lobby", votes: {pid: choice}, mine: String, seconds_left: float (host; -1 on clients)}`.
+  `Net.play_again_tally()` returns the same at any time (read it once when the screen opens).
+- Host only, already wired: `MapRoot.show_game_over` calls `Net.play_again_open()` online; the host's Net counts
+  (`LobbyRules.play_again_result`) and on a result calls `Net.play_again_restart()` (same setup, squad, lobby code)
+  or `Net.return_to_lobby()`. §8 doesn't call these; if the report replaces the game-over screen, keep calling
+  `Net.play_again_open()` on the host when the match ends.
+- `PlayAgainPanel` (`gravelight/ui/play_again_panel.gd`): the ready-made VBox (3 buttons + tally line, signal
+  `chose(choice)`); `GameOverScreen` adds it online. §8 can add the same node to its screen and drop the game-over one.
+
 ## Stubbed / limits
 - The starting round: the setting, its data key and its hiding work, but no map lists starting rounds, and nothing
   applies one to `RoundManager` yet (that would change round timings; out of scope for an art/lobby section).
