@@ -65,8 +65,6 @@ func _ready() -> void:
 			var fl: float = float(_group(str(l.get_meta(&"af_group"))).get("flicker", 0.0))
 			if fl > 0.0:
 				_flicker.append([l, l.light_energy, fl, _rng.randf() * 10.0])
-		if n is MultiMeshInstance3D and n.has_meta(&"af_points"):
-			_fill_domes(n as MultiMeshInstance3D, n.get_meta(&"af_points") as PackedVector3Array)
 		if (n is GeometryInstance3D) and n.has_meta(&"af_glow"):
 			var kind: String = str(n.get_meta(&"af_glow"))
 			(n as GeometryInstance3D).material_override = _glow_mat(kind)
@@ -77,20 +75,6 @@ func _ready() -> void:
 	_setup_fx()
 	GLBus.flag_changed.connect(_on_flag)
 	refresh(false)
-
-
-## The runway's domes: a generator's --script run keeps no MultiMesh instance buffer (a dummy rendering server), so
-## the points ride along as meta and the buffer is filled here.
-static func _fill_domes(mmi: MultiMeshInstance3D, pts: PackedVector3Array) -> void:
-	if mmi.multimesh == null:
-		return
-	var mm: MultiMesh = MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = mmi.multimesh.mesh
-	mm.instance_count = pts.size()
-	for i: int in pts.size():
-		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, pts[i]))
-	mmi.multimesh = mm
 
 
 func _group(g: String) -> Dictionary:

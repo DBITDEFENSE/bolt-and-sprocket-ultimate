@@ -203,8 +203,11 @@ func test_glow_domes_are_grouped_for_the_flight_view() -> void:
 	for k: String in ["edge_white", "edge_amber", "threshold_green", "end_red", "approach_white", "approach_amber", "beacon_lens"]:
 		assert_true(kinds.has(k), "the %s glow is in group %s" % [k, AirfieldLights.GLOW_GROUP])
 		assert_true(_al.glow_material(k).disable_fog, "the %s lamps read through the distance fog" % k)
-	var dome: MultiMeshInstance3D = _al.get_node("RunwayLights/EdgeWhite") as MultiMeshInstance3D
-	assert_eq(dome.multimesh.instance_count, (dome.get_meta(&"af_points") as PackedVector3Array).size(), "the domes are filled at load")
+	var dome: BakedMultiMesh = _al.get_node("RunwayLights/EdgeWhite") as BakedMultiMesh
+	assert_not_null(dome, "the domes are a BakedMultiMesh (their transforms survive a headless save)")
+	if dome != null:
+		assert_gt(dome.transforms.size(), 0)
+		assert_eq(dome.multimesh.instance_count, dome.transforms.size(), "the domes are filled at load")
 
 
 # ------------------------------------------------------------------ the dressing keeps clear of the jet

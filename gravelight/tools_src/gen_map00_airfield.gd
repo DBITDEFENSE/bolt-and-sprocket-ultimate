@@ -1490,16 +1490,19 @@ static func _domes(parent: Node3D, nm: String, pts: Array, kind: String, r: floa
 	sm.radial_segments = 10
 	sm.rings = 5
 	mm.mesh = sm
-	mm.instance_count = 0   # (filled at load from meta af_points: see below)
-	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	# a BakedMultiMesh (T-125): a --script run's rendering server keeps no instance buffer, so the node keeps the
+	# transforms itself and fills the MultiMesh when it is ready
+	var mmi: MultiMeshInstance3D = Props.BAKED_MM.new()
+	var xfs: Array[Transform3D] = []
+	for p: Vector3 in pts:
+		xfs.append(Transform3D(Basis.IDENTITY, p))
+	mmi.set("transforms", xfs)
+	mm.instance_count = xfs.size()
 	mmi.name = nm
 	mmi.multimesh = mm
 	mmi.material_override = Mats.get_mat("frosted")
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mmi.set_meta(&"af_glow", kind)
-	# (a --script run's rendering server is a dummy that keeps no instance buffer, so the saved MultiMesh would come
-	# back empty: AirfieldLights refills it from these points at load, as BakedMultimesh does for the props)
-	mmi.set_meta(&"af_points", PackedVector3Array(pts))
 	parent.add_child(mmi)
 
 
