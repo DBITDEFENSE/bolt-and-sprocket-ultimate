@@ -214,8 +214,9 @@ or blood will read as one: don't make it.
    layer's 0.9 brightness (T-192); the night on every map with a day is then lifted per map in data, by the `night`
    table of `data/gravelight/day_cycle.json` that DayCycle lays over the authored night: a stronger, slightly cooler
    moon key and in-scatter, an ambient floor (a higher one under a roof and below ground, where there is no moon),
-   exposure per map, the fog's in-scatter. Never by flattening the grade, lifting the LUT's black or crushing
-   contrast: the lamps keep their energy and their shadows, and a lit window still stands well clear of the wall
+   exposure per map, the fog's in-scatter; where a map's walls went flat under the lift, a lower, turned moon
+   (`moon_elevation`, `moon_turn`: Totenhafen 25 degrees, turned 32) so the light has a lit and a shadow side.
+   Never by flattening the grade, lifting the LUT's black, a big flat ambient fill or crushing contrast: the lamps keep their energy and their shadows, and a lit window still stands well clear of the wall
    beside it. The player's **Night visibility** (Off / Low / High, default Low, Settings > Video beside the
    Brightness) adds a toe lift of the darkest display values at night only (the post pass, `night_visibility` in
    the same file); Off is the tuned look below.

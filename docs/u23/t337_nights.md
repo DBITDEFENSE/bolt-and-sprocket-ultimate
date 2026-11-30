@@ -4,7 +4,7 @@ Branch `u23-7-nights` (base `fca822fb`). Owner: "It's way too dark at night."
 
 ## DECISIONS paragraph
 
-**T-337, 2026-11-29: nights you can play in (UPDATE 23 §7; the owner: "It's way too dark at night").** Branch `u23-7-nights`, note `docs/u23/t337_nights.md`. The art bible's §3 night rows (exterior mean 26-55, unpowered interior 30-60) are replaced by **45-75 / 50-80** and "Nights are darker than they were" goes. How: a **night table** in `data/gravelight/day_cycle.json` (`defaults.night`, `maps.<id>.night`, merged key by key) that `DayCycle` lays over the authored night before it blends the day in (`night_air` / `night_key` / `tiered` / `air_value`, pure and tested): moon energy x and a little cooler (`moon_energy` 1.1-2.4, `moon_tint` 25 %), its volumetric in-scatter x1.3, an ambient scale and floor, exposure per map, the fog colour's in-scatter (x1.1-1.5 plus a small add), each in three tiers (out of doors, `_indoor` by DayCycle's roof ray, `_below` under `below_y` -0.5 m) because a cellar has no moon and the cold ambient lights almost nothing on brick: the interiors are carried by exposure (x1.2-2.6) and a neutral fill, not by a flat blue. Scenes, generators and the grades (`data/look`) are untouched; the day keeps T-259's numbers exactly and dusk / dawn blend with the same smoothsteps (no step: a test samples every value every 0.02 h). A **night rim** for the dead: a global `gl_night_rim` in `zombie_body.gd`'s skin and kit shaders (a cold fresnel edge that does not need pale cloth, `zombie_rim` x (1 - daylight)). **Night visibility** (Settings > Video beside Brightness: Off / Low / High, default Low; `GLSettings.night_visibility`, saved, live through `apply_visuals`, per player): a toe lift in the post pass, `c += tint * lift * night_w * (1 - luma/knee)^2` with lift <= knee/2 (monotone, nothing above the knee moves), `night_w` = 1 - daylight (or `night_fixed`: der Kranich 1, Groom Lake and Mondlicht 0), never on the menu or the reels; Low adds 3-8 to the 5th percentile and 0-3 to the mean, High 3-18 / 1-7; Off is the tuned look. Maps without a day keep their look. Measured on GPU captures (RTX 5090, Forward+, High, 1280x720, the owner's FOV 110, HUD off) of a new `u23_nights` set (21 cameras, a standing zombie 20 m out on each exterior; Kaltenbrunn's at 16 m, the Kaue closes the yard) with `tools/luma_table.py` and `tools/zombie_crops.py`: Map 0 grounds 40/41/35 -> 56/58/53, taproom 51 -> 59, Map 0 cellar 8 -> 30, Kaltenbrunn yard 43 -> 64, barracks 24 -> 51, Totenhafen quay 22 -> 49, pens 16 -> 54, cannery 8 -> 41, Thalbach 61 -> 67; crushed pixels 2-88 % -> 1-33 %; the 95th percentile rose with the floor (lamps and windows still the brightest things, nothing clipped wider). Every exterior is in range; the cellar (30) and the cannery (41) are under the interior target: their dark brick and tin read (floor, walls, arches) but more would take exposure past x2.6 or a flat fill; numbers to turn are in the note. Zombie at 20 m: the treeline one went from invisible (black on black) to a figure, Thalbach's from a smudge to an outlined silhouette, the quay's from dark-on-dark to lit; the yard-by-the-gate one is still the weakest (dark on a dark gate). Easter eggs: no step depends on darkness (Letzte Fahrt's battery cell "in the dark" is mood; the bell, the columns and the sign are object states); `test_u11_egg_guard` green. Found on the way: Godot 4.7 no longer lists `--position` in `OS.get_cmdline_args()`, so `Settings._display_allowed()` let the owner's saved `windowMode="borderless"` put every "off-screen" tool render fullscreen on the owner's screen at 3440x1440 (and the window starts at (0, 0) anyway); `tools_src/capture.gd` now forces a 1280x720 window at -4000,-4000; the other tools and the shared fix are left to the lead.
+**T-337, 2026-11-29: nights you can play in (UPDATE 23 §7; the owner: "It's way too dark at night").** Branch `u23-7-nights`, note `docs/u23/t337_nights.md`. The art bible's §3 night rows (exterior mean 26-55, unpowered interior 30-60) are replaced by **45-75 / 50-80** and "Nights are darker than they were" goes. How: a **night table** in `data/gravelight/day_cycle.json` (`defaults.night`, `maps.<id>.night`, merged key by key) that `DayCycle` lays over the authored night before it blends the day in (`night_air` / `night_key` / `tiered` / `air_value`, pure and tested): moon energy x and a little cooler (`moon_energy` 1.1-2.6, `moon_tint` 25 %), on Totenhafen lowered to 25 degrees and turned 32 degrees (`moon_elevation`, `moon_turn`) so walls get a lit and a shadow side, its volumetric in-scatter x1.0-1.3, an ambient scale and floor, exposure per map, the fog colour's in-scatter (x1.1-1.5 plus a small add on Map 0, Kaltenbrunn and Thalbach), each in three tiers (out of doors, `_indoor` by DayCycle's roof ray, `_below` under `below_y` -0.5 m) because a cellar has no moon and the cold ambient lights almost nothing on brick: the interiors are carried by exposure (x1.1-2.6) and a neutral fill, not by a flat blue. Scenes, generators and the grades (`data/look`) are untouched; the day keeps T-259's numbers exactly and dusk / dawn blend with the same smoothsteps (no step: a test samples every value every 0.02 h). A **night rim** for the dead: a global `gl_night_rim` in `zombie_body.gd`'s skin and kit shaders (a cold fresnel edge that does not need pale cloth, `zombie_rim` x (1 - daylight)). **Night visibility** (Settings > Video beside Brightness: Off / Low / High, default Low; `GLSettings.night_visibility`, saved, live through `apply_visuals`, per player): a toe lift in the post pass, `c += tint * lift * night_w * (1 - luma/knee)^2` with lift <= knee/2 (monotone, nothing above the knee moves), `night_w` = 1 - daylight (or `night_fixed`: der Kranich 1, Groom Lake and Mondlicht 0), never on the menu or the reels; Low adds 3-8 to the 5th percentile and 0-3 to the mean, High 3-18 / 1-7; Off is the tuned look. Maps without a day keep their look. Measured on GPU captures (RTX 5090, Forward+, High, 1280x720, the owner's FOV 110, HUD off) of a new `u23_nights` set (21 cameras, a standing zombie 20 m out on each exterior; Kaltenbrunn's at 16 m, the Kaue closes the yard) with `tools/luma_table.py` and `tools/zombie_crops.py`: Map 0 grounds 40/41/35 -> 56/58/53, taproom 51 -> 55, Map 0 cellar 8 -> 30, Kaltenbrunn yard 43 -> 64, barracks 24 -> 51, Totenhafen quay 22 -> 48, pens 16 -> 40, cannery 8 -> 28, Thalbach 61 -> 67; crushed pixels 2-88 % -> 1-33 %; the 95th percentile rose with the floor (lamps and windows still the brightest things, nothing clipped wider). Every exterior is in range; the cellar (30), the pens (40) and the cannery (28) are under the interior target: they read (floor, walls, arches, the hall) but more would take a flat fill, which the lead's review of the first Totenhafen pass (ambient floor 2.0, exposure x1.5: the walls and the crane went to flat pale cut-outs, the sky darker than the ground) ruled out; Totenhafen now takes its light from a low, turned, stronger moon (the quay floor moonlit with crate shadows, the pen wall with a gradient, the lamp pools still the warm highlights), ambient floor 1.2, exposure x1.25, no fog lift. Hangar one with section 6's lamps (night, `u23_hangars`): door 85 (from the moonlit apron, exterior values), inside 64, jet close 80, after Map 0's indoor exposure went x1.2 -> x1.1 (they read 85 / 68 / 84 at x1.2); numbers to turn are in the note. Zombie at 20 m: the treeline one went from invisible (black on black) to a figure, Thalbach's from a smudge to an outlined silhouette, the quay's from dark-on-dark to a moonlit figure; the yard-by-the-gate one is still the weakest (dark on a dark gate). Easter eggs: no step depends on darkness (Letzte Fahrt's battery cell "in the dark" is mood; the bell, the columns and the sign are object states); `test_u11_egg_guard` green. Found on the way: Godot 4.7 no longer lists `--position` in `OS.get_cmdline_args()`, so `Settings._display_allowed()` let the owner's saved `windowMode="borderless"` put every "off-screen" tool render fullscreen on the owner's screen at 3440x1440 (and the window starts at (0, 0) anyway); `tools_src/capture.gd` now forces a 1280x720 window at -4000,-4000; the other tools and the shared fix are left to the lead.
 
 ## The table
 
@@ -20,13 +20,13 @@ cameras: yard 41/41, airfield 34/35, quay 22/22, street 60/61). Targets: exterio
 | Map 0 grounds, to the treeline | ext | 40 / 0 / 42 / 81 / 20.9 % | **56** / 9 / 52 / 102 / 9.7 % | 57 / 15 | 59 / 23 | right |
 | Map 0 grounds, the yard and the inn | ext | 41 / 0 / 44 / 68 / 14.6 % | **58** / 13 / 56 / 97 / 6.8 % | 60 / 18 | 61 / 26 | right |
 | Map 0 airfield, the open field | ext | 35 / 0 / 41 / 59 / 22.2 % | **53** / 5 / 54 / 90 / 15.0 % | 54 / 12 | 57 / 22 | right (the hangar wall now reads) |
-| the Inn's taproom, before the power | int | 51 / 14 / 49 / 97 / 6.2 % | **59** / 19 / 56 / 107 / 3.8 % | 59 / 22 | 61 / 28 | right |
+| the Inn's taproom, before the power | int | 51 / 14 / 49 / 97 / 6.2 % | **55** / 17 / 53 / 102 / 4.6 % (59 at indoor x1.2) | 59 / 22 (x1.2) | 61 / 28 (x1.2) | right |
 | Map 0's cellar (vault), before the lever | int, below | 8 / 0 / 4 / 27 / 83.1 % | **30** / 2 / 28 / 68 / 32.5 % | 32 / 9 | 37 / 17 | too dark by the number (target 50), readable by eye: floor, walls, arches, the stair |
 | Kaltenbrunn yard, toward the Kaue | ext | 43 / 0 / 39 / 104 / 31.8 % | **64** / 0 / 53 / 139 / 23.7 % | 67 / 8 | 70 / 18 | right (p5 0: the black shadow of the left building) |
 | Kaltenbrunn barracks (unpowered) | int | 24 / 0 / 19 / 57 / 41.7 % | **51** / 4 / 47 / 94 / 9.2 % | 51 / 11 | 54 / 20 | right (low end) |
-| Totenhafen quay | ext | 22 / 0 / 21 / 55 / 39.8 % | **49** / 2 / 44 / 109 / 18.2 % | 55 / 10 | 54 / 18 | right (low end) |
-| Totenhafen under the pen roof | ext / roofed | 16 / 0 / 9 / 60 / 65.2 % | **54** / 11 / 49 / 115 / 9.1 % | 55 / 16 | 57 / 22 | right |
-| Totenhafen cannery (unpowered) | int | 8 / 0 / 3 / 30 / 87.5 % | **41** / 6 / 40 / 83 / 15.6 % | 43 / 12 | 46 / 20 | a little dark (target 50); the hall, the tables and the far wall read |
+| Totenhafen quay (redone) | ext | 22 / 0 / 21 / 55 / 39.8 % | **48** / 4 / 39 / 116 / 10.7 % | 50 / 11 | 52 / 20 | right: moonlit floor with crate shadows, the pen wall lit at the far end and in shade near, the lamp pools the warm highlights; the far crenellated wall and the crane are flat far geometry (pale in the BEFORE too) |
+| Totenhafen under the pen roof (redone) | roofed | 16 / 0 / 9 / 60 / 65.2 % | **40** / 4 / 33 / 105 / 20.7 % | 42 / 10 | 46 / 18 | a little dark (the roofed pen gets the indoor tier: exposure x2.4, a 2.0 neutral fill); reads |
+| Totenhafen cannery (unpowered, redone) | int | 8 / 0 / 3 / 30 / 87.5 % | **28** / 2 / 26 / 68 / 32.5 % | 31 / 9 | 37 / 17 | too dark by the number (target 50); the lamps, the tables and the hall's lines read; more would be flat fill |
 | Thalbach street | ext | 61 / 21 / 56 / 111 / 1.7 % | **67** / 28 / 60 / 120 / 1.2 % | 67 / 27 | 68 / 31 | right (it was already readable: ochre soot night) |
 | Map 0 front, 05:30 / 18:30 (dawn / dusk) | ext | 69 / 1 / 77 / 110 | 78 / 5 / 86 / 119 | 78 / 11 | | smooth |
 | Map 0 front, 06:30 / 17:30 | ext | 108 / 23 / 121 / 151 | 113 / 27 / 126 / 156 | 113 / 28 | | smooth (the lift is almost gone by then) |
@@ -40,13 +40,14 @@ the zombie's screen box in magenta, 3x). At FOV 110 a zombie at 20 m is about 24
 | Map 0 yard by the gate | a faint smudge on the dark gate | a dark silhouette between the gate rails: readable when looked for, **the weakest view** |
 | Map 0 airfield | moonlit figure on dark hangar (+22) | dark figure on moonlit snow (-15) |
 | Kaltenbrunn yard (16 m) | dark figure on the lit Kaue | the same, the yard lighter |
-| Totenhafen quay | dark on dark, faint | lit figure, clear |
+| Totenhafen quay | dark on dark, faint | a moonlit figure against the shed's shadow, clear |
 | Thalbach street | a smudge (-7.5) | silhouette with the cold rim on its edge |
 
 **If it is still too dark** (the owner's turns, all in `data/gravelight/day_cycle.json` -> `maps.<map>.night`):
 1. Settings > Video > **Night visibility: High** (no file edit; lifts only the darkest values).
 2. `exposure_scale` (out of doors) / `exposure_scale_indoor` / `exposure_scale_below`: +0.1 is about +4-6 mean luma.
-3. `moon_energy` (out of doors only): +0.3 is about +3-5 mean on the snow maps.
+3. `moon_energy` (out of doors only): +0.3 is about +3-5 mean on the snow maps; on Totenhafen `moon_elevation` (25)
+   and `moon_turn` (-32) decide which walls are lit: higher = more light on the quay floor, flatter walls.
 
 **If it is now too flat**: lower `ambient_floor` (out of doors) or `exposure_scale_indoor` by 0.1-0.2; if the dead
 glow, lower `zombie_rim` (0 = off).
@@ -59,19 +60,23 @@ Authored -> lifted (out of doors / indoor / below ground), from `gravelight/tool
 
 | map | exposure | ambient energy (floor) | ambient colour | fog colour | moon energy | moon colour | moon fog energy | zombie rim |
 |---|---|---|---|---|---|---|---|---|
-| Map 0 (`map00_crossroads`) | 1.0 -> 1.2 / 1.2 / 2.6 | 0.186 -> 0.37 (x2.0, floor 0.36) / 0.5 / 6.0 | #384566 -> 20 % toward #3d4f7a (out, indoor); 70 % toward neutral #5c574f below | #10161f -> #1a2332 (x1.5 + 0.006/0.008/0.014) | 0.42 -> 0.80 (x1.9) | #b9c6f2 -> #abbcf5 (25 % toward #809eff) | 0.35 -> 0.455 | 0 -> 3.0 |
+| Map 0 (`map00_crossroads`) | 1.0 -> 1.2 / 1.1 / 2.6 | 0.186 -> 0.37 (x2.0, floor 0.36) / 0.5 / 6.0 | #384566 -> 20 % toward #3d4f7a (out, indoor); 70 % toward neutral #5c574f below | #10161f -> #1a2332 (x1.5 + 0.006/0.008/0.014) | 0.42 -> 0.80 (x1.9) | #b9c6f2 -> #abbcf5 (25 % toward #809eff) | 0.35 -> 0.455 | 0 -> 3.0 |
 | Kaltenbrunn (`map01_kaltenbrunn`, surface zone) | 1.05 -> 1.31 / 2.31 / 1.31 | 0.22 -> 0.6 (floor) / 5.0 / 0.8 | #384566 -> 20 % cooler out; 50 % toward neutral indoor; unchanged below | #10151f -> #1a2232 | 0.8 -> 1.76 (x2.2) | #8ca6f2 -> #89a4f5 | 0.5 -> 0.65 | 0 -> 2.0 |
-| Totenhafen (`map02_totenhafen`) | 1.7 -> 2.55 / 4.08 / 2.72 | 0.54 -> 2.0 (floor) / 6.0 / 3.0 | #38455c -> 20 % cooler out; 50 % toward grey-green #525954 indoor | #2a3a33 -> #40594e (x1.5 + 0.004/0.006/0.005) | 0.75 -> 1.8 (x2.4) | #8099e6 -> #839ee9 | 1.0 -> 1.3 | 0 -> 1.2 |
+| Totenhafen (`map02_totenhafen`, redone) | 1.7 -> 2.13 / 4.08 / 2.38 | 0.54 -> 1.2 (floor) / 2.0 / 1.5 | #38455c -> 20 % cooler out; 50 % toward grey-green #525954 indoor | #2a3a33 unchanged (x1.0) | 0.75 -> 1.95 (x2.6), **42 -> 25 degrees high, bearing turned -32 degrees** | #8099e6 -> #839ee9 | 1.0 -> 1.0 | 0 -> 1.5 |
 | Thalbach (`map04a_thalbach`) | 1.7 -> 1.7 / 2.04 / 2.04 | 0.615 -> 0.615 / 0.9 / 0.9 | unchanged (tint 0) | #4a3a26 -> #53412a (x1.1 + warm add) | 0.75 -> 0.825 (x1.1) | #c2cbe6 -> #bbc6e8 (10 %) | 1.0 -> 1.3 | 0 -> 2.0 |
 | der Kranich, Groom Lake, Mondlicht | unchanged (no day, no night table) | | | | | | | 0 |
 
 Interior tiers that **no capture measured** (set conservatively, check on the owner's PC): Kaltenbrunn's mine (the
 below tier: exposure x1.25, floor 0.8, the salt fill left alone), the U-boat's lower decks on Totenhafen (below:
-x1.6, floor 3.0), Thalbach's cellars (indoor/below: x1.2, floor 0.9), Map 0's upstairs rooms, stable, attic and the
-hangars (indoor: x1.2, floor 0.5).
+x1.4, floor 1.5), Thalbach's cellars (indoor/below: x1.2, floor 0.9), Map 0's upstairs rooms, stable, attic and the
+hangars (indoor: x1.1, floor 0.5).
 
-**For the other UPDATE 23 workers:** §6's hangars on Map 0 are "indoor" by the roof ray: they get exposure x1.2 and
-an ambient floor of 0.5 from this table; tune the hangar lamps on top of that and re-measure after merging. §4's
+**For the other UPDATE 23 workers:** §6's hangars on Map 0 are "indoor" by the roof ray: they get exposure x1.1 and
+an ambient floor of 0.5 from this table. Measured after merging `u23-lead` (section 6's lamps in), `u23_hangars`
+night, Off: `h1_door_night` 85 / p5 21 / p95 170 (an exterior camera on the apron: the moonlit snow and the lit
+bay), `h1_inside_night` 64 / 23 / 103, `h1_jet_close_night` 80 / 44 / 114: inside the 50-80 interior range, the door
+view at its top (§6 measured 46-78 before this table's lift; at indoor x1.2 they read 85 / 68 / 84, so Map 0's indoor
+exposure went to x1.1 rather than touching the lamps). Captures in `after/nights_hangars/`. §4's
 flight: a jet camera out of doors gets the exterior values (Map 0's fog colour is now #1a2332, not #10161f); a
 flight-only fog profile should be written as a change over these, not over the old numbers. Neither touched here.
 
@@ -83,7 +88,9 @@ flight-only fog profile should be written as a change over these, not over the o
   so: the scenes, the generators and the grades (`data/look/*.json`) are untouched; the day keeps T-259's numbers
   exactly (at full daylight the lift is gone); dusk and dawn blend the lifted night into the day with the same
   smoothsteps as before (no new step; `test_u23_nights` samples every value every 0.02 h). Keys:
-  `moon_energy` / `moon_tint` (+`_amount`) / `moon_fog`, `ambient_scale`, `ambient_floor`, `ambient_tint` (+`_amount`),
+  `moon_energy` / `moon_tint` (+`_amount`) / `moon_fog`, `moon_elevation` / `moon_turn` (the moon lower and its bearing
+  turned: a direction for the light instead of a flat lift; the swap to the sun is in the dark, so no step shows),
+  `ambient_scale`, `ambient_floor`, `ambient_tint` (+`_amount`),
   `exposure_scale`, `fog_scale` / `fog_add`, and three tiers for the floor, the tint and the exposure: out of doors,
   `_indoor` (under a roof: DayCycle's existing roof ray) and `_below` (camera under `below_y`, default -0.5 m).
   `zombie_rim`: the cold sky rim on the zombies' silhouettes at night (`gl_night_rim`, registered by
@@ -156,4 +163,20 @@ frame it finds otherwise. **Not fixed for the other rendered tools** (`light_sho
 
 ## Tests and smokes
 
-(filled in below)
+- `check_scripts`: 1095 scripts, 0 failed (after merging `u23-lead`).
+- `test_u23_nights` 14/14 (the night table in range per map, only ever lifting, the tiers, the moon lowered/turned,
+  the rim, dusk/dawn continuous and monotone over every value and the key light, the day keeps T-259's numbers, a
+  running DayCycle writes the lifted night and the plain day, Night visibility defaults Low / saves / loads / reaches
+  the post live / does nothing by day / never on the menu, the toe monotone); `test_day_cycle` 9/9 (the
+  "authored night" test now checks the authored night through the night table); `test_look_post` 11/11;
+  `test_gfx_settings` 5/5; `test_u11_egg_guard` 1/1.
+- Full GUT once (before the Totenhafen redo and the merge): 2811 passing, 3 failing, 1 risky. Failing:
+  `test_assets_manifest.test_assets_md_block_is_current` (the worktree's file sizes: LFS checkout, not this work),
+  `test_online.test_webrtc_is_available_on_desktop_builds` (the worktree's webrtc DLL "is not a valid Win32
+  application": LFS pointer), `test_t295_jetpack.test_the_hop_flies_lands_and_slams` (the jetpack zombie's hop; no
+  light involved). Risky: `test_vo_voices.test_neural_lines_are_loudness_normalised` (the known one).
+- Smokes, `tools/run_smokes.sh` `smoke_map0` + `smoke_map_detail` (before the redo): 29 of 30 PASS; the Totenhafen
+  five again after the redo and the merge: `smoke_map02`, `_art`, `_opening`, `_survivors`, `_world` PASS.
+  `smoke_map01_systems` FAILS (2-3 checks: "the core takes x3 (4000)", "the squad read: a hurt player in his sight is
+  his target", once "the Nachtglas bursts out ... slowed"): the Foreman's core damage and the bot squad's target read;
+  it fails the same with `-- --nights=off` (the night table not applied), so it is not this section's; for the lead.
