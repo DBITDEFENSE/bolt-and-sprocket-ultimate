@@ -630,7 +630,7 @@ static func tooltip_lines(h: Dictionary, ms: MapState, mm: MapMarks, local_pid: 
 			var who: String = "yours"
 			var pid: int = int(m.get("pid", -1))
 			if bool(m.get("order", false)) and pid > 0:
-				who = "Jakub" if pid == 9 else Net.display_name(pid)
+				who = "Jakub" if pid == 9 else Net.label_name(pid)
 			elif str(m.get("target", "")) == "squad":
 				who = "the squad"
 			out.append("%s: %s" % [MapMarks.kind_name(str(m.get("kind", ""))), str(m.get("label", ""))])
@@ -1000,7 +1000,7 @@ func place_pending(target: Variant, confirmed: bool = false) -> Dictionary:
 		var pid: int = int(res.get("pid", -1))
 		var msg: String = "%s: %s" % [MapMarks.kind_name(kind), str(res.get("label", spec["label"]))]
 		if pid > 0:
-			msg = "%s · %s" % [msg, "Jakub" if pid == 9 else Net.display_name(pid)]
+			msg = "%s · %s" % [msg, "Jakub" if pid == 9 else Net.label_name(pid)]
 			var st: String = marks.status_of(pid)
 			if st != "":
 				msg += " · " + st
@@ -1233,7 +1233,7 @@ func _refresh_side() -> void:
 		var who: String = ""
 		if bool(m.get("order", false)):
 			var pid: int = int(m.get("pid", -1))
-			who = " → %s" % ("Jakub" if pid == 9 else Net.display_name(pid))
+			who = " → %s" % ("Jakub" if pid == 9 else Net.label_name(pid))
 		elif str(m.get("target", "")) == "squad":
 			who = " → squad"
 		var l: Label = _label("%s %s%s" % [str(MapIcons.MARK_LETTERS.get(str(m.get("kind", "")), "•")), str(m.get("label", "")), who], 14, _ink())

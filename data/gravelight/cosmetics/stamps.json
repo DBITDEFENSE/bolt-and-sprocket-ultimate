@@ -1,0 +1,14 @@
+{
+  "_doc": "UPDATE 22 section 5: Kill Stamps (the tally on the stock; grows from the round-stamp inks). A row: id (stamp_*), name, ink colour, unlock.",
+  "stamp": [
+    {
+      "id": "stamp_black",
+      "name": "Black ink",
+      "ink": "#1a1714",
+      "free": true
+    }
+  ],
+  "defaults": {
+    "stamp": "stamp_black"
+  }
+}

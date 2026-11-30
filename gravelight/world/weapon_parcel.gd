@@ -49,7 +49,7 @@ func _refresh_label() -> void:
 	if for_pid <= 0:
 		_label.text = "%s (dropped)" % _gun_name() if not carried else ""   # T-142: a fallen soldier's gun, anyone's
 		return
-	var who: String = Net.display_name(from_pid)
+	var who: String = Net.label_name(from_pid)
 	_label.text = "%s from %s" % [_gun_name(), who] if not carried else ""
 
 
@@ -91,7 +91,7 @@ func get_prompt(player: Player) -> String:
 		return "Hold [%s] to take the dropped %s" % [prompt_key(&"interact"), _gun_name()]   # T-142
 	if player.player_id != for_pid:
 		return ""
-	return "Hold [%s] to take the %s (%s bought it for you)" % [prompt_key(&"interact"), _gun_name(), Net.display_name(from_pid)]
+	return "Hold [%s] to take the %s (%s bought it for you)" % [prompt_key(&"interact"), _gun_name(), Net.label_name(from_pid)]
 
 
 func can_interact(player: Player) -> bool:

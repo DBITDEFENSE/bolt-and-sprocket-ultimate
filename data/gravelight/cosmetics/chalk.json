@@ -1,0 +1,13 @@
+{
+  "_doc": "UPDATE 22 section 7: Chalk Marks (our sprays, from the chalk lore). A row: id (chalk_*), name, unlock, art keys. Never drawn on an Easter egg surface or over a prompt.",
+  "chalk": [
+    {
+      "id": "chalk_kilroy",
+      "name": "Here Before You",
+      "free": true
+    }
+  ],
+  "defaults": {
+    "chalk": "chalk_kilroy"
+  }
+}

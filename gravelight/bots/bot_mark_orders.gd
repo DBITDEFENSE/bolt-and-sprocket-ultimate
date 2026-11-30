@@ -559,8 +559,8 @@ func _name_of(pid: int) -> String:
 	if pid == JAKUB_PID:
 		return "Jakub"
 	if GameState.human_ids().has(pid):
-		return "you" if pid == Net.local_player_id() else Net.display_name(pid)
-	return Net.display_name(pid)
+		return "you" if pid == Net.local_player_id() else Net.label_name(pid)
+	return Net.label_name(pid)
 
 
 ## The zone name at a spot ("Rail Yard"), else "the mark".

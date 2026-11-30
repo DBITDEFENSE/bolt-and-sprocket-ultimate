@@ -250,7 +250,8 @@ func create(map_id: String, is_public: bool, host_display_name: String = "", max
 	var mp: int = clampi(max_players if max_players > 0 else int(_cfg.get("max_players", 4)), 1, 4)
 	var row: Dictionary = {"code": make_code(int(_cfg.get("join_code_len", 6))), "map_id": map_id if map_id != "" else DEFAULT_MAP,
 		"is_public": is_public, "host_name": display_name(), "fill_bots": fill, "max_players": mp,
-		"players": [{"name": display_name(), "character": String(GameState.character_id), "ready": true, "pid": 1}]}
+		"players": [{"name": display_name(), "character": String(GameState.character_id), "ready": true, "pid": 1,
+			"card": PlayerIdentity.lobby_card(PlayerIdentity.sanitize(PlayerIdentity.build_local()))}]}   # T-301: the browser shows the host's card
 	_host_token = make_token()
 	_set_state(State.CREATING)
 	_call("create", {"row": row, "host_token": _host_token}, _on_created.bind(row))
@@ -417,13 +418,26 @@ func heartbeat() -> void:
 			current.merge(result as Dictionary, true))
 
 
-## The roster as lobby-row players: [{name, character, ready, pid}] (bots included once the match has them).
+## The roster as lobby-row players: [{name, character, ready, pid, card}] (bots included once the match has them;
+## card: PlayerIdentity.lobby_card, T-301).
 func roster_rows() -> Array:
 	var out: Array = []
 	for pid: int in Net.player_ids():
 		var r: Dictionary = Net.roster[pid]
-		out.append({"name": Net.player_name(pid), "character": str(r.get("character", "")), "ready": bool(r.get("ready", false)) or bool(r.get("bot", false)), "pid": pid})
+		out.append({"name": Net.player_name(pid), "character": str(r.get("character", "")), "ready": bool(r.get("ready", false)) or bool(r.get("bot", false)), "pid": pid,
+			"card": PlayerIdentity.lobby_card(Net.identity(pid))})
 	return out
+
+
+## T-301: the host's card from a lobby row (the browser), sanitized; the default card when the row has none.
+static func host_card(row: Dictionary) -> Dictionary:
+	for v: Variant in row.get("players", []):
+		if v is Dictionary and int((v as Dictionary).get("pid", 0)) == 1:
+			var c: Variant = (v as Dictionary).get("card", null)
+			if c is Dictionary:
+				var d: Dictionary = PlayerIdentity.sanitize(c)
+				return d if not d.is_empty() else PlayerIdentity.default_identity()
+	return PlayerIdentity.default_identity()
 
 
 func set_ready(is_ready: bool) -> void:

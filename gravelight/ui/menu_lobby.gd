@@ -213,7 +213,14 @@ func _build_browse() -> void:
 			n, mp, "   ·   bots" if bool(r.get("fill_bots", false)) else ""]
 		var b: Button = MenuKit.button(text, Lobbies.join.bind(str(r.get("code", ""))), 22, "ui_confirm")
 		b.disabled = n >= mp
-		content.add_child(b)
+		var line: HBoxContainer = HBoxContainer.new()   # T-301: the host's Player Card beside the Join button
+		line.add_theme_constant_override("separation", 14)
+		var hc: PlayerCardView = PlayerCardView.new(LobbyService.host_card(r), str(r.get("host_name", "?")), PlayerCard.Size.SMALL)
+		hc.name = "HostCard"
+		line.add_child(hc)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(b)
+		content.add_child(line)
 		shown += 1
 	if shown == 0:
 		content.add_child(MenuKit.para("No open games right now. Host one, or try Quick Match.", 20, MenuKit.PAPER))
@@ -285,7 +292,17 @@ func _build_squad() -> void:
 		var pk: Dictionary = ((r.get("kits", {}) as Dictionary).get(String(Net.character_of(pid)), {}) as Dictionary)
 		if not pk.is_empty():
 			tag += "   " + Muster.pistol_name(str(pk.get("pistol", "m1911")))
-		content.add_child(MenuKit.label(tag, 24, Net.player_color(pid)))
+		# T-301: each slot row leads with the player's card (small), read through Net.identity
+		var line: HBoxContainer = HBoxContainer.new()
+		line.name = "Slot%d" % pid
+		line.add_theme_constant_override("separation", 14)
+		var card: PlayerCardView = PlayerCardView.new(Net.identity(pid), Net.label_name(pid), PlayerCard.Size.SMALL)
+		card.name = "Card"
+		line.add_child(card)
+		var lab: Label = MenuKit.label(tag, 24, Net.player_color(pid))
+		lab.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		line.add_child(lab)
+		content.add_child(line)
 
 
 func _build_survivor_pick() -> void:

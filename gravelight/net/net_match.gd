@@ -485,6 +485,8 @@ func on_zombie_effect(pid: int, net_id: int, effect: StringName, a: float, b: fl
 	match effect:
 		&"ignite":
 			z.ignite(a, b, pid)
+		&"ignite_sp":   # T-320: a client's flamethrower burn that spreads (b = seconds + 1000 x hops)
+			z.ignite(a, clampf(fmod(b, 1000.0), 0.0, 12.0), pid, clampi(int(b / 1000.0), 0, 3))
 		&"frost":
 			z.apply_frost(a, b)
 		&"stagger":
@@ -875,6 +877,7 @@ func _send_state(delta_since: float) -> void:
 		"wl": WeaponLocker.to_net(),   # T-263: the arms locker's contents (pid -> one weapon entry)
 		"co": coop.to_net(),
 		"ph": int(GameState.phase),
+		"sq": ProfileSave.squad_state(),   # UPDATE 22 (T-300): the Squad Order totals the host counts
 	}
 	_quest_force -= delta_since
 	var qh: int = hash([QuestManager._state, QuestManager.checkpoints])
@@ -1243,6 +1246,8 @@ func on_state(d: Dictionary) -> void:
 	if d.has("wl"):
 		WeaponLocker.from_net(d["wl"] as Dictionary)   # T-263
 	coop.from_net(d.get("co", {}))
+	if d.has("sq"):
+		ProfileSave.squad_apply(d["sq"])   # UPDATE 22 (T-300): every peer credits these at the match end
 	if d.has("q"):
 		QuestManager.apply_net_state(d["q"] as Dictionary)
 	Net.applying = false
@@ -1460,8 +1465,13 @@ func _stop_spectate() -> void:
 		local_player.camera.current = true
 
 
+## T-301: whose view a bled-out player watches (0: nobody); the spectate line shows their Player Card.
+func spectate_pid() -> int:
+	return _spectate_pid
+
+
 func spectate_name() -> String:
-	return Net.display_name(_spectate_pid) if _spectate_pid != 0 else ""
+	return Net.label_name(_spectate_pid) if _spectate_pid != 0 else ""
 
 
 func _update_spectate(delta: float) -> void:

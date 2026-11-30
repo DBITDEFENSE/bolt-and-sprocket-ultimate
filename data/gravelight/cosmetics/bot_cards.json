@@ -1,0 +1,77 @@
+{
+  "_doc": "UPDATE 22 section 2 (T-297, T-301): the cards bots show so a slot never looks empty (PlayerIdentity.bot_identity). One row per survivor; ids must be known Cosmetics ids (cards.json, progression.json). showcase / values: the three showcase slots and their numbers.",
+  "bots": [
+    {
+      "survivor": "dutch",
+      "bg": "card_sv_dutch",
+      "emblem": "emblem_ranger_chevrons",
+      "title": "title_sergeant",
+      "tag": "AI",
+      "rank": 12,
+      "showcase": [
+        "stat_kills",
+        "stat_headshots",
+        "stat_best_round"
+      ],
+      "values": [
+        1840,
+        412,
+        17
+      ]
+    },
+    {
+      "survivor": "peg",
+      "bg": "card_sv_peg",
+      "emblem": "emblem_parachute",
+      "title": "title_lieutenant",
+      "tag": "AI",
+      "rank": 9,
+      "showcase": [
+        "stat_revives",
+        "stat_kills",
+        "stat_rounds"
+      ],
+      "values": [
+        96,
+        1210,
+        240
+      ]
+    },
+    {
+      "survivor": "deacon",
+      "bg": "card_sv_deacon",
+      "emblem": "emblem_wrench",
+      "title": "title_carpenter",
+      "tag": "AI",
+      "rank": 15,
+      "showcase": [
+        "stat_boards",
+        "stat_doors",
+        "stat_kills"
+      ],
+      "values": [
+        530,
+        88,
+        1475
+      ]
+    },
+    {
+      "survivor": "wren",
+      "bg": "card_sv_wren",
+      "emblem": "emblem_crosshair",
+      "title": "title_marksman",
+      "tag": "AI",
+      "rank": 11,
+      "showcase": [
+        "stat_headshots",
+        "stat_kills",
+        "stat_best_round"
+      ],
+      "values": [
+        1020,
+        1630,
+        21
+      ]
+    }
+  ]
+}

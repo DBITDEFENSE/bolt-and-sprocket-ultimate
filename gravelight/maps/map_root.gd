@@ -442,6 +442,7 @@ func _game_over() -> void:
 		return
 	var st: Dictionary = GameState.stats.duplicate()
 	st[&"players"] = GameState.player_stats.duplicate(true)   # T-144: the ledger's per-player rows
+	st["squad_orders"] = ProfileSave.squad_state()   # UPDATE 22 (T-300): the final Squad Order totals, for every peer to credit
 	if session != null and Net.is_host():
 		Net._rpc_game_over.rpc(st, GameState.elapsed_seconds())
 	show_game_over(st, GameState.elapsed_seconds())
@@ -452,6 +453,7 @@ func show_game_over(stats: Dictionary, elapsed: float) -> void:
 	if GameState.phase == GameState.Phase.GAME_OVER:
 		return
 	GameState.phase = GameState.Phase.GAME_OVER
+	ProfileSave.squad_apply(stats.get("squad_orders", {}))   # a client takes the host's final totals before the match is committed
 	RoundManager.stop()
 	AudioDirector.stop_all_music()
 	AudioDirector.play_stinger("game_over", 0.0)
