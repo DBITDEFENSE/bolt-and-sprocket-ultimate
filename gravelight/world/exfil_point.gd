@@ -390,11 +390,21 @@ func _depart() -> void:
 	if not errors.is_empty():
 		push_warning("[campaign] payload: %s" % ", ".join(errors))
 	Campaign.carry = payload
+	ProfileSave.note_exfil(_squad_all_alive())   # UPDATE 22 (T-300): the "everyone home" Squad Order (the host counts)
 	RoundManager.stop()
 	if map.director != null:
 		map.director.kill_all(true)
 	Net.mirror(self, &"_begin_cutscene", [payload])
 	_begin_cutscene(payload)
+
+
+## UPDATE 22 (T-300): is every squad member (bots included, companions not) on their feet as the squad leaves?
+func _squad_all_alive() -> bool:
+	for n: Node in get_tree().get_nodes_in_group(&"players"):
+		var p: Player = n as Player
+		if p != null and not p.is_companion and not p.is_alive():
+			return false
+	return true
 
 
 ## Every peer: the round is over for this map; the transition plays (the host's copy decides when it ends).

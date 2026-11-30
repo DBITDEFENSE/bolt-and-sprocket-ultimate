@@ -546,3 +546,21 @@ func test_stats_page_claims_the_deployment() -> void:
 	await wait_physics_frames(2)
 	assert_eq(Deployment.claimable(ProfileSave.profile["deployment"], row), [])
 	assert_null(s.find_child("ClaimDeployment", true, false))
+
+
+func test_challenge_reward_rows_and_sealed_names() -> void:
+	# section 4's rows (cosmetics/challenge_rewards.json): granted into profile.unlocked, or by the board's progress
+	assert_false(ProfileSave.cosmetic_unlocked("calling_card", "card_sq_planks"))
+	ProfileSave.profile["challenge_board"]["squad"] = {"sq_boards_k": int(ChallengeBoard.row("sq_boards_k")["target"])}
+	assert_true(ProfileSave.cosmetic_unlocked("calling_card", "card_sq_planks"), "a finished Squad Order's card")
+	assert_false(ProfileSave.cosmetic_unlocked("title", "title_barefoot"))
+	assert_eq(ProfileSave.cosmetic_name("title", "title_barefoot"), "???", "a sealed row hides its name while locked")
+	ProfileSave.profile["challenge_board"]["sealed"] = {"s_barefoot": int(ChallengeBoard.row("s_barefoot")["target"])}
+	assert_true(ProfileSave.cosmetic_unlocked("title", "title_barefoot"))
+	assert_eq(ProfileSave.cosmetic_name("title", "title_barefoot"), "Barefoot")
+	assert_false(ProfileSave.cosmetic_unlocked("calling_card", "card_sealed_empty_purse"))
+	assert_eq(ProfileSave.cosmetic_name("calling_card", "card_sealed_empty_purse"), "???")
+	ProfileSave.profile["unlocked"].append("card_sealed_empty_purse")
+	assert_true(ProfileSave.cosmetic_unlocked("calling_card", "card_sealed_empty_purse"), "granted by section 4")
+	assert_eq(ProfileSave.cosmetic_name("calling_card", "card_sealed_empty_purse"), "Empty Purse")
+	assert_eq(ProfileSave.cosmetic_name("emblem", "emblem_dog_tag"), "Dog Tag")

@@ -20,10 +20,13 @@ extends RefCounted
 ##       dossier N      the row's survivor's dossier level >= N; or {"survivor": S, "level": N}
 ##       mapmedal ID    that map medal earned; a list = every one of them
 ##       deployment ID  only by claiming the tier (the claim puts the id in profile.unlocked)
+##       weekly_bonus   only by the week's bonus (section 4 grants the id into profile.unlocked)
 ##       free true      always
+## A row with "sealed": true keeps its name hidden ("???", display_name) until it is unlocked.
 
 const RULE_KEYS: PackedStringArray = ["rank", "prestige", "veteran", "challenge", "sealed", "medal", "mastery", "dossier",
-	"mapmedal", "deployment", "free", "count"]
+	"mapmedal", "deployment", "weekly_bonus", "free", "count"]
+const HIDDEN_NAME: String = "???"
 
 
 ## Every key of `unlock` holds for `prof` (`row` supplies the survivor for a bare "dossier" rule). `ctx`: curve,
@@ -51,7 +54,7 @@ static func rule_met(unlock: Dictionary, prof: Dictionary, ctx: Dictionary, row:
 				if not challenge_done(str(v), prof):
 					return false
 			"sealed":
-				if not _arr(_dict(prof.get("challenge_board", {})).get("sealed_done", [])).has(str(v)):
+				if not challenge_done(str(v), prof):   # sealed_done, or its progress in challenge_board.sealed
 					return false
 			"medal":
 				var need: int = maxi(1, int(unlock.get("count", 1)))
@@ -77,8 +80,8 @@ static func rule_met(unlock: Dictionary, prof: Dictionary, ctx: Dictionary, row:
 				for mid: Variant in ids:
 					if not map_medal_earned(str(mid), prof, ctx.get("map_mastery", {})):
 						return false
-			"deployment":
-				return false   # a claimed tier is in profile.unlocked (checked before the rules)
+			"deployment", "weekly_bonus":
+				return false   # granted into profile.unlocked (a claimed tier, the week's bonus), checked before the rules
 			_:
 				return false
 	return true
@@ -112,13 +115,24 @@ static func challenge_done(cid: String, prof: Dictionary) -> bool:
 	for tab: String in ["daily", "weekly"]:
 		if _arr(_dict(b.get(tab, {})).get("done", [])).has(cid):
 			return true
-	for tab2: String in ["career", "squad"]:
+	# section 4 (ChallengeBoard): squad / career / sealed stores hold {id: progress}; done = progress >= the row's target
+	var target: int = int(ChallengeBoard.row(cid).get("target", 0))
+	for tab2: String in ["career", "squad", "sealed"]:
 		var e: Variant = _dict(b.get(tab2, {})).get(cid, null)
 		if e is Dictionary and bool((e as Dictionary).get("done", false)):
 			return true
 		if e is bool and bool(e):
 			return true
+		if (e is int or e is float) and target > 0 and int(e) >= target:
+			return true
 	return false
+
+
+## The name a list shows for a row: "???" for a sealed row ("sealed": true) until it is unlocked.
+static func display_name(row: Dictionary, unlocked: bool) -> String:
+	if bool(row.get("sealed", false)) and not unlocked:
+		return HIDDEN_NAME
+	return str(row.get("name", row.get("id", "")))
 
 
 static func dossier_level(survivor: String, prof: Dictionary, ctx: Dictionary) -> int:

@@ -1,0 +1,506 @@
+{
+ "_doc": "UPDATE 22 section 4 (T-300): the cosmetics the challenges pay (calling cards, emblems, titles, charms). unlock {challenge: id} = a squad or career row of challenges.json, {sealed: id} = a Sealed Order (the name stays hidden in every list until it is unlocked: row `sealed`), {weekly_bonus: true} = all of a week's Standing Orders. Each row mirrors a `reward` in challenges.json (test_challenge_board checks they agree).",
+ "calling_card": [
+  {
+   "id": "card_sq_planks",
+   "name": "Nailed Together",
+   "unlock": {
+    "challenge": "sq_boards_k"
+   }
+  },
+  {
+   "id": "card_sq_hammers",
+   "name": "Hammers Crossed",
+   "unlock": {
+    "challenge": "sq_boards_80"
+   }
+  },
+  {
+   "id": "card_sq_tally",
+   "name": "Five-Bar Gate",
+   "unlock": {
+    "challenge": "sq_kills_500"
+   }
+  },
+  {
+   "id": "card_sq_targets",
+   "name": "Paper Targets",
+   "unlock": {
+    "challenge": "sq_heads_150"
+   }
+  },
+  {
+   "id": "card_sq_keys",
+   "name": "Ring of Keys",
+   "unlock": {
+    "challenge": "sq_doors_8"
+   }
+  },
+  {
+   "id": "card_sq_roll_call",
+   "name": "Roll Call",
+   "unlock": {
+    "challenge": "sq_exfil_all"
+   }
+  },
+  {
+   "id": "card_sq_levers",
+   "name": "Hands on the Levers",
+   "unlock": {
+    "challenge": "sq_traps_80"
+   }
+  },
+  {
+   "id": "card_sq_dice",
+   "name": "Loaded Dice",
+   "unlock": {
+    "challenge": "sq_crates_6"
+   }
+  },
+  {
+   "id": "card_sq_spoils",
+   "name": "Spoils of the Night",
+   "unlock": {
+    "challenge": "sq_powerups_20"
+   }
+  },
+  {
+   "id": "card_cm_inn",
+   "name": "Regular's Stool",
+   "unlock": {
+    "challenge": "c_map_map00"
+   }
+  },
+  {
+   "id": "card_cm_mine",
+   "name": "Deep Shift Badge",
+   "unlock": {
+    "challenge": "c_map_map01"
+   }
+  },
+  {
+   "id": "card_cm_harbour",
+   "name": "Harbour Chart",
+   "unlock": {
+    "challenge": "c_map_map02"
+   }
+  },
+  {
+   "id": "card_cm_works",
+   "name": "Works Pass",
+   "unlock": {
+    "challenge": "c_map_map04a"
+   }
+  },
+  {
+   "id": "card_cm_crane",
+   "name": "Crane Wing",
+   "unlock": {
+    "challenge": "c_map_map04b"
+   }
+  },
+  {
+   "id": "card_cm_hangar",
+   "name": "Hangar Stencil",
+   "unlock": {
+    "challenge": "c_map_map04c"
+   }
+  },
+  {
+   "id": "card_cm_moon",
+   "name": "Dust and Earthlight",
+   "unlock": {
+    "challenge": "c_map_map04d"
+   }
+  },
+  {
+   "id": "card_sealed_empty_purse",
+   "name": "Empty Purse",
+   "unlock": {
+    "sealed": "s_penny"
+   },
+   "sealed": true
+  },
+  {
+   "id": "card_sealed_whetstone",
+   "name": "Whetstone Wheel",
+   "unlock": {
+    "sealed": "s_knife_70"
+   },
+   "sealed": true
+  },
+  {
+   "id": "card_sealed_bandage",
+   "name": "Bandage Roll",
+   "unlock": {
+    "sealed": "s_lifted"
+   },
+   "sealed": true
+  },
+  {
+   "id": "card_sealed_seven_pips",
+   "name": "Seven Pips",
+   "unlock": {
+    "sealed": "s_seven"
+   },
+   "sealed": true
+  },
+  {
+   "id": "card_sealed_hushed_lamp",
+   "name": "Hushed Lamp",
+   "unlock": {
+    "sealed": "s_quiet_nights"
+   },
+   "sealed": true
+  },
+  {
+   "id": "card_sealed_curio",
+   "name": "Curio Cabinet",
+   "unlock": {
+    "sealed": "s_marvels"
+   },
+   "sealed": true
+  },
+  {
+   "id": "card_sealed_workbench",
+   "name": "Workbench Stain",
+   "unlock": {
+    "sealed": "s_handy"
+   },
+   "sealed": true
+  },
+  {
+   "id": "card_sealed_bell_rope",
+   "name": "Bell Rope",
+   "unlock": {
+    "sealed": "s_toll"
+   },
+   "sealed": true
+  },
+  {
+   "id": "card_sealed_dial",
+   "name": "Brass Dial",
+   "unlock": {
+    "sealed": "s_egg_radio"
+   },
+   "sealed": true
+  },
+  {
+   "id": "card_sealed_tag",
+   "name": "Dented Tag",
+   "unlock": {
+    "sealed": "s_egg_tag"
+   },
+   "sealed": true
+  },
+  {
+   "id": "card_sealed_last_ride",
+   "name": "Last Ride Ticket",
+   "unlock": {
+    "sealed": "s_egg_harbour"
+   },
+   "sealed": true
+  },
+  {
+   "id": "card_sealed_crew_list",
+   "name": "Crew Roster",
+   "unlock": {
+    "sealed": "s_egg_crew"
+   },
+   "sealed": true
+  },
+  {
+   "id": "card_sealed_rim",
+   "name": "Rimlight",
+   "unlock": {
+    "sealed": "s_egg_rim"
+   },
+   "sealed": true
+  },
+  {
+   "id": "card_standing_orders",
+   "name": "Standing Orders",
+   "unlock": {
+    "weekly_bonus": true
+   }
+  }
+ ],
+ "emblem": [
+  {
+   "id": "emblem_sq_stretcher",
+   "name": "Stretcher Poles",
+   "unlock": {
+    "challenge": "sq_revive_4"
+   }
+  },
+  {
+   "id": "emblem_sq_lantern",
+   "name": "Watch Lantern",
+   "unlock": {
+    "challenge": "sq_round_15"
+   }
+  },
+  {
+   "id": "emblem_sq_marvel",
+   "name": "Curio Crest",
+   "unlock": {
+    "challenge": "sq_wonder_300"
+   }
+  },
+  {
+   "id": "emblem_sq_ten_thousand",
+   "name": "Ten Thousand",
+   "unlock": {
+    "challenge": "sq_kills_10000"
+   }
+  },
+  {
+   "id": "emblem_dutch_mark",
+   "name": "Dutch's Tally",
+   "unlock": {
+    "challenge": "c_surv_dutch_rounds"
+   }
+  },
+  {
+   "id": "emblem_peg_mark",
+   "name": "Peg's Wrench",
+   "unlock": {
+    "challenge": "c_surv_peg_rounds"
+   }
+  },
+  {
+   "id": "emblem_deacon_mark",
+   "name": "Deacon's Cross",
+   "unlock": {
+    "challenge": "c_surv_deacon_rounds"
+   }
+  },
+  {
+   "id": "emblem_wren_mark",
+   "name": "Wren's Feather",
+   "unlock": {
+    "challenge": "c_surv_wren_rounds"
+   }
+  },
+  {
+   "id": "emblem_needle_eye",
+   "name": "Needle's Eye",
+   "unlock": {
+    "challenge": "c_heads_3000"
+   }
+  },
+  {
+   "id": "emblem_keyholder",
+   "name": "Brass Key",
+   "unlock": {
+    "challenge": "c_doors_250"
+   }
+  }
+ ],
+ "title": [
+  {
+   "id": "title_dutch_veteran",
+   "name": "Old Hand",
+   "unlock": {
+    "challenge": "c_surv_dutch_kills"
+   }
+  },
+  {
+   "id": "title_peg_veteran",
+   "name": "Steady Aim",
+   "unlock": {
+    "challenge": "c_surv_peg_kills"
+   }
+  },
+  {
+   "id": "title_deacon_veteran",
+   "name": "Last Word",
+   "unlock": {
+    "challenge": "c_surv_deacon_kills"
+   }
+  },
+  {
+   "id": "title_wren_veteran",
+   "name": "Quiet Step",
+   "unlock": {
+    "challenge": "c_surv_wren_kills"
+   }
+  },
+  {
+   "id": "title_ten_thousand_down",
+   "name": "Ten Thousand Down",
+   "unlock": {
+    "challenge": "c_kills_10000"
+   }
+  },
+  {
+   "id": "title_field_medic",
+   "name": "Field Medic",
+   "unlock": {
+    "challenge": "c_revives_100"
+   }
+  },
+  {
+   "id": "title_master_carpenter",
+   "name": "Master Carpenter",
+   "unlock": {
+    "challenge": "c_boards_1500"
+   }
+  },
+  {
+   "id": "title_gambler",
+   "name": "Gambler",
+   "unlock": {
+    "challenge": "c_crates_100"
+   }
+  },
+  {
+   "id": "title_thread_puller",
+   "name": "Thread Puller",
+   "unlock": {
+    "challenge": "c_eggs_3"
+   }
+  },
+  {
+   "id": "title_barefoot",
+   "name": "Barefoot",
+   "unlock": {
+    "sealed": "s_barefoot"
+   },
+   "sealed": true
+  },
+  {
+   "id": "title_stone_wall",
+   "name": "Stone Wall",
+   "unlock": {
+    "sealed": "s_stone_wall"
+   },
+   "sealed": true
+  },
+  {
+   "id": "title_engineer_on_call",
+   "name": "Engineer on Call",
+   "unlock": {
+    "sealed": "s_trap_35"
+   },
+   "sealed": true
+  },
+  {
+   "id": "title_samaritan",
+   "name": "Samaritan",
+   "unlock": {
+    "sealed": "s_samaritan"
+   },
+   "sealed": true
+  },
+  {
+   "id": "title_magpie",
+   "name": "Magpie",
+   "unlock": {
+    "sealed": "s_magpie"
+   },
+   "sealed": true
+  },
+  {
+   "id": "title_century",
+   "name": "Century",
+   "unlock": {
+    "sealed": "s_century"
+   },
+   "sealed": true
+  },
+  {
+   "id": "title_full_rack",
+   "name": "Full Rack",
+   "unlock": {
+    "sealed": "s_full_rack"
+   },
+   "sealed": true
+  },
+  {
+   "id": "title_archivist",
+   "name": "Archivist",
+   "unlock": {
+    "sealed": "s_archivist"
+   },
+   "sealed": true
+  },
+  {
+   "id": "title_cylinder_keeper",
+   "name": "Cylinder Keeper",
+   "unlock": {
+    "sealed": "s_egg_song"
+   },
+   "sealed": true
+  },
+  {
+   "id": "title_bellwright",
+   "name": "Bellwright",
+   "unlock": {
+    "sealed": "s_egg_requiem"
+   },
+   "sealed": true
+  },
+  {
+   "id": "title_modeller",
+   "name": "Modeller",
+   "unlock": {
+    "sealed": "s_egg_models"
+   },
+   "sealed": true
+  },
+  {
+   "id": "title_rule_reader",
+   "name": "Rule Reader",
+   "unlock": {
+    "sealed": "s_egg_cage"
+   },
+   "sealed": true
+  },
+  {
+   "id": "title_plan_breaker",
+   "name": "Plan Breaker",
+   "unlock": {
+    "sealed": "s_egg_notice"
+   },
+   "sealed": true
+  }
+ ],
+ "charm": [
+  {
+   "id": "charm_ashlight_ember",
+   "name": "Ashlight Ember",
+   "unlock": {
+    "challenge": "c_wonder_ashlight"
+   }
+  },
+  {
+   "id": "charm_totenglocke_clapper",
+   "name": "Clapper Bead",
+   "unlock": {
+    "challenge": "c_wonder_totenglocke"
+   }
+  },
+  {
+   "id": "charm_elmsfeuer_spark",
+   "name": "St. Elmo's Spark",
+   "unlock": {
+    "challenge": "c_wonder_elmsfeuer"
+   }
+  },
+  {
+   "id": "charm_lodestone_needle",
+   "name": "Compass Needle",
+   "unlock": {
+    "challenge": "c_wonder_lodestone"
+   }
+  },
+  {
+   "id": "charm_undertow_shell",
+   "name": "Tide Shell",
+   "unlock": {
+    "challenge": "c_wonder_undertow"
+   }
+  }
+ ]
+}

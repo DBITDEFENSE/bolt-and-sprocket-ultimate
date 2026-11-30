@@ -31,6 +31,13 @@ var _intel: Dictionary = {}     # id -> row
 ## challenges, stats, best round, map unlocks, endings, egg records or egg rewards). Set at match start, cleared
 ## once the match is committed.
 var practice: bool = false
+## UPDATE 22 (T-300): Squad Order totals of the match in progress (order id -> squad-wide count). The authority (host, or a
+## solo player) counts every human's events; clients take the host's numbers from the state broadcast
+## (squad_state / squad_apply). Every peer credits the final totals to its own challenge_board at the match end.
+var squad_totals: Dictionary = {}
+## Tests pin "today" here ({year, month, day, hour, minute, second}); empty = the system's local clock.
+var clock_override: Dictionary = {}
+var _active_cache: Dictionary = {}
 
 ## UPDATE 22 section 3 (T-299): a medal for player `pid` (every peer: the host's MedalJudge award, relayed by
 ## Net._rpc_medal). The medals feed (section 7) listens; the owner peer has already credited it (award_medal).
@@ -94,6 +101,10 @@ func _ready() -> void:
 	GLBus.purchase_made.connect(_u22_purchase)
 	GLBus.door_opened.connect(_u22_door)
 	GLBus.flag_changed.connect(_u22_flag)
+	GLBus.player_jumped.connect(_on_player_jumped)
+	GLBus.purchase_made.connect(_on_purchase_made)
+	GLBus.great_toll.connect(_on_great_toll)
+	GLBus.buildable_completed.connect(_on_buildable_completed)
 
 
 func _process(_delta: float) -> void:
@@ -637,6 +648,10 @@ func _unlock_name(item_id: String) -> String:
 	for ch: Dictionary in _challenge_pool():
 		if str(ch.get("card", "")) == item_id:
 			return "Calling card: " + str(ch["name"])
+	for kind: String in ChallengeBoard.KIND_NAMES.keys():   # UPDATE 22: the cards, emblems, titles and charms challenges pay
+		var cr: Dictionary = Cosmetics.row(kind, item_id)
+		if not cr.is_empty():
+			return "%s: %s" % [ChallengeBoard.KIND_NAMES[kind], str(cr.get("name", item_id))]
 	return cosmetic_label(item_id)
 
 
@@ -914,6 +929,7 @@ func has_intel(intel_id: String) -> bool:
 func _on_intel_found(intel_id: StringName) -> void:
 	if _intel.has(String(intel_id)) and not has_intel(String(intel_id)):
 		add_xp(int(_xp_table().get("intel", 150)))
+		_challenge_event("intel")
 	add_intel(intel_id)
 
 
@@ -960,24 +976,7 @@ func challenge_progress(cid: String) -> int:
 
 ## Pure filter check (tests use it). info: weapon_id, weapon_class, headshot, melee.
 static func challenge_matches(c: Dictionary, event: String, info: Dictionary, match_state: Dictionary) -> bool:
-	if str(c["event"]) != event:
-		return false
-	var f: Dictionary = c.get("filter", {})
-	if f.has("headshot") and bool(info.get("headshot", false)) != bool(f["headshot"]):
-		return false
-	if f.has("melee") and bool(info.get("melee", false)) != bool(f["melee"]):
-		return false
-	if f.has("weapon_prefix") and not str(info.get("weapon_id", "")).begins_with(str(f["weapon_prefix"])):
-		return false
-	if f.has("weapon_class") and str(info.get("weapon_class", "")) != str(f["weapon_class"]):
-		return false
-	if f.has("weapon_in") and not (f["weapon_in"] as Array).has(str(info.get("weapon_id", ""))):
-		return false
-	if bool(f.get("no_perks", false)) and bool(match_state.get("perks", false)):
-		return false
-	if bool(f.get("no_doors", false)) and bool(match_state.get("doors", false)):
-		return false
-	return true
+	return ChallengeBoard.matches(c, event, info, match_state)   # UPDATE 22: one filter set for every challenge system
 
 
 func _challenge_event(event: String, info: Dictionary = {}, amount: int = 1) -> void:
@@ -992,14 +991,17 @@ func _challenge_event(event: String, info: Dictionary = {}, amount: int = 1) -> 
 		var value: int
 		if str(c.get("scope", "career")) == "match":
 			var mp: Dictionary = cur_match["challenge_progress"]
+			_touch(str(cid), "map", int(mp.get(cid, 0)))
 			value = maxi(int(mp.get(cid, 0)), amount) if event == "round" else int(mp.get(cid, 0)) + amount
 			mp[cid] = value
 		else:
 			var cp: Dictionary = profile["challenge_career"]
+			_touch(str(cid), "map", int(cp.get(cid, 0)))
 			value = int(cp.get(cid, 0)) + amount
 			cp[cid] = value
 		if value >= target:
 			_complete_challenge(str(cid), map_id)
+	_board_event(event, info, amount)
 
 
 func _complete_challenge(cid: String, map_id: StringName) -> void:
@@ -1012,6 +1014,234 @@ func _complete_challenge(cid: String, map_id: StringName) -> void:
 		_grant_unlock(str(c["card"]))
 	(cur_match["challenges"] as Array).append(str(c.get("name", cid)))
 	active_challenges(map_id)   # tops the list back up
+
+
+# ================================================================== the challenge board (UPDATE 22, T-300)
+## Daily / weekly / career / Sealed Orders count the local player's events; Squad Orders count everyone's (the authority
+## counts, every peer credits the final totals at the match end). Rules and data: ChallengeBoard, challenges.json.
+
+## The profile's challenge board, its shape filled in.
+func board() -> Dictionary:
+	if not (profile.get("challenge_board", null) is Dictionary):
+		profile["challenge_board"] = {}
+	return ChallengeBoard.ensure_shape(profile["challenge_board"])
+
+
+## Today, local time ({year, month, day, hour, minute, second}); tests pin it with clock_override.
+func board_now() -> Dictionary:
+	return clock_override if not clock_override.is_empty() else Time.get_datetime_dict_from_system()
+
+
+## The board after the daily / weekly rotation has run (a new day or week starts clean). Cheap: call it freely.
+func refresh_board() -> Dictionary:
+	var b: Dictionary = board()
+	if ChallengeBoard.rotate(b, board_now()):
+		_active_cache.clear()
+	return b
+
+
+## The ids of a tab's rows that are live now (the rotated set for daily / weekly).
+func board_ids(tab: String) -> Array:
+	var b: Dictionary = refresh_board()
+	var ck: String = tab
+	if tab == "daily" or tab == "weekly":
+		ck = "%s|%s" % [tab, str((b[tab] as Dictionary)["key"])]
+	if not _active_cache.has(ck):
+		_active_cache[ck] = ChallengeBoard.active_ids(tab, b)
+	return _active_cache[ck]
+
+
+func board_progress(tab: String, id: String) -> int:
+	return ChallengeBoard.progress_of(board(), tab, id)
+
+
+func board_done(tab: String, id: String) -> bool:
+	if tab == "sealed":
+		return (board()["sealed_done"] as Array).has(id)
+	return ChallengeBoard.is_done(board(), tab, id)
+
+
+func _cm_dict(key: String) -> Dictionary:
+	if not (cur_match.get(key, null) is Dictionary):
+		cur_match[key] = {}
+	return cur_match[key]
+
+
+## Remembers a row's progress the first time this match moves it (the After-Action Report shows before -> after).
+func _touch(id: String, tab: String, before: int) -> void:
+	var t: Dictionary = _cm_dict("touched")
+	if not t.has(id):
+		t[id] = {"tab": tab, "before": before}
+
+
+## A local event against the daily, weekly, career and sealed rows.
+func _board_event(event: String, info: Dictionary, amount: int) -> void:
+	var b: Dictionary = refresh_board()
+	var map_id: String = str(cur_match.get("map", ""))
+	var bp: Dictionary = _cm_dict("bp")
+	for tab: String in ["daily", "weekly", "career", "sealed"]:
+		var store: Dictionary = ChallengeBoard.store_of(b, tab)
+		for idv: Variant in board_ids(tab):
+			var r: Dictionary = ChallengeBoard.row(str(idv))
+			if r.is_empty() or str(r["event"]) != event or not ChallengeBoard.applies(r, map_id) \
+					or not ChallengeBoard.matches(r, event, info, cur_match):
+				continue
+			var before: int = int(store.get(str(idv), 0))
+			var res: Dictionary = ChallengeBoard.advance(r, store, bp, event, amount)
+			if int(res["after"]) != before:
+				_touch(str(idv), tab, before)
+			if bool(res["done_now"]):
+				_complete_row(tab, r)
+
+
+## A row reached its target: XP, its cosmetic, the match's "challenge complete" line, the daily / weekly bonus.
+func _complete_row(tab: String, r: Dictionary) -> void:
+	var b: Dictionary = board()
+	var id: String = str(r["id"])
+	add_xp(int(r.get("xp", 0)))
+	var rw: Dictionary = ChallengeBoard.reward_of(r)
+	if not rw.is_empty():
+		_grant_unlock(str(rw["id"]))
+	if cur_match.has("challenges"):
+		var line: String = str(r["name"]) if tab != "sealed" else "Sealed Order opened: " + str(r["name"])
+		(cur_match["challenges"] as Array).append(line)
+	if tab == "sealed":
+		if not (b["sealed_done"] as Array).has(id):
+			(b["sealed_done"] as Array).append(id)
+	elif tab == "daily" or tab == "weekly":
+		var p: Dictionary = b[tab]
+		if not (p["done"] as Array).has(id):
+			(p["done"] as Array).append(id)
+		_check_period_bonus(tab)
+
+
+## Every row of today's / this week's set done: the bonus XP (and the weekly card), once per period.
+func _check_period_bonus(tab: String) -> void:
+	var b: Dictionary = board()
+	var p: Dictionary = b[tab]
+	if bool(p["bonus"]):
+		return
+	for idv: Variant in board_ids(tab):
+		if not (p["done"] as Array).has(str(idv)):
+			return
+	p["bonus"] = true
+	var bonus: Dictionary = ChallengeBoard.rotation().get(tab + "_bonus", {})
+	add_xp(int(bonus.get("xp", 0)))
+	var rw: Variant = bonus.get("reward", {})
+	if rw is Dictionary and (rw as Dictionary).has("id"):
+		_grant_unlock(str((rw as Dictionary)["id"]))
+	if cur_match.has("challenges"):
+		(cur_match["challenges"] as Array).append("%s orders all done" % ChallengeBoard.TAB_NAMES[tab])
+
+
+## --- Squad Orders -------------------------------------------------------------------------------------------------
+
+## The authority counts `event` for the whole squad (humans only unless challenges.json counts bots). pid 0 = no player.
+func _squad_event(event: String, info: Dictionary, amount: int, pid: int) -> void:
+	if not _tracked() or not Net.is_authority():
+		return
+	if pid != 0 and not ChallengeBoard.counts_bots() and not GameState.human_ids().has(pid):
+		return
+	var map_id: String = str(cur_match.get("map", ""))
+	for r: Dictionary in ChallengeBoard.rows("squad"):
+		if str(r["event"]) != event or not ChallengeBoard.applies(r, map_id) or not ChallengeBoard.matches(r, event, info, {}):
+			continue
+		var id: String = str(r["id"])
+		squad_totals[id] = maxi(int(squad_totals.get(id, 0)), amount) if event == "round" else int(squad_totals.get(id, 0)) + amount
+
+
+## The running totals the host shares with the squad (ids and numbers only).
+func squad_state() -> Dictionary:
+	var out: Dictionary = {}
+	for id: Variant in squad_totals.keys():
+		if int(squad_totals[id]) > 0:
+			out[str(id)] = int(squad_totals[id])
+	return out
+
+
+## A client takes the host's totals (unknown ids and silly numbers are dropped; the host's own copy is never overwritten).
+func squad_apply(d: Variant) -> void:
+	if Net.is_authority() or not (d is Dictionary):
+		return
+	var out: Dictionary = {}
+	for id: Variant in (d as Dictionary).keys():
+		if ChallengeBoard.tab_of(str(id)) == "squad":
+			out[str(id)] = clampi(int((d as Dictionary)[id]), 0, 1000000)
+	squad_totals = out
+
+
+## The match's Squad Order totals as rows for a screen: {id, name, desc, total, target, done, progress}.
+func squad_rows_now() -> Array:
+	var out: Array = []
+	var map_id: String = str(cur_match.get("map", GameState.map_id))
+	for r: Dictionary in ChallengeBoard.rows("squad"):
+		if not ChallengeBoard.applies(r, map_id):
+			continue
+		var total: int = int(squad_totals.get(str(r["id"]), 0))
+		out.append({"id": r["id"], "name": r["name"], "desc": r["desc"], "total": total, "target": int(r["target"]),
+			"done": total >= int(r["target"])})
+	return out
+
+
+## The match is ending: credit this match's squad totals to the profile (rewards for the orders they finish).
+func _credit_squad_orders() -> Array:
+	var out: Array = []
+	var b: Dictionary = board()
+	var store: Dictionary = b["squad"]
+	var map_id: String = str(cur_match.get("map", ""))
+	for r: Dictionary in ChallengeBoard.rows("squad"):
+		if not ChallengeBoard.applies(r, map_id):
+			continue
+		var id: String = str(r["id"])
+		var total: int = int(squad_totals.get(id, 0))
+		var res: Dictionary = ChallengeBoard.credit_squad(r, store, total)
+		if bool(res["done_now"]):
+			_complete_row("squad", r)
+		if total > 0:
+			out.append({"id": id, "name": str(r["name"]), "before": int(res["before"]), "after": int(res["after"]),
+				"target": int(r["target"]), "done": int(res["after"]) >= int(r["target"]), "total": total})
+	return out
+
+
+## The exfil beacon fired (every peer): the squad's "everyone home" order and the local exfil event.
+func note_exfil(all_alive: bool) -> void:
+	if not _tracked():
+		return
+	_squad_event("exfil", {"all_alive": all_alive}, 1, 0)
+	_challenge_event("exfil", {"all_alive": all_alive})
+
+
+## This match's challenge rows for the After-Action Report: [{id, name, before, after, target, done, tab}]. A Sealed Order
+## appears only once it is opened (its name is no secret then).
+func _progress_rows() -> Array:
+	var out: Array = []
+	var touched: Dictionary = _cm_dict("touched")
+	for idv: Variant in touched.keys():
+		var id: String = str(idv)
+		var tab: String = str((touched[idv] as Dictionary)["tab"])
+		var before: int = int((touched[idv] as Dictionary)["before"])
+		var name_s: String
+		var target: int
+		var after: int
+		if tab == "map":
+			var c: Dictionary = challenge_def(id)
+			if c.is_empty():
+				continue
+			name_s = str(c["name"])
+			target = int(c["target"])
+			after = challenge_progress(id)
+		else:
+			var r: Dictionary = ChallengeBoard.row(id)
+			if r.is_empty():
+				continue
+			name_s = str(r["name"])
+			target = int(r["target"])
+			after = board_progress(tab, id)
+			if tab == "sealed" and after < target:
+				continue
+		out.append({"id": id, "name": name_s, "before": before, "after": mini(after, target), "target": target,
+			"done": after >= target, "tab": tab})
+	return out
 
 
 # ================================================================== match tracking
@@ -1041,9 +1271,12 @@ func _on_match_started(map_id: StringName) -> void:
 		# T-299: weapon XP / challenge counters, medals, the squad at the start, the live rank for the banner
 		"weapon_xp": {}, "weapon_ch": {}, "medals": [], "squad_start": squad_now(),
 		"live_rank": rank(), "live_veteran": veteran_level(),
+		"bp": {}, "touched": {}, "downed": false, "purchased": false, "jumped": false,
 	}
+	squad_totals = {}
 	if bool(cur_match["active"]):
 		active_challenges(map_id)
+		refresh_board()
 		cur_match["snap"] = cosmetic_snapshot()   # T-299: what this match unlocks = the difference at the end
 	_apply_egg_rewards(map_id)
 	_start_medal_judge()
@@ -1061,7 +1294,10 @@ func _apply_egg_rewards(map_id: StringName) -> void:
 func _on_enemy_killed(_enemy_id: StringName, limb: StringName, weapon_id: StringName, by_player: int) -> void:
 	var crawler: bool = last_kill_crawler   # T-299: Zombie sets it right before this signal; read once, cleared
 	last_kill_crawler = false
-	if not _tracked() or by_player != local_id():
+	if not _tracked():
+		return
+	_squad_event("kill", _kill_info(weapon_id, limb == &"head"), 1, by_player)
+	if by_player != local_id():
 		return
 	var head: bool = limb == &"head"
 	var x: Dictionary = _xp_table()
@@ -1077,10 +1313,20 @@ func _on_enemy_killed(_enemy_id: StringName, limb: StringName, weapon_id: String
 	if weps["weapons"].has(base) or weps["melee"].has(base):
 		var wk: Dictionary = cur_match["weapon_kills"]
 		wk[base] = int(wk.get(base, 0)) + 1
-	var melee: bool = weps["melee"].has(base)
 	if weps["weapons"].has(base):
 		_weapon_kill(base, head, crawler, String(weapon_id).ends_with("_up"))
-	_challenge_event("kill", {"weapon_id": String(weapon_id), "weapon_class": cls, "headshot": head, "melee": melee})
+	_challenge_event("kill", _kill_info(weapon_id, head))
+
+
+## What a kill says to the challenge filters: the weapon (raw and base id), its class, headshot, melee.
+func _kill_info(weapon_id: StringName, head: bool) -> Dictionary:
+	var base: String = base_weapon(weapon_id)
+	var weps: Dictionary = GLData.table("weapons")
+	var cls: String = ""
+	if (weps["weapons"] as Dictionary).has(base):
+		cls = str(weps["weapons"][base].get("class", ""))
+	return {"weapon_id": String(weapon_id), "weapon_base": base, "weapon_class": cls, "headshot": head,
+		"melee": (weps["melee"] as Dictionary).has(base)}
 
 
 ## T-299: a kill with gun `base` this match: its Weapon Level XP and its challenge-camo counters (headshots, crawler
@@ -1112,10 +1358,13 @@ func _on_round_started(round_number: int, is_special: bool) -> void:
 		_match_xp(int(_xp_table().get("round_mult", 50)) * (round_number - 1))
 	cur_match["special"] = is_special
 	cur_match["special_damage"] = false
+	_squad_event("round", {}, round_number, 0)
 	_challenge_event("round", {}, round_number)
 
 
 func _on_round_ended(_round_number: int) -> void:
+	if _tracked():
+		_challenge_event("round_survived")
 	if _tracked() and bool(cur_match["special"]) and not bool(cur_match["special_damage"]):
 		_challenge_event("special_clean")
 
@@ -1125,44 +1374,76 @@ func _on_player_damaged(player: int, amount: float) -> void:
 		cur_match["special_damage"] = true
 
 
-func _on_player_downed(_player: int) -> void:
-	pass
+func _on_player_downed(player: int) -> void:
+	if _tracked() and player == local_id():
+		cur_match["downed"] = true   # (the "never down" Sealed Order and weekly)
+
+
+func _on_player_jumped(player: int, _at: Vector3) -> void:
+	if _tracked() and player == local_id():
+		cur_match["jumped"] = true
+
+
+func _on_purchase_made(player: int, _item: StringName, _cost: int) -> void:
+	if _tracked() and player == local_id():
+		cur_match["purchased"] = true
+
+
+func _on_great_toll(player: int, _origin: Vector3, _dir: Vector3, _range: float) -> void:
+	if player == local_id():
+		_challenge_event("great_toll")
+
+
+func _on_buildable_completed(_id: StringName, by: int) -> void:
+	if by == local_id():
+		_challenge_event("build")
 
 
 func _on_board_repaired(_w: StringName, by: int) -> void:
+	_squad_event("boards", {}, 1, by)
 	if by == local_id():
 		_challenge_event("boards")
 
 
 func _on_crate_opened(p: int) -> void:
+	_squad_event("crate", {}, 1, p)
 	if p == local_id():
 		_challenge_event("crate")
 
 
 func _on_powerup_collected(_id: StringName, by: int) -> void:
+	_squad_event("powerup", {}, 1, by)
 	if by == local_id():
 		_challenge_event("powerup")
 
 
 func _on_weapon_upgraded(p: int, _w: StringName) -> void:
+	_squad_event("upgrade", {}, 1, p)
 	if p == local_id():
 		_challenge_event("upgrade")
 
 
 func _on_quest_step(_q: StringName, _s: StringName) -> void:
 	add_xp(int(_xp_table().get("egg_step", 500)))
+	_challenge_event("egg_step", {"quest": String(_q)})
 
 
 func _on_player_revived(player: int, by_player: int) -> void:
+	if _tracked() and player != by_player:
+		_squad_event("revive", {}, 1, by_player)
+		if player == local_id():
+			_challenge_event("revived")
 	if _tracked() and by_player == local_id() and player != by_player:
 		_match_xp(int(_xp_table().get("revive", 100)))
 		cur_match["revives"] = int(cur_match["revives"]) + 1
+		_challenge_event("revive")
 
 
 func _on_door_opened(_door: StringName, by_player: int) -> void:
 	if not _tracked():
 		return
 	cur_match["doors"] = true
+	_squad_event("doors", {}, 1, by_player)
 	if by_player == local_id():
 		_match_xp(int(_xp_table().get("door", 25)))
 		_challenge_event("doors")
@@ -1171,9 +1452,12 @@ func _on_door_opened(_door: StringName, by_player: int) -> void:
 func _on_perk_bought(player: int, _perk: StringName) -> void:
 	if _tracked() and player == local_id():
 		cur_match["perks"] = true
+		var have: Array = PerkManager.owned(player)
+		_challenge_event("perk", {"owned": have.size() + (0 if have.has(_perk) else 1)})
 
 
 func _on_quest_completed(quest_id: StringName) -> void:
+	_challenge_event("egg_done", {"quest": String(quest_id)})   # (not tracked in a practice match: no progress)
 	if practice:
 		return   # T-181: a practice egg is no egg on the profile (the map cards, the rewards, the unlock)
 	if not profile.has("eggs_done") or not (profile["eggs_done"] is Dictionary):   # T-144: every egg, for the map cards
@@ -1223,6 +1507,8 @@ func finish_match() -> void:
 		cur_match = {}
 		save_profile()
 		return
+	var squad_rows: Array = _credit_squad_orders()   # before the match closes: their XP and rewards join this match
+	var progress_rows: Array = _progress_rows()
 	cur_match["active"] = false
 	var st: Dictionary = profile["stats"]
 	st["matches"] = int(st.get("matches", 0)) + 1
@@ -1283,7 +1569,9 @@ func finish_match() -> void:
 		"tokens": {"available": int((profile["tokens"] as Dictionary).get("available", 0))},
 		"deployment": {"id": str(dep.get("id", "")), "name": str(dep_row.get("name", "")), "tier_before": tier_before,
 			"tier_after": tier_after, "claimable": Deployment.claimable(dep, dep_row).size()},
+		"challenge_progress": progress_rows, "squad_orders": squad_rows,   # UPDATE 22 section 8 (After-Action Report)
 	}
+	squad_totals = {}
 	cur_match = {}
 	save_profile()
 
@@ -1416,6 +1704,15 @@ func cosmetic_unlocked(kind: String, id: String) -> bool:
 	if row.is_empty():
 		return false
 	return CosmeticUnlocks.row_met(row, profile, unlock_context())
+
+
+## What a list shows for a cosmetic: its name, or "???" for a row with "sealed": true (a Sealed Order's reward) while
+## it is locked (section 4's rule: a Sealed Order never shows before it is opened).
+func cosmetic_name(kind: String, id: String) -> String:
+	var row: Dictionary = Cosmetics.row(kind, id)
+	if row.is_empty():
+		return id
+	return CosmeticUnlocks.display_name(row, cosmetic_unlocked(kind, id))
 
 
 ## Section 5's outfit check (dossier levels, mastery ...): the same evaluator.
