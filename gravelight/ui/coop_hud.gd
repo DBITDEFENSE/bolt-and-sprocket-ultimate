@@ -16,6 +16,9 @@ extends CanvasLayer
 ##    kills and the tonics with their tier bands. The pause LOADOUT tab lists the squad's Scrip, kills and caps too.
 ##  - "<name> is down" markers on screen (clamped to the edges) with the distance, so a teammate can be found
 ##  - your own last stand: the bleed-out bar and "being revived by ..."; spectating after bleeding out
+## UPDATE 22 section 2 (T-301): Player Cards. The scoreboard shows each player's and bot's card (medium) in place of
+## the name; "X went down" and "X revived you" come with a mini card (CardToast); spectating shows the card of the
+## teammate you watch. All of them draw PlayerCard's cached textures (read through Net.identity), never a viewport.
 
 const INK: Color = Color(0.62, 0.09, 0.08)
 const PAPER: Color = Color(0.93, 0.89, 0.8)
@@ -36,6 +39,8 @@ var _board: Scoreboard
 var _center: Label
 var _bar: ProgressBar
 var _markers: Markers
+var _toast: CardToast
+var _spec_card: TextureRect
 
 
 func _init() -> void:
@@ -98,6 +103,26 @@ func _ready() -> void:
 	bg.bg_color = Color(0, 0, 0, 0.55)
 	_bar.add_theme_stylebox_override("background", bg)
 	root.add_child(_bar)
+	_toast = CardToast.new()
+	_toast.font = _font
+	_toast.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(_toast)
+	_spec_card = TextureRect.new()   # T-301: the card of the teammate you watch, under "watching ..."
+	_spec_card.name = "SpectateCard"
+	_spec_card.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_spec_card.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var spx: Vector2 = Vector2(PlayerCard.size_px(PlayerCard.Size.MEDIUM))
+	_spec_card.anchor_left = 0.5
+	_spec_card.anchor_right = 0.5
+	_spec_card.anchor_top = 0.62
+	_spec_card.anchor_bottom = 0.62
+	_spec_card.offset_left = -spx.x * 0.5
+	_spec_card.offset_right = spx.x * 0.5
+	_spec_card.offset_top = 112.0
+	_spec_card.offset_bottom = 112.0 + spx.y
+	_spec_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_spec_card.visible = false
+	root.add_child(_spec_card)
 	GLBus.player_downed.connect(_on_downed)
 	GLBus.player_revived.connect(_on_revived)
 
@@ -105,11 +130,31 @@ func _ready() -> void:
 func _on_downed(pid: int) -> void:
 	if pid != Net.local_player_id():
 		_banner("%s is down!" % Net.label_name(pid))
+		_card_toast(pid, "went down", DOWN_COL)
 
 
 func _on_revived(pid: int, by: int) -> void:
-	if pid != Net.local_player_id() and by != Net.local_player_id():
+	var me: int = Net.local_player_id()
+	if pid != me and by != me:
 		_banner("%s is back up" % Net.label_name(pid))
+	elif pid == me and by != 0 and by != me:
+		_card_toast(by, "revived you", REVIVE_COL)   # T-301
+
+
+## T-301: a mini card for a player (or bot) with a line ("went down", "revived you"). Companions (Jakub, Trudi ...)
+## have no card: their banner is enough.
+func _card_toast(pid: int, line: String, col: Color) -> void:
+	if _toast == null or not has_card(pid):
+		return
+	_toast.show_card(pid, line, col)
+
+
+## Whether a pid shows a Player Card: roster players and bots (online), the local player and the bots (offline);
+## not the map companions.
+static func has_card(pid: int) -> bool:
+	if Net.is_online():
+		return Net.roster.has(pid)
+	return pid == Net.local_player_id() or GameState.bot_ids.has(pid)
 
 
 func _banner(text: String) -> void:
@@ -405,23 +450,36 @@ class SquadPanel extends Control:
 				x += cd + (6.0 if bool(cap[2]) else 3.0)   # the bonus perk's gold ring needs a little room
 
 
-## The scoreboard (T-183, hold ui_scoreboard): a ruled ledger plate in the middle of the screen.
+## The scoreboard (T-183, hold ui_scoreboard): a ruled ledger plate in the middle of the screen. T-301: a player's or
+## bot's row is their Player Card (medium) with the numbers beside it; a companion's row stays a name line.
 class Scoreboard extends Control:
 	var font: Font
 	var stamp: Font
 	var rows: Array = []
+	const CARD_GAP: float = 4.0
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+	## A row's height: a card row is a medium card tall, a companion row 44 px.
+	static func row_h(r: Dictionary) -> float:
+		return float(PlayerCard.size_px(PlayerCard.Size.MEDIUM).y) + CardToast.PAD if CoopHud.has_card(int(r.get("pid", 0))) and not bool(r.get("companion", false)) else 44.0
+
 	func _draw() -> void:
 		var vp: Vector2 = get_viewport_rect().size
 		var fs: int = MenuKit.size("coop_row")
-		var rh: float = 44.0
-		var w: float = 760.0
+		var card_px: Vector2 = Vector2(PlayerCard.size_px(PlayerCard.Size.MEDIUM))
+		var cx0: float = 16.0
+		var col_scrip: float = cx0 + card_px.x + 26.0
+		var col_kills: float = col_scrip + 120.0
+		var col_caps: float = col_kills + 90.0
+		var w: float = col_caps + 300.0
 		var cap_r: float = 15.0
-		var h: float = 96.0 + rh * float(rows.size())
-		var o: Vector2 = Vector2(roundf((vp.x - w) * 0.5), roundf(vp.y * 0.22))
+		var h: float = 96.0 + 8.0
+		for r0: Dictionary in rows:
+			h += row_h(r0)
+		var o: Vector2 = Vector2(roundf((vp.x - w) * 0.5), roundf(clampf((vp.y - h) * 0.5, 16.0, vp.y * 0.22)))
+		var now_s: float = Time.get_ticks_msec() / 1000.0
 		draw_rect(Rect2(o + Vector2(4, 6), Vector2(w, h)), Color(0, 0, 0, 0.4))
 		draw_rect(Rect2(o, Vector2(w, h)), Color(0.07, 0.055, 0.045, 0.9))
 		draw_rect(Rect2(o, Vector2(w, h)), Color(0.72, 0.55, 0.25, 0.9), false, 2.0)
@@ -429,41 +487,102 @@ class Scoreboard extends Control:
 		if stamp != null:
 			var title: String = "SQUAD LEDGER  ·  ROUND %d" % RoundManager.current_round
 			draw_string(stamp, o + Vector2(24, 40), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, CoopHud.PAPER)
-		var cols: Array = [["PLAYER", 24.0], ["SCRIP", 250.0], ["KILLS", 360.0], ["TONICS", 450.0]]
+		var cols: Array = [["PLAYER", 24.0], ["SCRIP", col_scrip], ["KILLS", col_kills], ["TONICS", col_caps]]
 		if font != null:
 			for c: Array in cols:
 				draw_string(font, o + Vector2(float(c[1]), 74), str(c[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, MenuKit.DIM)
 		draw_line(o + Vector2(16, 84), o + Vector2(w - 16, 84), Color(0.72, 0.55, 0.25, 0.6), 1.0)
+		var y: float = o.y + 92.0
 		for i: int in rows.size():
 			var r: Dictionary = rows[i]
-			var y: float = o.y + 92.0 + rh * float(i)
+			var rh: float = row_h(r)
 			var mid: float = y + rh * 0.5
+			var pid: int = int(r.get("pid", 0))
+			var carded: bool = rh > 44.0
 			if bool(r.get("you", false)):
 				draw_rect(Rect2(o.x + 8, y + 2, w - 16, rh - 4), Color(0.95, 0.86, 0.55, 0.08))
 			var st: String = str(r["state"])
 			var out: bool = st == "out" or st == "cold"
 			var col: Color = (r["color"] as Color).lightened(0.2) if not out else CoopHud.OUT_COL
 			var base: float = mid + float(fs) * 0.34
+			if carded:
+				var tex: Texture2D = PlayerCard.texture_at(Net.identity(pid), str(r["name"]), PlayerCard.Size.MEDIUM, now_s)
+				var cr: Rect2 = Rect2(Vector2(o.x + cx0, y + CardToast.PAD * 0.5), card_px)
+				draw_texture_rect(tex, cr, false, Color(1, 1, 1, 1) if not out else Color(0.55, 0.55, 0.55, 1))
+				draw_rect(Rect2(cr.position - Vector2(3, 0), Vector2(3, cr.size.y)), col)   # their squad colour
+				if bool(r.get("you", false)) and font != null:
+					draw_string(font, Vector2(col_scrip + o.x, y + rh - 10.0), "(you)", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, MenuKit.DIM)
 			if font != null:
-				var nm: String = CoopHud.fit_name(font, str(r["name"]), fs, 216.0, "  (you)" if bool(r.get("you", false)) else "")
-				draw_string(font, Vector2(o.x + 24, base), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+				if not carded:
+					var nm: String = CoopHud.fit_name(font, str(r["name"]), fs, col_scrip - 40.0, "  (you)" if bool(r.get("you", false)) else "")
+					draw_string(font, Vector2(o.x + 24, base), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 				var sw: String = CoopHud.state_text(r)
 				if sw != "":
-					draw_string(font, Vector2(o.x + 24, base + 15), sw, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, CoopHud.state_color(r))
+					var sx: float = o.x + (col_scrip if carded else 24.0)
+					draw_string(font, Vector2(sx, base + (24.0 if carded else 15.0)), sw, HORIZONTAL_ALIGNMENT_LEFT, -1, 12 if not carded else 14, CoopHud.state_color(r))
 				var scrip: int = int(r.get("scrip", -1))
-				draw_string(font, Vector2(o.x + 250, base), ("ǂ%d" % scrip) if scrip >= 0 else "—", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, CoopHud.SCRIP_COL)
+				draw_string(font, Vector2(o.x + col_scrip, base), ("ǂ%d" % scrip) if scrip >= 0 else "—", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, CoopHud.SCRIP_COL)
 				var kills: int = int(r.get("kills", -1))
-				draw_string(font, Vector2(o.x + 360, base), str(kills) if kills >= 0 else "—", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, CoopHud.PAPER)
-			var x: float = o.x + 450.0 + cap_r
+				draw_string(font, Vector2(o.x + col_kills, base), str(kills) if kills >= 0 else "—", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, CoopHud.PAPER)
+			var x: float = o.x + col_caps + cap_r
 			for cap: Array in r["caps"]:
 				PerkCap.draw_cap(self, Vector2(x, mid), cap_r, cap[0], bool(cap[2]), stamp, 1.0, int(cap[1]))
 				x += cap_r * 2.0 + 5.0
 			if i < rows.size() - 1:
 				draw_line(Vector2(o.x + 16, y + rh), Vector2(o.x + w - 16, y + rh), Color(0.72, 0.55, 0.25, 0.18), 1.0)
+			y += rh
 		if font != null:
 			var hint: String = "hold [%s]" % Interactable.prompt_key(&"ui_scoreboard")
 			draw_string(font, o + Vector2(w - 24 - font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, 40), hint,
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 12, MenuKit.DIM)
+
+
+## T-301: "X went down" / "X revived you" with the player's mini card (small), top centre under the round, for
+## SHOW_S seconds (a newer one replaces it). Draws the cached card texture; nothing is composed per frame.
+class CardToast extends Control:
+	const SHOW_S: float = 2.6
+	const PAD: float = 4.0
+	var font: Font
+	var pid: int = 0
+	var line: String = ""
+	var color: Color = Color.WHITE
+	var _t: float = 0.0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_process(false)
+
+	func show_card(p: int, text: String, col: Color) -> void:
+		pid = p
+		line = text
+		color = col
+		_t = SHOW_S
+		set_process(true)
+		queue_redraw()
+
+	func showing() -> bool:
+		return _t > 0.0
+
+	func _process(delta: float) -> void:
+		_t -= delta
+		if _t <= 0.0:
+			set_process(false)
+		queue_redraw()
+
+	func _draw() -> void:
+		if _t <= 0.0 or pid == 0:
+			return
+		var vp: Vector2 = get_viewport_rect().size
+		var sz: Vector2 = Vector2(PlayerCard.size_px(PlayerCard.Size.SMALL))
+		var a: float = clampf(_t / 0.3, 0.0, 1.0) * clampf((SHOW_S - _t) / 0.15 + 0.2, 0.0, 1.0)
+		var pos: Vector2 = Vector2(roundf((vp.x - sz.x) * 0.5), roundf(vp.y * 0.16))
+		var tex: Texture2D = PlayerCard.for_pid(pid, PlayerCard.Size.SMALL, Time.get_ticks_msec() / 1000.0)
+		draw_rect(Rect2(pos - Vector2(PAD, PAD + 26), sz + Vector2(PAD * 2, PAD * 2 + 26)), Color(0.05, 0.04, 0.03, 0.78 * a))
+		draw_texture_rect(tex, Rect2(pos, sz), false, Color(1, 1, 1, a))
+		if font != null:
+			var t: String = line.to_upper()
+			var tw: float = font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			draw_string(font, Vector2(pos.x + (sz.x - tw) * 0.5, pos.y - 8), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(color, a))
 
 
 ## Downed-teammate markers drawn over the 3D view.

@@ -307,6 +307,7 @@ func test_lineup_slots_follow_the_roster() -> void:
 	assert_eq(l.slots.size(), 2)
 	assert_eq(l.joins, 2)
 	assert_true((l.slots[1] as Dictionary)["gun"] != null, "the survivor holds their sidearm")
+	assert_not_null(((l.slots[1] as Dictionary)["card"] as Control).get_node_or_null("PlayerCard"), "the Player Card floats above")
 	assert_true(bool((l.slots[1] as Dictionary)["ready"]))
 	assert_true(((l.slots[1] as Dictionary)["tick"] as Control).visible, "ready: a tick on the card")
 	assert_false(((l.slots[2] as Dictionary)["tick"] as Control).visible)
@@ -333,10 +334,10 @@ func test_lineup_places_and_cards() -> void:
 	assert_eq(SquadLineup.outfit_of({}, "peg"), "default")
 	assert_eq(SquadLineup.camo_of({"weapons": {"m1911": {"camo": "gold"}}}, "m1911"), "gold")
 	assert_eq(SquadLineup.camo_of({"weapons": {"m1911": "junk"}}, "m1911"), "")
-	if ResourceLoader.exists(SquadLineup.PLAYER_CARD):
-		assert_not_null(SquadLineup.card_texture(PlayerIdentity.default_identity(), "Devin"), "PlayerCard in the build: its texture")
-	else:
-		assert_null(SquadLineup.card_texture({}, "Devin"), "no PlayerCard yet: the plain card")
+	var tex: Texture2D = SquadLineup.card_texture(PlayerIdentity.default_identity(), "Devin")
+	assert_not_null(tex, "the card above a survivor is PlayerCard's small card")
+	if tex != null:
+		assert_eq(Vector2i(tex.get_size()), PlayerCard.size_px(PlayerCard.Size.SMALL))
 
 
 func test_lineup_reads_net_rows_offline_as_empty() -> void:

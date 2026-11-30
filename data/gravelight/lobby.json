@@ -21,7 +21,7 @@
     "look": [0.0, 1.05, 0.0],
     "turn_in_deg": 9.0,
     "card_above_m": 0.42,
-    "card_px": [176, 66],
+    "card_px": [240, 48],
     "join_s": 0.32,
     "leave_s": 0.22,
     "ready_s": 0.25

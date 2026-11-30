@@ -10,9 +10,8 @@ extends Control
 ## draws while visible) and looks the same on Forward+ and Compatibility. Numbers: data/gravelight/lobby.json
 ## "lineup". Everything a slot shows comes from Net (roster, kits, Net.identity, Net.label_name): rows_from_net().
 ## Outfits: section 5 fills `dresser` (Callable(rig: PersonRig, survivor: String, outfit_id: String)); until then
-## every survivor wears their default kit and the outfit id is only read (outfit_of).
+## every survivor wears their default kit and the outfit id is only read (outfit_of). The card is PlayerCard's small size.
 
-const PLAYER_CARD: String = "res://gravelight/ui/player_card.gd"
 const BODY_BOX: Vector3 = Vector3(0.72, 1.86, 0.44)
 const TICK_COLOR: Color = Color(0.55, 0.85, 0.35)
 
@@ -144,21 +143,13 @@ static func slot_x(pid: int, n: int, spacing: float) -> float:
 	return (float(pid) - (float(maxi(1, n)) + 1.0) * 0.5) * spacing
 
 
-## The Player Card for the card above a survivor. Uses PlayerCard (section 2) when that class is in the build;
-## null otherwise (the slot then draws a plain card: name, rank, squad tag from the identity).
+## The Player Card above a survivor: PlayerCard's small card (section 2, cached), the same one the lobby rows show.
+## null only if it couldn't be made (the slot then draws a plain card: name, rank, squad tag from the identity).
 static func card_texture(identity: Dictionary, display_name: String) -> Texture2D:
-	if not ResourceLoader.exists(PLAYER_CARD):
-		return null
-	var sc: GDScript = load(PLAYER_CARD) as GDScript
-	if sc == null:
-		return null
-	for m: Dictionary in sc.get_script_method_list():
-		if str(m.get("name", "")) == "texture" and int(m.get("flags", 0)) & METHOD_FLAG_STATIC:
-			return sc.call("texture", identity, display_name, 0) as Texture2D
-	return null
+	return PlayerCard.texture(identity, display_name, PlayerCard.Size.SMALL)
 
 
-## The plain card's text when PlayerCard isn't there: "[TAG] Name" and "Rank 37  ·  P2".
+## The plain card's text when no card texture could be made: "[TAG] Name" and "Rank 37  ·  Prestige 2".
 static func plain_card_lines(identity: Dictionary, display_name: String) -> PackedStringArray:
 	var tag: String = str(identity.get("tag", ""))
 	var top: String = ("[%s] " % tag if tag != "" else "") + display_name

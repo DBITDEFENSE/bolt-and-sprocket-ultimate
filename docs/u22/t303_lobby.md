@@ -8,9 +8,9 @@ Branch `u22-06-lobby`. Contract: `docs/gravelight/MULTIPLAYER_PROGRESSION.md` §
    (`WeaponModels.build` with the camo from `Net.identity(pid).weapons`), their card floating above (a 2D overlay
    projected from the head's 3D position). Join = step up (scale + rise), leave = step down, Ready = the pistol comes
    up to a two-handed carry and a drawn tick pops onto the card (cheap tweens, instant with Reduce motion). The stage
-   is its own World3D like `MenuModelView` (three lights, no shadows), drawn only while the page shows it. The card
-   adapter `SquadLineup.card_texture()` uses `PlayerCard` (§2) when the class is in the build, else a plain card (name,
-   rank, prestige, squad tag from the identity). Outfits: `outfit_of()` reads the identity's outfit; §5 sets
+   is its own World3D like `MenuModelView` (three lights, no shadows), drawn only while the page shows it. The card is
+   `PlayerCard`'s small card (§2, `SquadLineup.card_texture()`; a plain name / rank / tag card only if no texture
+   could be made). Outfits: `outfit_of()` reads the identity's outfit; §5 sets
    `SquadLineup.dresser` to dress the rig (until then everyone wears their default kit).
 2. **Host settings panel** (room page, host, online): map, bots fill slots, public/private, **Classic Rules** and
    **Easter Egg Mode** for everyone in the match (`Net.apply_lobby_rules()` at the match start, each player's own
@@ -51,8 +51,7 @@ Branch `u22-06-lobby`. Contract: `docs/gravelight/MULTIPLAYER_PROGRESSION.md` §
 ## Stubbed / limits
 - The starting round: the setting, its data key and its hiding work, but no map lists starting rounds, and nothing
   applies one to `RoundManager` yet (that would change round timings; out of scope for an art/lobby section).
-- Outfits on the lineup wait for §5's `SquadLineup.dresser`; the PlayerCard adapter switches itself on when §2 is in
-  the build.
+- Outfits on the lineup wait for §5's `SquadLineup.dresser`.
 - The recent-squad record misses a match that ends by the host leaving or the connection dying (Net has cleared the
   roster by then); game over and leaving yourself are covered.
 - Kick blocks the token, not the person: restarting the game makes a new token (fine among friends).

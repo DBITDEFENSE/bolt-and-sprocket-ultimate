@@ -258,7 +258,14 @@ func _build_browse() -> void:
 		if mate:
 			b.add_theme_color_override("font_color", MenuKit.GOLD)
 			b.tooltip_text = "Hosted by someone named like a recent squadmate. Names aren't accounts: it may be someone else."
-		content.add_child(b)
+		var line: HBoxContainer = HBoxContainer.new()   # T-301: the host's Player Card beside the Join button
+		line.add_theme_constant_override("separation", 14)
+		var hc: PlayerCardView = PlayerCardView.new(LobbyService.host_card(r), str(r.get("host_name", "?")), PlayerCard.Size.SMALL)
+		hc.name = "HostCard"
+		line.add_child(hc)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(b)
+		content.add_child(line)
 		shown += 1
 	if shown == 0:
 		content.add_child(MenuKit.para("No open games right now. Host one, or try Quick Match.", 20, MenuKit.PAPER))
@@ -340,20 +347,24 @@ func _build_squad() -> void:
 		var pk: Dictionary = ((r.get("kits", {}) as Dictionary).get(String(Net.character_of(pid)), {}) as Dictionary)
 		if not pk.is_empty():
 			tag += "   " + Muster.pistol_name(str(pk.get("pistol", "m1911")))
+		# T-301: each slot row leads with the player's card (small), read through Net.identity
+		var line: HBoxContainer = HBoxContainer.new()
+		line.name = "Slot%d" % pid
+		line.add_theme_constant_override("separation", 14)
+		var card: PlayerCardView = PlayerCardView.new(Net.identity(pid), Net.label_name(pid), PlayerCard.Size.SMALL)
+		card.name = "Card"
+		line.add_child(card)
 		var lab: Label = MenuKit.label(tag, 24, Net.player_color(pid))
+		lab.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		line.add_child(lab)
 		if Net.is_host() and pid != 1 and not bool(r.get("bot", false)) and not Net.in_match:
-			var line: HBoxContainer = HBoxContainer.new()   # T-303: the host can remove a player (30 s rejoin block)
-			line.name = "Slot%d" % pid
-			line.add_theme_constant_override("separation", 14)
-			lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			line.add_child(lab)
+			lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # T-303: the host can remove a player (30 s rejoin block)
 			var kick: Button = MenuKit.button("Kick", _kick.bind(pid), 18)
 			kick.name = "Kick"
 			kick.tooltip_text = "Remove %s from the lobby (they can't rejoin for %d s)." % [Net.player_name(pid), int(LobbyRules.cfg().get("kick_block_s", 30))]
+			kick.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			line.add_child(kick)
-			content.add_child(line)
-		else:
-			content.add_child(lab)
+		content.add_child(line)
 
 
 func _build_survivor_pick() -> void:

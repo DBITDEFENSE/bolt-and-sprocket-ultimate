@@ -19,6 +19,8 @@ const QUICK_CHAT_MAX: int = 8
 const WEAPONS_MAX: int = 48
 const TALLY_MAX: int = 999999
 const VETERAN_MAX: int = 1000
+## T-301: card.values, the number shown under each stat showcase slot (0 for a slot that isn't a stat).
+const SHOWCASE_VALUE_MAX: int = 9999999
 ## Showcase entries are ids from cards.json "showcase" rows, or a map medal / camo / egg badge / medal id.
 const SHOWCASE_PREFIXES: PackedStringArray = ["stat_", "mapmedal_", "camo_", "egg_", "medal_", "title_"]
 const BOT_CARDS: String = "res://data/gravelight/cosmetics/bot_cards.json"
@@ -38,7 +40,7 @@ static func default_identity() -> Dictionary:
 		outfits[s] = "default"
 	return {"v": VERSION, "tag": "", "rank": 1, "prestige": 0, "veteran": 0,
 		"card": {"bg": Cosmetics.default_of("calling_card"), "emblem": Cosmetics.default_of("emblem"), "title": "",
-			"showcase": ["", "", ""], "favorite": ""},
+			"showcase": ["", "", ""], "values": [0, 0, 0], "favorite": ""},
 		"outfits": outfits, "weapons": {},
 		"gestures": Cosmetics.default_list("gesture", GESTURE_SLOTS),
 		"chalk": Cosmetics.default_of("chalk"),
@@ -59,6 +61,7 @@ static func build_local(p: Variant = null) -> Dictionary:
 	d["card"] = {"bg": str(eq.get("calling_card", "")), "emblem": str(eq.get("emblem", "")), "title": str(card.get("title", "")),
 		"showcase": (card.get("showcase", ["", "", ""]) as Array).duplicate() if card.get("showcase", null) is Array else ["", "", ""],
 		"favorite": str(card.get("favorite", ""))}
+	(d["card"] as Dictionary)["values"] = showcase_values(prof, d["card"]["showcase"])
 	if prof.get("outfits", null) is Dictionary:
 		d["outfits"] = (prof["outfits"] as Dictionary).duplicate()
 	var weapons: Dictionary = {}
@@ -78,6 +81,40 @@ static func build_local(p: Variant = null) -> Dictionary:
 	if prof.get("quick_chat", null) is Array:
 		d["quick_chat"] = (prof["quick_chat"] as Array).duplicate()
 	return d
+
+
+## T-301: the numbers for the stat showcase slots, from a profile ("stat_kills" -> stats.kills; best_round is the
+## best over every map, prestige the prestige). A slot that isn't a stat gets 0.
+static func showcase_values(prof: Dictionary, showcase: Variant) -> Array:
+	var out: Array = [0, 0, 0]
+	if not (showcase is Array):
+		return out
+	var stats: Dictionary = prof.get("stats", {}) if prof.get("stats", {}) is Dictionary else {}
+	for i: int in mini((showcase as Array).size(), SHOWCASE_SLOTS):
+		var id: String = str((showcase as Array)[i])
+		if not id.begins_with("stat_"):
+			continue
+		var key: String = str(Cosmetics.row("showcase", id).get("stat", id.trim_prefix("stat_")))
+		var v: int = 0
+		match key:
+			"best_round":
+				for m: Variant in (prof.get("best_round", {}) as Dictionary).values():
+					v = maxi(v, int(m))
+			"prestige":
+				v = int(prof.get("prestige", 0))
+			_:
+				v = int(stats.get(key, 0))
+		out[i] = clampi(v, 0, SHOWCASE_VALUE_MAX)
+	return out
+
+
+## T-301: the few card fields a lobby row carries (the lobby browser shows the host's card before you join): tag,
+## rank, prestige, veteran and the card block without the showcase. Readers run it through sanitize() like any blob.
+static func lobby_card(identity: Dictionary) -> Dictionary:
+	var c: Dictionary = identity.get("card", {}) if identity.get("card", {}) is Dictionary else {}
+	return {"tag": str(identity.get("tag", "")), "rank": int(identity.get("rank", 1)), "prestige": int(identity.get("prestige", 0)),
+		"veteran": int(identity.get("veteran", 0)), "card": {"bg": str(c.get("bg", "")), "emblem": str(c.get("emblem", "")),
+		"title": str(c.get("title", "")), "favorite": str(c.get("favorite", ""))}}
 
 
 ## A weapon with no chosen camo shows the best one earned (ProfileSave.camo_for), so teammates see it too.
@@ -118,6 +155,9 @@ static func bot_identity(pid: int, survivor: String) -> Dictionary:
 			if pick.has(k):
 				card[k] = str(pick[k])
 		card["favorite"] = survivor
+		for k2: String in ["showcase", "values"]:   # T-301: a bot's card shows a few numbers too
+			if pick.get(k2, null) is Array:
+				card[k2] = (pick[k2] as Array).duplicate()
 		d["tag"] = str(pick.get("tag", ""))
 		d["rank"] = int(pick.get("rank", 1))
 		d["prestige"] = int(pick.get("prestige", 0))
@@ -150,6 +190,11 @@ static func sanitize(raw: Variant) -> Dictionary:
 	for i: int in mini(sc_in.size(), SHOWCASE_SLOTS):
 		sc[i] = str(sc_in[i]) if is_showcase_id(str(sc_in[i])) else ""
 	card["showcase"] = sc
+	var vals: Array = [0, 0, 0]
+	var v_in: Array = card_in.get("values", []) if card_in.get("values", []) is Array else []
+	for j: int in mini(v_in.size(), SHOWCASE_SLOTS):
+		vals[j] = clampi(_int(v_in[j], 0), 0, SHOWCASE_VALUE_MAX) if str(sc[j]).begins_with("stat_") else 0
+	card["values"] = vals
 	var fav: String = str(card_in.get("favorite", ""))
 	card["favorite"] = fav if Cosmetics.SURVIVORS.has(fav) else ""
 	var out_in: Dictionary = src.get("outfits", {}) if src.get("outfits", {}) is Dictionary else {}

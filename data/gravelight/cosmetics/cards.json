@@ -1,11 +1,1071 @@
 {
-  "_doc": "UPDATE 22 section 2 (T-297, docs/gravelight/MULTIPLAYER_PROGRESSION.md): Player Card parts. calling_card and emblem rows add to the pre-UPDATE 22 ones in progression.json (folded in by Cosmetics); title and showcase are new. A row: id, name, optional unlock {rank|prestige|veteran|challenge|sealed|medal|mastery|deployment|token: value}, optional animated, optional art keys for PlayerCard. Section 2 grows this table.",
-  "calling_card": [],
+  "_doc": "UPDATE 22 section 2 (T-297, T-301; docs/gravelight/MULTIPLAYER_PROGRESSION.md, docs/u22/t301_player_card.md): Player Card parts. calling_card and emblem rows add to the pre-UPDATE 22 ones in progression.json (folded in by Cosmetics); title and showcase are new. A row: id, name, unlock {rank|prestige|veteran|challenge|egg|exfil|best_round|stat|dossier|weapon_kills|sealed|medal|free: value} (CardUnlocks evaluates it and says it in plain words), optional free, optional anim (animated background), art (the spec tools/gen_card_art.py draws: assets/ours/cards/bg/<id>.jpg, an 8-frame strip <id>_anim.jpg for animated ones; emblems assets/ours/cards/emblem/<id>.png). legacy_art / legacy_emblem_art: the art for the pre-UPDATE 22 ids. layout: PlayerCard's unit layout (1000 x 200). badge: rank badge colours per prestige and the Veteran tiers. eggs / maps: plain names for unlock rules.",
+  "calling_card": [
+    {
+      "id": "card_inn_lamplight",
+      "name": "Lamplight at the Crossroads",
+      "unlock": {
+        "best_round": {
+          "map": "map00_crossroads",
+          "round": 15
+        }
+      },
+      "art": {
+        "scene": "skyline",
+        "sky": [
+          "#0a0f1e",
+          "#33405e"
+        ],
+        "ground": "inn",
+        "moon": [
+          0.78,
+          0.28
+        ],
+        "fx": [
+          "snow_still",
+          "grain"
+        ]
+      }
+    },
+    {
+      "id": "card_inn_taproom",
+      "name": "Taproom Fire",
+      "unlock": {
+        "rank": 12
+      },
+      "anim": "embers",
+      "art": {
+        "scene": "object",
+        "sky": [
+          "#1a0a04",
+          "#5a2a0e"
+        ],
+        "shape": "hearth",
+        "ink": "#ffb35a",
+        "fx": [
+          "embers",
+          "grain"
+        ],
+        "anim": "embers"
+      }
+    },
+    {
+      "id": "card_inn_radio",
+      "name": "Midnight Broadcast",
+      "unlock": {
+        "egg": "map00_radio"
+      },
+      "art": {
+        "scene": "object",
+        "sky": [
+          "#0b0d12",
+          "#28324a"
+        ],
+        "shape": "radio",
+        "ink": "#d9c38a",
+        "fx": [
+          "waves_radio",
+          "grain"
+        ]
+      }
+    },
+    {
+      "id": "card_inn_great_doors",
+      "name": "The Great Doors",
+      "unlock": {
+        "exfil": "map00_crossroads"
+      },
+      "art": {
+        "scene": "skyline",
+        "sky": [
+          "#1b1f2c",
+          "#c98a4e"
+        ],
+        "ground": "inn_doors",
+        "sun": [
+          0.55,
+          0.8
+        ],
+        "fx": [
+          "rays",
+          "grain"
+        ]
+      }
+    },
+    {
+      "id": "card_kb_headframe",
+      "name": "Kaltenbrunn Headframe",
+      "unlock": {
+        "best_round": {
+          "map": "map01_kaltenbrunn",
+          "round": 15
+        }
+      },
+      "art": {
+        "scene": "skyline",
+        "sky": [
+          "#0c0c14",
+          "#3c3550"
+        ],
+        "ground": "mine",
+        "moon": [
+          0.3,
+          0.25
+        ],
+        "fx": [
+          "fog",
+          "grain"
+        ]
+      }
+    },
+    {
+      "id": "card_kb_requiem",
+      "name": "Requiem",
+      "unlock": {
+        "egg": "map01_requiem"
+      },
+      "anim": "glow_pulse",
+      "art": {
+        "scene": "object",
+        "sky": [
+          "#06060c",
+          "#1c2340"
+        ],
+        "shape": "bell",
+        "ink": "#a8c4ff",
+        "fx": [
+          "glow_pulse",
+          "grain"
+        ],
+        "anim": "glow_pulse"
+      }
+    },
+    {
+      "id": "card_kb_song",
+      "name": "The Miners' Song",
+      "unlock": {
+        "egg": "map01_song"
+      },
+      "art": {
+        "scene": "object",
+        "sky": [
+          "#0e0b08",
+          "#3a2c1c"
+        ],
+        "shape": "lamp",
+        "ink": "#ffd27a",
+        "fx": [
+          "rays_soft",
+          "grain"
+        ]
+      }
+    },
+    {
+      "id": "card_kb_pylon",
+      "name": "Pylon Storm",
+      "unlock": {
+        "rank": 22
+      },
+      "anim": "lightning",
+      "art": {
+        "scene": "skyline",
+        "sky": [
+          "#05060c",
+          "#232a44"
+        ],
+        "ground": "pylon",
+        "fx": [
+          "lightning",
+          "rain",
+          "grain"
+        ],
+        "anim": "lightning"
+      }
+    },
+    {
+      "id": "card_kb_waschkaue",
+      "name": "Waschkaue Hooks",
+      "unlock": {
+        "stat": {
+          "key": "doors",
+          "min": 100
+        }
+      },
+      "art": {
+        "scene": "pattern",
+        "sky": [
+          "#14120f",
+          "#2e2a24"
+        ],
+        "kind": "hooks",
+        "ink": "#8e8270"
+      }
+    },
+    {
+      "id": "card_th_harbour",
+      "name": "Totenhafen at Low Tide",
+      "unlock": {
+        "best_round": {
+          "map": "map02_totenhafen",
+          "round": 15
+        }
+      },
+      "art": {
+        "scene": "skyline",
+        "sky": [
+          "#0a1016",
+          "#3a5160"
+        ],
+        "ground": "harbour",
+        "moon": [
+          0.7,
+          0.3
+        ],
+        "fx": [
+          "fog",
+          "grain"
+        ]
+      }
+    },
+    {
+      "id": "card_th_spring_flood",
+      "name": "Spring Flood",
+      "unlock": {
+        "best_round": {
+          "map": "map02_totenhafen",
+          "round": 25
+        }
+      },
+      "anim": "waves",
+      "art": {
+        "scene": "skyline",
+        "sky": [
+          "#060a10",
+          "#1e3242"
+        ],
+        "ground": "flood",
+        "fx": [
+          "waves",
+          "rain",
+          "grain"
+        ],
+        "anim": "waves"
+      }
+    },
+    {
+      "id": "card_th_letzte_fahrt",
+      "name": "Letzte Fahrt",
+      "unlock": {
+        "egg": "map02_letzte_fahrt"
+      },
+      "art": {
+        "scene": "skyline",
+        "sky": [
+          "#0a0e14",
+          "#4a5e6a"
+        ],
+        "ground": "uboat",
+        "moon": [
+          0.2,
+          0.3
+        ],
+        "fx": [
+          "fog",
+          "grain"
+        ]
+      }
+    },
+    {
+      "id": "card_th_searchlight",
+      "name": "Harbour Searchlight",
+      "unlock": {
+        "prestige": 1
+      },
+      "anim": "searchlight",
+      "art": {
+        "scene": "skyline",
+        "sky": [
+          "#04060a",
+          "#18222e"
+        ],
+        "ground": "harbour",
+        "fx": [
+          "searchlight",
+          "grain"
+        ],
+        "anim": "searchlight"
+      }
+    },
+    {
+      "id": "card_wt_furnace",
+      "name": "Thalbach Furnace",
+      "unlock": {
+        "best_round": {
+          "map": "map04a_thalbach",
+          "round": 15
+        }
+      },
+      "anim": "embers",
+      "art": {
+        "scene": "skyline",
+        "sky": [
+          "#120604",
+          "#6a2a10"
+        ],
+        "ground": "factory",
+        "fx": [
+          "embers",
+          "grain"
+        ],
+        "anim": "embers"
+      }
+    },
+    {
+      "id": "card_wt_notice",
+      "name": "Notice Given",
+      "unlock": {
+        "egg": "map04_kuendigung"
+      },
+      "art": {
+        "scene": "paper",
+        "sky": [
+          "#d9cfb4",
+          "#b9a985"
+        ],
+        "stamp": "#8a1a14",
+        "lines": true
+      }
+    },
+    {
+      "id": "card_kr_wing",
+      "name": "Wing Walk",
+      "unlock": {
+        "best_round": {
+          "map": "map04b_kranich",
+          "round": 10
+        }
+      },
+      "art": {
+        "scene": "skyline",
+        "sky": [
+          "#24324a",
+          "#8fa2b8"
+        ],
+        "ground": "wing",
+        "fx": [
+          "clouds",
+          "grain"
+        ]
+      }
+    },
+    {
+      "id": "card_kr_clouds",
+      "name": "Above the Clouds",
+      "unlock": {
+        "prestige": 3
+      },
+      "anim": "clouds_drift",
+      "art": {
+        "scene": "skyline",
+        "sky": [
+          "#101a30",
+          "#6a7ea0"
+        ],
+        "ground": "clouds",
+        "moon": [
+          0.82,
+          0.3
+        ],
+        "fx": [
+          "clouds_drift",
+          "grain"
+        ],
+        "anim": "clouds_drift"
+      }
+    },
+    {
+      "id": "card_gl_radar",
+      "name": "Range Radar",
+      "unlock": {
+        "best_round": {
+          "map": "map04c_groomlake",
+          "round": 15
+        }
+      },
+      "anim": "radar",
+      "art": {
+        "scene": "object",
+        "sky": [
+          "#030805",
+          "#0e2414"
+        ],
+        "shape": "radar",
+        "ink": "#5aff8a",
+        "fx": [
+          "radar",
+          "grain"
+        ],
+        "anim": "radar"
+      }
+    },
+    {
+      "id": "card_gl_cage",
+      "name": "The Cage",
+      "unlock": {
+        "egg": "map04c_cage"
+      },
+      "art": {
+        "scene": "skyline",
+        "sky": [
+          "#1a1008",
+          "#a0582a"
+        ],
+        "ground": "desert",
+        "sun": [
+          0.5,
+          0.72
+        ],
+        "fx": [
+          "heat",
+          "grain"
+        ]
+      }
+    },
+    {
+      "id": "card_md_earthrise",
+      "name": "Earthrise",
+      "unlock": {
+        "best_round": {
+          "map": "map04d_mondlicht",
+          "round": 10
+        }
+      },
+      "art": {
+        "scene": "skyline",
+        "sky": [
+          "#000000",
+          "#0c0c16"
+        ],
+        "ground": "moon",
+        "earth": [
+          0.7,
+          0.32
+        ],
+        "fx": [
+          "stars",
+          "grain"
+        ]
+      }
+    },
+    {
+      "id": "card_md_smile",
+      "name": "The Smile",
+      "unlock": {
+        "egg": "map04d_smile"
+      },
+      "art": {
+        "scene": "skyline",
+        "sky": [
+          "#000000",
+          "#10101a"
+        ],
+        "ground": "moon",
+        "moon": [
+          0.5,
+          0.3
+        ],
+        "fx": [
+          "stars",
+          "grain"
+        ]
+      }
+    },
+    {
+      "id": "card_ff_night_flight",
+      "name": "Fernflug",
+      "unlock": {
+        "prestige": 5
+      },
+      "anim": "star_streaks",
+      "art": {
+        "scene": "skyline",
+        "sky": [
+          "#000006",
+          "#0c1430"
+        ],
+        "ground": "hangar",
+        "fx": [
+          "star_streaks",
+          "grain"
+        ],
+        "anim": "star_streaks"
+      }
+    },
+    {
+      "id": "card_sv_dutch",
+      "name": "Ranger's Watch",
+      "unlock": {
+        "dossier": {
+          "survivor": "dutch",
+          "level": 5
+        }
+      },
+      "art": {
+        "scene": "pattern",
+        "sky": [
+          "#1c2214",
+          "#3c4628"
+        ],
+        "kind": "chevrons",
+        "ink": "#9aa060"
+      }
+    },
+    {
+      "id": "card_sv_peg",
+      "name": "Mission Map",
+      "unlock": {
+        "dossier": {
+          "survivor": "peg",
+          "level": 5
+        }
+      },
+      "art": {
+        "scene": "paper",
+        "sky": [
+          "#cfc4a4",
+          "#a89a74"
+        ],
+        "map": true,
+        "stamp": "#24406a"
+      }
+    },
+    {
+      "id": "card_sv_deacon",
+      "name": "Motor Pool",
+      "unlock": {
+        "dossier": {
+          "survivor": "deacon",
+          "level": 5
+        }
+      },
+      "art": {
+        "scene": "object",
+        "sky": [
+          "#121212",
+          "#3a3a32"
+        ],
+        "shape": "gear",
+        "ink": "#c8a050",
+        "fx": [
+          "grain"
+        ]
+      }
+    },
+    {
+      "id": "card_sv_wren",
+      "name": "Sniper's Nest",
+      "unlock": {
+        "dossier": {
+          "survivor": "wren",
+          "level": 5
+        }
+      },
+      "art": {
+        "scene": "skyline",
+        "sky": [
+          "#d6dde4",
+          "#8a98a6"
+        ],
+        "ground": "forest_snow",
+        "fx": [
+          "snow_still",
+          "grain"
+        ]
+      }
+    },
+    {
+      "id": "card_ww_ashlight",
+      "name": "Ashlight",
+      "unlock": {
+        "weapon_kills": {
+          "weapon": "ashlight",
+          "kills": 250
+        }
+      },
+      "art": {
+        "scene": "object",
+        "sky": [
+          "#0a0806",
+          "#2c1c10"
+        ],
+        "shape": "torch",
+        "ink": "#ffcf8a",
+        "fx": [
+          "rays_soft",
+          "grain"
+        ]
+      }
+    },
+    {
+      "id": "card_ww_totenglocke",
+      "name": "Totenglocke",
+      "unlock": {
+        "weapon_kills": {
+          "weapon": "totenglocke",
+          "kills": 250
+        }
+      },
+      "anim": "glow_pulse",
+      "art": {
+        "scene": "object",
+        "sky": [
+          "#0c0606",
+          "#3a1414"
+        ],
+        "shape": "bell",
+        "ink": "#ff6a4a",
+        "fx": [
+          "glow_pulse",
+          "grain"
+        ],
+        "anim": "glow_pulse"
+      }
+    },
+    {
+      "id": "card_ww_lodestone",
+      "name": "Lodestone",
+      "unlock": {
+        "weapon_kills": {
+          "weapon": "lodestone",
+          "kills": 250
+        }
+      },
+      "art": {
+        "scene": "object",
+        "sky": [
+          "#08080e",
+          "#22223c"
+        ],
+        "shape": "magnet",
+        "ink": "#b0b8ff",
+        "fx": [
+          "field_lines",
+          "grain"
+        ]
+      }
+    },
+    {
+      "id": "card_ww_undertow",
+      "name": "Undertow",
+      "unlock": {
+        "weapon_kills": {
+          "weapon": "undertow",
+          "kills": 250
+        }
+      },
+      "art": {
+        "scene": "object",
+        "sky": [
+          "#020a10",
+          "#0c3044"
+        ],
+        "shape": "wave",
+        "ink": "#6ad0ff",
+        "fx": [
+          "grain"
+        ]
+      }
+    },
+    {
+      "id": "card_ww_elmsfeuer",
+      "name": "Sankt-Elmsfeuer",
+      "unlock": {
+        "weapon_kills": {
+          "weapon": "elmsfeuer",
+          "kills": 250
+        }
+      },
+      "anim": "flicker",
+      "art": {
+        "scene": "object",
+        "sky": [
+          "#04040c",
+          "#141a3a"
+        ],
+        "shape": "flame",
+        "ink": "#8ab4ff",
+        "fx": [
+          "flicker",
+          "grain"
+        ],
+        "anim": "flicker"
+      }
+    },
+    {
+      "id": "card_vet_stripes",
+      "name": "Service Stripes",
+      "unlock": {
+        "veteran": 100
+      },
+      "art": {
+        "scene": "pattern",
+        "sky": [
+          "#1a1408",
+          "#3e2e12"
+        ],
+        "kind": "stripes",
+        "ink": "#d4a84a"
+      }
+    },
+    {
+      "id": "card_p10_gold_ledger",
+      "name": "The Gold Ledger",
+      "unlock": {
+        "prestige": 10
+      },
+      "art": {
+        "scene": "paper",
+        "sky": [
+          "#e8d48a",
+          "#a8862e"
+        ],
+        "lines": true,
+        "stamp": "#6a4a08"
+      }
+    }
+  ],
   "emblem": [
     {
       "id": "emblem_dog_tag",
       "name": "Dog Tag",
-      "free": true
+      "free": true,
+      "art": {
+        "badge": "circle",
+        "fill": "#202224",
+        "rim": "#9aa0a6",
+        "icon": "dogtag",
+        "ink": "#d8dce0"
+      }
+    },
+    {
+      "id": "emblem_inn_tankard",
+      "name": "Crossroads Tankard",
+      "unlock": {
+        "best_round": {
+          "map": "map00_crossroads",
+          "round": 10
+        }
+      },
+      "art": {
+        "badge": "shield",
+        "fill": "#3a2414",
+        "rim": "#c8964a",
+        "icon": "tankard",
+        "ink": "#f0d090"
+      }
+    },
+    {
+      "id": "emblem_headframe",
+      "name": "Headframe",
+      "unlock": {
+        "best_round": {
+          "map": "map01_kaltenbrunn",
+          "round": 10
+        }
+      },
+      "art": {
+        "badge": "circle",
+        "fill": "#1c1c24",
+        "rim": "#8a8aa0",
+        "icon": "headframe",
+        "ink": "#d0d0e0"
+      }
+    },
+    {
+      "id": "emblem_anchor",
+      "name": "Harbour Anchor",
+      "unlock": {
+        "best_round": {
+          "map": "map02_totenhafen",
+          "round": 10
+        }
+      },
+      "art": {
+        "badge": "circle",
+        "fill": "#0e2230",
+        "rim": "#7aa0b8",
+        "icon": "anchor",
+        "ink": "#d8e8f0"
+      }
+    },
+    {
+      "id": "emblem_furnace_gear",
+      "name": "Furnace Gear",
+      "unlock": {
+        "best_round": {
+          "map": "map04a_thalbach",
+          "round": 10
+        }
+      },
+      "art": {
+        "badge": "diamond",
+        "fill": "#2a1008",
+        "rim": "#d0662a",
+        "icon": "gear",
+        "ink": "#ffc890"
+      }
+    },
+    {
+      "id": "emblem_crane_wing",
+      "name": "Crane's Wing",
+      "unlock": {
+        "best_round": {
+          "map": "map04b_kranich",
+          "round": 5
+        }
+      },
+      "art": {
+        "badge": "shield",
+        "fill": "#1a2438",
+        "rim": "#a0b4d0",
+        "icon": "wing",
+        "ink": "#e8f0ff"
+      }
+    },
+    {
+      "id": "emblem_radar_dish",
+      "name": "Radar Dish",
+      "unlock": {
+        "best_round": {
+          "map": "map04c_groomlake",
+          "round": 10
+        }
+      },
+      "art": {
+        "badge": "circle",
+        "fill": "#06140a",
+        "rim": "#4ac06a",
+        "icon": "dish",
+        "ink": "#a0ffb8"
+      }
+    },
+    {
+      "id": "emblem_crescent",
+      "name": "Crescent",
+      "unlock": {
+        "best_round": {
+          "map": "map04d_mondlicht",
+          "round": 5
+        }
+      },
+      "art": {
+        "badge": "circle",
+        "fill": "#05050c",
+        "rim": "#b0b0c8",
+        "icon": "crescent",
+        "ink": "#f0f0ff"
+      }
+    },
+    {
+      "id": "emblem_death_bell",
+      "name": "The Bell",
+      "unlock": {
+        "weapon_kills": {
+          "weapon": "totenglocke",
+          "kills": 100
+        }
+      },
+      "art": {
+        "badge": "shield",
+        "fill": "#2a0808",
+        "rim": "#c04a3a",
+        "icon": "bell",
+        "ink": "#ffb0a0"
+      }
+    },
+    {
+      "id": "emblem_torch",
+      "name": "Ashlight Torch",
+      "unlock": {
+        "weapon_kills": {
+          "weapon": "ashlight",
+          "kills": 100
+        }
+      },
+      "art": {
+        "badge": "diamond",
+        "fill": "#20140a",
+        "rim": "#d0a060",
+        "icon": "torch",
+        "ink": "#ffe0a0"
+      }
+    },
+    {
+      "id": "emblem_magnet",
+      "name": "Lodestone",
+      "unlock": {
+        "weapon_kills": {
+          "weapon": "lodestone",
+          "kills": 100
+        }
+      },
+      "art": {
+        "badge": "circle",
+        "fill": "#10102a",
+        "rim": "#8a90e0",
+        "icon": "magnet",
+        "ink": "#d0d4ff"
+      }
+    },
+    {
+      "id": "emblem_wave",
+      "name": "Undertow",
+      "unlock": {
+        "weapon_kills": {
+          "weapon": "undertow",
+          "kills": 100
+        }
+      },
+      "art": {
+        "badge": "circle",
+        "fill": "#041a26",
+        "rim": "#4ab0e0",
+        "icon": "wave",
+        "ink": "#b0e8ff"
+      }
+    },
+    {
+      "id": "emblem_flame",
+      "name": "St. Elmo's Flame",
+      "unlock": {
+        "weapon_kills": {
+          "weapon": "elmsfeuer",
+          "kills": 100
+        }
+      },
+      "art": {
+        "badge": "diamond",
+        "fill": "#0a0a20",
+        "rim": "#6a8ae0",
+        "icon": "flame",
+        "ink": "#c0d4ff"
+      }
+    },
+    {
+      "id": "emblem_ranger_chevrons",
+      "name": "Ranger Chevrons",
+      "unlock": {
+        "dossier": {
+          "survivor": "dutch",
+          "level": 3
+        }
+      },
+      "art": {
+        "badge": "shield",
+        "fill": "#1e2414",
+        "rim": "#9aa060",
+        "icon": "chevrons",
+        "ink": "#e0e4b0"
+      }
+    },
+    {
+      "id": "emblem_parachute",
+      "name": "Night Drop",
+      "unlock": {
+        "dossier": {
+          "survivor": "peg",
+          "level": 3
+        }
+      },
+      "art": {
+        "badge": "circle",
+        "fill": "#141a24",
+        "rim": "#8a9ab0",
+        "icon": "parachute",
+        "ink": "#e0e8f0"
+      }
+    },
+    {
+      "id": "emblem_wrench",
+      "name": "Mechanic's Wrench",
+      "unlock": {
+        "dossier": {
+          "survivor": "deacon",
+          "level": 3
+        }
+      },
+      "art": {
+        "badge": "shield",
+        "fill": "#1a1a1a",
+        "rim": "#c8a050",
+        "icon": "wrench",
+        "ink": "#f0e0b0"
+      }
+    },
+    {
+      "id": "emblem_crosshair",
+      "name": "Sniper's Mark",
+      "unlock": {
+        "dossier": {
+          "survivor": "wren",
+          "level": 3
+        }
+      },
+      "art": {
+        "badge": "circle",
+        "fill": "#202428",
+        "rim": "#d0d4d8",
+        "icon": "crosshair",
+        "ink": "#ffffff"
+      }
+    },
+    {
+      "id": "emblem_lantern",
+      "name": "Salt Lantern",
+      "unlock": {
+        "stat": {
+          "key": "rounds",
+          "min": 250
+        }
+      },
+      "art": {
+        "badge": "diamond",
+        "fill": "#14161c",
+        "rim": "#c8d0e0",
+        "icon": "lantern",
+        "ink": "#fff4d0"
+      }
+    },
+    {
+      "id": "emblem_skull_roses",
+      "name": "Remembrance",
+      "unlock": {
+        "stat": {
+          "key": "revives",
+          "min": 100
+        }
+      },
+      "art": {
+        "badge": "circle",
+        "fill": "#200a0a",
+        "rim": "#b04040",
+        "icon": "poppy",
+        "ink": "#ff8a7a"
+      }
+    },
+    {
+      "id": "emblem_veteran_star",
+      "name": "Veteran's Star",
+      "unlock": {
+        "veteran": 25
+      },
+      "art": {
+        "badge": "shield",
+        "fill": "#2a2008",
+        "rim": "#e0c050",
+        "icon": "star",
+        "ink": "#fff0a0"
+      }
     }
   ],
   "title": [
@@ -13,42 +1073,1187 @@
       "id": "title_recruit",
       "name": "Recruit",
       "free": true
+    },
+    {
+      "id": "title_survivor",
+      "name": "Survivor",
+      "free": true
+    },
+    {
+      "id": "title_private",
+      "name": "Private",
+      "unlock": {
+        "rank": 5
+      }
+    },
+    {
+      "id": "title_corporal",
+      "name": "Corporal",
+      "unlock": {
+        "rank": 10
+      }
+    },
+    {
+      "id": "title_sergeant",
+      "name": "Sergeant",
+      "unlock": {
+        "rank": 20
+      }
+    },
+    {
+      "id": "title_staff_sergeant",
+      "name": "Staff Sergeant",
+      "unlock": {
+        "rank": 30
+      }
+    },
+    {
+      "id": "title_lieutenant",
+      "name": "Lieutenant",
+      "unlock": {
+        "rank": 40
+      }
+    },
+    {
+      "id": "title_captain",
+      "name": "Captain",
+      "unlock": {
+        "rank": 50
+      }
+    },
+    {
+      "id": "title_major",
+      "name": "Major",
+      "unlock": {
+        "rank": 60
+      }
+    },
+    {
+      "id": "title_commended",
+      "name": "Commended",
+      "unlock": {
+        "prestige": 1
+      }
+    },
+    {
+      "id": "title_twice_commended",
+      "name": "Twice Commended",
+      "unlock": {
+        "prestige": 2
+      }
+    },
+    {
+      "id": "title_old_guard",
+      "name": "Old Guard",
+      "unlock": {
+        "prestige": 5
+      }
+    },
+    {
+      "id": "title_iron_ledger",
+      "name": "Iron Ledger",
+      "unlock": {
+        "prestige": 10
+      }
+    },
+    {
+      "id": "title_lifer",
+      "name": "Lifer",
+      "unlock": {
+        "veteran": 25
+      }
+    },
+    {
+      "id": "title_grey_ghost",
+      "name": "Grey Ghost",
+      "unlock": {
+        "veteran": 500
+      }
+    },
+    {
+      "id": "title_night_shift",
+      "name": "Night Shift",
+      "unlock": {
+        "stat": {
+          "key": "rounds",
+          "min": 500
+        }
+      }
+    },
+    {
+      "id": "title_last_orders",
+      "name": "Last Orders",
+      "unlock": {
+        "challenge": "m0_round10"
+      }
+    },
+    {
+      "id": "title_closing_time",
+      "name": "Closing Time",
+      "unlock": {
+        "challenge": "m0_knife"
+      }
+    },
+    {
+      "id": "title_teetotaller",
+      "name": "Teetotaller",
+      "unlock": {
+        "challenge": "m1_noperk"
+      }
+    },
+    {
+      "id": "title_quartermaster",
+      "name": "Quartermaster",
+      "unlock": {
+        "challenge": "any_powerups"
+      }
+    },
+    {
+      "id": "title_sapper",
+      "name": "Sapper",
+      "unlock": {
+        "challenge": "any_boom"
+      }
+    },
+    {
+      "id": "title_first_aider",
+      "name": "First Aider",
+      "unlock": {
+        "stat": {
+          "key": "revives",
+          "min": 50
+        }
+      }
+    },
+    {
+      "id": "title_guardian_angel",
+      "name": "Guardian Angel",
+      "unlock": {
+        "stat": {
+          "key": "revives",
+          "min": 250
+        }
+      }
+    },
+    {
+      "id": "title_marksman",
+      "name": "Marksman",
+      "unlock": {
+        "stat": {
+          "key": "headshots",
+          "min": 1000
+        }
+      }
+    },
+    {
+      "id": "title_dead_eye",
+      "name": "Dead Eye",
+      "unlock": {
+        "stat": {
+          "key": "headshots",
+          "min": 5000
+        }
+      }
+    },
+    {
+      "id": "title_carpenter",
+      "name": "Carpenter",
+      "unlock": {
+        "stat": {
+          "key": "boards",
+          "min": 500
+        }
+      }
+    },
+    {
+      "id": "title_doorman",
+      "name": "Doorman",
+      "unlock": {
+        "stat": {
+          "key": "doors",
+          "min": 200
+        }
+      }
+    },
+    {
+      "id": "title_body_count",
+      "name": "Body Count",
+      "unlock": {
+        "stat": {
+          "key": "kills",
+          "min": 1000
+        }
+      }
+    },
+    {
+      "id": "title_thousand_yard",
+      "name": "Thousand-Yard Stare",
+      "unlock": {
+        "stat": {
+          "key": "kills",
+          "min": 10000
+        }
+      }
+    },
+    {
+      "id": "title_radio_ham",
+      "name": "Radio Ham",
+      "unlock": {
+        "egg": "map00_radio"
+      }
+    },
+    {
+      "id": "title_requiem",
+      "name": "Requiem Singer",
+      "unlock": {
+        "egg": "map01_requiem"
+      }
+    },
+    {
+      "id": "title_choir",
+      "name": "Choir of the Pit",
+      "unlock": {
+        "egg": "map01_song"
+      }
+    },
+    {
+      "id": "title_last_voyage",
+      "name": "Last Voyage",
+      "unlock": {
+        "egg": "map02_letzte_fahrt"
+      }
+    },
+    {
+      "id": "title_notice_given",
+      "name": "Notice Given",
+      "unlock": {
+        "egg": "map04_kuendigung"
+      }
+    },
+    {
+      "id": "title_crew_chief",
+      "name": "Crew Chief",
+      "unlock": {
+        "egg": "map04b_crew_tags"
+      }
+    },
+    {
+      "id": "title_cage_breaker",
+      "name": "Cage Breaker",
+      "unlock": {
+        "egg": "map04c_cage"
+      }
+    },
+    {
+      "id": "title_moonstruck",
+      "name": "Moonstruck",
+      "unlock": {
+        "egg": "map04d_smile"
+      }
+    },
+    {
+      "id": "title_innkeeper",
+      "name": "Innkeeper",
+      "unlock": {
+        "best_round": {
+          "map": "map00_crossroads",
+          "round": 30
+        }
+      }
+    },
+    {
+      "id": "title_deep_shift",
+      "name": "Deep Shift",
+      "unlock": {
+        "best_round": {
+          "map": "map01_kaltenbrunn",
+          "round": 30
+        }
+      }
+    },
+    {
+      "id": "title_harbour_master",
+      "name": "Harbour Master",
+      "unlock": {
+        "best_round": {
+          "map": "map02_totenhafen",
+          "round": 30
+        }
+      }
+    },
+    {
+      "id": "title_furnace_hand",
+      "name": "Furnace Hand",
+      "unlock": {
+        "best_round": {
+          "map": "map04a_thalbach",
+          "round": 25
+        }
+      }
+    },
+    {
+      "id": "title_night_flyer",
+      "name": "Night Flyer",
+      "unlock": {
+        "best_round": {
+          "map": "map04b_kranich",
+          "round": 20
+        }
+      }
+    },
+    {
+      "id": "title_range_officer",
+      "name": "Range Officer",
+      "unlock": {
+        "best_round": {
+          "map": "map04c_groomlake",
+          "round": 20
+        }
+      }
+    },
+    {
+      "id": "title_out_the_doors",
+      "name": "Out the Doors",
+      "unlock": {
+        "exfil": "map00_crossroads"
+      }
+    },
+    {
+      "id": "title_up_the_shaft",
+      "name": "Up the Shaft",
+      "unlock": {
+        "exfil": "map01_kaltenbrunn"
+      }
+    },
+    {
+      "id": "title_the_ranger",
+      "name": "The Ranger",
+      "unlock": {
+        "dossier": {
+          "survivor": "dutch",
+          "level": 10
+        }
+      }
+    },
+    {
+      "id": "title_the_commander",
+      "name": "The Commander",
+      "unlock": {
+        "dossier": {
+          "survivor": "peg",
+          "level": 10
+        }
+      }
+    },
+    {
+      "id": "title_the_mechanic",
+      "name": "The Mechanic",
+      "unlock": {
+        "dossier": {
+          "survivor": "deacon",
+          "level": 10
+        }
+      }
+    },
+    {
+      "id": "title_the_sniper",
+      "name": "The Sniper",
+      "unlock": {
+        "dossier": {
+          "survivor": "wren",
+          "level": 10
+        }
+      }
+    },
+    {
+      "id": "title_bell_ringer",
+      "name": "Bell Ringer",
+      "unlock": {
+        "weapon_kills": {
+          "weapon": "totenglocke",
+          "kills": 1000
+        }
+      }
+    },
+    {
+      "id": "title_torchbearer",
+      "name": "Torchbearer",
+      "unlock": {
+        "weapon_kills": {
+          "weapon": "ashlight",
+          "kills": 1000
+        }
+      }
     }
   ],
   "showcase": [
     {
       "id": "stat_kills",
       "name": "Career kills",
-      "stat": "kills"
+      "stat": "kills",
+      "icon": "stat"
     },
     {
       "id": "stat_headshots",
       "name": "Career headshots",
-      "stat": "headshots"
+      "stat": "headshots",
+      "icon": "stat"
     },
     {
       "id": "stat_revives",
       "name": "Teammates revived",
-      "stat": "revives"
+      "stat": "revives",
+      "icon": "stat"
     },
     {
       "id": "stat_rounds",
       "name": "Rounds survived",
-      "stat": "rounds"
+      "stat": "rounds",
+      "icon": "stat"
     },
     {
       "id": "stat_best_round",
       "name": "Best round",
-      "stat": "best_round"
+      "stat": "best_round",
+      "icon": "stat"
     },
     {
       "id": "stat_eggs",
       "name": "Easter eggs finished",
-      "stat": "eggs"
+      "stat": "eggs",
+      "icon": "stat"
+    },
+    {
+      "id": "stat_matches",
+      "name": "Matches played",
+      "stat": "matches",
+      "icon": "stat"
+    },
+    {
+      "id": "stat_doors",
+      "name": "Doors opened",
+      "stat": "doors",
+      "icon": "stat"
+    },
+    {
+      "id": "stat_boards",
+      "name": "Boards repaired",
+      "stat": "boards",
+      "icon": "stat"
+    },
+    {
+      "id": "stat_prestige",
+      "name": "Prestige",
+      "stat": "prestige",
+      "icon": "stat"
+    },
+    {
+      "id": "egg_map00_radio",
+      "name": "Midnight Broadcast",
+      "unlock": {
+        "egg": "map00_radio"
+      },
+      "icon": "egg"
+    },
+    {
+      "id": "egg_map01_requiem",
+      "name": "Requiem for Kaltenbrunn",
+      "unlock": {
+        "egg": "map01_requiem"
+      },
+      "icon": "egg"
+    },
+    {
+      "id": "egg_map01_song",
+      "name": "The Miners' Song",
+      "unlock": {
+        "egg": "map01_song"
+      },
+      "icon": "egg"
+    },
+    {
+      "id": "egg_map02_letzte_fahrt",
+      "name": "Letzte Fahrt",
+      "unlock": {
+        "egg": "map02_letzte_fahrt"
+      },
+      "icon": "egg"
+    },
+    {
+      "id": "egg_map04_kuendigung",
+      "name": "Notice Given",
+      "unlock": {
+        "egg": "map04_kuendigung"
+      },
+      "icon": "egg"
+    },
+    {
+      "id": "egg_map04c_cage",
+      "name": "The Cage",
+      "unlock": {
+        "egg": "map04c_cage"
+      },
+      "icon": "egg"
+    },
+    {
+      "id": "egg_map04d_smile",
+      "name": "The Smile",
+      "unlock": {
+        "egg": "map04d_smile"
+      },
+      "icon": "egg"
+    },
+    {
+      "id": "camo_gold",
+      "name": "Gold camo",
+      "unlock": {
+        "camo": "gold"
+      },
+      "icon": "camo"
+    },
+    {
+      "id": "camo_nachtglas",
+      "name": "Nachtglas camo",
+      "unlock": {
+        "camo": "nachtglas"
+      },
+      "icon": "camo"
+    },
+    {
+      "id": "mapmedal_map00_round30",
+      "name": "Crossroads Inn: round 30",
+      "unlock": {
+        "best_round": {
+          "map": "map00_crossroads",
+          "round": 30
+        }
+      },
+      "icon": "medal"
+    },
+    {
+      "id": "mapmedal_map01_round30",
+      "name": "Kaltenbrunn: round 30",
+      "unlock": {
+        "best_round": {
+          "map": "map01_kaltenbrunn",
+          "round": 30
+        }
+      },
+      "icon": "medal"
+    },
+    {
+      "id": "mapmedal_map02_round30",
+      "name": "Totenhafen: round 30",
+      "unlock": {
+        "best_round": {
+          "map": "map02_totenhafen",
+          "round": 30
+        }
+      },
+      "icon": "medal"
     }
   ],
+  "legacy_art": {
+    "card_ledger_stamp": {
+      "scene": "paper",
+      "sky": [
+        "#d8ceb2",
+        "#b4a682"
+      ],
+      "lines": true,
+      "stamp": "#8a1a14"
+    },
+    "card_snow_fence": {
+      "scene": "skyline",
+      "sky": [
+        "#cfd6dc",
+        "#7f8c98"
+      ],
+      "ground": "fence_snow",
+      "fx": [
+        "snow_still",
+        "grain"
+      ]
+    },
+    "card_kreuzweg_sign": {
+      "scene": "skyline",
+      "sky": [
+        "#0e1220",
+        "#3a4460"
+      ],
+      "ground": "signpost",
+      "moon": [
+        0.75,
+        0.3
+      ],
+      "fx": [
+        "fog",
+        "grain"
+      ]
+    },
+    "card_rail_spike": {
+      "scene": "object",
+      "sky": [
+        "#121010",
+        "#3a3430"
+      ],
+      "shape": "spike",
+      "ink": "#a09080",
+      "fx": [
+        "grain"
+      ]
+    },
+    "card_ration_tin": {
+      "scene": "object",
+      "sky": [
+        "#14160e",
+        "#3c4228"
+      ],
+      "shape": "tin",
+      "ink": "#b0a878",
+      "fx": [
+        "grain"
+      ]
+    },
+    "card_field_radio": {
+      "scene": "object",
+      "sky": [
+        "#0c0e0a",
+        "#2c3426"
+      ],
+      "shape": "radio",
+      "ink": "#c0b890",
+      "fx": [
+        "grain"
+      ]
+    },
+    "card_barbed_wire": {
+      "scene": "pattern",
+      "sky": [
+        "#141414",
+        "#34302c"
+      ],
+      "kind": "wire",
+      "ink": "#8a8478"
+    },
+    "card_pit_lamp": {
+      "scene": "object",
+      "sky": [
+        "#0a0806",
+        "#2a2014"
+      ],
+      "shape": "lamp",
+      "ink": "#ffd890",
+      "fx": [
+        "rays_soft",
+        "grain"
+      ]
+    },
+    "card_gate_pass": {
+      "scene": "paper",
+      "sky": [
+        "#cdbf98",
+        "#a4946a"
+      ],
+      "stamp": "#2a4a2a",
+      "pass_": true
+    },
+    "card_salt_lantern": {
+      "scene": "object",
+      "sky": [
+        "#0a0c10",
+        "#2a3038"
+      ],
+      "shape": "lantern",
+      "ink": "#e8f0ff",
+      "fx": [
+        "grain"
+      ]
+    },
+    "card_anim_turning_turbine": {
+      "scene": "object",
+      "sky": [
+        "#0a0a0c",
+        "#2a2c34"
+      ],
+      "shape": "turbine",
+      "ink": "#9aa4b4",
+      "fx": [
+        "grain"
+      ],
+      "anim": "spin"
+    },
+    "card_anim_falling_snow": {
+      "scene": "skyline",
+      "sky": [
+        "#1a2230",
+        "#5a6a7e"
+      ],
+      "ground": "forest_snow",
+      "fx": [
+        "snow",
+        "grain"
+      ],
+      "anim": "snow"
+    },
+    "card_anim_swinging_lantern": {
+      "scene": "object",
+      "sky": [
+        "#06070a",
+        "#1c2028"
+      ],
+      "shape": "lantern",
+      "ink": "#ffd27a",
+      "fx": [
+        "grain"
+      ],
+      "anim": "swing"
+    },
+    "card_anim_flickering_sign": {
+      "scene": "skyline",
+      "sky": [
+        "#08080c",
+        "#262838"
+      ],
+      "ground": "inn_sign",
+      "fx": [
+        "flicker",
+        "grain"
+      ],
+      "anim": "flicker"
+    },
+    "card_last_orders": {
+      "scene": "object",
+      "sky": [
+        "#140c06",
+        "#3e2410"
+      ],
+      "shape": "tankard",
+      "ink": "#e0a858",
+      "fx": [
+        "grain"
+      ]
+    },
+    "card_closing_time": {
+      "scene": "object",
+      "sky": [
+        "#0c0a08",
+        "#2e261c"
+      ],
+      "shape": "clock",
+      "ink": "#d8c8a0",
+      "fx": [
+        "grain"
+      ]
+    },
+    "card_carpenters": {
+      "scene": "pattern",
+      "sky": [
+        "#1c140c",
+        "#46301a"
+      ],
+      "kind": "planks",
+      "ink": "#8a6a44"
+    },
+    "card_snug": {
+      "scene": "object",
+      "sky": [
+        "#140a06",
+        "#3a1c0e"
+      ],
+      "shape": "hearth",
+      "ink": "#ff9a4a",
+      "fx": [
+        "grain"
+      ]
+    },
+    "card_marksman": {
+      "scene": "object",
+      "sky": [
+        "#0c0e10",
+        "#2a3036"
+      ],
+      "shape": "crosshair",
+      "ink": "#e0e4e8",
+      "fx": [
+        "grain"
+      ]
+    },
+    "card_industrial": {
+      "scene": "pattern",
+      "sky": [
+        "#141210",
+        "#36302a"
+      ],
+      "kind": "hazard",
+      "ink": "#b89a3a"
+    },
+    "card_teetotal": {
+      "scene": "object",
+      "sky": [
+        "#0c1012",
+        "#24343a"
+      ],
+      "shape": "bottle",
+      "ink": "#a8d0d8",
+      "fx": [
+        "grain"
+      ]
+    },
+    "card_unrung": {
+      "scene": "object",
+      "sky": [
+        "#0a0a0e",
+        "#24243a"
+      ],
+      "shape": "bell",
+      "ink": "#c0c4d8",
+      "fx": [
+        "grain"
+      ]
+    },
+    "card_retaught": {
+      "scene": "object",
+      "sky": [
+        "#100808",
+        "#3a1a14"
+      ],
+      "shape": "anvil",
+      "ink": "#d08a5a",
+      "fx": [
+        "embers",
+        "grain"
+      ]
+    },
+    "card_spray": {
+      "scene": "pattern",
+      "sky": [
+        "#121212",
+        "#2e2e2e"
+      ],
+      "kind": "casings",
+      "ink": "#c8a858"
+    },
+    "card_deep_shift": {
+      "scene": "skyline",
+      "sky": [
+        "#06060a",
+        "#1c1a24"
+      ],
+      "ground": "mine",
+      "fx": [
+        "fog",
+        "grain"
+      ]
+    },
+    "card_quartermaster": {
+      "scene": "object",
+      "sky": [
+        "#10100c",
+        "#34342a"
+      ],
+      "shape": "crate",
+      "ink": "#c0a870",
+      "fx": [
+        "grain"
+      ]
+    },
+    "card_lost_found": {
+      "scene": "object",
+      "sky": [
+        "#0c0a0c",
+        "#2c2430"
+      ],
+      "shape": "crate",
+      "ink": "#b890c8",
+      "fx": [
+        "glow_pulse",
+        "grain"
+      ]
+    },
+    "card_demolitions": {
+      "scene": "object",
+      "sky": [
+        "#120a04",
+        "#3a2008"
+      ],
+      "shape": "grenade",
+      "ink": "#c8b070",
+      "fx": [
+        "embers",
+        "grain"
+      ]
+    }
+  },
+  "legacy_emblem_art": {
+    "emblem_shovel_and_pick": {
+      "badge": "shield",
+      "fill": "#1e1a14",
+      "rim": "#a08a60",
+      "icon": "shovel_pick",
+      "ink": "#e0d0b0"
+    },
+    "emblem_broken_bell": {
+      "badge": "circle",
+      "fill": "#14141c",
+      "rim": "#8a8ca0",
+      "icon": "bell_cracked",
+      "ink": "#d0d4e8"
+    },
+    "emblem_tally_mark": {
+      "badge": "diamond",
+      "fill": "#1a1610",
+      "rim": "#b09a6a",
+      "icon": "tally",
+      "ink": "#f0e4c0"
+    },
+    "emblem_cracked_lens": {
+      "badge": "circle",
+      "fill": "#101418",
+      "rim": "#8aa0b0",
+      "icon": "lens",
+      "ink": "#d0e4f0"
+    },
+    "emblem_the_ledger": {
+      "badge": "shield",
+      "fill": "#2a0e0a",
+      "rim": "#c08a50",
+      "icon": "ledger",
+      "ink": "#f0d8b0"
+    },
+    "emblem_hauptbuch": {
+      "badge": "shield",
+      "fill": "#0e1a12",
+      "rim": "#c8a050",
+      "icon": "ledger",
+      "ink": "#f0e0a0"
+    },
+    "emblem_final_tally": {
+      "badge": "diamond",
+      "fill": "#200808",
+      "rim": "#e0b050",
+      "icon": "tally",
+      "ink": "#ffe0a0"
+    },
+    "commendation_1": {
+      "badge": "wreath",
+      "fill": "#1a1410",
+      "rim": "#8a5a2a",
+      "icon": "stars",
+      "ink": "#ffe8a0",
+      "count": 1
+    },
+    "commendation_2": {
+      "badge": "wreath",
+      "fill": "#1a1410",
+      "rim": "#8a5a2a",
+      "icon": "stars",
+      "ink": "#ffe8a0",
+      "count": 2
+    },
+    "commendation_3": {
+      "badge": "wreath",
+      "fill": "#1a1410",
+      "rim": "#8a5a2a",
+      "icon": "stars",
+      "ink": "#ffe8a0",
+      "count": 3
+    },
+    "commendation_4": {
+      "badge": "wreath",
+      "fill": "#1a1410",
+      "rim": "#a0a4a8",
+      "icon": "stars",
+      "ink": "#ffe8a0",
+      "count": 4
+    },
+    "commendation_5": {
+      "badge": "wreath",
+      "fill": "#1a1410",
+      "rim": "#a0a4a8",
+      "icon": "stars",
+      "ink": "#ffe8a0",
+      "count": 5
+    },
+    "commendation_6": {
+      "badge": "wreath",
+      "fill": "#1a1410",
+      "rim": "#a0a4a8",
+      "icon": "stars",
+      "ink": "#ffe8a0",
+      "count": 6
+    },
+    "commendation_7": {
+      "badge": "wreath",
+      "fill": "#1a1410",
+      "rim": "#d0a840",
+      "icon": "stars",
+      "ink": "#ffe8a0",
+      "count": 7
+    },
+    "commendation_8": {
+      "badge": "wreath",
+      "fill": "#1a1410",
+      "rim": "#d0a840",
+      "icon": "stars",
+      "ink": "#ffe8a0",
+      "count": 8
+    },
+    "commendation_9": {
+      "badge": "wreath",
+      "fill": "#1a1410",
+      "rim": "#d0a840",
+      "icon": "stars",
+      "ink": "#ffe8a0",
+      "count": 9
+    },
+    "commendation_10": {
+      "badge": "wreath",
+      "fill": "#1a1410",
+      "rim": "#e8e0ff",
+      "icon": "stars",
+      "ink": "#ffe8a0",
+      "count": 10
+    }
+  },
+  "badge": {
+    "prestige_colors": [
+      "#7a6a52",
+      "#a0683a",
+      "#a0683a",
+      "#a0683a",
+      "#b8bcc0",
+      "#b8bcc0",
+      "#b8bcc0",
+      "#e0b84a",
+      "#e0b84a",
+      "#e0b84a",
+      "#c8a0ff"
+    ],
+    "veteran_tiers": [
+      [
+        0,
+        "#c8a0ff"
+      ],
+      [
+        100,
+        "#8ad0ff"
+      ],
+      [
+        250,
+        "#7affc0"
+      ],
+      [
+        500,
+        "#ffd84a"
+      ],
+      [
+        1000,
+        "#ff6a5a"
+      ]
+    ]
+  },
+  "eggs": {
+    "map00_radio": "the Crossroads radio Easter egg",
+    "map01_requiem": "Requiem for Kaltenbrunn",
+    "map01_song": "the Miners' Song",
+    "map01_wren_tag": "Wren's tag",
+    "map02_letzte_fahrt": "Letzte Fahrt",
+    "map04_kuendigung": "the Fernflug Easter egg (Notice Given)",
+    "map04a_jette": "Jette's errand",
+    "map04b_crew_tags": "the Kranich crew tags",
+    "map04c_cage": "the Cage at Groom Lake",
+    "map04d_smile": "the Smile on Mondlicht"
+  },
   "defaults": {
     "calling_card": "card_ledger_stamp",
     "emblem": "emblem_dog_tag"
+  },
+  "layout": {
+    "_doc": "PlayerCard's unit layout: everything is placed on a 1000 x 200 card and scaled to the size asked for (small, medium, large share the 5:1 shape). Rects are [x, y, w, h]; px are font sizes on the unit card; min_px is the smallest font any size uses.",
+    "unit": [
+      1000,
+      200
+    ],
+    "sizes": {
+      "small": [
+        360,
+        72
+      ],
+      "medium": [
+        600,
+        120
+      ],
+      "large": [
+        1200,
+        240
+      ]
+    },
+    "min_px": 8,
+    "border": 3,
+    "emblem": [
+      14,
+      14,
+      172,
+      172
+    ],
+    "text_x": 200,
+    "name": {
+      "baseline": 64,
+      "px": 42,
+      "max_w": 460
+    },
+    "tag": {
+      "px": 34
+    },
+    "title": {
+      "baseline": 102,
+      "px": 26,
+      "max_w": 460
+    },
+    "badge": [
+      676,
+      18,
+      128,
+      106
+    ],
+    "badge_rank_px": 50,
+    "badge_sub_px": 18,
+    "badge_head_px": 14,
+    "portrait": [
+      818,
+      14,
+      168,
+      172
+    ],
+    "showcase": {
+      "x": 200,
+      "y": 132,
+      "w": 152,
+      "h": 54,
+      "gap": 6,
+      "value_px": 26,
+      "name_px": 18,
+      "label_px": 14
+    },
+    "shade": {
+      "left": 0.62,
+      "right": 0.12,
+      "band": 0.55,
+      "band_y": 124
+    },
+    "anim_frames": 8,
+    "anim_fps": 8.0,
+    "export": {
+      "landscape": [
+        1920,
+        1080
+      ],
+      "portrait": [
+        1080,
+        1920
+      ],
+      "dir": "user://cards/"
+    }
   }
 }
