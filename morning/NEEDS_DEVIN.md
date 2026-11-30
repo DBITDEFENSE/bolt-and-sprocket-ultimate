@@ -1,5 +1,15 @@
 # NEEDS DEVIN
 
+## 2026-11-30 (UPDATE 22 "THE SQUAD")
+- [ ] **Look at it once in a real window** (nothing in UPDATE 22 was rendered here): Customize > Player Card and Outfits / Charms / Kill Stamps, a co-op lobby with a bot (the 3D lineup), the Scoreboard (hold Ctrl) and the After-Action Report at a match's end. Say what looks off.
+- [ ] **Record the quick-chat lines** (16 lines x 4 survivors; placeholders are in). One file per line per survivor in `gravelight/audio/vo/<code>/` (dut / peg / dea / wrn), named `<id>_<survivor>.ogg`, e.g. `dut/qc_on_me_dutch.ogg`; in character, brisk, 1-2 s; import with `tools/voice.sh import`. Lines: qc_on_me "On me!", qc_need_help "I need help here!", qc_thanks "Thanks.", qc_reviving "Hold on, I'm coming for you.", qc_low_ammo "Running low on ammo.", qc_open_door "Let's open this door.", qc_power "Somebody get the power on.", qc_follow "Follow me.", qc_cover_me "Cover me!", qc_nice_shot "Nice shot!", qc_watch_out "Watch out!", qc_fall_back "Fall back!", qc_hold_here "Hold this spot.", qc_good_work "Good work, everyone.", qc_sorry "Sorry, that was me.", qc_one_more "One more round." Full tables: end of `docs/u22/t304_in_match.md`.
+- [ ] **Optional: lobby tags in Supabase.** Dashboard for project `fkoebguijrmlqdqrsgdy` > SQL Editor > New query > paste all of `supabase/migrations/0003_lobby_tags.sql` > Run (safe to re-run). Without it, tags still work (they ride in the host's player entry).
+- [ ] **Requisition Tokens**: each Prestige grants one as asked, but the Loadout already keeps every rank unlock after a Prestige, so tokens only matter for future Loadout items (the Deployment's two tokens can pull one early on a first climb). Say if you want tokens to do more.
+- [ ] **Look over the new names** (titles, cards, camos Range Card / Low Crawl / Forge Scale / Blackout and the 11 class mastery camos, the Deployment "The Road North", outfits) in `data/gravelight/cosmetics/*.json`.
+- [ ] **Default pad buttons** for gestures / quick chat / chalk: want any? (Every pad button is taken today.)
+- [ ] **Hero outfits** (new geometry, not colourways) need a Blender build and your look; say if you want them.
+- [ ] **§10 online records** (optional, flag off) was skipped at your word; say if you want it built.
+
 ## 2026-11-30 (UPDATE 23 "WINGS")
 - [ ] **Fly the Ho 229 on your PC and tell me one of: too floaty / too heavy / too fast / too slow.** Also: does mouse-aim feel right, is the take-off too easy, is the landing possible (come in from the east, G gear, Z flaps twice). Each word maps to one or two numbers in `data/gravelight/jet.json` (the last table of `docs/u23/flight_model.md`).
 - [ ] **Look at a night on each map** (Map 0, Kaltenbrunn, Totenhafen, Thalbach) with Night visibility on Low (the default), and say too dark / right / too flat. Two interiors are still under the target because lifting them more would flatten them: Totenhafen's cannery and pens.

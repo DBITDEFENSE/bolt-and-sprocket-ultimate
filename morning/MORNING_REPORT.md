@@ -1,3 +1,48 @@
+# Morning report: UPDATE 22 "THE SQUAD" (player cards, progression for squads, outfits, the After-Action Report)
+
+**State: merged to master and pushed (T-297..T-306).** §10 online records (optional, flag off by default) was
+left for later at your word ("if its just testing finish up and merge"). Details: DECISIONS T-297..T-306,
+`docs/u22/`, the design `docs/gravelight/MULTIPLAYER_PROGRESSION.md`.
+
+**Try first**
+- **Customize** (main menu, after Loadout): Player Card (background, emblem, title, squad tag, 3 showcase slots,
+  Save as PNG to `user://cards/`), Outfits (7 per survivor), Camos, Charms, Kill Stamps, Gestures, Chalk Marks,
+  Quick Chat. Locked items say how to unlock them.
+- **A co-op lobby with a bot**: the squad stands in 3D with cards above them; host settings (tags, map vote,
+  Classic Rules, Egg Mode), Kick, Copy invite.
+- **Play a match**: squad intro, medals in the feed, hold Ctrl for the new Scoreboard (cards, kills, heads, downs,
+  revives, medals, ping), Y = gesture wheel, U = quick chat, J = chalk mark.
+- **End a match**: the After-Action Report: everyone's XP bar fills at once, squad awards, Squad Orders and the
+  Deployment, then the Play Again vote (same squad, same code).
+- **Stats page**: Veteran Level, tokens, the Deployment "The Road North" (claim tiers), medals, map mastery.
+- **Challenges**: Daily / Weekly / Squad / Career / Sealed tabs.
+
+**What your squad now sees**: your card, rank, outfit, camo, charm and kill tally (sent once in the lobby,
+checked by the host, kept through a rejoin). Rank and cosmetics are trusted from each player's own profile (fine
+among friends; nothing with a gameplay effect is trusted).
+
+**Your save**: profile v4 (your v3 profile was the test fixture; nothing lost), 3 rolling backups, Settings >
+Profile > Export / Import to move it between PCs.
+
+**Stubbed / not done**
+- §10 online records (optional) not built.
+- Outfits are colourways of the existing kits; new outfit geometry (hero kits) needs a Blender build and your look.
+- Nothing in UPDATE 22 was seen in a rendered window: cards, outfits, wheels, the Scoreboard and the report were all
+  checked headless (sizes, data, smokes). Please look once.
+- Quick-chat voices are TTS placeholders (recording script in NEEDS_DEVIN).
+- No default pad buttons for gestures / quick chat / chalk (every pad button was taken); rebind in Settings > Controls.
+
+**Checks**: smokes webrtc (identity, cards, medals, Squad Orders, outfit and camo on a teammate, gestures / chalk /
+quick chat, kick, Play Again, the report on both peers), lobby, coop, customize, card, campaign and menus all PASS;
+the full GUT result after the last merge is in the DECISIONS closing note.
+
+**Also tonight**: T-296 online lobbies were down because Supabase paused the free project; restored, and a GitHub
+Action now pings it every 2 days. T-297 usernames on the HUD, Jakub and Trudi no longer "Dutch".
+
+**Next**: UPDATE 24 "The War Room" (queued: `docs/work_orders/UPDATE_24.md`).
+
+---
+
 # Morning report: UPDATE 23 "WINGS" (the Ho 229, the world from the air, the hangars, the nights)
 
 **State: merged to master and pushed, except two pieces (see "Not done").** Details: DECISIONS T-330..T-338,
