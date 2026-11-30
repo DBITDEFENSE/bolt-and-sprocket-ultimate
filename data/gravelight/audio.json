@@ -6632,6 +6632,33 @@
       "max_voices": 3,
       "bus": "SFX",
       "attenuation": "world"
+    },
+    "af_lamp_hum": {
+      "files": [
+        "res://gravelight/audio/sfx/hangar/af_lamp_hum_01.wav"
+      ],
+      "volume_db": -4.0,
+      "max_voices": 2,
+      "pitch": [
+        1.0,
+        1.0
+      ],
+      "bus": "SFX",
+      "attenuation": "world",
+      "loop": true
+    },
+    "af_lamp_strike": {
+      "files": [
+        "res://gravelight/audio/sfx/hangar/af_lamp_strike_01.wav"
+      ],
+      "volume_db": -2.0,
+      "max_voices": 2,
+      "pitch": [
+        0.96,
+        1.04
+      ],
+      "bus": "SFX",
+      "attenuation": "world"
     }
   }
 }
