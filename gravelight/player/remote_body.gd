@@ -618,6 +618,9 @@ func _tint_outfit() -> void:
 	var seen: Dictionary = {}
 	for pr: Array in pairs:
 		var c: Variant = OutfitLook.srgb_of(outfit_id, str(pr[1]))
+		var e: Variant = OutfitLook.look_of(outfit_id).get(str(pr[1]), null)
+		if c == null and e is Dictionary and float((e as Dictionary).get("wear", 0.0)) > 0.0:
+			c = OutfitLook.worn(pr[2] as Color, float((e as Dictionary)["wear"]))   # battle-worn: their own colour, worn
 		if c is Color:
 			(_mats[pr[0]] as StandardMaterial3D).albedo_color = c as Color
 			seen[pr[0]] = true

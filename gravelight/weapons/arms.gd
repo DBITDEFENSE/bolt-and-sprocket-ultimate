@@ -104,6 +104,8 @@ static func dress(src: Mesh, outfit: String = "") -> Mesh:
 			var mat: Material = material_for(sm)
 			var slot: String = slot_of(sm)
 			var col: Variant = OutfitLook.arms_color(outfit, slot) if outfit != "" and slot != "" else null
+			if col == null and outfit != "" and slot != "" and OutfitLook.arms_wear(outfit, slot) > 0.0:
+				col = OutfitLook.worn(sm.albedo_color, OutfitLook.arms_wear(outfit, slot))   # worn, its own colour
 			if col is Color and mat is ShaderMaterial:
 				mat = (mat as ShaderMaterial).duplicate() as ShaderMaterial
 				(mat as ShaderMaterial).set_shader_parameter("base_color", col as Color)

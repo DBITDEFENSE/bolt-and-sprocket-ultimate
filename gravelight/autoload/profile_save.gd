@@ -1779,7 +1779,7 @@ func cosmetic_unlocked(kind: String, id: String) -> bool:
 	var row: Dictionary = Cosmetics.row(kind, id)
 	if row.is_empty():
 		return false
-	if str(row.get("legacy", "")) != "" and is_unlocked(str(row["legacy"])):
+	if str(row.get("legacy_ink", "")) != "" and is_unlocked(str(row["legacy_ink"])):
 		return true   # T-302: a Kill Stamp that grew from a round-stamp ink you already own (ink_violet, ink_amber)
 	return CosmeticUnlocks.row_met(row, profile, unlock_context())
 

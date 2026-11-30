@@ -180,7 +180,7 @@ func show_weapon(weapon_id: String, finish: StringName = &"", pick: String = "",
 func show_character(id: String, outfit: String = "") -> bool:
 	if outfit == "":
 		outfit = ProfileSave.outfit_of(id) if Cosmetics.SURVIVORS.has(id) else "default"
-	var key: String = "c|%s|%s" % [id, outfit]
+	var key: String = "c|" + id + ("|" + outfit if outfit != "default" and outfit != "" else "")
 	if key == model_key:
 		return true
 	var holder: Node3D = Node3D.new()

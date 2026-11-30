@@ -1,5 +1,5 @@
 {
-  "_doc": "UPDATE 22 section 5 (T-302): Kill Stamps (plain name Kill Stamps, subtitle 'Tally'). The kill tally a weapon keeps, stamped on its stock (a long gun) or its grip (a pistol) in the equipped ink: profile weapon_cosmetics.<weapon>.stamp ('' = a clean gun, no tally), the identity's weapons.<weapon>.stamp and .tally (the weapon's career kills). A row: id (stamp_*), name, subtitle, ink (#rrggbb), metal (optional, 0..1), unlock (a CosmeticUnlocks rule), legacy (the pre-UPDATE 22 round-stamp ink id it grew from: ink_violet, ink_amber; owning it unlocks the stamp). 'tally': one mark per kills_per_mark kills (the first kill makes the first mark), groups of 'group' (four strokes and a fifth across), at most max_marks on a long gun and max_marks_pistol on a pistol.",
+  "_doc": "UPDATE 22 section 5 (T-302): Kill Stamps (plain name Kill Stamps, subtitle 'Tally'). The kill tally a weapon keeps, stamped on its stock (a long gun) or its grip (a pistol) in the equipped ink: profile weapon_cosmetics.<weapon>.stamp ('' = a clean gun, no tally), the identity's weapons.<weapon>.stamp and .tally (the weapon's career kills). A row: id (stamp_*), name, subtitle, ink (#rrggbb), metal (optional, 0..1), unlock (a CosmeticUnlocks rule), legacy_ink (the pre-UPDATE 22 round-stamp ink id it grew from: ink_violet, ink_amber; owning it unlocks the stamp). 'tally': one mark per kills_per_mark kills (the first kill makes the first mark), groups of 'group' (four strokes and a fifth across), at most max_marks on a long gun and max_marks_pistol on a pistol.",
   "tally": {
     "kills_per_mark": 50,
     "group": 5,
@@ -40,7 +40,7 @@
       "unlock": {
         "rank": 42
       },
-      "legacy": "ink_violet"
+      "legacy_ink": "ink_violet"
     },
     {
       "id": "stamp_amber",
@@ -50,7 +50,7 @@
       "unlock": {
         "rank": 45
       },
-      "legacy": "ink_amber"
+      "legacy_ink": "ink_amber"
     },
     {
       "id": "stamp_green",

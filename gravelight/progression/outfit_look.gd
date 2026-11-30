@@ -32,9 +32,7 @@ static func srgb_of(outfit_id: String, key: String) -> Variant:
 		return null
 	var c: Variant = (e as Dictionary).get("color", null)
 	if not (c is Array) or (c as Array).size() < 3:
-		if (e as Dictionary).has("wear"):
-			return null   # wear alone works on the palette colour (apply() needs the base)
-		return null
+		return null   # wear alone works on the palette colour (apply() needs the base)
 	var col: Color = Color(float(c[0]), float(c[1]), float(c[2]))
 	return worn(col, float((e as Dictionary).get("wear", 0.0)))
 
@@ -94,12 +92,27 @@ static func arms_color(outfit_id: String, slot: String) -> Variant:
 	return srgb_of(outfit_id, key)
 
 
+## The wear (0..1) an outfit puts on a first-person arms slot (a battle-worn outfit with no new colour).
+static func arms_wear(outfit_id: String, slot: String) -> float:
+	var key: String = arms_key(outfit_id, slot)
+	var e: Variant = look_of(outfit_id).get(key, null) if key != "" else null
+	return clampf(float((e as Dictionary).get("wear", 0.0)), 0.0, 1.0) if e is Dictionary else 0.0
+
+
 ## A short signature of everything that changes the look (cache keys): "" for the default.
 static func signature(outfit_id: String) -> String:
 	var r: Dictionary = row(outfit_id)
 	if r.is_empty():
 		return ""
 	return outfit_id
+
+
+## Dresses a built survivor rig in an outfit (section 6's SquadLineup.dresser hook, any other stand-in): the rig's
+## mesh swaps to the outfit's colourway. An outfit that isn't this survivor's leaves the default.
+static func dress_rig(rig: PersonRig, survivor: String, outfit_id: String) -> void:
+	if rig == null or not is_instance_valid(rig):
+		return
+	rig.set_outfit(outfit_id if Cosmetics.outfit_fits(survivor, outfit_id) else DEFAULT)
 
 
 static var _cfg: Dictionary = {}

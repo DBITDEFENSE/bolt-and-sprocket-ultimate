@@ -68,8 +68,8 @@ func test_stamp_table_folds_the_old_inks() -> void:
 		var row: Dictionary = r
 		assert_true(Color.html_is_valid(str(row.get("ink", ""))), "%s: a real ink colour" % row["id"])
 		_rule_ok(str(row["id"]), row.get("unlock", null))
-		if row.has("legacy"):
-			legacy.append(str(row["legacy"]))
+		if row.has("legacy_ink"):
+			legacy.append(str(row["legacy_ink"]))
 	assert_true(legacy.has("ink_violet") and legacy.has("ink_amber"), "the round-stamp inks grew into stamps")
 	assert_eq(Cosmetics.default_of("stamp"), "stamp_black")
 	assert_true(ProfileSave.cosmetic_unlocked("stamp", "stamp_black"), "black is free")
