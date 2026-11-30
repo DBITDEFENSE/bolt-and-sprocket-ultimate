@@ -106,6 +106,7 @@ func start() -> void:
 		return
 	_enter(Phase.WARN)
 	if Net.is_authority():
+		GameState.set_flag(&"seen_decompression")   # T-299: map mastery's set piece (no gameplay reads it)
 		GLVO.play(StringName(str(cfg.get("vo_warn", "PA_M4B_DECOMP_01"))))
 		Net.mirror(self, &"_enter", [Phase.WARN])
 

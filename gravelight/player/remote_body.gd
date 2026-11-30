@@ -115,6 +115,14 @@ var life: NpcLife = null
 var _since_shot: float = 99.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 static var _fire_keys: Dictionary = {}
+## T-302 (UPDATE 22 section 5): what this teammate wears, from THEIR identity (Net.identity(pid)), never the local
+## profile: the outfit for their survivor ("default" = their own kit) and the camo / charm / kill stamp of the gun in
+## their hands. Re-read when the roster changes (a lobby change reaches every peer live).
+var outfit_id: String = "default"
+var camo_id: StringName = &""
+## An identity to wear instead of Net.identity(pid) (set before setup): a preview stand-in, the tests. {} = none.
+var identity_override: Dictionary = {}
+var _cos_sig: String = ""
 ## T-092: the modelled body (null: the primitives are drawn) and the pose handed to it each frame.
 var person: PersonRig = null
 var _legs_d: Array = [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]
@@ -143,9 +151,13 @@ func setup(character_id: StringName, player_id: int) -> void:
 		"grease": _mat(Color(0.12, 0.11, 0.1)), "net": _mat(Color(0.2, 0.22, 0.14)),
 		"stubble": _mat(Color(0.3, 0.27, 0.25)), "shirt": _mat(Color(0.42, 0.37, 0.3)), "bandage": _mat(Color(0.86, 0.83, 0.76)),
 	}
+	outfit_id = identity_outfit()
+	_tint_outfit()
 	_build_body(str(o[5]))
 	_build_person()
 	set_weapon(&"m1911")
+	if not Net.roster_changed.is_connected(refresh_identity):
+		Net.roster_changed.connect(refresh_identity)
 	if _ai():
 		_tag.visible = false   # bots (and Jakub) wear the screen-space nameplate (BotPlates)
 	GLBus.perk_bought.connect(func(p: int, _perk: StringName) -> void:
@@ -357,7 +369,7 @@ func _build_person() -> void:
 ## The modelled body for this puppet (null = keep the primitives). SoldierBody (T-142) dresses its own.
 func _make_person_rig() -> PersonRig:
 	var p: PersonRig = PersonRig.new()
-	if not p.setup(String(character)):
+	if not p.setup(String(character), false, outfit_id):
 		p.free()
 		return null
 	return p
@@ -553,13 +565,79 @@ func _build_props() -> void:
 			(_props[k] as Node3D).visible = false
 
 
+## T-302: the outfit this teammate wears for their survivor, from their identity ("default" when they chose none,
+## or the id isn't one of this survivor's).
+func identity_outfit() -> String:
+	var outs: Variant = owner_identity().get("outfits", {})
+	var o: String = str((outs as Dictionary).get(String(character), "default")) if outs is Dictionary else "default"
+	return o if Cosmetics.outfit_fits(String(character), o) else "default"
+
+
+## T-302: the cosmetics of the owner's gun `base` from their identity: {camo, charm, stamp, tally} ({} = none).
+func identity_weapon(base: StringName) -> Dictionary:
+	var weps: Variant = owner_identity().get("weapons", {})
+	var e: Variant = (weps as Dictionary).get(String(base), {}) if weps is Dictionary else {}
+	return e if e is Dictionary else {}
+
+
+## T-302: whose cosmetics this body wears: the owner's identity (Net.identity(pid)), or identity_override.
+func owner_identity() -> Dictionary:
+	return identity_override if not identity_override.is_empty() else Net.identity(pid)
+
+
+## T-302: the roster changed (a teammate saved Customize in the lobby, a rejoin): put on the outfit and redraw the gun
+## when their identity says something new. Cheap when nothing changed.
+func refresh_identity() -> void:
+	if not is_inside_tree() and person == null and _gun == null:
+		return
+	var o: String = identity_outfit()
+	if o != outfit_id:
+		outfit_id = o
+		_tint_outfit()
+		if person != null:
+			person.set_outfit(outfit_id)
+	var base: StringName = StringName(String(_weapon_id).trim_suffix("_up"))
+	if _weapon_id != &"" and _cos_sig_for(base) != _cos_sig:
+		refresh_weapon()
+
+
+func _cos_sig_for(base: StringName) -> String:
+	var e: Dictionary = identity_weapon(base)
+	var marks: int = WeaponCosmetics.tally_marks(int(e.get("tally", 0)), false) if str(e.get("stamp", "")) != "" else 0
+	return "%s/%s/%s/%d" % [e.get("camo", ""), e.get("charm", ""), e.get("stamp", ""), marks]
+
+
+## T-302: the primitive fallback body's colours follow the outfit too (jacket <- cloth, trousers <- cloth2, the
+## headgear <- helmet / hat / knit, gloves <- glove).
+func _tint_outfit() -> void:
+	if _mats.is_empty():
+		return
+	var o: Array = OUTFITS[character]
+	var pairs: Array = [["jacket", "cloth", o[0]], ["trousers", "cloth2", o[1]], ["head", "helmet", o[2]], ["head", "hat", o[2]],
+		["head", "knit", o[2]], ["glove", "glove", Color(0.22, 0.17, 0.12)]]
+	var seen: Dictionary = {}
+	for pr: Array in pairs:
+		var c: Variant = OutfitLook.srgb_of(outfit_id, str(pr[1]))
+		var e: Variant = OutfitLook.look_of(outfit_id).get(str(pr[1]), null)
+		if c == null and e is Dictionary and float((e as Dictionary).get("wear", 0.0)) > 0.0:
+			c = OutfitLook.worn(pr[2] as Color, float((e as Dictionary)["wear"]))   # battle-worn: their own colour, worn
+		if c is Color:
+			(_mats[pr[0]] as StandardMaterial3D).albedo_color = c as Color
+			seen[pr[0]] = true
+		elif not seen.has(pr[0]):
+			(_mats[pr[0]] as StandardMaterial3D).albedo_color = pr[2] as Color
+
+
 ## The weapon in their hands (from the replicated inventory). &"" = empty hands.
 func set_weapon(weapon_id: StringName) -> void:
 	var look: Dictionary = _owner_look(weapon_id)
-	if weapon_id == _weapon_id and _gun != null and str(look.get("sig", "")) == _look_sig:
+	var base0: StringName = StringName(String(weapon_id).trim_suffix("_up"))
+	var csig: String = _cos_sig_for(base0) if weapon_id != &"" else ""
+	if weapon_id == _weapon_id and _gun != null and str(look.get("sig", "")) == _look_sig and csig == _cos_sig:
 		return
 	_weapon_id = weapon_id
 	_look_sig = str(look.get("sig", ""))
+	_cos_sig = csig
 	if _gun != null and is_instance_valid(_gun):
 		if _flash.get_parent() != null:
 			_flash.get_parent().remove_child(_flash)
@@ -574,11 +652,12 @@ func set_weapon(weapon_id: StringName) -> void:
 	# T-237: a gun this body held a moment ago comes back as it was. A bot changes guns every few seconds in a
 	# fight (the pistol for a reload, back to the long gun), and building the model anew each time cost 1 to 7 ms
 	# on the frame of the swap (60 ms the first time a model is loaded).
-	var ckey: String = "%s|%s" % [weapon_id, _look_sig]
+	var ckey: String = "%s|%s|%s" % [weapon_id, _look_sig, _cos_sig]
 	var hit: Variant = _gun_cache.get(ckey) if BotProf.opt else null
 	if hit != null and is_instance_valid((hit as Array)[0]):
 		_gun = (hit as Array)[0]
 		_gun_hold = (hit as Array)[1]
+		camo_id = StringName(str(_gun.get_meta("camo", "")))
 		_gun.visible = true
 		_gun_cache.erase(ckey)
 		_gun_cache[ckey] = hit   # the newest last
@@ -600,7 +679,14 @@ func set_weapon(weapon_id: StringName) -> void:
 		return
 	var base: StringName = StringName(String(weapon_id).trim_suffix("_up"))
 	var pt: int = BotProf.t()
-	_gun = WeaponModels.build(base, String(weapon_id).ends_with("_up"), &"", look)
+	# T-302: the OWNER's camo (their identity: the one they chose, or their best earned), not the local profile's;
+	# an upgraded gun keeps the Nachtglas look. Their charm and kill tally go on it too.
+	var cos: Dictionary = identity_weapon(base)
+	var up: bool = String(weapon_id).ends_with("_up")
+	camo_id = &"" if up else StringName(str(cos.get("camo", "")))
+	_gun = WeaponModels.build(base, up, camo_id, look)
+	WeaponCosmetics.dress(_gun, base, cos, _look_sig)
+	_gun.set_meta("camo", String(camo_id))
 	BotProf.add(&"body.gun_build", pt)
 	_gun_pivot.add_child(_gun)
 	_gun.position = Vector3(0.12, -0.02, -0.28)

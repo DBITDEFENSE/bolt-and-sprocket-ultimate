@@ -39,7 +39,7 @@ other players.
 | 2 | **Player Card**: background, emblem, name, squad tag, rank badge, title, favourite survivor, 3 showcase slots; one cached renderer in 3 sizes; editor (Customize > Player Card); PNG export; bot cards (T-301, `docs/u22/t301_player_card.md`) | `gravelight/ui/player_card.gd` (`PlayerCard`), `image_text.gd`, `player_card_view.gd`, `menu_customize.gd`, `menu_card_editor.gd`, `gravelight/progression/card_unlocks.gd` (`CardUnlocks`), `data/gravelight/cosmetics/cards.json`, art `assets/ours/cards/` (`tools/gen_card_art.py`) |
 | 3 | **Veteran Levels**, **Requisition Tokens**, **Squad Bonus** XP, **Medals**, **Weapon Levels** + challenge camos + class mastery, survivor mastery outfits/titles, **Map Mastery**, the **Deployment** track | `gravelight/progression/*.gd`, `medals.json`, `deployments.json`, `progression.json` |
 | 4 | **Daily / Weekly / Squad Orders / Career / Sealed Orders** challenges, the Challenges screen rebuilt | `challenges.json`, `gravelight/progression/challenge_board.gd`, `menu_challenges.gd` |
-| 5 | **Outfits** (colourways + hero kits), teammates' camos on `RemoteBody`, **Charms**, **Kill Stamps**, the Customize screen | `outfits.json`, `charms.json`, `remote_body.gd`, `menu_customize.gd` |
+| 5 | **Outfits** (28 colourways; hero kits a follow-up), teammates' camos on `RemoteBody`, **Charms**, **Kill Stamps**, the Customize pages (T-302, `docs/u22/t302_outfits.md`) | `cosmetics/outfits.json`, `charms.json`, `stamps.json`, `gravelight/progression/outfit_look.gd` (`OutfitLook`), `gravelight/weapons/weapon_cosmetics.gd` (`WeaponCosmetics`, `CharmSway`), `remote_body.gd`, `menu_customize.gd`, `menu_cosmetics.gd` |
 | 6 | Lobby: 3D squad lineup, host settings (tags, vote, Classic, Egg Mode, start round), kick, **Play Again**, recent squadmates, share code | `menu_lobby.gd`, `lobby_service.gd`, `net.gd` |
 | 7 | In match: intro lineup, **medals feed**, Scoreboard upgrade, spectate card, **Gestures**, **Chalk Marks**, **Quick Chat**, cards on pings | `coop_hud.gd`, `gravelight/ui/squad_feed.gd`, `gravelight/net/squad_social.gd` |
 | 8 | **After-Action Report**: the shared end screen with every player's XP filling at once, squad awards, Play Again vote | `gravelight/ui/after_action.gd` |
@@ -68,8 +68,8 @@ item is the **Requisition Token**, which unlocks an *existing* Loadout item earl
 | Squad Bonus | "Strength in Numbers" | `progression.json` `squad_xp` |
 | Medals | "Citations" | `medals.json`, `profile.medals` |
 | Weapon Level | "Range Book" | `weapon_xp` |
-| Challenge Camo | – | `weapon_camos.json` rows `kind: "challenge"` |
-| Mastery Camo | – | class mastery `kind: "class_mastery"`; global **Nachtglas** (existing) |
+| Challenge Camo | – | `cosmetics/camos.json` rows `kind: "challenge"` (T-299) |
+| Mastery Camo | – | `cosmetics/camos.json` rows `kind: "class_mastery"`; global **Nachtglas** (existing) |
 | Survivor Mastery | "Dossier" | `dossiers` (existing) |
 | Map Mastery | "Field Record" | `map_mastery`, map medals `mapmedal_*` |
 | Deployment (free reward track) | "Marching Orders" | `deployments.json`, `profile.deployment` |
@@ -80,12 +80,12 @@ item is the **Requisition Token**, which unlocks an *existing* Loadout item earl
 | Outfits | "Kit Issue" | `outfits.json`, `profile.outfits` |
 | Camos | – | `weapon_cosmetics.<w>.camo` |
 | Charms | "Keepsakes" | `charms.json`, `weapon_cosmetics.<w>.charm` |
-| Kill Stamps | "Tally" | `stamps` (grows from `stamp_ink`), `weapon_cosmetics.<w>.stamp` |
+| Kill Stamps | "Tally" | `stamps.json` (grows from `stamp_ink`: rows with `legacy_ink`), `weapon_cosmetics.<w>.stamp` |
 | Chalk Marks (sprays) | – | `chalk.json`, `profile.chalk` |
 | Gestures | – | `gestures.json`, `profile.gestures` |
 | Quick Chat | – | `quick_chat.json`, `profile.quick_chat` |
 | Medals Feed | – | `SquadFeed` |
-| After-Action Report | – | `AfterAction` |
+| After-Action Report | – | `AfterAction`, `Net.send_summary`, `Net.summaries` |
 | Lobby Tags | – | `lobby.tags`: `casual`, `high_round`, `egg_hunt`, `campaign` |
 | Play Again | – | `Net.play_again_*` |
 | Recent Squadmates | – | `profile.recent_squad` |
@@ -105,7 +105,7 @@ namespaced by prefix (`card_`, `emblem_`, `title_`, `outfit_`, `charm_`, `stamp_
 |---|---|---|
 | `card` | `{"title": "", "tag": "", "showcase": ["", "", ""], "favorite": ""}` (background and emblem stay in `equipped`) | 2 |
 | `outfits` | `{"dutch": "default", "peg": "default", "deacon": "default", "wren": "default"}` | 5 |
-| `weapon_cosmetics` | `{}`: base weapon id → `{"camo": "" (best earned), "charm": "", "stamp": ""}` | 5 |
+| `weapon_cosmetics` | `{}`: base weapon id → `{"camo": "" (best earned), "charm": "", "stamp": "" (no tally)}`; an entry with all three blank is dropped (`ProfileSave.set_weapon_cosmetic`) | 5 |
 | `gestures` | `["gesture_salute", "gesture_thumbs_up", "gesture_point", "gesture_wave"]` | 7 |
 | `chalk` | `"chalk_kilroy"` (the equipped mark) | 7 |
 | `quick_chat` | the 8 default line ids from `quick_chat.json` | 7 |
@@ -115,10 +115,13 @@ namespaced by prefix (`card_`, `emblem_`, `title_`, `outfit_`, `charm_`, `stamp_
 | `deployment` | `{"id": "", "xp": 0, "claimed": []}` | 3 |
 | `map_mastery` | `{}`: map id → `{"exfil": false, "egg": false, "set_pieces": []}` (best round stays in `best_round`) | 3 |
 | `weapon_xp` | `{}`: base weapon id → XP | 3 |
-| `weapon_challenges` | `{}`: base weapon id → `{challenge id: progress}` | 3 |
+| `weapon_challenges` | `{}`: base weapon id → `{challenge id: progress}` (ids: `headshots`, `crawlers`, `upgraded`, `set_piece`) | 3 |
 | `challenge_board` | `{"daily": {"key": "", "progress": {}, "done": [], "bonus": false}, "weekly": {...}, "squad": {id: progress}, "career": {id: progress}, "sealed": {id: progress}, "sealed_done": []}` (`key` = `YYYY-MM-DD` / ISO `YYYY-Www`; a changed key clears that list; `ChallengeBoard.ensure_shape` fills the keys an older v4 profile lacks) | 4 |
 | `recent_squad` | `[]`: newest first, at most 20 `{"name", "tag", "card": {bg, emblem, title}, "survivor", "map", "date"}` | 6 |
 | `records_opt_in` | `false` | 10 |
+
+Section 3 (T-299) added no key: its live state stays in `cur_match` (weapon XP and challenge counters, medals,
+`squad_start`, the live rank) until `finish_match` commits it to the keys above.
 
 Rules: `_migrate_to_4` is pure (static, no autoload reads), tested with a real v3 fixture
 (`gravelight/tests/fixtures/profile_v3.json`) that must come out with every v3 value intact. Saves write
@@ -138,6 +141,57 @@ Backups, export and import as shipped (T-298, `docs/u22/t298_profile_sync.md`):
   not a whole number, it has none of `xp` / `stats` / `rank`, or any key a fresh profile has is of the wrong JSON type
   (`ProfileSave.shape_error`). It is migrated like any load. The current profile is saved first and copied to
   `gravelight_profile.json.pre_import` (and is `.bak1` after the import). Only from the main menu (not in a match).
+
+## 4b. Unlock rules: one evaluator for every cosmetic (T-299)
+
+`ProfileSave.cosmetic_unlocked(kind, id)` is the only unlock check; sections 2, 4, 5 and 7 call it (the Player Card
+editor, the Challenges rewards, Customize, gestures / chalk / quick chat). `kind` is a `Cosmetics` kind
+(`calling_card`, `emblem`, `title`, `showcase`, `camo`, `outfit`, `charm`, `stamp`, `chalk`, `gesture`,
+`quick_chat`) or `mapmedal` / `medal`. Its pure part is `CosmeticUnlocks` (`gravelight/progression/cosmetic_unlocks.gd`).
+
+An id is unlocked when: it is `""` (an empty slot) or the slot's free default (`Cosmetics.default_of`, `"default"`
+outfit); it is in `profile.unlocked` (granted: rank rewards, challenge cards, claimed Deployment tiers); the row has
+`"free": true` or no `unlock` dict; or **every** key of its `unlock` dict holds (an unknown key never holds):
+
+| Key | Holds when |
+|---|---|
+| `rank: N` | the rank the Loadout sees (`Muster.effective_rank`: 60 once you hold a Prestige) ≥ N |
+| `prestige: N` | prestige ≥ N |
+| `veteran: N` | Veteran Level ≥ N |
+| `challenge: id` | the challenge is done (`challenges_done`, the board's daily/weekly done lists, or squad/career/sealed progress ≥ the row's target) |
+| `sealed: id` | the Sealed Order is done (`challenge_board.sealed_done`) |
+| `medal: id` (+ `count: N`) | `profile.medals[id]` ≥ 1 (or N) |
+| `mastery: survivor` | that survivor's dossier at its top level |
+| `dossier: N` / `{survivor, level}` | the row's survivor's (or the named one's) dossier level ≥ N (outfits, section 5) |
+| `mapmedal: id` or `[ids]` | that map medal (each of them) earned |
+| `deployment: id` | never by rule: claiming the tier puts the id in `profile.unlocked` |
+| `free: true` | always |
+| `weekly_bonus: true` | never by rule: section 4 grants the id |
+
+A row with `"sealed": true` (a Sealed Order's reward) shows as `???` in any list while locked: `ProfileSave.cosmetic_name(kind, id)`.
+
+Camos are per weapon: `ProfileSave.camo_unlocked_on(weapon, id)` (kill tiers by kills, a challenge camo by its
+counter reaching `target`, a class mastery camo when the weapon's class is mastered, Nachtglas); for `kind == "camo"`
+`cosmetic_unlocked` answers "earned on any weapon". `camo_for(weapon)` is the best along the chain: Nachtglas >
+class mastery > kill tier.
+
+## 4c. Section 3 numbers and tables (T-299)
+
+| What | Where |
+|---|---|
+| Veteran Levels: `xp_per_level` (20,000), `max_level` (1000), `milestone_every` (25), `badges` (id, name, level, `art`) | `progression.json` `veteran`; rewards = `cards.json` rows with `unlock {veteran: N}` |
+| Requisition Tokens per Prestige | `progression.json` `tokens.per_prestige` |
+| Squad Bonus: `per_other_human_pct` 5, `cap_pct` 15, `same_squad_pct` 10 | `progression.json` `squad_xp` |
+| Weapon Levels: XP per kill / headshot, the curve, `max_level`, the challenge counters, `set_piece_flags` | `progression.json` `weapon_levels` |
+| Map mastery: per map `main_egg`, `round`, `exfil`, `set_pieces` [{id, name, flag or special_round}] | `progression.json` `map_mastery` |
+| Medals: id, name, icon, desc, rule {type, numbers}, xp, cooldown_s; `bots_earn` | `data/gravelight/medals.json` |
+| Deployments: id, name, start, end, xp_per_tier, 50 tiers {tier, reward} | `data/gravelight/deployments.json` |
+| Challenge and class mastery camos with their `look` | `cosmetics/camos.json` |
+
+`last_summary` (the After-Action Report's source) adds: `base_xp`, `squad_bonus_pct`, `squad_bonus_xp`,
+`same_squad`, `squad_others`, `veteran_before`, `veteran_after`, `medals` (ids this match), `weapon_levels`
+([{weapon, before, after}]), `camos` (labels), `map_medals` (ids), `cosmetics` (new ids), `tokens` ({available}),
+`deployment` ({id, name, tier_before, tier_after, claimable}); `unlocks` lists all of it in words.
 
 ## 5. The identity payload (`PlayerIdentity`, `gravelight/net/player_identity.gd`)
 
@@ -167,6 +221,19 @@ host, checked there (`PlayerIdentity.sanitize()`), stored as `Net.roster[pid]["i
 | `card.*`, `outfits.*`, `gestures`, `chalk`, `quick_chat` | known ids from their data tables | → the default for that slot |
 | `card.values` (T-301) | 3 ints, 0..9,999,999: the number under each `stat_*` showcase slot (from the sender's profile, `PlayerIdentity.showcase_values`) | non-numbers → 0; a slot that isn't `stat_*` → 0 |
 | `weapons` | at most 48 entries, known base weapon ids, `tally` 0..999999 | unknown weapons dropped, unknown cosmetic ids → `""` |
+
+Section 5 (T-302) on `outfits` and `weapons`:
+- `outfits.<survivor>`: an `outfits.json` row of that survivor (a colourway: part key -> {color sRGB, roughness, wear},
+  laid over the person's palette by `OutfitLook` / `PeopleBodies.mesh(id, risen, outfit)`); `RemoteBody` and the
+  lobby lineup (`SquadLineup.dresser` = `OutfitLook.dress_rig`) dress the owner's body in it; the first-person arms
+  follow the local player's own (`Arms.outfit_for`).
+- `weapons.<w>`: `camo` is what teammates draw on that gun (`RemoteBody.set_weapon` passes it to `WeaponModels.build`;
+  an upgraded gun shows Nachtglas whatever it says), `charm` a `charm_*` id hung on it, `stamp` the ink of the kill
+  tally and `tally` the weapon's career kills (one mark per 50, groups of five, capped: stamps.json `tally`); `stamp`
+  `""` = no tally. `PlayerIdentity.fit_weapons` (in `build_local`) drops entries with nothing on them and, past
+  `SIZE_CAP - 256`, the least telling ones (camo-only, fewest kills first), so the host never rejects a dressed
+  profile whole.
+- Your own gun reads your profile (`ProfileSave.equipped_camo` / `weapon_entry`), everyone else's their identity.
 
 The display **name** is not in the blob: it stays in the roster's `name` from the hello (`Net.clean_name`, 24 chars),
 and from UPDATE 22 the host also runs it through the same word filter (`PlayerIdentity.clean_name`).
@@ -210,6 +277,9 @@ effect keeps going through the host's existing checks (Loadout via `Muster.sanit
 - **Medals**: the host evaluates `medals.json` rules on its own event stream (`MedalJudge`), and calls
   `_rpc_medal(pid, medal_id)` to everyone. Every peer shows it in the feed; the peer whose `pid` it is credits the XP
   and the count to its own profile (`ProfileSave.award_medal`). Cooldowns per medal and player live on the host.
+  As built (T-299): `Net.send_medal(pid, id)` (host / solo) sends `_rpc_medal` and calls `ProfileSave.receive_medal`
+  locally; every peer emits `ProfileSave.medal_awarded(pid, id)` (the feed listens); only a tracked match credits
+  (practice maps and Easter Egg Mode earn nothing); bots get no medals (`medals.json` `bots_earn: false`).
 - **Squad Orders**: the authority counts squad progress (`ProfileSave._squad_event`, humans only) and shares the running totals as
   `sq` in the state broadcast (ids and numbers) and in the game-over RPC (`stats.squad_orders`); at the match end each peer
   credits the final totals to its own `challenge_board.squad` (`ProfileSave._credit_squad_orders`). **Sealed Orders** never put
@@ -219,6 +289,37 @@ effect keeps going through the host's existing checks (Loadout via `Muster.sanit
   the state (not downed, climbing or zip-lining; chalk not on an egg surface or a prompt) and relays to everyone.
 - **After-Action Report**: each peer sends its own `ProfileSave.last_summary` (sanitized size and numbers) to the
   host, which shares the set; the screen trusts each peer's numbers, as rank is trusted today.
+  Wire: `Net._rpc_summary` (client to host) and `Net._rpc_summaries` (host to clients); `Net.summaries` is pid -> trimmed
+  summary (`AfterAction.trim_summary`: ids only, clamped, capped). Data: `after_action.json`.
+
+## 6b. The lobby: settings, vote, kick, Play Again (T-303, `docs/u22/t303_lobby.md`)
+
+- **Lobby settings** live in `Net.lobby` (host-owned, sent with `_rpc_lobby` / `Net.share_lobby`), never in the
+  identity: `tags` (ids from `data/gravelight/lobby.json`: `casual`, `high_round`, `egg_hunt`, `campaign`, at most 4),
+  `classic` (bool), `egg_mode` (`EggMode.MODES`), `vote_on` (bool), `vote` (`{"maps": [3 map ids, the host's pick
+  first], "votes": {pid: map id}}`), `start_round` (0, or one of `lobby.json` `start_rounds[map]`; no map lists any
+  yet, so the setting is hidden). `Net.apply_lobby_rules()` puts `classic` / `egg_mode` into every peer's
+  `GLSettings.values` at the match start and `restore_own_rules()` gives each player their own back in the lobby.
+- **The lobby row** gets only the tags: the `tags` column (`supabase/migrations/0003_lobby_tags.sql`) when the backend
+  reports it (`supports_tags()`), and always the host's entry in `players` (`players[pid 1].tags`), which every table
+  version stores as sent. Readers use `LobbyRules.row_tags(row)` (the column first, then the host entry).
+- **Map vote**: `Net.map_vote(map_id)` (humans only, in the lobby); `Net.vote_result()` = most votes among the humans
+  present, a tie goes to the host's pick (the host's ballot, else the lobby's map). `Lobbies.start()` plays it.
+- **Kick**: `Net.kick(pid)` (host, lobby only, never pid 1 or a bot): the client gets `_rpc_kicked` (signal
+  `Net.kicked(seconds)`), its session token is refused by `_rpc_hello` for `kick_block_s` (30). The session token is
+  one per process (`Lobbies.client_token()`), so joining again at once doesn't dodge it.
+- **Play Again**: the host's game over calls `Net.play_again_open()`; each human votes `Net.play_again_vote(choice)`
+  (`"again"`, `"lobby"`, `"leave"`; `Lobbies.play_again_vote` also leaves on `"leave"`); every peer gets
+  `Net.play_again_changed(tally)` with `{open, again, lobby, leave, voted, humans, result, votes, mine,
+  seconds_left}`. The host decides with `LobbyRules.play_again_result`: a strict majority of the humans who stay;
+  everyone voted without one: the host's vote; `play_again_s` (45) without one: Back to lobby. `"again"` =
+  `Net.play_again_restart()` (the last `start_match` setup, the same roster and bots, the same `Net.lobby` and code);
+  `"lobby"` = `Net.return_to_lobby()`. `PlayAgainPanel` is the minimal UI (on the game-over screen online); the
+  After-Action Report (§8) can host the same node.
+- **Recent squadmates**: at every online game over (and when leaving mid-match) `Lobbies.record_recent_squad()` puts
+  the other humans into `profile.recent_squad` (the §4 shape; `card` is `{bg, emblem, title}`), newest first, one entry
+  per name + tag, 20 at most. Find a Game marks a public lobby whose `host_name` matches (best effort; the tooltip says
+  names aren't accounts).
 
 ## 7. The progression map
 

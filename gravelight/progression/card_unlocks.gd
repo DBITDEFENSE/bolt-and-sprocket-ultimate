@@ -11,7 +11,8 @@ extends RefCounted
 ## granted is unlocked whatever the rule says), so the swap is one line. Anything in profile.unlocked is unlocked.
 
 const RULE_KEYS: PackedStringArray = ["free", "rank", "prestige", "veteran", "challenge", "egg", "exfil", "best_round",
-	"stat", "dossier", "weapon_kills", "sealed", "medal", "camo", "weekly_bonus"]
+	"stat", "dossier", "weapon_kills", "sealed", "medal", "camo", "weekly_bonus",
+	"mastery", "mapmedal", "deployment", "count"]   # T-299's keys: ProfileSave.cosmetic_unlocked (CosmeticUnlocks) decides them
 const STAT_WORDS: Dictionary = {"kills": "Get %d kills", "headshots": "Get %d headshots", "revives": "Revive %d teammates",
 	"rounds": "Survive %d rounds", "doors": "Open %d doors", "boards": "Repair %d boards", "eggs": "Finish %d Easter eggs",
 	"matches": "Play %d matches", "downs": "Go down %d times", "scrip": "Earn %d Scrip"}
@@ -89,6 +90,12 @@ static func _one(key: String, v: Variant, p: Dictionary) -> bool:
 			return _has_camo(p, str(v))
 		"weekly_bonus":
 			return false   # granted into profile.unlocked by the challenge board (section 4) when a week is done
+		"count":
+			return true   # a modifier of "medal"
+		"mastery", "mapmedal", "deployment":
+			if ProfileSave.has_method("cosmetic_unlocked") and p == ProfileSave.profile:
+				return false   # the local profile already asked CosmeticUnlocks in unlocked()
+			return CosmeticUnlocks.rule_met({key: v}, p, ProfileSave.unlock_context())
 	return false
 
 
@@ -179,6 +186,16 @@ static func describe(key: String, v: Variant) -> String:
 				(" %d times" % int(m.get("count", 1))) if int(m.get("count", 1)) > 1 else ""]
 		"camo":
 			return "Earn the %s camo on a weapon" % str(v).capitalize() if str(v) != "nachtglas" else "Earn Gold on every weapon (Nachtglas)"
+		"mastery":
+			return "Reach the top character level with %s" % str(SURVIVOR_NAMES.get(str(v), str(v).capitalize()))
+		"mapmedal":
+			var ids: Array = v if v is Array else [v]
+			var names: PackedStringArray = []
+			for mid: Variant in ids:
+				names.append(str(Cosmetics.row("showcase", str(mid)).get("name", str(mid).trim_prefix("mapmedal_").capitalize())))
+			return "Earn the map medal%s %s" % ["s" if names.size() > 1 else "", ", ".join(names)]
+		"deployment":
+			return "Claim it on the Deployment track"
 	return ""
 
 

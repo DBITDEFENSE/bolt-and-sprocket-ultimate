@@ -460,11 +460,14 @@ func show_game_over(stats: Dictionary, elapsed: float) -> void:
 	AudioDirector.play_stinger("game_over", 0.0)
 	GLBus.game_over.emit(stats)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	var go: GameOverScreen = GameOverScreen.new()
+	var go: AfterAction = AfterAction.new()   # UPDATE 22 (T-305): the squad report replaces the game-over summary
 	add_child(go)
 	go.show_stats(stats, display_name, elapsed)
 	go.restart_requested.connect(_restart)
 	go.menu_requested.connect(_to_menu)
+	go.leave_requested.connect(_leave_after_vote)   # T-303
+	if _online and Net.is_host():
+		Net.play_again_open()   # UPDATE 22 (T-303): the squad votes Play again / Back to lobby / Leave
 
 
 func _restart() -> void:
@@ -485,6 +488,19 @@ func _to_menu() -> void:
 			return
 		Net.leave("")
 	get_tree().change_scene_to_file("res://gravelight/ui/main_menu.tscn")
+
+
+## T-303: this player voted Leave at the end of an online match: Lobbies leaves (after the ballot went out), then the
+## main menu.
+func _leave_after_vote() -> void:
+	get_tree().create_timer(0.45, true, false, true).timeout.connect(func() -> void:
+		if not is_inside_tree():
+			return
+		get_tree().paused = false
+		GameState.phase = GameState.Phase.MENU
+		if Net.is_online():
+			Lobbies.leave()
+		get_tree().change_scene_to_file("res://gravelight/ui/main_menu.tscn"))
 
 
 ## UPDATE 10 contract C1: every map may have a living-world file next to Map 0's (`<prefix>_ambience.json`, where the

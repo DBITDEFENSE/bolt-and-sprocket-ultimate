@@ -236,7 +236,7 @@ func _rebuild_gun() -> void:
 	_built_sig = sig
 	if _gun != null:
 		_gun.queue_free()
-	var camo: StringName = &"" if t.upgraded else ProfileSave.camo_for(t.base_id())
+	var camo: StringName = &"" if t.upgraded else ProfileSave.equipped_camo(t.base_id())   # T-302: the camo chosen in Customize
 	_gun = WeaponModels.build(t.base_id(), t.upgraded, camo, WeaponKitModels.look_of(t))
 	_pivot.add_child(_gun)
 	for n: Node in _gun.find_children("*", "OmniLight3D", true, false):

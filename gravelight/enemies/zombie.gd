@@ -1940,6 +1940,8 @@ var _sidestep_side: float = 1.0
 ## How far this zombie's feet are above the closest walkable navmesh point (about 0 when walking normally).
 func _off_navmesh_height() -> float:
 	var nav: RID = get_world_3d().navigation_map
+	if NavigationServer3D.map_get_iteration_id(nav) == 0:
+		return 0.0   # T-306: the map hasn't synced yet (a zombie spawned on its first frame): the query would only error
 	var c: Vector3 = NavigationServer3D.map_get_closest_point(nav, global_position)
 	if Vector2(c.x - global_position.x, c.z - global_position.z).length() > 1.5:
 		return 0.0   # nowhere near the mesh horizontally (climbing, scripted moves): not this check's business
@@ -2569,6 +2571,7 @@ func _die(limb: StringName, weapon_id: StringName, by_player: int, kind: StringN
 	_death_burst()
 	BotProf.add(&"z.die.sound", pt)
 	pt = BotProf.t()
+	ProfileSave.last_kill_crawler = is_crawler   # T-299: the crawler weapon challenge (read once by ProfileSave)
 	GLBus.enemy_killed.emit(enemy_id, limb, weapon_id, by_player)
 	BotProf.add(&"z.die.bus_killed", pt)
 	pt = BotProf.t()

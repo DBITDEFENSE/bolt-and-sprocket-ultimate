@@ -1,4 +1,1235 @@
 {
-  "_doc": "UPDATE 22 section 5: survivor outfits. A row: id (outfit_<survivor>_<name>), survivor, name, kind colourway|kit, unlock, look (part key -> colour/roughness/wear) or kit (a make_kits.py kit id). 'default' is every survivor's own kit and needs no row.",
-  "outfit": []
+  "_doc": "UPDATE 22 section 5 (T-302): survivor outfits (plain name Outfits, subtitle 'Kit Issue'). A row: id (outfit_<survivor>_<name>), survivor, name, subtitle (one plain line), kind colourway|kit, kit (colourway: the survivor's own people.json kit; kit: a people.json person whose GLB is built), unlock (a CosmeticUnlocks rule: dossier N, mastery S, challenge ID, deployment ID, prestige N ...), look (part key -> {color [r,g,b] sRGB, roughness 0..1, wear 0..1}; a key left out keeps the survivor's palette; every key must be one of the kit's real part keys, test_outfits_data), arms (optional: first-person slot -> part key, else arms_keys). 'default' is every survivor's own kit and needs no row. wear darkens and greys the colour and roughens it (OutfitLook.apply, the numbers in 'wear'). Colourways never change geometry, so the silhouettes (Dutch's netted helmet, Peg's beret, Deacon's coveralls and knit cap, Wren's smock, scarf and armband) read in every outfit. No insignia.",
+  "arms_keys": {
+    "sleeve": "cloth",
+    "glove": "glove"
+  },
+  "wear": {
+    "darken": 0.28,
+    "grey": 0.35,
+    "rough": 0.1
+  },
+  "outfit": [
+    {
+      "id": "outfit_dutch_winter",
+      "survivor": "dutch",
+      "name": "Ardennes Winter",
+      "subtitle": "Snow whites over the field jacket, a whitewashed helmet",
+      "kind": "colourway",
+      "kit": "dutch",
+      "unlock": {
+        "dossier": {
+          "survivor": "dutch",
+          "level": 3
+        }
+      },
+      "look": {
+        "cloth": {
+          "color": [
+            0.74,
+            0.74,
+            0.7
+          ]
+        },
+        "cloth2": {
+          "color": [
+            0.62,
+            0.62,
+            0.58
+          ]
+        },
+        "canvas": {
+          "color": [
+            0.58,
+            0.56,
+            0.5
+          ]
+        },
+        "helmet": {
+          "color": [
+            0.8,
+            0.8,
+            0.76
+          ],
+          "roughness": 0.8
+        },
+        "glove": {
+          "color": [
+            0.3,
+            0.27,
+            0.24
+          ]
+        },
+        "accent": {
+          "color": [
+            0.6,
+            0.6,
+            0.56
+          ]
+        }
+      }
+    },
+    {
+      "id": "outfit_dutch_night",
+      "survivor": "dutch",
+      "name": "Night Raid",
+      "subtitle": "Blacked-out kit for a raid after dark",
+      "kind": "colourway",
+      "kit": "dutch",
+      "unlock": {
+        "dossier": {
+          "survivor": "dutch",
+          "level": 5
+        }
+      },
+      "look": {
+        "cloth": {
+          "color": [
+            0.13,
+            0.14,
+            0.12
+          ]
+        },
+        "cloth2": {
+          "color": [
+            0.12,
+            0.12,
+            0.11
+          ]
+        },
+        "canvas": {
+          "color": [
+            0.16,
+            0.16,
+            0.13
+          ]
+        },
+        "helmet": {
+          "color": [
+            0.1,
+            0.11,
+            0.09
+          ]
+        },
+        "glove": {
+          "color": [
+            0.07,
+            0.06,
+            0.05
+          ]
+        },
+        "leather": {
+          "color": [
+            0.08,
+            0.06,
+            0.05
+          ]
+        },
+        "accent": {
+          "color": [
+            0.14,
+            0.15,
+            0.12
+          ]
+        }
+      }
+    },
+    {
+      "id": "outfit_dutch_dress",
+      "survivor": "dutch",
+      "name": "Dress Uniform",
+      "subtitle": "Service coat, light trousers, polished leather",
+      "kind": "colourway",
+      "kit": "dutch",
+      "unlock": {
+        "dossier": {
+          "survivor": "dutch",
+          "level": 7
+        }
+      },
+      "look": {
+        "cloth": {
+          "color": [
+            0.36,
+            0.3,
+            0.2
+          ]
+        },
+        "cloth2": {
+          "color": [
+            0.6,
+            0.52,
+            0.4
+          ]
+        },
+        "leather": {
+          "color": [
+            0.25,
+            0.13,
+            0.07
+          ],
+          "roughness": 0.42
+        },
+        "accent": {
+          "color": [
+            0.62,
+            0.5,
+            0.2
+          ],
+          "roughness": 0.5
+        }
+      }
+    },
+    {
+      "id": "outfit_dutch_worn",
+      "survivor": "dutch",
+      "name": "Battle-Worn",
+      "subtitle": "The same kit after a long winter on the line",
+      "kind": "colourway",
+      "kit": "dutch",
+      "unlock": {
+        "challenge": "c_surv_dutch_rounds"
+      },
+      "look": {
+        "cloth": {
+          "wear": 0.75
+        },
+        "cloth2": {
+          "wear": 0.7
+        },
+        "canvas": {
+          "wear": 0.8
+        },
+        "helmet": {
+          "wear": 0.6
+        },
+        "glove": {
+          "wear": 0.6
+        },
+        "leather": {
+          "wear": 0.5
+        }
+      }
+    },
+    {
+      "id": "outfit_dutch_mastery",
+      "survivor": "dutch",
+      "name": "Sergeant's Own",
+      "subtitle": "Every page of Dutch's dossier: a gold-thread patch",
+      "kind": "colourway",
+      "kit": "dutch",
+      "unlock": {
+        "mastery": "dutch"
+      },
+      "look": {
+        "cloth": {
+          "color": [
+            0.26,
+            0.27,
+            0.17
+          ]
+        },
+        "cloth2": {
+          "color": [
+            0.3,
+            0.28,
+            0.2
+          ]
+        },
+        "helmet": {
+          "color": [
+            0.2,
+            0.22,
+            0.14
+          ]
+        },
+        "accent": {
+          "color": [
+            0.72,
+            0.56,
+            0.18
+          ],
+          "roughness": 0.45
+        },
+        "leather": {
+          "color": [
+            0.3,
+            0.16,
+            0.08
+          ],
+          "roughness": 0.4
+        }
+      }
+    },
+    {
+      "id": "outfit_dutch_road",
+      "survivor": "dutch",
+      "name": "Road North",
+      "subtitle": "The Deployment's kit: field grey-green for the long march",
+      "kind": "colourway",
+      "kit": "dutch",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "look": {
+        "cloth": {
+          "color": [
+            0.32,
+            0.33,
+            0.26
+          ]
+        },
+        "cloth2": {
+          "color": [
+            0.28,
+            0.28,
+            0.22
+          ]
+        },
+        "canvas": {
+          "color": [
+            0.4,
+            0.36,
+            0.26
+          ]
+        },
+        "helmet": {
+          "color": [
+            0.27,
+            0.29,
+            0.22
+          ]
+        }
+      }
+    },
+    {
+      "id": "outfit_dutch_prestige",
+      "survivor": "dutch",
+      "name": "Commendation",
+      "subtitle": "Slate field dress with a violet thread: Prestige 2",
+      "kind": "colourway",
+      "kit": "dutch",
+      "unlock": {
+        "prestige": 2
+      },
+      "look": {
+        "cloth": {
+          "color": [
+            0.2,
+            0.22,
+            0.24
+          ]
+        },
+        "cloth2": {
+          "color": [
+            0.18,
+            0.19,
+            0.21
+          ]
+        },
+        "helmet": {
+          "color": [
+            0.18,
+            0.2,
+            0.22
+          ]
+        },
+        "accent": {
+          "color": [
+            0.42,
+            0.22,
+            0.6
+          ],
+          "roughness": 0.5
+        },
+        "canvas": {
+          "color": [
+            0.24,
+            0.25,
+            0.26
+          ]
+        }
+      }
+    },
+    {
+      "id": "outfit_peg_winter",
+      "survivor": "peg",
+      "name": "Highland Winter",
+      "subtitle": "A snow smock over the battledress, the beret kept",
+      "kind": "colourway",
+      "kit": "peg",
+      "unlock": {
+        "dossier": {
+          "survivor": "peg",
+          "level": 3
+        }
+      },
+      "look": {
+        "cloth": {
+          "color": [
+            0.7,
+            0.7,
+            0.66
+          ]
+        },
+        "cloth2": {
+          "color": [
+            0.5,
+            0.5,
+            0.47
+          ]
+        },
+        "cloth3": {
+          "color": [
+            0.4,
+            0.4,
+            0.38
+          ]
+        },
+        "glove": {
+          "color": [
+            0.32,
+            0.3,
+            0.28
+          ]
+        },
+        "canvas": {
+          "color": [
+            0.56,
+            0.55,
+            0.5
+          ]
+        }
+      }
+    },
+    {
+      "id": "outfit_peg_night",
+      "survivor": "peg",
+      "name": "Night Drop",
+      "subtitle": "Charcoal battledress for a drop after dark",
+      "kind": "colourway",
+      "kit": "peg",
+      "unlock": {
+        "dossier": {
+          "survivor": "peg",
+          "level": 5
+        }
+      },
+      "look": {
+        "cloth": {
+          "color": [
+            0.12,
+            0.13,
+            0.12
+          ]
+        },
+        "cloth2": {
+          "color": [
+            0.1,
+            0.1,
+            0.1
+          ]
+        },
+        "cloth3": {
+          "color": [
+            0.09,
+            0.09,
+            0.09
+          ]
+        },
+        "hat": {
+          "color": [
+            0.22,
+            0.05,
+            0.06
+          ]
+        },
+        "canvas": {
+          "color": [
+            0.14,
+            0.14,
+            0.12
+          ]
+        },
+        "glove": {
+          "color": [
+            0.06,
+            0.05,
+            0.05
+          ]
+        },
+        "leather": {
+          "color": [
+            0.07,
+            0.05,
+            0.04
+          ]
+        }
+      }
+    },
+    {
+      "id": "outfit_peg_dress",
+      "survivor": "peg",
+      "name": "Service Dress",
+      "subtitle": "Khaki service dress, a cross strap, brass buttons",
+      "kind": "colourway",
+      "kit": "peg",
+      "unlock": {
+        "dossier": {
+          "survivor": "peg",
+          "level": 7
+        }
+      },
+      "look": {
+        "cloth": {
+          "color": [
+            0.45,
+            0.38,
+            0.24
+          ]
+        },
+        "cloth2": {
+          "color": [
+            0.42,
+            0.36,
+            0.23
+          ]
+        },
+        "leather": {
+          "color": [
+            0.28,
+            0.14,
+            0.07
+          ],
+          "roughness": 0.4
+        },
+        "metal": {
+          "color": [
+            0.75,
+            0.6,
+            0.25
+          ],
+          "roughness": 0.3
+        },
+        "hat": {
+          "color": [
+            0.4,
+            0.08,
+            0.09
+          ]
+        }
+      }
+    },
+    {
+      "id": "outfit_peg_worn",
+      "survivor": "peg",
+      "name": "Battle-Worn",
+      "subtitle": "Scorched, patched and still standing",
+      "kind": "colourway",
+      "kit": "peg",
+      "unlock": {
+        "challenge": "c_surv_peg_rounds"
+      },
+      "look": {
+        "cloth": {
+          "wear": 0.75
+        },
+        "cloth2": {
+          "wear": 0.7
+        },
+        "cloth3": {
+          "wear": 0.7
+        },
+        "canvas": {
+          "wear": 0.8
+        },
+        "glove": {
+          "wear": 0.6
+        },
+        "leather": {
+          "wear": 0.5
+        }
+      }
+    },
+    {
+      "id": "outfit_peg_mastery",
+      "survivor": "peg",
+      "name": "Lieutenant's Own",
+      "subtitle": "Every page of Peg's dossier: a brighter beret and brass",
+      "kind": "colourway",
+      "kit": "peg",
+      "unlock": {
+        "mastery": "peg"
+      },
+      "look": {
+        "hat": {
+          "color": [
+            0.45,
+            0.08,
+            0.1
+          ]
+        },
+        "cloth": {
+          "color": [
+            0.3,
+            0.26,
+            0.16
+          ]
+        },
+        "metal": {
+          "color": [
+            0.78,
+            0.62,
+            0.24
+          ],
+          "roughness": 0.3
+        },
+        "leather": {
+          "color": [
+            0.32,
+            0.17,
+            0.08
+          ],
+          "roughness": 0.4
+        }
+      }
+    },
+    {
+      "id": "outfit_peg_road",
+      "survivor": "peg",
+      "name": "Road North",
+      "subtitle": "The Deployment's kit: field grey-green for the long march",
+      "kind": "colourway",
+      "kit": "peg",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "look": {
+        "cloth": {
+          "color": [
+            0.32,
+            0.33,
+            0.26
+          ]
+        },
+        "cloth2": {
+          "color": [
+            0.28,
+            0.28,
+            0.22
+          ]
+        },
+        "cloth3": {
+          "color": [
+            0.24,
+            0.24,
+            0.19
+          ]
+        },
+        "canvas": {
+          "color": [
+            0.4,
+            0.36,
+            0.26
+          ]
+        }
+      }
+    },
+    {
+      "id": "outfit_peg_prestige",
+      "survivor": "peg",
+      "name": "Commendation",
+      "subtitle": "Slate field dress with a violet thread: Prestige 2",
+      "kind": "colourway",
+      "kit": "peg",
+      "unlock": {
+        "prestige": 2
+      },
+      "look": {
+        "cloth": {
+          "color": [
+            0.2,
+            0.22,
+            0.24
+          ]
+        },
+        "cloth2": {
+          "color": [
+            0.18,
+            0.19,
+            0.21
+          ]
+        },
+        "cloth3": {
+          "color": [
+            0.16,
+            0.17,
+            0.19
+          ]
+        },
+        "metal": {
+          "color": [
+            0.6,
+            0.55,
+            0.7
+          ],
+          "roughness": 0.3
+        }
+      }
+    },
+    {
+      "id": "outfit_deacon_winter",
+      "survivor": "deacon",
+      "name": "Motor Pool Winter",
+      "subtitle": "Lined grey coveralls for a frozen motor pool",
+      "kind": "colourway",
+      "kit": "deacon",
+      "unlock": {
+        "dossier": {
+          "survivor": "deacon",
+          "level": 3
+        }
+      },
+      "look": {
+        "cloth": {
+          "color": [
+            0.58,
+            0.58,
+            0.55
+          ]
+        },
+        "cloth2": {
+          "color": [
+            0.46,
+            0.46,
+            0.44
+          ]
+        },
+        "knit": {
+          "color": [
+            0.16,
+            0.16,
+            0.18
+          ]
+        }
+      }
+    },
+    {
+      "id": "outfit_deacon_night",
+      "survivor": "deacon",
+      "name": "Night Shift",
+      "subtitle": "Blue-black coveralls for work after lights-out",
+      "kind": "colourway",
+      "kit": "deacon",
+      "unlock": {
+        "dossier": {
+          "survivor": "deacon",
+          "level": 5
+        }
+      },
+      "look": {
+        "cloth": {
+          "color": [
+            0.12,
+            0.13,
+            0.15
+          ]
+        },
+        "cloth2": {
+          "color": [
+            0.1,
+            0.1,
+            0.11
+          ]
+        },
+        "knit": {
+          "color": [
+            0.06,
+            0.06,
+            0.07
+          ]
+        },
+        "leather": {
+          "color": [
+            0.06,
+            0.05,
+            0.04
+          ]
+        }
+      }
+    },
+    {
+      "id": "outfit_deacon_dress",
+      "survivor": "deacon",
+      "name": "Sunday Best",
+      "subtitle": "Pressed service dress and a white shirt",
+      "kind": "colourway",
+      "kit": "deacon",
+      "unlock": {
+        "dossier": {
+          "survivor": "deacon",
+          "level": 7
+        }
+      },
+      "look": {
+        "cloth": {
+          "color": [
+            0.36,
+            0.3,
+            0.2
+          ]
+        },
+        "cloth2": {
+          "color": [
+            0.55,
+            0.48,
+            0.36
+          ]
+        },
+        "leather": {
+          "color": [
+            0.12,
+            0.07,
+            0.05
+          ],
+          "roughness": 0.35
+        },
+        "white": {
+          "color": [
+            0.85,
+            0.83,
+            0.78
+          ]
+        }
+      }
+    },
+    {
+      "id": "outfit_deacon_worn",
+      "survivor": "deacon",
+      "name": "Grease and Grit",
+      "subtitle": "Every engine he ever fixed is on these coveralls",
+      "kind": "colourway",
+      "kit": "deacon",
+      "unlock": {
+        "challenge": "c_surv_deacon_rounds"
+      },
+      "look": {
+        "cloth": {
+          "color": [
+            0.22,
+            0.22,
+            0.16
+          ],
+          "wear": 0.85
+        },
+        "cloth2": {
+          "color": [
+            0.19,
+            0.19,
+            0.14
+          ],
+          "wear": 0.8
+        },
+        "white": {
+          "wear": 0.7
+        },
+        "leather": {
+          "wear": 0.6
+        }
+      }
+    },
+    {
+      "id": "outfit_deacon_mastery",
+      "survivor": "deacon",
+      "name": "Chief Mechanic",
+      "subtitle": "Every page of Deacon's dossier: blue coveralls, a red cap",
+      "kind": "colourway",
+      "kit": "deacon",
+      "unlock": {
+        "mastery": "deacon"
+      },
+      "look": {
+        "cloth": {
+          "color": [
+            0.2,
+            0.26,
+            0.32
+          ]
+        },
+        "cloth2": {
+          "color": [
+            0.18,
+            0.23,
+            0.28
+          ]
+        },
+        "knit": {
+          "color": [
+            0.45,
+            0.09,
+            0.08
+          ]
+        },
+        "white": {
+          "color": [
+            0.75,
+            0.73,
+            0.68
+          ]
+        }
+      }
+    },
+    {
+      "id": "outfit_deacon_road",
+      "survivor": "deacon",
+      "name": "Road North",
+      "subtitle": "The Deployment's kit: sand coveralls for the long march",
+      "kind": "colourway",
+      "kit": "deacon",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "look": {
+        "cloth": {
+          "color": [
+            0.4,
+            0.36,
+            0.26
+          ]
+        },
+        "cloth2": {
+          "color": [
+            0.34,
+            0.3,
+            0.22
+          ]
+        }
+      }
+    },
+    {
+      "id": "outfit_deacon_prestige",
+      "survivor": "deacon",
+      "name": "Commendation",
+      "subtitle": "Slate coveralls and a violet cap: Prestige 2",
+      "kind": "colourway",
+      "kit": "deacon",
+      "unlock": {
+        "prestige": 2
+      },
+      "look": {
+        "cloth": {
+          "color": [
+            0.2,
+            0.22,
+            0.24
+          ]
+        },
+        "cloth2": {
+          "color": [
+            0.18,
+            0.19,
+            0.21
+          ]
+        },
+        "knit": {
+          "color": [
+            0.3,
+            0.18,
+            0.45
+          ]
+        }
+      }
+    },
+    {
+      "id": "outfit_wren_winter",
+      "survivor": "wren",
+      "name": "Deep Snow",
+      "subtitle": "A fresh white smock and a pale scarf",
+      "kind": "colourway",
+      "kit": "wren",
+      "unlock": {
+        "dossier": {
+          "survivor": "wren",
+          "level": 3
+        }
+      },
+      "look": {
+        "cloth": {
+          "color": [
+            0.88,
+            0.88,
+            0.86
+          ]
+        },
+        "cloth2": {
+          "color": [
+            0.7,
+            0.7,
+            0.68
+          ]
+        },
+        "cloth3": {
+          "color": [
+            0.6,
+            0.6,
+            0.58
+          ]
+        },
+        "knit": {
+          "color": [
+            0.8,
+            0.8,
+            0.78
+          ]
+        }
+      }
+    },
+    {
+      "id": "outfit_wren_night",
+      "survivor": "wren",
+      "name": "Night Crossing",
+      "subtitle": "A dark smock for crossing the line at night",
+      "kind": "colourway",
+      "kit": "wren",
+      "unlock": {
+        "dossier": {
+          "survivor": "wren",
+          "level": 5
+        }
+      },
+      "look": {
+        "cloth": {
+          "color": [
+            0.2,
+            0.21,
+            0.2
+          ]
+        },
+        "cloth2": {
+          "color": [
+            0.1,
+            0.1,
+            0.1
+          ]
+        },
+        "cloth3": {
+          "color": [
+            0.12,
+            0.12,
+            0.12
+          ]
+        },
+        "knit": {
+          "color": [
+            0.08,
+            0.08,
+            0.08
+          ]
+        },
+        "armband": {
+          "color": [
+            0.42,
+            0.05,
+            0.06
+          ]
+        },
+        "white": {
+          "color": [
+            0.3,
+            0.3,
+            0.28
+          ]
+        }
+      }
+    },
+    {
+      "id": "outfit_wren_dress",
+      "survivor": "wren",
+      "name": "Liberation Day",
+      "subtitle": "An olive field jacket and a bright scarf for the parade",
+      "kind": "colourway",
+      "kit": "wren",
+      "unlock": {
+        "dossier": {
+          "survivor": "wren",
+          "level": 7
+        }
+      },
+      "look": {
+        "cloth": {
+          "color": [
+            0.32,
+            0.33,
+            0.22
+          ]
+        },
+        "cloth2": {
+          "color": [
+            0.2,
+            0.19,
+            0.16
+          ]
+        },
+        "accent": {
+          "color": [
+            0.72,
+            0.1,
+            0.12
+          ]
+        },
+        "white": {
+          "color": [
+            0.9,
+            0.88,
+            0.84
+          ]
+        }
+      }
+    },
+    {
+      "id": "outfit_wren_worn",
+      "survivor": "wren",
+      "name": "Long Winter",
+      "subtitle": "The smock after a winter in the forest",
+      "kind": "colourway",
+      "kit": "wren",
+      "unlock": {
+        "challenge": "c_surv_wren_rounds"
+      },
+      "look": {
+        "cloth": {
+          "color": [
+            0.62,
+            0.6,
+            0.54
+          ],
+          "wear": 0.75
+        },
+        "cloth2": {
+          "wear": 0.7
+        },
+        "cloth3": {
+          "wear": 0.7
+        },
+        "knit": {
+          "wear": 0.6
+        },
+        "glove": {
+          "wear": 0.6
+        },
+        "leather": {
+          "wear": 0.5
+        }
+      }
+    },
+    {
+      "id": "outfit_wren_mastery",
+      "survivor": "wren",
+      "name": "Wren's Own",
+      "subtitle": "Every page of Wren's dossier: a cream smock, a deep red scarf",
+      "kind": "colourway",
+      "kit": "wren",
+      "unlock": {
+        "mastery": "wren"
+      },
+      "look": {
+        "cloth": {
+          "color": [
+            0.82,
+            0.8,
+            0.74
+          ]
+        },
+        "accent": {
+          "color": [
+            0.62,
+            0.1,
+            0.12
+          ]
+        },
+        "armband": {
+          "color": [
+            0.72,
+            0.08,
+            0.1
+          ]
+        },
+        "patch": {
+          "color": [
+            0.5,
+            0.42,
+            0.18
+          ]
+        }
+      }
+    },
+    {
+      "id": "outfit_wren_road",
+      "survivor": "wren",
+      "name": "Road North",
+      "subtitle": "The Deployment's kit: a thaw-brown smock for the long march",
+      "kind": "colourway",
+      "kit": "wren",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "look": {
+        "cloth": {
+          "color": [
+            0.5,
+            0.48,
+            0.38
+          ]
+        },
+        "cloth2": {
+          "color": [
+            0.25,
+            0.22,
+            0.18
+          ]
+        },
+        "cloth3": {
+          "color": [
+            0.3,
+            0.27,
+            0.22
+          ]
+        }
+      }
+    },
+    {
+      "id": "outfit_wren_prestige",
+      "survivor": "wren",
+      "name": "Commendation",
+      "subtitle": "A slate smock with a violet scarf: Prestige 2",
+      "kind": "colourway",
+      "kit": "wren",
+      "unlock": {
+        "prestige": 2
+      },
+      "look": {
+        "cloth": {
+          "color": [
+            0.24,
+            0.25,
+            0.28
+          ]
+        },
+        "cloth2": {
+          "color": [
+            0.16,
+            0.16,
+            0.18
+          ]
+        },
+        "accent": {
+          "color": [
+            0.42,
+            0.22,
+            0.6
+          ]
+        }
+      }
+    }
+  ]
 }

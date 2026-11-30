@@ -1,5 +1,5 @@
 {
-  "_doc": "UPDATE 22 section 2 (T-297, T-301; docs/gravelight/MULTIPLAYER_PROGRESSION.md, docs/u22/t301_player_card.md): Player Card parts. calling_card and emblem rows add to the pre-UPDATE 22 ones in progression.json (folded in by Cosmetics); title and showcase are new. A row: id, name, unlock {rank|prestige|veteran|challenge|egg|exfil|best_round|stat|dossier|weapon_kills|sealed|medal|free: value} (CardUnlocks evaluates it and says it in plain words), optional free, optional anim (animated background), art (the spec tools/gen_card_art.py draws: assets/ours/cards/bg/<id>.jpg, an 8-frame strip <id>_anim.jpg for animated ones; emblems assets/ours/cards/emblem/<id>.png). legacy_art / legacy_emblem_art: the art for the pre-UPDATE 22 ids. layout: PlayerCard's unit layout (1000 x 200). badge: rank badge colours per prestige and the Veteran tiers. eggs / maps: plain names for unlock rules.",
+  "_doc": "UPDATE 22 section 2 (T-297, T-301; docs/gravelight/MULTIPLAYER_PROGRESSION.md, docs/u22/t301_player_card.md): Player Card parts. calling_card and emblem rows add to the pre-UPDATE 22 ones in progression.json (folded in by Cosmetics); title and showcase are new. A row: id, name, unlock {rank|prestige|veteran|challenge|egg|exfil|best_round|stat|dossier|weapon_kills|sealed|medal|free: value} (CardUnlocks evaluates it and says it in plain words), optional free, optional anim (animated background), art (the spec tools/gen_card_art.py draws: assets/ours/cards/bg/<id>.jpg, an 8-frame strip <id>_anim.jpg for animated ones; emblems assets/ours/cards/emblem/<id>.png). legacy_art / legacy_emblem_art: the art for the pre-UPDATE 22 ids. layout: PlayerCard's unit layout (1000 x 200). badge: rank badge colours per prestige and the Veteran tiers. eggs / maps: plain names for unlock rules. UPDATE 22 section 2 (T-297, docs/gravelight/MULTIPLAYER_PROGRESSION.md): Player Card parts. calling_card and emblem rows add to the pre-UPDATE 22 ones in progression.json (folded in by Cosmetics); title and showcase are new. A row: id, name, optional unlock {rank|prestige|veteran|challenge|sealed|medal|mastery|mapmedal|deployment|dossier|free: value} (all keys must hold; ProfileSave.cosmetic_unlocked, MULTIPLAYER_PROGRESSION.md section 4b), optional animated, optional art keys for PlayerCard. Section 2 grows this table.",
   "calling_card": [
     {
       "id": "card_inn_lamplight",
@@ -732,6 +732,594 @@
         "lines": true,
         "stamp": "#6a4a08"
       }
+    },
+    {
+      "id": "card_vet_0025",
+      "name": "Long Road Home",
+      "unlock": {
+        "veteran": 25
+      },
+      "art": {
+        "set": "veteran",
+        "level": 25
+      },
+      "animated": false
+    },
+    {
+      "id": "card_vet_0100",
+      "name": "Hobnail Boots",
+      "unlock": {
+        "veteran": 100
+      },
+      "art": {
+        "set": "veteran",
+        "level": 100
+      },
+      "animated": false
+    },
+    {
+      "id": "card_vet_0175",
+      "name": "Field Kitchen",
+      "unlock": {
+        "veteran": 175
+      },
+      "art": {
+        "set": "veteran",
+        "level": 175
+      },
+      "animated": false
+    },
+    {
+      "id": "card_vet_0250",
+      "name": "Ration Tin",
+      "unlock": {
+        "veteran": 250
+      },
+      "art": {
+        "set": "veteran",
+        "level": 250
+      },
+      "animated": false
+    },
+    {
+      "id": "card_vet_0325",
+      "name": "Mess Tin Moon",
+      "unlock": {
+        "veteran": 325
+      },
+      "art": {
+        "set": "veteran",
+        "level": 325
+      },
+      "animated": false
+    },
+    {
+      "id": "card_vet_0400",
+      "name": "Frost on the Barrel",
+      "unlock": {
+        "veteran": 400
+      },
+      "art": {
+        "set": "veteran",
+        "level": 400
+      },
+      "animated": false
+    },
+    {
+      "id": "card_vet_0475",
+      "name": "Last Light Patrol",
+      "unlock": {
+        "veteran": 475
+      },
+      "art": {
+        "set": "veteran",
+        "level": 475
+      },
+      "animated": false
+    },
+    {
+      "id": "card_vet_0550",
+      "name": "Signal Flare",
+      "unlock": {
+        "veteran": 550
+      },
+      "art": {
+        "set": "veteran",
+        "level": 550
+      },
+      "animated": true
+    },
+    {
+      "id": "card_vet_0625",
+      "name": "Trench Periscope",
+      "unlock": {
+        "veteran": 625
+      },
+      "art": {
+        "set": "veteran",
+        "level": 625
+      },
+      "animated": true
+    },
+    {
+      "id": "card_vet_0700",
+      "name": "Old Kit Bag",
+      "unlock": {
+        "veteran": 700
+      },
+      "art": {
+        "set": "veteran",
+        "level": 700
+      },
+      "animated": true
+    },
+    {
+      "id": "card_vet_0775",
+      "name": "Night Convoy",
+      "unlock": {
+        "veteran": 775
+      },
+      "art": {
+        "set": "veteran",
+        "level": 775
+      },
+      "animated": true
+    },
+    {
+      "id": "card_vet_0850",
+      "name": "Brass Casings",
+      "unlock": {
+        "veteran": 850
+      },
+      "art": {
+        "set": "veteran",
+        "level": 850
+      },
+      "animated": true
+    },
+    {
+      "id": "card_vet_0925",
+      "name": "Map Case",
+      "unlock": {
+        "veteran": 925
+      },
+      "art": {
+        "set": "veteran",
+        "level": 925
+      },
+      "animated": true
+    },
+    {
+      "id": "card_vet_1000",
+      "name": "Dawn Stand-To",
+      "unlock": {
+        "veteran": 1000
+      },
+      "art": {
+        "set": "veteran",
+        "level": 1000
+      },
+      "animated": true
+    },
+    {
+      "id": "card_mastery_dutch",
+      "name": "Dutch Mastery",
+      "unlock": {
+        "mastery": "dutch"
+      },
+      "art": {
+        "set": "mastery",
+        "survivor": "dutch"
+      }
+    },
+    {
+      "id": "card_mastery_peg",
+      "name": "Peg Mastery",
+      "unlock": {
+        "mastery": "peg"
+      },
+      "art": {
+        "set": "mastery",
+        "survivor": "peg"
+      }
+    },
+    {
+      "id": "card_mastery_deacon",
+      "name": "Deacon Mastery",
+      "unlock": {
+        "mastery": "deacon"
+      },
+      "art": {
+        "set": "mastery",
+        "survivor": "deacon"
+      }
+    },
+    {
+      "id": "card_mastery_wren",
+      "name": "Wren Mastery",
+      "unlock": {
+        "mastery": "wren"
+      },
+      "art": {
+        "set": "mastery",
+        "survivor": "wren"
+      }
+    },
+    {
+      "id": "card_map_map00_crossroads",
+      "name": "Crossroads Inn Field Record",
+      "unlock": {
+        "mapmedal": [
+          "mapmedal_map00_crossroads_round",
+          "mapmedal_map00_crossroads_exfil",
+          "mapmedal_map00_crossroads_egg",
+          "mapmedal_map00_crossroads_setpieces"
+        ]
+      },
+      "art": {
+        "set": "map",
+        "map": "map00_crossroads"
+      }
+    },
+    {
+      "id": "card_map_map01_kaltenbrunn",
+      "name": "Kaltenbrunn Field Record",
+      "unlock": {
+        "mapmedal": [
+          "mapmedal_map01_kaltenbrunn_round",
+          "mapmedal_map01_kaltenbrunn_exfil",
+          "mapmedal_map01_kaltenbrunn_egg",
+          "mapmedal_map01_kaltenbrunn_setpieces"
+        ]
+      },
+      "art": {
+        "set": "map",
+        "map": "map01_kaltenbrunn"
+      }
+    },
+    {
+      "id": "card_map_map02_totenhafen",
+      "name": "Totenhafen Field Record",
+      "unlock": {
+        "mapmedal": [
+          "mapmedal_map02_totenhafen_round",
+          "mapmedal_map02_totenhafen_exfil",
+          "mapmedal_map02_totenhafen_egg",
+          "mapmedal_map02_totenhafen_setpieces"
+        ]
+      },
+      "art": {
+        "set": "map",
+        "map": "map02_totenhafen"
+      }
+    },
+    {
+      "id": "card_map_map04a_thalbach",
+      "name": "Werk Thalbach Field Record",
+      "unlock": {
+        "mapmedal": [
+          "mapmedal_map04a_thalbach_round",
+          "mapmedal_map04a_thalbach_exfil",
+          "mapmedal_map04a_thalbach_egg",
+          "mapmedal_map04a_thalbach_setpieces"
+        ]
+      },
+      "art": {
+        "set": "map",
+        "map": "map04a_thalbach"
+      }
+    },
+    {
+      "id": "card_map_map04b_kranich",
+      "name": "der Kranich Field Record",
+      "unlock": {
+        "mapmedal": [
+          "mapmedal_map04b_kranich_round",
+          "mapmedal_map04b_kranich_exfil",
+          "mapmedal_map04b_kranich_egg",
+          "mapmedal_map04b_kranich_setpieces"
+        ]
+      },
+      "art": {
+        "set": "map",
+        "map": "map04b_kranich"
+      }
+    },
+    {
+      "id": "card_map_map04c_groomlake",
+      "name": "Groom Lake Field Record",
+      "unlock": {
+        "mapmedal": [
+          "mapmedal_map04c_groomlake_round",
+          "mapmedal_map04c_groomlake_exfil",
+          "mapmedal_map04c_groomlake_egg",
+          "mapmedal_map04c_groomlake_setpieces"
+        ]
+      },
+      "art": {
+        "set": "map",
+        "map": "map04c_groomlake"
+      }
+    },
+    {
+      "id": "card_map_map04d_mondlicht",
+      "name": "Mondlicht Field Record",
+      "unlock": {
+        "mapmedal": [
+          "mapmedal_map04d_mondlicht_round",
+          "mapmedal_map04d_mondlicht_egg",
+          "mapmedal_map04d_mondlicht_setpieces"
+        ]
+      },
+      "art": {
+        "set": "map",
+        "map": "map04d_mondlicht"
+      }
+    },
+    {
+      "id": "card_rn_01",
+      "name": "Inn Sign at Dusk",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map00_crossroads",
+        "tier": 1
+      }
+    },
+    {
+      "id": "card_rn_04",
+      "name": "The Carters' Road",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map00_crossroads",
+        "tier": 4
+      }
+    },
+    {
+      "id": "card_rn_06",
+      "name": "Taproom Ledger",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map00_crossroads",
+        "tier": 6
+      }
+    },
+    {
+      "id": "card_rn_08",
+      "name": "Winding Wheel",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map01_kaltenbrunn",
+        "tier": 8
+      }
+    },
+    {
+      "id": "card_rn_11",
+      "name": "Waschkaue Hooks",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map01_kaltenbrunn",
+        "tier": 11
+      }
+    },
+    {
+      "id": "card_rn_13",
+      "name": "Slag Heap Snow",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map01_kaltenbrunn",
+        "tier": 13
+      }
+    },
+    {
+      "id": "card_rn_15",
+      "name": "Harbour Fog",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map02_totenhafen",
+        "tier": 15
+      }
+    },
+    {
+      "id": "card_rn_18",
+      "name": "Tide Table",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map02_totenhafen",
+        "tier": 18
+      }
+    },
+    {
+      "id": "card_rn_20",
+      "name": "Searchlight Sweep",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map02_totenhafen",
+        "tier": 20
+      }
+    },
+    {
+      "id": "card_rn_22",
+      "name": "Factory Roofline",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map04a_thalbach",
+        "tier": 22
+      }
+    },
+    {
+      "id": "card_rn_25",
+      "name": "The Wind Tunnel",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map04a_thalbach",
+        "tier": 25
+      }
+    },
+    {
+      "id": "card_rn_27",
+      "name": "Drawing Office",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map04a_thalbach",
+        "tier": 27
+      }
+    },
+    {
+      "id": "card_rn_29",
+      "name": "Above the Clouds",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map04b_kranich",
+        "tier": 29
+      }
+    },
+    {
+      "id": "card_rn_32",
+      "name": "Bomb Bay",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map04b_kranich",
+        "tier": 32
+      }
+    },
+    {
+      "id": "card_rn_34",
+      "name": "Contrails",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map04b_kranich",
+        "tier": 34
+      }
+    },
+    {
+      "id": "card_rn_36",
+      "name": "Salt Flat",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map04c_groomlake",
+        "tier": 36
+      }
+    },
+    {
+      "id": "card_rn_39",
+      "name": "Hangar Lights",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map04c_groomlake",
+        "tier": 39
+      }
+    },
+    {
+      "id": "card_rn_41",
+      "name": "Desert Night",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map04c_groomlake",
+        "tier": 41
+      }
+    },
+    {
+      "id": "card_rn_43",
+      "name": "Earthrise",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map04d_mondlicht",
+        "tier": 43
+      }
+    },
+    {
+      "id": "card_rn_46",
+      "name": "Terminator Line",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map04d_mondlicht",
+        "tier": 46
+      }
+    },
+    {
+      "id": "card_rn_48",
+      "name": "Quiet Crater",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map04d_mondlicht",
+        "tier": 48
+      }
+    },
+    {
+      "id": "card_rn_50",
+      "name": "The Road North",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map04d_mondlicht",
+        "tier": 50
+      },
+      "animated": true
     }
   ],
   "emblem": [
@@ -1065,6 +1653,293 @@
         "rim": "#e0c050",
         "icon": "star",
         "ink": "#fff0a0"
+      }
+    },
+    {
+      "id": "emblem_vet_0050",
+      "name": "Two Stripes",
+      "unlock": {
+        "veteran": 50
+      },
+      "art": {
+        "set": "veteran",
+        "level": 50
+      }
+    },
+    {
+      "id": "emblem_vet_0125",
+      "name": "Laurel Twig",
+      "unlock": {
+        "veteran": 125
+      },
+      "art": {
+        "set": "veteran",
+        "level": 125
+      }
+    },
+    {
+      "id": "emblem_vet_0200",
+      "name": "Crossed Shovels",
+      "unlock": {
+        "veteran": 200
+      },
+      "art": {
+        "set": "veteran",
+        "level": 200
+      }
+    },
+    {
+      "id": "emblem_vet_0275",
+      "name": "Lantern and Key",
+      "unlock": {
+        "veteran": 275
+      },
+      "art": {
+        "set": "veteran",
+        "level": 275
+      }
+    },
+    {
+      "id": "emblem_vet_0350",
+      "name": "Compass Rose",
+      "unlock": {
+        "veteran": 350
+      },
+      "art": {
+        "set": "veteran",
+        "level": 350
+      }
+    },
+    {
+      "id": "emblem_vet_0425",
+      "name": "Wire Cutters",
+      "unlock": {
+        "veteran": 425
+      },
+      "art": {
+        "set": "veteran",
+        "level": 425
+      }
+    },
+    {
+      "id": "emblem_vet_0500",
+      "name": "Field Telephone",
+      "unlock": {
+        "veteran": 500
+      },
+      "art": {
+        "set": "veteran",
+        "level": 500
+      }
+    },
+    {
+      "id": "emblem_vet_0575",
+      "name": "Canteen",
+      "unlock": {
+        "veteran": 575
+      },
+      "art": {
+        "set": "veteran",
+        "level": 575
+      }
+    },
+    {
+      "id": "emblem_vet_0650",
+      "name": "Spent Round",
+      "unlock": {
+        "veteran": 650
+      },
+      "art": {
+        "set": "veteran",
+        "level": 650
+      }
+    },
+    {
+      "id": "emblem_vet_0725",
+      "name": "Oak Leaf",
+      "unlock": {
+        "veteran": 725
+      },
+      "art": {
+        "set": "veteran",
+        "level": 725
+      }
+    },
+    {
+      "id": "emblem_vet_0800",
+      "name": "Bell and Rope",
+      "unlock": {
+        "veteran": 800
+      },
+      "art": {
+        "set": "veteran",
+        "level": 800
+      }
+    },
+    {
+      "id": "emblem_vet_0875",
+      "name": "Winter Star",
+      "unlock": {
+        "veteran": 875
+      },
+      "art": {
+        "set": "veteran",
+        "level": 875
+      }
+    },
+    {
+      "id": "emblem_vet_0950",
+      "name": "Hourglass",
+      "unlock": {
+        "veteran": 950
+      },
+      "art": {
+        "set": "veteran",
+        "level": 950
+      }
+    },
+    {
+      "id": "emblem_rn_02",
+      "name": "Tankard",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map00_crossroads",
+        "tier": 2
+      }
+    },
+    {
+      "id": "emblem_rn_05",
+      "name": "Horseshoe",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map00_crossroads",
+        "tier": 5
+      }
+    },
+    {
+      "id": "emblem_rn_09",
+      "name": "Safety Lamp",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map01_kaltenbrunn",
+        "tier": 9
+      }
+    },
+    {
+      "id": "emblem_rn_12",
+      "name": "Chapel Bell",
+      "unlock": {
+        "mapmedal": "mapmedal_map01_kaltenbrunn_round"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map01_kaltenbrunn",
+        "tier": 12
+      }
+    },
+    {
+      "id": "emblem_rn_16",
+      "name": "Anchor Chain",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map02_totenhafen",
+        "tier": 16
+      }
+    },
+    {
+      "id": "emblem_rn_23",
+      "name": "Rivet Gun",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map04a_thalbach",
+        "tier": 23
+      }
+    },
+    {
+      "id": "emblem_rn_26",
+      "name": "Glider Wing",
+      "unlock": {
+        "mapmedal": "mapmedal_map04a_thalbach_round"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map04a_thalbach",
+        "tier": 26
+      }
+    },
+    {
+      "id": "emblem_rn_30",
+      "name": "Propeller",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map04b_kranich",
+        "tier": 30
+      }
+    },
+    {
+      "id": "emblem_rn_33",
+      "name": "Clip Point",
+      "unlock": {
+        "mapmedal": "mapmedal_map04b_kranich_round"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map04b_kranich",
+        "tier": 33
+      }
+    },
+    {
+      "id": "emblem_rn_37",
+      "name": "Radar Dish",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map04c_groomlake",
+        "tier": 37
+      }
+    },
+    {
+      "id": "emblem_rn_44",
+      "name": "Footprint",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map04d_mondlicht",
+        "tier": 44
+      }
+    },
+    {
+      "id": "emblem_rn_47",
+      "name": "Lunar Lantern",
+      "unlock": {
+        "mapmedal": "mapmedal_map04d_mondlicht_round"
+      },
+      "art": {
+        "set": "road_north",
+        "map": "map04d_mondlicht",
+        "tier": 47
       }
     }
   ],
@@ -1484,6 +2359,230 @@
           "kills": 1000
         }
       }
+    },
+    {
+      "id": "title_vet_0075",
+      "name": "Old Hand",
+      "unlock": {
+        "veteran": 75
+      }
+    },
+    {
+      "id": "title_vet_0150",
+      "name": "Seasoned",
+      "unlock": {
+        "veteran": 150
+      }
+    },
+    {
+      "id": "title_vet_0225",
+      "name": "Grizzled",
+      "unlock": {
+        "veteran": 225
+      }
+    },
+    {
+      "id": "title_vet_0300",
+      "name": "Long Service",
+      "unlock": {
+        "veteran": 300
+      }
+    },
+    {
+      "id": "title_vet_0375",
+      "name": "Mud Veteran",
+      "unlock": {
+        "veteran": 375
+      }
+    },
+    {
+      "id": "title_vet_0450",
+      "name": "Still Standing",
+      "unlock": {
+        "veteran": 450
+      }
+    },
+    {
+      "id": "title_vet_0525",
+      "name": "Night Watch",
+      "unlock": {
+        "veteran": 525
+      }
+    },
+    {
+      "id": "title_vet_0600",
+      "name": "Lifer",
+      "unlock": {
+        "veteran": 600
+      }
+    },
+    {
+      "id": "title_vet_0675",
+      "name": "Unbroken",
+      "unlock": {
+        "veteran": 675
+      }
+    },
+    {
+      "id": "title_vet_0750",
+      "name": "Old Guard",
+      "unlock": {
+        "veteran": 750
+      }
+    },
+    {
+      "id": "title_vet_0825",
+      "name": "Everlasting Shift",
+      "unlock": {
+        "veteran": 825
+      }
+    },
+    {
+      "id": "title_vet_0900",
+      "name": "The Long Haul",
+      "unlock": {
+        "veteran": 900
+      }
+    },
+    {
+      "id": "title_vet_0975",
+      "name": "Ten Thousand Rounds",
+      "unlock": {
+        "veteran": 975
+      }
+    },
+    {
+      "id": "title_vet_1000",
+      "name": "Thousand Nights",
+      "unlock": {
+        "veteran": 1000
+      }
+    },
+    {
+      "id": "title_mastery_dutch",
+      "name": "Master of Dutch",
+      "unlock": {
+        "mastery": "dutch"
+      }
+    },
+    {
+      "id": "title_mastery_peg",
+      "name": "Master of Peg",
+      "unlock": {
+        "mastery": "peg"
+      }
+    },
+    {
+      "id": "title_mastery_deacon",
+      "name": "Master of Deacon",
+      "unlock": {
+        "mastery": "deacon"
+      }
+    },
+    {
+      "id": "title_mastery_wren",
+      "name": "Master of Wren",
+      "unlock": {
+        "mastery": "wren"
+      }
+    },
+    {
+      "id": "title_rn_03",
+      "name": "Regular",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      }
+    },
+    {
+      "id": "title_rn_07",
+      "name": "Road-Weary",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      }
+    },
+    {
+      "id": "title_rn_10",
+      "name": "Deep Shift",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      }
+    },
+    {
+      "id": "title_rn_14",
+      "name": "Pit Hand",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      }
+    },
+    {
+      "id": "title_rn_17",
+      "name": "Harbour Watch",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      }
+    },
+    {
+      "id": "title_rn_21",
+      "name": "Last Voyage",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      }
+    },
+    {
+      "id": "title_rn_24",
+      "name": "Shift Worker",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      }
+    },
+    {
+      "id": "title_rn_28",
+      "name": "Night Shift Engineer",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      }
+    },
+    {
+      "id": "title_rn_31",
+      "name": "Wing Walker",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      }
+    },
+    {
+      "id": "title_rn_35",
+      "name": "High Altitude",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      }
+    },
+    {
+      "id": "title_rn_38",
+      "name": "Dust Devil",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      }
+    },
+    {
+      "id": "title_rn_42",
+      "name": "Yard Rule",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      }
+    },
+    {
+      "id": "title_rn_45",
+      "name": "Moonwalker",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      }
+    },
+    {
+      "id": "title_rn_49",
+      "name": "Came Home",
+      "unlock": {
+        "deployment": "dep01_road_north"
+      }
     }
   ],
   "showcase": [
@@ -1651,6 +2750,249 @@
         }
       },
       "icon": "medal"
+    },
+    {
+      "id": "mapmedal_map00_crossroads_round",
+      "name": "Crossroads Inn: Round 30",
+      "unlock": {
+        "mapmedal": "mapmedal_map00_crossroads_round"
+      },
+      "map": "map00_crossroads",
+      "what": "round"
+    },
+    {
+      "id": "mapmedal_map00_crossroads_exfil",
+      "name": "Crossroads Inn: Exfil",
+      "unlock": {
+        "mapmedal": "mapmedal_map00_crossroads_exfil"
+      },
+      "map": "map00_crossroads",
+      "what": "exfil"
+    },
+    {
+      "id": "mapmedal_map00_crossroads_egg",
+      "name": "Crossroads Inn: Main Easter Egg",
+      "unlock": {
+        "mapmedal": "mapmedal_map00_crossroads_egg"
+      },
+      "map": "map00_crossroads",
+      "what": "egg"
+    },
+    {
+      "id": "mapmedal_map00_crossroads_setpieces",
+      "name": "Crossroads Inn: Every set piece",
+      "unlock": {
+        "mapmedal": "mapmedal_map00_crossroads_setpieces"
+      },
+      "map": "map00_crossroads",
+      "what": "setpieces"
+    },
+    {
+      "id": "mapmedal_map01_kaltenbrunn_round",
+      "name": "Kaltenbrunn: Round 30",
+      "unlock": {
+        "mapmedal": "mapmedal_map01_kaltenbrunn_round"
+      },
+      "map": "map01_kaltenbrunn",
+      "what": "round"
+    },
+    {
+      "id": "mapmedal_map01_kaltenbrunn_exfil",
+      "name": "Kaltenbrunn: Exfil",
+      "unlock": {
+        "mapmedal": "mapmedal_map01_kaltenbrunn_exfil"
+      },
+      "map": "map01_kaltenbrunn",
+      "what": "exfil"
+    },
+    {
+      "id": "mapmedal_map01_kaltenbrunn_egg",
+      "name": "Kaltenbrunn: Main Easter Egg",
+      "unlock": {
+        "mapmedal": "mapmedal_map01_kaltenbrunn_egg"
+      },
+      "map": "map01_kaltenbrunn",
+      "what": "egg"
+    },
+    {
+      "id": "mapmedal_map01_kaltenbrunn_setpieces",
+      "name": "Kaltenbrunn: Every set piece",
+      "unlock": {
+        "mapmedal": "mapmedal_map01_kaltenbrunn_setpieces"
+      },
+      "map": "map01_kaltenbrunn",
+      "what": "setpieces"
+    },
+    {
+      "id": "mapmedal_map02_totenhafen_round",
+      "name": "Totenhafen: Round 30",
+      "unlock": {
+        "mapmedal": "mapmedal_map02_totenhafen_round"
+      },
+      "map": "map02_totenhafen",
+      "what": "round"
+    },
+    {
+      "id": "mapmedal_map02_totenhafen_exfil",
+      "name": "Totenhafen: Exfil",
+      "unlock": {
+        "mapmedal": "mapmedal_map02_totenhafen_exfil"
+      },
+      "map": "map02_totenhafen",
+      "what": "exfil"
+    },
+    {
+      "id": "mapmedal_map02_totenhafen_egg",
+      "name": "Totenhafen: Main Easter Egg",
+      "unlock": {
+        "mapmedal": "mapmedal_map02_totenhafen_egg"
+      },
+      "map": "map02_totenhafen",
+      "what": "egg"
+    },
+    {
+      "id": "mapmedal_map02_totenhafen_setpieces",
+      "name": "Totenhafen: Every set piece",
+      "unlock": {
+        "mapmedal": "mapmedal_map02_totenhafen_setpieces"
+      },
+      "map": "map02_totenhafen",
+      "what": "setpieces"
+    },
+    {
+      "id": "mapmedal_map04a_thalbach_round",
+      "name": "Werk Thalbach: Round 15",
+      "unlock": {
+        "mapmedal": "mapmedal_map04a_thalbach_round"
+      },
+      "map": "map04a_thalbach",
+      "what": "round"
+    },
+    {
+      "id": "mapmedal_map04a_thalbach_exfil",
+      "name": "Werk Thalbach: Exfil",
+      "unlock": {
+        "mapmedal": "mapmedal_map04a_thalbach_exfil"
+      },
+      "map": "map04a_thalbach",
+      "what": "exfil"
+    },
+    {
+      "id": "mapmedal_map04a_thalbach_egg",
+      "name": "Werk Thalbach: Main Easter Egg",
+      "unlock": {
+        "mapmedal": "mapmedal_map04a_thalbach_egg"
+      },
+      "map": "map04a_thalbach",
+      "what": "egg"
+    },
+    {
+      "id": "mapmedal_map04a_thalbach_setpieces",
+      "name": "Werk Thalbach: Every set piece",
+      "unlock": {
+        "mapmedal": "mapmedal_map04a_thalbach_setpieces"
+      },
+      "map": "map04a_thalbach",
+      "what": "setpieces"
+    },
+    {
+      "id": "mapmedal_map04b_kranich_round",
+      "name": "der Kranich: Round 15",
+      "unlock": {
+        "mapmedal": "mapmedal_map04b_kranich_round"
+      },
+      "map": "map04b_kranich",
+      "what": "round"
+    },
+    {
+      "id": "mapmedal_map04b_kranich_exfil",
+      "name": "der Kranich: Exfil",
+      "unlock": {
+        "mapmedal": "mapmedal_map04b_kranich_exfil"
+      },
+      "map": "map04b_kranich",
+      "what": "exfil"
+    },
+    {
+      "id": "mapmedal_map04b_kranich_egg",
+      "name": "der Kranich: Main Easter Egg",
+      "unlock": {
+        "mapmedal": "mapmedal_map04b_kranich_egg"
+      },
+      "map": "map04b_kranich",
+      "what": "egg"
+    },
+    {
+      "id": "mapmedal_map04b_kranich_setpieces",
+      "name": "der Kranich: Every set piece",
+      "unlock": {
+        "mapmedal": "mapmedal_map04b_kranich_setpieces"
+      },
+      "map": "map04b_kranich",
+      "what": "setpieces"
+    },
+    {
+      "id": "mapmedal_map04c_groomlake_round",
+      "name": "Groom Lake: Round 15",
+      "unlock": {
+        "mapmedal": "mapmedal_map04c_groomlake_round"
+      },
+      "map": "map04c_groomlake",
+      "what": "round"
+    },
+    {
+      "id": "mapmedal_map04c_groomlake_exfil",
+      "name": "Groom Lake: Exfil",
+      "unlock": {
+        "mapmedal": "mapmedal_map04c_groomlake_exfil"
+      },
+      "map": "map04c_groomlake",
+      "what": "exfil"
+    },
+    {
+      "id": "mapmedal_map04c_groomlake_egg",
+      "name": "Groom Lake: Main Easter Egg",
+      "unlock": {
+        "mapmedal": "mapmedal_map04c_groomlake_egg"
+      },
+      "map": "map04c_groomlake",
+      "what": "egg"
+    },
+    {
+      "id": "mapmedal_map04c_groomlake_setpieces",
+      "name": "Groom Lake: Every set piece",
+      "unlock": {
+        "mapmedal": "mapmedal_map04c_groomlake_setpieces"
+      },
+      "map": "map04c_groomlake",
+      "what": "setpieces"
+    },
+    {
+      "id": "mapmedal_map04d_mondlicht_round",
+      "name": "Mondlicht: Round 15",
+      "unlock": {
+        "mapmedal": "mapmedal_map04d_mondlicht_round"
+      },
+      "map": "map04d_mondlicht",
+      "what": "round"
+    },
+    {
+      "id": "mapmedal_map04d_mondlicht_egg",
+      "name": "Mondlicht: Main Easter Egg",
+      "unlock": {
+        "mapmedal": "mapmedal_map04d_mondlicht_egg"
+      },
+      "map": "map04d_mondlicht",
+      "what": "egg"
+    },
+    {
+      "id": "mapmedal_map04d_mondlicht_setpieces",
+      "name": "Mondlicht: Every set piece",
+      "unlock": {
+        "mapmedal": "mapmedal_map04d_mondlicht_setpieces"
+      },
+      "map": "map04d_mondlicht",
+      "what": "setpieces"
     }
   ],
   "legacy_art": {

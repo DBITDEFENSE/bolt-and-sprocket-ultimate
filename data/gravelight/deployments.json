@@ -1,0 +1,446 @@
+{
+  "_doc": "UPDATE 22 section 3 (T-299): the Deployment, a free 50-tier reward track (plain name Deployment, subtitle 'Marching Orders') filled by match XP (after the squad bonus). A row: id, name, desc, start and end (local dates, inclusive), xp_per_tier, tiers [{tier, reward {kind calling_card|emblem|title|outfit + id, or kind token + count}}] (T-302: tiers 12, 26, 33 and 47 pay the four survivors' Road North outfits). Deployment (gravelight/progression/deployment.gd) picks the one whose dates hold today; when the last one ends the list runs again from the first, each for its own length, back to back (the id gets _r<n>, so the track resets). Tiers stay claimable until the end date; claiming grants the reward for good (profile.unlocked / tokens).",
+  "tier_count": 50,
+  "deployments": [
+    {
+      "id": "dep01_road_north",
+      "name": "The Road North",
+      "desc": "Follow the squad's road from the Crossroads Inn to the Moon: a leg of rewards for every stop on the campaign.",
+      "start": "2026-11-01",
+      "end": "2027-02-28",
+      "xp_per_tier": 6000,
+      "legs": [
+        {
+          "map": "map00_crossroads",
+          "name": "Crossroads Inn"
+        },
+        {
+          "map": "map01_kaltenbrunn",
+          "name": "Kaltenbrunn"
+        },
+        {
+          "map": "map02_totenhafen",
+          "name": "Totenhafen"
+        },
+        {
+          "map": "map04a_thalbach",
+          "name": "Werk Thalbach"
+        },
+        {
+          "map": "map04b_kranich",
+          "name": "der Kranich"
+        },
+        {
+          "map": "map04c_groomlake",
+          "name": "Groom Lake"
+        },
+        {
+          "map": "map04d_mondlicht",
+          "name": "Mondlicht"
+        }
+      ],
+      "tiers": [
+        {
+          "tier": 1,
+          "reward": {
+            "kind": "calling_card",
+            "id": "card_rn_01"
+          },
+          "leg": "map00_crossroads"
+        },
+        {
+          "tier": 2,
+          "reward": {
+            "kind": "emblem",
+            "id": "emblem_rn_02"
+          },
+          "leg": "map00_crossroads"
+        },
+        {
+          "tier": 3,
+          "reward": {
+            "kind": "title",
+            "id": "title_rn_03"
+          },
+          "leg": "map00_crossroads"
+        },
+        {
+          "tier": 4,
+          "reward": {
+            "kind": "calling_card",
+            "id": "card_rn_04"
+          },
+          "leg": "map00_crossroads"
+        },
+        {
+          "tier": 5,
+          "reward": {
+            "kind": "emblem",
+            "id": "emblem_rn_05"
+          },
+          "leg": "map00_crossroads"
+        },
+        {
+          "tier": 6,
+          "reward": {
+            "kind": "calling_card",
+            "id": "card_rn_06"
+          },
+          "leg": "map00_crossroads"
+        },
+        {
+          "tier": 7,
+          "reward": {
+            "kind": "title",
+            "id": "title_rn_07"
+          },
+          "leg": "map00_crossroads"
+        },
+        {
+          "tier": 8,
+          "reward": {
+            "kind": "calling_card",
+            "id": "card_rn_08"
+          },
+          "leg": "map01_kaltenbrunn"
+        },
+        {
+          "tier": 9,
+          "reward": {
+            "kind": "emblem",
+            "id": "emblem_rn_09"
+          },
+          "leg": "map01_kaltenbrunn"
+        },
+        {
+          "tier": 10,
+          "reward": {
+            "kind": "title",
+            "id": "title_rn_10"
+          },
+          "leg": "map01_kaltenbrunn"
+        },
+        {
+          "tier": 11,
+          "reward": {
+            "kind": "calling_card",
+            "id": "card_rn_11"
+          },
+          "leg": "map01_kaltenbrunn"
+        },
+        {
+          "tier": 12,
+          "reward": {
+            "kind": "outfit",
+            "id": "outfit_dutch_road"
+          },
+          "leg": "map01_kaltenbrunn"
+        },
+        {
+          "tier": 13,
+          "reward": {
+            "kind": "calling_card",
+            "id": "card_rn_13"
+          },
+          "leg": "map01_kaltenbrunn"
+        },
+        {
+          "tier": 14,
+          "reward": {
+            "kind": "title",
+            "id": "title_rn_14"
+          },
+          "leg": "map01_kaltenbrunn"
+        },
+        {
+          "tier": 15,
+          "reward": {
+            "kind": "calling_card",
+            "id": "card_rn_15"
+          },
+          "leg": "map02_totenhafen"
+        },
+        {
+          "tier": 16,
+          "reward": {
+            "kind": "emblem",
+            "id": "emblem_rn_16"
+          },
+          "leg": "map02_totenhafen"
+        },
+        {
+          "tier": 17,
+          "reward": {
+            "kind": "title",
+            "id": "title_rn_17"
+          },
+          "leg": "map02_totenhafen"
+        },
+        {
+          "tier": 18,
+          "reward": {
+            "kind": "calling_card",
+            "id": "card_rn_18"
+          },
+          "leg": "map02_totenhafen"
+        },
+        {
+          "tier": 19,
+          "reward": {
+            "kind": "token",
+            "count": 1
+          },
+          "leg": "map02_totenhafen"
+        },
+        {
+          "tier": 20,
+          "reward": {
+            "kind": "calling_card",
+            "id": "card_rn_20"
+          },
+          "leg": "map02_totenhafen"
+        },
+        {
+          "tier": 21,
+          "reward": {
+            "kind": "title",
+            "id": "title_rn_21"
+          },
+          "leg": "map02_totenhafen"
+        },
+        {
+          "tier": 22,
+          "reward": {
+            "kind": "calling_card",
+            "id": "card_rn_22"
+          },
+          "leg": "map04a_thalbach"
+        },
+        {
+          "tier": 23,
+          "reward": {
+            "kind": "emblem",
+            "id": "emblem_rn_23"
+          },
+          "leg": "map04a_thalbach"
+        },
+        {
+          "tier": 24,
+          "reward": {
+            "kind": "title",
+            "id": "title_rn_24"
+          },
+          "leg": "map04a_thalbach"
+        },
+        {
+          "tier": 25,
+          "reward": {
+            "kind": "calling_card",
+            "id": "card_rn_25"
+          },
+          "leg": "map04a_thalbach"
+        },
+        {
+          "tier": 26,
+          "reward": {
+            "kind": "outfit",
+            "id": "outfit_peg_road"
+          },
+          "leg": "map04a_thalbach"
+        },
+        {
+          "tier": 27,
+          "reward": {
+            "kind": "calling_card",
+            "id": "card_rn_27"
+          },
+          "leg": "map04a_thalbach"
+        },
+        {
+          "tier": 28,
+          "reward": {
+            "kind": "title",
+            "id": "title_rn_28"
+          },
+          "leg": "map04a_thalbach"
+        },
+        {
+          "tier": 29,
+          "reward": {
+            "kind": "calling_card",
+            "id": "card_rn_29"
+          },
+          "leg": "map04b_kranich"
+        },
+        {
+          "tier": 30,
+          "reward": {
+            "kind": "emblem",
+            "id": "emblem_rn_30"
+          },
+          "leg": "map04b_kranich"
+        },
+        {
+          "tier": 31,
+          "reward": {
+            "kind": "title",
+            "id": "title_rn_31"
+          },
+          "leg": "map04b_kranich"
+        },
+        {
+          "tier": 32,
+          "reward": {
+            "kind": "calling_card",
+            "id": "card_rn_32"
+          },
+          "leg": "map04b_kranich"
+        },
+        {
+          "tier": 33,
+          "reward": {
+            "kind": "outfit",
+            "id": "outfit_deacon_road"
+          },
+          "leg": "map04b_kranich"
+        },
+        {
+          "tier": 34,
+          "reward": {
+            "kind": "calling_card",
+            "id": "card_rn_34"
+          },
+          "leg": "map04b_kranich"
+        },
+        {
+          "tier": 35,
+          "reward": {
+            "kind": "title",
+            "id": "title_rn_35"
+          },
+          "leg": "map04b_kranich"
+        },
+        {
+          "tier": 36,
+          "reward": {
+            "kind": "calling_card",
+            "id": "card_rn_36"
+          },
+          "leg": "map04c_groomlake"
+        },
+        {
+          "tier": 37,
+          "reward": {
+            "kind": "emblem",
+            "id": "emblem_rn_37"
+          },
+          "leg": "map04c_groomlake"
+        },
+        {
+          "tier": 38,
+          "reward": {
+            "kind": "title",
+            "id": "title_rn_38"
+          },
+          "leg": "map04c_groomlake"
+        },
+        {
+          "tier": 39,
+          "reward": {
+            "kind": "calling_card",
+            "id": "card_rn_39"
+          },
+          "leg": "map04c_groomlake"
+        },
+        {
+          "tier": 40,
+          "reward": {
+            "kind": "token",
+            "count": 1
+          },
+          "leg": "map04c_groomlake"
+        },
+        {
+          "tier": 41,
+          "reward": {
+            "kind": "calling_card",
+            "id": "card_rn_41"
+          },
+          "leg": "map04c_groomlake"
+        },
+        {
+          "tier": 42,
+          "reward": {
+            "kind": "title",
+            "id": "title_rn_42"
+          },
+          "leg": "map04c_groomlake"
+        },
+        {
+          "tier": 43,
+          "reward": {
+            "kind": "calling_card",
+            "id": "card_rn_43"
+          },
+          "leg": "map04d_mondlicht"
+        },
+        {
+          "tier": 44,
+          "reward": {
+            "kind": "emblem",
+            "id": "emblem_rn_44"
+          },
+          "leg": "map04d_mondlicht"
+        },
+        {
+          "tier": 45,
+          "reward": {
+            "kind": "title",
+            "id": "title_rn_45"
+          },
+          "leg": "map04d_mondlicht"
+        },
+        {
+          "tier": 46,
+          "reward": {
+            "kind": "calling_card",
+            "id": "card_rn_46"
+          },
+          "leg": "map04d_mondlicht"
+        },
+        {
+          "tier": 47,
+          "reward": {
+            "kind": "outfit",
+            "id": "outfit_wren_road"
+          },
+          "leg": "map04d_mondlicht"
+        },
+        {
+          "tier": 48,
+          "reward": {
+            "kind": "calling_card",
+            "id": "card_rn_48"
+          },
+          "leg": "map04d_mondlicht"
+        },
+        {
+          "tier": 49,
+          "reward": {
+            "kind": "title",
+            "id": "title_rn_49"
+          },
+          "leg": "map04d_mondlicht"
+        },
+        {
+          "tier": 50,
+          "reward": {
+            "kind": "calling_card",
+            "id": "card_rn_50"
+          },
+          "leg": "map04d_mondlicht"
+        }
+      ]
+    }
+  ]
+}

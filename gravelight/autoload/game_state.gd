@@ -23,7 +23,7 @@ var flags: Dictionary = {}         # e.g. {&"crate_has_moved": true}
 var stats: Dictionary = {}
 ## T-144: the game-over ledger's rows, per player id: kills, headshots, marke_kills, scrip, downs, revives.
 var player_stats: Dictionary = {}
-const PLAYER_STAT_KEYS: Array[StringName] = [&"kills", &"headshots", &"marke_kills", &"scrip", &"downs", &"revives"]
+const PLAYER_STAT_KEYS: Array[StringName] = [&"kills", &"headshots", &"marke_kills", &"scrip", &"downs", &"revives", &"doors", &"boards"]
 var god_mode: bool = false
 ## T-181 Easter Egg Mode for this match (EggMode: off / sparse / none), from the setting at match start.
 var egg_mode: String = "off"
@@ -256,6 +256,7 @@ func _on_scrip_changed(_player: int, _total: int, delta: int) -> void:
 
 func _on_door_opened(_door: StringName, _player: int) -> void:
 	_bump(&"doors")
+	_pbump(_player, &"doors")   # UPDATE 22 (T-305): the Quartermaster award
 
 
 func _on_player_downed(_player: int) -> void:
@@ -269,3 +270,4 @@ func _on_player_revived(_player: int, by_player: int) -> void:
 
 func _on_board_repaired(_window: StringName, _player: int) -> void:
 	_bump(&"boards")
+	_pbump(_player, &"boards")

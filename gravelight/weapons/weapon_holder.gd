@@ -1879,11 +1879,14 @@ func _rebuild_gun() -> void:
 		_flash_mesh.hide()
 		_flame = null
 		return
-	var camo: StringName = &"" if w.upgraded else ProfileSave.camo_for(w.base_id())
+	var cos: Dictionary = cosmetic_entry(w.base_id())   # T-302: the chosen camo, the charm and the kill tally
+	var camo: StringName = &"" if w.upgraded else StringName(str(cos.get("camo", "")))
 	if camo_override != &"" and not w.upgraded:
 		camo = camo_override
 	WeaponShader._tick_frost()   # T-089: the map's rime on every gun (model_fit frost_by_map)
-	_model = WeaponModels.build(w.base_id(), w.upgraded, camo, WeaponKitModels.look_of(w))
+	var klook: Dictionary = WeaponKitModels.look_of(w)
+	_model = WeaponModels.build(w.base_id(), w.upgraded, camo, klook)
+	WeaponCosmetics.dress(_model, w.base_id(), cos, str(klook.get("sig", "")))
 	_gun.add_child(_model)
 	for part: String in ["Mag", "Bolt", "Slide", "Pump", "Cover", "Barrels", "Crank", "Rocket", "Valve"]:
 		var n: Node3D = _model.get_node_or_null(part) as Node3D
@@ -1960,21 +1963,36 @@ func _rebuild_gun() -> void:
 		(_parts["Mag"] as Node3D).hide()
 
 
+## T-302: what this holder's gun carries: your own profile's choice (ProfileSave.weapon_entry: the camo chosen in
+## Customize or the best earned, the charm, the stamp and the kill tally) for the local human; anyone else's from
+## their identity (Net.identity), never from the local profile.
+func cosmetic_entry(base: StringName) -> Dictionary:
+	var pid: int = player.player_id if player != null else Net.local_player_id()
+	if player == null or (player.is_local and not player.is_bot):
+		return ProfileSave.weapon_entry(base)
+	var weps: Variant = Net.identity(pid).get("weapons", {})
+	var e: Variant = (weps as Dictionary).get(String(base), {}) if weps is Dictionary else {}
+	return e if e is Dictionary else {}
+
+
 ## T-089: the survivor's own arms (Arms: assets/ours/arms/<character>.glb, Dutch's when a survivor has none) on the
 ## same IK rig; without a set the procedural WeaponModels arms built in _build_viewmodel stay.
 var _arms_char: StringName = &""
+## T-302: the outfit the arms' sleeves and gloves follow (Arms.outfit_for: the player's equipped outfit).
+var _arms_outfit: String = ""
 
 
 func _apply_arms() -> void:
 	_arms_char = Arms.character_for(player)
 	if _arms_char == &"":
 		return
-	var fm: Mesh = Arms.forearm(_arms_char)
+	_arms_outfit = Arms.outfit_for(player, _arms_char) if player != null and GameState.character_of(player.player_id) == _arms_char else ""
+	var fm: Mesh = Arms.forearm(_arms_char, _arms_outfit)
 	for f: MeshInstance3D in [_forearm_r, _forearm_l]:
 		if fm != null:
 			f.mesh = fm
 			f.material_override = null
-	var sm: Mesh = Arms.sleeve(_arms_char)
+	var sm: Mesh = Arms.sleeve(_arms_char, _arms_outfit)
 	for a: MeshInstance3D in _arm_r + _arm_l:
 		if sm != null:
 			a.mesh = sm
@@ -1984,7 +2002,7 @@ func _apply_arms() -> void:
 ## The hand mesh for a grip (Arms when the survivor has a set, else the procedural glove).
 func _hand_mesh(left: bool, radius: float, pose: String) -> Mesh:
 	if _arms_char != &"":
-		var m: Mesh = Arms.hand(_arms_char, left, radius, pose)
+		var m: Mesh = Arms.hand(_arms_char, left, radius, pose, _arms_outfit)
 		if m != null:
 			return m
 	return WeaponModels.hand_mesh(left, radius)
