@@ -506,6 +506,7 @@ func _map_set() -> void:
 	# [name, local eye, local target, fov] in the jet's frame (nose toward -Z; the hangar door is ahead of the nose)
 	var views: Array = [
 		["door", Vector3(3.0, 1.7, -17.0), Vector3(0.0, 1.5, 0.0), 62.0],
+		["door_in", Vector3(2.5, 1.7, -8.6), Vector3(0.0, 1.4, 0.4), 70.0],
 		["close_nose", Vector3(-4.2, 1.7, -6.5), Vector3(0.0, 1.6, -1.0), 55.0],
 		["close_wing", Vector3(7.5, 2.2, -3.5), Vector3(3.0, 1.5, 1.2), 55.0],
 		["rear_quarter", Vector3(-7.0, 2.4, 7.5), Vector3(0.0, 1.5, 0.5), 60.0],
