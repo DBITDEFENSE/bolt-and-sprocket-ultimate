@@ -126,3 +126,29 @@ the field open with nothing over it; the runway 110 m and clear at 0.6, 1.6 and 
 and taxi route; paths from the taproom to the jet, the generator and all five parts; hangar two's door refused before
 the generator, the generator started by Use, the door bought; all five parts taken by Use; all five fitted by Use at
 the nose; flyable; every part shown and the jacks gone; a zombie from the south woods reaches a player on the field.
+
+## Since UPDATE 23 "WINGS" (T-330..T-337, 2026-11-29/30)
+
+This note describes T-295 as it shipped. What UPDATE 23 changed, and where it is written up:
+
+- **Flight** is no longer `JetRules.step_air`'s rate model: `FlightModel` (forces and moments), mouse-aim through
+  `JetInstructor`, gear / flaps / airbrake / engine keys. `docs/u23/flight_model.md`. The speeds above (stall 28,
+  cruise 70, top 95) are gone: stall 32 clean / 28 with landing flap, cruise 85, top 120, never-exceed 165 m/s; the
+  bounds are 800 / 900 m and a 700 m ceiling. A landing is flown **heading west, from the east**, down the approach
+  lane; a touchdown needs the gear down, under 5 m/s of sink and 10 degrees of bank.
+- **The model** is rebuilt (30 k triangles + two LODs, moving surfaces, gear with doors, canopy, a working cockpit,
+  effects, a wreck): `docs/u23/t335_ho229.md`. The contract below still holds (node names, anchors, the frame); new
+  anchors `Eye`, `Gunsight`, `WingTip_L/R`, `Wheel_N/L/R`; the model's root carries `Ho229Model` (`set_pose`,
+  `set_instruments`, `set_state`). `jet.json` `flight.body_clearance` is 0: the model's origin is the ground under its
+  wheels.
+- **The hangars and the field** are lit and dressed, the runway has edge, threshold, end and approach lights and a
+  beacon (lit with `airfield_power` or `ho229_flyable`), hangar one's door leaves stand clear of the opening, and an
+  approach lane is felled east of the strip (x -44.5..-20, z 56..76): `docs/u23/t336_hangars.md`. The airfield's
+  navigation region went from 257 to 308 polygons (furniture); the map's own region is unchanged.
+- **From the air** the map no longer disappears: `FlightView` (the flight render profile), `FarCountry`,
+  `FlightClouds`, and the jet's ground is the ground as drawn (`LandscapeTerrain.ground_height`):
+  `docs/u23/t334_world_from_air.md`.
+- **BoundsGuard** leaves pilots and parachutists alone (`play_space`): it used to "rescue" a flying pilot every check
+  with a black flash.
+- **Not done:** section 8 (demons retuned as fighters, demons seen by co-op partners, landing help, the engine-start
+  sequence): DECISIONS T-338.
