@@ -747,7 +747,7 @@ void vertex() {
 void fragment() {
 	float up = smoothstep(0.45, 0.9, wnrm.y);
 	float n = vnoise(wpos.xz * 2.3) * 0.55 + vnoise(wpos.xz * 9.0) * 0.3 + vnoise(wpos.xz * 31.0) * 0.15;
-	float cover = smoothstep(1.0 - amount * 0.8, 1.18 - amount * 0.8, n + up * 0.25);
+	float cover = smoothstep(1.0 - amount * 0.72, 1.12 - amount * 0.72, n + up * 0.08);
 	ALBEDO = vec3(0.84, 0.87, 0.92) * (0.92 + 0.08 * n);
 	ROUGHNESS = 0.82;
 	SPECULAR = 0.3;
