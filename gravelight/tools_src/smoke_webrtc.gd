@@ -29,14 +29,26 @@ extends Node
 ## Net.roster[pid]["identity"]; a Net.send_identity() in the lobby (both ways) updates the other peer; the host
 ## keeps the client's identity while it is away and after the rejoin. Every check prints a "CHECK <name>: PASS"
 ## line (the client's come back through its result file).
+## UPDATE 22 section 6 (T-303): a full Play Again cycle after the rejoin. The host ends the match (game over on both
+## peers), the vote opens everywhere, the host votes "again" (1 of 2 humans: no majority yet), the client votes
+## "again" on its game-over panel, the host restarts: both load the same map again with the same lobby code, the same
+## squad (pid 2 still Wren on the client's peer, the bot still pid 3), and each peer's profile.recent_squad now
+## starts with the other player. CHECK lines: play_again_opens_on_host, play_again_waits_for_majority,
+## play_again_same_code, play_again_same_squad, play_again_both_voted, recent_squad_host (host);
+## client_play_again_panel, client_play_again_same_code, client_play_again_same_pid, recent_squad_client (client).
+## T-303 kick, over the wire, in the lobby: the host kicks the client as soon as it joins (kick_removes_from_roster);
+## the client hears why (client_kicked_message), a join by code is refused at once from its own memory
+## (client_kick_local_memory), and with that memory cleared the host refuses its token (client_kick_host_refuses,
+## kick_refuses_token); the host steps its kick clock 31 s and the client gets back in as pid 2
+## (client_rejoined_after_block), then the normal flow goes on.
 
 const MAP_ID: String = "map00_crossroads"
 ## UPDATE 10 (C8, T-153): --map=map02 plays Totenhafen; --through=flood,sail runs those host-owned events after the
 ## two rounds (a spring flood: the client's tide must reach spring height; the boat's cast-off: the client must see
 ## sail_t running from the host's mirror).
 const MAP_IDS: Dictionary = {"map00": "map00_crossroads", "map01": "map01_kaltenbrunn", "map02": "map02_totenhafen", "map04b": "map04b_kranich"}
-const HOST_TIMEOUT: float = 330.0
-const CLIENT_TIMEOUT: float = 310.0
+const HOST_TIMEOUT: float = 480.0     # T-303: + a Play Again cycle (a second map load on both peers)
+const CLIENT_TIMEOUT: float = 460.0
 const RESULT_FILE: String = "user://_qa_webrtc_client_result.json"
 
 var _role: String = "host"
@@ -78,6 +90,14 @@ var _sq_sent: bool = false        # T-300: host emitted the two board repairs
 var _sq_host_ok: bool = false
 var _sq_seen: bool = false        # T-300: client saw the host's squad total
 var _sq_credit: int = -1          # T-300: client: its profile's progress on the order after the match was committed
+var _pa_old: int = 0              # T-303: the map instance before Play Again
+var _pa_voted: bool = false
+var _pa_final: Dictionary = {}    # T-303 host: the tally when the vote closed
+var _kick_state: int = 0          # T-303 host: 0 not yet, 1 kicked (waiting for the refused hello), 2 done
+var _kicked: bool = false         # T-303 client: the host removed us (not handled yet)
+var _kick_left_msg: String = ""
+var _kick_fails: PackedStringArray = []
+var _kick_try_t: float = 0.0
 const ID_HOST: Dictionary = {"tag": "HOST", "bg": "card_snow_fence", "camo": "silver", "survivor": "dutch"}
 const ID_HOST2: Dictionary = {"tag": "HST2", "bg": "card_snow_fence", "camo": "silver", "survivor": "dutch"}
 const ID_CLIENT: Dictionary = {"tag": "CLNT", "raw_tag": "c.l-n t", "bg": "card_rail_spike", "camo": "bronze", "survivor": "wren"}
@@ -167,6 +187,9 @@ func _start_host() -> void:
 	Net.player_rejoined.connect(func(pid: int) -> void:
 		_log("player %d rejoined" % pid)
 		_rejoin_seen = pid == 2)
+	Net.play_again_changed.connect(func(t: Dictionary) -> void:   # T-303
+		if str(t.get("result", "")) != "" and _pa_final.is_empty():
+			_pa_final = t.duplicate(true))
 	Lobbies.create(_map_id, true, "Hosty", 3, true)
 	_goto("lobby")
 
@@ -187,7 +210,21 @@ func _host_tick(delta: float) -> void:
 	var map: MapRoot = get_tree().current_scene as MapRoot
 	match _step:
 		"lobby":
-			if Net.human_pids().size() >= 2 and Net.all_ready():
+			if _kick_state == 0 and Net.roster.has(2):
+				_kick_state = 1   # T-303: kick the client the moment it is in
+				var kicked_ok: bool = Lobbies.kick(2)
+				_check("kick_removes_from_roster", "" if kicked_ok and not Net.roster.has(2) else "kick %s, roster %s" % [str(kicked_ok), str(Net.roster.keys())])
+				_log("host kicked pid 2")
+			elif _kick_state == 1:
+				if Net.kick_refusals >= 1:
+					_kick_state = 2
+					_check("kick_refuses_token", "")
+					Net.kick_clock_offset_ms += 31_000   # 30 s later: the token is welcome again
+					_log("host refused the kicked token; kick clock stepped 31 s")
+				elif _step_t > 90.0:
+					_fail("the kicked client never tried to come back (refusals %d)" % Net.kick_refusals)
+					_finish()
+			elif _kick_state == 2 and Net.human_pids().size() >= 2 and Net.all_ready():
 				# T-298: the client's identity reached us sanitized, and its send_identity() update (made just
 				# before it readied up) too; then the host changes its own and sends it.
 				_check("identity_client_sanitized_on_host", _id_sanitized(_id_of(2)))
@@ -196,7 +233,7 @@ func _host_tick(delta: float) -> void:
 				Net.send_identity()
 				_check("identity_host_send_updates_own_row", _id_matches(_id_of(1), ID_HOST2))
 				_goto("lobby_settle")
-			elif _step_t > 90.0:
+			elif _step_t > 150.0:
 				_fail("the client never joined/readied (roster %s)" % str(Net.roster.keys()))
 				_finish()
 		"lobby_settle":
@@ -318,6 +355,43 @@ func _host_tick(delta: float) -> void:
 				_goto("leave")
 		"settle":
 			if _step_t > 4.0:
+				_goto("pa_over")   # T-303: a Play Again cycle before the host leaves
+		"pa_over":
+			if _step_t > 1.0 and map != null:
+				_pa_old = map.get_instance_id()
+				map._game_over()
+				var t0: Dictionary = Net.play_again_tally()
+				_check("play_again_opens_on_host", "" if bool(t0.get("open", false)) and int(t0.get("humans", 0)) == 2 else "tally %s" % str(t0))
+				Lobbies.play_again_vote("again")
+				var t1: Dictionary = Net.play_again_tally()
+				_check("play_again_waits_for_majority", "" if bool(t1.get("open", false)) and str(t1.get("result", "")) == "" else "tally %s" % str(t1))
+				_goto("pa_wait")
+		"pa_wait":
+			if map != null and map.get_instance_id() != _pa_old and map.session != null and map.session.begun:
+				GameState.god_mode = true
+				var want: String = LobbyService.normalize_code(_code)
+				_check("play_again_same_code", "" if str(Net.lobby.get("code", "")) == want and str(Lobbies.current.get("code", "")) == want
+					and Lobbies.state == LobbyService.State.IN_MATCH else "code %s / %s, state %d" % [Net.lobby.get("code", ""), Lobbies.current.get("code", ""), Lobbies.state])
+				var squad_bad: PackedStringArray = []
+				if Array(Net.human_pids()) != [1, 2]:
+					squad_bad.append("humans %s" % str(Net.human_pids()))
+				if Net.character_of(2) != &"wren":
+					squad_bad.append("pid 2 is %s" % Net.character_of(2))
+				if Array(GameState.bot_ids) != [3]:
+					squad_bad.append("bots %s" % str(GameState.bot_ids))
+				if Net.peer_of(2) <= 1:
+					squad_bad.append("pid 2 has no peer")
+				_check("play_again_same_squad", "; ".join(squad_bad))
+				_check("play_again_both_voted", "" if str(_pa_final.get("result", "")) == "again" and int(_pa_final.get("again", 0)) == 2 else "final %s" % str(_pa_final))
+				var rs: Array = ProfileSave.profile.get("recent_squad", [])
+				_check("recent_squad_host", "" if not rs.is_empty() and str((rs[0] as Dictionary).get("name", "")) == "Clienta"
+					and str((rs[0] as Dictionary).get("survivor", "")) == "wren" else "recent_squad %s" % str(rs))
+				_goto("settle2")
+			elif _step_t > 100.0:
+				_fail("Play Again never restarted the match on the host (vote %s)" % str(Net.play_again_tally()))
+				_goto("leave")
+		"settle2":
+			if _step_t > 3.0:
 				_qa_send("host_leaving", {})
 				_goto("leave")
 		"leave":
@@ -405,19 +479,64 @@ func _start_client() -> void:
 	Lobbies.joined.connect(func(_lobby: Dictionary) -> void:
 		_log("joined as player %d (%s)" % [Net.local_player_id(), Net.display_name(Net.local_player_id())]))
 	Lobbies.failed.connect(func(reason: String) -> void:
+		if _step.begins_with("kicked"):
+			_kick_fails.append(reason)   # T-303: expected while the kick's block holds
+			_log("join refused: " + reason)
+			return
 		_fail("lobby failed in '%s': %s" % [_step, reason])
 		_client_finish())
 	Net.host_left.connect(func(reason: String) -> void: _host_left_msg = reason)
 	Lobbies.left.connect(func(reason: String) -> void:
 		if reason == Net.HOST_LEFT:
-			_host_left_msg = reason)
+			_host_left_msg = reason
+		elif reason.contains("removed you"):   # T-303: kicked
+			_kicked = true
+			_kick_left_msg = reason)
 	_goto("browse")
 	Lobbies.start_browsing()
 
 
 func _client_tick(delta: float) -> void:
 	var map: MapRoot = get_tree().current_scene as MapRoot
+	if _kicked and _step in ["wait_joined", "pick", "ready", "wait_match"]:
+		_kicked = false
+		_check("client_kicked_message", "" if _kick_left_msg.contains("removed you") else "left with '%s'" % _kick_left_msg)
+		_goto("kicked")
 	match _step:
+		"kicked":
+			if _step_t > 0.5:
+				Lobbies.join(_code)   # refused at once: we remember the kick
+				_goto("kicked_local")
+		"kicked_local":
+			if _kick_fails.size() >= 1:
+				_check("client_kick_local_memory", "" if _kick_fails[0].contains("removed you from that lobby") else "'%s'" % _kick_fails[0])
+				Lobbies._kicked_codes.clear()   # forget it: now the host must refuse the token itself
+				Lobbies.join(_code)
+				_goto("kicked_host")
+			elif _step_t > 5.0:
+				_fail("a join by code right after the kick wasn't refused")
+				_client_finish()
+		"kicked_host":
+			if _kick_fails.size() >= 2:
+				_check("client_kick_host_refuses", "" if _kick_fails[1].contains("join it again") else "'%s'" % _kick_fails[1])
+				_kick_try_t = 0.0
+				_goto("kicked_retry")
+			elif Lobbies.state == LobbyService.State.IN_LOBBY and Net.local_player_id() != 0:
+				_fail("the host let a kicked token straight back in")
+				_goto("wait_joined")
+			elif _step_t > 30.0:
+				_fail("the host never refused the kicked token")
+				_client_finish()
+		"kicked_retry":
+			if Lobbies.state == LobbyService.State.IN_LOBBY and Net.local_player_id() == 2:
+				_check("client_rejoined_after_block", "")
+				_goto("wait_joined")
+			elif Lobbies.state == LobbyService.State.IDLE and _step_t - _kick_try_t > 2.0:
+				_kick_try_t = _step_t
+				Lobbies.join(_code)
+			elif _step_t > 60.0:
+				_fail("never got back in after the kick's block (fails %s)" % str(_kick_fails))
+				_client_finish()
 		"browse":
 			if _step_t > 20.0:
 				_fail("lobby %s never showed up in Browse" % _code)
@@ -542,6 +661,44 @@ func _client_tick(delta: float) -> void:
 				_fail("the rejoin never completed")
 				_client_finish()
 		"after_rejoin":
+			if _host_left_msg != "":
+				_goto("host_left")
+			elif not _pa_voted and map != null and GameState.phase == GameState.Phase.GAME_OVER and bool(Net.play_again.get("open", false)):
+				# T-303: the host ended the match; vote "again" on the game-over screen's panel
+				var go: GameOverScreen = null
+				for ch: Node in map.get_children():
+					if ch is GameOverScreen:
+						go = ch
+				_check("client_play_again_panel", "" if go != null and go.play_again != null else "no Play Again panel on the client's game over")
+				_pa_voted = true
+				_pa_old = map.get_instance_id()
+				if go != null and go.play_again != null:
+					go.play_again.vote("again")
+				else:
+					Lobbies.play_again_vote("again")
+				_goto("pa_reload")
+			elif _step_t > 90.0:
+				_fail("the host never ended the match for Play Again")
+				_client_finish()
+		"pa_reload":
+			if _host_left_msg != "":
+				_fail("the host left before Play Again restarted")
+				_goto("host_left")
+			elif map != null and map.get_instance_id() != _pa_old and Net.in_match and map.session != null and map.session.begun and map.player != null:
+				GameState.god_mode = true
+				_check("client_play_again_same_code", "" if str(Net.lobby.get("code", "")) == LobbyService.normalize_code(_code)
+					else "code %s, want %s" % [Net.lobby.get("code", ""), LobbyService.normalize_code(_code)])
+				_check("client_play_again_same_pid", "" if Net.local_player_id() == 2 and Net.character_of(2) == &"wren"
+					else "pid %d as %s" % [Net.local_player_id(), Net.character_of(Net.local_player_id())])
+				var rs2: Array = ProfileSave.profile.get("recent_squad", [])
+				_check("recent_squad_client", "" if not rs2.is_empty() and str((rs2[0] as Dictionary).get("name", "")) == "Hosty"
+					and str((rs2[0] as Dictionary).get("survivor", "")) == "dutch" else "recent_squad %s" % str(rs2))
+				_notes.append("Play Again restarted the match after %.1f s" % _step_t)
+				_goto("after_again")
+			elif _step_t > 100.0:
+				_fail("Play Again never restarted the match on the client")
+				_client_finish()
+		"after_again":
 			if _host_left_msg != "":
 				_goto("host_left")
 			elif _step_t > 60.0:

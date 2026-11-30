@@ -97,6 +97,8 @@ var _peer_pid: Dictionary = {}    # peer id -> pid
 var _kick_blocks: Dictionary = {}
 ## T-303: added to the kick clock (the smokes and tests step time instead of waiting 30 s).
 var kick_clock_offset_ms: int = 0
+## T-303 (host): hellos refused because the token was kicked a moment ago (smoke_webrtc reads it).
+var kick_refusals: int = 0
 ## T-303, every peer: the Play Again vote at the match end: {"open": bool, "votes": {pid: choice}, "result": String,
 ## "left_ms": int (host: the msec it closes)}. {} when there is none.
 var play_again: Dictionary = {}
@@ -840,6 +842,7 @@ func _rpc_hello(character: String, egg_slot: bool, token: String = "", pname: St
 	pname = PlayerIdentity.clean_name(pname)   # UPDATE 22: printable, 24 chars, word-filtered
 	var blocked: float = join_block_left(token)
 	if blocked > 0.0:   # T-303: kicked a moment ago
+		kick_refusals += 1
 		_rpc_reject.rpc_id(peer, LobbyRules.kicked_message(blocked))
 		return
 	if in_match:
