@@ -157,6 +157,22 @@ static func night_air(prop: String, v: Variant, n: Dictionary, inside: float = 0
 	return v
 
 
+## The moon's orientation at night: the authored one, or (night table `moon_elevation`, degrees above the horizon)
+## the same bearing at that height: a lower moon gives walls a lit and a shadow side and long shadows. The swap to
+## the sun happens in the dark between moonset and first light (the moon's energy is 0 there), so no step shows.
+static func night_moon_basis(authored: Basis, n: Dictionary) -> Basis:
+	if not n.has("moon_elevation"):
+		return authored
+	var to_moon: Vector3 = authored.z   # a DirectionalLight3D shines along -Z: the moon is toward +Z
+	var h: Vector3 = Vector3(to_moon.x, 0.0, to_moon.z)
+	if h.length() < 0.001:
+		h = Vector3(0.0, 0.0, 1.0)
+	h = h.normalized()
+	var el: float = deg_to_rad(clampf(float(n["moon_elevation"]), 5.0, 85.0))
+	var dir: Vector3 = (h * cos(el) + Vector3.UP * sin(el)).normalized()
+	return Basis.looking_at(-dir, Vector3.UP)
+
+
 ## The zombies' night rim (`zombie_rim`, the gl_night_rim the skin and kit shaders add as a cold edge light) for a
 ## daylight of `day`: full at night, none by day.
 static func night_rim(n: Dictionary, day: float) -> float:
@@ -461,7 +477,7 @@ func _apply_key() -> void:
 		fog = _key_fog * float(cfg.get("sun_fog_mult", 0.5))
 		key.global_basis = Basis.looking_at(-sun_dir(hour, cfg), Vector3.UP)
 	else:
-		key.global_basis = _key_basis
+		key.global_basis = night_moon_basis(_key_basis, cfg.get("night", {}))   # T-337: the night table may lower the moon
 	key.light_color = c
 	key.light_volumetric_fog_energy = fog
 	key.light_energy = 0.0 if _key_muted else e

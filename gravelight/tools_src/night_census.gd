@@ -125,6 +125,7 @@ static func snapshot(map: Node) -> Dictionary:
 		out["key_fog"] = snappedf(key.light_volumetric_fog_energy, 0.01)
 		out["key_specular"] = snappedf(key.light_specular, 0.01)
 		out["key_shadow"] = key.shadow_enabled
+		out["key_elevation"] = snappedf(rad_to_deg(asin(clampf(key.global_basis.z.y, -1.0, 1.0))), 0.1)   # degrees above the horizon
 	var dirs: int = map.find_children("*", "DirectionalLight3D", true, false).size()
 	out["directional_lights"] = dirs
 	return out
