@@ -11,9 +11,9 @@
   },
   "flight": {
     "start_throttle": 0.0,
-    "cockpit": [0.0, 1.25, -1.3],
-    "eye": [0.0, 1.85, -1.25],
-    "body_clearance": 1.1,
+    "cockpit": [0.0, 1.1, -1.15],
+    "eye": [0.0, 2.47, -1.2],
+    "body_clearance": 0.0,
     "_pos_doc": "cockpit (where the pilot's body rides), eye (the cockpit camera), the cannon muzzles: metres from the jet's origin, which is the ground under its gear; the model sits body_clearance above it",
     "cruise_speed": 85.0,
     "_speeds_doc": "T-331: the speeds are no longer set here, they come out of the model (aero, engine): stall about 32 m/s clean and 28 with landing flaps, top level speed about 120, never-exceed 165 (aero.vne). cruise_speed is only the reference other code uses (the camera's FOV, the demons)"
@@ -159,7 +159,7 @@
     "demon_damage": 60.0,
     "spread_deg": 0.7,
     "converge_m": 300.0,
-    "muzzles": [[-1.6, 1.4, -2.6], [-1.1, 1.4, -2.8], [1.1, 1.4, -2.8], [1.6, 1.4, -2.6]]
+    "muzzles": [[-1.78, 1.445, -3.16], [-1.66, 1.445, -3.16], [1.66, 1.445, -3.16], [1.78, 1.445, -3.16]]
   },
   "bombs": {
     "count": 6,
