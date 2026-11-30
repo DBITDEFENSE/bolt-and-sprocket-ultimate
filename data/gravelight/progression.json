@@ -545,5 +545,251 @@
       "from": "map04b_kranich",
       "round": 20
     }
+  },
+  "veteran": {
+    "_doc": "T-299 Veteran Levels (Service Stripes): past Prestige 10 at rank 60, match XP fills veteran_xp; the level is veteran_xp / xp_per_level (PlayerIdentity.veteran_level_of reads the same key), capped at max_level. A reward every milestone_every levels (cosmetics/cards.json rows with unlock {veteran: N}); the badge look changes at the badges' levels (PlayerCard reads id, name and art).",
+    "xp_per_level": 20000,
+    "max_level": 1000,
+    "milestone_every": 25,
+    "badges": [
+      {
+        "level": 1,
+        "id": "vet_badge_stripe",
+        "name": "Service Stripe",
+        "art": {
+          "metal": "cloth",
+          "color": [
+            0.62,
+            0.55,
+            0.38
+          ],
+          "stripes": 1
+        }
+      },
+      {
+        "level": 100,
+        "id": "vet_badge_bronze",
+        "name": "Bronze Bar",
+        "art": {
+          "metal": "bronze",
+          "color": [
+            0.55,
+            0.36,
+            0.18
+          ],
+          "stripes": 2
+        }
+      },
+      {
+        "level": 250,
+        "id": "vet_badge_silver",
+        "name": "Silver Bar",
+        "art": {
+          "metal": "silver",
+          "color": [
+            0.72,
+            0.74,
+            0.78
+          ],
+          "stripes": 3
+        }
+      },
+      {
+        "level": 500,
+        "id": "vet_badge_gold",
+        "name": "Gold Bar",
+        "art": {
+          "metal": "gold",
+          "color": [
+            0.85,
+            0.66,
+            0.2
+          ],
+          "stripes": 4
+        }
+      },
+      {
+        "level": 1000,
+        "id": "vet_badge_nachtglas",
+        "name": "Nachtglas Bar",
+        "art": {
+          "metal": "nachtglas",
+          "color": [
+            0.42,
+            0.2,
+            0.62
+          ],
+          "stripes": 5,
+          "glow": true
+        }
+      }
+    ]
+  },
+  "tokens": {
+    "_doc": "T-299 Requisition Tokens (Requisition Chit): each Prestige grants per_prestige; ProfileSave.spend_token(id) unlocks one Loadout sidearm or Field Habit (muster.json) ahead of rank, for good (tokens.spent survives every Prestige; Muster counts it as unlocked). No new power: only an existing item, earlier.",
+    "per_prestige": 1
+  },
+  "squad_xp": {
+    "_doc": "T-299 Squad Bonus (Strength in Numbers): +per_other_human_pct match XP for each other human in the squad at the end (capped at cap_pct), +same_squad_pct more when the humans at the end are the ones who started (needs at least one other human). Bots and away players never count. Practice maps and Easter Egg Mode earn nothing anyway. Applied in ProfileSave.finish_match; last_summary carries squad_bonus_pct and same_squad.",
+    "per_other_human_pct": 5,
+    "cap_pct": 15,
+    "same_squad_pct": 10
+  },
+  "weapon_levels": {
+    "_doc": "T-299 Weapon Levels (Range Book): weapon_xp per base weapon from kills (xp_kill, xp_headshot instead on a head kill); XP to the next level base + linear*(level-1), up to max_level. The kill camos keep their kill thresholds (camos above). challenges: the per-weapon counters behind the challenge camos (cosmetics/camos.json rows with kind challenge name one); set_piece_flags: the GameState flags during which a kill counts as a set-piece kill (besides GameState.in_event()).",
+    "xp_kill": 10,
+    "xp_headshot": 15,
+    "base": 500,
+    "linear": 150,
+    "max_level": 30,
+    "challenges": {
+      "headshots": {
+        "name": "Headshot kills"
+      },
+      "crawlers": {
+        "name": "Crawler kills"
+      },
+      "upgraded": {
+        "name": "Kills with it upgraded"
+      },
+      "set_piece": {
+        "name": "Kills during a set piece"
+      }
+    },
+    "set_piece_flags": [
+      "holdout",
+      "boss_fight",
+      "flooded",
+      "sailing",
+      "lights_out",
+      "a1_raid_running",
+      "tunnel_running",
+      "meteor_shower",
+      "rivet_line_running"
+    ]
+  },
+  "map_mastery": {
+    "_doc": "T-299 Map Mastery (Field Record): per map the best round (best_round, exists), the campaign exfil (ExfilPoint, the campaign's spine), the main Easter egg (quest id) and the set pieces seen. Each earns a map medal mapmedal_<map>_<round|exfil|egg|setpieces> (showcase rows in cosmetics/cards.json); all of a map's medals earn its map calling card card_map_<map>. A set piece is seen when its GameState flag turns on (flag) or, with special_round, when a special round starts on that map. Flags named seen_* are raised by the set piece itself only for this (ShermanEvent, Decompression) and never read by gameplay.",
+    "maps": {
+      "map00_crossroads": {
+        "main_egg": "map00_radio",
+        "round": 30,
+        "exfil": true,
+        "set_pieces": [
+          {
+            "id": "sherman",
+            "name": "The Sherman on the carters' road",
+            "flag": "seen_sherman"
+          },
+          {
+            "id": "air_raid",
+            "name": "The air raid",
+            "flag": "seen_air_raid"
+          }
+        ]
+      },
+      "map01_kaltenbrunn": {
+        "main_egg": "map01_requiem",
+        "round": 30,
+        "exfil": true,
+        "set_pieces": [
+          {
+            "id": "sherman",
+            "name": "The Sherman at the pithead",
+            "flag": "seen_sherman"
+          },
+          {
+            "id": "air_raid",
+            "name": "The air raid",
+            "flag": "seen_air_raid"
+          }
+        ]
+      },
+      "map02_totenhafen": {
+        "main_egg": "map02_letzte_fahrt",
+        "round": 30,
+        "exfil": true,
+        "set_pieces": [
+          {
+            "id": "holdout",
+            "name": "The holdout",
+            "flag": "holdout"
+          },
+          {
+            "id": "flood",
+            "name": "The spring tide",
+            "flag": "flooded"
+          },
+          {
+            "id": "air_raid",
+            "name": "The air raid",
+            "flag": "seen_air_raid"
+          }
+        ]
+      },
+      "map04a_thalbach": {
+        "main_egg": "map04_kuendigung",
+        "round": 15,
+        "exfil": true,
+        "set_pieces": [
+          {
+            "id": "raid",
+            "name": "The raid on the works",
+            "flag": "a1_raid_running"
+          },
+          {
+            "id": "wind_tunnel",
+            "name": "The wind tunnel",
+            "flag": "tunnel_ran"
+          }
+        ]
+      },
+      "map04b_kranich": {
+        "main_egg": "map04_kuendigung",
+        "round": 15,
+        "exfil": true,
+        "set_pieces": [
+          {
+            "id": "decompression",
+            "name": "The decompression",
+            "flag": "seen_decompression"
+          },
+          {
+            "id": "bomb_run",
+            "name": "The bomb run",
+            "flag": "bomb_run_done"
+          }
+        ]
+      },
+      "map04c_groomlake": {
+        "main_egg": "map04_kuendigung",
+        "round": 15,
+        "exfil": true,
+        "set_pieces": [
+          {
+            "id": "dust_storm",
+            "name": "The dust storm",
+            "special_round": true
+          }
+        ]
+      },
+      "map04d_mondlicht": {
+        "main_egg": "map04_kuendigung",
+        "round": 15,
+        "exfil": false,
+        "set_pieces": [
+          {
+            "id": "meteor_shower",
+            "name": "The meteor shower",
+            "flag": "meteor_shower"
+          },
+          {
+            "id": "shaft",
+            "name": "The shaft grate",
+            "flag": "shaft_open"
+          }
+        ]
+      }
+    }
   }
 }

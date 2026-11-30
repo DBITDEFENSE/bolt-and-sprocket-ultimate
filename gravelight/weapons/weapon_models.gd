@@ -381,6 +381,22 @@ static func _checker_tex() -> ImageTexture:
 
 const CAMO_TINT: Dictionary ={&"olive_drab": Color(0.45, 0.5, 0.3), &"winter": Color(1.6, 1.65, 1.7), &"bronze": Color(0.55, 0.36, 0.18),
 	&"silver": Color(0.72, 0.74, 0.78), &"gold": Color(0.85, 0.66, 0.2), &"nachtglas": Color(0.2, 0.08, 0.3)}
+const CAMO_METAL: Array[StringName] = [&"gold", &"silver", &"bronze"]
+
+
+## A camo's look for the furniture: {tint: Color, metal: float (0 = painted, ~0.9 = plated), nachtglas: bool}; {}
+## for no camo or an unknown id. The kill camos and Nachtglas are CAMO_TINT; UPDATE 22's challenge and class
+## mastery camos (T-299) read their "look" from data/gravelight/cosmetics/camos.json (tint rgb, metal).
+static func camo_look(camo_id: StringName) -> Dictionary:
+	if camo_id == &"":
+		return {}
+	if CAMO_TINT.has(camo_id):
+		return {"tint": CAMO_TINT[camo_id], "metal": 0.9 if camo_id in CAMO_METAL else 0.0, "nachtglas": camo_id == &"nachtglas"}
+	var look: Variant = Cosmetics.row("camo", String(camo_id)).get("look", null)
+	if not (look is Dictionary):
+		return {}
+	var t: Array = (look as Dictionary).get("tint", [1.0, 1.0, 1.0])
+	return {"tint": Color(float(t[0]), float(t[1]), float(t[2])), "metal": float((look as Dictionary).get("metal", 0.0)), "nachtglas": false}
 
 
 ## Worn-edge variant of a base material for chamfers: rubbed-bright steel on finished metal, polished
@@ -429,18 +445,19 @@ func m(kind: String) -> Material:
 		return base_mat("nachtglas_wood" if is_wood else "nachtglas")
 	if is_metal and not look.is_empty() and str(look.get("finish", "")) != "":
 		return M1911KitModels.finish_mat(kind, StringName(str(look["finish"])))
-	if is_wood and camo != &"" and CAMO_TINT.has(camo):
+	var cl: Dictionary = camo_look(camo) if is_wood else {}
+	if is_wood and not cl.is_empty():
 		var key: String = "%s_camo_%s" % [kind, camo]
 		if not _mat_cache.has(key):
 			var c: StandardMaterial3D
-			if camo == &"nachtglas":
+			if bool(cl["nachtglas"]):
 				c = (base_mat("nachtglas_wood") as StandardMaterial3D).duplicate() as StandardMaterial3D
 			else:
 				c = base_mat(kind).duplicate() as StandardMaterial3D
-				c.albedo_color = CAMO_TINT[camo]
-				if camo in [&"gold", &"silver", &"bronze"]:
+				c.albedo_color = cl["tint"]
+				if float(cl["metal"]) > 0.0:
 					c.albedo_texture = null
-					c.metallic = 0.9
+					c.metallic = float(cl["metal"])
 					c.roughness = 0.25
 			_mat_cache[key] = c
 		return _mat_cache[key]

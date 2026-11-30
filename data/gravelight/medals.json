@@ -1,0 +1,164 @@
+{
+  "_doc": "UPDATE 22 section 3 (T-299): in-match medals (plain name Medals, subtitle 'Citations'). A row: id (medal_*: showcase-able), name, icon (a HUD/feed icon key), desc, rule {type + its numbers}, xp, cooldown_s (per player and medal, on the judge). The host's MedalJudge (gravelight/progression/medal_judge.gd) evaluates the rules on its own event stream; online it sends Net._rpc_medal(pid, id) to everyone; every peer emits ProfileSave.medal_awarded; the owner peer credits xp and profile.medals[id]. Rule types: clutch_revive (bleed_left_lt), revive_under_fire (window_s: the reviver was hurt that close before the revive), last_one_standing (min_players: the round ends with one of them up), carry (min_kills, min_players: the most kills in a round, alone at the top), trade (window_s, radius_m: a kill that close to a teammate who just went down), door_crew (window_s: a door bought within that long of the buyer's Scrip first covering it), headshot_streak (count: head kills in a row), round_milestone (round: everyone up at the end of that round). bots_earn: whether bots get medals (they never get XP).",
+  "bots_earn": false,
+  "medals": [
+    {
+      "id": "medal_clutch_revive",
+      "name": "Clutch Revive",
+      "icon": "medal_clutch",
+      "desc": "Revived a teammate with under 3 seconds of bleed-out left.",
+      "rule": {
+        "type": "clutch_revive",
+        "bleed_left_lt": 3.0
+      },
+      "xp": 150,
+      "cooldown_s": 0
+    },
+    {
+      "id": "medal_under_fire",
+      "name": "Revive Under Fire",
+      "icon": "medal_under_fire",
+      "desc": "Finished a revive while taking hits.",
+      "rule": {
+        "type": "revive_under_fire",
+        "window_s": 4.0
+      },
+      "xp": 150,
+      "cooldown_s": 10
+    },
+    {
+      "id": "medal_last_standing",
+      "name": "Last One Standing",
+      "icon": "medal_last_standing",
+      "desc": "Ended a round as the only one still up.",
+      "rule": {
+        "type": "last_one_standing",
+        "min_players": 2
+      },
+      "xp": 250,
+      "cooldown_s": 0
+    },
+    {
+      "id": "medal_carry",
+      "name": "Carry",
+      "icon": "medal_carry",
+      "desc": "The most kills in the squad this round.",
+      "rule": {
+        "type": "carry",
+        "min_kills": 10,
+        "min_players": 2
+      },
+      "xp": 100,
+      "cooldown_s": 0
+    },
+    {
+      "id": "medal_trade",
+      "name": "Trade",
+      "icon": "medal_trade",
+      "desc": "Killed what downed a teammate within 5 seconds.",
+      "rule": {
+        "type": "trade",
+        "window_s": 5.0,
+        "radius_m": 4.0
+      },
+      "xp": 100,
+      "cooldown_s": 10
+    },
+    {
+      "id": "medal_door_crew",
+      "name": "Door Crew",
+      "icon": "medal_door_crew",
+      "desc": "Opened a door within 10 seconds of affording it.",
+      "rule": {
+        "type": "door_crew",
+        "window_s": 10.0
+      },
+      "xp": 50,
+      "cooldown_s": 60
+    },
+    {
+      "id": "medal_headshots_5",
+      "name": "Steady Aim",
+      "icon": "medal_headshots",
+      "desc": "5 headshot kills in a row.",
+      "rule": {
+        "type": "headshot_streak",
+        "count": 5
+      },
+      "xp": 50,
+      "cooldown_s": 0
+    },
+    {
+      "id": "medal_headshots_10",
+      "name": "Marksman's Streak",
+      "icon": "medal_headshots",
+      "desc": "10 headshot kills in a row.",
+      "rule": {
+        "type": "headshot_streak",
+        "count": 10
+      },
+      "xp": 100,
+      "cooldown_s": 0
+    },
+    {
+      "id": "medal_headshots_25",
+      "name": "Dead Eye",
+      "icon": "medal_headshots",
+      "desc": "25 headshot kills in a row.",
+      "rule": {
+        "type": "headshot_streak",
+        "count": 25
+      },
+      "xp": 250,
+      "cooldown_s": 0
+    },
+    {
+      "id": "medal_round_10",
+      "name": "Round 10",
+      "icon": "medal_round",
+      "desc": "Still up at the end of round 10.",
+      "rule": {
+        "type": "round_milestone",
+        "round": 10
+      },
+      "xp": 100,
+      "cooldown_s": 0
+    },
+    {
+      "id": "medal_round_20",
+      "name": "Round 20",
+      "icon": "medal_round",
+      "desc": "Still up at the end of round 20.",
+      "rule": {
+        "type": "round_milestone",
+        "round": 20
+      },
+      "xp": 200,
+      "cooldown_s": 0
+    },
+    {
+      "id": "medal_round_30",
+      "name": "Round 30",
+      "icon": "medal_round",
+      "desc": "Still up at the end of round 30.",
+      "rule": {
+        "type": "round_milestone",
+        "round": 30
+      },
+      "xp": 300,
+      "cooldown_s": 0
+    },
+    {
+      "id": "medal_round_50",
+      "name": "Round 50",
+      "icon": "medal_round",
+      "desc": "Still up at the end of round 50.",
+      "rule": {
+        "type": "round_milestone",
+        "round": 50
+      },
+      "xp": 500,
+      "cooldown_s": 0
+    }
+  ]
+}

@@ -267,6 +267,7 @@ func begin_arrival() -> void:
 		return
 	var a: Dictionary = cfg.get("arrival", {})
 	phase = Phase.ARRIVING
+	GameState.set_flag(&"seen_sherman")   # T-299: map mastery's set piece (no gameplay reads it)
 	t = 0.0
 	_sched.clear()
 	_hold(true)
@@ -705,6 +706,7 @@ func net_bar(on: bool) -> void:
 
 func begin_stuka() -> void:
 	var s: Dictionary = merged(cfg, map_cfg, "stuka")
+	GameState.set_flag(&"seen_air_raid")   # T-299: map mastery's set piece (no gameplay reads it)
 	t = 0.0
 	_sched.clear()
 	if not has_tank and not map_cfg.has("stuka_target"):

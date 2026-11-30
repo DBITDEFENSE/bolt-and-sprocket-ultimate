@@ -1,4 +1,219 @@
 {
-  "_doc": "UPDATE 22 section 3: weapon challenge camos (kind challenge) and class mastery camos (kind class_mastery). The kill camos (olive_drab..gold) and Nachtglas come from progression.json camos. Looks go through WeaponModels / the weapon shader only.",
-  "camo": []
+  "_doc": "UPDATE 22 section 3 (T-299): weapon challenge camos (kind challenge: earned per weapon when weapon_challenges.<weapon>.<challenge> reaches target; the counters are progression.json weapon_levels.challenges) and class mastery camos (kind class_mastery: every weapon of that weapons.json class at Gold, the Loadout's optional sidearms excepted; every class mastered = Nachtglas). The kill camos (olive_drab..gold) and Nachtglas come from progression.json camos. look: the tint on the furniture (rgb; above 1.0 = a whitewash) and metal (0 = painted, 0.9 = a plated finish), read by WeaponModels.camo_look for the greybox and the weapon shader alike.",
+  "camo": [
+    {
+      "id": "camo_range_card",
+      "name": "Range Card",
+      "kind": "challenge",
+      "challenge": "headshots",
+      "target": 150,
+      "look": {
+        "tint": [
+          0.78,
+          0.66,
+          0.42
+        ],
+        "metal": 0.0
+      }
+    },
+    {
+      "id": "camo_low_crawl",
+      "name": "Low Crawl",
+      "kind": "challenge",
+      "challenge": "crawlers",
+      "target": 50,
+      "look": {
+        "tint": [
+          0.36,
+          0.28,
+          0.2
+        ],
+        "metal": 0.0
+      }
+    },
+    {
+      "id": "camo_forge_scale",
+      "name": "Forge Scale",
+      "kind": "challenge",
+      "challenge": "upgraded",
+      "target": 200,
+      "look": {
+        "tint": [
+          0.18,
+          0.22,
+          0.3
+        ],
+        "metal": 0.6
+      }
+    },
+    {
+      "id": "camo_blackout",
+      "name": "Blackout",
+      "kind": "challenge",
+      "challenge": "set_piece",
+      "target": 100,
+      "look": {
+        "tint": [
+          0.13,
+          0.13,
+          0.14
+        ],
+        "metal": 0.0
+      }
+    },
+    {
+      "id": "camo_mastery_pistol",
+      "name": "Cold Blue",
+      "kind": "class_mastery",
+      "class": "pistol",
+      "look": {
+        "tint": [
+          0.3,
+          0.4,
+          0.58
+        ],
+        "metal": 0.85
+      }
+    },
+    {
+      "id": "camo_mastery_bolt",
+      "name": "Frostbite",
+      "kind": "class_mastery",
+      "class": "bolt",
+      "look": {
+        "tint": [
+          1.3,
+          1.38,
+          1.5
+        ],
+        "metal": 0.0
+      }
+    },
+    {
+      "id": "camo_mastery_rifle",
+      "name": "Verdigris",
+      "kind": "class_mastery",
+      "class": "rifle",
+      "look": {
+        "tint": [
+          0.3,
+          0.55,
+          0.47
+        ],
+        "metal": 0.7
+      }
+    },
+    {
+      "id": "camo_mastery_smg",
+      "name": "Ember Lacquer",
+      "kind": "class_mastery",
+      "class": "smg",
+      "look": {
+        "tint": [
+          0.62,
+          0.2,
+          0.1
+        ],
+        "metal": 0.0
+      }
+    },
+    {
+      "id": "camo_mastery_assault",
+      "name": "Copper Wire",
+      "kind": "class_mastery",
+      "class": "assault",
+      "look": {
+        "tint": [
+          0.72,
+          0.42,
+          0.24
+        ],
+        "metal": 0.9
+      }
+    },
+    {
+      "id": "camo_mastery_shotgun",
+      "name": "Oxblood",
+      "kind": "class_mastery",
+      "class": "shotgun",
+      "look": {
+        "tint": [
+          0.4,
+          0.08,
+          0.08
+        ],
+        "metal": 0.0
+      }
+    },
+    {
+      "id": "camo_mastery_lmg",
+      "name": "Gunmetal Rain",
+      "kind": "class_mastery",
+      "class": "lmg",
+      "look": {
+        "tint": [
+          0.34,
+          0.36,
+          0.4
+        ],
+        "metal": 0.9
+      }
+    },
+    {
+      "id": "camo_mastery_sniper",
+      "name": "Moonstone",
+      "kind": "class_mastery",
+      "class": "sniper",
+      "look": {
+        "tint": [
+          0.78,
+          0.8,
+          0.88
+        ],
+        "metal": 0.5
+      }
+    },
+    {
+      "id": "camo_mastery_launcher",
+      "name": "Cinder",
+      "kind": "class_mastery",
+      "class": "launcher",
+      "look": {
+        "tint": [
+          0.24,
+          0.16,
+          0.12
+        ],
+        "metal": 0.0
+      }
+    },
+    {
+      "id": "camo_mastery_special",
+      "name": "Brimstone",
+      "kind": "class_mastery",
+      "class": "special",
+      "look": {
+        "tint": [
+          0.7,
+          0.58,
+          0.16
+        ],
+        "metal": 0.3
+      }
+    },
+    {
+      "id": "camo_mastery_wonder",
+      "name": "Lantern Glass",
+      "kind": "class_mastery",
+      "class": "wonder",
+      "look": {
+        "tint": [
+          0.4,
+          0.62,
+          0.66
+        ],
+        "metal": 0.6
+      }
+    }
+  ]
 }

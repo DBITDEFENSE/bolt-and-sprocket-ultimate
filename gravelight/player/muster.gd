@@ -136,12 +136,22 @@ static func rules_met(rules: Array, profile: Dictionary, character: String) -> b
 
 static func pistol_unlocked(id: String, profile: Dictionary, character: String = "") -> bool:
 	var d: Dictionary = pistol_def(id)
-	return not d.is_empty() and rules_met(d.get("unlock", []), profile, character)
+	return not d.is_empty() and (token_unlocked(id, profile) or rules_met(d.get("unlock", []), profile, character))
 
 
 static func habit_unlocked(id: String, profile: Dictionary, character: String = "") -> bool:
 	var d: Dictionary = habit_def(id)
-	return not d.is_empty() and rules_met(d.get("unlock", []), profile, character)
+	return not d.is_empty() and (token_unlocked(id, profile) or rules_met(d.get("unlock", []), profile, character))
+
+
+## UPDATE 22 (T-299): a Requisition Token was spent on this item (profile.tokens.spent): unlocked for every survivor,
+## through every Prestige (ProfileSave.spend_token).
+static func token_unlocked(id: String, profile: Dictionary) -> bool:
+	var t: Variant = profile.get("tokens", {})
+	if not (t is Dictionary):
+		return false
+	var spent: Variant = (t as Dictionary).get("spent", [])
+	return spent is Array and (spent as Array).has(id)
 
 
 static func slots_for(profile: Dictionary) -> int:

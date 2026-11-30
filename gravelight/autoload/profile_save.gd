@@ -23,6 +23,26 @@ var _intel: Dictionary = {}     # id -> row
 ## once the match is committed.
 var practice: bool = false
 
+## UPDATE 22 section 3 (T-299): a medal for player `pid` (every peer: the host's MedalJudge award, relayed by
+## Net._rpc_medal). The medals feed (section 7) listens; the owner peer has already credited it (award_medal).
+signal medal_awarded(pid: int, medal_id: String)
+## T-299: the match XP crossed a rank (or a Veteran Level, `veteran` true) during the match (the stinger and banner).
+signal rank_up_live(level: int, veteran: bool)
+
+## T-299: the host's / solo medal judge for the match in progress (null on a client and between matches).
+var medal_judge: MedalJudge = null
+## T-299: set by Zombie right before it announces a kill (the crawler weapon challenge reads it once, then clears it).
+var last_kill_crawler: bool = false
+## T-299: tests pin the Deployment's clock ("YYYY-MM-DD"); "" = the local date.
+var today_override: String = ""
+## T-299: the in-match rank-up banner (tests and smokes may turn it off; the signal fires either way).
+var live_banner: bool = true
+var _revive_clock: Dictionary = {}    # pid -> bleed-out seconds left, noted by NetMatch right before a revive
+var _scrip_log: Dictionary = {}       # pid -> [[t, total] ...] (host: door crew)
+var _door_pending: Dictionary = {}    # door id -> {pid, afford_s}
+var _kill_queue: Array = []           # kills this frame waiting for their position (enemy_killed_at)
+var _unlock_ctx: Dictionary = {}
+
 
 func _ready() -> void:
 	_prog = GLData.load_json("res://data/gravelight/progression.json")
@@ -53,6 +73,18 @@ func _ready() -> void:
 	GLBus.quest_step_completed.connect(_on_quest_step)
 	GLBus.quest_completed.connect(_on_quest_completed)
 	GLBus.intel_found.connect(_on_intel_found)
+	# T-299: the medal judge's events (host / solo) and map mastery's set pieces (every peer)
+	GLBus.round_started.connect(_u22_round_started)
+	GLBus.round_ended.connect(_u22_round_ended)
+	GLBus.player_downed.connect(_u22_downed)
+	GLBus.player_revived.connect(_u22_revived)
+	GLBus.player_damaged.connect(_u22_damaged)
+	GLBus.enemy_killed.connect(_u22_killed)
+	GLBus.enemy_killed_at.connect(_u22_killed_at)
+	GLBus.scrip_changed.connect(_u22_scrip)
+	GLBus.purchase_made.connect(_u22_purchase)
+	GLBus.door_opened.connect(_u22_door)
+	GLBus.flag_changed.connect(_u22_flag)
 
 
 func _process(_delta: float) -> void:
@@ -334,13 +366,41 @@ func do_prestige() -> bool:
 	for c: Dictionary in _prog.get("commendations", []):
 		if int(c["prestige"]) == prestige():
 			_grant_unlock(str(c["id"]))
+	# T-299: every Prestige grants a Requisition Token (spend_token: one Loadout item ahead of rank, for good)
+	_ensure_shape()
+	var tok: Dictionary = profile["tokens"]
+	tok["available"] = int(tok.get("available", 0)) + int((_prog.get("tokens", {}) as Dictionary).get("per_prestige", 1))
 	save_profile()
 	return true
 
 
+func max_prestige() -> int:
+	return int(_prog.get("max_prestige", 10))
+
+
+## T-299: at the top (max Prestige, rank 60) XP past rank 60 fills veteran_xp instead (pure on the numbers): returns
+## [xp to keep in profile.xp, xp for veteran_xp].
+static func split_veteran(xp_now: int, amount: int, prestige_n: int, max_prestige_n: int, cap_xp: int) -> Array:
+	if prestige_n < max_prestige_n:
+		return [xp_now + amount, 0]
+	var total: int = xp_now + amount
+	if total <= cap_xp:
+		return [total, 0]
+	return [cap_xp, total - maxi(xp_now, cap_xp)]
+
+
 func _apply_xp(amount: int) -> Array:
 	var before: int = rank()
-	profile["xp"] = int(profile.get("xp", 0)) + amount
+	var vet_before: int = veteran_level()
+	var c: Dictionary = curve()
+	var split: Array = split_veteran(int(profile.get("xp", 0)), amount, prestige(), max_prestige(), total_for_rank(int(c.get("max_rank", 60)), c))
+	profile["xp"] = int(split[0])
+	if int(split[1]) > 0:
+		_ensure_shape()
+		profile["veteran_xp"] = int(profile.get("veteran_xp", 0)) + int(split[1])
+		for lvl: Variant in ProgressMath.veteran_milestones(vet_before, veteran_level(), int(veteran_cfg().get("milestone_every", 25))):
+			if not cur_match.is_empty():
+				(cur_match["unlocks"] as Array).append("Veteran Level %d reward" % int(lvl))
 	profile["xp_lifetime"] = int(profile.get("xp_lifetime", 0)) + amount
 	var after: int = rank()
 	profile["rank"] = after
@@ -378,7 +438,21 @@ func _unlock_name(item_id: String) -> String:
 	for ch: Dictionary in _challenge_pool():
 		if str(ch.get("card", "")) == item_id:
 			return "Calling card: " + str(ch["name"])
+	return cosmetic_label(item_id)
+
+
+## T-299: "Calling card: Tide Table", "Title: Old Hand" ... for any cosmetic id (the id itself when unknown).
+static func cosmetic_label(item_id: String) -> String:
+	for kind: String in Cosmetics.KINDS:
+		var r: Dictionary = Cosmetics.row(kind, item_id)
+		if not r.is_empty():
+			return "%s: %s" % [KIND_NAMES.get(kind, kind.capitalize()), str(r.get("name", item_id))]
 	return item_id
+
+
+const KIND_NAMES: Dictionary = {"calling_card": "Calling card", "emblem": "Emblem", "title": "Title", "showcase": "Map medal",
+	"camo": "Camo", "outfit": "Outfit", "charm": "Charm", "stamp": "Kill stamp", "chalk": "Chalk mark", "gesture": "Gesture",
+	"quick_chat": "Quick chat"}
 
 
 ## XP from quests, challenges etc. During a match it shows on the game-over screen; otherwise it applies now.
@@ -386,7 +460,7 @@ func add_xp(amount: int) -> void:
 	if amount <= 0 or practice:
 		return
 	if not cur_match.is_empty() and bool(cur_match.get("active", false)):
-		cur_match["xp"] = int(cur_match["xp"]) + amount
+		_match_xp(amount)
 	else:
 		_apply_xp(amount)
 
@@ -452,11 +526,96 @@ func nachtglas_unlocked() -> bool:
 	return true
 
 
-## The best camo earned for a weapon: "" (none), olive_drab … gold, or nachtglas (the meta reward).
+## The best camo earned for a weapon along the mastery chain: "" (none), olive_drab … gold, its class mastery camo
+## (T-299: every weapon of its class Gold), or nachtglas (every class: the meta reward).
 func camo_for(weapon_id: StringName) -> StringName:
 	if nachtglas_unlocked():
 		return &"nachtglas"
+	var base: String = base_weapon(weapon_id)
+	var cls: String = weapon_class(base)
+	if cls != "" and class_mastered(cls):
+		var cid: String = ProgressMath.class_camo_id(cls, Cosmetics.rows("camo"))
+		if cid != "":
+			return StringName(cid)
 	return camo_tier(weapon_kills(weapon_id), _prog["camos"]["thresholds"])
+
+
+# ================================================================== T-299: weapon levels, challenge + mastery camos
+
+func weapon_cfg() -> Dictionary:
+	return _prog.get("weapon_levels", {})
+
+
+## The weapons.json class of a base weapon ("" for a melee weapon, an unknown id, or a Loadout-only sidearm, which
+## the mastery chain doesn't count).
+static func weapon_class(base: String) -> String:
+	var weps: Dictionary = GLData.table("weapons")["weapons"]
+	var d: Dictionary = weps.get(base, {}) if weps.get(base, {}) is Dictionary else {}
+	if bool(d.get("muster_sidearm", false)):
+		return ""
+	return str(d.get("class", ""))
+
+
+func class_mastered(cls: String) -> bool:
+	return ProgressMath.class_mastered(cls, profile.get("weapon_kills", {}), GLData.table("weapons")["weapons"], _prog["camos"]["thresholds"])
+
+
+func weapon_xp(weapon_id: StringName) -> int:
+	return int((profile.get("weapon_xp", {}) as Dictionary).get(base_weapon(weapon_id), 0))
+
+
+## The Weapon Level (Range Book) of a weapon, 1..weapon_levels.max_level.
+func weapon_level(weapon_id: StringName) -> int:
+	return ProgressMath.weapon_level_for(weapon_xp(weapon_id), weapon_cfg())
+
+
+func weapon_challenge(weapon_id: StringName, challenge: String) -> int:
+	var all: Dictionary = profile.get("weapon_challenges", {}) if profile.get("weapon_challenges", {}) is Dictionary else {}
+	var w: Dictionary = all.get(base_weapon(weapon_id), {}) if all.get(base_weapon(weapon_id), {}) is Dictionary else {}
+	return int(w.get(challenge, 0))
+
+
+## Whether camo `camo_id` is earned on this weapon: a kill tier by its kills, Nachtglas, a challenge camo by its
+## counter, a class mastery camo when its class (the weapon's own) is mastered.
+func camo_unlocked_on(weapon_id: StringName, camo_id: String) -> bool:
+	var base: String = base_weapon(weapon_id)
+	if camo_id == "":
+		return true
+	if is_unlocked(camo_id):
+		return true
+	var th: Array = _prog["camos"]["thresholds"]
+	for t: Dictionary in th:
+		if str(t["id"]) == camo_id:
+			return weapon_kills(StringName(base)) >= int(t["kills"])
+	if camo_id == str((_prog["camos"].get("meta", {}) as Dictionary).get("id", "nachtglas")):
+		return nachtglas_unlocked()
+	var row: Dictionary = Cosmetics.row("camo", camo_id)
+	match str(row.get("kind", "")):
+		"challenge":
+			return weapon_challenge(StringName(base), str(row.get("challenge", ""))) >= int(row.get("target", 1))
+		"class_mastery":
+			return weapon_class(base) == str(row.get("class", "")) and class_mastered(str(row.get("class", "")))
+	return false
+
+
+## The camo ids a weapon has earned (kill tiers, challenge camos, class mastery, Nachtglas), table order.
+func camos_earned(weapon_id: StringName) -> Array:
+	var out: Array = []
+	for r: Dictionary in Cosmetics.rows("camo"):
+		if camo_unlocked_on(weapon_id, str(r["id"])):
+			out.append(str(r["id"]))
+	return out
+
+
+## True when a set piece is running (kills count for the set-piece weapon challenge): a boss fight, a holdout or a
+## cutscene (GameState.in_event) or one of weapon_levels.set_piece_flags.
+func set_piece_active() -> bool:
+	if GameState.in_event():
+		return true
+	for f: Variant in weapon_cfg().get("set_piece_flags", []):
+		if GameState.has_flag(StringName(str(f))):
+			return true
+	return false
 
 
 func favorite_weapon() -> String:
@@ -680,10 +839,14 @@ func _on_match_started(map_id: StringName) -> void:
 		"xp": 0, "kills": 0, "headshots": 0, "revives": 0, "weapon_kills": {},
 		"perks": false, "doors": false, "special": false, "special_damage": false,
 		"challenge_progress": {}, "challenges": [], "unlocks": [],
+		# T-299: weapon XP / challenge counters, medals, the squad at the start, the live rank for the banner
+		"weapon_xp": {}, "weapon_ch": {}, "medals": [], "squad_start": squad_now(),
+		"live_rank": rank(), "live_veteran": veteran_level(),
 	}
 	if bool(cur_match["active"]):
 		active_challenges(map_id)
 	_apply_egg_rewards(map_id)
+	_start_medal_judge()
 
 
 ## Map 1 main-egg reward: a permanent extra perk slot on that map (the profile key keeps its old "slot_5" name).
@@ -696,11 +859,13 @@ func _apply_egg_rewards(map_id: StringName) -> void:
 
 
 func _on_enemy_killed(_enemy_id: StringName, limb: StringName, weapon_id: StringName, by_player: int) -> void:
+	var crawler: bool = last_kill_crawler   # T-299: Zombie sets it right before this signal; read once, cleared
+	last_kill_crawler = false
 	if not _tracked() or by_player != local_id():
 		return
 	var head: bool = limb == &"head"
 	var x: Dictionary = _xp_table()
-	cur_match["xp"] = int(cur_match["xp"]) + int(x.get("headshot_kill", 15) if head else x.get("kill", 10))
+	_match_xp(int(x.get("headshot_kill", 15) if head else x.get("kill", 10)))
 	cur_match["kills"] = int(cur_match["kills"]) + 1
 	if head:
 		cur_match["headshots"] = int(cur_match["headshots"]) + 1
@@ -713,7 +878,24 @@ func _on_enemy_killed(_enemy_id: StringName, limb: StringName, weapon_id: String
 		var wk: Dictionary = cur_match["weapon_kills"]
 		wk[base] = int(wk.get(base, 0)) + 1
 	var melee: bool = weps["melee"].has(base)
+	if weps["weapons"].has(base):
+		_weapon_kill(base, head, crawler, String(weapon_id).ends_with("_up"))
 	_challenge_event("kill", {"weapon_id": String(weapon_id), "weapon_class": cls, "headshot": head, "melee": melee})
+
+
+## T-299: a kill with gun `base` this match: its Weapon Level XP and its challenge-camo counters (headshots, crawler
+## kills, kills with it upgraded, kills during a set piece). Held in cur_match, committed in finish_match.
+func _weapon_kill(base: String, head: bool, crawler: bool, upgraded: bool) -> void:
+	var wx: Dictionary = cur_match.get("weapon_xp", {})
+	wx[base] = int(wx.get(base, 0)) + ProgressMath.weapon_kill_xp(head, weapon_cfg())
+	cur_match["weapon_xp"] = wx
+	var all: Dictionary = cur_match.get("weapon_ch", {})
+	var ch: Dictionary = all.get(base, {})
+	for pair: Array in [["headshots", head], ["crawlers", crawler], ["upgraded", upgraded], ["set_piece", set_piece_active()]]:
+		if bool(pair[1]):
+			ch[str(pair[0])] = int(ch.get(str(pair[0]), 0)) + 1
+	all[base] = ch
+	cur_match["weapon_ch"] = all
 
 
 func _on_round_started(round_number: int, is_special: bool) -> void:
@@ -727,7 +909,7 @@ func _on_round_started(round_number: int, is_special: bool) -> void:
 	if not _tracked():
 		return
 	if round_number > 1:
-		cur_match["xp"] = int(cur_match["xp"]) + int(_xp_table().get("round_mult", 50)) * (round_number - 1)
+		_match_xp(int(_xp_table().get("round_mult", 50)) * (round_number - 1))
 	cur_match["special"] = is_special
 	cur_match["special_damage"] = false
 	_challenge_event("round", {}, round_number)
@@ -773,7 +955,7 @@ func _on_quest_step(_q: StringName, _s: StringName) -> void:
 
 func _on_player_revived(player: int, by_player: int) -> void:
 	if _tracked() and by_player == local_id() and player != by_player:
-		cur_match["xp"] = int(cur_match["xp"]) + int(_xp_table().get("revive", 100))
+		_match_xp(int(_xp_table().get("revive", 100)))
 		cur_match["revives"] = int(cur_match["revives"]) + 1
 
 
@@ -782,7 +964,7 @@ func _on_door_opened(_door: StringName, by_player: int) -> void:
 		return
 	cur_match["doors"] = true
 	if by_player == local_id():
-		cur_match["xp"] = int(cur_match["xp"]) + int(_xp_table().get("door", 25))
+		_match_xp(int(_xp_table().get("door", 25)))
 		_challenge_event("doors")
 
 
@@ -799,6 +981,7 @@ func _on_quest_completed(quest_id: StringName) -> void:
 	if not bool((profile["eggs_done"] as Dictionary).get(String(quest_id), false)):
 		profile["eggs_done"][String(quest_id)] = true
 		save_profile()
+	note_main_egg(String(quest_id))   # T-299: map mastery (every map whose main egg this is)
 	var eggs: Dictionary = _prog.get("main_eggs", {})
 	if not eggs.has(String(quest_id)):
 		return
@@ -818,15 +1001,20 @@ func _on_game_over(_stats: Dictionary) -> void:
 
 
 ## Commits the cur_match: stats, best round, mastery, XP → rank/dossier, map unlocks. Fills `last_summary`.
+## T-299: the Squad Bonus on the match XP, weapon XP and challenge counters, Veteran XP, the Deployment, and the full
+## list of what the match unlocked (cosmetics by rule, camos, map medals, medals, Deployment tiers, tokens).
 func finish_match() -> void:
 	var gstats: Dictionary = GameState.stats
 	var map_key: String = String(GameState.map_id)
 	var r: int = int(gstats.get(&"round", 0))
 	if not profile.has("best_round"):
 		profile["best_round"] = {}
+	var tracked: bool = not cur_match.is_empty() and bool(cur_match.get("active", false))
+	var snap_before: Dictionary = cosmetic_snapshot() if tracked else {}
 	if map_key != "" and r > int(profile["best_round"].get(map_key, 0)) and not practice:
 		profile["best_round"][map_key] = r
-	if cur_match.is_empty() or not bool(cur_match.get("active", false)):
+	medal_judge = null
+	if not tracked:
 		if practice:
 			last_summary = {"practice": true}
 		practice = false
@@ -847,18 +1035,528 @@ func finish_match() -> void:
 	var wk: Dictionary = profile["weapon_kills"]
 	for w: Variant in (cur_match["weapon_kills"] as Dictionary).keys():
 		wk[w] = int(wk.get(w, 0)) + int(cur_match["weapon_kills"][w])
-	var earned: int = int(cur_match["xp"])
+	var weapon_levels: Array = _commit_weapons()
+	# the Squad Bonus (T-299): only humans count, the same squad start to end adds more; solo = +0%
+	var base_xp: int = int(cur_match["xp"])
+	var sq: Dictionary = ProgressMath.squad_bonus(cur_match.get("squad_start", []), squad_now(), local_id(), _prog.get("squad_xp", {}))
+	var earned: int = ProgressMath.with_bonus(base_xp, int(sq["pct"]))
 	var rank_before: int = rank()
 	var prog_before: float = rank_progress()
+	var vet_before: int = veteran_level()
 	var ch: String = str(cur_match["character"])
 	var dos_before: int = dossier_level(StringName(ch))
 	var ups: Array = _apply_xp(earned)
 	profile["dossiers"][ch] = dossier_xp(StringName(ch)) + earned
+	# the Deployment (T-299): match XP after the bonus fills the active track (a new Deployment resets it first)
+	var dep: Dictionary = profile["deployment"]
+	Deployment.sync(dep, deployment_today())
+	var dep_row: Dictionary = deployment_row()
+	var tier_before: int = Deployment.tier(dep, dep_row)
+	Deployment.add_xp(dep, earned)
+	var tier_after: int = Deployment.tier(dep, dep_row)
+	var unlocks: Array = (cur_match["unlocks"] as Array).duplicate()
+	if tier_after > tier_before:
+		unlocks.append("Deployment: tier %d reached (%s), %d to claim" % [tier_after, str(dep_row.get("name", "")), Deployment.claimable(dep, dep_row).size()])
+	var vet_after: int = veteran_level()
+	if vet_after > vet_before:
+		unlocks.append("Veteran Level %d" % vet_after)
+	for wl: Dictionary in weapon_levels:
+		unlocks.append("%s: weapon level %d" % [weapon_name(str(wl["weapon"])), int(wl["after"])])
+	var medals: Array = (cur_match.get("medals", []) as Array).duplicate()
+	var new_items: Dictionary = cosmetic_snapshot_diff(snap_before, cosmetic_snapshot())
+	unlocks.append_array(new_items["names"])
 	last_summary = {
 		"xp": earned, "rank_before": rank_before, "rank_after": rank(), "progress_before": prog_before,
 		"progress_after": rank_progress(), "rank_ups": ups, "prestige": prestige(),
-		"challenges": (cur_match["challenges"] as Array).duplicate(), "unlocks": (cur_match["unlocks"] as Array).duplicate(),
+		"challenges": (cur_match["challenges"] as Array).duplicate(), "unlocks": unlocks,
 		"character": ch, "dossier_before": dos_before, "dossier_after": dossier_level(StringName(ch)),
+		# T-299
+		"base_xp": base_xp, "squad_bonus_pct": int(sq["pct"]), "squad_bonus_xp": earned - base_xp,
+		"same_squad": bool(sq["same_squad"]), "squad_others": int(sq["others"]),
+		"veteran_before": vet_before, "veteran_after": vet_after,
+		"medals": medals, "weapon_levels": weapon_levels,
+		"camos": new_items["camos"], "map_medals": new_items["map_medals"], "cosmetics": new_items["ids"],
+		"tokens": {"available": int((profile["tokens"] as Dictionary).get("available", 0))},
+		"deployment": {"id": str(dep.get("id", "")), "name": str(dep_row.get("name", "")), "tier_before": tier_before,
+			"tier_after": tier_after, "claimable": Deployment.claimable(dep, dep_row).size()},
 	}
 	cur_match = {}
 	save_profile()
+
+
+## T-299: weapon XP and challenge counters from cur_match into the profile; returns the level-ups
+## [{weapon, before, after}].
+func _commit_weapons() -> Array:
+	var out: Array = []
+	var wx: Dictionary = profile["weapon_xp"]
+	for w: Variant in (cur_match.get("weapon_xp", {}) as Dictionary).keys():
+		var before: int = weapon_level(StringName(str(w)))
+		wx[w] = int(wx.get(w, 0)) + int(cur_match["weapon_xp"][w])
+		var after: int = weapon_level(StringName(str(w)))
+		if after > before:
+			out.append({"weapon": str(w), "before": before, "after": after})
+	var wc: Dictionary = profile["weapon_challenges"]
+	for w2: Variant in (cur_match.get("weapon_ch", {}) as Dictionary).keys():
+		var dst: Dictionary = wc.get(w2, {}) if wc.get(w2, {}) is Dictionary else {}
+		var src: Dictionary = cur_match["weapon_ch"][w2]
+		for k: Variant in src.keys():
+			dst[k] = int(dst.get(k, 0)) + int(src[k])
+		wc[w2] = dst
+	return out
+
+
+func weapon_name(id: String) -> String:
+	var w: Dictionary = GLData.table("weapons")
+	if (w["weapons"] as Dictionary).has(id):
+		return str(w["weapons"][id].get("name", id))
+	return id
+
+
+
+# ================================================================== T-299: the squad, Veteran Levels, tokens
+
+## The humans in the squad right now (Squad Bonus): online the roster's humans (no bots, no away players), solo you.
+func squad_now() -> Array:
+	if Net.is_online():
+		return ProgressMath.squad_humans(Net.roster)
+	return [local_id()]
+
+
+func veteran_cfg() -> Dictionary:
+	return _prog.get("veteran", {})
+
+
+## The Veteran Level (Service Stripes): 0 until max Prestige at rank 60, then 1..1000 from veteran_xp.
+func veteran_level() -> int:
+	return ProgressMath.veteran_level_for(int(profile.get("veteran_xp", 0)), veteran_cfg())
+
+
+func veteran_progress() -> float:
+	return ProgressMath.veteran_progress(int(profile.get("veteran_xp", 0)), veteran_cfg())
+
+
+## The Veteran badge row ({id, name, level, art}; {} at level 0) the Player Card draws.
+func veteran_badge() -> Dictionary:
+	return ProgressMath.veteran_badge_for(veteran_level(), veteran_cfg())
+
+
+func tokens_available() -> int:
+	_ensure_shape()
+	return int((profile["tokens"] as Dictionary).get("available", 0))
+
+
+func token_spent_on(item_id: String) -> bool:
+	return Muster.token_unlocked(item_id, profile)
+
+
+## T-299: spends a Requisition Token on a locked Loadout sidearm or Field Habit (muster.json): unlocked for good,
+## through every later Prestige. False when there is no token, the id is no Loadout item, or it is already open.
+func spend_token(item_id: String) -> bool:
+	_ensure_shape()
+	var tok: Dictionary = profile["tokens"]
+	if int(tok.get("available", 0)) <= 0:
+		return false
+	var is_pistol: bool = not Muster.pistol_def(item_id).is_empty()
+	var is_habit: bool = not Muster.habit_def(item_id).is_empty()
+	if not is_pistol and not is_habit:
+		return false
+	if not (tok.get("spent", null) is Array):
+		tok["spent"] = []
+	if (tok["spent"] as Array).has(item_id):
+		return false
+	if (is_pistol and Muster.pistol_unlocked(item_id, profile)) or (is_habit and Muster.habit_unlocked(item_id, profile)):
+		return false
+	tok["available"] = int(tok["available"]) - 1
+	(tok["spent"] as Array).append(item_id)
+	save_profile()
+	return true
+
+
+# ================================================================== T-299: the one cosmetic unlock evaluator
+
+## The data CosmeticUnlocks reads (cached; tests that edit progression.json call reset_unlock_context()).
+func unlock_context() -> Dictionary:
+	if _unlock_ctx.is_empty():
+		_unlock_ctx = {"curve": curve(), "max_prestige": max_prestige(), "veteran": veteran_cfg(),
+			"dossier_thresholds": dossier_thresholds(), "map_mastery": map_mastery_cfg()}
+	return _unlock_ctx
+
+
+func reset_unlock_context() -> void:
+	_unlock_ctx = {}
+
+
+## T-299 (MULTIPLAYER_PROGRESSION.md section 4b): THE unlock check for every cosmetic: `kind` a Cosmetics kind
+## (calling_card, emblem, title, showcase, camo, outfit, charm, stamp, chalk, gesture, quick_chat) or "mapmedal" /
+## "medal". True for "" (an empty slot), the slot's free default, an id in profile.unlocked, a camo earned on any
+## weapon, or a row whose unlock rule holds (CosmeticUnlocks). Sections 2, 4, 5 and 7 all ask this.
+func cosmetic_unlocked(kind: String, id: String) -> bool:
+	if id == "":
+		return true
+	if kind == "mapmedal":
+		return CosmeticUnlocks.map_medal_earned(id, profile, map_mastery_cfg())
+	if kind == "medal":
+		return int((profile.get("medals", {}) as Dictionary).get(id, 0)) > 0
+	if kind == "outfit" and id == "default":
+		return true
+	if id == Cosmetics.default_of(kind):
+		return true
+	if is_unlocked(id):
+		return true
+	if kind == "camo":
+		for w: Variant in GLData.table("weapons")["weapons"].keys():
+			if camo_unlocked_on(StringName(str(w)), id):
+				return true
+		return false
+	var row: Dictionary = Cosmetics.row(kind, id)
+	if row.is_empty():
+		return false
+	return CosmeticUnlocks.row_met(row, profile, unlock_context())
+
+
+## Section 5's outfit check (dossier levels, mastery ...): the same evaluator.
+func outfit_unlocked(id: String) -> bool:
+	return cosmetic_unlocked("outfit", id)
+
+
+## Every unlocked new-style cosmetic (legacy rank / challenge rows are announced by _grant_unlock), every earned
+## per-weapon camo and every map medal: key -> label. finish_match diffs two of these for the unlock list.
+func cosmetic_snapshot() -> Dictionary:
+	var out: Dictionary = {}
+	for kind: String in Cosmetics.KINDS:
+		if kind == "camo":
+			continue
+		for r: Dictionary in Cosmetics.rows(kind):
+			var id: String = str(r["id"])
+			if bool(r.get("legacy", false)) or bool(r.get("free", false)) or not (r.get("unlock", null) is Dictionary):
+				continue
+			if id.begins_with("mapmedal_"):
+				continue
+			if cosmetic_unlocked(kind, id):
+				out["c:" + id] = cosmetic_label(id)
+	var seen_w: Dictionary = {}
+	for src: String in ["weapon_kills", "weapon_challenges"]:
+		for w: Variant in (profile.get(src, {}) as Dictionary).keys():
+			if seen_w.has(str(w)) or weapon_class(str(w)) == "":
+				continue
+			seen_w[str(w)] = true
+			for cid: String in camos_earned(StringName(str(w))):
+				out["w:%s:%s" % [w, cid]] = "Camo: %s on the %s" % [str(Cosmetics.row("camo", cid).get("name", cid)), weapon_name(str(w))]
+	var mm: Dictionary = map_mastery_cfg()
+	for m: Variant in (mm.get("maps", {}) as Dictionary).keys():
+		for mid: Variant in CosmeticUnlocks.map_medal_ids(str(m), mm):
+			if CosmeticUnlocks.map_medal_earned(str(mid), profile, mm):
+				out["m:" + str(mid)] = "Map medal: " + str(Cosmetics.row("showcase", str(mid)).get("name", mid))
+	return out
+
+
+## What became unlocked between two snapshots: {names, ids (cosmetic ids), camos (labels), map_medals (ids)}.
+static func cosmetic_snapshot_diff(before: Dictionary, after: Dictionary) -> Dictionary:
+	var out: Dictionary = {"names": [], "ids": [], "camos": [], "map_medals": []}
+	for k: Variant in after.keys():
+		if before.has(k):
+			continue
+		var key: String = str(k)
+		(out["names"] as Array).append(str(after[k]))
+		if key.begins_with("c:"):
+			(out["ids"] as Array).append(key.substr(2))
+		elif key.begins_with("w:"):
+			(out["camos"] as Array).append(str(after[k]))
+		elif key.begins_with("m:"):
+			(out["map_medals"] as Array).append(key.substr(2))
+	return out
+
+
+# ================================================================== T-299: map mastery (Field Record)
+
+func map_mastery_cfg() -> Dictionary:
+	return _prog.get("map_mastery", {})
+
+
+func _map_record(map_id: String) -> Dictionary:
+	_ensure_shape()
+	var all: Dictionary = profile["map_mastery"]
+	if not (all.get(map_id, null) is Dictionary):
+		all[map_id] = {"exfil": false, "egg": false, "set_pieces": []}
+	return all[map_id]
+
+
+func map_medal_earned(id: String) -> bool:
+	return CosmeticUnlocks.map_medal_earned(id, profile, map_mastery_cfg())
+
+
+## The campaign exfil left `map_id` (ExfilPoint, every peer): its exfil map medal.
+func note_exfil(map_id: String) -> void:
+	if practice or not _tracked() or not (map_mastery_cfg().get("maps", {}) as Dictionary).has(map_id):
+		return
+	_map_record(map_id)["exfil"] = true
+
+
+## A set piece of the match's map was seen (its flag turned on, or a special round on a special_round map).
+func note_set_piece(map_id: String, piece_id: String) -> void:
+	if practice or not _tracked() or not (map_mastery_cfg().get("maps", {}) as Dictionary).has(map_id):
+		return
+	var rec: Dictionary = _map_record(map_id)
+	if not (rec.get("set_pieces", null) is Array):
+		rec["set_pieces"] = []
+	if not (rec["set_pieces"] as Array).has(piece_id):
+		(rec["set_pieces"] as Array).append(piece_id)
+
+
+## A main Easter egg was completed: every map whose main egg it is (Fernflug's spans its four acts).
+func note_main_egg(quest_id: String) -> void:
+	if practice:
+		return
+	var maps: Dictionary = map_mastery_cfg().get("maps", {})
+	for m: Variant in maps.keys():
+		if str((maps[m] as Dictionary).get("main_egg", "")) == quest_id:
+			_map_record(str(m))["egg"] = true
+
+
+func _u22_flag(flag: StringName, value: Variant) -> void:
+	if not _tracked() or not bool(value):
+		return
+	var m: Dictionary = (map_mastery_cfg().get("maps", {}) as Dictionary).get(str(cur_match["map"]), {})
+	for sp: Variant in m.get("set_pieces", []):
+		if str((sp as Dictionary).get("flag", "")) == String(flag):
+			note_set_piece(str(cur_match["map"]), str((sp as Dictionary)["id"]))
+
+
+# ================================================================== T-299: the Deployment
+
+func deployment_today() -> String:
+	return today_override if today_override != "" else Deployment.today()
+
+
+## The active Deployment row (rolled over onto the profile).
+func deployment_row() -> Dictionary:
+	_ensure_shape()
+	Deployment.sync(profile["deployment"], deployment_today())
+	return Deployment.active(deployment_today())
+
+
+func deployment_tier() -> int:
+	return Deployment.tier(profile["deployment"], deployment_row())
+
+
+## Claims tier n and grants its reward (a cosmetic id into profile.unlocked, or tokens). Returns the reward ({}
+## when it can't be claimed).
+func deployment_claim(n: int) -> Dictionary:
+	var row: Dictionary = deployment_row()
+	var reward: Dictionary = Deployment.claim(profile["deployment"], row, n, deployment_today())
+	if reward.is_empty():
+		return {}
+	if str(reward.get("kind", "")) == "token":
+		var tok: Dictionary = profile["tokens"]
+		tok["available"] = int(tok.get("available", 0)) + maxi(1, int(reward.get("count", 1)))
+	else:
+		_grant_unlock(str(reward.get("id", "")))
+	save_profile()
+	return reward
+
+
+## Claims every reached tier; returns the rewards.
+func deployment_claim_all() -> Array:
+	var out: Array = []
+	for n: Variant in Deployment.claimable(profile["deployment"], deployment_row()):
+		var r: Dictionary = deployment_claim(int(n))
+		if not r.is_empty():
+			out.append(r)
+	return out
+
+
+# ================================================================== T-299: live match XP, the rank-up moment
+
+## Match XP during a match (held in cur_match until finish_match); checks the live rank for the banner.
+func _match_xp(amount: int) -> void:
+	cur_match["xp"] = int(cur_match.get("xp", 0)) + amount
+	_check_live_rank()
+
+
+## The rank (or Veteran Level) the match XP would reach now; fires rank_up_live and shows the banner on a rise.
+func _check_live_rank() -> void:
+	if not _tracked() or not cur_match.has("live_rank"):
+		return
+	var c: Dictionary = curve()
+	var projected: Array = split_veteran(int(profile.get("xp", 0)), int(cur_match["xp"]), prestige(), max_prestige(), total_for_rank(int(c.get("max_rank", 60)), c))
+	var r: int = rank_for_xp(int(projected[0]), c)
+	if r > int(cur_match["live_rank"]):
+		cur_match["live_rank"] = r
+		var first: String = ""
+		for u: Dictionary in _prog.get("unlocks", []):
+			if int(u["rank"]) == r:
+				first = "Unlocked: " + str(u.get("name", u["id"]))
+				break
+		if first == "" and prestige() == 0:
+			var mu: PackedStringArray = Muster.unlocks_at_rank(r)
+			if not mu.is_empty():
+				first = "Unlocked: " + mu[0]
+		rank_up_live.emit(r, false)
+		_banner("RANK %d" % r, first if first != "" else "Rank up")
+	var vl: int = ProgressMath.veteran_level_for(int(profile.get("veteran_xp", 0)) + int(projected[1]), veteran_cfg())
+	if vl > int(cur_match.get("live_veteran", 0)):
+		cur_match["live_veteran"] = vl
+		rank_up_live.emit(vl, true)
+		_banner("VETERAN LEVEL %d" % vl, "Service Stripes")
+
+
+func _banner(title: String, line: String) -> void:
+	if not live_banner or GameState.phase != GameState.Phase.PLAYING or not is_inside_tree():
+		return
+	RankUpBanner.show_on(get_tree().root, title, line)
+
+
+# ================================================================== T-299: medals (MedalJudge on the host / solo)
+
+## A medal for `pid` reached this peer (the judge's own award on the host / solo, Net._rpc_medal on a client):
+## everyone emits medal_awarded (the feed); the owner credits it.
+func receive_medal(pid: int, medal_id: String) -> void:
+	if MedalJudge.medal_def(medal_id).is_empty():
+		return
+	medal_awarded.emit(pid, medal_id)
+	if pid == local_id():
+		award_medal(medal_id)
+
+
+## Credits medal `medal_id` to this profile: the count and its XP (a tracked match only: practice maps and Easter
+## Egg Mode earn nothing). Returns true when it counted.
+func award_medal(medal_id: String) -> bool:
+	if not _tracked():
+		return false
+	var d: Dictionary = MedalJudge.medal_def(medal_id)
+	if d.is_empty():
+		return false
+	_ensure_shape()
+	var m: Dictionary = profile["medals"]
+	m[medal_id] = int(m.get(medal_id, 0)) + 1
+	if not (cur_match.get("medals", null) is Array):
+		cur_match["medals"] = []
+	(cur_match["medals"] as Array).append(medal_id)
+	_match_xp(int(d.get("xp", 0)))
+	return true
+
+
+## NetMatch, right before a revive completes: the bleed-out seconds the downed player had left (clutch revive).
+func note_revive_clock(pid: int, seconds_left: float) -> void:
+	_revive_clock[pid] = seconds_left
+
+
+func _start_medal_judge() -> void:
+	medal_judge = MedalJudge.new() if Net.is_authority() else null
+	_revive_clock.clear()
+	_scrip_log.clear()
+	_door_pending.clear()
+	_kill_queue.clear()
+
+
+func _judging() -> bool:
+	return medal_judge != null and not cur_match.is_empty()
+
+
+func _now() -> float:
+	return float(Time.get_ticks_msec()) / 1000.0
+
+
+func _judge(e: Dictionary) -> void:
+	if not _judging():
+		return
+	e["t"] = _now()
+	for a: Dictionary in medal_judge.feed(e):
+		Net.send_medal(int(a["pid"]), str(a["id"]))
+
+
+static func _pos_of(pid: int, tree: SceneTree) -> Variant:
+	if tree == null:
+		return null
+	for n: Node in tree.get_nodes_in_group(&"players"):
+		var p: Variant = n.get("player_id")
+		if n is Node3D and p != null and int(p) == pid:
+			var v: Vector3 = (n as Node3D).global_position
+			return [v.x, v.y, v.z]
+	return null
+
+
+func _u22_round_started(round_number: int, is_special: bool) -> void:
+	if _tracked() and is_special:
+		var m: Dictionary = (map_mastery_cfg().get("maps", {}) as Dictionary).get(str(cur_match["map"]), {})
+		for sp: Variant in m.get("set_pieces", []):
+			if bool((sp as Dictionary).get("special_round", false)):
+				note_set_piece(str(cur_match["map"]), str((sp as Dictionary)["id"]))
+	if not _judging():
+		return
+	medal_judge.no_award.clear()
+	if not MedalJudge.bots_earn():
+		for b: int in GameState.bot_ids:
+			medal_judge.no_award[b] = true
+	_judge({"type": "round_start", "round": round_number, "players": Array(GameState.player_ids)})
+
+
+func _u22_round_ended(round_number: int) -> void:
+	_judge({"type": "round_end", "round": round_number})
+
+
+func _u22_downed(pid: int) -> void:
+	if _judging():
+		_judge({"type": "down", "pid": pid, "pos": _pos_of(pid, get_tree() if is_inside_tree() else null)})
+
+
+func _u22_revived(pid: int, by_player: int) -> void:
+	if _judging():
+		_judge({"type": "revive", "pid": pid, "by": by_player, "bleed_left": float(_revive_clock.get(pid, -1.0))})
+	_revive_clock.erase(pid)
+
+
+func _u22_damaged(pid: int, amount: float) -> void:
+	if amount > 0.0 and _judging():
+		_judge({"type": "hurt", "pid": pid})
+
+
+## A kill waits for its position (enemy_killed_at follows in the same frame) and is judged at the end of the frame.
+func _u22_killed(_enemy_id: StringName, limb: StringName, _weapon_id: StringName, by_player: int) -> void:
+	if not _judging() or by_player <= 0:
+		return
+	_kill_queue.append({"type": "kill", "pid": by_player, "head": limb == &"head", "pos": null})
+	if _kill_queue.size() == 1:
+		call_deferred("_flush_kills")
+
+
+func _u22_killed_at(_enemy_id: StringName, position: Vector3, by_player: int) -> void:
+	for i: int in range(_kill_queue.size() - 1, -1, -1):
+		var k: Dictionary = _kill_queue[i]
+		if int(k["pid"]) == by_player and k["pos"] == null:
+			k["pos"] = [position.x, position.y, position.z]
+			return
+
+
+func _flush_kills() -> void:
+	var q: Array = _kill_queue.duplicate()
+	_kill_queue.clear()
+	for k: Dictionary in q:
+		_judge(k)
+
+
+func _u22_scrip(pid: int, total: int, _delta: int) -> void:
+	if not _judging():
+		return
+	var log_p: Array = _scrip_log.get(pid, [])
+	log_p.append([_now(), total])
+	while log_p.size() > 48:
+		log_p.pop_front()
+	_scrip_log[pid] = log_p
+
+
+func _u22_purchase(pid: int, item_id: StringName, cost: int) -> void:
+	if not _judging():
+		return
+	var log_p: Array = (_scrip_log.get(pid, []) as Array).duplicate()
+	if not log_p.is_empty():
+		log_p.pop_back()   # the entry the purchase itself wrote (scrip_changed comes first)
+	_door_pending[String(item_id)] = {"pid": pid, "afford_s": MedalJudge.afford_since(log_p, cost, _now())}
+
+
+func _u22_door(door_id: StringName, by_player: int) -> void:
+	var p: Dictionary = _door_pending.get(String(door_id), {})
+	_door_pending.erase(String(door_id))
+	if p.is_empty() or int(p["pid"]) != by_player:
+		return
+	_judge({"type": "door", "pid": by_player, "afford_s": float(p["afford_s"])})

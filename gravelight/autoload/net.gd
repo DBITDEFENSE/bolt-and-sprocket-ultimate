@@ -748,6 +748,16 @@ func invalidate_identity() -> void:
 	_local_identity = {}
 
 
+## UPDATE 22 (T-299): the host's (or solo) MedalJudge awarded medal `medal_id` to player `pid`: every client hears it
+## (_rpc_medal) and this peer too. Each peer emits ProfileSave.medal_awarded (the feed); the owner credits it.
+func send_medal(pid: int, medal_id: String) -> void:
+	if not is_authority():
+		return
+	if replicating():
+		_rpc_medal.rpc(pid, medal_id)
+	ProfileSave.receive_medal(pid, medal_id)
+
+
 func _on_connection_failed() -> void:
 	var msg: String = "Couldn't reach the host."
 	leave(msg)
@@ -1144,6 +1154,14 @@ func _rpc_fx_of(kind: StringName, args: Array) -> void:
 func _rpc_game_over(stats: Dictionary, elapsed: float) -> void:
 	if session != null:
 		session.on_game_over(stats, elapsed)
+
+
+## UPDATE 22 (T-299): a medal from the host's MedalJudge (Net.send_medal). Only the host may send it.
+@rpc("authority", "call_remote", "reliable")
+func _rpc_medal(pid: int, medal_id: String) -> void:
+	if not _from_host():
+		return
+	ProfileSave.receive_medal(pid, medal_id)
 
 
 @rpc("authority", "call_remote", "reliable")

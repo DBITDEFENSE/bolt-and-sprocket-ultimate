@@ -417,6 +417,8 @@ func _begin_cutscene(payload: Dictionary) -> void:
 	var map: MapRoot = get_tree().current_scene as MapRoot
 	if map == null:
 		map = get_parent() as MapRoot
+	if map != null:
+		ProfileSave.note_exfil(String(map.map_id))   # T-299: map mastery (the exfil map medal), every peer
 	cutscene = ExfilCutscene.new()
 	cutscene.name = "ExfilCutscene"
 	cutscene.cutscene_id = str(cfg.get("cutscene", ""))
