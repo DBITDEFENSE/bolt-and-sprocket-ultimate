@@ -116,7 +116,7 @@ namespaced by prefix (`card_`, `emblem_`, `title_`, `outfit_`, `charm_`, `stamp_
 | `map_mastery` | `{}`: map id → `{"exfil": false, "egg": false, "set_pieces": []}` (best round stays in `best_round`) | 3 |
 | `weapon_xp` | `{}`: base weapon id → XP | 3 |
 | `weapon_challenges` | `{}`: base weapon id → `{challenge id: progress}` | 3 |
-| `challenge_board` | `{"daily": {"key": "", "progress": {}, "done": []}, "weekly": {...}, "squad": {}, "career": {}, "sealed_done": []}` | 4 |
+| `challenge_board` | `{"daily": {"key": "", "progress": {}, "done": [], "bonus": false}, "weekly": {...}, "squad": {id: progress}, "career": {id: progress}, "sealed": {id: progress}, "sealed_done": []}` (`key` = `YYYY-MM-DD` / ISO `YYYY-Www`; a changed key clears that list; `ChallengeBoard.ensure_shape` fills the keys an older v4 profile lacks) | 4 |
 | `recent_squad` | `[]`: newest first, at most 20 `{"name", "tag", "card": {bg, emblem, title}, "survivor", "map", "date"}` | 6 |
 | `records_opt_in` | `false` | 10 |
 
@@ -177,8 +177,11 @@ effect keeps going through the host's existing checks (Loadout via `Muster.sanit
 - **Medals**: the host evaluates `medals.json` rules on its own event stream (`MedalJudge`), and calls
   `_rpc_medal(pid, medal_id)` to everyone. Every peer shows it in the feed; the peer whose `pid` it is credits the XP
   and the count to its own profile (`ProfileSave.award_medal`). Cooldowns per medal and player live on the host.
-- **Squad Orders**: the host counts squad progress (`ChallengeBoard.squad_event`) and shares the running totals with
-  the round state; at the match end each peer credits the final totals to its own profile.
+- **Squad Orders**: the authority counts squad progress (`ProfileSave._squad_event`, humans only) and shares the running totals as
+  `sq` in the state broadcast (ids and numbers) and in the game-over RPC (`stats.squad_orders`); at the match end each peer
+  credits the final totals to its own `challenge_board.squad` (`ProfileSave._credit_squad_orders`). **Sealed Orders** never put
+  their name or text on screen or on the wire before they are opened (`ChallengeBoard.public_view`); cosmetic rows with `sealed: true`
+  show as ??? in any list while locked.
 - **Gestures, Chalk Marks, Quick Chat**: a client asks the host (`request_call`), the host checks the cooldown and
   the state (not downed, climbing or zip-lining; chalk not on an egg surface or a prompt) and relays to everyone.
 - **After-Action Report**: each peer sends its own `ProfileSave.last_summary` (sanitized size and numbers) to the

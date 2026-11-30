@@ -10,6 +10,9 @@ extends Node
 ##   drop    the client's connection dies (Net.leave): the host turns its slot into a bot; the client rejoins
 ##           within the grace (same session token) and gets pid 2 and its body back
 ##   leave   the host leaves: the client gets "The host left the match." and is back at the menu
+##   squad   (UPDATE 22 T-300) the host emits a board repair for each human (pids 1 and 2): the host's Squad Order total
+##           counts both, the client sees the same total through the state broadcast, and when its match ends (the
+##           simulated drop commits it) the client credits the final total to its own profile
 ## The host prints one RESULT line (PASS only when both sides passed); the client writes its result to a file the
 ## host reads (the network is gone by then). Silent: headless, dummy audio, loopback only.
 ## Usage: godot --headless --audio-driver Dummy --path . res://gravelight/tools_src/smoke_webrtc.tscn
@@ -65,6 +68,10 @@ var _ht_person: String = ""
 var _saw_body: bool = false       # T-192: client
 var _saw_dormant: bool = false
 var _saw_crate: bool = false
+var _sq_sent: bool = false        # T-300: host emitted the two board repairs
+var _sq_host_ok: bool = false
+var _sq_seen: bool = false        # T-300: client saw the host's squad total
+var _sq_credit: int = -1          # T-300: client: its profile's progress on the order after the match was committed
 
 
 func _ready() -> void:
@@ -196,6 +203,14 @@ func _host_tick(delta: float) -> void:
 				_fail("the match never began on the host")
 				_finish()
 		"rounds":
+			if not _sq_sent and _step_t > 1.0:
+				_sq_sent = true
+				GLBus.board_repaired.emit(&"qa_window", 1)
+				GLBus.board_repaired.emit(&"qa_window", 2)   # the client's own board: it counts for the whole squad
+				_sq_host_ok = int(ProfileSave.squad_totals.get("sq_boards_80", 0)) >= 2
+				_log("host: squad order totals %s" % str(ProfileSave.squad_state()))
+				if not _sq_host_ok:
+					_fail("the host's Squad Order total didn't count both players' boards (%s)" % str(ProfileSave.squad_state()))
 			if not _act2_sent and _map_id == "map04b_kranich" and _step_t > 3.0:
 				_act2_sent = true
 				_host_act2(map)
@@ -444,6 +459,9 @@ func _client_tick(delta: float) -> void:
 			elif _bank_t > 0.0 and not _bank_ok and BankAccount.balance() >= 100 and Economy.get_scrip(2) <= _bank_scrip0 - 100:
 				_bank_ok = true
 				_notes.append("bank deposit round-trip %.2f s (balance %d)" % [_step_t - _bank_t, BankAccount.balance()])
+			if not _sq_seen and int(ProfileSave.squad_totals.get("sq_boards_80", 0)) >= 2:
+				_sq_seen = true
+				_notes.append("the host's Squad Order total reached the client (%s)" % str(ProfileSave.squad_state()))
 			if _through.has("flood") and not _flood_ok:
 				var ct: TideController = get_tree().get_first_node_in_group(&"tide") as TideController
 				if ct != null and ct.stage == &"spring" and ct.level > -1.3:
@@ -525,6 +543,12 @@ func _client_finish() -> void:
 			_fails.append("Hard Truth: never saw the bot's body lying (%s: body %s, dormant %s)" % [_ht_person, str(_saw_body), str(_saw_dormant)])
 		if not _saw_crate:
 			_fails.append("Hard Truth: the death crate never reached the client")
+	if not _sq_seen:
+		_fails.append("the host's Squad Order total never reached the client (%s)" % str(ProfileSave.squad_state()))
+	elif _sq_credit < 2:
+		_fails.append("the client never credited the Squad Order total to its own profile (progress %d)" % _sq_credit)
+	else:
+		_notes.append("the client credited the squad total at the match end (progress %d)" % _sq_credit)
 	if not _bank_ok:
 		_fails.append("the client's bank deposit never round-tripped (balance %d)" % BankAccount.balance())
 	var res: Dictionary = {"pass": _fails.is_empty(), "fails": Array(_fails), "notes": Array(_notes)}
@@ -552,6 +576,8 @@ func _qa(what: String, _data: Dictionary) -> void:
 		match what:
 			"drop":
 				_log("dropping the connection (simulated)")
+				ProfileSave.finish_match()   # the match ends for this peer: it credits the squad totals to its profile (T-300)
+				_sq_credit = ProfileSave.board_progress("squad", "sq_boards_80")
 				_old_map = get_tree().current_scene
 				Net.leave.call_deferred("")   # as if the link died: LobbyService keeps the session for a rejoin
 				_goto("dropped")

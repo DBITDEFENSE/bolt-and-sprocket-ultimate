@@ -685,9 +685,9 @@ func refresh_board() -> Dictionary:
 ## The ids of a tab's rows that are live now (the rotated set for daily / weekly).
 func board_ids(tab: String) -> Array:
 	var b: Dictionary = refresh_board()
-	if tab != "daily" and tab != "weekly":
-		return ChallengeBoard.active_ids(tab, b)
-	var ck: String = "%s|%s" % [tab, str((b[tab] as Dictionary)["key"])]
+	var ck: String = tab
+	if tab == "daily" or tab == "weekly":
+		ck = "%s|%s" % [tab, str((b[tab] as Dictionary)["key"])]
 	if not _active_cache.has(ck):
 		_active_cache[ck] = ChallengeBoard.active_ids(tab, b)
 	return _active_cache[ck]
