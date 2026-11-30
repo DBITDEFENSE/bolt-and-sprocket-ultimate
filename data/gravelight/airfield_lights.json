@@ -1,0 +1,51 @@
+{
+  "_doc": "T-336 (UPDATE 23 section 6): the airfield's lights at runtime (AirfieldLights, gravelight/world/airfield/airfield_lights.gd). The generator (gen_map00_airfield.gd) places every light and glowing mesh and tags it with a group (meta af_group) or a glow kind (meta af_glow); this table gives each its colour, energy, range, attenuation, spot angle, shadow and flicker, and says when it is on. `on_when`: [] = always; otherwise on while ANY of the listed GameState flags is set. `power_up`: when a group comes on during play its lamps strike one by one with a flicker (each lamp waits a random part of `stagger_s`, then flickers for `flicker_s`), with a hum loop at `hum_at` and a one-shot `strike` sound. Energies are Godot light energies (omni_attenuation is the falloff exponent: 1 = gentle, 2 = steep). Night targets (GPU, High): hangar one's interior about 50-80 mean luma with the map's authored night.",
+  "rules": {
+    "always": [],
+    "power": ["airfield_power"],
+    "field": ["airfield_power", "ho229_flyable"]
+  },
+  "groups": {
+    "h1_shade": {"_doc": "hangar one: hanging enamel shade lamps over the bay (warm)", "rule": "always", "color": "#ffcf96", "energy": 3.0, "range": 15.0, "attenuation": 0.75, "indirect": 1.4, "volumetric": 0.25, "flicker": 0.0},
+    "h1_work_key": {"_doc": "hangar one: the work light on a stand left of the nose, aimed at the jet; the hangar's ONE shadowed lamp (a spot: 1 shadow view in ShadowBudget)", "rule": "always", "color": "#fff0d8", "energy": 9.0, "range": 20.0, "attenuation": 0.8, "angle": 36.0, "angle_attenuation": 0.8, "shadow": true, "indirect": 1.0, "volumetric": 1.2},
+    "h1_work_fill": {"_doc": "hangar one: the second work light, behind the starboard wing (no shadow)", "rule": "always", "color": "#ffe2bc", "energy": 5.0, "range": 16.0, "attenuation": 0.9, "angle": 42.0, "angle_attenuation": 0.9, "shadow": false, "indirect": 1.0, "volumetric": 0.6},
+    "h1_practical": {"_doc": "hangar one: the warm practicals (the bench lamp, the chalkboard lamp)", "rule": "always", "color": "#ffb46a", "energy": 1.6, "range": 6.0, "attenuation": 1.2, "indirect": 1.5, "volumetric": 0.0, "flicker": 0.0},
+    "h1_stove": {"_doc": "hangar one: the stove's fire through its door", "rule": "always", "color": "#ff7a30", "energy": 1.8, "range": 5.5, "attenuation": 1.3, "indirect": 1.5, "volumetric": 0.0, "flicker": 0.22},
+    "h1_spill": {"_doc": "hangar one: the gooseneck lamp over the open front, spilling onto the apron", "rule": "always", "color": "#ffcc8c", "energy": 6.0, "range": 16.0, "attenuation": 0.9, "angle": 55.0, "angle_attenuation": 0.7, "shadow": false, "indirect": 0.8, "volumetric": 0.0},
+    "h1_moonwash": {"_doc": "hangar one: cold moonlight through the open front (a soft cool fill just inside the door)", "rule": "always", "color": "#7f9cd6", "energy": 0.9, "range": 15.0, "attenuation": 1.0, "indirect": 0.5, "volumetric": 0.0},
+    "h2_shade": {"_doc": "hangar two: the same shade lamps, dark until the field generator runs", "rule": "power", "color": "#ffcf96", "energy": 3.6, "range": 15.0, "attenuation": 0.75, "indirect": 1.4, "volumetric": 0.25, "flicker": 0.0},
+    "h2_work": {"_doc": "hangar two: a work light aimed at the port engine's stand (no shadow)", "rule": "power", "color": "#fff0d8", "energy": 8.0, "range": 16.0, "attenuation": 0.85, "angle": 40.0, "angle_attenuation": 0.85, "shadow": false, "indirect": 1.0, "volumetric": 0.6},
+    "h2_spill": {"_doc": "hangar two: the lamp over its small door", "rule": "power", "color": "#ffcc8c", "energy": 3.0, "range": 10.0, "attenuation": 1.0, "angle": 60.0, "angle_attenuation": 0.8, "shadow": false, "indirect": 0.8, "volumetric": 0.0},
+    "runway_edge": {"_doc": "a real light every few edge lamps (warm white)", "rule": "field", "color": "#ffe2b0", "energy": 1.6, "range": 8.0, "attenuation": 1.2, "indirect": 0.0, "volumetric": 0.0},
+    "runway_end": {"_doc": "the real lights at the runway's ends (amber)", "rule": "field", "color": "#ffa040", "energy": 1.8, "range": 9.0, "attenuation": 1.2, "indirect": 0.0, "volumetric": 0.0},
+    "approach": {"_doc": "one light under the nearest approach bar at each end", "rule": "field", "color": "#ffe2b0", "energy": 1.4, "range": 8.0, "attenuation": 1.2, "indirect": 0.0, "volumetric": 0.0},
+    "beacon": {"_doc": "the rotating beacon on the control hut (a narrow spot that turns)", "rule": "field", "color": "#fff4dc", "energy": 10.0, "range": 70.0, "attenuation": 1.0, "angle": 7.0, "angle_attenuation": 1.0, "shadow": false, "indirect": 0.0, "volumetric": 1.4},
+    "part_lamp": {"_doc": "the hurricane lantern beside each of the Ho 229's part spots (goes out once the part is taken)", "rule": "always", "color": "#ffb460", "energy": 1.3, "range": 5.0, "attenuation": 1.2, "indirect": 0.6, "volumetric": 0.0}
+  },
+  "glows": {
+    "_doc": "emissive mesh kinds: colour, energy when on, energy when off, the rule; no_fog: the lamp is not swallowed by the map's distance fog (the field's lights must read from the air on approach: at 300 m the night fog turns every lit surface the fog colour)",
+    "edge_white": {"color": "#ffe8c4", "on": 5.0, "off": 0.0, "rule": "field", "no_fog": true},
+    "edge_amber": {"color": "#ffa63c", "on": 5.0, "off": 0.0, "rule": "field", "no_fog": true},
+    "threshold_green": {"color": "#62ff86", "on": 4.5, "off": 0.0, "rule": "field", "no_fog": true},
+    "approach_white": {"color": "#fff0d6", "on": 6.0, "off": 0.0, "rule": "field", "no_fog": true},
+    "approach_amber": {"color": "#ffb24a", "on": 6.0, "off": 0.0, "rule": "field", "no_fog": true},
+    "end_red": {"color": "#ff3a24", "on": 4.5, "off": 0.0, "rule": "field", "no_fog": true},
+    "beacon_lens": {"color": "#fff4dc", "on": 6.0, "off": 0.0, "rule": "field", "no_fog": true},
+    "h1_bulb": {"color": "#ffd9a0", "on": 6.0, "off": 0.0, "rule": "always"},
+    "h2_bulb": {"color": "#ffd9a0", "on": 6.0, "off": 0.0, "rule": "power"},
+    "h1_window": {"color": "#ffbb70", "on": 1.6, "off": 0.0, "rule": "always"},
+    "h2_window": {"color": "#ffbb70", "on": 1.6, "off": 0.0, "rule": "power"},
+    "hut_window": {"color": "#ffbb70", "on": 2.2, "off": 0.0, "rule": "always"},
+    "stove": {"color": "#ff6a20", "on": 3.0, "off": 0.0, "rule": "always"},
+    "part_glint": {"color": "#ffc070", "on": 4.5, "off": 0.0, "rule": "always"}
+  },
+  "power_up": {"stagger_s": 1.6, "flicker_s": 1.1, "flicker_hz": 14.0, "hum": "af_lamp_hum", "hum_db": -14.0, "strike": "af_lamp_strike", "strike_db": -6.0},
+  "beacon": {"rpm": 14.0, "tilt_deg": -3.0},
+  "fx": {
+    "_doc": "light shafts and dust motes in hangar one. Forward+: a FogVolume box (density) lit by the work lights and the moon, and GPU dust motes; Compatibility (the browser): plain additive cards instead, no motes.",
+    "fog_density": 0.018,
+    "fog_albedo": "#c8c0b0",
+    "card_alpha": 0.06,
+    "motes": 70
+  }
+}
