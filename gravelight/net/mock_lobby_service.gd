@@ -32,6 +32,11 @@ static func now() -> float:
 	return Time.get_unix_time_from_system() + time_offset
 
 
+## T-303: whether the table takes a `tags` column (the relay's table always does).
+func supports_tags() -> bool:
+	return table().tags_column if port <= 0 else true
+
+
 func request(fn: String, args: Dictionary, cb: Callable) -> void:
 	if port <= 0:
 		var r: Dictionary = table().call_fn(fn, args.duplicate(true), now())

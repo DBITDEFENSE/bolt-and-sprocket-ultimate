@@ -13,6 +13,7 @@ const TABLES: PackedStringArray = [
 	"bank",   # T-136: the savings bank (BankAccount)
 	"weapon_locker",   # T-263: the arms locker (WeaponLocker)
 	"online",   # T-138: online lobbies (LobbyService), WebRTC ICE servers, rejoin grace, timeouts
+	"lobby",   # T-303: lobby tags, map vote, kick block, Play Again, recent squadmates, the 3D squad lineup
 	"companions",   # T-135: one more companion per map (MapCompanion)
 	"pilot",   # T-126: GRAVELIGHT ONE's trapped pilot (TrappedPilot), Map 0's wreck
 	"squads",   # T-142: the relief squads (ReliefSquad, Soldier, SoldierBrain)

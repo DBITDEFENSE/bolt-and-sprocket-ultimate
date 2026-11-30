@@ -33,6 +33,11 @@ signal host_left(reason: String)
 ## Host: a client dropped mid-match (`as_bot`: its slot is a bot until it returns) / came back.
 signal player_dropped(pid: int, as_bot: bool)
 signal player_rejoined(pid: int)
+## UPDATE 22 section 6 (T-303), every peer: the Play Again vote opened, a vote came in, or it closed. `tally`:
+## {open, again, lobby, leave, voted, humans, result ("" while open, "again" / "lobby"), seconds_left, votes}.
+signal play_again_changed(tally: Dictionary)
+## T-303, client: the host removed us from the lobby (`seconds`: how long that host refuses our token).
+signal kicked(seconds: float)
 
 enum Mode { OFFLINE, HOST, CLIENT }
 enum Transport { ENET, WEBRTC }
@@ -88,6 +93,17 @@ var last_error: String = ""
 ## True while a client applies something the host sent (a puppet call must not be forwarded back).
 var applying: bool = false
 var _peer_pid: Dictionary = {}    # peer id -> pid
+## T-303 (host): kicked session tokens -> the msec (Time.get_ticks_msec + kick_clock_offset_ms) they may join again.
+var _kick_blocks: Dictionary = {}
+## T-303: added to the kick clock (the smokes and tests step time instead of waiting 30 s).
+var kick_clock_offset_ms: int = 0
+## T-303, every peer: the Play Again vote at the match end: {"open": bool, "votes": {pid: choice}, "result": String,
+## "left_ms": int (host: the msec it closes)}. {} when there is none.
+var play_again: Dictionary = {}
+## T-303 (host): what the last start_match started, so Play Again restarts the same setup.
+var _last_setup: Dictionary = {}
+## T-303: this player's own Classic Rules / Easter Egg Mode while a lobby's settings apply to the match ({} = none).
+var _rules_saved: Dictionary = {}
 var _connect_left: float = -1.0
 var _cfg: Dictionary = {}
 
@@ -451,6 +467,10 @@ func leave(reason: String = "") -> void:
 	lobby = {}
 	fill_bots = false
 	slots = 0
+	_kick_blocks.clear()
+	play_again = {}
+	_last_setup = {}
+	restore_own_rules()   # T-303: the lobby's Classic Rules / Egg Mode were for its matches only
 	GameState.player_ids = [1]
 	GameState.characters = {}
 	GameState.bot_ids = []
@@ -482,6 +502,7 @@ func start_match(scene: String, campaign: bool = false) -> void:
 	if not is_host() or scene == "":
 		return
 	match_seed = randi()
+	_last_setup = {"scene": scene, "campaign": campaign}   # T-303: Play Again restarts this
 	if fill_bots:
 		fill_bot_slots()
 	_rpc_start.rpc(scene, match_seed, campaign)
@@ -537,6 +558,8 @@ func _begin_match(scene: String, seed_value: int, campaign: bool = false) -> voi
 	map_scene = scene
 	match_seed = seed_value
 	in_match = true
+	play_again = {}   # T-303: a new match, no vote
+	apply_lobby_rules()   # T-303: the host's Classic Rules / Easter Egg Mode for everyone in this match
 	Campaign.active = campaign
 	if not campaign:
 		Campaign.carry = {}
@@ -563,7 +586,10 @@ func _begin_match(scene: String, seed_value: int, campaign: bool = false) -> voi
 func _to_lobby() -> void:
 	in_match = false
 	rejoining = false
+	play_again = {}
+	restore_own_rules()
 	if is_host():
+		_clear_map_votes()
 		_dropped.clear()
 		for pid: int in bot_pids():
 			roster.erase(pid)   # bots are added again at the next start
@@ -625,6 +651,8 @@ func _process(delta: float) -> void:
 				msg = "Couldn't connect to that lobby (timed out after %d s)." % int(GLData.table("online").get("connect_timeout_s", 15))
 			leave(msg)
 			join_failed.emit(msg)
+	if is_host() and bool(play_again.get("open", false)) and Time.get_ticks_msec() > int(play_again.get("left_ms", 0)):
+		_check_play_again(true)   # T-303: time's up: Back to lobby unless a majority said otherwise
 	if is_host() and not _dropped.is_empty():
 		var now: int = Time.get_ticks_msec()
 		for pid: Variant in _dropped.keys():
@@ -674,6 +702,8 @@ func _drop_player(pid: int) -> void:
 		session.on_player_dropped(pid, fill_bots)
 	player_dropped.emit(pid, fill_bots)
 	_broadcast_roster()
+	if bool(play_again.get("open", false)):
+		_check_play_again(false)   # T-303: a voter who left no longer counts
 
 
 ## Host: the grace ran out. A bot keeps the slot (fill_bots); otherwise the player leaves the match for good.
@@ -808,6 +838,10 @@ func _rpc_hello(character: String, egg_slot: bool, token: String = "", pname: St
 		return
 	var peer: int = multiplayer.get_remote_sender_id()
 	pname = PlayerIdentity.clean_name(pname)   # UPDATE 22: printable, 24 chars, word-filtered
+	var blocked: float = join_block_left(token)
+	if blocked > 0.0:   # T-303: kicked a moment ago
+		_rpc_reject.rpc_id(peer, LobbyRules.kicked_message(blocked))
+		return
 	if in_match:
 		var back: int = rejoin_pid(token)
 		if back != 0:
@@ -879,6 +913,234 @@ func _rpc_lobby(d: Dictionary) -> void:
 static func clean_name(n: String) -> String:
 	var s: String = n.strip_edges().left(24)
 	return s if s != "" else "Player"
+
+
+# ================================================================== T-303: lobby settings, kick, map vote, Play Again
+# UPDATE 22 section 6. The host's lobby settings ride in `lobby` (shared with _rpc_lobby): tags, classic, egg_mode,
+# vote_on, vote {maps, votes}, start_round. The rules themselves are LobbyRules' pure functions.
+
+func _now_ms() -> int:
+	return Time.get_ticks_msec() + kick_clock_offset_ms
+
+
+func _token_of(pid: int) -> String:
+	for t: Variant in _tokens.keys():
+		if int(_tokens[t]) == pid:
+			return str(t)
+	return ""
+
+
+## Host: seconds a session token is still refused after a kick (0 = welcome).
+func join_block_left(token: String) -> float:
+	return LobbyRules.block_left_s(_kick_blocks, token, _now_ms())
+
+
+## Host: removes `pid` from the lobby (not in a match, never the host or a bot) and refuses its session token for
+## kick_block_s (30 s). The kicked client hears it first (_rpc_kicked), then its connection is closed.
+func kick(pid: int) -> bool:
+	if not is_host() or in_match or pid == 1 or not roster.has(pid) or is_bot_pid(pid):
+		return false
+	var peer: int = peer_of(pid)
+	var token: String = _token_of(pid)
+	var block_s: float = float(LobbyRules.cfg().get("kick_block_s", 30))
+	if token != "":
+		_kick_blocks[token] = _now_ms() + int(block_s * 1000.0)
+		_tokens.erase(token)
+	roster.erase(pid)
+	_peer_pid.erase(peer)
+	if peer > 1 and multiplayer.get_peers().has(peer):
+		_rpc_kicked.rpc_id(peer, block_s)
+		var mp: MultiplayerPeer = multiplayer.multiplayer_peer
+		get_tree().create_timer(0.5, true, false, true).timeout.connect(func() -> void:
+			if multiplayer.multiplayer_peer == mp and mp != null and multiplayer.get_peers().has(peer):
+				mp.disconnect_peer(peer))
+	_broadcast_roster()
+	return true
+
+
+## Client <- host: we were kicked. LobbyService remembers the code (a join by code says so at once); then we leave.
+@rpc("authority", "call_remote", "reliable")
+func _rpc_kicked(seconds: float) -> void:
+	if not _from_host():
+		return
+	kicked.emit(seconds)
+	leave("The host removed you from the lobby.")
+
+
+## A map-vote ballot (every human, in the lobby, while the host's vote is on): `map_id` must be one of the vote's maps.
+func map_vote(map_id: String) -> void:
+	if is_host():
+		_apply_map_vote(1, map_id)
+	elif is_client():
+		_rpc_map_vote.rpc_id(1, map_id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_map_vote(map_id: String) -> void:
+	if is_host():
+		_apply_map_vote(_sender_pid(), map_id)
+
+
+func _apply_map_vote(pid: int, map_id: String) -> void:
+	if not is_host() or in_match or not roster.has(pid) or is_bot_pid(pid) or not bool(lobby.get("vote_on", false)):
+		return
+	var v: Dictionary = (lobby.get("vote", {}) as Dictionary).duplicate(true) if lobby.get("vote", {}) is Dictionary else {}
+	if not (v.get("maps", []) as Array).has(map_id):
+		return
+	var votes: Dictionary = v.get("votes", {}) if v.get("votes", {}) is Dictionary else {}
+	votes[pid] = map_id
+	v["votes"] = votes
+	share_lobby({"vote": v})
+
+
+## The map the vote picks now (the lobby's map when the vote is off): most votes, ties to the host's pick.
+func vote_result() -> String:
+	var map_id: String = str(lobby.get("map_id", ""))
+	if not bool(lobby.get("vote_on", false)):
+		return map_id
+	var v: Dictionary = lobby.get("vote", {}) if lobby.get("vote", {}) is Dictionary else {}
+	var votes: Dictionary = v.get("votes", {}) if v.get("votes", {}) is Dictionary else {}
+	var host_pick: String = str(votes.get(1, map_id))
+	return LobbyRules.vote_winner(v.get("maps", []) as Array, votes, Array(human_pids()), host_pick)
+
+
+## This player's ballot in the map vote ("" = none yet).
+func my_map_vote() -> String:
+	var v: Dictionary = lobby.get("vote", {}) if lobby.get("vote", {}) is Dictionary else {}
+	var votes: Dictionary = v.get("votes", {}) if v.get("votes", {}) is Dictionary else {}
+	return str(votes.get(local_pid, ""))
+
+
+func _clear_map_votes() -> void:
+	if bool(lobby.get("vote_on", false)) and lobby.get("vote", {}) is Dictionary:
+		var v: Dictionary = (lobby["vote"] as Dictionary).duplicate(true)
+		v["votes"] = {}
+		share_lobby({"vote": v})
+
+
+## The humans who are here (not dropped): the ones a vote counts.
+func present_humans() -> Array:
+	var out: Array = []
+	for pid: int in human_pids():
+		if not bool((roster[pid] as Dictionary).get("away", false)):
+			out.append(pid)
+	return out
+
+
+## Host, at the match end (MapRoot's game over, online): opens the Play Again vote for every peer.
+func play_again_open() -> void:
+	if not is_host() or not in_match:
+		return
+	var secs: float = float(LobbyRules.cfg().get("play_again_s", 45))
+	play_again = {"open": true, "votes": {}, "result": "", "left_ms": Time.get_ticks_msec() + int(secs * 1000.0)}
+	_share_play_again()
+
+
+## A Play Again ballot from this player: "again" (the same setup, squad and code), "lobby" (Back to lobby) or
+## "leave" (LobbyService.play_again_vote also takes this player out). Ignored when no vote is open.
+func play_again_vote(choice: String) -> void:
+	if not LobbyRules.CHOICES.has(choice) or not bool(play_again.get("open", false)):
+		return
+	if is_host():
+		_apply_play_again(1, choice)
+	elif is_client():
+		_rpc_pa_vote.rpc_id(1, choice)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_pa_vote(choice: String) -> void:
+	if is_host():
+		_apply_play_again(_sender_pid(), choice)
+
+
+func _apply_play_again(pid: int, choice: String) -> void:
+	if not bool(play_again.get("open", false)) or not roster.has(pid) or is_bot_pid(pid) or not LobbyRules.CHOICES.has(choice):
+		return
+	(play_again["votes"] as Dictionary)[pid] = choice
+	_share_play_again()
+	_check_play_again(false)
+
+
+## Host: has the squad decided? "again" restarts the same setup (same squad, same lobby code), "lobby" takes
+## everyone back to the lobby (return_to_lobby).
+func _check_play_again(timed_out: bool) -> void:
+	if not is_host() or not bool(play_again.get("open", false)):
+		return
+	var votes: Dictionary = play_again.get("votes", {})
+	var res: String = LobbyRules.play_again_result(votes, present_humans(), str(votes.get(1, "")), timed_out)
+	if res == "":
+		return
+	play_again["open"] = false
+	play_again["result"] = res
+	_share_play_again()
+	if res == "again":
+		play_again_restart.call_deferred()
+	else:
+		return_to_lobby.call_deferred()
+
+
+## Host: the same setup again (Play Again): the map or campaign of the last start, the same squad (bots keep their
+## slots), the same lobby and code.
+func play_again_restart() -> void:
+	if not is_host():
+		return
+	var scene: String = str(_last_setup.get("scene", map_scene))
+	var campaign: bool = bool(_last_setup.get("campaign", false))
+	if campaign:
+		scene = Campaign.scene_for(Campaign.first_map())
+	start_match(scene, campaign)
+
+
+func _share_play_again() -> void:
+	if is_host() and multiplayer.get_peers().size() > 0:
+		_rpc_play_again.rpc(play_again)
+	play_again_changed.emit(play_again_tally())
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_play_again(d: Dictionary) -> void:
+	if not _from_host():
+		return
+	play_again = d
+	play_again_changed.emit(play_again_tally())
+
+
+## The Play Again vote as the screens show it (see the play_again_changed signal).
+func play_again_tally() -> Dictionary:
+	var votes: Dictionary = play_again.get("votes", {}) if play_again.get("votes", {}) is Dictionary else {}
+	var t: Dictionary = LobbyRules.play_again_tally(votes, present_humans())
+	t["open"] = bool(play_again.get("open", false))
+	t["result"] = str(play_again.get("result", ""))
+	t["votes"] = votes
+	t["mine"] = str(votes.get(local_pid, ""))
+	t["seconds_left"] = maxf(0.0, float(int(play_again.get("left_ms", 0)) - Time.get_ticks_msec()) / 1000.0) if is_host() else -1.0
+	return t
+
+
+## Every peer at a match start: the host's Classic Rules and Easter Egg Mode (lobby "classic" / "egg_mode") apply to
+## this match; the player's own settings come back in the lobby (restore_own_rules). Offline / no lobby: nothing.
+func apply_lobby_rules() -> void:
+	if not is_online() or not (lobby.has("classic") or lobby.has("egg_mode")):
+		return
+	if _rules_saved.is_empty():
+		_rules_saved = {"classic_rules": bool(GLSettings.values.get("classic_rules", false)),
+			"egg_mode": str(GLSettings.values.get("egg_mode", "off"))}
+	if lobby.has("classic"):
+		GLSettings.values["classic_rules"] = bool(lobby["classic"])
+	if lobby.has("egg_mode") and EggMode.MODES.has(str(lobby["egg_mode"])):
+		GLSettings.values["egg_mode"] = str(lobby["egg_mode"])
+
+
+func restore_own_rules() -> void:
+	if _rules_saved.is_empty():
+		return
+	var changed: bool = false
+	for k: Variant in _rules_saved.keys():
+		changed = changed or GLSettings.values.get(k) != _rules_saved[k]
+		GLSettings.values[k] = _rules_saved[k]
+	_rules_saved = {}
+	if changed:
+		GLSettings.save_settings()   # (in case a settings save in the match wrote the lobby's values)
 
 
 ## Host -> client: the host is leaving (sent just before the connection closes).
