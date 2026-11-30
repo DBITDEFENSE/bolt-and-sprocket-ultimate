@@ -174,8 +174,8 @@ func _run() -> void:
 						m["view"] = v
 						m["hour"] = h
 						perf_rows.append(m)
-						print("FLIGHT_PERF %s preset=%s draw_calls=%d primitives=%d objects=%d frame_ms=%.2f gpu_ms=%.2f cpu_ms=%.2f" % [tag, _preset_name(),
-							int(m["dc"]), int(m["prim"]), int(m["obj"]), float(m["frame_ms"]), float(m["gpu_ms"]), float(m["cpu_ms"])])
+						print("FLIGHT_PERF %s preset=%s draw_calls=%d (colour %d, shadow %d) primitives=%d (shadow %d) objects=%d frame_ms=%.2f gpu_ms=%.2f cpu_ms=%.2f" % [tag, _preset_name(),
+							int(m["dc"]), int(m["vis_dc"]), int(m["sh_dc"]), int(m["prim"]), int(m["sh_prim"]), int(m["obj"]), float(m["frame_ms"]), float(m["gpu_ms"]), float(m["cpu_ms"])])
 						continue
 					if _shots:
 						var img: Image = get_viewport().get_texture().get_image()
@@ -226,7 +226,7 @@ func _measure() -> Dictionary:
 	RenderingServer.viewport_set_measure_render_time(vp, true)
 	await _frames(20)
 	var n: int = 0
-	var acc: Dictionary = {"dc": 0.0, "prim": 0.0, "obj": 0.0, "gpu_ms": 0.0, "cpu_ms": 0.0}
+	var acc: Dictionary = {"dc": 0.0, "prim": 0.0, "obj": 0.0, "gpu_ms": 0.0, "cpu_ms": 0.0, "vis_dc": 0.0, "sh_dc": 0.0, "sh_prim": 0.0}
 	var t0: int = Time.get_ticks_usec()
 	while Time.get_ticks_usec() - t0 < 2000000:
 		await RenderingServer.frame_post_draw
@@ -234,6 +234,9 @@ func _measure() -> Dictionary:
 		acc["dc"] = float(acc["dc"]) + RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 		acc["prim"] = float(acc["prim"]) + RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 		acc["obj"] = float(acc["obj"]) + RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)
+		acc["vis_dc"] = float(acc["vis_dc"]) + RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+		acc["sh_dc"] = float(acc["sh_dc"]) + RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+		acc["sh_prim"] = float(acc["sh_prim"]) + RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
 		acc["gpu_ms"] = float(acc["gpu_ms"]) + RenderingServer.viewport_get_measured_render_time_gpu(vp)
 		acc["cpu_ms"] = float(acc["cpu_ms"]) + RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu()
 	var secs: float = float(Time.get_ticks_usec() - t0) / 1000000.0

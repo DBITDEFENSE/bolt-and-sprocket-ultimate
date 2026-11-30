@@ -30,10 +30,10 @@ the map's own Environment is never written) with depth fog 260 -> 2000 m (curve 
 SSIL; the Landscape's far shaders take the same curve (no seam) and the haze colour is the sky dome's own horizon
 colour (aerial perspective, no edge where land meets sky); DetailRange's cut-offs are lifted whole, other plain cut-offs
 are kept only for what is under 1.5 px at 720p; ViewCells show all groups (`ViewCells.show_all`); the sun's shadow is
-stretched per Shadows setting (High 2 cascades 900 m, Low 1 cascade 450 m); every lamp gets an emissive glow card
+stretched per Shadows setting (High 2 cascades 900 m, Medium 1 cascade 500 m, Low no sun shadow in flight: it cost ~450 draw calls); every lamp gets an emissive glow card
 (one MultiMesh) fading in past 70 m, dim by day; mist cards hide; the sky dome's under-horizon half is the haze; the
-burning town's fires sit on its roofs. **Bigger world:** `FarCountry` (`gravelight/world/landscape/far_country.gd`,
-flight-only, built on a worker thread 3 s after load) — a polar lattice from under the outer ridge out to 3.4 km
+burning town's fires sit on its roofs; the mid terrain ring takes the near ring's material (the two met in a lighter disc) and the ridge bands' dark woods thin and their snow reaches lower (their inner faces were a black ring round the map from above). **Bigger world:** `FarCountry` (`gravelight/world/landscape/far_country.gd`,
+flight-only, its maths done 2 ms a frame from 3 s after load by `FarCountry.Builder`) — a polar lattice from under the outer ridge out to 3.4 km
 (`LandscapeTerrain.far_height`: an upland rising off the ridges' back, low to the east, a far range round 2.35 km
 tallest to the south-west, the roads running on, a frozen lake, woods as a darker tone + 1.5 km of impostor pines),
 six hamlets with church towers, the burning town's roofless shells, skirts under the ridge lips. Nothing collides, no
@@ -94,16 +94,21 @@ occlusion: off for the jet's camera.
   (`min_pixels`): nothing a player could see is missing, and the 0.1 m notes and labels stay cut. LOD chains (a
   begin distance) are untouched.
 - **ViewCells**: `show_all` (the camera counts as in no cell). Not on Map 0 today; generic for any map a jet might fly.
-- **Sun**: per Shadows setting (`sun` in the json). From the air the ground's shadows are long and soft; Low gets one
-  cascade.
+- **Sun**: per Shadows setting (`sun` in the json): High 2 cascades to 900 m, Ultra 4 to 1,100 m, Medium 1 to 500 m,
+  Low none in flight (measured: 450 draw calls and 600 k shadow triangles at the low pass over the inn, the price of
+  shadows nobody reads from 50 m up on Low).
 - **Glow cards** for every lamp (one MultiMesh, one draw call): the lamps' pools are a few pixels from 300 m; the cards
   make the inn, the yard, the hangars and the airfield findable at night. Depth-tested (a roof hides the lamps under
   it), dim by day (`day_gain` 0.15), follow the lamp's energy and visibility (power off, guttered: off).
 - **Mist cards hidden in flight**: they are flat sheets 2-12 m over the valleys; from above they are opaque dark
   ribbons. Found by their material (Godot renames all but the first "Mist" sibling: the first version only hid one).
-- **Far country flight-only** and built on a worker thread (`FlightView._start_prepare`, 3 s after load, ~0.7 s of
-  maths): the ground game draws and costs exactly what it did; the first take-off does not stall (3 ms on the main
-  thread when the jet starts).
+- **Far country flight-only**, its ~0.7 s of maths done 2 ms a frame from 3 s after the map loads
+  (`FarCountry.Builder`, stepped by FlightView; data `prepare_after_s` / `prepare_budget_ms`): the ground game draws
+  and costs exactly what it did and the first take-off does not stall (3 ms to make the nodes when the jet starts).
+  A first version used a WorkerThreadPool task; rendered runs then died twice with exit 127 near that moment (never
+  proven to be the thread: the same exit came once more later with no thread, so another session may be killing
+  Godot processes), and GDScript on a worker thread reading the same static noise as the main thread was not worth
+  the risk.
 - **The jet's ground = the drawn ground** (`LandscapeTerrain.ground_height`): the ridge bands and the far country are
   interpolated on the same lattice their meshes are built from (unit test: mesh vertices vs function < 0.5 m; the
   smoke: physics rays on the drawn meshes vs `JetHub.terrain_height` within 1.5 m at 160 points). Before, a jet could

@@ -280,6 +280,9 @@ func _stretch_sun() -> void:
 		if not sun.shadow_enabled:
 			continue
 		var splits: int = int(row[0])
+		if splits <= 0:
+			_put(sun, &"shadow_enabled", false)   # (a setting may drop the sun's shadow in flight: cheaper than any cascade)
+			continue
 		var mode: int = DirectionalLight3D.SHADOW_ORTHOGONAL if splits <= 1 else (DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if splits == 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS)
 		_put(sun, &"directional_shadow_mode", mode)
 		_put(sun, &"directional_shadow_max_distance", float(row[1]))
