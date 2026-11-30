@@ -57,6 +57,9 @@ var _log_path: String = ""
 var _client_result: Dictionary = {}
 var _host_left_msg: String = ""
 var _drop_seen: bool = false
+var _game_over_t: float = 0.0
+var _report_ok: bool = false
+var _report_problem_last: String = "no report screen"
 var _rejoin_seen: bool = false
 var _p2_pos: Vector3 = Vector3.ZERO
 var _bot_moved: float = 0.0
@@ -371,6 +374,20 @@ func _host_tick(delta: float) -> void:
 				_goto("leave")
 		"settle":
 			if _step_t > 4.0:
+				# UPDATE 22 (T-305): the match ends: both peers must reach the After-Action Report with both summaries
+				_game_over_t = _t
+				map._game_over()
+				_goto("report")
+		"report":
+			var rep: Node = map.get_node_or_null("AfterAction") if map != null else null
+			if rep != null and _report_problem(rep) == "":
+				_check("after_action_report_host_both_summaries", "")
+				_goto("report_wait")
+			elif _step_t > 25.0:
+				_check("after_action_report_host_both_summaries", "no report with both summaries on the host (%s)" % (_report_problem(rep) if rep != null else "no screen"))
+				_goto("report_wait")
+		"report_wait":
+			if _step_t > 6.0:   # (the client checks its own copy in the meantime and reports it in its result file)
 				_qa_send("host_leaving", {})
 				_goto("leave")
 		"leave":
@@ -609,6 +626,12 @@ func _client_tick(delta: float) -> void:
 				_fail("the rejoin never completed")
 				_client_finish()
 		"after_rejoin":
+			var rep: Node = map.get_node_or_null("AfterAction") if map != null else null
+			if rep != null and not _report_ok:
+				_report_problem_last = _report_problem(rep)
+				if _report_problem_last == "":
+					_report_ok = true
+					_check("after_action_report_client_both_summaries", "")
 			if _host_left_msg != "":
 				_goto("host_left")
 			elif _step_t > 60.0:
@@ -624,10 +647,26 @@ func _client_tick(delta: float) -> void:
 			_client_finish()
 
 
+## UPDATE 22 (T-305): "" when the report screen shows both humans' XP reports (pids 1 and 2), else what is missing.
+func _report_problem(rep: Node) -> String:
+	var shown: Dictionary = rep.get("shown_summaries")
+	var net_keys: Array = Net.summaries.keys()
+	if not (shown.has(1) and shown.has(2)):
+		return "the screen shows summaries for %s, the net set holds %s" % [str(shown.keys()), str(net_keys)]
+	if rep.call("column_count") != 2:
+		return "%d columns, expected 2" % int(rep.call("column_count"))
+	for pid: int in [1, 2]:
+		if not (Net.summaries.has(pid) and (Net.summaries[pid] as Dictionary).get("v", 0) == 1):
+			return "no trimmed summary from pid %d in the net set" % pid
+	return ""
+
+
 func _client_finish() -> void:
 	if _done:
 		return
 	_done = true
+	if not _report_ok:
+		_fails.append("the client never reached the After-Action Report with both summaries (%s)" % _report_problem_last)
 	if _bot_moved < 0.5:
 		_fails.append("the bot puppet never moved on the client (%.2f m)" % _bot_moved)
 	if _bot_gun == "":
