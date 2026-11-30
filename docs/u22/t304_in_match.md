@@ -78,6 +78,20 @@ label when there are two or more players.
   gestures, chalks and speaks; the host checks it received and relayed; the host does the same back).
 - In a game: start a co-op lobby with a bot, hold Y / U, press J at a wall; hold Ctrl for the Scoreboard.
 
+## Verified (headless, on the branch after merging master 5110a800)
+- check_scripts: 1115 scripts, 0 failed. Full GUT: 291 scripts, 3005 tests, 3005 passing (`test_squad_social` 34 tests,
+  `test_chalk_rules` 8 tests, the U11 egg guard and the rest unchanged).
+- Smokes: `smoke_webrtc` PASS (the new `social_*` checks: a client's gesture, chalk and quick chat reach the host and come back
+  relayed to both; the host's own reach the client; the client's body plays the gesture on the host; ping measured and shared;
+  the host's headshots counted on the client; the Scoreboard row has a ping and the host marker), `smoke_coop` PASS,
+  `smoke_coop_perks` PASS, `smoke_companion_perks` PASS, `smoke_lobby` PASS, `smoke_card` PASS.
+- `smoke_marks` FAILS "an empty spot: collect, go" (the pause map's radial on an empty spot offers "collect"). It fails the same
+  with SquadSocial and the solo Scoreboard switched off in `map_root.gd`, and nothing else in this branch runs in a
+  one-player match, so it is not from this branch (not re-run on a clean master worktree).
+- `tools/voice.sh test` (pytest): the two failures (`test_every_line_has_a_voice_or_a_reason`, `test_cast_has_every_slot`) are
+  Kaltenbrunn's survivors (GOR / KAN / MRO) having no cast slot; the quick-chat ids pass the spoken-id ambiguity checks.
+- Not run: any rendered window, the FPS bench (the feed and the intro draw cached textures only while rows are alive).
+
 ## Stubbed / not done
 - No default controller bindings (see above).
 - The voices are TTS placeholders until recorded; a line whose file is missing is a timed silence and a subtitle.
