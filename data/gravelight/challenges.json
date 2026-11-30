@@ -1,0 +1,1582 @@
+{
+ "_doc": "UPDATE 22 section 4 (T-300): the challenge system. daily / weekly are pools rotated deterministically from the local date (ChallengeBoard.daily_ids / weekly_ids: seeded by YYYY-MM-DD / ISO year-week, at most one row per `group` in a set); squad are Squad Orders (the host counts every human's events together, each peer credits the final totals at the match end); career are per survivor / map / wonder weapon / lifetime; sealed are Sealed Orders (the UI shows only an envelope and `hint` until earned: `name`, `desc` and the reward's name never leave this file before completion). A row: id, name, desc, event (kill, round = highest round, round_survived, boards, doors, crate, powerup, upgrade, special_clean, revive, revived, egg_step, egg_done, intel, perk, build, great_toll, exfil), target, scope (total = adds up; match = best single match), xp, optional filter {headshot, melee, weapon_prefix, weapon_class, weapon_in, base_in, survivor, quest, owned_min, all_alive, no_perks, no_doors, no_downs, no_purchase, no_jumps}, optional maps (ids; absent = any map), optional reward {kind: calling_card|emblem|title|charm, id, name} (its Cosmetics row is in cosmetics/challenge_rewards.json), optional hint (sealed). The 14 older per-map challenges stay in progression.json and keep working unchanged (their ids still count in challenges_done).",
+ "rotation": {
+  "daily_count": 3,
+  "weekly_count": 5,
+  "week_starts": "monday",
+  "daily_bonus": {
+   "xp": 800
+  },
+  "weekly_bonus": {
+   "xp": 3000,
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_standing_orders",
+    "name": "Standing Orders"
+   }
+  }
+ },
+ "squad_rules": {
+  "count_bots": false
+ },
+ "daily": [
+  {
+   "id": "d_kills_80",
+   "name": "Quota",
+   "desc": "Kill 80 zombies.",
+   "event": "kill",
+   "target": 80,
+   "scope": "total",
+   "xp": 600,
+   "group": "kills"
+  },
+  {
+   "id": "d_heads_30",
+   "name": "Clean Shots",
+   "desc": "Get 30 headshot kills.",
+   "event": "kill",
+   "target": 30,
+   "scope": "total",
+   "xp": 700,
+   "group": "heads",
+   "filter": {
+    "headshot": true
+   }
+  },
+  {
+   "id": "d_boards_20",
+   "name": "Mend Fences",
+   "desc": "Rebuild 20 boards.",
+   "event": "boards",
+   "target": 20,
+   "scope": "total",
+   "xp": 600,
+   "group": "boards"
+  },
+  {
+   "id": "d_round_8",
+   "name": "Hold the Line",
+   "desc": "Reach round 8 in one match.",
+   "event": "round",
+   "target": 8,
+   "scope": "match",
+   "xp": 800,
+   "group": "rounds"
+  },
+  {
+   "id": "d_doors_5",
+   "name": "Open House",
+   "desc": "Open 5 doors.",
+   "event": "doors",
+   "target": 5,
+   "scope": "total",
+   "xp": 600,
+   "group": "doors"
+  },
+  {
+   "id": "d_melee_20",
+   "name": "Cold Steel",
+   "desc": "Get 20 knife kills.",
+   "event": "kill",
+   "target": 20,
+   "scope": "total",
+   "xp": 700,
+   "group": "melee",
+   "filter": {
+    "melee": true
+   }
+  },
+  {
+   "id": "d_smg_60",
+   "name": "Short Bursts",
+   "desc": "Get 60 kills with SMGs.",
+   "event": "kill",
+   "target": 60,
+   "scope": "total",
+   "xp": 600,
+   "group": "class",
+   "filter": {
+    "weapon_class": "smg"
+   }
+  },
+  {
+   "id": "d_rifle_40",
+   "name": "Steady Hands",
+   "desc": "Get 40 kills with rifles.",
+   "event": "kill",
+   "target": 40,
+   "scope": "total",
+   "xp": 600,
+   "group": "class",
+   "filter": {
+    "weapon_class": "rifle"
+   }
+  },
+  {
+   "id": "d_shotgun_30",
+   "name": "Close Quarters",
+   "desc": "Get 30 kills with shotguns.",
+   "event": "kill",
+   "target": 30,
+   "scope": "total",
+   "xp": 600,
+   "group": "class",
+   "filter": {
+    "weapon_class": "shotgun"
+   }
+  },
+  {
+   "id": "d_pistol_30",
+   "name": "Sidearm Day",
+   "desc": "Get 30 kills with pistols.",
+   "event": "kill",
+   "target": 30,
+   "scope": "total",
+   "xp": 700,
+   "group": "class",
+   "filter": {
+    "weapon_class": "pistol"
+   }
+  },
+  {
+   "id": "d_lmg_50",
+   "name": "Belt Fed",
+   "desc": "Get 50 kills with machine guns.",
+   "event": "kill",
+   "target": 50,
+   "scope": "total",
+   "xp": 600,
+   "group": "class",
+   "filter": {
+    "weapon_class": "lmg"
+   }
+  },
+  {
+   "id": "d_crate_2",
+   "name": "Roll the Dice",
+   "desc": "Open the Requisition Crate twice.",
+   "event": "crate",
+   "target": 2,
+   "scope": "total",
+   "xp": 500,
+   "group": "crate"
+  },
+  {
+   "id": "d_powerups_5",
+   "name": "Pick-Ups",
+   "desc": "Collect 5 power-ups.",
+   "event": "powerup",
+   "target": 5,
+   "scope": "total",
+   "xp": 500,
+   "group": "powerup"
+  },
+  {
+   "id": "d_upgrade_1",
+   "name": "Back to the Forge",
+   "desc": "Upgrade a weapon at the Crucible.",
+   "event": "upgrade",
+   "target": 1,
+   "scope": "total",
+   "xp": 700,
+   "group": "upgrade"
+  },
+  {
+   "id": "d_traps_20",
+   "name": "Let It Work",
+   "desc": "Kill 20 zombies with traps.",
+   "event": "kill",
+   "target": 20,
+   "scope": "total",
+   "xp": 700,
+   "group": "traps",
+   "filter": {
+    "weapon_prefix": "trap_"
+   }
+  },
+  {
+   "id": "d_noperk_6",
+   "name": "Dry Spell",
+   "desc": "Reach round 6 without buying a tonic.",
+   "event": "round",
+   "target": 6,
+   "scope": "match",
+   "xp": 900,
+   "group": "rounds2",
+   "filter": {
+    "no_perks": true
+   }
+  },
+  {
+   "id": "d_clean_1",
+   "name": "Quiet Night",
+   "desc": "Clear a special round without taking damage.",
+   "event": "special_clean",
+   "target": 1,
+   "scope": "total",
+   "xp": 900,
+   "group": "special"
+  },
+  {
+   "id": "d_wonder_15",
+   "name": "Strange Guns",
+   "desc": "Get 15 kills with wonder weapons.",
+   "event": "kill",
+   "target": 15,
+   "scope": "total",
+   "xp": 800,
+   "group": "wonder",
+   "filter": {
+    "weapon_class": "wonder"
+   }
+  },
+  {
+   "id": "d_intel_1",
+   "name": "Paper Trail",
+   "desc": "Find a piece of intel.",
+   "event": "intel",
+   "target": 1,
+   "scope": "total",
+   "xp": 600,
+   "group": "intel"
+  },
+  {
+   "id": "d_survive_8",
+   "name": "Long Night",
+   "desc": "Survive 8 rounds.",
+   "event": "round_survived",
+   "target": 8,
+   "scope": "total",
+   "xp": 600,
+   "group": "survive"
+  }
+ ],
+ "weekly": [
+  {
+   "id": "w_kills_1000",
+   "name": "Weekly Quota",
+   "desc": "Kill 1,000 zombies.",
+   "event": "kill",
+   "target": 1000,
+   "scope": "total",
+   "xp": 2500,
+   "group": "kills"
+  },
+  {
+   "id": "w_heads_300",
+   "name": "Marksman's Week",
+   "desc": "Get 300 headshot kills.",
+   "event": "kill",
+   "target": 300,
+   "scope": "total",
+   "xp": 2800,
+   "group": "heads",
+   "filter": {
+    "headshot": true
+   }
+  },
+  {
+   "id": "w_survive_60",
+   "name": "Night Shifts",
+   "desc": "Survive 60 rounds.",
+   "event": "round_survived",
+   "target": 60,
+   "scope": "total",
+   "xp": 2500,
+   "group": "survive"
+  },
+  {
+   "id": "w_boards_150",
+   "name": "Carpenter's Week",
+   "desc": "Rebuild 150 boards.",
+   "event": "boards",
+   "target": 150,
+   "scope": "total",
+   "xp": 2500,
+   "group": "boards"
+  },
+  {
+   "id": "w_doors_25",
+   "name": "Open Doors Policy",
+   "desc": "Open 25 doors.",
+   "event": "doors",
+   "target": 25,
+   "scope": "total",
+   "xp": 2200,
+   "group": "doors"
+  },
+  {
+   "id": "w_traps_150",
+   "name": "Machinery Does It",
+   "desc": "Kill 150 zombies with traps.",
+   "event": "kill",
+   "target": 150,
+   "scope": "total",
+   "xp": 3000,
+   "group": "traps",
+   "filter": {
+    "weapon_prefix": "trap_"
+   }
+  },
+  {
+   "id": "w_melee_120",
+   "name": "Knife Week",
+   "desc": "Get 120 knife kills.",
+   "event": "kill",
+   "target": 120,
+   "scope": "total",
+   "xp": 3000,
+   "group": "melee",
+   "filter": {
+    "melee": true
+   }
+  },
+  {
+   "id": "w_smg_400",
+   "name": "Burst Week",
+   "desc": "Get 400 kills with SMGs.",
+   "event": "kill",
+   "target": 400,
+   "scope": "total",
+   "xp": 2600,
+   "group": "class",
+   "filter": {
+    "weapon_class": "smg"
+   }
+  },
+  {
+   "id": "w_rifle_300",
+   "name": "Rifle Week",
+   "desc": "Get 300 kills with rifles.",
+   "event": "kill",
+   "target": 300,
+   "scope": "total",
+   "xp": 2600,
+   "group": "class",
+   "filter": {
+    "weapon_class": "rifle"
+   }
+  },
+  {
+   "id": "w_crate_10",
+   "name": "Crate Week",
+   "desc": "Open the Requisition Crate 10 times.",
+   "event": "crate",
+   "target": 10,
+   "scope": "total",
+   "xp": 2400,
+   "group": "crate"
+  },
+  {
+   "id": "w_upgrade_5",
+   "name": "Forge Week",
+   "desc": "Upgrade 5 weapons at the Crucible.",
+   "event": "upgrade",
+   "target": 5,
+   "scope": "total",
+   "xp": 3000,
+   "group": "upgrade"
+  },
+  {
+   "id": "w_powerups_40",
+   "name": "Windfall",
+   "desc": "Collect 40 power-ups.",
+   "event": "powerup",
+   "target": 40,
+   "scope": "total",
+   "xp": 2400,
+   "group": "powerup"
+  },
+  {
+   "id": "w_round_15",
+   "name": "The Long Shift",
+   "desc": "Reach round 15 in one match.",
+   "event": "round",
+   "target": 15,
+   "scope": "match",
+   "xp": 3000,
+   "group": "rounds"
+  },
+  {
+   "id": "w_nodowns_10",
+   "name": "Standing Orders",
+   "desc": "Reach round 10 without going down.",
+   "event": "round",
+   "target": 10,
+   "scope": "match",
+   "xp": 3500,
+   "group": "rounds2",
+   "filter": {
+    "no_downs": true
+   }
+  },
+  {
+   "id": "w_intel_5",
+   "name": "Reading Week",
+   "desc": "Find 5 pieces of intel.",
+   "event": "intel",
+   "target": 5,
+   "scope": "total",
+   "xp": 2400,
+   "group": "intel"
+  },
+  {
+   "id": "w_wonder_100",
+   "name": "Wonder Week",
+   "desc": "Get 100 kills with wonder weapons.",
+   "event": "kill",
+   "target": 100,
+   "scope": "total",
+   "xp": 3200,
+   "group": "wonder",
+   "filter": {
+    "weapon_class": "wonder"
+   }
+  },
+  {
+   "id": "w_clean_3",
+   "name": "Quiet Week",
+   "desc": "Clear 3 special rounds without taking damage.",
+   "event": "special_clean",
+   "target": 3,
+   "scope": "total",
+   "xp": 3000,
+   "group": "special"
+  },
+  {
+   "id": "w_eggstep_5",
+   "name": "Loose Threads",
+   "desc": "Finish 5 steps of any Easter egg.",
+   "event": "egg_step",
+   "target": 5,
+   "scope": "total",
+   "xp": 3000,
+   "group": "egg"
+  }
+ ],
+ "squad": [
+  {
+   "id": "sq_boards_k",
+   "name": "Kaltenbrunn Carpenters",
+   "desc": "As a squad, rebuild 60 boards on Kaltenbrunn in one match.",
+   "event": "boards",
+   "target": 60,
+   "scope": "match",
+   "xp": 3000,
+   "maps": [
+    "map01_kaltenbrunn"
+   ],
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_sq_planks",
+    "name": "Nailed Together"
+   }
+  },
+  {
+   "id": "sq_boards_80",
+   "name": "Many Hands",
+   "desc": "As a squad, rebuild 80 boards in one match.",
+   "event": "boards",
+   "target": 80,
+   "scope": "match",
+   "xp": 2500,
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_sq_hammers",
+    "name": "Hammers Crossed"
+   }
+  },
+  {
+   "id": "sq_kills_500",
+   "name": "The Quota",
+   "desc": "As a squad, kill 500 zombies in one match.",
+   "event": "kill",
+   "target": 500,
+   "scope": "match",
+   "xp": 3000,
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_sq_tally",
+    "name": "Five-Bar Gate"
+   }
+  },
+  {
+   "id": "sq_heads_150",
+   "name": "Heads Up",
+   "desc": "As a squad, get 150 headshot kills in one match.",
+   "event": "kill",
+   "target": 150,
+   "scope": "match",
+   "xp": 3000,
+   "filter": {
+    "headshot": true
+   },
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_sq_targets",
+    "name": "Paper Targets"
+   }
+  },
+  {
+   "id": "sq_revive_4",
+   "name": "Nobody Left Behind",
+   "desc": "As a squad, revive teammates 4 times in one match.",
+   "event": "revive",
+   "target": 4,
+   "scope": "match",
+   "xp": 3000,
+   "reward": {
+    "kind": "emblem",
+    "id": "emblem_sq_stretcher",
+    "name": "Stretcher Poles"
+   }
+  },
+  {
+   "id": "sq_doors_8",
+   "name": "Open Plan",
+   "desc": "As a squad, open 8 doors in one match.",
+   "event": "doors",
+   "target": 8,
+   "scope": "match",
+   "xp": 2500,
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_sq_keys",
+    "name": "Ring of Keys"
+   }
+  },
+  {
+   "id": "sq_round_15",
+   "name": "The Long Watch",
+   "desc": "As a squad, reach round 15.",
+   "event": "round",
+   "target": 15,
+   "scope": "match",
+   "xp": 3500,
+   "reward": {
+    "kind": "emblem",
+    "id": "emblem_sq_lantern",
+    "name": "Watch Lantern"
+   }
+  },
+  {
+   "id": "sq_exfil_all",
+   "name": "Everyone Home",
+   "desc": "Leave by the exfil with every one of the squad still standing.",
+   "event": "exfil",
+   "target": 1,
+   "scope": "match",
+   "xp": 4000,
+   "filter": {
+    "all_alive": true
+   },
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_sq_roll_call",
+    "name": "Roll Call"
+   }
+  },
+  {
+   "id": "sq_traps_80",
+   "name": "Hazard Crew",
+   "desc": "As a squad, kill 80 zombies with traps in one match.",
+   "event": "kill",
+   "target": 80,
+   "scope": "match",
+   "xp": 3000,
+   "filter": {
+    "weapon_prefix": "trap_"
+   },
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_sq_levers",
+    "name": "Hands on the Levers"
+   }
+  },
+  {
+   "id": "sq_crates_6",
+   "name": "Lucky Squad",
+   "desc": "As a squad, open the Requisition Crate 6 times in one match.",
+   "event": "crate",
+   "target": 6,
+   "scope": "match",
+   "xp": 2500,
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_sq_dice",
+    "name": "Loaded Dice"
+   }
+  },
+  {
+   "id": "sq_powerups_20",
+   "name": "Spoils",
+   "desc": "As a squad, collect 20 power-ups in one match.",
+   "event": "powerup",
+   "target": 20,
+   "scope": "match",
+   "xp": 2500,
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_sq_spoils",
+    "name": "Spoils of the Night"
+   }
+  },
+  {
+   "id": "sq_wonder_300",
+   "name": "Wonder Crew",
+   "desc": "As a squad, get 300 kills with wonder weapons (all matches).",
+   "event": "kill",
+   "target": 300,
+   "scope": "total",
+   "xp": 3500,
+   "filter": {
+    "weapon_class": "wonder"
+   },
+   "reward": {
+    "kind": "emblem",
+    "id": "emblem_sq_marvel",
+    "name": "Marvel Crest"
+   }
+  },
+  {
+   "id": "sq_kills_10000",
+   "name": "Ten Thousand Strong",
+   "desc": "As a squad, kill 10,000 zombies (all matches).",
+   "event": "kill",
+   "target": 10000,
+   "scope": "total",
+   "xp": 6000,
+   "reward": {
+    "kind": "emblem",
+    "id": "emblem_sq_ten_thousand",
+    "name": "Ten Thousand"
+   }
+  }
+ ],
+ "career": [
+  {
+   "id": "c_surv_dutch_kills",
+   "name": "Dutch: Kills",
+   "desc": "Kill 2,000 zombies as Dutch.",
+   "event": "kill",
+   "target": 2000,
+   "scope": "total",
+   "xp": 3000,
+   "group": "survivor",
+   "filter": {
+    "survivor": "dutch"
+   },
+   "reward": {
+    "kind": "title",
+    "id": "title_dutch_veteran",
+    "name": "Old Hand"
+   }
+  },
+  {
+   "id": "c_surv_dutch_rounds",
+   "name": "Dutch: Rounds",
+   "desc": "Survive 150 rounds as Dutch.",
+   "event": "round_survived",
+   "target": 150,
+   "scope": "total",
+   "xp": 3500,
+   "group": "survivor",
+   "filter": {
+    "survivor": "dutch"
+   },
+   "reward": {
+    "kind": "emblem",
+    "id": "emblem_dutch_mark",
+    "name": "Dutch's Tally"
+   }
+  },
+  {
+   "id": "c_surv_peg_kills",
+   "name": "Peg: Kills",
+   "desc": "Kill 2,000 zombies as Peg.",
+   "event": "kill",
+   "target": 2000,
+   "scope": "total",
+   "xp": 3000,
+   "group": "survivor",
+   "filter": {
+    "survivor": "peg"
+   },
+   "reward": {
+    "kind": "title",
+    "id": "title_peg_veteran",
+    "name": "Steady Aim"
+   }
+  },
+  {
+   "id": "c_surv_peg_rounds",
+   "name": "Peg: Rounds",
+   "desc": "Survive 150 rounds as Peg.",
+   "event": "round_survived",
+   "target": 150,
+   "scope": "total",
+   "xp": 3500,
+   "group": "survivor",
+   "filter": {
+    "survivor": "peg"
+   },
+   "reward": {
+    "kind": "emblem",
+    "id": "emblem_peg_mark",
+    "name": "Peg's Wrench"
+   }
+  },
+  {
+   "id": "c_surv_deacon_kills",
+   "name": "Deacon: Kills",
+   "desc": "Kill 2,000 zombies as Deacon.",
+   "event": "kill",
+   "target": 2000,
+   "scope": "total",
+   "xp": 3000,
+   "group": "survivor",
+   "filter": {
+    "survivor": "deacon"
+   },
+   "reward": {
+    "kind": "title",
+    "id": "title_deacon_veteran",
+    "name": "Last Word"
+   }
+  },
+  {
+   "id": "c_surv_deacon_rounds",
+   "name": "Deacon: Rounds",
+   "desc": "Survive 150 rounds as Deacon.",
+   "event": "round_survived",
+   "target": 150,
+   "scope": "total",
+   "xp": 3500,
+   "group": "survivor",
+   "filter": {
+    "survivor": "deacon"
+   },
+   "reward": {
+    "kind": "emblem",
+    "id": "emblem_deacon_mark",
+    "name": "Deacon's Cross"
+   }
+  },
+  {
+   "id": "c_surv_wren_kills",
+   "name": "Wren: Kills",
+   "desc": "Kill 2,000 zombies as Wren.",
+   "event": "kill",
+   "target": 2000,
+   "scope": "total",
+   "xp": 3000,
+   "group": "survivor",
+   "filter": {
+    "survivor": "wren"
+   },
+   "reward": {
+    "kind": "title",
+    "id": "title_wren_veteran",
+    "name": "Quiet Step"
+   }
+  },
+  {
+   "id": "c_surv_wren_rounds",
+   "name": "Wren: Rounds",
+   "desc": "Survive 150 rounds as Wren.",
+   "event": "round_survived",
+   "target": 150,
+   "scope": "total",
+   "xp": 3500,
+   "group": "survivor",
+   "filter": {
+    "survivor": "wren"
+   },
+   "reward": {
+    "kind": "emblem",
+    "id": "emblem_wren_mark",
+    "name": "Wren's Feather"
+   }
+  },
+  {
+   "id": "c_map_map00",
+   "name": "Crossroads Inn",
+   "desc": "Reach round 20 at the Crossroads Inn.",
+   "event": "round",
+   "target": 20,
+   "scope": "match",
+   "xp": 4000,
+   "group": "map",
+   "maps": [
+    "map00_crossroads"
+   ],
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_cm_inn",
+    "name": "Regular's Stool"
+   }
+  },
+  {
+   "id": "c_map_map01",
+   "name": "Kaltenbrunn",
+   "desc": "Reach round 30 at Kaltenbrunn.",
+   "event": "round",
+   "target": 30,
+   "scope": "match",
+   "xp": 4000,
+   "group": "map",
+   "maps": [
+    "map01_kaltenbrunn"
+   ],
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_cm_mine",
+    "name": "Deep Shift Badge"
+   }
+  },
+  {
+   "id": "c_map_map02",
+   "name": "Totenhafen",
+   "desc": "Reach round 25 at Totenhafen.",
+   "event": "round",
+   "target": 25,
+   "scope": "match",
+   "xp": 4000,
+   "group": "map",
+   "maps": [
+    "map02_totenhafen"
+   ],
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_cm_harbour",
+    "name": "Harbour Chart"
+   }
+  },
+  {
+   "id": "c_map_map04a",
+   "name": "Werk Thalbach",
+   "desc": "Survive 60 rounds at Werk Thalbach.",
+   "event": "round_survived",
+   "target": 60,
+   "scope": "total",
+   "xp": 4000,
+   "group": "map",
+   "maps": [
+    "map04a_thalbach"
+   ],
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_cm_works",
+    "name": "Works Pass"
+   }
+  },
+  {
+   "id": "c_map_map04b",
+   "name": "The Kranich",
+   "desc": "Survive 60 rounds aboard the Kranich.",
+   "event": "round_survived",
+   "target": 60,
+   "scope": "total",
+   "xp": 4000,
+   "group": "map",
+   "maps": [
+    "map04b_kranich"
+   ],
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_cm_crane",
+    "name": "Crane Wing"
+   }
+  },
+  {
+   "id": "c_map_map04c",
+   "name": "Groomlake",
+   "desc": "Survive 60 rounds at Groomlake.",
+   "event": "round_survived",
+   "target": 60,
+   "scope": "total",
+   "xp": 4000,
+   "group": "map",
+   "maps": [
+    "map04c_groomlake"
+   ],
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_cm_hangar",
+    "name": "Hangar Stencil"
+   }
+  },
+  {
+   "id": "c_map_map04d",
+   "name": "Mondlicht",
+   "desc": "Survive 60 rounds at Mondlicht.",
+   "event": "round_survived",
+   "target": 60,
+   "scope": "total",
+   "xp": 4000,
+   "group": "map",
+   "maps": [
+    "map04d_mondlicht"
+   ],
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_cm_moon",
+    "name": "Dust and Earthlight"
+   }
+  },
+  {
+   "id": "c_wonder_ashlight",
+   "name": "Ashlight Handler",
+   "desc": "Get 300 kills with the Ashlight.",
+   "event": "kill",
+   "target": 300,
+   "scope": "total",
+   "xp": 3000,
+   "group": "wonder",
+   "filter": {
+    "base_in": [
+     "ashlight"
+    ]
+   },
+   "reward": {
+    "kind": "charm",
+    "id": "charm_ashlight_ember",
+    "name": "Ashlight Ember"
+   }
+  },
+  {
+   "id": "c_wonder_totenglocke",
+   "name": "Totenglocke Handler",
+   "desc": "Get 300 kills with the Totenglocke.",
+   "event": "kill",
+   "target": 300,
+   "scope": "total",
+   "xp": 3000,
+   "group": "wonder",
+   "filter": {
+    "base_in": [
+     "totenglocke"
+    ]
+   },
+   "reward": {
+    "kind": "charm",
+    "id": "charm_totenglocke_clapper",
+    "name": "Clapper Bead"
+   }
+  },
+  {
+   "id": "c_wonder_elmsfeuer",
+   "name": "Sankt-Elmsfeuer Handler",
+   "desc": "Get 300 kills with the Sankt-Elmsfeuer.",
+   "event": "kill",
+   "target": 300,
+   "scope": "total",
+   "xp": 3000,
+   "group": "wonder",
+   "filter": {
+    "base_in": [
+     "elmsfeuer"
+    ]
+   },
+   "reward": {
+    "kind": "charm",
+    "id": "charm_elmsfeuer_spark",
+    "name": "St. Elmo's Spark"
+   }
+  },
+  {
+   "id": "c_wonder_lodestone",
+   "name": "Lodestone Handler",
+   "desc": "Get 300 kills with the Lodestone.",
+   "event": "kill",
+   "target": 300,
+   "scope": "total",
+   "xp": 3000,
+   "group": "wonder",
+   "filter": {
+    "base_in": [
+     "lodestone"
+    ]
+   },
+   "reward": {
+    "kind": "charm",
+    "id": "charm_lodestone_needle",
+    "name": "Compass Needle"
+   }
+  },
+  {
+   "id": "c_wonder_undertow",
+   "name": "Undertow Handler",
+   "desc": "Get 300 kills with the Undertow.",
+   "event": "kill",
+   "target": 300,
+   "scope": "total",
+   "xp": 3000,
+   "group": "wonder",
+   "filter": {
+    "base_in": [
+     "undertow"
+    ]
+   },
+   "reward": {
+    "kind": "charm",
+    "id": "charm_undertow_shell",
+    "name": "Tide Shell"
+   }
+  },
+  {
+   "id": "c_kills_10000",
+   "name": "Ten Thousand Down",
+   "desc": "Kill 10,000 zombies.",
+   "event": "kill",
+   "target": 10000,
+   "scope": "total",
+   "xp": 6000,
+   "group": "career",
+   "reward": {
+    "kind": "title",
+    "id": "title_ten_thousand_down",
+    "name": "Ten Thousand Down"
+   }
+  },
+  {
+   "id": "c_heads_3000",
+   "name": "Eye of the Needle",
+   "desc": "Get 3,000 headshot kills.",
+   "event": "kill",
+   "target": 3000,
+   "scope": "total",
+   "xp": 5000,
+   "group": "career",
+   "filter": {
+    "headshot": true
+   },
+   "reward": {
+    "kind": "emblem",
+    "id": "emblem_needle_eye",
+    "name": "Needle's Eye"
+   }
+  },
+  {
+   "id": "c_revives_100",
+   "name": "Field Medic",
+   "desc": "Revive 100 teammates.",
+   "event": "revive",
+   "target": 100,
+   "scope": "total",
+   "xp": 5000,
+   "group": "career",
+   "reward": {
+    "kind": "title",
+    "id": "title_field_medic",
+    "name": "Field Medic"
+   }
+  },
+  {
+   "id": "c_boards_1500",
+   "name": "Master Carpenter",
+   "desc": "Rebuild 1,500 boards.",
+   "event": "boards",
+   "target": 1500,
+   "scope": "total",
+   "xp": 4000,
+   "group": "career",
+   "reward": {
+    "kind": "title",
+    "id": "title_master_carpenter",
+    "name": "Master Carpenter"
+   }
+  },
+  {
+   "id": "c_doors_250",
+   "name": "Keyholder",
+   "desc": "Open 250 doors.",
+   "event": "doors",
+   "target": 250,
+   "scope": "total",
+   "xp": 3500,
+   "group": "career",
+   "reward": {
+    "kind": "emblem",
+    "id": "emblem_keyholder",
+    "name": "Brass Key"
+   }
+  },
+  {
+   "id": "c_crates_100",
+   "name": "Gambler's Ledger",
+   "desc": "Open the Requisition Crate 100 times.",
+   "event": "crate",
+   "target": 100,
+   "scope": "total",
+   "xp": 3500,
+   "group": "career",
+   "reward": {
+    "kind": "title",
+    "id": "title_gambler",
+    "name": "Gambler"
+   }
+  },
+  {
+   "id": "c_eggs_3",
+   "name": "Thread Puller",
+   "desc": "Finish 3 Easter eggs.",
+   "event": "egg_done",
+   "target": 3,
+   "scope": "total",
+   "xp": 5000,
+   "group": "career",
+   "reward": {
+    "kind": "title",
+    "id": "title_thread_puller",
+    "name": "Thread Puller"
+   }
+  }
+ ],
+ "sealed": [
+  {
+   "id": "s_barefoot",
+   "name": "Both Feet on the Ground",
+   "desc": "Reach round 5 without jumping once.",
+   "event": "round",
+   "target": 5,
+   "scope": "match",
+   "xp": 3000,
+   "filter": {
+    "no_jumps": true
+   },
+   "reward": {
+    "kind": "title",
+    "id": "title_barefoot",
+    "name": "Barefoot"
+   },
+   "hint": "Keep your feet on the ground."
+  },
+  {
+   "id": "s_penny",
+   "name": "Not a Penny",
+   "desc": "Reach round 6 without spending any Scrip.",
+   "event": "round",
+   "target": 6,
+   "scope": "match",
+   "xp": 4000,
+   "filter": {
+    "no_purchase": true
+   },
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_sealed_empty_purse",
+    "name": "Empty Purse"
+   },
+   "hint": "Not a coin spent."
+  },
+  {
+   "id": "s_stone_wall",
+   "name": "Stone Wall",
+   "desc": "Reach round 12 without going down.",
+   "event": "round",
+   "target": 12,
+   "scope": "match",
+   "xp": 4500,
+   "filter": {
+    "no_downs": true
+   },
+   "reward": {
+    "kind": "title",
+    "id": "title_stone_wall",
+    "name": "Stone Wall"
+   },
+   "hint": "Never touch the floor."
+  },
+  {
+   "id": "s_knife_70",
+   "name": "Sharpened",
+   "desc": "Get 70 knife kills in one match.",
+   "event": "kill",
+   "target": 70,
+   "scope": "match",
+   "xp": 3500,
+   "filter": {
+    "melee": true
+   },
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_sealed_whetstone",
+    "name": "Whetstone Wheel"
+   },
+   "hint": "Close work, all night."
+  },
+  {
+   "id": "s_trap_35",
+   "name": "Machinery Does It",
+   "desc": "Kill 35 zombies with traps in one match.",
+   "event": "kill",
+   "target": 35,
+   "scope": "match",
+   "xp": 3500,
+   "filter": {
+    "weapon_prefix": "trap_"
+   },
+   "reward": {
+    "kind": "title",
+    "id": "title_engineer_on_call",
+    "name": "Engineer on Call"
+   },
+   "hint": "Let the machinery do the work."
+  },
+  {
+   "id": "s_lifted",
+   "name": "Lifted Three Times",
+   "desc": "Be revived 3 times in one match.",
+   "event": "revived",
+   "target": 3,
+   "scope": "match",
+   "xp": 3000,
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_sealed_bandage",
+    "name": "Bandage Roll"
+   },
+   "hint": "Fall, and be lifted."
+  },
+  {
+   "id": "s_samaritan",
+   "name": "Good Samaritan",
+   "desc": "Revive 8 teammates in one match.",
+   "event": "revive",
+   "target": 8,
+   "scope": "match",
+   "xp": 4000,
+   "reward": {
+    "kind": "title",
+    "id": "title_samaritan",
+    "name": "Samaritan"
+   },
+   "hint": "Leave nobody behind."
+  },
+  {
+   "id": "s_seven",
+   "name": "Lucky Seven",
+   "desc": "Open the Requisition Crate 7 times in one match.",
+   "event": "crate",
+   "target": 7,
+   "scope": "match",
+   "xp": 3500,
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_sealed_seven_pips",
+    "name": "Seven Pips"
+   },
+   "hint": "Roll the dice, and keep rolling."
+  },
+  {
+   "id": "s_magpie",
+   "name": "Magpie's Share",
+   "desc": "Collect 12 power-ups in one match.",
+   "event": "powerup",
+   "target": 12,
+   "scope": "match",
+   "xp": 3500,
+   "reward": {
+    "kind": "title",
+    "id": "title_magpie",
+    "name": "Magpie"
+   },
+   "hint": "Pick up everything that glitters."
+  },
+  {
+   "id": "s_quiet_nights",
+   "name": "Three Quiet Nights",
+   "desc": "Clear 3 special rounds without taking damage in one match.",
+   "event": "special_clean",
+   "target": 3,
+   "scope": "match",
+   "xp": 4500,
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_sealed_hushed_lamp",
+    "name": "Hushed Lamp"
+   },
+   "hint": "Quiet on the hard nights."
+  },
+  {
+   "id": "s_century",
+   "name": "The Century",
+   "desc": "Get 100 headshot kills in one match.",
+   "event": "kill",
+   "target": 100,
+   "scope": "match",
+   "xp": 4000,
+   "filter": {
+    "headshot": true
+   },
+   "reward": {
+    "kind": "title",
+    "id": "title_century",
+    "name": "Century"
+   },
+   "hint": "Always the head."
+  },
+  {
+   "id": "s_marvels",
+   "name": "Only the Strange Guns",
+   "desc": "Get 60 wonder weapon kills in one match.",
+   "event": "kill",
+   "target": 60,
+   "scope": "match",
+   "xp": 4000,
+   "filter": {
+    "weapon_class": "wonder"
+   },
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_sealed_curio",
+    "name": "Curio Cabinet"
+   },
+   "hint": "Use only the strange guns."
+  },
+  {
+   "id": "s_full_rack",
+   "name": "Full Rack",
+   "desc": "Hold 6 tonics at once.",
+   "event": "perk",
+   "target": 1,
+   "scope": "total",
+   "xp": 4000,
+   "filter": {
+    "owned_min": 6
+   },
+   "reward": {
+    "kind": "title",
+    "id": "title_full_rack",
+    "name": "Full Rack"
+   },
+   "hint": "Thirsty."
+  },
+  {
+   "id": "s_archivist",
+   "name": "Read Everything",
+   "desc": "Find 40 pieces of intel.",
+   "event": "intel",
+   "target": 40,
+   "scope": "total",
+   "xp": 4000,
+   "reward": {
+    "kind": "title",
+    "id": "title_archivist",
+    "name": "Archivist"
+   },
+   "hint": "Read everything."
+  },
+  {
+   "id": "s_handy",
+   "name": "Handy Work",
+   "desc": "Finish 10 builds at the workbenches.",
+   "event": "build",
+   "target": 10,
+   "scope": "total",
+   "xp": 3500,
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_sealed_workbench",
+    "name": "Workbench Stain"
+   },
+   "hint": "Build everything you can."
+  },
+  {
+   "id": "s_toll",
+   "name": "Ring It Loud",
+   "desc": "Sound the great toll 25 times.",
+   "event": "great_toll",
+   "target": 25,
+   "scope": "total",
+   "xp": 3500,
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_sealed_bell_rope",
+    "name": "Bell Rope"
+   },
+   "hint": "Ring the bell, loudly."
+  },
+  {
+   "id": "s_egg_radio",
+   "name": "Dial Tone",
+   "desc": "Finish the radio's side route at the Inn.",
+   "event": "egg_done",
+   "target": 1,
+   "scope": "total",
+   "xp": 5000,
+   "filter": {
+    "quest": "map00_radio"
+   },
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_sealed_dial",
+    "name": "Brass Dial"
+   },
+   "hint": "Listen, at the Inn."
+  },
+  {
+   "id": "s_egg_song",
+   "name": "A Song for the Dead",
+   "desc": "Finish the song on Kaltenbrunn.",
+   "event": "egg_done",
+   "target": 1,
+   "scope": "total",
+   "xp": 5000,
+   "filter": {
+    "quest": "map01_song"
+   },
+   "reward": {
+    "kind": "title",
+    "id": "title_cylinder_keeper",
+    "name": "Cylinder Keeper"
+   },
+   "hint": "Somebody wants a song played."
+  },
+  {
+   "id": "s_egg_tag",
+   "name": "A Name Left Behind",
+   "desc": "Finish Wren's tag side route on Kaltenbrunn.",
+   "event": "egg_done",
+   "target": 1,
+   "scope": "total",
+   "xp": 5000,
+   "filter": {
+    "quest": "map01_wren_tag"
+   },
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_sealed_tag",
+    "name": "Dented Tag"
+   },
+   "hint": "Someone left a name behind."
+  },
+  {
+   "id": "s_egg_requiem",
+   "name": "The Bells Are for Something",
+   "desc": "Finish the Requiem on Kaltenbrunn.",
+   "event": "egg_done",
+   "target": 1,
+   "scope": "total",
+   "xp": 5000,
+   "filter": {
+    "quest": "map01_requiem"
+   },
+   "reward": {
+    "kind": "title",
+    "id": "title_bellwright",
+    "name": "Bellwright"
+   },
+   "hint": "The bells are not only for show."
+  },
+  {
+   "id": "s_egg_harbour",
+   "name": "The Last Ride",
+   "desc": "Finish the Last Ride at Totenhafen.",
+   "event": "egg_done",
+   "target": 1,
+   "scope": "total",
+   "xp": 5000,
+   "filter": {
+    "quest": "map02_letzte_fahrt"
+   },
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_sealed_last_ride",
+    "name": "Last Ride Ticket"
+   },
+   "hint": "Take the last ride."
+  },
+  {
+   "id": "s_egg_models",
+   "name": "Small Models",
+   "desc": "Finish the models side route at Werk Thalbach.",
+   "event": "egg_done",
+   "target": 1,
+   "scope": "total",
+   "xp": 5000,
+   "filter": {
+    "quest": "map04a_jette"
+   },
+   "reward": {
+    "kind": "title",
+    "id": "title_modeller",
+    "name": "Modeller"
+   },
+   "hint": "Count the little aircraft."
+  },
+  {
+   "id": "s_egg_crew",
+   "name": "Crew List",
+   "desc": "Finish the crew tags side route aboard the Kranich.",
+   "event": "egg_done",
+   "target": 1,
+   "scope": "total",
+   "xp": 5000,
+   "filter": {
+    "quest": "map04b_crew_tags"
+   },
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_sealed_crew_list",
+    "name": "Crew Roster"
+   },
+   "hint": "Who was on board?"
+  },
+  {
+   "id": "s_egg_cage",
+   "name": "The Rule in the Cage",
+   "desc": "Finish the cage side route at Groomlake.",
+   "event": "egg_done",
+   "target": 1,
+   "scope": "total",
+   "xp": 5000,
+   "filter": {
+    "quest": "map04c_cage"
+   },
+   "reward": {
+    "kind": "title",
+    "id": "title_rule_reader",
+    "name": "Rule Reader"
+   },
+   "hint": "Read the rule on the wall."
+  },
+  {
+   "id": "s_egg_rim",
+   "name": "The Rim",
+   "desc": "Finish the rim side route at Mondlicht.",
+   "event": "egg_done",
+   "target": 1,
+   "scope": "total",
+   "xp": 5000,
+   "filter": {
+    "quest": "map04d_smile"
+   },
+   "reward": {
+    "kind": "calling_card",
+    "id": "card_sealed_rim",
+    "name": "Rimlight"
+   },
+   "hint": "Walk to the rim."
+  },
+  {
+   "id": "s_egg_notice",
+   "name": "Notice of Termination",
+   "desc": "Finish the main egg of the Fernflug.",
+   "event": "egg_done",
+   "target": 1,
+   "scope": "total",
+   "xp": 5000,
+   "filter": {
+    "quest": "map04_kuendigung"
+   },
+   "reward": {
+    "kind": "title",
+    "id": "title_plan_breaker",
+    "name": "Plan Breaker"
+   },
+   "hint": "Cancel the plan."
+  }
+ ]
+}

@@ -11,13 +11,14 @@ extends RefCounted
 ##   chalk.json       chalk   (7)
 ##   gestures.json    gesture   (7)
 ##   quick_chat.json  quick_chat   (7)
+##   challenge_rewards.json  calling_card, emblem, title, charm paid by challenges and Sealed Orders   (4)
 ## Each file: {"_doc": ..., "<kind>": [{"id": ..., "name": ..., "unlock": {...}?}, ...], "defaults": {kind: id}}.
 ## The pre-UPDATE 22 ids (progression.json unlocks, Commendation emblems, challenge cards, kill camos, Nachtglas) are
 ## folded in, so every id an old profile has equipped stays valid. Static and cached: call reload() after editing a
 ## table at runtime (tests).
 
 const DIR: String = "res://data/gravelight/cosmetics/"
-const FILES: PackedStringArray = ["cards", "camos", "outfits", "charms", "stamps", "chalk", "gestures", "quick_chat"]
+const FILES: PackedStringArray = ["cards", "camos", "outfits", "charms", "stamps", "chalk", "gestures", "quick_chat", "challenge_rewards"]
 const KINDS: PackedStringArray = ["calling_card", "emblem", "title", "showcase", "camo", "outfit", "charm", "stamp",
 	"chalk", "gesture", "quick_chat"]
 const SURVIVORS: PackedStringArray = ["dutch", "peg", "deacon", "wren"]

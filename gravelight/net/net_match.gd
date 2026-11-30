@@ -875,6 +875,7 @@ func _send_state(delta_since: float) -> void:
 		"wl": WeaponLocker.to_net(),   # T-263: the arms locker's contents (pid -> one weapon entry)
 		"co": coop.to_net(),
 		"ph": int(GameState.phase),
+		"sq": ProfileSave.squad_state(),   # UPDATE 22 (T-300): the Squad Order totals the host counts
 	}
 	_quest_force -= delta_since
 	var qh: int = hash([QuestManager._state, QuestManager.checkpoints])
@@ -1243,6 +1244,8 @@ func on_state(d: Dictionary) -> void:
 	if d.has("wl"):
 		WeaponLocker.from_net(d["wl"] as Dictionary)   # T-263
 	coop.from_net(d.get("co", {}))
+	if d.has("sq"):
+		ProfileSave.squad_apply(d["sq"])   # UPDATE 22 (T-300): every peer credits these at the match end
 	if d.has("q"):
 		QuestManager.apply_net_state(d["q"] as Dictionary)
 	Net.applying = false
