@@ -172,4 +172,25 @@ func _bus(bus_name: String, v: float) -> void:
 
 
 func _display_allowed() -> bool:
-	return DisplayServer.get_name() != "headless" and not ("--position" in OS.get_cmdline_args())
+	if DisplayServer.get_name() == "headless":
+		return false
+	if is_tool_run():
+		# (T-330: a tool's window is small, windowed and off the screen, whatever the saved window mode says)
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		DisplayServer.window_set_position(Vector2i(-4000, -4000))
+		return false
+	return true
+
+
+## Is this run a tool's (a capture, a clip, a bake, a rendered smoke), not the game? Godot 4.7 no longer lists
+## `--position` in OS.get_cmdline_args(), so the old test let every "off-screen" tool run take the owner's saved
+## borderless mode and fill the screen (UPDATE 23's captures did, until this). Now any of: `--position` where the
+## engine still reports it; the main scene is one of the tools (`tools_src/` in an argument); the user argument
+## `--offscreen`; the environment variable GL_OFFSCREEN.
+static func is_tool_run() -> bool:
+	if OS.get_environment("GL_OFFSCREEN") != "" or "--offscreen" in OS.get_cmdline_user_args():
+		return true
+	for a: String in OS.get_cmdline_args():
+		if a == "--position" or a.contains("tools_src/"):
+			return true
+	return false
