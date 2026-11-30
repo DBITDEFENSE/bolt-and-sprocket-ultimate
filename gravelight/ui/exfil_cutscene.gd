@@ -12,6 +12,8 @@ extends Node
 ## which loads the next map on everyone. Skipping is a vote: solo at once, co-op when every human has held [interact]
 ## (ExfilPoint.request_skip_local). With no `exfil` (a quest runner borrows the player, the Letzte Fahrt dive) a skip
 ## emits `skipped` for the runner and the end emits `ended`. Campaign.cutscene_speed > 1 fast-forwards it (tests).
+## UPDATE 22 section 2 (T-301): the last shot carries the end card: the squad's Player Cards (medium) stacked on the
+## right of the frame, fading in (ExfilEndCard). Not for a quest runner's card (no exfil).
 
 signal skipped
 signal ended
@@ -26,6 +28,7 @@ var _t: float = 0.0
 var _shot_i: int = -1
 var _done: bool = false
 var _perk_hud_offset: Vector2 = Vector2.ZERO
+var end_card: ExfilEndCard = null
 
 
 func _ready() -> void:
@@ -57,6 +60,8 @@ func _process(_delta: float) -> void:
 
 func _on_shot(i: int, shot: CinemaShot) -> void:
 	_shot_i = i
+	if exfil != null and _dir != null and i == _dir.shots.size() - 1 and end_card == null:
+		show_end_card()
 	var speed: float = maxf(0.01, Campaign.cutscene_speed)
 	var dur: float = shot.dur / speed
 	match str(shot.raw.get("fx", "")):
@@ -225,6 +230,14 @@ func _fx_moon(shot: CinemaShot) -> void:
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m)
 	m.global_position = shot.look_to + (shot.look_to - shot.from).normalized() * 30.0
+
+
+## T-301: the squad's cards over the last shot (also called by tests).
+func show_end_card() -> ExfilEndCard:
+	end_card = ExfilEndCard.new()
+	end_card.pids = ExfilEndCard.squad_pids()
+	add_child(end_card)
+	return end_card
 
 
 ## The skip prompt's co-op tally (ExfilPoint calls it when the votes change).

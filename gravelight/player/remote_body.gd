@@ -296,7 +296,7 @@ func _build_body(headgear: String) -> void:
 	_flash_light.visible = false   # T-237: a dark light is still a light to the renderer: shown only while it flashes
 	add_child(_flash_light)
 	_tag = Label3D.new()
-	_tag.text = Net.display_name(pid)
+	_tag.text = Net.label_name(pid)
 	_tag.modulate = Net.player_color(pid)
 	_tag.outline_size = 8
 	_tag.font_size = 40

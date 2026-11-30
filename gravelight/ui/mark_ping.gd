@@ -67,6 +67,11 @@ func can_ping() -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# (T-332: in the Ho 229's cockpit the pad's D-pad up is the flaps; the mouse's ping still works from the air)
+	if event is InputEventJoypadButton and marks != null and marks.state != null:
+		var pb: Node3D = marks.state.local_body()
+		if pb is Player and (pb as Player).carry is JetFlight:
+			return
 	if event.is_action_pressed(action, false, true) and can_ping():
 		ping()
 		get_viewport().set_input_as_handled()
@@ -210,7 +215,7 @@ func _report(res: Dictionary, what: String) -> void:
 		var pid: int = int(res.get("pid", -1))
 		var who: String = ""
 		if pid > 0:
-			who = "  ·  " + ("Jakub" if pid == 9 else Net.display_name(pid))
+			who = "  ·  " + ("Jakub" if pid == 9 else Net.label_name(pid))
 			var st: String = marks.status_of(pid)
 			if st != "":
 				who += ": " + st

@@ -1313,13 +1313,17 @@ static func key(action: StringName, pad: bool) -> String:
 
 
 static func howto_text(pad: bool) -> String:
+	# (T-332: the keys of the new controls. Mouse-aim is the default on mouse and keys.)
 	if pad:
-		return "Ho 229: [%s] throttle up, [%s] throttle down. Left stick: pull back to climb, sideways to roll. [%s] cannon, [%s] bomb, [%s] yaw. Land slow and level on the strip to refuel. Hold [%s] to bail out. [%s] cockpit view." % [
+		return "Ho 229: [%s] throttle up, [%s] down. Left stick: back to climb, sideways to roll; right stick looks round. [%s] cannon, [%s] bomb, [%s] yaw. [%s] gear, [%s] flaps, hold [%s] airbrake. Land from the east, gear and flaps down, slow. Hold [%s] to bail out. [%s] cockpit view." % [
 			key(&"jet_throttle_up", true), key(&"jet_throttle_down", true), key(&"fire", true), key(&"jet_bomb", true),
-			key(&"jet_yaw_left", true) + "/" + key(&"jet_yaw_right", true), key(&"jet_bail", true), key(&"jet_camera", true)]
-	return "Ho 229: [%s] throttle up, [%s] throttle down (or the wheel). [S] / mouse up climbs, [A] [D] / mouse roll. [%s] cannon, [%s] bomb, [%s] [%s] yaw. Land slow and level on the strip to refuel. Hold [%s] to bail out. [%s] cockpit view." % [
-		key(&"jet_throttle_up", false), key(&"jet_throttle_down", false), key(&"fire", false), key(&"jet_bomb", false),
-		key(&"jet_yaw_left", false), key(&"jet_yaw_right", false), key(&"jet_bail", false), key(&"jet_camera", false)]
+			key(&"jet_yaw_left", true) + "/" + key(&"jet_yaw_right", true), key(&"jet_gear", true), key(&"jet_flaps", true),
+			key(&"jet_airbrake", true), key(&"jet_bail", true), key(&"jet_camera", true)]
+	var mouse: String = "Move the mouse to where you want to go: the jet follows the circle." if str(GLSettings.values.get("jet_controls", "mouse_aim")) == "mouse_aim" else "The mouse is the stick; [S] climbs, [A] [D] roll."
+	return "Ho 229: [%s] throttle up, [%s] down (or the wheel). %s [%s] cannon, [%s] bomb, [%s] [%s] yaw, hold [%s] to look round. [%s] gear, [%s] flaps, hold [%s] airbrake. Land from the east, gear and flaps down, slow. Hold [%s] to bail out. [%s] cockpit view." % [
+		key(&"jet_throttle_up", false), key(&"jet_throttle_down", false), mouse, key(&"fire", false), key(&"jet_bomb", false),
+		key(&"jet_yaw_left", false), key(&"jet_yaw_right", false), key(&"jet_free_look", false), key(&"jet_gear", false),
+		key(&"jet_flaps", false), key(&"jet_airbrake", false), key(&"jet_bail", false), key(&"jet_camera", false)]
 
 
 func _exit_tree() -> void:

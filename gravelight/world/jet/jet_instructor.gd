@@ -39,6 +39,20 @@ static func fly_to(s: JetRules.State, aim_in: Vector3, c: FlightModel.Cfg, ic: D
 		var fl: Dictionary = floor_aim(s, aim, agl, n_cap, c, ic)
 		aim = fl["aim"]
 		floored = bool(fl["floored"])
+	# ---- the speed: it will not hang the airframe on its nose. Under 1.3 x the stall speed the aim's climb is taken
+	# away, down to a shallow descent at 1.05 x, so the speed comes back before the wing lets go
+	var vs: float = FlightModel.stall_speed(s.flap_pos, c)
+	var slow_k: float = clampf((v / vs - float(ic.get("slow_low", 1.05))) / maxf(0.01, float(ic.get("slow_high", 1.3)) - float(ic.get("slow_low", 1.05))), 0.0, 1.0)
+	var slowed: bool = false
+	if s.gear_pos >= 0.5:
+		slow_k = 1.0          # (the gear down: a take-off or a landing, the pilot's to fly slow)
+	if slow_k < 1.0:
+		var top: float = lerpf(deg_to_rad(float(ic.get("slow_pitch_deg", -10.0))), deg_to_rad(40.0), slow_k)
+		if asin(clampf(aim.y, -1.0, 1.0)) > top:
+			var af: Vector3 = Vector3(aim.x, 0.0, aim.z)
+			af = af.normalized() if af.length() > 0.01 else Vector3(nose.x, 0.0, nose.z).normalized()
+			aim = (af * cos(top) + Vector3.UP * sin(top)).normalized()
+			slowed = true
 	# ---- the lift wanted: the turn toward the aim, and gravity
 	var e: Vector3 = aim - nose * aim.dot(nose)
 	var ang: float = nose.angle_to(aim)
@@ -77,6 +91,9 @@ static func fly_to(s: JetRules.State, aim_in: Vector3, c: FlightModel.Cfg, ic: D
 		n_cmd = clampf(n_axis, n_min, n_cap)
 	# ---- the stick
 	var a_need: float = minf(FlightModel.alpha_for_g(n_cmd, v, s.flap_pos, lm, c), crit - margin)
+	if slow_k < 1.0:
+		# too slow to carry it: unload (a small angle of attack lets the nose fall to the flight path and the speed build)
+		a_need = minf(a_need, lerpf(float(ic.get("slow_alpha_deg", 4.0)), crit - margin, slow_k * slow_k))
 	var pitch: float = FlightModel.stick_for_alpha(a_need, s, c)
 	var p_max: float = maxf(0.05, FlightModel.roll_rate_max(v, c))
 	var roll: float = clampf((float(ic.get("roll_gain", 4.0)) * roll_err - float(ic.get("roll_damp", 0.25)) * s.p) / p_max, -1.0, 1.0)
@@ -89,7 +106,7 @@ static func fly_to(s: JetRules.State, aim_in: Vector3, c: FlightModel.Cfg, ic: D
 	var fine: float = (1.0 - smoothstep(deg_to_rad(3.0), deg_to_rad(8.0), absf(th_s))) * (1.0 - smoothstep(deg_to_rad(8.0), deg_to_rad(16.0), ang))
 	var slip_want: float = clampf(-th_s * float(ic.get("yaw_gain", 0.8)), -slip_ref * 0.8, slip_ref * 0.8) * fine
 	var yaw: float = clampf(-slip_want / slip_ref + float(ic.get("slip_gain", 1.2)) * (slip - slip_want) / slip_ref, -1.0, 1.0)
-	return {"pitch": pitch, "roll": roll, "yaw": yaw, "floor": floored, "n": n_cmd, "aim": aim}
+	return {"pitch": pitch, "roll": roll, "yaw": yaw, "floor": floored, "slow": slowed, "n": n_cmd, "aim": aim}
 
 
 ## The aim the ground allows: `aim` itself with room below; lifted to the steepest descent that can still be pulled out
@@ -98,19 +115,21 @@ static func floor_aim(s: JetRules.State, aim: Vector3, agl: float, n_cap: float,
 	var v: float = maxf(1.0, s.vel.length())
 	var floor_m: float = float(ic.get("floor_m", 25.0))
 	var room: float = agl - floor_m
-	var pull: float = c.g * maxf(0.6, n_cap - 1.0) / float(ic.get("floor_caution", 1.4))     # the pull-out's acceleration, with a margin
+	var pull: float = c.g * maxf(0.6, n_cap - 1.0) / float(ic.get("floor_caution", 1.9))     # the pull-out's acceleration, with a margin
 	var sink: float = maxf(0.0, -s.vel.y)
 	var gamma: float = asin(clampf(sink / v, 0.0, 1.0))
 	# the height a pull-out from this descent takes: the arc, plus the time to roll the wings level and load up
-	var react: float = float(ic.get("floor_react_s", 0.7)) + absf(JetRules.bank_angle(s.basis)) / maxf(0.4, FlightModel.roll_rate_max(v, c))
-	var need: float = v * v * (1.0 - cos(gamma)) / pull + sink * react
+	var react: float = float(ic.get("floor_react_s", 0.6)) + absf(JetRules.bank_angle(s.basis)) / maxf(0.4, FlightModel.roll_rate_max(v, c))
+	# (the airframe follows a shrinking aim a few degrees behind it: floor_lag_deg is that lag, taken off what is allowed)
+	var lag: float = minf(deg_to_rad(float(ic.get("floor_lag_deg", 10.0))), gamma * float(ic.get("floor_lag_share", 0.3)))
+	var need: float = v * v * (1.0 - cos(minf(gamma + lag, PI * 0.5))) / pull + sink * react
 	var flat: Vector3 = Vector3(s.vel.x, 0.0, s.vel.z)
 	flat = flat.normalized() if flat.length() > 1.0 else Vector3(-s.basis.z.x, 0.0, -s.basis.z.z).normalized()
 	if room < need:
 		return {"aim": (flat + Vector3.UP * 0.3).normalized(), "floored": true}
 	# the steepest descent the room allows
 	var cosg: float = clampf(1.0 - (room - sink * react) * pull / (v * v), -1.0, 1.0)
-	var max_down: float = sin(acos(cosg))
+	var max_down: float = sin(maxf(0.0, acos(cosg) - lag))
 	if aim.y < -max_down:
 		var af: Vector3 = Vector3(aim.x, 0.0, aim.z)
 		af = af.normalized() if af.length() > 0.01 else flat

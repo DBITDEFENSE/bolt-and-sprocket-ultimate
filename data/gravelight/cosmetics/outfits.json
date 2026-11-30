@@ -1,0 +1,4 @@
+{
+  "_doc": "UPDATE 22 section 5: survivor outfits. A row: id (outfit_<survivor>_<name>), survivor, name, kind colourway|kit, unlock, look (part key -> colour/roughness/wear) or kit (a make_kits.py kit id). 'default' is every survivor's own kit and needs no row.",
+  "outfit": []
+}

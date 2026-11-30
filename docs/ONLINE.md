@@ -64,6 +64,40 @@ so it costs nothing per match and adds no lag. The schema is `supabase/migration
 - The host runs the match (host-authoritative, like the LAN game): clients send their inputs and hits, the host checks
   them (hit validation, D-066).
 
+## What your squad sees, and what's trusted
+(UPDATE 22, DECISIONS T-297 / T-298; the full field list is in `docs/gravelight/MULTIPLAYER_PROGRESSION.md` section 5.)
+
+**What your squad sees.** When you join a lobby, your game sends the host one small "identity" with your **Player
+Card** (calling card, emblem, title, squad tag, showcase, favourite survivor), your **rank, prestige and Veteran
+Level**, the **outfit** you picked for each survivor, the **camo, charm and kill stamp** on each weapon, your
+**gestures, chalk mark and quick-chat lines**. The host passes it on to everyone with the player list, so their
+lobby, Scoreboard and teammate models show your look. It goes out again whenever you change something in the lobby,
+and it stays with your slot if you drop and rejoin. Your **display name** travels with the join, as before.
+
+**What's trusted, and why that's fine.** Your cosmetics and your rank come from **your own profile on your own PC**,
+and the other games believe them. There is no server that could check what you really earned, so a tampered game
+could show a card, a camo or a rank it never earned. Among friends that's harmless: **none of it changes a match**.
+No outfit, camo, charm, title or rank makes anyone stronger, faster or richer.
+
+**Anything with a gameplay effect is still checked by the host**, exactly as before UPDATE 22: your Loadout (the
+host checks every sidearm and Field Habit against the unlock rules, `Muster.sanitize_kits`), Scrip and purchases,
+damage and hits (hit validation), downs and revives, perks, doors and the Easter eggs. The identity never reaches any
+of those.
+
+**What the host does to every identity it receives** (`PlayerIdentity.sanitize`, run on the host before it shares
+anything):
+- **Ids only.** Every card, emblem, title, outfit, camo, charm, stamp, gesture, chalk mark and quick-chat line must be
+  an id from the game's own tables (`data/gravelight/cosmetics/`); anything unknown becomes that slot's default. An
+  outfit must belong to the survivor it is on. Unknown weapons are dropped; at most 48 weapon entries.
+- **Numbers are clamped**: rank 1-60, prestige 0-10, Veteran Level 0-1000, kill tallies 0-999,999.
+- **The only free text is your squad tag and your name.** The tag is at most 4 characters, A-Z and 0-9 only; the name
+  at most 24 printable characters. Both go through a word filter (`data/gravelight/cosmetics/name_filter.json`, which
+  also catches common letter-for-number spellings): a filtered tag becomes no tag, a filtered name becomes "Player".
+  Quick chat sends line ids, never typed text, so there is no chat to abuse.
+- **A size cap**: an identity over 4 KB is thrown away and the host keeps the last good one (or the default).
+
+Your profile itself never leaves your PC except when you export it yourself (Settings > Profile > Export).
+
 ## TURN (optional) and how to add one
 Most home connections can connect directly using the free public **STUN** servers already configured (they only tell a
 computer its own public address). Some networks (strict company / school / mobile-carrier networks, "symmetric NAT")
@@ -109,8 +143,10 @@ withdrawals move Scrip through the host).
 - Local testing without the internet: start the game with `--mock-online-serve=28500` on one instance (it hosts a
   local lobby table + relay) and `--mock-online=28500` on the others; or set `"backend": "mock"` in online.json.
 - Tests: `gravelight/tests/unit/test_online.gd`, `test_coop.gd`; smokes `smoke_webrtc` (two headless instances over
-  WebRTC + the mock relay: lobby, 2 rounds with a bot, drop + rejoin, host leaves) and `smoke_lobby` (the lobby state
-  machine on the mock backend).
+  WebRTC + the mock relay: lobby, identity exchange both ways with a lobby update, 2 rounds with a bot, drop + rejoin
+  with the identity kept, host leaves) and `smoke_lobby` (the lobby state machine on the mock backend).
+- The identity path is the same on the desktop and in the browser: both transports hand Net a MultiplayerPeer, and the
+  client's `_on_connected` sends the hello, the kits and the identity over it (UPDATE 22, T-298).
 
 ## The browser build: what to expect
 

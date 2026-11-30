@@ -1,11 +1,11 @@
 class_name MenuSettings
 extends MenuScreen
-## Settings with tabs: Gameplay, Controls (keyboard + controller remap), Audio, Video, Accessibility.
+## Settings with tabs: Gameplay, Controls (keyboard + controller remap), Audio, Video, Accessibility, Profile.
 ## LB/RB (or Q/E) switch tabs. Everything saves immediately.
 ## T-218: the tab bar sits above the scroll (MenuScreen.header) and marks the open tab; every tab is grouped under
 ## section headings; sliders print their value; the help lines are readable (MenuKit.section / help / row).
 
-const TABS: PackedStringArray = ["Gameplay", "Controls", "Audio", "Video", "Accessibility"]
+const TABS: PackedStringArray = ["Gameplay", "Controls", "Audio", "Video", "Accessibility", "Profile"]
 const SUBTITLE_SIZES: PackedStringArray = ["normal", "large", "largest"]   # T-218
 const SUBTITLE_BACKS: PackedStringArray = ["off", "light", "dark"]
 const ACTION_NAMES: Dictionary = {
@@ -33,6 +33,11 @@ var _waiting_pad: bool = false
 var _wait_label: Label
 var _tab_bar: HBoxContainer
 var _tab_buttons: Array[Button] = []
+## UPDATE 22 (T-298) Profile tab: the import path field, the checked file waiting for a confirm, the status line.
+var _import_field: LineEdit
+var _import_path: String = ""
+var _import_pending: Dictionary = {}
+var _profile_status: String = ""
 
 
 func _init() -> void:
@@ -93,6 +98,7 @@ func build() -> void:
 		2: _audio()
 		3: _video()
 		4: _access()
+		5: _profile()
 
 
 func _set_tab(i: int) -> void:
@@ -466,6 +472,118 @@ func _access() -> void:
 	content.add_child(MenuKit.section("Motion"))   # T-267
 	content.add_child(MenuKit.switch_row("Reduce motion", bool(GLSettings.values.get("reduce_motion", false)), _setter("reduce_motion")))
 	content.add_child(MenuKit.help("Menus fade instead of sliding, lists appear at once, and the 3D previews of your pistol and character stand still. It does not change anything in a match."))
+
+
+# ================================================================== Profile (UPDATE 22, T-298)
+
+## Settings > Profile: what happened at load (a damaged file and the backup used), Export (one file to
+## user://exports/, its path shown), Import (a path, or the newest export in one click; checked, summarized, and
+## confirmed in-game before anything is overwritten; the current profile is kept first).
+func _profile() -> void:
+	content.add_child(MenuKit.section("Your profile"))
+	content.add_child(MenuKit.help("Saved at %s. The last %d good saves are kept next to it as backups (.bak1 to .bak%d); if the profile file is ever damaged, the game loads the newest backup that works." % [
+		ProjectSettings.globalize_path(ProfileSave.path), ProfileSave.BACKUPS, ProfileSave.BACKUPS]))
+	if ProfileSave.load_note != "":
+		var ln: Label = MenuKit.para(ProfileSave.load_note, 20, MenuKit.GOLD)
+		ln.name = "LoadNote"
+		content.add_child(ln)
+	content.add_child(MenuKit.section("Export"))
+	content.add_child(MenuKit.help("Writes your whole profile (rank, prestige, unlocks, stats, Loadout, cosmetics) to one file you can copy to another PC."))
+	var ex: Button = MenuKit.button("Export profile", _export_profile, 22, "ui_confirm")
+	ex.name = "ExportProfile"
+	content.add_child(ex)
+	content.add_child(MenuKit.section("Import"))
+	content.add_child(MenuKit.help("Type the path of a profile file (an export, or a copied gravelight_profile.json), or use the newest file in the exports folder. Nothing changes until you confirm."))
+	_import_field = LineEdit.new()
+	_import_field.name = "ImportPath"
+	_import_field.text = _import_path
+	_import_field.placeholder_text = ProjectSettings.globalize_path(ProfileSave.EXPORT_DIR) + "gravelight_profile_....json"
+	_import_field.add_theme_font_override("font", MenuKit.mono_font())
+	_import_field.add_theme_font_size_override("font_size", 18)
+	_import_field.custom_minimum_size = Vector2(480, 42)
+	_import_field.focus_mode = Control.FOCUS_ALL
+	_import_field.text_changed.connect(func(t: String) -> void: _import_path = t)
+	content.add_child(MenuKit.row("Profile file", _import_field, 220.0))
+	var newest: String = ProfileSave.newest_export()
+	var nb: Button = MenuKit.button("Use the newest export" + ("  (%s)" % newest.get_file() if newest != "" else "  (none yet)"), _use_newest_export, 20)
+	nb.name = "UseNewestExport"
+	nb.disabled = newest == ""
+	content.add_child(nb)
+	var chk: Button = MenuKit.button("Check this file", _check_import, 22)
+	chk.name = "CheckImport"
+	content.add_child(chk)
+	if not _import_pending.is_empty():
+		var sm: Dictionary = _import_pending.get("summary", {})
+		var exported: String = str(_import_pending.get("exported", ""))
+		content.add_child(MenuKit.section("Replace your profile?"))
+		content.add_child(MenuKit.para("This file holds rank %d, prestige %d, %d matches played, %d kills%s." % [int(sm.get("rank", 1)),
+			int(sm.get("prestige", 0)), int(sm.get("matches", 0)), int(sm.get("kills", 0)),
+			(" (exported %s)" % exported) if exported != "" else ""], 20))
+		content.add_child(MenuKit.para("Your current profile: rank %d, prestige %d, %d matches. It is saved first and kept as %s, so you can import it back." % [
+			ProfileSave.rank(), ProfileSave.prestige(), int((ProfileSave.profile.get("stats", {}) as Dictionary).get("matches", 0)),
+			(ProfileSave.path + ".pre_import").get_file()], 18, MenuKit.DIM))
+		var yes: Button = MenuKit.button("Replace my profile with this one", _confirm_import, 22, "ui_confirm")
+		yes.name = "ConfirmImport"
+		content.add_child(yes)
+		var no: Button = MenuKit.button("Cancel", _cancel_import, 20, "ui_back")
+		no.name = "CancelImport"
+		content.add_child(no)
+		focus_target = no   # a stray press of A never overwrites a profile
+	if _profile_status != "":
+		var st: Label = MenuKit.para(_profile_status, 20, MenuKit.GOLD)
+		st.name = "ProfileStatus"
+		content.add_child(st)
+
+
+func _export_profile() -> void:
+	var out: String = ProfileSave.export_profile()
+	_import_pending = {}
+	_profile_status = ("Exported to %s" % ProjectSettings.globalize_path(out)) if out != "" else "Couldn't write the export file."
+	rebuild(true)
+
+
+func _use_newest_export() -> void:
+	var newest: String = ProfileSave.newest_export()
+	if newest == "":
+		return
+	_import_path = ProjectSettings.globalize_path(newest)
+	_check_import()
+
+
+## Checks the typed file (ProfileSave.read_import) and, when it is good, shows the summary and the confirm buttons.
+func _check_import() -> void:
+	if GameState.phase != GameState.Phase.MENU or Net.in_match:
+		_import_pending = {}
+		_profile_status = "Import from the main menu: a match in progress would lose what it earned."
+		rebuild(true)
+		return
+	var r: Dictionary = ProfileSave.read_import(_import_path)
+	if bool(r.get("ok", false)):
+		_import_pending = r
+		_profile_status = ""
+	else:
+		_import_pending = {}
+		_profile_status = str(r.get("error", "That file can't be imported."))
+	rebuild(true)
+
+
+func _confirm_import() -> void:
+	if _import_pending.is_empty():
+		return
+	var ok: bool = ProfileSave.import_profile(_import_pending.get("profile", {}))
+	_import_pending = {}
+	if ok:
+		_profile_status = "Profile imported: rank %d, prestige %d. Your old one is kept as %s." % [ProfileSave.rank(), ProfileSave.prestige(),
+			(ProfileSave.path + ".pre_import").get_file()]
+	else:
+		_profile_status = "The import failed; your profile is unchanged."
+	rebuild()
+
+
+func _cancel_import() -> void:
+	_import_pending = {}
+	_profile_status = "Import cancelled; nothing changed."
+	rebuild()
 
 
 func _unhandled_input(event: InputEvent) -> void:

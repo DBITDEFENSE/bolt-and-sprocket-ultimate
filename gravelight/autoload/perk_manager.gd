@@ -82,6 +82,10 @@ var _knock_tick: float = 0.0
 var meta_gate_override: int = -1
 ## Co-op client: the host's unlocked tiers (perk -> highest unlocked tier), from the state snapshot.
 var host_unlocks: Dictionary = {}
+## T-320: host: each co-op client's own unlocked tiers (pid -> {perk: highest tier}), sent from the client's profile when
+## it starts holding Use on a tonic machine (PerkMachine.net_by_unlocks). A tier opens for a player when the host's
+## profile OR their own has it (before, a client's own mastery counted for nothing in co-op).
+var peer_unlocks: Dictionary = {}
 
 
 func _ready() -> void:
@@ -117,6 +121,7 @@ func reset_match() -> void:
 	_vo_said.clear()
 	_fx_cache.clear()
 	host_unlocks.clear()
+	peer_unlocks.clear()
 	solo_self_revives_left = int(GLData.table("perks").get("solo_self_revives", 3))
 	second_wind_gone = false
 
@@ -689,25 +694,54 @@ func add_mastery(perk_id: StringName, points: int) -> void:
 	ProfileSave.profile["perk_mastery"] = pm
 
 
-## Whether the profile has unlocked this tier (on a co-op client: the host's profile, from the snapshot).
-func tier_unlocked(perk_id: StringName, tier: int) -> bool:
+## Whether this tier is unlocked. `pid` (T-320) is the player who would brew it: in co-op a tier opens when the host's
+## profile has it (on a client: from the snapshot) OR that player's own profile does (on the host: from
+## peer_unlocks; on a client, its own profile for its own player). pid -1: this machine's own profile (and, on a
+## client, the host's).
+func tier_unlocked(perk_id: StringName, tier: int, pid: int = -1) -> bool:
 	if tier <= 1 or not meta_gate_on():
 		return true
-	if Net.is_client() and not host_unlocks.is_empty():
-		return int(host_unlocks.get(String(perk_id), 1)) >= tier
-	return mastery(perk_id) >= mastery_needed(tier)
+	var own: bool = mastery(perk_id) >= mastery_needed(tier)
+	if Net.is_client():
+		var mine: bool = pid < 0 or pid == Net.local_player_id()
+		if mine and own:
+			return true
+		if not host_unlocks.is_empty():
+			return int(host_unlocks.get(String(perk_id), 1)) >= tier
+		return own and mine
+	if own:
+		return true
+	if pid > 0 and peer_unlocks.has(pid):
+		return int((peer_unlocks[pid] as Dictionary).get(String(perk_id), 1)) >= tier
+	return false
 
 
-## perk -> the highest tier this (host) profile has unlocked: sent to co-op clients in the snapshot.
+## perk -> the highest tier this machine's own profile has unlocked (the host sends its own to co-op clients in the
+## snapshot; a client sends its own to the host, T-320).
 func unlocked_tiers() -> Dictionary:
 	var out: Dictionary = {}
 	for pk: Variant in GLData.table("perks")["perks"].keys():
 		var best: int = 1
-		for t: int in range(2, max_tier() + 1):
-			if tier_unlocked(StringName(pk), t):
-				best = t
+		if not meta_gate_on():
+			best = max_tier()
+		else:
+			for t: int in range(2, max_tier() + 1):
+				if mastery(StringName(pk)) >= mastery_needed(t):
+					best = t
 		out[String(pk)] = best
 	return out
+
+
+## T-320, host: a client's own unlocked tiers (only known tonics, tiers clamped to 1..max_tier).
+func set_peer_unlocks(pid: int, unlocks: Dictionary) -> void:
+	if not Net.is_authority() or pid <= 0:
+		return
+	var clean: Dictionary = {}
+	var known: Dictionary = GLData.table("perks").get("perks", {})
+	for k: Variant in unlocks.keys():
+		if known.has(str(k)):
+			clean[str(k)] = clampi(int(unlocks[k]), 1, max_tier())
+	peer_unlocks[pid] = clean
 
 
 func _mastery_pid(pid: int) -> bool:
@@ -750,7 +784,7 @@ func can_upgrade(player: int, perk_id: StringName) -> StringName:
 		return &"no_power"
 	if RoundManager.current_round < tier_min_round(t + 1):
 		return &"round"
-	if not tier_unlocked(perk_id, t + 1) and not GameState.is_bot(player):
+	if not tier_unlocked(perk_id, t + 1, player) and not GameState.is_bot(player):
 		return &"locked"   # T-121: a squad bot has no profile to earn mastery in, so the lock is the humans' only
 	return &"ok"
 
