@@ -21,6 +21,8 @@ var _shots: bool = true
 var _perf: bool = false
 var _preset: String = ""
 var _guard: bool = false
+var _extra: Array = []
+var _hide: PackedStringArray = []
 var _map: MapRoot
 var _p: Player
 var _f: JetFlight
@@ -49,6 +51,11 @@ func _ready() -> void:
 			GLSettings.values["graphics_preset"] = _preset
 			for k: Variant in (GLSettings.PRESETS.get(_preset, {}) as Dictionary).keys():
 				GLSettings.values[str(k)] = GLSettings.PRESETS[_preset][k]
+		elif a.begins_with("--point="):   # an extra route point: name,x,y,z,heading,pitch
+			var f: PackedStringArray = a.substr(8).split(",")
+			_extra.append({"name": f[0], "pos": [float(f[1]), float(f[2]), float(f[3])], "heading": float(f[4]), "pitch": float(f[5])})
+		elif a.begins_with("--hide="):   # debug: map-relative node paths to hide (a trailing /* hides the children)
+			_hide = a.substr(7).split(",", false)
 		elif a == "--guard=on":
 			_guard = true
 		elif a == "--profile=off":
@@ -131,6 +138,13 @@ func _run() -> void:
 	if _map.hud != null:
 		_map.hud.visible = false
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://" + _out) if not _out.is_absolute_path() else _out)
+	for hp: String in _hide:
+		var star: bool = hp.ends_with("/*")
+		var hn: Node = _map.get_node_or_null(NodePath(hp.trim_suffix("/*")))
+		if hn != null:
+			for c: Node in (hn.get_children() if star else [hn]):
+				if c is Node3D:
+					(c as Node3D).visible = false
 	var cfg: Dictionary = CensusMapCams.load_cams()
 	var perf_rows: Array = []
 	for h: float in _hours:
@@ -139,8 +153,8 @@ func _run() -> void:
 			dc.hold_hour(h)
 		await _secs(1.0)
 		var rows: Array = []
-		for sn: String in _sets:
-			var route: Array = ((cfg.get("sets", {}) as Dictionary).get(sn, {}) as Dictionary).get("route", [])
+		for sn: String in (["extra"] if not _extra.is_empty() else []) + Array(_sets):
+			var route: Array = _extra if sn == "extra" else ((cfg.get("sets", {}) as Dictionary).get(sn, {}) as Dictionary).get("route", [])
 			for pt: Dictionary in route:
 				var nm: String = str(pt["name"])
 				if not _only.is_empty() and not _only.has(nm):

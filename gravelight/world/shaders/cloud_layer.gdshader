@@ -10,8 +10,8 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
 
-uniform sampler2D cover_tex : filter_linear_mipmap, repeat_enable;
-uniform sampler2D detail_tex : filter_linear_mipmap, repeat_enable;
+uniform sampler2D cover_tex : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D detail_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float period_m = 2600.0;
 uniform float detail_period_m = 560.0;
 uniform vec2 offset = vec2(0.0);

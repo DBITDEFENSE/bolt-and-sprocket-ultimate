@@ -44,6 +44,7 @@ static func run(map: Node3D, cam: Camera3D, exclude: Array = []) -> Dictionary:
 	var fog_opaque: float = opaque_distance(env0) if env0 != null else INF   # past it the far plane cuts nothing that shows
 	var fv: FlightView = FlightView.of(map.get_tree())
 	r["profile"] = "flight" if fv != null and fv.active else "ground"
+	var mists: Array[Node] = FlightView.mist_cards(map.get_node_or_null("Landscape") as Landscape)
 	var skip: Dictionary = {}
 	for n: Variant in exclude:
 		if is_instance_valid(n):
@@ -99,7 +100,7 @@ static func run(map: Node3D, cam: Camera3D, exclude: Array = []) -> Dictionary:
 		if not _in_frustum(planes, box):
 			continue
 		var mi: MeshInstance3D = gi as MeshInstance3D
-		if mi != null and String(mi.name).begins_with("Mist") and _top(map, gi) == "Landscape":
+		if mi != null and mists.has(mi):
 			mist_view += 1
 			if eye.y > box.end.y + 3.0:
 				mist_between += 1

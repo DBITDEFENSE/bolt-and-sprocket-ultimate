@@ -179,7 +179,7 @@ void fragment() {
 	col += vec3(0.75, 0.78, 0.85) * spots * (0.25 + 0.75 * c);
 	// T-334: from the air (FlightView) the dome under the horizon is the flight fog's haze, not the cloud deck's
 	// band smeared below it: past the far country the land fades into exactly this colour
-	col = mix(col, haze_color, ground_haze * smoothstep(0.03, -0.05, dir.y));
+	col = mix(col, haze_color, ground_haze * smoothstep(0.05, -0.06, dir.y));
 	col += (hash(FRAGCOORD.xy + fract(TIME) * 61.0) - 0.5) * 0.0009;   // half a display bit: no banding in the near-black
 	ALBEDO = max(col, vec3(0.0)) * exposure;
 }

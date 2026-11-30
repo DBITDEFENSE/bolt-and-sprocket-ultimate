@@ -25,23 +25,100 @@ var fire_spots: Array[Vector3] = []   # roof tops in the burning town (FlightVie
 var build_ms: int = 0
 
 
-## Everything that costs time, as plain arrays and transforms (pure: no node, no server call), so FlightView can run
-## it on a worker thread after the map has loaded: {far, skirts, villages: surface arrays; cards: [sector arrays of
-## Transform3D]; fire_spots; ms}. Call LandscapeTerrain.prime() on the main thread first.
+## Everything that costs time, as plain arrays and transforms (no node, no server call): {far, skirts, villages:
+## surface arrays; cards: [sector arrays of Transform3D]; fire_spots; cloud_images; ms}. All at once (tests, a flight
+## that starts before the Builder is done).
 static func prepare(cfg: Dictionary = {}) -> Dictionary:
-	var t0: int = Time.get_ticks_msec()
-	var out: Dictionary = {}
-	var st: SurfaceTool = SurfaceTool.new()
-	st.create_from_arrays(LandscapeTerrain.far_mesh_arrays(), Mesh.PRIMITIVE_TRIANGLES)
-	st.generate_normals()
-	out["far"] = st.commit_to_arrays()
-	out["skirts"] = _skirt_arrays()
-	out["cards"] = _card_sectors(float(cfg.get("cards_max_r", 1500.0)))
-	var spots: Array[Vector3] = []
-	out["villages"] = _village_arrays(spots)
-	out["fire_spots"] = spots
-	out["ms"] = Time.get_ticks_msec() - t0
-	return out
+	var b: Builder = Builder.new(cfg)
+	b.step(1 << 62)
+	return b.data
+
+
+## The same work cut into small pieces so FlightView can do it a few milliseconds a frame after the map has loaded
+## (~0.7 s in all: no stall at the first take-off, no worker thread). step(budget_us) returns true when done; `data`
+## is then prepare()'s result.
+class Builder extends RefCounted:
+	var cfg: Dictionary = {}
+	var data: Dictionary = {}
+	var spent_us: int = 0
+	var _jobs: Array[Callable] = []
+	var _pos: PackedVector3Array = PackedVector3Array()
+	var _col: PackedColorArray = PackedColorArray()
+	var _nrm: PackedVector3Array = PackedVector3Array()
+	var _s: int = 0
+	var _n: int = 0
+	var _ring: int = 1
+	var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	var _cards: Array[Transform3D] = []
+	var _vst: SurfaceTool = SurfaceTool.new()
+	var _vrng: RandomNumberGenerator = RandomNumberGenerator.new()
+	var _vi: int = 0
+	var _spots: Array[Vector3] = []
+
+	func _init(c: Dictionary) -> void:
+		cfg = c
+		_pos.resize((LandscapeTerrain.FAR_RINGS + 1) * (LandscapeTerrain.FAR_SEGS + 1))
+		_col.resize(_pos.size())
+		_nrm.resize(_pos.size())
+		_rng.seed = 31
+		_vrng.seed = 1939
+		_vst.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_jobs = [_job_far, _job_normals, _job_skirts, _job_cards, _job_villages, _job_clouds]
+
+	func done() -> bool:
+		return _jobs.is_empty()
+
+	func step(budget_us: int) -> bool:
+		var t0: int = Time.get_ticks_usec()
+		while not _jobs.is_empty():
+			if bool(_jobs[0].call()):
+				_jobs.pop_front()
+			if Time.get_ticks_usec() - t0 >= budget_us:
+				break
+		spent_us += Time.get_ticks_usec() - t0
+		if _jobs.is_empty():
+			data["ms"] = spent_us / 1000
+		return _jobs.is_empty()
+
+	func _job_far() -> bool:   # one bearing column a call
+		LandscapeTerrain.far_column(_s, _pos, _col)
+		_s += 1
+		return _s > LandscapeTerrain.FAR_SEGS
+
+	func _job_normals() -> bool:   # 2,000 vertices a call
+		var to: int = mini(_n + 2000, _pos.size())
+		LandscapeTerrain.far_normals(_pos, _nrm, _n, to)
+		_n = to
+		if _n < _pos.size():
+			return false
+		data["far"] = LandscapeTerrain.far_arrays(_pos, _col, _nrm)
+		return true
+
+	func _job_skirts() -> bool:
+		data["skirts"] = FarCountry._skirt_arrays()
+		return true
+
+	func _job_cards() -> bool:   # one ring a call
+		if LandscapeTerrain.far_forest_ring(_ring, float(cfg.get("cards_max_r", 1500.0)), _rng, _cards):
+			_ring += 1
+			return false
+		data["cards"] = FarCountry._card_sectors(_cards)
+		return true
+
+	func _job_villages() -> bool:   # one village a call, then the burning town
+		if _vi < VILLAGES.size():
+			FarCountry._village(_vst, VILLAGES[_vi], _vrng, _spots)
+			_vi += 1
+			return false
+		FarCountry._town(_vst, _vrng, _spots)
+		_vst.generate_normals()
+		data["villages"] = _vst.commit_to_arrays()
+		data["fire_spots"] = _spots
+		return true
+
+	func _job_clouds() -> bool:
+		data["cloud_images"] = FlightClouds.make_images()
+		return true
 
 
 ## The far country's nodes under the Landscape `l` (hidden: FlightView shows it), from `prepared` (prepare()'s
@@ -61,8 +138,8 @@ static func build_for(l: Landscape, cfg: Dictionary = {}, prepared: Dictionary =
 	fc._mesh("Villages", data["villages"], l._far_mat("far_solid.gdshader"), false)
 	fc.fire_spots = data["fire_spots"]
 	fc.build_ms = Time.get_ticks_msec() - t0
-	print("[FarCountry] %d ms on the main thread (%d ms prepared%s), %d fire spots" % [fc.build_ms, int(data["ms"]),
-		"" if not prepared.is_empty() else " here", fc.fire_spots.size()])
+	print("[FarCountry] %d ms to make the nodes (%d ms of maths%s), %d fire spots" % [fc.build_ms, int(data.get("ms", 0)),
+		" spread over frames" if not prepared.is_empty() else " now", fc.fire_spots.size()])
 	return fc
 
 
@@ -109,8 +186,7 @@ static func _skirt_arrays() -> Array:
 	return st.commit_to_arrays()
 
 
-static func _card_sectors(max_r: float) -> Array:
-	var xfs: Array[Transform3D] = LandscapeTerrain.far_forest_transforms(31, max_r)
+static func _card_sectors(xfs: Array[Transform3D]) -> Array:
 	var sectors: int = 8
 	var by: Array = []
 	for s: int in sectors:
@@ -143,36 +219,31 @@ func _cards(by: Array, mat: Material) -> void:
 		add_child(mmi)
 
 
-## The hamlets and the burning town, merged into one mesh (the far solid material); `fire_spots` gets the roofs that
-## burn.
-static func _village_arrays(fire_spots: Array[Vector3]) -> Array:
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 1939
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for v: Array in VILLAGES:
-		var c: Vector3 = LandscapeTerrain.at_bearing(float(v[0]), float(v[1]))
-		for i: int in int(v[2]):
-			var a: float = rng.randf() * TAU
-			var rr: float = sqrt(rng.randf()) * (28.0 + float(v[2]) * 3.0)
-			var p: Vector3 = c + Vector3(cos(a), 0.0, sin(a)) * rr
-			if LandscapeTerrain.far_road_distance(p.x, p.z) < 7.0:
-				p += Vector3(cos(a), 0.0, sin(a)) * 9.0
-			_house(st, p, rng, true)
-		if bool(v[3]):
-			_church(st, c + Vector3(rng.randf_range(-8, 8), 0.0, rng.randf_range(-8, 8)), rng.randf() * TAU)
-		if bool(v[4]):
-			for k: int in 4:
-				fire_spots.append(c + Vector3(rng.randf_range(-30, 30), 0.0, rng.randf_range(-30, 30)))
-	# the burning town behind the eastern ridge: roofless shells, a few still standing
+## One hamlet (VILLAGES row `v`) into the merged mesh; a burning one adds fire spots.
+static func _village(st: SurfaceTool, v: Array, rng: RandomNumberGenerator, fire_spots: Array[Vector3]) -> void:
+	var c: Vector3 = LandscapeTerrain.at_bearing(float(v[0]), float(v[1]))
+	for i: int in int(v[2]):
+		var a: float = rng.randf() * TAU
+		var rr: float = sqrt(rng.randf()) * (28.0 + float(v[2]) * 3.0)
+		var p: Vector3 = c + Vector3(cos(a), 0.0, sin(a)) * rr
+		if LandscapeTerrain.far_road_distance(p.x, p.z) < 7.0:
+			p += Vector3(cos(a), 0.0, sin(a)) * 9.0
+		_house(st, p, rng, true)
+	if bool(v[3]):
+		_church(st, c + Vector3(rng.randf_range(-8, 8), 0.0, rng.randf_range(-8, 8)), rng.randf() * TAU)
+	if bool(v[4]):
+		for k: int in 4:
+			fire_spots.append(c + Vector3(rng.randf_range(-30, 30), 0.0, rng.randf_range(-30, 30)))
+
+
+## The burning town behind the eastern ridge: roofless shells, a few still standing; every other one burns.
+static func _town(st: SurfaceTool, rng: RandomNumberGenerator, fire_spots: Array[Vector3]) -> void:
 	for i2: int in TOWN_HOUSES:
 		var b: float = Landscape.TOWN_BEARING + rng.randf_range(-6.5, 6.5)
 		var p2: Vector3 = LandscapeTerrain.at_bearing(b, rng.randf_range(TOWN_R.x, TOWN_R.y))
 		var top: Vector3 = _house(st, p2, rng, rng.randf() < 0.3)
 		if i2 % 2 == 0:
 			fire_spots.append(top)
-	st.generate_normals()
-	return st.commit_to_arrays()
 
 
 ## One house (walls, and a gable roof when `roofed`) set into the ground at `p`. Returns the top of its walls' middle.

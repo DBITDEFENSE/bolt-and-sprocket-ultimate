@@ -569,29 +569,54 @@ static func prime() -> void:
 	_noises()
 
 
-## The far country as one ArrayMesh: the polar lattice, smooth normals (FarCountry builds it from far_mesh_arrays on
-## a worker thread).
+## The far country as one ArrayMesh: the polar lattice, smooth normals (FarCountry builds the same in steps).
 static func build_far_mesh() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.create_from_arrays(far_mesh_arrays(), Mesh.PRIMITIVE_TRIANGLES)
-	st.generate_normals()
-	return st.commit()
+	var m: ArrayMesh = ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, far_mesh_arrays())
+	return m
 
 
 ## The far country's lattice as surface arrays (vertices, vertex colours, indices; pure).
 static func far_mesh_arrays() -> Array:
-	var nr: int = FAR_RINGS + 1
-	var ns: int = FAR_SEGS + 1
 	var pos: PackedVector3Array = PackedVector3Array()
 	var col: PackedColorArray = PackedColorArray()
-	pos.resize(nr * ns)
-	col.resize(nr * ns)
-	for s: int in ns:
-		var d: Vector3 = dir_of(360.0 * float(s) / float(FAR_SEGS))
-		for k: int in nr:
-			var p: Vector3 = Vector3(CENTER.x, 0.0, CENTER.y) + d * far_ring_r(k)
-			pos[s * nr + k] = Vector3(p.x, far_height(p.x, p.z), p.z)
-			col[s * nr + k] = far_masks(p.x, p.z)
+	pos.resize((FAR_RINGS + 1) * (FAR_SEGS + 1))
+	col.resize(pos.size())
+	for s: int in FAR_SEGS + 1:
+		far_column(s, pos, col)
+	var nrm: PackedVector3Array = PackedVector3Array()
+	nrm.resize(pos.size())
+	far_normals(pos, nrm, 0, pos.size())
+	return far_arrays(pos, col, nrm)
+
+
+## One bearing column s (0..FAR_SEGS) of the far lattice into `pos` / `col` (sized (FAR_RINGS + 1) x (FAR_SEGS + 1)).
+static func far_column(s: int, pos: PackedVector3Array, col: PackedColorArray) -> void:
+	var nr: int = FAR_RINGS + 1
+	var d: Vector3 = dir_of(360.0 * float(s) / float(FAR_SEGS))
+	for k: int in nr:
+		var p: Vector3 = Vector3(CENTER.x, 0.0, CENTER.y) + d * far_ring_r(k)
+		pos[s * nr + k] = Vector3(p.x, far_height(p.x, p.z), p.z)
+		col[s * nr + k] = far_masks(p.x, p.z)
+
+
+## Smooth normals of the far lattice's vertices [from, to) from their neighbours (the seam column wraps).
+static func far_normals(pos: PackedVector3Array, nrm: PackedVector3Array, from: int, to: int) -> void:
+	var nr: int = FAR_RINGS + 1
+	for i: int in range(from, to):
+		var s: int = i / nr
+		var k: int = i % nr
+		var sp: int = s - 1 if s > 0 else FAR_SEGS - 1
+		var sn: int = s + 1 if s < FAR_SEGS else 1
+		var dk: Vector3 = pos[s * nr + mini(k + 1, nr - 1)] - pos[s * nr + maxi(k - 1, 0)]
+		var ds: Vector3 = pos[sn * nr + k] - pos[sp * nr + k]
+		var n: Vector3 = ds.cross(dk).normalized()
+		nrm[i] = n if n.y >= 0.0 else -n
+
+
+## The far lattice's surface arrays from its vertices, colours and normals (the indices made here).
+static func far_arrays(pos: PackedVector3Array, col: PackedColorArray, nrm: PackedVector3Array) -> Array:
+	var nr: int = FAR_RINGS + 1
 	var idx: PackedInt32Array = PackedInt32Array()
 	for s: int in FAR_SEGS:
 		for k: int in FAR_RINGS:
@@ -601,6 +626,7 @@ static func far_mesh_arrays() -> Array:
 	var arr: Array = []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = pos
+	arr[Mesh.ARRAY_NORMAL] = nrm
 	arr[Mesh.ARRAY_COLOR] = col
 	arr[Mesh.ARRAY_INDEX] = idx
 	return arr
@@ -612,21 +638,28 @@ static func far_forest_transforms(seed_v: int, max_r: float = 1500.0) -> Array[T
 	rng.seed = seed_v
 	var out: Array[Transform3D] = []
 	var k: int = 1
-	while k < FAR_RINGS and far_ring_r(k) < max_r:
-		var r: float = far_ring_r(k)
-		var step: float = clampf(r * 0.016, 7.0, 18.0)
-		var n: int = int(TAU * r / step)
-		for i: int in n:
-			var b: float = 360.0 * (float(i) + rng.randf_range(-0.4, 0.4)) / float(n)
-			var rr: float = r + rng.randf_range(-0.45, 0.45) * (far_ring_r(k + 1) - r)
-			var p: Vector3 = at_bearing(b, rr)
-			var w: float = far_masks(p.x, p.z).b
-			if w < 0.05 or rng.randf() > w * 0.85:
-				continue
-			var hgt: float = rng.randf_range(12.0, 19.0) * (1.0 + r / 1500.0)
-			out.append(Transform3D(Basis.from_scale(Vector3(hgt * 0.42, hgt, 1.0)), Vector3(p.x, far_surface(p.x, p.z) - 0.8, p.z)))
+	while far_forest_ring(k, max_r, rng, out):
 		k += 1
 	return out
+
+
+## The cards of far ring k into `out` (rng: the run's generator). False once past max_r (nothing added).
+static func far_forest_ring(k: int, max_r: float, rng: RandomNumberGenerator, out: Array[Transform3D]) -> bool:
+	if k >= FAR_RINGS or far_ring_r(k) >= max_r:
+		return false
+	var r: float = far_ring_r(k)
+	var step: float = clampf(r * 0.016, 7.0, 18.0)
+	var n: int = int(TAU * r / step)
+	for i: int in n:
+		var b: float = 360.0 * (float(i) + rng.randf_range(-0.4, 0.4)) / float(n)
+		var rr: float = r + rng.randf_range(-0.45, 0.45) * (far_ring_r(k + 1) - r)
+		var p: Vector3 = at_bearing(b, rr)
+		var w: float = far_masks(p.x, p.z).b
+		if w < 0.05 or rng.randf() > w * 0.85:
+			continue
+		var hgt: float = rng.randf_range(12.0, 19.0) * (1.0 + r / 1500.0)
+		out.append(Transform3D(Basis.from_scale(Vector3(hgt * 0.42, hgt, 1.0)), Vector3(p.x, far_surface(p.x, p.z) - 0.8, p.z)))
+	return true
 
 
 ## The highest drawn ground inside `r_max` metres of CENTER (a lattice of `step` metres; the note's number).

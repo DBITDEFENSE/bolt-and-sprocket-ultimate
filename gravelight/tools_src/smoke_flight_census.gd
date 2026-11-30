@@ -96,8 +96,8 @@ func _ground_state() -> Dictionary:
 	var land: Landscape = _map.get_node_or_null("Landscape") as Landscape
 	if land != null:
 		var mist: int = 0
-		for n2: Node in land.get_children():
-			if String(n2.name).begins_with("Mist") and (n2 as Node3D).visible:
+		for n2: Node in FlightView.mist_cards(land):
+			if (n2 as Node3D).visible:
 				mist += 1
 		s["mist_visible"] = mist
 		s["dome_haze"] = land.sky_mat.get_shader_parameter("ground_haze")

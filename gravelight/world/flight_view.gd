@@ -58,9 +58,7 @@ var _land: Landscape = null
 var _glow_lamps: Array = []         # [Light3D, base energy]
 var _glow_t: float = 0.0
 var _key: DirectionalLight3D = null
-var _task: int = -1
-var _prepared: Dictionary = {}
-var _cloud_images: Array = []
+var _builder: FarCountry.Builder = null
 
 
 static func config() -> Dictionary:
@@ -95,27 +93,25 @@ func _ready() -> void:
 	process_priority = 1100   # after DayCycle (1000): the flight's Environment copies what it wrote this frame
 	if map == null:
 		map = get_parent() as Node3D
-	# a map the jet flies over: the far country and the clouds' noise made on a worker thread once the map has loaded
-	# (~0.7 s of maths that would otherwise stall the first take-off)
+	# a map the jet flies over: the far country and the clouds' noise made a few milliseconds a frame once the map has
+	# loaded (~0.7 s of maths that would otherwise stall the first take-off)
 	if map != null and (GLData.table("jet").get("maps", []) as Array).has(String(GameState.map_id)):
 		get_tree().create_timer(float(cfg.get("prepare_after_s", 3.0))).timeout.connect(_start_prepare)
 
 
 func _start_prepare() -> void:
-	if not is_inside_tree() or _task >= 0 or far_country != null or map.get_node_or_null("Landscape") == null:
-		return
-	LandscapeTerrain.prime()
-	var fc_cfg: Dictionary = cfg.get("far_country", {})
-	_task = WorkerThreadPool.add_task(func() -> void:
-		_prepared = FarCountry.prepare(fc_cfg)
-		_cloud_images = FlightClouds.make_images(), true, "T-334 far country")
+	if is_inside_tree() and _builder == null and far_country == null and map.get_node_or_null("Landscape") != null:
+		_builder = FarCountry.Builder.new(cfg.get("far_country", {}))
 
 
-## The worker's results, waiting for it when it is still at work (only when a flight starts within seconds of load).
-func _take_prepared() -> void:
-	if _task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_task)
-		_task = -1
+## The far country's data, finished now if the Builder is not done (a flight within seconds of load), else made now.
+func _take_prepared() -> Dictionary:
+	if _builder == null:
+		return {}
+	_builder.step(1 << 62)
+	var d: Dictionary = _builder.data
+	_builder = null
+	return d
 
 
 func _process(delta: float) -> void:
@@ -128,12 +124,13 @@ func _process(delta: float) -> void:
 		enter_profile(c)
 	if active:
 		tick(delta)
+	elif _builder != null and not _builder.done():
+		_builder.step(int(float(cfg.get("prepare_budget_ms", 2.0)) * 1000.0))
 
 
 func _exit_tree() -> void:
 	if active:
 		exit_profile()
-	_take_prepared()   # (never leave the worker running past the map)
 
 
 func is_flight_camera(c: Camera3D) -> bool:
@@ -166,6 +163,7 @@ func enter_profile(c: Camera3D) -> void:
 		_enter_landscape()
 	_enter_glow()
 	tick(0.0)
+	print("[FlightView] flight profile on: %d cut-offs lifted, %d values held, %d lamp glow cards" % [lifted, _saved.size(), _glow_lamps.size()])
 
 
 func exit_profile() -> void:
@@ -184,6 +182,8 @@ func exit_profile() -> void:
 	for n: Variant in [far_country, clouds, glow]:
 		if n != null and is_instance_valid(n):
 			(n as Node3D).visible = false
+	if _land != null and is_instance_valid(_land):
+		_land.set("_last_fog", Color(-1, -1, -1))   # the Landscape writes its haze colours again on its next sync
 	active = false
 	cam = null
 	in_cloud = 0.0
@@ -318,18 +318,21 @@ func fog_depth(cloud: float) -> Vector3:
 
 
 func _enter_landscape() -> void:
-	for n: Node in _land.get_children():
-		if n is MeshInstance3D and String(n.name).begins_with("Mist"):
-			_put(n, &"visible", false)
+	for n: Node in mist_cards(_land):
+		_put(n, &"visible", false)
 	if _land.sky_mat != null:
 		_param(_land.sky_mat, &"ground_haze", 1.0)
-	_take_prepared()
+	# the near ring (the slab's snow, built-in fog) and the mid ring (procedural snow, the far fog) meet at 140 m in a
+	# ring that the ground never sees; from the air the mid ring takes the near ring's material, so there is none
+	var terrain: MeshInstance3D = _land.get_node_or_null("Terrain") as MeshInstance3D
+	if terrain != null and terrain.mesh != null and terrain.mesh.get_surface_count() > 1 and bool(cfg.get("one_terrain_material", true)):
+		_put(terrain, &"surface_material_override/1", terrain.mesh.surface_get_material(0))
+	var prepared: Dictionary = _take_prepared() if far_country == null else {}
 	if far_country == null:
-		far_country = FarCountry.build_for(_land, cfg.get("far_country", {}), _prepared)
-		_prepared = {}
+		far_country = FarCountry.build_for(_land, cfg.get("far_country", {}), prepared)
 	far_country.visible = true
 	if clouds == null:
-		clouds = FlightClouds.build(map, cfg.get("clouds", {}), GLSettings.is_compat(), _cloud_images)
+		clouds = FlightClouds.build(map, cfg.get("clouds", {}), GLSettings.is_compat(), prepared.get("cloud_images", []))
 	clouds.visible = true
 	# the burning town's fires on its roofs (from the ground they peek over the ridge's crest)
 	var spots: Array[Vector3] = far_country.fire_spots
@@ -444,17 +447,28 @@ func tick(delta: float) -> void:
 		_key = map.find_child("Moon", false, false) as DirectionalLight3D
 	if _key != null and is_instance_valid(_key):
 		key = _key.light_color * _key.light_energy * (1.0 if _key.visible else 0.0)
+	# the haze: in flight the land fades into the sky dome's own horizon colour (aerial perspective), so the far
+	# country meets the sky without an edge; the dome's under-horizon half, the far shaders and the clouds take it too
+	if _land != null and _land.sky_mat != null and _land.sky_mat.get_shader_parameter("horizon") is Vector3:
+		var hv: Vector3 = _land.sky_mat.get_shader_parameter("horizon")
+		fog_col = Color(hv.x, hv.y, hv.z)
 	var cloud_col: Color = amb * 0.95 + key * 0.75
 	if flight_env != null:
 		_flight_fog(flight_env, in_cloud)
-		flight_env.fog_light_color = (_world_env.fog_light_color if _world_env != null else fog_col).lerp(cloud_col, in_cloud)
-		flight_env.fog_light_energy = lerpf(_world_env.fog_light_energy if _world_env != null else 1.0, 1.0, in_cloud)
+		flight_env.fog_light_color = fog_col.lerp(cloud_col, in_cloud)
+		flight_env.fog_light_energy = 1.0
 	if clouds != null and clouds.visible:
 		clouds.tick(delta, p, key, amb, fog_col, fd)
 	if _land != null:
+		var fogv: Vector3 = Vector3(fog_col.r, fog_col.g, fog_col.b)
+		var rid: Dictionary = cfg.get("ridges", {})
 		for m: ShaderMaterial in _land.far_mats:
 			_param(m, &"depth_mix", 1.0)
 			_param(m, &"depth_fog", fd)
+			_param(m, &"fog_color", fogv)
+			if m.get_shader_parameter("ridge") != null and float(m.get_shader_parameter("ridge")) > 0.5:
+				_param(m, &"wood_mul", float(rid.get("wood_mul", 0.35)))
+				_param(m, &"snow_bias", float(rid.get("snow_bias", 0.3)))
 		if _land.sky_mat != null:
 			var c: Dictionary = cfg.get("clouds", {})
 			var above: float = smoothstep(float(c.get("top_m", 500.0)) - 20.0, float(c.get("top_m", 500.0)) + 80.0, p.y)
@@ -471,6 +485,18 @@ func tick(delta: float) -> void:
 		if _glow_t <= 0.0:
 			_glow_t = 0.25
 			_update_glow()
+
+
+## The Landscape's mist cards (told by their material: Godot renames all but the first "Mist" sibling).
+static func mist_cards(land: Landscape) -> Array[Node]:
+	var out: Array[Node] = []
+	if land == null:
+		return out
+	for n: Node in land.get_children():
+		if n is MeshInstance3D and (n as MeshInstance3D).material_override is ShaderMaterial \
+				and land.mist_mats.has((n as MeshInstance3D).material_override as ShaderMaterial):
+			out.append(n)
+	return out
 
 
 static func _all(root: Node, pred: Callable) -> Array[Node]:

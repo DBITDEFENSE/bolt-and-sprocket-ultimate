@@ -111,9 +111,8 @@ func _snapshot() -> Dictionary:
 	}
 	if _land != null:
 		var mist: Array = []
-		for n: Node in _land.get_children():
-			if String(n.name).begins_with("Mist"):
-				mist.append((n as Node3D).visible)
+		for n: Node in FlightView.mist_cards(_land):
+			mist.append((n as Node3D).visible)
 		s["mist"] = mist
 		var mats: Array = []
 		for m: ShaderMaterial in _land.far_mats.slice(0, 10):   # (the far country adds its own on the first flight)
@@ -203,10 +202,9 @@ func test_landscape_parts_restore() -> void:
 	var before: Dictionary = _snapshot()
 	assert_gt((before["mist"] as Array).size(), 0, "the Landscape has mist cards")
 	_fly()
-	for n: Node in _land.get_children():
-		if String(n.name).begins_with("Mist"):
-			assert_false((n as Node3D).visible, "mist cards hide in flight")
-			break
+	assert_gt(FlightView.mist_cards(_land).size(), 40, "every mist card is found (by its material)")
+	for n: Node in FlightView.mist_cards(_land):
+		assert_false((n as Node3D).visible, "mist cards hide in flight")
 	assert_true(_fv.far_country != null and _fv.far_country.visible, "the far country shows in flight")
 	assert_true(_fv.clouds != null and _fv.clouds.visible, "the cloud deck shows in flight")
 	assert_eq(float(_land.far_mats[0].get_shader_parameter("depth_mix")), 1.0, "the far shaders take the flight fog")
