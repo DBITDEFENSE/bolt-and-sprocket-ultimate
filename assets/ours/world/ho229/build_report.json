@@ -1,0 +1,196 @@
+{
+ "anchors": {
+  "Exhaust_L": [
+   -1.05,
+   1.393,
+   3.228
+  ],
+  "Exhaust_R": [
+   1.05,
+   1.393,
+   3.228
+  ],
+  "Eye": [
+   0.0,
+   2.47,
+   -1.2
+  ],
+  "Gun_L": [
+   -1.72,
+   1.445,
+   -3.159
+  ],
+  "Gun_R": [
+   1.72,
+   1.445,
+   -3.159
+  ],
+  "Gunsight": [
+   0.0,
+   2.421,
+   -1.943
+  ],
+  "Hardpoint_L": [
+   -3.2,
+   1.083,
+   0.6
+  ],
+  "Hardpoint_R": [
+   3.2,
+   1.083,
+   0.6
+  ],
+  "NoseTip": [
+   0.0,
+   1.42,
+   -3.75
+  ],
+  "Seat": [
+   0.0,
+   1.72,
+   -0.98
+  ],
+  "TailCentre": [
+   0.0,
+   1.42,
+   3.3
+  ],
+  "Wheel_L": [
+   -2.0,
+   0.0,
+   0.25
+  ],
+  "Wheel_N": [
+   0.0,
+   0.0,
+   -2.05
+  ],
+  "Wheel_R": [
+   2.0,
+   0.0,
+   0.25
+  ],
+  "WingTip_L": [
+   -8.35,
+   1.767,
+   2.657
+  ],
+  "WingTip_R": [
+   8.35,
+   1.767,
+   2.657
+  ]
+ },
+ "dials": {
+  "alt": [
+   0.2,
+   2.1883,
+   -1.8462
+  ],
+  "clock": [
+   0.085,
+   2.0864,
+   -1.8208
+  ],
+  "fuel": [
+   -0.085,
+   2.0864,
+   -1.8208
+  ],
+  "ias": [
+   -0.2,
+   2.1883,
+   -1.8462
+  ],
+  "rpm_l": [
+   -0.25,
+   2.0864,
+   -1.8208
+  ],
+  "rpm_r": [
+   0.25,
+   2.0864,
+   -1.8208
+  ],
+  "turn": [
+   0.0,
+   2.1883,
+   -1.8462
+  ]
+ },
+ "nodes": {
+  "Airbrake_L": 96,
+  "Airbrake_R": 96,
+  "Airframe": 9722,
+  "Airframe_LOD1": 1280,
+  "Airframe_LOD2": 192,
+  "Ball_slip": 64,
+  "Break_R_stub": 224,
+  "Break_R_tip": 224,
+  "Canopy_Hood": 1616,
+  "Canopy_Hood_LOD1": 98,
+  "Canopy_Hood_LOD2": 24,
+  "Cockpit": 2606,
+  "Door_M_LI": 52,
+  "Door_M_LO": 52,
+  "Door_M_RI": 52,
+  "Door_M_RO": 52,
+  "Door_N_L": 80,
+  "Door_N_R": 80,
+  "DragRudder_D_L": 96,
+  "DragRudder_D_R": 96,
+  "DragRudder_U_L": 96,
+  "DragRudder_U_R": 96,
+  "Elevon_I_L": 272,
+  "Elevon_I_R": 272,
+  "Elevon_O_L": 410,
+  "Elevon_O_R": 410,
+  "Fan_L": 288,
+  "Fan_R": 288,
+  "Flap_L": 220,
+  "Flap_R": 220,
+  "Jacks": 840,
+  "MainLeg_L": 348,
+  "MainLeg_L_LOD1": 56,
+  "MainLeg_L_LOD2": 24,
+  "MainLeg_R": 348,
+  "MainLeg_R_LOD1": 56,
+  "MainLeg_R_LOD2": 24,
+  "MainWheel_L": 688,
+  "MainWheel_R": 688,
+  "Needle_alt": 48,
+  "Needle_alt_km": 48,
+  "Needle_fuel": 48,
+  "Needle_ias": 48,
+  "Needle_rpm_l": 48,
+  "Needle_rpm_r": 48,
+  "Needle_turn": 48,
+  "NoseLeg": 160,
+  "NoseLeg_LOD1": 56,
+  "NoseLeg_LOD2": 24,
+  "NoseSteer": 276,
+  "NoseWheel": 688,
+  "Reticle": 2,
+  "Stick": 136,
+  "Throttle_L": 144,
+  "Throttle_R": 144,
+  "WingOuter_L": 1920,
+  "WingOuter_L_LOD1": 284,
+  "WingOuter_L_LOD2": 58,
+  "WingOuter_R": 1912,
+  "WingOuter_R_LOD1": 284,
+  "WingOuter_R_LOD2": 58,
+  "engine_l": 2556,
+  "engine_l_LOD1": 244,
+  "engine_l_LOD2": 108,
+  "engine_r": 2556,
+  "engine_r_LOD1": 244,
+  "engine_r_LOD2": 108
+ },
+ "tris": {
+  "jacks": 840,
+  "lod0": 30234,
+  "lod1": 2602,
+  "lod2": 620
+ }
+}

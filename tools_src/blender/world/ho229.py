@@ -1,328 +1,1360 @@
-"""The Ho 229 flying wing on Map 0's airfield (T-295): a jet fighter-bomber prototype of the winter of 1944, damaged and
-stripped in hangar one, repaired from five parts the squad finds and then flown (the FLIGHT worker's JetFlight).
+"""The Ho 229 flying wing on Map 0's airfield: the jet the squad repairs in hangar one and flies (T-295; rebuilt for
+UPDATE 23 section 5, T-335: the real shape read well up close, from the chase camera and from the cockpit).
 
+    python -I tools_src/blender/world/gen_ho229_textures.py      (the textures, once or after a shape change)
     blender -b -P tools_src/blender/world/ho229.py
 
-Writes assets/ours/world/ho229/model.glb (+ LICENSE.txt / SOURCE.txt, "Ours"). Our own model from primitives and a
-lofted wing: no insignia, no markings, no numbers, no text. Frame as wo_lib: Godot's (metres, +Y up, the NOSE toward
--Z, +X the starboard wing), origin = the floor under the wing's centre with the gear down (the wheels touch y = 0).
+Writes assets/ours/world/ho229/model.glb (+ LICENSE.txt / SOURCE.txt, "Ours"); the GLB's textured materials point at
+our own PNGs in assets/ours/world/ho229/textures/ (gen_ho229_textures.py). No insignia, no markings, no numbers, no
+text on the airframe. Frame as wo_lib: Godot's (metres, +Y up, the NOSE toward -Z, +X the starboard wing), origin = the
+floor under the wing's centre with the gear down (the wheels touch y = 0). Span 16.8 m. The shape: ho229_shape.py.
 
-Nodes (flat children of the root; gravelight/world/airfield/ho229.gd shows and hides them):
-  Airframe   the wing (centre section, both outer panels, the fin-less trailing edge), the cockpit tub and rim, the
-             gun ports, the intakes' dark throats, the patched damage; always shown
-  Jacks      the trestles the stripped airframe sits on; shown while either gear part is missing
-  engine_l   the port turbojet (+X is starboard, so port is -X): the whole engine, its intake lip and its nozzle;
-  engine_r   the starboard one. Each is also the pickup's look (Ho229Part shows this node on its stand)
-  canopy     the bubble canopy and its frame
-  nose_gear  the nose leg, its fork and wheel
-  main_gear  both main legs with their wheels and doors
-Anchors (empties): Seat (the pilot's eye), Gun_L / Gun_R (the cannon muzzles), Exhaust_L / Exhaust_R (the nozzle
-exits, pointing +Z), Hardpoint_L / Hardpoint_R (bomb racks under the wing), NoseTip, TailCentre.
+Node tree (the names are a contract: gravelight/world/airfield/ho229.gd PART_NODES, ho229_model.gd):
+  Airframe              the centre section and the inner wings (skin, cockpit opening, intake cowls, engine blisters,
+                        gun ports, the bays' wells, racks); always shown
+    Airframe_LOD1 / _LOD2           the far views (no cut-outs)
+    WingOuter_L / _R    the outer plywood panels from |x| 5.6 (the wreck tears the starboard one off), each with its
+                        outer elevon, its drag rudders (an upper and a lower plate), its LODs and a Break_* cap
+    Cockpit             the tub, seat, panel, consoles, pedals, the reflector sight; Stick, Throttle_L/_R, the needles
+                        (Needle_ias, Needle_alt, Needle_alt_km, Needle_turn, Ball_slip, Needle_fuel, Needle_rpm_l/_r),
+                        Reticle (the sight's glow)
+    Elevon_I_L/_R, Flap_L/_R, Airbrake_L/_R, Door_N_L/_R, Door_M_LO/_LI/_RI/_RO, Break_R_stub
+  Jacks                 the trestles of the stripped airframe
+  engine_l / engine_r   each turbojet (casing, intake lip, nozzle), its LODs and Fan_L / Fan_R (spins about local Z)
+  canopy                the canopy part: Canopy_Hood (glass and frame; hinged at its rear, lifts about local X) + LODs
+  nose_gear             NoseLeg (retracts forward about local X) > NoseSteer (about local Y) > NoseWheel (spins, X)
+  main_gear             MainLeg_L / MainLeg_R (forward about local X) > MainWheel_L / _R
+Every hinge node's local X is its hinge axis, signed so that a positive angle lifts a trailing edge, opens a door or
+plate outward, retracts a leg. Meshes named *_LOD1 / *_LOD2 are the far versions (Ho229Model sets visibility ranges).
+Anchors (empties): Seat (the seat cushion), Eye (the pilot's eye), Gunsight (the reflector glass's centre), Gun_L / _R,
+Exhaust_L / _R (nozzle exits, +Z aft), Hardpoint_L / _R, NoseTip, TailCentre, WingTip_L / _R, Wheel_N / _L / _R (the
+tyres' contact points with the gear down).
 """
+import json
 import math
 import os
+import shutil
+import struct
 import sys
+import tempfile
 
 import bmesh
+import bpy
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ho229_shape as S  # noqa: E402
 import wo_lib as W  # noqa: E402
 
-HALF_SPAN = 8.4
-SWEEP = math.radians(34.0)
-NOSE_Z = -3.7
-TOP_GREEN = W.paint("4f5a43")     # a dark grey-green over plywood and steel
-TOP_GREEN2 = W.paint("5d6650")    # the lighter tone of the splinter pattern
-UNDER = W.paint("8d9aa1")         # light blue-grey under the wing
-PRIMER = W.paint("8a5a38")        # the red-brown primer where panels were replaced
-PLY = "lib_planks"                # bare plywood where the skin is torn
-DARK = "mats_char"
+OUT_DIR = os.path.join(W.OUT_ROOT, "ho229")
+TEX_DIR = os.path.join(OUT_DIR, "textures")
+
+SKIN = "ho229_skin"           # the textured atlas (planform UVs)
+DIALS = "ho229_dials"
+RETICLE = "ho229_reticle"
+COVE = W.paint("2b2d29")      # the dark slots behind the control surfaces
+WELL = W.paint("5f6a6e")      # the wheel wells (the underside's colour, dirtier)
+INTERIOR = W.paint("3a3c39")  # the cockpit's dark grey
+FRAME = W.paint("4a523f")     # the canopy frame (the top colour)
+COWL_TOP = W.paint("55604a")
+COWL_UNDER = W.paint("8b989f")
 STEEL = "mats_steel"
+DARK = "mats_char"
+CHROME = "mats_chrome_worn"
 RUBBER = "mats_rubber"
-GLASS = W.glass("9fb4c0")
-FRAME = W.paint("3d4436")
+BLACK = "mats_black_paint"
+GLASS = "mats_glass"
+LEATHER = "lib_leather"
+PLY = "lib_planks"
+
+STATS = {}
 
 
-# ================================================================== the wing's shape
+# ================================================================== nodes
 
-def le_z(x):
-    """The leading edge's z at span station x (the nose a blunt point, then the swept edge)."""
-    ax = abs(x)
-    if ax < 0.9:
-        return NOSE_Z + ax * ax * 0.55   # a rounded nose
-    return NOSE_Z + 0.9 * 0.9 * 0.55 + (ax - 0.9) * math.tan(SWEEP)
-
-
-def te_z(x):
-    """The trailing edge: a shallow W, the nozzles' notch at 1.0..2.2 m out, the tips swept with the leading edge."""
-    ax = abs(x)
-    if ax < 1.0:
-        return 3.25 - ax * 0.25
-    if ax < 2.2:
-        return 3.0 - (ax - 1.0) * 0.35
-    return 2.58 + (ax - 2.2) * (math.tan(SWEEP) * 0.62)
+def _basis(xaxis, yaxis):
+    x = Vector(xaxis).normalized()
+    y0 = Vector(yaxis) if yaxis is not None else Vector((0.0, 1.0, 0.0))
+    if abs(x.dot(y0.normalized())) > 0.98:
+        y0 = Vector((0.0, 0.0, 1.0)) if abs(x.z) < 0.9 else Vector((1.0, 0.0, 0.0))
+    z = x.cross(y0).normalized()
+    y = z.cross(x).normalized()
+    return x, y, z
 
 
-def chord(x):
-    return te_z(x) - le_z(x)
+class Node:
+    """One node of the GLB. Geometry is added in MODEL space (Godot frame) and moved into the node's local frame at
+    build time; the node's frame is origin + basis (local X = the hinge axis for the moving parts)."""
+
+    def __init__(self, name, origin=(0.0, 0.0, 0.0), xaxis=(1.0, 0.0, 0.0), yaxis=None, parent=None, empty=False):
+        self.name = name
+        x, y, z = _basis(xaxis, yaxis)
+        o = Vector(origin)
+        self.xf = Matrix(((x.x, y.x, z.x, o.x), (x.y, y.y, z.y, o.y), (x.z, y.z, z.z, o.z), (0.0, 0.0, 0.0, 1.0)))
+        self.parent = parent
+        self.empty = empty
+        self.bm = bmesh.new()
+        self.mats = []
+        self.obj = None
+        self.children = []
+        if parent is not None:
+            parent.children.append(self)
+        NODES.append(self)
+
+    def mi(self, m):
+        if m.startswith("mats_") and not m.endswith("@local"):
+            m = m + "@local"      # procedural Mats are world-triplanar: every part of a jet moves
+        if m not in self.mats:
+            self.mats.append(m)
+        return self.mats.index(m)
+
+    def _layers(self, tmp):
+        for nm in ("uvr", "uvmode"):
+            if tmp.faces.layers.int.get(nm) is None:
+                tmp.faces.layers.int.new(nm)
+        if tmp.loops.layers.uv.get("UVMap") is None:
+            tmp.loops.layers.uv.new("UVMap")
+
+    def add(self, tmp, m, smooth=False, uvrot=False, uvmode=0):
+        """wo_lib's Part.add: every face of tmp gets material m (uvmode 0 = box-mapped metres, 3 = keep tmp's UVs)."""
+        self._layers(tmp)
+        idx = self.mi(m)
+        lr = tmp.faces.layers.int["uvr"]
+        lm = tmp.faces.layers.int["uvmode"]
+        for f in tmp.faces:
+            f.material_index = idx
+            f.smooth = smooth
+            f[lr] = 1 if uvrot else 0
+            f[lm] = uvmode
+        self._merge(tmp)
+
+    def add_skin(self, tmp):
+        """A skin bmesh (face layers side 1/2 and dark): the atlas on the skin, the cove paint on the slots."""
+        self._layers(tmp)
+        si = self.mi(SKIN)
+        ci = self.mi(COVE)
+        ls = tmp.faces.layers.int["side"]
+        ld = tmp.faces.layers.int["dark"]
+        lm = tmp.faces.layers.int["uvmode"]
+        for f in tmp.faces:
+            if f[ld]:
+                f.material_index = ci
+                f[lm] = 0
+                f.smooth = False
+            else:
+                f.material_index = si
+                f[lm] = 1 if f[ls] != 2 else 2
+                f.smooth = True
+        self._merge(tmp)
+
+    def _merge(self, tmp):
+        me = bpy.data.meshes.new("_tmp")
+        tmp.to_mesh(me)
+        tmp.free()
+        self.bm.from_mesh(me)
+        bpy.data.meshes.remove(me)
+
+    def tris(self):
+        return sum(len(f.verts) - 2 for f in self.bm.faces)
+
+    def build(self):
+        bm = self.bm
+        if self.empty or len(bm.faces) == 0:
+            ob = bpy.data.objects.new(self.name, None)
+        else:
+            bm.normal_update()
+            uvl = bm.loops.layers.uv.get("UVMap") or bm.loops.layers.uv.new("UVMap")
+            ou = W._hash01(self.name, "u") * 4.0
+            ov = W._hash01(self.name, "v") * 4.0
+            lr = bm.faces.layers.int.get("uvr")
+            lm = bm.faces.layers.int.get("uvmode")
+            for f in bm.faces:
+                mode = f[lm] if lm is not None else 0
+                if mode == 3:
+                    continue
+                if mode in (1, 2):
+                    for lp in f.loops:
+                        p = lp.vert.co
+                        u, v = S.tex_uv(p.x, p.z, mode == 1)
+                        lp[uvl].uv = (u, 1.0 - v)
+                    continue
+                n = f.normal
+                ax = max(range(3), key=lambda k: abs(n[k]))
+                rot = lr is not None and f[lr] == 1
+                for lp in f.loops:
+                    p = lp.vert.co
+                    if ax == 0:
+                        u, v = (-p.z if n.x > 0 else p.z), p.y
+                    elif ax == 1:
+                        u, v = p.x, (p.z if n.y > 0 else -p.z)
+                    else:
+                        u, v = (p.x if n.z > 0 else -p.x), p.y
+                    if rot:
+                        u, v = v, u
+                    lp[uvl].uv = (u + ou, v + ov)
+            for e in bm.edges:
+                if len(e.link_faces) == 2:
+                    a = e.link_faces[0].normal.angle(e.link_faces[1].normal, 0.0)
+                    e.smooth = math.degrees(a) < W.SHARP_DEG
+                else:
+                    e.smooth = False
+            STATS[self.name] = self.tris()
+            bm.transform(self.xf.inverted())
+            bm.transform(W.G2B)
+            me = bpy.data.meshes.new(self.name)
+            bm.to_mesh(me)
+            for m in self.mats:
+                me.materials.append(material(m))
+            ob = bpy.data.objects.new(self.name, me)
+        bm.free()
+        bpy.context.scene.collection.objects.link(ob)
+        rel = self.xf if self.parent is None else self.parent.xf.inverted() @ self.xf
+        if self.parent is not None:
+            ob.parent = self.parent.obj
+            ob.matrix_parent_inverse = Matrix.Identity(4)
+        ob.matrix_basis = W.G2B @ rel @ W.G2B.inverted()
+        self.obj = ob
+        for c in self.children:
+            c.build()
+        return ob
 
 
-def mid_y(x):
-    """The chord plane's height (a little dihedral: the tips 0.35 m higher than the root)."""
-    return 1.42 + (abs(x) / HALF_SPAN) ** 1.3 * 0.35
+NODES = []
 
 
-def thick(x):
-    """The wing's depth at station x: the cockpit's hump, the engines' bays, thinning to the tip."""
-    ax = abs(x)
-    if ax < 0.7:
-        return 1.28 - ax * 0.12
-    if ax < 2.4:
-        return 1.2 - (ax - 0.7) * 0.12
-    return max(0.12, 1.0 - (ax - 2.4) / (HALF_SPAN - 2.4) * 0.86)
+def anchor(name, pos):
+    ob = bpy.data.objects.new(name, None)
+    ob.location = W.G2B @ Vector(pos)
+    bpy.context.scene.collection.objects.link(ob)
+    ANCHORS[name] = [round(v, 3) for v in pos]
+    return ob
 
 
-def foil(t):
-    """A symmetric section's half-thickness at chord fraction t (0 = leading edge), as a fraction of the depth."""
-    t = max(0.0, min(1.0, t))
-    return 5.0 * 0.2 * (0.2969 * math.sqrt(t) - 0.126 * t - 0.3516 * t * t + 0.2843 * t ** 3 - 0.1036 * t ** 4) / 0.1
+ANCHORS = {}
 
 
-def surface(x, t, upper):
-    """A point on the wing at station x, chord fraction t, on the upper or lower skin (Godot frame)."""
-    z = le_z(x) + t * chord(x)
-    h = foil(t) * thick(x) * 0.5
-    y = mid_y(x) + (h * 1.05 if upper else -h * 0.78)
-    return (x, y, z)
+# ================================================================== materials
+
+def _img(name):
+    path = os.path.join(TEX_DIR, name + ".png")
+    im = bpy.data.images.load(path, check_existing=True)
+    im.name = name
+    return im
 
 
-def wing_mesh():
-    """The lofted wing: span stations both sides, a cosine-spaced chord, top and bottom skins, closed tips."""
-    tmp = bmesh.new()
-    xs = []
-    n_half = 22
-    for i in range(n_half + 1):
-        u = i / n_half
-        xs.append(HALF_SPAN * (1.0 - math.cos(u * math.pi * 0.5)))
-    stations = [-v for v in reversed(xs[1:])] + xs
-    nc = 26
+def material(name):
+    if name == SKIN:
+        return _tex_mat(SKIN, "ho229_skin_albedo", "ho229_skin_orm", "ho229_skin_normal")
+    if name == DIALS:
+        return _tex_mat(DIALS, "ho229_dials", None, None, rough=0.35)
+    if name == RETICLE:
+        return _tex_mat(RETICLE, "ho229_reticle", None, None, rough=0.2)
+    return W.mat(name)
+
+
+def _tex_mat(name, albedo, orm, normal, rough=0.6):
+    m = bpy.data.materials.get(name)
+    if m is not None:
+        return m
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    ti = nt.nodes.new("ShaderNodeTexImage")
+    ti.image = _img(albedo)
+    nt.links.new(ti.outputs["Color"], bsdf.inputs["Base Color"])
+    if name == RETICLE:
+        nt.links.new(ti.outputs["Alpha"], bsdf.inputs["Alpha"])
+    bsdf.inputs["Roughness"].default_value = rough
+    bsdf.inputs["Metallic"].default_value = 0.0
+    if orm:
+        to = nt.nodes.new("ShaderNodeTexImage")
+        to.image = _img(orm)
+        to.image.colorspace_settings.name = "Non-Color"
+        sep = nt.nodes.new("ShaderNodeSeparateColor")
+        nt.links.new(to.outputs["Color"], sep.inputs["Color"])
+        nt.links.new(sep.outputs["Green"], bsdf.inputs["Roughness"])
+        nt.links.new(sep.outputs["Blue"], bsdf.inputs["Metallic"])
+    if normal:
+        tn = nt.nodes.new("ShaderNodeTexImage")
+        tn.image = _img(normal)
+        tn.image.colorspace_settings.name = "Non-Color"
+        nm = nt.nodes.new("ShaderNodeNormalMap")
+        nm.inputs["Strength"].default_value = 1.0
+        nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
+        nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+    return m
+
+
+# ================================================================== the skin
+
+def stations(level):
+    if level == 0:
+        xs = [i * 0.1 for i in range(13)]                                   # the nose, the hump, the cockpit
+        xs += [1.2 + i * (6.4 / 20.0) for i in range(1, 21)]                # 1.2 .. 7.6
+        xs += [7.6 + i * 0.1 for i in range(1, 9)]                          # the rounded tip
+    elif level == 1:
+        xs = [0.0, 0.25, 0.5, 0.8, 1.2, 1.7, 2.2, 3.0, 3.9, 4.8, 5.6, 6.4, 7.1, 7.7, 8.1, 8.4]
+    else:
+        xs = [0.0, 0.9, 2.2, 4.0, 5.6, 7.4, 8.4]
+    xs = sorted(set(round(x, 4) for x in xs))
+    return [-x for x in reversed(xs[1:])] + xs
+
+
+def wing_bm(level):
+    """The lofted wing: stations both sides, a cosine-spaced chord, top and bottom skins, closed tips. Face layers:
+    side (1 upper / 2 lower), dark (0)."""
+    nc = {0: 30, 1: 13, 2: 6}[level]
+    bm = bmesh.new()
+    ls = bm.faces.layers.int.new("side")
+    bm.faces.layers.int.new("dark")
     ts = [0.5 * (1.0 - math.cos(math.pi * k / nc)) for k in range(nc + 1)]
     rings = []
-    for x in stations:
+    for x in stations(level):
         ring = []
-        # upper from the trailing edge to the leading edge, then lower back (a closed loop round the section)
         for t in reversed(ts):
-            ring.append(tmp.verts.new(surface(x, t, True)))
+            ring.append(bm.verts.new(S.surface(x, t, True)))
         for t in ts[1:-1]:
-            ring.append(tmp.verts.new(surface(x, t, False)))
+            ring.append(bm.verts.new(S.surface(x, t, False)))
         rings.append(ring)
     n = len(rings[0])
-    top_faces = []
     for i in range(len(rings) - 1):
         a, b = rings[i], rings[i + 1]
         for k in range(n):
             k1 = (k + 1) % n
-            f = tmp.faces.new((a[k], a[k1], b[k1], b[k]))
-            top_faces.append((f, k < nc))
-    tmp.faces.new(list(reversed(rings[0])))
-    tmp.faces.new(rings[-1])
-    bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
-    return tmp
+            f = bm.faces.new((a[k], a[k1], b[k1], b[k]))
+            f[ls] = 1 if k < nc else 2
+    for r in (rings[0], rings[-1]):
+        f = bm.faces.new(list(reversed(r)) if r is rings[0] else r)
+        f[ls] = 1
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
 
 
-def split_by_normal(src):
-    """Two bmeshes from one: the faces whose normal points up (the top skin) and the rest (the underside)."""
-    up = src.copy()
-    dn = src.copy()
-    bmesh.ops.delete(up, geom=[f for f in up.faces if f.calc_center_median().y < 0 or f.normal.y < -0.05], context="FACES")
-    bmesh.ops.delete(dn, geom=[f for f in dn.faces if not (f.normal.y < -0.05)], context="FACES")
-    src.free()
-    return up, dn
+def _xz(v):
+    return (v.co.x, v.co.z)
 
 
-def add_bm(part, tmp, m, smooth=True):
-    part.add(tmp, m, smooth)
+def _side(bm):
+    return bm.faces.layers.int["side"]
 
 
-# ================================================================== pieces
-
-def engine(part, side):
-    """A turbojet buried in the wing root: the casing (inside the skin), the intake lip ahead of the leading edge with
-    its spinner, the nozzle out of the upper trailing edge. side -1 = port (-X)."""
-    x = side * 1.05
-    zi = le_z(x) - 0.12
-    ze = te_z(x) + 0.12
-    y = mid_y(x) - 0.04
-    length = ze - zi
-    W.cyl(part, (x, y, (zi + ze) * 0.5), 0.36, length - 0.5, STEEL, axis="z", segs=20)
-    # the intake lip and the dark throat with the spinner
-    W.torus(part, (x, y, zi), 0.36, 0.06, "mats_steel", axis="z", segs=24, rsegs=8)
-    W.cyl(part, (x, y, zi + 0.12), 0.33, 0.06, DARK, axis="z", segs=20)
-    W.cyl(part, (x, y, zi + 0.02), 0.12, 0.22, "mats_chrome_worn", axis="z", r2=0.02, segs=14)
-    # accessory bulges and the casing's rings (seen on the pickup's stand)
-    for k in range(5):
-        zz = zi + 0.6 + k * (length - 1.4) / 4.0
-        W.torus(part, (x, y, zz), 0.37, 0.025, "mats_chrome_worn", axis="z", segs=20, rsegs=6)
-    W.obox(part, (x, y - 0.36, zi + length * 0.45), (0.3, 0.16, 0.9), STEEL, bevel=0.03)
-    # the nozzle with its bullet
-    W.cyl(part, (x, y + 0.02, ze - 0.2), 0.3, 0.5, "mats_char", axis="z", r2=0.26, segs=18)
-    W.cyl(part, (x, y + 0.02, ze), 0.1, 0.3, "mats_chrome_worn", axis="z", r2=0.03, segs=12)
-    W.torus(part, (x, y + 0.02, ze + 0.05), 0.27, 0.025, "mats_chrome_worn", axis="z", segs=18, rsegs=6)
-    # the heat plate on the upper skin over the nozzle (bare steel, scorched)
-    for k in range(4):
-        t = 0.62 + k * 0.08
-        p0 = surface(x, t, True)
-        W.obox(part, (x, p0[1] + 0.012, p0[2]), (0.9, 0.012, 0.5), "mats_chrome_worn" if k % 2 == 0 else "mats_char", bevel=0.0)
+def bisect(bm, faces, co, no):
+    if not faces:
+        return
+    edges, verts = set(), set()
+    for f in faces:
+        edges.update(f.edges)
+        verts.update(f.verts)
+    bmesh.ops.bisect_plane(bm, geom=list(verts) + list(edges) + list(faces), dist=1e-6,
+                           plane_co=Vector(co), plane_no=Vector(no))
 
 
-def canopy(part):
-    """The bubble: a squashed half-ellipsoid of glass, its frame bows, the rail round its foot."""
-    c = (0.0, mid_y(0.0) + 0.55, -1.15)
-    prof = []
-    for k in range(9):
-        a = math.radians(90.0 * k / 8.0)
-        prof.append((math.cos(a) * 0.5, math.sin(a) * 0.5))
-    W.lathe(part, prof, GLASS, c=c, segs=24, sx=1.05, sz=2.3, cap_lo=False)
-    for k in (-0.55, 0.0, 0.55):
-        W.torus(part, (0.0, c[1], c[2] + k * 1.5), 0.47 * math.cos(abs(k) * 1.1), 0.02, FRAME, axis="z", segs=20, rsegs=5, arc=180.0,
-                rot=(0, 0, -90))
-    W.torus(part, (0.0, c[1] + 0.005, c[2]), 1.0, 0.025, FRAME, axis="y", segs=32, rsegs=5)
+def inside_planes(c, planes, eps=0.0):
+    for (px, pz, nx, nz) in planes:
+        if (c.x - px) * nx + (c.z - pz) * nz < eps:
+            return False
+    return True
 
 
-def cockpit(part):
-    """The open cockpit under the canopy: a dark rim on the hump, the tub, the seat's back, the stick, the panel."""
-    y = mid_y(0.0) + 0.52
-    W.cyl(part, (0.0, y, -1.15), 0.5, 0.04, DARK, segs=24, rot=(0, 0, 0))
-    W.torus(part, (0.0, y + 0.02, -1.15), 0.5, 0.03, FRAME, axis="y", segs=28, rsegs=5)
-    W.box(part, (-0.28, y - 0.1, -0.55), (0.28, y + 0.42, -0.42), "lib_leather", 0.02)       # the seat's back
-    W.box(part, (-0.36, y + 0.0, -2.0), (0.36, y + 0.22, -1.88), "mats_black_paint", 0.01)   # the panel
-    for k in range(4):
-        W.cyl(part, (-0.24 + k * 0.16, y + 0.12, -1.875), 0.04, 0.01, "mats_cream", axis="z", segs=10)
-    W.strut(part, (0.0, y - 0.05, -1.2), (0.0, y + 0.32, -1.3), 0.025, "mats_black_paint")
+def poly_planes(pts):
+    """Inward half-planes of a convex polygon [(x, z), ...] (any winding): (px, pz, nx, nz)."""
+    cx = sum(p[0] for p in pts) / len(pts)
+    cz = sum(p[1] for p in pts) / len(pts)
+    out = []
+    for i in range(len(pts)):
+        (x0, z0), (x1, z1) = pts[i], pts[(i + 1) % len(pts)]
+        nx, nz = -(z1 - z0), (x1 - x0)
+        L = math.hypot(nx, nz)
+        nx, nz = nx / L, nz / L
+        if (cx - x0) * nx + (cz - z0) * nz < 0:
+            nx, nz = -nx, -nz
+        out.append((x0, z0, nx, nz))
+    return out
 
 
-def gear_leg(part, x, z, wheel_r, top_y, tyre_w):
-    """A leg from the underside (top_y) to the axle, the oleo, a fork, the wheel and its hub."""
-    axle = (x, wheel_r, z)
-    W.cyl(part, (x, (top_y + wheel_r) * 0.5 + 0.08, z), 0.065, top_y - wheel_r - 0.05, STEEL, segs=12)
-    W.cyl(part, (x, top_y - 0.25, z), 0.09, 0.4, "mats_black_paint", segs=12)
-    W.strut(part, (x - 0.08, wheel_r + 0.12, z - 0.1), (x - 0.08, wheel_r, z), 0.035, STEEL)
-    W.strut(part, (x + 0.08, wheel_r + 0.12, z - 0.1), (x + 0.08, wheel_r, z), 0.035, STEEL)
-    W.cyl(part, axle, wheel_r, tyre_w, RUBBER, axis="x", segs=22, bevel=0.03)
-    W.cyl(part, axle, wheel_r * 0.55, tyre_w + 0.02, W.paint("4a4f45"), axis="x", segs=16)
-    W.cyl(part, axle, wheel_r * 0.18, tyre_w + 0.06, STEEL, axis="x", segs=10)
+def cut(bm, planes, side, bbox):
+    """Bisects the faces of `side` (1, 2 or 0 = both) inside bbox (x0, x1, z0, z1) along every plane and returns the
+    faces inside all of them."""
+    ls = _side(bm)
+
+    def region():
+        out = []
+        for f in bm.faces:
+            if side and f[ls] != side:
+                continue
+            c = f.calc_center_median()
+            if bbox[0] <= c.x <= bbox[1] and bbox[2] <= c.z <= bbox[3]:
+                out.append(f)
+        return out
+    for (px, pz, nx, nz) in planes:
+        bisect(bm, region(), (px, 0.0, pz), (nx, 0.0, nz))
+    return [f for f in region() if inside_planes(f.calc_center_median(), planes, 1e-5)]
 
 
-def underside_y(x, z):
-    """The lower skin's height at (x, z), for the gear legs' tops."""
-    t = (z - le_z(x)) / max(0.1, chord(x))
-    return surface(x, t, False)[1]
+def extract(bm, faces):
+    """A new bmesh with copies of `faces` (all layers kept); the faces are deleted from bm."""
+    bm.faces.index_update()
+    keep = set(f.index for f in faces)
+    nb = bm.copy()
+    nb.faces.ensure_lookup_table()
+    drop = [f for f in nb.faces if f.index not in keep]
+    bmesh.ops.delete(nb, geom=drop, context="FACES")
+    bmesh.ops.delete(bm, geom=list(faces), context="FACES")
+    return nb
 
 
-def jacks(part):
-    """Three timber trestles with steel screw-jack heads under the stripped airframe."""
-    for (x, z) in ((-2.6, 0.4), (2.6, 0.4), (0.0, -2.4)):
-        top = underside_y(x, z)
-        W.box(part, (x - 0.55, 0.0, z - 0.35), (x + 0.55, 0.12, z + 0.35), "lib_planks", 0.01)
-        for sx in (-0.4, 0.4):
-            W.strut(part, (x + sx, 0.1, z), (x + sx * 0.4, top - 0.35, z), 0.07, "lib_planks")
-        W.box(part, (x - 0.3, top - 0.42, z - 0.25), (x + 0.3, top - 0.3, z + 0.25), "lib_planks", 0.01)
-        W.cyl(part, (x, top - 0.15, z), 0.07, 0.3, STEEL, segs=10)
-        W.box(part, (x - 0.12, top - 0.03, z - 0.12), (x + 0.12, top, z + 0.12), "lib_rubber" if False else RUBBER, 0.005)
+def bbox_of(pts, pad=0.3):
+    xs = [p[0] for p in pts]
+    zs = [p[1] for p in pts]
+    return (min(xs) - pad, max(xs) + pad, min(zs) - pad, max(zs) + pad)
 
 
-def airframe(part):
-    """The wing with its paint (top green, underside blue-grey), the patched panels, torn plywood at the port tip,
-    the gun ports, the pitot, the intakes' surrounds, the cockpit."""
-    up, dn = split_by_normal(wing_mesh())
-    add_bm(part, up, TOP_GREEN)
-    add_bm(part, dn, UNDER)
-    # the splinter pattern's lighter tone: thin plates a few mm over the top skin
-    for (x0, x1, t0, t1) in ((-6.5, -3.0, 0.15, 0.55), (2.5, 5.6, 0.3, 0.75), (-2.0, -0.9, 0.45, 0.9), (0.9, 2.2, 0.1, 0.4)):
-        _skin_patch(part, x0, x1, t0, t1, TOP_GREEN2, 0.006)
-    # replaced panels in red-brown primer, and torn plywood near the port tip
-    for (x0, x1, t0, t1) in ((3.6, 4.6, 0.35, 0.6), (-1.6, -1.1, 0.2, 0.38), (5.8, 6.6, 0.55, 0.8)):
-        _skin_patch(part, x0, x1, t0, t1, PRIMER, 0.01)
-    _skin_patch(part, -7.6, -6.9, 0.3, 0.7, PLY, 0.012)
-    # the cannon ports in the leading edge outboard of the intakes, the pitot on the port wing
-    for s in (-1.0, 1.0):
-        gx = s * 1.75
-        W.cyl(part, (gx, mid_y(gx), le_z(gx) - 0.02), 0.05, 0.25, DARK, axis="z", segs=10)
-        W.cyl(part, (gx, mid_y(gx), le_z(gx) - 0.12), 0.035, 0.18, STEEL, axis="z", segs=8)
-    W.cyl(part, (-6.2, mid_y(-6.2), le_z(-6.2) - 0.35), 0.012, 0.7, STEEL, axis="z", segs=6)
-    # the intakes' dark throats inside the leading edge (seen when an engine is out)
-    for s in (-1.0, 1.0):
-        x = s * 1.05
-        W.cyl(part, (x, mid_y(x) - 0.04, le_z(x) + 0.12), 0.34, 0.3, DARK, axis="z", segs=20)
-        W.cyl(part, (x, mid_y(x) - 0.02, te_z(x) - 0.05), 0.3, 0.3, DARK, axis="z", segs=16)
-    cockpit(part)
+def boundary_verts(bm):
+    return [v for v in bm.verts if any(len(e.link_faces) == 1 for e in v.link_edges)]
 
 
-def _skin_patch(part, x0, x1, t0, t1, m, lift):
-    """A thin plate following the top skin between stations x0..x1 and chord fractions t0..t1."""
+def close_slot(bm, h0, h1, x_ends, dark_tag=True):
+    """Closes a slot cut out of both skins aft of a hinge line h0 -> h1 ((x, z) points) between the stations in x_ends:
+    a strip between the upper and lower hinge chains, a cap at each end. Returns the new faces."""
+    ls = _side(bm)
+    ld = bm.faces.layers.int["dark"]
+    hx, hz = h1[0] - h0[0], h1[1] - h0[1]
+    L = math.hypot(hx, hz)
+    nx, nz = -hz / L, hx / L      # the hinge line's normal (sign: toward the aft side)
+    xmin, xmax = min(x_ends) - 1e-4, max(x_ends) + 1e-4
+    if nz < 0:
+        nx, nz = -nx, -nz
+    bv = boundary_verts(bm)
+
+    def hd(v):
+        return (v.co.x - h0[0]) * nx + (v.co.z - h0[1]) * nz
+    hinge = [v for v in bv if abs(hd(v)) < 2e-4 and xmin <= v.co.x <= xmax]
+    up = sorted([v for v in hinge if v.co.y > S.mid_y(v.co.x)], key=lambda v: v.co.x)
+    dn = sorted([v for v in hinge if v.co.y <= S.mid_y(v.co.x)], key=lambda v: v.co.x)
+    new = []
+    i = j = 0
+    while i < len(up) - 1 or j < len(dn) - 1:
+        if j >= len(dn) - 1 or (i < len(up) - 1 and up[i + 1].co.x <= dn[j + 1].co.x):
+            tri = (up[i], up[i + 1], dn[j])
+            i += 1
+        else:
+            tri = (up[i], dn[j + 1], dn[j])
+            j += 1
+        try:
+            new.append(bm.faces.new(tri))
+        except ValueError:
+            pass
+    for xe in x_ends:
+        chain = [v for v in bv if abs(v.co.x - xe) < 2e-4 and hd(v) > -2e-4]
+        top = sorted([v for v in chain if v.co.y > S.mid_y(xe) + 1e-4], key=lambda v: v.co.z)
+        bot = sorted([v for v in chain if v.co.y <= S.mid_y(xe) + 1e-4], key=lambda v: -v.co.z)
+        loop = top + bot
+        if len(loop) >= 3:
+            try:
+                new.append(bm.faces.new(loop))
+            except ValueError:
+                pass
+    for f in new:
+        f[ls] = 1
+        f[ld] = 1 if dark_tag else 0
+    return new
+
+
+def solidify(bm, thick):
+    bmesh.ops.solidify(bm, geom=list(bm.faces), thickness=thick)
+
+
+def mirror_pts(pts, s):
+    return [(p[0] * s, p[1]) for p in pts]
+
+
+def plate_pts(s, x0, x1, t0, t1):
+    return [(s * x0, S.hinge_z(x0, t0)), (s * x1, S.hinge_z(x1, t0)), (s * x1, S.hinge_z(x1, t1)), (s * x0, S.hinge_z(x0, t1))]
+
+
+def well(node, pts, side, depth, m, top=None):
+    """An open box behind a hole in a skin (pts in xz, the hole's corners), `depth` into the wing (or up to `top`)."""
     tmp = bmesh.new()
-    nx, nt = 4, 4
-    grid = []
-    for i in range(nx + 1):
-        x = x0 + (x1 - x0) * i / nx
-        row = []
-        for k in range(nt + 1):
-            t = t0 + (t1 - t0) * k / nt
-            p = surface(x, t, True)
-            row.append(tmp.verts.new((p[0], p[1] + lift, p[2])))
-        grid.append(row)
-    for i in range(nx):
-        for k in range(nt):
-            tmp.faces.new((grid[i][k], grid[i + 1][k], grid[i + 1][k + 1], grid[i][k + 1]))
+    vs_o, vs_i = [], []
+    for (x, z) in pts:
+        y = S.upper_y(x, z) if side == 1 else S.lower_y(x, z)
+        y_in = (y - depth) if side == 1 else (top if top is not None else y + depth)
+        y_edge = y + (0.004 if side == 1 else -0.004)
+        vs_o.append(tmp.verts.new((x, y_edge, z)))
+        vs_i.append(tmp.verts.new((x, y_in, z)))
+    n = len(pts)
+    for i in range(n):
+        j = (i + 1) % n
+        tmp.faces.new((vs_o[i], vs_o[j], vs_i[j], vs_i[i]))
+    bottom = tmp.faces.new(vs_i)
+    cx = sum(p[0] for p in pts) / n
+    cz = sum(p[1] for p in pts) / n
+    tmp.normal_update()
+    for f in tmp.faces:      # we look into it: the walls face the middle, the bottom faces the opening
+        c = f.calc_center_median()
+        want = Vector((0.0, -1.0 if side == 2 else 1.0, 0.0)) if f is bottom else Vector((cx - c.x, 0.0, cz - c.z))
+        if f.normal.dot(want) < 0:
+            f.normal_flip()
+    node.add(tmp, m, False)
+
+
+def skin_build(level):
+    """The skin with every cut-out (level 0), split into the centre and the two outer panels. Returns
+    (centre_bm, outer {s: bm}, pieces {name: (bm, kind, data)})."""
+    bm = wing_bm(level)
+    pieces = {}
+    if level == 0:
+        for s in (-1.0, 1.0):
+            sn = "R" if s > 0 else "L"
+            # elevons: both skins aft of the hinge
+            for nm, (x0, x1, th) in S.ELEVONS.items():
+                h0 = (s * x0, S.hinge_z(x0, th))
+                h1 = (s * x1, S.hinge_z(x1, th))
+                hp = poly_planes([h0, h1, (s * x1, S.te_z(x1) + 0.4), (s * x0, S.te_z(x0) + 0.4)])
+                faces = cut(bm, hp, 0, bbox_of([h0, h1, (s * x1, S.te_z(x1)), (s * x0, S.te_z(x0))]))
+                pc = extract(bm, faces)
+                close_slot(bm, h0, h1, [s * x0, s * x1], True)
+                close_slot(pc, h0, h1, [s * x0, s * x1], False)
+                bmesh.ops.recalc_face_normals(pc, faces=pc.faces)
+                _shrink(pc, s * x0, s * x1, h0, h1)
+                pieces["%s_%s" % (nm, sn)] = (pc, "elevon", (h0, h1))
+            # plates: flaps and airbrakes (the lower skin), the drag rudders (both skins)
+            for nm, spec, skins in (("Flap", S.FLAP, (2,)), ("Airbrake", S.AIRBRAKE, (2,)), ("DragRudder", S.DRAG_RUDDER + (None,), (1, 2))):
+                x0, x1, t0, t1 = spec[:4]
+                pts = plate_pts(s, x0, x1, t0, t1)
+                for sk in skins:
+                    faces = cut(bm, poly_planes(pts), sk, bbox_of(pts))
+                    pc = extract(bm, faces)
+                    _shrink_plate(pc, pts)
+                    solidify(pc, 0.012)
+                    tag = nm + ("_U" if sk == 1 and nm == "DragRudder" else "_D" if nm == "DragRudder" else "") + "_" + sn
+                    pieces[tag] = (pc, "plate", (pts, sk))
+            # the main gear's bay
+            bx, bw, bz0, bz1, dz = S.MAIN_BAY
+            pts = [(s * bx - bw, bz0), (s * bx + bw, bz0), (s * bx + bw, bz1), (s * bx - bw, bz1)]
+            faces = cut(bm, poly_planes(pts), 2, bbox_of(pts))
+            pc = extract(bm, faces)
+            pieces["Bay_M_" + sn] = (pc, "bay", (pts, s * bx, bw, bz0, dz))
+        bx, bw, bz0, bz1, dz = S.NOSE_BAY
+        pts = [(bx - bw, bz0), (bx + bw, bz0), (bx + bw, bz1), (bx - bw, bz1)]
+        faces = cut(bm, poly_planes(pts), 2, bbox_of(pts))
+        pieces["Bay_N"] = (extract(bm, faces), "bay", (pts, bx, bw, bz0, dz))
+        # the cockpit's opening (a 24-gon inside the canopy's foot)
+        c = S.COCKPIT
+        ell = [(math.sin(a) * c["a"], c["z"] + math.cos(a) * c["b"]) for a in [math.tau * k / 24 for k in range(24)]]
+        faces = cut(bm, poly_planes(ell), 1, bbox_of(ell))
+        extract(bm, faces).free()
+        COCKPIT_POLY.extend(ell)
+    # split off the outer panels
+    outer = {}
+    ls = _side(bm)
+    for s in (-1.0, 1.0):
+        xs = s * S.OUTER_SPLIT
+        bisect(bm, [f for f in bm.faces if abs(f.calc_center_median().x - xs) < 0.6], (xs, 0.0, 0.0), (1.0, 0.0, 0.0))
+        faces = [f for f in bm.faces if f.calc_center_median().x * s > S.OUTER_SPLIT]
+        outer[s] = extract(bm, faces)
+    for b in [bm] + list(outer.values()):
+        b.normal_update()
+    _ = ls
+    return bm, outer, pieces
+
+
+COCKPIT_POLY = []
+
+
+def _shrink(pc, xa, xb, h0, h1, gap=0.012):
+    """Opens a seam round a cut piece: its ends move in by `gap`, its hinge edge back by `gap`."""
+    hx, hz = h1[0] - h0[0], h1[1] - h0[1]
+    L = math.hypot(hx, hz)
+    nx, nz = -hz / L, hx / L
+    if nz < 0:
+        nx, nz = -nx, -nz
+    lo, hi = min(xa, xb), max(xa, xb)
+    for v in pc.verts:
+        if abs(v.co.x - lo) < 2e-4:
+            v.co.x += gap
+        elif abs(v.co.x - hi) < 2e-4:
+            v.co.x -= gap
+        d = (v.co.x - h0[0]) * nx + (v.co.z - h0[1]) * nz
+        if abs(d) < 3e-3:
+            v.co.x += nx * gap
+            v.co.z += nz * gap
+
+
+def _shrink_plate(pc, pts, gap=0.01):
+    cx = sum(p[0] for p in pts) / 4.0
+    cz = sum(p[1] for p in pts) / 4.0
+    planes = poly_planes(pts)
+    for v in pc.verts:
+        for (px, pz, nx, nz) in planes:
+            d = (v.co.x - px) * nx + (v.co.z - pz) * nz
+            if d < gap:
+                v.co.x += nx * (gap - d) * 0.999
+                v.co.z += nz * (gap - d) * 0.999
+    _ = (cx, cz)
+
+
+def hinge_axis(h0, h1, aft_up=True):
+    """A hinge's local X: along the hinge line, signed so that a positive rotation lifts the aft side."""
+    a = Vector((h1[0] - h0[0], 0.0, h1[1] - h0[1])).normalized()
+    r = Vector((-a.z, 0.0, a.x))
+    if r.z < 0:
+        r = -r            # r: from the hinge toward the aft side
+    want = r.cross(Vector((0.0, 1.0, 0.0)))   # axis x r = up
+    if a.dot(want) < 0:
+        a = -a
+    return a if aft_up else -a
+
+
+# ================================================================== pieces of the airframe
+
+def intake_cowl(node, s, level=0):
+    """The intake's short cowl ahead of the leading edge (skin paint) and its dark duct closed by a back wall."""
+    x = s * S.ENGINE_X
+    y = S.mid_y(x) - 0.05
+    zl = S.le_z(x) - 0.16
+    prof = [(0.39, 0.0), (0.41, 0.08), (0.43, 0.22), (0.45, 0.5)] if level == 0 else [(0.39, 0.0), (0.45, 0.5)]
+    tmp = bmesh.new()
+    rings = []
+    segs = 28 if level == 0 else 12
+    for (r, d) in prof:
+        ring = []
+        for k in range(segs):
+            a = math.tau * k / segs
+            ring.append(tmp.verts.new((x + math.cos(a) * r * 1.06, y + math.sin(a) * r * 0.86, zl + d)))
+        rings.append(ring)
+    for i in range(len(rings) - 1):
+        for k in range(segs):
+            k1 = (k + 1) % segs
+            tmp.faces.new((rings[i][k], rings[i][k1], rings[i + 1][k1], rings[i + 1][k]))
+    tmp.normal_update()
+    for f in tmp.faces:      # outward from the intake's axis
+        c = f.calc_center_median()
+        if f.normal.dot(Vector((c.x - x, c.y - y, 0.0))) < 0:
+            f.normal_flip()
+    # (plain paint: the atlas's planform projection would smear down the cowl's sides) the top colour above, the
+    # underside's below
+    lo = bmesh.new()
+    lo_faces = [f for f in tmp.faces if f.calc_center_median().y <= y]
+    nb = extract(tmp, lo_faces) if lo_faces else None
+    node.add(tmp, COWL_TOP, True)
+    if nb is not None:
+        node.add(nb, COWL_UNDER, True)
+    lo.free()
+    if level == 1:
+        return
+    # the duct's dark lining and its back wall (what you see down the intake with the engine out)
+    W.cyl(node, (x, y, zl + 0.32), 0.335, 0.64, DARK, axis="z", segs=24, caps=False)
+    W.cyl(node, (x, y, zl + 0.66), 0.34, 0.02, DARK, axis="z", segs=24)
+
+
+def blister(node, s, upper, level=0):
+    """The fairing over a turbojet's casing toward the trailing edge, on the top (upper) or the underside."""
+    x = s * S.ENGINE_X
+    y = S.mid_y(x) - 0.05
+    z0 = 0.6 if upper else 1.0
+    z1 = S.te_z(x) - 0.02
+    nz = 9 if level == 0 else 4
+    segs = 14 if level == 0 else 6
+    tmp = bmesh.new()
+    rings = []
+    for i in range(nz + 1):
+        z = z0 + (z1 - z0) * i / nz
+        u = i / nz
+        R = 0.4 * min(1.0, u * 2.2 + 0.15)
+        ring = []
+        for k in range(segs + 1):
+            a = math.radians(15 + 150 * k / segs)
+            if not upper:
+                a = -a
+            px = x + math.cos(a) * R * 1.05
+            py = y + math.sin(a) * R
+            sky = S.upper_y(px, z) if upper else S.lower_y(px, z)
+            py = max(py, sky - 0.03) if upper else min(py, sky + 0.03)
+            ring.append(tmp.verts.new((px, py, z)))
+        rings.append(ring)
+    for i in range(nz):
+        for k in range(segs):
+            tmp.faces.new((rings[i][k], rings[i][k + 1], rings[i + 1][k + 1], rings[i + 1][k]))
     bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
     for f in tmp.faces:
-        if f.normal.y < 0:
+        if (f.normal.y < 0) == upper:
             f.normal_flip()
-    part.add(tmp, m, True)
+    ls = tmp.faces.layers.int.new("side")
+    tmp.faces.layers.int.new("dark")
+    for f in tmp.faces:
+        f[ls] = 1 if upper else 2
+    node.add_skin(tmp)
+
+
+def guns(node):
+    for s in (-1.0, 1.0):
+        gx = s * S.GUN_X
+        y = S.mid_y(gx) - 0.02
+        z = S.le_z(gx)
+        W.cyl(node, (gx, y, z - 0.01), 0.055, 0.12, DARK, axis="z", segs=12)
+        W.cyl(node, (gx, y, z - 0.12), 0.03, 0.22, STEEL, axis="z", segs=10)
+        W.cyl(node, (gx, y, z - 0.235), 0.036, 0.03, BLACK, axis="z", segs=10)
+    # the pitot on the port leading edge
+    W.cyl(node, (-6.2, S.mid_y(-6.2), S.le_z(-6.2) - 0.35), 0.011, 0.75, STEEL, axis="z", segs=6)
+    W.cyl(node, (-6.2, S.mid_y(-6.2), S.le_z(-6.2) - 0.05), 0.022, 0.1, STEEL, axis="z", r2=0.012, segs=8)
+
+
+def racks(node):
+    """The bomb racks under the outer centre section, with their sway braces."""
+    for s in (-1.0, 1.0):
+        x, z = s * 3.2, 0.6
+        y = S.lower_y(x, z)
+        W.box(node, (x - 0.07, y - 0.13, z - 0.55), (x + 0.07, y + 0.02, z + 0.55), BLACK, 0.012)
+        for dz in (-0.35, 0.35):
+            for dx in (-0.12, 0.12):
+                W.strut(node, (x + dx * 0.4, y - 0.1, z + dz), (x + dx, y - 0.2, z + dz), 0.025, STEEL)
+
+
+def cockpit_surround(node):
+    """The canopy's sill rail round the opening (on the skin)."""
+    pts = []
+    for (x, z) in COCKPIT_POLY + COCKPIT_POLY[:1]:
+        k = 1.06
+        xx, zz = x * k, S.COCKPIT["z"] + (z - S.COCKPIT["z"]) * k
+        pts.append((xx, S.upper_y(xx, zz) + 0.012, zz))
+    W.tube(node, pts, 0.032, FRAME, segs=6, caps=False)
+
+
+def tub(node):
+    """The cockpit tub under the opening: its walls down to the floor, the floor; interior grey."""
+    tmp = bmesh.new()
+    top, bot = [], []
+    floor_y = 1.08
+    for (x, z) in COCKPIT_POLY:
+        top.append(tmp.verts.new((x, S.upper_y(x, z) + 0.01, z)))
+        bot.append(tmp.verts.new((x * 0.86, floor_y, S.COCKPIT["z"] + (z - S.COCKPIT["z"]) * 0.9)))
+    n = len(top)
+    for i in range(n):
+        j = (i + 1) % n
+        tmp.faces.new((top[i], top[j], bot[j], bot[i]))
+    floor = tmp.faces.new(bot)
+    tmp.normal_update()
+    for f in tmp.faces:
+        c = f.calc_center_median()
+        want = Vector((0.0, 1.0, 0.0)) if f is floor else Vector((-c.x, 0.0, S.COCKPIT["z"] - c.z))
+        if f.normal.dot(want) < 0:
+            f.normal_flip()
+    node.add(tmp, INTERIOR, False)
+
+
+# ================================================================== the cockpit
+
+PANEL_TILT = math.radians(14.0)
+PANEL_N = Vector((0.0, math.sin(PANEL_TILT), math.cos(PANEL_TILT)))     # the face's normal (toward the pilot, up)
+PANEL_U = Vector((0.0, math.cos(PANEL_TILT), -math.sin(PANEL_TILT)))    # the face's "up"
+PANEL_C = Vector((0.0, 2.115, -1.83))
+# [name, atlas cell, x, row offset up, radius, needles]
+DIAL_LAYOUT = [
+    ("ias", 0, -0.2, 0.075, 0.043, ["Needle_ias"]),
+    ("turn", 2, 0.0, 0.075, 0.043, ["Needle_turn", "Ball_slip"]),
+    ("alt", 1, 0.2, 0.075, 0.043, ["Needle_alt", "Needle_alt_km"]),
+    ("rpm_l", 4, -0.25, -0.03, 0.036, ["Needle_rpm_l"]),
+    ("fuel", 3, -0.085, -0.03, 0.036, ["Needle_fuel"]),
+    ("clock", 5, 0.085, -0.03, 0.036, []),
+    ("rpm_r", 4, 0.25, -0.03, 0.036, ["Needle_rpm_r"]),
+]
+DIALS_OUT = {}
+
+
+def panel_point(dx, du, dn=0.0):
+    return PANEL_C + Vector((dx, 0.0, 0.0)) + PANEL_U * du + PANEL_N * dn
+
+
+def disc_uv(node, centre, R, cell, segs=24):
+    """A dial face: a disc in the panel plane with its UVs in the dial atlas's cell."""
+    tmp = bmesh.new()
+    uvl = tmp.loops.layers.uv.new("UVMap")
+    col, row = cell % 4, cell // 4
+    c = tmp.verts.new(centre)
+    ring = []
+    for k in range(segs):
+        a = math.tau * k / segs
+        p = centre + Vector((math.sin(a) * R, 0, 0)) + PANEL_U * (math.cos(a) * R)
+        ring.append((tmp.verts.new(p), math.sin(a), math.cos(a)))
+    for k in range(segs):
+        v0, s0, c0 = ring[k]
+        v1, s1, c1 = ring[(k + 1) % segs]
+        f = tmp.faces.new((c, v1, v0))
+        for lp in f.loops:
+            if lp.vert is c:
+                du, dv = 0.0, 0.0
+            elif lp.vert is v0:
+                du, dv = s0, c0
+            else:
+                du, dv = s1, c1
+            u = (col + 0.5 + du * 0.49) / 4.0
+            vi = (row + 0.5 - dv * 0.49) / 2.0
+            lp[uvl].uv = (u, 1.0 - vi)
+    bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
+    for f in tmp.faces:
+        if f.normal.dot(PANEL_N) < 0:
+            f.normal_flip()
+    node.add(tmp, DIALS, False, uvmode=3)
+
+
+def needle(parent, name, centre, length, width, m="mats_cream", tail=0.25):
+    nd = Node(name, centre + PANEL_N * 0.006, (1.0, 0.0, 0.0), tuple(PANEL_U), parent)
+    tmp = bmesh.new()
+    pts = [(-width * 0.5, -length * tail), (width * 0.5, -length * tail), (width * 0.18, length), (-width * 0.18, length)]
+    lo = [tmp.verts.new(centre + PANEL_N * 0.004 + Vector((px, 0, 0)) + PANEL_U * pu) for (px, pu) in pts]
+    hi = [tmp.verts.new(centre + PANEL_N * 0.008 + Vector((px, 0, 0)) + PANEL_U * pu) for (px, pu) in pts]
+    tmp.faces.new(lo)
+    tmp.faces.new(list(reversed(hi)))
+    for i in range(4):
+        j = (i + 1) % 4
+        tmp.faces.new((lo[i], lo[j], hi[j], hi[i]))
+    bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
+    nd.add(tmp, m, False)
+    W.cyl(nd, centre + PANEL_N * 0.009, width * 0.9, 0.006, BLACK, rot=_panel_rot(), segs=10)
+    return nd
+
+
+def _panel_rot():
+    """Godot euler (degrees) that turns a local-Y cylinder to the panel's normal."""
+    return (90.0 - math.degrees(PANEL_TILT), 0.0, 0.0)
+
+
+def cockpit(air):
+    ck = Node("Cockpit", PANEL_C, parent=air)
+    tub(ck)
+    zc = S.COCKPIT["z"]
+    # the seat: pan, back, headrest armour, the harness's straps lying on it
+    W.box(ck, (-0.21, 1.55, -1.12), (0.21, 1.66, -0.78), INTERIOR, 0.02)
+    W.box(ck, (-0.19, 1.66, -1.08), (0.19, 1.72, -0.8), LEATHER, 0.02)
+    W.obox(ck, (0.0, 1.98, -0.76), (0.42, 0.62, 0.05), INTERIOR, rot=(-10.0, 0, 0), bevel=0.012)
+    W.obox(ck, (0.0, 1.95, -0.795), (0.34, 0.5, 0.04), LEATHER, rot=(-10.0, 0, 0), bevel=0.015)
+    W.obox(ck, (0.0, 2.4, -0.68), (0.32, 0.3, 0.035), "mats_steel", rot=(-8.0, 0, 0), bevel=0.01)
+    for sx in (-0.09, 0.09):
+        W.obox(ck, (sx, 1.98, -0.818), (0.05, 0.58, 0.008), "lib_canvas", rot=(-10.0, 0, 0), bevel=0.0)
+    W.box(ck, (-0.05, 1.42, -1.1), (0.05, 1.55, -0.95), INTERIOR, 0.01)
+    # side consoles
+    W.box(ck, (-0.4, 1.3, -1.95), (-0.27, 1.6, -0.82), INTERIOR, 0.015)
+    W.box(ck, (0.27, 1.3, -1.95), (0.4, 1.6, -0.82), INTERIOR, 0.015)
+    for k in range(4):
+        W.cyl(ck, (0.335, 1.61, -1.7 + k * 0.17), 0.018, 0.03, BLACK, segs=10)
+        W.cyl(ck, (0.3, 1.61, -1.62 + k * 0.17), 0.008, 0.05, "mats_chrome", segs=6)
+    W.box(ck, (-0.39, 1.6, -1.6), (-0.28, 1.66, -1.05), BLACK, 0.01)   # the throttle quadrant's box
+    # the pedals (the drag rudders')
+    for sx in (-0.13, 0.13):
+        W.obox(ck, (sx, 1.25, -2.08), (0.1, 0.18, 0.03), "mats_steel", rot=(-25.0, 0, 0), bevel=0.006)
+        W.strut(ck, (sx, 1.1, -2.0), (sx, 1.2, -2.06), 0.025, STEEL)
+    # the instrument panel: its slab, the coaming above it, the dials
+    tmp = bmesh.new()
+    w2, h0, h1 = 0.36, -0.115, 0.135
+    corners = [(-w2, h0), (w2, h0), (w2, h1), (-w2, h1)]
+    front = [tmp.verts.new(panel_point(x, u, 0.0)) for (x, u) in corners]
+    back = [tmp.verts.new(panel_point(x, u, -0.03)) for (x, u) in corners]
+    tmp.faces.new(front)
+    tmp.faces.new(list(reversed(back)))
+    for i in range(4):
+        j = (i + 1) % 4
+        tmp.faces.new((front[i], front[j], back[j], back[i]))
+    bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
+    ck.add(tmp, BLACK, False)
+    top = panel_point(0.0, h1, 0.0)
+    W.box(ck, (-0.38, top.y - 0.005, top.z - 0.17), (0.38, top.y + 0.045, top.z + 0.035), "lib_leather__3b3129", 0.02)
+    for (nm, cell, x, du, R, needles) in DIAL_LAYOUT:
+        c = panel_point(x, du, 0.002)
+        disc_uv(ck, c, R, cell)
+        W.torus(ck, c + PANEL_N * 0.004, R + 0.005, 0.006, BLACK, rot=_panel_rot(), segs=20, rsegs=5)
+        DIALS_OUT[nm] = [round(v, 4) for v in c]
+        for nn in needles:
+            if nn == "Ball_slip":
+                b = Node(nn, c + PANEL_N * 0.006, (1.0, 0.0, 0.0), tuple(PANEL_U), ck)
+                W.sphere(b, c - PANEL_U * (R * 0.62) + PANEL_N * 0.01, 0.013, BLACK, segs=8, rings=5)
+            elif nn == "Needle_alt_km":
+                needle(ck, nn, c, R * 0.5, 0.008)
+            else:
+                needle(ck, nn, c, R * 0.82, 0.006)
+    # the reflector sight on the coaming: its body, the reflector glass, the glow (Reticle)
+    sy = top.y + 0.045
+    sz = top.z - 0.06
+    W.box(ck, (-0.045, sy, sz - 0.08), (0.045, sy + 0.07, sz + 0.06), BLACK, 0.01)
+    W.cyl(ck, (0.0, sy + 0.035, sz + 0.065), 0.03, 0.03, "mats_chrome", axis="z", segs=12)
+    gy, gz = sy + 0.13, sz - 0.02
+    W.obox(ck, (0.0, gy, gz), (0.1, 0.11, 0.004), GLASS, rot=(38.0, 0, 0), bevel=0.0)
+    for sx in (-0.052, 0.052):
+        W.obox(ck, (sx, gy - 0.02, gz - 0.01), (0.008, 0.14, 0.012), BLACK, rot=(38.0, 0, 0), bevel=0.0)
+    ret = Node("Reticle", (0.0, gy, gz), parent=ck)
+    rq = bmesh.new()
+    uvr = rq.loops.layers.uv.new("UVMap")
+    hw = 0.04
+    rot = Matrix.Rotation(math.radians(38.0), 4, "X")
+    corners = [(-hw, -hw, 0, 0), (hw, -hw, 1, 0), (hw, hw, 1, 1), (-hw, hw, 0, 1)]
+    vs = [rq.verts.new(Vector((0.0, gy, gz + 0.004)) + (rot @ Vector((x, y, 0.0)))) for (x, y, _u, _v) in corners]
+    f = rq.faces.new(vs)
+    for lp, (_x, _y, u, v) in zip(f.loops, corners):
+        lp[uvr].uv = (u, v)
+    if f.normal.z < 0:
+        f.normal_flip()
+    ret.add(rq, RETICLE, False, uvmode=3)
+    anchor("Gunsight", (0.0, gy, gz))
+    # the stick (pivot in the floor) and the two throttle levers
+    st = Node("Stick", (0.0, 1.13, -1.45), parent=ck)
+    W.cyl(st, (0.0, 1.16, -1.45), 0.06, 0.07, "lib_leather", r2=0.03, segs=12)
+    W.cyl(st, (0.0, 1.45, -1.45), 0.014, 0.6, STEEL, segs=8)
+    W.obox(st, (0.0, 1.77, -1.45), (0.045, 0.11, 0.04), BLACK, bevel=0.012)
+    W.cyl(st, (0.02, 1.83, -1.47), 0.008, 0.02, "mats_red_paint", axis="z", segs=6)
+    for i, nm in enumerate(("Throttle_L", "Throttle_R")):
+        x = -0.36 + i * 0.05
+        th = Node(nm, (x, 1.66, -1.33), parent=ck)
+        W.box(th, (x - 0.008, 1.66, -1.342), (x + 0.008, 1.8, -1.318), STEEL, 0.003)
+        W.sphere(th, (x, 1.81, -1.33), 0.026, BLACK, segs=10, rings=6)
+    _ = zc
+    return ck
+
+
+# ================================================================== the canopy
+
+def canopy_dome_pt(x_frac, z_frac, lift):
+    """A point on the canopy's bubble over the footprint ellipse (x_frac, z_frac on the unit disc)."""
+    c = S.COCKPIT
+    A, B = c["a"] + 0.05, c["b"] + 0.06
+    x = x_frac * A
+    z = c["z"] + z_frac * B
+    r2 = min(1.0, x_frac * x_frac + z_frac * z_frac)
+    base = S.upper_y(x, z) + 0.035
+    h = 0.6 * math.sqrt(max(0.0, 1.0 - r2)) * (1.0 - 0.18 * max(0.0, z_frac))
+    return Vector((x, base + h + lift, z))
+
+
+def canopy(level, node):
+    segs = {0: 36, 1: 14, 2: 8}[level]
+    rings = {0: 9, 1: 4, 2: 2}[level]
+    tmp = bmesh.new()
+    top = tmp.verts.new(canopy_dome_pt(0.0, 0.0, 0.0))
+    grid = []
+    for i in range(1, rings + 1):
+        r = math.sin((i / rings) * math.pi * 0.5) if i < rings else 1.0
+        row = []
+        for k in range(segs):
+            a = math.tau * k / segs
+            row.append(tmp.verts.new(canopy_dome_pt(math.sin(a) * r, math.cos(a) * r, 0.0)))
+        grid.append(row)
+    for k in range(segs):
+        tmp.faces.new((top, grid[0][(k + 1) % segs], grid[0][k]))
+    for i in range(rings - 1):
+        for k in range(segs):
+            k1 = (k + 1) % segs
+            tmp.faces.new((grid[i][k], grid[i][k1], grid[i + 1][k1], grid[i + 1][k]))
+    tmp.normal_update()
+    cen = Vector((0.0, S.SILL_Y, S.COCKPIT["z"]))
+    for f in tmp.faces:      # outward from the bubble's middle
+        if f.normal.dot(f.calc_center_median() - cen) < 0:
+            f.normal_flip()
+    node.add(tmp, GLASS if level == 0 else W.glass("6d8290"), True)
+    if level != 0:
+        return
+    # the frame: the foot rail, a front and a rear hoop, the spine
+    foot = [canopy_dome_pt(math.sin(a), math.cos(a), 0.0) for a in [math.tau * k / 40 for k in range(41)]]
+    W.tube(node, foot, 0.028, FRAME, segs=6, caps=False)
+    for zf in (-0.62, 0.35):
+        xm = math.sqrt(max(0.0, 1.0 - zf * zf))
+        hoop = [canopy_dome_pt(xm * u, zf, 0.008) for u in [-1.0 + 2.0 * k / 16 for k in range(17)]]
+        W.tube(node, hoop, 0.014, FRAME, segs=6, caps=True)
+    spine = [canopy_dome_pt(0.0, zf, 0.008) for zf in [0.35 + 0.65 * k / 6 for k in range(7)]]
+    W.tube(node, spine, 0.016, FRAME, segs=6, caps=True)
+    # the handle and the hinge lugs at the back
+    W.box(node, (0.42, S.SILL_Y + 0.02, -1.4), (0.47, S.SILL_Y + 0.05, -1.2), BLACK, 0.008)
+
+
+# ================================================================== engines
+
+def engine(node, s, level):
+    """A turbojet buried in the wing root: the intake lip ahead of the cowl (sweep-angled), the casing inside the wing
+    (seen on the pickup's stand), the nozzle with its bullet over the trailing edge."""
+    x = s * S.ENGINE_X
+    y = S.mid_y(x) - 0.05
+    zl = S.le_z(x) - 0.17
+    ze = S.te_z(x) + 0.12
+    if level == 2:
+        W.torus(node, (x, y, zl), 0.37, 0.05, STEEL, axis="z", segs=10, rsegs=4)
+        W.cyl(node, (x, y, ze - 0.1), 0.29, 0.4, DARK, axis="z", segs=8)
+        return
+    seg = 32 if level == 0 else 14
+    W.torus(node, (x, y, zl), 0.375, 0.05 if level == 0 else 0.055, CHROME, axis="z", segs=seg, rsegs=8 if level == 0 else 4)
+    W.cyl(node, (x, y, ze - 0.22), 0.3, 0.55, DARK, axis="z", r2=0.27, segs=seg)
+    W.cyl(node, (x, y, ze + 0.02), 0.28, 0.06, CHROME, axis="z", segs=seg)
+    if level == 1:
+        W.cyl(node, (x, y, ze), 0.1, 0.3, CHROME, axis="z", r2=0.03, segs=8)
+        return
+    length = (ze - 0.4) - (zl + 0.6)
+    W.cyl(node, (x, y, (zl + 0.6 + ze - 0.4) * 0.5), 0.36, length, STEEL, axis="z", segs=24)
+    for k in range(6):
+        zz = zl + 0.75 + k * length / 5.0
+        W.torus(node, (x, y, zz), 0.37, 0.022, CHROME, axis="z", segs=24, rsegs=5)
+    W.obox(node, (x, y - 0.38, zl + 0.6 + length * 0.4), (0.3, 0.14, 0.9), STEEL, bevel=0.03)
+    W.obox(node, (x + 0.3 * s, y + 0.1, zl + 0.6 + length * 0.55), (0.12, 0.16, 0.7), BLACK, bevel=0.02)
+    W.tube(node, [(x - 0.25, y + 0.28, zl + 0.9), (x - 0.32, y + 0.2, zl + 1.6), (x - 0.3, y + 0.12, zl + 2.6)], 0.018, "mats_copper", segs=6)
+    W.cyl(node, (x, y, zl + 0.55), 0.355, 0.12, STEEL, axis="z", segs=24)
+    # the nozzle's bullet (the adjustable cone)
+    W.cyl(node, (x, y, ze - 0.05), 0.13, 0.42, CHROME, axis="z", r2=0.035, segs=14)
+
+
+def fan(node, s):
+    x = s * S.ENGINE_X
+    y = S.mid_y(x) - 0.05
+    z = S.le_z(x) + 0.12
+    W.cyl(node, (x, y, z - 0.12), 0.11, 0.26, CHROME, axis="z", r2=0.02, segs=16)
+    W.cyl(node, (x, y, z + 0.02), 0.13, 0.06, STEEL, axis="z", segs=16)
+    for k in range(14):
+        a = 360.0 * k / 14
+        ar = math.radians(a)
+        cx = x + math.cos(ar) * 0.22
+        cy = y + math.sin(ar) * 0.22
+        W.obox(node, (cx, cy, z + 0.02), (0.012, 0.19, 0.07), STEEL, rot=(0.0, 0.0, a - 90.0), bevel=0.0)
+
+
+# ================================================================== the gear
+
+def wheel(node, axle, r, w, segs=22, level=0):
+    """A tyre (a lathe of a rounded profile about the axle, along X) and its hub."""
+    x, y, z = axle
+    if level >= 1:
+        W.cyl(node, axle, r, w, RUBBER, axis="x", segs=10 if level == 1 else 6)
+        return
+    prof = []
+    for k in range(9):
+        a = math.radians(-90 + 180 * k / 8)
+        prof.append((r - 0.06 + math.cos(a) * 0.06, math.sin(a) * w * 0.5))
+    prof = [(r * 0.62, -w * 0.48)] + prof + [(r * 0.62, w * 0.48)]
+    tmp = bmesh.new()
+    rings = []
+    for (rr, dx) in prof:
+        ring = []
+        for k in range(segs):
+            a = math.tau * k / segs
+            ring.append(tmp.verts.new((x + dx, y + math.cos(a) * rr, z + math.sin(a) * rr)))
+        rings.append(ring)
+    for i in range(len(rings) - 1):
+        for k in range(segs):
+            k1 = (k + 1) % segs
+            tmp.faces.new((rings[i][k], rings[i][k1], rings[i + 1][k1], rings[i + 1][k]))
+    bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
+    node.add(tmp, RUBBER, True)
+    W.cyl(node, axle, r * 0.63, w * 0.9, W.paint("4b5048"), axis="x", segs=segs)
+    W.cyl(node, axle, r * 0.22, w + 0.04, STEEL, axis="x", segs=12)
+    for k in range(6):
+        a = math.radians(60 * k)
+        W.cyl(node, (x + w * 0.46, y + math.cos(a) * r * 0.4, z + math.sin(a) * r * 0.4), 0.012, 0.02, STEEL, axis="x", segs=6)
+
+
+def nose_gear(ng):
+    g = S.NOSE_GEAR
+    x, z, yt, r, w = g["x"], g["z"], g["y_trunnion"], g["wheel_r"], g["tyre_w"]
+    leg = Node("NoseLeg", (x, yt, z), (1.0, 0.0, 0.0), parent=ng)
+    W.cyl(leg, (x, yt - 0.03, z), 0.05, 0.16, STEEL, axis="x", segs=10)
+    W.cyl(leg, (x, (yt + 0.62) * 0.5, z), 0.065, yt - 0.62, BLACK, segs=14)
+    W.strut(leg, (x, yt - 0.1, z + 0.02), (x, yt - 0.25, z + 0.38), 0.035, STEEL)      # the drag brace
+    # the slot door: inside the wing while down, it swings to close the leg's slot when up
+    W.box(leg, (x - 0.15, yt - 0.03, z + 0.215), (x + 0.15, yt + 0.3, z + 0.235), WELL, 0.004)
+    steer = Node("NoseSteer", (x, 0.62, z), (1.0, 0.0, 0.0), parent=leg)
+    W.cyl(steer, (x, 0.62 - 0.12, z), 0.045, 0.3, "mats_chrome", segs=12)
+    W.cyl(steer, (x, 0.64, z), 0.07, 0.06, STEEL, segs=12)
+    for sx in (-1.0, 1.0):
+        W.box(steer, (x + sx * (w * 0.5 + 0.03) - 0.012, r, z - 0.04), (x + sx * (w * 0.5 + 0.03) + 0.012, 0.55, z + 0.06), STEEL, 0.005)
+    W.box(steer, (x - w * 0.5 - 0.04, 0.52, z - 0.05), (x + w * 0.5 + 0.04, 0.56, z + 0.07), STEEL, 0.006)
+    W.strut(steer, (x, 0.6, z + 0.07), (x, 0.47, z + 0.13), 0.022, STEEL)               # the torque links
+    W.strut(steer, (x, 0.47, z + 0.13), (x, 0.36, z + 0.05), 0.022, STEEL)
+    wh = Node("NoseWheel", (x, r, z), (1.0, 0.0, 0.0), parent=steer)
+    wheel(wh, (x, r, z), r, w)
+    l1 = Node("NoseLeg_LOD1", (x, yt, z), parent=leg)
+    W.cyl(l1, (x, (yt + r) * 0.5, z), 0.06, yt - r, BLACK, segs=6)
+    wheel(l1, (x, r, z), r, w, level=1)
+    l2 = Node("NoseLeg_LOD2", (x, yt, z), parent=leg)
+    W.box(l2, (x - 0.05, r, z - 0.05), (x + 0.05, yt, z + 0.05), BLACK, 0.0)
+    W.box(l2, (x - w * 0.5, 0.0, z - r), (x + w * 0.5, 2 * r, z + r), RUBBER, 0.0)
+    anchor("Wheel_N", (x, 0.0, z))
+
+
+def main_leg(mg, s):
+    g = S.MAIN_GEAR
+    x, z, yt, r, w = s * g["x"], g["z"], g["y_trunnion"], g["wheel_r"], g["tyre_w"]
+    sn = "R" if s > 0 else "L"
+    leg = Node("MainLeg_" + sn, (x, yt, z), (1.0, 0.0, 0.0), parent=mg)
+    W.cyl(leg, (x, yt - 0.03, z), 0.06, 0.24, STEEL, axis="x", segs=10)
+    W.cyl(leg, (x, (yt + 0.72) * 0.5, z), 0.075, yt - 0.72, BLACK, segs=14)
+    W.cyl(leg, (x, 0.58, z), 0.055, 0.32, "mats_chrome", segs=12)
+    W.strut(leg, (x, yt - 0.12, z + 0.02), (x, yt - 0.3, z + 0.42), 0.04, STEEL)
+    W.strut(leg, (x, 0.72, z + 0.06), (x, 0.58, z + 0.14), 0.024, STEEL)
+    W.strut(leg, (x, 0.58, z + 0.14), (x, 0.46, z + 0.06), 0.024, STEEL)
+    # the half fork outboard of the wheel, the axle
+    ox = x + s * (w * 0.5 + 0.035)
+    W.box(leg, (ox - 0.015, r - 0.02, z - 0.05), (ox + 0.015, 0.47, z + 0.06), STEEL, 0.006)
+    W.box(leg, (x - 0.06, 0.42, z - 0.05), (ox + 0.015, 0.47, z + 0.06), STEEL, 0.006)
+    W.box(leg, (x - 0.16, yt - 0.03, z + 0.255), (x + 0.16, yt + 0.32, z + 0.275), WELL, 0.004)   # the slot door
+    wh = Node("MainWheel_" + sn, (x, r, z), (1.0, 0.0, 0.0), parent=leg)
+    wheel(wh, (x, r, z), r, w)
+    l1 = Node("MainLeg_%s_LOD1" % sn, (x, yt, z), parent=leg)
+    W.cyl(l1, (x, (yt + r) * 0.5, z), 0.07, yt - r, BLACK, segs=6)
+    wheel(l1, (x, r, z), r, w, level=1)
+    l2 = Node("MainLeg_%s_LOD2" % sn, (x, yt, z), parent=leg)
+    W.box(l2, (x - 0.06, r, z - 0.06), (x + 0.06, yt, z + 0.06), BLACK, 0.0)
+    W.box(l2, (x - w * 0.5, 0.0, z - r), (x + w * 0.5, 2 * r, z + r), RUBBER, 0.0)
+    anchor("Wheel_" + sn, (x, 0.0, z))
+
+
+def bay_parts(air, name, bm_piece, data):
+    """A bay's well and its two doors (hinged on the bay's long outer edges, opening down)."""
+    pts, bx, bw, bz0, dz = data
+    top = min(S.upper_y(p[0], p[1]) for p in pts) - 0.05
+    well(air, pts, 2, 0.0, WELL, top=top)
+    doors = {}
+    for sd in (-1, 1):
+        faces = [f for f in bm_piece.faces if f.calc_center_median().z < dz and (f.calc_center_median().x - bx) * sd > 0]
+        if not faces:
+            continue
+        nb = extract(bm_piece, faces)
+        hx = bx + sd * bw
+        # pull the free edge in a little (the seam between the doors) and the outer edge (the hinge's gap)
+        for v in nb.verts:
+            if abs(v.co.x - bx) < 2e-4:
+                v.co.x += sd * 0.006
+            if abs(v.co.z - dz) < 3e-3:
+                v.co.z -= 0.006
+        solidify(nb, 0.01)
+        lsn = _side(nb)
+        for f in nb.faces:
+            f[lsn] = 2
+        nm = name + ("_R" if sd > 0 else "_L") if name == "Door_N" else name + ("O" if sd * (1 if bx >= 0 else -1) > 0 else "I")
+        zc = (bz0 + dz) * 0.5
+        hy = S.lower_y(hx, zc)
+        axis = (0.0, 0.0, -1.0) if sd < 0 else (0.0, 0.0, 1.0)
+        d = Node(nm, (hx, hy, zc), axis, parent=air)
+        d.add_skin(nb)
+        doors[nm] = d
+    bm_piece.free()
+    return doors
+
+
+# ================================================================== the jacks, the breaks
+
+def jacks(node):
+    for (x, z) in ((-2.9, 0.4), (2.9, 0.4), (0.0, -2.6)):
+        top = S.lower_y(x, z)
+        W.box(node, (x - 0.55, 0.0, z - 0.35), (x + 0.55, 0.12, z + 0.35), "lib_planks", 0.01)
+        for sx in (-0.4, 0.4):
+            W.strut(node, (x + sx, 0.1, z), (x + sx * 0.4, top - 0.35, z), 0.07, "lib_planks")
+        for sz in (-0.25, 0.25):
+            W.strut(node, (x, 0.1, z + sz), (x, top - 0.35, z), 0.05, "lib_planks")
+        W.box(node, (x - 0.3, top - 0.42, z - 0.25), (x + 0.3, top - 0.3, z + 0.25), "lib_planks", 0.01)
+        W.cyl(node, (x, top - 0.16, z), 0.07, 0.28, STEEL, segs=10)
+        W.box(node, (x - 0.12, top - 0.03, z - 0.12), (x + 0.12, top, z + 0.12), RUBBER, 0.005)
+
+
+def break_cap(node, xs, facing, seed):
+    """A torn plywood end where the starboard outer wing broke off (the wreck only): the section with splinters."""
+    tmp = bmesh.new()
+    ts = [0.5 * (1.0 - math.cos(math.pi * k / 14)) for k in range(15)]
+    ring = [S.surface(xs, t, True) for t in reversed(ts)] + [S.surface(xs, t, False) for t in ts[1:-1]]
+    cx = sum(p[0] for p in ring) / len(ring)
+    cy = sum(p[1] for p in ring) / len(ring)
+    cz = sum(p[2] for p in ring) / len(ring)
+    c = tmp.verts.new((cx + facing * 0.05, cy, cz))
+    vs = []
+    for i, p in enumerate(ring):
+        j = W.jit(i, seed, 0.18)
+        vs.append(tmp.verts.new((p[0] + facing * abs(j), p[1], p[2])))
+    for i in range(len(vs)):
+        tmp.faces.new((c, vs[i], vs[(i + 1) % len(vs)]))
+    bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
+    for f in tmp.faces:
+        if f.normal.x * facing < 0:
+            f.normal_flip()
+    node.add(tmp, PLY, False)
+    for k in range(7):
+        t = 0.15 + 0.1 * k
+        p = S.surface(xs, t, k % 2 == 0)
+        W.strut(node, p, (p[0] + facing * (0.18 + W.jit(k, seed, 0.1)), p[1] + W.jit(k, seed + 1, 0.04), p[2] + W.jit(k, seed + 2, 0.08)), 0.03, PLY)
 
 
 # ================================================================== build
 
+def lod_skin(air, outer_nodes, level):
+    bm, outer, _ = skin_build(level)
+    n = Node("Airframe_LOD%d" % level, parent=air)
+    n.add_skin(bm)
+    if level == 1:
+        for s in (-1.0, 1.0):
+            intake_cowl(n, s, 1)
+            blister(n, s, True, 1)
+            blister(n, s, False, 1)
+    for s, ob in outer.items():
+        on = Node("WingOuter_%s_LOD%d" % ("R" if s > 0 else "L", level), parent=outer_nodes[s])
+        on.add_skin(ob)
+    return n
+
+
 def build():
     W.reset()
-    a = W.Part("Airframe")
-    airframe(a)
-    a.build()
-    j = W.Part("Jacks")
-    jacks(j)
-    j.build()
-    for side, name in ((-1, "engine_l"), (1, "engine_r")):
-        x = side * 1.05
-        e = W.Part(name, pivot=(x, mid_y(x) - 0.04, 0.0))
-        engine(e, side)
-        e.build()
-    c = W.Part("canopy", pivot=(0.0, mid_y(0.0) + 0.55, -1.15))
-    canopy(c)
-    c.build()
-    ng = W.Part("nose_gear", pivot=(0.0, 0.0, -2.35))
-    gear_leg(ng, 0.0, -2.35, 0.3, underside_y(0.0, -2.35), 0.16)
-    ng.build()
-    mg = W.Part("main_gear", pivot=(0.0, 0.0, 0.45))
+    NODES.clear()
+    COCKPIT_POLY.clear()
+    air = Node("Airframe")
+    bm, outer, pieces = skin_build(0)
+    air.add_skin(bm)
+    outer_nodes = {}
+    for s, ob in outer.items():
+        sn = "R" if s > 0 else "L"
+        xs = s * S.OUTER_SPLIT
+        on = Node("WingOuter_" + sn, (xs, S.mid_y(xs), S.le_z(xs) + 0.5 * S.chord(xs)), parent=air)
+        on.add_skin(ob)
+        outer_nodes[s] = on
+    # the moving surfaces
+    for nm, (pc, kind, data) in pieces.items():
+        s = 1.0 if nm.endswith("_R") else -1.0
+        if kind == "elevon":
+            h0, h1 = data
+            par = outer_nodes[s] if nm.startswith("Elevon_O") else air
+            n = Node(nm, (h0[0], S.mid_y(h0[0]), h0[1]), tuple(hinge_axis(h0, h1)), parent=par)
+            n.add_skin(pc)
+        elif kind == "plate":
+            pts, sk = data
+            h0, h1 = pts[0], pts[1]
+            up = sk == 1
+            ax = hinge_axis(h0, h1, True)
+            if not up:
+                ax = -ax      # a lower plate opens downward for a positive angle
+            hy = S.upper_y(*h0) if up else S.lower_y(*h0)
+            par = outer_nodes[s] if nm.startswith("DragRudder") else air
+            n = Node(nm, (h0[0], hy, h0[1]), tuple(ax), parent=par)
+            n.add_skin(pc)
+            well(par, pts, sk, 0.06, COVE)
+    # the bays and their doors
+    for nm, (pc, kind, data) in list(pieces.items()):
+        if kind == "bay":
+            bay_parts(air, "Door_N" if nm == "Bay_N" else ("Door_M_" + nm[-1]), pc, data)
+    # the fixed details of the airframe
     for s in (-1.0, 1.0):
-        x = s * 1.75
-        gear_leg(mg, x, 0.45, 0.4, underside_y(x, 0.45), 0.2)
-        W.obox(mg, (x + s * 0.32, (underside_y(x, 0.45) + 0.4) * 0.5 + 0.2, 0.45), (0.04, 0.9, 0.7), UNDER, bevel=0.01)
-    mg.build()
-    # anchors for the flying jet (JetFlight)
-    W.anchor("Seat", (0.0, mid_y(0.0) + 0.95, -1.05))
+        intake_cowl(air, s)
+        blister(air, s, True)
+        blister(air, s, False)
+    guns(air)
+    racks(air)
+    cockpit_surround(air)
+    cockpit(air)
+    # the far versions of the skin
+    lod_skin(air, outer_nodes, 1)
+    lod_skin(air, outer_nodes, 2)
+    # the wreck's torn ends (hidden unless the jet is a wreck)
+    bs = Node("Break_R_stub", (S.OUTER_SPLIT, S.mid_y(S.OUTER_SPLIT), 1.0), parent=air)
+    break_cap(bs, S.OUTER_SPLIT, 1.0, 3)
+    bt = Node("Break_R_tip", (S.OUTER_SPLIT, S.mid_y(S.OUTER_SPLIT), 1.0), parent=outer_nodes[1.0])
+    break_cap(bt, S.OUTER_SPLIT, -1.0, 7)
+
+    j = Node("Jacks")
+    jacks(j)
+    for s, name in ((-1.0, "engine_l"), (1.0, "engine_r")):
+        x = s * S.ENGINE_X
+        y = S.mid_y(x) - 0.05
+        e = Node(name, (x, y, 0.0))
+        engine(e, s, 0)
+        f = Node("Fan_" + ("L" if s < 0 else "R"), (x, y, S.le_z(x)), (1.0, 0.0, 0.0), parent=e)
+        fan(f, s)
+        e1 = Node(name + "_LOD1", (x, y, 0.0), parent=e)
+        engine(e1, s, 1)
+        e2 = Node(name + "_LOD2", (x, y, 0.0), parent=e)
+        engine(e2, s, 2)
+    c = S.COCKPIT
+    hinge_z = c["z"] + c["b"] + 0.06
+    can = Node("canopy", (0.0, S.SILL_Y, c["z"]), empty=True)
+    hood = Node("Canopy_Hood", (0.0, S.upper_y(0.0, hinge_z) + 0.04, hinge_z), (1.0, 0.0, 0.0), parent=can)
+    canopy(0, hood)
+    h1 = Node("Canopy_Hood_LOD1", (0.0, S.SILL_Y, c["z"]), parent=hood)
+    canopy(1, h1)
+    h2 = Node("Canopy_Hood_LOD2", (0.0, S.SILL_Y, c["z"]), parent=hood)
+    canopy(2, h2)
+    g = S.NOSE_GEAR
+    ng = Node("nose_gear", (g["x"], g["y_trunnion"], g["z"]), empty=True)
+    nose_gear(ng)
+    m = S.MAIN_GEAR
+    mg = Node("main_gear", (0.0, m["y_trunnion"], m["z"]), empty=True)
+    main_leg(mg, -1.0)
+    main_leg(mg, 1.0)
+
+    # build every root node (children follow)
+    for n in list(NODES):
+        if n.parent is None:
+            n.build()
+
+    # anchors for the flight and the effects
+    anchor("Seat", S.SEAT)
+    anchor("Eye", S.EYE)
     for s, nm in ((-1.0, "L"), (1.0, "R")):
-        gx = s * 1.75
-        W.anchor("Gun_" + nm, (gx, mid_y(gx), le_z(gx) - 0.25))
-        ex = s * 1.05
-        W.anchor("Exhaust_" + nm, (ex, mid_y(ex) - 0.02, te_z(ex) + 0.3))
+        gx = s * S.GUN_X
+        anchor("Gun_" + nm, (gx, S.mid_y(gx) - 0.02, S.le_z(gx) - 0.25))
+        ex = s * S.ENGINE_X
+        anchor("Exhaust_" + nm, (ex, S.mid_y(ex) - 0.05, S.te_z(ex) + 0.3))
         hx = s * 3.2
-        W.anchor("Hardpoint_" + nm, (hx, underside_y(hx, 0.6) - 0.15, 0.6))
-    W.anchor("NoseTip", (0.0, mid_y(0.0), NOSE_Z))
-    W.anchor("TailCentre", (0.0, mid_y(0.0), te_z(0.0)))
-    W.export("ho229", "Ho 229 flying wing (T-295)",
-             "The flying-wing jet in Map 0's airfield hangar: the wing, jacks, two engines, the canopy, the nose and main "
-             "gear as separate nodes (gravelight/world/airfield/ho229.gd), plus the flight anchors. No markings.",
-             "ho229.py")
+        anchor("Hardpoint_" + nm, (hx, S.lower_y(hx, 0.6) - 0.2, 0.6))
+        tx = s * (S.HALF_SPAN - 0.05)
+        anchor("WingTip_" + nm, (tx, S.mid_y(tx), S.le_z(tx) + 0.5 * S.chord(tx)))
+    anchor("NoseTip", (0.0, S.mid_y(0.0), S.NOSE_Z))
+    anchor("TailCentre", (0.0, S.mid_y(0.0), S.te_z(0.0)))
+    export()
+
+
+def export():
+    os.makedirs(OUT_DIR, exist_ok=True)
+    tmp = tempfile.mkdtemp(prefix="ho229_")
+    gltf = os.path.join(tmp, "model.gltf")
+    bpy.ops.export_scene.gltf(filepath=gltf, export_format="GLTF_SEPARATE", export_texture_dir="textures",
+                              export_image_format="AUTO", export_apply=True, export_yup=True, export_animations=False,
+                              export_skins=False, export_morph=False, export_materials="EXPORT", export_extras=False,
+                              use_selection=False, export_texcoords=True, export_normals=True, export_tangents=False,
+                              export_cameras=False, export_lights=False)
+    with open(gltf, "r", encoding="utf-8") as f:
+        js = json.load(f)
+    with open(os.path.join(tmp, js["buffers"][0]["uri"]), "rb") as f:
+        bin_data = f.read()
+    for im in js.get("images", []):
+        base = os.path.splitext(os.path.basename(im.get("uri", "")))[0]
+        if not os.path.exists(os.path.join(TEX_DIR, base + ".png")):
+            raise SystemExit("unexpected image " + str(im))
+        im["uri"] = "textures/" + base + ".png"
+        im["mimeType"] = "image/png"
+    js["buffers"] = [{"byteLength": len(bin_data)}]
+    js.setdefault("asset", {})["generator"] = "GRAVELIGHT ho229.py (Blender %s)" % bpy.app.version_string
+    jtxt = json.dumps(js, separators=(",", ":")).encode("utf-8")
+    jtxt += b" " * ((4 - len(jtxt) % 4) % 4)
+    bin_pad = bin_data + b"\0" * ((4 - len(bin_data) % 4) % 4)
+    total = 12 + 8 + len(jtxt) + 8 + len(bin_pad)
+    path = os.path.join(OUT_DIR, "model.glb")
+    with open(path, "wb") as f:
+        f.write(struct.pack("<III", 0x46546C67, 2, total))
+        f.write(struct.pack("<II", len(jtxt), 0x4E4F534A))
+        f.write(jtxt)
+        f.write(struct.pack("<II", len(bin_pad), 0x004E4942))
+        f.write(bin_pad)
+    shutil.rmtree(tmp, ignore_errors=True)
+    W._paperwork(OUT_DIR, "Ho 229 flying wing (T-295, rebuilt T-335)",
+                 "The flying-wing jet in Map 0's airfield hangar, rebuilt for UPDATE 23 (T-335): the lofted wing with its "
+                 "control surfaces, bays and doors cut out of the skin, the cockpit with working instruments, the engines, "
+                 "canopy and gear as separate nodes (gravelight/world/airfield/ho229.gd, ho229_model.gd), LOD1/LOD2, the "
+                 "flight anchors. Textures: our own (gen_ho229_textures.py: numerals from Pillow's bundled Aileron font, "
+                 "CC0). No markings.", "ho229.py")
+    # the counts per LOD (the budget the unit test holds) and the anchors
+    lod = {"lod0": 0, "lod1": 0, "lod2": 0, "jacks": 0}
+    for nm, t in STATS.items():
+        if nm == "Jacks":
+            lod["jacks"] += t
+        elif nm.endswith("_LOD1"):
+            lod["lod1"] += t
+        elif nm.endswith("_LOD2"):
+            lod["lod2"] += t
+        elif not nm.startswith("Break_"):
+            lod["lod0"] += t
+    rep = {"tris": lod, "nodes": STATS, "anchors": ANCHORS, "dials": DIALS_OUT}
+    with open(os.path.join(OUT_DIR, "build_report.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump(rep, f, indent=1, sort_keys=True)
+    print("[world] ho229: LOD0 %d, LOD1 %d, LOD2 %d tris (jacks %d) -> %s" % (lod["lod0"], lod["lod1"], lod["lod2"], lod["jacks"],
+                                                                         os.path.relpath(path, W.ROOT)))
 
 
 build()
