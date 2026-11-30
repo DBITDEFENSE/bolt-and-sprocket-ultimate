@@ -1,0 +1,29 @@
+{
+  "_doc": "UPDATE 22 section 6 (T-303): the co-op lobby's host settings, map vote, kick, Play Again, recent squadmates and the share-code line (LobbyRules, LobbyService, Net, MenuLobby, SquadLineup). tags: the lobby tags a host may set (shown in Find a Game, Quick Match can filter on one), max tags_max per lobby; the wire ids never change (they are in the Supabase check constraint, supabase/migrations/0003_lobby_tags.sql). kick_block_s: a kicked player's session token can't join that host again for this long. vote_maps: how many maps the host's map vote offers (the host's own pick first); ties go to the host's pick. play_again_s: how long the Play Again vote stays open before the squad goes back to the lobby. recent_squad_max: profile.recent_squad keeps this many (newest first). start_rounds: map id -> the starting rounds a host may pick on that map (a map that isn't listed hides the setting; none lists any yet). invite_line: the text the Share code button copies (%s = the 6-letter code). lineup: the 3D squad stage in the lobby room (metres, degrees, seconds).",
+  "tags": [
+    {"id": "casual", "name": "Casual", "hint": "Relaxed games, all welcome"},
+    {"id": "high_round", "name": "High Round", "hint": "Going for a high round"},
+    {"id": "egg_hunt", "name": "Egg Hunt", "hint": "Working on the Easter egg"},
+    {"id": "campaign", "name": "Campaign Run", "hint": "Playing the campaign through"}
+  ],
+  "tags_max": 4,
+  "kick_block_s": 30,
+  "vote_maps": 3,
+  "play_again_s": 45,
+  "recent_squad_max": 20,
+  "start_rounds": {},
+  "invite_line": "Join my squad in GRAVELIGHT: open Co-op > Join with a Code and type %s",
+  "lineup": {
+    "view": [720, 430],
+    "fov": 30.0,
+    "spacing": 0.95,
+    "camera": [0.0, 1.3, 5.4],
+    "look": [0.0, 1.05, 0.0],
+    "turn_in_deg": 9.0,
+    "card_above_m": 0.42,
+    "card_px": [240, 48],
+    "join_s": 0.32,
+    "leave_s": 0.22,
+    "ready_s": 0.25
+  }
+}

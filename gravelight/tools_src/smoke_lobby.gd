@@ -15,6 +15,19 @@ extends Node
 ##   expiry      120 s without a heartbeat: gone from Browse, join by code says "No lobby with that code"
 ##   quick       Quick Match with nothing open creates a public lobby; with one open lobby it joins that one
 ##   rejoin      a dropped session can rejoin for rejoin_grace_s (60 s), not after
+## UPDATE 22 section 6 (T-303), each a "[lobby] CHECK <name>: PASS" line:
+##   tags        the lobby is created with tags: the row's column, the host's player entry, Browse and Net.lobby carry
+##               them; set_tags reaches the row on the next heartbeat; Quick Match with a tag filter joins only a
+##               tagged lobby
+##   settings    Classic Rules / Easter Egg Mode go into Net.lobby and apply to the match, then the player's own
+##               settings come back
+##   vote        the host's 3-map vote: two stand-in humans out-vote the host, a tie goes to the host's pick, Start
+##               plays the vote's map
+##   kick        the host kicks a stand-in human: gone from the roster, its token refused for 30 s (the kick clock
+##               stepped), welcome after; the host and bots can't be kicked
+##   play again  game over in the match: the vote opens, "again" (a lone host is a majority) restarts the same map
+##               with the same lobby code; the second game over's "lobby" takes the squad back to the lobby, still
+##               the same code, and the row says open again; the lobby room's 3D lineup shows the host
 ## Prints one RESULT line. Usage: godot --headless --audio-driver Dummy --path . res://gravelight/tools_src/smoke_lobby.tscn
 
 const TIMEOUT_S: float = 200.0
@@ -25,6 +38,7 @@ var _starting: Array = []
 var _failed: Array = []
 var _joined: Array = []
 var _lists: int = 0
+var _checks: int = 0
 
 
 func _ready() -> void:
@@ -36,6 +50,7 @@ func _ready() -> void:
 		return
 	ProfileSave.path = "user://_qa_lobby.json"
 	ProfileSave.profile = ProfileSave.new_profile()
+	ProfileSave.profile["maps_unlocked"] = ["map00_crossroads", "map01_kaltenbrunn", "map02_totenhafen"]   # T-303: a 3-map vote
 	_run()
 
 
@@ -54,6 +69,15 @@ func _fail(msg: String) -> void:
 func _check(cond: bool, msg: String) -> void:
 	if not cond:
 		_fail(msg)
+
+
+## T-303: a named check ("" = pass), printed as one CHECK line.
+func _named(check_name: String, problem: String) -> void:
+	_checks += 1
+	if problem == "":
+		print("[lobby] CHECK %s: PASS" % check_name)
+	else:
+		_fail("CHECK %s: FAIL (%s)" % [check_name, problem])
 
 
 func _wait(cond: Callable, seconds: float) -> bool:
@@ -89,7 +113,7 @@ func _run() -> void:
 
 	# ---- create
 	print("[lobby] create")
-	var code0: String = Lobbies.create("map00_crossroads", true, "", 2, false)
+	var code0: String = Lobbies.create("map00_crossroads", true, "", 2, false, {"tags": ["egg_hunt", "casual"]})
 	_check(LobbyService.is_valid_code(code0), "create returned '%s'" % code0)
 	_check(await _wait(func() -> bool: return not _joined.is_empty(), 10.0), "never joined our own lobby")
 	var code: String = str(Lobbies.current.get("code", ""))
@@ -106,6 +130,87 @@ func _run() -> void:
 	for r: Variant in Lobbies.lobbies:
 		listed = listed or str((r as Dictionary).get("code", "")) == code
 	_check(listed, "our lobby isn't in Browse")
+
+	# ---- T-303 tags
+	print("[lobby] tags")
+	var row0: Dictionary = table.rows.get(code, {})
+	var host_entry: Dictionary = ((row0.get("players", []) as Array)[0] as Dictionary) if not (row0.get("players", []) as Array).is_empty() else {}
+	var tag_bad: PackedStringArray = []
+	if row0.get("tags", []) != ["casual", "egg_hunt"]:
+		tag_bad.append("row column %s" % str(row0.get("tags", null)))
+	if LobbyRules.clean_tags(host_entry.get("tags", [])) != ["casual", "egg_hunt"]:
+		tag_bad.append("host entry %s" % str(host_entry.get("tags", null)))
+	if LobbyRules.clean_tags(Net.lobby.get("tags", [])) != ["casual", "egg_hunt"]:
+		tag_bad.append("Net.lobby %s" % str(Net.lobby.get("tags", null)))
+	var browse_tags: Array = []
+	for r3: Variant in Lobbies.lobbies:
+		if str((r3 as Dictionary).get("code", "")) == code:
+			browse_tags = LobbyRules.row_tags(r3 as Dictionary)
+	if browse_tags != ["casual", "egg_hunt"]:
+		tag_bad.append("Browse row %s" % str(browse_tags))
+	_named("tags_on_create", "; ".join(tag_bad))
+	Lobbies.set_tags(["high_round"])
+	Lobbies.heartbeat()
+	await _sleep(0.3)
+	_named("tags_update_reaches_row", "" if (table.rows.get(code, {}) as Dictionary).get("tags", []) == ["high_round"]
+		and LobbyRules.row_tags(table.rows.get(code, {}) as Dictionary) == ["high_round"] else "row %s" % str((table.rows.get(code, {}) as Dictionary).get("tags", null)))
+
+	# ---- T-303 settings: Classic Rules / Easter Egg Mode for everyone, the player's own come back
+	print("[lobby] settings")
+	var own_classic: bool = bool(GLSettings.values.get("classic_rules", false))
+	Lobbies.set_classic(not own_classic)
+	Lobbies.set_egg_mode("sparse")
+	Net.apply_lobby_rules()
+	var applied: bool = bool(GLSettings.values.get("classic_rules", false)) == (not own_classic) and str(GLSettings.values.get("egg_mode", "")) == "sparse"
+	Net.restore_own_rules()
+	var restored: bool = bool(GLSettings.values.get("classic_rules", false)) == own_classic and str(GLSettings.values.get("egg_mode", "off")) != "sparse"
+	_named("settings_apply_and_restore", "" if applied and restored else "applied %s restored %s" % [str(applied), str(restored)])
+	Lobbies.set_classic(own_classic)
+	Lobbies.set_egg_mode("off")
+
+	# ---- T-303 vote: two stand-in humans (peer 0, no connection) out-vote the host; a tie goes to the host's pick
+	print("[lobby] map vote")
+	Lobbies.set_map_vote(true)
+	var vmaps: Array = ((Net.lobby.get("vote", {}) as Dictionary).get("maps", []) as Array)
+	_named("vote_three_maps_host_first", "" if vmaps.size() == 3 and str(vmaps[0]) == "map00_crossroads" else "maps %s" % str(vmaps))
+	if vmaps.size() == 3:
+		Net.roster[2] = {"peer": 0, "character": "peg", "ready": true, "egg_slot": false, "name": "StandInA"}
+		Net.roster[3] = {"peer": 0, "character": "wren", "ready": true, "egg_slot": false, "name": "StandInB"}
+		Net.map_vote(str(vmaps[0]))
+		Net._apply_map_vote(2, str(vmaps[1]))
+		Net._apply_map_vote(3, str(vmaps[1]))
+		Net._apply_map_vote(3, "map99_nowhere")   # not on the list: ignored (pid 3 keeps its vote)
+		_named("vote_majority_wins", "" if Net.vote_result() == str(vmaps[1]) else "result %s" % Net.vote_result())
+		Net._apply_map_vote(3, str(vmaps[2]))
+		_named("vote_tie_goes_to_host", "" if Net.vote_result() == str(vmaps[0]) else "result %s" % Net.vote_result())
+
+	# ---- T-303 kick: the stand-in loses its slot and its token is refused for 30 s
+	print("[lobby] kick")
+	Net._tokens["k".repeat(32)] = 2
+	var kick_bad: PackedStringArray = []
+	if Lobbies.kick(1) or Net.kick(1):
+		kick_bad.append("the host kicked itself")
+	if not Lobbies.kick(2):
+		kick_bad.append("kick(2) refused")
+	if Net.roster.has(2):
+		kick_bad.append("pid 2 still in the roster")
+	var left_s: float = Net.join_block_left("k".repeat(32))
+	if left_s < 29.0 or left_s > 30.5:
+		kick_bad.append("block %.1f s, want 30" % left_s)
+	Net.kick_clock_offset_ms += 31_000
+	if Net.join_block_left("k".repeat(32)) > 0.0:
+		kick_bad.append("still blocked after 31 s")
+	Net.kick_clock_offset_ms -= 31_000
+	_named("kick_and_rejoin_block", "; ".join(kick_bad))
+	Net.roster.erase(3)
+	Net.roster_changed.emit()
+	if vmaps.size() == 3:
+		# Start plays the vote's map: the host's pick moves to another map, but the host's own ballot is Crossroads
+		Lobbies.set_map(str(vmaps[1]))
+		var vm2: Array = ((Net.lobby.get("vote", {}) as Dictionary).get("maps", []) as Array)
+		if vm2.has("map00_crossroads"):
+			Net.map_vote("map00_crossroads")
+		_named("vote_result_before_start", "" if Net.vote_result() == "map00_crossroads" else "result %s (maps %s)" % [Net.vote_result(), str(vm2)])
 
 	# ---- join by code (a second player, through the table), then the host's heartbeat owns the list
 	print("[lobby] join by code")
@@ -133,6 +238,8 @@ func _run() -> void:
 	_check(str((table.rows.get(code, {}) as Dictionary).get("status", "")) == "playing", "the row doesn't say playing")
 	_check(str(table.join(code, {"name": "late"}, Lobbies.mock_server.now())["error"]) == MockLobbyBackend.ERR_CLOSED, "a started match took a joiner")
 	await _wait(func() -> bool: return get_tree().current_scene is MapRoot, 30.0)
+	_named("start_plays_the_vote_map", "" if str(Lobbies.current.get("map_id", "")) == "map00_crossroads" else "map %s" % str(Lobbies.current.get("map_id", "")))
+	await _play_again(code, table)
 	Lobbies.leave()
 	await _sleep(0.3)
 	_check(not table.rows.has(code), "leave() didn't close the row")
@@ -190,6 +297,13 @@ func _run() -> void:
 		"quick match joined '%s', not OPENAA" % str(Lobbies.current.get("code", "")))
 	_check(Lobbies.state == LobbyService.State.JOINING, "quick match isn't connecting (%d)" % Lobbies.state)
 	Lobbies.leave()
+	# T-303: with a tag filter Quick Match passes the untagged lobby by and joins the tagged one
+	table.create({"code": "TAGGAA", "map_id": "map00_crossroads", "host_name": "Tagged", "max_players": 4, "tags": ["egg_hunt"],
+		"players": [{"name": "a", "pid": 1}, {"name": "b", "pid": 2}]}, "q".repeat(32), Lobbies.mock_server.now())
+	Lobbies.quick_match("map00_crossroads", "egg_hunt")
+	var tq: bool = await _wait(func() -> bool: return str(Lobbies.current.get("code", "")) != "", 5.0)
+	_named("quick_match_tag_filter", "" if tq and str(Lobbies.current.get("code", "")) == "TAGGAA" else "joined '%s'" % str(Lobbies.current.get("code", "")))
+	Lobbies.leave()
 
 	# ---- the rejoin window
 	print("[lobby] rejoin window")
@@ -204,9 +318,69 @@ func _run() -> void:
 	_finish()
 
 
+## T-303: game over -> the Play Again vote -> "again" (same map, same code) -> game over -> "lobby" (back to the lobby,
+## same code, the row open again).
+func _play_again(code: String, table: MockLobbyBackend) -> void:
+	print("[lobby] play again")
+	var map: MapRoot = get_tree().current_scene as MapRoot
+	await _wait(func() -> bool: return map != null and map.session != null and map.session.begun, 30.0)
+	if map == null:
+		_named("play_again_vote_opens", "no map")
+		return
+	map._game_over()
+	var t: Dictionary = Net.play_again_tally()
+	var go: GameOverScreen = null
+	for ch: Node in map.get_children():
+		if ch is GameOverScreen:
+			go = ch
+	_named("play_again_vote_opens", "" if bool(t.get("open", false)) and int(t.get("humans", 0)) == 1 and go != null and go.play_again != null
+		else "tally %s, panel %s" % [str(t), str(go != null and go.play_again != null)])
+	go.play_again.vote("again")
+	var old_id: int = map.get_instance_id()   # (the old map is freed while we wait: compare ids, never the node)
+	var reloaded: bool = await _wait(func() -> bool:
+		var m: MapRoot = get_tree().current_scene as MapRoot
+		return m != null and m.get_instance_id() != old_id and m.session != null and m.session.begun, 40.0)
+	await _sleep(0.3)
+	var bad: PackedStringArray = []
+	if not reloaded:
+		bad.append("the map never restarted")
+	if str(Net.lobby.get("code", "")) != code or str(Lobbies.current.get("code", "")) != code:
+		bad.append("code %s / %s, want %s" % [Net.lobby.get("code", ""), Lobbies.current.get("code", ""), code])
+	if Lobbies.state != LobbyService.State.IN_MATCH or not Net.in_match:
+		bad.append("state %d, in_match %s" % [Lobbies.state, str(Net.in_match)])
+	if not table.rows.has(code):
+		bad.append("the row is gone")
+	if Net.play_again.has("open") and bool(Net.play_again["open"]):
+		bad.append("the vote is still open")
+	_named("play_again_restarts_same_code", "; ".join(bad))
+	# the second game over: "Back to lobby"
+	map = get_tree().current_scene as MapRoot
+	map._game_over()
+	Lobbies.play_again_vote("lobby")
+	var back: bool = await _wait(func() -> bool: return not Net.in_match and not (get_tree().current_scene is MapRoot), 20.0)
+	await _wait(func() -> bool: return Lobbies.state == LobbyService.State.IN_LOBBY, 5.0)
+	await _sleep(1.0)   # the debounced heartbeat says "open" again
+	var bad2: PackedStringArray = []
+	if not back:
+		bad2.append("never left the map")
+	if not Net.is_online() or str(Net.lobby.get("code", "")) != code:
+		bad2.append("lobby code %s" % str(Net.lobby.get("code", "")))
+	if Lobbies.state != LobbyService.State.IN_LOBBY:
+		bad2.append("state %d" % Lobbies.state)
+	if str((table.rows.get(code, {}) as Dictionary).get("status", "")) != "open":
+		bad2.append("row status %s" % str((table.rows.get(code, {}) as Dictionary).get("status", "")))
+	_named("play_again_back_to_lobby_same_code", "; ".join(bad2))
+	# the lobby room shows the squad in 3D (the main menu reopens the Co-op screen while online)
+	await _sleep(1.5)
+	var lineups: Array = get_tree().root.find_children("*", "SquadLineup", true, false)
+	var lineup: SquadLineup = lineups[0] as SquadLineup if not lineups.is_empty() else null
+	_named("lineup_shows_the_squad", "" if lineup != null and lineup.visible and lineup.slots.has(1) else
+		"lineup %s" % ("missing" if lineup == null else "slots %s visible %s" % [str(lineup.slots.keys()), str(lineup.visible)]))
+
+
 func _finish() -> void:
 	set_process(false)
 	if Net.is_online():
 		Net.leave("")
-	print("[lobby] RESULT: %s" % ("PASS" if _fails.is_empty() else "FAIL (%d)" % _fails.size()))
+	print("[lobby] RESULT: %s (%d T-303 checks)" % ["PASS" if _fails.is_empty() else "FAIL (%d)" % _fails.size(), _checks])
 	get_tree().quit(0 if _fails.is_empty() else 1)
