@@ -38,6 +38,8 @@ var events: Array = []
 var wheel: SquadWheel = null
 var feed: SquadFeed = null
 var lineup: SquadLineup = null
+## Tests: bodies by pid when there is no MapRoot.
+var test_bodies: Dictionary = {}
 var _last: Dictionary = {}          # "pid|kind" -> seconds of the last accepted ask (host / offline)
 var _local_last: Dictionary = {}    # kind -> seconds of this player's last ask (so a client doesn't flood the host)
 var _rtt_t: float = 0.0
@@ -357,6 +359,8 @@ func net_callable() -> Array:
 
 
 func _body_of(pid: int) -> Player:
+	if test_bodies.has(pid):
+		return test_bodies[pid] as Player
 	var m: MapRoot = map as MapRoot
 	return m.players.get(pid) as Player if m != null else null
 

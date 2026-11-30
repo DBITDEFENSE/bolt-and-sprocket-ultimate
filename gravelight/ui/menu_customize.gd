@@ -2,8 +2,8 @@ class_name MenuCustomize
 extends MenuScreen
 ## UPDATE 22 (T-301; docs/gravelight/MULTIPLAYER_PROGRESSION.md section 3): main menu -> Customize. One list of what
 ## you can change about how your squad sees you. Section 2 made it with the Player Card live; the rest say "coming
-## soon" until their section fills them in (section 5: Outfits, Camos, Charms, Kill Stamps; section 7: Gestures,
-## Chalk Marks, Quick Chat). Add a row to SECTIONS and a case to _open() to make one live.
+## soon" until their section fills them in (section 5: Outfits, Camos, Charms, Kill Stamps; section 7, T-304: Gestures,
+## Chalk Marks and Quick Chat are live). Add a row to SECTIONS and a case to _open() to make one live.
 
 ## [label, plain line, live]
 const SECTIONS: Array = [
@@ -12,9 +12,9 @@ const SECTIONS: Array = [
 	["Weapon Camos", "The camo each weapon shows, to you and your squad.", false],
 	["Charms", "Small keepsakes that hang off your weapons.", false],
 	["Kill Stamps", "The tally your weapons keep.", false],
-	["Gestures", "Your gesture wheel.", false],
-	["Chalk Marks", "The mark you leave on the walls.", false],
-	["Quick Chat", "Your quick-chat lines.", false],
+	["Gestures", "Your gesture wheel: four gestures your squad sees on your survivor.", true],
+	["Chalk Marks", "The mark you leave on the walls.", true],
+	["Quick Chat", "Your quick-chat lines: eight preset lines your survivor says out loud.", true],
 ]
 
 
@@ -39,3 +39,8 @@ func _open(section: String) -> void:
 			var e: MenuCardEditor = MenuCardEditor.new()
 			add_child(e)
 			e.closed.connect(func() -> void: rebuild(true))
+		"Gestures", "Chalk Marks", "Quick Chat":   # UPDATE 22 section 7 (T-304)
+			var k: String = {"Gestures": "gesture", "Chalk Marks": "chalk", "Quick Chat": "quick_chat"}[section]
+			var se: MenuSquadEditor = MenuSquadEditor.new(k)
+			add_child(se)
+			se.closed.connect(func() -> void: rebuild(true))

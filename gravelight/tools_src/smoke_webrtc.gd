@@ -83,6 +83,7 @@ var _medal_sent: bool = false     # T-299 (host)
 var _sq_sent: bool = false        # T-300: host emitted the two board repairs
 var _sq_host_ok: bool = false
 var _sq_seen: bool = false        # T-300: client saw the host's squad total
+var _social_sent: bool = false    # T-304 (host): its own gesture / chat / chalk were sent
 var _sq_credit: int = -1          # T-300: client: its profile's progress on the order after the match was committed
 const ID_HOST: Dictionary = {"tag": "HOST", "bg": "card_snow_fence", "camo": "silver", "survivor": "dutch"}
 const ID_HOST2: Dictionary = {"tag": "HST2", "bg": "card_snow_fence", "camo": "silver", "survivor": "dutch"}
@@ -292,15 +293,27 @@ func _host_tick(delta: float) -> void:
 				_log("host: medal_door_crew sent to pid 2 (the judge's own so far: %s)" % str(ProfileSave.profile.get("medals", {})))
 			if RoundManager.current_round >= 3:
 				_log("round %d reached (2 rounds played)" % RoundManager.current_round)
+				_qa_send("social", {})   # T-304: gestures, chalk and quick chat in both directions before the drop
+				_goto("social")
+			elif _step_t > 120.0:
+				_fail("2 rounds never passed (round %d)" % RoundManager.current_round)
+				_goto("leave")
+		"social":
+			# T-304: the host does its own gesture / chat / chalk at 1 s (the client checks it saw them relayed); at 7 s it
+			# checks what the client's three asks did here and goes on to the drop / scenario
+			for z3: Zombie in map.director.active_zombies():
+				z3.take_damage(99999.0, &"head", &"m1911", 1, &"bullet")
+			if _step_t > 1.0 and not _social_sent:
+				_social_sent = true
+				_social_actions("host")
+			if _step_t > 7.0:
+				_host_social_checks()
 				if not _through.is_empty():
 					_goto("scenario")
 				else:
 					_p2_pos = (map.players[2] as Player).global_position
 					_qa_send("drop", {})
 					_goto("wait_drop")
-			elif _step_t > 120.0:
-				_fail("2 rounds never passed (round %d)" % RoundManager.current_round)
-				_goto("leave")
 		"scenario":
 			for z2: Zombie in map.director.active_zombies():
 				z2.take_damage(99999.0, &"head", &"m1911", 1, &"bullet")
@@ -742,6 +755,102 @@ func _id_sanitized(d: Dictionary) -> String:
 	return "; ".join(bad)
 
 
+# ================================================================== gestures, chalk, quick chat (T-304)
+
+## This side's three asks: a gesture and a quick-chat line from its own wheel, and a chalk on a wall it turns to face (the
+## first of 16 directions with a world hit within 4 m that ChalkRules accepts). A client's asks go to the host and come
+## back relayed to both; the host's own are judged in place and relayed to the client.
+func _social_actions(who: String) -> void:
+	var soc: SquadSocial = SquadSocial.of(get_tree())
+	var map: MapRoot = get_tree().current_scene as MapRoot
+	if soc == null or map == null or map.player == null:
+		_fail("%s: no SquadSocial on this peer" % who)
+		return
+	var g: Dictionary = soc.request_gesture("gesture_wave" if who == "client" else "gesture_salute")
+	var q: Dictionary = soc.request_quick_chat("qc_on_me" if who == "client" else "qc_follow")
+	if not bool(g["ok"]):
+		_fail("%s: the gesture ask was refused locally (%s)" % [who, g["reason"]])
+	if not bool(q["ok"]):
+		_fail("%s: the quick-chat ask was refused locally (%s)" % [who, q["reason"]])
+	var body: Player = map.player
+	var from: Vector3 = body.camera.global_position
+	var cc: Dictionary = SquadSocial.cfg()["chalk"]
+	var done: bool = false
+	for i: int in 16:
+		var yaw: float = TAU * float(i) / 16.0
+		var dir: Vector3 = Vector3(sin(yaw), 0.0, cos(yaw))
+		var h: Dictionary = soc.view_hit(from, dir, 3.5, body)
+		if h.is_empty() or absf((h["normal"] as Vector3).y) > 0.3:
+			continue
+		if ChalkRules.verdict(get_tree(), h["collider"] as Node, h["position"] as Vector3, cc) != "":
+			continue
+		body.rotation.y = atan2(-dir.x, -dir.z)
+		var r: Dictionary = soc.request_chalk()
+		done = bool(r["ok"])
+		if done:
+			_log("%s: chalk asked at %s" % [who, str(h["position"])])
+			break
+	if not done:
+		_fail("%s: no wall to chalk within reach of the spawn (or the ask was refused)" % who)
+
+
+## "" when `soc` saw `pid` do a gesture, say a line and chalk (and the bodies / marks show it).
+func _social_problem(soc: SquadSocial, pid: int, gesture_id: String, line_id: String) -> String:
+	var bad: PackedStringArray = []
+	var kinds: Dictionary = {}
+	for e: Variant in soc.events:
+		var ed: Dictionary = e
+		if int(ed["pid"]) == pid:
+			kinds[str(ed["kind"])] = str(ed["id"])
+	if str(kinds.get("gesture", "")) != gesture_id:
+		bad.append("gesture %s, want %s" % [kinds.get("gesture", "none"), gesture_id])
+	if str(kinds.get("quick_chat", "")) != line_id:
+		bad.append("quick chat %s, want %s" % [kinds.get("quick_chat", "none"), line_id])
+	if not kinds.has("chalk"):
+		bad.append("no chalk")
+	elif not (soc.chalks.get(pid) is ChalkMark and is_instance_valid(soc.chalks[pid])):
+		bad.append("the chalk decal isn't there")
+	return "; ".join(bad)
+
+
+## Host, 6 s after the asks: the client's three arrived, were judged and relayed (events are logged when shown, and the
+## host shows only what it relayed), the client's body played the gesture, the numbers and the ping are in.
+func _host_social_checks() -> void:
+	var soc: SquadSocial = SquadSocial.of(get_tree())
+	if soc == null:
+		_fail("no SquadSocial on the host")
+		return
+	_check("social_client_asks_reached_host_and_were_relayed", _social_problem(soc, 2, "gesture_wave", "qc_on_me"))
+	_check("social_host_own_asks_judged", _social_problem(soc, 1, "gesture_salute", "qc_follow"))
+	var map: MapRoot = get_tree().current_scene as MapRoot
+	var p2: Player = map.players.get(2) as Player if map != null else null
+	_check("social_gesture_on_the_clients_body_on_the_host", "" if p2 != null and p2.remote_body != null and soc.events.any(func(e: Dictionary) -> bool: return int(e["pid"]) == 2 and str(e["kind"]) == "gesture") else "no gesture on pid 2's body")
+	_check("social_ping_measured_for_the_client", "" if soc.ping_of(2) >= 0 else "no ping for pid 2 (%s)" % str(soc.rtt_ms))
+	_check("social_numbers_counted_on_the_host", "" if int(soc.numbers(1)["heads"]) >= 1 else "heads %s" % str(soc.numbers(1)))
+
+
+## Client, 5 s after its asks: the host's relays reached it (its own back, and the host's three), pid 1's body played the
+## gesture, the host's headshots were counted from the relayed kills, the ping came with the state broadcast.
+func _client_social_checks() -> void:
+	var soc: SquadSocial = SquadSocial.of(get_tree())
+	if soc == null:
+		_fail("no SquadSocial on the client")
+		return
+	_check("social_host_relay_reached_the_client_own_back", _social_problem(soc, 2, "gesture_wave", "qc_on_me"))
+	_check("social_host_own_actions_reached_the_client", _social_problem(soc, 1, "gesture_salute", "qc_follow"))
+	_check("social_numbers_reached_the_client", "" if int(soc.numbers(1)["heads"]) >= 1 else "heads %s" % str(soc.numbers(1)))
+	_check("social_ping_reached_the_client", "" if soc.ping_of(2) >= 0 else "no ping for pid 2 (%s)" % str(soc.rtt_ms))
+	var rows: Array = CoopHud.board_rows(Net.session, null, soc)
+	var me_row: Dictionary = {}
+	var host_row: Dictionary = {}
+	for r: Dictionary in rows:
+		if bool(r.get("you", false)):
+			me_row = r
+		if int(r["pid"]) == 1:
+			host_row = r
+	_check("social_scoreboard_row_has_ping_and_host_marker", "" if not me_row.is_empty() and int(me_row["ping"]) >= 0 and bool(host_row.get("host", false)) else "rows %s" % str(rows))
+
+
 func _check(check_name: String, problem: String) -> void:
 	if problem == "":
 		_notes.append("CHECK %s: PASS" % check_name)
@@ -766,6 +875,9 @@ func _qa(what: String, _data: Dictionary) -> void:
 				_old_map = get_tree().current_scene
 				Net.leave.call_deferred("")   # as if the link died: LobbyService keeps the session for a rejoin
 				_goto("dropped")
+			"social":
+				_social_actions("client")
+				get_tree().create_timer(5.0).timeout.connect(_client_social_checks)
 			"host_leaving":
 				pass
 			"act2":

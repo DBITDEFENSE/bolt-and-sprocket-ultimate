@@ -274,6 +274,20 @@ effect keeps going through the host's existing checks (Loadout via `Muster.sanit
   show as ??? in any list while locked.
 - **Gestures, Chalk Marks, Quick Chat**: a client asks the host (`request_call`), the host checks the cooldown and
   the state (not downed, climbing or zip-lining; chalk not on an egg surface or a prompt) and relays to everyone.
+  As built (T-304, `docs/u22/t304_in_match.md`): `SquadSocial` (`gravelight/net/squad_social.gd`, a node named
+  `SquadSocial` under the MapRoot on every peer). Client -> host: `net_by_gesture(pid, id)`, `net_by_chalk(pid, pos,
+  normal)`, `net_by_quick_chat(pid, id)` through `NetMatch.request_call` (whitelisted in `net_callable`; the host's
+  first argument is who asked). The host checks the id against the sender's own `Net.identity(pid)` wheel
+  (`gestures` / `quick_chat`; chalk uses the identity's `chalk`, never an id from the wire), the cooldown (squad_social.json)
+  and the sender's body (not downed / bled out / spectating / `carry` / mantling; a downed player may still use quick chat).
+  Chalk: the host re-casts the ray from the sender's head and uses its own hit point and normal (`host_tolerance_m`), then
+  `ChalkRules.verdict` (never an egg surface: read from `data/gravelight/quests/*.json`; never within `prompt_pad_m` of an
+  `Interactable`'s use box). Host -> everyone: `_net_gesture(pid, id)`, `_net_chalk(pid, id, pos, normal)`,
+  `_net_quick_chat(pid, id)` through `NetMatch.world_call`. Input actions (`input_defaults.json`): `gesture_wheel` Y (hold),
+  `quick_chat` U (hold), `chalk_mark` J; no default pad button (all are taken; rebindable). Settings: `squad_feed`,
+  `squad_intro` (both default on). Per-player numbers (kills, heads, downs, revives, medals) are counted on every peer from the
+  relayed `GLBus` events and `ProfileSave.medal_awarded`; ping is host-measured (`Net._rpc_rtt_ping` / `_rpc_rtt_pong`, the
+  state broadcast key `rt` = {pid: ms}). VO keys `qc_<line>_<survivor>` (`lines.json`, category `QC`).
 - **After-Action Report**: each peer sends its own `ProfileSave.last_summary` (sanitized size and numbers) to the
   host, which shares the set; the screen trusts each peer's numbers, as rank is trusted today.
 
