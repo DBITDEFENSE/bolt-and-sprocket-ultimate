@@ -7,9 +7,18 @@ extends Node
 const PATH: String = "user://gravelight_profile.json"
 const CURRENT_VERSION: int = 4   # v4: UPDATE 22 (T-297, docs/gravelight/MULTIPLAYER_PROGRESSION.md section 4)
 const LOCAL_PLAYER: int = 1   # solo player id; in co-op the local id comes from Net (local_id())
+## UPDATE 22 (T-298): rolling backups, export / import (docs/u22/t298_profile_sync.md).
+const BACKUPS: int = 3                       # gravelight_profile.json.bak1..3, the last 3 good saves
+const EXPORT_DIR: String = "user://exports/"
+const EXPORT_KEY: String = "gravelight_profile_export"
+const EXPORT_FORMAT: int = 1
+const IMPORT_MAX_BYTES: int = 2 * 1024 * 1024
 
 var profile: Dictionary = {}
 var path: String = PATH   # tests point this elsewhere
+## UPDATE 22 (T-298): what load_profile() had to do ("" normally): a damaged main file and the backup it loaded
+## instead. Settings > Profile shows it.
+var load_note: String = ""
 ## The match in progress (empty when none). See _on_match_started().
 var cur_match: Dictionary = {}
 ## What the last finished match earned, for the game-over screen.
@@ -199,10 +208,198 @@ static func _migrate_to_4(data: Dictionary) -> Dictionary:
 	return data
 
 
+## Loads the profile. UPDATE 22 (T-298): a main file that exists but doesn't parse (a crash, a bad copy, a full disk)
+## loads the newest backup that does (.bak1, then .bak2, then .bak3), keeps the broken file as `.corrupt` and says so
+## in `load_note` (Settings > Profile shows it). A missing main file is a fresh profile, as before.
 func load_profile() -> void:
-	var text: String = FileAccess.get_file_as_string(path)
-	var parsed: Variant = JSON.parse_string(text) if not text.is_empty() else null
-	profile = migrate(parsed) if parsed is Dictionary else new_profile()
+	load_note = ""
+	if not FileAccess.file_exists(path):
+		profile = new_profile()
+		return
+	var parsed: Variant = parse_profile_text(FileAccess.get_file_as_string(path))
+	if parsed is Dictionary:
+		profile = migrate(parsed)
+		return
+	DirAccess.copy_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path(path + ".corrupt"))
+	for i: int in range(1, BACKUPS + 1):
+		var b: Variant = parse_profile_text(FileAccess.get_file_as_string(backup_path(i)))
+		if b is Dictionary:
+			profile = migrate(b)
+			var when: String = Time.get_datetime_string_from_unix_time(FileAccess.get_modified_time(backup_path(i)), true)
+			load_note = "Your profile file was damaged, so the game loaded your backup %d from %s. The damaged file was kept as %s." % [
+				i, when, (path + ".corrupt").get_file()]
+			push_warning("ProfileSave: %s didn't parse; loaded %s" % [path, backup_path(i)])
+			return
+	profile = new_profile()
+	load_note = "Your profile file was damaged and no backup could be read, so a new profile was started. The damaged file was kept as %s." % (path + ".corrupt").get_file()
+	push_warning("ProfileSave: %s didn't parse and no backup did either; new profile" % path)
+
+
+## The JSON of a profile file as a Dictionary, or null when it isn't one (empty, cut short, not JSON, not an object).
+static func parse_profile_text(text: String) -> Variant:
+	if text.strip_edges().is_empty():
+		return null
+	var json: JSON = JSON.new()
+	if json.parse(text) != OK:
+		return null
+	return json.data if json.data is Dictionary else null
+
+
+## `gravelight_profile.json.bak<i>` next to the profile (1 = the newest).
+func backup_path(i: int) -> String:
+	return "%s.bak%d" % [path, i]
+
+
+## Before a save replaces the main file: the main file (only if it parses, so a broken file never pushes a good
+## backup out) becomes .bak1, .bak1 becomes .bak2, .bak2 becomes .bak3; the old .bak3 goes.
+func _rotate_backups() -> void:
+	if parse_profile_text(FileAccess.get_file_as_string(path)) == null:
+		return
+	var g: Callable = func(p: String) -> String: return ProjectSettings.globalize_path(p)
+	if FileAccess.file_exists(backup_path(BACKUPS)):
+		DirAccess.remove_absolute(g.call(backup_path(BACKUPS)))
+	for i: int in range(BACKUPS - 1, 0, -1):
+		if FileAccess.file_exists(backup_path(i)):
+			DirAccess.rename_absolute(g.call(backup_path(i)), g.call(backup_path(i + 1)))
+	DirAccess.copy_absolute(g.call(path), g.call(backup_path(1)))   # a copy: the main file is never missing
+
+
+# ================================================================== export / import (UPDATE 22, T-298)
+
+## Writes the profile to one file in `dir` (Settings > Profile > Export): {"gravelight_profile_export": 1,
+## "exported": <date>, "profile": {...}}. Returns the file's path, "" when it can't be written.
+func export_profile(dir: String = EXPORT_DIR) -> String:
+	_ensure_shape()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+	var stamp: String = Time.get_datetime_string_from_system(false, false).replace(":", "").replace("T", "_")
+	var out: String = dir.path_join("gravelight_profile_%s.json" % stamp)
+	var n: int = 2
+	while FileAccess.file_exists(out):
+		out = dir.path_join("gravelight_profile_%s_%d.json" % [stamp, n])
+		n += 1
+	var f: FileAccess = FileAccess.open(out, FileAccess.WRITE)
+	if f == null:
+		push_error("ProfileSave: cannot write %s" % out)
+		return ""
+	f.store_string(JSON.stringify({EXPORT_KEY: EXPORT_FORMAT, "exported": Time.get_datetime_string_from_system(false, true),
+		"profile": profile}, "  "))
+	f.close()
+	return out
+
+
+## The newest .json file in `dir` (the one-click Import option), "" when there is none.
+static func newest_export(dir: String = EXPORT_DIR) -> String:
+	var best: String = ""
+	var best_t: int = -1
+	if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(dir)):
+		return ""
+	for fn: String in DirAccess.get_files_at(dir):
+		if not fn.ends_with(".json"):
+			continue
+		var p: String = dir.path_join(fn)
+		var t: int = FileAccess.get_modified_time(p)
+		if t > best_t or (t == best_t and fn > best.get_file()):
+			best_t = t
+			best = p
+	return best
+
+
+## Reads and checks a profile file for Import, without touching the current profile: an export file or a plain
+## profile file, under 2 MB, a JSON object, a version this game knows (<= CURRENT_VERSION), every known key of the
+## right type. Returns {"ok": true, "profile": <migrated>, "summary": {rank, prestige, matches, ...}} or
+## {"ok": false, "error": <plain words>}.
+static func read_import(file: String) -> Dictionary:
+	file = file.strip_edges()
+	if file == "" or not FileAccess.file_exists(file):
+		return {"ok": false, "error": "No file at %s." % file if file != "" else "Type the path of a profile file first."}
+	var f: FileAccess = FileAccess.open(file, FileAccess.READ)
+	if f == null:
+		return {"ok": false, "error": "Couldn't open %s." % file}
+	var size: int = f.get_length()
+	if size >= IMPORT_MAX_BYTES:
+		f.close()
+		return {"ok": false, "error": "That file is too big for a profile (%d KB, the limit is %d KB)." % [size / 1024, IMPORT_MAX_BYTES / 1024]}
+	var text: String = f.get_as_text()
+	f.close()
+	var parsed: Variant = parse_profile_text(text)
+	if parsed == null:
+		return {"ok": false, "error": "That file isn't a readable profile (not JSON, or cut short)."}
+	var data: Dictionary = parsed
+	if data.has(EXPORT_KEY):
+		if not (data.get("profile", null) is Dictionary):
+			return {"ok": false, "error": "That export file has no profile in it."}
+		data = data["profile"]
+	var v: Variant = data.get("version", 0)
+	if not (v is int or v is float) or int(v) < 0 or float(v) != floorf(float(v)):
+		return {"ok": false, "error": "That file has no valid profile version."}
+	if int(v) > CURRENT_VERSION:
+		return {"ok": false, "error": "That profile is from a newer version of the game (v%d, this one reads up to v%d)." % [int(v), CURRENT_VERSION]}
+	if not data.has("xp") and not data.has("stats") and not data.has("rank"):
+		return {"ok": false, "error": "That file doesn't look like a GRAVELIGHT profile."}
+	var bad: String = shape_error(data)
+	if bad != "":
+		return {"ok": false, "error": bad}
+	var p: Dictionary = migrate(data.duplicate(true))
+	bad = shape_error(p)
+	if bad != "":
+		return {"ok": false, "error": bad}
+	return {"ok": true, "profile": p, "summary": import_summary(p), "exported": str((parsed as Dictionary).get("exported", ""))}
+
+
+## "" when every key a fresh profile has is either missing or of the same JSON type in `p` (numbers are numbers,
+## lists are lists, objects are objects); else a plain sentence naming the first bad key.
+static func shape_error(p: Dictionary) -> String:
+	var fresh: Dictionary = new_profile()
+	for k: String in fresh.keys():
+		if not p.has(k):
+			continue
+		var want: Variant = fresh[k]
+		var have: Variant = p[k]
+		var ok: bool
+		if want is int or want is float:
+			ok = have is int or have is float
+		elif want is bool:
+			ok = have is bool
+		elif want is String:
+			ok = have is String
+		elif want is Array:
+			ok = have is Array
+		elif want is Dictionary:
+			ok = have is Dictionary
+		else:
+			ok = true
+		if not ok:
+			return "That profile's \"%s\" entry is the wrong kind of value, so it can't be imported." % k
+	return ""
+
+
+## What the Import confirmation shows: rank, prestige, matches played (and a little more).
+static func import_summary(p: Dictionary) -> Dictionary:
+	var prog: Dictionary = GLData.load_json("res://data/gravelight/progression.json")
+	var c: Dictionary = prog.get("rank_curve", {"base": 800, "linear": 120, "quad": 6, "max_rank": 60})
+	var st: Dictionary = p.get("stats", {}) if p.get("stats", {}) is Dictionary else {}
+	return {"rank": rank_for_xp(int(p.get("xp", 0)), c), "prestige": int(p.get("prestige", 0)),
+		"matches": int(st.get("matches", 0)), "kills": int(st.get("kills", 0)),
+		"xp_lifetime": int(p.get("xp_lifetime", 0)), "version": int(p.get("version", 0))}
+
+
+## Replaces the current profile with an imported one (from read_import, after the player confirmed). The current
+## profile is saved first and kept as `gravelight_profile.json.pre_import` (and it is .bak1 after the import), so an
+## import can always be undone by importing that file.
+func import_profile(p: Dictionary) -> bool:
+	if p.is_empty() or shape_error(p) != "":
+		return false
+	_ensure_shape()
+	save_profile()
+	DirAccess.copy_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path(path + ".pre_import"))
+	profile = migrate(p.duplicate(true))
+	cur_match = {}
+	last_summary = {}
+	save_profile()
+	load_note = ""
+	if Net.is_online() and not Net.in_match:
+		Net.send_identity()   # the squad sees the imported card at once
+	return true
 
 
 ## An ending the player has seen (UPDATE 07 Map 4 Act IV, T-113: "kuendigung" / "renewed"); the list lives in the profile.
@@ -241,7 +438,8 @@ func endings_seen() -> Array:
 	return seen if seen is Array else []
 
 
-## Writes to a temp file then renames, so a crash mid-write can't corrupt the profile.
+## Writes to a temp file then renames, so a crash mid-write can't corrupt the profile. Before the rename the old main
+## file (if it parses) rotates into .bak1..3 (UPDATE 22, T-298).
 func save_profile() -> void:
 	var tmp: String = path + ".tmp"
 	var f: FileAccess = FileAccess.open(tmp, FileAccess.WRITE)
@@ -250,6 +448,7 @@ func save_profile() -> void:
 		return
 	f.store_string(JSON.stringify(profile, "  "))
 	f.close()
+	_rotate_backups()   # UPDATE 22 (T-298): the last 3 good saves stay as .bak1..3
 	DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(path))
 	Net.invalidate_identity()   # UPDATE 22: the next Net.identity(local) read rebuilds from the saved profile
 
