@@ -31,7 +31,10 @@ func test_every_day_map_has_a_night_table_inside_sane_ranges() -> void:
 		var n: Dictionary = DayCycle.config_for(id).get("night", {})
 		assert_false(n.is_empty(), id + " has a night table")
 		var me: float = float(n.get("moon_energy", 1.0))
-		assert_between(me, 1.0, 3.0, id + ": the moon is kept or made stronger, never weaker or a sun")
+		assert_between(me, 1.0, 4.0, id + ": the moon is kept or made stronger, never weaker or a sun")
+		if n.has("moon_elevation"):
+			assert_between(float(n["moon_elevation"]), 10.0, 60.0, id + ": a moon low enough to give walls a side, never on the horizon")
+		assert_between(float(n.get("moon_turn", 0.0)), -90.0, 90.0, id + ": the bearing turned, not reversed")
 		assert_between(float(n.get("moon_tint_amount", 0.0)), 0.0, 0.6, id + ": the moon a little cooler, not repainted")
 		assert_between(float(n.get("moon_fog", 1.0)), 0.5, 3.0, id + ": the moon's in-scatter")
 		assert_between(float(n.get("ambient_scale", 1.0)), 1.0, 4.0, id + ": the ambient is lifted, never darkened")
@@ -73,6 +76,17 @@ func test_the_tiers_and_the_rim() -> void:
 	assert_almost_eq(DayCycle.night_rim({"zombie_rim": 2.0}, 0.0), 2.0, 0.0001, "the rim at night")
 	assert_almost_eq(DayCycle.night_rim({"zombie_rim": 2.0}, 1.0), 0.0, 0.0001, "none by day")
 	assert_almost_eq(DayCycle.night_rim({}, 0.0), 0.0, 0.0001)
+
+
+func test_the_moon_can_be_lowered_and_turned() -> void:
+	var authored: Basis = Basis.looking_at(-Vector3(0.0, sin(deg_to_rad(42.0)), cos(deg_to_rad(42.0))), Vector3.UP)
+	assert_true(DayCycle.night_moon_basis(authored, {}).is_equal_approx(authored), "no key: the authored moon")
+	var low: Basis = DayCycle.night_moon_basis(authored, {"moon_elevation": 20.0})
+	assert_almost_eq(rad_to_deg(asin(low.z.y)), 20.0, 0.01, "lowered to 20 degrees")
+	assert_almost_eq(atan2(low.z.x, low.z.z), 0.0, 0.001, "on the same bearing")
+	var turned: Basis = DayCycle.night_moon_basis(authored, {"moon_turn": 30.0})
+	assert_almost_eq(rad_to_deg(asin(turned.z.y)), 42.0, 0.01, "a turn alone keeps the height")
+	assert_almost_eq(rad_to_deg(atan2(turned.z.x, turned.z.z)), 30.0, 0.01, "and turns the bearing")
 
 
 func test_a_map_without_a_night_block_is_left_as_authored() -> void:

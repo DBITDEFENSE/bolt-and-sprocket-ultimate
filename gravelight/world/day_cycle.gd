@@ -161,14 +161,16 @@ static func night_air(prop: String, v: Variant, n: Dictionary, inside: float = 0
 ## the same bearing at that height: a lower moon gives walls a lit and a shadow side and long shadows. The swap to
 ## the sun happens in the dark between moonset and first light (the moon's energy is 0 there), so no step shows.
 static func night_moon_basis(authored: Basis, n: Dictionary) -> Basis:
-	if not n.has("moon_elevation"):
+	if not n.has("moon_elevation") and not n.has("moon_turn"):
 		return authored
 	var to_moon: Vector3 = authored.z   # a DirectionalLight3D shines along -Z: the moon is toward +Z
 	var h: Vector3 = Vector3(to_moon.x, 0.0, to_moon.z)
 	if h.length() < 0.001:
 		h = Vector3(0.0, 0.0, 1.0)
-	h = h.normalized()
-	var el: float = deg_to_rad(clampf(float(n["moon_elevation"]), 5.0, 85.0))
+	# `moon_turn`: degrees the bearing turns (about +Y), so a wall the moon lit flat on gets a raking light
+	h = h.normalized().rotated(Vector3.UP, deg_to_rad(float(n.get("moon_turn", 0.0))))
+	var auth_el: float = rad_to_deg(asin(clampf(to_moon.y, -1.0, 1.0)))
+	var el: float = deg_to_rad(clampf(float(n.get("moon_elevation", auth_el)), 5.0, 85.0))
 	var dir: Vector3 = (h * cos(el) + Vector3.UP * sin(el)).normalized()
 	return Basis.looking_at(-dir, Vector3.UP)
 
