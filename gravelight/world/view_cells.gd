@@ -24,6 +24,12 @@ var _moon: DirectionalLight3D = null
 var _moon_energy: float = -1.0
 var _moon_shadow: bool = false
 var _forced: Variant = null     # tests / tools: a fixed position instead of the camera
+## T-334: true while the camera is a flight camera (FlightView): every group shown, as in no cell. Back to false, the
+## camera's cell is applied again on the next update.
+var show_all: bool = false:
+	set(v):
+		show_all = v
+		current_cell = "?"
 
 
 func _ready() -> void:
@@ -88,7 +94,7 @@ func update_now() -> void:
 		if cam == null:
 			return
 		p = cam.global_position
-	var cell: Dictionary = cell_at(p as Vector3)
+	var cell: Dictionary = {} if show_all else cell_at(p as Vector3)
 	var name_: String = str(cell.get("name", ""))
 	if name_ == current_cell:
 		return

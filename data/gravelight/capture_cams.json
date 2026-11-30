@@ -18339,6 +18339,278 @@
         }
       ]
     },
+    "u23_flight": {
+      "_doc": "T-334 (UPDATE 23 section 4): the flight route of gravelight/tools_src/flight_capture.gd (not tools_src/capture.gd): the Ho 229 frozen at each point (JetFlight.manual), shot from the chase and the cockpit camera, with the census of what the map hides there. pos is the jet (world metres, y over the ground's zero), heading a compass bearing (0 = north / -Z, 90 = east), pitch + nose up, bank + right wing down, degrees; speed m/s (the chase camera's FOV).",
+      "map": "res://gravelight/maps/map00_crossroads/map00.tscn",
+      "route": [
+        {
+          "name": "grounds050",
+          "pos": [
+            60.0,
+            50.0,
+            20.0
+          ],
+          "heading": 270.0,
+          "pitch": -12.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "50 m over the grounds' east side, west across the inn toward the airfield"
+        },
+        {
+          "name": "grounds150",
+          "pos": [
+            110.0,
+            150.0,
+            20.0
+          ],
+          "heading": 270.0,
+          "pitch": -22.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "150 m, east of the grounds, west across the map"
+        },
+        {
+          "name": "grounds250",
+          "pos": [
+            160.0,
+            250.0,
+            20.0
+          ],
+          "heading": 270.0,
+          "pitch": -30.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "250 m, east of the grounds, west across the map"
+        },
+        {
+          "name": "field050",
+          "pos": [
+            -180.0,
+            50.0,
+            40.0
+          ],
+          "heading": 90.0,
+          "pitch": -12.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "50 m west of the airfield, east along it toward the grounds"
+        },
+        {
+          "name": "field150",
+          "pos": [
+            -230.0,
+            150.0,
+            40.0
+          ],
+          "heading": 90.0,
+          "pitch": -22.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "150 m west of the airfield, east across the map"
+        },
+        {
+          "name": "field250",
+          "pos": [
+            -280.0,
+            250.0,
+            40.0
+          ],
+          "heading": 90.0,
+          "pitch": -30.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "250 m west of the airfield, east across the map"
+        },
+        {
+          "name": "inn_low",
+          "pos": [
+            12.0,
+            50.0,
+            120.0
+          ],
+          "heading": 0.0,
+          "pitch": -14.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "a low pass from the south over the inn"
+        },
+        {
+          "name": "oblique_ne",
+          "pos": [
+            150.0,
+            200.0,
+            -130.0
+          ],
+          "heading": 225.0,
+          "pitch": -26.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "from the north-east, down across the inn to the airfield"
+        },
+        {
+          "name": "oblique_sw",
+          "pos": [
+            -200.0,
+            160.0,
+            210.0
+          ],
+          "heading": 45.0,
+          "pitch": -22.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "from the south-west, across the airfield to the grounds"
+        },
+        {
+          "name": "top_inn",
+          "pos": [
+            12.0,
+            250.0,
+            60.0
+          ],
+          "heading": 0.0,
+          "pitch": -70.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "250 m up, looking almost straight down on the inn"
+        },
+        {
+          "name": "out_north",
+          "pos": [
+            12.0,
+            250.0,
+            -150.0
+          ],
+          "heading": 0.0,
+          "pitch": -8.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "250 m up north of the map, looking outward (north) at the far country"
+        },
+        {
+          "name": "out_west",
+          "pos": [
+            -200.0,
+            150.0,
+            40.0
+          ],
+          "heading": 270.0,
+          "pitch": -6.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "150 m up west of the airfield, looking outward (west)"
+        },
+        {
+          "name": "out_south",
+          "pos": [
+            12.0,
+            200.0,
+            220.0
+          ],
+          "heading": 180.0,
+          "pitch": -6.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "200 m up south of the map, looking outward (south) at the mountains"
+        }
+      ]
+    },
+    "u23_flight_bounds": {
+      "_doc": "T-334: the same cameras at the edge of UPDATE 23's flight space (jet.json bounds: turned home 900 m from (12, 20), ceiling 700 m): what the world looks like from where the jet can now go.",
+      "map": "res://gravelight/maps/map00_crossroads/map00.tscn",
+      "route": [
+        {
+          "name": "edge_s_in",
+          "pos": [
+            12.0,
+            550.0,
+            900.0
+          ],
+          "heading": 0.0,
+          "pitch": -22.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "880 m south of the centre, 550 m up, looking in across the whole map"
+        },
+        {
+          "name": "edge_s_out",
+          "pos": [
+            12.0,
+            550.0,
+            900.0
+          ],
+          "heading": 180.0,
+          "pitch": -10.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "the same spot looking outward (south)"
+        },
+        {
+          "name": "edge_w_in",
+          "pos": [
+            -868.0,
+            300.0,
+            20.0
+          ],
+          "heading": 90.0,
+          "pitch": -12.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "880 m west, 300 m up, looking in (east)"
+        },
+        {
+          "name": "edge_ne_out",
+          "pos": [
+            634.0,
+            450.0,
+            -602.0
+          ],
+          "heading": 45.0,
+          "pitch": -8.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "880 m north-east, 450 m up, looking outward"
+        },
+        {
+          "name": "ceiling_in",
+          "pos": [
+            12.0,
+            690.0,
+            520.0
+          ],
+          "heading": 0.0,
+          "pitch": -48.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "at the ceiling 500 m south, the whole map below"
+        },
+        {
+          "name": "ceiling_out",
+          "pos": [
+            12.0,
+            690.0,
+            -300.0
+          ],
+          "heading": 0.0,
+          "pitch": -12.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "at the ceiling north of the map, looking outward"
+        },
+        {
+          "name": "edge_low_in",
+          "pos": [
+            -600.0,
+            90.0,
+            640.0
+          ],
+          "heading": 45.0,
+          "pitch": -4.0,
+          "bank": 0.0,
+          "speed": 85.0,
+          "note": "low (90 m) far out south-west, looking in over the country"
+        }
+      ]
+    },
     "u23_hangars": {"_doc": "T-336 (UPDATE 23 section 6): hangar one and two, the apron, the runway from the ground and on approach from 100 m, the control hut, the five part spots; night (00:00) and day (12:00) through DayCycle.hold_hour, the field power set per camera. Free camera (mode 'maps', one load). GPU off-screen: tools/capture.sh-style run with --set=u23_hangars --label=before|after --preset=high.", "mode": "maps", "keep_map": true, "settle_s": 8.0, "cams": [{"name": "h1_door_night", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-72.0, 1.7, 37.0], "yaw": -0.0, "pitch": 1.6, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:0:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "hangar one from the apron through its open front, the Ho 229 inside (00:00)"}, {"name": "h1_inside_night", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-63.5, 1.7, 27.6], "yaw": 44.7, "pitch": -1.9, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:0:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "inside hangar one from its front right corner, looking at the jet (00:00)"}, {"name": "h1_jet_close_night", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-68.4, 1.7, 25.3], "yaw": 36.9, "pitch": -1.9, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:0:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "close on the jet's nose and cockpit (00:00)"}, {"name": "h1_board_night", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-72.0, 1.65, 15.0], "yaw": -0.0, "pitch": 1.6, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:0:2", "flag:ho229_fit_ho_canopy:true", "flag:ho229_fit_ho_nose_gear:true"], "note": "the parts chalkboard on the north wall behind the jet (00:00)"}, {"name": "h1_trusses_night", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-72.0, 1.6, 26.5], "yaw": 0.0, "pitch": 48.0, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:0:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "the roof trusses over the bay (00:00)"}, {"name": "h1_back_night", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-74.2, 1.7, 12.7], "yaw": -166.4, "pitch": -0.3, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:0:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "from the back wall out through the open front (the moonlight, the apron) (00:00)"}, {"name": "h2_dark_night", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-100.4, 1.7, 27.4], "yaw": 47.6, "pitch": -2.2, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:false", "callv:DayCycle:hold_hour:0:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "inside hangar two before the field generator runs (00:00)"}, {"name": "h2_lit_night", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-100.4, 1.7, 27.4], "yaw": 47.6, "pitch": -2.2, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:0:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "inside hangar two after the field generator runs (00:00)"}, {"name": "apron_night", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-51.5, 1.7, 33.0], "yaw": 85.3, "pitch": 0.9, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:0:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "the apron in front of both hangars from the east (00:00)"}, {"name": "runway_west_dark_night", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-163.0, 1.7, 66.0], "yaw": -90.0, "pitch": -2.0, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:false", "callv:DayCycle:hold_hour:0:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "the runway from the ground at its west threshold, no power (00:00)"}, {"name": "runway_west_night", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-163.0, 1.7, 66.0], "yaw": -90.0, "pitch": -2.0, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:0:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "the runway from the ground at its west threshold, power on (00:00)"}, {"name": "runway_mid_night", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-105.0, 1.7, 66.0], "yaw": -90.0, "pitch": -2.0, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:0:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "mid-strip on the centre line looking east (00:00)"}, {"name": "hut_night", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-62.0, 1.7, 47.0], "yaw": -39.1, "pitch": 1.7, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:0:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "the control hut and its windows (00:00)"}, {"name": "part_engine_l_night", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-108.0, 1.7, 23.5], "yaw": 41.6, "pitch": -8.5, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:0:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "part spot: the port engine in hangar two (00:00)"}, {"name": "part_engine_r_night", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-153.0, 1.7, 59.5], "yaw": 48.0, "pitch": -7.6, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:0:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "part spot: the starboard engine at the runway's west end (00:00)"}, {"name": "part_canopy_night", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-55.5, 1.7, 48.5], "yaw": -0.0, "pitch": -10.7, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:0:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "part spot: the canopy's crate by the control hut (00:00)"}, {"name": "part_nose_gear_night", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-11.5, 1.7, 29.5], "yaw": 41.4, "pitch": -11.1, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:0:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "part spot: the nose gear by the hay wagon (the grounds) (00:00)"}, {"name": "part_main_gear_night", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-87.0, 1.7, 47.5], "yaw": -0.0, "pitch": -12.4, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:0:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "part spot: the main gear legs by the fuel bowser (00:00)"}, {"name": "approach_100m_night", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [240.0, 100.0, 66.0], "yaw": 90.0, "pitch": -16.0, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:0:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "on approach: 100 m up, 290 m east of the strip's east end (x +240), looking west down it: the way the jet lands (the lead, T-336) (00:00)"}, {"name": "approach_full_night", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [240.0, 100.0, 66.0], "yaw": 90.0, "pitch": -16.0, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:0:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false", "far_detail", "fog_off"], "note": "on approach: 100 m up, 290 m east of the strip's east end (capture aid: the plain visibility cut-offs lifted and the fog off: what section 4 has to bring back) (00:00)"}, {"name": "approach_close_night", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [0.0, 100.0, 66.0], "yaw": 90.0, "pitch": -32.0, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:0:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "100 m up over the grounds' south edge (x 0), looking west down the approach lane and the strip 50-160 m ahead (00:00)"}, {"name": "approach_final_night", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [60.0, 35.0, 66.0], "yaw": 90.0, "pitch": -9.0, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:0:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "short final: 35 m up, 110 m east of the strip's east end, looking west along the extended centre line (00:00)"}, {"name": "h1_door_day", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-72.0, 1.7, 37.0], "yaw": -0.0, "pitch": 1.6, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:12:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "hangar one from the apron through its open front, the Ho 229 inside (12:00)"}, {"name": "h1_inside_day", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-63.5, 1.7, 27.6], "yaw": 44.7, "pitch": -1.9, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:12:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "inside hangar one from its front right corner, looking at the jet (12:00)"}, {"name": "h1_jet_close_day", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-68.4, 1.7, 25.3], "yaw": 36.9, "pitch": -1.9, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:12:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "close on the jet's nose and cockpit (12:00)"}, {"name": "h1_board_day", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-72.0, 1.65, 15.0], "yaw": -0.0, "pitch": 1.6, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:12:2", "flag:ho229_fit_ho_canopy:true", "flag:ho229_fit_ho_nose_gear:true"], "note": "the parts chalkboard on the north wall behind the jet (12:00)"}, {"name": "h1_trusses_day", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-72.0, 1.6, 26.5], "yaw": 0.0, "pitch": 48.0, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:12:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "the roof trusses over the bay (12:00)"}, {"name": "h1_back_day", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-74.2, 1.7, 12.7], "yaw": -166.4, "pitch": -0.3, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:12:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "from the back wall out through the open front (the moonlight, the apron) (12:00)"}, {"name": "h2_dark_day", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-100.4, 1.7, 27.4], "yaw": 47.6, "pitch": -2.2, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:false", "callv:DayCycle:hold_hour:12:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "inside hangar two before the field generator runs (12:00)"}, {"name": "h2_lit_day", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-100.4, 1.7, 27.4], "yaw": 47.6, "pitch": -2.2, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:12:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "inside hangar two after the field generator runs (12:00)"}, {"name": "apron_day", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-51.5, 1.7, 33.0], "yaw": 85.3, "pitch": 0.9, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:12:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "the apron in front of both hangars from the east (12:00)"}, {"name": "runway_west_dark_day", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-163.0, 1.7, 66.0], "yaw": -90.0, "pitch": -2.0, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:false", "callv:DayCycle:hold_hour:12:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "the runway from the ground at its west threshold, no power (12:00)"}, {"name": "runway_west_day", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-163.0, 1.7, 66.0], "yaw": -90.0, "pitch": -2.0, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:12:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "the runway from the ground at its west threshold, power on (12:00)"}, {"name": "runway_mid_day", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-105.0, 1.7, 66.0], "yaw": -90.0, "pitch": -2.0, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:12:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "mid-strip on the centre line looking east (12:00)"}, {"name": "hut_day", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-62.0, 1.7, 47.0], "yaw": -39.1, "pitch": 1.7, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:12:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "the control hut and its windows (12:00)"}, {"name": "part_engine_l_day", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-108.0, 1.7, 23.5], "yaw": 41.6, "pitch": -8.5, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:12:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "part spot: the port engine in hangar two (12:00)"}, {"name": "part_engine_r_day", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-153.0, 1.7, 59.5], "yaw": 48.0, "pitch": -7.6, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:12:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "part spot: the starboard engine at the runway's west end (12:00)"}, {"name": "part_canopy_day", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-55.5, 1.7, 48.5], "yaw": -0.0, "pitch": -10.7, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:12:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "part spot: the canopy's crate by the control hut (12:00)"}, {"name": "part_nose_gear_day", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-11.5, 1.7, 29.5], "yaw": 41.4, "pitch": -11.1, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:12:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "part spot: the nose gear by the hay wagon (the grounds) (12:00)"}, {"name": "part_main_gear_day", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [-87.0, 1.7, 47.5], "yaw": -0.0, "pitch": -12.4, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:12:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "part spot: the main gear legs by the fuel bowser (12:00)"}, {"name": "approach_100m_day", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [240.0, 100.0, 66.0], "yaw": 90.0, "pitch": -16.0, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:12:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "on approach: 100 m up, 290 m east of the strip's east end (x +240), looking west down it: the way the jet lands (the lead, T-336) (12:00)"}, {"name": "approach_full_day", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [240.0, 100.0, 66.0], "yaw": 90.0, "pitch": -16.0, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:12:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false", "far_detail", "fog_off"], "note": "on approach: 100 m up, 290 m east of the strip's east end (capture aid: the plain visibility cut-offs lifted and the fog off: what section 4 has to bring back) (12:00)"}, {"name": "approach_close_day", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [0.0, 100.0, 66.0], "yaw": 90.0, "pitch": -32.0, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:12:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "100 m up over the grounds' south edge (x 0), looking west down the approach lane and the strip 50-160 m ahead (12:00)"}, {"name": "approach_final_day", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [60.0, 35.0, 66.0], "yaw": 90.0, "pitch": -9.0, "fov": 70.0, "settle_s": 3.0, "do": ["flag:airfield_power:true", "callv:DayCycle:hold_hour:12:2", "flag:ho229_fit_ho_canopy:false", "flag:ho229_fit_ho_nose_gear:false"], "note": "short final: 35 m up, 110 m east of the strip's east end, looking west along the extended centre line (12:00)"}]}
   }
 }
