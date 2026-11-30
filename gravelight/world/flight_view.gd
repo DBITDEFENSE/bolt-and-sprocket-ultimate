@@ -378,7 +378,15 @@ func _build_glow() -> void:
 		for ch: Node in n.get_children():
 			stack.append(ch)
 		if (n is OmniLight3D or n is SpotLight3D) and not WebProfile._on_actor(n as Light3D):
-			_glow_lamps.append([n, maxf(0.05, LampGlow.energy_of(n as Light3D))])
+			_glow_lamps.append([n, maxf(0.05, LampGlow.energy_of(n as Light3D)), null])
+	# T-336's emissive airfield lamps (runway edge, approach, beacon; group airfield_glow): a card each, as lit as the
+	# lamp's material is (AirfieldLights switches them by its emission energy)
+	for n2: Node in get_tree().get_nodes_in_group(&"airfield_glow"):
+		var gi: GeometryInstance3D = n2 as GeometryInstance3D
+		var gm: StandardMaterial3D = _emissive_of(gi)
+		if gi != null and gm != null and map.is_ancestor_of(gi):
+			var e: float = gm.emission_energy_multiplier
+			_glow_lamps.append([gi, e if e > 0.05 else float(g.get("airfield_on_energy", 4.0)), gm])
 	if _glow_lamps.is_empty():
 		return
 	var mm: MultiMesh = MultiMesh.new()
@@ -391,13 +399,24 @@ func _build_glow() -> void:
 	mm.instance_count = _glow_lamps.size()
 	var aabb: AABB = AABB()
 	for i: int in _glow_lamps.size():
-		var l: Light3D = _glow_lamps[i][0]
-		var reach: float = (l as OmniLight3D).omni_range if l is OmniLight3D else (l as SpotLight3D).spot_range
-		var size: float = clampf(float(g.get("size_k", 0.55)) * sqrt(float(_glow_lamps[i][1]) * reach), float(g.get("min_size_m", 1.2)), float(g.get("max_size_m", 14.0)))
-		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, l.global_position))
-		mm.set_instance_color(i, l.light_color)
+		var node: Node3D = _glow_lamps[i][0]
+		var size: float
+		var col: Color
+		var at: Vector3 = node.global_position
+		if node is Light3D:
+			var l: Light3D = node as Light3D
+			var reach: float = (l as OmniLight3D).omni_range if l is OmniLight3D else (l as SpotLight3D).spot_range
+			size = clampf(float(g.get("size_k", 0.55)) * sqrt(float(_glow_lamps[i][1]) * reach), float(g.get("min_size_m", 1.2)), float(g.get("max_size_m", 14.0)))
+			col = l.light_color
+		else:
+			var box: AABB = node.global_transform * (node as VisualInstance3D).get_aabb()
+			at = box.get_center()
+			size = clampf(box.get_longest_axis_size() * float(g.get("airfield_size_k", 3.0)), float(g.get("min_size_m", 1.2)), float(g.get("max_size_m", 14.0)))
+			col = (_glow_lamps[i][2] as StandardMaterial3D).emission
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, at))
+		mm.set_instance_color(i, col)
 		mm.set_instance_custom_data(i, Color(size, 1.0, 0.0, 0.0))
-		aabb = AABB(l.global_position, Vector3.ZERO) if i == 0 else aabb.expand(l.global_position)
+		aabb = AABB(at, Vector3.ZERO) if i == 0 else aabb.expand(at)
 	glow = MultiMeshInstance3D.new()
 	glow.name = "FlightLampGlow"
 	glow.multimesh = mm
@@ -411,6 +430,17 @@ func _build_glow() -> void:
 	add_child(glow)
 
 
+## The emissive StandardMaterial3D a glow mesh shows (its override, else its first surface's), or null.
+static func _emissive_of(gi: GeometryInstance3D) -> StandardMaterial3D:
+	if gi == null:
+		return null
+	var m: Material = gi.material_override
+	if m == null and gi is MeshInstance3D and (gi as MeshInstance3D).mesh != null and (gi as MeshInstance3D).mesh.get_surface_count() > 0:
+		m = (gi as MeshInstance3D).get_active_material(0)
+	var sm: StandardMaterial3D = m as StandardMaterial3D
+	return sm if sm != null and sm.emission_enabled else null
+
+
 ## Each card as lit as its lamp is now (off, hidden by its room or a ViewCells group: 0).
 func _update_glow() -> void:
 	if glow == null:
@@ -419,9 +449,12 @@ func _update_glow() -> void:
 	for i: int in _glow_lamps.size():
 		var l: Variant = _glow_lamps[i][0]
 		var k: float = 0.0
-		if is_instance_valid(l) and (l as Light3D).is_visible_in_tree():
-			k = clampf(LampGlow.energy_of(l as Light3D) / float(_glow_lamps[i][1]), 0.0, 1.5)
-			mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, (l as Light3D).global_position))
+		if is_instance_valid(l) and (l as Node3D).is_visible_in_tree():
+			if l is Light3D:
+				k = clampf(LampGlow.energy_of(l as Light3D) / float(_glow_lamps[i][1]), 0.0, 1.5)
+				mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, (l as Light3D).global_position))
+			elif is_instance_valid(_glow_lamps[i][2]):
+				k = clampf((_glow_lamps[i][2] as StandardMaterial3D).emission_energy_multiplier / float(_glow_lamps[i][1]), 0.0, 1.5)
 		var cd: Color = mm.get_instance_custom_data(i)
 		if not is_equal_approx(cd.g, k):
 			cd.g = k

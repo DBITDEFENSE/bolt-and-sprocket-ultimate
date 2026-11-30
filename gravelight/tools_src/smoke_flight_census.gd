@@ -44,11 +44,20 @@ func _place_jet(pos: Vector3, heading_deg: float, pitch_deg: float, bank_deg: fl
 	b = b.rotated(b.x, deg_to_rad(pitch_deg))
 	b = b.rotated(-b.z, deg_to_rad(bank_deg))
 	_f.phase = JetFlight.Phase.AIR
+	_f.chocked = false
 	_f.s.on_ground = false
 	_f.s.pos = pos
 	_f.s.basis = b
-	_f.s.speed = speed
-	_f.s.sink = 0.0
+	_f.s.gear_down = false
+	_f.s.gear_pos = 0.0
+	_f.s.flap_detent = 0
+	_f.s.flap_pos = 0.0
+	FlightModel.trim_level(_f.s, speed, _f.fm)   # (the path along the given heading and pitch, the nose up by the trim's AoA)
+	_f.s.throttle = 0.6
+	var n: float = _f.fm.idle_n + (1.0 - _f.fm.idle_n) * 0.6
+	_f.s.eng_n = [n, n]
+	_f.aim_dir = (-b.z).normalized()
+	b = _f.s.basis
 	_f.global_transform = Transform3D(b, pos)
 	_f.set("_xf_prev", _f.global_transform)
 	_f.set("_xf_cur", _f.global_transform)
@@ -156,6 +165,8 @@ func _run() -> void:
 	_f.manual = true
 	_f.demons_enabled = false
 	_f.input_override = {}
+	var guard: Node = _map.get_node_or_null("BoundsGuard")
+	var rescues0: int = BoundsGuard.rescues_total
 	await _frames(2)
 	_check(fv.active and get_viewport().get_camera_3d().is_in_group(&"flight_camera"), "the flight render profile is on with the jet's camera")
 	await get_tree().create_timer(1.2).timeout   # (LookZones' 0.4 s blend from the hangar's air to the field's)
@@ -226,6 +237,9 @@ func _run() -> void:
 			break
 	_check(found, "FlightView.cloud_at finds cloud in the middle of the deck")
 	_check(FlightView.cloud_at(get_tree(), Vector3(12, 150, 20)) == 0.0, "and none under it")
+	await get_tree().create_timer(0.6).timeout   # (BoundsGuard checks every 0.25 s)
+	var rescues: int = BoundsGuard.rescues_total - rescues0
+	_check(guard != null and rescues == 0, "BoundsGuard rescued nobody through the whole route, the ceiling's 700 m included (%d)" % rescues)
 	_check(_env_state() == env_in_flight, "the map's own Environment is never written in flight (the jet's camera has its own)")
 	# the landing: the ground profile is back
 	_place_jet(Vector3(-105, 1.0, 66), 90.0, 0.0, 0.0, 0.0)

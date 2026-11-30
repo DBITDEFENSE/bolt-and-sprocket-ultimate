@@ -20,7 +20,7 @@ var _only: PackedStringArray = []
 var _shots: bool = true
 var _perf: bool = false
 var _preset: String = ""
-var _guard: bool = false
+var _guard_off: bool = false
 var _extra: Array = []
 var _hide: PackedStringArray = []
 var _map: MapRoot
@@ -56,8 +56,8 @@ func _ready() -> void:
 			_extra.append({"name": f[0], "pos": [float(f[1]), float(f[2]), float(f[3])], "heading": float(f[4]), "pitch": float(f[5])})
 		elif a.begins_with("--hide="):   # debug: map-relative node paths to hide (a trailing /* hides the children)
 			_hide = a.substr(7).split(",", false)
-		elif a == "--guard=on":
-			_guard = true
+		elif a == "--guard=off":
+			_guard_off = true
 		elif a == "--profile=off":
 			_set_profile_disabled(true)
 	AudioServer.set_bus_mute(AudioServer.get_bus_index("Master"), true)
@@ -128,10 +128,10 @@ func _run() -> void:
 	_f.manual = true
 	_f.demons_enabled = false
 	_f.input_override = {}
-	# master's BoundsGuard "rescues" a pilot over the map's ceiling (23 m on Map 0) every 0.25 s with a black flash
-	# (T-334 exempts carries in the jet); the census wants the world, so the guard sleeps unless --guard=on
+	# fca822fb's BoundsGuard "rescued" a pilot over the map's ceiling (23 m on Map 0) every 0.25 s with a black flash
+	# (the BEFORE set was shot with the guard asleep; the lead's T-331 fix leaves pilots alone): --guard=off sleeps it
 	var guard: Node = _map.get_node_or_null("BoundsGuard")
-	if guard != null and not _guard:
+	if guard != null and _guard_off:
 		guard.set("enabled", false)
 	if _f.hud != null:
 		_f.hud.visible = false
@@ -208,11 +208,20 @@ func _place_jet(pos: Vector3, heading_deg: float, pitch_deg: float, bank_deg: fl
 	b = b.rotated(b.x, deg_to_rad(pitch_deg))
 	b = b.rotated(-b.z, deg_to_rad(bank_deg))
 	_f.phase = JetFlight.Phase.AIR
+	_f.chocked = false
 	_f.s.on_ground = false
 	_f.s.pos = pos
 	_f.s.basis = b
-	_f.s.speed = speed
-	_f.s.sink = 0.0
+	_f.s.gear_down = false
+	_f.s.gear_pos = 0.0
+	_f.s.flap_detent = 0
+	_f.s.flap_pos = 0.0
+	FlightModel.trim_level(_f.s, speed, _f.fm)   # (the path along the given heading and pitch, the nose up by the trim's AoA)
+	_f.s.throttle = 0.6
+	var n: float = _f.fm.idle_n + (1.0 - _f.fm.idle_n) * 0.6
+	_f.s.eng_n = [n, n]
+	_f.aim_dir = (-b.z).normalized()
+	b = _f.s.basis
 	_f.global_transform = Transform3D(b, pos)
 	_f.set("_xf_prev", _f.global_transform)
 	_f.set("_xf_cur", _f.global_transform)
