@@ -329,9 +329,9 @@ func _play_again(code: String, table: MockLobbyBackend) -> void:
 		return
 	map._game_over()
 	var t: Dictionary = Net.play_again_tally()
-	var go: GameOverScreen = null
+	var go: AfterAction = null
 	for ch: Node in map.get_children():
-		if ch is GameOverScreen:
+		if ch is AfterAction:
 			go = ch
 	_named("play_again_vote_opens", "" if bool(t.get("open", false)) and int(t.get("humans", 0)) == 1 and go != null and go.play_again != null
 		else "tally %s, panel %s" % [str(t), str(go != null and go.play_again != null)])
