@@ -10,7 +10,7 @@ extends Node
 ##   light       day (DayCycle.hold_hour(12)) and night (0)
 ## Usage (off-screen, silent; one Godot at a time):
 ##   godot --audio-driver Dummy --position -4000,-4000 --resolution 1280x720 --path . res://gravelight/tools_src/jet_feel_shots.tscn \
-##     -- --out=<dir> [--views=chase,cockpit,gunsight] [--sits=cruise,turn,...] [--no-day] [--no-night] [--size=1280x720]
+##     -- --out=<dir> [--views=chase,cockpit,gunsight] [--sits=cruise,turn,...] [--no-day] [--no-night] [--size=1280x720 (the default)]
 ## JPGs <out>/<view>_<situation>_<day|night>.jpg; a line `[feel_shots] shot <name> ...` per image (speed, G, height).
 
 const MAP: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
@@ -29,7 +29,7 @@ var _f: JetFlight
 var _pilot: JetTestPilot
 var _dt: float = 1.0 / 60.0
 var _gunsight: bool = false
-var _size: Vector2i = Vector2i.ZERO      # --size=1280x720: the window forced to it after the map loads (the map applies the player's own)
+var _size: Vector2i = Vector2i(1280, 720)   # --size=WxH: the window this tool forces (at start and after the map loads)
 
 
 func _ready() -> void:
@@ -50,16 +50,29 @@ func _ready() -> void:
 	if not _out.is_absolute_path():
 		_out = ProjectSettings.globalize_path(_out)
 	DirAccess.make_dir_recursive_absolute(_out)
-	get_window().mode = Window.MODE_WINDOWED
-	get_window().size = Vector2i(1280, 720)
+	_force_window()
 	ProfileSave.path = "user://_qa_feel_profile.json"
 	ProfileSave.profile = ProfileSave.new_profile()
 	GameState.god_mode = true
 	_run.call_deferred()
 
 
+## Off-screen, windowed, the capture size: Godot 4.7 no longer lists --position in the command line, so GLSettings does
+## not see a tool run and would apply the owner's saved borderless window mode (fullscreen on the owner's screen).
+func _force_window() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
+	DisplayServer.window_set_size(_size)
+	DisplayServer.window_set_position(Vector2i(-4000, -4000))
+
+
 func _process(_delta: float) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE   # D-058: never hold the mouse
+	# (anything that re-applies the saved window mode, the map's load included, is undone on the next frame)
+	if DisplayServer.get_name() != "headless" and (DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED or DisplayServer.window_get_size() != _size):
+		_force_window()
 
 
 func _physics_process(delta: float) -> void:
@@ -74,6 +87,9 @@ func _frames(n: int) -> void:
 func _shoot(nm: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img: Image = get_viewport().get_texture().get_image()
+	if img.get_size() != _size:
+		print("[feel_shots] WARNING: the frame is %s, not %s: forcing the window again" % [img.get_size(), _size])
+		_force_window()
 	if img.get_width() > 1280:
 		img.resize(1280, int(1280.0 * float(img.get_height()) / float(img.get_width())), Image.INTERPOLATE_LANCZOS)
 	img.save_jpg(_out.path_join(nm + ".jpg"), 0.88)
@@ -102,11 +118,8 @@ func _run() -> void:
 	_map = (load(MAP) as PackedScene).instantiate() as Node3D
 	get_tree().root.add_child(_map)
 	await get_tree().create_timer(8.0).timeout
-	if _size != Vector2i.ZERO:
-		get_window().mode = Window.MODE_WINDOWED
-		get_window().size = _size
-		get_window().position = Vector2i(-4000, -4000)
-		await get_tree().create_timer(0.5).timeout
+	_force_window()   # (MapRoot applied the player's saved window mode: off-screen and windowed again)
+	await get_tree().create_timer(0.5).timeout
 	_p = _map.get_node("Player1") as Player
 	RoundManager.stop()
 	if _map is MapRoot and (_map as MapRoot).director != null:

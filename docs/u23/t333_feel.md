@@ -43,9 +43,11 @@ own speed estimate (smoothed from the pilot's moves), with a Doppler pitch from 
 every round is a short-lived projectile (the jet's velocity + 620 m/s, gravity drop, life `range_m / muzzle_mps` =
 0.97 s, one ray per round per physics tick, ~14 rounds live at 900 rpm) laid from its muzzle to meet the others at
 `converge_m` 300 out (carried by the jet's velocity over the 0.48 s flight and dropped 1.1 m: that point is the HUD's gun
-marker, `JetFlight.gun_point()`); every round is drawn as a tracer streak (two MultiMeshes: two draw calls), widened
-with distance so a burst reads at 400 m, **mixed not additive** (additive tracers vanished against the bright overcast
-sky by day); sparks on demons, blood and a snow puff on the dead, dust and a mark on the ground; the nose kicks up
+marker, `JetFlight.gun_point()`); every round is drawn as a tracer streak (two MultiMeshes: two draw calls) 45 m long (the gap between rounds at
+900 rpm, so a burst reads as converging lines even from straight behind), a constant width on screen (0.003 rad, at
+least 3 cm; the glow 3x), the first 6 m in front of the lens left out (a streak passing the gunsight view's lens filled
+the frame), **mixed not additive** in saturated orange (additive tracers vanished against the bright overcast sky by
+day; the first captures showed nothing); sparks on demons, blood and a snow puff on the dead, dust and a mark on the ground; the nose kicks up
 0.006 rad/s per round (`kick_q`; mouse-aim holds the aim within 3° through a 2 s burst: tested). Damage rules
 (`JetRules.cannon_damage`, `demon_damage`), kills credited to the pilot (tested through `GLBus.enemy_killed`) and a
 co-op client's hits through the host (`Zombie.take_damage`) are as before. **Lead indicator** (setting

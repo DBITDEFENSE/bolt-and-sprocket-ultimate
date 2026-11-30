@@ -384,7 +384,8 @@ func _process(_delta: float) -> void:
 	var muz: Array = cc.get("muzzles", [])
 	for k: int in _flashes.size():
 		var on: bool = _flash_t[k] < 0.045 and model != null and k < muz.size()
-		_flashes[k].visible = on
 		if on:
 			var m: Array = muz[k]
 			_flashes[k].global_position = model.global_transform * Vector3(float(m[0]), float(m[1]), float(m[2]) - 0.4)
+			on = eye.distance_to(_flashes[k].global_position) > float(cc.get("flash_min_cam_m", 4.0))   # (a flash beside the lens would blind the gunsight / cockpit view)
+		_flashes[k].visible = on
