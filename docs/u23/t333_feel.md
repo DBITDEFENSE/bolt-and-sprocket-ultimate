@@ -92,7 +92,13 @@ arrows; top the one warning line. Every size is from the type scale and never un
 | `gravelight/tools_src/jet_feel_shots.gd/.tscn` | the capture tool |
 | tests | `test_u23_jet_damage` (11), `test_u23_jet_gunnery` (7), `test_u23_jet_camera` (9); `test_t295_flight`'s two cannon tests step the rounds' time of flight after firing (same assertions) |
 
-`smoke_jet_flight.gd` was not changed (see the smoke results below).
+`smoke_jet_flight.gd`: only the strafing run, which the time of flight forces: the test pilot lays the gun line on
+`JetGunnery.lead_point` (for a standing target: above it by the drop, allowing for the jet's velocity) instead of on
+the target, and after the run it pulls away for the rounds' time of flight before checking the zombie (the check read
+the zombie while the last rounds were still in the air). The dogfight still aims without lead (it only reports).
+`jet.json cannon.spread_deg` 0.7 -> 0.45: with real rounds and tracers the old cone read as a spray, and in the
+strafing run's shallow 15° dive its ±4.9 m at 400 m scattered the hits ±19 m along the ground (measured: every round
+of a 22-round burst landed 4..28 m long or short, the yard's walls caught the rest).
 
 ## Hooks for the lead (things I could not or should not edit)
 
@@ -113,6 +119,14 @@ arrows; top the one warning line. Every size is from the type scale and never un
    scope (no new messages), so a partner on the ground does not hear the pilot's cannon (they see nothing of it either,
    as before).
 6. **Pad gunsight**: no default button; if the lead frees one, bind it in `input_defaults.json`.
+7. **§5 (the model's effects), seen in the captures**: by day the exhaust haze reads as two flat grey slabs behind the
+   engines at full throttle from the chase (`chase_turn_day`, `chase_fireturn_day`); the damage smoke is a thin row of
+   small grey puffs that hardly reads against the overcast sky (`chase_dmg_engine_smoke_day`), and an engine fire is
+   not visible from the front quarter (`chase_dmg_engine_fire_*`); the HUD's damage plan shows every state clearly.
+   Denser, darker, larger smoke and a brighter flame in `Ho229Model.KINDS` would carry them.
+8. **The smoke's dogfight** aims at where a demon is ("the cannon is hitscan"); with time of flight it should lay the
+   gun line on `f.guns().lead_target(f.xf_now(), f.s.vel)["aim"]`. Reported only, so it was left as it is.
+9. **No full-screen fade or flicker** was seen in any of the 52 AFTER captures (the lead's BoundsGuard question).
 
 ## Not done / limits
 - No motion blur (decided above).

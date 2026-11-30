@@ -266,6 +266,16 @@ func _resolve(p0: Vector3, p1: Vector3, zs: Array, age: float) -> bool:
 				best_d = maxf(0.0, float(r[0]))
 				best_demon = d
 	var zl: Array = JetFlight.first_on_line(zs, p0, dir, best_d, float(cc.get("hit_wide_m", 1.6)))
+	if zl[0] == null and best_demon == null and not hit.is_empty() and world_d <= seg_len:
+		# a shell bursting on the ground within hit_wide_m of one of the dead hits it (the 30 mm rounds are explosive; the
+		# T-295 hitscan line counted the same width, and a round that strikes the snow a metre short is no miss)
+		var at0: Vector3 = hit["position"]
+		var wide: float = float(cc.get("hit_wide_m", 1.6))
+		for v: Variant in zs:
+			var zz: Zombie = v as Zombie
+			if zz != null and is_instance_valid(zz) and zz.is_active() and Vector2(zz.global_position.x - at0.x, zz.global_position.z - at0.z).length() <= wide and absf(zz.global_position.y - at0.y) < 2.5:
+				zl = [zz, world_d]
+				break
 	var pid: int = flight.pilot.player_id if flight != null and is_instance_valid(flight) and flight.pilot != null and is_instance_valid(flight.pilot) else 0
 	if zl[0] != null:
 		var z: Zombie = zl[0]
