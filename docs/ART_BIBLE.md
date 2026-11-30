@@ -221,7 +221,8 @@ or blood will read as one: don't make it.
    the same file); Off is the tuned look below.
 3. **Readability is a hard rule.** Zombies and pickups stay readable at night: a zombie 20 m away in the dark must
    separate from the ground by at least 12 luma levels (its rim from the moon, its infection glow, its outline
-   against fog), a buyable, a drop, a crate, a perk machine and a door plaque keep their T-088 shapes and colours
+   against fog; T-337 adds a cold sky rim at night, the night table's `zombie_rim`, so a dark coat in front of a
+   dark wall still has an edge; the check is the `u23_nights` `_z20` cameras and `tools/zombie_crops.py`), a buyable, a drop, a crate, a perk machine and a door plaque keep their T-088 shapes and colours
    (§15) and are never darker than the wall behind them. The capture set `u05` `close_zombie` and the `_objects`
    cameras are the check; `docs/look/frames/*_after.*` the record. If a grade makes a frame fail this, the grade
    loses, not the light.

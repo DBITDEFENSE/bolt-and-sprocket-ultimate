@@ -18588,7 +18588,7 @@
             "hud_off",
             "callv:DayCycle:hold_hour:0:0.5"
           ],
-          "note": "Kaltenbrunn's yard at midnight toward the Kaue"
+          "note": "Kaltenbrunn's yard at midnight toward the Kaue (the zombie at 16 m: the Kaue closes the yard at 17 m in every open view)"
         },
         {
           "name": "m01_yard_z20",
@@ -18605,12 +18605,12 @@
             "hud_off",
             "callv:DayCycle:hold_hour:0:0.5"
           ],
-          "note": "the same view with one standing zombie 20 m out in the open (Kaltenbrunn's yard at midnight toward the Kaue)",
+          "note": "the same view with one standing zombie 20 m out in the open (Kaltenbrunn's yard at midnight toward the Kaue (the zombie at 16 m: the Kaue closes the yard at 17 m in every open view))",
           "kind": "zombie",
           "subject": [
-            7.22,
+            7.77,
             0.0,
-            30.31
+            26.34
           ],
           "walk_s": 0.6,
           "snap": true
