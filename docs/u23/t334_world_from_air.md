@@ -41,8 +41,8 @@ tallest to the south-west, the roads running on, a frozen lake, woods as a darke
 six hamlets with church towers, the burning town's roofless shells, skirts under the ridge lips. Nothing collides, no
 navmesh changed (no generator touched). **The jet's ground** (`JetHub.terrain_height`) is now
 `LandscapeTerrain.ground_height`, the drawn surface (terrain, ridge bands interpolated on their own lattice, far
-country): the old `height()` let a jet fly through the drawn ridges; highest ground inside the 900 m disc ~84 m (band
-B's crest, south-west). **Clouds:** `FlightClouds` — a broken deck 380-500 m (6 cards, 2 on the browser renderer),
+country): the old `height()` let a jet fly through the drawn ridges; highest ground inside the 900 m disc 63 m at (-88, 340) (`LandscapeTerrain.highest_ground`, 20 m lattice: band
+B's crest, south-south-west). **Clouds:** `FlightClouds` — a broken deck 380-500 m (6 cards, 2 on the browser renderer),
 world-space noise drifting on the wind, lit by the day cycle's key light and ambient, faded into the flight fog,
 flight-only (a ground player's sky is the dome's painted deck as before); over the deck the dome's painted cover
 thins; inside a cloud the flight fog closes to 80 m in the cloud's colour; `FlightView.cloud_at(tree, pos)` is the
@@ -119,7 +119,7 @@ occlusion: off for the jet's camera.
   pass through the drawn mountains (they stood 5-60 m over `height()`).
 - **Clouds 380-500 m**: under the lead's suggestion (350-480) raised 30 m so a ceiling-of-700 flight has ~200 m of
   clear air above and the lowest jets (the airfield circuit, strafing at 50-150 m) never meet them; flight-only so the
-  ground's sky is exactly as before; the highest ground in the disc (~84 m) is 300 m under the base.
+  ground's sky is exactly as before; the highest ground in the disc (63 m) is 300 m under the base.
 - **Co-op partner (JetFollower)**: their camera is a ground camera and keeps the ground profile. Their far plane is
   400 m (Player), so a jet farther than that is not drawn on their screen (at 400 m it is ~20 px): left for the lead
   (raising Player.camera.far changes the ground game's cost).
@@ -225,7 +225,7 @@ same).
   (2): "the cannon strafes a zombie on the ground (0 killed)" fails the same with the old ground (A/B with
   `JetHub.terrain_height` back on `height()`: still 0 killed), so it is the flight branch's; "direct: it stayed inside
   the bounds" fails on one run of two (888 / 945 m against the 900 m turn; with the old ground 867 / 796 m): the test
-  pilot's circuit runs its downwind out over the ridge bands, which are now honest ground (up to ~84 m) that it holds
+  pilot's circuit runs its downwind out over the ridge bands, which are now honest ground (up to 63 m) that it holds
   its height above, so it swings a little wider. Suggest a tighter circuit or a margin in that check (the lead's
   smoke; not edited here). Before the merge also `smoke_jet_flight`, `smoke_map00`, `smoke_map00_alive`, `smoke_map00_cellar_bay`,
   `smoke_map00_loop` PASS.
