@@ -108,6 +108,15 @@ static func showcase_values(prof: Dictionary, showcase: Variant) -> Array:
 	return out
 
 
+## T-301: the few card fields a lobby row carries (the lobby browser shows the host's card before you join): tag,
+## rank, prestige, veteran and the card block without the showcase. Readers run it through sanitize() like any blob.
+static func lobby_card(identity: Dictionary) -> Dictionary:
+	var c: Dictionary = identity.get("card", {}) if identity.get("card", {}) is Dictionary else {}
+	return {"tag": str(identity.get("tag", "")), "rank": int(identity.get("rank", 1)), "prestige": int(identity.get("prestige", 0)),
+		"veteran": int(identity.get("veteran", 0)), "card": {"bg": str(c.get("bg", "")), "emblem": str(c.get("emblem", "")),
+		"title": str(c.get("title", "")), "favorite": str(c.get("favorite", ""))}}
+
+
 ## A weapon with no chosen camo shows the best one earned (ProfileSave.camo_for), so teammates see it too.
 static func _fill_auto_camos(weapons: Dictionary, wk: Dictionary) -> void:
 	for w: Variant in wk.keys():
