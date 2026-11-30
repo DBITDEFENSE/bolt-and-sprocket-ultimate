@@ -5,7 +5,7 @@ extends Control
 ##   wordmark (MenuKit.wordmark, 140 px) with TERMS & CONDITIONS under it, top left;
 ##   a column of large letter-spaced buttons behind a thin violet rule:
 ##     PLAY      > SOLO (character, then the map cards), CO-OP (the lobby screens, menu_lobby.gd), CAMPAIGN
-##     LOADOUT (MenuMuster), COLLECTION (MenuArchive)
+##     LOADOUT (MenuMuster), CUSTOMIZE (MenuCustomize: the Player Card, UPDATE 22 T-301), COLLECTION (MenuArchive)
 ##     EXTRAS    > CUTSCENES, CHARACTERS (MenuDossiers), STATS (MenuStats), CHALLENGES, CREDITS, SHOOTING RANGE
 ##     SETTINGS
 ##     QUIT      > GAME SELECT (the Terms & Conditions hub), QUIT TO DESKTOP (not in a browser)
@@ -42,6 +42,7 @@ const TAGLINES: PackedStringArray = [
 const LINK_HINTS: Dictionary = {
 	"Play": "Start a match: on your own, with friends, or the story campaign.",
 	"Loadout": "Choose your starting pistol and your starting perks.",
+	"Customize": "Your Player Card: calling card, emblem, title, squad tag and showcase. What your squad sees.",
 	"Collection": "The documents, recordings and photographs you have found, and the cutscenes.",
 	"Extras": "Cutscenes, character files, your stats, challenges, credits and the shooting range.",
 	"Settings": "Controls, sound, video, gameplay and accessibility.",
@@ -315,7 +316,7 @@ func column_rows(which: String) -> Array:
 			rows.append(["Back", show_column.bind("main", true)])
 			return rows
 	return [["Play", show_column.bind("play", true)], ["Loadout", open_screen.bind(MenuMuster)],
-		["Collection", open_screen.bind(MenuArchive)], ["Extras", show_column.bind("extras", true)],
+		["Customize", open_screen.bind(MenuCustomize)], ["Collection", open_screen.bind(MenuArchive)], ["Extras", show_column.bind("extras", true)],
 		["Settings", open_screen.bind(MenuSettings)], ["Quit", show_column.bind("quit", true)]]
 
 

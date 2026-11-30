@@ -1467,6 +1467,11 @@ func _stop_spectate() -> void:
 		local_player.camera.current = true
 
 
+## T-301: whose view a bled-out player watches (0: nobody); the spectate line shows their Player Card.
+func spectate_pid() -> int:
+	return _spectate_pid
+
+
 func spectate_name() -> String:
 	return Net.label_name(_spectate_pid) if _spectate_pid != 0 else ""
 

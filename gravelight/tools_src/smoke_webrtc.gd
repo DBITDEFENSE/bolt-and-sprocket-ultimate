@@ -29,6 +29,10 @@ extends Node
 ## Net.roster[pid]["identity"]; a Net.send_identity() in the lobby (both ways) updates the other peer; the host
 ## keeps the client's identity while it is away and after the rejoin. Every check prints a "CHECK <name>: PASS"
 ## line (the client's come back through its result file).
+## UPDATE 22 section 2 (T-301): Player Cards, on top of the T-298 identities below (which set the tag, calling card
+## and title): each side also sets an emblem, a favourite survivor and a stat showcase with its number; the client
+## sees the host's card in the Browse row (LobbyService.host_card), then each peer sees the other's card data in the
+## roster (Net.identity: emblem, favourite, showcase id and value) and renders it (PlayerCard, small and medium).
 
 const MAP_ID: String = "map00_crossroads"
 ## UPDATE 10 (C8, T-153): --map=map02 plays Totenhafen; --through=flood,sail runs those host-owned events after the
@@ -107,6 +111,7 @@ func _ready() -> void:
 			_through = a.get_slice("=", 1).split(",", false)
 	ProfileSave.path = "user://_qa_webrtc_%s.json" % _role
 	ProfileSave.profile = ProfileSave.new_profile()
+	_set_test_card()
 	_log_path = "user://_qa_webrtc_%s.log" % _role
 	var f: FileAccess = FileAccess.open(_log_path, FileAccess.WRITE)
 	if f != null:
@@ -140,6 +145,42 @@ func _goto(step: String) -> void:
 	_log("step -> " + step)
 	_step = step
 	_step_t = 0.0
+
+
+# ================================================================== Player Cards (T-301)
+
+## T-301: the card fields T-298's _set_identity leaves alone (it sets tag, calling card and title).
+const CARDS: Dictionary = {
+	"host": {"emblem": "emblem_anchor", "favorite": "dutch", "kills": 4321},
+	"client": {"emblem": "emblem_crosshair", "favorite": "wren", "kills": 1234}}
+
+
+func _set_test_card() -> void:
+	var c: Dictionary = CARDS[_role]
+	var p: Dictionary = ProfileSave.profile
+	p["equipped"]["emblem"] = c["emblem"]
+	(p["card"] as Dictionary)["showcase"] = ["stat_kills", "", ""]
+	(p["card"] as Dictionary)["favorite"] = c["favorite"]
+	p["stats"]["kills"] = int(c["kills"])
+	Net.invalidate_identity()
+
+
+## Whether `pid`'s identity in our roster carries the other side's card fields, and its card renders. "" = fine.
+func _card_problem(pid: int, role: String) -> String:
+	var want: Dictionary = CARDS[role]
+	var d: Dictionary = Net.identity(pid)
+	var c: Dictionary = d.get("card", {})
+	var bad: PackedStringArray = []
+	for k: String in ["emblem", "favorite"]:
+		if str(c.get(k, "")) != str(want[k]):
+			bad.append("%s %s" % [k, c.get(k, "")])
+	if (c.get("showcase", []) as Array).is_empty() or str(c["showcase"][0]) != "stat_kills" or int((c.get("values", [0]) as Array)[0]) != int(want["kills"]):
+		bad.append("showcase %s %s" % [str(c.get("showcase", [])), str(c.get("values", []))])
+	for sz: int in [PlayerCard.Size.SMALL, PlayerCard.Size.MEDIUM]:
+		var t: Texture2D = PlayerCard.for_pid(pid, sz)
+		if t == null or Vector2i(t.get_size()) != PlayerCard.size_px(sz):
+			bad.append("card %d doesn't render" % sz)
+	return ", ".join(bad)
 
 
 # ================================================================== host
@@ -205,6 +246,11 @@ func _host_tick(delta: float) -> void:
 			if _step_t > 2.0:   # (the host's identity update goes out before the match start)
 				if Net.character_of(2) == Net.character_of(1):
 					_fail("duplicate survivors in the roster")
+				var cp: String = _card_problem(2, "client")   # T-301: the client's card reached the host
+				if cp != "":
+					_fail("the host doesn't see the client's card: " + cp)
+				else:
+					_log("the host sees the client's card: [%s] %s" % [Net.identity(2)["tag"], Net.identity(2)["card"]["bg"]])
 				_log("client is %s (%s); starting" % [Net.player_name(2), Net.display_name(2)])
 				if not Lobbies.start():
 					_fail("Lobbies.start() refused")
@@ -408,6 +454,11 @@ func _start_client() -> void:
 			for r: Variant in list:
 				if str((r as Dictionary).get("code", "")) == LobbyService.normalize_code(_code):
 					_notes.append("the lobby is listed in Browse")
+					var hc: Dictionary = LobbyService.host_card(r as Dictionary)   # T-301: the host's card in the row
+					if not [str(ID_HOST["tag"]), str(ID_HOST2["tag"])].has(str(hc.get("tag", ""))) or str((hc.get("card", {}) as Dictionary).get("bg", "")) != str(ID_HOST["bg"]) 							or str((hc.get("card", {}) as Dictionary).get("emblem", "")) != str(CARDS["host"]["emblem"]):
+						_fail("the Browse row doesn't carry the host's card: %s" % str(hc))
+					else:
+						_notes.append("the Browse row shows the host's card")
 					_goto("join"))
 	Lobbies.joined.connect(func(_lobby: Dictionary) -> void:
 		_log("joined as player %d (%s)" % [Net.local_player_id(), Net.display_name(Net.local_player_id())]))
@@ -451,6 +502,14 @@ func _client_tick(delta: float) -> void:
 				_goto("ready")
 		"ready":
 			if _step_t > 1.0:
+				var cp: String = _card_problem(1, "host")   # T-301: the host's card reached the client
+				if cp != "":
+					_fail("the client doesn't see the host's card: " + cp)
+				else:
+					_notes.append("the client sees the host's card: [%s] %s" % [Net.identity(1)["tag"], Net.identity(1)["card"]["bg"]])
+				var own: String = _card_problem(2, "client")
+				if own != "":
+					_fail("the client's own card didn't come back from the host: " + own)
 				if Net.character_of(2) != &"wren":
 					_fail("couldn't pick a free survivor (have %s)" % Net.character_of(2))
 				# T-298: we see the host's identity, and our own came back from the host sanitized
