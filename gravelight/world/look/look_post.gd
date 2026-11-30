@@ -95,14 +95,19 @@ func refresh() -> void:
 	if _mat == null:
 		return
 	var id: String = resolved_grade()
-	uniforms = compute(id, zone, settings_toggles())
-	for k: String in ["grain", "vignette", "edge_soft", "ca", "flicker", "legacy"]:
+	uniforms = compute(id, zone, settings_toggles(), night_settings(id))
+	for k: String in ["grain", "vignette", "edge_soft", "ca", "flicker", "legacy", "night_lift", "night_knee"]:
 		_mat.set_shader_parameter(k, float(uniforms.get(k, 0.0)))
+	_mat.set_shader_parameter("night_tint", uniforms.get("night_tint", Color.WHITE))
 	var draws: bool = bool(uniforms.get("draws", false))
 	_rect.visible = draws
 	visible = draws
 	var animated: bool = draws and (float(uniforms.get("grain", 0.0)) > 0.0 or float(uniforms.get("flicker", 0.0)) > 0.0)
-	set_process(animated)
+	_night_t = 0.0
+	_night_w = -1.0
+	set_process(animated or float(uniforms.get("night_lift", 0.0)) > 0.0)
+	if float(uniforms.get("night_lift", 0.0)) > 0.0:
+		_update_night()
 	var owns_grain: bool = draws and float(uniforms.get("legacy", 0.0)) < 0.5
 	if owns_grain != is_in_group(GRAIN_GROUP):
 		if owns_grain:
@@ -112,8 +117,42 @@ func refresh() -> void:
 		_grain_changed()
 
 
-func _process(_dt: float) -> void:
-	_mat.set_shader_parameter("frame", float(Engine.get_frames_drawn() % 100000))
+func _process(dt: float) -> void:
+	if float(uniforms.get("grain", 0.0)) > 0.0 or float(uniforms.get("flicker", 0.0)) > 0.0:
+		_mat.set_shader_parameter("frame", float(Engine.get_frames_drawn() % 100000))
+	if float(uniforms.get("night_lift", 0.0)) > 0.0:
+		_night_t -= dt
+		if _night_t <= 0.0:
+			_night_t = 0.1   # the day changes over minutes: ten looks a second are plenty
+			_update_night()
+
+
+## T-337: how much it is night now (DayCycle.night_weight) into the shader; the rect hides by day when the night lift
+## is the only thing it draws.
+var _night_w: float = -1.0
+var _night_t: float = 0.0
+
+
+func _update_night() -> void:
+	var w: float = DayCycle.night_weight(get_tree(), resolved_grade())
+	if absf(w - _night_w) < 0.002:
+		return
+	_night_w = w
+	_mat.set_shader_parameter("night_w", w)
+	if bool(uniforms.get("night_only", false)):
+		_rect.visible = w > 0.002
+		visible = _rect.visible
+
+
+## T-337: the night visibility setting (Settings > Video: Off / Low / High, default Low) for grade `id`: the lift
+## table of the level ({} for a grade that is no map the day / night table knows: the menu, the reels).
+static func night_settings(id: String) -> Dictionary:
+	if id == "" or REEL_GRADES.has(id) or not DayCycle.knows_map(id):
+		return {}
+	var loop: SceneTree = Engine.get_main_loop() as SceneTree
+	var gs: Node = loop.root.get_node_or_null(^"GLSettings") if loop != null else null
+	var vals: Dictionary = gs.get("values") if gs != null else {}
+	return DayCycle.night_visibility(str(vals.get("night_visibility", "low")))
 
 
 func _grain_changed() -> void:
@@ -135,7 +174,7 @@ static func settings_toggles() -> Dictionary:
 
 ## Pure: the shader's uniforms for grade `id` (and `zone`) under the player's `toggles`. `draws` false = the rect is
 ## hidden (a reel grade, or every piece off). No grade / `--look=off` gives the legacy PostFx look.
-static func compute(id: String, zone_: String, toggles: Dictionary) -> Dictionary:
+static func compute(id: String, zone_: String, toggles: Dictionary, night: Dictionary = {}) -> Dictionary:
 	if REEL_GRADES.has(id):
 		return {"draws": false, "reel": true}
 	var p: Dictionary = LookGrade.post_params(id, zone_) if id != "" else {}
@@ -153,7 +192,15 @@ static func compute(id: String, zone_: String, toggles: Dictionary) -> Dictionar
 	var any: bool = float(out.get("legacy", 0.0)) > 0.0   # the legacy cold shadow lift always draws
 	for k: String in ["grain", "vignette", "edge_soft", "ca", "flicker"]:
 		any = any or float(out.get(k, 0.0)) > 0.0
-	out["draws"] = any
+	# T-337 night visibility: a toe lift of the darkest display values, weighted by how much it is night (night_w,
+	# set every few frames); the knee keeps it monotone (lift <= knee / 2: no value overtakes a brighter one)
+	var knee: float = maxf(0.01, float(night.get("knee", 0.25)))
+	var lift: float = clampf(float(night.get("lift", 0.0)), 0.0, knee * 0.5)
+	out["night_lift"] = lift
+	out["night_knee"] = knee
+	out["night_tint"] = night.get("tint", Color.WHITE)
+	out["night_only"] = not any and lift > 0.0
+	out["draws"] = any or lift > 0.0
 	out["grade"] = id
 	return out
 

@@ -18339,6 +18339,7 @@
         }
       ]
     },
+<<<<<<< HEAD
     "u23_flight": {
       "_doc": "T-334 (UPDATE 23 section 4): the flight route of gravelight/tools_src/flight_capture.gd (not tools_src/capture.gd): the Ho 229 frozen at each point (JetFlight.manual), shot from the chase and the cockpit camera, with the census of what the map hides there. pos is the jet (world metres, y over the ground's zero), heading a compass bearing (0 = north / -Z, 90 = east), pitch + nose up, bank + right wing down, degrees; speed m/s (the chase camera's FOV).",
       "map": "res://gravelight/maps/map00_crossroads/map00.tscn",
@@ -18608,6 +18609,418 @@
           "bank": 0.0,
           "speed": 85.0,
           "note": "low (90 m) far out south-west, looking in over the country"
+=======
+    "u23_nights": {
+      "_doc": "T-337 (UPDATE 23 section 7, nights you can play in): fixed night views (DayCycle.hold_hour 0) on every map with a day, the HUD off; each exterior twice, the second with one standing zombie 20 m out in the open (`_z20`, the readability check); the Inn's taproom and Map 0's cellar before the power, an unpowered interior on Kaltenbrunn and Totenhafen, and Map 0's front at 05:30 / 06:30 / 17:30 / 18:30 for the dusk / dawn check. tools/capture.sh-style GPU run: --set=u23_nights --label=<before|after> --preset=high; tools/luma_table.py makes the table (docs/u23/t337_nights.md).",
+      "map": "res://gravelight/maps/map00_crossroads/map00.tscn",
+      "bots": 0,
+      "settle_s": 8.0,
+      "cams": [
+        {
+          "name": "m00_treeline",
+          "map": "res://gravelight/maps/map00_crossroads/map00.tscn",
+          "pos": [
+            32.0,
+            0.0,
+            -9.0
+          ],
+          "yaw": 0.0,
+          "pitch": 1.0,
+          "settle_s": 3.0,
+          "do": [
+            "hud_off",
+            "callv:DayCycle:hold_hour:0:0.5"
+          ],
+          "note": "Map 0 grounds at midnight: south from the inn's front across the road toward the treeline"
+        },
+        {
+          "name": "m00_treeline_z20",
+          "map": "res://gravelight/maps/map00_crossroads/map00.tscn",
+          "pos": [
+            32.0,
+            0.0,
+            -9.0
+          ],
+          "yaw": 0.0,
+          "pitch": 1.0,
+          "settle_s": 3.0,
+          "do": [
+            "hud_off",
+            "callv:DayCycle:hold_hour:0:0.5"
+          ],
+          "note": "the same view with one standing zombie 20 m out in the open (Map 0 grounds at midnight: south from the inn's front across the road toward the treeline)",
+          "kind": "zombie",
+          "subject": [
+            36.84,
+            0.0,
+            -28.41
+          ],
+          "walk_s": 0.6,
+          "snap": true
+        },
+        {
+          "name": "m00_yard_inn",
+          "map": "res://gravelight/maps/map00_crossroads/map00.tscn",
+          "pos": [
+            14.0,
+            0.0,
+            60.0
+          ],
+          "yaw": 0.0,
+          "pitch": 1.0,
+          "settle_s": 3.0,
+          "do": [
+            "hud_off",
+            "callv:DayCycle:hold_hour:0:0.5"
+          ],
+          "note": "Map 0 grounds at midnight: the yard and the inn's stable from the carters' road"
+        },
+        {
+          "name": "m00_yard_inn_z20",
+          "map": "res://gravelight/maps/map00_crossroads/map00.tscn",
+          "pos": [
+            14.0,
+            0.0,
+            60.0
+          ],
+          "yaw": 0.0,
+          "pitch": 1.0,
+          "settle_s": 3.0,
+          "do": [
+            "hud_off",
+            "callv:DayCycle:hold_hour:0:0.5"
+          ],
+          "note": "the same view with one standing zombie 20 m out in the open (Map 0 grounds at midnight: the yard and the inn's stable from the carters' road)",
+          "kind": "zombie",
+          "subject": [
+            19.18,
+            0.0,
+            40.68
+          ],
+          "walk_s": 0.6,
+          "snap": true
+        },
+        {
+          "name": "m00_airfield",
+          "map": "res://gravelight/maps/map00_crossroads/map00.tscn",
+          "pos": [
+            -46.0,
+            0.0,
+            31.0
+          ],
+          "yaw": 100.0,
+          "pitch": 1.0,
+          "settle_s": 3.0,
+          "do": [
+            "hud_off",
+            "callv:DayCycle:hold_hour:0:0.5"
+          ],
+          "note": "Map 0 airfield at midnight: the open field from the firebreak's mouth (not the hangars: section 6's)"
+        },
+        {
+          "name": "m00_airfield_z20",
+          "map": "res://gravelight/maps/map00_crossroads/map00.tscn",
+          "pos": [
+            -46.0,
+            0.0,
+            31.0
+          ],
+          "yaw": 100.0,
+          "pitch": 1.0,
+          "settle_s": 3.0,
+          "do": [
+            "hud_off",
+            "callv:DayCycle:hold_hour:0:0.5"
+          ],
+          "note": "the same view with one standing zombie 20 m out in the open (Map 0 airfield at midnight: the open field from the firebreak's mouth (not the hangars: section 6's))",
+          "kind": "zombie",
+          "subject": [
+            -64.54,
+            0.0,
+            38.49
+          ],
+          "walk_s": 0.6,
+          "snap": true
+        },
+        {
+          "name": "m00_taproom",
+          "map": "res://gravelight/maps/map00_crossroads/map00.tscn",
+          "pos": [
+            15.0,
+            0.0,
+            9.0
+          ],
+          "yaw": 0.0,
+          "pitch": -2.0,
+          "settle_s": 3.0,
+          "do": [
+            "hud_off",
+            "callv:DayCycle:hold_hour:0:0.5"
+          ],
+          "note": "the Inn's taproom at midnight before the power: bar, hearth, north windows"
+        },
+        {
+          "name": "m00_cellar",
+          "map": "res://gravelight/maps/map00_crossroads/map00.tscn",
+          "pos": [
+            26.0,
+            -3.2,
+            19.8
+          ],
+          "yaw": -150.0,
+          "pitch": -3.0,
+          "settle_s": 3.0,
+          "do": [
+            "hud_off",
+            "callv:DayCycle:hold_hour:0:0.5"
+          ],
+          "note": "Map 0's cellar (the vault) at midnight before the lever"
+        },
+        {
+          "name": "m00_front_h0530",
+          "map": "res://gravelight/maps/map00_crossroads/map00.tscn",
+          "pos": [
+            20.0,
+            0.0,
+            -15.0
+          ],
+          "yaw": 180.0,
+          "pitch": 2.0,
+          "settle_s": 3.0,
+          "do": [
+            "hud_off",
+            "callv:DayCycle:hold_hour:5.5:0.5"
+          ],
+          "note": "Map 0 the inn's front at 5.5 h: the dusk / dawn transition"
+        },
+        {
+          "name": "m00_front_h0630",
+          "map": "res://gravelight/maps/map00_crossroads/map00.tscn",
+          "pos": [
+            20.0,
+            0.0,
+            -15.0
+          ],
+          "yaw": 180.0,
+          "pitch": 2.0,
+          "settle_s": 3.0,
+          "do": [
+            "hud_off",
+            "callv:DayCycle:hold_hour:6.5:0.5"
+          ],
+          "note": "Map 0 the inn's front at 6.5 h: the dusk / dawn transition"
+        },
+        {
+          "name": "m00_front_h1730",
+          "map": "res://gravelight/maps/map00_crossroads/map00.tscn",
+          "pos": [
+            20.0,
+            0.0,
+            -15.0
+          ],
+          "yaw": 180.0,
+          "pitch": 2.0,
+          "settle_s": 3.0,
+          "do": [
+            "hud_off",
+            "callv:DayCycle:hold_hour:17.5:0.5"
+          ],
+          "note": "Map 0 the inn's front at 17.5 h: the dusk / dawn transition"
+        },
+        {
+          "name": "m00_front_h1830",
+          "map": "res://gravelight/maps/map00_crossroads/map00.tscn",
+          "pos": [
+            20.0,
+            0.0,
+            -15.0
+          ],
+          "yaw": 180.0,
+          "pitch": 2.0,
+          "settle_s": 3.0,
+          "do": [
+            "hud_off",
+            "callv:DayCycle:hold_hour:18.5:0.5"
+          ],
+          "note": "Map 0 the inn's front at 18.5 h: the dusk / dawn transition"
+        },
+        {
+          "name": "m01_yard",
+          "map": "res://gravelight/maps/map01_kaltenbrunn/map01.tscn",
+          "pos": [
+            10.0,
+            0.0,
+            10.5
+          ],
+          "yaw": 180.0,
+          "pitch": 2.0,
+          "settle_s": 3.0,
+          "do": [
+            "hud_off",
+            "callv:DayCycle:hold_hour:0:0.5"
+          ],
+          "note": "Kaltenbrunn's yard at midnight toward the Kaue (the zombie at 16 m: the Kaue closes the yard at 17 m in every open view)"
+        },
+        {
+          "name": "m01_yard_z20",
+          "map": "res://gravelight/maps/map01_kaltenbrunn/map01.tscn",
+          "pos": [
+            10.0,
+            0.0,
+            10.5
+          ],
+          "yaw": 180.0,
+          "pitch": 2.0,
+          "settle_s": 3.0,
+          "do": [
+            "hud_off",
+            "callv:DayCycle:hold_hour:0:0.5"
+          ],
+          "note": "the same view with one standing zombie 20 m out in the open (Kaltenbrunn's yard at midnight toward the Kaue (the zombie at 16 m: the Kaue closes the yard at 17 m in every open view))",
+          "kind": "zombie",
+          "subject": [
+            7.77,
+            0.0,
+            26.34
+          ],
+          "walk_s": 0.6,
+          "snap": true
+        },
+        {
+          "name": "m01_barracks",
+          "map": "res://gravelight/maps/map01_kaltenbrunn/map01.tscn",
+          "pos": [
+            -14.0,
+            0.0,
+            39.0
+          ],
+          "yaw": -90.0,
+          "pitch": -0.2,
+          "settle_s": 3.0,
+          "do": [
+            "hud_off",
+            "callv:DayCycle:hold_hour:0:0.5"
+          ],
+          "note": "Kaltenbrunn unpowered interior: the barracks along the bunk rows"
+        },
+        {
+          "name": "m02_quay",
+          "map": "res://gravelight/maps/map02_totenhafen/map02.tscn",
+          "pos": [
+            2.0,
+            0.0,
+            15.0
+          ],
+          "yaw": -67.8,
+          "pitch": 0.0,
+          "settle_s": 3.0,
+          "do": [
+            "hud_off",
+            "callv:DayCycle:hold_hour:0:0.5"
+          ],
+          "note": "Totenhafen's quay at midnight"
+        },
+        {
+          "name": "m02_quay_z20",
+          "map": "res://gravelight/maps/map02_totenhafen/map02.tscn",
+          "pos": [
+            2.0,
+            0.0,
+            15.0
+          ],
+          "yaw": -67.8,
+          "pitch": 0.0,
+          "settle_s": 3.0,
+          "do": [
+            "hud_off",
+            "callv:DayCycle:hold_hour:0:0.5"
+          ],
+          "note": "the same view with one standing zombie 20 m out in the open (Totenhafen's quay at midnight)",
+          "kind": "zombie",
+          "subject": [
+            18.54,
+            0.0,
+            3.76
+          ],
+          "walk_s": 0.6,
+          "snap": true
+        },
+        {
+          "name": "m02_pens",
+          "map": "res://gravelight/maps/map02_totenhafen/map02.tscn",
+          "pos": [
+            -10.0,
+            0.0,
+            35.0
+          ],
+          "yaw": -147.8,
+          "pitch": 0.7,
+          "settle_s": 3.0,
+          "do": [
+            "hud_off",
+            "callv:DayCycle:hold_hour:0:0.5"
+          ],
+          "note": "Totenhafen under the pen roof at midnight"
+        },
+        {
+          "name": "m02_cannery",
+          "map": "res://gravelight/maps/map02_totenhafen/map02.tscn",
+          "pos": [
+            -1.0,
+            0.0,
+            15.0
+          ],
+          "yaw": 90.0,
+          "pitch": -0.4,
+          "settle_s": 3.0,
+          "do": [
+            "hud_off",
+            "callv:DayCycle:hold_hour:0:0.5"
+          ],
+          "note": "Totenhafen unpowered interior: the cannery hall from the quay door"
+        },
+        {
+          "name": "m04a_street",
+          "map": "res://gravelight/maps/map04_fernflug/map04a.tscn",
+          "pos": [
+            23.0,
+            0.0,
+            29.0
+          ],
+          "yaw": 0.0,
+          "pitch": 2.0,
+          "settle_s": 3.0,
+          "do": [
+            "hud_off",
+            "callv:DayCycle:hold_hour:0:0.5"
+          ],
+          "note": "Thalbach's street at midnight"
+        },
+        {
+          "name": "m04a_street_z20",
+          "map": "res://gravelight/maps/map04_fernflug/map04a.tscn",
+          "pos": [
+            23.0,
+            0.0,
+            29.0
+          ],
+          "yaw": 0.0,
+          "pitch": 2.0,
+          "settle_s": 3.0,
+          "do": [
+            "hud_off",
+            "callv:DayCycle:hold_hour:0:0.5"
+          ],
+          "note": "the same view with one standing zombie 20 m out in the open (Thalbach's street at midnight)",
+          "kind": "zombie",
+          "subject": [
+            18.84,
+            0.0,
+            9.44
+          ],
+          "walk_s": 0.6,
+          "snap": true
+>>>>>>> u23-7-nights
         }
       ]
     },
