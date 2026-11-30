@@ -121,6 +121,31 @@ func off_heading(head: Vector3) -> float:
 	return rad_to_deg(absf(flat(f.s.fwd()).signed_angle_to(flat(head), Vector3.UP)))
 
 
+## The base leg: comes round onto the runway's line for a landing in the direction `land_dir`, holding `alt` metres
+## over the ground at `speed`: the same line guidance as final() (a point on the line some way ahead), no descent yet.
+func base(strip: Dictionary, land_dir: Vector3, alt: float, speed: float, extra: Dictionary = {}) -> Dictionary:
+	var dir: Vector3 = flat(land_dir)
+	var c: Vector3 = strip.get("center", Vector3.ZERO)
+	var td: Vector3 = c - dir * float(strip.get("length", 110.0)) * 0.5
+	var to_td: Vector3 = td - f.s.pos
+	var along: float = to_td.dot(dir)
+	var off: float = -to_td.dot(dir.cross(Vector3.UP))
+	var ahead: float = clampf(absf(off) * 1.3, 150.0, 400.0)
+	var head: Vector3 = flat(td - dir * (along - ahead) - f.s.pos)
+	var keep: float = lead_deg
+	lead_deg = 32.0
+	var d: Dictionary = cruise(head, alt, speed, extra)
+	lead_deg = keep
+	return d
+
+
+## Metres off the runway's line for a landing in the direction `land_dir` (+ right of it).
+func off_line(strip: Dictionary, land_dir: Vector3) -> float:
+	var dir: Vector3 = flat(land_dir)
+	var c: Vector3 = strip.get("center", Vector3.ZERO)
+	return -(c - f.s.pos).dot(dir.cross(Vector3.UP))
+
+
 ## The final approach and the landing on `strip` in the direction `land_dir` (a flat unit vector): the gear and the
 ## landing flap down, the glide slope down to a point `aim_in` m inside the strip's near end, the centre line held,
 ## the speed a quarter over the landing flap's stall, the flare a few metres up, the throttle closed. Call every tick
@@ -145,11 +170,11 @@ func final(strip: Dictionary, land_dir: Vector3, aim_in: float = 22.0, slope: fl
 	extra["airbrake_set"] = v > vs * 1.27 + 7.0           # too fast for the slope: the airbrake
 	# the glide slope: the height the path should have here, and the sink that keeps or regains it
 	var want_h: float = maxf(0.0, along) * slope + 2.0
-	var vy: float = clampf(-v * slope + (want_h - h) * 0.9, -7.0, 3.0)
+	var vy: float = clampf(-v * slope + (want_h - h) * 0.8, -7.0, 3.0)
 	var speed: float = vs * 1.27
-	if h < 8.0 or _flare:
+	if h < 11.0 or _flare:
 		_flare = true
-		vy = -0.8 if h < 2.0 else (-1.5 if h < 4.5 else -2.6)   # the flare: settle on
+		vy = -0.8 if h < 2.0 else (-1.4 if h < 5.0 else -2.4)   # the flare: settle on
 		speed = vs * 1.12
 	# the centre line: steer for a point on it some way ahead (far ahead when well off it, so the intercept is no more
 	# than about 40 degrees and it settles onto the line instead of weaving through it); in the flare, wings level
@@ -161,7 +186,7 @@ func final(strip: Dictionary, land_dir: Vector3, aim_in: float = 22.0, slope: fl
 	if _flare and h < 5.0:
 		head = dir.rotated(Vector3.UP, clampf(dir.signed_angle_to(head, Vector3.UP), -0.05, 0.05))
 	var keep: float = lead_deg
-	lead_deg = 10.0
+	lead_deg = 28.0 if absf(off) > 25.0 else 10.0       # (slow, the instructor answers a small offset gently)
 	var thr: float = 0.0 if (_flare and h < 3.0) else lever(speed, vy)
 	var d: Dictionary = toward(path_aim(head, vy), thr, extra)
 	lead_deg = keep
