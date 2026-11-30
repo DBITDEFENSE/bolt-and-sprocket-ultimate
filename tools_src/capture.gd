@@ -251,6 +251,12 @@ func _cam_set() -> void:
 		p.set("_pitch", deg_to_rad(pitch))
 		if kind == "zombie" and dir != null:
 			var at: Vector3 = _v3(cam.get("subject", [pos.x, pos.y, pos.z - 3.0]))
+			if bool(cam.get("snap", false)):
+				# T-337: stand the zombie on whatever floor is there (a snow bank, a raised yard), not at the given height
+				var rq: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(at + Vector3.UP * 4.0, at + Vector3.DOWN * 4.0, 1)
+				var hit: Dictionary = map.get_world_3d().direct_space_state.intersect_ray(rq)
+				if not hit.is_empty():
+					at.y = (hit["position"] as Vector3).y
 			if map.squad != null:
 				map.squad.process_mode = Node.PROCESS_MODE_DISABLED   # the bots would shoot the model
 			var before: Array = dir.active_zombies()

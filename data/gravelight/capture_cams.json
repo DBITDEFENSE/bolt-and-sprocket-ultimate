@@ -18384,7 +18384,8 @@
             0.0,
             -28.41
           ],
-          "walk_s": 0.6
+          "walk_s": 0.6,
+          "snap": true
         },
         {
           "name": "m00_yard_inn",
@@ -18425,7 +18426,8 @@
             0.0,
             40.68
           ],
-          "walk_s": 0.6
+          "walk_s": 0.6,
+          "snap": true
         },
         {
           "name": "m00_airfield",
@@ -18466,7 +18468,8 @@
             0.0,
             38.49
           ],
-          "walk_s": 0.6
+          "walk_s": 0.6,
+          "snap": true
         },
         {
           "name": "m00_taproom",
@@ -18576,7 +18579,7 @@
           "pos": [
             10.0,
             0.0,
-            13.0
+            10.5
           ],
           "yaw": 180.0,
           "pitch": 2.0,
@@ -18585,7 +18588,7 @@
             "hud_off",
             "callv:DayCycle:hold_hour:0:0.5"
           ],
-          "note": "Kaltenbrunn's yard at midnight from the Kaue"
+          "note": "Kaltenbrunn's yard at midnight toward the Kaue"
         },
         {
           "name": "m01_yard_z20",
@@ -18593,7 +18596,7 @@
           "pos": [
             10.0,
             0.0,
-            13.0
+            10.5
           ],
           "yaw": 180.0,
           "pitch": 2.0,
@@ -18602,14 +18605,15 @@
             "hud_off",
             "callv:DayCycle:hold_hour:0:0.5"
           ],
-          "note": "the same view with one standing zombie 20 m out in the open (Kaltenbrunn's yard at midnight from the Kaue)",
+          "note": "the same view with one standing zombie 20 m out in the open (Kaltenbrunn's yard at midnight toward the Kaue)",
           "kind": "zombie",
           "subject": [
-            14.16,
+            7.22,
             0.0,
-            32.56
+            30.31
           ],
-          "walk_s": 0.6
+          "walk_s": 0.6,
+          "snap": true
         },
         {
           "name": "m01_barracks",
@@ -18667,7 +18671,8 @@
             0.0,
             3.76
           ],
-          "walk_s": 0.6
+          "walk_s": 0.6,
+          "snap": true
         },
         {
           "name": "m02_pens",
@@ -18742,7 +18747,8 @@
             0.0,
             9.44
           ],
-          "walk_s": 0.6
+          "walk_s": 0.6,
+          "snap": true
         }
       ]
     }
