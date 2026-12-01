@@ -158,6 +158,10 @@ var _pb_t0: float = 0.0
 var _earned: int = 0
 var _earned_by_round: Dictionary = {}   # round -> cumulative Scrip earned by P1 when it ended
 var _bonus_by_kind: Dictionary = {}   # T-078: P1's bonus Scrip by kind (round_pay, untouched, salvage...)
+## T-350: Scrip earned by EVERY player (positive deltas after go-live, the starting Scrip not counted) and the running
+## total at each round's end: the "Scrip per round" column of the UPDATE 25 before/after soak.
+var _team_earned: int = 0
+var _team_earned_by_round: Dictionary = {}
 var _ee_committed_t: float = -1.0
 var _ee_events: PackedStringArray = []
 const SOAK_ORDERS: Array[StringName] = [&"hold", &"follow", &"train", &"repair", &"revive", &"buy_perks"]
@@ -321,11 +325,14 @@ func _ready() -> void:
 	print("[soak] scenario %s, %d run(s), seed %d, max round %s, speed %.2fx, skill %s, map %s, player kit %s, local AI %s" % [scenario, runs, seed_base,
 		str(max_round) if max_round > 0 else "to the wipe", speed, skill, map_key, player_kit, local_ai if local_ai != "" else "off"])
 	GLBus.scrip_changed.connect(func(pid: int, _t: int, delta: int) -> void:
+		if _live and delta > 0:
+			_team_earned += delta
 		if _live and pid == 1 and delta > 0:
 			_earned += delta)
 	GLBus.round_ended.connect(func(r: int) -> void:
 		if _live:
-			_earned_by_round[r] = _earned)
+			_earned_by_round[r] = _earned
+			_team_earned_by_round[r] = _team_earned)
 	GLBus.bonus_awarded.connect(func(pid: int, kind: StringName, amount: int, _l: String) -> void:
 		if _live and pid == 1:
 			_bonus_by_kind[String(kind)] = int(_bonus_by_kind.get(String(kind), 0)) + amount)
@@ -474,6 +481,8 @@ func _try_go_live() -> void:
 		return
 	_earned = Economy.get_scrip(1)   # the starting Scrip counts as earned
 	_earned_by_round = {}
+	_team_earned = 0
+	_team_earned_by_round = {}
 	_bonus_by_kind = {}
 	_live = true
 	_last_us = 0
@@ -719,7 +728,16 @@ func _end_run(why: String) -> void:
 		_metrics.extra["power_round"] = 0   # the power never came on
 	for er: int in [3, 5, 8]:   # T-078: Scrip earned by P1 by the end of rounds 3 / 5 / 8 (-1: not reached)
 		_metrics.extra["earned_r%d" % er] = int(_earned_by_round.get(er, -1))
+	var played: int = maxi(1, maxi(int(_metrics.round_reached), RoundManager.current_round))
+	_metrics.extra["team_scrip_earned"] = _team_earned
+	_metrics.extra["scrip_per_round"] = snappedf(float(_team_earned) / float(played), 0.1)
+	_metrics.extra["p1_scrip_earned"] = _earned
+	_metrics.extra["p1_scrip_per_round"] = snappedf(float(_earned) / float(played), 0.1)
+	_metrics.extra["all_downs"] = int(_metrics.summary().get("bot_downs", 0)) + int(_metrics.summary().get("human_downs", 0))
+	_metrics.extra["all_downs_per_round"] = snappedf(float(_metrics.extra["all_downs"]) / float(played), 0.01)
+	_metrics.extra["team_earned_by_round"] = str(_team_earned_by_round).replace(",", ";")
 	print("[soak]   P1 Scrip earned by round end: %s (total %d)" % [str(_earned_by_round), _earned])
+	print("[soak]   team Scrip earned by round end: %s (total %d, %.1f per round)" % [str(_team_earned_by_round), _team_earned, float(_team_earned) / float(played)])
 	print("[soak]   P1 bonus Scrip by kind: %s" % str(_bonus_by_kind))
 	_metrics.extra["bonus_by_kind"] = str(_bonus_by_kind).replace(",", ";")
 	if scenario == "botmode" and _pb != null and is_instance_valid(_pb):
@@ -907,7 +925,8 @@ func _write_table(dir: String) -> void:
 		["stuck", "stuck_events", "%d"], ["stuck s", "stuck_time", "%.1f"], ["teleports", "teleports", "%d"], ["lost s", "lost_time", "%.0f"],
 		["block ev", "block_events", "%d"], ["sustained", "block_sustained", "%d"], ["spent", "scrip_spent", "%d"],
 		["wasted", "scrip_wasted", "%d"], ["kar98k>r10", "kar98k_late", "%d"], ["empty-mag", "empty_mag_events", "%d"], ["empty-mag s", "empty_mag_time", "%.0f"],
-		["pistol s", "pistol_time", "%.0f"]]
+		["pistol s", "pistol_time", "%.0f"], ["all downs/round", "all_downs_per_round", "%.2f"], ["team Scrip", "team_scrip_earned", "%d"],
+		["Scrip/round", "scrip_per_round", "%.0f"], ["P1 Scrip/round", "p1_scrip_per_round", "%.0f"]]
 	_write_table_cols(dir, cols)
 
 
