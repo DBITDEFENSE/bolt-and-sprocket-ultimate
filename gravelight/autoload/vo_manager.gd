@@ -799,7 +799,8 @@ func _submit(id: StringName, prio: int, pid: int = -1) -> bool:
 		return false
 	var item: Dictionary = {"id": id, "priority": prio, "speaker": speaker, "pid": pid}
 	# Tier-2 squad lines (downs, revives) are never dropped from a queue: they wait their turn.
-	item["sticky"] = group != GROUP_STORY and prio >= Priority.EVENT
+	# (T-350 review: a quick-chat call is a live call: it waits queue_expiry seconds like any line, then is dropped.)
+	item["sticky"] = group != GROUP_STORY and prio >= Priority.EVENT and not (rules.get("player_nonsticky", []) as Array).has(category)
 	if category == "REVIVE" and pid > 0:
 		_revive_line_t[pid] = _now
 	return _place(group, item)

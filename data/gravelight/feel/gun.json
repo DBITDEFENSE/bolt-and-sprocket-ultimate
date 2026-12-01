@@ -1,0 +1,1087 @@
+{
+  "_doc": "T-353 owns this file: section 4 (the spring layers, the ADS cut, wall check, off-hand, watch): rows carry their own \"section\" (sway, bob, ads, recoil) where it is not \"sway\". `schema`: path -> {label, min, max, step[, section]}; `presets.heavy`: path -> value. Paths are <table>.<key>... into movement / player / weapons / gunfeel / melee / vfx.",
+  "section": "sway",
+  "schema": {
+    "gunfeel.sway.gain": {
+      "label": "Sway: turn gain",
+      "min": 0.0,
+      "max": 0.0002,
+      "step": 0.000005
+    },
+    "gunfeel.sway.cap": {
+      "label": "Sway: lag cap (rad)",
+      "min": 0.0,
+      "max": 0.2,
+      "step": 0.005
+    },
+    "gunfeel.sway.w": {
+      "label": "Sway: spring stiffness (1/s)",
+      "min": 2.0,
+      "max": 40.0,
+      "step": 0.5
+    },
+    "gunfeel.sway.z": {
+      "label": "Sway: spring damping",
+      "min": 0.1,
+      "max": 1.5,
+      "step": 0.05
+    },
+    "gunfeel.sway.pos_x": {
+      "label": "Sway: travel x (m per rad)",
+      "min": 0.0,
+      "max": 0.6,
+      "step": 0.005
+    },
+    "gunfeel.sway.pos_y": {
+      "label": "Sway: travel y (m per rad)",
+      "min": 0.0,
+      "max": 0.6,
+      "step": 0.005
+    },
+    "gunfeel.sway.rot_pitch": {
+      "label": "Sway: pitch (rad per rad)",
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.05
+    },
+    "gunfeel.sway.rot_yaw": {
+      "label": "Sway: yaw (rad per rad)",
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.05
+    },
+    "gunfeel.sway.rot_roll": {
+      "label": "Sway: roll (rad per rad)",
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.05
+    },
+    "gunfeel.sway.out_cap": {
+      "label": "Sway: hard cap of the drawn lag (x cap, 0 off)",
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.05
+    },
+    "gunfeel.sway.inertia_w": {
+      "label": "Inertia: spring stiffness (1/s)",
+      "min": 2.0,
+      "max": 40.0,
+      "step": 0.5
+    },
+    "gunfeel.sway.inertia_z": {
+      "label": "Inertia: spring damping",
+      "min": 0.1,
+      "max": 1.5,
+      "step": 0.05
+    },
+    "gunfeel.tilt.deg": {
+      "label": "Strafe tilt (deg at walk speed)",
+      "min": -15.0,
+      "max": 15.0,
+      "step": 0.5
+    },
+    "gunfeel.tilt.speed_cap": {
+      "label": "Strafe tilt: speed cap (x walk)",
+      "min": 0.2,
+      "max": 2.0,
+      "step": 0.05
+    },
+    "gunfeel.tilt.w": {
+      "label": "Strafe tilt: spring stiffness",
+      "min": 2.0,
+      "max": 40.0,
+      "step": 0.5
+    },
+    "gunfeel.tilt.z": {
+      "label": "Strafe tilt: spring damping",
+      "min": 0.1,
+      "max": 1.5,
+      "step": 0.05
+    },
+    "gunfeel.tilt.ads_keep": {
+      "label": "Strafe tilt: share kept aimed",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "section": "ads"
+    },
+    "gunfeel.tilt.lag_m": {
+      "label": "Strafe tilt: sideways lag (m)",
+      "min": 0.0,
+      "max": 0.03,
+      "step": 0.001
+    },
+    "gunfeel.bob.speed_ref": {
+      "label": "Bob: speed for full bob (m/s)",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.1,
+      "section": "bob"
+    },
+    "gunfeel.bob.amt_cap": {
+      "label": "Bob: amount cap",
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.05,
+      "section": "bob"
+    },
+    "gunfeel.bob.ramp": {
+      "label": "Bob: ease (1/s)",
+      "min": 0.0,
+      "max": 20.0,
+      "step": 0.5,
+      "section": "bob"
+    },
+    "gunfeel.bob.pos_x": {
+      "label": "Bob (arch): side (m)",
+      "min": 0.0,
+      "max": 0.04,
+      "step": 0.001,
+      "section": "bob"
+    },
+    "gunfeel.bob.pos_y": {
+      "label": "Bob (arch): dip (m)",
+      "min": 0.0,
+      "max": 0.04,
+      "step": 0.001,
+      "section": "bob"
+    },
+    "gunfeel.bob.pos_lift": {
+      "label": "Bob (arch): lift (m)",
+      "min": 0.0,
+      "max": 0.02,
+      "step": 0.001,
+      "section": "bob"
+    },
+    "gunfeel.bob.sprint_pos_mult": {
+      "label": "Bob: extra while sprinting (x)",
+      "min": 0.0,
+      "max": 3.0,
+      "step": 0.05,
+      "section": "bob"
+    },
+    "gunfeel.bob.fig8": {
+      "label": "Bob: figure 8 (0 arch .. 1 figure 8)",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "section": "bob"
+    },
+    "gunfeel.bob.fig8_phase_deg": {
+      "label": "Bob: figure 8 phase (deg)",
+      "min": 0.0,
+      "max": 360.0,
+      "step": 5.0,
+      "section": "bob"
+    },
+    "gunfeel.bob.fig8_x": {
+      "label": "Bob (figure 8): width (m)",
+      "min": 0.0,
+      "max": 0.04,
+      "step": 0.001,
+      "section": "bob"
+    },
+    "gunfeel.bob.fig8_y": {
+      "label": "Bob (figure 8): height (m)",
+      "min": 0.0,
+      "max": 0.04,
+      "step": 0.001,
+      "section": "bob"
+    },
+    "gunfeel.bob.ads_walk8_amp": {
+      "label": "Bob: aimed stride figure 8",
+      "min": 0.0,
+      "max": 0.1,
+      "step": 0.002,
+      "section": "bob"
+    },
+    "gunfeel.breathing.move_cut": {
+      "label": "Breathing: cut while moving",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "section": "bob"
+    },
+    "gunfeel.breathing.ads_idle8_amp": {
+      "label": "Breathing: aimed figure 8 size",
+      "min": 0.0,
+      "max": 0.03,
+      "step": 0.001,
+      "section": "bob"
+    },
+    "gunfeel.breathing.ads_k": {
+      "label": "Breathing: aimed share (snipers keep it)",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "section": "bob"
+    },
+    "gunfeel.breathing.ads_idle8_move_cut": {
+      "label": "Breathing: aimed cut while moving",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "section": "bob"
+    },
+    "gunfeel.breathing.pos_freq.0": {
+      "label": "Breathing: position speed x (rad/s)",
+      "min": 0.0,
+      "max": 4.0,
+      "step": 0.05,
+      "section": "bob"
+    },
+    "gunfeel.breathing.pos_amp.0": {
+      "label": "Breathing: position size x (m)",
+      "min": 0.0,
+      "max": 0.01,
+      "step": 0.0002,
+      "section": "bob"
+    },
+    "gunfeel.breathing.rot_freq.0": {
+      "label": "Breathing: turn speed x (rad/s)",
+      "min": 0.0,
+      "max": 4.0,
+      "step": 0.05,
+      "section": "bob"
+    },
+    "gunfeel.breathing.rot_amp_rad.0": {
+      "label": "Breathing: turn size x (rad)",
+      "min": 0.0,
+      "max": 0.03,
+      "step": 0.0005,
+      "section": "bob"
+    },
+    "gunfeel.breathing.pos_freq.1": {
+      "label": "Breathing: position speed y (rad/s)",
+      "min": 0.0,
+      "max": 4.0,
+      "step": 0.05,
+      "section": "bob"
+    },
+    "gunfeel.breathing.pos_amp.1": {
+      "label": "Breathing: position size y (m)",
+      "min": 0.0,
+      "max": 0.01,
+      "step": 0.0002,
+      "section": "bob"
+    },
+    "gunfeel.breathing.rot_freq.1": {
+      "label": "Breathing: turn speed y (rad/s)",
+      "min": 0.0,
+      "max": 4.0,
+      "step": 0.05,
+      "section": "bob"
+    },
+    "gunfeel.breathing.rot_amp_rad.1": {
+      "label": "Breathing: turn size y (rad)",
+      "min": 0.0,
+      "max": 0.03,
+      "step": 0.0005,
+      "section": "bob"
+    },
+    "gunfeel.sprint_pose.in_rate": {
+      "label": "Sprint pose: ease in (1/s)",
+      "min": 0.5,
+      "max": 20.0,
+      "step": 0.25
+    },
+    "gunfeel.sprint_pose.out_rate": {
+      "label": "Sprint pose: ease out (1/s)",
+      "min": 0.5,
+      "max": 20.0,
+      "step": 0.25
+    },
+    "gunfeel.sprint_pose.extra_pos.0": {
+      "label": "Sprint pose: extra x (m)",
+      "min": -0.1,
+      "max": 0.1,
+      "step": 0.002
+    },
+    "gunfeel.sprint_pose.extra_rot_deg.0": {
+      "label": "Sprint pose: extra turn p (deg)",
+      "min": -30.0,
+      "max": 30.0,
+      "step": 0.5
+    },
+    "gunfeel.sprint_pose.extra_pos.1": {
+      "label": "Sprint pose: extra y (m)",
+      "min": -0.1,
+      "max": 0.1,
+      "step": 0.002
+    },
+    "gunfeel.sprint_pose.extra_rot_deg.1": {
+      "label": "Sprint pose: extra turn y (deg)",
+      "min": -30.0,
+      "max": 30.0,
+      "step": 0.5
+    },
+    "gunfeel.sprint_pose.extra_pos.2": {
+      "label": "Sprint pose: extra z (m)",
+      "min": -0.1,
+      "max": 0.1,
+      "step": 0.002
+    },
+    "gunfeel.sprint_pose.extra_rot_deg.2": {
+      "label": "Sprint pose: extra turn r (deg)",
+      "min": -30.0,
+      "max": 30.0,
+      "step": 0.5
+    },
+    "gunfeel.jump_land.w": {
+      "label": "Jump / land: spring stiffness (0 = the weapon's)",
+      "min": 0.0,
+      "max": 45.0,
+      "step": 0.5
+    },
+    "gunfeel.jump_land.z": {
+      "label": "Jump / land: spring damping (0 = the weapon's)",
+      "min": 0.0,
+      "max": 1.5,
+      "step": 0.05
+    },
+    "gunfeel.jump_land.impulse_mult": {
+      "label": "Jump / land: impulse",
+      "min": 0.0,
+      "max": 6.0,
+      "step": 0.1
+    },
+    "gunfeel.jump_land.jump_pos.0": {
+      "label": "Jump: gun x (m, + lifts)",
+      "min": -0.08,
+      "max": 0.08,
+      "step": 0.002
+    },
+    "gunfeel.jump_land.land_pos.0": {
+      "label": "Landing: gun x (m)",
+      "min": -0.1,
+      "max": 0.1,
+      "step": 0.002
+    },
+    "gunfeel.jump_land.jump_pos.1": {
+      "label": "Jump: gun y (m, + lifts)",
+      "min": -0.08,
+      "max": 0.08,
+      "step": 0.002
+    },
+    "gunfeel.jump_land.land_pos.1": {
+      "label": "Landing: gun y (m)",
+      "min": -0.1,
+      "max": 0.1,
+      "step": 0.002
+    },
+    "gunfeel.jump_land.jump_pos.2": {
+      "label": "Jump: gun z (m, + lifts)",
+      "min": -0.08,
+      "max": 0.08,
+      "step": 0.002
+    },
+    "gunfeel.jump_land.land_pos.2": {
+      "label": "Landing: gun z (m)",
+      "min": -0.1,
+      "max": 0.1,
+      "step": 0.002
+    },
+    "gunfeel.jump_land.land_min_speed": {
+      "label": "Landing: no jolt under (m/s)",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.1
+    },
+    "gunfeel.jump_land.land_full_speed": {
+      "label": "Landing: full jolt at (m/s)",
+      "min": 1.0,
+      "max": 25.0,
+      "step": 0.5
+    },
+    "gunfeel.poses.crouch_rate": {
+      "label": "Crouch pose: ease (1/s)",
+      "min": 0.5,
+      "max": 20.0,
+      "step": 0.25
+    },
+    "gunfeel.poses.slide_own": {
+      "label": "Slide: own pose (1) or crouch pose (0)",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 1.0
+    },
+    "gunfeel.poses.slide_pos.0": {
+      "label": "Slide pose: x (m)",
+      "min": -0.15,
+      "max": 0.15,
+      "step": 0.002
+    },
+    "gunfeel.poses.slide_rot_deg.0": {
+      "label": "Slide pose: turn p (deg)",
+      "min": -45.0,
+      "max": 45.0,
+      "step": 0.5
+    },
+    "gunfeel.poses.slide_pos.1": {
+      "label": "Slide pose: y (m)",
+      "min": -0.15,
+      "max": 0.15,
+      "step": 0.002
+    },
+    "gunfeel.poses.slide_rot_deg.1": {
+      "label": "Slide pose: turn y (deg)",
+      "min": -45.0,
+      "max": 45.0,
+      "step": 0.5
+    },
+    "gunfeel.poses.slide_pos.2": {
+      "label": "Slide pose: z (m)",
+      "min": -0.15,
+      "max": 0.15,
+      "step": 0.002
+    },
+    "gunfeel.poses.slide_rot_deg.2": {
+      "label": "Slide pose: turn r (deg)",
+      "min": -45.0,
+      "max": 45.0,
+      "step": 0.5
+    },
+    "gunfeel.poses.dive_pos.0": {
+      "label": "Dive pose: x (m)",
+      "min": -0.15,
+      "max": 0.15,
+      "step": 0.002
+    },
+    "gunfeel.poses.dive_rot_deg.0": {
+      "label": "Dive pose: turn p (deg)",
+      "min": -45.0,
+      "max": 45.0,
+      "step": 0.5
+    },
+    "gunfeel.poses.dive_pos.1": {
+      "label": "Dive pose: y (m)",
+      "min": -0.15,
+      "max": 0.15,
+      "step": 0.002
+    },
+    "gunfeel.poses.dive_rot_deg.1": {
+      "label": "Dive pose: turn y (deg)",
+      "min": -45.0,
+      "max": 45.0,
+      "step": 0.5
+    },
+    "gunfeel.poses.dive_pos.2": {
+      "label": "Dive pose: z (m)",
+      "min": -0.15,
+      "max": 0.15,
+      "step": 0.002
+    },
+    "gunfeel.poses.dive_rot_deg.2": {
+      "label": "Dive pose: turn r (deg)",
+      "min": -45.0,
+      "max": 45.0,
+      "step": 0.5
+    },
+    "gunfeel.poses.getup_pos.0": {
+      "label": "Getup pose: x (m)",
+      "min": -0.15,
+      "max": 0.15,
+      "step": 0.002
+    },
+    "gunfeel.poses.getup_rot_deg.0": {
+      "label": "Getup pose: turn p (deg)",
+      "min": -45.0,
+      "max": 45.0,
+      "step": 0.5
+    },
+    "gunfeel.poses.getup_pos.1": {
+      "label": "Getup pose: y (m)",
+      "min": -0.15,
+      "max": 0.15,
+      "step": 0.002
+    },
+    "gunfeel.poses.getup_rot_deg.1": {
+      "label": "Getup pose: turn y (deg)",
+      "min": -45.0,
+      "max": 45.0,
+      "step": 0.5
+    },
+    "gunfeel.poses.getup_pos.2": {
+      "label": "Getup pose: z (m)",
+      "min": -0.15,
+      "max": 0.15,
+      "step": 0.002
+    },
+    "gunfeel.poses.getup_rot_deg.2": {
+      "label": "Getup pose: turn r (deg)",
+      "min": -45.0,
+      "max": 45.0,
+      "step": 0.5
+    },
+    "gunfeel.poses.wallrun_pos.0": {
+      "label": "Wallrun pose: x (m)",
+      "min": -0.15,
+      "max": 0.15,
+      "step": 0.002
+    },
+    "gunfeel.poses.wallrun_rot_deg.0": {
+      "label": "Wallrun pose: turn p (deg)",
+      "min": -45.0,
+      "max": 45.0,
+      "step": 0.5
+    },
+    "gunfeel.poses.wallrun_pos.1": {
+      "label": "Wallrun pose: y (m)",
+      "min": -0.15,
+      "max": 0.15,
+      "step": 0.002
+    },
+    "gunfeel.poses.wallrun_rot_deg.1": {
+      "label": "Wallrun pose: turn y (deg)",
+      "min": -45.0,
+      "max": 45.0,
+      "step": 0.5
+    },
+    "gunfeel.poses.wallrun_pos.2": {
+      "label": "Wallrun pose: z (m)",
+      "min": -0.15,
+      "max": 0.15,
+      "step": 0.002
+    },
+    "gunfeel.poses.wallrun_rot_deg.2": {
+      "label": "Wallrun pose: turn r (deg)",
+      "min": -45.0,
+      "max": 45.0,
+      "step": 0.5
+    },
+    "gunfeel.poses.slide_rate": {
+      "label": "Slide pose: ease (1/s)",
+      "min": 0.5,
+      "max": 20.0,
+      "step": 0.25
+    },
+    "gunfeel.poses.dive_rate": {
+      "label": "Dive pose: ease (1/s)",
+      "min": 0.5,
+      "max": 20.0,
+      "step": 0.25
+    },
+    "gunfeel.poses.wallrun_rate": {
+      "label": "Wall-run pose: ease (1/s)",
+      "min": 0.5,
+      "max": 20.0,
+      "step": 0.25
+    },
+    "gunfeel.ads.sway_keep": {
+      "label": "Aimed: sway kept (x the gun's sway)",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.01,
+      "section": "ads"
+    },
+    "gunfeel.ads.bob_keep": {
+      "label": "Aimed: bob kept",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.01,
+      "section": "ads"
+    },
+    "gunfeel.ads.default_time": {
+      "label": "Aim time without data (s)",
+      "min": 0.05,
+      "max": 1.0,
+      "step": 0.01,
+      "section": "ads"
+    },
+    "gunfeel.recoil.amp": {
+      "label": "Kick: impulse (peak ~ vm_back)",
+      "min": 0.0,
+      "max": 3.0,
+      "step": 0.05,
+      "section": "recoil"
+    },
+    "gunfeel.recoil.rot_w_mult": {
+      "label": "Kick: turn spring (x stiffness)",
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.05,
+      "section": "recoil"
+    },
+    "gunfeel.recoil.side": {
+      "label": "Kick: side jitter default (x back)",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.01,
+      "section": "recoil"
+    },
+    "gunfeel.recoil.yaw_jitter": {
+      "label": "Kick: yaw jitter (x roll)",
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.05,
+      "section": "recoil"
+    },
+    "gunfeel.recoil.roll_jitter": {
+      "label": "Kick: roll jitter (x roll)",
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.05,
+      "section": "recoil"
+    },
+    "gunfeel.recoil.recover": {
+      "label": "Kick: default recovery time (s, 0 = stiffness)",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.01,
+      "section": "recoil"
+    },
+    "gunfeel.recoil.settle_k": {
+      "label": "Kick: settle constant",
+      "min": 0.0,
+      "max": 6.0,
+      "step": 0.1,
+      "section": "recoil"
+    },
+    "gunfeel.wall.reach": {
+      "label": "Wall: starts at (m)",
+      "min": 0.3,
+      "max": 1.5,
+      "step": 0.01
+    },
+    "gunfeel.wall.full": {
+      "label": "Wall: fully back at (m)",
+      "min": 0.1,
+      "max": 1.0,
+      "step": 0.01
+    },
+    "gunfeel.wall.ramp": {
+      "label": "Wall: ease (1/s)",
+      "min": 0.5,
+      "max": 20.0,
+      "step": 0.25
+    },
+    "gunfeel.wall.ads_back": {
+      "label": "Wall: aimed draw-back share",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05
+    },
+    "gunfeel.wall.spawn_gap": {
+      "label": "Wall: projectile start gap (m)",
+      "min": 0.0,
+      "max": 0.3,
+      "step": 0.01
+    },
+    "gunfeel.wall.pos.0": {
+      "label": "Wall: gun x (m)",
+      "min": -0.15,
+      "max": 0.15,
+      "step": 0.002
+    },
+    "gunfeel.wall.rot_rad.0": {
+      "label": "Wall: tilt p (rad)",
+      "min": -1.0,
+      "max": 1.0,
+      "step": 0.01
+    },
+    "gunfeel.wall.pos.1": {
+      "label": "Wall: gun y (m)",
+      "min": -0.15,
+      "max": 0.15,
+      "step": 0.002
+    },
+    "gunfeel.wall.rot_rad.1": {
+      "label": "Wall: tilt y (rad)",
+      "min": -1.0,
+      "max": 1.0,
+      "step": 0.01
+    },
+    "gunfeel.wall.pos.2": {
+      "label": "Wall: gun z (m)",
+      "min": -0.15,
+      "max": 0.15,
+      "step": 0.002
+    },
+    "gunfeel.wall.rot_rad.2": {
+      "label": "Wall: tilt r (rad)",
+      "min": -1.0,
+      "max": 1.0,
+      "step": 0.01
+    },
+    "gunfeel.offhand.blend_in": {
+      "label": "Off-hand: onto a target (s)",
+      "min": 0.02,
+      "max": 1.0,
+      "step": 0.01
+    },
+    "gunfeel.offhand.blend_out": {
+      "label": "Off-hand: back to the gun (s)",
+      "min": 0.02,
+      "max": 1.0,
+      "step": 0.01
+    },
+    "gunfeel.offhand.reach_depth": {
+      "label": "Off-hand: reach depth (m)",
+      "min": 0.2,
+      "max": 1.0,
+      "step": 0.01
+    },
+    "gunfeel.offhand.reach_max": {
+      "label": "Off-hand: arm length (m)",
+      "min": 0.3,
+      "max": 1.0,
+      "step": 0.01
+    },
+    "gunfeel.offhand.watch_in": {
+      "label": "Watch: raise (s)",
+      "min": 0.02,
+      "max": 1.0,
+      "step": 0.01
+    },
+    "gunfeel.offhand.watch_out": {
+      "label": "Watch: lower (s)",
+      "min": 0.02,
+      "max": 1.0,
+      "step": 0.01
+    },
+    "gunfeel.offhand.actions.buy.reach_s": {
+      "label": "Off-hand buy: reach (s)",
+      "min": 0.02,
+      "max": 1.5,
+      "step": 0.01
+    },
+    "gunfeel.offhand.actions.buy.act_s": {
+      "label": "Off-hand buy: act (s)",
+      "min": 0.02,
+      "max": 1.5,
+      "step": 0.01
+    },
+    "gunfeel.offhand.actions.buy.return_s": {
+      "label": "Off-hand buy: return (s)",
+      "min": 0.02,
+      "max": 1.5,
+      "step": 0.01
+    },
+    "gunfeel.offhand.actions.door.reach_s": {
+      "label": "Off-hand door: reach (s)",
+      "min": 0.02,
+      "max": 1.5,
+      "step": 0.01
+    },
+    "gunfeel.offhand.actions.door.act_s": {
+      "label": "Off-hand door: act (s)",
+      "min": 0.02,
+      "max": 1.5,
+      "step": 0.01
+    },
+    "gunfeel.offhand.actions.door.return_s": {
+      "label": "Off-hand door: return (s)",
+      "min": 0.02,
+      "max": 1.5,
+      "step": 0.01
+    },
+    "gunfeel.offhand.actions.perk.reach_s": {
+      "label": "Off-hand perk: reach (s)",
+      "min": 0.02,
+      "max": 1.5,
+      "step": 0.01
+    },
+    "gunfeel.offhand.actions.perk.act_s": {
+      "label": "Off-hand perk: act (s)",
+      "min": 0.02,
+      "max": 1.5,
+      "step": 0.01
+    },
+    "gunfeel.offhand.actions.perk.return_s": {
+      "label": "Off-hand perk: return (s)",
+      "min": 0.02,
+      "max": 1.5,
+      "step": 0.01
+    },
+    "gunfeel.offhand.actions.lever.reach_s": {
+      "label": "Off-hand lever: reach (s)",
+      "min": 0.02,
+      "max": 1.5,
+      "step": 0.01
+    },
+    "gunfeel.offhand.actions.lever.act_s": {
+      "label": "Off-hand lever: act (s)",
+      "min": 0.02,
+      "max": 1.5,
+      "step": 0.01
+    },
+    "gunfeel.offhand.actions.lever.return_s": {
+      "label": "Off-hand lever: return (s)",
+      "min": 0.02,
+      "max": 1.5,
+      "step": 0.01
+    },
+    "gunfeel.offhand.actions.crucible.reach_s": {
+      "label": "Off-hand crucible: reach (s)",
+      "min": 0.02,
+      "max": 1.5,
+      "step": 0.01
+    },
+    "gunfeel.offhand.actions.crucible.act_s": {
+      "label": "Off-hand crucible: act (s)",
+      "min": 0.02,
+      "max": 1.5,
+      "step": 0.01
+    },
+    "gunfeel.offhand.actions.crucible.return_s": {
+      "label": "Off-hand crucible: return (s)",
+      "min": 0.02,
+      "max": 1.5,
+      "step": 0.01
+    },
+    "gunfeel.offhand.actions.revive.reach_s": {
+      "label": "Off-hand revive: reach (s)",
+      "min": 0.02,
+      "max": 1.5,
+      "step": 0.01
+    },
+    "gunfeel.offhand.actions.revive.act_s": {
+      "label": "Off-hand revive: act (s)",
+      "min": 0.02,
+      "max": 1.5,
+      "step": 0.01
+    },
+    "gunfeel.offhand.actions.revive.return_s": {
+      "label": "Off-hand revive: return (s)",
+      "min": 0.02,
+      "max": 1.5,
+      "step": 0.01
+    },
+    "gunfeel.offhand.actions.part.reach_s": {
+      "label": "Off-hand part: reach (s)",
+      "min": 0.02,
+      "max": 1.5,
+      "step": 0.01
+    },
+    "gunfeel.offhand.actions.part.act_s": {
+      "label": "Off-hand part: act (s)",
+      "min": 0.02,
+      "max": 1.5,
+      "step": 0.01
+    },
+    "gunfeel.offhand.actions.part.return_s": {
+      "label": "Off-hand part: return (s)",
+      "min": 0.02,
+      "max": 1.5,
+      "step": 0.01
+    },
+    "gunfeel.watch.y": {
+      "label": "Watch: up the forearm (m)",
+      "min": 0.0,
+      "max": 0.08,
+      "step": 0.002
+    },
+    "gunfeel.watch.match_base_hour": {
+      "label": "Watch: match clock starts at (h)",
+      "min": 0.0,
+      "max": 24.0,
+      "step": 0.5
+    },
+    "gunfeel.poses.vm_fill_energy": {
+      "label": "Viewmodel fill light (0 off)",
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.05
+    },
+    "gunfeel.poses.prone_pos.0": {
+      "label": "Prone pose: x (m)",
+      "min": -0.15,
+      "max": 0.15,
+      "step": 0.002
+    },
+    "gunfeel.poses.prone_rot_deg.0": {
+      "label": "Prone pose: turn p (deg)",
+      "min": -45.0,
+      "max": 45.0,
+      "step": 0.5
+    },
+    "gunfeel.poses.prone_pos.1": {
+      "label": "Prone pose: y (m)",
+      "min": -0.15,
+      "max": 0.15,
+      "step": 0.002
+    },
+    "gunfeel.poses.prone_rot_deg.1": {
+      "label": "Prone pose: turn y (deg)",
+      "min": -45.0,
+      "max": 45.0,
+      "step": 0.5
+    },
+    "gunfeel.poses.prone_pos.2": {
+      "label": "Prone pose: z (m)",
+      "min": -0.15,
+      "max": 0.15,
+      "step": 0.002
+    },
+    "gunfeel.poses.prone_rot_deg.2": {
+      "label": "Prone pose: turn r (deg)",
+      "min": -45.0,
+      "max": 45.0,
+      "step": 0.5
+    },
+    "gunfeel.poses.prone_rate": {
+      "label": "Prone pose: ease (1/s)",
+      "min": 0.5,
+      "max": 20.0,
+      "step": 0.25
+    },
+    "gunfeel.poses.shove_jolt_pos.0": {
+      "label": "Shove jolt: gun x (m)",
+      "min": -0.1,
+      "max": 0.1,
+      "step": 0.002
+    },
+    "gunfeel.poses.shove_jolt_pos.1": {
+      "label": "Shove jolt: gun y (m)",
+      "min": -0.1,
+      "max": 0.1,
+      "step": 0.002
+    },
+    "gunfeel.poses.shove_jolt_pos.2": {
+      "label": "Shove jolt: gun z (m)",
+      "min": -0.1,
+      "max": 0.1,
+      "step": 0.002
+    }
+  },
+  "presets": {
+    "heavy": {
+      "gunfeel.sway.w": 9.0,
+      "gunfeel.sway.z": 0.7,
+      "gunfeel.sway.pos_x": 0.333,
+      "gunfeel.sway.pos_y": 0.3,
+      "gunfeel.sway.rot_pitch": 0.7,
+      "gunfeel.sway.rot_yaw": 0.7,
+      "gunfeel.sway.rot_roll": 0.5,
+      "gunfeel.sway.out_cap": 1.0,
+      "gunfeel.sway.inertia_w": 9.0,
+      "gunfeel.sway.inertia_z": 0.75,
+      "gunfeel.tilt.deg": 7.0,
+      "gunfeel.tilt.lag_m": 0.006,
+      "gunfeel.bob.fig8": 1.0,
+      "gunfeel.bob.fig8_x": 0.013,
+      "gunfeel.bob.fig8_y": 0.008,
+      "gunfeel.bob.sprint_pos_mult": 1.4,
+      "gunfeel.breathing.pos_freq": [
+        0.55,
+        1.1
+      ],
+      "gunfeel.breathing.rot_freq": [
+        0.8,
+        0.45
+      ],
+      "gunfeel.breathing.ads_k": 0.0,
+      "gunfeel.sprint_pose.in_rate": 4.0,
+      "gunfeel.sprint_pose.extra_pos": [
+        0.0,
+        -0.012,
+        0.01
+      ],
+      "gunfeel.sprint_pose.extra_rot_deg": [
+        -4.0,
+        6.0,
+        4.0
+      ],
+      "gunfeel.jump_land.w": 14.0,
+      "gunfeel.jump_land.z": 0.45,
+      "gunfeel.jump_land.jump_pos": [
+        0.0,
+        0.02,
+        0.004
+      ],
+      "gunfeel.jump_land.jump_rot_rad": [
+        0.035,
+        0.0,
+        0.01
+      ],
+      "gunfeel.jump_land.land_pos": [
+        0.0,
+        -0.04,
+        0.012
+      ],
+      "gunfeel.jump_land.land_rot_rad": [
+        -0.1,
+        0.0,
+        0.03
+      ],
+      "gunfeel.poses.slide_own": 1.0,
+      "gunfeel.poses.slide_pos": [
+        -0.02,
+        -0.03,
+        0.02
+      ],
+      "gunfeel.poses.slide_rot_deg": [
+        4.0,
+        6.0,
+        14.0
+      ],
+      "gunfeel.poses.dive_pos": [
+        0.0,
+        -0.04,
+        0.04
+      ],
+      "gunfeel.poses.dive_rot_deg": [
+        -15.0,
+        10.0,
+        20.0
+      ],
+      "gunfeel.poses.getup_pos": [
+        0.0,
+        -0.035,
+        0.02
+      ],
+      "gunfeel.poses.getup_rot_deg": [
+        -10.0,
+        8.0,
+        6.0
+      ],
+      "gunfeel.poses.wallrun_pos": [
+        -0.015,
+        -0.01,
+        0.0
+      ],
+      "gunfeel.poses.wallrun_rot_deg": [
+        0.0,
+        4.0,
+        8.0
+      ],
+      "gunfeel.wall.mask_layers": [
+        1,
+        2,
+        6,
+        9
+      ],
+      "gunfeel.wall.pos": [
+        -0.01,
+        -0.03,
+        0.07
+      ],
+      "gunfeel.wall.rot_rad": [
+        0.3,
+        0.14,
+        0.08
+      ],
+      "gunfeel.poses.vm_fill_energy": 0.35,
+      "gunfeel.poses.prone_pos": [
+        0.0,
+        -0.015,
+        0.015
+      ],
+      "gunfeel.poses.prone_rot_deg": [
+        3.0,
+        0.0,
+        -8.0
+      ],
+      "gunfeel.poses.shove_jolt_pos": [
+        0.012,
+        -0.02,
+        0.025
+      ],
+      "gunfeel.poses.shove_jolt_rot_rad": [
+        -0.06,
+        -0.05,
+        -0.08
+      ]
+    }
+  }
+}

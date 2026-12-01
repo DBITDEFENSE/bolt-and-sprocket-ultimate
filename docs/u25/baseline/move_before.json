@@ -1,0 +1,411 @@
+{
+  "data": "walk 4.50, sprint 6.80, crouch 2.40, prone 1.10 m/s; ADS x0.60; accel_time 0.12 s, decel_time 0.17 s; jump_velocity 4.20 m/s, gravity 14.0 m/s^2; stamina 4.0 s, recharge delay 1.5 s, refill 1.5/s; slide speed 10.2, friction 7.5, min 3.2",
+  "gun": "m1911 (move_mult 1.00)",
+  "hz": [
+    30,
+    60,
+    144
+  ],
+  "rows": {
+    "ads_assault": {
+      "label": "time to ADS: assault (stg44)",
+      "spread_pct": 0.0,
+      "unit": "s",
+      "values": [
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    "ads_bolt": {
+      "label": "time to ADS: bolt (kar98k)",
+      "spread_pct": 0.0,
+      "unit": "s",
+      "values": [
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    "ads_lmg": {
+      "label": "time to ADS: lmg (mg42)",
+      "spread_pct": 0.0,
+      "unit": "s",
+      "values": [
+        0.4,
+        0.4,
+        0.4
+      ]
+    },
+    "ads_pistol": {
+      "label": "time to ADS: pistol (m1911)",
+      "spread_pct": 1.4,
+      "unit": "s",
+      "values": [
+        0.152083333333333,
+        0.15,
+        0.15
+      ]
+    },
+    "ads_rifle": {
+      "label": "time to ADS: rifle (m1_garand)",
+      "spread_pct": 0.0,
+      "unit": "s",
+      "values": [
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    "ads_shotgun": {
+      "label": "time to ADS: shotgun (trench_gun)",
+      "spread_pct": 0.0,
+      "unit": "s",
+      "values": [
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    "ads_smg": {
+      "label": "time to ADS: smg (thompson)",
+      "spread_pct": 0.0,
+      "unit": "s",
+      "values": [
+        0.18,
+        0.18,
+        0.18
+      ]
+    },
+    "ads_sniper": {
+      "label": "time to ADS: sniper (springfield)",
+      "spread_pct": 0.0,
+      "unit": "s",
+      "values": [
+        0.4,
+        0.4,
+        0.4
+      ]
+    },
+    "ads_walk": {
+      "label": "ADS walk top speed",
+      "spread_pct": 0.0,
+      "unit": "m/s",
+      "values": [
+        2.70000004768372,
+        2.69999980926514,
+        2.70000004768372
+      ]
+    },
+    "air_strafe_d": {
+      "label": "air strafe: sideways metres in one jump (D from take-off)",
+      "spread_pct": 12.6,
+      "unit": "m",
+      "values": [
+        1.37222242355347,
+        1.26930558681488,
+        1.19994103908539
+      ]
+    },
+    "crouch_walk": {
+      "label": "crouch walk top speed",
+      "spread_pct": 0.0,
+      "unit": "m/s",
+      "values": [
+        2.40000009536743,
+        2.39999985694885,
+        2.40000009536743
+      ]
+    },
+    "jump_air": {
+      "label": "jump air time (standing)",
+      "spread_pct": 3.1,
+      "unit": "s",
+      "values": [
+        0.633282217156434,
+        0.616615527428449,
+        0.61335750874587
+      ]
+    },
+    "jump_apex": {
+      "label": "jump apex height (standing)",
+      "spread_pct": 7.9,
+      "unit": "m",
+      "values": [
+        0.700785493827425,
+        0.665785407996736,
+        0.645422196364962
+      ]
+    },
+    "jump_sprint_d": {
+      "label": "sprint jump distance",
+      "spread_pct": 11.7,
+      "unit": "m",
+      "values": [
+        4.76040649414063,
+        4.42040252685547,
+        4.20345306396484
+      ]
+    },
+    "prone_walk": {
+      "label": "prone crawl top speed",
+      "spread_pct": 0.0,
+      "unit": "m/s",
+      "values": [
+        1.10000002384186,
+        1.09999990463257,
+        1.10000002384186
+      ]
+    },
+    "reverse_t": {
+      "label": "strafe reversal: time to 95 % the other way",
+      "spread_pct": 1.7,
+      "unit": "s",
+      "values": [
+        0.185,
+        0.184999944368786,
+        0.188194432523493
+      ]
+    },
+    "slide_d": {
+      "label": "slide: distance",
+      "spread_pct": 1.2,
+      "unit": "m",
+      "values": [
+        6.36333465576172,
+        6.30835723876953,
+        6.28940582275391
+      ]
+    },
+    "slide_peak": {
+      "label": "slide peak speed",
+      "spread_pct": 2.0,
+      "unit": "m/s",
+      "values": [
+        9.94999980926514,
+        10.0749998092651,
+        10.1479167938232
+      ]
+    },
+    "slide_t": {
+      "label": "slide: duration",
+      "spread_pct": 0.4,
+      "unit": "s",
+      "values": [
+        0.933333333333333,
+        0.933333333333333,
+        0.9375
+      ]
+    },
+    "sprint_d95": {
+      "label": "sprint: distance to 95 % of top speed",
+      "spread_pct": 27.1,
+      "unit": "m",
+      "values": [
+        0.536445617675781,
+        0.423113018274307,
+        0.390983879566193
+      ]
+    },
+    "sprint_stop_d": {
+      "label": "stop from sprint: distance",
+      "spread_pct": 16.4,
+      "unit": "m",
+      "values": [
+        0.620567321777344,
+        0.698249816894531,
+        0.741989135742188
+      ]
+    },
+    "sprint_stop_t": {
+      "label": "stop from sprint: time to 0.05 m/s",
+      "spread_pct": 3.8,
+      "unit": "s",
+      "values": [
+        0.231407351610742,
+        0.240602420922325,
+        0.238040928348012
+      ]
+    },
+    "sprint_t95": {
+      "label": "sprint: time to 95 % of top speed",
+      "spread_pct": 7.6,
+      "unit": "s",
+      "values": [
+        0.123333336138257,
+        0.113999986452218,
+        0.114000015247572
+      ]
+    },
+    "sprint_top": {
+      "label": "sprint top speed",
+      "spread_pct": 0.0,
+      "unit": "m/s",
+      "values": [
+        6.80000019073486,
+        6.79999971389771,
+        6.80000019073486
+      ]
+    },
+    "sprintout_assault": {
+      "label": "sprint-out to first shot: assault (stg44)",
+      "spread_pct": 0.5,
+      "unit": "s",
+      "values": [
+        0.299999999999983,
+        0.300000000000239,
+        0.298611111111654
+      ]
+    },
+    "sprintout_bolt": {
+      "label": "sprint-out to first shot: bolt (kar98k)",
+      "spread_pct": 0.5,
+      "unit": "s",
+      "values": [
+        0.299999999999983,
+        0.300000000000239,
+        0.298611111111654
+      ]
+    },
+    "sprintout_lmg": {
+      "label": "sprint-out to first shot: lmg (mg42)",
+      "spread_pct": 3.7,
+      "unit": "s",
+      "values": [
+        0.433333333333309,
+        0.450000000000358,
+        0.444444444445253
+      ]
+    },
+    "sprintout_pistol": {
+      "label": "sprint-out to first shot: pistol (m1911)",
+      "spread_pct": 11.1,
+      "unit": "s",
+      "values": [
+        0.133333333333326,
+        0.149999999999991,
+        0.145833333333599
+      ]
+    },
+    "sprintout_rifle": {
+      "label": "sprint-out to first shot: rifle (m1_garand)",
+      "spread_pct": 0.5,
+      "unit": "s",
+      "values": [
+        0.299999999999983,
+        0.299999999999983,
+        0.298611111111654
+      ]
+    },
+    "sprintout_shotgun": {
+      "label": "sprint-out to first shot: shotgun (trench_gun)",
+      "spread_pct": 0.5,
+      "unit": "s",
+      "values": [
+        0.299999999999983,
+        0.300000000000239,
+        0.298611111111654
+      ]
+    },
+    "sprintout_smg": {
+      "label": "sprint-out to first shot: smg (thompson)",
+      "spread_pct": 2.8,
+      "unit": "s",
+      "values": [
+        0.199999999999989,
+        0.199999999999989,
+        0.194444444444798
+      ]
+    },
+    "sprintout_sniper": {
+      "label": "sprint-out to first shot: sniper (springfield)",
+      "spread_pct": 4.8,
+      "unit": "s",
+      "values": [
+        0.333333333333314,
+        0.350000000000279,
+        0.347222222222854
+      ]
+    },
+    "stam_delay": {
+      "label": "stamina: wait from empty before it refills",
+      "spread_pct": 2.2,
+      "unit": "s",
+      "values": [
+        1.467,
+        1.50033333333333,
+        1.50033333333333
+      ]
+    },
+    "stam_drain": {
+      "label": "stamina: sprint time from full to empty",
+      "spread_pct": 0.0,
+      "unit": "s",
+      "values": [
+        3.9999,
+        3.99990000000001,
+        3.9999
+      ]
+    },
+    "stam_refill": {
+      "label": "stamina: empty to full (wait included)",
+      "spread_pct": 0.8,
+      "unit": "s",
+      "values": [
+        4.133,
+        4.16633333333334,
+        4.16633333333335
+      ]
+    },
+    "walk_d95": {
+      "label": "walk: distance to 95 % of top speed",
+      "spread_pct": 27.1,
+      "unit": "m",
+      "values": [
+        0.35500106215477,
+        0.279997825622559,
+        0.25872403383255
+      ]
+    },
+    "walk_stop_d": {
+      "label": "stop from walk: distance",
+      "spread_pct": 15.9,
+      "unit": "m",
+      "values": [
+        0.308837890625,
+        0.345596313476563,
+        0.367034912109375
+      ]
+    },
+    "walk_stop_t": {
+      "label": "stop from walk: time to 0.05 m/s",
+      "spread_pct": 6.3,
+      "unit": "s",
+      "values": [
+        0.181111154644477,
+        0.173888878756088,
+        0.169675879170678
+      ]
+    },
+    "walk_t95": {
+      "label": "walk: time to 95 % of top speed",
+      "spread_pct": 7.6,
+      "unit": "s",
+      "values": [
+        0.123333333333333,
+        0.113999987920125,
+        0.113999993286129
+      ]
+    },
+    "walk_top": {
+      "label": "walk top speed",
+      "spread_pct": 0.0,
+      "unit": "m/s",
+      "values": [
+        4.5,
+        4.49999952316284,
+        4.5
+      ]
+    }
+  }
+}

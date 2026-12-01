@@ -5,6 +5,9 @@ extends Node
 ## control, how many ticks late / early a jump press still jumps, what a kerb or a stair costs in speed and how
 ## far the eye moves in one tick on it, wall and corner slides, ramp crests) and pins the parts that are fixed.
 ## No map, no zombies: about ten seconds headless.
+## UPDATE 25 (T-351): every check above runs under the Classic preset (applied first: the shipped default may become
+## Heavy); then the ground and jump checks run again under Heavy with the order's numbers, and the dolphin dive
+## (sprint + the prone key, sprint + a held crouch, a crouch tap still a slide) is driven through the real inputs.
 ## Usage: godot --headless --audio-driver Dummy --path . res://gravelight/tools_src/smoke_move_feel.tscn
 ## Prints "[move-feel] <metric> = <value>" lines, "[move-feel] <check> ok|FAIL" and "[move-feel] RESULT PASS|FAIL".
 
@@ -18,6 +21,8 @@ var _p: Player
 var _fails: PackedStringArray = []
 var _walk: float = 4.5
 var _sprint: float = 6.8
+var _tag: String = ""            # "" under Classic, "heavy: " under Heavy (T-351)
+var _classic: Dictionary = {}    # Classic's measured numbers, for Heavy's "quicker than" checks
 
 
 func _ready() -> void:
@@ -42,18 +47,19 @@ func _ticks(n: int) -> void:
 
 
 func _m(what: String, value: Variant) -> void:
-	print("[move-feel] %-58s = %s" % [what, str(value)])
+	print("[move-feel] %-58s = %s" % [_tag + what, str(value)])
 
 
 func _check(cond: bool, what: String) -> void:
-	print("[move-feel] %-74s %s" % [what, "ok" if cond else "FAIL"])
+	print("[move-feel] %-74s %s" % [_tag + what, "ok" if cond else "FAIL"])
 	if not cond:
-		_fails.append(what)
+		_fails.append(_tag + what)
 
 
 func _release_all() -> void:
-	for a: StringName in [&"move_forward", &"move_back", &"move_left", &"move_right", &"sprint", &"fire", &"ads", &"crouch", &"jump"]:
-		Input.action_release(a)
+	for a: StringName in [&"move_forward", &"move_back", &"move_left", &"move_right", &"sprint", &"fire", &"ads", &"crouch", &"jump", &"prone"]:
+		if InputMap.has_action(a):
+			Input.action_release(a)
 
 
 func _box(name_: String, a: Vector3, b: Vector3, rot_x_deg: float = 0.0) -> StaticBody3D:
@@ -83,6 +89,9 @@ func _place(pos: Vector3, yaw_deg: float = 0.0) -> void:
 	_p.set("_slide_cd", 0.0)
 	_p.set("_jump_buf", 0.0)     # (a press still remembered from the last check must not jump here)
 	_p.set("_view_off", Vector3.ZERO)
+	_p.call("_cancel_dive")       # (T-351: a dive or get-up from the last check)
+	_p.prone = false
+	_p.set("_dive_cd", 0.0)
 	await _ticks(12)
 
 
@@ -118,6 +127,7 @@ func _build() -> void:
 
 
 func _run() -> void:
+	GLFeel.apply_preset("classic")   # T-351: these checks pin Classic's numbers whatever the shipped default is
 	_build()
 	_p = Player.new()
 	_p.name = "Player1"
@@ -140,6 +150,22 @@ func _run() -> void:
 	await _stairs()
 	await _slides()
 	await _ramp()
+	await _dive()
+	# T-351: Heavy (the order's numbers), then its dive
+	GLFeel.apply_preset("heavy")
+	_tag = "heavy: "
+	_walk = float(cfg["walk_speed"]) * _p.weapons.move_mult()
+	_sprint = float(cfg["sprint_speed"]) * _p.weapons.move_mult()
+	_m("walk / sprint speed (m/s, with the gun in hand)", "%.2f / %.2f" % [_walk, _sprint])
+	_check(absf(float(cfg["walk_speed"]) - 4.8) < 0.001 and absf(float(cfg["sprint_speed"]) - 7.0) < 0.001, "Heavy walk 4.8, sprint 7.0")
+	await _ground()
+	await _jump()
+	_check(int(_classic.get("heavy_walk_95", 99)) <= 6, "a fast start: 95 % walk speed within 0.1 s")
+	_check(float(_classic.get("heavy_walk_stop_m", 9.0)) < float(_classic.get("walk_stop_m", 0.0)), "a quicker walk stop than Classic")
+	_check(float(_classic.get("heavy_sprint_stop_m", 9.0)) < float(_classic.get("sprint_stop_m", 0.0)), "a quicker sprint stop than Classic")
+	await _dive()
+	_tag = ""
+	GLFeel.reset()
 
 	_release_all()
 	print("[move-feel] RESULT %s%s" % ["PASS" if _fails.is_empty() else "FAIL", "" if _fails.is_empty() else " (%d): %s" % [_fails.size(), "; ".join(_fails)]])
@@ -157,6 +183,7 @@ func _ground() -> void:
 		await _ticks(1)
 		n += 1
 	_m("ticks to 95% walk speed", n)
+	_classic[("heavy_" if _tag != "" else "") + "walk_95"] = n
 	_check(n >= 3 and n <= 12, "walk: full speed in 0.05..0.2 s")
 	await _ticks(30)
 	# stop
@@ -167,6 +194,7 @@ func _ground() -> void:
 		await _ticks(1)
 		n += 1
 	_m("walk stop: ticks / metres", "%d / %.2f" % [n, absf(_p.global_position.z - z0)])
+	_classic[("heavy_" if _tag != "" else "") + "walk_stop_m"] = absf(_p.global_position.z - z0)
 	_check(n <= 14 and absf(_p.global_position.z - z0) < 0.6, "walk: stops within 0.23 s and 0.6 m (no ice)")
 	# sprint start / stop
 	await _place(Vector3(0, 0.02, 30))
@@ -185,6 +213,7 @@ func _ground() -> void:
 		await _ticks(1)
 		n += 1
 	_m("sprint stop: ticks / metres", "%d / %.2f" % [n, absf(_p.global_position.z - z0)])
+	_classic[("heavy_" if _tag != "" else "") + "sprint_stop_m"] = absf(_p.global_position.z - z0)
 	_check(absf(_p.global_position.z - z0) < 0.9, "sprint: stops within 0.9 m")
 	# strafe reversal (A -> D)
 	await _place(Vector3(0, 0.02, 30))
@@ -517,3 +546,62 @@ func _ramp() -> void:
 			air += 1
 	_m("ramp down (sprint): air ticks", air)
 	_check(air <= 1, "sprinting down a ramp keeps the feet on it")
+
+
+# ---------------------------------------------------------------- the dolphin dive (T-351)
+
+## Sprint + the prone key (P), sprint + a held crouch, and a crouch tap (still a slide), through the real inputs.
+func _dive() -> void:
+	await _place(Vector3(0, 0.02, 30))
+	Input.action_press(&"move_forward")
+	Input.action_press(&"sprint")
+	await _ticks(30)
+	var z0: float = _p.global_position.z
+	Input.action_press(&"prone")
+	await _ticks(1)
+	Input.action_release(&"prone")
+	await _ticks(1)
+	_check(_p.diving, "sprint + prone key dives")
+	_check(not bool(_p.call("_gather_intent")["fire_held"]) or _p.action_blocks.has(&"dive"), "no fire in the flight (action block)")
+	var flight: int = 1
+	while _p.diving and flight < 200:
+		await _ticks(1)
+		flight += 1
+	_check(_p.prone, "a belly landing into prone")
+	_check(_p.fire_blocks.has(&"getup"), "no fire in the get-up")
+	Input.action_release(&"sprint")
+	Input.action_release(&"move_forward")
+	var g: int = 0
+	while (_p.getup_k() > 0.0 or _p.horizontal_speed() > 0.01) and g < 200:
+		await _ticks(1)
+		g += 1
+	_m("dive: flight ticks / take-off to stop m / get-up and slide ticks", "%d / %.2f / %d" % [flight, absf(_p.global_position.z - z0), g])
+	_check(flight >= 25 and flight <= 40, "the flight lasts about half a second")
+	_check(absf(_p.global_position.z - z0) > 3.5 and absf(_p.global_position.z - z0) < 6.5, "the dive carries 3.5..6.5 m")
+	_check(_p.fire_blocks.is_empty() and _p.action_blocks.is_empty(), "no block left after the get-up")
+	# sprint + HOLD crouch dives; a tap slides
+	await _place(Vector3(0, 0.02, 30))
+	Input.action_press(&"move_forward")
+	Input.action_press(&"sprint")
+	await _ticks(30)
+	Input.action_press(&"crouch")
+	var n: int = 0
+	while not _p.diving and n < 40:
+		await _ticks(1)
+		n += 1
+	Input.action_release(&"crouch")
+	_m("hold crouch: ticks to the dive", n)
+	_check(_p.diving and n >= 8 and n <= 14, "sprint + hold crouch dives after ~0.18 s (pad and keyboard)")
+	await _place(Vector3(0, 0.02, 30))
+	Input.action_press(&"move_forward")
+	Input.action_press(&"sprint")
+	await _ticks(30)
+	var d0: int = _p.dives
+	Input.action_press(&"crouch")
+	await _ticks(2)
+	Input.action_release(&"crouch")
+	var slid: bool = _p.sliding
+	await _ticks(30)
+	_check(slid and _p.dives == d0, "sprint + a crouch tap still slides (no dive)")
+	_release_all()
+

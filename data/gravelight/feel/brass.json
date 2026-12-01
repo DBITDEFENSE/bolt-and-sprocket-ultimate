@@ -1,0 +1,81 @@
+{
+  "_doc": "T-354 owns this file: section 5 (casings, movement sounds). `schema`: path -> {label, min, max, step[, section]}; `presets.heavy`: path -> value. Paths are <table>.<key>... into movement / player / weapons / gunfeel / melee / vfx.",
+  "section": "brass",
+  "schema": {
+    "gunfeel.brass.life_s": {
+      "label": "Brass lies for (s)",
+      "min": 1.0,
+      "max": 30.0,
+      "step": 0.5
+    },
+    "gunfeel.brass.cap.high": {
+      "label": "Brass cap (high)",
+      "min": 8,
+      "max": 96,
+      "step": 1
+    },
+    "gunfeel.brass.cap.web": {
+      "label": "Brass cap (web)",
+      "min": 4,
+      "max": 64,
+      "step": 1
+    },
+    "gunfeel.brass.bounce": {
+      "label": "Brass bounce",
+      "min": 0.0,
+      "max": 0.9,
+      "step": 0.01
+    },
+    "gunfeel.brass.size_k": {
+      "label": "Brass size",
+      "min": 0.5,
+      "max": 3.0,
+      "step": 0.05
+    },
+    "gunfeel.brass.eject.speed_k": {
+      "label": "Eject speed",
+      "min": 0.3,
+      "max": 2.5,
+      "step": 0.05
+    },
+    "gunfeel.brass.eject.spin_k": {
+      "label": "Eject spin",
+      "min": 0.0,
+      "max": 3.0,
+      "step": 0.05
+    },
+    "gunfeel.brass.tink.db": {
+      "label": "Brass tink level (dB)",
+      "min": -24.0,
+      "max": 6.0,
+      "step": 0.5
+    },
+    "gunfeel.brass.tink.per_second": {
+      "label": "Tinks per second (budget)",
+      "min": 1,
+      "max": 30,
+      "step": 1
+    },
+    "gunfeel.move_sound.rattle.level_db": {
+      "label": "Gear rattle level (dB)",
+      "min": -24.0,
+      "max": 6.0,
+      "step": 0.5
+    },
+    "gunfeel.move_sound.cloth.level_db": {
+      "label": "Cloth level (dB)",
+      "min": -24.0,
+      "max": 6.0,
+      "step": 0.5
+    },
+    "gunfeel.move_sound.dive.level_db": {
+      "label": "Dive sounds level (dB)",
+      "min": -24.0,
+      "max": 6.0,
+      "step": 0.5
+    }
+  },
+  "presets": {
+    "heavy": {}
+  }
+}

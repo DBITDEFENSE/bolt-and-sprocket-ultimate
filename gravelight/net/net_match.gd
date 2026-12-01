@@ -35,6 +35,7 @@ const ZF_CRAWL: int = 1
 const ZF_BURN: int = 2
 const ZF_ENRAGED: int = 4
 const ZF_LAST: int = 8
+const ZF_HELD: int = 16   # T-355: held as a body shield (the hp byte is then the shield's health share)
 const EXTRA_ID_BASE: int = 100
 
 ## EventBus signals the host re-emits on every client: presentation (HUD, VO, music, profile stats) listens to
@@ -302,7 +303,7 @@ func resync_peer(pid: int) -> void:
 		if z != null and is_instance_valid(z) and z.is_active() and not z.net_died:
 			var kind_class: int = 1 if z is Foreman else (2 if z is Screamer else 0)
 			Net._rpc_zev.rpc_id(peer, z.net_id, &"spawn", [String(z.enemy_id), String(z.tier), z.variant_name(), z.max_hp,
-				z.global_position, z.rotation.y, int(z.state), kind_class, z.net_sub_state(), str(z.get_meta("person", ""))])
+				z.global_position, z.rotation.y, int(z.state), kind_class, z.net_sub_state(), str(z.get_meta("person", "")), z.held_by_pid()])
 			JetpackZombies.resync(z, peer)   # T-295: its rocket pack (after the spawn)
 	for n: Node in get_tree().get_nodes_in_group(&"doors"):
 		if bool(n.get("is_open")) and n.has_method("_net_open"):
@@ -381,10 +382,13 @@ static func _put_state(b: StreamPeerBuffer, pos: Vector3, yaw: float, pitch: flo
 
 static func local_flags(p: Player) -> int:
 	var f: int = 0
-	if p.crouching or p.sliding:
-		f |= PF_CROUCH
-	if p.sprinting:
-		f |= PF_SPRINT
+	if p.prone or p.diving:
+		f |= PF_CROUCH | PF_SPRINT   # T-351: the free code point (a sprint is never crouched): prone on the floor, a dive in the air
+	else:
+		if p.crouching or p.sliding:
+			f |= PF_CROUCH
+		if p.sprinting:
+			f |= PF_SPRINT
 	if p.weapons != null and p.weapons.ads_t > 0.5:
 		f |= PF_ADS
 	if p.weapons != null and p.weapons.is_reloading():
@@ -398,6 +402,21 @@ static func local_flags(p: Player) -> int:
 	if p.weapons != null and p.weapons.is_cooking() and not p.downed:
 		f |= PF_COOK
 	return f
+
+
+## T-351: PF_CROUCH + PF_SPRINT together never meant anything (a sprint is never crouched); since UPDATE 25 they
+## mean "lying": prone with PF_FLOOR, a dolphin dive's flight without it. No packet change; an older peer draws a
+## crouch.
+static func flags_lying(f: int) -> bool:
+	return (f & (PF_CROUCH | PF_SPRINT)) == (PF_CROUCH | PF_SPRINT)
+
+
+static func flags_prone(f: int) -> bool:
+	return flags_lying(f) and (f & PF_FLOOR) != 0
+
+
+static func flags_diving(f: int) -> bool:
+	return flags_lying(f) and (f & PF_FLOOR) == 0
 
 
 func on_player_state(pid: int, data: PackedByteArray) -> void:
@@ -493,6 +512,66 @@ func on_zombie_effect(pid: int, net_id: int, effect: StringName, a: float, b: fl
 			z.force_stagger()
 		&"crawl":
 			z.become_crawler()
+		&"shove", &"dive", &"grab", &"throw", &"drop":
+			_host_close_quarters(pid, z, effect)   # T-355: validated here, never trusted
+
+
+## T-355: a client's shove (or dive knock), grab, throw or drop of its shield, decided on the host from the host's own
+## copy of the player: range (melee.json shove.range_m / body_shield.grab_range_m + host_range_slack_m), the body's
+## state and flags, the switch (the host's), and a per-player cooldown. A refused grab with the switch off is a
+## shove (the client could not know the host's setting); any other refused grab is a deny on the client.
+var _cq_gate: Dictionary = {}   # pid -> {"t": shove window start (s), "n": shoves in it, "g": last grab or release (s)}
+
+
+func _host_close_quarters(pid: int, z: Zombie, effect: StringName) -> void:
+	var p: Player = players.get(pid) as Player
+	if p == null or not p.is_alive() or p.spectating or p.away:
+		return
+	var S: Dictionary = CloseQuarters.shove_cfg()
+	var C: Dictionary = BodyShield.cfg()
+	var now: float = float(Time.get_ticks_msec()) / 1000.0
+	var gate: Dictionary = _cq_gate.get(pid, {"t": -1000.0, "n": 0, "g": -1000.0})
+	_cq_gate[pid] = gate
+	var slack: float = float(S.get("host_range_slack_m", 1.5))
+	var to_z: Vector3 = z.global_position - p.global_position
+	var flat: float = Vector2(to_z.x, to_z.z).length()
+	match effect:
+		&"throw", &"drop":
+			if z.holder() != p:
+				return
+			if effect == &"throw":
+				z.release(&"throw", CloseQuarters.throw_velocity(p))
+			else:
+				z.release(&"drop")
+			gate["g"] = now
+		&"grab":
+			if not BodyShield.enabled():
+				_host_close_quarters(pid, z, &"shove")
+				return
+			var cd_ok: bool = CloseQuarters.cooldown_ready(float(gate["g"]), now, float(C.get("cooldown_s", 6.0)) * float(C.get("host_cooldown_share", 0.8)))
+			if cd_ok and BodyShield.can_grab(p, z, slack) and z.grab(p):
+				gate["g"] = now
+			else:
+				send_player_op(pid, &"deny", [])
+		&"shove", &"dive":
+			var D: Dictionary = CloseQuarters.dive_cfg()
+			var rng: float = float(D.get("radius_m", 1.2)) if effect == &"dive" else float(S.get("range_m", 2.0))
+			if flat > rng + slack or absf(to_z.y) > float(S.get("max_dy_m", 1.4)) + slack:
+				return
+			# up to max_targets shoves per cooldown window (one press reaches up to that many bodies)
+			var cd: float = float(S.get("cooldown_s", 0.9)) * float(S.get("host_cooldown_share", 0.8))
+			if effect == &"shove":
+				if now - float(gate["t"]) >= cd:
+					gate["t"] = now
+					gate["n"] = 0
+				if int(gate["n"]) >= int(S.get("max_targets", 2)):
+					return
+				gate["n"] = int(gate["n"]) + 1
+			var dir: Vector3 = CloseQuarters.shove_dir(p, z) if effect == &"shove" else Vector3(to_z.x, 0.0, to_z.z).normalized()
+			if effect == &"dive":
+				z.shove(p, dir, float(D.get("push_m", 0.8)), float(D.get("stagger_s", 0.5)), float(D.get("damage", 0.0)), &"dive")
+			else:
+				z.shove(p, dir, float(S.get("push_m", 1.5)), float(S.get("stagger_s", 1.2)), float(S.get("damage", 15.0)))
 
 
 func on_shootable(pid: int, path: String, weapon_id: StringName, upgraded: bool) -> void:
@@ -870,6 +949,11 @@ func _social_rtt() -> Dictionary:
 	return soc.rtt_ms if soc != null else {}
 
 
+func _social_net() -> Dictionary:
+	var soc: SquadSocial = SquadSocial.of(get_tree())
+	return soc.net_state() if soc != null else {}
+
+
 func _send_state(delta_since: float) -> void:
 	var d: Dictionary = {
 		"r": [int(RoundManager.state), RoundManager.current_round, RoundManager.is_special_round, RoundManager.to_spawn,
@@ -886,6 +970,7 @@ func _send_state(delta_since: float) -> void:
 		"ph": int(GameState.phase),
 		"sq": ProfileSave.squad_state(),   # UPDATE 22 (T-300): the Squad Order totals the host counts
 		"rt": _social_rtt(),   # UPDATE 22 (T-304): each client's round trip, measured by the host (the Scoreboard's ping)
+		"ss": _social_net(),   # T-350 review: the Scoreboard's numbers and the chalk marks (a rejoining client has seen none)
 	}
 	_quest_force -= delta_since
 	var qh: int = hash([QuestManager._state, QuestManager.checkpoints])
@@ -961,8 +1046,11 @@ func _send_zombies() -> void:
 			f |= ZF_LAST
 		if z2 is Foreman and (z2 as Foreman).enraged:
 			f |= ZF_ENRAGED
+		var held: bool = z2.state == Zombie.State.HELD
+		if held:
+			f |= ZF_HELD
 		b.put_u8(f)
-		b.put_u8(clampi(int(ceil(255.0 * z2.hp / maxf(1.0, z2.max_hp))), 0, 255))
+		b.put_u8(clampi(int(ceil(255.0 * (z2.shield_frac() if held else z2.hp / maxf(1.0, z2.max_hp)))), 0, 255))
 	sent_bytes["zombies"] = int(sent_bytes["zombies"]) + b.data_array.size()
 	Net._rpc_zsnap.rpc(b.data_array)
 
@@ -970,7 +1058,7 @@ func _send_zombies() -> void:
 func _send_spawn(z: Zombie) -> void:
 	var kind_class: int = 1 if z is Foreman else (2 if z is Screamer else 0)
 	Net._rpc_zev.rpc(z.net_id, &"spawn", [String(z.enemy_id), String(z.tier), z.variant_name(), z.max_hp, z.global_position,
-		z.rotation.y, int(z.state), kind_class, z.net_sub_state(), str(z.get_meta("person", ""))])   # [9] T-099: a risen person
+		z.rotation.y, int(z.state), kind_class, z.net_sub_state(), str(z.get_meta("person", "")), z.held_by_pid()])   # [9] T-099: a risen person; [10] T-355: its holder
 	JetpackZombies.resync(z)   # T-295: its rocket pack, after the spawn
 
 
@@ -1258,6 +1346,7 @@ func on_state(d: Dictionary) -> void:
 		var soc: SquadSocial = SquadSocial.of(get_tree())
 		if soc != null:
 			soc.apply_rtt(d["rt"])   # UPDATE 22 (T-304)
+			soc.apply_net(d.get("ss", null))   # T-350 review
 	if d.has("sq"):
 		ProfileSave.squad_apply(d["sq"])   # UPDATE 22 (T-300): every peer credits these at the match end
 	if d.has("q"):
@@ -1398,6 +1487,8 @@ func on_zombie_event(net_id: int, ev: StringName, args: Array) -> void:
 						PeopleBodies.dress_risen(z, str(args[9]))   # T-099: the client's puppet wears the same person
 						if HardTruth.is_squad_person(str(args[9])):
 							z.clear_marke()   # T-192: a squad member's risen body (Hard Truth) is unmarked
+				if args.size() > 10 and int(args[10]) > 0:
+					z.puppet_fx(&"held", [int(args[10])])   # T-355: a late joiner sees the body in its holder's arm
 		&"die":
 			var zd: Zombie = zombie_by_net_id(net_id)
 			if zd != null and zd.puppet:

@@ -1153,6 +1153,8 @@ func _pose(delta: float) -> void:
 		flags |= NetMatch.PF_SPRINT
 	if player.crouching:
 		flags |= NetMatch.PF_CROUCH
+	if player.prone or player.diving:
+		flags |= NetMatch.PF_CROUCH | NetMatch.PF_SPRINT   # T-351: a bot's dive and its belly landing (NetMatch.flags_lying)
 	if player.is_on_floor():
 		flags |= NetMatch.PF_FLOOR
 	if aim.reloading:

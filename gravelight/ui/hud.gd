@@ -40,6 +40,8 @@ var _air_label: Label = null
 var _visor: TextureRect = null       # the suit's visor rim in vacuum
 var _tint: ColorRect = null          # the Retained state's violet (T-113)
 var _layout_vp: Vector2 = Vector2(-1, -1)
+var _bar: WeaponBar = null           # T-356: the weapon bar across the top (setting weapon_bar)
+var _bar_mode: String = ""
 
 
 func _init() -> void:
@@ -63,6 +65,7 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	MenuKit.apply_theme(root)
 	add_child(root)
+	root.add_child(ShieldHud.new())   # UPDATE 25 (T-355): the body shield's health arc and the shove cooldown, round the crosshair
 	# vignette
 	_vignette = TextureRect.new()
 	_vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -146,6 +149,9 @@ func _ready() -> void:
 	_minimap = Minimap.new()
 	_minimap.game = "gravelight"
 	root.add_child(_minimap)
+	_bar = WeaponBar.new()   # T-356: after the minimap: it reads Minimap.layout_rect and publishes WeaponBar.layout_bottom
+	_bar.hud = self
+	root.add_child(_bar)
 	# round stamp (bottom-left): the red rubber stamp, a hair off square
 	_stamp_panel = PanelContainer.new()
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
@@ -343,6 +349,11 @@ func _process(delta: float) -> void:
 	var m: Vector2 = MenuKit.hud_margin(vp)
 	_stamp_panel.position = Vector2(m.x, vp.y - _stamp_panel.size.y - m.y - 8.0)
 	var w: WeaponInstance = player.weapons.current()
+	if WeaponBar.mode() != _bar_mode:   # T-356: the corner readout only in "corner" mode (live switch)
+		_bar_mode = WeaponBar.mode()
+		for cl: Label in [_weapon_label, _ammo_label, _nade_label]:
+			cl.visible = _bar_mode == "corner"
+		_layout()
 	if w != null:
 		_weapon_label.text = w.display_name()
 		_ammo_label.text = "%d | %d" % [w.mag, w.reserve]
@@ -399,6 +410,7 @@ func _update_air(delta: float) -> void:
 	var vac: bool = bool(player.get("in_vacuum"))
 	var frac: float = float(player.call("air_fraction")) if player.has_method("air_fraction") else 1.0
 	_visor.modulate.a = lerpf(_visor.modulate.a, 1.0 if vac else 0.0, clampf(delta * 4.0, 0.0, 1.0))
+	_air_box.offset_top = WeaponBar.clear_y(28.0)   # T-356: under the weapon bar
 	var show: bool = vac or frac < 0.999
 	if show != _air_box.visible:
 		_air_box.visible = show

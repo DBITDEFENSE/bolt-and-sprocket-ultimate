@@ -2,7 +2,8 @@
 # ADS alignment check (Update 02 §2, T-047): aims every weapon (base + upgraded), prints where each one's rear
 # and front sight land relative to the screen center (PASS/FAIL, tolerance in px at 1280x720) and saves
 # morning/screenshots/ads/<weapon>.png with a center-dot overlay. Runs off-screen and silent.
-# Usage: tools/ads_check.sh [out_dir] [--only=thompson,mp40_up] [--tol=1.5] [--no-shots]
+# Usage: tools/ads_check.sh [out_dir] [--only=thompson,mp40_up] [--tol=1.5] [--no-shots] [--fovs=65,80,110] [--feels=classic,heavy] [--u25]
+# UPDATE 25: --u25 checks every build at FOV 65 / 80 / 110 under the Classic and Heavy presets (with --headless: no GPU).
 # Exit code: the number of misaligned weapons (0 = every sight on the dot). Run it after any weapon change.
 cd "$(dirname "$0")/.."
 . tools/env.sh   # GODOT / GODOT_W / BLENDER / PYTHON per OS (tools/local_paths.env overrides)

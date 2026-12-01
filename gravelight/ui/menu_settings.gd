@@ -26,6 +26,8 @@ const ACTION_NAMES: Dictionary = {
 	"bot_mode": "Bot mode (an AI plays you)",
 	"visor": "Suit visor (the Moon)",
 	"gesture_wheel": "Gestures (hold, pick a direction)", "quick_chat": "Quick chat (hold, pick a line)", "chalk_mark": "Chalk mark (on the wall you look at)",
+	"prone": "Prone (sprinting: dive)", "shove": "Shove / kick (staggered enemy: grab, then throw)", "check_watch": "Check watch (hold)",
+	"tuning_panel": "Tuning panel", "tuning_ab": "Tuning panel: A/B preset (hold)",
 }
 
 var _tab: int = 0
@@ -138,6 +140,10 @@ func _gameplay() -> void:
 	content.add_child(MenuKit.row("Hard Truth (the fourth-day rule)", MenuKit.options(HardTruth.MODE_LABELS, ht_cur,
 		func(i: int) -> void: GLSettings.set_value(HardTruth.SETTING, HardTruth.MODES[i]))))
 	content.add_child(MenuKit.help("A teammate who bleeds out rises as one of them four seconds later. Put them down: their kit drops where they fall. They still come back next round. In co-op the host's setting decides."))
+	var bs_cur: int = maxi(0, BodyShield.MODES.find(BodyShield.mode_of(v)))   # T-355
+	content.add_child(MenuKit.row("Body shield (grab a staggered zombie)", MenuKit.options(BodyShield.MODE_LABELS, bs_cur,
+		func(i: int) -> void: GLSettings.set_value(BodyShield.SETTING, BodyShield.MODES[i]))))
+	content.add_child(MenuKit.help("Shove (Alt, or LT + R3 on a pad) a zombie to stagger it, then shove again to hold it in front of you: it takes the hits from the front, you fire a pistol one-handed, and shove or G throws it into the others. In co-op the host's setting decides."))
 	var egg_cur: int = maxi(0, EggMode.MODES.find(EggMode.mode_of(v)))
 	content.add_child(MenuKit.row("Easter Egg Mode (practice)", MenuKit.options(EggMode.MODE_LABELS, egg_cur,
 		func(i: int) -> void: GLSettings.set_value(EggMode.SETTING, EggMode.MODES[i]))))
@@ -175,7 +181,27 @@ func _gameplay() -> void:
 	content.add_child(MenuKit.switch_row("Squad intro at the match start", bool(v.get("squad_intro", true)), _setter("squad_intro")))
 	content.add_child(MenuKit.help("The feed is a few small lines with each player's card at the screen's corner opposite the minimap; off hides it. The intro shows your squad's cards for a few seconds as the match begins (any key skips it) and never delays the first round."))
 	content.add_child(MenuKit.help("Looking for the M1911's finish and its fitted attachment? They moved to Loadout (main menu), where you can see them on the pistol."))
+	_feel_rows(v)
 	_minimap_rows()
+
+
+## UPDATE 25 (T-357): the feel preset (how heavy the gun and the body play) and the Developer switch for the tuning panel.
+func _feel_rows(v: Dictionary) -> void:
+	content.add_child(MenuKit.section("Feel"))
+	var names: PackedStringArray = [""]
+	var labels: PackedStringArray = ["Default (%s)" % GLFeel.preset_label(GLFeel.default_preset())]
+	for n: String in GLFeel.presets():
+		names.append(n)
+		labels.append(GLFeel.preset_label(n) + ("  (saved)" if GLFeel.is_user_preset(n) else ""))
+	var cur: int = maxi(0, names.find(str(v.get("feel_preset", ""))))
+	content.add_child(MenuKit.row("Feel preset", MenuKit.options(labels, cur, func(i: int) -> void:
+		GLSettings.set_value("feel_preset", names[i])
+		if not Net.is_online():
+			GLFeel.apply_preset(names[i] if names[i] != "" else GLFeel.default_preset()))))
+	content.add_child(MenuKit.help("Heavy: the gun has weight when you turn and strafe; stopping, aiming and shooting stay instant. Classic: the game as it played before. Applies at once; online, the host's preset is the match's. A preset you saved from the tuning panel makes a match a practice match (no progress)."))
+	content.add_child(MenuKit.section("Developer"))
+	content.add_child(MenuKit.switch_row("Tuning panel (F1 in a match)", bool(v.get("tuning_panel", false)), _setter("tuning_panel")))
+	content.add_child(MenuKit.help("Live sliders for the movement, camera and gun numbers, A/B between two presets (hold F2), and your own saved presets. A match where you change a value is a practice match: no progress. Never online, except in a private lobby whose host switched Cheats on."))
 
 
 ## The starting pistol's cosmetic finish and Loadout Pick (UPDATE_04 section 6, M1911Kit): unlocked by lifetime
@@ -213,7 +239,8 @@ func _controls() -> void:
 	var scur: int = maxi(0, sprint_modes.find(str(GLSettings.values.get("sprint_mode", "hold"))))
 	content.add_child(MenuKit.row("Sprint", MenuKit.options(PackedStringArray(["Hold", "Toggle"]), scur,
 		func(i: int) -> void: GLSettings.set_value("sprint_mode", sprint_modes[i]))))
-	content.add_child(MenuKit.switch_row("Prone (hold Crouch)", bool(GLSettings.values.get("prone_enabled", false)), _setter("prone_enabled")))
+	content.add_child(MenuKit.switch_row("Prone (P, or hold Crouch)", bool(GLSettings.values.get("prone_enabled", true)), _setter("prone_enabled")))
+	content.add_child(MenuKit.help("Sprint + Prone is the dolphin dive (on a controller: sprint, then hold B). Off: you never stay prone; a dive still lands on your belly and gets you up by itself."))
 	content.add_child(MenuKit.section("Flying (the Ho 229)"))
 	var jet_modes: PackedStringArray = ["mouse_aim", "direct"]
 	var jcur: int = maxi(0, jet_modes.find(str(GLSettings.values.get("jet_controls", "mouse_aim"))))
@@ -482,6 +509,8 @@ func _access() -> void:
 	content.add_child(MenuKit.section("Motion"))   # T-267
 	content.add_child(MenuKit.switch_row("Reduce motion", bool(GLSettings.values.get("reduce_motion", false)), _setter("reduce_motion")))
 	content.add_child(MenuKit.help("Menus fade instead of sliding, lists appear at once, and the 3D previews of your pistol and character stand still. It does not change anything in a match."))
+	content.add_child(MenuKit.switch_row("Reduce camera motion", bool(GLSettings.values.get("reduce_camera_motion", false)), _setter("reduce_camera_motion")))   # T-352
+	content.add_child(MenuKit.help("In a match: no head bob, no camera roll when you strafe, slide, mantle, wall-run or get hit, and no dip when you land. Screen shake has its own slider."))
 
 
 # ================================================================== Profile (UPDATE 22, T-298)
@@ -619,6 +648,11 @@ func _unhandled_input(event: InputEvent) -> void:
 ## The minimap (Update 04 section 2, DECISIONS T-065): Classic HUD turns it off; the rest shapes it.
 func _minimap_rows() -> void:
 	var v: Dictionary = GLSettings.values
+	content.add_child(MenuKit.section("Weapon bar"))   # UPDATE 25 (T-356)
+	var wbars: PackedStringArray = ["top", "corner", "off"]
+	content.add_child(MenuKit.row("Weapon readout", MenuKit.options(PackedStringArray(["Top bar", "Classic corner", "Off"]), maxi(0, wbars.find(str(v.get("weapon_bar", "top")))),
+		func(i: int) -> void: GLSettings.set_value("weapon_bar", wbars[i]))))
+	content.add_child(MenuKit.help("Top bar: your guns as pictures across the top (ammo, Crucible tier, knife, grenades). Classic corner: the name and ammo bottom right. Off: neither shows; Scrip and the rest stay."))
 	content.add_child(MenuKit.section("Minimap"))
 	content.add_child(MenuKit.switch_row("Classic HUD (no minimap)", bool(v.get("classic_hud", false)), _setter("classic_hud")))
 	content.add_child(MenuKit.switch_row("Minimap turns with you (off: north up)", bool(v.get("minimap_rotate", true)), _setter("minimap_rotate")))

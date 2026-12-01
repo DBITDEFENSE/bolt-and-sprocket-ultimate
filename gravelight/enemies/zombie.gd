@@ -19,7 +19,7 @@ extends CharacterBody3D
 ## death from the host's death event (variant, side, head pop). Damage from the client's own weapons is
 ## predicted locally (hit markers, wounds) and sent to the host with the shot ray (NetMatch.send_hit).
 
-enum State { INACTIVE, EMERGE, TO_WINDOW, WAIT_WINDOW, TEAR, CLIMB, CHASE, ATTACK, STAGGER, DEAD, KNOCKDOWN, GETUP, CLIMB_LINK, LIFTED }
+enum State { INACTIVE, EMERGE, TO_WINDOW, WAIT_WINDOW, TEAR, CLIMB, CHASE, ATTACK, STAGGER, DEAD, KNOCKDOWN, GETUP, CLIMB_LINK, LIFTED, HELD }   # HELD (T-355): appended last, the int goes over the wire
 
 ## A hit this zombie took (host / offline; after its multipliers; T-153: the Kielholer's grab and helmet listen).
 signal damaged(amount: float, limb: StringName, by_player: int, kind: StringName)
@@ -179,6 +179,35 @@ var _lift_drop_dmg: float = 0.0
 var _lift_slam_dmg: float = 0.0
 var _lift_slam_wave: float = 0.0       # the slam's shockwave radius (0 = none)
 var _lift_slam_wave_dmg: float = 0.0
+var _push_age: float = 0.0             # T-355 (melee.json fling_fix): the push's own clock (it ran on _state_t before)
+var _push_kind: StringName = &"explosive"   # the land damage's kind (a body-shield throw: &"shove", no Scrip per hit)
+var _throw_knocks: int = 0             # a thrown shield: knockdowns left along its flight
+var _throw_hit: Dictionary = {}        # instance ids already knocked by it
+# UPDATE 25 section 6 (T-355): the shove's own push (distance on an ease-out over _sp_total s, any step rate), the
+# ledge mark (a shoved / thrown / knocked body that drops ledge.kill_drop_m below where it was pushed dies for the
+# pusher), the body shield (State.HELD: held in front of _held_by, its own health) and the fall after a ledge death.
+var _sp_t: float = 0.0
+var _sp_total: float = 0.0
+var _sp_dir: Vector3 = Vector3.ZERO
+var _sp_dist: float = 0.0
+var _ledge_by: int = 0
+var _ledge_y0: float = 0.0
+var _ledge_t: float = 0.0
+var _ledge_open: bool = false          # it went out through an authored shove gap: the mark lasts until it lands
+var _ledge_rails: Array[PhysicsBody3D] = []
+var _held_by: Player = null
+var _held_hp: float = 0.0
+var _held_max: float = 0.0
+var _held_t: float = 0.0
+var _held_k: float = 1.0               # a puppet: the shield's health share the host sends in the hp byte
+var _fall_ragdoll: bool = false        # dead off a ledge: the ragdoll starts at once (through _ragdoll_slot)
+var _fall_launch: Vector3 = Vector3.ZERO
+## T-355: stands where it is (the gym's idle dummy, tools): no chase, no attack, but every outside force still acts
+## on it: a shove, a stagger, a grab, a knockdown, a push. Cleared on pool reuse.
+var hold_still: bool = false
+## T-355: a length or a time under this is nothing; the shortest push or stagger the shove makes (s).
+const CQ_EPS: float = 0.0001
+const CQ_MIN_S: float = 0.05
 ## Below this height a flung zombie is "gone" (off a drop, into a shaft); MapRoot sets it from the act json.
 static var kill_plane_y: float = -15.0
 # UPDATE 07 Map 4 Act IV (T-112): the Suited's visor and the low-g hop.
@@ -288,6 +317,7 @@ func activate(spec: Dictionary, spawn: ZombieSpawn, at_target: Player) -> void:
 	_hop_tele = -1.0
 	armor_torso_mult = float(_cfg.get("armor_mult", 1.0))
 	target = at_target
+	_cq_reset()   # T-355: no shove, ledge mark, hold or fall carried over from the body's last life
 	_reset_presentation()
 	_set_crawl_pose(false)
 	_force_female = (1 if bool(spec["female"]) else 0) if spec.has("female") else -1
@@ -331,6 +361,7 @@ func activate(spec: Dictionary, spawn: ZombieSpawn, at_target: Player) -> void:
 
 
 func deactivate() -> void:
+	_cq_reset()   # T-355
 	_contact_lock.reset()
 	_turn_motion.reset()
 	state = State.INACTIVE
@@ -533,6 +564,8 @@ func _enter(s: State) -> void:
 			_tree_play("Climb", str(_anim["clips"]["climb"]["loop"]), 1.0)
 		State.LIFTED:
 			_tree_play("React", str(_anim["clips"]["react"]["stagger"]), 0.35)   # a slow flail in the air
+		State.HELD:
+			_play_cq_clip(BodyShield.cfg())   # T-355: the recorded reach (arms out, facing away from the holder) or the slow flail
 		State.DEAD:
 			if _death_sink:
 				_emerge_sink_back()
@@ -559,10 +592,17 @@ func _physics_process(delta: float) -> void:
 			_visor_t = -1.0
 			take_damage(hp + 1.0, &"head", _visor_weapon, _visor_by, &"bullet")   # the suit lets go (credited to the cracker)
 			return
-	if _push_t > 0.0 and state != State.DEAD and state != State.INACTIVE and state != State.LIFTED:
+	if (_ledge_t > 0.0 or _ledge_open) and _ledge_tick(delta):
+		return   # T-355: dropped off a ledge it was pushed over: dead for the pusher
+	if _sp_total > 0.0 and state != State.DEAD and state != State.INACTIVE and state != State.LIFTED and state != State.HELD:
+		_update_shove_push(delta)
+		return
+	if _push_t > 0.0 and state != State.DEAD and state != State.INACTIVE and state != State.LIFTED and state != State.HELD:
 		_update_push(delta)
 		return
 	match state:
+		State.HELD:
+			_update_held(delta)
 		State.LIFTED:
 			_update_lifted(delta)
 		State.EMERGE:
@@ -582,9 +622,14 @@ func _physics_process(delta: float) -> void:
 		State.CLIMB_LINK:
 			_update_link_climb(delta)
 		State.CHASE:
-			_update_chase(delta)
+			if hold_still:
+				_halt(delta)
+			else:
+				_update_chase(delta)
 		State.ATTACK:
-			if _prey_attack:
+			if hold_still:
+				_halt(delta)
+			elif _prey_attack:
 				_update_prey_attack(delta)
 			else:
 				_update_attack(delta)
@@ -1739,7 +1784,7 @@ func _update_dead(delta: float) -> void:
 				director.call("on_zombie_returned", self)
 		return
 	var rd: Dictionary = _anim["ragdoll"]
-	if not _ragdoll_started and _state_t >= ZombieClips.death_key_pose_time(_death_clip) and _ragdoll_slot():
+	if not _ragdoll_started and (_state_t >= ZombieClips.death_key_pose_time(_death_clip) or _fall_ragdoll) and _ragdoll_slot():
 		_ragdoll_started = true
 		_begin_ragdoll()
 	if _ragdoll != null:
@@ -1954,7 +1999,7 @@ func _off_navmesh_height() -> float:
 ## A fling (land_damage > 0) hurts when it ends: land_damage on landing, x1.5 against a wall; below kill_plane_y the
 ## body is gone for good (the flinger's kill). Bosses are pushed at a third of the velocity and never flung.
 func external_push(v: Vector3, seconds: float, by_player: int = 0, weapon_id: StringName = &"", land_damage: float = 0.0) -> void:
-	if puppet or not is_active() or state == State.LIFTED:
+	if puppet or not is_active() or state == State.LIFTED or state == State.HELD:
 		return
 	if state in [State.EMERGE, State.TO_WINDOW, State.WAIT_WINDOW, State.TEAR, State.CLIMB, State.CLIMB_LINK]:
 		return   # still on its way in: a push here would strand it (window-bound states need their window; T-109)
@@ -1965,6 +2010,9 @@ func external_push(v: Vector3, seconds: float, by_player: int = 0, weapon_id: St
 	_push_weapon = weapon_id
 	_push_land_dmg = 0.0 if boss else maxf(0.0, land_damage)
 	_push_wall_hit = false
+	_push_age = 0.0
+	_push_kind = &"explosive"
+	_throw_knocks = 0
 	_grab_t = 0.0
 	if window != null:
 		window.release(self)
@@ -1979,14 +2027,22 @@ func is_pushed() -> bool:
 
 func _update_push(delta: float) -> void:
 	_push_t -= delta
+	# T-355 (melee.json fling_fix, the lead's call 13): the take-off and the landing ran on the STATE clock, so a fling
+	# on a zombie that had chased for over 0.25 s never left the ground and landed (its damage dealt in place) on the
+	# first tick. The push's own clock fixes it; false = the old behaviour (a body-shield throw always runs fixed).
+	var age: float = _push_age if (fling_fixed() or _push_weapon == &"shield_throw") else _state_t
+	_push_age += delta
 	velocity.x = _push_v.x
 	velocity.z = _push_v.z
-	if _push_v.y != 0.0 and _state_t < 0.05:
+	if _push_v.y != 0.0 and age < 0.05:
 		velocity.y = _push_v.y
 	else:
 		velocity.y -= GameState.g_zombie() * delta
 	_push_v.y = 0.0
 	move_and_slide()
+	_rest_from = Vector3.INF
+	if _throw_knocks > 0:
+		_throw_knock_tick()
 	if _push_land_dmg > 0.0 and not _push_wall_hit:
 		for i: int in get_slide_collision_count():
 			var c: KinematicCollision3D = get_slide_collision(i)
@@ -2001,19 +2057,22 @@ func _update_push(delta: float) -> void:
 			Economy.award(_push_by, int((GLData.table("economy") as Dictionary).get("returned_kill", 100)))
 		take_damage(hp + 1.0, &"torso", _push_weapon, _push_by, &"world")
 		return
-	if _push_t <= 0.0 or (is_on_floor() and _state_t > 0.25 and _push_land_dmg > 0.0) or _push_wall_hit:
+	if _push_t <= 0.0 or (is_on_floor() and age > 0.25 and _push_land_dmg > 0.0) or _push_wall_hit:
 		_end_push()
 
 
 func _end_push() -> void:
+	if _push_weapon == &"shield_throw" and state != State.DEAD:
+		collision_mask |= LAYER_ZBODY   # (T-355: the throw flew through the pack)
 	var dmg: float = _push_land_dmg * (1.5 if _push_wall_hit else 1.0)
 	_push_t = 0.0
 	_push_v = Vector3.ZERO
 	_push_land_dmg = 0.0
 	velocity = Vector3.ZERO
 	_agent.avoidance_enabled = true
+	_throw_knocks = 0
 	if dmg > 0.0:
-		if take_damage(dmg, &"torso", _push_weapon, _push_by, &"explosive", true):
+		if take_damage(dmg, &"torso", _push_weapon, _push_by, _push_kind, true):
 			return
 		if state == State.CHASE or state == State.ATTACK or state == State.STAGGER:
 			_react_clip = ""
@@ -2026,7 +2085,7 @@ func _end_push() -> void:
 ## wave_damage round the impact). Bosses are never lifted (the caller staggers them instead).
 func lift(height: float, seconds: float, by_player: int, weapon_id: StringName, drop_damage: float, slam_damage: float,
 		wave_radius: float = 0.0, wave_damage: float = 0.0) -> void:
-	if puppet or not is_active() or state == State.DEAD or self is Foreman or self is Screamer or self is HomageBoss:
+	if puppet or not is_active() or state == State.DEAD or state == State.HELD or self is Foreman or self is Screamer or self is HomageBoss:
 		return
 	_push_t = 0.0
 	_push_v = Vector3.ZERO
@@ -2105,6 +2164,443 @@ func slam() -> void:
 	if killed:
 		return
 	_knockdown()
+
+
+# ---------------------------------------------------------------- shove, ledges, the body shield (UPDATE 25 §6, T-355)
+
+## melee.json fling_fix: every outside push on its own clock (true, the lead's call 13) or the old flings' state clock.
+static func fling_fixed() -> bool:
+	return bool(GLData.table("melee").get("fling_fix", true))
+
+
+## The shove / kick (and the dive's knock, cause &"dive"): pushed `dist` m along the flat `dir` on its own clock (an
+## ease-out over shove.push_seconds: the distance lands on the data value at any step rate) and staggered
+## `stagger_s` (the recorded knockback, or the stagger clip), after `damage` of its own kind (&"shove": no Scrip per
+## hit, never a knife kill). The flags decide: immune = nothing (a dull thud), resisted = resisted_dist_mult of the
+## push and a flinch, no stagger. A push out through an authored shove gap (mapNN.json shove_ledges) goes over the
+## rail; a drop of ledge.kill_drop_m below where it was pushed kills it for the pusher. On a puppet the press goes to
+## the host (which recomputes it from its own copy of the pusher) with a predicted flinch. True when it was reached.
+func shove(by: Player, dir: Vector3, dist: float, stagger_s: float, damage: float, cause: StringName = &"shove") -> bool:
+	if not is_active():
+		return false
+	var S: Dictionary = CloseQuarters.shove_cfg()
+	if puppet:
+		if not Net.applying and Net.session != null:
+			Net.session.send_zombie_effect(self, &"dive" if cause == &"dive" else &"shove", atan2(-dir.x, -dir.z), 0.0)
+			_play_flinch(&"torso", "")
+		return true
+	var flag: String = CloseQuarters.shove_flag(self)
+	if flag == CloseQuarters.IMMUNE:
+		AudioDirector.play_3d(str(S.get("sound_immune", "boss_hit_iron")), global_position + Vector3.UP * float(S.get("fx_h_m", 1.2)), float(S.get("sound_immune_db", -4.0)))
+		return false
+	var resisted: bool = flag == CloseQuarters.RESISTED
+	if resisted:
+		dist *= float(S.get("resisted_dist_mult", 0.35))
+	var pid: int = by.player_id if by != null else 0
+	if damage > 0.0 and take_damage(damage, &"torso", &"shove", pid, &"shove"):
+		return true
+	if not is_active():
+		return true
+	dir.y = 0.0
+	dir = dir.normalized() if dir.length_squared() > CQ_EPS else -global_basis.z
+	var L: Dictionary = CloseQuarters.ledge_cfg()
+	var ledge: Dictionary = CloseQuarters.ledge_crossing(CloseQuarters.ledges_for(GameState.map_id), global_position, dir,
+		dist + float(L.get("reach_pad_m", 0.6)))
+	dist = maxf(dist, _ledge_mark(pid, ledge, dir))
+	if window != null:
+		window.release(self)
+		window = null
+	_grab_t = 0.0
+	_push_t = 0.0
+	_agent.avoidance_enabled = false
+	_safe_vel = Vector3.ZERO
+	_sp_dir = dir
+	_sp_dist = dist
+	_sp_t = 0.0
+	_sp_total = maxf(CQ_MIN_S, float(S.get("push_seconds", 0.25)))
+	var clip: String = ""
+	if resisted or is_crawler:
+		_play_flinch(&"torso", "")
+	else:
+		_react_clip = _cq_clip(S)
+		_react_len = maxf(CQ_MIN_S, stagger_s)
+		_enter(State.STAGGER)
+		_play_cq_clip(S)
+		clip = _react_clip
+	AudioDirector.play_3d(str(S.get("sound_hit", "shove_hit")), global_position + Vector3.UP * float(S.get("fx_h_m", 1.2)), float(S.get("sound_hit_db", -2.0)))
+	if Net.replicating():
+		Net.session.zombie_event(self, &"fx", [&"shove", dir, stagger_s, clip])
+	return true
+
+
+## The clip a section of melee.json names (`clip`, a recorded take) when the recorded clips are on and loaded, else
+## its fallback (`clip_fallback`, a key of anim.json clips.react).
+func _cq_clip(sec: Dictionary) -> String:
+	var c: String = str(sec.get("clip", ""))
+	if c != "" and ZombieClips.mocap_enabled() and ZombieClips.has_clip(c):
+		return c
+	return str((_anim["clips"]["react"] as Dictionary).get(str(sec.get("clip_fallback", "stagger")), _anim["clips"]["react"]["stagger"]))
+
+
+## Plays the section's clip in the React state: a recorded take at clip_time_scale (its first seconds play at their
+## own speed; the state timer cuts it), the procedural fallback stretched to the state's length.
+func _play_cq_clip(sec: Dictionary) -> void:
+	if not has_rig():
+		return
+	var c: String = _cq_clip(sec)
+	if c.begins_with("mco_"):
+		_tree_play("React", c, float(sec.get("clip_time_scale", 1.0)))
+	elif state == State.HELD:
+		_tree_play("React", c, float(sec.get("fallback_time_scale", 0.35)))
+
+
+static func _ease_out(k: float) -> float:
+	var u: float = clampf(k, 0.0, 1.0)
+	return 1.0 - (1.0 - u) * (1.0 - u)
+
+
+## One tick of the shove's push: the share of the distance the ease-out gives this tick (exact at any rate on the flat).
+func _update_shove_push(delta: float) -> void:
+	var t0: float = _sp_t
+	_sp_t = minf(_sp_t + delta, _sp_total)
+	var step: Vector3 = _sp_dir * _sp_dist * (_ease_out(_sp_t / _sp_total) - _ease_out(t0 / _sp_total))
+	var dt: float = maxf(get_physics_process_delta_time(), CQ_EPS)   # (move_and_slide integrates over the physics step)
+	velocity.x = step.x / dt
+	velocity.z = step.z / dt
+	_apply_gravity(delta)
+	move_and_slide()
+	_rest_from = Vector3.INF   # (T-281: the first halted tick after it slides for real)
+	if _sp_t >= _sp_total:
+		_sp_total = 0.0
+		if is_on_floor():
+			velocity.x = 0.0
+			velocity.z = 0.0
+		if not puppet:
+			_agent.avoidance_enabled = true
+
+
+## The ledge mark for a push from here along `dir` by `by_pid`: the height it started at and the window; through an
+## authored gap (`ledge` not empty) the gap's rails are opened for this body and the push is made long enough to
+## carry it clear of the rail. Returns the push distance the gap needs (0 = none).
+func _ledge_mark(by_pid: int, ledge: Dictionary, dir: Vector3) -> float:
+	var L: Dictionary = CloseQuarters.ledge_cfg()
+	_ledge_clear()
+	_ledge_by = by_pid
+	_ledge_y0 = global_position.y
+	_ledge_t = float(L.get("window_s", 2.0))
+	if ledge.is_empty():
+		return 0.0
+	_ledge_open = true
+	if is_inside_tree():
+		_ledge_rails = CloseQuarters.ledge_rails(get_tree().current_scene, ledge)
+		if _ledge_rails.size() < (ledge.get("rails", []) as Array).size():
+			_ledge_rails = CloseQuarters.ledge_rails(get_tree().root, ledge)   # (a tool or a test scene: the whole tree)
+	for b: PhysicsBody3D in _ledge_rails:
+		add_collision_exception_with(b)
+	var a: Vector2 = CloseQuarters._v2(ledge.get("a", [0, 0]))
+	var bb: Vector2 = CloseQuarters._v2(ledge.get("b", [0, 0]))
+	var here: Vector2 = Vector2(global_position.x, global_position.z)
+	var hit: Variant = Geometry2D.segment_intersects_segment(here, here + Vector2(dir.x, dir.z).normalized() * float(L.get("probe_m", 50.0)), a, bb)
+	var to_rail: float = here.distance_to(hit as Vector2) if hit != null else 0.0
+	return to_rail + float(L.get("clear_m", 1.0))
+
+
+func _ledge_clear() -> void:
+	for b: PhysicsBody3D in _ledge_rails:
+		if is_instance_valid(b):
+			remove_collision_exception_with(b)
+	_ledge_rails.clear()
+	_ledge_open = false
+	_ledge_t = 0.0
+
+
+## The ledge rule, each tick while the mark lasts. True when the drop killed it (the tick ends there).
+func _ledge_tick(delta: float) -> bool:
+	_ledge_t -= delta
+	if state == State.DEAD or state == State.INACTIVE or state == State.HELD:
+		_ledge_clear()
+		return false
+	var L: Dictionary = CloseQuarters.ledge_cfg()
+	if global_position.y < _ledge_y0 - float(L.get("kill_drop_m", 2.5)) or global_position.y < kill_plane_y:
+		var by: int = _ledge_by
+		var fall_v: Vector3 = velocity
+		_ledge_t = 0.0
+		_ledge_open = false   # (the rails stay open for the falling body until it is reused)
+		if bool(L.get("pays_returned_kill", false)) and by > 0:
+			Economy.award(by, int((GLData.table("economy") as Dictionary).get("returned_kill", 100)))
+		if take_damage(hp + 1.0, &"torso", &"shove", by, &"fall"):
+			_fall_after_death(fall_v)
+			return true
+		return false
+	if _ledge_t <= 0.0 and not (_ledge_open and not is_on_floor()):
+		_ledge_clear()
+	elif _ledge_open and is_on_floor() and _sp_total <= 0.0 and global_position.y > _ledge_y0 - float(L.get("stand_band_m", 0.5)) 			and _ledge_t < float(L.get("window_s", 2.0)) - float(L.get("settle_s", 0.5)):
+		_ledge_clear()   # stopped short on its own floor: the rail closes again
+	return false
+
+
+## A body killed by a drop (host and puppets): it goes on falling the way it went (T-268's ladder fall, generalised)
+## and, with ledge.ragdoll_at_once, its ragdoll starts at once with that velocity (through _ragdoll_slot, T-283).
+func _fall_after_death(v: Vector3) -> void:
+	velocity = Vector3(v.x, minf(v.y, 0.0), v.z)
+	collision_mask = LAYER_WORLD
+	_ladder_fall = true
+	_fall_ragdoll = bool(CloseQuarters.ledge_cfg().get("ragdoll_at_once", true))
+	_fall_launch = velocity
+
+
+## A thrown shield's flight: the zombies it passes within throw.knock_radius_m are knocked down (up to knock_max).
+func _throw_knock_tick() -> void:
+	if director == null or not director.has_method(&"active_zombies"):
+		return
+	var r: float = float((BodyShield.cfg().get("throw", {}) as Dictionary).get("knock_radius_m", 1.3))
+	for o: Variant in director.call(&"active_zombies"):
+		var z: Zombie = o as Zombie
+		if z == null or z == self or _throw_hit.has(z.get_instance_id()):
+			continue
+		if z.global_position.distance_to(global_position) <= r:
+			_throw_hit[z.get_instance_id()] = true
+			if z.knock_down(global_position):
+				_throw_knocks -= 1
+				if _throw_knocks <= 0:
+					return
+
+
+## Knocked off its feet from `from` (the body shield's throw): the knockdown and get-up clips, front or back by
+## where it came from. Only a standing body that may be knocked down at all (can_crawl kinds, not immune to a shove).
+func knock_down(from: Vector3) -> bool:
+	if puppet or not is_active() or is_crawler or not bool(_cfg.get("can_crawl", true)):
+		return false
+	if not (state in [State.CHASE, State.ATTACK, State.STAGGER]) or CloseQuarters.shove_flag(self) == CloseQuarters.IMMUNE:
+		return false
+	var to_from: Vector3 = from - global_position
+	_down_front = (-global_basis.z).dot(to_from) <= 0.0   # hit from behind: onto its front
+	if Net.replicating():
+		Net.session.zombie_event(self, &"fx", [&"knockdown", _down_front])
+	_sp_total = 0.0
+	_enter(State.KNOCKDOWN)
+	return true
+
+
+## The body shield's grab (authority only; the caller checked the reach and the cooldown): a staggered ordinary risen
+## goes into `by`'s arm (BodyShield.can_shield is the respect rule). Its own health shield_hp x the holder's
+## shield_health_mult perk stat (Ironhide Stout, T-356; 1.0 until then).
+func grab(by: Player) -> bool:
+	if puppet or by == null or not is_active() or state != State.STAGGER or not BodyShield.can_shield(self):
+		return false
+	var C: Dictionary = BodyShield.cfg()
+	AudioDirector.play_3d(str(C.get("sound_grab", "grab_cloth")), global_position + Vector3.UP * float(CloseQuarters.shove_cfg().get("fx_h_m", 1.2)), float(C.get("sound_grab_db", -2.0)))   # T-354
+	if window != null:
+		window.release(self)
+		window = null
+	_sp_total = 0.0
+	_push_t = 0.0
+	_ledge_clear()
+	_grab_t = 0.0
+	_agent.avoidance_enabled = false
+	_safe_vel = Vector3.ZERO
+	velocity = Vector3.ZERO
+	_held_by = by
+	_held_max = maxf(1.0, float(C.get("shield_hp", 150.0)) * float(PerkManager.stat(by.player_id, "shield_health_mult", 1.0)))
+	_held_hp = _held_max
+	_held_t = 0.0
+	_held_k = 1.0
+	add_collision_exception_with(by)
+	by.add_collision_exception_with(self)
+	_react_clip = ""
+	_enter(State.HELD)
+	_place_held(by)
+	BodyShield.note_grab(by, self)
+	if by.is_local and not by.is_bot:
+		CloseQuarters.begin_hold_local(by, self)
+	if Net.replicating():
+		Net.session.zombie_event(self, &"fx", [&"held", by.player_id])
+	return true
+
+
+## Dresses an active body again in `variant`'s kit (activate's own steps; tools and the gym's shield dummy). Call it in
+## the frame the body was raised, before the spawn event goes out, so every peer sees the same kit.
+func redress(variant: String) -> void:
+	if puppet or not is_active():
+		return
+	_reset_presentation()
+	_set_crawl_pose(is_crawler)
+	_apply_variant(variant)
+	_apply_kind()
+	_apply_marke()
+
+
+## The holder (0 = none); the spawn event carries it so a late joiner's puppet has someone to follow.
+func held_by_pid() -> int:
+	return _held_by.player_id if _held_by != null and is_instance_valid(_held_by) and state == State.HELD else 0
+
+
+func holder() -> Player:
+	return _held_by if state == State.HELD else null
+
+
+## The shield's health left, 0..1 (the authority's own; a puppet's from the host).
+func shield_frac() -> float:
+	if puppet:
+		return _held_k
+	return clampf(_held_hp / maxf(1.0, _held_max), 0.0, 1.0)
+
+
+## Where a body held by `h` stands: hold_offset in the holder's yaw frame (left of centre, ahead), pulled in when the
+## world is between the holder and that point so it is never pushed into a wall.
+func _hold_point(h: Player) -> Vector3:
+	var C: Dictionary = BodyShield.cfg()
+	var o: Array = C["hold_offset"] as Array
+	var off: Vector3 = Vector3(float(o[0]), float(o[1]), float(o[2]))
+	var hb: Basis = Basis(Vector3.UP, h.global_rotation.y)
+	var at: Vector3 = h.global_position + hb * off
+	if h.is_inside_tree():
+		var lift: Vector3 = Vector3.UP * float(C.get("wall_probe_h_m", 1.0))
+		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(h.global_position + lift, at + lift + (hb * Vector3.FORWARD) * float(C.get("wall_probe_pad_m", 0.3)), LAYER_WORLD | LAYER_DOOR, [h.get_rid(), get_rid()])
+		var hit: Dictionary = h.get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			var room: float = Vector2((hit["position"] as Vector3).x - h.global_position.x, (hit["position"] as Vector3).z - h.global_position.z).length() - float(C.get("wall_probe_pad_m", 0.3))
+			off.z = -clampf(room, absf(float(C.get("hold_offset_min_z", -0.45))), absf(off.z))
+			at = h.global_position + hb * off
+	return at
+
+
+func _place_held(h: Player) -> void:
+	global_position = _hold_point(h)
+	rotation.y = h.global_rotation.y   # facing away from the holder
+	velocity = Vector3.ZERO
+	_rest_from = Vector3.INF
+
+
+func _update_held(delta: float) -> void:
+	var h: Player = _held_by
+	if h == null or not is_instance_valid(h) or not h.is_alive() or h.away or h.spectating or h.is_bot or h.carry != null:
+		release(&"drop")
+		return
+	_held_t += delta
+	if _held_t >= float(BodyShield.cfg().get("max_hold_s", 12.0)) or is_burning() or is_crawler:
+		release(&"drop")
+		return
+	_place_held(h)
+	if h.is_local:
+		CloseQuarters.state_of(h).shield_k = shield_frac()
+
+
+## A zombie's swing from the front arc lands on the shield (BodyShield.intercept): its own health, a flinch, blood
+## by the Gore setting; at 0 it breaks.
+func shield_hit(amount: float, from: Vector3) -> void:
+	if state != State.HELD:
+		return
+	_held_hp -= amount
+	_play_flinch(&"torso", "")
+	var fx_h: float = float(CloseQuarters.shove_cfg().get("fx_h_m", 1.2))
+	if ZombieGore.blood_allowed():
+		Effects.blood(global_position + Vector3.UP * fx_h, (from - global_position).normalized())
+	AudioDirector.play_3d("impact_flesh", global_position + Vector3.UP * fx_h, float(BodyShield.cfg().get("sound_hit_db", -2.0)))
+	if Net.replicating():
+		Net.session.zombie_event(self, &"fx", [&"shield_hit", from])
+	if _held_hp <= 0.0:
+		release(&"break")
+
+
+## The hold ends (authority). `how`: &"throw" (thrown with `throw_v`: it knocks down the dead it passes, land damage
+## of its own kind, the ledge rule for the thrower), &"break" (its health gone: it dies in the arm, no pay),
+## &"behind" (the holder was hit from behind) and &"drop" (holder downed, away, mantling, out of time): it staggers.
+func release(how: StringName, throw_v: Vector3 = Vector3.ZERO) -> void:
+	if state != State.HELD or puppet:
+		return
+	var C: Dictionary = BodyShield.cfg()
+	var h: Player = _held_by
+	var pid: int = h.player_id if h != null and is_instance_valid(h) else 0
+	_held_cleanup(true)
+	if Net.replicating():
+		Net.session.zombie_event(self, &"fx", [&"released", how, throw_v])
+	match how:
+		&"throw":
+			var T: Dictionary = C.get("throw", {}) as Dictionary
+			_react_clip = ""
+			_react_len = float(T.get("seconds", 0.5)) + float(T.get("stagger_after_s", 0.6))
+			_enter(State.STAGGER)
+			var flat: Vector3 = Vector3(throw_v.x, 0.0, throw_v.z)
+			var ledge: Dictionary = CloseQuarters.ledge_crossing(CloseQuarters.ledges_for(GameState.map_id), global_position,
+				flat, flat.length() * float(T.get("seconds", 0.5)) + float(CloseQuarters.ledge_cfg().get("reach_pad_m", 0.6)))
+			_ledge_mark(pid, ledge, flat)
+			external_push(throw_v, float(T.get("seconds", 0.5)), pid, &"shield_throw", float(T.get("land_damage", 120.0)))
+			_push_kind = &"shove"
+			_throw_knocks = int(T.get("knock_max", 4))
+			collision_mask &= ~LAYER_ZBODY   # it bowls through the pack (knocking them down), not stopped by the first
+			_throw_hit.clear()
+		&"break":
+			AudioDirector.play_3d(str(C.get("sound_break", "shield_break")), global_position + Vector3.UP * float(CloseQuarters.shove_cfg().get("fx_h_m", 1.2)), float(C.get("sound_break_db", -2.0)))   # T-354
+			if ZombieGore.blood_allowed():
+				Effects.blood(global_position + Vector3.UP * float(CloseQuarters.shove_cfg().get("fx_h_m", 1.2)), Vector3.UP)
+			if str(C.get("on_break", "die")) == "die":
+				take_damage(hp + 1.0, &"torso", &"shield_break", 0, &"world")
+			else:
+				_react_clip = ""
+				_enter(State.STAGGER)
+		_:
+			_react_clip = ""
+			_react_len = float(C.get("drop_stagger_s", 0.6))
+			_enter(State.STAGGER)
+
+
+## Lets go of the holder: collision exceptions, the authority's record and hit hook, the holder's own machine (offline
+## / the host's own player here; a client hears it from the released event).
+func _held_cleanup(_notify: bool) -> void:
+	var h: Player = _held_by
+	_held_by = null
+	if h != null and is_instance_valid(h):
+		remove_collision_exception_with(h)
+		h.remove_collision_exception_with(self)
+		if not puppet:
+			BodyShield.note_release(h)
+		if h.is_local and not h.is_bot:
+			CloseQuarters.end_hold_local(h)
+	if not puppet:
+		_agent.avoidance_enabled = true
+	_rest_from = Vector3.INF
+
+
+## A puppet: the host says `pid` holds it.
+func _puppet_held(pid: int) -> void:
+	if Net.session == null:
+		return
+	var h: Player = Net.session.players.get(pid) as Player
+	if h == null:
+		return
+	_held_by = h
+	_held_k = 1.0
+	add_collision_exception_with(h)
+	h.add_collision_exception_with(self)
+	if state != State.HELD:
+		_enter(State.HELD)
+	if h.is_local and not h.is_bot:
+		CloseQuarters.begin_hold_local(h, self)
+
+
+## Pool reuse (activate / deactivate / a puppet's spawn): nothing of a shove, a ledge, a hold or a fall carries over.
+func _cq_reset() -> void:
+	if _held_by != null:
+		_held_cleanup(true)
+	_held_by = null
+	_held_hp = 0.0
+	_held_max = 0.0
+	_held_t = 0.0
+	_held_k = 1.0
+	_sp_t = 0.0
+	_sp_total = 0.0
+	_sp_dir = Vector3.ZERO
+	_sp_dist = 0.0
+	_ledge_clear()
+	_ledge_by = 0
+	_push_age = 0.0
+	_push_kind = &"explosive"
+	_throw_knocks = 0
+	_throw_hit.clear()
+	_fall_ragdoll = false
+	_fall_launch = Vector3.ZERO
+	hold_still = false
 
 
 func _halt(delta: float) -> void:
@@ -2402,7 +2898,7 @@ func take_damage(amount: float, limb: StringName, weapon_id: StringName, by_play
 		_die(limb, weapon_id, by_player, kind)
 		BotProf.add(&"z.die", pt)
 		return true
-	if by_player > 0 and kind != &"fire":
+	if by_player > 0 and kind != &"fire" and kind != &"shove" and kind != &"fall":   # T-355: a shove pays no Scrip per hit (call 14)
 		Economy.award(by_player, int(GLData.table("economy")["hit_nonlethal"]))
 	if kind != &"fire":
 		_play_flinch(limb, side)
@@ -2535,6 +3031,9 @@ func become_crawler() -> void:
 
 
 func _die(limb: StringName, weapon_id: StringName, by_player: int, kind: StringName) -> void:
+	if _held_by != null:
+		_held_cleanup(true)   # T-355: killed in the arm (teammates' bullets, the break): the holder's hand is free
+	_sp_total = 0.0
 	if window != null:
 		window.release(self)
 		window = null
@@ -2687,6 +3186,8 @@ func _begin_ragdoll() -> void:
 	var launch: Vector3 = Vector3.ZERO
 	if _death_explosive:
 		launch = _away_from_target() * float(_anim["ragdoll"].get("explosive_launch", 5.0)) + Vector3.UP * 3.0
+	if _fall_ragdoll:
+		launch = _fall_launch   # T-355: off a ledge, the body goes on falling the way it went
 	var pt: int = BotProf.t()
 	_ragdoll = ZombieRagdoll.start(_skel, launch, _death_velocity)
 	BotProf.add(&"z.ragdoll.start", pt)
@@ -4393,6 +4894,7 @@ func puppet_activate(enemy: StringName, tier_v: StringName, variant: String, hp_
 	_fire_off()
 	armor_torso_mult = float(_cfg.get("armor_mult", 1.0))
 	target = local_p
+	_cq_reset()   # T-355
 	_reset_presentation()
 	_set_crawl_pose(false)
 	_apply_variant(variant)
@@ -4463,7 +4965,12 @@ func _puppet_tick(delta: float) -> void:
 	if Net.session != null and interp.sample(Net.session.render_time_ms()):
 		_puppet_apply_sample(delta)
 		var zf: int = (interp.flags >> 8) & 0xFF
-		hp = max_hp * float((interp.aux >> 8) & 0xFF) / 255.0
+		if (zf & NetMatch.ZF_HELD) != 0:
+			_held_k = float((interp.aux >> 8) & 0xFF) / 255.0   # T-355: while held the byte is the shield's health
+			if _held_by != null and is_instance_valid(_held_by) and _held_by.is_local:
+				CloseQuarters.state_of(_held_by).shield_k = _held_k
+		else:
+			hp = max_hp * float((interp.aux >> 8) & 0xFF) / 255.0
 		is_last = (zf & NetMatch.ZF_LAST) != 0
 		if (zf & NetMatch.ZF_BURN) != 0:
 			_burn_t = maxf(_burn_t, 0.4)   # T-320: the host says it burns: the flames show here too
@@ -4472,6 +4979,8 @@ func _puppet_tick(delta: float) -> void:
 			become_crawler()
 			Net.applying = false
 		_puppet_enter(interp.flags & 0xFF, interp.aux & 0xFF)
+	if state == State.HELD and _held_by != null and is_instance_valid(_held_by):
+		_place_held(_held_by)   # T-355: every peer holds it at its own copy of the holder (the holder's: their real body, no lag)
 	_puppet_visual_tick(delta)
 	_update_audio(delta)
 	_update_senses(delta)
@@ -4546,8 +5055,12 @@ func puppet_die(_limb: StringName, kind: StringName, death_kind: int, side: floa
 	_death_side = side
 	_death_explosive = kind == &"explosive"
 	_death_clip = str(_anim["clips"]["death_crawler"]) if (is_crawler or death_kind >= deaths.size()) else str(deaths[clampi(death_kind, 0, deaths.size() - 1)])
+	if _held_by != null:
+		_held_cleanup(true)   # T-355
 	_mark_death_sink()
 	_start_death()
+	if kind == &"fall":
+		_fall_after_death(Vector3(velocity.x, -float(CloseQuarters.ledge_cfg().get("puppet_fall_mps", 6.0)), velocity.z))   # T-355: off a ledge
 	if pop:
 		_pop_head()
 
@@ -4582,3 +5095,26 @@ func puppet_fx(what: StringName, args: Array) -> void:
 		&"knockdown":
 			if args.size() >= 1:
 				_down_front = bool(args[0])
+		&"shove":   # T-355: [dir, stagger_s, clip]: the host's shove, the same clip and length
+			if args.size() >= 3 and state != State.DEAD and not is_crawler and str(args[2]) != "":
+				_react_clip = str(args[2])
+				_react_len = float(args[1])
+				_enter(State.STAGGER)
+				_play_cq_clip(CloseQuarters.shove_cfg())
+			elif args.size() >= 1:
+				_play_flinch(&"torso", "")
+			AudioDirector.play_3d(str(CloseQuarters.shove_cfg().get("sound_hit", "shove_hit")), global_position + Vector3.UP * 1.2, -2.0)
+		&"held":   # [pid]: held by that player (a late joiner gets it from the spawn event)
+			if args.size() >= 1:
+				_puppet_held(int(args[0]))
+				AudioDirector.play_3d(str(BodyShield.cfg().get("sound_grab", "grab_cloth")), global_position + Vector3.UP * 1.2, float(BodyShield.cfg().get("sound_grab_db", -2.0)))   # T-354
+		&"released":   # [how, velocity]
+			if args.size() >= 1 and StringName(args[0]) == &"break":
+				AudioDirector.play_3d(str(BodyShield.cfg().get("sound_break", "shield_break")), global_position + Vector3.UP * 1.2, float(BodyShield.cfg().get("sound_break_db", -2.0)))   # T-354
+			if _held_by != null:
+				_held_cleanup(true)
+		&"shield_hit":   # [from]
+			_play_flinch(&"torso", "")
+			if ZombieGore.blood_allowed() and args.size() >= 1:
+				Effects.blood(global_position + Vector3.UP * 1.2, ((args[0] as Vector3) - global_position).normalized())
+			AudioDirector.play_3d("impact_flesh", global_position + Vector3.UP * 1.2, -2.0)

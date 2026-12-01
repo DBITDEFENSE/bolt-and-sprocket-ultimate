@@ -102,6 +102,7 @@ func _ready() -> void:
 	var bg: StyleBoxFlat = StyleBoxFlat.new()
 	bg.bg_color = Color(0, 0, 0, 0.55)
 	_bar.add_theme_stylebox_override("background", bg)
+	_bar.visible = false   # only the bleed-out of an online / squad match shows it (_update_center); a solo match never does
 	root.add_child(_bar)
 	_toast = CardToast.new()
 	_toast.font = _font
@@ -530,8 +531,12 @@ class Scoreboard extends Control:
 		var col_medals: float = col_revs + 92.0
 		var col_ping: float = col_medals + 84.0
 		var col_caps: float = col_ping + 96.0
-		var w: float = col_caps + 230.0
 		var cap_r: float = 15.0
+		var most_caps: int = 0
+		for r1: Dictionary in rows:
+			most_caps = maxi(most_caps, (r1["caps"] as Array).size())
+		# the TONICS area holds six caps (230 px); a row with more widens the ledger by their pitch (T-350 review)
+		var w: float = col_caps + 230.0 + float(maxi(0, most_caps - 6)) * (cap_r * 2.0 + 5.0)
 		var h: float = 96.0 + 8.0
 		for r0: Dictionary in rows:
 			h += row_h(r0)
@@ -639,7 +644,7 @@ class CardToast extends Control:
 		var vp: Vector2 = get_viewport_rect().size
 		var sz: Vector2 = Vector2(PlayerCard.size_px(PlayerCard.Size.SMALL))
 		var a: float = clampf(_t / 0.3, 0.0, 1.0) * clampf((SHOW_S - _t) / 0.15 + 0.2, 0.0, 1.0)
-		var pos: Vector2 = Vector2(roundf((vp.x - sz.x) * 0.5), roundf(vp.y * 0.16))
+		var pos: Vector2 = Vector2(roundf((vp.x - sz.x) * 0.5), maxf(roundf(vp.y * 0.16), WeaponBar.layout_bottom + PAD + 34.0))   # T-356: under the weapon bar
 		var tex: Texture2D = PlayerCard.for_pid(pid, PlayerCard.Size.SMALL, Time.get_ticks_msec() / 1000.0)
 		draw_rect(Rect2(pos - Vector2(PAD, PAD + 26), sz + Vector2(PAD * 2, PAD * 2 + 26)), Color(0.05, 0.04, 0.03, 0.78 * a))
 		draw_texture_rect(tex, Rect2(pos, sz), false, Color(1, 1, 1, a))

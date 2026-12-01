@@ -664,6 +664,9 @@
     "occlusion_cutoff_hz": 1100.0,
     "occlusion_db": -5.0
   },
+  "player_nonsticky": [
+    "QC"
+  ],
   "player_category_priority": {
     "_doc": "Squad categories above tier 1 (CHATTER): they skip the chatter gap and queue behind a story line instead of being dropped. Jakub's story lines (VO_SCRIPT section 16) are tier 2 too.",
     "DOWN": 2,

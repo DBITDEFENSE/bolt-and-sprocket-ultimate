@@ -1,0 +1,340 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+[soak] feel preset: heavy (--feel=<name> picks one)
+[soak] scenario bots3, 3 run(s), seed 1, max round 12, speed 1.00x, skill veteran, map map00, player kit baseline, local AI off
+[landscape] forest: 558 mesh pines, 3621 impostor cards
+[landscape] undergrowth: 272 bushes, 128 rocks
+[landscape] built in 693 ms (1154 static meshes batched)
+[LookMaterials] map00_crossroads: 658 materials, 306 fixed, 184 exempt, 155 skipped, 147.5 ms
+[jakub] caged (round 0)
+[PerkLayout] seed 4218769653: blastproof_bock@behind_stable (GROUNDS), hawkeye_brandy@taproom_nook (TAPROOM), ironhide_stout@dynamo (MASCHINENRAUM), ledger_lager@bay (CELLAR), magpie_mead@lager (LAGERKELLER), marathon_malt@yard_east (YARD), overclock_cordial@hayloft (STABLE), packmule_porter@old_vault_north (OLD_CELLAR), rocket_man@launch_bunker (STELLUNG), second_wind@vault_south (CELLAR), skyhook_sekt@guest_hall (UPSTAIRS), trigger_tonic@guest_room (UPSTAIRS), twin_barrel@stable (STABLE)
+[ShadowProxies] map00_crossroads: { "batches": 777, "proxies": 196, "kept": 5 }
+[DetailRange] map00_crossroads: 58 cut-offs x2.25 (gfx_lod high)
+[PropShadows] map00_crossroads: { "meshes": 240, "surfaces": 1115 }
+[OcclusionWalls] map00_crossroads: wanted false, { "occluders": 0, "triangles": 0 }
+[LightRange] map00_crossroads: 0 lamps fade with distance (gfx_lod high)
+[vo_rooms] dry -> room_wood (map map00_crossroads, zone TAPROOM)
+ERROR: NavigationServer navigation map query failed because it was made before first map synchronization.
+	NavigationServer 'map_changed' signal can be used to receive update notifications.
+	NavigationServer 'map_get_iteration_id()' can be used to check if a map has finished its newest iteration.
+   at: get_closest_point (modules/navigation_3d/nav_map_3d.cpp:197)
+   GDScript backtrace (most recent call first):
+       [0] snap (res://gravelight/bots/bot_brain.gd:1521)
+       [1] stand_point (res://gravelight/bots/bot_brain.gd:1556)
+       [2] preview (res://gravelight/bots/bot_ee.gd:624)
+       [3] try_brain (res://gravelight/bots/bot_ee_hub.gd:202)
+       [4] pick_for (res://gravelight/bots/bot_ee_hub.gd:977)
+       [5] _full_partner (res://gravelight/bots/bot_ee_hub.gd:565)
+       [6] _process (res://gravelight/bots/bot_ee_hub.gd:370)
+[bounds] map00_crossroads: kill -10.7, ceiling 23.1, rect [P: (-187.8, -54.5), S: (335.55, 153.2)], longest fall 3.7 s
+[soak] run 1/3 live: map map00_crossroads, 3 bots ["Dutch", "Deacon", "Wren"], route (no human: spectator)
+[ee] Wren: start map00_radio/s1_notes (collect, full)
+[ee] Wren: can't reach NoteB
+[ee] Wren: can't reach NoteC
+[ee] Deacon: start map00_radio/s1_notes (collect, full)
+[ee] Deacon: opened upstairs door for the radio notes
+[ee] Wren: can't reach NoteC
+[ee] Deacon: can't reach NoteC
+[ee] Wren: opened stable door for the radio notes
+[ee] Deacon: done map00_radio/s1_notes
+[survivors] brandt died (hiding)
+[ee] Wren: done map00_radio/s1_notes
+[survivors] wiesner died (hiding)
+[survivors] kroll died (hiding)
+[survivors] brandt rose
+[survivors] wiesner rose
+[survivors] kroll rose
+[ee] Dutch: start map00_radio/s2_tune (interact_sequence, full)
+[ee] Dutch: paused (threat)
+[ee] Dutch: resumed
+[ee] Dutch: paused (round_end)
+[ee] Dutch: resumed
+[ee] Dutch: done map00_radio/s2_tune
+[ee] Dutch: shopping before the next step (4118 Scrip: buy the BAR wall gun (1800 Scrip))
+[ee] Deacon: shopping before the next step (3404 Scrip: open the old cellar door (1250 Scrip))
+[ee] Wren: shopping before the next step (3201 Scrip: open the old cellar door (1250 Scrip))
+[powerups] round 5 milestone: tonic_bottle, resupply
+[powerups] tonic bottle -> P2: { "kind": "tier", "perk": &"magpie_mead", "tier": 2 }
+[powerups] tonic bottle -> P3: { "kind": "tier", "perk": &"twin_barrel", "tier": 2 }
+[powerups] tonic bottle -> P4: { "kind": "tier", "perk": &"packmule_porter", "tier": 2 }
+[jakub] breakout (round 5)
+[jakub] burst (round 5)
+[jakub] kill (round 5)
+[jakub] waiting (round 5)
+[ee] Deacon: shopping before the next step (4498 Scrip: fit the BAR with Assault Sling at the Armorer's Bench (900 Scrip))
+[ee] Dutch: shopping before the next step (4438 Scrip: fit the BAR with Tracer Belt at the Armorer's Bench (1000 Scrip))
+[ee] Wren: shopping before the next step (5933 Scrip: feed the MG42 to the Crucible (5000 Scrip))
+[squads] round 8: Home Army partisans (3) in from (2.0, 0.0, 68.5), staying 67 s
+[ee] Deacon: shopping before the next step (6396 Scrip: feed the BAR to the Crucible (5000 Scrip))
+[ee] Dutch: shopping before the next step (4132 Scrip: fit the Browning M1919 with Radium Night Sights at the Armorer's Bench (600 Scrip))
+[ee] Wren: shopping before the next step (8407 Scrip: feed the Bone Saw to the Crucible (7500 Scrip))
+[ee] Dutch: shopping before the next step (4738 Scrip: fit the Browning M1919 with Tracer Belt at the Armorer's Bench (1000 Scrip))
+[cousins] bots alone on: the cousins scale down (t=0.0)
+[cousins] the Cousins Round begins on round 10 (first, 3 players' scaling, horde 18)
+[cousins] hammer arrives at (1.8, 4.3, 7.8) (t=1.5, hp 7500, bots alone; round alive 3, queued 18)
+[cousins] alix arrives at (5.9, 0.3, 5.5) (t=2.9, hp 9375, bots alone; round alive 5, queued 16)
+[cousins] hammer died (t=3.2); 1 dead (round alive 5, queued 16)
+[cousins] alix died (t=10.8); 2 dead (round alive 8, queued 10)
+[ee] Deacon: shopping before the next step (8398 Scrip: feed the Ironmonger to the Crucible (7500 Scrip))
+[cousins] reach arrives at (14.2, 3.8, 29.0) (t=30.0, hp 6250, bots alone; round alive 5, queued 0)
+[cousins] reach died (t=37.9); 3 dead (round alive 3, queued 0)
+[cousins] cleared at t=37.9: rewards granted
+[cousins] round over (CLEARED)
+[ee] Wren: shopping before the next step (10279 Scrip: brew Ironhide Stout II (3500 Scrip))
+[ee] Wren: shopping before the next step (11621 Scrip: feed the Bone Saw II to the Crucible (10000 Scrip))
+[ee] Deacon: shopping before the next step (8446 Scrip: brew Ironhide Stout II (3500 Scrip))
+[ee] Dutch: shopping before the next step (5214 Scrip: pull the Requisition Crate (950 Scrip))
+[soak]   P1 Scrip earned by round end: { 1: 500, 2: 500, 3: 500, 4: 980, 5: 1220, 6: 1220, 7: 1220, 8: 1220, 9: 1700, 10: 5540, 11: 6020, 12: 6020 } (total 6020)
+[soak]   team Scrip earned by round end: { 1: 2200, 2: 5020, 3: 8679, 4: 20661, 5: 27169, 6: 31273, 7: 41359, 8: 54091, 9: 67813, 10: 91291, 11: 96733, 12: 116149 } (total 116233, 8941.0 per round)
+[soak]   P1 bonus Scrip by kind: { "citation": 0 }
+[soak]   EE r1 51s map00_radio/s1_notes done
+[soak]   EE r2 181s map00_radio/s2_tune done
+[soak] EGG map00_radio: COMPLETE at 17.0 game min (last step done: s2_tune)
+[ai_metrics] SUMMARY bots3 run=20261201_012839_bots3_r1_s1 end=reached round 13 round=13 time=17.0min | bot kills 454 (heads 284) | bot downs 0 (0.00/round), human downs 0 | revives 0/0 judged (0%; fair 0%, 0 excused; ttr 0.0s, attempts 0 ok 0, bled 0, pending 0) | stuck 0 (2.5s) teleports 0 lost 0s | blocking 0 events, 0 sustained (0.0s) | scrip spent 98100 wasted 0, kar98k>r10 0 | empty-mag 7 (2.7s) | pistol with a loaded gun 3s | commands 0
+[soak] run 1: reached round 13 at round 13 after 17.0 game min (413 s real) -> C:/Users/Devin/PROJECTS/bolt-and-sprocket-ultimate/.wt/u25-data/logs/ai_runs/20261201_012839_bots3_r1_s1.csv
+[soak]   extra: { "power_round": 3, "earned_r3": 500, "earned_r5": 1220, "earned_r8": 1220, "team_scrip_earned": 116233, "scrip_per_round": 8941.0, "p1_scrip_earned": 6020, "p1_scrip_per_round": 463.1, "all_downs": 0, "all_downs_per_round": 0.0, "team_earned_by_round": "{ 1: 2200; 2: 5020; 3: 8679; 4: 20661; 5: 27169; 6: 31273; 7: 41359; 8: 54091; 9: 67813; 10: 91291; 11: 96733; 12: 116149 }", "bonus_by_kind": "{ \"citation\": 0 }", "ee_mode": "full", "ee_tasks": 3, "ee_steps_by_bots": 2, "ee_inputs_by_bots": 3, "ee_egg_failures": 0, "ee_egg_failures_on_bot_steps": 0, "ee_notes": 3, "ee_tune_locks": 3, "ee_handoff_s": -1.0, "ee_complete": true, "egg_main": "map00_radio", "egg_complete": true, "egg_minutes": 17.0, "egg_last_step": "s2_tune", "wall_s": 413.0, "frame_ms": 6.69, "speed": 1.0, "brain_ms_per_bot_frame": 0.538, "brain_ms_per_think": 1.258, "loco_us_tick_body": "209/128,215/128,202/125" }
+[soak]   Dutch (P2, veteran): kills 130 shots 1163 hp 275 scrip 1720 m1919_up repair role anchor teleports 0 doors 2 upgrades 1 revives 0 grenades 7 tolls 0 flanks 0 high ground 0 perks ironhide_stout,second_wind,hawkeye_brandy,trigger_tonic,twin_barrel,marathon_malt,packmule_porter,blastproof_bock,overclock_cordial,skyhook_sekt,magpie_mead,ledger_lager,rocket_man
+[soak]     hits 694 of 1163 shots; misses hit first: { "GroundsFence13": 1, "@StaticBody3D@1201": 18, "@StaticBody3D@1168": 4, "TapN_1": 4, "Hearth": 1, "TapN_1b": 1, "@StaticBody3D@3047": 1, "TapN_0": 3, "@StaticBody3D@1036": 2, "@StaticBody3D@269": 1, "StairS_end": 4, "HullRoof": 3, "TapS_end": 5, "TapS_0": 8, "@StaticBody3D@500": 1, "@StaticBody3D@1424": 2, "@StaticBody3D@67": 1, "HallE_end": 1, "BackShelf": 12, "@StaticBody3D@1176": 1, "TapE_1": 3, "@StaticBody3D@431": 1, "@StaticBody3D@497": 2, "TapN_0t": 1 }
+[soak]     bonus perk hawkeye_brandy (announced true)
+[soak]   Deacon (P3, veteran): kills 151 shots 1002 hp 330 scrip 5752 bar_up repair role medic teleports 0 doors 2 upgrades 2 revives 0 grenades 4 tolls 0 flanks 0 high ground 0 perks ironhide_stout,second_wind,blastproof_bock,trigger_tonic,twin_barrel,marathon_malt,hawkeye_brandy,packmule_porter,overclock_cordial,skyhook_sekt,magpie_mead,ledger_lager,rocket_man
+[soak]     hits 512 of 1002 shots; misses hit first: { "Ground": 1, "GroundsFence13": 2, "@StaticBody3D@1036": 1, "Hearth": 5, "TapN_1": 9, "@StaticBody3D@265": 1, "StairNu_end": 4, "StairN_end": 3, "@StaticBody3D@4097": 6, "StairS_end": 4, "TapS_0": 18, "@StaticBody3D@500": 2, "TapN_2": 1, "TapE_end": 1, "@StaticBody3D@2339": 2, "HullRoof": 1, "@StaticBody3D@1168": 1, "@StaticBody3D@1201": 2, "BackShelf": 1, "TapN_0": 2, "StbS_end": 2, "TapW_1": 6, "C47Col_wing_p_out": 1, "TapE_0b": 1 }
+[soak]     bonus perk blastproof_bock (announced true)
+[soak]   Wren (P4, veteran): kills 173 shots 888 hp 275 scrip 6511 mg42_up buy role runner teleports 0 doors 2 upgrades 3 revives 0 grenades 3 tolls 0 flanks 0 high ground 2 perks ironhide_stout,second_wind,rocket_man,trigger_tonic,twin_barrel,marathon_malt,hawkeye_brandy,packmule_porter,blastproof_bock,overclock_cordial,skyhook_sekt,magpie_mead,ledger_lager
+[soak]     hits 390 of 888 shots; misses hit first: { "GroundsFence13": 1, "TapW_1t": 1, "@StaticBody3D@4097": 1, "@StaticBody3D@2339": 1, "TapE_end": 2, "TapE_1t": 1, "TapN_1": 2, "@StaticBody3D@1201": 6, "@StaticBody3D@1168": 2, "TapN_0": 11, "TapS_0": 5, "PassE_end": 4, "C47Col_tail_end": 1, "C47Col_stab_p": 5, "TapE_0t": 1, "TapS_end": 2, "@StaticBody3D@3047": 1, "HallE_end": 8, "HullRoof": 1, "@StaticBody3D@2090": 2, "C47Col_tail": 1, "@StaticBody3D@1409": 1, "GroundsFence14": 1, "@StaticBody3D@500": 1 }
+[soak]     bonus perk rocket_man (announced false)
+[soak]   squad: order follow, revives by bots 0, choke reports 0, brain 0.538 ms/bot/frame (think 1.258 ms)
+[soak]   ee: mode full, tasks started 3, failed 0, steps finished by bots 2, inputs 3, egg failures 0 (0 on a bot's step)
+[soak]     EE known: frequencies; 0 object(s) found
+[soak]     Dutch: no egg task (done 1, stopped 0)
+[soak]     Deacon: no egg task (done 1, stopped 0)
+[soak]     Wren: no egg task (done 1, stopped 0)
+[soak]   marks: orders 0 (done 0, ended 0)
+[landscape] forest: 558 mesh pines, 3621 impostor cards
+[landscape] undergrowth: 272 bushes, 128 rocks
+[landscape] built in 512 ms (1154 static meshes batched)
+[LookMaterials] map00_crossroads: 666 materials, 197 fixed, 184 exempt, 163 skipped, 40.9 ms
+[jakub] caged (round 13)
+[PerkLayout] seed 3728458543: blastproof_bock@vault_south (CELLAR), hawkeye_brandy@yard_west (YARD), ironhide_stout@carters_road (GROUNDS), ledger_lager@hayloft (STABLE), magpie_mead@dynamo (MASCHINENRAUM), marathon_malt@old_vault_north (OLD_CELLAR), overclock_cordial@stable (STABLE), packmule_porter@lager (LAGERKELLER), rocket_man@launch_bunker (STELLUNG), second_wind@old_vault_south (OLD_CELLAR), skyhook_sekt@guest_hall (UPSTAIRS), trigger_tonic@guest_room (UPSTAIRS), twin_barrel@vault_east (CELLAR)
+[ShadowProxies] map00_crossroads: { "batches": 777, "proxies": 196, "kept": 5 }
+[DetailRange] map00_crossroads: 58 cut-offs x2.25 (gfx_lod high)
+[PropShadows] map00_crossroads: { "meshes": 240, "surfaces": 1115 }
+[OcclusionWalls] map00_crossroads: wanted false, { "occluders": 0, "triangles": 0 }
+[LightRange] map00_crossroads: 0 lamps fade with distance (gfx_lod high)
+[bounds] map00_crossroads: kill -10.7, ceiling 23.1, rect [P: (-187.8, -54.5), S: (335.55, 153.2)], longest fall 3.7 s
+[soak] run 2/3 live: map map00_crossroads, 3 bots ["Dutch", "Deacon", "Wren"], route (no human: spectator)
+[ee] Deacon: start map00_radio/s1_notes (collect, full)
+[ee] Wren: start map00_radio/s1_notes (collect, full)
+[ee] Wren: can't reach NoteB
+[ee] Wren: can't reach NoteC
+[ee] Deacon: can't reach NoteB
+[ee] Deacon: can't reach NoteC
+[ee] Wren: can't reach NoteB
+[ee] Wren: can't reach NoteC
+[ee] Deacon: can't reach NoteB
+[ee] Deacon: can't reach NoteC
+[ee] Deacon: paused (round_end)
+[ee] Wren: paused (round_end)
+[ee] Deacon: resumed
+[ee] Wren: resumed
+[ee] Wren: paused (round_end)
+[ee] Deacon: paused (round_end)
+[ee] Wren: resumed
+[ee] Deacon: resumed
+[ee] Deacon: can't reach NoteB
+[ee] Deacon: can't reach NoteC
+[ee] Deacon: done map00_radio/s1_notes
+[ee] Dutch: start map00_radio/s1_notes (collect, full)
+[ee] Dutch: paused (round_end)
+[ee] Wren: opened upstairs door for the radio notes
+[ee] Wren: can't reach NoteC
+[ee] Wren: stopped map00_radio/s1_notes: not_found
+[ee] Dutch: resumed
+[ee] Dutch: can't reach NoteC
+[ee] Dutch: opened stable door for the radio notes
+[ee] Dutch: done map00_radio/s1_notes
+[survivors] brandt died (hiding)
+[survivors] wiesner died (hiding)
+[survivors] kroll died (hiding)
+[survivors] brandt rose
+[survivors] wiesner rose
+[survivors] kroll rose
+[ee] Dutch: start map00_radio/s2_tune (interact_sequence, full)
+[ee] Dutch: paused (threat)
+[ee] Dutch: resumed
+[ee] Dutch: paused (round_end)
+[ee] Dutch: resumed
+[ee] Dutch: done map00_radio/s2_tune
+[ee] Dutch: shopping before the next step (3010 Scrip: open the old cellar door (1250 Scrip))
+[ee] Wren: shopping before the next step (3262 Scrip: open the old cellar door (1250 Scrip))
+[powerups] round 5 milestone: tonic_bottle, resupply
+[powerups] tonic bottle -> P2: { "kind": "tier", "perk": &"twin_barrel", "tier": 2 }
+[powerups] tonic bottle -> P3: { "kind": "tier", "perk": &"blastproof_bock", "tier": 2 }
+[powerups] tonic bottle -> P4: { "kind": "tier", "perk": &"skyhook_sekt", "tier": 2 }
+[ee] Deacon: shopping before the next step (3873 Scrip: buy the BAR wall gun (1800 Scrip))
+[jakub] breakout (round 5)
+[jakub] burst (round 5)
+[jakub] kill (round 5)
+[jakub] waiting (round 5)
+[squads] round 6: Soviet scout patrol (6) in from (64.5, 0.0, 46.0), staying 121 s
+[ee] Wren: shopping before the next step (4130 Scrip: fit the BAR with Radium Night Sights at the Armorer's Bench (600 Scrip))
+[ee] Deacon: shopping before the next step (4809 Scrip: fit the BAR with Radium Night Sights at the Armorer's Bench (600 Scrip))
+[ee] Dutch: shopping before the next step (5488 Scrip: fit the BAR with 40-Round Magazine at the Armorer's Bench (1750 Scrip))
+[ee] Wren: shopping before the next step (6918 Scrip: feed the BAR to the Crucible (5000 Scrip))
+[ee] Deacon: shopping before the next step (5031 Scrip: brew Second Wind Schnapps II (2500 Scrip))
+[ee] Wren: shopping before the next step (7906 Scrip: brew Second Wind Schnapps II (2500 Scrip))
+[ee] Deacon: shopping before the next step (7099 Scrip: feed the MG42 to the Crucible (5000 Scrip))
+[ee] Dutch: shopping before the next step (5152 Scrip: fit the BAR with 40-Round Magazine at the Armorer's Bench (1750 Scrip))
+[ee] Wren: shopping before the next step (8730 Scrip: feed the Ironmonger to the Crucible (7500 Scrip))
+[cousins] bots alone on: the cousins scale down (t=0.0)
+[cousins] the Cousins Round begins on round 10 (first, 3 players' scaling, horde 18)
+[cousins] hammer arrives at (1.8, 4.3, 7.8) (t=1.5, hp 7500, bots alone; round alive 3, queued 18)
+[cousins] alix arrives at (5.9, 0.3, 5.5) (t=14.5, hp 9375, bots alone; round alive 8, queued 7)
+[cousins] hammer died (t=15.4); 1 dead (round alive 8, queued 7)
+[cousins] reach arrives at (14.2, 3.8, 29.0) (t=30.0, hp 6250, bots alone; round alive 6, queued 0)
+[cousins] alix died (t=34.7); 2 dead (round alive 3, queued 0)
+[cousins] the dark hunt: reach puts the lamps out again (t=39.5, 41 out)
+[cousins] reach died (t=51.0); 3 dead (round alive 1, queued 0)
+[cousins] cleared at t=51.0: rewards granted
+[cousins] round over (CLEARED)
+[ee] Deacon: shopping before the next step (5693 Scrip: feed the MG42 to the Crucible (5000 Scrip))
+[ee] Dutch: shopping before the next step (4614 Scrip: fit the BAR with Assault Sling at the Armorer's Bench (900 Scrip))
+[ee] Wren: shopping before the next step (9006 Scrip: brew Ledger Lager II (4000 Scrip))
+[ee] Dutch: shopping before the next step (6232 Scrip: feed the BAR to the Crucible (5000 Scrip))
+[soak]   P1 Scrip earned by round end: { 1: 500, 2: 500, 3: 500, 4: 500, 5: 500, 6: 500, 7: 1220, 8: 1220, 9: 1220, 10: 5300, 11: 5540, 12: 5540 } (total 5540)
+[soak]   team Scrip earned by round end: { 1: 2048, 2: 5211, 3: 9473, 4: 15829, 5: 20135, 6: 26483, 7: 37075, 8: 49537, 9: 61965, 10: 83637, 11: 89337, 12: 108783 } (total 109095, 8391.9 per round)
+[soak]   P1 bonus Scrip by kind: {  }
+[soak]   EE r2 100s map00_radio/s1_notes done
+[soak]   EE r3 238s map00_radio/s2_tune done
+[soak] EGG map00_radio: COMPLETE at 17.1 game min (last step done: s2_tune)
+[ai_metrics] SUMMARY bots3 run=20261201_012839_bots3_r2_s2 end=reached round 13 round=13 time=17.1min | bot kills 444 (heads 271) | bot downs 0 (0.00/round), human downs 0 | revives 0/0 judged (0%; fair 0%, 0 excused; ttr 0.0s, attempts 0 ok 0, bled 0, pending 0) | stuck 1 (1.5s) teleports 0 lost 0s | blocking 0 events, 0 sustained (0.0s) | scrip spent 94350 wasted 1800, kar98k>r10 0 | empty-mag 25 (21.2s) | pistol with a loaded gun 0s | commands 0
+[soak] run 2: reached round 13 at round 13 after 17.1 game min (366 s real) -> C:/Users/Devin/PROJECTS/bolt-and-sprocket-ultimate/.wt/u25-data/logs/ai_runs/20261201_012839_bots3_r2_s2.csv
+[soak]   extra: { "power_round": 3, "earned_r3": 500, "earned_r5": 500, "earned_r8": 1220, "team_scrip_earned": 109095, "scrip_per_round": 8391.9, "p1_scrip_earned": 5540, "p1_scrip_per_round": 426.2, "all_downs": 0, "all_downs_per_round": 0.0, "team_earned_by_round": "{ 1: 2048; 2: 5211; 3: 9473; 4: 15829; 5: 20135; 6: 26483; 7: 37075; 8: 49537; 9: 61965; 10: 83637; 11: 89337; 12: 108783 }", "bonus_by_kind": "{  }", "ee_mode": "full", "ee_tasks": 4, "ee_steps_by_bots": 2, "ee_inputs_by_bots": 3, "ee_egg_failures": 0, "ee_egg_failures_on_bot_steps": 0, "ee_notes": 3, "ee_tune_locks": 3, "ee_handoff_s": -1.0, "ee_complete": true, "egg_main": "map00_radio", "egg_complete": true, "egg_minutes": 17.1, "egg_last_step": "s2_tune", "wall_s": 365.9, "frame_ms": 5.91, "speed": 1.0, "brain_ms_per_bot_frame": 0.488, "brain_ms_per_think": 1.192, "loco_us_tick_body": "194/118,191/116,194/117" }
+[soak]   Dutch (P2, veteran): kills 147 shots 999 hp 275 scrip 3206 bar_up repair role anchor teleports 0 doors 1 upgrades 1 revives 0 grenades 11 tolls 0 flanks 0 high ground 0 perks ironhide_stout,second_wind,ledger_lager,trigger_tonic,twin_barrel,marathon_malt,hawkeye_brandy,packmule_porter,blastproof_bock,overclock_cordial,skyhook_sekt,magpie_mead,rocket_man
+[soak]     hits 577 of 999 shots; misses hit first: { "@StaticBody3D@1201": 22, "TapN_2": 4, "C47Col_tail": 1, "StairNu_end": 5, "BackShelf": 4, "TapN_0": 10, "GroundAfField": 1, "AfHangar2N": 1, "@StaticBody3D@1168": 11, "@StaticBody3D@17397": 2, "PassE_end": 12, "GroundsFence13": 7, "TapN_1b": 3, "TapE_end": 3, "TapE_1": 1, "SlabA2": 1, "Table": 1, "StairN_end": 2, "StbN_2": 1, "PassW_end": 4, "TapN_1": 1, "Hearth": 1, "@StaticBody3D@500": 2, "GroundE": 1 }
+[soak]     bonus perk ledger_lager (announced true)
+[soak]   Deacon (P3, veteran): kills 133 shots 1045 hp 275 scrip 2511 mg42_up repair role medic teleports 0 doors 2 upgrades 2 revives 0 grenades 4 tolls 0 flanks 0 high ground 0 perks ironhide_stout,second_wind,magpie_mead,trigger_tonic,twin_barrel,marathon_malt,hawkeye_brandy,packmule_porter,blastproof_bock,overclock_cordial,skyhook_sekt,ledger_lager,rocket_man
+[soak]     hits 557 of 1045 shots; misses hit first: { "@StaticBody3D@1201": 3, "@StaticBody3D@1168": 2, "@StaticBody3D@1036": 4, "Hearth": 1, "@StaticBody3D@265": 1, "UpN_1": 1, "UpHall_0": 2, "StairS_end": 8, "TapS_0": 7, "AttFloorW": 3, "StairRailPanel": 1, "StairW_end": 2, "TapN_0": 1, "RoadCart": 1, "HullTail": 1, "HullRoof": 1, "TapE_0": 1, "Nacelle": 2, "TapE_end": 4, "TapS_end": 2, "PassE_end": 7, "StairE_0": 2, "CellarLanding": 1, "@StaticBody3D@21": 1 }
+[soak]     bonus perk magpie_mead (announced false)
+[soak]   Wren (P4, veteran): kills 164 shots 769 hp 275 scrip 5358 bar_up repair role runner teleports 0 doors 3 upgrades 2 revives 0 grenades 5 tolls 0 flanks 0 high ground 20 perks ironhide_stout,second_wind,marathon_malt,trigger_tonic,twin_barrel,hawkeye_brandy,packmule_porter,blastproof_bock,overclock_cordial,skyhook_sekt,magpie_mead,ledger_lager,rocket_man
+[soak]     hits 404 of 769 shots; misses hit first: { "TapN_1": 7, "@StaticBody3D@1413": 1, "TapN_0": 10, "TapW_1": 4, "@StaticBody3D@17397": 2, "TapN_0t": 1, "@StaticBody3D@1036": 3, "@StaticBody3D@1201": 12, "@StaticBody3D@1168": 5, "StairE_0": 2, "StairS_end": 9, "Nacelle": 1, "GroundsFence13": 1, "TapE_end": 3, "TapS_end": 1, "TapS_0": 8, "TapS_0t": 1, "PassE_end": 3, "TapE_1": 1, "@StaticBody3D@497": 1, "BarSide": 1, "GroundsFence11": 1, "TapN_0b": 1, "AttFloorW": 1 }
+[soak]     bonus perk marathon_malt (announced true)
+[soak]   squad: order follow, revives by bots 0, choke reports 0, brain 0.488 ms/bot/frame (think 1.192 ms)
+[soak]   ee: mode full, tasks started 4, failed 1, steps finished by bots 2, inputs 3, egg failures 0 (0 on a bot's step)
+[soak]     EE known: frequencies; 0 object(s) found
+[soak]     Dutch: no egg task (done 2, stopped 0)
+[soak]     Deacon: no egg task (done 1, stopped 0)
+[soak]     Wren: no egg task (done 0, stopped 1)
+[soak]   marks: orders 0 (done 0, ended 0)
+[landscape] forest: 558 mesh pines, 3621 impostor cards
+[landscape] undergrowth: 272 bushes, 128 rocks
+[landscape] built in 466 ms (1154 static meshes batched)
+[LookMaterials] map00_crossroads: 666 materials, 196 fixed, 184 exempt, 163 skipped, 37.7 ms
+[jakub] caged (round 13)
+[PerkLayout] seed 2141127320: blastproof_bock@vault_east (CELLAR), hawkeye_brandy@attic (UPSTAIRS), ironhide_stout@old_vault_north (OLD_CELLAR), ledger_lager@hayloft (STABLE), magpie_mead@stable (STABLE), marathon_malt@dynamo (MASCHINENRAUM), overclock_cordial@bay (CELLAR), packmule_porter@behind_stable (GROUNDS), rocket_man@launch_bunker (STELLUNG), second_wind@guest_hall (UPSTAIRS), skyhook_sekt@old_vault_south (OLD_CELLAR), trigger_tonic@yard_east (YARD), twin_barrel@yard_west (YARD)
+[ShadowProxies] map00_crossroads: { "batches": 777, "proxies": 196, "kept": 5 }
+[DetailRange] map00_crossroads: 58 cut-offs x2.25 (gfx_lod high)
+[PropShadows] map00_crossroads: { "meshes": 240, "surfaces": 1115 }
+[OcclusionWalls] map00_crossroads: wanted false, { "occluders": 0, "triangles": 0 }
+[LightRange] map00_crossroads: 0 lamps fade with distance (gfx_lod high)
+[bounds] map00_crossroads: kill -10.7, ceiling 23.1, rect [P: (-187.8, -54.5), S: (335.55, 153.2)], longest fall 3.7 s
+[soak] run 3/3 live: map map00_crossroads, 3 bots ["Dutch", "Deacon", "Wren"], route (no human: spectator)
+[ee] Deacon: start map00_radio/s1_notes (collect, full)
+[ee] Wren: start map00_radio/s1_notes (collect, full)
+[ee] Wren: can't reach NoteB
+[ee] Wren: can't reach NoteC
+[ee] Deacon: can't reach NoteB
+[ee] Deacon: can't reach NoteC
+[ee] Wren: can't reach NoteB
+[ee] Wren: can't reach NoteC
+[ee] Deacon: opened upstairs door for the radio notes
+[ee] Deacon: can't reach NoteC
+[ee] Deacon: paused (threat)
+[ee] Deacon: resumed
+[ee] Wren: can't reach NoteC
+[ee] Wren: stopped map00_radio/s1_notes: not_found
+[ee] Deacon: paused (round_end)
+[ee] Deacon: resumed
+[ee] Dutch: start map00_radio/s1_notes (collect, full)
+[ee] Dutch: opened stable door for the radio notes
+[ee] Deacon: done map00_radio/s1_notes
+[ee] Dutch: done map00_radio/s1_notes
+[survivors] brandt died (hiding)
+[survivors] brandt rose
+[survivors] kroll died (hiding)
+[ee] Dutch: start map00_radio/s2_tune (interact_sequence, full)
+[ee] Dutch: paused (round_end)
+[survivors] kroll rose
+[survivors] wiesner died (hiding)
+[ee] Dutch: resumed
+[survivors] wiesner rose
+[ee] Dutch: paused (round_end)
+[ee] Dutch: resumed
+[ee] Dutch: done map00_radio/s2_tune
+[powerups] round 5 milestone: tonic_bottle, resupply
+[powerups] tonic bottle -> P2: { "kind": "tier", "perk": &"second_wind", "tier": 2 }
+[powerups] tonic bottle -> P3: { "kind": "tier", "perk": &"packmule_porter", "tier": 2 }
+[powerups] tonic bottle -> P4: { "kind": "tier", "perk": &"skyhook_sekt", "tier": 2 }
+[ee] Deacon: shopping before the next step (4170 Scrip: buy the BAR wall gun (1800 Scrip))
+[jakub] breakout (round 5)
+[jakub] burst (round 5)
+[jakub] kill (round 5)
+[jakub] waiting (round 5)
+[ee] Wren: shopping before the next step (4231 Scrip: buy the BAR wall gun (1800 Scrip))
+[ee] Dutch: shopping before the next step (3893 Scrip: fit the BAR with Radium Night Sights at the Armorer's Bench (600 Scrip))
+[ee] Deacon: shopping before the next step (5692 Scrip: feed the Bren Mk II to the Crucible (5000 Scrip))
+[ee] Wren: shopping before the next step (6055 Scrip: fit the BAR with 40-Round Magazine at the Armorer's Bench (1750 Scrip))
+[ee] Dutch: shopping before the next step (6569 Scrip: feed the BAR to the Crucible (5000 Scrip))
+[ee] Wren: shopping before the next step (5177 Scrip: fit the BAR with Flash Hider at the Armorer's Bench (1000 Scrip))
+[ee] Deacon: shopping before the next step (8118 Scrip: feed the Last Orders to the Crucible (7500 Scrip))
+[ee] Wren: shopping before the next step (6373 Scrip: feed the BAR to the Crucible (5000 Scrip))
+[cousins] bots alone on: the cousins scale down (t=0.0)
+[cousins] the Cousins Round begins on round 10 (first, 3 players' scaling, horde 18)
+[cousins] hammer arrives at (1.8, 4.3, 7.8) (t=1.5, hp 7500, bots alone; round alive 3, queued 18)
+[cousins] alix arrives at (5.9, 0.3, 5.5) (t=9.7, hp 9375, bots alone; round alive 9, queued 11)
+[cousins] hammer died (t=10.2); 1 dead (round alive 9, queued 11)
+[cousins] alix died (t=14.1); 2 dead (round alive 9, queued 8)
+[cousins] reach arrives at (14.2, 3.8, 29.0) (t=30.0, hp 6250, bots alone; round alive 2, queued 0)
+[cousins] reach died (t=38.7); 3 dead (round alive 1, queued 0)
+[cousins] cleared at t=38.7: rewards granted
+[cousins] round over (CLEARED)
+[ee] Dutch: shopping before the next step (11007 Scrip: brew Ledger Lager II (4000 Scrip))
+[ee] Wren: shopping before the next step (5805 Scrip: feed the Ashlight to the Crucible (5000 Scrip))
+[ee] Deacon: shopping before the next step (8294 Scrip: brew Ironhide Stout II (3500 Scrip))
+[ee] Dutch: shopping before the next step (7687 Scrip: brew Ironhide Stout II (3500 Scrip))
+[soak]   P1 Scrip earned by round end: { 1: 500, 2: 500, 3: 500, 4: 900, 5: 900, 6: 900, 7: 1380, 8: 1380, 9: 1620, 10: 5460, 11: 5700, 12: 5700 } (total 5700)
+[soak]   team Scrip earned by round end: { 1: 1765, 2: 4825, 3: 9410, 4: 16584, 5: 20344, 6: 31102, 7: 42502, 8: 49996, 9: 61606, 10: 81244, 11: 94426, 12: 100396 } (total 100972, 7767.1 per round)
+[soak]   P1 bonus Scrip by kind: {  }
+[soak]   EE r1 55s map00_radio/s1_notes done
+[soak]   EE r3 186s map00_radio/s2_tune done
+[soak] EGG map00_radio: COMPLETE at 16.9 game min (last step done: s2_tune)
+[ai_metrics] SUMMARY bots3 run=20261201_012839_bots3_r3_s3 end=reached round 13 round=13 time=16.9min | bot kills 455 (heads 233) | bot downs 0 (0.00/round), human downs 0 | revives 0/0 judged (0%; fair 0%, 0 excused; ttr 0.0s, attempts 0 ok 0, bled 0, pending 0) | stuck 5 (5.1s) teleports 0 lost 0s | blocking 0 events, 0 sustained (0.0s) | scrip spent 82200 wasted 0, kar98k>r10 0 | empty-mag 6 (6.3s) | pistol with a loaded gun 0s | commands 0
+[soak] run 3: reached round 13 at round 13 after 16.9 game min (359 s real) -> C:/Users/Devin/PROJECTS/bolt-and-sprocket-ultimate/.wt/u25-data/logs/ai_runs/20261201_012839_bots3_r3_s3.csv
+[soak]   extra: { "power_round": 3, "earned_r3": 500, "earned_r5": 900, "earned_r8": 1380, "team_scrip_earned": 100972, "scrip_per_round": 7767.1, "p1_scrip_earned": 5700, "p1_scrip_per_round": 438.5, "all_downs": 0, "all_downs_per_round": 0.0, "team_earned_by_round": "{ 1: 1765; 2: 4825; 3: 9410; 4: 16584; 5: 20344; 6: 31102; 7: 42502; 8: 49996; 9: 61606; 10: 81244; 11: 94426; 12: 100396 }", "bonus_by_kind": "{  }", "ee_mode": "full", "ee_tasks": 4, "ee_steps_by_bots": 2, "ee_inputs_by_bots": 3, "ee_egg_failures": 0, "ee_egg_failures_on_bot_steps": 0, "ee_notes": 3, "ee_tune_locks": 3, "ee_handoff_s": -1.0, "ee_complete": true, "egg_main": "map00_radio", "egg_complete": true, "egg_minutes": 16.9, "egg_last_step": "s2_tune", "wall_s": 358.6, "frame_ms": 5.88, "speed": 1.0, "brain_ms_per_bot_frame": 0.484, "brain_ms_per_think": 1.149, "loco_us_tick_body": "185/119,197/122,187/117" }
+[soak]   Dutch (P2, veteran): kills 160 shots 893 hp 275 scrip 2467 bar_up repair role anchor teleports 0 doors 2 upgrades 2 revives 0 grenades 4 tolls 0 flanks 0 high ground 0 perks ironhide_stout,second_wind,marathon_malt,trigger_tonic,twin_barrel,hawkeye_brandy,packmule_porter,blastproof_bock,overclock_cordial,skyhook_sekt,magpie_mead,ledger_lager,rocket_man
+[soak]     hits 545 of 893 shots; misses hit first: { "GroundsFence13": 3, "GroundE": 2, "@StaticBody3D@1168": 3, "TapN_1": 2, "Hearth": 1, "PassE_end": 3, "StbN_end": 1, "@StaticBody3D@1201": 3, "HallE_end": 6, "TapE_end": 3, "@StaticBody3D@497": 1, "TapN_1b": 4, "Ground": 1, "TapE_1": 8, "TapE_0b": 1, "HallN_end": 1, "TapE_0": 1, "StairNu_end": 1, "StairN_end": 1, "StairS_end": 13, "StairE_0": 1, "CellarFloor": 1, "TapE_0t": 1, "@StaticBody3D@67": 1 }
+[soak]     bonus perk marathon_malt (announced true)
+[soak]   Deacon (P3, veteran): kills 143 shots 826 hp 330 scrip 8610 bren_up repair role medic teleports 0 doors 2 upgrades 2 revives 0 grenades 3 tolls 0 flanks 0 high ground 0 perks ironhide_stout,second_wind,hawkeye_brandy,trigger_tonic,twin_barrel,marathon_malt,packmule_porter,blastproof_bock,overclock_cordial,skyhook_sekt,magpie_mead,ledger_lager,rocket_man
+[soak]     hits 479 of 826 shots; misses hit first: { "TapN_2t": 1, "TapW_1": 7, "StairS_end": 4, "StairE_0": 2, "Wing": 1, "@StaticBody3D@1201": 4, "StbN_end": 2, "StbN_2t": 2, "StbS_3b": 2, "TapS_end": 7, "TapN_0": 7, "PassE_end": 2, "StairRailPanelHead": 1, "@StaticBody3D@1168": 2, "TapS_0": 7, "GroundE": 1, "@StaticBody3D@67": 1, "Ground": 2, "StbS_end": 1, "GroundsFence12": 4, "TapN_0b": 1, "TapN_1": 10, "PassW_end": 1, "HallRoof": 1 }
+[soak]     bonus perk hawkeye_brandy (announced true)
+[soak]   Wren (P4, veteran): kills 152 shots 567 hp 330 scrip 3865 ashlight_up repair role runner teleports 0 doors 2 upgrades 2 revives 0 grenades 1 tolls 0 flanks 0 high ground 8 perks ironhide_stout,second_wind,magpie_mead,trigger_tonic,twin_barrel,marathon_malt,hawkeye_brandy,packmule_porter,blastproof_bock,overclock_cordial,skyhook_sekt,ledger_lager,rocket_man
+[soak]     hits 176 of 567 shots; misses hit first: { "GroundsFence13": 2, "TapE_0": 1, "@StaticBody3D@1201": 8, "Chimney": 4, "TapN_1": 6, "Hearth": 1, "TapW_1": 1, "TapS_0": 4, "StbS_3b": 3, "StbS_end": 1, "@StaticBody3D@1168": 3, "StairS_end": 1, "GreatDoorsBlock": 4, "HallE_end": 5, "@StaticBody3D@29650": 2, "TapS_end": 1, "OCE_0b": 1, "OCE_0": 1, "TapE_1": 1, "TapE_end": 2, "HallRoof": 1, "@StaticBody3D@261": 1, "TapE_0t": 1, "StairE_0": 1 }
+[soak]     bonus perk magpie_mead (announced false)
+[soak]   squad: order follow, revives by bots 0, choke reports 0, brain 0.484 ms/bot/frame (think 1.149 ms)
+[soak]   ee: mode full, tasks started 4, failed 1, steps finished by bots 2, inputs 3, egg failures 0 (0 on a bot's step)
+[soak]     EE known: frequencies; 0 object(s) found
+[soak]     Dutch: no egg task (done 2, stopped 0)
+[soak]     Deacon: no egg task (done 1, stopped 0)
+[soak]     Wren: no egg task (done 0, stopped 1)
+[soak]   marks: orders 0 (done 0, ended 0)
+[soak] table -> C:/Users/Devin/PROJECTS/bolt-and-sprocket-ultimate/.wt/u25-data/logs/ai_runs/20261201_012839_bots3_x3.md
+[soak] | run | end | round | min | bot kills | bot downs | downs/round | human downs | revive % | revived | bled | ttr s | stuck | stuck s | teleports | lost s | block ev | sustained | spent | wasted | kar98k>r10 | empty-mag | empty-mag s | pistol s | all downs/round | team Scrip | Scrip/round | P1 Scrip/round |
+[soak] |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+[soak] | bots3_r1 | reached round 13 | 13 | 17.0 | 454 | 0 | 0.00 | 0 | 0% | 0 | 0 | 0.0 | 0 | 2.5 | 0 | 0 | 0 | 0 | 98100 | 0 | 0 | 7 | 3 | 3 | 0.00 | 116233 | 8941 | 463 |
+[soak] | bots3_r2 | reached round 13 | 13 | 17.1 | 444 | 0 | 0.00 | 0 | 0% | 0 | 0 | 0.0 | 1 | 1.5 | 0 | 0 | 0 | 0 | 94350 | 1800 | 0 | 25 | 21 | 0 | 0.00 | 109095 | 8392 | 426 |
+[soak] | bots3_r3 | reached round 13 | 13 | 16.9 | 455 | 0 | 0.00 | 0 | 0% | 0 | 0 | 0.0 | 5 | 5.1 | 0 | 0 | 0 | 0 | 82200 | 0 | 0 | 6 | 6 | 0 | 0.00 | 100972 | 7767 | 439 |
+[soak] | **mean** | | 13.0 | 17.0 | 451.0 | 0.0 | 0.00 | 0.0 | 0% | 0.0 | 0.0 | 0.0 | 2.0 | 3.1 | 0.0 | 0 | 0.0 | 0.0 | 91550.0 | 600.0 | 0.0 | 12.7 | 10 | 1 | 0.00 | 108766.7 | 8367 | 443 |
+[soak] EGG RATE 3/3 complete; mean completion 17.0 game min
+[soak] RESULT PASS (3 run(s) logged)

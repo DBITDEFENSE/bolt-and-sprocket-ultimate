@@ -1,0 +1,159 @@
+{
+  "_doc": "T-355 owns this file: section 6 (knife lunge, shove, body shield). `schema`: path -> {label, min, max, step[, section]}; `presets.heavy`: path -> value. Paths are <table>.<key>... into movement / player / weapons / gunfeel / melee / vfx. Heavy: the knife's lunge reaches about 2 m of gap (the order's CoD lunge: acquire 3.0 m eye to chest, travel 2.1 m, a 25 degree cone, a line of sight, the view magnetism on); the shove and the shield are new in both presets and play the same in both.",
+  "section": "melee",
+  "schema": {
+    "melee.knife.lunge_range_cap_m": {
+      "label": "Knife lunge: reach cap (m, 0 = the knife's own)",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.05
+    },
+    "melee.knife.lunge_distance_cap_m": {
+      "label": "Knife lunge: travel cap (m, 0 = the knife's own)",
+      "min": 0.0,
+      "max": 4.0,
+      "step": 0.05
+    },
+    "melee.knife.lunge_cone_deg": {
+      "label": "Knife lunge: cone (half-angle, deg)",
+      "min": 5.0,
+      "max": 60.0,
+      "step": 1.0
+    },
+    "melee.knife.magnet.max_turn_deg": {
+      "label": "Knife lunge: view magnetism turn cap (deg)",
+      "min": 0.0,
+      "max": 25.0,
+      "step": 0.5
+    },
+    "melee.knife.magnet.seconds": {
+      "label": "Knife lunge: view magnetism time (s)",
+      "min": 0.02,
+      "max": 0.4,
+      "step": 0.01
+    },
+    "melee.shove.range_m": {
+      "label": "Shove: range (m)",
+      "min": 0.8,
+      "max": 3.5,
+      "step": 0.05
+    },
+    "melee.shove.cone_deg": {
+      "label": "Shove: cone (half-angle, deg)",
+      "min": 10.0,
+      "max": 80.0,
+      "step": 1.0
+    },
+    "melee.shove.push_m": {
+      "label": "Shove: push distance (m)",
+      "min": 0.3,
+      "max": 4.0,
+      "step": 0.05
+    },
+    "melee.shove.push_seconds": {
+      "label": "Shove: push time (s)",
+      "min": 0.08,
+      "max": 0.6,
+      "step": 0.01
+    },
+    "melee.shove.stagger_s": {
+      "label": "Shove: stagger (s)",
+      "min": 0.2,
+      "max": 3.0,
+      "step": 0.05
+    },
+    "melee.shove.damage": {
+      "label": "Shove: damage",
+      "min": 0.0,
+      "max": 100.0,
+      "step": 1.0
+    },
+    "melee.shove.cooldown_s": {
+      "label": "Shove: cooldown (s)",
+      "min": 0.2,
+      "max": 3.0,
+      "step": 0.05
+    },
+    "melee.shove.stamina_cost_s": {
+      "label": "Shove: stamina cost (s of sprint)",
+      "min": 0.0,
+      "max": 3.0,
+      "step": 0.05
+    },
+    "melee.shove.camera_kick_deg": {
+      "label": "Shove: camera kick (deg)",
+      "min": 0.0,
+      "max": 6.0,
+      "step": 0.1
+    },
+    "melee.ledge.kill_drop_m": {
+      "label": "Ledge: deadly drop (m)",
+      "min": 1.0,
+      "max": 8.0,
+      "step": 0.1
+    },
+    "melee.dive_knock.radius_m": {
+      "label": "Dive knock: radius (m)",
+      "min": 0.3,
+      "max": 3.0,
+      "step": 0.05
+    },
+    "melee.dive_knock.push_m": {
+      "label": "Dive knock: push (m)",
+      "min": 0.0,
+      "max": 3.0,
+      "step": 0.05
+    },
+    "melee.body_shield.shield_hp": {
+      "label": "Body shield: health",
+      "min": 20.0,
+      "max": 600.0,
+      "step": 5.0
+    },
+    "melee.body_shield.cooldown_s": {
+      "label": "Body shield: cooldown (s)",
+      "min": 0.5,
+      "max": 20.0,
+      "step": 0.5
+    },
+    "melee.body_shield.front_arc_deg": {
+      "label": "Body shield: front arc (deg)",
+      "min": 60.0,
+      "max": 240.0,
+      "step": 5.0
+    },
+    "melee.body_shield.hold_offset.0": {
+      "label": "Body shield: hold offset right (m)",
+      "min": -0.6,
+      "max": 0.6,
+      "step": 0.01
+    },
+    "melee.body_shield.hold_offset.2": {
+      "label": "Body shield: hold offset forward (m, negative = ahead)",
+      "min": -1.4,
+      "max": -0.4,
+      "step": 0.01
+    },
+    "melee.body_shield.throw.speed_mps": {
+      "label": "Body shield: throw speed (m/s)",
+      "min": 1.0,
+      "max": 15.0,
+      "step": 0.1
+    },
+    "melee.body_shield.max_hold_s": {
+      "label": "Body shield: longest hold (s)",
+      "min": 2.0,
+      "max": 30.0,
+      "step": 0.5
+    }
+  },
+  "presets": {
+    "heavy": {
+      "melee.knife.lunge_range_cap_m": 3.0,
+      "melee.knife.lunge_distance_cap_m": 2.1,
+      "melee.knife.lunge_cone_deg": 25.0,
+      "melee.knife.needs_line_of_sight": true,
+      "melee.knife.magnet.enabled": true
+    }
+  }
+}

@@ -19,6 +19,7 @@ func _ready() -> void:
 	GLSettings.values["sprint_mode"] = "hold"
 	GLSettings.values["prone_enabled"] = false
 	GameState.god_mode = true
+	GLFeel.apply_preset("classic")   # UPDATE 25: the checks below are Classic's; the Heavy ones run at the end
 	_map = (load("res://gravelight/maps/test_range/test_range.tscn") as PackedScene).instantiate() as Node3D
 	get_tree().root.add_child.call_deferred(_map)
 	GLBus.weapon_fired.connect(func(_pid: int, _w: StringName, _u: bool, _o: Vector3, _d: Vector3) -> void: _shots += 1)
@@ -276,5 +277,63 @@ func _run() -> void:
 	GLSettings.values["prone_enabled"] = false
 	_release_all()
 
+	await _heavy()
 	print("[feel-qa] RESULT %s (%d failed)" % ["PASS" if _fails.is_empty() else "FAIL", _fails.size()])
 	get_tree().quit(0 if _fails.is_empty() else 1)
+
+
+## UPDATE 25 (T-353): the Heavy preset's gun on the same range: aim times (0.2 s SMG / 0.3 s rifle), a turn drags the
+## gun at most the capped 2.5 cm, a strafe tilts it 6..8 degrees, aiming out of a sprint still starts at once, the
+## M1911 is fired one-handed.
+func _heavy() -> void:
+	GLFeel.apply_preset("heavy")
+	var h: WeaponHolder = _p.weapons
+	for pair: Array in [[&"thompson", 0.2], [&"m1_garand", 0.3]]:
+		await _place(Vector3(20.0, 0.05, 26.0), 0.0)
+		_arm(pair[0])
+		await _frames(30)
+		Input.action_press(&"ads")
+		var n: int = 0
+		while h.ads_t < 1.0 and n < 90:
+			await _frames(1)
+			n += 1
+		Input.action_release(&"ads")
+		var t: float = float(n) / 60.0
+		_check(absf(t - float(pair[1])) <= 2.0 / 60.0 + 0.001, "heavy: %s aims in %.2f s (%.2f)" % [String(pair[0]), t, float(pair[1])])
+	await _place(Vector3(20.0, 0.05, 26.0), 0.0)
+	_arm(&"thompson")
+	await _frames(20)
+	var cap: float = GLFeel.f("gunfeel.sway.cap") * GLFeel.f("gunfeel.sway.out_cap")
+	var peak: float = 0.0
+	Input.action_press(&"look_right", 1.0)
+	for i: int in 30:
+		await _frames(1)
+		peak = maxf(peak, (h.get("_sway_show") as Vector2).length())
+	Input.action_release(&"look_right")
+	_check(peak > 0.0 and peak <= cap + 0.00001, "heavy: a turn drags the gun, never past the cap (%.4f rad)" % peak)
+	_check(peak * GLFeel.f("gunfeel.sway.pos_x") <= 0.026, "heavy: at most about 2.5 cm of travel (%.1f mm)" % (peak * GLFeel.f("gunfeel.sway.pos_x") * 1000.0))
+	await _place(Vector3(20.0, 0.05, 26.0), 0.0)
+	Input.action_press(&"move_right")
+	var tilt: float = 0.0
+	for j: int in 70:
+		await _frames(1)
+		tilt = maxf(tilt, rad_to_deg(absf(float(h.get("_strafe_show")))))
+	Input.action_release(&"move_right")
+	_check(tilt >= 6.0 and tilt <= 8.5, "heavy: a walking strafe tilts the gun 6..8 deg (%.2f)" % tilt)
+	await _place(Vector3(14.0, 0.05, 28.0), 0.0)
+	Input.action_press(&"move_forward")
+	Input.action_press(&"sprint")
+	await _frames(40)
+	Input.action_press(&"ads")
+	await _frames(2)
+	_check(not _p.sprinting and h.ads_t > 0.0, "heavy: ADS out of a sprint starts at once")
+	_release_all()
+	await _place(Vector3(20.0, 0.05, 26.0), 0.0)
+	h.slots = [WeaponInstance.create(&"m1911")]
+	h.current_index = 0
+	h.call("_rebuild_gun")
+	h.set("_swap_t", 0.0)
+	await _frames(40)
+	_check(h.one_handed() and h.offhand_source == &"one_handed", "heavy: the M1911 is fired one-handed (%s, kit %s, source %s)" % [String(h.current().id), str(h.current().kit), String(h.offhand_source)])
+	_release_all()
+	GLFeel.reset()

@@ -116,7 +116,8 @@
     "casing": "rifle",
     "fire_db": -2.0,
     "eye_relief": 0.25,
-    "ads_zoom": 0.8
+    "ads_zoom": 0.8,
+    "sprint_reload_pose": 0.35
    },
    "pistol": {
     "hip": [
@@ -374,7 +375,16 @@
   "m1911": {
    "feel": {
     "eye_relief": 0.34,
-    "ads_zoom": 0.92
+    "ads_zoom": 0.92,
+    "one_handed": false,
+    "vm_back": 0.03,
+    "vm_lift": 0.3,
+    "vm_climb": 9.0,
+    "vm_side": 0.15,
+    "vm_roll": 2.5,
+    "vm_spring": 24.0,
+    "vm_damp": 0.5,
+    "vm_recover": 0.0
    },
    "name": "M1911",
    "class": "pistol",
@@ -404,7 +414,15 @@
    "_doc": "Muster sidearm (T-079): a sidegrade of the M1911 at round 1. Less damage, faster follow-up and reload, tighter hip fire.",
    "feel": {
     "eye_relief": 0.34,
-    "ads_zoom": 0.92
+    "ads_zoom": 0.92,
+    "vm_back": 0.03,
+    "vm_lift": 0.3,
+    "vm_climb": 9.0,
+    "vm_side": 0.15,
+    "vm_roll": 2.5,
+    "vm_spring": 24.0,
+    "vm_damp": 0.5,
+    "vm_recover": 0.0
    },
    "name": "Walther P38",
    "class": "pistol",
@@ -436,7 +454,15 @@
    "feel": {
     "eye_relief": 0.34,
     "ads_zoom": 0.92,
-    "casing": "none"
+    "casing": "none",
+    "vm_back": 0.03,
+    "vm_lift": 0.3,
+    "vm_climb": 9.0,
+    "vm_side": 0.15,
+    "vm_roll": 2.5,
+    "vm_spring": 24.0,
+    "vm_damp": 0.5,
+    "vm_recover": 0.0
    },
    "name": "Webley Mk VI",
    "class": "pistol",
@@ -467,7 +493,15 @@
    "_doc": "Muster sidearm (T-079): accurate and quick to aim, its damage carries further; slower to reload.",
    "feel": {
     "eye_relief": 0.34,
-    "ads_zoom": 0.92
+    "ads_zoom": 0.92,
+    "vm_back": 0.03,
+    "vm_lift": 0.3,
+    "vm_climb": 9.0,
+    "vm_side": 0.15,
+    "vm_roll": 2.5,
+    "vm_spring": 24.0,
+    "vm_damp": 0.5,
+    "vm_recover": 0.0
    },
    "name": "Luger P08",
    "class": "pistol",
@@ -497,7 +531,15 @@
   "kar98k": {
    "feel": {
     "eye_relief": 0.36,
-    "ads_zoom": 0.72
+    "ads_zoom": 0.72,
+    "vm_back": 0.055,
+    "vm_lift": 0.15,
+    "vm_climb": 11.0,
+    "vm_side": 0.15,
+    "vm_roll": 4.0,
+    "vm_spring": 15.0,
+    "vm_damp": 0.5,
+    "vm_recover": 0.0
    },
    "name": "Kar98k",
    "class": "bolt",
@@ -527,7 +569,15 @@
   "m1_garand": {
    "feel": {
     "eye_relief": 0.24,
-    "ads_zoom": 0.78
+    "ads_zoom": 0.78,
+    "vm_back": 0.05,
+    "vm_lift": 0.12,
+    "vm_climb": 7.0,
+    "vm_side": 0.15,
+    "vm_roll": 3.0,
+    "vm_spring": 18.0,
+    "vm_damp": 0.55,
+    "vm_recover": 0.0
    },
    "name": "M1 Garand",
    "class": "rifle",
@@ -556,7 +606,15 @@
   "gewehr43": {
    "feel": {
     "eye_relief": 0.32,
-    "ads_zoom": 0.78
+    "ads_zoom": 0.78,
+    "vm_back": 0.05,
+    "vm_lift": 0.12,
+    "vm_climb": 7.0,
+    "vm_side": 0.15,
+    "vm_roll": 3.0,
+    "vm_spring": 18.0,
+    "vm_damp": 0.55,
+    "vm_recover": 0.0
    },
    "name": "Gewehr 43",
    "class": "rifle",
@@ -591,7 +649,13 @@
     "fov_punch": 0.8,
     "casing": "pistol",
     "eye_relief": 0.24,
-    "ads_zoom": 0.82
+    "ads_zoom": 0.82,
+    "vm_lift": 0.12,
+    "vm_side": 0.15,
+    "vm_roll": 3.0,
+    "vm_spring": 18.0,
+    "vm_damp": 0.55,
+    "vm_recover": 0.0
    },
    "name": "M1 Carbine",
    "class": "rifle",
@@ -620,7 +684,15 @@
   "mp40": {
    "feel": {
     "eye_relief": 0.3,
-    "ads_zoom": 0.88
+    "ads_zoom": 0.88,
+    "vm_back": 0.016,
+    "vm_lift": 0.12,
+    "vm_climb": 2.0,
+    "vm_side": 0.15,
+    "vm_roll": 1.6,
+    "vm_spring": 30.0,
+    "vm_damp": 0.62,
+    "vm_recover": 0.0
    },
    "name": "MP40",
    "class": "smg",
@@ -670,7 +742,11 @@
     "fov_punch": 0.35,
     "fire_db": -1.0,
     "eye_relief": 0.12,
-    "ads_zoom": 0.9
+    "ads_zoom": 0.9,
+    "vm_lift": 0.12,
+    "vm_side": 0.15,
+    "vm_damp": 0.62,
+    "vm_recover": 0.0
    },
    "name": "Thompson M1A1",
    "class": "smg",
@@ -699,7 +775,15 @@
   "stg44": {
    "feel": {
     "eye_relief": 0.34,
-    "ads_zoom": 0.82
+    "ads_zoom": 0.82,
+    "vm_back": 0.02,
+    "vm_lift": 0.12,
+    "vm_climb": 2.6,
+    "vm_side": 0.15,
+    "vm_roll": 1.8,
+    "vm_spring": 26.0,
+    "vm_damp": 0.6,
+    "vm_recover": 0.0
    },
    "name": "STG-44",
    "class": "assault",
@@ -728,7 +812,15 @@
   "trench_gun": {
    "feel": {
     "eye_relief": 0.34,
-    "ads_zoom": 0.92
+    "ads_zoom": 0.92,
+    "vm_back": 0.065,
+    "vm_lift": 0.2,
+    "vm_climb": 13.0,
+    "vm_side": 0.15,
+    "vm_roll": 5.0,
+    "vm_spring": 12.0,
+    "vm_damp": 0.5,
+    "vm_recover": 0.0
    },
    "name": "Trench Gun",
    "class": "shotgun",
@@ -765,7 +857,13 @@
     "vm_climb": 3.0,
     "smoke": false,
     "eye_relief": 0.32,
-    "ads_zoom": 0.8
+    "ads_zoom": 0.8,
+    "vm_lift": 0.25,
+    "vm_side": 0.15,
+    "vm_roll": 3.0,
+    "vm_spring": 22.0,
+    "vm_damp": 0.42,
+    "vm_recover": 0.0
    },
    "name": "BAR",
    "class": "lmg",
@@ -798,7 +896,13 @@
     "vm_spring": 32.0,
     "vm_back": 0.014,
     "eye_relief": 0.28,
-    "ads_zoom": 0.88
+    "ads_zoom": 0.88,
+    "vm_lift": 0.12,
+    "vm_climb": 2.0,
+    "vm_side": 0.15,
+    "vm_roll": 1.6,
+    "vm_damp": 0.62,
+    "vm_recover": 0.0
    },
    "name": "PPSh-41",
    "class": "smg",
@@ -833,7 +937,13 @@
     "vm_back": 0.022,
     "shake": 0.08,
     "eye_relief": 0.36,
-    "ads_zoom": 0.84
+    "ads_zoom": 0.84,
+    "vm_lift": 0.25,
+    "vm_climb": 2.4,
+    "vm_side": 0.15,
+    "vm_roll": 3.0,
+    "vm_damp": 0.42,
+    "vm_recover": 0.0
    },
    "name": "MG42",
    "class": "lmg",
@@ -864,7 +974,15 @@
     "cam_pitch": 0.85,
     "cam_yaw": 0.5,
     "eye_relief": 0.36,
-    "ads_zoom": 0.84
+    "ads_zoom": 0.84,
+    "vm_back": 0.024,
+    "vm_lift": 0.25,
+    "vm_climb": 2.4,
+    "vm_side": 0.15,
+    "vm_roll": 3.0,
+    "vm_spring": 22.0,
+    "vm_damp": 0.42,
+    "vm_recover": 0.0
    },
    "name": "Browning M1919",
    "class": "lmg",
@@ -902,7 +1020,13 @@
     "fov_punch": 3.5,
     "smoke_k": 1.6,
     "eye_relief": 0.34,
-    "ads_zoom": 0.95
+    "ads_zoom": 0.95,
+    "vm_lift": 0.2,
+    "vm_side": 0.15,
+    "vm_roll": 5.0,
+    "vm_spring": 12.0,
+    "vm_damp": 0.5,
+    "vm_recover": 0.0
    },
    "name": "Double-Barrel Sawed-Off",
    "class": "shotgun",
@@ -934,7 +1058,15 @@
   "type100": {
    "feel": {
     "eye_relief": 0.36,
-    "ads_zoom": 0.86
+    "ads_zoom": 0.86,
+    "vm_back": 0.016,
+    "vm_lift": 0.12,
+    "vm_climb": 2.0,
+    "vm_side": 0.15,
+    "vm_roll": 1.6,
+    "vm_spring": 30.0,
+    "vm_damp": 0.62,
+    "vm_recover": 0.0
    },
    "name": "Type 100",
    "class": "smg",
@@ -969,7 +1101,13 @@
     "vm_back": 0.026,
     "vm_climb": 2.8,
     "eye_relief": 0.34,
-    "ads_zoom": 0.8
+    "ads_zoom": 0.8,
+    "vm_lift": 0.12,
+    "vm_side": 0.15,
+    "vm_roll": 1.8,
+    "vm_spring": 26.0,
+    "vm_damp": 0.6,
+    "vm_recover": 0.0
    },
    "name": "FG 42",
    "class": "assault",
@@ -998,7 +1136,15 @@
   "mosin_nagant": {
    "feel": {
     "eye_relief": 0.38,
-    "ads_zoom": 0.72
+    "ads_zoom": 0.72,
+    "vm_back": 0.055,
+    "vm_lift": 0.15,
+    "vm_climb": 11.0,
+    "vm_side": 0.15,
+    "vm_roll": 4.0,
+    "vm_spring": 15.0,
+    "vm_damp": 0.5,
+    "vm_recover": 0.0
    },
    "name": "Mosin-Nagant M91/30",
    "class": "bolt",
@@ -1033,7 +1179,13 @@
     "vm_climb": 2.6,
     "smoke": false,
     "eye_relief": 0.2,
-    "ads_zoom": 0.8
+    "ads_zoom": 0.8,
+    "vm_lift": 0.25,
+    "vm_side": 0.15,
+    "vm_roll": 3.0,
+    "vm_spring": 22.0,
+    "vm_damp": 0.42,
+    "vm_recover": 0.0
    },
    "name": "Bren Mk II",
    "class": "lmg",
@@ -1062,7 +1214,15 @@
   "sten": {
    "feel": {
     "eye_relief": 0.3,
-    "ads_zoom": 0.88
+    "ads_zoom": 0.88,
+    "vm_back": 0.016,
+    "vm_lift": 0.12,
+    "vm_climb": 2.0,
+    "vm_side": 0.15,
+    "vm_roll": 1.6,
+    "vm_spring": 30.0,
+    "vm_damp": 0.62,
+    "vm_recover": 0.0
    },
    "name": "Sten Mk II",
    "class": "smg",
@@ -1106,7 +1266,12 @@
     "flash_light": 4.0,
     "smoke_k": 1.6,
     "eye_relief": 0.4,
-    "ads_zoom": 0.55
+    "ads_zoom": 0.55,
+    "vm_lift": 0.12,
+    "vm_side": 0.15,
+    "vm_roll": 4.0,
+    "vm_damp": 0.5,
+    "vm_recover": 0.0
    },
    "name": "PTRS-41",
    "class": "sniper",
@@ -1139,7 +1304,15 @@
    "feel": {
     "cam_pitch": 3.6,
     "eye_relief": 0.07,
-    "ads_zoom": 0.3
+    "ads_zoom": 0.3,
+    "vm_back": 0.06,
+    "vm_lift": 0.12,
+    "vm_climb": 12.0,
+    "vm_side": 0.15,
+    "vm_roll": 4.0,
+    "vm_spring": 12.0,
+    "vm_damp": 0.5,
+    "vm_recover": 0.0
    },
    "name": "Springfield M1903",
    "class": "sniper",
@@ -1188,7 +1361,15 @@
     ],
     "wall_rot": 0.3,
     "eye_relief": 0.46,
-    "ads_zoom": 0.8
+    "ads_zoom": 0.8,
+    "vm_back": 0.035,
+    "vm_lift": 0.12,
+    "vm_climb": 5.0,
+    "vm_side": 0.15,
+    "vm_roll": 3.0,
+    "vm_spring": 10.0,
+    "vm_damp": 0.6,
+    "vm_recover": 0.0
    },
    "name": "Panzerschreck",
    "class": "launcher",
@@ -1236,7 +1417,15 @@
     ],
     "sway_mult": 1.2,
     "eye_relief": 0.2,
-    "ads_zoom": 0.95
+    "ads_zoom": 0.95,
+    "vm_back": 0.004,
+    "vm_lift": 0.12,
+    "vm_climb": 0.3,
+    "vm_side": 0.15,
+    "vm_roll": 0.8,
+    "vm_spring": 30.0,
+    "vm_damp": 0.55,
+    "vm_recover": 0.0
    },
    "name": "M2 Flamethrower",
    "class": "special",
@@ -1299,7 +1488,13 @@
     "vm_spring": 20.0,
     "vm_climb": 8.0,
     "eye_relief": 0.3,
-    "ads_zoom": 0.85
+    "ads_zoom": 0.85,
+    "vm_back": 0.04,
+    "vm_lift": 0.12,
+    "vm_side": 0.15,
+    "vm_roll": 2.0,
+    "vm_damp": 0.55,
+    "vm_recover": 0.0
    },
    "name": "Ashlight",
    "class": "wonder",
@@ -1356,7 +1551,12 @@
     "vm_climb": 5.0,
     "vm_spring": 11.0,
     "eye_relief": 0.42,
-    "ads_zoom": 0.95
+    "ads_zoom": 0.95,
+    "vm_lift": 0.12,
+    "vm_side": 0.15,
+    "vm_roll": 2.0,
+    "vm_damp": 0.55,
+    "vm_recover": 0.0
    },
    "name": "Totenglocke",
    "class": "wonder",
@@ -1450,7 +1650,13 @@
     "vm_spring": 16.0,
     "vm_climb": 7.0,
     "eye_relief": 0.32,
-    "ads_zoom": 0.85
+    "ads_zoom": 0.85,
+    "vm_back": 0.04,
+    "vm_lift": 0.12,
+    "vm_side": 0.15,
+    "vm_roll": 2.0,
+    "vm_damp": 0.55,
+    "vm_recover": 0.0
    },
    "name": "Sankt-Elmsfeuer",
    "class": "wonder",
@@ -1511,7 +1717,12 @@
     "vm_climb": 4.0,
     "vm_spring": 10.0,
     "eye_relief": 0.4,
-    "ads_zoom": 0.97
+    "ads_zoom": 0.97,
+    "vm_lift": 0.12,
+    "vm_side": 0.15,
+    "vm_roll": 2.0,
+    "vm_damp": 0.55,
+    "vm_recover": 0.0
    },
    "name": "Lodestone",
    "class": "wonder",
@@ -1598,7 +1809,12 @@
     "vm_climb": 5.0,
     "vm_spring": 9.0,
     "eye_relief": 0.42,
-    "ads_zoom": 0.95
+    "ads_zoom": 0.95,
+    "vm_lift": 0.12,
+    "vm_side": 0.15,
+    "vm_roll": 2.0,
+    "vm_damp": 0.55,
+    "vm_recover": 0.0
    },
    "name": "Undertow",
    "class": "wonder",

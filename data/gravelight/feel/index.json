@@ -1,0 +1,34 @@
+{
+  "_doc": "GLFeel (gravelight/autoload/feel.gd): the feel presets. The data files themselves are 'classic'; every other preset is the sum of the `presets.<name>` blocks of the section files listed in `files`. `default` is the preset a new player starts with (one word to flip after the soak). `sections` orders the tuning panel's groups.",
+  "default": "heavy",
+  "order": [
+    "classic",
+    "heavy"
+  ],
+  "labels": {
+    "classic": "Classic",
+    "heavy": "Heavy"
+  },
+  "about": {
+    "classic": "The game as it played before UPDATE 25: lighter gun, quicker aim on small guns.",
+    "heavy": "UPDATE 25: the gun has weight when you turn and strafe; stopping, aiming and shooting are instant."
+  },
+  "sections": [
+    "move",
+    "camera",
+    "sway",
+    "bob",
+    "ads",
+    "recoil",
+    "brass",
+    "melee"
+  ],
+  "files": [
+    "move",
+    "camera",
+    "gun",
+    "brass",
+    "melee",
+    "weapons"
+  ]
+}

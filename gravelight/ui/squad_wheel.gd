@@ -96,9 +96,18 @@ func _process(_delta: float) -> void:
 	if not _can_open():
 		close()
 		return
+	if key_up():   # the release was missed (paused with the key held, the focus lost): the wheel is cancelled
+		close()
+		return
 	var v: Vector2 = Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down", 0.2) if InputMap.has_action(&"look_left") else Vector2.ZERO
 	state.stick(v)
 	_canvas.queue_redraw()
+
+
+## True when the wheel is open but the key that opened it is no longer held.
+func key_up() -> bool:
+	var act: StringName = &"gesture_wheel" if kind == KIND_GESTURE else &"quick_chat"
+	return is_open() and InputMap.has_action(act) and not Input.is_action_pressed(act)
 
 
 func open(wheel_kind: String) -> bool:

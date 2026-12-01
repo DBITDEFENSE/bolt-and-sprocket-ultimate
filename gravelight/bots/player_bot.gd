@@ -73,6 +73,12 @@ static func can_enable(online: bool, is_host: bool, has_player: bool, spectating
 	return {"ok": true, "reason": ""}
 
 
+## True while the input is not the player playing (a menu, a command wheel, the gesture / quick-chat wheel): the wheels
+## are picked with the right stick, which must not hand the survivor back (T-350 review).
+static func input_is_not_play() -> bool:
+	return GameState.input_blocked or BotCommandWheel.capturing or SquadWheel.capturing
+
+
 ## Pure: does this frame's real input take control back? `move_len` the move stick, `pressed` the takeover
 ## actions pressed (not the ones still held since the switch-on), `mouse_px` the largest mouse move this frame,
 ## `look_len` the pad's look stick, `grace_left` seconds since the switch-on still to wait.
@@ -241,7 +247,7 @@ func _physics_process(delta: float) -> void:
 	var look: float = 0.0
 	if InputMap.has_action(&"look_left"):
 		look = Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down", 0.15).length()
-	if GameState.input_blocked or BotCommandWheel.capturing:
+	if input_is_not_play():
 		pressed.clear()
 		look = 0.0
 	if takeover(mv, pressed, _mouse_px, look, _grace, _tcfg):

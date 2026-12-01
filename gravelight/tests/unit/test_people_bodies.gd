@@ -375,4 +375,4 @@ func test_coop_client_dresses_the_risen_person_from_the_spawn_event() -> void:
 	nm.on_zombie_event(0, &"spawn", ["ganger", "walk", "villager", 150.0, Vector3.ZERO, 0.0, int(Zombie.State.CHASE), 0, 0])
 	assert_false(z.has_meta("person"), "an old host (no person field) gives the plain kit")
 	var src: String = (load("res://gravelight/net/net_match.gd") as GDScript).source_code
-	assert_true(src.contains("z.net_sub_state(), str(z.get_meta(\"person\", \"\"))]"), "the host sends the person with the spawn")
+	assert_true(src.contains("z.net_sub_state(), str(z.get_meta(\"person\", \"\")), z.held_by_pid()]"), "the host sends the person with the spawn (T-355: then the holder of a body shield)")

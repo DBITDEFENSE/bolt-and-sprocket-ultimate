@@ -148,6 +148,7 @@ func _ready() -> void:
 	Totenhafen.attach(self)   # T-153: Totenhafen's UPDATE 10 systems (tide v2, ballast v2, the drowned, the searchlight, Letzte Fahrt)
 	FirstHints.attach(self)   # T-162: first-time hints (once per profile) and the citations' watcher
 	EggModeTag.attach(self)   # T-181: the Easter Egg Mode practice tag (EggMode)
+	TuningPanel.attach(self)   # T-357: the live tuning panel (F1, gated by GLFeel.panel_allowed) and its TUNING tag
 	BoundsGuard.attach(self)   # T-185: anyone far outside the playable space is brought back down
 	HorseRound.attach(self)   # T-240: the undead horses' rounds (the map json's "round_bosses" rows)
 	JetpackZombies.attach(self)   # T-295: the Duesenlaeufer (enemies.json "duesenlaeufer": tagged Gangers in rocket packs; every peer, the host decides)
@@ -340,7 +341,7 @@ static func json_map_key(id: StringName) -> String:
 ## Intel is personal: in co-op every peer places and finds its own (IntelPickup.net_local).
 ## Rows marked "placement": "fixed" (LORE.md section 13.1) are hand-placed StoryProps instead, always present.
 func _spawn_intel() -> void:
-	if map_id == &"test_range":
+	if map_id == &"test_range" or map_id == &"test_gym":
 		return
 	var map_key: String = "0" if map_id == &"map00_crossroads" else ("1" if map_id == &"map01_kaltenbrunn" else ("2" if map_id == &"map02_totenhafen" else json_map_key(map_id)))
 	StoryProp.spawn_all(self, map_key)

@@ -1,3 +1,67 @@
+# Morning report: UPDATE 25 "HEAVY HANDS" (movement and gun feel, dive, shove, body shield, tuning panel)
+
+**State: DONE, merged to master and pushed; Heavy is the default** (T-350..T-359). Details: DECISIONS T-350..T-359, `docs/u25/` (the audit, one note per section,
+`soak_after.md`), the work order `docs/work_orders/UPDATE_25.md`.
+
+**Try first**
+- Dev launcher > **Gun feel gym**, press **F1**: the tuning panel. Hold **F2** to flip to Classic and back.
+- Turn and strafe with any gun (it lags and tilts), sprint then aim, empty a Garand (the ping, the clip flies out).
+- **Sprint + P** dives. **Alt** shoves; **Alt again** on a staggered risen takes it as a body shield (pistol
+  one-handed); **Alt or G** throws it. Hold **O** to look at your watch. New weapon bar across the top.
+- The trailer (23 s, with sound): `morning/screenshots/u25/trailer/u25_heavy_hands_trailer.mp4`. Before | after
+  clips: `morning/screenshots/u25/side_by_side/`.
+
+**The default is Heavy.** It is the feel you asked for and it hits the reference numbers at 30, 60 and 144 fps; the
+bot soak shows no balance difference between Heavy and Classic; Classic is one setting away (Settings > Gameplay >
+Feel preset). Nobody has played it, so this rests on numbers and captures. To flip the default: the word `default` in
+`data/gravelight/feel/index.json`.
+
+**Five settings to tweak first** (F1 panel; "Save as" keeps your version)
+1. **Sway: travel x / y** (Sway page): how far the gun trails when you turn. Heavy 0.33 / 0.30, Classic 0.045 / 0.04.
+   Too floaty: lower these first.
+2. **Strafe tilt (deg at walk speed)** (Sway page): the gun's roll when you strafe. Heavy 7, Classic 0.
+3. **Time to stop / Time to full speed** (Move page): Heavy 0.125 / 0.10 s. Smaller is snappier.
+4. **Per-weapon tab, `vm_back`, `vm_climb`, `vm_recover`**: how hard the held gun kicks in your hands and how fast
+   it settles. "Aim recoil kept after a burst" (Recoil page) is the share of the climb that stays in your aim
+   (Heavy 0: the aim comes all the way back).
+5. **Head bob walking** (Camera page) and **Bob (figure 8): width / height** (Bob page): the bounce of the view
+   and of the gun.
+
+**Soak (3 bots, headless, capped at round 13)**
+
+| | before | Classic now | Heavy now |
+|---|---:|---:|---:|
+| Inn, bots alone: downs per round | 0.05 | 0.03 | 0.00 |
+| Inn, bots alone: Scrip per round | 8,258 | 8,460 | 8,367 |
+| Inn + scripted player: downs per round | 0.21 | 0.15 | 0.26 |
+| Inn + scripted player: Scrip per round | 8,675 | 9,304 | 9,555 |
+| Kaltenbrunn: downs per round | 0.82 | 0.94 | 0.91 |
+| Runs that wiped before round 13 (all batches) | 2 of 11 | 8 of 22 | 5 of 13 |
+
+Not clearly easier or harder, and the two presets are alike, so no zombie number was touched. One thing moved that I
+could not explain: the scripted player earns about 13 % more by round 9 on the new code, in Classic too (see
+NEEDS_DEVIN). Full tables: `docs/u25/soak_after.md`.
+
+**Changes you did not ask to feel**
+- **Prone is on by default** (the order): holding Crouch for half a second now goes prone. Off: Settings > Gameplay.
+- Prone is **P** and shove is **Alt**. I had also put them on the mouse thumb buttons, then saw your melee and crouch
+  live there and took them off.
+- In Classic nothing in movement, aiming or recoil numbers changed (probes identical). Shove, shield, dive, the
+  watch, off-hand reaches, the new brass and the weapon bar are in both presets.
+
+**Not working / not done**
+- No bayonet model exists, so the knife upgrade is a hook only.
+- A teammate does not see your arm holding the body shield; a remote Garand makes no ping; teammates' footsteps are
+  still the stone sound.
+- Bots shove when cornered but never dive or take a shield (logged calls).
+- Flat push palm and bottle-grip hand shapes need new arm meshes (the reaches use the open hand and the fist).
+- The MG42 hip burst still climbs a long way (camera recoil data); the Kar98k's bolt hand looks large.
+- Frame cost was measured headless only (64 casings in flight 0.32 ms); no min-spec or web run.
+- No wiki or merge-trailer tool exists (UPDATE 24 has not run); the wiki text is `docs/u25/wiki_controls.md`.
+- A last zombie can strand and stall a round (seen before this update too; two of about 45 soak runs).
+
+**Checks**: full unit suite 3367 of 3367 passing (149,690 asserts); `ads_check --u25` 2400 of 2400 rows; `feel_probe` 0 problems in Classic and in Heavy; `move_probe` under Classic equals the BEFORE numbers at 60 Hz. Smokes: 139 run, 129 passed first time. Of the ten others, `smoke_botmode`, `smoke_lf_start`, `smoke_map_detail` and `smoke_bank` pass when run alone, on this branch and on master (load, not code); `smoke_jakub`, `smoke_map01_systems`, `smoke_marks` and `smoke_ammo_box` fail the same way on master (not this update's; NEEDS_DEVIN); `smoke_bots_shop_m0` is the known now-and-then one; `smoke_letzte_fahrt` failed (the bots stuck at the boss step), as the earlier reports already list it, and its master run for comparison was still going at the merge, at the owner's word to merge. The first 23 smokes of the pass (alphabetically, up to the cinema ones) ran under Classic, before the default became Heavy, and were not run again under Heavy.
+
 # Morning report: UPDATE 22 "THE SQUAD" (player cards, progression for squads, outfits, the After-Action Report)
 
 **State: merged to master and pushed (T-297..T-306).** §10 online records (optional, flag off by default) was

@@ -12,7 +12,7 @@ var _prev_mouse: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 ## Co-op: commands that act on "you" act on this player (a client's commands run on the host for them).
 var _ctx_pid: int = 1
 ## Co-op: these run on the client itself; everything else is sent to the host (quest skips included).
-const LOCAL_CMDS: PackedStringArray = ["help", "god", "noclip", "goto", "fps", "zombies", "navdebug", "hp", "traits", "timescale", "net", "hud", "flyspeed", "tod"]
+const LOCAL_CMDS: PackedStringArray = ["help", "god", "noclip", "goto", "fps", "zombies", "navdebug", "hp", "traits", "timescale", "net", "hud", "flyspeed", "tod", "tune"]
 
 
 func _init() -> void:
@@ -167,6 +167,7 @@ func _register_builtins() -> void:
 	register("perks", _cmd_perks, "perks list|shuffle [seed]|seed <n>: where the tonic machines stand this match; deal them again now; pin the next match's deal")
 	register("crate", _cmd_crate, "crate <weapon_id>: the next crate pull gives this weapon")
 	register("fps", _cmd_fps, "Toggle FPS counter")
+	register("tune", _cmd_tune, "Open / close the feel tuning panel (the same gate as F1: dev run or the setting; online only in a private cheats lobby)")
 	register("zombies", _cmd_zombies, "Toggle live zombie count")
 	register("navdebug", _cmd_navdebug, "Toggle navmesh debug drawing")
 	register("timescale", _cmd_timescale, "timescale <x>")
@@ -651,6 +652,17 @@ func _cmd_crate(a: PackedStringArray) -> String:
 
 func _cmd_fps(_a: PackedStringArray) -> String:
 	return _toggle_overlay(&"fps")
+
+
+func _cmd_tune(_a: PackedStringArray) -> String:   # T-357
+	var panel: TuningPanel = get_tree().get_first_node_in_group(TuningPanel.GROUP) as TuningPanel
+	if panel == null:
+		return "[color=#f88]No tuning panel in this scene (it lives in a map).[/color]"
+	if not GLFeel.panel_allowed():
+		return "[color=#f88]The tuning panel is off: a dev run (--dev, GL_DEV), the Developer setting, or a private cheats lobby online.[/color]"
+	toggle()   # the console closes; the panel takes the screen
+	panel.toggle()
+	return ""
 
 
 func _cmd_zombies(_a: PackedStringArray) -> String:

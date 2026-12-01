@@ -1,0 +1,1861 @@
+{
+  "_doc": "UPDATE 25 (T-350..T-357): the numbers of the first-person feel that are not per weapon: the camera's motion, the gun's spring layers, the off-hand, the watch, brass, movement sounds, the pad. These are the CLASSIC values (what the game did before UPDATE 25, lifted out of the scripts); the Heavy preset is an overlay in data/gravelight/feel/*.json (GLFeel). Speeds and how they are reached stay in player.json / movement.json; per-weapon numbers in weapons.json (each row's `feel` and `recoil`). Each section below has one owner (docs/u25/CONTRACT.md); add keys in your own section only.",
+  "layers": {
+    "_doc": "The panel's layer switches (GLFeel.layer_on / layer_k): each layer of the gun's and the camera's motion can be felt alone. A layer multiplies its own output by layer_k(name); off = that term is zero, nothing else changes.",
+    "sway": {
+      "on": true
+    },
+    "inertia": {
+      "on": true
+    },
+    "strafe_tilt": {
+      "on": true
+    },
+    "bob": {
+      "on": true
+    },
+    "sprint_pose": {
+      "on": true
+    },
+    "breathing": {
+      "on": true
+    },
+    "jump_land": {
+      "on": true
+    },
+    "move_poses": {
+      "on": true
+    },
+    "kick": {
+      "on": true
+    },
+    "wall_pull": {
+      "on": true
+    },
+    "offhand": {
+      "on": true
+    },
+    "cam_bob": {
+      "on": true
+    },
+    "cam_roll": {
+      "on": true
+    },
+    "cam_dip": {
+      "on": true
+    },
+    "cam_recoil": {
+      "on": true
+    }
+  },
+  "camera": {
+    "_doc": "T-352 (section 3): the camera's numbers that were literals in player.gd, at their old values (Classic). Sizes of head bob and strafe roll stay in movement.json `camera`. Springs step on TickSpring's 60 Hz grid (w = angular frequency 1/s, damping 1 = critical, under 1 overshoots); decays are exact exponentials (rate 1/s, same curve at every frame rate). mouse_rad_per_count: radians per mouse count at sensitivity 1; ads_sens_from: the ADS share at which ADS sensitivity applies. recoil_*: the camera punch spring (min_w floor, impulse = peak share x w x e). land_dip_*: the landing head dip spring (w, damping, impulse factor on movement.json jump.land_head_dip). slide_dip_base / slide_dip_wobble / slide_dip_wobble_hz: the slide's head dip and its slow wobble; slide_tilt_base / slide_tilt_side: the slide's roll share straight ahead and the extra share sliding sideways. bob_speed_clamp: speed share over walk where the bob stops growing; bob_ease: the bob size's ease (1/s at 60 Hz); bob_shake_floor: the bob left when Screen Shake is 0 (the Reduce camera motion switch takes it to 0); bob_y_mid / bob_roll_share: the bob curve's shape. mantle_*: the mantle's head dip (m), pitch and roll (rad) at the move's middle. lean_*: lean speed (1/s), sideways eye (m), roll (rad per lean). punch_roll_rate / punch_roll_floor: a hit's roll decays exponentially at rate, at least floor rad/s; fov_punch_rate / fov_punch_floor: the same for the FOV punch (deg/s floor). flight_roll_rate / wallrun_roll_rate: eases (1/s). shake_*: decay per s, noise speed, amplitude (m), harmonic mix. fov_ease: the FOV's ease (1/s at 60 Hz). pitch_limit_deg: look up / down limit. recoil_yaw_payback: a turn by hand against the recoil pattern's sideways drift pays that drift back, so the recovery never turns the view past where the player put it (Classic false = the old recovery; Heavy true). add_recoil_*: the generic kick of explosive alt-fires (share to pitch / yaw, the share kept in the aim, spring w, shake and FOV punch per degree). damage_punch_*: the hit punch spring w, yaw share, roll share. reduce_motion_scale: what head bob, every camera roll (strafe, slide, mantle, wall run, hit) and the landing / slide / mantle dips are multiplied by when Settings > Accessibility > Reduce camera motion is on (0 = gone; Player.camera_motion_scale()). dive_land_dip: the belly landing's extra dip impulse factor.",
+    "mouse_rad_per_count": 0.0022,
+    "ads_sens_from": 0.5,
+    "recoil_damping": 1.0,
+    "recoil_min_w": 3.0,
+    "recoil_impulse": 2.72,
+    "land_dip_w": 14.0,
+    "land_dip_damping": 1.0,
+    "land_dip_impulse": 30.0,
+    "slide_dip_base": 0.75,
+    "slide_dip_wobble": 0.25,
+    "slide_dip_wobble_hz": 0.9,
+    "slide_tilt_base": 0.6,
+    "slide_tilt_side": 0.4,
+    "bob_speed_clamp": 1.3,
+    "bob_ease": 8.0,
+    "bob_shake_floor": 0.4,
+    "bob_y_mid": 0.5,
+    "bob_roll_share": 0.5,
+    "mantle_dip_m": 0.08,
+    "mantle_pitch": 0.06,
+    "mantle_roll": 0.05,
+    "lean_rate": 5.0,
+    "lean_m": 0.35,
+    "lean_roll": 0.12,
+    "punch_roll_rate": 6.0,
+    "punch_roll_floor": 0.2,
+    "fov_punch_rate": 14.0,
+    "fov_punch_floor": 8.0,
+    "flight_roll_rate": 3.0,
+    "wallrun_roll_rate": 10.0,
+    "shake_decay": 1.8,
+    "shake_hz": 38.0,
+    "shake_amp": 0.05,
+    "shake_mix": 0.67,
+    "fov_ease": 12.0,
+    "pitch_limit_deg": 88.0,
+    "recoil_yaw_payback": false,
+    "add_recoil_pitch": 0.8,
+    "add_recoil_yaw": 0.2,
+    "add_recoil_keep": 0.35,
+    "add_recoil_w": 10.0,
+    "add_recoil_shake": 0.04,
+    "add_recoil_fov": 0.4,
+    "damage_punch_w": 10.0,
+    "damage_punch_yaw": 0.6,
+    "damage_punch_roll": 0.6,
+    "reduce_motion_scale": 0.0,
+    "dive_land_dip": 1.0
+  },
+  "sway": {
+    "_doc": "T-353: mouse sway and lag (gain, cap, spring, the gun's travel and turn per radian of lag) and the inertia on velocity changes.",
+    "_units": "rate in: the look turn (rad/s of mouse); the spring state is radians of lag (yaw, pitch). pos_*: metres of gun travel per radian of lag; rot_*: radians of gun turn per radian of lag. inertia_*: the lag on changes of the player's velocity (gain and cap stay in movement.json camera.inertia / inertia_max). out_cap: when > 0 the drawn lag never passes cap x out_cap (Classic 0: only the target is capped; the spring overshoots it a little).",
+    "gain": 0.000045,
+    "cap": 0.075,
+    "w": 13.0,
+    "z": 0.55,
+    "pos_x": 0.045,
+    "pos_y": 0.04,
+    "rot_pitch": 0.8,
+    "rot_yaw": 0.8,
+    "rot_roll": 0.6,
+    "inertia_w": 11.0,
+    "inertia_z": 0.7,
+    "inertia_weights": [
+      1.0,
+      0.6,
+      0.5
+    ],
+    "inertia_impulse": 40.0,
+    "out_cap": 0.0
+  },
+  "tilt": {
+    "_doc": "T-353: strafe tilt (degrees at full walk strafe, spring).",
+    "_units": "the gun rolls into a strafe: deg at full walk-speed strafe (positive: the top leans into the move; 0 = off, Classic), the sideways speed capped at speed_cap x walk speed, on a spring w (1/s) / z (60 Hz grid). ads_keep: the share kept aimed (a roll about the sight line, the sights stay centred). lag_m: the gun's sideways lag opposite the strafe at full tilt (hip only).",
+    "deg": 0.0,
+    "speed_cap": 1.2,
+    "w": 9.0,
+    "z": 0.75,
+    "ads_keep": 0.2,
+    "lag_m": 0.0
+  },
+  "bob": {
+    "_doc": "T-353: the gun's walk bob (figure 8), its sprint and crouch scales.",
+    "_units": "the gun's hip bob on the footstep phase (Player.step_phase). amount = clamp(speed / speed_ref, 0, amt_cap) eased at ramp /s; pos_* metres, *_rad radians at amount 1; sprint_pos_mult adds that share of the position while sprinting, sprint_rot_rad is added on top. ads_walk8_amp: the aimed stride figure 8 (x the row's sway). fig8: 0 = the Classic arch (a dip per footfall, a sway per two), 1 = a true figure 8 (x sin th, y sin 2th, th = step phase + fig8_phase_deg so each loop's low point is a footfall), between = a blend; fig8_x / fig8_y metres, fig8_rot_rad radians at amount 1. The bob also follows the Player's camera_motion_scale() (Reduce camera motion).",
+    "speed_ref": 5.0,
+    "amt_cap": 1.2,
+    "ramp": 5.0,
+    "pos_x": 0.009,
+    "pos_y": 0.011,
+    "pos_lift": 0.005,
+    "rot_rad": [
+      0.012,
+      0.012,
+      0.022
+    ],
+    "sprint_pos_mult": 0.9,
+    "sprint_rot_rad": [
+      0.03,
+      0.06,
+      0.05
+    ],
+    "ads_walk8_amp": 0.028,
+    "ads_walk8_y_share": 0.5,
+    "fig8": 0.0,
+    "fig8_phase_deg": 135.0,
+    "fig8_x": 0.012,
+    "fig8_y": 0.007,
+    "fig8_rot_rad": [
+      0.012,
+      0.012,
+      0.022
+    ]
+  },
+  "sprint_pose": {
+    "_doc": "T-353: the lowered, turned-in sprint pose and its ease in / out.",
+    "_units": "ease of the sprint pose (the pose itself is per weapon: weapons.json feel sprint_pos / sprint_rot): in at in_rate /s, out at the slower of out_rate /s and the weapon's sprint-out (T-046). extra_pos (m) / extra_rot_deg: added to every weapon's own sprint pose (Classic 0).",
+    "in_rate": 4.5,
+    "out_rate": 6.5,
+    "extra_pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "extra_rot_deg": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "breathing": {
+    "_doc": "T-353: idle breathing (amplitude, period; off while aiming unless the class is sniper).",
+    "_units": "idle sway at the hip: sin(t x freq) x amp (rad/s, metres, radians), cut by move_cut x the bob amount. Aimed: the idle figure 8 (ads_idle8_*, x the row's sway). ads_k: the aimed idle figure 8's share (Classic 1 on every gun; Heavy 0) except for the classes in ads_classes, which keep it.",
+    "pos_freq": [
+      0.83,
+      1.61
+    ],
+    "pos_amp": [
+      0.0016,
+      0.0022
+    ],
+    "rot_freq": [
+      1.21,
+      0.7
+    ],
+    "rot_amp_rad": [
+      0.004,
+      0.005
+    ],
+    "move_cut": 0.7,
+    "ads_idle8_freq": [
+      0.9,
+      1.8
+    ],
+    "ads_idle8_amp": 0.005,
+    "ads_idle8_y_share": 0.5,
+    "ads_idle8_move_cut": 0.6,
+    "ads_k": 1.0,
+    "ads_classes": [
+      "sniper"
+    ]
+  },
+  "jump_land": {
+    "_doc": "T-353: the lift on a jump and the jolt on a landing, on their own spring (not the shot kick's).",
+    "_units": "impulses into their own spring (not the shot kick's). w / z 0 = the held weapon's vm_spring / vm_damp (what the shared spring used before UPDATE 25); the rotation spring runs at rot_w_mult x w. An impulse is the vector x impulse_mult x w (x movement.json jump.takeoff_dip for the jump). Landing: k = clamp((fall speed - land_min_speed) / (land_full_speed - land_min_speed), 0, 1).",
+    "w": 0.0,
+    "z": 0.0,
+    "rot_w_mult": 0.9,
+    "impulse_mult": 2.0,
+    "jump_pos": [
+      0.0,
+      -0.03,
+      0.006
+    ],
+    "jump_rot_rad": [
+      -0.05,
+      0.0,
+      -0.02
+    ],
+    "land_min_speed": 2.0,
+    "land_full_speed": 10.0,
+    "land_pos": [
+      0.0,
+      -0.045,
+      0.01
+    ],
+    "land_rot_rad": [
+      -0.09,
+      0.0,
+      0.03
+    ]
+  },
+  "poses": {
+    "_doc": "T-353: slide, dive, get-up, mantle, wall-run poses of the gun.",
+    "_units": "crouch / slide: one pose eased at crouch_rate /s (hip only); mantle: on the whole rig, by Player.mantle_k() (hip only); swap: the new gun rises from below the frame (x smoothstep of the raise left); cook: the grenade cook / throw pose eased at cook_rate /s. Metres, radians. UPDATE 25 movement poses (hip only, Classic all zero): slide (slide_own 1 = the slide drops the crouch pose and takes its own), the dolphin dive (Player.diving), its get-up (Player.getup_k()), prone (Player.prone), the wall run (Player.wallrun_side(): x and the yaw / roll follow the side). *_pos metres, *_rot_deg degrees composed as a rotation of its own; *_rate the ease in /s. vm_fill_*: a directional fill that lights only the viewmodel layer (energy 0 = off, Classic), its colour and its direction (Euler degrees in the camera's frame). shove_jolt_*: the gun's jolt on the jump / landing spring when T-355's shove starts (Classic 0).",
+    "crouch_rate": 4.0,
+    "crouch_pos": [
+      -0.012,
+      -0.008,
+      0.008
+    ],
+    "crouch_rot_rad": [
+      0.0,
+      0.02,
+      0.09
+    ],
+    "mantle_pos": [
+      0.015,
+      -0.07,
+      0.03
+    ],
+    "mantle_rot_rad": [
+      -0.35,
+      0.0,
+      0.25
+    ],
+    "swap_pos": [
+      0.02,
+      -0.17,
+      0.05
+    ],
+    "swap_rot_rad": [
+      -0.85,
+      0.15,
+      0.35
+    ],
+    "cook_rate": 7.0,
+    "cook_pos": [
+      0.0,
+      -0.09,
+      0.03
+    ],
+    "cook_rot_rad": [
+      -0.35,
+      0.1,
+      0.0
+    ],
+    "slide_own": 0.0,
+    "slide_rate": 6.0,
+    "slide_pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slide_rot_deg": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "dive_rate": 6.0,
+    "dive_pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "dive_rot_deg": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "getup_pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "getup_rot_deg": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "wallrun_rate": 5.0,
+    "wallrun_pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "wallrun_rot_deg": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vm_fill_energy": 0.0,
+    "vm_fill_color": [
+      1.0,
+      0.92,
+      0.82
+    ],
+    "vm_fill_rot_deg": [
+      -35.0,
+      -25.0,
+      0.0
+    ],
+    "prone_rate": 4.0,
+    "prone_pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "prone_rot_deg": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "shove_jolt_pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "shove_jolt_rot_rad": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "ads": {
+    "_doc": "T-353: what aiming does to the layers (the cut of sway and bob while aimed), class targets for ads_time used by the Heavy preset and the ads_check tool's FOV list.",
+    "_units": "default_time / min_time: seconds (a row without ads_time, the floor); sway_keep: the aimed share of the hip look sway, times the row's sway; bob_keep: the aimed share of the hip bob.",
+    "default_time": 0.25,
+    "min_time": 0.05,
+    "default_sway": 0.3,
+    "sway_keep": 0.3,
+    "bob_keep": 0.12
+  },
+  "recoil": {
+    "_doc": "T-353: defaults of the per-weapon recoil profile keys a weapon row may leave out (kick back, rise, side jitter, roll, spring stiffness and damping, recovery time).",
+    "_units": "the viewmodel kick of a shot (_vm_kick): a velocity impulse of amp x vm_spring (the peak is about vm_back at vm_damp 0.5); the rotation spring runs at rot_w_mult x vm_spring. Side jitter at random: side x vm_back sideways (a row may set feel.vm_side), yaw_jitter x vm_roll, roll_jitter x vm_roll. recover: the default recovery time (s; 0 = the stiffness is vm_spring); a row's vm_recover sets the kick spring's stiffness to settle_k / (vm_damp x vm_recover), kept within w_min..w_max (the 60 Hz grid is accurate under about 45 1/s).",
+    "amp": 1.15,
+    "rot_w_mult": 0.9,
+    "side": 0.15,
+    "yaw_jitter": 0.4,
+    "roll_jitter": 1.0,
+    "recover": 0.0,
+    "settle_k": 3.0,
+    "w_min": 4.0,
+    "w_max": 45.0
+  },
+  "wall": {
+    "_doc": "T-353: the wall check (pull-back distance, tilt, the ray's layers, the block on firing a projectile from a pulled-back gun).",
+    "_units": "a ray from the eye along the view: the gun starts back at reach m, fully back at full m, eased at ramp /s. pos metres at the hip (z: ads_back of it aimed, along the sight line); rot_rad radians (hip only, x the row's feel.wall_rot). mask_layers: the collision layers the pull-back sees (1 world, 2 players, 6 barricades, 9 doors; never zombies). No firing through walls: a projectile, grenade or lure starts projectile_ahead m (grenades and the lure their own distance) ahead of the eye, or spawn_gap m short of the first surface of spawn_mask_layers between the eye and that point.",
+    "reach": 0.85,
+    "full": 0.4,
+    "ramp": 4.0,
+    "pos": [
+      -0.01,
+      -0.025,
+      0.06
+    ],
+    "ads_back": 0.35,
+    "rot_rad": [
+      0.22,
+      0.12,
+      0.08
+    ],
+    "mask_layers": [
+      1
+    ],
+    "spawn_mask_layers": [
+      1,
+      6,
+      9
+    ],
+    "spawn_gap": 0.05,
+    "projectile_ahead": 0.7
+  },
+  "offhand": {
+    "_doc": "T-353: the off-hand's reaches (per interaction: reach time, hold, return; hand shapes; the free-arm pose for one-handed pistols and the body shield).",
+    "_units": "set_offhand requests (WeaponHolder): the highest priority owns the left hand (shield 30, interact_priority, watch_priority, one_handed_priority); a melee swing keeps it unless the priority is at least over_melee_priority. blend_in / blend_out: default seconds onto a target and back. reach_depth / reach_max: a world reach stops on the eye's ray at that rig depth and that far from the left shoulder (the arm's length). poses.<name>: the hand's orientation (back + fingers vectors, or rot_deg Euler degrees) in rig space, rest_pos for a null target, the hand mesh's shape (open / fist) and grip radius. kinds: interactable class -> action; actions.<kind>: pose, reach_s (onto the thing, inside the hold), act_offset (rig metres out and back after the use: push, take, pull) over act_s, return_s. shove_*: the left hand's shove while T-355's shove blocks actions (rig place, priority under the shield, in / out seconds).",
+    "over_melee_priority": 30,
+    "blend_in": 0.18,
+    "blend_out": 0.22,
+    "interact_priority": 20,
+    "watch_priority": 10,
+    "one_handed_priority": 5,
+    "watch_in": 0.22,
+    "watch_out": 0.2,
+    "reach_depth": 0.62,
+    "reach_max": 0.85,
+    "poses": {
+      "reach": {
+        "rot_deg": [
+          10.0,
+          -20.0,
+          -80.0
+        ],
+        "rest_pos": [
+          -0.2,
+          -0.35,
+          -0.2
+        ],
+        "shape": "open",
+        "radius": 0.024
+      },
+      "push": {
+        "rot_deg": [
+          80.0,
+          -10.0,
+          -90.0
+        ],
+        "rest_pos": [
+          -0.2,
+          -0.35,
+          -0.2
+        ],
+        "shape": "open",
+        "radius": 0.03
+      },
+      "take": {
+        "rot_deg": [
+          0.0,
+          -30.0,
+          -60.0
+        ],
+        "rest_pos": [
+          -0.2,
+          -0.35,
+          -0.2
+        ],
+        "shape": "fist",
+        "radius": 0.027
+      },
+      "pull": {
+        "rot_deg": [
+          0.0,
+          -10.0,
+          -80.0
+        ],
+        "rest_pos": [
+          -0.2,
+          -0.35,
+          -0.2
+        ],
+        "shape": "fist",
+        "radius": 0.019
+      },
+      "hold_body": {
+        "rot_deg": [
+          60.0,
+          0.0,
+          -90.0
+        ],
+        "rest_pos": [
+          -0.14,
+          -0.13,
+          -0.36
+        ],
+        "shape": "open",
+        "radius": 0.03
+      },
+      "free": {
+        "rot_deg": [
+          -20.0,
+          10.0,
+          -15.0
+        ],
+        "rest_pos": [
+          -0.26,
+          -0.46,
+          -0.12
+        ],
+        "shape": "fist",
+        "radius": 0.024
+      },
+      "watch": {
+        "back": [
+          0.0,
+          0.55,
+          1.0
+        ],
+        "wrist": [
+          -1.0,
+          -0.35,
+          0.25
+        ],
+        "rest_pos": [
+          0.05,
+          -0.05,
+          -0.36
+        ],
+        "shape": "fist",
+        "radius": 0.024
+      }
+    },
+    "kinds": {
+      "WallBuy": "buy",
+      "BuyDoor": "door",
+      "PerkMachine": "perk",
+      "PowerSwitch": "lever",
+      "Crucible": "crucible",
+      "RevivePoint": "revive",
+      "BuildablePart": "part",
+      "QuestPickup": "part"
+    },
+    "actions": {
+      "buy": {
+        "pose": "reach",
+        "reach_s": 0.2,
+        "act_offset": [
+          0.0,
+          0.0,
+          -0.03
+        ],
+        "act_s": 0.25,
+        "return_s": 0.28
+      },
+      "door": {
+        "pose": "push",
+        "reach_s": 0.2,
+        "act_offset": [
+          0.0,
+          0.01,
+          -0.07
+        ],
+        "act_s": 0.25,
+        "return_s": 0.3
+      },
+      "perk": {
+        "pose": "take",
+        "reach_s": 0.2,
+        "act_offset": [
+          0.03,
+          -0.08,
+          0.12
+        ],
+        "act_s": 0.35,
+        "return_s": 0.3
+      },
+      "lever": {
+        "pose": "pull",
+        "reach_s": 0.2,
+        "act_offset": [
+          0.0,
+          -0.11,
+          0.03
+        ],
+        "act_s": 0.3,
+        "return_s": 0.3
+      },
+      "crucible": {
+        "pose": "reach",
+        "reach_s": 0.22,
+        "act_offset": [
+          0.0,
+          0.0,
+          -0.05
+        ],
+        "act_s": 0.3,
+        "return_s": 0.3
+      },
+      "revive": {
+        "pose": "reach",
+        "reach_s": 0.3,
+        "act_offset": [
+          0.0,
+          0.02,
+          0.0
+        ],
+        "act_s": 0.2,
+        "return_s": 0.35
+      },
+      "part": {
+        "pose": "take",
+        "reach_s": 0.2,
+        "act_offset": [
+          0.02,
+          -0.06,
+          0.12
+        ],
+        "act_s": 0.3,
+        "return_s": 0.3
+      }
+    },
+    "shove_priority": 25,
+    "shove_pos": [
+      -0.1,
+      -0.1,
+      -0.42
+    ],
+    "shove_in": 0.07,
+    "shove_out": 0.2
+  },
+  "watch": {
+    "_doc": "T-353: the wristwatch (size, the raise pose of the check-watch key, hand speeds).",
+    "_units": "on: show it; y: metres up the forearm from the wrist; sizes in metres; colours RGB 0..1; window_*: the round window's size and place as shares of the dial; label_*: the round's digits (Label3D). match_base_hour: the hour the match clock starts at (maps without a day cycle).",
+    "on": true,
+    "y": 0.03,
+    "strap_r": 0.0262,
+    "strap_w": 0.016,
+    "case_r": 0.0165,
+    "case_h": 0.008,
+    "dial_share": 0.86,
+    "window_share": 0.32,
+    "window_at": 0.45,
+    "label_pixel": 0.00011,
+    "label_font": 64,
+    "strap_color": [
+      0.16,
+      0.1,
+      0.06
+    ],
+    "case_color": [
+      0.62,
+      0.6,
+      0.56
+    ],
+    "dial_color": [
+      0.04,
+      0.04,
+      0.04
+    ],
+    "mark_color": [
+      0.92,
+      0.9,
+      0.82
+    ],
+    "hand_color": [
+      0.9,
+      0.86,
+      0.7
+    ],
+    "window_color": [
+      0.9,
+      0.87,
+      0.78
+    ],
+    "label_color": [
+      0.08,
+      0.06,
+      0.05
+    ],
+    "match_base_hour": 21.0
+  },
+  "brass": {
+    "_doc": "T-354 (UPDATE 25 section 5): the ejected brass. `cap` = most casings alive at once, by quality (the web / Compatibility profile takes the smaller of its row and the quality row); the OLDEST is recycled when full. `life_s` / `fade_s`: how long a case lies and how long it takes to shrink away. The simulation is a fixed `step_hz` grid per casing (gravity, exact drag, a swept ray per step so nothing tunnels, bounce by surface, roll, settle flat), so 30, 60 and 144 fps give the same landing. `eject`: the speed ranges in the gun's frame (right / up / back, m/s) plus spin (rad/s per axis); `ports[weapon]` overrides a range for a gun whose port is elsewhere (the Bren and the M1919 throw down). `families`: one row per cartridge (metres; `shape` case or clip, `kind` brass / hull / clip picks the landing sound); `weapons`: the family of every weapon (`none` = nothing leaves the gun; the one place and the one reader, CasingPool.family_for); `kind_default`: the family of a holder's old pistol / rifle / shell kind for an unknown id; `reload_eject`: cases dropped by a break-open reload. Classic keeps vfx.json casings as it was, now unread (life 2.4 and the 16 per kind were replaced by this section in both presets: the order asks for ~10 s and 64 for the Garand scene, not only for Heavy).",
+    "cap": {
+      "high": 64,
+      "medium": 48,
+      "low": 24,
+      "web": 16
+    },
+    "remote_cap": 12,
+    "remote_max_dist_m": 30.0,
+    "remote_cycle": {
+      "bolt": {
+        "k": 0.9,
+        "min": 0.35,
+        "max": 1.1,
+        "at": 0.45,
+        "rpm_default": 50.0,
+        "per_minute": 60.0
+      },
+      "pump": {
+        "k": 0.8,
+        "min": 0.3,
+        "max": 0.8,
+        "at": 0.4,
+        "rpm_default": 60.0,
+        "per_minute": 60.0
+      }
+    },
+    "slots": 96,
+    "classify_cache_max": 512,
+    "mesh": {
+      "segments": 8,
+      "rim_h_k": 0.06,
+      "rim_h_min_m": 0.0009,
+      "rim_h_max_m": 0.002,
+      "groove_k": 0.88,
+      "crimp_k": 0.04,
+      "crimp_r_k": 0.9,
+      "mouth_k": 0.82,
+      "mouth_depth_k": 0.08,
+      "straight_at": 0.9,
+      "shoulder_len_k": 0.14,
+      "lip_k": 0.45
+    },
+    "life_s": 10.0,
+    "fade_s": 1.0,
+    "size_k": 1.3,
+    "gravity": 9.8,
+    "drag": 0.6,
+    "step_hz": 60.0,
+    "max_steps": 12,
+    "mask": 257,
+    "cast_k": 0.35,
+    "skin_k": 1.25,
+    "bounce": 0.4,
+    "eject": {
+      "right": [
+        1.6,
+        2.6
+      ],
+      "up": [
+        1.3,
+        2.2
+      ],
+      "back": [
+        -0.2,
+        0.5
+      ],
+      "spin": [
+        18.0,
+        6.0,
+        25.0
+      ],
+      "speed_k": 1.0,
+      "spin_k": 1.0
+    },
+    "ports": {
+      "m1_garand": {
+        "right": [
+          1.2,
+          2.0
+        ],
+        "up": [
+          2.2,
+          3.0
+        ],
+        "back": [
+          -0.1,
+          0.3
+        ]
+      },
+      "bren": {
+        "right": [
+          0.2,
+          0.8
+        ],
+        "up": [
+          -1.4,
+          -0.6
+        ],
+        "back": [
+          -0.2,
+          0.3
+        ]
+      },
+      "m1919": {
+        "right": [
+          0.3,
+          1.0
+        ],
+        "up": [
+          -1.0,
+          -0.2
+        ],
+        "back": [
+          -0.2,
+          0.3
+        ]
+      },
+      "mg42": {
+        "right": [
+          0.8,
+          1.6
+        ],
+        "up": [
+          -0.5,
+          0.6
+        ],
+        "back": [
+          -0.2,
+          0.4
+        ]
+      },
+      "trench_gun": {
+        "right": [
+          1.2,
+          2.0
+        ],
+        "up": [
+          0.8,
+          1.5
+        ],
+        "back": [
+          -0.1,
+          0.4
+        ]
+      },
+      "ppsh41": {
+        "right": [
+          2.0,
+          3.2
+        ],
+        "up": [
+          1.0,
+          1.8
+        ],
+        "back": [
+          -0.2,
+          0.5
+        ]
+      },
+      "ptrs41": {
+        "right": [
+          1.4,
+          2.2
+        ],
+        "up": [
+          0.6,
+          1.2
+        ],
+        "back": [
+          -0.1,
+          0.3
+        ]
+      }
+    },
+    "contact": {
+      "rest_speed": 0.9,
+      "sleep_speed": 0.06,
+      "settle_rate": 14.0,
+      "spin_loss": 0.5,
+      "tangent_loss": 0.35,
+      "flat_min_y": 0.7,
+      "sleep_tilt": 0.05,
+      "spin_decay": 8.0,
+      "wake_check_s": 0.5,
+      "wake_probe_m": 0.03,
+      "axis_skid": 18.0
+    },
+    "surfaces": {
+      "stone": {
+        "bounce": 1.0,
+        "roll": 2.5
+      },
+      "metal": {
+        "bounce": 1.15,
+        "roll": 2.0
+      },
+      "wood": {
+        "bounce": 0.8,
+        "roll": 3.5
+      },
+      "snow": {
+        "bounce": 0.15,
+        "roll": 14.0
+      },
+      "hay": {
+        "bounce": 0.1,
+        "roll": 16.0
+      },
+      "earth": {
+        "bounce": 0.3,
+        "roll": 9.0
+      },
+      "water": {
+        "bounce": 0.0,
+        "roll": 22.0
+      }
+    },
+    "tink": {
+      "max_dist_m": 22.0,
+      "per_second": 10,
+      "min_gap_s": 0.04,
+      "min_speed": 1.0,
+      "per_casing": 2,
+      "db": 0.0,
+      "vel_ref": 3.0,
+      "vel_db": [
+        -12.0,
+        3.0
+      ],
+      "jitter": 0.12,
+      "second_db": -6.0
+    },
+    "families": {
+      "9mm": {
+        "name": "9 mm",
+        "shape": "case",
+        "kind": "brass",
+        "length_m": 0.0195,
+        "body_r_m": 0.005,
+        "rim_r_m": 0.005,
+        "neck_r_m": 0.0047,
+        "shoulder_at": 0.95,
+        "material": {
+          "albedo": [
+            0.9,
+            0.69,
+            0.28
+          ],
+          "metallic": 0.55,
+          "roughness": 0.38
+        },
+        "speed_k": 1.0,
+        "spin_k": 1.2,
+        "tink_pitch": [
+          1.12,
+          1.3
+        ]
+      },
+      "45": {
+        "name": ".45 ACP",
+        "shape": "case",
+        "kind": "brass",
+        "length_m": 0.0228,
+        "body_r_m": 0.006,
+        "rim_r_m": 0.006,
+        "neck_r_m": 0.0058,
+        "shoulder_at": 0.97,
+        "material": {
+          "albedo": [
+            0.9,
+            0.69,
+            0.28
+          ],
+          "metallic": 0.55,
+          "roughness": 0.38
+        },
+        "speed_k": 0.95,
+        "spin_k": 1.1,
+        "tink_pitch": [
+          0.98,
+          1.12
+        ]
+      },
+      "30carbine": {
+        "name": ".30 Carbine",
+        "shape": "case",
+        "kind": "brass",
+        "length_m": 0.0328,
+        "body_r_m": 0.0048,
+        "rim_r_m": 0.0049,
+        "neck_r_m": 0.0042,
+        "shoulder_at": 0.85,
+        "material": {
+          "albedo": [
+            0.9,
+            0.69,
+            0.28
+          ],
+          "metallic": 0.55,
+          "roughness": 0.38
+        },
+        "speed_k": 1.0,
+        "spin_k": 1.0,
+        "tink_pitch": [
+          1.0,
+          1.15
+        ]
+      },
+      "3006": {
+        "name": ".30-06",
+        "shape": "case",
+        "kind": "brass",
+        "length_m": 0.0633,
+        "body_r_m": 0.006,
+        "rim_r_m": 0.006,
+        "neck_r_m": 0.0039,
+        "shoulder_at": 0.68,
+        "material": {
+          "albedo": [
+            0.9,
+            0.69,
+            0.28
+          ],
+          "metallic": 0.55,
+          "roughness": 0.38
+        },
+        "speed_k": 1.05,
+        "spin_k": 0.9,
+        "tink_pitch": [
+          0.8,
+          0.95
+        ]
+      },
+      "792": {
+        "name": "7.92 mm",
+        "shape": "case",
+        "kind": "brass",
+        "length_m": 0.057,
+        "body_r_m": 0.006,
+        "rim_r_m": 0.006,
+        "neck_r_m": 0.0042,
+        "shoulder_at": 0.7,
+        "material": {
+          "albedo": [
+            0.9,
+            0.69,
+            0.28
+          ],
+          "metallic": 0.55,
+          "roughness": 0.38
+        },
+        "speed_k": 1.05,
+        "spin_k": 0.9,
+        "tink_pitch": [
+          0.82,
+          0.97
+        ]
+      },
+      "792short": {
+        "name": "7.92 mm short",
+        "shape": "case",
+        "kind": "brass",
+        "length_m": 0.033,
+        "body_r_m": 0.006,
+        "rim_r_m": 0.006,
+        "neck_r_m": 0.0042,
+        "shoulder_at": 0.6,
+        "material": {
+          "albedo": [
+            0.9,
+            0.69,
+            0.28
+          ],
+          "metallic": 0.55,
+          "roughness": 0.38
+        },
+        "speed_k": 1.0,
+        "spin_k": 1.0,
+        "tink_pitch": [
+          0.95,
+          1.1
+        ]
+      },
+      "762x25": {
+        "name": "7.62 x 25",
+        "shape": "case",
+        "kind": "brass",
+        "length_m": 0.025,
+        "body_r_m": 0.005,
+        "rim_r_m": 0.005,
+        "neck_r_m": 0.0042,
+        "shoulder_at": 0.78,
+        "material": {
+          "albedo": [
+            0.3,
+            0.34,
+            0.28
+          ],
+          "metallic": 0.45,
+          "roughness": 0.55
+        },
+        "speed_k": 1.0,
+        "spin_k": 1.15,
+        "tink_pitch": [
+          1.05,
+          1.2
+        ]
+      },
+      "762x54r": {
+        "name": "7.62 x 54 R",
+        "shape": "case",
+        "kind": "brass",
+        "length_m": 0.0537,
+        "body_r_m": 0.0062,
+        "rim_r_m": 0.0072,
+        "neck_r_m": 0.0045,
+        "shoulder_at": 0.68,
+        "material": {
+          "albedo": [
+            0.3,
+            0.34,
+            0.28
+          ],
+          "metallic": 0.45,
+          "roughness": 0.55
+        },
+        "speed_k": 1.05,
+        "spin_k": 0.9,
+        "tink_pitch": [
+          0.8,
+          0.95
+        ]
+      },
+      "303": {
+        "name": ".303",
+        "shape": "case",
+        "kind": "brass",
+        "length_m": 0.0564,
+        "body_r_m": 0.0058,
+        "rim_r_m": 0.0069,
+        "neck_r_m": 0.0043,
+        "shoulder_at": 0.66,
+        "material": {
+          "albedo": [
+            0.9,
+            0.69,
+            0.28
+          ],
+          "metallic": 0.55,
+          "roughness": 0.38
+        },
+        "speed_k": 1.05,
+        "spin_k": 0.9,
+        "tink_pitch": [
+          0.82,
+          0.97
+        ]
+      },
+      "455": {
+        "name": ".455 Webley",
+        "shape": "case",
+        "kind": "brass",
+        "length_m": 0.0193,
+        "body_r_m": 0.006,
+        "rim_r_m": 0.0069,
+        "neck_r_m": 0.0058,
+        "shoulder_at": 0.97,
+        "material": {
+          "albedo": [
+            0.9,
+            0.69,
+            0.28
+          ],
+          "metallic": 0.55,
+          "roughness": 0.38
+        },
+        "speed_k": 1.0,
+        "spin_k": 1.0,
+        "tink_pitch": [
+          0.95,
+          1.1
+        ]
+      },
+      "145": {
+        "name": "14.5 mm",
+        "shape": "case",
+        "kind": "brass",
+        "length_m": 0.114,
+        "body_r_m": 0.0134,
+        "rim_r_m": 0.0138,
+        "neck_r_m": 0.009,
+        "shoulder_at": 0.72,
+        "material": {
+          "albedo": [
+            0.9,
+            0.69,
+            0.28
+          ],
+          "metallic": 0.55,
+          "roughness": 0.38
+        },
+        "speed_k": 0.7,
+        "spin_k": 0.4,
+        "tink_pitch": [
+          0.6,
+          0.75
+        ]
+      },
+      "12ga_red": {
+        "name": "12 gauge (red hull)",
+        "shape": "case",
+        "kind": "hull",
+        "length_m": 0.07,
+        "body_r_m": 0.0103,
+        "rim_r_m": 0.0108,
+        "neck_r_m": 0.01,
+        "shoulder_at": 1.0,
+        "material": {
+          "albedo": [
+            0.9,
+            0.69,
+            0.28
+          ],
+          "metallic": 0.55,
+          "roughness": 0.38
+        },
+        "speed_k": 0.8,
+        "spin_k": 0.6,
+        "tink_pitch": [
+          0.9,
+          1.05
+        ],
+        "base_h_m": 0.016,
+        "hull_material": {
+          "albedo": [
+            0.72,
+            0.1,
+            0.08
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7
+        }
+      },
+      "12ga_green": {
+        "name": "12 gauge (green hull)",
+        "shape": "case",
+        "kind": "hull",
+        "length_m": 0.07,
+        "body_r_m": 0.0103,
+        "rim_r_m": 0.0108,
+        "neck_r_m": 0.01,
+        "shoulder_at": 1.0,
+        "material": {
+          "albedo": [
+            0.9,
+            0.69,
+            0.28
+          ],
+          "metallic": 0.55,
+          "roughness": 0.38
+        },
+        "speed_k": 0.8,
+        "spin_k": 0.6,
+        "tink_pitch": [
+          0.9,
+          1.05
+        ],
+        "base_h_m": 0.016,
+        "hull_material": {
+          "albedo": [
+            0.1,
+            0.42,
+            0.18
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7
+        }
+      },
+      "clip_enbloc": {
+        "name": "M1 en-bloc clip",
+        "shape": "clip",
+        "kind": "clip",
+        "length_m": 0.083,
+        "width_m": 0.024,
+        "height_m": 0.015,
+        "wall_m": 0.0012,
+        "material": {
+          "albedo": [
+            0.42,
+            0.43,
+            0.42
+          ],
+          "metallic": 0.8,
+          "roughness": 0.42
+        },
+        "speed_k": 1.0,
+        "spin_k": 1.0,
+        "tink_pitch": [
+          0.9,
+          1.1
+        ]
+      }
+    },
+    "weapons": {
+      "m1911": "45",
+      "walther_p38": "9mm",
+      "webley": "455",
+      "luger_p08": "9mm",
+      "kar98k": "792",
+      "m1_garand": "3006",
+      "gewehr43": "792",
+      "m1_carbine": "30carbine",
+      "mp40": "9mm",
+      "thompson": "45",
+      "stg44": "792short",
+      "trench_gun": "12ga_red",
+      "bar": "3006",
+      "ppsh41": "762x25",
+      "mg42": "792",
+      "m1919": "3006",
+      "sawed_off": "12ga_green",
+      "type100": "9mm",
+      "fg42": "792",
+      "mosin_nagant": "762x54r",
+      "bren": "303",
+      "sten": "9mm",
+      "ptrs41": "145",
+      "springfield": "3006",
+      "panzerschreck": "none",
+      "flamethrower": "none",
+      "ashlight": "none",
+      "totenglocke": "none",
+      "elmsfeuer": "none",
+      "lodestone": "none",
+      "undertow": "none"
+    },
+    "kind_default": {
+      "pistol": "9mm",
+      "rifle": "792",
+      "shell": "12ga_red"
+    },
+    "reload_eject": {
+      "sawed_off": 2,
+      "webley": 6,
+      "default": 2
+    },
+    "clip": {
+      "vel": [
+        0.6,
+        2.4,
+        0.3
+      ],
+      "spin": [
+        9.0,
+        14.0,
+        7.0
+      ],
+      "family": "clip_enbloc"
+    }
+  },
+  "move_sound": {
+    "_doc": "T-354 (UPDATE 25 section 5): movement sound. `surfaces`: the ONE floor-surface table of the footsteps and the brass (SurfaceTable): declared surfaces, aliases, ordered name rules, what open and roofed Ground is per map, the map default, the key prefixes of the landing sounds. `rattle`: gear rattle on every footfall of the local player (a one-shot, not a loop), louder with speed, quieter crouched, silent prone, sliding and crouch-walking slowly. `cloth`: the sound of sprint start / stop and of the aim edges (read from Player.sprinting and WeaponHolder.ads_t by MoveSound). `dive`: the dive's whoosh, thud, grunt and the get-up cloth (they play when Player.diving exists and flips; MoveSound.dive_cue(kind) is the explicit call). Levels of the sounds themselves are volume_db in audio.json, measured against the footsteps (-33.0 LUFS momentary) with gravelight/tools_src/u25_sound_levels.py.",
+    "surfaces": {
+      "declared": [
+        "snow",
+        "wood",
+        "stone",
+        "metal",
+        "hay",
+        "earth",
+        "water"
+      ],
+      "alias": {
+        "plaster": "stone",
+        "glass": "stone",
+        "concrete": "stone",
+        "cloth": "hay",
+        "carpet": "hay",
+        "sand": "earth",
+        "dirt": "earth",
+        "gravel": "earth",
+        "grass": "earth",
+        "mud": "earth",
+        "ice": "snow"
+      },
+      "animatable": "metal",
+      "no_floor": "stone",
+      "floor_ray": {
+        "up_m": 0.3,
+        "down_m": 0.9,
+        "mask": 257
+      },
+      "rules": [
+        {
+          "surface": "metal",
+          "contains": [
+            "lift",
+            "cage",
+            "grate",
+            "catwalk",
+            "deck",
+            "boxcar",
+            "locomotive",
+            "fuselage",
+            "turbine"
+          ]
+        },
+        {
+          "surface": "ground",
+          "begins": [
+            "ground"
+          ]
+        },
+        {
+          "surface": "hay",
+          "contains": [
+            "bale",
+            "straw",
+            "hayloft",
+            "haypile"
+          ]
+        },
+        {
+          "surface": "stone",
+          "contains": [
+            "hearth",
+            "chimney",
+            "stone",
+            "altar",
+            "font",
+            "salt",
+            "core",
+            "chapel",
+            "ramp",
+            "corr"
+          ]
+        },
+        {
+          "surface": "wood",
+          "contains": [
+            "hay",
+            "bed",
+            "table",
+            "bunk",
+            "pew",
+            "stall",
+            "loft",
+            "plank",
+            "board",
+            "trunk",
+            "cart"
+          ]
+        },
+        {
+          "surface": "water",
+          "contains": [
+            "basin",
+            "flood",
+            "tidepool"
+          ]
+        },
+        {
+          "surface": "snow",
+          "contains": [
+            "snow",
+            "drift"
+          ]
+        },
+        {
+          "surface": "metal",
+          "contains": [
+            "hull",
+            "wing",
+            "bomber",
+            "wreck",
+            "cncol",
+            "truck",
+            "tank_",
+            "conveyor",
+            "diesel",
+            "cradle",
+            "perch",
+            "gangway",
+            "shaft",
+            "kranich",
+            "impeller",
+            "flatcar",
+            "jig",
+            "cutter",
+            "gutline",
+            "pump"
+          ]
+        },
+        {
+          "surface": "stone",
+          "contains": [
+            "cellar",
+            "slab",
+            "hangar",
+            "runway",
+            "apron",
+            "tarmac",
+            "silo",
+            "pens",
+            "massface",
+            "floor_domes"
+          ]
+        },
+        {
+          "surface": "wood",
+          "contains": [
+            "pier",
+            "quay",
+            "jetty",
+            "boardwalk",
+            "office",
+            "stage",
+            "shack"
+          ]
+        },
+        {
+          "surface": "earth",
+          "contains": [
+            "regolith",
+            "rim_",
+            "caliche",
+            "dirt",
+            "gravel",
+            "crater",
+            "berm",
+            "rubble"
+          ]
+        }
+      ],
+      "map_rules": {
+        "map04c_groomlake": [
+          {
+            "surface": "earth",
+            "begins": [
+              "salt_"
+            ]
+          }
+        ]
+      },
+      "ground": {
+        "open": {
+          "default": "snow",
+          "map04a_thalbach": "earth",
+          "map04b_kranich": "metal",
+          "map04c_groomlake": "earth",
+          "map04d_mondlicht": "earth"
+        },
+        "roofed": {
+          "default": "stone",
+          "map00_crossroads": "wood"
+        },
+        "straw_roofs": [
+          "stbroof",
+          "hayloft"
+        ],
+        "straw": "hay",
+        "probe": {
+          "from_m": 2.0,
+          "len_m": 10.0
+        }
+      },
+      "default": {
+        "default": "stone",
+        "map00_crossroads": "wood",
+        "map04b_kranich": "metal"
+      },
+      "brass_keys": {
+        "brass": "brass_tink_",
+        "hull": "hull_tink_",
+        "clip": "clip_land_",
+        "legacy": "casing_tink"
+      }
+    },
+    "rattle": {
+      "key": "gear_rattle",
+      "key_sprint": "gear_rattle_sprint",
+      "min_speed": 1.2,
+      "full_speed": 7.0,
+      "db_slow": -10.0,
+      "db_full": 0.0,
+      "crouch_db": -8.0,
+      "crouch_silent_below": 3.2,
+      "sprint_extra_db": 2.0,
+      "level_db": 0.0,
+      "jitter": 0.05
+    },
+    "cloth": {
+      "min_gap_s": 0.3,
+      "sprint_min_s": 0.4,
+      "sprint_min_speed": 3.0,
+      "aim_in_at": 0.15,
+      "aim_out_at": 0.8,
+      "level_db": 0.0,
+      "jitter": 0.05
+    },
+    "dive": {
+      "gap_s": 0.3,
+      "getup_delay_s": 0.25,
+      "level_db": 0.0,
+      "jitter": 0.05,
+      "land_ref_speed": 6.0,
+      "land_db_per_mps": 0.5,
+      "land_db_range": [
+        -6.0,
+        4.0
+      ]
+    }
+  },
+  "pad": {
+    "_doc": "T-351 / T-358: the controller on foot, lifted from Player._pad_look at their old values. look_deadzone / move_deadzone: stick dead zones. look_curve: the response exponent (output = stick x |stick|^(look_curve - 1); 2 = the old quadratic, 1 = linear). look_rate: turn speed rad/s at full stick and pad sensitivity 1; look_ads_mult while aimed (look_ads_from: the ADS share where it applies). aim_assist_slow: the turn speed share while the crosshair is on an enemy within aim_assist_range_m (kept ON for every pad player, the lead's call 9). aim_assist_extra: the work order's hook for a stronger stage, OFF by default; when on, Player.aim_assist_extra_mult() multiplies the turn rate (an empty hook today: 1.0). look_sway_per_s: the viewmodel's sway input per second at full stick (8 a tick at 60 ticks).",
+    "look_deadzone": 0.15,
+    "move_deadzone": 0.2,
+    "look_curve": 2.0,
+    "look_rate": 2.8,
+    "look_ads_mult": 0.55,
+    "look_ads_from": 0.5,
+    "aim_assist_slow": 0.6,
+    "aim_assist_range_m": 30.0,
+    "aim_assist_extra": false,
+    "look_sway_per_s": 480.0
+  },
+  "panel": {
+    "_doc": "T-357: the tuning panel (gravelight/ui/tuning_panel.gd). width_px / top_margin / bottom_margin / edge_margin_px: the panel's box at the design text size (it grows by the body text size over ui_scale_ref_px, at most ui_scale_max) (it grows with the UI text settings and never takes more than width_max_frac of the screen). readout_hz: how often the readouts redraw; frame_window_s: the span of the frame-time average and worst. The per-weapon tab builds its sliders from the held weapon row's own keys (ads_time, sway, the feel and recoil blocks, numbers and arrays element by element) plus the keys the gun resolves from its class; `ranges` gives a key's slider range by its last name in the path, `fallback` a range around the current value for a key without a rule (span = max(|v|, min_span) x span_mult each way, clamped at 0 for a value that is not negative, step = a power of ten near span / steps). `pos_keys` / `rot_keys`: array keys that are metres / degrees.",
+    "width_px": 440,
+    "width_max_frac": 0.5,
+    "top_margin": 56,
+    "bottom_margin": 24,
+    "readout_hz": 4.0,
+    "frame_window_s": 1.0,
+    "cursor_key": "F3",
+    "fallback": {
+      "span_mult": 1.0,
+      "min_span": 0.1,
+      "steps": 100.0
+    },
+    "pos_keys": [
+      "hip",
+      "sprint_pos",
+      "reload_pos"
+    ],
+    "rot_keys": [
+      "hip_rot",
+      "sprint_rot",
+      "reload_rot"
+    ],
+    "pos_range": {
+      "min": -0.6,
+      "max": 0.6,
+      "step": 0.002
+    },
+    "rot_range": {
+      "min": -90.0,
+      "max": 90.0,
+      "step": 0.5
+    },
+    "ranges": {
+      "ads_time": {
+        "min": 0.05,
+        "max": 0.8,
+        "step": 0.01
+      },
+      "sway": {
+        "min": 0.0,
+        "max": 1.5,
+        "step": 0.01
+      },
+      "eye_relief": {
+        "min": 0.1,
+        "max": 0.6,
+        "step": 0.005
+      },
+      "ads_zoom": {
+        "min": 0.4,
+        "max": 1.0,
+        "step": 0.01
+      },
+      "reload_tilt": {
+        "min": 0.0,
+        "max": 2.0,
+        "step": 0.05
+      },
+      "cam_pitch": {
+        "min": 0.0,
+        "max": 4.0,
+        "step": 0.05
+      },
+      "cam_yaw": {
+        "min": 0.0,
+        "max": 2.0,
+        "step": 0.02
+      },
+      "cam_keep": {
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01
+      },
+      "cam_recover": {
+        "min": 1.0,
+        "max": 40.0,
+        "step": 0.5
+      },
+      "ads_recoil": {
+        "min": 0.0,
+        "max": 1.5,
+        "step": 0.01
+      },
+      "vm_spring": {
+        "min": 4.0,
+        "max": 60.0,
+        "step": 0.5
+      },
+      "vm_damp": {
+        "min": 0.1,
+        "max": 1.5,
+        "step": 0.01
+      },
+      "vm_back": {
+        "min": 0.0,
+        "max": 0.12,
+        "step": 0.001
+      },
+      "vm_lift": {
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01
+      },
+      "vm_climb": {
+        "min": 0.0,
+        "max": 15.0,
+        "step": 0.1
+      },
+      "vm_roll": {
+        "min": 0.0,
+        "max": 10.0,
+        "step": 0.1
+      },
+      "ads_kick": {
+        "min": 0.0,
+        "max": 1.5,
+        "step": 0.01
+      },
+      "shake": {
+        "min": 0.0,
+        "max": 0.3,
+        "step": 0.005
+      },
+      "fov_punch": {
+        "min": 0.0,
+        "max": 3.0,
+        "step": 0.05
+      },
+      "flash_light": {
+        "min": 0.0,
+        "max": 10.0,
+        "step": 0.1
+      },
+      "flash_time": {
+        "min": 0.01,
+        "max": 0.2,
+        "step": 0.005
+      },
+      "smoke_k": {
+        "min": 0.0,
+        "max": 4.0,
+        "step": 0.05
+      },
+      "fire_db": {
+        "min": -12.0,
+        "max": 6.0,
+        "step": 0.5
+      },
+      "wall_rot": {
+        "min": 0.0,
+        "max": 2.0,
+        "step": 0.05
+      },
+      "sway_mult": {
+        "min": 0.0,
+        "max": 3.0,
+        "step": 0.05
+      },
+      "bob_mult": {
+        "min": 0.0,
+        "max": 3.0,
+        "step": 0.05
+      },
+      "v": {
+        "min": 0.0,
+        "max": 4.0,
+        "step": 0.01
+      },
+      "v_growth": {
+        "min": 0.0,
+        "max": 0.3,
+        "step": 0.005
+      },
+      "v_max_mult": {
+        "min": 1.0,
+        "max": 4.0,
+        "step": 0.05
+      },
+      "h": {
+        "min": 0.0,
+        "max": 1.5,
+        "step": 0.01
+      },
+      "h_swing": {
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01
+      },
+      "h_freq": {
+        "min": 0.1,
+        "max": 3.0,
+        "step": 0.05
+      },
+      "keep": {
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01
+      },
+      "recover": {
+        "min": 1.0,
+        "max": 30.0,
+        "step": 0.5
+      },
+      "recover_delay": {
+        "min": 0.0,
+        "max": 0.6,
+        "step": 0.01
+      },
+      "reset": {
+        "min": 0.05,
+        "max": 1.5,
+        "step": 0.01
+      },
+      "punch": {
+        "min": 0.0,
+        "max": 2.0,
+        "step": 0.01
+      },
+      "crouch_mult": {
+        "min": 0.2,
+        "max": 1.2,
+        "step": 0.01
+      },
+      "bloom": {
+        "min": 0.0,
+        "max": 4.0,
+        "step": 0.05
+      },
+      "bloom_max": {
+        "min": 0.0,
+        "max": 15.0,
+        "step": 0.1
+      },
+      "bloom_still": {
+        "min": 0.5,
+        "max": 30.0,
+        "step": 0.5
+      },
+      "bloom_move": {
+        "min": 0.5,
+        "max": 20.0,
+        "step": 0.5
+      }
+    },
+    "ui_scale_ref_px": 18.0,
+    "ui_scale_max": 1.6,
+    "edge_margin_px": 8.0
+  }
+}
