@@ -18,7 +18,8 @@
     "intel": 150
   },
   "no_progress_maps": [
-    "test_range"
+    "test_range",
+    "test_gym"
   ],
   "unlocks": [
     {

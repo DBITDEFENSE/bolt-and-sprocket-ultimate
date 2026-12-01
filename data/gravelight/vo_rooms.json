@@ -26,7 +26,8 @@
 		"map04b_kranich": {"default": "plane_cabin", "zones": {}},
 		"map04c_groomlake": {"default": "outdoor", "zones": {"A_WRECK": "outdoor", "B_LAKEBED": "outdoor", "C_HANGAR": "hall_large", "D_MOTORPOOL": "outdoor", "E_RADAR": "room_plaster", "F_LAB": "bunker_concrete", "G_SILO": "hall_large"}},
 		"map04d_mondlicht": {"default": "room_plaster", "zones": {"A_RECEPTION": "room_plaster", "B_CONCOURSE": "hall_large", "C_YARD": "suit_radio", "D_FULFILLMENT": "hall_large", "E_HALL": "hall_large", "F_CORE": "bunker_concrete"}},
-		"test_range": {"default": "dry", "zones": {}}
+		"test_range": {"default": "dry", "zones": {}},
+		"test_gym": {"default": "dry", "zones": {}}
 	},
 	"cinema_sets": {
 		"black": "dry",

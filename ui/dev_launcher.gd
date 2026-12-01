@@ -26,6 +26,8 @@ const BS_LEVELS: Array = [
 ]
 const CHARACTERS: Array = ["dutch", "peg", "deacon", "wren"]
 
+## T-357: this process started on the dev launcher scene: a dev run (GLFeel.dev_run opens the tuning panel).
+static var used: bool = false
 static var _pending_round: int = 0
 static var _pending_god: bool = false
 static var _pending_scrip: int = 0
@@ -99,6 +101,7 @@ var _status: Label
 
 
 func _ready() -> void:
+	used = true
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var bg: ColorRect = ColorRect.new()

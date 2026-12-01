@@ -231,7 +231,7 @@ static func attach(map_root: MapRoot) -> void:
 		mode = "carried"
 	elif cage_node != null:
 		mode = "cage"
-	elif not Net.is_online() and joined_profile() and map_root.map_id != &"test_range" and not Campaign.active:
+	elif not Net.is_online() and joined_profile() and map_root.map_id != &"test_range" and map_root.map_id != &"test_gym" and not Campaign.active:
 		mode = "profile"
 	if mode == "":
 		return
