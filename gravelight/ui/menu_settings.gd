@@ -235,7 +235,8 @@ func _controls() -> void:
 	var scur: int = maxi(0, sprint_modes.find(str(GLSettings.values.get("sprint_mode", "hold"))))
 	content.add_child(MenuKit.row("Sprint", MenuKit.options(PackedStringArray(["Hold", "Toggle"]), scur,
 		func(i: int) -> void: GLSettings.set_value("sprint_mode", sprint_modes[i]))))
-	content.add_child(MenuKit.switch_row("Prone (hold Crouch)", bool(GLSettings.values.get("prone_enabled", false)), _setter("prone_enabled")))
+	content.add_child(MenuKit.switch_row("Prone (P, or hold Crouch)", bool(GLSettings.values.get("prone_enabled", true)), _setter("prone_enabled")))
+	content.add_child(MenuKit.help("Sprint + Prone is the dolphin dive (on a controller: sprint, then hold B). Off: you never stay prone; a dive still lands on your belly and gets you up by itself."))
 	content.add_child(MenuKit.section("Flying (the Ho 229)"))
 	var jet_modes: PackedStringArray = ["mouse_aim", "direct"]
 	var jcur: int = maxi(0, jet_modes.find(str(GLSettings.values.get("jet_controls", "mouse_aim"))))
@@ -504,6 +505,8 @@ func _access() -> void:
 	content.add_child(MenuKit.section("Motion"))   # T-267
 	content.add_child(MenuKit.switch_row("Reduce motion", bool(GLSettings.values.get("reduce_motion", false)), _setter("reduce_motion")))
 	content.add_child(MenuKit.help("Menus fade instead of sliding, lists appear at once, and the 3D previews of your pistol and character stand still. It does not change anything in a match."))
+	content.add_child(MenuKit.switch_row("Reduce camera motion", bool(GLSettings.values.get("reduce_camera_motion", false)), _setter("reduce_camera_motion")))   # T-352
+	content.add_child(MenuKit.help("In a match: no head bob, no camera roll when you strafe, slide, mantle, wall-run or get hit, and no dip when you land. Screen shake has its own slider."))
 
 
 # ================================================================== Profile (UPDATE 22, T-298)

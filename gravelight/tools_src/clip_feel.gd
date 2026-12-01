@@ -400,7 +400,7 @@ func _view_step(_delta: float) -> void:
 
 ## Where the hand has moved the mouse by this time, in pixels of relative motion summed up (x right, y down).
 func _sweep_at(id: StringName, t: float) -> Vector2:
-	var px_per_rad: float = 1.0 / (0.0022 * GLSettings.get_f("sensitivity"))
+	var px_per_rad: float = 1.0 / (float(((GLData.table("gunfeel") as Dictionary).get("camera", {}) as Dictionary).get("mouse_rad_per_count", 0.0022)) * GLSettings.get_f("sensitivity"))
 	var yaw: float = 0.0
 	var pitch: float = 0.0
 	for s: Array in SWEEPS[id]:
@@ -414,13 +414,7 @@ func _sweep_at(id: StringName, t: float) -> Vector2:
 ## One mouse movement through the same steps as Player._unhandled_input (which needs a captured mouse, and this tool
 ## never captures it): the look sensitivity, the ADS scale, _apply_look, and the look accumulators the sway reads.
 func _mouse_rel(rel: Vector2) -> void:
-	var sens: float = 0.0022 * GLSettings.get_f("sensitivity")
-	if _p.weapons.ads_t > 0.5:
-		sens *= GLSettings.get_f("ads_sensitivity")
-	_p.call("_apply_look", rel * sens)
-	_p.set("_look_delta", (_p.get("_look_delta") as Vector2) + rel)
-	if _p.smooth_view:
-		_p.set("_look_frame", (_p.get("_look_frame") as Vector2) + rel)
+	_p.mouse_look(rel)   # (T-352: the Player's own path, Player.mouse_look)
 
 
 # ---------------------------------------------------------------- the scripts
