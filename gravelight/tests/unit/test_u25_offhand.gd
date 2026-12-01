@@ -267,3 +267,18 @@ func test_the_watch_shows_the_map_clock_or_the_match_clock() -> void:
 	add_child_autofree(dc)
 	# (a node without an `hour` property is not a day cycle: still the match clock)
 	assert_almost_eq(h.watch_hours(), base + GameState.elapsed_seconds() / 3600.0, 0.01)
+
+
+func test_the_shove_pushes_with_the_left_hand_and_jolts_the_gun_in_heavy() -> void:
+	GLFeel.apply_preset("heavy")
+	var h: WeaponHolder = _hold("thompson")
+	_step(h, 0.3)
+	_p.set_action_block(&"shove", true)
+	h.call("_animate", DT, false)
+	assert_gt((h.get("_jl_pv") as Vector3).length(), 0.0, "the shove's start jolts the gun (Heavy)")
+	_step(h, float(GLFeel.f("gunfeel.offhand.shove_in")) + 0.05)
+	assert_eq(h.offhand_source, &"shove", "the left hand shoves")
+	_p.set_action_block(&"shove", false)
+	_step(h, float(GLFeel.f("gunfeel.offhand.shove_out")) + 0.05)
+	assert_eq(h.offhand_source, &"", "and comes back")
+	assert_lt(_lhand(h).distance_to(_grip(h)), 0.002, "to the grip")

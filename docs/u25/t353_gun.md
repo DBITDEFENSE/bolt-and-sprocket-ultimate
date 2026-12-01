@@ -105,13 +105,27 @@ projectiles, the rifle grenade, the frag and the lure spawn short of any wall be
 17. **feel_readout()** for the panel: ads_t, sway mm, tilt deg, bob, sprint, kick mm, jump/land mm, kick stiffness,
     inertia mm, wall, the off-hand's owner, one-handed. refresh_feel() already clears the zoom and recoil caches.
 
+18. **Dive, get-up, prone** (T-351's real inputs since its merge): Heavy dive pose (gun lowered 4 cm, pulled in, rolled 20
+    deg through the flight), get-up (-3.5 cm, small turn while 1 -> 0), prone (lower and canted 8 deg); checked in
+    `shots_dive` frames (`sheet_dive_heavy.png`): the first get-up value dropped the gun out of frame, softened.
+19. **clip_feel BEFORE / AFTER** (the lead's harness, `U25_FEEL=heavy tools/u25_feel_clips.sh after_heavy`), Thompson
+    60 fps: turn vm travel 5.0 -> 27.3 mm, turn rotation 4.96 -> 3.70 deg (capped), strafe rotation 1.41 -> 8.05 deg (the
+    tilt), shots and first-shot times identical in every segment (stopping and shooting stay instant), ADS 0.183 -> 0.200
+    s. Heavy at 30 / 60 / 144 fps: turn sway 4.16 / 4.17 / 4.17 deg, travel 27.3 mm at all three, strafe rotation 8.05 at
+    all three, magazine rotation 34.13 / 34.14 / 34.14 deg: frame-rate independent.
+
 ## Tests and proof
 - New: `test_u25_gun_layers` (12), `test_u25_offhand` (12), `test_u25_wall_check` (4), `test_u25_recoil` (6, 24 guns after
   the data entry). Smokes: `smoke_offhand` (new), `smoke_feel` (Heavy block added; Classic applied first).
 - Tools: `feel_probe` prints `[layers]` per preset (`--feel=`); `ads_check --u25` (FOV 65 / 80 / 110 x Classic / Heavy);
   `gun_clips` (new; `--set=feel|reach|all|<segment>`, `--stills=<dir>`).
-- Captures: `morning/screenshots/u25/after/gun/` (worktree and main checkout): `all_<preset>_60.mp4` (every segment),
-  `feel_<preset>_<30|60|144>.mp4` (sway, tilt, magazines), `stills_<preset>/` (two stills per segment), sheets.
+- Captures (worktree and main checkout): `morning/screenshots/u25/after/gun/`: `all_<preset>_60.mp4` (every
+  gun_clips segment on the old range), `feel_<preset>_<30|60|144>.mp4` (sway, tilt, four magazines), `gym_<preset>_60.mp4`
+  and `gym_stills_<preset>/` (the same on T-357's checker gym), `stills_<preset>/`, `hip_<preset>/` (a still per class),
+  `dive_heavy/` (shots_dive), sheets `sheet_hip_<preset>.png`, `sheet_reach_heavy.png`, `sheet_dive_heavy.png`;
+  `morning/screenshots/u25/after_heavy/feel/` (clip_feel, the BEFORE set's 7 clips under Heavy) and
+  `morning/screenshots/u25/after_classic/feel/` (Thompson 30 / 60 under Classic: the rest of the Classic set was cut for time;
+  Classic's numbers are proven unchanged by ads_check and feel_probe instead).
 
 ## What I looked at in the renders, and what is not fixed
 - Fixed: the reaching hand came at the eye and filled the screen (reach depth); the watch was below the frame and its face

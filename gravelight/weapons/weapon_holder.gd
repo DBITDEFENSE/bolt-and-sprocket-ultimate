@@ -3760,6 +3760,28 @@ func interact_point(node: Interactable) -> Vector3:
 	return node.global_transform * node.interact_offset
 
 
+var _shoving: bool = false
+
+
+## UPDATE 25: T-355's shove / kick (the Player's action block &"shove", its 0.35 s busy state): the left hand
+## shoves forward (offhand.shove_*, on the shove's own priority) and the gun takes a jolt on its spring
+## (poses.shove_jolt; Classic none). Presentation only: the shove's timing and effect are CloseQuarters'.
+func _tick_shove_pose(OH: Dictionary) -> void:
+	var on: bool = player != null and "action_blocks" in player and (player.get("action_blocks") as Dictionary).has(&"shove")
+	if on and not _shoving:
+		var PO: Dictionary = (GLData.table("gunfeel") as Dictionary).get("poses", {})
+		var m: float = _jl_w() * _gn((GLData.table("gunfeel") as Dictionary).get("jump_land", {}), "impulse_mult")
+		_jl_pv += _gv(PO, "shove_jolt_pos") * m
+		_jl_rv += _gv(PO, "shove_jolt_rot_rad") * m
+	_shoving = on
+	if on and hands_mode == &"":
+		var pd: Dictionary = (OH.get("poses", {}) as Dictionary).get("push", {})
+		_offhand[&"shove"] = {"source": &"shove", "target": Transform3D(pose_basis(pd), _gv(OH, "shove_pos")), "pose": &"push",
+			"priority": int(_gn(OH, "shove_priority")), "blend_in": _gn(OH, "shove_in"), "blend_out": _gn(OH, "shove_out")}
+	else:
+		_offhand.erase(&"shove")
+
+
 ## Is the held gun fired one-handed (a row's feel `one_handed`, Heavy's M1911; a shoulder stock makes it two-handed
 ## again), or is the left hand busy for someone else (the body shield) while a pistol is out?
 func one_handed() -> bool:
@@ -3782,6 +3804,7 @@ func offhand_top_priority_over_interact() -> bool:
 func _tick_offhand_requests(delta: float) -> void:
 	var OH: Dictionary = (GLData.table("gunfeel") as Dictionary).get("offhand", {})
 	_tick_interact_reach(delta)
+	_tick_shove_pose(OH)
 	if _watch_wanted and hands_mode == &"":
 		_offhand[&"watch"] = {"source": &"watch", "target": null, "pose": &"watch", "priority": int(_gn(OH, "watch_priority")),
 			"blend_in": _gn(OH, "watch_in"), "blend_out": _gn(OH, "watch_out")}
