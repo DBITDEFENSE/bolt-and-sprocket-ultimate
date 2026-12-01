@@ -641,6 +641,11 @@ func _unhandled_input(event: InputEvent) -> void:
 ## The minimap (Update 04 section 2, DECISIONS T-065): Classic HUD turns it off; the rest shapes it.
 func _minimap_rows() -> void:
 	var v: Dictionary = GLSettings.values
+	content.add_child(MenuKit.section("Weapon bar"))   # UPDATE 25 (T-356)
+	var wbars: PackedStringArray = ["top", "corner", "off"]
+	content.add_child(MenuKit.row("Weapon readout", MenuKit.options(PackedStringArray(["Top bar", "Classic corner", "Off"]), maxi(0, wbars.find(str(v.get("weapon_bar", "top")))),
+		func(i: int) -> void: GLSettings.set_value("weapon_bar", wbars[i]))))
+	content.add_child(MenuKit.help("Top bar: your guns as pictures across the top (ammo, Crucible tier, knife, grenades). Classic corner: the name and ammo bottom right. Off: neither shows; Scrip and the rest stay."))
 	content.add_child(MenuKit.section("Minimap"))
 	content.add_child(MenuKit.switch_row("Classic HUD (no minimap)", bool(v.get("classic_hud", false)), _setter("classic_hud")))
 	content.add_child(MenuKit.switch_row("Minimap turns with you (off: north up)", bool(v.get("minimap_rotate", true)), _setter("minimap_rotate")))
