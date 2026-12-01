@@ -296,7 +296,7 @@
       "movement.camera.bob_walk": 0.014,
       "movement.camera.bob_sprint": 0.036,
       "movement.camera.bob_roll_deg": 0.45,
-      "movement.jump.land_head_dip": 0.011,
+      "movement.jump.land_head_dip": 0.01,
       "movement.jump.land_head_dip_max": 0.09,
       "gunfeel.camera.land_dip_w": 12.0,
       "gunfeel.camera.land_dip_damping": 0.55,

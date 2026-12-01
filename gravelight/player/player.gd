@@ -266,6 +266,7 @@ var _belly_dir: Vector3 = Vector3.ZERO
 var _fall_top_y: float = 0.0             # the highest feet height of this airtime (fall_damage.all_falls)
 var last_fall_damage: float = 0.0        # the last landing's fall damage before perks (tests / tools)
 var last_dive_drop: float = 0.0          # how far the last dive landed below its take-off (m)
+var _took_off: bool = false              # T-351: a slide-jump or a dive left the floor this tick (_tick_corr's take-off rule)
 ## Update 03 section 3 (T-056): the movement code reads this, not Input. The local human fills it from Input
 ## each frame (_read_move_intent); a bot's BotLocomotion passes its own to drive_bot().
 var _mi: MoveIntent = MoveIntent.new()
@@ -758,6 +759,7 @@ func _update_movement(delta: float) -> void:
 		_tick_mantle(delta)
 		return
 	var on_floor: bool = is_on_floor()
+	_took_off = false
 	_slide_cd = maxf(0.0, _slide_cd - delta)
 	_dive_cd = maxf(0.0, _dive_cd - delta)
 	var S: Dictionary = _cfg.get("slide", {})
@@ -897,10 +899,17 @@ func _update_movement(delta: float) -> void:
 	if not jumped and pk and jump_pressed and not on_floor and _coyote_t <= 0.0 and not sliding and not prone and _try_wall_jump(wish):
 		jumped = true
 		acc = Vector3.ZERO
-	if on_floor:
-		if not jumped and velocity.y < 0.0:
+	if jumped or _took_off:
+		# T-351: a take-off tick (a jump, a slide-jump, the dive) moves at the take-off speed for one 60 Hz tick before
+		# gravity; a tick of another length follows that same path (nothing changes at 60 Hz)
+		if not _tick60(delta) and velocity.y > 0.0:
+			var g_to: float = GameState.g_player() * (float(DV.get("gravity_mult", 1.0)) if diving else 1.0)
+			velocity.y -= g_to * (delta - TickSpring.H)
+			acc.y = -g_to
+	elif on_floor:
+		if velocity.y < 0.0:
 			velocity.y = -float(CT.get("floor_stick_speed", 0.5))
-	elif not jumped:
+	else:
 		# Skyhook Sekt: one more jump in the air (air_hops), a smaller one, reset on landing (tier II: on a slide too)
 		if jump_pressed and _hops_left > 0 and not sliding and not prone and not _mantle_air_catching():
 			_hops_left -= 1
@@ -1263,6 +1272,7 @@ func _start_dive(dir: Vector3, speed: float, up: float) -> void:
 	_fall_top_y = global_position.y
 	_dive_est = 2.0 * up / maxf(0.5, GameState.g_player() * float(DV.get("gravity_mult", 1.0)))
 	velocity = Vector3(dir.x * speed, up, dir.z * speed)
+	_took_off = true
 	_air_cap = speed
 	_coyote_t = 0.0
 	_jump_buf = 0.0
@@ -2493,6 +2503,7 @@ func _slide_jump() -> void:
 	velocity.x = _slide_dir.x * spd
 	velocity.z = _slide_dir.z * spd
 	velocity.y = float(_cfg["jump_velocity"]) * GameState.jump_mult() + float(S.get("jump_boost", 0.6)) * float(PerkManager.stat(player_id, "slide_jump_boost_mult", 1.0))
+	_took_off = true
 	_slide_cd = maxf(_slide_cd, float(S.get("cooldown", 0.45)))
 	_jump_buf = 0.0
 	_coyote_t = 0.0
