@@ -68,13 +68,13 @@ func test_a_wall_buy_for_every_gun_and_a_machine_for_every_perk() -> void:
 			spots.append(wb.position)
 	for extra: String in _cfg["wall_buys"]["extra"]:
 		assert_not_null(_map.find_child("WallBuy_" + extra, true, false), "a wall-buy for " + extra)
-	# the grid fits: no two boards closer than 1.4 m (a board is 1.3 m wide), all on the east wall, inside the hall
+	# the grid fits: no two boards closer than 0.9 m (a board is 1.3 m wide, 0.95 m apart in a column), all on the east wall, inside the hall
 	for i: int in spots.size():
 		assert_lt(spots[i].z, 32.0)
 		assert_gt(spots[i].z, 0.0)
-		assert_lt(spots[i].y, 4.0)
+		assert_lt(spots[i].y, 3.6)
 		for j: int in range(i + 1, spots.size()):
-			assert_gt(spots[i].distance_to(spots[j]), 0.95, "boards %d and %d do not overlap" % [i, j])
+			assert_gt(spots[i].distance_to(spots[j]), 0.9, "boards %d and %d do not overlap" % [i, j])
 	var perks: Dictionary = GLData.table("perks")["perks"]
 	var xs: Array[float] = []
 	for pid: String in perks.keys():

@@ -216,7 +216,7 @@ func _build_hall() -> void:
 	_box("Wall_S", Vector3(-0.3, -0.5, D), Vector3(W + 0.3, H, D + 0.3), "wall")
 	_box("Wall_W", Vector3(-0.3, -0.5, 0), Vector3(0, H, D), "wall")
 	_box("Wall_E", Vector3(W, -0.5, 0), Vector3(W + 0.3, H, D), "wall")
-	_box("Wall_HallEast", Vector3(HALL_W - 0.3, -0.5, 0), Vector3(HALL_W, H, HALL_D), "wall")
+	_box("Wall_HallEast", Vector3(HALL_W, -0.5, 0), Vector3(HALL_W + 0.3, H, HALL_D), "wall")   # its west face (x 56) carries the wall-buy board
 	var lane: Dictionary = cfg["lane"]
 	_box("Wall_Lane", Vector3(12.0, -0.5, HALL_D), Vector3(HALL_W, H, HALL_D + 0.3), "wall")
 	_box("Roof", Vector3(-0.3, H, -0.3), Vector3(HALL_W, H + 0.3, D + 0.3), "roof")
