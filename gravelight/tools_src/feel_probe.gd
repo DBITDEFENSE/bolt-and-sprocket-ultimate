@@ -4,6 +4,7 @@ extends Node3D
 ## Per weapon: shots fired in 2 s of held trigger at 30/60/144 fps vs the data rpm (auto) — cadence must not
 ## depend on frame rate; camera recoil peak and how much is left 0.5 s after the last shot; viewmodel kick
 ## peak and settle; that a semi-auto click 0.08 s early is buffered; that nothing goes NaN.
+## UPDATE 25 (T-353): then the gun's layers under the --feel= preset, or Classic and Heavy ("[layers] ..." lines).
 ## Prints "[feel] RESULT PASS|FAIL".
 
 var _p: Player
@@ -30,6 +31,13 @@ func _ready() -> void:
 		_probe(StringName(str(id)))
 	_probe(&"mp40_up")
 	_probe(&"kar98k_up")
+	# UPDATE 25 (T-353): the gun's layers per preset: the one --feel= named, else Classic and Heavy
+	var named: String = ""
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--feel="):
+			named = a.trim_prefix("--feel=")
+	for preset: String in ([named] if named != "" else ["classic", "heavy"]):
+		_layers(preset)
 	print("[feel] RESULT %s (%d problems)" % ["PASS" if _fails == 0 else "FAIL", _fails])
 	get_tree().quit()
 
@@ -113,3 +121,64 @@ func _probe(id: StringName) -> void:
 			_p.weapons.tick(1.0 / 60.0, {"fire_held": true})
 		_check(w.mag == m0 - 1, "%s: early semi-auto click was dropped" % id)
 	print("[feel] ", line)
+
+
+## UPDATE 25 (T-353): the gun's layers measured under a preset (the boot preset, or each of Classic and Heavy when no
+## --feel= was given): sway travel and turn at the cap, strafe tilt at a walk-speed strafe, the jump's and a 7 m/s
+## landing's peak, the kick of the six pattern guns (peak and settle), the ADS time per class.
+func _layers(preset: String) -> void:
+	GLFeel.apply_preset(preset)
+	var h: WeaponHolder = _p.weapons
+	var line: String = "[layers] %-8s" % preset
+	var cap: float = GLFeel.f("gunfeel.sway.cap")
+	line += "  sway %.1f mm / %.2f deg" % [cap * GLFeel.f("gunfeel.sway.pos_x") * 1000.0, rad_to_deg(cap * GLFeel.f("gunfeel.sway.rot_yaw"))]
+	_reset(&"thompson")
+	h.set("_strafe", 0.0)
+	h.set("_strafe_v", 0.0)
+	_p.velocity = h.global_basis * Vector3(float(GLData.table("player")["walk_speed"]), 0.0, 0.0)
+	for i: int in 90:
+		h.call("_animate", 1.0 / 60.0, false)
+	line += "  tilt %.2f deg" % rad_to_deg(absf(float(h.get("_strafe_show"))))
+	_p.velocity = Vector3.ZERO
+	for what: String in ["jump", "land"]:
+		_reset(&"mp40")
+		for n: String in ["_jl_p", "_jl_pv", "_jl_r", "_jl_rv", "_vk_p", "_vk_pv"]:
+			h.set(n, Vector3.ZERO)
+		if what == "jump":
+			h.on_jump()
+		else:
+			h.on_landed(7.0)
+		var hi: float = 0.0
+		var lo: float = 0.0
+		for j: int in 60:
+			h.call("_animate", 1.0 / 60.0, false)
+			var y: float = (h.get("_vk_p_show") as Vector3).y
+			hi = maxf(hi, y)
+			lo = minf(lo, y)
+		line += "  %s %+.1f/%+.1f mm" % [what, hi * 1000.0, lo * 1000.0]
+	_check(not is_nan(float(h.get("_strafe_show"))), "%s: layers NaN" % preset)
+	print(line)
+	var kl: String = "[layers] %-8s  kick" % preset
+	for id: StringName in [&"thompson", &"m1_garand", &"kar98k", &"m1911", &"mg42", &"trench_gun"]:
+		_reset(id)
+		for n2: String in ["_vk_p", "_vk_pv", "_vk_r", "_vk_rv"]:
+			h.set(n2, Vector3.ZERO)
+		h._vm_kick(1.0)
+		var peak: float = 0.0
+		var vals: PackedFloat32Array = []
+		for k: int in 90:
+			h.call("_animate", 1.0 / 60.0, false)
+			var z: float = (h.get("_vk_p_show") as Vector3).z
+			vals.append(z)
+			peak = maxf(peak, absf(z))
+		var settle: float = 0.0
+		for m: int in vals.size():
+			if absf(vals[m]) > peak * 0.05:
+				settle = float(m + 1) / 60.0
+		kl += "  %s %.1f mm %.2f s" % [id, peak * 1000.0, settle]
+	print(kl)
+	var al: String = "[layers] %-8s  ads_time" % preset
+	for id2: StringName in [&"m1911", &"thompson", &"m1_garand", &"kar98k", &"stg44", &"mg42", &"trench_gun", &"springfield"]:
+		al += "  %s %.2f" % [id2, WeaponInstance.create(id2).f("ads_time", 0.0)]
+	print(al)
+	GLFeel.reset()

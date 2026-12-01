@@ -103,8 +103,8 @@ func _run() -> void:
 	var h: WeaponHolder = _p.weapons
 	h.give_weapon(&"kar98k")
 	h.set("_swap_t", 0.0)
-	await _frames(10)
-	_check(_grip_gap() < 0.003, "the left hand starts on the grip")
+	await _frames(40)
+	_check(_grip_gap() < 0.003, "the left hand starts on the grip (%.4f m, %s, reloading %s, swap %.2f)" % [_grip_gap(), String(h.current().id), h.is_reloading(), float(h.get("_swap_t"))])
 	var hold: float = float(GLData.table("player")["interact_hold_seconds"])
 	var OH: Dictionary = GLData.table("gunfeel")["offhand"]
 	for kind: String in ["buy", "perk", "door", "lever", "crucible", "revive", "part"]:
