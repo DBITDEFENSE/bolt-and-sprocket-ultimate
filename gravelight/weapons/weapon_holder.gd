@@ -1831,6 +1831,14 @@ func _build_viewmodel() -> void:
 	_flash_light.shadow_enabled = false
 	_flash_light.light_cull_mask = 0xFFFFF & ~VM_LAYER    # lights the world, not the gun in your hands
 	add_child(_flash_light)
+	# UPDATE 25: a soft fill on the hands and the gun only (cull mask = the viewmodel layer), so a dim map does not turn
+	# the arms into a black shape; gunfeel.json poses.vm_fill_* (Classic 0 = off, as before)
+	_vm_fill = DirectionalLight3D.new()
+	_vm_fill.name = "ViewmodelFill"
+	_vm_fill.light_cull_mask = VM_LAYER
+	_vm_fill.shadow_enabled = false
+	_vm_fill.visible = false
+	add_child(_vm_fill)
 	_muzzle_proxy = Node3D.new()
 	_muzzle_proxy.name = "MuzzleProxy"
 	_muzzle_proxy.top_level = true
@@ -2716,6 +2724,7 @@ func _animate(delta: float, sprinting: bool) -> void:
 		for a: MeshInstance3D in _arm_r:
 			a.visible = _hand_r.visible
 	_tick_watch()
+	_tick_vm_fill()
 	# ---- Nachtglas: the upgraded glow breathes
 	if _model != null and _model.has_node("Nachtglow"):
 		# Omni falloff is in absolute units, so in compressed space the same glow is far too strong on the
@@ -3587,6 +3596,22 @@ static func pose_basis(pd: Dictionary) -> Basis:
 
 
 var _watch: Node3D = null
+var _vm_fill: DirectionalLight3D = null
+
+
+## The viewmodel fill light from gunfeel.json poses (live: a preset or a slider changes it at once).
+func _tick_vm_fill() -> void:
+	if _vm_fill == null:
+		return
+	var PO: Dictionary = (GLData.table("gunfeel") as Dictionary).get("poses", {})
+	var e: float = _gn(PO, "vm_fill_energy")
+	_vm_fill.visible = e > 0.0
+	if e <= 0.0:
+		return
+	_vm_fill.light_energy = e
+	var c: Vector3 = _gv(PO, "vm_fill_color")
+	_vm_fill.light_color = Color(c.x, c.y, c.z)
+	_vm_fill.rotation = _gv(PO, "vm_fill_rot_deg") * (PI / 180.0)
 
 
 ## UPDATE 25: the wristwatch rides the left forearm; its roll about the forearm follows the back of the hand (the
@@ -3811,3 +3836,22 @@ func _ads_time(w: WeaponInstance) -> float:
 ## and the player bot's view (bot_view_tick) share it.
 func _tick_ads(delta: float, want_ads: bool, w: WeaponInstance) -> void:
 	ads_t = move_toward(ads_t, 1.0 if want_ads else 0.0, delta / _ads_time(w))
+
+
+## UPDATE 25 (T-357's tuning panel): the gun's live state, one short value per key (the panel prints `key value`).
+func feel_readout() -> Dictionary:
+	var top: Dictionary = offhand_top()
+	return {
+		"ads_t": snappedf(ads_t, 0.01),
+		"sway_mm": snappedf(_sway_show.length() * _gn((GLData.table("gunfeel") as Dictionary).get("sway", {}), "pos_x") * 1000.0, 0.1),
+		"tilt_deg": snappedf(rad_to_deg(_strafe_show), 0.1),
+		"bob": snappedf(_bob_amt, 0.01),
+		"sprint": snappedf(_sprint_b, 0.01),
+		"kick_mm": snappedf((_vk_p_show - _jl_p).length() * 1000.0, 0.1),
+		"jump_land_mm": snappedf(_jl_p.length() * 1000.0, 0.1),
+		"kick_w": snappedf(kick_w(), 0.1),
+		"inertia_mm": snappedf(_inertia.length() * 1000.0, 0.1),
+		"wall": snappedf(_wall_b, 0.01),
+		"offhand": "grip" if top.is_empty() else String(top["source"]),
+		"one_handed": one_handed(),
+	}

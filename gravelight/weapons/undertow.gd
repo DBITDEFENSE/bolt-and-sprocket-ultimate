@@ -21,6 +21,7 @@ static var last_result: Dictionary = {}
 
 var holder: WeaponHolder
 var _cd: float = 0.0
+var _press_buf: float = 0.0   # UPDATE 25 (T-353): a click slightly before the cooldown ends fires when it ends (as every gun, T-046)
 var _pressure: float = 1.0       # 0..1 the gauge (drops on a shot, the pump strokes refill it)
 var _shiver: float = 0.0
 var _pump_k: float = 0.0         # 0..1 the pump handle's travel (the reload's strokes)
@@ -244,13 +245,17 @@ func tick(w: WeaponInstance, delta: float, _held: bool, pressed: bool) -> void:
 	if not holder.is_reloading():
 		_pressure = move_toward(_pressure, 1.0 if w.mag > 0 else 0.08, delta * 0.8)
 		_pump_k = move_toward(_pump_k, 0.0, delta * 4.0)
-	if not pressed:
+	_press_buf = maxf(0.0, _press_buf - delta)
+	if pressed and _cd > 0.0 and _cd <= WeaponHolder.FIRE_BUFFER:
+		_press_buf = WeaponHolder.FIRE_BUFFER
+	if not pressed and not (_press_buf > 0.0 and _cd <= 0.0):
 		return
 	if w.mag <= 0:
 		AudioDirector.play_2d("gun_dry", -4.0)
 		holder.start_reload()
 		return
 	if _cd <= 0.0:
+		_press_buf = 0.0
 		fire(w)
 
 

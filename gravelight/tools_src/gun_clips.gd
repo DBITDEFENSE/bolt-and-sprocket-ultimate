@@ -36,6 +36,17 @@ const SEGMENTS: Array = [
 	["REACH part", &"kar98k", 1.6, [0.6, 1.05]],
 	["WATCH", &"thompson", 2.6, [1.0, 1.8]],
 	["AT A WALL", &"thompson", 3.0, [1.1, 2.4]],
+	["HIP m1911", &"m1911", 1.0, [0.8]],
+	["HIP thompson", &"thompson", 1.0, [0.8]],
+	["HIP m1_garand", &"m1_garand", 1.0, [0.8]],
+	["HIP kar98k", &"kar98k", 1.0, [0.8]],
+	["HIP stg44", &"stg44", 1.0, [0.8]],
+	["HIP trench_gun", &"trench_gun", 1.0, [0.8]],
+	["HIP mg42", &"mg42", 1.0, [0.8]],
+	["HIP springfield", &"springfield", 1.0, [0.8]],
+	["HIP panzerschreck", &"panzerschreck", 1.0, [0.8]],
+	["HIP flamethrower", &"flamethrower", 1.0, [0.8]],
+	["HIP ashlight", &"ashlight", 1.0, [0.8]],
 ]
 const ACTIONS: Array[StringName] = [&"move_forward", &"move_back", &"move_left", &"move_right", &"sprint", &"fire",
 	&"ads", &"crouch", &"jump", &"interact", &"check_watch", &"look_left", &"look_right"]
@@ -68,7 +79,7 @@ func _ready() -> void:
 			DirAccess.make_dir_recursive_absolute(_stills)
 	for s: Array in SEGMENTS:
 		var nm: String = str(s[0])
-		if _set == nm or _set == "all" or (_set == "feel" and FEEL_SET.has(nm)) or (_set == "reach" and (nm.begins_with("REACH") or nm == "WATCH" or nm == "M1911" or nm == "AT A WALL")):
+		if _set == nm or (_set == "hip" and nm.begins_with("HIP")) or _set == "all" or (_set == "feel" and FEEL_SET.has(nm)) or (_set == "reach" and (nm.begins_with("REACH") or nm == "WATCH" or nm == "M1911" or nm == "AT A WALL")):
 			_segs.append(s)
 	GLSettings.values["bots"] = 0
 	GLSettings.values["fov"] = 80.0

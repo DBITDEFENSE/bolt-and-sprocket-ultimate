@@ -347,3 +347,14 @@ func test_heavy_movement_poses_follow_the_player() -> void:
 	h.set("_idle_t", 1.0)
 	h.call("_animate", 1.0 / 60.0, false)
 	assert_almost_eq((h.get("_vm") as Node3D).transform.origin.distance_to(base.origin), 0.0, 0.001, "and back to the hip pose")
+
+
+func test_no_layer_literal_is_left_in_the_holder() -> void:
+	# the numbers T-353 lifted into gunfeel.json must not come back as literals (the work order's straggler check)
+	var src: String = FileAccess.get_file_as_string("res://gravelight/weapons/weapon_holder.gd")
+	for lit: String in ["0.000045", "limit_length(0.075)", "13.0, 0.55", "11.0, 0.7", "WALL_PULL_REACH", "WALL_PULL_FULL",
+			"sw * 0.009", "dip * 0.011", "Vector3(0.0, -0.03, 0.006)", "Vector3(0.0, -0.045, 0.01)", "Vector3(-0.05, 0.0, -0.02)",
+			"(fall_speed - 2.0) / 8.0", "wv * 1.15", "randf_range(-0.15, 0.15)", "randf_range(-0.4, 0.4)", "delta * 4.5", "delta * 6.5",
+			"lerpf(1.0, 0.12, ads_e)", "0.3 * ads_sway", "sin(_idle_t * 0.83)", "Vector3(0.015, -0.07, 0.03)", "Vector3(-0.012, -0.008, 0.008)",
+			"Vector3(0.22, 0.12, 0.08)", "Vector3(0.0, -0.09, 0.03)", "Vector3(0.02, -0.17, 0.05)", "* 40.0"]:
+		assert_false(src.contains(lit), "weapon_holder.gd has no '%s' (gunfeel.json has it)" % lit)

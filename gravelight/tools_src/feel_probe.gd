@@ -58,6 +58,10 @@ func _reset(id: StringName) -> WeaponInstance:
 	w.mag = 9999 if w.data.has("stream") or w.mag_size() > 0 else w.mag
 	h.set("_swap_t", 0.0)
 	h.set("_fire_cd", 0.0)
+	# UPDATE 25 (T-353): the wonder weapons' own fire logic keeps its cooldown and state per holder (the Lodestone's
+	# lift / hold, the Undertow's harpoon): a fresh one per measurement, or a press lands in the last test's cooldown
+	h.set("_lode", null)
+	h.set("_harpoon", null)
 	_p.set("_rk", Vector2.ZERO)
 	_p.set("_rk_v", Vector2.ZERO)
 	_p.set("_pitch", 0.0)
@@ -116,6 +120,10 @@ func _probe(id: StringName) -> void:
 		_p.weapons.tick(1.0 / 60.0, {"fire_pressed": true, "fire_held": true})
 		var m0: int = w.mag
 		_p.weapons.set("_fire_cd", 0.08)
+		if row.has("gravity"):
+			_p.weapons.gravity_logic().set("_cd", 0.08)   # (their own cooldown, not the holder's)
+		elif row.has("harpoon"):
+			_p.weapons.harpoon_logic().set("_cd", 0.08)
 		_p.weapons.tick(1.0 / 60.0, {"fire_pressed": true, "fire_held": true})
 		for i: int in 8:
 			_p.weapons.tick(1.0 / 60.0, {"fire_held": true})

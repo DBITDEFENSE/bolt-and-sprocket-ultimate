@@ -29,6 +29,7 @@ var holder: WeaponHolder
 var _lifted: Array = []          # the Zombies held by this well
 var _hold_t: float = 0.0
 var _cd: float = 0.0
+var _press_buf: float = 0.0   # UPDATE 25 (T-353): a click slightly before the cooldown ends lifts when it ends (as every gun, T-046)
 var _fling_t: float = -1.0       # the alt-fire wind-up, < 0 = none
 var _pull_pass_t: float = -1.0   # Escape Velocity: the second lift pass after the pull
 var _pull_origin: Vector3 = Vector3.ZERO
@@ -321,12 +322,16 @@ func tick(w: WeaponInstance, delta: float, held: bool, pressed: bool) -> void:
 		elif _hold_t <= 0.0:
 			_release(false)
 		return
-	if pressed:
+	_press_buf = maxf(0.0, _press_buf - delta)
+	if pressed and _cd > 0.0 and _cd <= WeaponHolder.FIRE_BUFFER:
+		_press_buf = WeaponHolder.FIRE_BUFFER
+	if pressed or (_press_buf > 0.0 and _cd <= 0.0):
 		if w.mag < int(g.get("lift_cost", 1)):
 			AudioDirector.play_2d("gun_dry", -4.0)
 			holder.start_reload()
 			return
 		if _cd <= 0.0:
+			_press_buf = 0.0
 			lift(w)
 
 

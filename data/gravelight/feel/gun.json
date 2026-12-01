@@ -876,6 +876,12 @@
       "min": 0.0,
       "max": 24.0,
       "step": 0.5
+    },
+    "gunfeel.poses.vm_fill_energy": {
+      "label": "Viewmodel fill light (0 off)",
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.05
     }
   },
   "presets": {
@@ -994,7 +1000,8 @@
         0.3,
         0.14,
         0.08
-      ]
+      ],
+      "gunfeel.poses.vm_fill_energy": 0.35
     }
   }
 }

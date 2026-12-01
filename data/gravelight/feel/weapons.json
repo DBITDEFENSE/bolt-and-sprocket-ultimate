@@ -1,5 +1,5 @@
 {
-  "_doc": "T-353 (the per-weapon data entry) owns this file: per-weapon Heavy values: ads_time of every weapon row and its upgraded row, each weapon's recoil profile. The panel's per-weapon tab builds its rows from the held weapon's `feel` / `recoil` keys, so this file needs no schema rows. `schema`: path -> {label, min, max, step[, section]}; `presets.heavy`: path -> value. Paths are <table>.<key>... into movement / player / weapons / gunfeel / melee / vfx. Recoil profiles (T-353 pattern, the data-entry worker follows it): per weapon the eight viewmodel kick keys of the row's `feel` (vm_back, vm_lift, vm_climb, vm_side, vm_roll, vm_spring, vm_damp, vm_recover; WeaponHolder.recoil_profile documents them). The row itself carries all eight at today's resolved values (so Classic is unchanged); this file's Heavy block writes the new ones. With vm_recover set, the stiffness follows from it (vm_spring is then unused). Wonder weapons keep their character: only touch them to sharpen what they already do.",
+  "_doc": "T-353 (the per-weapon data entry) owns this file: per-weapon Heavy values: ads_time of every weapon row and its upgraded row, each weapon's recoil profile. The panel's per-weapon tab builds its rows from the held weapon's `feel` / `recoil` keys, so this file needs no schema rows. `schema`: path -> {label, min, max, step[, section]}; `presets.heavy`: path -> value. Paths are <table>.<key>... into movement / player / weapons / gunfeel / melee / vfx. Recoil profiles (T-353 pattern, the data-entry worker follows it): per weapon the eight viewmodel kick keys of the row's `feel` (vm_back, vm_lift, vm_climb, vm_side, vm_roll, vm_spring, vm_damp, vm_recover; WeaponHolder.recoil_profile documents them). The row itself carries all eight at today's resolved values (so Classic is unchanged); this file's Heavy block writes the new ones. With vm_recover set, the stiffness follows from it (vm_spring is then unused). Wonder weapons keep their character: only touch them to sharpen what they already do. Heavy hip poses (T-353, the lead's review: both hands and some forearm in frame at the hip): the class / row `hip` writes; the ADS pose is the sight markers' and does not move.",
   "section": "ads",
   "schema": {},
   "presets": {
@@ -75,7 +75,7 @@
       "weapons.weapons.m1911.feel.vm_recover": 0.24,
       "weapons.weapons.mg42.feel.vm_back": 0.03,
       "weapons.weapons.mg42.feel.vm_lift": 0.25,
-      "weapons.weapons.mg42.feel.vm_climb": 2.6,
+      "weapons.weapons.mg42.feel.vm_climb": 1.6,
       "weapons.weapons.mg42.feel.vm_side": 0.35,
       "weapons.weapons.mg42.feel.vm_roll": 3.0,
       "weapons.weapons.mg42.feel.vm_damp": 0.45,
@@ -212,7 +212,62 @@
       "weapons.weapons.springfield.feel.vm_side": 0.12,
       "weapons.weapons.springfield.feel.vm_roll": 4.5,
       "weapons.weapons.springfield.feel.vm_damp": 0.48,
-      "weapons.weapons.springfield.feel.vm_recover": 0.42
+      "weapons.weapons.springfield.feel.vm_recover": 0.42,
+      "weapons.feel.classes.default.hip": [
+        0.098,
+        -0.092,
+        -0.3
+      ],
+      "weapons.feel.classes.pistol.hip": [
+        0.062,
+        -0.058,
+        -0.25
+      ],
+      "weapons.feel.classes.lmg.hip": [
+        0.105,
+        -0.1,
+        -0.3
+      ],
+      "weapons.weapons.thompson.feel.hip": [
+        0.12,
+        -0.105,
+        -0.37
+      ],
+      "weapons.weapons.ptrs41.feel.hip": [
+        0.11,
+        -0.11,
+        -0.29
+      ],
+      "weapons.weapons.flamethrower.feel.hip": [
+        0.09,
+        -0.1,
+        -0.3
+      ],
+      "weapons.weapons.ashlight.feel.hip": [
+        0.075,
+        -0.09,
+        -0.28
+      ],
+      "weapons.weapons.elmsfeuer.feel.hip": [
+        0.1,
+        -0.085,
+        -0.32
+      ],
+      "weapons.weapons.totenglocke.feel.hip": [
+        0.18,
+        -0.16,
+        -0.42
+      ],
+      "weapons.weapons.lodestone.feel.hip": [
+        0.14,
+        -0.17,
+        -0.38
+      ],
+      "weapons.weapons.undertow.feel.hip": [
+        0.135,
+        -0.18,
+        -0.4
+      ]
     }
   }
 }
