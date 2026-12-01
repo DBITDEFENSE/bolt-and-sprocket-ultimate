@@ -3082,13 +3082,14 @@ func _feel_rig(delta: float) -> void:
 var _slide_b: float = 0.0
 var _dive_b: float = 0.0
 var _wr_b: float = 0.0
+var _prone_b: float = 0.0
 var _strafe: float = 0.0                    # strafe tilt spring: roll (radians) and its velocity, on the 60 Hz grid
 var _strafe_v: float = 0.0
 var _strafe_acc: float = 0.0
 var _strafe_show: float = 0.0
 
 
-## UPDATE 25: the movement poses of the slide, the dolphin dive, its get-up and the wall run (gunfeel.json poses;
+## UPDATE 25: the movement poses of the slide, the dolphin dive, its get-up, prone and the wall run (gunfeel.json poses;
 ## the Player's sliding, diving, getup_k(), wallrun_side(): T-351 fills the last three). Returns [position offset
 ## (rig metres), rotation (degrees, composed as a rotation of its own)], both already times hip_k. Ramps are linear
 ## in time (the same at any frame rate) and eased with smoothstep.
@@ -3099,6 +3100,8 @@ func _move_poses(delta: float, PO: Dictionary, hip_k: float) -> Array:
 	_slide_b = move_toward(_slide_b, 1.0 if player.sliding else 0.0, delta * _gn(PO, "slide_rate"))
 	_dive_b = move_toward(_dive_b, 1.0 if diving else 0.0, delta * _gn(PO, "dive_rate"))
 	_wr_b = move_toward(_wr_b, side, delta * _gn(PO, "wallrun_rate"))
+	_prone_b = move_toward(_prone_b, 1.0 if player.prone else 0.0, delta * _gn(PO, "prone_rate"))
+	var prone_e: float = smoothstep(0.0, 1.0, _prone_b) * hip_k
 	var slide_e: float = smoothstep(0.0, 1.0, _slide_b) * hip_k
 	var dive_e: float = smoothstep(0.0, 1.0, _dive_b) * hip_k
 	var getup_e: float = smoothstep(0.0, 1.0, getup) * hip_k
@@ -3106,8 +3109,8 @@ func _move_poses(delta: float, PO: Dictionary, hip_k: float) -> Array:
 	var wr_s: float = signf(_wr_b) * wr_a
 	var wp: Vector3 = _gv(PO, "wallrun_pos")
 	var wr: Vector3 = _gv(PO, "wallrun_rot_deg")
-	var p: Vector3 = _gv(PO, "slide_pos") * slide_e + _gv(PO, "dive_pos") * dive_e + _gv(PO, "getup_pos") * getup_e 		+ Vector3(wp.x * wr_s, wp.y * wr_a, wp.z * wr_a)
-	var r: Vector3 = _gv(PO, "slide_rot_deg") * slide_e + _gv(PO, "dive_rot_deg") * dive_e + _gv(PO, "getup_rot_deg") * getup_e 		+ Vector3(wr.x * wr_a, wr.y * wr_s, wr.z * wr_s)
+	var p: Vector3 = _gv(PO, "slide_pos") * slide_e + _gv(PO, "dive_pos") * dive_e + _gv(PO, "getup_pos") * getup_e + _gv(PO, "prone_pos") * prone_e 		+ Vector3(wp.x * wr_s, wp.y * wr_a, wp.z * wr_a)
+	var r: Vector3 = _gv(PO, "slide_rot_deg") * slide_e + _gv(PO, "dive_rot_deg") * dive_e + _gv(PO, "getup_rot_deg") * getup_e + _gv(PO, "prone_rot_deg") * prone_e 		+ Vector3(wr.x * wr_a, wr.y * wr_s, wr.z * wr_s)
 	return [p, r]
 
 

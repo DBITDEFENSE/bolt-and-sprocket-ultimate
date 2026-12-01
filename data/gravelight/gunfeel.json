@@ -242,7 +242,7 @@
   },
   "poses": {
     "_doc": "T-353: slide, dive, get-up, mantle, wall-run poses of the gun.",
-    "_units": "crouch / slide: one pose eased at crouch_rate /s (hip only); mantle: on the whole rig, by Player.mantle_k() (hip only); swap: the new gun rises from below the frame (x smoothstep of the raise left); cook: the grenade cook / throw pose eased at cook_rate /s. Metres, radians. UPDATE 25 movement poses (hip only, Classic all zero): slide (slide_own 1 = the slide drops the crouch pose and takes its own), the dolphin dive (Player.diving), its get-up (Player.getup_k()), the wall run (Player.wallrun_side(): x and the yaw / roll follow the side). *_pos metres, *_rot_deg degrees composed as a rotation of its own; *_rate the ease in /s. vm_fill_*: a directional fill that lights only the viewmodel layer (energy 0 = off, Classic), its colour and its direction (Euler degrees in the camera's frame).",
+    "_units": "crouch / slide: one pose eased at crouch_rate /s (hip only); mantle: on the whole rig, by Player.mantle_k() (hip only); swap: the new gun rises from below the frame (x smoothstep of the raise left); cook: the grenade cook / throw pose eased at cook_rate /s. Metres, radians. UPDATE 25 movement poses (hip only, Classic all zero): slide (slide_own 1 = the slide drops the crouch pose and takes its own), the dolphin dive (Player.diving), its get-up (Player.getup_k()), prone (Player.prone), the wall run (Player.wallrun_side(): x and the yaw / roll follow the side). *_pos metres, *_rot_deg degrees composed as a rotation of its own; *_rate the ease in /s. vm_fill_*: a directional fill that lights only the viewmodel layer (energy 0 = off, Classic), its colour and its direction (Euler degrees in the camera's frame).",
     "crouch_rate": 4.0,
     "crouch_pos": [
       -0.012,
@@ -338,6 +338,17 @@
     "vm_fill_rot_deg": [
       -35.0,
       -25.0,
+      0.0
+    ],
+    "prone_rate": 4.0,
+    "prone_pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "prone_rot_deg": [
+      0.0,
+      0.0,
       0.0
     ]
   },

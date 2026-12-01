@@ -88,6 +88,23 @@ projectiles, the rifle grenade, the frag and the lure spawn short of any wall be
     surface between the eye and the spawn point.
 12. **The teammate / door / barricade wall pull is Heavy only** (`wall.mask_layers`), so Classic's gun behaves as before.
 
+13. **Heavy hip poses** (the lead's review of the BEFORE sheets: no arms at the hip): the class / row `hip` writes in
+    feel/weapons.json bring the gun up and in (default 0.098 / -0.092 / -0.30, pistol 0.062 / -0.058 / -0.25, lmg, the
+    Thompson, the PTRS, the flamethrower, the wonder rows) so both hands and some forearm are in frame; the ADS pose is the
+    sight markers' and does not move (ads_check --u25). Checked on a still per class (`sheet_hip_<preset>.png`).
+14. **A viewmodel-only fill light** (a DirectionalLight3D under the holder, cull mask = the viewmodel layer, no shadow):
+    Heavy 0.35, Classic 0 (off). The arms were black on the dim range in both presets; the fill lights only the hands and
+    the gun, so it is not a map fix, and the gym's brighter light is unaffected.
+15. **MG42 Heavy vm_climb 1.6** (from 2.6): the gun's kick no longer adds to the camera's climb impression on a belt;
+    the camera's climb itself is T-352's.
+16. **feel_probe's lodestone / undertow failures were the probe's** (their own fire logic kept the cooldown of the last
+    measurement, so the next press landed in it): the probe now gives each measurement fresh logic and sets their own
+    cooldown for the early-click check. That check then showed a **real defect**: an early click (inside the 0.12 s buffer
+    every gun has since T-046) was dropped by both. Fixed with the same buffer in `undertow.gd` / `lodestone.gd` tick
+    (nothing else of their character changed). feel_probe: 0 problems.
+17. **feel_readout()** for the panel: ads_t, sway mm, tilt deg, bob, sprint, kick mm, jump/land mm, kick stiffness,
+    inertia mm, wall, the off-hand's owner, one-handed. refresh_feel() already clears the zoom and recoil caches.
+
 ## Tests and proof
 - New: `test_u25_gun_layers` (12), `test_u25_offhand` (12), `test_u25_wall_check` (4), `test_u25_recoil` (6, 24 guns after
   the data entry). Smokes: `smoke_offhand` (new), `smoke_feel` (Heavy block added; Classic applied first).
