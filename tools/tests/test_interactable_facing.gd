@@ -23,11 +23,12 @@ const MAPS: Dictionary = {
 	"map04c": "res://gravelight/maps/map04_fernflug/map04c.tscn",
 	"map04d": "res://gravelight/maps/map04_fernflug/map04d.tscn",
 	"test_range": "res://gravelight/maps/test_range/test_range.tscn",
+	"test_gym": "res://gravelight/maps/test_gym/test_gym.tscn",
 }
 const TITLES: Dictionary = {
 	"map00": "Map 0 Crossroads Inn", "map01": "Map 1 Kaltenbrunn", "map02": "Map 2 Totenhafen",
 	"map04a": "Fernflug Act I, Werk Thalbach (map04a)", "map04b": "Fernflug Act II, der Kranich (map04b)",
-	"map04c": "Fernflug Act III, Groom Lake (map04c)", "map04d": "Fernflug Act IV, Mondlicht (map04d)", "test_range": "Test range",
+	"map04c": "Fernflug Act III, Groom Lake (map04c)", "map04d": "Fernflug Act IV, Mondlicht (map04d)", "test_range": "Test range", "test_gym": "Gun Feel Gym",
 }
 const FERNFLUG: Array = ["map04a", "map04b", "map04c", "map04d"]
 ## Listed exceptions ("<map>/<node>": why): problems that are not the facing and need a layout change the facing
