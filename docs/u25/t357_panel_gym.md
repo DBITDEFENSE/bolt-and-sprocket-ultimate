@@ -57,6 +57,9 @@ one line per file for every worker) and compares `.get("key", fallback)` / `GLFe
   6 of 6 with a Thompson in ADS, raises five dummies, keeps the staggered one staggered (28 of 30 samples), kills one and resets it).
   Both pass on Classic and under `FEEL=heavy`.
 - `smoke_launcher` (the four buttons resolve), the facing survey on `test_gym` (47 of 47 OK).
+- Full GUT suite once at the end: 308 scripts, 3,213 tests, 3,213 passing, 0 failing, 0 risky (the egg guard and the licence gate
+  included). Smokes: tuning_panel 32 s, gym 49 s, menus 40 s, menus_pad 49 s, launcher 33 s, lobby 81 s (14 T-303 checks), coop 110 s,
+  coop_perks 77 s: all PASS, 0 script errors. `python -I tools/assets_manifest.py --check`: current (no asset added).
 
 ## Decisions and why
 
