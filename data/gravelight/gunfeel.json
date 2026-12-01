@@ -99,37 +99,290 @@
     "dive_land_dip": 1.0
   },
   "sway": {
-    "_doc": "T-353: mouse sway and lag (position metres, rotation degrees, caps, spring)."
+    "_doc": "T-353: mouse sway and lag (gain, cap, spring, the gun's travel and turn per radian of lag) and the inertia on velocity changes.",
+    "_units": "rate in: the look turn (rad/s of mouse); the spring state is radians of lag (yaw, pitch). pos_*: metres of gun travel per radian of lag; rot_*: radians of gun turn per radian of lag. inertia_*: the lag on changes of the player's velocity (gain and cap stay in movement.json camera.inertia / inertia_max).",
+    "gain": 0.000045,
+    "cap": 0.075,
+    "w": 13.0,
+    "z": 0.55,
+    "pos_x": 0.045,
+    "pos_y": 0.04,
+    "rot_pitch": 0.8,
+    "rot_yaw": 0.8,
+    "rot_roll": 0.6,
+    "inertia_w": 11.0,
+    "inertia_z": 0.7,
+    "inertia_weights": [
+      1.0,
+      0.6,
+      0.5
+    ],
+    "inertia_impulse": 40.0
   },
   "tilt": {
     "_doc": "T-353: strafe tilt (degrees at full walk strafe, spring)."
   },
   "bob": {
-    "_doc": "T-353: the gun's walk bob (figure 8), its sprint and crouch scales."
+    "_doc": "T-353: the gun's walk bob (figure 8), its sprint and crouch scales.",
+    "_units": "the gun's hip bob on the footstep phase (Player.step_phase). amount = clamp(speed / speed_ref, 0, amt_cap) eased at ramp /s; pos_* metres, *_rad radians at amount 1; sprint_pos_mult adds that share of the position while sprinting, sprint_rot_rad is added on top. ads_walk8_amp: the aimed stride figure 8 (x the row's sway).",
+    "speed_ref": 5.0,
+    "amt_cap": 1.2,
+    "ramp": 5.0,
+    "pos_x": 0.009,
+    "pos_y": 0.011,
+    "pos_lift": 0.005,
+    "rot_rad": [
+      0.012,
+      0.012,
+      0.022
+    ],
+    "sprint_pos_mult": 0.9,
+    "sprint_rot_rad": [
+      0.03,
+      0.06,
+      0.05
+    ],
+    "ads_walk8_amp": 0.028,
+    "ads_walk8_y_share": 0.5
   },
   "sprint_pose": {
-    "_doc": "T-353: the lowered, turned-in sprint pose and its ease in / out."
+    "_doc": "T-353: the lowered, turned-in sprint pose and its ease in / out.",
+    "_units": "ease of the sprint pose (the pose itself is per weapon: weapons.json feel sprint_pos / sprint_rot): in at in_rate /s, out at the slower of out_rate /s and the weapon's sprint-out (T-046).",
+    "in_rate": 4.5,
+    "out_rate": 6.5
   },
   "breathing": {
-    "_doc": "T-353: idle breathing (amplitude, period; off while aiming unless the class is sniper)."
+    "_doc": "T-353: idle breathing (amplitude, period; off while aiming unless the class is sniper).",
+    "_units": "idle sway at the hip: sin(t x freq) x amp (rad/s, metres, radians), cut by move_cut x the bob amount. Aimed: the idle figure 8 (ads_idle8_*, x the row's sway).",
+    "pos_freq": [
+      0.83,
+      1.61
+    ],
+    "pos_amp": [
+      0.0016,
+      0.0022
+    ],
+    "rot_freq": [
+      1.21,
+      0.7
+    ],
+    "rot_amp_rad": [
+      0.004,
+      0.005
+    ],
+    "move_cut": 0.7,
+    "ads_idle8_freq": [
+      0.9,
+      1.8
+    ],
+    "ads_idle8_amp": 0.005,
+    "ads_idle8_y_share": 0.5,
+    "ads_idle8_move_cut": 0.6
   },
   "jump_land": {
-    "_doc": "T-353: the lift on a jump and the jolt on a landing, on their own spring (not the shot kick's)."
+    "_doc": "T-353: the lift on a jump and the jolt on a landing, on their own spring (not the shot kick's).",
+    "_units": "impulses into their own spring (not the shot kick's). w / z 0 = the held weapon's vm_spring / vm_damp (what the shared spring used before UPDATE 25); the rotation spring runs at rot_w_mult x w. An impulse is the vector x impulse_mult x w (x movement.json jump.takeoff_dip for the jump). Landing: k = clamp((fall speed - land_min_speed) / (land_full_speed - land_min_speed), 0, 1).",
+    "w": 0.0,
+    "z": 0.0,
+    "rot_w_mult": 0.9,
+    "impulse_mult": 2.0,
+    "jump_pos": [
+      0.0,
+      -0.03,
+      0.006
+    ],
+    "jump_rot_rad": [
+      -0.05,
+      0.0,
+      -0.02
+    ],
+    "land_min_speed": 2.0,
+    "land_full_speed": 10.0,
+    "land_pos": [
+      0.0,
+      -0.045,
+      0.01
+    ],
+    "land_rot_rad": [
+      -0.09,
+      0.0,
+      0.03
+    ]
   },
   "poses": {
-    "_doc": "T-353: slide, dive, get-up, mantle, wall-run poses of the gun."
+    "_doc": "T-353: slide, dive, get-up, mantle, wall-run poses of the gun.",
+    "_units": "crouch / slide: one pose eased at crouch_rate /s (hip only); mantle: on the whole rig, by Player.mantle_k() (hip only); swap: the new gun rises from below the frame (x smoothstep of the raise left); cook: the grenade cook / throw pose eased at cook_rate /s. Metres, radians.",
+    "crouch_rate": 4.0,
+    "crouch_pos": [
+      -0.012,
+      -0.008,
+      0.008
+    ],
+    "crouch_rot_rad": [
+      0.0,
+      0.02,
+      0.09
+    ],
+    "mantle_pos": [
+      0.015,
+      -0.07,
+      0.03
+    ],
+    "mantle_rot_rad": [
+      -0.35,
+      0.0,
+      0.25
+    ],
+    "swap_pos": [
+      0.02,
+      -0.17,
+      0.05
+    ],
+    "swap_rot_rad": [
+      -0.85,
+      0.15,
+      0.35
+    ],
+    "cook_rate": 7.0,
+    "cook_pos": [
+      0.0,
+      -0.09,
+      0.03
+    ],
+    "cook_rot_rad": [
+      -0.35,
+      0.1,
+      0.0
+    ]
   },
   "ads": {
-    "_doc": "T-353: what aiming does to the layers (the cut of sway and bob while aimed), class targets for ads_time used by the Heavy preset and the ads_check tool's FOV list."
+    "_doc": "T-353: what aiming does to the layers (the cut of sway and bob while aimed), class targets for ads_time used by the Heavy preset and the ads_check tool's FOV list.",
+    "_units": "default_time / min_time: seconds (a row without ads_time, the floor); sway_keep: the aimed share of the hip look sway, times the row's sway; bob_keep: the aimed share of the hip bob.",
+    "default_time": 0.25,
+    "min_time": 0.05,
+    "default_sway": 0.3,
+    "sway_keep": 0.3,
+    "bob_keep": 0.12
   },
   "recoil": {
-    "_doc": "T-353: defaults of the per-weapon recoil profile keys a weapon row may leave out (kick back, rise, side jitter, roll, spring stiffness and damping, recovery time)."
+    "_doc": "T-353: defaults of the per-weapon recoil profile keys a weapon row may leave out (kick back, rise, side jitter, roll, spring stiffness and damping, recovery time).",
+    "_units": "the viewmodel kick of a shot (_vm_kick): a velocity impulse of amp x vm_spring (the peak is about vm_back at vm_damp 0.5); the rotation spring runs at rot_w_mult x vm_spring. Side jitter at random: side x vm_back sideways (a row may set feel.vm_side), yaw_jitter x vm_roll, roll_jitter x vm_roll.",
+    "amp": 1.15,
+    "rot_w_mult": 0.9,
+    "side": 0.15,
+    "yaw_jitter": 0.4,
+    "roll_jitter": 1.0
   },
   "wall": {
-    "_doc": "T-353: the wall check (pull-back distance, tilt, the ray's layers, the block on firing a projectile from a pulled-back gun)."
+    "_doc": "T-353: the wall check (pull-back distance, tilt, the ray's layers, the block on firing a projectile from a pulled-back gun).",
+    "_units": "a ray from the eye along the view: the gun starts back at reach m, fully back at full m, eased at ramp /s. pos metres at the hip (z: ads_back of it aimed, along the sight line); rot_rad radians (hip only, x the row's feel.wall_rot).",
+    "reach": 0.85,
+    "full": 0.4,
+    "ramp": 4.0,
+    "pos": [
+      -0.01,
+      -0.025,
+      0.06
+    ],
+    "ads_back": 0.35,
+    "rot_rad": [
+      0.22,
+      0.12,
+      0.08
+    ]
   },
   "offhand": {
-    "_doc": "T-353: the off-hand's reaches (per interaction: reach time, hold, return; hand shapes; the free-arm pose for one-handed pistols and the body shield)."
+    "_doc": "T-353: the off-hand's reaches (per interaction: reach time, hold, return; hand shapes; the free-arm pose for one-handed pistols and the body shield).",
+    "_units": "set_offhand requests (WeaponHolder): the highest priority owns the left hand; a melee swing keeps it unless the request's priority is at least over_melee_priority (the body shield). blend_in / blend_out: seconds the hand takes onto a request's target and back to the gun. poses.<name>: rot_deg the hand's orientation in rig space (degrees) when the target is a world point; rest_pos where the hand goes for a null target (rig metres).",
+    "over_melee_priority": 30,
+    "blend_in": 0.18,
+    "blend_out": 0.22,
+    "poses": {
+      "reach": {
+        "rot_deg": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rest_pos": [
+          -0.2,
+          -0.35,
+          -0.2
+        ]
+      },
+      "push": {
+        "rot_deg": [
+          80.0,
+          0.0,
+          0.0
+        ],
+        "rest_pos": [
+          -0.2,
+          -0.35,
+          -0.2
+        ]
+      },
+      "take": {
+        "rot_deg": [
+          20.0,
+          30.0,
+          0.0
+        ],
+        "rest_pos": [
+          -0.2,
+          -0.35,
+          -0.2
+        ]
+      },
+      "pull": {
+        "rot_deg": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rest_pos": [
+          -0.2,
+          -0.35,
+          -0.2
+        ]
+      },
+      "hold_body": {
+        "rot_deg": [
+          60.0,
+          0.0,
+          0.0
+        ],
+        "rest_pos": [
+          -0.16,
+          -0.22,
+          -0.38
+        ]
+      },
+      "free": {
+        "rot_deg": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rest_pos": [
+          -0.2,
+          -0.35,
+          -0.2
+        ]
+      },
+      "watch": {
+        "rot_deg": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rest_pos": [
+          -0.12,
+          -0.2,
+          -0.3
+        ]
+      }
+    }
   },
   "watch": {
     "_doc": "T-353: the wristwatch (size, the raise pose of the check-watch key, hand speeds)."
@@ -154,6 +407,253 @@
     "look_sway_per_s": 480.0
   },
   "panel": {
-    "_doc": "T-357: the tuning panel's own numbers (size, readout rate)."
+    "_doc": "T-357: the tuning panel (gravelight/ui/tuning_panel.gd). width_px / top_margin / bottom_margin / edge_margin_px: the panel's box at the design text size (it grows by the body text size over ui_scale_ref_px, at most ui_scale_max) (it grows with the UI text settings and never takes more than width_max_frac of the screen). readout_hz: how often the readouts redraw; frame_window_s: the span of the frame-time average and worst. The per-weapon tab builds its sliders from the held weapon row's own keys (ads_time, sway, the feel and recoil blocks, numbers and arrays element by element) plus the keys the gun resolves from its class; `ranges` gives a key's slider range by its last name in the path, `fallback` a range around the current value for a key without a rule (span = max(|v|, min_span) x span_mult each way, clamped at 0 for a value that is not negative, step = a power of ten near span / steps). `pos_keys` / `rot_keys`: array keys that are metres / degrees.",
+    "width_px": 440,
+    "width_max_frac": 0.5,
+    "top_margin": 56,
+    "bottom_margin": 24,
+    "readout_hz": 4.0,
+    "frame_window_s": 1.0,
+    "cursor_key": "F3",
+    "fallback": {
+      "span_mult": 1.0,
+      "min_span": 0.1,
+      "steps": 100.0
+    },
+    "pos_keys": [
+      "hip",
+      "sprint_pos",
+      "reload_pos"
+    ],
+    "rot_keys": [
+      "hip_rot",
+      "sprint_rot",
+      "reload_rot"
+    ],
+    "pos_range": {
+      "min": -0.6,
+      "max": 0.6,
+      "step": 0.002
+    },
+    "rot_range": {
+      "min": -90.0,
+      "max": 90.0,
+      "step": 0.5
+    },
+    "ranges": {
+      "ads_time": {
+        "min": 0.05,
+        "max": 0.8,
+        "step": 0.01
+      },
+      "sway": {
+        "min": 0.0,
+        "max": 1.5,
+        "step": 0.01
+      },
+      "eye_relief": {
+        "min": 0.1,
+        "max": 0.6,
+        "step": 0.005
+      },
+      "ads_zoom": {
+        "min": 0.4,
+        "max": 1.0,
+        "step": 0.01
+      },
+      "reload_tilt": {
+        "min": 0.0,
+        "max": 2.0,
+        "step": 0.05
+      },
+      "cam_pitch": {
+        "min": 0.0,
+        "max": 4.0,
+        "step": 0.05
+      },
+      "cam_yaw": {
+        "min": 0.0,
+        "max": 2.0,
+        "step": 0.02
+      },
+      "cam_keep": {
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01
+      },
+      "cam_recover": {
+        "min": 1.0,
+        "max": 40.0,
+        "step": 0.5
+      },
+      "ads_recoil": {
+        "min": 0.0,
+        "max": 1.5,
+        "step": 0.01
+      },
+      "vm_spring": {
+        "min": 4.0,
+        "max": 60.0,
+        "step": 0.5
+      },
+      "vm_damp": {
+        "min": 0.1,
+        "max": 1.5,
+        "step": 0.01
+      },
+      "vm_back": {
+        "min": 0.0,
+        "max": 0.12,
+        "step": 0.001
+      },
+      "vm_lift": {
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01
+      },
+      "vm_climb": {
+        "min": 0.0,
+        "max": 15.0,
+        "step": 0.1
+      },
+      "vm_roll": {
+        "min": 0.0,
+        "max": 10.0,
+        "step": 0.1
+      },
+      "ads_kick": {
+        "min": 0.0,
+        "max": 1.5,
+        "step": 0.01
+      },
+      "shake": {
+        "min": 0.0,
+        "max": 0.3,
+        "step": 0.005
+      },
+      "fov_punch": {
+        "min": 0.0,
+        "max": 3.0,
+        "step": 0.05
+      },
+      "flash_light": {
+        "min": 0.0,
+        "max": 10.0,
+        "step": 0.1
+      },
+      "flash_time": {
+        "min": 0.01,
+        "max": 0.2,
+        "step": 0.005
+      },
+      "smoke_k": {
+        "min": 0.0,
+        "max": 4.0,
+        "step": 0.05
+      },
+      "fire_db": {
+        "min": -12.0,
+        "max": 6.0,
+        "step": 0.5
+      },
+      "wall_rot": {
+        "min": 0.0,
+        "max": 2.0,
+        "step": 0.05
+      },
+      "sway_mult": {
+        "min": 0.0,
+        "max": 3.0,
+        "step": 0.05
+      },
+      "bob_mult": {
+        "min": 0.0,
+        "max": 3.0,
+        "step": 0.05
+      },
+      "v": {
+        "min": 0.0,
+        "max": 4.0,
+        "step": 0.01
+      },
+      "v_growth": {
+        "min": 0.0,
+        "max": 0.3,
+        "step": 0.005
+      },
+      "v_max_mult": {
+        "min": 1.0,
+        "max": 4.0,
+        "step": 0.05
+      },
+      "h": {
+        "min": 0.0,
+        "max": 1.5,
+        "step": 0.01
+      },
+      "h_swing": {
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01
+      },
+      "h_freq": {
+        "min": 0.1,
+        "max": 3.0,
+        "step": 0.05
+      },
+      "keep": {
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01
+      },
+      "recover": {
+        "min": 1.0,
+        "max": 30.0,
+        "step": 0.5
+      },
+      "recover_delay": {
+        "min": 0.0,
+        "max": 0.6,
+        "step": 0.01
+      },
+      "reset": {
+        "min": 0.05,
+        "max": 1.5,
+        "step": 0.01
+      },
+      "punch": {
+        "min": 0.0,
+        "max": 2.0,
+        "step": 0.01
+      },
+      "crouch_mult": {
+        "min": 0.2,
+        "max": 1.2,
+        "step": 0.01
+      },
+      "bloom": {
+        "min": 0.0,
+        "max": 4.0,
+        "step": 0.05
+      },
+      "bloom_max": {
+        "min": 0.0,
+        "max": 15.0,
+        "step": 0.1
+      },
+      "bloom_still": {
+        "min": 0.5,
+        "max": 30.0,
+        "step": 0.5
+      },
+      "bloom_move": {
+        "min": 0.5,
+        "max": 20.0,
+        "step": 0.5
+      }
+    },
+    "ui_scale_ref_px": 18.0,
+    "ui_scale_max": 1.6,
+    "edge_margin_px": 8.0
   }
 }

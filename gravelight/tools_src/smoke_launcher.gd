@@ -159,6 +159,15 @@ func _check_u09_targets() -> void:
 	for k: String in ["Map 0 — GRAVELIGHT ONE crash intro", "Map 0 — walk the wreck"]:
 		if u12.has(k):
 			_check(ResourceLoader.exists(str(u12[k][3])), "U12 '%s' scene exists" % k)
+	# UPDATE 25 (T-357): the four gym buttons resolve (the gym, the play scene, a known mode each) and the gym is a listed map
+	_check(DevLauncher.U25_BUTTONS.size() == 4, "four Update 25 buttons")
+	_check(ResourceLoader.exists(DevLauncher.GYM_SCENE) and ResourceLoader.exists(DevLauncher.U25_PLAY_SCENE), "the gym and its play scene exist")
+	var u25_labels: Array = []
+	for b: Array in DevLauncher.U25_BUTTONS:
+		u25_labels.append(str(b[0]))
+		_check(str(b[2]) in DevLauncher.U25_MODES and (load("res://gravelight/tools_src/play_u25.gd").get("MODES") as Dictionary).has(str(b[2])), "U25 '%s' mode known: %s" % [str(b[0]), str(b[2])])
+	for want: String in ["Gun feel gym (checker map)", "Tuning panel — Heavy vs Classic", "Body shield test", "Dive test"]:
+		_check(u25_labels.has(want), "U25 button '%s'" % want)
 	# the flags of the two test-lobby windows parse the way the game reads them
 	for set: Array in [DevLauncher.HOST_ARGS, DevLauncher.GUEST_ARGS]:
 		for a: Variant in set:
