@@ -1,6 +1,6 @@
 # T-355: knife lunge, shove / kick, ledges, the body shield, bots and online (UPDATE 25 section 6)
 
-Branch `u25-6-melee`, cut from `u25-lead` 8c1d2acd, merged `u25-lead` 0d4232b7 (T-353's off-hand driver) on the way.
+Branch `u25-6-melee`, cut from `u25-lead` 8c1d2acd, merged `u25-lead` 0d4232b7 (T-353's off-hand driver) and dc43766b (T-357's gym, panel and magic-number test) on the way.
 
 ## DECISIONS paragraph (for docs/DECISIONS.md)
 
@@ -142,6 +142,26 @@ gone), `hold` (the grab, the left hand on the body's shoulder through T-353's of
 take, the body really moves 1.5 m (the hips stay within 0.2 m of the body's origin: the recorded take has no root drift),
 the held body's head is in front at chest height and the pistol fires clear of it. Not filmed on a real map (the gym is
 T-357's): `smoke_shove` proves the real gaps headless.
+
+
+## After the T-357 merge (the lead's six points)
+
+1. The gym: `smoke_shove` shoves the gym's idle dummy (1.50 m) and a dummy into the 7 m pit (dead, the normal pay);
+   `smoke_body_shield` grabs the dummy kept staggered and throws it into the idle dummy (knocked down);
+   `capture_melee` now films all four actions in the gym. The railed quay and wing keep their authored gaps and their
+   own `smoke_shove` checks.
+2. `Zombie.hold_still` (stands still, physics on, takes shoves, grabs, staggers, pushes; cleared on pool reuse);
+   `GymDummies._hold` uses it for the idle dummy instead of switching its physics off. `Zombie.redress(variant)`
+   (activate's dressing steps) lets `GymDummies` dress the stagger dummy in `melee.json body_shield.dummy_kit` when its
+   rolled kit may not be held (a villager), so the "Body shield test" always has a body to grab.
+3. `u25_magic_scope.json`: close_quarters.gd, body_shield.gd, shield_hud.gd (all), and my functions in zombie.gd,
+   weapon_holder.gd, player.gd, net_match.gd, bot_aim.gd; `ai/combat.json` added to `extra_data` (BotAIData reads it
+   outside GLData). Sound levels, effect heights, the grab's point-blank, the throw's shake and the lunge's least
+   travel moved to `melee.json`; epsilons and fire kinds are named consts; two pre-existing knife lines carry
+   `# literal-ok`. `test_u25_no_magic_numbers` passes.
+4. Slider rows: `feel/melee.json` (24 rows) unchanged.
+5. Every new script's `.gd.uid` is committed.
+6. No CSV written.
 
 ## Not done / for the lead
 
