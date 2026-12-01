@@ -2289,7 +2289,7 @@ func _ledge_mark(by_pid: int, ledge: Dictionary, dir: Vector3) -> float:
 	var a: Vector2 = CloseQuarters._v2(ledge.get("a", [0, 0]))
 	var bb: Vector2 = CloseQuarters._v2(ledge.get("b", [0, 0]))
 	var here: Vector2 = Vector2(global_position.x, global_position.z)
-	var hit: Variant = Geometry2D.segment_intersects_segment(here, here + Vector2(dir.x, dir.z).normalized() * 50.0, a, bb)
+	var hit: Variant = Geometry2D.segment_intersects_segment(here, here + Vector2(dir.x, dir.z).normalized() * float(L.get("probe_m", 50.0)), a, bb)
 	var to_rail: float = here.distance_to(hit as Vector2) if hit != null else 0.0
 	return to_rail + float(L.get("clear_m", 1.0))
 
@@ -2323,7 +2323,7 @@ func _ledge_tick(delta: float) -> bool:
 		return false
 	if _ledge_t <= 0.0 and not (_ledge_open and not is_on_floor()):
 		_ledge_clear()
-	elif _ledge_open and is_on_floor() and _sp_total <= 0.0 and global_position.y > _ledge_y0 - 0.5 and _ledge_t < float(L.get("window_s", 2.0)) - 0.5:
+	elif _ledge_open and is_on_floor() and _sp_total <= 0.0 and global_position.y > _ledge_y0 - float(L.get("stand_band_m", 0.5)) 			and _ledge_t < float(L.get("window_s", 2.0)) - float(L.get("settle_s", 0.5)):
 		_ledge_clear()   # stopped short on its own floor: the rail closes again
 	return false
 

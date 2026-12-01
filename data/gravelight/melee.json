@@ -69,7 +69,7 @@
   "fling_fix": true,
   "_fling_fix_doc": "T-355: every outside push (Zombie.external_push: the shove, the Lodestone fling, the horse's trample, the V2 throw) runs on its own timer. Before, a push on a zombie that had chased for over 0.25 s ended on its first tick (0.10 m) and its land damage was dealt in place. false = the old behaviour for the old flings (the shove always uses its own timer).",
   "ledge": {
-    "_doc": "A shoved, thrown or dive-knocked body that drops kill_drop_m below where it was pushed within window_s dies for the pusher: the normal kill pay only (pays_returned_kill false: the Lodestone's 100 is not paid), and it goes on falling; ragdoll_at_once starts its ragdoll at once with the fall's velocity (through the T-283 budget). Maps list their shove gaps in mapNN.json `shove_ledges` ({name, a, b, y, normal, rails}): a push whose line (its distance + reach_pad_m) crosses the segment, from within y_band_m of its height and within max_angle_deg of its outward normal, goes through the named rail colliders for that body only and is lengthened to clear the rail by clear_m. puppet_fall_mps: the fall speed a client's puppet starts its fall with.",
+    "_doc": "A shoved, thrown or dive-knocked body that drops kill_drop_m below where it was pushed within window_s dies for the pusher: the normal kill pay only (pays_returned_kill false: the Lodestone's 100 is not paid), and it goes on falling; ragdoll_at_once starts its ragdoll at once with the fall's velocity (through the T-283 budget). Maps list their shove gaps in mapNN.json `shove_ledges` ({name, a, b, y, normal, rails}): a push whose line (its distance + reach_pad_m) crosses the segment, from within y_band_m of its height and within max_angle_deg of its outward normal, goes through the named rail colliders for that body only and is lengthened to clear the rail by clear_m. puppet_fall_mps: the fall speed a client's puppet starts its fall with. A body that went out through a gap but stands on a floor within stand_band_m of where it started settle_s after the push closes the rail again; probe_m is how far the push line is followed to the gap.",
     "window_s": 2.0,
     "kill_drop_m": 2.5,
     "pays_returned_kill": false,
@@ -78,7 +78,10 @@
     "y_band_m": 1.0,
     "reach_pad_m": 0.6,
     "clear_m": 1.0,
-    "puppet_fall_mps": 6.0
+    "puppet_fall_mps": 6.0,
+    "stand_band_m": 0.5,
+    "settle_s": 0.5,
+    "probe_m": 50.0
   },
   "dive_knock": {
     "_doc": "The dolphin dive's landing knock (CloseQuarters.dive_knock; T-351 calls it through Player.dive_knock_hook): zombies within radius_m of the landing (max_dy_m of height), nearest first, up to max_targets, pushed push_m and staggered stagger_s; the shove's flags apply.",
@@ -266,5 +269,19 @@
     "_doc": "The pad's shove (contract keys): the aim trigger (LT) held + the knife button (R3); the knife yields while LT is held. Read from the pads directly (CloseQuarters.pad_chord).",
     "enabled": true,
     "trigger_threshold": 0.5
+  },
+  "hud": {
+    "_doc": "ShieldHud (gravelight/ui/shield_hud.gd): the held shield's health arc under the crosshair (radius, width, span; it shrinks from both ends and reddens as it empties) and the shove's cooldown ring segment beside the crosshair (it fills back and fades out when ready). Colours as HTML strings.",
+    "shield_radius_px": 46.0,
+    "shield_width_px": 4.0,
+    "shield_span_deg": 100.0,
+    "cooldown_radius_px": 18.0,
+    "cooldown_width_px": 2.0,
+    "cooldown_from_deg": 200.0,
+    "cooldown_span_deg": 60.0,
+    "cooldown_alpha": 0.55,
+    "color": "#d8cfb8",
+    "color_low": "#c0392b",
+    "color_back": "#00000066"
   }
 }
