@@ -37,6 +37,7 @@ var _start_z: float = 0.0
 
 
 func _ready() -> void:
+	print("[clip] feel preset: %s (--feel=<name> after -- picks one)" % GLFeel.current())   # T-357
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--tag="):
 			_tag = a.substr(6)

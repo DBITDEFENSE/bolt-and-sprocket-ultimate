@@ -364,7 +364,8 @@
   "hold": {
     "first_raise_s": 0.8,
     "respawn_retry_s": 0.5,
-    "stagger_hold": true
+    "stagger_hold": true,
+    "reset_hold_s": 0.3
   },
   "stations": {
     "corridor": [

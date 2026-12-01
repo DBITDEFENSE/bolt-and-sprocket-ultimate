@@ -14,6 +14,7 @@ const MODES: Dictionary = {
 	"dive": {"pos": Vector3(20.0, 0.05, 12.5), "yaw": -90.0},
 }
 const SETTLE_S: float = 1.6
+const BANNER_S: float = 5.0
 
 static var _mode: String = "gym"
 static var _god: bool = false
@@ -72,7 +73,7 @@ static func _apply() -> void:
 			panel.open()
 	if _probe:
 		var panel2: TuningPanel = tree.get_first_node_in_group(TuningPanel.GROUP) as TuningPanel
-		print("[play_u25] mode=%s pos=%s yaw=%.0f preset=%s panel_open=%s ab=%s" % [_mode, str(p.global_position.snapped(Vector3(0.01, 0.01, 0.01))),
+		print("[play_u25] mode=%s pos=%s yaw=%.0f preset=%s panel_open=%s ab=%s" % [_mode, str(p.global_position.snapped(Vector3(0.01, 0.01, 0.01))),   # literal-ok: a probe print
 			rad_to_deg(p.rotation.y), GLFeel.current(), str(panel2 != null and panel2.is_open()), str(GLFeel.ab())])
 		tree.quit(0)
 		return
@@ -84,4 +85,4 @@ static func _apply() -> void:
 			"shield": "Body shield test: the dummy ahead is staggered. Shove (Alt), then grab it.",
 			"dive": "Dive test: sprint toward the pit and dive (P, or sprint + hold crouch). The ramp leads out.",
 		}.get(_mode, "")
-		hud.call("show_banner", text, 5.0)
+		hud.call("show_banner", text, BANNER_S)

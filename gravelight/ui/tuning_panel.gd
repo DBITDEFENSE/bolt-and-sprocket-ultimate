@@ -448,14 +448,15 @@ func _layout() -> void:
 		return
 	var cfg: Dictionary = panel_cfg()
 	var vp: Vector2 = get_viewport().get_visible_rect().size
-	_ui_scale = clampf(float(MenuKit.size("body")) / 18.0, 1.0, 1.6)
+	_ui_scale = clampf(float(MenuKit.size("body")) / float(cfg.get("ui_scale_ref_px", 18.0)), 1.0, float(cfg.get("ui_scale_max", 1.6)))
 	var w: float = minf(float(cfg.get("width_px", 440.0)) * _ui_scale, vp.x * float(cfg.get("width_max_frac", 0.5)))
 	_panel.anchor_left = 1.0
 	_panel.anchor_right = 1.0
 	_panel.anchor_top = 0.0
 	_panel.anchor_bottom = 1.0
-	_panel.offset_left = -w - 8.0
-	_panel.offset_right = -8.0
+	var edge: float = float(cfg.get("edge_margin_px", 8.0))
+	_panel.offset_left = -w - edge
+	_panel.offset_right = -edge
 	_panel.offset_top = float(cfg.get("top_margin", 56.0))
 	_panel.offset_bottom = -float(cfg.get("bottom_margin", 24.0))
 
@@ -552,7 +553,7 @@ func _on_slider(v: float, path: String, is_int: bool) -> void:
 
 func _ensure_parent(path: String) -> void:
 	var segs: PackedStringArray = path.split(".")
-	if segs.size() < 3:
+	if segs.size() < 3:   # literal-ok: a path is table.parent.leaf at least
 		return
 	var parent_path: String = ".".join(segs.slice(0, segs.size() - 1))
 	if GLFeel.has_path(parent_path):
@@ -717,7 +718,7 @@ static func _leaf_rows(out: Array[Dictionary], path: String, key: String, v: Var
 		var arr: Array = v
 		for i: int in arr.size():
 			if arr[i] is float or arr[i] is int:
-				out.append(_row_for("%s.%d" % [path, i], key, "%s %s" % [key, "xyz"[i] if (arr.size() == 3 and i < 3) else str(i)], float(arr[i]), group, arr[i] is int))
+				out.append(_row_for("%s.%d" % [path, i], key, "%s %s" % [key, "xyz"[i] if (arr.size() == 3 and i < 3) else str(i)], float(arr[i]), group, arr[i] is int))   # literal-ok: x y z names of a 3-vector
 	elif v is Dictionary:
 		for k: Variant in (v as Dictionary).keys():
 			_leaf_rows(out, path + "." + str(k), str(k), (v as Dictionary)[k], group)
@@ -748,7 +749,7 @@ static func range_for(key: String, v: float, _path: String = "") -> Dictionary:
 		if v >= 0.0:
 			lo = maxf(lo, 0.0)
 		var steps: float = maxf(2.0, float(fb.get("steps", 100.0)))
-		r = {"min": lo, "max": v + span, "step": pow(10.0, floorf(log(span / steps) / log(10.0)))}
+		r = {"min": lo, "max": v + span, "step": pow(10.0, floorf(log(span / steps) / log(10.0)))}   # literal-ok: the step is a power of ten
 	r["min"] = minf(float(r["min"]), v)
 	r["max"] = maxf(float(r["max"]), v)
 	return r

@@ -7,8 +7,12 @@ extends Node3D
 const GROUP: StringName = &"gym_targets"
 const MAX_MARKS: int = 40
 const FLASH_S: float = 0.18
+const BOARD_COLOR: Color = Color(0.82, 0.8, 0.74)
+const FLASH_COLOR: Color = Color(1.0, 0.55, 0.2)
+const MARK_COLOR: Color = Color(0.05, 0.05, 0.05)
+const MARK_RADIUS: float = 0.035
 
-@export var dist_m: float = 10.0
+@export var dist_m: float = 10.0   # literal-ok: the generator sets it per target
 
 var hits: int = 0
 var head_hits: int = 0
@@ -17,7 +21,7 @@ var _marks: Array[MeshInstance3D] = []
 var _label: Label3D
 var _flash: float = 0.0
 var _board_mat: StandardMaterial3D
-var _board_base: Color = Color(0.82, 0.8, 0.74)
+var _board_base: Color = BOARD_COLOR
 
 
 func _ready() -> void:
@@ -35,7 +39,7 @@ func _process(delta: float) -> void:
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - delta)
 		if _board_mat != null:
-			_board_mat.albedo_color = _board_base.lerp(Color(1.0, 0.55, 0.2), clampf(_flash / FLASH_S, 0.0, 1.0))
+			_board_mat.albedo_color = _board_base.lerp(FLASH_COLOR, clampf(_flash / FLASH_S, 0.0, 1.0))
 
 
 ## DecorHit protocol: a bullet went through one of this target's hit volumes.
@@ -47,11 +51,11 @@ func on_decor_shot(col: Area3D, at: Vector3, _dir: Vector3) -> void:
 	_flash = FLASH_S
 	var m: MeshInstance3D = MeshInstance3D.new()
 	var s: SphereMesh = SphereMesh.new()
-	s.radius = 0.035
-	s.height = 0.07
+	s.radius = MARK_RADIUS
+	s.height = MARK_RADIUS * 2.0
 	m.mesh = s
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.albedo_color = Color(0.05, 0.05, 0.05)
+	mat.albedo_color = MARK_COLOR
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.material_override = mat
 	add_child(m)

@@ -20,7 +20,7 @@ func get_prompt(_player: Player) -> String:
 
 
 func hold_time(_player: Player) -> float:
-	return 0.3
+	return float(GymDummies.cfg().get("reset_hold_s", 0.3))
 
 
 func interact(_player: Player) -> void:
