@@ -362,9 +362,11 @@ func _back_off(z: Zombie, dist: float, urgency: float) -> void:
 		if a == 0.0 and got >= dist * 0.8 and clear > 2.0:
 			break   # straight back is open: take it
 	if best == Vector3.INF:
-		# nowhere to step back to (a corner, a fence behind): stand and shoot rather than walk at a wall
+		# nowhere to step back to (a corner, a fence behind): stand and shoot rather than walk at a wall; with it in
+		# reach, shove it off first (T-355: ai/combat.json "shove"; bots never grab)
 		_back_p = Vector3.INF
 		brain.loco.stop()
+		brain.aim.shove(z)
 		return
 	_back_p = best
 	brain.loco.move_to(best, urgency, 0.4)
@@ -429,6 +431,7 @@ func _retreat(delta: float) -> void:
 		if _cornered_t > float(rc.get("sprint_cornered_s", 0.8)):
 			_fight_back_t = float(rc.get("fight_back_s", 1.5))
 			_cornered_t = 0.0
+			brain.aim.shove(per.nearest)   # T-355: boxed in: shove the one in its face, then fight
 	else:
 		_cornered_t = 0.0
 	if _fight_back_t > 0.0:

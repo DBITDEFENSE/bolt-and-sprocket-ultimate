@@ -1,7 +1,7 @@
 class_name GymDummies
 extends Node3D
 ## UPDATE 25 section 8 (T-357): the Gun Feel Gym's five dummy zombies, resettable. Each child Marker3D is a mark
-## (meta `mode`: idle = frozen where it stands, walk = comes at you, stagger = kept staggered so a body shield can be
+## (meta `mode`: idle = stands where it is (Zombie.hold_still: a shove or a grab still works on it), walk = comes at you, stagger = kept staggered so a body shield can be
 ## grabbed, free = an ordinary zombie). reset_all() puts every dummy back at its mark alive (a dead or wandered one is
 ## returned to the director's pool and a fresh one is raised there). The dummies are real zombies made through the
 ## ZombieDirector, so every system that acts on zombies acts on them (shots, lunge, shove, grab, dive).
@@ -113,6 +113,8 @@ func _raise_next() -> void:
 				z.global_position = at
 				z.rotation.y = float((by_id[id] as Dictionary)["yaw"])
 				z.velocity = Vector3.ZERO
+				if StringName((by_id[id] as Dictionary)["mode"]) == &"stagger" and not BodyShield.can_shield(z):
+					z.redress(str(BodyShield.cfg().get("dummy_kit", "soldier")))   # T-355: the shield dummy is always one that may be held
 				break
 		_pending.pop_front()
 		return
@@ -128,7 +130,7 @@ func _hold(m: Dictionary) -> void:
 			if not _frozen.has(id):
 				z.global_position = m["pos"]
 				z.velocity = Vector3.ZERO
-				z.set_physics_process(false)
+				z.hold_still = true   # T-355: stands still but still takes a shove, a grab, a shot's stagger (physics stays on)
 				_frozen[id] = true
 		&"stagger":
 			if bool(GymDummies.cfg().get("stagger_hold", true)) and (z.state == Zombie.State.CHASE or z.state == Zombie.State.ATTACK):
