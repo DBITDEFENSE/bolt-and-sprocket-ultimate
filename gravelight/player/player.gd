@@ -590,8 +590,48 @@ func wallrun_side() -> float:
 
 ## T-355 fills: the shove / kick, the body-shield grab and throw (CloseQuarters, BodyShield). Runs once a tick for
 ## the local player after the intent is read; bots call the same rules through BotAim.
-func close_quarters_tick(_delta: float, _intent: Dictionary) -> void:
-	pass
+func close_quarters_tick(delta: float, intent: Dictionary) -> void:
+	var st: CloseQuarters.State = CloseQuarters.state_of(self)
+	st.clock += delta
+	CloseQuarters.pad_chord(intent)   # a pad: LT held + R3 is the shove, and the knife yields while LT is held
+	if st.magnet_t >= 0.0:
+		# the knife lunge's view nudge (melee.json knife.magnet): a smoothstep share of the turn each tick, so the
+		# whole turn lands the same at any step rate
+		var t0: float = st.magnet_t
+		st.magnet_t = minf(t0 + delta, st.magnet_s)
+		var dk: float = CloseQuarters.magnet_k(st.magnet_t, st.magnet_s) - CloseQuarters.magnet_k(t0, st.magnet_s)
+		var calm: float = float(call(&"camera_motion_scale")) if has_method(&"camera_motion_scale") else 1.0
+		var inv: float = -1.0 if bool(GLSettings.values.get("invert_y", false)) else 1.0
+		_apply_look(Vector2(-st.magnet_yaw * dk, -st.magnet_pitch * dk * inv) * calm)
+		if st.magnet_t >= st.magnet_s:
+			st.magnet_t = -1.0
+	if st.busy_t > 0.0:
+		st.busy_t -= delta
+		if st.busy_t <= 0.0:
+			set_action_block(&"shove", false)
+	if st.held != null and (not is_instance_valid(st.held) or st.held.state != Zombie.State.HELD):
+		CloseQuarters.end_hold_local(self)   # it died, broke or was let go on the host
+	if st.held != null:
+		# holding a body: ADS speed (the move mult); no sprint, slide, dive or mantle (BodyShield.holding guards at
+		# their starts); no aim, knife, grenade or lure; a wall run or a carry that starts anyway drops it; the shove
+		# key or the grenade key throws it (the grenade key only after the one that grabbed is let go)
+		CloseQuarters.refresh_hold_local(self)
+		sprinting = false
+		intent["ads"] = false
+		intent["melee"] = false
+		intent["tactical"] = false
+		var lethal: bool = bool(intent.get("lethal_held", false))
+		intent["lethal_held"] = false
+		if mantling or sliding or wallrunning or diving or carry != null:
+			CloseQuarters.drop_local(self)
+		elif bool(intent.get("shove", false)) or (lethal and not st.throw_latch):
+			CloseQuarters.throw_local(self)
+		elif not lethal and not bool(intent.get("shove_held", false)):
+			st.throw_latch = false
+		return
+	if bool(intent.get("shove", false)) and not bool(intent.get("action_block", false)) and carry == null:
+		if CloseQuarters.press_local(self, st) != &"":
+			intent["action_block"] = true   # the shove's own beat (shove.busy_s): no shot, knife or swap with it
 
 
 func _gather_intent() -> Dictionary:
@@ -1103,7 +1143,7 @@ func _update_sprint(delta: float, input: Vector2, on_floor: bool) -> void:
 		_sprint_block = maxf(0.0, _sprint_block - delta)
 	var unlimited: bool = bool(PerkManager.stat(player_id, "unlimited_sprint", false))
 	var wants_sprint: bool = sprint_held() and input.y < fwd_stick and not crouching and not prone and not cancel and _sprint_block <= 0.0 \
-			and not diving and _getup_t <= 0.0
+			and not diving and _getup_t <= 0.0 and not BodyShield.holding(self)   # (T-355: no sprint with a body in the arm)
 	if wants_sprint and (_stamina > 0.0 or unlimited) and on_floor or (sprinting and not on_floor and wants_sprint):
 		sprinting = true
 		if not unlimited:
@@ -1240,6 +1280,8 @@ func dive_landing(dir: Vector3, max_drop: float) -> Vector3:
 ## A dive along `wish` (or the view) now, if the rules and the room allow it. `runup`: the run's speed (a slide
 ## turned dive passes the speed it started at, not the slide's burst). True when it took off.
 func try_dive(wish: Vector3, runup: float = -1.0) -> bool:
+	if BodyShield.holding(self):
+		return false   # T-355: a body in the arm: no dive
 	if not dive_allowed():
 		return false
 	var dir: Vector3 = wish if wish.length_squared() > 0.01 else -global_basis.z   # literal-ok: the stick dead share for "no direction" (as the slide)
@@ -1314,7 +1356,7 @@ func _dive_land(fall_speed: float) -> void:
 ## T-355 fills the knock through the lead's one line at merge (CloseQuarters.dive_knock(self)); called on every belly
 ## landing on the machine that moves this body.
 func dive_knock_hook() -> void:
-	pass
+	CloseQuarters.dive_knock(self)   # T-355: the zombies the dive lands among are knocked back (melee.json dive_knock)
 
 
 func _tick_getup(delta: float) -> void:
@@ -1682,6 +1724,8 @@ func _view_frac() -> float:
 
 ## Tries to start a mantle or vault over what is in front (movement.json "mantle"). Returns true if one started.
 func _try_mantle(auto: bool = false) -> bool:
+	if BodyShield.holding(self):
+		return false   # T-355: a body in the arm: no mantle
 	var plan: Dictionary = probe_mantle(auto)
 	if plan.is_empty():
 		return false
@@ -2426,6 +2470,8 @@ func _classify_floor(n: Node) -> String:
 
 
 func _start_slide(wish: Vector3) -> void:
+	if BodyShield.holding(self):
+		return   # T-355: a body in the arm: no slide
 	var S: Dictionary = _cfg.get("slide", {})
 	sliding = true
 	sprinting = false
@@ -3158,12 +3204,16 @@ func _on_perks_changed(pid: int) -> void:
 
 
 func lunge_toward(target: Vector3, distance: float) -> void:
-	if distance <= 0.1 or carry != null:   # (a carried body does not lunge: the push would wait for the dismount)
+	if distance <= float(CloseQuarters.knife().get("lunge_min_m", 0.1)) or carry != null:   # (a carried body does not lunge: the push would wait for the dismount)
 		return
 	var d: Vector3 = target - global_position
 	d.y = 0.0
-	_lunge_t = 0.15
-	_lunge_vel = d.normalized() * (distance / 0.15)
+	# T-355: a whole number of physics steps and a speed that covers `distance` in exactly that many (the movement
+	# code runs it while _lunge_t > 0): the same 2.5 m at 30, 60 and 144 Hz; the seconds are melee.json knife.lunge_seconds
+	var plan: Vector2 = CloseQuarters.lunge_plan(distance, float(CloseQuarters.knife().get("lunge_seconds", 0.15)), get_physics_process_delta_time())
+	_lunge_t = plan.x
+	_lunge_vel = d.normalized() * plan.y
+	CloseQuarters.start_magnet(self, target)
 
 
 func is_alive() -> bool:

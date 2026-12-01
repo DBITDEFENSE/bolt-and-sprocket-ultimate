@@ -1049,5 +1049,65 @@
     "stuka": {
       "banner_small": "A DIVE BOMBER IS COMING DOWN ON THE PATROL BOAT"
     }
-  }
+  },
+  "_shove_ledges_doc": "T-355 (UPDATE 25 section 6): the shove gaps. A shoved, thrown or dive-knocked zombie pushed out through a segment a-b (x, z) at height y, toward `normal`, goes through the named rail colliders (that body only) and falls; a drop of melee.json ledge.kill_drop_m kills it for the pusher (CloseQuarters.ledge_crossing, Zombie._ledge_mark). Chosen from the map data and probed headless (tools_src/probe_shove_ledges, smoke_shove).",
+  "shove_ledges": [
+    {
+      "name": "quay_parapet",
+      "a": [
+        13.0,
+        0.0
+      ],
+      "b": [
+        21.0,
+        0.0
+      ],
+      "y": 0.0,
+      "normal": [
+        0,
+        -1
+      ],
+      "rails": [
+        "Parapet_1"
+      ]
+    },
+    {
+      "name": "pier1_east",
+      "a": [
+        0.0,
+        52.0
+      ],
+      "b": [
+        0.0,
+        70.0
+      ],
+      "y": 0.0,
+      "normal": [
+        1,
+        0
+      ],
+      "rails": [
+        "Rail_P1E"
+      ]
+    },
+    {
+      "name": "pier2_east",
+      "a": [
+        20.0,
+        52.0
+      ],
+      "b": [
+        20.0,
+        70.0
+      ],
+      "y": 0.0,
+      "normal": [
+        1,
+        0
+      ],
+      "rails": [
+        "Rail_P2E"
+      ]
+    }
+  ]
 }

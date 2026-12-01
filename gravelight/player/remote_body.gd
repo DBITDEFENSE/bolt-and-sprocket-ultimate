@@ -805,7 +805,7 @@ func _place_frag(hand_world: Vector3) -> void:
 	_frag.global_position = hand_world + global_basis * Vector3(0.0, 0.03, -0.04)
 
 
-## kind: 0 bullet, 1 projectile, 2 stream, 3 melee, 4 throw.
+## kind: 0 bullet, 1 projectile, 2 stream, 3 melee, 4 throw, 5 shove, 6 a body shield thrown (T-355: poses, no flash).
 func fire(kind: int, weapon_id: StringName, origin: Vector3, end: Vector3) -> void:
 	if not visible:
 		return
@@ -822,6 +822,16 @@ func fire(kind: int, weapon_id: StringName, origin: Vector3, end: Vector3) -> vo
 			_throw_rel = origin if WeaponHolder.throw_anim else Vector3.INF
 			AudioDirector.play_3d("grenade_pin", global_position + Vector3.UP * 1.3, -6.0)
 			return
+		5:
+			_melee_t = 0.35   # T-355: the shove reads as the knife's arm swing on another peer
+			AudioDirector.play_3d(str(CloseQuarters.shove_cfg().get("sound_swing", "knife_swing")), global_position + Vector3.UP * 1.3, -6.0)
+			return
+		6:
+			_throw_t = 0.4    # T-355: the shield thrown: the throw's follow-through
+			_throw_rel = Vector3.INF
+			return
+	if kind > 4:
+		return   # a kind this build does not know: never a muzzle flash
 	if weapon_id != &"" and weapon_id != _weapon_id:
 		set_weapon(weapon_id)
 	var mz: Vector3 = _muzzle.global_position if _muzzle != null else global_position + Vector3.UP * 1.4
