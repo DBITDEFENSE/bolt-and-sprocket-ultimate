@@ -423,7 +423,21 @@ static func begin_hold_local(p: Player, z: Zombie) -> void:
 	p.set_move_mult(&"shield", p.weapons.ads_move_mult() if p.weapons != null else 1.0)
 	if p.weapons != null:
 		p.weapons.set_carry_limit(true)
-		p.weapons.set_offhand(&"shield", z, &"hold_body", int(BodyShield.cfg().get("offhand_priority", 30)))
+		p.weapons.set_offhand(&"shield", shield_hand_point(z), &"hold_body", int(BodyShield.cfg().get("offhand_priority", 30)))
+
+
+## Where the holder's left hand grips the held body (world space): its shoulder, body_shield.hand_h_m up. Refreshed
+## every tick while holding (the off-hand driver reads a world point).
+static func shield_hand_point(z: Zombie) -> Vector3:
+	var C: Dictionary = BodyShield.cfg()
+	return z.global_position + Vector3.UP * float(C.get("hand_h_m", 1.35)) + z.global_basis * Vector3(float(C.get("hand_x_m", 0.12)), 0.0, 0.0)
+
+
+## The off-hand request's target follows the body (close_quarters_tick, every tick while holding).
+static func refresh_hold_local(p: Player) -> void:
+	var st: State = state_of(p)
+	if st.held != null and is_instance_valid(st.held) and p.weapons != null:
+		p.weapons.set_offhand(&"shield", shield_hand_point(st.held), &"hold_body", int(BodyShield.cfg().get("offhand_priority", 30)))
 
 
 static func end_hold_local(p: Player) -> void:

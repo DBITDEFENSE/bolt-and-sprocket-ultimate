@@ -133,7 +133,9 @@
     "clip_fallback": "stagger",
     "clip_time_scale": 1.0,
     "fallback_time_scale": 0.35,
-    "offhand_priority": 30
+    "offhand_priority": 30,
+    "hand_h_m": 1.35,
+    "hand_x_m": 0.12
   },
   "enemy_flags": {
     "_doc": "shove: staggered (full push and stagger) / resisted (a shorter push, a flinch) / immune (nothing). shield: may this type be held (only ordinary risen; never a named person, a companion, a civilian, a boss, Jakub). immune_while_pushed: immune while its own push runs (the Duesenlaeufer's windup to landing, the Jumpjockey's leap). boss_default: any boss class without a row. A test checks every enemies.json row and every boss id has a row here.",

@@ -2251,7 +2251,7 @@ func _update_shove_push(delta: float) -> void:
 	var t0: float = _sp_t
 	_sp_t = minf(_sp_t + delta, _sp_total)
 	var step: Vector3 = _sp_dir * _sp_dist * (_ease_out(_sp_t / _sp_total) - _ease_out(t0 / _sp_total))
-	var dt: float = maxf(delta, 0.0001)
+	var dt: float = maxf(get_physics_process_delta_time(), 0.0001)   # (move_and_slide integrates over the physics step)
 	velocity.x = step.x / dt
 	velocity.z = step.z / dt
 	_apply_gravity(delta)
@@ -2278,7 +2278,10 @@ func _ledge_mark(by_pid: int, ledge: Dictionary, dir: Vector3) -> float:
 	if ledge.is_empty():
 		return 0.0
 	_ledge_open = true
-	_ledge_rails = CloseQuarters.ledge_rails(get_tree().current_scene if is_inside_tree() else null, ledge)
+	if is_inside_tree():
+		_ledge_rails = CloseQuarters.ledge_rails(get_tree().current_scene, ledge)
+		if _ledge_rails.size() < (ledge.get("rails", []) as Array).size():
+			_ledge_rails = CloseQuarters.ledge_rails(get_tree().root, ledge)   # (a tool or a test scene: the whole tree)
 	for b: PhysicsBody3D in _ledge_rails:
 		add_collision_exception_with(b)
 	var a: Vector2 = CloseQuarters._v2(ledge.get("a", [0, 0]))

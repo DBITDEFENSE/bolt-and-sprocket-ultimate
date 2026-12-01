@@ -140,6 +140,10 @@ func _gameplay() -> void:
 	content.add_child(MenuKit.row("Hard Truth (the fourth-day rule)", MenuKit.options(HardTruth.MODE_LABELS, ht_cur,
 		func(i: int) -> void: GLSettings.set_value(HardTruth.SETTING, HardTruth.MODES[i]))))
 	content.add_child(MenuKit.help("A teammate who bleeds out rises as one of them four seconds later. Put them down: their kit drops where they fall. They still come back next round. In co-op the host's setting decides."))
+	var bs_cur: int = maxi(0, BodyShield.MODES.find(BodyShield.mode_of(v)))   # T-355
+	content.add_child(MenuKit.row("Body shield (grab a staggered zombie)", MenuKit.options(BodyShield.MODE_LABELS, bs_cur,
+		func(i: int) -> void: GLSettings.set_value(BodyShield.SETTING, BodyShield.MODES[i]))))
+	content.add_child(MenuKit.help("Shove (Alt, or LT + R3 on a pad) a zombie to stagger it, then shove again to hold it in front of you: it takes the hits from the front, you fire a pistol one-handed, and shove or G throws it into the others. In co-op the host's setting decides."))
 	var egg_cur: int = maxi(0, EggMode.MODES.find(EggMode.mode_of(v)))
 	content.add_child(MenuKit.row("Easter Egg Mode (practice)", MenuKit.options(EggMode.MODE_LABELS, egg_cur,
 		func(i: int) -> void: GLSettings.set_value(EggMode.SETTING, EggMode.MODES[i]))))

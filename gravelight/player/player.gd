@@ -550,6 +550,7 @@ func close_quarters_tick(delta: float, intent: Dictionary) -> void:
 		# holding a body: ADS speed (the move mult), no sprint or slide (their own timers held off), no aim, knife,
 		# grenade or lure; a mantle, a slide, a wall run, a dive or a carry drops it; the shove key or the grenade key
 		# throws it (the grenade key only after the one that grabbed is let go)
+		CloseQuarters.refresh_hold_local(self)
 		_sprint_block = maxf(_sprint_block, delta * 2.0)
 		_slide_cd = maxf(_slide_cd, delta * 2.0)
 		sprinting = false
