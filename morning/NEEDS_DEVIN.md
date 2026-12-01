@@ -1,5 +1,17 @@
 # NEEDS DEVIN
 
+## 2026-12-01 (UPDATE 25 "HEAVY HANDS")
+- [ ] **Play ten minutes on Heavy, then hold F2 for Classic, and say which is the default.** I picked Heavy on numbers and captures; nobody has had a hand on the mouse. If it is too floaty, lower "Sway: travel x / y" first (F1 panel, Sway page), "Save as", and tell me the name.
+- [ ] **Holding Crouch now goes prone** (prone is on by default, as ordered). If that fights your crouch on the thumb button, turn Prone off in Settings > Gameplay or tell me to make it key-only.
+- [ ] **Open question from the soak.** With the scripted player in the squad it earns about 13 % more Scrip by round 9 on the new code than before, in Classic as well as Heavy (14,700 against 13,000, 17 runs against 8). Movement and gun probes for Classic are identical to before, and one suspect (a recoil fix) is now Heavy only without closing the gap. Squad results (rounds, downs) are not clearly different. Say if you want another night on it; the trail is in `docs/u25/soak_after.md`.
+- [ ] **A bayonet model.** The knife upgrade hook is in (`melee.json` `bayonet.enabled` false); `weapon_models.gd` has no bayonet, so nothing is drawn. Say if you want one built.
+- [ ] **Hand shapes for the reaches**: a flat push palm and a bottle grip need new arm meshes in `make_arms.py` for all six survivors. Today the reaches use the open hand and the fist.
+- [ ] **Frame cost on a slow PC and in the browser.** I measured the casings headless only (0.32 ms for 64 in flight on High, 0.11 ms on the web profile). A real min-spec PC and the web build need your hardware.
+- [ ] **Two machines**: a real late join with a body shield held, and whether a teammate should see the holding arm and hear your Garand's ping (neither is sent today).
+- [ ] **UPDATE 24 has not run**: no launcher wiki and no merge-trailer slot exist. The wiki text for this update waits in `docs/u25/wiki_controls.md`; the trailer is in `morning/screenshots/u25/trailer/`.
+- [ ] **Stalled rounds** (older than this update): a last zombie pacing outside a window (Inn stable, x 8.5 to 10, z 34.5) or a crawler outside the taproom's north wall (19.6, 0, -0.5) held a round for over 30 minutes in two soak runs. Wants its own fix.
+- [ ] **`smoke_ammo_box` fails on master too** ("map00 has 5 ammo boxes (got 6)"): someone added a box; the smoke's count or the map needs a decision.
+
 ## 2026-11-30 (UPDATE 22 "THE SQUAD")
 - [ ] **Look at it once in a real window** (nothing in UPDATE 22 was rendered here): Customize > Player Card and Outfits / Charms / Kill Stamps, a co-op lobby with a bot (the 3D lineup), the Scoreboard (hold Ctrl) and the After-Action Report at a match's end. Say what looks off.
 - [ ] **Record the quick-chat lines** (16 lines x 4 survivors; placeholders are in). One file per line per survivor in `gravelight/audio/vo/<code>/` (dut / peg / dea / wrn), named `<id>_<survivor>.ogg`, e.g. `dut/qc_on_me_dutch.ogg`; in character, brisk, 1-2 s; import with `tools/voice.sh import`. Lines: qc_on_me "On me!", qc_need_help "I need help here!", qc_thanks "Thanks.", qc_reviving "Hold on, I'm coming for you.", qc_low_ammo "Running low on ammo.", qc_open_door "Let's open this door.", qc_power "Somebody get the power on.", qc_follow "Follow me.", qc_cover_me "Cover me!", qc_nice_shot "Nice shot!", qc_watch_out "Watch out!", qc_fall_back "Fall back!", qc_hold_here "Hold this spot.", qc_good_work "Good work, everyone.", qc_sorry "Sorry, that was me.", qc_one_more "One more round." Full tables: end of `docs/u22/t304_in_match.md`.
