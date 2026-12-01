@@ -127,6 +127,17 @@ projectiles, the rifle grenade, the frag and the lure spawn short of any wall be
   `morning/screenshots/u25/after_classic/feel/` (Thompson 30 / 60 under Classic: the rest of the Classic set was cut for time;
   Classic's numbers are proven unchanged by ads_check and feel_probe instead).
 
+## Final run on the head after merging u25-lead (T-351, T-352, T-354, T-355, T-356, T-357 in)
+- check_scripts: 1204 scripts, 0 failed. feel_probe: PASS, 0 problems (the 4 old lodestone / undertow failures fixed).
+- Smokes, all PASS, 0 script errors: feel, move_feel, offhand, brass, shove, body_shield, dive, weapon_bar, tuning_panel,
+  gym, coop (+ coop_perks, coop_shield), map00 (+ alive, cellar_bay, loop), undertow, interact.
+- Full GUT: 3366 tests, 3366 passing, 0 failing, 0 risky. `ads_check --u25`: 2400 / 2400 aligned (400 builds: 62 weapon rows +
+  the sight / stock builds, x FOV 65 / 80 / 110 x Classic / Heavy), 0 failed.
+- Environment note: this reused worktree's editor passes rewrote 20 texture `.import` uids; reverting them left the
+  imported glb caches pointing at the new uids ("invalid UID" unexpected errors in 14 map / prop tests). Restoring those
+  glbs' `.godot/imported` files and `uid_cache.bin` from the main checkout fixed it (the 13 scripts rerun green). Not a code
+  issue; the main checkout is unaffected.
+
 ## What I looked at in the renders, and what is not fixed
 - Fixed: the reaching hand came at the eye and filled the screen (reach depth); the watch was below the frame and its face
   turned away (pose).
