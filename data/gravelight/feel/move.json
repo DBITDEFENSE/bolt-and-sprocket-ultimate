@@ -1,0 +1,84 @@
+{
+  "_doc": "T-351 owns this file: section 2 (the controller, the dive). `schema`: one row per slider of the panel's MOVE group (path -> label, min, max, step). `presets.heavy`: path -> value. First values from the lead's audit (docs/u25/audit.md, the lead's calls); refine them.",
+  "section": "move",
+  "schema": {
+    "player.walk_speed": {
+      "label": "Walk speed (m/s)",
+      "min": 3.0,
+      "max": 7.0,
+      "step": 0.05
+    },
+    "player.sprint_speed": {
+      "label": "Sprint speed (m/s)",
+      "min": 4.0,
+      "max": 10.0,
+      "step": 0.05
+    },
+    "player.crouch_speed": {
+      "label": "Crouch speed (m/s)",
+      "min": 1.0,
+      "max": 5.0,
+      "step": 0.05
+    },
+    "movement.prone.speed": {
+      "label": "Prone speed (m/s)",
+      "min": 0.5,
+      "max": 3.0,
+      "step": 0.05
+    },
+    "movement.ads_move_mult": {
+      "label": "ADS walk (share of walk)",
+      "min": 0.3,
+      "max": 1.0,
+      "step": 0.01
+    },
+    "movement.accel_time": {
+      "label": "Time to full speed (s)",
+      "min": 0.03,
+      "max": 0.4,
+      "step": 0.005
+    },
+    "movement.decel_time": {
+      "label": "Time to stop (s)",
+      "min": 0.03,
+      "max": 0.4,
+      "step": 0.005
+    },
+    "movement.air_accel": {
+      "label": "Air control (m/s2)",
+      "min": 0.0,
+      "max": 20.0,
+      "step": 0.5
+    },
+    "player.jump_velocity": {
+      "label": "Jump take-off speed (m/s)",
+      "min": 3.0,
+      "max": 6.0,
+      "step": 0.05
+    },
+    "player.sprint_duration": {
+      "label": "Stamina (s of sprint)",
+      "min": 1.0,
+      "max": 10.0,
+      "step": 0.25
+    },
+    "player.sprint_recharge_delay": {
+      "label": "Stamina refill delay (s)",
+      "min": 0.0,
+      "max": 3.0,
+      "step": 0.05
+    }
+  },
+  "presets": {
+    "heavy": {
+      "player.walk_speed": 4.8,
+      "player.sprint_speed": 7.0,
+      "player.crouch_speed": 3.0,
+      "movement.prone.speed": 1.2,
+      "movement.accel_time": 0.1,
+      "movement.decel_time": 0.125,
+      "movement.jump.buffer_time": 0.1,
+      "player.sprint_recharge_delay": 1.0
+    }
+  }
+}

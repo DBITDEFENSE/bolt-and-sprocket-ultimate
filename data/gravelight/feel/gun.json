@@ -1,0 +1,8 @@
+{
+  "_doc": "T-353 owns this file: section 4 (the spring layers, the ADS cut, wall check, off-hand, watch): rows carry their own \"section\" (sway, bob, ads, recoil) where it is not \"sway\". `schema`: path -> {label, min, max, step[, section]}; `presets.heavy`: path -> value. Paths are <table>.<key>... into movement / player / weapons / gunfeel / melee / vfx.",
+  "section": "sway",
+  "schema": {},
+  "presets": {
+    "heavy": {}
+  }
+}

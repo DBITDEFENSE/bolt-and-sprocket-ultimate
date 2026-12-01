@@ -767,29 +767,30 @@ func tick(delta: float, intent: Dictionary) -> void:
 		_sprint_out_t = _sprint_out_total     # held full while sprinting; runs down from the moment the sprint ends
 	else:
 		_sprint_out_t = maxf(0.0, _sprint_out_t - delta)
-	var fire_block: bool = bool(intent.get("fire_block", false)) or holstered or (carry_limited and not carry_allows(w))
+	var action_block: bool = bool(intent.get("action_block", false))   # UPDATE 25: a dive, a shove: no aim, melee, grenade, reload, swap, fire
+	var fire_block: bool = bool(intent.get("fire_block", false)) or action_block or holstered or (carry_limited and not carry_allows(w))
 	# ADS
-	var want_ads: bool = bool(intent.get("ads", false)) and not sprinting and _melee_t <= 0.0 and not bool(intent.get("mantle", false))
+	var want_ads: bool = bool(intent.get("ads", false)) and not sprinting and _melee_t <= 0.0 and not bool(intent.get("mantle", false)) and not action_block
 	var ads_time: float = 0.25 if w == null else maxf(0.05, w.f("ads_time", 0.25) * float(PerkManager.stat(player.player_id, "ads_time_mult", 1.0)))
 	ads_t = move_toward(ads_t, 1.0 if want_ads else 0.0, delta / ads_time)
 	# Swap
-	if bool(intent.get("swap", false)) and slots.size() > 1 and _melee_t <= 0.0 and not holstered:
+	if bool(intent.get("swap", false)) and slots.size() > 1 and _melee_t <= 0.0 and not holstered and not action_block:
 		var nxt: int = (current_index + 1) % slots.size()
 		if carry_limited:
 			nxt = pistol_slot()
 		if nxt >= 0 and nxt != current_index:
 			_select(nxt)
 	var slot_req: int = int(intent.get("slot", -1))
-	if slot_req >= 0 and slot_req < slots.size() and slot_req != current_index and not holstered and (not carry_limited or carry_allows(slots[slot_req])):
+	if slot_req >= 0 and slot_req < slots.size() and slot_req != current_index and not holstered and not action_block and (not carry_limited or carry_allows(slots[slot_req])):
 		_select(slot_req)
 	# Melee
-	_tick_melee(delta, bool(intent.get("melee", false)) and not holstered and hands_mode == &"")
+	_tick_melee(delta, bool(intent.get("melee", false)) and not holstered and hands_mode == &"" and not action_block)
 	# Grenades / tactical
-	_tick_grenade(delta, bool(intent.get("lethal_held", false)))
-	if bool(intent.get("tactical", false)):
+	_tick_grenade(delta, bool(intent.get("lethal_held", false)) and not action_block)
+	if bool(intent.get("tactical", false)) and not action_block:
 		_throw_tactical()
 	# Reload
-	if bool(intent.get("reload", false)):
+	if bool(intent.get("reload", false)) and not action_block:
 		start_reload()
 	elif _reload_queued and not sprinting:
 		_reload_queued = false
@@ -807,7 +808,7 @@ func tick(delta: float, intent: Dictionary) -> void:
 	var can_shoot: bool = w != null and not sprinting and _sprint_out_t <= 0.0 and _swap_t <= 0.0 and _melee_t <= 0.0 and not _cooking and not fire_block
 	# A press while the gun is still coming out of a sprint (or early in a slide, or mid-mantle) is remembered and
 	# fires the moment it can: the input is never eaten.
-	if bool(intent.get("fire_pressed", false)) and w != null and (sprinting or _sprint_out_t > 0.0 or fire_block) and _swap_t <= 0.0 and _melee_t <= 0.0:
+	if bool(intent.get("fire_pressed", false)) and w != null and (sprinting or _sprint_out_t > 0.0 or fire_block) and _swap_t <= 0.0 and _melee_t <= 0.0 and not action_block:
 		_move_fire_buffer = MOVE_FIRE_BUFFER
 	if w != null and w.data.has("bell"):
 		_tick_bell(w, delta, can_shoot and bool(intent.get("fire_held", false)), bool(intent.get("fire_pressed", false)))
@@ -3208,3 +3209,28 @@ func bot_shot_fx(w: WeaponInstance, origin: Vector3, end: Vector3, hit: bool) ->
 	_after_shot_anim(w)
 	_last_impact = end
 	_report_fire(0, w.id, origin, end)
+
+
+# ---- UPDATE 25 contract (docs/u25/CONTRACT.md): T-353 owns and fills these; other sections only call them. ----
+
+## The off-hand (left arm). `source` names who asks (&"interact", &"shield", &"watch", &"reload", ...); the highest
+## `priority` wins, the gun's foregrip when nobody asks. `target`: a world-space Vector3 the hand reaches to, or a
+## Transform3D in rig space, or null for a free-arm pose. `pose`: the hand shape / arm pose (&"reach", &"push",
+## &"take", &"pull", &"hold_body", &"free", &"watch").
+func set_offhand(_source: StringName, _target: Variant, _pose: StringName = &"reach", _priority: int = 0) -> void:
+	pass
+
+
+func clear_offhand(_source: StringName) -> void:
+	pass
+
+
+## True while the left hand is off the gun for someone (the body shield, a reach): the gun is held one-handed.
+func offhand_busy() -> bool:
+	return false
+
+
+## Re-resolves what is cached from the weapon's data at _rebuild_gun (the merged feel, the hip pose, the ADS pose,
+## the zoom and recoil caches) without rebuilding the model. GLFeel.changed calls it (a preset, a panel slider).
+func refresh_feel() -> void:
+	pass

@@ -14,6 +14,9 @@ var sprint_pressed: bool = false
 var sprint_held: bool = false
 var crouch_pressed: bool = false
 var crouch_held: bool = false
+## UPDATE 25 (T-351): the prone key. With a sprint it starts the dolphin dive; else it toggles prone.
+var prone_pressed: bool = false
+var prone_held: bool = false
 ## Fire / ADS input cancels a sprint (the gun's sprint-out runs meanwhile).
 var fire_pressed: bool = false
 var fire_held: bool = false
@@ -29,6 +32,8 @@ func clear() -> void:
 	sprint_held = false
 	crouch_pressed = false
 	crouch_held = false
+	prone_pressed = false
+	prone_held = false
 	fire_pressed = false
 	fire_held = false
 	ads_held = false

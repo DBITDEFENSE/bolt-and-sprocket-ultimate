@@ -1,0 +1,8 @@
+{
+  "_doc": "T-352 owns this file: section 3 (FOV kick, head bob, landing dip, strafe roll, camera recoil that returns to the aim point: weapons.recoil.classes.<class>.keep 0 in heavy, Reduce camera motion). `schema`: path -> {label, min, max, step[, section]}; `presets.heavy`: path -> value. Paths are <table>.<key>... into movement / player / weapons / gunfeel / melee / vfx.",
+  "section": "camera",
+  "schema": {},
+  "presets": {
+    "heavy": {}
+  }
+}

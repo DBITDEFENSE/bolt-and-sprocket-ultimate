@@ -26,6 +26,8 @@ const ACTION_NAMES: Dictionary = {
 	"bot_mode": "Bot mode (an AI plays you)",
 	"visor": "Suit visor (the Moon)",
 	"gesture_wheel": "Gestures (hold, pick a direction)", "quick_chat": "Quick chat (hold, pick a line)", "chalk_mark": "Chalk mark (on the wall you look at)",
+	"prone": "Prone (sprinting: dive)", "shove": "Shove / kick (staggered enemy: grab, then throw)", "check_watch": "Check watch (hold)",
+	"tuning_panel": "Tuning panel", "tuning_ab": "Tuning panel: A/B preset (hold)",
 }
 
 var _tab: int = 0

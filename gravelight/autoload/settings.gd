@@ -3,7 +3,7 @@ extends Node
 ## graphics presets, and the colorblind / film-grain screen overlays.
 
 const PATH: String = "user://gravelight_settings.cfg"
-const MOUSE_BUTTONS: Dictionary = {"LEFT": MOUSE_BUTTON_LEFT, "RIGHT": MOUSE_BUTTON_RIGHT, "MIDDLE": MOUSE_BUTTON_MIDDLE}
+const MOUSE_BUTTONS: Dictionary = {"LEFT": MOUSE_BUTTON_LEFT, "RIGHT": MOUSE_BUTTON_RIGHT, "MIDDLE": MOUSE_BUTTON_MIDDLE, "X1": MOUSE_BUTTON_XBUTTON1, "X2": MOUSE_BUTTON_XBUTTON2}   # X1 / X2: the thumb buttons (UPDATE 25)
 const PAD_BUTTONS: Dictionary = {
 	"A": JOY_BUTTON_A, "B": JOY_BUTTON_B, "X": JOY_BUTTON_X, "Y": JOY_BUTTON_Y,
 	"LEFT_SHOULDER": JOY_BUTTON_LEFT_SHOULDER, "RIGHT_SHOULDER": JOY_BUTTON_RIGHT_SHOULDER,
@@ -102,6 +102,12 @@ var values: Dictionary = {
 	"jet_lead_indicator": true,    # T-333 the HUD's lead marker on the demon nearest the gun line (where a round fired now meets it)
 	"sprint_mode": "hold",     # hold / toggle (Update 02 §1)
 	"prone_enabled": false,    # hold crouch to go prone (Update 02 §1)
+	# UPDATE 25 (T-350 contract; each key is read by the section named):
+	"feel_preset": "",         # GLFeel: "" = the shipped default (data/gravelight/feel/index.json), or classic / heavy / a saved preset's name
+	"reduce_camera_motion": false,   # T-352 (Accessibility): head bob, strafe roll and the landing dip scaled to zero
+	"weapon_bar": "top",       # T-356 the HUD's weapon bar: top (the bar across the top) / corner (the classic corner readout) / off
+	"body_shield": "auto",     # T-355: auto (on in Story, off under Classic Rules) / on / off; online the host's
+	"tuning_panel": false,     # T-357: F1 opens the tuning panel outside a dev run (never in a public online match)
 	"screen_shake": 1.0,       # 0..1.5: camera shake + recoil FOV punch (weapons, explosions)
 	"reduce_motion": false,    # T-267 (Accessibility): menus fade instead of sliding, no staggered lists, no zoom, the 3D previews stand still (MenuMotion)
 	"camera_sway": "full",     # T-220 Camera Sway / Turbulence: full / reduced / off: the flight's camera motion (der Kranich's

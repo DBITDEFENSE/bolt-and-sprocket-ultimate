@@ -1,0 +1,102 @@
+{
+  "_doc": "UPDATE 25 (T-350..T-357): the numbers of the first-person feel that are not per weapon: the camera's motion, the gun's spring layers, the off-hand, the watch, brass, movement sounds, the pad. These are the CLASSIC values (what the game did before UPDATE 25, lifted out of the scripts); the Heavy preset is an overlay in data/gravelight/feel/*.json (GLFeel). Speeds and how they are reached stay in player.json / movement.json; per-weapon numbers in weapons.json (each row's `feel` and `recoil`). Each section below has one owner (docs/u25/CONTRACT.md); add keys in your own section only.",
+  "layers": {
+    "_doc": "The panel's layer switches (GLFeel.layer_on / layer_k): each layer of the gun's and the camera's motion can be felt alone. A layer multiplies its own output by layer_k(name); off = that term is zero, nothing else changes.",
+    "sway": {
+      "on": true
+    },
+    "inertia": {
+      "on": true
+    },
+    "strafe_tilt": {
+      "on": true
+    },
+    "bob": {
+      "on": true
+    },
+    "sprint_pose": {
+      "on": true
+    },
+    "breathing": {
+      "on": true
+    },
+    "jump_land": {
+      "on": true
+    },
+    "move_poses": {
+      "on": true
+    },
+    "kick": {
+      "on": true
+    },
+    "wall_pull": {
+      "on": true
+    },
+    "offhand": {
+      "on": true
+    },
+    "cam_bob": {
+      "on": true
+    },
+    "cam_roll": {
+      "on": true
+    },
+    "cam_dip": {
+      "on": true
+    },
+    "cam_recoil": {
+      "on": true
+    }
+  },
+  "camera": {
+    "_doc": "T-352 (section 3): landing dip spring, damage punch, FOV punch, Reduce camera motion scales, anything of the camera that was a literal in player.gd. Speeds of head bob and strafe roll stay in movement.json `camera`."
+  },
+  "sway": {
+    "_doc": "T-353: mouse sway and lag (position metres, rotation degrees, caps, spring)."
+  },
+  "tilt": {
+    "_doc": "T-353: strafe tilt (degrees at full walk strafe, spring)."
+  },
+  "bob": {
+    "_doc": "T-353: the gun's walk bob (figure 8), its sprint and crouch scales."
+  },
+  "sprint_pose": {
+    "_doc": "T-353: the lowered, turned-in sprint pose and its ease in / out."
+  },
+  "breathing": {
+    "_doc": "T-353: idle breathing (amplitude, period; off while aiming unless the class is sniper)."
+  },
+  "jump_land": {
+    "_doc": "T-353: the lift on a jump and the jolt on a landing, on their own spring (not the shot kick's)."
+  },
+  "poses": {
+    "_doc": "T-353: slide, dive, get-up, mantle, wall-run poses of the gun."
+  },
+  "ads": {
+    "_doc": "T-353: what aiming does to the layers (the cut of sway and bob while aimed), class targets for ads_time used by the Heavy preset and the ads_check tool's FOV list."
+  },
+  "recoil": {
+    "_doc": "T-353: defaults of the per-weapon recoil profile keys a weapon row may leave out (kick back, rise, side jitter, roll, spring stiffness and damping, recovery time)."
+  },
+  "wall": {
+    "_doc": "T-353: the wall check (pull-back distance, tilt, the ray's layers, the block on firing a projectile from a pulled-back gun)."
+  },
+  "offhand": {
+    "_doc": "T-353: the off-hand's reaches (per interaction: reach time, hold, return; hand shapes; the free-arm pose for one-handed pistols and the body shield)."
+  },
+  "watch": {
+    "_doc": "T-353: the wristwatch (size, the raise pose of the check-watch key, hand speeds)."
+  },
+  "brass": {
+    "_doc": "T-354: casing physics (eject speed and spin ranges, bounce, friction, life, the cap per profile, sizes per cartridge family, the family of every weapon), en-bloc clip."
+  },
+  "move_sound": {
+    "_doc": "T-354: gear rattle, cloth, the dive's thud and grunt (levels, gaps, speed thresholds); the footstep surface table's extra surfaces."
+  },
+  "pad": {
+    "_doc": "T-351 / T-358: the controller: stick response curves on foot, and the aim-assist slowdown that was a literal in Player._pad_look (kept on at its old value) with the hook for a stronger one (off)."
+  },
+  "panel": {
+    "_doc": "T-357: the tuning panel's own numbers (size, readout rate)."
+  }
+}

@@ -446,6 +446,89 @@ func _crosshair_on_enemy() -> bool:
 	return not res.is_empty() and res["collider"] is Hitbox
 
 
+# ---- UPDATE 25 contract hooks (docs/u25/CONTRACT.md). Shared by the sections; they change nothing until a section uses them. ----
+
+## Named speed multipliers on top of the weapon / perk / status ones (T-355: ADS speed while holding a body).
+var move_mults: Dictionary = {}
+## `func(p: Player, amount: float, source: Node) -> bool`; one returning true swallows the hit (T-355 body shield).
+var hit_interceptors: Array[Callable] = []
+## Named reasons the gun may not fire (T-351 dive and get-up): the press is buffered as in a mantle.
+var fire_blocks: Dictionary = {}
+## Named reasons for no aim, melee, grenade, tactical, reload, swap or fire (T-351 dive, T-355 shove): presses are dropped.
+var action_blocks: Dictionary = {}
+## T-351 fills these: true through the dolphin dive's flight.
+var diving: bool = false
+
+
+func set_move_mult(source: StringName, mult: float) -> void:
+	if is_equal_approx(mult, 1.0):
+		move_mults.erase(source)
+	else:
+		move_mults[source] = mult
+
+
+func extra_move_mult() -> float:
+	var m: float = 1.0
+	for v: Variant in move_mults.values():
+		m *= float(v)
+	return m
+
+
+func set_fire_block(source: StringName, on: bool) -> void:
+	if on:
+		fire_blocks[source] = true
+	else:
+		fire_blocks.erase(source)
+
+
+func set_action_block(source: StringName, on: bool) -> void:
+	if on:
+		action_blocks[source] = true
+	else:
+		action_blocks.erase(source)
+
+
+## Seconds of sprint left, and the full tank (perk and Muster included).
+func stamina_seconds() -> float:
+	return _stamina
+
+
+func stamina_max() -> float:
+	return float(_cfg["sprint_duration"]) * Muster.mult(player_id, "sprint_duration_mult")
+
+
+## Takes `seconds` of sprint from the tank and restarts the refill delay. False (and nothing taken) when fewer than
+## `min_left` seconds are in it. Free with a perk's unlimited_sprint. `cost_mult`: a perk's price factor (0 = free).
+func spend_stamina(seconds: float, min_left: float = 0.0, cost_mult: float = 1.0) -> bool:
+	if seconds * cost_mult <= 0.0 or bool(PerkManager.stat(player_id, "unlimited_sprint", false)):
+		return true
+	if _stamina < min_left:
+		return false
+	_stamina = maxf(0.0, _stamina - seconds * cost_mult)
+	_stamina_wait = float(_cfg["sprint_recharge_delay"])
+	return true
+
+
+## T-351 fills: 0..1 through the dive's flight (0 when not diving); 1 -> 0 through the get-up after the belly landing.
+func dive_k() -> float:
+	return 0.0
+
+
+func getup_k() -> float:
+	return 0.0
+
+
+## T-351 fills: -1 a wall run with the wall on the left, +1 on the right, 0 not on a wall (for the gun's wall-run pose).
+func wallrun_side() -> float:
+	return 0.0
+
+
+## T-355 fills: the shove / kick, the body-shield grab and throw (CloseQuarters, BodyShield). Runs once a tick for
+## the local player after the intent is read; bots call the same rules through BotAim.
+func close_quarters_tick(_delta: float, _intent: Dictionary) -> void:
+	pass
+
+
 func _gather_intent() -> Dictionary:
 	var slot: int = -1
 	if Input.is_action_just_pressed(&"weapon_1"):
@@ -473,7 +556,11 @@ func _gather_intent() -> Dictionary:
 		"slot": slot,
 		"sprinting": sprinting,
 		"look_delta": _look_delta,
-		"fire_block": mantling or (carry != null and not carry_fire) or (sliding and not slide_fire_ok()),   # mantle / first half of a slide: fire is buffered; a climb, a ride: no fire (T-240: a horse's rider may, carry_fire)
+		"shove": InputMap.has_action(&"shove") and Input.is_action_just_pressed(&"shove"),   # UPDATE 25 (T-355): read by close_quarters_tick
+		"shove_held": InputMap.has_action(&"shove") and Input.is_action_pressed(&"shove"),
+		"check_watch": InputMap.has_action(&"check_watch") and Input.is_action_pressed(&"check_watch"),   # T-353: the wristwatch
+		"action_block": not action_blocks.is_empty(),   # T-350 contract: no aim, melee, grenade, tactical, reload, swap; a fire press is dropped, not buffered
+		"fire_block": not fire_blocks.is_empty() or mantling or (carry != null and not carry_fire) or (sliding and not slide_fire_ok()),   # mantle / first half of a slide: fire is buffered; a climb, a ride: no fire (T-240: a horse's rider may, carry_fire)
 		"mantle": mantling or (carry != null and not carry_fire),
 	}
 	_look_delta = Vector2.ZERO
@@ -522,6 +609,7 @@ func _physics_process(delta: float) -> void:
 		_update_interaction(delta)
 	rocket_jump_tick(delta)   # T-294 Rocket Man
 	var intent: Dictionary = _gather_intent()
+	close_quarters_tick(delta, intent)   # UPDATE 25 (T-355): shove, grab, throw
 	if not (carry != null and carry_no_weapons):
 		weapons.tick(delta, intent)   # (T-295: the jet's pilot has no guns of their own in hand; the jet's cannon is theirs)
 	_view_live = true
@@ -646,7 +734,7 @@ func _update_movement(delta: float) -> void:
 	elif crouching:
 		target_speed = float(_cfg["crouch_speed"])
 	target_speed *= weapons.move_mult() * lerpf(1.0, weapons.ads_move_mult(), weapons.ads_t) * float(PerkManager.stat(player_id, "move_speed_mult", 1.0))
-	target_speed *= status_move_mult()
+	target_speed *= status_move_mult() * extra_move_mult()
 	var horizontal: Vector3 = Vector3(velocity.x, 0, velocity.z)
 	if sliding:
 		_slide_t -= delta
@@ -2670,6 +2758,9 @@ func _mantle_air_catching() -> bool:
 func take_hit(amount: float, _source: Node) -> void:
 	if downed or spectating or GameState.phase != GameState.Phase.PLAYING:
 		return
+	for c: Callable in hit_interceptors:   # UPDATE 25 (T-355): a held body takes the hit (the callable checks who decides)
+		if c.is_valid() and bool(c.call(self, amount, _source)):
+			return
 	if not is_local and not is_bot:
 		Economy.bonuses.note_hit(player_id)   # T-078: the host never sees this hit land; it still spoils a clean round
 		_forward(&"hit", [amount])   # the owner applies it (their health is theirs, D-065)

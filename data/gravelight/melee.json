@@ -1,0 +1,217 @@
+{
+  "_doc": "UPDATE 25 section 6 (T-355): the knife's lunge numbers that were literals, the shove / kick, the ledge rule for shoved bodies, the dive's knock, the body shield, and which enemies may be shoved or held. Per-weapon knife rows (damage, range, the lunge's reach) stay in weapons.json `melee`. CLASSIC values here; Heavy is an overlay in data/gravelight/feel/melee.json. First draft from docs/u25/audit_parts/C1_melee_shove_shield.md: T-355 owns and refines it.",
+  "knife": {
+    "lunge_cone_deg": 40.0,
+    "lunge_min_gap_mult": 0.8,
+    "lunge_stop_m": 0.9,
+    "lunge_seconds": 0.15,
+    "strike_delay_s": 0.13,
+    "strike_reach_pad_m": 0.4,
+    "strike_slack_m": 0.3,
+    "strike_max_dy_m": 1.6,
+    "needs_line_of_sight": false,
+    "magnet": {
+      "enabled": false,
+      "max_turn_deg": 10.0,
+      "max_pitch_deg": 5.0,
+      "seconds": 0.12
+    }
+  },
+  "upgrade": {
+    "_doc": "The knife upgrade hook: WeaponHolder.set_melee(id) with the next id in `order` the player owns. There is no bayonet model in the repo (two guns have lugs only): add weapons.json melee.bayonet and a WeaponModels builder to switch it on (NEEDS_DEVIN).",
+    "order": [
+      "trench_knife",
+      "etool"
+    ],
+    "bayonet": {
+      "enabled": false
+    }
+  },
+  "shove": {
+    "range_m": 2.0,
+    "cone_deg": 35.0,
+    "max_targets": 2,
+    "push_m": 1.5,
+    "push_seconds": 0.25,
+    "stagger_s": 1.2,
+    "damage": 15.0,
+    "pays_scrip": false,
+    "cooldown_s": 0.9,
+    "stamina_cost_s": 0.8,
+    "min_stamina_s": 0.4,
+    "resisted_dist_mult": 0.35,
+    "resisted_stagger_s": 0.25,
+    "cancels_reload": false,
+    "host_range_slack_m": 1.5,
+    "camera_kick_deg": 1.5,
+    "busy_s": 0.35,
+    "clip": "mco_chase_knockback",
+    "clip_fallback": "stagger"
+  },
+  "ledge": {
+    "_doc": "A shoved, thrown or dive-knocked body that drops kill_drop_m below where it was pushed within window_s dies for the pusher (the normal kill pay only). Maps list their shove ledges (a gap in a rail) in mapNN.json `shove_ledges`.",
+    "window_s": 2.0,
+    "kill_drop_m": 2.5,
+    "pays_returned_kill": false,
+    "ragdoll_at_once": true
+  },
+  "dive_knock": {
+    "radius_m": 1.2,
+    "push_m": 0.8,
+    "stagger_s": 0.5,
+    "damage": 0.0,
+    "max_targets": 4
+  },
+  "body_shield": {
+    "_doc": "setting `body_shield`: auto (on in Story, off under Classic Rules) / on / off; online the host's.",
+    "setting_default": "auto",
+    "grab_range_m": 1.8,
+    "grab_cone_deg": 35.0,
+    "grab_seconds": 0.25,
+    "shield_hp": 150.0,
+    "max_hold_s": 12.0,
+    "front_arc_deg": 140.0,
+    "absorbs_boss_hits": false,
+    "hit_from_behind": "break",
+    "hold_offset": [
+      -0.22,
+      0.0,
+      -0.72
+    ],
+    "hold_offset_min_z": -0.45,
+    "move_mult_key": "ads_move_mult",
+    "cooldown_s": 6.0,
+    "refuse_burning": true,
+    "refuse_crawlers": true,
+    "refuse_scripted": true,
+    "shield_kits_excluded": [],
+    "throw": {
+      "speed_mps": 7.0,
+      "up_mps": 2.5,
+      "seconds": 0.5,
+      "land_damage": 120.0,
+      "knock_radius_m": 1.3,
+      "knock_max": 4
+    },
+    "on_break": "die",
+    "on_drop": "stagger",
+    "clip": "mco_reach",
+    "clip_fallback": "stagger"
+  },
+  "enemy_flags": {
+    "_doc": "shove: staggered (full push and stagger) / resisted (a short push, a flinch) / immune. shield: may this type be held as a body shield (only ordinary risen: never a named person, a companion, a civilian, a boss, Jakub). A test checks every enemies.json row and every boss id has a row here.",
+    "default": {
+      "shove": "resisted",
+      "shield": false
+    },
+    "ganger": {
+      "shove": "staggered",
+      "shield": true
+    },
+    "glasshide": {
+      "shove": "resisted",
+      "shield": false
+    },
+    "bellringer": {
+      "shove": "staggered",
+      "shield": false
+    },
+    "suited": {
+      "shove": "staggered",
+      "shield": false
+    },
+    "bordschuetze": {
+      "shove": "staggered",
+      "shield": false
+    },
+    "burrower": {
+      "shove": "staggered",
+      "shield": false
+    },
+    "canary": {
+      "shove": "staggered",
+      "shield": false
+    },
+    "jumpjockey": {
+      "shove": "staggered",
+      "shield": false
+    },
+    "backorder": {
+      "shove": "resisted",
+      "shield": false
+    },
+    "kielholer": {
+      "shove": "staggered",
+      "shield": false,
+      "frees_held_player": true
+    },
+    "kielholer_diver": {
+      "shove": "resisted",
+      "shield": false
+    },
+    "duesenlaeufer": {
+      "shove": "resisted",
+      "shield": false
+    },
+    "shield_cell": {
+      "shove": "immune",
+      "shield": false
+    },
+    "screamer": {
+      "shove": "resisted",
+      "shield": false
+    },
+    "foreman": {
+      "shove": "immune",
+      "shield": false
+    },
+    "cousin_hammer": {
+      "shove": "immune",
+      "shield": false
+    },
+    "cousin_reach": {
+      "shove": "immune",
+      "shield": false
+    },
+    "cousin_alix": {
+      "shove": "immune",
+      "shield": false
+    },
+    "paul": {
+      "shove": "immune",
+      "shield": false
+    },
+    "the_slender": {
+      "shove": "immune",
+      "shield": false
+    },
+    "der_kielholer": {
+      "shove": "immune",
+      "shield": false
+    },
+    "totenross": {
+      "shove": "immune",
+      "shield": false
+    },
+    "totenross_fuhrmann": {
+      "shove": "immune",
+      "shield": false
+    },
+    "kranfuehrer": {
+      "shove": "immune",
+      "shield": false
+    },
+    "bordwart": {
+      "shove": "immune",
+      "shield": false
+    },
+    "account_manager": {
+      "shove": "immune",
+      "shield": false
+    },
+    "testpilot": {
+      "shove": "immune",
+      "shield": false
+    }
+  }
+}

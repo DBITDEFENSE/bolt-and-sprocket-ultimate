@@ -9,6 +9,11 @@ WT="$(pwd)"
 [ -f "$WT/project.godot" ] || { echo "run from a worktree root"; exit 1; }
 MAIN="$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd)"
 [ "$MAIN" = "$WT" ] && { echo "this is the main checkout: nothing to copy"; exit 0; }
+# A reused worktree can hold Git LFS pointers instead of the real assets: an import pass over pointers flips hundreds
+# of tracked .import files to valid=false. Pull the real files first (fast: they come from the local LFS cache).
+if git lfs ls-files >/dev/null 2>&1; then
+	git lfs pull || echo "git lfs pull failed: check assets are real files before any Godot import"
+fi
 mkdir -p "$WT/.godot/imported"
 cp -ru "$MAIN/.godot/imported/." "$WT/.godot/imported/"
 for f in uid_cache.bin extension_list.cfg .gdignore global_script_class_cache.cfg; do

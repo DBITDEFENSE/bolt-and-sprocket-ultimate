@@ -14,8 +14,11 @@ per-class sprint-firing rules (T-083), the M1911 kit and bot movement working.
 - Your brief names a worktree folder (an existing, reused one) and a branch. In that folder:
   `git status --porcelain` (must be empty; if not, stop and report), then
   `git fetch -q . 2>/dev/null; git switch -c <your branch> u25-lead` and `git log --oneline -1` (state this base commit
-  in your report). Then `sh tools/wt_import_copy.sh` (refreshes Godot's import data from the main checkout; a few
-  minutes), then one headless editor pass for the class cache:
+  in your report). Then `sh tools/wt_import_copy.sh` (pulls the real Git LFS files, then refreshes Godot's import data
+  from the main checkout; a few minutes). **Never run a Godot import or editor pass before it**: these reused
+  worktrees can hold LFS pointers, and an import over pointers flips hundreds of tracked `.import` files to
+  `valid=false` (undo: `git checkout -- '*.import'`, then the script). After it, `git status --porcelain` must still be
+  empty. Then one headless editor pass for the class cache:
   `. tools/env.sh; timeout 1200 "$GODOT" --headless --audio-driver Dummy --editor --quit-after 900 --path .`
 - After you add a `class_name` script, run that editor pass again in your worktree or scenes fail with
   "Identifier not declared". New assets need `--import` instead of `--editor --quit-after 900` to get `.import` files.
