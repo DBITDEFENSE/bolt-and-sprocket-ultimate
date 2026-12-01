@@ -11,6 +11,13 @@ extends Node3D
 
 const TickSpring: GDScript = preload("res://gravelight/player/tick_spring.gd")   # springs stepped at 60 Hz at any frame rate
 const Wristwatch: GDScript = preload("res://gravelight/weapons/wristwatch.gd")   # UPDATE 25: the watch on the left wrist
+# UPDATE 25 guards (not tunables): the smallest divisor / length / time the maths below lets through
+const EPS_DIV: float = 0.001
+const EPS_LEN: float = 0.0001
+const MIN_TIME: float = 0.01
+const MIN_SHARE: float = 0.05
+const LAYERS_MAX: int = 32           # Godot's collision layers
+const SECONDS_PER_HOUR: float = 3600.0
 const MASK_SHOT: int = 1 | (1 << 3) | (1 << 8) | DecorHit.LAYER   # world | zombie_hitbox | door | decor (T-053)
 const SHOT_RANGE: float = 220.0
 const RECOIL: Dictionary = {&"pistol": 1.3, &"rifle": 2.4, &"bolt": 3.4, &"smg": 0.55, &"assault": 0.75,
@@ -1985,7 +1992,7 @@ func _rebuild_gun() -> void:
 ## derived from them: the hip pose, the reload tilt, the ADS pose. _rebuild_gun and refresh_feel (UPDATE 25).
 func _resolve_feel(w: WeaponInstance) -> void:
 	_feel = feel_for(w)
-	_hip = _v3(_feel.get("hip", [0.1, -0.1, -0.24]))
+	_hip = _v3(_feel.get("hip", []))
 	_hip_rot = _v3(_feel.get("hip_rot", [0, 0, 0])) * (PI / 180.0)
 	_reload_tilt = float(_feel.get("reload_tilt", 1.0))
 	_sprint_style = str(_feel.get("sprint", "rifle"))
@@ -2444,7 +2451,7 @@ func _animate(delta: float, sprinting: bool) -> void:
 	if sprinting:
 		_sprint_b = move_toward(_sprint_b, 1.0, delta * _gn(SP, "in_rate"))
 	else:
-		_sprint_b = minf(move_toward(_sprint_b, 0.0, delta * _gn(SP, "out_rate")), _sprint_out_t / maxf(0.05, _sprint_out_total))
+		_sprint_b = minf(move_toward(_sprint_b, 0.0, delta * _gn(SP, "out_rate")), _sprint_out_t / maxf(MIN_SHARE, _sprint_out_total))
 	var sprint_e: float = smoothstep(0.0, 1.0, _sprint_b)
 	# Reloading on the run (T-083: SMGs, pistols, the Paratrooper Sling): the sprint pose gives most of itself up
 	# to the reload (feel "sprint_reload_pose" = the share kept, 0.35) and the bob keeps running, eased by the
@@ -2492,7 +2499,7 @@ func _animate(delta: float, sprinting: bool) -> void:
 	var breathe_pos: Vector3 = Vector3(sin(_idle_t * bp_f.x) * bp_a.x, sin(_idle_t * bp_f.y) * bp_a.y, 0.0) * idle_k
 	var breathe_rot: Vector3 = Vector3(sin(_idle_t * br_f.x) * br_a.x, sin(_idle_t * br_f.y) * br_a.y, 0.0) * idle_k
 	# ---- look sway: the gun lags behind fast turns on a spring and overshoots a little when you stop
-	var rate: Vector2 = _look_in / maxf(delta, 0.001)
+	var rate: Vector2 = _look_in / maxf(delta, EPS_DIV)
 	_look_in = Vector2.ZERO
 	# ADS sway (T-047) scales with the weapon's "sway" stat (x the perk sway_mult): aimed, the turn lag is a
 	# fraction of the hip's, and the gun traces a slow figure-8 (idle: the breathing layer) / a stride-paced one
@@ -2547,8 +2554,8 @@ func _animate(delta: float, sprinting: bool) -> void:
 	# ---- base pose: hip <-> ADS; the sprint and crouch / slide poses are layers (composed below)
 	var pos: Vector3 = _hip.lerp(_ads, ads_e)
 	var rot: Vector3 = _hip_rot.lerp(_ads_rot, ads_e)
-	var sprint_p: Vector3 = _v3(_feel.get("sprint_pos", [-0.03, -0.035, 0.02])) * sprint_e
-	var sprint_r: Vector3 = _v3(_feel.get("sprint_rot", [-18, 34, 16])) * (PI / 180.0) * sprint_e
+	var sprint_p: Vector3 = _v3(_feel.get("sprint_pos", [])) * sprint_e
+	var sprint_r: Vector3 = _v3(_feel.get("sprint_rot", [])) * (PI / 180.0) * sprint_e
 	var move_p: Vector3 = _gv(PO, "crouch_pos") * crouch_e
 	var move_r: Vector3 = _gv(PO, "crouch_rot_rad") * crouch_e
 	# UPDATE 25: Heavy's extra sprint lowering (on top of the weapon's own sprint pose; Classic 0)
@@ -2565,8 +2572,7 @@ func _animate(delta: float, sprinting: bool) -> void:
 	var tilt_lag: float = st[1]
 	# ---- swap: the new gun rises from below the frame
 	if _swap_t > 0.0:
-		var k: float = clampf(_swap_t / SWAP_TIME, 0.0, 1.0)
-		k = k * k * (3.0 - 2.0 * k)
+		var k: float = smoothstep(0.0, 1.0, clampf(_swap_t / SWAP_TIME, 0.0, 1.0))
 		pos += _gv(PO, "swap_pos") * k
 		rot += _gv(PO, "swap_rot_rad") * k
 	_reset_parts()
@@ -2874,7 +2880,7 @@ func _tick_wall_pull(delta: float) -> float:
 		var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
 		if not hit.is_empty():
 			var d: float = eye.distance_to(hit["position"] as Vector3)
-			target = clampf((reach - d) / maxf(0.001, reach - full), 0.0, 1.0)
+			target = clampf((reach - d) / maxf(EPS_DIV, reach - full), 0.0, 1.0)
 	_wall_b = move_toward(_wall_b, target, delta * _gn(WL, "ramp"))
 	return smoothstep(0.0, 1.0, _wall_b)
 
@@ -2884,7 +2890,7 @@ static func layers_mask(layers: Variant) -> int:
 	var m: int = 0
 	if layers is Array:
 		for l: Variant in (layers as Array):
-			if int(l) >= 1 and int(l) <= 32:
+			if int(l) >= 1 and int(l) <= LAYERS_MAX:
 				m |= 1 << (int(l) - 1)
 	return m
 
@@ -2904,7 +2910,7 @@ func spawn_point(eye: Vector3, want: Vector3) -> Vector3:
 		return want
 	var to: Vector3 = (hit["position"] as Vector3) - eye
 	var d: float = to.length()
-	if d < 0.0001:
+	if d < EPS_LEN:
 		return eye
 	return eye + to * (maxf(0.0, d - _gn(WL, "spawn_gap")) / d)
 
@@ -2945,7 +2951,7 @@ func kick_w() -> float:
 	var RC: Dictionary = (GLData.table("gunfeel") as Dictionary).get("recoil", {})
 	var t: float = float(_feel.get("vm_recover", _gn(RC, "recover")))
 	if t > 0.0:
-		return clampf(_gn(RC, "settle_k") / (maxf(0.05, float(_feel.get("vm_damp", 0.55))) * t), _gn(RC, "w_min"), _gn(RC, "w_max"))
+		return clampf(_gn(RC, "settle_k") / (maxf(MIN_SHARE, float(_feel.get("vm_damp", 0.55))) * t), _gn(RC, "w_min"), _gn(RC, "w_max"))
 	return float(_feel.get("vm_spring", 20.0))
 
 
@@ -3110,18 +3116,18 @@ func _move_poses(delta: float, PO: Dictionary, hip_k: float) -> Array:
 ## grid; aimed, ads_keep of it stays (a roll about the sight line: the sights stay on the centre). Also a small
 ## sideways lag (lag_m) opposite the strafe. Returns [roll radians, lag metres].
 func _strafe_tilt(delta: float, TL: Dictionary, ads_e: float) -> Array:
-	var walk: float = maxf(0.1, float(GLData.table("player").get("walk_speed", 4.5)))
+	var walk: float = maxf(EPS_DIV, float(GLData.table("player").get("walk_speed", 4.5)))
 	var lat: float = (global_basis.inverse() * player.velocity).x / walk if is_inside_tree() else (player.velocity.x / walk)
 	var cap: float = _gn(TL, "speed_cap")
 	lat = clampf(lat, -cap, cap)
 	var target: float = -lat * deg_to_rad(_gn(TL, "deg"))
-	var r: Array = TickSpring.advance(_strafe, _strafe_v, target, maxf(0.01, _gn(TL, "w")), _gn(TL, "z"), _strafe_acc, delta)
+	var r: Array = TickSpring.advance(_strafe, _strafe_v, target, maxf(MIN_TIME, _gn(TL, "w")), _gn(TL, "z"), _strafe_acc, delta)
 	_strafe = r[0]
 	_strafe_v = r[1]
 	_strafe_acc = r[2]
 	_strafe_show = r[3]
 	var k: float = lerpf(1.0, _gn(TL, "ads_keep"), ads_e)
-	var lag: float = _strafe_show / maxf(0.0001, deg_to_rad(_gn(TL, "deg"))) * _gn(TL, "lag_m") if _gn(TL, "deg") > 0.0 else 0.0
+	var lag: float = _strafe_show / maxf(EPS_LEN, deg_to_rad(_gn(TL, "deg"))) * _gn(TL, "lag_m") if _gn(TL, "deg") > 0.0 else 0.0
 	return [_strafe_show * k, lag * (1.0 - ads_e)]
 
 
@@ -3151,7 +3157,7 @@ func on_jump() -> void:
 func on_landed(fall_speed: float) -> void:
 	var JL: Dictionary = (GLData.table("gunfeel") as Dictionary).get("jump_land", {})
 	var lo: float = _gn(JL, "land_min_speed")
-	var k: float = clampf((fall_speed - lo) / maxf(0.001, _gn(JL, "land_full_speed") - lo), 0.0, 1.0)
+	var k: float = clampf((fall_speed - lo) / maxf(EPS_DIV, _gn(JL, "land_full_speed") - lo), 0.0, 1.0)
 	if k <= 0.0:
 		return
 	var m: float = k * _jl_w() * _gn(JL, "impulse_mult")
@@ -3529,15 +3535,15 @@ var offhand_source: StringName = &""
 func _offhand_pose(delta: float, gun_lh: Transform3D, allowed: bool) -> Transform3D:
 	var OH: Dictionary = (GLData.table("gunfeel") as Dictionary).get("offhand", {})
 	var top: Dictionary = offhand_top() if (allowed and _lk(&"offhand") > 0.0) else {}
-	var t_in: float = maxf(0.01, _gn(OH, "blend_in"))
+	var t_in: float = maxf(MIN_TIME, _gn(OH, "blend_in"))
 	if not top.is_empty():
 		_oh_last = _offhand_target_xf(top, OH)
-		t_in = maxf(0.01, float(top.get("blend_in", t_in)))
-		_oh_out = maxf(0.01, float(top.get("blend_out", _gn(OH, "blend_out"))))
+		t_in = maxf(MIN_TIME, float(top.get("blend_in", t_in)))
+		_oh_out = maxf(MIN_TIME, float(top.get("blend_out", _gn(OH, "blend_out"))))
 		offhand_source = top["source"]
 	else:
 		offhand_source = &""
-	var t_out: float = maxf(0.01, _oh_out if _oh_out > 0.0 else _gn(OH, "blend_out"))
+	var t_out: float = maxf(MIN_TIME, _oh_out if _oh_out > 0.0 else _gn(OH, "blend_out"))
 	_oh_b = move_toward(_oh_b, 1.0 if not top.is_empty() else 0.0, delta / (t_in if not top.is_empty() else t_out))
 	# the hand's shape: the request's pose while the hand is more than half way off the gun, the grip's otherwise
 	var want_pose: String = String(top["pose"]) if (not top.is_empty() and _oh_b > 0.5) else (_oh_pose if _oh_b > 0.5 else "")
@@ -3627,7 +3633,7 @@ func _tick_watch() -> void:
 		return
 	var back: Vector3 = _hand_l.transform.basis.orthonormalized() * Vector3.LEFT
 	var loc: Vector3 = _forearm_l.transform.basis.orthonormalized().inverse() * back
-	var ang: float = atan2(loc.x, loc.z) if Vector2(loc.x, loc.z).length_squared() > 0.000001 else 0.0
+	var ang: float = atan2(loc.x, loc.z) if Vector2(loc.x, loc.z).length_squared() > EPS_LEN * EPS_LEN else 0.0
 	_watch.transform = Transform3D(Basis(Vector3.UP, ang), Vector3(0.0, _gn(WC, "y"), 0.0))
 	_watch.call(&"set_round", RoundManager.current_round)
 	_watch.call(&"set_time", watch_hours())
@@ -3640,7 +3646,7 @@ func watch_hours() -> float:
 			if is_instance_valid(nd) and "hour" in nd:
 				return float(nd.get("hour"))
 	var WC: Dictionary = (GLData.table("gunfeel") as Dictionary).get("watch", {})
-	return _gn(WC, "match_base_hour") + GameState.elapsed_seconds() / 3600.0
+	return _gn(WC, "match_base_hour") + GameState.elapsed_seconds() / SECONDS_PER_HOUR
 
 
 ## Where the left hand goes (rig space) to touch `world_pos` on screen: vm_target's point on the same ray from the eye,
@@ -3651,7 +3657,7 @@ func reach_point(world_pos: Vector3) -> Vector3:
 	var p: Vector3 = vm_target(world_pos)
 	var depth: float = -p.z
 	var max_d: float = _gn(OH, "reach_depth")
-	if depth > max_d and depth > 0.0001:
+	if depth > max_d and depth > EPS_LEN:
 		p *= max_d / depth
 	var reach: float = _gn(OH, "reach_max")
 	if (p - SHOULDER_L).length() > reach:
@@ -3659,7 +3665,7 @@ func reach_point(world_pos: Vector3) -> Vector3:
 		var d: Vector3 = p.normalized()
 		var bq: float = -2.0 * d.dot(SHOULDER_L)
 		var cq: float = SHOULDER_L.length_squared() - reach * reach
-		var disc: float = bq * bq - 4.0 * cq
+		var disc: float = bq * bq - 4.0 * cq   # literal-ok: the quadratic formula
 		if disc >= 0.0:
 			var t1: float = (-bq + sqrt(disc)) * 0.5
 			if t1 > 0.0:
@@ -3709,7 +3715,7 @@ func _tick_interact_reach(delta: float) -> void:
 	var xf: Transform3D = Transform3D(pose_basis(pd), reach_point(interact_point(_ia_node)))
 	if _ia_phase == 2:
 		# the act: out along act_offset and back over act_s (a bump), then the request ends and the hand returns
-		var k: float = sin(clampf(_ia_t / maxf(0.01, _gn(act, "act_s")), 0.0, 1.0) * PI)
+		var k: float = sin(clampf(_ia_t / maxf(MIN_TIME, _gn(act, "act_s")), 0.0, 1.0) * PI)
 		xf.origin += _gv(act, "act_offset") * k
 	_offhand[&"interact"] = {"source": &"interact", "target": xf, "pose": pose, "priority": int(_gn(OH, "interact_priority")),
 		"blend_in": _gn(act, "reach_s"), "blend_out": _gn(act, "return_s"), "kind": _ia_kind}
@@ -3842,16 +3848,16 @@ func _tick_ads(delta: float, want_ads: bool, w: WeaponInstance) -> void:
 func feel_readout() -> Dictionary:
 	var top: Dictionary = offhand_top()
 	return {
-		"ads_t": snappedf(ads_t, 0.01),
-		"sway_mm": snappedf(_sway_show.length() * _gn((GLData.table("gunfeel") as Dictionary).get("sway", {}), "pos_x") * 1000.0, 0.1),
-		"tilt_deg": snappedf(rad_to_deg(_strafe_show), 0.1),
-		"bob": snappedf(_bob_amt, 0.01),
-		"sprint": snappedf(_sprint_b, 0.01),
-		"kick_mm": snappedf((_vk_p_show - _jl_p).length() * 1000.0, 0.1),
-		"jump_land_mm": snappedf(_jl_p.length() * 1000.0, 0.1),
-		"kick_w": snappedf(kick_w(), 0.1),
-		"inertia_mm": snappedf(_inertia.length() * 1000.0, 0.1),
-		"wall": snappedf(_wall_b, 0.01),
+		"ads_t": snappedf(ads_t, 0.01),   # literal-ok: display rounding
+		"sway_mm": snappedf(_sway_show.length() * _gn((GLData.table("gunfeel") as Dictionary).get("sway", {}), "pos_x") * 1000.0, 0.1),   # literal-ok: display rounding
+		"tilt_deg": snappedf(rad_to_deg(_strafe_show), 0.1),   # literal-ok: display rounding
+		"bob": snappedf(_bob_amt, 0.01),   # literal-ok: display rounding
+		"sprint": snappedf(_sprint_b, 0.01),   # literal-ok: display rounding
+		"kick_mm": snappedf((_vk_p_show - _jl_p).length() * 1000.0, 0.1),   # literal-ok: display rounding
+		"jump_land_mm": snappedf(_jl_p.length() * 1000.0, 0.1),   # literal-ok: display rounding
+		"kick_w": snappedf(kick_w(), 0.1),   # literal-ok: display rounding
+		"inertia_mm": snappedf(_inertia.length() * 1000.0, 0.1),   # literal-ok: display rounding
+		"wall": snappedf(_wall_b, 0.01),   # literal-ok: display rounding
 		"offhand": "grip" if top.is_empty() else String(top["source"]),
 		"one_handed": one_handed(),
 	}

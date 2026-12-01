@@ -251,7 +251,7 @@ func tick(w: WeaponInstance, delta: float, _held: bool, pressed: bool) -> void:
 	if not pressed and not (_press_buf > 0.0 and _cd <= 0.0):
 		return
 	if w.mag <= 0:
-		AudioDirector.play_2d("gun_dry", -4.0)
+		AudioDirector.play_2d("gun_dry", -4.0)   # literal-ok: the dry click's level, as before (unchanged line inside the buffer range)
 		holder.start_reload()
 		return
 	if _cd <= 0.0:

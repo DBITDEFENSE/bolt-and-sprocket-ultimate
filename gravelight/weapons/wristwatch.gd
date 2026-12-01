@@ -8,6 +8,8 @@ extends Node3D
 ## face). The strap wraps round Y; on the dial three o'clock points at the hand (-Y), twelve along +X.
 ## No class_name: the holder preloads it (a checkout that pulls this file needs no class-cache pass).
 
+const HOURS_ON_DIAL: float = 12.0
+
 var _hour_hand: Node3D
 var _minute_hand: Node3D
 var _round_label: Label3D
@@ -88,8 +90,8 @@ func build(cfg: Dictionary) -> void:
 func set_time(hours: float) -> void:
 	if _hour_hand == null:
 		return
-	var h: float = fposmod(hours, 12.0)
-	_hour_hand.rotation = Vector3(0, 0, -TAU * h / 12.0)
+	var h: float = fposmod(hours, HOURS_ON_DIAL)
+	_hour_hand.rotation = Vector3(0, 0, -TAU * h / HOURS_ON_DIAL)
 	_minute_hand.rotation = Vector3(0, 0, -TAU * fposmod(hours, 1.0))
 
 

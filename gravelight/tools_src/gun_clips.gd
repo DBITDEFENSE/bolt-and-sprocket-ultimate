@@ -65,6 +65,8 @@ var _caption: Label
 var _held: Dictionary = {}
 var _prop: Node3D = null
 var _stills: String = ""
+var _map_path: String = "res://gravelight/maps/test_range/test_range.tscn"
+var _start: Vector3 = START
 var _taken: Dictionary = {}
 
 
@@ -74,6 +76,9 @@ func _ready() -> void:
 			_tag = a.substr(6)
 		elif a.begins_with("--set="):
 			_set = a.substr(6)
+		elif a == "--gym":   # T-357's grey checker Gun Feel Gym (the open room)
+			_map_path = "res://gravelight/maps/test_gym/test_gym.tscn"
+			_start = Vector3(14.5, 0.05, 30.0)
 		elif a.begins_with("--stills="):
 			_stills = a.substr(9)
 			DirAccess.make_dir_recursive_absolute(_stills)
@@ -84,7 +89,7 @@ func _ready() -> void:
 	GLSettings.values["bots"] = 0
 	GLSettings.values["fov"] = 80.0
 	GameState.god_mode = true
-	_map = (load("res://gravelight/maps/test_range/test_range.tscn") as PackedScene).instantiate() as Node3D
+	_map = (load(_map_path) as PackedScene).instantiate() as Node3D
 	get_tree().root.add_child.call_deferred(_map)
 	var cl: CanvasLayer = CanvasLayer.new()
 	cl.layer = 100
@@ -145,7 +150,7 @@ func _begin(i: int) -> void:
 	var s: Array = _segs[i]
 	_t = 0.0
 	_shots = 0
-	_p.global_position = START
+	_p.global_position = _start
 	_p.velocity = Vector3.ZERO
 	_p.rotation.y = 0.0
 	_p.set("_pitch", deg_to_rad(-2.0))
@@ -183,7 +188,7 @@ func _begin(i: int) -> void:
 		mi2.mesh = bm2
 		b.add_child(mi2)
 		_map.add_child(b)
-		b.global_position = START + Vector3(0, 1.5, -1.3)
+		b.global_position = _start + Vector3(0, 1.5, -1.3)
 		_prop = b
 
 
