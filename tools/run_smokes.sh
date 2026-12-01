@@ -1,12 +1,18 @@
 #!/usr/bin/env sh
 # Runs every headless smoke scene, silently, one after another, and prints one RESULT line each.
-# Usage: tools/run_smokes.sh [log_dir] [scene_name_filter]   (SMOKE_PROJECT=<folder>: run them from that project folder)
+# Usage: tools/run_smokes.sh [log_dir] [scene_name_filter] [feel_preset]   (SMOKE_PROJECT=<folder>: run them from that project folder)
+# T-357: a third argument or FEEL=<name> runs every smoke on that feel preset (classic, heavy, a saved one) through the
+# `--feel=<name>` user argument; the first line printed says which preset. A smoke that asserts Classic numbers applies classic itself.
 # Exit code: the number of smokes that did not pass (0 = all passed).
 cd "$(dirname "$0")/.."
 . tools/env.sh   # GODOT / GODOT_W / BLENDER / PYTHON per OS (tools/local_paths.env overrides)
 LOGS="${1:-.smoke_logs}"
 PROJ="${SMOKE_PROJECT:-.}"   # T-283: another project folder (e.g. a junction copy with another project.godot)
 FILTER="${2:-}"
+FEEL="${3:-${FEEL:-}}"
+FEEL_ARGS=""
+if [ -n "$FEEL" ]; then FEEL_ARGS="-- --feel=$FEEL"; fi
+echo "run_smokes: feel preset ${FEEL:-(the shipped default)}"
 mkdir -p "$LOGS"
 fails=0
 for scene in gravelight/tools_src/smoke_*.tscn tools_src/smoke_*.tscn; do
@@ -18,7 +24,7 @@ for scene in gravelight/tools_src/smoke_*.tscn tools_src/smoke_*.tscn; do
 	# owner's PC), so the 1,200 s wall killed every run of it mid-egg (exit 124, no RESULT) since UPDATE 10: 3,900 s
 	wall=1200
 	case "$name" in smoke_letzte_fahrt) wall=3900 ;; esac
-	timeout "$wall" "$GODOT" --headless --audio-driver Dummy --path "$PROJ" "res://$scene" > "$LOGS/$name.log" 2>&1
+	timeout "$wall" "$GODOT" --headless --audio-driver Dummy --path "$PROJ" "res://$scene" $FEEL_ARGS > "$LOGS/$name.log" 2>&1
 	code=$?
 	secs=$(( $(date +%s) - start ))
 	errs=$(grep -c "SCRIPT ERROR" "$LOGS/$name.log")

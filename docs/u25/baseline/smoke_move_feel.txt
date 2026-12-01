@@ -1,0 +1,85 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[move-feel] walk / sprint speed (m/s, with the gun in hand)            = 4.50 / 6.80
+[move-feel] ticks to 95% walk speed                                    = 7
+[move-feel] walk: full speed in 0.05..0.2 s                                            ok
+[move-feel] walk stop: ticks / metres                                  = 11 / 0.35
+[move-feel] walk: stops within 0.23 s and 0.6 m (no ice)                               ok
+[move-feel] ticks to 95% sprint speed                                  = 7
+[move-feel] sprint stop: ticks / metres                                = 15 / 0.70
+[move-feel] sprint: stops within 0.9 m                                                 ok
+[move-feel] strafe reversal: ticks to 95% the other way                = 12
+[move-feel] strafe reversal within 0.33 s                                              ok
+[move-feel] diagonal speed / walk speed                                = 1.000
+[move-feel] diagonal movement is no faster than straight                               ok
+[move-feel] standing jump: apex m / air ticks                          = 0.67 / 38
+[move-feel] jump apex stays 0.5..0.8 m (ledges and mantles keep their reach)           ok
+[move-feel] a standing jump is back on the floor within 0.67 s                         ok
+[move-feel] sprint jump: metres / air ticks                            = 4.42 / 38
+[move-feel] air control: standing jump + forward, metres / top m/s     = 1.20 / 3.79
+[move-feel] air control reaches half walk speed from a standing jump                   ok
+[move-feel] and never more than walk speed (no air gain)                               ok
+[move-feel] chained sprint jumps: top speed / sprint speed             = 1.000
+[move-feel] chained jumps gain no speed                                                ok
+[move-feel] coyote: latest jump press after leaving a ledge (ticks)    = 5
+[move-feel] a jump pressed up to ~0.1 s after walking off a ledge still jumps          ok
+[move-feel] jump buffer: earliest press before landing that jumps (ticks) = 6
+[move-feel] a jump pressed up to ~0.12 s before landing jumps on landing               ok
+[move-feel] no second jump in mid-air                                                  ok
+[move-feel] flat reference: ticks to walk 4.5 m                        = 64
+[move-feel] kerb 0.05 m: climbed / ticks lost / eye m per tick / slowest m/s = true / 0 / 0.032 / 4.50
+[move-feel] walks up a 0.05 m kerb without a jump                                      ok
+[move-feel] a 0.05 m kerb costs under 0.1 s                                            ok
+[move-feel] and gives no head start                                                    ok
+[move-feel] the eye moves under 6 cm in any tick on a 0.05 m kerb (no camera jolt)     ok
+[move-feel] kerb 0.10 m: climbed / ticks lost / eye m per tick / slowest m/s = true / 1 / 0.039 / 4.50
+[move-feel] walks up a 0.10 m kerb without a jump                                      ok
+[move-feel] a 0.10 m kerb costs under 0.1 s                                            ok
+[move-feel] and gives no head start                                                    ok
+[move-feel] the eye moves under 6 cm in any tick on a 0.10 m kerb (no camera jolt)     ok
+[move-feel] kerb 0.15 m: climbed / ticks lost / eye m per tick / slowest m/s = true / 1 / 0.026 / 4.50
+[move-feel] walks up a 0.15 m kerb without a jump                                      ok
+[move-feel] a 0.15 m kerb costs under 0.1 s                                            ok
+[move-feel] and gives no head start                                                    ok
+[move-feel] the eye moves under 6 cm in any tick on a 0.15 m kerb (no camera jolt)     ok
+[move-feel] kerb 0.25 m: climbed / ticks lost / eye m per tick / slowest m/s = true / 1 / 0.042 / 4.50
+[move-feel] walks up a 0.25 m kerb without a jump                                      ok
+[move-feel] a 0.25 m kerb costs under 0.1 s                                            ok
+[move-feel] and gives no head start                                                    ok
+[move-feel] the eye moves under 6 cm in any tick on a 0.25 m kerb (no camera jolt)     ok
+[move-feel] kerb 0.35 m: climbed / ticks lost / eye m per tick / slowest m/s = true / 1 / 0.058 / 4.50
+[move-feel] walks up a 0.35 m kerb without a jump                                      ok
+[move-feel] a 0.35 m kerb costs under 0.1 s                                            ok
+[move-feel] and gives no head start                                                    ok
+[move-feel] the eye moves under 6 cm in any tick on a 0.35 m kerb (no camera jolt)     ok
+[move-feel] kerb 0.45 m: climbed / ticks lost / eye m per tick / slowest m/s = false / - / 0.001 / 0.00
+[move-feel] a 0.45 m kerb still needs a jump or a mantle                               ok
+[move-feel] step down 0.35 m: airborne ticks / eye m per tick          = 0 / 0.046
+[move-feel] a 0.35 m step down keeps the feet on the floor                             ok
+[move-feel] and the eye eases down (under 6 cm in any tick)                            ok
+[move-feel] stairs up (walk): climbed / m/s / slowest / eye m per tick / air ticks = true / 3.96 / 4.50 / 0.062 / 0
+[move-feel] walk up a 0.18 m x 0.30 m staircase                                        ok
+[move-feel] walk: keeps over 60% of its speed on the stairs                            ok
+[move-feel] walk: and gains none from the steps                                        ok
+[move-feel] walk: the eye moves under 12 cm in any tick on the stairs                  ok
+[move-feel] stairs up (sprint): climbed / m/s / slowest / eye m per tick / air ticks = true / 5.41 / 6.80 / 0.081 / 0
+[move-feel] sprint up a 0.18 m x 0.30 m staircase                                      ok
+[move-feel] sprint: keeps over 60% of its speed on the stairs                          ok
+[move-feel] sprint: and gains none from the steps                                      ok
+[move-feel] sprint: the eye moves under 12 cm in any tick on the stairs                ok
+[move-feel] stairs down (sprint): air ticks / eye m per tick           = 0 / 0.106
+[move-feel] sprinting down the stairs keeps the feet on them                           ok
+[move-feel] and the eye moves under 12 cm in any tick                                  ok
+[move-feel] wall at 45 deg: speed along it / walk speed                = 0.71
+[move-feel] slides along a wall met at 45 degrees (no sticking)                        ok
+[move-feel] a wall corner clipped by 10 cm: ticks for 8 m / slowest m/s / height after = 112 / 3.35 / 0.00
+[move-feel] a wall corner: past it within 0.2 s of the clear walk                      ok
+[move-feel] a low crate's corner clipped by 10 cm: ticks for 8 m / slowest m/s / height after = 113 / 4.50 / 0.00
+[move-feel] a low crate's corner: past it within 0.2 s of the clear walk               ok
+[move-feel] 0.9 m doorway, 0.2 m off centre: ticks for 8 m             = 112
+[move-feel] a doorway entered off centre lets you through within 0.2 s of the clear walk ok
+[move-feel] ramp up + crest (sprint): air ticks / slowest m/s / peak y = 0 / 6.80 / 3.00
+[move-feel] no launch off the crest of a ramp                                          ok
+[move-feel] ramp down (sprint): air ticks                              = 0
+[move-feel] sprinting down a ramp keeps the feet on it                                 ok
+[move-feel] RESULT PASS

@@ -350,6 +350,253 @@
     "_doc": "T-351 / T-358: the controller: stick response curves on foot, and the aim-assist slowdown that was a literal in Player._pad_look (kept on at its old value) with the hook for a stronger one (off)."
   },
   "panel": {
-    "_doc": "T-357: the tuning panel's own numbers (size, readout rate)."
+    "_doc": "T-357: the tuning panel (gravelight/ui/tuning_panel.gd). width_px / top_margin / bottom_margin / edge_margin_px: the panel's box at the design text size (it grows by the body text size over ui_scale_ref_px, at most ui_scale_max) (it grows with the UI text settings and never takes more than width_max_frac of the screen). readout_hz: how often the readouts redraw; frame_window_s: the span of the frame-time average and worst. The per-weapon tab builds its sliders from the held weapon row's own keys (ads_time, sway, the feel and recoil blocks, numbers and arrays element by element) plus the keys the gun resolves from its class; `ranges` gives a key's slider range by its last name in the path, `fallback` a range around the current value for a key without a rule (span = max(|v|, min_span) x span_mult each way, clamped at 0 for a value that is not negative, step = a power of ten near span / steps). `pos_keys` / `rot_keys`: array keys that are metres / degrees.",
+    "width_px": 440,
+    "width_max_frac": 0.5,
+    "top_margin": 56,
+    "bottom_margin": 24,
+    "readout_hz": 4.0,
+    "frame_window_s": 1.0,
+    "cursor_key": "F3",
+    "fallback": {
+      "span_mult": 1.0,
+      "min_span": 0.1,
+      "steps": 100.0
+    },
+    "pos_keys": [
+      "hip",
+      "sprint_pos",
+      "reload_pos"
+    ],
+    "rot_keys": [
+      "hip_rot",
+      "sprint_rot",
+      "reload_rot"
+    ],
+    "pos_range": {
+      "min": -0.6,
+      "max": 0.6,
+      "step": 0.002
+    },
+    "rot_range": {
+      "min": -90.0,
+      "max": 90.0,
+      "step": 0.5
+    },
+    "ranges": {
+      "ads_time": {
+        "min": 0.05,
+        "max": 0.8,
+        "step": 0.01
+      },
+      "sway": {
+        "min": 0.0,
+        "max": 1.5,
+        "step": 0.01
+      },
+      "eye_relief": {
+        "min": 0.1,
+        "max": 0.6,
+        "step": 0.005
+      },
+      "ads_zoom": {
+        "min": 0.4,
+        "max": 1.0,
+        "step": 0.01
+      },
+      "reload_tilt": {
+        "min": 0.0,
+        "max": 2.0,
+        "step": 0.05
+      },
+      "cam_pitch": {
+        "min": 0.0,
+        "max": 4.0,
+        "step": 0.05
+      },
+      "cam_yaw": {
+        "min": 0.0,
+        "max": 2.0,
+        "step": 0.02
+      },
+      "cam_keep": {
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01
+      },
+      "cam_recover": {
+        "min": 1.0,
+        "max": 40.0,
+        "step": 0.5
+      },
+      "ads_recoil": {
+        "min": 0.0,
+        "max": 1.5,
+        "step": 0.01
+      },
+      "vm_spring": {
+        "min": 4.0,
+        "max": 60.0,
+        "step": 0.5
+      },
+      "vm_damp": {
+        "min": 0.1,
+        "max": 1.5,
+        "step": 0.01
+      },
+      "vm_back": {
+        "min": 0.0,
+        "max": 0.12,
+        "step": 0.001
+      },
+      "vm_lift": {
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01
+      },
+      "vm_climb": {
+        "min": 0.0,
+        "max": 15.0,
+        "step": 0.1
+      },
+      "vm_roll": {
+        "min": 0.0,
+        "max": 10.0,
+        "step": 0.1
+      },
+      "ads_kick": {
+        "min": 0.0,
+        "max": 1.5,
+        "step": 0.01
+      },
+      "shake": {
+        "min": 0.0,
+        "max": 0.3,
+        "step": 0.005
+      },
+      "fov_punch": {
+        "min": 0.0,
+        "max": 3.0,
+        "step": 0.05
+      },
+      "flash_light": {
+        "min": 0.0,
+        "max": 10.0,
+        "step": 0.1
+      },
+      "flash_time": {
+        "min": 0.01,
+        "max": 0.2,
+        "step": 0.005
+      },
+      "smoke_k": {
+        "min": 0.0,
+        "max": 4.0,
+        "step": 0.05
+      },
+      "fire_db": {
+        "min": -12.0,
+        "max": 6.0,
+        "step": 0.5
+      },
+      "wall_rot": {
+        "min": 0.0,
+        "max": 2.0,
+        "step": 0.05
+      },
+      "sway_mult": {
+        "min": 0.0,
+        "max": 3.0,
+        "step": 0.05
+      },
+      "bob_mult": {
+        "min": 0.0,
+        "max": 3.0,
+        "step": 0.05
+      },
+      "v": {
+        "min": 0.0,
+        "max": 4.0,
+        "step": 0.01
+      },
+      "v_growth": {
+        "min": 0.0,
+        "max": 0.3,
+        "step": 0.005
+      },
+      "v_max_mult": {
+        "min": 1.0,
+        "max": 4.0,
+        "step": 0.05
+      },
+      "h": {
+        "min": 0.0,
+        "max": 1.5,
+        "step": 0.01
+      },
+      "h_swing": {
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01
+      },
+      "h_freq": {
+        "min": 0.1,
+        "max": 3.0,
+        "step": 0.05
+      },
+      "keep": {
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01
+      },
+      "recover": {
+        "min": 1.0,
+        "max": 30.0,
+        "step": 0.5
+      },
+      "recover_delay": {
+        "min": 0.0,
+        "max": 0.6,
+        "step": 0.01
+      },
+      "reset": {
+        "min": 0.05,
+        "max": 1.5,
+        "step": 0.01
+      },
+      "punch": {
+        "min": 0.0,
+        "max": 2.0,
+        "step": 0.01
+      },
+      "crouch_mult": {
+        "min": 0.2,
+        "max": 1.2,
+        "step": 0.01
+      },
+      "bloom": {
+        "min": 0.0,
+        "max": 4.0,
+        "step": 0.05
+      },
+      "bloom_max": {
+        "min": 0.0,
+        "max": 15.0,
+        "step": 0.1
+      },
+      "bloom_still": {
+        "min": 0.5,
+        "max": 30.0,
+        "step": 0.5
+      },
+      "bloom_move": {
+        "min": 0.5,
+        "max": 20.0,
+        "step": 0.5
+      }
+    },
+    "ui_scale_ref_px": 18.0,
+    "ui_scale_max": 1.6,
+    "edge_margin_px": 8.0
   }
 }

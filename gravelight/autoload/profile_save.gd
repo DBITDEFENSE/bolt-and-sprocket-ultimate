@@ -1331,13 +1331,21 @@ func _tracked() -> bool:
 	return not cur_match.is_empty() and bool(cur_match.get("active", false))
 
 
+## T-357: the tuning panel changed a value mid-match: from now on nothing this match does reaches the profile (as in
+## Easter Egg Mode; the match start sets the same flag when a saved preset or a hand-tuned value is already live).
+func mark_practice() -> void:
+	practice = true
+	if not cur_match.is_empty():
+		cur_match["active"] = false
+
+
 func _on_match_started(map_id: StringName) -> void:
 	if _tracked():
 		finish_match()
 	_ensure_shape()
 	last_summary = {}
 	var no_prog: Array = _prog.get("no_progress_maps", [])
-	practice = EggMode.on()
+	practice = EggMode.on() or GLFeel.deviates() or (Net.is_online() and bool(Net.lobby.get("cheats", false)))   # T-357: a saved feel preset, a hand-tuned value or a Cheats lobby is a practice match too
 	cur_match = {
 		"active": not no_prog.has(String(map_id)) and not practice,
 		"map": String(map_id), "character": String(GameState.character_id),

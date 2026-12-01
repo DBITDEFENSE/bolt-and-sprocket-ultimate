@@ -1,0 +1,579 @@
+run,scenario,seed,section,round,pid,name,key,value,detail
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,run,20261130_225446_kaltenbrunn_r3_s3,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,scenario,kaltenbrunn,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,seed,3,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,end,reached round 13,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,round_reached,13,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,minutes,24.665,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,bot_kills,568,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,bot_headshots,378,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,bot_downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,bot_downs_per_round,0.000,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,human_downs,6,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,revived,5,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,bled,1,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,pending,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,pending_failed,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,revive_rate,0.833,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,revive_fair_rate,0.833,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,revive_excused,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,revive_fair_failed,1,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,ttr_mean,5.277,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,revive_attempts,5,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,revive_attempts_ok,5,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,stuck_events,84,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,stuck_time,74.833,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,teleports,2,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,lost_time,1412.617,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,block_events,1,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,block_sustained,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,block_time,24.467,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,scrip_spent,70350,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,scrip_wasted,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,kar98k_late,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,empty_mag_events,41,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,empty_mag_time,39.117,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,pistol_time,8.350,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,commands,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,command_time_mean,0.000,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,power_round,4,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,dummy_laps,5,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,dummy_reversals,6,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,player_kit,baseline,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,dummy_power_round,4,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,dummy_perks_bought,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,dummy_scrip_end,13130,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,dummy_unstuck,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,earned_r3,2275,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,earned_r5,4375,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,earned_r8,9245,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,team_scrip_earned,120829,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,scrip_per_round,9294.500,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,p1_scrip_earned,13130,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,p1_scrip_per_round,1010.000,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,all_downs,6,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,all_downs_per_round,0.460,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,team_earned_by_round,{ 1: 2105; 2: 6528; 3: 11081; 4: 16256; 5: 23284; 6: 49189; 7: 58196; 8: 68805; 9: 79691; 10: 94003; 11: 114399; 12: 119879 },
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,bonus_by_kind,"{ ""round_pay"": 1880; ""untouched"": 230; ""no_down"": 175; ""tonic_bottle"": 0; ""salvage"": 375; ""marke"": 25; ""headshot_streak"": 150 }",
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,ee_mode,full,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,ee_tasks,30,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,ee_steps_by_bots,6,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,ee_inputs_by_bots,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,ee_egg_failures,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,ee_egg_failures_on_bot_steps,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,egg_main,map01_requiem,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,egg_complete,false,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,egg_minutes,24.700,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,egg_last_step,s6_bells,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,wall_s,514.900,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,frame_ms,5.790,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,speed,1.000,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,brain_ms_per_bot_frame,0.431,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,brain_ms_per_think,1.340,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,run,,,,loco_us_tick_body,"177/90,155/84,155/80",
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,1,Peg,bot,false,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,1,Peg,character,peg,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,1,Peg,kills,46,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,1,Peg,headshots,34,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,1,Peg,downs,6,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,1,Peg,revives_done,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,1,Peg,revive_attempts,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,1,Peg,bleed_outs,1,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,1,Peg,stuck_events,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,1,Peg,stuck_time,0.000,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,1,Peg,teleports,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,1,Peg,lost_time,0.000,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,1,Peg,block_events,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,1,Peg,block_sustained,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,1,Peg,block_time,0.000,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,1,Peg,empty_mag_events,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,1,Peg,empty_mag_time,0.000,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,1,Peg,pistol_time,0.000,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,1,Peg,scrip_spent,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,1,Peg,scrip_wasted,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,1,Peg,kar98k_late,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,1,Peg,commands,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,1,Peg,command_time,0.000,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,1,Peg,scrip_end,13130,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,bot,true,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,character,dutch,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,kills,205,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,headshots,116,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,revives_done,1,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,revive_attempts,1,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,bleed_outs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,stuck_events,35,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,stuck_time,33.283,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,teleports,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,lost_time,438.600,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,block_events,1,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,block_sustained,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,block_time,3.717,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,empty_mag_events,11,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,empty_mag_time,9.033,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,pistol_time,7.600,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,scrip_spent,25450,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,scrip_wasted,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,kar98k_late,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,spent:ammo_box,2750,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,spent:crucible,12500,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,spent:crate,5700,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,spent:perk,4500,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,commands,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,command_time,0.000,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,2,Dutch,scrip_end,7863,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,bot,true,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,character,deacon,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,kills,173,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,headshots,112,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,revives_done,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,revive_attempts,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,bleed_outs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,stuck_events,24,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,stuck_time,22.233,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,teleports,2,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,lost_time,616.100,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,block_events,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,block_sustained,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,block_time,17.017,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,empty_mag_events,13,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,empty_mag_time,11.350,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,pistol_time,0.400,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,scrip_spent,13750,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,scrip_wasted,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,kar98k_late,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,spent:door,4500,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,spent:pylon,4500,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,spent:ammo_box,500,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,spent:wall_gun,1800,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,spent:wall_gun:bar@r6,1800,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,spent:perk,1500,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,spent:crate,950,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,commands,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,command_time,0.000,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,3,Deacon,scrip_end,22444,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,bot,true,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,character,wren,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,kills,190,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,headshots,150,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,revives_done,4,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,revive_attempts,4,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,bleed_outs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,stuck_events,25,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,stuck_time,19.317,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,teleports,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,lost_time,357.917,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,block_events,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,block_sustained,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,block_time,3.733,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,empty_mag_events,17,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,empty_mag_time,18.733,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,pistol_time,0.350,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,scrip_spent,31150,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,scrip_wasted,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,kar98k_late,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,spent:door,2750,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,spent:wall_gun,1800,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,spent:wall_gun:bar@r6,1800,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,spent:ammo_box,500,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,spent:perk,4000,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,spent:crate,2850,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,spent:other,19250,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,commands,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,command_time,0.000,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,player,,4,Wren,scrip_end,9042,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,1,,,seconds,73.167,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,1,1,Peg,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,1,1,Peg,kills,1,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,1,2,Dutch,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,1,2,Dutch,kills,2,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,1,3,Deacon,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,1,3,Deacon,kills,6,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,1,4,Wren,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,1,4,Wren,kills,5,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,2,,,seconds,78.733,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,2,1,Peg,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,2,1,Peg,kills,2,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,2,2,Dutch,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,2,2,Dutch,kills,3,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,2,3,Deacon,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,2,3,Deacon,kills,7,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,2,4,Wren,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,2,4,Wren,kills,10,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,3,,,seconds,74.950,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,3,1,Peg,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,3,1,Peg,kills,3,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,3,2,Dutch,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,3,2,Dutch,kills,12,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,3,3,Deacon,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,3,3,Deacon,kills,3,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,3,4,Wren,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,3,4,Wren,kills,6,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,4,,,seconds,82.883,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,4,1,Peg,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,4,1,Peg,kills,6,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,4,2,Dutch,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,4,2,Dutch,kills,17,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,4,3,Deacon,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,4,3,Deacon,kills,5,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,4,4,Wren,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,4,4,Wren,kills,4,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,5,,,seconds,70.350,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,5,1,Peg,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,5,1,Peg,kills,5,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,5,2,Dutch,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,5,2,Dutch,kills,2,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,5,3,Deacon,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,5,3,Deacon,kills,12,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,5,4,Wren,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,5,4,Wren,kills,12,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,6,,,seconds,267.550,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,6,1,Peg,downs,1,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,6,1,Peg,kills,10,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,6,2,Dutch,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,6,2,Dutch,kills,46,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,6,3,Deacon,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,6,3,Deacon,kills,46,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,6,4,Wren,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,6,4,Wren,kills,54,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,7,,,seconds,220.767,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,7,1,Peg,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,7,1,Peg,kills,8,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,7,2,Dutch,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,7,2,Dutch,kills,12,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,7,3,Deacon,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,7,3,Deacon,kills,8,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,7,4,Wren,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,7,4,Wren,kills,8,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,8,,,seconds,131.683,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,8,1,Peg,downs,1,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,8,1,Peg,kills,3,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,8,2,Dutch,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,8,2,Dutch,kills,22,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,8,3,Deacon,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,8,3,Deacon,kills,17,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,8,4,Wren,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,8,4,Wren,kills,15,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,9,,,seconds,103.467,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,9,1,Peg,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,9,1,Peg,kills,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,9,2,Dutch,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,9,2,Dutch,kills,31,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,9,3,Deacon,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,9,3,Deacon,kills,12,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,9,4,Wren,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,9,4,Wren,kills,22,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,10,,,seconds,130.767,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,10,1,Peg,downs,1,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,10,1,Peg,kills,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,10,2,Dutch,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,10,2,Dutch,kills,21,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,10,3,Deacon,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,10,3,Deacon,kills,23,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,10,4,Wren,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,10,4,Wren,kills,22,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,11,,,seconds,200.783,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,11,1,Peg,downs,2,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,11,1,Peg,kills,6,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,11,2,Dutch,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,11,2,Dutch,kills,34,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,11,3,Deacon,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,11,3,Deacon,kills,25,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,11,4,Wren,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,11,4,Wren,kills,22,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,12,,,seconds,44.800,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,12,1,Peg,downs,1,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,12,1,Peg,kills,2,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,12,2,Dutch,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,12,2,Dutch,kills,3,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,12,3,Deacon,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,12,3,Deacon,kills,9,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,12,4,Wren,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,12,4,Wren,kills,10,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,13,,,seconds,0.000,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,13,1,Peg,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,13,1,Peg,kills,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,13,2,Dutch,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,13,2,Dutch,kills,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,13,3,Deacon,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,13,3,Deacon,kills,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,13,4,Wren,downs,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,round,13,4,Wren,kills,0,
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,0,1,Peg,scrip,500.000,t=0.0 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,0,2,Dutch,scrip,500.000,t=0.0 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,0,3,Deacon,scrip,500.000,t=0.0 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,0,4,Wren,scrip,500.000,t=0.0 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,1,1,Peg,scrip,500.000,t=11.6 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,1,2,Dutch,scrip,500.000,t=11.6 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,1,3,Deacon,scrip,500.000,t=11.6 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,1,4,Wren,scrip,500.000,t=11.6 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,1,4,Wren,stuck_stretch,1.517,t=40.5 (1.5 0.0 21.4)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,1,4,Wren,stuck,1.000,t=40.8 (1.5 0.0 21.4)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,1,3,Deacon,stuck_stretch,1.517,t=50.6 (17.4 0.0 30.1)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,1,4,Wren,stuck_stretch,1.517,t=50.8 (18.7 0.0 30.4)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,1,3,Deacon,stuck,1.000,t=51.0 (17.4 0.0 30.1)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,1,4,Wren,stuck,1.000,t=51.3 (18.7 0.0 30.5)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,1,2,Dutch,stuck,1.000,t=51.9 (18.6 0.0 29.9)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,1,4,Wren,stuck_stretch,1.517,t=53.4 (18.9 0.0 31.4)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,1,4,Wren,stuck,1.000,t=53.7 (18.9 0.0 31.5)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,1,3,Deacon,buy_door,1000.000,t=64.7 door_a_c
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,2,1,Peg,scrip,795.000,t=73.2 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,2,2,Dutch,scrip,875.000,t=73.2 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,2,3,Deacon,scrip,370.000,t=73.2 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,2,4,Wren,scrip,1065.000,t=73.2 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,2,4,Wren,buy_door,1250.000,t=102.6 door_barracks
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,2,2,Dutch,stuck,1.000,t=113.8 (-10.1 0.0 30.6)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,2,2,Dutch,stuck,1.000,t=128.2 (-10.4 0.0 30.4)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,2,4,Wren,stuck,1.000,t=148.4 (-10.2 0.0 30.8)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,3,1,Peg,scrip,1400.000,t=151.9 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,3,2,Dutch,scrip,1590.000,t=151.9 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,3,3,Deacon,scrip,1768.000,t=151.9 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,3,4,Wren,scrip,1520.000,t=151.9 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,3,4,Wren,stuck,1.000,t=160.2 (-10.4 0.0 30.8)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,3,2,Dutch,stuck,1.000,t=163.0 (-10.5 0.0 29.9)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,3,4,Wren,stuck,1.000,t=171.6 (-9.4 0.0 30.6)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,3,4,Wren,stuck,1.000,t=178.8 (-9.5 0.0 30.7)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,3,3,Deacon,buy_door,1500.000,t=201.7 door_stairs
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,3,2,Dutch,stuck,1.000,t=223.1 (-10.0 -8.0 47.2)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,4,1,Peg,scrip,2275.000,t=226.9 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,4,2,Dutch,scrip,3405.000,t=226.9 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,4,3,Deacon,scrip,1150.000,t=226.9 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,4,4,Wren,scrip,2645.000,t=226.9 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,4,4,Wren,buy_door,1500.000,t=238.7 door_gen
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,4,3,Deacon,stuck,1.000,t=241.5 (-8.0 0.0 32.6)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,4,0,,egg_step,1.000,t=241.8 map01_requiem/s0_power
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,4,3,Deacon,stuck,1.000,t=243.5 (-8.2 0.0 35.7)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,4,2,Dutch,stuck_stretch,1.517,t=243.9 (33.4 0.0 39.0)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,4,2,Dutch,stuck,1.000,t=243.9 (33.4 0.0 39.0)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,4,2,Dutch,stuck,1.000,t=244.8 (33.4 0.0 39.0)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,4,2,Dutch,stuck,1.000,t=245.3 (33.2 0.0 40.0)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,4,2,Dutch,stuck_stretch,1.517,t=249.8 (25.4 0.0 36.7)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,4,2,Dutch,stuck,1.000,t=249.8 (25.4 0.0 36.7)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,4,2,Dutch,empty_mag,1.000,"t=279.2 thompson, zombie 4.9 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,4,2,Dutch,empty_mag,1.000,"t=285.8 thompson, zombie 2.5 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,4,2,Dutch,empty_mag,1.000,"t=289.1 m1911, zombie 1.6 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,4,2,Dutch,empty_mag,1.000,"t=291.6 m1911, zombie 2.8 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,5,1,Peg,scrip,3540.000,t=309.7 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,5,2,Dutch,scrip,6120.000,t=309.7 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,5,3,Deacon,scrip,2776.000,t=309.7 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,5,4,Wren,scrip,2370.000,t=309.7 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,5,3,Deacon,stuck_stretch,1.517,t=316.7 (-6.4 0.0 30.8)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,5,3,Deacon,stuck,1.000,t=316.7 (-6.4 0.0 30.8)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,5,3,Deacon,buy_pylon,1500.000,t=323.3 pylon_a
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,1,Peg,scrip,4375.000,t=380.1 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,2,Dutch,scrip,7015.000,t=380.1 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,3,Deacon,scrip,3154.000,t=380.1 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,4,Wren,scrip,3990.000,t=380.1 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,3,Deacon,empty_mag,1.000,"t=395.1 thompson, zombie 2.8 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,4,Wren,buy_wall_gun,1800.000,t=396.6 bar
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,4,Wren,empty_mag,1.000,"t=415.5 bar, zombie 1.4 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,3,Deacon,empty_mag,1.000,"t=423.2 thompson, zombie 2.1 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,4,Wren,empty_mag,1.000,"t=423.2 thompson, zombie 2.9 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,4,Wren,empty_mag,1.000,"t=425.3 thompson, zombie 5.9 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,4,Wren,empty_mag,1.000,"t=440.4 thompson, zombie 1.3 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,3,Deacon,empty_mag,1.000,"t=440.7 thompson, zombie 1.7 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,3,Deacon,buy_ammo_box,250.000,t=478.5 thompson_box_ammo
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,3,Deacon,buy_door,2000.000,t=484.2 door_lab
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,3,Deacon,buy_pylon,1500.000,t=494.1 pylon_h
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,1,Peg,down,0.000,t=496.6 (-6.1 0.0 32.9)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,4,Wren,empty_mag,1.000,"t=519.7 thompson, zombie 6.0 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,2,Dutch,empty_mag,1.000,"t=521.0 thompson, zombie 3.0 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,3,Deacon,empty_mag,1.000,"t=521.6 thompson, zombie 3.7 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,1,Peg,bled_out,45.017,t=541.6 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,4,Wren,buy_ammo_box,250.000,t=549.7 thompson_box_ammo
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,2,Dutch,buy_ammo_box,250.000,t=550.1 thompson_box_ammo
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,3,Deacon,buy_pylon,1500.000,t=568.1 pylon_f
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,3,Deacon,empty_mag,1.000,"t=587.6 thompson, zombie 2.1 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,2,Dutch,empty_mag,1.000,"t=588.5 thompson, zombie 4.3 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,2,Dutch,empty_mag,1.000,"t=589.3 thompson, zombie 4.8 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,3,Deacon,empty_mag,1.000,"t=597.3 thompson, zombie 5.9 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,2,Dutch,empty_mag,1.000,"t=600.9 thompson, zombie 5.4 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,3,Deacon,empty_mag,1.000,"t=602.2 m1911, zombie 3.1 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,3,Deacon,empty_mag,1.000,"t=604.8 m1911, zombie 2.9 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,3,Deacon,empty_mag,1.000,"t=607.7 m1911, zombie 6.0 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,4,Wren,empty_mag,1.000,"t=608.0 bar, zombie 2.2 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,4,Wren,empty_mag,1.000,"t=609.0 thompson, zombie 2.3 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,3,Deacon,empty_mag,1.000,"t=610.7 m1911, zombie 2.4 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,2,Dutch,empty_mag,1.000,"t=610.8 thompson, zombie 6.0 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,4,Wren,empty_mag,1.000,"t=610.8 thompson, zombie 5.9 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,0,,egg_step,1.000,t=613.1 map01_requiem/s1_vault
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,3,Deacon,buy_wall_gun,1800.000,t=628.9 bar
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,2,Dutch,buy_crucible,5000.000,t=639.0 crucible
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,6,2,Dutch,buy_crucible,7500.000,t=644.6 crucible
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,1,Peg,scrip,6140.000,t=647.6 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,2,Dutch,scrip,855.000,t=647.6 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,3,Deacon,scrip,4624.000,t=647.6 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,4,Wren,scrip,10970.000,t=647.6 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,0,,egg_step,1.000,t=657.3 map01_song/s1_cylinders
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,4,Wren,stuck_stretch,1.517,t=659.7 (-12.0 -12.0 59.9)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,4,Wren,stuck,1.000,t=659.7 (-12.0 -12.0 59.9)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,4,Wren,stuck,1.000,t=660.6 (-12.0 -12.0 59.9)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,4,Wren,stuck,1.000,t=660.6 (-12.0 -12.0 59.9)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,4,Wren,stuck,1.000,t=661.0 snap
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,3,Deacon,empty_mag,1.000,"t=679.7 bar, zombie 0.9 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,4,Wren,empty_mag,1.000,"t=696.7 thompson, zombie 2.0 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,0,,egg_step,1.000,t=703.1 map01_requiem/s4_key
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,0,,egg_step,1.000,t=708.5 map01_requiem/s5_reliquary
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,3,Deacon,empty_mag,1.000,"t=710.4 thompson, zombie 3.2 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,3,Deacon,stuck,1.000,t=713.2 (1.6 -12.0 76.9)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,4,Wren,buy_perk,4000.000,t=721.6 packmule_porter
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,4,Wren,buy_crate,950.000,t=726.0 crate
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,4,Wren,buy_crate,950.000,t=731.0 crate
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,3,Deacon,stuck_stretch,1.517,t=842.4 (11.6 0.0 36.4)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,3,Deacon,stuck,1.000,t=842.4 (11.6 0.0 36.4)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,3,Deacon,stuck,1.000,t=843.3 (11.6 0.0 36.4)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,3,Deacon,stuck,1.000,t=843.5 (11.7 0.0 36.0)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,3,Deacon,buy_perk,1500.000,t=848.6 hawkeye_brandy
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,3,Deacon,buy_crate,950.000,t=850.5 crate
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,3,Deacon,stuck_stretch,1.517,t=856.8 (33.4 0.0 39.2)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,3,Deacon,stuck,1.000,t=856.8 (33.4 0.0 39.2)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,3,Deacon,stuck,1.000,t=857.7 (33.4 0.0 39.2)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,3,Deacon,stuck_stretch,1.517,t=860.7 (33.4 0.0 39.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,3,Deacon,stuck,1.000,t=860.8 (33.4 0.0 39.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,3,Deacon,stuck,1.000,t=861.1 (33.4 0.0 39.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,3,Deacon,stuck,1.000,t=861.7 (33.4 0.0 39.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,3,Deacon,stuck,1.000,t=863.1 (33.4 0.0 39.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,3,Deacon,stuck_stretch,1.517,t=866.2 (33.4 0.0 39.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,7,3,Deacon,stuck,1.000,t=866.2 (33.4 0.0 39.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,1,Peg,scrip,8175.000,t=868.4 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,2,Dutch,scrip,3045.000,t=868.4 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,3,Deacon,scrip,4490.000,t=868.4 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,4,Wren,scrip,7536.000,t=868.4 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,3,Deacon,teleport,1.000,t=869.1 (25.6 0.8 39.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,3,Deacon,stuck_stretch,1.517,t=871.1 (25.4 0.0 39.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,3,Deacon,stuck,1.000,t=871.1 (25.4 0.0 39.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,3,Deacon,stuck,1.000,t=872.0 (25.4 0.0 39.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,3,Deacon,stuck,1.000,t=872.1 (25.4 0.0 39.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,3,Deacon,stuck,1.000,t=874.1 (25.4 0.0 39.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,4,Wren,buy_other,1750.000,t=874.8 bar_mag_extended
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,3,Deacon,stuck_stretch,1.517,t=876.8 (25.4 0.0 39.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,3,Deacon,stuck,1.000,t=876.8 (25.4 0.0 39.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,3,Deacon,stuck,1.000,t=877.7 (25.4 0.0 39.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,3,Deacon,teleport,1.000,t=879.1 (17.5 0.7 39.6)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,3,Deacon,empty_mag,1.000,"t=886.1 bar, zombie 2.9 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,0,,egg_step,1.000,t=890.8 map01_requiem/s6_bells
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,4,Wren,buy_other,3500.000,t=905.1 ironhide_stout_t2
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,4,Wren,perk_tier,2.000,t=906.3 ironhide_stout
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,1,Peg,down,0.000,t=917.1 (11.6 0.0 37.7)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,4,Wren,revive_start,0.000,t=925.4 P1
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,4,Wren,revive,10.050,t=927.1 P1
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,2,Dutch,stuck_stretch,1.517,t=934.6 (11.6 -0.0 36.5)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,2,Dutch,stuck,1.000,t=934.6 (11.6 -0.0 36.5)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,2,Dutch,stuck,1.000,t=935.5 (11.6 -0.0 36.5)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,2,Dutch,stuck,1.000,t=935.7 (11.6 -0.0 36.5)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,2,Dutch,stuck_stretch,1.517,t=947.4 (25.3 0.0 39.4)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,2,Dutch,stuck,1.000,t=947.4 (25.3 0.0 39.4)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,2,Dutch,stuck,1.000,t=948.3 (25.3 0.0 39.4)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,4,Wren,empty_mag,1.000,"t=949.7 fg42, zombie 4.1 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,2,Dutch,buy_crate,950.000,t=953.0 crate
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,4,Wren,empty_mag,1.000,"t=954.8 fg42, zombie 2.3 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,2,Dutch,buy_crate,950.000,t=958.1 crate
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,2,Dutch,buy_crate,950.000,t=963.1 crate
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,4,Wren,buy_other,2500.000,t=970.6 second_wind_t2
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,8,4,Wren,perk_tier,2.000,t=971.8 second_wind
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,9,1,Peg,scrip,9245.000,t=1000.1 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,9,2,Dutch,scrip,3110.000,t=1000.1 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,9,3,Deacon,scrip,7772.000,t=1000.1 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,9,4,Wren,scrip,3128.000,t=1000.1 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,9,3,Deacon,stuck,1.000,t=1005.5 (0.5 0.0 25.0)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,9,2,Dutch,stuck,1.000,t=1006.7 (-6.7 0.0 30.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,9,4,Wren,empty_mag,1.000,"t=1019.7 fg42, zombie 2.7 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,9,2,Dutch,stuck_stretch,1.517,t=1097.9 (11.6 0.0 39.2)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,9,2,Dutch,stuck,1.000,t=1097.9 (11.6 0.0 39.2)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,9,2,Dutch,stuck,1.000,t=1098.6 (11.6 0.0 39.2)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,9,2,Dutch,stuck,1.000,t=1098.8 (11.6 0.0 39.2)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,10,1,Peg,scrip,9490.000,t=1103.5 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,10,2,Dutch,scrip,6785.000,t=1103.5 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,10,3,Deacon,scrip,10658.000,t=1103.5 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,10,4,Wren,scrip,7208.000,t=1103.5 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,10,4,Wren,buy_other,4000.000,t=1104.3 ledger_lager_t2
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,10,4,Wren,perk_tier,2.000,t=1105.5 ledger_lager
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,10,2,Dutch,buy_perk,3000.000,t=1111.5 ledger_lager
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,10,1,Peg,down,0.000,t=1122.8 (-6.1 0.0 29.0)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,10,2,Dutch,revive_start,0.000,t=1124.4 P1
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,10,2,Dutch,revive,3.317,t=1126.1 P1
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,10,2,Dutch,stuck,1.000,t=1156.6 (-6.6 0.0 30.8)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,10,4,Wren,stuck,1.000,t=1167.0 (-6.9 0.0 29.9)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,10,4,Wren,empty_mag,1.000,"t=1169.7 fg42, zombie 6.0 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,10,2,Dutch,buy_ammo_box,2500.000,t=1191.6 thompson_up_box_ammo
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,10,4,Wren,stuck,1.000,t=1202.1 (-6.4 0.0 30.4)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,10,3,Deacon,stuck,1.000,t=1209.3 (-7.5 0.0 28.2)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,10,3,Deacon,buy_ammo_box,250.000,t=1216.1 m1919_box_ammo
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,1,Peg,scrip,10390.000,t=1234.3 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,2,Dutch,scrip,5433.000,t=1234.3 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,3,Deacon,scrip,14794.000,t=1234.3 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,4,Wren,scrip,8086.000,t=1234.3 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,3,Deacon,stuck,1.000,t=1242.3 (-7.3 0.0 30.1)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,4,Wren,empty_mag,1.000,"t=1291.9 thompson, zombie 4.0 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,1,Peg,down,0.000,t=1292.1 (-1.2 0.0 35.6)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,4,Wren,empty_mag,1.000,"t=1292.7 thompson, zombie 6.0 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,4,Wren,revive_start,0.000,t=1293.4 P1
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,4,Wren,revive,2.583,t=1294.7 P1
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,2,Dutch,stuck_stretch,1.517,t=1308.1 (11.6 0.0 39.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,2,Dutch,stuck,1.000,t=1308.1 (11.6 0.0 39.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,2,Dutch,stuck,1.000,t=1308.6 (11.6 0.0 37.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,4,Wren,empty_mag,1.000,"t=1309.2 thompson, zombie 1.5 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,2,Dutch,stuck_stretch,1.517,t=1310.4 (11.6 0.0 36.4)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,2,Dutch,stuck,1.000,t=1310.5 (11.6 0.0 36.4)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,4,Wren,buy_ammo_box,250.000,t=1315.3 bar_box_ammo
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,2,Dutch,stuck_stretch,1.517,t=1315.8 (11.6 0.0 39.1)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,2,Dutch,stuck,1.000,t=1315.8 (11.6 0.0 39.1)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,2,Dutch,stuck,1.000,t=1316.7 (11.6 0.0 39.1)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,2,Dutch,stuck,1.000,t=1316.7 (11.6 0.0 39.1)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,2,Dutch,empty_mag,1.000,"t=1324.0 thompson_up, zombie 5.1 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,2,Dutch,empty_mag,1.000,"t=1324.7 thompson_up, zombie 6.0 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,2,Dutch,buy_crate,950.000,t=1328.7 crate
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,2,Dutch,buy_perk,1500.000,t=1335.0 hawkeye_brandy
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,1,Peg,down,0.000,t=1335.1 (11.4 0.0 37.7)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,4,Wren,revive_start,0.000,t=1336.3 P1
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,4,Wren,revive,2.467,t=1337.6 P1
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,4,Wren,stuck_stretch,1.517,t=1348.1 (11.6 0.0 36.6)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,4,Wren,stuck,1.000,t=1348.2 (11.6 0.0 36.6)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,2,Dutch,stuck_stretch,1.517,t=1348.7 (11.6 0.0 39.2)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,2,Dutch,stuck,1.000,t=1348.7 (11.6 0.0 39.2)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,4,Wren,stuck,1.000,t=1349.1 (11.6 0.0 36.6)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,4,Wren,stuck,1.000,t=1349.2 (11.4 0.0 36.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,2,Dutch,stuck,1.000,t=1349.3 (11.6 0.0 39.2)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,2,Dutch,stuck,1.000,t=1349.6 (11.6 0.0 39.2)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,4,Wren,buy_other,3000.000,t=1354.5 hawkeye_brandy_t2
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,4,Wren,perk_tier,2.000,t=1355.6 hawkeye_brandy
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,2,Dutch,buy_crate,950.000,t=1355.7 crate
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,4,Wren,buy_other,4500.000,t=1356.7 packmule_porter_t2
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,4,Wren,perk_tier,2.000,t=1357.8 packmule_porter
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,2,Dutch,stuck_stretch,1.517,t=1375.6 (11.6 0.0 39.2)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,2,Dutch,stuck,1.000,t=1375.6 (11.6 0.0 39.2)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,2,Dutch,stuck,1.000,t=1376.2 (11.6 0.0 39.2)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,2,Dutch,stuck,1.000,t=1376.5 (11.6 0.0 39.2)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,2,Dutch,buy_crate,950.000,t=1382.7 crate
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,4,Wren,stuck_stretch,1.517,t=1384.0 (27.7 0.0 39.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,4,Wren,stuck,1.000,t=1384.0 (27.7 0.0 39.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,4,Wren,stuck,1.000,t=1384.9 (27.7 0.0 39.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,4,Wren,stuck,1.000,t=1385.0 (27.5 0.0 39.5)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,4,Wren,stuck,1.000,t=1418.0 (-10.0 0.0 45.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,4,Wren,stuck,1.000,t=1420.0 (-10.1 0.0 45.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,11,4,Wren,stuck,1.000,t=1425.7 (-8.7 -0.0 42.4)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,12,1,Peg,scrip,12420.000,t=1435.1 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,12,2,Dutch,scrip,6909.000,t=1435.1 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,12,3,Deacon,scrip,20626.000,t=1435.1 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,12,4,Wren,scrip,7044.000,t=1435.1 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,12,1,Peg,down,0.000,t=1440.6 (-8.1 0.0 31.8)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,12,4,Wren,revive_start,0.000,t=1447.2 P1
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,12,4,Wren,revive,7.967,t=1448.6 P1
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,12,4,Wren,empty_mag,1.000,"t=1462.9 fg42, zombie 4.7 m"
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,12,2,Dutch,stuck_stretch,1.517,t=1467.4 (11.6 0.0 39.1)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,12,2,Dutch,stuck,1.000,t=1467.4 (11.6 0.0 39.1)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,12,2,Dutch,stuck,1.000,t=1468.3 (11.6 0.0 39.1)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,12,2,Dutch,stuck,1.000,t=1468.4 (11.6 0.0 39.1)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,12,2,Dutch,stuck,1.000,t=1470.4 (11.6 0.0 39.1)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,12,4,Wren,buy_crate,950.000,t=1471.4 crate
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,12,4,Wren,stuck_stretch,1.517,t=1476.1 (17.3 0.0 39.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,12,4,Wren,stuck,1.000,t=1476.1 (17.3 0.0 39.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,12,4,Wren,stuck,1.000,t=1477.0 (17.3 0.0 39.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,12,4,Wren,stuck,1.000,t=1477.1 (17.4 0.0 39.3)
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,13,1,Peg,scrip,13130.000,t=1479.9 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,13,2,Dutch,scrip,7863.000,t=1479.9 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,13,3,Deacon,scrip,22444.000,t=1479.9 
+20261130_225446_kaltenbrunn_r3_s3,kaltenbrunn,3,event,13,4,Wren,scrip,9042.000,t=1479.9 

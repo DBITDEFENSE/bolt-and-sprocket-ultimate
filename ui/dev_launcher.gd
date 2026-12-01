@@ -10,6 +10,7 @@ const GL_MAPS: Array = [
 	["CLAUDE ZOMBIES — Totenhafen (Map 2)", "res://gravelight/maps/map02_totenhafen/map02.tscn"],
 	["CLAUDE ZOMBIES — Map 4 Fernflug, Act I: Werk Thalbach", "res://gravelight/maps/map04_fernflug/map04a.tscn"],
 	["CLAUDE ZOMBIES — Test Range (dev)", "res://gravelight/maps/test_range/test_range.tscn"],
+	["CLAUDE ZOMBIES — Gun feel gym (checker map)", "res://gravelight/maps/test_gym/test_gym.tscn"],
 ]
 ## [label, scene, round, boss id] boss tests: a GRAVELIGHT map started at a late round, the boss summoned in
 ## front of the player a few seconds in (QuestManager.summon_boss, like the console's `boss`).
@@ -26,6 +27,8 @@ const BS_LEVELS: Array = [
 ]
 const CHARACTERS: Array = ["dutch", "peg", "deacon", "wren"]
 
+## T-357: this process started on the dev launcher scene: a dev run (GLFeel.dev_run opens the tuning panel).
+static var used: bool = false
 static var _pending_round: int = 0
 static var _pending_god: bool = false
 static var _pending_scrip: int = 0
@@ -86,6 +89,19 @@ const U12_BUTTONS: Array = [
 	["Map 0 — GRAVELIGHT ONE crash intro", "The new C-47 in flight (UPDATE 11 + 12): the dead walking west below, the violet column, the crash; then the inn's match start with 3 bots.", "crash", U11_MAP0],
 	["Map 0 — walk the wreck", "Map 0 with no zombies, no bots and god mode, starting in the field by the crashed C-47: walk round it, into the cabin and up to the cockpit.", "walk_wreck", U11_MAP0],
 ]
+## UPDATE 25 (T-357): [label, hint, mode]. Each opens the Gun Feel Gym (map id test_gym) through play_u25.tscn, which
+## puts the player where the mode says: "gym" at the spawn; "panel" with Heavy playing, Classic on F2 and the tuning
+## panel open; "shield" at the dummy bay next to the staggered dummy (a body shield can be tried); "dive" on a run-up
+## to the pit's ledge. smoke_launcher checks that the scene and the modes resolve.
+const GYM_SCENE: String = "res://gravelight/maps/test_gym/test_gym.tscn"
+const U25_PLAY_SCENE: String = "res://gravelight/tools_src/play_u25.tscn"
+const U25_MODES: Array = ["gym", "panel", "shield", "dive"]
+const U25_BUTTONS: Array = [
+	["Gun feel gym (checker map)", "The grey checker test map: corridor, open room, a ledge over a pit, kerbs and stairs, low walls to mantle, a wall-run wall, a 10 / 25 / 50 m firing lane, a pad for every footstep sound, every gun and perk, five resettable dummy zombies. F1 opens the tuning panel here.", "gym"],
+	["Tuning panel — Heavy vs Classic", "The gym with Heavy playing, Classic on the A/B key (hold F2) and the tuning panel open: move a slider and walk, turn and shoot to feel it. F1 closes the panel, F3 gives it the mouse back.", "panel"],
+	["Body shield test", "The gym at the dummy bay, a staggered dummy a step away: shove it (Alt) and grab it as a body shield. The dummies reset from the red board (hold use).", "shield"],
+	["Dive test", "The gym with a 16 m run-up to the ledge over the 7 m pit: sprint and dive (P, or sprint + hold crouch). The ramp leads back out; the red board resets the dummies.", "dive"],
+]
 ## the user args of the two windows of "Host a test lobby (local)": [host, guest]
 const HOST_ARGS: Array = ["--mock-online-serve=28500", "--open=online", "--auto-host"]
 const GUEST_ARGS: Array = ["--mock-online=28500", "--open=online", "--auto-join"]
@@ -99,6 +115,7 @@ var _status: Label
 
 
 func _ready() -> void:
+	used = true
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var bg: ColorRect = ColorRect.new()
@@ -223,6 +240,8 @@ func _ready() -> void:
 	_add_u11_buttons(col)
 	col.add_child(_header("Update 12 — THE LOOK (the archive reels; %s)" % CinemaArchive.summary()))
 	_add_u12_buttons(col)
+	col.add_child(_header("Update 25 — HEAVY HANDS (the gun feel gym, the live tuning panel, shove, body shield, dive)"))
+	_add_u25_buttons(col)
 	col.add_child(_header("Muster (your sidearm and Field Habits; saved per survivor, used by every match)"))
 	col.add_child(MenuKit.button("Muster — pick the sidearm and Field Habits for the survivor above", func() -> void: add_child(MenuMuster.new(CHARACTERS[_char.selected])), 22, "ui_confirm"))
 	col.add_child(_header("Bot mode (an AI plays your survivor; F6 or any input takes over)"))
@@ -302,6 +321,19 @@ func _press_u11(b: Array) -> void:
 			_start_gl(target, 2, "", 3)
 		"review":
 			_open_voice_review()
+
+
+## UPDATE 25 (T-357): the four gym buttons, from U25_BUTTONS (in this process, through play_u25.tscn).
+func _add_u25_buttons(col: Control) -> void:
+	for b: Array in U25_BUTTONS:
+		var btn: Button = _hinted(col, str(b[0]), str(b[1]), func() -> void: _press_u25(str(b[2])))
+		btn.disabled = not ResourceLoader.exists(GYM_SCENE) or not ResourceLoader.exists(U25_PLAY_SCENE)
+
+
+func _press_u25(mode: String) -> void:
+	Engine.set_meta(&"u25_play", mode)
+	used = true
+	_start_tool_scene(U25_PLAY_SCENE)
 
 
 ## UPDATE 12 FINISH: the buttons from U12_BUTTONS ("cut" plays on the theatre like the U11 ones).

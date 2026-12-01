@@ -177,7 +177,27 @@ func _gameplay() -> void:
 	content.add_child(MenuKit.switch_row("Squad intro at the match start", bool(v.get("squad_intro", true)), _setter("squad_intro")))
 	content.add_child(MenuKit.help("The feed is a few small lines with each player's card at the screen's corner opposite the minimap; off hides it. The intro shows your squad's cards for a few seconds as the match begins (any key skips it) and never delays the first round."))
 	content.add_child(MenuKit.help("Looking for the M1911's finish and its fitted attachment? They moved to Loadout (main menu), where you can see them on the pistol."))
+	_feel_rows(v)
 	_minimap_rows()
+
+
+## UPDATE 25 (T-357): the feel preset (how heavy the gun and the body play) and the Developer switch for the tuning panel.
+func _feel_rows(v: Dictionary) -> void:
+	content.add_child(MenuKit.section("Feel"))
+	var names: PackedStringArray = [""]
+	var labels: PackedStringArray = ["Default (%s)" % GLFeel.preset_label(GLFeel.default_preset())]
+	for n: String in GLFeel.presets():
+		names.append(n)
+		labels.append(GLFeel.preset_label(n) + ("  (saved)" if GLFeel.is_user_preset(n) else ""))
+	var cur: int = maxi(0, names.find(str(v.get("feel_preset", ""))))
+	content.add_child(MenuKit.row("Feel preset", MenuKit.options(labels, cur, func(i: int) -> void:
+		GLSettings.set_value("feel_preset", names[i])
+		if not Net.is_online():
+			GLFeel.apply_preset(names[i] if names[i] != "" else GLFeel.default_preset()))))
+	content.add_child(MenuKit.help("Heavy: the gun has weight when you turn and strafe; stopping, aiming and shooting stay instant. Classic: the game as it played before. Applies at once; online, the host's preset is the match's. A preset you saved from the tuning panel makes a match a practice match (no progress)."))
+	content.add_child(MenuKit.section("Developer"))
+	content.add_child(MenuKit.switch_row("Tuning panel (F1 in a match)", bool(v.get("tuning_panel", false)), _setter("tuning_panel")))
+	content.add_child(MenuKit.help("Live sliders for the movement, camera and gun numbers, A/B between two presets (hold F2), and your own saved presets. A match where you change a value is a practice match: no progress. Never online, except in a private lobby whose host switched Cheats on."))
 
 
 ## The starting pistol's cosmetic finish and Loadout Pick (UPDATE_04 section 6, M1911Kit): unlocked by lifetime

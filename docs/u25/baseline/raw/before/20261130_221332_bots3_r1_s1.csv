@@ -1,0 +1,490 @@
+run,scenario,seed,section,round,pid,name,key,value,detail
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,run,20261130_221332_bots3_r1_s1,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,scenario,bots3,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,seed,1,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,end,reached round 13,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,round_reached,13,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,minutes,17.306,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,bot_kills,455,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,bot_headshots,231,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,bot_downs,1,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,bot_downs_per_round,0.077,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,human_downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,revived,1,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,bled,0,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,pending,0,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,pending_failed,0,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,revive_rate,1.000,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,revive_fair_rate,1.000,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,revive_excused,0,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,revive_fair_failed,0,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,ttr_mean,6.467,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,revive_attempts,1,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,revive_attempts_ok,1,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,stuck_events,1,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,stuck_time,1.067,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,teleports,0,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,lost_time,0.000,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,block_events,0,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,block_sustained,0,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,block_time,0.000,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,scrip_spent,84125,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,scrip_wasted,1800,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,kar98k_late,0,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,empty_mag_events,19,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,empty_mag_time,9.400,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,pistol_time,6.117,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,commands,0,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,command_time_mean,0.000,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,power_round,3,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,earned_r3,500,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,earned_r5,500,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,earned_r8,740,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,team_scrip_earned,101867,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,scrip_per_round,7835.900,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,p1_scrip_earned,5780,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,p1_scrip_per_round,444.600,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,all_downs,1,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,all_downs_per_round,0.080,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,team_earned_by_round,{ 1: 1755; 2: 4695; 3: 9095; 4: 15281; 5: 23163; 6: 27261; 7: 40247; 8: 50645; 9: 62093; 10: 81647; 11: 88913; 12: 101723 },
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,bonus_by_kind,"{ ""citation"": 0 }",
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,ee_mode,full,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,ee_tasks,3,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,ee_steps_by_bots,2,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,ee_inputs_by_bots,3,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,ee_egg_failures,0,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,ee_egg_failures_on_bot_steps,0,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,ee_notes,3,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,ee_tune_locks,3,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,ee_handoff_s,-1.000,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,ee_complete,true,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,egg_main,map00_radio,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,egg_complete,true,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,egg_minutes,17.300,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,egg_last_step,s2_tune,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,wall_s,400.200,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,frame_ms,6.380,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,speed,1.000,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,brain_ms_per_bot_frame,0.521,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,brain_ms_per_think,1.293,
+20261130_221332_bots3_r1_s1,bots3,1,run,,,,loco_us_tick_body,"200/126,203/127,197/124",
+20261130_221332_bots3_r1_s1,bots3,1,player,,1,Peg,bot,false,
+20261130_221332_bots3_r1_s1,bots3,1,player,,1,Peg,character,peg,
+20261130_221332_bots3_r1_s1,bots3,1,player,,1,Peg,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,1,Peg,headshots,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,1,Peg,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,1,Peg,revives_done,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,1,Peg,revive_attempts,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,1,Peg,bleed_outs,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,1,Peg,stuck_events,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,1,Peg,stuck_time,0.000,
+20261130_221332_bots3_r1_s1,bots3,1,player,,1,Peg,teleports,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,1,Peg,lost_time,0.000,
+20261130_221332_bots3_r1_s1,bots3,1,player,,1,Peg,block_events,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,1,Peg,block_sustained,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,1,Peg,block_time,0.000,
+20261130_221332_bots3_r1_s1,bots3,1,player,,1,Peg,empty_mag_events,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,1,Peg,empty_mag_time,0.000,
+20261130_221332_bots3_r1_s1,bots3,1,player,,1,Peg,pistol_time,0.000,
+20261130_221332_bots3_r1_s1,bots3,1,player,,1,Peg,scrip_spent,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,1,Peg,scrip_wasted,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,1,Peg,kar98k_late,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,1,Peg,commands,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,1,Peg,command_time,0.000,
+20261130_221332_bots3_r1_s1,bots3,1,player,,1,Peg,scrip_end,5780,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,bot,true,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,character,dutch,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,kills,138,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,headshots,79,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,downs,1,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,revives_done,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,revive_attempts,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,bleed_outs,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,stuck_events,1,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,stuck_time,0.000,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,teleports,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,lost_time,0.000,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,block_events,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,block_sustained,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,block_time,0.000,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,empty_mag_events,14,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,empty_mag_time,8.200,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,pistol_time,6.083,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,scrip_spent,25850,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,scrip_wasted,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,kar98k_late,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,spent:door,2750,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,spent:other,16800,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,spent:wall_gun,1800,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,spent:wall_gun:bar@r5,1800,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,spent:crate,3800,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,spent:ammo_box,250,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,spent:ammo,450,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,commands,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,command_time,0.000,
+20261130_221332_bots3_r1_s1,bots3,1,player,,2,Dutch,scrip_end,5843,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,bot,true,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,character,deacon,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,kills,208,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,headshots,65,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,revives_done,1,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,revive_attempts,1,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,bleed_outs,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,stuck_events,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,stuck_time,0.000,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,teleports,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,lost_time,0.000,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,block_events,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,block_sustained,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,block_time,0.000,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,empty_mag_events,1,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,empty_mag_time,0.167,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,pistol_time,0.017,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,scrip_spent,33250,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,scrip_wasted,1800,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,kar98k_late,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,spent:door,2750,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,spent:ammo_box,250,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,spent:wall_gun,1800,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,spent:wall_gun:bar@r5,1800,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,spent:crate,950,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,spent:crucible,27500,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,commands,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,command_time,0.000,
+20261130_221332_bots3_r1_s1,bots3,1,player,,3,Deacon,scrip_end,1372,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,bot,true,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,character,wren,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,kills,109,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,headshots,87,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,revives_done,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,revive_attempts,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,bleed_outs,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,stuck_events,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,stuck_time,1.067,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,teleports,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,lost_time,0.000,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,block_events,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,block_sustained,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,block_time,0.000,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,empty_mag_events,4,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,empty_mag_time,1.033,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,pistol_time,0.017,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,scrip_spent,25025,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,scrip_wasted,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,kar98k_late,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,spent:door,750,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,spent:wall_gun,1800,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,spent:wall_gun:bar@r5,1800,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,spent:crate,2850,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,spent:other,7000,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,spent:crucible,12500,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,spent:ammo_box,125,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,commands,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,command_time,0.000,
+20261130_221332_bots3_r1_s1,bots3,1,player,,4,Wren,scrip_end,6617,
+20261130_221332_bots3_r1_s1,bots3,1,player,,9,Jakub,bot,false,
+20261130_221332_bots3_r1_s1,bots3,1,player,,9,Jakub,character,jakub,
+20261130_221332_bots3_r1_s1,bots3,1,player,,9,Jakub,kills,1,
+20261130_221332_bots3_r1_s1,bots3,1,player,,9,Jakub,headshots,1,
+20261130_221332_bots3_r1_s1,bots3,1,player,,9,Jakub,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,9,Jakub,revives_done,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,9,Jakub,revive_attempts,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,9,Jakub,bleed_outs,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,9,Jakub,stuck_events,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,9,Jakub,stuck_time,0.000,
+20261130_221332_bots3_r1_s1,bots3,1,player,,9,Jakub,teleports,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,9,Jakub,lost_time,0.000,
+20261130_221332_bots3_r1_s1,bots3,1,player,,9,Jakub,block_events,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,9,Jakub,block_sustained,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,9,Jakub,block_time,0.000,
+20261130_221332_bots3_r1_s1,bots3,1,player,,9,Jakub,empty_mag_events,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,9,Jakub,empty_mag_time,0.000,
+20261130_221332_bots3_r1_s1,bots3,1,player,,9,Jakub,pistol_time,0.000,
+20261130_221332_bots3_r1_s1,bots3,1,player,,9,Jakub,scrip_spent,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,9,Jakub,scrip_wasted,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,9,Jakub,kar98k_late,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,9,Jakub,commands,0,
+20261130_221332_bots3_r1_s1,bots3,1,player,,9,Jakub,command_time,0.000,
+20261130_221332_bots3_r1_s1,bots3,1,player,,9,Jakub,scrip_end,130,
+20261130_221332_bots3_r1_s1,bots3,1,round,1,,,seconds,58.850,
+20261130_221332_bots3_r1_s1,bots3,1,round,1,1,Peg,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,1,1,Peg,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,1,2,Dutch,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,1,2,Dutch,kills,5,
+20261130_221332_bots3_r1_s1,bots3,1,round,1,3,Deacon,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,1,3,Deacon,kills,7,
+20261130_221332_bots3_r1_s1,bots3,1,round,1,4,Wren,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,1,4,Wren,kills,2,
+20261130_221332_bots3_r1_s1,bots3,1,round,1,9,Jakub,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,1,9,Jakub,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,2,,,seconds,99.517,
+20261130_221332_bots3_r1_s1,bots3,1,round,2,1,Peg,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,2,1,Peg,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,2,2,Dutch,downs,1,
+20261130_221332_bots3_r1_s1,bots3,1,round,2,2,Dutch,kills,11,
+20261130_221332_bots3_r1_s1,bots3,1,round,2,3,Deacon,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,2,3,Deacon,kills,7,
+20261130_221332_bots3_r1_s1,bots3,1,round,2,4,Wren,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,2,4,Wren,kills,4,
+20261130_221332_bots3_r1_s1,bots3,1,round,2,9,Jakub,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,2,9,Jakub,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,3,,,seconds,102.267,
+20261130_221332_bots3_r1_s1,bots3,1,round,3,1,Peg,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,3,1,Peg,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,3,2,Dutch,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,3,2,Dutch,kills,15,
+20261130_221332_bots3_r1_s1,bots3,1,round,3,3,Deacon,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,3,3,Deacon,kills,10,
+20261130_221332_bots3_r1_s1,bots3,1,round,3,4,Wren,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,3,4,Wren,kills,2,
+20261130_221332_bots3_r1_s1,bots3,1,round,3,9,Jakub,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,3,9,Jakub,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,4,,,seconds,85.383,
+20261130_221332_bots3_r1_s1,bots3,1,round,4,1,Peg,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,4,1,Peg,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,4,2,Dutch,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,4,2,Dutch,kills,12,
+20261130_221332_bots3_r1_s1,bots3,1,round,4,3,Deacon,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,4,3,Deacon,kills,7,
+20261130_221332_bots3_r1_s1,bots3,1,round,4,4,Wren,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,4,4,Wren,kills,11,
+20261130_221332_bots3_r1_s1,bots3,1,round,4,9,Jakub,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,4,9,Jakub,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,5,,,seconds,87.950,
+20261130_221332_bots3_r1_s1,bots3,1,round,5,1,Peg,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,5,1,Peg,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,5,2,Dutch,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,5,2,Dutch,kills,9,
+20261130_221332_bots3_r1_s1,bots3,1,round,5,3,Deacon,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,5,3,Deacon,kills,15,
+20261130_221332_bots3_r1_s1,bots3,1,round,5,4,Wren,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,5,4,Wren,kills,12,
+20261130_221332_bots3_r1_s1,bots3,1,round,5,9,Jakub,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,5,9,Jakub,kills,1,
+20261130_221332_bots3_r1_s1,bots3,1,round,6,,,seconds,38.267,
+20261130_221332_bots3_r1_s1,bots3,1,round,6,1,Peg,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,6,1,Peg,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,6,2,Dutch,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,6,2,Dutch,kills,5,
+20261130_221332_bots3_r1_s1,bots3,1,round,6,3,Deacon,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,6,3,Deacon,kills,12,
+20261130_221332_bots3_r1_s1,bots3,1,round,6,4,Wren,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,6,4,Wren,kills,4,
+20261130_221332_bots3_r1_s1,bots3,1,round,6,9,Jakub,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,6,9,Jakub,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,7,,,seconds,130.683,
+20261130_221332_bots3_r1_s1,bots3,1,round,7,1,Peg,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,7,1,Peg,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,7,2,Dutch,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,7,2,Dutch,kills,16,
+20261130_221332_bots3_r1_s1,bots3,1,round,7,3,Deacon,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,7,3,Deacon,kills,16,
+20261130_221332_bots3_r1_s1,bots3,1,round,7,4,Wren,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,7,4,Wren,kills,18,
+20261130_221332_bots3_r1_s1,bots3,1,round,7,9,Jakub,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,7,9,Jakub,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,8,,,seconds,99.117,
+20261130_221332_bots3_r1_s1,bots3,1,round,8,1,Peg,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,8,1,Peg,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,8,2,Dutch,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,8,2,Dutch,kills,23,
+20261130_221332_bots3_r1_s1,bots3,1,round,8,3,Deacon,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,8,3,Deacon,kills,19,
+20261130_221332_bots3_r1_s1,bots3,1,round,8,4,Wren,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,8,4,Wren,kills,13,
+20261130_221332_bots3_r1_s1,bots3,1,round,8,9,Jakub,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,8,9,Jakub,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,9,,,seconds,113.750,
+20261130_221332_bots3_r1_s1,bots3,1,round,9,1,Peg,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,9,1,Peg,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,9,2,Dutch,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,9,2,Dutch,kills,14,
+20261130_221332_bots3_r1_s1,bots3,1,round,9,3,Deacon,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,9,3,Deacon,kills,36,
+20261130_221332_bots3_r1_s1,bots3,1,round,9,4,Wren,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,9,4,Wren,kills,15,
+20261130_221332_bots3_r1_s1,bots3,1,round,9,9,Jakub,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,9,9,Jakub,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,10,,,seconds,46.800,
+20261130_221332_bots3_r1_s1,bots3,1,round,10,1,Peg,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,10,1,Peg,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,10,2,Dutch,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,10,2,Dutch,kills,3,
+20261130_221332_bots3_r1_s1,bots3,1,round,10,3,Deacon,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,10,3,Deacon,kills,14,
+20261130_221332_bots3_r1_s1,bots3,1,round,10,4,Wren,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,10,4,Wren,kills,4,
+20261130_221332_bots3_r1_s1,bots3,1,round,10,9,Jakub,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,10,9,Jakub,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,11,,,seconds,41.583,
+20261130_221332_bots3_r1_s1,bots3,1,round,11,1,Peg,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,11,1,Peg,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,11,2,Dutch,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,11,2,Dutch,kills,12,
+20261130_221332_bots3_r1_s1,bots3,1,round,11,3,Deacon,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,11,3,Deacon,kills,7,
+20261130_221332_bots3_r1_s1,bots3,1,round,11,4,Wren,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,11,4,Wren,kills,4,
+20261130_221332_bots3_r1_s1,bots3,1,round,11,9,Jakub,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,11,9,Jakub,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,12,,,seconds,134.167,
+20261130_221332_bots3_r1_s1,bots3,1,round,12,1,Peg,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,12,1,Peg,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,12,2,Dutch,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,12,2,Dutch,kills,13,
+20261130_221332_bots3_r1_s1,bots3,1,round,12,3,Deacon,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,12,3,Deacon,kills,58,
+20261130_221332_bots3_r1_s1,bots3,1,round,12,4,Wren,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,12,4,Wren,kills,20,
+20261130_221332_bots3_r1_s1,bots3,1,round,12,9,Jakub,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,12,9,Jakub,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,13,,,seconds,0.000,
+20261130_221332_bots3_r1_s1,bots3,1,round,13,1,Peg,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,13,1,Peg,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,13,2,Dutch,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,13,2,Dutch,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,13,3,Deacon,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,13,3,Deacon,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,13,4,Wren,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,13,4,Wren,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,13,9,Jakub,downs,0,
+20261130_221332_bots3_r1_s1,bots3,1,round,13,9,Jakub,kills,0,
+20261130_221332_bots3_r1_s1,bots3,1,event,0,1,Peg,scrip,500.000,t=0.0 
+20261130_221332_bots3_r1_s1,bots3,1,event,0,2,Dutch,scrip,500.000,t=0.0 
+20261130_221332_bots3_r1_s1,bots3,1,event,0,3,Deacon,scrip,500.000,t=0.0 
+20261130_221332_bots3_r1_s1,bots3,1,event,0,4,Wren,scrip,500.000,t=0.0 
+20261130_221332_bots3_r1_s1,bots3,1,event,1,1,Peg,scrip,500.000,t=11.1 
+20261130_221332_bots3_r1_s1,bots3,1,event,1,2,Dutch,scrip,500.000,t=11.1 
+20261130_221332_bots3_r1_s1,bots3,1,event,1,3,Deacon,scrip,500.000,t=11.1 
+20261130_221332_bots3_r1_s1,bots3,1,event,1,4,Wren,scrip,500.000,t=11.1 
+20261130_221332_bots3_r1_s1,bots3,1,event,1,3,Deacon,buy_door,1000.000,t=47.4 door_stable
+20261130_221332_bots3_r1_s1,bots3,1,event,1,4,Wren,buy_door,750.000,t=48.7 door_upstairs
+20261130_221332_bots3_r1_s1,bots3,1,event,1,0,,egg_step,1.000,t=54.1 map00_radio/s1_notes
+20261130_221332_bots3_r1_s1,bots3,1,event,2,1,Peg,scrip,500.000,t=58.8 
+20261130_221332_bots3_r1_s1,bots3,1,event,2,2,Dutch,scrip,1205.000,t=58.8 
+20261130_221332_bots3_r1_s1,bots3,1,event,2,3,Deacon,scrip,305.000,t=58.8 
+20261130_221332_bots3_r1_s1,bots3,1,event,2,4,Wren,scrip,115.000,t=58.8 
+20261130_221332_bots3_r1_s1,bots3,1,event,2,2,Dutch,buy_door,1500.000,t=88.3 door_cellar
+20261130_221332_bots3_r1_s1,bots3,1,event,2,3,Deacon,buy_door,750.000,t=122.3 door_lager
+20261130_221332_bots3_r1_s1,bots3,1,event,2,2,Dutch,down,0.000,t=131.8 (3.1 0.0 5.4)
+20261130_221332_bots3_r1_s1,bots3,1,event,2,3,Deacon,revive_start,0.000,t=136.6 P2
+20261130_221332_bots3_r1_s1,bots3,1,event,2,3,Deacon,revive,6.467,t=138.3 P2
+20261130_221332_bots3_r1_s1,bots3,1,event,3,1,Peg,scrip,500.000,t=158.4 
+20261130_221332_bots3_r1_s1,bots3,1,event,3,2,Dutch,scrip,655.000,t=158.4 
+20261130_221332_bots3_r1_s1,bots3,1,event,3,3,Deacon,scrip,840.000,t=158.4 
+20261130_221332_bots3_r1_s1,bots3,1,event,3,4,Wren,scrip,780.000,t=158.4 
+20261130_221332_bots3_r1_s1,bots3,1,event,3,0,,egg_step,1.000,t=189.3 map00_radio/s2_tune
+20261130_221332_bots3_r1_s1,bots3,1,event,3,2,Dutch,empty_mag,1.000,"t=190.5 thompson, zombie 4.7 m"
+20261130_221332_bots3_r1_s1,bots3,1,event,3,2,Dutch,empty_mag,1.000,"t=195.7 thompson, zombie 6.0 m"
+20261130_221332_bots3_r1_s1,bots3,1,event,3,3,Deacon,buy_door,1000.000,t=212.2 door_dynamo
+20261130_221332_bots3_r1_s1,bots3,1,event,3,2,Dutch,buy_door,1250.000,t=253.3 door_old_cellar
+20261130_221332_bots3_r1_s1,bots3,1,event,4,1,Peg,scrip,500.000,t=260.6 
+20261130_221332_bots3_r1_s1,bots3,1,event,4,2,Dutch,scrip,1601.000,t=260.6 
+20261130_221332_bots3_r1_s1,bots3,1,event,4,3,Deacon,scrip,1500.000,t=260.6 
+20261130_221332_bots3_r1_s1,bots3,1,event,4,4,Wren,scrip,1388.000,t=260.6 
+20261130_221332_bots3_r1_s1,bots3,1,event,4,3,Deacon,buy_ammo_box,250.000,t=286.7 thompson_box_ammo
+20261130_221332_bots3_r1_s1,bots3,1,event,4,2,Dutch,perk_tier,2.000,t=333.1 blastproof_bock
+20261130_221332_bots3_r1_s1,bots3,1,event,4,3,Deacon,perk_tier,2.000,t=333.1 trigger_tonic
+20261130_221332_bots3_r1_s1,bots3,1,event,4,4,Wren,perk_tier,2.000,t=333.1 skyhook_sekt
+20261130_221332_bots3_r1_s1,bots3,1,event,5,1,Peg,scrip,500.000,t=346.0 
+20261130_221332_bots3_r1_s1,bots3,1,event,5,2,Dutch,scrip,3419.000,t=346.0 
+20261130_221332_bots3_r1_s1,bots3,1,event,5,3,Deacon,scrip,3440.000,t=346.0 
+20261130_221332_bots3_r1_s1,bots3,1,event,5,4,Wren,scrip,3710.000,t=346.0 
+20261130_221332_bots3_r1_s1,bots3,1,event,5,2,Dutch,buy_other,600.000,t=377.7 thompson_sights_radium
+20261130_221332_bots3_r1_s1,bots3,1,event,5,4,Wren,buy_wall_gun,1800.000,t=378.5 bar
+20261130_221332_bots3_r1_s1,bots3,1,event,5,2,Dutch,buy_other,600.000,t=385.3 thompson_grip_sling
+20261130_221332_bots3_r1_s1,bots3,1,event,5,3,Deacon,buy_wall_gun,1800.000,t=399.7 bar
+20261130_221332_bots3_r1_s1,bots3,1,event,5,2,Dutch,buy_wall_gun,1800.000,t=430.6 bar
+20261130_221332_bots3_r1_s1,bots3,1,event,6,1,Peg,scrip,500.000,t=434.0 
+20261130_221332_bots3_r1_s1,bots3,1,event,6,2,Dutch,scrip,2441.000,t=434.0 
+20261130_221332_bots3_r1_s1,bots3,1,event,6,3,Deacon,scrip,4928.000,t=434.0 
+20261130_221332_bots3_r1_s1,bots3,1,event,6,4,Wren,scrip,4136.000,t=434.0 
+20261130_221332_bots3_r1_s1,bots3,1,event,6,9,Jakub,scrip,130.000,t=434.0 
+20261130_221332_bots3_r1_s1,bots3,1,event,6,2,Dutch,empty_mag,1.000,"t=440.1 bar, zombie 2.8 m"
+20261130_221332_bots3_r1_s1,bots3,1,event,6,3,Deacon,buy_crate,950.000,t=453.0 crate
+20261130_221332_bots3_r1_s1,bots3,1,event,6,4,Wren,buy_crate,950.000,t=461.0 crate
+20261130_221332_bots3_r1_s1,bots3,1,event,7,1,Peg,scrip,500.000,t=472.2 
+20261130_221332_bots3_r1_s1,bots3,1,event,7,2,Dutch,scrip,3551.000,t=472.2 
+20261130_221332_bots3_r1_s1,bots3,1,event,7,3,Deacon,scrip,5652.000,t=472.2 
+20261130_221332_bots3_r1_s1,bots3,1,event,7,4,Wren,scrip,4572.000,t=472.2 
+20261130_221332_bots3_r1_s1,bots3,1,event,7,9,Jakub,scrip,130.000,t=472.2 
+20261130_221332_bots3_r1_s1,bots3,1,event,7,4,Wren,buy_crate,950.000,t=486.0 crate
+20261130_221332_bots3_r1_s1,bots3,1,event,7,3,Deacon,buy_crucible,5000.000,t=504.0 crucible
+20261130_221332_bots3_r1_s1,bots3,1,event,7,3,Deacon,gun_dropped,0.000,t=504.0 bar
+20261130_221332_bots3_r1_s1,bots3,1,event,7,2,Dutch,buy_other,600.000,t=505.6 bar_sights_radium
+20261130_221332_bots3_r1_s1,bots3,1,event,7,4,Wren,empty_mag,1.000,"t=529.8 bar, zombie 2.0 m"
+20261130_221332_bots3_r1_s1,bots3,1,event,7,3,Deacon,empty_mag,1.000,"t=531.0 bar_up, zombie 1.7 m"
+20261130_221332_bots3_r1_s1,bots3,1,event,7,2,Dutch,empty_mag,1.000,"t=537.6 bar, zombie 1.6 m"
+20261130_221332_bots3_r1_s1,bots3,1,event,7,4,Wren,buy_crate,950.000,t=541.7 crate
+20261130_221332_bots3_r1_s1,bots3,1,event,7,2,Dutch,buy_crate,950.000,t=599.0 crate
+20261130_221332_bots3_r1_s1,bots3,1,event,8,1,Peg,scrip,500.000,t=602.9 
+20261130_221332_bots3_r1_s1,bots3,1,event,8,2,Dutch,scrip,5661.000,t=602.9 
+20261130_221332_bots3_r1_s1,bots3,1,event,8,3,Deacon,scrip,3796.000,t=602.9 
+20261130_221332_bots3_r1_s1,bots3,1,event,8,4,Wren,scrip,8782.000,t=602.9 
+20261130_221332_bots3_r1_s1,bots3,1,event,8,9,Jakub,scrip,130.000,t=602.9 
+20261130_221332_bots3_r1_s1,bots3,1,event,8,4,Wren,buy_other,4500.000,t=604.7 packmule_porter_t2
+20261130_221332_bots3_r1_s1,bots3,1,event,8,4,Wren,perk_tier,2.000,t=605.9 packmule_porter
+20261130_221332_bots3_r1_s1,bots3,1,event,8,2,Dutch,empty_mag,1.000,"t=618.8 bar, zombie 5.9 m"
+20261130_221332_bots3_r1_s1,bots3,1,event,8,4,Wren,empty_mag,1.000,"t=660.2 thompson, zombie 6.0 m"
+20261130_221332_bots3_r1_s1,bots3,1,event,8,4,Wren,empty_mag,1.000,"t=661.0 thompson, zombie 5.9 m"
+20261130_221332_bots3_r1_s1,bots3,1,event,8,4,Wren,empty_mag,1.000,"t=667.6 thompson, zombie 6.0 m"
+20261130_221332_bots3_r1_s1,bots3,1,event,8,3,Deacon,buy_crucible,5000.000,t=675.2 crucible
+20261130_221332_bots3_r1_s1,bots3,1,event,8,2,Dutch,empty_mag,1.000,"t=683.3 bar, zombie 6.0 m"
+20261130_221332_bots3_r1_s1,bots3,1,event,8,4,Wren,buy_crucible,5000.000,t=687.4 crucible
+20261130_221332_bots3_r1_s1,bots3,1,event,8,4,Wren,gun_dropped,0.000,t=687.4 bar
+20261130_221332_bots3_r1_s1,bots3,1,event,8,2,Dutch,buy_ammo_box,250.000,t=690.2 bar_box_ammo
+20261130_221332_bots3_r1_s1,bots3,1,event,8,4,Wren,buy_ammo_box,125.000,t=699.3 thompson_box_ammo
+20261130_221332_bots3_r1_s1,bots3,1,event,8,2,Dutch,buy_other,4000.000,t=700.8 trigger_tonic_t2
+20261130_221332_bots3_r1_s1,bots3,1,event,8,2,Dutch,perk_tier,2.000,t=702.0 trigger_tonic
+20261130_221332_bots3_r1_s1,bots3,1,event,9,1,Peg,scrip,1220.000,t=702.0 
+20261130_221332_bots3_r1_s1,bots3,1,event,9,2,Dutch,scrip,5737.000,t=702.0 
+20261130_221332_bots3_r1_s1,bots3,1,event,9,3,Deacon,scrip,2378.000,t=702.0 
+20261130_221332_bots3_r1_s1,bots3,1,event,9,4,Wren,scrip,2907.000,t=702.0 
+20261130_221332_bots3_r1_s1,bots3,1,event,9,9,Jakub,scrip,130.000,t=702.0 
+20261130_221332_bots3_r1_s1,bots3,1,event,9,2,Dutch,buy_crate,950.000,t=704.4 crate
+20261130_221332_bots3_r1_s1,bots3,1,event,9,2,Dutch,empty_mag,1.000,"t=723.5 bar, zombie 5.1 m"
+20261130_221332_bots3_r1_s1,bots3,1,event,9,2,Dutch,empty_mag,1.000,"t=759.0 bar, zombie 4.4 m"
+20261130_221332_bots3_r1_s1,bots3,1,event,9,2,Dutch,empty_mag,1.000,"t=776.0 bar, zombie 4.7 m"
+20261130_221332_bots3_r1_s1,bots3,1,event,9,2,Dutch,buy_other,4500.000,t=811.3 packmule_porter_t2
+20261130_221332_bots3_r1_s1,bots3,1,event,9,2,Dutch,perk_tier,2.000,t=812.5 packmule_porter
+20261130_221332_bots3_r1_s1,bots3,1,event,10,1,Peg,scrip,1220.000,t=815.8 
+20261130_221332_bots3_r1_s1,bots3,1,event,10,2,Dutch,scrip,3035.000,t=815.8 
+20261130_221332_bots3_r1_s1,bots3,1,event,10,3,Deacon,scrip,6146.000,t=815.8 
+20261130_221332_bots3_r1_s1,bots3,1,event,10,4,Wren,scrip,5859.000,t=815.8 
+20261130_221332_bots3_r1_s1,bots3,1,event,10,9,Jakub,scrip,130.000,t=815.8 
+20261130_221332_bots3_r1_s1,bots3,1,event,10,2,Dutch,empty_mag,1.000,"t=833.4 bar, zombie 3.0 m"
+20261130_221332_bots3_r1_s1,bots3,1,event,10,2,Dutch,stuck,1.000,t=836.2 (17.4 -3.2 1.7)
+20261130_221332_bots3_r1_s1,bots3,1,event,10,2,Dutch,empty_mag,1.000,"t=848.3 bar, zombie 4.2 m"
+20261130_221332_bots3_r1_s1,bots3,1,event,10,4,Wren,buy_other,2500.000,t=851.1 second_wind_t2
+20261130_221332_bots3_r1_s1,bots3,1,event,10,4,Wren,perk_tier,2.000,t=852.3 second_wind
+20261130_221332_bots3_r1_s1,bots3,1,event,10,2,Dutch,buy_other,3500.000,t=861.8 skyhook_sekt_t2
+20261130_221332_bots3_r1_s1,bots3,1,event,11,1,Peg,scrip,5780.000,t=862.6 
+20261130_221332_bots3_r1_s1,bots3,1,event,11,2,Dutch,scrip,5361.000,t=862.6 
+20261130_221332_bots3_r1_s1,bots3,1,event,11,3,Deacon,scrip,12560.000,t=862.6 
+20261130_221332_bots3_r1_s1,bots3,1,event,11,4,Wren,scrip,9173.000,t=862.6 
+20261130_221332_bots3_r1_s1,bots3,1,event,11,9,Jakub,scrip,130.000,t=862.6 
+20261130_221332_bots3_r1_s1,bots3,1,event,11,2,Dutch,perk_tier,2.000,t=863.0 skyhook_sekt
+20261130_221332_bots3_r1_s1,bots3,1,event,11,2,Dutch,buy_crate,950.000,t=863.5 crate
+20261130_221332_bots3_r1_s1,bots3,1,event,11,4,Wren,buy_crucible,7500.000,t=863.8 crucible
+20261130_221332_bots3_r1_s1,bots3,1,event,11,3,Deacon,buy_crucible,7500.000,t=870.6 crucible
+20261130_221332_bots3_r1_s1,bots3,1,event,11,2,Dutch,buy_crate,950.000,t=873.6 crate
+20261130_221332_bots3_r1_s1,bots3,1,event,11,2,Dutch,buy_other,3000.000,t=890.0 hawkeye_brandy_t2
+20261130_221332_bots3_r1_s1,bots3,1,event,11,2,Dutch,perk_tier,2.000,t=891.2 hawkeye_brandy
+20261130_221332_bots3_r1_s1,bots3,1,event,12,1,Peg,scrip,5780.000,t=904.2 
+20261130_221332_bots3_r1_s1,bots3,1,event,12,2,Dutch,scrip,2471.000,t=904.2 
+20261130_221332_bots3_r1_s1,bots3,1,event,12,3,Deacon,scrip,6218.000,t=904.2 
+20261130_221332_bots3_r1_s1,bots3,1,event,12,4,Wren,scrip,2639.000,t=904.2 
+20261130_221332_bots3_r1_s1,bots3,1,event,12,9,Jakub,scrip,130.000,t=904.2 
+20261130_221332_bots3_r1_s1,bots3,1,event,12,2,Dutch,empty_mag,1.000,"t=943.0 bar, zombie 6.0 m"
+20261130_221332_bots3_r1_s1,bots3,1,event,12,2,Dutch,empty_mag,1.000,"t=977.5 bar, zombie 3.5 m"
+20261130_221332_bots3_r1_s1,bots3,1,event,12,2,Dutch,empty_mag,1.000,"t=981.1 bar, zombie 5.0 m"
+20261130_221332_bots3_r1_s1,bots3,1,event,12,2,Dutch,buy_ammo,450.000,t=998.8 bar_ammo
+20261130_221332_bots3_r1_s1,bots3,1,event,12,3,Deacon,buy_crucible,10000.000,t=1018.8 crucible
+20261130_221332_bots3_r1_s1,bots3,1,event,13,1,Peg,scrip,5780.000,t=1038.3 
+20261130_221332_bots3_r1_s1,bots3,1,event,13,2,Dutch,scrip,5843.000,t=1038.3 
+20261130_221332_bots3_r1_s1,bots3,1,event,13,3,Deacon,scrip,1372.000,t=1038.3 
+20261130_221332_bots3_r1_s1,bots3,1,event,13,4,Wren,scrip,6617.000,t=1038.3 
+20261130_221332_bots3_r1_s1,bots3,1,event,13,9,Jakub,scrip,130.000,t=1038.3 
+20261130_221332_bots3_r1_s1,bots3,1,event,5,3,Deacon,wasted_dropped,1800.000,t=1038.3 bar
