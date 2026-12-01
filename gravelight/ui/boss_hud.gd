@@ -172,6 +172,7 @@ func is_struck(key: String) -> bool:
 
 
 func _process(_delta: float) -> void:
+	_bars.offset_top = maxf(float(MenuKit.hud("boss_top", 22.0)), WeaponBar.layout_bottom + 8.0)   # T-356: under the weapon bar
 	for key: Variant in _rows.keys():
 		var r: Dictionary = _rows[key]
 		var b: Variant = r["boss"]

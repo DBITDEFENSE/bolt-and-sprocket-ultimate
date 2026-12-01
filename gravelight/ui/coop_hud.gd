@@ -644,7 +644,7 @@ class CardToast extends Control:
 		var vp: Vector2 = get_viewport_rect().size
 		var sz: Vector2 = Vector2(PlayerCard.size_px(PlayerCard.Size.SMALL))
 		var a: float = clampf(_t / 0.3, 0.0, 1.0) * clampf((SHOW_S - _t) / 0.15 + 0.2, 0.0, 1.0)
-		var pos: Vector2 = Vector2(roundf((vp.x - sz.x) * 0.5), roundf(vp.y * 0.16))
+		var pos: Vector2 = Vector2(roundf((vp.x - sz.x) * 0.5), maxf(roundf(vp.y * 0.16), WeaponBar.layout_bottom + PAD + 34.0))   # T-356: under the weapon bar
 		var tex: Texture2D = PlayerCard.for_pid(pid, PlayerCard.Size.SMALL, Time.get_ticks_msec() / 1000.0)
 		draw_rect(Rect2(pos - Vector2(PAD, PAD + 26), sz + Vector2(PAD * 2, PAD * 2 + 26)), Color(0.05, 0.04, 0.03, 0.78 * a))
 		draw_texture_rect(tex, Rect2(pos, sz), false, Color(1, 1, 1, a))
