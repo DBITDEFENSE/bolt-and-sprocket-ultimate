@@ -7207,6 +7207,22 @@
       "max_voices": 1,
       "attenuation": "quiet"
     },
+    "grab_cloth": {
+      "files": [
+        "res://gravelight/audio/sfx/player/grab_cloth_01.wav",
+        "res://gravelight/audio/sfx/player/grab_cloth_02.wav",
+        "res://gravelight/audio/sfx/player/grab_cloth_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -22.0,
+      "pitch": [
+        0.96,
+        1.05
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 2,
+      "attenuation": "quiet"
+    },
     "hull_tink_metal": {
       "files": [
         "res://gravelight/audio/sfx/brass/hull_tink_metal_01.wav",
@@ -7254,6 +7270,70 @@
       "bus": "SFX",
       "attenuation": "quiet",
       "vol_jitter_db": 2.0
+    },
+    "shield_break": {
+      "files": [
+        "res://gravelight/audio/sfx/player/shield_break_01.wav",
+        "res://gravelight/audio/sfx/player/shield_break_02.wav",
+        "res://gravelight/audio/sfx/player/shield_break_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -13.0,
+      "pitch": [
+        0.92,
+        1.08
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 2,
+      "attenuation": "world"
+    },
+    "shield_throw": {
+      "files": [
+        "res://gravelight/audio/sfx/player/shield_throw_01.wav",
+        "res://gravelight/audio/sfx/player/shield_throw_02.wav",
+        "res://gravelight/audio/sfx/player/shield_throw_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -15.5,
+      "pitch": [
+        0.92,
+        1.08
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 2,
+      "attenuation": "quiet"
+    },
+    "shove_hit": {
+      "files": [
+        "res://gravelight/audio/sfx/player/shove_hit_01.wav",
+        "res://gravelight/audio/sfx/player/shove_hit_02.wav",
+        "res://gravelight/audio/sfx/player/shove_hit_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -11.0,
+      "pitch": [
+        0.92,
+        1.08
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 3,
+      "attenuation": "world"
+    },
+    "shove_swing": {
+      "files": [
+        "res://gravelight/audio/sfx/player/shove_swing_01.wav",
+        "res://gravelight/audio/sfx/player/shove_swing_02.wav",
+        "res://gravelight/audio/sfx/player/shove_swing_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -14.0,
+      "pitch": [
+        0.96,
+        1.05
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 2,
+      "attenuation": "quiet"
     }
   }
 }

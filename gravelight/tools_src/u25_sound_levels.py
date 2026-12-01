@@ -29,6 +29,7 @@ TARGETS = {
     "clip_land_stone": -8.0, "clip_land_wood": -10.0, "clip_land_metal": -8.0,
     "gear_rattle": -14.0, "gear_rattle_sprint": -10.0,
     "cloth_sprint_start": -11.0, "cloth_sprint_stop": -13.0, "cloth_aim_in": -14.0, "cloth_aim_out": -15.0,
+    "shove_swing": 3.0, "shove_hit": 4.0, "grab_cloth": -6.0, "shield_break": 6.0, "shield_throw": 3.0,
     "dive_whoosh": -8.0, "dive_thud": 3.0, "dive_grunt": -4.0, "getup_cloth": -12.0,
 }
 

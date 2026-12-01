@@ -109,11 +109,15 @@ all 25 keys inside 1 dB of their targets (`u25_sound_levels.py` exit 0), the foo
 
 ## What the lead must wire or decide
 
-- **The dive sounds.** Nothing to do if T-351's `Player.diving` flips true at the launch and false at the belly landing:
-  `MoveSound` (a child of `Effects`) plays `dive_whoosh` on the rising edge, `dive_thud` and `dive_grunt` on the falling
-  edge and `getup_cloth` 0.25 s later (`move_sound.dive.getup_delay_s`). If the dive code wants exact timing it calls
-  `MoveSound.dive_cue(&"launch")`, `(&"land")`, `(&"getup")`; a cue within `dive.gap_s` (0.3 s) of the same cue is not
-  played twice, so doing both is safe. Silent when `diving` never flips.
+- **The dive sounds are wired** (the lead's request after T-351 merged): `Player._start_dive` calls
+  `MoveSound.dive_cue(&"launch")` (the whoosh; it replaced the `_footstep(takeoff_db)` placeholder, so
+  `movement.json dive.takeoff_db` is unread now) and `Player._dive_land` calls `MoveSound.dive_cue(&"land", fall_speed)`
+  right after `_on_landed` (the thud and the grunt, `dive.land_db_per_mps` 0.5 dB per m/s over 6 m/s, kept in -6..+4 dB;
+  the get-up cloth follows `dive.getup_delay_s` 0.25 s later, when the get-up starts). `_on_landed` still plays its own
+  landing footstep under the thud (not my function). The edge detector on `Player.diving` stays as a backstop; a cue
+  inside `dive.gap_s` of the same cue is not played twice. A teammate's dive is heard in 3D from their body:
+  `RemoteBody._dive_sound` (called from `_lie_blend`) plays the whoosh when the dive pose flag starts and the thud and
+  grunt when it ends on the floor.
 - `models.json extras.cartridges.casing_for` and `vfx.json casings` are now unread (Classic numbers kept untouched, a
   `_doc` says so); `test_t248_guns` still reads `casing_for`. Delete them when nothing pins them.
 - Teammates' footsteps are still `footstep_stone` (see above).

@@ -10,6 +10,7 @@ gen_audio.py's DSP core, the way the blast and Sherman packs were made. License:
   gear_rattle, gear_rattle_sprint   buckles, a sling swivel, a canteen on a walking soldier (5 each)
   cloth_sprint_start / _stop, cloth_aim_in / _out   a jacket and a sling taking up the move (3 each)
   dive_whoosh, dive_thud, dive_grunt, getup_cloth   the dolphin dive (3-4 each)
+  shove_swing, shove_hit, grab_cloth, shield_break, shield_throw   the shove, the grab, the shield (UPDATE 25 section 6)
 
 The keys go into data/gravelight/audio.json as ONE block at the END of "sounds" (sorted); a key already there is
 replaced. `LEVELS` holds each key's volume_db: they were set from the loudness tool
@@ -46,6 +47,7 @@ LEVELS = {
     "clip_land_metal": -27.5, "footstep_earth": -13.0, "footstep_water": -13.0, "gear_rattle": -26.0,
     "gear_rattle_sprint": -25.0, "cloth_sprint_start": -30.5, "cloth_sprint_stop": -28.0, "cloth_aim_in": -31.0,
     "cloth_aim_out": -32.5, "dive_whoosh": -27.5, "dive_thud": -13.0, "dive_grunt": -20.0, "getup_cloth": -32.0,
+    "shove_swing": -14.0, "shove_hit": -11.0, "grab_cloth": -22.0, "shield_break": -13.0, "shield_throw": -15.5,
 }
 
 
@@ -274,6 +276,62 @@ def getup_cloth(r):
     return out
 
 
+def shove_swing(r):
+    dur = 0.3
+    n = N(dur)
+    x = A.sweep_noise(r, dur, 400, 1700, 3.0) * (np.sin(np.pi * np.linspace(0, 1, n) ** 0.8) ** 1.4)
+    flap = bp(white(r, dur), 500, 3500) * A.smooth_rand(r, dur, 30, 0.2, 1.0) * adsr(n, 0.04, 0, 1, 0.15)
+    return x * 0.7 + 0.35 * flap
+
+
+def shove_hit(r):
+    dur = 0.5
+    out = zeros(dur)
+    place(out, A.kick(r, 1.0, r.uniform(115, 140), 48, 0.1, dur), 0.0)
+    place(out, bp(white(r, 0.2), 350, 3200) * expenv(N(0.2), 0.035), 0.0, 0.8)                      # the slap on cloth and flesh
+    place(out, A.mech_click(r, r.uniform(1500, 2300), 0.05, 0.004), 0.01, 0.3)                       # a bone knock
+    place(out, bp(white(r, 0.25), 500, 4000) * expenv(N(0.25), 0.07) * A.smooth_rand(r, 0.25, 40, 0.3, 1.0), 0.03, 0.35)
+    return out
+
+
+def grab_cloth(r):
+    dur = 0.34
+    n = N(dur)
+    x = bp(white(r, dur), 450, 3800) * A.smooth_rand(r, dur, 32, 0.25, 1.0) * adsr(n, 0.02, 0.1, 0.8, 0.12)
+    out = zeros(dur)
+    place(out, x, 0.0, 0.8)
+    place(out, A.thunk(r, r.uniform(90, 120), 0.03, 0.1), 0.02, 0.35)
+    place(out, A.mech_click(r, r.uniform(2400, 3200), 0.04, 0.003), 0.05, 0.12)                      # a buckle taken up in the fist
+    return out
+
+
+def shield_break(r):
+    dur = 0.8
+    out = zeros(dur)
+    place(out, A.kick(r, 1.0, r.uniform(85, 105), 34, 0.15, dur), 0.0, 0.9)
+    for k in range(int(r.integers(3, 6))):                                                            # cracks, one after another
+        at = r.uniform(0.0, 0.25)
+        place(out, A.mech_click(r, r.uniform(700, 1700), 0.06, 0.006, 8), at, r.uniform(0.3, 0.6))
+    n = N(0.5)
+    place(out, hp(white(r, 0.5), 1500) * np.sin(np.pi * np.linspace(0, 1, n) ** 0.7) * A.smooth_rand(r, 0.5, 45, 0.3, 1.0), 0.05, 0.4)   # cloth tearing
+    place(out, lp(white(r, 0.4), 900) * expenv(N(0.4), 0.09), 0.02, 0.5)
+    return out
+
+
+def shield_throw(r):
+    dur = 0.5
+    n = N(dur)
+    x = A.sweep_noise(r, dur, 300, 2200, 3.0) * (np.sin(np.pi * np.linspace(0, 1, n) ** 0.7) ** 1.3)
+    out = zeros(dur)
+    place(out, x, 0.0, 0.7)
+    f0 = A.pitch_curve(r, 0.3, r.uniform(120, 140), [(0, 0.9), (0.3, 1.15), (1, 0.8)], 0.04, 6, 0.01, 0.01)
+    g = A.voice(r, 0.3, f0, ["ah", "o"], 0.95, 0.5, 0.5, 0.2, 1.6) * adsr(N(0.3), 0.01, 0.08, 0.5, 0.12)
+    place(out, lp(g, 4200), 0.05, 0.6)                                                                # the effort of the throw
+    place(out, A.thunk(r, 100, 0.04, 0.1), 0.18, 0.3)
+    place(out, bp(white(r, 0.3), 450, 3500) * expenv(N(0.3), 0.06), 0.1, 0.3)
+    return out
+
+
 def meta(key, **extra):
     d = dict(volume_db=LEVELS[key], max_voices=3, pitch=[0.96, 1.05], **QUIET)
     d.update(extra)
@@ -317,11 +375,18 @@ def gen():
             emit(key, "sfx/player/%s_%02d" % (key, i), cloth(r, kind), -1.5,
                  bus="SFX", volume_db=LEVELS[key], pitch=[0.95, 1.06], vol_jitter_db=1.0, max_voices=1, attenuation="quiet")
     for key, fn, cnt, mv in [("dive_whoosh", dive_whoosh, 3, 1), ("dive_thud", dive_thud, 3, 1), ("dive_grunt", dive_grunt, 4, 1),
-                             ("getup_cloth", getup_cloth, 3, 1)]:
+                             ("getup_cloth", getup_cloth, 3, 1), ("shove_swing", shove_swing, 3, 2), ("grab_cloth", grab_cloth, 3, 2)]:
         for i in A.variants(cnt):
             r = A.rng_for("%s%d" % (key, i))
             emit(key, "sfx/player/%s_%02d" % (key, i), fn(r), -1.5,
                  bus="SFX", volume_db=LEVELS[key], pitch=[0.96, 1.05], vol_jitter_db=1.0, max_voices=mv, attenuation="quiet")
+
+
+    for key, fn, mv in [("shove_hit", shove_hit, 3), ("shield_break", shield_break, 2), ("shield_throw", shield_throw, 2)]:   # played in 3D (shove_hit, shield_break) or 2D by the shield code
+        for i in A.variants(3):
+            r = A.rng_for("%s%d" % (key, i))
+            emit(key, "sfx/player/%s_%02d" % (key, i), reverb(fn(r), r, 0.3, 0.06, 6000), -1.5,
+                 bus="SFX", volume_db=LEVELS[key], pitch=[0.92, 1.08], vol_jitter_db=1.0, max_voices=mv, attenuation="world" if key != "shield_throw" else "quiet")
 
 
 def write_manifest():

@@ -1,9 +1,9 @@
-Title: GRAVELIGHT brass, movement and dive sounds (T-354): case, hull and clip landings per surface, earth and water footsteps, gear rattle, cloth, the dive's whoosh, thud, grunt and get-up
+Title: GRAVELIGHT brass, movement and dive sounds (T-354): case, hull and clip landings per surface, earth and water footsteps, gear rattle, cloth, the dive's whoosh, thud, grunt and get-up, the shove, the grab and the body shield
 Author: GRAVELIGHT project (in-house, synthesized by Claude Code for Devin Blair)
 Source: this repository (gravelight/tools_src/gen_audio_u25_brass.py, gen_audio.py's DSP core; no recordings, no samples)
 License: Ours (original work, in-house)
 Credit line: none needed
 Format: WAV (mono, generated)
 Downloaded: n/a (made 2026-12-01)
-Files used: sfx/brass/*.wav (brass_tink_*, hull_tink_*, clip_land_*), sfx/player/footstep_earth_*, footstep_water_*, gear_rattle*_*, cloth_*_*, dive_*_*, getup_cloth_*
+Files used: sfx/brass/*.wav (brass_tink_*, hull_tink_*, clip_land_*), sfx/player/footstep_earth_*, footstep_water_*, gear_rattle*_*, cloth_*_*, dive_*_*, getup_cloth_*, shove_swing_*, shove_hit_*, grab_cloth_*, shield_break_*, shield_throw_*
 Game use: CasingPool (SurfaceTable.brass_key), Player._footstep, MoveSound (data/gravelight/audio.json keys of the same names)

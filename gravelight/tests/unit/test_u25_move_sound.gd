@@ -336,6 +336,23 @@ func test_the_new_sounds_are_in_the_bank_and_inside_the_budget() -> void:
 	assert_lte(per_second, int(AudioDirector.bank["pool_3d"]) / 4, "the tink budget is a fraction of the 3D pool")
 
 
+func test_the_shove_and_shield_have_their_own_sounds() -> void:
+	var melee: Dictionary = GLData.table("melee")
+	assert_eq(str(melee["shove"]["sound_swing"]), "shove_swing")
+	assert_eq(str(melee["shove"]["sound_hit"]), "shove_hit")
+	assert_eq(str(melee["body_shield"]["sound_throw"]), "shield_throw")
+	assert_eq(str(melee["body_shield"]["sound_break"]), "shield_break")
+	assert_eq(str(melee["body_shield"]["sound_grab"]), "grab_cloth")
+	for k: String in ["shove_swing", "shove_hit", "grab_cloth", "shield_break", "shield_throw"]:
+		assert_true(_sounds.has(k), k + " is in the bank")
+		var e: Dictionary = _sounds[k]
+		assert_lte(int(e["max_voices"]), 3, k)
+		assert_eq(str(e["bus"]), "SFX")
+		assert_lte(float(e["volume_db"]), 0.0)
+		for f: String in e["files"]:
+			assert_true(ResourceLoader.exists(f), f)
+
+
 func test_the_footstep_files_were_not_touched() -> void:
 	for s: String in ["snow", "wood", "stone", "metal", "hay"]:
 		var e: Dictionary = _sounds["footstep_" + s]
