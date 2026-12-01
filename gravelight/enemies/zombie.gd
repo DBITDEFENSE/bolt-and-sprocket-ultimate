@@ -2051,6 +2051,8 @@ func _update_push(delta: float) -> void:
 
 
 func _end_push() -> void:
+	if _push_weapon == &"shield_throw" and state != State.DEAD:
+		collision_mask |= LAYER_ZBODY   # (T-355: the throw flew through the pack)
 	var dmg: float = _push_land_dmg * (1.5 if _push_wall_hit else 1.0)
 	_push_t = 0.0
 	_push_v = Vector3.ZERO
@@ -2501,6 +2503,7 @@ func release(how: StringName, throw_v: Vector3 = Vector3.ZERO) -> void:
 			external_push(throw_v, float(T.get("seconds", 0.5)), pid, &"shield_throw", float(T.get("land_damage", 120.0)))
 			_push_kind = &"shove"
 			_throw_knocks = int(T.get("knock_max", 4))
+			collision_mask &= ~LAYER_ZBODY   # it bowls through the pack (knocking them down), not stopped by the first
 			_throw_hit.clear()
 		&"break":
 			if ZombieGore.blood_allowed():
