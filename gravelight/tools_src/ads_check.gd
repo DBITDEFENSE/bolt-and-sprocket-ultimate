@@ -24,6 +24,10 @@ extends Node3D
 ## every row, --geometry-map adds the class map, --autofit fits the markers to the geometry (a fitting aid: prints
 ## model_fit.json values), --live measures the sight drift the game's sway / kick adds, --arms=<survivor> picks the
 ## hands.
+## UPDATE 25 (T-353): --fovs=65,80,110 checks every build at each of those FOV settings (the rig's own-FOV scale
+## must keep the sights centred at any setting), --feels=classic,heavy under each feel preset (GLFeel; the holder
+## re-resolves its feel on the switch); --u25 is both (65 / 80 / 110 x classic / heavy). Default: FOV 80, the preset
+## the run started with. Rows of a multi-FOV / multi-preset run read "<id>@<preset>/<fov>".
 
 const W: int = 1280
 const H: int = 720
@@ -69,6 +73,10 @@ var _geo_tol: float = 2.0
 var _geom_map: bool = false
 var _autofit_on: bool = false
 var _arms: String = ""   # --arms=<survivor>: whose arms hold the gun (default: the profile's survivor, Dutch's as the fallback)
+var _fovs: PackedFloat32Array = [BASE_FOV]
+var _feels: PackedStringArray = []
+var _jobs: Array = []          # [preset, fov, id] in order
+var _fov: float = BASE_FOV
 
 
 ## T-182: the drawn (live) sight marks through the game's own viewmodel animation, fully aimed, standing still:
@@ -145,6 +153,15 @@ func _ready() -> void:
 			_geo_tol = float(a.substr(10))
 		elif a.begins_with("--arms="):
 			_arms = a.substr(7)
+		elif a.begins_with("--fovs="):
+			_fovs = PackedFloat32Array()
+			for fs: String in a.substr(7).split(","):
+				_fovs.append(float(fs))
+		elif a.begins_with("--feels="):
+			_feels = PackedStringArray(a.substr(8).split(","))
+		elif a == "--u25":
+			_fovs = PackedFloat32Array([65.0, 80.0, 110.0])
+			_feels = PackedStringArray(["classic", "heavy"])
 		elif a == "--ascii":
 			_picture = true
 			_ascii = true
@@ -178,6 +195,13 @@ func _ready() -> void:
 	_holder.setup(_fake)
 	_holder.steady = true
 	_build_overlay()
+	if _feels.is_empty():
+		_feels = PackedStringArray([GLFeel.current()])
+	for fe: String in _feels:
+		for fv: float in _fovs:
+			for id_s: String in _ids:
+				_jobs.append([fe, fv, id_s])
+	print("[ads_check] %d builds x %d FOVs x %d presets" % [_ids.size(), _fovs.size(), _feels.size()])
 	print("[ads_check] %d weapons, tolerance %.1f px at %dx%d, shots %s -> %s" % [_ids.size(), _tol, W, H, _shots, _out])
 	print("[ads_check] %-18s %8s %8s %8s %8s  %s" % ["weapon", "rear_x", "rear_y", "front_x", "front_y", "result"])
 	_next()
@@ -265,10 +289,14 @@ func _build_overlay() -> void:
 
 func _next() -> void:
 	_i += 1
-	if _i >= _ids.size():
+	if _i >= _jobs.size():
 		_finish()
 		return
-	var id: StringName = StringName(_ids[_i])
+	var job: Array = _jobs[_i]
+	if GLFeel.current() != str(job[0]):
+		GLFeel.apply_preset(str(job[0]))
+	_fov = float(job[1])
+	var id: StringName = StringName(str(job[2]))
 	_holder.slots.clear()
 	if String(id).contains(":"):
 		_holder.slots = [WeaponKit.from_build(String(id))]   # a gun with attachments
@@ -286,10 +314,10 @@ func _next() -> void:
 
 
 func _process(delta: float) -> void:
-	if _busy or _i >= _ids.size():
+	if _busy or _i >= _jobs.size():
 		return
 	_holder.tick(delta, {"ads": true})
-	_cam.fov = BASE_FOV * _holder.fov_mult()
+	_cam.fov = _fov * _holder.fov_mult()
 	_scope.visible = _holder.scoped()
 	_wait -= delta
 	if _wait > 0.0 or _holder.ads_t < 1.0:
@@ -313,8 +341,16 @@ func _rendered_offsets() -> Array:
 	return out
 
 
+## This job's row name: the build, and "@<preset>/<fov>" when the run checks more than one.
+func _job_name() -> String:
+	var job: Array = _jobs[_i]
+	if _fovs.size() == 1 and _feels.size() == 1:
+		return str(job[2])
+	return "%s@%s/%d" % [str(job[2]), str(job[0]), int(float(job[1]))]
+
+
 func _measure_and_shoot() -> void:
-	var id: String = _ids[_i]
+	var id: String = _job_name()
 	var live: Array = _rendered_offsets()
 	var pure: Array = []
 	for p: Vector3 in _holder.sight_marks_camera(false):
@@ -379,7 +415,7 @@ func _measure_and_shoot() -> void:
 		img.convert(Image.FORMAT_RGB8)
 		if img.get_width() != W:
 			img.resize(W, H)
-		img.save_png(_out.path_join(WeaponKit.build_file_name(id) + ".png"))
+		img.save_png(_out.path_join(WeaponKit.build_file_name(id.replace("@", "__").replace("/", "_")) + ".png"))
 		_busy = false
 	_next()
 
@@ -472,7 +508,7 @@ func _sight_picture() -> Dictionary:
 		post_w = l + r
 	if _ascii:
 		var legend: Dictionary = {}
-		print("[ascii] " + _ids[_i])
+		print("[ascii] " + _job_name())
 		for ry: int in range(-40, 41, 2):
 			var line: String = ""
 			for rx: int in range(-80, 81, 2):
@@ -508,7 +544,7 @@ func _sight_picture() -> Dictionary:
 ## (SightPicture.front_target), re-aiming between steps (each move turns the gun), and prints the model_fit.json
 ## values (rig space) with the sight picture after. Fitting aid only: the game reads model_fit.json.
 func _autofit() -> void:
-	var id: String = _ids[_i]
+	var id: String = _job_name()
 	var model: Node3D = _holder.get("_model") as Node3D
 	if model == null or model.has_meta("scope"):
 		print("[autofit] %s: scoped or no model, skipped" % id)
@@ -557,7 +593,7 @@ func _apply_fit() -> void:
 	var before: Vector3 = _model_pos(model, mk)
 	mk.position += (host.global_transform.basis.inverse() * model.global_transform.basis * d_model) if host != model and host.is_inside_tree() else d_model
 	_holder.call("_compute_ads_pose")
-	print("[fit] %s %s: %s -> %s (rig m); %.5f m per px at its depth (%.3f m from the eye, rig scale %.3f)" % [_ids[_i],
+	print("[fit] %s %s: %s -> %s (rig m); %.5f m per px at its depth (%.3f m from the eye, rig scale %.3f)" % [_job_name(),
 		"sight_front" if _fit_front else "sight_rear", str(before.snapped(Vector3.ONE * 0.0001)), str(_model_pos(model, mk).snapped(Vector3.ONE * 0.0001)),
 		depth / f / rig.scale.x, depth, rig.scale.x])
 
@@ -584,7 +620,7 @@ static func _visible_under(n: Node, top: Node) -> bool:
 
 
 func _finish() -> void:
-	print("[ads_check] RESULT %d/%d aligned, %d failed (tolerance %.1f px markers%s)" % [_ids.size() - _fails, _ids.size(), _fails, _tol,
+	print("[ads_check] RESULT %d/%d aligned, %d failed (tolerance %.1f px markers%s)" % [_jobs.size() - _fails, _jobs.size(), _fails, _tol,
 		", %.1f px sight geometry" % _geo_tol if _geo_check else ""])
 	if _picture:
 		var pf: FileAccess = FileAccess.open(ProjectSettings.globalize_path("res://.smoke_logs").path_join("sight_picture.txt"), FileAccess.WRITE)

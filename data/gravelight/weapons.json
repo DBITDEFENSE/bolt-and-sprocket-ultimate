@@ -374,7 +374,8 @@
   "m1911": {
    "feel": {
     "eye_relief": 0.34,
-    "ads_zoom": 0.92
+    "ads_zoom": 0.92,
+    "one_handed": false
    },
    "name": "M1911",
    "class": "pistol",

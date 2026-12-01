@@ -53,7 +53,7 @@
   },
   "sway": {
     "_doc": "T-353: mouse sway and lag (gain, cap, spring, the gun's travel and turn per radian of lag) and the inertia on velocity changes.",
-    "_units": "rate in: the look turn (rad/s of mouse); the spring state is radians of lag (yaw, pitch). pos_*: metres of gun travel per radian of lag; rot_*: radians of gun turn per radian of lag. inertia_*: the lag on changes of the player's velocity (gain and cap stay in movement.json camera.inertia / inertia_max).",
+    "_units": "rate in: the look turn (rad/s of mouse); the spring state is radians of lag (yaw, pitch). pos_*: metres of gun travel per radian of lag; rot_*: radians of gun turn per radian of lag. inertia_*: the lag on changes of the player's velocity (gain and cap stay in movement.json camera.inertia / inertia_max). out_cap: when > 0 the drawn lag never passes cap x out_cap (Classic 0: only the target is capped; the spring overshoots it a little).",
     "gain": 0.000045,
     "cap": 0.075,
     "w": 13.0,
@@ -70,14 +70,22 @@
       0.6,
       0.5
     ],
-    "inertia_impulse": 40.0
+    "inertia_impulse": 40.0,
+    "out_cap": 0.0
   },
   "tilt": {
-    "_doc": "T-353: strafe tilt (degrees at full walk strafe, spring)."
+    "_doc": "T-353: strafe tilt (degrees at full walk strafe, spring).",
+    "_units": "the gun rolls into a strafe: deg at full walk-speed strafe (positive: the top leans into the move; 0 = off, Classic), the sideways speed capped at speed_cap x walk speed, on a spring w (1/s) / z (60 Hz grid). ads_keep: the share kept aimed (a roll about the sight line, the sights stay centred). lag_m: the gun's sideways lag opposite the strafe at full tilt (hip only).",
+    "deg": 0.0,
+    "speed_cap": 1.2,
+    "w": 9.0,
+    "z": 0.75,
+    "ads_keep": 0.2,
+    "lag_m": 0.0
   },
   "bob": {
     "_doc": "T-353: the gun's walk bob (figure 8), its sprint and crouch scales.",
-    "_units": "the gun's hip bob on the footstep phase (Player.step_phase). amount = clamp(speed / speed_ref, 0, amt_cap) eased at ramp /s; pos_* metres, *_rad radians at amount 1; sprint_pos_mult adds that share of the position while sprinting, sprint_rot_rad is added on top. ads_walk8_amp: the aimed stride figure 8 (x the row's sway).",
+    "_units": "the gun's hip bob on the footstep phase (Player.step_phase). amount = clamp(speed / speed_ref, 0, amt_cap) eased at ramp /s; pos_* metres, *_rad radians at amount 1; sprint_pos_mult adds that share of the position while sprinting, sprint_rot_rad is added on top. ads_walk8_amp: the aimed stride figure 8 (x the row's sway). fig8: 0 = the Classic arch (a dip per footfall, a sway per two), 1 = a true figure 8 (x sin th, y sin 2th, th = step phase + fig8_phase_deg so each loop's low point is a footfall), between = a blend; fig8_x / fig8_y metres, fig8_rot_rad radians at amount 1. The bob also follows the Player's camera_motion_scale() (Reduce camera motion).",
     "speed_ref": 5.0,
     "amt_cap": 1.2,
     "ramp": 5.0,
@@ -96,17 +104,36 @@
       0.05
     ],
     "ads_walk8_amp": 0.028,
-    "ads_walk8_y_share": 0.5
+    "ads_walk8_y_share": 0.5,
+    "fig8": 0.0,
+    "fig8_phase_deg": 135.0,
+    "fig8_x": 0.012,
+    "fig8_y": 0.007,
+    "fig8_rot_rad": [
+      0.012,
+      0.012,
+      0.022
+    ]
   },
   "sprint_pose": {
     "_doc": "T-353: the lowered, turned-in sprint pose and its ease in / out.",
-    "_units": "ease of the sprint pose (the pose itself is per weapon: weapons.json feel sprint_pos / sprint_rot): in at in_rate /s, out at the slower of out_rate /s and the weapon's sprint-out (T-046).",
+    "_units": "ease of the sprint pose (the pose itself is per weapon: weapons.json feel sprint_pos / sprint_rot): in at in_rate /s, out at the slower of out_rate /s and the weapon's sprint-out (T-046). extra_pos (m) / extra_rot_deg: added to every weapon's own sprint pose (Classic 0).",
     "in_rate": 4.5,
-    "out_rate": 6.5
+    "out_rate": 6.5,
+    "extra_pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "extra_rot_deg": [
+      0.0,
+      0.0,
+      0.0
+    ]
   },
   "breathing": {
     "_doc": "T-353: idle breathing (amplitude, period; off while aiming unless the class is sniper).",
-    "_units": "idle sway at the hip: sin(t x freq) x amp (rad/s, metres, radians), cut by move_cut x the bob amount. Aimed: the idle figure 8 (ads_idle8_*, x the row's sway).",
+    "_units": "idle sway at the hip: sin(t x freq) x amp (rad/s, metres, radians), cut by move_cut x the bob amount. Aimed: the idle figure 8 (ads_idle8_*, x the row's sway). ads_k: the aimed idle figure 8's share (Classic 1 on every gun; Heavy 0) except for the classes in ads_classes, which keep it.",
     "pos_freq": [
       0.83,
       1.61
@@ -130,7 +157,11 @@
     ],
     "ads_idle8_amp": 0.005,
     "ads_idle8_y_share": 0.5,
-    "ads_idle8_move_cut": 0.6
+    "ads_idle8_move_cut": 0.6,
+    "ads_k": 1.0,
+    "ads_classes": [
+      "sniper"
+    ]
   },
   "jump_land": {
     "_doc": "T-353: the lift on a jump and the jolt on a landing, on their own spring (not the shot kick's).",
@@ -164,7 +195,7 @@
   },
   "poses": {
     "_doc": "T-353: slide, dive, get-up, mantle, wall-run poses of the gun.",
-    "_units": "crouch / slide: one pose eased at crouch_rate /s (hip only); mantle: on the whole rig, by Player.mantle_k() (hip only); swap: the new gun rises from below the frame (x smoothstep of the raise left); cook: the grenade cook / throw pose eased at cook_rate /s. Metres, radians.",
+    "_units": "crouch / slide: one pose eased at crouch_rate /s (hip only); mantle: on the whole rig, by Player.mantle_k() (hip only); swap: the new gun rises from below the frame (x smoothstep of the raise left); cook: the grenade cook / throw pose eased at cook_rate /s. Metres, radians. UPDATE 25 movement poses (hip only, Classic all zero): slide (slide_own 1 = the slide drops the crouch pose and takes its own), the dolphin dive (Player.diving), its get-up (Player.getup_k()), the wall run (Player.wallrun_side(): x and the yaw / roll follow the side). *_pos metres, *_rot_deg degrees composed as a rotation of its own; *_rate the ease in /s.",
     "crouch_rate": 4.0,
     "crouch_pos": [
       -0.012,
@@ -206,6 +237,50 @@
       -0.35,
       0.1,
       0.0
+    ],
+    "slide_own": 0.0,
+    "slide_rate": 6.0,
+    "slide_pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slide_rot_deg": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "dive_rate": 6.0,
+    "dive_pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "dive_rot_deg": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "getup_pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "getup_rot_deg": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "wallrun_rate": 5.0,
+    "wallrun_pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "wallrun_rot_deg": [
+      0.0,
+      0.0,
+      0.0
     ]
   },
   "ads": {
@@ -219,16 +294,20 @@
   },
   "recoil": {
     "_doc": "T-353: defaults of the per-weapon recoil profile keys a weapon row may leave out (kick back, rise, side jitter, roll, spring stiffness and damping, recovery time).",
-    "_units": "the viewmodel kick of a shot (_vm_kick): a velocity impulse of amp x vm_spring (the peak is about vm_back at vm_damp 0.5); the rotation spring runs at rot_w_mult x vm_spring. Side jitter at random: side x vm_back sideways (a row may set feel.vm_side), yaw_jitter x vm_roll, roll_jitter x vm_roll.",
+    "_units": "the viewmodel kick of a shot (_vm_kick): a velocity impulse of amp x vm_spring (the peak is about vm_back at vm_damp 0.5); the rotation spring runs at rot_w_mult x vm_spring. Side jitter at random: side x vm_back sideways (a row may set feel.vm_side), yaw_jitter x vm_roll, roll_jitter x vm_roll. recover: the default recovery time (s; 0 = the stiffness is vm_spring); a row's vm_recover sets the kick spring's stiffness to settle_k / (vm_damp x vm_recover), kept within w_min..w_max (the 60 Hz grid is accurate under about 45 1/s).",
     "amp": 1.15,
     "rot_w_mult": 0.9,
     "side": 0.15,
     "yaw_jitter": 0.4,
-    "roll_jitter": 1.0
+    "roll_jitter": 1.0,
+    "recover": 0.0,
+    "settle_k": 3.0,
+    "w_min": 4.0,
+    "w_max": 45.0
   },
   "wall": {
     "_doc": "T-353: the wall check (pull-back distance, tilt, the ray's layers, the block on firing a projectile from a pulled-back gun).",
-    "_units": "a ray from the eye along the view: the gun starts back at reach m, fully back at full m, eased at ramp /s. pos metres at the hip (z: ads_back of it aimed, along the sight line); rot_rad radians (hip only, x the row's feel.wall_rot).",
+    "_units": "a ray from the eye along the view: the gun starts back at reach m, fully back at full m, eased at ramp /s. pos metres at the hip (z: ads_back of it aimed, along the sight line); rot_rad radians (hip only, x the row's feel.wall_rot). mask_layers: the collision layers the pull-back sees (1 world, 2 players, 6 barricades, 9 doors; never zombies). No firing through walls: a projectile, grenade or lure starts projectile_ahead m (grenades and the lure their own distance) ahead of the eye, or spawn_gap m short of the first surface of spawn_mask_layers between the eye and that point.",
     "reach": 0.85,
     "full": 0.4,
     "ramp": 4.0,
@@ -242,103 +321,276 @@
       0.22,
       0.12,
       0.08
-    ]
+    ],
+    "mask_layers": [
+      1
+    ],
+    "spawn_mask_layers": [
+      1,
+      6,
+      9
+    ],
+    "spawn_gap": 0.05,
+    "projectile_ahead": 0.7
   },
   "offhand": {
     "_doc": "T-353: the off-hand's reaches (per interaction: reach time, hold, return; hand shapes; the free-arm pose for one-handed pistols and the body shield).",
-    "_units": "set_offhand requests (WeaponHolder): the highest priority owns the left hand; a melee swing keeps it unless the request's priority is at least over_melee_priority (the body shield). blend_in / blend_out: seconds the hand takes onto a request's target and back to the gun. poses.<name>: rot_deg the hand's orientation in rig space (degrees) when the target is a world point; rest_pos where the hand goes for a null target (rig metres).",
+    "_units": "set_offhand requests (WeaponHolder): the highest priority owns the left hand (shield 30, interact_priority, watch_priority, one_handed_priority); a melee swing keeps it unless the priority is at least over_melee_priority. blend_in / blend_out: default seconds onto a target and back. reach_depth / reach_max: a world reach stops on the eye's ray at that rig depth and that far from the left shoulder (the arm's length). poses.<name>: the hand's orientation (back + fingers vectors, or rot_deg Euler degrees) in rig space, rest_pos for a null target, the hand mesh's shape (open / fist) and grip radius. kinds: interactable class -> action; actions.<kind>: pose, reach_s (onto the thing, inside the hold), act_offset (rig metres out and back after the use: push, take, pull) over act_s, return_s.",
     "over_melee_priority": 30,
     "blend_in": 0.18,
     "blend_out": 0.22,
+    "interact_priority": 20,
+    "watch_priority": 10,
+    "one_handed_priority": 5,
+    "watch_in": 0.22,
+    "watch_out": 0.2,
+    "reach_depth": 0.5,
+    "reach_max": 0.62,
     "poses": {
       "reach": {
         "rot_deg": [
-          0.0,
-          0.0,
-          0.0
+          10.0,
+          -20.0,
+          -80.0
         ],
         "rest_pos": [
           -0.2,
           -0.35,
           -0.2
-        ]
+        ],
+        "shape": "open",
+        "radius": 0.024
       },
       "push": {
         "rot_deg": [
           80.0,
-          0.0,
-          0.0
+          -10.0,
+          -90.0
         ],
         "rest_pos": [
           -0.2,
           -0.35,
           -0.2
-        ]
+        ],
+        "shape": "open",
+        "radius": 0.03
       },
       "take": {
         "rot_deg": [
-          20.0,
-          30.0,
-          0.0
+          0.0,
+          -30.0,
+          -60.0
         ],
         "rest_pos": [
           -0.2,
           -0.35,
           -0.2
-        ]
+        ],
+        "shape": "fist",
+        "radius": 0.027
       },
       "pull": {
         "rot_deg": [
           0.0,
-          0.0,
-          0.0
+          -10.0,
+          -80.0
         ],
         "rest_pos": [
           -0.2,
           -0.35,
           -0.2
-        ]
+        ],
+        "shape": "fist",
+        "radius": 0.019
       },
       "hold_body": {
         "rot_deg": [
           60.0,
           0.0,
-          0.0
+          -90.0
         ],
         "rest_pos": [
           -0.16,
           -0.22,
           -0.38
-        ]
+        ],
+        "shape": "open",
+        "radius": 0.03
       },
       "free": {
         "rot_deg": [
-          0.0,
-          0.0,
-          0.0
+          -20.0,
+          10.0,
+          -15.0
         ],
         "rest_pos": [
-          -0.2,
-          -0.35,
-          -0.2
-        ]
+          -0.26,
+          -0.46,
+          -0.12
+        ],
+        "shape": "fist",
+        "radius": 0.024
       },
       "watch": {
-        "rot_deg": [
-          0.0,
-          0.0,
-          0.0
+        "back": [
+          0.1,
+          0.45,
+          1.0
+        ],
+        "fingers": [
+          1.0,
+          0.1,
+          -0.3
         ],
         "rest_pos": [
-          -0.12,
-          -0.2,
+          -0.06,
+          -0.16,
           -0.3
-        ]
+        ],
+        "shape": "fist",
+        "radius": 0.024
+      }
+    },
+    "kinds": {
+      "WallBuy": "buy",
+      "BuyDoor": "door",
+      "PerkMachine": "perk",
+      "PowerSwitch": "lever",
+      "Crucible": "crucible",
+      "RevivePoint": "revive",
+      "BuildablePart": "part",
+      "QuestPickup": "part"
+    },
+    "actions": {
+      "buy": {
+        "pose": "reach",
+        "reach_s": 0.2,
+        "act_offset": [
+          0.0,
+          0.0,
+          -0.03
+        ],
+        "act_s": 0.25,
+        "return_s": 0.28
+      },
+      "door": {
+        "pose": "push",
+        "reach_s": 0.2,
+        "act_offset": [
+          0.0,
+          0.01,
+          -0.07
+        ],
+        "act_s": 0.25,
+        "return_s": 0.3
+      },
+      "perk": {
+        "pose": "take",
+        "reach_s": 0.2,
+        "act_offset": [
+          0.03,
+          -0.08,
+          0.12
+        ],
+        "act_s": 0.35,
+        "return_s": 0.3
+      },
+      "lever": {
+        "pose": "pull",
+        "reach_s": 0.2,
+        "act_offset": [
+          0.0,
+          -0.11,
+          0.03
+        ],
+        "act_s": 0.3,
+        "return_s": 0.3
+      },
+      "crucible": {
+        "pose": "reach",
+        "reach_s": 0.22,
+        "act_offset": [
+          0.0,
+          0.0,
+          -0.05
+        ],
+        "act_s": 0.3,
+        "return_s": 0.3
+      },
+      "revive": {
+        "pose": "reach",
+        "reach_s": 0.3,
+        "act_offset": [
+          0.0,
+          0.02,
+          0.0
+        ],
+        "act_s": 0.2,
+        "return_s": 0.35
+      },
+      "part": {
+        "pose": "take",
+        "reach_s": 0.2,
+        "act_offset": [
+          0.02,
+          -0.06,
+          0.12
+        ],
+        "act_s": 0.3,
+        "return_s": 0.3
       }
     }
   },
   "watch": {
-    "_doc": "T-353: the wristwatch (size, the raise pose of the check-watch key, hand speeds)."
+    "_doc": "T-353: the wristwatch (size, the raise pose of the check-watch key, hand speeds).",
+    "_units": "on: show it; y: metres up the forearm from the wrist; sizes in metres; colours RGB 0..1; window_*: the round window's size and place as shares of the dial; label_*: the round's digits (Label3D). match_base_hour: the hour the match clock starts at (maps without a day cycle).",
+    "on": true,
+    "y": 0.03,
+    "strap_r": 0.0262,
+    "strap_w": 0.016,
+    "case_r": 0.0165,
+    "case_h": 0.008,
+    "dial_share": 0.86,
+    "window_share": 0.32,
+    "window_at": 0.45,
+    "label_pixel": 0.00011,
+    "label_font": 64,
+    "strap_color": [
+      0.16,
+      0.1,
+      0.06
+    ],
+    "case_color": [
+      0.62,
+      0.6,
+      0.56
+    ],
+    "dial_color": [
+      0.04,
+      0.04,
+      0.04
+    ],
+    "mark_color": [
+      0.92,
+      0.9,
+      0.82
+    ],
+    "hand_color": [
+      0.9,
+      0.86,
+      0.7
+    ],
+    "window_color": [
+      0.9,
+      0.87,
+      0.78
+    ],
+    "label_color": [
+      0.08,
+      0.06,
+      0.05
+    ],
+    "match_base_hour": 21.0
   },
   "brass": {
     "_doc": "T-354: casing physics (eject speed and spin ranges, bounce, friction, life, the cap per profile, sizes per cartridge family, the family of every weapon), en-bloc clip."
