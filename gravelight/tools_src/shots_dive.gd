@@ -5,6 +5,8 @@ extends Node3D
 ##   dive_tp_*     the same dive seen from the side on a teammate's puppet (RemoteBody fed NetMatch.local_flags)
 ##   dip_*         a drop off a 1.5 m block: the landing dip (caption: the dip in cm)
 ##   recoil_*      a full Thompson magazine at a marked wall, then the recovery (caption: aim offset in deg)
+##   gym_dive_fp_* / gym_dive_tp_*  (--gym) the dive on the Gun Feel Gym (T-357's test_gym): a run-up at the ledge over
+##                 the 7 m pit, a dive off it (fall damage in the caption), first person and from the side
 ##   vm_<pose>_f<FOV>  the viewmodel at FOV 65 / 80 / 110: standing at a wall, leaning at a wall, prone at a
 ##                 wall, crouched at a wall, mid-dive (does the gun poke through or stretch?)
 ## Usage (off-screen, silent; a tools_src scene is forced windowed at -4000,-4000):
@@ -24,6 +26,12 @@ var _out: String = ""
 var _fps: int = 60
 var _only: PackedStringArray = ["dive", "dip", "recoil", "vm"]
 var _checker: StandardMaterial3D
+var _gym: bool = false
+var _game_t: float = 0.0   # game seconds (physics ticks): the sheets sample game time, so a slow frame (a PNG save, a heavy map) cannot skew them
+const GYM_SCENE: String = "res://gravelight/maps/test_gym/test_gym.tscn"
+const GYM_DIVE_POS: Vector3 = Vector3(20.0, 0.05, 12.5)   # play_u25's "dive" spot: a 16 m run-up at the pit (facing +x)
+const GYM_DIVE_YAW: float = -90.0
+const EDGE_PROBE_M: float = 2.2                          # dive when the floor ends this far ahead
 
 
 func _ready() -> void:
@@ -32,6 +40,8 @@ func _ready() -> void:
 			_fps = int(a.trim_prefix("--fps="))
 		elif a.begins_with("--out="):
 			_out = a.trim_prefix("--out=")
+		elif a == "--gym":
+			_gym = true
 		elif a.begins_with("--only="):
 			_only = a.trim_prefix("--only=").split(",")
 	if _out == "":
@@ -63,6 +73,7 @@ func _ticks(n: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_game_t += delta
 	if _p != null and _rb != null:
 		_rb.global_position = _p.global_position
 		_rb.rotation.y = _p.rotation.y
@@ -190,16 +201,19 @@ func _save(name_: String) -> void:
 
 ## Frames at the sample times (s) after now, each the first frame drawn at or after its time; `cap` fills the caption.
 func _sheet(prefix: String, samples: Array, cap: Callable) -> void:
-	var t0: int = Time.get_ticks_usec()
+	var t0: float = _game_t
 	for i: int in samples.size():
 		var at: float = float(samples[i])
-		while float(Time.get_ticks_usec() - t0) / 1000000.0 < at:
+		while _game_t - t0 < at:
 			await get_tree().process_frame
-		_cap.text = "%s  %d fps  t=%.2f s  %s" % [GLFeel.current(), _fps, float(Time.get_ticks_usec() - t0) / 1000000.0, str(cap.call())]
+		_cap.text = "%s  %d fps  t=%.2f s  %s" % [GLFeel.current(), _fps, _game_t - t0, str(cap.call())]
 		await _save("%s_%02d" % [prefix, i])
 
 
 func _run() -> void:
+	if _gym:
+		await _run_gym()
+		return
 	_build()
 	_p = Player.new()
 	_p.name = "Player1"
@@ -283,10 +297,10 @@ func _recoil() -> void:
 	var cap: Callable = func() -> String:
 		return "aim offset  pitch %+.2f deg  yaw %+.2f deg  mag %d" % [rad_to_deg(_p.look_angles().x - p0), rad_to_deg(_p.rotation.y - y0), _p.weapons.current().mag]
 	Input.action_press(&"fire")
-	var t0: int = Time.get_ticks_usec()
+	var t0: float = _game_t
 	var stop_at: float = 2.6
 	var sheet: Signal = _sheet_signal("recoil", SAMPLES_RECOIL, cap)
-	while float(Time.get_ticks_usec() - t0) / 1000000.0 < stop_at:
+	while _game_t - t0 < stop_at:
 		await get_tree().process_frame
 	Input.action_release(&"fire")
 	await sheet
@@ -353,3 +367,84 @@ func _vm() -> void:
 		await _save("vm_dive_f%d" % int(fov))
 		_release_all()
 	GLSettings.values["fov"] = 80.0
+
+
+# ---------------------------------------------------------------- the gym (T-357's test_gym)
+
+func _run_gym() -> void:
+	var map: Node = (load(GYM_SCENE) as PackedScene).instantiate()
+	add_child(map)
+	var cl: CanvasLayer = CanvasLayer.new()
+	cl.layer = 100
+	add_child(cl)
+	_cap = Label.new()
+	_cap.position = Vector2(24, 18)
+	_cap.add_theme_font_size_override("font_size", 26)
+	_cap.add_theme_color_override("font_color", Color(1, 0.92, 0.6))
+	_cap.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	_cap.add_theme_constant_override("outline_size", 6)
+	cl.add_child(_cap)
+	var n: int = 0
+	while _p == null and n < 600:
+		await get_tree().physics_frame
+		n += 1
+		for node: Node in get_tree().get_nodes_in_group(&"players"):
+			var pl: Player = node as Player
+			if pl != null and pl.is_local and not pl.is_bot:
+				_p = pl
+	if _p == null:
+		print("[shots-dive] no player in the gym")
+		get_tree().quit(1)
+		return
+	_p.set_process_unhandled_input(false)
+	GameState.phase = GameState.Phase.PLAYING
+	GameState.god_mode = true
+	await _ticks(90)
+	for tp: bool in [false, true]:
+		await _gym_dive(tp)
+	print("[shots-dive] DONE")
+	get_tree().quit()
+
+
+func _floor_ahead(dist: float) -> bool:
+	var fwd: Vector3 = -_p.global_basis.z
+	fwd.y = 0.0
+	var from: Vector3 = _p.global_position + fwd.normalized() * dist + Vector3.UP
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 2.0, 1, [_p.get_rid()])
+	return not _p.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
+func _gym_dive(third_person: bool) -> void:
+	await _place(GYM_DIVE_POS, GYM_DIVE_YAW, -6.0)
+	if third_person:
+		_rb = RemoteBody.new()
+		add_child(_rb)
+		_rb.setup(&"dutch", 2)
+		_tp = Camera3D.new()
+		add_child(_tp)
+		_tp.cull_mask = _tp.cull_mask & ~(1 << 19)   # (not the first-person viewmodel)
+		_tp.global_position = Vector3(34.0, 2.2, 21.5)
+		_tp.look_at(Vector3(37.5, -1.0, 12.5))
+		_tp.fov = 62.0
+		_tp.current = true
+	Input.action_press(&"move_forward")
+	Input.action_press(&"sprint")
+	var n: int = 0
+	while _floor_ahead(EDGE_PROBE_M) and n < 400:
+		await get_tree().physics_frame
+		n += 1
+	Input.action_press(&"prone")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	Input.action_release(&"prone")
+	var cap: Callable = func() -> String:
+		return "%s  dive_k %.2f  getup_k %.2f  drop %.1f m  fall damage %.0f" % ["DIVING" if _p.diving else ("PRONE" if _p.prone else "UP"), _p.dive_k(), _p.getup_k(), _p.last_dive_drop, _p.last_fall_damage]
+	await _sheet("gym_dive_tp" if third_person else "gym_dive_fp", [0.0, 0.12, 0.24, 0.36, 0.5, 0.65, 0.8, 0.95, 1.1, 1.3, 1.6, 2.0], cap)
+	_release_all()
+	if third_person:
+		_tp.current = false
+		_p.camera.current = true
+		_tp.queue_free()
+		_rb.queue_free()
+		_rb = null
+
