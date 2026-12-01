@@ -10,6 +10,7 @@ const GL_MAPS: Array = [
 	["CLAUDE ZOMBIES — Totenhafen (Map 2)", "res://gravelight/maps/map02_totenhafen/map02.tscn"],
 	["CLAUDE ZOMBIES — Map 4 Fernflug, Act I: Werk Thalbach", "res://gravelight/maps/map04_fernflug/map04a.tscn"],
 	["CLAUDE ZOMBIES — Test Range (dev)", "res://gravelight/maps/test_range/test_range.tscn"],
+	["CLAUDE ZOMBIES — Gun feel gym (checker map)", "res://gravelight/maps/test_gym/test_gym.tscn"],
 ]
 ## [label, scene, round, boss id] boss tests: a GRAVELIGHT map started at a late round, the boss summoned in
 ## front of the player a few seconds in (QuestManager.summon_boss, like the console's `boss`).

@@ -961,7 +961,8 @@ func copy_json() -> String:
 ## Parse the box (or `text`) as {path: value} and play it (GLFeel.apply_set).
 func apply_json(text: String = "") -> bool:
 	var src: String = text if text != "" else (_json_box.text if _json_box != null else "")
-	var parsed: Variant = JSON.parse_string(src)
+	var parser: JSON = JSON.new()
+	var parsed: Variant = parser.data if parser.parse(src) == OK else null
 	if not (parsed is Dictionary):
 		_say("That is not a JSON object of path: value.")
 		return false
