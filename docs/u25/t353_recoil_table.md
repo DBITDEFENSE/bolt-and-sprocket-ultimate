@@ -28,3 +28,16 @@ special weapons and the wonder weapons keep their Classic values (no Heavy entri
 | springfield | sniper | kar98k | 0.06, 0.12, 12, 0.15, 4, 12, 0.5, 0 | 0.0982, 0.16, 13.0909, 0.12, 4.5, 12, 0.48, 0.42 | - |
 
 Hand adjustments (the test's settle check failed for these two; vm_recover was LOWERED from the rule value 0.32 to 0.17, the opposite direction to the pattern value, because a slower settle than Classic cannot be fixed by moving toward the pattern gun's 0.32): stg44 and fg42, vm_recover 0.32 -> 0.17 (feel/weapons.json presets.heavy). No other weapon needed a change.
+
+## T-353 review (the final pass): retuned by hand
+
+The pattern ratios read wrong on a few guns (feel/weapons.json presets.heavy; test_u25_recoil green on all 24):
+- **StG 44 / FG 42**: a profile of their own instead of the rifle ratios and the 0.17 patch: a light, quick assault
+  rifle kick with more side jitter: StG 44 back 0.034, lift 0.15, climb 3.0, side 0.25, roll 2.0, damp 0.55, recover
+  0.16; FG 42 back 0.032, lift 0.15, climb 3.4, side 0.3, roll 2.4, damp 0.55, recover 0.16.
+- **Luger P08 / Walther P38**: lighter than the M1911 (9 mm): back 0.045 / 0.05, climb 11 / 12, side 0.18, roll 3.0,
+  recover 0.20 / 0.22. **Webley** (.455 revolver): heavier, back 0.065, climb 16, side 0.2, roll 4.0, recover 0.26.
+- **M1 Carbine**: the small round, not the Garand's: back 0.045, lift 0.18, climb 6, side 0.18, roll 3.0, recover 0.22.
+- **PTRS-41**: the anti-tank rifle's shove: back 0.14, lift 0.18, climb 10, side 0.1, roll 5.0, recover 0.55.
+- **Springfield**: back 0.09, climb 13, recover 0.42. **Sawed-off**: back 0.11, climb 18, roll 6.5, recover 0.42.
+- vm_spring: no Heavy entry is right: with vm_recover > 0 the stiffness comes from it (WeaponHolder.kick_w).
