@@ -170,3 +170,27 @@ bed under it (-42 LUFS), the pair is -41.2 LUFS, inside the 8 dB margin; the VO 
 events, as before. The Jingles bus (the Operator) is untouched: the contrast is the point. The bed's volume eases to
 the new round's level over 6 s at each round start. test_horror_layer checks the bed's top against the rule on every
 map.
+
+## UPDATE 25: brass, movement and dive sounds (DECISIONS T-354)
+
+Section 5 adds 25 keys (our own synthesis, `gravelight/tools_src/gen_audio_u25_brass.py`; files under
+`gravelight/audio/sfx/brass/` and `sfx/player/`). The footsteps are still the reference and were not touched (five keys,
+`volume_db` -12, -33.0 LUFS momentary); the two new footstep surfaces were set to the same level. Every new key is a
+one-shot on the SFX bus with `max_voices` 1 to 3 and the `quiet` attenuation, so none is a bed and the bed rule above
+(8 dB under a footstep, VO 6 dB over a bed) is unaffected. `volume_db` of each key is set from the loudest 400 ms
+(BS.1770 momentary, the key's own volume included) with `gravelight/tools_src/u25_sound_levels.py [--apply]`, against
+the footstep reference:
+
+| Key | vs a footstep | Played at |
+|---|---|---|
+| `footstep_earth`, `footstep_water` | 0 / +1 dB | every step on that surface |
+| `brass_tink_<surface>` | stone -11, metal -10, wood -13, water -15, earth -19, snow -23, hay -24 | first bounce of a case, 3D, scaled by the impact speed (-12..+3 dB) |
+| `hull_tink_<stone,wood,metal>` | -11 / -12 / -11 | a shotgun hull landing |
+| `clip_land_<stone,wood,metal>` | -8 / -10 / -8 | the Garand's clip landing |
+| `gear_rattle`, `gear_rattle_sprint` | -14 / -10 at full speed, then -10 dB (slow) .. 0 dB (7 m/s) by speed, +2 sprinting, -8 crouched, silent prone / sliding / creeping | every footfall of the local player |
+| `cloth_sprint_start` / `_stop`, `cloth_aim_in` / `_out` | -11 / -13 / -14 / -15 | the sprint and aim edges |
+| `dive_whoosh`, `dive_thud`, `dive_grunt`, `getup_cloth` | -8 / +3 / -4 / -12 | the dive (the thud is the one sound louder than a step) |
+
+Budget: 64 casings landing play at most `gunfeel.json brass.tink.per_second` (10) tinks a second, no closer than 40 ms,
+none farther than 22 m from the listener, at most two per case; the new local-player keys (rattle 2 + 2, cloth 4, dive
+4 voices) are 12 of the 24-voice 2D pool at the very most and never all at once.

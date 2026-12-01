@@ -40,31 +40,21 @@ func test_every_weapon_class_has_a_flash_config() -> void:
 	assert_eq(Effects.weapon_class_of(&"totenglocke"), "wonder")
 
 
-func test_every_casing_node_exists_in_the_glb_and_has_a_pool() -> void:
-	var models: Dictionary = GLData.load_json(MODELS_PATH)
-	var cart: Dictionary = (models.get("extras", {}) as Dictionary).get("cartridges", {})
-	assert_false(cart.is_empty(), "models.json has the cartridge set")
-	var glb: String = str(cart.get("glb", ""))
-	assert_true(ResourceLoader.exists(glb), "the cartridge GLB imports: " + glb)
-	var names: Dictionary = {}
-	var ps: PackedScene = load(glb) as PackedScene
-	assert_not_null(ps)
-	if ps != null:
-		var inst: Node = ps.instantiate()
-		for n: Node in inst.find_children("*", "MeshInstance3D", true, false):
-			names[String(n.name)] = true
-			if n.get_parent() != null:
-				names[String(n.get_parent().name)] = true
-		inst.free()
+func test_every_cartridge_family_has_a_pool_and_a_weapon_uses_it() -> void:
+	# T-354: the case meshes are our own (CasingPool lathes them from gunfeel.json brass.families); the old cartridge GLB is no longer read
+	var brass: Dictionary = GLData.table("gunfeel")["brass"]
 	var pools: Array = Effects.casings.kinds()
-	for id: String in (cart.get("casing_for", {}) as Dictionary).keys():
-		var node: String = str(cart["casing_for"][id])
-		assert_true(names.has(node), id + ": GLB has node " + node)
-		assert_true(pools.has(node), id + ": a casing pool for " + node)
-	assert_true(Effects.casings.loaded_from_glb, "the pools use the GLB meshes, not the brass fallback")
-	assert_eq(Effects.casings.node_for(&"thompson", "pistol"), "45_ACP")
-	assert_eq(Effects.casings.node_for(&"thompson_up", "pistol"), "45_ACP", "an upgraded id through its base")
-	assert_eq(Effects.casings.node_for(&"", "shell"), "12_Gauge", "the kind's default when the weapon is unknown")
+	var used: Dictionary = {}
+	for id: String in (brass["weapons"] as Dictionary).keys():
+		used[str(brass["weapons"][id])] = true
+	for fam: String in (brass["families"] as Dictionary).keys():
+		assert_true(pools.has(fam), fam + ": a casing pool")
+		if fam != "clip_enbloc":
+			assert_true(used.has(fam), fam + " is some weapon's cartridge")
+	assert_eq(Effects.casings.family_for(&"thompson", "pistol"), "45")
+	assert_eq(Effects.casings.family_for(&"thompson_up", "pistol"), "45", "an upgraded id through its base")
+	assert_eq(Effects.casings.family_for(&"", "shell"), "12ga_red", "the kind's default when the weapon is unknown")
+	assert_eq(Effects.casings.family_for(&"panzerschreck", "rifle"), "", "a launcher throws nothing")
 
 
 func test_every_impact_surface_has_a_decal_and_debris() -> void:

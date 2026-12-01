@@ -586,7 +586,7 @@ static func press_local(p: Player, st: State) -> StringName:
 static func shove_presentation(p: Player) -> void:
 	var S: Dictionary = shove_cfg()
 	if p.is_local and not p.is_bot:
-		AudioDirector.play_2d(str(S.get("sound_swing", "knife_swing")), float(S.get("sound_swing_db", -6.0)))
+		AudioDirector.play_2d(str(S.get("sound_swing", "shove_swing")), float(S.get("sound_swing_db", -6.0)))
 		p.kick_camera(float(S.get("camera_kick_deg", 1.5)), float(S.get("camera_kick_yaw_deg", 0.6)), 0.0,
 			float(S.get("camera_recover", 9.0)), float(S.get("camera_shake", 0.12)), 0.0)
 	report_fire(p, KIND_SHOVE, &"shove")
@@ -620,7 +620,7 @@ static func throw_local(p: Player) -> void:
 	if z == null or not is_instance_valid(z):
 		return
 	if p.is_local and not p.is_bot:
-		AudioDirector.play_2d(str(shove_cfg().get("sound_swing", "knife_swing")), float(BodyShield.cfg().get("sound_throw_db", -4.0)))
+		AudioDirector.play_2d(str(BodyShield.cfg().get("sound_throw", "shield_throw")), float(BodyShield.cfg().get("sound_throw_db", -4.0)))
 		p.kick_camera(float(shove_cfg().get("camera_kick_deg", 1.5)), 0.0, 0.0, float(shove_cfg().get("camera_recover", 9.0)), float(BodyShield.cfg().get("throw_camera_shake", 0.1)), 0.0)
 	report_fire(p, KIND_THROW, &"shield_throw")
 	if z.puppet:

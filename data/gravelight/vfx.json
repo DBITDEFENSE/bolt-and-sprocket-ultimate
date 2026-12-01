@@ -46,6 +46,7 @@
   },
   "smoke": {"slots": 6},
   "casings": {
+    "_doc": "T-354 (UPDATE 25): the Classic casing numbers of T-095, kept unchanged and no longer read: the brass is data/gravelight/gunfeel.json \"brass\" (own meshes per cartridge family, a global cap, ~10 s life, one swept ray per step). Nothing here changes a Classic value.",
     "glb": "res://assets/third_party/opengameart/pichuliru-cartridges/model.glb",
     "per_kind": 16,
     "life": 2.4,
