@@ -6,7 +6,9 @@ extends GutTest
 ## that time at 30, 60 and 144 fps; the side jitter stays inside its share; the wonder weapons keep their character.
 
 const PROFILE_KEYS: Array[String] = ["vm_back", "vm_lift", "vm_climb", "vm_side", "vm_roll", "vm_spring", "vm_damp", "vm_recover"]
-const PATTERN: Array[String] = ["thompson", "m1_garand", "kar98k", "m1911", "mg42", "trench_gun"]
+const PATTERN: Array[String] = ["thompson", "m1_garand", "kar98k", "m1911", "mg42", "trench_gun",
+	"walther_p38", "webley", "luger_p08", "gewehr43", "m1_carbine", "mp40", "stg44", "bar", "ppsh41", "m1919",
+	"sawed_off", "type100", "fg42", "mosin_nagant", "bren", "sten", "ptrs41", "springfield"]
 const WONDER: Array[String] = ["ashlight", "totenglocke", "elmsfeuer", "lodestone", "undertow"]
 
 var _p: Player
