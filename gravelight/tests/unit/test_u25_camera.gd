@@ -185,6 +185,17 @@ func test_a_sideways_correction_by_hand_is_not_returned() -> void:
 	assert_almost_eq(rad_to_deg(_p.rotation.y), 0.0, 0.01, "the hand's correction paid the pool: no turn past where the player put it")
 
 
+func test_classic_keeps_the_old_sideways_recovery() -> void:
+	assert_true(GLFeel.apply_preset("classic"))
+	_zero_springs()
+	_p.rotation.y = 0.0
+	_p.apply_recoil_pattern(0.0, 2.0, 0.0, 8.0, 0.1)
+	_p.call("_apply_look", Vector2(-deg_to_rad(2.0), 0.0))
+	for i: int in 180:
+		_p.call("_update_camera", 1.0 / 60.0)
+	assert_almost_eq(rad_to_deg(_p.rotation.y), 2.0, 0.05, "Classic: the recovery still returns the whole drift (the game as it played before UPDATE 25)")
+
+
 func test_reduce_camera_motion_takes_bob_roll_and_dip_to_zero() -> void:
 	assert_eq(_p.camera_motion_scale(), 1.0, "off by default")
 	GLSettings.values["reduce_camera_motion"] = true

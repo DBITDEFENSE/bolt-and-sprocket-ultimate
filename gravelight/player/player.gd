@@ -428,8 +428,10 @@ func _apply_look(rel: Vector2) -> void:
 	if _pitch < before and _rc_pool.x > 0.0:
 		_rc_pool.x = maxf(0.0, _rc_pool.x - (before - _pitch))   # pulling down already paid back that much recoil
 	# T-352: the same for the sideways drift: a turn against the pool's yaw is the player's own correction, so the
-	# recovery does not turn the view back past where they put it (the pool's yaw and rel.x share a sign)
-	if rel.x != 0.0 and _rc_pool.y != 0.0 and signf(rel.x) != signf(_rc_pool.y):
+	# recovery does not turn the view back past where they put it (the pool's yaw and rel.x share a sign).
+	# T-358: Heavy only (gunfeel.json camera.recoil_yaw_payback). Classic keeps the old recovery: the soak's scripted
+	# player, which corrects its aim every tick, took 40 % more of the kills with this on.
+	if rel.x != 0.0 and _rc_pool.y != 0.0 and signf(rel.x) != signf(_rc_pool.y) and bool(_gf("camera").get("recoil_yaw_payback", false)):
 		_rc_pool.y = signf(_rc_pool.y) * maxf(0.0, absf(_rc_pool.y) - absf(rel.x))
 
 
