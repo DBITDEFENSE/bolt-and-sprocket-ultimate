@@ -103,6 +103,7 @@ var _mats: Dictionary = {}
 var _down_b: float = 0.0
 var _crouch_b: float = 0.0
 var _prone_b: float = 0.0   # T-351: lying prone (NetMatch.flags_prone), eased
+var _dive_was_on: bool = false   # T-354: the last dive flag, for the whoosh and the thud
 var _dive_b: float = 0.0    # T-351: in a dolphin dive's flight (NetMatch.flags_diving), eased
 var _sprint_b: float = 0.0
 var _build: Dictionary = {}
@@ -856,6 +857,48 @@ func fire(kind: int, weapon_id: StringName, origin: Vector3, end: Vector3) -> vo
 	if kind == 0 and origin.distance_squared_to(end) > 1.0:
 		var wd: Dictionary = GLData.table("weapons")["weapons"].get(String(weapon_id).trim_suffix("_up"), {})
 		Effects.tracer(mz, end, String(weapon_id).ends_with("_up"), StringName(str(wd.get("class", ""))))
+	if kind == 0:
+		_throw_brass(weapon_id)
+
+
+## T-354: a teammate's dive is heard from their body: the whoosh as the flight starts, the thud and the grunt as it ends in
+## a belly landing (the pose flags the owner sends; nothing is replicated for it).
+func _dive_sound(dive_on: bool, prone_on: bool) -> void:
+	if dive_on and not _dive_was_on:
+		MoveSound.dive_cue_at(&"launch", global_position + Vector3.UP)
+	elif _dive_was_on and not dive_on and prone_on:
+		MoveSound.dive_cue_at(&"land", global_position)
+	_dive_was_on = dive_on
+
+
+## T-354: another player's gun throws brass from its port too (the self-loaders on the shot; a bolt or a pump on its
+## cycle, at the fraction the shooter's own gun ejects at), through the pool's smaller remote budget (brass.remote_cap,
+## nothing farther than brass.remote_max_dist_m from the listener). A break-open gun throws nothing on a shot.
+func _throw_brass(weapon_id: StringName) -> void:
+	if _gun == null or not is_instance_valid(_gun) or Effects.casings == null or str(_gun.get_meta("reload", "mag")) == "break":
+		return
+	var base: String = String(weapon_id).trim_suffix("_up")
+	if Effects.casings.family_for(weapon_id) == "":
+		return
+	var row: Dictionary = (GLData.table("weapons")["weapons"] as Dictionary).get(base, {})
+	var mode: String = str(row.get("mode", "semi"))
+	var cyc: Dictionary = ((GLData.table("gunfeel")["brass"] as Dictionary)["remote_cycle"] as Dictionary).get(mode, {})
+	if cyc.is_empty():
+		_eject_brass(weapon_id)
+		return
+	var rpm: float = maxf(1.0, float(row.get("rpm", cyc["rpm_default"])))
+	var delay: float = clampf(float(cyc["per_minute"]) / rpm * float(cyc["k"]), float(cyc["min"]), float(cyc["max"])) * float(cyc["at"])
+	get_tree().create_timer(delay).timeout.connect(_eject_brass.bind(weapon_id))
+
+
+func _eject_brass(weapon_id: StringName) -> void:
+	if _gun == null or not is_instance_valid(_gun) or not _gun.is_inside_tree() or _weapon_id != weapon_id:
+		return
+	var gb: Basis = _gun.global_basis
+	var port: Vector3 = _gun.get_meta("port", Vector3(0.012, 0.04, -0.03))   # literal-ok: the port of a model that has none
+	var p: Player = get_parent() as Player
+	var inherit: Vector3 = p.velocity if p != null else Vector3.ZERO
+	Effects.casing_port("none", _gun.global_transform * port, gb.x.normalized(), gb.y.normalized(), gb.z.normalized(), inherit, weapon_id, {"remote": true})
 
 
 ## Same choice the shooter's WeaponHolder makes: the weapon's own recording, else its class sound.
@@ -1029,6 +1072,7 @@ func _lie_blend(delta: float, prone_on: bool, dive_on: bool) -> void:
 	var rate: float = float(_lie_cfg().get("remote_lie_rate", 6.0))
 	_prone_b = move_toward(_prone_b, 1.0 if prone_on else 0.0, delta * rate)
 	_dive_b = move_toward(_dive_b, 1.0 if dive_on else 0.0, delta * rate * 2.0)
+	_dive_sound(dive_on, prone_on)
 
 
 ## T-351: tips the whole body forward about its feet (a body lying along the ground, or flying into the dive) and

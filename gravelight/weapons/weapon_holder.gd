@@ -1766,6 +1766,7 @@ var _bolt_open: float = 0.0          # 0..1 (bolt rifles hold the bolt open whil
 var _cycle_t: float = 0.0            # post-shot bolt / pump cycle
 var _cycle_total: float = 0.0
 var _cycle_ejected: bool = false
+var _cycle_weapon: StringName = &""   # T-354: the gun the cycle's case came from (a swap flushes it)
 var _blowback_t: float = 0.0
 var _throw_t: float = 0.0
 var _hand_r: Node3D
@@ -1892,6 +1893,7 @@ func _build_viewmodel() -> void:
 func _rebuild_gun() -> void:
 	if mirror or _vm == null:
 		return
+	_flush_cycle_casing()
 	if _gun != null:
 		_gun.queue_free()
 	_gun = Node3D.new()
@@ -2174,16 +2176,18 @@ func _on_reload_cancelled() -> void:
 func _on_reload_finished() -> void:
 	_clear_prop()
 	if _reload_kind == "shell" and _reload_started_empty:
-		_start_cycle(0.55)
+		_start_cycle(0.55, false)   # T-354: the rack after an empty reload chambers a round, it ejects nothing
 		AudioDirector.play_2d("reload_pump", -4.0)
 	if _reload_kind == "enbloc" and _parts.has("Mag"):
 		(_parts["Mag"] as Node3D).show()
 
 
-func _start_cycle(seconds: float) -> void:
+func _start_cycle(seconds: float, ejects: bool = true) -> void:
 	_cycle_total = seconds
 	_cycle_t = seconds
-	_cycle_ejected = false
+	_cycle_ejected = not ejects
+	var cw: WeaponInstance = current()
+	_cycle_weapon = cw.id if cw != null else &""
 
 
 ## Post-shot mechanical feedback: bolt cycling, pumping, blowback, brass.
@@ -2200,28 +2204,47 @@ func _after_shot_anim(w: WeaponInstance) -> void:
 	if _reload_kind == "enbloc" and w.mag == 0 and _parts.has("Mag"):
 		# The famous ping: the empty en-bloc flies out of the receiver.
 		var clip: Node3D = _part("Mag")
-		_spawn_debris(clip, Vector3(0.6, 2.4, 0.3), true)
+		var clip_fx: GunFx = GunFx.get_for(self)   # T-354: a pooled clip with its own tumble and landing sound
+		if clip_fx != null and _model != null:
+			clip_fx.eject_clip(_vm_world(clip.global_position), _vm_true_xf().basis * _model.global_basis, player.velocity)
 		clip.hide()
 		AudioDirector.play_2d("reload_clip_ping", 0.0, 0.0)
 
 
-func _eject_casing() -> void:
+func _eject_casing(weapon_id: StringName = &"") -> void:
 	if _model == null or not is_inside_tree():
 		return
-	var kind: String = str(_feel.get("casing", "rifle"))
-	if kind == "none":
+	if str(_feel.get("casing", "rifle")) == "none":
 		return
+	_throw_case(str(_feel.get("casing", "rifle")), weapon_id)
+
+
+## One case out of the gun's port (a model's `port` meta): the speed, spin and family are data (gunfeel.json brass).
+func _throw_case(kind: String, weapon_id: StringName) -> void:
 	var fx: GunFx = GunFx.get_for(self)
 	if fx == null:
 		return
+	var id: StringName = weapon_id if weapon_id != &"" else current().id
 	var gb: Basis = _vm_true_xf().basis * _model.global_basis
-	var port: Vector3 = _model.get_meta("port", Vector3(0.012, 0.04, -0.03))
+	var port: Vector3 = _model.get_meta("port", Vector3(0.012, 0.04, -0.03))   # literal-ok: the port of a model that has none
 	var from: Vector3 = _vm_world(_model.global_transform * port)
-	var right: Vector3 = gb.x.normalized()
-	var up: Vector3 = gb.y.normalized()
-	var back: Vector3 = gb.z.normalized()
-	var vel: Vector3 = right * randf_range(1.6, 2.6) + up * randf_range(1.3, 2.2) + back * randf_range(-0.2, 0.5) + player.velocity
-	fx.eject(kind, from, vel, Basis(right, up, back).orthonormalized() * Basis(Vector3.UP, PI * 0.5), current().id)
+	fx.eject_port(kind, from, gb.x.normalized(), gb.y.normalized(), gb.z.normalized(), player.velocity, id)
+
+
+## The cases a break-open reload throws (brass.reload_eject: the sawed-off 2, the Webley 6; a gun with no family none).
+func _eject_reload_cases() -> void:
+	if _model == null or not is_inside_tree() or current() == null or Effects.casings == null:
+		return
+	var id: StringName = current().id
+	for i: int in Effects.casings.reload_count(id):
+		_throw_case("none", id)
+
+
+## A swap in the middle of a bolt / pump cycle: the case already in the chamber leaves with the old gun.
+func _flush_cycle_casing() -> void:
+	if _cycle_t > 0.0 and not _cycle_ejected and _model != null:
+		_cycle_ejected = true
+		_eject_casing(_cycle_weapon)
 
 
 ## Drops a copy of a part (empty mag, en-bloc clip, shells) that falls to the floor and disappears.
@@ -3363,8 +3386,7 @@ func _animate_reload(p: float) -> Variant:
 				br2.rotation.x = -0.6 * _seg(p, 0.03, 0.18) * (1.0 - _seg(p, 0.8, 0.92))
 			if p > 0.2 and p < 0.24 and _prop_kind != "ejected":
 				_prop_kind = "ejected"
-				_eject_casing()
-				_eject_casing()
+				_eject_reload_cases()
 			if p > 0.35 and p < 0.75 and _model != null and _model.has_meta("cylinder"):
 				# six rounds pushed into the tipped-up cylinder's rear face (Barrels tip -0.6 rad about the hinge)
 				_set_prop("rounds6")

@@ -40,13 +40,7 @@ const HEARTBEAT_BELOW: float = 0.35        # health fraction that starts the hea
 ## camera.shake_*): x = sin(t f0) + sin(t f1) w2; y = sin(t f2 + phase f3) + sin(t f4) w2.
 const SHAKE_NOISE: PackedFloat32Array = [1.13, 2.71, 1.37, 1.9, 3.07]
 const SHAKE_NOISE_2ND: float = 0.5
-## Footstep surface by collider name (lower-case substring). First match wins; see _floor_surface().
-const METAL_HINTS: PackedStringArray = ["lift", "cage", "grate", "catwalk", "deck", "boxcar", "locomotive", "fuselage", "turbine"]
-const HAY_HINTS: PackedStringArray = ["bale", "straw", "hayloft", "haypile"]
-## Ground under one of these roofs is straw-strewn (the Map 0 stable): see _floor_surface().
-const HAY_ROOF_HINTS: PackedStringArray = ["stbroof", "hayloft"]
-const WOOD_HINTS: PackedStringArray = ["hay", "bed", "table", "bunk", "pew", "stall", "loft", "plank", "board", "trunk", "cart"]
-const STONE_HINTS: PackedStringArray = ["hearth", "chimney", "stone", "altar", "font", "salt", "core", "chapel", "ramp", "corr"]
+## Footstep surfaces: SurfaceTable (data/gravelight/gunfeel.json move_sound.surfaces) is the one table; see _floor_surface().
 
 var player_id: int = 1
 var character_id: StringName = &"dutch"
@@ -1326,7 +1320,7 @@ func _start_dive(dir: Vector3, speed: float, up: float) -> void:
 	_jump_buf = 0.0
 	set_action_block(&"dive", true)
 	weapons.on_jump()
-	_footstep(float(DV.get("takeoff_db", -3.0)))
+	MoveSound.dive_cue(&"launch")   # T-354: the whoosh (was a footstep placeholder)
 	_shake = maxf(_shake, float(DV.get("takeoff_shake", 0.05)))
 
 
@@ -1339,6 +1333,7 @@ func _dive_land(fall_speed: float) -> void:
 	var drop: float = _dive_y0 - global_position.y
 	last_dive_drop = drop
 	_on_landed(fall_speed)
+	MoveSound.dive_cue(&"land", fall_speed)   # T-354: the thud and the grunt scaled by the fall, then the get-up cloth
 	if not bool(PerkManager.stat(player_id, "safe_landing", false)):
 		_land_dip_v -= land_dip_impulse(fall_speed) * float(_gf("camera").get("dive_land_dip", 1.0))   # the chest hits first
 	_set_prone(true)
@@ -2444,64 +2439,34 @@ func _footstep(volume_db: float) -> void:
 	if not is_local:
 		return   # a bot driven by drive_bot(): its RemoteBody plays teammates' footsteps in 3D
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var from: Vector3 = global_position + Vector3.UP * 0.3
-	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 0.9, 1 | (1 << 8), [get_rid()])
+	var ray: Dictionary = SurfaceTable.cfg()["floor_ray"]   # the foot ray: up_m above the feet, down_m long, the world and doors
+	var from: Vector3 = global_position + Vector3.UP * float(ray["up_m"])
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * float(ray["down_m"]), int(ray["mask"]), [get_rid()])
 	var hit: Dictionary = space.intersect_ray(q)
-	var surface: String = _floor_surface(hit.get("collider") as Object) if not hit.is_empty() else "stone"
-	AudioDirector.play_2d("footstep_" + surface, volume_db, 0.0)
+	var surface: String = _floor_surface(hit.get("collider") as Object) if not hit.is_empty() else str(SurfaceTable.cfg()["no_floor"])
+	AudioDirector.play_2d(SurfaceTable.footstep_key(surface), volume_db, 0.0)
+	MoveSound.step(self)   # T-354: the gear moves with the step
 
 
-## Floor material heuristic (cached per collider). Priority: a "surface" metadata on the collider (or its
-## parent), moving bodies (the lift cage) = metal, name hints, then per map: the open "Ground" is snow, ground
-## under a roof is the inn's boards on Map 0 / concrete on Map 1, other floors are wood on Map 0, stone on Map 1.
+## Floor material (cached per collider): SurfaceTable.classify (a "surface" meta on the collider or its parent, a moving
+## body = metal, the data's name rules, the map's default); open-air "Ground" is settled by one ray up (the map's open
+## ground, a roof, a straw roof).
 func _floor_surface(col: Object) -> String:
 	var n: Node = col as Node
 	if n == null:
-		return "stone"
+		return str(SurfaceTable.cfg()["no_floor"])
 	var id: int = n.get_instance_id()
 	var s: String = str(_surface_cache.get(id, ""))
 	if s == "":
 		s = _classify_floor(n)
 		_surface_cache[id] = s
-	if s == "ground":
-		var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-		var from: Vector3 = global_position + Vector3.UP * 2.0
-		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + Vector3.UP * 10.0, 1, [get_rid()])
-		var roof: Dictionary = space.intersect_ray(q)
-		if roof.is_empty():
-			return "snow"
-		var roof_node: Node = roof.get("collider") as Node
-		if roof_node != null:
-			var rn: String = String(roof_node.name).to_lower()
-			for h: String in HAY_ROOF_HINTS:
-				if rn.contains(h):
-					return "hay"      # the stable floor is strewn with straw
-		return "wood" if GameState.map_id == &"map00_crossroads" else "stone"
+	if s == SurfaceTable.GROUND:
+		return SurfaceTable.settle_ground(global_position, get_world_3d().direct_space_state, [get_rid()], GameState.map_id)
 	return s
 
 
 func _classify_floor(n: Node) -> String:
-	for m: Node in [n, n.get_parent()]:
-		if m != null and m.has_meta("surface"):
-			return str(m.get_meta("surface"))
-	if n is AnimatableBody3D:
-		return "metal"
-	var nm: String = String(n.name).to_lower()
-	for h: String in METAL_HINTS:
-		if nm.contains(h):
-			return "metal"
-	if nm.begins_with("ground"):
-		return "ground"
-	for h: String in HAY_HINTS:
-		if nm.contains(h):
-			return "hay"
-	for h: String in STONE_HINTS:
-		if nm.contains(h):
-			return "stone"
-	for h: String in WOOD_HINTS:
-		if nm.contains(h):
-			return "wood"
-	return "wood" if GameState.map_id == &"map00_crossroads" else "stone"
+	return SurfaceTable.classify(n)
 
 
 func _start_slide(wish: Vector3) -> void:

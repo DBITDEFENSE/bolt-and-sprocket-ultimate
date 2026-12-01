@@ -5,10 +5,7 @@ extends Node3D
 ## impact debris and the blood mist come from Effects' pools, and surface_of() is Effects' data-driven table. This
 ## class keeps the calls WeaponHolder makes (get_for / eject / smoke / impact / nachtglas_spark / blood_mist /
 ## surface_of) so the holder needs no change; one instance per scene, created on first use.
-##
-## TODO (the guns builder, one line): WeaponHolder._eject_casing should pass the weapon id,
-##   fx.eject(kind, from, vel, basis, w.id)
-## so a bot-driven viewmodel's casing matches the gun the brain holds; until then the local holder's current() is used.
+## Brass (T-354): the holder calls eject_port / eject_clip; the weapon id picks the family (gunfeel.json brass.weapons).
 
 ## Impact dust tint per surface (kept for readers of the old table; the live colours are vfx.json "impacts").
 const DUST_TINT: Dictionary = {
@@ -41,6 +38,16 @@ func _ready() -> void:
 ## the holder's casing kind (pistol / rifle / shell); `weapon_id` picks the exact cartridge model when given.
 func eject(kind: String, from: Vector3, vel: Vector3, basis: Basis, weapon_id: StringName = &"") -> void:
 	Effects.casing(kind, from, vel, basis, weapon_id)
+
+
+## One case from the gun's port with the speed from data (brass.eject, the gun's `ports` row); see Effects.casing_port.
+func eject_port(kind: String, from: Vector3, right: Vector3, up: Vector3, back: Vector3, inherit: Vector3, weapon_id: StringName = &"", opts: Dictionary = {}) -> void:
+	Effects.casing_port(kind, from, right, up, back, inherit, weapon_id, opts)
+
+
+## The Garand's empty en-bloc clip (T-354).
+func eject_clip(from: Vector3, gun_basis: Basis, inherit: Vector3) -> void:
+	Effects.casing_clip(from, gun_basis, inherit)
 
 
 func smoke(at: Vector3, dir: Vector3, strength: float = 1.0) -> void:

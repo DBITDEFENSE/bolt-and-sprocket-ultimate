@@ -134,8 +134,11 @@ func _ready() -> void:
 	add_child(flash)
 	casings = CasingPool.new()
 	casings.name = "Casings"
-	casings.setup(vfx.get("casings", {}), GLData.load_json(MODELS_PATH).get("extras", {}))
+	casings.setup(GLData.table("gunfeel")["brass"])   # UPDATE 25 (T-354): the brass is gunfeel.json "brass"; vfx.json casings is the old Classic table, now unread
 	add_child(casings)
+	var move_sound: MoveSound = MoveSound.new()   # T-354: gear rattle, cloth and the dive's sounds of the local player
+	move_sound.name = "MoveSound"
+	add_child(move_sound)
 	impact_fx = ImpactFx.new()
 	impact_fx.name = "Impacts"
 	impact_fx.setup(vfx.get("impacts", {}), vfx.get("hits", {}))
@@ -906,14 +909,36 @@ static func player_node(player: int) -> Node3D:
 
 # ---- casings
 
-## Throws the cartridge model for `weapon_id` (or the holder's `kind`: pistol / rifle / shell) from `from`.
+## Throws the case for `weapon_id` (or the holder's `kind`: pistol / rifle / shell) from `from` with world velocity `vel`.
+## The weapon holder uses casing_port() (the speed comes from data); this keeps the plain call.
 func casing(kind: String, from: Vector3, vel: Vector3, basis: Basis, weapon_id: StringName = &"") -> void:
 	if casings == null:
 		return
 	if weapon_id == &"":
 		weapon_id = _local_weapon_id()
-	casings.eject(casings.node_for(weapon_id, kind), from, vel, basis, float(quality().get("casings", 1.0)))
-	stats["casings"] = int(stats["casings"]) + 1
+	var fam: String = casings.family_for(weapon_id, kind)
+	if fam != "" and casings.eject(fam, from, vel, basis) >= 0:
+		stats["casings"] = int(stats["casings"]) + 1
+
+
+## One case from a gun's port: `right` / `up` / `back` are the gun's axes, the speeds come from brass.eject and the gun's
+## own `ports` row. `opts.remote` = another player's gun (a smaller budget, nothing far away).
+func casing_port(kind: String, from: Vector3, right: Vector3, up: Vector3, back: Vector3, inherit: Vector3, weapon_id: StringName, opts: Dictionary = {}) -> void:
+	if casings != null and casings.eject_port(weapon_id, kind, from, right, up, back, inherit, opts) >= 0:
+		stats["casings"] = int(stats["casings"]) + 1
+
+
+## The Garand's empty en-bloc clip leaving the receiver: `local_vel` is in the gun's frame (right, up, back).
+func casing_clip(from: Vector3, gun_basis: Basis, inherit: Vector3) -> void:
+	if casings == null:
+		return
+	var c: Dictionary = (GLData.table("gunfeel")["brass"] as Dictionary)["clip"]
+	var lv: Array = c["vel"]
+	var sp: Array = c["spin"]
+	var vel: Vector3 = gun_basis * Vector3(float(lv[0]), float(lv[1]), float(lv[2])) + inherit
+	var spin: Vector3 = Vector3(float(sp[0]) * casings.rng.randf_range(-1.0, 1.0), float(sp[1]) * casings.rng.randf_range(-1.0, 1.0), float(sp[2]) * casings.rng.randf_range(-1.0, 1.0))
+	if casings.eject(str(c["family"]), from, vel, gun_basis, {"spin": spin}) >= 0:
+		stats["casings"] = int(stats["casings"]) + 1
 
 
 ## The weapon the local human is holding (GunFx.eject does not know the weapon; only the local viewmodel ejects).

@@ -2227,7 +2227,7 @@ func shove(by: Player, dir: Vector3, dist: float, stagger_s: float, damage: floa
 		_enter(State.STAGGER)
 		_play_cq_clip(S)
 		clip = _react_clip
-	AudioDirector.play_3d(str(S.get("sound_hit", "boss_hit_cloth")), global_position + Vector3.UP * float(S.get("fx_h_m", 1.2)), float(S.get("sound_hit_db", -2.0)))
+	AudioDirector.play_3d(str(S.get("sound_hit", "shove_hit")), global_position + Vector3.UP * float(S.get("fx_h_m", 1.2)), float(S.get("sound_hit_db", -2.0)))
 	if Net.replicating():
 		Net.session.zombie_event(self, &"fx", [&"shove", dir, stagger_s, clip])
 	return true
@@ -2389,6 +2389,7 @@ func grab(by: Player) -> bool:
 	if puppet or by == null or not is_active() or state != State.STAGGER or not BodyShield.can_shield(self):
 		return false
 	var C: Dictionary = BodyShield.cfg()
+	AudioDirector.play_3d(str(C.get("sound_grab", "grab_cloth")), global_position + Vector3.UP * float(CloseQuarters.shove_cfg().get("fx_h_m", 1.2)), float(C.get("sound_grab_db", -2.0)))   # T-354
 	if window != null:
 		window.release(self)
 		window = null
@@ -2530,6 +2531,7 @@ func release(how: StringName, throw_v: Vector3 = Vector3.ZERO) -> void:
 			collision_mask &= ~LAYER_ZBODY   # it bowls through the pack (knocking them down), not stopped by the first
 			_throw_hit.clear()
 		&"break":
+			AudioDirector.play_3d(str(C.get("sound_break", "shield_break")), global_position + Vector3.UP * float(CloseQuarters.shove_cfg().get("fx_h_m", 1.2)), float(C.get("sound_break_db", -2.0)))   # T-354
 			if ZombieGore.blood_allowed():
 				Effects.blood(global_position + Vector3.UP * float(CloseQuarters.shove_cfg().get("fx_h_m", 1.2)), Vector3.UP)
 			if str(C.get("on_break", "die")) == "die":
@@ -5101,11 +5103,14 @@ func puppet_fx(what: StringName, args: Array) -> void:
 				_play_cq_clip(CloseQuarters.shove_cfg())
 			elif args.size() >= 1:
 				_play_flinch(&"torso", "")
-			AudioDirector.play_3d(str(CloseQuarters.shove_cfg().get("sound_hit", "boss_hit_cloth")), global_position + Vector3.UP * 1.2, -2.0)
+			AudioDirector.play_3d(str(CloseQuarters.shove_cfg().get("sound_hit", "shove_hit")), global_position + Vector3.UP * 1.2, -2.0)
 		&"held":   # [pid]: held by that player (a late joiner gets it from the spawn event)
 			if args.size() >= 1:
 				_puppet_held(int(args[0]))
+				AudioDirector.play_3d(str(BodyShield.cfg().get("sound_grab", "grab_cloth")), global_position + Vector3.UP * 1.2, float(BodyShield.cfg().get("sound_grab_db", -2.0)))   # T-354
 		&"released":   # [how, velocity]
+			if args.size() >= 1 and StringName(args[0]) == &"break":
+				AudioDirector.play_3d(str(BodyShield.cfg().get("sound_break", "shield_break")), global_position + Vector3.UP * 1.2, float(BodyShield.cfg().get("sound_break_db", -2.0)))   # T-354
 			if _held_by != null:
 				_held_cleanup(true)
 		&"shield_hit":   # [from]
