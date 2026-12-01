@@ -65,6 +65,7 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	MenuKit.apply_theme(root)
 	add_child(root)
+	root.add_child(ShieldHud.new())   # UPDATE 25 (T-355): the body shield's health arc and the shove cooldown, round the crosshair
 	# vignette
 	_vignette = TextureRect.new()
 	_vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
