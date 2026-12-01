@@ -1260,6 +1260,7 @@ var _last_impact: Vector3 = Vector3.ZERO
 func _trace(origin: Vector3, dir: Vector3, w: WeaponInstance, hits: Dictionary) -> void:
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var exclude: Array[RID] = [player.get_rid()]
+	exclude.append_array(CloseQuarters.held_rids(player))   # T-355: the body in your own arm takes none of your shots (teammates' do hit it)
 	var pierce: int = int(w.data.get("penetration", 0)) + int(w.property("kit_penetration", 0))
 	var from: Vector3 = origin
 	var end_point: Vector3 = origin + dir * SHOT_RANGE
@@ -1507,10 +1508,11 @@ func _melee_data() -> Dictionary:
 
 
 func _tick_melee(delta: float, pressed: bool) -> void:
+	var K: Dictionary = CloseQuarters.knife()   # T-355: the literals here are melee.json "knife" (Classic = today's numbers)
 	if _melee_t > 0.0:
 		_melee_t -= delta
 		var md: Dictionary = _melee_data()
-		if _melee_hit_pending and _melee_t <= float(md["swing"]) - 0.13:
+		if _melee_hit_pending and _melee_t <= float(md["swing"]) - float(K.get("strike_delay_s", 0.13)):
 			_melee_hit_pending = false
 			_melee_strike(md)
 		return
@@ -1520,17 +1522,24 @@ func _tick_melee(delta: float, pressed: bool) -> void:
 	_cancel_reload()
 	_melee_t = float(md2["swing"])
 	_melee_hit_pending = true
-	AudioDirector.play_2d("knife_swing", -4.0)
-	_report_fire(3, melee_id, player.camera.global_position, player.camera.global_position - player.camera.global_basis.z)
-	var target: Zombie = _melee_target(float(md2["lunge_range"]), 40.0)
+	AudioDirector.play_2d("knife_swing", -4.0)   # literal-ok: the knife's swing as it was (the mix, not a T-355 tunable)
+	_report_fire(3, melee_id, player.camera.global_position, player.camera.global_position - player.camera.global_basis.z)   # literal-ok: fire kind 3 = melee (RemoteBody.fire)
+	var target: Zombie = _melee_target(_knife_cap(float(md2["lunge_range"]), K, "lunge_range_cap_m"), float(K.get("lunge_cone_deg", 40.0)))
 	if target != null:
 		var d: float = player.global_position.distance_to(target.global_position)
-		if d > float(md2["reach"]) * 0.8:
-			player.lunge_toward(target.global_position, minf(float(md2["lunge_distance"]), d - 0.9))
+		if d > float(md2["reach"]) * float(K.get("lunge_min_gap_mult", 0.8)):
+			player.lunge_toward(target.global_position, minf(_knife_cap(float(md2["lunge_distance"]), K, "lunge_distance_cap_m"), d - float(K.get("lunge_stop_m", 0.9))))
+
+
+## A knife row's number under melee.json knife.<cap_key> when that is above 0 (Heavy's shorter lunge), else the row's.
+static func _knife_cap(v: float, K: Dictionary, cap_key: String) -> float:
+	var cap: float = float(K.get(cap_key, 0.0))
+	return minf(v, cap) if cap > 0.0 else v
 
 
 func _melee_strike(md: Dictionary) -> void:
-	var reach: float = float(md["reach"]) + 0.4
+	var K: Dictionary = CloseQuarters.knife()
+	var reach: float = float(md["reach"]) + float(K.get("strike_reach_pad_m", 0.4))
 	var cos_arc: float = cos(deg_to_rad(float(md["arc_deg"]) * 0.5))
 	var dmg: float = float(md["damage"])
 	if GameState.player_has_trait(player.player_id, &"dutch"):
@@ -1539,11 +1548,13 @@ func _melee_strike(md: Dictionary) -> void:
 	var fwd: Vector3 = -player.global_basis.z
 	var candidates: Array = []
 	for z: Zombie in _director_zombies():
+		if z.state == Zombie.State.HELD:
+			continue   # T-355: a body in someone's arm is not a knife target
 		var to_z: Vector3 = z.global_position - player.global_position
 		var flat: Vector3 = Vector3(to_z.x, 0, to_z.z)
-		if flat.length() > reach + 0.3 or absf(to_z.y) > 1.6:
+		if flat.length() > reach + float(K.get("strike_slack_m", 0.3)) or absf(to_z.y) > float(K.get("strike_max_dy_m", 1.6)):
 			continue
-		if flat.length() > 0.4 and fwd.dot(flat.normalized()) < cos_arc:
+		if flat.length() > float(K.get("strike_point_blank_m", 0.4)) and fwd.dot(flat.normalized()) < cos_arc:
 			continue
 		candidates.append([flat.length(), z])
 	candidates.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
@@ -1552,23 +1563,19 @@ func _melee_strike(md: Dictionary) -> void:
 		var z2: Zombie = candidates[i][1]
 		var killed: bool = z2.take_damage(dmg, &"torso", melee_id, player.player_id, &"melee")
 		GLBus.enemy_hit_feedback.emit(player.player_id, killed, false)
-		Effects.blood(z2.global_position + Vector3.UP * 1.2, fwd)
+		Effects.blood(z2.global_position + Vector3.UP * float(K.get("blood_h_m", 1.2)), fwd)
 		hit_any = true
 	if hit_any:
 		AudioDirector.play_2d("knife_hit", -2.0)
 
 
+## The lunge's target: CloseQuarters.pick_target over the director's zombies from the eye (a half-angle cone;
+## with knife.needs_line_of_sight, never one behind a wall or outside a barricade's boards).
 func _melee_target(max_range: float, cone_deg: float) -> Zombie:
-	var best: Zombie = null
-	var best_d: float = max_range
-	var fwd: Vector3 = -player.camera.global_basis.z
-	for z: Zombie in _director_zombies():
-		var to_z: Vector3 = (z.global_position + Vector3.UP) - player.camera.global_position
-		var d: float = to_z.length()
-		if d < best_d and fwd.dot(to_z.normalized()) > cos(deg_to_rad(cone_deg)):
-			best_d = d
-			best = z
-	return best
+	var space: PhysicsDirectSpaceState3D = null
+	if bool(CloseQuarters.knife().get("needs_line_of_sight", false)) and player.is_inside_tree():
+		space = player.get_world_3d().direct_space_state
+	return CloseQuarters.pick_target(_director_zombies(), player.camera.global_position, -player.camera.global_basis.z, max_range, cone_deg, space, [player.get_rid()])
 
 
 func _director_zombies() -> Array[Zombie]:

@@ -375,5 +375,46 @@
     "vo_wait": "OPR_EXFIL_WAIT_M4B_01",
     "vo_missed": "OPR_EXFIL_MISSED_M4B_01",
     "done_flag": "autopilot_ripped"
-  }
+  },
+  "_shove_ledges_doc": "T-355 (UPDATE 25 section 6): the shove gaps. A shoved, thrown or dive-knocked zombie pushed out through a segment a-b (x, z) at height y, toward `normal`, goes through the named rail colliders (that body only) and falls; a drop of melee.json ledge.kill_drop_m kills it for the pusher (CloseQuarters.ledge_crossing, Zombie._ledge_mark). Chosen from the map data and probed headless (tools_src/probe_shove_ledges, smoke_shove).",
+  "shove_ledges": [
+    {
+      "name": "wing_walk_aft",
+      "a": [
+        -95.0,
+        19.8
+      ],
+      "b": [
+        -60.0,
+        19.8
+      ],
+      "y": 3.4,
+      "normal": [
+        0,
+        -1
+      ],
+      "rails": [
+        "WingRail_7"
+      ]
+    },
+    {
+      "name": "wingtip",
+      "a": [
+        -117.0,
+        19.5
+      ],
+      "b": [
+        -117.0,
+        28.5
+      ],
+      "y": 3.4,
+      "normal": [
+        -1,
+        0
+      ],
+      "rails": [
+        "WingRail_12"
+      ]
+    }
+  ]
 }
