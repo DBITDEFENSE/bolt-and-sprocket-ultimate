@@ -123,14 +123,10 @@ func _panel_shots() -> void:
 		await _shot("panel", tab)
 	# the weapon tab scrolled to its recoil block
 	panel.show_tab(TuningPanel.TAB_WEAPON)
-	var scroll: ScrollContainer = panel.find_child("*", true, false) as ScrollContainer if false else null
-	for n: Node in panel.find_children("*", "ScrollContainer", true, false):
-		scroll = n as ScrollContainer
-	if scroll != null:
-		await _wait(1.0)
-		scroll.scroll_vertical = 100000   # clamped to the end: the recoil block is the last group
-		await _wait(1.0)
-		await _shot("panel", "weapon_recoil")
+	await _wait(1.0)
+	panel.scroll_to_end()   # the recoil block is the last group
+	await _wait(1.0)
+	await _shot("panel", "weapon_recoil")
 	panel.close()
 	GLFeel.reset()
 

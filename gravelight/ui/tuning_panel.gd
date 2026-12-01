@@ -269,8 +269,6 @@ func _tick_readouts() -> void:
 		worst = maxf(worst, dt)
 	_avg_ms = (sum / float(_dts.size()) * 1000.0) if not _dts.is_empty() else 0.0
 	_worst_ms = worst * 1000.0
-	if _tag != null:
-		_tag.visible = GLFeel.deviates()
 	if not _open or _readout == null:
 		return
 	_readout.text = readout_text()
@@ -475,6 +473,12 @@ func tab() -> String:
 	return _tab
 
 
+## Scrolls the open page to its end (the weapon tab's recoil block is its last group; the capture tool uses it).
+func scroll_to_end() -> void:
+	if _scroll != null:
+		_scroll.scroll_vertical = int(_scroll.get_v_scroll_bar().max_value)
+
+
 func tabs() -> PackedStringArray:
 	return PackedStringArray(_pages.keys())
 
@@ -642,6 +646,7 @@ func _refresh_all() -> void:
 
 
 func _on_feel_changed(path: String) -> void:
+	refresh_tag()   # on a change, not every frame: a saved preset's file is read to tell
 	if not _built:
 		return
 	if path == "":
