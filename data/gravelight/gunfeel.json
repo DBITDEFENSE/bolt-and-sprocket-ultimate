@@ -356,14 +356,16 @@
         "min": 0.35,
         "max": 1.1,
         "at": 0.45,
-        "rpm_default": 50.0
+        "rpm_default": 50.0,
+        "per_minute": 60.0
       },
       "pump": {
         "k": 0.8,
         "min": 0.3,
         "max": 0.8,
         "at": 0.4,
-        "rpm_default": 60.0
+        "rpm_default": 60.0,
+        "per_minute": 60.0
       }
     },
     "slots": 96,
@@ -1027,6 +1029,11 @@
       },
       "animatable": "metal",
       "no_floor": "stone",
+      "floor_ray": {
+        "up_m": 0.3,
+        "down_m": 0.9,
+        "mask": 257
+      },
       "rules": [
         {
           "surface": "metal",
@@ -1183,6 +1190,7 @@
         "open": {
           "default": "snow",
           "map04a_thalbach": "earth",
+          "map04b_kranich": "metal",
           "map04c_groomlake": "earth",
           "map04d_mondlicht": "earth"
         },

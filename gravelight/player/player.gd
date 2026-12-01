@@ -1883,8 +1883,9 @@ func _footstep(volume_db: float) -> void:
 	if not is_local:
 		return   # a bot driven by drive_bot(): its RemoteBody plays teammates' footsteps in 3D
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var from: Vector3 = global_position + Vector3.UP * 0.3
-	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 0.9, 1 | (1 << 8), [get_rid()])
+	var ray: Dictionary = SurfaceTable.cfg()["floor_ray"]   # the foot ray: up_m above the feet, down_m long, the world and doors
+	var from: Vector3 = global_position + Vector3.UP * float(ray["up_m"])
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * float(ray["down_m"]), int(ray["mask"]), [get_rid()])
 	var hit: Dictionary = space.intersect_ray(q)
 	var surface: String = _floor_surface(hit.get("collider") as Object) if not hit.is_empty() else str(SurfaceTable.cfg()["no_floor"])
 	AudioDirector.play_2d(SurfaceTable.footstep_key(surface), volume_db, 0.0)

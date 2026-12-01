@@ -16,6 +16,18 @@ extends Node3D
 ## read), only for a real bounce, within `tink.max_dist_m` of the listener and inside `tink.per_second`.
 ## Preallocated: nothing is created per shot. Owned by Effects; eject through Effects.casing().
 
+## Numerical thresholds (not tunables): below EPS a vector or an angle is zero, FLAT_ARC is "its axis already lies in the floor
+## plane", AXIS_PICK picks a helper axis not parallel to a normal, CULL_BOX is the pools' bounding box, DB_DECADE the dB of a decade of amplitude.
+const EPS: float = 0.0001
+const EPS_SQ: float = 0.0000000001
+const FLAT_ARC: float = 0.9999
+const AXIS_PICK: float = 0.9
+const CULL_BOX: float = 4000.0
+const DB_DECADE: float = 20.0
+const LN10: float = 2.302585
+const SUPPORT_REACH: float = 1.5
+const QUAD: PackedInt32Array = [0, 1, 2, 1, 3, 2]
+const QUAD_FLIP: PackedInt32Array = [0, 2, 1, 1, 2, 3]
 const FREE: int = 0
 const FLY: int = 1
 const LAY: int = 2
@@ -42,8 +54,8 @@ class Case:
 	var dirty: bool = false
 
 var cfg: Dictionary = {}
-var slots: int = 96
-var step_dt: float = 1.0 / 60.0
+var slots: int = 0
+var step_dt: float = 0.0
 ## Casings thrown (tests / the dev overlay).
 var ejected: int = 0
 ## Tests: record every landing sound instead of (as well as) playing it: {key, surface, at, db, family}.
@@ -341,7 +353,7 @@ func _step(c: Case, f: Dictionary) -> void:
 		return
 	var dp: Vector3 = c.v * step_dt
 	var dist: float = dp.length()
-	if dist > 0.00001:
+	if dist > EPS:
 		var hit: Dictionary = _cast(c.p, c.p + dp + dp / dist * skin)
 		if not hit.is_empty():
 			_land(c, f, hit, contact)
@@ -352,7 +364,7 @@ func _step(c: Case, f: Dictionary) -> void:
 
 func _spin(c: Case) -> void:
 	var wl: float = c.w.length()
-	if wl > 0.0001:
+	if wl > EPS:
 		c.q = (Quaternion(c.w / wl, wl * step_dt) * c.q).normalized()
 
 
@@ -390,8 +402,8 @@ func _step_contact(c: Case, f: Dictionary, contact: Dictionary, skin: float) -> 
 	var axis: Vector3 = c.q * Vector3.BACK
 	var a_t: Vector3 = axis - nrm * axis.dot(nrm)
 	var tilt: float = a_t.length()
-	if tilt < 0.0001:
-		a_t = nrm.cross(Vector3.RIGHT if absf(nrm.x) < 0.9 else Vector3.UP).normalized()
+	if tilt < EPS:
+		a_t = nrm.cross(Vector3.RIGHT if absf(nrm.x) < AXIS_PICK else Vector3.UP).normalized()
 		tilt = 0.0
 	else:
 		a_t /= tilt
@@ -401,10 +413,10 @@ func _step_contact(c: Case, f: Dictionary, contact: Dictionary, skin: float) -> 
 	v_perp *= float(_roll_step.get(c.surf, _roll_step["stone"]))
 	c.v = v_ax + v_perp
 	# the roll turns the case about its own axis; the axis settles flat onto the floor (and a clip onto its side)
-	var body: float = maxf(0.0001, float(f["body"]))
+	var body: float = maxf(EPS, float(f["body"]))
 	c.w = a_t * (nrm.cross(v_perp) / body).dot(a_t)
 	var k: float = 1.0 - exp(-float(contact["settle_rate"]) * step_dt)
-	if tilt < 0.9999:
+	if tilt < FLAT_ARC:
 		var flat: Quaternion = Quaternion(axis.normalized(), a_t) * c.q
 		c.q = c.q.slerp(flat, k)
 	if f["shape"] == "clip":
@@ -412,13 +424,13 @@ func _step_contact(c: Case, f: Dictionary, contact: Dictionary, skin: float) -> 
 	_spin(c)
 	var dp: Vector3 = c.v * step_dt
 	var dist: float = dp.length()
-	if dist > 0.00001:
+	if dist > EPS:
 		var wall: Dictionary = _cast(c.p, c.p + dp + dp / dist * skin)
 		if not wall.is_empty() and (wall["normal"] as Vector3).dot(nrm) < float(contact["flat_min_y"]):
 			_land(c, f, wall, contact)
 			return
 	c.p += dp
-	var support: Dictionary = _cast(c.p + nrm * skin * 0.5, c.p - nrm * (skin * 1.5))
+	var support: Dictionary = _cast(c.p + nrm * skin * 0.5, c.p - nrm * (skin * SUPPORT_REACH))
 	if support.is_empty():
 		c.contact = false
 		return
@@ -454,7 +466,7 @@ func _roll_flat(q: Quaternion, nrm: Vector3, k: float) -> Quaternion:
 	var axis: Vector3 = (q * Vector3.BACK).normalized()
 	var y: Vector3 = q * Vector3.UP
 	var target: Vector3 = nrm - axis * nrm.dot(axis)
-	if target.length_squared() < 0.0001:
+	if target.length_squared() < EPS:
 		return q
 	target = target.normalized()
 	if y.dot(target) < 0.0:
@@ -516,7 +528,7 @@ func _tink(c: Case, f: Dictionary, speed: float, surf: String) -> void:
 	_tink_times.append(_clock)
 	c.tinks += 1
 	var vr: Array = t["vel_db"]
-	var db: float = float(t["db"]) + clampf(20.0 * log(speed / float(t["vel_ref"])) / log(10.0), float(vr[0]), float(vr[1]))
+	var db: float = float(t["db"]) + clampf(DB_DECADE * log(speed / float(t["vel_ref"])) / LN10, float(vr[0]), float(vr[1]))
 	if c.tinks > 1:
 		db += float(t["second_db"])
 	if log_tinks:
@@ -594,7 +606,7 @@ func _add_family(fname: String, d: Dictionary) -> void:
 	mmi.name = "Casings_" + fname
 	mmi.multimesh = mm
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mmi.custom_aabb = AABB(Vector3(-4000, -4000, -4000), Vector3(8000, 8000, 8000))
+	mmi.custom_aabb = AABB(Vector3.ONE * -CULL_BOX, Vector3.ONE * CULL_BOX * 2.0)
 	mmi.visible = false
 	add_child(mmi)
 	f["mm"] = mm
@@ -667,7 +679,7 @@ static func _lathe_surface(mesh: ArrayMesh, polylines: Array, mat: Material, seg
 			var a: Vector2 = pts[s]
 			var b: Vector2 = pts[s + 1]
 			var t: Vector2 = b - a
-			if t.length_squared() < 0.0000000001:
+			if t.length_squared() < EPS_SQ:
 				continue
 			var nr: Vector2 = Vector2(-t.y, t.x).normalized()   # (dz-part, r-part) of the outward normal: (z, r)
 			var base: int = verts.size()
@@ -688,9 +700,11 @@ static func _lathe_surface(mesh: ArrayMesh, polylines: Array, mat: Material, seg
 				var p2: Vector3 = verts[o + 2]
 				var face: Vector3 = (p1 - p0).cross(p2 - p0)
 				if face.dot(norms[o]) >= 0.0:
-					idx.append_array([o, o + 1, o + 2, o + 1, o + 3, o + 2])
+					for k: int in QUAD:
+						idx.append(o + k)
 				else:
-					idx.append_array([o, o + 2, o + 1, o + 1, o + 2, o + 3])
+					for k: int in QUAD_FLIP:
+						idx.append(o + k)
 	if verts.is_empty():
 		return
 	var arrays: Array = []
@@ -746,9 +760,11 @@ static func _box(verts: PackedVector3Array, norms: PackedVector3Array, idx: Pack
 		var b: Vector3 = verts[o + 1]
 		var c: Vector3 = verts[o + 2]
 		if (b - a).cross(c - a).dot(nrm) >= 0.0:
-			idx.append_array([o, o + 1, o + 2, o + 1, o + 3, o + 2])
+			for k: int in QUAD:
+				idx.append(o + k)
 		else:
-			idx.append_array([o, o + 2, o + 1, o + 1, o + 2, o + 3])
+			for k: int in QUAD_FLIP:
+				idx.append(o + k)
 
 
 static func _scaled(axis: Vector3, half: Vector3) -> Vector3:

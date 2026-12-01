@@ -12,6 +12,7 @@ extends Node
 ## also call MoveSound.dive_cue(&"launch" / &"land" / &"getup") from the dive's code: a cue played within `dive.gap_s`
 ## of the same cue is not played twice.
 
+const EPS: float = 0.001   # a speed span below this is no span
 static var instance: MoveSound = null
 
 var _player: Node = null
@@ -52,7 +53,7 @@ static func rattle_db(speed: float, stance: StringName, sprinting: bool) -> floa
 		return AudioDirector.SILENT_DB
 	if stance == &"crouch" and speed < float(r["crouch_silent_below"]):
 		return AudioDirector.SILENT_DB
-	var t: float = clampf((speed - float(r["min_speed"])) / maxf(0.001, float(r["full_speed"]) - float(r["min_speed"])), 0.0, 1.0)
+	var t: float = clampf((speed - float(r["min_speed"])) / maxf(EPS, float(r["full_speed"]) - float(r["min_speed"])), 0.0, 1.0)
 	var db: float = lerpf(float(r["db_slow"]), float(r["db_full"]), t) + float(r["level_db"])
 	if sprinting:
 		db += float(r["sprint_extra_db"])

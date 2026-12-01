@@ -864,7 +864,7 @@ func _throw_brass(weapon_id: StringName) -> void:
 		_eject_brass(weapon_id)
 		return
 	var rpm: float = maxf(1.0, float(row.get("rpm", cyc["rpm_default"])))
-	var delay: float = clampf(60.0 / rpm * float(cyc["k"]), float(cyc["min"]), float(cyc["max"])) * float(cyc["at"])
+	var delay: float = clampf(float(cyc["per_minute"]) / rpm * float(cyc["k"]), float(cyc["min"]), float(cyc["max"])) * float(cyc["at"])
 	get_tree().create_timer(delay).timeout.connect(_eject_brass.bind(weapon_id))
 
 

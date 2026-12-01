@@ -58,7 +58,7 @@ BRASS = {
     "cap": {"high": 64, "medium": 48, "low": 24, "web": 16},
     "remote_cap": 12,
     "remote_max_dist_m": 30.0,
-    "remote_cycle": {"bolt": {"k": 0.9, "min": 0.35, "max": 1.1, "at": 0.45, "rpm_default": 50.0}, "pump": {"k": 0.8, "min": 0.3, "max": 0.8, "at": 0.4, "rpm_default": 60.0}},
+    "remote_cycle": {"bolt": {"k": 0.9, "min": 0.35, "max": 1.1, "at": 0.45, "rpm_default": 50.0, "per_minute": 60.0}, "pump": {"k": 0.8, "min": 0.3, "max": 0.8, "at": 0.4, "rpm_default": 60.0, "per_minute": 60.0}},
     "slots": 96,
     "classify_cache_max": 512,
     "mesh": {"segments": 8, "rim_h_k": 0.06, "rim_h_min_m": 0.0009, "rim_h_max_m": 0.002, "groove_k": 0.88, "crimp_k": 0.04,
@@ -110,6 +110,7 @@ SURFACES = {
               "dirt": "earth", "gravel": "earth", "grass": "earth", "mud": "earth", "ice": "snow"},
     "animatable": "metal",
     "no_floor": "stone",
+    "floor_ray": {"up_m": 0.3, "down_m": 0.9, "mask": 257},
     "rules": [
         {"surface": "metal", "contains": ["lift", "cage", "grate", "catwalk", "deck", "boxcar", "locomotive", "fuselage", "turbine"]},
         {"surface": "ground", "begins": ["ground"]},
@@ -126,7 +127,7 @@ SURFACES = {
         {"surface": "earth", "contains": ["regolith", "rim_", "caliche", "dirt", "gravel", "crater", "berm", "rubble"]},
     ],
     "map_rules": {"map04c_groomlake": [{"surface": "earth", "begins": ["salt_"]}]},
-    "ground": {"open": {"default": "snow", "map04a_thalbach": "earth", "map04c_groomlake": "earth", "map04d_mondlicht": "earth"}, "roofed": {"default": "stone", "map00_crossroads": "wood"},
+    "ground": {"open": {"default": "snow", "map04a_thalbach": "earth", "map04b_kranich": "metal", "map04c_groomlake": "earth", "map04d_mondlicht": "earth"}, "roofed": {"default": "stone", "map00_crossroads": "wood"},
                "straw_roofs": ["stbroof", "hayloft"], "straw": "hay", "probe": {"from_m": 2.0, "len_m": 10.0}},
     "default": {"default": "stone", "map00_crossroads": "wood", "map04b_kranich": "metal"},
     "brass_keys": {"brass": "brass_tink_", "hull": "hull_tink_", "clip": "clip_land_", "legacy": "casing_tink"},
@@ -143,18 +144,18 @@ MOVE_SOUND = {
 }
 
 SCHEMA = {
-    "brass.life_s": {"label": "Brass lies for (s)", "min": 1.0, "max": 30.0, "step": 0.5},
-    "brass.cap.high": {"label": "Brass cap (high)", "min": 8, "max": 96, "step": 1},
-    "brass.cap.web": {"label": "Brass cap (web)", "min": 4, "max": 64, "step": 1},
-    "brass.bounce": {"label": "Brass bounce", "min": 0.0, "max": 0.9, "step": 0.01},
-    "brass.size_k": {"label": "Brass size", "min": 0.5, "max": 3.0, "step": 0.05},
-    "brass.eject.speed_k": {"label": "Eject speed", "min": 0.3, "max": 2.5, "step": 0.05},
-    "brass.eject.spin_k": {"label": "Eject spin", "min": 0.0, "max": 3.0, "step": 0.05},
-    "brass.tink.db": {"label": "Brass tink level (dB)", "min": -24.0, "max": 6.0, "step": 0.5},
-    "brass.tink.per_second": {"label": "Tinks per second (budget)", "min": 1, "max": 30, "step": 1},
-    "move_sound.rattle.level_db": {"label": "Gear rattle level (dB)", "min": -24.0, "max": 6.0, "step": 0.5},
-    "move_sound.cloth.level_db": {"label": "Cloth level (dB)", "min": -24.0, "max": 6.0, "step": 0.5},
-    "move_sound.dive.level_db": {"label": "Dive sounds level (dB)", "min": -24.0, "max": 6.0, "step": 0.5},
+    "gunfeel.brass.life_s": {"label": "Brass lies for (s)", "min": 1.0, "max": 30.0, "step": 0.5},
+    "gunfeel.brass.cap.high": {"label": "Brass cap (high)", "min": 8, "max": 96, "step": 1},
+    "gunfeel.brass.cap.web": {"label": "Brass cap (web)", "min": 4, "max": 64, "step": 1},
+    "gunfeel.brass.bounce": {"label": "Brass bounce", "min": 0.0, "max": 0.9, "step": 0.01},
+    "gunfeel.brass.size_k": {"label": "Brass size", "min": 0.5, "max": 3.0, "step": 0.05},
+    "gunfeel.brass.eject.speed_k": {"label": "Eject speed", "min": 0.3, "max": 2.5, "step": 0.05},
+    "gunfeel.brass.eject.spin_k": {"label": "Eject spin", "min": 0.0, "max": 3.0, "step": 0.05},
+    "gunfeel.brass.tink.db": {"label": "Brass tink level (dB)", "min": -24.0, "max": 6.0, "step": 0.5},
+    "gunfeel.brass.tink.per_second": {"label": "Tinks per second (budget)", "min": 1, "max": 30, "step": 1},
+    "gunfeel.move_sound.rattle.level_db": {"label": "Gear rattle level (dB)", "min": -24.0, "max": 6.0, "step": 0.5},
+    "gunfeel.move_sound.cloth.level_db": {"label": "Cloth level (dB)", "min": -24.0, "max": 6.0, "step": 0.5},
+    "gunfeel.move_sound.dive.level_db": {"label": "Dive sounds level (dB)", "min": -24.0, "max": 6.0, "step": 0.5},
 }
 
 
