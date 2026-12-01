@@ -69,9 +69,17 @@ func _process(_delta: float) -> void:
 	if not _can_open():
 		close()
 		return
+	if key_up():   # the release was missed (paused with the key held): cancelled
+		close()
+		return
 	var v: Vector2 = Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down", 0.2) if InputMap.has_action(&"look_left") else Vector2.ZERO
 	state.stick(v)
 	_canvas.queue_redraw()
+
+
+## True when the wheel is open but the key that opened it is no longer held.
+func key_up() -> bool:
+	return state != null and state.is_open and InputMap.has_action(&"bot_command") and not Input.is_action_pressed(&"bot_command")
 
 
 func open() -> void:

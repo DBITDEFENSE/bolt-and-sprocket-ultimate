@@ -233,6 +233,49 @@ func apply_rtt(d: Variant) -> void:
 			rtt_ms[int(k)] = int((d as Dictionary)[k])
 
 
+## Host: the match numbers and the live chalk marks, for the state broadcast (a client that rejoined has counted and
+## seen nothing: the numbers come from the host, the marks are made on any client that lacks one).
+func net_state() -> Dictionary:
+	var marks: Array = []
+	for pid: Variant in chalks.keys():
+		var m: ChalkMark = chalks[pid] as ChalkMark
+		if m != null and is_instance_valid(m) and not m.is_queued_for_deletion():
+			marks.append([int(pid), m.chalk_id, m.spot, m.facing, m.rounds_seen])
+	return {"s": stats, "c": marks}
+
+
+## Client: the host's numbers (the host's count wins) and the marks this client has not got.
+func apply_net(d: Variant) -> void:
+	if not (d is Dictionary):
+		return
+	var shared: Variant = (d as Dictionary).get("s", null)
+	if shared is Dictionary:
+		var fresh: Dictionary = {}
+		for k: Variant in (shared as Dictionary).keys():
+			var src: Variant = (shared as Dictionary)[k]
+			if src is Dictionary:
+				var r: Dictionary = {}
+				for f: String in ["kills", "heads", "downs", "revives", "medals"]:
+					r[f] = int((src as Dictionary).get(f, 0))
+				fresh[int(k)] = r
+		if fresh != stats:
+			stats = fresh
+			stats_changed.emit()
+	var marks: Variant = (d as Dictionary).get("c", null)
+	if marks is Array:
+		for e: Variant in marks:
+			if not (e is Array) or (e as Array).size() < 5:
+				continue
+			var pid: int = int((e as Array)[0])
+			var have: ChalkMark = chalks.get(pid) as ChalkMark
+			if have != null and is_instance_valid(have) and not have.is_queued_for_deletion():
+				continue
+			var m: ChalkMark = _make_chalk(pid, str((e as Array)[1]), (e as Array)[2] if (e as Array)[2] is Vector3 else Vector3.INF,
+				(e as Array)[3] if (e as Array)[3] is Vector3 else Vector3.INF)
+			if m != null:
+				m.age_to(int((e as Array)[4]))
+
+
 func _on_round_started(_n: int, _special: bool) -> void:
 	for pid: Variant in chalks.keys():
 		var m: ChalkMark = chalks[pid] as ChalkMark
@@ -399,6 +442,8 @@ func net_by_chalk(pid: int, pos: Variant, _normal: Variant = null) -> void:
 	if not finite3(pos) or not _accepts(pid, "chalk"):
 		return
 	var cc: Dictionary = _cfg.get("chalk", {})
+	if cooldown_left(float(_last.get("%d|chalk" % pid, -1000.0)), _now(), float(cc.get("cooldown_s", 1.5)) * 0.85) > 0.0:
+		return   # (the cheap check first: no ray for a spammer; _cooled below stamps the ask that passes)
 	var p: Player = _body_of(pid)
 	if p == null or p.head == null:
 		return
@@ -466,8 +511,14 @@ func _net_gesture(pid: int, id: String) -> void:
 
 
 func _net_chalk(pid: int, id: String, pos: Vector3, normal: Vector3) -> void:
+	if _make_chalk(pid, id, pos, normal) != null:
+		_note("chalk", pid, id)
+		chalk_placed.emit(pid, id)
+
+
+func _make_chalk(pid: int, id: String, pos: Vector3, normal: Vector3) -> ChalkMark:
 	if not Cosmetics.known("chalk", id) or not finite3(pos) or not finite3(normal) or map == null:
-		return
+		return null
 	var old: ChalkMark = chalks.get(pid) as ChalkMark
 	if old != null and is_instance_valid(old):
 		old.queue_free()
@@ -475,8 +526,7 @@ func _net_chalk(pid: int, id: String, pos: Vector3, normal: Vector3) -> void:
 	map.add_child(m)
 	m.place(id, pos, normal, _cfg.get("chalk", {}), pid)
 	chalks[pid] = m
-	_note("chalk", pid, id)
-	chalk_placed.emit(pid, id)
+	return m
 
 
 func _net_quick_chat(pid: int, id: String) -> void:

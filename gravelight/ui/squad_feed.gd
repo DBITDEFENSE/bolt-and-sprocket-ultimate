@@ -163,4 +163,4 @@ class Canvas extends Control:
 				var tw: float = w - (tx - o.x) - 4.0
 				draw_string(font, Vector2(tx, y + 21.0), str(r["title"]), HORIZONTAL_ALIGNMENT_LEFT, tw, 15, Color(col, a))
 				draw_string(font, Vector2(tx, y + 40.0), str(r["detail"]), HORIZONTAL_ALIGNMENT_LEFT, tw, 13, Color(CoopHud.PAPER, 0.8 * a))
-			y += ROW_H + 4.0
+			y += ROW_H + float(feed._cfg.get("card_gap_px", 4.0))

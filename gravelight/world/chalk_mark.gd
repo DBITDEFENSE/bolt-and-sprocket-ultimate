@@ -12,6 +12,9 @@ static var _tex: Dictionary = {}   # chalk id -> ImageTexture
 var pid: int = 0
 var chalk_id: String = ""
 var rounds_seen: int = 0
+## Where it sits (the host shares these with a client that joined late).
+var spot: Vector3 = Vector3.ZERO
+var facing: Vector3 = Vector3.UP
 var _decal: Decal = null
 var _fade_rounds: int = 2
 
@@ -93,6 +96,8 @@ func place(chalk: String, at: Vector3, normal: Vector3, cfg: Dictionary, owner_p
 	var n: Vector3 = normal.normalized()
 	if n.length_squared() < 0.5:
 		n = Vector3.UP
+	spot = at
+	facing = n
 	global_transform = Transform3D(basis_for(n), at + n * float(cfg.get("lift_m", 0.02)))
 	_decal = Decal.new()
 	var sz: float = float(cfg.get("size_m", 0.9))
@@ -113,6 +118,13 @@ func round_passed() -> bool:
 	if _decal != null:
 		_decal.modulate = Color(1, 1, 1, 1.0 - 0.55 * float(rounds_seen) / float(_fade_rounds))
 	return true
+
+
+## A mark placed before this peer joined: as dim as it is for the others (`rounds` rounds seen).
+func age_to(rounds: int) -> void:
+	rounds_seen = clampi(rounds, 0, _fade_rounds - 1)
+	if _decal != null:
+		_decal.modulate = Color(1, 1, 1, strength())
 
 
 ## 1.0 fresh .. lower as it ages (tests).
