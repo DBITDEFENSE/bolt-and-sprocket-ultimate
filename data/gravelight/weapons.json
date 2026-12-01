@@ -375,7 +375,15 @@
    "feel": {
     "eye_relief": 0.34,
     "ads_zoom": 0.92,
-    "one_handed": false
+    "one_handed": false,
+    "vm_back": 0.03,
+    "vm_lift": 0.3,
+    "vm_climb": 9.0,
+    "vm_side": 0.15,
+    "vm_roll": 2.5,
+    "vm_spring": 24.0,
+    "vm_damp": 0.5,
+    "vm_recover": 0.0
    },
    "name": "M1911",
    "class": "pistol",
@@ -498,7 +506,15 @@
   "kar98k": {
    "feel": {
     "eye_relief": 0.36,
-    "ads_zoom": 0.72
+    "ads_zoom": 0.72,
+    "vm_back": 0.055,
+    "vm_lift": 0.15,
+    "vm_climb": 11.0,
+    "vm_side": 0.15,
+    "vm_roll": 4.0,
+    "vm_spring": 15.0,
+    "vm_damp": 0.5,
+    "vm_recover": 0.0
    },
    "name": "Kar98k",
    "class": "bolt",
@@ -528,7 +544,15 @@
   "m1_garand": {
    "feel": {
     "eye_relief": 0.24,
-    "ads_zoom": 0.78
+    "ads_zoom": 0.78,
+    "vm_back": 0.05,
+    "vm_lift": 0.12,
+    "vm_climb": 7.0,
+    "vm_side": 0.15,
+    "vm_roll": 3.0,
+    "vm_spring": 18.0,
+    "vm_damp": 0.55,
+    "vm_recover": 0.0
    },
    "name": "M1 Garand",
    "class": "rifle",
@@ -671,7 +695,11 @@
     "fov_punch": 0.35,
     "fire_db": -1.0,
     "eye_relief": 0.12,
-    "ads_zoom": 0.9
+    "ads_zoom": 0.9,
+    "vm_lift": 0.12,
+    "vm_side": 0.15,
+    "vm_damp": 0.62,
+    "vm_recover": 0.0
    },
    "name": "Thompson M1A1",
    "class": "smg",
@@ -729,7 +757,15 @@
   "trench_gun": {
    "feel": {
     "eye_relief": 0.34,
-    "ads_zoom": 0.92
+    "ads_zoom": 0.92,
+    "vm_back": 0.065,
+    "vm_lift": 0.2,
+    "vm_climb": 13.0,
+    "vm_side": 0.15,
+    "vm_roll": 5.0,
+    "vm_spring": 12.0,
+    "vm_damp": 0.5,
+    "vm_recover": 0.0
    },
    "name": "Trench Gun",
    "class": "shotgun",
@@ -834,7 +870,13 @@
     "vm_back": 0.022,
     "shake": 0.08,
     "eye_relief": 0.36,
-    "ads_zoom": 0.84
+    "ads_zoom": 0.84,
+    "vm_lift": 0.25,
+    "vm_climb": 2.4,
+    "vm_side": 0.15,
+    "vm_roll": 3.0,
+    "vm_damp": 0.42,
+    "vm_recover": 0.0
    },
    "name": "MG42",
    "class": "lmg",
