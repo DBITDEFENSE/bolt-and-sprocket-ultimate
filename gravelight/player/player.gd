@@ -525,8 +525,49 @@ func wallrun_side() -> float:
 
 ## T-355 fills: the shove / kick, the body-shield grab and throw (CloseQuarters, BodyShield). Runs once a tick for
 ## the local player after the intent is read; bots call the same rules through BotAim.
-func close_quarters_tick(_delta: float, _intent: Dictionary) -> void:
-	pass
+func close_quarters_tick(delta: float, intent: Dictionary) -> void:
+	var st: CloseQuarters.State = CloseQuarters.state_of(self)
+	st.clock += delta
+	CloseQuarters.pad_chord(intent)   # a pad: LT held + R3 is the shove, and the knife yields while LT is held
+	if st.magnet_t >= 0.0:
+		# the knife lunge's view nudge (melee.json knife.magnet): a smoothstep share of the turn each tick, so the
+		# whole turn lands the same at any step rate
+		var t0: float = st.magnet_t
+		st.magnet_t = minf(t0 + delta, st.magnet_s)
+		var dk: float = CloseQuarters.magnet_k(st.magnet_t, st.magnet_s) - CloseQuarters.magnet_k(t0, st.magnet_s)
+		var calm: float = float(call(&"camera_motion_scale")) if has_method(&"camera_motion_scale") else 1.0
+		var inv: float = -1.0 if bool(GLSettings.values.get("invert_y", false)) else 1.0
+		_apply_look(Vector2(-st.magnet_yaw * dk, -st.magnet_pitch * dk * inv) * calm)
+		if st.magnet_t >= st.magnet_s:
+			st.magnet_t = -1.0
+	if st.busy_t > 0.0:
+		st.busy_t -= delta
+		if st.busy_t <= 0.0:
+			set_action_block(&"shove", false)
+	if st.held != null and (not is_instance_valid(st.held) or st.held.state != Zombie.State.HELD):
+		CloseQuarters.end_hold_local(self)   # it died, broke or was let go on the host
+	if st.held != null:
+		# holding a body: ADS speed (the move mult), no sprint or slide (their own timers held off), no aim, knife,
+		# grenade or lure; a mantle, a slide, a wall run, a dive or a carry drops it; the shove key or the grenade key
+		# throws it (the grenade key only after the one that grabbed is let go)
+		_sprint_block = maxf(_sprint_block, delta * 2.0)
+		_slide_cd = maxf(_slide_cd, delta * 2.0)
+		sprinting = false
+		intent["ads"] = false
+		intent["melee"] = false
+		intent["tactical"] = false
+		var lethal: bool = bool(intent.get("lethal_held", false))
+		intent["lethal_held"] = false
+		if mantling or sliding or wallrunning or diving or carry != null:
+			CloseQuarters.drop_local(self)
+		elif bool(intent.get("shove", false)) or (lethal and not st.throw_latch):
+			CloseQuarters.throw_local(self)
+		elif not lethal and not bool(intent.get("shove_held", false)):
+			st.throw_latch = false
+		return
+	if bool(intent.get("shove", false)) and not bool(intent.get("action_block", false)) and carry == null:
+		if CloseQuarters.press_local(self, st) != &"":
+			intent["action_block"] = true   # the shove's own beat (shove.busy_s): no shot, knife or swap with it
 
 
 func _gather_intent() -> Dictionary:
@@ -2657,8 +2698,12 @@ func lunge_toward(target: Vector3, distance: float) -> void:
 		return
 	var d: Vector3 = target - global_position
 	d.y = 0.0
-	_lunge_t = 0.15
-	_lunge_vel = d.normalized() * (distance / 0.15)
+	# T-355: a whole number of physics steps and a speed that covers `distance` in exactly that many (the movement
+	# code runs it while _lunge_t > 0): the same 2.5 m at 30, 60 and 144 Hz; the seconds are melee.json knife.lunge_seconds
+	var plan: Vector2 = CloseQuarters.lunge_plan(distance, float(CloseQuarters.knife().get("lunge_seconds", 0.15)), get_physics_process_delta_time())
+	_lunge_t = plan.x
+	_lunge_vel = d.normalized() * plan.y
+	CloseQuarters.start_magnet(self, target)
 
 
 func is_alive() -> bool:

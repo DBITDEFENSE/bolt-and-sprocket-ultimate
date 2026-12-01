@@ -1221,6 +1221,23 @@ func melee_unarmed() -> void:
 	melee(z)
 
 
+## T-355: a shove at `z` when cornered (BotActions; ai/combat.json "shove"): turn to it, the shared rules
+## (CloseQuarters.bot_shove: its own cooldown, the flags, the ledges; never a grab). True when it shoved.
+func shove(z: Zombie) -> bool:
+	if z == null or not is_instance_valid(z) or player == null or player.downed:
+		return false
+	var sc: Dictionary = BotAIData.table("combat").get("shove", {}) as Dictionary
+	if not bool(sc.get("enabled", true)):
+		return false
+	var to_z: Vector3 = z.global_position - player.global_position
+	to_z.y = 0.0
+	if to_z.length() > float(sc.get("range_m", 1.8)):
+		return false
+	if to_z.length() > 0.01:
+		brain.loco.look_at_dir(to_z.normalized())
+	return CloseQuarters.bot_shove(player, z)
+
+
 ## A knife swing at `z` (the same rules as WeaponHolder._melee_strike, no lunge).
 func melee(z: Zombie) -> bool:
 	var md: Dictionary = (GLData.table("weapons")["melee"] as Dictionary).get(String(player.weapons.melee_id), {})

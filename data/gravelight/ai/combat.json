@@ -166,6 +166,14 @@
     "early_round_max": 5,
     "lone_radius_m": 6.0
   },
+  "shove": {
+    "_doc": "T-355: a bot shoves when cornered (BotActions._back_off with nowhere to step back, _retreat when it turns to fight): the zombie in its face within range_m, at most once per min_gap_s; the shared rules and flags (CloseQuarters.bot_shove), no stamina. companions: Jakub and the map companions may too (same brain). Bots never grab a body shield (the lead's call 15).",
+    "enabled": true,
+    "cornered_only": true,
+    "range_m": 1.8,
+    "min_gap_s": 2.5,
+    "companions": true
+  },
   "totenglocke": {
     "_doc": "The Totenglocke (the holder's rules in totenglocke.gd): quick tolls at what the cone reaches; the Great Toll only on great_min or more zombies bunched within great_bunch_m inside the great cone; the Bell Dome (dome) when reviving or covering with dome_min_pressure or more. The Lodestone (T-105, lodestone.gd): a lift-and-slam only on lodestone_min or more zombies inside the well, never with a downed teammate in the slam's wave.",
     "great_min": 6,
