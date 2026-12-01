@@ -58,6 +58,7 @@ var teleports: int = 0
 var reversals: int = 0
 var yields: int = 0
 var slides_started: int = 0
+var dives_started: int = 0   # T-351 (movement.json dive.bots; off by default)
 var mantles_started: int = 0
 var drops: int = 0                    # steps down off furniture the navmesh never knew about (Q-14)
 ## U10 (T-163, BotSetPieces): no sprinting (the dust storm, a warned tilt, a breach) and the formation's spread.
@@ -128,6 +129,7 @@ var _choke_t: float = 0.0
 var _was_sprinting: bool = false
 var _sprint_out: float = 0.0
 var _slide_cd: float = 0.0
+var _dive_cd: float = 0.0
 var _sprint_pressed_last: bool = false
 var _crouch_pressed_last: bool = false
 # training
@@ -387,6 +389,7 @@ func tick(delta: float) -> void:
 	_aside_t -= delta
 	_no_aside_t -= delta
 	_slide_cd -= delta
+	_dive_cd -= delta
 	_t_rev_cd -= delta
 	_tp_try_t -= delta
 	_sprint_out -= delta
@@ -1329,6 +1332,15 @@ func _fill_intent(wish: Vector3, sprint: bool, remaining: float, _delta: float) 
 	_mi.crouch_pressed = crouch_press and not _crouch_pressed_last
 	_crouch_pressed_last = crouch_press
 	_mi.crouch_held = false
+	# T-351 the dolphin dive: only fleeing in the open, and only where the landing is safe (dive_safe); off unless
+	# movement.json dive.bots (the bots' chase and flee were tuned on the run, and a get-up on the floor in a crowd is a down)
+	_mi.prone_held = false
+	_mi.prone_pressed = false
+	var DV: Dictionary = (GLData.table("movement") as Dictionary).get("dive", {})
+	if bool(DV.get("bots", false)) and not crouch_press and player.sprinting and _dive_cd <= 0.0 and _urgency >= float(DV.get("bot_urgency", 0.95)) 			and remaining >= float(DV.get("bot_open_m", 7.0)) and _straight_ahead() >= float(DV.get("bot_open_m", 7.0)) and _chaser_behind() and dive_safe(wish):
+		_mi.prone_pressed = true
+		_dive_cd = float(DV.get("bot_cooldown_s", 6.0))
+		dives_started += 1
 	# mantle: blocked while walking into something waist-high (Player.probe_mantle finds a ledge in front)
 	if _block_t >= float(_c.get("mantle_after_s", 0.35)) and wish.length_squared() > 0.25 and player.is_on_floor():
 		var fwd: Vector3 = -player.global_basis.z
@@ -1344,6 +1356,23 @@ func _fill_intent(wish: Vector3, sprint: bool, remaining: float, _delta: float) 
 			_mi.move = Vector2(0.0, -1.0)
 			mantles_started += 1
 			_block_t = 0.0
+
+
+## T-351: may this bot dive along `wish` now: the player's dive rules and room, and the nav guard (dive_land_ok) on
+## the spot the flight and the belly slide end (Player.dive_landing: INF over a drop or a hole on the way).
+func dive_safe(wish: Vector3) -> bool:
+	var dir: Vector3 = Vector3(wish.x, 0.0, wish.z)
+	if dir.length_squared() < 0.01 or not player.dive_allowed():   # literal-ok: the stick dead share for "no direction"
+		return false
+	dir = dir.normalized()
+	var DV: Dictionary = (GLData.table("movement") as Dictionary).get("dive", {})
+	var max_drop: float = float(DV.get("bot_max_drop_m", 0.5))
+	if not player.dive_room(dir, player.dive_takeoff().y):
+		return false
+	var land: Vector3 = player.dive_landing(dir, max_drop)
+	if not land.is_finite():
+		return false
+	return dive_land_ok(player.global_position, land, _snap(land), float(DV.get("bot_land_m", 0.5)), max_drop)
 
 
 func _straight_ahead() -> float:
@@ -1384,6 +1413,14 @@ func _chaser_behind() -> bool:
 ## navmesh lies beside and 0.75 m below it): the body would be marooned on the furniture. Pure, unit-tested.
 static func mantle_land_ok(land: Vector3, nav_point: Vector3, flat_m: float = 0.35, y_m: float = 0.3) -> bool:
 	return Vector2(land.x - nav_point.x, land.z - nav_point.z).length() <= flat_m and absf(land.y - nav_point.y) <= y_m
+
+
+## T-351: a bot's dive lands on the navmesh (within land_m sideways and max_drop_m up or down of `nav_point`) and no
+## more than max_drop_m below where it took off (`from`): the wall-run's nav guard, for the dive. Pure, unit-tested.
+static func dive_land_ok(from: Vector3, land: Vector3, nav_point: Vector3, land_m: float = 0.5, max_drop_m: float = 0.5) -> bool:
+	if not (land.is_finite() and nav_point.is_finite()) or from.y - land.y > max_drop_m:
+		return false
+	return Vector2(land.x - nav_point.x, land.z - nav_point.z).length() <= land_m and absf(land.y - nav_point.y) <= max_drop_m
 
 
 ## Marooned: the feet stand above the navmesh (on a table, a chair, a crate the bake never knew about) with the

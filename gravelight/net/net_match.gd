@@ -382,10 +382,13 @@ static func _put_state(b: StreamPeerBuffer, pos: Vector3, yaw: float, pitch: flo
 
 static func local_flags(p: Player) -> int:
 	var f: int = 0
-	if p.crouching or p.sliding:
-		f |= PF_CROUCH
-	if p.sprinting:
-		f |= PF_SPRINT
+	if p.prone or p.diving:
+		f |= PF_CROUCH | PF_SPRINT   # T-351: the free code point (a sprint is never crouched): prone on the floor, a dive in the air
+	else:
+		if p.crouching or p.sliding:
+			f |= PF_CROUCH
+		if p.sprinting:
+			f |= PF_SPRINT
 	if p.weapons != null and p.weapons.ads_t > 0.5:
 		f |= PF_ADS
 	if p.weapons != null and p.weapons.is_reloading():
@@ -399,6 +402,21 @@ static func local_flags(p: Player) -> int:
 	if p.weapons != null and p.weapons.is_cooking() and not p.downed:
 		f |= PF_COOK
 	return f
+
+
+## T-351: PF_CROUCH + PF_SPRINT together never meant anything (a sprint is never crouched); since UPDATE 25 they
+## mean "lying": prone with PF_FLOOR, a dolphin dive's flight without it. No packet change; an older peer draws a
+## crouch.
+static func flags_lying(f: int) -> bool:
+	return (f & (PF_CROUCH | PF_SPRINT)) == (PF_CROUCH | PF_SPRINT)
+
+
+static func flags_prone(f: int) -> bool:
+	return flags_lying(f) and (f & PF_FLOOR) != 0
+
+
+static func flags_diving(f: int) -> bool:
+	return flags_lying(f) and (f & PF_FLOOR) == 0
 
 
 func on_player_state(pid: int, data: PackedByteArray) -> void:

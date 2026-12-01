@@ -99,6 +99,12 @@ static func in_front(holder_pos: Vector3, facing: Vector3, source_pos: Vector3, 
 
 # ---------------------------------------------------------------- the authority's record and the hit hook
 
+## True while `p` holds a body (the holder's own machine, or the authority's record): Player guards its dive, slide,
+## sprint and mantle starts with it.
+static func holding(p: Player) -> bool:
+	return CloseQuarters.holding(p)
+
+
 static func held_by(p: Player) -> Zombie:
 	if p == null:
 		return null
@@ -136,8 +142,8 @@ static func interceptor() -> Callable:
 ## A swing from the front arc goes into the shield's health; from behind it breaks the shield and lands as usual.
 ## A boss's hit is not absorbed (absorbs_boss_hits false): it breaks the shield and lands.
 static func intercept(p: Player, amount: float, source: Node) -> bool:
-	if not Net.is_authority() or Net.applying or source == null or not is_instance_valid(source):
-		return false
+	if not Net.is_authority() or Net.applying or source == null or not is_instance_valid(source) or source == p or not (source is Zombie):
+		return false   # only a zombie's or a boss's swing: never the holder's own (a dive's fall damage), a player's or a scripted hit
 	var z: Zombie = held_by(p)
 	if z == null or source == z:
 		return false

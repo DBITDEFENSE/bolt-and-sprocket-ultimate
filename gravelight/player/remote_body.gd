@@ -102,6 +102,8 @@ var _step_t: float = 0.0
 var _mats: Dictionary = {}
 var _down_b: float = 0.0
 var _crouch_b: float = 0.0
+var _prone_b: float = 0.0   # T-351: lying prone (NetMatch.flags_prone), eased
+var _dive_b: float = 0.0    # T-351: in a dolphin dive's flight (NetMatch.flags_diving), eased
 var _sprint_b: float = 0.0
 var _build: Dictionary = {}
 # actions and fidgets
@@ -1017,6 +1019,32 @@ var _lod_dt: float = 0.0
 var _lod_phase: int = randi() % 4
 
 
+## T-351: movement.json "dive" (its remote_* keys: the third-person dive and prone poses).
+func _lie_cfg() -> Dictionary:
+	return (GLData.table("movement") as Dictionary).get("dive", {})
+
+
+## T-351: ease the prone and dive weights (linear at remote_lie_rate a second: the same at every tick rate).
+func _lie_blend(delta: float, prone_on: bool, dive_on: bool) -> void:
+	var rate: float = float(_lie_cfg().get("remote_lie_rate", 6.0))
+	_prone_b = move_toward(_prone_b, 1.0 if prone_on else 0.0, delta * rate)
+	_dive_b = move_toward(_dive_b, 1.0 if dive_on else 0.0, delta * rate * 2.0)
+
+
+## T-351: tips the whole body forward about its feet (a body lying along the ground, or flying into the dive) and
+## moves it back so its middle stays over the replicated spot. Returns the tilt (rad) so the head and the gun can
+## turn back up to the aim. No new animation: the same rig as the downed pose, the gun kept forward.
+func _lie_pose() -> float:
+	var L: Dictionary = _lie_cfg()
+	var tilt: float = float(L.get("remote_prone_tilt", 1.45)) * _prone_b + float(L.get("remote_dive_tilt", 1.1)) * _dive_b
+	if tilt <= 0.0:
+		return 0.0
+	_pivot.rotation.x -= tilt
+	_pivot.position += Vector3(0.0, float(L.get("remote_prone_lift", 0.1)) * _prone_b + float(L.get("remote_dive_lift", 0.35)) * _dive_b,
+		float(L.get("remote_prone_back", 0.75)) * _prone_b + float(L.get("remote_dive_back", 0.5)) * _dive_b)
+	return tilt
+
+
 ## Called every physics frame by the puppet with its replicated state.
 func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 	var spectate: bool = (flags & NetMatch.PF_SPECTATE) != 0
@@ -1024,8 +1052,10 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 	if spectate:
 		return
 	var downed: bool = (flags & NetMatch.PF_DOWNED) != 0
-	var crouch: bool = (flags & NetMatch.PF_CROUCH) != 0 and not downed
-	var sprint: bool = (flags & NetMatch.PF_SPRINT) != 0 and not downed
+	var lying: bool = NetMatch.flags_lying(flags) and not downed   # T-351: prone or diving (the CROUCH + SPRINT code point)
+	var crouch: bool = (flags & NetMatch.PF_CROUCH) != 0 and not downed and not lying
+	var sprint: bool = (flags & NetMatch.PF_SPRINT) != 0 and not downed and not lying
+	_lie_blend(delta, lying and (flags & NetMatch.PF_FLOOR) != 0, lying and (flags & NetMatch.PF_FLOOR) == 0)
 	var reloading: bool = (flags & NetMatch.PF_RELOAD) != 0 and not downed
 	var cooking: bool = (flags & NetMatch.PF_COOK) != 0 and not downed and WeaponHolder.throw_anim and not (get_parent() is Soldier)   # T-288 (a Soldier uses 128 for NF_REVIVE)
 	var ads_on: bool = (flags & NetMatch.PF_ADS) != 0 and not downed and not sprint and not reloading
@@ -1076,6 +1106,7 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 		_phase += delta * PI * speed / stride
 	var p: float = _phase
 	var swing: float = (0.55 + 0.25 * _sprint_b) * clampf(speed / 3.0, 0.0, 1.0) if moving else 0.0
+	swing *= lerpf(1.0, float(_lie_cfg().get("remote_lie_leg_swing", 0.15)), maxf(_prone_b, _dive_b))   # T-351: legs out straight behind a body lying or diving
 	var kneel: float = float(_blend[&"revive"])
 	var b_rep: float = float(_blend[&"repair"])
 	var b_drink: float = float(_blend[&"drink"])
@@ -1103,6 +1134,7 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 	_pivot.rotation.x = lerpf(0.0, -1.47, _down_b)
 	_tag.position.y = lerpf(2.15, 1.0, _down_b)
 	_pivot.position = Vector3(0, lerpf(0.0, 0.08, _down_b), lerpf(0.0, 0.7, _down_b))
+	var lie_tilt: float = _lie_pose()   # T-351: the body tipped forward onto its belly / into the dive
 	var hip_y: float = 0.95 - 0.32 * _crouch_b - (absf(sin(p)) * 0.03 if moving else 0.0)
 	hip_y = lerpf(hip_y, 0.63, kneel)
 	_hips.position.y = hip_y
@@ -1117,7 +1149,7 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 	_chest.rotation.y = sin(p) * 0.08 * swing + 0.25 * b_stretch * sin(t_now * 1.3) + (0.22 * life.look_yaw * lw if life != null else 0.0)
 	_chest.rotation.z = (-0.03 * life.shift * lw) if life != null else 0.0
 	var aim: float = clampf(pitch, -1.2, 1.2)
-	var head_x: float = lerpf(aim * 0.6, 0.6, _down_b) - _chest.rotation.x * 0.4
+	var head_x: float = lerpf(aim * 0.6, 0.6, _down_b) - _chest.rotation.x * 0.4 + lie_tilt * float(_lie_cfg().get("remote_head_share", 0.85))
 	head_x += 0.35 * b_drink * clampf((1.7 - _act_t) * 2.0, 0.0, 1.0) - 0.55 * b_watch - 0.5 * b_write - 0.25 * kneel + 0.3 * b_stretch - 0.12 * b_warm
 	var long_gun: bool = str(_gun_hold.get("kind", "long")) == "long"
 	head_x += (0.3 if long_gun else 0.12) * _ads_b   # cheek down onto the stock (behind a pistol the head stays up)
@@ -1133,7 +1165,7 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 		_head.rotation.y += 0.78 * life.look_yaw * lw
 	_head.rotation.z = (-0.16 if long_gun else 0.0) * _ads_b   # T-099: the head leans onto the stock
 	# gun: aimed in both hands -> held low -> slung on the back
-	var aim_xf: Transform3D = Transform3D(Basis(Vector3.UP, _blade) * Basis.from_euler(Vector3(lerpf(aim, -0.75, _sprint_b) - _chest.rotation.x + _recoil * 0.12, 0.0, 0.0)),
+	var aim_xf: Transform3D = Transform3D(Basis(Vector3.UP, _blade) * Basis.from_euler(Vector3(lerpf(aim, -0.75, _sprint_b) - _chest.rotation.x + _recoil * 0.12 + lie_tilt, 0.0, 0.0)),
 		Vector3.ZERO)
 	if _down_b > 0.5:
 		aim_xf.basis = Basis.from_euler(Vector3(aim + 1.15 - _chest.rotation.x, 0.0, 0.0))

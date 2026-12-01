@@ -2,7 +2,8 @@ class_name ShieldHud
 extends Control
 ## UPDATE 25 section 6 (T-355): the body shield's health as a thin arc under the crosshair while a body is held, and
 ## the shove's cooldown as a small ring segment beside it that fills back and fades out when the shove is ready.
-## Reads the local player's CloseQuarters.State each frame; draws nothing otherwise. Numbers: melee.json "hud".
+## Low-centre, round the crosshair (clear of the top weapon bar, WeaponBar.layout_bottom). Reads the local player's
+## CloseQuarters.State each frame; draws nothing otherwise. Numbers: melee.json "hud".
 ## The HUD adds it with one line (the lead wires it at merge; T-356 owns hud.gd):
 ##   root.add_child(ShieldHud.new())        # in Hud._ready, after `add_child(root)`; it finds the player itself
 

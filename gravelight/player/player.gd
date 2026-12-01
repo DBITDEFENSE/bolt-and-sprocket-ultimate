@@ -30,10 +30,16 @@ const INTERACT_RANGE: float = 2.3
 const STRIDE: float = 2.1                  # metres per footstep (sprint stretches it a little)
 const STEP_NOSE_MARGIN: float = 0.05   # T-291: a stair nose under the capsule is taken once its normal's y is this far over the floor limit
 const STEP_NOSE_MAX: float = 0.1       # T-291: and only if that is at most this much farther on
+const DIVE_ROOM_LIFT: float = 0.1      # T-351: the dive's room check starts this far over the feet (clear of the floor)
+const DIVE_LAND_SAMPLES: int = 4       # T-351: floor probes along a dive's path for the bots' guard (dive_landing)
 ## T-291: the step assist's stair rules (a nose met at the floor limit, a step up after a nose lifted the body off the
 ## floor). Off (env CZ_T291_OFF=1) = the T-236 step assist as it was, for A/B runs.
 static var t291_steps: bool = OS.get_environment("CZ_T291_OFF") == ""
 const HEARTBEAT_BELOW: float = 0.35        # health fraction that starts the heartbeat loop
+## The camera shake's pseudo-noise (T-352 named them; the shape, not a tunable: amplitude and speed are gunfeel.json
+## camera.shake_*): x = sin(t f0) + sin(t f1) w2; y = sin(t f2 + phase f3) + sin(t f4) w2.
+const SHAKE_NOISE: PackedFloat32Array = [1.13, 2.71, 1.37, 1.9, 3.07]
+const SHAKE_NOISE_2ND: float = 0.5
 ## Footstep surface by collider name (lower-case substring). First match wins; see _floor_surface().
 const METAL_HINTS: PackedStringArray = ["lift", "cage", "grate", "catwalk", "deck", "boxcar", "locomotive", "fuselage", "turbine"]
 const HAY_HINTS: PackedStringArray = ["bale", "straw", "hayloft", "haypile"]
@@ -191,6 +197,8 @@ var _land_dip_v: float = 0.0
 var _land_acc: float = 0.0
 var _land_show: float = 0.0
 var _punch_roll: float = 0.0             # damage punch roll (decays)
+var _rk_drawn: Vector2 = Vector2.ZERO    # T-352: the recoil spring's part of the view this frame (after the cam_recoil layer)
+var _mantle_pitch_drawn: float = 0.0     # T-352: the mantle's pitch dip drawn this frame (bot_view_tick takes both back out)
 var ext_roll_deg: float = 0.0            # UPDATE 07: the Kranich banks (FlightController sets it; eased in the camera tick)
 var _ext_roll: float = 0.0
 var _slide_dur: float = 1.0
@@ -240,6 +248,25 @@ var _trick_pending: int = 0              # trick kills not yet paid (a multi-kil
 var _trick_amount: int = 0
 var _trick_label: String = ""
 var _trick_flush_t: float = 0.0
+## T-351 the dolphin dive (movement.json "dive"): the flight (`diving`, in the contract block), the belly landing
+## into prone and the get-up; player fall damage (movement.json "fall_damage", dives only by default).
+var dives: int = 0                       # dives started this match (tools / tests)
+var _dive_t: float = 0.0                 # seconds into the flight
+var _dive_est: float = 0.5               # the flight's length on flat ground (dive_k's time scale)
+var _dive_dir: Vector3 = Vector3.ZERO
+var _dive_speed: float = 0.0
+var _dive_y0: float = 0.0                # feet height at take-off (the drop that hurts is measured from it)
+var _dive_cd: float = 0.0                # seconds until the next dive may start
+var _dive_hold_t: float = -1.0           # crouch held into a slide (s; < 0: not counting): at dive.pad_hold_s it dives
+var _dive_runup: float = 0.0             # the run's speed when the slide started (a slide turned dive takes off at it)
+var _getup_t: float = 0.0                # seconds of the get-up left after a belly landing
+var _getup_dur: float = 0.0
+var _belly_speed: float = 0.0            # the belly slide's speed through the get-up
+var _belly_dir: Vector3 = Vector3.ZERO
+var _fall_top_y: float = 0.0             # the highest feet height of this airtime (fall_damage.all_falls)
+var last_fall_damage: float = 0.0        # the last landing's fall damage before perks (tests / tools)
+var last_dive_drop: float = 0.0          # how far the last dive landed below its take-off (m)
+var _took_off: bool = false              # T-351: a slide-jump or a dive left the floor this tick (_tick_corr's take-off rule)
 ## Update 03 section 3 (T-056): the movement code reads this, not Input. The local human fills it from Input
 ## each frame (_read_move_intent); a bot's BotLocomotion passes its own to drive_bot().
 var _mi: MoveIntent = MoveIntent.new()
@@ -344,14 +371,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not is_local or bot_driven or (downed and not last_stand) or spectating or GameState.phase != GameState.Phase.PLAYING or GameState.input_blocked:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		var mm: InputEventMouseMotion = event as InputEventMouseMotion
-		var sens: float = 0.0022 * GLSettings.get_f("sensitivity")
-		if weapons.ads_t > 0.5:
-			sens *= GLSettings.get_f("ads_sensitivity")
-		_apply_look(mm.relative * sens)
-		_look_delta += mm.relative
-		if smooth_view:
-			_look_frame += mm.relative
+		mouse_look((event as InputEventMouseMotion).relative)
 	elif event is InputEventMouseButton and event.is_pressed():
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
@@ -363,6 +383,20 @@ func _unhandled_input(event: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 var _wheel_swap: bool = false
+
+
+## One mouse movement of `rel` counts (x right, y down): the look sensitivity (gunfeel.json camera), the ADS scale,
+## _apply_look, and the look accumulators the viewmodel's sway reads. _unhandled_input calls it; tools that drive the
+## view without a captured mouse (clip_feel) call it too, so they always take the player's own path (T-352).
+func mouse_look(rel: Vector2) -> void:
+	var CC: Dictionary = _gf("camera")
+	var sens: float = float(CC.get("mouse_rad_per_count", 0.0022)) * GLSettings.get_f("sensitivity")
+	if weapons.ads_t > float(CC.get("ads_sens_from", 0.5)):
+		sens *= GLSettings.get_f("ads_sensitivity")
+	_apply_look(rel * sens)
+	_look_delta += rel
+	if smooth_view:
+		_look_frame += rel
 
 
 ## T-133: the smooth-motion switch (Settings > Video), applied live.
@@ -399,34 +433,65 @@ func _apply_look(rel: Vector2) -> void:
 	_pitch = clampf(_pitch - rel.y * inv, carry_pitch_lim.x, carry_pitch_lim.y)
 	if _pitch < before and _rc_pool.x > 0.0:
 		_rc_pool.x = maxf(0.0, _rc_pool.x - (before - _pitch))   # pulling down already paid back that much recoil
+	# T-352: the same for the sideways drift: a turn against the pool's yaw is the player's own correction, so the
+	# recovery does not turn the view back past where they put it (the pool's yaw and rel.x share a sign)
+	if rel.x != 0.0 and _rc_pool.y != 0.0 and signf(rel.x) != signf(_rc_pool.y):
+		_rc_pool.y = signf(_rc_pool.y) * maxf(0.0, absf(_rc_pool.y) - absf(rel.x))
+
+
+## gunfeel.json sections (T-351 / T-352: `camera`, `pad`): the table's own Dictionary (live under GLFeel).
+func _gf(section: String) -> Dictionary:
+	return (GLData.table("gunfeel") as Dictionary).get(section, {})
+
+
+## movement.json "controller" (T-351): the movement code's former literals.
+func _ctl() -> Dictionary:
+	return _mv.get("controller", {})
 
 
 ## The pad's right stick. `per_frame`: called from _process with the frame's time (smooth motion); the aim-assist
-## ray is then the last tick's (_pad_assist), not a ray a frame.
+## ray is then the last tick's (_pad_assist), not a ray a frame. Numbers: gunfeel.json `pad`.
 func _pad_look(delta: float, per_frame: bool = false) -> void:
-	var v: Vector2 = Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down", 0.15)
-	if v.length_squared() < 0.0001 or (BotCommandWheel.capturing or SquadWheel.capturing):
+	var PD: Dictionary = _gf("pad")
+	var v: Vector2 = Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down", float(PD.get("look_deadzone", 0.15)))
+	if v.length_squared() < 0.0001 or (BotCommandWheel.capturing or SquadWheel.capturing):   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 		_pad_assist = false
 		return   # (the squad command wheel uses the stick while it is open)
-	v = v * v.length()   # response curve
-	var rate: float = 2.8 * GLSettings.get_f("pad_sensitivity")
-	if weapons.ads_t > 0.5:
-		rate *= 0.55
+	v = pad_curve(v, float(PD.get("look_curve", 2.0)))
+	var rate: float = float(PD.get("look_rate", 2.8)) * GLSettings.get_f("pad_sensitivity")
+	if weapons.ads_t > float(PD.get("look_ads_from", 0.5)):
+		rate *= float(PD.get("look_ads_mult", 0.55))
 	if not per_frame:
 		_pad_assist = _crosshair_on_enemy()
 	if _pad_assist:
-		rate *= 0.6     # aim-assist slowdown
+		rate *= float(PD.get("aim_assist_slow", 0.6))     # aim-assist slowdown (on for every pad player, the lead's call 9)
+		if bool(PD.get("aim_assist_extra", false)):
+			rate *= aim_assist_extra_mult()             # the order's stronger stage: a hook, off by default
 	_apply_look(v * rate * delta)
-	var sway_in: Vector2 = v * (480.0 * delta)   # (8 a tick at 60 ticks a second: the viewmodel's look sway)
+	var sway_in: Vector2 = v * (float(PD.get("look_sway_per_s", 480.0)) * delta)   # (8 a tick at 60 ticks a second: the viewmodel's look sway)
 	_look_delta += sway_in
 	if smooth_view:
 		_look_frame += sway_in
 
 
+## The stick's response curve: out = v x |v|^(exp - 1) (exp 2 = the quadratic curve the pad always had).
+static func pad_curve(v: Vector2, exp_: float) -> Vector2:
+	var l: float = v.length()
+	if l < 0.000001:   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
+		return Vector2.ZERO
+	return v * pow(l, maxf(0.0, exp_ - 1.0))
+
+
+## UPDATE 25 section 9: the hook for a stronger pad aim-assist stage (gunfeel.json pad.aim_assist_extra, off by
+## default). Empty today: the turn rate is multiplied by what it returns (1.0 = no extra slowdown).
+func aim_assist_extra_mult() -> float:
+	return 1.0
+
+
 ## The pad's aim-assist ray for the frames until the next tick (smooth motion: the stick itself is read per frame).
 func _pad_assist_tick() -> void:
-	var v: Vector2 = Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down", 0.15)
-	_pad_assist = v.length_squared() >= 0.0001 and not (BotCommandWheel.capturing or SquadWheel.capturing) and _crosshair_on_enemy()
+	var v: Vector2 = Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down", float(_gf("pad").get("look_deadzone", 0.15)))
+	_pad_assist = v.length_squared() >= 0.0001 and not (BotCommandWheel.capturing or SquadWheel.capturing) and _crosshair_on_enemy()   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 
 
 ## The look input since the last call (mouse counts and the stick's equivalent): the viewmodel's sway reads it once
@@ -440,7 +505,7 @@ func take_frame_look() -> Vector2:
 func _crosshair_on_enemy() -> bool:
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var from: Vector3 = camera.global_position
-	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from - camera.global_basis.z * 30.0, 1 | (1 << 3))
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from - camera.global_basis.z * float(_gf("pad").get("aim_assist_range_m", 30.0)), 1 | (1 << 3))   # literal-ok: collision layer bits (world | hitboxes)
 	q.collide_with_areas = true
 	var res: Dictionary = space.intersect_ray(q)
 	return not res.is_empty() and res["collider"] is Hitbox
@@ -511,16 +576,22 @@ func spend_stamina(seconds: float, min_left: float = 0.0, cost_mult: float = 1.0
 
 ## T-351 fills: 0..1 through the dive's flight (0 when not diving); 1 -> 0 through the get-up after the belly landing.
 func dive_k() -> float:
-	return 0.0
+	if not diving:
+		return 0.0
+	return clampf(_dive_t / maxf(0.05, _dive_est), 0.0, 1.0)   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 
 
 func getup_k() -> float:
-	return 0.0
+	if _getup_t <= 0.0:
+		return 0.0
+	return clampf(_getup_t / maxf(0.01, _getup_dur), 0.0, 1.0)   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 
 
 ## T-351 fills: -1 a wall run with the wall on the left, +1 on the right, 0 not on a wall (for the gun's wall-run pose).
 func wallrun_side() -> float:
-	return 0.0
+	if not wallrunning or _wr_n == Vector3.ZERO:
+		return 0.0
+	return -signf(_wr_n.dot(global_basis.x))   # (the wall's normal points away from it: to the body's right = wall on the left)
 
 
 ## T-355 fills: the shove / kick, the body-shield grab and throw (CloseQuarters, BodyShield). Runs once a tick for
@@ -547,12 +618,10 @@ func close_quarters_tick(delta: float, intent: Dictionary) -> void:
 	if st.held != null and (not is_instance_valid(st.held) or st.held.state != Zombie.State.HELD):
 		CloseQuarters.end_hold_local(self)   # it died, broke or was let go on the host
 	if st.held != null:
-		# holding a body: ADS speed (the move mult), no sprint or slide (their own timers held off), no aim, knife,
-		# grenade or lure; a mantle, a slide, a wall run, a dive or a carry drops it; the shove key or the grenade key
-		# throws it (the grenade key only after the one that grabbed is let go)
+		# holding a body: ADS speed (the move mult); no sprint, slide, dive or mantle (BodyShield.holding guards at
+		# their starts); no aim, knife, grenade or lure; a wall run or a carry that starts anyway drops it; the shove
+		# key or the grenade key throws it (the grenade key only after the one that grabbed is let go)
 		CloseQuarters.refresh_hold_local(self)
-		_sprint_block = maxf(_sprint_block, delta * 2.0)
-		_slide_cd = maxf(_slide_cd, delta * 2.0)
 		sprinting = false
 		intent["ads"] = false
 		intent["melee"] = false
@@ -666,13 +735,16 @@ func _physics_process(delta: float) -> void:
 
 ## The local human's movement intent, from the input actions (the same reads the movement code made before T-056).
 func _read_move_intent(mi: MoveIntent) -> void:
-	mi.move = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back", 0.2)
+	mi.move = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back", float(_gf("pad").get("move_deadzone", 0.2)))
 	mi.jump_pressed = Input.is_action_just_pressed(&"jump")
 	mi.jump_held = Input.is_action_pressed(&"jump")
 	mi.sprint_pressed = Input.is_action_just_pressed(&"sprint")
 	mi.sprint_held = Input.is_action_pressed(&"sprint")
 	mi.crouch_pressed = Input.is_action_just_pressed(&"crouch")
 	mi.crouch_held = Input.is_action_pressed(&"crouch")
+	var has_prone: bool = InputMap.has_action(&"prone")   # (T-351: the prone key; a test or tool without the bindings has none)
+	mi.prone_pressed = has_prone and Input.is_action_just_pressed(&"prone")
+	mi.prone_held = has_prone and Input.is_action_pressed(&"prone")
 	mi.fire_pressed = Input.is_action_just_pressed(&"fire")
 	mi.fire_held = Input.is_action_pressed(&"fire")
 	mi.ads_held = Input.is_action_pressed(&"ads")
@@ -696,7 +768,8 @@ func drive_bot(delta: float, intent: MoveIntent) -> void:
 func bot_view_tick(delta: float, reloading: bool, reload_left: float, ads: bool = false) -> void:
 	if not is_local or not bot_driven:
 		return
-	_pitch = clampf(head.rotation.x - _rk_show.x + mantle_k() * 0.06, deg_to_rad(-88.0), deg_to_rad(88.0))
+	var lim: float = deg_to_rad(float(_gf("camera").get("pitch_limit_deg", 88.0)))
+	_pitch = clampf(head.rotation.x - _rk_drawn.x + _mantle_pitch_drawn, -lim, lim)
 	if GameState.phase != GameState.Phase.PLAYING or spectating:
 		return
 	if downed and not last_stand:
@@ -718,13 +791,13 @@ func _update_movement(delta: float) -> void:
 		wish = wish.normalized()
 	if noclip:
 		# T-221: eased, crouch to sink, and real time under a slow-motion timescale (cinematic fly-throughs)
-		var dt: float = delta / maxf(0.05, Engine.time_scale) if noclip_realtime else delta
+		var dt: float = delta / maxf(0.05, Engine.time_scale) if noclip_realtime else delta   # literal-ok: the dev noclip fly (T-221), not gameplay
 		var fly: Vector3 = (camera.global_basis * Vector3(input.x, 0, input.y)) * noclip_speed
 		if _mi.jump_held:
-			fly.y += noclip_speed * 0.66
+			fly.y += noclip_speed * 0.66   # literal-ok: the dev noclip fly (T-221), not gameplay
 		if _mi.crouch_held:
-			fly.y -= noclip_speed * 0.66
-		_fly_v = _fly_v.lerp(fly, 1.0 - exp(-4.0 * dt))
+			fly.y -= noclip_speed * 0.66   # literal-ok: the dev noclip fly (T-221), not gameplay
+		_fly_v = _fly_v.lerp(fly, 1.0 - exp(-4.0 * dt))   # literal-ok: the dev noclip fly (T-221), not gameplay
 		global_position += _fly_v * dt
 		velocity = Vector3.ZERO
 		return
@@ -732,30 +805,43 @@ func _update_movement(delta: float) -> void:
 		_tick_mantle(delta)
 		return
 	var on_floor: bool = is_on_floor()
+	_took_off = false
 	_slide_cd = maxf(0.0, _slide_cd - delta)
+	_dive_cd = maxf(0.0, _dive_cd - delta)
 	var S: Dictionary = _cfg.get("slide", {})
+	var CT: Dictionary = _ctl()
+	var DV: Dictionary = _dive_cfg()
+	var fwd_stick: float = float(CT.get("forward_stick", -0.3))
+	if diving:
+		_dive_t += delta
+	elif _getup_t > 0.0:
+		_tick_getup(delta)
 	_update_stance_input(delta, wish, on_floor, S)
+	# T-351: the dive's flight and its get-up take no jump, mantle, vault or wall move
+	var lying: bool = diving or _getup_t > 0.0
 	# mantle / vault: jump facing a waist-high ledge; a jump pressed a little early still catches the ledge
 	# (mantle_buffer s while moving forward), and so does holding jump into one while airborne
-	var jump_pressed: bool = _mi.jump_pressed
+	var jump_pressed: bool = _mi.jump_pressed and not lying
 	var J: Dictionary = _mv.get("jump", {})
 	# T-236 jump forgiveness: a press is remembered buffer_time (it jumps on the landing), and the floor counts
 	# for coyote_time after the feet leave it (a jump at the lip of a ledge is not lost)
 	_jump_buf = float(J.get("buffer_time", 0.12)) if jump_pressed else maxf(0.0, _jump_buf - delta)
+	if lying:
+		_jump_buf = 0.0
 	if not on_floor:
 		_coyote_t = maxf(0.0, _coyote_t - delta)
 	_mantle_buffer = float((_mv.get("mantle", {}) as Dictionary).get("buffer", 0.35)) if jump_pressed else maxf(0.0, _mantle_buffer - delta)
-	var forward: bool = input.y < -0.3
+	var forward: bool = input.y < fwd_stick
 	if jump_pressed:
 		_mantle_air = true                    # this jump may catch a ledge on the way (cleared on landing)
 	var pk: bool = _pk_on()
 	if not pk and wallrunning:
 		wallrunning = false
-	if not sliding and not prone and (jump_pressed or (forward and (_mantle_buffer > 0.0 or (not on_floor and (_mantle_air or _mi.jump_held))))):
+	if not lying and not sliding and not prone and (jump_pressed or (forward and (_mantle_buffer > 0.0 or (not on_floor and (_mantle_air or _mi.jump_held))))):
 		if not (jump_pressed and wallrunning) and _try_mantle():
 			return
 	# T-292 speed vault: sprinting into a waist-high rail or crate takes it without a jump
-	if pk and sprinting and on_floor and forward and not sliding and is_on_wall() and _try_mantle(true):
+	if pk and not lying and sprinting and on_floor and forward and not sliding and is_on_wall() and _try_mantle(true):
 		return
 	if pk:
 		_pk_tick(delta, input, wish, on_floor)
@@ -778,23 +864,41 @@ func _update_movement(delta: float) -> void:
 	target_speed *= weapons.move_mult() * lerpf(1.0, weapons.ads_move_mult(), weapons.ads_t) * float(PerkManager.stat(player_id, "move_speed_mult", 1.0))
 	target_speed *= status_move_mult() * extra_move_mult()
 	var horizontal: Vector3 = Vector3(velocity.x, 0, velocity.z)
-	if sliding:
+	# T-351: this tick's acceleration (m/s2) for the move (_tick_corr): an impulse (a jump, a lunge, a take-off) is not one
+	var acc: Vector3 = Vector3.ZERO
+	if diving and _dive_t < float(DV.get("max_s", 1.6)):
+		# T-351 the dive's committed arc: the take-off's speed held, barely steered
+		if wish.length_squared() > 0.01:   # literal-ok: the stick dead share for "steering" (as the slide always had)
+			var st: float = float(DV.get("steer", 0.3)) * delta
+			_dive_dir = _dive_dir.rotated(Vector3.UP, clampf(_dive_dir.signed_angle_to(wish.normalized(), Vector3.UP), -st, st)).normalized()
+		horizontal = _dive_dir * _dive_speed
+	elif _getup_t > 0.0 and on_floor:
+		# T-351 the belly slide through the get-up: what the landing kept, lost to friction
+		var bs0: float = _belly_speed
+		_belly_speed = maxf(0.0, _belly_speed - float(DV.get("belly_friction", 9.0)) * delta)
+		horizontal = _belly_dir * _belly_speed
+		acc = _belly_dir * ((_belly_speed - bs0) / delta)
+	elif sliding:
 		_slide_t -= delta
 		# steer a little toward the stick, lose speed to friction, gain it downhill (lose it uphill)
-		if wish.length_squared() > 0.01:
+		if wish.length_squared() > 0.01:   # literal-ok: the stick dead share for "steering" (as the slide always had)
 			var want: Vector3 = wish.normalized()
 			var ang: float = _slide_dir.signed_angle_to(want, Vector3.UP)
 			_slide_dir = _slide_dir.rotated(Vector3.UP, clampf(ang, -float(S.get("steer", 1.6)) * delta, float(S.get("steer", 1.6)) * delta)).normalized()
 		var slope: float = 0.0
 		if on_floor:
 			slope = get_floor_normal().dot(_slide_dir)           # > 0 heading downhill (the normal leans that way)
+		var ss0: float = _slide_speed
 		_slide_speed -= float(S.get("friction", 7.5)) * delta
 		_slide_speed += slope * float(S.get("slope_accel", 9.0)) * delta
 		horizontal = _slide_dir * _slide_speed * minf(1.0, status_move_mult())
+		acc = _slide_dir * ((_slide_speed - ss0) / delta) * minf(1.0, status_move_mult())
 		if _slide_t <= 0.0 or _slide_speed <= float(S.get("min_speed", 3.2)):
 			_end_slide(true)
+			acc = Vector3.ZERO
 		elif not on_floor:
 			_end_slide(false)                                      # left the ground: keep the momentum
+			acc = Vector3.ZERO
 	elif _lunge_t > 0.0:
 		_lunge_t -= delta
 		horizontal = _lunge_vel
@@ -802,21 +906,30 @@ func _update_movement(delta: float) -> void:
 		horizontal = _wallrun_horizontal(horizontal)
 	elif on_floor:
 		# acceleration curves: ~accel_time to full speed whatever the target, a short slide to a stop
+		var h0: Vector3 = horizontal
 		var walk: float = float(_cfg["walk_speed"])
 		var rate: float
-		if wish.length_squared() < 0.0001:
-			rate = maxf(walk, horizontal.length()) / maxf(0.02, float(_mv.get("decel_time", 0.17)))
+		if wish.length_squared() < 0.0001:   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
+			var dec: float = maxf(0.02, float(_mv.get("decel_time", 0.17)))   # literal-ok: a floor on the time so a 0 slider cannot divide by zero
+			if _tick60(delta):
+				rate = maxf(walk, horizontal.length()) / dec
+				horizontal = horizontal.move_toward(wish * target_speed, rate * delta)
+			else:
+				horizontal = stop_step(horizontal, walk, dec, delta)   # (the 60 Hz stop's own curve at any tick)
 		else:
-			rate = maxf(target_speed, horizontal.length()) / maxf(0.02, float(_mv.get("accel_time", 0.12)))
+			rate = maxf(target_speed, horizontal.length()) / maxf(0.02, float(_mv.get("accel_time", 0.12)))   # literal-ok: a floor on the time so a 0 slider cannot divide by zero
 			if horizontal.dot(wish) < 0.0:
 				rate *= float(_mv.get("turn_boost", 1.0))   # T-236: braking against the stick is quicker (strafe reversals)
-		horizontal = horizontal.move_toward(wish * target_speed, rate * delta)
+			horizontal = horizontal.move_toward(wish * target_speed, rate * delta)
+		acc = (horizontal - h0) / delta
 	else:
 		# air control: weak, and never faster than you left the ground (no bunny-hop gain)
+		var ha: Vector3 = horizontal
 		horizontal = horizontal.move_toward(wish * target_speed, float(_mv.get("air_accel", 5.0)) * float(PerkManager.stat(player_id, "air_accel_mult", 1.0)) * (float(_pk().get("air_accel_mult", 1.0)) if pk else 1.0) * delta)
 		var cap: float = maxf(_air_cap, target_speed) * float(_mv.get("air_speed_cap_mult", 1.0))
 		if horizontal.length() > cap:
 			horizontal = horizontal.limit_length(cap)
+		acc = (horizontal - ha) / delta
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 	var jumped: bool = false
@@ -831,26 +944,36 @@ func _update_movement(delta: float) -> void:
 	# T-292: off a wall (running on it or just next to it in the air) a jump kicks away from it
 	if not jumped and pk and jump_pressed and not on_floor and _coyote_t <= 0.0 and not sliding and not prone and _try_wall_jump(wish):
 		jumped = true
-	if on_floor:
-		if not jumped and velocity.y < 0.0:
-			velocity.y = -0.5
-	elif not jumped:
+		acc = Vector3.ZERO
+	if jumped or _took_off:
+		# T-351: a take-off tick (a jump, a slide-jump, the dive) moves at the take-off speed for one 60 Hz tick before
+		# gravity; a tick of another length follows that same path (nothing changes at 60 Hz)
+		if not _tick60(delta) and velocity.y > 0.0:
+			var g_to: float = GameState.g_player() * (float(DV.get("gravity_mult", 1.0)) if diving else 1.0)
+			velocity.y -= g_to * (delta - TickSpring.H)
+			acc.y = -g_to
+	elif on_floor:
+		if velocity.y < 0.0:
+			velocity.y = -float(CT.get("floor_stick_speed", 0.5))
+	else:
 		# Skyhook Sekt: one more jump in the air (air_hops), a smaller one, reset on landing (tier II: on a slide too)
 		if jump_pressed and _hops_left > 0 and not sliding and not prone and not _mantle_air_catching():
 			_hops_left -= 1
 			_did_hop = true
 			_jump_buf = 0.0
-			velocity.y = float(_cfg["jump_velocity"]) * GameState.jump_mult() * float(PerkManager.stat(player_id, "air_hop_mult", 0.6))
+			velocity.y = float(_cfg["jump_velocity"]) * GameState.jump_mult() * float(PerkManager.stat(player_id, "air_hop_mult", 0.6))   # literal-ok: a perk stat default (perks.json holds the value)
 			_air_cap = maxf(_air_cap, horizontal_speed())
 			weapons.on_jump()
-			AudioDirector.play_2d("perk_skyhook_hop", -6.0, 0.1)
+			AudioDirector.play_2d("perk_skyhook_hop", -6.0, 0.1)   # literal-ok: a sound level and pitch spread (T-354's sounds)
 			GLBus.player_jumped.emit(player_id, global_position)
 			PerkManager.note_proc(player_id, &"skyhook_sekt", &"hop")
-		velocity.y -= GameState.g_player() * _fall_gravity_mult() * _wallrun_gravity() * delta
+		var vy0: float = velocity.y
+		velocity.y -= GameState.g_player() * _fall_gravity_mult() * _wallrun_gravity() * (float(DV.get("gravity_mult", 1.0)) if diving else 1.0) * delta
 		if wallrunning:
 			velocity.y = maxf(velocity.y, -float(_pk().get("wallrun_max_fall", 1.2)))
+		acc.y = (velocity.y - vy0) / delta
 	_update_stance_shape(delta)
-	_slide_k = move_toward(_slide_k, 1.0 if sliding else 0.0, delta * (9.0 if sliding else 5.0))
+	_slide_k = move_toward(_slide_k, 1.0 if sliding else 0.0, delta * (float(CT.get("slide_cam_in", 9.0)) if sliding else float(CT.get("slide_cam_out", 5.0))))
 	var fall_speed: float = -velocity.y
 	_run_speed = horizontal.length()
 	# T-236: a step put the body ahead by the width of the edge; it waits that long (the eye keeps walking)
@@ -859,27 +982,46 @@ func _update_movement(delta: float) -> void:
 	if held:
 		velocity.x = 0.0
 		velocity.z = 0.0
+		acc.x = 0.0
+		acc.z = 0.0
+	# T-351: the move covers what the 60 Hz tick's motion covers in this time (0 at a 60 Hz tick: nothing changes)
+	var corr: Vector3 = _tick_corr(acc, delta)
+	velocity += corr
+	var pre_move: Vector3 = velocity
 	move_with_push()
+	if corr != Vector3.ZERO:
+		velocity = push_removed(pre_move, velocity, corr)
+	if diving:
+		# a wall or a body in the way takes the dive's speed (it never pushes on through)
+		_dive_speed = clampf(Vector2(velocity.x, velocity.z).dot(Vector2(_dive_dir.x, _dive_dir.z)), 0.0, _dive_speed)
 	if held:
 		velocity.x = horizontal.x
 		velocity.z = horizontal.z
-	elif on_floor and not jumped and _lunge_t <= 0.0:
+	elif on_floor and not jumped and _lunge_t <= 0.0 and not lying:
 		_step_assist(wish, horizontal)       # kerbs and low props are walked up, short drops walked down
 	_ease_view_off(delta)
 	if not _was_on_floor and is_on_floor():
+		var drop_top: float = _fall_top_y - global_position.y
 		if pk:
 			_pk_landed()
-		_on_landed(fall_speed)
+		if diving:
+			_dive_land(fall_speed)
+		else:
+			_on_landed(fall_speed)
+			_fall_damage_landing(drop_top)
 	if is_on_floor():
 		if pk:
 			_pk_on_floor()
 		_coyote_t = float(J.get("coyote_time", 0.1))
 		_air_cap = horizontal_speed()
 		_floor_y = global_position.y
+		_fall_top_y = global_position.y
 		if not jump_pressed:
 			_mantle_air = false
+	else:
+		_fall_top_y = maxf(_fall_top_y, global_position.y)
 	_was_on_floor = is_on_floor()
-	if is_on_floor() and not sliding:
+	if is_on_floor() and not sliding and not lying:
 		_step_dist += Vector2(velocity.x, velocity.z).length() * delta
 		var stride: float = _stride()
 		if _step_dist >= stride:
@@ -887,19 +1029,39 @@ func _update_movement(delta: float) -> void:
 			_step_count += 1
 			_footstep(_gait_db())
 	else:
-		_step_dist = minf(_step_dist, STRIDE * 0.7)
+		_step_dist = minf(_step_dist, STRIDE * float(_ctl().get("air_stride_keep", 0.7)))
 
 
 ## Crouch / prone / slide input. Crouch toggles; crouch while sprinting (or carrying sprint speed) drops into a
 ## slide; crouch again during one cancels it; jump out of it is a slide-jump that keeps the speed. With the Prone
 ## setting on, holding crouch goes prone (a tap while crouched stands up on release), crouch or jump gets up.
+## T-351: the prone key dives while sprinting (sprint + prone) and toggles prone otherwise; crouch still held
+## dive.pad_hold_s into a slide turns the slide into the dive (sprint + HOLD crouch, pad and keyboard; a tap is the
+## whole slide as before); a sprint press gets you up off your belly. The flight and the get-up take no stance input.
 func _update_stance_input(delta: float, wish: Vector3, on_floor: bool, S: Dictionary) -> void:
-	var prone_on: bool = is_local and bool(GLSettings.values.get("prone_enabled", false))   # (bots never go prone)
+	var prone_on: bool = prone_allowed()   # (bots never stay prone)
+	if diving or _getup_t > 0.0:
+		_crouch_hold_t = -1.0
+		_dive_hold_t = -1.0
+		return
 	if prone and not prone_on:
 		_set_prone(false)
+	var fast: bool = horizontal_speed() >= float(S.get("min_sprint_speed", 4.0))
+	if _mi.prone_pressed:
+		_crouch_hold_t = -1.0
+		if (sprinting or sliding or (fast and sprint_held())) and on_floor and not prone:
+			if not try_dive(wish, _dive_runup if sliding else -1.0) and not sliding and _slide_cd <= 0.0:
+				_start_slide(wish)      # no room to dive: the slide, so the key still does what a sprinting player meant
+		elif prone:
+			_set_prone(false)
+		elif prone_on and on_floor and not sliding:
+			_set_prone(true)
+		return
+	if prone and _mi.sprint_pressed and on_floor and not _head_blocked_to(CROUCH_HEIGHT):
+		_set_prone(false)
+		crouching = _head_blocked()
 	if _mi.crouch_pressed:
 		_crouch_hold_t = 0.0
-		var fast: bool = horizontal_speed() >= float(S.get("min_sprint_speed", 4.0))
 		if prone:
 			_set_prone(false)
 			_crouch_hold_t = -1.0
@@ -907,8 +1069,10 @@ func _update_stance_input(delta: float, wish: Vector3, on_floor: bool, S: Dictio
 			_end_slide(false)
 			_crouch_hold_t = -1.0
 		elif (sprinting or (fast and sprint_held())) and on_floor and _slide_cd <= 0.0:
+			_dive_runup = horizontal_speed()
 			_start_slide(wish)
 			_crouch_hold_t = -1.0
+			_dive_hold_t = 0.0     # T-351: still held at dive.pad_hold_s, it dives
 		elif not on_floor and fast and not crouching and _pk_on():
 			_slide_queued = float(_pk().get("landing_slide_window", 0.6))   # T-292: slide out of the landing
 			_crouch_hold_t = -1.0
@@ -916,6 +1080,17 @@ func _update_stance_input(delta: float, wish: Vector3, on_floor: bool, S: Dictio
 			_crouch_release_stands = true      # decided on release: a tap stands, a hold goes prone
 		else:
 			crouching = not crouching
+	if sliding and _dive_hold_t >= 0.0:
+		if _mi.crouch_held:
+			_dive_hold_t += delta
+			if _dive_hold_t >= float(_dive_cfg().get("pad_hold_s", 0.18)):
+				_dive_hold_t = -1.0
+				if on_floor:
+					try_dive(_slide_dir, _dive_runup)
+		else:
+			_dive_hold_t = -1.0   # a tap: the slide runs its course
+	elif not sliding:
+		_dive_hold_t = -1.0
 	if prone_on and _crouch_hold_t >= 0.0 and _mi.crouch_held and not sliding and not prone and on_floor:
 		_crouch_hold_t += delta
 		if _crouch_hold_t >= float((_mv.get("prone", {}) as Dictionary).get("hold", 0.45)):
@@ -962,7 +1137,8 @@ func _update_sprint(delta: float, input: Vector2, on_floor: bool) -> void:
 		_sprint_block = 0.0
 		if fire_in or ads_in:
 			_fire_override = true
-	if toggle_mode and (input.y > -0.3 or crouching or prone) and not sliding:
+	var fwd_stick: float = float(_ctl().get("forward_stick", -0.3))
+	if toggle_mode and (input.y > fwd_stick or crouching or prone) and not sliding:
 		_sprint_toggled = false
 	var cancel: bool = (not _fire_override and (_mi.fire_pressed or fire_in or ads_in)) or weapons.fire_pending()
 	if cancel:
@@ -972,7 +1148,8 @@ func _update_sprint(delta: float, input: Vector2, on_floor: bool) -> void:
 	else:
 		_sprint_block = maxf(0.0, _sprint_block - delta)
 	var unlimited: bool = bool(PerkManager.stat(player_id, "unlimited_sprint", false))
-	var wants_sprint: bool = sprint_held() and input.y < -0.3 and not crouching and not prone and not cancel and _sprint_block <= 0.0
+	var wants_sprint: bool = sprint_held() and input.y < fwd_stick and not crouching and not prone and not cancel and _sprint_block <= 0.0 \
+			and not diving and _getup_t <= 0.0 and not BodyShield.holding(self)   # (T-355: no sprint with a body in the arm)
 	if wants_sprint and (_stamina > 0.0 or unlimited) and on_floor or (sprinting and not on_floor and wants_sprint):
 		sprinting = true
 		if not unlimited:
@@ -982,7 +1159,7 @@ func _update_sprint(delta: float, input: Vector2, on_floor: bool) -> void:
 		sprinting = false
 		_stamina_wait = maxf(0.0, _stamina_wait - delta)
 		if _stamina_wait <= 0.0:
-			_stamina = minf(float(_cfg["sprint_duration"]) * Muster.mult(player_id, "sprint_duration_mult"), _stamina + delta * 1.5)
+			_stamina = minf(float(_cfg["sprint_duration"]) * Muster.mult(player_id, "sprint_duration_mult"), _stamina + delta * float(_ctl().get("stamina_refill", 1.5)))
 
 
 ## Landing: the fall height sets the camera shake and head dip; speed above the target is partly lost (no
@@ -994,9 +1171,9 @@ func _on_landed(fall_speed: float) -> void:
 	var shake_mult: float = float(PerkManager.stat(player_id, "landing_shake_mult", 1.0)) if safe else 1.0
 	_shake = maxf(_shake, clampf((h - float(J.get("shake_from_m", 0.25))) * float(J.get("shake_per_m", 0.22)), 0.0, float(J.get("shake_max", 0.7))) * shake_mult)
 	if not safe:
-		_land_dip_v -= minf(float(J.get("land_head_dip_max", 0.12)), maxf(0.0, fall_speed - 1.5) * float(J.get("land_head_dip", 0.012))) * 30.0
-	_footstep(-2.0 + clampf(h - 0.5, 0.0, 4.0) - (4.0 if safe else 0.0))
-	weapons.on_landed(fall_speed * (0.4 if safe else 1.0))
+		_land_dip_v -= land_dip_impulse(fall_speed)
+	_footstep(-2.0 + clampf(h - 0.5, 0.0, 4.0) - (4.0 if safe else 0.0))   # literal-ok: the landing footstep's loudness shape in dB (T-354's sound, unchanged)
+	weapons.on_landed(fall_speed * (float(_ctl().get("safe_land_gun_mult", 0.4)) if safe else 1.0))
 	if not sliding and not safe:
 		var hv: Vector2 = Vector2(velocity.x, velocity.z)
 		var walk: float = float(_cfg["sprint_speed"] if sprinting else _cfg["walk_speed"])
@@ -1012,12 +1189,343 @@ func _on_landed(fall_speed: float) -> void:
 	if _did_hop:
 		_did_hop = false
 		if bool(PerkManager.stat(player_id, "hop_stomp", false)) and _stomp_cd <= 0.0:
-			_stomp_cd = float(PerkManager.stat(player_id, "hop_stomp_cooldown", 1.5))
+			_stomp_cd = float(PerkManager.stat(player_id, "hop_stomp_cooldown", 1.5))   # literal-ok: a perk stat default (perks.json holds the value)
 			PerkManager.hop_stomp(self)
 
 
+## The landing head dip's velocity impulse for a landing at `fall_speed` (movement.json jump.land_head_dip per m/s
+## over controller.land_dip_from_mps, capped, x gunfeel.json camera.land_dip_impulse).
+func land_dip_impulse(fall_speed: float) -> float:
+	var J: Dictionary = _mv.get("jump", {})
+	var over: float = maxf(0.0, fall_speed - float(_ctl().get("land_dip_from_mps", 1.5)))
+	return minf(float(J.get("land_head_dip_max", 0.12)), over * float(J.get("land_head_dip", 0.012))) * float(_gf("camera").get("land_dip_impulse", 30.0))
+
+
+# ---------------------------------------------------------------- the dolphin dive (T-351)
+# UPDATE 25 section 2 (BO1): sprint + the prone key dives; sprint + a crouch held past dive.pad_hold_s turns the
+# slide it started into the dive. A committed forward arc with no aim or fire (set_action_block &"dive"), a belly
+# landing into prone and a short get-up with no fire (set_fire_block &"getup", buffered), then you are prone (sprint
+# held: you stand and run on). A dive that lands more than dive.fall_free_m below its take-off hurts by the
+# fall_damage curve unless Blastproof Bock's fall_damage_immune; its dive_shockwave_* stats (T-356) make a high
+# landing the slide's shockwave. The landing knocks zombies back through dive_knock_hook (T-355's CloseQuarters).
+
+func _dive_cfg() -> Dictionary:
+	return _mv.get("dive", {})
+
+
+## The Prone setting (Settings > Gameplay, on by default since UPDATE 25) for this body: bots never stay prone.
+func prone_allowed() -> bool:
+	return is_local and bool(GLSettings.values.get("prone_enabled", true))
+
+
+## May a dive start now (the rules, not the room)?
+func dive_allowed() -> bool:
+	return bool(_dive_cfg().get("enabled", true)) and _dive_cd <= 0.0 and not diving and _getup_t <= 0.0 and carry == null \
+			and not mantling and not downed and not noclip and not wallrunning and is_on_floor()
+
+
+## The take-off speeds of a dive along the run: [horizontal m/s, upward m/s]. `runup` < 0: the current speed.
+func dive_takeoff(runup: float = -1.0) -> Vector2:
+	var DV: Dictionary = _dive_cfg()
+	var run: float = runup if runup >= 0.0 else horizontal_speed()
+	var spd: float = clampf(maxf(float(DV.get("speed", 7.6)), run * float(DV.get("keep", 1.0))), 0.0, float(DV.get("max_speed", 9.5)))
+	return Vector2(spd, float(DV.get("up", 3.4)) * GameState.jump_mult())
+
+
+## Room for a dive along `dir` (horizontal) taking off at `up` m/s: the flight's capsule (dive.height) clear up to
+## the arc's height, then dive.room_m ahead there. World, barricades, doors and the map's edge count; zombies do not
+## (a dive into them knocks them back). Never a dive into a wall, under a low ceiling or through a window.
+func dive_room(dir: Vector3, up: float) -> bool:
+	var DV: Dictionary = _dive_cfg()
+	if not is_inside_tree():
+		return false
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var shape: CapsuleShape3D = CapsuleShape3D.new()
+	shape.radius = _capsule.radius
+	shape.height = maxf(shape.radius * 2.0, float(DV.get("height", CROUCH_HEIGHT)))
+	var g: float = maxf(0.5, GameState.g_player() * float(DV.get("gravity_mult", 1.0)))
+	var apex: float = up * up / (2.0 * g)
+	var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.collision_mask = MASK_MOVE & ~(1 << 2)
+	q.exclude = [get_rid()]
+	var base: Vector3 = global_position + Vector3.UP * (shape.height * 0.5 + DIVE_ROOM_LIFT)
+	q.transform = Transform3D(Basis.IDENTITY, base)
+	q.motion = Vector3.UP * apex
+	var r: PackedFloat32Array = space.cast_motion(q)
+	if r.is_empty() or r[0] < 1.0:
+		return false
+	q.transform = Transform3D(Basis.IDENTITY, base + Vector3.UP * apex)
+	q.motion = Vector3(dir.x, 0.0, dir.z).normalized() * float(DV.get("room_m", 1.6))
+	r = space.cast_motion(q)
+	return not r.is_empty() and r[0] >= 1.0
+
+
+## Where a dive along `dir` from here would end (the flight on flat ground, then the belly slide), on the floor
+## found under it; Vector3.INF when the floor anywhere along the way (DIVE_LAND_SAMPLES points) lies more than
+## `max_drop` below the take-off or is missing. The bots' nav guard reads it (BotLocomotion.dive_safe).
+func dive_landing(dir: Vector3, max_drop: float) -> Vector3:
+	var DV: Dictionary = _dive_cfg()
+	var to: Vector2 = dive_takeoff()
+	var g: float = maxf(0.5, GameState.g_player() * float(DV.get("gravity_mult", 1.0)))
+	var belly: float = to.x * float(DV.get("land_keep", 0.55))
+	var reach: float = to.x * 2.0 * to.y / g + belly * belly / (2.0 * maxf(0.1, float(DV.get("belly_friction", 9.0))))   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
+	var flat: Vector3 = Vector3(dir.x, 0.0, dir.z).normalized()
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var land: Vector3 = Vector3.INF
+	for i: int in range(1, DIVE_LAND_SAMPLES + 1):
+		var p: Vector3 = global_position + flat * (reach * float(i) / float(DIVE_LAND_SAMPLES))
+		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(p + Vector3.UP * STAND_HEIGHT * 0.5, p + Vector3.DOWN * (max_drop + DIVE_ROOM_LIFT), 1, [get_rid()])
+		var hit: Dictionary = space.intersect_ray(q)
+		if hit.is_empty():
+			return Vector3.INF
+		land = hit["position"]
+	return land
+
+
+## A dive along `wish` (or the view) now, if the rules and the room allow it. `runup`: the run's speed (a slide
+## turned dive passes the speed it started at, not the slide's burst). True when it took off.
+func try_dive(wish: Vector3, runup: float = -1.0) -> bool:
+	if BodyShield.holding(self):
+		return false   # T-355: a body in the arm: no dive
+	if not dive_allowed():
+		return false
+	var dir: Vector3 = wish if wish.length_squared() > 0.01 else -global_basis.z   # literal-ok: the stick dead share for "no direction" (as the slide)
+	dir.y = 0.0
+	if dir.length_squared() < 0.0001:   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
+		return false
+	dir = dir.normalized()
+	var to: Vector2 = dive_takeoff(runup)
+	if not dive_room(dir, to.y):
+		return false
+	_start_dive(dir, to.x, to.y)
+	return true
+
+
+func _start_dive(dir: Vector3, speed: float, up: float) -> void:
+	var DV: Dictionary = _dive_cfg()
+	if sliding:
+		sliding = false
+	diving = true
+	dives += 1
+	sprinting = false
+	crouching = false
+	prone = false
+	_crouch_hold_t = -1.0
+	_dive_hold_t = -1.0
+	_dive_t = 0.0
+	_dive_dir = dir
+	_dive_speed = speed
+	_dive_y0 = global_position.y
+	_fall_top_y = global_position.y
+	_dive_est = 2.0 * up / maxf(0.5, GameState.g_player() * float(DV.get("gravity_mult", 1.0)))
+	velocity = Vector3(dir.x * speed, up, dir.z * speed)
+	_took_off = true
+	_air_cap = speed
+	_coyote_t = 0.0
+	_jump_buf = 0.0
+	set_action_block(&"dive", true)
+	weapons.on_jump()
+	_footstep(float(DV.get("takeoff_db", -3.0)))
+	_shake = maxf(_shake, float(DV.get("takeoff_shake", 0.05)))
+
+
+## The belly landing: prone, the speed the landing keeps slides out on the floor through the get-up, fall damage
+## from a height, the shockwave perk, the knock on the zombies in the way.
+func _dive_land(fall_speed: float) -> void:
+	var DV: Dictionary = _dive_cfg()
+	diving = false
+	set_action_block(&"dive", false)
+	var drop: float = _dive_y0 - global_position.y
+	last_dive_drop = drop
+	_on_landed(fall_speed)
+	if not bool(PerkManager.stat(player_id, "safe_landing", false)):
+		_land_dip_v -= land_dip_impulse(fall_speed) * float(_gf("camera").get("dive_land_dip", 1.0))   # the chest hits first
+	_set_prone(true)
+	_belly_dir = _dive_dir
+	_belly_speed = _dive_speed * float(DV.get("land_keep", 0.55))
+	velocity.x = _belly_dir.x * _belly_speed
+	velocity.z = _belly_dir.z * _belly_speed
+	_getup_dur = maxf(0.0, float(DV.get("getup_s", 0.45)) * float(PerkManager.stat(player_id, "dive_getup_mult", 1.0)))
+	_getup_t = _getup_dur
+	set_fire_block(&"getup", true)
+	if drop > float(DV.get("fall_free_m", 3.0)):
+		_take_fall_damage(drop, float(DV.get("fall_free_m", 3.0)))
+	_dive_shockwave(drop)
+	if has_method(&"dive_knock_hook"):
+		call(&"dive_knock_hook")
+	if _getup_t <= 0.0:
+		_finish_getup()
+
+
+## T-355 fills the knock through the lead's one line at merge (CloseQuarters.dive_knock(self)); called on every belly
+## landing on the machine that moves this body.
+func dive_knock_hook() -> void:
+	CloseQuarters.dive_knock(self)   # T-355: the zombies the dive lands among are knocked back (melee.json dive_knock)
+
+
+func _tick_getup(delta: float) -> void:
+	_getup_t -= delta
+	if _getup_t <= 0.0:
+		_finish_getup()
+
+
+## The get-up is over: fire again, the dive's cooldown starts; sprint held (dive.stand_on_sprint) or no Prone setting
+## (a bot, or the setting off) stands you up if the head is clear, else you stay prone.
+func _finish_getup() -> void:
+	_getup_t = 0.0
+	set_fire_block(&"getup", false)
+	_dive_cd = float(_dive_cfg().get("cooldown_s", 0.5))
+	var stand: bool = (bool(_dive_cfg().get("stand_on_sprint", true)) and _mi.sprint_held) or not prone_allowed()
+	if stand and prone and not _head_blocked_to(CROUCH_HEIGHT):
+		_set_prone(false)
+		crouching = _head_blocked()
+
+
+## A dive or a get-up in progress ends at once (a ladder or a ride takes the body, down, respawn, a mantle, a rocket
+## jump, a launch plate): no block is left behind.
+func _cancel_dive() -> void:
+	diving = false
+	_getup_t = 0.0
+	_dive_hold_t = -1.0
+	set_action_block(&"dive", false)
+	set_fire_block(&"getup", false)
+
+
+## The Blastproof Bock nod (T-356 adds the stats): a dive landing from at least dive_shockwave_min_fall_m (default
+## the dive's free height) is the slide's shockwave. Nothing without the perk (damage 0).
+func _dive_shockwave(drop: float) -> void:
+	var dmg: float = float(PerkManager.stat(player_id, "dive_shockwave_damage", 0.0))
+	if dmg <= 0.0 or drop < float(PerkManager.stat(player_id, "dive_shockwave_min_fall_m", float(_dive_cfg().get("fall_free_m", 3.0)))):
+		return
+	_shockwave(PerkManager.slide_shock_damage(player_id, dmg), float(PerkManager.stat(player_id, "dive_shockwave_radius", 3.0)))   # literal-ok: a perk stat default (the slide shockwave's radius default; T-356 adds the key)
+
+
+## Blastproof Bock's concussive ring (the slide's, T-075; the dive's from a height): zombies within `r`.
+func _shockwave(shock: float, r: float) -> void:
+	if shock <= 0.0:
+		return
+	var dir: ZombieDirector = get_tree().get_first_node_in_group(&"director") as ZombieDirector
+	if dir != null:
+		for z: Zombie in dir.active_zombies():
+			if z.global_position.distance_to(global_position) <= r:
+				PerkManager.slide_hit(self, z, shock)   # Blastproof III also knocks survivors down
+	Effects.explosion(global_position + Vector3.UP * 0.3, r * 0.6)   # literal-ok: the slide shockwave's effect placement (T-075, moved here unchanged)
+	AudioDirector.play_3d("grenade_explode", global_position, -8.0, 0.2)   # literal-ok: the slide shockwave's sound level and pitch spread (T-075, unchanged)
+
+
+# ---------------------------------------------------------------- fall damage (T-351)
+
+## movement.json fall_damage.curve at `x` m: linear between the points, flat outside them.
+static func curve_at(curve: Array, x: float) -> float:
+	if curve.is_empty():
+		return 0.0
+	var prev: Array = curve[0]
+	if x <= float(prev[0]):
+		return float(prev[1])
+	for i: int in range(1, curve.size()):
+		var p: Array = curve[i]
+		if x <= float(p[0]):
+			var span: float = maxf(0.0001, float(p[0]) - float(prev[0]))   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
+			return lerpf(float(prev[1]), float(p[1]), (x - float(prev[0])) / span)
+		prev = p
+	return float(prev[1])
+
+
+## The damage of a drop of `drop` m with `free_m` free: the curve, never lethal from full health under
+## fall_damage.lethal_from_m.
+func fall_damage_for(drop: float, free_m: float) -> float:
+	if drop <= free_m:
+		return 0.0
+	var FD: Dictionary = _mv.get("fall_damage", {})
+	var dmg: float = curve_at(FD.get("curve", []) as Array, drop)
+	if drop < float(FD.get("lethal_from_m", 12.0)):
+		dmg = minf(dmg, max_hp - 1.0)
+	return maxf(0.0, dmg)
+
+
+## Applies a fall's damage through take_hit (source: this body), unless a perk makes falls free
+## (fall_damage_immune, Blastproof Bock) or a launch plate's arc is still flying. last_fall_damage keeps the amount.
+func _take_fall_damage(drop: float, free_m: float) -> void:
+	last_fall_damage = 0.0
+	if not (is_local or is_bot) or air_grace_t > 0.0 or bool(PerkManager.stat(player_id, "fall_damage_immune", false)):
+		return
+	var dmg: float = fall_damage_for(drop, free_m)
+	last_fall_damage = dmg
+	if dmg > 0.0:
+		take_hit(dmg, self)
+
+
+## Every landing of the movement code: fall damage for ordinary falls only when fall_damage.all_falls is on (off by
+## default: the lead's call 5), from the highest point of the airtime.
+func _fall_damage_landing(drop_top: float) -> void:
+	var FD: Dictionary = _mv.get("fall_damage", {})
+	if bool(FD.get("all_falls", false)):
+		_take_fall_damage(drop_top, float(FD.get("free_m", 3.0)))
+
+
+# ---------------------------------------------------------------- frame-rate-consistent motion (T-351 / T-352)
+
+## True at the game's 60 Hz physics tick (the movement code then runs exactly as it always did).
+static func _tick60(delta: float) -> bool:
+	return absf(delta - TickSpring.H) < 0.000001   # literal-ok: float tolerance for "this is the 60 Hz tick"
+
+
+## The move's correction for a tick of `delta` s with acceleration `acc` (m/s2): the 60 Hz tick moves a body by its
+## end-of-tick speed (semi-implicit), so the trajectory at 60 Hz is x(t) = v0 t + a t (t + H) / 2. Moving at
+## end speed + a (H - delta) / 2 traces that same curve at any tick (30, 144 Hz: tests and the move_rates tool); at
+## 60 Hz it is 0 and nothing changes.
+static func _tick_corr(acc: Vector3, delta: float) -> Vector3:
+	if _tick60(delta) or delta <= 0.0:
+		return Vector3.ZERO
+	return acc * ((TickSpring.H - delta) * 0.5)
+
+
+## The ground stop (stick released) for a tick of any length: the 60 Hz rule (rate = max(walk, speed) / decel_time,
+## taken off once a tick) is a geometric decay of (1 - H / decel) a tick above walk speed and a constant decel below
+## it; this follows that curve exactly for `delta`.
+static func stop_step(h: Vector3, walk: float, decel: float, delta: float) -> Vector3:
+	var s: float = h.length()
+	if s < 0.000001:   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
+		return Vector3.ZERO
+	var t: float = delta
+	if s > walk and walk > 0.0:
+		var r: float = 1.0 - TickSpring.H / decel
+		if r <= 0.0:
+			s = walk
+		else:
+			var t_knee: float = TickSpring.H * log(walk / s) / log(r)
+			if t_knee >= t:
+				return h / s * (s * pow(r, t / TickSpring.H))
+			s = walk
+			t -= t_knee
+	s = maxf(0.0, s - maxf(walk, 0.0001) / decel * t)   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
+	return h / h.length() * s
+
+
+## An exponential decay toward 0 at `rate` (1/s) that falls at least `floor_speed` a second, the same curve at every
+## frame rate; at 60 frames a second it is the old move_toward(x, 0, delta x max(floor_speed, |x| x rate)).
+static func decay60(x: float, rate: float, floor_speed: float, delta: float) -> float:
+	var ax: float = absf(x)
+	if ax <= 0.0 or delta <= 0.0:
+		return x
+	var t: float = delta
+	var knee: float = floor_speed / maxf(0.0001, rate)   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
+	if ax > knee:
+		var r: float = clampf(1.0 - rate * TickSpring.H, 0.0, 1.0)
+		if r <= 0.0:
+			ax = knee
+		else:
+			var t_knee: float = log(knee / ax) * TickSpring.H / log(r) if knee > 0.0 else INF
+			if t_knee >= t:
+				return signf(x) * ax * pow(r, t / TickSpring.H)
+			ax = knee
+			t -= t_knee
+	return signf(x) * maxf(0.0, ax - floor_speed * t)
+
+
 func _stride() -> float:
-	return STRIDE * (float((_mv.get("footsteps", {}) as Dictionary).get("sprint_stride_mult", 1.25)) if sprinting else (0.8 if crouching else 1.0))
+	return STRIDE * (float((_mv.get("footsteps", {}) as Dictionary).get("sprint_stride_mult", 1.25)) if sprinting else (float(_ctl().get("crouch_stride_mult", 0.8)) if crouching else 1.0))
 
 
 ## Footstep volume by gait (movement.json footsteps): sprinting is louder, crouching / prone quieter.
@@ -1065,9 +1573,10 @@ func _step_assist(wish: Vector3, pre_h: Vector3) -> void:
 	_view_off = (_view_off + from - to).limit_length(float(S.get("view_max", 0.6)))
 	_step_hold = clampf(Vector2(to.x - from.x, to.z - from.z).length() / maxf(1.0, pre_h.length()), 0.0, 0.2)
 	# settle: the floor state is this spot's (no landing, no fall), the walk keeps its speed
-	velocity = Vector3(0.0, -0.5, 0.0)
+	var stick: float = float(_ctl().get("floor_stick_speed", 0.5))
+	velocity = Vector3(0.0, -stick, 0.0)
 	move_and_slide()
-	velocity = Vector3(pre_h.x, -0.5, pre_h.z)
+	velocity = Vector3(pre_h.x, -stick, pre_h.z)
 
 
 ## Where a step up over what the last move hit would put the feet, or Vector3.INF: something low (up to max_h)
@@ -1220,6 +1729,8 @@ func _view_frac() -> float:
 
 ## Tries to start a mantle or vault over what is in front (movement.json "mantle"). Returns true if one started.
 func _try_mantle(auto: bool = false) -> bool:
+	if BodyShield.holding(self):
+		return false   # T-355: a body in the arm: no mantle
 	var plan: Dictionary = probe_mantle(auto)
 	if plan.is_empty():
 		return false
@@ -1237,6 +1748,7 @@ func _try_mantle(auto: bool = false) -> bool:
 	if wallrunning:
 		_end_wallrun(false)   # off the wall onto the ledge
 	_mantle_buffer = 0.0
+	_cancel_dive()   # T-351 (the movement code never mantles out of a dive; a tool's forced mantle still clears it)
 	mantling = true
 	mantles += 1
 	sprinting = false
@@ -1537,7 +2049,7 @@ func _pk_tick(delta: float, input: Vector2, _wish: Vector3, on_floor: bool) -> v
 		var stay: bool = not w.is_empty() and (w["n"] as Vector3).dot(_wr_n) > 0.8
 		if stay:
 			_wr_n = w["n"]
-		if not stay or _wr_t >= float(P.get("wallrun_max_s", 1.1)) or input.y > -0.2 or is_on_ceiling() \
+		if not stay or _wr_t >= float(P.get("wallrun_max_s", 1.1)) or input.y > float(_ctl().get("wallrun_keep_stick", -0.2)) or is_on_ceiling() \
 				or horizontal_speed() < float(P.get("wallrun_min_speed", 4.2)) * 0.6:
 			_end_wallrun(true)
 	else:
@@ -1580,8 +2092,8 @@ func _same_wall(n: Vector3, p: Vector3) -> bool:
 
 func _try_wallrun_start(input: Vector2) -> void:
 	var P: Dictionary = _pk()
-	if input.y > -0.3 or sliding or prone or crouching or mantling or carry != null or _lunge_t > 0.0 or is_pushed():
-		return
+	if input.y > float(_ctl().get("forward_stick", -0.3)) or sliding or prone or crouching or mantling or carry != null or _lunge_t > 0.0 or is_pushed() 			or diving or _getup_t > 0.0:
+		return   # (T-351: never out of a dive)
 	var hv: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 	if hv.length() < float(P.get("wallrun_min_speed", 4.2)):
 		return
@@ -1845,6 +2357,7 @@ func _trick_tick(delta: float) -> void:
 func begin_carry(by: Node) -> void:
 	carry = by
 	carry_no_weapons = false   # T-295 (the jet sets it after begin_carry)
+	_cancel_dive()             # T-351: no dive or get-up under a carried body
 	_view_off = Vector3.ZERO   # T-236: no eased step offset under a carried body
 	_lunge_t = 0.0             # a lunge or a knockback in flight ends here (its clock only runs in _update_movement)
 	carry_fire = false
@@ -1992,6 +2505,8 @@ func _classify_floor(n: Node) -> String:
 
 
 func _start_slide(wish: Vector3) -> void:
+	if BodyShield.holding(self):
+		return   # T-355: a body in the arm: no slide
 	var S: Dictionary = _cfg.get("slide", {})
 	sliding = true
 	sprinting = false
@@ -2011,17 +2526,8 @@ func _start_slide(wish: Vector3) -> void:
 	_footstep(-3.0)                                                 # the scrape as the knees hit the floor
 	weapons.on_landed(2.0)                                          # a small viewmodel dip
 	# Blastproof Bock: sliding releases a small concussive shockwave (no self damage).
-	var shock: float = PerkManager.slide_shock_damage(player_id, float(PerkManager.stat(player_id, "slide_shockwave_damage", 0.0)))
-	if shock > 0.0:
-		var r: float = float(PerkManager.stat(player_id, "slide_shockwave_radius", 3.0))
-		var dir: ZombieDirector = get_tree().get_first_node_in_group(&"director") as ZombieDirector
-		if dir != null:
-			for z: Zombie in dir.active_zombies():
-				if z.global_position.distance_to(global_position) <= r:
-					PerkManager.slide_hit(self, z, shock)   # Blastproof III also knocks survivors down
-
-		Effects.explosion(global_position + Vector3.UP * 0.3, r * 0.6)
-		AudioDirector.play_3d("grenade_explode", global_position, -8.0, 0.2)
+	_shockwave(PerkManager.slide_shock_damage(player_id, float(PerkManager.stat(player_id, "slide_shockwave_damage", 0.0))),
+		float(PerkManager.stat(player_id, "slide_shockwave_radius", 3.0)))
 
 
 ## The slide is over: pop back up when sprint is still held and the head is clear (COD), else stay crouched.
@@ -2049,6 +2555,7 @@ func _slide_jump() -> void:
 	velocity.x = _slide_dir.x * spd
 	velocity.z = _slide_dir.z * spd
 	velocity.y = float(_cfg["jump_velocity"]) * GameState.jump_mult() + float(S.get("jump_boost", 0.6)) * float(PerkManager.stat(player_id, "slide_jump_boost_mult", 1.0))
+	_took_off = true
 	_slide_cd = maxf(_slide_cd, float(S.get("cooldown", 0.45)))
 	_jump_buf = 0.0
 	_coyote_t = 0.0
@@ -2086,13 +2593,16 @@ func _update_stance_shape(delta: float) -> void:
 	var P: Dictionary = _mv.get("prone", {})
 	var h: float = STAND_HEIGHT
 	var eye: float = EYE_STAND
-	if prone:
+	if diving:
+		h = float(_dive_cfg().get("height", CROUCH_HEIGHT))   # T-351: the flight's low body and eye
+		eye = float(_dive_cfg().get("eye", 0.85))
+	elif prone:
 		h = float(P.get("height", 0.75))
 		eye = float(P.get("eye", 0.6))
 	elif crouching or sliding:
 		h = CROUCH_HEIGHT
 		eye = EYE_CROUCH
-	if h > _capsule.height + 0.001 and _head_blocked_to(h):
+	if h > _capsule.height + 0.001 and _head_blocked_to(h):   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 		if h >= STAND_HEIGHT and not _head_blocked_to(CROUCH_HEIGHT):
 			crouching = true
 			h = CROUCH_HEIGHT
@@ -2100,18 +2610,18 @@ func _update_stance_shape(delta: float) -> void:
 		else:
 			h = _capsule.height
 			eye = minf(_eye, eye)
-			if not prone and _capsule.height < CROUCH_HEIGHT - 0.01:
+			if not prone and _capsule.height < CROUCH_HEIGHT - 0.01:   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 				prone = true          # still under something low: stay down
 			crouching = true
 	_shape_toward(h, eye, delta)
 
 
 func _shape_toward(h: float, eye: float, delta: float) -> void:
-	_capsule.height = move_toward(_capsule.height, h, 12.0 * delta)
+	_capsule.height = move_toward(_capsule.height, h, float(_ctl().get("capsule_rate", 12.0)) * delta)
 	_collider.position.y = _capsule.height * 0.5
 	var k: float = 1.0 - exp(-float(_mv.get("crouch_rate", 11.0)) * delta)
 	_eye = lerpf(_eye, eye, k)
-	if absf(_eye - eye) < 0.002:
+	if absf(_eye - eye) < 0.002:   # literal-ok: the eye ease's snap distance (m), invisible
 		_eye = eye
 
 
@@ -2171,12 +2681,13 @@ func apply_knockback(impulse: Vector3) -> void:
 		_forward(&"knock", [impulse])
 		return
 	impulse.y = 0.0
-	if impulse.length() < 0.1:
+	if impulse.length() < 0.1:   # literal-ok: a knockback too small to show (m/s), not a tunable
 		return
-	_lunge_t = 0.25
+	var CT: Dictionary = _ctl()
+	_lunge_t = float(CT.get("knockback_s", 0.25))
 	_lunge_vel = impulse
-	velocity.y = maxf(velocity.y, 2.5)
-	_shake = maxf(_shake, 0.5)
+	velocity.y = maxf(velocity.y, float(CT.get("knockback_lift", 2.5)))
+	_shake = maxf(_shake, float(CT.get("knockback_shake", 0.5)))
 
 
 func _on_player_status(pid: int, effect: StringName, seconds: float) -> void:
@@ -2503,17 +3014,27 @@ static func _in_use_box(it: Interactable, at: Vector3, pad: float) -> bool:
 
 
 func _update_camera(delta: float) -> void:
+	# T-352: every number from gunfeel.json `camera` (live under GLFeel); the panel's layer switches (cam_bob,
+	# cam_roll, cam_dip, cam_recoil) and Settings > Accessibility > Reduce camera motion (camera_motion_scale) scale
+	# their parts of the view's motion. Everything that moves over time is a spring on TickSpring's 60 Hz grid, a
+	# _ease60 ease, an exact exponential or a decay60: the same at every frame rate.
+	var CC: Dictionary = _gf("camera")
+	var cms: float = camera_motion_scale()
+	var k_bob: float = GLFeel.layer_k("cam_bob") * cms
+	var k_roll: float = GLFeel.layer_k("cam_roll") * cms
+	var k_dip: float = GLFeel.layer_k("cam_dip") * cms
+	var k_rc: float = GLFeel.layer_k("cam_recoil")
 	# Recoil: a critically damped spring pulls the kicked view back (the share of each kick that stays
 	# in _pitch is the part you pull down yourself).
 	# Both step at 60 Hz whatever the frame rate (TickSpring): stepped with the frame's time, the same kick peaked
 	# up to 2.8 times higher at 240 frames a second than at 60.
-	var rk: Array = TickSpring.advance(_rk, _rk_v, Vector2.ZERO, _rk_w, 1.0, _rk_acc, delta)
+	var rk: Array = TickSpring.advance(_rk, _rk_v, Vector2.ZERO, _rk_w, float(CC.get("recoil_damping", 1.0)), _rk_acc, delta)
 	_rk = rk[0]
 	_rk_v = rk[1]
 	_rk_acc = rk[2]
 	_rk_show = rk[3]
-	# landing head dip: a stiffer spring of its own
-	var ld: Array = TickSpring.advance(_land_dip, _land_dip_v, 0.0, 14.0, 1.0, _land_acc, delta)
+	# landing head dip: a stiffer spring of its own (T-352: under damping 1 it bounces; Heavy's is springy)
+	var ld: Array = TickSpring.advance(_land_dip, _land_dip_v, 0.0, float(CC.get("land_dip_w", 14.0)), float(CC.get("land_dip_damping", 1.0)), _land_acc, delta)
 	_land_dip = ld[0]
 	_land_dip_v = ld[1]
 	_land_acc = ld[2]
@@ -2523,7 +3044,7 @@ func _update_camera(delta: float) -> void:
 	var C: Dictionary = _mv.get("camera", {})
 	var vf: float = _view_frac()
 	var slide_k: float = lerpf(_slide_k_prev, _slide_k, vf)
-	var dip: float = slide_k * float(S.get("cam_dip", 0.22)) * (0.75 + 0.25 * sin(_shake_t * 0.9))
+	var dip: float = slide_k * float(S.get("cam_dip", 0.22)) * (float(CC.get("slide_dip_base", 0.75)) + float(CC.get("slide_dip_wobble", 0.25)) * sin(_shake_t * float(CC.get("slide_dip_wobble_hz", 0.9)))) * k_dip
 	# head bob on the footstep cadence: the head dips on every footfall and sways toward the planted foot;
 	# bigger at a sprint, small crouched, almost nothing aimed
 	var on_floor: bool = is_on_floor() and not sliding and not mantling
@@ -2533,59 +3054,74 @@ func _update_camera(delta: float) -> void:
 	elif crouching or prone:
 		amp = float(C.get("bob_crouch", 0.006))
 	var walk: float = float(_cfg["walk_speed"])
-	var moving: float = clampf(horizontal_speed() / maxf(0.1, walk), 0.0, 1.3) if on_floor else 0.0
-	_bob_k = lerpf(_bob_k, moving * amp * lerpf(1.0, float(C.get("bob_ads_mult", 0.25)), weapons.ads_t), _ease60(8.0, delta))
-	var bob_scale: float = lerpf(0.4, 1.0, clampf(shake_setting(), 0.0, 1.0))
+	var moving: float = clampf(horizontal_speed() / maxf(0.1, walk), 0.0, float(CC.get("bob_speed_clamp", 1.3))) if on_floor else 0.0   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
+	_bob_k = lerpf(_bob_k, moving * amp * lerpf(1.0, float(C.get("bob_ads_mult", 0.25)), weapons.ads_t), _ease60(float(CC.get("bob_ease", 8.0)), delta))
+	var bob_scale: float = lerpf(float(CC.get("bob_shake_floor", 0.4)), 1.0, clampf(shake_setting(), 0.0, 1.0))
 	var ph: float = step_phase() * PI
 	var sw: float = sin(ph)
-	var bob_y: float = (0.5 - (1.0 - absf(sw))) * _bob_k * bob_scale
-	var bob_x: float = sw * _bob_k * float(C.get("bob_side", 0.45)) * bob_scale
-	var bob_roll: float = sw * deg_to_rad(float(C.get("bob_roll_deg", 0.35))) * (_bob_k / maxf(0.001, float(C.get("bob_walk", 0.012)))) * 0.5 * bob_scale
+	var bob_y: float = (float(CC.get("bob_y_mid", 0.5)) - (1.0 - absf(sw))) * _bob_k * bob_scale * k_bob
+	var bob_x: float = sw * _bob_k * float(C.get("bob_side", 0.45)) * bob_scale * k_bob
+	var bob_roll: float = sw * deg_to_rad(float(C.get("bob_roll_deg", 0.35))) * (_bob_k / maxf(0.001, float(C.get("bob_walk", 0.012)))) * float(CC.get("bob_roll_share", 0.5)) * bob_scale * k_bob   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 	_sprint_k = lerpf(_sprint_k, 1.0 if sprinting else 0.0, 1.0 - exp(-float(_mv.get("sprint_fov_rate", 7.0)) * delta))
 	var mk: float = mantle_k()
 	# the eye eases after a step up / down instead of jumping with the body (T-236; at the render rate the tick
 	# blend in _process carries it: _tick_cur includes the offset)
 	var step_off: Vector3 = global_basis.inverse() * _view_off if vf >= 1.0 else Vector3.ZERO
-	head.position.y = lerpf(_eye_prev, _eye, vf) - dip + bob_y + _land_show - mk * 0.08 + step_off.y + carry_head.y
+	_rk_drawn = _rk_show * k_rc
+	_mantle_pitch_drawn = mk * float(CC.get("mantle_pitch", 0.06)) * k_dip
+	head.position.y = lerpf(_eye_prev, _eye, vf) - dip + bob_y + _land_show * k_dip - mk * float(CC.get("mantle_dip_m", 0.08)) * k_dip + step_off.y + carry_head.y
 	head.position.z = step_off.z + carry_head.z
-	head.rotation.x = _pitch + _rk_show.x - mk * 0.06 + carry_pitch
-	head.rotation.y = _rk_show.y
+	head.rotation.x = _pitch + _rk_drawn.x - _mantle_pitch_drawn + carry_pitch
+	head.rotation.y = _rk_drawn.y
 	# lean (and the slide's roll: the body leans into the slide direction)
 	var lean_in: float = 0.0
 	if bool(GLSettings.values.get("lean_enabled", true)):
 		lean_in = Input.get_action_strength(&"lean_right") - Input.get_action_strength(&"lean_left")
-	_lean = move_toward(_lean, lean_in, delta * 5.0)
-	head.position.x = _lean * 0.35 + bob_x + step_off.x + carry_head.x
+	_lean = move_toward(_lean, lean_in, delta * float(CC.get("lean_rate", 5.0)))
+	head.position.x = _lean * float(CC.get("lean_m", 0.35)) + bob_x + step_off.x + carry_head.x
 	var side: float = 0.0
-	if slide_k > 0.001:
+	if slide_k > 0.001:   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 		side = global_basis.x.dot(_slide_dir)                     # +1 sliding to the right
 	# strafe roll: the view tips a little into a sideways move
 	var lateral: float = global_basis.x.dot(velocity) if not sliding else 0.0
-	var roll_target: float = -clampf(lateral / maxf(0.1, walk), -1.0, 1.0) * deg_to_rad(float(C.get("strafe_roll_deg", 1.5))) * bob_scale
+	var roll_target: float = -clampf(lateral / maxf(0.1, walk), -1.0, 1.0) * deg_to_rad(float(C.get("strafe_roll_deg", 1.5))) * bob_scale   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 	_roll = lerpf(_roll, roll_target, 1.0 - exp(-float(C.get("roll_rate", 8.0)) * delta))
-	_punch_roll = move_toward(_punch_roll, 0.0, delta * maxf(0.2, absf(_punch_roll) * 6.0))
+	# T-352: a hit's roll decays the same at every frame rate (it was an Euler step of the decay a frame)
+	_punch_roll = decay60(_punch_roll, float(CC.get("punch_roll_rate", 6.0)), float(CC.get("punch_roll_floor", 0.2)), delta)
 	# T-220: the flight's roll obeys the Camera Sway / Turbulence comfort setting (ext_roll_deg itself is the gameplay value)
-	_ext_roll = lerpf(_ext_roll, deg_to_rad(CameraSway.roll_deg(ext_roll_deg)), 1.0 - exp(-3.0 * delta))
+	_ext_roll = lerpf(_ext_roll, deg_to_rad(CameraSway.roll_deg(ext_roll_deg)), 1.0 - exp(-float(CC.get("flight_roll_rate", 3.0)) * delta))
 	# T-292: a wall run tips the view away from the wall
 	if wallrunning and (downed or carry != null):
 		wallrunning = false
 	var wr_target: float = -signf(_wr_n.dot(global_basis.x)) * deg_to_rad(float(_pk().get("wallrun_roll_deg", 9.0))) * bob_scale if wallrunning else 0.0
-	_wr_roll = lerpf(_wr_roll, wr_target, 1.0 - exp(-10.0 * delta))
-	camera.rotation.z = -_lean * 0.12 - slide_k * (deg_to_rad(float(S.get("cam_tilt_deg", 3.5))) * (0.6 + 0.4 * side)) + _roll + bob_roll + _punch_roll + mk * 0.05 + _ext_roll + carry_roll + _wr_roll
+	_wr_roll = lerpf(_wr_roll, wr_target, 1.0 - exp(-float(CC.get("wallrun_roll_rate", 10.0)) * delta))
+	var slide_tilt: float = slide_k * (deg_to_rad(float(S.get("cam_tilt_deg", 3.5))) * (float(CC.get("slide_tilt_base", 0.6)) + float(CC.get("slide_tilt_side", 0.4)) * side))
+	camera.rotation.z = -_lean * float(CC.get("lean_roll", 0.12)) + (-slide_tilt + _roll + _punch_roll + mk * float(CC.get("mantle_roll", 0.05)) + _wr_roll) * k_roll + bob_roll \
+			+ _ext_roll + carry_roll
 	# shake (smooth pseudo-noise rather than per-frame white noise, scaled by the Screen Shake setting)
-	_shake = maxf(0.0, _shake - delta * 1.8)
-	_shake_t += delta * 38.0
-	var sk: float = _shake * 0.05 * shake_setting()
-	camera.h_offset = (sin(_shake_t * 1.13) + sin(_shake_t * 2.71) * 0.5) * 0.67 * sk
-	camera.v_offset = (sin(_shake_t * 1.37 + 1.9) + sin(_shake_t * 3.07) * 0.5) * 0.67 * sk
-	# fov (+ a short punch on heavy shots, + the eased sprint kick)
-	_fov_punch = move_toward(_fov_punch, 0.0, delta * maxf(8.0, absf(_fov_punch) * 14.0))
+	_shake = maxf(0.0, _shake - delta * float(CC.get("shake_decay", 1.8)))
+	_shake_t += delta * float(CC.get("shake_hz", 38.0))
+	var sk: float = _shake * float(CC.get("shake_amp", 0.05)) * shake_setting()
+	var mix: float = float(CC.get("shake_mix", 0.67))
+	camera.h_offset = (sin(_shake_t * SHAKE_NOISE[0]) + sin(_shake_t * SHAKE_NOISE[1]) * SHAKE_NOISE_2ND) * mix * sk
+	camera.v_offset = (sin(_shake_t * SHAKE_NOISE[2] + SHAKE_NOISE[3]) + sin(_shake_t * SHAKE_NOISE[4]) * SHAKE_NOISE_2ND) * mix * sk
+	# fov (+ a short punch on heavy shots, + the eased sprint kick); T-352: the punch decays the same at every frame rate
+	_fov_punch = decay60(_fov_punch, float(CC.get("fov_punch_rate", 14.0)), float(CC.get("fov_punch_floor", 8.0)), delta)
 	var fov: float = GLSettings.get_f("fov") * weapons.fov_mult() + float(_mv.get("sprint_fov_deg", 6.0)) * _sprint_k + carry_fov
 	fov *= lerpf(1.0, float(S.get("fov_mult", 1.09)), slide_k)
 	if _fov_base <= 0.0:
 		_fov_base = camera.fov
-	_fov_base = lerpf(_fov_base, fov, _ease60(12.0, delta))
+	_fov_base = lerpf(_fov_base, fov, _ease60(float(CC.get("fov_ease", 12.0)), delta))
 	camera.fov = _fov_base + _fov_punch
+
+
+## T-352 (Settings > Accessibility > Reduce camera motion): 1, or gunfeel.json camera.reduce_motion_scale (0) when the
+## switch is on. The camera's head bob, rolls (strafe, slide, mantle, wall run, hit) and dips (landing, slide, mantle)
+## are multiplied by it; T-353 multiplies the gun's bob by it too. Screen shake keeps its own slider.
+func camera_motion_scale() -> float:
+	if bool(GLSettings.values.get("reduce_camera_motion", false)):
+		return clampf(float(_gf("camera").get("reduce_motion_scale", 0.0)), 0.0, 1.0)
+	return 1.0
 
 
 ## The blend weight of an ease written as `lerp(a, b, rate * delta)`, made the same curve at every frame rate: at
@@ -2603,20 +3139,24 @@ func horizontal_speed() -> float:
 
 ## Generic kick (explosive alt-fires, the Totenglocke ring). Weapons use kick_camera() with data values.
 func add_recoil(degrees: float) -> void:
-	kick_camera(degrees * 0.8, degrees * 0.2, 0.35, 10.0, degrees * 0.04, degrees * 0.4)
+	var CC: Dictionary = _gf("camera")
+	kick_camera(degrees * float(CC.get("add_recoil_pitch", 0.8)), degrees * float(CC.get("add_recoil_yaw", 0.2)), float(CC.get("add_recoil_keep", 0.35)),
+		float(CC.get("add_recoil_w", 10.0)), degrees * float(CC.get("add_recoil_shake", 0.04)), degrees * float(CC.get("add_recoil_fov", 0.4)))
 
 
 ## One shot's camera recoil: `pitch_deg` up and a random +-`yaw_deg`; `keep` of it stays in the aim
 ## (you pull it down), the rest springs back at angular frequency `recover`. Shake and FOV punch are
 ## scaled by the Screen Shake setting.
 func kick_camera(pitch_deg: float, yaw_deg: float, keep: float, recover: float, shake: float, fov_punch: float) -> void:
+	var CC: Dictionary = _gf("camera")
 	var p: float = deg_to_rad(pitch_deg)
 	var y: float = deg_to_rad(yaw_deg) * randf_range(-1.0, 1.0)
-	_pitch = clampf(_pitch + p * keep, deg_to_rad(-88.0), deg_to_rad(88.0))
+	var lim: float = deg_to_rad(float(CC.get("pitch_limit_deg", 88.0)))
+	_pitch = clampf(_pitch + p * keep, -lim, lim)
 	rotate_y(-y * keep)
-	_rk_w = maxf(3.0, recover)
+	_rk_w = maxf(float(CC.get("recoil_min_w", 3.0)), recover)
 	# Velocity impulse that peaks at about the remaining kick for a critically damped spring (peak = v/(w*e)).
-	_rk_v += Vector2(p, -y) * (1.0 - keep) * _rk_w * 2.72
+	_rk_v += Vector2(p, -y) * (1.0 - keep) * _rk_w * float(CC.get("recoil_impulse", 2.72))
 	var sk: float = shake_setting()
 	_shake = maxf(_shake, shake)
 	_fov_punch = maxf(_fov_punch, fov_punch * sk)
@@ -2629,7 +3169,8 @@ func apply_recoil_pattern(pitch_deg: float, yaw_deg: float, keep: float, recover
 	var p: float = deg_to_rad(pitch_deg)
 	var y: float = deg_to_rad(yaw_deg)
 	var before: float = _pitch
-	_pitch = clampf(_pitch + p, deg_to_rad(-88.0), deg_to_rad(88.0))
+	var lim: float = deg_to_rad(float(_gf("camera").get("pitch_limit_deg", 88.0)))
+	_pitch = clampf(_pitch + p, -lim, lim)
 	rotate_y(-y)
 	_rc_pool += Vector2(_pitch - before, y) * (1.0 - clampf(keep, 0.0, 1.0))
 	_rc_recover = maxf(0.5, recover)
@@ -2639,23 +3180,26 @@ func apply_recoil_pattern(pitch_deg: float, yaw_deg: float, keep: float, recover
 
 func _tick_recoil_recovery(delta: float) -> void:
 	_rc_since += delta
-	if _rc_since < _rc_delay or _rc_pool.length_squared() < 1e-10:
+	if _rc_since < _rc_delay or _rc_pool.length_squared() < 1e-10:   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 		return
 	var take: Vector2 = _rc_pool * (1.0 - exp(-_rc_recover * delta))
 	_rc_pool -= take
-	_pitch = clampf(_pitch - take.x, deg_to_rad(-88.0), deg_to_rad(88.0))
+	var lim: float = deg_to_rad(float(_gf("camera").get("pitch_limit_deg", 88.0)))
+	_pitch = clampf(_pitch - take.x, -lim, lim)
 	rotate_y(take.y)
 
 
 ## Damage punch: the view snaps up and rolls a little with each hit, scaled by the damage (movement.json camera).
 func _damage_punch(amount: float) -> void:
 	var C: Dictionary = _mv.get("camera", {})
-	var deg: float = minf(float(C.get("punch_max_deg", 4.0)), amount / 10.0 * float(C.get("punch_deg_per_10", 1.1))) * shake_setting()
+	var deg: float = minf(float(C.get("punch_max_deg", 4.0)), amount / 10.0 * float(C.get("punch_deg_per_10", 1.1))) * shake_setting()   # literal-ok: the "per 10 damage" unit of punch_deg_per_10
 	if deg <= 0.0:
 		return
-	_rk_w = maxf(_rk_w, 10.0)
-	_rk_v += Vector2(deg_to_rad(deg), deg_to_rad(deg) * randf_range(-0.6, 0.6)) * _rk_w * 2.72
-	_punch_roll += deg_to_rad(deg) * 0.6 * (1.0 if randf() < 0.5 else -1.0)
+	var CC: Dictionary = _gf("camera")
+	_rk_w = maxf(_rk_w, float(CC.get("damage_punch_w", 10.0)))
+	var yw: float = float(CC.get("damage_punch_yaw", 0.6))
+	_rk_v += Vector2(deg_to_rad(deg), deg_to_rad(deg) * randf_range(-yw, yw)) * _rk_w * float(CC.get("recoil_impulse", 2.72))
+	_punch_roll += deg_to_rad(deg) * float(CC.get("damage_punch_roll", 0.6)) * (1.0 if randf() < 0.5 else -1.0)
 
 
 func shake_setting() -> float:
@@ -2746,6 +3290,7 @@ func external_push(v: Vector3, seconds: float, kind: StringName = &"push") -> vo
 func pad_launch(v: Vector3, seconds: float) -> void:
 	if downed or spectating:
 		return
+	_cancel_dive()   # T-351: the plate's throw takes over a dive
 	velocity = v
 	air_grace_t = seconds + 1.0
 	_air_cap = Vector2(v.x, v.z).length()
@@ -2845,6 +3390,7 @@ func down() -> void:
 	sliding = false
 	mantling = false
 	prone = false
+	_cancel_dive()   # T-351
 	_slide_k = 0.0
 	velocity = Vector3.ZERO
 	_set_heartbeat(false)
@@ -2881,7 +3427,7 @@ func _last_stand_tick(delta: float) -> void:
 	var input: Vector2 = Vector2.ZERO
 	if not GameState.input_blocked:
 		_pad_look(delta)
-		input = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back", 0.2)
+		input = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back", float(_gf("pad").get("move_deadzone", 0.2)))
 	var wish: Vector3 = global_basis * Vector3(input.x, 0, input.y)
 	wish.y = 0.0
 	if wish.length_squared() > 1.0:
@@ -2974,6 +3520,7 @@ func respawn_at(xf: Transform3D) -> void:
 	crouching = false
 	prone = false
 	mantling = false
+	_cancel_dive()   # T-351
 	camera.rotation.z = 0.0
 	weapons.reset_loadout()
 	if is_local:
@@ -3036,7 +3583,11 @@ func _remote_tick(delta: float) -> void:
 	net_flags = interp.flags
 	var crouched: bool = (net_flags & NetMatch.PF_CROUCH) != 0
 	head.position.y = EYE_CROUCH if crouched else EYE_STAND
-	velocity = (global_position - prev) / maxf(delta, 0.0001)
+	if NetMatch.flags_prone(net_flags):   # T-351: lying (prone) or in a dive's flight
+		head.position.y = float((_mv.get("prone", {}) as Dictionary).get("eye", 0.6))
+	elif NetMatch.flags_diving(net_flags):
+		head.position.y = float(_dive_cfg().get("eye", 0.85))
+	velocity = (global_position - prev) / maxf(delta, 0.0001)   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 	if not Net.is_host():
 		downed = (net_flags & (NetMatch.PF_DOWNED | NetMatch.PF_SPECTATE)) != 0
 	spectating = (net_flags & NetMatch.PF_SPECTATE) != 0
@@ -3118,8 +3669,8 @@ func rocket_jump_tick(delta: float) -> void:
 ## A rocket jump now, if a charge is ready and the body may fly: true when it launched.
 func try_rocket_jump() -> bool:
 	var n: Dictionary = RocketJump.numbers(player_id)
-	if n.is_empty() or rj_charges <= 0 or carry != null or mantling or downed or noclip or not _pk_on():
-		return false
+	if n.is_empty() or rj_charges <= 0 or carry != null or mantling or downed or noclip or diving or _getup_t > 0.0 or not _pk_on():
+		return false   # (T-351: not out of a dive's flight or its get-up)
 	if GameState.phase != GameState.Phase.PLAYING and not pk_test:
 		return false
 	var grounded: bool = is_on_floor() or _coyote_t > 0.0

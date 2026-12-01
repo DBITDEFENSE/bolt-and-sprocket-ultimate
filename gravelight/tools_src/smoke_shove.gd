@@ -235,6 +235,34 @@ func _gym() -> void:
 			break
 	_check(died, "gym: a dummy shoved into the pit dies (y %.2f)" % f.global_position.y)
 	_check(Economy.get_scrip(p.player_id) - scrip0 == Economy.kill_value(&"torso", false, GLData.table("economy")), "gym: the shover is paid the normal kill")
+	# the dolphin dive's landing knock (Player.dive_knock_hook -> CloseQuarters.dive_knock): a real dive along a row of
+	# three standing dummies (hold_still); the ones within dive_knock.radius_m of the belly landing are knocked back
+	var row: Array[Zombie] = []
+	for n: String in ["idle", "walker", "free2"]:
+		var dz: Zombie = g.dummy(n)
+		if dz != null and dz.is_active():
+			dz.hold_still = true
+			row.append(dz)
+	var base: Vector3 = Vector3(12.0, 0.05, 22.0)
+	p.global_position = base
+	p.rotation.y = 0.0
+	for i3: int in row.size():
+		row[i3].global_position = base + Vector3(0.3 * float(i3 % 2), 0.0, -2.6 - 1.1 * float(i3))
+		row[i3]._react_clip = ""
+		row[i3]._enter(Zombie.State.CHASE)
+	await _frames(10)
+	var dived: bool = p.try_dive(Vector3(0, 0, -1), float(GLData.table("player")["sprint_speed"]))
+	var knocked: int = 0
+	for i4: int in 150:
+		await get_tree().physics_frame
+		if not p.diving and i4 > 10:
+			break
+	await _frames(3)
+	for dz2: Zombie in row:
+		if dz2.state == Zombie.State.STAGGER:
+			knocked += 1
+	_notes.append("gym dive: took off %s, landed at %s, %d of %d dummies knocked" % [dived, p.global_position, knocked, row.size()])
+	_check(dived and knocked >= 1, "gym: a dive's belly landing knocks the dummies there back (dive_knock_hook)")
 	map.queue_free()
 	get_tree().current_scene = self
 	await _frames(5)

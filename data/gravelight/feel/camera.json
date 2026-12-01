@@ -1,8 +1,323 @@
 {
-  "_doc": "T-352 owns this file: section 3 (FOV kick, head bob, landing dip, strafe roll, camera recoil that returns to the aim point: weapons.recoil.classes.<class>.keep 0 in heavy, Reduce camera motion). `schema`: path -> {label, min, max, step[, section]}; `presets.heavy`: path -> value. Paths are <table>.<key>... into movement / player / weapons / gunfeel / melee / vfx.",
+  "_doc": "T-352 owns this file: section 3 (FOV kick, head bob, landing dip, strafe roll, camera recoil that returns to the aim point, Reduce camera motion) and the pad's look (T-351). `schema`: path -> {label, min, max, step[, section]}; `presets.heavy`: path -> value. Heavy (docs/u25/t352_camera.md): a slightly bigger head bob; a springy landing dip (under-damped, 13 % overshoot) that grows with the fall; camera recoil fully returns to where you aimed (weapons.recoil.*.keep 0, and the explosive alt-fires' generic kick too); strafe roll and FOV stay.",
   "section": "camera",
-  "schema": {},
+  "schema": {
+    "movement.sprint_fov_deg": {
+      "label": "Sprint FOV kick (deg)",
+      "min": 0.0,
+      "max": 15.0,
+      "step": 0.5
+    },
+    "movement.sprint_fov_rate": {
+      "label": "Sprint FOV ease (1/s)",
+      "min": 1.0,
+      "max": 20.0,
+      "step": 0.5
+    },
+    "movement.camera.bob_walk": {
+      "label": "Head bob walking (m)",
+      "min": 0.0,
+      "max": 0.05,
+      "step": 0.001
+    },
+    "movement.camera.bob_sprint": {
+      "label": "Head bob sprinting (m)",
+      "min": 0.0,
+      "max": 0.08,
+      "step": 0.001
+    },
+    "movement.camera.bob_crouch": {
+      "label": "Head bob crouched (m)",
+      "min": 0.0,
+      "max": 0.03,
+      "step": 0.001
+    },
+    "movement.camera.bob_side": {
+      "label": "Head bob sideways share",
+      "min": 0.0,
+      "max": 1.5,
+      "step": 0.05
+    },
+    "movement.camera.bob_roll_deg": {
+      "label": "Head bob roll (deg)",
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.05
+    },
+    "movement.camera.bob_ads_mult": {
+      "label": "Head bob aimed (x)",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05
+    },
+    "movement.camera.strafe_roll_deg": {
+      "label": "Strafe roll (deg)",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.1
+    },
+    "movement.camera.roll_rate": {
+      "label": "Strafe roll ease (1/s)",
+      "min": 1.0,
+      "max": 30.0,
+      "step": 0.5
+    },
+    "movement.jump.land_head_dip": {
+      "label": "Landing dip per m/s of fall (m)",
+      "min": 0.0,
+      "max": 0.04,
+      "step": 0.001
+    },
+    "movement.jump.land_head_dip_max": {
+      "label": "Landing dip cap (m)",
+      "min": 0.0,
+      "max": 0.3,
+      "step": 0.005
+    },
+    "gunfeel.camera.land_dip_w": {
+      "label": "Landing dip spring (1/s)",
+      "min": 4.0,
+      "max": 30.0,
+      "step": 0.5
+    },
+    "gunfeel.camera.land_dip_damping": {
+      "label": "Landing dip damping (1 = no bounce)",
+      "min": 0.2,
+      "max": 1.5,
+      "step": 0.05
+    },
+    "gunfeel.camera.dive_land_dip": {
+      "label": "Dive belly landing extra dip (x)",
+      "min": 0.0,
+      "max": 3.0,
+      "step": 0.05
+    },
+    "gunfeel.camera.recoil_damping": {
+      "label": "Camera punch damping",
+      "min": 0.3,
+      "max": 1.5,
+      "step": 0.05
+    },
+    "gunfeel.camera.punch_roll_rate": {
+      "label": "Hit roll decay (1/s)",
+      "min": 1.0,
+      "max": 30.0,
+      "step": 0.5
+    },
+    "gunfeel.camera.fov_punch_rate": {
+      "label": "FOV punch decay (1/s)",
+      "min": 1.0,
+      "max": 40.0,
+      "step": 0.5
+    },
+    "gunfeel.camera.fov_ease": {
+      "label": "FOV ease (1/s)",
+      "min": 1.0,
+      "max": 40.0,
+      "step": 0.5
+    },
+    "gunfeel.camera.lean_m": {
+      "label": "Lean distance (m)",
+      "min": 0.0,
+      "max": 0.5,
+      "step": 0.01
+    },
+    "gunfeel.camera.shake_amp": {
+      "label": "Shake size",
+      "min": 0.0,
+      "max": 0.15,
+      "step": 0.005
+    },
+    "gunfeel.camera.add_recoil_keep": {
+      "label": "Explosive kick kept in the aim",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "section": "recoil"
+    },
+    "gunfeel.camera.reduce_motion_scale": {
+      "label": "Reduce camera motion: what is left",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05
+    },
+    "weapons.recoil.classes.default.keep": {
+      "label": "Aim recoil kept after a burst: default",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "section": "recoil"
+    },
+    "weapons.recoil.classes.pistol.keep": {
+      "label": "Aim recoil kept after a burst: pistol",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "section": "recoil"
+    },
+    "weapons.recoil.classes.smg.keep": {
+      "label": "Aim recoil kept after a burst: smg",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "section": "recoil"
+    },
+    "weapons.recoil.classes.assault.keep": {
+      "label": "Aim recoil kept after a burst: assault",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "section": "recoil"
+    },
+    "weapons.recoil.classes.rifle.keep": {
+      "label": "Aim recoil kept after a burst: rifle",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "section": "recoil"
+    },
+    "weapons.recoil.classes.bolt.keep": {
+      "label": "Aim recoil kept after a burst: bolt",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "section": "recoil"
+    },
+    "weapons.recoil.classes.sniper.keep": {
+      "label": "Aim recoil kept after a burst: sniper",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "section": "recoil"
+    },
+    "weapons.recoil.classes.shotgun.keep": {
+      "label": "Aim recoil kept after a burst: shotgun",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "section": "recoil"
+    },
+    "weapons.recoil.classes.lmg.keep": {
+      "label": "Aim recoil kept after a burst: lmg",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "section": "recoil"
+    },
+    "weapons.recoil.classes.launcher.keep": {
+      "label": "Aim recoil kept after a burst: launcher",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "section": "recoil"
+    },
+    "weapons.recoil.classes.special.keep": {
+      "label": "Aim recoil kept after a burst: special",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "section": "recoil"
+    },
+    "weapons.recoil.classes.wonder.keep": {
+      "label": "Aim recoil kept after a burst: wonder",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "section": "recoil"
+    },
+    "weapons.recoil.weapons.thompson.keep": {
+      "label": "Aim recoil kept after a burst: thompson",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "section": "recoil"
+    },
+    "weapons.recoil.weapons.fg42.keep": {
+      "label": "Aim recoil kept after a burst: fg42",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "section": "recoil"
+    },
+    "weapons.recoil.weapons.bren.keep": {
+      "label": "Aim recoil kept after a burst: bren",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "section": "recoil"
+    },
+    "weapons.recoil.weapons.mg42.keep": {
+      "label": "Aim recoil kept after a burst: mg42",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "section": "recoil"
+    },
+    "weapons.recoil.weapons.bar.keep": {
+      "label": "Aim recoil kept after a burst: bar",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "section": "recoil"
+    },
+    "gunfeel.pad.look_curve": {
+      "label": "Pad: stick curve (1 linear, 2 quadratic)",
+      "min": 1.0,
+      "max": 3.0,
+      "step": 0.05
+    },
+    "gunfeel.pad.look_rate": {
+      "label": "Pad: turn speed (rad/s)",
+      "min": 0.5,
+      "max": 8.0,
+      "step": 0.1
+    },
+    "gunfeel.pad.look_ads_mult": {
+      "label": "Pad: turn speed aimed (x)",
+      "min": 0.1,
+      "max": 1.0,
+      "step": 0.05
+    },
+    "gunfeel.pad.look_deadzone": {
+      "label": "Pad: look dead zone",
+      "min": 0.0,
+      "max": 0.4,
+      "step": 0.01
+    },
+    "gunfeel.pad.aim_assist_slow": {
+      "label": "Pad: aim-assist slowdown (x)",
+      "min": 0.1,
+      "max": 1.0,
+      "step": 0.05
+    }
+  },
   "presets": {
-    "heavy": {}
+    "heavy": {
+      "movement.camera.bob_walk": 0.014,
+      "movement.camera.bob_sprint": 0.036,
+      "movement.camera.bob_roll_deg": 0.45,
+      "movement.jump.land_head_dip": 0.01,
+      "movement.jump.land_head_dip_max": 0.09,
+      "gunfeel.camera.land_dip_w": 12.0,
+      "gunfeel.camera.land_dip_damping": 0.55,
+      "gunfeel.camera.add_recoil_keep": 0.0,
+      "weapons.recoil.classes.default.keep": 0.0,
+      "weapons.recoil.classes.pistol.keep": 0.0,
+      "weapons.recoil.classes.smg.keep": 0.0,
+      "weapons.recoil.classes.assault.keep": 0.0,
+      "weapons.recoil.classes.rifle.keep": 0.0,
+      "weapons.recoil.classes.bolt.keep": 0.0,
+      "weapons.recoil.classes.sniper.keep": 0.0,
+      "weapons.recoil.classes.shotgun.keep": 0.0,
+      "weapons.recoil.classes.lmg.keep": 0.0,
+      "weapons.recoil.classes.launcher.keep": 0.0,
+      "weapons.recoil.classes.special.keep": 0.0,
+      "weapons.recoil.classes.wonder.keep": 0.0,
+      "weapons.recoil.weapons.thompson.keep": 0.0,
+      "weapons.recoil.weapons.fg42.keep": 0.0,
+      "weapons.recoil.weapons.bren.keep": 0.0,
+      "weapons.recoil.weapons.mg42.keep": 0.0,
+      "weapons.recoil.weapons.bar.keep": 0.0
+    }
   }
 }
