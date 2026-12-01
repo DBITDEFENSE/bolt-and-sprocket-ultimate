@@ -288,3 +288,21 @@ func test_pool_reuse_clears_every_new_field() -> void:
 	assert_false(z._fall_ragdoll)
 	assert_eq(z._throw_knocks, 0)
 	assert_eq(z._push_kind, &"explosive")
+
+
+func test_the_holders_own_hits_pass_and_the_holder_can_not_dive_mantle_or_slide() -> void:
+	var p: Player = _player()
+	await get_tree().physics_frame
+	var z: Zombie = _staggered(Vector3(0, 0, -1.2))
+	assert_true(z.grab(p))
+	assert_true(BodyShield.holding(p))
+	var hp0: float = p.hp
+	p.take_hit(10.0, p)   # the dive's fall damage comes with the player as its source
+	assert_lt(p.hp, hp0, "the holder's own hit (a dive's fall) is not absorbed")
+	assert_almost_eq(z.shield_frac(), 1.0, 0.001, "and costs the shield nothing")
+	assert_false(p.try_dive(Vector3(0, 0, -1), 7.0), "no dive with a body in the arm")
+	assert_false(p._try_mantle(), "no mantle")
+	p._start_slide(Vector3(0, 0, -1))
+	assert_false(p.sliding, "no slide")
+	z.release(&"drop")
+	assert_false(BodyShield.holding(p))
