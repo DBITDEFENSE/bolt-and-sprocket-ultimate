@@ -48,6 +48,8 @@
     "clip": "mco_chase_knockback",
     "clip_fallback": "stagger"
   },
+  "fling_fix": true,
+  "_fling_fix_doc": "T-355: every outside push (Zombie.external_push: the shove, the Lodestone fling, the horse's trample, the V2 throw) runs on its own timer. Before, a push on a zombie that had chased for over 0.25 s ended on its first tick (0.10 m) and its land damage was dealt in place. false = the old behaviour for the old flings (the shove always uses its own timer).",
   "ledge": {
     "_doc": "A shoved, thrown or dive-knocked body that drops kill_drop_m below where it was pushed within window_s dies for the pusher (the normal kill pay only). Maps list their shove ledges (a gap in a rail) in mapNN.json `shove_ledges`.",
     "window_s": 2.0,
