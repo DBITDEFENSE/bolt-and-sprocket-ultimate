@@ -870,6 +870,11 @@ func _social_rtt() -> Dictionary:
 	return soc.rtt_ms if soc != null else {}
 
 
+func _social_net() -> Dictionary:
+	var soc: SquadSocial = SquadSocial.of(get_tree())
+	return soc.net_state() if soc != null else {}
+
+
 func _send_state(delta_since: float) -> void:
 	var d: Dictionary = {
 		"r": [int(RoundManager.state), RoundManager.current_round, RoundManager.is_special_round, RoundManager.to_spawn,
@@ -886,6 +891,7 @@ func _send_state(delta_since: float) -> void:
 		"ph": int(GameState.phase),
 		"sq": ProfileSave.squad_state(),   # UPDATE 22 (T-300): the Squad Order totals the host counts
 		"rt": _social_rtt(),   # UPDATE 22 (T-304): each client's round trip, measured by the host (the Scoreboard's ping)
+		"ss": _social_net(),   # T-350 review: the Scoreboard's numbers and the chalk marks (a rejoining client has seen none)
 	}
 	_quest_force -= delta_since
 	var qh: int = hash([QuestManager._state, QuestManager.checkpoints])
@@ -1258,6 +1264,7 @@ func on_state(d: Dictionary) -> void:
 		var soc: SquadSocial = SquadSocial.of(get_tree())
 		if soc != null:
 			soc.apply_rtt(d["rt"])   # UPDATE 22 (T-304)
+			soc.apply_net(d.get("ss", null))   # T-350 review
 	if d.has("sq"):
 		ProfileSave.squad_apply(d["sq"])   # UPDATE 22 (T-300): every peer credits these at the match end
 	if d.has("q"):

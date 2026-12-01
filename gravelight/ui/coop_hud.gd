@@ -102,6 +102,7 @@ func _ready() -> void:
 	var bg: StyleBoxFlat = StyleBoxFlat.new()
 	bg.bg_color = Color(0, 0, 0, 0.55)
 	_bar.add_theme_stylebox_override("background", bg)
+	_bar.visible = false   # only the bleed-out of an online / squad match shows it (_update_center); a solo match never does
 	root.add_child(_bar)
 	_toast = CardToast.new()
 	_toast.font = _font
@@ -530,8 +531,12 @@ class Scoreboard extends Control:
 		var col_medals: float = col_revs + 92.0
 		var col_ping: float = col_medals + 84.0
 		var col_caps: float = col_ping + 96.0
-		var w: float = col_caps + 230.0
 		var cap_r: float = 15.0
+		var most_caps: int = 0
+		for r1: Dictionary in rows:
+			most_caps = maxi(most_caps, (r1["caps"] as Array).size())
+		# the TONICS area holds six caps (230 px); a row with more widens the ledger by their pitch (T-350 review)
+		var w: float = col_caps + 230.0 + float(maxi(0, most_caps - 6)) * (cap_r * 2.0 + 5.0)
 		var h: float = 96.0 + 8.0
 		for r0: Dictionary in rows:
 			h += row_h(r0)

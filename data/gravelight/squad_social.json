@@ -2,8 +2,7 @@
   "_doc": "UPDATE 22 section 7 (T-304): the in-match squad features (SquadSocial, SquadWheel, SquadFeed, SquadLineup). Gestures, chalk marks and quick chat are asked of the host, which checks the sender's wheel and the cooldown and relays to everyone. Numbers only here; the code reads them.",
   "gesture": {
     "cooldown_s": 2.5,
-    "pose_s": 2.2,
-    "pose_blend_s": 0.25
+    "pose_s": 2.2
   },
   "chalk": {
     "range_m": 5.0,
@@ -15,7 +14,6 @@
     "prompt_pad_m": 0.7,
     "egg_pad_m": 1.5,
     "host_tolerance_m": 1.2,
-    "min_floor_ny": 0.35,
     "mask_world": 1
   },
   "quick_chat": {
