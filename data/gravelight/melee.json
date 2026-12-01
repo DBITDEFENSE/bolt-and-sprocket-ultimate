@@ -119,8 +119,8 @@
       "nurse"
     ],
     "throw": {
-      "speed_mps": 7.0,
-      "up_mps": 2.5,
+      "speed_mps": 8.0,
+      "up_mps": 3.2,
       "seconds": 0.5,
       "land_damage": 120.0,
       "knock_radius_m": 1.3,
