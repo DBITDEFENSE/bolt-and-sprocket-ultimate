@@ -1,6 +1,6 @@
 # T-355: knife lunge, shove / kick, ledges, the body shield, bots and online (UPDATE 25 section 6)
 
-Branch `u25-6-melee`, cut from `u25-lead` 8c1d2acd, merged `u25-lead` 0d4232b7 (T-353's off-hand driver) and dc43766b (T-357's gym, panel and magic-number test) on the way.
+Branch `u25-6-melee`, cut from `u25-lead` 8c1d2acd, merged `u25-lead` 0d4232b7 (T-353's off-hand driver) dc43766b (T-357's gym, panel and magic-number test) and 7600bb24 (T-351 / T-352 the dive, T-356 the perk keys and the weapon bar) on the way.
 
 ## DECISIONS paragraph (for docs/DECISIONS.md)
 
@@ -131,7 +131,14 @@ regenerated (the gaps are data plus a collision exception), so no navmesh hash c
   zombie 1.42 m and staggers it; the grab reaches the client in 0.02 s with the pistol limit; a front swing on the host
   takes the shield to 0.67 and the client sees 0.67; a resync keeps the body in the client's arm; the throw knocks down
   2 of 2 on the host and frees the client's hand; a staggered risen person (a host-only meta) is refused).
-- The full-suite numbers and the other smokes are in the report to the lead.
+- Full GUT suite (before the T-357 / T-351 merges): 3199 tests, 3198 passing, 1 failing (`test_people_bodies`: a
+  source grep for the spawn event's old last field; updated to the new holder field, 16/16). After the merges all
+  `test_u25_*` (131) pass, `check_scripts` 0 failed (1189 scripts).
+- Smokes PASS: shove (flat, gym incl. the dive's knock, the five authored gaps), body_shield (incl. the gym),
+  coop_shield, coop, coop_perks, dive, bots, bots_shop, bots_u10, map00, map00_alive, map00_cellar_bay, map00_loop,
+  map02, map02_art, map02_opening, map02_survivors, map02_world, low_g (the Lodestone), horse, horse_boss,
+  rocket_launch (the V2); egg guard, test_map02_edges, test_external_push green. `smoke_bots_shop_m0` failed once with
+  the known intermittent "no squad bot did 'bench'" (DECISIONS T-269 and the line after T-268).
 
 ## Captures
 
@@ -163,12 +170,25 @@ T-357's): `smoke_shove` proves the real gaps headless.
 5. Every new script's `.gd.uid` is committed.
 6. No CSV written.
 
+
+## After the T-351 / T-356 merge (the lead's four points)
+
+1. The shield's hook absorbs only a swing whose source is a `Zombie` (a zombie's or a Zombie-class boss's, the boss
+   one breaking it): never the holder's own hit (the dive's fall damage comes as `take_hit(dmg, self)`), another
+   player's, or a `null` source. Tested (`test_the_holders_own_hits_pass...`).
+2. `Player.dive_knock_hook()` now holds `CloseQuarters.dive_knock(self)` (one line, player.gd). `smoke_shove` dives
+   along a row of gym dummies and checks they are knocked back.
+3. `BodyShield.holding(p)` guards, one line each in player.gd: `try_dive` (returns false), `_update_sprint`'s
+   `wants_sprint` (`and not BodyShield.holding(self)`), `_try_mantle` (returns false), `_start_slide` (returns). A wall
+   run needs a sprint, so it cannot start either; `close_quarters_tick` still drops the body if a wall run or a carry
+   begins anyway. The earlier sprint / slide timer hold-offs in `close_quarters_tick` are gone.
+4. `ShieldHud` already draws low-centre round the crosshair (the arc under it, the cooldown segment beside it), clear
+   of the top weapon bar.
+
 ## Not done / for the lead
 
-- **Wiring (the lead's lines):** on the Player, T-351's `func dive_knock_hook() -> void:` body becomes
-  `CloseQuarters.dive_knock(self)`. In `Hud._ready`, after `add_child(root)`: `root.add_child(ShieldHud.new())`.
-- The dive should not start while holding: today a dive (`diving`) drops the body in `close_quarters_tick`. T-351 can
-  refuse the dive instead with `CloseQuarters.holding(self)`; either is fine.
+- **Wiring (the lead's line):** in `Hud._ready`, after `add_child(root)`: `root.add_child(ShieldHud.new())`. (The dive
+  knock is wired: see above.)
 - Another player's view of a holder: the remote body plays the knife's swing for a shove (kind 5) and the throw's
   follow-through (kind 6); there is no remote "holding a body" arm pose (RemoteBody's poses are T-351 / T-353 code).
 - The Kielholer's draft row `frees_held_player` (a shove frees a teammate it holds) was dropped: a balance change on
