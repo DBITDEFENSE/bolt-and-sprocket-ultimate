@@ -6845,6 +6845,415 @@
       "max_voices": 4,
       "attenuation": "loud",
       "loop": true
+    },
+    "brass_tink_earth": {
+      "files": [
+        "res://gravelight/audio/sfx/brass/brass_tink_earth_01.wav",
+        "res://gravelight/audio/sfx/brass/brass_tink_earth_02.wav",
+        "res://gravelight/audio/sfx/brass/brass_tink_earth_03.wav"
+      ],
+      "volume_db": -29.0,
+      "max_voices": 3,
+      "pitch": [
+        0.9,
+        1.15
+      ],
+      "bus": "SFX",
+      "attenuation": "quiet",
+      "vol_jitter_db": 2.0
+    },
+    "brass_tink_hay": {
+      "files": [
+        "res://gravelight/audio/sfx/brass/brass_tink_hay_01.wav",
+        "res://gravelight/audio/sfx/brass/brass_tink_hay_02.wav",
+        "res://gravelight/audio/sfx/brass/brass_tink_hay_03.wav"
+      ],
+      "volume_db": -31.0,
+      "max_voices": 3,
+      "pitch": [
+        0.9,
+        1.15
+      ],
+      "bus": "SFX",
+      "attenuation": "quiet",
+      "vol_jitter_db": 2.0
+    },
+    "brass_tink_metal": {
+      "files": [
+        "res://gravelight/audio/sfx/brass/brass_tink_metal_01.wav",
+        "res://gravelight/audio/sfx/brass/brass_tink_metal_02.wav",
+        "res://gravelight/audio/sfx/brass/brass_tink_metal_03.wav"
+      ],
+      "volume_db": -26.0,
+      "max_voices": 3,
+      "pitch": [
+        0.9,
+        1.15
+      ],
+      "bus": "SFX",
+      "attenuation": "quiet",
+      "vol_jitter_db": 2.0
+    },
+    "brass_tink_snow": {
+      "files": [
+        "res://gravelight/audio/sfx/brass/brass_tink_snow_01.wav",
+        "res://gravelight/audio/sfx/brass/brass_tink_snow_02.wav",
+        "res://gravelight/audio/sfx/brass/brass_tink_snow_03.wav"
+      ],
+      "volume_db": -31.5,
+      "max_voices": 3,
+      "pitch": [
+        0.9,
+        1.15
+      ],
+      "bus": "SFX",
+      "attenuation": "quiet",
+      "vol_jitter_db": 2.0
+    },
+    "brass_tink_stone": {
+      "files": [
+        "res://gravelight/audio/sfx/brass/brass_tink_stone_01.wav",
+        "res://gravelight/audio/sfx/brass/brass_tink_stone_02.wav",
+        "res://gravelight/audio/sfx/brass/brass_tink_stone_03.wav"
+      ],
+      "volume_db": -28.5,
+      "max_voices": 3,
+      "pitch": [
+        0.9,
+        1.15
+      ],
+      "bus": "SFX",
+      "attenuation": "quiet",
+      "vol_jitter_db": 2.0
+    },
+    "brass_tink_water": {
+      "files": [
+        "res://gravelight/audio/sfx/brass/brass_tink_water_01.wav",
+        "res://gravelight/audio/sfx/brass/brass_tink_water_02.wav",
+        "res://gravelight/audio/sfx/brass/brass_tink_water_03.wav"
+      ],
+      "volume_db": -29.0,
+      "max_voices": 3,
+      "pitch": [
+        0.9,
+        1.15
+      ],
+      "bus": "SFX",
+      "attenuation": "quiet",
+      "vol_jitter_db": 2.0
+    },
+    "brass_tink_wood": {
+      "files": [
+        "res://gravelight/audio/sfx/brass/brass_tink_wood_01.wav",
+        "res://gravelight/audio/sfx/brass/brass_tink_wood_02.wav",
+        "res://gravelight/audio/sfx/brass/brass_tink_wood_03.wav"
+      ],
+      "volume_db": -23.0,
+      "max_voices": 3,
+      "pitch": [
+        0.9,
+        1.15
+      ],
+      "bus": "SFX",
+      "attenuation": "quiet",
+      "vol_jitter_db": 2.0
+    },
+    "clip_land_metal": {
+      "files": [
+        "res://gravelight/audio/sfx/brass/clip_land_metal_01.wav",
+        "res://gravelight/audio/sfx/brass/clip_land_metal_02.wav",
+        "res://gravelight/audio/sfx/brass/clip_land_metal_03.wav"
+      ],
+      "volume_db": -27.5,
+      "max_voices": 2,
+      "pitch": [
+        0.95,
+        1.05
+      ],
+      "bus": "SFX",
+      "attenuation": "quiet",
+      "vol_jitter_db": 1.0
+    },
+    "clip_land_stone": {
+      "files": [
+        "res://gravelight/audio/sfx/brass/clip_land_stone_01.wav",
+        "res://gravelight/audio/sfx/brass/clip_land_stone_02.wav",
+        "res://gravelight/audio/sfx/brass/clip_land_stone_03.wav"
+      ],
+      "volume_db": -27.5,
+      "max_voices": 2,
+      "pitch": [
+        0.95,
+        1.05
+      ],
+      "bus": "SFX",
+      "attenuation": "quiet",
+      "vol_jitter_db": 1.0
+    },
+    "clip_land_wood": {
+      "files": [
+        "res://gravelight/audio/sfx/brass/clip_land_wood_01.wav",
+        "res://gravelight/audio/sfx/brass/clip_land_wood_02.wav",
+        "res://gravelight/audio/sfx/brass/clip_land_wood_03.wav"
+      ],
+      "volume_db": -22.0,
+      "max_voices": 2,
+      "pitch": [
+        0.95,
+        1.05
+      ],
+      "bus": "SFX",
+      "attenuation": "quiet",
+      "vol_jitter_db": 1.0
+    },
+    "cloth_aim_in": {
+      "files": [
+        "res://gravelight/audio/sfx/player/cloth_aim_in_01.wav",
+        "res://gravelight/audio/sfx/player/cloth_aim_in_02.wav",
+        "res://gravelight/audio/sfx/player/cloth_aim_in_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -31.0,
+      "pitch": [
+        0.95,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 1,
+      "attenuation": "quiet"
+    },
+    "cloth_aim_out": {
+      "files": [
+        "res://gravelight/audio/sfx/player/cloth_aim_out_01.wav",
+        "res://gravelight/audio/sfx/player/cloth_aim_out_02.wav",
+        "res://gravelight/audio/sfx/player/cloth_aim_out_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -32.5,
+      "pitch": [
+        0.95,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 1,
+      "attenuation": "quiet"
+    },
+    "cloth_sprint_start": {
+      "files": [
+        "res://gravelight/audio/sfx/player/cloth_sprint_start_01.wav",
+        "res://gravelight/audio/sfx/player/cloth_sprint_start_02.wav",
+        "res://gravelight/audio/sfx/player/cloth_sprint_start_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -30.5,
+      "pitch": [
+        0.95,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 1,
+      "attenuation": "quiet"
+    },
+    "cloth_sprint_stop": {
+      "files": [
+        "res://gravelight/audio/sfx/player/cloth_sprint_stop_01.wav",
+        "res://gravelight/audio/sfx/player/cloth_sprint_stop_02.wav",
+        "res://gravelight/audio/sfx/player/cloth_sprint_stop_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -28.0,
+      "pitch": [
+        0.95,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 1,
+      "attenuation": "quiet"
+    },
+    "dive_grunt": {
+      "files": [
+        "res://gravelight/audio/sfx/player/dive_grunt_01.wav",
+        "res://gravelight/audio/sfx/player/dive_grunt_02.wav",
+        "res://gravelight/audio/sfx/player/dive_grunt_03.wav",
+        "res://gravelight/audio/sfx/player/dive_grunt_04.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -20.0,
+      "pitch": [
+        0.96,
+        1.05
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 1,
+      "attenuation": "quiet"
+    },
+    "dive_thud": {
+      "files": [
+        "res://gravelight/audio/sfx/player/dive_thud_01.wav",
+        "res://gravelight/audio/sfx/player/dive_thud_02.wav",
+        "res://gravelight/audio/sfx/player/dive_thud_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -13.0,
+      "pitch": [
+        0.96,
+        1.05
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 1,
+      "attenuation": "quiet"
+    },
+    "dive_whoosh": {
+      "files": [
+        "res://gravelight/audio/sfx/player/dive_whoosh_01.wav",
+        "res://gravelight/audio/sfx/player/dive_whoosh_02.wav",
+        "res://gravelight/audio/sfx/player/dive_whoosh_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -27.5,
+      "pitch": [
+        0.96,
+        1.05
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 1,
+      "attenuation": "quiet"
+    },
+    "footstep_earth": {
+      "files": [
+        "res://gravelight/audio/sfx/player/footstep_earth_01.wav",
+        "res://gravelight/audio/sfx/player/footstep_earth_02.wav",
+        "res://gravelight/audio/sfx/player/footstep_earth_03.wav",
+        "res://gravelight/audio/sfx/player/footstep_earth_04.wav",
+        "res://gravelight/audio/sfx/player/footstep_earth_05.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -13.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "vol_jitter_db": 2.0,
+      "max_voices": 3,
+      "attenuation": "quiet"
+    },
+    "footstep_water": {
+      "files": [
+        "res://gravelight/audio/sfx/player/footstep_water_01.wav",
+        "res://gravelight/audio/sfx/player/footstep_water_02.wav",
+        "res://gravelight/audio/sfx/player/footstep_water_03.wav",
+        "res://gravelight/audio/sfx/player/footstep_water_04.wav",
+        "res://gravelight/audio/sfx/player/footstep_water_05.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -13.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "vol_jitter_db": 2.0,
+      "max_voices": 3,
+      "attenuation": "quiet"
+    },
+    "gear_rattle": {
+      "files": [
+        "res://gravelight/audio/sfx/player/gear_rattle_01.wav",
+        "res://gravelight/audio/sfx/player/gear_rattle_02.wav",
+        "res://gravelight/audio/sfx/player/gear_rattle_03.wav",
+        "res://gravelight/audio/sfx/player/gear_rattle_04.wav",
+        "res://gravelight/audio/sfx/player/gear_rattle_05.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -26.0,
+      "pitch": [
+        0.95,
+        1.06
+      ],
+      "vol_jitter_db": 1.5,
+      "max_voices": 2,
+      "attenuation": "quiet"
+    },
+    "gear_rattle_sprint": {
+      "files": [
+        "res://gravelight/audio/sfx/player/gear_rattle_sprint_01.wav",
+        "res://gravelight/audio/sfx/player/gear_rattle_sprint_02.wav",
+        "res://gravelight/audio/sfx/player/gear_rattle_sprint_03.wav",
+        "res://gravelight/audio/sfx/player/gear_rattle_sprint_04.wav",
+        "res://gravelight/audio/sfx/player/gear_rattle_sprint_05.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -25.0,
+      "pitch": [
+        0.95,
+        1.06
+      ],
+      "vol_jitter_db": 1.5,
+      "max_voices": 2,
+      "attenuation": "quiet"
+    },
+    "getup_cloth": {
+      "files": [
+        "res://gravelight/audio/sfx/player/getup_cloth_01.wav",
+        "res://gravelight/audio/sfx/player/getup_cloth_02.wav",
+        "res://gravelight/audio/sfx/player/getup_cloth_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -32.0,
+      "pitch": [
+        0.96,
+        1.05
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 1,
+      "attenuation": "quiet"
+    },
+    "hull_tink_metal": {
+      "files": [
+        "res://gravelight/audio/sfx/brass/hull_tink_metal_01.wav",
+        "res://gravelight/audio/sfx/brass/hull_tink_metal_02.wav",
+        "res://gravelight/audio/sfx/brass/hull_tink_metal_03.wav"
+      ],
+      "volume_db": -23.5,
+      "max_voices": 3,
+      "pitch": [
+        0.9,
+        1.1
+      ],
+      "bus": "SFX",
+      "attenuation": "quiet",
+      "vol_jitter_db": 2.0
+    },
+    "hull_tink_stone": {
+      "files": [
+        "res://gravelight/audio/sfx/brass/hull_tink_stone_01.wav",
+        "res://gravelight/audio/sfx/brass/hull_tink_stone_02.wav",
+        "res://gravelight/audio/sfx/brass/hull_tink_stone_03.wav"
+      ],
+      "volume_db": -22.0,
+      "max_voices": 3,
+      "pitch": [
+        0.9,
+        1.1
+      ],
+      "bus": "SFX",
+      "attenuation": "quiet",
+      "vol_jitter_db": 2.0
+    },
+    "hull_tink_wood": {
+      "files": [
+        "res://gravelight/audio/sfx/brass/hull_tink_wood_01.wav",
+        "res://gravelight/audio/sfx/brass/hull_tink_wood_02.wav",
+        "res://gravelight/audio/sfx/brass/hull_tink_wood_03.wav"
+      ],
+      "volume_db": -23.0,
+      "max_voices": 3,
+      "pitch": [
+        0.9,
+        1.1
+      ],
+      "bus": "SFX",
+      "attenuation": "quiet",
+      "vol_jitter_db": 2.0
     }
   }
 }

@@ -34,13 +34,7 @@ const STEP_NOSE_MAX: float = 0.1       # T-291: and only if that is at most this
 ## floor). Off (env CZ_T291_OFF=1) = the T-236 step assist as it was, for A/B runs.
 static var t291_steps: bool = OS.get_environment("CZ_T291_OFF") == ""
 const HEARTBEAT_BELOW: float = 0.35        # health fraction that starts the heartbeat loop
-## Footstep surface by collider name (lower-case substring). First match wins; see _floor_surface().
-const METAL_HINTS: PackedStringArray = ["lift", "cage", "grate", "catwalk", "deck", "boxcar", "locomotive", "fuselage", "turbine"]
-const HAY_HINTS: PackedStringArray = ["bale", "straw", "hayloft", "haypile"]
-## Ground under one of these roofs is straw-strewn (the Map 0 stable): see _floor_surface().
-const HAY_ROOF_HINTS: PackedStringArray = ["stbroof", "hayloft"]
-const WOOD_HINTS: PackedStringArray = ["hay", "bed", "table", "bunk", "pew", "stall", "loft", "plank", "board", "trunk", "cart"]
-const STONE_HINTS: PackedStringArray = ["hearth", "chimney", "stone", "altar", "font", "salt", "core", "chapel", "ramp", "corr"]
+## Footstep surfaces: SurfaceTable (data/gravelight/gunfeel.json move_sound.surfaces) is the one table; see _floor_surface().
 
 var player_id: int = 1
 var character_id: StringName = &"dutch"
@@ -1892,61 +1886,30 @@ func _footstep(volume_db: float) -> void:
 	var from: Vector3 = global_position + Vector3.UP * 0.3
 	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 0.9, 1 | (1 << 8), [get_rid()])
 	var hit: Dictionary = space.intersect_ray(q)
-	var surface: String = _floor_surface(hit.get("collider") as Object) if not hit.is_empty() else "stone"
-	AudioDirector.play_2d("footstep_" + surface, volume_db, 0.0)
+	var surface: String = _floor_surface(hit.get("collider") as Object) if not hit.is_empty() else str(SurfaceTable.cfg()["no_floor"])
+	AudioDirector.play_2d(SurfaceTable.footstep_key(surface), volume_db, 0.0)
+	MoveSound.step(self)   # T-354: the gear moves with the step
 
 
-## Floor material heuristic (cached per collider). Priority: a "surface" metadata on the collider (or its
-## parent), moving bodies (the lift cage) = metal, name hints, then per map: the open "Ground" is snow, ground
-## under a roof is the inn's boards on Map 0 / concrete on Map 1, other floors are wood on Map 0, stone on Map 1.
+## Floor material (cached per collider): SurfaceTable.classify (a "surface" meta on the collider or its parent, a moving
+## body = metal, the data's name rules, the map's default); open-air "Ground" is settled by one ray up (the map's open
+## ground, a roof, a straw roof).
 func _floor_surface(col: Object) -> String:
 	var n: Node = col as Node
 	if n == null:
-		return "stone"
+		return str(SurfaceTable.cfg()["no_floor"])
 	var id: int = n.get_instance_id()
 	var s: String = str(_surface_cache.get(id, ""))
 	if s == "":
 		s = _classify_floor(n)
 		_surface_cache[id] = s
-	if s == "ground":
-		var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-		var from: Vector3 = global_position + Vector3.UP * 2.0
-		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + Vector3.UP * 10.0, 1, [get_rid()])
-		var roof: Dictionary = space.intersect_ray(q)
-		if roof.is_empty():
-			return "snow"
-		var roof_node: Node = roof.get("collider") as Node
-		if roof_node != null:
-			var rn: String = String(roof_node.name).to_lower()
-			for h: String in HAY_ROOF_HINTS:
-				if rn.contains(h):
-					return "hay"      # the stable floor is strewn with straw
-		return "wood" if GameState.map_id == &"map00_crossroads" else "stone"
+	if s == SurfaceTable.GROUND:
+		return SurfaceTable.settle_ground(global_position, get_world_3d().direct_space_state, [get_rid()], GameState.map_id)
 	return s
 
 
 func _classify_floor(n: Node) -> String:
-	for m: Node in [n, n.get_parent()]:
-		if m != null and m.has_meta("surface"):
-			return str(m.get_meta("surface"))
-	if n is AnimatableBody3D:
-		return "metal"
-	var nm: String = String(n.name).to_lower()
-	for h: String in METAL_HINTS:
-		if nm.contains(h):
-			return "metal"
-	if nm.begins_with("ground"):
-		return "ground"
-	for h: String in HAY_HINTS:
-		if nm.contains(h):
-			return "hay"
-	for h: String in STONE_HINTS:
-		if nm.contains(h):
-			return "stone"
-	for h: String in WOOD_HINTS:
-		if nm.contains(h):
-			return "wood"
-	return "wood" if GameState.map_id == &"map00_crossroads" else "stone"
+	return SurfaceTable.classify(n)
 
 
 func _start_slide(wish: Vector3) -> void:

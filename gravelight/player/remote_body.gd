@@ -844,6 +844,38 @@ func fire(kind: int, weapon_id: StringName, origin: Vector3, end: Vector3) -> vo
 	if kind == 0 and origin.distance_squared_to(end) > 1.0:
 		var wd: Dictionary = GLData.table("weapons")["weapons"].get(String(weapon_id).trim_suffix("_up"), {})
 		Effects.tracer(mz, end, String(weapon_id).ends_with("_up"), StringName(str(wd.get("class", ""))))
+	if kind == 0:
+		_throw_brass(weapon_id)
+
+
+## T-354: another player's gun throws brass from its port too (the self-loaders on the shot; a bolt or a pump on its
+## cycle, at the fraction the shooter's own gun ejects at), through the pool's smaller remote budget (brass.remote_cap,
+## nothing farther than brass.remote_max_dist_m from the listener). A break-open gun throws nothing on a shot.
+func _throw_brass(weapon_id: StringName) -> void:
+	if _gun == null or not is_instance_valid(_gun) or Effects.casings == null or str(_gun.get_meta("reload", "mag")) == "break":
+		return
+	var base: String = String(weapon_id).trim_suffix("_up")
+	if Effects.casings.family_for(weapon_id) == "":
+		return
+	var row: Dictionary = (GLData.table("weapons")["weapons"] as Dictionary).get(base, {})
+	var mode: String = str(row.get("mode", "semi"))
+	var cyc: Dictionary = ((GLData.table("gunfeel")["brass"] as Dictionary)["remote_cycle"] as Dictionary).get(mode, {})
+	if cyc.is_empty():
+		_eject_brass(weapon_id)
+		return
+	var rpm: float = maxf(1.0, float(row.get("rpm", cyc["rpm_default"])))
+	var delay: float = clampf(60.0 / rpm * float(cyc["k"]), float(cyc["min"]), float(cyc["max"])) * float(cyc["at"])
+	get_tree().create_timer(delay).timeout.connect(_eject_brass.bind(weapon_id))
+
+
+func _eject_brass(weapon_id: StringName) -> void:
+	if _gun == null or not is_instance_valid(_gun) or not _gun.is_inside_tree() or _weapon_id != weapon_id:
+		return
+	var gb: Basis = _gun.global_basis
+	var port: Vector3 = _gun.get_meta("port", Vector3(0.012, 0.04, -0.03))   # literal-ok: the port of a model that has none
+	var p: Player = get_parent() as Player
+	var inherit: Vector3 = p.velocity if p != null else Vector3.ZERO
+	Effects.casing_port("none", _gun.global_transform * port, gb.x.normalized(), gb.y.normalized(), gb.z.normalized(), inherit, weapon_id, {"remote": true})
 
 
 ## Same choice the shooter's WeaponHolder makes: the weapon's own recording, else its class sound.
