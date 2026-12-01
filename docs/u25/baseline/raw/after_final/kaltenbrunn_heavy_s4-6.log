@@ -1,0 +1,917 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+[soak] feel preset: heavy (--feel=<name> picks one)
+[soak] scenario kaltenbrunn, 3 run(s), seed 4, max round 12, speed 1.00x, skill veteran, map map01, player kit baseline, local AI off
+[kalten] landscape built in 234 ms (156 static meshes batched; 104 mesh trees, 2454 impostor cards)
+[LookMaterials] map01_kaltenbrunn: 480 materials, 208 fixed, 159 exempt, 103 skipped, 47.7 ms
+[PerkLayout] seed 1800223464: blastproof_bock@gen_south (G_GENERATOR), hawkeye_brandy@stairs_foot (M_STAIRS), ironhide_stout@lab_hall_east (H_LAB), marathon_malt@gen_north (G_GENERATOR), packmule_porter@lift_house (E_LIFT), second_wind@pay_office (C_ADMIN), trigger_tonic@lab_south (H_LAB), twin_barrel@chapel_ne (F_CHAPEL)
+[ShadowProxies] map01_kaltenbrunn: { "batches": 596, "proxies": 178, "kept": 5 }
+[DetailRange] map01_kaltenbrunn: 53 cut-offs x2.25 (gfx_lod high)
+[PropShadows] map01_kaltenbrunn: { "meshes": 239, "surfaces": 1077 }
+[OcclusionWalls] map01_kaltenbrunn: wanted false, { "occluders": 0, "triangles": 0 }
+[LightRange] map01_kaltenbrunn: 0 lamps fade with distance (gfx_lod high)
+[vo_rooms] dry -> outdoor (map map01_kaltenbrunn, zone A_MINEHEAD)
+ERROR: NavigationServer navigation map query failed because it was made before first map synchronization.
+	NavigationServer 'map_changed' signal can be used to receive update notifications.
+	NavigationServer 'map_get_iteration_id()' can be used to check if a map has finished its newest iteration.
+   at: get_closest_point (modules/navigation_3d/nav_map_3d.cpp:197)
+   GDScript backtrace (most recent call first):
+       [0] snap (res://gravelight/bots/bot_brain.gd:1521)
+       [1] stand_point (res://gravelight/bots/bot_brain.gd:1556)
+       [2] preview (res://gravelight/bots/bot_ee.gd:624)
+       [3] try_brain (res://gravelight/bots/bot_ee_hub.gd:202)
+       [4] pick_for (res://gravelight/bots/bot_ee_hub.gd:977)
+       [5] _full_partner (res://gravelight/bots/bot_ee_hub.gd:565)
+       [6] _process (res://gravelight/bots/bot_ee_hub.gd:370)
+[bounds] map01_kaltenbrunn: kill -25.5, ceiling 18.6, rect [P: (-30.5, -14.5), S: (147.0, 168.0)], longest fall 4.0 s
+[soak] run 1/3 live: map map01_kaltenbrunn, 3 bots ["Dutch", "Deacon", "Wren"], route ring round the spawn (r 11.0)
+[ee] Dutch: start map01_song/s1_cylinders (collect, full)
+[ee] Deacon: start map01_song/s1_cylinders (collect, full)
+[ee] Deacon: can't reach Cylinder2
+[ee] Deacon: can't reach Cylinder3
+[ee] Dutch: can't reach Cylinder2
+[ee] Dutch: can't reach Cylinder3
+[ee] Deacon: can't reach Cylinder2
+[ee] Deacon: can't reach Cylinder3
+[ee] Dutch: can't reach Cylinder2
+[ee] Dutch: can't reach Cylinder3
+[ee] Deacon: can't reach Cylinder2
+[ee] Deacon: can't reach Cylinder3
+[ee] Deacon: stopped map01_song/s1_cylinders: not_found
+[ee] Dutch: can't reach Cylinder2
+[ee] Dutch: can't reach Cylinder3
+[ee] Dutch: done map01_song/s1_cylinders
+[ee] Dutch: start map01_requiem/s0_power (interact_sequence, full)
+[ee] Wren: start map01_song/s1_cylinders (collect, full)
+[ee] Dutch: can't reach Hauptschalter
+[ee] Dutch: stopped map01_requiem/s0_power: unreachable
+[ee] Wren: cancel map01_song/s1_cylinders: the main egg first
+[ee] Wren: start map01_requiem/s0_power (interact_sequence, full)
+[ee] Wren: opened a c door for the power switch
+[ee] Wren: can't reach Hauptschalter
+[ee] Wren: stopped map01_requiem/s0_power: unreachable
+[vo_rooms] outdoor -> room_plaster (map map01_kaltenbrunn, zone C_ADMIN)
+[vo_rooms] room_plaster -> outdoor (map map01_kaltenbrunn, zone A_MINEHEAD)
+[vo_rooms] outdoor -> room_plaster (map map01_kaltenbrunn, zone C_ADMIN)
+[vo_rooms] room_plaster -> outdoor (map map01_kaltenbrunn, zone A_MINEHEAD)
+[survivors] lenz died (hiding)
+[survivors] lenz rose
+[ee] Dutch: start map01_song/s1_cylinders (collect, full)
+[ee] Deacon: start map01_requiem/s0_power (interact_sequence, full)
+[ee] Deacon: can't reach Hauptschalter
+[ee] Deacon: stopped map01_requiem/s0_power: unreachable
+[ee] Dutch: cancel map01_song/s1_cylinders: the main egg first
+[ee] Dutch: start map01_requiem/s0_power (interact_sequence, full)
+[survivors] bartsch died (hiding)
+[ee] Dutch: opened barracks door for the power switch
+[ee] Dutch: can't reach Hauptschalter
+[ee] Dutch: stopped map01_requiem/s0_power: unreachable
+[vo_rooms] outdoor -> room_plaster (map map01_kaltenbrunn, zone C_ADMIN)
+[survivors] bartsch rose
+[vo_rooms] room_plaster -> room_wood (map map01_kaltenbrunn, zone D_BARRACKS)
+[vo_rooms] room_wood -> room_plaster (map map01_kaltenbrunn, zone C_ADMIN)
+[vo_rooms] room_plaster -> room_wood (map map01_kaltenbrunn, zone D_BARRACKS)
+[vo_rooms] room_wood -> room_plaster (map map01_kaltenbrunn, zone C_ADMIN)
+[vo_rooms] room_plaster -> room_wood (map map01_kaltenbrunn, zone D_BARRACKS)
+[vo_rooms] room_wood -> room_plaster (map map01_kaltenbrunn, zone C_ADMIN)
+[vo_rooms] room_plaster -> room_wood (map map01_kaltenbrunn, zone D_BARRACKS)
+[ee] Dutch: start map01_requiem/s3_build (carry, full)
+[ee] Deacon: start map01_requiem/s3_build (carry, full)
+[vo_rooms] room_wood -> room_plaster (map map01_kaltenbrunn, zone C_ADMIN)
+[ee] Dutch: paused (threat)
+[vo_rooms] room_plaster -> room_wood (map map01_kaltenbrunn, zone D_BARRACKS)
+[ee] Dutch: resumed
+[survivors] schramm died (hiding)
+[survivors] schramm rose
+[ee] Dutch: paused (round_end)
+[ee] Deacon: paused (round_end)
+[ee] Deacon: resumed
+[ee] Dutch: resumed
+[ee] Dutch: cancel map01_requiem/s3_build: nothing to do
+[ee] Deacon: cancel map01_requiem/s3_build: nothing to do
+[ee] Deacon: start map01_requiem/s0_power (interact_sequence, full)
+[ee] Deacon: opened stairs door for the power switch
+[ee] Deacon: can't reach Hauptschalter
+[ee] Deacon: stopped map01_requiem/s0_power: unreachable
+[ee] Dutch: start map01_song/s1_cylinders (collect, full)
+[ee] Deacon: start map01_song/s1_cylinders (collect, full)
+[ee] Dutch: can't reach Cylinder3
+[ee] Deacon: can't reach Cylinder3
+[ee] Dutch: cancel map01_song/s1_cylinders: the main egg first
+[ee] Dutch: start map01_requiem/s3_build (carry, full)
+[ee] Deacon: cancel map01_song/s1_cylinders: the main egg first
+[ee] Deacon: start map01_requiem/s3_build (carry, full)
+[ee] Dutch: paused (threat)
+[ee] Dutch: resumed
+[ee] Deacon: paused (round_end)
+[ee] Dutch: paused (round_end)
+[ee] Deacon: resumed
+[ee] Dutch: resumed
+[ee] Deacon: paused (round_end)
+[ee] Dutch: paused (round_end)
+[ee] Deacon: resumed
+[ee] Dutch: resumed
+[squads] round 4: Home Army partisans (3) in from (3.0, 0.0, 2.5), staying 117 s
+[ee] Dutch: cancel map01_requiem/s3_build: nothing to do
+[ee] Dutch: start map01_requiem/s0_power (interact_sequence, full)
+[ee] Deacon: cancel map01_requiem/s3_build: nothing to do
+[ee] Wren: shopping before the next step (4395 Scrip: buy the BAR wall gun (1800 Scrip))
+[ee] Dutch: paused (threat)
+[ee] Dutch: paused (round_end)
+[powerups] round 5 milestone: tonic_bottle, resupply
+[ee] Dutch: resumed
+[powerups] tonic bottle -> P1: { "kind": "perk", "perk": &"hawkeye_brandy" }
+[powerups] tonic bottle -> P2: { "kind": "perk", "perk": &"hawkeye_brandy" }
+[powerups] tonic bottle -> P3: { "kind": "perk", "perk": &"blastproof_bock" }
+[powerups] tonic bottle -> P4: { "kind": "perk", "perk": &"trigger_tonic" }
+[ee] Deacon: shopping before the next step (4246 Scrip: fit the Thompson M1A1 with Radium Night Sights at the Armorer's Bench (600 Scrip))
+[ee] Dutch: opened gen door for the power switch
+[ee] Dutch: done map01_requiem/s0_power
+[ee] Dutch: start map01_requiem/s1_vault (hold_zone, full)
+[ee] Dutch: couldn't use Pylon_F [failed, 0.8 m from the stand point, no path 0.0 s]
+[ee] Deacon: start map01_requiem/s1_vault (hold_zone, full)
+[ee] Wren: start map01_requiem/s1_vault (hold_zone, full)
+[ee] Wren: stocking up before the hold
+[ee] Wren: paused (shopping) to drink Marathon Malt (2000 Scrip)
+[ee] Deacon: stocking up before the hold
+[ee] Deacon: paused (shopping) to buy the BAR wall gun (1800 Scrip)
+[ee] Deacon: cancel map01_requiem/s1_vault: the hold is over
+[ee] Wren: cancel map01_requiem/s1_vault: the hold is over
+[ee] Dutch: opened lab door for the Resonance Pylons
+[ee] Deacon: start map01_song/s1_cylinders (collect, full)
+[ee] Dutch: couldn't use Pylon_H [failed, 0.7 m from the stand point, no path 0.0 s]
+[ee] Deacon: cancel map01_song/s1_cylinders: to the hold
+[ee] Deacon: start map01_requiem/s1_vault (hold_zone, full)
+[ee] Wren: start map01_requiem/s1_vault (hold_zone, full)
+[ee] Deacon: stocking up before the hold
+[ee] Deacon: paused (shopping) to drink Marathon Malt (2000 Scrip)
+[ee] Wren: stocking up before the hold
+[ee] Wren: paused (shopping) to drink Hawkeye Brandy (1500 Scrip)
+[ee] Deacon: resumed
+[ee] Wren: resumed
+[ee] Dutch: couldn't use Pylon_A [failed, 1.5 m from the stand point, no path 0.0 s]
+[ee] Dutch: done map01_requiem/s1_vault
+[ee] Wren: done map01_requiem/s1_vault
+[ee] Deacon: done map01_requiem/s1_vault
+[ee] Dutch: start map01_requiem/s2a_radios (collect, full)
+[ee] Deacon: shopping before the next step (6932 Scrip: fit the BAR with 40-Round Magazine at the Armorer's Bench (1750 Scrip))
+[ee] Wren: start map01_requiem/s2a_radios (collect, full)
+[ee] Wren: stopped map01_requiem/s2a_radios: not_found
+[ee] Wren: start map01_song/s1_cylinders (collect, full)
+[ee] Dutch: done map01_requiem/s2a_radios
+[ee] Dutch: start map01_requiem/s2a_radios (scout, full)
+[ee] Wren: paused (round_end)
+[ee] Dutch: paused (round_end)
+[ee] Dutch: resumed
+[ee] Wren: resumed
+[squads] round 8: Volkssturm deserters (6) in from (38.0, 0.0, 29.0), staying 135 s
+[ee] Dutch: done map01_requiem/s2a_radios
+[ee] Dutch: start map01_requiem/s2a_radios (collect, full)
+[ee] Dutch: paused (shopping) to feed the Thompson M1A1 to the Crucible (5000 Scrip) for the egg
+[ee] Wren: done map01_song/s1_cylinders
+[ee] Deacon: start map01_song/s2_phonograph (escort, full)
+[ee] Deacon: cancel map01_song/s2_phonograph: the player left
+[ee] Dutch: resumed
+[ee] Deacon: start map01_song/s2_phonograph (escort, full)
+[ee] Deacon: cancel map01_song/s2_phonograph: the player left
+[ee] Dutch: paused (threat)
+[ee] Dutch: resumed
+[ee] Deacon: start map01_song/s2_phonograph (escort, full)
+[ee] Deacon: cancel map01_song/s2_phonograph: the player left
+[ee] Dutch: paused (threat)
+[ee] Dutch: resumed
+[ee] Deacon: start map01_song/s2_phonograph (escort, full)
+[ee] Deacon: cancel map01_song/s2_phonograph: the player left
+[ee] Dutch: paused (threat)
+[ee] Dutch: resumed
+[ee] Deacon: start map01_song/s2_phonograph (escort, full)
+[ee] Deacon: cancel map01_song/s2_phonograph: the player left
+[ee] Deacon: start map01_song/s2_phonograph (escort, full)
+[ee] Deacon: cancel map01_song/s2_phonograph: the player left
+[ee] Dutch: paused (round_end)
+[ee] Deacon: start map01_song/s2_phonograph (escort, full)
+[ee] Deacon: cancel map01_song/s2_phonograph: the player left
+[ee] Deacon: shopping before the next step (5536 Scrip: fit the BAR with Flash Hider at the Armorer's Bench (1000 Scrip))
+[ee] Wren: start map01_song/s2_phonograph (escort, full)
+[ee] Wren: cancel map01_song/s2_phonograph: the player left
+[ee] Dutch: resumed
+[ee] Wren: shopping before the next step (10735 Scrip: drink Marathon Malt (2000 Scrip))
+[ee] Wren: escorting Dutch (the calling radios)
+[ee] Deacon: start map01_song/s2_phonograph (escort, full)
+[ee] Deacon: cancel map01_song/s2_phonograph: the player left
+[ee] Dutch: paused (apart)
+[ee] Deacon: start map01_song/s2_phonograph (escort, full)
+[ee] Deacon: cancel map01_song/s2_phonograph: the player left
+[ee] Dutch: paused (threat)
+[ee] Dutch: paused (apart)
+[ee] Dutch: paused (threat)
+[ee] Dutch: paused (apart)
+[ee] Deacon: start map01_song/s2_phonograph (escort, full)
+[ee] Deacon: cancel map01_song/s2_phonograph: the player left
+[ee] Dutch: resumed
+[ee] Dutch: paused (apart)
+[ee] Deacon: start map01_song/s2_phonograph (escort, full)
+[ee] Deacon: cancel map01_song/s2_phonograph: the player left
+[ee] Dutch: resumed
+[ee] Dutch: paused (apart)
+[ee] Dutch: paused (threat)
+[ee] Dutch: resumed
+[ee] Dutch: paused (threat)
+[ee] Dutch: resumed
+[ee] Deacon: start map01_song/s2_phonograph (escort, full)
+[vo_rooms] room_wood -> room_plaster (map map01_kaltenbrunn, zone C_ADMIN)
+[ee] Dutch: paused (threat)
+[ee] Dutch: resumed
+[ee] Dutch: paused (threat)
+[ee] Dutch: paused (shopping) to drink Overclock Cordial (2500 Scrip)
+[ee] Deacon: paused (shopping) to brew Ledger Lager II (4000 Scrip)
+[ee] Dutch: paused (threat)
+[ee] Dutch: resumed
+[ee] Dutch: paused (apart)
+[ee] Deacon: resumed
+[ee] Dutch: resumed
+[ee] Dutch: paused (round_end)
+[ee] Dutch: resumed
+[ee] Dutch: done map01_requiem/s2a_radios
+[ee] Dutch: start map01_requiem/s2a_radios (scout, full)
+[ee] Wren: escorting Dutch (the calling radios)
+[ee] Dutch: paused (apart)
+[ee] Dutch: paused (threat)
+[ee] Dutch: paused (apart)
+[ee] Dutch: resumed
+[ee] Dutch: paused (apart)
+[ee] Dutch: paused (threat)
+[ee] Dutch: paused (apart)
+[ee] Dutch: paused (threat)
+[ee] Dutch: paused (apart)
+[ee] Dutch: paused (threat)
+[ee] Dutch: resumed
+[vo_rooms] room_plaster -> outdoor (map map01_kaltenbrunn, zone A_MINEHEAD)
+[ee] Deacon: cancel map01_song/s2_phonograph: the player left
+[ee] Dutch: paused (threat)
+[ee] Dutch: resumed
+[ee] Dutch: paused (threat)
+[ee] Dutch: resumed
+[ee] Dutch: paused (threat)
+[vo_rooms] outdoor -> room_plaster (map map01_kaltenbrunn, zone C_ADMIN)
+[soak]   P1 Scrip earned by round end: { 1: 795, 2: 1140, 3: 2370, 4: 3185, 5: 5720, 6: 7175, 7: 10255, 8: 11468, 9: 13305 } (total 13485)
+[soak]   team Scrip earned by round end: { 1: 2079, 2: 5316, 3: 11425, 4: 17451, 5: 33974, 6: 39458, 7: 56803, 8: 68991, 9: 80486 } (total 87842, 8784.2 per round)
+[soak]   P1 bonus Scrip by kind: { "round_pay": 1260, "untouched": 430, "no_down": 200, "salvage": 435, "tonic_bottle": 0, "headshot_streak": 300 }
+[soak]   EE r5 489s map01_requiem/s0_power done
+[soak]   EE r7 781s map01_requiem/s1_vault done
+[soak]   EE r8 833s map01_song/s1_cylinders done
+[soak] EGG map01_requiem: not complete at 19.8 game min (last step done: s1_vault)
+[ai_metrics] SUMMARY kaltenbrunn run=20261201_035657_kaltenbrunn_r1_s4 end=wipe round=10 time=19.8min | bot kills 432 (heads 273) | bot downs 3 (0.30/round), human downs 2 | revives 1/2 judged (50%; fair 50%, 0 excused; ttr 32.9s, attempts 1 ok 1, bled 0, pending 4) | stuck 45 (46.4s) teleports 0 lost 1298s | blocking 0 events, 0 sustained (5.1s) | scrip spent 54100 wasted 0, kar98k>r10 0 | empty-mag 37 (59.9s) | pistol with a loaded gun 5s | commands 0
+[soak] run 1: wipe at round 10 after 19.8 game min (496 s real) -> C:/Users/Devin/PROJECTS/bolt-and-sprocket-ultimate/.wt/u23/logs/ai_runs/20261201_035657_kaltenbrunn_r1_s4.csv
+[soak]   extra: { "power_round": 5, "dummy_laps": 3, "dummy_reversals": 7, "player_kit": "baseline", "dummy_power_round": 5, "dummy_perks_bought": 0, "dummy_scrip_end": 13485, "dummy_unstuck": 0, "earned_r3": 2370, "earned_r5": 5720, "earned_r8": 11468, "team_scrip_earned": 87842, "scrip_per_round": 8784.2, "p1_scrip_earned": 13485, "p1_scrip_per_round": 1348.5, "all_downs": 5, "all_downs_per_round": 0.5, "team_earned_by_round": "{ 1: 2079; 2: 5316; 3: 11425; 4: 17451; 5: 33974; 6: 39458; 7: 56803; 8: 68991; 9: 80486 }", "bonus_by_kind": "{ \"round_pay\": 1260; \"untouched\": 430; \"no_down\": 200; \"salvage\": 435; \"tonic_bottle\": 0; \"headshot_streak\": 300 }", "ee_mode": "full", "ee_tasks": 41, "ee_steps_by_bots": 3, "ee_inputs_by_bots": 0, "ee_egg_failures": 0, "ee_egg_failures_on_bot_steps": 0, "egg_main": "map01_requiem", "egg_complete": false, "egg_minutes": 19.8, "egg_last_step": "s1_vault", "wall_s": 496.2, "frame_ms": 6.93, "speed": 1.0, "brain_ms_per_bot_frame": 0.464, "brain_ms_per_think": 1.252, "loco_us_tick_body": "187/96,178/99,191/95" }
+[soak]   Dutch (P2, veteran): kills 154 shots 1154 hp 0 scrip 11354 m1911 downed DOWN role anchor teleports 0 doors 3 upgrades 0 revives 0 grenades 14 tolls 0 flanks 0 high ground 0 perks blastproof_bock
+[soak]     hits 644 of 1154 shots; misses hit first: { "Ground": 1, "YardN_0": 19, "YardN_2": 14, "TowerBase": 6, "YardE_1": 7, "Prop_A_Pylon": 1, "Gatehouse": 2, "AdminUE_0": 2, "AdminUE_0t": 1, "AdminStairStringE": 1, "YardW_1": 1, "AdminGW_end": 7, "AdminStairStringW": 4, "BarrS_2": 4, "BarrW_0": 3, "ChapelN_2": 8, "StairE_end": 2, "BarrN_0": 2, "BarrS_2t": 1, "BarrS_3": 1, "@StaticBody3D@323": 1, "BarrS_1t": 1, "BarrRoof": 1, "BarrS_1": 1 }
+[soak]     bonus perk blastproof_bock (announced true)
+[soak]   Deacon (P3, veteran): kills 128 shots 1011 hp 0 scrip 5028 m1911 train DOWN role medic teleports 0 doors 1 upgrades 0 revives 1 grenades 2 tolls 0 flanks 0 high ground 0 perks ledger_lager
+[soak]     hits 593 of 1011 shots; misses hit first: { "YardN_0": 13, "Gatehouse": 7, "YardN_2": 8, "TowerBase": 1, "BarrW_0t": 2, "BarrW_end": 2, "AdminStairStringE": 2, "AdminStairStringW": 2, "BarrS_2": 17, "BarrN_0": 1, "Ground": 5, "Bunk": 1, "@StaticBody3D@852": 1, "ChapelS_0": 9, "ChapelS_0t": 2, "Confessional": 1, "ChapelW_end": 5, "@StaticBody3D@323": 1, "ChapelRoof": 3, "ChapelN_2": 5, "StairE_end": 2, "StairS_end": 1, "BarrN_end": 1, "@StaticBody3D@319": 1 }
+[soak]     bonus perk ledger_lager (announced true)
+[soak]   Wren (P4, veteran): kills 150 shots 799 hp 0 scrip 5875 m1911 downed DOWN role anchor teleports 0 doors 1 upgrades 0 revives 0 grenades 3 tolls 0 flanks 0 high ground 0 perks packmule_porter
+[soak]     hits 438 of 799 shots; misses hit first: { "TowerBase": 5, "YardN_0": 9, "Gatehouse": 8, "YardE_1": 5, "AdminURoof": 2, "ChapelRoof": 6, "BarrS_2": 7, "StairE_end": 4, "ChapelN_2": 8, "BarrW_0b": 4, "BarrW_0": 5, "BarrW_end": 8, "AdminGW_end": 2, "Prop_D_QmShelf": 2, "BarrN_end": 1, "@StaticBody3D@321": 1, "BunkMess_end": 1, "AdminStairStringE": 1, "AdminGN_0": 4, "AdminSlab1": 1, "BarrS_0": 1, "BarrS_1": 1, "ChapelFloor": 1, "ChapelS_0": 1 }
+[soak]     bonus perk packmule_porter (announced true)
+[soak]   squad: order follow, revives by bots 1, choke reports 0, brain 0.464 ms/bot/frame (think 1.252 ms)
+[soak]   ee: mode full, tasks started 41, failed 7, steps finished by bots 3, inputs 0, egg failures 0 (0 on a bot's step)
+[soak]     EE known: nothing yet; 7 object(s) found
+[soak]     Dutch: Looking for the calling radios - paused: too hot (done 6, stopped 2)
+[soak]     Deacon: no egg task (done 1, stopped 3)
+[soak]     Wren: no egg task (done 2, stopped 2)
+[soak]   marks: orders 0 (done 0, ended 0)
+[soak]     DOWN r7 Peg down at (-3,0,34): zombies <3m 2 <6m 5 (fast 0), human, m1911 8/80 | standing: Dutch 22m, Deacon 23m, Wren 23m
+[soak]     DOWN r10 Peg down at (-1,0,25): zombies <3m 7 <6m 8 (fast 8), human, m1911 0/76 | standing: Dutch 2m, Deacon 1m, Wren 4m
+[soak]     DOWN r10 Dutch down at (-1,0,25): zombies <3m 7 <6m 8 (fast 8), action train, m1911 8/80 | standing: Deacon 4m, Wren 2m
+[soak]     DOWN    before: cover thompson 15/180 hp225 n3.8 k1 s1133 v0.0 st4.0 > cover thompson 13/180 hp225 n3.1 k3 s1135 v4.7 st4.0 > cover thompson 11/180 hp225 n3.8 k5 s1137 v4.7 st4.0 > cover thompson 11/180 hp225 n3.1 k8 s1137 v4.7 st4.0 > cover thompson 11/180 hp225 n2.2 k8 s1137 v4.7 st4.0 > cover thompson 11/180 hp225 n1.6 k9 s1137 v4.7 st4.0 > cover thompson 8/180 hp225 n1.8 k8 s1140 v4.7 st4.0 > cover thompson 7/180 hp225 n1.0 k8 s1141 v4.7 st4.0 > cover thompson 5/180 hp225 n0.7 k8 s1143 v0.0 st4.0 > train thompson 5/180 hp75 n0.7 k8 s1143 v0.0 st4.0
+[soak]     DOWN r10 Wren down at (1,0,26): zombies <3m 6 <6m 9 (fast 9), action retreat, m1911 8/80 | standing: Deacon 3m
+[soak]     DOWN    before: escort thompson 13/67 hp275 n2.0 k8 s784 v3.4 st4.0 > cover thompson 12/67 hp275 n2.3 k7 s785 v0.0 st4.0 > cover thompson 12/67 hp275 n1.5 k7 s785 v4.7 st4.0 > cover thompson 12/67 hp275 n1.0 k7 s785 v2.9 st4.0 > cover thompson 12/67 hp275 n0.7 k7 s785 v3.1 st4.0 > cover thompson 12/67 hp175 n0.7 k8 s785 v0.0 st4.0 > retreat thompson 10/67 hp25 n0.7 k8 s787 v0.0 st4.0 > retreat thompson 10/67 hp25 n0.7 k7 s787 v3.2 st3.9 > retreat thompson 10/67 hp25 n1.0 k8 s787 v4.7 st3.9 > retreat thompson 10/67 hp25 n0.7 k8 s787 v3.7 st3.9
+[soak]     DOWN r10 Deacon down at (1,0,29): zombies <3m 3 <6m 8 (fast 7), action train, m1911 8/80 | standing: 
+[soak]     DOWN    before: cover thompson 3/127 hp110 n0.9 k3 s1008 v2.6 st4.0 > cover thompson 1/127 hp110 n0.7 k3 s1010 v3.0 st4.0 > cover thompson 0/127 hp110 n0.7 k3 s1011 v5.2 st4.0 R > cover thompson 0/127 hp110 n0.8 k3 s1011 v4.5 st4.0 R > retreat thompson 0/127 hp10 n0.9 k3 s1011 v3.5 st4.0 R > retreat thompson 0/127 hp10 n0.7 k3 s1011 v4.8 st4.0 R S > retreat thompson 0/127 hp10 n0.7 k3 s1011 v3.3 st4.0 R S > retreat thompson 0/127 hp10 n0.7 k3 s1011 v3.5 st4.0 R > train thompson 30/97 hp10 n0.8 k3 s1011 v0.0 st4.0 > train thompson 30/97 hp10 n1.3 k5 s1011 v5.2 st4.0
+[kalten] landscape built in 228 ms (156 static meshes batched; 104 mesh trees, 2454 impostor cards)
+[LookMaterials] map01_kaltenbrunn: 489 materials, 140 fixed, 159 exempt, 111 skipped, 39.5 ms
+[PerkLayout] seed 742821207: blastproof_bock@gen_north (G_GENERATOR), hawkeye_brandy@mess_east (D_BARRACKS), ironhide_stout@lab_hall_west (H_LAB), marathon_malt@chapel_nw (F_CHAPEL), packmule_porter@stairs_foot (M_STAIRS), second_wind@admin_upper (C_ADMIN), trigger_tonic@lift_house (E_LIFT), twin_barrel@lab_hall_east (H_LAB)
+[ShadowProxies] map01_kaltenbrunn: { "batches": 596, "proxies": 178, "kept": 5 }
+[DetailRange] map01_kaltenbrunn: 53 cut-offs x2.25 (gfx_lod high)
+[PropShadows] map01_kaltenbrunn: { "meshes": 239, "surfaces": 1077 }
+[OcclusionWalls] map01_kaltenbrunn: wanted false, { "occluders": 0, "triangles": 0 }
+[LightRange] map01_kaltenbrunn: 0 lamps fade with distance (gfx_lod high)
+[vo_rooms] room_plaster -> outdoor (map map01_kaltenbrunn, zone A_MINEHEAD)
+[bounds] map01_kaltenbrunn: kill -25.5, ceiling 18.6, rect [P: (-30.5, -14.5), S: (147.0, 168.0)], longest fall 4.0 s
+[soak] run 2/3 live: map map01_kaltenbrunn, 3 bots ["Dutch", "Deacon", "Wren"], route ring round the spawn (r 11.0)
+[ee] Dutch: start map01_song/s1_cylinders (collect, full)
+[ee] Deacon: start map01_song/s1_cylinders (collect, full)
+[ee] Deacon: can't reach Cylinder2
+[ee] Deacon: can't reach Cylinder3
+[ee] Dutch: can't reach Cylinder2
+[ee] Dutch: can't reach Cylinder3
+[ee] Deacon: can't reach Cylinder2
+[ee] Deacon: can't reach Cylinder3
+[ee] Dutch: can't reach Cylinder2
+[ee] Dutch: can't reach Cylinder3
+[ee] Deacon: can't reach Cylinder2
+[ee] Deacon: can't reach Cylinder3
+[ee] Deacon: stopped map01_song/s1_cylinders: not_found
+[ee] Dutch: paused (round_end)
+[ee] Dutch: cancel map01_song/s1_cylinders: the main egg first
+[ee] Dutch: start map01_requiem/s0_power (interact_sequence, full)
+[ee] Dutch: opened a c door for the power switch
+[ee] Dutch: can't reach Hauptschalter
+[ee] Dutch: stopped map01_requiem/s0_power: unreachable
+[vo_rooms] outdoor -> room_plaster (map map01_kaltenbrunn, zone C_ADMIN)
+[survivors] lenz died (hiding)
+[survivors] lenz rose
+[survivors] bartsch died (hiding)
+[survivors] bartsch rose
+[survivors] schramm died (hiding)
+[survivors] schramm rose
+[ee] Wren: start map01_requiem/s0_power (interact_sequence, full)
+[ee] Wren: opened barracks door for the power switch
+[ee] Wren: can't reach Hauptschalter
+[ee] Wren: stopped map01_requiem/s0_power: unreachable
+[vo_rooms] room_plaster -> room_wood (map map01_kaltenbrunn, zone D_BARRACKS)
+[ee] Dutch: start map01_requiem/s3_build (carry, full)
+[ee] Deacon: start map01_requiem/s3_build (carry, full)
+[vo_rooms] room_wood -> room_plaster (map map01_kaltenbrunn, zone C_ADMIN)
+[vo_rooms] room_plaster -> outdoor (map map01_kaltenbrunn, zone A_MINEHEAD)
+[ee] Deacon: paused (round_end)
+[ee] Dutch: paused (round_end)
+[vo_rooms] outdoor -> room_plaster (map map01_kaltenbrunn, zone C_ADMIN)
+[vo_rooms] room_plaster -> room_wood (map map01_kaltenbrunn, zone D_BARRACKS)
+[ee] Deacon: resumed
+[ee] Dutch: resumed
+[ee] Dutch: paused (round_end)
+[ee] Deacon: paused (round_end)
+[ee] Deacon: cancel map01_requiem/s3_build: nothing to do
+[ee] Deacon: start map01_requiem/s0_power (interact_sequence, full)
+[ee] Deacon: paused (round_end)
+[ee] Dutch: cancel map01_requiem/s3_build: nothing to do
+[ee] Dutch: start map01_song/s1_cylinders (collect, full)
+[ee] Dutch: paused (round_end)
+[ee] Deacon: resumed
+[ee] Deacon: opened stairs door for the power switch
+[ee] Deacon: can't reach Hauptschalter
+[ee] Deacon: stopped map01_requiem/s0_power: unreachable
+[ee] Dutch: cancel map01_song/s1_cylinders: the main egg first
+[ee] Dutch: start map01_requiem/s0_power (interact_sequence, full)
+[ee] Deacon: start map01_song/s1_cylinders (collect, full)
+[ee] Dutch: paused (round_end)
+[ee] Deacon: can't reach Cylinder3
+[ee] Dutch: resumed
+[ee] Deacon: can't reach Cylinder3
+[ee] Deacon: cancel map01_song/s1_cylinders: the main egg first
+[ee] Deacon: start map01_requiem/s3_build (carry, full)
+[ee] Dutch: opened gen door for the power switch
+[ee] Dutch: done map01_requiem/s0_power
+[ee] Wren: start map01_requiem/s1_vault (hold_zone, full)
+[ee] Deacon: paused (threat)
+[ee] Deacon: resumed
+[ee] Deacon: paused (threat)
+[ee] Dutch: start map01_requiem/s1_vault (hold_zone, full)
+[ee] Deacon: resumed
+[ee] Deacon: paused (threat)
+[ee] Deacon: resumed
+[ee] Deacon: paused (threat)
+[ee] Deacon: resumed
+[ee] Deacon: paused (threat)
+[ee] Deacon: resumed
+[ee] Deacon: paused (threat)
+[ee] Deacon: resumed
+[ee] Dutch: cancel map01_requiem/s1_vault: the hold is over
+[ee] Wren: couldn't use Pylon_F [failed, 1.6 m from the stand point, no path 0.0 s]
+[ee] Dutch: start map01_requiem/s1_vault (hold_zone, full)
+[ee] Deacon: paused (threat)
+[ee] Deacon: resumed
+[ee] Deacon: paused (threat)
+[ee] Deacon: paused (round_end)
+[ee] Deacon: resumed
+[ee] Deacon: paused (shopping) to drink Marathon Malt (2000 Scrip)
+[ee] Dutch: cancel map01_requiem/s1_vault: the hold is over
+[ee] Deacon: resumed
+[ee] Wren: opened lab door for the Resonance Pylons
+[ee] Wren: couldn't use Pylon_H [failed, 0.7 m from the stand point, no path 0.0 s]
+[ee] Dutch: start map01_requiem/s1_vault (hold_zone, full)
+[vo_rooms] room_wood -> room_plaster (map map01_kaltenbrunn, zone C_ADMIN)
+[ee] Deacon: paused (threat)
+[vo_rooms] room_plaster -> outdoor (map map01_kaltenbrunn, zone A_MINEHEAD)
+[ee] Deacon: resumed
+[vo_rooms] outdoor -> room_plaster (map map01_kaltenbrunn, zone C_ADMIN)
+[vo_rooms] room_plaster -> room_wood (map map01_kaltenbrunn, zone D_BARRACKS)
+[ee] Deacon: paused (teammate_down)
+[ee] Deacon: paused (threat)
+[ee] Deacon: paused (teammate_down)
+[vo_rooms] room_wood -> room_plaster (map map01_kaltenbrunn, zone C_ADMIN)
+[vo_rooms] room_plaster -> room_wood (map map01_kaltenbrunn, zone D_BARRACKS)
+[ee] Deacon: resumed
+[ee] Wren: done map01_requiem/s1_vault
+[ee] Dutch: done map01_requiem/s1_vault
+[ee] Dutch: start map01_requiem/s2a_radios (collect, full)
+[ee] Deacon: paused (threat)
+[ee] Deacon: resumed
+[ee] Deacon: cancel map01_requiem/s3_build: nothing to do
+[ee] Deacon: start map01_song/s1_cylinders (collect, full)
+[ee] Deacon: paused (round_end)
+[ee] Dutch: paused (round_end)
+[ee] Deacon: paused (shopping) to buy the BAR wall gun (1800 Scrip)
+[ee] Dutch: resumed
+[ee] Deacon: resumed
+[powerups] round 5 milestone: tonic_bottle, resupply
+[powerups] tonic bottle -> P1: { "kind": "perk", "perk": &"trigger_tonic" }
+[powerups] tonic bottle -> P2: { "kind": "perk", "perk": &"hawkeye_brandy" }
+[powerups] tonic bottle -> P3: { "kind": "perk", "perk": &"trigger_tonic" }
+[powerups] tonic bottle -> P4: { "kind": "perk", "perk": &"twin_barrel" }
+[squads] round 5: Home Army partisans (4) in from (3.0, 0.0, 2.5), staying 64 s
+[ee] Dutch: done map01_requiem/s2a_radios
+[ee] Dutch: start map01_requiem/s2a_radios (scout, full)
+[ee] Deacon: done map01_song/s1_cylinders
+[ee] Dutch: paused (shopping) to feed the Thompson M1A1 to the Crucible (5000 Scrip) for the egg
+[ee] Deacon: start map01_song/s2_phonograph (escort, full)
+[ee] Deacon: cancel map01_song/s2_phonograph: the player left
+[ee] Deacon: start map01_song/s2_phonograph (escort, full)
+[ee] Deacon: cancel map01_song/s2_phonograph: the player left
+[ee] Dutch: resumed
+[ee] Deacon: start map01_song/s2_phonograph (escort, full)
+[ee] Deacon: cancel map01_song/s2_phonograph: the player left
+[ee] Deacon: start map01_song/s2_phonograph (escort, full)
+[ee] Deacon: cancel map01_song/s2_phonograph: the player left
+[ee] Deacon: start map01_song/s2_phonograph (escort, full)
+[ee] Deacon: cancel map01_song/s2_phonograph: the player left
+[ee] Deacon: shopping before the next step (3680 Scrip: buy the STG-44 wall gun (1200 Scrip))
+[ee] Wren: start map01_song/s2_phonograph (escort, full)
+[ee] Wren: cancel map01_song/s2_phonograph: the player left
+[ee] Dutch: done map01_requiem/s2a_radios
+[ee] Dutch: start map01_requiem/s4_key (shoot_target, full)
+[ee] Wren: start map01_requiem/s2a_radios (collect, full)
+[ee] Deacon: start map01_requiem/s4_key (shoot_target, full)
+[ee] Wren: paused (threat)
+[ee] Wren: resumed
+[ee] Wren: paused (threat)
+[ee] Wren: resumed
+[ee] Wren: paused (threat)
+[ee] Wren: paused (round_end)
+[ee] Wren: resumed
+[ee] Wren: couldn't use Radio_radio_chapel_confessional [failed, 61.6 m from the stand point, no path 0.0 s]
+[foreman] ENRAGED: the lamps go out round him (36), the core burns
+[ee] Wren: paused (teammate_down)
+[ee] Wren: resumed
+[ee] Wren: paused (round_end)
+[ee] Deacon: done map01_requiem/s4_key
+[ee] Dutch: done map01_requiem/s4_key
+[ee] Dutch: start map01_requiem/s5_reliquary (carry, full)
+[ee] Wren: resumed
+[ee] Wren: done map01_requiem/s2a_radios
+[ee] Deacon: start map01_requiem/s2a_radios (scout, full)
+[ee] Deacon: done map01_requiem/s2a_radios
+[ee] Deacon: start map01_requiem/s2a_radios (collect, full)
+[ee] Deacon: couldn't use Radio_radio_admin_fasbender [failed, 1.9 m from the stand point, no path 0.0 s]
+[ee] Deacon: paused (shopping) to drink Ledger Lager (3000 Scrip)
+[ee] Deacon: paused (threat)
+[ee] Dutch: paused (threat)
+[ee] Deacon: resumed
+[ee] Dutch: resumed
+[ee] Deacon: paused (threat)
+[ee] Deacon: resumed
+[ee] Deacon: paused (threat)
+[ee] Dutch: done map01_requiem/s5_reliquary
+[ee] Dutch: start map01_requiem/s6_bells (shoot_target, full)
+[ee] Deacon: resumed
+[ee] Deacon: couldn't use Radio_radio_admin_fasbender [failed, 1.9 m from the stand point, no path 0.0 s]
+[ee] Deacon: couldn't use Radio_radio_admin_fasbender [failed, 2.8 m from the stand point, no path 0.0 s]
+[ee] Deacon: stopped map01_requiem/s2a_radios: not_found
+[ee] Wren: shopping before the next step (4197 Scrip: drink Marathon Malt (2000 Scrip))
+[ee] Dutch: paused (shopping) to drink Hawkeye Brandy (1500 Scrip)
+[ee] Deacon: start map01_song/s2_phonograph (escort, full)
+[ee] Deacon: cancel map01_song/s2_phonograph: the player left
+[ee] Deacon: start map01_song/s2_phonograph (escort, full)
+[ee] Deacon: cancel map01_song/s2_phonograph: the player left
+[ee] Dutch: resumed
+[ee] Wren: start map01_requiem/s2a_radios (collect, full)
+[ee] Wren: couldn't use Radio_radio_admin_fasbender [failed, 1.9 m from the stand point, no path 0.0 s]
+[ee] Dutch: paused (round_end)
+[ee] Wren: paused (round_end)
+[ee] Dutch: resumed
+[ee] Wren: resumed
+[ee] Wren: couldn't use Radio_radio_admin_fasbender [failed, 1.9 m from the stand point, no path 0.0 s]
+[squads] round 8: Volkssturm deserters (5) in from (58.0, 0.0, 16.5), staying 117 s
+[ee] Dutch: never reached the spot for Bell_bell_tower_girder at (22.5, 0.5, 19.5) (2 m left): another angle
+[ee] Wren: couldn't use Radio_radio_admin_fasbender [failed, 1.9 m from the stand point, no path 0.0 s]
+[ee] Wren: stopped map01_requiem/s2a_radios: not_found
+[ee] Deacon: start map01_requiem/s2a_radios (collect, full)
+[ee] Dutch: no hit on Bell_bell_tower_girder from (24.5, 0.5, 19.5): another angle
+[ee] Deacon: couldn't use Radio_radio_admin_fasbender [failed, 1.9 m from the stand point, no path 0.0 s]
+[ee] Dutch: no hit on Bell_bell_tower_girder from (15.7, 0.5, 19.5): another angle
+[ee] Dutch: paused (threat)
+[ee] Deacon: couldn't use Radio_radio_admin_fasbender [failed, 1.9 m from the stand point, no path 0.0 s]
+[ee] Dutch: resumed
+[ee] Deacon: paused (threat)
+[ee] Dutch: paused (threat)
+[ee] Deacon: resumed
+[ee] Dutch: resumed
+[ee] Dutch: paused (threat)
+[ee] Dutch: resumed
+[ee] Dutch: done map01_requiem/s6_bells
+[ee] Dutch: start map01_requiem/s7_drummer (shoot_target, full)
+[ee] Deacon: paused (threat)
+[ee] Dutch: paused (threat)
+[ee] Deacon: resumed
+[ee] Deacon: paused (threat)
+[ee] Dutch: resumed
+[ee] Deacon: resumed
+[ee] Deacon: couldn't use Radio_radio_admin_fasbender [failed, 38.7 m from the stand point, no path 0.0 s]
+[ee] Deacon: stopped map01_requiem/s2a_radios: not_found
+[ee] Deacon: start map01_song/s2_phonograph (escort, full)
+[ee] Deacon: cancel map01_song/s2_phonograph: the player left
+[ee] Wren: shopping before the next step (5722 Scrip: drink Ledger Lager (3000 Scrip))
+[ee] Deacon: shopping before the next step (3970 Scrip: fit the BAR with Radium Night Sights at the Armorer's Bench (600 Scrip))
+[ee] Wren: start map01_song/s2_phonograph (escort, full)
+[ee] Wren: cancel map01_song/s2_phonograph: the player left
+[ee] Wren: start map01_requiem/s2a_radios (collect, full)
+[ee] Wren: paused (round_end)
+[ee] Dutch: paused (round_end)
+[ee] Wren: resumed
+[ee] Dutch: paused (shopping) to drink Marathon Malt (2000 Scrip)
+[ee] Wren: couldn't use Radio_radio_admin_fasbender [failed, 1.7 m from the stand point, no path 0.0 s]
+[ee] Deacon: escorting Dutch (Herr Tamtam)
+[ee] Dutch: resumed
+[ee] Wren: paused (apart)
+[ee] Wren: paused (threat)
+[ee] Wren: resumed
+[ee] Wren: paused (apart)
+[ee] Wren: resumed
+[ee] Wren: paused (threat)
+[ee] Wren: resumed
+[ee] Wren: paused (threat)
+[ee] Wren: resumed
+[ee] Wren: paused (shopping) to buy the BAR wall gun (1800 Scrip)
+[ee] Wren: paused (threat)
+[vo_rooms] room_wood -> room_plaster (map map01_kaltenbrunn, zone C_ADMIN)
+[ee] Wren: resumed
+[ee] Wren: paused (threat)
+[ee] Wren: resumed
+[vo_rooms] room_plaster -> outdoor (map map01_kaltenbrunn, zone A_MINEHEAD)
+[ee] Wren: paused (threat)
+[ee] Wren: resumed
+[ee] Wren: paused (threat)
+[ee] Wren: resumed
+[ee] Wren: paused (threat)
+[ee] Dutch: paused (teammate_down)
+[ee] Wren: paused (teammate_down)
+[ee] Wren: paused (round_end)
+[ee] Dutch: paused (round_end)
+[ee] Wren: resumed
+[ee] Dutch: resumed
+[ee] Wren: couldn't use Radio_radio_admin_fasbender [failed, 1.9 m from the stand point, no path 0.0 s]
+[ee] Wren: cancel map01_requiem/s2a_radios: nothing to do
+[ee] Wren: start map01_song/s2_phonograph (escort, full)
+[ee] Wren: cancel map01_song/s2_phonograph: the main egg first
+[ee] Wren: start map01_requiem/s2a_radios (collect, full)
+[ee] Wren: couldn't use Radio_radio_admin_fasbender [failed, 1.9 m from the stand point, no path 0.0 s]
+[ee] Deacon: escorting Dutch (Herr Tamtam)
+[ee] Wren: couldn't use Radio_radio_admin_fasbender [failed, 1.9 m from the stand point, no path 0.0 s]
+[vo_rooms] outdoor -> room_plaster (map map01_kaltenbrunn, zone C_ADMIN)
+[ee] Wren: paused (threat)
+[ee] Wren: resumed
+[ee] Wren: paused (threat)
+[ee] Wren: resumed
+[ee] Wren: paused (threat)
+[ee] Wren: resumed
+[ee] Dutch: paused (shopping) to drink Overclock Cordial (2500 Scrip)
+[ee] Wren: paused (threat)
+[vo_rooms] room_plaster -> room_wood (map map01_kaltenbrunn, zone D_BARRACKS)
+[ee] Wren: resumed
+[ee] Dutch: paused (teammate_down)
+[ee] Wren: paused (teammate_down)
+[ee] Wren: paused (threat)
+[ee] Dutch: paused (threat)
+[ee] Dutch: paused (teammate_down)
+[ee] Dutch: paused (round_end)
+[ee] Wren: paused (round_end)
+[ee] Wren: paused (shopping) to drink Marathon Malt (2000 Scrip)
+[ee] Dutch: resumed
+[ee] Deacon: escorting Dutch (Herr Tamtam)
+[ee] Wren: resumed
+[ee] Wren: paused (apart)
+[ee] Wren: paused (threat)
+[ee] Wren: resumed
+[ee] Wren: paused (threat)
+[ee] Dutch: paused (threat)
+[ee] Wren: resumed
+[ee] Dutch: resumed
+[ee] Wren: paused (apart)
+[ee] Wren: paused (threat)
+[ee] Wren: resumed
+[ee] Wren: paused (threat)
+[ee] Wren: paused (apart)
+[ee] Wren: resumed
+[ee] Wren: paused (threat)
+[ee] Wren: resumed
+[ee] Wren: paused (threat)
+[ee] Wren: resumed
+[ee] Wren: paused (apart)
+[ee] Wren: resumed
+[ee] Wren: paused (threat)
+[ee] Dutch: paused (threat)
+[ee] Wren: resumed
+[ee] Dutch: resumed
+[ee] Wren: paused (threat)
+[ee] Dutch: paused (threat)
+[ee] Dutch: paused (teammate_down)
+[ee] Dutch: resumed
+[ee] Wren: paused (shopping) to drink Marathon Malt (2000 Scrip)
+[vo_rooms] room_wood -> room_plaster (map map01_kaltenbrunn, zone C_ADMIN)
+[ee] Dutch: paused (threat)
+[ee] Wren: paused (teammate_down)
+[ee] Wren: paused (threat)
+[ee] Wren: paused (teammate_down)
+[ee] Dutch: paused (teammate_down)
+[ee] Dutch: paused (round_end)
+[ee] Wren: paused (round_end)
+[ee] Dutch: paused (shopping) to brew Second Wind Schnapps II (2500 Scrip)
+[ee] Wren: resumed
+[ee] Wren: couldn't use Radio_radio_admin_fasbender [failed, 1.7 m from the stand point, no path 0.0 s]
+[ee] Wren: stopped map01_requiem/s2a_radios: not_found
+[ee] Deacon: start map01_requiem/s2a_radios (collect, full)
+[ee] Deacon: couldn't use Radio_radio_admin_fasbender [failed, 1.9 m from the stand point, no path 0.0 s]
+[ee] Wren: escorting Dutch (Herr Tamtam)
+[ee] Dutch: resumed
+[ee] Dutch: paused (threat)
+[ee] Dutch: resumed
+[ee] Dutch: paused (threat)
+[ee] Dutch: resumed
+[ee] Deacon: paused (threat)
+[ee] Dutch: paused (threat)
+[ee] Deacon: resumed
+[ee] Deacon: paused (threat)
+[ee] Dutch: resumed
+[ee] Dutch: paused (threat)
+[ee] Dutch: paused (round_end)
+[ee] Deacon: paused (round_end)
+[ee] Dutch: resumed
+[ee] Deacon: resumed
+[soak]   P1 Scrip earned by round end: { 1: 905, 2: 1370, 3: 2225, 4: 3905, 5: 5076, 6: 6771, 7: 8706, 8: 10451, 9: 13676, 10: 14546, 11: 16361, 12: 16906 } (total 16906)
+[soak]   team Scrip earned by round end: { 1: 1925, 2: 4765, 3: 8305, 4: 26935, 5: 32583, 6: 43583, 7: 52358, 8: 62515, 9: 74435, 10: 88785, 11: 104935, 12: 110615 } (total 110615, 8508.8 per round)
+[soak]   P1 bonus Scrip by kind: { "round_pay": 2040, "untouched": 240, "no_down": 200, "salvage": 1140, "tonic_bottle": 0, "marke": 50 }
+[soak]   EE r4 322s map01_requiem/s0_power done
+[soak]   EE r4 515s map01_requiem/s1_vault done
+[soak]   EE r5 620s map01_song/s1_cylinders done
+[soak]   EE r6 774s map01_requiem/s4_key done
+[soak]   EE r7 820s map01_requiem/s5_reliquary done
+[soak]   EE r8 1011s map01_requiem/s6_bells done
+[soak] EGG map01_requiem: not complete at 25.7 game min (last step done: s6_bells)
+[ai_metrics] SUMMARY kaltenbrunn run=20261201_035657_kaltenbrunn_r2_s5 end=reached round 13 round=13 time=25.7min | bot kills 533 (heads 336) | bot downs 2 (0.15/round), human downs 5 | revives 7/7 judged (100%; fair 100%, 0 excused; ttr 14.2s, attempts 8 ok 7, bled 0, pending 0) | stuck 56 (56.1s) teleports 1 lost 1709s | blocking 0 events, 0 sustained (2.4s) | scrip spent 75900 wasted 0, kar98k>r10 0 | empty-mag 54 (74.8s) | pistol with a loaded gun 29s | commands 0
+[soak] run 2: reached round 13 at round 13 after 25.7 game min (651 s real) -> C:/Users/Devin/PROJECTS/bolt-and-sprocket-ultimate/.wt/u23/logs/ai_runs/20261201_035657_kaltenbrunn_r2_s5.csv
+[soak]   extra: { "power_round": 4, "dummy_laps": 5, "dummy_reversals": 11, "player_kit": "baseline", "dummy_power_round": 4, "dummy_perks_bought": 0, "dummy_scrip_end": 16906, "dummy_unstuck": 0, "earned_r3": 2225, "earned_r5": 5076, "earned_r8": 10451, "team_scrip_earned": 110615, "scrip_per_round": 8508.8, "p1_scrip_earned": 16906, "p1_scrip_per_round": 1300.5, "all_downs": 7, "all_downs_per_round": 0.54, "team_earned_by_round": "{ 1: 1925; 2: 4765; 3: 8305; 4: 26935; 5: 32583; 6: 43583; 7: 52358; 8: 62515; 9: 74435; 10: 88785; 11: 104935; 12: 110615 }", "bonus_by_kind": "{ \"round_pay\": 2040; \"untouched\": 240; \"no_down\": 200; \"salvage\": 1140; \"tonic_bottle\": 0; \"marke\": 50 }", "ee_mode": "full", "ee_tasks": 42, "ee_steps_by_bots": 6, "ee_inputs_by_bots": 0, "ee_egg_failures": 0, "ee_egg_failures_on_bot_steps": 0, "egg_main": "map01_requiem", "egg_complete": false, "egg_minutes": 25.7, "egg_last_step": "s6_bells", "wall_s": 651.3, "frame_ms": 7.03, "speed": 1.0, "brain_ms_per_bot_frame": 0.493, "brain_ms_per_think": 1.426, "loco_us_tick_body": "195/103,199/106,194/103" }
+[soak]   Dutch (P2, veteran): kills 213 shots 1887 hp 275 scrip 5183 thompson_up ee_task role anchor teleports 1 doors 2 upgrades 1 revives 2 grenades 20 tolls 0 flanks 0 high ground 0 perks trigger_tonic,ironhide_stout,second_wind,hawkeye_brandy,marathon_malt,ledger_lager,packmule_porter
+[soak]     hits 1028 of 1887 shots; misses hit first: { "YardN_0": 10, "Gatehouse": 5, "ZipPost_WestZip": 1, "YardE_1": 2, "YardN_2": 10, "TowerBase": 5, "Gate": 2, "Ground": 3, "AdminGN_0b": 1, "AdminStairStringW": 3, "AdminStairStringE": 3, "AdminGW_end": 4, "BarrW_0": 5, "BarrW_0t": 14, "StairE_end": 1, "BarrS_1t": 3, "ChapelN_2": 2, "ChapelRoof": 1, "BarrN_end": 4, "BarrW_end": 1, "@StaticBody3D@1064": 1, "GenFloor": 1, "GenN_1": 3, "YardW_1": 1 }
+[soak]     bonus perk trigger_tonic (announced true)
+[soak]   Deacon (P3, veteran): kills 146 shots 1294 hp 275 scrip 7810 bar ee_task role medic teleports 0 doors 1 upgrades 0 revives 4 grenades 6 tolls 0 flanks 0 high ground 0 perks ironhide_stout,second_wind,skyhook_sekt,marathon_malt,hawkeye_brandy,trigger_tonic,packmule_porter
+[soak]     hits 751 of 1294 shots; misses hit first: { "YardN_0": 14, "Gatehouse": 3, "YardE_1": 4, "AdminGN_0t": 2, "AdminSlab2": 3, "AdminStairStringW": 3, "AdminGW_end": 1, "TowerBase": 1, "Ground": 3, "BarrW_0t": 3, "BarrW_0b": 1, "BarrS_2": 1, "BarrW_end": 4, "Bunk": 1, "ChapelFloor": 3, "ChapelS_0t": 1, "Pews": 2, "ChapelS_0": 3, "ChapelW_end": 3, "ChapelW_0": 2, "@StaticBody3D@513": 1, "ChapelS_1": 2, "RampFE_end": 1, "ChapelS_1t": 1 }
+[soak]     bonus perk skyhook_sekt (announced false)
+[soak]   Wren (P4, veteran): kills 174 shots 1336 hp 275 scrip 6816 thompson buy role runner teleports 0 doors 2 upgrades 0 revives 1 grenades 7 tolls 0 flanks 0 high ground 0 perks blastproof_bock,ironhide_stout,second_wind,hawkeye_brandy,ledger_lager
+[soak]     hits 699 of 1336 shots; misses hit first: { "YardN_0": 10, "YardW_0": 1, "TowerBase": 3, "YardE_1": 6, "YardN_2": 3, "AdminGN_0t": 1, "AdminStairs": 2, "AdminStairStringE": 7, "AdminStairStringW": 2, "AdminGW_end": 10, "AdminGN_0": 2, "ChapelN_2": 15, "LiftHouseW_end": 1, "BarrN_end": 4, "BarrS_2": 3, "AdminGS_0": 4, "BunkMess_end": 2, "YardW_1": 12, "RailN_0": 1, "ChapelN_1": 6, "@StaticBody3D@885": 6, "@StaticBody3D@879": 3, "@Area3D@17930": 1, "ChapelS_0t": 1 }
+[soak]     bonus perk blastproof_bock (announced true)
+[soak]   squad: order follow, revives by bots 7, choke reports 0, brain 0.493 ms/bot/frame (think 1.426 ms)
+[soak]   ee: mode full, tasks started 42, failed 8, steps finished by bots 6, inputs 0, egg failures 0 (0 on a bot's step)
+[soak]     EE known: bells, melody; 9 object(s) found
+[soak]     Dutch: Shooting Herr Tamtam (done 7, stopped 1)
+[soak]     Deacon: Collecting the calling radios (2/3) (done 3, stopped 4)
+[soak]     Wren: no egg task (done 2, stopped 3)
+[soak]   marks: orders 0 (done 0, ended 0)
+[soak]     DOWN r4 Peg down at (-8,0,32): zombies <3m 2 <6m 2 (fast 0), human, m1911 8/80 | standing: Dutch 90m, Deacon 4m, Wren 92m
+[soak]     DOWN r6 Dutch down at (5,-12,81): zombies <3m 1 <6m 1 (fast 0), action ee_task, m1911 8/80 | standing: Peg 45m, Deacon 5m, Wren 38m
+[soak]     DOWN    before: ee_task thompson_up 10/105 hp117 n2.9 k1 s750 v4.7 st4.0 > ee_task thompson_up 8/105 hp77 n2.8 k1 s752 v6.0 st4.0 > ee_task thompson_up 8/105 hp77 n4.1 k1 s752 v6.0 st4.0 > ee_task thompson_up 6/105 hp77 n4.8 k1 s754 v1.6 st4.0 > ee_task thompson_up 6/105 hp77 n3.8 k1 s754 v4.7 st4.0 > ee_task thompson_up 5/105 hp77 n2.8 k1 s755 v4.7 st4.0 > ee_task thompson_up 2/105 hp77 n1.9 k1 s758 v4.7 st4.0 > ee_task thompson_up 0/105 hp77 n2.4 k1 s760 v4.7 st4.0 R > ee_task thompson_up 0/105 hp77 n2.0 k1 s760 v4.7 st4.0 R > ee_task thompson_up 0/105 hp77 n2.5 k1 s760 v4.7 st4.0 R
+[soak]     DOWN r9 Peg down at (11,0,24): zombies <3m 4 <6m 6 (fast 4), human, m1911 8/80 | standing: Dutch 41m, Deacon 39m, Wren 8m
+[soak]     DOWN r10 Peg down at (-1,0,36): zombies <3m 3 <6m 3 (fast 3), human, m1911 0/80 | standing: Dutch 30m, Deacon 29m, Wren 16m
+[soak]     DOWN r10 Wren down at (-6,0,31): zombies <3m 4 <6m 5 (fast 2), action retreat, m1911 8/73 | standing: Dutch 19m, Deacon 21m
+[soak]     DOWN    before: revive thompson 0/53 hp225 n1.9 k5 s1059 v5.0 st4.0 R > cover thompson 0/53 hp225 n0.7 k5 s1059 v1.4 st4.0 R > cover thompson 0/53 hp225 n0.7 k5 s1059 v0.0 st4.0 R > retreat thompson 0/53 hp125 n0.7 k5 s1059 v0.0 st4.0 R > retreat thompson 0/53 hp75 n0.7 k5 s1059 v0.0 st4.0 R > retreat thompson 30/23 hp25 n0.7 k5 s1059 v5.2 st4.0 > retreat thompson 30/23 hp25 n0.7 k5 s1059 v0.0 st4.0 > retreat thompson 30/23 hp25 n0.7 k6 s1059 v0.0 st4.0 > retreat thompson 25/23 hp25 n0.7 k6 s1064 v0.0 st4.0 > retreat thompson 24/23 hp25 n0.7 k5 s1065 v0.0 st4.0
+[soak]     DOWN r11 Peg down at (10,0,38): zombies <3m 3 <6m 3 (fast 2), human, m1911 0/80 | standing: Dutch 3m, Deacon 4m, Wren 4m
+[soak]     DOWN r11 Peg down at (-6,0,29): zombies <3m 2 <6m 2 (fast 2), human, m1911 0/80 | standing: Dutch 6m, Deacon 12m, Wren 9m
+[kalten] landscape built in 234 ms (156 static meshes batched; 104 mesh trees, 2454 impostor cards)
+[LookMaterials] map01_kaltenbrunn: 489 materials, 139 fixed, 159 exempt, 111 skipped, 40.6 ms
+[PerkLayout] seed 2416753876: blastproof_bock@lab_south (H_LAB), hawkeye_brandy@stairs_foot (M_STAIRS), ironhide_stout@admin_upper (C_ADMIN), marathon_malt@mess_west (D_BARRACKS), packmule_porter@railyard_west (B_RAILYARD), second_wind@pay_office (C_ADMIN), trigger_tonic@lab_hall_east (H_LAB), twin_barrel@chapel_ne (F_CHAPEL)
+[ShadowProxies] map01_kaltenbrunn: { "batches": 596, "proxies": 178, "kept": 5 }
+[DetailRange] map01_kaltenbrunn: 53 cut-offs x2.25 (gfx_lod high)
+[PropShadows] map01_kaltenbrunn: { "meshes": 239, "surfaces": 1077 }
+[OcclusionWalls] map01_kaltenbrunn: wanted false, { "occluders": 0, "triangles": 0 }
+[LightRange] map01_kaltenbrunn: 0 lamps fade with distance (gfx_lod high)
+[bounds] map01_kaltenbrunn: kill -25.5, ceiling 18.6, rect [P: (-30.5, -14.5), S: (147.0, 168.0)], longest fall 4.0 s
+[vo_rooms] room_plaster -> outdoor (map map01_kaltenbrunn, zone A_MINEHEAD)
+[soak] run 3/3 live: map map01_kaltenbrunn, 3 bots ["Dutch", "Deacon", "Wren"], route ring round the spawn (r 11.0)
+[ee] Dutch: start map01_song/s1_cylinders (collect, full)
+[ee] Deacon: start map01_song/s1_cylinders (collect, full)
+[ee] Deacon: can't reach Cylinder2
+[ee] Deacon: can't reach Cylinder3
+[ee] Dutch: can't reach Cylinder2
+[ee] Dutch: can't reach Cylinder3
+[ee] Deacon: can't reach Cylinder2
+[ee] Deacon: can't reach Cylinder3
+[ee] Dutch: can't reach Cylinder2
+[ee] Dutch: can't reach Cylinder3
+[ee] Dutch: cancel map01_song/s1_cylinders: the main egg first
+[ee] Dutch: start map01_requiem/s0_power (interact_sequence, full)
+[ee] Dutch: opened a c door for the power switch
+[ee] Dutch: can't reach Hauptschalter
+[ee] Dutch: stopped map01_requiem/s0_power: unreachable
+[vo_rooms] outdoor -> room_plaster (map map01_kaltenbrunn, zone C_ADMIN)
+[vo_rooms] room_plaster -> outdoor (map map01_kaltenbrunn, zone A_MINEHEAD)
+[ee] Deacon: can't reach Cylinder2
+[ee] Deacon: can't reach Cylinder3
+[ee] Deacon: stopped map01_song/s1_cylinders: not_found
+[vo_rooms] outdoor -> room_plaster (map map01_kaltenbrunn, zone C_ADMIN)
+[survivors] schramm died (hiding)
+[survivors] lenz died (hiding)
+[survivors] schramm rose
+[survivors] lenz rose
+[survivors] bartsch died (hiding)
+[survivors] bartsch rose
+[ee] Deacon: start map01_requiem/s0_power (interact_sequence, full)
+[ee] Deacon: opened barracks door for the power switch
+[ee] Deacon: can't reach Hauptschalter
+[ee] Deacon: stopped map01_requiem/s0_power: unreachable
+[vo_rooms] room_plaster -> room_wood (map map01_kaltenbrunn, zone D_BARRACKS)
+[vo_rooms] room_wood -> room_plaster (map map01_kaltenbrunn, zone C_ADMIN)
+[vo_rooms] room_plaster -> outdoor (map map01_kaltenbrunn, zone A_MINEHEAD)
+[vo_rooms] outdoor -> room_plaster (map map01_kaltenbrunn, zone C_ADMIN)
+[ee] Wren: start map01_requiem/s0_power (interact_sequence, full)
+[vo_rooms] room_plaster -> room_wood (map map01_kaltenbrunn, zone D_BARRACKS)
+[ee] Wren: opened stairs door for the power switch
+[ee] Wren: can't reach Hauptschalter
+[ee] Wren: stopped map01_requiem/s0_power: unreachable
+[ee] Dutch: start map01_song/s1_cylinders (collect, full)
+[ee] Deacon: start map01_song/s1_cylinders (collect, full)
+[ee] Dutch: can't reach Cylinder3
+[ee] Dutch: cancel map01_song/s1_cylinders: the main egg first
+[ee] Dutch: start map01_requiem/s3_build (carry, full)
+[ee] Deacon: cancel map01_song/s1_cylinders: the main egg first
+[ee] Deacon: start map01_requiem/s3_build (carry, full)
+[ee] Deacon: couldn't use Part_tg_part_frame_mess_stage [failed, 19.2 m from the stand point, no path 0.0 s]
+[ee] Deacon: paused (round_end)
+[ee] Dutch: paused (round_end)
+[ee] Dutch: resumed
+[ee] Deacon: resumed
+[ee] Dutch: paused (threat)
+[ee] Deacon: paused (threat)
+[ee] Dutch: resumed
+[ee] Deacon: resumed
+[ee] Dutch: paused (round_end)
+[ee] Deacon: paused (round_end)
+[ee] Deacon: cancel map01_requiem/s3_build: nothing to do
+[ee] Deacon: start map01_requiem/s0_power (interact_sequence, full)
+[ee] Deacon: paused (round_end)
+[powerups] round 5 milestone: tonic_bottle, resupply
+[ee] Dutch: resumed
+[ee] Deacon: resumed
+[powerups] tonic bottle -> P1: { "kind": "perk", "perk": &"packmule_porter" }
+[powerups] tonic bottle -> P2: { "kind": "perk", "perk": &"marathon_malt" }
+[powerups] tonic bottle -> P3: { "kind": "perk", "perk": &"ledger_lager" }
+[powerups] tonic bottle -> P4: { "kind": "perk", "perk": &"packmule_porter" }
+[ee] Deacon: paused (threat)
+[ee] Deacon: resumed
+[ee] Dutch: paused (threat)
+[ee] Dutch: resumed
+[ee] Deacon: paused (round_end)
+[ee] Dutch: paused (round_end)
+[ee] Dutch: paused (threat)
+[ee] Dutch: paused (round_end)
+[ee] Dutch: paused (threat)
+[ee] Dutch: paused (round_end)
+[ee] Deacon: resumed
+[ee] Dutch: resumed
+[ee] Deacon: opened gen door for the power switch
+[ee] Deacon: done map01_requiem/s0_power
+[ee] Deacon: start map01_requiem/s1_vault (hold_zone, full)
+[ee] Wren: start map01_requiem/s1_vault (hold_zone, full)
+[ee] Dutch: paused (threat)
+[ee] Dutch: resumed
+[ee] Dutch: paused (threat)
+[ee] Dutch: resumed
+[ee] Deacon: paused (shopping) to drink Marathon Malt (2000 Scrip)
+[ee] Deacon: resumed
+[squads] round 7: Volkssturm deserters (6) in from (38.0, 0.0, 29.0), staying 111 s
+[ee] Deacon: couldn't use Pylon_A [failed, 1.7 m from the stand point, no path 0.0 s]
+[ee] Dutch: paused (threat)
+[ee] Dutch: resumed
+[ee] Dutch: paused (round_end)
+[ee] Dutch: resumed
+[ee] Dutch: paused (shopping) to pull the Requisition Crate (950 Scrip)
+[ee] Dutch: resumed
+[ee] Dutch: can't reach Part_tg_part_bell_locomotive_cab
+[ee] Dutch: cancel map01_requiem/s3_build: nothing to do
+[ee] Dutch: start map01_requiem/s1_vault (hold_zone, full)
+[ee] Deacon: couldn't use Pylon_F [failed, 1.7 m from the stand point, no path 0.0 s]
+[ee] Dutch: cancel map01_requiem/s1_vault: the hold is over
+[ee] Wren: cancel map01_requiem/s1_vault: the hold is over
+[ee] Dutch: start map01_song/s1_cylinders (collect, full)
+[ee] Dutch: paused (teammate_down)
+[ee] Deacon: opened lab door for the Resonance Pylons
+[ee] Dutch: cancel map01_song/s1_cylinders: to the hold
+[ee] Dutch: start map01_requiem/s1_vault (hold_zone, full)
+[ee] Dutch: stocking up before the hold
+[ee] Dutch: paused (shopping) to pull the Requisition Crate (950 Scrip)
+[ee] Deacon: paused (shopping) to buy the STG-44 wall gun (1200 Scrip)
+[ee] Wren: start map01_requiem/s1_vault (hold_zone, full)
+[ee] Wren: stocking up before the hold
+[ee] Wren: paused (shopping) to drink Ledger Lager (3000 Scrip)
+[ee] Dutch: resumed
+[ee] Deacon: resumed
+[ee] Wren: resumed
+[ee] Deacon: couldn't use Pylon_H [failed, 0.7 m from the stand point, no path 0.0 s]
+[ee] Deacon: done map01_requiem/s1_vault
+[ee] Dutch: done map01_requiem/s1_vault
+[ee] Wren: done map01_requiem/s1_vault
+[ee] Dutch: start map01_requiem/s2a_radios (collect, full)
+[ee] Deacon: start map01_requiem/s2a_radios (collect, full)
+[ee] Deacon: paused (teammate_down)
+[ee] Dutch: paused (teammate_down)
+[ee] Dutch: stopped map01_requiem/s2a_radios: not_found
+[ee] Dutch: start map01_song/s1_cylinders (collect, full)
+[ee] Dutch: paused (teammate_down)
+[ee] Deacon: paused (threat)
+[ee] Dutch: paused (threat)
+[ee] Dutch: paused (teammate_down)
+[ee] Deacon: paused (teammate_down)
+[ee] Deacon: paused (threat)
+[ee] Deacon: paused (teammate_down)
+[ee] Deacon: paused (threat)
+[ee] Deacon: paused (teammate_down)
+[ee] Dutch: resumed
+[ee] Deacon: paused (threat)
+[ee] Deacon: paused (shopping) to feed the STG-44 to the Crucible (5000 Scrip)
+[ee] Deacon: paused (round_end)
+[ee] Dutch: paused (round_end)
+[ee] Dutch: cancel map01_song/s1_cylinders: the main egg first
+[ee] Dutch: start map01_requiem/s2a_radios (collect, full)
+[ee] Dutch: paused (round_end)
+[ee] Deacon: resumed
+[ee] Deacon: done map01_requiem/s2a_radios
+[ee] Deacon: start map01_song/s1_cylinders (collect, full)
+[ee] Dutch: resumed
+[ee] Deacon: paused (round_end)
+[ee] Dutch: paused (round_end)
+[ee] Dutch: resumed
+[ee] Deacon: resumed
+[ee] Dutch: done map01_requiem/s2a_radios
+[ee] Dutch: start map01_requiem/s4_key (shoot_target, full)
+[ee] Deacon: cancel map01_song/s1_cylinders: the scout first
+[ee] Deacon: start map01_requiem/s2a_radios (scout, full)
+[vo_rooms] room_wood -> outdoor (map map01_kaltenbrunn, zone A_MINEHEAD)
+[ee] Wren: escorting Deacon (the calling radios)
+[vo_rooms] outdoor -> room_plaster (map map01_kaltenbrunn, zone C_ADMIN)
+[vo_rooms] room_plaster -> room_wood (map map01_kaltenbrunn, zone D_BARRACKS)
+[vo_rooms] room_wood -> room_plaster (map map01_kaltenbrunn, zone C_ADMIN)
+[vo_rooms] room_plaster -> outdoor (map map01_kaltenbrunn, zone A_MINEHEAD)
+[ee] Deacon: paused (threat)
+[ee] Deacon: resumed
+[ee] Deacon: paused (threat)
+[vo_rooms] outdoor -> room_plaster (map map01_kaltenbrunn, zone C_ADMIN)
+[ee] Deacon: resumed
+[ee] Deacon: paused (threat)
+[vo_rooms] room_plaster -> room_wood (map map01_kaltenbrunn, zone D_BARRACKS)
+[ee] Wren: escorting Dutch (the Chapel bell)
+[soak]   P1 Scrip earned by round end: { 1: 1030, 2: 1475, 3: 2180, 4: 3610, 5: 4075, 6: 6100, 7: 9331, 8: 10201 } (total 11111)
+[soak]   team Scrip earned by round end: { 1: 1925, 2: 4820, 3: 8540, 4: 13765, 5: 17102, 6: 27601, 7: 52606, 8: 64952 } (total 71488, 7943.1 per round)
+[soak]   P1 bonus Scrip by kind: { "wound": 25, "round_pay": 840, "untouched": 310, "no_down": 150, "salvage": 240, "marke": 25, "tonic_bottle": 0 }
+[soak]   EE r6 349s map01_requiem/s0_power done
+[soak]   EE r8 681s map01_requiem/s1_vault done
+[soak] EGG map01_requiem: not complete at 14.4 game min (last step done: s1_vault)
+[ai_metrics] SUMMARY kaltenbrunn run=20261201_035657_kaltenbrunn_r3_s6 end=wipe round=9 time=14.4min | bot kills 327 (heads 212) | bot downs 3 (0.33/round), human downs 4 | revives 2/5 judged (40%; fair 40%, 0 excused; ttr 25.8s, attempts 3 ok 2, bled 1, pending 4) | stuck 57 (70.0s) teleports 1 lost 807s | blocking 1 events, 0 sustained (3.6s) | scrip spent 43450 wasted 3000, kar98k>r10 0 | empty-mag 43 (60.0s) | pistol with a loaded gun 3s | commands 0
+[soak] run 3: wipe at round 9 after 14.4 game min (553 s real) -> C:/Users/Devin/PROJECTS/bolt-and-sprocket-ultimate/.wt/u23/logs/ai_runs/20261201_035657_kaltenbrunn_r3_s6.csv
+[soak]   extra: { "power_round": 6, "dummy_laps": 3, "dummy_reversals": 7, "player_kit": "baseline", "dummy_power_round": 6, "dummy_perks_bought": 0, "dummy_scrip_end": 11111, "dummy_unstuck": 0, "earned_r3": 2180, "earned_r5": 4075, "earned_r8": 10201, "team_scrip_earned": 71488, "scrip_per_round": 7943.1, "p1_scrip_earned": 11111, "p1_scrip_per_round": 1234.6, "all_downs": 7, "all_downs_per_round": 0.78, "team_earned_by_round": "{ 1: 1925; 2: 4820; 3: 8540; 4: 13765; 5: 17102; 6: 27601; 7: 52606; 8: 64952 }", "bonus_by_kind": "{ \"wound\": 25; \"round_pay\": 840; \"untouched\": 310; \"no_down\": 150; \"salvage\": 240; \"marke\": 25; \"tonic_bottle\": 0 }", "ee_mode": "full", "ee_tasks": 23, "ee_steps_by_bots": 2, "ee_inputs_by_bots": 0, "ee_egg_failures": 0, "ee_egg_failures_on_bot_steps": 0, "egg_main": "map01_requiem", "egg_complete": false, "egg_minutes": 14.4, "egg_last_step": "s1_vault", "wall_s": 552.6, "frame_ms": 10.61, "speed": 1.0, "brain_ms_per_bot_frame": 0.625, "brain_ms_per_think": 1.754, "loco_us_tick_body": "262/132,240/127,248/123" }
+[soak]   Dutch (P2, veteran): kills 106 shots 768 hp 0 scrip 6334 m1911 downed DOWN role anchor teleports 0 doors 1 upgrades 1 revives 0 grenades 2 tolls 0 flanks 0 high ground 0 perks packmule_porter
+[soak]     hits 461 of 768 shots; misses hit first: { "TowerBase": 4, "YardW_0": 4, "YardN_0": 8, "Gatehouse": 2, "AdminGN_0t": 2, "ZipPost_WestZip": 2, "AdminStairStringW": 2, "ChapelN_2": 1, "ChapelRoof": 2, "Ground": 3, "@StaticBody3D@321": 2, "BarrS_1": 1, "BarrS_2": 13, "BarrS_1t": 2, "AdminGN_0": 3, "AdminStairs": 1, "@StaticBody3D@319": 1, "BarrW_end": 5, "BarrW_0": 1, "@StaticBody3D@323": 4, "BunkMess_end": 1, "BarrN_0": 1, "BarrW_0t": 3, "AdminGS_0t": 1 }
+[soak]     bonus perk packmule_porter (announced true)
+[soak]   Deacon (P3, veteran): kills 115 shots 996 hp 0 scrip 6974 m1911 downed DOWN role medic teleports 1 doors 3 upgrades 0 revives 0 grenades 4 tolls 0 flanks 0 high ground 0 perks overclock_cordial
+[soak]     hits 535 of 996 shots; misses hit first: { "KaueN_1": 1, "BenchBody": 2, "TowerBase": 7, "YardN_0": 15, "Gatehouse": 5, "YardW_1": 1, "ZipPost_WestZip": 1, "AdminGN_0t": 6, "AdminGN_end": 1, "BarrN_0": 1, "AdminGW_end": 8, "BarrS_3": 1, "ChapelN_1": 1, "BarrS_2b": 1, "@StaticBody3D@319": 2, "BarrW_end": 1, "ChapelN_2": 6, "ChapelRoof": 3, "ChapelN_1t": 5, "BarrS_2": 2, "Ground": 1, "BarrN_end": 1, "YardS_end": 1, "ChapelN_2t": 1 }
+[soak]     bonus perk overclock_cordial (announced true)
+[soak]   Wren (P4, veteran): kills 106 shots 1034 hp 0 scrip 5619 m1911 train DOWN role anchor teleports 0 doors 1 upgrades 1 revives 2 grenades 4 tolls 0 flanks 0 high ground 0 perks twin_barrel
+[soak]     hits 499 of 1034 shots; misses hit first: { "TowerBase": 4, "YardN_0": 15, "YardW_0": 5, "Gatehouse": 2, "ZipPost_WestZip": 1, "AdminGN_0": 1, "AdminGN_end": 7, "Ground": 1, "AdminPart_0": 2, "AdminStairs": 1, "AdminStairStringE": 2, "AdminURoof": 2, "ChapelRoof": 2, "@StaticBody3D@319": 5, "BarrS_2": 2, "BarrS_3": 4, "@StaticBody3D@30448": 1, "BarrS_1t": 1, "BarrS_0": 1, "BarrW_0t": 1, "BarrN_end": 3, "ChapelN_2": 10, "BunkMess_0": 1, "BunkMess_end": 1 }
+[soak]     bonus perk twin_barrel (announced true)
+[soak]   squad: order follow, revives by bots 2, choke reports 0, brain 0.625 ms/bot/frame (think 1.754 ms)
+[soak]   ee: mode full, tasks started 23, failed 5, steps finished by bots 2, inputs 0, egg failures 0 (0 on a bot's step)
+[soak]     EE known: bells; 9 object(s) found
+[soak]     Dutch: Shooting the Chapel bell (done 2, stopped 2)
+[soak]     Deacon: Looking for the calling radios - paused: too hot (done 3, stopped 2)
+[soak]     Wren: no egg task (done 1, stopped 1)
+[soak]   marks: orders 0 (done 0, ended 0)
+[soak]     DOWN r7 Peg down at (-7,0,33): zombies <3m 2 <6m 3 (fast 1), human, m1911 8/80 | standing: Dutch 52m, Deacon 54m, Wren 50m
+[soak]     DOWN r8 Peg down at (9,0,39): zombies <3m 3 <6m 3 (fast 1), human, m1911 8/80 | standing: Dutch 75m, Deacon 76m, Wren 74m
+[soak]     DOWN r9 Peg down at (12,0,38): zombies <3m 3 <6m 4 (fast 3), human, m1911 8/80 | standing: Dutch 52m, Deacon 27m, Wren 28m
+[soak]     DOWN r9 Deacon down at (23,-12,59): zombies <3m 2 <6m 2 (fast 1), action retreat, m1911 8/80 | standing: Dutch 31m, Wren 34m
+[soak]     DOWN    before: retreat stg44 19/120 hp5 n3.3 k2 s972 v0.4 st3.6 > retreat stg44 18/120 hp5 n2.8 k2 s973 v4.6 st3.6 > retreat stg44 18/120 hp5 n1.8 k2 s973 v4.6 st3.6 > retreat stg44 16/120 hp5 n1.5 k2 s975 v0.0 st3.9 > retreat stg44 16/120 hp5 n1.5 k2 s975 v0.0 st4.0 > retreat stg44 16/120 hp5 n1.5 k2 s975 v0.0 st4.0 > retreat stg44 16/120 hp5 n1.5 k2 s975 v0.0 st4.0 > retreat stg44 14/120 hp5 n1.5 k2 s977 v0.0 st4.0 > retreat stg44 14/120 hp5 n1.4 k2 s977 v0.0 st4.0 > retreat stg44 14/120 hp5 n1.4 k2 s977 v0.0 st4.0
+[soak]     DOWN r9 Dutch down at (13,-12,64): zombies <3m 3 <6m 4 (fast 2), action train, m1911 8/80 | standing: Peg 28m, Wren 27m
+[soak]     DOWN    before: revive m1919_up 183/734 hp145 n4.7 k1 s714 v0.0 st4.0 > revive m1919_up 181/734 hp145 n4.2 k1 s716 v0.0 st4.0 > revive m1919_up 179/734 hp145 n3.7 k1 s718 v0.0 st4.0 > revive m1919_up 177/734 hp145 n3.5 k2 s720 v0.0 st4.0 > revive m1919_up 175/734 hp145 n3.5 k2 s722 v0.0 st4.0 > revive m1919_up 173/734 hp145 n2.7 k3 s724 v0.0 st4.0 > revive m1919_up 171/734 hp145 n1.9 k4 s726 v0.0 st4.0 > revive m1919_up 169/734 hp55 n1.3 k4 s728 v2.0 st4.0 > train m1919_up 168/734 hp55 n1.3 k4 s729 v0.0 st4.0 > train m1919_up 166/734 hp5 n1.1 k4 s731 v0.0 st4.0
+[soak]     DOWN r9 Peg down at (11,0,38): zombies <3m 5 <6m 5 (fast 3), human, m1911 0/72 | standing: Wren 8m
+[soak]     DOWN r9 Wren down at (9,0,41): zombies <3m 5 <6m 6 (fast 3), action train, m1911 8/80 | standing: 
+[soak]     DOWN    before: revive thompson 0/119 hp125 n0.7 k5 s1028 v0.0 st4.0 R > train thompson 0/119 hp75 n0.7 k5 s1028 v0.0 st4.0 R > train thompson 0/119 hp75 n0.9 k5 s1028 v4.7 st4.0 R > train thompson 0/119 hp75 n0.7 k5 s1028 v4.7 st4.0 R > train thompson 0/119 hp75 n1.2 k6 s1028 v4.7 st4.0 R > train thompson 0/119 hp75 n1.8 k6 s1028 v4.7 st4.0 R > train thompson 0/119 hp25 n2.1 k6 s1028 v4.7 st4.0 R > train thompson 30/89 hp25 n1.8 k7 s1028 v4.7 st4.0 > train thompson 26/89 hp25 n0.8 k7 s1032 v4.7 st4.0 > train thompson 25/89 hp25 n0.7 k6 s1034 v2.2 st4.0
+[soak] table -> C:/Users/Devin/PROJECTS/bolt-and-sprocket-ultimate/.wt/u23/logs/ai_runs/20261201_035657_kaltenbrunn_x3.md
+[soak] | run | end | round | min | bot kills | bot downs | downs/round | human downs | revive % | revived | bled | ttr s | stuck | stuck s | teleports | lost s | block ev | sustained | spent | wasted | kar98k>r10 | empty-mag | empty-mag s | pistol s | all downs/round | team Scrip | Scrip/round | P1 Scrip/round |
+[soak] |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+[soak] | kaltenbrunn_r1 | wipe | 10 | 19.8 | 432 | 3 | 0.30 | 2 | 50% | 1 | 0 | 32.9 | 45 | 46.4 | 0 | 1298 | 0 | 0 | 54100 | 0 | 0 | 37 | 60 | 5 | 0.50 | 87842 | 8784 | 1349 |
+[soak] | kaltenbrunn_r2 | reached round 13 | 13 | 25.7 | 533 | 2 | 0.15 | 5 | 100% | 7 | 0 | 14.2 | 56 | 56.1 | 1 | 1709 | 0 | 0 | 75900 | 0 | 0 | 54 | 75 | 29 | 0.54 | 110615 | 8509 | 1301 |
+[soak] | kaltenbrunn_r3 | wipe | 9 | 14.4 | 327 | 3 | 0.33 | 4 | 40% | 2 | 1 | 25.8 | 57 | 70.0 | 1 | 807 | 1 | 0 | 43450 | 3000 | 0 | 43 | 60 | 3 | 0.78 | 71488 | 7943 | 1235 |
+[soak] | **mean** | | 10.7 | 20.0 | 430.7 | 2.7 | 0.26 | 3.7 | 63% | 3.3 | 0.3 | 24.3 | 52.7 | 57.5 | 0.7 | 1271 | 0.3 | 0.0 | 57816.7 | 1000.0 | 0.0 | 44.7 | 65 | 13 | 0.61 | 89981.7 | 8412 | 1295 |
+[soak] EGG RATE 0/3 complete; mean completion 0.0 game min
+[soak] RESULT PASS (3 run(s) logged)

@@ -1,0 +1,671 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+[soak] feel preset: classic (--feel=<name> picks one)
+[soak] scenario player3, 3 run(s), seed 4, max round 12, speed 1.00x, skill veteran, map map00, player kit baseline, local AI off
+[landscape] forest: 558 mesh pines, 3621 impostor cards
+[landscape] undergrowth: 272 bushes, 128 rocks
+[landscape] built in 848 ms (1154 static meshes batched)
+[LookMaterials] map00_crossroads: 658 materials, 306 fixed, 184 exempt, 155 skipped, 186.7 ms
+[jakub] caged (round 0)
+[PerkLayout] seed 1597646828: blastproof_bock@stable (STABLE), hawkeye_brandy@yard_west (YARD), ironhide_stout@old_vault_north (OLD_CELLAR), ledger_lager@guest_room (UPSTAIRS), magpie_mead@dynamo (MASCHINENRAUM), marathon_malt@guest_hall (UPSTAIRS), overclock_cordial@lager (LAGERKELLER), packmule_porter@yard_east (YARD), rocket_man@launch_bunker (STELLUNG), second_wind@bay (CELLAR), skyhook_sekt@behind_stable (GROUNDS), trigger_tonic@hayloft (STABLE), twin_barrel@vault_south (CELLAR)
+[ShadowProxies] map00_crossroads: { "batches": 777, "proxies": 196, "kept": 5 }
+[DetailRange] map00_crossroads: 58 cut-offs x2.25 (gfx_lod high)
+[PropShadows] map00_crossroads: { "meshes": 240, "surfaces": 1115 }
+[OcclusionWalls] map00_crossroads: wanted false, { "occluders": 0, "triangles": 0 }
+[LightRange] map00_crossroads: 0 lamps fade with distance (gfx_lod high)
+[vo_rooms] dry -> room_wood (map map00_crossroads, zone TAPROOM)
+ERROR: NavigationServer navigation map query failed because it was made before first map synchronization.
+	NavigationServer 'map_changed' signal can be used to receive update notifications.
+	NavigationServer 'map_get_iteration_id()' can be used to check if a map has finished its newest iteration.
+   at: get_closest_point (modules/navigation_3d/nav_map_3d.cpp:197)
+   GDScript backtrace (most recent call first):
+       [0] snap (res://gravelight/bots/bot_brain.gd:1521)
+       [1] stand_point (res://gravelight/bots/bot_brain.gd:1556)
+       [2] preview (res://gravelight/bots/bot_ee.gd:624)
+       [3] try_brain (res://gravelight/bots/bot_ee_hub.gd:202)
+       [4] pick_for (res://gravelight/bots/bot_ee_hub.gd:977)
+       [5] _full_partner (res://gravelight/bots/bot_ee_hub.gd:565)
+       [6] _process (res://gravelight/bots/bot_ee_hub.gd:370)
+[bounds] map00_crossroads: kill -10.7, ceiling 23.1, rect [P: (-187.8, -54.5), S: (335.55, 153.2)], longest fall 3.7 s
+[soak] run 1/3 live: map map00_crossroads, 3 bots ["Dutch", "Deacon", "Wren"], route map00 taproom
+[ee] Deacon: start map00_radio/s1_notes (collect, full)
+[ee] Wren: start map00_radio/s1_notes (collect, full)
+[ee] Wren: can't reach NoteB
+[ee] Wren: can't reach NoteC
+[ee] Deacon: can't reach NoteB
+[ee] Deacon: can't reach NoteC
+[ee] Deacon: can't reach NoteB
+[ee] Deacon: can't reach NoteC
+[ee] Wren: opened upstairs door for the radio notes
+[ee] Wren: can't reach NoteC
+[ee] Deacon: paused (round_end)
+[ee] Wren: paused (round_end)
+[ee] Deacon: resumed
+[ee] Wren: resumed
+[ee] Deacon: opened stable door for the radio notes
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[ee] Wren: done map00_radio/s1_notes
+[ee] Deacon: done map00_radio/s1_notes
+[ee] Dutch: start map00_radio/s2_tune (interact_sequence, full)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[ee] Dutch: paused (player_away)
+[ee] Dutch: resumed
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[ee] Dutch: paused (player_away)
+[survivors] brandt died (hiding)
+[ee] Dutch: resumed
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[survivors] kroll died (hiding)
+[survivors] brandt rose
+[survivors] kroll rose
+[survivors] wiesner died (hiding)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[survivors] wiesner rose
+[ee] Dutch: paused (round_end)
+[ee] Dutch: resumed
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[ee] Dutch: paused (player_away)
+[ee] Dutch: resumed
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[ee] Dutch: done map00_radio/s2_tune
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[ee] Dutch: shopping before the next step (3781 Scrip: buy the BAR wall gun (1800 Scrip))
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[ee] Deacon: shopping before the next step (3836 Scrip: buy the BAR wall gun (1800 Scrip))
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[powerups] round 5 milestone: tonic_bottle, resupply
+[powerups] tonic bottle -> P1: { "kind": "tier", "perk": &"overclock_cordial", "tier": 2 }
+[powerups] tonic bottle -> P2: { "kind": "tier", "perk": &"magpie_mead", "tier": 2 }
+[powerups] tonic bottle -> P3: { "kind": "tier", "perk": &"second_wind", "tier": 2 }
+[powerups] tonic bottle -> P4: { "kind": "tier", "perk": &"trigger_tonic", "tier": 2 }
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[jakub] breakout (round 5)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[jakub] burst (round 5)
+[jakub] kill (round 5)
+[jakub] waiting (round 5)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[ee] Wren: shopping before the next step (3962 Scrip: buy the BAR wall gun (1800 Scrip))
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[ee] Dutch: shopping before the next step (5429 Scrip: fit the BAR with 40-Round Magazine at the Armorer's Bench (1750 Scrip))
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[ee] Deacon: shopping before the next step (6440 Scrip: fit the BAR with 40-Round Magazine at the Armorer's Bench (1750 Scrip))
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[ee] Wren: shopping before the next step (5792 Scrip: fit the BAR with 40-Round Magazine at the Armorer's Bench (1750 Scrip))
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[ee] Dutch: shopping before the next step (5081 Scrip: fit the MG42 with 250-Round Belt Box at the Armorer's Bench (1750 Scrip))
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[ee] Wren: shopping before the next step (4714 Scrip: fit the BAR with Flash Hider at the Armorer's Bench (1000 Scrip))
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[ee] Deacon: shopping before the next step (5288 Scrip: fit the BAR with Tracer Belt at the Armorer's Bench (1000 Scrip))
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[ee] Dutch: shopping before the next step (5217 Scrip: fit the MG42 with 250-Round Belt Box at the Armorer's Bench (1750 Scrip))
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[squads] round 9: Home Army partisans (5) in from (45.0, 0.0, 68.5), staying 116 s
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[ee] Deacon: shopping before the next step (6946 Scrip: pull the Requisition Crate (950 Scrip))
+[ee] Wren: shopping before the next step (5832 Scrip: pull the Requisition Crate (950 Scrip))
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[director] stranded ganger relocated to (22.5, 0.0, 23.7) (round 9, nothing left to spawn)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[director] stranded ganger relocated to (22.5, 0.0, 23.7) (round 9, nothing left to spawn)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[director] stranded ganger relocated to (22.5, 0.0, 23.7) (round 9, nothing left to spawn)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[director] stranded ganger relocated to (22.5, 0.0, 23.7) (round 9, nothing left to spawn)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[ee] Dutch: shopping before the next step (7045 Scrip: fit the MG42 with Mündungsfeuerdämpfer at the Armorer's Bench (1000 Scrip))
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[cousins] the Cousins Round begins on round 10 (first, 3 players' scaling, horde 30)
+[cousins] hammer arrives at (1.8, 4.3, 7.8) (t=1.5, hp 15000; round alive 3, queued 30)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[cousins] alix arrives at (5.9, 0.3, 5.5) (t=15.2, hp 18750; round alive 10, queued 19)
+[cousins] hammer died (t=18.6); 1 dead (round alive 12, queued 16)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[cousins] reach arrives at (14.2, 3.8, 29.0) (t=30.0, hp 12500; round alive 4, queued 7)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[cousins] bots alone on: the cousins scale down (t=38.5)
+[cousins] bots alone off: a human is back up (t=41.6)
+[cousins] reach died (t=42.3); 2 dead (round alive 9, queued 0)
+[cousins] the dark hunt: alix puts the lamps out again (t=47.1, 22 out)
+[cousins] alix died (t=50.5); 3 dead (round alive 1, queued 0)
+[cousins] cleared at t=50.5: rewards granted
+[cousins] round over (CLEARED)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[ee] Deacon: shopping before the next step (16042 Scrip: fit the BAR with 40-Round Magazine at the Armorer's Bench (1750 Scrip))
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[ee] Wren: shopping before the next step (6542 Scrip: pull the Requisition Crate (950 Scrip))
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[ee] Dutch: shopping before the next step (11787 Scrip: pull the Requisition Crate (950 Scrip))
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[squads] round 12: Home Army partisans (3) in from (2.0, 0.0, 68.5), staying 77 s
+[ee] Deacon: shopping before the next step (13432 Scrip: pull the Requisition Crate (950 Scrip))
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[ee] Dutch: shopping before the next step (18459 Scrip: pull the Requisition Crate (950 Scrip))
+[soak]   P1 Scrip earned by round end: { 1: 795, 2: 1420, 3: 2681, 4: 4121, 5: 6731, 6: 7601, 7: 9791, 8: 11957, 9: 12995, 10: 18867, 11: 21857, 12: 24867 } (total 24867)
+[soak]   team Scrip earned by round end: { 1: 2035, 2: 5105, 3: 10158, 4: 16374, 5: 28244, 6: 34394, 7: 44072, 8: 55370, 9: 74032, 10: 99630, 11: 114528, 12: 129842 } (total 130014, 10001.1 per round)
+[soak]   P1 bonus Scrip by kind: { "round_pay": 2264, "untouched": 396, "no_down": 310, "salvage": 1800, "citation": 0, "marke": 100, "tonic_bottle": 0 }
+[soak]   EE r1 57s map00_radio/s1_notes done
+[soak]   EE r3 148s map00_radio/s2_tune done
+[soak] EGG map00_radio: COMPLETE at 19.0 game min (last step done: s2_tune)
+[ai_metrics] SUMMARY player3 run=20261201_041834_player3_r1_s4 end=reached round 13 round=13 time=19.0min | bot kills 433 (heads 244) | bot downs 1 (0.08/round), human downs 1 | revives 2/2 judged (100%; fair 100%, 0 excused; ttr 3.7s, attempts 2 ok 2, bled 0, pending 0) | stuck 0 (26.4s) teleports 0 lost 221s | blocking 6 events, 0 sustained (10.7s) | scrip spent 57750 wasted 0, kar98k>r10 0 | empty-mag 12 (4.8s) | pistol with a loaded gun 0s | commands 0
+[soak] run 1: reached round 13 at round 13 after 19.0 game min (762 s real) -> C:/Users/Devin/PROJECTS/bolt-and-sprocket-ultimate/.wt/u23/logs/ai_runs/20261201_041834_player3_r1_s4.csv
+[soak]   extra: { "dummy_laps": 67, "dummy_reversals": 23, "player_kit": "baseline", "dummy_power_round": 0, "dummy_perks_bought": 0, "dummy_scrip_end": 24867, "dummy_unstuck": 0, "power_round": 0, "earned_r3": 2681, "earned_r5": 6731, "earned_r8": 11957, "team_scrip_earned": 130014, "scrip_per_round": 10001.1, "p1_scrip_earned": 24867, "p1_scrip_per_round": 1912.8, "all_downs": 2, "all_downs_per_round": 0.15, "team_earned_by_round": "{ 1: 2035; 2: 5105; 3: 10158; 4: 16374; 5: 28244; 6: 34394; 7: 44072; 8: 55370; 9: 74032; 10: 99630; 11: 114528; 12: 129842 }", "bonus_by_kind": "{ \"round_pay\": 2264; \"untouched\": 396; \"no_down\": 310; \"salvage\": 1800; \"citation\": 0; \"marke\": 100; \"tonic_bottle\": 0 }", "ee_mode": "full", "ee_tasks": 3, "ee_steps_by_bots": 2, "ee_inputs_by_bots": 3, "ee_egg_failures": 0, "ee_egg_failures_on_bot_steps": 0, "ee_notes": 3, "ee_tune_locks": 3, "ee_handoff_s": -1.0, "ee_complete": true, "egg_main": "map00_radio", "egg_complete": true, "egg_minutes": 19.0, "egg_last_step": "s2_tune", "wall_s": 761.5, "frame_ms": 11.06, "speed": 1.0, "brain_ms_per_bot_frame": 0.729, "brain_ms_per_think": 1.762, "loco_us_tick_body": "323/173,280/153,294/166" }
+[soak]   Dutch (P2, veteran): kills 154 shots 1540 hp 275 scrip 18223 mg42 crate role anchor teleports 0 doors 0 upgrades 0 revives 1 grenades 4 tolls 0 flanks 0 high ground 0 perks ironhide_stout,second_wind,trigger_tonic,twin_barrel,marathon_malt,hawkeye_brandy,packmule_porter,blastproof_bock,overclock_cordial,skyhook_sekt,magpie_mead,ledger_lager,rocket_man
+[soak]     hits 801 of 1540 shots; misses hit first: { "GroundsFence12": 1, "@StaticBody3D@1201": 2, "StairNu_end": 4, "BackShelf": 2, "GroundN": 1, "TapN_1b": 2, "PassW_end": 1, "StbS_2": 1, "TapS_0": 11, "TapS_end": 5, "StairS_end": 2, "@StaticBody3D@1168": 3, "Hearth": 1, "YardFence6": 4, "@StaticBody3D@36": 2, "Well": 1, "StbN_1": 5, "@StaticBody3D@561": 2, "@StaticBody3D@3453": 2, "TapE_0": 9, "UpRoom12_end": 2, "TapW_0b": 1, "StbS_1t": 2, "@StaticBody3D@61": 1 }
+[soak]     bonus perk trigger_tonic (announced true)
+[soak]   Deacon (P3, veteran): kills 124 shots 1108 hp 275 scrip 16702 thompson repair role medic teleports 0 doors 1 upgrades 0 revives 1 grenades 2 tolls 0 flanks 0 high ground 0 perks second_wind,skyhook_sekt,ironhide_stout
+[soak]     hits 612 of 1108 shots; misses hit first: { "HullTail": 1, "@StaticBody3D@1201": 2, "GroundN": 1, "TapE_0b": 1, "StbN_1": 1, "@StaticBody3D@732": 1, "TapS_0": 10, "StbS_3b": 7, "StbS_3": 1, "TapE_end": 2, "@StaticBody3D@2339": 1, "GroundsFence13": 5, "TapN_1b": 3, "TapN_2": 5, "Chimney": 2, "StairS_end": 1, "StbE_end": 7, "TapN_1": 4, "@StaticBody3D@1187": 1, "@StaticBody3D@1168": 1, "TapN_1t": 2, "GroundE": 1, "TapN_0": 2, "TapE_1": 1 }
+[soak]     bonus perk skyhook_sekt (announced false)
+[soak]   Wren (P4, veteran): kills 155 shots 1142 hp 275 scrip 14212 elmsfeuer powerup role runner teleports 0 doors 1 upgrades 0 revives 0 grenades 2 tolls 0 flanks 0 high ground 5 perks ironhide_stout,second_wind,rocket_man,trigger_tonic,twin_barrel,marathon_malt,hawkeye_brandy,packmule_porter,blastproof_bock,overclock_cordial,skyhook_sekt,magpie_mead,ledger_lager
+[soak]     hits 515 of 1142 shots; misses hit first: { "Ground": 1, "@StaticBody3D@1201": 3, "HullTail": 1, "@StaticBody3D@1168": 1, "GroundsFence13": 1, "TapN_1t": 1, "TapN_2": 1, "StairS_end": 1, "TapS_0": 7, "StbN_0t": 1, "StbN_0": 1, "TapN_0t": 1, "TapN_1": 1, "StbS_0": 1, "@StaticBody3D@2073": 1, "StbW_end": 1, "Hayloft": 1, "StbE_end": 2, "StbN_end": 1, "StbN_1": 1, "OCRoofSnow": 1, "TapE_0t": 1, "SlabB": 4, "TapE_0": 1 }
+[soak]     bonus perk rocket_man (announced false)
+[soak]   squad: order follow, revives by bots 2, choke reports 0, brain 0.729 ms/bot/frame (think 1.762 ms)
+[soak]   ee: mode full, tasks started 3, failed 0, steps finished by bots 2, inputs 3, egg failures 0 (0 on a bot's step)
+[soak]     EE known: frequencies; 0 object(s) found
+[soak]     Dutch: no egg task (done 1, stopped 0)
+[soak]     Deacon: no egg task (done 1, stopped 0)
+[soak]     Wren: no egg task (done 1, stopped 0)
+[soak]   marks: orders 0 (done 0, ended 0)
+[soak]     DOWN r10 Peg down at (17,0,27): zombies <3m 1 <6m 1 (fast 0), human, m1911 0/80 | standing: Dutch 11m, Deacon 10m, Wren 5m
+[soak]     DOWN r10 Deacon down at (20,0,30): zombies <3m 2 <6m 3 (fast 2), action train, m1911 8/80 | standing: Peg 1m, Dutch 4m, Wren 5m
+[soak]     DOWN    before: train thompson 2/173 hp141 n1.0 k4 s719 v0.0 st4.0 > train ptrs41 5/50 hp91 n0.8 k6 s721 v0.0 st4.0 > train ptrs41 5/50 hp91 n0.8 k5 s721 v1.2 st4.0 > train ptrs41 5/50 hp91 n1.3 k5 s721 v4.2 st4.0 > train ptrs41 4/50 hp41 n1.5 k3 s722 v4.2 st4.0 > train ptrs41 4/50 hp41 n1.6 k3 s722 v1.5 st4.0 > train ptrs41 4/50 hp41 n1.0 k3 s722 v3.3 st4.0 > train ptrs41 3/50 hp41 n0.7 k2 s723 v0.0 st4.0 > train ptrs41 3/50 hp41 n0.7 k2 s723 v0.0 st4.0 > train ptrs41 3/50 hp41 n0.7 k2 s723 v0.8 st4.0
+[landscape] forest: 558 mesh pines, 3621 impostor cards
+[landscape] undergrowth: 272 bushes, 128 rocks
+[landscape] built in 717 ms (1154 static meshes batched)
+[LookMaterials] map00_crossroads: 657 materials, 196 fixed, 184 exempt, 154 skipped, 56.9 ms
+[jakub] caged (round 13)
+[PerkLayout] seed 22407544: blastproof_bock@stable (STABLE), hawkeye_brandy@guest_room (UPSTAIRS), ironhide_stout@yard_east (YARD), ledger_lager@lager (LAGERKELLER), magpie_mead@bay (CELLAR), marathon_malt@yard_west (YARD), overclock_cordial@guest_hall (UPSTAIRS), packmule_porter@carters_road (GROUNDS), rocket_man@launch_bunker (STELLUNG), second_wind@old_vault_south (OLD_CELLAR), skyhook_sekt@behind_stable (GROUNDS), trigger_tonic@vault_east (CELLAR), twin_barrel@dynamo (MASCHINENRAUM)
+[ShadowProxies] map00_crossroads: { "batches": 777, "proxies": 196, "kept": 5 }
+[DetailRange] map00_crossroads: 58 cut-offs x2.25 (gfx_lod high)
+[PropShadows] map00_crossroads: { "meshes": 240, "surfaces": 1115 }
+[OcclusionWalls] map00_crossroads: wanted false, { "occluders": 0, "triangles": 0 }
+[LightRange] map00_crossroads: 0 lamps fade with distance (gfx_lod high)
+[bounds] map00_crossroads: kill -10.7, ceiling 23.1, rect [P: (-187.8, -54.5), S: (335.55, 153.2)], longest fall 3.7 s
+[soak] run 2/3 live: map map00_crossroads, 3 bots ["Dutch", "Deacon", "Wren"], route map00 taproom
+[ee] Deacon: start map00_radio/s1_notes (collect, full)
+[ee] Deacon: can't reach NoteB
+[ee] Deacon: can't reach NoteC
+ERROR: Lambda capture at index 0 was freed. Passed "null" instead.
+   at: call (modules/gdscript/gdscript_lambda_callable.cpp:110)
+[ee] Deacon: can't reach NoteB
+[ee] Deacon: can't reach NoteC
+[ee] Wren: start map00_radio/s1_notes (collect, full)
+[ee] Wren: opened upstairs door for the radio notes
+[ee] Deacon: paused (round_end)
+[ee] Wren: paused (round_end)
+ERROR: Lambda capture at index 0 was freed. Passed "null" instead.
+   at: call (modules/gdscript/gdscript_lambda_callable.cpp:110)
+ERROR: Lambda capture at index 0 was freed. Passed "null" instead.
+   at: call (modules/gdscript/gdscript_lambda_callable.cpp:110)
+[ee] Deacon: resumed
+[ee] Wren: resumed
+[ee] Deacon: opened stable door for the radio notes
+[ee] Wren: done map00_radio/s1_notes
+[ee] Deacon: done map00_radio/s1_notes
+[ee] Dutch: start map00_radio/s2_tune (interact_sequence, full)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[ee] Dutch: paused (player_away)
+[ee] Dutch: resumed
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[ee] Dutch: paused (player_away)
+[ee] Dutch: resumed
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[survivors] brandt died (hiding)
+[survivors] brandt rose
+[survivors] kroll died (hiding)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[survivors] kroll rose
+[survivors] wiesner died (hiding)
+[survivors] wiesner rose
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[ee] Dutch: paused (player_away)
+[ee] Dutch: resumed
+[ee] Dutch: paused (player_away)
+[ee] Dutch: resumed
+[ee] Dutch: paused (player_away)
+[ee] Dutch: paused (round_end)
+[ee] Dutch: resumed
+[ee] Dutch: paused (player_away)
+[ee] Dutch: resumed
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[ee] Dutch: done map00_radio/s2_tune
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[squads] round 4: Soviet scout patrol (3) in from (47.0, 0.0, -34.5), staying 94 s
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[ee] Dutch: shopping before the next step (4120 Scrip: buy the BAR wall gun (1800 Scrip))
+[ee] Deacon: shopping before the next step (4060 Scrip: fit the Thompson M1A1 with Radium Night Sights at the Armorer's Bench (600 Scrip))
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[powerups] round 5 milestone: tonic_bottle, resupply
+[powerups] tonic bottle -> P1: { "kind": "tier", "perk": &"magpie_mead", "tier": 2 }
+[powerups] tonic bottle -> P2: { "kind": "tier", "perk": &"trigger_tonic", "tier": 2 }
+[powerups] tonic bottle -> P3: { "kind": "tier", "perk": &"twin_barrel", "tier": 2 }
+[powerups] tonic bottle -> P4: { "kind": "tier", "perk": &"second_wind", "tier": 2 }
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[jakub] breakout (round 5)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[jakub] burst (round 5)
+[jakub] kill (round 5)
+[jakub] waiting (round 5)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[ee] Wren: shopping before the next step (3929 Scrip: buy the BAR wall gun (1800 Scrip))
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[ee] Dutch: shopping before the next step (4424 Scrip: fit the BAR with Radium Night Sights at the Armorer's Bench (600 Scrip))
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[ee] Deacon: shopping before the next step (4259 Scrip: fit the BAR with Radium Night Sights at the Armorer's Bench (600 Scrip))
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[ee] Dutch: shopping before the next step (5360 Scrip: fit the BAR with 40-Round Magazine at the Armorer's Bench (1750 Scrip))
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[ee] Deacon: shopping before the next step (4757 Scrip: fit the BAR with Radium Night Sights at the Armorer's Bench (600 Scrip))
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[ee] Wren: shopping before the next step (5871 Scrip: fit the BAR with 40-Round Magazine at the Armorer's Bench (1750 Scrip))
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[squads] round 8: Soviet scout patrol (5) in from (64.5, 0.0, 46.0), staying 70 s
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[ee] Dutch: shopping before the next step (5932 Scrip: fit the BAR with Flash Hider at the Armorer's Bench (1000 Scrip))
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[director] stranded ganger relocated to (22.5, 0.0, 23.7) (round 8, nothing left to spawn)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[ee] Wren: shopping before the next step (6001 Scrip: fit the BAR with Tracer Belt at the Armorer's Bench (1000 Scrip))
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[ee] Deacon: shopping before the next step (8407 Scrip: fit the BAR with 40-Round Magazine at the Armorer's Bench (1750 Scrip))
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[cousins] the Cousins Round begins on round 10 (first, 3 players' scaling, horde 30)
+[cousins] hammer arrives at (1.8, 4.3, 7.8) (t=1.5, hp 15000; round alive 3, queued 30)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[cousins] alix arrives at (5.9, 0.3, 5.5) (t=14.4, hp 18750; round alive 9, queued 19)
+[cousins] hammer died (t=19.0); 1 dead (round alive 8, queued 16)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[cousins] reach arrives at (14.2, 3.8, 29.0) (t=30.0, hp 12500; round alive 14, queued 7)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[soak]   P1 Scrip earned by round end: { 1: 1010, 2: 2045, 3: 3239, 4: 6309, 5: 8217, 6: 9051, 7: 10617, 8: 13083, 9: 14691 } (total 15939)
+[soak]   team Scrip earned by round end: { 1: 2200, 2: 5777, 3: 11209, 4: 21372, 5: 30445, 6: 34579, 7: 43681, 8: 59307, 9: 73705 } (total 82599, 8259.9 per round)
+[soak]   P1 bonus Scrip by kind: { "marke": 75, "round_pay": 1484, "untouched": 288, "no_down": 260, "salvage": 1056, "tonic_bottle": 0 }
+[soak]   EE r1 66s map00_radio/s1_notes done
+[soak]   EE r3 164s map00_radio/s2_tune done
+[soak] EGG map00_radio: COMPLETE at 13.7 game min (last step done: s2_tune)
+[ai_metrics] SUMMARY player3 run=20261201_041834_player3_r2_s5 end=wipe round=10 time=13.7min | bot kills 264 (heads 156) | bot downs 5 (0.50/round), human downs 1 | revives 2/2 judged (100%; fair 100%, 0 excused; ttr 7.5s, attempts 2 ok 2, bled 0, pending 4) | stuck 0 (18.1s) teleports 0 lost 185s | blocking 2 events, 0 sustained (7.3s) | scrip spent 32950 wasted 1800, kar98k>r10 0 | empty-mag 14 (13.1s) | pistol with a loaded gun 6s | commands 0
+[soak] run 2: wipe at round 10 after 13.7 game min (408 s real) -> C:/Users/Devin/PROJECTS/bolt-and-sprocket-ultimate/.wt/u23/logs/ai_runs/20261201_041834_player3_r2_s5.csv
+[soak]   extra: { "dummy_laps": 48, "dummy_reversals": 21, "player_kit": "baseline", "dummy_power_round": 0, "dummy_perks_bought": 0, "dummy_scrip_end": 15939, "dummy_unstuck": 0, "power_round": 0, "earned_r3": 3239, "earned_r5": 8217, "earned_r8": 13083, "team_scrip_earned": 82599, "scrip_per_round": 8259.9, "p1_scrip_earned": 15939, "p1_scrip_per_round": 1593.9, "all_downs": 6, "all_downs_per_round": 0.6, "team_earned_by_round": "{ 1: 2200; 2: 5777; 3: 11209; 4: 21372; 5: 30445; 6: 34579; 7: 43681; 8: 59307; 9: 73705 }", "bonus_by_kind": "{ \"marke\": 75; \"round_pay\": 1484; \"untouched\": 288; \"no_down\": 260; \"salvage\": 1056; \"tonic_bottle\": 0 }", "ee_mode": "full", "ee_tasks": 3, "ee_steps_by_bots": 2, "ee_inputs_by_bots": 3, "ee_egg_failures": 0, "ee_egg_failures_on_bot_steps": 0, "ee_notes": 3, "ee_tune_locks": 3, "ee_handoff_s": -1.0, "ee_complete": true, "egg_main": "map00_radio", "egg_complete": true, "egg_minutes": 13.7, "egg_last_step": "s2_tune", "wall_s": 408.3, "frame_ms": 8.24, "speed": 1.0, "brain_ms_per_bot_frame": 0.542, "brain_ms_per_think": 1.423, "loco_us_tick_body": "239/136,204/110,226/133" }
+[soak]   Dutch (P2, veteran): kills 89 shots 857 hp 0 scrip 10434 m1911 downed DOWN role anchor teleports 0 doors 0 upgrades 0 revives 1 grenades 6 tolls 0 flanks 0 high ground 0 perks magpie_mead,trigger_tonic
+[soak]     hits 441 of 857 shots; misses hit first: { "TapN_1": 4, "HullLintel": 1, "TapE_0t": 1, "NoseCone": 1, "TapE_1": 2, "TapN_0": 2, "BackShelf": 1, "GroundsFence12": 1, "StairNu_end": 3, "SlabA2": 1, "C47Col_tail": 1, "@StaticBody3D@1201": 3, "GroundsFence13": 4, "TapS_0": 10, "StbE_end": 2, "StbS_2": 6, "StbS_1b": 1, "Ground": 3, "@StaticBody3D@22545": 2, "StbS_1t": 1, "Hayloft": 1, "StbN_0": 1, "StbS_1": 3, "StbN_2": 1 }
+[soak]     bonus perk magpie_mead (announced false)
+[soak]   Deacon (P3, veteran): kills 96 shots 731 hp 0 scrip 14005 m1911 retreat DOWN role medic teleports 0 doors 1 upgrades 0 revives 1 grenades 1 tolls 0 flanks 0 high ground 0 perks ledger_lager,twin_barrel
+[soak]     hits 385 of 731 shots; misses hit first: { "GroundsFence13": 2, "@StaticBody3D@500": 3, "TapN_1b": 3, "@StaticBody3D@67": 1, "@StaticBody3D@1201": 1, "TapW_0t": 1, "StairS_end": 8, "StairE_0": 4, "TapS_0": 6, "StairN_end": 2, "@StaticBody3D@1036": 2, "PassE_end": 1, "TapN_0t": 1, "TapN_0": 1, "StbS_1": 3, "StbS_2": 2, "UpN_1": 3, "UpRoom12_end": 1, "UpHall_1": 2, "StbN_0": 15, "TapE_1": 1, "@StaticBody3D@1168": 1, "HayRick": 2, "HallN_end": 1 }
+[soak]     bonus perk ledger_lager (announced true)
+[soak]   Wren (P4, veteran): kills 79 shots 754 hp 0 scrip 11141 m1911 downed DOWN role runner teleports 0 doors 1 upgrades 0 revives 0 grenades 2 tolls 0 flanks 0 high ground 0 perks second_wind,blastproof_bock
+[soak]     hits 382 of 754 shots; misses hit first: { "@StaticBody3D@265": 1, "@StaticBody3D@1036": 1, "StbN_1": 1, "@StaticBody3D@1201": 2, "TapS_0": 2, "PassE_end": 9, "StbN_end": 3, "HullFloor": 1, "GreatDoorsBlock": 2, "StbS_2": 1, "@StaticBody3D@22545": 1, "@StaticBody3D@36": 1, "GroundsFence13": 2, "TapN_1b": 1, "StbN_0": 1, "TapN_0": 3, "BarFront": 1, "HayRick": 1, "TapN_2": 1, "NoseCone": 1, "TapE_0": 3, "StairW_end": 1, "StairS_end": 2, "StairE_0": 1 }
+[soak]     bonus perk blastproof_bock (announced true)
+[soak]   squad: order follow, revives by bots 2, choke reports 0, brain 0.542 ms/bot/frame (think 1.423 ms)
+[soak]   ee: mode full, tasks started 3, failed 0, steps finished by bots 2, inputs 3, egg failures 0 (0 on a bot's step)
+[soak]     EE known: frequencies; 0 object(s) found
+[soak]     Dutch: no egg task (done 1, stopped 0)
+[soak]     Deacon: no egg task (done 1, stopped 0)
+[soak]     Wren: no egg task (done 1, stopped 0)
+[soak]   marks: orders 0 (done 0, ended 0)
+[soak]     DOWN r2 Dutch down at (3,0,4): zombies <3m 1 <6m 3 (fast 0), action ee_task, m1911 8/80 | standing: Peg 19m, Deacon 17m, Wren 17m
+[soak]     DOWN    before: ee_task thompson 20/210 hp75 n0.7 k1 s21 v0.0 st4.0 > ee_task thompson 20/210 hp75 n0.7 k1 s21 v0.0 st4.0 > ee_task thompson 20/210 hp75 n0.7 k1 s21 v0.0 st4.0 > ee_task thompson 20/210 hp75 n0.7 k1 s21 v0.0 st4.0 > ee_task thompson 20/210 hp75 n0.7 k1 s21 v0.0 st4.0 > ee_task thompson 20/210 hp25 n0.7 k1 s21 v0.0 st4.0 > ee_task thompson 20/210 hp25 n0.7 k2 s21 v0.0 st4.0 > ee_task thompson 20/210 hp25 n0.7 k2 s21 v0.0 st4.0 > ee_task thompson 20/210 hp25 n0.7 k2 s21 v0.0 st4.0 > ee_task thompson 20/210 hp25 n0.7 k2 s21 v0.0 st4.0
+[soak]     DOWN r6 Deacon down at (4,4,8): zombies <3m 1 <6m 2 (fast 2), action fight, m1911 8/80 | standing: Peg 19m, Dutch 22m, Wren 21m
+[soak]     DOWN    before: regroup thompson 32/252 hp100 n99.0 k0 s169 v4.9 st4.0 > regroup thompson 32/252 hp100 n99.0 k0 s169 v4.9 st4.0 > regroup thompson 32/252 hp100 n99.0 k0 s169 v4.9 st4.0 > follow bar 20/153 hp100 n6.8 k0 s169 v7.3 st4.0 S > follow bar 20/153 hp100 n5.1 k0 s169 v4.6 st4.0 > follow bar 20/153 hp100 n3.2 k5 s169 v4.6 st4.0 > fight bar 19/153 hp100 n1.9 k4 s170 v4.6 st4.0 > fight bar 19/153 hp65 n0.9 k4 s170 v4.6 st4.0 > fight bar 18/153 hp65 n1.8 k3 s171 v4.6 st4.0 > fight bar 18/153 hp30 n1.2 k3 s171 v4.6 st4.0
+[soak]     DOWN r10 Wren down at (17,0,29): zombies <3m 6 <6m 7 (fast 1), action retreat, m1911 8/80 | standing: Peg 3m, Dutch 1m, Deacon 12m
+[soak]     DOWN    before: retreat thompson 17/150 hp172 n3.4 k4 s738 v4.3 st4.0 > retreat thompson 17/150 hp172 n3.3 k4 s738 v2.6 st4.0 > retreat thompson 17/150 hp172 n2.1 k4 s738 v0.0 st4.0 > retreat thompson 17/150 hp172 n1.1 k5 s738 v0.0 st4.0 > retreat thompson 17/150 hp172 n1.0 k5 s738 v0.0 st4.0 > retreat thompson 17/150 hp131 n1.2 k5 s738 v0.0 st4.0 > retreat thompson 17/150 hp131 n1.7 k6 s738 v0.0 st4.0 > retreat thompson 17/150 hp131 n1.3 k6 s738 v0.0 st4.0 > retreat thompson 17/150 hp111 n1.1 k6 s738 v0.0 st4.0 > retreat thompson 17/150 hp91 n0.8 k7 s738 v0.0 st4.0
+[soak]     DOWN r10 Dutch down at (17,-0,30): zombies <3m 6 <6m 7 (fast 1), action fight, m1911 8/80 | standing: Peg 4m, Deacon 12m
+[soak]     DOWN    before: fight bar 22/172 hp68 n4.8 k1 s841 v4.8 st4.0 > fight bar 22/172 hp68 n4.1 k2 s841 v0.7 st4.0 > fight bar 22/172 hp68 n3.0 k5 s841 v0.0 st4.0 > fight bar 22/172 hp68 n2.5 k5 s841 v0.0 st4.0 > fight bar 22/172 hp69 n2.1 k5 s841 v0.0 st4.0 > fight bar 22/172 hp82 n1.4 k6 s841 v0.0 st4.0 > fight bar 22/172 hp95 n1.5 k6 s841 v0.0 st4.0 > fight bar 22/172 hp56 n1.3 k6 s841 v0.0 st4.0 > fight bar 22/172 hp36 n1.3 k7 s841 v0.0 st4.0 > fight bar 22/172 hp16 n1.2 k7 s841 v0.0 st4.0
+[soak]     DOWN r10 Peg down at (20,0,17): zombies <3m 8 <6m 9 (fast 4), human, m1911 0/80 | standing: Deacon 6m
+[soak]     DOWN r10 Deacon down at (19,0,15): zombies <3m 5 <6m 11 (fast 6), action retreat, m1911 8/80 | standing: 
+[soak]     DOWN    before: revive m1919 19/343 hp59 n2.4 k1 s731 v4.0 st4.0 > revive m1919 19/343 hp59 n1.1 k1 s731 v4.0 st4.0 > revive m1919 19/343 hp59 n0.7 k1 s731 v2.6 st4.0 > revive m1919 19/343 hp9 n0.7 k1 s731 v4.0 st4.0 > revive m1919 19/343 hp9 n1.3 k1 s731 v4.0 st4.0 > revive m1919 19/343 hp9 n2.5 k2 s731 v4.0 st4.0 > revive m1919 19/343 hp9 n2.2 k5 s731 v4.0 st4.0 > revive m1919 19/343 hp9 n2.3 k9 s731 v4.0 st4.0 > revive m1919 19/343 hp9 n1.0 k10 s731 v4.0 st4.0 > retreat m1919 19/343 hp9 n0.7 k11 s731 v0.0 st4.0
+[landscape] forest: 558 mesh pines, 3621 impostor cards
+[landscape] undergrowth: 272 bushes, 128 rocks
+[landscape] built in 736 ms (1154 static meshes batched)
+[LookMaterials] map00_crossroads: 657 materials, 196 fixed, 184 exempt, 154 skipped, 60.2 ms
+[jakub] caged (round 10)
+[PerkLayout] seed 1825796032: blastproof_bock@yard_east (YARD), hawkeye_brandy@stable (STABLE), ironhide_stout@carters_road (GROUNDS), ledger_lager@bay (CELLAR), magpie_mead@dynamo (MASCHINENRAUM), marathon_malt@guest_room (UPSTAIRS), overclock_cordial@guest_hall (UPSTAIRS), packmule_porter@vault_east (CELLAR), rocket_man@launch_bunker (STELLUNG), second_wind@hayloft (STABLE), skyhook_sekt@old_vault_south (OLD_CELLAR), trigger_tonic@lager (LAGERKELLER), twin_barrel@old_vault_north (OLD_CELLAR)
+[ShadowProxies] map00_crossroads: { "batches": 777, "proxies": 196, "kept": 5 }
+[DetailRange] map00_crossroads: 58 cut-offs x2.25 (gfx_lod high)
+[PropShadows] map00_crossroads: { "meshes": 240, "surfaces": 1115 }
+[OcclusionWalls] map00_crossroads: wanted false, { "occluders": 0, "triangles": 0 }
+[LightRange] map00_crossroads: 0 lamps fade with distance (gfx_lod high)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[bounds] map00_crossroads: kill -10.7, ceiling 23.1, rect [P: (-187.8, -54.5), S: (335.55, 153.2)], longest fall 3.7 s
+[soak] run 3/3 live: map map00_crossroads, 3 bots ["Dutch", "Deacon", "Wren"], route map00 taproom
+[ee] Dutch: start map00_radio/s1_notes (collect, full)
+[ee] Deacon: start map00_radio/s1_notes (collect, full)
+[ee] Deacon: can't reach NoteB
+[ee] Deacon: can't reach NoteC
+[ee] Dutch: can't reach NoteB
+[ee] Dutch: can't reach NoteC
+[ee] Deacon: can't reach NoteB
+[ee] Deacon: can't reach NoteC
+[ee] Dutch: can't reach NoteB
+[ee] Dutch: can't reach NoteC
+[ee] Dutch: paused (round_end)
+[ee] Deacon: paused (round_end)
+[ee] Dutch: resumed
+[ee] Dutch: can't reach NoteC
+[ee] Dutch: done map00_radio/s1_notes
+[ee] Deacon: resumed
+[ee] Dutch: start map00_radio/s1_notes (collect, full)
+[ee] Dutch: can't reach NoteB
+[ee] Dutch: can't reach NoteC
+[ee] Deacon: opened upstairs door for the radio notes
+[ee] Deacon: can't reach NoteC
+[ee] Deacon: done map00_radio/s1_notes
+[ee] Wren: start map00_radio/s1_notes (collect, full)
+[ee] Wren: opened stable door for the radio notes
+[ee] Dutch: stopped map00_radio/s1_notes: not_found
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[ee] Wren: done map00_radio/s1_notes
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[ee] Dutch: start map00_radio/s2_tune (interact_sequence, full)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[ee] Dutch: paused (player_away)
+[ee] Dutch: resumed
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[survivors] wiesner died (hiding)
+[survivors] wiesner rose
+[survivors] kroll died (hiding)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[survivors] kroll rose
+[survivors] brandt died (hiding)
+[ee] Dutch: paused (player_away)
+[ee] Dutch: resumed
+[survivors] brandt rose
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[ee] Dutch: paused (round_end)
+[ee] Dutch: paused (player_away)
+[ee] Dutch: paused (round_end)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[ee] Dutch: resumed
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[ee] Dutch: done map00_radio/s2_tune
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[ee] Deacon: shopping before the next step (3704 Scrip: buy the BAR wall gun (1800 Scrip))
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[powerups] round 5 milestone: tonic_bottle, resupply
+[powerups] tonic bottle -> P1: { "kind": "tier", "perk": &"skyhook_sekt", "tier": 2 }
+[powerups] tonic bottle -> P2: { "kind": "tier", "perk": &"marathon_malt", "tier": 2 }
+[powerups] tonic bottle -> P3: { "kind": "tier", "perk": &"rocket_man", "tier": 2 }
+[powerups] tonic bottle -> P4: { "kind": "tier", "perk": &"hawkeye_brandy", "tier": 2 }
+[ee] Dutch: shopping before the next step (3667 Scrip: buy the BAR wall gun (1800 Scrip))
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[jakub] breakout (round 5)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[ee] Wren: shopping before the next step (4343 Scrip: buy the BAR wall gun (1800 Scrip))
+[jakub] burst (round 5)
+[jakub] kill (round 5)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[jakub] waiting (round 5)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[ee] Dutch: shopping before the next step (4309 Scrip: fit the BAR with Radium Night Sights at the Armorer's Bench (600 Scrip))
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[ee] Wren: shopping before the next step (4903 Scrip: fit the Browning M1919 with Assault Sling at the Armorer's Bench (900 Scrip))
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[ee] Deacon: shopping before the next step (5544 Scrip: fit the BAR with 40-Round Magazine at the Armorer's Bench (1750 Scrip))
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[squads] round 8: Soviet scout patrol (3) in from (64.5, 0.0, -1.0), staying 133 s
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[ee] Dutch: shopping before the next step (3975 Scrip: fit the Browning M1919 with Assault Sling at the Armorer's Bench (900 Scrip))
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[ee] Wren: shopping before the next step (5681 Scrip: fit the Browning M1919 with 250-Round Belt Box at the Armorer's Bench (1750 Scrip))
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[ee] Deacon: shopping before the next step (5632 Scrip: fit the BAR with Flash Hider at the Armorer's Bench (1000 Scrip))
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[ee] Deacon: shopping before the next step (5848 Scrip: fit the BAR with Flash Hider at the Armorer's Bench (1000 Scrip))
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[cousins] the Cousins Round begins on round 10 (first, 3 players' scaling, horde 30)
+[cousins] hammer arrives at (1.8, 4.3, 7.8) (t=1.5, hp 15000; round alive 3, queued 30)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[cousins] alix arrives at (5.9, 0.3, 5.5) (t=17.5, hp 18750; round alive 12, queued 17)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[cousins] reach arrives at (14.2, 3.8, 29.0) (t=30.0, hp 12500; round alive 15, queued 7)
+[cousins] hammer died (t=30.2); 1 dead (round alive 15, queued 7)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[cousins] alix died (t=48.5); 2 dead (round alive 4, queued 0)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[cousins] the dark hunt: reach puts the lamps out again (t=53.4, 22 out)
+[cousins] reach died (t=57.1); 3 dead (round alive 1, queued 0)
+[cousins] cleared at t=57.1: rewards granted
+[cousins] round over (CLEARED)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[ee] Wren: shopping before the next step (18383 Scrip: pull the Requisition Crate (950 Scrip))
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[ee] Deacon: shopping before the next step (18076 Scrip: fit the MG42 with 250-Round Belt Box at the Armorer's Bench (1750 Scrip))
+[ee] Wren: shopping before the next step (24837 Scrip: pull the Requisition Crate (950 Scrip))
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[vo_rooms] room_wood -> barn_wood (map map00_crossroads, zone STABLE)
+[vo_rooms] barn_wood -> room_wood (map map00_crossroads, zone TAPROOM)
+[soak]   P1 Scrip earned by round end: { 1: 955, 2: 1810, 3: 3167, 4: 4721, 5: 6311, 6: 8345, 7: 10301, 8: 12529, 9: 15841, 10: 22147, 11: 23665, 12: 24667 } (total 24667)
+[soak]   team Scrip earned by round end: { 1: 2000, 2: 4935, 3: 8931, 4: 15327, 5: 22487, 6: 29789, 7: 40211, 8: 51885, 9: 66615, 10: 95869, 11: 114888, 12: 119627 } (total 119759, 9212.2 per round)
+[soak]   P1 bonus Scrip by kind: { "round_pay": 2420, "untouched": 228, "no_down": 350, "salvage": 1653, "tonic_bottle": 0 }
+[soak]   EE r2 69s map00_radio/s1_notes done
+[soak]   EE r3 166s map00_radio/s2_tune done
+[soak] EGG map00_radio: COMPLETE at 16.5 game min (last step done: s2_tune)
+[ai_metrics] SUMMARY player3 run=20261201_041834_player3_r3_s6 end=reached round 13 round=13 time=16.5min | bot kills 363 (heads 229) | bot downs 1 (0.08/round), human downs 0 | revives 1/1 judged (100%; fair 100%, 0 excused; ttr 2.0s, attempts 1 ok 1, bled 0, pending 0) | stuck 0 (25.4s) teleports 0 lost 131s | blocking 1 events, 0 sustained (6.3s) | scrip spent 40360 wasted 0, kar98k>r10 0 | empty-mag 14 (6.5s) | pistol with a loaded gun 0s | commands 0
+[soak] run 3: reached round 13 at round 13 after 16.5 game min (484 s real) -> C:/Users/Devin/PROJECTS/bolt-and-sprocket-ultimate/.wt/u23/logs/ai_runs/20261201_041834_player3_r3_s6.csv
+[soak]   extra: { "dummy_laps": 63, "dummy_reversals": 26, "player_kit": "baseline", "dummy_power_round": 0, "dummy_perks_bought": 0, "dummy_scrip_end": 24667, "dummy_unstuck": 0, "power_round": 0, "earned_r3": 3167, "earned_r5": 6311, "earned_r8": 12529, "team_scrip_earned": 119759, "scrip_per_round": 9212.2, "p1_scrip_earned": 24667, "p1_scrip_per_round": 1897.5, "all_downs": 1, "all_downs_per_round": 0.08, "team_earned_by_round": "{ 1: 2000; 2: 4935; 3: 8931; 4: 15327; 5: 22487; 6: 29789; 7: 40211; 8: 51885; 9: 66615; 10: 95869; 11: 114888; 12: 119627 }", "bonus_by_kind": "{ \"round_pay\": 2420; \"untouched\": 228; \"no_down\": 350; \"salvage\": 1653; \"tonic_bottle\": 0 }", "ee_mode": "full", "ee_tasks": 5, "ee_steps_by_bots": 2, "ee_inputs_by_bots": 3, "ee_egg_failures": 0, "ee_egg_failures_on_bot_steps": 0, "ee_notes": 3, "ee_tune_locks": 3, "ee_handoff_s": -1.0, "ee_complete": true, "egg_main": "map00_radio", "egg_complete": true, "egg_minutes": 16.5, "egg_last_step": "s2_tune", "wall_s": 483.7, "frame_ms": 8.13, "speed": 1.0, "brain_ms_per_bot_frame": 0.551, "brain_ms_per_think": 1.372, "loco_us_tick_body": "231/127,227/133,227/132" }
+[soak]   Dutch (P2, veteran): kills 91 shots 737 hp 275 scrip 16041 m1919 follow role anchor teleports 0 doors 0 upgrades 0 revives 0 grenades 7 tolls 0 flanks 0 high ground 0 perks skyhook_sekt,marathon_malt,ironhide_stout,second_wind
+[soak]     hits 395 of 737 shots; misses hit first: { "C47Col_fin": 2, "Ground": 2, "@StaticBody3D@9": 1, "TapN_0": 3, "TapN_1b": 1, "@StaticBody3D@1036": 1, "TapN_2": 2, "TapE_0": 1, "TapCratesTop": 1, "@StaticBody3D@36711": 2, "GreatDoorsBlock": 2, "TapS_0": 5, "GroundsFence14": 1, "@StaticBody3D@500": 1, "StbE_end": 3, "StairE_0": 1, "TapE_0t": 1, "GroundsFence13": 1, "StbN_0": 1, "Stall": 1, "@StaticBody3D@36": 2, "Hayloft": 1, "StbW_end": 1, "@StaticBody3D@35737": 1 }
+[soak]     bonus perk skyhook_sekt (announced false)
+[soak]   Deacon (P3, veteran): kills 122 shots 1086 hp 275 scrip 15370 mg42 follow role medic teleports 0 doors 1 upgrades 0 revives 1 grenades 5 tolls 0 flanks 0 high ground 0 perks ironhide_stout,second_wind,hawkeye_brandy,trigger_tonic,twin_barrel,marathon_malt,packmule_porter,blastproof_bock,overclock_cordial,skyhook_sekt,magpie_mead,ledger_lager,rocket_man
+[soak]     hits 595 of 1086 shots; misses hit first: { "@StaticBody3D@500": 3, "@StaticBody3D@1424": 2, "TapE_0": 7, "TapN_0": 4, "GroundsFence11": 1, "UpHall_1": 1, "Ground": 1, "UpN_1": 2, "UpHall_0": 1, "UpRoom12_end": 1, "TapS_0": 6, "@StaticBody3D@36": 2, "@StaticBody3D@729": 1, "StbS_2": 2, "StbS_1": 5, "StbS_0t": 1, "@StaticBody3D@35737": 1, "GroundsFence13": 1, "TapN_1": 2, "GreatDoorsBlock": 2, "@StaticBody3D@1036": 1, "TapN_2": 1, "TapN_1b": 1, "BackShelf": 1 }
+[soak]     bonus perk hawkeye_brandy (announced true)
+[soak]   Wren (P4, veteran): kills 150 shots 1080 hp 275 scrip 25061 m1919 crate role runner teleports 0 doors 1 upgrades 0 revives 0 grenades 4 tolls 0 flanks 0 high ground 1 perks ironhide_stout,second_wind,rocket_man,trigger_tonic,twin_barrel,marathon_malt,hawkeye_brandy,packmule_porter,blastproof_bock,overclock_cordial,skyhook_sekt,magpie_mead,ledger_lager
+[soak]     hits 569 of 1080 shots; misses hit first: { "GroundsFence14": 1, "@StaticBody3D@37413": 1, "StbN_0": 1, "TapN_end": 2, "TapN_1t": 2, "StbE_end": 10, "TapS_0": 5, "StbN_2": 2, "@StaticBody3D@712": 1, "TapN_2": 1, "GroundsFence13": 1, "Hearth": 1, "TapN_1": 10, "@StaticBody3D@35754": 1, "@StaticBody3D@1036": 2, "TapN_2t": 1, "@StaticBody3D@36711": 1, "Body": 1, "StbN_end": 2, "TapN_0": 3, "@StaticBody3D@497": 1, "BackShelf": 3, "GroundsFence12": 1, "SlabA2": 1 }
+[soak]     bonus perk rocket_man (announced false)
+[soak]   squad: order follow, revives by bots 1, choke reports 0, brain 0.551 ms/bot/frame (think 1.372 ms)
+[soak]   ee: mode full, tasks started 5, failed 1, steps finished by bots 2, inputs 3, egg failures 0 (0 on a bot's step)
+[soak]     EE known: frequencies; 0 object(s) found
+[soak]     Dutch: no egg task (done 2, stopped 1)
+[soak]     Deacon: no egg task (done 1, stopped 0)
+[soak]     Wren: no egg task (done 1, stopped 0)
+[soak]   marks: orders 0 (done 0, ended 0)
+[soak]     DOWN r10 Dutch down at (13,0,6): zombies <3m 0 <6m 1 (fast 0), action train, m1911 8/80 | standing: Peg 4m, Deacon 3m, Wren 4m
+[soak]     DOWN    before: fight m1919 239/573 hp135 n6.4 k0 s510 v4.5 st4.0 > fight m1919 239/573 hp135 n6.8 k0 s510 v4.2 st4.0 > fight m1919 239/573 hp135 n6.5 k0 s510 v1.1 st4.0 > fight m1919 238/573 hp135 n5.9 k0 s511 v4.5 st4.0 > fight m1919 238/573 hp90 n5.8 k0 s511 v2.7 st4.0 > fight m1919 235/573 hp90 n5.2 k0 s514 v0.9 st4.0 > fight m1919 234/573 hp90 n5.0 k0 s515 v4.5 st4.0 > fight m1919 234/573 hp90 n4.7 k2 s515 v4.5 st4.0 > train m1919 234/573 hp90 n4.0 k1 s515 v4.5 st4.0 > train m1919 234/573 hp90 n4.0 k1 s515 v6.8 st4.0 S
+[soak] table -> C:/Users/Devin/PROJECTS/bolt-and-sprocket-ultimate/.wt/u23/logs/ai_runs/20261201_041834_player3_x3.md
+[soak] | run | end | round | min | bot kills | bot downs | downs/round | human downs | revive % | revived | bled | ttr s | stuck | stuck s | teleports | lost s | block ev | sustained | spent | wasted | kar98k>r10 | empty-mag | empty-mag s | pistol s | all downs/round | team Scrip | Scrip/round | P1 Scrip/round |
+[soak] |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+[soak] | player3_r1 | reached round 13 | 13 | 19.0 | 433 | 1 | 0.08 | 1 | 100% | 2 | 0 | 3.7 | 0 | 26.4 | 0 | 221 | 6 | 0 | 57750 | 0 | 0 | 12 | 5 | 0 | 0.15 | 130014 | 10001 | 1913 |
+[soak] | player3_r2 | wipe | 10 | 13.7 | 264 | 5 | 0.50 | 1 | 100% | 2 | 0 | 7.5 | 0 | 18.1 | 0 | 185 | 2 | 0 | 32950 | 1800 | 0 | 14 | 13 | 6 | 0.60 | 82599 | 8260 | 1594 |
+[soak] | player3_r3 | reached round 13 | 13 | 16.5 | 363 | 1 | 0.08 | 0 | 100% | 1 | 0 | 2.0 | 0 | 25.4 | 0 | 131 | 1 | 0 | 40360 | 0 | 0 | 14 | 6 | 0 | 0.08 | 119759 | 9212 | 1898 |
+[soak] | **mean** | | 12.0 | 16.4 | 353.3 | 2.3 | 0.22 | 0.7 | 100% | 1.7 | 0.0 | 4.4 | 0.0 | 23.3 | 0.0 | 179 | 3.0 | 0.0 | 43686.7 | 600.0 | 0.0 | 13.3 | 8 | 2 | 0.28 | 110790.7 | 9158 | 1801 |
+[soak] EGG RATE 3/3 complete; mean completion 16.4 game min
+[soak] RESULT PASS (3 run(s) logged)

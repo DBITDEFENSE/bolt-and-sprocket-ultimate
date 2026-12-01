@@ -1,6 +1,6 @@
 {
   "_doc": "GLFeel (gravelight/autoload/feel.gd): the feel presets. The data files themselves are 'classic'; every other preset is the sum of the `presets.<name>` blocks of the section files listed in `files`. `default` is the preset a new player starts with (one word to flip after the soak). `sections` orders the tuning panel's groups.",
-  "default": "classic",
+  "default": "heavy",
   "order": [
     "classic",
     "heavy"
