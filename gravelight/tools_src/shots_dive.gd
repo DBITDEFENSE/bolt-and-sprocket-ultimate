@@ -317,6 +317,14 @@ func _vm() -> void:
 		_cap.text = "%s  FOV %.0f  leaning right at a wall" % [GLFeel.current(), fov]
 		await _save("vm_lean_f%d" % int(fov))
 		Input.action_release(&"lean_right")
+		# leaning right into a wall on the right (the eye moves toward it)
+		await _place(Vector3(-15, 0.02, -19.63), 90.0, 0.0)
+		Input.action_press(&"lean_right")
+		await _ticks(50)
+		_cap.text = "%s  FOV %.0f  leaning into a wall on the right" % [GLFeel.current(), fov]
+		await _save("vm_sidelean_f%d" % int(fov))
+		Input.action_release(&"lean_right")
+		await _place(Vector3(-15, 0.02, -19.6), 0.0, 0.0)
 		# crouched at the wall
 		Input.action_press(&"crouch")
 		await _ticks(2)
