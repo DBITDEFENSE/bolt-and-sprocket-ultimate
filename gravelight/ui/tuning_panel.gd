@@ -504,8 +504,9 @@ func _fmt(v: float, step: float) -> String:
 
 
 ## One slider: the name and value on a line, the slider under it, a reset button that shows only on a changed value.
-func _add_slider_row(parent: Control, path: String, label_text: String, lo: float, hi: float, step: float, is_int: bool) -> void:
-	var live: float = GLFeel.f(path, lo)
+func _add_slider_row(parent: Control, path: String, label_text: String, lo: float, hi: float, step: float, is_int: bool, dflt: float = NAN, seed_v: Variant = null) -> void:
+	var fallback: float = lo if is_nan(dflt) else dflt   # a key the row does not hold yet shows what the gun resolves
+	var live: float = GLFeel.f(path, fallback)
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 0)
 	box.name = "Row_" + path.replace(".", "_")
@@ -537,7 +538,8 @@ func _add_slider_row(parent: Control, path: String, label_text: String, lo: floa
 	gap.custom_minimum_size = Vector2(0, 4)
 	box.add_child(gap)
 	parent.add_child(box)
-	_rows[path] = {"slider": s, "value": val, "name": nm, "reset": reset, "lo": lo, "hi": hi, "step": step, "is_int": is_int, "label": label_text}
+	_rows[path] = {"slider": s, "value": val, "name": nm, "reset": reset, "lo": lo, "hi": hi, "step": step, "is_int": is_int, "label": label_text,
+		"dflt": fallback, "seed": seed_v}
 
 
 func _on_slider(v: float, path: String, is_int: bool) -> void:
@@ -551,24 +553,35 @@ func _on_slider(v: float, path: String, is_int: bool) -> void:
 	_refresh_marks()
 
 
+## Makes the place a write goes to exist, through GLFeel.set_live so that reset takes it away again: the row's `feel` /
+## `recoil` block when the gun has none, and the whole pose array when only a class default holds it (`seed`).
 func _ensure_parent(path: String) -> void:
 	var segs: PackedStringArray = path.split(".")
+	var seed_v: Variant = (_rows[path] as Dictionary).get("seed") if _rows.has(path) else null
+	if seed_v is Array:
+		var container: String = ".".join(segs.slice(0, segs.size() - 1))
+		if not GLFeel.has_path(container):
+			_ensure_dict(".".join(segs.slice(0, segs.size() - 2)))
+			GLFeel.set_live(container, (seed_v as Array).duplicate())
+		return
+	_ensure_dict(".".join(segs.slice(0, segs.size() - 1)))
+
+
+func _ensure_dict(dict_path: String) -> void:
+	if GLFeel.has_path(dict_path):
+		return
+	var segs: PackedStringArray = dict_path.split(".")
 	if segs.size() < 3:   # literal-ok: a path is table.parent.leaf at least
 		return
-	var parent_path: String = ".".join(segs.slice(0, segs.size() - 1))
-	if GLFeel.has_path(parent_path):
-		return
-	var grand: String = ".".join(segs.slice(0, segs.size() - 2))
-	var node: Variant = GLFeel.value(grand, null)
-	if node is Dictionary:
-		(node as Dictionary)[segs[segs.size() - 2]] = {}
+	_ensure_dict(".".join(segs.slice(0, segs.size() - 1)))
+	GLFeel.set_live(dict_path, {})
 
 
 func _sync_row(path: String) -> void:
 	if not _rows.has(path):
 		return
 	var r: Dictionary = _rows[path]
-	var live: float = GLFeel.f(path, float(r["lo"]))
+	var live: float = GLFeel.f(path, float(r["dflt"]))
 	_syncing = true
 	(r["slider"] as HSlider).set_value_no_signal(clampf(live, float(r["lo"]), float(r["hi"])))
 	_syncing = false
@@ -577,7 +590,10 @@ func _sync_row(path: String) -> void:
 
 ## The value "reset" goes back to: the basis preset's write, else the files' value.
 func reset_target(path: String) -> Variant:
-	return GLFeel.preset_value(_basis, path)
+	var t: Variant = GLFeel.preset_value(_basis, path)
+	if t == null and _rows.has(path):
+		return (_rows[path] as Dictionary).get("dflt")   # a key only the class holds: its resolved value
+	return t
 
 
 func _reset_row(path: String) -> void:
@@ -593,7 +609,10 @@ func row_changed(path: String) -> bool:
 	var t: Variant = reset_target(path)
 	if t == null:
 		return false
-	return not GLFeel._same(GLFeel.value(path, null), t)
+	var live: Variant = GLFeel.value(path, null)
+	if live == null and _rows.has(path):
+		live = (_rows[path] as Dictionary).get("dflt")   # a key only the class holds is at its resolved value
+	return not GLFeel._same(live, t)
 
 
 func _refresh_marks() -> void:
@@ -676,7 +695,8 @@ func _rebuild_weapon_page() -> void:
 		if grp != last_group:
 			last_group = grp
 			page.add_child(MenuKit.label(grp.to_upper(), 14, MenuKit.GOLD))
-		_add_slider_row(page, str(row["path"]), str(row["label"]), float(row["min"]), float(row["max"]), float(row["step"]), bool(row["is_int"]))
+		_add_slider_row(page, str(row["path"]), str(row["label"]), float(row["min"]), float(row["max"]), float(row["step"]), bool(row["is_int"]),
+			float(row["value"]), row.get("seed"))
 		_weapon_paths.append(str(row["path"]))
 	_refresh_marks()
 
@@ -718,7 +738,9 @@ static func _leaf_rows(out: Array[Dictionary], path: String, key: String, v: Var
 		var arr: Array = v
 		for i: int in arr.size():
 			if arr[i] is float or arr[i] is int:
-				out.append(_row_for("%s.%d" % [path, i], key, "%s %s" % [key, "xyz"[i] if (arr.size() == 3 and i < 3) else str(i)], float(arr[i]), group, arr[i] is int))   # literal-ok: x y z names of a 3-vector
+				var er: Dictionary = _row_for("%s.%d" % [path, i], key, "%s %s" % [key, "xyz"[i] if (arr.size() == 3 and i < 3) else str(i)], float(arr[i]), group, arr[i] is int)   # literal-ok: x y z names of a 3-vector
+				er["seed"] = arr
+				out.append(er)   # literal-ok: x y z names of a 3-vector
 	elif v is Dictionary:
 		for k: Variant in (v as Dictionary).keys():
 			_leaf_rows(out, path + "." + str(k), str(k), (v as Dictionary)[k], group)

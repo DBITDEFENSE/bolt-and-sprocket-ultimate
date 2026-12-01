@@ -106,7 +106,7 @@ func _run() -> void:
 	# ---- the stations: stand at each, on the floor, not inside geometry
 	for k: String in (_cfg["stations"] as Dictionary).keys():
 		var at: Vector3 = _station(k)
-		if k in ["pit", "ledge", "stairs", "wall_buys", "perks"]:
+		if k in ["pit", "ledge", "stairs", "perks"]:
 			continue
 		await _place(at + Vector3(0, 0.1, 0), 0.0)
 		_check(_p.is_on_floor() and absf(_p.global_position.y - at.y) < 0.4, "station %-10s: stands at y %.2f" % [k, _p.global_position.y])

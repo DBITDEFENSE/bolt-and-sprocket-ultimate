@@ -371,6 +371,33 @@ func test_a_weapon_slider_writes_the_row_and_creates_the_block_it_needs() -> voi
 	assert_true(row_rec is Dictionary)
 
 
+func test_a_class_resolved_pose_array_is_seeded_into_the_row_and_reset_takes_it_away() -> void:
+	var w: WeaponInstance = WeaponInstance.create(&"mp40")
+	var base_row: Dictionary = GLData.table("weapons")["weapons"]["mp40"]
+	assert_false((base_row.get("feel", {}) as Dictionary).has("sprint_pos"), "the MP40 row has no sprint_pose of its own: the class gives it")
+	var rows: Array[Dictionary] = TuningPanel.weapon_rows(w)
+	var elem: Dictionary = {}
+	for r: Dictionary in rows:
+		if str(r["path"]) == "weapons.weapons.mp40.feel.sprint_pos.1":
+			elem = r
+	assert_false(elem.is_empty(), "sprint_pos y has a slider")
+	assert_true(elem["seed"] is Array, "carrying the whole resolved array")
+	var p: TuningPanel = _make()
+	p._add_slider_row(p._pages[TuningPanel.TAB_WEAPON], str(elem["path"]), "sprint_pos y", float(elem["min"]), float(elem["max"]), float(elem["step"]), false, float(elem["value"]), elem["seed"])
+	var shown: HSlider = p.slider_for(str(elem["path"]))
+	assert_almost_eq(shown.value, float(elem["value"]), float(elem["step"]) + 0.0001, "it shows the class's value, not the minimum")
+	assert_false(p.row_changed(str(elem["path"])), "untouched, it is not marked changed")
+	var before: Array = (WeaponHolder.feel_for(w)["sprint_pos"] as Array).duplicate()
+	shown.value = float(elem["value"]) + 0.05
+	var live: Array = WeaponHolder.feel_for(w)["sprint_pos"]
+	assert_almost_eq(float(live[1]), float(before[1]) + 0.05, float(elem["step"]) + 0.0001, "the written element is live")
+	assert_almost_eq(float(live[0]), float(before[0]), 0.0001, "the others keep the class's values")
+	assert_true(p.row_changed(str(elem["path"])), "marked changed against the resolved value")
+	GLFeel.reset()
+	assert_false((base_row["feel"] as Dictionary).has("sprint_pos"), "reset takes the seeded array away again")
+	assert_eq(WeaponHolder.feel_for(w)["sprint_pos"], before)
+
+
 func test_range_rules_by_key_with_a_fallback_around_the_value() -> void:
 	var r: Dictionary = TuningPanel.range_for("ads_time", 0.18)
 	assert_almost_eq(float(r["min"]), 0.05, 0.0001)

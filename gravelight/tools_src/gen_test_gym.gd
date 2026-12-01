@@ -529,4 +529,4 @@ func _signs() -> void:
 		var y: float = maxf(float(p[1]), 0.0) + (H - 1.6 if k != "snow" and k != "pit" else 4.0)
 		if k == "pit":
 			y = 1.6
-		_label(node, k.replace("_", " ").to_upper(), Vector3(float(p[0]), y, float(p[2])), 0.012, Color(1.0, 0.95, 0.75), false, true)
+		_label(node, k.replace("_", " ").to_upper(), Vector3(float(p[0]), y, float(p[2])), 0.007, Color(1.0, 0.95, 0.75), false, true)
