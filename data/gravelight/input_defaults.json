@@ -183,14 +183,12 @@
   "chalk_mark": {
     "key": "J"
   },
-  "_u25_doc": "UPDATE 25 (T-350 contract). prone: the prone key; with sprint it is the dolphin dive (T-351); on a pad the dive is sprint + HOLD crouch (movement.json dive.pad_hold_s), prone is hold crouch. shove: the shove / kick, the body-shield grab and its throw (T-355); Alt is shared with jet_free_look, which acts only in the cockpit; on a pad it is the chord aim (LT) held + knife (R3), in code. check_watch (hold): raises the wristwatch (T-353). tuning_panel / tuning_ab (hold): the tuning panel and its A/B flip (T-357).",
+  "_u25_doc": "UPDATE 25 (T-350 contract). No mouse-button defaults: the owner already has melee and crouch on the two thumb buttons (T-358). prone: the prone key; with sprint it is the dolphin dive (T-351); on a pad the dive is sprint + HOLD crouch (movement.json dive.pad_hold_s), prone is hold crouch. shove: the shove / kick, the body-shield grab and its throw (T-355); Alt is shared with jet_free_look, which acts only in the cockpit; on a pad it is the chord aim (LT) held + knife (R3), in code. check_watch (hold): raises the wristwatch (T-353). tuning_panel / tuning_ab (hold): the tuning panel and its A/B flip (T-357).",
   "prone": {
-    "key": "P",
-    "mouse": "X1"
+    "key": "P"
   },
   "shove": {
-    "key": "Alt",
-    "mouse": "X2"
+    "key": "Alt"
   },
   "check_watch": {
     "key": "O"

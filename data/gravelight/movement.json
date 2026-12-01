@@ -48,7 +48,7 @@
   "crouch_rate": 11.0,
   "_crouch_doc": "Eye height and capsule ease toward their crouch / stand / prone targets at this exponential rate (1/s): frame-rate independent.",
   "prone": {
-    "_doc": "The Prone setting (on by default since UPDATE 25, T-351; off = never stay prone: a dive's belly landing then gets up by itself). Hold crouch prone_hold seconds, or tap the prone key (P, mouse back thumb button) when not sprinting, to go prone; crouch, jump, the prone key or a sprint press gets you back up. eye: camera height; height: collision capsule; speed: crawl m/s.",
+    "_doc": "The Prone setting (on by default since UPDATE 25, T-351; off = never stay prone: a dive's belly landing then gets up by itself). Hold crouch prone_hold seconds, or tap the prone key (P) when not sprinting, to go prone; crouch, jump, the prone key or a sprint press gets you back up. eye: camera height; height: collision capsule; speed: crawl m/s.",
     "hold": 0.45,
     "eye": 0.6,
     "height": 0.75,

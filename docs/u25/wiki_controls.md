@@ -10,9 +10,9 @@ this text.
 
 | Action | Keyboard and mouse | Controller |
 |---|---|---|
-| Prone | P, or the mouse's back thumb button; hold Crouch also goes prone | hold B |
+| Prone | P; hold Crouch also goes prone | hold B |
 | Dolphin dive | sprint, then Prone; or sprint and HOLD Crouch (a tap still slides) | sprint, then hold B |
-| Shove / kick | Alt, or the mouse's forward thumb button | hold LT and press R3 |
+| Shove / kick | Alt | hold LT and press R3 |
 | Grab a body shield | Shove again on a staggered risen | the same |
 | Throw the shield | Shove, or Grenade (G) while you hold a body | LT + R3, or RB |
 | Check watch | hold O | not bound (bind it in Settings > Controls) |
