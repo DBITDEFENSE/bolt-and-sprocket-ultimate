@@ -10,6 +10,8 @@
 - [ ] **Two machines**: a real late join with a body shield held, and whether a teammate should see the holding arm and hear your Garand's ping (neither is sent today).
 - [ ] **UPDATE 24 has not run**: no launcher wiki and no merge-trailer slot exist. The wiki text for this update waits in `docs/u25/wiki_controls.md`; the trailer is in `morning/screenshots/u25/trailer/`.
 - [ ] **Stalled rounds** (older than this update): a last zombie pacing outside a window (Inn stable, x 8.5 to 10, z 34.5) or a crawler outside the taproom's north wall (19.6, 0, -0.5) held a round for over 30 minutes in two soak runs. Wants its own fix.
+- [ ] **Three more smokes fail on master exactly as on this branch** (run alone, 2026-12-01): `smoke_jakub` ("no tonic on offer while the machines are shut away"), `smoke_map01_systems` ("the core takes x3 (4000)", "a hurt player in his sight is his target"), `smoke_marks` ("an empty spot: collect, go"). `smoke_letzte_fahrt` failed on this branch (bots stuck at s6_boss); earlier reports list it as failing before; its master run was not finished when you said to merge. None of them is touched by UPDATE 25; each wants its own fix.
+- [ ] **23 smokes ran only under Classic** (the pass started before Heavy became the default: act_bosses to cinema_reels_online alphabetically). To run them under Heavy: `tools/run_smokes.sh .smoke_logs/heavy "" heavy` runs all, or give a name.
 - [ ] **`smoke_ammo_box` fails on master too** ("map00 has 5 ammo boxes (got 6)"): someone added a box; the smoke's count or the map needs a decision.
 
 ## 2026-11-30 (UPDATE 22 "THE SQUAD")
