@@ -101,7 +101,8 @@ var values: Dictionary = {
 	"jet_pad_throttle_stick": false,   # T-332 controller: the right stick's up / down is the throttle
 	"jet_lead_indicator": true,    # T-333 the HUD's lead marker on the demon nearest the gun line (where a round fired now meets it)
 	"sprint_mode": "hold",     # hold / toggle (Update 02 §1)
-	"prone_enabled": false,    # hold crouch to go prone (Update 02 §1)
+	"prone_enabled": true,     # prone: hold crouch or the prone key (Update 02 §1); on by default since UPDATE 25 (T-351); off = never stay prone
+	"prone_rev": 1,            # T-351: a settings file saved before this revision gets the new prone default once (it pinned false)
 	# UPDATE 25 (T-350 contract; each key is read by the section named):
 	"feel_preset": "",         # GLFeel: "" = the shipped default (data/gravelight/feel/index.json), or classic / heavy / a saved preset's name
 	"reduce_camera_motion": false,   # T-352 (Accessibility): head bob, strafe roll and the landing dip scaled to zero
@@ -238,6 +239,9 @@ func load_settings() -> void:
 	if not cfg.has_section_key("settings", "bot_ee_help_rev"):
 		values["bot_ee_help"] = "full"   # T-086: the default became Full Partner; an older file took "ask" as the default
 		values["bot_ee_help_rev"] = 2
+	if not cfg.has_section_key("settings", "prone_rev"):
+		values["prone_enabled"] = true   # T-351: prone became the default (UPDATE 25); an older file saved the old default, false
+		values["prone_rev"] = 1
 
 
 func save_settings() -> void:

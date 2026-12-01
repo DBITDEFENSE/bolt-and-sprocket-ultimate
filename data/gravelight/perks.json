@@ -6,11 +6,12 @@
  "perks": {
   "ironhide_stout": {
    "name": "Ironhide Stout",
-   "desc": "Thicker skin: you stand a sixth hit that would have dropped anyone else.",
+   "desc": "Thicker skin: you stand a sixth hit that would have dropped anyone else, and a body you hold up as a shield takes half as much again before it gives.",
    "cost": 2500,
    "needs_power": true,
    "effects": {
-    "max_health": 275
+    "max_health": 275,
+    "shield_health_mult": 1.5
    },
    "color": "#9e2a1e",
    "abbr": "IH",
@@ -20,28 +21,31 @@
     "2": {
      "name": "Riveted Hoops",
      "cost": 3500,
-     "desc": "Seven hits instead of six, and your health starts coming back 40% sooner.",
+     "desc": "Seven hits instead of six, your health starts coming back 40% sooner, and a held body shield is tougher still.",
      "effects": {
       "max_health": 330,
-      "regen_delay_mult": 0.6
+      "regen_delay_mult": 0.6,
+      "shield_health_mult": 1.75
      }
     },
     "3": {
      "name": "Sunday Best",
      "cost": 7000,
-     "desc": "A hit that leaves you under 30% health turns your skin to iron for 2 s: nothing gets through. Once every 40 s.",
+     "desc": "A hit that leaves you under 30% health turns your skin to iron for 2 s: nothing gets through. Once every 40 s. A held body shield lasts twice as long.",
      "effects": {
       "iron_skin_threshold": 0.3,
       "iron_skin_seconds": 2.0,
-      "iron_skin_cooldown": 40.0
+      "iron_skin_cooldown": 40.0,
+      "shield_health_mult": 2.0
      }
     },
     "4": {
      "name": "Cast Iron",
      "cost": 15000,
-     "desc": "Permanent: never lost on a down. And once a round, the hit that would put you down leaves you standing on your last breath instead, with 3 s where nothing gets through.",
+     "desc": "Permanent: never lost on a down. And once a round, the hit that would put you down leaves you standing on your last breath instead, with 3 s where nothing gets through. A held body shield takes two and a half times the punishment.",
      "effects": {
-      "last_stand_invuln_seconds": 3.0
+      "last_stand_invuln_seconds": 3.0,
+      "shield_health_mult": 2.5
      }
     }
    }
@@ -179,13 +183,15 @@
   },
   "marathon_malt": {
    "name": "Marathon Malt",
-   "desc": "Sprint as long as you like, move a step quicker, and climb walls and fences up to 3 m.",
+   "desc": "Sprint as long as you like, move a step quicker, and climb walls and fences up to 3 m. A shove costs you no wind, and you are back on your feet sooner after a dive.",
    "cost": 2000,
    "needs_power": true,
    "effects": {
     "unlimited_sprint": true,
     "move_speed_mult": 1.1,
-    "climb_max_h": 3.0
+    "climb_max_h": 3.0,
+    "shove_stamina_mult": 0.0,
+    "dive_getup_mult": 0.7
    },
    "color": "#8fc4f0",
    "abbr": "MM",
@@ -195,29 +201,32 @@
     "2": {
      "name": "Running Home",
      "cost": 3000,
-     "desc": "Faster on your feet, and the gun comes up out of a sprint almost at once.",
+     "desc": "Faster on your feet, the gun comes up out of a sprint almost at once, and a dive gets you up quicker still.",
      "effects": {
       "move_speed_mult": 1.13,
-      "sprint_out_mult": 0.35
+      "sprint_out_mult": 0.35,
+      "dive_getup_mult": 0.6
      }
     },
     "3": {
      "name": "Vreni's Step",
      "cost": 6000,
-     "desc": "Sprinting, you sidestep one swipe every 8 s (no damage) and get a 1.5 s burst of speed.",
+     "desc": "Sprinting, you sidestep one swipe every 8 s (no damage) and get a 1.5 s burst of speed. Dive get-up faster again.",
      "effects": {
       "sprint_dodge_cooldown": 8.0,
       "sprint_dodge_boost_mult": 1.15,
-      "sprint_dodge_boost_seconds": 1.5
+      "sprint_dodge_boost_seconds": 1.5,
+      "dive_getup_mult": 0.5
      }
     },
     "4": {
      "name": "Through the Crowd",
      "cost": 12000,
-     "desc": "Permanent. Sprint into zombies and they go down: anything you run into is knocked off its feet (not the big ones).",
+     "desc": "Permanent. Sprint into zombies and they go down: anything you run into is knocked off its feet (not the big ones). A dive gets you up in under half the time.",
      "effects": {
       "sprint_knockdown_radius": 1.4,
-      "sprint_knockdown_cooldown": 2.0
+      "sprint_knockdown_cooldown": 2.0,
+      "dive_getup_mult": 0.4
      }
     }
    }
@@ -310,14 +319,17 @@
   },
   "blastproof_bock": {
    "name": "Blastproof Bock",
-   "desc": "Your own explosives and a long fall can't hurt you, and a slide sends a shockwave through the pack.",
+   "desc": "Your own explosives and a long fall can't hurt you, and a slide or a dive from height sends a shockwave through the pack.",
    "cost": 2000,
    "needs_power": true,
    "effects": {
     "self_explosive_immune": true,
     "fall_damage_immune": true,
     "slide_shockwave_damage": 450,
-    "slide_shockwave_radius": 3.3
+    "slide_shockwave_radius": 3.3,
+    "dive_shockwave_damage": 450,
+    "dive_shockwave_radius": 3.3,
+    "dive_shockwave_min_fall_m": 2.0
    },
    "color": "#e0661a",
    "abbr": "BB",
