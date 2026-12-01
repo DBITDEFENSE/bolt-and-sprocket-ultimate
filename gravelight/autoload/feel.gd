@@ -309,6 +309,65 @@ func sections() -> PackedStringArray:
 	return out
 
 
+# ---- the panel's gate and what a changed value means (UPDATE 25 section 8, T-357) ----
+
+## A dev run: the process started on the dev launcher scene (DevLauncher.used), or the user argument `--dev`, or the
+## environment variable GL_DEV. Not OS.has_feature("editor"): that is true for every player (Play.bat runs the editor
+## binary on a clone).
+func dev_run() -> bool:
+	if DevLauncher.used or OS.get_environment("GL_DEV") != "":
+		return true
+	return OS.get_cmdline_user_args().has("--dev")
+
+
+## May the tuning panel (F1, F2) work now? Offline: a dev run or the `tuning_panel` setting. Online: only in a
+## private lobby whose host switched "cheats" on (the lobby screen shows it to everyone, joining it is the consent);
+## a public lobby never, and a session without a lobby row (LAN / direct) only when it carries cheats and is not public.
+func panel_allowed() -> bool:
+	if Net.is_online():
+		var lob: Dictionary = Net.lobby
+		return bool(lob.get("cheats", false)) and not bool(lob.get("is_public", Net.is_webrtc()))
+	return dev_run() or bool(GLSettings.values.get("tuning_panel", false))
+
+
+func is_shipped(preset: String) -> bool:
+	return _sets.has(preset)
+
+
+## A preset's value at `path`: its own write, else the files' value.
+func preset_value(preset: String, path: String) -> Variant:
+	var set_d: Dictionary = preset_set(preset)
+	if set_d.has(path):
+		return set_d[path]
+	return base_value(path, null)
+
+
+## How many values differ from preset `preset` (by path; the panel's "N changed").
+func differing(preset: String) -> PackedStringArray:
+	var out: PackedStringArray = []
+	var seen: Dictionary = {}
+	var set_d: Dictionary = preset_set(preset)
+	for path: Variant in diff().keys():
+		seen[str(path)] = true
+	for path2: Variant in set_d.keys():
+		seen[str(path2)] = true
+	for p: String in seen.keys():
+		if not _same(value(p, null), preset_value(preset, p)):
+			out.append(p)
+	out.sort()
+	return out
+
+
+## True when what plays is not a shipped preset as shipped: a saved (user) preset, or any value off its preset.
+## Such a match is a practice match (ProfileSave.practice) and shows the TUNING tag.
+func deviates() -> bool:
+	if is_user_preset(_current):
+		return true
+	if _sets.has(_current):
+		return not differing(_current).is_empty()
+	return not diff().is_empty()
+
+
 # ---- internals ----
 
 class _Missing:

@@ -281,6 +281,8 @@ func create(map_id: String, is_public: bool, host_display_name: String = "", max
 			"card": PlayerIdentity.lobby_card(PlayerIdentity.sanitize(PlayerIdentity.build_local()))}]}   # T-301: the browser shows the host's card
 	var st: Dictionary = default_settings()
 	st.merge(clean_settings(settings, str(row["map_id"])), true)
+	if is_public:
+		st["cheats"] = false   # T-357: Cheats (the tuning panel online) only in a private lobby
 	(row["players"] as Array)[0]["tags"] = st["tags"]   # T-303: every table version keeps the host's entry as sent
 	if backend_has_tags():
 		row["tags"] = st["tags"]
@@ -293,7 +295,15 @@ func create(map_id: String, is_public: bool, host_display_name: String = "", max
 ## T-303: the settings a new lobby starts with: no tags, the host's own Classic Rules and Easter Egg Mode, no vote.
 static func default_settings() -> Dictionary:
 	return {"tags": [], "classic": bool(GLSettings.values.get("classic_rules", false)),
-		"egg_mode": EggMode.mode_of(GLSettings.values), "vote_on": false, "start_round": 0}
+		"egg_mode": EggMode.mode_of(GLSettings.values), "vote_on": false, "start_round": 0,
+		"cheats": false, "feel": shipped_feel_name()}
+
+
+## T-357: the host's feel preset as a lobby setting: the host's own `feel_preset` when it is a shipped one (Heavy,
+## Classic), else the shipped default. A saved (user) preset never travels: the other players do not have the file.
+static func shipped_feel_name() -> String:
+	var own: String = str(GLSettings.values.get("feel_preset", ""))
+	return own if GLFeel.is_shipped(own) else GLFeel.default_preset()
 
 
 ## T-303: only the known settings, each of the right kind (tags: known ids; egg_mode: a known mode; start_round:
@@ -308,6 +318,10 @@ static func clean_settings(d: Dictionary, map_id: String) -> Dictionary:
 		out["egg_mode"] = str(d["egg_mode"])
 	if d.has("vote_on"):
 		out["vote_on"] = bool(d["vote_on"])
+	if d.has("cheats"):
+		out["cheats"] = bool(d["cheats"])   # create() clears it for a public lobby
+	if d.has("feel") and GLFeel.is_shipped(str(d["feel"])):
+		out["feel"] = str(d["feel"])
 	if d.has("start_round"):
 		out["start_round"] = int(d["start_round"]) if LobbyRules.start_rounds(map_id).has(int(d["start_round"])) else 0
 	return out
@@ -566,6 +580,22 @@ func set_classic(on: bool) -> void:
 		Net.share_lobby({"classic": on})
 
 
+## Host (T-357): Cheats for everyone in this private lobby: the tuning panel (F1) works in its match, and every player
+## sees "CHEATS" in the lobby line. Refused while the lobby is public.
+func set_cheats(on: bool) -> void:
+	if not is_host or (on and bool(current.get("is_public", true))):
+		return
+	current["cheats"] = on
+	Net.share_lobby({"cheats": on})
+
+
+## Host (T-357): the shipped feel preset every peer plays in this lobby's matches.
+func set_feel(preset: String) -> void:
+	if is_host and GLFeel.is_shipped(preset):
+		current["feel"] = preset
+		Net.share_lobby({"feel": preset})
+
+
 ## Host: Easter Egg Mode for everyone's match ("off" / "sparse" / "none": practice, no progress, as in solo).
 func set_egg_mode(mode: String) -> void:
 	if is_host and EggMode.MODES.has(mode):
@@ -673,7 +703,11 @@ func set_public(on: bool) -> void:
 	if not is_host:
 		return
 	current["is_public"] = on
-	Net.share_lobby({"is_public": on})
+	var d: Dictionary = {"is_public": on}
+	if on and bool(current.get("cheats", false)):
+		current["cheats"] = false   # T-357: a public lobby has no Cheats
+		d["cheats"] = false
+	Net.share_lobby(d)
 	_queue_push()
 
 

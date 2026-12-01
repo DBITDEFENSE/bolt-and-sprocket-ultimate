@@ -442,6 +442,20 @@ func _build_host_settings() -> void:
 	content.add_child(MenuKit.check("Bots fill empty slots", Net.fill_bots, Lobbies.set_fill_bots))
 	content.add_child(MenuKit.check("Public (shown in Find a Game and Quick Match)", bool(Net.lobby.get("is_public", true)), Lobbies.set_public))
 	content.add_child(MenuKit.check("Classic Rules (for everyone in the match)", bool(Net.lobby.get("classic", false)), Lobbies.set_classic))
+	var pub: bool = bool(Net.lobby.get("is_public", true))
+	var cheats_box: CheckButton = MenuKit.check("Cheats (the tuning panel, private lobbies only; no progress)", bool(Net.lobby.get("cheats", false)) and not pub, Lobbies.set_cheats)
+	cheats_box.name = "Cheats"
+	cheats_box.disabled = pub   # T-357: greyed and cleared while the lobby is public
+	cheats_box.tooltip_text = "Everyone in the lobby sees CHEATS, and the tuning panel (F1) works in the match. Matches with Cheats on give no progress."
+	content.add_child(cheats_box)
+	var fnames: PackedStringArray = []
+	var flabels: PackedStringArray = []
+	for fp: String in GLFeel.presets():
+		if GLFeel.is_shipped(fp):
+			fnames.append(fp)
+			flabels.append(GLFeel.preset_label(fp))
+	var fcur: int = maxi(0, fnames.find(str(Net.lobby.get("feel", GLFeel.default_preset()))))
+	content.add_child(MenuKit.row("Feel preset", MenuKit.options(flabels, fcur, func(i: int) -> void: Lobbies.set_feel(fnames[i])), 220))
 	var em: int = maxi(0, EggMode.MODES.find(str(Net.lobby.get("egg_mode", "off"))))
 	content.add_child(MenuKit.row("Easter Egg Mode", MenuKit.options(EggMode.MODE_LABELS, em, func(i: int) -> void: Lobbies.set_egg_mode(EggMode.MODES[i])), 220))
 	content.add_child(MenuKit.check("Map vote (three maps, ties go to your pick)", bool(Net.lobby.get("vote_on", false)), Lobbies.set_map_vote))
@@ -470,6 +484,11 @@ func _settings_line() -> String:
 		parts.append("Tags: " + LobbyRules.tags_text(tags))
 	if bool(Net.lobby.get("classic", false)):
 		parts.append("Classic Rules")
+	if bool(Net.lobby.get("cheats", false)) and not bool(Net.lobby.get("is_public", true)):
+		parts.append("CHEATS (tuning panel on, no progress)")   # T-357: shown to every player
+	var fp2: String = str(Net.lobby.get("feel", ""))
+	if GLFeel.is_shipped(fp2) and fp2 != GLFeel.default_preset():
+		parts.append("Feel: %s" % GLFeel.preset_label(fp2))
 	var em: String = str(Net.lobby.get("egg_mode", "off"))
 	if em != "off" and EggMode.MODES.has(em):
 		parts.append("Easter Egg Mode: %s (practice, no progress)" % EggMode.MODE_LABELS[EggMode.MODES.find(em)])

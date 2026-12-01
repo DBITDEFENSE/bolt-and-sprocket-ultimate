@@ -183,6 +183,7 @@ var _last_us: int = 0
 
 
 func _ready() -> void:
+	print("[soak] feel preset: %s (--feel=<name> picks one)" % GLFeel.current())   # T-357
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--scenario="):
 			scenario = a.substr(11)
