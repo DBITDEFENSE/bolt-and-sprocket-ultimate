@@ -19,7 +19,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	GLConsole.register("gym_reset", GymDummies.console_reset, "Put the Gun Feel Gym's dummy zombies back at their marks")
 	if bool(get_meta("raise_on_ready", true)):
-		reset_all.call_deferred()
+		get_tree().create_timer(float(GymDummies.cfg().get("first_raise_s", 0.8))).timeout.connect(reset_all)   # after the navmesh's first sync
 
 
 static func console_reset(_a: PackedStringArray) -> String:
