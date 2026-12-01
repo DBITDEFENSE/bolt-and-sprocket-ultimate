@@ -10,6 +10,14 @@ extends Node3D
 ## local player are reported to the session for remote muzzle flashes and host-validated hits.
 
 const TickSpring: GDScript = preload("res://gravelight/player/tick_spring.gd")   # springs stepped at 60 Hz at any frame rate
+const Wristwatch: GDScript = preload("res://gravelight/weapons/wristwatch.gd")   # UPDATE 25: the watch on the left wrist
+# UPDATE 25 guards (not tunables): the smallest divisor / length / time the maths below lets through
+const EPS_DIV: float = 0.001
+const EPS_LEN: float = 0.0001
+const MIN_TIME: float = 0.01
+const MIN_SHARE: float = 0.05
+const LAYERS_MAX: int = 32           # Godot's collision layers
+const SECONDS_PER_HOUR: float = 3600.0
 const MASK_SHOT: int = 1 | (1 << 3) | (1 << 8) | DecorHit.LAYER   # world | zombie_hitbox | door | decor (T-053)
 const SHOT_RANGE: float = 220.0
 const RECOIL: Dictionary = {&"pistol": 1.3, &"rifle": 2.4, &"bolt": 3.4, &"smg": 0.55, &"assault": 0.75,
@@ -726,7 +734,7 @@ func _throw_tactical() -> void:
 	g.by_player = player.player_id
 	player.get_parent().add_child(g)
 	var cam: Camera3D = player.camera
-	g.global_position = cam.global_position - cam.global_basis.z * 0.7
+	g.global_position = spawn_point(cam.global_position, cam.global_position - cam.global_basis.z * 0.7)
 	g.linear_velocity = -cam.global_basis.z * float(t["throw_speed"]) + Vector3.UP * 2.5
 	g.add_collision_exception_with(player)
 	if throw_anim:
@@ -774,6 +782,8 @@ func tick(delta: float, intent: Dictionary) -> void:
 	# ADS
 	var want_ads: bool = bool(intent.get("ads", false)) and not sprinting and _melee_t <= 0.0 and not bool(intent.get("mantle", false)) and not action_block
 	_tick_ads(delta, want_ads, w)
+	# UPDATE 25: the wristwatch is up while check_watch is held; aiming, firing, a reload, a swing or a grenade put it down
+	_watch_wanted = bool(intent.get("check_watch", false)) and not bool(intent.get("ads", false)) and not bool(intent.get("fire_held", false)) 		and not _reloading and _melee_t <= 0.0 and not _cooking and not sprinting
 	# Swap
 	if bool(intent.get("swap", false)) and slots.size() > 1 and _melee_t <= 0.0 and not holstered and not action_block:
 		var nxt: int = (current_index + 1) % slots.size()
@@ -1040,7 +1050,7 @@ func _fire_projectile(w: WeaponInstance) -> void:
 			p.cluster = w.property("cluster") as Dictionary
 	player.get_parent().add_child(p)
 	_glassy_layer(w)
-	p.global_position = cam.global_position + dir * 0.7
+	p.global_position = spawn_point(cam.global_position, cam.global_position + dir * _gn((GLData.table("gunfeel") as Dictionary).get("wall", {}), "projectile_ahead"))
 	_report_fire(1, w.id, cam.global_position, cam.global_position + dir * 2.0)
 
 
@@ -1149,7 +1159,7 @@ func _fire_underbarrel(w: WeaponInstance) -> void:
 		"self_damage_near": float(rg.get("self_damage", 50)), "self_near_m": float(rg.get("self_radius", 3.0)), "self_damage_far": 0,
 		"sound": "explosion_large"}
 	player.get_parent().add_child(p)
-	p.global_position = cam.global_position + dir * 0.7
+	p.global_position = spawn_point(cam.global_position, cam.global_position + dir * _gn((GLData.table("gunfeel") as Dictionary).get("wall", {}), "projectile_ahead"))
 	_report_fire(1, w.id, cam.global_position, cam.global_position + dir * 2.0)
 	_vm_kick(1.6)
 	player.add_recoil(3.0)
@@ -1615,7 +1625,7 @@ func _throw(cfg: Dictionary) -> void:
 	g.by_player = player.player_id
 	player.get_parent().add_child(g)
 	var cam: Camera3D = player.camera
-	g.global_position = cam.global_position - cam.global_basis.z * 0.6 + Vector3.DOWN * 0.1
+	g.global_position = spawn_point(cam.global_position, cam.global_position - cam.global_basis.z * 0.6 + Vector3.DOWN * 0.1)
 	g.linear_velocity = -cam.global_basis.z * float(cfg["throw_speed"]) + Vector3.UP * 3.0 + player.velocity * 0.5
 	g.add_collision_exception_with(player)
 	_throw_t = 0.25
@@ -1836,6 +1846,14 @@ func _build_viewmodel() -> void:
 	_flash_light.shadow_enabled = false
 	_flash_light.light_cull_mask = 0xFFFFF & ~VM_LAYER    # lights the world, not the gun in your hands
 	add_child(_flash_light)
+	# UPDATE 25: a soft fill on the hands and the gun only (cull mask = the viewmodel layer), so a dim map does not turn
+	# the arms into a black shape; gunfeel.json poses.vm_fill_* (Classic 0 = off, as before)
+	_vm_fill = DirectionalLight3D.new()
+	_vm_fill.name = "ViewmodelFill"
+	_vm_fill.light_cull_mask = VM_LAYER
+	_vm_fill.shadow_enabled = false
+	_vm_fill.visible = false
+	add_child(_vm_fill)
 	_muzzle_proxy = Node3D.new()
 	_muzzle_proxy.name = "MuzzleProxy"
 	_muzzle_proxy.top_level = true
@@ -1862,6 +1880,10 @@ func _build_viewmodel() -> void:
 		_set_vm_layer(n)
 	for a2: MeshInstance3D in _arm_r + _arm_l:
 		_set_vm_layer(a2)
+	_watch = Wristwatch.new()
+	_watch.build((GLData.table("gunfeel") as Dictionary).get("watch", {}))
+	_forearm_l.add_child(_watch)
+	_set_vm_layer(_watch)
 	_apply_arms()
 	_rebuild_gun()
 	_rebuild_knife()
@@ -1979,7 +2001,7 @@ func _rebuild_gun() -> void:
 ## derived from them: the hip pose, the reload tilt, the ADS pose. _rebuild_gun and refresh_feel (UPDATE 25).
 func _resolve_feel(w: WeaponInstance) -> void:
 	_feel = feel_for(w)
-	_hip = _v3(_feel.get("hip", [0.1, -0.1, -0.24]))
+	_hip = _v3(_feel.get("hip", []))
 	_hip_rot = _v3(_feel.get("hip_rot", [0, 0, 0])) * (PI / 180.0)
 	_reload_tilt = float(_feel.get("reload_tilt", 1.0))
 	_sprint_style = str(_feel.get("sprint", "rifle"))
@@ -2459,14 +2481,15 @@ func _animate(delta: float, sprinting: bool) -> void:
 	if sprinting:
 		_sprint_b = move_toward(_sprint_b, 1.0, delta * _gn(SP, "in_rate"))
 	else:
-		_sprint_b = minf(move_toward(_sprint_b, 0.0, delta * _gn(SP, "out_rate")), _sprint_out_t / maxf(0.05, _sprint_out_total))
+		_sprint_b = minf(move_toward(_sprint_b, 0.0, delta * _gn(SP, "out_rate")), _sprint_out_t / maxf(MIN_SHARE, _sprint_out_total))
 	var sprint_e: float = smoothstep(0.0, 1.0, _sprint_b)
 	# Reloading on the run (T-083: SMGs, pistols, the Paratrooper Sling): the sprint pose gives most of itself up
 	# to the reload (feel "sprint_reload_pose" = the share kept, 0.35) and the bob keeps running, eased by the
 	# reload tilt (last frame's _tilt_s) so the gun never snaps between the two poses.
 	if _reloading and sprint_e > 0.0:
 		sprint_e *= lerpf(1.0, clampf(float(_feel.get("sprint_reload_pose", 0.35)), 0.0, 1.0), _tilt_s)
-	_crouch_b = move_toward(_crouch_b, 1.0 if (player.crouching or player.sliding) else 0.0, delta * _gn(PO, "crouch_rate"))
+	var slide_own: bool = _gn(PO, "slide_own") > 0.0   # Heavy: the slide has its own pose; Classic: the crouch pose
+	_crouch_b = move_toward(_crouch_b, 1.0 if (player.crouching or (player.sliding and not slide_own)) else 0.0, delta * _gn(PO, "crouch_rate"))
 	var crouch_e: float = smoothstep(0.0, 1.0, _crouch_b) * hip_k
 	_cook_b = move_toward(_cook_b, 1.0 if (_cooking or _throw_t > 0.0) else 0.0, delta * _gn(PO, "cook_rate"))
 	# ---- walk bob on the footstep cadence (the gun dips on every footfall) + idle breathing
@@ -2481,6 +2504,22 @@ func _animate(delta: float, sprinting: bool) -> void:
 	var b_rot: Vector3 = _gv(BO, "rot_rad")
 	var b_srot: Vector3 = _gv(BO, "sprint_rot_rad")
 	var bob_rot: Vector3 = Vector3(-dip * b_rot.x, sw * b_rot.y, sw * b_rot.z) * bob_k + Vector3(-dip * b_srot.x, sw * b_srot.y, sw * b_srot.z) * sprint_e * _bob_amt
+	# UPDATE 25 (Heavy): a true figure 8 on the same footstep phase (bob.fig8 blends it in; 0 = the Classic arch).
+	# x = sin(th), y = sin(2 th), th = the step phase + fig8_phase_deg: the low point of each loop lands on a footfall.
+	var f8: float = clampf(_gn(BO, "fig8"), 0.0, 1.0)
+	if f8 > 0.0:
+		var th: float = ph + deg_to_rad(_gn(BO, "fig8_phase_deg"))
+		var xn: float = sin(th)
+		var yn: float = sin(2.0 * th)
+		var r8: Vector3 = _gv(BO, "fig8_rot_rad")
+		var p8: Vector3 = Vector3(xn * _gn(BO, "fig8_x"), yn * _gn(BO, "fig8_y"), 0.0) * bob_k * (1.0 + sprint_e * _gn(BO, "sprint_pos_mult"))
+		var rot8: Vector3 = Vector3(-yn * r8.x, xn * r8.y, xn * r8.z) * bob_k + Vector3(-yn * b_srot.x, xn * b_srot.y, xn * b_srot.z) * sprint_e * _bob_amt
+		bob_pos = bob_pos.lerp(p8, f8)
+		bob_rot = bob_rot.lerp(rot8, f8)
+	# Reduce camera motion (T-352's Player.camera_motion_scale, 0 when on): the gun's bob follows it
+	var cms: float = clampf(float(player.call(&"camera_motion_scale")), 0.0, 1.0) if player.has_method(&"camera_motion_scale") else 1.0
+	bob_pos *= cms
+	bob_rot *= cms
 	_idle_t += delta
 	var idle_k: float = (1.0 - ads_e) * (1.0 - _bob_amt * _gn(BR, "move_cut"))
 	var bp_f: Vector2 = _g2(BR, "pos_freq")
@@ -2490,7 +2529,7 @@ func _animate(delta: float, sprinting: bool) -> void:
 	var breathe_pos: Vector3 = Vector3(sin(_idle_t * bp_f.x) * bp_a.x, sin(_idle_t * bp_f.y) * bp_a.y, 0.0) * idle_k
 	var breathe_rot: Vector3 = Vector3(sin(_idle_t * br_f.x) * br_a.x, sin(_idle_t * br_f.y) * br_a.y, 0.0) * idle_k
 	# ---- look sway: the gun lags behind fast turns on a spring and overshoots a little when you stop
-	var rate: Vector2 = _look_in / maxf(delta, 0.001)
+	var rate: Vector2 = _look_in / maxf(delta, EPS_DIV)
 	_look_in = Vector2.ZERO
 	# ADS sway (T-047) scales with the weapon's "sway" stat (x the perk sway_mult): aimed, the turn lag is a
 	# fraction of the hip's, and the gun traces a slow figure-8 (idle: the breathing layer) / a stride-paced one
@@ -2499,7 +2538,11 @@ func _animate(delta: float, sprinting: bool) -> void:
 	var sway_k: float = lerpf(1.0, _gn(AD, "sway_keep") * ads_sway, ads_e) * float(_feel.get("sway_mult", 1.0))
 	var i8_f: Vector2 = _g2(BR, "ads_idle8_freq")
 	var idle8: Vector2 = Vector2(sin(_idle_t * i8_f.x), sin(_idle_t * i8_f.y) * _gn(BR, "ads_idle8_y_share")) * _gn(BR, "ads_idle8_amp") * (1.0 - _bob_amt * _gn(BR, "ads_idle8_move_cut"))
-	var walk8: Vector2 = Vector2(sin(ph), sin(ph * 2.0) * _gn(BO, "ads_walk8_y_share")) * _gn(BO, "ads_walk8_amp") * _bob_amt
+	var walk8: Vector2 = Vector2(sin(ph), sin(ph * 2.0) * _gn(BO, "ads_walk8_y_share")) * _gn(BO, "ads_walk8_amp") * _bob_amt * cms
+	# aimed breathing: Classic keeps the idle figure 8 on every gun; Heavy stops it (ads_k 0) except for the classes
+	# listed in ads_classes (the snipers)
+	if w != null and not (BR.get("ads_classes", []) as Array).has(String(w.weapon_class())):
+		idle8 *= _gn(BR, "ads_k")
 	var s8_k: float = ads_sway * ads_e * float(_feel.get("ads_sway_mult", 1.0))
 	var target: Vector2 = (rate * _gn(SW, "gain") * sway_k).limit_length(_gn(SW, "cap"))
 	var spr: Array = TickSpring.advance(_sway, _sway_v, target, _gn(SW, "w"), _gn(SW, "z"), _sway_acc, delta)
@@ -2507,9 +2550,11 @@ func _animate(delta: float, sprinting: bool) -> void:
 	_sway_v = spr[1]
 	_sway_acc = spr[2]
 	var sway: Vector2 = spr[3]
+	if _gn(SW, "out_cap") > 0.0:   # Heavy: what is drawn never passes the cap either (Classic caps only the target)
+		sway = sway.limit_length(_gn(SW, "cap") * _gn(SW, "out_cap"))
 	_sway_show = sway
 	# ---- shot kick: spring-damper offsets (position and rotation)
-	var kw: float = float(_feel.get("vm_spring", 20.0))
+	var kw: float = kick_w()
 	var kz: float = float(_feel.get("vm_damp", 0.55))
 	var r1: Array = TickSpring.advance(_vk_p, _vk_pv, Vector3.ZERO, kw, kz, _vk_p_acc, delta)
 	_vk_p = r1[0]
@@ -2539,14 +2584,25 @@ func _animate(delta: float, sprinting: bool) -> void:
 	# ---- base pose: hip <-> ADS; the sprint and crouch / slide poses are layers (composed below)
 	var pos: Vector3 = _hip.lerp(_ads, ads_e)
 	var rot: Vector3 = _hip_rot.lerp(_ads_rot, ads_e)
-	var sprint_p: Vector3 = _v3(_feel.get("sprint_pos", [-0.03, -0.035, 0.02])) * sprint_e
-	var sprint_r: Vector3 = _v3(_feel.get("sprint_rot", [-18, 34, 16])) * (PI / 180.0) * sprint_e
+	var sprint_p: Vector3 = _v3(_feel.get("sprint_pos", [])) * sprint_e
+	var sprint_r: Vector3 = _v3(_feel.get("sprint_rot", [])) * (PI / 180.0) * sprint_e
 	var move_p: Vector3 = _gv(PO, "crouch_pos") * crouch_e
 	var move_r: Vector3 = _gv(PO, "crouch_rot_rad") * crouch_e
+	# UPDATE 25: Heavy's extra sprint lowering (on top of the weapon's own sprint pose; Classic 0)
+	sprint_p += _gv(SP, "extra_pos") * sprint_e
+	sprint_r += _gv(SP, "extra_rot_deg") * (PI / 180.0) * sprint_e
+	# UPDATE 25: the slide, the dive, the get-up and the wall-run poses (hip only; Classic: all zero). Their turns are
+	# composed as a rotation of their own (below), not summed into the Euler angles.
+	var mpo: Array = _move_poses(delta, PO, hip_k)
+	move_p += mpo[0]
+	var pose_rot_deg: Vector3 = mpo[1]
+	# UPDATE 25: strafe tilt: the gun rolls into a strafe on a spring (gunfeel.json tilt; Classic 0 degrees)
+	var st: Array = _strafe_tilt(delta, gf.get("tilt", {}), ads_e)
+	var tilt_roll: float = st[0]
+	var tilt_lag: float = st[1]
 	# ---- swap: the new gun rises from below the frame
 	if _swap_t > 0.0:
-		var k: float = clampf(_swap_t / SWAP_TIME, 0.0, 1.0)
-		k = k * k * (3.0 - 2.0 * k)
+		var k: float = smoothstep(0.0, 1.0, clampf(_swap_t / SWAP_TIME, 0.0, 1.0))
 		pos += _gv(PO, "swap_pos") * k
 		rot += _gv(PO, "swap_rot_rad") * k
 	_reset_parts()
@@ -2607,9 +2663,21 @@ func _animate(delta: float, sprinting: bool) -> void:
 	_vm.position = pos + bob_pos * l_bob + breathe_pos * l_breath + vk_p * l_kick + jl_p * l_jl + Vector3(-sway.x * _gn(SW, "pos_x"), sway.y * _gn(SW, "pos_y"), 0.0) * l_sway
 	_vm.rotation = rot + bob_rot * l_bob + breathe_rot * l_breath + vk_r * l_kick + jl_r * l_jl + Vector3(sway.y * _gn(SW, "rot_pitch"), sway.x * _gn(SW, "rot_yaw"), sway.x * _gn(SW, "rot_roll")) * l_sway
 	_vm.rotation += Vector3(s8.y, s8.x, 0.0)
+	_vm.position.x += tilt_lag * _lk(&"strafe_tilt")
 	if steady:   # check tools (ads_check): the bare pose, no sway / bob / breathing / kick
 		_vm.position = pos
 		_vm.rotation = rot
+	# the new layers' turns, composed as rotations (basis products) about an axis along the view through a pivot
+	# that is the grip at the hip and slides onto the sight line as you aim: a roll about the sight line leaves the
+	# sights on the centre ray, so the aimed picture never moves (T-047)
+	var extra: Basis = Basis.from_euler(pose_rot_deg * (PI / 180.0) * l_move)
+	if not steady:
+		extra = Basis(Vector3.BACK, tilt_roll * _lk(&"strafe_tilt")) * extra
+	if not extra.is_equal_approx(Basis.IDENTITY):
+		var xf: Transform3D = _vm.transform
+		var pivot: Vector3 = Vector3(xf.origin.x * hip_k, xf.origin.y * hip_k, xf.origin.z)
+		_vm.transform = Transform3D(extra, pivot) * Transform3D(Basis.IDENTITY, -pivot) * xf
+	_tick_offhand_requests(delta)
 	# ---- arms
 	if hands_mode != &"":
 		# T-230: on a ladder's rungs or a zip line's bar (set_hands; LadderClimb / ZipLine set hand_l / hand_r each frame):
@@ -2691,6 +2759,8 @@ func _animate(delta: float, sprinting: bool) -> void:
 		_forearm_r.visible = _hand_r.visible
 		for a: MeshInstance3D in _arm_r:
 			a.visible = _hand_r.visible
+	_tick_watch()
+	_tick_vm_fill()
 	# ---- Nachtglas: the upgraded glow breathes
 	if _model != null and _model.has_node("Nachtglow"):
 		# Omni falloff is in absolute units, so in compressed space the same glow is far too strong on the
@@ -2832,15 +2902,47 @@ func _tick_wall_pull(delta: float) -> float:
 	var target: float = 0.0
 	if is_inside_tree():
 		var eye: Vector3 = global_transform * _eye_off
-		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye, eye - global_basis.z.normalized() * reach, 1)
+		# what the gun backs off from: gunfeel.json wall.mask_layers (Classic: the world; Heavy adds teammates, barricades
+		# and doors; never zombies)
+		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye, eye - global_basis.z.normalized() * reach, layers_mask(WL.get("mask_layers", [1])))
 		if player != null:
 			q.exclude = [player.get_rid()]
 		var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
 		if not hit.is_empty():
 			var d: float = eye.distance_to(hit["position"] as Vector3)
-			target = clampf((reach - d) / maxf(0.001, reach - full), 0.0, 1.0)
+			target = clampf((reach - d) / maxf(EPS_DIV, reach - full), 0.0, 1.0)
 	_wall_b = move_toward(_wall_b, target, delta * _gn(WL, "ramp"))
 	return smoothstep(0.0, 1.0, _wall_b)
+
+
+## A collision mask from 1-based layer numbers (as the editor names them: 1 world, 2 players, 6 barricades, 9 doors).
+static func layers_mask(layers: Variant) -> int:
+	var m: int = 0
+	if layers is Array:
+		for l: Variant in (layers as Array):
+			if int(l) >= 1 and int(l) <= LAYERS_MAX:
+				m |= 1 << (int(l) - 1)
+	return m
+
+
+## UPDATE 25 (T-353, no firing through walls): where a thrown or fired object may start. `want` is its spawn point
+## ahead of the eye; when a wall, door or barricade (gunfeel.json wall.spawn_mask_layers) is between the eye and it,
+## the object starts wall.spawn_gap short of that surface, on the eye's side. Hitscan already starts at the eye.
+func spawn_point(eye: Vector3, want: Vector3) -> Vector3:
+	if not is_inside_tree():
+		return want
+	var WL: Dictionary = (GLData.table("gunfeel") as Dictionary).get("wall", {})
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye, want, layers_mask(WL.get("spawn_mask_layers", [1])))
+	if player != null:
+		q.exclude = [player.get_rid()]
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return want
+	var to: Vector3 = (hit["position"] as Vector3) - eye
+	var d: float = to.length()
+	if d < EPS_LEN:
+		return eye
+	return eye + to * (maxf(0.0, d - _gn(WL, "spawn_gap")) / d)
 
 
 ## Everything a shot does to the player's view: camera kick (pitch + random yaw, part of it recovering on a
@@ -2860,6 +2962,27 @@ func _shot_feedback(w: WeaponInstance) -> void:
 		if fx != null:
 			var mx: Transform3D = _muzzle_world()
 			fx.smoke(mx.origin - mx.basis.z * 0.05, -mx.basis.z, float(f.get("smoke_k", 1.0)))
+
+
+## The held weapon's recoil profile (the gun's own kick; the camera's aim pattern is recoil_for / T-352): feel keys
+## vm_back (kick back, m), vm_lift (rise of the gun, share of vm_back), vm_climb (muzzle rise, deg), vm_side (side
+## jitter, share of vm_back), vm_roll (roll / yaw jitter, deg), vm_spring / vm_damp (stiffness 1/s, damping ratio)
+## and vm_recover (recovery time, s: when set it gives the stiffness, settle_k / (vm_damp x vm_recover), so the kick
+## settles within about 5 % in that time). Rows that leave a key out take the class value, then gunfeel.json recoil.
+func recoil_profile() -> Dictionary:
+	var RC: Dictionary = (GLData.table("gunfeel") as Dictionary).get("recoil", {})
+	return {"back": float(_feel.get("vm_back", 0.03)), "lift": float(_feel.get("vm_lift", 0.12)), "climb": float(_feel.get("vm_climb", 4.0)),
+		"side": float(_feel.get("vm_side", _gn(RC, "side"))), "roll": float(_feel.get("vm_roll", 2.0)), "spring": kick_w(),
+		"damp": float(_feel.get("vm_damp", 0.55)), "recover": float(_feel.get("vm_recover", _gn(RC, "recover")))}
+
+
+## The kick spring's stiffness: vm_spring, or from vm_recover when the profile sets a recovery time.
+func kick_w() -> float:
+	var RC: Dictionary = (GLData.table("gunfeel") as Dictionary).get("recoil", {})
+	var t: float = float(_feel.get("vm_recover", _gn(RC, "recover")))
+	if t > 0.0:
+		return clampf(_gn(RC, "settle_k") / (maxf(MIN_SHARE, float(_feel.get("vm_damp", 0.55))) * t), _gn(RC, "w_min"), _gn(RC, "w_max"))
+	return float(_feel.get("vm_spring", 20.0))
 
 
 ## The shot's ADS factor for the camera punch and the aim pattern (feel ads_recoil).
@@ -2884,7 +3007,7 @@ func _vm_kick(strength: float) -> void:
 	var f: Dictionary = _feel
 	var RC: Dictionary = (GLData.table("gunfeel") as Dictionary).get("recoil", {})
 	var ads_k: float = lerpf(1.0, float(f.get("ads_kick", 0.5)), ads_t) * strength
-	var wv: float = float(f.get("vm_spring", 20.0))
+	var wv: float = kick_w()
 	var amp: float = wv * _gn(RC, "amp") * ads_k   # velocity impulse: peak displacement ~= vm_back at vm_damp 0.5
 	var back: float = float(f.get("vm_back", 0.03))
 	var climb: float = deg_to_rad(float(f.get("vm_climb", 4.0)))
@@ -2986,6 +3109,61 @@ func _feel_rig(delta: float) -> void:
 	_rig.rotation = _gv(PO, "mantle_rot_rad") * mk * hip_k
 
 
+var _slide_b: float = 0.0
+var _dive_b: float = 0.0
+var _wr_b: float = 0.0
+var _prone_b: float = 0.0
+var _strafe: float = 0.0                    # strafe tilt spring: roll (radians) and its velocity, on the 60 Hz grid
+var _strafe_v: float = 0.0
+var _strafe_acc: float = 0.0
+var _strafe_show: float = 0.0
+
+
+## UPDATE 25: the movement poses of the slide, the dolphin dive, its get-up, prone and the wall run (gunfeel.json poses;
+## the Player's sliding, diving, getup_k(), wallrun_side(): T-351 fills the last three). Returns [position offset
+## (rig metres), rotation (degrees, composed as a rotation of its own)], both already times hip_k. Ramps are linear
+## in time (the same at any frame rate) and eased with smoothstep.
+func _move_poses(delta: float, PO: Dictionary, hip_k: float) -> Array:
+	var diving: bool = bool(player.get("diving")) if "diving" in player else false
+	var getup: float = clampf(float(player.call(&"getup_k")), 0.0, 1.0) if player.has_method(&"getup_k") else 0.0
+	var side: float = clampf(float(player.call(&"wallrun_side")), -1.0, 1.0) if player.has_method(&"wallrun_side") else 0.0
+	_slide_b = move_toward(_slide_b, 1.0 if player.sliding else 0.0, delta * _gn(PO, "slide_rate"))
+	_dive_b = move_toward(_dive_b, 1.0 if diving else 0.0, delta * _gn(PO, "dive_rate"))
+	_wr_b = move_toward(_wr_b, side, delta * _gn(PO, "wallrun_rate"))
+	_prone_b = move_toward(_prone_b, 1.0 if player.prone else 0.0, delta * _gn(PO, "prone_rate"))
+	var prone_e: float = smoothstep(0.0, 1.0, _prone_b) * hip_k
+	var slide_e: float = smoothstep(0.0, 1.0, _slide_b) * hip_k
+	var dive_e: float = smoothstep(0.0, 1.0, _dive_b) * hip_k
+	var getup_e: float = smoothstep(0.0, 1.0, getup) * hip_k
+	var wr_a: float = smoothstep(0.0, 1.0, absf(_wr_b)) * hip_k
+	var wr_s: float = signf(_wr_b) * wr_a
+	var wp: Vector3 = _gv(PO, "wallrun_pos")
+	var wr: Vector3 = _gv(PO, "wallrun_rot_deg")
+	var p: Vector3 = _gv(PO, "slide_pos") * slide_e + _gv(PO, "dive_pos") * dive_e + _gv(PO, "getup_pos") * getup_e + _gv(PO, "prone_pos") * prone_e 		+ Vector3(wp.x * wr_s, wp.y * wr_a, wp.z * wr_a)
+	var r: Vector3 = _gv(PO, "slide_rot_deg") * slide_e + _gv(PO, "dive_rot_deg") * dive_e + _gv(PO, "getup_rot_deg") * getup_e + _gv(PO, "prone_rot_deg") * prone_e 		+ Vector3(wr.x * wr_a, wr.y * wr_s, wr.z * wr_s)
+	return [p, r]
+
+
+## UPDATE 25: the strafe tilt. The player's sideways speed in view space (share of the walk speed, capped) sets a
+## roll target (tilt.deg at full walk strafe; positive leans the gun into the strafe) on a spring stepped on the 60 Hz
+## grid; aimed, ads_keep of it stays (a roll about the sight line: the sights stay on the centre). Also a small
+## sideways lag (lag_m) opposite the strafe. Returns [roll radians, lag metres].
+func _strafe_tilt(delta: float, TL: Dictionary, ads_e: float) -> Array:
+	var walk: float = maxf(EPS_DIV, float(GLData.table("player").get("walk_speed", 4.5)))
+	var lat: float = (global_basis.inverse() * player.velocity).x / walk if is_inside_tree() else (player.velocity.x / walk)
+	var cap: float = _gn(TL, "speed_cap")
+	lat = clampf(lat, -cap, cap)
+	var target: float = -lat * deg_to_rad(_gn(TL, "deg"))
+	var r: Array = TickSpring.advance(_strafe, _strafe_v, target, maxf(MIN_TIME, _gn(TL, "w")), _gn(TL, "z"), _strafe_acc, delta)
+	_strafe = r[0]
+	_strafe_v = r[1]
+	_strafe_acc = r[2]
+	_strafe_show = r[3]
+	var k: float = lerpf(1.0, _gn(TL, "ads_keep"), ads_e)
+	var lag: float = _strafe_show / maxf(EPS_LEN, deg_to_rad(_gn(TL, "deg"))) * _gn(TL, "lag_m") if _gn(TL, "deg") > 0.0 else 0.0
+	return [_strafe_show * k, lag * (1.0 - ads_e)]
+
+
 ## Skyhook Sekt II (T-105): the gun comes up at once after a landing.
 func instant_sprint_out() -> void:
 	_sprint_out_t = 0.0
@@ -2994,7 +3172,7 @@ func instant_sprint_out() -> void:
 ## The jump / landing spring's stiffness: gunfeel.json jump_land.w, or (0, Classic) the held weapon's kick stiffness.
 func _jl_w() -> float:
 	var jw: float = _gn((GLData.table("gunfeel") as Dictionary).get("jump_land", {}), "w")
-	return jw if jw > 0.0 else float(_feel.get("vm_spring", 20.0))
+	return jw if jw > 0.0 else kick_w()
 
 
 ## Jump take-off: an impulse on the jump / landing spring (gunfeel.json jump_land.jump_*, x movement.json
@@ -3012,7 +3190,7 @@ func on_jump() -> void:
 func on_landed(fall_speed: float) -> void:
 	var JL: Dictionary = (GLData.table("gunfeel") as Dictionary).get("jump_land", {})
 	var lo: float = _gn(JL, "land_min_speed")
-	var k: float = clampf((fall_speed - lo) / maxf(0.001, _gn(JL, "land_full_speed") - lo), 0.0, 1.0)
+	var k: float = clampf((fall_speed - lo) / maxf(EPS_DIV, _gn(JL, "land_full_speed") - lo), 0.0, 1.0)
 	if k <= 0.0:
 		return
 	var m: float = k * _jl_w() * _gn(JL, "impulse_mult")
@@ -3368,9 +3546,20 @@ func _offhand_top_priority() -> int:
 	return -1 if top.is_empty() else int(top["priority"])
 
 
-var _offhand: Dictionary = {}               # source -> {source, target, pose, priority} (set_offhand)
+var _offhand: Dictionary = {}               # source -> {source, target, pose, priority[, blend_in, blend_out]} (set_offhand)
 var _oh_b: float = 0.0                      # 0 = the hand on the gun, 1 = on the request's target (eased)
 var _oh_last: Transform3D = Transform3D.IDENTITY   # the last request's hand, rig space (the hand eases back from it)
+var _oh_out: float = 0.0                    # the last request's return time (s)
+var _oh_pose: String = ""                   # the pose whose hand shape the left hand wears ("" = the gun's grip)
+var _watch_wanted: bool = false             # the check_watch key, held (tick), and nothing cancels it
+## The off-hand's reach into the world (presentation over the interact system: Player.interact_target and
+## interact_progress, read on the local player's machine; the hold's timing and prompt are the Player's).
+var _ia_node: Interactable = null
+var _ia_kind: String = ""
+var _ia_phase: int = 0                      # 0 none, 1 reaching / holding, 2 the act after the use (push, take, pull), then back
+var _ia_t: float = 0.0
+## Read by tests and the smoke: the off-hand's current source (&"" = on the gun) and the interaction kind.
+var offhand_source: StringName = &""
 
 
 ## The left hand's transform (rig space) once the off-hand's owner has had its say: `gun_lh` is where the hand is
@@ -3378,28 +3567,282 @@ var _oh_last: Transform3D = Transform3D.IDENTITY   # the last request's hand, ri
 func _offhand_pose(delta: float, gun_lh: Transform3D, allowed: bool) -> Transform3D:
 	var OH: Dictionary = (GLData.table("gunfeel") as Dictionary).get("offhand", {})
 	var top: Dictionary = offhand_top() if (allowed and _lk(&"offhand") > 0.0) else {}
+	var t_in: float = maxf(MIN_TIME, _gn(OH, "blend_in"))
 	if not top.is_empty():
 		_oh_last = _offhand_target_xf(top, OH)
-	var t_in: float = maxf(0.01, _gn(OH, "blend_in"))
-	var t_out: float = maxf(0.01, _gn(OH, "blend_out"))
+		t_in = maxf(MIN_TIME, float(top.get("blend_in", t_in)))
+		_oh_out = maxf(MIN_TIME, float(top.get("blend_out", _gn(OH, "blend_out"))))
+		offhand_source = top["source"]
+	else:
+		offhand_source = &""
+	var t_out: float = maxf(MIN_TIME, _oh_out if _oh_out > 0.0 else _gn(OH, "blend_out"))
 	_oh_b = move_toward(_oh_b, 1.0 if not top.is_empty() else 0.0, delta / (t_in if not top.is_empty() else t_out))
+	# the hand's shape: the request's pose while the hand is more than half way off the gun, the grip's otherwise
+	var want_pose: String = String(top["pose"]) if (not top.is_empty() and _oh_b > 0.5) else (_oh_pose if _oh_b > 0.5 else "")
+	_set_lh_shape(want_pose, OH)
 	if _oh_b <= 0.0:
 		return gun_lh
 	return gun_lh.interpolate_with(_oh_last, smoothstep(0.0, 1.0, _oh_b))
 
 
-## A request's hand in rig space: a Transform3D is rig space already; a world point is reached with vm_target (the
-## same ray from the eye, at viewmodel depth) in the pose's hand orientation; null = the pose's free-arm place.
+## The left hand wears the pose's hand shape (gunfeel.json offhand.poses.<pose>.shape "open" / "fist" and radius),
+## or the grip's again ("").
+func _set_lh_shape(pose: String, OH: Dictionary) -> void:
+	if pose == _oh_pose or _hand_l == null:
+		return
+	_oh_pose = pose
+	var mi: MeshInstance3D = _hand_l.get_node_or_null("Mesh") as MeshInstance3D
+	if mi == null:
+		return
+	if pose == "":
+		mi.mesh = _hand_mesh(true, _lh_radius, "open" if _lh_axis == "z" else "fist")
+		return
+	var pd: Dictionary = (OH.get("poses", {}) as Dictionary).get(pose, {})
+	mi.mesh = _hand_mesh(true, float(pd.get("radius", _lh_radius)), str(pd.get("shape", "open")))
+
+
+## A request's hand in rig space: a Transform3D is rig space already; a world point is reached along the ray from
+## the eye (reach_point: on screen the hand covers the point, at arm's length at most) in the pose's orientation;
+## null = the pose's rest place.
 func _offhand_target_xf(req: Dictionary, OH: Dictionary) -> Transform3D:
 	var poses: Dictionary = OH.get("poses", {})
 	var pd: Dictionary = poses.get(String(req["pose"]), poses.get("reach", {}))
-	var b: Basis = Basis.from_euler(_gv(pd, "rot_deg") * (PI / 180.0))
+	var b: Basis = pose_basis(pd)
 	var t: Variant = req["target"]
 	if t is Transform3D:
 		return t
 	if t is Vector3 and _rig != null:
-		return Transform3D(b, vm_target(t as Vector3))
+		return Transform3D(b, reach_point(t as Vector3))
 	return Transform3D(b, _gv(pd, "rest_pos"))
+
+
+## A pose's hand orientation in rig space: `back` (where the back of the hand faces) with `wrist` (where the forearm
+## leaves the hand) or `fingers` (the fist's grip axis) when the pose gives them, else the Euler angles `rot_deg`.
+static func pose_basis(pd: Dictionary) -> Basis:
+	if pd.has("back") and pd.has("wrist"):
+		# `wrist`: where the forearm leaves the hand (the hand's +Z runs to the wrist, WeaponModels.hand_wrist)
+		var bx: Vector3 = -_v3(pd["back"]).normalized()
+		var bz: Vector3 = _v3(pd["wrist"])
+		bz = (bz - bx * bz.dot(bx)).normalized()
+		return Basis(bx, bz.cross(bx), bz)
+	if pd.has("back") and pd.has("fingers"):
+		var x: Vector3 = -_v3(pd["back"]).normalized()        # the left hand's back is its -X (WeaponModels.hand_mesh)
+		var y: Vector3 = _v3(pd["fingers"])
+		y = (y - x * y.dot(x)).normalized()
+		return Basis(x, y, x.cross(y))
+	return Basis.from_euler(_gv(pd, "rot_deg") * (PI / 180.0))
+
+
+var _watch: Node3D = null
+var _vm_fill: DirectionalLight3D = null
+
+
+## The viewmodel fill light from gunfeel.json poses (live: a preset or a slider changes it at once).
+func _tick_vm_fill() -> void:
+	if _vm_fill == null:
+		return
+	var PO: Dictionary = (GLData.table("gunfeel") as Dictionary).get("poses", {})
+	var e: float = _gn(PO, "vm_fill_energy")
+	_vm_fill.visible = e > 0.0
+	if e <= 0.0:
+		return
+	_vm_fill.light_energy = e
+	var c: Vector3 = _gv(PO, "vm_fill_color")
+	_vm_fill.light_color = Color(c.x, c.y, c.z)
+	_vm_fill.rotation = _gv(PO, "vm_fill_rot_deg") * (PI / 180.0)
+
+
+## UPDATE 25: the wristwatch rides the left forearm; its roll about the forearm follows the back of the hand (the
+## forearm's own roll comes from the IK, not the hand), so the case sits on the back of the wrist and faces the eye
+## when the hand is turned up to look at it. It shows the map's clock where the map has a day cycle, else the match
+## clock, and the round in the window at six.
+func _tick_watch() -> void:
+	if _watch == null or _forearm_l == null:
+		return
+	var WC: Dictionary = (GLData.table("gunfeel") as Dictionary).get("watch", {})
+	_watch.visible = _forearm_l.visible and bool(WC.get("on", true))
+	if not _watch.visible:
+		return
+	var back: Vector3 = _hand_l.transform.basis.orthonormalized() * Vector3.LEFT
+	var loc: Vector3 = _forearm_l.transform.basis.orthonormalized().inverse() * back
+	var ang: float = atan2(loc.x, loc.z) if Vector2(loc.x, loc.z).length_squared() > EPS_LEN * EPS_LEN else 0.0
+	_watch.transform = Transform3D(Basis(Vector3.UP, ang), Vector3(0.0, _gn(WC, "y"), 0.0))
+	_watch.call(&"set_round", RoundManager.current_round)
+	_watch.call(&"set_time", watch_hours())
+
+
+## What the watch shows (hours, fractional): the map's DayCycle hour, else the match clock from watch.match_base_hour.
+func watch_hours() -> float:
+	if is_inside_tree():
+		for nd: Node in get_tree().get_nodes_in_group(&"day_cycle"):
+			if is_instance_valid(nd) and "hour" in nd:
+				return float(nd.get("hour"))
+	var WC: Dictionary = (GLData.table("gunfeel") as Dictionary).get("watch", {})
+	return _gn(WC, "match_base_hour") + GameState.elapsed_seconds() / SECONDS_PER_HOUR
+
+
+## Where the left hand goes (rig space) to touch `world_pos` on screen: vm_target's point on the same ray from the eye,
+## no deeper than offhand.reach_depth and no further from the left shoulder than offhand.reach_max (the arm's length:
+## past it the sleeves would stretch).
+func reach_point(world_pos: Vector3) -> Vector3:
+	var OH: Dictionary = (GLData.table("gunfeel") as Dictionary).get("offhand", {})
+	var p: Vector3 = vm_target(world_pos)
+	var depth: float = -p.z
+	var max_d: float = _gn(OH, "reach_depth")
+	if depth > max_d and depth > EPS_LEN:
+		p *= max_d / depth
+	var reach: float = _gn(OH, "reach_max")
+	if (p - SHOULDER_L).length() > reach:
+		# the point on the eye's ray (t x dir) at `reach` from the shoulder, the nearer root
+		var d: Vector3 = p.normalized()
+		var bq: float = -2.0 * d.dot(SHOULDER_L)
+		var cq: float = SHOULDER_L.length_squared() - reach * reach
+		var disc: float = bq * bq - 4.0 * cq   # literal-ok: the quadratic formula
+		if disc >= 0.0:
+			var t1: float = (-bq + sqrt(disc)) * 0.5
+			if t1 > 0.0:
+				p = d * minf(t1, p.length())
+	return p
+
+
+## UPDATE 25: the left hand's world reaches (gunfeel.json offhand.kinds / actions). The local player only (the
+## viewmodel is theirs); bots and puppets have no first-person hand. Reads Player.interact_target / interact_progress
+## each frame: a hold that starts on a known kind sends the hand to the thing (reach), it stays while the hold lasts
+## (a revive), a completed use plays the kind's act (push the door, take the bottle, pull the lever) and the hand
+## returns; a hold let go early returns at once. Nothing here touches the hold, its timing or its prompt.
+func _tick_interact_reach(delta: float) -> void:
+	if player == null or mirror or player.is_bot or not player.is_local:
+		_ia_end()
+		return
+	var OH: Dictionary = (GLData.table("gunfeel") as Dictionary).get("offhand", {})
+	var tgt: Interactable = player.interact_target
+	var prog: float = player.interact_progress
+	if _ia_phase == 0:
+		if tgt != null and is_instance_valid(tgt) and prog > 0.0:
+			var kind: String = interact_kind(tgt)
+			if kind != "":
+				_ia_node = tgt
+				_ia_kind = kind
+				_ia_phase = 2 if prog >= 1.0 else 1
+				_ia_t = 0.0
+	elif _ia_phase == 1:
+		_ia_t += delta
+		if tgt == _ia_node and prog >= 1.0:
+			_ia_phase = 2
+			_ia_t = 0.0
+		elif prog <= 0.0 or tgt != _ia_node:
+			_ia_end()   # let go early: the hand goes back to the gun
+			return
+	else:
+		_ia_t += delta
+		if _ia_t >= _gn(_ia_action(OH), "act_s"):
+			_ia_end()
+			return
+	if _ia_phase == 0 or _ia_node == null or not is_instance_valid(_ia_node):
+		_ia_end()
+		return
+	var act: Dictionary = _ia_action(OH)
+	var pose: StringName = StringName(str(act.get("pose", "reach")))
+	var pd: Dictionary = (OH.get("poses", {}) as Dictionary).get(String(pose), {})
+	var xf: Transform3D = Transform3D(pose_basis(pd), reach_point(interact_point(_ia_node)))
+	if _ia_phase == 2:
+		# the act: out along act_offset and back over act_s (a bump), then the request ends and the hand returns
+		var k: float = sin(clampf(_ia_t / maxf(MIN_TIME, _gn(act, "act_s")), 0.0, 1.0) * PI)
+		xf.origin += _gv(act, "act_offset") * k
+	_offhand[&"interact"] = {"source": &"interact", "target": xf, "pose": pose, "priority": int(_gn(OH, "interact_priority")),
+		"blend_in": _gn(act, "reach_s"), "blend_out": _gn(act, "return_s"), "kind": _ia_kind}
+
+
+func _ia_action(OH: Dictionary) -> Dictionary:
+	return (OH.get("actions", {}) as Dictionary).get(_ia_kind, {})
+
+
+func _ia_end() -> void:
+	_ia_phase = 0
+	_ia_node = null
+	_ia_kind = ""
+	_offhand.erase(&"interact")
+
+
+## The off-hand action an interactable calls for (gunfeel.json offhand.kinds: its script's class name, or a base
+## class's: BuyDoor covers the gate and breach doors), "" = the hand stays on the gun.
+static func interact_kind(node: Node) -> String:
+	if node == null:
+		return ""
+	if node.has_meta(&"offhand_kind"):   # a map's own interactable can name its hand action
+		return str(node.get_meta(&"offhand_kind"))
+	var kinds: Dictionary = ((GLData.table("gunfeel") as Dictionary).get("offhand", {}) as Dictionary).get("kinds", {})
+	var sc: Script = node.get_script() as Script
+	while sc != null:
+		var n: String = String(sc.get_global_name())
+		if n != "" and kinds.has(n):
+			return str(kinds[n])
+		sc = sc.get_base_script()
+	return ""
+
+
+## The world point the hand reaches for: the interactable's own `hand_point(player)` when it has one, else the centre
+## of its use box (interact_offset).
+func interact_point(node: Interactable) -> Vector3:
+	if node.has_method(&"hand_point"):
+		return node.call(&"hand_point", player)
+	return node.global_transform * node.interact_offset
+
+
+var _shoving: bool = false
+
+
+## UPDATE 25: T-355's shove / kick (the Player's action block &"shove", its 0.35 s busy state): the left hand
+## shoves forward (offhand.shove_*, on the shove's own priority) and the gun takes a jolt on its spring
+## (poses.shove_jolt; Classic none). Presentation only: the shove's timing and effect are CloseQuarters'.
+func _tick_shove_pose(OH: Dictionary) -> void:
+	var on: bool = player != null and "action_blocks" in player and (player.get("action_blocks") as Dictionary).has(&"shove")
+	if on and not _shoving:
+		var PO: Dictionary = (GLData.table("gunfeel") as Dictionary).get("poses", {})
+		var m: float = _jl_w() * _gn((GLData.table("gunfeel") as Dictionary).get("jump_land", {}), "impulse_mult")
+		_jl_pv += _gv(PO, "shove_jolt_pos") * m
+		_jl_rv += _gv(PO, "shove_jolt_rot_rad") * m
+	_shoving = on
+	if on and hands_mode == &"":
+		var pd: Dictionary = (OH.get("poses", {}) as Dictionary).get("push", {})
+		_offhand[&"shove"] = {"source": &"shove", "target": Transform3D(pose_basis(pd), _gv(OH, "shove_pos")), "pose": &"push",
+			"priority": int(_gn(OH, "shove_priority")), "blend_in": _gn(OH, "shove_in"), "blend_out": _gn(OH, "shove_out")}
+	else:
+		_offhand.erase(&"shove")
+
+
+## Is the held gun fired one-handed (a row's feel `one_handed`, Heavy's M1911; a shoulder stock makes it two-handed
+## again), or is the left hand busy for someone else (the body shield) while a pistol is out?
+func one_handed() -> bool:
+	var w: WeaponInstance = current()
+	if w == null:
+		return false
+	if offhand_top_priority_over_interact():
+		return w.weapon_class() == &"pistol"
+	return bool(_feel.get("one_handed", false)) and str(w.kit.get("grip", "")) != "stock"
+
+
+func offhand_top_priority_over_interact() -> bool:
+	var OH: Dictionary = (GLData.table("gunfeel") as Dictionary).get("offhand", {})
+	return _offhand_top_priority() >= int(_gn(OH, "over_melee_priority"))
+
+
+## UPDATE 25: the requests the holder makes of its own off-hand each frame: a reach into the world, the watch held
+## up (check_watch; fire, aim, a reload or a swing put it down), a one-handed pistol's free arm (a row's feel
+## `one_handed`: Heavy sets it on the M1911).
+func _tick_offhand_requests(delta: float) -> void:
+	var OH: Dictionary = (GLData.table("gunfeel") as Dictionary).get("offhand", {})
+	_tick_interact_reach(delta)
+	_tick_shove_pose(OH)
+	if _watch_wanted and hands_mode == &"":
+		_offhand[&"watch"] = {"source": &"watch", "target": null, "pose": &"watch", "priority": int(_gn(OH, "watch_priority")),
+			"blend_in": _gn(OH, "watch_in"), "blend_out": _gn(OH, "watch_out")}
+	else:
+		_offhand.erase(&"watch")
+	if _model != null and one_handed():
+		_offhand[&"one_handed"] = {"source": &"one_handed", "target": null, "pose": &"free", "priority": int(_gn(OH, "one_handed_priority"))}
+	else:
+		_offhand.erase(&"one_handed")
 
 
 ## Re-resolves what is cached from the weapon's data at _rebuild_gun (the merged feel, the hip pose, the ADS pose,
@@ -3454,3 +3897,22 @@ func _ads_time(w: WeaponInstance) -> float:
 ## and the player bot's view (bot_view_tick) share it.
 func _tick_ads(delta: float, want_ads: bool, w: WeaponInstance) -> void:
 	ads_t = move_toward(ads_t, 1.0 if want_ads else 0.0, delta / _ads_time(w))
+
+
+## UPDATE 25 (T-357's tuning panel): the gun's live state, one short value per key (the panel prints `key value`).
+func feel_readout() -> Dictionary:
+	var top: Dictionary = offhand_top()
+	return {
+		"ads_t": snappedf(ads_t, 0.01),   # literal-ok: display rounding
+		"sway_mm": snappedf(_sway_show.length() * _gn((GLData.table("gunfeel") as Dictionary).get("sway", {}), "pos_x") * 1000.0, 0.1),   # literal-ok: display rounding
+		"tilt_deg": snappedf(rad_to_deg(_strafe_show), 0.1),   # literal-ok: display rounding
+		"bob": snappedf(_bob_amt, 0.01),   # literal-ok: display rounding
+		"sprint": snappedf(_sprint_b, 0.01),   # literal-ok: display rounding
+		"kick_mm": snappedf((_vk_p_show - _jl_p).length() * 1000.0, 0.1),   # literal-ok: display rounding
+		"jump_land_mm": snappedf(_jl_p.length() * 1000.0, 0.1),   # literal-ok: display rounding
+		"kick_w": snappedf(kick_w(), 0.1),   # literal-ok: display rounding
+		"inertia_mm": snappedf(_inertia.length() * 1000.0, 0.1),   # literal-ok: display rounding
+		"wall": snappedf(_wall_b, 0.01),   # literal-ok: display rounding
+		"offhand": "grip" if top.is_empty() else String(top["source"]),
+		"one_handed": one_handed(),
+	}
