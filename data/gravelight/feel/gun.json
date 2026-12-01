@@ -718,13 +718,13 @@
     "gunfeel.offhand.reach_depth": {
       "label": "Off-hand: reach depth (m)",
       "min": 0.2,
-      "max": 0.8,
+      "max": 1.0,
       "step": 0.01
     },
     "gunfeel.offhand.reach_max": {
       "label": "Off-hand: arm length (m)",
       "min": 0.3,
-      "max": 0.68,
+      "max": 1.0,
       "step": 0.01
     },
     "gunfeel.offhand.watch_in": {

@@ -344,8 +344,8 @@
     "one_handed_priority": 5,
     "watch_in": 0.22,
     "watch_out": 0.2,
-    "reach_depth": 0.5,
-    "reach_max": 0.62,
+    "reach_depth": 0.62,
+    "reach_max": 0.85,
     "poses": {
       "reach": {
         "rot_deg": [
@@ -410,9 +410,9 @@
           -90.0
         ],
         "rest_pos": [
-          -0.16,
-          -0.22,
-          -0.38
+          -0.14,
+          -0.13,
+          -0.36
         ],
         "shape": "open",
         "radius": 0.03
@@ -433,19 +433,19 @@
       },
       "watch": {
         "back": [
-          0.1,
-          0.45,
+          0.0,
+          0.55,
           1.0
         ],
-        "fingers": [
-          1.0,
-          0.1,
-          -0.3
+        "wrist": [
+          -1.0,
+          -0.35,
+          0.25
         ],
         "rest_pos": [
-          -0.06,
-          -0.16,
-          -0.3
+          0.05,
+          -0.05,
+          -0.36
         ],
         "shape": "fist",
         "radius": 0.024

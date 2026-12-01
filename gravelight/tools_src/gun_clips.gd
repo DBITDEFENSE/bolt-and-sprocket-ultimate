@@ -17,25 +17,25 @@ class StandIn extends Interactable:
 
 const FEEL_SET: Array[String] = ["TURN SWAY", "STRAFE TILT", "MAG THOMPSON", "MAG GARAND", "MAG KAR98K", "MAG MG42"]
 const SEGMENTS: Array = [
-	# name, weapon, seconds
-	["TURN SWAY", &"thompson", 3.0],
-	["STRAFE TILT", &"thompson", 3.2],
-	["BOB WALK > SPRINT", &"thompson", 4.0],
-	["SPRINT > ADS", &"m1_garand", 3.0],
-	["MAG THOMPSON", &"thompson", 3.2],
-	["MAG GARAND", &"m1_garand", 3.0],
-	["MAG KAR98K", &"kar98k", 4.2],
-	["MAG MG42", &"mg42", 2.8],
-	["M1911", &"m1911", 3.0],
-	["REACH buy", &"kar98k", 1.6],
-	["REACH door", &"kar98k", 1.6],
-	["REACH perk", &"kar98k", 1.6],
-	["REACH lever", &"kar98k", 1.6],
-	["REACH crucible", &"kar98k", 1.6],
-	["REACH revive", &"kar98k", 3.6],
-	["REACH part", &"kar98k", 1.6],
-	["WATCH", &"thompson", 2.6],
-	["AT A WALL", &"thompson", 3.0],
+	# name, weapon, seconds, still times (s into the segment: --stills=<dir> saves a PNG at each)
+	["TURN SWAY", &"thompson", 3.0, [0.75, 2.05]],
+	["STRAFE TILT", &"thompson", 3.2, [1.2, 2.6]],
+	["BOB WALK > SPRINT", &"thompson", 4.0, [1.5, 3.3]],
+	["SPRINT > ADS", &"m1_garand", 3.0, [1.2, 2.4]],
+	["MAG THOMPSON", &"thompson", 3.2, [1.5]],
+	["MAG GARAND", &"m1_garand", 3.0, [0.45, 2.65]],
+	["MAG KAR98K", &"kar98k", 4.2, [0.45, 0.9]],
+	["MAG MG42", &"mg42", 2.8, [1.5]],
+	["M1911", &"m1911", 3.0, [0.9, 2.4]],
+	["REACH buy", &"kar98k", 1.6, [0.6, 1.0]],
+	["REACH door", &"kar98k", 1.6, [0.6, 1.0]],
+	["REACH perk", &"kar98k", 1.6, [0.6, 1.05]],
+	["REACH lever", &"kar98k", 1.6, [0.6, 1.0]],
+	["REACH crucible", &"kar98k", 1.6, [0.6, 1.0]],
+	["REACH revive", &"kar98k", 3.6, [1.5, 3.0]],
+	["REACH part", &"kar98k", 1.6, [0.6, 1.05]],
+	["WATCH", &"thompson", 2.6, [1.0, 1.8]],
+	["AT A WALL", &"thompson", 3.0, [1.1, 2.4]],
 ]
 const ACTIONS: Array[StringName] = [&"move_forward", &"move_back", &"move_left", &"move_right", &"sprint", &"fire",
 	&"ads", &"crouch", &"jump", &"interact", &"check_watch", &"look_left", &"look_right"]
@@ -53,6 +53,8 @@ var _shots: int = 0
 var _caption: Label
 var _held: Dictionary = {}
 var _prop: Node3D = null
+var _stills: String = ""
+var _taken: Dictionary = {}
 
 
 func _ready() -> void:
@@ -61,9 +63,12 @@ func _ready() -> void:
 			_tag = a.substr(6)
 		elif a.begins_with("--set="):
 			_set = a.substr(6)
+		elif a.begins_with("--stills="):
+			_stills = a.substr(9)
+			DirAccess.make_dir_recursive_absolute(_stills)
 	for s: Array in SEGMENTS:
 		var nm: String = str(s[0])
-		if _set == "all" or (_set == "feel" and FEEL_SET.has(nm)) or (_set == "reach" and (nm.begins_with("REACH") or nm == "WATCH" or nm == "M1911" or nm == "AT A WALL")):
+		if _set == nm or _set == "all" or (_set == "feel" and FEEL_SET.has(nm)) or (_set == "reach" and (nm.begins_with("REACH") or nm == "WATCH" or nm == "M1911" or nm == "AT A WALL")):
 			_segs.append(s)
 	GLSettings.values["bots"] = 0
 	GLSettings.values["fov"] = 80.0
@@ -111,6 +116,13 @@ func _physics_process(delta: float) -> void:
 		_begin(_seg)
 	_t += delta
 	_drive(str(_segs[_seg][0]), _t)
+	if _stills != "" and DisplayServer.get_name() != "headless":
+		for st: Variant in (_segs[_seg][3] as Array):
+			var key: String = "%d_%.2f" % [_seg, float(st)]
+			if _t >= float(st) and not _taken.has(key):
+				_taken[key] = true
+				var img: Image = get_viewport().get_texture().get_image()
+				img.save_png(_stills.path_join("%s_%02d_%s_%.1f.png" % [GLFeel.current(), _seg, str(_segs[_seg][0]).replace(" ", "_").replace(">", "to"), float(st)]))
 	_caption.text = "%s  %s   %s   %d fps" % [_tag, GLFeel.preset_label(GLFeel.current()), _segs[_seg][0], Engine.physics_ticks_per_second if Engine.get_frames_per_second() <= 0 else int(round(Engine.get_frames_per_second()))]
 
 

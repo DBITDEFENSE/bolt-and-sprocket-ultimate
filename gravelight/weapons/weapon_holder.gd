@@ -3569,9 +3569,15 @@ func _offhand_target_xf(req: Dictionary, OH: Dictionary) -> Transform3D:
 	return Transform3D(b, _gv(pd, "rest_pos"))
 
 
-## A pose's hand orientation in rig space: `back` (where the back of the hand faces) and `fingers` (the fist's grip
-## axis) when the pose gives them, else the Euler angles `rot_deg`.
+## A pose's hand orientation in rig space: `back` (where the back of the hand faces) with `wrist` (where the forearm
+## leaves the hand) or `fingers` (the fist's grip axis) when the pose gives them, else the Euler angles `rot_deg`.
 static func pose_basis(pd: Dictionary) -> Basis:
+	if pd.has("back") and pd.has("wrist"):
+		# `wrist`: where the forearm leaves the hand (the hand's +Z runs to the wrist, WeaponModels.hand_wrist)
+		var bx: Vector3 = -_v3(pd["back"]).normalized()
+		var bz: Vector3 = _v3(pd["wrist"])
+		bz = (bz - bx * bz.dot(bx)).normalized()
+		return Basis(bx, bz.cross(bx), bz)
 	if pd.has("back") and pd.has("fingers"):
 		var x: Vector3 = -_v3(pd["back"]).normalized()        # the left hand's back is its -X (WeaponModels.hand_mesh)
 		var y: Vector3 = _v3(pd["fingers"])
