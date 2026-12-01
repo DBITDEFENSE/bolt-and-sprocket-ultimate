@@ -1,0 +1,49 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+WARNING: MapState: no map data for test_range (run tools/bake_minimap.sh)
+   GDScript backtrace (most recent call first):
+       [0] attach (res://core/map/map_state.gd:81)
+       [1] _ready (res://gravelight/maps/map_root.gd:107)
+[ShadowProxies] test_range: { "batches": 0, "proxies": 0, "kept": 0 }
+[DetailRange] test_range: 0 cut-offs x2.25 (gfx_lod high)
+[PropShadows] test_range: { "meshes": 13, "surfaces": 173 }
+[OcclusionWalls] test_range: wanted false, { "occluders": 0, "triangles": 0 }
+[LightRange] test_range: 0 lamps fade with distance (gfx_lod high)
+[bounds] test_range: kill -7.5, ceiling 17.3, rect [P: (-16.5, -16.5), S: (77.0, 63.0)], longest fall 3.4 s
+[feel-qa] accelerates over a few frames (2.45 m/s after 4)                 ok
+[feel-qa] full walk speed by ~0.2 s (4.41)                                 ok
+[feel-qa] keeps a little speed just after letting go (slide on stop)       ok
+[feel-qa] and stops within ~0.3 s                                          ok
+[feel-qa] sprinting                                                        ok
+[feel-qa] fire input cancels the sprint on the same frame                  ok
+[feel-qa] the shot fires within sprint-out (0.20 s) + 1 frame (13 frames)  ok
+[feel-qa] Hold mode: the sprint comes back after fire is released          ok
+[feel-qa] sprinting again (pistol)                                         ok
+[feel-qa] a one-frame pistol tap out of a sprint fires exactly once        ok
+[feel-qa] sprinting before ADS                                             ok
+[feel-qa] ADS input cancels the sprint and starts aiming                   ok
+[feel-qa] ADS-walk is slower than walking (2.65 m/s)                       ok
+[feel-qa] Toggle mode: a tap keeps sprinting                               ok
+[feel-qa] Toggle mode: firing ends the sprint until a new press            ok
+[feel-qa] sprint + crouch slides                                           ok
+[feel-qa] a fire press early in the slide waits for the last half, then fires ok
+[feel-qa] jumping at a 1.1 m block mantles                                 ok
+[feel-qa] vaulted to the far side (z 15.09)                                ok
+[feel-qa] landed on the floor, not inside anything (y 0.00, embedded false) ok
+[feel-qa] climbed onto the 0.9 m platform (y 0.90)                         ok
+[feel-qa] standing on it, not inside it                                    ok
+[feel-qa] no mantle over a 2.4 m wall                                      ok
+[feel-qa] the window probe is refused                                      ok
+[feel-qa] a barricade window is never a player exit (z 20.70)              ok
+[feel-qa] holding crouch goes prone                                        ok
+[feel-qa] prone eye is low (0.60)                                          ok
+[feel-qa] a crouch tap gets up to a crouch                                 ok
+[feel-qa] RESULT PASS (0 failed)
+ERROR: Parameter "material" is null.
+ERROR: Parameter "material" is null.
+ERROR: Parameter "material" is null.
+ERROR: Parameter "material" is null.
+ERROR: Parameter "material" is null.
+ERROR: Parameter "material" is null.
+ERROR: Parameter "material" is null.
+ERROR: Parameter "material" is null.
