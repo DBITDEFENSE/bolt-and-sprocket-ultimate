@@ -6,12 +6,13 @@
 # Output: docs/u25/baseline/raw/<label>_deep/.
 cd "$(dirname "$0")/.."
 label="${1:-before}"
+feel="${2:-}"   # T-358: the feel preset of this batch (classic / heavy; empty = the shipped default): tools/u25_soak.sh after_heavy heavy
 out="docs/u25/baseline/raw/${label}_deep"
 mkdir -p "$out" logs/ai_runs
 marker="$out/.start"
 : > "$marker"
 sleep 2
-sh tools/ai_soak.sh --scenario=player3 --runs=2 --seed=11 --max-round=24 --max-minutes=45 > "$out/soak_player3.log" 2>&1
+sh tools/ai_soak.sh --scenario=player3 --runs=2 --seed=11 --max-round=24 --max-minutes=45 ${feel:+--feel=$feel} > "$out/soak_player3.log" 2>&1
 echo "[u25_soak_deep] player3 done ($(date +%H:%M:%S))" >> "$out/progress.txt"
 find logs/ai_runs -maxdepth 1 -type f \( -name '*_s1[12].csv' -o -name '*_x2.md' \) -newer "$marker" -exec cp {} "$out/" \;
 rm -f "$marker"
