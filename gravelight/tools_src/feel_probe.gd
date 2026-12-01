@@ -12,6 +12,7 @@ var _fails: int = 0
 
 
 func _ready() -> void:
+	print("[feel] feel preset: %s (--feel=<name> after -- picks one)" % GLFeel.current())   # T-357
 	var floor_body: StaticBody3D = StaticBody3D.new()
 	var cs: CollisionShape3D = CollisionShape3D.new()
 	var bs: BoxShape3D = BoxShape3D.new()

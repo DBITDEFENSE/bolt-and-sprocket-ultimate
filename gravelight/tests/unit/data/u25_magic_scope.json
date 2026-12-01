@@ -1,0 +1,14 @@
+{
+  "_doc": "T-357: the files and the functions UPDATE 25 touched that must hold no tunable literal (gravelight/tests/unit/test_u25_no_magic_numbers.gd greps them). One object per line: {file, funcs: [function names] | lines: [[from, to]] | all: true, allow: [extra allowed numbers], strict_const: true to flag a const line too, owner}. A number in code that is not 0, 1, 2, 0.5, an angle (90, 180, 360), 100 / 1000 (percent, milliseconds), an array index or a `# literal-ok: <why>` line fails the test; a `.get(\"key\", fallback)` or `GLFeel.f(\"path\", fallback)` fallback must EQUAL the data table's value (it fails when they differ or the key is in no table). Every worker adds the files it touched, with the functions (or line ranges) it changed; named functions must exist.",
+  "extra_data": ["data/gravelight/test_gym.json"],
+  "files": [
+    {"file": "gravelight/ui/tuning_panel.gd", "funcs": ["_process", "_open_tick", "_tick_readouts", "_layout", "range_for", "ab_flip", "readout_text", "_ensure_parent", "weapon_rows", "_leaf_rows"], "owner": "T-357"},
+    {"file": "gravelight/autoload/feel.gd", "funcs": ["dev_run", "panel_allowed", "preset_value", "differing", "deviates"], "owner": "T-357"},
+    {"file": "gravelight/maps/test_gym/gym_dummies.gd", "all": true, "owner": "T-357"},
+    {"file": "gravelight/maps/test_gym/gym_target.gd", "all": true, "owner": "T-357"},
+    {"file": "gravelight/maps/test_gym/gym_reset_board.gd", "funcs": ["get_prompt", "hold_time", "interact"], "owner": "T-357"},
+    {"file": "gravelight/tools_src/play_u25.gd", "funcs": ["_apply", "_on_match_started"], "owner": "T-357"},
+    {"file": "gravelight/net/lobby_service.gd", "funcs": ["shipped_feel_name", "set_cheats", "set_feel"], "owner": "T-357"},
+    {"file": "gravelight/autoload/net.gd", "funcs": ["apply_lobby_feel"], "owner": "T-357"}
+  ]
+}

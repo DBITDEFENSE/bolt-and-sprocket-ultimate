@@ -110,6 +110,7 @@ var play_again: Dictionary = {}
 var _last_setup: Dictionary = {}
 ## T-303: this player's own Classic Rules / Easter Egg Mode while a lobby's settings apply to the match ({} = none).
 var _rules_saved: Dictionary = {}
+var _feel_saved: Dictionary = {}   # T-357: the player's own feel values while a lobby's preset plays
 var _connect_left: float = -1.0
 var _cfg: Dictionary = {}
 
@@ -567,6 +568,7 @@ func _begin_match(scene: String, seed_value: int, campaign: bool = false) -> voi
 	in_match = true
 	play_again = {}   # T-303: a new match, no vote
 	apply_lobby_rules()   # T-303: the host's Classic Rules / Easter Egg Mode for everyone in this match
+	apply_lobby_feel()   # T-357: the host's shipped feel preset for everyone in this match
 	Campaign.active = campaign
 	if not campaign:
 		Campaign.carry = {}
@@ -1191,7 +1193,22 @@ func apply_lobby_rules() -> void:
 		GLSettings.values["egg_mode"] = str(lobby["egg_mode"])
 
 
+## T-357: every peer at an online match start plays the host's SHIPPED feel preset (the lobby's `feel`; the shipped
+## default when the lobby has none): never a user preset, never live edits left over from the menu. With the host's
+## Cheats on, the tuning panel may change values from here. restore_own_rules puts the player's own values back.
+func apply_lobby_feel() -> void:
+	if not is_online():
+		return
+	if _feel_saved.is_empty():
+		_feel_saved = {"set": GLFeel.diff(), "label": GLFeel.current()}
+	var want: String = str(lobby.get("feel", ""))
+	GLFeel.apply_preset(want if GLFeel.is_shipped(want) else GLFeel.default_preset())
+
+
 func restore_own_rules() -> void:
+	if not _feel_saved.is_empty():
+		GLFeel.apply_set(_feel_saved.get("set", {}) as Dictionary, str(_feel_saved.get("label", "custom")))
+		_feel_saved = {}
 	if _rules_saved.is_empty():
 		return
 	var changed: bool = false

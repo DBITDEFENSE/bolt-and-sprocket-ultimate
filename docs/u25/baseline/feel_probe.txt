@@ -1,0 +1,39 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[feel] m1911          pistol   rpm  450  30fps:15  60fps:16  144fps:16  cam peak 0.27 deg (left 0.00)  vm kick 23.9 mm
+[feel] walther_p38    pistol   rpm  480  30fps:16  60fps:17  144fps:17  cam peak 0.27 deg (left 0.00)  vm kick 24.1 mm
+[feel] webley         pistol   rpm  260  30fps:9  60fps:9  144fps:9  cam peak 0.27 deg (left 0.00)  vm kick 11.7 mm
+[feel] luger_p08      pistol   rpm  460  30fps:16  60fps:16  144fps:16  cam peak 0.27 deg (left 0.00)  vm kick 19.6 mm
+[feel] kar98k         bolt     rpm   50  30fps:2  60fps:2  144fps:2  cam peak 1.11 deg (left 0.08)  vm kick 27.4 mm
+[feel] m1_garand      rifle    rpm  350  30fps:12  60fps:12  144fps:12  cam peak 0.54 deg (left 0.01)  vm kick 24.3 mm
+[feel] gewehr43       rifle    rpm  320  30fps:11  60fps:11  144fps:11  cam peak 0.54 deg (left 0.01)  vm kick 22.5 mm
+[feel] m1_carbine     rifle    rpm  450  30fps:15  60fps:16  144fps:16  cam peak 0.37 deg (left 0.01)  vm kick 29.4 mm
+[feel] mp40           smg      rpm  500  30fps:17  60fps:17  144fps:17  cam peak 0.08 deg (left 0.00)  vm kick 4.1 mm
+[feel] thompson       smg      rpm  700  30fps:24  60fps:24  144fps:24  cam peak 0.19 deg (left 0.00)  vm kick 11.1 mm
+[feel] stg44          assault  rpm  550  30fps:19  60fps:19  144fps:19  cam peak 0.13 deg (left 0.00)  vm kick 9.0 mm
+[feel] trench_gun     shotgun  rpm   60  30fps:2  60fps:3  144fps:3  cam peak 1.42 deg (left 0.15)  vm kick 69.0 mm
+[feel] bar            lmg      rpm  500  30fps:17  60fps:17  144fps:17  cam peak 0.23 deg (left 0.00)  vm kick 18.1 mm
+[feel] ppsh41         smg      rpm 1000  30fps:34  60fps:34  144fps:34  cam peak 0.07 deg (left 0.00)  vm kick 5.3 mm
+[feel] mg42           lmg      rpm 1200  30fps:40  60fps:41  144fps:41  cam peak 0.16 deg (left 0.00)  vm kick 21.1 mm
+[feel] m1919          lmg      rpm  500  30fps:17  60fps:17  144fps:17  cam peak 0.19 deg (left 0.00)  vm kick 13.8 mm
+[feel] sawed_off      shotgun  rpm  400  30fps:14  60fps:14  144fps:14  cam peak 1.70 deg (left 0.18)  vm kick 70.3 mm
+[feel] type100        smg      rpm  800  30fps:27  60fps:27  144fps:27  cam peak 0.08 deg (left 0.00)  vm kick 4.4 mm
+[feel] fg42           assault  rpm  650  30fps:22  60fps:22  144fps:22  cam peak 0.16 deg (left 0.00)  vm kick 10.1 mm
+[feel] mosin_nagant   bolt     rpm   45  30fps:2  60fps:2  144fps:2  cam peak 1.11 deg (left 0.08)  vm kick 27.2 mm
+[feel] bren           lmg      rpm  520  30fps:18  60fps:18  144fps:18  cam peak 0.20 deg (left 0.00)  vm kick 20.2 mm
+[feel] sten           smg      rpm  550  30fps:19  60fps:19  144fps:19  cam peak 0.08 deg (left 0.00)  vm kick 5.0 mm
+[feel] ptrs41         sniper   rpm  120  30fps:4  60fps:5  144fps:5  cam peak 2.20 deg (left 0.55)  vm kick 79.3 mm
+[feel] springfield    sniper   rpm   45  30fps:2  60fps:2  144fps:2  cam peak 1.22 deg (left 0.13)  vm kick 31.9 mm
+[feel] panzerschreck  launcher rpm   30  30fps:2  60fps:2  144fps:2  cam peak 1.10 deg (left 0.28)  vm kick 33.3 mm
+[feel] flamethrower   special  rpm 1200  30fps:40  60fps:41  144fps:41  cam peak 0.00 deg (left 0.00)  vm kick 0.0 mm
+[feel] ashlight       wonder   rpm  180  30fps:6  60fps:7  144fps:7  cam peak 0.44 deg (left 0.02)  vm kick 32.4 mm
+[feel] elmsfeuer      wonder   rpm  100  30fps:4  60fps:4  144fps:4  cam peak 0.56 deg (left 0.03)  vm kick 16.5 mm
+[feel] FAIL lodestone: no camera kick
+[feel] FAIL lodestone: early semi-auto click was dropped
+[feel] lodestone      wonder   rpm   60  30fps:4  60fps:4  144fps:4  cam peak 0.00 deg (left 0.00)  vm kick 4.7 mm
+[feel] FAIL undertow: no camera kick
+[feel] FAIL undertow: early semi-auto click was dropped
+[feel] undertow       wonder   rpm   60  30fps:6  60fps:5  144fps:6  cam peak 0.00 deg (left 0.00)  vm kick 54.5 mm
+[feel] mp40_up        smg      rpm  550  30fps:19  60fps:19  144fps:19  cam peak 0.08 deg (left 0.00)  vm kick 6.0 mm
+[feel] kar98k_up      bolt     rpm   60  30fps:2  60fps:3  144fps:3  cam peak 1.11 deg (left 0.08)  vm kick 54.7 mm
+[feel] RESULT FAIL (4 problems)
