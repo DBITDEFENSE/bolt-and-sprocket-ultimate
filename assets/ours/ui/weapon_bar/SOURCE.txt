@@ -1,0 +1,8 @@
+Title: Weapon bar silhouettes (31 guns, 2 melee weapons, 2 grenades)
+Author: GRAVELIGHT project (drawn by gravelight/tools_src/bake_weapon_icons.gd, T-356)
+Source: this repository (silhouettes drawn from the game's weapon models by tools_src/bake_weapon_icons.gd: WeaponModels.build(id), triangles projected side-on, filled white on transparent, 256 x 96)
+License: Ours (original work, in-house)
+Credit line: none needed for our own models. Three pictures (kar98k, m1_garand, thompson) are outlines of CC-BY 4.0 Sketchfab models already credited in assets/third_party/sketchfab: "Kar98k Free Model" by Danya (@dsamuta), "M1 Garand ( US Rifle, Caliber .30, M1)" by Sky_Hunter (@Sky_Hunter), "Thompson submachine gun" by Artem Goyko (@Artem.Goyko), all CC-BY 4.0, modified (reduced to a flat outline).
+Format: PNG, white RGBA, 256 x 96
+Downloaded: n/a (generated 2026-11-30 by Claude for Devin Blair)
+Game use: the weapon bar across the top of the HUD (gravelight/ui/weapon_bar.gd); upgraded guns use their base picture

@@ -1,0 +1,1 @@
+Ours: original in-house work for GRAVELIGHT (Devin Blair / DBIT Defense), drawn from the game's own weapon models. Same terms as the rest of the project's own code and assets. The three outlines named in SOURCE.txt derive from CC-BY 4.0 models credited under assets/third_party/sketchfab.

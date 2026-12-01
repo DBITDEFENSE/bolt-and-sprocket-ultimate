@@ -137,7 +137,8 @@ func feed(delta: float, sprinting: bool, ads_t: float, diving: bool) -> PackedSt
 	elif _was_diving and not diving:
 		_cue(out, &"land", "dive_thud", float(d["gap_s"]))
 		_cue(out, &"land_grunt", "dive_grunt", float(d["gap_s"]))
-		_getup_in = float(d["getup_delay_s"])
+		if _getup_in < 0.0:
+			_getup_in = float(d["getup_delay_s"])
 	_was_diving = diving
 	if _getup_in >= 0.0:
 		_getup_in -= delta
@@ -153,29 +154,51 @@ func _cue(out: PackedStringArray, cue: StringName, key: String, gap: float) -> v
 	out.append(key)
 
 
-func _play(keys: PackedStringArray) -> void:
+func _play(keys: PackedStringArray, extra_db: float = 0.0) -> void:
 	var m: Dictionary = cfg()
 	for key: String in keys:
-		var level: float = float((m["dive"] if key.begins_with("dive_") or key.begins_with("getup_") else m["cloth"])["level_db"])
+		var level: float = float((m["dive"] if key.begins_with("dive_") or key.begins_with("getup_") else m["cloth"])["level_db"]) + extra_db
 		if record:
 			played.append(key)
 		AudioDirector.play_2d(key, level, float((m["cloth"] as Dictionary)["jitter"]))
 
 
-## The dive's sounds by hand, for the dive code: &"launch" (whoosh), &"land" (thud and grunt), &"getup" (cloth).
-## Safe to call with the edge detector running: a cue is not played twice within `dive.gap_s`.
-static func dive_cue(kind: StringName) -> void:
+## How much louder or softer a belly landing is for its fall speed (dB): `dive.land_db_per_mps` for every m/s over
+## `dive.land_ref_speed`, kept inside `dive.land_db_range`.
+static func land_db(fall_speed: float) -> float:
+	var d: Dictionary = cfg()["dive"]
+	var r: Array = d["land_db_range"]
+	return clampf((fall_speed - float(d["land_ref_speed"])) * float(d["land_db_per_mps"]), float(r[0]), float(r[1]))
+
+
+## The dive's sounds by hand, for the dive code: &"launch" (whoosh), &"land" (thud and grunt, `fall_speed` scales
+## them, and the get-up cloth follows after `dive.getup_delay_s`), &"getup" (cloth now). Safe to call with the edge
+## detector running: a cue is not played twice within `dive.gap_s`.
+static func dive_cue(kind: StringName, fall_speed: float = 0.0) -> void:
 	var m: MoveSound = instance
 	if m == null:
 		return
 	var d: Dictionary = cfg()["dive"]
 	var keys: PackedStringArray = PackedStringArray()
+	var extra: float = 0.0
 	match kind:
 		&"launch":
 			m._cue(keys, &"launch", "dive_whoosh", float(d["gap_s"]))
 		&"land":
 			m._cue(keys, &"land", "dive_thud", float(d["gap_s"]))
 			m._cue(keys, &"land_grunt", "dive_grunt", float(d["gap_s"]))
+			extra = land_db(fall_speed) if fall_speed > 0.0 else 0.0
+			if m._getup_in < 0.0:
+				m._getup_in = float(d["getup_delay_s"])
 		&"getup":
 			m._cue(keys, &"getup", "getup_cloth", float(d["gap_s"]))
-	m._play(keys)
+	m._play(keys, extra)
+
+
+## Another player's dive, heard from where their body is (3D; RemoteBody calls it on the pose change).
+static func dive_cue_at(kind: StringName, at: Vector3) -> void:
+	var d: Dictionary = cfg()["dive"]
+	var keys: PackedStringArray = PackedStringArray(["dive_whoosh"]) if kind == &"launch" else PackedStringArray(["dive_thud", "dive_grunt"])
+	for key: String in keys:
+		if AudioDirector.has_sound(key):
+			AudioDirector.play_3d(key, at, float(d["level_db"]), float(d["jitter"]))

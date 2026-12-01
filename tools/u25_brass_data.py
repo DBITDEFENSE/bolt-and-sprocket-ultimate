@@ -140,7 +140,7 @@ MOVE_SOUND = {
                "db_full": 0.0, "crouch_db": -8.0, "crouch_silent_below": 3.2, "sprint_extra_db": 2.0, "level_db": 0.0, "jitter": 0.05},
     "cloth": {"min_gap_s": 0.3, "sprint_min_s": 0.4, "sprint_min_speed": 3.0, "aim_in_at": 0.15, "aim_out_at": 0.8,
               "level_db": 0.0, "jitter": 0.05},
-    "dive": {"gap_s": 0.3, "getup_delay_s": 0.25, "level_db": 0.0, "jitter": 0.05},
+    "dive": {"gap_s": 0.3, "getup_delay_s": 0.25, "level_db": 0.0, "jitter": 0.05, "land_ref_speed": 6.0, "land_db_per_mps": 0.5, "land_db_range": [-6.0, 4.0]},
 }
 
 SCHEMA = {

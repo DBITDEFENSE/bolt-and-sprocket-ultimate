@@ -293,6 +293,23 @@ func test_the_dive_helper_is_not_played_twice() -> void:
 	assert_true(m2.played.has("dive_whoosh") and m2.played.has("getup_cloth"), "launch and get-up by hand")
 
 
+func test_the_belly_landing_scales_with_the_fall() -> void:
+	assert_lt(MoveSound.land_db(2.0), MoveSound.land_db(6.0), "a short hop is softer than the reference")
+	assert_gt(MoveSound.land_db(14.0), MoveSound.land_db(6.0), "a long fall hits harder")
+	var r: Array = GLData.table("gunfeel")["move_sound"]["dive"]["land_db_range"]
+	assert_lte(MoveSound.land_db(100.0), float(r[1]), "inside its range")
+	assert_gte(MoveSound.land_db(0.1), float(r[0]))
+	var m: MoveSound = MoveSound.new()
+	m.record = true
+	add_child_autofree(m)
+	MoveSound.dive_cue(&"land", 9.0)
+	assert_true(m.played.has("dive_thud") and m.played.has("dive_grunt"))
+	var later: PackedStringArray = PackedStringArray()
+	for i: int in 30:
+		later.append_array(m.feed(1.0 / 60.0, false, 0.0, false))
+	assert_eq(later, PackedStringArray(["getup_cloth"]), "the helper schedules the get-up cloth")
+
+
 # ------------------------------------------------------------------------------------------ the bank and the budget
 
 func test_the_new_sounds_are_in_the_bank_and_inside_the_budget() -> void:

@@ -229,6 +229,7 @@ func ab_active() -> bool:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	_tag.offset_top = WeaponBar.clear_y(26.0)   # literal-ok: the tag's own top (T-356: under the weapon bar): under the weapon bar
 	_dts.append([_clock, delta])
 	var window: float = float(panel_cfg().get("frame_window_s", 1.0))
 	while not _dts.is_empty() and _clock - float((_dts[0] as Array)[0]) > window:
