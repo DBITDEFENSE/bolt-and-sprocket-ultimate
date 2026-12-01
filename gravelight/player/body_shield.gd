@@ -92,7 +92,7 @@ static func can_grab(holder: Player, z: Zombie, slack_m: float = 0.0, now: float
 static func in_front(holder_pos: Vector3, facing: Vector3, source_pos: Vector3, arc_deg: float) -> bool:
 	var f: Vector2 = Vector2(facing.x, facing.z)
 	var to: Vector2 = Vector2(source_pos.x - holder_pos.x, source_pos.z - holder_pos.z)
-	if f.length_squared() < 0.0001 or to.length_squared() < 0.0001:
+	if f.length_squared() < CloseQuarters.EPS or to.length_squared() < CloseQuarters.EPS:
 		return true
 	return f.normalized().dot(to.normalized()) >= cos(deg_to_rad(arc_deg * 0.5))
 

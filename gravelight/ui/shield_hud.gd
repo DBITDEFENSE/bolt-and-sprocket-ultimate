@@ -6,6 +6,10 @@ extends Control
 ## The HUD adds it with one line (the lead wires it at merge; T-356 owns hud.gd):
 ##   root.add_child(ShieldHud.new())        # in Hud._ready, after `add_child(root)`; it finds the player itself
 
+## Segments of the arcs (smoothness only).
+const ARC_SEGMENTS: int = 32
+const RING_SEGMENTS: int = 12
+
 var player: Player = null
 
 
@@ -62,10 +66,10 @@ func _draw() -> void:
 		var w: float = float(H.get("shield_width_px", 4.0))
 		var span: float = deg_to_rad(float(H.get("shield_span_deg", 100.0)))
 		var mid: float = PI * 0.5   # under the crosshair
-		draw_arc(c, r, mid - span * 0.5, mid + span * 0.5, 32, back, w + 2.0, true)
+		draw_arc(c, r, mid - span * 0.5, mid + span * 0.5, ARC_SEGMENTS, back, w + 2.0, true)
 		var k: float = clampf(st.shield_k, 0.0, 1.0)
 		if k > 0.0:
-			draw_arc(c, r, mid - span * 0.5 * k, mid + span * 0.5 * k, 32, col.lerp(low, 1.0 - k), w, true)
+			draw_arc(c, r, mid - span * 0.5 * k, mid + span * 0.5 * k, ARC_SEGMENTS, col.lerp(low, 1.0 - k), w, true)
 	var left: float = cooldown_left(st, float(CloseQuarters.shove_cfg().get("cooldown_s", 0.9)))
 	if left > 0.0:
 		var rr: float = float(H.get("cooldown_radius_px", 18.0))
@@ -73,4 +77,4 @@ func _draw() -> void:
 		var a1: float = a0 + deg_to_rad(float(H.get("cooldown_span_deg", 60.0))) * (1.0 - left)
 		var fade: Color = col
 		fade.a = float(H.get("cooldown_alpha", 0.55)) * left
-		draw_arc(c, rr, a0, a1, 12, fade, float(H.get("cooldown_width_px", 2.0)), true)
+		draw_arc(c, rr, a0, a1, RING_SEGMENTS, fade, float(H.get("cooldown_width_px", 2.0)), true)

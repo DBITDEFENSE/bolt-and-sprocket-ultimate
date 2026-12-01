@@ -1522,8 +1522,8 @@ func _tick_melee(delta: float, pressed: bool) -> void:
 	_cancel_reload()
 	_melee_t = float(md2["swing"])
 	_melee_hit_pending = true
-	AudioDirector.play_2d("knife_swing", -4.0)
-	_report_fire(3, melee_id, player.camera.global_position, player.camera.global_position - player.camera.global_basis.z)
+	AudioDirector.play_2d("knife_swing", -4.0)   # literal-ok: the knife's swing as it was (the mix, not a T-355 tunable)
+	_report_fire(3, melee_id, player.camera.global_position, player.camera.global_position - player.camera.global_basis.z)   # literal-ok: fire kind 3 = melee (RemoteBody.fire)
 	var target: Zombie = _melee_target(_knife_cap(float(md2["lunge_range"]), K, "lunge_range_cap_m"), float(K.get("lunge_cone_deg", 40.0)))
 	if target != null:
 		var d: float = player.global_position.distance_to(target.global_position)

@@ -511,7 +511,7 @@ func _host_close_quarters(pid: int, z: Zombie, effect: StringName) -> void:
 		return
 	var S: Dictionary = CloseQuarters.shove_cfg()
 	var C: Dictionary = BodyShield.cfg()
-	var now: float = float(Time.get_ticks_msec()) * 0.001
+	var now: float = float(Time.get_ticks_msec()) / 1000.0
 	var gate: Dictionary = _cq_gate.get(pid, {"t": -1000.0, "n": 0, "g": -1000.0})
 	_cq_gate[pid] = gate
 	var slack: float = float(S.get("host_range_slack_m", 1.5))

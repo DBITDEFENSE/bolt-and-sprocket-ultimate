@@ -2695,7 +2695,7 @@ func _on_perks_changed(pid: int) -> void:
 
 
 func lunge_toward(target: Vector3, distance: float) -> void:
-	if distance <= 0.1 or carry != null:   # (a carried body does not lunge: the push would wait for the dismount)
+	if distance <= float(CloseQuarters.knife().get("lunge_min_m", 0.1)) or carry != null:   # (a carried body does not lunge: the push would wait for the dismount)
 		return
 	var d: Vector3 = target - global_position
 	d.y = 0.0

@@ -1233,7 +1233,7 @@ func shove(z: Zombie) -> bool:
 	to_z.y = 0.0
 	if to_z.length() > float(sc.get("range_m", 1.8)):
 		return false
-	if to_z.length() > 0.01:
+	if to_z.length() > CloseQuarters.EPS:
 		brain.loco.look_at_dir(to_z.normalized())
 	return CloseQuarters.bot_shove(player, z)
 

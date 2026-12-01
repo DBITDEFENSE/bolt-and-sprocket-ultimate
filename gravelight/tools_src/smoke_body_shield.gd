@@ -3,6 +3,8 @@ extends Node
 ## take_hit) and the shared rules: grab a staggered risen with the shove key, absorb a swing from the front, fire the
 ## M1911 one-handed through it (the holder's own shot passes the held body and hits the zombie behind; a rifle is
 ## refused), throw it into two zombies (knockdowns), a break (no pay), a hit from behind (it drops, the hit lands).
+## Then in the Gun Feel Gym (T-357's test_gym): the shove key grabs the dummy kept staggered, and the throw knocks
+## down the idle dummy (Zombie.hold_still) standing behind it.
 ## Usage: godot --headless --audio-driver Dummy --path . res://gravelight/tools_src/smoke_body_shield.tscn
 
 var _fails: PackedStringArray = []
@@ -142,7 +144,61 @@ func _run() -> void:
 	var hp1: float = _p.hp
 	_p.take_hit(20.0, back)
 	_check(got == &"grab" and h3.state == Zombie.State.STAGGER and _p.hp < hp1, "hit from behind: the body drops and the hit lands")
+	_host.queue_free()
+	await _frames(3)
+	await _gym()
 	for n: String in _notes:
 		print("[shield] " + n)
 	print("RESULT smoke_body_shield %s (%d checks failed)" % ["PASS" if _fails.is_empty() else "FAIL", _fails.size()])
 	get_tree().quit(0 if _fails.is_empty() else 1)
+
+
+func _gym() -> void:
+	var map: Node3D = (load("res://gravelight/maps/test_gym/test_gym.tscn") as PackedScene).instantiate() as Node3D
+	get_tree().root.add_child(map)
+	get_tree().current_scene = map
+	GameState.god_mode = true
+	var g: GymDummies = null
+	for i: int in 900:
+		await get_tree().physics_frame
+		g = get_tree().get_first_node_in_group(GymDummies.GROUP) as GymDummies
+		if g != null and not g.is_pending() and g.dummy("idle") != null and g.dummy("stagger") != null and g.dummy("idle").hold_still:
+			break
+	var p: Player = (map as MapRoot).player if map is MapRoot else null
+	_check(g != null and p != null and g.dummy("stagger") != null, "gym: the dummies are up")
+	if g == null or p == null or g.dummy("stagger") == null:
+		map.queue_free()
+		get_tree().current_scene = self
+		return
+	var sz: Zombie = g.dummy("stagger")
+	var idle: Zombie = g.dummy("idle")
+	var st: CloseQuarters.State = CloseQuarters.state_of(p)
+	var got: StringName = &""
+	for i2: int in 240:
+		p.global_position = sz.global_position + Vector3(0, 0.05, 1.2)
+		p.rotation.y = 0.0
+		st.grab_at = -1000.0
+		st.shove_at = st.clock   # (no shove in between: only a grab counts here)
+		await get_tree().physics_frame
+		if sz.state == Zombie.State.STAGGER:
+			got = CloseQuarters.press_local(p, st)
+			if got == &"grab":
+				break
+	_check(got == &"grab" and sz.state == Zombie.State.HELD, "gym: the shove key grabs the dummy kept staggered (kit %s, may be a shield %s, last %s)" % [sz.kit_name(), BodyShield.can_shield(sz), got])
+	if sz.state != Zombie.State.HELD:
+		map.queue_free()
+		get_tree().current_scene = self
+		return
+	idle.global_position = sz.global_position + Vector3(0, 0, -2.2)
+	await _frames(5)
+	CloseQuarters.throw_local(p)
+	var down: bool = false
+	for i3: int in 90:
+		await get_tree().physics_frame
+		if idle.state == Zombie.State.KNOCKDOWN:
+			down = true
+			break
+	_check(down, "gym: the throw knocks the idle dummy down (%s)" % Zombie.State.keys()[idle.state])
+	map.queue_free()
+	get_tree().current_scene = self
+	await _frames(5)

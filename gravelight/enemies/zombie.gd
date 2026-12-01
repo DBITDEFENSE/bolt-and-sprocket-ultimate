@@ -202,6 +202,12 @@ var _held_t: float = 0.0
 var _held_k: float = 1.0               # a puppet: the shield's health share the host sends in the hp byte
 var _fall_ragdoll: bool = false        # dead off a ledge: the ragdoll starts at once (through _ragdoll_slot)
 var _fall_launch: Vector3 = Vector3.ZERO
+## T-355: stands where it is (the gym's idle dummy, tools): no chase, no attack, but every outside force still acts
+## on it: a shove, a stagger, a grab, a knockdown, a push. Cleared on pool reuse.
+var hold_still: bool = false
+## T-355: a length or a time under this is nothing; the shortest push or stagger the shove makes (s).
+const CQ_EPS: float = 0.0001
+const CQ_MIN_S: float = 0.05
 ## Below this height a flung zombie is "gone" (off a drop, into a shaft); MapRoot sets it from the act json.
 static var kill_plane_y: float = -15.0
 # UPDATE 07 Map 4 Act IV (T-112): the Suited's visor and the low-g hop.
@@ -616,9 +622,14 @@ func _physics_process(delta: float) -> void:
 		State.CLIMB_LINK:
 			_update_link_climb(delta)
 		State.CHASE:
-			_update_chase(delta)
+			if hold_still:
+				_halt(delta)
+			else:
+				_update_chase(delta)
 		State.ATTACK:
-			if _prey_attack:
+			if hold_still:
+				_halt(delta)
+			elif _prey_attack:
 				_update_prey_attack(delta)
 			else:
 				_update_attack(delta)
@@ -2180,7 +2191,7 @@ func shove(by: Player, dir: Vector3, dist: float, stagger_s: float, damage: floa
 		return true
 	var flag: String = CloseQuarters.shove_flag(self)
 	if flag == CloseQuarters.IMMUNE:
-		AudioDirector.play_3d(str(S.get("sound_immune", "boss_hit_iron")), global_position + Vector3.UP * 1.2, -4.0)
+		AudioDirector.play_3d(str(S.get("sound_immune", "boss_hit_iron")), global_position + Vector3.UP * float(S.get("fx_h_m", 1.2)), float(S.get("sound_immune_db", -4.0)))
 		return false
 	var resisted: bool = flag == CloseQuarters.RESISTED
 	if resisted:
@@ -2191,7 +2202,7 @@ func shove(by: Player, dir: Vector3, dist: float, stagger_s: float, damage: floa
 	if not is_active():
 		return true
 	dir.y = 0.0
-	dir = dir.normalized() if dir.length_squared() > 0.0001 else -global_basis.z
+	dir = dir.normalized() if dir.length_squared() > CQ_EPS else -global_basis.z
 	var L: Dictionary = CloseQuarters.ledge_cfg()
 	var ledge: Dictionary = CloseQuarters.ledge_crossing(CloseQuarters.ledges_for(GameState.map_id), global_position, dir,
 		dist + float(L.get("reach_pad_m", 0.6)))
@@ -2206,17 +2217,17 @@ func shove(by: Player, dir: Vector3, dist: float, stagger_s: float, damage: floa
 	_sp_dir = dir
 	_sp_dist = dist
 	_sp_t = 0.0
-	_sp_total = maxf(0.05, float(S.get("push_seconds", 0.25)))
+	_sp_total = maxf(CQ_MIN_S, float(S.get("push_seconds", 0.25)))
 	var clip: String = ""
 	if resisted or is_crawler:
 		_play_flinch(&"torso", "")
 	else:
 		_react_clip = _cq_clip(S)
-		_react_len = maxf(0.05, stagger_s)
+		_react_len = maxf(CQ_MIN_S, stagger_s)
 		_enter(State.STAGGER)
 		_play_cq_clip(S)
 		clip = _react_clip
-	AudioDirector.play_3d(str(S.get("sound_hit", "boss_hit_cloth")), global_position + Vector3.UP * 1.2, -2.0)
+	AudioDirector.play_3d(str(S.get("sound_hit", "boss_hit_cloth")), global_position + Vector3.UP * float(S.get("fx_h_m", 1.2)), float(S.get("sound_hit_db", -2.0)))
 	if Net.replicating():
 		Net.session.zombie_event(self, &"fx", [&"shove", dir, stagger_s, clip])
 	return true
@@ -2253,7 +2264,7 @@ func _update_shove_push(delta: float) -> void:
 	var t0: float = _sp_t
 	_sp_t = minf(_sp_t + delta, _sp_total)
 	var step: Vector3 = _sp_dir * _sp_dist * (_ease_out(_sp_t / _sp_total) - _ease_out(t0 / _sp_total))
-	var dt: float = maxf(get_physics_process_delta_time(), 0.0001)   # (move_and_slide integrates over the physics step)
+	var dt: float = maxf(get_physics_process_delta_time(), CQ_EPS)   # (move_and_slide integrates over the physics step)
 	velocity.x = step.x / dt
 	velocity.z = step.z / dt
 	_apply_gravity(delta)
@@ -2406,6 +2417,18 @@ func grab(by: Player) -> bool:
 	return true
 
 
+## Dresses an active body again in `variant`'s kit (activate's own steps; tools and the gym's shield dummy). Call it in
+## the frame the body was raised, before the spawn event goes out, so every peer sees the same kit.
+func redress(variant: String) -> void:
+	if puppet or not is_active():
+		return
+	_reset_presentation()
+	_set_crawl_pose(is_crawler)
+	_apply_variant(variant)
+	_apply_kind()
+	_apply_marke()
+
+
 ## The holder (0 = none); the spawn event carries it so a late joiner's puppet has someone to follow.
 func held_by_pid() -> int:
 	return _held_by.player_id if _held_by != null and is_instance_valid(_held_by) and state == State.HELD else 0
@@ -2426,7 +2449,7 @@ func shield_frac() -> float:
 ## world is between the holder and that point so it is never pushed into a wall.
 func _hold_point(h: Player) -> Vector3:
 	var C: Dictionary = BodyShield.cfg()
-	var o: Array = C.get("hold_offset", [-0.22, 0.0, -0.72]) as Array
+	var o: Array = C["hold_offset"] as Array
 	var off: Vector3 = Vector3(float(o[0]), float(o[1]), float(o[2]))
 	var hb: Basis = Basis(Vector3.UP, h.global_rotation.y)
 	var at: Vector3 = h.global_position + hb * off
@@ -2469,9 +2492,10 @@ func shield_hit(amount: float, from: Vector3) -> void:
 		return
 	_held_hp -= amount
 	_play_flinch(&"torso", "")
+	var fx_h: float = float(CloseQuarters.shove_cfg().get("fx_h_m", 1.2))
 	if ZombieGore.blood_allowed():
-		Effects.blood(global_position + Vector3.UP * 1.2, (from - global_position).normalized())
-	AudioDirector.play_3d("impact_flesh", global_position + Vector3.UP * 1.2, -2.0)
+		Effects.blood(global_position + Vector3.UP * fx_h, (from - global_position).normalized())
+	AudioDirector.play_3d("impact_flesh", global_position + Vector3.UP * fx_h, float(BodyShield.cfg().get("sound_hit_db", -2.0)))
 	if Net.replicating():
 		Net.session.zombie_event(self, &"fx", [&"shield_hit", from])
 	if _held_hp <= 0.0:
@@ -2507,7 +2531,7 @@ func release(how: StringName, throw_v: Vector3 = Vector3.ZERO) -> void:
 			_throw_hit.clear()
 		&"break":
 			if ZombieGore.blood_allowed():
-				Effects.blood(global_position + Vector3.UP * 1.2, Vector3.UP)
+				Effects.blood(global_position + Vector3.UP * float(CloseQuarters.shove_cfg().get("fx_h_m", 1.2)), Vector3.UP)
 			if str(C.get("on_break", "die")) == "die":
 				take_damage(hp + 1.0, &"torso", &"shield_break", 0, &"world")
 			else:
@@ -2574,6 +2598,7 @@ func _cq_reset() -> void:
 	_throw_hit.clear()
 	_fall_ragdoll = false
 	_fall_launch = Vector3.ZERO
+	hold_still = false
 
 
 func _halt(delta: float) -> void:

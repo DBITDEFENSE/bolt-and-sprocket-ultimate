@@ -1,19 +1,20 @@
 extends Node
-## T-355: rendered proof of the shove and the body shield, off-screen: a lit test floor with a ledge over a pit, a real
-## local Player driven through the input actions (shove = the `shove` action, fire = `fire`), Gänger on the floor.
-## Four actions, each as a frame sheet from the first-person camera and from a second camera beside it:
-##   shove (on the flat), ledge (a shove off the edge: the fall and the ragdoll), hold (the grab, the hold, M1911 fire
-##   one-handed), throw (the shove key throws it into two zombies).
+## T-355: rendered proof of the shove and the body shield, off-screen, in the Gun Feel Gym (T-357's test_gym): the
+## map's own local Player driven through the input actions (shove = the `shove` action, fire = `fire`) and the gym's
+## dummies. Four actions, each a frame sheet from the first-person camera and from a second camera beside it:
+##   shove (the idle dummy, Zombie.hold_still), ledge (a dummy shoved into the pit: the fall and the ragdoll), hold (the
+##   staggered dummy grabbed and held, M1911 shots past it), throw (the shove key throws it into the idle dummy).
 ## godot --audio-driver Dummy --position -4000,-4000 --resolution 1280x720 --path . res://gravelight/tools_src/capture_melee.tscn -- --offscreen
 ## Sheets go to morning/screenshots/u25/after/melee/ (git-ignored).
 
 const OUT: String = "res://morning/screenshots/u25/after/melee/"
+const GYM: String = "res://gravelight/maps/test_gym/test_gym.tscn"
 const TILE: Vector2i = Vector2i(640, 360)
 const FRAMES: int = 8
 
-var _host: Node3D
+var _map: Node3D
+var _g: GymDummies
 var _p: Player
-var _dir: Node
 var _tp: SubViewport
 var _tp_cam: Camera3D
 var _fp_tiles: Array[Image] = []
@@ -39,83 +40,18 @@ func _frames(n: int) -> void:
 		await get_tree().physics_frame
 
 
-func _box(a: Vector3, b: Vector3, col: Color) -> void:
-	var body: StaticBody3D = StaticBody3D.new()
-	var cs: CollisionShape3D = CollisionShape3D.new()
-	var bs: BoxShape3D = BoxShape3D.new()
-	bs.size = (b - a).abs()
-	cs.shape = bs
-	body.add_child(cs)
-	var mi: MeshInstance3D = MeshInstance3D.new()
-	var bm: BoxMesh = BoxMesh.new()
-	bm.size = bs.size
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.albedo_color = col
-	mat.uv1_triplanar = true
-	bm.material = mat
-	mi.mesh = bm
-	body.add_child(mi)
-	_host.add_child(body)
-	body.global_position = (a + b) * 0.5
-
-
-func _zombie(at: Vector3, yaw: float, staggered: bool = false) -> Zombie:
-	var sp: ZombieSpawn = ZombieSpawn.new()
-	sp.kind = &"ground"
-	_host.add_child(sp)
-	var z: Zombie = Zombie.new()
-	_host.add_child(z)
-	z.activate({"enemy_id": "ganger", "tier": "walk", "health": 4000.0, "variant": "soldier"}, sp, null)
-	z.global_position = at
-	z.rotation.y = yaw
-	z._react_clip = str(GLData.table("anim")["clips"]["react"]["stagger"])
-	z._react_len = 600.0 if staggered else 2.0
-	z._enter(Zombie.State.STAGGER)
-	if not staggered:
-		z._react_clip = ""
-		z._enter(Zombie.State.CHASE)   # (a shove's target: on its feet, not grabbable)
-	_dir.get("zs").append(z)
-	return z
-
-
 func _run() -> void:
-	GameState.player_ids = [1]
-	Economy.reset([1])
-	GameState.phase = GameState.Phase.PLAYING
+	_map = (load(GYM) as PackedScene).instantiate() as Node3D
+	get_tree().root.add_child(_map)
+	get_tree().current_scene = _map
 	GameState.god_mode = true
-	RoundManager.current_round = 3
-	_host = Node3D.new()
-	add_child(_host)
-	var env: WorldEnvironment = WorldEnvironment.new()
-	var e: Environment = Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.55, 0.62, 0.7)
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.7, 0.72, 0.75)
-	e.ambient_light_energy = 0.8
-	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.environment = e
-	_host.add_child(env)
-	var sun: DirectionalLight3D = DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-50, 30, 0)
-	sun.light_energy = 1.4
-	sun.shadow_enabled = true
-	_host.add_child(sun)
-	# the floor (x -12..12, z -6..14), a pit beyond z = -6 (8 m down), a rail along the edge with a gap at x -1.5..1.5
-	_box(Vector3(-12, -1, -6), Vector3(12, 0, 14), Color(0.42, 0.42, 0.4))
-	_box(Vector3(-12, -9, -20), Vector3(12, -8, -6), Color(0.3, 0.32, 0.3))
-	_box(Vector3(-12, 0, -6.05), Vector3(-1.5, 1.05, -5.95), Color(0.35, 0.25, 0.15))
-	_box(Vector3(1.5, 0, -6.05), Vector3(12, 1.05, -5.95), Color(0.35, 0.25, 0.15))
-	var gs: GDScript = GDScript.new()
-	gs.source_code = "extends Node\nvar zs: Array = []\nfunc active_zombies() -> Array:\n\treturn zs.filter(func(z: Variant) -> bool: return is_instance_valid(z) and z.is_active())\nfunc free_count() -> int:\n\treturn 99\n"
-	gs.reload()
-	_dir = Node.new()
-	_dir.set_script(gs)
-	_dir.add_to_group(&"director")
-	_host.add_child(_dir)
-	_p = Player.new()
-	_p.player_id = 1
-	_host.add_child(_p)
+	for i: int in 900:
+		await get_tree().physics_frame
+		_g = get_tree().get_first_node_in_group(GymDummies.GROUP) as GymDummies
+		if _g != null and not _g.is_pending() and _g.dummy("idle") != null and _g.dummy("idle").hold_still and _g.dummy("free1") != null \
+				and _g.dummy("free1").state == Zombie.State.CHASE:
+			break
+	_p = (_map as MapRoot).player
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_tp = SubViewport.new()
 	_tp.size = TILE * 2
@@ -161,7 +97,7 @@ func _sheet(name: String) -> void:
 	for pair: Array in [["fp", _fp_tiles], ["tp", _tp_tiles]]:
 		var tiles: Array = pair[1]
 		var sheet: Image = Image.create(TILE.x * 4, TILE.y * 2, false, Image.FORMAT_RGB8)
-		for i: int in mini(tiles.size(), 8):
+		for i: int in mini(tiles.size(), FRAMES):
 			var t: Image = tiles[i]
 			t.convert(Image.FORMAT_RGB8)
 			sheet.blit_rect(t, Rect2i(Vector2i.ZERO, TILE), Vector2i((i % 4) * TILE.x, (i / 4) * TILE.y))
@@ -184,25 +120,29 @@ func _capture(n: int, every: int) -> void:
 
 
 func _shove() -> void:
-	_place(Vector3(-6, 0.02, 6), 0.0)
-	var z: Zombie = _zombie(Vector3(-6, 0, 4.8), PI)
-	_side_cam(Vector3(-2.2, 1.6, 5.0), Vector3(-6, 1.0, 4.4))
+	var z: Zombie = _g.dummy("idle")
+	var at: Vector3 = z.global_position
+	z.rotation.y = PI
+	_place(at + Vector3(0, 0.05, 1.3), 0.0)
+	_side_cam(at + Vector3(3.8, 1.6, 0.2), at + Vector3(0, 1.0, -0.6))
 	await _frames(10)
 	await _snap()
 	await _tap(&"shove")
 	await _capture(FRAMES - 1, 5)
-	var sk: Skeleton3D = z.skeleton()
-	var hip: Vector3 = (sk.global_transform * sk.get_bone_global_pose(maxi(0, sk.find_bone("Hips")))).origin if sk != null else Vector3.INF
-	print("[capmelee] shove: body at %s (from z 4.8), hips at %s, state %s, clip %s" % [z.global_position, hip, Zombie.State.keys()[z.state], z._react_clip])
+	print("[capmelee] shove: moved %.2f m, state %s, clip %s" % [Vector2(z.global_position.x - at.x, z.global_position.z - at.z).length(), Zombie.State.keys()[z.state], z._react_clip])
 	_sheet("shove")
-	z.deactivate()
 
 
 func _ledge() -> void:
-	_place(Vector3(0, 0.02, -3.6), 0.0)
-	var z: Zombie = _zombie(Vector3(0, 0, -4.9), PI)
-	CloseQuarters._ledge_cache[CloseQuarters.map_json_name(GameState.map_id)] = []   # the floor's own pit (no rail in the gap)
-	_side_cam(Vector3(5.5, 2.4, -4.5), Vector3(0, -0.5, -6.0))
+	var pit: Dictionary = (GLData.load_json("res://data/gravelight/test_gym.json") as Dictionary)["pit"]
+	var edge_z: float = float(pit["z1"])
+	var mid_x: float = (float(pit["x0"]) + float(pit["x1"])) * 0.5
+	var z: Zombie = _g.dummy("free1")
+	z.hold_still = true
+	z.global_position = Vector3(mid_x, 0.05, edge_z + 0.6)
+	z.rotation.y = PI
+	_place(Vector3(mid_x, 0.05, edge_z + 1.9), 0.0)
+	_side_cam(Vector3(mid_x + 5.5, 2.4, edge_z + 1.0), Vector3(mid_x, -1.5, edge_z - 1.5))
 	await _frames(10)
 	await _snap()
 	await _tap(&"shove")
@@ -212,31 +152,30 @@ func _ledge() -> void:
 
 
 func _hold_and_throw() -> void:
-	_place(Vector3(6, 0.02, 8), 0.0)
-	var z: Zombie = _zombie(Vector3(6.0, 0, 6.7), PI, true)
-	z.director = _dir
-	var a: Zombie = _zombie(Vector3(5.8, 0, 4.4), PI, true)
-	var b: Zombie = _zombie(Vector3(6.3, 0, 3.6), PI, true)
-	_side_cam(Vector3(10.0, 1.8, 7.0), Vector3(6, 1.0, 5.5))
-	await _frames(10)
+	var z: Zombie = _g.dummy("stagger")
+	var idle: Zombie = _g.dummy("idle")
+	var at: Vector3 = z.global_position
+	_place(at + Vector3(0, 0.05, 1.3), 0.0)
+	idle.global_position = at + Vector3(0.2, 0, -2.4)
+	idle.rotation.y = PI
+	_side_cam(at + Vector3(4.0, 1.8, 0.4), at + Vector3(0, 1.0, -0.8))
+	await _frames(6)
 	await _snap()
+	for i: int in 120:   # the gym keeps it staggered: press when it is
+		if z.state == Zombie.State.STAGGER:
+			break
+		await get_tree().physics_frame
 	await _tap(&"shove")   # the grab
 	await _frames(12)
 	await _snap()
 	await _capture(2, 8)
-	Input.action_press(&"fire")   # the M1911, one-handed
-	await _frames(3)
-	await _snap()
-	Input.action_release(&"fire")
-	await _frames(6)
-	await _snap()
-	await _frames(10)
-	Input.action_press(&"fire")
-	await _frames(3)
-	await _snap()
-	Input.action_release(&"fire")
-	await _frames(8)
-	await _snap()
+	for k: int in 2:
+		Input.action_press(&"fire")   # the M1911, one-handed
+		await _frames(3)
+		await _snap()
+		Input.action_release(&"fire")
+		await _frames(10)
+		await _snap()
 	_sheet("hold")
 	print("[capmelee] hold: state %s, carry limit %s, gun %s, held %.2f m" % [Zombie.State.keys()[z.state], _p.weapons.carry_limited,
 		_p.weapons.current().id if _p.weapons.current() != null else "-", z.global_position.distance_to(_p.global_position)])
@@ -244,4 +183,4 @@ func _hold_and_throw() -> void:
 	await _tap(&"shove")   # the throw
 	await _capture(FRAMES - 1, 5)
 	_sheet("throw")
-	print("[capmelee] throw: a %s, b %s" % [Zombie.State.keys()[a.state], Zombie.State.keys()[b.state]])
+	print("[capmelee] throw: idle %s" % Zombie.State.keys()[idle.state])

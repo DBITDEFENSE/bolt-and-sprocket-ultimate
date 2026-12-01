@@ -22,7 +22,8 @@
     "strike_point_blank_m": 0.4,
     "blood_h_m": 1.2,
     "aim_height_m": 1.0,
-    "los_mask": 1
+    "los_mask": 1,
+    "lunge_min_m": 0.1
   },
   "upgrade": {
     "_doc": "The knife upgrade hook (the lead's call 11): CloseQuarters.best_melee(owned) returns the id latest in `order` the player owns; WeaponHolder.set_melee(id) swaps it in (forwarded online). There is no bayonet model in the repo (two guns have lugs only): add weapons.json melee.bayonet, a WeaponModels builder and `bayonet_lug` on the guns' rows, then set bayonet.enabled (NEEDS_DEVIN).",
@@ -64,7 +65,12 @@
     "sound_swing": "knife_swing",
     "sound_hit": "boss_hit_cloth",
     "sound_immune": "boss_hit_iron",
-    "sound_tired": "deny"
+    "sound_tired": "deny",
+    "sound_swing_db": -6.0,
+    "sound_hit_db": -2.0,
+    "sound_immune_db": -4.0,
+    "sound_tired_db": -8.0,
+    "fx_h_m": 1.2
   },
   "fling_fix": true,
   "_fling_fix_doc": "T-355: every outside push (Zombie.external_push: the shove, the Lodestone fling, the horse's trample, the V2 throw) runs on its own timer. Before, a push on a zombie that had chased for over 0.25 s ended on its first tick (0.10 m) and its land damage was dealt in place. false = the old behaviour for the old flings (the shove always uses its own timer).",
@@ -93,7 +99,7 @@
     "max_targets": 4
   },
   "body_shield": {
-    "_doc": "The body shield (setting body_shield: auto = on in Story, off under Classic Rules / on / off; online the host's). The shove key on a STAGGERED ordinary risen within grab_range_m and grab_cone_deg grabs it (BodyShield.can_shield is the respect rule; cooldown_s from the last release). Held hold_offset (x right, y up, z forward of the holder's feet, in the holder's yaw) and pulled in to hold_offset_min_z when the world is closer; its own health shield_hp x the perk stat shield_health_mult; front_arc_deg (whole angle) of zombie swings go into it; a hit from behind breaks it (hit_from_behind); a boss's hit is not absorbed and breaks it (absorbs_boss_hits). The holder moves at ADS speed, no sprint, slide, aim, knife, grenade; a mantle, slide, wall run, dive or carry drops it; fires pistols only (Ballast v2's carry limit). Thrown with the shove key (or the grenade key, after the grabbing press is let go): throw.speed_mps forward + up_mps up for `seconds`, knocking down up to knock_max zombies within knock_radius_m of its flight, land_damage of the shove's kind. on_break: die (no pay); a drop (downed, away, max_hold_s, burning, a crawler) staggers it drop_stagger_s. `clip` the recorded reach (arms out, facing away) or the fallback stagger at fallback_time_scale. shield_kits_excluded: wardrobe kits that read as civilians or a nurse (anim.json kits; there is no child kit; named people carry the `person` meta and are refused anyway).",
+    "_doc": "The body shield (setting body_shield: auto = on in Story, off under Classic Rules / on / off; online the host's). The shove key on a STAGGERED ordinary risen within grab_range_m and grab_cone_deg grabs it (BodyShield.can_shield is the respect rule; cooldown_s from the last release). Held hold_offset (x right, y up, z forward of the holder's feet, in the holder's yaw) and pulled in to hold_offset_min_z when the world is closer; its own health shield_hp x the perk stat shield_health_mult; front_arc_deg (whole angle) of zombie swings go into it; a hit from behind breaks it (hit_from_behind); a boss's hit is not absorbed and breaks it (absorbs_boss_hits). The holder moves at ADS speed, no sprint, slide, aim, knife, grenade; a mantle, slide, wall run, dive or carry drops it; fires pistols only (Ballast v2's carry limit). Thrown with the shove key (or the grenade key, after the grabbing press is let go): throw.speed_mps forward + up_mps up for `seconds`, knocking down up to knock_max zombies within knock_radius_m of its flight, land_damage of the shove's kind. on_break: die (no pay); a drop (downed, away, max_hold_s, burning, a crawler) staggers it drop_stagger_s. `clip` the recorded reach (arms out, facing away) or the fallback stagger at fallback_time_scale. shield_kits_excluded: wardrobe kits that read as civilians or a nurse (anim.json kits; there is no child kit; named people carry the `person` meta and are refused anyway). dummy_kit: the kit the Gun Feel Gym's shield dummy is dressed in when its rolled kit may not be held.",
     "setting_default": "auto",
     "grab_range_m": 1.8,
     "grab_cone_deg": 35.0,
@@ -138,7 +144,12 @@
     "fallback_time_scale": 0.35,
     "offhand_priority": 30,
     "hand_h_m": 1.35,
-    "hand_x_m": 0.12
+    "hand_x_m": 0.12,
+    "point_blank_m": 0.3,
+    "sound_throw_db": -4.0,
+    "sound_hit_db": -2.0,
+    "throw_camera_shake": 0.1,
+    "dummy_kit": "soldier"
   },
   "enemy_flags": {
     "_doc": "shove: staggered (full push and stagger) / resisted (a shorter push, a flinch) / immune (nothing). shield: may this type be held (only ordinary risen; never a named person, a companion, a civilian, a boss, Jakub). immune_while_pushed: immune while its own push runs (the Duesenlaeufer's windup to landing, the Jumpjockey's leap). boss_default: any boss class without a row. A test checks every enemies.json row and every boss id has a row here.",

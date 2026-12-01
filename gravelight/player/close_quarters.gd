@@ -15,6 +15,13 @@ const RESISTED: String = "resisted"
 const IMMUNE: String = "immune"
 ## The meta that holds a player's State (one per Player node, made on first use).
 const META: StringName = &"close_quarters"
+## A length or a time under this is nothing (a zero test that survives float error).
+const EPS: float = 0.0001
+## The simulation guard of lunge_covered (a tool loop never runs away).
+const MAX_STEPS: int = 10000
+## RemoteBody.fire kinds: 5 a shove, 6 a body shield thrown (poses on the other peers, no muzzle flash).
+const KIND_SHOVE: int = 5
+const KIND_THROW: int = 6
 
 
 ## The per-player close-quarters state (cooldowns, the view nudge of a lunge, the body held), kept as a meta on the
@@ -73,7 +80,7 @@ static func dive_cfg() -> Dictionary:
 ## ticks n (the nearest to `seconds`) and a timer half a tick short of n ticks, and the speed covers `distance`
 ## exactly in n ticks: 2.5 m is 2.5 m at 30, 60 and 144 Hz (before: 2.78 m at 30 Hz, 2.55 m at 144).
 static func lunge_plan(distance: float, seconds: float, dt: float) -> Vector2:
-	var step: float = maxf(dt, 0.0001)
+	var step: float = maxf(dt, EPS)
 	var n: int = maxi(1, roundi(seconds / step))
 	return Vector2((float(n) - 0.5) * step, distance / (float(n) * step))
 
@@ -83,7 +90,7 @@ static func lunge_covered(plan: Vector2, dt: float) -> float:
 	var t: float = plan.x
 	var d: float = 0.0
 	var guard: int = 0
-	while t > 0.0 and guard < 10000:
+	while t > 0.0 and guard < MAX_STEPS:
 		t -= dt
 		d += plan.y * dt
 		guard += 1
@@ -106,7 +113,7 @@ static func pick_target(zombies: Array, eye: Vector3, fwd: Vector3, max_range: f
 		var aim: Vector3 = z.global_position + Vector3.UP * chest
 		var to_z: Vector3 = aim - eye
 		var d: float = to_z.length()
-		if d >= best_d or d < 0.001 or fwd.dot(to_z / d) <= cos_c:
+		if d >= best_d or d < EPS or fwd.dot(to_z / d) <= cos_c:
 			continue
 		if space != null and not clear_line(space, eye, aim, exclude):
 			continue
@@ -152,7 +159,7 @@ static func best_melee_for(p: Player) -> StringName:
 static func magnet_turn(eye_basis: Basis, eye: Vector3, target: Vector3) -> Vector2:
 	var mg: Dictionary = knife().get("magnet", {}) as Dictionary
 	var to: Vector3 = target - eye
-	if to.length_squared() < 0.0001:
+	if to.length_squared() < EPS:
 		return Vector2.ZERO
 	var local: Vector3 = eye_basis.inverse() * to.normalized()
 	var yaw: float = atan2(-local.x, -local.z)
@@ -165,8 +172,8 @@ static func magnet_turn(eye_basis: Basis, eye: Vector3, target: Vector3) -> Vect
 ## The share of a nudge applied by `t` of `s` seconds (a smoothstep): stepping it in any number of ticks adds up to
 ## the whole turn exactly.
 static func magnet_k(t: float, s: float) -> float:
-	var k: float = clampf(t / maxf(0.0001, s), 0.0, 1.0)
-	return k * k * (3.0 - 2.0 * k)
+	var k: float = clampf(t / maxf(EPS, s), 0.0, 1.0)
+	return smoothstep(0.0, 1.0, k)
 
 
 # ================================================================== enemy flags
@@ -238,7 +245,7 @@ static func shove_flag(z: Zombie) -> String:
 # ================================================================== the shove
 
 static func cooldown_ready(last_t: float, now: float, cooldown_s: float) -> bool:
-	return now - last_t >= cooldown_s - 0.0001
+	return now - last_t >= cooldown_s - EPS
 
 
 ## Up to shove.max_targets zombies the shove reaches from `p`: within range_m on the flat, inside cone_deg (a
@@ -250,7 +257,7 @@ static func shove_targets(p: Player, zombies: Array) -> Array[Zombie]:
 		return out
 	var fwd: Vector3 = -p.global_basis.z
 	fwd.y = 0.0
-	fwd = fwd.normalized() if fwd.length_squared() > 0.0001 else Vector3.FORWARD
+	fwd = fwd.normalized() if fwd.length_squared() > EPS else Vector3.FORWARD
 	var cos_c: float = cos(deg_to_rad(float(S.get("cone_deg", 35.0))))
 	var rng: float = float(S.get("range_m", 2.0))
 	var cand: Array = []
@@ -284,8 +291,8 @@ static func shove_dir(p: Player, z: Zombie) -> Vector3:
 	var to_z: Vector3 = z.global_position - p.global_position
 	to_z.y = 0.0
 	var k: float = float(shove_cfg().get("facing_share", 0.6))
-	var d: Vector3 = fwd.normalized() * k + (to_z.normalized() if to_z.length_squared() > 0.0001 else fwd.normalized()) * (1.0 - k)
-	return d.normalized() if d.length_squared() > 0.0001 else Vector3.FORWARD
+	var d: Vector3 = fwd.normalized() * k + (to_z.normalized() if to_z.length_squared() > EPS else fwd.normalized()) * (1.0 - k)
+	return d.normalized() if d.length_squared() > EPS else Vector3.FORWARD
 
 
 ## The shove itself on the shover's machine (the local player, a bot on the host): every target is shoved (a puppet
@@ -329,7 +336,7 @@ static func dive_knock(player: Player) -> int:
 		var z2: Zombie = cand[i][1]
 		var away: Vector3 = z2.global_position - player.global_position
 		away.y = 0.0
-		if away.length_squared() < 0.0001:
+		if away.length_squared() < EPS:
 			away = -player.global_basis.z
 		if z2.shove(player, away.normalized(), float(D.get("push_m", 0.8)), float(D.get("stagger_s", 0.5)), float(D.get("damage", 0.0)), &"dive"):
 			n += 1
@@ -373,7 +380,7 @@ static func ledge_crossing(ledges: Array, from: Vector3, dir: Vector3, reach: fl
 	var band: float = float(L.get("y_band_m", 1.0))
 	var p0: Vector2 = Vector2(from.x, from.z)
 	var d2: Vector2 = Vector2(dir.x, dir.z)
-	if d2.length_squared() < 0.0001:
+	if d2.length_squared() < EPS:
 		return {}
 	d2 = d2.normalized()
 	var p1: Vector2 = p0 + d2 * reach
@@ -504,7 +511,7 @@ static func start_magnet(p: Player, target: Vector3) -> void:
 	var turn: Vector2 = magnet_turn(p.camera.global_basis, p.camera.global_position, target + Vector3.UP * float(knife().get("aim_height_m", 1.0)))
 	st.magnet_yaw = turn.x
 	st.magnet_pitch = turn.y
-	st.magnet_s = maxf(0.01, float(mg.get("seconds", 0.12)))
+	st.magnet_s = maxf(EPS, float(mg.get("seconds", 0.12)))
 	st.magnet_t = 0.0
 
 
@@ -523,7 +530,7 @@ static func grab_target(p: Player, zombies: Array) -> Zombie:
 	var C: Dictionary = BodyShield.cfg()
 	var fwd: Vector3 = -p.global_basis.z
 	fwd.y = 0.0
-	fwd = fwd.normalized() if fwd.length_squared() > 0.0001 else Vector3.FORWARD
+	fwd = fwd.normalized() if fwd.length_squared() > EPS else Vector3.FORWARD
 	var cos_c: float = cos(deg_to_rad(float(C.get("grab_cone_deg", 35.0))))
 	var best: Zombie = null
 	var best_d: float = float(C.get("grab_range_m", 1.8))
@@ -536,7 +543,7 @@ static func grab_target(p: Player, zombies: Array) -> Zombie:
 			continue
 		var flat: Vector3 = Vector3(to_z.x, 0.0, to_z.z)
 		var d: float = flat.length()
-		if d <= best_d and (d < 0.3 or fwd.dot(flat / d) >= cos_c):
+		if d <= best_d and (d < float(C.get("point_blank_m", 0.3)) or fwd.dot(flat / d) >= cos_c):
 			best_d = d
 			best = z
 	return best
@@ -563,7 +570,7 @@ static func press_local(p: Player, st: State) -> StringName:
 	if not cooldown_ready(st.shove_at, st.clock, float(S.get("cooldown_s", 0.9))):
 		return &""
 	if not p.spend_stamina(float(S.get("stamina_cost_s", 0.8)), float(S.get("min_stamina_s", 0.4)), float(PerkManager.stat(p.player_id, "shove_stamina_mult", 1.0))):
-		AudioDirector.play_2d(str(S.get("sound_tired", "deny")), -8.0)
+		AudioDirector.play_2d(str(S.get("sound_tired", "deny")), float(S.get("sound_tired_db", -8.0)))
 		return &""
 	st.shove_at = st.clock
 	st.shoves += 1
@@ -579,10 +586,10 @@ static func press_local(p: Player, st: State) -> StringName:
 static func shove_presentation(p: Player) -> void:
 	var S: Dictionary = shove_cfg()
 	if p.is_local and not p.is_bot:
-		AudioDirector.play_2d(str(S.get("sound_swing", "knife_swing")), -6.0)
+		AudioDirector.play_2d(str(S.get("sound_swing", "knife_swing")), float(S.get("sound_swing_db", -6.0)))
 		p.kick_camera(float(S.get("camera_kick_deg", 1.5)), float(S.get("camera_kick_yaw_deg", 0.6)), 0.0,
 			float(S.get("camera_recover", 9.0)), float(S.get("camera_shake", 0.12)), 0.0)
-	report_fire(p, 5, &"shove")
+	report_fire(p, KIND_SHOVE, &"shove")
 
 
 ## Fire kinds 5 (shove) and 6 (shield throw) to the other peers' RemoteBody (a pose, no muzzle flash).
@@ -602,8 +609,8 @@ static func throw_velocity(p: Player) -> Vector3:
 	var T: Dictionary = BodyShield.cfg().get("throw", {}) as Dictionary
 	var fwd: Vector3 = -p.global_basis.z
 	fwd.y = 0.0
-	fwd = fwd.normalized() if fwd.length_squared() > 0.0001 else Vector3.FORWARD
-	return fwd * float(T.get("speed_mps", 7.0)) + Vector3.UP * float(T.get("up_mps", 2.5))
+	fwd = fwd.normalized() if fwd.length_squared() > EPS else Vector3.FORWARD
+	return fwd * float(T.get("speed_mps", 8.0)) + Vector3.UP * float(T.get("up_mps", 3.2))
 
 
 static func throw_local(p: Player) -> void:
@@ -613,9 +620,9 @@ static func throw_local(p: Player) -> void:
 	if z == null or not is_instance_valid(z):
 		return
 	if p.is_local and not p.is_bot:
-		AudioDirector.play_2d(str(shove_cfg().get("sound_swing", "knife_swing")), -4.0)
-		p.kick_camera(float(shove_cfg().get("camera_kick_deg", 1.5)), 0.0, 0.0, float(shove_cfg().get("camera_recover", 9.0)), 0.1, 0.0)
-	report_fire(p, 6, &"shield_throw")
+		AudioDirector.play_2d(str(shove_cfg().get("sound_swing", "knife_swing")), float(BodyShield.cfg().get("sound_throw_db", -4.0)))
+		p.kick_camera(float(shove_cfg().get("camera_kick_deg", 1.5)), 0.0, 0.0, float(shove_cfg().get("camera_recover", 9.0)), float(BodyShield.cfg().get("throw_camera_shake", 0.1)), 0.0)
+	report_fire(p, KIND_THROW, &"shield_throw")
 	if z.puppet:
 		if Net.session != null:
 			var v: Vector3 = throw_velocity(p)
@@ -652,7 +659,7 @@ static func bot_shove(p: Player, z: Zombie = null) -> bool:
 	if p.is_companion and not bool(B.get("companions", true)):
 		return false
 	var st: State = state_of(p)
-	st.clock = float(Time.get_ticks_msec()) * 0.001
+	st.clock = float(Time.get_ticks_msec()) / 1000.0
 	if not cooldown_ready(st.shove_at, st.clock, float(B.get("min_gap_s", 2.5))):
 		return false
 	var targets: Array[Zombie] = shove_targets(p, _director_zombies(p))
@@ -670,9 +677,9 @@ static func bot_shove(p: Player, z: Zombie = null) -> bool:
 		if t.shove(p, shove_dir(p, t), float(S.get("push_m", 1.5)), float(S.get("stagger_s", 1.2)), float(S.get("damage", 15.0))):
 			n += 1
 	var eye: Vector3 = p.global_position + Vector3.UP * float(S.get("chest_h_m", 1.2))
-	p.remote_fire(5, &"shove", eye, eye - p.global_basis.z)
+	p.remote_fire(KIND_SHOVE, &"shove", eye, eye - p.global_basis.z)
 	if Net.session != null and Net.is_host():
-		Net.session.bot_fired(p.player_id, 5, &"shove", eye, eye - p.global_basis.z)
+		Net.session.bot_fired(p.player_id, KIND_SHOVE, &"shove", eye, eye - p.global_basis.z)
 	return n > 0
 
 

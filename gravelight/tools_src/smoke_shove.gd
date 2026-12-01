@@ -4,6 +4,8 @@ extends Node
 ## Then each authored shove gap on Totenhafen (map02: the quay parapet, pier 1, pier 2) and the Kranich (map04b: the
 ## wing walk, the wingtip): a zombie shoved out through it goes over the rail, falls, dies for the shover (the normal
 ## kill pay) and is never put back in the round alive below the map; test_map02_edges' stage kerbs still hold.
+## The Gun Feel Gym (T-357's test_gym): the idle dummy (Zombie.hold_still) takes a shove, and a dummy shoved into the
+## pit (7 m, no rail) dies for the shover. The gym's pit proves nothing about the railed quay and wing: those follow.
 ## Usage: godot --headless --audio-driver Dummy --path . res://gravelight/tools_src/smoke_shove.tscn
 
 const MAPS: Dictionary = {"map02": "res://gravelight/maps/map02_totenhafen/map02.tscn", "map04b": "res://gravelight/maps/map04_fernflug/map04b.tscn"}
@@ -61,6 +63,7 @@ func _run() -> void:
 	GameState.phase = GameState.Phase.PLAYING
 	RoundManager.current_round = 5
 	await _flat()
+	await _gym()
 	for m: String in ["map02", "map04b"]:
 		await _ledges(m)
 	for n: String in _notes:
@@ -177,6 +180,61 @@ func _ledges(which: String) -> void:
 		zr.shove(p, Vector3(0, 0, -1), 1.5, 1.2, 0.0)
 		await _frames(90)
 		_check(zr.state != Zombie.State.DEAD and zr.global_position.z > -0.2, "map02: the parapet outside the gap still holds (z %.2f)" % zr.global_position.z)
+	map.queue_free()
+	get_tree().current_scene = self
+	await _frames(5)
+
+
+const GYM: String = "res://gravelight/maps/test_gym/test_gym.tscn"
+
+
+func _gym() -> void:
+	var map: Node3D = (load(GYM) as PackedScene).instantiate() as Node3D
+	get_tree().root.add_child(map)
+	get_tree().current_scene = map
+	GameState.god_mode = true
+	var g: GymDummies = null
+	for i: int in 900:
+		await get_tree().physics_frame
+		g = get_tree().get_first_node_in_group(GymDummies.GROUP) as GymDummies
+		if g != null and not g.is_pending() and g.dummy("idle") != null and g.dummy("free1") != null and g.dummy("idle").hold_still 				and g.dummy("free1").state == Zombie.State.CHASE:
+			break   # (risen and on their feet)
+	_check(g != null and g.dummy("idle") != null, "gym: the dummies are up")
+	var p: Player = (map as MapRoot).player if map is MapRoot else null
+	if g == null or p == null or g.dummy("idle") == null:
+		map.queue_free()
+		get_tree().current_scene = self
+		return
+	var idle: Zombie = g.dummy("idle")
+	_check(idle.hold_still and idle.is_physics_processing(), "gym: the idle dummy stands still with its physics on (hold_still)")
+	var at: Vector3 = idle.global_position
+	p.global_position = at + Vector3(0, 0.05, 1.3)
+	p.rotation.y = 0.0
+	await _frames(3)
+	idle.shove(p, Vector3(0, 0, -1), 1.5, 1.2, 0.0)
+	await _frames(40)
+	var d: float = Vector2(idle.global_position.x - at.x, idle.global_position.z - at.z).length()
+	_check(absf(d - 1.5) < 0.2, "gym: the idle dummy takes the shove (%.2f m)" % d)
+	await _frames(90)
+	_check(Vector2(idle.global_position.x - at.x, idle.global_position.z - at.z).length() < d + 0.3, "gym: and stays where it was shoved (no chase)")
+	var pit: Dictionary = (GLData.load_json("res://data/gravelight/test_gym.json") as Dictionary)["pit"]
+	var edge_z: float = float(pit["z1"])
+	var mid_x: float = (float(pit["x0"]) + float(pit["x1"])) * 0.5
+	var f: Zombie = g.dummy("free1")
+	f.hold_still = true
+	f.global_position = Vector3(mid_x, 0.05, edge_z + 0.6)
+	p.global_position = Vector3(mid_x, 0.05, edge_z + 1.9)
+	await _frames(5)
+	var scrip0: int = Economy.get_scrip(p.player_id)
+	f.shove(p, Vector3(0, 0, -1), 1.5, 1.2, 0.0)
+	var died: bool = false
+	for i2: int in 200:
+		await get_tree().physics_frame
+		if f.state == Zombie.State.DEAD:
+			died = true
+			break
+	_check(died, "gym: a dummy shoved into the pit dies (y %.2f)" % f.global_position.y)
+	_check(Economy.get_scrip(p.player_id) - scrip0 == Economy.kill_value(&"torso", false, GLData.table("economy")), "gym: the shover is paid the normal kill")
 	map.queue_free()
 	get_tree().current_scene = self
 	await _frames(5)
