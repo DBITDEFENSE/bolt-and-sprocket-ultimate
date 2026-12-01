@@ -113,7 +113,33 @@ dive on the 12th tick (0.18 s + the input frame).
 - `smoke_move_feel` PASS (Classic then Heavy, plus the dive), `smoke_dive` PASS (flat dive with fire held: no shot;
   6 m ledge 40 damage, 2 m free, walk-off free; the knock hook ran; the pad's own joypad bindings: sprint, hold B ->
   dive on the 12th tick, tap B -> slide; the prone toggle).
-- Full suite, other smokes: see the report section at the end.
+- Full GUT suite (before the u25-lead merge): **3199 / 3199 passing, 0 failing, 0 risky** (928 s).
+- After merging u25-lead (dc43766b): all `test_u25_*` 84/84 (incl. `test_u25_no_magic_numbers` with my files in
+  its scope), `test_move_feel` 14, `test_movement_perf` 17, `test_parkour` 12, `test_feel_u02` 10; check_scripts
+  1172 / 0 failed.
+- Smokes (`tools/run_smokes.sh`): feel, move_feel, dive, bots, bots_shop, bots_u10, ee_bots, coop, coop_perks, map00,
+  map00_alive, map00_cellar_bay, map00_loop PASS; **bots_shop_m0 FAIL "no squad bot did 'bench'"** (a bots' shopping
+  decision on Map 0; no bot dives or goes prone, the diag shows them following / escorting with bench stands
+  reachable): **rerun after the merge PASS** (395 s): a flake of the bots' shopping decision.
+
+## After the u25-lead merge (the lead's message)
+
+- `gravelight/tests/unit/data/u25_magic_scope.json`: entries for `player.gd` (every function I wrote or changed),
+  `remote_body.gd`, `bot_locomotion.gd`, `net_match.gd`; stragglers moved to data (`controller.air_stride_keep`,
+  `dive.takeoff_db`, `dive.takeoff_shake`; `decay60` uses `TickSpring.H`) or tagged `# literal-ok` with the reason
+  (epsilons, perk-stat defaults, sound levels, the dev noclip, collision bits).
+- `Player.mouse_look(rel)`: the mouse path in one public method; `_unhandled_input` and `clip_feel._mouse_rel` both
+  call it.
+- The dive filmed on the gym (`shots_dive --gym`): off the ledge into the 7 m pit, 7.0 m drop, 52 fall damage
+  (god mode in the capture), first person and from the side, at 30 / 60 / 144 fps. Sheets sample game time.
+- `.gd.uid` committed for every new script.
+
+## Captures
+
+`morning/screenshots/u25/after/controller/` (worktree and main checkout): `classic_60/` (the dive, the dip, a burst,
+the viewmodel at FOV 65 / 80 / 110), `heavy_30/`, `heavy_60/`, `heavy_144/` (the dive first and third person, the
+landing dip, a Thompson burst returning), `gym_heavy_30/`, `gym_heavy_60/`, `gym_heavy_144/` (the gym pit dive);
+`sheet_*.png` are the contact sheets. Tool: `gravelight/tools_src/shots_dive.tscn` (usage in its header).
 
 ## Not done / for others
 
