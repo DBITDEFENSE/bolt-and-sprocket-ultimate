@@ -140,22 +140,19 @@ func test_melee_and_grenades_at_the_end() -> void:
 	assert_eq(str(b.cells[-1]["kind"]), "tactical")
 
 
-func test_wonder_weapon_state_shows_as_a_tag() -> void:
+func test_heat_state_shows_as_a_tag() -> void:
 	var p: Player = _player()
-	p.weapons.give_weapon(&"ashlight")
+	p.weapons.give_weapon(&"m1919")
 	var w: WeaponInstance = p.weapons.current()
 	var b: WeaponBar = _bar(p)
 	b._process(0.0)
-	var heat_ok: bool = w.can_overheat()
-	if heat_ok:
-		w.heat = w.f("overheat_seconds", 8.0) * 0.5
-		b._process(0.0)
-		assert_true(str(_gun_cells(b)[1]["tag"]).begins_with("HEAT"), "heat shows what the corner readout shows")
-		w.overheat_lockout = 1.0
-		b._process(0.0)
-		assert_eq(str(_gun_cells(b)[1]["tag"]), "OVERHEATED")
-	else:
-		pass_test("ashlight does not overheat here")
+	assert_true(w.can_overheat(), "the M1919 overheats")
+	w.heat = w.f("overheat_seconds", 8.0) * 0.5
+	b._process(0.0)
+	assert_true(str(_gun_cells(b)[1]["tag"]).begins_with("HEAT"), "heat shows what the corner readout shows")
+	w.overheat_lockout = 1.0
+	b._process(0.0)
+	assert_eq(str(_gun_cells(b)[1]["tag"]), "OVERHEATED")
 
 
 func test_last_stand_shows_the_pistol_only() -> void:
