@@ -9,6 +9,8 @@
     {"file": "gravelight/maps/test_gym/gym_reset_board.gd", "funcs": ["get_prompt", "hold_time", "interact"], "owner": "T-357"},
     {"file": "gravelight/tools_src/play_u25.gd", "funcs": ["_apply", "_on_match_started"], "owner": "T-357"},
     {"file": "gravelight/net/lobby_service.gd", "funcs": ["shipped_feel_name", "set_cheats", "set_feel"], "owner": "T-357"},
-    {"file": "gravelight/autoload/net.gd", "funcs": ["apply_lobby_feel"], "owner": "T-357"}
+    {"file": "gravelight/autoload/net.gd", "funcs": ["apply_lobby_feel"], "owner": "T-357"},
+    {"file": "gravelight/ui/weapon_bar.gd", "all": true, "owner": "T-356"},
+    {"file": "gravelight/ui/boss_hud.gd", "funcs": ["_process"], "owner": "T-356"}
   ]
 }

@@ -60,7 +60,7 @@
     "stamp": {"size": 2, "color": [0.93, 0.89, 0.8, 0.35], "shadow": [1, 2, 0.45]},
     "paper": {"size": 0, "color": [0, 0, 0, 0], "shadow": [0, 0, 0]}
   },
-  "weapon_bar": {"cell_w": 128, "small_w": 84, "icon_h": 34, "pad": 5, "gap": 6, "end_gap": 14, "edge_gap": 12, "min_scale": 0.55, "dim": 0.55, "inactive_icon": 0.82, "frame_px": 2, "pip": 5, "plate_a": 0.5, "plate_active_a": 0.72, "grey": 0.3},
+  "weapon_bar": {"cell_w": 128, "small_w": 84, "icon_h": 34, "pad": 5, "gap": 6, "end_gap": 14, "edge_gap": 12, "min_scale": 0.55, "dim": 0.55, "inactive_icon": 0.82, "frame_px": 2, "pip": 5, "plate_a": 0.5, "plate_active_a": 0.72, "grey": 0.3, "max_cells": 9, "low_frac": 0.25, "icon_aspect": 2.6667, "small_icon": 0.9, "under_gap": 8},
   "hud": {
     "margin": [56, 44],
     "safe_frac": 0.03,

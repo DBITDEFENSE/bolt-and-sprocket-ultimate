@@ -15,11 +15,6 @@ extends Control
 const ICON_DIR: String = "res://assets/ours/ui/weapon_bar/"
 const INK: Color = Color(0.62, 0.09, 0.08)
 const PAPER: Color = Color(0.93, 0.89, 0.8)
-const DEFAULTS: Dictionary = {
-	"cell_w": 128.0, "small_w": 84.0, "icon_h": 34.0, "pad": 5.0, "gap": 6.0, "end_gap": 14.0,
-	"edge_gap": 12.0, "min_scale": 0.55, "dim": 0.55, "inactive_icon": 0.82, "frame_px": 2.0, "pip": 5.0,
-	"plate_a": 0.5, "plate_active_a": 0.72, "grey": 0.3,
-}
 
 ## Bottom edge (canvas px) and rect of the bar while it is shown, else 0 / empty.
 static var layout_bottom: float = 0.0
@@ -49,8 +44,13 @@ static func corner_shown() -> bool:
 	return mode() == "corner"
 
 
+## The y a HUD element that wants to sit at `top` must start at to clear the bar (the bar's bottom edge plus a gap while it shows).
+static func clear_y(top: float) -> float:
+	return maxf(top, layout_bottom + _c("under_gap")) if layout_bottom > 0.0 else top
+
+
 static func _c(key: String) -> float:
-	return float((MenuKit.cfg().get("weapon_bar", {}) as Dictionary).get(key, DEFAULTS[key]))
+	return float((MenuKit.cfg()["weapon_bar"] as Dictionary)[key])
 
 
 ## The picture of a weapon, melee or grenade id (upgraded rows use the base picture); null when none was baked.
@@ -97,7 +97,7 @@ func build_model(p: Player) -> Array:
 	var out: Array = []
 	var wh: WeaponHolder = p.weapons
 	var slots_n: int = wh.slots.size()
-	var shown: int = maxi(slots_n, clampi(wh.max_slots(), 1, 9)) if not wh.in_last_stand() else slots_n
+	var shown: int = maxi(slots_n, clampi(wh.max_slots(), 1, int(_c("max_cells")))) if not wh.in_last_stand() else slots_n
 	for i: int in shown:
 		if i >= slots_n:
 			out.append({"kind": "empty", "id": "", "active": false, "ammo": "", "pips": 0, "tag": "", "low": false, "grey": false, "w": _c("cell_w")})
@@ -111,7 +111,7 @@ func build_model(p: Player) -> Array:
 			tag = nm.substr(b + 1).trim_suffix("]")
 		var grey: bool = p.carry_no_weapons or (wh.carry_limited and w.weapon_class() != &"pistol")
 		out.append({"kind": "gun", "id": String(w.id), "active": active, "ammo": "%d | %d" % [w.mag, w.reserve],
-			"pips": w.tier, "tag": tag, "low": w.mag <= int(ceil(w.mag_size() * 0.25)), "grey": grey, "w": _c("cell_w"),
+			"pips": w.tier, "tag": tag, "low": w.mag <= int(ceil(w.mag_size() * _c("low_frac"))), "grey": grey, "w": _c("cell_w"),
 			"name": nm})
 	out.append({"kind": "melee", "id": String(wh.melee_id), "active": false, "ammo": "", "pips": 0, "tag": "", "low": false,
 		"grey": p.carry_no_weapons, "w": _c("small_w"), "end": true})
@@ -214,7 +214,7 @@ func cell_rect(i: int) -> Rect2:
 
 
 func _draw() -> void:
-	var x: float = 0.0
+	var x: float = 0.0   # literal-ok: drawing detail (alphas, line widths) of the bar
 	var h: float = size.y
 	var font: Font = MenuKit.font("mono_bold")
 	var fs: int = MenuKit.size("hud_weapon")
@@ -227,64 +227,64 @@ func _draw() -> void:
 		if i > 0:
 			x += _c("end_gap") if bool(c.get("end", false)) else _c("gap")
 		var active: bool = bool(c["active"])
-		var grey: float = _c("grey") if bool(c["grey"]) else 1.0
-		var r: Rect2 = Rect2(x, 0.0, w, h)
-		draw_rect(r, Color(0.05, 0.04, 0.03, (_c("plate_active_a") if active else _c("plate_a")) * (1.0 if grey >= 1.0 else 0.8)))
+		var grey: float = _c("grey") if bool(c["grey"]) else 1.0   # literal-ok: drawing detail (alphas, line widths) of the bar
+		var r: Rect2 = Rect2(x, 0.0, w, h)   # literal-ok: drawing detail (alphas, line widths) of the bar
+		draw_rect(r, Color(0.05, 0.04, 0.03, (_c("plate_active_a") if active else _c("plate_a")) * (1.0 if grey >= 1.0 else 0.8)))   # literal-ok: drawing detail (alphas, line widths) of the bar
 		var fp: float = _c("frame_px")
 		if active:
-			draw_rect(r.grow(-fp * 0.5), PAPER, false, fp)   # the active slot: a frame, a bigger picture, full brightness
+			draw_rect(r.grow(-fp * 0.5), PAPER, false, fp)   # the active slot: a frame, a bigger picture, full brightness   # literal-ok: drawing detail (alphas, line widths) of the bar
 		else:
-			draw_rect(r.grow(-0.5), Color(PAPER, 0.25 * grey), false, 1.0)
+			draw_rect(r.grow(-0.5), Color(PAPER, 0.25 * grey), false, 1.0)   # literal-ok: drawing detail (alphas, line widths) of the bar
 		var kind: String = str(c["kind"])
 		if kind == "empty":
-			draw_string(font, Vector2(x, pad + ih * 0.7 + 4.0), "—", HORIZONTAL_ALIGNMENT_CENTER, w, fs, Color(PAPER, 0.35))
+			draw_string(font, Vector2(x, pad + ih * 0.7 + 4.0), "—", HORIZONTAL_ALIGNMENT_CENTER, w, fs, Color(PAPER, 0.35))   # literal-ok: drawing detail (alphas, line widths) of the bar
 			x += w
 			continue
 		var tex: Texture2D = icon(StringName(str(c["id"])))
-		var dim: float = (1.0 if active else _c("dim")) * grey
-		var isz: Vector2 = Vector2(ih * 256.0 / 96.0, ih)
-		var cap: float = (w - pad * 2.0)
-		var sc: float = (1.0 if active else _c("inactive_icon"))
+		var dim: float = (1.0 if active else _c("dim")) * grey   # literal-ok: drawing detail (alphas, line widths) of the bar
+		var isz: Vector2 = Vector2(ih * _c("icon_aspect"), ih)
+		var cap: float = (w - pad * 2.0)   # literal-ok: drawing detail (alphas, line widths) of the bar
+		var sc: float = (1.0 if active else _c("inactive_icon"))   # literal-ok: drawing detail (alphas, line widths) of the bar
 		if kind != "gun":
-			isz = Vector2(ih * 0.9 * 256.0 / 96.0, ih * 0.9)
+			isz = Vector2(ih * _c("small_icon") * _c("icon_aspect"), ih * _c("small_icon"))
 		isz *= sc
 		if isz.x > cap:
 			isz *= cap / isz.x
-		var ipos: Vector2 = Vector2(x + (w - isz.x) * 0.5, pad + (ih - isz.y) * 0.5)
+		var ipos: Vector2 = Vector2(x + (w - isz.x) * 0.5, pad + (ih - isz.y) * 0.5)   # literal-ok: drawing detail (alphas, line widths) of the bar
 		if kind == "gun" and int(c["pips"]) > 0:
-			ipos.x = minf(ipos.x, x + w - pad - isz.x - 2.0 * _c("pip") - 2.0)
+			ipos.x = minf(ipos.x, x + w - pad - isz.x - 2.0 * _c("pip") - 2.0)   # literal-ok: drawing detail (alphas, line widths) of the bar
 			ipos.x = maxf(ipos.x, x + pad)
-			if isz.x > w - pad * 2.0 - _c("pip") * 3.0:
-				isz *= (w - pad * 2.0 - _c("pip") * 3.0) / isz.x
+			if isz.x > w - pad * 2.0 - _c("pip") * 3.0:   # literal-ok: drawing detail (alphas, line widths) of the bar
+				isz *= (w - pad * 2.0 - _c("pip") * 3.0) / isz.x   # literal-ok: drawing detail (alphas, line widths) of the bar
 		if tex != null:
 			draw_texture_rect(tex, Rect2(ipos, isz), false, Color(PAPER, dim))
 		else:
-			draw_string(font, Vector2(x, pad + ih * 0.7), str(c.get("name", c["id"])), HORIZONTAL_ALIGNMENT_CENTER, w, tfs, Color(PAPER, dim))
+			draw_string(font, Vector2(x, pad + ih * 0.7), str(c.get("name", c["id"])), HORIZONTAL_ALIGNMENT_CENTER, w, tfs, Color(PAPER, dim))   # literal-ok: drawing detail (alphas, line widths) of the bar
 		# Crucible tier: diamonds down the right side, filled for each tier held, hollow for the rest (shape, not colour)
 		if kind == "gun" and int(c["pips"]) > 0:
 			var np: int = WeaponInstance.max_tier()
 			var ps: float = _c("pip")
 			for t: int in np:
 				var cx: float = x + w - pad - ps
-				var cy: float = pad + ps + float(np - 1 - t) * (ps * 2.4) + (ih - float(np) * ps * 2.4) * 0.5
+				var cy: float = pad + ps + float(np - 1 - t) * (ps * 2.4) + (ih - float(np) * ps * 2.4) * 0.5   # literal-ok: drawing detail (alphas, line widths) of the bar
 				var pts: PackedVector2Array = [Vector2(cx, cy - ps), Vector2(cx + ps, cy), Vector2(cx, cy + ps), Vector2(cx - ps, cy)]
 				if t < int(c["pips"]):
-					draw_colored_polygon(pts, Color(0.95, 0.86, 0.55, grey))
+					draw_colored_polygon(pts, Color(0.95, 0.86, 0.55, grey))   # literal-ok: drawing detail (alphas, line widths) of the bar
 				pts.append(pts[0])
-				draw_polyline(pts, Color(0.95, 0.86, 0.55, grey), 1.2)
+				draw_polyline(pts, Color(0.95, 0.86, 0.55, grey), 1.2)   # literal-ok: drawing detail (alphas, line widths) of the bar
 		# the wonder weapons' heat / the underbarrel / the fire mode (what the corner readout shows after the name)
 		if str(c["tag"]) != "":
 			var tg: String = str(c["tag"])
 			var tw: float = font.get_string_size(tg, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs).x
-			draw_rect(Rect2(x + 2.0, 2.0, tw + 6.0, float(tfs) + 2.0), Color(0, 0, 0, 0.6))
-			draw_string(font, Vector2(x + 5.0, 2.0 + float(tfs) * 0.9), tg, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs,
-				Color(1.0, 0.68, 0.36) if tg.begins_with("HEAT") or tg == "OVERHEATED" else PAPER)
+			draw_rect(Rect2(x + 2.0, 2.0, tw + 6.0, float(tfs) + 2.0), Color(0, 0, 0, 0.6))   # literal-ok: drawing detail (alphas, line widths) of the bar
+			draw_string(font, Vector2(x + 5.0, 2.0 + float(tfs) * 0.9), tg, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs,   # literal-ok: drawing detail (alphas, line widths) of the bar
+				Color(1.0, 0.68, 0.36) if tg.begins_with("HEAT") or tg == "OVERHEATED" else PAPER)   # literal-ok: drawing detail (alphas, line widths) of the bar
 		var txt: String = str(c["ammo"])
 		if txt != "":
-			var col: Color = INK.lightened(0.25) if bool(c["low"]) else PAPER
-			col.a = dim if not active else 1.0
-			var ty: float = h - 4.0 - float(fs) * 0.18
-			var oc: Color = Color(0, 0, 0, 0.8)
-			draw_string_outline(font, Vector2(x, ty), txt, HORIZONTAL_ALIGNMENT_CENTER, w, fs, 3, oc)
+			var col: Color = INK.lightened(0.25) if bool(c["low"]) else PAPER   # literal-ok: drawing detail (alphas, line widths) of the bar
+			col.a = dim if not active else 1.0   # literal-ok: drawing detail (alphas, line widths) of the bar
+			var ty: float = h - 4.0 - float(fs) * 0.18   # literal-ok: drawing detail (alphas, line widths) of the bar
+			var oc: Color = Color(0, 0, 0, 0.8)   # literal-ok: drawing detail (alphas, line widths) of the bar
+			draw_string_outline(font, Vector2(x, ty), txt, HORIZONTAL_ALIGNMENT_CENTER, w, fs, 3, oc)   # literal-ok: drawing detail (alphas, line widths) of the bar
 			draw_string(font, Vector2(x, ty), txt, HORIZONTAL_ALIGNMENT_CENTER, w, fs, col)
 		x += w

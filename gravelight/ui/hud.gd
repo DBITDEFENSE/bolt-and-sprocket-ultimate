@@ -409,7 +409,7 @@ func _update_air(delta: float) -> void:
 	var vac: bool = bool(player.get("in_vacuum"))
 	var frac: float = float(player.call("air_fraction")) if player.has_method("air_fraction") else 1.0
 	_visor.modulate.a = lerpf(_visor.modulate.a, 1.0 if vac else 0.0, clampf(delta * 4.0, 0.0, 1.0))
-	_air_box.offset_top = maxf(28.0, WeaponBar.layout_bottom + 8.0)   # T-356: under the weapon bar
+	_air_box.offset_top = WeaponBar.clear_y(28.0)   # T-356: under the weapon bar
 	var show: bool = vac or frac < 0.999
 	if show != _air_box.visible:
 		_air_box.visible = show
