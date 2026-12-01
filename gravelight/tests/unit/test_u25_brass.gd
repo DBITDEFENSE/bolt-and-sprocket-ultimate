@@ -56,10 +56,10 @@ func _world(floors: Array, cam_at: Vector3 = Vector3(0, 2, 6)) -> void:
 	cam.current = true
 	_pool = CasingPool.new()
 	_pool.setup(_brass)
-	_pool.set_process(false)
 	_pool.log_tinks = true
 	_pool.rng.seed = 7
 	root.add_child(_pool)
+	_pool.set_process(false)   # after entering the tree: a script with _process turns it on again at ready
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 

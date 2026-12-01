@@ -10,7 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GF = os.path.join(ROOT, "data", "gravelight", "gunfeel.json")
 FB = os.path.join(ROOT, "data", "gravelight", "feel", "brass.json")
 
-BRASS_METAL = {"albedo": [0.80, 0.60, 0.24], "metallic": 0.9, "roughness": 0.32}
+BRASS_METAL = {"albedo": [0.90, 0.69, 0.28], "metallic": 0.55, "roughness": 0.38}
 STEEL = {"albedo": [0.30, 0.34, 0.28], "metallic": 0.45, "roughness": 0.55}
 HULL_RED = {"albedo": [0.72, 0.10, 0.08], "metallic": 0.0, "roughness": 0.7}
 HULL_GREEN = {"albedo": [0.10, 0.42, 0.18], "metallic": 0.0, "roughness": 0.7}
@@ -65,7 +65,7 @@ BRASS = {
              "crimp_r_k": 0.9, "mouth_k": 0.82, "mouth_depth_k": 0.08, "straight_at": 0.9, "shoulder_len_k": 0.14, "lip_k": 0.45},
     "life_s": 10.0,
     "fade_s": 1.0,
-    "size_k": 1.0,
+    "size_k": 1.3,
     "gravity": 9.8,
     "drag": 0.6,
     "step_hz": 60.0,

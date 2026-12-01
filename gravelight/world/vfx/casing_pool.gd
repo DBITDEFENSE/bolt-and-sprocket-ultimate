@@ -547,6 +547,14 @@ func live_count() -> int:
 	return _live
 
 
+func flying_count() -> int:
+	var n: int = 0
+	for c: Case in _cases:
+		if c.state == FLY:
+			n += 1
+	return n
+
+
 func lying_count() -> int:
 	var n: int = 0
 	for c: Case in _cases:
