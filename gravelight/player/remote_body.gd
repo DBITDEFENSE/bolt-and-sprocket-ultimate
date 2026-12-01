@@ -1096,6 +1096,7 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 		_phase += delta * PI * speed / stride
 	var p: float = _phase
 	var swing: float = (0.55 + 0.25 * _sprint_b) * clampf(speed / 3.0, 0.0, 1.0) if moving else 0.0
+	swing *= lerpf(1.0, float(_lie_cfg().get("remote_lie_leg_swing", 0.15)), maxf(_prone_b, _dive_b))   # T-351: legs out straight behind a body lying or diving
 	var kneel: float = float(_blend[&"revive"])
 	var b_rep: float = float(_blend[&"repair"])
 	var b_drink: float = float(_blend[&"drink"])
