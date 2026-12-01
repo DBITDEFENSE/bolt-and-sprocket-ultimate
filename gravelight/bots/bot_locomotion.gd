@@ -1362,7 +1362,7 @@ func _fill_intent(wish: Vector3, sprint: bool, remaining: float, _delta: float) 
 ## the spot the flight and the belly slide end (Player.dive_landing: INF over a drop or a hole on the way).
 func dive_safe(wish: Vector3) -> bool:
 	var dir: Vector3 = Vector3(wish.x, 0.0, wish.z)
-	if dir.length_squared() < 0.01 or not player.dive_allowed():
+	if dir.length_squared() < 0.01 or not player.dive_allowed():   # literal-ok: the stick dead share for "no direction"
 		return false
 	dir = dir.normalized()
 	var DV: Dictionary = (GLData.table("movement") as Dictionary).get("dive", {})

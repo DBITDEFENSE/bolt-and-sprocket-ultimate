@@ -371,15 +371,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not is_local or bot_driven or (downed and not last_stand) or spectating or GameState.phase != GameState.Phase.PLAYING or GameState.input_blocked:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		var mm: InputEventMouseMotion = event as InputEventMouseMotion
-		var CC: Dictionary = _gf("camera")
-		var sens: float = float(CC.get("mouse_rad_per_count", 0.0022)) * GLSettings.get_f("sensitivity")
-		if weapons.ads_t > float(CC.get("ads_sens_from", 0.5)):
-			sens *= GLSettings.get_f("ads_sensitivity")
-		_apply_look(mm.relative * sens)
-		_look_delta += mm.relative
-		if smooth_view:
-			_look_frame += mm.relative
+		mouse_look((event as InputEventMouseMotion).relative)
 	elif event is InputEventMouseButton and event.is_pressed():
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
@@ -391,6 +383,20 @@ func _unhandled_input(event: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 var _wheel_swap: bool = false
+
+
+## One mouse movement of `rel` counts (x right, y down): the look sensitivity (gunfeel.json camera), the ADS scale,
+## _apply_look, and the look accumulators the viewmodel's sway reads. _unhandled_input calls it; tools that drive the
+## view without a captured mouse (clip_feel) call it too, so they always take the player's own path (T-352).
+func mouse_look(rel: Vector2) -> void:
+	var CC: Dictionary = _gf("camera")
+	var sens: float = float(CC.get("mouse_rad_per_count", 0.0022)) * GLSettings.get_f("sensitivity")
+	if weapons.ads_t > float(CC.get("ads_sens_from", 0.5)):
+		sens *= GLSettings.get_f("ads_sensitivity")
+	_apply_look(rel * sens)
+	_look_delta += rel
+	if smooth_view:
+		_look_frame += rel
 
 
 ## T-133: the smooth-motion switch (Settings > Video), applied live.
@@ -448,7 +454,7 @@ func _ctl() -> Dictionary:
 func _pad_look(delta: float, per_frame: bool = false) -> void:
 	var PD: Dictionary = _gf("pad")
 	var v: Vector2 = Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down", float(PD.get("look_deadzone", 0.15)))
-	if v.length_squared() < 0.0001 or (BotCommandWheel.capturing or SquadWheel.capturing):
+	if v.length_squared() < 0.0001 or (BotCommandWheel.capturing or SquadWheel.capturing):   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 		_pad_assist = false
 		return   # (the squad command wheel uses the stick while it is open)
 	v = pad_curve(v, float(PD.get("look_curve", 2.0)))
@@ -471,7 +477,7 @@ func _pad_look(delta: float, per_frame: bool = false) -> void:
 ## The stick's response curve: out = v x |v|^(exp - 1) (exp 2 = the quadratic curve the pad always had).
 static func pad_curve(v: Vector2, exp_: float) -> Vector2:
 	var l: float = v.length()
-	if l < 0.000001:
+	if l < 0.000001:   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 		return Vector2.ZERO
 	return v * pow(l, maxf(0.0, exp_ - 1.0))
 
@@ -485,7 +491,7 @@ func aim_assist_extra_mult() -> float:
 ## The pad's aim-assist ray for the frames until the next tick (smooth motion: the stick itself is read per frame).
 func _pad_assist_tick() -> void:
 	var v: Vector2 = Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down", float(_gf("pad").get("look_deadzone", 0.15)))
-	_pad_assist = v.length_squared() >= 0.0001 and not (BotCommandWheel.capturing or SquadWheel.capturing) and _crosshair_on_enemy()
+	_pad_assist = v.length_squared() >= 0.0001 and not (BotCommandWheel.capturing or SquadWheel.capturing) and _crosshair_on_enemy()   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 
 
 ## The look input since the last call (mouse counts and the stick's equivalent): the viewmodel's sway reads it once
@@ -499,7 +505,7 @@ func take_frame_look() -> Vector2:
 func _crosshair_on_enemy() -> bool:
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var from: Vector3 = camera.global_position
-	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from - camera.global_basis.z * float(_gf("pad").get("aim_assist_range_m", 30.0)), 1 | (1 << 3))
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from - camera.global_basis.z * float(_gf("pad").get("aim_assist_range_m", 30.0)), 1 | (1 << 3))   # literal-ok: collision layer bits (world | hitboxes)
 	q.collide_with_areas = true
 	var res: Dictionary = space.intersect_ray(q)
 	return not res.is_empty() and res["collider"] is Hitbox
@@ -572,13 +578,13 @@ func spend_stamina(seconds: float, min_left: float = 0.0, cost_mult: float = 1.0
 func dive_k() -> float:
 	if not diving:
 		return 0.0
-	return clampf(_dive_t / maxf(0.05, _dive_est), 0.0, 1.0)
+	return clampf(_dive_t / maxf(0.05, _dive_est), 0.0, 1.0)   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 
 
 func getup_k() -> float:
 	if _getup_t <= 0.0:
 		return 0.0
-	return clampf(_getup_t / maxf(0.01, _getup_dur), 0.0, 1.0)
+	return clampf(_getup_t / maxf(0.01, _getup_dur), 0.0, 1.0)   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 
 
 ## T-351 fills: -1 a wall run with the wall on the left, +1 on the right, 0 not on a wall (for the gun's wall-run pose).
@@ -745,13 +751,13 @@ func _update_movement(delta: float) -> void:
 		wish = wish.normalized()
 	if noclip:
 		# T-221: eased, crouch to sink, and real time under a slow-motion timescale (cinematic fly-throughs)
-		var dt: float = delta / maxf(0.05, Engine.time_scale) if noclip_realtime else delta
+		var dt: float = delta / maxf(0.05, Engine.time_scale) if noclip_realtime else delta   # literal-ok: the dev noclip fly (T-221), not gameplay
 		var fly: Vector3 = (camera.global_basis * Vector3(input.x, 0, input.y)) * noclip_speed
 		if _mi.jump_held:
-			fly.y += noclip_speed * 0.66
+			fly.y += noclip_speed * 0.66   # literal-ok: the dev noclip fly (T-221), not gameplay
 		if _mi.crouch_held:
-			fly.y -= noclip_speed * 0.66
-		_fly_v = _fly_v.lerp(fly, 1.0 - exp(-4.0 * dt))
+			fly.y -= noclip_speed * 0.66   # literal-ok: the dev noclip fly (T-221), not gameplay
+		_fly_v = _fly_v.lerp(fly, 1.0 - exp(-4.0 * dt))   # literal-ok: the dev noclip fly (T-221), not gameplay
 		global_position += _fly_v * dt
 		velocity = Vector3.ZERO
 		return
@@ -822,7 +828,7 @@ func _update_movement(delta: float) -> void:
 	var acc: Vector3 = Vector3.ZERO
 	if diving and _dive_t < float(DV.get("max_s", 1.6)):
 		# T-351 the dive's committed arc: the take-off's speed held, barely steered
-		if wish.length_squared() > 0.01:
+		if wish.length_squared() > 0.01:   # literal-ok: the stick dead share for "steering" (as the slide always had)
 			var st: float = float(DV.get("steer", 0.3)) * delta
 			_dive_dir = _dive_dir.rotated(Vector3.UP, clampf(_dive_dir.signed_angle_to(wish.normalized(), Vector3.UP), -st, st)).normalized()
 		horizontal = _dive_dir * _dive_speed
@@ -835,7 +841,7 @@ func _update_movement(delta: float) -> void:
 	elif sliding:
 		_slide_t -= delta
 		# steer a little toward the stick, lose speed to friction, gain it downhill (lose it uphill)
-		if wish.length_squared() > 0.01:
+		if wish.length_squared() > 0.01:   # literal-ok: the stick dead share for "steering" (as the slide always had)
 			var want: Vector3 = wish.normalized()
 			var ang: float = _slide_dir.signed_angle_to(want, Vector3.UP)
 			_slide_dir = _slide_dir.rotated(Vector3.UP, clampf(ang, -float(S.get("steer", 1.6)) * delta, float(S.get("steer", 1.6)) * delta)).normalized()
@@ -863,15 +869,15 @@ func _update_movement(delta: float) -> void:
 		var h0: Vector3 = horizontal
 		var walk: float = float(_cfg["walk_speed"])
 		var rate: float
-		if wish.length_squared() < 0.0001:
-			var dec: float = maxf(0.02, float(_mv.get("decel_time", 0.17)))
+		if wish.length_squared() < 0.0001:   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
+			var dec: float = maxf(0.02, float(_mv.get("decel_time", 0.17)))   # literal-ok: a floor on the time so a 0 slider cannot divide by zero
 			if _tick60(delta):
 				rate = maxf(walk, horizontal.length()) / dec
 				horizontal = horizontal.move_toward(wish * target_speed, rate * delta)
 			else:
 				horizontal = stop_step(horizontal, walk, dec, delta)   # (the 60 Hz stop's own curve at any tick)
 		else:
-			rate = maxf(target_speed, horizontal.length()) / maxf(0.02, float(_mv.get("accel_time", 0.12)))
+			rate = maxf(target_speed, horizontal.length()) / maxf(0.02, float(_mv.get("accel_time", 0.12)))   # literal-ok: a floor on the time so a 0 slider cannot divide by zero
 			if horizontal.dot(wish) < 0.0:
 				rate *= float(_mv.get("turn_boost", 1.0))   # T-236: braking against the stick is quicker (strafe reversals)
 			horizontal = horizontal.move_toward(wish * target_speed, rate * delta)
@@ -915,10 +921,10 @@ func _update_movement(delta: float) -> void:
 			_hops_left -= 1
 			_did_hop = true
 			_jump_buf = 0.0
-			velocity.y = float(_cfg["jump_velocity"]) * GameState.jump_mult() * float(PerkManager.stat(player_id, "air_hop_mult", 0.6))
+			velocity.y = float(_cfg["jump_velocity"]) * GameState.jump_mult() * float(PerkManager.stat(player_id, "air_hop_mult", 0.6))   # literal-ok: a perk stat default (perks.json holds the value)
 			_air_cap = maxf(_air_cap, horizontal_speed())
 			weapons.on_jump()
-			AudioDirector.play_2d("perk_skyhook_hop", -6.0, 0.1)
+			AudioDirector.play_2d("perk_skyhook_hop", -6.0, 0.1)   # literal-ok: a sound level and pitch spread (T-354's sounds)
 			GLBus.player_jumped.emit(player_id, global_position)
 			PerkManager.note_proc(player_id, &"skyhook_sekt", &"hop")
 		var vy0: float = velocity.y
@@ -983,7 +989,7 @@ func _update_movement(delta: float) -> void:
 			_step_count += 1
 			_footstep(_gait_db())
 	else:
-		_step_dist = minf(_step_dist, STRIDE * 0.7)
+		_step_dist = minf(_step_dist, STRIDE * float(_ctl().get("air_stride_keep", 0.7)))
 
 
 ## Crouch / prone / slide input. Crouch toggles; crouch while sprinting (or carrying sprint speed) drops into a
@@ -1126,7 +1132,7 @@ func _on_landed(fall_speed: float) -> void:
 	_shake = maxf(_shake, clampf((h - float(J.get("shake_from_m", 0.25))) * float(J.get("shake_per_m", 0.22)), 0.0, float(J.get("shake_max", 0.7))) * shake_mult)
 	if not safe:
 		_land_dip_v -= land_dip_impulse(fall_speed)
-	_footstep(-2.0 + clampf(h - 0.5, 0.0, 4.0) - (4.0 if safe else 0.0))
+	_footstep(-2.0 + clampf(h - 0.5, 0.0, 4.0) - (4.0 if safe else 0.0))   # literal-ok: the landing footstep's loudness shape in dB (T-354's sound, unchanged)
 	weapons.on_landed(fall_speed * (float(_ctl().get("safe_land_gun_mult", 0.4)) if safe else 1.0))
 	if not sliding and not safe:
 		var hv: Vector2 = Vector2(velocity.x, velocity.z)
@@ -1143,7 +1149,7 @@ func _on_landed(fall_speed: float) -> void:
 	if _did_hop:
 		_did_hop = false
 		if bool(PerkManager.stat(player_id, "hop_stomp", false)) and _stomp_cd <= 0.0:
-			_stomp_cd = float(PerkManager.stat(player_id, "hop_stomp_cooldown", 1.5))
+			_stomp_cd = float(PerkManager.stat(player_id, "hop_stomp_cooldown", 1.5))   # literal-ok: a perk stat default (perks.json holds the value)
 			PerkManager.hop_stomp(self)
 
 
@@ -1223,7 +1229,7 @@ func dive_landing(dir: Vector3, max_drop: float) -> Vector3:
 	var to: Vector2 = dive_takeoff()
 	var g: float = maxf(0.5, GameState.g_player() * float(DV.get("gravity_mult", 1.0)))
 	var belly: float = to.x * float(DV.get("land_keep", 0.55))
-	var reach: float = to.x * 2.0 * to.y / g + belly * belly / (2.0 * maxf(0.1, float(DV.get("belly_friction", 9.0))))
+	var reach: float = to.x * 2.0 * to.y / g + belly * belly / (2.0 * maxf(0.1, float(DV.get("belly_friction", 9.0))))   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 	var flat: Vector3 = Vector3(dir.x, 0.0, dir.z).normalized()
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var land: Vector3 = Vector3.INF
@@ -1242,9 +1248,9 @@ func dive_landing(dir: Vector3, max_drop: float) -> Vector3:
 func try_dive(wish: Vector3, runup: float = -1.0) -> bool:
 	if not dive_allowed():
 		return false
-	var dir: Vector3 = wish if wish.length_squared() > 0.01 else -global_basis.z
+	var dir: Vector3 = wish if wish.length_squared() > 0.01 else -global_basis.z   # literal-ok: the stick dead share for "no direction" (as the slide)
 	dir.y = 0.0
-	if dir.length_squared() < 0.0001:
+	if dir.length_squared() < 0.0001:   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 		return false
 	dir = dir.normalized()
 	var to: Vector2 = dive_takeoff(runup)
@@ -1278,8 +1284,8 @@ func _start_dive(dir: Vector3, speed: float, up: float) -> void:
 	_jump_buf = 0.0
 	set_action_block(&"dive", true)
 	weapons.on_jump()
-	_footstep(-3.0)
-	_shake = maxf(_shake, 0.05)
+	_footstep(float(DV.get("takeoff_db", -3.0)))
+	_shake = maxf(_shake, float(DV.get("takeoff_shake", 0.05)))
 
 
 ## The belly landing: prone, the speed the landing keeps slides out on the floor through the get-up, fall damage
@@ -1350,7 +1356,7 @@ func _dive_shockwave(drop: float) -> void:
 	var dmg: float = float(PerkManager.stat(player_id, "dive_shockwave_damage", 0.0))
 	if dmg <= 0.0 or drop < float(PerkManager.stat(player_id, "dive_shockwave_min_fall_m", float(_dive_cfg().get("fall_free_m", 3.0)))):
 		return
-	_shockwave(PerkManager.slide_shock_damage(player_id, dmg), float(PerkManager.stat(player_id, "dive_shockwave_radius", 3.0)))
+	_shockwave(PerkManager.slide_shock_damage(player_id, dmg), float(PerkManager.stat(player_id, "dive_shockwave_radius", 3.0)))   # literal-ok: a perk stat default (the slide shockwave's radius default; T-356 adds the key)
 
 
 ## Blastproof Bock's concussive ring (the slide's, T-075; the dive's from a height): zombies within `r`.
@@ -1362,8 +1368,8 @@ func _shockwave(shock: float, r: float) -> void:
 		for z: Zombie in dir.active_zombies():
 			if z.global_position.distance_to(global_position) <= r:
 				PerkManager.slide_hit(self, z, shock)   # Blastproof III also knocks survivors down
-	Effects.explosion(global_position + Vector3.UP * 0.3, r * 0.6)
-	AudioDirector.play_3d("grenade_explode", global_position, -8.0, 0.2)
+	Effects.explosion(global_position + Vector3.UP * 0.3, r * 0.6)   # literal-ok: the slide shockwave's effect placement (T-075, moved here unchanged)
+	AudioDirector.play_3d("grenade_explode", global_position, -8.0, 0.2)   # literal-ok: the slide shockwave's sound level and pitch spread (T-075, unchanged)
 
 
 # ---------------------------------------------------------------- fall damage (T-351)
@@ -1378,7 +1384,7 @@ static func curve_at(curve: Array, x: float) -> float:
 	for i: int in range(1, curve.size()):
 		var p: Array = curve[i]
 		if x <= float(p[0]):
-			var span: float = maxf(0.0001, float(p[0]) - float(prev[0]))
+			var span: float = maxf(0.0001, float(p[0]) - float(prev[0]))   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 			return lerpf(float(prev[1]), float(p[1]), (x - float(prev[0])) / span)
 		prev = p
 	return float(prev[1])
@@ -1420,7 +1426,7 @@ func _fall_damage_landing(drop_top: float) -> void:
 
 ## True at the game's 60 Hz physics tick (the movement code then runs exactly as it always did).
 static func _tick60(delta: float) -> bool:
-	return absf(delta - TickSpring.H) < 0.000001
+	return absf(delta - TickSpring.H) < 0.000001   # literal-ok: float tolerance for "this is the 60 Hz tick"
 
 
 ## The move's correction for a tick of `delta` s with acceleration `acc` (m/s2): the 60 Hz tick moves a body by its
@@ -1438,7 +1444,7 @@ static func _tick_corr(acc: Vector3, delta: float) -> Vector3:
 ## it; this follows that curve exactly for `delta`.
 static func stop_step(h: Vector3, walk: float, decel: float, delta: float) -> Vector3:
 	var s: float = h.length()
-	if s < 0.000001:
+	if s < 0.000001:   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 		return Vector3.ZERO
 	var t: float = delta
 	if s > walk and walk > 0.0:
@@ -1451,7 +1457,7 @@ static func stop_step(h: Vector3, walk: float, decel: float, delta: float) -> Ve
 				return h / s * (s * pow(r, t / TickSpring.H))
 			s = walk
 			t -= t_knee
-	s = maxf(0.0, s - maxf(walk, 0.0001) / decel * t)
+	s = maxf(0.0, s - maxf(walk, 0.0001) / decel * t)   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 	return h / h.length() * s
 
 
@@ -1462,15 +1468,15 @@ static func decay60(x: float, rate: float, floor_speed: float, delta: float) -> 
 	if ax <= 0.0 or delta <= 0.0:
 		return x
 	var t: float = delta
-	var knee: float = floor_speed / maxf(0.0001, rate)
+	var knee: float = floor_speed / maxf(0.0001, rate)   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 	if ax > knee:
-		var r: float = clampf(1.0 - rate / 60.0, 0.0, 1.0)
+		var r: float = clampf(1.0 - rate * TickSpring.H, 0.0, 1.0)
 		if r <= 0.0:
 			ax = knee
 		else:
-			var t_knee: float = log(knee / ax) / (60.0 * log(r)) if knee > 0.0 else INF
+			var t_knee: float = log(knee / ax) * TickSpring.H / log(r) if knee > 0.0 else INF
 			if t_knee >= t:
-				return signf(x) * ax * pow(r, 60.0 * t)
+				return signf(x) * ax * pow(r, t / TickSpring.H)
 			ax = knee
 			t -= t_knee
 	return signf(x) * maxf(0.0, ax - floor_speed * t)
@@ -2550,7 +2556,7 @@ func _update_stance_shape(delta: float) -> void:
 	elif crouching or sliding:
 		h = CROUCH_HEIGHT
 		eye = EYE_CROUCH
-	if h > _capsule.height + 0.001 and _head_blocked_to(h):
+	if h > _capsule.height + 0.001 and _head_blocked_to(h):   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 		if h >= STAND_HEIGHT and not _head_blocked_to(CROUCH_HEIGHT):
 			crouching = true
 			h = CROUCH_HEIGHT
@@ -2558,7 +2564,7 @@ func _update_stance_shape(delta: float) -> void:
 		else:
 			h = _capsule.height
 			eye = minf(_eye, eye)
-			if not prone and _capsule.height < CROUCH_HEIGHT - 0.01:
+			if not prone and _capsule.height < CROUCH_HEIGHT - 0.01:   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 				prone = true          # still under something low: stay down
 			crouching = true
 	_shape_toward(h, eye, delta)
@@ -2569,7 +2575,7 @@ func _shape_toward(h: float, eye: float, delta: float) -> void:
 	_collider.position.y = _capsule.height * 0.5
 	var k: float = 1.0 - exp(-float(_mv.get("crouch_rate", 11.0)) * delta)
 	_eye = lerpf(_eye, eye, k)
-	if absf(_eye - eye) < 0.002:
+	if absf(_eye - eye) < 0.002:   # literal-ok: the eye ease's snap distance (m), invisible
 		_eye = eye
 
 
@@ -2629,7 +2635,7 @@ func apply_knockback(impulse: Vector3) -> void:
 		_forward(&"knock", [impulse])
 		return
 	impulse.y = 0.0
-	if impulse.length() < 0.1:
+	if impulse.length() < 0.1:   # literal-ok: a knockback too small to show (m/s), not a tunable
 		return
 	var CT: Dictionary = _ctl()
 	_lunge_t = float(CT.get("knockback_s", 0.25))
@@ -3002,14 +3008,14 @@ func _update_camera(delta: float) -> void:
 	elif crouching or prone:
 		amp = float(C.get("bob_crouch", 0.006))
 	var walk: float = float(_cfg["walk_speed"])
-	var moving: float = clampf(horizontal_speed() / maxf(0.1, walk), 0.0, float(CC.get("bob_speed_clamp", 1.3))) if on_floor else 0.0
+	var moving: float = clampf(horizontal_speed() / maxf(0.1, walk), 0.0, float(CC.get("bob_speed_clamp", 1.3))) if on_floor else 0.0   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 	_bob_k = lerpf(_bob_k, moving * amp * lerpf(1.0, float(C.get("bob_ads_mult", 0.25)), weapons.ads_t), _ease60(float(CC.get("bob_ease", 8.0)), delta))
 	var bob_scale: float = lerpf(float(CC.get("bob_shake_floor", 0.4)), 1.0, clampf(shake_setting(), 0.0, 1.0))
 	var ph: float = step_phase() * PI
 	var sw: float = sin(ph)
 	var bob_y: float = (float(CC.get("bob_y_mid", 0.5)) - (1.0 - absf(sw))) * _bob_k * bob_scale * k_bob
 	var bob_x: float = sw * _bob_k * float(C.get("bob_side", 0.45)) * bob_scale * k_bob
-	var bob_roll: float = sw * deg_to_rad(float(C.get("bob_roll_deg", 0.35))) * (_bob_k / maxf(0.001, float(C.get("bob_walk", 0.012)))) * float(CC.get("bob_roll_share", 0.5)) * bob_scale * k_bob
+	var bob_roll: float = sw * deg_to_rad(float(C.get("bob_roll_deg", 0.35))) * (_bob_k / maxf(0.001, float(C.get("bob_walk", 0.012)))) * float(CC.get("bob_roll_share", 0.5)) * bob_scale * k_bob   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 	_sprint_k = lerpf(_sprint_k, 1.0 if sprinting else 0.0, 1.0 - exp(-float(_mv.get("sprint_fov_rate", 7.0)) * delta))
 	var mk: float = mantle_k()
 	# the eye eases after a step up / down instead of jumping with the body (T-236; at the render rate the tick
@@ -3028,11 +3034,11 @@ func _update_camera(delta: float) -> void:
 	_lean = move_toward(_lean, lean_in, delta * float(CC.get("lean_rate", 5.0)))
 	head.position.x = _lean * float(CC.get("lean_m", 0.35)) + bob_x + step_off.x + carry_head.x
 	var side: float = 0.0
-	if slide_k > 0.001:
+	if slide_k > 0.001:   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 		side = global_basis.x.dot(_slide_dir)                     # +1 sliding to the right
 	# strafe roll: the view tips a little into a sideways move
 	var lateral: float = global_basis.x.dot(velocity) if not sliding else 0.0
-	var roll_target: float = -clampf(lateral / maxf(0.1, walk), -1.0, 1.0) * deg_to_rad(float(C.get("strafe_roll_deg", 1.5))) * bob_scale
+	var roll_target: float = -clampf(lateral / maxf(0.1, walk), -1.0, 1.0) * deg_to_rad(float(C.get("strafe_roll_deg", 1.5))) * bob_scale   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 	_roll = lerpf(_roll, roll_target, 1.0 - exp(-float(C.get("roll_rate", 8.0)) * delta))
 	# T-352: a hit's roll decays the same at every frame rate (it was an Euler step of the decay a frame)
 	_punch_roll = decay60(_punch_roll, float(CC.get("punch_roll_rate", 6.0)), float(CC.get("punch_roll_floor", 0.2)), delta)
@@ -3128,7 +3134,7 @@ func apply_recoil_pattern(pitch_deg: float, yaw_deg: float, keep: float, recover
 
 func _tick_recoil_recovery(delta: float) -> void:
 	_rc_since += delta
-	if _rc_since < _rc_delay or _rc_pool.length_squared() < 1e-10:
+	if _rc_since < _rc_delay or _rc_pool.length_squared() < 1e-10:   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 		return
 	var take: Vector2 = _rc_pool * (1.0 - exp(-_rc_recover * delta))
 	_rc_pool -= take
@@ -3140,7 +3146,7 @@ func _tick_recoil_recovery(delta: float) -> void:
 ## Damage punch: the view snaps up and rolls a little with each hit, scaled by the damage (movement.json camera).
 func _damage_punch(amount: float) -> void:
 	var C: Dictionary = _mv.get("camera", {})
-	var deg: float = minf(float(C.get("punch_max_deg", 4.0)), amount / 10.0 * float(C.get("punch_deg_per_10", 1.1))) * shake_setting()
+	var deg: float = minf(float(C.get("punch_max_deg", 4.0)), amount / 10.0 * float(C.get("punch_deg_per_10", 1.1))) * shake_setting()   # literal-ok: the "per 10 damage" unit of punch_deg_per_10
 	if deg <= 0.0:
 		return
 	var CC: Dictionary = _gf("camera")
@@ -3531,7 +3537,7 @@ func _remote_tick(delta: float) -> void:
 		head.position.y = float((_mv.get("prone", {}) as Dictionary).get("eye", 0.6))
 	elif NetMatch.flags_diving(net_flags):
 		head.position.y = float(_dive_cfg().get("eye", 0.85))
-	velocity = (global_position - prev) / maxf(delta, 0.0001)
+	velocity = (global_position - prev) / maxf(delta, 0.0001)   # literal-ok: an epsilon (no division by zero / a near-zero test), not a tunable
 	if not Net.is_host():
 		downed = (net_flags & (NetMatch.PF_DOWNED | NetMatch.PF_SPECTATE)) != 0
 	spectating = (net_flags & NetMatch.PF_SPECTATE) != 0
