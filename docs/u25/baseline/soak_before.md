@@ -92,9 +92,36 @@ kaltenbrunn (runs reaching the round in brackets)
 
 - Map 0 (Crossroads Inn): bots3 and player3 reach the round cap in all 6 runs (rounds reached 13, a floor) with 0 to 3
   downs per run, so the headline there is downs per round (0.05 with the bots alone, 0.21 with the scripted player, which
-  is the one that goes down: 2 times per run) and Scrip per round (about 8.3k and 8.7k). A deeper batch (below) lets
+  is the one that goes down: 2 times per run) and Scrip per round (about 8.3k and 8.7k). The deep batch (below) lets
   "rounds reached" move.
 - Kaltenbrunn (Map 1): the discriminating one. One run was wiped at round 8, two reached the cap, with 0.46 to 1.38 downs
   per round. Three runs is a small sample on this map (the run-to-run spread is larger than most feel changes will
   make); the AFTER numbers use the same three seeds and should be read against this spread.
 - A `--max-round=12` run ends at the start of round 13, so the per-round tables' last column is an unfinished round.
+
+## BEFORE, deep batch (Map 0 past the round-12 cap)
+
+```
+tools/u25_soak_deep.sh before
+#  = tools/ai_soak.sh --scenario=player3 --runs=2 --seed=11 --max-round=24 --max-minutes=45   (seeds 11 and 12; raw in docs/u25/baseline/raw/before_deep/)
+python -I tools/u25_soak_table.py docs/u25/baseline/raw/before_deep
+```
+
+Both runs ended in a squad wipe (not a cap) at rounds 13 and 19 (21 and 33 game minutes, 9 and 16 minutes of wall
+time), so on Map 0 this is the "rounds reached" number to compare; two runs is a thin sample (a 6-round spread between them),
+so AFTER should use the same two seeds and treat a shift under about 4 rounds as noise.
+
+| scenario | seed | ended | round reached | game min | downs (all) | **downs / round** | bot downs | scripted-player downs | team Scrip earned | **Scrip / round** | P1 Scrip / round | bot kills |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| player3 | 11 | wipe | 13 | 21.0 | 6 | 0.46 | 4 | 2 | 138776 | 10675 | 1830 | 441 |
+| player3 | 12 | wipe | 19 | 32.9 | 15 | 0.79 | 3 | 12 | 256778 | 13515 | 1373 | 1049 |
+| **player3** | mean of 2 | | 16.0 | 27.0 | 10.5 | **0.63** | 3.5 | 7.0 | 197777 | **12095** | 1601 | 745 |
+
+Per round, mean over the runs of the scenario (downs: every player; Scrip: team, earned in that round):
+
+player3 (runs reaching the round in brackets)
+| round | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| runs | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 1 | 1 | 1 | 1 | 1 | 1 |
+| downs | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 1.00 | 0.50 | 0.00 | 2.50 | 2.00 | 2.00 | 2.00 | 3.00 | 0.00 | 4.00 |
+| team Scrip | 2020 | 3252 | 4074 | 7304 | 7933 | 4449 | 14995 | 14187 | 16216 | 25905 | 18485 | 12650 | 2572 | 22188 | 23676 | 26342 | 27446 | 5685 | 0 |
