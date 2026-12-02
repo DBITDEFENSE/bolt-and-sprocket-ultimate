@@ -17,8 +17,13 @@ var _round_before: int
 var _phase_before: GameState.Phase
 
 
+var _level_before: Variant
+
+
 func before_each() -> void:
 	seed(11)
+	_level_before = GLSettings.values.get("jet_assist_level")
+	GLSettings.values["jet_assist_level"] = "assisted"   # (UPDATE 27, T-363: these pin UPDATE 23's flight, which is the Assisted level)
 	var t: Dictionary = GLData.table("jet")
 	_cc = (t["cannon"] as Dictionary).duplicate(true)
 	_cc["spread_deg"] = 0.0
@@ -53,6 +58,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	GLSettings.values["jet_assist_level"] = _level_before
 	RoundManager.current_round = _round_before
 	GameState.phase = _phase_before
 

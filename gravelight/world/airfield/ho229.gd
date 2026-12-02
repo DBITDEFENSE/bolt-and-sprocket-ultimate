@@ -39,6 +39,10 @@ const BODY_BOXES: Array = [
 @export var takeoff_pos: Vector3 = Vector3.ZERO
 @export var takeoff_yaw_deg: float = 0.0
 @export var runway_length_m: float = 0.0
+## T-364: the strip's width and the end of the concrete the take-off roll starts from (the generator's RUNWAY); the old
+## fixed 116 x 14 m is the fallback when a map sets none.
+@export var runway_width_m: float = 0.0
+@export var runway_end: Vector3 = Vector3.ZERO
 
 var _model: Node3D
 var _body: StaticBody3D
@@ -292,8 +296,9 @@ func takeoff_heading_deg() -> float:
 
 # ------------------------------------------------------------------ T-295 integration (JetFlight reads these)
 
-## The runway as JetFlight's strip {center, dir, length, width}: from the take-off point along the take-off heading,
-## the field's whole length (the 110 m concrete plus the grass at both ends) and the concrete with a margin.
+## The runway as JetFlight's strip {center, dir, length, width}: from the end of the concrete the take-off starts at,
+## along the take-off heading, the concrete's whole length and width (T-364: 340 x 16 m on Map 0; a map that sets
+## none gets the old 116 x 14 m from the take-off point).
 const RUNWAY_LENGTH_M: float = 116.0
 const RUNWAY_WIDTH_M: float = 14.0
 const RUNWAY_BACK_M: float = 6.0   # the strip starts this far behind the take-off point
@@ -303,8 +308,10 @@ func runway() -> Dictionary:
 	if takeoff_pos == Vector3.ZERO:
 		return {}
 	var dir: Vector3 = runway_dir()
-	return {"center": takeoff_pos + dir * (RUNWAY_LENGTH_M * 0.5 - RUNWAY_BACK_M), "dir": dir,
-		"length": RUNWAY_LENGTH_M, "width": RUNWAY_WIDTH_M}
+	var length: float = runway_length_m if runway_length_m > 0.0 else RUNWAY_LENGTH_M
+	var width: float = runway_width_m if runway_width_m > 0.0 else RUNWAY_WIDTH_M
+	var start: Vector3 = runway_end if runway_end != Vector3.ZERO else takeoff_pos - dir * RUNWAY_BACK_M
+	return {"center": start + dir * (length * 0.5), "dir": dir, "length": length, "width": width}
 
 
 ## The take-off heading as a flat unit vector (takeoff_yaw_deg: 0 = toward -Z, 90 = toward -X).

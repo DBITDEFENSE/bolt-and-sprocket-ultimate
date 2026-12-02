@@ -7505,6 +7505,66 @@
       "vol_jitter_db": 1.0,
       "max_voices": 2,
       "attenuation": "world"
+    },
+    "jet_lock_solid": {
+      "files": [
+        "res://gravelight/audio/jet/jet_lock_solid.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": -4.0,
+      "max_voices": 4,
+      "attenuation": "loud",
+      "loop": true
+    },
+    "jet_lock_tone": {
+      "files": [
+        "res://gravelight/audio/jet/jet_lock_tone.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": -4.0,
+      "max_voices": 4,
+      "attenuation": "loud",
+      "loop": true
+    },
+    "jet_missile_burst": {
+      "files": [
+        "res://gravelight/audio/jet/jet_missile_burst_1.ogg",
+        "res://gravelight/audio/jet/jet_missile_burst_2.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": 2.0,
+      "pitch": [
+        0.92,
+        1.06
+      ],
+      "max_voices": 4,
+      "attenuation": "loud"
+    },
+    "jet_missile_launch": {
+      "files": [
+        "res://gravelight/audio/jet/jet_missile_launch.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": 0.0,
+      "pitch": [
+        0.95,
+        1.05
+      ],
+      "max_voices": 3,
+      "attenuation": "loud"
+    },
+    "jet_rocket_salvo": {
+      "files": [
+        "res://gravelight/audio/jet/jet_rocket_salvo.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": 0.0,
+      "pitch": [
+        0.95,
+        1.05
+      ],
+      "max_voices": 2,
+      "attenuation": "loud"
     }
   }
 }

@@ -1,4 +1,32 @@
 {
-  "_doc": "UPDATE 27 (T-364 owns this file): landing help: the auto-land (Easy), the glide-path guide (Assisted), the forgiving touchdown limits and the bounce, the grass overrun, the home marker. The runway's own size and place are the airfield generator's constants. jet_mod: this section's flight module (JetMods).",
-  "jet_mod": ""
+  "_doc": "UPDATE 27 section 4 (T-364): landing help for the Ho 229. jet_mod: the flight's landing mod (JetLandingMod: the auto-land key, the glide guide, the callouts, the home marker). limits: the touchdown limits by assist level, read with JetLanding.limits; a level with no row (direct) keeps jet.json `landing` exactly as UPDATE 23 made it (JetRules.touchdown_ok). On easy and assisted a touchdown past a soft limit does not wreck the jet: it bounces and costs health (JetLanding.verdict): base_damage plus per_unit for each unit past a limit (sink in m/s, speed in 10 m/s, bank and pitch in 5 degrees), at most bounce_cap a bounce; the jet is lost only when its health is gone, it is inverted, its gear is up, it is off the field, or it hits something solid above landing.bump_speed. strip_margin_m / length_margin_m: how far past the concrete the grass still counts as the field (the overrun: it rolls and drags there). hard_sink / hard_damage: the sink (m/s) above which even a clean landing costs health, up to hard_damage at max_sink (jet.json landing: 2.8 and 12 on Direct; Easy 5.5 and Assisted 4.0, so a pilot who only points on Easy lands without a scratch). bounce: the hop (restitution of the sink, at most hop_max m/s up, speed_loss of the ground speed). autoland: engages (key jet_autoland, the L key) inside cone_deg of the extended centre line of either end, within range_m, above min_agl_m; flies a path of glide_deg to approach_k times the landing-flap stall speed over the threshold, aims aim_in_m past the threshold, flares from flare_agl_m, brakes on the rollout; hands the jet back on stick keys past stick_dead, or the mouse past mouse_dead_dps degrees/s, for handback_s, or on the key again (the jet keeps its heading and the pilot has the stick). guide: the glide ladder and the callouts (assisted and easy): the ladder shows from guide_range_m out inside the cone, the callouts when the path error passes the tolerances. home: the marker that points at the field and its distance (on whenever the flight is airborne and the field is out of sight or behind).",
+  "jet_mod": "res://gravelight/world/jet/jet_landing_mod.gd",
+  "autoland_levels": ["easy", "assisted"],
+  "limits": {
+    "easy": {
+      "max_speed": 75.0, "max_sink": 8.0, "max_roll_deg": 20.0, "max_pitch_deg": 22.0, "min_pitch_deg": -8.0,
+      "strip_margin_m": 24.0, "length_margin_m": 60.0,
+      "base_damage": 8.0, "per_unit": 4.0, "bounce_cap": 25.0,
+      "hard_sink": 5.5, "hard_damage": 12.0
+    },
+    "assisted": {
+      "max_speed": 75.0, "max_sink": 8.0, "max_roll_deg": 20.0, "max_pitch_deg": 22.0, "min_pitch_deg": -8.0,
+      "strip_margin_m": 24.0, "length_margin_m": 60.0,
+      "base_damage": 8.0, "per_unit": 4.0, "bounce_cap": 25.0,
+      "hard_sink": 4.0, "hard_damage": 12.0
+    }
+  },
+  "bounce": {"restitution": 0.3, "hop_min": 1.5, "hop_max": 4.5, "speed_loss": 0.1, "spin_damp": 0.5},
+  "autoland": {
+    "cone_deg": 35.0, "range_m": 1500.0, "min_agl_m": 30.0, "max_turn_deg": 120.0,
+    "glide_deg": 4.0, "approach_k": 1.35, "flare_k": 1.12, "aim_in_m": 30.0, "td_clear_m": 1.5, "flare_agl_m": 6.0, "flare_sink_lead_s": 1.5, "flare_sink": [-2.4, -1.6, -1.0],
+    "handback_s": 0.3, "stick_dead": 0.35, "mouse_dead_dps": 25.0,
+    "gear_below_agl_m": 260.0, "flaps_within_m": 700.0, "gear_within_m": 900.0,
+    "intercept_deg": 30.0, "lat_decel": 2.0, "lat_gain": 0.35
+  },
+  "guide": {
+    "guide_range_m": 1800.0, "low_deg": 1.0, "high_deg": 1.0, "fast_over": 1.7, "slow_under": 1.15,
+    "gear_warn_agl_m": 120.0, "gear_warn_speed": 48.0, "boxes": 9, "box_step_m": 90.0, "box_half_w_m": 12.0, "box_half_h_m": 6.0
+  },
+  "home": {"edge_margin": 90.0, "min_dist_m": 120.0, "behind_deg": 100.0, "minimap": true}
 }

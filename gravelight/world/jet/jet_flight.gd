@@ -35,6 +35,7 @@ enum Phase { ROLL, AIR, ROLLOUT, PILOTLESS, DONE }
 
 const MASK_GROUND: int = 1 | (1 << 8)      # the world and the doors: what a jet runs into
 const BAIL_HOLD_S: float = 0.6
+const BOMB_DROP_POINT: Vector3 = Vector3(0.0, 0.6, 0.2)   # where a bomb leaves the airframe (its frame; the bomb sight's too)
 
 var pilot: Player = null
 var airframe: Node3D = null
@@ -67,6 +68,8 @@ var airborne_t: float = 0.0
 var touchdowns: int = 0
 var chocked: bool = true                  # on the brakes at the threshold until the engines are up (the assist)
 var last_touchdown_sink: float = 0.0
+var bounces: int = 0                    # T-364: touchdowns past a soft limit that bounced (JetLanding)
+var last_bounce: Dictionary = {}        # the last bounce's verdict {kind, damage, why, excess}
 var waves: int = 0
 var demons_enabled: bool = true
 var manual: bool = false                 # tests: step() is called by hand, not by the physics loop
@@ -76,6 +79,7 @@ var hud: JetHud = null
 var fm: FlightModel.Cfg = null             # the flight model's constants (jet.json)
 var mods: Array = []                     # UPDATE 27 (T-360): the sections' modules (JetMods: jet_start / jet_input / jet_step / jet_end)
 var assist_level: StringName = &""       # UPDATE 27 (T-363): easy / assisted / direct for this flight ("" = the setting; JetAssist.of)
+var easy: JetAssist.Easy = null          # T-363: the Easy pilot's state (JetAssist.apply makes it on Easy; null on the other levels)
 var assist: bool = true                  # Settings: the stability assist (the stick stops under the critical angle, small banks level)
 var control_mode: String = "mouse_aim"   # Settings: mouse_aim / direct
 var auto_gear: bool = true               # Settings: the gear comes up by itself after take-off
@@ -109,6 +113,10 @@ var _muzzle_i: int = 0
 var _bomb_cd: float = 0.0
 var _bail_t: float = 0.0
 var _wave_t: float = 0.0
+var _wave_live: bool = false              # T-368: a wave is up (the note when the last one falls)
+var _demon_seq: int = 0
+var _snap_t: float = 0.0
+var _warn_ctl: DemonWarning = null
 var _xf_prev: Transform3D = Transform3D()
 var _xf_cur: Transform3D = Transform3D()
 var _engine: AudioStreamPlayer3D = null
@@ -209,6 +217,7 @@ func _start() -> void:
 	assist = bool(GLSettings.values.get("jet_assist", true))
 	control_mode = str(GLSettings.values.get("jet_controls", "mouse_aim"))
 	auto_gear = bool(GLSettings.values.get("jet_auto_gear", true))
+	JetAssist.apply(self, JetAssist.of(self))   # T-363: the level drives the switches above, the model's Cfg (fm) and the instructor's table
 	health = float((t.get("health", {}) as Dictionary).get("max", 100.0))
 	ammo = int(_cc.get("ammo", 360))
 	bombs = int(_bc.get("count", 6))
@@ -481,26 +490,61 @@ func _step_air(inp: Dictionary, delta: float, pilotless: bool = false) -> void:
 		hit = {"position": Vector3(s.pos.x, th, s.pos.z), "normal": Vector3.UP if LandscapeTerrain.on_flat(s.pos.x, s.pos.z) else Vector3(0.0, 0.5, 0.5).normalized()}
 	var at: Vector3 = hit["position"]
 	var nrm: Vector3 = hit["normal"]
-	if not pilotless and nrm.y > 0.85 and JetRules.touchdown_ok(s, JetRules.on_strip(at, strip, float(_lc.get("strip_margin_m", 0.0)), float(_lc.get("length_margin_m", 0.0))), _lc):
-		var sink: float = -s.vel.y
-		var flat: Vector3 = Vector3(s.fwd().x, 0.0, s.fwd().z).normalized()
-		s.ground_pitch = clampf(rad_to_deg(JetRules.pitch_angle(s.basis)), 0.0, fm.tail_strike)
-		s.vel = flat * Vector2(s.vel.x, s.vel.z).length()
-		s.pos = at
-		s.on_ground = true
-		s.p = 0.0
-		s.q = 0.0
-		s.r = 0.0
-		s.basis = Basis.looking_at(flat, Vector3.UP)
-		s.basis = s.basis.rotated(s.basis.x, deg_to_rad(s.ground_pitch))
-		phase = Phase.ROLLOUT
-		touchdowns += 1
-		last_touchdown_sink = sink
-		var hard: float = float(_lc.get("hard_sink", 2.8))
-		if sink > hard:
-			hurt(float(_lc.get("hard_damage", 12.0)) * (sink - hard) / maxf(0.1, float(_lc.get("max_sink", 5.0)) - hard))
-		return
+	if not pilotless and nrm.y > 0.85:
+		var tv: Dictionary = _touchdown_verdict(at)
+		if str(tv["kind"]) == "bounce":
+			_bounce(at, tv)
+			return
+		if str(tv["kind"]) == "land":
+			var lim: Dictionary = tv["lim"]
+			var sink: float = -s.vel.y
+			var flat: Vector3 = Vector3(s.fwd().x, 0.0, s.fwd().z).normalized()
+			s.ground_pitch = clampf(rad_to_deg(JetRules.pitch_angle(s.basis)), 0.0, fm.tail_strike)
+			s.vel = flat * Vector2(s.vel.x, s.vel.z).length()
+			s.pos = at
+			s.on_ground = true
+			s.p = 0.0
+			s.q = 0.0
+			s.r = 0.0
+			s.basis = Basis.looking_at(flat, Vector3.UP)
+			s.basis = s.basis.rotated(s.basis.x, deg_to_rad(s.ground_pitch))
+			phase = Phase.ROLLOUT
+			touchdowns += 1
+			last_touchdown_sink = sink
+			var hard: float = float(lim.get("hard_sink", 2.8))
+			if sink > hard:
+				hurt(float(lim.get("hard_damage", 12.0)) * (sink - hard) / maxf(0.1, float(lim.get("max_sink", 5.0)) - hard))
+			return
 	_crash(at)
+
+
+## T-364: what a touchdown at `at` is. Direct keeps UPDATE 23's rule (a touchdown past a limit is a crash); Easy and
+## Assisted have limits of their own (jet_landing.json `limits`) and a touchdown past a soft one is a bounce that costs
+## health (JetLanding.verdict). {kind: "land" / "bounce" / "crash", damage, why, excess, lim (the limits applied)}.
+func _touchdown_verdict(at: Vector3) -> Dictionary:
+	var lim: Dictionary = JetLanding.limits(JetAssist.of(self), _lc)
+	if lim.is_empty():
+		var ok: bool = JetRules.touchdown_ok(s, JetRules.on_strip(at, strip, float(_lc.get("strip_margin_m", 0.0)), float(_lc.get("length_margin_m", 0.0))), _lc)
+		return {"kind": "land" if ok else "crash", "damage": 0.0, "why": "", "excess": 0.0, "lim": _lc}
+	var v: Dictionary = JetLanding.verdict(s, JetRules.on_strip(at, strip, float(lim.get("strip_margin_m", 0.0)), float(lim.get("length_margin_m", 0.0))), lim)
+	v["lim"] = lim
+	return v
+
+
+## A touchdown past a soft limit: the airframe hops back up (a fraction of the sink, a little speed lost), the damage the
+## verdict asks (never more than its cap), and it flies on; the next touchdown is judged the same way.
+func _bounce(at: Vector3, tv: Dictionary) -> void:
+	var bc: Dictionary = GLData.table("jet_landing").get("bounce", {})
+	var sink: float = -s.vel.y
+	bounces += 1
+	last_bounce = tv
+	s.pos = at + Vector3.UP * 0.4
+	s.vel = Vector3(s.vel.x * (1.0 - float(bc.get("speed_loss", 0.1))), JetLanding.hop(sink, bc), s.vel.z * (1.0 - float(bc.get("speed_loss", 0.1))))
+	var spin: float = float(bc.get("spin_damp", 0.5))
+	s.p *= spin
+	s.q *= spin
+	s.r *= spin
+	hurt(float(tv["damage"]))
 
 
 ## On its wheels after a touchdown: the pilot still has the nosewheel and the throttle. With the throttle back the
@@ -551,14 +595,23 @@ func _read_input(delta: float) -> Dictionary:
 			s.airbrake = bool(ov["airbrake_set"])
 		if ov.has("engines_set"):
 			s.eng_on = bool(ov["engines_set"])
+		if easy != null:
+			# T-363 Easy: `aim` points (the test pilot); else `point` (Vector2: a mouse's yaw / pitch change, radians) and
+			# `stick` (Vector2: the pad's left stick, back = +y) go through the Easy pilot's own pointing, as the devices do;
+			# with none of them it is hands off
+			var given: Variant = ov.get("aim", null)
+			_easy_input(inp, ov.get("point", Vector2.ZERO), ov.get("stick", Vector2.ZERO), (given as Vector3).normalized() if given is Vector3 else Vector3.ZERO, delta)
+			return inp
 		if ov.has("aim") and ov["aim"] is Vector3:
 			aim_dir = (ov["aim"] as Vector3).normalized()
+			JetAssist.aim_pull(self, delta)
 			_instruct(inp)
 		return inp
 	if not pilot.is_local or GameState.input_blocked or GameState.phase != GameState.Phase.PLAYING:
 		return inp
 	var pad: bool = GLSettings.using_pad
 	var mv: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back", 0.15)
+	var mv_raw: Vector2 = mv
 	if pad:
 		var curve: float = float(GLSettings.values.get("jet_pad_curve", _ic.get("pad_curve", 1.6)))
 		mv = Vector2(signf(mv.x) * pow(absf(mv.x), curve), signf(mv.y) * pow(absf(mv.y), curve))
@@ -582,11 +635,16 @@ func _read_input(delta: float) -> Dictionary:
 			look = look.lerp(Vector2.ZERO, 1.0 - exp(-2.5 * delta))
 	else:
 		look = look.lerp(Vector2.ZERO, 1.0 - exp(-10.0 * delta))
-	if mouse_aim:
+	if easy != null:
+		# T-363 Easy: the mouse moves the aim, the keys / the pad's left stick point (back climbs, sideways turns), still =
+		# hands off; the rudders, the gear and the flaps are the assist's (their keys do nothing here)
+		_easy_input(inp, Vector2(dy, dp) if not free else Vector2.ZERO, JetAssist.pad_curve(mv_raw, easy.cfg) if pad else mv_raw, Vector3.ZERO, delta)
+	elif mouse_aim:
 		if not free:
 			var a: Vector2 = JetInstructor.angles_of(aim_dir)
 			var lim: float = deg_to_rad(float(_ic.get("aim_pitch_limit_deg", 80.0)))
 			aim_dir = JetInstructor.dir_of(a.x + dy, clampf(a.y + dp, -lim, lim))
+		JetAssist.aim_pull(self, delta)   # T-363: the soft pull toward a hostile's lead point (Assisted; Direct pulls nothing)
 		_instruct(inp)
 		# the keys on top: W/S add to the pitch, A/D take the roll over while held
 		if absf(mv.y) > 0.05:
@@ -603,21 +661,25 @@ func _read_input(delta: float) -> Dictionary:
 		if assist:
 			inp["roll"] = clampf(float(inp["roll"]) + JetInstructor.level_assist(s, float(inp["roll"]), _ic), -1.0, 1.0)
 		aim_dir = s.fwd()
-	inp["yaw"] = clampf(float(inp["yaw"]) + _axis(&"jet_yaw_left", &"jet_yaw_right"), -1.0, 1.0)
+	if easy == null:
+		inp["yaw"] = clampf(float(inp["yaw"]) + _axis(&"jet_yaw_left", &"jet_yaw_right"), -1.0, 1.0)
 	var thr: float = _axis(&"jet_throttle_down", &"jet_throttle_up")
 	if pad and bool(GLSettings.values.get("jet_pad_throttle_stick", false)):
 		thr = clampf(thr + _axis(&"look_down", &"look_up"), -1.0, 1.0)   # (option: the right stick's Y is the throttle)
 	inp["throttle"] = clampf(thr + _wheel_thr, -1.0, 1.0)
 	_wheel_thr = 0.0
 	# the levers
-	if _pressed(&"jet_gear"):
+	# (T-363: on Easy the gear and the flaps are the assist's; their buttons are the auto-land's and the next target's)
+	if _pressed(&"jet_gear") and easy == null:
 		set_gear(not s.gear_down)
 		_gear_manual = true
-	if _pressed(&"jet_flaps"):
+	if _pressed(&"jet_flaps") and easy == null:
 		set_flaps((s.flap_detent + 1) % 3)
 	if _pressed(&"jet_engine"):
 		s.eng_on = not s.eng_on
 	s.airbrake = InputMap.has_action(&"jet_airbrake") and Input.is_action_pressed(&"jet_airbrake")
+	if pad and s.airbrake and (easy != null or s.throttle > 0.01):
+		s.airbrake = false   # (T-363: a pad's airbrake is the throttle-down button held with the lever closed; Easy's is the assist's)
 	# on its wheels: the airbrake key, or the throttle held back at idle, is the wheel brakes
 	if s.on_ground and (s.airbrake or (thr < -0.5 and s.throttle <= 0.01)):
 		inp["brake"] = 1.0
@@ -630,6 +692,14 @@ func _read_input(delta: float) -> Dictionary:
 		_use_released = true
 	inp["use"] = _use_released and use_held and not pad   # (a pad's Use button is the flaps here: it climbs out with bail)
 	return inp
+
+
+## T-363 Easy: the aim from the pilot's pointing (JetAssist.easy_aim: the take-off, hands off, the pad's stick, the
+## turn home), the soft pull toward a hostile, then the instructor flies it.
+func _easy_input(inp: Dictionary, point: Vector2, stick_in: Vector2, given: Vector3, delta: float) -> void:
+	aim_dir = JetAssist.easy_aim(self, point, stick_in, given, delta)
+	JetAssist.aim_pull(self, delta)
+	_instruct(inp)
 
 
 static func _pressed(action: StringName) -> bool:
@@ -647,12 +717,17 @@ func _instruct(inp: Dictionary) -> void:
 		inp["yaw"] = clampf(-wrapf(a.x - head, -PI, PI) * 2.0, -1.0, 1.0)
 		inp["roll"] = 0.0
 		return
-	# the ground ahead counts too (rising country): the least of here and one, two and three seconds on
+	# the ground ahead counts too (rising country): the least of here and one, two and three seconds on (T-363: as many
+	# seconds as the level's instructor.floor_look_s; Easy looks 4 s ahead)
 	var low: float = agl
-	for k: int in 3:
+	for k: int in maxi(1, int(_ic.get("floor_look_s", 3))):
 		var ahead: Vector3 = s.pos + Vector3(s.vel.x, 0.0, s.vel.z) * float(k + 1)
 		low = minf(low, s.pos.y - _ground_y(Vector3(ahead.x, s.pos.y, ahead.z), s.pos.y - 2000.0))
-	var r: Dictionary = JetInstructor.fly_to(s, aim_dir, fm, _ic, {"agl": low, "floor": s.gear_pos < 0.5 and phase == Phase.AIR})
+	var o: Dictionary = {"agl": low, "floor": s.gear_pos < 0.5 and phase == Phase.AIR}
+	var ic: Dictionary = _ic
+	if easy != null:
+		ic = JetAssist.easy_floor(self, o)   # (Easy: the glide floor on the approach, none while the auto-land flies)
+	var r: Dictionary = JetInstructor.fly_to(s, aim_dir, fm, ic, o)
 	inp["pitch"] = r["pitch"]
 	inp["roll"] = r["roll"]
 	inp["yaw"] = r["yaw"]
@@ -794,8 +869,13 @@ func _zombies() -> Array:
 func bomb_point() -> Vector3:
 	if bombs <= 0 or phase != Phase.AIR:
 		return Vector3.INF
+	# (UPDATE 27, T-365: with the weapons module the sight's own prediction this tick: the bomb's exact path over the
+	# real ground and any collider, JetBombsight)
+	var w: Object = JetMods.find(self, &"JetWeapons")
+	if w != null:
+		return w.call(&"bomb_point")
 	# (T-338: the ground where the bomb will land, not under the jet: over rising country the sight read short)
-	var from: Vector3 = xf_now() * Vector3(0.0, 0.6, 0.2)
+	var from: Vector3 = xf_now() * BOMB_DROP_POINT
 	var gy: float = _ground_y(s.pos, s.pos.y - 2000.0)
 	var p: Vector3 = Vector3.INF
 	for i: int in 3:
@@ -816,9 +896,12 @@ func drop_bomb() -> void:
 	b.cfg = JetRules.bomb_cfg(float(RoundManager.current_health()), _bc)
 	b.drag = float(_bc.get("drag", 0.02))
 	b.flight = self
+	b.weapons = JetMods.find(self, &"JetWeapons")   # (UPDATE 27: the bomb sight's stick and its result)
 	get_parent().add_child(b)
-	b.global_position = xf_now() * Vector3(0.0, 0.6, 0.2)
+	b.global_position = xf_now() * BOMB_DROP_POINT
 	AudioDirector.play_3d("a1_bomb_whistle", b.global_position, 0.0, 0.05)
+	if b.weapons != null:
+		b.weapons.call(&"on_bomb_dropped")
 
 
 # ================================================================== the demons
@@ -827,6 +910,7 @@ func _demon_waves(delta: float) -> void:
 	demons = demons.filter(func(d: Variant) -> bool: return is_instance_valid(d))
 	if not demons_enabled or _dc.is_empty():
 		return
+	_demon_net(delta)
 	if airborne_t < float(_dc.get("first_after_s", 8.0)):
 		return
 	var alive: int = 0
@@ -835,18 +919,33 @@ func _demon_waves(delta: float) -> void:
 			alive += 1
 	if alive > 0:
 		_wave_t = 0.0
+		_wave_live = true
 		return
+	if _wave_live:
+		# T-368: the wave is down: the note, then the breather (gap_s) before the next
+		_wave_live = false
+		_wave_note("WAVE CLEAR", float(_dc.get("clear_note_s", 4.0)))
 	_wave_t += delta
 	if waves > 0 and _wave_t < float(_dc.get("gap_s", 18.0)):
 		return
 	spawn_wave()
 
 
+## The most demons alive at once, and the biggest wave, on this flight's assist level (jet.json demons.alive_cap,
+## wave_max: {"easy": .., "assisted": .., "direct": ..}).
+func demon_alive_cap() -> int:
+	return int(JetAssist.pick(self, _dc.get("alive_cap", 8), 8))
+
+
+func demon_wave_size() -> int:
+	return mini(JetRules.wave_size(RoundManager.current_round, _dc), int(JetAssist.pick(self, _dc.get("wave_max", 99), 99)))
+
+
 ## A wave of Nachtmahre from out of the sky round the jet (none ahead in plain view: from the sides and behind).
 func spawn_wave() -> void:
 	_wave_t = 0.0
 	waves += 1
-	var n: int = mini(JetRules.wave_size(RoundManager.current_round, _dc), int(_dc.get("alive_cap", 8)) - demons.size())
+	var n: int = mini(demon_wave_size(), demon_alive_cap() - demons.size())
 	if n > 0 and Net.is_client() and Net.session != null and hub != null:
 		Net.session.request_call(hub, &"net_by_wave", [n])   # (the host pays for no more demons than rose)
 	var rr: float = float(_dc.get("spawn_r", 230.0))
@@ -858,14 +957,19 @@ func spawn_wave() -> void:
 		var dir: Vector3 = flat_fwd.rotated(Vector3.UP, ang)
 		var at: Vector3 = s.pos + dir * rr * 0.6 + Vector3.UP * randf_range(10.0, 40.0)
 		spawn_demon(at)
+	if n > 0:
+		_wave_live = true
 	if pilot != null and is_instance_valid(pilot) and pilot.is_local:
 		AudioDirector.play_2d("screamer", -4.0)
+		demon_warning()   # (T-368: the BEHIND YOU arrow and the wave notes)
 
 
 func spawn_demon(at: Vector3) -> Nachtmahr:
 	var d: Nachtmahr = Nachtmahr.new()
 	d.setup(self, _dc, RoundManager.current_round)
-	get_parent().add_child(d)
+	_demon_seq += 1
+	d.name = "Demon_%d_%d" % [pilot.player_id if pilot != null and is_instance_valid(pilot) else 0, _demon_seq]   # (the same name on every peer's mirror)
+	(hub.get_parent() if hub != null and is_instance_valid(hub) else get_parent()).add_child(d)   # (the map: the same path on every peer, DemonMirror)
 	d.global_position = at
 	var to: Vector3 = (s.pos - at)
 	if to.length() > 0.1 and absf(to.normalized().y) < 0.98:
@@ -879,15 +983,47 @@ func demon_list() -> Array:
 	return demons
 
 
-## A Nachtmahr went down: Scrip for the pilot (the host pays a client's).
-func on_demon_killed(_d: Node) -> void:
+## A Nachtmahr went down: Scrip for the pilot (the host pays a client's); the mirrors are told.
+func on_demon_killed(d: Node) -> void:
 	demon_kills += 1
+	if hub != null and d != null and Net.session != null and (Net.is_client() or Net.is_host()):
+		hub.send_demon_gone(String(d.name), true)
 	if pilot == null or not is_instance_valid(pilot):
 		return
 	if Net.is_client() and Net.session != null and hub != null:
 		Net.session.request_call(hub, &"net_by_demon_kill", [])
 	else:
 		Economy.award(pilot.player_id, int(_dc.get("scrip", 120)))
+
+
+## T-368 (co-op): the demons this machine simulates, to every other machine a few times a second (DemonMirror).
+func _demon_net(delta: float) -> void:
+	if hub == null or Net.session == null or not (Net.is_client() or Net.is_host()):
+		return
+	_snap_t += delta
+	if _snap_t < 1.0 / maxf(0.5, float(_dc.get("snap_hz", 6.0))):
+		return
+	_snap_t = 0.0
+	var snap: Array = DemonMirror.pack(demons)
+	if not snap.is_empty():
+		hub.send_demon_snap(snap)
+
+
+## The note on the pilot's screen ("WAVE CLEAR"), in the pilot's own Control (DemonWarning), made on first use.
+func _wave_note(text: String, secs: float) -> void:
+	var w: DemonWarning = demon_warning()
+	if w != null:
+		w.note(text, secs)
+
+
+func demon_warning() -> DemonWarning:
+	if hud == null or not is_instance_valid(hud):
+		return null
+	if _warn_ctl == null or not is_instance_valid(_warn_ctl):
+		_warn_ctl = DemonWarning.new()
+		_warn_ctl.flight = self
+		hud.add_child(_warn_ctl)
+	return _warn_ctl
 
 
 ## The demons' view of the jet.
@@ -1066,6 +1202,8 @@ func _clear_demons() -> void:
 	for d: Variant in demons:
 		if is_instance_valid(d):
 			(d as Nachtmahr).flight = null
+			if hub != null and Net.session != null and (Net.is_client() or Net.is_host()) and (d as Nachtmahr).is_alive():
+				hub.send_demon_gone(String((d as Nachtmahr).name), false)
 	demons.clear()
 
 
@@ -1249,7 +1387,7 @@ func _warnings() -> void:
 		elif s.speed > fm.vne:
 			w = "OVERSPEED: THROTTLE BACK, AIRBRAKE"
 		elif JetRules.bounds_state(s.pos, _bounds) >= 1:
-			w = "BOUNDARY: TURN BACK"
+			w = "BOUNDARY: TURNING HOME" if easy != null else "BOUNDARY: TURN BACK"   # (T-363: Easy turns home by itself)
 		elif s.fuel <= float(_fc.get("critical", 10.0)):
 			w = "FUEL CRITICAL: LAND NOW"
 		elif s.fuel <= float(_fc.get("low", 25.0)):
@@ -1258,6 +1396,8 @@ func _warnings() -> void:
 			w = "AIRFRAME DAMAGED"
 	elif phase == Phase.ROLL and s.speed < 1.0 and s.throttle <= 0.01:
 		w = ""
+	if easy != null and phase == Phase.AIR and w == "PULL UP" and instructor_floor:
+		w = ""   # (T-363: on Easy the floor is already pulling up; the warning would only alarm)
 	warn = w
 
 
@@ -1338,6 +1478,7 @@ func _exit_tree() -> void:
 
 ## A bomb on its way down: the jet's velocity, gravity and a little drag; it bursts where it meets the world.
 class JetBomb extends Node3D:
+	const G: float = 9.8                     # (the bomb sight steps the same: JetBombsight.predict)
 	var vel: Vector3 = Vector3.ZERO
 	var by_player: int = 0
 	var cfg: Dictionary = {}
@@ -1346,6 +1487,7 @@ class JetBomb extends Node3D:
 	var life: float = 30.0
 	var burst_at: Vector3 = Vector3.INF
 	var target_hits: Vector2i = Vector2i.ZERO   # UPDATE 27: jet_targets hit / destroyed by the burst
+	var weapons: Object = null                  # UPDATE 27: the flight's JetWeapons (the stick's result), or null
 
 	func _ready() -> void:
 		var m: MeshInstance3D = MeshInstance3D.new()
@@ -1364,7 +1506,7 @@ class JetBomb extends Node3D:
 
 	func step(delta: float) -> void:
 		life -= delta
-		vel += Vector3.DOWN * 9.8 * delta
+		vel += Vector3.DOWN * G * delta
 		vel -= vel * drag * delta
 		var from: Vector3 = global_position
 		var to: Vector3 = from + vel * delta
@@ -1388,6 +1530,8 @@ class JetBomb extends Node3D:
 		Explosion.detonate(self, at + Vector3.UP * 0.3, cfg, by_player, &"jet_bomb")
 		# (UPDATE 27, T-365: every jet_target inside the blast too: the airship's gas cells, a ground target)
 		target_hits = JetTargets.burst(get_tree(), at, float(cfg["radius"]), float(cfg["damage"]), by_player, &"bomb")
+		if weapons != null and is_instance_valid(weapons):
+			weapons.call(&"on_bomb_burst", at, target_hits)
 		if flight != null and is_instance_valid(flight) and not (flight.get("test_zombies") as Array).is_empty():
 			# (tests: no director, so Explosion found nobody; the same blast on the test's dead)
 			var radius: float = float(cfg["radius"]) * PerkManager.explosive_mults(by_player).y
