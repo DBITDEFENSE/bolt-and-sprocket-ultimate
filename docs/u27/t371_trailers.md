@@ -43,6 +43,22 @@ keys only; the jet is placed for each beat (the cut hides it).
 | rocket | the Wiederkehr rocket lifts and is shot down |
 | land | the auto-land key on a long final, hands off, touchdown |
 
+## The Totenvogel trailer (29.0 s): `python -I tools/u27_trailer.py totenvogel` (about 9 min)
+Map 0, two bots, the encounter started with `TotenvogelEncounter.start_now()` and phases jumped with `jump_to_phase`; the boss bar stays, the
+other HUD layers are hidden; the jet is bailed out before each witness-camera beat. Title line "THE TOTENVOGEL".
+| beat | what | caption |
+|---|---|---|
+| arrival | field camera, long lens: the ship out of the cloud, the title card and the bar (day) | none |
+| engine | phase 2 (two pods already dead), the "witness" free camera 260 m abeam by day (the capture tool's own), the jet unseen and its HUD off; an Irrlicht is fired at the third pod from 449 m and the pod dies | Engines first. |
+| flak | night, camera beside the airfield flak gun (a bot works it, 43 shots), the searchlights on the ship | The ground crew helps. |
+| spine | phase 3 at night, the capture tool's "spine from above" free camera: the cells lit, the hatch ring; an Irrlicht into a cell (it dies) | Then the spine. |
+| fall | phase 4 at night, a camera 90 m abeam at the stern (the burning end), the game's own HUD on, the gondola finished 3 s in and the cut holds 6 s after (outcome "air") | Bring it down. |
+Final cut 29.5 s. Reads badly (honest): the Irrlicht itself is small in the engine and spine frames (the pod and cell dying is not a
+big burst on screen); the kill is shown by the HUD (compass, Scrip going 500 to 2300) and the burning stern with debris, but the
+big kill banner is not in the cut. The grey translucent rectangle seen in the earlier takes is a searchlight's beam mesh (it is the
+light cone of the field lamps, visible in the engine and spine frames as a pale shaft); it is out of the fall frame now. Rounds: every
+beat was re-shot once, the engine, spine and fall a second time at the lead's request.
+
 ## What was re-shot
 - Takedowns: round 1 cut the beats with the body already on the floor for most of the beat; the target now stands in view with the
   key prompt for 0.75 s before the press and the aftermath is 1.4 s.

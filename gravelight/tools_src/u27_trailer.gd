@@ -6,7 +6,7 @@ extends Node
 ##   --trailer=takedowns   the Gun Feel Gym's takedown dummies: knife, gun, bare hands, the wall, then a chain of five
 ##   --trailer=jet         Map 0 on Easy: take-off, a demon pass, a missile lock and kill, the bomb view and a hit,
 ##                         the rocket shot down in its climb, the auto-land
-##   --trailer=airship     (not wired yet: a third beat list goes in BEATS and a _beat_<name> function)
+##   --trailer=totenvogel  Map 0: the airship's arrival, an Irrlicht into an engine pod, the flak gun at night, the spine, the fall
 ##   --beats=a,b           only these beats of the trailer (default: all, in the list's order)
 ## godot_w --audio-driver Dummy --position -4000,-4000 --resolution 1280x720 --write-movie <abs>/x.avi --fixed-fps 60
 ##         --path . res://gravelight/tools_src/u27_trailer.tscn -- --offscreen --feel=heavy --trailer=takedowns
@@ -19,7 +19,7 @@ const FPS: int = 60
 const BEATS: Dictionary = {
 	"takedowns": ["knife", "gun", "hands", "wall", "chain"],
 	"jet": ["takeoff", "demon", "missile", "bomb", "rocket", "land"],
-	"airship": [],
+	"totenvogel": ["arrival", "engine", "flak", "spine", "fall"],
 }
 const PARK_AT: Vector3 = Vector3(3.0, 0.05, 2.5)
 const ACTIONS: Array[StringName] = [&"move_forward", &"move_back", &"move_left", &"move_right", &"sprint", &"fire",
@@ -151,6 +151,8 @@ func _run() -> void:
 			await _setup_gym()
 		"jet":
 			await _setup_jet()
+		"totenvogel":
+			await _setup_totenvogel()
 		_:
 			print("[trailer] no such trailer: %s" % _trailer)
 			get_tree().quit(1)
@@ -700,3 +702,313 @@ func _beat_land() -> void:
 			break
 	_mark("land", false)
 	print("[trailer] land: touchdown %.1f s, alive %s" % [down, str(_alive())])
+
+
+# ================================================================ the Totenvogel trailer
+
+const FIELD: Vector3 = Vector3(-200.0, 0.0, 40.0)
+const TR = preload("res://gravelight/enemies/totenvogel/totenvogel_rules.gd")
+var _enc: TotenvogelEncounter
+var _wcam: Camera3D = null
+var _track: Node3D = null       # the witness camera looks at this every tick
+var _hud_boss: bool = true
+
+
+func _tship() -> TotenvogelShip:
+	if _enc == null or _enc.ship == null or not is_instance_valid(_enc.ship):
+		return null
+	return _enc.ship
+
+
+func _hour(h: float) -> void:
+	var dc: DayCycle = DayCycle.of(_map)
+	if dc != null:
+		dc.hold_hour(h)
+
+
+func _jet_hud(on: bool) -> void:
+	if _f != null and is_instance_valid(_f) and _f.hud != null:
+		_f.hud.visible = on
+
+
+func _ground(x: float, z: float) -> float:
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(Vector3(x, 500.0, z), Vector3(x, -60.0, z), JetFlight.MASK_GROUND)
+	var sh: TotenvogelShip = _tship()
+	if sh != null:
+		q.exclude = [sh.hull.get_rid()]
+	var hit: Dictionary = _map.get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return JetHub.terrain_height(get_tree(), x, z)
+	return float((hit["position"] as Vector3).y)
+
+
+func _field_eye(height: float = 2.0) -> Vector3:
+	return Vector3(FIELD.x, _ground(FIELD.x, FIELD.z) + height, FIELD.z)
+
+
+func _wit(at: Vector3, fov: float = 55.0, keep_jet: bool = false) -> void:
+	if not keep_jet and _alive() and _f.phase == JetFlight.Phase.AIR:
+		_f.bail()   # (nobody flies the jet while the witness camera is on: it would crash into the shot)
+		await _ticks(5)
+		if _p.carry is Parachute:
+			(_p.carry as Parachute)._land()
+			await _ticks(2)
+	if _wcam == null or not is_instance_valid(_wcam):
+		_wcam = Camera3D.new()
+		_wcam.far = 8000.0
+		_wcam.add_to_group(&"flight_camera")
+		_map.add_child(_wcam)
+	_wcam.fov = fov
+	_wcam.global_position = at
+	_wcam.make_current()
+	_jet_hud(false)
+
+
+func _wit_end() -> void:
+	_track = null
+	if _wcam != null and is_instance_valid(_wcam):
+		_wcam.queue_free()
+	_wcam = null
+	if _f != null and is_instance_valid(_f) and _f.cam != null:
+		_f.cam.make_current()
+	elif _p != null:
+		_p.camera.make_current()
+	_jet_hud(true)
+
+
+func _process_track() -> void:
+	if _wcam != null and is_instance_valid(_wcam):
+		_wcam.make_current()
+	if _track != null and is_instance_valid(_track) and _wcam != null and is_instance_valid(_wcam):
+		_wcam.look_at(_track.global_position, Vector3.UP)
+
+
+## The free camera's place for a rig (the capture tool's own: "witness" beside the ship, "above" the spine from above and behind).
+func _rig(sh: TotenvogelShip, mode: String, side: float) -> void:
+	var at: Vector3 = sh.global_position
+	if mode == "witness":
+		at += sh.global_basis.x * 260.0 * side + Vector3.UP * 40.0 - sh.global_basis.z * 40.0
+	else:
+		at += Vector3.UP * 70.0 + sh.global_basis.z * 90.0
+	_wcam.global_position = at
+	_wcam.look_at(sh.global_position, Vector3.UP)
+	_wcam.make_current()
+
+
+func _setup_totenvogel() -> void:
+	Campaign.reset()
+	GameState.bot_count = 2   # (the two bots man the flak gun and the searchlights)
+	seed(369)
+	_map = (load(MAP0) as PackedScene).instantiate() as Node3D
+	get_tree().root.add_child(_map)
+	get_tree().current_scene = _map
+	GameState.god_mode = true
+	await get_tree().create_timer(8.5).timeout
+	_p = _map.get_node("Player1") as Player
+	_p.set_process_unhandled_input(false)
+	var op: InnOpening = _map.find_child("InnOpening", true, false) as InnOpening
+	if op != null:
+		op.cancel()
+	_hub = JetHub.find(get_tree())
+	_af = _map.get_node_or_null("Gameplay/Ho229") as Ho229Airframe
+	_enc = TotenvogelEncounter.find(get_tree())
+	if _af == null or _hub == null or _enc == null:
+		print("[trailer] no jet or airship encounter on the map")
+		get_tree().quit(1)
+		return
+	for zn: StringName in [&"YARD", &"GROUNDS", &"STABLE", &"FORSTWEG", &"STELLUNG", &"SCHNEISE", &"FLUGFELD", &"HALLE_EINS", &"HALLE_ZWEI"]:
+		GameState.open_zone(zn)
+	for pid: StringName in Ho229Airframe.PARTS:
+		_af.install(pid, true)
+	_hour(15.5)
+	GameState.set_flag(&"ho229_flown", true)
+	(_map as MapRoot).director.kill_all(true)
+	var t0: float = 0.0
+	while RoundManager.state != RoundManager.State.ROUND and t0 < 30.0:
+		await get_tree().physics_frame
+		t0 += _dt
+	RoundManager.to_spawn = 0
+	RoundManager.set_hold(&"u27_trailer", true)
+	(_map as MapRoot).director.kill_all(true)
+	(_map as MapRoot).director.set_physics_process(false)
+	_hide_hud_layers = true
+	for c: Node in get_tree().root.get_children():
+		_hide_layers_keep_boss(c)
+	GameState.phase = GameState.Phase.PLAYING
+	print("[trailer] totenvogel ready")
+
+
+func _hide_layers_keep_boss(n: Node) -> void:
+	for c: Node in n.get_children():
+		if c is CanvasLayer and not (c is JetHud) and not (c is BossHud):
+			(c as CanvasLayer).visible = false
+		elif not (c is CanvasLayer):
+			_hide_layers_keep_boss(c)
+
+
+func _beat_arrival() -> void:
+	await _wit(_field_eye(), 50.0)
+	_p.global_position = _field_eye(0.2) + Vector3(3, 0, 3)
+	_enc.start_now()
+	_mark("arrival", true)
+	var t: float = 0.0
+	while t < 11.0:
+		_track = _tship()
+		_process_track()
+		if _track != null and _wcam != null:
+			_wcam.fov = clampf(rad_to_deg(2.0 * atan(110.0 / maxf(1.0, _field_eye().distance_to(_track.global_position)))), 22.0, 55.0)
+		await get_tree().physics_frame
+		t += _dt
+	_mark("arrival", false)
+	var sh: TotenvogelShip = _tship()
+	print("[trailer] arrival: ship %s, %.0f m off" % [str(sh != null), _field_eye().distance_to(sh.global_position) if sh != null else -1.0])
+	_wit_end()
+
+
+func _jet_ready() -> void:
+	if not _alive():
+		var ok: bool = await _board()
+		print("[trailer] boarded %s" % str(ok))
+	_jet_hud(true)
+
+
+func _jet_run_at(part: TotenvogelPart, from_m: float, above: float, seconds: float, fire_m: float, cockpit: bool, mark_name: String = "", mark_m: float = 99999.0, rig: String = "") -> void:
+	var marked: bool = false
+	var sh: TotenvogelShip = _tship()
+	var tp: Vector3 = part.global_position
+	var out: Vector3 = tp - sh.global_position
+	out.y = 0.0
+	out = out.normalized() if out.length() > 1.0 else sh.global_basis.x
+	_place(tp + out * from_m + Vector3.UP * above, -out, 72.0, 0.45)
+	_view(cockpit)
+	var w: JetWeapons = _w()
+	if w != null:
+		w.missiles = maxi(w.missiles, 4)
+		w._selected = part
+	var side: float = signf((part.global_position - sh.global_position).dot(sh.global_basis.x))
+	if side == 0.0:
+		side = 1.0
+	if rig != "":
+		await _wit(sh.global_position, 55.0, true)
+		_rig(sh, rig, side)
+	var t: float = 0.0
+	var fired: bool = false
+	var after: float = -1.0
+	while t < seconds and _alive():
+		var to_t: Vector3 = TR.lead_point(_f.s.pos, part.global_position, sh.vel, 620.0) - _f.s.pos
+		_f.input_override = _pilot.toward(to_t.normalized(), 0.45, {})
+		_f.health = maxf(_f.health, 80.0)
+		await get_tree().physics_frame
+		t += _dt
+		if rig != "":
+			_rig(sh, rig, side)
+		if mark_name != "" and not marked and to_t.length() < mark_m:
+			marked = true
+			_mark(mark_name, true)
+		if not fired and w != null and to_t.length() < fire_m:
+			w._selected = part
+			if w.lock.locked or t > seconds * 0.6:
+				fired = w.fire_missile()
+				print("[trailer] missile %s at %.0f m (locked %s)" % [str(fired), to_t.length(), str(w.lock.locked)])
+		if (part.dead or fired) and after < 0.0:
+			after = t
+		if after >= 0.0 and t > after + 2.6:
+			break
+	if mark_name != "":
+		_mark(mark_name, false)
+	if rig != "":
+		_wit_end()
+	print("[trailer] %s %s: fired %s, dead %s, %.1f s" % [String(part.kind), part.name, str(fired), str(part.dead), t])
+
+
+func _beat_engine() -> void:
+	await _jet_ready()
+	var sh: TotenvogelShip = _tship()
+	_enc.jump_to_phase(2)
+	for i: int in 2:
+		sh._kill(sh.part_of(&"engine", i), 1)
+	await _secs(2.0)
+	await _jet_run_at(sh.part_of(&"engine", 2), 900.0, 25.0, 15.0, 450.0, false, "engine", 700.0, "witness")
+
+
+func _beat_flak() -> void:
+	_hour(23.0)
+	_enc.jump_to_phase(3)
+	await _secs(3.0)
+	await _wit(_field_eye(), 55.0)
+	var sts: Array = get_tree().get_nodes_in_group(&"totenvogel_stations")
+	var gun: TotenvogelStation = null
+	for st: Node in sts:
+		if String(st.name).to_lower().contains("flak") or gun == null:
+			gun = st as TotenvogelStation
+	await _secs(2.0)
+	if gun != null:
+		var at: Vector3 = gun.global_position
+		_wcam.global_position = at + gun.global_basis * Vector3(6.0, 3.0, 9.0)
+		_wcam.look_at(at + Vector3.UP * 1.5, Vector3.UP)
+	_mark("flak", true)
+	var t: float = 0.0
+	while t < 5.0:
+		if gun != null and _tship() != null:
+			var tgt: Vector3 = gun.global_position + (_tship().global_position - gun.global_position).normalized() * 40.0 + Vector3.UP * 12.0
+			_wcam.look_at(tgt, Vector3.UP)
+		_wcam.make_current()
+		await get_tree().physics_frame
+		t += _dt
+	_mark("flak", false)
+	print("[trailer] flak: station %s operator %d shots %d" % [str(gun.name) if gun else "-", gun.operator_id if gun else -1, gun.shots if gun else -1])
+	_wit_end()
+
+
+func _beat_spine() -> void:
+	await _jet_ready()
+	var sh: TotenvogelShip = _tship()
+	var cell: TotenvogelPart = null
+	for i: int in 5:
+		var c: TotenvogelPart = sh.part_of(&"gas_cell", i)
+		if c != null and not c.dead:
+			cell = c
+			break
+	if cell == null:
+		print("[trailer] no gas cell")
+		return
+	await _jet_run_at(cell, 560.0, 150.0, 12.0, 400.0, false, "spine", 99999.0, "above")
+
+
+func _beat_fall() -> void:
+	var sh: TotenvogelShip = _tship()
+	_enc.jump_to_phase(4)
+	await _secs(2.0)
+	await _wit(sh.global_position, 55.0)
+	for c: Node in get_tree().root.get_children():
+		_hide_layers_keep_boss(c)
+	var hud: Node = get_tree().get_first_node_in_group(&"hud")   # (the game's own HUD back on: the kill banner and the reward show there; not the pause screens)
+	if hud is CanvasLayer:
+		(hud as CanvasLayer).visible = true
+	_jet_hud(false)
+	_mark("fall", true)
+	var t: float = 0.0
+	var killed: float = -1.0
+	while t < 22.0:
+		var stern: Vector3 = sh.global_basis.z
+		_wcam.global_position = sh.global_position + sh.global_basis.x * 90.0 + Vector3.UP * 12.0 + stern * 60.0
+		_wcam.look_at(sh.global_position + stern * 40.0, Vector3.UP)
+		_wcam.make_current()
+		await get_tree().physics_frame
+		t += _dt
+		if killed < 0.0 and t > 3.0:
+			killed = t
+			JetTargets.hit(sh.part_of(&"gondola", 0), 99999.0, _p.player_id, &"missile")
+		if killed >= 0.0 and t > killed + 6.0:
+			break
+	_mark("fall", false)
+	print("[trailer] fall: gondola finished %s, outcome %s" % [str(killed >= 0.0), str(_enc.outcome)])
+	_wit_end()
+
+
+func _show_layers(n: Node) -> void:
+	for c: Node in n.get_children():
+		if c is CanvasLayer and not (c is JetHud):
+			(c as CanvasLayer).visible = true
+		elif not (c is CanvasLayer):
+			_show_layers(c)

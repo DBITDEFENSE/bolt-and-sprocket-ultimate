@@ -46,7 +46,16 @@ TRAILERS: dict = {
             ["land", "Auto-land brings you home.", 4.0, 8.5],
         ],
     },
-    "airship": {"line": "THE AIRSHIP", "beats": []},
+    "totenvogel": {
+        "line": "THE TOTENVOGEL",
+        "beats": [
+            ["arrival", "", 4.0, 5.0],
+            ["engine", "Engines first.", 5.0, 0],
+            ["flak", "The ground crew helps.", 3.5, 0],
+            ["spine", "Then the spine.", 4.5, 0],
+            ["fall", "Bring it down.", 7.0, 2.0],
+        ],
+    },
 }
 TITLE_S = 2.5
 END_S = 3.0
