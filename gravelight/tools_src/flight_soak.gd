@@ -24,6 +24,8 @@ const BOMB_NEAR_M: float = 15.0              # "within 15 m" is the table's hit
 const BOMBS_WANTED: int = 2
 const BOMB_PASSES: int = 5
 const SHOT_CONE_DEG: float = 8.0
+const BOUNDS_CENTRE: Vector2 = Vector2(12.0, 20.0)   # jet.json bounds.center
+const BREAK_OFF_M: float = 700.0             # jet.json bounds.warn_m is 800: a pilot turns home before it
 const MIN_AMMO_FOR_V2: int = 120             # topped up before the rocket (so the V2 step measures aim, not the hunt's ammo)
 
 var sorties: int = 10
@@ -484,6 +486,8 @@ func _rocket(row: Dictionary) -> void:
 		var to_site: Vector3 = site - _f.s.pos
 		var near: float = Vector2(to_site.x, to_site.z).length()
 		var inp: Dictionary
+		if Vector2(_f.s.pos.x - BOUNDS_CENTRE.x, _f.s.pos.z - BOUNDS_CENTRE.y).length() > BREAK_OFF_M:
+			break   # (the chase has reached the edge of the flight bounds: a pilot gives it up and turns for home)
 		if launched and _rl._lift_t >= 0.0 and _rl.target_mode() == &"air":
 			if not lifted:
 				lifted = true
@@ -540,6 +544,12 @@ func _land(how: String) -> void:
 	# final (pointing), or the auto-land key once the jet is inside its cone.
 	var easy: bool = level == "easy"
 	var direct: bool = level == "direct"
+	var back_t: float = _t
+	while _t - back_t < 90.0 and _flying() and Vector2(_f.s.pos.x - BOUNDS_CENTRE.x, _f.s.pos.z - BOUNDS_CENTRE.y).length() > 520.0:
+		if not await _step(_jp.to_point(Vector3(BOUNDS_CENTRE.x, 0.0, BOUNDS_CENTRE.y), 130.0, 80.0)):
+			break   # (home first: the pattern's start is inside the bounds)
+	if not _flying():
+		return
 	var land: Vector3 = JetTestPilot.flat(_strip["dir"])
 	var c: Vector3 = _strip["center"]
 	var thr: Vector3 = c - land * (float(_strip["length"]) * 0.5)
