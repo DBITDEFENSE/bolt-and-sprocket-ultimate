@@ -77,7 +77,7 @@ func jet_input(flight: Node, inp: Dictionary, delta: float) -> void:
 	var s: JetRules.State = flight.get(&"s")
 	var strip: Dictionary = flight.get(&"strip")
 	var phase: int = int(flight.get(&"phase"))
-	var agl: float = float(flight.get(&"agl"))
+	var agl: float = _agl(flight, s)
 	cone_state = JetAutoland.cone(s.pos, JetAutoland.flat(s.fwd()), agl, strip, _al) if phase == JetFlight.Phase.AIR else {"ok": false, "why": ""}
 	# the key's press (the keys: the action; a test: inp["autoland_key"], a held value whose rising edge counts)
 	var pressed: bool = false
@@ -107,7 +107,7 @@ func engage(flight: Node) -> bool:
 	elif int(flight.get(&"phase")) != JetFlight.Phase.AIR or s.on_ground:
 		why = "AUTO-LAND: NOT FLYING"
 	else:
-		var cs: Dictionary = JetAutoland.cone(s.pos, JetAutoland.flat(s.fwd()), float(flight.get(&"agl")), flight.get(&"strip"), _al)
+		var cs: Dictionary = JetAutoland.cone(s.pos, JetAutoland.flat(s.fwd()), _agl(flight, s), flight.get(&"strip"), _al)
 		cone_state = cs
 		if not bool(cs["ok"]):
 			why = "AUTO-LAND: " + str(cs["why"])
@@ -119,6 +119,7 @@ func engage(flight: Node) -> bool:
 	end_index = int(cone_state["end"])
 	engaged = true
 	engages += 1
+	flight.set(&"_gear_manual", true)       # (the flight's auto-retract must not undo the gear the auto-land puts down)
 	_st = {}
 	_take_t = 0.0
 	_aim_prev = (flight.get(&"aim_dir") as Vector3)
@@ -198,6 +199,13 @@ func _pilot_wants_it_back(flight: Node, inp: Dictionary, delta: float) -> bool:
 	else:
 		_take_t = maxf(0.0, _take_t - delta * 2.0)
 	return _take_t >= float(_al.get("handback_s", 0.3))
+
+
+## The height over the ground now (the flight's own number is the last tick's: after a placement, or a take-off, it is stale).
+func _agl(flight: Node, s: JetRules.State) -> float:
+	if flight.has_method(&"_ground_y"):
+		return s.pos.y - float(flight.call(&"_ground_y", s.pos, s.pos.y - 2000.0))
+	return float(flight.get(&"agl"))
 
 
 func _real_pilot(flight: Node) -> bool:

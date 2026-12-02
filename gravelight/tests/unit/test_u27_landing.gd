@@ -196,6 +196,7 @@ func _fly_it(end_i: int, start: Vector3, speed: float, hz: float = 60.0, heading
 	var st: Dictionary = {}
 	var t: float = 0.0
 	var worst_stall: float = 0.0
+	var lat_thr: float = INF
 	while t < 120.0:
 		var r: Dictionary = JetAutoland.fly(s, c, strip, e, al, st, s.pos.y)
 		s.gear_down = true
@@ -205,10 +206,12 @@ func _fly_it(end_i: int, start: Vector3, speed: float, hz: float = 60.0, heading
 		FlightModel.step_air(s, {"pitch": stick["pitch"], "roll": stick["roll"], "yaw": stick["yaw"], "throttle_set": r["throttle"]}, dt, c)
 		t += dt
 		worst_stall = maxf(worst_stall, s.stall)
+		if lat_thr == INF and float(JetAutoland.frame(s.pos, e)["back"]) <= 0.0:
+			lat_thr = float(JetAutoland.frame(s.pos, e)["lat"])
 		if s.pos.y <= 0.0:
 			var fr: Dictionary = JetAutoland.frame(s.pos, e)
 			return {"ok": true, "t": t, "along": -float(fr["back"]), "lat": float(fr["lat"]), "sink": -s.vel.y, "speed": Vector2(s.vel.x, s.vel.z).length(),
-				"bank": rad_to_deg(JetRules.bank_angle(s.basis)), "pitch": rad_to_deg(JetRules.pitch_angle(s.basis)), "stall": worst_stall, "gear": s.gear_pos}
+				"bank": rad_to_deg(JetRules.bank_angle(s.basis)), "pitch": rad_to_deg(JetRules.pitch_angle(s.basis)), "stall": worst_stall, "gear": s.gear_pos, "lat_thr": lat_thr}
 	return {"ok": false, "t": t, "along": 0.0, "lat": 0.0, "sink": 0.0, "speed": s.speed, "bank": 0.0, "pitch": 0.0, "stall": worst_stall, "gear": s.gear_pos}
 
 
@@ -225,7 +228,9 @@ func test_it_lands_from_five_starts_each_way() -> void:
 			["far", thr + back * 1300.0 + Vector3(0, 95, 0) + right * 120.0, 70.0],
 			["near", thr + back * 420.0 + Vector3(0, 40, 0) + right * 20.0, 60.0],
 			["high", thr + back * 900.0 + Vector3(0, 180, 0), 75.0],
-			["offset", thr + back * 1000.0 + Vector3(0, 80, 0) - right * 300.0, 70.0],
+			["offset left", thr + back * 1000.0 + Vector3(0, 80, 0) - right * 300.0, 70.0],
+			["offset right", thr + back * 650.0 + Vector3(0, 60, 0) + right * 230.0, 70.0],
+			["across", thr + back * 460.0 + Vector3(0, 55, 0) - right * 40.0, 65.0],
 			["fast", thr + back * 1100.0 + Vector3(0, 100, 0), 95.0],
 		]
 		for row: Array in starts:
@@ -239,10 +244,11 @@ func test_it_lands_from_five_starts_each_way() -> void:
 				var lim_along: float = 340.0 * 2.0 / 3.0 if str(row[0]) == "high" else 340.0 / 3.0 + 30.0
 				assert_between(along, 0.0, lim_along, "%s %s: down in the strip's first %s (%.0f m past the threshold)" % [str(e["name"]), str(row[0]), "two thirds" if str(row[0]) == "high" else "third", along])
 				assert_lt(absf(float(r["lat"])), 6.0, "%s %s: near the centre line (%.1f m)" % [str(e["name"]), str(row[0]), float(r["lat"])])
+				assert_lt(absf(float(r["lat_thr"])), 8.0, "%s %s: over the strip's width at the threshold (%.1f m off)" % [str(e["name"]), str(row[0]), float(r["lat_thr"])])
 				assert_eq(str(JetLanding.verdict(_to_state(r, e), true, lim)["kind"]), "land", "%s %s: a clean landing by Easy's limits" % [str(e["name"]), str(row[0])])
 				assert_lt(float(r["stall"]), 0.3, "%s %s: no stall" % [str(e["name"]), str(row[0])])
 				n_ok += 1
-	assert_eq(n_ok, 10, "ten of ten")
+	assert_eq(n_ok, 14, "fourteen of fourteen")
 
 
 func _to_state(r: Dictionary, e: Dictionary) -> JetRules.State:

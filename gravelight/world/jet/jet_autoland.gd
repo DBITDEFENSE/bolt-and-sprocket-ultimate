@@ -173,15 +173,17 @@ static func fly(s: JetRules.State, fm: FlightModel.Cfg, strip: Dictionary, e: Di
 		var want_h: float = path_height(along - aim_in, al)
 		vy = clampf(-v * slope + (want_h - h) * 0.8, -9.0, 3.0)
 	out["airbrake"] = v > speed + 7.0
-	# the centre line: steer for a point on it some way ahead (far ahead when well off it, so the intercept is no more
-	# than the intercept angle and it settles onto the line); in the flare, wings level
-	var ahead: float = clampf(absf(off) * 1.3, float(al.get("ahead_min_m", 110.0)), float(al.get("ahead_max_m", 420.0)))
-	var on_line: Vector3 = td - dir * (along - ahead)
-	var head_v: Vector3 = flat(on_line - s.pos)
-	var lim: float = deg_to_rad(float(al.get("intercept_deg", 43.0)))
-	var turn: float = dir.signed_angle_to(head_v, Vector3.UP)
-	if absf(turn) > lim:
-		head_v = dir.rotated(Vector3.UP, lim * signf(turn))
+	# the centre line: the sideways speed that stops exactly on it (a constant braking sideways, lat_decel, and no more
+	# than lat_gain a second of the error near it), as the heading it needs; in the flare, wings level
+	var lim: float = deg_to_rad(float(al.get("intercept_deg", 30.0)))
+	var vg: float = maxf(15.0, Vector2(s.vel.x, s.vel.z).length())
+	var v_lat: float = minf(minf(sqrt(2.0 * float(al.get("lat_decel", 2.0)) * absf(off)), float(al.get("lat_gain", 0.35)) * absf(off)), vg * sin(lim))
+	var theta_des: float = asin(clampf(v_lat / vg, 0.0, 0.99)) * signf(off)  # (right of the line: head left of its direction)
+	# the flight path answers the nose late: what it is already doing sideways is taken off the command (a lead on the
+	# heading that stops the swing through the line)
+	var track: float = asin(clampf(s.vel.dot(right) / vg, -0.99, 0.99))      # (+ the path runs to the right of the line's direction)
+	var theta: float = clampf(theta_des + float(al.get("lat_lead", 0.8)) * (theta_des + track), -1.3 * lim, 1.3 * lim)
+	var head_v: Vector3 = dir.rotated(Vector3.UP, theta)
 	if bool(st.get("flare", false)) and agl < 5.0:
 		head_v = dir.rotated(Vector3.UP, clampf(dir.signed_angle_to(head_v, Vector3.UP), -0.08, 0.08))
 	# how hard the nose may lead the course: harder when well off the line, gentle near it (the instructor answers a

@@ -17,10 +17,10 @@
   "bounce": {"restitution": 0.3, "hop_min": 1.5, "hop_max": 4.5, "speed_loss": 0.1, "spin_damp": 0.5},
   "autoland": {
     "cone_deg": 35.0, "range_m": 1500.0, "min_agl_m": 30.0, "max_turn_deg": 120.0,
-    "glide_deg": 4.0, "approach_k": 1.35, "flare_k": 1.12, "aim_in_m": 40.0, "td_clear_m": 1.5, "flare_agl_m": 6.0, "flare_sink_lead_s": 1.5, "flare_sink": [-2.0, -1.2, -0.7],
+    "glide_deg": 4.0, "approach_k": 1.35, "flare_k": 1.12, "aim_in_m": 30.0, "td_clear_m": 1.5, "flare_agl_m": 6.0, "flare_sink_lead_s": 1.5, "flare_sink": [-2.4, -1.6, -1.0],
     "handback_s": 0.3, "stick_dead": 0.35, "mouse_dead_dps": 25.0,
     "gear_below_agl_m": 260.0, "flaps_within_m": 700.0, "gear_within_m": 900.0,
-    "intercept_deg": 43.0, "ahead_min_m": 70.0, "ahead_max_m": 420.0
+    "intercept_deg": 30.0, "lat_decel": 2.0, "lat_gain": 0.35
   },
   "guide": {
     "guide_range_m": 1800.0, "low_deg": 1.0, "high_deg": 1.0, "fast_over": 1.7, "slow_under": 1.15,

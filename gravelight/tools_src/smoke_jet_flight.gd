@@ -248,7 +248,9 @@ func _circuit(direct: bool) -> void:
 	var v0: float = _f.s.speed
 	var top: float = _f.agl
 	t = 0.0
-	while t < 20.0 and _flying() and _f.agl > 75.0:
+	# (T-364: the dive now runs east over the village, whose ground is 12 m up: the pull-out starts at 85 m, not 75, so the
+	# scripted stick's bottom keeps the same 25 m of air the check asks for)
+	while t < 20.0 and _flying() and _f.agl > 85.0:
 		_f.input_override = pilot.path(west, -28.0, 0.7)
 		await _frames(1)
 		t += _dt

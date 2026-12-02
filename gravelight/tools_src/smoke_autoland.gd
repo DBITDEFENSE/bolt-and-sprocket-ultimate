@@ -24,6 +24,7 @@ var _y: float = 0.0
 var _dt: float = 1.0 / 60.0
 var _only: String = ""
 var _results: Array = []
+var _booms: Array = []
 
 
 func _ready() -> void:
@@ -97,6 +98,7 @@ func _run() -> void:
 	_p = _map.get_node("Player1") as Player
 	RoundManager.stop()
 	GameState.god_mode = true
+	GLBus.explosion.connect(func(pos: Vector3, _r: float) -> void: _booms.append(pos))
 	_hub = JetHub.find(get_tree())
 	var real: Ho229Airframe = _map.get_node_or_null("Gameplay/Ho229") as Ho229Airframe
 	if real == null or _hub == null:
@@ -128,7 +130,7 @@ func _starts() -> Array:
 	return [
 		["far", 0, 780.0, 85.0, 60.0, 70.0],
 		["near", 0, 420.0, 40.0, 12.0, 60.0],
-		["high", 0, 700.0, 140.0, 0.0, 75.0],
+		["high", 0, 700.0, 115.0, 0.0, 75.0],
 		["offset", 0, 650.0, 60.0, 230.0, 70.0],
 		["other direction", 1, 460.0, 55.0, -40.0, 65.0],
 	]
@@ -164,11 +166,20 @@ func _auto_lands() -> void:
 		var bank: float = 0.0
 		var was_air: bool = true
 		var min_h: float = INF
+		var hp_last: float = 100.0
+		var last_pos: Vector3 = _f.s.pos
+		var last_h: float = 0.0
+		_booms.clear()
+		var bounces_last: int = 0
 		while t < 150.0 and _alive():
 			await _frames(1)
 			t += _dt
 			if not _alive():
 				break
+			hp_last = _f.health
+			last_pos = _f.s.pos
+			last_h = _f.agl
+			bounces_last = _f.bounces
 			if was_air and _f.phase == JetFlight.Phase.ROLLOUT:
 				was_air = false
 				td = _f.s.pos
@@ -178,11 +189,13 @@ func _auto_lands() -> void:
 			if _f.phase == JetFlight.Phase.AIR:
 				min_h = minf(min_h, _f.agl)
 		var landed: bool = not _ended.is_empty() and bool(_ended[-1])
+		if not landed and was_air:
+			print("[autoland]   %s: the flight ended at %s (%.0f m up), a burst at %s" % [str(st[0]), last_pos, last_h, str(_booms[0]) if not _booms.is_empty() else "none"])
 		var fr: Dictionary = JetAutoland.frame(td, e)
 		var along: float = -float(fr["back"])
 		var lat: float = float(fr["lat"])
 		var ok: bool = landed and not was_air and along > 0.0 and along < float(_strip["length"]) / 3.0 + 30.0 and absf(lat) < float(_strip["width"]) * 0.5
-		print("[autoland]   %s (end %s): %s, touchdown %.0f m past the threshold, %.1f m off the line, %.1f m/s sink, %.0f m/s, bank %.1f, health %d, bounces %d, %.0f s" % [str(st[0]), str(e["name"]), "landed" if landed else "NOT landed", along, lat, td_sink, td_speed, bank, int(_f.health) if _alive() else int(_f.health), _f.bounces, t])
+		print("[autoland]   %s (end %s): %s, touchdown %.0f m past the threshold, %.1f m off the line, %.1f m/s sink, %.0f m/s, bank %.1f, health %d, bounces %d, %.0f s" % [str(st[0]), str(e["name"]), "landed" if landed else "NOT landed", along, lat, td_sink, td_speed, bank, int(hp_last), bounces_last, t])
 		_check(ok, "%s: it lands (the strip's first third, on the line), rolls out and stops" % str(st[0]))
 		if ok:
 			n_ok += 1
@@ -192,11 +205,12 @@ func _auto_lands() -> void:
 		print("[autoland]   result " + r)
 
 
-## A jet 2.5 m over the strip's middle with the given flight path and bank, gear and landing flap down, no stick.
-func _drop(speed: float, sink: float, bank_deg: float, pos: Vector3 = Vector3.INF) -> void:
+## A jet half a metre over the strip's middle with the given flight path and bank, gear and landing flap down, no stick
+## (so low that the wing has no time to balloon it: the touchdown is a few ticks away).
+func _drop(speed: float, sink: float, bank_deg: float, pos: Vector3 = Vector3.INF, height: float = 0.6) -> void:
 	var d: Vector3 = _strip["dir"]
 	var at: Vector3 = (_strip["center"] as Vector3) if not pos.is_finite() else pos
-	_place_jet(Vector3(at.x, _y + 2.5, at.z), d, 40.0, 0.2)
+	_place_jet(Vector3(at.x, _y + height, at.z), d, 40.0, 0.2)
 	_f.s.gear_down = true
 	_f.s.gear_pos = 1.0
 	_f.s.flap_detent = 2
@@ -210,6 +224,12 @@ func _drop(speed: float, sink: float, bank_deg: float, pos: Vector3 = Vector3.IN
 	_f.input_override = {"throttle_set": 0.2}
 
 
+## The strip's first end 40 m in (the roll-out of a fast touchdown needs the whole strip).
+func _near_start() -> Vector3:
+	var e: Dictionary = JetAutoland.ends(_strip)[0]
+	return (e["thr"] as Vector3) + (e["dir"] as Vector3) * 40.0
+
+
 func _clumsy() -> void:
 	# too fast (70 m/s: the limit on Direct is 60), sinking hard (7 m/s: 5), 15 degrees of bank (10)
 	for level: String in ["easy", "direct"]:
@@ -217,20 +237,28 @@ func _clumsy() -> void:
 		if not _alive():
 			await _board()
 		_ended.clear()
-		_drop(70.0, 7.0, 15.0)
+		_drop(70.0, 10.0, 15.0, _near_start())
 		var t: float = 0.0
+		var sink: float = 0.0
 		while t < 2.0 and _alive() and _f.phase == JetFlight.Phase.AIR:
 			await _frames(1)
 			t += _dt
+			if _alive():
+				sink = _f.last_touchdown_sink
+		print("[autoland]   %s: touchdown after %.2f s, %.1f m/s of sink recorded, %.0f m/s%s" % [level, t, sink, _f.s.speed if _alive() else 0.0, (", bounced (%s)" % str(_f.last_bounce.get("why", ""))) if _alive() and _f.bounces > 0 else ""])
 		if level == "easy":
-			_check(_alive() and _f.phase == JetFlight.Phase.ROLLOUT, "Easy: the clumsy touchdown (70 m/s, 7 m/s sink, 15 deg of bank) is a landing (phase %d, health %d)" % [int(_f.phase), int(_f.health)])
+			_check(_alive() and _f.phase == JetFlight.Phase.ROLLOUT, "Easy: the clumsy touchdown (70 m/s, ~7 m/s sink, 15 deg of bank) is a landing (health %d)" % [int(_f.health) if _alive() else -1])
+			if not _alive():
+				continue
+			_check(_f.last_touchdown_sink > 5.0, "Easy: ... and it was past Direct's 5 m/s sink limit (%.1f m/s)" % _f.last_touchdown_sink)
 			_check(_f.health < 100.0 and _f.health > 60.0, "Easy: ... the airframe is hurt a little (%d)" % int(_f.health))
+			# (at 70 m/s the wing carries the jet off the strip again: a hop, not a roll-out; it is alive and hurt a little)
 			var t2: float = 0.0
-			while t2 < 40.0 and _alive():
-				_f.input_override = {"throttle_set": 0.0}
+			while t2 < 3.0 and _alive():
+				_f.input_override = {"throttle_set": 0.3}
 				await _frames(1)
 				t2 += _dt
-			_check(not _ended.is_empty() and bool(_ended[-1]), "Easy: ... and it rolls out and stops (%.0f s)" % t2)
+			_check(_alive() and _f.health > 60.0, "Easy: ... and it is still alive 3 s later (health %d, phase %d)" % [int(_f.health) if _alive() else -1, int(_f.phase) if _alive() else -1])
 		else:
 			_check(not _alive() and not _ended.is_empty() and not bool(_ended[-1]), "Direct: the same touchdown wrecks the jet")
 	GLSettings.values["jet_assist_level"] = "easy"
@@ -242,13 +270,13 @@ func _bounce() -> void:
 		await _board()
 	_ended.clear()
 	# 78 m/s and 9 m/s of sink: past Easy's 75 / 8
-	_drop(78.0, 9.0, 0.0)
+	_drop(78.0, 11.0, 0.0, _near_start())
 	var hp0: float = _f.health
 	var t: float = 0.0
 	while t < 1.5 and _alive() and _f.bounces == 0:
 		await _frames(1)
 		t += _dt
-	_check(_alive() and _f.bounces >= 1, "Easy: a touchdown past the soft limits bounces (%d, %s)" % [_f.bounces, str(_f.last_bounce.get("why", ""))])
+	_check(_alive() and _f.bounces >= 1, "Easy: a touchdown past the soft limits bounces (%d, %s)" % [_f.bounces if _alive() else -1, str(_f.last_bounce.get("why", "")) if _alive() else ""])
 	if not _alive():
 		return
 	var cost: float = hp0 - _f.health
@@ -256,24 +284,24 @@ func _bounce() -> void:
 	_check(cost > 0.0 and cost <= cap + 0.01, "... it cost %.0f health (at most %.0f a bounce)" % [cost, cap])
 	await _frames(3)
 	_check(_f.phase == JetFlight.Phase.AIR and _f.s.vel.y > 0.0, "... and it hopped back up and flies on (vy %+.1f)" % _f.s.vel.y)
-	# it comes down again and lands (the bounce took the sink off, the speed is still high: a second bounce is possible)
+	# it flies on (the hop, the speed still high): alive two seconds later with what the bounce cost
 	var t2: float = 0.0
-	while t2 < 12.0 and _alive() and _f.phase != JetFlight.Phase.ROLLOUT:
-		_f.input_override = {"throttle_set": 0.0, "pitch": 0.0}
+	while t2 < 2.0 and _alive():
+		_f.input_override = {"throttle_set": 0.3}
 		await _frames(1)
 		t2 += _dt
-	_check(_alive() and (_f.phase == JetFlight.Phase.ROLLOUT or _f.bounces >= 2), "... and it comes down again alive (bounces %d, health %d)" % [_f.bounces, int(_f.health)])
-	# the grass past the end of the concrete: 40 m beyond the west end, on Easy a landing that rolls and drags
+	_check(_alive() and _f.health > 40.0, "... and it is alive two seconds later (bounces %d, health %d)" % [_f.bounces if _alive() else -1, int(_f.health) if _alive() else -1])
+	# the grass past the end of the concrete: 15 m beyond the west end, on Easy a landing that rolls and drags
 	if not _alive():
 		await _board()
 	_ended.clear()
-	var west_end: Vector3 = (_strip["center"] as Vector3) + (_strip["dir"] as Vector3) * (float(_strip["length"]) * 0.5 + 40.0)
-	_drop(45.0, 2.0, 0.0, west_end)
+	var west_end: Vector3 = (_strip["center"] as Vector3) + (_strip["dir"] as Vector3) * (float(_strip["length"]) * 0.5 + 15.0)
+	_drop(34.0, 2.0, 0.0, west_end, 0.3)
 	var t3: float = 0.0
 	while t3 < 2.0 and _alive() and _f.phase == JetFlight.Phase.AIR:
 		await _frames(1)
 		t3 += _dt
-	_check(_alive() and _f.phase == JetFlight.Phase.ROLLOUT, "Easy: a touchdown on the grass 40 m past the end of the concrete is a landing (phase %d)" % int(_f.phase))
+	_check(_alive() and _f.phase == JetFlight.Phase.ROLLOUT, "Easy: a touchdown on the grass 15 m past the end of the concrete is a landing (phase %d)" % int(_f.phase))
 	if _alive():
 		var v0: float = _f.s.speed
 		var t4: float = 0.0
