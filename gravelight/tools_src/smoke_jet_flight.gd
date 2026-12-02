@@ -181,7 +181,8 @@ func _run() -> void:
 	_finish()
 
 
-## One whole circuit: take-off east, climb to 150 m, a 180 degree turn onto west, past the field, a 180 onto east, a
+## One whole circuit (T-364: `east` below is the strip's take-off heading, west on the long Map 0 strip, and `west` the landing
+## direction, the other way; the names are the old ones): take-off east, climb to 150 m, a 180 degree turn onto west, past the field, a 180 onto east, a
 ## dive and pull-out, on east of the grounds, a 180 onto the runway's line, the approach and the landing heading west.
 func _circuit(direct: bool) -> void:
 	var tag: String = "direct" if direct else "mouse-aim"
@@ -217,7 +218,7 @@ func _circuit(direct: bool) -> void:
 	# -- the climb-out heading east, then a left-hand 180 onto west, climbing to 150 m
 	pilot.lead_deg = 22.0
 	t = 0.0
-	while t < 40.0 and _flying() and (_f.agl < 60.0 or _f.s.pos.x < c.x + 360.0):
+	while t < 40.0 and _flying() and (_f.agl < 60.0 or (_f.s.pos - c).dot(east) < 360.0):
 		_f.input_override = pilot.cruise(east, 150.0, 80.0)
 		await _frames(1)
 		t += _dt
@@ -228,7 +229,7 @@ func _circuit(direct: bool) -> void:
 	var turned_at: float = -1.0
 	pilot.turn_side(1)
 	t = 0.0
-	while t < 70.0 and _flying() and not (turned_at > 0.0 and _f.agl > 135.0 and _f.s.pos.x < c.x + 300.0):
+	while t < 70.0 and _flying() and not (turned_at > 0.0 and _f.agl > 135.0 and (_f.s.pos - c).dot(east) < 300.0):
 		_f.input_override = pilot.cruise(west, 150.0, 85.0)
 		await _frames(1)
 		t += _dt
@@ -266,7 +267,7 @@ func _circuit(direct: bool) -> void:
 	low = minf(low, bottom)
 	# -- on west past the field, then the second 180, onto east
 	t = 0.0
-	while t < 40.0 and _flying() and _f.s.pos.x > c.x - 120.0:
+	while t < 40.0 and _flying() and (_f.s.pos - c).dot(east) > -120.0:
 		_f.input_override = pilot.cruise(west, 150.0, 78.0)
 		await _frames(1)
 		t += _dt
@@ -294,9 +295,12 @@ func _circuit(direct: bool) -> void:
 		return
 	# -- the long leg east, south of the runway's line, coming down to 70 m and slowing to the approach's speed;
 	# then the base turn, left-handed, guided onto the line
-	var out: Vector3 = Vector3(c.x + 520.0, 0.0, c.z + 300.0)
+	# (T-364: `east` is the take-off heading, `west` the landing direction; the near threshold is the take-off end's far end.
+	# The base turn is left-handed, so `out` is on the left of the landing line: 300 m beyond that threshold, 220 m to its left)
+	var near: Vector3 = c + east * (float(_strip["length"]) * 0.5)
+	var out: Vector3 = near + east * 300.0 - west.cross(Vector3.UP) * 220.0
 	t = 0.0
-	while t < 80.0 and _flying() and pilot.dist_to(out) > 90.0 and _f.s.pos.x < out.x:
+	while t < 80.0 and _flying() and pilot.dist_to(out) > 90.0 and (_f.s.pos - out).dot(east) < 0.0:
 		_f.input_override = pilot.to_point(out, 55.0, 55.0, {"airbrake_set": _f.s.speed > 60.0})
 		await _frames(1)
 		t += _dt
@@ -514,6 +518,8 @@ func _weapons() -> void:
 			break
 		t += _dt
 		hp_min = minf(hp_min, _f.health)
+		if int(t * 10.0) % 50 == 0 and int(t * 10.0) != int((t - _dt) * 10.0):
+			print("[jet]   fight t=%.0f at (%.0f, %.0f, %.0f) %.0f m up (%.0f from the centre) %.0f m/s, %d demons" % [t, _f.s.pos.x, _f.s.pos.y, _f.s.pos.z, _f.agl, Vector2(_f.s.pos.x - 12.0, _f.s.pos.z - 20.0).length(), _f.s.speed, _f.demons.size()])
 		if _f.health < 100.0:
 			hit_jet = true
 	if not _flying():
@@ -533,7 +539,8 @@ func _weapons() -> void:
 	_f.demons.clear()
 	var c: Vector3 = _strip["center"]
 	var west: Vector3 = -JetTestPilot.flat(_strip["dir"])
-	_place_jet(Vector3(c.x + 560.0, _y + 60.0, c.z), west, 50.0, 0.35)
+	var near: Vector3 = c + JetTestPilot.flat(_strip["dir"]) * (float(_strip["length"]) * 0.5)
+	_place_jet(Vector3(near.x + JetTestPilot.flat(_strip["dir"]).x * 420.0, _y + 60.0, c.z), west, 50.0, 0.35)
 	_f.health = 100.0
 	pilot.lead_deg = 14.0
 	await _land(pilot, west, "after the fight")
