@@ -351,6 +351,8 @@ func test_an_opened_gas_cell_takes_the_irrlicht_and_more_of_the_cannon() -> void
 	assert_true(bool(pc.get("lock", false)), "the Irrlicht locks an opened cell")
 	assert_false(R.exposed(&"gas_cell", 2), "... never a closed one (no target before phase 3)")
 	assert_gt(R.kind_mult(&"gas_cell", &"cannon"), 1.0, "the cannon tears an opened cell faster")
+	var solo: float = R.part_hp(&"gas_cell", 1)
+	assert_true(1200.0 * R.kind_mult(&"gas_cell", &"missile") >= solo, "one Irrlicht bursts an opened cell for one pilot (%.0f hp)" % solo)
 	assert_gt(R.f("fall", "seconds", 0.0), 55.0, "the fall leaves time to come back from a rearm")
 
 

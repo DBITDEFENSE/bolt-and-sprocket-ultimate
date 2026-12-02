@@ -500,18 +500,22 @@ func _need_rearm(w: JetWeapons) -> bool:
 		return true
 	# (hurt: a player goes home; Easy's approach flies the speed of the wing it has left since T-369, but this
 	# pilot's circuit does not get a jet at 50 % down to the base turn's height: the note)
-	if _f.health < 66.0:
-		return true
+	# (T-369 second round: home at 78 %: the way home takes another 10 or so under the flak, and the auto-land brings a
+	# jet at 66 % in (the --rearm check) but not one at 54 %, which sinks short of the threshold)
 	var s: TotenvogelShip = _ship()
+	var falling: bool = s != null and s.phase == R.FALL
+	if _f.health < (45.0 if falling else 85.0):
+		return true
+	var miss: int = w.missiles if w != null else 0
+	# (in the fall, out of Irrlicht with time for the round trip (about 100 s): home for more)
+	if falling and miss == 0 and s.phase_t < R.f("fall", "seconds", 120.0) - 100.0:
+		return true
 	if s == null or s.phase >= R.FALL:
 		return false
-	var miss: int = w.missiles if w != null else 0
 	var rk: int = w.rockets if w != null else 0
-	# (a new player goes home when the guided ones are gone and the rest is thin; on the spine's last cells with too
-	# little left for the gondola after, so the fall finds a full load)
-	if s.phase == R.SPINE and s.alive_of(&"gas_cell").size() <= 1 and miss < 2:
-		return true
-	return miss == 0 and (rk < 6 or _f.ammo < 110)
+	# (a new player goes home for more Irrlicht as soon as they are gone, in phases 1 to 3: the fall comes while the
+	# ship is up there and the jet should meet it loaded; in the fall it stays and uses what it has)
+	return miss == 0 or (rk < 6 and _f.ammo < 110)
 
 
 func _sortie_start() -> bool:
@@ -700,7 +704,7 @@ func _fight_step() -> Dictionary:
 	var dist: float = to_t.length()
 	var extra: Dictionary = {}
 	# whatever the state: a course into the hull inside 4 s is broken off now, outward from the hull and up
-	var ahead: Array = _hull_ahead(4.0)
+	var ahead: Array = _hull_ahead(3.0)
 	if float(ahead[0]) < 40.0 and _f.phase == JetFlight.Phase.AIR:
 		if _state == "attack":
 			_passes += 1
@@ -745,7 +749,7 @@ func _fight_step() -> Dictionary:
 			elif dsu < 160.0 or (dist < SETUP_M + 60.0 and _f.s.fwd().angle_to(to_t) < deg_to_rad(50.0)):
 				_state = "attack"
 			var alt_over: float = su.y - (_f.s.pos.y - _f.agl)
-			return pilot.cruise(_jinked(head), clampf(alt_over, 110.0, 420.0), 78.0)
+			return _snap(pilot.cruise(_jinked(head), clampf(alt_over, 110.0, 420.0), 78.0), s, w)
 		"attack":
 			if dist < BREAK_M or hd < HULL_BREAK_M:
 				_state = "extend"
@@ -776,7 +780,7 @@ func _fight_step() -> Dictionary:
 					var nxt: TotenvogelPart = _pick_ahead()
 					if nxt != null:
 						_tgt = nxt
-			elif w != null and (w.missiles == 0 or not bool(R.part_cfg(_tgt.kind).get("lock", true))) and w.rockets > 0 and dist < 450.0 and dist > 180.0 and ang < maxf(cone, deg_to_rad(5.0)) and _fight_t - float(_missile_at.get(_tgt, -100.0)) > 1.2:
+			elif w != null and (w.missiles == 0 or not bool(R.part_cfg(_tgt.kind).get("lock", true))) and w.rockets > 0 and dist < 540.0 and dist > 160.0 and ang < maxf(cone, deg_to_rad(8.0)) and _fight_t - float(_missile_at.get(_tgt, -100.0)) > 0.8:
 				extra["weapon_set"] = 1
 				extra["missile"] = true
 				_missile_at[_tgt] = _fight_t
@@ -810,7 +814,29 @@ func _fight_step() -> Dictionary:
 					esc.y = maxf(esc.y, 0.3)
 				return pilot.toward(esc, 0.8)
 			var want_alt: float = clampf(s.global_position.y - (_f.s.pos.y - _f.agl) + (40.0 if _break_up else -40.0), 120.0, 480.0)
-			return pilot.cruise(_jinked(away), want_alt, 80.0)
+			return _snap(pilot.cruise(_jinked(away), want_alt, 80.0), s, w)
+
+
+## A new player's trigger finger off the attack run (T-369 second round): whatever part of the phase's kind crosses the
+## nose (within 7 degrees, 160 to 520 m) gets the cannon, and a Hagel ripple once the Irrlicht are gone.
+func _snap(inp: Dictionary, s: TotenvogelShip, w: JetWeapons) -> Dictionary:
+	if s == null or w == null or s.phase >= R.DOWN:
+		return inp
+	var k: StringName = &"gondola" if s.phase >= R.FALL else StringName(str(R.phase_cfg(s.phase).get("end_kind", "flak")))
+	for p: TotenvogelPart in s.parts:
+		if p.kind != k or not p.is_alive():
+			continue
+		var to: Vector3 = R.lead_point(_f.s.pos, p.global_position, s.vel, 620.0) - _f.s.pos
+		var d: float = to.length()
+		if d < 160.0 or d > 520.0 or _f.s.fwd().angle_to(to) > deg_to_rad(7.0):
+			continue
+		inp["fire"] = true
+		if w.missiles == 0 and w.rockets > 0 and _fight_t - float(_missile_at.get(p, -100.0)) > 0.8:
+			inp["weapon_set"] = 1
+			inp["missile"] = true
+			_missile_at[p] = _fight_t
+		break
+	return inp
 
 
 ## Phase 3 with bombs: run along the hull's line over the spine, 60 m over the deck, drop on a cell when the sight's
@@ -890,7 +916,7 @@ func _rearm() -> void:
 		if reached and _fight_t - _al_refused_t > 4.0:
 			_al_refused_t = _fight_t
 			print("[tv]     lining up t=%.0f: heading off %.0f, line off %.0f, cone %s" % [_fight_t, pilot.off_heading(land), pilot.off_line(_strip, land), str(cs)])
-		if reached and pilot.off_heading(land) < 30.0 and absf(pilot.off_line(_strip, land)) < 160.0 and bool(cs.get("ok", false)) and _f.agl < 95.0 and float(cs.get("dist", 0.0)) > 300.0:
+		if reached and pilot.off_heading(land) < 50.0 and absf(pilot.off_line(_strip, land)) < 160.0 and bool(cs.get("ok", false)) and _f.agl < 110.0 and float(cs.get("dist", 0.0)) > 350.0:
 			_f.input_override = {"autoland_key": true}
 			await _frames(2)
 			t += _dt * 2.0
@@ -974,8 +1000,13 @@ func _after() -> void:
 	(_map as MapRoot).director.set_physics_process(true)
 	(_map as MapRoot).director.kill_all(true)
 	RoundManager.to_spawn = 0
-	var over: bool = await _until(func() -> bool: return RoundManager.state != RoundManager.State.ROUND or RoundManager.current_round > 14, 60.0)
-	_check(over, "the round ends once the dead are down: the match never stalls on the ship")
+	# (crew dropped just before the kill still land and rise for up to half a minute after it: they are put down too)
+	var dr: ZombieDirector = (_map as MapRoot).director
+	var done: Callable = func() -> bool:
+		dr.kill_all(true)
+		return RoundManager.state != RoundManager.State.ROUND or RoundManager.current_round > 14
+	var over: bool = await _until(done, 60.0)
+	_check(over, "the round ends once the dead are down: the match never stalls on the ship (alive %d, to spawn %d, held %s)" % [RoundManager.alive, RoundManager.to_spawn, str(RoundManager.is_held())])
 
 
 func _after_air(me: int) -> void:

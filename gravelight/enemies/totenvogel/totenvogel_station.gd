@@ -415,7 +415,7 @@ func _physics_process(delta: float) -> void:
 	if kind == &"flak" and firing and _cool <= 0.0:
 		var rpm: float = float(_sc.get("rpm", 100.0)) * (float(_sc.get("bot_rpm_mult", 0.8)) if op.is_bot else 1.0)
 		_cool = 60.0 / maxf(1.0, rpm)
-		_fire(op.player_id)
+		_fire(op.player_id, op.is_bot)
 	if kind == &"light" and Net.is_authority() and encounter != null:
 		var ship: Node3D = encounter.get(&"ship") as Node3D
 		if ship != null and is_instance_valid(ship):
@@ -464,10 +464,10 @@ func _seat_bot(delta: float, op: Player) -> void:
 
 # ================================================================== the gun's shells (the operator's machine)
 
-func _fire(pid: int) -> void:
+func _fire(pid: int, bot: bool = false) -> void:
 	shots += 1
 	var fwd: Vector3 = aim_forward()
-	_shells.append({"pos": aim_origin() + fwd * 2.8, "vel": fwd * float(_sc.get("shell_mps", 650.0)), "life": float(_sc.get("range_m", 1300.0)) / float(_sc.get("shell_mps", 650.0)), "pid": pid})
+	_shells.append({"pos": aim_origin() + fwd * 2.8, "vel": fwd * float(_sc.get("shell_mps", 650.0)), "life": float(_sc.get("range_m", 1300.0)) / float(_sc.get("shell_mps", 650.0)), "pid": pid, "bot": bot})
 	if AudioDirector.has_sound("totenvogel_flak"):
 		AudioDirector.play_3d("totenvogel_flak", aim_origin(), -2.0)
 
@@ -496,7 +496,8 @@ func _step_shells(delta: float) -> void:
 					break
 		if hit_part != null:
 			shell_hits += 1
-			JetTargets.hit(hit_part, float(_sc.get("damage", 150.0)), int(s["pid"]), &"flak")
+			# (T-369 second round: a bot on the gun helps, it does not win the fight: bot_damage_mult of a shell)
+			JetTargets.hit(hit_part, float(_sc.get("damage", 150.0)) * (float(_sc.get("bot_damage_mult", 1.0)) if bool(s.get("bot", false)) else 1.0), int(s["pid"]), &"flak")
 			burst = true
 		if burst:
 			_shells.erase(s)
