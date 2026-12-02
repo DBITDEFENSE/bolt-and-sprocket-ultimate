@@ -31,9 +31,9 @@ Per-level numbers (easy / assisted / direct) live in the owning section's table 
 |---|---|---|
 | `takedown` | key 4; the fallback is the melee key held `reach.hold_melee_s` on an open zombie; pad: the melee button (R3) held (a chord is fine if you find a better one) | T-361 |
 | `jet_missile` | R | T-365 |
-| `jet_weapon_mode` | X (missile / rocket salvo) | T-365 |
+| `jet_weapon_mode` | 1 (missile / rocket salvo; X is the rocket jump's alone, a test guards it) | T-365 |
 | `jet_target_next` | Tab | T-365 |
-| `jet_target_nearest` | middle mouse | T-365 |
+| `jet_target_nearest` | T (middle mouse is the ping's alone, a test guards it) | T-365 |
 | `jet_look_target` (hold) | H | T-363 (the camera), reads T-365's selected target, else the nearest hostile |
 | `jet_bomb_view` | M | T-365 |
 | `jet_autoland` | L | T-364 |

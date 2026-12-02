@@ -53,6 +53,7 @@ func setup(f: Node3D, c: Dictionary, round_n: int) -> void:
 
 func _ready() -> void:
 	add_to_group(&"nachtmahr")
+	add_to_group(JetTargets.GROUP)   # UPDATE 27 (T-365): the jet's weapons, lock and marks see it (JetTargets)
 	_model = WorldArt.instance(MODEL) if WorldArt.has(MODEL) else null
 	if _model == null:
 		_model = _fallback_model()
@@ -67,10 +68,21 @@ func is_alive() -> bool:
 	return state != St.FALLING and hp > 0.0
 
 
-## A hit from the jet's cannon (or anything else of a player's). True when it killed.
-func take_hit(amount: float, by_player: int) -> bool:
+## UPDATE 27 (T-365, JetTargets): what the jet's weapons, lock and marks know of it. (T-368 owns the demons and may
+## grow this.)
+func jet_target_info() -> Dictionary:
+	var hr: float = float(cfg.get("hit_radius", (GLData.table("jet").get("demons", {}) as Dictionary).get("hit_radius", 2.4)))
+	return {"pos": global_position, "vel": vel, "radius": hr, "kind": &"demon", "hostile": true, "lock": true,
+		"lock_mult": 1.0, "air": true, "label": ""}
+
+
+## A hit from the jet's cannon (or anything else of a player's). True when it killed. One Irrlicht (kind missile)
+## kills an ordinary demon whatever its health (UPDATE 27).
+func take_hit(amount: float, by_player: int, kind: StringName = &"cannon") -> bool:
 	if not is_alive():
 		return false
+	if kind == &"missile":
+		amount = maxf(amount, hp)
 	hp -= amount
 	last_hit_by = by_player
 	if hp <= 0.0:
