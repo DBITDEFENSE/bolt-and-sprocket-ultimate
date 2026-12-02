@@ -72,6 +72,17 @@ class State:
 static var _cfg_of: Dictionary = {}
 
 
+## T-368b: a jet.json number that may be per level ({"easy": .., "assisted": .., "direct": ..}): the smallest of its
+## values (a plain number is itself; none is `default`). For code with no flight to ask (the host's rate limits, smokes).
+static func shortest(v: Variant, default: float) -> float:
+	if v is Dictionary:
+		var best: float = INF
+		for k: Variant in (v as Dictionary):
+			best = minf(best, float((v as Dictionary)[k]))
+		return default if best == INF else best
+	return default if v == null else float(v)
+
+
 static func cfg(t: Dictionary = {}) -> FlightModel.Cfg:
 	var table: Dictionary = t if not t.is_empty() else GLData.table("jet")
 	var key: int = table.hash()

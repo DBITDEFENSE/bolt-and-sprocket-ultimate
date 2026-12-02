@@ -926,7 +926,7 @@ func _demon_waves(delta: float) -> void:
 		_wave_live = false
 		_wave_note("WAVE CLEAR", float(_dc.get("clear_note_s", 4.0)))
 	_wave_t += delta
-	if waves > 0 and _wave_t < float(_dc.get("gap_s", 18.0)):
+	if waves > 0 and _wave_t < float(JetAssist.pick(self, _dc.get("gap_s"), 18.0)):   # (T-368b: per level)
 		return
 	spawn_wave()
 

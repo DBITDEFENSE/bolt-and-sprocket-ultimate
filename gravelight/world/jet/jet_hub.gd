@@ -204,7 +204,7 @@ func net_by_wave(pid: int, count: int) -> void:
 	var fo: JetFollower = f
 	var dc: Dictionary = GLData.table("jet").get("demons", {})
 	var now: float = Time.get_ticks_msec() / 1000.0
-	if now < fo.last_wave_at + float(dc.get("gap_s", 18.0)) * 0.5:
+	if now < fo.last_wave_at + JetRules.shortest(dc.get("gap_s"), 18.0) * 0.5:   # (T-368b: gap_s is per level: the shortest one)
 		return
 	fo.last_wave_at = now
 	fo.allowed += clampi(count, 0, JetRules.wave_size(RoundManager.current_round, dc))

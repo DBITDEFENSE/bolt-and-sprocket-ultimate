@@ -109,7 +109,7 @@ func _demon(stub: Node3D, at: Vector3, st: int = Nachtmahr.St.FORM, over: Dictio
 
 func test_the_numbers_moved_as_the_order_asks() -> void:
 	var dc: Dictionary = _dc()
-	assert_almost_eq(float(dc["hit_radius"]), 4.5, 0.001, "hit volume 4.5 m (was 2.4)")
+	assert_eq(dc["hit_radius"], {"easy": 6.5, "assisted": 5.5, "direct": 4.5}, "hit volume per level (was 2.4)")
 	assert_false(dc.has("evade_s") or dc.has("jink_side"), "T-368b: no jink at all (a hit flinches, flinch_s)")
 	assert_gt(float(dc["flinch_s"]), 0.0)
 	for lv: String in ["easy", "assisted", "direct"]:
@@ -122,7 +122,7 @@ func test_the_numbers_moved_as_the_order_asks() -> void:
 	assert_eq(float(dc["tail_s"]["assisted"]), 6.0)
 	assert_eq(float(dc["tail_s"]["direct"]), 9.0)
 	assert_almost_eq(float(dc["tell_s"]), 0.6, 0.001, "the tell")
-	assert_almost_eq(float(dc["gap_s"]), 30.0, 0.001, "a 30 s breather")
+	assert_eq(dc["gap_s"], {"easy": 18.0, "assisted": 24.0, "direct": 30.0}, "the breather per level (T-368b: the lead released the 30 s pin)")
 	assert_eq(int(dc["alive_cap"]["easy"]), 3)
 	assert_eq(int(dc["alive_cap"]["assisted"]), 5)
 	assert_eq(int(dc["alive_cap"]["direct"]), 8)
@@ -136,7 +136,7 @@ func test_target_info_is_the_contract() -> void:
 	assert_true(d.is_in_group(JetTargets.GROUP))
 	var inf: Dictionary = JetTargets.info(d)
 	assert_eq(inf["kind"], &"demon")
-	assert_almost_eq(float(inf["radius"]), 4.5, 0.001)
+	assert_almost_eq(float(inf["radius"]), float(JetAssist.pick(d.flight, _dc()["hit_radius"], 0.0)), 0.001, "the level's hit radius")
 	assert_eq(inf["pos"], d.global_position, "pos is its centre")
 	assert_eq(inf["vel"], d.vel, "vel its true velocity")
 	assert_false(bool(inf["remote"]), "a simulated demon is not a mirror")
@@ -379,7 +379,7 @@ func test_the_breather_and_the_wave_clear_note() -> void:
 	while f.waves < 2 and steps < 4000:
 		f._demon_waves(DT)
 		steps += 1
-	var gap: float = float(_dc()["gap_s"])
+	var gap: float = float(_dc()["gap_s"]["easy"])
 	assert_almost_eq(float(steps) * DT, gap, 0.5, "the next wave after the %.0f s breather (%.2f s)" % [gap, steps * DT])
 	f.queue_free()
 
