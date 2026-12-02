@@ -138,7 +138,9 @@ static func begin(mover: Node, body: Node, move_id: StringName, move: Dictionary
 			own.visible = true
 	var rb: Node = body_of(p)
 	if rb != null and rb.has_method(&"set_takedown"):
-		rb.call(&"set_takedown", StringName(lk.kind), (cfg().get("third_person", {}) as Dictionary).get("sling_kinds", []).has(lk.kind))
+		if rb == local_body(p, false) and p.weapons.current() != null:
+			rb.call(&"set_weapon", p.weapons.current().id)   # the local human's outside body holds the gun in hand
+		rb.call(&"set_takedown", StringName(lk.kind), (cfg().get("third_person", {}) as Dictionary).get("sling_kinds", []).has(lk.kind), lk.move_id)
 	var fx: Dictionary = lk.row.get("fx", {}) as Dictionary
 	var S: Dictionary = cfg().get("sounds", {}) as Dictionary
 	if str(fx.get("whoosh", "")) != "":

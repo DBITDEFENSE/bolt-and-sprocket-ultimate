@@ -272,3 +272,24 @@ func test_a_bot_takes_an_open_zombie_down_only_when_safe_and_chains_at_most_two(
 	assert_true(_play(p, z, &"knife_front"))
 	assert_false(BotPerception.targetable(z), "a body being taken down is no target for the others")
 	assert_false(BotActions.may_takedown(b), "nor the bot's takedown")
+
+
+func test_seen_from_outside_the_kinds_move_differently_at_the_impact() -> void:
+	# the lead's review: one low two-hand pose for every kind; now the knife thrusts, a gun comes up, the butt swings
+	# across, hands go both forward, a throw turns
+	var k: float = 0.55
+	var knife: Dictionary = RemoteBody.takedown_pose(&"knife_front", &"knife", k)
+	var hands: Dictionary = RemoteBody.takedown_pose(&"hands_neck", &"hands", k)
+	var throw: Dictionary = RemoteBody.takedown_pose(&"hands_hip_throw", &"hands", 0.6)
+	var gun: Dictionary = RemoteBody.takedown_pose(&"gun_shotgun", &"gun", k)
+	var butt: Dictionary = RemoteBody.takedown_pose(&"gun_butt", &"gun", k)
+	assert_lt(float((knife["r"] as Array)[2]), -0.5, "the knife hand is thrust forward")
+	assert_lt(float((hands["l"] as Array)[2]), -0.5, "both hands forward")
+	assert_lt(float((hands["r"] as Array)[2]), -0.5, "both hands forward")
+	assert_gt(absf(float(throw["twist"])), 30.0, "a throw turns the body")
+	assert_lt(float((gun["gun"] as Array)[0]), -15.0, "a gun comes up and down at the body")
+	assert_gt(absf(float((butt["gun"] as Array)[1])), 40.0, "the butt swings across")
+	var wind: Dictionary = RemoteBody.takedown_pose(&"gun_butt", &"gun", 0.3)
+	assert_lt(float((wind["gun"] as Array)[1]) * float((butt["gun"] as Array)[1]), 0.0, "the stroke swings from one side to the other")
+	var none: Dictionary = RemoteBody.takedown_pose(&"no_such_move", &"no_such_kind", k)
+	assert_eq(float(none["reach"]), 1.0, "an unknown kind keeps the plain reach")
