@@ -440,23 +440,25 @@ func _beat_takeoff() -> void:
 	_mark("takeoff", true)
 	var t: float = 0.0
 	var lifted: float = -1.0
-	var marked2: bool = false
+	var lift_frame: int = 0
+	var end1: bool = false
 	while t < 40.0 and _alive():
 		_f.input_override = _pilot.take_off(head)
 		await get_tree().physics_frame
 		t += _dt
+		if not end1 and t > 2.2:
+			end1 = true
+			_mark("takeoff", false)   # the first seconds of the roll; the lift-off is its own beat
 		if lifted < 0.0 and _f.phase == JetFlight.Phase.AIR:
 			lifted = t
+			lift_frame = Engine.get_process_frames()
 			print("[trailer] takeoff: wheels up after %.1f s, %.0f m/s" % [t, _f.s.speed])
-		if lifted >= 0.0 and t > lifted + 3.5:
+		if lifted >= 0.0 and t > lifted + 3.0:
 			break
-		if not marked2 and t > 2.5 and lifted < 0.0:
-			marked2 = true
-			_mark("takeoff", false)   # the first seconds of the roll; the lift-off is its own beat below
-	if not marked2:
-		_mark("takeoff", false)
+	if lifted >= 0.0:
+		print("[trailer] BEGIN liftoff frame %d" % (lift_frame - 2 * FPS))
+		print("[trailer] END liftoff frame %d" % Engine.get_process_frames())
 	print("[trailer] takeoff total %.1f s, wheels up %.1f s" % [t, lifted])
-	_mark("liftoff_end", true)
 
 
 func _beat_demon() -> void:

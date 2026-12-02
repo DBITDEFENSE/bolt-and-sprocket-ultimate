@@ -36,7 +36,8 @@ TRAILERS: dict = {
     "jet": {
         "line": "THE EASIER JET",
         "beats": [
-            ["takeoff", "Easy: hold the throttle, point the nose.", 0],
+            ["takeoff", "Easy: hold the throttle, point the nose.", 2.2],
+            ["liftoff", "The long runway does the rest.", 0],
             ["demon", "Demons form up ahead. Shoot them down.", 0],
             ["missile", "Lock. Fire.", 0],
             ["bomb", "Bomb view. Line up. Drop.", 0],
@@ -47,7 +48,7 @@ TRAILERS: dict = {
     "airship": {"line": "THE AIRSHIP", "beats": []},
 }
 TITLE_S = 2.5
-END_S = 2.5
+END_S = 3.0
 
 
 def card(path: str, big_line: str, sub: str, line: str, size: int = 170) -> None:
