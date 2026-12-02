@@ -159,6 +159,17 @@
       },
       "xp": 500,
       "cooldown_s": 0
+    },
+    {
+      "id": "medal_v2_down",
+      "name": "Rocket Down",
+      "icon": "medal_rocket",
+      "desc": "Shot the Wiederkehr rocket out of the sky while it climbed. Awarded by the rocket site (UPDATE 27, T-367), not by the judge's event stream.",
+      "rule": {
+        "type": "v2_intercept"
+      },
+      "xp": 300,
+      "cooldown_s": 0
     }
   ]
 }

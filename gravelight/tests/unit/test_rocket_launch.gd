@@ -116,9 +116,16 @@ func test_carve_trim() -> void:
 func test_a_countdown_left_from_a_short_launch_round_never_carries_over() -> void:
 	var l: RocketLaunch = RocketLaunch.new()   # not in the tree: only the round rule runs
 	l.cfg = {"first_round": 6, "every": 5, "delay": 20.0}
+	l.gate_round = 3   # T-367: the launches follow the airfield gate (v2_intercept.json): the first is 3 rounds on
 	l._on_round_started(6, false)
 	assert_almost_eq(l._pending_start, 20.0, 0.001, "round 6 starts the delay")
 	l._pending_start = 5.0   # round 6 ended with 5 s left
 	l._on_round_started(7, false)
-	assert_lt(l._pending_start, 0.0, "round 7 is not a launch round: the leftover countdown is dropped")
+	assert_almost_eq(l._pending_start, 20.0, 0.001, "round 7: the launch slipped, so it starts a fresh delay (never the leftover 5 s)")
+	l._pending_start = 5.0
+	RoundManager.current_round = 7
+	l._consume()   # (it began in round 7)
+	l._on_round_started(8, false)
+	assert_lt(l._pending_start, 0.0, "round 8 is not a launch round: the leftover countdown is dropped")
+	RoundManager.current_round = 0
 	l.free()

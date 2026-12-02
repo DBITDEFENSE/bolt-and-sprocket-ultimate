@@ -1,4 +1,100 @@
 {
-  "_doc": "UPDATE 27 (T-367 owns this file): the rocket site's scheduled launches, the slow climb, the interception and its perk, the assist Scrip, the miss (a STAUB strike on one zone), the ground sabotage reward. jet_mod: this section's flight module, if it needs one (JetMods).",
-  "jet_mod": ""
+  "_doc": "UPDATE 27 section 7 (T-367 owns this file): the rocket site's scheduled launches, the slow climb, the interception and its perk, the assist Scrip, the miss (a STAUB strike on one zone for the next round), the ground sabotage reward. The rocket is the Wiederkehr rocket (the game's own name for what the work order calls the V2; no real designation or insignia in any text a player reads). RocketLaunch (gravelight/world/rocket/rocket_launch.gd) plays the sequence; V2Schedule (v2_schedule.gd) holds the pure rules (which round, how long the window, where the rocket is); V2Target (v2_target.gd) is its jet_target; V2Strike (v2_strike.gd) is the dust cloud. Host-decided: the schedule, the rocket's health, the reward; every peer sees the same rocket (each plays the timeline from its own clock) and a client's hit reaches the host through the JetHub. jet_mod: this section needs no flight module (the rocket is in the jet_target group; T-365's marks and lock read it).",
+  "jet_mod": "",
+  "names": {
+    "rocket": "Wiederkehr rocket",
+    "short": "WIEDERKEHR"
+  },
+  "schedule": {
+    "_doc": "enabled: this table decides the launch rounds (false: map00.json rocket_launch first_round / every, as T-276 had them). Nothing launches until the airfield gate (zone gate_zone) is open. The first launch is first_after_gate rounds after the round the gate opened; the next is gap_first rounds after that and each gap is gap_step longer, at most gap_max. A launch that the round ended before it began slips to the next round. The warning comes at the round's start (banner, siren, squad line); the sequence itself starts map00.json rocket_launch.delay s into the round (the table's timeline from there: lift-off 35 s later, about a minute after the warning), or pilot_up_delay_s after the warning when a pilot is already flying.",
+    "enabled": true,
+    "gate_zone": "SCHNEISE",
+    "first_after_gate": 3,
+    "gap_first": 4,
+    "gap_step": 1,
+    "gap_max": 8,
+    "pilot_up_delay_s": 2.0
+  },
+  "flight": {
+    "_doc": "The slow climb. window_s of launch n (0 the first) = max(window_min_s, window_first_s - n * window_step_s): the time from lift-off until the rocket has flown ceiling_m of its path; the path is eased (ease_quad x^2 + (1 - ease_quad) x^3 of the way over the window, x = t / window), so it leaves the table slowly; past the ceiling it accelerates away at exit_accel_mps2 from the speed it had and is gone at map00.json rocket_launch.vanish_m. A launch with a short window climbs faster. health: what the air rocket takes to be shot down (the cannon's 60 a round at 15 rounds a second: 32 rounds, 2.1 s of perfect aim and about 4 s at the scripted pilot's hit rate of one in two; an Irrlicht deals 1200: two; a Hagel rocket 260: eight of them, twelve fired). pad_health: what the rocket on the table takes from explosives and bombs before ignition. radius_air_m / radius_pad_m: its hit volume (rounds, fuse, bomb sight). lock_mult: a missile's lock on it takes this many times longer. pad_reach_m: how far past a blast's radius the rocket's axis may be and still be hurt (the rocket is 14 m long).",
+    "window_first_s": 12.0,
+    "window_step_s": 1.0,
+    "window_min_s": 6.0,
+    "ceiling_m": 220.0,
+    "ease_quad": 0.57,
+    "exit_accel_mps2": 60.0,
+    "radius_air_m": 5.0,
+    "radius_pad_m": 6.0,
+    "lock_mult": 2.0,
+    "health": 1900.0,
+    "pad_health": 4500.0,
+    "pad_reach_m": 1.0
+  },
+  "reward": {
+    "_doc": "The pilot whose hit destroyed it in the air gets PerkManager.award_free (a free tonic, else a tier, else scrip_fallback Scrip), once per launch; every other player who dealt at least assist_min_frac of its health gets assist_scrip Scrip (Economy.grant). A rocket destroyed on the table pays pad_scrip Scrip split by damage share among those who dealt at least pad_min_frac of the pad health (no tonic). source names the award for the log.",
+    "source": "v2_intercept",
+    "scrip_fallback": 2500,
+    "assist_scrip": 400,
+    "assist_min_frac": 0.05,
+    "pad_scrip": 1200,
+    "pad_min_frac": 0.05,
+    "banner_s": 5.0,
+    "medal": "medal_v2_down"
+  },
+  "pad": {
+    "_doc": "Ground sabotage (RocketLaunch.blast_at, called from Explosion.detonate for a player's grenade, rocket or any explosive that is not a jet weapon): a blast within its own radius + flight.pad_reach_m of the rocket's axis hurts the pad rocket by the blast's damage, the same falloff as to a zombie. A client's blast reaches the host as a request that must come from a player within client_max_m of the table. The explosion of a pad rocket kills the dead within kill_radius_m (it hurts no player). ignored_weapons / ignored_prefixes: blasts that are not sabotage (the jet's own go through JetTargets, the rocket jump is a movement, the jetpack zombies are not players).",
+    "client_max_m": 80.0,
+    "kill_radius_m": 8.0,
+    "ignored_weapons": ["rocket_jump", "duesen_crash", "v2_launch"],
+    "ignored_prefixes": ["jet_"]
+  },
+  "strike": {
+    "_doc": "The miss. The rocket gets away: landing_delay_s after it vanishes the host picks a zone (weights over the zones named here that exist and are open; seeded by the round) and announces a STAUB strike on it: banner, squad line, a mark on the minimap. At the next round's start a dust cloud (V2Strike) lies over that zone until the round ends (max_s at the most): it hides (a haze over the view of whoever is inside, a fog volume and drifting dust) and slows (slow_mult on the speed of every player inside). It deals no damage, so it is never a kill and never the last hit on a player.",
+    "landing_delay_s": 6.0,
+    "zones": {
+      "GROUNDS": {"w": 3.0, "label": "the Grounds"},
+      "YARD": {"w": 2.0, "label": "the Yard"},
+      "FLUGFELD": {"w": 2.0, "label": "the Airfield"},
+      "STELLUNG": {"w": 1.0, "label": "the Stellung"}
+    },
+    "slow_mult": 0.82,
+    "height_m": 14.0,
+    "fade_in_s": 6.0,
+    "fade_out_s": 8.0,
+    "max_s": 330.0,
+    "haze_alpha": 0.5,
+    "fog_density": 1.0,
+    "fog_color": [0.66, 0.52, 0.6, 1.0],
+    "poll_s": 0.25,
+    "mark_color": [0.7, 0.45, 0.85, 1.0]
+  },
+  "text": {
+    "warn_banner": "WIEDERKEHR LAUNCH IN ONE MINUTE",
+    "warn_small": "Get airborne and shoot it down while it climbs",
+    "up_banner": "WIEDERKEHR LAUNCH AT THE STELLUNG",
+    "up_small": "Shoot it down while it climbs",
+    "count": "WIEDERKEHR  ·  %d",
+    "ignition": "WIEDERKEHR  ·  IGNITION",
+    "down_banner": "WIEDERKEHR SHOT DOWN",
+    "down_small": "%s: %s",
+    "pad_banner": "WIEDERKEHR DESTROYED ON THE TABLE",
+    "pad_small": "Sabotage pays Scrip",
+    "away_banner": "IT GOT AWAY",
+    "away_small": "STAUB comes down on %s next round",
+    "strike_banner": "STAUB over %s",
+    "strike_small": "It hides the zone and slows you. It ends with the round."
+  },
+  "archive": {
+    "id": "ARC_V2_FIRST_INTERCEPT",
+    "title": "Flight log: the first Wiederkehr rocket brought down",
+    "type": "LOG",
+    "map": "map00",
+    "text": "A pilot's entry on the inside of a crate lid, in pencil.\n\nThe Stellung fires on a timetable. There is a siren, a minute of nothing, a count, and then it stands up on its flame so slowly you could throw a stone at it. That is the whole trick: it is slow for a dozen seconds and then it is not. Be over the ridge before the count ends, get on its line, and give it the guns. It breaks cleanly. The cargo it was carrying is violet, and it does not come down on us.\n\nThe rocket is not meant to fall anywhere near anyone. That is why the dust is always put on somebody else."
+  },
+  "sounds": {
+    "siren": "a1_siren",
+    "explosion": "explosion_large",
+    "strike_boom": "explosion_large",
+    "strike_boom_db": 6.0
+  }
 }
