@@ -74,6 +74,8 @@ var cam: JetCamera = null
 var hud: JetHud = null
 
 var fm: FlightModel.Cfg = null             # the flight model's constants (jet.json)
+var mods: Array = []                     # UPDATE 27 (T-360): the sections' modules (JetMods: jet_start / jet_input / jet_step / jet_end)
+var assist_level: StringName = &""       # UPDATE 27 (T-363): easy / assisted / direct for this flight ("" = the setting; JetAssist.of)
 var assist: bool = true                  # Settings: the stability assist (the stick stops under the critical angle, small banks level)
 var control_mode: String = "mouse_aim"   # Settings: mouse_aim / direct
 var auto_gear: bool = true               # Settings: the gear comes up by itself after take-off
@@ -263,6 +265,7 @@ func _start() -> void:
 			add_child(hud)
 			_howto()
 	_place_pilot()
+	JetMods.attach(self)
 
 
 static func _strip_of(af: Node3D, t: Dictionary) -> Dictionary:
@@ -317,6 +320,7 @@ func step(delta: float) -> void:
 			_finish(false)
 			return
 	var inp: Dictionary = _read_input(delta)
+	JetMods.input(self, inp, delta)
 	_bomb_cd -= delta
 	_hit_flash = maxf(0.0, _hit_flash - delta)
 	match phase:
@@ -355,6 +359,7 @@ func step(delta: float) -> void:
 		airborne_t += delta
 		_demon_waves(delta)
 	_warnings()
+	JetMods.step(self, inp, delta)
 
 
 func _process(_delta: float) -> void:
@@ -1029,6 +1034,7 @@ func _notify_end(was_landed: bool, xf: Transform3D = Transform3D(), turnaround: 
 	if _notified:
 		return
 	_notified = true
+	JetMods.end(self, was_landed)
 	if airframe != null and is_instance_valid(airframe) and airframe.has_method(&"set_solid"):
 		airframe.call(&"set_solid", true)
 	if hub != null and is_instance_valid(hub):

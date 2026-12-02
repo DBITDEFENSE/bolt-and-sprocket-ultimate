@@ -28,6 +28,10 @@ const ACTION_NAMES: Dictionary = {
 	"gesture_wheel": "Gestures (hold, pick a direction)", "quick_chat": "Quick chat (hold, pick a line)", "chalk_mark": "Chalk mark (on the wall you look at)",
 	"prone": "Prone (sprinting: dive)", "shove": "Shove / kick (staggered enemy: grab, then throw)", "check_watch": "Check watch (hold)",
 	"tuning_panel": "Tuning panel", "tuning_ab": "Tuning panel: A/B preset (hold)",
+	"takedown": "Takedown (an open zombie; or hold Melee)",
+	"jet_missile": "Jet: fire missile / rockets", "jet_weapon_mode": "Jet: missile / rocket salvo", "jet_target_next": "Jet: next target",
+	"jet_target_nearest": "Jet: target nearest the reticle", "jet_look_target": "Jet: look at target (hold)", "jet_bomb_view": "Jet: bomb sight view",
+	"jet_autoland": "Jet: auto-land (Easy)", "jet_assist_cycle": "Jet: assist level (Easy / Assisted / Direct)",
 }
 
 var _tab: int = 0

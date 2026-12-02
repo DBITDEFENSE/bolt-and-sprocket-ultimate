@@ -109,6 +109,11 @@ var values: Dictionary = {
 	"weapon_bar": "top",       # T-356 the HUD's weapon bar: top (the bar across the top) / corner (the classic corner readout) / off
 	"body_shield": "auto",     # T-355: auto (on in Story, off under Classic Rules) / on / off; online the host's
 	"tuning_panel": false,     # T-357: F1 opens the tuning panel outside a dev run (never in a public online match)
+	# UPDATE 27 (T-360 contract; each key is read by the section named):
+	"takedowns": "auto",       # T-361: auto (on in Story, off under Classic Rules) / on / off; online the host's
+	"takedown_camera": "first_person",   # T-361 / T-362: first_person / cinematic (a quick third-person angle for the big moves; never forced online when it would hide danger)
+	"takedown_prompt": true,   # T-362: the highlight on an open zombie and the key prompt
+	"jet_assist_level": "easy",   # T-363 the Ho 229: easy (point and it flies there) / assisted (UPDATE 23's instructor) / direct; JetAssist
 	"screen_shake": 1.0,       # 0..1.5: camera shake + recoil FOV punch (weapons, explosions)
 	"reduce_motion": false,    # T-267 (Accessibility): menus fade instead of sliding, no staggered lists, no zoom, the 3D previews stand still (MenuMotion)
 	"camera_sway": "full",     # T-220 Camera Sway / Turbulence: full / reduced / off: the flight's camera motion (der Kranich's

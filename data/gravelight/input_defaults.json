@@ -198,5 +198,14 @@
   },
   "tuning_ab": {
     "key": "F2"
-  }
+  },
+  "takedown": {"key": "4"},
+  "jet_missile": {"key": "R"},
+  "jet_weapon_mode": {"key": "X"},
+  "jet_target_next": {"key": "Tab"},
+  "jet_target_nearest": {"mouse": "MIDDLE"},
+  "jet_look_target": {"key": "H"},
+  "jet_bomb_view": {"key": "M"},
+  "jet_autoland": {"key": "L"},
+  "jet_assist_cycle": {"key": "K"}
 }

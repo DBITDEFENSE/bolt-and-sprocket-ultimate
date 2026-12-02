@@ -1,0 +1,5 @@
+{
+  "_doc": "UPDATE 27 (T-363 owns this file): the Ho 229's assist levels (JetAssist): easy / assisted / direct. Per-level numbers are {\"easy\": .., \"assisted\": .., \"direct\": ..} read with JetAssist.pick. jet_mod: the script a flight instantiates for this section (JetMods).",
+  "default": "easy",
+  "jet_mod": ""
+}
