@@ -522,7 +522,7 @@
     "siren_sound": "a1_siren",
     "roar_sound": "m4d_vent_roar",
     "ignite_sound": "m4d_pad_launch",
-    "banner": "V2 LAUNCH AT THE FOREST CLEARING",
+    "banner": "WIEDERKEHR LAUNCH AT THE STELLUNG",
     "banner_small": "Stand clear of the firing table"
   },
   "_takedown_spots_doc": "UPDATE 27 (T-361): world spots for takedowns, {kind: table | hazard, at: [x, y, z], r}: a body within takedowns.json pick.world_reach_m + r of one opens that kind's world move. Listed by tools_src/probe_takedown_spots.gd from the scene's node names (`from`); data only, no scene, navmesh or collision change. Windows (barricades), the hazard traps, walls and the shove ledges are found at run time.",
