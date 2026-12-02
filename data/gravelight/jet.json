@@ -297,6 +297,8 @@
     "warn_range_m": 110.0,
     "warn_cone_deg": 75.0,
     "warn_beep_s": 0.7,
+    "warn_sound": "jet_demon_warn",
+    "warn_db": 0.0,
     "clear_note_s": 4.0,
     "glow_m": 3.0,
     "glow_per_m": 0.011,

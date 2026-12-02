@@ -186,8 +186,8 @@ func _one(level: String, pilot_kind: String, seed_n: int) -> void:
 			if not spawn_t.has(id):
 				spawn_t[id] = t
 				tracked[id] = n
-			passes[id] = maxi(int(passes.get(id, 0)), (n as Nachtmahr).passes)
-			on_tail = on_tail or (n as Nachtmahr).state == Nachtmahr.St.TAIL
+			passes[id] = maxi(int(passes.get(id, 0)), int(n.get(&"passes")) if n.get(&"passes") != null else 0)
+			on_tail = on_tail or (Nachtmahr.St.has("TAIL") and (n as Nachtmahr).state == int(Nachtmahr.St.get("TAIL")))   # (dynamic: the same probe measures the T-368 code)
 		if on_tail:
 			tail_s += TICK
 		# the demon nearest the nose that is ahead; else the nearest
