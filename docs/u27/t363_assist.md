@@ -73,14 +73,33 @@ The auto-land's own `jet_input` must come after the assist's in the mod order (i
 
 ## Measurements (smoke_jet_flight on Map 0, the whole circuit)
 
-MEASURE_TABLE
+| | Easy | Assisted | Direct |
+|---|---|---|---|
+| max G | 4.40 | 5.41 | 5.39 |
+| max AoA (critical 15.0) | 11.6 deg | 12.5 deg | 12.5 deg |
+| lowest height (climb-out to final) | 45 m | 29 m | 31 m |
+| furthest from the centre (warn 800, turn 900) | 700 m | 865 m | 861 m |
+| take-off roll (116 m strip) | 53 m | 52 m | 65 m |
+| fuel per circuit (of 100) | 16.4 | 29.3 | 29.2 |
+| touchdown | 5.0 m/s sink, 34 m/s, 60 m rollout | 3.1 m/s, 36 m/s, 66 m | 3.1 m/s, 36 m/s, 69 m |
+
+Assisted and Direct are UPDATE 23's numbers (the same Cfg, the same instructor). Easy's circuit is the same pattern
+flown by the test pilot's Easy mode, so it is not the same flight: Easy keeps 4.5 G and its floor, its fuel burns at
+1/1.6 and the circuit is shorter (the slower downwind and the tighter base). Easy's touchdown is firm (5 m/s, the
+airframe took 12 %): on the 116 m strip the pilot that only points has to aim at the very start; the auto-land
+(T-364) and the 340 m runway are what make Easy's landings soft.
 
 The seeded random stick on Easy (`test_u27_assist_random`, 5 seeds x 5 simulated minutes): no crash, no stall (0.00),
 4.5..4.8 G, 11.8..12.0 degrees of AoA (critical 15), furthest 1046..1182 m (limit: `turn_m` + the hard turn's radius
 at 120 m/s = 1235 m), lowest 18 m off the approach.
 
 ## Tests and smokes
-TESTS_LINE
+Headless, after merging u27-lead 120abfdd: `check_scripts` 1233 scripts, 0 failed. GUT: test_u27_assist 24/24,
+test_u27_assist_random 1/1, test_u23_flight_model 20/20, test_u23_instructor 7/7, test_t295_flight 20/20,
+test_t294_rocket_man 10/10, test_mark_orders 29/29, test_u25_contract 13/13, test_u11_egg_guard 1/1,
+test_u23_jet_gunnery 7/7, test_u23_jet_damage 11/11, test_u23_jet_camera 9/9, test_u27_weapons* 22/22.
+Smokes: smoke_jet_flight (all parts: Assisted circuit, Direct circuit, weapons on Assisted, Easy circuit) PASS;
+`--level=easy` PASS; smoke_jet_weapons PASS, smoke_airfield PASS, smoke_flight_census PASS.
 
 ## Wiki
 
