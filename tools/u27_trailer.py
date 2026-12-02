@@ -21,28 +21,29 @@ OUT = os.path.join(ROOT, "morning", "screenshots", "u27", "trailer")
 FPS = 60
 WORD = "CLAUDE ZOMBIES"          # the game's wordmark in its menus (Game.GAME_MODE_NAME), TERMS & CONDITIONS under it
 UPDATE = "FINISH HIM, THEN FLY"
-# per trailer: the title card's line, then [beat, caption, max seconds (0 = the beat's own length)]
+# per trailer: the title card's line, then [beat, caption, max seconds (0 = the beat's own length), seconds to skip at its start]
 TRAILERS: dict = {
     "takedowns": {
         "line": "TAKEDOWNS AND CHAINS",
         "beats": [
-            ["knife", "One button. A knife for the crawler.", 0],
-            ["gun", "Or the gun in your hand.", 0],
-            ["hands", "Or bare hands.", 0],
-            ["wall", "Or the room itself.", 0],
-            ["chain", "One button. Chain three.", 0],
+            ["knife", "One button. A knife for the crawler.", 0, 0],
+            ["gun", "Or the gun in your hand.", 0, 0],
+            ["hands", "Or bare hands.", 0, 0],
+            ["wall", "Or the room itself.", 0, 0],
+            ["chain", "One button. Chain three.", 0, 0],
         ],
     },
     "jet": {
         "line": "THE EASIER JET",
+        "cap_y": 0.78,   # (above the jet HUD's own hint line)
         "beats": [
-            ["takeoff", "Easy: hold the throttle, point the nose.", 2.2],
-            ["liftoff", "The long runway does the rest.", 0],
-            ["demon", "Demons form up ahead. Shoot them down.", 0],
-            ["missile", "Lock. Fire.", 0],
-            ["bomb", "Bomb view. Line up. Drop.", 0],
-            ["rocket", "Shoot the rocket down in its climb.", 0],
-            ["land", "Auto-land brings you home.", 0],
+            ["takeoff", "Easy: hold the throttle, point the nose.", 2.0, 0],
+            ["liftoff", "The long runway does the rest.", 2.6, 1.0],
+            ["demon", "Demons form up ahead. Shoot them down.", 3.6, 0],
+            ["missile", "Lock. Fire.", 3.2, 0],
+            ["bomb", "Bomb view. Line up. Drop.", 4.5, 3.2],
+            ["rocket", "Shoot the rocket down in its climb.", 4.2, 7.0],
+            ["land", "Auto-land brings you home.", 4.0, 8.5],
         ],
     },
     "airship": {"line": "THE AIRSHIP", "beats": []},
@@ -116,17 +117,17 @@ def cut(name: str, take: str) -> None:
                      "[1:a]aformat=sample_rates=48000:channel_layouts=stereo[a0]"]
     labels = ["[v0][a0]"]
     idx = 2
-    for i, (beat, caption, cap_s) in enumerate(spec["beats"], start=1):
+    for i, (beat, caption, cap_s, skip_s) in enumerate(spec["beats"], start=1):
         b = mk.get(beat)
         if not b or b[0] is None:
             print(f"[u27_trailer] no BEGIN {beat} in the log: beat left out")
             continue
-        start = b[0] / FPS
-        dur = ((b[1] - b[0]) / FPS) if b[1] else 3.5
+        start = b[0] / FPS + skip_s
+        dur = ((b[1] - b[0]) / FPS - skip_s) if b[1] else 3.5
         if cap_s:
             dur = min(dur, cap_s)
         cap = os.path.join(OUT, f"{name}_cap{i}.png")
-        cards.text_card(cap, caption, size=56, bg=(0, 0, 0, 0), y=0.88, spacing=4)
+        cards.text_card(cap, caption, size=56, bg=(0, 0, 0, 0), y=spec.get("cap_y", 0.88), spacing=4)
         inputs += ["-ss", f"{start:.4f}", "-t", f"{dur:.4f}", "-i", take + ".mp4", "-loop", "1", "-t", f"{dur:.4f}", "-i", cap]
         v, c = idx, idx + 1
         idx += 2

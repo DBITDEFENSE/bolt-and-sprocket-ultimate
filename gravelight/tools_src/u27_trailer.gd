@@ -476,11 +476,11 @@ func _beat_demon() -> void:
 	await _clear_demons()
 	_f.demons_enabled = false
 	_place(DEMON_START, NORTH, 85.0)
-	_view(true)
+	_view(false)   # (the chase view: the jet and the demon in one frame; the cockpit shot hid it behind the sight)
 	await _ticks(3)
-	var d: Nachtmahr = _f.spawn_demon(_f.s.pos + NORTH * 420.0 + Vector3(70, 20, 0))
+	var d: Nachtmahr = _f.spawn_demon(_f.s.pos + NORTH * 300.0 + Vector3(70, 20, 0))
 	var c: Dictionary = d.cfg.duplicate(true)
-	c["form_m"] = 420.0
+	c["form_m"] = 300.0
 	c["form_hold_s"] = 1.5
 	c["form_center_keep"] = 1.0      # (off the nose line: dead ahead it hides behind the gunsight's head)
 	c["form_center_after_s"] = 999.0
