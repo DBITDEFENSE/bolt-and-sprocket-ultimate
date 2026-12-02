@@ -112629,7 +112629,19 @@
   "WRN_BALLAST_LOAD_01": "no speech: stage direction only (...)",
   "WRN_M2_SURV_TURN_01": "T-273: new line (Totenhafen's survivors in the torpedo store), no outside voice service in this pass: subtitle with a timed silence until a bake",
   "WRN_M4B_LONDON_01": "no speech: stage direction only (—)",
-  "WRN_M4C_RESIGN_01": "no speech: stage direction only (—)"
+  "WRN_M4C_RESIGN_01": "no speech: stage direction only (—)",
+  "DUT_V2_WARN_01": "T-367: new line (the Wiederkehr rocket site's calls), no voice bake in this pass: the subtitle shows until a bake",
+  "PEG_V2_WARN_01": "T-367: new line (the Wiederkehr rocket site's calls), no voice bake in this pass: the subtitle shows until a bake",
+  "DEA_V2_WARN_01": "T-367: new line (the Wiederkehr rocket site's calls), no voice bake in this pass: the subtitle shows until a bake",
+  "WRN_V2_WARN_01": "T-367: new line (the Wiederkehr rocket site's calls), no voice bake in this pass: the subtitle shows until a bake",
+  "DUT_V2_DOWN_01": "T-367: new line (the Wiederkehr rocket site's calls), no voice bake in this pass: the subtitle shows until a bake",
+  "PEG_V2_DOWN_01": "T-367: new line (the Wiederkehr rocket site's calls), no voice bake in this pass: the subtitle shows until a bake",
+  "DEA_V2_DOWN_01": "T-367: new line (the Wiederkehr rocket site's calls), no voice bake in this pass: the subtitle shows until a bake",
+  "WRN_V2_DOWN_01": "T-367: new line (the Wiederkehr rocket site's calls), no voice bake in this pass: the subtitle shows until a bake",
+  "DUT_V2_MISS_01": "T-367: new line (the Wiederkehr rocket site's calls), no voice bake in this pass: the subtitle shows until a bake",
+  "PEG_V2_MISS_01": "T-367: new line (the Wiederkehr rocket site's calls), no voice bake in this pass: the subtitle shows until a bake",
+  "DEA_V2_MISS_01": "T-367: new line (the Wiederkehr rocket site's calls), no voice bake in this pass: the subtitle shows until a bake",
+  "WRN_V2_MISS_01": "T-367: new line (the Wiederkehr rocket site's calls), no voice bake in this pass: the subtitle shows until a bake"
  },
  "neural_tool_version": "1"
 }

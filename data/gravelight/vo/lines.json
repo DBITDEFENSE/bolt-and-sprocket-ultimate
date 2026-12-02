@@ -14298,5 +14298,65 @@
     "speaker": "WRN",
     "category": "QC",
     "text": "One more round."
+  },
+  "DUT_V2_WARN_01": {
+    "speaker": "DUT",
+    "category": "V2_WARN",
+    "text": "That's the rocket site's siren. A minute, then it goes up. Somebody get to the jet."
+  },
+  "PEG_V2_WARN_01": {
+    "speaker": "PEG",
+    "category": "V2_WARN",
+    "text": "The Stellung is sounding. One minute to launch. It climbs slowly at first. That is when it can be {shot}."
+  },
+  "DEA_V2_WARN_01": {
+    "speaker": "DEA",
+    "category": "V2_WARN",
+    "text": "Siren from the east. The Wiederkehr rocket's about to light. Anybody with wings, now's your moment."
+  },
+  "WRN_V2_WARN_01": {
+    "speaker": "WRN",
+    "category": "V2_WARN",
+    "text": "Syrena. The rocket stands up in a minute. In the air, at first, it is {slow}."
+  },
+  "DUT_V2_DOWN_01": {
+    "speaker": "DUT",
+    "category": "V2_DOWN",
+    "text": "She's DOWN. The rocket's DOWN. Did you {SEE} that."
+  },
+  "PEG_V2_DOWN_01": {
+    "speaker": "PEG",
+    "category": "V2_DOWN",
+    "text": "Direct hit. It never cleared the ridge. Write that {down}."
+  },
+  "DEA_V2_DOWN_01": {
+    "speaker": "DEA",
+    "category": "V2_DOWN",
+    "text": "The pilot got it! Somebody pour that one a {drink}."
+  },
+  "WRN_V2_DOWN_01": {
+    "speaker": "WRN",
+    "category": "V2_DOWN",
+    "text": "Zestrzelona. Shot down. Good. Nobody sleeps under that dust {tonight}."
+  },
+  "DUT_V2_MISS_01": {
+    "speaker": "DUT",
+    "category": "V2_MISS",
+    "text": "It got away. Whatever it's carrying, it's coming down on {us}."
+  },
+  "PEG_V2_MISS_01": {
+    "speaker": "PEG",
+    "category": "V2_MISS",
+    "text": "It's cleared the trees. That is STAUB, and it will land next round. Look at the map and {stay} out."
+  },
+  "DEA_V2_MISS_01": {
+    "speaker": "DEA",
+    "category": "V2_MISS",
+    "text": "Missed it. Dust cloud next round. Stay out of the {purple}."
+  },
+  "WRN_V2_MISS_01": {
+    "speaker": "WRN",
+    "category": "V2_MISS",
+    "text": "Uciekla. It got away. The dust will hide the ground and slow us. Be {careful}."
   }
 }

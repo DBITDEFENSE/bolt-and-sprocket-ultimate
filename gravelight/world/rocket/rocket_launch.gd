@@ -31,7 +31,7 @@ extends Node3D
 enum Phase { READY, SEQUENCE, GONE, ERECTING }
 
 const FLAG: StringName = &"v2_state"
-const FLAG_STRIKE: StringName = &"v2_strike"       # the zone the strike lies on ("" none): a late joiner reads it
+const FLAG_STRIKE: StringName = &"v2_strike"       # the zone the strike lies on, 1 + its place in strike_zone_ids() (0 none): a late joiner reads it
 const FLAG_STRIKE_ON: StringName = &"v2_strike_on"   # 1 while its cloud lies over the zone
 
 var cfg: Dictionary = {}
@@ -161,7 +161,7 @@ func _ready() -> void:
 		GLBus.round_ended.connect(_on_round_ended)
 		GLBus.zone_opened.connect(_on_zone_opened)
 		GameState.set_flag(FLAG, 0)
-		GameState.set_flag(FLAG_STRIKE, "")
+		GameState.set_flag(FLAG_STRIKE, 0)
 		GameState.set_flag(FLAG_STRIKE_ON, 0)
 		if GameState.is_zone_open(StringName(str(V2Schedule.sec("schedule").get("gate_zone", "SCHNEISE")))):
 			gate_round = maxi(RoundManager.current_round, 0)
@@ -169,7 +169,7 @@ func _ready() -> void:
 		GLBus.flag_changed.connect(_on_flag)
 		if int(GameState.flags.get(FLAG, 0)) == 1:
 			_show_gone()
-		if str(GameState.flags.get(FLAG_STRIKE, "")) != "":
+		if int(GameState.flags.get(FLAG_STRIKE, 0)) > 0:
 			_late_strike()
 	GLConsole.register("v2", _cmd, "v2 launch|rearm|status: the V2 at the forest clearing (T-276)")
 
@@ -250,6 +250,8 @@ func _on_round_ended(_r: int) -> void:
 
 
 func _pilot_up() -> bool:
+	if not is_inside_tree():
+		return false
 	var hub: JetHub = JetHub.find(get_tree())
 	return hub != null and hub.any_flight()
 
@@ -899,6 +901,13 @@ func _process_strike(delta: float) -> void:
 		_strike_announce()
 
 
+## The zones the data names, in a fixed order (a flag holds a zone as 1 + its place here).
+func strike_zone_ids() -> Array:
+	var ids: Array = (V2Schedule.sec("strike").get("zones", {}) as Dictionary).keys()
+	ids.sort()
+	return ids
+
+
 ## The zones a strike may land on: named in the data, present on this map and open.
 func strike_candidates() -> Array:
 	var out: Array = []
@@ -920,7 +929,7 @@ func _strike_announce() -> void:
 		return
 	strike_zone = StringName(pick)
 	strike_after = RoundManager.current_round
-	GameState.set_flag(FLAG_STRIKE, pick)
+	GameState.set_flag(FLAG_STRIKE, 1 + strike_zone_ids().find(pick))
 	var label: String = str((zones.get(pick, {}) as Dictionary).get("label", pick))
 	if Net.replicating():
 		Net.mirror(self, &"net_strike_warn", [pick, label])
@@ -972,7 +981,7 @@ func _strike_end() -> void:
 	strike_active = false
 	strike_zone = &""
 	GameState.set_flag(FLAG_STRIKE_ON, 0)
-	GameState.set_flag(FLAG_STRIKE, "")
+	GameState.set_flag(FLAG_STRIKE, 0)
 	if Net.replicating():
 		Net.mirror(self, &"net_strike_end", [])
 	net_strike_end()
@@ -986,7 +995,9 @@ func net_strike_end() -> void:
 
 ## A client that joined while a strike was warned or lying: the mark and, if it lies, the cloud (no banners).
 func _late_strike() -> void:
-	var zone: String = str(GameState.flags.get(FLAG_STRIKE, ""))
+	var ids: Array = strike_zone_ids()
+	var code: int = int(GameState.flags.get(FLAG_STRIKE, 0))
+	var zone: String = str(ids[code - 1]) if code >= 1 and code <= ids.size() else ""
 	var rect: Rect2 = V2Strike.zone_rect(get_tree(), StringName(zone))
 	if rect.size == Vector2.ZERO:
 		return
