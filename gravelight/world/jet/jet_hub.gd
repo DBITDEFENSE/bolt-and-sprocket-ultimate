@@ -227,8 +227,54 @@ func net_by_demon_kill(pid: int) -> void:
 	Economy.award(pid, int((GLData.table("jet").get("demons", {}) as Dictionary).get("scrip", 120)))
 
 
+## UPDATE 27 (T-365): a hit on a target this machine only mirrors (JetTargets: info "remote") goes to the machine
+## that owns it: a client asks the host (net_by_target_hit); the host, when its own copy is a mirror too (a client
+## pilot's demons), passes it on to every client (net_target_hit) and the owner's machine applies it.
+func send_target_hit(n: Node, amount: float, by_player: int, kind: StringName) -> void:
+	if n == null or not is_instance_valid(n) or not n.is_inside_tree():
+		return
+	var path: String = String(get_parent().get_path_to(n))
+	if Net.is_client():
+		if Net.session != null:
+			Net.session.request_call(self, &"net_by_target_hit", [path, amount, String(kind)])
+	elif Net.is_host():
+		Net.mirror(self, &"net_target_hit", [by_player, path, amount, String(kind)])
+
+
+## Client -> host: player `pid` hit the target at `path` (under the map) for `amount` with `kind`. Applied only while
+## they fly here, never above the largest single hit a jet weapon deals (jet_weapons.json net.max_hit).
+func net_by_target_hit(pid: int, path: String, amount: float, kind: String) -> void:
+	if not is_flying(pid):
+		return
+	var n: Node = get_parent().get_node_or_null(NodePath(path))
+	if n == null or not n.is_in_group(JetTargets.GROUP) or not JetTargets.alive(n):
+		return
+	var cap: float = float((GLData.table("jet_weapons").get("net", {}) as Dictionary).get("max_hit", 4000.0))
+	var amt: float = clampf(amount, 0.0, cap)
+	if JetTargets.is_remote(n):
+		Net.mirror(self, &"net_target_hit", [pid, path, amt, kind])
+		return
+	if JetTargets.apply_hit(n, amt, pid, StringName(kind)):
+		Net.mirror(self, &"net_target_killed", [path])
+
+
+## Host -> every client: a hit on the target at `path`; the machine whose copy is not a mirror applies it.
+func net_target_hit(pid: int, path: String, amount: float, kind: String) -> void:
+	var n: Node = get_parent().get_node_or_null(NodePath(path))
+	if n == null or JetTargets.is_remote(n) or not JetTargets.alive(n):
+		return
+	JetTargets.apply_hit(n, amount, pid, StringName(kind))
+
+
+## Host -> every client: the target at `path` was destroyed by a hit the host applied (a mirror shows its end).
+func net_target_killed(path: String) -> void:
+	var n: Node = get_parent().get_node_or_null(NodePath(path))
+	if n != null and n.has_method(&"jet_target_killed"):
+		n.call(&"jet_target_killed")
+
+
 func net_callable() -> Array:
-	return ["net_by_start", "net_by_end", "net_by_wave", "net_by_demon_kill"]
+	return ["net_by_start", "net_by_end", "net_by_wave", "net_by_demon_kill", "net_by_target_hit"]
 
 
 static func player_by_id(tree: SceneTree, pid: int) -> Player:
