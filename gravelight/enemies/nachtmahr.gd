@@ -249,7 +249,7 @@ func _step(dt: float, back: float = 0.0) -> void:
 			# held in its slot it drifts in toward the nose line (form_center_s, down to form_center_keep of its offset)
 			var keep: float = float(_lv("form_center_keep", 1.0))
 			var cs: float = maxf(0.01, float(cfg.get("form_center_s", 3.0)))
-			var shrink: float = lerpf(1.0, keep, clampf(_in_slot_t / cs, 0.0, 1.0))
+			var shrink: float = lerpf(1.0, keep, clampf(maxf(_in_slot_t, _t - float(cfg.get("form_center_after_s", 3.0))) / cs, 0.0, 1.0))
 			var slot: Vector3 = _slot(tp, _slot_h, _slot_h.cross(Vector3.UP), shrink)
 			var sv: Vector3 = (slot - _slot_prev) / dt if _slot_prev.is_finite() else tv
 			_slot_prev = slot
@@ -268,7 +268,10 @@ func _step(dt: float, back: float = 0.0) -> void:
 					_in_slot_t += dt
 				var held: bool = _in_slot_t >= float(_lv("form_hold_s", 2.0))
 				var waited: bool = _t >= float(cfg.get("form_max_s", 8.0))
-				var in_cone: bool = rad_to_deg(tf.angle_to(rel)) < float(_lv("run_cone_deg", 40.0))   # (the run comes from ahead)
+				var cone: float = float(_lv("run_cone_deg", 40.0))
+				if waited:
+					cone = maxf(cone, float(cfg.get("run_cone_late_deg", 40.0)))   # (waited long: from anywhere well ahead)
+				var in_cone: bool = rad_to_deg(tf.angle_to(rel)) < cone   # (the run comes from ahead)
 				var free: bool = bool(flight.call(&"target_free")) if flight.has_method(&"target_free") else true
 				if (held or waited) and in_cone and free and _my_turn():
 					_start_tell()
