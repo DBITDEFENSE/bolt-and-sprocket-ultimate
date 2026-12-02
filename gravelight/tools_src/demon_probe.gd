@@ -133,10 +133,10 @@ func _one(level: String, pilot_kind: String, seed_n: int) -> void:
 	_f._wave_t = 0.0
 	_f.health = float((GLData.table("jet").get("health", {}) as Dictionary).get("max", 100.0))
 	_f.demons_enabled = true
-	_f.assist = true
-	_f.s.assist = true
+	JetAssist.apply(_f, StringName(level))   # (T-363: the level the setting would have given at boarding)
 	var novice: bool = pilot_kind == "novice"
-	var jp: JetTestPilot = JetTestPilot.new(_f, false)
+	var jp: JetTestPilot = JetTestPilot.new(_f, level == "direct")
+	jp.easy = level == "easy"
 	jp.lead_deg = 60.0
 	_place_jet(Vector3(0, 300, 200), Vector3(0, 0, -1), 85.0, 0.7)
 	_f.airborne_t = 0.0
