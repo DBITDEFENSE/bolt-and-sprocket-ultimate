@@ -471,11 +471,9 @@ func _rocket(row: Dictionary) -> void:
 	# climb window is the table's own).
 	_rl.cfg = _rl.cfg.duplicate(true)
 	var site: Vector3 = _rl.global_position
-	var back: Vector3 = JetTestPilot.flat(_strip["center"] - site)
-	var far_pt: Vector3 = site - back * 1100.0
 	var launches0: int = _rl.intercepts
 	var window: float = V2Schedule.window_s(0)
-	var state: String = "out"
+	var state: String = "go"
 	var launched: bool = false
 	var lifted: bool = false
 	var firing: bool = false
@@ -497,21 +495,26 @@ func _rocket(row: Dictionary) -> void:
 			var in_sight: bool = _f.s.fwd().angle_to(to_t) < cone * (2.0 if firing else 1.0) and rd < 480.0
 			firing = in_sight
 			inp = _jp.toward(to_t, 0.4 if rd < 600.0 else 0.8, {"fire": in_sight, "airbrake_set": _f.s.speed > 52.0})
-		elif state == "out":
-			inp = _jp.cruise(JetTestPilot.flat(far_pt - _f.s.pos), site.y + 150.0, 85.0)
-			if near > 950.0:
-				state = "turn"
+		elif state == "away":
+			# too close to line the gun up: straight away from the Stellung, then round again (inside the flight bounds: the
+			# first version flew to a point 1100 m beyond the site, outside the bounds, and the Easy home turn fought it)
+			inp = _jp.cruise(JetTestPilot.flat(_f.s.pos - site), site.y + 150.0, 80.0)
+			if near > 800.0:
+				state = "go"
 		else:
-			inp = _jp.toward(to_site + Vector3(0, 10.0, 0), 0.8)
-			if not launched and _f.s.fwd().angle_to(to_site) < deg_to_rad(10.0) and near < 800.0 and _f.agl > 150.0:
-				launched = true
-				t_launch = _t
-				var go_in: float = maxf((near - 500.0) / maxf(_f.s.speed, 40.0), 0.5)
-				_rl.cfg["count_at"] = maxf(0.2, go_in - 10.0)
-				_rl.cfg["ignite_at"] = maxf(0.4, go_in - 1.0)
-				_rl.cfg["main_at"] = maxf(0.5, go_in - 0.5)
-				_rl.cfg["liftoff_at"] = maxf(0.6, go_in)
-				GLConsole.run("v2 launch")
+			inp = _jp.to_point(site, site.y + 150.0, 80.0) if near > 800.0 else _jp.toward(to_site + Vector3(0, 10.0, 0), 0.8)
+			if near < 800.0 and not launched:
+				if near < 420.0:
+					state = "away"
+				elif _f.s.fwd().angle_to(to_site) < deg_to_rad(10.0) and _f.agl > 130.0:
+					launched = true
+					t_launch = _t
+					var go_in: float = maxf((near - 500.0) / maxf(_f.s.speed, 40.0), 0.5)
+					_rl.cfg["count_at"] = maxf(0.2, go_in - 10.0)
+					_rl.cfg["ignite_at"] = maxf(0.4, go_in - 1.0)
+					_rl.cfg["main_at"] = maxf(0.5, go_in - 0.5)
+					_rl.cfg["liftoff_at"] = maxf(0.6, go_in)
+					GLConsole.run("v2 launch")
 		if not await _step(inp):
 			break
 	var shot: bool = _rl.intercepts > launches0 and _rl.shot_down
