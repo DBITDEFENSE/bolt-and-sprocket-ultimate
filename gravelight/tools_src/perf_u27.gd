@@ -134,8 +134,13 @@ func _drive_chain(delta: float) -> void:
 	_cycle_t -= delta
 	if st.active:
 		return
-	if st.window_left > 0.0 and Takedowns.try_start(_p):
-		return
+	if st.window_left > 0.0:
+		if Takedowns.try_start(_p):
+			_extra["chain_tries_ok"] = int(_extra.get("chain_tries_ok", 0)) + 1
+			return
+		_extra["chain_tries_failed"] = int(_extra.get("chain_tries_failed", 0)) + 1
+		if int(_extra["chain_tries_failed"]) == 1:
+			print("[perf]   first failed chain press: window %.2f chain %d target %s legal zombies in line %d" % [st.window_left, st.chain, str(Takedowns.target_for(_p)), _line.size()])
 	if _cycle_t > 0.0 or st.cooldown_left > 0.0:
 		return
 	# a fresh line (and the crowd refilled) for the next chain
