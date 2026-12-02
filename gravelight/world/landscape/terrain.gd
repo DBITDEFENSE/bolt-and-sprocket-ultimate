@@ -29,10 +29,10 @@ const DEFAULT_ANNEX: Array[Rect2] = [Rect2(70.0, 10.0, 65.0, 60.0), Rect2(-475.0
 static var ANNEX: Array[Rect2] = DEFAULT_ANNEX
 ## T-364 (UPDATE 27 section 4): the long runway runs west of the old field out through the valley's rim, so the country
 ## along it is cut down to a trench: no terrain, ridge or far-country vertex stands above strip_cap(). The cap is the
-## airfield's flat ground (STRIP_Z, the annex's span in z) west of STRIP_X0, rising 1:0.67 to the sides and 1:25 beyond
-## the strip's west end STRIP_END_X (more than the 4 degree glide the jet comes in on is 1:14, so the approach from the
-## west clears it), and 2 m a metre east of STRIP_RAMP_X so it joins the old country without a step. Map 0 only (a
-## landscape profile switches it off).
+## airfield's flat ground (STRIP_Z, the annex's span in z) west of STRIP_RAMP_X; it rises 1.5 m a metre to the sides
+## (STRIP_SIDE_SLOPE) and 0.04 m a metre past the strip's west end STRIP_END_X (STRIP_END_SLOPE, gentler than the 4
+## degree glide path of 0.07 the jet comes in on, so the approach from the west clears it), and 2 m a metre east of
+## STRIP_RAMP_X so it joins the old country without a step. Map 0 only (a landscape profile switches it off).
 const STRIP_Z: Vector2 = Vector2(-5.0, 85.0)
 const STRIP_END_X: float = -475.0
 const STRIP_RAMP_X: float = -170.0
