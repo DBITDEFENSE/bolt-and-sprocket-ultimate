@@ -33,10 +33,12 @@ var _f: JetFlight = null              # client
 var _pilot: JetTestPilot = null
 var _first_fire_t: float = -1.0
 var _placed: bool = false
+var _firing: bool = false
+var _sight_frames: int = 0
+var _missiles_fired: int = 0
 var _flags: Dictionary = {}           # host: what it told the client / what the client told it
 var _host_checked: bool = false
 var _host_strike_ready: bool = false
-var _strike_zone_seen: String = ""
 
 
 func _ready() -> void:
@@ -162,7 +164,7 @@ func _host_tick(_delta: float) -> void:
 				_host_check_down()
 				_goto("miss")
 			elif _rl.phase == RocketLaunch.Phase.GONE:
-				_fail("host: the rocket got away from the client's guns (window %.0f s)" % _rl.window)
+				_fail("host: the rocket got away from the client's guns (window %.0f s; the rocket has %.0f / %.0f health, damagers %s)" % [_rl.window, _rl.target.hp, _rl.target.max_hp, str(_rl.target.damagers)])
 				_qa_send("host_checked", {})
 				_goto("miss")
 			elif _step_t > 100.0:
@@ -305,8 +307,6 @@ func _client_tick(_delta: float) -> void:
 				_f.assist = true
 				_f.s.assist = true
 				_notes.append("boarded through the host in %.2f s" % _step_t)
-				var site: Vector3 = _rl.global_position
-				_place_jet(site + Vector3(560.0, 100.0, 0.0), Vector3(-1, 0, 0), 60.0, 0.4)
 				_pilot = JetTestPilot.new(_f, false)
 				_pilot.lead_deg = 40.0
 				_qa_send("go", {})
@@ -315,7 +315,7 @@ func _client_tick(_delta: float) -> void:
 				_fail("the host never let the client fly (net_by_start)")
 				_client_finish()
 		"attack":
-			if not is_instance_valid(_f) or _f.phase != JetFlight.Phase.AIR:
+			if not is_instance_valid(_f) or _f.phase == JetFlight.Phase.DONE or (_placed and _f.phase != JetFlight.Phase.AIR):
 				_fail("the flight ended during the attack")
 				_client_finish()
 				return
@@ -327,34 +327,55 @@ func _client_tick(_delta: float) -> void:
 					_fail("the rocket is still drawn after the host's kill")
 				if _rl.target_mode() != &"off":
 					_fail("the copy still counts as a target after the host's kill")
-				_notes.append("the client's tonics: %d (the perk's own sync is PerkManager's)" % PerkManager.owned(2).size())
-				_qa_send("down_seen", {})
-				_goto("strike")
+				_goto("perk_wait")
 				return
 			if _rl.phase == RocketLaunch.Phase.GONE:
-				_fail("the rocket got away before the host's kill reached this peer")
+				var gn: JetGunnery = _f.guns()
+				_fail("the rocket got away before the host's kill reached this peer (%d frames in sight, %d rounds hit the copy, %d missile frames, jet %.0f m from the site)" % [_sight_frames, gn.hits_target, _missiles_fired, Vector2(_rl.global_position.x - _f.s.pos.x, _rl.global_position.z - _f.s.pos.z).length()])
 				_goto("strike")
 				return
 			var inp: Dictionary
 			if _rl._lift_t >= 0.0 and _rl.target_mode() == &"air":
-				var aim_at: Vector3 = _rl.rocket_center() + _rl.rocket_velocity() * 0.25
+				if not _placed:
+					# it lifts: the pilot comes in from 650 m out, 150 m up, on the line to it (as smoke_v2_intercept's pass)
+					_placed = true
+					var site: Vector3 = _rl.global_position
+					_place_jet(site + Vector3(650.0, 150.0, 0.0), Vector3(-1, -0.1, 0), 70.0, 0.5)
+					_notes.append("the jet is placed 650 m out as the rocket lifts (%.1f s into it)" % _rl._lift_t)
+				var aim_at: Vector3 = _rl.rocket_center() + _rl.rocket_velocity() * clampf((_rl.rocket_center() - _f.s.pos).length() / 620.0, 0.05, 1.0)
+				var dist0: float = (aim_at - _f.s.pos).length()
+				aim_at += Vector3.UP * (0.5 * 9.8 * pow(dist0 / 690.0, 2.0))   # (the rounds fall on their way)
 				var to_t: Vector3 = aim_at - (_f.s.pos + _f.s.basis * Vector3(0, 1.4, 0))
 				var d: float = to_t.length()
-				var cone: float = maxf(deg_to_rad(1.0), atan(3.0 / maxf(1.0, d)))
-				var in_sight: bool = _f.s.fwd().angle_to(to_t) < cone and d < 560.0
-				if in_sight and _first_fire_t < 0.0:
-					_first_fire_t = _rl._lift_t
-				inp = _pilot.toward(to_t, 0.5 if d < 300.0 else 0.8, {"fire": in_sight})
+				var cone: float = maxf(deg_to_rad(1.6), atan(4.0 / maxf(1.0, d)))
+				var in_sight: bool = _f.s.fwd().angle_to(to_t) < cone * (2.0 if _firing else 1.0) and d < 480.0
+				_firing = in_sight
+				if in_sight:
+					_sight_frames += 1
+					if _first_fire_t < 0.0:
+						_first_fire_t = _rl._lift_t
+				var w: JetWeapons = JetMods.find(_f, &"JetWeapons") as JetWeapons
+				var extra: Dictionary = {"fire": in_sight, "airbrake_set": _f.s.speed > 52.0}
+				if w != null and w.lock.locked:
+					extra["missile"] = true   # (the lock on it takes twice as long as on a demon; an Irrlicht takes 1200)
+					_missiles_fired += 1
+				inp = _pilot.toward(to_t, 0.25 if d < 600.0 else 0.8, extra)
 			else:
-				var to_site: Vector3 = _rl.global_position + Vector3(0, 20.0, 0) - _f.s.pos
-				inp = _pilot.toward(to_site, 0.5)   # (a ring round the Stellung until it lifts)
+				inp = {"throttle_set": 0.0}   # (still on the ground, the table not yet lifting)
 			_f.input_override = inp
 			if _step_t > 80.0:
 				_fail("no interception in 80 s on this peer")
 				_goto("strike")
+		"perk_wait":
+			if PerkManager.owned(2).size() == 1:
+				_notes.append("the client's snapshot carries its free tonic after %.1f s" % _step_t)
+				_qa_send("down_seen", {})
+				_goto("strike")
+			elif _step_t > 10.0:
+				_fail("the client never received its free tonic in the snapshot (%d owned)" % PerkManager.owned(2).size())
+				_qa_send("down_seen", {})
+				_goto("strike")
 		"strike":
-			if _strike_zone_seen != "":
-				pass
 			if _flags.get("strike_check", false):
 				if _rl.strike != null and _rl.strike.active and String(_rl.strike.zone_id) == str(_flags.get("strike_zone", "")):
 					_notes.append("the client sees the cloud over %s" % _rl.strike.zone_id)
