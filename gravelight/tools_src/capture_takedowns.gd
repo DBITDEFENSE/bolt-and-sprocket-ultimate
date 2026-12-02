@@ -210,6 +210,14 @@ func _move(mv: StringName) -> void:
 	await _frames(30)
 	var face: Vector3 = at - away * 3.0 if behind else stand
 	var z: Zombie = await _raise(at, face)
+	for retry: int in 4:
+		# a spawn can rise as a crawler or fall over (its variant is random): a standing move needs a standing body
+		await _frames(40)
+		if z == null or mv == &"knife_low" or (not z.is_crawler and z.state != Zombie.State.KNOCKDOWN and z.state != Zombie.State.GETUP):
+			break
+		z.kill_silently()
+		await _frames(10)
+		z = await _raise(at, face)
 	if z == null:
 		_report.append("%s: no zombie" % mv)
 		return
