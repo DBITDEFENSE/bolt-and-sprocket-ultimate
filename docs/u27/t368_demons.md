@@ -117,13 +117,13 @@ is beside it. "airframe lost" = airframe points lost a run, as a share of the ai
 | BEFORE (fair pilot) | assisted | skilled | cannon | 2 | 50 % (1/2) | - | - | 0.0 | 0 % | 0 | 0 |
 | **AFTER** | **easy** | **novice** | cannon | **10** | **6.6 % (29/438)** | **13.0 s (n=28)** | 31.7 s | **2.9** | **2 %** | 5.0 | 0 |
 | AFTER | easy | skilled | cannon | 2 | 12.7 % (8/63) | 4.9 s (n=8) | 17.7 s | 4.0 | 0 % | 3.0 | 0 |
-| AFTER | assisted | novice | cannon | 2 | 12.2 % (9/74) | 6.1 s (n=3) | 23.3 s | 1.5 | 16 % | 8.5 | 7 |
-| AFTER | assisted | skilled | cannon | 2 | 13.5 % (15/111) | 12.7 s (n=5) | 33.9 s | 2.5 | 32 % | 6.5 | 10 |
-| AFTER | direct | novice | cannon | 2 | 21.1 % (12/57) | 31.7 s (n=4) | 45.5 s | 2.0 | 6 % | 5.5 | 13 |
-| AFTER | direct | skilled | cannon | 2 | 16.9 % (12/71) | 18.0 s (n=3) | 37.5 s | 1.5 | 11 % | 5.0 | 15 |
+| AFTER | assisted | novice | cannon | 2 | 8.5 % (6/71) | 19.7 s (n=2) | 45.3 s | 1.0 | 22 % | 6.5 | 9 |
+| AFTER | assisted | skilled | cannon | 2 | 16.4 % (21/128) | 9.3 s (n=6) | 32.4 s | 3.0 | 19 % | 7.0 | 8 |
+| AFTER | direct | novice | cannon | 2 | 11.4 % (14/123) | 26.8 s (n=4) | 37.9 s | 2.0 | 55 % (one run lost the jet) | 9.0 | 21 |
+| AFTER | direct | skilled | cannon | 2 | 40.0 % (12/30) | 6.8 s (n=4) | 25.1 s | 2.0 | 20 % | 3.5 | 10 |
 | AFTER | easy | novice | Irrlicht | 2 | (6 missiles, 7 kills) | 2.7 s (n=6) | 11.3 s | 3.5 | 2 % | 5.0 | 0 |
 
-BEFORE had no direct rows (T-368's demons never left the tail; the fair pilot's assisted rows already show it). Logs:
+The Assisted and Direct rows are measured after `form_bounds_margin_m` became Easy's only (d00933d8). BEFORE had no direct rows (T-368's demons never left the tail; the fair pilot's assisted rows already show it). Logs:
 `.smoke_logs/t368b/before_*.log`, `final_*.log` (git-ignored, in the worktree).
 
 ### What was tuned, and why
@@ -150,8 +150,8 @@ BEFORE had no direct rows (T-368's demons never left the tail; the fair pilot's 
 | time to kill | under 15 s | 13.0 s (n=28) | met |
 | hit rate | over 12 % | 6.6 % | **not met** (3-seed tunings reached 14 %; 10 seeds settle at 6.6 %: most rounds go at 300 to 540 m) |
 | kills a run | at least 4 | 2.9 (4 or 5 in 5 of 10 runs) | **not met** (capped by wave 2 + the 30 s breather and the bounds) |
-| airframe lost a run | 5 to 30 % | 2 % | **not met** (too safe on Easy; Assisted 16 to 32 %, Direct 6 to 11 % are in the band, Assisted skilled at its edge) |
-| Assisted novice time to kill | under 25 s | 6.1 s (n=3, 2 seeds) | met (small sample) |
+| airframe lost a run | 5 to 30 % | 2 % | **not met** (too safe on Easy; Assisted 19 to 22 % and Direct skilled 20 % are in the band; Direct novice 55 %, one of its two runs lost the jet) |
+| Assisted novice time to kill | under 25 s | 19.7 s (n=2, 2 seeds) | met (small sample) |
 
 ### Not done / for the lead
 
