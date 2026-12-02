@@ -241,7 +241,7 @@ func _step(dt: float, back: float = 0.0) -> void:
 		St.FORM, St.TELL:
 			# the slot hangs off the jet's heading eased over a few seconds, so a pilot who turns for it meets it
 			# (laid on the heading itself, it would swing away as fast as the nose comes round)
-			var sh: Vector3 = _flat(flight.call(&"target_slot_heading", float(_lv("form_m", 350.0)), float(cfg.get("form_bounds_margin_m", 0.0)))) if flight.has_method(&"target_slot_heading") else h
+			var sh: Vector3 = _flat(flight.call(&"target_slot_heading", float(_lv("form_m", 350.0)), float(_lv("form_bounds_margin_m", 0.0)))) if flight.has_method(&"target_slot_heading") else h
 			if _slot_h == Vector3.ZERO:
 				_slot_h = sh
 			elif _slot_h.angle_to(sh) > 0.0001:
