@@ -274,9 +274,11 @@ static func easy_aim(flight: JetFlight, point: Vector2, stick: Vector2, given: V
 		if not e.holding:
 			e.holding = true
 			e.hold_h = s.pos.y + s.vel.y * e.n("hold_lead_s", 1.0)
+		if not (pad_x or pad_y) and flat(s.fwd()).angle_to(flat(aim)) < deg_to_rad(e.n("level_deg", 10.0)):
+			aim = flat(s.fwd())   # (there: the aim's heading follows the nose, nothing sideways is asked, the wings come level)
 		aim = height_hold_aim(s, aim, e.hold_h, e.cfg)
 	var bc: Dictionary = GLData.table("jet").get("bounds", {})
-	var turned: Vector3 = home_turn(aim, s.pos, bc, e.cfg, delta)
+	var turned: Vector3 = home_turn(aim, s.pos, s.vel, bc, e.cfg)
 	e.home = turned != aim or JetRules.bounds_state(s.pos, bc) >= 1
 	return turned
 
@@ -306,25 +308,28 @@ static func height_hold_aim(s: JetRules.State, aim: Vector3, hold_h: float, ec: 
 	return JetInstructor.dir_of(a.x, gamma + deg_to_rad(clampf(s.aoa, -3.0, 13.0)) * cos(JetRules.bank_angle(s.basis)))
 
 
-## Past bounds.warn_m the aim's heading turns toward the map's centre at home_turn_deg_s (up to twice that at turn_m)
-## until it is within home_ok_deg of it. The aim's pitch is left alone.
-static func home_turn(aim: Vector3, pos: Vector3, bc: Dictionary, ec: Dictionary, delta: float) -> Vector3:
+## The gentle turn home: once the jet will be past bounds.warn_m in home_look_s (so it turns before it crosses), the
+## aim's heading is put toward the map's centre, never more than home_lead_deg round from the track (home_max_k times
+## that at turn_m), so the instructor banks it round gently; within home_ok_deg of home the pilot's aim is left alone.
+## Past turn_m UPDATE 23's hard turn home flies it, as on every level. The aim's pitch is kept. Stateless.
+static func home_turn(aim: Vector3, pos: Vector3, vel: Vector3, bc: Dictionary, ec: Dictionary) -> Vector3:
 	var c: Array = bc.get("center", [12.0, 20.0])
+	var ahead: Vector3 = pos + Vector3(vel.x, 0.0, vel.z) * float(ec.get("home_look_s", 4.0))
 	var to_c: Vector3 = Vector3(float(c[0]) - pos.x, 0.0, float(c[1]) - pos.z)
-	var r: float = to_c.length()
+	var r: float = maxf(to_c.length(), Vector2(ahead.x - float(c[0]), ahead.z - float(c[1])).length())
 	var warn_m: float = float(bc.get("warn_m", 800.0))
-	if r <= warn_m or r < 1.0:
+	if r <= warn_m or to_c.length() < 1.0:
 		return aim
-	var k: float = clampf((r - warn_m) / maxf(1.0, float(bc.get("turn_m", 900.0)) - warn_m), 0.0, 1.0)
+	var k: float = clampf((to_c.length() - warn_m) / maxf(1.0, float(bc.get("turn_m", 900.0)) - warn_m), 0.0, 1.0)
 	var a: Vector2 = JetInstructor.angles_of(aim)
+	var track: float = JetInstructor.angles_of(flat(vel) if Vector2(vel.x, vel.z).length() > 1.0 else flat(aim)).x
 	var home_yaw: float = JetInstructor.angles_of(to_c.normalized()).x
-	var off: float = wrapf(home_yaw - a.x, -PI, PI)
 	var ok: float = deg_to_rad(float(ec.get("home_ok_deg", 25.0)))
-	if absf(off) <= ok:
+	if absf(wrapf(home_yaw - a.x, -PI, PI)) <= ok and absf(wrapf(home_yaw - track, -PI, PI)) <= ok:
 		return aim
-	var step: float = deg_to_rad(float(ec.get("home_turn_deg_s", 18.0))) * (1.0 + k) * delta
-	a.x += signf(off) * minf(step, absf(off) - ok)
-	return JetInstructor.dir_of(a.x, a.y)
+	var off: float = wrapf(home_yaw - track, -PI, PI)
+	var lead: float = deg_to_rad(float(ec.get("home_lead_deg", 20.0))) * lerpf(1.0, float(ec.get("home_max_k", 2.0)), k)
+	return JetInstructor.dir_of(track + signf(off) * minf(absf(off), lead), a.y)
 
 
 # ================================================================== Easy: the approach and the floor

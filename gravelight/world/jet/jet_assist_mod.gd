@@ -86,7 +86,8 @@ func jet_input(f: JetFlight, inp: Dictionary, delta: float) -> void:
 				f.set_gear(true)
 				f.set_flaps(2 if s.speed < f.fm.flap_limit * 0.92 else 1)
 			else:
-				if s.gear_down and f.agl > float((GLData.table("jet").get("gear", {}) as Dictionary).get("auto_retract_alt", 12.0)) and s.vel.y > 0.5:
+				# (the gear up once it climbs away, or at once off the approach: with the gear down the floor is off)
+				if s.gear_down and f.agl > float((GLData.table("jet").get("gear", {}) as Dictionary).get("auto_retract_alt", 12.0)) and (s.vel.y > 0.5 or not e.takeoff):
 					f.set_gear(false)
 				if s.flap_detent > 0 and (f.agl > float(ec.get("flaps_up_agl", 25.0)) or s.speed > f.fm.flap_limit * 0.9):
 					f.set_flaps(0)
