@@ -1,6 +1,6 @@
 # T-364: the long runway, the landing help (UPDATE 27 section 4)
 
-**Milestone 1: the new strip, its lights and its tests are in: `d85825ec` (the strip, map00, the lights), `4c74cddb` / `b9c7b032` (the landing help), merged with `u27-lead` 120abfdd at `a78ddc56`; the T-363 merge (`u27-lead` 7c0b2ca4) is at `de290598`, with the Easy follow-ups after it (head: see the last commit of the branch). Part 2 (landing help) is in the same branch.**
+**Milestone 1: the new strip, its lights and its tests are in: `d85825ec` (the strip, map00, the lights), `4c74cddb` / `b9c7b032` (the landing help), merged with `u27-lead` 120abfdd at `a78ddc56`; the T-363 merge (`u27-lead` 7c0b2ca4) is at `de290598`, with the Easy follow-ups after it (`943724c5` the minimap, `7b4a891e` this note). Part 2 (landing help) is in the same branch.**
 
 Branch `u27-4-runway`, cut from `u27-lead` 32d18a14, merged `u27-lead` ca0c24a8 (T-365 milestone 1), 120abfdd (T-365, T-361) and 7c0b2ca4 (T-363) on the way. Worker: Claude Sonnet 5.5.
 
@@ -132,12 +132,7 @@ longer leg 600 m, 160 m to the south, then the base turn onto the line, 450 m ou
 
 ## For the lead
 
-* T-363: the mod reads `JetAssist.of(flight)`; it needs `autoland_levels` (data) to say which levels have the key.
-  `inp["autoland"]` is set true while it flies; if `_instruct` should be skipped while it flies, read it in
-  `_read_input` after `JetMods.input` is not possible (the mod runs after `_read_input`), so keep it as it is: the mod
-  overwrites pitch, roll, yaw and throttle_set.
-* `jet_assist.gd` on `u27-3-assist` documents the auto-land switch: this branch has not merged it; when it does,
-  check `jet_landing.json autoland_levels` against it.
+* T-363 is merged into this branch: `jet_landing.json autoland_levels` (easy, assisted) matches its key table; `inp["autoland"]` is the contract, as above.
 * The strip's west end is at x -400 and the red end bar at -403; the lane runs 880 m further west (x -1280), outside the
   flight bounds (800 / 900 m round (12, 20)); the pilot sees it from the edge of the bounds (x about -880).
 * A 70 m/s touchdown on Easy hops back into the air (the wing lifts the jet off at ~40 m/s with the landing flap down:
