@@ -1,8 +1,9 @@
 # T-369: the airship TOTENVOGEL (UPDATE 27 section 9)
 
-MILESTONES_PLACEHOLDER
+**Milestones: not reached.** The fight smoke (`smoke_totenvogel`, the scripted pilot on Easy) reaches every phase
+but fails the acceptance (13 min, fail-safe parts, a circuit crash, no air kill); see "What does not work".
 
-Branch `u27-9-totenvogel`, cut from `u27-7-v2` at 8100121c, `u27-lead` merged in at 526b9b29 (lead tip 5e1e84a1 then).
+Branch `u27-9-totenvogel`, cut from `u27-7-v2` at 8100121c, `u27-lead` merged in at 526b9b29, 35762dd9 and c24e9964 (lead tip 2a8c97f7, T-368b).
 Built to the lead's design `docs/u27/t369_totenvogel_design.md`.
 
 ## DECISIONS paragraph (for docs/DECISIONS.md)
@@ -36,7 +37,10 @@ STAUB vent dims the view and spools the engines down but never kills.
 **Edits to shared files.** `JetHub.may_hit_targets` is widened to "flying or on the airfield flak gun". `JetHub`
 also gets the fight's 8 s turnaround and the upgrade's multiplier. `BossHud` gets part pips and a goal line.
 `map_root.gd` gets one attach line. `profile_save.gd` gets the Archive row, and there are table rows in `squads`,
-`medals`, `cards` and `audio`.
+`medals`, `cards` and `audio`. Easy's landing approach (`jet_assist_mod.gd`) now flies the stall speed of the wing a
+hurt jet has left (`JetAssist.approach_speed`; a whole jet is unchanged). During the fight the crew hang drop tanks
+(the jet burns 55 % of its fuel while the ship is up). The flak, the broadside and the escort are set by assist
+level; Easy is gentle (0.8 a flak puff, one escort demon a minute).
 
 **The look and sound.** The model is procedural (three LODs). All sounds are our own synthesis
 (`gen_audio_totenvogel.py`). There is no real insignia: the fins carry the game's own mark. The dev launcher's
@@ -71,6 +75,9 @@ entry point is `TotenvogelEncounter.dev_start(tree)`.
 | `data/gravelight/squads.json` | the `airship_crew` kit (flight crew: leather coats, caps, no insignia) |
 | `data/gravelight/medals.json`, `cosmetics/cards.json`, `audio.json` | `medal_vogelfaenger`, `card_totenvogel` (unlocked by the medal), the six `totenvogel_*` sound keys as one block at the end |
 | `tools/gen_card_art.py` | an `airship` icon for the card's art |
+| `gravelight/world/jet/jet_assist.gd`, `jet_assist_mod.gd` | `JetAssist.approach_speed(s, fm, ec, k_in)`: Easy's approach speed is the stall speed of the wing the jet has left (1 / sqrt(`FlightModel.lift_mult`)); one line in the mod calls it; a whole jet gets exactly the old speed (test) |
+| `TotenvogelEncounter.dev_start(tree)` | the launcher's "Airship boss" (`play_u27.gd` `_call_airship`): starts the fight now on Map 0 (sets `ho229_flown`, moves the reserved round to the current one); null and harmless without a map (test) |
+| `data/gravelight/audio.json` | merge with T-368b's `jet_demon_warn`: both blocks kept (c24e9964) |
 
 ## Numbers
 
@@ -98,12 +105,26 @@ rocket (24 a load), the bomb max(1500, 3 x the round's zombie health) and x2 on 
 | 3 The Spine | the gas cells (the armour opens) | 5 dead | from 200 s, a cell every 25 s | flak, the STAUB vent, crew drop; the boarding ring is open |
 | 4 The Fall | the gondola | gondola dead (air kill) or it lands after 55 s (the ground wave) | none (it always ends) | debris |
 
-**Flak by level** (`attacks.flak`): damage a puff easy 1.5 / assisted 4 / direct 6; turrets firing at once 1 / 2 / 4;
+**Flak by level** (`attacks.flak`): damage a puff easy 0.8 / assisted 4 / direct 6; turrets firing at once 1 / 2 / 4;
 scatter 22 / 13 / 7 m; lead 0.85 / 0.95 / 1.0 of the jet's travel.
 
 The ground wave (it landed): 24 crew risen, +35 % for each further player.
 
-FIGHT_TABLE
+**The broadside** (phase 2): 0.8 / 7 / 8 a hit. **The escort** (phases 1 and 2): Easy 1 Nachtmahr every 60 s,
+Assisted 2 every 50 s, Direct 2 to 3 every 45 s (capped by the flight's own `demon_alive_cap`).
+**Drop tanks** (`encounter.fuel_burn_mult` 0.55): while the ship is up the jet burns 55 % of its usual fuel.
+
+**Time to kill (Easy, one scripted pilot, bots on the ground; `smoke_totenvogel`, seeded):**
+
+| Run | Phase 2 at | Phase 3 at | Phase 4 at | End | Sorties / landings / crashes | Parts by fail-safe | Outcome |
+|---|---|---|---|---|---|---|---|
+| final (circuit 400/550, broadside 0.8, drop tanks) | 88 s | 328 s | 628 s | 780 s (limit) | 3 / 1 / 1 | 9 | landed at 691 s; the ground wave was still on at the limit |
+| before (broadside 1.5, old circuit) | 93 s | 313 s | 613 s | 869 s | 3 / 1 / 3 | 8 | ground |
+
+Damage by weapon in the final run: Irrlicht 7380, cannon 180. Phase 1 falls to missiles in about 90 s; phase 2 needs
+the Irrlicht loads of two sorties, and phase 3 (the cells) was mostly the fail-safe. **Assisted and Direct were not
+measured** (the scripted pilot flies Easy only). A human pilot who uses the Hagel and the bombs on the cells, and
+keeps the jet out of the flak, should be well inside the design's 6 to 9 minutes; the scripted pilot is not.
 
 ## Wiki
 
@@ -171,13 +192,15 @@ without its own audio falls back to the subtitle, as every new line does).
 
 ## The five settings to tweak first
 
-1. `attacks.flak.damage` / `active` / `spread_m` / `lead` by level: how hard the flak is (Easy is 1.5 a puff, one
+1. `attacks.flak.damage` / `active` / `spread_m` / `lead` by level: how hard the flak is (Easy is 0.8 a puff, one
    turret at a time, 22 m scatter, the shells led at 0.85 of the jet's travel).
 2. `parts.<kind>.hp` (flak 1200, engine 2000, gas cell 1800, gondola 5200 for one human; +50 % a further human):
    the fight's length.
 3. `phases.<n>.failsafe_s` / `failsafe_every_s` (150 / 180 / 200 s): when a stuck phase moves on by itself.
 4. `fall.seconds` (55): the air-kill window.
-5. `encounter.turnaround_s` (8) and `rewards.jet_upgrade`: the rearm's pace and the reward.
+5. `encounter.turnaround_s` (8), `encounter.fuel_burn_mult` (0.55, the drop tanks) and `rewards.jet_upgrade`: the
+   rearm's pace, how long a sortie lasts, and the reward. (Also `attacks.escort.count` / `every_s` by level, and
+   `attacks.broadside.damage` 0.8 / 7 / 8.)
 
 ## What does not work / was not done
 
@@ -188,8 +211,10 @@ without its own audio falls back to the subtitle, as every new line does).
   airship.
 - **Voice lines are text only** (subtitles). The 23 lines above are ready for the bake.
 - **The escort** goes through the one narrow call `TotenvogelAttacks.escort(flight, n, at, spread)` into the
-  flight's own demon spawner (T-368's). T-368b is not merged into `u27-lead` yet; when it is, re-check that call
-  against its final API (one place: `totenvogel_attacks.gd`, `escort()`).
+  flight's own demon spawner (`JetFlight.spawn_demon`, `demon_alive_cap`, `demon_list`). Re-checked after the merge
+  of T-368b (2a8c97f7): the API is unchanged; the escort is born at the ship's flank and then lives T-368b's loop
+  (it forms up ahead of the jet, tells, runs and breaks; no tail on Easy). The Easy demon tuning that follows on
+  `u27-lead` changes numbers, not this call.
 - **The model is procedural** (three LODs, vertex colours, no textures). It reads as a dark ribbed airship with
   lamps and fire; it is not a hand-made mesh.
 - **Bots** take a free station (the flak gun, a searchlight) and fight the crew drop and the ground wave; they do
@@ -197,13 +222,19 @@ without its own audio falls back to the subtitle, as every new line does).
 - **Online**: the ship, its parts, the phases, the stations and the outcome are host-run and mirrored
   (`smoke_totenvogel_online` passes). Every peer builds the gondola set; the host decides who boards and raises its
   crew (replicated as every zombie is). The boarding was smoked only on one machine (`--quick`), not online.
-- **For the lead (Easy, not my file): a hurt jet cannot land on Easy's approach.** `jet_assist_mod.gd` sets the
-  approach speed from `FlightModel.stall_speed(1.0, f.fm)`, the undamaged airframe's. With about half the wing
-  points gone (`wing_loss_*` near 0.45, a jet at about 55 %), that speed is too slow: the jet sinks, the pilot
-  raises the nose, and the raised nose ends the approach as a go-around. The rearm test passes at 80 % and fails
-  at 55 %. The scripted pilot goes home below 66 %. Suggested fix: scale the approach speed by the wing loss.
-- **The Easy auto-approach**: during the fight proper (outside the rearms), the smoke counts how often it comes on
-  (`approach_combat_hold_s` from 27da0b32 is in). See the numbers below.
+- **Easy's approach and a hurt jet (shared file, changed; the lead should look).** `jet_assist_mod.gd` flew the
+  approach at `FlightModel.stall_speed(1.0, f.fm)`, the undamaged airframe's: with half the wing gone the jet sank,
+  its pilot raised the nose and the approach ended as a go-around. Fixed in one line: the target is now
+  `JetAssist.approach_speed(s, fm, ec, k_in)`, the stall speed / sqrt(`FlightModel.lift_mult`); a whole jet gets
+  exactly the old speed (unit test). Still open: the scripted pilot's own circuit does not bring a jet at 50 % down
+  to the base turn's height (it circles; `--rearm --hurt=50` fails), so the fight smoke still goes home at 66 %.
+- **The Easy auto-approach** tripped **0 times** outside the rearms in the last two full fights (the attack runs stay
+  over the north of the field, away from the approach lanes; `approach_combat_hold_s` from 27da0b32 is in).
+- **The scripted pilot does not meet the acceptance.** On Easy with bots it reaches every phase, but takes about 13
+  minutes (design 6 to 9), lets the fail-safes give out 8 to 9 parts (mostly gas cells: it strafes, it does not
+  bomb), crashes once or more in the rearm circuit, and has not got the air kill (the ship lands in the fall and
+  the ground wave comes). The fight itself never stalls: every phase moves on by its fail-safe and the fall always
+  ends. Milestones 1 and 2 are therefore not claimed.
 - **Bomb runs are not flown by the scripted pilot.** Its line-up on the moving hull never settled, so on the spine
   it strafes the cells with the cannon and the Hagel, and drops a bomb only when the sight is hot during a pass.
   The bomb's damage rule (x2 on a cell, one bomb kills one) is unit-tested, but no smoke drops a real bomb on the
@@ -213,4 +244,20 @@ without its own audio falls back to the subtitle, as every new line does).
 
 ## Tests, smokes and captures
 
-TESTS_PLACEHOLDER
+On the branch after the last merge of `u27-lead` (c24e9964, T-368b in), headless, one Godot at a time:
+
+- `check_scripts`: 1270 scripts, 0 failed. Asset manifest `--check`: current, 117 folders.
+- GUT: the run meant for the listed tests (`test_u27_totenvogel` 25, `test_u27_weapons*`, `test_u27_demons`,
+  `test_u27_perk_award`, `test_boss_fx`, `test_homage_cousins`, `test_t295_flight`, `test_t295_airfield`,
+  `test_u11_egg_guard`, `test_license_gate`, `test_assets_manifest`) ran the whole suite: **3557 of 3557 passed**.
+- Smokes: `smoke_jet_flight` PASS, `smoke_airfield` PASS, `smoke_cousins` (the boss smoke) PASS,
+  `smoke_jet_weapons_online` PASS, `smoke_totenvogel_online` PASS, `smoke_totenvogel -- --quick --bots=2` PASS,
+  `smoke_totenvogel -- --quick --ground` PASS. `smoke_jet_weapons` failed once ("the salvo hits the marked target",
+  2 of 6: the Hagel's scatter) and passed on the rerun (6 bursts within 10 m).
+- `smoke_totenvogel` (the full fight, about 13 to 15 min wall): **FAIL** (4 checks: no air kill, 13 min, 9 parts by
+  fail-safe, 1 crash); see the numbers and "What does not work". `--rearm` (the hurt jet's landing): passes at
+  80 %, fails at 50 % (the circuit, not Easy).
+- Captures (rendered, off-screen, silent, day): 24 shots in the main checkout's
+  `morning/screenshots/u27/after/totenvogel/` (`tv_arrival_*`, `tv_p1..p4_*` cockpit / chase / ground / witness,
+  `tv_station_*`, `tv_gondola_cabin_day`, `tv_airkill_*`). The `--night` and `--ground` captures were not run.
+  The capture scene's cockpit pass no longer calls a camera that is gone (a SCRIPT ERROR in this run, fixed after).

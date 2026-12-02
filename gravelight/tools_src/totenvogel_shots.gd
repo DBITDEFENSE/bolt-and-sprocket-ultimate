@@ -288,6 +288,8 @@ func _cockpit_pass(nm: String, part: TotenvogelPart, seconds: float = 5.0) -> vo
 		if not shot and (to_t.length() < 330.0 or t > seconds - 0.1):
 			shot = true
 			await _shoot(nm + "_cockpit", "%.0f m off %s" % [to_t.length(), part.name if part != null else "the ship"])
+			if _f == null or not is_instance_valid(_f) or _f.cam == null:
+				break   # (the jet went down during the cockpit shot: no chase view)
 			_f.cam.toggle()
 			await _frames(8)
 			await _shoot(nm + "_chase", "chase view")
