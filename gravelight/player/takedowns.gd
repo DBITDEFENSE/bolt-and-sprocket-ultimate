@@ -869,6 +869,9 @@ static func _tick_move(p: Player, st: State, delta: float, intent: Dictionary) -
 	var T: Dictionary = sec("timing")
 	if not st.impacted and st.k >= float(T.get("impact_frac", 0.55)) - EPS:
 		_impact(p, st)
+		if not st.self_ticked and (z == null or not is_instance_valid(z) or not z.is_active() or z.taken_by != p):
+			_end(p, st, false)   # the body was this record's clock (a remote mover on the host): it ends at the kill
+			return
 	if st.k >= float(T.get("cancel_frac", 0.667)) - EPS:
 		st.can_cancel = true
 	if not intent.is_empty():
@@ -1175,7 +1178,9 @@ static func _end(p: Player, st: State, cancelled: bool) -> void:
 	GLBus.takedown_ended.emit(p.player_id, st.move_id, cancelled)
 	var now: float = _now(st)
 	if st.window_open_after:
-		st.window_until = now + float(sec("chain").get("window_s", 1.2)) + (0.0 if st.self_ticked else float(sec("chain").get("host_window_slack_s", 0.3)))
+		# a record the body drove ends at its kill: the rest of the move is added, so its window closes with the mover's
+		var rest: float = 0.0 if st.self_ticked or cancelled else maxf(0.0, st.seconds - st.t)
+		st.window_until = now + rest + float(sec("chain").get("window_s", 1.2)) + (0.0 if st.self_ticked else float(sec("chain").get("host_window_slack_s", 0.3)))
 	elif st.chain > 0:
 		_end_chain(p, st)   # cancelled before its kill: the chain ends here
 	st.window_open_after = false
