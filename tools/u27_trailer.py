@@ -53,7 +53,7 @@ TRAILERS: dict = {
             ["engine", "Engines first.", 5.5, 0],
             ["flak", "The ground crew helps.", 3.5, 0],
             ["spine", "Then the spine.", 4.5, 0],
-            ["fall", "Bring it down.", 5.5, 4.0],
+            ["fall", "Bring it down.", 6.0, 2.2],
         ],
     },
 }

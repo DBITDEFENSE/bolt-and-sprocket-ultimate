@@ -747,6 +747,12 @@ func _field_eye(height: float = 2.0) -> Vector3:
 
 
 func _wit(at: Vector3, fov: float = 55.0) -> void:
+	if _alive() and _f.phase == JetFlight.Phase.AIR:
+		_f.bail()   # (nobody flies the jet while the witness camera is on: it would crash into the shot)
+		await _ticks(5)
+		if _p.carry is Parachute:
+			(_p.carry as Parachute)._land()
+			await _ticks(2)
 	if _wcam == null or not is_instance_valid(_wcam):
 		_wcam = Camera3D.new()
 		_wcam.far = 8000.0
@@ -771,6 +777,8 @@ func _wit_end() -> void:
 
 
 func _process_track() -> void:
+	if _wcam != null and is_instance_valid(_wcam):
+		_wcam.make_current()
 	if _track != null and is_instance_valid(_track) and _wcam != null and is_instance_valid(_wcam):
 		_wcam.look_at(_track.global_position, Vector3.UP)
 
@@ -827,7 +835,7 @@ func _hide_layers_keep_boss(n: Node) -> void:
 
 
 func _beat_arrival() -> void:
-	_wit(_field_eye(), 50.0)
+	await _wit(_field_eye(), 50.0)
 	_p.global_position = _field_eye(0.2) + Vector3(3, 0, 3)
 	_enc.start_now()
 	_mark("arrival", true)
@@ -898,14 +906,14 @@ func _beat_engine() -> void:
 	for i: int in 2:
 		sh._kill(sh.part_of(&"engine", i), 1)
 	await _secs(2.0)
-	await _jet_run_at(sh.part_of(&"engine", 2), 900.0, 25.0, 15.0, 450.0, true, "engine", 700.0)
+	await _jet_run_at(sh.part_of(&"engine", 2), 900.0, 25.0, 15.0, 450.0, false, "engine", 700.0)
 
 
 func _beat_flak() -> void:
 	_hour(23.0)
 	_enc.jump_to_phase(3)
 	await _secs(3.0)
-	_wit(_field_eye(), 55.0)
+	await _wit(_field_eye(), 55.0)
 	var sts: Array = get_tree().get_nodes_in_group(&"totenvogel_stations")
 	var gun: TotenvogelStation = null
 	for st: Node in sts:
@@ -922,6 +930,7 @@ func _beat_flak() -> void:
 		if gun != null and _tship() != null:
 			var tgt: Vector3 = gun.global_position + (_tship().global_position - gun.global_position).normalized() * 40.0 + Vector3.UP * 12.0
 			_wcam.look_at(tgt, Vector3.UP)
+		_wcam.make_current()
 		await get_tree().physics_frame
 		t += _dt
 	_mark("flak", false)
@@ -948,17 +957,18 @@ func _beat_fall() -> void:
 	var sh: TotenvogelShip = _tship()
 	_enc.jump_to_phase(4)
 	await _secs(2.0)
-	_wit(sh.global_position + sh.global_basis.x * 230.0 + Vector3.UP * 35.0 - sh.global_basis.z * 30.0, 55.0)
+	await _wit(sh.global_position + sh.global_basis.x * 120.0 + Vector3.UP * 20.0 - sh.global_basis.z * 20.0, 55.0)
 	_track = sh
 	_mark("fall", true)
 	var t: float = 0.0
 	var killed: bool = false
 	while t < 11.0:
 		_process_track()
-		_wcam.global_position = sh.global_position + sh.global_basis.x * 230.0 + Vector3.UP * 35.0 - sh.global_basis.z * 30.0
+		_wcam.global_position = sh.global_position + sh.global_basis.x * 120.0 + Vector3.UP * 20.0 - sh.global_basis.z * 20.0
+		_wcam.make_current()
 		await get_tree().physics_frame
 		t += _dt
-		if not killed and t > 4.5:
+		if not killed and t > 3.0:
 			killed = true
 			JetTargets.hit(sh.part_of(&"gondola", 0), 99999.0, _p.player_id, &"missile")
 	_mark("fall", false)
