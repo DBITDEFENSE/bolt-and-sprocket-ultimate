@@ -2,6 +2,54 @@
   "_comment": "The launcher reads this file from the branch of the channel the player is on (origin/<branch>:launcher/feed.json), so news goes live with a push, no launcher rebuild. Images: 'art/<file>' = bundled with the launcher (launcher/assets/art); 'repo:<path>' = a file in the game repo (shown once installed); 'repo:launcher/assets/news/<file>' = both (a launcher built after the picture shows it at once, an older one after UPDATE). 'images' adds a gallery to the article ({src, caption} or a plain path). Items with 'channels' only show on those channels. 'hero': true puts it in the big carousel. 'upcoming' is the Upcoming tab: proposals, no dates. How to add things: launcher/README.md.",
   "news": [
     {
+      "id": "u27-takedowns",
+      "type": "video",
+      "date": "2026-12-02",
+      "tag": "UPDATE 27",
+      "hero": true,
+      "title": "Finish him: takedowns and chains",
+      "summary": "Stagger a zombie and press 4. Press it again and you go straight into the next one. A knife, the gun in your hand, bare hands, or the wall beside you.",
+      "body": "A zombie is open to a takedown when it is staggered by a shove, crippled and crawling, unaware with its back to you, or held as your body shield. Press 4, or hold the melee key: you lunge a step and finish it. While the move plays, hits from in front do a fifth of their damage and nothing can grab you.\n\nPress 4 again in the last third of the move, or within 1.2 seconds, and you chain into the next zombie within four metres. The meter counts x2, x3 and up, and the same move never plays twice in a row. A chain of three heals you, five reloads the gun in your hands, eight sends out a shockwave that staggers everything near you.\n\nThere are more than twenty moves. Hold forward for the knife, back for a throw, sideways to use the wall, a table, a ledge, a fire or a window. Settings picks a first-person view or a cinematic camera for the big ones. Squad bots take takedowns too, though they rarely chain.\n\nTry it in the Gun Feel Gym: a staggered dummy, then a row of five.",
+      "image": "repo:launcher/assets/news/u27_takedowns.jpg",
+      "video": {
+        "src": "repo:launcher/media/u27_takedowns_720p.mp4",
+        "label": "Watch the takedowns trailer",
+        "duration": "0:20"
+      }
+    },
+    {
+      "id": "u27-jet",
+      "type": "video",
+      "date": "2026-12-02",
+      "tag": "UPDATE 27",
+      "hero": true,
+      "title": "Then fly: an easier jet, missiles and a longer runway",
+      "summary": "Easy mode flies the Ho 229 where you point. The runway is three times as long, L lands it for you, and it now carries guided rockets, a salvo and a bomb sight.",
+      "body": "The Ho 229 has three levels now, and K switches between them in the air. On Easy you point and the jet goes there: it takes off by itself when you hold the throttle, keeps its own speed, will not stall or fly into the ground, and levels out when you let go. Assisted is the flying you had before. Direct gives you the stick.\n\nThe runway is 340 metres, up from 116, with approach lights at both ends. Line up within 1,500 metres and press L: the auto-land lowers the gear, flies the glide path and brakes. Or fly down the gold boxes yourself; Easy forgives a hard touchdown.\n\nNew weapons: four Irrlicht guided rockets (hold a target near the nose until the ring reads LOCK, then R) and twenty-four Hagel rockets in salvos of six. Every enemy in the air or on the ground gets a mark and a range. A ring on the ground shows where a bomb will land, and on Easy a DROP cue tells you when.\n\nThe demons no longer sit on your tail where you cannot shoot them. They gather ahead of you and come at your nose one at a time, with a screech before each run.\n\nWhen the Wiederkehr rocket at the Stellung launches, shoot it down in its slow climb and you get a free tonic. Miss, and a dust cloud comes down on one zone next round.\n\nNot in yet: a flight school. And landings can still float past the far end of the strip if you start the approach too high.",
+      "image": "repo:launcher/assets/news/u27_jet.jpg",
+      "video": {
+        "src": "repo:launcher/media/u27_jet_720p.mp4",
+        "label": "Watch the jet trailer",
+        "duration": "0:30"
+      }
+    },
+    {
+      "id": "u27-totenvogel",
+      "type": "video",
+      "date": "2026-12-02",
+      "tag": "UPDATE 27",
+      "hero": true,
+      "title": "The Totenvogel: an airship over the airfield",
+      "summary": "A black airship that never landed comes to the Crossroads Inn's airfield. Fight it from the jet while your squad works the flak gun and the searchlights.",
+      "body": "Once the Ho 229 has flown in a match, the Totenvogel comes on round 14 and every twelve rounds after. It has sixteen parts you can shoot and four phases: the flak turrets, the four engine pods, the gas cells under its opened spine, and the fall. Finish the gondola before it lands and it breaks up in the air. If it lands, its crew come out on foot.\n\nEach of its attacks has a tell: a lamp that swings onto you before the flak, a bell before the broadside, a glow under the tail before the dust.\n\nOn the ground there is a flak gun by the control hut and two searchlights. A part held in a beam takes more damage. Squad bots take a free station. The ground crew turn the jet round in eight seconds while the ship is up.\n\nBrought down in the air, it pays a perk tier for every player and a jet upgrade for the rest of the match.\n\nOne pilot with bots can bring it down on Easy; our test pilot took a little over seven minutes. On Assisted it is much harder. By day the falling ship does not burn as visibly as it should.",
+      "image": "repo:launcher/assets/news/u27_totenvogel.jpg",
+      "video": {
+        "src": "repo:launcher/media/u27_totenvogel_720p.mp4",
+        "label": "Watch the airship trailer",
+        "duration": "0:30"
+      }
+    },
+    {
       "id": "trailer-teaser",
       "type": "video",
       "date": "2026-11-26",
