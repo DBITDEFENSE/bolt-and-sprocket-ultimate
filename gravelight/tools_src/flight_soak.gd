@@ -408,11 +408,11 @@ func _bombs(row: Dictionary) -> void:
 		var flat_d: float = Vector2(to_spot.x, to_spot.z).length()
 		var inp: Dictionary
 		if state == "setup":
-			# a run-in point 900 m out along the line from the mark through the jet (or away from the centre when it is close)
+			# a run-in point 600 m out (inside the flight bounds) along the line from the mark through the jet (or away from the centre when it is close)
 			var away: Vector3 = JetTestPilot.flat(-to_spot)
 			if flat_d < 500.0:
 				away = JetTestPilot.flat(Vector3(spot.x, 0.0, spot.z) - Vector3(_f.s.pos.x, 0.0, _f.s.pos.z)) * -1.0
-			var from_pt: Vector3 = spot + away * 900.0
+			var from_pt: Vector3 = spot + away * 600.0
 			run_head = JetTestPilot.flat(spot - from_pt)
 			inp = _jp.to_point(from_pt, 140.0, 80.0)
 			if _jp.dist_to(from_pt) < 160.0:
@@ -482,11 +482,15 @@ func _rocket(row: Dictionary) -> void:
 	var lift_t: float = -1.0
 	var t0: float = _t
 	var t_launch: float = -1.0
+	if verbose:
+		_say("   rocket: site %s, jet %s, %.0f m from the bounds' centre" % [str(site), str(_f.s.pos), Vector2(_f.s.pos.x - BOUNDS_CENTRE.x, _f.s.pos.z - BOUNDS_CENTRE.y).length()])
 	while _t - t0 < 200.0 and _flying() and _rl.phase != RocketLaunch.Phase.GONE and _rl.intercepts == launches0:
 		var to_site: Vector3 = site - _f.s.pos
 		var near: float = Vector2(to_site.x, to_site.z).length()
 		var inp: Dictionary
-		if Vector2(_f.s.pos.x - BOUNDS_CENTRE.x, _f.s.pos.z - BOUNDS_CENTRE.y).length() > BREAK_OFF_M:
+		if launched and Vector2(_f.s.pos.x - BOUNDS_CENTRE.x, _f.s.pos.z - BOUNDS_CENTRE.y).length() > BREAK_OFF_M:
+			if verbose:
+				_say("   rocket: broke off at %s (state %s, launched %s)" % [str(_f.s.pos), state, str(launched)])
 			break   # (the chase has reached the edge of the flight bounds: a pilot gives it up and turns for home)
 		if launched and _rl._lift_t >= 0.0 and _rl.target_mode() == &"air":
 			if not lifted:
