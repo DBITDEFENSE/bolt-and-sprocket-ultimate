@@ -904,7 +904,8 @@ func demon_wave_size() -> int:
 	return mini(JetRules.wave_size(RoundManager.current_round, _dc), int(JetAssist.pick(self, _dc.get("wave_max", 99), 99)))
 
 
-## A wave of Nachtmahre from out of the sky round the jet (none ahead in plain view: from the sides and behind).
+## A wave of Nachtmahre from out of the sky round the jet (from the sides and behind; T-368b: they overtake wide and
+## form up ahead, Nachtmahr FORM).
 func spawn_wave() -> void:
 	_wave_t = 0.0
 	waves += 1
@@ -938,6 +939,9 @@ func spawn_demon(at: Vector3) -> Nachtmahr:
 	if to.length() > 0.1 and absf(to.normalized().y) < 0.98:
 		d.look_at(s.pos, Vector3.UP)
 	d.vel = -d.global_basis.z * float(_dc.get("speed", 62.0))
+	var lat: float = (at - s.pos).dot(Vector3(s.fwd().x, 0.0, s.fwd().z).normalized().cross(Vector3.UP))
+	if absf(lat) > 1.0:
+		d.slot_side = signf(lat)   # (T-368b: it forms up ahead on the side it came from, so it overtakes wide)
 	demons.append(d)
 	return d
 
@@ -1004,6 +1008,11 @@ func target_fwd() -> Vector3:
 
 func target_vel() -> Vector3:
 	return s.velocity()
+
+
+## T-368b: the load factor the pilot is pulling (a hard break turn shakes a demon off the tail).
+func target_g() -> float:
+	return s.g_load
 
 
 ## A claw or a bolt on the airframe (T-333: on a part, JetDamage.part_for: a claw from behind favours the engine on its

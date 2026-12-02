@@ -3,11 +3,15 @@ extends Node
 ## Nachtmahre on Map 0 for a fixed time over several seeds and levels, and prints how easy they are to hit:
 ##   hit rate (rounds that hit a demon / rounds fired), time to kill (spawn to death, and the engagement: from the
 ##   first round fired at it), kills a minute, airframe points lost, the most demons alive at once.
-## The pilot is a "skilled" one (aim follows at once, fires inside 2.5 degrees of the lead) or a "novice" (aim lags
-## 0.7 s behind where it should be, wanders 3 degrees, fires inside 6 degrees after a 0.3 s reaction): the owner's
-## new player. The same tool gives BEFORE (the base commit) and AFTER; the lead's flight soak may reuse it.
+## T-368b (the lead's brief): the pilot is fair. It flies the level's own way (JetTestPilot; Easy mode on Easy), takes
+## the demon nearest its nose that is ahead of it (else the nearest, and turns for it), points at the gunsight's lead
+## marker for it (JetGunnery.leads(): the marker the HUD shows a player; the demon itself outside the lead cone), and
+## fires while the nose is inside fire_deg of that marker and the demon inside the cannon's reach. The "novice" lags
+## 0.35 s behind (a time constant) and wanders 1.5 degrees; the "skilled" one 0.1 s and 0.5 degrees. It never asks
+## more of the jet than the level allows (the instructor's own limits fly it). --weapon=irrlicht: no cannon; one
+## Irrlicht on each solid lock, one missile per demon.
 ##   godot --headless --audio-driver Dummy --path . res://gravelight/tools_src/demon_probe.tscn -- \
-##       --seeds=3 --secs=150 --levels=easy,assisted,direct --pilots=skilled,novice --scale=8
+##       --seeds=3 --secs=150 --levels=easy,assisted,direct --pilots=skilled,novice --scale=8 [--weapon=irrlicht]
 ## One `[probe]` line per run, then a table, then RESULT (always PASS: it measures, it does not judge).
 
 const MAP: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
@@ -20,6 +24,11 @@ var pilots: PackedStringArray = ["skilled", "novice"]
 var scale: float = 8.0
 var out_path: String = ""
 var verbose: bool = false
+var weapon: String = "cannon"
+const PILOTS: Dictionary = {
+	"novice": {"lag_s": 0.35, "wander_deg": 1.5, "fire_deg": 3.0},
+	"skilled": {"lag_s": 0.1, "wander_deg": 0.5, "fire_deg": 3.0},
+}
 
 var _map: Node3D
 var _p: Player
@@ -40,6 +49,8 @@ func _ready() -> void:
 			pilots = a.get_slice("=", 1).split(",")
 		elif a.begins_with("--scale="):
 			scale = float(a.get_slice("=", 1))
+		elif a.begins_with("--weapon="):
+			weapon = a.get_slice("=", 1)
 		elif a == "--verbose":
 			verbose = true
 		elif a.begins_with("--out="):
@@ -135,15 +146,13 @@ func _one(level: String, pilot_kind: String, seed_n: int) -> void:
 	_f.health = float((GLData.table("jet").get("health", {}) as Dictionary).get("max", 100.0))
 	_f.demons_enabled = true
 	JetAssist.apply(_f, StringName(level))   # (T-363: the level the setting would have given at boarding)
-	var novice: bool = pilot_kind == "novice"
-	var jp: JetTestPilot = JetTestPilot.new(_f, level == "direct")
-	jp.easy = level == "easy"
+	var pk: Dictionary = PILOTS.get(pilot_kind, PILOTS["novice"])
+	var jp: JetTestPilot = JetTestPilot.new(_f, level == "direct", level == "easy")
 	jp.lead_deg = 60.0
 	_place_jet(Vector3(0, 300, 200), Vector3(0, 0, -1), 85.0, 0.7)
 	_f.airborne_t = 0.0
 	await _frames(2)
 	var cc: Dictionary = GLData.table("jet").get("cannon", {})
-	var g: float = 9.8
 	var t: float = 0.0
 	var dmg: float = 0.0
 	var hp_prev: float = _f.health
@@ -151,75 +160,93 @@ func _one(level: String, pilot_kind: String, seed_n: int) -> void:
 	var eng_t: Dictionary = {}         # demon id -> time the first round went at it
 	var ttk: Array = []
 	var eng: Array = []
-	var kills_prev: int = 0
 	var max_alive: int = 0
 	var aim_f: Vector3 = Vector3(0, 0, -1)
 	var wander: Vector3 = Vector3.ZERO
-	var on_t: float = 0.0
-	var fire_hold: float = 0.0
 	var guns: JetGunnery = _f.guns()
 	var fired0: int = guns.fired
 	var hits0: int = guns.hits_demon
 	var tracked: Dictionary = {}       # demon id -> Nachtmahr, to see which died
+	var missiled: Dictionary = {}      # demon id -> true: an Irrlicht went at it
+	var missiles_fired: int = 0
 	var last_kills: int = 0
 	var last_waves: int = 0
 	var last_fired: int = 0
 	var last_hits: int = 0
+	var passes: Dictionary = {}        # demon id -> passes flown (most seen)
+	var tail_s: float = 0.0            # seconds with a demon on the tail
+	var ws: Node = JetMods.find(_f, &"JetWeapons")
 	Engine.time_scale = scale
 	while t < secs and _f.phase == JetFlight.Phase.AIR and is_instance_valid(_f):
 		var tl: Array = JetTargets.all(get_tree()).filter(func(n: Node) -> bool: return n is Nachtmahr)
 		max_alive = maxi(max_alive, tl.size())
+		var on_tail: bool = false
 		for n: Node in tl:
 			var id: int = n.get_instance_id()
 			if not spawn_t.has(id):
 				spawn_t[id] = t
 				tracked[id] = n
+			passes[id] = maxi(int(passes.get(id, 0)), (n as Nachtmahr).passes)
+			on_tail = on_tail or (n as Nachtmahr).state == Nachtmahr.St.TAIL
+		if on_tail:
+			tail_s += TICK
+		# the demon nearest the nose that is ahead; else the nearest
+		var nose: Vector3 = -_f.s.basis.z
 		var best: Node3D = null
-		var bd: float = INF
-		var bs: float = INF
+		var best_ang: float = INF
+		var near: Node3D = null
+		var near_d: float = INF
 		for n: Node in tl:
+			if not (n as Nachtmahr).is_alive():
+				continue
 			var dv: Vector3 = (n as Node3D).global_position - _f.s.pos
-			var d: float = dv.length()
-			var score: float = d * (1.0 + 3.0 * (-_f.s.basis.z).angle_to(dv) / PI)   # (a pilot takes what is ahead before what is behind)
-			if score < bs:
-				bs = score
-				bd = d
+			var ang: float = rad_to_deg(nose.angle_to(dv))
+			if ang < 90.0 and ang < best_ang:
+				best_ang = ang
 				best = n as Node3D
+			if dv.length() < near_d:
+				near_d = dv.length()
+				near = n as Node3D
+		var tgt: Node3D = best if best != null else near
 		var extra: Dictionary = {}
 		var aim: Vector3
-		if best != null:
-			var info: Dictionary = JetTargets.info(best)
-			var gun: Vector3 = _f.xf_now() * JetGunnery.gun_centre(cc)
-			var lp: Array = JetGunnery.lead_point(gun, _f.s.vel, info["pos"], info["vel"], cc, g)
-			var want: Vector3 = ((lp[0] as Vector3) - _f.s.pos).normalized()
-			if novice:
-				# lags behind the target (a time constant), wanders a few degrees
-				var k: float = 1.0 - exp(-TICK / 0.7)
-				aim_f = aim_f.slerp(want, k).normalized()
-				wander += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * deg_to_rad(1.2) * TICK * 6.0
-				wander = wander.limit_length(deg_to_rad(3.0))
-				aim = (aim_f + wander).normalized()
-			else:
-				aim = want
-			var nose: Vector3 = -_f.s.basis.z
+		var dbg: String = ""
+		if tgt != null:
+			# the gunsight's lead marker for it (what the HUD shows), else the demon itself
+			var want_p: Vector3 = tgt.global_position
+			for l: Dictionary in guns.leads(_f.xf_now(), _f.s.velocity()):
+				if l["target"] == tgt:
+					want_p = l["aim"]
+			var want: Vector3 = (want_p - _f.s.pos).normalized()
+			aim_f = aim_f.slerp(want, 1.0 - exp(-TICK / float(pk["lag_s"]))).normalized()
+			var wd: float = deg_to_rad(float(pk["wander_deg"]))
+			wander += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * wd * TICK * 4.0
+			wander = wander.limit_length(wd)
+			aim = (aim_f + wander).normalized()
 			var off: float = rad_to_deg(nose.angle_to(want))
-			var cone: float = 8.0 if novice else 4.0
-			if off < cone and bd < float(cc.get("range_m", 600.0)) * 0.9:
-				on_t += TICK
-			else:
-				on_t = 0.0
-			var react: float = 0.3 if novice else 0.0
-			if on_t > react or (fire_hold > 0.0 and off < cone * 1.6):
+			var dist: float = tgt.global_position.distance_to(_f.s.pos)
+			dbg = "off %.1f aimoff %.1f rel %.0f pos %s home %s g %.1f" % [off, rad_to_deg(nose.angle_to(aim)), ((tgt as Nachtmahr).vel - _f.s.velocity()).length(), str(Vector2i(int(_f.s.pos.x), int(_f.s.pos.z))), str(_f.easy.home if _f.easy != null else false), _f.s.g_load]
+			if weapon == "irrlicht":
+				if ws != null:
+					ws.set(&"missiles", maxi(int(ws.get(&"missiles")), 4))
+					var lk: Object = ws.get(&"lock")
+					if lk != null and bool(lk.get(&"locked")) and lk.get(&"target") != null and is_instance_valid(lk.get(&"target")):
+						var lid: int = (lk.get(&"target") as Node).get_instance_id()
+						if not missiled.has(lid):
+							missiled[lid] = true
+							missiles_fired += 1
+							extra["missile"] = true
+							if not eng_t.has(lid):
+								eng_t[lid] = t
+			elif off < float(pk["fire_deg"]) and dist < float(cc.get("range_m", 600.0)) * 0.9:
 				extra["fire"] = true
-				fire_hold = 0.25
-				if not eng_t.has(best.get_instance_id()):
-					eng_t[best.get_instance_id()] = t
-			fire_hold = maxf(0.0, fire_hold - TICK)
+				if not eng_t.has(tgt.get_instance_id()):
+					eng_t[tgt.get_instance_id()] = t
 		else:
-			aim_f = -_f.s.basis.z
+			aim_f = nose
 			var home: Vector3 = Vector3(0, 0, 0) - _f.s.pos
 			home.y = 0.0
-			aim = (-_f.s.basis.z) if home.length() < 1100.0 else home.normalized()
+			aim = nose if home.length() < 1100.0 else home.normalized()
 		# never into the ground
 		var agl: float = _f.s.pos.y - JetHub.terrain_height(get_tree(), _f.s.pos.x, _f.s.pos.z)
 		var up_cap: float = 0.3 if _f.s.speed > 85.0 else (0.08 if _f.s.speed > 72.0 else -0.15)
@@ -228,8 +255,8 @@ func _one(level: String, pilot_kind: String, seed_n: int) -> void:
 		aim = Vector3(aim.x, minf(aim.y, up_cap), aim.z).normalized()
 		if agl < 200.0 and aim.y < 0.15:
 			aim = Vector3(aim.x, 0.25, aim.z).normalized()
-		if verbose and int(t / TICK) % 300 == 0:
-			print("[probe]   t=%.0f spd %.0f agl %.0f nearest %.0f m %s" % [t, _f.s.speed, agl, bd if best != null else -1.0, str((best as Nachtmahr).state) if best != null else "-"])
+		if verbose and int(t / TICK) % 30 == 0:
+			print("[probe]   t=%.0f spd %.0f agl %.0f target %s m state %s" % [t, _f.s.speed, agl, str(int(tgt.global_position.distance_to(_f.s.pos))) if tgt != null else "-", str((tgt as Nachtmahr).state) if tgt != null else "-"] + " " + dbg)
 		last_kills = _f.demon_kills
 		last_waves = _f.waves
 		last_fired = guns.fired - fired0
@@ -264,14 +291,17 @@ func _one(level: String, pilot_kind: String, seed_n: int) -> void:
 	var fired: int = last_fired
 	var hits: int = last_hits
 	var kills: int = last_kills
+	var npass: int = 0
+	for v: Variant in passes.values():
+		npass += int(v)
 	var row: Dictionary = {"level": level, "pilot": pilot_kind, "seed": seed_n, "fired": fired, "hits": hits,
 		"hit_rate": float(hits) / maxf(1.0, float(fired)), "kills": kills, "ttk": ttk, "eng": eng,
 		"kpm": float(kills) / (t / 60.0), "damage": dmg, "max_alive": max_alive, "claws": 0, "secs": t,
-		"waves": last_waves, "ended": not flying}
+		"waves": last_waves, "ended": not flying, "passes": npass, "tail_s": tail_s, "missiles": missiles_fired}
 	_rows.append(row)
-	print("[probe] %-8s %-7s seed %d: fired %4d hits %3d (%.1f%%) kills %2d (%.2f/min) ttk %s eng %s dmg %.0f maxalive %d waves %d" % [
+	print("[probe] %-8s %-7s seed %d: fired %4d hits %3d (%.1f%%) kills %2d (%.2f/min) ttk %s eng %s dmg %.0f maxalive %d waves %d passes %d tail %.0fs missiles %d" % [
 		level, pilot_kind, seed_n, fired, hits, 100.0 * row["hit_rate"], kills, row["kpm"], _fmt_mean(ttk), _fmt_mean(eng),
-		dmg, max_alive, last_waves])
+		dmg, max_alive, last_waves, npass, tail_s, missiles_fired])
 	if is_instance_valid(_f):
 		_f._clear_demons()
 	for n: Node in get_tree().get_nodes_in_group(&"nachtmahr"):
@@ -293,18 +323,20 @@ static func _fmt_mean(a: Array) -> String:
 
 
 func _report() -> void:
+	var hmax: float = float((GLData.table("jet").get("health", {}) as Dictionary).get("max", 100.0))
 	var lines: PackedStringArray = []
-	lines.append("| level | pilot | hit rate | time to kill (spawn to death) | engagement | kills/min | damage taken | most alive |")
-	lines.append("|---|---|---|---|---|---|---|---|")
+	lines.append("| level | pilot | weapon | runs | hit rate | time to kill (first round to death) | spawn to death | kills a run | airframe lost a run | passes a run | tail s a run |")
+	lines.append("|---|---|---|---|---|---|---|---|---|---|---|")
 	for lv: String in levels:
 		for pl: String in pilots:
 			var fired: int = 0
 			var hits: int = 0
 			var ttk: Array = []
 			var eng: Array = []
-			var kpm: float = 0.0
+			var kills: int = 0
 			var dmg: float = 0.0
-			var ma: int = 0
+			var np: int = 0
+			var ts: float = 0.0
 			var n: int = 0
 			for r: Dictionary in _rows:
 				if r["level"] == lv and r["pilot"] == pl:
@@ -312,14 +344,16 @@ func _report() -> void:
 					hits += int(r["hits"])
 					ttk.append_array(r["ttk"])
 					eng.append_array(r["eng"])
-					kpm += float(r["kpm"])
+					kills += int(r["kills"])
 					dmg += float(r["damage"])
-					ma = maxi(ma, int(r["max_alive"]))
+					np += int(r["passes"])
+					ts += float(r["tail_s"])
 					n += 1
 			if n == 0:
 				continue
-			lines.append("| %s | %s | %.1f%% (%d/%d) | %s | %s | %.2f | %.0f per run | %d |" % [lv, pl, 100.0 * float(hits) / maxf(1.0, float(fired)), hits, fired,
-				_fmt_mean(ttk), _fmt_mean(eng), kpm / float(n), dmg / float(n), ma])
+			lines.append("| %s | %s | %s | %d | %.1f%% (%d/%d) | %s | %s | %.1f | %.0f%% | %.1f | %.0f |" % [lv, pl, weapon, n,
+				100.0 * float(hits) / maxf(1.0, float(fired)), hits, fired, _fmt_mean(eng), _fmt_mean(ttk), float(kills) / float(n),
+				100.0 * dmg / hmax / float(n), float(np) / float(n), ts / float(n)])
 	for l: String in lines:
 		print("[probe] " + l)
 	if out_path != "":
