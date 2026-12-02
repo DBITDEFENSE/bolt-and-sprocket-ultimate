@@ -132,7 +132,7 @@ func test_the_lock_takes_its_time_by_level() -> void:
 		var want: float = float(lc["time_s"][String(lv)])
 		var t: float = _lock_time(lv)
 		assert_almost_eq(t, want, DT * 1.01, "%s: locked after %.3f s (table %.2f s)" % [lv, t, want])
-	assert_almost_eq(_lock_time(&"assisted", 2.0), 2.0 * float(lc["time_s"]["assisted"]), DT * 1.01, "lock_mult 2 doubles it (a V2)")
+	assert_almost_eq(_lock_time(&"assisted", 2.0), 2.0 * float(lc["time_s"]["assisted"]), DT * 1.01, "lock_mult 2 doubles it (a target that is hard to lock)")
 
 
 func test_the_lock_needs_the_cone_and_the_range() -> void:
