@@ -9,23 +9,38 @@ extends RefCounted
 ##
 ## Every call returns the input for one tick; the caller sets `flight.input_override = pilot.cruise(...)` and awaits a
 ## physics frame.
+## UPDATE 27 (T-363): **Easy** mode (`easy = true`, for a flight on the Easy assist level) only points and works the
+## throttle keys the way a new player would: throttle up held on the ground for the take-off, throttle down held on the
+## rollout (the brakes), in the air only the aim; the levers it would set (throttle_set, gear_set, flaps_set,
+## airbrake_set) are left out, the Easy assist works them.
 
 var f: JetFlight = null
 var direct: bool = false
+var easy: bool = false
 var ic: Dictionary = {}
 var lead_deg: float = 14.0        # how far off the nose it puts the aim in a turn (more = a harder turn)
+var flare_h: float = 11.0         # the flare starts this high over the strip
 var _flare: bool = false
 var _turn_side: int = 0            # the way a turn through more than 150 degrees goes (1 left, -1 right; 0 = not set)
 
 
-func _init(flight: JetFlight, direct_mode: bool = false) -> void:
+func _init(flight: JetFlight, direct_mode: bool = false, easy_mode: bool = false) -> void:
 	f = flight
 	direct = direct_mode
+	easy = easy_mode and not direct_mode
 	ic = GLData.table("jet").get("instructor", {})
 
 
 ## The input that flies toward `aim` with the lever at `throttle` (0..1).
 func toward(aim: Vector3, throttle: float, extra: Dictionary = {}) -> Dictionary:
+	if easy:
+		var e: Dictionary = {"aim": aim}
+		if f.s.on_ground:
+			e["throttle"] = 1.0 if throttle >= 0.5 else -1.0
+		for k: Variant in extra.keys():
+			if not str(k).ends_with("_set"):
+				e[k] = extra[k]
+		return e
 	var d: Dictionary = {"throttle_set": clampf(throttle, 0.0, 1.0)}
 	if direct:
 		if f.s.on_ground:
@@ -172,7 +187,7 @@ func final(strip: Dictionary, land_dir: Vector3, aim_in: float = 22.0, slope: fl
 	var want_h: float = maxf(0.0, along) * slope + 2.0
 	var vy: float = clampf(-v * slope + (want_h - h) * 0.8, -7.0, 3.0)
 	var speed: float = vs * 1.27
-	if h < 11.0 or _flare:
+	if h < flare_h or _flare:
 		_flare = true
 		vy = -0.8 if h < 2.0 else (-1.4 if h < 5.0 else -2.4)   # the flare: settle on
 		speed = vs * 1.12

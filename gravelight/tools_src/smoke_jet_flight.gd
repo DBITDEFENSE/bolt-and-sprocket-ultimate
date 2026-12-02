@@ -15,6 +15,11 @@ extends Node
 ## With `-- --flight-log=<path>` the recorder (FlightLog) writes the mouse-aim circuit's log (speed, height, angle of
 ## attack, G over time) to that CSV and the direct circuit's beside it (<path>.direct.csv). `-- --only=circuit`,
 ## `direct` or `weapons` runs one part.
+## UPDATE 27 (T-363): the assist levels. The mouse-aim circuit and the weapons fly on **Assisted** (UPDATE 23's
+## instructor), the direct circuit on **Direct**, and a fifth part flies the circuit on **Easy** with the test pilot's
+## Easy mode (it only points; throttle up held for the take-off, down on the rollout). `-- --level=easy`, `assisted`
+## or `direct` runs that level's parts only. Each circuit prints a MEASURE line (max G, max AoA, the lowest height,
+## the furthest from the centre, the take-off roll, the fuel the circuit took).
 ##   godot --headless --audio-driver Dummy --path . res://gravelight/tools_src/smoke_jet_flight.tscn
 
 const TICK: float = 1.0 / 60.0
@@ -33,6 +38,8 @@ var _killed_by: Array = []
 var _booms: Array = []
 var _log: FlightLog = null
 var _only: String = ""
+var _level: String = ""                  # T-363: easy / assisted / direct: only that level's parts
+var _fuel_td: float = -1.0               # the fuel at the touchdown (the circuit's measure)
 
 
 func _ready() -> void:
@@ -40,7 +47,9 @@ func _ready() -> void:
 	ProfileSave.profile = ProfileSave.new_profile()
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
-			_only = a.trim_prefix("--only=")      # circuit / direct / weapons: one part of the smoke
+			_only = a.trim_prefix("--only=")      # circuit / direct / weapons / easy: one part of the smoke
+		if a.begins_with("--level="):
+			_level = a.trim_prefix("--level=")    # easy / assisted / direct
 	if FlightLog.arg_path() != "":
 		_log = FlightLog.attach(get_tree(), FlightLog.arg_path())
 	_run.call_deferred()
@@ -105,6 +114,18 @@ func _place_jet(pos: Vector3, fwd: Vector3, speed: float, throttle: float = 0.6)
 	_f.aim_dir = fwd.normalized()
 
 
+## Is this part on? (`--only=` names a part; `--level=` keeps that level's parts.)
+func _part(part: String, level: String) -> bool:
+	return (_only == "" or _only == part) and (_level == "" or _level == level)
+
+
+## Puts the flight on an assist level (T-363), as the setting would have at boarding.
+func _set_level(level: String) -> void:
+	GLSettings.values["jet_assist_level"] = level
+	if _alive():
+		JetAssist.apply(_f, StringName(level))
+
+
 func _board() -> bool:
 	_hub.set_turnaround(_af, 0.0)
 	await _frames(2)
@@ -147,7 +168,13 @@ func _run() -> void:
 	_strip = real.runway()
 	_y = (_strip["center"] as Vector3).y
 	_check(real.is_flyable() and not _strip.is_empty(), "the Ho 229 is repaired and has its runway (%.0f x %.0f m)" % [float(_strip["length"]), float(_strip["width"])])
-	# ---- 1: boarding
+	# ---- 1: boarding (on the level of the first part that runs)
+	var first: String = "assisted"
+	if _level != "":
+		first = _level
+	elif _only == "direct" or _only == "easy":
+		first = _only
+	GLSettings.values["jet_assist_level"] = first
 	_check(await _board(), "the airframe's Use seats the pilot in the jet")
 	if _f == null:
 		_finish()
@@ -159,42 +186,58 @@ func _run() -> void:
 	var sd: Vector3 = _strip["dir"]
 	_check(_f.s.pos.distance_to(_strip["center"] - sd * float(_strip["length"]) * 0.5) < 12.0, "the flight starts at the runway's threshold (%s)" % _f.s.pos)
 	_check(_f.s.spool(0) < 0.05 and _f.s.eng_on, "the engines are starting")
-	# ---- 2: the circuit in mouse-aim
-	if _only == "" or _only == "circuit":
+	# ---- 2: the circuit in mouse-aim (Assisted)
+	if _part("circuit", "assisted"):
+		_set_level("assisted")
 		await _circuit(false)
-	# ---- 3: the same circuit by a scripted stick (direct mode)
-	if _only == "" or _only == "direct":
+	# ---- 3: the same circuit by a scripted stick (Direct)
+	if _part("direct", "direct"):
+		GLSettings.values["jet_assist_level"] = "direct"
 		if not _alive():
 			_check(await _board(), "boarding again for the direct-mode circuit")
 		if _alive():
+			_set_level("direct")
 			if _log != null:
 				_log.restart(FlightLog.arg_path() + ".direct.csv")
 			await _circuit(true)
-	# ---- 4: the weapons and the demons
-	if _only == "" or _only == "weapons":
+	# ---- 4: the weapons and the demons (Assisted)
+	if _part("weapons", "assisted"):
+		GLSettings.values["jet_assist_level"] = "assisted"
 		if not _alive():
 			_check(await _board(), "boarding again for the weapons")
 		if _alive():
+			_set_level("assisted")
 			if _log != null:
 				_log.restart("")          # (placements: not a flight to log)
 			await _weapons()
+	# ---- 5: the circuit on Easy (T-363): the test pilot only points
+	if _part("easy", "easy"):
+		GLSettings.values["jet_assist_level"] = "easy"
+		if not _alive():
+			_check(await _board(), "boarding again for the Easy circuit")
+		if _alive():
+			_set_level("easy")
+			if _log != null:
+				_log.restart(FlightLog.arg_path() + ".easy.csv" if FlightLog.arg_path() != "" else "")
+			await _circuit(false, true)
 	_finish()
 
 
 ## One whole circuit (T-364: `east` below is the strip's take-off heading, west on the long Map 0 strip, and `west` the landing
 ## direction, the other way; the names are the old ones): take-off east, climb to 150 m, a 180 degree turn onto west, past the field, a 180 onto east, a
 ## dive and pull-out, on east of the grounds, a 180 onto the runway's line, the approach and the landing heading west.
-func _circuit(direct: bool) -> void:
-	var tag: String = "direct" if direct else "mouse-aim"
-	var pilot: JetTestPilot = JetTestPilot.new(_f, direct)
+func _circuit(direct: bool, easy: bool = false) -> void:
+	var tag: String = "direct" if direct else ("easy" if easy else "mouse-aim")
+	var pilot: JetTestPilot = JetTestPilot.new(_f, direct, easy)
 	_f.assist = not direct             # (direct mode: the raw airframe under a scripted stick)
 	_f.s.assist = _f.assist
+	_fuel_td = -1.0
 	_f.demons_enabled = false
 	_ended.clear()
 	var east: Vector3 = JetTestPilot.flat(_strip["dir"])
 	var west: Vector3 = -east
 	var c: Vector3 = _strip["center"]
-	var ic: Dictionary = GLData.table("jet")["instructor"]
+	var ic: Dictionary = _f._ic        # (T-363: the level's instructor table; Assisted's is jet.json's)
 	var crit: float = _f.fm.alpha_crit
 	var fuel0: float = _f.s.fuel
 	var worst_stall: float = 0.0
@@ -264,7 +307,11 @@ func _circuit(direct: bool) -> void:
 		if _flying():
 			bottom = minf(bottom, _f.agl)
 			worst_stall = maxf(worst_stall, _f.s.stall)
-	_check(_flying() and v_dive > v0 + 8.0, "%s: a dive builds speed (%.0f -> %.0f m/s from %.0f m)" % [tag, v0, v_dive, top])
+	if easy:
+		var cap: float = _f.easy.set_speed + _f.easy.n("airbrake_over", 15.0) + 5.0 if _flying() and _f.easy != null else 0.0
+		_check(_flying() and v_dive <= cap and v_dive > v0 - 5.0, "%s: in a dive the band keeps the speed (%.0f -> %.0f m/s from %.0f m, at most %.0f)" % [tag, v0, v_dive, top, cap])
+	else:
+		_check(_flying() and v_dive > v0 + 8.0, "%s: a dive builds speed (%.0f -> %.0f m/s from %.0f m)" % [tag, v0, v_dive, top])
 	_check(_flying() and bottom > 25.0, "%s: the pull-out (lowest %.0f m, %.1f G at most so far)" % [tag, bottom, _f.max_g_seen if _flying() else 0.0])
 	low = minf(low, bottom)
 	# -- on west past the field, then the second 180, onto east
@@ -303,7 +350,9 @@ func _circuit(direct: bool) -> void:
 	var out: Vector3 = near + east * 300.0 - west.cross(Vector3.UP) * 220.0
 	t = 0.0
 	while t < 80.0 and _flying() and pilot.dist_to(out) > 90.0 and (_f.s.pos - out).dot(east) < 0.0:
-		_f.input_override = pilot.to_point(out, 55.0, 55.0, {"airbrake_set": _f.s.speed > 60.0})
+		# (Easy: the pilot holds throttle down on this leg, the set speed to the bottom of the band, as a player slows
+		# for a circuit; the Easy assist works the lever and the airbrake)
+		_f.input_override = pilot.to_point(out, 55.0, 55.0, {"airbrake_set": _f.s.speed > 60.0, "throttle": -1.0} if easy else {"airbrake_set": _f.s.speed > 60.0})
 		await _frames(1)
 		t += _dt
 		if _flying():
@@ -338,6 +387,8 @@ func _circuit(direct: bool) -> void:
 	# -- the approach and the landing, heading west
 	pilot.lead_deg = 14.0
 	await _land(pilot, west, tag)
+	print("[jet] MEASURE %s: max G %.2f, max AoA %.1f deg, lowest %.0f m, furthest %.0f m, take-off roll %.0f m, fuel %.1f for the circuit" % [
+		tag, g_seen, a_seen, low, far, roll, fuel0 - (_fuel_td if _fuel_td >= 0.0 else fuel0)])
 
 
 ## The final approach from where the jet is (roughly lined up east of the strip), the touchdown, the rollout.
@@ -346,17 +397,23 @@ func _land(pilot: JetTestPilot, land_dir: Vector3, tag: String) -> void:
 	var t: float = 0.0
 	var last: Vector3 = _f.s.pos
 	var last_print: float = -10.0
+	# (T-363 Easy: the assist holds the approach's speed to the flare and closes the lever over the strip; on the short
+	# strip the pilot aims at its very start and flares lower, or the float carries it off the far end)
+	var aim_in: float = 4.0 if pilot.easy else 22.0
+	if pilot.easy:
+		pilot.flare_h = 6.0
 	while t < 90.0 and _alive() and _f.phase == JetFlight.Phase.AIR:
 		last = _f.s.pos
-		_f.input_override = pilot.final(_strip, land_dir)
+		_f.input_override = pilot.final(_strip, land_dir, aim_in)
 		await _frames(1)
 		t += _dt
 		if _alive() and t - last_print >= 2.0:
 			last_print = t
-			print("[jet]   %s final t=%.0f x %.0f off %.1f h %.1f v %.1f vy %.1f pitch %.1f gear %.1f flap %.1f thr %.2f" % [tag, t, _f.s.pos.x - c.x, _f.s.pos.z - c.z, _f.s.pos.y - _y, _f.s.speed, _f.s.vel.y, rad_to_deg(JetRules.pitch_angle(_f.s.basis)), _f.s.gear_pos, _f.s.flap_pos, _f.s.throttle])
+			print("[jet]   %s final t=%.0f x %.0f off %.1f h %.1f v %.1f vy %.1f pitch %.1f gear %.1f flap %.1f thr %.2f%s" % [tag, t, _f.s.pos.x - c.x, _f.s.pos.z - c.z, _f.s.pos.y - _y, _f.s.speed, _f.s.vel.y, rad_to_deg(JetRules.pitch_angle(_f.s.basis)), _f.s.gear_pos, _f.s.flap_pos, _f.s.throttle, (" approach %s floor %s" % [_f.easy.approach, _f.instructor_floor]) if _f.easy != null else ""])
 	if not _alive():
 		_check(false, "%s: the approach touches down on the strip (the jet is gone: crashed at %s)" % [tag, last])
 		return
+	_fuel_td = _f.s.fuel
 	_check(_f.phase == JetFlight.Phase.ROLLOUT, "%s: the approach touches down on the strip (%.1f m/s sink, %.0f m/s, %.0f m from the centre)" % [tag, _f.last_touchdown_sink, _f.s.speed, absf(_f.s.pos.z - c.z)])
 	var td: Vector3 = _f.s.pos
 	var stop_at: Vector3 = _f.s.pos
@@ -364,7 +421,7 @@ func _land(pilot: JetTestPilot, land_dir: Vector3, tag: String) -> void:
 	t = 0.0
 	while t < 30.0 and _alive():
 		stop_at = _f.s.pos
-		_f.input_override = pilot.final(_strip, land_dir)
+		_f.input_override = pilot.final(_strip, land_dir, aim_in)
 		await _frames(1)
 		t += _dt
 	_check(not _ended.is_empty() and bool(_ended[-1]), "%s: it rolls out and stops: a landing (%.0f m of rollout, airframe %d%%)" % [tag, (stop_at - td).length(), int(hp)])

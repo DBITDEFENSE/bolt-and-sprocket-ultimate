@@ -32,6 +32,7 @@ var flight: Node = null
 var warn: String = ""
 var howto: String = ""
 var last: Dictionary = {}               # the last readout drawn (tests)
+var reticles_external: bool = false     # UPDATE 27 (T-363): the aim circle and the gun marker are drawn by JetAssistHud (Easy, Assisted)
 var targets_drawn_elsewhere: bool = false   # UPDATE 27 (T-365): JetTargetHud draws the marks, the lead and the bomb point
 var _howto_t: float = 0.0
 var _draw: Control = null
@@ -143,7 +144,7 @@ func _centre(vp: Vector2) -> void:
 		return
 	var r: Dictionary = last
 	# the aim circle
-	if bool(r.get("mouse_aim", false)) and flight.has_method(&"aim_point"):
+	if bool(r.get("mouse_aim", false)) and flight.has_method(&"aim_point") and not reticles_external:
 		var ap: Vector3 = flight.call(&"aim_point")
 		if not cam.is_position_behind(ap):
 			var a2: Vector2 = cam.unproject_position(ap)
@@ -151,7 +152,7 @@ func _centre(vp: Vector2) -> void:
 			_draw.draw_circle(a2, 2.0, AIM)
 	# the gun marker (where the guns meet)
 	var gun: Vector3 = flight.call(&"gun_point_drawn") if flight.has_method(&"gun_point_drawn") else flight.call(&"gun_point")
-	if not cam.is_position_behind(gun):
+	if not cam.is_position_behind(gun) and not reticles_external:
 		var g: Vector2 = cam.unproject_position(gun)
 		_ring(g, 12.0, GOLD, 2.0)
 		_line(g + Vector2(-28, 0), g + Vector2(-16, 0), GOLD)
