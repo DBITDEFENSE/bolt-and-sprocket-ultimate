@@ -1109,5 +1109,16 @@
         "Rail_P2E"
       ]
     }
+  ],
+  "_takedown_spots_doc": "UPDATE 27 (T-361): world spots for takedowns, {kind: table | hazard, at: [x, y, z], r}: a body within takedowns.json pick.world_reach_m + r of one opens that kind's world move. Listed by tools_src/probe_takedown_spots.gd from the scene's node names (`from`); data only, no scene, navmesh or collision change. Windows (barricades), the hazard traps, walls and the shove ledges are found at run time.",
+  "takedown_spots": [
+    {"kind": "table", "at": [11.3, 0.4, 16.0], "r": 0.9, "from": "HutDesk"},
+    {"kind": "hazard", "at": [-22.1, 0.6, 8.9], "r": 1.0, "from": "Stove1"},
+    {"kind": "table", "at": [51.0, -2.6, 63.0], "r": 0.9, "from": "Desk1"},
+    {"kind": "hazard", "at": [61.0, 0.6, 27.8], "r": 1.0, "from": "NavBlock_Stove_Workshop"},
+    {"kind": "hazard", "at": [33.0, 0.6, 2.2], "r": 1.0, "from": "NavBlock_Stove_WorkshopNW"},
+    {"kind": "hazard", "at": [29.6, 0.4, 23.0], "r": 1.0, "from": "NavBlock_Brazier_Quay"},
+    {"kind": "hazard", "at": [16.6, 0.4, 27.6], "r": 1.0, "from": "NavBlock_Brazier_QuayBunker"},
+    {"kind": "hazard", "at": [50.9, 0.4, 52.6], "r": 1.0, "from": "NavBlock_Brazier_CraneBay"}
   ]
 }

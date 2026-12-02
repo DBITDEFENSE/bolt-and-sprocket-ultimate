@@ -382,5 +382,9 @@
       "rail_dress": {"snow": false, "hay_net": false, "ice": false, "post": "board_wood", "pole": "board_wood", "_doc": "T-274: the desert rail: no snow, a nosebag instead of the carter's hay net, water in the bucket, sun-greyed boards"},
       "_doc": "T-271 a range horse (T-240, T-262's tack chest) tied at a rail on the lakebed side of the wreck's wall, 9 m along it from the Lakebed door (the chest 7.4 m): reached once that door is open. yaw 0 = it faces the rail and the wall (-z). zones: the dry lake only (120 x 64 m of flat ground), never the hangar, the motor pool or below ground. The rail's collider is on the map-edge layer, the chest has none: the baked navmesh is untouched."
     }
+  ],
+  "_takedown_spots_doc": "UPDATE 27 (T-361): world spots for takedowns, {kind: table | hazard, at: [x, y, z], r}: a body within takedowns.json pick.world_reach_m + r of one opens that kind's world move. Listed by tools_src/probe_takedown_spots.gd from the scene's node names (`from`); data only, no scene, navmesh or collision change. Windows (barricades), the hazard traps, walls and the shove ledges are found at run time.",
+  "takedown_spots": [
+    {"kind": "table", "at": [-60.0, -5.6, 113.0], "r": 0.9, "from": "Bench_Work"}
   ]
 }

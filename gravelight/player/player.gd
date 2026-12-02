@@ -596,6 +596,7 @@ func close_quarters_tick(delta: float, intent: Dictionary) -> void:
 	var st: CloseQuarters.State = CloseQuarters.state_of(self)
 	st.clock += delta
 	CloseQuarters.pad_chord(intent)   # a pad: LT held + R3 is the shove, and the knife yields while LT is held
+	Takedowns.tick(self, delta, intent)   # UPDATE 27 (T-361): the takedown key, the held melee, the move, the chain
 	if st.magnet_t >= 0.0:
 		# the knife lunge's view nudge (melee.json knife.magnet): a smoothstep share of the turn each tick, so the
 		# whole turn lands the same at any step rate

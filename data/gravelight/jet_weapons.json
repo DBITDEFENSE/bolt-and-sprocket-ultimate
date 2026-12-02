@@ -1,4 +1,104 @@
 {
-  "_doc": "UPDATE 27 (T-365 owns this file): the guided missile (in-world name Irrlicht), the unguided rocket salvo (Hagel), the lock-on, target marks and cycling (JetTargets), the bomb sight. jet_mod: this section's flight module (JetMods).",
-  "jet_mod": ""
+  "_doc": "UPDATE 27 (T-365 owns this file): the guided missile (in-world name Irrlicht), the unguided rocket salvo (Hagel), the lock-on, target marks and cycling (JetTargets), the bomb sight. jet_mod: this section's flight module (JetMods). Per-level values are {easy, assisted, direct} (JetAssist.pick). Distances in metres, times in seconds, angles in degrees. See docs/u27/t365_weapons.md.",
+  "jet_mod": "res://gravelight/world/jet/jet_weapons.gd",
+  "missile": {
+    "_doc": "Irrlicht: count carried (rearmed when the ground crew turns the jet round, like the cannon and the bombs); leaves its rail at the jet's velocity plus launch_mps along the nose and accelerates at accel_mps2 to speed_mps; turns at most turn_deg_s toward the lead point of a locked target (pure pursuit of the intercept); bursts within fuse_m of its target (or of any other jet_target's radius), on the world, or at the end of life_s. Without a lock it flies straight along the nose and bursts on what it meets (the dumb-fire). target_damage to every jet_target inside burst_radius_m + its radius; the dead on the ground take max(ground_damage_min, ground_damage_frac x the round's zombie health) through Explosion.detonate (the bombs' path: their kills are the pilot's, no harm to the players). gap_s between two launches; rails: the two launch points in the jet's frame, taken in turn.",
+    "count": 4,
+    "speed_mps": 190.0,
+    "launch_mps": 25.0,
+    "accel_mps2": 140.0,
+    "life_s": 6.0,
+    "turn_deg_s": {"easy": 55.0, "assisted": 40.0, "direct": 28.0},
+    "fuse_m": 6.0,
+    "burst_radius_m": 7.0,
+    "target_damage": 1200.0,
+    "ground_damage_min": 1200.0,
+    "ground_damage_frac": 2.0,
+    "edge_mult": 0.4,
+    "gap_s": 0.45,
+    "rails": [[-2.6, 0.9, -1.0], [2.6, 0.9, -1.0]],
+    "fx": "shell"
+  },
+  "rocket": {
+    "_doc": "Hagel: count carried, per_press fired one after another ripple_s apart from the rails in turn, each leaving at the jet's velocity plus speed_mps along the nose spread up to spread_deg off it; gravity drops them like the cannon's rounds; they live range_m / speed_mps. Each bursts on the world, or on touching any jet_target (its radius + fuse_m), burst_radius_m wide: target_damage to every jet_target inside burst_radius_m + its radius, the dead through Explosion.detonate.",
+    "count": 24,
+    "per_press": 6,
+    "ripple_s": 0.06,
+    "speed_mps": 300.0,
+    "spread_deg": 1.2,
+    "range_m": 1300.0,
+    "fuse_m": 1.0,
+    "burst_radius_m": 4.0,
+    "target_damage": 260.0,
+    "ground_damage_min": 700.0,
+    "ground_damage_frac": 1.2,
+    "edge_mult": 0.4,
+    "rails": [[-2.2, 0.8, -1.4], [2.2, 0.8, -1.4], [-2.0, 0.8, -1.2], [2.0, 0.8, -1.2]],
+    "fx": ""
+  },
+  "lock": {
+    "_doc": "Hold a lockable hostile inside cone_deg of the nose and within range_m, in plain sight: the ring closes over time_s x the target's lock_mult and the lock is solid. The selected target (Tab / T) is preferred when it qualifies, else the one nearest the nose. A lock breaks when its target leaves break_cone_mult x cone_deg or range_m, dies or goes behind the world or the open country (los_samples points along the line). los_near_m: a world hit this close to the target counts as seen (a part with its own collider). A lock stays on its target after a launch.",
+    "range_m": {"easy": 700.0, "assisted": 600.0, "direct": 500.0},
+    "cone_deg": {"easy": 12.0, "assisted": 8.0, "direct": 5.0},
+    "time_s": {"easy": 0.6, "assisted": 1.0, "direct": 1.6},
+    "break_cone_mult": 1.25,
+    "los_samples": 8,
+    "los_near_m": 4.0,
+    "candidates_checked": 3
+  },
+  "marks": {
+    "_doc": "The target HUD (JetTargetHud): a diamond with its distance on every hostile within max_range_m, an arrow at arrow_r (share of the screen's short side from its centre) for those off screen, brackets on the selected one, the lock ring closing from ring_from_px to ring_to_px, the lead marker on every hostile air target in the cannon's lead range (setting jet_lead_indicator); with the Hagel in hand the rocket pip (rocket_pip_px) where a rocket fired now meets the ground or the world (no spread, the same gravity, within range_m). Target keys: jet_target_next cycles the hostiles nearest first; jet_target_nearest takes the one nearest the nose (within nearest_cone_deg, else the nearest of all).",
+    "max_range_m": 2600.0,
+    "diamond_px": 10.0,
+    "bracket_px": 20.0,
+    "arrow_r": 0.4,
+    "ring_from_px": 72.0,
+    "ring_to_px": 24.0,
+    "nearest_cone_deg": 45.0,
+    "label_px": 16,
+    "panel_px": 20,
+    "rocket_pip_px": 9.0
+  },
+  "bombsight": {
+    "_doc": "The impact point of a bomb dropped now: the bomb's own step (the same gravity and drag, the physics tick) swept over the real ground in chunks of chunk_s (one ray each, against the jet's ground mask: the world, the doors, the airship's deck) and the open country's height every step; at most max_s. The reticle on the ground is the blast's size (jet.json bombs.radius), its colour hot when a hostile (a jet_target or one of the dead) is inside. On the levels in drop_cue a DROP cue shows with it. After a stick (bombs let go no more than stick_gap_s apart) the result shows for result_s once every bomb has burst and settle_s has passed: hits and kills, or a miss. jet_bomb_view: a camera view_below_m under the jet looking down at the impact point, view_fov wide.",
+    "chunk_s": 0.25,
+    "max_s": 30.0,
+    "drop_cue": {"easy": true, "assisted": false, "direct": false},
+    "stick_gap_s": 1.6,
+    "settle_s": 1.2,
+    "result_s": 3.5,
+    "view_below_m": 3.0,
+    "view_fov": 42.0,
+    "ring_segments": 48,
+    "ring_width": 0.12,
+    "ring_lift_m": 0.4
+  },
+  "trail": {
+    "_doc": "The smoke trails (one pooled MultiMesh of puffs aged in a shader: no per-frame upload). A missile drops a puff every missile_gap_m, missile_size_m across growing to grow x, fading over missile_life_s; a rocket the same with its own numbers. pool: puffs in the ring buffer (the oldest are reused).",
+    "pool": 1536,
+    "missile_gap_m": 2.5,
+    "missile_size_m": 2.0,
+    "missile_life_s": 2.6,
+    "rocket_gap_m": 5.0,
+    "rocket_size_m": 0.8,
+    "rocket_life_s": 0.9,
+    "grow": 3.0,
+    "color": [0.6, 0.59, 0.56, 0.85],
+    "flame_color": [1.6, 1.0, 0.45, 1.0],
+    "flame_m": 1.3
+  },
+  "sound": {
+    "_doc": "The lock tone (jet_lock_tone, a beeping loop) rises in pitch from tone_pitch_from to tone_pitch_to as the ring closes; locked, the steady jet_lock_solid. jet_missile_launch, jet_rocket_salvo (once per press), the bursts' jet_missile_burst. Local pilot only.",
+    "tone_db": -10.0,
+    "tone_pitch_from": 0.85,
+    "tone_pitch_to": 1.5,
+    "solid_db": -9.0,
+    "launch_db": 2.0,
+    "salvo_db": 1.0,
+    "burst_db": 4.0
+  },
+  "net": {
+    "_doc": "max_hit: the largest single hit a client's jet weapon may ask the host to apply (JetHub.net_by_target_hit).",
+    "max_hit": 4000.0
+  }
 }

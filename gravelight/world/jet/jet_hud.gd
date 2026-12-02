@@ -32,6 +32,7 @@ var flight: Node = null
 var warn: String = ""
 var howto: String = ""
 var last: Dictionary = {}               # the last readout drawn (tests)
+var targets_drawn_elsewhere: bool = false   # UPDATE 27 (T-365): JetTargetHud draws the marks, the lead and the bomb point
 var _howto_t: float = 0.0
 var _draw: Control = null
 var _warn: Label = null
@@ -157,6 +158,8 @@ func _centre(vp: Vector2) -> void:
 		_line(g + Vector2(16, 0), g + Vector2(28, 0), GOLD)
 		_line(g + Vector2(0, 16), g + Vector2(0, 26), GOLD)
 		_draw.draw_circle(g, 2.0, GOLD)
+	if targets_drawn_elsewhere:
+		return   # (UPDATE 27: the bomb point, the demons' marks and the lead are JetTargetHud's)
 	# the bomb sight
 	var bomb: Vector3 = flight.call(&"bomb_point")
 	if bomb.is_finite() and not cam.is_position_behind(bomb):
