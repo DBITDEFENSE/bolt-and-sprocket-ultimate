@@ -562,24 +562,30 @@ func _beat_bomb() -> void:
 	await _ticks(20)
 	for z2: Zombie in pack:
 		z2.set_physics_process(false)
-	_place(spot + Vector3(0, 80, 330), NORTH, 70.0, 0.45)
+	print("[trailer] bomb: %d dead in the yard at %s" % [pack.size(), str(spot)])
+	var lev: JetTestPilot = JetTestPilot.new(_f)   # (the levers pilot, as the weapon shots fly the bomb run)
+	lev.lead_deg = 60.0
+	_place(spot + Vector3(0, 80, 600), NORTH, 70.0, 0.45)
 	_view(false)
 	_mark("bomb", true)
 	var t: float = 0.0
 	var dropped: bool = false
 	var view_t: float = -1.0
+	var tick: int = 0
 	while t < 14.0 and _alive():
-		_f.input_override = _pilot.cruise(NORTH, spot.y + 80.0, 70.0)
+		_f.input_override = lev.cruise(NORTH, spot.y + 80.0, 70.0)
 		await get_tree().physics_frame
 		t += _dt
-		if not dropped and w.sight.hot:
-			if view_t < 0.0:
-				view_t = t
-				w.sight.toggle_view()   # (what jet_bomb_view does)
-			elif t > view_t + 1.4:
-				dropped = true
-				_f.drop_bomb()   # (what the bomb key does)
-				t = 0.0
+		tick += 1
+		if tick % 60 == 0:
+			print("[trailer] bomb run: %.0f m out, %.0f m up, %.0f m/s, hot %s" % [Vector2(_f.s.pos.x - spot.x, _f.s.pos.z - spot.z).length(), _f.agl, _f.s.speed, str(w.sight.hot)])
+		if not dropped and view_t < 0.0 and w.sight.hot and t > 2.5:
+			view_t = t
+			w.sight.toggle_view()   # (what jet_bomb_view does)
+		elif not dropped and view_t >= 0.0 and ((w.sight.hot and t > view_t + 0.25) or t > view_t + 3.0):
+			dropped = true
+			_f.drop_bomb()   # (what the bomb key does)
+			t = 0.0
 		if dropped and (not w.sight.sticks.is_empty() or t > 9.0):
 			break
 	await _secs(0.8)
@@ -590,7 +596,13 @@ func _beat_bomb() -> void:
 
 
 func _beat_rocket() -> void:
-	await _ensure_boarded()
+	# the cannon's lead needs the stick worked by the instructor and the lever pilot (as the rocket smoke does): the
+	# jet is re-boarded on Assisted for this beat (the Easy pointing does not hold the lead through the dive)
+	if _alive():
+		_f.bail()
+		await _ticks(10)
+	GLSettings.values["jet_assist_level"] = "assisted"
+	await _board()
 	await _clear_demons()
 	var rl: RocketLaunch = _map.find_child("RocketLaunch", true, false) as RocketLaunch
 	if rl == null:
@@ -599,6 +611,8 @@ func _beat_rocket() -> void:
 	rl.cfg = rl.cfg.duplicate(true)
 	rl.cfg.merge({"delay": 20.0, "count_at": 900.0, "ignite_at": 910.0, "main_at": 912.0, "liftoff_at": 913.0, "gone_after": 34.0}, true)
 	var site: Vector3 = rl.global_position
+	var lev: JetTestPilot = JetTestPilot.new(_f)   # (the levers pilot, as the rocket smoke flies it: it works the airbrake)
+	lev.lead_deg = 22.0
 	var from: Vector3 = site + Vector3(-1000.0, 0, 0)   # (west of the site, heading east)
 	from.y = site.y + 170.0
 	var east: Vector3 = Vector3(1, 0, 0)
@@ -615,6 +629,8 @@ func _beat_rocket() -> void:
 	_mark("rocket", true)
 	var t: float = 0.0
 	var firing: bool = false
+	var missile_sent: bool = false
+	var rw: JetWeapons = _w()
 	var after: float = -1.0
 	while t < 40.0 and _alive():
 		var to_site: Vector3 = site - _f.s.pos
@@ -624,19 +640,26 @@ func _beat_rocket() -> void:
 			var to_t: Vector3 = aim_at - (_f.s.pos + _f.s.basis * Vector3(0, 1.4, 0))
 			var rd: float = to_t.length()
 			var cone: float = maxf(deg_to_rad(1.6), atan(4.0 / maxf(1.0, rd)))
+			if not missile_sent and rw != null and rw.lock.locked:
+				missile_sent = true
+				rw.fire_missile()   # (what R does): "cannon, or R for a missile" is the site's own hint
+				print("[trailer] rocket: missile away at %.0f m" % rd)
 			firing = _f.s.fwd().angle_to(to_t) < cone * (2.0 if firing else 1.0) and rd < 480.0
-			inp = _pilot.toward(to_t, 0.25 if rd < 600.0 else 0.8, {"fire": firing})
+			inp = lev.toward(to_t, 0.25 if rd < 600.0 else 0.8, {"fire": firing, "airbrake_set": _f.s.speed > 52.0})
 		else:
-			inp = _pilot.toward(to_site + Vector3(0, 10.0, 0), 0.8)
+			inp = lev.toward(to_site + Vector3(0, 150.0, 0), 0.8, {"airbrake_set": _f.s.speed > 90.0})   # (above the site: the rocket climbs into the sight)
 		_f.input_override = inp
 		_f.health = maxf(_f.health, 60.0)
 		await get_tree().physics_frame
 		t += _dt
+		if int(t * 60.0) % 120 == 0:
+			print("[trailer] rocket: t %.0f, table %.1f of lift %.1f, phase %s, lift timer %.1f, %.0f m from the site, %.0f m up, mode %s" % [t, rl.t, lift_set, str(rl.phase), rl._lift_t, Vector2(to_site.x, to_site.z).length(), _f.agl, str(rl.target_mode())])
 		if rl.intercepts > 0 and after < 0.0:
 			after = t
 		if after >= 0.0 and t > after + 2.2:
 			break
 	_mark("rocket", false)
+	GLSettings.values["jet_assist_level"] = "easy"
 	print("[trailer] rocket: intercepts %d, shot_down %s, %.1f s" % [rl.intercepts, str(rl.shot_down), t])
 
 
