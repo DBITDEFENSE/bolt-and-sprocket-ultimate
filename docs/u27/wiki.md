@@ -193,10 +193,13 @@ bombs. Both are rearmed when the ground crew turns the jet round after a landing
 
 ## Demons in the air
 
-**Demons.** Nachtmahre are the night flyers that hunt your jet. Each attack starts with a short tell, then a straight run
-you can lead. They glow and trail light so you see them at range, a red arrow warns when one is behind you, and shooting
-one down clears the wave; a quiet 30 seconds follows. Easy sends fewer at a time (2 per wave, 3 alive) than Direct (6, 8).
-In co-op, both pilots see the same demons and either can shoot them down.
+**Demons.** Nachtmahre are the night flyers that hunt your jet. They gather ahead of you, hanging in the windscreen,
+then one at a time flares its wings and screeches (the tell) and comes straight at your nose: hold the gunsight's
+lead marker on it and fire. If it gets past you it claws the airframe, peels off and gathers ahead again. On Easy one
+attacks at a time and a single cannon hit brings one down; on Assisted and Direct more attack together, and one may
+get on your tail: a red arrow, BEHIND YOU and a warning tone tell you, and a hard break turn shakes it off. Each
+demon glows with a warm core and a dark ring, so you see it against snow, cloud and night alike. Shooting a whole wave
+down brings a WAVE CLEAR and a quiet 30 seconds. In co-op, both pilots see the same demons and either can shoot them.
 
 ## The airship Totenvogel
 
