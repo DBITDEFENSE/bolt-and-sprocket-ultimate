@@ -415,7 +415,14 @@
     "screamer": {
       "flag": "immune",
       "why": "a boss: see boss.bosses"
-    }
+    },
+    "wing_climber": {
+      "flag": "immune",
+      "why": "clinging to a flying wing (Map 4 wing walk): the snap would carry the player off the plane; shoot or shove it off"
+    },
+    "_meta_rows": [
+      "wing_climber"
+    ]
   },
   "_flags_doc": "T-361 fills one row per enemies.json id and per boss id: full (every move), special (only its special_<id> move, longer), immune. Bosses are never killed outright: see boss",
   "boss": {
@@ -506,7 +513,11 @@
     "_doc": "a squad bot takes an open zombie down when at most safe_max_others other zombies are within safe_radius_m of it, and chains at most chain_max"
   },
   "respect": {
-    "_doc": "never: companions, named characters, civilians, Jakub, survivors (none of them is a Zombie instance: a test keeps it so), and any body carrying a person's identity (the metas BodyShield.can_shield refuses: person, hard_truth_pid, the tag metas). Ordinary risen in any kit may be taken down (it is a kill, as a shot is)"
+    "_doc": "never: companions, named characters, civilians, Jakub, survivors (none of them is a Zombie instance: a test keeps it so), and any body carrying a person's identity (the metas BodyShield.can_shield refuses: person, hard_truth_pid, the tag metas). Ordinary risen in any kit may be taken down (it is a kill, as a shot is). T-361: the metas list is the identity rule (Takedowns.respects); the other tag metas (kielholer, groom, jetpack, bordschuetze) are enemy kinds with their own enemy_flags rows, and wing_climber is a row (immune) found by its meta through enemy_flags._meta_rows",
+    "metas": [
+      "person",
+      "hard_truth_pid"
+    ]
   },
   "throw": {
     "speed_mps": 6.0,

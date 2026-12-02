@@ -150,6 +150,9 @@ static func enabled() -> bool:
 static func flag_row(z: Zombie) -> Dictionary:
 	var rows: Dictionary = sec("enemy_flags")
 	var id: String = CloseQuarters.flag_id(z)
+	for m: Variant in rows.get("_meta_rows", []) as Array:
+		if z != null and z.has_meta(str(m)):
+			id = str(m)   # a tag the shove's flag_id does not know (the wing walk's climbers)
 	if rows.has(id) and rows[id] is Dictionary:
 		return rows[id]
 	return rows.get("default", {"flag": str(cfg().get("default_flag", "full"))}) as Dictionary
@@ -174,8 +177,8 @@ static func respects(z: Object) -> bool:
 	if not (z is Zombie):
 		return false
 	var zz: Zombie = z as Zombie
-	for m: String in ["person", "hard_truth_pid"]:
-		if zz.has_meta(m):
+	for m: Variant in sec("respect").get("metas", ["person", "hard_truth_pid"]) as Array:
+		if zz.has_meta(str(m)):
 			return false
 	if zz.is_dormant() or zz.forced_target != null or zz.prey != null:
 		return false
@@ -360,6 +363,8 @@ static func target_for(p: Player) -> Zombie:
 		var why: StringName = open_reason(z, p)
 		if why == &"" or why == &"held":
 			continue
+		if z == ct:
+			why = &"chain"   # the chain's body is in reach by the chain's radius and cone, whatever else opened it
 		var to: Vector3 = z.global_position - p.global_position
 		if absf(to.y) > float(R.get("max_dy_m", 1.4)):
 			continue
@@ -580,7 +585,7 @@ static func needs_hold(row: Dictionary, p: Player, z: Zombie, spots: Dictionary)
 			if not (z.state == Zombie.State.HELD and z.holder() == p):
 				return false
 		elif s == "wonder_weapon":
-			if not (P.get("wonder_classes", ["wonder"]) as Array).has(cls):
+			if not ((P.get("wonder_classes", ["wonder"]) as Array).has(cls) or (w != null and w.data.has("finisher"))):
 				return false
 		elif s.begins_with("enemy:"):
 			if CloseQuarters.flag_id(z) != s.substr(6):
@@ -1002,6 +1007,11 @@ static func _kill(p: Player, st: State, z: Zombie) -> void:
 	if CloseQuarters.is_boss(z):
 		z.takedown_boss_at = now_s()
 		var dmg: float = z.max_hp * float(sec("boss").get("health_frac", 0.12))
+		if z is HomageBoss:
+			# exactly that chunk: the boss's own terms (its state window, Death's Door) are taken back out
+			var hb: HomageBoss = z as HomageBoss
+			var unit: float = HomageBoss.boss_damage(1.0, &"torso", &"takedown", hb.limb_mult(&"torso"), hb.damage_taken_mult(), GameState.has_flag(&"deaths_door"))
+			dmg /= maxf(EPS, unit)
 		z.take_damage(dmg, &"torso", &"takedown", p.player_id, &"takedown")
 		z.end_takedown(false)
 		return
