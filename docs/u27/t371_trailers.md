@@ -43,6 +43,21 @@ keys only; the jet is placed for each beat (the cut hides it).
 | rocket | the Wiederkehr rocket lifts and is shot down |
 | land | the auto-land key on a long final, hands off, touchdown |
 
+## The Totenvogel trailer (29.0 s): `python -I tools/u27_trailer.py totenvogel` (about 9 min)
+Map 0, two bots, the encounter started with `TotenvogelEncounter.start_now()` and phases jumped with `jump_to_phase`; the boss bar stays, the
+other HUD layers are hidden; the jet is bailed out before each witness-camera beat. Title line "THE TOTENVOGEL".
+| beat | what | caption |
+|---|---|---|
+| arrival | field camera, long lens: the ship out of the cloud, the title card and the bar (day) | none |
+| engine | phase 2 (two pods already dead), the jet from 900 m in the chase view, the lock, an Irrlicht into the third pod (it dies) | Engines first. |
+| flak | night, camera beside the airfield flak gun (a bot works it), the searchlights on the ship | The ground crew helps. |
+| spine | phase 3, the jet 150 m above a gas cell, chase view, lock and an Irrlicht (the cell dies) | Then the spine. |
+| fall | phase 4, camera 120 m abeam at night, the gondola finished | Bring it down. |
+Reads badly (honest): in the engine and spine beats the ship is small or off the frame (the jet is in the chase view over the airfield
+and the dark hull is hard to find against the sky); the missile and the burst are not clearly on screen. The fall beat shows the lit hull
+and debris but no clear fire, and a grey translucent rectangle stands in the right of the frame (a game-side shape I did not trace, probably
+a searchlight cone or plane); the kill banner and the reward are not in the cut. Each beat was re-shot once; no further round.
+
 ## What was re-shot
 - Takedowns: round 1 cut the beats with the body already on the floor for most of the beat; the target now stands in view with the
   key prompt for 0.75 s before the press and the aftermath is 1.4 s.
