@@ -24,6 +24,7 @@ var status: String = ""                 # the line the pilot reads (also in test
 var cone_state: Dictionary = {}         # JetAutoland.cone for the jet now
 var guide_state: Dictionary = {}        # JetAutoland.guide for the nearest end in the cone ({} when none)
 var landed_by_autoland: bool = false
+var _flag_set: bool = false             # inp["autoland"] was written true by this mod on the last tick
 var engages: int = 0                    # how many times it engaged this flight (tests)
 var handbacks: int = 0                  # how many times the pilot took it back
 
@@ -94,7 +95,14 @@ func jet_input(flight: Node, inp: Dictionary, delta: float) -> void:
 			engage(flight)
 	if engaged:
 		_fly(flight, inp, delta, s, strip, phase, agl)
-	inp["autoland"] = engaged
+	# (T-363's contract: true on every tick this flies the jet. Not written false: another flier's flag is not ours to clear,
+	# only our own from the last tick, which an input dictionary that outlives the tick would keep)
+	if engaged:
+		inp["autoland"] = true
+		_flag_set = true
+	elif _flag_set:
+		inp.erase("autoland")
+		_flag_set = false
 
 
 ## Engage now (the key, or a test). False, with the reason in `status`, when it will not.
