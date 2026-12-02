@@ -981,7 +981,10 @@ func _beat_fall() -> void:
 	await _secs(2.0)
 	await _wit(sh.global_position, 55.0)
 	for c: Node in get_tree().root.get_children():
-		_show_layers(c)   # (the game's own HUD back on: the kill banner and the reward show there)
+		_hide_layers_keep_boss(c)
+	var hud: Node = get_tree().get_first_node_in_group(&"hud")   # (the game's own HUD back on: the kill banner and the reward show there; not the pause screens)
+	if hud is CanvasLayer:
+		(hud as CanvasLayer).visible = true
 	_jet_hud(false)
 	_mark("fall", true)
 	var t: float = 0.0
