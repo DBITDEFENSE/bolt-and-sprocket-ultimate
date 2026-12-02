@@ -221,3 +221,13 @@ Results are in the final report.
   - the hand following a corpse off-screen;
   - the table throw landing at the player's feet;
   - world moves captured away from their walls.
+- Fixed after the smokes: the chain bark called the other game's `VOManager`; it now goes through `GLVO`, with a
+  test.
+- Numbers (headless):
+  - check_scripts: 1223 scripts, 0 failed.
+  - test_u27_takedown*: 42/42.
+  - test_u25_melee 6/6, body_shield 11/11, contract 13/13, gun* 12/12, gym 11/11, tuning_panel 24/24.
+  - test_u11_egg_guard 1/1.
+  - test_bot_brain 33/33, bot_ads 3/3, bot_planner 20/20.
+  - Smokes, all PASS with 0 script errors: smoke_takedown, smoke_coop_takedown, smoke_gym, smoke_bots, plus
+    smoke_bots_shop, smoke_bots_shop_m0 and smoke_bots_u10 (matched by the filter).
