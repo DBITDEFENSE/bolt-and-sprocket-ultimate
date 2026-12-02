@@ -50,7 +50,7 @@ static func all(tree: SceneTree) -> Array:
 static func all_with(tree: SceneTree, extra: Array) -> Array:
 	var out: Array = all(tree)
 	for v: Variant in extra:
-		if v is Node and is_instance_valid(v) and not out.has(v) and (v as Node).has_method(&"jet_target_info") \
+		if is_instance_valid(v) and v is Node and not out.has(v) and (v as Node).has_method(&"jet_target_info") \
 				and (not (v as Node).has_method(&"is_alive") or bool((v as Node).call(&"is_alive"))):
 			out.append(v)
 	return out

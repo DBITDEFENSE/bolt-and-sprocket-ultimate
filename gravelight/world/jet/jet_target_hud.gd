@@ -220,7 +220,7 @@ func _panel(f: JetFlight, br: Vector2) -> void:
 	var r: Dictionary = weapons.call(&"readout")
 	var px: int = int(mc.get("panel_px", 20))
 	var x: float = br.x - 300.0
-	var y: float = br.y - 240.0
+	var y: float = br.y - 330.0   # (over JetHud's airframe line and silhouette)
 	var in_hand: int = int(r["mode"])
 	var mcol: Color = (GOLD if in_hand == JetWeapons.Mode.MISSILE else DIM) if int(r["missiles"]) > 0 else Color(RED.r, RED.g, RED.b, 0.7)
 	var rcol: Color = (GOLD if in_hand == JetWeapons.Mode.ROCKET else DIM) if int(r["rockets"]) > 0 else Color(RED.r, RED.g, RED.b, 0.7)

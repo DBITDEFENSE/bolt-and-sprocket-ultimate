@@ -28,6 +28,7 @@ var impact_n: Vector3 = Vector3.UP
 var hot: bool = false
 var hot_count: int = 0
 var view_on: bool = false
+var for_state: Array = []                # [position, velocity] of the jet the point was worked out for (stale when it moved)
 # the stick
 var stick_open: bool = false
 var stick_bombs: int = 0
@@ -155,16 +156,23 @@ func step(dt: float) -> void:
 ## The point, the ring's colour and the cue for the jet as it is now.
 func refresh() -> void:
 	if flight == null or not is_instance_valid(flight) or flight.phase != JetFlight.Phase.AIR or flight.bombs <= 0:
+		for_state = []
 		impact = Vector3.INF
 		hot = false
 		hot_count = 0
 		return
 	var r: Array = predict_for(flight, bc, bombs_c)
+	for_state = [flight.s.pos, flight.s.velocity()]
 	impact = r[0]
 	impact_t = float(r[1])
 	impact_n = r[2]
 	hot_count = hostiles_in_blast(impact, blast_radius()) if impact.is_finite() else 0
 	hot = hot_count > 0
+
+
+## Is the point worked out for the jet as it is now (not before it moved, was placed, or its velocity changed)?
+func is_current() -> bool:
+	return for_state.size() == 2 and flight != null and is_instance_valid(flight) and for_state[0] == flight.s.pos and for_state[1] == flight.s.velocity()
 
 
 ## Hostiles inside a blast of `radius` at `at`: the dead (the flight's view of them) and the hostile jet_targets.
@@ -295,6 +303,7 @@ func toggle_view() -> void:
 		_cam.far = 6000.0
 		_cam.fov = float(bc.get("view_fov", 42.0))
 		_cam.cull_mask = flight.cam.cull_mask
+		_cam.add_to_group(&"flight_camera")   # (FlightView: the map drawn for the air under this camera too)
 		add_child(_cam)
 	view_on = true
 	_place_cam()

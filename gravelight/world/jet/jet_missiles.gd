@@ -31,7 +31,7 @@ shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 uniform float now = 0.0;
 uniform float grow = 3.0;
-uniform vec4 tint : source_color = vec4(0.86, 0.85, 0.82, 0.75);
+uniform vec4 tint : source_color = vec4(0.6, 0.59, 0.56, 0.85);
 varying float k;
 void vertex() {
 	float age = now - INSTANCE_CUSTOM.x;
@@ -402,7 +402,7 @@ func _puff(at: Vector3, kind: int) -> void:
 	if _puffs == null:
 		return
 	var mm: MultiMesh = _puffs.multimesh
-	var size: float = float(tc.get("missile_size_m", 1.1)) if kind == MISSILE else float(tc.get("rocket_size_m", 0.6))
+	var size: float = float(tc.get("missile_size_m", 2.0)) if kind == MISSILE else float(tc.get("rocket_size_m", 0.8))
 	var life: float = float(tc.get("missile_life_s", 2.6)) if kind == MISSILE else float(tc.get("rocket_life_s", 0.9))
 	mm.set_instance_transform(_puff_i, Transform3D(Basis.IDENTITY, at))
 	mm.set_instance_custom_data(_puff_i, Color(_clock, size, life, float(kind)))
@@ -422,7 +422,7 @@ func _build_draw() -> void:
 	var sh: Shader = Shader.new()
 	sh.code = PUFF_SHADER
 	_puff_mat.shader = sh
-	var col: Array = tc.get("color", [0.86, 0.85, 0.82, 0.75])
+	var col: Array = tc.get("color", [0.6, 0.59, 0.56, 0.85])
 	_puff_mat.set_shader_parameter(&"tint", Color(float(col[0]), float(col[1]), float(col[2]), float(col[3])))
 	_puff_mat.set_shader_parameter(&"grow", float(tc.get("grow", 3.0)))
 	q.material = _puff_mat
@@ -460,6 +460,17 @@ func _build_draw() -> void:
 	fmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	fmat.billboard_keep_scale = true
 	fmat.disable_fog = true
+	var grad: Gradient = Gradient.new()
+	grad.set_color(0, Color(1, 1, 1, 1))
+	grad.set_color(1, Color(1, 1, 1, 0))
+	var gt: GradientTexture2D = GradientTexture2D.new()
+	gt.gradient = grad
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	gt.width = 64
+	gt.height = 64
+	fmat.albedo_texture = gt   # (a soft round glow, not a square)
 	fq.material = fmat
 	_flames = _mm_inst(fq)
 

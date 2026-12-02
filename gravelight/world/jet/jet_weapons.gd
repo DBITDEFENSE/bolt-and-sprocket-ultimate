@@ -334,8 +334,8 @@ func on_bomb_burst(at: Vector3, target_hits: Vector2i) -> void:
 func bomb_point() -> Vector3:
 	if sight == null:
 		return Vector3.INF
-	if not sight.impact.is_finite():
-		sight.refresh()   # (asked before the first tick of a placed flight)
+	if not sight.is_current():
+		sight.refresh()   # (the jet moved since the tick's point: placed, or asked after its step)
 	return sight.impact
 
 
