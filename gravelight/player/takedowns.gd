@@ -1424,6 +1424,8 @@ static func on_net_refused(z: Zombie, pid: int) -> void:
 		_end(p, st, true)
 		Net.applying = false
 		st.recent.erase(st.move_id)
+		st.melee_swing_next = true   # T-362: the refused press falls through to the knife (it swings next tick)
+		st.cooldown_until = -1000.0   # (no cooldown for a move the host never let start)
 
 
 ## Any machine: another player's move on `z` ended (its look is given back).
@@ -1435,10 +1437,13 @@ static func on_net_end(z: Zombie, p: Player, killed: bool) -> void:
 
 
 ## The host, after a spawn event (a late joiner): a body in someone's takedown says so.
-static func resync(z: Zombie) -> void:
+## T-362: `peer` > 0 sends it to that peer only (NetMatch.resync_peer, a late joiner mid-match).
+static func resync(z: Zombie, peer: int = 0) -> void:
 	if z == null or z.state != Zombie.State.TAKEDOWN or z.taken_by == null or not is_instance_valid(z.taken_by):
 		return
-	if Net.replicating():
+	if peer > 0 and Net.is_host() and z.net_id >= 0:
+		Net._rpc_zev.rpc_id(peer, z.net_id, &"fx", [FX_BEGIN, z.taken_by.player_id, String(z.taken_move)])
+	elif Net.replicating():
 		Net.session.zombie_event(z, &"fx", [FX_BEGIN, z.taken_by.player_id, String(z.taken_move)])
 
 
