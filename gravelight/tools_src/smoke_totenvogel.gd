@@ -54,6 +54,20 @@ var _jink_side: float = 1.0
 var _end_why: PackedStringArray = []
 var _last_seen: String = ""
 var _firing: bool = false
+var _ms_before: float = 0.0
+
+
+## The mean physics process time over `seconds` (Performance's monitor, ms).
+func _avg_physics_ms(seconds: float) -> float:
+	var sum: float = 0.0
+	var n: int = 0
+	var t: float = 0.0
+	while t < seconds:
+		await get_tree().physics_frame
+		sum += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+		n += 1
+		t += _dt
+	return sum / float(maxi(1, n))
 
 
 func _ready() -> void:
@@ -191,6 +205,7 @@ func _arrival() -> void:
 	await _until(func() -> bool: return RoundManager.current_round == 13 and RoundManager.state == RoundManager.State.ROUND, 30.0)
 	RoundManager.to_spawn = 0
 	(_map as MapRoot).director.kill_all(true)
+	_ms_before = await _avg_physics_ms(2.0)
 	await _until(func() -> bool: return RoundManager.state != RoundManager.State.ROUND, 40.0)
 	_check(RoundManager.is_reserved(14), "the round before: round 14 is kept for it (no Foreman, no Bellringer)")
 	await _until(func() -> bool: return RoundManager.current_round == 14 and RoundManager.state == RoundManager.State.ROUND, 60.0)
@@ -217,6 +232,13 @@ func _arrival() -> void:
 	_check(hud != null and hud.sub_of("totenvogel").contains(s.phase_goal()), "the phase's goal is typed under the bar ('%s')" % (hud.sub_of("totenvogel") if hud != null else ""))
 	_check(GLConsole.run("totenvogel status").begins_with("Totenvogel: phase 1"), "the console verb answers: %s" % GLConsole.run("totenvogel status"))
 	s.phase_changed.connect(func(p: int) -> void: _phase_at[p] = _fight_t)
+	# the numbers for the note: the model's triangles per LOD, the physics frame with and without the ship
+	if s.model != null and s.model.has_method(&"lod_triangles"):
+		var tris: PackedInt32Array = s.model.call(&"lod_triangles")
+		print("[tv]   model LOD triangles (envelope): %s; capped (low/handheld/web): %s" % [str(tris), str(s.model.get(&"capped"))])
+		_check(tris.size() == 3 and tris[0] <= 30000 and tris[0] > tris[1] and tris[1] > tris[2] and tris[2] <= 2000, "three LODs, falling, the nearest under 30k triangles (%s)" % str(tris))
+	var ms_with: float = await _avg_physics_ms(2.0)
+	print("[tv]   physics frame (headless): %.2f ms before it came, %.2f ms with it up (attacks, model, stations, parts)" % [_ms_before, ms_with])
 
 
 # ---------------------------------------------------------------- 1b: the plumbing (quick)

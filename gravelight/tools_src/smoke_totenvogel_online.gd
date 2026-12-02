@@ -205,7 +205,8 @@ func _host_tick(_delta: float) -> void:
 				_fail("host: the client never finished its cannon pass")
 				_goto("fall")
 		"fall":
-			if _step_t > 0.5 and _step_t < 0.7:
+			if _step_t > 0.5 and not _flags.get("jumped", false):
+				_flags["jumped"] = true
 				_enc.jump_to_phase(4)
 				_check(_ship().phase == R.FALL, "host: phase 4, the fall")
 				_qa_send("fall", {})
@@ -332,7 +333,8 @@ func _client_tick(_delta: float) -> void:
 		"turret_hit":
 			var p0: TotenvogelPart = _ship().part_of(&"flak", 0)
 			_f.input_override = _pilot.cruise(JetTestPilot.flat(_f.s.fwd()), 300.0, 75.0)
-			if _step_t < 0.05:
+			if not _flags.get("self_hit", false):
+				_flags["self_hit"] = true
 				var hp0: float = p0.hp
 				JetTargets.hit(p0, 50.0, me.player_id, &"cannon")
 				_check(is_equal_approx(p0.hp, hp0), "the client's copy does not apply its own hit (hp %.0f -> %.0f)" % [hp0, p0.hp])

@@ -44,6 +44,7 @@ var hull: AnimatableBody3D = null
 var model: Node3D = null
 var attacks: Node = null              # TotenvogelAttacks
 var hits_by_kind: Dictionary = {}     # weapon kind -> damage dealt (host; the note's numbers)
+var side_quiet_until: Dictionary = {}  # hull side (-1 port, 1 starboard) -> ship time its turrets are without power to
 var log_lines: PackedStringArray = []  # what happened, in order (tests, smokes)
 var _snap_t: float = 0.0
 var _pos_prev: Vector3 = Vector3.INF
@@ -420,6 +421,10 @@ func _apply_kill(slot: int, by_player: int) -> void:
 	part.dead = true
 	part.hp = 0.0
 	dead[part.kind] = int(dead.get(part.kind, 0)) + 1
+	if part.kind == &"engine":
+		# the turrets on that side lose power for a while (the gap in its fire)
+		var side: int = 1 if part.position.x >= 0.0 else -1
+		side_quiet_until[side] = t + float((R.sec("attacks", _c).get("flak", {}) as Dictionary).get("engine_quiet_s", 15.0))
 	log_lines.append("t=%.1f %s destroyed%s" % [t, part.name, " (fail-safe)" if part.forced else ""])
 	if model != null and model.has_method(&"on_part_dead"):
 		model.call(&"on_part_dead", part)
@@ -428,6 +433,14 @@ func _apply_kill(slot: int, by_player: int) -> void:
 	if is_inside_tree() and DisplayServer.get_name() != "headless" and is_instance_valid(Effects):
 		Effects.explosion(part.global_position, 3.5, "air")
 	part_destroyed.emit(part, by_player)
+
+
+## Is the turret `part` without power (an engine on its side died lately)? Bow, stern and the centre line keep theirs.
+func turret_quiet(part: TotenvogelPart) -> bool:
+	if absf(part.position.x) < 1.0:
+		return false
+	var side: int = 1 if part.position.x > 0.0 else -1
+	return t < float(side_quiet_until.get(side, -1.0))
 
 
 ## Host: the boarders killed the Kapitan: `fraction` of the gondola's health off (no armour; never its kill: the

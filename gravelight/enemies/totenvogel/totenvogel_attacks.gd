@@ -140,7 +140,7 @@ func _host_flak(_delta: float) -> void:
 	var active: int = int(JetAssist.pick(null, a.get("active", 2), 2))
 	for p: Node in ship.get(&"parts"):
 		var part: TotenvogelPart = p as TotenvogelPart
-		if part == null or part.kind != &"flak" or part.dead:
+		if part == null or part.kind != &"flak" or part.dead or (ship.has_method(&"turret_quiet") and bool(ship.call(&"turret_quiet", part))):
 			continue
 		var st: Dictionary = turret.get(part.slot, {"cool": rng.randf_range(0.0, float(a.get("cooldown_s", 5.0))), "fire_at": -1.0, "pid": 0})
 		turret[part.slot] = st

@@ -294,3 +294,22 @@ func test_part_answers_remote_on_a_client_copy() -> void:
 	var c0: TotenvogelPart = host.part_of(&"gas_cell", 0)
 	assert_false(c0.is_alive(), "a gas cell is hidden in phase 1 (not a target)")
 	assert_false(JetTargets.all(get_tree()).has(c0), "and not in the target list")
+
+
+func test_a_dead_engine_silences_its_side_s_turrets_for_a_while() -> void:
+	var host: TotenvogelShip = TotenvogelShip.new()
+	host.setup(null, 1, false)
+	add_child_autofree(host)
+	var e: TotenvogelPart = host.part_of(&"engine", 0)
+	var side: float = signf(e.position.x)
+	var same: Array = host.parts.filter(func(p: TotenvogelPart) -> bool: return p.kind == &"flak" and absf(p.position.x) >= 1.0 and signf(p.position.x) == side)
+	var other: Array = host.parts.filter(func(p: TotenvogelPart) -> bool: return p.kind == &"flak" and absf(p.position.x) >= 1.0 and signf(p.position.x) != side)
+	assert_gt(same.size(), 0, "turrets on the engine's side")
+	host._kill(e, 1)
+	for p: TotenvogelPart in same:
+		assert_true(host.turret_quiet(p), "%s is without power after the engine on its side died" % p.name)
+	for p: TotenvogelPart in other:
+		assert_false(host.turret_quiet(p), "%s keeps its power" % p.name)
+	host.t += float((R.sec("attacks").get("flak", {}) as Dictionary).get("engine_quiet_s", 15.0)) + 0.1
+	for p: TotenvogelPart in same:
+		assert_false(host.turret_quiet(p), "and has it back after engine_quiet_s")
