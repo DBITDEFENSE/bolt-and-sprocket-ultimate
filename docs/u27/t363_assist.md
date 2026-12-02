@@ -93,6 +93,12 @@ The seeded random stick on Easy (`test_u27_assist_random`, 5 seeds x 5 simulated
 4.5..4.8 G, 11.8..12.0 degrees of AoA (critical 15), furthest 1046..1182 m (limit: `turn_m` + the hard turn's radius
 at 120 m/s = 1235 m), lowest 18 m off the approach.
 
+## Captures
+Rendered off-screen on Map 0 (`jet_feel_shots --level=easy --views=chase,cockpit --sits=cruise,turn,fire --no-night`),
+copied to the main checkout's `morning/screenshots/u27/after/t363_assist/`. In the turn the white winged ring (the aim)
+and the open gold cross (the guns) stand apart and read as two things; in level flight they sit on each other (a cross
+in a ring). The chase view keeps the horizon level while the jet banks (Easy). T-365's amber bomb point sits below.
+
 ## Tests and smokes
 Headless, after merging u27-lead 120abfdd: `check_scripts` 1233 scripts, 0 failed. GUT: test_u27_assist 24/24,
 test_u27_assist_random 1/1, test_u23_flight_model 20/20, test_u23_instructor 7/7, test_t295_flight 20/20,
@@ -130,7 +136,7 @@ Smokes: smoke_jet_flight (all parts: Assisted circuit, Direct circuit, weapons o
 - **Easy** (the default): point where you want to go and it flies there; let go and it levels its wings and holds its
   height. It cannot stall, spin or hit the ground (a 40 m floor), it turns home gently near the edge of the map, it
   starts its engines in about a second and takes off when you hold throttle up (or by itself after two seconds), the
-  throttle keys set a speed between about 215 and 380 km/h, the gear and flaps work themselves, lined up with the
+  throttle keys set a speed (the HUD's SET, about 430 to 760 km/h on its dial), the gear and flaps work themselves, lined up with the
   runway it lowers them and slows for the landing, nothing breaks from hard flying, and the fuel lasts 1.6 times as
   long. The aim help nudges your aim toward a target near the reticle. A calmer camera.
 - **Assisted**: UPDATE 23's mouse-aim instructor: point and it flies there, but the throttle, the gear, the flaps and
