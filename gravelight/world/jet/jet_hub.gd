@@ -244,7 +244,7 @@ func send_target_hit(n: Node, amount: float, by_player: int, kind: StringName) -
 ## Client -> host: player `pid` hit the target at `path` (under the map) for `amount` with `kind`. Applied only while
 ## they fly here, never above the largest single hit a jet weapon deals (jet_weapons.json net.max_hit).
 func net_by_target_hit(pid: int, path: String, amount: float, kind: String) -> void:
-	if not is_flying(pid):
+	if not may_hit_targets(pid):
 		return
 	var n: Node = get_parent().get_node_or_null(NodePath(path))
 	if n == null or not n.is_in_group(JetTargets.GROUP) or not JetTargets.alive(n):
@@ -256,6 +256,12 @@ func net_by_target_hit(pid: int, path: String, amount: float, kind: String) -> v
 		return
 	if JetTargets.apply_hit(n, amt, pid, StringName(kind)):
 		Net.mirror(self, &"net_target_killed", [path])
+
+
+## May player `pid` (a client) hit jet_targets through the host? Today: while they fly. (T-369: a player on the
+## airfield's flak gun or a searchlight widens this here, one condition more.)
+func may_hit_targets(pid: int) -> bool:
+	return is_flying(pid)
 
 
 ## Host -> every client: a hit on the target at `path`; the machine whose copy is not a mirror applies it.
@@ -273,8 +279,83 @@ func net_target_killed(path: String) -> void:
 		n.call(&"jet_target_killed")
 
 
+## UPDATE 27 (T-365): every peer sees a pilot's missiles and rockets. The shooter's machine flies them for real
+## (JetMissiles: its bursts hurt, its blasts are mirrored by Explosion.detonate); every other machine flies a ghost of
+## each (this map's ghost pool: the same launch, the same guidance on its own copy of the target, never hurting) until
+## the shooter says it burst. A client's launch goes to the host (net_by_launch), which flies its ghost and passes it
+## on (net_launch); a burst the same way (net_by_burst / net_burst).
+var _ghosts: JetMissiles = null
+
+
+func ghosts() -> JetMissiles:
+	if _ghosts == null or not is_instance_valid(_ghosts):
+		_ghosts = JetMissiles.new()
+		_ghosts.name = "JetGhostMissiles"
+		_ghosts.ghost = true
+		get_parent().add_child(_ghosts)
+	return _ghosts
+
+
+func _target_path(target: Node) -> String:
+	if target == null or not is_instance_valid(target) or not target.is_inside_tree():
+		return ""
+	return String(get_parent().get_path_to(target))
+
+
+## The shooter's machine: projectile `id` (JetMissiles.MISSILE / ROCKET) left `from` at `v0`, guided to `target`.
+func send_launch(id: int, kind: int, from: Vector3, v0: Vector3, target: Node, turn: float) -> void:
+	var path: String = _target_path(target)
+	if Net.is_client():
+		if Net.session != null:
+			Net.session.request_call(self, &"net_by_launch", [id, kind, from, v0, path, turn])
+	elif Net.is_host():
+		Net.mirror(self, &"net_launch", [Net.local_player_id(), id, kind, from, v0, path, turn])
+
+
+func net_by_launch(pid: int, id: int, kind: int, from: Vector3, v0: Vector3, path: String, turn: float) -> void:
+	if not is_flying(pid):
+		return
+	_ghost_launch(pid, id, kind, from, v0, path, turn)
+	Net.mirror(self, &"net_launch", [pid, id, kind, from, v0, path, turn])
+
+
+func net_launch(pid: int, id: int, kind: int, from: Vector3, v0: Vector3, path: String, turn: float) -> void:
+	if pid == Net.local_player_id():
+		return   # (its own: flown for real here)
+	_ghost_launch(pid, id, kind, from, v0, path, turn)
+
+
+func _ghost_launch(pid: int, id: int, kind: int, from: Vector3, v0: Vector3, path: String, turn: float) -> void:
+	var g: JetMissiles = ghosts()
+	if kind == JetMissiles.MISSILE:
+		var t: Node = get_parent().get_node_or_null(NodePath(path)) if path != "" else null
+		g.launch_missile(from, v0, t, turn, pid, id)
+	else:
+		g.launch_rocket(from, v0, pid, id)
+
+
+## The shooter's machine: missile `id` burst at `at`.
+func send_burst(id: int, at: Vector3) -> void:
+	if Net.is_client():
+		if Net.session != null:
+			Net.session.request_call(self, &"net_by_burst", [id, at])
+	elif Net.is_host():
+		Net.mirror(self, &"net_burst", [Net.local_player_id(), id, at])
+
+
+func net_by_burst(pid: int, id: int, at: Vector3) -> void:
+	if _ghosts != null and is_instance_valid(_ghosts):
+		_ghosts.end_id(pid, id)
+	Net.mirror(self, &"net_burst", [pid, id, at])
+
+
+func net_burst(pid: int, id: int, _at: Vector3) -> void:
+	if pid != Net.local_player_id() and _ghosts != null and is_instance_valid(_ghosts):
+		_ghosts.end_id(pid, id)
+
+
 func net_callable() -> Array:
-	return ["net_by_start", "net_by_end", "net_by_wave", "net_by_demon_kill", "net_by_target_hit"]
+	return ["net_by_start", "net_by_end", "net_by_wave", "net_by_demon_kill", "net_by_target_hit", "net_by_launch", "net_by_burst"]
 
 
 static func player_by_id(tree: SceneTree, pid: int) -> Player:

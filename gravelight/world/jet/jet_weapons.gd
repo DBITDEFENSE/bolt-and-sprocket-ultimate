@@ -314,7 +314,11 @@ func on_bomb_burst(at: Vector3, target_hits: Vector2i) -> void:
 
 ## Where a bomb dropped now lands (JetFlight.bomb_point: the sight's prediction this tick).
 func bomb_point() -> Vector3:
-	return sight.impact if sight != null else Vector3.INF
+	if sight == null:
+		return Vector3.INF
+	if not sight.impact.is_finite():
+		sight.refresh()   # (asked before the first tick of a placed flight)
+	return sight.impact
 
 
 # ================================================================== the tones (the local pilot)

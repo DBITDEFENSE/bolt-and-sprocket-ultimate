@@ -149,7 +149,12 @@ func step(dt: float) -> void:
 	if result_left > 0.0:
 		result_left = maxf(0.0, result_left - dt)
 	_close_stick_if_done()
-	if flight == null or flight.phase != JetFlight.Phase.AIR or flight.bombs <= 0:
+	refresh()
+
+
+## The point, the ring's colour and the cue for the jet as it is now.
+func refresh() -> void:
+	if flight == null or not is_instance_valid(flight) or flight.phase != JetFlight.Phase.AIR or flight.bombs <= 0:
 		impact = Vector3.INF
 		hot = false
 		hot_count = 0
