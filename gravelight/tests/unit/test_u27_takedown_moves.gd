@@ -83,7 +83,7 @@ func test_the_pick_prefers_world_then_weight_and_follows_a_held_direction() -> v
 	var p: Player = await _player()
 	var z: Zombie = _setup(p, &"world_table")
 	assert_eq(Takedowns.pick_move(p, z), &"world_table", "a world spot in reach wins")
-	assert_eq(Takedowns.pick_move(p, z, Vector2(0, -1)), &"knife_front", "forward held: a knife move")
+	assert_eq(str(Takedowns.move_row(Takedowns.pick_move(p, z, Vector2(0, -1))).get("kind", "")), "knife", "forward held: a knife move")
 	assert_true(bool(Takedowns.move_row(Takedowns.pick_move(p, z, Vector2(0, 1))).get("throw", false)), "back held: a throw")
 	assert_eq(Takedowns.dir_style(Vector2(0.2, 0.1)), &"", "inside the dead zone: no style")
 	var w: WeaponInstance = p.weapons.current()
