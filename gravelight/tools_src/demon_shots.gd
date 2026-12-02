@@ -1,8 +1,16 @@
 extends Node
-## UPDATE 27 (T-368): the demons captured on real Map 0 in the chase view: one Nachtmahr at 200, 500 and 800 m ahead of
-## the jet by day (noon) and by night, flying on so its trail is laid, and the BEHIND YOU warning with one on the tail.
-## Boarded the way a player does, placed for each shot (jet_weapons_shots' pattern).
-##   godot --audio-driver Dummy --position -4000,-4000 --resolution 1280x720 --path . res://gravelight/tools_src/demon_shots.tscn -- --out=<dir>
+## UPDATE 27 (T-368, T-368b): the demons captured on real Map 0, boarded the way a player does (jet_weapons_shots'
+## pattern), on Easy. T-368b: the demon's own brain flies it (the pass loop), the jet flies straight and level from the
+## map's far side so the bounds never turn it:
+##   form_{day,night}_300m   a demon in FORM in the windscreen (cockpit view), its slot set to 300 m out
+##   form_day_300m_nohud     the same without the HUD (the demon itself, not the mark)
+##   tell, run_in            the tell, then the run coming in (cockpit)
+##   break                   the break, past the jet (chase view)
+##   form_{day,night}_800m   a demon in FORM 800 m out (cockpit)
+##   behind_you, wave_clear  one on the tail and the warning; the WAVE CLEAR note (chase view)
+##   --clip                  only a 10 s run of frames (clip/f_0000.jpg ..) of one whole pass from the cockpit; run it
+##                           with --fixed-fps 30 so every frame is 1/30 s of game time; ffmpeg makes the clip
+##   godot --audio-driver Dummy --position -4000,-4000 --resolution 1280x720 --path . res://gravelight/tools_src/demon_shots.tscn -- --out=<dir> [--clip]
 
 const MAP: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
 
@@ -13,12 +21,17 @@ var _af: Ho229Airframe
 var _hub: JetHub
 var _f: JetFlight
 var _size: Vector2i = Vector2i(1280, 720)
+var _clip: bool = false
+const START: Vector3 = Vector3(12, 280, 760)    # (the far side of the bounds disc: 1.5 km of straight flight north)
+const FWD: Vector3 = Vector3(0, 0, -1)
 
 
 func _ready() -> void:
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			_out = a.substr(6)
+		elif a == "--clip":
+			_clip = true
 	if not _out.is_absolute_path():
 		_out = ProjectSettings.globalize_path(_out)
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -120,16 +133,153 @@ func _run() -> void:
 	if _f.cam != null and _f.cam.cockpit:
 		_f.cam.toggle()
 	var dc: DayCycle = DayCycle.of(_map)
+	if _clip:
+		if dc != null:
+			dc.hold_hour(12.0)
+		await get_tree().create_timer(2.0).timeout
+		await _clip_pass()
+		print("[demon_shots] done")
+		get_tree().quit()
+		return
 	for hour: float in [12.0, 0.0]:
 		if dc != null:
 			dc.hold_hour(hour)
 		await get_tree().create_timer(2.5).timeout
 		var tag: String = "day" if hour == 12.0 else "night"
-		for dist: float in [200.0, 500.0, 800.0]:
-			await _one(tag, dist)
+		await _form(tag, 300.0, hour == 12.0)
+		await _form(tag, 800.0, false)
+	if dc != null:
+		dc.hold_hour(12.0)
+	await get_tree().create_timer(1.5).timeout
+	await _pass_shots()
 	await _behind()
 	print("[demon_shots] done")
 	get_tree().quit()
+
+
+func _view(cockpit: bool) -> void:
+	if _f.cam != null and _f.cam.cockpit != cockpit:
+		_f.cam.toggle()
+
+
+func _hud(on: bool) -> void:
+	if _f.hud != null:
+		_f.hud.visible = on
+		for c: Node in _f.hud.get_children():
+			if c is CanvasItem:
+				(c as CanvasItem).visible = on
+
+
+## Flies the jet straight and level for `secs`, the demons' brains running.
+func _fly(secs: float) -> void:
+	for i: int in int(secs * 60.0):
+		_f.input_override = {"throttle_set": 0.6, "aim": FWD}
+		await _frames(1)
+
+
+## A demon in its slot `dist` m out (its cfg's form_m set to that), held there (no run).
+func _former(dist: float) -> Nachtmahr:
+	var d: Nachtmahr = _f.spawn_demon(_f.s.pos + FWD * dist + Vector3(70, 20, 0))
+	var c: Dictionary = d.cfg.duplicate(true)
+	c["form_m"] = dist
+	c["form_hold_s"] = 999.0
+	c["form_max_s"] = 999.0
+	c["form_center_keep"] = 1.0       # (the capture keeps the demon off the nose line: dead ahead it hides behind the gunsight)
+	c["form_center_after_s"] = 999.0
+	d.cfg = c
+	d.slot_side = 1.0
+	d.slot_out = dist * 0.2
+	d.slot_up = dist * 0.06
+	d.vel = _f.s.velocity()
+	return d
+
+
+func _form(tag: String, dist: float, nohud: bool) -> void:
+	await _clear()
+	_place(START, FWD, 85.0)
+	_view(true)
+	await _frames(3)
+	var d: Nachtmahr = _former(dist)
+	await _fly(3.0)
+	print("[demon_shots] %s %dm: the demon %.0f m out, state %d" % [tag, int(dist), d.global_position.distance_to(_f.s.pos), d.state])
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam != null and d._glow != null:
+		var gs: float = d._glow.global_transform.basis.get_scale().x
+		var c0: Vector2 = cam.unproject_position(d._glow.global_position)
+		var c1: Vector2 = cam.unproject_position(d._glow.global_position + cam.global_basis.x * gs * 0.5)
+		print("[demon_shots] glow: %.1f m, %.1f px across at %s, visible %s, cam fov %.0f, cam %.0f m from it, behind %s" % [gs, 2.0 * c0.distance_to(c1), str(c0), str(d._glow.is_visible_in_tree()), cam.fov, cam.global_position.distance_to(d.global_position), str(cam.is_position_behind(d.global_position))])
+	await _shoot("form_%s_%dm" % [tag, int(dist)])
+	if nohud:
+		_hud(false)
+		await _frames(2)
+		await _shoot("form_%s_%dm_nohud" % [tag, int(dist)])
+		_hud(true)
+
+
+## The tell and the run (cockpit), the break (chase).
+func _pass_shots() -> void:
+	await _clear()
+	_place(START, FWD, 85.0)
+	_view(true)
+	await _frames(3)
+	var d: Nachtmahr = _former(320.0)
+	await _fly(2.5)
+	var c: Dictionary = d.cfg.duplicate(true)
+	c["form_hold_s"] = 0.5
+	d.cfg = c
+	var shot: Dictionary = {}
+	for i: int in 900:
+		_f.input_override = {"throttle_set": 0.6, "aim": FWD}
+		await _frames(1)
+		if not is_instance_valid(d):
+			break
+		var dist: float = d.global_position.distance_to(_f.s.pos)
+		_aside(d)
+		if d.state == Nachtmahr.St.TELL and d._t > 0.3 and not shot.has("tell"):
+			shot["tell"] = true
+			await _shoot("tell")
+		elif d.state == Nachtmahr.St.RUN and dist < 140.0 and not shot.has("run"):
+			shot["run"] = true
+			print("[demon_shots] run: %.0f m, closing" % dist)
+			await _shoot("run_in")
+			_view(false)
+		elif d.state == Nachtmahr.St.BREAK and d._t > 0.5 and not shot.has("break"):
+			shot["break"] = true
+			await _shoot("break")
+			break
+	_view(true)
+
+
+## 10 s of frames of one whole pass from the cockpit (FORM, TELL, RUN, BREAK), for the clip.
+func _clip_pass() -> void:
+	await _clear()
+	_place(START, FWD, 85.0)
+	_view(true)
+	await _frames(3)
+	var d: Nachtmahr = _former(350.0)
+	await _fly(1.5)
+	var c: Dictionary = d.cfg.duplicate(true)
+	c["form_hold_s"] = 2.0
+	d.cfg = c
+	var dir: String = _out.path_join("clip")
+	DirAccess.make_dir_recursive_absolute(dir)
+	for i: int in 300:
+		_f.input_override = {"throttle_set": 0.6, "aim": FWD}
+		if is_instance_valid(d):
+			_aside(d)
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var img: Image = get_viewport().get_texture().get_image()
+		if img.get_width() > 1280:
+			img.resize(1280, int(1280.0 * float(img.get_height()) / float(img.get_width())), Image.INTERPOLATE_LANCZOS)
+		img.save_jpg(dir.path_join("f_%04d.jpg" % i), 0.85)
+	print("[demon_shots] clip: 300 frames in %s" % dir)
+
+
+## The capture's run is aimed beside the canopy (dead on the nose the demon hides behind the gunsight's head).
+func _aside(d: Nachtmahr) -> void:
+	if d.state == Nachtmahr.St.RUN and d._run_off.length() < 20.0:
+		d._run_off = Vector3(22.0, 9.0, 0.0)
 
 
 func _clear() -> void:
@@ -139,47 +289,18 @@ func _clear() -> void:
 	await _frames(2)
 
 
-## One demon `dist` m ahead (a little right and up), flying on along the jet's heading so its trail is laid.
-func _one(tag: String, dist: float) -> void:
-	await _clear()
-	var fwd: Vector3 = Vector3(0, 0, -1)
-	_place(Vector3(0, 260, 200), fwd, 85.0)
-	_f.input_override = {"throttle_set": 0.6, "aim": fwd}
-	await _frames(3)
-	var d: Nachtmahr = _f.spawn_demon(_f.s.pos + fwd * dist + Vector3(dist * 0.09, dist * 0.07, 0))
-	d.manual = true
-	d.vel = _f.s.velocity()   # (flies on with the jet: the distance holds)
-	for i: int in 90:
-		_f.input_override = {"throttle_set": 0.6, "aim": fwd}
-		d.global_position += d.vel / 60.0
-		await _frames(1)
-	var cam: Camera3D = get_viewport().get_camera_3d()
-	await _shoot("%s_%dm" % [tag, int(dist)])
-	if dist == 500.0 and tag == "day":
-		var c: Camera3D = Camera3D.new()
-		c.far = 6000.0
-		c.add_to_group(&"flight_camera")
-		_map.add_child(c)
-		c.global_position = d.global_position + Vector3(10, 4, 40)
-		c.look_at(d.global_position, Vector3.UP)
-		c.make_current()
-		await _frames(3)
-		await _shoot("demon_close")
-		_f.cam.make_current()
-		c.queue_free()
-
-
 func _behind() -> void:
 	await _clear()
 	var dc: DayCycle = DayCycle.of(_map)
 	if dc != null:
 		dc.hold_hour(12.0)
-	var fwd: Vector3 = Vector3(0, 0, -1)
-	_place(Vector3(0, 260, 200), fwd, 85.0)
+	var fwd: Vector3 = FWD
+	_place(START, fwd, 85.0)
+	_view(false)
 	await _frames(3)
 	var d: Nachtmahr = _f.spawn_demon(_f.s.pos - fwd * 60.0 + Vector3(12, 6, 0))
 	d.manual = true
-	d.vel = Vector3(0, 0, -85)
+	d.vel = _f.s.velocity()
 	var w: DemonWarning = _f.demon_warning()
 	for i: int in 40:
 		_f.input_override = {"throttle_set": 0.6, "aim": fwd}
