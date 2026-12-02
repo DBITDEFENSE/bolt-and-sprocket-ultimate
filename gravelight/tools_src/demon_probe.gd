@@ -55,6 +55,24 @@ func _frames(n: int) -> void:
 
 
 func _run() -> void:
+	if not await _load_map():
+		print("[probe] RESULT FAIL (no map, airframe or seat)")
+		get_tree().quit(1)
+		return
+	Engine.max_physics_steps_per_frame = 64
+	for lv: String in levels:
+		for pl: String in pilots:
+			for sd: int in seeds:
+				await _one(lv, pl, sd + 1)
+	_report()
+	get_tree().quit(0)
+
+
+## A fresh Map 0 with the pilot in the Ho 229 (also after a flight that ended: the jet is gone with it).
+func _load_map() -> bool:
+	if _map != null and is_instance_valid(_map):
+		_map.queue_free()
+		await _frames(3)
 	Campaign.reset()
 	_map = (load(MAP) as PackedScene).instantiate() as Node3D
 	get_tree().root.add_child(_map)
@@ -66,23 +84,11 @@ func _run() -> void:
 		GameState.open_zone(zn)
 	_af = _map.get_node_or_null("Gameplay/Ho229") as Ho229Airframe
 	if _af == null:
-		print("[probe] RESULT FAIL (no airframe)")
-		get_tree().quit(1)
-		return
+		return false
 	for pid: StringName in Ho229Airframe.PARTS:
 		_af.install(pid, true)
 	await _frames(5)
-	Engine.max_physics_steps_per_frame = 64
-	if not await _board():
-		print("[probe] RESULT FAIL (could not board)")
-		get_tree().quit(1)
-		return
-	for lv: String in levels:
-		for pl: String in pilots:
-			for sd: int in seeds:
-				await _one(lv, pl, sd + 1)
-	_report()
-	get_tree().quit(0)
+	return await _board()
 
 
 func _board() -> bool:
@@ -117,9 +123,8 @@ func _place_jet(pos: Vector3, fwd: Vector3, speed: float, throttle: float) -> vo
 func _one(level: String, pilot_kind: String, seed_n: int) -> void:
 	seed(seed_n * 7919 + 13)
 	if not is_instance_valid(_f) or _f.phase == JetFlight.Phase.DONE:
-		_af = _map.get_node_or_null("Gameplay/Ho229") as Ho229Airframe
-		if _af == null or not await _board():
-			print("[probe] could not re-board")
+		if not await _load_map():
+			print("[probe] could not reload the map")
 			return
 	GLSettings.values["jet_assist_level"] = level
 	_f._clear_demons()
