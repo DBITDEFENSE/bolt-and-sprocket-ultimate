@@ -4,7 +4,7 @@ extends Node
 ## key jet_assist_cycle (K) switches the level of the flight in the air with a HUD note; the camera's calm and the
 ## look-at-target key (jet_look_target, H held: the view turns to T-365's selected target, else the nearest hostile;
 ## the aim does not move); on Easy and Assisted the HUD's two reticles (JetAssistHud: the aim marker, a winged ring =
-## where the jet is going; the gun marker, a cross with a dot = where the rounds meet). On Easy (flight.easy):
+## where the jet is going; the gun marker, an open gold cross = where the rounds meet). On Easy (flight.easy):
 ##   the take-off  the engines start by themselves (Easy's Cfg: idle in 1.2 s, full 1.3 s later; the starter's sound
 ##                 as they catch); throttle up held, or the engines idling takeoff_wait_s with no throttle key, opens
 ##                 the throttle: it runs, rotates (JetAssist.easy_aim asks the nose up) and climbs away; throttle

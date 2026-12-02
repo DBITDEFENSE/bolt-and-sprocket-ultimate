@@ -22,7 +22,7 @@
 > UPDATE 23's instructor plus the aim pull; **Direct** is UPDATE 23's direct mode. **Aim help:** a soft pull of the
 > aim toward a hostile's lead point (0.35 Easy, 0.2 Assisted, 0 Direct, x4 a second, at most 6 deg/s, only within 4
 > degrees), read from `JetTargets.all` only; a settings row turns it off. Easy and Assisted draw two distinct markers
-> (the aim: a winged ring; the gun: a gold cross with a dot). The camera on Easy keeps a third of the shake and the G
+> (the aim: a winged white ring; the gun: an open gold cross whose gap holds T-365's lead ring). The camera on Easy keeps a third of the shake and the G
 > squeeze and a level horizon in the chase view; H held turns the view (not the aim) to T-365's selected target or the
 > nearest hostile. The whole pad layout is in `input_defaults.json` (Milestone 1).
 

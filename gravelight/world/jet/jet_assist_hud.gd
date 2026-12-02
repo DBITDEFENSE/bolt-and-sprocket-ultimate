@@ -4,7 +4,7 @@ extends CanvasLayer
 ## JetHud), drawn in JetHud's colours and sizes (JetHud.sz). On Easy and Assisted it draws the two reticles in place
 ## of JetHud's (JetHud.reticles_external):
 ##   the aim marker   where the jet is going (the pilot's aim): a ring with two short wings and a fin, paper white
-##   the gun marker   where the rounds meet (JetFlight.gun_point_drawn): a gold cross with a gap and a dot, no ring
+##   the gun marker   where the rounds meet (JetFlight.gun_point_drawn): a gold open cross (the gap holds T-365's lead ring), no ring, no dot
 ## On Direct JetHud draws its own, as in UPDATE 23. Also: a short note under the warning line (the level, the turn
 ## home) and, on Easy, the speed band's set speed and the approach state over the speed readout.
 
@@ -100,7 +100,7 @@ static func aim_marker(ci: CanvasItem, c: Vector2, hc: Dictionary) -> void:
 		ci.draw_line(c + Vector2(0, -r), c + Vector2(0, -r - w * 0.6), col, lw)
 
 
-## The gun marker at `c`: a cross with a gap round a dot (where the rounds meet).
+## The gun marker at `c`: an open cross, its gap round the point where the rounds meet.
 static func gun_marker(ci: CanvasItem, c: Vector2, hc: Dictionary) -> void:
 	var gap: float = float(hc.get("gun_gap", 7.0))
 	var ln: float = float(hc.get("gun_len", 12.0))
@@ -109,4 +109,5 @@ static func gun_marker(ci: CanvasItem, c: Vector2, hc: Dictionary) -> void:
 		var lw: float = 4.5 if pass_i == 0 else 2.5
 		for d: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
 			ci.draw_line(c + d * gap, c + d * (gap + ln), col, lw)
-		ci.draw_circle(c, 3.0 if pass_i == 0 else 2.0, col)
+	# (no dot in the middle: T-365's lead marker is a small gold ring with a dot, and it fits inside the cross's gap:
+	# the cross over the ring is the shot)
