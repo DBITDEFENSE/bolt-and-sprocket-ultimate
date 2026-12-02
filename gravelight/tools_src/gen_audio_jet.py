@@ -32,6 +32,8 @@ UPDATE 27 (T-365), the missiles and the lock (`GEN_JET_ONLY=weapons` makes only 
   jet_missile_launch    the Irrlicht leaving its rail: an ignition crack and a rushing hiss that falls away
   jet_rocket_salvo  the Hagel ripple: six short motor hisses in quick succession
   jet_missile_burst_1..2    a warhead's burst in the air: a hard crack, a short boom and a scatter of fragments
+UPDATE 27 (T-368b), the demons (`GEN_JET_ONLY=warn` makes only this and merges only its key):
+  jet_demon_warn    BEHIND YOU: a short urgent double chirp, high to low, with a rough edge (one beep of the warning)
 
 Run from the repo root:   python gravelight/tools_src/gen_audio_jet.py
 then reimport:             godot --headless --editor --quit-after 300 --path .
@@ -299,6 +301,26 @@ def gen_weapons():
         emit_ogg("jet_missile_burst", "jet/jet_missile_burst_%d" % (i + 1), x, peak_db=-1.0, bus="SFX", volume_db=2.0, pitch=[0.92, 1.06], max_voices=4, attenuation="loud")
 
 
+def gen_warn():
+    # BEHIND YOU: two 0.09 s chirps 0.13 s apart, each sliding 1900 -> 1250 Hz, a square-ish tone with a touch of
+    # rasp (a narrow noise band) so it reads over the engines and is not the lock's clean beep
+    r = r_("demon_warn")
+    sec = 0.42
+    n = N(sec)
+    x = np.zeros(n)
+    for k in range(2):
+        m = N(0.09)
+        tt = tax(m)
+        f = 1900.0 - 650.0 * (tt / 0.09)
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        tone = np.tanh(2.5 * np.sin(ph)) * 0.6 + np.sin(2.0 * ph) * 0.15
+        rasp = bp(white(r, 0.09), 1400, 2600) * 0.18
+        env = attack(m, 0.004) * expenv(m, 0.07)
+        place(x, (tone + rasp) * env, 0.13 * k, 1.0 if k == 0 else 0.85)
+    x = reverb(x, r, decay=0.25, wet=0.08, damp=5000)
+    emit_ogg("jet_demon_warn", "jet/jet_demon_warn", x, peak_db=-6.0, bus="SFX", volume_db=-2.0, max_voices=2)
+
+
 # ─────────────────────────────────────────────────────────────── the manifest: one block at the end of "sounds"
 
 def write_manifest():
@@ -342,6 +364,11 @@ def write_paperwork():
 
 
 def main():
+    if os.environ.get("GEN_JET_ONLY", "") == "warn":
+        gen_warn()
+        write_manifest()
+        print(f"gen_audio_jet: the demon warning only, {len(A.KEYS)} keys merged into data/gravelight/audio.json")
+        return
     if os.environ.get("GEN_JET_ONLY", "") == "weapons":
         gen_weapons()
         write_manifest()
@@ -355,6 +382,7 @@ def main():
     gen_airframe()
     gen_cannon()
     gen_weapons()
+    gen_warn()
     write_manifest()
     write_paperwork()
     total = sum(s for _, s in B.STATS)
