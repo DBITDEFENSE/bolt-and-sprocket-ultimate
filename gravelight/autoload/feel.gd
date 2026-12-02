@@ -23,7 +23,7 @@ signal changed(path: String)   ## "" = many values at once (a preset, a reset)
 
 const DIR: String = "res://data/gravelight/feel/"
 const USER_DIR: String = "user://feel_presets/"
-const TABLES: PackedStringArray = ["movement", "player", "weapons", "gunfeel", "melee", "vfx"]
+const TABLES: PackedStringArray = ["movement", "player", "weapons", "gunfeel", "melee", "vfx", "takedowns", "takedown_fx"]   # T-362: the takedowns page
 
 var _index: Dictionary = {}
 var _schema: Dictionary = {}     # path -> {section, label, min, max, step, ...}

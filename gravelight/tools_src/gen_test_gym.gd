@@ -508,6 +508,7 @@ func _dummies() -> void:
 		m.rotation.y = deg_to_rad(float(row.get("yaw_deg", 0.0)))
 		holder.add_child(m)
 		_label(m, str(row["id"]).to_upper() + "\n(" + str(row["mode"]) + ")", Vector3(0, 0.012, 0.0), 0.005, Color(0.9, 0.9, 1.0), true)
+	_takedown_dummies()
 	var rb: Dictionary = cfg["reset_board"]
 	var rp: Array = rb["pos"]
 	var board: Node3D = Node3D.new()
@@ -519,6 +520,30 @@ func _dummies() -> void:
 
 
 ## Station signs hung high so a clip's wide shot says where it is.
+## T-362 (UPDATE 27 section 2): the takedown dummies (a second GymDummies holder) and the props they need (the table).
+func _takedown_dummies() -> void:
+	var holder: Node3D = Node3D.new()
+	holder.name = "TakedownDummies"
+	holder.set_script(load("res://gravelight/maps/test_gym/gym_dummies.gd"))
+	gameplay.add_child(holder)
+	for d: Variant in cfg.get("takedown_dummies", []):
+		var row: Dictionary = d
+		var m: Marker3D = Marker3D.new()
+		m.name = str(row["id"])
+		m.set_meta("mode", str(row["mode"]))
+		var p: Array = row["pos"]
+		m.position = Vector3(float(p[0]), float(p[1]), float(p[2]))
+		m.rotation.y = deg_to_rad(float(row.get("yaw_deg", 0.0)))
+		holder.add_child(m)
+		_label(m, str(row["id"]).substr(3).to_upper() + "
+(takedown)", Vector3(0, 0.012, 0.0), 0.005, Color(0.9, 0.9, 1.0), true)
+	for pr: Variant in cfg.get("takedown_props", []):
+		var row: Dictionary = pr
+		var a: Array = row["a"]
+		var b: Array = row["b"]
+		_box("Takedown" + str(row["id"]), Vector3(float(a[0]), float(a[1]), float(a[2])), Vector3(float(b[0]), float(b[1]), float(b[2])), str(row.get("kind", "obstacle")))
+
+
 func _signs() -> void:
 	var node: Node3D = Node3D.new()
 	node.name = "Signs"

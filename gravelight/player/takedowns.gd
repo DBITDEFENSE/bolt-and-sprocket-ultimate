@@ -341,6 +341,18 @@ static func snap_for(z: Zombie) -> float:
 	return float(sec("reach").get("snap_m", 1.05))
 
 
+## T-362: how many other live zombies stand within `radius_m` of `z` (the bots' safety rule).
+static func others_near(p: Node, z: Zombie, radius_m: float) -> int:
+	var n: int = 0
+	for o: Variant in _director_zombies(p):
+		var e: Zombie = o as Zombie
+		if e == null or e == z or not is_instance_valid(e) or not e.is_active() or e.state == Zombie.State.DEAD:
+			continue
+		if e.global_position.distance_to(z.global_position) <= radius_m:
+			n += 1
+	return n
+
+
 ## The frozen read: what the key would take now, or null. The held body first (the shield finish), then the nearest
 ## open body within its reach, inside reach.cone_deg of the view (a chained body: chain.cone_deg), with a line of sight.
 static func target_for(p: Player) -> Zombie:
@@ -444,6 +456,8 @@ static func map_spots(map_id: StringName) -> Array:
 		return []
 	if not _spot_cache.has(key):
 		var path: String = "res://data/gravelight/%s.json" % key
+		if not FileAccess.file_exists(path):
+			path = "res://data/gravelight/%s.json" % String(map_id)   # T-362: a map named whole (test_gym.json)
 		var rows: Array = []
 		if FileAccess.file_exists(path):
 			rows = GLData.load_json(path).get("takedown_spots", []) as Array

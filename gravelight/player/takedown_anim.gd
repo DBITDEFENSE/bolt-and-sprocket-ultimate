@@ -585,7 +585,8 @@ static func _slowmo(p: Player) -> void:
 	var st: Takedowns.State = Takedowns.state_of(p)
 	if st == null or not st.last_link or st.chain + 1 < int(SM.get("min_links", 2)) or not p.is_inside_tree():
 		return
-	Totenglocke.hitstop(p.get_tree(), float(SM.get("scale", 0.45)), float(SM.get("seconds", 0.35)))
+	var T: Dictionary = Takedowns.sec("timing")   # the beat's numbers are the rules' (takedowns.json timing)
+	Totenglocke.hitstop(p.get_tree(), float(T.get("last_link_slowmo", 0.45)), float(T.get("last_link_slowmo_s", 0.35)))
 
 
 # ================================================================== the world, the third person

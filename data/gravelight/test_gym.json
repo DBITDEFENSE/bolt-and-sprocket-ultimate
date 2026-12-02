@@ -458,5 +458,154 @@
       0.0,
       24.0
     ]
-  }
+  },
+  "takedown_dummies": [
+    {
+      "id": "td_open",
+      "mode": "stagger",
+      "pos": [
+        12.0,
+        0.0,
+        22.0
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "id": "td_crippled",
+      "mode": "crippled",
+      "pos": [
+        15.0,
+        0.0,
+        22.0
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "id": "td_back",
+      "mode": "back",
+      "pos": [
+        18.0,
+        0.0,
+        22.0
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "id": "td_wall",
+      "mode": "stagger",
+      "pos": [
+        3.75,
+        0.0,
+        14.0
+      ],
+      "yaw_deg": -90.0
+    },
+    {
+      "id": "td_ledge",
+      "mode": "stagger",
+      "pos": [
+        45.0,
+        0.0,
+        4.4
+      ],
+      "yaw_deg": 180.0
+    },
+    {
+      "id": "td_table",
+      "mode": "stagger",
+      "pos": [
+        24.8,
+        0.0,
+        14.6
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "id": "td_row1",
+      "mode": "stagger",
+      "pos": [
+        14.0,
+        0.0,
+        17.0
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "id": "td_row2",
+      "mode": "idle",
+      "pos": [
+        15.5,
+        0.0,
+        17.0
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "id": "td_row3",
+      "mode": "idle",
+      "pos": [
+        17.0,
+        0.0,
+        17.0
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "id": "td_row4",
+      "mode": "idle",
+      "pos": [
+        18.5,
+        0.0,
+        17.0
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "id": "td_row5",
+      "mode": "idle",
+      "pos": [
+        20.0,
+        0.0,
+        17.0
+      ],
+      "yaw_deg": 0.0
+    }
+  ],
+  "takedown_props": [
+    {
+      "id": "Table",
+      "a": [
+        24.0,
+        0.0,
+        13.1
+      ],
+      "b": [
+        25.6,
+        0.78,
+        13.95
+      ],
+      "kind": "obstacle"
+    }
+  ],
+  "takedown_spots": [
+    {
+      "kind": "table",
+      "at": [
+        24.8,
+        0.78,
+        13.5
+      ],
+      "r": 1.0
+    },
+    {
+      "kind": "ledge",
+      "at": [
+        45.0,
+        0.0,
+        5.0
+      ],
+      "r": 1.2
+    }
+  ],
+  "_doc_takedowns": "T-362: the takedown dummies (a second GymDummies holder, TakedownDummies): an open one kept staggered, a crippled one, one with its back turned (held facing away: open as unaware from behind), one by the wallrun wall, one on the pit's north rim, one by a table, and a row of five to chain (the first kept staggered, the chain opens the rest). takedown_props are boxes the generator builds (the table); takedown_spots are this map's tagged spots (Takedowns.map_spots reads them by the map id when no mapNN.json is found)"
 }

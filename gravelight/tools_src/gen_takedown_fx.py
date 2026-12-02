@@ -352,9 +352,9 @@ T = {
         "reward_key": "takedown_reward",
         "reward_db": -6.0,
     },
-    "slowmo": {"_doc": "the last link of a chain (2 links or more, no other body in the chain radius): Engine.time_scale scale for seconds "
-                       "of real time (Totenglocke.hitstop: one machine only, never online, never stacked)",
-               "scale": 0.45, "seconds": 0.35, "min_links": 2},
+    "slowmo": {"_doc": "the last link of a chain (min_links links or more, no other body in the chain radius): takedowns.json timing "
+                       "last_link_slowmo for last_link_slowmo_s of real time (Totenglocke.hitstop: one machine only, never online, never stacked)",
+               "min_links": 2},
     "highlight": {
         "_doc": "the mark on an open body (TakedownHud, with the takedown_prompt setting): the body the key would take gets corner brackets "
                 "round its chest and head (shape + brightness: a light line on a dark outline, never hue alone); other open bodies in "
