@@ -46,6 +46,7 @@ class Easy:
 	var idle_t: float = 0.0           # seconds the engines have idled on the roll with no throttle key
 	var set_speed: float = 80.0       # the speed band's set speed (m/s)
 	var approach: bool = false        # lined up on the strip: gear and flaps down, the approach speed
+	var combat_t: float = 0.0         # seconds left of "the pilot is shooting": no approach meanwhile (the lead, after T-367)
 	var over_strip: bool = false
 	var glide_floor: float = 0.0      # metres: the floor on the approach here
 	var autoland: bool = false        # the auto-land (T-364) said it flies (last tick's inp["autoland"])

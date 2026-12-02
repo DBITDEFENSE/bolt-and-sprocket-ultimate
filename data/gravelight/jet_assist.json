@@ -64,6 +64,7 @@
     "approach_agl_m": 40.0,
     "approach_slope": 0.12,
     "approach_aim_up_deg": 3.0,
+    "approach_combat_hold_s": 6.0,
     "approach_k": 1.3,
     "exit_heading_deg": 55.0,
     "exit_agl_m": 40.0,
