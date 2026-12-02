@@ -18,8 +18,13 @@ var _round_before: int
 var _phase_before: GameState.Phase
 
 
+var _level_before: Variant
+
+
 func before_each() -> void:
 	seed(7)
+	_level_before = GLSettings.values.get("jet_assist_level")
+	GLSettings.values["jet_assist_level"] = "assisted"   # (UPDATE 27, T-363: these pin UPDATE 23's flight, which is the Assisted level)
 	GLSettings.values["gore"] = "off"
 	GameState.gravity_scale = 1.0
 	_phase_before = GameState.phase
@@ -53,6 +58,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	GLSettings.values["jet_assist_level"] = _level_before
 	RoundManager.current_round = _round_before
 	GameState.phase = _phase_before
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

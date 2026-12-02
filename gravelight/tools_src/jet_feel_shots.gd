@@ -11,6 +11,7 @@ extends Node
 ## Usage (off-screen, silent; one Godot at a time):
 ##   godot --audio-driver Dummy --position -4000,-4000 --resolution 1280x720 --path . res://gravelight/tools_src/jet_feel_shots.tscn \
 ##     -- --out=<dir> [--views=chase,cockpit,gunsight] [--sits=cruise,turn,...] [--no-day] [--no-night] [--size=1280x720 (the default)]
+##        [--level=easy|assisted|direct (T-363: the assist level; default the player's setting)]
 ## JPGs <out>/<view>_<situation>_<day|night>.jpg; a line `[feel_shots] shot <name> ...` per image (speed, G, height).
 
 const MAP: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
@@ -40,6 +41,8 @@ func _ready() -> void:
 			_views = a.substr(8).split(",", false)
 		elif a.begins_with("--sits="):
 			_sits = a.substr(7).split(",", false)
+		elif a.begins_with("--level="):
+			GLSettings.values["jet_assist_level"] = a.substr(8)   # T-363: easy / assisted / direct (the flight's assist level)
 		elif a == "--no-day":
 			_day = false
 		elif a == "--no-night":

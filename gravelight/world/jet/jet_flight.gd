@@ -77,6 +77,7 @@ var hud: JetHud = null
 var fm: FlightModel.Cfg = null             # the flight model's constants (jet.json)
 var mods: Array = []                     # UPDATE 27 (T-360): the sections' modules (JetMods: jet_start / jet_input / jet_step / jet_end)
 var assist_level: StringName = &""       # UPDATE 27 (T-363): easy / assisted / direct for this flight ("" = the setting; JetAssist.of)
+var easy: JetAssist.Easy = null          # T-363: the Easy pilot's state (JetAssist.apply makes it on Easy; null on the other levels)
 var assist: bool = true                  # Settings: the stability assist (the stick stops under the critical angle, small banks level)
 var control_mode: String = "mouse_aim"   # Settings: mouse_aim / direct
 var auto_gear: bool = true               # Settings: the gear comes up by itself after take-off
@@ -210,6 +211,7 @@ func _start() -> void:
 	assist = bool(GLSettings.values.get("jet_assist", true))
 	control_mode = str(GLSettings.values.get("jet_controls", "mouse_aim"))
 	auto_gear = bool(GLSettings.values.get("jet_auto_gear", true))
+	JetAssist.apply(self, JetAssist.of(self))   # T-363: the level drives the switches above, the model's Cfg (fm) and the instructor's table
 	health = float((t.get("health", {}) as Dictionary).get("max", 100.0))
 	ammo = int(_cc.get("ammo", 360))
 	bombs = int(_bc.get("count", 6))
@@ -552,14 +554,23 @@ func _read_input(delta: float) -> Dictionary:
 			s.airbrake = bool(ov["airbrake_set"])
 		if ov.has("engines_set"):
 			s.eng_on = bool(ov["engines_set"])
+		if easy != null:
+			# T-363 Easy: `aim` points (the test pilot); else `point` (Vector2: a mouse's yaw / pitch change, radians) and
+			# `stick` (Vector2: the pad's left stick, back = +y) go through the Easy pilot's own pointing, as the devices do;
+			# with none of them it is hands off
+			var given: Variant = ov.get("aim", null)
+			_easy_input(inp, ov.get("point", Vector2.ZERO), ov.get("stick", Vector2.ZERO), (given as Vector3).normalized() if given is Vector3 else Vector3.ZERO, delta)
+			return inp
 		if ov.has("aim") and ov["aim"] is Vector3:
 			aim_dir = (ov["aim"] as Vector3).normalized()
+			JetAssist.aim_pull(self, delta)
 			_instruct(inp)
 		return inp
 	if not pilot.is_local or GameState.input_blocked or GameState.phase != GameState.Phase.PLAYING:
 		return inp
 	var pad: bool = GLSettings.using_pad
 	var mv: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back", 0.15)
+	var mv_raw: Vector2 = mv
 	if pad:
 		var curve: float = float(GLSettings.values.get("jet_pad_curve", _ic.get("pad_curve", 1.6)))
 		mv = Vector2(signf(mv.x) * pow(absf(mv.x), curve), signf(mv.y) * pow(absf(mv.y), curve))
@@ -583,11 +594,16 @@ func _read_input(delta: float) -> Dictionary:
 			look = look.lerp(Vector2.ZERO, 1.0 - exp(-2.5 * delta))
 	else:
 		look = look.lerp(Vector2.ZERO, 1.0 - exp(-10.0 * delta))
-	if mouse_aim:
+	if easy != null:
+		# T-363 Easy: the mouse moves the aim, the keys / the pad's left stick point (back climbs, sideways turns), still =
+		# hands off; the rudders, the gear and the flaps are the assist's (their keys do nothing here)
+		_easy_input(inp, Vector2(dy, dp) if not free else Vector2.ZERO, JetAssist.pad_curve(mv_raw, easy.cfg) if pad else mv_raw, Vector3.ZERO, delta)
+	elif mouse_aim:
 		if not free:
 			var a: Vector2 = JetInstructor.angles_of(aim_dir)
 			var lim: float = deg_to_rad(float(_ic.get("aim_pitch_limit_deg", 80.0)))
 			aim_dir = JetInstructor.dir_of(a.x + dy, clampf(a.y + dp, -lim, lim))
+		JetAssist.aim_pull(self, delta)   # T-363: the soft pull toward a hostile's lead point (Assisted; Direct pulls nothing)
 		_instruct(inp)
 		# the keys on top: W/S add to the pitch, A/D take the roll over while held
 		if absf(mv.y) > 0.05:
@@ -604,21 +620,25 @@ func _read_input(delta: float) -> Dictionary:
 		if assist:
 			inp["roll"] = clampf(float(inp["roll"]) + JetInstructor.level_assist(s, float(inp["roll"]), _ic), -1.0, 1.0)
 		aim_dir = s.fwd()
-	inp["yaw"] = clampf(float(inp["yaw"]) + _axis(&"jet_yaw_left", &"jet_yaw_right"), -1.0, 1.0)
+	if easy == null:
+		inp["yaw"] = clampf(float(inp["yaw"]) + _axis(&"jet_yaw_left", &"jet_yaw_right"), -1.0, 1.0)
 	var thr: float = _axis(&"jet_throttle_down", &"jet_throttle_up")
 	if pad and bool(GLSettings.values.get("jet_pad_throttle_stick", false)):
 		thr = clampf(thr + _axis(&"look_down", &"look_up"), -1.0, 1.0)   # (option: the right stick's Y is the throttle)
 	inp["throttle"] = clampf(thr + _wheel_thr, -1.0, 1.0)
 	_wheel_thr = 0.0
 	# the levers
-	if _pressed(&"jet_gear"):
+	# (T-363: on Easy the gear and the flaps are the assist's; their buttons are the auto-land's and the next target's)
+	if _pressed(&"jet_gear") and easy == null:
 		set_gear(not s.gear_down)
 		_gear_manual = true
-	if _pressed(&"jet_flaps"):
+	if _pressed(&"jet_flaps") and easy == null:
 		set_flaps((s.flap_detent + 1) % 3)
 	if _pressed(&"jet_engine"):
 		s.eng_on = not s.eng_on
 	s.airbrake = InputMap.has_action(&"jet_airbrake") and Input.is_action_pressed(&"jet_airbrake")
+	if pad and s.airbrake and (easy != null or s.throttle > 0.01):
+		s.airbrake = false   # (T-363: a pad's airbrake is the throttle-down button held with the lever closed; Easy's is the assist's)
 	# on its wheels: the airbrake key, or the throttle held back at idle, is the wheel brakes
 	if s.on_ground and (s.airbrake or (thr < -0.5 and s.throttle <= 0.01)):
 		inp["brake"] = 1.0
@@ -631,6 +651,14 @@ func _read_input(delta: float) -> Dictionary:
 		_use_released = true
 	inp["use"] = _use_released and use_held and not pad   # (a pad's Use button is the flaps here: it climbs out with bail)
 	return inp
+
+
+## T-363 Easy: the aim from the pilot's pointing (JetAssist.easy_aim: the take-off, hands off, the pad's stick, the
+## turn home), the soft pull toward a hostile, then the instructor flies it.
+func _easy_input(inp: Dictionary, point: Vector2, stick_in: Vector2, given: Vector3, delta: float) -> void:
+	aim_dir = JetAssist.easy_aim(self, point, stick_in, given, delta)
+	JetAssist.aim_pull(self, delta)
+	_instruct(inp)
 
 
 static func _pressed(action: StringName) -> bool:
@@ -648,12 +676,17 @@ func _instruct(inp: Dictionary) -> void:
 		inp["yaw"] = clampf(-wrapf(a.x - head, -PI, PI) * 2.0, -1.0, 1.0)
 		inp["roll"] = 0.0
 		return
-	# the ground ahead counts too (rising country): the least of here and one, two and three seconds on
+	# the ground ahead counts too (rising country): the least of here and one, two and three seconds on (T-363: as many
+	# seconds as the level's instructor.floor_look_s; Easy looks 4 s ahead)
 	var low: float = agl
-	for k: int in 3:
+	for k: int in maxi(1, int(_ic.get("floor_look_s", 3))):
 		var ahead: Vector3 = s.pos + Vector3(s.vel.x, 0.0, s.vel.z) * float(k + 1)
 		low = minf(low, s.pos.y - _ground_y(Vector3(ahead.x, s.pos.y, ahead.z), s.pos.y - 2000.0))
-	var r: Dictionary = JetInstructor.fly_to(s, aim_dir, fm, _ic, {"agl": low, "floor": s.gear_pos < 0.5 and phase == Phase.AIR})
+	var o: Dictionary = {"agl": low, "floor": s.gear_pos < 0.5 and phase == Phase.AIR}
+	var ic: Dictionary = _ic
+	if easy != null:
+		ic = JetAssist.easy_floor(self, o)   # (Easy: the glide floor on the approach, none while the auto-land flies)
+	var r: Dictionary = JetInstructor.fly_to(s, aim_dir, fm, ic, o)
 	inp["pitch"] = r["pitch"]
 	inp["roll"] = r["roll"]
 	inp["yaw"] = r["yaw"]
@@ -1258,7 +1291,7 @@ func _warnings() -> void:
 		elif s.speed > fm.vne:
 			w = "OVERSPEED: THROTTLE BACK, AIRBRAKE"
 		elif JetRules.bounds_state(s.pos, _bounds) >= 1:
-			w = "BOUNDARY: TURN BACK"
+			w = "BOUNDARY: TURNING HOME" if easy != null else "BOUNDARY: TURN BACK"   # (T-363: Easy turns home by itself)
 		elif s.fuel <= float(_fc.get("critical", 10.0)):
 			w = "FUEL CRITICAL: LAND NOW"
 		elif s.fuel <= float(_fc.get("low", 25.0)):
@@ -1267,6 +1300,8 @@ func _warnings() -> void:
 			w = "AIRFRAME DAMAGED"
 	elif phase == Phase.ROLL and s.speed < 1.0 and s.throttle <= 0.01:
 		w = ""
+	if easy != null and phase == Phase.AIR and w == "PULL UP" and instructor_floor:
+		w = ""   # (T-363: on Easy the floor is already pulling up; the warning would only alarm)
 	warn = w
 
 
