@@ -245,7 +245,8 @@ static func easy_aim(flight: JetFlight, point: Vector2, stick: Vector2, given: V
 	var pad_x: bool = absf(stick.x) > dead
 	var pad_y: bool = absf(stick.y) > dead
 	if given.length() > 0.5:
-		aim = given
+		var ga: Vector2 = JetInstructor.angles_of(given)
+		aim = JetInstructor.dir_of(ga.x, clampf(ga.y, -lim, lim))   # (as steep as the mouse may point, no steeper)
 		e.takeoff = false
 		e.still_t = 0.0
 		e.holding = false
@@ -373,7 +374,7 @@ static func approach_of(pos: Vector3, vel: Vector3, agl: float, aim: Vector3, st
 
 ## The instructor's table and floor for an Easy tick (o: JetInstructor.fly_to's options, changed in place): while
 ## the auto-land flies, no floor; on the approach the glide floor before the threshold and none over the strip;
-## else the 40 m floor with the gear up (the level's table).
+## else the 40 m floor (the level's table), the gear up or down.
 static func easy_floor(flight: JetFlight, o: Dictionary) -> Dictionary:
 	var e: Easy = flight.easy
 	if e == null:
@@ -386,6 +387,9 @@ static func easy_floor(flight: JetFlight, o: Dictionary) -> Dictionary:
 		var ic: Dictionary = flight._ic.duplicate()
 		ic["floor_m"] = e.glide_floor
 		return ic
+	# (off the approach the floor holds whatever the gear's position: the gear is the assist's here, and one still
+	# coming up after an approach was left must not take the floor away)
+	o["floor"] = flight.phase == JetFlight.Phase.AIR
 	return flight._ic
 
 
