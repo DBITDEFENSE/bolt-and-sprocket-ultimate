@@ -266,7 +266,7 @@ func _controls() -> void:
 	content.add_child(MenuKit.switch_row("Gear up by itself after take-off", bool(GLSettings.values.get("jet_auto_gear", true)), _setter("jet_auto_gear")))
 	content.add_child(MenuKit.row("Controller stick curve (jet)", MenuKit.slider(1.0, 2.5, 0.1, float(GLSettings.values.get("jet_pad_curve", 1.6)), _setter("jet_pad_curve"), "x")))
 	content.add_child(MenuKit.switch_row("Controller: right stick up / down is the throttle", bool(GLSettings.values.get("jet_pad_throttle_stick", false)), _setter("jet_pad_throttle_stick")))
-	content.add_child(MenuKit.switch_row("Lead marker on demons", bool(GLSettings.values.get("jet_lead_indicator", true)), _setter("jet_lead_indicator")))
+	content.add_child(MenuKit.switch_row("Lead marker on air targets", bool(GLSettings.values.get("jet_lead_indicator", true)), _setter("jet_lead_indicator")))
 	content.add_child(MenuKit.help("A diamond where a round fired now would meet the demon nearest your guns' line: put the gun marker on it. Hold the gunsight key for a zoomed view along the guns. The jet camera's shake and G squeeze follow Camera Sway and Screen Shake; Reduce Motion turns them off."))
 	content.add_child(MenuKit.help("Select a binding, then press the new key / button. Esc cancels; so does waiting %d seconds (a controller has no Esc)." % int(REBIND_WAIT_S)))
 	content.add_child(MenuKit.section("Bindings"))
