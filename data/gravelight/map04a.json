@@ -533,5 +533,16 @@
       "look": "noriker",
       "_doc": "T-271 a settler's cart horse (T-240, T-262's tack chest) tied at a rail on the Siedlung's south wall, between the ammunition box (5.4 m from the chest) and the Bahnhof door (7 m the other way). yaw 180 = it faces the rail and the wall (+z). zones: the open streets (the Siedlung, the Bahnhof and the Kirchplatz once their doors are open), never the works' halls. The rail's collider is on the map-edge layer, the chest has none: the baked navmesh is untouched."
     }
+  ],
+  "_takedown_spots_doc": "UPDATE 27 (T-361): world spots for takedowns, {kind: table | hazard, at: [x, y, z], r}: a body within takedowns.json pick.world_reach_m + r of one opens that kind's world move. Listed by tools_src/probe_takedown_spots.gd from the scene's node names (`from`); data only, no scene, navmesh or collision change. Windows (barricades), the hazard traps, walls and the shove ledges are found at run time.",
+  "takedown_spots": [
+    {"kind": "table", "at": [1.4, 0.4, 56.5], "r": 0.9, "from": "HutDesk"},
+    {"kind": "table", "at": [-24.0, 0.4, 38.7], "r": 0.9, "from": "Table38"},
+    {"kind": "table", "at": [-24.0, 0.4, 44.7], "r": 0.9, "from": "Table44"},
+    {"kind": "table", "at": [-24.0, 0.4, 50.7], "r": 0.9, "from": "Table50"},
+    {"kind": "table", "at": [-14.4, 0.4, 105.6], "r": 0.9, "from": "NavBlock_DeskE"},
+    {"kind": "table", "at": [41.0, 0.4, 121.0], "r": 0.9, "from": "NavBlock_DeskF"},
+    {"kind": "table", "at": [-57.6, 0.4, 147.0], "r": 0.9, "from": "NavBlock_DeskG"},
+    {"kind": "hazard", "at": [2.7, 0.0, 9.4], "r": 1.0, "from": "Prop_stove_barrel"}
   ]
 }

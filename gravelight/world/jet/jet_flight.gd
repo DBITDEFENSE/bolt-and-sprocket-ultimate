@@ -35,6 +35,7 @@ enum Phase { ROLL, AIR, ROLLOUT, PILOTLESS, DONE }
 
 const MASK_GROUND: int = 1 | (1 << 8)      # the world and the doors: what a jet runs into
 const BAIL_HOLD_S: float = 0.6
+const BOMB_DROP_POINT: Vector3 = Vector3(0.0, 0.6, 0.2)   # where a bomb leaves the airframe (its frame; the bomb sight's too)
 
 var pilot: Player = null
 var airframe: Node3D = null
@@ -827,8 +828,13 @@ func _zombies() -> Array:
 func bomb_point() -> Vector3:
 	if bombs <= 0 or phase != Phase.AIR:
 		return Vector3.INF
+	# (UPDATE 27, T-365: with the weapons module the sight's own prediction this tick: the bomb's exact path over the
+	# real ground and any collider, JetBombsight)
+	var w: Object = JetMods.find(self, &"JetWeapons")
+	if w != null:
+		return w.call(&"bomb_point")
 	# (T-338: the ground where the bomb will land, not under the jet: over rising country the sight read short)
-	var from: Vector3 = xf_now() * Vector3(0.0, 0.6, 0.2)
+	var from: Vector3 = xf_now() * BOMB_DROP_POINT
 	var gy: float = _ground_y(s.pos, s.pos.y - 2000.0)
 	var p: Vector3 = Vector3.INF
 	for i: int in 3:
@@ -849,9 +855,12 @@ func drop_bomb() -> void:
 	b.cfg = JetRules.bomb_cfg(float(RoundManager.current_health()), _bc)
 	b.drag = float(_bc.get("drag", 0.02))
 	b.flight = self
+	b.weapons = JetMods.find(self, &"JetWeapons")   # (UPDATE 27: the bomb sight's stick and its result)
 	get_parent().add_child(b)
-	b.global_position = xf_now() * Vector3(0.0, 0.6, 0.2)
+	b.global_position = xf_now() * BOMB_DROP_POINT
 	AudioDirector.play_3d("a1_bomb_whistle", b.global_position, 0.0, 0.05)
+	if b.weapons != null:
+		b.weapons.call(&"on_bomb_dropped")
 
 
 # ================================================================== the demons
@@ -1373,6 +1382,7 @@ func _exit_tree() -> void:
 
 ## A bomb on its way down: the jet's velocity, gravity and a little drag; it bursts where it meets the world.
 class JetBomb extends Node3D:
+	const G: float = 9.8                     # (the bomb sight steps the same: JetBombsight.predict)
 	var vel: Vector3 = Vector3.ZERO
 	var by_player: int = 0
 	var cfg: Dictionary = {}
@@ -1381,6 +1391,7 @@ class JetBomb extends Node3D:
 	var life: float = 30.0
 	var burst_at: Vector3 = Vector3.INF
 	var target_hits: Vector2i = Vector2i.ZERO   # UPDATE 27: jet_targets hit / destroyed by the burst
+	var weapons: Object = null                  # UPDATE 27: the flight's JetWeapons (the stick's result), or null
 
 	func _ready() -> void:
 		var m: MeshInstance3D = MeshInstance3D.new()
@@ -1399,7 +1410,7 @@ class JetBomb extends Node3D:
 
 	func step(delta: float) -> void:
 		life -= delta
-		vel += Vector3.DOWN * 9.8 * delta
+		vel += Vector3.DOWN * G * delta
 		vel -= vel * drag * delta
 		var from: Vector3 = global_position
 		var to: Vector3 = from + vel * delta
@@ -1423,6 +1434,8 @@ class JetBomb extends Node3D:
 		Explosion.detonate(self, at + Vector3.UP * 0.3, cfg, by_player, &"jet_bomb")
 		# (UPDATE 27, T-365: every jet_target inside the blast too: the airship's gas cells, a ground target)
 		target_hits = JetTargets.burst(get_tree(), at, float(cfg["radius"]), float(cfg["damage"]), by_player, &"bomb")
+		if weapons != null and is_instance_valid(weapons):
+			weapons.call(&"on_bomb_burst", at, target_hits)
 		if flight != null and is_instance_valid(flight) and not (flight.get("test_zombies") as Array).is_empty():
 			# (tests: no director, so Explosion found nobody; the same blast on the test's dead)
 			var radius: float = float(cfg["radius"]) * PerkManager.explosive_mults(by_player).y

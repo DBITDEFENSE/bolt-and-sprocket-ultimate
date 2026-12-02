@@ -148,6 +148,16 @@ func _gameplay() -> void:
 	content.add_child(MenuKit.row("Body shield (grab a staggered zombie)", MenuKit.options(BodyShield.MODE_LABELS, bs_cur,
 		func(i: int) -> void: GLSettings.set_value(BodyShield.SETTING, BodyShield.MODES[i]))))
 	content.add_child(MenuKit.help("Shove (Alt, or LT + R3 on a pad) a zombie to stagger it, then shove again to hold it in front of you: it takes the hits from the front, you fire a pistol one-handed, and shove or G throws it into the others. In co-op the host's setting decides."))
+	var td_cur: int = maxi(0, Takedowns.MODES.find(Takedowns.mode_of(v)))   # T-361
+	content.add_child(MenuKit.row("Takedowns", MenuKit.options(Takedowns.MODE_LABELS, td_cur,
+		func(i: int) -> void: GLSettings.set_value(Takedowns.SETTING, Takedowns.MODES[i]))))
+	content.add_child(MenuKit.help("A staggered, knocked-down, crippled, held or unaware zombie in reach can be finished with the takedown key (4, or hold melee). Kill again within a moment to chain: x3 heals, x5 reloads your gun, x8 staggers everything near you. Auto: on in Story, off under Classic Rules. In co-op the host's setting decides."))
+	var TC: Dictionary = Takedowns.sec("camera")
+	var tc_modes: Array = TC.get("modes", ["first_person", "cinematic"]) as Array
+	var tc_cur: int = maxi(0, tc_modes.find(str(v.get(str(TC.get("setting", "takedown_camera")), "first_person"))))
+	content.add_child(MenuKit.row("Takedown camera", MenuKit.options(PackedStringArray(TC.get("mode_labels", ["First person", "Cinematic (big moves)"]) as Array), tc_cur,
+		func(i: int) -> void: GLSettings.set_value(str(TC.get("setting", "takedown_camera")), tc_modes[i]))))
+	content.add_child(MenuKit.help("Cinematic cuts to a quick outside angle for the big moves only, and never when a wall is in the way or (online) a threat is behind you."))
 	var egg_cur: int = maxi(0, EggMode.MODES.find(EggMode.mode_of(v)))
 	content.add_child(MenuKit.row("Easter Egg Mode (practice)", MenuKit.options(EggMode.MODE_LABELS, egg_cur,
 		func(i: int) -> void: GLSettings.set_value(EggMode.SETTING, EggMode.MODES[i]))))
@@ -276,7 +286,7 @@ func _controls() -> void:
 	content.add_child(MenuKit.switch_row("Gear up by itself after take-off", bool(GLSettings.values.get("jet_auto_gear", true)), _setter("jet_auto_gear")))
 	content.add_child(MenuKit.row("Controller stick curve (jet)", MenuKit.slider(1.0, 2.5, 0.1, float(GLSettings.values.get("jet_pad_curve", 1.6)), _setter("jet_pad_curve"), "x")))
 	content.add_child(MenuKit.switch_row("Controller: right stick up / down is the throttle", bool(GLSettings.values.get("jet_pad_throttle_stick", false)), _setter("jet_pad_throttle_stick")))
-	content.add_child(MenuKit.switch_row("Lead marker on demons", bool(GLSettings.values.get("jet_lead_indicator", true)), _setter("jet_lead_indicator")))
+	content.add_child(MenuKit.switch_row("Lead marker on air targets", bool(GLSettings.values.get("jet_lead_indicator", true)), _setter("jet_lead_indicator")))
 	content.add_child(MenuKit.help("A diamond where a round fired now would meet the demon nearest your guns' line: put the gun marker on it. Hold the gunsight key for a zoomed view along the guns. The jet camera's shake and G squeeze follow Camera Sway and Screen Shake; Reduce Motion turns them off."))
 	content.add_child(MenuKit.help("Select a binding, then press the new key / button. Esc cancels; so does waiting %d seconds (a controller has no Esc)." % int(REBIND_WAIT_S)))
 	content.add_child(MenuKit.section("Bindings"))
