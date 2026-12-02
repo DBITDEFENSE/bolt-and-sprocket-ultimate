@@ -65,7 +65,15 @@ func jet_input(f: JetFlight, inp: Dictionary, delta: float) -> void:
 				return
 			e.set_speed = JetAssist.band_step(e.set_speed, thr_axis, ec, delta)
 			var ap: Dictionary = JetAssist.approach_of(s.pos, s.vel, f.agl, f.aim_dir, f.strip, ec, e.approach)
-			e.approach = bool(ap["on"]) and not e.takeoff
+			# A pilot who is shooting is not landing (chasing a low rocket or a demon over the field put the gear and
+			# flaps out at 460 km/h): any trigger holds the approach off for approach_combat_hold_s, except in the
+			# flare over the strip, where the landing is already his.
+			if bool(inp.get("fire", false)) or bool(inp.get("bomb", false)) or bool(inp.get("missile", false)):
+				e.combat_t = float(ec.get("approach_combat_hold_s", 6.0))
+			else:
+				e.combat_t = maxf(0.0, e.combat_t - delta)
+			var fighting: bool = e.combat_t > 0.0 and not (e.approach and bool(ap["over_strip"]))
+			e.approach = bool(ap["on"]) and not e.takeoff and not fighting
 			e.over_strip = bool(ap["over_strip"]) and e.approach
 			e.glide_floor = float(ap["glide_floor"])
 			var target: float = e.set_speed

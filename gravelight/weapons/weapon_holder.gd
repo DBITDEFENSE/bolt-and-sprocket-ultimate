@@ -286,6 +286,20 @@ func set_hands(mode: StringName) -> void:
 		_swap_t = maxf(_swap_t, SWAP_TIME * 0.7)
 
 
+## T-362: the right hand's shape for a takedown's empty hand (&"fist" / &"open"), or the gun's grip again (&"").
+func _td_hand_shape(shape: StringName) -> void:
+	if String(shape) == _td_shape or _hand_r == null:
+		return
+	_td_shape = String(shape)
+	var mi: MeshInstance3D = _hand_r.get_node_or_null("Mesh") as MeshInstance3D
+	if mi == null:
+		return
+	if shape == &"":
+		mi.mesh = _hand_mesh(false, _grip_r_radius, "fist")
+	else:
+		mi.mesh = _hand_mesh(false, HANDS_GRIP, String(shape))
+
+
 ## T-262: a fire press made while the hands were elsewhere (a galloping horse's reins) is kept as one made during a
 ## sprint-out or a mantle is, and fires when the gun is up. The Player's own tick keeps it when it runs before the
 ## carrier's; the carrier calls this for the frame where it ran first.
@@ -2677,6 +2691,10 @@ func _animate(delta: float, sprinting: bool) -> void:
 		var xf: Transform3D = _vm.transform
 		var pivot: Vector3 = Vector3(xf.origin.x * hip_k, xf.origin.y * hip_k, xf.origin.z)
 		_vm.transform = Transform3D(extra, pivot) * Transform3D(Basis.IDENTITY, -pivot) * xf
+	if td_item != &"":
+		TakedownAnim.vm_pose(self)   # T-362: the takedown's hands for this rendered frame (td_xf, the off-hand)
+		if td_item == &"gun":
+			_vm.transform = td_xf * _vm.transform
 	_tick_offhand_requests(delta)
 	# ---- arms
 	if hands_mode != &"":
@@ -2699,9 +2717,19 @@ func _animate(delta: float, sprinting: bool) -> void:
 			_arm_r[1].visible = false   # the upper arms would pass through the lens
 			_arm_l[1].visible = false
 	else:
-		var melee: bool = _melee_t > 0.0
+		var td_hand: bool = td_item == &"knife" or td_item == &"fist" or td_item == &"open"   # T-362
+		var melee: bool = _melee_t > 0.0 or td_hand
 		_gun.visible = not melee
-		if melee:
+		_td_hand_shape(td_item if td_hand and td_item != &"knife" else &"")
+		if td_hand:
+			if td_item == &"knife":
+				_knife.show()
+				_knife.transform = td_xf
+				_pose_arm(_hand_r, _arm_r, _forearm_r, td_xf * Transform3D(Basis(Vector3.RIGHT, -1.45), Vector3(0, 0.0, 0.035)), SHOULDER_R, 1.0, 0.013)
+			else:
+				_knife.hide()   # the empty hand on the knife's own grip frame (its -Z where the hand points)
+				_pose_arm(_hand_r, _arm_r, _forearm_r, td_xf * Transform3D(Basis(Vector3.RIGHT, -1.45), Vector3(0, 0.0, 0.035)), SHOULDER_R, 1.0, HANDS_GRIP)
+		elif melee:
 			var md: Dictionary = _melee_data()
 			var mp: float = 1.0 - _melee_t / float(md["swing"])
 			_knife.show()
@@ -3560,6 +3588,13 @@ var _ia_phase: int = 0                      # 0 none, 1 reaching / holding, 2 th
 var _ia_t: float = 0.0
 ## Read by tests and the smoke: the off-hand's current source (&"" = on the gun) and the interaction kind.
 var offhand_source: StringName = &""
+## UPDATE 27 (T-362): a takedown's right hand, set each rendered frame by TakedownAnim.vm_pose (called from _animate
+## while td_item is set): &"knife" the melee model in the hand at td_xf (rig space, the model's own frame); &"fist" /
+## &"open" the empty hand at td_xf (the gun put away for the move); &"gun" the gun kept, the viewmodel moved by td_xf
+## (rig space, laid over its pose). The left hand is the off-hand's (set_offhand &"takedown").
+var td_item: StringName = &""
+var td_xf: Transform3D = Transform3D.IDENTITY
+var _td_shape: String = ""
 
 
 ## The left hand's transform (rig space) once the off-hand's owner has had its say: `gun_lh` is where the hand is

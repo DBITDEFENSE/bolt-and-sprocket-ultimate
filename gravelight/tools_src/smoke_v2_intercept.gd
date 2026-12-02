@@ -182,11 +182,11 @@ func _first_launch() -> void:
 	var firing: bool = false
 	var first_fire_t: float = -1.0
 	var lift_seen: float = -1.0
-	var state: String = "out"
+	var state: String = "climb"   # (T-364: the strip takes off west, away from the site: climb straight out before the turn back east)
 	var set_t: float = -1.0
 	var lift_set: float = -1.0
 	t = 0.0
-	while t < 160.0 and _flying() and _rl.intercepts == 0 and _rl.phase != RocketLaunch.Phase.GONE:
+	while t < 220.0 and _flying() and _rl.intercepts == 0 and _rl.phase != RocketLaunch.Phase.GONE:
 		var to_site: Vector3 = site - _f.s.pos
 		var near: float = Vector2(to_site.x, to_site.z).length()
 		var inp: Dictionary
@@ -205,6 +205,10 @@ func _first_launch() -> void:
 				if first_fire_t < 0.0:
 					first_fire_t = _rl._lift_t
 			inp = pilot.toward(to_t, 0.25 if rd < 600.0 else 0.8, {"fire": in_sight, "airbrake_set": _f.s.speed > 52.0})
+		elif state == "climb":
+			inp = pilot.cruise(east, 160.0, 85.0)
+			if _f.agl > 120.0:
+				state = "out"
 		elif state == "out":
 			inp = pilot.cruise(JetTestPilot.flat(far_pt - _f.s.pos), site.y + 150.0, 85.0)
 			if near > 950.0:

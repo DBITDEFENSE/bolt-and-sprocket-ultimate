@@ -158,6 +158,8 @@ func _gameplay() -> void:
 	content.add_child(MenuKit.row("Takedown camera", MenuKit.options(PackedStringArray(TC.get("mode_labels", ["First person", "Cinematic (big moves)"]) as Array), tc_cur,
 		func(i: int) -> void: GLSettings.set_value(str(TC.get("setting", "takedown_camera")), tc_modes[i]))))
 	content.add_child(MenuKit.help("Cinematic cuts to a quick outside angle for the big moves only, and never when a wall is in the way or (online) a threat is behind you."))
+	content.add_child(MenuKit.switch_row("Takedown highlight and prompt", bool(v.get("takedown_prompt", true)), _setter("takedown_prompt")))   # T-362
+	content.add_child(MenuKit.help("Marks a zombie you can take down (corners round the one the key takes, a small diamond over others in sight) and shows the key over it. Off: no marks, no prompt; the key still works."))
 	var egg_cur: int = maxi(0, EggMode.MODES.find(EggMode.mode_of(v)))
 	content.add_child(MenuKit.row("Easter Egg Mode (practice)", MenuKit.options(EggMode.MODE_LABELS, egg_cur,
 		func(i: int) -> void: GLSettings.set_value(EggMode.SETTING, EggMode.MODES[i]))))

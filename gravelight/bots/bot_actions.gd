@@ -149,6 +149,12 @@ func run(id: String, delta: float) -> void:
 ## inside the backpedal radius (unless it means to knife it), keeps its personality's distance.
 func _fight(delta: float) -> void:
 	var per: BotPerception = brain.perception
+	if Takedowns.state_of(player).active:
+		brain.loco.stop()   # T-362: a takedown plays (the rules carry the bot to the body)
+		return
+	if may_takedown(player) and Takedowns.try_start(player):
+		brain.loco.stop()
+		return
 	if not brain.armed():
 		_unarmed(delta)
 		return
@@ -191,6 +197,26 @@ func _fight(delta: float) -> void:
 		pass
 	else:
 		brain.loco.stop()
+
+
+## T-362 (UPDATE 27 section 2): may this squad bot take the open zombie in front of it down now? takedowns.json bots:
+## on, its chain under chain_max links, the body the key would take (Takedowns.target_for: open, in reach, in sight)
+## with at most safe_max_others other zombies within safe_radius_m of it.
+static func may_takedown(p: Player) -> bool:
+	if p == null or not p.is_bot or not is_instance_valid(p):
+		return false
+	var B: Dictionary = Takedowns.sec("bots")
+	if not bool(B.get("enabled", true)) or not Takedowns.enabled():
+		return false
+	var st: Takedowns.State = Takedowns.state(p)
+	if st.active or st.cooldown_left > 0.0:
+		return false
+	if st.window_left > 0.0 and st.chain >= int(B.get("chain_max", 2)):
+		return false
+	var z: Zombie = Takedowns.target_for(p)
+	if z == null or CloseQuarters.is_boss(z):
+		return false
+	return Takedowns.others_near(p, z, float(B.get("safe_radius_m", 5.0))) <= int(B.get("safe_max_others", 1))
 
 
 ## Peg (personality combat.flank, T-058): on a boss or a special she doesn't stand behind the squad's guns but
