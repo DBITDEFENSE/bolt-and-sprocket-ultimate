@@ -400,25 +400,16 @@ static func band_step(set_speed: float, throttle_axis: float, ec: Dictionary, de
 
 # ================================================================== the aim pull (Easy, Assisted)
 
-## Every hostile the guns could lead: [{node, pos, vel}] from JetTargets (T-365, T-368: the group) and, until the demons
-## are in it, the flight's own demon list.
+## Every hostile air target the guns could lead: [{node, pos, vel}], read from JetTargets.all only (T-365: the demons
+## are in the group too).
 static func hostiles(flight: JetFlight) -> Array:
 	var out: Array = []
-	var seen: Dictionary = {}
-	if flight.is_inside_tree():
-		for n: Node in JetTargets.all(flight.get_tree()):
-			var inf: Dictionary = JetTargets.info(n)
-			if bool(inf.get("hostile", true)) and bool(inf.get("air", true)):
-				out.append({"node": n, "pos": inf["pos"], "vel": inf["vel"]})
-				seen[n.get_instance_id()] = true
-	for d: Variant in flight.demon_list():
-		if not is_instance_valid(d) or seen.has((d as Object).get_instance_id()):
-			continue
-		var dn: Node3D = d as Node3D
-		if dn == null or (dn.has_method(&"is_alive") and not bool(dn.call(&"is_alive"))):
-			continue
-		var dv: Variant = dn.get(&"vel")
-		out.append({"node": dn, "pos": dn.global_position, "vel": dv if dv is Vector3 else Vector3.ZERO})
+	if not flight.is_inside_tree():
+		return out
+	for n: Node in JetTargets.all(flight.get_tree()):
+		var inf: Dictionary = JetTargets.info(n)
+		if bool(inf["hostile"]) and bool(inf["air"]):
+			out.append({"node": n, "pos": inf["pos"], "vel": inf["vel"]})
 	return out
 
 
