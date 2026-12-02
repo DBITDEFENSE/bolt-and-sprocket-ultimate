@@ -119,8 +119,7 @@ func note(text: String) -> void:
 
 func _pressed(f: JetFlight, inp: Dictionary, key: String, action: StringName) -> bool:
 	if bool(inp.get(key, false)):
-		inp.erase(key)   # (once per press: the test's override is read every tick)
-		return true
+		return true      # (an override sets the key for the one tick of the press)
 	if f.input_override is Dictionary or f.pilot == null or not is_instance_valid(f.pilot) or not f.pilot.is_local:
 		return false
 	if GameState.input_blocked or not InputMap.has_action(action):
