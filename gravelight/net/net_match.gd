@@ -514,6 +514,8 @@ func on_zombie_effect(pid: int, net_id: int, effect: StringName, a: float, b: fl
 			z.become_crawler()
 		&"shove", &"dive", &"grab", &"throw", &"drop":
 			_host_close_quarters(pid, z, effect)   # T-355: validated here, never trusted
+		&"takedown", &"takedown_cancel":
+			Takedowns.host_request(players.get(pid) as Player, z, effect, a)   # T-361: validated there, never trusted
 
 
 ## T-355: a client's shove (or dive knock), grab, throw or drop of its shield, decided on the host from the host's own
@@ -1060,6 +1062,7 @@ func _send_spawn(z: Zombie) -> void:
 	Net._rpc_zev.rpc(z.net_id, &"spawn", [String(z.enemy_id), String(z.tier), z.variant_name(), z.max_hp, z.global_position,
 		z.rotation.y, int(z.state), kind_class, z.net_sub_state(), str(z.get_meta("person", "")), z.held_by_pid()])   # [9] T-099: a risen person; [10] T-355: its holder
 	JetpackZombies.resync(z)   # T-295: its rocket pack, after the spawn
+	Takedowns.resync(z)   # T-361: a body in someone's takedown (a late joiner sees the move)
 
 
 ## Host: a zombie died (Zombie._die). The death variant goes to the clients so the fall matches.
@@ -1245,6 +1248,8 @@ func _apply_op(op: StringName, args: Array) -> void:
 			GLBus.intel_found.emit(StringName(str(args[0])))
 		&"sfx2d":
 			AudioDirector.play_2d(str(args[0]), float(args[1]))
+		&"takedown":
+			Takedowns.on_owner_op(p, args)   # T-361: a takedown reward that runs on the mover's machine (heal, reload)
 	Net.applying = false
 
 

@@ -524,5 +524,14 @@
     "ignite_sound": "m4d_pad_launch",
     "banner": "V2 LAUNCH AT THE FOREST CLEARING",
     "banner_small": "Stand clear of the firing table"
-  }
+  },
+  "_takedown_spots_doc": "UPDATE 27 (T-361): world spots for takedowns, {kind: table | hazard, at: [x, y, z], r}: a body within takedowns.json pick.world_reach_m + r of one opens that kind's world move. Listed by tools_src/probe_takedown_spots.gd from the scene's node names (`from`); data only, no scene, navmesh or collision change. Windows (barricades), the hazard traps, walls and the shove ledges are found at run time.",
+  "takedown_spots": [
+    {"kind": "table", "at": [12.5, 0.4, 11.5], "r": 0.9, "from": "Table"},
+    {"kind": "table", "at": [108.0, 0.8, 40.0], "r": 0.9, "from": "RktTable"},
+    {"kind": "table", "at": [116.8, 0.4, 27.5], "r": 0.9, "from": "RktBunkerDesk"},
+    {"kind": "hazard", "at": [12.0, 0.0, 0.6], "r": 1.0, "from": "HearthFire"},
+    {"kind": "hazard", "at": [-82.8, 0.5, 14.4], "r": 1.0, "from": "AfH1Stove"},
+    {"kind": "hazard", "at": [-121.2, 0.5, 14.6], "r": 1.0, "from": "AfH2Stove"}
+  ]
 }
