@@ -44,6 +44,11 @@ class Cfg:
 	var g_overstress: float = 8.5       # past this the airframe is hurt
 	var vne: float = 165.0              # never-exceed speed (m/s): past it the airframe is hurt
 	var overstress_damage: float = 6.0  # airframe points per second per G over g_overstress / per 10 m/s over vne
+	# T-363 (UPDATE 27) switches, true = UPDATE 23's model (aero.hurt_overstress / aero.hurt_overspeed / gear.hurt;
+	# the Easy level turns them off through jet_assist.json)
+	var hurt_overstress: bool = true    # past g_overstress the airframe is hurt
+	var hurt_overspeed: bool = true     # past vne the airframe is hurt
+	var hurt_gear: bool = true          # the gear in the wind above its limit is hurt and torn off
 	var ceiling_soft: float = 600.0     # thrust fades between the soft and the hard ceiling (bounds)
 	var ceiling: float = 700.0
 	# engines
@@ -141,6 +146,9 @@ class Cfg:
 		c.g_overstress = float(a.get("g_overstress", c.g_overstress))
 		c.vne = float(a.get("vne", c.vne))
 		c.overstress_damage = float(a.get("overstress_damage", c.overstress_damage))
+		c.hurt_overstress = bool(a.get("hurt_overstress", c.hurt_overstress))
+		c.hurt_overspeed = bool(a.get("hurt_overspeed", c.hurt_overspeed))
+		c.hurt_gear = bool(gr.get("hurt", c.hurt_gear))
 		c.ceiling_soft = float(bd.get("ceiling_soft", c.ceiling_soft))
 		c.ceiling = float(bd.get("ceiling", c.ceiling))
 		c.thrust_static = float(e.get("thrust_static", c.thrust_static))
@@ -358,7 +366,7 @@ static func actuators(s: JetRules.State, dt: float, c: Cfg) -> void:
 	if not s.gear_broken:
 		s.gear_pos = move_toward(s.gear_pos, 1.0 if s.gear_down else 0.0, dt / maxf(0.1, c.gear_time))
 	# the gear in the wind above its limit: it is being torn off (20 % over the limit lasts gear_break_s)
-	if s.gear_pos > 0.05 and not s.on_ground and v > c.gear_limit:
+	if s.gear_pos > 0.05 and not s.on_ground and v > c.gear_limit and c.hurt_gear:
 		s.gear_stress += dt * ((v / c.gear_limit - 1.0) / 0.2) / maxf(0.1, c.gear_break_s)
 		s.damage_pending += c.overstress_damage * 0.5 * dt
 		if s.gear_stress >= 1.0 and not s.gear_broken:
@@ -478,9 +486,9 @@ static func _air(s: JetRules.State, inp: Dictionary, dt: float, c: Cfg) -> void:
 	s.stall = st
 	var crit: float = crit_alpha(s.flap_pos, c)
 	s.buffet = maxf(smoothstep(crit - c.buffet_deg, crit, alpha), smoothstep(c.alpha_crit * c.neg_scale - c.buffet_deg, c.alpha_crit * c.neg_scale, -alpha))
-	if absf(s.g_load) > c.g_overstress:
+	if absf(s.g_load) > c.g_overstress and c.hurt_overstress:
 		s.damage_pending += c.overstress_damage * (absf(s.g_load) - c.g_overstress) * dt
-	if v > c.vne:
+	if v > c.vne and c.hurt_overspeed:
 		s.damage_pending += c.overstress_damage * (v - c.vne) / 10.0 * dt
 
 

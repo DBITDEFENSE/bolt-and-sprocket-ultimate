@@ -8,8 +8,17 @@ const DT: float = 1.0 / 60.0
 var _t: Dictionary
 
 
+var _level_before: Variant
+
+
 func before_each() -> void:
 	_t = GLData.table("jet")
+	_level_before = GLSettings.values.get("jet_assist_level")
+	GLSettings.values["jet_assist_level"] = "assisted"   # (UPDATE 27, T-363: these pin UPDATE 23's flight, which is the Assisted level)
+
+
+func after_each() -> void:
+	GLSettings.values["jet_assist_level"] = _level_before
 
 
 func _fresh() -> Array:

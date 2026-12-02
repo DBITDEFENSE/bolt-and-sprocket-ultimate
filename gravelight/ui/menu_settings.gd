@@ -247,6 +247,17 @@ static func m1911_rows(into: Control) -> void:
 	into.add_child(MenuKit.help("Your starting M1911 wears the finish, and the Loadout Pick comes fitted every match. Buy the rest at an Armorer's Bench."))
 
 
+## T-363: the assist level and the UPDATE 23 switches it drives (easy / assisted = mouse_aim + the stability assist;
+## direct = direct, the stability assist left as it is).
+static func set_jet_level(level: StringName) -> void:
+	GLSettings.set_value("jet_assist_level", String(level))
+	if level == &"direct":
+		GLSettings.set_value("jet_controls", "direct")
+	else:
+		GLSettings.set_value("jet_controls", "mouse_aim")
+		GLSettings.set_value("jet_assist", true)
+
+
 func _controls() -> void:
 	content.add_child(MenuKit.section("Movement"))
 	var sprint_modes: PackedStringArray = ["hold", "toggle"]
@@ -256,6 +267,15 @@ func _controls() -> void:
 	content.add_child(MenuKit.switch_row("Prone (P, or hold Crouch)", bool(GLSettings.values.get("prone_enabled", true)), _setter("prone_enabled")))
 	content.add_child(MenuKit.help("Sprint + Prone is the dolphin dive (on a controller: sprint, then hold B). Off: you never stay prone; a dive still lands on your belly and gets you up by itself."))
 	content.add_child(MenuKit.section("Flying (the Ho 229)"))
+	# T-363 (UPDATE 27): the assist level drives the switches below it (Easy and Assisted fly by the aim point with the
+	# stability assist; Direct makes the mouse the stick and leaves the stability assist to its own switch)
+	var levels: Array[StringName] = JetAssist.LEVELS
+	var lcur: int = maxi(0, levels.find(JetAssist.setting()))
+	content.add_child(MenuKit.row("Assist level", MenuKit.options(PackedStringArray(["Easy (point and it flies there)", "Assisted (the instructor)", "Direct (the real thing)"]), lcur,
+		func(i: int) -> void: set_jet_level(levels[i]))))
+	content.add_child(MenuKit.help("Easy: point where you want to go and the jet flies there. Let go and it levels off and holds its height; it cannot stall, will not fly into the ground or off the map, and works the throttle, the gear and the flaps itself (the throttle keys set the speed). Hold throttle up on the runway, or just wait, and it takes off. Assisted: the instructor flies to your aim point, you work the throttle, gear and flaps. Direct: the mouse is the stick. The cockpit key [%s] switches the level in flight." % GLSettings.binding_label(&"jet_assist_cycle", false)))
+	content.add_child(MenuKit.switch_row("Aim help: pull toward a target near the reticle", bool(GLSettings.values.get("jet_aim_pull", true)), _setter("jet_aim_pull")))
+	content.add_child(MenuKit.help("Easy and Assisted: when a demon's lead point is close to your aim, the aim drifts gently onto it (a few degrees a second at most). The ring with wings is where the jet is going; the gold cross is where your rounds will meet."))
 	var jet_modes: PackedStringArray = ["mouse_aim", "direct"]
 	var jcur: int = maxi(0, jet_modes.find(str(GLSettings.values.get("jet_controls", "mouse_aim"))))
 	content.add_child(MenuKit.row("Mouse flies by", MenuKit.options(PackedStringArray(["Aim point (the instructor flies)", "Direct (the mouse is the stick)"]), jcur,
