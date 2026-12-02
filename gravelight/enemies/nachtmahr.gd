@@ -137,9 +137,9 @@ func is_alive() -> bool:
 
 
 ## UPDATE 27 (T-365, JetTargets; T-368): what the jet's weapons, lock and marks know of it. `radius` is the hit volume
-## (jet.json demons.hit_radius: 4.5 m, up from 2.4); a mirror says "remote" and its hits go to its owner's machine.
+## (jet.json demons.hit_radius, per level: 6.5 / 5.5 / 4.5 m, up from 2.4); a mirror says "remote" and its hits go to its owner's machine.
 func jet_target_info() -> Dictionary:
-	var hr: float = float(cfg.get("hit_radius", (GLData.table("jet").get("demons", {}) as Dictionary).get("hit_radius", 4.5)))
+	var hr: float = float(_lv("hit_radius", 4.5))   # (T-368b: per level, Easy 6.5 / Assisted 5.5 / Direct 4.5)
 	return {"pos": global_position, "vel": _net_vel if remote else vel, "radius": hr, "kind": &"demon", "hostile": true,
 		"lock": true, "lock_mult": 1.0, "air": true, "label": "", "remote": remote}
 
@@ -590,7 +590,7 @@ func _process(delta: float) -> void:
 	var cam: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
 	var d: float = global_position.distance_to(cam.global_position) if cam != null else 0.0
 	var base: float = minf(float(cfg.get("glow_m", 3.0)) + d * float(cfg.get("glow_per_m", 0.011)), float(cfg.get("glow_max_m", 16.0)))
-	base = maxf(base, min_glow_m(d, cam.fov if cam != null else 75.0, 720.0, float(cfg.get("glow_min_px", 6.0))))   # (pixels at 720p: the same share of the screen at any resolution)
+	base = maxf(base, min_glow_m(d, cam.fov if cam != null else 75.0, 720.0, float(_lv("glow_min_px", 12.0))))   # (pixels at 720p: the same share of the screen at any resolution)
 	var pulse: float = 1.0 + _tell_amt * (0.55 + 0.35 * sin(_fx_t * 22.0))
 	_glow.scale = Vector3.ONE * base * pulse
 	if cam != null and d > 0.01:   # T-368b: the glow sits a little toward the camera, in front of the body (the body hid its core)

@@ -193,7 +193,43 @@ bombs. Both are rearmed when the ground crew turns the jet round after a landing
 
 ## Demons in the air
 
-**Demons.** Nachtmahre are the night flyers that hunt your jet. Each attack starts with a short tell, then a straight run
-you can lead. They glow and trail light so you see them at range, a red arrow warns when one is behind you, and shooting
-one down clears the wave; a quiet 30 seconds follows. Easy sends fewer at a time (2 per wave, 3 alive) than Direct (6, 8).
-In co-op, both pilots see the same demons and either can shoot them down.
+**Demons.** Nachtmahre are the night flyers that hunt your jet. They gather ahead of you, hanging in the windscreen,
+then one at a time flares its wings and screeches (the tell) and comes straight at your nose: hold the gunsight's
+lead marker on it and fire. If it gets past you it claws the airframe, peels off and gathers ahead again. On Easy one
+attacks at a time and a single cannon hit brings one down; on Assisted and Direct more attack together, and one may
+get on your tail: a red arrow, BEHIND YOU and a warning tone tell you, and a hard break turn shakes it off. Each
+demon glows with a warm core and a dark ring, so you see it against snow, cloud and night alike. Shooting a whole wave
+down brings a WAVE CLEAR and a quiet 30 seconds. In co-op, both pilots see the same demons and either can shoot them.
+
+## The airship Totenvogel
+
+**TOTENVOGEL** (the airship). A black airship that carried STAUB toward the front on 20 December and never landed;
+its crew are still at their stations. It comes to the airfield of the Crossroads Inn once the Ho 229 has flown in
+a match, first on round 14 and every 12 rounds after.
+
+- **The fight.** Four phases, each with its goal under the boss bar and a pip per part:
+  1. *The Escort*: destroy the flak turrets (4 of 6). Demons launch from its bays.
+  2. *The Engines*: destroy the four engine pods (missiles and rockets work best; each one slows it, and the
+     turrets on that side lose power for 15 s).
+  3. *The Spine*: the armour on its back opens and five gas cells glow. Bomb them from above (the bomb sight
+     shows the impact point on the deck) or strafe the spine end to end.
+  4. *The Fall*: it burns and comes down on the grass north of the runway. Destroy the gondola before it lands
+     and it breaks up in the air. If it lands, its crew come out on foot: hold the airfield.
+- **Its attacks** (each has a tell): flak (a turret's lamp swings onto your jet and narrows, a rising whine; turn
+  off your line), the broadside (a bell, lamps run down one side: do not fly alongside it), the STAUB vent (a pale
+  glow under the tail, then a dust curtain that dims the view and spools your engines down), the escort (the bay
+  doors glow red, a horn), the crew drop (canopies under the gondola: crew risen land round the airfield) and
+  falling debris in the fall.
+- **On the ground.** A flak gun by the control hut and two searchlights: Use to take one, Use or jump to leave.
+  A part held in a beam takes more damage and a turret in a beam shoots wide. Squad bots take a free station.
+- **Boarding** (optional, phase 3): come down by parachute inside the marked ring on its back and you are inside
+  the gondola with its crew and the Kapitan. Kill him: the ship loses half its gondola, you get Scrip and a free
+  perk tier, and the floor hatch opens (Use it to drop out under a parachute). You are thrown clear when the fall
+  starts.
+- **Rewards.** Brought down in the air: a perk tier for every player, a jet upgrade for the rest of the match
+  (6 Irrlicht a load, the ground crew twice as fast), the airship's log in the Archive, the medal *Vogelfänger* and
+  the calling card *Totenvogel*. Beaten on the ground: the perk tier and the log.
+- **The ground crew** turn the jet round in 8 s during the fight and hang drop tanks on it (it burns about half the
+  fuel while the airship is up). Losing the jet does not end the fight: the crew have another one ready within
+  seconds.
+- If nobody brings it down it turns away after a long while and comes back two rounds later.

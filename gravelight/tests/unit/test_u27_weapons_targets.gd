@@ -137,7 +137,7 @@ func test_a_demon_is_a_jet_target() -> void:
 	var inf: Dictionary = JetTargets.info(d)
 	assert_eq(inf["kind"], &"demon")
 	assert_true(bool(inf["hostile"]) and bool(inf["lock"]) and bool(inf["air"]))
-	assert_almost_eq(float(inf["radius"]), float(GLData.table("jet")["demons"]["hit_radius"]), 0.001, "the hit radius the cannon used")
+	assert_almost_eq(float(inf["radius"]), float(JetAssist.pick(f, GLData.table("jet")["demons"]["hit_radius"], 0.0)), 0.001, "the hit radius the cannon used")
 	assert_eq(inf["pos"], d.global_position)
 	assert_eq(inf["vel"], d.vel)
 	# one missile kills an ordinary demon whatever its health; a cannon round does not

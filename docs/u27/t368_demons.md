@@ -92,7 +92,9 @@ points, overtaking wide (boost x 1.7, 70 m clear). TAIL only on Assisted / Direc
 break), at most 6 / 9 s, closing to the claws as the time runs; a 3 G turn held 1.5 s shakes it into BREAK. A hit
 flinches it (0.4 s, wings) and changes nothing of its line (the jink is gone). The brain steps on a 60 Hz grid with the
 jet sampled per step (a whole pass is the same at 30 / 60 / 144 Hz, tested). Tuning levers used (brief's order):
-Easy demon health 180 -> 60 (one 30 mm hit), Easy FORM hold 2 -> 3 s; the closing speeds are the brief's. Seen: the
+Easy demon health 180 -> 60 (one 30 mm hit), Easy FORM hold 2 -> 3 s; the closing speeds are the brief's. Then the
+lead's round: the breather and the hit volume per level (Easy 18 s / 6.5 m, Assisted 24 s / 5.5 m, Direct 30 s / 4.5 m;
+the contract row says so), Easy passes aimed 2 m x 0..2 off, the glow floor 16 px at 720p on Easy (12 elsewhere). Seen: the
 glow is a mixed-alpha (not additive: additive cannot darken) unshaded billboard with a warm core and a dark ring, fog
 off, never under 6 px at 720p (scaled by distance and field of view); the body's materials ignore the fog (shared
 copies, a faint ember emission) so it is a dark shape on the bright sky. BEHIND YOU has its own tone
@@ -152,6 +154,31 @@ The Assisted and Direct rows are measured after `form_bounds_margin_m` became Ea
 | kills a run | at least 4 | 2.9 (4 or 5 in 5 of 10 runs) | **not met** (capped by wave 2 + the 30 s breather and the bounds) |
 | airframe lost a run | 5 to 30 % | 2 % | **not met** (too safe on Easy; Assisted 19 to 22 % and Direct skilled 20 % are in the band; Direct novice 55 %, one of its two runs lost the jet) |
 | Assisted novice time to kill | under 25 s | 19.7 s (n=2, 2 seeds) | met (small sample) |
+
+### The lead's tuning round (after the merge into `u27-lead`)
+
+One bounded round, the lead's calls: `gap_s` per level (Easy 18 s, Assisted 24, Direct 30; `wave_max` unchanged;
+the contract row and the pinned test updated, the pin released by the lead), `hit_radius` per level (Easy 6.5 m,
+Assisted 5.5, Direct 4.5; the cannon, the missile fuse and the lock all read it through `jet_target_info`),
+`run_aim_off_m` Easy 3 -> 2.0, `glow_min_px` Easy 16 (others 12). Direct unchanged. `target_free` checked against
+the lead's Easy combat hold (`e.combat_t` holds the approach off while shooting; `target_free` reads the bounds'
+turn home, which the hold does not touch): still right. `JetRules.shortest` reads a per-level number where no
+flight is at hand (the host's wave rate limit in `jet_hub.gd`, `smoke_jet_weapons_online`).
+
+| level | pilot | seeds | hit rate | time to kill | spawn to death | kills a run | airframe lost | passes | tail s |
+|---|---|---|---|---|---|---|---|---|---|
+| easy | novice | **10** | **11.1 % (44/397)** | **3.9 s (n=44)** | 21.2 s | **4.4** | **2 %** | 4.4 | 0 |
+| assisted | novice | 2 | 27.3 % (18/66) | 9.0 s (n=6) | 27.9 s | 3.0 | 38 % | 7.0 | 15 |
+
+Against the brief on Easy: time to kill under 15 s met (3.9 s), at least 4 kills a run met (4.4), hit rate over
+12 % not quite (11.1 %, up from 6.6 % with the 6.5 m volume), airframe lost 5 to 30 % not met (2 %: at 2.0 m the
+Easy passes still mostly miss with the claws, and Easy demons die before their run; the lead's rule kept 2.0, as it
+gave under 20 %, and the round stops here). Assisted novice time to kill 9.0 s (under 25 s, met; 2 seeds); its
+airframe lost 38 % is over the band on 2 seeds (more tail time this sample, 6 and 23 s).
+Tests and smokes after the round: check_scripts 1256 / 0 failed; the twelve test scripts listed below green
+(`test_u27_assist` now 26); `smoke_jet_flight`, `smoke_jet_weapons`, `smoke_jet_weapons_online`,
+`smoke_jet_demons_online` PASS. `form_day_300m.jpg` re-captured: the Easy glow is now 16 px at 720p (about 25 px
+in the 1080 render), still sitting under the HUD's target mark at 300 m.
 
 ### Seen (captures, rendered off-screen at 1280x720)
 
