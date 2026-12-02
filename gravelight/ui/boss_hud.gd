@@ -146,6 +146,54 @@ func add_gauge(key: String, kind: String) -> void:
 	r["gauge"] = g
 
 
+## UPDATE 27 (T-369, the airship): a row of part pips under a boss's bar, read every frame from the boss's
+## `pips() -> PackedInt32Array` (0 destroyed: a dim ring; 1 a target: a filled red pip; 2 armoured or hidden: a brass
+## ring). An empty array hides the row (the gondola's own bar in the fall).
+func add_pips(key: String) -> void:
+	if not _rows.has(key):
+		return
+	var r: Dictionary = _rows[key]
+	if r.has("pips"):
+		return
+	var pr: Pips = Pips.new()
+	pr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pr.custom_minimum_size = Vector2(0, 12)
+	_bars.add_child(pr)
+	_bars.move_child(pr, (r["box"] as Control).get_index() + 1)
+	r["pips"] = pr
+
+
+func pips_of(key: String) -> PackedInt32Array:
+	if not _rows.has(key) or not (_rows[key] as Dictionary).has("pips"):
+		return PackedInt32Array()
+	return ((_rows[key] as Dictionary)["pips"] as Pips).states
+
+
+## UPDATE 27 (T-369): the line typed under a boss's bar (the airship's phase and goal).
+func set_sub(key: String, text: String) -> void:
+	if not _rows.has(key):
+		return
+	var box: BarFrame = (_rows[key] as Dictionary)["box"]
+	if box.sub_label == null:
+		var sub: Label = Label.new()
+		sub.add_theme_font_override("font", MenuKit.type_font())
+		sub.add_theme_font_size_override("font_size", MenuKit.size("fine"))
+		sub.add_theme_color_override("font_color", PAPER)
+		MenuKit.outline(sub, "hud")
+		sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(sub)
+		box.sub_label = sub
+		box.layout_parts()
+	box.sub_label.text = text
+
+
+func sub_of(key: String) -> String:
+	if not _rows.has(key):
+		return ""
+	var box: BarFrame = (_rows[key] as Dictionary)["box"]
+	return box.sub_label.text if box.sub_label != null else ""
+
+
 func gauge_value(key: String) -> float:
 	if not _rows.has(key) or not (_rows[key] as Dictionary).has("gauge"):
 		return -1.0
@@ -181,6 +229,13 @@ func _process(_delta: float) -> void:
 			continue
 		if (b as Object).has_method("hp_fraction"):
 			(r["bar"] as ProgressBar).value = float((b as Object).call("hp_fraction"))
+		if r.has("pips") and (b as Object).has_method("pips"):
+			var pr: Pips = r["pips"]
+			var st: PackedInt32Array = (b as Object).call("pips")
+			if st != pr.states:
+				pr.states = st
+				pr.visible = not st.is_empty()
+				pr.queue_redraw()
 		if r.has("gauge") and (b as Object).has_method("gauge_value"):
 			var gv: float = float((b as Object).call("gauge_value"))
 			var g: Gauge = r["gauge"]
@@ -347,6 +402,31 @@ class LedgerPage extends PanelContainer:
 		# a grimy top edge and a fold
 		draw_rect(Rect2(0, 0, sz.x, 3), Color(0.5, 0.42, 0.3, 0.35))
 		draw_line(Vector2(sz.x * 0.5, 0), Vector2(sz.x * 0.5, sz.y - 8), Color(0.4, 0.33, 0.22, 0.12), 2.0)
+
+
+## T-369: the part pips under a bar (the airship's turrets, engines, gas cells), centred under the bar's part.
+class Pips extends Control:
+	var states: PackedInt32Array = PackedInt32Array()
+
+	func _draw() -> void:
+		if states.is_empty():
+			return
+		var gap: float = 18.0
+		var x0: float = BarFrame.NAME_W + (size.x - BarFrame.NAME_W - 12.0) * 0.5 - gap * float(states.size() - 1) * 0.5
+		var y: float = size.y * 0.5
+		for i: int in states.size():
+			var c: Vector2 = Vector2(x0 + gap * float(i), y)
+			match states[i]:
+				1:
+					draw_circle(c, 5.0, Color(0.0, 0.0, 0.0, 0.6))
+					draw_circle(c, 4.0, INK.lightened(0.25))
+					draw_arc(c, 5.0, 0.0, TAU, 16, PAPER, 1.2)
+				2:
+					draw_circle(c, 5.0, Color(0.0, 0.0, 0.0, 0.6))
+					draw_arc(c, 4.5, 0.0, TAU, 16, BRASS, 2.0)
+				_:
+					draw_arc(c, 4.5, 0.0, TAU, 16, Color(0.5, 0.48, 0.44, 0.6), 1.0)
+					draw_line(c + Vector2(-3.5, -3.5), c + Vector2(3.5, 3.5), Color(0.5, 0.48, 0.44, 0.8), 1.2)
 
 
 ## The gauge beside a boss bar (HB2's stout bottle, HB3's lantern pip).

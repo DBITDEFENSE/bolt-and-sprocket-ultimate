@@ -146,6 +146,19 @@
 			"headgear_color": {"helmet": [0.88, 0.88, 0.85]},
 			"armband": {"band": [0.08, 0.08, 0.09], "patch": [0.08, 0.08, 0.09]},
 			"hp": 150.0
+		},
+		"airship_crew": {
+			"_doc": "T-369: the airship Totenvogel's crew (they come down under canopies, risen): dark grey-black leather flight jackets and trousers, padded leather flying caps; no badges, no eagles, no lettering. Only a risen tag (sq:airship_crew:<seed>:u); no map's squads list it.",
+			"bases": {"soldier": 1.0},
+			"builds": ["medium", "heavy"],
+			"female": 0.0,
+			"heights": [0.96, 1.04],
+			"tones": [[0.66, 0.52, 0.45], [0.6, 0.48, 0.41], [0.7, 0.56, 0.48]],
+			"palettes": [{"cloth": [0.13, 0.12, 0.12], "cloth2": [0.2, 0.18, 0.16]}, {"cloth": [0.17, 0.15, 0.13], "cloth2": [0.11, 0.1, 0.1]}],
+			"hair": [[0.2, 0.15, 0.1], [0.4, 0.3, 0.18], [0.1, 0.08, 0.07]],
+			"headgear": {"cap": 0.85},
+			"headgear_color": {"cap": [0.24, 0.17, 0.11]},
+			"hp": 150.0
 		}
 	},
 	"maps": {
