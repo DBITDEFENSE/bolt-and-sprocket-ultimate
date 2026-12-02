@@ -14,14 +14,18 @@ How a move plays:
 - **The hand meets the body by anchoring, not by tuning per FOV.** At each frame the item's tip (the knife's point, the
   gun's muzzle or butt, the knuckles) is moved onto the eye ray through the body's contact bone, at the tip's own
   depth. The depth is clamped to align.reach_depth_min/max; a gun has its own wider maximum, because a long gun pulled
-  to the knife's band filled the screen. At FOV 65/90/110 the tip lands within 18 px at 720p (a test). The captures
-  measure 0.0 px for 20 of 22 moves; the worst are knife_double 14.6 and gun_rifle 5.4 (first pass), all under 18.
+  to the knife's band filled the screen. A gun also turns about its pivot so the barrel points at the contact
+  (align.gun_aim_share, at most align.gun_aim_max_deg, so a barrel aimed down at a crawler does not swing the stock up
+  into the face). At FOV 65/90/110 the tip lands within 18 px at 720p (a test). The capture report has one line per
+  sheet (see Tests).
 - **Impact hold.** The anchor is forced to 1 just round the impact (align.impact_hold), so the blow lands where it is
   drawn. After the kill the hand stays on the falling body, but follows it down at most align.post_kill_drop_m.
 - **The body.** It moves at most align.drive_max_m toward the hand (its Pivot, never the physics body), leans and
   turns on keys. At the kill the ragdoll starts with the move's launch and spin. World moves add a push toward their
   spot, so the wall, ledge and table moves land on the wall, over the ledge and onto the table.
 - **A crawler** keeps its crawl pose through a takedown. Before, the standing take lifted it on severed legs.
+- **The body's reaction** is the plain `stagger` react clip for every move (the clip a match's stagger plays). The
+  mocap knockback and on-fire clips flung both arms straight out on these rigs and read as a T pose.
 - **Off-hand.** Through WeaponHolder's off-hand request.
 - **Item.** WeaponHolder's new `td_item` / `td_xf` hooks draw the knife, the fist, the open hand or the current gun
   in the move's place, and give the arms back at the end or on a cancel (a test covers every move).
@@ -29,7 +33,7 @@ How a move plays:
   (`TakedownAnim.plays`).
 
 Timing:
-- Moves last 0.6 to 1.1 s. Exception: `special_glasshide` is 1.6 s in T-361's rules, left for the lead to decide.
+- Moves last 0.6 to 1.1 s. Exception: `special_glasshide` is 1.6 s, the long special on purpose (the lead's call).
 - The hit-stop is presentation only.
 - The slow beat plays only on a chain's last link of 2 or more, through Totenglocke.hitstop, which refuses online.
 
@@ -55,8 +59,10 @@ x3 / x5 / x8.
 Squad barks: 3 per character (Dutch, Peg, Deacon, Warren, Jakub) at chain x3, category TAKEDOWN_CHAIN. Placeholder
 Kokoro voices; the ElevenLabs bake list is below.
 
-Third person: another player sees the mover's RemoteBody lean in and reach the body with one or both hands. A local
-human gets an outside body (`TakedownBody`) only for the cinematic camera and the captures.
+Third person: another player sees the mover's RemoteBody lean in and reach the body. Each kind drives its own upper
+body (`third_person.poses`, by move id, else kind, keyed on the move's clock): the knife thrusts, a gun comes up to
+the body, the butt swings across, hands go both forward, a throw turns. A local human gets an outside body
+(`TakedownBody`, holding the gun in hand) only for the cinematic camera and the captures.
 
 Bots:
 - A squad bot takes an open zombie down only when at most `bots.safe_max_others` others are within
@@ -70,8 +76,9 @@ Online:
 - `NetMatch.resync_peer` now sends a running takedown to a late joiner. Before, only new spawns carried it.
 
 Testing additions:
-- Gym: takedown dummies (open, crippled, back turned, at a wall, at a ledge, at a table, a row of five for chains)
-  with a table and the gym's spots.
+- Gym: takedown dummies (open, crippled, back turned, at a wall, at a ledge, at a table, by a brazier, by a window
+  frame, a row of five for chains) with the table, the brazier (glowing coals, a shadowless light), the window frame
+  and the gym's spots (table, ledge, hazard, window).
 - F1 tuning panel: a Takedowns page.
 - Smoke `smoke_coop_takedown` (two peers) and tests `test_u27_takedown_look.gd`.
 
@@ -95,27 +102,25 @@ Testing additions:
 - `gravelight/enemies/zombie.gd`:
   - the look hooks: takedown_take, takedown_offset, takedown_launch, takedown_look_clear;
   - a crawler keeps its pose.
-- `gravelight/player/remote_body.gd`: the third-person pose.
+- `gravelight/player/remote_body.gd`: the third-person pose and the per-kind driven poses (`takedown_pose`).
+- `gravelight/tools_src/gen_test_gym.gd`: a prop row with `fire` gets glowing coals and a light (the brazier).
 - `gravelight/ui/takedown_hud.gd`: the highlight, the meter polish, the barks and chime.
 - `gravelight/ui/menu_settings.gd`: the takedown_prompt row.
 - Data: `data/gravelight/vo/lines.json` and `rules.json` (the barks), `audio.json` (the sounds), `test_gym.json`.
 - The gym scene `gravelight/maps/test_gym/test_gym.tscn` is regenerated by `gen_test_gym.gd`.
 - Not changed: no perk gets `takedown_time_mult`. The bayonet move stays off; it only has a pose that plays without
   errors (captured).
-- Not mine, left alone: `gravelight/tests/fixtures/jet_target_dummy.gd.uid` and
-  `gravelight/tests/unit/test_u27_weapons_targets.gd.uid` appear untracked after the editor pass. Their scripts came
-  in with the base; whoever owns them should commit them.
 
 ## Known limits
 
 - The blood streaks (long red drops, now and then one flying past the camera) are the existing GoreFx look for every
   hit. I did not restyle them.
-- world_hazard and world_window have no spot in the gym. Their captures are in the open room: the body is thrown,
-  with nothing to hit.
 - Barks play on the machine where `takedown_chain` fires (the mover's own). Online, the others do not hear the
   mover's bark.
 - A remote puppet's facing can be overwritten by the interpolation samples during a move. The body still lands
   right; it may turn a few degrees late.
+- world_table in the final run: the body is thrown against the table's side and drops at its foot, not onto the top
+  (earlier runs landed it on top; the launch is the same, the plain stagger reaction starts it lower).
 - The gloves look large. That is the house viewmodel style; nothing to do with the move.
 - Barks are placeholder Kokoro voices until the ElevenLabs bake.
 
@@ -223,11 +228,38 @@ Results are in the final report.
   - world moves captured away from their walls.
 - Fixed after the smokes: the chain bark called the other game's `VOManager`; it now goes through `GLVO`, with a
   test.
-- Numbers (headless):
-  - check_scripts: 1223 scripts, 0 failed.
-  - test_u27_takedown*: 42/42.
+- Fixed after the lead's review of the captures:
+  - gun_rifle / gun_bayonet "carried away": the game never moved the mover. The capture took a respawned gym dummy
+    11 m away (its retry raised a fresh body and picked the new zombie, which was the gym's own respawn) and the
+    lunge went to it. The capture now stops the gym dummies' respawns and only takes a zombie raised at the spot.
+    The real flaw underneath: a gun's barrel never turned to the body, so on a crawler the muzzle hung at the floor's
+    edge. A gun now turns about its pivot to point at the contact (capped at gun_aim_max_deg). Captured on a crawler
+    (`gun_rifle_low`, `gun_bayonet_low`) and standing.
+  - gun_shotgun: the red-orange mass was the gun's own wooden stock, swung across the view near the camera. It is
+    now held low on the right and pushed up into the chest.
+  - gun_smg: the keys had a roll; now none, raised a little, a near-level muzzle jab (measured roll 0 to 3 degrees).
+  - the T pose: my reaction clips (mocap knockback / on fire) flung the arms out; every move now takes the plain
+    `stagger` react clip, the one a match's stagger plays (Zombie State.STAGGER, clips.react.stagger), so a normal
+    staggered zombie never looked like that. The gym's kept-staggered dummies play the same clip.
+  - third person: per-kind driven poses (above), and the outside body holds the current gun (it held the default
+    pistol before).
+  - world_hazard / world_window: the gym has a brazier and a window frame beside the takedown dummies now; both are
+    captured at their spot.
+  - report.txt: the capture now keeps one line per sheet across runs (a run replaces only its own sheets' lines).
+    What was true before: the report in the main checkout came from the full first run (hands_knee_elbow 30.2,
+    shield_finish 13.8 and world_table 381395.1 px, the last a contact point behind the camera while the body flew
+    off the table). Those three were re-captured after the fixes and measured 0.0 px, but the copy step that would
+    have replaced the report was skipped, and my first handback named the wrong three (knife_double 14.6 was a
+    first-run number too). The whole set was re-captured on the final head (below), so the report is one run.
+- Final capture (head after the u27-lead merge, one run, report.txt): all 22 moves plus gun_rifle_low and
+  gun_bayonet_low measure 0.0 px at the impact; 0 script errors. The chain clip was not re-captured (it is the first
+  run's).
+- Numbers (headless, after the u27-lead merge):
+  - check_scripts: 1247 scripts, 0 failed.
+  - test_u27_takedown*: 43/43 (a new test: the kinds' outside poses differ).
   - test_u25_melee 6/6, body_shield 11/11, contract 13/13, gun* 12/12, gym 11/11, tuning_panel 24/24.
   - test_u11_egg_guard 1/1.
   - test_bot_brain 33/33, bot_ads 3/3, bot_planner 20/20.
   - Smokes, all PASS with 0 script errors: smoke_takedown, smoke_coop_takedown, smoke_gym, smoke_bots, plus
-    smoke_bots_shop, smoke_bots_shop_m0 and smoke_bots_u10 (matched by the filter).
+    smoke_bots_shop and smoke_bots_u10 (matched by the filter). smoke_bots_shop_m0 failed once ("no squad bot did
+    'bench'", no script errors) and passed on the rerun.
