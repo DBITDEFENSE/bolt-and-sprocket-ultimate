@@ -84,7 +84,7 @@ func _arm(m: StringName) -> void:
 	if mode_name == m:
 		return
 	mode_name = m
-	max_hp = float(fcfg().get("pad_health", 4500.0)) if m == &"pad" else float(fcfg().get("health", 2300.0))
+	max_hp = float(fcfg().get("pad_health", 4500.0)) if m == &"pad" else float(fcfg().get("health", 1900.0))
 	hp = max_hp
 	damagers.clear()
 

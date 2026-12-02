@@ -780,6 +780,7 @@ func _host_intercepted(killer: int, damagers: Dictionary) -> void:
 			Economy.grant(int(k2), int(rc.get("assist_scrip", 400)))
 			assists.append(int(k2))
 	intercepts += 1
+	GameState.set_flag(FLAG, 1)   # a client that joins now sees an empty table, not a rocket waiting to go
 	var text: String = PerkManager.award_text(award)
 	last_result = {"pid": pid, "award": award, "assists": assists, "text": text}
 	var at: Vector3 = rocket_center()

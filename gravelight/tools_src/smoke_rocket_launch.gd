@@ -119,6 +119,7 @@ func _run() -> void:
 		return
 	_check(absf(rl.arm_pivot.rotation.z) < 0.01, "the erector arm is up beside it")
 	_check(rl.rocket.global_position.distance_to(rl.global_position + Vector3(0, RocketSite.TABLE_TOP, 0)) < 0.05, "standing on the table's ring")
+	rl.gate_round = -1   # (the smoke opened the zones above: shut the gate again for the check)
 	_check(not rl.launch_due(6), "T-367: nothing launches while the airfield gate is shut")
 	rl.gate_round = 3   # the gate opened in round 3: the first launch is round 6 (v2_intercept.json)
 	_check(rl.launch_due(6) and not rl.launch_due(5), "round 6 launches, round 5 does not")

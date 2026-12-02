@@ -16,17 +16,17 @@
     "pilot_up_delay_s": 2.0
   },
   "flight": {
-    "_doc": "The slow climb. window_s of launch n (0 the first) = max(window_min_s, window_first_s - n * window_step_s): the time from lift-off until the rocket has flown ceiling_m of its path; the path is eased (ease_quad x^2 + (1 - ease_quad) x^3 of the way over the window, x = t / window), so it leaves the table slowly; past the ceiling it accelerates away at exit_accel_mps2 from the speed it had and is gone at map00.json rocket_launch.vanish_m. A launch with a short window climbs faster. health: what the air rocket takes to be shot down (the cannon's 60 a round at 15 rounds a second: about 2.6 s on target; an Irrlicht deals 1200: two; a Hagel rocket 260: nine of them, twelve fired at a hit rate of three in four). pad_health: what the rocket on the table takes from explosives and bombs before ignition. radius_air_m / radius_pad_m: its hit volume (rounds, fuse, bomb sight). lock_mult: a missile's lock on it takes this many times longer. pad_reach_m: how far past a blast's radius the rocket's axis may be and still be hurt (the rocket is 14 m long).",
+    "_doc": "The slow climb. window_s of launch n (0 the first) = max(window_min_s, window_first_s - n * window_step_s): the time from lift-off until the rocket has flown ceiling_m of its path; the path is eased (ease_quad x^2 + (1 - ease_quad) x^3 of the way over the window, x = t / window), so it leaves the table slowly; past the ceiling it accelerates away at exit_accel_mps2 from the speed it had and is gone at map00.json rocket_launch.vanish_m. A launch with a short window climbs faster. health: what the air rocket takes to be shot down (the cannon's 60 a round at 15 rounds a second: 32 rounds, 2.1 s of perfect aim and about 4 s at the scripted pilot's hit rate of one in two; an Irrlicht deals 1200: two; a Hagel rocket 260: eight of them, twelve fired). pad_health: what the rocket on the table takes from explosives and bombs before ignition. radius_air_m / radius_pad_m: its hit volume (rounds, fuse, bomb sight). lock_mult: a missile's lock on it takes this many times longer. pad_reach_m: how far past a blast's radius the rocket's axis may be and still be hurt (the rocket is 14 m long).",
     "window_first_s": 12.0,
     "window_step_s": 1.0,
     "window_min_s": 6.0,
     "ceiling_m": 220.0,
     "ease_quad": 0.57,
     "exit_accel_mps2": 60.0,
-    "radius_air_m": 3.0,
+    "radius_air_m": 5.0,
     "radius_pad_m": 6.0,
     "lock_mult": 2.0,
-    "health": 2300.0,
+    "health": 1900.0,
     "pad_health": 4500.0,
     "pad_reach_m": 1.0
   },
