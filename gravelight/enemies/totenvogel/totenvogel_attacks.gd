@@ -200,10 +200,11 @@ func _flak_fire(part: TotenvogelPart, pid: int) -> void:
 	var pts: PackedVector3Array = PackedVector3Array()
 	var dts: PackedFloat32Array = PackedFloat32Array()
 	var mps: float = float(a.get("shell_mps", 420.0))
+	var lead: float = float(JetAssist.pick(null, a.get("lead", 1.0), 1.0))
 	for i: int in int(a.get("shells", 5)):
 		var ti: float = float(i) * float(a.get("shell_gap_s", 0.16))
 		var tof: float = (j["pos"] as Vector3).distance_to(part.global_position) / mps
-		var at: Vector3 = (j["pos"] as Vector3) + (j["vel"] as Vector3) * (tof + ti) * float(a.get("lead", 1.0))
+		var at: Vector3 = (j["pos"] as Vector3) + (j["vel"] as Vector3) * (tof + ti) * lead
 		at += Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized() * rng.randf_range(0.2, 1.0) * spread
 		pts.append(at)
 		dts.append(ti + tof)

@@ -40,6 +40,7 @@ var _fire_draw: QuadMesh = null
 var _smoke_draw: QuadMesh = null
 var _breakup_t: float = -1.0
 var _t: float = 0.0
+var drone: AudioStreamPlayer3D = null    # the engines' loop (totenvogel_drone), quieter per engine lost
 
 
 func _ready() -> void:
@@ -67,6 +68,14 @@ func _ready() -> void:
 	_build_lamps()
 	_build_pool()
 	_build_shadow()
+	var snd: Dictionary = R.sec("sounds", _c)
+	var key: String = str(snd.get("drone", "totenvogel_drone"))
+	if AudioDirector.has_sound(key):
+		drone = AudioDirector.make_loop_3d(key, self, float(snd.get("drone_db", 6.0)))
+		if drone != null:
+			drone.unit_size = 60.0
+			drone.max_distance = 2200.0
+			drone.play()
 
 
 func _col(key: String, fallback: Color) -> Color:
@@ -620,6 +629,9 @@ func on_part_dead(part: Node3D) -> void:
 					mi.material_override = _dead_mat
 				v.rotation = Vector3(0.35, 0.0, 0.2)
 		&"engine":
+			if drone != null:
+				drone.volume_db -= 3.0
+				drone.pitch_scale = maxf(0.7, drone.pitch_scale - 0.06)
 			var slot: int = int(part.get(&"slot"))
 			if _props.has(slot):
 				(_props[slot] as Array)[1] = 0.0
@@ -638,6 +650,8 @@ func on_part_dead(part: Node3D) -> void:
 
 
 func on_down(air: bool) -> void:
+	if drone != null:
+		drone.stop()
 	for pr: Variant in _props.values():
 		(pr as Array)[1] = 0.0
 	if air:

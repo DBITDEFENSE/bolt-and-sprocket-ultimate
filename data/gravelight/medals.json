@@ -170,6 +170,17 @@
       },
       "xp": 300,
       "cooldown_s": 0
+    },
+    {
+      "id": "medal_vogelfaenger",
+      "name": "Bird Catcher",
+      "icon": "medal_rocket",
+      "desc": "Brought the airship Totenvogel down in the air: its gondola destroyed before it landed. Awarded by the encounter (UPDATE 27, T-369) to every player in the match, not by the judge's event stream.",
+      "rule": {
+        "type": "totenvogel_air"
+      },
+      "xp": 400,
+      "cooldown_s": 0
     }
   ]
 }

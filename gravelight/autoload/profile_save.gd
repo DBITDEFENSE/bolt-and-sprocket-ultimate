@@ -990,7 +990,12 @@ func _add_lazarus_rows() -> void:
 ## UPDATE 27 (T-367): the Archive entry of the first Wiederkehr rocket brought down (data/gravelight/v2_intercept.json
 ## "archive"; the rocket site files it on the pilot's machine through GLBus.intel_found).
 func _add_v2_rows() -> void:
-	var a: Variant = GLData.table("v2_intercept").get("archive", {})
+	# T-369: and the airship Totenvogel's log (bosses/totenvogel.json "archive"; the encounter files it on every peer)
+	for table: String in ["v2_intercept", "bosses/totenvogel"]:
+		_add_archive_row(GLData.table(table).get("archive", {}))
+
+
+func _add_archive_row(a: Variant) -> void:
 	if a is Dictionary and str((a as Dictionary).get("id", "")) != "":
 		var id: String = str(a["id"])
 		_intel[id] = {"id": id, "title": str(a.get("title", id)), "type": str(a.get("type", "LOG")), "map": str(a.get("map", "")), "text": str(a.get("text", ""))}

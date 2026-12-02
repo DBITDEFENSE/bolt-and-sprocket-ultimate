@@ -32,6 +32,7 @@ var _enc: TotenvogelEncounter
 var _dt: float = 1.0 / 60.0
 var _quick: bool = false
 var _bots: int = 0
+var _ground: bool = false          # --ground: the quick run lets it land (the ground wave) instead of the air kill
 # the fight's record
 var _phase_at: Dictionary = {}
 var _sorties: int = 0
@@ -47,6 +48,12 @@ var _strip: Dictionary = {}
 var _missile_at: Dictionary = {}   # part -> fight time the last Irrlicht went at it
 var _break_up: bool = true
 var _bombs_dropped: int = 0
+var _tells_seen: int = 0           # the flak tells counted so far (a new one: the pilot jinks)
+var _jink_t: float = 0.0
+var _jink_side: float = 1.0
+var _end_why: PackedStringArray = []
+var _last_seen: String = ""
+var _firing: bool = false
 
 
 func _ready() -> void:
@@ -55,6 +62,8 @@ func _ready() -> void:
 	for a: String in OS.get_cmdline_user_args():
 		if a == "--quick":
 			_quick = true
+		elif a == "--ground":
+			_ground = true
 		elif a.begins_with("--bots="):
 			_bots = int(a.trim_prefix("--bots="))
 	seed(369)
@@ -114,7 +123,11 @@ func _w() -> JetWeapons:
 
 
 func _board() -> bool:
-	await _until(func() -> bool: return _hub.ready_in(_af) <= 0.0, 30.0)
+	# a pilot still under his canopy walks back (the smoke's shortcut: the chute lands now)
+	if _p().carry is Parachute:
+		(_p().carry as Parachute)._land()
+		await _frames(2)
+	await _until(func() -> bool: return _hub.ready_in(_af) <= 0.0, 60.0)
 	await _frames(2)
 	_p().global_position = _af.global_position + _af.global_basis.x * -6.0 + Vector3.UP * 0.2
 	await _frames(3)
@@ -210,13 +223,21 @@ func _arrival() -> void:
 
 func _quick_jumps() -> void:
 	var s: TotenvogelShip = _ship()
+	await _quick_stations()
 	var t0: Dictionary = {}
 	for k: StringName in R.KINDS:
 		t0[k] = R.part_hp(k, 1)
 	# a hit through JetTargets.hit, as T-365's weapons make it
 	var f0: TotenvogelPart = s.part_of(&"flak", 0)
+	for st: Node in get_tree().get_nodes_in_group(&"totenvogel_stations"):
+		(st as TotenvogelStation).release_all()   # (the bots' gun stops taking health off it for the measure)
+		(st as TotenvogelStation).set_physics_process(false)
+	await _frames(2)
+	if f0.dead:
+		f0 = s.part_of(&"flak", 5)
+	var hp_f0: float = f0.hp
 	JetTargets.hit(f0, 600.0, _p().player_id, &"cannon")
-	_check(absf(f0.hp - (t0[&"flak"] - 600.0)) < 0.1, "a hit through JetTargets.hit takes health (%.0f left)" % f0.hp)
+	_check(absf(f0.hp - (hp_f0 - 600.0)) < 0.1, "a hit through JetTargets.hit takes health (%.0f -> %.0f)" % [hp_f0, f0.hp])
 	var e0: TotenvogelPart = s.part_of(&"engine", 0)
 	JetTargets.hit(e0, 1000.0, _p().player_id, &"missile")
 	_check(e0.hp > t0[&"engine"] - 1000.0 + 1.0, "an engine is armoured in phase 1 (%.0f left after 1000)" % e0.hp)
@@ -237,13 +258,101 @@ func _quick_jumps() -> void:
 	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(c2.global_position + Vector3.UP * 80.0, c2.global_position + Vector3.DOWN * 40.0, JetFlight.MASK_GROUND)
 	var hit: Dictionary = s.get_world_3d().direct_space_state.intersect_ray(q)
 	_check(not hit.is_empty() and hit.get("collider") == s.hull, "a ray from above stops on the spine deck (%s)" % str(hit.get("position", "-")))
+	await _quick_boarding()
 	_enc.jump_to_phase(4)
 	await _secs(1.0)
+	if _ground:
+		await _quick_ground()
+		return
 	_check(s.phase == R.FALL, "phase 4: the fall")
 	var g: TotenvogelPart = s.part_of(&"gondola", 0)
 	JetTargets.hit(g, 99999.0, _p().player_id, &"missile")
 	await _secs(0.5)
 	_check(s.phase == R.DOWN and s.air_kill and _enc.outcome == &"air", "the gondola destroyed in the fall: the air kill (%s)" % _enc.outcome)
+
+
+## The airfield's flak gun and searchlights: a player mans the gun (the hub lets a gunner hit targets) and leaves it;
+## with --bots, squad bots take the free stations, the gun's shells reach a turret and a searchlight holds one.
+func _quick_stations() -> void:
+	var sts: Array = get_tree().get_nodes_in_group(&"totenvogel_stations")
+	_check(sts.size() == 3, "the airfield has its flak gun and two searchlights (%d)" % sts.size())
+	var gun: TotenvogelStation = null
+	var light: TotenvogelStation = null
+	for st: Node in sts:
+		if (st as TotenvogelStation).kind == &"flak":
+			gun = st as TotenvogelStation
+		elif light == null:
+			light = st as TotenvogelStation
+	if gun == null or light == null:
+		return
+	var pid: int = _p().player_id
+	_check(not _hub.may_hit_targets(pid), "on foot the hub does not let the player hit jet targets")
+	if gun.operator_id != 0:
+		gun.leave()   # (a bot already took it: the player has it now)
+	gun.interact(_p())
+	await _frames(2)
+	_check(gun.operator_id == pid and _p().carry == gun and _hub.may_hit_targets(pid), "a player mans the flak gun: seated, and the hub lets its gunner hit (JetHub.may_hit_targets)")
+	gun.interact(_p())
+	await _frames(2)
+	_check(gun.operator_id == 0 and _p().carry == null and not _hub.may_hit_targets(pid), "and leaves it again")
+	if _bots <= 0:
+		return
+	var base_hits: int = gun.shell_hits
+	var base_lit: float = light.lit_t
+	var ok: bool = await _until(func() -> bool: return gun.operator_id != 0 and gun.shell_hits > base_hits and light.lit_t > base_lit + 0.5, 60.0)
+	var op: Player = gun._player(gun.operator_id)
+	_check(op != null and op.is_bot, "a squad bot takes the free flak gun (%s)" % (op.name if op != null else "nobody"))
+	_check(ok, "the bots' gun reaches the turrets and a searchlight holds one (%d shells, %d hits, lit %.1f s, flak damage %.0f)" % [gun.shots, gun.shell_hits, light.lit_t, float(_ship().hits_by_kind.get(&"flak", 0.0))])
+	_check(float(_ship().hits_by_kind.get(&"flak", 0.0)) > 0.0, "the gun's hits reach the ship's health through JetTargets.hit")
+
+
+## The boarding path (phase 3): a body under a canopy over the hatch is taken into the gondola, the crew and the
+## Kapitan rise, his death costs the ship half the gondola and opens the floor hatch, the drop brings you down.
+func _quick_boarding() -> void:
+	var g: TotenvogelGondola = _enc.gondola_set as TotenvogelGondola
+	if g == null:
+		_check(false, "the gondola's set is there")
+		return
+	var s: TotenvogelShip = _ship()
+	var hatch: Vector3 = s.global_transform * (R.v3(R.sec("boarding").get("hatch", [0.0, 13.9, -12.0])) + Vector3.UP * 3.0)
+	var scrip0: int = Economy.get_scrip(_p().player_id)
+	Parachute.drop(_p(), hatch, s.vel)
+	var in_ok: bool = await _until(func() -> bool: return g.inside.has(_p().player_id), 8.0)
+	_check(in_ok and g.is_in_cabin(_p().global_position), "a parachute over the hatch's ring is taken aboard: in the cabin")
+	_check(g.crew.size() >= 6 and g.kapitan != null and is_instance_valid(g.kapitan), "the crew (%d) and the Kapitan rise" % g.crew.size())
+	if g.kapitan == null:
+		return
+	var gp: TotenvogelPart = s.part_of(&"gondola", 0)
+	var hp0: float = gp.hp
+	g.kapitan.take_damage(1.0e9, &"head", &"kar98k", _p().player_id, &"bullet")
+	var open_ok: bool = await _until(func() -> bool: return g.open, 4.0)
+	_check(open_ok, "the Kapitan dies: the floor hatch opens")
+	_check(gp.hp < hp0 - 1.0, "his death costs the gondola (%.0f -> %.0f)" % [hp0, gp.hp])
+	_check(Economy.get_scrip(_p().player_id) > scrip0, "the boarder is paid")
+	g.exit_drop(_p())
+	await _frames(2)
+	_check(_p().carry is Parachute and not g.inside.has(_p().player_id), "the floor hatch: out under a parachute over the field")
+	var down: bool = await _until(func() -> bool: return _p().carry == null and _p().global_position.y < 60.0, 45.0)
+	_check(down, "and down on the field (%s)" % str(_p().global_position.round()))
+
+
+## --ground: the fall not stopped: it lands, the ground wave comes and is beaten.
+func _quick_ground() -> void:
+	var s: TotenvogelShip = _ship()
+	_enc._cmd(PackedStringArray(["land"]))
+	var down: bool = await _until(func() -> bool: return s.phase == R.DOWN, 10.0)
+	_check(down and not s.air_kill, "it lands: down on the ground, no air kill")
+	var came: bool = await _until(func() -> bool: return _enc.crew_spawned > 0, 10.0)
+	_check(came and _enc.crew_total >= 24, "the ground wave: its crew come (%d of %d)" % [_enc.crew_spawned, _enc.crew_total])
+	var t: float = 0.0
+	while t < 120.0 and _enc.outcome == &"":
+		for z: Variant in _enc.crew:
+			if is_instance_valid(z) and (z as Zombie).is_active():
+				(z as Zombie).take_damage(1.0e9, &"torso", &"kar98k", _p().player_id, &"bullet")
+		await _secs(0.5)
+		t += 0.5
+	_check(_enc.outcome == &"ground", "the crew beaten: the ground outcome (%s, %d killed)" % [_enc.outcome, _enc.crew_killed])
+	_check(not bool(GameState.flags.get(&"totenvogel_upgrade", false)), "the ground outcome gives no jet upgrade")
 
 
 # ---------------------------------------------------------------- 2: the fight
@@ -255,6 +364,9 @@ func _fight() -> void:
 		if not _alive():
 			if _sorties > 0 and _state != "landed":
 				_crashes += 1
+				var why: String = "t=%.0f state %s: %s" % [_fight_t, _state, _last_seen]
+				_end_why.append(why)
+				print("[tv]   the flight ended: " + why)
 			_state = "landed"
 			if not await _sortie_start():
 				break
@@ -264,13 +376,16 @@ func _fight() -> void:
 			await _rearm()
 			continue
 		_f.input_override = _fight_step()
+		if is_instance_valid(_f):
+			_last_seen = "hp %.0f, %.0f m from the hull, agl %.0f, v %.0f, bailed %s" % [_f.health, _hull_dist() if _ship() != null else -1.0, _f.agl, _f.s.speed, str(_f.bailed)]
 		await _frames(1)
 		_fight_t += _dt
 		if _fight_t - log_t >= 10.0:
 			log_t = _fight_t
 			var s: TotenvogelShip = _ship()
 			if s != null and is_instance_valid(_f):
-				print("[tv]   t=%5.0f phase %d dead %s | jet %s agl %.0f v %.0f ammo %d irr %d hagel %d bombs %d | state %s tgt %s (%.0f m) passes %d" % [_fight_t, s.phase, str(s.dead), str(_f.s.pos.round()), _f.agl, _f.s.speed, _f.ammo, w.missiles if w != null else -1, w.rockets if w != null else -1, _f.bombs, _state, _tgt.name if is_instance_valid(_tgt) else "-", _f.s.pos.distance_to(_tgt.global_position) if is_instance_valid(_tgt) else 0.0, _passes])
+				var md: Object = JetMods.find(_f, &"TotenvogelJetMod")
+				print("[tv]   t=%5.0f hp %.0f hazard hits %d fuel %.0f | phase %d dead %s | jet %s agl %.0f v %.0f ammo %d irr %d hagel %d bombs %d | state %s tgt %s (%.0f m) passes %d" % [_fight_t, _f.health, int(md.get(&"hits_taken")) if md != null else -1, _f.s.fuel, s.phase, str(s.dead), str(_f.s.pos.round()), _f.agl, _f.s.speed, _f.ammo, w.missiles if w != null else -1, w.rockets if w != null else -1, _f.bombs, _state, _tgt.name if is_instance_valid(_tgt) else "-", _f.s.pos.distance_to(_tgt.global_position) if is_instance_valid(_tgt) else 0.0, _passes])
 	var s2: TotenvogelShip = _ship()
 	print("[tv]   the fight: %.0f s, %d sorties, %d landings, %d crashes, %d passes, outcome '%s'; phases at %s; damage by weapon %s; log:" % [_fight_t, _sorties, _landings, _crashes, _passes, _enc.outcome, str(_phase_at), str(s2.hits_by_kind) if s2 != null else "-"])
 	if s2 != null:
@@ -394,8 +509,13 @@ func _setup_point(p: TotenvogelPart) -> Vector3:
 
 
 func _hull_dist() -> float:
+	return _hull_dist_at(_f.s.pos)
+
+
+## The hull's clearance from a world point (the envelope as a capsule, the gondola as a ball).
+func _hull_dist_at(at: Vector3) -> float:
 	var s: TotenvogelShip = _ship()
-	var local: Vector3 = s.global_transform.affine_inverse() * _f.s.pos
+	var local: Vector3 = s.global_transform.affine_inverse() * at
 	var half: float = R.f("ship", "length_m", 170.0) * 0.5 - R.f("ship", "radius_m", 13.5)
 	var on_axis: Vector3 = Vector3(0.0, 0.0, clampf(local.z, -half, half))
 	var dz: float = (local - on_axis).length() - R.f("ship", "radius_m", 13.5)
@@ -403,11 +523,49 @@ func _hull_dist() -> float:
 	return minf(dz, (local - gond).length() - 14.0)
 
 
+## A heading turned off its line while a jink is on (the flak leads the line the jet held when it fired).
+func _jinked(dir: Vector3) -> Vector3:
+	if _jink_t <= 0.0:
+		return dir
+	return dir.rotated(Vector3.UP, _jink_side * deg_to_rad(28.0) * signf(_jink_t))
+
+
+## The least clearance from the hull over the next `horizon` seconds on the present course (relative to the ship),
+## and the outward way at that moment (world, from the hull's axis): [clearance, outward].
+func _hull_ahead(horizon: float) -> Array:
+	var s: TotenvogelShip = _ship()
+	var rel: Vector3 = _f.s.velocity() - s.vel
+	var best: float = INF
+	var best_p: Vector3 = _f.s.pos
+	var t: float = 0.0
+	while t <= horizon:
+		var p: Vector3 = _f.s.pos + rel * t
+		var d: float = _hull_dist_at(p)
+		if d < best:
+			best = d
+			best_p = p
+		t += 0.25
+	var local: Vector3 = s.global_transform.affine_inverse() * best_p
+	var half: float = R.f("ship", "length_m", 170.0) * 0.5
+	var out: Vector3 = s.global_basis * (local - Vector3(0.0, 0.0, clampf(local.z, -half, half)))
+	if out.length() < 0.5:
+		out = Vector3.UP
+	return [best, out.normalized()]
+
+
 func _fight_step() -> Dictionary:
 	var s: TotenvogelShip = _ship()
 	var pilot: JetTestPilot = _pl()
 	var w: JetWeapons = _w()
 	_bomb_cd = maxf(0.0, _bomb_cd - _dt)
+	_jink_t = maxf(0.0, _jink_t - _dt)
+	if s != null and s.attacks != null:
+		var tn: int = int((s.attacks.get(&"tells") as Dictionary).get("flak", 0)) + int((s.attacks.get(&"tells") as Dictionary).get("broadside", 0))
+		if tn > _tells_seen:
+			_tells_seen = tn
+			# a lamp swings onto the jet (or the bell rings for the broadside): turn off the line it is leading
+			_jink_t = 2.4
+			_jink_side = -_jink_side
 	if s == null or s.phase >= R.DOWN:
 		return pilot.cruise(JetTestPilot.flat(_f.s.fwd()), 200.0, 80.0)
 	if _tgt == null or not _tgt.is_alive():
@@ -424,6 +582,17 @@ func _fight_step() -> Dictionary:
 	var to_t: Vector3 = lead - _f.s.pos
 	var dist: float = to_t.length()
 	var extra: Dictionary = {}
+	# whatever the state: a course into the hull inside 4 s is broken off now, outward from the hull and up
+	var ahead: Array = _hull_ahead(4.0)
+	if float(ahead[0]) < 40.0 and _f.phase == JetFlight.Phase.AIR:
+		if _state == "attack":
+			_passes += 1
+		if not _state.begins_with("bomb"):
+			_state = "extend"
+		var esc: Vector3 = (Vector3(ahead[1]) + Vector3.UP * 0.5).normalized()
+		if _f.agl < 90.0:
+			esc.y = maxf(esc.y, 0.35)
+		return pilot.toward((esc + _f.s.fwd() * 0.3).normalized(), 1.0)
 	# spine phase with bombs left: bomb runs along the hull
 	if s.phase == R.SPINE and _f.bombs > 0:
 		return _bomb_step(s, pilot, w)
@@ -437,7 +606,7 @@ func _fight_step() -> Dictionary:
 			elif dsu < 160.0 or (dist < SETUP_M + 60.0 and _f.s.fwd().angle_to(to_t) < deg_to_rad(50.0)):
 				_state = "attack"
 			var alt_over: float = su.y - (_f.s.pos.y - _f.agl)
-			return pilot.cruise(head, clampf(alt_over, 110.0, 520.0), 85.0)
+			return pilot.cruise(_jinked(head), clampf(alt_over, 110.0, 420.0), 78.0)
 		"attack":
 			if dist < BREAK_M or hd < HULL_BREAK_M:
 				_state = "extend"
@@ -445,8 +614,9 @@ func _fight_step() -> Dictionary:
 				_break_up = _f.s.pos.y >= s.global_position.y - 4.0 or _f.agl < 150.0
 			var ang: float = _f.s.fwd().angle_to(to_t)
 			var r_t: float = float(R.part_cfg(_tgt.kind).get("radius", 4.0))
-			var cone: float = atan((r_t + 2.5) / maxf(1.0, dist))
-			extra["fire"] = dist < FIRE_M and ang < cone
+			var cone: float = maxf(atan((r_t + 6.0) / maxf(1.0, dist)), deg_to_rad(4.0))
+			_firing = dist < FIRE_M and ang < cone * (1.6 if _firing else 1.0)
+			extra["fire"] = _firing
 			# one Irrlicht a target on a solid lock (another only if it still stands when the first should have struck)
 			var last_m: float = float(_missile_at.get(_tgt, -100.0))
 			if w != null and w.missiles > 0 and w.lock != null and w.lock.locked and w.lock.target == _tgt and dist > 250.0 and _fight_t - last_m > 7.0 					and (_tgt.kind != &"engine" or _tgt.hp > 1300.0 or _fight_t - last_m > 7.0):
@@ -460,7 +630,10 @@ func _fight_step() -> Dictionary:
 				extra["weapon_set"] = 0 if w.missiles > 0 else 1
 			if _f.agl < 70.0:
 				to_t.y = maxf(to_t.y, 0.0)
-			return pilot.toward(to_t.normalized(), 0.6, extra)
+			var aim: Vector3 = to_t.normalized()
+			if dist > FIRE_M + 60.0 and _jink_t > 0.0:
+				aim = _jinked(aim)
+			return pilot.toward(aim, 0.6, extra)
 		_:
 			# extend: away from the hull, inside the bounds, then the next run
 			var away: Vector3 = JetTestPilot.flat(_f.s.pos - s.global_position)
@@ -472,12 +645,12 @@ func _fight_step() -> Dictionary:
 				_tgt = _pick()
 			# the break: up and away over the hull's top half, down and away under it (the fastest way off it)
 			if hd < 160.0:
-				var esc: Vector3 = (away + Vector3.UP * (0.8 if _break_up else -0.45)).normalized()
+				var esc: Vector3 = (away + Vector3.UP * (0.45 if _break_up else -0.35)).normalized()
 				if _f.agl < 90.0:
 					esc.y = maxf(esc.y, 0.3)
 				return pilot.toward(esc, 0.8)
 			var want_alt: float = clampf(s.global_position.y - (_f.s.pos.y - _f.agl) + (40.0 if _break_up else -40.0), 120.0, 480.0)
-			return pilot.cruise(away, want_alt, 90.0)
+			return pilot.cruise(_jinked(away), want_alt, 80.0)
 
 
 ## Phase 3 with bombs: run along the hull's line over the spine, 60 m over the deck, drop on a cell when the sight's
@@ -586,14 +759,12 @@ func _rearm() -> void:
 
 func _after() -> void:
 	var me: int = _p().player_id
-	if _enc.outcome != &"air":
+	if _enc.outcome == &"":
 		return
-	_check(_enc.award_results.has(me) and not (_enc.award_results[me] as Dictionary).is_empty(), "the pilot gets a perk tier (%s)" % str(_enc.award_results.get(me, {})))
-	_check(bool(GameState.flags.get(&"totenvogel_upgrade", false)), "the jet upgrade is earned")
-	_check(is_equal_approx(_hub.turnaround_mult, float((R.sec("rewards").get("jet_upgrade", {}) as Dictionary).get("turnaround_mult", 0.5))), "the crew's turnaround is halved for the rest of the match (x%.2f)" % _hub.turnaround_mult)
-	if is_instance_valid(_f) and _w() != null:
-		_check(_w().capacity() == 6, "the flight in the air takes the two more Irrlicht (%d a load)" % _w().capacity())
-	_check(_enc.next_round == 14 + int(R.sec("schedule").get("every_rounds", 12)), "the next visit is %d rounds on (round %d)" % [int(R.sec("schedule").get("every_rounds", 12)), _enc.next_round])
+	if _enc.outcome == &"ground":
+		_check(_enc.award_results.has(me), "the ground outcome still awards the tier (%s)" % str(_enc.award_results.get(me, {})))
+	else:
+		_after_air(me)
 	# the round lets go
 	RoundManager.set_hold(&"smoke_tv", false)
 	(_map as MapRoot).director.set_physics_process(true)
@@ -601,6 +772,15 @@ func _after() -> void:
 	RoundManager.to_spawn = 0
 	var over: bool = await _until(func() -> bool: return RoundManager.state != RoundManager.State.ROUND or RoundManager.current_round > 14, 60.0)
 	_check(over, "the round ends once the dead are down: the match never stalls on the ship")
+
+
+func _after_air(me: int) -> void:
+	_check(_enc.award_results.has(me) and not (_enc.award_results[me] as Dictionary).is_empty(), "the pilot gets a perk tier (%s)" % str(_enc.award_results.get(me, {})))
+	_check(bool(GameState.flags.get(&"totenvogel_upgrade", false)), "the jet upgrade is earned")
+	_check(is_equal_approx(_hub.turnaround_mult, float((R.sec("rewards").get("jet_upgrade", {}) as Dictionary).get("turnaround_mult", 0.5))), "the crew's turnaround is halved for the rest of the match (x%.2f)" % _hub.turnaround_mult)
+	if is_instance_valid(_f) and _w() != null:
+		_check(_w().capacity() == 6, "the flight in the air takes the two more Irrlicht (%d a load)" % _w().capacity())
+	_check(_enc.next_round == 14 + int(R.sec("schedule").get("every_rounds", 12)), "the next visit is %d rounds on (round %d)" % [int(R.sec("schedule").get("every_rounds", 12)), _enc.next_round])
 
 
 func _finish() -> void:

@@ -7394,6 +7394,75 @@
       ],
       "max_voices": 2,
       "attenuation": "loud"
+    },
+    "totenvogel_bell": {
+      "files": [
+        "res://gravelight/audio/totenvogel/totenvogel_bell.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": 0.0,
+      "max_voices": 1,
+      "attenuation": "loud"
+    },
+    "totenvogel_drone": {
+      "files": [
+        "res://gravelight/audio/totenvogel/totenvogel_drone.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": 0.0,
+      "max_voices": 2,
+      "attenuation": "loud",
+      "loop": true
+    },
+    "totenvogel_flak": {
+      "files": [
+        "res://gravelight/audio/totenvogel/totenvogel_flak_1.ogg",
+        "res://gravelight/audio/totenvogel/totenvogel_flak_2.ogg",
+        "res://gravelight/audio/totenvogel/totenvogel_flak_3.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": 0.0,
+      "pitch": [
+        0.9,
+        1.08
+      ],
+      "max_voices": 6,
+      "attenuation": "loud"
+    },
+    "totenvogel_groan": {
+      "files": [
+        "res://gravelight/audio/totenvogel/totenvogel_groan.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": 0.0,
+      "pitch": [
+        0.9,
+        1.05
+      ],
+      "max_voices": 2,
+      "attenuation": "loud"
+    },
+    "totenvogel_horn": {
+      "files": [
+        "res://gravelight/audio/totenvogel/totenvogel_horn.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": 0.0,
+      "max_voices": 1,
+      "attenuation": "loud"
+    },
+    "totenvogel_whine": {
+      "files": [
+        "res://gravelight/audio/totenvogel/totenvogel_whine.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": 0.0,
+      "pitch": [
+        0.92,
+        1.06
+      ],
+      "max_voices": 3,
+      "attenuation": "loud"
     }
   }
 }

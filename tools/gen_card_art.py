@@ -286,6 +286,16 @@ def icon(d, name, x, y, s, col, extra=None):
         for i in range(3):
             v = -0.55 + i * 0.42
             poly([(-0.85, v + 0.25), (0, v - 0.2), (0.85, v + 0.25), (0.85, v + 0.5), (0, v + 0.05), (-0.85, v + 0.5)])
+    elif name == "airship":
+        # T-369: a long envelope, a gondola under its bow third, cruciform fins at the tail (no markings)
+        ell(-0.98, -0.42, 0.9, 0.22)
+        poly([(0.62, -0.12), (1.0, -0.5), (1.0, -0.38), (0.82, -0.1)])
+        poly([(0.62, -0.08), (1.0, 0.3), (1.0, 0.18), (0.82, -0.06)])
+        rect(-0.5, 0.22, -0.12, 0.36)
+        for i in range(5):
+            line([(-0.7 + i * 0.32, -0.38), (-0.7 + i * 0.32, 0.18)], max(1, lw // 2), dark)
+        for u in (-0.42, -0.2):
+            line([(u, 0.18), (u, 0.24)], max(1, lw // 2))
     elif name == "parachute":
         poly([(-0.95, -0.15), (-0.8, -0.6), (-0.4, -0.92), (0.4, -0.92), (0.8, -0.6), (0.95, -0.15)])
         for u in (-0.95, -0.32, 0.32, 0.95):
