@@ -47,7 +47,7 @@
     "candidates_checked": 3
   },
   "marks": {
-    "_doc": "The target HUD (JetTargetHud): a diamond with its distance on every hostile within max_range_m, an arrow at arrow_r (share of the screen's short side from its centre) for those off screen, brackets on the selected one, the lock ring closing from ring_from_px to ring_to_px, the lead marker on every hostile air target in the cannon's lead range (setting jet_lead_indicator). Target keys: jet_target_next cycles the hostiles nearest first; jet_target_nearest takes the one nearest the nose (within nearest_cone_deg, else the nearest of all).",
+    "_doc": "The target HUD (JetTargetHud): a diamond with its distance on every hostile within max_range_m, an arrow at arrow_r (share of the screen's short side from its centre) for those off screen, brackets on the selected one, the lock ring closing from ring_from_px to ring_to_px, the lead marker on every hostile air target in the cannon's lead range (setting jet_lead_indicator); with the Hagel in hand the rocket pip (rocket_pip_px) where a rocket fired now meets the ground or the world (no spread, the same gravity, within range_m). Target keys: jet_target_next cycles the hostiles nearest first; jet_target_nearest takes the one nearest the nose (within nearest_cone_deg, else the nearest of all).",
     "max_range_m": 2600.0,
     "diamond_px": 10.0,
     "bracket_px": 20.0,
@@ -56,7 +56,8 @@
     "ring_to_px": 24.0,
     "nearest_cone_deg": 45.0,
     "label_px": 16,
-    "panel_px": 20
+    "panel_px": 20,
+    "rocket_pip_px": 9.0
   },
   "bombsight": {
     "_doc": "The impact point of a bomb dropped now: the bomb's own step (the same gravity and drag, the physics tick) swept over the real ground in chunks of chunk_s (one ray each, against the jet's ground mask: the world, the doors, the airship's deck) and the open country's height every step; at most max_s. The reticle on the ground is the blast's size (jet.json bombs.radius), its colour hot when a hostile (a jet_target or one of the dead) is inside. On the levels in drop_cue a DROP cue shows with it. After a stick (bombs let go no more than stick_gap_s apart) the result shows for result_s once every bomb has burst and settle_s has passed: hits and kills, or a miss. jet_bomb_view: a camera view_below_m under the jet looking down at the impact point, view_fov wide.",

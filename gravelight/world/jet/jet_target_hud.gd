@@ -84,6 +84,7 @@ func _draw() -> void:
 		_marks(f, cam, vp)
 		_lock_ring(f, cam)
 		_leads(f, cam)
+		_rocket_pip(cam)
 		_bomb(f, cam, vp)
 	_panel(f, Vector2(vp.x - m.x, vp.y - m.y))
 
@@ -178,6 +179,19 @@ func _leads(f: JetFlight, cam: Camera3D) -> void:
 		draw_arc(l2, 6.0, 0.0, TAU, 16, GOLD, 2.0)
 		draw_circle(l2, 1.8, GOLD)
 		leads_drawn += 1
+
+
+func _rocket_pip(cam: Camera3D) -> void:
+	var p: Vector3 = weapons.get(&"rocket_impact")
+	if not p.is_finite() or cam.is_position_behind(p):
+		return
+	var c: Vector2 = cam.unproject_position(p)
+	var r: float = float(mc.get("rocket_pip_px", 9.0))
+	draw_arc(c, r, 0.0, TAU, 20, DARK, 4.0)
+	draw_arc(c, r, 0.0, TAU, 20, AMBER, 2.0)
+	_line(c + Vector2(-r - 7.0, 0.0), c + Vector2(-r + 2.0, 0.0), AMBER)
+	_line(c + Vector2(r - 2.0, 0.0), c + Vector2(r + 7.0, 0.0), AMBER)
+	_line(c + Vector2(0.0, r - 2.0), c + Vector2(0.0, r + 7.0), AMBER)
 
 
 func _bomb(f: JetFlight, cam: Camera3D, vp: Vector2) -> void:

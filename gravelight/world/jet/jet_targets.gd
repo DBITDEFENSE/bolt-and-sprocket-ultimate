@@ -57,10 +57,10 @@ static func all_with(tree: SceneTree, extra: Array) -> Array:
 
 
 ## A target's info with every key present.
-static func info(n: Object) -> Dictionary:
+static func info(n: Variant) -> Dictionary:
 	var d: Dictionary = {"pos": Vector3.ZERO, "vel": Vector3.ZERO, "radius": 2.0, "kind": &"", "hostile": true, "lock": true,
 		"lock_mult": 1.0, "air": true, "label": "", "remote": false}
-	if n == null or not is_instance_valid(n) or not n.has_method(&"jet_target_info"):
+	if not is_instance_valid(n) or not n.has_method(&"jet_target_info"):
 		return d
 	var got: Variant = n.call(&"jet_target_info")
 	if got is Dictionary:
@@ -69,23 +69,23 @@ static func info(n: Object) -> Dictionary:
 	return d
 
 
-static func alive(n: Object) -> bool:
-	if n == null or not is_instance_valid(n) or not (n is Node) or not (n as Node).is_inside_tree():
+static func alive(n: Variant) -> bool:
+	if not is_instance_valid(n) or not (n is Node) or not (n as Node).is_inside_tree():
 		return false
 	return not n.has_method(&"is_alive") or bool(n.call(&"is_alive"))
 
 
 ## Is this node a mirror of a target simulated on another machine (its hits go through the JetHub)?
-static func is_remote(n: Object) -> bool:
-	if n == null or not is_instance_valid(n) or not n.has_method(&"jet_target_info"):
+static func is_remote(n: Variant) -> bool:
+	if not is_instance_valid(n) or not n.has_method(&"jet_target_info"):
 		return false
 	var got: Variant = n.call(&"jet_target_info")
 	return got is Dictionary and bool((got as Dictionary).get("remote", false))
 
 
 ## Hurt a target. True when the hit destroyed it (a remote mirror's hit is sent to its owner: false here).
-static func hit(n: Object, amount: float, by_player: int, kind: StringName = &"cannon") -> bool:
-	if n == null or not is_instance_valid(n) or not n.has_method(&"take_hit"):
+static func hit(n: Variant, amount: float, by_player: int, kind: StringName = &"cannon") -> bool:
+	if not is_instance_valid(n) or not n.has_method(&"take_hit"):
 		return false
 	if is_remote(n) and n is Node:
 		var h: JetHub = JetHub.find((n as Node).get_tree())
@@ -96,8 +96,8 @@ static func hit(n: Object, amount: float, by_player: int, kind: StringName = &"c
 
 
 ## The hit itself on this machine's copy (the hub's handler calls this for a hit that came from another peer).
-static func apply_hit(n: Object, amount: float, by_player: int, kind: StringName = &"cannon") -> bool:
-	if n == null or not is_instance_valid(n) or not n.has_method(&"take_hit"):
+static func apply_hit(n: Variant, amount: float, by_player: int, kind: StringName = &"cannon") -> bool:
+	if not is_instance_valid(n) or not n.has_method(&"take_hit"):
 		return false
 	var argc: int = 2
 	for m: Dictionary in n.get_method_list():

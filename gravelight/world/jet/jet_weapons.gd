@@ -30,6 +30,7 @@ var hud_node: Control = null
 var fired_missiles: int = 0
 var fired_rockets: int = 0
 var guided_launches: int = 0
+var rocket_impact: Vector3 = Vector3.INF  # with the Hagel in hand: where a rocket fired now strikes (the HUD's pip)
 var _selected: Node = null
 var _targets: Array = []
 var _gap_t: float = 0.0
@@ -126,6 +127,23 @@ func jet_step(f: Node, inp: Dictionary, delta: float) -> void:
 	if bool(inp.get("bomb_view", false)) and air:
 		sight.toggle_view()
 	sight.step(delta)
+	rocket_impact = rocket_point() if air and mode == Mode.ROCKET and rockets > 0 else Vector3.INF
+
+
+## Where a Hagel fired now (no spread) strikes the world or the open country within its range: the bomb sight's sweep
+## with the rocket's start, its gravity and no drag.
+func rocket_point() -> Vector3:
+	var rc: Dictionary = wc.get("rocket", {})
+	var xf: Transform3D = flight.xf_now()
+	var speed: float = float(rc.get("speed_mps", 300.0))
+	var v0: Vector3 = flight.s.velocity() + (-xf.basis.z) * speed
+	var excl: Array = [flight.pilot.get_rid()] if flight.pilot != null and is_instance_valid(flight.pilot) else []
+	var h: JetHub = flight.hub if flight.hub != null and is_instance_valid(flight.hub) else null
+	var bc: Dictionary = wc.get("bombsight", {})
+	var got: Array = JetBombsight.predict(flight, xf.origin, v0, proj.gravity if proj != null else 9.8, 0.0,
+		1.0 / maxf(1.0, float(Engine.physics_ticks_per_second)), float(bc.get("chunk_s", 0.25)),
+		float(rc.get("range_m", 1300.0)) / maxf(1.0, speed), JetFlight.MASK_GROUND, excl, h != null and h.terrain)
+	return got[0] if not got.is_empty() else Vector3.INF
 
 
 func jet_end(_f: Node, _landed: bool) -> void:
