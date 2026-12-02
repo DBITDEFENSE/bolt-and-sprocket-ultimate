@@ -386,7 +386,16 @@ func _build_glow() -> void:
 		var gm: StandardMaterial3D = _emissive_of(gi)
 		if gi != null and gm != null and map.is_ancestor_of(gi):
 			var e: float = gm.emission_energy_multiplier
-			_glow_lamps.append([gi, e if e > 0.05 else float(g.get("airfield_on_energy", 4.0)), gm])
+			var mmi: MultiMeshInstance3D = gi as MultiMeshInstance3D
+			if mmi != null and mmi.multimesh != null and mmi.multimesh.instance_count > 1:
+				# T-364: a MultiMesh of lamps (the runway's edge rows, the approach lanes) gets a card a lamp, not one
+				# for the whole row: [node, energy, material, the lamp's place, its card's size]
+				var lamp_d: float = mmi.multimesh.mesh.get_aabb().get_longest_axis_size() if mmi.multimesh.mesh != null else 0.3
+				for k: int in mmi.multimesh.instance_count:
+					_glow_lamps.append([gi, e if e > 0.05 else float(g.get("airfield_on_energy", 4.0)), gm,
+						mmi.global_transform * mmi.multimesh.get_instance_transform(k).origin, lamp_d * float(g.get("airfield_size_k", 3.0))])
+			else:
+				_glow_lamps.append([gi, e if e > 0.05 else float(g.get("airfield_on_energy", 4.0)), gm])
 	if _glow_lamps.is_empty():
 		return
 	var mm: MultiMesh = MultiMesh.new()
@@ -408,6 +417,10 @@ func _build_glow() -> void:
 			var reach: float = (l as OmniLight3D).omni_range if l is OmniLight3D else (l as SpotLight3D).spot_range
 			size = clampf(float(g.get("size_k", 0.55)) * sqrt(float(_glow_lamps[i][1]) * reach), float(g.get("min_size_m", 1.2)), float(g.get("max_size_m", 14.0)))
 			col = l.light_color
+		elif _glow_lamps[i].size() > 3:
+			at = _glow_lamps[i][3]
+			size = clampf(float(_glow_lamps[i][4]), float(g.get("min_size_m", 1.2)), float(g.get("max_size_m", 14.0)))
+			col = (_glow_lamps[i][2] as StandardMaterial3D).emission
 		else:
 			var box: AABB = node.global_transform * (node as VisualInstance3D).get_aabb()
 			at = box.get_center()

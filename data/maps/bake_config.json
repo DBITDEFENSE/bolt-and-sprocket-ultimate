@@ -75,6 +75,7 @@
   "maps": {
     "map00_crossroads": {
       "px_per_m": 8.0,
+      "max_px": 2400,
       "floors": [
         {
           "id": "cellar",

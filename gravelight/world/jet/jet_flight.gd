@@ -68,6 +68,8 @@ var airborne_t: float = 0.0
 var touchdowns: int = 0
 var chocked: bool = true                  # on the brakes at the threshold until the engines are up (the assist)
 var last_touchdown_sink: float = 0.0
+var bounces: int = 0                    # T-364: touchdowns past a soft limit that bounced (JetLanding)
+var last_bounce: Dictionary = {}        # the last bounce's verdict {kind, damage, why, excess}
 var waves: int = 0
 var demons_enabled: bool = true
 var manual: bool = false                 # tests: step() is called by hand, not by the physics loop
@@ -488,26 +490,61 @@ func _step_air(inp: Dictionary, delta: float, pilotless: bool = false) -> void:
 		hit = {"position": Vector3(s.pos.x, th, s.pos.z), "normal": Vector3.UP if LandscapeTerrain.on_flat(s.pos.x, s.pos.z) else Vector3(0.0, 0.5, 0.5).normalized()}
 	var at: Vector3 = hit["position"]
 	var nrm: Vector3 = hit["normal"]
-	if not pilotless and nrm.y > 0.85 and JetRules.touchdown_ok(s, JetRules.on_strip(at, strip, float(_lc.get("strip_margin_m", 0.0)), float(_lc.get("length_margin_m", 0.0))), _lc):
-		var sink: float = -s.vel.y
-		var flat: Vector3 = Vector3(s.fwd().x, 0.0, s.fwd().z).normalized()
-		s.ground_pitch = clampf(rad_to_deg(JetRules.pitch_angle(s.basis)), 0.0, fm.tail_strike)
-		s.vel = flat * Vector2(s.vel.x, s.vel.z).length()
-		s.pos = at
-		s.on_ground = true
-		s.p = 0.0
-		s.q = 0.0
-		s.r = 0.0
-		s.basis = Basis.looking_at(flat, Vector3.UP)
-		s.basis = s.basis.rotated(s.basis.x, deg_to_rad(s.ground_pitch))
-		phase = Phase.ROLLOUT
-		touchdowns += 1
-		last_touchdown_sink = sink
-		var hard: float = float(_lc.get("hard_sink", 2.8))
-		if sink > hard:
-			hurt(float(_lc.get("hard_damage", 12.0)) * (sink - hard) / maxf(0.1, float(_lc.get("max_sink", 5.0)) - hard))
-		return
+	if not pilotless and nrm.y > 0.85:
+		var tv: Dictionary = _touchdown_verdict(at)
+		if str(tv["kind"]) == "bounce":
+			_bounce(at, tv)
+			return
+		if str(tv["kind"]) == "land":
+			var lim: Dictionary = tv["lim"]
+			var sink: float = -s.vel.y
+			var flat: Vector3 = Vector3(s.fwd().x, 0.0, s.fwd().z).normalized()
+			s.ground_pitch = clampf(rad_to_deg(JetRules.pitch_angle(s.basis)), 0.0, fm.tail_strike)
+			s.vel = flat * Vector2(s.vel.x, s.vel.z).length()
+			s.pos = at
+			s.on_ground = true
+			s.p = 0.0
+			s.q = 0.0
+			s.r = 0.0
+			s.basis = Basis.looking_at(flat, Vector3.UP)
+			s.basis = s.basis.rotated(s.basis.x, deg_to_rad(s.ground_pitch))
+			phase = Phase.ROLLOUT
+			touchdowns += 1
+			last_touchdown_sink = sink
+			var hard: float = float(lim.get("hard_sink", 2.8))
+			if sink > hard:
+				hurt(float(lim.get("hard_damage", 12.0)) * (sink - hard) / maxf(0.1, float(lim.get("max_sink", 5.0)) - hard))
+			return
 	_crash(at)
+
+
+## T-364: what a touchdown at `at` is. Direct keeps UPDATE 23's rule (a touchdown past a limit is a crash); Easy and
+## Assisted have limits of their own (jet_landing.json `limits`) and a touchdown past a soft one is a bounce that costs
+## health (JetLanding.verdict). {kind: "land" / "bounce" / "crash", damage, why, excess, lim (the limits applied)}.
+func _touchdown_verdict(at: Vector3) -> Dictionary:
+	var lim: Dictionary = JetLanding.limits(JetAssist.of(self), _lc)
+	if lim.is_empty():
+		var ok: bool = JetRules.touchdown_ok(s, JetRules.on_strip(at, strip, float(_lc.get("strip_margin_m", 0.0)), float(_lc.get("length_margin_m", 0.0))), _lc)
+		return {"kind": "land" if ok else "crash", "damage": 0.0, "why": "", "excess": 0.0, "lim": _lc}
+	var v: Dictionary = JetLanding.verdict(s, JetRules.on_strip(at, strip, float(lim.get("strip_margin_m", 0.0)), float(lim.get("length_margin_m", 0.0))), lim)
+	v["lim"] = lim
+	return v
+
+
+## A touchdown past a soft limit: the airframe hops back up (a fraction of the sink, a little speed lost), the damage the
+## verdict asks (never more than its cap), and it flies on; the next touchdown is judged the same way.
+func _bounce(at: Vector3, tv: Dictionary) -> void:
+	var bc: Dictionary = GLData.table("jet_landing").get("bounce", {})
+	var sink: float = -s.vel.y
+	bounces += 1
+	last_bounce = tv
+	s.pos = at + Vector3.UP * 0.4
+	s.vel = Vector3(s.vel.x * (1.0 - float(bc.get("speed_loss", 0.1))), JetLanding.hop(sink, bc), s.vel.z * (1.0 - float(bc.get("speed_loss", 0.1))))
+	var spin: float = float(bc.get("spin_damp", 0.5))
+	s.p *= spin
+	s.q *= spin
+	s.r *= spin
+	hurt(float(tv["damage"]))
 
 
 ## On its wheels after a touchdown: the pilot still has the nosewheel and the throttle. With the throttle back the

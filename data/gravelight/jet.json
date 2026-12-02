@@ -4,10 +4,10 @@
   "terrain_maps": ["map00_crossroads"],
   "_terrain_doc": "terrain_maps: the maps whose open country (LandscapeTerrain) has no colliders: the jet, its bombs, the parachute and the demons also take its height as ground there",
   "runway": {
-    "center": [-105.0, 0.0, 30.0],
-    "dir": [0.0, 0.0, -1.0],
-    "length": 240.0,
-    "width": 26.0
+    "center": [-230.0, 0.0, 66.0],
+    "dir": [-1.0, 0.0, 0.0],
+    "length": 340.0,
+    "width": 16.0
   },
   "flight": {
     "start_throttle": 0.0,

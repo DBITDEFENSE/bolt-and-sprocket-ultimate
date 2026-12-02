@@ -23,9 +23,12 @@ const GATE_W: float = 4.0
 const GATE_COST: int = 1500
 ## The firebreak (zone SCHNEISE) and the airfield (zone FLUGFELD) as walkable rects inside their edge walls.
 const TRACK: Rect2 = Rect2(-44.0, 26.5, 24.0, 7.0)
-const FIELD: Rect2 = Rect2(-166.0, 5.0, 122.0, 72.0)
-## The flat ground under the new play space west of the slab (LandscapeTerrain.DEFAULT_ANNEX; the 5 m lattice).
-const ANNEX: Rect2 = Rect2(-175.0, -5.0, 130.0, 90.0)
+## T-364 (UPDATE 27 section 4): the field grew 300 m west for the long runway (340 m: the old 110 m was a short hop for
+## a jet that lands at 40 m/s), the hangars, the apron, the taxiway and the hut where they were; the walls follow it.
+const FIELD: Rect2 = Rect2(-466.0, 5.0, 422.0, 72.0)
+## The flat ground under the new play space west of the slab (LandscapeTerrain.DEFAULT_ANNEX; the 5 m lattice). West of
+## the field the country is cut down to a trench along the strip (LandscapeTerrain.strip_cap).
+const ANNEX: Rect2 = Rect2(-475.0, -5.0, 430.0, 90.0)
 const POCKET_W: float = 3.0
 const POCKET_D: float = 7.0
 ## The navmesh. The map's bake lays its 0.25 m voxel grid from its source geometry's corner (-60.4, -3.7, -70.4); any
@@ -43,14 +46,25 @@ const EDGE_SPAWNS: Array = [
 	["FLUGFELD", Vector3(-140.0, 0, 0.5), 0],
 	["FLUGFELD", Vector3(-91.0, 0, 0.5), 0],
 	["FLUGFELD", Vector3(-55.0, 0, 0.5), 0],
-	["FLUGFELD", Vector3(-170.5, 0, 27.0), 2],
-	["FLUGFELD", Vector3(-170.5, 0, 55.0), 2],
+	["FLUGFELD", Vector3(-470.5, 0, 27.0), 2],
+	["FLUGFELD", Vector3(-470.5, 0, 52.0), 2],
 	["FLUGFELD", Vector3(-150.0, 0, 81.5), 1],
 	["FLUGFELD", Vector3(-105.0, 0, 81.5), 1],
 	["FLUGFELD", Vector3(-62.0, 0, 81.5), 1],
+	# T-364: along the long field's walls (the dead come from the woods all the way down it)
+	["FLUGFELD", Vector3(-205.0, 0, 0.5), 0],
+	["FLUGFELD", Vector3(-265.0, 0, 0.5), 0],
+	["FLUGFELD", Vector3(-325.0, 0, 0.5), 0],
+	["FLUGFELD", Vector3(-385.0, 0, 0.5), 0],
+	["FLUGFELD", Vector3(-435.0, 0, 0.5), 0],
+	["FLUGFELD", Vector3(-200.0, 0, 81.5), 1],
+	["FLUGFELD", Vector3(-260.0, 0, 81.5), 1],
+	["FLUGFELD", Vector3(-320.0, 0, 81.5), 1],
+	["FLUGFELD", Vector3(-380.0, 0, 81.5), 1],
+	["FLUGFELD", Vector3(-435.0, 0, 81.5), 1],
 ]
 ## Snow risers on the field (kind "ground", round 4+), away from the runway's start and the hangars' mouths.
-const GROUND_SPAWNS: Array = [Vector3(-150.0, 0, 39.0), Vector3(-118.0, 0, 49.0), Vector3(-80.0, 0, 51.0)]
+const GROUND_SPAWNS: Array = [Vector3(-150.0, 0, 39.0), Vector3(-118.0, 0, 49.0), Vector3(-80.0, 0, 51.0), Vector3(-240.0, 0, 35.0), Vector3(-340.0, 0, 40.0)]
 
 ## The two hangars: outer footprints (x, z), the walls' height and thickness, the roof's ridge over the eaves.
 const HANGAR_1: Rect2 = Rect2(-84.0, 11.0, 24.0, 18.0)
@@ -69,7 +83,9 @@ const H2_WINDOW_X: float = -110.0
 const WIN_SILL: float = 0.9
 const WIN_TOP: float = 2.2
 ## The runway (concrete, snow swept to its edges) and the taxiway from hangar one's mouth to the runway.
-const RUNWAY: Rect2 = Rect2(-160.0, 61.0, 110.0, 10.0)
+## T-364: 340 x 16 m (it was 110 x 10), the east end at x -60 (40 m of overrun to the grounds' fence), 66 m of grass past the
+## west end. Both directions are landable.
+const RUNWAY: Rect2 = Rect2(-400.0, 58.0, 340.0, 16.0)
 const TAXIWAY: Rect2 = Rect2(-76.0, 29.0, 8.0, 32.0)
 ## The Ho 229 in hangar one: its spot (the floor under the wing's centre) and yaw (180: the nose toward the door).
 const JET_POS: Vector3 = Vector3(-72.0, 0.0, 19.0)
@@ -83,10 +99,11 @@ const JET_BOXES: Array = [
 	[Vector3(4.6, 1.45, 0.9), Vector3(5.6, 0.6, 4.0)],
 ]
 const POWER_FLAG: StringName = &"airfield_power"
-## The take-off: the runway's west end, heading east (yaw -90: the nose toward +X); the taxi route there.
-const TAKEOFF_POS: Vector3 = Vector3(-154.0, 0.0, 66.0)
-const TAKEOFF_YAW: float = -90.0
-const TAXI_POINTS: Array = [Vector3(-72.0, 0, 19.0), Vector3(-72.0, 0, 35.0), Vector3(-72.0, 0, 66.0), Vector3(-154.0, 0, 66.0)]
+## The take-off (T-364): the runway's east end by the taxiway, heading west (yaw +90: the nose toward -X), 334 m of strip
+## ahead; the taxi route down the taxiway and onto the strip.
+const TAKEOFF_POS: Vector3 = Vector3(-66.0, 0.0, 66.0)
+const TAKEOFF_YAW: float = 90.0
+const TAXI_POINTS: Array = [Vector3(-72.0, 0, 19.0), Vector3(-72.0, 0, 35.0), Vector3(-72.0, 0, 66.0), Vector3(-66.0, 0, 66.0)]
 ## The control hut (solid; its door drawn shut), the windsock's mast, the fuel bowser, the field generator, the
 ## dispersal pen's net, the crater.
 const HUT: Rect2 = Rect2(-58.0, 37.0, 5.0, 4.0)
@@ -95,7 +112,7 @@ const SOCK: Vector3 = Vector3(-52.0, 0.0, 51.0)
 const BOWSER: Vector3 = Vector3(-90.0, 0.0, 39.0)
 const GENERATOR: Vector3 = Vector3(-97.0, 0.0, 32.0)
 const PEN: Vector3 = Vector3(-140.0, 0.0, 27.0)
-const CRATER: Vector3 = Vector3(-128.0, 0.0, 55.0)
+const CRATER: Vector3 = Vector3(-128.0, 0.0, 47.0)
 ## Crate stacks (solid): [centre on the snow, size, yaw].
 const CRATE_STACKS: Array = [
 	[Vector3(-63.0, 0, 13.6), Vector3(2.2, 1.0, 1.1), 0.0],
@@ -170,15 +187,31 @@ const H2_WORK: Array = [Vector3(-108.2, 0, 25.6), 2.5, Vector3(-112.0, 0.8, 19.0
 ## lamps at APPROACH_ROW_X on short posts, a cross bar of seven at APPROACH_BAR_X), a red end bar at END_X.
 const EDGE_STEP: float = 10.0
 const AMBER_M: float = 20.0
-const APPROACH_ROW_X: Array = [-48.0, -44.0, -40.0, -36.0, -32.0, -28.0, -24.0]
+const APPROACH_ROW_X: Array = [-56.0, -52.0, -48.0, -44.0, -40.0, -36.0, -32.0, -28.0, -24.0]
 const APPROACH_BAR_X: float = -36.0
-const END_X: float = -162.0
+## T-364: the lead-in lights, both ends: the centre row goes on out along the extended centre line (a lamp every
+## APPROACH_FAR_STEP m on a post that rises 3.5 cm a metre, 16 m at most, so a 4 degree glide passes over it), a cross
+## bar of amber lamps every APPROACH_BAR_EVERY stations, to APPROACH_FAR_M from the strip's end: from the edge of the
+## flight bounds (800-900 m out) the lane reads as a dotted line down to the strip. West: the red end bar and the west
+## threshold stand 3 m / 1 m beyond the strip; the close rows (CLOSE_W) are on 0.5 m posts inside the field's overrun.
+const END_X: float = -403.0     # the red end bar beyond the west end
+const END_E_X: float = -57.0    # and beyond the east end
+const APPROACH_FAR_STEP: float = 40.0
+const APPROACH_FAR_M: float = 880.0
+const APPROACH_BAR_EVERY: int = 3
+const APPROACH_POST_K: float = 0.035
+const APPROACH_POST_MAX: float = 16.0
+const APPROACH_CLOSE_W: Array = [4.0, 8.0, 12.0, 16.0, 20.0, 24.0, 28.0, 32.0]   # metres west of the strip's west end
+const NUMBER_E: String = "27"   # painted at the east end (the pilot heading west reads it: 270 degrees)
+const NUMBER_W: String = "09"   # at the west end (heading east: 090)
 ## The approach lane (the lead's request, T-336): the forest is felled along the runway's extended centre line from the
 ## field's east edge to the grounds' west fence (the strip's 10 m and 5 m either side), so a take-off climbing out and a
 ## landing coming in clear the treetops. Trees in it become stumps; low scrub and rocks stay. No colliders (players
 ## cannot walk there: it is outside the field's edge wall), no navmesh change. gen_map00's own edge tree line is cut
 ## here too (tree_gaps).
-const APPROACH_LANE: Rect2 = Rect2(-44.5, 56.0, 24.5, 20.0)
+const APPROACH_LANE: Rect2 = Rect2(-44.5, 53.0, 24.5, 26.0)
+## T-364: and the strip's west end: the forest outside the field's west wall is felled along the centre line too.
+const APPROACH_LANE_W: Rect2 = Rect2(-482.0, 50.0, 17.0, 32.0)
 ## The beacon on the control hut's glazed box, the lanterns by the parts (offsets from each part spot).
 const BEACON: Vector3 = Vector3(-55.5, 4.55, 39.0)
 const PART_LAMPS: Dictionary = {&"ho_engine_l": Vector3(-1.3, 0, 2.6), &"ho_engine_r": Vector3(3.0, 0, 1.6), &"ho_canopy": Vector3(1.6, 0, 1.4),
@@ -193,7 +226,7 @@ static func fence_cuts() -> Array[Rect2]:
 
 
 static func tree_gaps() -> Array[Rect2]:
-	return [Rect2(TRACK.position.x - 1.0, TRACK.position.y - 0.6, TRACK.size.x + 2.0, TRACK.size.y + 1.2), APPROACH_LANE]   # (T-336: and the approach lane)
+	return [Rect2(TRACK.position.x - 1.0, TRACK.position.y - 0.6, TRACK.size.x + 2.0, TRACK.size.y + 1.2), APPROACH_LANE, APPROACH_LANE_W]   # (T-336: and the approach lane)
 
 
 static func in_tree_gap(p: Vector2) -> bool:
@@ -523,9 +556,20 @@ static func _dress_runway(d: Node3D) -> void:
 		Props.snow_drift(g, Vector3(r.get_center().x, 0, ez), Vector3(r.size.x, 0.45, 1.3))
 	# the threshold bars at each end (the field's own: plain cream paint, no numbers)
 	for ex: float in [r.position.x + 2.0, r.end.x - 2.0]:
-		for k: int in 6:
+		for k: int in 10:
 			var zz: float = r.position.y + 1.0 + k * 1.5
 			Props._noshadow(Props.block(g, Vector3(ex - 1.5, 0.03, zz), Vector3(ex + 1.5, 0.036, zz + 0.6), "paint_cream"))
+	# T-364: the edge stripes, the centre line's dashes (12 m on, 12 m off, ending 30 m short of each end) and a number
+	# at each end (the heading, readable by the pilot landing over that threshold), painted flat on the concrete
+	for ez0: float in [r.position.y + 0.35, r.end.y - 0.65]:
+		Props._noshadow(Props.block(g, Vector3(r.position.x, 0.03, ez0), Vector3(r.end.x, 0.035, ez0 + 0.3), "paint_cream"))
+	var cz0: float = r.get_center().y
+	var dx: float = r.position.x + 30.0
+	while dx + 12.0 <= r.end.x - 30.0:
+		Props._noshadow(Props.block(g, Vector3(dx, 0.03, cz0 - 0.25), Vector3(dx + 12.0, 0.036, cz0 + 0.25), "paint_cream"))
+		dx += 24.0
+	_number(g, NUMBER_E, Vector3(r.end.x - 14.0, 0.04, cz0), 90.0)
+	_number(g, NUMBER_W, Vector3(r.position.x + 14.0, 0.04, cz0), -90.0)
 	# the taxiway: packed snow from hangar one's mouth down to the runway, and the apron in front of both hangars
 	var t: Rect2 = TAXIWAY
 	Props._noshadow(Props.block(g, Vector3(t.position.x, 0.0, t.position.y), Vector3(t.end.x, 0.016, t.end.y), "snow_trodden"))
@@ -543,6 +587,33 @@ static func _dress_runway(d: Node3D) -> void:
 	Props.strut(g, Vector3(APPROACH_BAR_X, 0.5, cz - 3.2), Vector3(APPROACH_BAR_X, 0.5, cz + 3.2), 0.06, "iron")
 	for bz: float in [cz - 3.0, cz + 3.0]:
 		Props.cyl(g, Vector3(APPROACH_BAR_X, 0.25, bz), 0.035, 0.5, "iron")
+	# T-364: the west end's close rows and cross bar, and the posts of both far lanes (a thin mast under each lamp)
+	for dw: float in APPROACH_CLOSE_W:
+		Props.cyl(g, Vector3(RUNWAY.position.x - dw, 0.25, cz), 0.035, 0.5, "iron")
+	Props.strut(g, Vector3(RUNWAY.position.x - 16.0, 0.5, cz - 3.2), Vector3(RUNWAY.position.x - 16.0, 0.5, cz + 3.2), 0.06, "iron")
+	for bz2: float in [cz - 3.0, cz + 3.0]:
+		Props.cyl(g, Vector3(RUNWAY.position.x - 16.0, 0.25, bz2), 0.035, 0.5, "iron")
+	for q: Vector3 in approach_far_east() + approach_far_west():
+		var h: float = q.y - 0.08 - _ground_y(q.x, q.z)
+		Props._noshadow(Props.cyl(g, Vector3(q.x, _ground_y(q.x, q.z) + h * 0.5, q.z), 0.05 + h * 0.004, h, "iron"))
+
+
+## A runway number: two digits painted flat on the concrete, 8 m tall, reading along `yaw` (90: the digits' top toward -X,
+## the pilot heading west reads them upright; -90 for the other end).
+static func _number(parent: Node3D, txt: String, at: Vector3, yaw: float) -> void:
+	var l: Label3D = Label3D.new()
+	l.name = "RunwayNumber" + txt
+	l.text = txt
+	l.font_size = 256
+	l.pixel_size = 0.034
+	l.modulate = Color(0.78, 0.76, 0.7)
+	l.outline_size = 0
+	l.shaded = true
+	l.double_sided = false
+	l.position = at
+	l.rotation = Vector3(-PI * 0.5, deg_to_rad(yaw), 0.0)
+	SurfaceText.apply(l)
+	parent.add_child(l)
 
 
 ## A timber hangar: plank walls on posts, a pitched roof on trusses, the sliding doors (hangar one's pushed open to
@@ -910,7 +981,7 @@ static func build_gameplay(g: Object) -> void:
 	# the Ho 229 and its parts
 	var jet: Node3D = g.call("_scripted", Node3D.new(), "res://gravelight/world/airfield/ho229.gd", "Ho229", {
 		"taxi_points": PackedVector3Array(TAXI_POINTS), "takeoff_pos": TAKEOFF_POS, "takeoff_yaw_deg": TAKEOFF_YAW,
-		"runway_length_m": RUNWAY.size.x})
+		"runway_length_m": RUNWAY.size.x, "runway_width_m": RUNWAY.size.y, "runway_end": Vector3(RUNWAY.end.x, 0.0, RUNWAY.get_center().y)})
 	jet.position = JET_POS
 	jet.rotation.y = deg_to_rad(JET_YAW)
 	gameplay.add_child(jet)
@@ -958,30 +1029,86 @@ static func bar_points(x: float) -> Array[Vector3]:
 	return out
 
 
+## The green threshold bars: one metre beyond each end of the strip (the pilot lands over the one nearest him).
 static func threshold_points() -> Array[Vector3]:
-	return bar_points(RUNWAY.end.x + 1.0) + bar_points(END_X)
+	return bar_points(RUNWAY.end.x + 1.0) + bar_points(RUNWAY.position.x - 1.0)
 
 
-## The approach lights: the centre row's single lamps (on 0.5 m posts) and the cross bar's seven.
-static func approach_points() -> Array[Vector3]:
+## The red end bars: three metres beyond each end (the far end of either landing).
+static func end_points() -> Array[Vector3]:
+	return bar_points(END_E_X) + bar_points(END_X)
+
+
+## The post height of an approach lamp `dist` metres out from the strip's end.
+static func approach_post_h(dist: float) -> float:
+	return clampf(dist * APPROACH_POST_K, 0.5, APPROACH_POST_MAX)
+
+
+## The ground under (x, z) on the way out (the strip's flat ground, the slab, the grounds' country: LandscapeTerrain's).
+static func _ground_y(x: float, z: float) -> float:
+	return maxf(0.0, LandscapeTerrain.ground_height(x, z))
+
+
+## The far stations of the centre row beyond the east end (x 20 on, every APPROACH_FAR_STEP m).
+static func approach_far_east() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var cz: float = RUNWAY.get_center().y
+	var x: float = 20.0
+	while x - RUNWAY.end.x <= APPROACH_FAR_M:
+		out.append(Vector3(x, _ground_y(x, cz) + approach_post_h(x - RUNWAY.end.x) + 0.08, cz))
+		x += APPROACH_FAR_STEP
+	return out
+
+
+## The far stations beyond the west end (80 m out on).
+static func approach_far_west() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var cz: float = RUNWAY.get_center().y
+	var x: float = RUNWAY.position.x - 80.0
+	while RUNWAY.position.x - x <= APPROACH_FAR_M:
+		out.append(Vector3(x, _ground_y(x, cz) + approach_post_h(RUNWAY.position.x - x) + 0.08, cz))
+		x -= APPROACH_FAR_STEP
+	return out
+
+
+## The centre row's close lamps (0.5 m posts) beyond each end.
+static func approach_close() -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	var cz: float = RUNWAY.get_center().y
 	for ax: float in APPROACH_ROW_X:
 		out.append(Vector3(ax, 0.58, cz))
+	for d: float in APPROACH_CLOSE_W:
+		out.append(Vector3(RUNWAY.position.x - d, 0.58, cz))
 	return out
 
 
+## The centre rows' lamps, both ends (white: close in, then every APPROACH_FAR_STEP m out to APPROACH_FAR_M).
+static func approach_points() -> Array[Vector3]:
+	return approach_close() + approach_far_east() + approach_far_west()
+
+
+## The cross bars (amber): seven lamps 1 m apart at APPROACH_BAR_X (east) and 16 m beyond the west end, then five lamps
+## 2 m apart on every APPROACH_BAR_EVERY-th far station of both lanes.
 static func approach_bar_points() -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	var cz: float = RUNWAY.get_center().y
-	for k: int in 7:
-		if k != 3:   # (the centre row's lamp stands there)
-			out.append(Vector3(APPROACH_BAR_X, 0.58, cz - 3.0 + float(k)))
+	for bx: float in [APPROACH_BAR_X, RUNWAY.position.x - 16.0]:
+		for k: int in 7:
+			if k != 3:   # (the centre row's lamp stands there)
+				out.append(Vector3(bx, 0.58, cz - 3.0 + float(k)))
+	for lane: Array in [approach_far_east(), approach_far_west()]:
+		for i: int in lane.size():
+			if i % APPROACH_BAR_EVERY != APPROACH_BAR_EVERY - 1:
+				continue
+			var q: Vector3 = lane[i]
+			for k2: int in 5:
+				if k2 != 2:
+					out.append(Vector3(q.x, q.y, cz - 4.0 + 2.0 * float(k2)))
 	return out
 
 
 static func in_approach_lane(p: Vector2) -> bool:
-	return APPROACH_LANE.has_point(p)
+	return APPROACH_LANE.has_point(p) or APPROACH_LANE_W.has_point(p)
 
 
 ## The studs, girts and a grime skirt on a hangar's inner walls, the clerestory windows' frames and dark panes (the
@@ -1433,17 +1560,19 @@ static func build_lights(g: Object) -> void:
 	var greens: Array[Vector3] = []
 	for p2: Vector3 in bar_points(RUNWAY.end.x + 1.0):
 		greens.append(p2 + Vector3(0, 0.07, 0))
+	for p2b: Vector3 in bar_points(RUNWAY.position.x - 1.0):
+		greens.append(p2b + Vector3(0, 0.07, 0))
 	var reds: Array[Vector3] = []
-	for p3: Vector3 in bar_points(END_X):
+	for p3: Vector3 in end_points():
 		reds.append(p3 + Vector3(0, 0.07, 0))
 	_domes(rw, "EdgeWhite", whites, "edge_white", 0.13)
 	_domes(rw, "EdgeAmber", ambers, "edge_amber", 0.13)
 	_domes(rw, "ThresholdGreen", greens, "threshold_green", 0.12)
 	_domes(rw, "EndRed", reds, "end_red", 0.12)
-	_domes(rw, "Approach", approach_points(), "approach_white", 0.15)
+	_domes(rw, "Approach", approach_close() + approach_far_east() + approach_far_west(), "approach_white", 0.15)
 	_domes(rw, "ApproachBar", approach_bar_points(), "approach_amber", 0.15)
 	i = 0
-	for ex: float in [-125.0, -95.0]:
+	for ex: float in [-340.0, -280.0, -220.0, -160.0, -100.0]:   # (T-364: a real light every 60 m of the long strip)
 		for ez: float in [RUNWAY.position.y - 0.9, RUNWAY.end.y + 0.9]:
 			_omni(rw, "AfRunwayEdge%d" % i, Vector3(ex, 0.75, ez), "runway_edge")
 			i += 1
@@ -1454,6 +1583,8 @@ static func build_lights(g: Object) -> void:
 			i += 1
 	_omni(rw, "AfApproachNear", Vector3(-46.0, 0.9, RUNWAY.get_center().y), "approach")
 	_omni(rw, "AfApproachBar", Vector3(APPROACH_BAR_X, 0.9, RUNWAY.get_center().y), "approach")
+	_omni(rw, "AfApproachNearW", Vector3(RUNWAY.position.x - 10.0, 0.9, RUNWAY.get_center().y), "approach")
+	_omni(rw, "AfApproachBarW", Vector3(RUNWAY.position.x - 16.0, 0.9, RUNWAY.get_center().y), "approach")
 	# ---- the beacon on the hut's glazed box (turned by AirfieldLights)
 	var bp: Node3D = Node3D.new()
 	bp.name = "BeaconPivot"
