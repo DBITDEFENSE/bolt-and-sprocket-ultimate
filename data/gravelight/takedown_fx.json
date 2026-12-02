@@ -1,5 +1,5 @@
 {
-  "_doc": "UPDATE 27 (T-362 owns this file): how takedowns look, sound and feel. The rules are takedowns.json (T-361); TakedownAnim reads this live. moves.<id>: the first-person hands and the body's reaction for one move. item: what the right hand does (knife: the melee model in the hand; gun: the held gun kept, its viewmodel moved; fist / open: the empty hand, the gun put away for the move). rh: keys [k, x, y, z, rx, ry, rz, anchor] in viewmodel (rig) space: k the move's clock 0..1, x right / y up / -z forward from the eye in metres, the item's turn in degrees (its -Z is where it points; a gun's keys are an offset laid over its pose, turned about the gun), anchor 0..1 how much this key is pulled onto the body: the item's tip (knife point, knuckles, muzzle) is moved along the eye's ray onto the contact point's screen spot at the key's own depth, so the hand lands on the body at every FOV. contact: the body's bone the blow lands on; contact_off: metres from that bone [toward the mover, up, to the mover's right]. tip: the item-frame point that meets the body (knife default [0,0,-0.2]; fists [0,0,-0.06]). lh: the off-hand's keys (the same shape; anchor pulls the hand onto lh_bone + lh_off, through WeaponHolder.set_offhand &\"takedown\" at offhand_priority); lh_pose: its hand shape (gunfeel.json offhand.poses). body: face (toward / away / keep: the body turns to it over face_k of the move), take (the reaction clip: a recorded mco_ take where loaded, else an anim.json react key) at take_scale, lean keys [k, back_deg, roll_deg] (the Pivot, presentation only), drive (0..1: how much of the gap between the contact and the hand's own ray the body itself closes, at most align.drive_max_m; the hand's anchor closes the rest), to_spot (metres the body is pushed toward its world spot by the impact), launch [forward, up, right] m/s and spin [x, y, z] rad/s in the mover's frame for the ragdoll at the kill. fx: sound (impact), whoosh (the start), fire (a gun move fires: the gun's own sound and flash; burst = shots), gore (gore.<kind>: blood by the Gore setting, never more than the game already shows), rumble [weak, strong, s], shake [pitch_deg, yaw_deg, shake, fov] (Player.kick_camera), hits (extra impact beats before the kill, k). shots: the cinematic camera per move (T-361 decides when it cuts). highlight / prompt / meter: the open body's mark, the key prompt and the combo meter (TakedownHud). barks: the squad's lines on a chain. third_person: a remote mover's RemoteBody pose. slowmo: the last link's beat (never online).",
+  "_doc": "UPDATE 27 (T-362 owns this file): how takedowns look, sound and feel. The rules are takedowns.json (T-361); TakedownAnim reads this live. moves.<id>: the first-person hands and the body's reaction for one move. item: what the right hand does (knife: the melee model in the hand; gun: the held gun kept, its viewmodel moved; fist / open: the empty hand, the gun put away for the move). rh: keys [k, x, y, z, rx, ry, rz, anchor] in viewmodel (rig) space: k the move's clock 0..1, x right / y up / -z forward from the eye in metres, the item's turn in degrees (its -Z is where it points; a gun's keys are an offset laid over its pose, turned about the gun), anchor 0..1 how much this key is pulled onto the body: the item's tip (knife point, knuckles, muzzle) is moved along the eye's ray onto the contact point's screen spot at the key's own depth, so the hand lands on the body at every FOV. contact: the body's bone the blow lands on; contact_off: metres from that bone [toward the mover, up, to the mover's right]. tip: the item-frame point that meets the body (knife default [0,0,-0.2]; fists [0,0,-0.06]). lh: the off-hand's keys (the same shape; anchor pulls the hand onto lh_bone + lh_off, through WeaponHolder.set_offhand &\"takedown\" at offhand_priority); lh_pose: its hand shape (gunfeel.json offhand.poses). body: face (toward / away / keep: the body turns to it over face_k of the move), take (the reaction clip: a recorded mco_ take where loaded, else an anim.json react key) at take_scale, lean keys [k, back_deg, roll_deg] (the Pivot, presentation only), drive (0..1: how much of the gap between the contact and the hand's own ray the body itself closes, at most align.drive_max_m; the hand's anchor closes the rest), to_spot (metres the body is pushed toward its world spot by the impact), launch [forward, up, right] m/s and spin [x, y, z] rad/s in the mover's frame for the ragdoll at the kill. fx: sound (impact), whoosh (the start), fire (a gun move fires: the gun's own sound and flash; burst = shots), gore (gore.<kind>: blood by the Gore setting, never more than the game already shows), rumble [weak, strong, s], shake [pitch_deg, yaw_deg, shake, fov] (Player.kick_camera), hits (extra impact beats before the kill, k). shots: the cinematic camera per move (T-361 decides when it cuts). align.impact_hold: the right hand is held on the body round the impact whatever its keys say. highlight / prompt / meter: the open body's mark, the key prompt and the combo meter (TakedownHud). barks: the squad's lines on a chain. third_person: a remote mover's RemoteBody pose. slowmo: the last link's beat (never online).",
   "enabled": true,
   "offhand_priority": 40,
   "offhand_blend_in_s": 0.06,
@@ -9,6 +9,7 @@
     0.0,
     -0.2
   ],
+  "stock_share": 0.6,
   "hand_tip": [
     0.0,
     0.0,
@@ -20,26 +21,30 @@
     "drive_up_share": 0.4,
     "face_k": 0.3,
     "reach_depth_min": 0.3,
-    "reach_depth_max": 0.62,
-    "tolerance_px_at_720": 18.0
+    "reach_depth_max": 0.66,
+    "tolerance_px_at_720": 18.0,
+    "impact_hold": [
+      0.05,
+      0.03
+    ]
   },
   "moves": {
     "knife_front": {
       "item": "knife",
-      "contact": "Spine",
+      "contact": "Chest",
       "contact_off": [
         0.13,
-        0.1,
+        0.08,
         0.0
       ],
       "rh": [
         [
           0.0,
-          0.26,
-          -0.3,
-          -0.26,
-          12,
-          18,
+          0.21,
+          -0.25,
+          -0.4,
+          10,
+          14,
           -8,
           0.0
         ],
@@ -85,28 +90,28 @@
         ],
         [
           1.0,
-          0.26,
-          -0.3,
-          -0.26,
-          12,
-          18,
+          0.21,
+          -0.25,
+          -0.4,
+          10,
+          14,
           -8,
           0.0
         ]
       ],
-      "lh_bone": "RightUpperArm",
+      "lh_bone": "Chest",
       "lh_off": [
-        0.1,
-        -0.05,
-        0.0
+        0.12,
+        -0.04,
+        -0.2
       ],
       "lh_pose": "take",
       "lh": [
         [
           0.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -115,8 +120,8 @@
         [
           0.24,
           -0.16,
-          -0.2,
-          -0.42,
+          -0.25,
+          -0.54,
           10,
           -20,
           -80,
@@ -125,8 +130,8 @@
         [
           0.74,
           -0.16,
-          -0.2,
-          -0.42,
+          -0.25,
+          -0.54,
           10,
           -20,
           -80,
@@ -134,9 +139,9 @@
         ],
         [
           1.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -204,11 +209,11 @@
       "rh": [
         [
           0.0,
-          0.26,
-          -0.3,
-          -0.26,
-          12,
-          18,
+          0.21,
+          -0.25,
+          -0.4,
+          10,
+          14,
           -8,
           0.0
         ],
@@ -254,11 +259,11 @@
         ],
         [
           1.0,
-          0.26,
-          -0.3,
-          -0.26,
-          12,
-          18,
+          0.21,
+          -0.25,
+          -0.4,
+          10,
+          14,
           -8,
           0.0
         ]
@@ -273,9 +278,9 @@
       "lh": [
         [
           0.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -284,8 +289,8 @@
         [
           0.22,
           -0.1,
-          -0.06,
-          -0.44,
+          -0.11,
+          -0.54,
           60,
           0,
           -90,
@@ -294,8 +299,8 @@
         [
           0.8,
           -0.1,
-          -0.08,
-          -0.4,
+          -0.13,
+          -0.54,
           60,
           0,
           -90,
@@ -303,9 +308,9 @@
         ],
         [
           1.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -373,11 +378,11 @@
       "rh": [
         [
           0.0,
-          0.26,
-          -0.3,
-          -0.26,
-          12,
-          18,
+          0.21,
+          -0.25,
+          -0.4,
+          10,
+          14,
           -8,
           0.0
         ],
@@ -423,11 +428,11 @@
         ],
         [
           1.0,
-          0.26,
-          -0.3,
-          -0.26,
-          12,
-          18,
+          0.21,
+          -0.25,
+          -0.4,
+          10,
+          14,
           -8,
           0.0
         ]
@@ -437,9 +442,9 @@
       "lh": [
         [
           0.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -448,8 +453,8 @@
         [
           0.3,
           -0.16,
-          -0.36,
-          -0.36,
+          -0.41,
+          -0.54,
           70,
           -10,
           -90,
@@ -458,8 +463,8 @@
         [
           0.8,
           -0.16,
-          -0.38,
-          -0.38,
+          -0.43,
+          -0.54,
           70,
           -10,
           -90,
@@ -467,9 +472,9 @@
         ],
         [
           1.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -521,11 +526,11 @@
       "rh": [
         [
           0.0,
-          0.26,
-          -0.3,
-          -0.26,
-          12,
-          18,
+          0.21,
+          -0.25,
+          -0.4,
+          10,
+          14,
           -8,
           0.0
         ],
@@ -591,28 +596,28 @@
         ],
         [
           1.0,
-          0.26,
-          -0.3,
-          -0.26,
-          12,
-          18,
+          0.21,
+          -0.25,
+          -0.4,
+          10,
+          14,
           -8,
           0.0
         ]
       ],
-      "lh_bone": "LeftUpperArm",
+      "lh_bone": "Chest",
       "lh_off": [
         0.12,
-        -0.08,
-        0.0
+        -0.04,
+        -0.2
       ],
       "lh_pose": "take",
       "lh": [
         [
           0.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -621,8 +626,8 @@
         [
           0.16,
           -0.16,
-          -0.18,
-          -0.42,
+          -0.22999999999999998,
+          -0.54,
           10,
           -20,
           -80,
@@ -631,8 +636,8 @@
         [
           0.76,
           -0.16,
-          -0.18,
-          -0.42,
+          -0.22999999999999998,
+          -0.54,
           10,
           -20,
           -80,
@@ -640,9 +645,9 @@
         ],
         [
           1.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -728,17 +733,17 @@
         ],
         [
           0.3,
-          -0.03,
-          0.03,
-          0.06,
-          4,
+          -0.02,
+          0.02,
+          -0.04,
+          2,
           0,
           0,
-          0.0
+          0.4
         ],
         [
           0.52,
-          -0.05,
+          -0.03,
           0.02,
           -0.12,
           -2,
@@ -787,9 +792,9 @@
       "lh": [
         [
           0.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -798,8 +803,8 @@
         [
           0.25,
           -0.12,
-          -0.16,
-          -0.46,
+          -0.21000000000000002,
+          -0.54,
           80,
           -10,
           -90,
@@ -808,8 +813,8 @@
         [
           0.55,
           -0.12,
-          -0.16,
-          -0.46,
+          -0.21000000000000002,
+          -0.54,
           80,
           -10,
           -90,
@@ -817,9 +822,9 @@
         ],
         [
           0.85,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -1433,9 +1438,9 @@
       "rh": [
         [
           0.0,
-          0.24,
-          -0.32,
-          -0.24,
+          0.21,
+          -0.27,
+          -0.38,
           0,
           10,
           -60,
@@ -1483,9 +1488,9 @@
         ],
         [
           1.0,
-          0.24,
-          -0.32,
-          -0.24,
+          0.21,
+          -0.27,
+          -0.38,
           0,
           10,
           -60,
@@ -1502,9 +1507,9 @@
       "lh": [
         [
           0.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -1513,8 +1518,8 @@
         [
           0.26,
           -0.12,
-          -0.12,
-          -0.42,
+          -0.16999999999999998,
+          -0.54,
           60,
           0,
           -90,
@@ -1523,8 +1528,8 @@
         [
           0.5,
           -0.12,
-          -0.12,
-          -0.42,
+          -0.16999999999999998,
+          -0.54,
           60,
           0,
           -90,
@@ -1533,8 +1538,8 @@
         [
           0.56,
           -0.06,
-          -0.18,
-          -0.42,
+          -0.22999999999999998,
+          -0.54,
           70,
           30,
           -60,
@@ -1543,8 +1548,8 @@
         [
           0.8,
           -0.12,
-          -0.2,
-          -0.4,
+          -0.25,
+          -0.54,
           60,
           0,
           -90,
@@ -1552,9 +1557,9 @@
         ],
         [
           1.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -1627,9 +1632,9 @@
       "rh": [
         [
           0.0,
-          0.24,
-          -0.32,
-          -0.24,
+          0.21,
+          -0.27,
+          -0.38,
           0,
           10,
           -60,
@@ -1656,49 +1661,49 @@
           1.0
         ],
         [
-          0.6,
-          -0.06,
-          0.02,
-          -0.38,
+          0.64,
+          0.0,
+          -0.14,
+          -0.5,
+          -10,
           -20,
-          -30,
           -60,
           0.4
         ],
         [
-          0.8,
-          -0.1,
-          -0.06,
-          -0.34,
+          0.82,
+          0.08,
+          -0.22,
+          -0.44,
+          -6,
           -10,
-          -20,
           -60,
           0.0
         ],
         [
           1.0,
-          0.24,
-          -0.32,
-          -0.24,
+          0.21,
+          -0.27,
+          -0.38,
           0,
           10,
           -60,
           0.0
         ]
       ],
-      "lh_bone": "RightUpperArm",
+      "lh_bone": "Chest",
       "lh_off": [
-        0.1,
-        -0.1,
-        0.0
+        0.12,
+        -0.04,
+        -0.2
       ],
       "lh_pose": "take",
       "lh": [
         [
           0.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -1707,8 +1712,8 @@
         [
           0.22,
           -0.16,
-          -0.2,
-          -0.42,
+          -0.25,
+          -0.54,
           10,
           -20,
           -80,
@@ -1717,8 +1722,8 @@
         [
           0.5,
           -0.16,
-          -0.2,
-          -0.42,
+          -0.25,
+          -0.54,
           10,
           -20,
           -80,
@@ -1727,8 +1732,8 @@
         [
           0.62,
           -0.28,
-          -0.12,
-          -0.3,
+          -0.16999999999999998,
+          -0.54,
           10,
           -40,
           -60,
@@ -1736,9 +1741,9 @@
         ],
         [
           1.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -1768,14 +1773,14 @@
         ],
         "drive": 0.4,
         "launch": [
-          3.2,
-          3.4,
-          0.0
+          1.8,
+          2.6,
+          -2.2
         ],
         "spin": [
-          -7.0,
+          -2.0,
           0.0,
-          0.0
+          4.0
         ]
       },
       "fx": {
@@ -1811,9 +1816,9 @@
       "rh": [
         [
           0.0,
-          0.24,
-          -0.32,
-          -0.24,
+          0.21,
+          -0.27,
+          -0.38,
           0,
           10,
           -60,
@@ -1871,9 +1876,9 @@
         ],
         [
           1.0,
-          0.24,
-          -0.32,
-          -0.24,
+          0.21,
+          -0.27,
+          -0.38,
           0,
           10,
           -60,
@@ -1890,9 +1895,9 @@
       "lh": [
         [
           0.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -1901,8 +1906,8 @@
         [
           0.15,
           -0.14,
-          -0.16,
-          -0.42,
+          -0.21000000000000002,
+          -0.54,
           10,
           -20,
           -80,
@@ -1911,8 +1916,8 @@
         [
           0.5,
           -0.14,
-          -0.2,
-          -0.42,
+          -0.25,
+          -0.54,
           10,
           -20,
           -80,
@@ -1920,9 +1925,9 @@
         ],
         [
           0.85,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -2008,9 +2013,9 @@
       "rh": [
         [
           0.0,
-          0.24,
-          -0.32,
-          -0.24,
+          0.21,
+          -0.27,
+          -0.38,
           0,
           10,
           -60,
@@ -2058,9 +2063,9 @@
         ],
         [
           1.0,
-          0.24,
-          -0.32,
-          -0.24,
+          0.21,
+          -0.27,
+          -0.38,
           0,
           10,
           -60,
@@ -2077,9 +2082,9 @@
       "lh": [
         [
           0.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -2088,8 +2093,8 @@
         [
           0.25,
           -0.12,
-          -0.2,
-          -0.44,
+          -0.25,
+          -0.54,
           80,
           -10,
           -90,
@@ -2098,8 +2103,8 @@
         [
           0.56,
           -0.08,
-          -0.2,
-          -0.48,
+          -0.25,
+          -0.54,
           80,
           -10,
           -90,
@@ -2107,9 +2112,9 @@
         ],
         [
           1.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -2174,9 +2179,9 @@
       "rh": [
         [
           0.0,
-          0.24,
-          -0.32,
-          -0.24,
+          0.21,
+          -0.27,
+          -0.38,
           0,
           10,
           -60,
@@ -2224,9 +2229,9 @@
         ],
         [
           1.0,
-          0.24,
-          -0.32,
-          -0.24,
+          0.21,
+          -0.27,
+          -0.38,
           0,
           10,
           -60,
@@ -2243,9 +2248,9 @@
       "lh": [
         [
           0.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -2254,8 +2259,8 @@
         [
           0.28,
           -0.12,
-          -0.16,
-          -0.44,
+          -0.21000000000000002,
+          -0.54,
           80,
           -10,
           -90,
@@ -2264,8 +2269,8 @@
         [
           0.5,
           -0.12,
-          -0.16,
-          -0.44,
+          -0.21000000000000002,
+          -0.54,
           80,
           -10,
           -90,
@@ -2274,7 +2279,7 @@
         [
           0.62,
           -0.12,
-          -0.12,
+          -0.16999999999999998,
           -0.56,
           80,
           -10,
@@ -2283,9 +2288,9 @@
         ],
         [
           1.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -2353,9 +2358,9 @@
       "rh": [
         [
           0.0,
-          0.24,
-          -0.32,
-          -0.24,
+          0.21,
+          -0.27,
+          -0.38,
           0,
           10,
           -60,
@@ -2403,9 +2408,9 @@
         ],
         [
           1.0,
-          0.24,
-          -0.32,
-          -0.24,
+          0.21,
+          -0.27,
+          -0.38,
           0,
           10,
           -60,
@@ -2422,9 +2427,9 @@
       "lh": [
         [
           0.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -2433,8 +2438,8 @@
         [
           0.25,
           -0.1,
-          -0.12,
-          -0.44,
+          -0.16999999999999998,
+          -0.54,
           60,
           0,
           -90,
@@ -2443,8 +2448,8 @@
         [
           0.56,
           -0.1,
-          -0.34,
-          -0.48,
+          -0.39,
+          -0.54,
           60,
           0,
           -90,
@@ -2452,9 +2457,9 @@
         ],
         [
           1.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -2528,9 +2533,9 @@
       "rh": [
         [
           0.0,
-          0.24,
-          -0.32,
-          -0.24,
+          0.21,
+          -0.27,
+          -0.38,
           0,
           10,
           -60,
@@ -2578,9 +2583,9 @@
         ],
         [
           1.0,
-          0.24,
-          -0.32,
-          -0.24,
+          0.21,
+          -0.27,
+          -0.38,
           0,
           10,
           -60,
@@ -2597,9 +2602,9 @@
       "lh": [
         [
           0.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -2608,8 +2613,8 @@
         [
           0.28,
           -0.12,
-          -0.16,
-          -0.44,
+          -0.21000000000000002,
+          -0.54,
           80,
           -10,
           -90,
@@ -2618,8 +2623,8 @@
         [
           0.5,
           -0.12,
-          -0.16,
-          -0.44,
+          -0.21000000000000002,
+          -0.54,
           80,
           -10,
           -90,
@@ -2628,7 +2633,7 @@
         [
           0.62,
           -0.12,
-          -0.12,
+          -0.16999999999999998,
           -0.56,
           80,
           -10,
@@ -2637,9 +2642,9 @@
         ],
         [
           1.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -2708,9 +2713,9 @@
       "rh": [
         [
           0.0,
-          0.24,
-          -0.32,
-          -0.24,
+          0.21,
+          -0.27,
+          -0.38,
           0,
           10,
           -60,
@@ -2758,9 +2763,9 @@
         ],
         [
           1.0,
-          0.24,
-          -0.32,
-          -0.24,
+          0.21,
+          -0.27,
+          -0.38,
           0,
           10,
           -60,
@@ -2777,9 +2782,9 @@
       "lh": [
         [
           0.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -2788,8 +2793,8 @@
         [
           0.28,
           -0.12,
-          -0.16,
-          -0.44,
+          -0.21000000000000002,
+          -0.54,
           80,
           -10,
           -90,
@@ -2798,8 +2803,8 @@
         [
           0.5,
           -0.12,
-          -0.16,
-          -0.44,
+          -0.21000000000000002,
+          -0.54,
           80,
           -10,
           -90,
@@ -2808,7 +2813,7 @@
         [
           0.62,
           -0.12,
-          -0.12,
+          -0.16999999999999998,
           -0.58,
           80,
           -10,
@@ -2817,9 +2822,9 @@
         ],
         [
           1.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -2883,11 +2888,11 @@
       "rh": [
         [
           0.0,
-          0.26,
-          -0.3,
-          -0.26,
-          12,
-          18,
+          0.21,
+          -0.25,
+          -0.4,
+          10,
+          14,
           -8,
           0.0
         ],
@@ -2933,11 +2938,11 @@
         ],
         [
           1.0,
-          0.26,
-          -0.3,
-          -0.26,
-          12,
-          18,
+          0.21,
+          -0.25,
+          -0.4,
+          10,
+          14,
           -8,
           0.0
         ]
@@ -2953,8 +2958,8 @@
         [
           0.0,
           -0.14,
-          -0.13,
-          -0.36,
+          -0.18,
+          -0.54,
           60,
           0,
           -90,
@@ -2963,8 +2968,8 @@
         [
           0.56,
           -0.14,
-          -0.13,
-          -0.36,
+          -0.18,
+          -0.54,
           60,
           0,
           -90,
@@ -2973,7 +2978,7 @@
         [
           0.68,
           -0.06,
-          -0.06,
+          -0.11,
           -0.6,
           80,
           0,
@@ -2982,9 +2987,9 @@
         ],
         [
           1.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -3164,11 +3169,11 @@
       "rh": [
         [
           0.0,
-          0.26,
-          -0.3,
-          -0.26,
-          12,
-          18,
+          0.21,
+          -0.25,
+          -0.4,
+          10,
+          14,
           -8,
           0.0
         ],
@@ -3234,28 +3239,28 @@
         ],
         [
           1.0,
-          0.26,
-          -0.3,
-          -0.26,
-          12,
-          18,
+          0.21,
+          -0.25,
+          -0.4,
+          10,
+          14,
           -8,
           0.0
         ]
       ],
-      "lh_bone": "RightUpperArm",
+      "lh_bone": "Chest",
       "lh_off": [
-        0.1,
-        -0.05,
-        0.0
+        0.12,
+        -0.04,
+        -0.2
       ],
       "lh_pose": "take",
       "lh": [
         [
           0.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -3264,8 +3269,8 @@
         [
           0.18,
           -0.16,
-          -0.2,
-          -0.42,
+          -0.25,
+          -0.54,
           10,
           -20,
           -80,
@@ -3274,8 +3279,8 @@
         [
           0.78,
           -0.16,
-          -0.2,
-          -0.42,
+          -0.25,
+          -0.54,
           10,
           -20,
           -80,
@@ -3283,9 +3288,9 @@
         ],
         [
           1.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -3361,11 +3366,11 @@
       "rh": [
         [
           0.0,
-          0.26,
-          -0.3,
-          -0.26,
-          12,
-          18,
+          0.21,
+          -0.25,
+          -0.4,
+          10,
+          14,
           -8,
           0.0
         ],
@@ -3411,11 +3416,11 @@
         ],
         [
           1.0,
-          0.26,
-          -0.3,
-          -0.26,
-          12,
-          18,
+          0.21,
+          -0.25,
+          -0.4,
+          10,
+          14,
           -8,
           0.0
         ]
@@ -3430,9 +3435,9 @@
       "lh": [
         [
           0.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,
@@ -3441,8 +3446,8 @@
         [
           0.25,
           -0.14,
-          -0.1,
-          -0.46,
+          -0.15000000000000002,
+          -0.54,
           10,
           -20,
           -80,
@@ -3451,8 +3456,8 @@
         [
           0.75,
           -0.14,
-          -0.1,
-          -0.46,
+          -0.15000000000000002,
+          -0.54,
           10,
           -20,
           -80,
@@ -3460,9 +3465,9 @@
         ],
         [
           1.0,
-          -0.22,
-          -0.32,
-          -0.25,
+          -0.24,
+          -0.34,
+          -0.36,
           10,
           -20,
           -80,

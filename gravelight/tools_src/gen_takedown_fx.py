@@ -6,9 +6,9 @@ OUT = "data/gravelight/takedown_fx.json"
 
 # rig-space keys: [k, x, y, z, rx, ry, rz (degrees), anchor 0..1]
 # rest poses (where the hands start and end)
-K_REST = [0.26, -0.30, -0.26, 12, 18, -8]        # the knife held low on the right, tip forward
-L_REST = [-0.22, -0.32, -0.25, 10, -20, -80]      # the off-hand by the gun
-F_REST = [0.24, -0.32, -0.24, 0, 10, -60]         # the right fist low
+K_REST = [0.21, -0.25, -0.4, 10, 14, -8]        # the knife held low on the right, tip forward
+L_REST = [-0.24, -0.34, -0.36, 10, -20, -80]      # the off-hand by the gun
+F_REST = [0.21, -0.27, -0.38, 0, 10, -60]         # the right fist low
 
 
 def key(k, p, a=0.0):
@@ -22,10 +22,10 @@ def kn(k, x, y, z, rx, ry, rz, a=0.0):
 MOVES = {
     # ------------------------------------------------------------------ knife
     "knife_front": {
-        "item": "knife", "contact": "Spine", "contact_off": [0.13, 0.1, 0.0],
+        "item": "knife", "contact": "Chest", "contact_off": [0.13, 0.08, 0.0],
         "rh": [key(0.0, K_REST), kn(0.32, 0.27, -0.34, -0.16, 22, 22, -14), kn(0.55, 0.06, -0.2, -0.46, 8, 4, -78, 1.0),
                kn(0.7, 0.05, -0.19, -0.43, 4, 12, -104, 1.0), kn(0.86, 0.2, -0.27, -0.3, 14, 10, -40, 0.15), key(1.0, K_REST)],
-        "lh_bone": "RightUpperArm", "lh_off": [0.1, -0.05, 0.0], "lh_pose": "take",
+        "lh_bone": "Chest", "lh_off": [0.12, -0.04, -0.2], "lh_pose": "take",
         "lh": [key(0.0, L_REST), kn(0.24, -0.16, -0.2, -0.42, 10, -20, -80, 1.0), kn(0.74, -0.16, -0.2, -0.42, 10, -20, -80, 1.0), key(1.0, L_REST)],
         "body": {"face": "toward", "take": "mco_chase_knockback", "take_scale": 0.55,
                  "lean": [[0.0, 0, 0], [0.5, -6, 0], [0.56, -20, 5]], "drive": 0.5,
@@ -58,7 +58,7 @@ MOVES = {
         "rh": [key(0.0, K_REST), kn(0.18, 0.28, -0.3, -0.16, 22, 22, -14), kn(0.3, 0.06, -0.24, -0.46, 8, 4, -78, 1.0),
                kn(0.4, 0.22, -0.2, -0.24, 40, 30, 10, 0.2), kn(0.55, 0.0, -0.08, -0.46, 40, 10, -10, 1.0),
                kn(0.72, -0.02, -0.08, -0.44, 38, 16, -20, 1.0), kn(0.88, 0.2, -0.24, -0.3, 14, 10, -10, 0.1), key(1.0, K_REST)],
-        "lh_bone": "LeftUpperArm", "lh_off": [0.12, -0.08, 0.0], "lh_pose": "take",
+        "lh_bone": "Chest", "lh_off": [0.12, -0.04, -0.2], "lh_pose": "take",
         "lh": [key(0.0, L_REST), kn(0.16, -0.16, -0.18, -0.42, 10, -20, -80, 1.0), kn(0.76, -0.16, -0.18, -0.42, 10, -20, -80, 1.0), key(1.0, L_REST)],
         "body": {"face": "toward", "take": "mco_chase_knockback", "take_scale": 0.5,
                  "lean": [[0.0, 0, 0], [0.3, -10, 0], [0.42, -4, 0], [0.56, -22, -6]], "drive": 0.5,
@@ -69,7 +69,7 @@ MOVES = {
     # ------------------------------------------------------------------ guns (rh = the viewmodel's offset, the muzzle anchors)
     "gun_pistol": {
         "item": "gun", "contact": "Head", "contact_off": [0.1, 0.02, 0.0],
-        "rh": [kn(0.0, 0, 0, 0, 0, 0, 0), kn(0.3, -0.03, 0.03, 0.06, 4, 0, 0), kn(0.52, -0.05, 0.02, -0.12, -2, 0, 0, 1.0),
+        "rh": [kn(0.0, 0, 0, 0, 0, 0, 0), kn(0.3, -0.02, 0.02, -0.04, 2, 0, 0, 0.4), kn(0.52, -0.03, 0.02, -0.12, -2, 0, 0, 1.0),
                kn(0.56, -0.05, 0.02, -0.12, -2, 0, 0, 1.0), kn(0.64, -0.04, 0.05, -0.04, 14, 0, 4, 0.3), kn(1.0, 0, 0, 0, 0, 0, 0)],
         "lh_bone": "Chest", "lh_off": [0.12, 0.1, 0.0], "lh_pose": "push",
         "lh": [key(0.0, L_REST), kn(0.25, -0.12, -0.16, -0.46, 80, -10, -90, 1.0), kn(0.55, -0.12, -0.16, -0.46, 80, -10, -90, 1.0), key(0.85, L_REST)],
@@ -136,12 +136,12 @@ MOVES = {
     "hands_hip_throw": {
         "item": "open", "contact": "Chest", "contact_off": [0.12, 0.12, -0.12], "tip": [0.0, 0.0, -0.06],
         "rh": [key(0.0, F_REST), kn(0.25, 0.12, -0.16, -0.42, 20, 10, -90, 1.0), kn(0.5, 0.12, -0.16, -0.42, 20, 10, -90, 1.0),
-               kn(0.6, -0.06, 0.02, -0.38, -20, -30, -60, 0.4), kn(0.8, -0.1, -0.06, -0.34, -10, -20, -60), key(1.0, F_REST)],
-        "lh_bone": "RightUpperArm", "lh_off": [0.1, -0.1, 0.0], "lh_pose": "take",
+               kn(0.64, 0.0, -0.14, -0.5, -10, -20, -60, 0.4), kn(0.82, 0.08, -0.22, -0.44, -6, -10, -60), key(1.0, F_REST)],
+        "lh_bone": "Chest", "lh_off": [0.12, -0.04, -0.2], "lh_pose": "take",
         "lh": [key(0.0, L_REST), kn(0.22, -0.16, -0.2, -0.42, 10, -20, -80, 1.0), kn(0.5, -0.16, -0.2, -0.42, 10, -20, -80, 1.0),
                kn(0.62, -0.28, -0.12, -0.3, 10, -40, -60, 0.3), key(1.0, L_REST)],
         "body": {"face": "toward", "take": "stagger", "take_scale": 0.4, "lean": [[0.0, 0, 0], [0.45, -10, 0], [0.56, -14, -10]], "drive": 0.4,
-                 "launch": [3.2, 3.4, 0.0], "spin": [-7.0, 0.0, 0.0]},
+                 "launch": [1.8, 2.6, -2.2], "spin": [-2.0, 0.0, 4.0]},
         "fx": {"sound": "takedown_slam", "whoosh": "shield_throw", "gore": "none", "rumble": [0.7, 0.9, 0.25], "shake": [2.0, 0.0, 0.3, 0.0]},
     },
     "hands_knee_elbow": {
@@ -237,7 +237,7 @@ MOVES = {
         "rh": [key(0.0, K_REST), kn(0.2, 0.2, -0.04, -0.22, -60, 10, -10), kn(0.32, 0.06, -0.16, -0.44, -80, 0, -20, 1.0),
                kn(0.42, 0.2, -0.02, -0.22, -60, 10, -10, 0.2), kn(0.55, 0.04, -0.14, -0.44, 6, 4, -80, 1.0),
                kn(0.72, 0.04, -0.13, -0.42, 2, 10, -104, 1.0), kn(0.88, 0.2, -0.24, -0.3, 14, 10, -30, 0.1), key(1.0, K_REST)],
-        "lh_bone": "RightUpperArm", "lh_off": [0.1, -0.05, 0.0], "lh_pose": "take",
+        "lh_bone": "Chest", "lh_off": [0.12, -0.04, -0.2], "lh_pose": "take",
         "lh": [key(0.0, L_REST), kn(0.18, -0.16, -0.2, -0.42, 10, -20, -80, 1.0), kn(0.78, -0.16, -0.2, -0.42, 10, -20, -80, 1.0), key(1.0, L_REST)],
         "body": {"face": "toward", "take": "stagger", "take_scale": 0.3, "lean": [[0.0, 0, 0], [0.32, -8, 0], [0.42, -2, 0], [0.56, -20, 4]], "drive": 0.5,
                  "launch": [0.8, 0.0, 0.0], "spin": [-2.0, 0.0, 0.0]},
@@ -254,6 +254,16 @@ MOVES = {
         "fx": {"sound": "takedown_boss", "whoosh": "shove_swing", "gore": "stab", "rumble": [1.0, 1.0, 0.4], "shake": [4.0, 1.0, 0.6, 2.0]},
     },
 }
+
+# the off-hand's working keys sit deeper and lower than first written (the captures: a hand at 0.42 m filled the
+# screen): every lh key that is not the rest pose is pushed to LH_DEPTH and LH_DROP lower
+LH_DEPTH = -0.54
+LH_DROP = 0.05
+for _row in MOVES.values():
+    for _key in _row.get("lh", []):
+        if _key[1:7] != L_REST:
+            _key[3] = min(_key[3], LH_DEPTH)
+            _key[2] -= LH_DROP
 
 # the cinematic shots (T-361's camera decides when; these say where it stands per move): metres behind / beside / up of
 # the mover, the height it looks at on the body, how far it swings round over the move (degrees), its fov
@@ -289,6 +299,7 @@ DOC = ("UPDATE 27 (T-362 owns this file): how takedowns look, sound and feel. Th
        "kill. fx: sound (impact), whoosh (the start), fire (a gun move fires: the gun's own sound and flash; burst = shots), gore (gore.<kind>: "
        "blood by the Gore setting, never more than the game already shows), rumble [weak, strong, s], shake [pitch_deg, yaw_deg, shake, fov] "
        "(Player.kick_camera), hits (extra impact beats before the kill, k). shots: the cinematic camera per move (T-361 decides when it cuts). "
+       "align.impact_hold: the right hand is held on the body round the impact whatever its keys say. "
        "highlight / prompt / meter: the open body's mark, the key prompt and the combo meter (TakedownHud). barks: the squad's lines on a chain. "
        "third_person: a remote mover's RemoteBody pose. slowmo: the last link's beat (never online).")
 
@@ -299,6 +310,7 @@ T = {
     "offhand_blend_in_s": 0.06,
     "offhand_blend_out_s": 0.16,
     "knife_tip": [0.0, 0.0, -0.2],
+    "stock_share": 0.6,
     "hand_tip": [0.0, 0.0, -0.06],
     "align": {
         "_doc": "the hand and the body meet: drive_max_m caps the body's own move (the Pivot), drive_up_share how much of it may be up or "
@@ -308,8 +320,9 @@ T = {
         "drive_up_share": 0.4,
         "face_k": 0.3,
         "reach_depth_min": 0.3,
-        "reach_depth_max": 0.62,
+        "reach_depth_max": 0.66,
         "tolerance_px_at_720": 18.0,
+        "impact_hold": [0.05, 0.03],
     },
     "moves": MOVES,
     "gore": {

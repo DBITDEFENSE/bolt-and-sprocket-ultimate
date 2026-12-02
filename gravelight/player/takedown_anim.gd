@@ -31,6 +31,9 @@ extends RefCounted
 
 const META: StringName = &"takedown_anim"
 const OFFHAND: StringName = &"takedown"
+const BODY_META: StringName = &"takedown_body"
+## (captures) keep the local human's outside body shown between moves
+const BODY_KEEP: StringName = &"takedown_body_keep"
 const EPS: float = 0.0001
 const DEG: float = PI / 180.0
 ## The pixel height the alignment tolerance is given at (takedown_fx.json align.tolerance_px_at_720).
@@ -59,6 +62,10 @@ class Look extends RefCounted:
 	var contact_screen: Vector2 = Vector2.INF
 	var contact_world: Vector3 = Vector3.ZERO
 	var tip_world: Vector3 = Vector3.ZERO
+	var contact_set: bool = false     # contact_world holds a point (kept after the body is gone)
+	var lh_world: Vector3 = Vector3.ZERO
+	var lh_set: bool = false
+	var impact_err_px: float = INF    # (tests, captures) the hand-to-body screen distance at the impact frame
 
 
 static func cfg() -> Dictionary:
@@ -124,7 +131,11 @@ static func begin(mover: Node, body: Node, move_id: StringName, move: Dictionary
 			item = "fist"   # nothing in the hands to move: the fist plays the move
 		p.weapons.td_item = StringName(item)
 		p.weapons.td_xf = _rh_xf(lk.row, 0.0)[0] as Transform3D if item != "gun" else Transform3D.IDENTITY
-	var rb: Node = p.get(&"remote_body") as Node
+	if lk.fp and Takedowns.state_of(p).cinematic:
+		var own: RemoteBody = local_body(p, true)   # the cinematic camera sees the mover: the local human gets an outside body
+		if own != null:
+			own.visible = true
+	var rb: Node = body_of(p)
 	if rb != null and rb.has_method(&"set_takedown"):
 		rb.call(&"set_takedown", StringName(lk.kind), (cfg().get("third_person", {}) as Dictionary).get("sling_kinds", []).has(lk.kind))
 	var fx: Dictionary = lk.row.get("fx", {}) as Dictionary
@@ -142,7 +153,7 @@ static func step(mover: Node, body: Node, move_id: StringName, k: float, _delta:
 	lk.k = k
 	var z: Zombie = body as Zombie
 	if z == null or not is_instance_valid(z) or not z.is_active() or z.state == Zombie.State.DEAD:
-		_tp_pose(p, lk)
+		_tp_pose(p, lk, _delta)
 		return
 	if lk.turns:
 		var fk: float = maxf(EPS, float((cfg().get("align", {}) as Dictionary).get("face_k", 0.3)))
@@ -155,7 +166,7 @@ static func step(mover: Node, body: Node, move_id: StringName, k: float, _delta:
 	while lk.hits_done < hits.size() and k >= float(hits[lk.hits_done]) - EPS:
 		lk.hits_done += 1
 		_beat(p, lk, z, false)
-	_tp_pose(p, lk)
+	_tp_pose(p, lk, _delta)
 
 
 static func impact(mover: Node, body: Node, move_id: StringName) -> void:
@@ -165,6 +176,9 @@ static func impact(mover: Node, body: Node, move_id: StringName) -> void:
 		return
 	lk.impacted = true
 	var z: Zombie = body as Zombie
+	if lk.fp and p.weapons != null and p.weapons.td_item != &"":
+		pose_at(p.weapons, lk, lk.k)   # the pose exactly at the impact's k (the body still alive): the measure
+		lk.impact_err_px = align_error_px(p)
 	_beat(p, lk, z, true)
 	if z == null or not is_instance_valid(z):
 		return
@@ -206,9 +220,12 @@ static func _release(p: Player, lk: Look, _cancelled: bool) -> void:
 		if not req.is_empty():
 			p.weapons.set(&"_oh_out", maxf(EPS, float(cfg().get("offhand_blend_out_s", 0.16))))
 		p.weapons.clear_offhand(OFFHAND)
-	var rb: Node = p.get(&"remote_body") as Node
+	var rb: Node = body_of(p)
 	if rb != null and rb.has_method(&"clear_takedown"):
 		rb.call(&"clear_takedown")
+	var own: RemoteBody = local_body(p, false)
+	if own != null and not bool(p.get_meta(BODY_KEEP, false)):
+		own.visible = false
 	if lk.body != null and is_instance_valid(lk.body) and lk.body.is_active() and lk.body.state != Zombie.State.DEAD:
 		lk.body.takedown_look_clear()
 	if p.has_meta(META) and p.get_meta(META) == lk:
@@ -243,9 +260,11 @@ static func pose_at(holder: Node, lk: Look, k: float) -> void:
 	var item: StringName = holder.get(&"td_item") as StringName
 	var res: Array = _rh_xf(lk.row, k)
 	var xf: Transform3D = res[0]
-	var a: float = res[1]
+	var a: float = maxf(float(res[1]), impact_hold(k))
 	var z: Zombie = lk.body
 	var alive: bool = z != null and is_instance_valid(z) and z.is_active() and z.state != Zombie.State.DEAD and z.has_rig()
+	# after the kill the hand stays on the body (its ragdoll's bones) until the keys let go
+	var tracked: bool = z != null and is_instance_valid(z) and z.is_active() and z.has_rig()
 	var gun: bool = item == &"gun"
 	var vm: Node3D = holder.get(&"_vm") as Node3D
 	if gun and vm != null:
@@ -254,11 +273,12 @@ static func pose_at(holder: Node, lk: Look, k: float) -> void:
 		xf = Transform3D(xf.basis, c + xf.origin - xf.basis * c)
 	# the item's tip in rig space, before the anchor
 	var tip_rig: Vector3 = _tip_rig(holder, lk, xf, gun)
-	if alive:
+	var have_hit: bool = tracked
+	if tracked:
 		var contact: Vector3 = contact_point(z, p, lk.row)
-		var base: Vector3 = contact - z.global_basis.orthonormalized() * (z.get(&"_td_off") as Vector3)
+		var base: Vector3 = contact - z.global_basis.orthonormalized() * (z.get(&"_td_off") as Vector3) if alive else contact
 		# the body closes part of the gap: toward the hand's own ray (perpendicular to the view), capped
-		var drive: float = float((lk.row.get("body", {}) as Dictionary).get("drive", 0.0)) * a
+		var drive: float = float((lk.row.get("body", {}) as Dictionary).get("drive", 0.0)) * a if alive else 0.0
 		var shift: Vector3 = Vector3.ZERO
 		if drive > EPS:
 			var eye: Vector3 = holder.global_position
@@ -268,10 +288,15 @@ static func pose_at(holder: Node, lk: Look, k: float) -> void:
 			want -= dir * want.dot(dir)
 			want.y *= float(A.get("drive_up_share", 0.4))
 			shift = (want * drive).limit_length(float(A.get("drive_max_m", 0.22)))
-		lk.shift = shift
-		z.takedown_offset(lk.shift, lk.lean)
-		var hit: Vector3 = base + shift
-		lk.contact_world = hit
+		if alive:
+			lk.shift = shift
+			z.takedown_offset(lk.shift, lk.lean)
+		lk.contact_world = base + shift
+		lk.contact_set = true
+	elif lk.contact_set:
+		have_hit = true   # the body went to its corpse (or the pool) at the kill: the hand stays where the blow landed
+	if have_hit:
+		var hit: Vector3 = lk.contact_world
 		if a > EPS:
 			var depth: float = clampf(-tip_rig.z, float(A.get("reach_depth_min", 0.3)), float(A.get("reach_depth_max", 0.62)))
 			var q: Vector3 = holder.call(&"vm_target", hit) as Vector3
@@ -284,8 +309,23 @@ static func pose_at(holder: Node, lk: Look, k: float) -> void:
 	var cam: Camera3D = p.camera
 	if cam != null and cam.is_inside_tree():
 		lk.tip_screen = cam.unproject_position(lk.tip_world)
-		lk.contact_screen = cam.unproject_position(lk.contact_world) if alive else Vector2.INF
-	_lh_pose(holder, lk, k, alive)
+		lk.contact_screen = cam.unproject_position(lk.contact_world) if have_hit else Vector2.INF
+	_lh_pose(holder, lk, k, tracked)
+
+
+## The right hand is on the body round the impact whatever the keys say (align.impact_hold [before, after] in k, a
+## smoothstep shoulder of the same width either side): the blow lands where it is drawn.
+static func impact_hold(k: float) -> float:
+	var H: Array = (cfg().get("align", {}) as Dictionary).get("impact_hold", [0.05, 0.03]) as Array
+	var fr: float = float(Takedowns.sec("timing").get("impact_frac", 0.55))
+	var pre: float = maxf(EPS, float(H[0]))
+	var post: float = maxf(EPS, float(H[1]))
+	var d: float = k - fr
+	if d >= -pre and d <= post:
+		return 1.0
+	if d < 0.0:
+		return smoothstep(-2.0 * pre, -pre, d)
+	return 1.0 - smoothstep(post, 2.0 * post, d)
 
 
 ## A rig-space point's direction in the world, as it is drawn (the rig's FOV scale undone: WeaponHolder.vm_target's
@@ -304,6 +344,11 @@ static func _tip_rig(holder: Node, lk: Look, xf: Transform3D, gun: bool) -> Vect
 		if rig != null and muzzle != null and is_instance_valid(muzzle):
 			# the muzzle as the pose put it this frame (before the offset), then moved by the offset
 			var m0: Vector3 = rig.global_transform.affine_inverse() * muzzle.global_position
+			if str(lk.row.get("tip_part", "")) == "stock":
+				# the butt: as far behind the gun's pivot as the muzzle is ahead of it, by stock_share
+				var vm: Node3D = holder.get(&"_vm") as Node3D
+				var c: Vector3 = vm.position if vm != null else Vector3.ZERO
+				m0 = c - (m0 - c) * float(cfg().get("stock_share", 0.6))
 			return xf * m0
 		return xf * Vector3(0.0, -0.1, -0.6)
 	var tip: Array = lk.row.get("tip", cfg().get("knife_tip", [0, 0, -0.2]) if str(lk.row.get("item", "")) == "knife" else cfg().get("hand_tip", [0, 0, -0.06])) as Array
@@ -319,7 +364,9 @@ static func _bone_point(z: Zombie, p: Node3D, bone: String, off: Array) -> Vecto
 	var at: Vector3 = z.global_position + Vector3.UP * 1.2
 	var sk: Skeleton3D = z.skeleton()
 	if sk != null:
-		var i: int = sk.find_bone(bone)
+		var i: int = sk.find_bone(ZombieRig.legacy_name(bone))
+		if i < 0:
+			i = sk.find_bone(bone)
 		if i >= 0:
 			at = sk.global_transform * sk.get_bone_global_pose(i).origin
 	var to: Vector3 = p.global_position - z.global_position if p != null else -z.global_basis.z
@@ -340,8 +387,11 @@ static func _lh_pose(holder: Node, lk: Look, k: float, alive: bool) -> void:
 	var xf: Transform3D = res[0]
 	var a: float = res[1]
 	var bone: String = str(lk.row.get("lh_bone", ""))
-	if alive and a > EPS and bone != "":
-		var w: Vector3 = _bone_point(lk.body, holder.get(&"player") as Node3D, bone, lk.row.get("lh_off", [0, 0, 0]) as Array)
+	if alive and bone != "":
+		lk.lh_world = _bone_point(lk.body, holder.get(&"player") as Node3D, bone, lk.row.get("lh_off", [0, 0, 0]) as Array)
+		lk.lh_set = true
+	if lk.lh_set and a > EPS and bone != "":
+		var w: Vector3 = lk.lh_world
 		var A: Dictionary = cfg().get("align", {}) as Dictionary
 		var q: Vector3 = holder.call(&"vm_target", w) as Vector3
 		var depth: float = clampf(-xf.origin.z, float(A.get("reach_depth_min", 0.3)), float(A.get("reach_depth_max", 0.62)))
@@ -493,14 +543,23 @@ static func gore(z: Zombie, p: Node3D, kind: String, at: Vector3, final: bool) -
 		Totenglocke.burst(z, at, Color(0.75, 0.9, 1.0), 14 if final else 6, 3.0, away)
 	if not ZombieGore.blood_allowed():
 		return
+	if bool(G.get("through", false)):
+		# a gun move: the shot's own hit (the weapon's class decides what it leaves, as any bullet)
+		var wid: StringName = &""
+		var up: bool = false
+		var pl: Player = p as Player
+		if pl != null and pl.weapons != null and pl.weapons.current() != null:
+			wid = pl.weapons.current().id
+			up = pl.weapons.current().upgraded
+		Effects.zombie_hit(at, -away, wid, up)
+	else:
+		Effects.blood(at, away)   # the knife's and the shove's own blood (WeaponHolder's melee hit)
 	var gfx: Node = Effects.gore
-	if gfx == null or not is_instance_valid(gfx):
+	if gfx == null or not is_instance_valid(gfx) or not final:
 		return
-	var through: bool = bool(G.get("through", false))
-	gfx.call(&"spray", at, -away if through else away, StringName(str(G.get("profile", ""))), through, false)
-	if int(G.get("chunks", 0)) > 0 and final:
+	if int(G.get("chunks", 0)) > 0:
 		gfx.call(&"chunks", at, away, int(G["chunks"]))
-	if bool(G.get("spurt", false)) and final:
+	if bool(G.get("spurt", false)):
 		var nk: Node3D = z.bone_attachment("Neck")
 		if nk != null:
 			gfx.call(&"spurt", nk)
@@ -552,11 +611,44 @@ static func _world_spot(z: Zombie, move: Dictionary) -> Variant:
 	return null
 
 
+## The body other cameras see: a remote mover's or a bot's RemoteBody, or the local human's own outside body made for
+## the cinematic camera (a Player built local has none: local_body).
+static func body_of(p: Player) -> Node:
+	if p == null:
+		return null
+	if p.remote_body != null:
+		return p.remote_body
+	return local_body(p, false)
+
+
+## The local human's outside body for the cinematic camera (and the captures' second camera), made on first use and
+## kept hidden between moves.
+static func local_body(p: Player, make: bool) -> RemoteBody:
+	if p == null or p.remote_body != null:
+		return null
+	if p.has_meta(BODY_META):
+		var rb: RemoteBody = p.get_meta(BODY_META) as RemoteBody
+		if rb != null and is_instance_valid(rb):
+			return rb
+	if not make or not p.is_inside_tree():
+		return null
+	var nb: RemoteBody = RemoteBody.new()
+	nb.name = "TakedownBody"
+	p.add_child(nb)
+	nb.setup(p.character_id, p.player_id)
+	nb.visible = false
+	p.set_meta(BODY_META, nb)
+	return nb
+
+
 ## A remote mover's (or a bot's) RemoteBody: both hands to the body on the first-person anchor curves.
-static func _tp_pose(p: Player, lk: Look) -> void:
-	var rb: Node = p.get(&"remote_body") as Node
+static func _tp_pose(p: Player, lk: Look, delta: float) -> void:
+	var rb: Node = body_of(p)
 	if rb == null or not rb.has_method(&"takedown_hands"):
 		return
+	var own: RemoteBody = local_body(p, false)
+	if own != null and own == rb and own.visible:
+		own.update_pose(delta, 0.0, 0.0, 0)   # nobody else poses the local human's outside body
 	var z: Zombie = lk.body
 	var alive: bool = z != null and is_instance_valid(z) and z.is_active() and z.state != Zombie.State.DEAD
 	var ar: float = anchor_at(lk.row, "rh", lk.k)
