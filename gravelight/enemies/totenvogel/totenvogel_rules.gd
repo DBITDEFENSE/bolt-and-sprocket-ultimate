@@ -65,10 +65,13 @@ static func part_at(kind: StringName, i: int, c: Dictionary = {}) -> Vector3:
 	return v3(at[i]) if i >= 0 and i < at.size() else Vector3.ZERO
 
 
-## Health of one part for `humans` human players (bots do not fly: one human with bots gets the base).
+## Health of one part for `humans` human players (bots do not fly): one human (with bots or none) gets the solo row,
+## the base x hp_solo_mult (T-369's second round); more humans the base x (1 + hp_player_step a further human).
 static func part_hp(kind: StringName, humans: int, c: Dictionary = {}) -> float:
 	var base: float = float(part_cfg(kind, c).get("hp", 1000.0))
-	return base * (1.0 + float(_c(c).get("hp_player_step", 0.5)) * float(maxi(1, humans) - 1))
+	if humans <= 1:
+		return base * float(_c(c).get("hp_solo_mult", 1.0))
+	return base * (1.0 + float(_c(c).get("hp_player_step", 0.5)) * float(humans - 1))
 
 
 ## The phase whose numbers apply (the arrival fights as phase 1; down keeps phase 4's).

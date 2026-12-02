@@ -13,6 +13,10 @@ extends Control
 ##                              (setting jet_lead_indicator), tied to it by a dashed line
 ##   the bomb point             a small square where a bomb dropped now lands (hot red when a hostile is in the blast),
 ##                              DROP over it on the levels that cue it, the last stick's result at the top
+##   a group (T-369)            targets whose info carries the same `group` (the airship's sixteen parts) are drawn as
+##                              ONE mark at `group_pos` ("<group_label> <range>", and the selected part's label when it
+##                              is one of them) while their marks would lie closer than group_px (about 40 px) apart on
+##                              average; each part's own mark comes back as they separate; one edge arrow for the group
 ##   the panel                  bottom right, over the cannon and bombs: IRRLICHT and HAGEL with what is left, the one in
 ##                              hand bright, the lock's state, the keys
 
@@ -26,6 +30,7 @@ const DEMON: Color = JetHud.DEMON
 
 var weapons: Node = null                 # the JetWeapons mod
 var marks_drawn: int = 0                 # diamonds drawn last frame (tests, captures)
+var groups_drawn: int = 0                # collapsed group marks drawn last frame (T-369)
 var arrows_drawn: int = 0
 var leads_drawn: int = 0
 var mc: Dictionary = {}
@@ -72,6 +77,7 @@ func _diamond(c: Vector2, r: float, col: Color, w: float = 2.0) -> void:
 
 func _draw() -> void:
 	marks_drawn = 0
+	groups_drawn = 0
 	arrows_drawn = 0
 	leads_drawn = 0
 	var f: JetFlight = _flight()
@@ -97,10 +103,16 @@ func _marks(f: JetFlight, cam: Camera3D, vp: Vector2) -> void:
 	var bk: float = float(mc.get("bracket_px", 20.0))
 	var picked: Variant = weapons.get(&"_selected")
 	var centre: Vector2 = vp * 0.5
-	for n: Variant in weapons.call(&"targets"):
+	var targets: Array = weapons.call(&"targets")
+	var collapsed: Dictionary = _collapsed_groups(targets, f, cam, vp, reach, picked)
+	var arrowed: Dictionary = {}
+	for n: Variant in targets:
 		if not JetTargets.alive(n):
 			continue
 		var d: Dictionary = JetTargets.info(n)
+		var grp: String = str(d.get("group", ""))
+		if grp != "" and collapsed.has(grp):
+			continue   # (drawn once, as the group's mark)
 		var p: Vector3 = d["pos"]
 		var dist: float = p.distance_to(f.s.pos)
 		if dist > reach:
@@ -126,6 +138,10 @@ func _marks(f: JetFlight, cam: Camera3D, vp: Vector2) -> void:
 			continue
 		if not hostile:
 			continue
+		if grp != "":
+			if arrowed.has(grp):
+				continue
+			arrowed[grp] = true
 		# out of view: an arrow at the edge toward it
 		var local: Vector3 = cam.global_transform.affine_inverse() * p
 		var dir2: Vector2 = Vector2(local.x, -local.y).normalized()
@@ -137,6 +153,68 @@ func _marks(f: JetFlight, cam: Camera3D, vp: Vector2) -> void:
 		draw_colored_polygon(tri, GOLD if n == picked else col)
 		draw_polyline(PackedVector2Array([tri[0], tri[1], tri[2], tri[0]]), DARK, 1.5)
 		arrows_drawn += 1
+
+
+## T-369: the groups (a `group` key in the targets' info) whose on-screen marks lie closer than group_px apart on
+## average (the mean distance to the nearest other mark): each drawn here as one diamond at `group_pos` with
+## "<group_label> <range>" and the selected member's label under it. Returns the groups drawn this way.
+func _collapsed_groups(targets: Array, f: JetFlight, cam: Camera3D, vp: Vector2, reach: float, picked: Variant) -> Dictionary:
+	var by: Dictionary = {}
+	for n: Variant in targets:
+		if not JetTargets.alive(n):
+			continue
+		var d: Dictionary = JetTargets.info(n)
+		var g: String = str(d.get("group", ""))
+		if g == "" or not bool(d.get("hostile", false)):
+			continue
+		var p: Vector3 = d["pos"]
+		if p.distance_to(f.s.pos) > reach or cam.is_position_behind(p):
+			continue
+		if not by.has(g):
+			by[g] = {"pts": [], "info": d, "picked": null}
+		(by[g]["pts"] as Array).append(cam.unproject_position(p))
+		if n == picked:
+			by[g]["picked"] = d
+	var out: Dictionary = {}
+	var gpx: float = float(mc.get("group_px", 40.0))
+	var dk: float = float(mc.get("diamond_px", 10.0))
+	var bk: float = float(mc.get("bracket_px", 20.0))
+	for g: String in by.keys():
+		var pts: Array = by[g]["pts"]
+		var mean_nn: float = INF
+		if pts.size() >= 2:
+			var sum: float = 0.0
+			for i: int in pts.size():
+				var nn: float = INF
+				for j: int in pts.size():
+					if i != j:
+						nn = minf(nn, (pts[i] as Vector2).distance_to(pts[j]))
+				sum += nn
+			mean_nn = sum / float(pts.size())
+		if mean_nn >= gpx:
+			continue
+		var d: Dictionary = by[g]["info"]
+		var gp: Vector3 = d.get("group_pos", d["pos"])
+		if cam.is_position_behind(gp):
+			continue
+		var s2: Vector2 = cam.unproject_position(gp)
+		if not Rect2(Vector2.ZERO, vp).has_point(s2):
+			continue
+		out[g] = true
+		var col: Color = DEMON if bool(d.get("air", true)) else AMBER
+		_diamond(s2, dk * 1.3, col)
+		groups_drawn += 1
+		marks_drawn += 1
+		var px: int = int(mc.get("label_px", 16))
+		_text(s2 + Vector2(dk * 1.3 + 6.0, 5.0), ("%s %d m" % [str(d.get("group_label", g)), int(gp.distance_to(f.s.pos))]).strip_edges(), px, col)
+		var pk: Variant = by[g]["picked"]
+		if pk != null:
+			_text(s2 + Vector2(dk * 1.3 + 6.0, 5.0 + float(JetHud.sz(px)) + 2.0), str((pk as Dictionary).get("label", "")), px, GOLD)
+			for cc: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				var corner: Vector2 = s2 + cc * bk
+				_line(corner, corner - Vector2(cc.x * 8.0, 0.0), GOLD)
+				_line(corner, corner - Vector2(0.0, cc.y * 8.0), GOLD)
+	return out
 
 
 func _lock_ring(f: JetFlight, cam: Camera3D) -> void:

@@ -34,6 +34,8 @@ var _quick: bool = false
 var _bots: int = 0
 var _rearm_hurt: float = 34.0      # --hurt=N: the rearm test's damage first
 var _rearm_test: bool = false     # --rearm: only a take-off, a hurt jet and the way home (the landing's check)
+var _level: String = "easy"        # --level=easy|assisted|direct: the pilot's assist level (the fight is tuned on Easy)
+var _bots_set: bool = false
 var _ground: bool = false          # --ground: the quick run lets it land (the ground wave) instead of the air kill
 # the fight's record
 var _phase_at: Dictionary = {}
@@ -89,6 +91,12 @@ func _ready() -> void:
 			_ground = true
 		elif a.begins_with("--bots="):
 			_bots = int(a.trim_prefix("--bots="))
+			_bots_set = true
+		elif a.begins_with("--level="):
+			_level = a.trim_prefix("--level=")
+	# (the full fight: one pilot and two bots, the lead's acceptance)
+	if not _bots_set and not _quick and not _rearm_test:
+		_bots = 2
 	seed(369)
 	_run.call_deferred()
 
@@ -167,7 +175,7 @@ func _run() -> void:
 	Campaign.reset()
 	GameState.bot_count = _bots
 	GameState.god_mode = true
-	GLSettings.values["jet_assist_level"] = "easy"
+	GLSettings.values["jet_assist_level"] = _level
 	_map = (load(MAP0) as PackedScene).instantiate() as Node3D
 	get_tree().root.add_child(_map)
 	get_tree().current_scene = _map
@@ -492,20 +500,22 @@ func _need_rearm(w: JetWeapons) -> bool:
 		return true
 	# (hurt: a player goes home; Easy's approach flies the speed of the wing it has left since T-369, but this
 	# pilot's circuit does not get a jet at 50 % down to the base turn's height: the note)
-	if _f.health < 66.0:
-		return true
+	# (T-369 second round: home at 78 %: the way home takes another 10 or so under the flak, and the auto-land brings a
+	# jet at 66 % in (the --rearm check) but not one at 54 %, which sinks short of the threshold)
 	var s: TotenvogelShip = _ship()
+	var falling: bool = s != null and s.phase == R.FALL
+	if _f.health < (45.0 if falling else 85.0):
+		return true
+	var miss: int = w.missiles if w != null else 0
+	# (in the fall, out of Irrlicht with time for the round trip (about 100 s): home for more)
+	if falling and miss == 0 and s.phase_t < R.f("fall", "seconds", 120.0) - 100.0:
+		return true
 	if s == null or s.phase >= R.FALL:
 		return false
-	var miss: int = w.missiles if w != null else 0
-	match s.phase:
-		R.SPINE:
-			var cells: int = s.alive_of(&"gas_cell").size()
-			if cells <= 1 and (miss < 3 or _f.ammo < 200):
-				return true
-			return _f.ammo < 80 and w != null and w.rockets == 0
-		_:
-			return miss == 0 and _f.ammo < 110
+	var rk: int = w.rockets if w != null else 0
+	# (a new player goes home for more Irrlicht as soon as they are gone, in phases 1 to 3: the fall comes while the
+	# ship is up there and the jet should meet it loaded; in the fall it stays and uses what it has)
+	return miss == 0 or (rk < 6 and _f.ammo < 110)
 
 
 func _sortie_start() -> bool:
@@ -694,7 +704,7 @@ func _fight_step() -> Dictionary:
 	var dist: float = to_t.length()
 	var extra: Dictionary = {}
 	# whatever the state: a course into the hull inside 4 s is broken off now, outward from the hull and up
-	var ahead: Array = _hull_ahead(4.0)
+	var ahead: Array = _hull_ahead(3.0)
 	if float(ahead[0]) < 40.0 and _f.phase == JetFlight.Phase.AIR:
 		if _state == "attack":
 			_passes += 1
@@ -739,7 +749,7 @@ func _fight_step() -> Dictionary:
 			elif dsu < 160.0 or (dist < SETUP_M + 60.0 and _f.s.fwd().angle_to(to_t) < deg_to_rad(50.0)):
 				_state = "attack"
 			var alt_over: float = su.y - (_f.s.pos.y - _f.agl)
-			return pilot.cruise(_jinked(head), clampf(alt_over, 110.0, 420.0), 78.0)
+			return _snap(pilot.cruise(_jinked(head), clampf(alt_over, 110.0, 420.0), 78.0), s, w)
 		"attack":
 			if dist < BREAK_M or hd < HULL_BREAK_M:
 				_state = "extend"
@@ -748,7 +758,8 @@ func _fight_step() -> Dictionary:
 			var ang: float = _f.s.fwd().angle_to(to_t)
 			var r_t: float = float(R.part_cfg(_tgt.kind).get("radius", 4.0))
 			var cone: float = maxf(atan((r_t + 6.0) / maxf(1.0, dist)), deg_to_rad(4.0))
-			_firing = dist < FIRE_M and ang < cone * (1.6 if _firing else 1.0)
+			# (a new player holds the trigger while the part is near the pipper: inside 6 degrees and 480 m)
+			_firing = dist < minf(FIRE_M, 480.0) and ang < maxf(cone * 1.6, deg_to_rad(6.0))
 			extra["fire"] = _firing
 			# an Irrlicht on a solid lock (one is a turret, two an engine, four the gondola), then straight on to the next
 			# part in front of the nose; with the Irrlicht gone, a Hagel ripple from inside 450 m; the cannon throughout
@@ -769,7 +780,7 @@ func _fight_step() -> Dictionary:
 					var nxt: TotenvogelPart = _pick_ahead()
 					if nxt != null:
 						_tgt = nxt
-			elif w != null and (w.missiles == 0 or not bool(R.part_cfg(_tgt.kind).get("lock", true))) and w.rockets > 0 and dist < 450.0 and dist > 180.0 and ang < cone and _fight_t - float(_missile_at.get(_tgt, -100.0)) > 1.2:
+			elif w != null and (w.missiles == 0 or not bool(R.part_cfg(_tgt.kind).get("lock", true))) and w.rockets > 0 and dist < 540.0 and dist > 160.0 and ang < maxf(cone, deg_to_rad(8.0)) and _fight_t - float(_missile_at.get(_tgt, -100.0)) > 0.8:
 				extra["weapon_set"] = 1
 				extra["missile"] = true
 				_missile_at[_tgt] = _fight_t
@@ -803,7 +814,29 @@ func _fight_step() -> Dictionary:
 					esc.y = maxf(esc.y, 0.3)
 				return pilot.toward(esc, 0.8)
 			var want_alt: float = clampf(s.global_position.y - (_f.s.pos.y - _f.agl) + (40.0 if _break_up else -40.0), 120.0, 480.0)
-			return pilot.cruise(_jinked(away), want_alt, 80.0)
+			return _snap(pilot.cruise(_jinked(away), want_alt, 80.0), s, w)
+
+
+## A new player's trigger finger off the attack run (T-369 second round): whatever part of the phase's kind crosses the
+## nose (within 7 degrees, 160 to 520 m) gets the cannon, and a Hagel ripple once the Irrlicht are gone.
+func _snap(inp: Dictionary, s: TotenvogelShip, w: JetWeapons) -> Dictionary:
+	if s == null or w == null or s.phase >= R.DOWN:
+		return inp
+	var k: StringName = &"gondola" if s.phase >= R.FALL else StringName(str(R.phase_cfg(s.phase).get("end_kind", "flak")))
+	for p: TotenvogelPart in s.parts:
+		if p.kind != k or not p.is_alive():
+			continue
+		var to: Vector3 = R.lead_point(_f.s.pos, p.global_position, s.vel, 620.0) - _f.s.pos
+		var d: float = to.length()
+		if d < 160.0 or d > 520.0 or _f.s.fwd().angle_to(to) > deg_to_rad(7.0):
+			continue
+		inp["fire"] = true
+		if w.missiles == 0 and w.rockets > 0 and _fight_t - float(_missile_at.get(p, -100.0)) > 0.8:
+			inp["weapon_set"] = 1
+			inp["missile"] = true
+			_missile_at[p] = _fight_t
+		break
+	return inp
 
 
 ## Phase 3 with bombs: run along the hull's line over the spine, 60 m over the deck, drop on a cell when the sight's
@@ -857,56 +890,59 @@ func _bomb_step(s: TotenvogelShip, pilot: JetTestPilot, w: JetWeapons) -> Dictio
 func _rearm() -> void:
 	var pilot: JetTestPilot = JetTestPilot.new(_f, false, true)
 	var east: Vector3 = JetTestPilot.flat(_strip["dir"])
-	var land: Vector3 = east
 	var c: Vector3 = _strip["center"]
+	# (T-369's second round: home the way a new player does on Easy: point at the field, line up roughly with the
+	# strip's east end and press the auto-land (T-364's L key; inp["autoland_key"] as smoke_autoland does), which flies
+	# the approach, the flare and the rollout. Landing west: the east end's approach lies over the open field east of
+	# the strip, inside the flight bounds' 800 m ring)
+	# (the strip's "dir" points west on Map 0: landing along it comes in over the open field east of the strip)
+	var land: Vector3 = east if east.x < 0.0 else -east
 	var near: Vector3 = c - land * (float(_strip["length"]) * 0.5)
-	var right: Vector3 = land.cross(Vector3.UP)
-	# (always the south side (+z), the side smoke_jet_flight's Easy circuit flies and lands from; the north side's
-	# base leg crossed rising ground at 55 m)
-	var side: float = 1.0 if right.z > 0.0 else -1.0
-	# (the downwind line 400 m out: the base turn at 55 m/s is a half circle about that wide, so it comes round onto the
-	# runway's line 650 m before the near end instead of through it)
-	# (and inside the flight bounds' 800 m warn ring round (12, 20): past it the bounds turn the jet back on its own and
-	# the circuit is lost; 400 m out and 550 m beyond the near end, the base turn stays about 50 m inside it)
-	var wide: float = 400.0
-	var out: Vector3 = near - land * 550.0 + right * side * wide
-	print("[tv]   rearm at t=%.0f: to the strip (ammo %d, hp %.0f, fuel %.0f, %.0f m up)" % [_fight_t, _f.ammo, _f.health, _f.s.fuel, _f.agl])
-	# abeam the strip's centre on the south side first, 300 m out at 120 m (from wherever the fight left it)
-	var abeam: Vector3 = c + right * side * (wide + 120.0)
+	var entry: Vector3 = near - land * 800.0
+	var mod: JetLandingMod = JetMods.find(_f, &"JetLandingMod") as JetLandingMod
+	print("[tv]   rearm at t=%.0f: to the strip (ammo %d, hp %.0f, fuel %.0f, %.0f m up); the entry %s, landing toward %s" % [_fight_t, _f.ammo, _f.health, _f.s.fuel, _f.agl, str((entry - c).round()), str(land.round())])
+	var al: Dictionary = (GLData.table("jet_landing").get("autoland", {}) as Dictionary)
 	var t: float = 0.0
-	while t < 70.0 and _flying() and pilot.dist_to(abeam) > 160.0:
-		_f.input_override = pilot.to_point(abeam, 120.0, 75.0)
+	var engaged: bool = false
+	var reached: bool = false
+	while t < 150.0 and _flying() and not engaged:
+		# (out over the field beyond the near end, 550 m or more: from there it turns down the line)
+		if not reached and (_f.s.pos - near).dot(-land) > 550.0 and pilot.dist_to(entry) < 400.0:
+			reached = true
+		elif reached and (_f.s.pos - near).dot(-land) < 250.0 and not bool(JetAutoland.cone(_f.s.pos, JetAutoland.flat(_f.s.fwd()), _f.agl, _strip, al).get("ok", false)):
+			reached = false   # (past it without the auto-land: round again to the entry)
+		# on the line, pointing down it, still 400 m or more out: press L (as a new player who lined up roughly)
+		var cs: Dictionary = JetAutoland.cone(_f.s.pos, JetAutoland.flat(_f.s.fwd()), _f.agl, _strip, al)
+		if reached and _fight_t - _al_refused_t > 4.0:
+			_al_refused_t = _fight_t
+			print("[tv]     lining up t=%.0f: heading off %.0f, line off %.0f, cone %s" % [_fight_t, pilot.off_heading(land), pilot.off_line(_strip, land), str(cs)])
+		if reached and pilot.off_heading(land) < 50.0 and absf(pilot.off_line(_strip, land)) < 160.0 and bool(cs.get("ok", false)) and _f.agl < 110.0 and float(cs.get("dist", 0.0)) > 350.0:
+			_f.input_override = {"autoland_key": true}
+			await _frames(2)
+			t += _dt * 2.0
+			_fight_t += _dt * 2.0
+			engaged = mod != null and mod.engaged
+			if not engaged:
+				if _fight_t - _al_refused_t > 4.0:
+					_al_refused_t = _fight_t
+					print("[tv]     the auto-land refused at t=%.0f: %s (cone %s)" % [_fight_t, mod.status if mod != null else "no mod", str(cs)])
+				_f.input_override = {"autoland_key": false}
+				await _frames(1)
+				t += _dt
+				_fight_t += _dt
+				reached = pilot.dist_to(near) > 400.0
+				if not reached:
+					entry = near - land * 800.0
+			continue
+		_f.input_override = pilot.base(_strip, land, 60.0, 62.0) if reached else pilot.to_point(entry, 90.0, 72.0)
 		await _frames(1)
 		t += _dt
 		_fight_t += _dt
 		_trace(c)
-	# then the downwind leg: onto a line 160 m south of the runway's, flown against the landing direction (the line
-	# guidance of the base leg, on that line), down to 55 m and slowing, past the base turn's point 600 m beyond the
-	# near end (smoke_jet_flight's Easy circuit arrives there the same way: parallel, 55 m, the approach's speed)
-	var down: Dictionary = {"center": c + right * side * wide - land * 2000.0, "length": 4000.0}
-	t = 0.0
-	while t < 90.0 and _flying() and ((_f.s.pos - out).dot(-land) < 0.0 or pilot.off_heading(-land) > 20.0):
-		var alt: float = 55.0 if (_f.s.pos - c).dot(-land) > 150.0 else 90.0
-		_f.input_override = pilot.base(down, -land, alt, 55.0, {"airbrake_set": _f.s.speed > 60.0, "throttle": -1.0})
-		await _frames(1)
-		t += _dt
-		_fight_t += _dt
-		_trace(c)
-	if _flying():
-		print("[tv]   at the base turn: %s from the strip's centre, %.0f m/s, %.0f m up" % [str((_f.s.pos - c).round()), _f.s.speed, _f.agl])
-	pilot.turn_side(-int(side))
-	t = 0.0
-	while t < 60.0 and _flying() and (pilot.off_heading(land) > 15.0 or absf(pilot.off_line(_strip, land)) > 30.0):
-		_f.input_override = pilot.base(_strip, land, 50.0, 50.0, {"flaps_set": 1 if _f.s.speed < 70.0 else 0, "airbrake_set": _f.s.speed > 58.0})
-		await _frames(1)
-		t += _dt
-		_fight_t += _dt
-		_trace(c)
-	pilot.lead_deg = 7.0
-	pilot.flare_h = 6.0
+	print("[tv]   auto-land %s at t=%.0f (%s), %s from the strip's centre, %.0f m up" % ["engaged" if engaged else "NOT engaged", _fight_t, mod.status if mod != null else "no landing mod", str((_f.s.pos - c).round()) if _alive() else "-", _f.agl if _alive() else 0.0])
 	t = 0.0
 	while t < 90.0 and _alive() and _f.phase == JetFlight.Phase.AIR:
-		_f.input_override = pilot.final(_strip, land, 22.0)
+		_f.input_override = {"autoland_key": true}
 		await _frames(1)
 		t += _dt
 		_fight_t += _dt
@@ -916,7 +952,7 @@ func _rearm() -> void:
 		print("[tv]   the landing failed: phase %s, %s from the strip's centre, %.0f m/s, %.0f m up, hp %.0f, last touchdown sink %.1f" % [str(_f.phase) if _alive() else "gone", str((_f.s.pos - c).round()) if _alive() else "-", _f.s.speed if _alive() else 0.0, _f.agl if _alive() else 0.0, _f.health if _alive() else 0.0, _f.last_touchdown_sink if _alive() else 0.0])
 	t = 0.0
 	while t < 30.0 and _alive():
-		_f.input_override = pilot.final(_strip, land, 22.0)
+		_f.input_override = {"autoland_key": true} if engaged else pilot.final(_strip, land, 22.0)
 		await _frames(1)
 		t += _dt
 		_fight_t += _dt
@@ -938,6 +974,7 @@ func _rearm() -> void:
 
 
 var _trace_t: float = -10.0
+var _al_refused_t: float = -10.0
 
 
 ## A line every 2 s of the way home (where it is, how fast, how high, its state).
@@ -963,8 +1000,13 @@ func _after() -> void:
 	(_map as MapRoot).director.set_physics_process(true)
 	(_map as MapRoot).director.kill_all(true)
 	RoundManager.to_spawn = 0
-	var over: bool = await _until(func() -> bool: return RoundManager.state != RoundManager.State.ROUND or RoundManager.current_round > 14, 60.0)
-	_check(over, "the round ends once the dead are down: the match never stalls on the ship")
+	# (crew dropped just before the kill still land and rise for up to half a minute after it: they are put down too)
+	var dr: ZombieDirector = (_map as MapRoot).director
+	var done: Callable = func() -> bool:
+		dr.kill_all(true)
+		return RoundManager.state != RoundManager.State.ROUND or RoundManager.current_round > 14
+	var over: bool = await _until(done, 60.0)
+	_check(over, "the round ends once the dead are down: the match never stalls on the ship (alive %d, to spawn %d, held %s)" % [RoundManager.alive, RoundManager.to_spawn, str(RoundManager.is_held())])
 
 
 func _after_air(me: int) -> void:

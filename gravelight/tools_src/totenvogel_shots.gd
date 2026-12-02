@@ -221,6 +221,11 @@ func _run() -> void:
 		print("[tv_shots] the airship never came")
 		get_tree().quit(1)
 		return
+	if _night:
+		await _night_shots()
+		print("[tv_shots] done")
+		get_tree().quit()
+		return
 	await _arrival_shots()
 	await _phase_shots()
 	print("[tv_shots] done")
@@ -262,7 +267,7 @@ func _ship_cams(nm: String, note: String) -> void:
 	gc.queue_free()
 
 
-func _cockpit_pass(nm: String, part: TotenvogelPart, seconds: float = 5.0) -> void:
+func _cockpit_pass(nm: String, part: TotenvogelPart, seconds: float = 5.0, chase: bool = true) -> void:
 	if not is_instance_valid(_f) or _f.phase == JetFlight.Phase.DONE:
 		if not await _board():
 			print("[tv_shots] could not board")
@@ -288,7 +293,7 @@ func _cockpit_pass(nm: String, part: TotenvogelPart, seconds: float = 5.0) -> vo
 		if not shot and (to_t.length() < 330.0 or t > seconds - 0.1):
 			shot = true
 			await _shoot(nm + "_cockpit", "%.0f m off %s" % [to_t.length(), part.name if part != null else "the ship"])
-			if _f == null or not is_instance_valid(_f) or _f.cam == null:
+			if not chase or _f == null or not is_instance_valid(_f) or _f.cam == null:
 				break   # (the jet went down during the cockpit shot: no chase view)
 			_f.cam.toggle()
 			await _frames(8)
@@ -345,6 +350,49 @@ func _phase_shots() -> void:
 	await _ship_cams("airkill", "the air kill: breaking up")
 	await _secs(8.0)
 	await _ship_cams("airkill_late", "the air kill +9 s: falling")
+
+
+## --night (T-369 second round, the lead's four): the arrival, phase 2 from the cockpit, phase 3 from the field with
+## the searchlights on it (the bots man them), the fall from the field. Whether the ship can be found without the HUD
+## is judged on these (the boss bar stays; the jet's HUD is the cockpit shot's own).
+func _night_shots() -> void:
+	var s: TotenvogelShip = _ship()
+	var c: Camera3D = _cam(_field_eye(), s.global_position, 50.0)
+	_p.global_position = _field_eye(0.2) + Vector3(3, 0, 3)
+	await _until(func() -> bool: return _enc.hud != null and _enc.hud.has_bar("totenvogel"), 12.0)
+	await _secs(1.0)
+	c.look_at(s.global_position, Vector3.UP)
+	await _shoot("arrival_card", "night: the arrival over the field; the ship %.0f m off" % _field_eye().distance_to(s.global_position))
+	c.queue_free()
+	_p.camera.make_current()
+	_enc.jump_to_phase(2)
+	for i: int in 2:
+		s._kill(s.part_of(&"engine", i), 1)
+	await _secs(4.0)
+	await _cockpit_pass("p2", s.part_of(&"engine", 2), 5.0, false)
+	if is_instance_valid(_f) and _f.phase == JetFlight.Phase.AIR:
+		_f.bail()
+		await _frames(5)
+	if _p.carry is Parachute:
+		(_p.carry as Parachute)._land()
+		await _frames(2)
+	_p.global_position = _field_eye(0.2) + Vector3(3, 0, 3)
+	_enc.jump_to_phase(3)
+	await _secs(8.0)   # (the bots take the searchlights after bot_after_s and swing them onto it)
+	var lit: int = 0
+	for st: Node in get_tree().get_nodes_in_group(&"totenvogel_stations"):
+		if (st as TotenvogelStation).operator_id != 0:
+			lit += 1
+	var gc: Camera3D = _cam(_field_eye(), s.global_position, clampf(rad_to_deg(2.0 * atan(120.0 / maxf(1.0, _field_eye().distance_to(s.global_position)))), 18.0, 60.0))
+	await _frames(3)
+	await _shoot("p3_ground", "night: phase 3 from the field, %d stations manned" % lit)
+	_enc.jump_to_phase(4)
+	await _secs(6.0)
+	gc.fov = clampf(rad_to_deg(2.0 * atan(130.0 / maxf(1.0, _field_eye().distance_to(s.global_position)))), 18.0, 60.0)
+	gc.look_at(s.global_position, Vector3.UP)
+	await _frames(3)
+	await _shoot("p4_fall_ground", "night: the fall from the field")
+	gc.queue_free()
 
 
 func _stations_shots() -> void:

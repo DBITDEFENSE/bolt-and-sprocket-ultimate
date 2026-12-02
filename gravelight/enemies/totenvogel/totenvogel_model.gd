@@ -15,9 +15,15 @@ extends Node3D
 ## a landed wreck burns where it lies, an air kill breaks up and falls. Fire and smoke come from a fixed pool of
 ## GPU emitters built once (fire_puffs particles in all); the soft shadow blob under the hull is one unshaded quad
 ## laid on the ground below it every frame.
+## T-369's second round (the lead: "the fall must look like a kill"): every destroyed part leaves a burnt hole (a dark
+## disc with a glowing rim, from a pool of 16 built once) and smoke from it; a dead gas cell burns with heavy smoke; in
+## phase 4 the stern and the midships burn with heavy smoke trailing behind (the emitters work in world space), the
+## ship lists (TotenvogelShip: fall.list_deg) and sheds burning ribs (the debris attack). The emitters are 16 in a fixed
+## pool, fire_puffs particles in all (unchanged); when every one is in use the one lit longest ago moves to the new fire.
 
 const R = preload("res://gravelight/enemies/totenvogel/totenvogel_rules.gd")
-const EMITTERS: int = 8
+const EMITTERS: int = 16
+const HOLES: int = 16
 
 var ship: Node3D = null                  # TotenvogelShip
 var lod_meshes: Array[MeshInstance3D] = []
@@ -33,7 +39,10 @@ var _props: Dictionary = {}              # engine slot -> [propeller node, spin 
 var _plates: Array[Node3D] = []
 var _plate_lift: float = 0.0
 var _plates_open: bool = false
-var _emit: Array = []                    # {node: GPUParticles3D, used: bool}
+var _emit: Array = []                    # {node: GPUParticles3D, used: bool, fire: bool, at: float}
+var _heavy_proc: ParticleProcessMaterial = null
+var _holes: Array[MeshInstance3D] = []
+var holes_shown: int = 0
 var _fire_proc: ParticleProcessMaterial = null
 var _smoke_proc: ParticleProcessMaterial = null
 var _fire_draw: QuadMesh = null
@@ -67,6 +76,7 @@ func _ready() -> void:
 	_build_fins()
 	_build_lamps()
 	_build_pool()
+	_build_holes()
 	_build_shadow()
 	var snd: Dictionary = R.sec("sounds", _c)
 	var key: String = str(snd.get("drone", "totenvogel_drone"))
@@ -445,6 +455,46 @@ func _build_lamps() -> void:
 	mi.material_override = _glow
 	mi.visibility_range_end = 1800.0
 	add_child(mi)
+	_build_running_lights()
+
+
+## T-369 second round (the lead: "findable at night without the HUD"): running lights a pilot sees from kilometres
+## off: red to port, green to starboard, white at the nose and the tail, red on the fin tips; soft sprites in an HDR
+## colour (the glow picks them up at night; by day they are small warm dots). model.running_light_m: their size.
+var running_lights: Array[MeshInstance3D] = []
+
+
+func _build_running_lights() -> void:
+	var size: float = float(_m.get("running_light_m", 9.0))
+	var half: float = _len() * 0.5
+	var rad: float = _rad()
+	var spots: Array = [
+		[Vector3(-rad * 1.02, 0.0, -half * 0.15), Color(3.2, 0.25, 0.15)],
+		[Vector3(rad * 1.02, 0.0, -half * 0.15), Color(0.25, 3.0, 0.5)],
+		[Vector3(0.0, 0.0, -half * 1.0), Color(2.6, 2.4, 2.0)],
+		[Vector3(0.0, 0.0, half * 1.0), Color(2.6, 2.4, 2.0)],
+		[Vector3(0.0, rad * 1.5, half * 0.9), Color(3.2, 0.25, 0.15)],
+		[Vector3(0.0, -rad * 1.5, half * 0.9), Color(3.2, 0.25, 0.15)],
+	]
+	var q: QuadMesh = QuadMesh.new()
+	q.size = Vector2(size, size)
+	for i: int in spots.size():
+		var m: StandardMaterial3D = StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		m.albedo_texture = TotenvogelFx._puff_tex()
+		m.albedo_color = spots[i][1]
+		m.no_depth_test = false
+		var mi: MeshInstance3D = MeshInstance3D.new()
+		mi.name = "RunningLight%d" % i
+		mi.mesh = q
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = spots[i][0]
+		add_child(mi)
+		running_lights.append(mi)
 
 
 # ================================================================== fire and smoke (a fixed pool)
@@ -480,13 +530,28 @@ func _build_pool() -> void:
 	var sgt: GradientTexture1D = GradientTexture1D.new()
 	sgt.gradient = sg
 	_smoke_proc.color_ramp = sgt
+	# heavy smoke (a dead cell, the fall): big, dark, long-lived, so it trails behind the moving hull as a column
+	_heavy_proc = _smoke_proc.duplicate() as ParticleProcessMaterial
+	_heavy_proc.scale_min = 10.0
+	_heavy_proc.scale_max = 22.0
+	_heavy_proc.initial_velocity_min = 1.0
+	_heavy_proc.initial_velocity_max = 3.0
+	_heavy_proc.emission_sphere_radius = 4.0
+	var hg: Gradient = Gradient.new()
+	hg.set_color(0, Color(0.05, 0.045, 0.04, 0.92))
+	hg.set_color(1, Color(0.16, 0.15, 0.14, 0.0))
+	var hgt: GradientTexture1D = GradientTexture1D.new()
+	hgt.gradient = hg
+	_heavy_proc.color_ramp = hgt
+	_fire_proc.scale_min = 3.0
+	_fire_proc.scale_max = 7.0
 	_fire_draw = _draw_quad(true)
 	_smoke_draw = _draw_quad(false)
 	for i: int in EMITTERS:
 		var e: GPUParticles3D = GPUParticles3D.new()
 		e.name = "Fire%d" % i
 		e.amount = per
-		e.lifetime = 2.2 if i % 2 == 0 else 4.0
+		e.lifetime = 2.2 if i % 2 == 0 else 6.0
 		e.process_material = _fire_proc if i % 2 == 0 else _smoke_proc
 		e.draw_pass_1 = _fire_draw if i % 2 == 0 else _smoke_draw
 		e.local_coords = false
@@ -495,7 +560,7 @@ func _build_pool() -> void:
 		e.visibility_aabb = AABB(Vector3(-60, -60, -60), Vector3(120, 160, 120))
 		e.top_level = false
 		add_child(e)
-		_emit.append({"node": e, "used": false})
+		_emit.append({"node": e, "used": false, "fire": i % 2 == 0, "at": 0.0})
 
 
 func _draw_quad(fire: bool) -> QuadMesh:
@@ -513,20 +578,89 @@ func _draw_quad(fire: bool) -> QuadMesh:
 	return q
 
 
-## A fire (and its smoke) from the pool at ship-space `at`; false when the pool is spent.
-func burn(at: Vector3) -> bool:
+## A fire and its smoke from the pool at ship-space `at` (heavy: the dark column; smoke_only: no flames). When every
+## emitter of a kind is lit, the one lit longest ago moves here. False only without a pool.
+func burn(at: Vector3, heavy: bool = false, smoke_only: bool = false) -> bool:
 	var got: int = 0
-	for e: Dictionary in _emit:
-		if bool(e["used"]):
+	for want_fire: bool in ([false] if smoke_only else [true, false]):
+		var e: Dictionary = _take(want_fire)
+		if e.is_empty():
 			continue
 		var n: GPUParticles3D = e["node"]
-		n.position = at + (Vector3(0, 2.0, 0) if got == 1 else Vector3.ZERO)
+		n.position = at + (Vector3(0, 2.0, 0) if not want_fire else Vector3.ZERO)
+		if not want_fire:
+			n.process_material = _heavy_proc if heavy else _smoke_proc
+			n.lifetime = 7.0 if heavy else 6.0
 		n.emitting = true
 		e["used"] = true
+		e["at"] = _t
 		got += 1
-		if got >= 2:
-			return true
 	return got > 0
+
+
+func _take(fire: bool) -> Dictionary:
+	var oldest: Dictionary = {}
+	for e: Dictionary in _emit:
+		if bool(e["fire"]) != fire:
+			continue
+		if not bool(e["used"]):
+			return e
+		if oldest.is_empty() or float(e["at"]) < float(oldest["at"]):
+			oldest = e
+	return oldest
+
+
+# ================================================================== burnt holes (a fixed pool)
+
+func _build_holes() -> void:
+	var g: Gradient = Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.5, 0.66, 0.8, 1.0])
+	var gc: Color = _col("glow_color", Color(1.0, 0.45, 0.15))
+	g.colors = PackedColorArray([Color(0.01, 0.01, 0.01, 1.0), Color(0.03, 0.025, 0.02, 1.0), Color(gc.r, gc.g, gc.b, 1.0), Color(gc.r * 0.5, gc.g * 0.3, 0.02, 0.8), Color(0.0, 0.0, 0.0, 0.0)])
+	var tex: GradientTexture2D = GradientTexture2D.new()
+	tex.gradient = g
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 64
+	tex.height = 64
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_texture = tex
+	var q: PlaneMesh = PlaneMesh.new()
+	q.size = Vector2(1, 1)
+	for i: int in HOLES:
+		var mi: MeshInstance3D = MeshInstance3D.new()
+		mi.name = "Hole%d" % i
+		mi.mesh = q
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visible = false
+		add_child(mi)
+		_holes.append(mi)
+
+
+## A burnt hole where a part was: on the hull's skin under it (outward from the axis), the part's size and more.
+func hole(part: Node3D) -> void:
+	if holes_shown >= _holes.size():
+		return
+	var kind: StringName = StringName(str(part.get(&"kind")))
+	var at: Vector3 = part.position
+	var out: Vector3 = Vector3(at.x, at.y, 0.0)
+	if out.length() < 0.5 or absf(at.z) > _len() * 0.47:
+		out = Vector3(0.0, 0.0, signf(at.z)) if absf(at.z) > _len() * 0.47 else Vector3.UP
+	out = out.normalized()
+	var r: float = radius_at(at.z) if out.z == 0.0 else 0.5
+	var skin: Vector3 = Vector3(0.0, 0.0, at.z) + out * (r + 0.25) if out.z == 0.0 else at + out * 0.6
+	if kind == &"engine":
+		skin = at + Vector3(0.0, 0.0, -2.0)   # (the pod's own place: it hangs off the hull on its outrigger)
+	var size: float = float(R.part_cfg(kind, _c).get("radius", 4.0)) * (2.4 if kind == &"gas_cell" else 1.8)
+	var mi: MeshInstance3D = _holes[holes_shown]
+	mi.transform = Transform3D(_basis_up(out).scaled(Vector3(size, 1.0, size if kind != &"gas_cell" else size * 1.8)), skin)
+	mi.visible = true
+	holes_shown += 1
 
 
 func fires_burning() -> int:
@@ -615,14 +749,19 @@ func on_phase(p: int) -> void:
 				if v != null and v.get_node_or_null("Cell") != null:
 					(v.get_node("Cell") as Node3D).visible = true
 	if p == R.FALL:
-		burn(Vector3(0.0, 4.0, _len() * 0.38))
+		burn(Vector3(0.0, 4.0, _len() * 0.38), true)
+		burn(Vector3(_rad() * 0.6, 2.0, _len() * 0.05), true)
+		burn(Vector3(-_rad() * 0.5, -2.0, -_len() * 0.18), true)
 
 
 func on_part_dead(part: Node3D) -> void:
 	var kind: StringName = StringName(str(part.get(&"kind")))
 	var v: Node3D = part.get(&"visual")
+	if kind != &"gondola":
+		hole(part)
 	match kind:
 		&"flak":
+			burn(part.position, false, true)
 			if v != null:
 				var mi: MeshInstance3D = v.get_node_or_null("Mesh") as MeshInstance3D
 				if mi != null:
@@ -643,7 +782,7 @@ func on_part_dead(part: Node3D) -> void:
 		&"gas_cell":
 			if v != null and v.get_node_or_null("Cell") != null:
 				(v.get_node("Cell") as Node3D).visible = false
-			burn(part.position + Vector3(0, 1.0, 0))
+			burn(part.position + Vector3(0, 1.0, 0), true)
 		&"gondola":
 			if v != null and v.get_node_or_null("Windows") != null:
 				(v.get_node("Windows") as Node3D).visible = false
