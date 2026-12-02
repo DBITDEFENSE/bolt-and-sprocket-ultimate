@@ -136,3 +136,12 @@ func mark_shot(player: int, suppressed: bool) -> void:
 
 func shot_is_suppressed(player: int) -> bool:
 	return bool(_suppressed_shot.get(player, false))
+
+# UPDATE 27 (T-360 contract): takedowns. Emitted on every machine that shows the move (the host decides it).
+# T-361 emits them; the HUD, the sounds, the gore, the barks and the camera (T-362) listen.
+signal takedown_started(player_id: int, zombie: Node, move_id: StringName)
+signal takedown_impact(player_id: int, zombie: Node, move_id: StringName)
+signal takedown_ended(player_id: int, move_id: StringName, cancelled: bool)
+signal takedown_chain(player_id: int, count: int)          # the chain's length after a kill (1 = the first)
+signal takedown_chain_ended(player_id: int, count: int)
+signal takedown_reward(player_id: int, kind: StringName)   # &"heal", &"instant_reload", &"shockwave"

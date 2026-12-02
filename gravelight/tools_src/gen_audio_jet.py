@@ -26,6 +26,12 @@ One-shots:
   jet_cannon_far    the same far off: low, rounded, with an echo off the valley
   jet_touchdown_1..2    the tyres' chirp and the thump of the gear taking the weight
   jet_hit_1..3      a claw or a bolt on the airframe: a punch into sheet metal and plywood
+UPDATE 27 (T-365), the missiles and the lock (`GEN_JET_ONLY=weapons` makes only these and merges only their keys):
+  jet_lock_tone     the lock's search tone: short beeps (a loop; JetWeapons raises its pitch as the ring closes)
+  jet_lock_solid    the solid lock: a steady two-tone (a loop)
+  jet_missile_launch    the Irrlicht leaving its rail: an ignition crack and a rushing hiss that falls away
+  jet_rocket_salvo  the Hagel ripple: six short motor hisses in quick succession
+  jet_missile_burst_1..2    a warhead's burst in the air: a hard crack, a short boom and a scatter of fragments
 
 Run from the repo root:   python gravelight/tools_src/gen_audio_jet.py
 then reimport:             godot --headless --editor --quit-after 300 --path .
@@ -236,6 +242,63 @@ def gen_cannon():
     emit_ogg("jet_cannon_far", "jet/jet_cannon_far", x, peak_db=-3.0, bus="SFX", volume_db=-2.0, pitch=[0.94, 1.04], max_voices=2, attenuation="loud")
 
 
+def gen_weapons():
+    # the lock's search tone: 0.09 s beeps of a soft square at 1 kHz, eight a second; pitched up at run time
+    r = r_("lock_tone")
+    sec = 1.0
+    n = N(sec)
+    t = tax(n)
+    f = periodic(1000.0, sec)
+    tone = np.tanh(3.0 * np.sin(2 * np.pi * f * t)) * 0.6 + np.sin(2 * np.pi * f * 2.0 * t) * 0.12
+    gate = ((t * 8.0) % 1.0 < 0.72).astype(float)
+    gate = lp(gate, 300)
+    loop_emit("jet_lock_tone", tone * gate, peak_db=-8.0, volume_db=-4.0, xfade=0.02)
+    # the solid lock: a steady tone with a fifth over it, a slow shimmer
+    r = r_("lock_solid")
+    sec = 1.0
+    n = N(sec)
+    t = tax(n)
+    x = np.tanh(2.2 * np.sin(2 * np.pi * periodic(1400.0, sec) * t)) * 0.55 + np.sin(2 * np.pi * periodic(2100.0, sec) * t) * 0.2
+    x *= 0.9 + 0.1 * np.sin(2 * np.pi * periodic(6.0, sec) * t)
+    loop_emit("jet_lock_solid", x, peak_db=-8.0, volume_db=-4.0, xfade=0.05)
+    # the launch: a crack of ignition, then a rushing motor hiss that falls in pitch and level as it pulls away
+    r = r_("missile_launch")
+    sec = 2.2
+    n = N(sec)
+    crack = lp(white(r, sec), 5000) * expenv(n, 0.012) * 1.2 + B.sub_thump(r, 110, 50, sec, 0.09) * 0.7
+    rush = np.zeros(n)
+    for lo, hi, g in ((300, 1800, 0.6), (1500, 6000, 0.45)):
+        band = bp(white(r, sec), lo, hi)
+        rush += band * g
+    env = attack(n, 0.04) * expenv(n, 0.9)
+    whine = np.sin(2 * np.pi * np.cumsum(900.0 * np.exp(-tax(n) / 0.9) + 250.0) / SR) * 0.12 * env
+    x = crack + rush * env + whine
+    x = reverb(x, r, decay=0.8, wet=0.15, damp=3500)
+    emit_ogg("jet_missile_launch", "jet/jet_missile_launch", x, peak_db=-2.0, bus="SFX", volume_db=0.0, pitch=[0.95, 1.05], max_voices=3, attenuation="loud")
+    # the salvo: six motor hisses 0.06 s apart, each a short crack and a hiss
+    r = r_("rocket_salvo")
+    sec = 1.4
+    n = N(sec)
+    x = np.zeros(n)
+    for k in range(6):
+        m = N(0.6)
+        one = (lp(white(r, 0.6), 4500) * expenv(m, 0.01) * 0.9 + bp(white(r, 0.6), 600, 4000) * attack(m, 0.01) * expenv(m, 0.22) * 0.7)
+        place(x, one, 0.06 * k, 1.0 - 0.06 * k)
+    x = reverb(x, r, decay=0.7, wet=0.14, damp=3000)
+    emit_ogg("jet_rocket_salvo", "jet/jet_rocket_salvo", x, peak_db=-2.0, bus="SFX", volume_db=0.0, pitch=[0.95, 1.05], max_voices=2, attenuation="loud")
+    # the burst: a hard crack, a short low boom and a scatter of fragments
+    for i in range(2):
+        r = r_("missile_burst", i)
+        sec = 2.0
+        n = N(sec)
+        crack = lp(white(r, sec), 7000) * expenv(n, 0.008) * 1.3
+        boom = B.sub_thump(r, 90 + 15 * i, 35, sec, 0.35) * 1.1 + lp(brown(r, sec), 400) * expenv(n, 0.5) * 0.8
+        frags = A.crackle(r, sec, 60.0, 0.5, 1500, 9000) * expenv(n, 0.35) * 0.4
+        x = sat(crack + boom + frags, 1.3)
+        x = reverb(x, r, decay=1.6, wet=0.3, damp=2000)
+        emit_ogg("jet_missile_burst", "jet/jet_missile_burst_%d" % (i + 1), x, peak_db=-1.0, bus="SFX", volume_db=2.0, pitch=[0.92, 1.06], max_voices=4, attenuation="loud")
+
+
 # ─────────────────────────────────────────────────────────────── the manifest: one block at the end of "sounds"
 
 def write_manifest():
@@ -279,6 +342,11 @@ def write_paperwork():
 
 
 def main():
+    if os.environ.get("GEN_JET_ONLY", "") == "weapons":
+        gen_weapons()
+        write_manifest()
+        print(f"gen_audio_jet: weapons only, {len(A.KEYS)} keys merged into data/gravelight/audio.json")
+        return
     gen_engine()
     gen_air()
     gen_motors()
@@ -286,6 +354,7 @@ def main():
     gen_fire()
     gen_airframe()
     gen_cannon()
+    gen_weapons()
     write_manifest()
     write_paperwork()
     total = sum(s for _, s in B.STATS)

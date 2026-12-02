@@ -66,6 +66,7 @@ func _ready() -> void:
 	MenuKit.apply_theme(root)
 	add_child(root)
 	root.add_child(ShieldHud.new())   # UPDATE 25 (T-355): the body shield's health arc and the shove cooldown, round the crosshair
+	root.add_child(TakedownHud.new())   # UPDATE 27 (T-361): the combo meter and the takedown key prompt
 	# vignette
 	_vignette = TextureRect.new()
 	_vignette.set_anchors_preset(Control.PRESET_FULL_RECT)

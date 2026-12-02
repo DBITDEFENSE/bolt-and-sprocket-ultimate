@@ -109,6 +109,13 @@ var values: Dictionary = {
 	"weapon_bar": "top",       # T-356 the HUD's weapon bar: top (the bar across the top) / corner (the classic corner readout) / off
 	"body_shield": "auto",     # T-355: auto (on in Story, off under Classic Rules) / on / off; online the host's
 	"tuning_panel": false,     # T-357: F1 opens the tuning panel outside a dev run (never in a public online match)
+	# UPDATE 27 (T-360 contract; each key is read by the section named):
+	"takedowns": "auto",       # T-361: auto (on in Story, off under Classic Rules) / on / off; online the host's
+	"takedown_camera": "first_person",   # T-361 / T-362: first_person / cinematic (a quick third-person angle for the big moves; never forced online when it would hide danger)
+	"takedown_prompt": true,   # T-362: the highlight on an open zombie and the key prompt
+	"jet_assist_level": "easy",   # T-363 the Ho 229: easy (point and it flies there) / assisted (UPDATE 23's instructor) / direct; JetAssist
+	"jet_assist_rev": 1,       # T-363: a settings file saved before this revision gets Easy once (the new default; the prone_rev pattern)
+	"jet_aim_pull": true,      # T-363: on Easy and Assisted the aim is pulled softly toward a hostile's lead point near the reticle
 	"screen_shake": 1.0,       # 0..1.5: camera shake + recoil FOV punch (weapons, explosions)
 	"reduce_motion": false,    # T-267 (Accessibility): menus fade instead of sliding, no staggered lists, no zoom, the 3D previews stand still (MenuMotion)
 	"camera_sway": "full",     # T-220 Camera Sway / Turbulence: full / reduced / off: the flight's camera motion (der Kranich's
@@ -242,6 +249,9 @@ func load_settings() -> void:
 	if not cfg.has_section_key("settings", "prone_rev"):
 		values["prone_enabled"] = true   # T-351: prone became the default (UPDATE 25); an older file saved the old default, false
 		values["prone_rev"] = 1
+	if not cfg.has_section_key("settings", "jet_assist_rev"):
+		values["jet_assist_level"] = "easy"   # T-363: Easy became the jet's default (UPDATE 27); an older file never chose a level
+		values["jet_assist_rev"] = 1
 
 
 func save_settings() -> void:

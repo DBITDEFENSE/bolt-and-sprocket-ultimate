@@ -649,5 +649,9 @@
     "player_damage": 25.0,
     "push_mps": 7.0,
     "vo": "OPR_M4D_SHAFT_01"
-  }
+  },
+  "_takedown_spots_doc": "UPDATE 27 (T-361): world spots for takedowns, {kind: table | hazard, at: [x, y, z], r}: a body within takedowns.json pick.world_reach_m + r of one opens that kind's world move. Listed by tools_src/probe_takedown_spots.gd from the scene's node names (`from`); data only, no scene, navmesh or collision change. Windows (barricades), the hazard traps, walls and the shove ledges are found at run time.",
+  "takedown_spots": [
+    {"kind": "table", "at": [8.6, 0.5, 14.6], "r": 0.9, "from": "NavBlock_Desk"}
+  ]
 }

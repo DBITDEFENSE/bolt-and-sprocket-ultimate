@@ -782,6 +782,13 @@ func force_stagger() -> void:
 	pass
 
 
+## UPDATE 27 (T-361): the boss takedown's hook: open while this boss is staggered in its weak window (B.STAGGER: the
+## horse's wall charge and stomp recovery, the Testpilot's stagger). Whether a boss may take one at all is its row in
+## takedowns.json boss.bosses (the likeness bosses never).
+func takedown_open() -> bool:
+	return is_active() and not retreating and not gone and bstate == B.STAGGER
+
+
 ## Blackout and the console's kill_all: a boss shrugs off an instant kill (a quarter of its max HP instead).
 func kill_silently() -> void:
 	if not puppet and is_active():
@@ -857,7 +864,7 @@ func _hold_after() -> float:
 
 ## True when `p` may be grabbed: alive, not held by anyone, not inside the 4 s re-grab lock.
 func can_grab(p: Player) -> bool:
-	if p == null or not p.is_alive():
+	if p == null or not p.is_alive() or Takedowns.blocks_grab(p):   # T-361: no grab while a takedown runs
 		return false
 	if float(_regrab.get(p.player_id, -INF)) > _clock:
 		return false

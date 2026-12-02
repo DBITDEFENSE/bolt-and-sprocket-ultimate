@@ -28,6 +28,10 @@ const ACTION_NAMES: Dictionary = {
 	"gesture_wheel": "Gestures (hold, pick a direction)", "quick_chat": "Quick chat (hold, pick a line)", "chalk_mark": "Chalk mark (on the wall you look at)",
 	"prone": "Prone (sprinting: dive)", "shove": "Shove / kick (staggered enemy: grab, then throw)", "check_watch": "Check watch (hold)",
 	"tuning_panel": "Tuning panel", "tuning_ab": "Tuning panel: A/B preset (hold)",
+	"takedown": "Takedown (an open zombie; or hold Melee)",
+	"jet_missile": "Jet: fire missile / rockets", "jet_weapon_mode": "Jet: missile / rocket salvo", "jet_target_next": "Jet: next target",
+	"jet_target_nearest": "Jet: target nearest the reticle", "jet_look_target": "Jet: look at target (hold)", "jet_bomb_view": "Jet: bomb sight view",
+	"jet_autoland": "Jet: auto-land (Easy)", "jet_assist_cycle": "Jet: assist level (Easy / Assisted / Direct)",
 }
 
 var _tab: int = 0
@@ -144,6 +148,16 @@ func _gameplay() -> void:
 	content.add_child(MenuKit.row("Body shield (grab a staggered zombie)", MenuKit.options(BodyShield.MODE_LABELS, bs_cur,
 		func(i: int) -> void: GLSettings.set_value(BodyShield.SETTING, BodyShield.MODES[i]))))
 	content.add_child(MenuKit.help("Shove (Alt, or LT + R3 on a pad) a zombie to stagger it, then shove again to hold it in front of you: it takes the hits from the front, you fire a pistol one-handed, and shove or G throws it into the others. In co-op the host's setting decides."))
+	var td_cur: int = maxi(0, Takedowns.MODES.find(Takedowns.mode_of(v)))   # T-361
+	content.add_child(MenuKit.row("Takedowns", MenuKit.options(Takedowns.MODE_LABELS, td_cur,
+		func(i: int) -> void: GLSettings.set_value(Takedowns.SETTING, Takedowns.MODES[i]))))
+	content.add_child(MenuKit.help("A staggered, knocked-down, crippled, held or unaware zombie in reach can be finished with the takedown key (4, or hold melee). Kill again within a moment to chain: x3 heals, x5 reloads your gun, x8 staggers everything near you. Auto: on in Story, off under Classic Rules. In co-op the host's setting decides."))
+	var TC: Dictionary = Takedowns.sec("camera")
+	var tc_modes: Array = TC.get("modes", ["first_person", "cinematic"]) as Array
+	var tc_cur: int = maxi(0, tc_modes.find(str(v.get(str(TC.get("setting", "takedown_camera")), "first_person"))))
+	content.add_child(MenuKit.row("Takedown camera", MenuKit.options(PackedStringArray(TC.get("mode_labels", ["First person", "Cinematic (big moves)"]) as Array), tc_cur,
+		func(i: int) -> void: GLSettings.set_value(str(TC.get("setting", "takedown_camera")), tc_modes[i]))))
+	content.add_child(MenuKit.help("Cinematic cuts to a quick outside angle for the big moves only, and never when a wall is in the way or (online) a threat is behind you."))
 	var egg_cur: int = maxi(0, EggMode.MODES.find(EggMode.mode_of(v)))
 	content.add_child(MenuKit.row("Easter Egg Mode (practice)", MenuKit.options(EggMode.MODE_LABELS, egg_cur,
 		func(i: int) -> void: GLSettings.set_value(EggMode.SETTING, EggMode.MODES[i]))))
@@ -233,6 +247,17 @@ static func m1911_rows(into: Control) -> void:
 	into.add_child(MenuKit.help("Your starting M1911 wears the finish, and the Loadout Pick comes fitted every match. Buy the rest at an Armorer's Bench."))
 
 
+## T-363: the assist level and the UPDATE 23 switches it drives (easy / assisted = mouse_aim + the stability assist;
+## direct = direct, the stability assist left as it is).
+static func set_jet_level(level: StringName) -> void:
+	GLSettings.set_value("jet_assist_level", String(level))
+	if level == &"direct":
+		GLSettings.set_value("jet_controls", "direct")
+	else:
+		GLSettings.set_value("jet_controls", "mouse_aim")
+		GLSettings.set_value("jet_assist", true)
+
+
 func _controls() -> void:
 	content.add_child(MenuKit.section("Movement"))
 	var sprint_modes: PackedStringArray = ["hold", "toggle"]
@@ -242,6 +267,15 @@ func _controls() -> void:
 	content.add_child(MenuKit.switch_row("Prone (P, or hold Crouch)", bool(GLSettings.values.get("prone_enabled", true)), _setter("prone_enabled")))
 	content.add_child(MenuKit.help("Sprint + Prone is the dolphin dive (on a controller: sprint, then hold B). Off: you never stay prone; a dive still lands on your belly and gets you up by itself."))
 	content.add_child(MenuKit.section("Flying (the Ho 229)"))
+	# T-363 (UPDATE 27): the assist level drives the switches below it (Easy and Assisted fly by the aim point with the
+	# stability assist; Direct makes the mouse the stick and leaves the stability assist to its own switch)
+	var levels: Array[StringName] = JetAssist.LEVELS
+	var lcur: int = maxi(0, levels.find(JetAssist.setting()))
+	content.add_child(MenuKit.row("Assist level", MenuKit.options(PackedStringArray(["Easy (point and it flies there)", "Assisted (the instructor)", "Direct (the real thing)"]), lcur,
+		func(i: int) -> void: set_jet_level(levels[i]))))
+	content.add_child(MenuKit.help("Easy: point where you want to go and the jet flies there. Let go and it levels off and holds its height; it cannot stall, will not fly into the ground or off the map, and works the throttle, the gear and the flaps itself (the throttle keys set the speed). Hold throttle up on the runway, or just wait, and it takes off. Assisted: the instructor flies to your aim point, you work the throttle, gear and flaps. Direct: the mouse is the stick. The cockpit key [%s] switches the level in flight." % GLSettings.binding_label(&"jet_assist_cycle", false)))
+	content.add_child(MenuKit.switch_row("Aim help: pull toward a target near the reticle", bool(GLSettings.values.get("jet_aim_pull", true)), _setter("jet_aim_pull")))
+	content.add_child(MenuKit.help("Easy and Assisted: when a demon's lead point is close to your aim, the aim drifts gently onto it (a few degrees a second at most). The ring with wings is where the jet is going; the gold cross is where your rounds will meet."))
 	var jet_modes: PackedStringArray = ["mouse_aim", "direct"]
 	var jcur: int = maxi(0, jet_modes.find(str(GLSettings.values.get("jet_controls", "mouse_aim"))))
 	content.add_child(MenuKit.row("Mouse flies by", MenuKit.options(PackedStringArray(["Aim point (the instructor flies)", "Direct (the mouse is the stick)"]), jcur,
@@ -252,7 +286,7 @@ func _controls() -> void:
 	content.add_child(MenuKit.switch_row("Gear up by itself after take-off", bool(GLSettings.values.get("jet_auto_gear", true)), _setter("jet_auto_gear")))
 	content.add_child(MenuKit.row("Controller stick curve (jet)", MenuKit.slider(1.0, 2.5, 0.1, float(GLSettings.values.get("jet_pad_curve", 1.6)), _setter("jet_pad_curve"), "x")))
 	content.add_child(MenuKit.switch_row("Controller: right stick up / down is the throttle", bool(GLSettings.values.get("jet_pad_throttle_stick", false)), _setter("jet_pad_throttle_stick")))
-	content.add_child(MenuKit.switch_row("Lead marker on demons", bool(GLSettings.values.get("jet_lead_indicator", true)), _setter("jet_lead_indicator")))
+	content.add_child(MenuKit.switch_row("Lead marker on air targets", bool(GLSettings.values.get("jet_lead_indicator", true)), _setter("jet_lead_indicator")))
 	content.add_child(MenuKit.help("A diamond where a round fired now would meet the demon nearest your guns' line: put the gun marker on it. Hold the gunsight key for a zoomed view along the guns. The jet camera's shake and G squeeze follow Camera Sway and Screen Shake; Reduce Motion turns them off."))
 	content.add_child(MenuKit.help("Select a binding, then press the new key / button. Esc cancels; so does waiting %d seconds (a controller has no Esc)." % int(REBIND_WAIT_S)))
 	content.add_child(MenuKit.section("Bindings"))

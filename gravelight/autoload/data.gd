@@ -22,6 +22,15 @@ const TABLES: PackedStringArray = [
 	"squad_social",   # UPDATE 22 (T-304): gestures, chalk marks, quick chat, the feed, the lineup
 	"gunfeel",   # UPDATE 25 (T-350): the first-person feel that is not per weapon (camera, gun spring layers, off-hand, brass); GLFeel lays presets over it
 	"melee",   # UPDATE 25 (T-355): knife lunge, shove, body shield, which enemies may be shoved or held
+	# UPDATE 27 (T-360 contract): one table per section, so the sections do not share a file
+	"takedowns",   # T-361: takedown rules, the move table, the chain and its rewards, enemy and boss flags
+	"takedown_fx",   # T-362: how takedowns look, sound and feel
+	"jet_assist",   # T-363: the Ho 229's assist levels (JetAssist: easy / assisted / direct)
+	"jet_landing",   # T-364: the auto-land, the glide guide, the forgiving touchdown limits
+	"jet_weapons",   # T-365: the guided missile, the rocket salvo, the lock-on, target marks, the bomb sight
+	"flight_school",   # T-366: the flight school's lessons
+	"v2_intercept",   # T-367: the rocket site's launches and the interception perk
+	"bosses/totenvogel",   # T-369: the airship boss
 
 ]
 

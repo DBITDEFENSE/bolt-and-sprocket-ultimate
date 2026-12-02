@@ -1,0 +1,607 @@
+{
+  "_doc": "UPDATE 27 (T-360 the lead's design, T-361 owns the file): takedowns. A takedown is a short finishing move on an OPEN zombie: it kills it outright and leaves the player ready for the next. open: when a zombie is open. reach: where the key works. timing: every move's clock (seconds are per move in `moves`; the fractions here are the defaults). protect: what the mover is spared while it runs. chain: the window after a takedown, the non-repeat rule, the cooldown when a chain ends. rewards: Scrip per link and the rewards at x3 / x5 / x8. pick: how the move is chosen (a held direction first, then the best for the spot). moves: the table (kind, name, seconds, needs, weight). enemy_flags: full / special / immune per enemies.json row (a row missing here is `default_flag`). boss: the boss takedown (no instant kill: a share of health). bots: what squad bots may do. All numbers here are the lead's first targets: T-361 / T-362 tune them and the soak (T-370) settles rewards and cooldown.",
+  "enabled_default": "auto",
+  "_enabled_doc": "the setting `takedowns`: auto (on in Story, off under Classic Rules) / on / off; online the host's (the body shield's pattern, BodyShield.enabled)",
+  "open": {
+    "stagger": true,
+    "knockdown": true,
+    "crippled": true,
+    "unaware": true,
+    "held": true,
+    "unaware_rear_arc_deg": 110.0,
+    "_unaware_doc": "unaware = the player stands inside the zombie's rear arc (unaware_rear_arc_deg wide, centred on its back) and the zombie is not in ATTACK on that player",
+    "stagger_min_left_s": 0.0,
+    "never_states": [
+      "INACTIVE",
+      "DEAD",
+      "EMERGE",
+      "CLIMB",
+      "CLIMB_LINK",
+      "LIFTED",
+      "TAKEDOWN"
+    ],
+    "knockdown_states": [
+      "KNOCKDOWN",
+      "GETUP"
+    ],
+    "_never_doc": "never open in these states (on its way in, in the air, already taken); knockdown_states count as knocked down. A dormant Hard Truth body, a scripted body (forced_target, prey) and a body under an outside push (is_pushed) are never open"
+  },
+  "reach": {
+    "range_m": 2.5,
+    "cone_deg": 40.0,
+    "needs_line_of_sight": true,
+    "snap_m": 1.05,
+    "_snap_doc": "the mover is carried (Player.lunge_toward, the knife's exact-distance lunge) to snap_m from the body and the view is pulled onto it with the knife's magnetism (melee.json knife.magnet) before the move plays",
+    "hold_melee_s": 0.22,
+    "_hold_doc": "the fallback: with an open zombie in reach, the melee key held hold_melee_s starts a takedown; let go sooner and the knife swings as before (the knife's timing is untouched when nothing is open)",
+    "max_dy_m": 1.4,
+    "magnet_turn_deg": 30.0,
+    "magnet_pitch_deg": 12.0,
+    "magnet_s": 0.12,
+    "host_range_slack_m": 1.5,
+    "aim_h_m": 1.0,
+    "_magnet_doc": "the view pull at the start (the knife's smoothstep nudge, CloseQuarters.magnet_k, exact at any rate) with the takedown's own caps: magnet_turn_deg yaw / magnet_pitch_deg pitch over magnet_s (the knife's 10 / 5 degrees are too small to put a chained body under the crosshair); host_range_slack_m: what the host allows a client's request beyond range_m (lag)",
+    "host_cooldown_share": 0.2
+  },
+  "timing": {
+    "impact_frac": 0.55,
+    "cancel_frac": 0.667,
+    "hit_stop_s": 0.06,
+    "last_link_slowmo": 0.45,
+    "last_link_slowmo_s": 0.35,
+    "_doc": "impact_frac: where in the move the kill lands; cancel_frac: from here the move may be cancelled into a shove, slide, shot, reload, dive or another takedown (the last third); hit_stop_s: the freeze on the impact frame (presentation only, the match clock does not stop online); last_link_slowmo: the time scale of the beat on a chain's last link (single player and host-alone only; a co-op match never slows)",
+    "_slowmo_doc": "hit_stop_s pauses the move's own clock on the impact (the local presentation; online the host adds the same pause so the move ends in step); the slow-motion beat on a chain's last link is presentation (T-362): Takedowns.last_link(p) says whether no legal body is left inside chain.radius_m at the impact"
+  },
+  "protect": {
+    "front_damage_mult": 0.2,
+    "front_arc_deg": 140.0,
+    "no_grab": true,
+    "_doc": "while a takedown runs: hits from inside the front arc are multiplied by front_damage_mult, grabs (the Kielholer, the Cousins, PAUL) are refused, hits from behind land in full",
+    "move_mult": 0.3,
+    "rear_hit_opens_cancel": true,
+    "release_stagger_s": 0.8,
+    "_doc2": "move_mult: the mover's speed until the cancel window (the body is carried to the snap by the lunge, not by walking); rear_hit_opens_cancel: a hit from behind opens the cancel at once (never locked in a move while something hits from behind); a move cancelled before its impact lets the body go staggered release_stagger_s"
+  },
+  "chain": {
+    "window_s": 1.2,
+    "radius_m": 4.0,
+    "no_repeat_last": 3,
+    "cooldown_s": 2.5,
+    "cooldown_per_link_s": 0.5,
+    "cooldown_max_s": 6.0,
+    "meter_shows_from": 2,
+    "_doc": "after any takedown, for window_s, the nearest takedown-legal zombie within radius_m is open by itself; a link never repeats one of the last no_repeat_last moves; when the window runs out the chain ends and the key is refused for cooldown_s + cooldown_per_link_s per link (at most cooldown_max_s)",
+    "cone_deg": 100.0,
+    "magnet_turn_deg": 90.0,
+    "host_window_slack_s": 0.3,
+    "_doc2": "cone_deg: the chain target's half-angle round the mover's facing (wide: the next body may be beside you; the chain's magnet_turn_deg turns the view onto it); the window opens at the impact and its window_s count from the move's end (or its cancel), so the rest of the move never eats it"
+  },
+  "rewards": {
+    "kill_pay": "melee",
+    "link_bonus": 20,
+    "link_bonus_max": 100,
+    "at": {
+      "3": {
+        "heal": 25.0
+      },
+      "5": {
+        "instant_reload": true
+      },
+      "8": {
+        "shockwave": {
+          "radius_m": 6.0,
+          "stagger_s": 1.6,
+          "damage": 0.0
+        }
+      }
+    },
+    "_doc": "kill_pay: the kill pays as a melee kill does today; link n (from 2) adds link_bonus x (n - 1), at most link_bonus_max; `at`: the chain length that grants each reward once per chain (past 8 the shockwave repeats every 8)"
+  },
+  "pick": {
+    "dir_forward": "knife",
+    "dir_back": "throw",
+    "dir_side": "world",
+    "dir_deadzone": 0.5,
+    "world_reach_m": 1.6,
+    "_doc": "a held move direction picks the style: forward a knife move, back a throw (hands_hip_throw, world_ledge, shield_finish's throw), left or right a world move when a wall, table, ledge or hazard is within world_reach_m (else a hands move); with no direction the heaviest legal move wins, world moves first when one is in reach",
+    "front_half_deg": 90.0,
+    "behind_half_deg": 55.0,
+    "side_from_deg": 45.0,
+    "class_groups": {
+      "pistol": [
+        "pistol"
+      ],
+      "smg": [
+        "smg"
+      ],
+      "rifle": [
+        "rifle",
+        "bolt",
+        "assault",
+        "sniper"
+      ],
+      "shotgun": [
+        "shotgun"
+      ]
+    },
+    "long_guns": [
+      "rifle",
+      "bolt",
+      "assault",
+      "sniper",
+      "shotgun",
+      "smg",
+      "lmg"
+    ],
+    "wonder_classes": [
+      "wonder"
+    ],
+    "wall_rays": 8,
+    "wall_ray_h_m": 1.1,
+    "wall_normal_max_y": 0.35,
+    "wall_mask": 1,
+    "_doc2": "front: the mover within front_half_deg of the body's facing; behind: within behind_half_deg of its back (the unaware arc); behind_or_side: side_from_deg or more off its facing. class_groups: weapons.json classes per class:<x> need; long_guns: long_gun; wonder_classes: wonder_weapon. Walls: wall_rays flat rays from the body at wall_ray_h_m out to world_reach_m on wall_mask; a hit whose normal is within wall_normal_max_y of flat is a wall"
+  },
+  "moves": {
+    "knife_front": {
+      "kind": "knife",
+      "name": "Under the Ribs",
+      "seconds": 0.75,
+      "needs": [
+        "front"
+      ],
+      "weight": 1.0
+    },
+    "knife_back": {
+      "kind": "knife",
+      "name": "A Quiet Word",
+      "seconds": 0.8,
+      "needs": [
+        "behind"
+      ],
+      "weight": 1.4
+    },
+    "knife_low": {
+      "kind": "knife",
+      "name": "Mercy",
+      "seconds": 0.7,
+      "needs": [
+        "low"
+      ],
+      "weight": 2.0
+    },
+    "knife_double": {
+      "kind": "knife",
+      "name": "Two for One",
+      "seconds": 1.05,
+      "needs": [
+        "front",
+        "tall"
+      ],
+      "weight": 1.6
+    },
+    "gun_pistol": {
+      "kind": "gun",
+      "name": "Close Range",
+      "seconds": 0.65,
+      "needs": [
+        "class:pistol",
+        "round"
+      ],
+      "weight": 1.2,
+      "uses_rounds": 1
+    },
+    "gun_smg": {
+      "kind": "gun",
+      "name": "Short Burst",
+      "seconds": 0.8,
+      "needs": [
+        "class:smg",
+        "round"
+      ],
+      "weight": 1.2,
+      "uses_rounds": 3
+    },
+    "gun_rifle": {
+      "kind": "gun",
+      "name": "Point Blank",
+      "seconds": 0.85,
+      "needs": [
+        "class:rifle",
+        "round"
+      ],
+      "weight": 1.2,
+      "uses_rounds": 1
+    },
+    "gun_shotgun": {
+      "kind": "gun",
+      "name": "Both Barrels",
+      "seconds": 0.9,
+      "needs": [
+        "class:shotgun",
+        "round"
+      ],
+      "weight": 1.3,
+      "uses_rounds": 1,
+      "fling_mps": 7.0
+    },
+    "gun_butt": {
+      "kind": "gun",
+      "name": "Butt Stroke",
+      "seconds": 0.8,
+      "needs": [
+        "long_gun"
+      ],
+      "weight": 1.0
+    },
+    "gun_bayonet": {
+      "kind": "gun",
+      "name": "Fix Bayonets",
+      "seconds": 0.85,
+      "needs": [
+        "bayonet"
+      ],
+      "weight": 1.8
+    },
+    "hands_neck": {
+      "kind": "hands",
+      "name": "Lights Out",
+      "seconds": 0.8,
+      "needs": [
+        "behind_or_side"
+      ],
+      "weight": 1.1
+    },
+    "hands_hip_throw": {
+      "kind": "hands",
+      "name": "Over You Go",
+      "seconds": 1.0,
+      "needs": [
+        "front",
+        "standing"
+      ],
+      "weight": 1.0,
+      "throw": true
+    },
+    "hands_knee_elbow": {
+      "kind": "hands",
+      "name": "Knee and Elbow",
+      "seconds": 0.75,
+      "needs": [
+        "front",
+        "standing"
+      ],
+      "weight": 1.0
+    },
+    "world_wall": {
+      "kind": "world",
+      "name": "Into the Wall",
+      "seconds": 0.8,
+      "needs": [
+        "spot:wall"
+      ],
+      "weight": 2.2
+    },
+    "world_ledge": {
+      "kind": "world",
+      "name": "Mind the Step",
+      "seconds": 0.9,
+      "needs": [
+        "spot:ledge"
+      ],
+      "weight": 2.6,
+      "throw": true
+    },
+    "world_table": {
+      "kind": "world",
+      "name": "On the House",
+      "seconds": 0.9,
+      "needs": [
+        "spot:table"
+      ],
+      "weight": 2.4
+    },
+    "world_hazard": {
+      "kind": "world",
+      "name": "Into the Fire",
+      "seconds": 0.9,
+      "needs": [
+        "spot:hazard"
+      ],
+      "weight": 2.8,
+      "throw": true
+    },
+    "world_window": {
+      "kind": "world",
+      "name": "Out You Go",
+      "seconds": 1.0,
+      "needs": [
+        "spot:window"
+      ],
+      "weight": 2.4,
+      "throw": true
+    },
+    "shield_finish": {
+      "kind": "shield",
+      "name": "Spent",
+      "seconds": 0.9,
+      "needs": [
+        "held"
+      ],
+      "weight": 5.0,
+      "throw": true
+    },
+    "flavour_wonder": {
+      "kind": "flavour",
+      "name": "House Special",
+      "seconds": 0.9,
+      "needs": [
+        "wonder_weapon"
+      ],
+      "weight": 1.5
+    },
+    "special_glasshide": {
+      "kind": "special",
+      "name": "Crack the Glass",
+      "seconds": 1.6,
+      "needs": [
+        "enemy:glasshide"
+      ],
+      "weight": 9.0
+    }
+  },
+  "_moves_doc": "needs (all must hold): front / behind / behind_or_side (where the mover stands by the body's facing), low (a crawler, a knocked-down or legless body), standing, tall (the body's kit or type is flagged tall in enemy_flags, or any body 1 time in tall_chance for variety), class:<weapon class> (the held gun), round (a round in the magazine: it is spent; with none the move is not legal and gun_butt or a knife move plays), long_gun (rifle, shotgun, SMG, MG), bayonet (the held gun has one fitted: none exists yet, UPDATE 25's hook), spot:<kind> (a tagged world spot within pick.world_reach_m of the body: mapNN.json takedown_spots, plus walls found by a ray), held (the mover's body shield), wonder_weapon (the held gun is one: weapons.json finisher), enemy:<id>. throw: the body leaves the mover's hands as a ragdoll (and knocks down what it hits, the shield throw's rule). uses_rounds: rounds spent from the magazine. A move's name shows on the combo meter.",
+  "tall_chance": 0.25,
+  "perk_hooks": {
+    "time_mult_stat": "takedown_time_mult",
+    "_doc": "hooks only, no perk's existing effect changes: PerkManager.stat(pid, takedown_time_mult, 1.0) scales every move's seconds (perks.json may give a movement perk 0.85 for a faster flourish); a wonder weapon's row in weapons.json may name `finisher` (the effect flavour_wonder plays)"
+  },
+  "default_flag": "full",
+  "enemy_flags": {
+    "_doc": "one row per enemies.json id and per tagged kind CloseQuarters.flag_id can give: flag full (every move) / special (only special_move, its row's longer move) / immune; tall: always a tall body (knife_double); why: the reason for an immune row. Bosses are not in here: see boss.bosses",
+    "default": {
+      "flag": "full"
+    },
+    "ganger": {
+      "flag": "full"
+    },
+    "glasshide": {
+      "flag": "special",
+      "special_move": "special_glasshide",
+      "why": "the crystal plates: only a move that cracks the glass first"
+    },
+    "bellringer": {
+      "flag": "full",
+      "tall": true
+    },
+    "bordschuetze": {
+      "flag": "full"
+    },
+    "suited": {
+      "flag": "full"
+    },
+    "burrower": {
+      "flag": "full"
+    },
+    "canary": {
+      "flag": "full"
+    },
+    "jumpjockey": {
+      "flag": "full"
+    },
+    "backorder": {
+      "flag": "immune",
+      "why": "a construct of crates and wire: no body to take hold of"
+    },
+    "kielholer": {
+      "flag": "full",
+      "tall": true
+    },
+    "kielholer_diver": {
+      "flag": "full",
+      "tall": true
+    },
+    "duesenlaeufer": {
+      "flag": "full"
+    },
+    "shield_cell": {
+      "flag": "immune",
+      "why": "a floating shield cell, not a body"
+    },
+    "foreman": {
+      "flag": "immune",
+      "why": "a boss: see boss.bosses"
+    },
+    "screamer": {
+      "flag": "immune",
+      "why": "a boss: see boss.bosses"
+    },
+    "wing_climber": {
+      "flag": "immune",
+      "why": "clinging to a flying wing (Map 4 wing walk): the snap would carry the player off the plane; shoot or shove it off"
+    },
+    "_meta_rows": [
+      "wing_climber"
+    ]
+  },
+  "_flags_doc": "T-361 fills one row per enemies.json id and per boss id: full (every move), special (only its special_<id> move, longer), immune. Bosses are never killed outright: see boss",
+  "boss": {
+    "health_frac": 0.12,
+    "seconds": 1.4,
+    "cooldown_s": 20.0,
+    "bosses": {
+      "_doc": "one row per boss id: ok (a boss takedown may land while its own takedown_open() hook says it is staggered in a weak phase), move (the name on the meter), reach_m / snap_m (big bodies), why (the reason, always; for a skipped boss why it does not suit one)",
+      "totenross": {
+        "ok": true,
+        "move": "Bring Him Down",
+        "reach_m": 4.5,
+        "snap_m": 2.6,
+        "why": "the death horse staggers (B.STAGGER: a wall charge, the stomp's recovery): the boss takedown fits that window"
+      },
+      "totenross_fuhrmann": {
+        "ok": true,
+        "move": "Off the Box",
+        "reach_m": 4.5,
+        "snap_m": 2.6,
+        "why": "the same horse framework and the same stagger window as the Totenross"
+      },
+      "testpilot": {
+        "ok": true,
+        "move": "Grounded",
+        "reach_m": 3.0,
+        "snap_m": 1.4,
+        "why": "the Testpilot's force_stagger puts it in B.STAGGER (its weak window): a boss takedown fits"
+      },
+      "foreman": {
+        "ok": false,
+        "why": "no stagger in its framework (force_stagger does nothing; its weak point is the core on its arm, shot, not grappled)"
+      },
+      "screamer": {
+        "ok": false,
+        "why": "no stagger state (it burrows and claws from the ground: nothing to take hold of)"
+      },
+      "cousin_hammer": {
+        "ok": false,
+        "why": "a Cousin: a named character on a real person's likeness (the respect rules; their deaths are authored and dignified)"
+      },
+      "cousin_reach": {
+        "ok": false,
+        "why": "a Cousin: a named character on a real person's likeness"
+      },
+      "cousin_alix": {
+        "ok": false,
+        "why": "a Cousin: a named character on a real person's likeness (and her grief window is not a stagger)"
+      },
+      "paul": {
+        "ok": false,
+        "why": "PAUL is a named character on a real person's likeness (the respect rules), though his knee-down is a stagger"
+      },
+      "the_slender": {
+        "ok": false,
+        "why": "a named character on a real person's likeness (the respect rules)"
+      },
+      "slender": {
+        "ok": false,
+        "why": "a named character on a real person's likeness (the respect rules)"
+      },
+      "der_kielholer": {
+        "ok": false,
+        "why": "no stagger in its framework: it is broken off by its helmet glass and the back of its suit, never staggered"
+      },
+      "kranfuehrer": {
+        "ok": false,
+        "why": "no stagger in its framework: it fights from the crane cab, its phases are lights and drops"
+      },
+      "bordwart": {
+        "ok": false,
+        "why": "no stagger in its framework: its weak window is the cable vent, fought at range on the wing"
+      },
+      "account_manager": {
+        "ok": false,
+        "why": "no stagger in its framework: its weak window is its presentation behind the shield cells, fought at range"
+      }
+    },
+    "_doc": "a boss that is staggered in a weak phase may take a boss takedown: a scripted hit that removes health_frac of its full health, at most once per cooldown_s. bosses: one row per boss id {ok: bool, why: text, move: name}; a boss that does not suit one says why",
+    "reach_m": 4.0,
+    "snap_m": 2.2
+  },
+  "bots": {
+    "enabled": true,
+    "chain_max": 2,
+    "safe_radius_m": 5.0,
+    "safe_max_others": 1,
+    "_doc": "a squad bot takes an open zombie down when at most safe_max_others other zombies are within safe_radius_m of it, and chains at most chain_max"
+  },
+  "respect": {
+    "_doc": "never: companions, named characters, civilians, Jakub, survivors (none of them is a Zombie instance: a test keeps it so), and any body carrying a person's identity (the metas BodyShield.can_shield refuses: person, hard_truth_pid, the tag metas). Ordinary risen in any kit may be taken down (it is a kill, as a shot is). T-361: the metas list is the identity rule (Takedowns.respects); the other tag metas (kielholer, groom, jetpack, bordschuetze) are enemy kinds with their own enemy_flags rows, and wing_climber is a row (immune) found by its meta through enemy_flags._meta_rows",
+    "metas": [
+      "person",
+      "hard_truth_pid"
+    ]
+  },
+  "throw": {
+    "speed_mps": 6.0,
+    "knock_radius_m": 1.3,
+    "knock_max": 4,
+    "reach_m": 3.0,
+    "_doc": "a throw move's body (throw: true) leaves dead as a ragdoll at speed_mps along the mover's facing (a move's fling_mps wins) and knocks down up to knock_max others within knock_radius_m of its line over reach_m (the body shield throw's rule); world_ledge goes out over the nearest shove ledge (its rails opened for the body, UPDATE 25's ledge kill), world_window and world_hazard toward the spot"
+  },
+  "body": {
+    "clip_section": "shove",
+    "clip_time_scale": 0.8,
+    "max_s": 3.0,
+    "_doc": "the body's stand-in take while it is taken down (T-362 replaces the look through TakedownAnim): the melee.json section whose recorded clip plays (the shove's knockback take); max_s: a body left in TAKEDOWN longer than this (its mover gone) is let go staggered"
+  },
+  "stand_in": {
+    "knife_kinds": [
+      "knife",
+      "hands",
+      "world",
+      "shield",
+      "flavour",
+      "special",
+      "boss"
+    ],
+    "gun_flash_s": 0.05,
+    "_doc": "until T-362: the knife arm's swing for these kinds (WeaponHolder's swing pose, timed to end at the cancel point), the gun's flash and its fire sound at the impact for gun moves, the body's stagger take, the normal kill and ragdoll",
+    "gun_db": -2.0
+  },
+  "spots": {
+    "kinds": [
+      "wall",
+      "ledge",
+      "table",
+      "hazard",
+      "window"
+    ],
+    "default_r_m": 0.8,
+    "barricades_are_windows": true,
+    "traps_are_hazards": [
+      "CraneTrap",
+      "LiveWireTrap"
+    ],
+    "_doc": "world spots: mapNN.json takedown_spots rows {kind, at: [x, y, z], r} (tables and bars, fires, cables, the Crane Drop zone, window barricades: tagged by tools_src/probe_takedown_spots from the built scenes), ledges from the map's shove_ledges, walls found by a ray at use, and (barricades_are_windows) every live Barricade node, (traps_are_hazards) the live Crane Drop and live-wire traps. A spot counts when the body stands within pick.world_reach_m + its r"
+  },
+  "camera": {
+    "setting": "takedown_camera",
+    "modes": [
+      "first_person",
+      "cinematic"
+    ],
+    "mode_labels": [
+      "First person",
+      "Cinematic (big moves)"
+    ],
+    "big_kinds": [
+      "world",
+      "shield",
+      "special",
+      "boss"
+    ],
+    "big_min_seconds": 0.9,
+    "distance_m": 2.6,
+    "height_m": 1.7,
+    "side_m": 1.4,
+    "look_h_m": 1.1,
+    "wall_pad_m": 0.3,
+    "wall_mask": 1,
+    "threat_radius_m": 8.0,
+    "threat_rear_arc_deg": 160.0,
+    "cut_in_s": 0.08,
+    "_doc": "the cinematic camera (setting takedown_camera): only for a move whose kind is in big_kinds or that lasts big_min_seconds or more; a third-person spot distance_m behind and side_m beside the mover at height_m, looking at the body at look_h_m; ray-checked from the mover's eye with wall_pad_m (no clear spot = first person). Online it never cuts out while a zombie within threat_radius_m stands inside the rear arc threat_rear_arc_deg behind the mover, nor while any player but the mover is within threat_radius_m and out of the shot. T-362's takedown_fx.json camera block (when present) overrides these numbers"
+  },
+  "hud": {
+    "meter_y_frac": 0.62,
+    "meter_font_px": 30,
+    "meter_name_px": 15,
+    "meter_hold_s": 1.4,
+    "meter_fade_s": 0.4,
+    "meter_color": "#f0e6c8",
+    "meter_accent": "#e8a33c",
+    "prompt_font_px": 15,
+    "prompt_h_m": 1.9,
+    "prompt_color": "#f0e6c8",
+    "prompt_back": "#000000aa",
+    "_doc": "the working combo meter (x2, x3 ... with the move's name, from chain.meter_shows_from) and the key prompt over the open body (TakedownHud; T-362 restyles both from takedown_fx.json meter / prompt when present)"
+  }
+}

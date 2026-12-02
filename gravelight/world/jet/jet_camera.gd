@@ -43,6 +43,12 @@ var ground_fn: Callable = Callable()  # (Vector3) -> ground height under it; the
 var shake_now: float = 0.0           # degrees of shake this frame (tests, the capture log)
 var squeeze_now: float = 0.0
 var gs_blend: float = 0.0            # 0 the chase / cockpit .. 1 the gunsight
+## UPDATE 27 (T-363, the assist levels; JetAssist.camera_apply / JetAssistMod set these): calm = the share of the shake
+## and the G squeeze kept (Easy about a third), level_horizon = the chase view's up stays the world's (Easy),
+## look_target = a world point the view turns to while jet_look_target is held (INF: none; the aim does not move).
+var calm: float = 1.0
+var level_horizon: bool = false
+var look_target: Vector3 = Vector3.INF
 var _off: Vector3 = Vector3.INF      # the chase's offset from the jet (sprung)
 var _up: Vector3 = Vector3.UP
 var _dir: Vector3 = Vector3.ZERO
@@ -188,7 +194,7 @@ func follow(xf: Transform3D, speed: float, delta: float) -> void:
 		_prev_speed = speed
 	_accel = lerpf(_accel, (speed - _prev_speed) / maxf(delta, 0.0001), spring_k(8.0, delta))
 	_prev_speed = speed
-	squeeze_now = squeeze_of(g, cfg) * mk
+	squeeze_now = squeeze_of(g, cfg) * mk * clampf(calm, 0.0, 1.0)
 	# the base view: the chase or the cockpit
 	var view: Transform3D = _cockpit_xf(xf, g, mk, delta) if cockpit else _chase_xf(xf, vel, delta)
 	# the gunsight, blended in and out
@@ -198,7 +204,7 @@ func follow(xf: Transform3D, speed: float, delta: float) -> void:
 		var gs: Transform3D = gunsight_xf(xf, eye, feel.get("gun", Vector3.INF), cfg)
 		view = Transform3D(view.basis.orthonormalized().slerp(gs.basis, gk).orthonormalized(), view.origin.lerp(gs.origin, gk))
 	# the shake (degrees, small rotations off two sums of sines)
-	shake_now = shake_deg(speed, buffet, cloud, agl, cfg) * shake_k(vals) * (1.0 - 0.5 * gk)
+	shake_now = shake_deg(speed, buffet, cloud, agl, cfg) * shake_k(vals) * (1.0 - 0.5 * gk) * clampf(calm, 0.0, 1.0)
 	if shake_now > 0.0001:
 		var hz: float = c("shake_hz", 9.0)
 		var a: float = deg_to_rad(shake_now)
@@ -229,6 +235,8 @@ func _chase_xf(xf: Transform3D, vel: Vector3, delta: float) -> Transform3D:
 	var fwd: Vector3 = -xf.basis.z
 	var aimed: bool = aim.length() > 0.5
 	var want_dir: Vector3 = aim.normalized() if aimed else fwd
+	if look_target.is_finite() and look_target.distance_to(xf.origin) > 1.0:
+		want_dir = (look_target - xf.origin).normalized()   # (T-363: look at the target; the aim stays where it is)
 	if look != Vector2.ZERO:
 		var a: Vector2 = JetInstructor.angles_of(want_dir)
 		want_dir = JetInstructor.dir_of(a.x + look.x, clampf(a.y + look.y, -1.45, 1.45))
@@ -237,6 +245,8 @@ func _chase_xf(xf: Transform3D, vel: Vector3, delta: float) -> Transform3D:
 	var rk: float = spring_k(c("rot_rate", 9.0), delta)
 	_dir = _dir.slerp(want_dir, rk).normalized() if _dir.angle_to(want_dir) > 0.0005 else want_dir
 	var flat_up: Vector3 = Vector3.UP.lerp(xf.basis.y, c("up_follow", 0.15) if aimed else c("up_follow_direct", 0.35)).normalized()
+	if level_horizon:
+		flat_up = Vector3.UP   # (T-363 Easy: the horizon stays level in the chase view)
 	var back: float = c("chase_back", CHASE_BACK) * (1.0 - c("squeeze_back", 0.18) * squeeze_now)
 	var up_m: float = c("chase_up", CHASE_UP) - c("squeeze_down", 0.6) * squeeze_now
 	var want_off: Vector3 = -_dir * back + flat_up * up_m
@@ -255,7 +265,10 @@ func _cockpit_xf(xf: Transform3D, g: float, mk: float, delta: float) -> Transfor
 	var want: Vector3 = Vector3(0.0, -drop, push) * mk
 	_head = _head.lerp(want, spring_k(c("head_rate", 6.0), delta))
 	var cb: Basis = xf.basis
-	if look != Vector2.ZERO:
+	if look_target.is_finite() and look_target.distance_to(xf * eye) > 1.0:
+		var ld: Vector3 = (look_target - xf * eye).normalized()
+		cb = Basis.looking_at(ld, xf.basis.y if absf(ld.dot(xf.basis.y)) < 0.98 else Vector3.UP)   # (T-363: the head turns to the target)
+	elif look != Vector2.ZERO:
 		cb = cb * Basis(Vector3.UP, look.x) * Basis(Vector3.RIGHT, look.y)
 	return Transform3D(cb, xf * eye + xf.basis * _head)
 

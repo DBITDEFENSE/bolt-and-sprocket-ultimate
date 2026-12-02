@@ -70,7 +70,7 @@
   },
   "jet_airbrake": {
     "key": "B",
-    "pad": "Y"
+    "pad": "B"
   },
   "jet_engine": {
     "key": "I"
@@ -198,5 +198,15 @@
   },
   "tuning_ab": {
     "key": "F2"
-  }
+  },
+  "takedown": {"key": "4"},
+  "_t363_doc": "T-363 (UPDATE 27): the whole controller layout in the jet (the reasons: data/gravelight/jet_assist.json pad_doc, docs/u27/t363_assist.md). Y is the missile (jet_missile); the airbrake moves from Y to B, which is the throttle down: B held with the lever already closed opens the airbrake (and the wheel brakes on the ground), so it only lowers the lever until then. D-pad right is the gear and the auto-land: Easy lowers the gear by itself and ignores the gear button, and the auto-land is Easy's alone. X is the flaps and the next target: on Easy the flaps are automatic and the button only picks the target. LB / RB are the drag rudders and look at the target (held) / the target nearest the reticle: on Easy the instructor works the rudders and ignores them. No pad default (every other button is taken or guarded by a test: D-pad up the ping, D-pad left the rocket jump, D-pad down the squad orders, BACK the scoreboard): jet_weapon_mode, jet_bomb_view, jet_assist_cycle; bind them in Settings > Controls (the assist level is also a row there). The pad's left stick flies by the move axes: on Easy it points (back climbs, forward dives, sideways turns), on Assisted and Direct it is the stick.",
+  "jet_missile": {"key": "R", "pad": "Y"},
+  "jet_weapon_mode": {"key": "1"},
+  "jet_target_next": {"key": "Tab", "pad": "X"},
+  "jet_target_nearest": {"key": "T", "pad": "RIGHT_SHOULDER"},
+  "jet_look_target": {"key": "H", "pad": "LEFT_SHOULDER"},
+  "jet_bomb_view": {"key": "M"},
+  "jet_autoland": {"key": "L", "pad": "DPAD_RIGHT"},
+  "jet_assist_cycle": {"key": "K"}
 }
