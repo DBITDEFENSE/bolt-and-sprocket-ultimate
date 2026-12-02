@@ -50,10 +50,10 @@ TRAILERS: dict = {
         "line": "THE TOTENVOGEL",
         "beats": [
             ["arrival", "", 4.0, 5.0],
-            ["engine", "Engines first.", 5.5, 0],
+            ["engine", "Engines first.", 5.0, 0],
             ["flak", "The ground crew helps.", 3.5, 0],
             ["spine", "Then the spine.", 4.5, 0],
-            ["fall", "Bring it down.", 6.0, 2.2],
+            ["fall", "Bring it down.", 7.0, 2.0],
         ],
     },
 }

@@ -746,8 +746,8 @@ func _field_eye(height: float = 2.0) -> Vector3:
 	return Vector3(FIELD.x, _ground(FIELD.x, FIELD.z) + height, FIELD.z)
 
 
-func _wit(at: Vector3, fov: float = 55.0) -> void:
-	if _alive() and _f.phase == JetFlight.Phase.AIR:
+func _wit(at: Vector3, fov: float = 55.0, keep_jet: bool = false) -> void:
+	if not keep_jet and _alive() and _f.phase == JetFlight.Phase.AIR:
 		_f.bail()   # (nobody flies the jet while the witness camera is on: it would crash into the shot)
 		await _ticks(5)
 		if _p.carry is Parachute:
@@ -781,6 +781,18 @@ func _process_track() -> void:
 		_wcam.make_current()
 	if _track != null and is_instance_valid(_track) and _wcam != null and is_instance_valid(_wcam):
 		_wcam.look_at(_track.global_position, Vector3.UP)
+
+
+## The free camera's place for a rig (the capture tool's own: "witness" beside the ship, "above" the spine from above and behind).
+func _rig(sh: TotenvogelShip, mode: String, side: float) -> void:
+	var at: Vector3 = sh.global_position
+	if mode == "witness":
+		at += sh.global_basis.x * 260.0 * side + Vector3.UP * 40.0 - sh.global_basis.z * 40.0
+	else:
+		at += Vector3.UP * 70.0 + sh.global_basis.z * 90.0
+	_wcam.global_position = at
+	_wcam.look_at(sh.global_position, Vector3.UP)
+	_wcam.make_current()
 
 
 func _setup_totenvogel() -> void:
@@ -860,7 +872,7 @@ func _jet_ready() -> void:
 	_jet_hud(true)
 
 
-func _jet_run_at(part: TotenvogelPart, from_m: float, above: float, seconds: float, fire_m: float, cockpit: bool, mark_name: String = "", mark_m: float = 99999.0) -> void:
+func _jet_run_at(part: TotenvogelPart, from_m: float, above: float, seconds: float, fire_m: float, cockpit: bool, mark_name: String = "", mark_m: float = 99999.0, rig: String = "") -> void:
 	var marked: bool = false
 	var sh: TotenvogelShip = _tship()
 	var tp: Vector3 = part.global_position
@@ -873,6 +885,12 @@ func _jet_run_at(part: TotenvogelPart, from_m: float, above: float, seconds: flo
 	if w != null:
 		w.missiles = maxi(w.missiles, 4)
 		w._selected = part
+	var side: float = signf((part.global_position - sh.global_position).dot(sh.global_basis.x))
+	if side == 0.0:
+		side = 1.0
+	if rig != "":
+		await _wit(sh.global_position, 55.0, true)
+		_rig(sh, rig, side)
 	var t: float = 0.0
 	var fired: bool = false
 	var after: float = -1.0
@@ -882,6 +900,8 @@ func _jet_run_at(part: TotenvogelPart, from_m: float, above: float, seconds: flo
 		_f.health = maxf(_f.health, 80.0)
 		await get_tree().physics_frame
 		t += _dt
+		if rig != "":
+			_rig(sh, rig, side)
 		if mark_name != "" and not marked and to_t.length() < mark_m:
 			marked = true
 			_mark(mark_name, true)
@@ -896,6 +916,8 @@ func _jet_run_at(part: TotenvogelPart, from_m: float, above: float, seconds: flo
 			break
 	if mark_name != "":
 		_mark(mark_name, false)
+	if rig != "":
+		_wit_end()
 	print("[trailer] %s %s: fired %s, dead %s, %.1f s" % [String(part.kind), part.name, str(fired), str(part.dead), t])
 
 
@@ -906,7 +928,7 @@ func _beat_engine() -> void:
 	for i: int in 2:
 		sh._kill(sh.part_of(&"engine", i), 1)
 	await _secs(2.0)
-	await _jet_run_at(sh.part_of(&"engine", 2), 900.0, 25.0, 15.0, 450.0, false, "engine", 700.0)
+	await _jet_run_at(sh.part_of(&"engine", 2), 900.0, 25.0, 15.0, 450.0, false, "engine", 700.0, "witness")
 
 
 func _beat_flak() -> void:
@@ -950,27 +972,40 @@ func _beat_spine() -> void:
 	if cell == null:
 		print("[trailer] no gas cell")
 		return
-	await _jet_run_at(cell, 560.0, 150.0, 12.0, 400.0, false, "spine", 99999.0)
+	await _jet_run_at(cell, 560.0, 150.0, 12.0, 400.0, false, "spine", 99999.0, "above")
 
 
 func _beat_fall() -> void:
 	var sh: TotenvogelShip = _tship()
 	_enc.jump_to_phase(4)
 	await _secs(2.0)
-	await _wit(sh.global_position + sh.global_basis.x * 120.0 + Vector3.UP * 20.0 - sh.global_basis.z * 20.0, 55.0)
-	_track = sh
+	await _wit(sh.global_position, 55.0)
+	for c: Node in get_tree().root.get_children():
+		_show_layers(c)   # (the game's own HUD back on: the kill banner and the reward show there)
+	_jet_hud(false)
 	_mark("fall", true)
 	var t: float = 0.0
-	var killed: bool = false
-	while t < 11.0:
-		_process_track()
-		_wcam.global_position = sh.global_position + sh.global_basis.x * 120.0 + Vector3.UP * 20.0 - sh.global_basis.z * 20.0
+	var killed: float = -1.0
+	while t < 22.0:
+		var stern: Vector3 = sh.global_basis.z
+		_wcam.global_position = sh.global_position + sh.global_basis.x * 90.0 + Vector3.UP * 12.0 + stern * 60.0
+		_wcam.look_at(sh.global_position + stern * 40.0, Vector3.UP)
 		_wcam.make_current()
 		await get_tree().physics_frame
 		t += _dt
-		if not killed and t > 3.0:
-			killed = true
+		if killed < 0.0 and t > 3.0:
+			killed = t
 			JetTargets.hit(sh.part_of(&"gondola", 0), 99999.0, _p.player_id, &"missile")
+		if killed >= 0.0 and t > killed + 6.0:
+			break
 	_mark("fall", false)
-	print("[trailer] fall: gondola finished %s" % str(killed))
+	print("[trailer] fall: gondola finished %s, outcome %s" % [str(killed >= 0.0), str(_enc.outcome)])
 	_wit_end()
+
+
+func _show_layers(n: Node) -> void:
+	for c: Node in n.get_children():
+		if c is CanvasLayer and not (c is JetHud):
+			(c as CanvasLayer).visible = true
+		elif not (c is CanvasLayer):
+			_show_layers(c)
