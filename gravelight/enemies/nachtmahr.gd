@@ -526,7 +526,7 @@ func build_fx() -> void:
 		# night (the core); mixed alpha, not additive (additive cannot darken)
 		g.offsets = PackedFloat32Array([0.0, 0.18, 0.36, 0.52, 0.72, 1.0])
 		g.colors = PackedColorArray([Color(1, 0.97, 0.8, 1.0), Color(1.0, 0.62, 0.2, 1.0), Color(0.95, 0.22, 0.05, 0.95),
-			Color(0.22, 0.02, 0.01, 0.9), Color(0.1, 0.0, 0.0, 0.45), Color(0.05, 0.0, 0.0, 0.0)])
+			Color(0.03, 0.0, 0.0, 0.95), Color(0.015, 0.0, 0.0, 0.6), Color(0.0, 0.0, 0.0, 0.0)])   # (the ring near black: glow_hdr lifts it too)
 		var gt: GradientTexture2D = GradientTexture2D.new()
 		gt.gradient = g
 		gt.fill = GradientTexture2D.FILL_RADIAL
@@ -590,11 +590,14 @@ func _process(delta: float) -> void:
 	var cam: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
 	var d: float = global_position.distance_to(cam.global_position) if cam != null else 0.0
 	var base: float = minf(float(cfg.get("glow_m", 3.0)) + d * float(cfg.get("glow_per_m", 0.011)), float(cfg.get("glow_max_m", 16.0)))
-	base = maxf(base, min_glow_m(d, cam.fov if cam != null else 75.0, get_viewport().get_visible_rect().size.y if cam != null else 720.0, float(cfg.get("glow_min_px", 6.0))))
+	base = maxf(base, min_glow_m(d, cam.fov if cam != null else 75.0, 720.0, float(cfg.get("glow_min_px", 6.0))))   # (pixels at 720p: the same share of the screen at any resolution)
 	var pulse: float = 1.0 + _tell_amt * (0.55 + 0.35 * sin(_fx_t * 22.0))
 	_glow.scale = Vector3.ONE * base * pulse
+	if cam != null and d > 0.01:   # T-368b: the glow sits a little toward the camera, in front of the body (the body hid its core)
+		_glow.global_position = global_position + (cam.global_position - global_position) / d * minf(float(cfg.get("glow_front_m", 3.0)), d * 0.5)
 	var live: float = 0.0 if state == St.FALLING and _t > 6.0 else 1.0
-	(_glow.mesh as QuadMesh).material.set("albedo_color", Color(1.0, 0.5 + 0.35 * _tell_amt, 0.3 + 0.3 * _tell_amt, live))
+	var hdr: float = float(cfg.get("glow_hdr", 1.0))   # T-368b: over 1 (HDR) so the core stays warm under the day's low exposure
+	(_glow.mesh as QuadMesh).material.set("albedo_color", Color(hdr, hdr * (0.5 + 0.35 * _tell_amt), hdr * (0.3 + 0.3 * _tell_amt), live))
 	if _trail == null:
 		return
 	var tdt: float = float(cfg.get("trail_dt", 0.07))

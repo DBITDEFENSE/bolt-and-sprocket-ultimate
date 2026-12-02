@@ -184,6 +184,8 @@ func _former(dist: float) -> Nachtmahr:
 	c["form_m"] = dist
 	c["form_hold_s"] = 999.0
 	c["form_max_s"] = 999.0
+	c["form_center_keep"] = 1.0       # (the capture keeps the demon off the nose line: dead ahead it hides behind the gunsight)
+	c["form_center_after_s"] = 999.0
 	d.cfg = c
 	d.slot_side = 1.0
 	d.slot_out = dist * 0.2
@@ -200,6 +202,12 @@ func _form(tag: String, dist: float, nohud: bool) -> void:
 	var d: Nachtmahr = _former(dist)
 	await _fly(3.0)
 	print("[demon_shots] %s %dm: the demon %.0f m out, state %d" % [tag, int(dist), d.global_position.distance_to(_f.s.pos), d.state])
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam != null and d._glow != null:
+		var gs: float = d._glow.global_transform.basis.get_scale().x
+		var c0: Vector2 = cam.unproject_position(d._glow.global_position)
+		var c1: Vector2 = cam.unproject_position(d._glow.global_position + cam.global_basis.x * gs * 0.5)
+		print("[demon_shots] glow: %.1f m, %.1f px across at %s, visible %s, cam fov %.0f, cam %.0f m from it, behind %s" % [gs, 2.0 * c0.distance_to(c1), str(c0), str(d._glow.is_visible_in_tree()), cam.fov, cam.global_position.distance_to(d.global_position), str(cam.is_position_behind(d.global_position))])
 	await _shoot("form_%s_%dm" % [tag, int(dist)])
 	if nohud:
 		_hud(false)
@@ -226,6 +234,7 @@ func _pass_shots() -> void:
 		if not is_instance_valid(d):
 			break
 		var dist: float = d.global_position.distance_to(_f.s.pos)
+		_aside(d)
 		if d.state == Nachtmahr.St.TELL and d._t > 0.3 and not shot.has("tell"):
 			shot["tell"] = true
 			await _shoot("tell")
@@ -256,6 +265,8 @@ func _clip_pass() -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	for i: int in 300:
 		_f.input_override = {"throttle_set": 0.6, "aim": FWD}
+		if is_instance_valid(d):
+			_aside(d)
 		await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		var img: Image = get_viewport().get_texture().get_image()
@@ -263,6 +274,12 @@ func _clip_pass() -> void:
 			img.resize(1280, int(1280.0 * float(img.get_height()) / float(img.get_width())), Image.INTERPOLATE_LANCZOS)
 		img.save_jpg(dir.path_join("f_%04d.jpg" % i), 0.85)
 	print("[demon_shots] clip: 300 frames in %s" % dir)
+
+
+## The capture's run is aimed beside the canopy (dead on the nose the demon hides behind the gunsight's head).
+func _aside(d: Nachtmahr) -> void:
+	if d.state == Nachtmahr.St.RUN and d._run_off.length() < 20.0:
+		d._run_off = Vector3(22.0, 9.0, 0.0)
 
 
 func _clear() -> void:
