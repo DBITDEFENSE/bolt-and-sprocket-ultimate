@@ -69,6 +69,26 @@ static func find(tree: SceneTree) -> TotenvogelEncounter:
 	return null
 
 
+## The dev launcher's entry (play_u27.gd `_call_airship`): start the fight now on the map that has the encounter (the
+## same call as the console verb `totenvogel start`). Returns the encounter, or null (no encounter on this map, or a
+## client: only the host calls the airship).
+static func dev_start(tree: SceneTree) -> TotenvogelEncounter:
+	var e: TotenvogelEncounter = find(tree)
+	if e == null or e.puppet:
+		return null
+	GameState.set_flag(&"ho229_flown", true)
+	if e.phase == Phase.ACTIVE:
+		return e
+	# (now, whatever the round's state: the launcher has stopped the rounds, so start_now's "next round start" would
+	# never come)
+	e._force = true
+	RoundManager.unreserve_round(e.event_round)
+	e.event_round = RoundManager.current_round
+	RoundManager.reserve_round(e.event_round)
+	e.begin(RoundManager.current_round)
+	return e
+
+
 func _ready() -> void:
 	add_to_group(&"totenvogel_encounter")
 	puppet = Net.is_client()

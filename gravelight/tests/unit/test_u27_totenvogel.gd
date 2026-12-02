@@ -313,3 +313,10 @@ func test_a_dead_engine_silences_its_side_s_turrets_for_a_while() -> void:
 	host.t += float((R.sec("attacks").get("flak", {}) as Dictionary).get("engine_quiet_s", 15.0)) + 0.1
 	for p: TotenvogelPart in same:
 		assert_false(host.turret_quiet(p), "and has it back after engine_quiet_s")
+
+
+func test_the_dev_launcher_entry_is_there_and_safe_without_a_map() -> void:
+	# play_u27.gd's "Airship boss" button calls TotenvogelEncounter.dev_start(tree); with no Map 0 up it does nothing
+	var names: Array = (load("res://gravelight/enemies/totenvogel/totenvogel_encounter.gd") as Script).get_script_method_list().map(func(m: Dictionary) -> String: return str(m["name"]))
+	assert_has(names, "dev_start")
+	assert_null(TotenvogelEncounter.dev_start(get_tree()))

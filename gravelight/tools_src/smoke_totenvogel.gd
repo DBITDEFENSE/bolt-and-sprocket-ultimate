@@ -17,11 +17,11 @@ const MAP0: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
 const R = preload("res://gravelight/enemies/totenvogel/totenvogel_rules.gd")
 const BOUNDS_C: Vector2 = Vector2(12.0, 20.0)
 const FIGHT_LIMIT_S: float = 780.0
-const SETUP_M: float = 640.0       # the attack run starts this far out from the part
+const SETUP_M: float = 540.0       # the attack run starts this far out from the part
 const FIRE_M: float = 560.0        # the cannon opens inside this
 const BREAK_M: float = 200.0       # and breaks off this close to the part
 const HULL_BREAK_M: float = 110.0  # or this close to the hull
-const EXTEND_M: float = 400.0      # the extension: this far from the hull before the next run
+const EXTEND_M: float = 300.0      # the extension: this far from the hull before the next run
 
 var _fails: PackedStringArray = []
 var _map: Node3D
@@ -32,6 +32,8 @@ var _enc: TotenvogelEncounter
 var _dt: float = 1.0 / 60.0
 var _quick: bool = false
 var _bots: int = 0
+var _rearm_hurt: float = 34.0      # --hurt=N: the rearm test's damage first
+var _rearm_test: bool = false     # --rearm: only a take-off, a hurt jet and the way home (the landing's check)
 var _ground: bool = false          # --ground: the quick run lets it land (the ground wave) instead of the air kill
 # the fight's record
 var _phase_at: Dictionary = {}
@@ -46,6 +48,7 @@ var _passes: int = 0
 var _approach_trips: int = 0
 var _strip: Dictionary = {}
 var _missile_at: Dictionary = {}   # part -> fight time the last Irrlicht went at it
+var _shots_at: Dictionary = {}     # part -> Irrlicht fired at it
 var _break_up: bool = true
 var _bombs_dropped: int = 0
 var _tells_seen: int = 0           # the flak tells counted so far (a new one: the pilot jinks)
@@ -55,6 +58,7 @@ var _end_why: PackedStringArray = []
 var _last_seen: String = ""
 var _firing: bool = false
 var _ms_before: float = 0.0
+var _approach_was: bool = false
 
 
 ## The mean physics process time over `seconds` (Performance's monitor, ms).
@@ -76,6 +80,10 @@ func _ready() -> void:
 	for a: String in OS.get_cmdline_user_args():
 		if a == "--quick":
 			_quick = true
+		elif a.begins_with("--hurt="):
+			_rearm_hurt = float(a.trim_prefix("--hurt="))
+		elif a == "--rearm":
+			_rearm_test = true
 		elif a == "--ground":
 			_ground = true
 		elif a.begins_with("--bots="):
@@ -185,6 +193,10 @@ func _run() -> void:
 	await _frames(5)
 	await _arrival()
 	if _ship() == null:
+		_finish()
+		return
+	if _rearm_test:
+		await _rearm_only()
 		_finish()
 		return
 	if _quick:
@@ -398,6 +410,11 @@ func _fight() -> void:
 			await _rearm()
 			continue
 		_f.input_override = _fight_step()
+		if is_instance_valid(_f) and _f.easy != null:
+			if _f.easy.approach and not _approach_was:
+				_approach_trips += 1
+				print("[tv]   the Easy auto-approach came on during the fight at t=%.0f (agl %.0f, %.0f m from the strip's centre, state %s)" % [_fight_t, _f.agl, Vector2(_f.s.pos.x - (_strip["center"] as Vector3).x, _f.s.pos.z - (_strip["center"] as Vector3).z).length(), _state])
+			_approach_was = _f.easy.approach
 		if is_instance_valid(_f):
 			_last_seen = "hp %.0f, %.0f m from the hull, agl %.0f, v %.0f, bailed %s" % [_f.health, _hull_dist() if _ship() != null else -1.0, _f.agl, _f.s.speed, str(_f.bailed)]
 		await _frames(1)
@@ -409,6 +426,7 @@ func _fight() -> void:
 				var md: Object = JetMods.find(_f, &"TotenvogelJetMod")
 				print("[tv]   t=%5.0f hp %.0f hazard hits %d fuel %.0f | phase %d dead %s | jet %s agl %.0f v %.0f ammo %d irr %d hagel %d bombs %d | state %s tgt %s (%.0f m) passes %d" % [_fight_t, _f.health, int(md.get(&"hits_taken")) if md != null else -1, _f.s.fuel, s.phase, str(s.dead), str(_f.s.pos.round()), _f.agl, _f.s.speed, _f.ammo, w.missiles if w != null else -1, w.rockets if w != null else -1, _f.bombs, _state, _tgt.name if is_instance_valid(_tgt) else "-", _f.s.pos.distance_to(_tgt.global_position) if is_instance_valid(_tgt) else 0.0, _passes])
 	var s2: TotenvogelShip = _ship()
+	print("[tv]   the Easy auto-approach tripped %d times outside a rearm" % _approach_trips)
 	print("[tv]   the fight: %.0f s, %d sorties, %d landings, %d crashes, %d passes, outcome '%s'; phases at %s; damage by weapon %s; log:" % [_fight_t, _sorties, _landings, _crashes, _passes, _enc.outcome, str(_phase_at), str(s2.hits_by_kind) if s2 != null else "-"])
 	if s2 != null:
 		for l: String in s2.log_lines:
@@ -425,10 +443,37 @@ func _fight() -> void:
 	_check(_crashes == 0, "the pilot never flew into it (%d crashes)" % _crashes)
 
 
+## --rearm: a sortie, the jet hurt to the fight's usual 55 %, out to the north-east at 340 m, then home.
+func _rearm_only() -> void:
+	_enc.ship.set_physics_process(false)
+	_fight_t = 0.0
+	if not await _sortie_start():
+		_check(false, "the rearm test takes off")
+		return
+	if _rearm_hurt > 0.0:
+		_f.hurt(_rearm_hurt, "all")
+	var dm: Object = _f.call(&"_dmg")
+	print("[tv]   the rearm test's jet: %.0f %% (parts %s)" % [_f.health, str(dm.get(&"pts")) if dm != null else "-"])
+	var pilot: JetTestPilot = JetTestPilot.new(_f, false, true)
+	var go: Vector3 = Vector3(300.0, 340.0, -300.0)
+	var t: float = 0.0
+	while t < 60.0 and _flying() and pilot.dist_to(go) > 150.0:
+		_f.input_override = pilot.to_point(go, 340.0, 80.0)
+		await _frames(1)
+		t += _dt
+		_fight_t += _dt
+	await _rearm()
+	_check(_landings == 1 and _crashes == 0, "the hurt jet (%.0f %%) lands at the end of a sortie" % (_f.health if is_instance_valid(_f) else 0.0))
+
+
 ## When the pilot goes home to rearm (a player's plain sense: out of missiles and low on rounds, low on fuel, out
 ## of bombs on the spine; and before the last gas cell, a fresh load for the gondola's fall).
 func _need_rearm(w: JetWeapons) -> bool:
 	if _f.s.fuel < 28.0:
+		return true
+	# (hurt: Easy's approach flies the airframe's book speed, too slow for a jet with half its wing gone (the note);
+	# a player goes home before that)
+	if _f.health < 66.0:
 		return true
 	var s: TotenvogelShip = _ship()
 	if s == null or s.phase >= R.FALL:
@@ -488,13 +533,38 @@ func _pick() -> TotenvogelPart:
 	var best: TotenvogelPart = null
 	var best_d: float = INF
 	for p: TotenvogelPart in s.parts:
-		if p.kind != k or not p.is_alive():
+		if p.kind != k or not p.is_alive() or _pending(p):
 			continue
 		var su: Vector3 = _setup_point(p)
 		var d: float = _f.s.pos.distance_to(su)
 		var r: float = Vector2(su.x - BOUNDS_C.x, su.z - BOUNDS_C.y).length()
 		if r > 700.0:
 			d += 3000.0
+		if d < best_d:
+			best_d = d
+			best = p
+	return best
+
+
+## A part with enough Irrlicht on the way to finish it (for 6 s after the last): not worth another pass yet.
+func _pending(p: TotenvogelPart) -> bool:
+	var fired: float = float(_missile_at.get(p, -100.0))
+	return _fight_t - fired < 6.0 and int(_shots_at.get(p, 0)) >= ceili(p.hp / 1200.0)
+
+
+## The next part of the phase's kind in front of the nose (within 35 degrees, 150 to 800 m), nearest first.
+func _pick_ahead() -> TotenvogelPart:
+	var s: TotenvogelShip = _ship()
+	var k: StringName = &"gondola" if s.phase >= R.FALL else StringName(str(R.phase_cfg(s.phase).get("end_kind", "flak")))
+	var best: TotenvogelPart = null
+	var best_d: float = INF
+	for p: TotenvogelPart in s.parts:
+		if p.kind != k or not p.is_alive() or p == _tgt or _pending(p):
+			continue
+		var to: Vector3 = p.global_position - _f.s.pos
+		var d: float = to.length()
+		if d < 150.0 or d > 800.0 or _f.s.fwd().angle_to(to) > deg_to_rad(35.0):
+			continue
 		if d < best_d:
 			best_d = d
 			best = p
@@ -516,9 +586,9 @@ func _attack_dir(p: TotenvogelPart) -> Vector3:
 		var side: float = 1.0 if (_f.s.pos - s.global_position).dot(right) >= 0.0 else -1.0
 		flat = right * side
 	flat = flat.normalized()
-	var el: float = clampf(out.y, -0.4, 0.6)
+	var el: float = clampf(out.y, -0.3, 0.35)
 	if p.kind == &"gas_cell":
-		el = 0.55
+		el = 0.45
 	elif p.kind == &"gondola":
 		el = -0.12 if s.global_position.y - (_f.s.pos.y - _f.agl) > 160.0 else 0.08
 	return (flat * cos(asin(el)) + Vector3.UP * el).normalized()
@@ -639,15 +709,29 @@ func _fight_step() -> Dictionary:
 			var cone: float = maxf(atan((r_t + 6.0) / maxf(1.0, dist)), deg_to_rad(4.0))
 			_firing = dist < FIRE_M and ang < cone * (1.6 if _firing else 1.0)
 			extra["fire"] = _firing
-			# one Irrlicht a target on a solid lock (another only if it still stands when the first should have struck)
-			var last_m: float = float(_missile_at.get(_tgt, -100.0))
-			if w != null and w.missiles > 0 and w.lock != null and w.lock.locked and w.lock.target == _tgt and dist > 250.0 and _fight_t - last_m > 7.0 					and (_tgt.kind != &"engine" or _tgt.hp > 1300.0 or _fight_t - last_m > 7.0):
+			# an Irrlicht on a solid lock (one is a turret, two an engine, four the gondola), then straight on to the next
+			# part in front of the nose; with the Irrlicht gone, a Hagel ripple from inside 450 m; the cannon throughout
+			# (the lock takes the selected part when it can, else the one nearest the nose: any part of the phase's kind
+			# that is locked is worth the Irrlicht)
+			var lk: TotenvogelPart = w.lock.target as TotenvogelPart if w != null and w.lock != null and w.lock.locked else null
+			if lk != null and lk != _tgt and lk.is_alive() and not _pending(lk) and lk.kind == _tgt.kind:
+				_tgt = lk
+			if w != null and w.missiles > 0 and lk != null and lk == _tgt and dist > 160.0:
 				extra["missile"] = true
 				extra["weapon_set"] = 0
+				if _fight_t - float(_missile_at.get(_tgt, -100.0)) > 6.0:
+					_shots_at[_tgt] = 0
 				_missile_at[_tgt] = _fight_t
-			elif w != null and w.missiles == 0 and w.rockets > 0 and _tgt.kind in [&"engine", &"gondola"] and dist < 450.0 and ang < cone * 0.8:
+				_shots_at[_tgt] = int(_shots_at.get(_tgt, 0)) + 1
+				var need: int = ceili(_tgt.hp / 1200.0)
+				if int(_shots_at.get(_tgt, 0)) >= need:
+					var nxt: TotenvogelPart = _pick_ahead()
+					if nxt != null:
+						_tgt = nxt
+			elif w != null and w.missiles == 0 and w.rockets > 0 and dist < 450.0 and dist > 180.0 and ang < cone and _fight_t - float(_missile_at.get(_tgt, -100.0)) > 1.2:
 				extra["weapon_set"] = 1
 				extra["missile"] = true
+				_missile_at[_tgt] = _fight_t
 			elif w != null:
 				extra["weapon_set"] = 0 if w.missiles > 0 else 1
 			if _f.agl < 70.0:
@@ -730,22 +814,45 @@ func _rearm() -> void:
 	var c: Vector3 = _strip["center"]
 	var near: Vector3 = c - land * (float(_strip["length"]) * 0.5)
 	var right: Vector3 = land.cross(Vector3.UP)
-	var side: float = 1.0 if right.dot(_f.s.pos - c) >= 0.0 else -1.0
-	var out: Vector3 = near - land * 600.0 + right * side * 160.0
-	print("[tv]   rearm at t=%.0f: to the strip (ammo %d)" % [_fight_t, _f.ammo])
+	# (always the south side (+z), the side smoke_jet_flight's Easy circuit flies and lands from; the north side's
+	# base leg crossed rising ground at 55 m)
+	var side: float = 1.0 if right.z > 0.0 else -1.0
+	# (the downwind line 440 m out: the base turn at 55 m/s is a half circle about that wide, so it comes round onto the
+	# runway's line 650 m before the near end instead of through it)
+	var wide: float = 440.0
+	var out: Vector3 = near - land * 650.0 + right * side * wide
+	print("[tv]   rearm at t=%.0f: to the strip (ammo %d, hp %.0f, fuel %.0f, %.0f m up)" % [_fight_t, _f.ammo, _f.health, _f.s.fuel, _f.agl])
+	# abeam the strip's centre on the south side first, 300 m out at 120 m (from wherever the fight left it)
+	var abeam: Vector3 = c + right * side * (wide + 120.0)
 	var t: float = 0.0
-	while t < 90.0 and _flying() and pilot.dist_to(out) > 90.0 and (_f.s.pos - out).dot(-land) < 0.0:
-		_f.input_override = pilot.to_point(out, 55.0, 55.0, {"throttle": -1.0})
+	while t < 70.0 and _flying() and pilot.dist_to(abeam) > 160.0:
+		_f.input_override = pilot.to_point(abeam, 120.0, 75.0)
 		await _frames(1)
 		t += _dt
 		_fight_t += _dt
+		_trace(c)
+	# then the downwind leg: onto a line 160 m south of the runway's, flown against the landing direction (the line
+	# guidance of the base leg, on that line), down to 55 m and slowing, past the base turn's point 600 m beyond the
+	# near end (smoke_jet_flight's Easy circuit arrives there the same way: parallel, 55 m, the approach's speed)
+	var down: Dictionary = {"center": c + right * side * wide - land * 2000.0, "length": 4000.0}
+	t = 0.0
+	while t < 90.0 and _flying() and ((_f.s.pos - out).dot(-land) < 0.0 or pilot.off_heading(-land) > 20.0):
+		var alt: float = 55.0 if (_f.s.pos - c).dot(-land) > 150.0 else 90.0
+		_f.input_override = pilot.base(down, -land, alt, 55.0, {"airbrake_set": _f.s.speed > 60.0, "throttle": -1.0})
+		await _frames(1)
+		t += _dt
+		_fight_t += _dt
+		_trace(c)
+	if _flying():
+		print("[tv]   at the base turn: %s from the strip's centre, %.0f m/s, %.0f m up" % [str((_f.s.pos - c).round()), _f.s.speed, _f.agl])
 	pilot.turn_side(-int(side))
 	t = 0.0
 	while t < 60.0 and _flying() and (pilot.off_heading(land) > 15.0 or absf(pilot.off_line(_strip, land)) > 30.0):
-		_f.input_override = pilot.base(_strip, land, 50.0, 50.0)
+		_f.input_override = pilot.base(_strip, land, 50.0, 50.0, {"flaps_set": 1 if _f.s.speed < 70.0 else 0, "airbrake_set": _f.s.speed > 58.0})
 		await _frames(1)
 		t += _dt
 		_fight_t += _dt
+		_trace(c)
 	pilot.lead_deg = 7.0
 	pilot.flare_h = 6.0
 	t = 0.0
@@ -754,13 +861,17 @@ func _rearm() -> void:
 		await _frames(1)
 		t += _dt
 		_fight_t += _dt
+		_trace(c)
 	var landed: bool = _alive() and _f.phase == JetFlight.Phase.ROLLOUT
+	if not landed:
+		print("[tv]   the landing failed: phase %s, %s from the strip's centre, %.0f m/s, %.0f m up, hp %.0f, last touchdown sink %.1f" % [str(_f.phase) if _alive() else "gone", str((_f.s.pos - c).round()) if _alive() else "-", _f.s.speed if _alive() else 0.0, _f.agl if _alive() else 0.0, _f.health if _alive() else 0.0, _f.last_touchdown_sink if _alive() else 0.0])
 	t = 0.0
 	while t < 30.0 and _alive():
 		_f.input_override = pilot.final(_strip, land, 22.0)
 		await _frames(1)
 		t += _dt
 		_fight_t += _dt
+		_trace(c)
 	if landed:
 		_landings += 1
 		_state = "landed"
@@ -775,6 +886,17 @@ func _rearm() -> void:
 		await _frames(1)
 		w0 += _dt
 		_fight_t += _dt
+
+
+var _trace_t: float = -10.0
+
+
+## A line every 2 s of the way home (where it is, how fast, how high, its state).
+func _trace(c: Vector3) -> void:
+	if _fight_t - _trace_t < 2.0 or not is_instance_valid(_f):
+		return
+	_trace_t = _fight_t
+	print("[tv]     home t=%.0f %s from the centre, agl %.0f, v %.0f, vy %.1f, phase %d, hp %.0f, gear %.1f, flap %.1f, thr %.2f%s" % [_fight_t, str((_f.s.pos - c).round()), _f.agl, _f.s.speed, _f.s.vel.y, int(_f.phase), _f.health, _f.s.gear_pos, _f.s.flap_pos, _f.s.throttle, (" approach %s" % _f.easy.approach) if _f.easy != null else ""])
 
 
 # ---------------------------------------------------------------- 3: after
