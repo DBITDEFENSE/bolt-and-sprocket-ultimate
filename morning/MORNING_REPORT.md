@@ -1,3 +1,115 @@
+# Morning report: UPDATE 27 "FINISH HIM, THEN FLY" (combo takedowns, the easier jet, missiles, rocket intercepts, the airship)
+
+**State: merged to master and pushed (T-360..T-371), with two pieces NOT DONE**: flight school (section 6) and the
+fix for landings that end long. Both workers were stopped by the model's safeguards; I did not route around them.
+Details: DECISIONS T-360..T-371, one note per section in `docs/u27/`, the order `docs/work_orders/UPDATE_27.md`.
+
+**Takedowns, in three lines**
+1. Stagger a zombie (shove it, cripple it, come up behind it, or hold it as a shield) and press **4**, or hold melee.
+2. Press **4** again in the last third of the move or within 1.2 s: you go straight into the next one within 4 m.
+3. x3 heals 25, x5 reloads your gun, x8 staggers everything within 6 m. Hold forward / back / sideways to pick
+   knife / throw / the wall, table, ledge, fire or window beside you.
+
+**The jet, in six lines** (Easy is the default; **K** cycles Easy / Assisted / Direct)
+1. **Take off**: sit in it and hold **Shift** (or wait 2 s). Easy does the gear, flaps and climb. The runway is 340 m.
+2. **Fly**: point the mouse where you want to go. Hands off for 1.5 s and it levels itself.
+3. **Demons** gather ahead of you and come at your nose one at a time: left mouse on the gold lead circle.
+4. **Missile**: keep a target near the nose until the ring is solid red and reads LOCK, press **R**. **1** switches
+   to the Hagel salvo, **Tab** / **T** pick targets, **H** looks at the target.
+5. **Bomb**: put the ground ring on the target, right mouse when it turns red (Easy says DROP). **M** looks down.
+6. **Land**: line up with the strip inside 1500 m and press **L** (auto-land), or fly down the gold boxes.
+
+**Try first** (dev launcher, section "Update 27")
+- **Takedown gym**: a staggered dummy, then a row of five to chain.
+- **Jet — Easy mode, airborne**, **Auto-land test**, **V2 launch (intercept it)**, **Airship boss**.
+- There is no **Flight school** button: it was not built.
+- Trailers (with sound) in `morning/screenshots/u27/trailer/`: `u27_takedowns_trailer.mp4` (20 s),
+  `u27_jet_trailer.mp4` (30 s), `u27_totenvogel_trailer.mp4` (30 s). All three are in the **launcher's News**
+  (top three items; press UPDATE in the launcher first, the videos come with the game files).
+  Recorded from the game itself, not with any paid service. They are honest more than pretty: the demon is a small
+  mark, the bomb's burst is off screen, the airship's missile hits are small, the searchlight beams show as pale slabs.
+
+**Before / after** (scripted pilots and bots, headless; nobody has played it)
+
+| | before | after |
+|---|---:|---:|
+| Demon hit rate, Easy novice, demons only (10 runs of 120 s) | 1.8 to 4.2 % | 11.1 % |
+| The same pilot's kills a run / time to kill from the first round | almost none | 4.4 / 3.9 s |
+| Demon hit rate inside whole sorties (ten Easy sorties) | 2.3 % (old demons, Direct, 5 sorties) | 2.5 %, 24 kills |
+| Landed without a wreck, whole sorties | 1 of 5 (Direct, old demons) | 7 of 10 (Easy) |
+| Auto-land from a long final (5 starts) | did not exist | 5 of 5 |
+| Easy touchdown, airframe lost | 12 % | 0 % |
+| Take-off roll on Easy | 53 m of a 116 m strip | 52 m of a 340 m strip |
+| Rocket shot down by the scripted pilot | did not exist | 0 of 10 |
+| Airship, one Easy pilot + 2 bots | did not exist | air kill in 3 of 4 runs (7.2, 8.0, 9.0 min) |
+
+The two demon rows disagree and I cannot say why: the worker who was to explain it was stopped.
+
+**Takedown soak** (4 bots, 6 runs a cell, capped at round 12, not 25: a run to 25 takes most of an hour)
+
+| | rounds | downs per round | Scrip per round | takedown share of kills |
+|---|---:|---:|---:|---:|
+| Inn, takedowns off | 11.5 | 0.252 | 7,504 | 0 |
+| Inn, takedowns on | 12.2 | 0.217 | 7,824 | 2.9 % |
+| Kaltenbrunn, off | 12.2 | 0.070 | 6,952 | 0 |
+| Kaltenbrunn, on | 12.5 | 0.095 | 7,611 | 2.2 % |
+
+Inside every target, so no number was tuned. Bots take about one takedown a round and never chain past 2, so this
+says takedowns do not break the bot game; it does not say what a player chaining eight does to the curve.
+
+**Five settings to tweak first, per part**
+- **Takedowns** (`data/gravelight/takedowns.json`): `chain.window_s` 1.2 (time to press again), `chain.radius_m` 4
+  (reach of the next link), `chain.cooldown_s` 2.5, `protect.front_damage_mult` 0.2 (how safe you are mid-move),
+  `rewards.link_bonus` 20 and `rewards.at` (the x3 / x5 / x8 rewards).
+- **Takedown feel** (`takedown_fx.json` and `takedowns.json`): `timing.hit_stop_s` 0.06, `timing.last_link_slowmo`
+  0.45, `reach.snap_m` 1.05 (the lunge), `camera.distance_m` 2.6 (the cinematic camera; Settings picks first
+  person or cinematic), each move's `seconds`.
+- **Easy flying** (`jet_assist.json`): `easy.hands_off_s` 1.5, `easy.band_min` / `band_max` 60 / 105 (the speed it
+  holds), `instructor.floor_m` 40 (how low it lets you go), `aim_pull.strength` 0.35 (the gun's pull onto a target),
+  `camera.calm` 0.33.
+- **Landing** (`jet_landing.json`, `jet_assist.json`): `autoland.range_m` 1500 and `cone_deg` 35 (when L engages),
+  `glide_deg` 4, `approach_k` 1.35 (speed on final: lower it first if landings float long), `flare_agl_m` 6,
+  `easy.approach_dist_m` 1200.
+- **Missiles and bombs** (`jet_weapons.json`): `lock.time_s` 0.6 / 1.0 / 1.6, `lock.cone_deg` 12 / 8 / 5,
+  `missile.turn_deg_s` 55 / 40 / 28, `missile.count` 4, `bombsight.drop_cue`.
+- **Demons** (`jet.json` `demons`): `health` 60 on Easy (one cannon hit), `run_aim_off_m` 2.0 (how far their run
+  misses you; Easy is too safe, 2 % airframe lost a run: lower it first), `gap_s` 18, `hit_radius` 6.5,
+  `glow_min_px` 16.
+- **Rocket intercepts** (`v2_intercept.json`): `flight.window_first_s` 12 (the slow climb: raise it first, the
+  scripted pilot never caught one), `flight.health` 1900, `flight.lock_mult` 2, `schedule.gap_first` 4,
+  `reward.scrip_fallback` 2500.
+- **Airship** (`bosses/totenvogel.json`): `hp_solo_mult` 0.6, `parts.<kind>.hp`, `fall.seconds` 120,
+  `attacks.flak.damage` by level, `encounter.turnaround_s` 8.
+
+**Not working / not done**
+- **Flight school (section 6): not built.** The worker was stopped by the model's safeguards. The old text how-to
+  stays. Its half-written files sit uncommitted in a worktree (NEEDS_DEVIN).
+- **Landings can end long.** In the soak three of ten Easy sorties did not land; two were gentle touchdowns 60 and
+  137 m past the strip's west end. Nothing refuses or goes around an approach that cannot finish on the strip. The
+  worker fixing it was stopped by the safeguards too; its edits are uncommitted and unmerged.
+- **The rocket is hard to catch**: the scripted pilot got 0 of 10, and 0 of 3 with the cannon for the trailer (the
+  trailer's kill is a missile on Assisted). A person may do better; nobody has tried.
+- **The airship**: the scripted Easy pilot brought it down in the air in three of four runs; in the fourth, with the
+  PC under load, it landed and the ground wave decided it. On Assisted the same pilot wins in 11 min with four crashes;
+  Direct was not measured. By day the falling ship still looks whole from far off. No takedown on its captain, no
+  challenge-board hook, bots do not fly or board it, boarding was not tested on two machines, no performance number.
+- **Runway 09** (landing east) has only 390 m of final inside the flight bounds; 27 has 870 m.
+- **Performance**: a jet over Map 0 with a round-15 crowd costs about 18 ms a tick headless before any missile flies
+  (missiles add under 1 ms; takedowns nothing measurable). Older than this update. No rendered or min-spec run.
+  The web build is 3.3 GB of packs (2.8 GB before a first match) and was not started in a browser.
+- **Voice**: 15 takedown barks, 12 rocket lines and 23 airship lines are text or placeholder (bake lists in the notes).
+- **Looks**: the miss cloud is faint from the air, the interception blast is a small puff, a demon is still a small
+  dot at 300 m, the `world_table` body lands at the table's foot, a teammate's takedown can turn late on your screen.
+- Bots never fly the jet. No launcher wiki exists (UPDATE 24 has not run): the wiki text is `docs/u27/wiki.md`.
+
+**Checks**: full unit suite 3,558 of 3,559 (the one failure, an NPC hand-warming test in `test_npc_life`, passes
+alone: the PC was under load); the egg guard is green; `check_scripts` 1,273 scripts, 0 failed; the launcher's own
+check passes. Every smoke ran once: 141 of 149 passed. `smoke_bank`, `smoke_squads` and `smoke_totenvogel` pass when
+run alone. Still failing: `smoke_ammo_box`, `smoke_map01_systems`, `smoke_letzte_fahrt` (all three older than this
+update), `smoke_bots_shop_m0` (no bot used the bench; the same with bot takedowns switched off) and
+`smoke_launcher` (every check passes, then the process does not exit). Nothing was looked at in a real game window
+by a person.
+
 # Morning report: UPDATE 25 "HEAVY HANDS" (movement and gun feel, dive, shove, body shield, tuning panel)
 
 **State: DONE, merged to master and pushed; Heavy is the default** (T-350..T-359). Details: DECISIONS T-350..T-359, `docs/u25/` (the audit, one note per section,
