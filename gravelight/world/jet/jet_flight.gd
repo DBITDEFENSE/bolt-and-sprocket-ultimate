@@ -1288,11 +1288,12 @@ func _feel_readout() -> Dictionary:
 	var r: Dictionary = {"dmg": d.readout(), "eng_level_l": d.engine_level(0), "eng_level_r": d.engine_level(1),
 		"leaking": s.fuel_leak > 0.0, "gunsight": cam != null and is_instance_valid(cam) and cam.gunsight,
 		"lead": Vector3.INF, "lead_of": Vector3.INF}
-	if bool(GLSettings.values.get("jet_lead_indicator", true)) and phase == Phase.AIR and not demons.is_empty():
+	# (UPDATE 27, T-365: any hostile air target in the group jet_target, not only this flight's demons)
+	if bool(GLSettings.values.get("jet_lead_indicator", true)) and phase == Phase.AIR:
 		var lt: Dictionary = guns().lead_target(xf_now(), s.vel)
 		if not lt.is_empty():
 			r["lead"] = lt["meet"]
-			r["lead_of"] = (lt["demon"] as Node3D).global_position
+			r["lead_of"] = lt["pos"]
 	return r
 
 
@@ -1344,6 +1345,7 @@ class JetBomb extends Node3D:
 	var flight: Node = null
 	var life: float = 30.0
 	var burst_at: Vector3 = Vector3.INF
+	var target_hits: Vector2i = Vector2i.ZERO   # UPDATE 27: jet_targets hit / destroyed by the burst
 
 	func _ready() -> void:
 		var m: MeshInstance3D = MeshInstance3D.new()
@@ -1384,6 +1386,8 @@ class JetBomb extends Node3D:
 		if flight != null and is_instance_valid(flight):
 			zs = flight.call(&"_zombies")
 		Explosion.detonate(self, at + Vector3.UP * 0.3, cfg, by_player, &"jet_bomb")
+		# (UPDATE 27, T-365: every jet_target inside the blast too: the airship's gas cells, a ground target)
+		target_hits = JetTargets.burst(get_tree(), at, float(cfg["radius"]), float(cfg["damage"]), by_player, &"bomb")
 		if flight != null and is_instance_valid(flight) and not (flight.get("test_zombies") as Array).is_empty():
 			# (tests: no director, so Explosion found nobody; the same blast on the test's dead)
 			var radius: float = float(cfg["radius"]) * PerkManager.explosive_mults(by_player).y

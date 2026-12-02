@@ -13,6 +13,10 @@ extends Node3D
 ## pilot's (a co-op client's hits on the dead go through the host in Zombie.take_damage, as before). Each round kicks
 ## the nose up a touch (cannon.kick_q rad/s into State.q). The lead indicator (lead_point) is where a round fired now
 ## meets a demon flying on as it is.
+## UPDATE 27 (T-365): every node in the group jet_target (JetTargets: the demons, the V2, the airship's parts, the
+## school's drogues) is hit the same way as a demon (its info's pos and radius; the cannon's demon_damage, kind
+## &"cannon"); the targets are read once a tick, not once a round. The lead (lead_target, leads) works for every
+## hostile air target.
 
 const SPARK: Color = Color(1.0, 0.72, 0.35)
 const MAX_ROUNDS: int = 64
@@ -24,6 +28,8 @@ var fired: int = 0                       # rounds fired (tests)
 var hits_demon: int = 0
 var hits_dead: int = 0
 var hits_ground: int = 0
+var hits_target: int = 0                 # UPDATE 27: rounds into a jet_target that is not one of the flight's demons
+var target_kills: int = 0
 var last_hits: Array = []                # tests: [{"at": Vector3, "t": seconds flown, "what": &"demon"/&"dead"/&"ground"}], the last few
 var _pos: PackedVector3Array = PackedVector3Array()
 var _vel: PackedVector3Array = PackedVector3Array()
@@ -33,6 +39,9 @@ var _flash_t: PackedFloat32Array = PackedFloat32Array()
 var _core: MultiMeshInstance3D = null
 var _glow: MultiMeshInstance3D = null
 var _flashes: Array[MeshInstance3D] = []
+var _tg: Array = []                      # this tick's targets (JetTargets), their centres and hit radii
+var _tg_pos: PackedVector3Array = PackedVector3Array()
+var _tg_r: PackedFloat32Array = PackedFloat32Array()
 
 
 func _init(f: JetFlight = null) -> void:
@@ -214,6 +223,7 @@ func tick(dt: float) -> void:
 		return
 	var lim: float = life()
 	var zs: Array = flight._zombies() if flight != null and is_instance_valid(flight) else []
+	_gather_targets()
 	var i: int = 0
 	while i < _pos.size():
 		var p0: Vector3 = _pos[i]
@@ -227,6 +237,17 @@ func tick(dt: float) -> void:
 		_vel[i] = v + Vector3.DOWN * gravity * dt
 		_age[i] = age
 		i += 1
+
+
+## This tick's targets: every jet_target alive (and the flight's demons, should one not be in the group).
+func _gather_targets() -> void:
+	_tg = JetTargets.all_with(get_tree(), flight.demons if flight != null and is_instance_valid(flight) else [])
+	_tg_pos.resize(_tg.size())
+	_tg_r.resize(_tg.size())
+	for k: int in _tg.size():
+		var d: Dictionary = JetTargets.info(_tg[k])
+		_tg_pos[k] = d["pos"]
+		_tg_r[k] = float(d["radius"])
 
 
 ## The segment p0 -> p1 of one round: the first of a demon, the dead, the world it meets. True when it hit.
@@ -253,18 +274,18 @@ func _resolve(p0: Vector3, p1: Vector3, zs: Array, age: float) -> bool:
 			hit = {"position": at, "normal": Vector3.UP, "terrain": true}
 			world_d = p0.distance_to(at)
 	var reach: float = minf(world_d, seg_len)
-	# a demon on the segment?
+	# a demon (any jet_target) on the segment?
 	var best_d: float = reach
-	var best_demon: Nachtmahr = null
-	var hr: float = float((GLData.table("jet").get("demons", {}) as Dictionary).get("hit_radius", 1.6))
-	if flight != null and is_instance_valid(flight):
-		for d: Variant in flight.demons:
-			if not is_instance_valid(d) or not (d as Nachtmahr).is_alive():
-				continue
-			var r: Array = JetFlight._along(p0, dir, (d as Nachtmahr).global_position)
-			if float(r[0]) >= -hr and float(r[0]) <= best_d + hr and float(r[1]) <= hr:
-				best_d = maxf(0.0, float(r[0]))
-				best_demon = d
+	var best_demon: Node3D = null
+	for k: int in _tg.size():
+		var tn: Variant = _tg[k]
+		if not JetTargets.alive(tn):
+			continue
+		var hr: float = _tg_r[k]
+		var r: Array = JetFlight._along(p0, dir, _tg_pos[k])
+		if float(r[0]) >= -hr and float(r[0]) <= best_d + hr and float(r[1]) <= hr:
+			best_d = maxf(0.0, float(r[0]))
+			best_demon = tn
 	var zl: Array = JetFlight.first_on_line(zs, p0, dir, best_d, float(cc.get("hit_wide_m", 1.6)))
 	if zl[0] == null and best_demon == null and not hit.is_empty() and world_d <= seg_len:
 		# a shell bursting on the ground within hit_wide_m of one of the dead hits it (the 30 mm rounds are explosive; the
@@ -291,8 +312,13 @@ func _resolve(p0: Vector3, p1: Vector3, zs: Array, age: float) -> bool:
 		return true
 	if best_demon != null:
 		var at_d: Vector3 = p0 + dir * best_d
-		best_demon.take_hit(float(cc.get("demon_damage", 34.0)), pid)
-		hits_demon += 1
+		var is_demon: bool = flight != null and is_instance_valid(flight) and flight.demons.has(best_demon)
+		if JetTargets.hit(best_demon, float(cc.get("demon_damage", 34.0)), pid, &"cannon") and not is_demon:
+			target_kills += 1
+		if is_demon:
+			hits_demon += 1
+		else:
+			hits_target += 1
 		_note(at_d, age, &"demon")
 		if is_instance_valid(Effects):
 			Effects.shatter(at_d, SPARK, int(cc.get("spark_count", 14)), 9.0)
@@ -324,31 +350,44 @@ func _note(at: Vector3, t: float, what: StringName) -> void:
 		last_hits.pop_front()
 
 
-## The demon nearest the gun line inside cannon.lead_cone_deg and lead_range_m, and its lead:
-## {"demon", "aim" (lay the gun line here), "meet" (where round and demon meet: the HUD's marker), "t"}; {} if none.
+## The hostile air target (a demon, any jet_target) nearest the gun line inside cannon.lead_cone_deg and
+## lead_range_m, and its lead: {"demon" (= "target"), "target", "pos", "aim" (lay the gun line here), "meet" (where
+## round and target meet: the HUD's marker), "t"}; {} if none.
 func lead_target(xf: Transform3D, vel: Vector3) -> Dictionary:
-	if flight == null or not is_instance_valid(flight):
-		return {}
+	var all_l: Array = leads(xf, vel)
+	var best: Dictionary = {}
+	var best_ang: float = INF
+	for l: Dictionary in all_l:
+		if float(l["ang"]) < best_ang:
+			best_ang = float(l["ang"])
+			best = l
+	return best
+
+
+## Every hostile air target inside cannon.lead_cone_deg and lead_range_m of the gun line, each with its lead (the
+## keys of lead_target, plus "ang": radians off the gun line). UPDATE 27: the HUD's lead marker on every one.
+func leads(xf: Transform3D, vel: Vector3) -> Array:
+	var out: Array = []
+	if flight == null or not is_instance_valid(flight) or not is_inside_tree():
+		return out
 	var gun: Vector3 = xf * gun_centre(cc)
 	var fwd: Vector3 = -xf.basis.z
 	var cone: float = deg_to_rad(float(cc.get("lead_cone_deg", 35.0)))
 	var reach: float = float(cc.get("lead_range_m", 800.0))
-	var best: Dictionary = {}
-	var best_ang: float = INF
-	for d: Variant in flight.demons:
-		if not is_instance_valid(d) or not (d as Nachtmahr).is_alive():
+	for n: Variant in JetTargets.all_with(get_tree(), flight.demons):
+		var d: Dictionary = JetTargets.info(n)
+		if not bool(d["hostile"]) or not bool(d["air"]):
 			continue
-		var dm: Nachtmahr = d
-		var to: Vector3 = dm.global_position - gun
+		var tp: Vector3 = d["pos"]
+		var to: Vector3 = tp - gun
 		if to.length() > reach or to.length() < 5.0:
 			continue
 		var ang: float = fwd.angle_to(to)
-		if ang > cone or ang >= best_ang:
+		if ang > cone:
 			continue
-		var lp: Array = lead_point(gun, vel, dm.global_position, dm.vel, cc, gravity)
-		best_ang = ang
-		best = {"demon": dm, "aim": lp[0], "t": lp[1], "meet": lp[2]}
-	return best
+		var lp: Array = lead_point(gun, vel, tp, d["vel"], cc, gravity)
+		out.append({"demon": n, "target": n, "pos": tp, "aim": lp[0], "t": lp[1], "meet": lp[2], "ang": ang})
+	return out
 
 
 # ================================================================== drawing
