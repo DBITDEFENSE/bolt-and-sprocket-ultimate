@@ -350,5 +350,23 @@
       "warn_small": "GET UNDER A ROOF: THE KAUE, THE BARRACKS, THE MINE",
       "outside_text": "GET UNDER A ROOF"
     }
-  }
+  },
+  "_takedown_spots_doc": "UPDATE 27 (T-361): world spots for takedowns, {kind: table | hazard, at: [x, y, z], r}: a body within takedowns.json pick.world_reach_m + r of one opens that kind's world move. Listed by tools_src/probe_takedown_spots.gd from the scene's node names (`from`); data only, no scene, navmesh or collision change. Windows (barricades), the hazard traps, walls and the shove ledges are found at run time.",
+  "takedown_spots": [
+    {"kind": "hazard", "at": [10.0, 0.5, 25.2], "r": 1.0, "from": "NavBlock_KaueBrazier"},
+    {"kind": "table", "at": [-14.2, 4.2, 10.5], "r": 0.9, "from": "RadioDesk"},
+    {"kind": "table", "at": [41.7, -11.5, 61.2], "r": 0.9, "from": "Workbench"},
+    {"kind": "table", "at": [82.1, -11.6, 61.2], "r": 0.9, "from": "ForemanDesk"},
+    {"kind": "table", "at": [71.3, -11.6, 93.8], "r": 0.9, "from": "IntakeTable"},
+    {"kind": "hazard", "at": [10.1, 0.6, 31.1], "r": 1.0, "from": "YardPropStove"},
+    {"kind": "table", "at": [-4.0, 0.4, 8.8], "r": 0.9, "from": "Prop_C_DeskN"},
+    {"kind": "table", "at": [-0.8, 0.4, 12.6], "r": 0.9, "from": "Prop_C_DeskE1"},
+    {"kind": "table", "at": [-0.8, 0.4, 18.0], "r": 0.9, "from": "Prop_C_DeskE2"},
+    {"kind": "table", "at": [-6.0, 4.2, 26.2], "r": 0.9, "from": "Prop_C_OfficeDesk"},
+    {"kind": "table", "at": [-0.8, 4.3, 23.0], "r": 0.9, "from": "Prop_C_PlanTable"},
+    {"kind": "hazard", "at": [-15.2, 0.5, 45.2], "r": 1.0, "from": "Prop_D_Stove"},
+    {"kind": "table", "at": [79.6, -11.5, 85.5], "r": 0.9, "from": "Prop_H_OpTable"},
+    {"kind": "hazard", "at": [0.6, 0.5, 20.4], "r": 1.0, "from": "Prop_A_WestBrazier"},
+    {"kind": "hazard", "at": [38.9, 0.5, 12.9], "r": 1.0, "from": "Prop_A_EastBrazier"}
+  ]
 }
