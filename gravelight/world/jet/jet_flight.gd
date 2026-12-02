@@ -899,7 +899,7 @@ func spawn_demon(at: Vector3) -> Nachtmahr:
 	d.setup(self, _dc, RoundManager.current_round)
 	_demon_seq += 1
 	d.name = "Demon_%d_%d" % [pilot.player_id if pilot != null and is_instance_valid(pilot) else 0, _demon_seq]   # (the same name on every peer's mirror)
-	get_parent().add_child(d)
+	(hub.get_parent() if hub != null and is_instance_valid(hub) else get_parent()).add_child(d)   # (the map: the same path on every peer, DemonMirror)
 	d.global_position = at
 	var to: Vector3 = (s.pos - at)
 	if to.length() > 0.1 and absf(to.normalized().y) < 0.98:
