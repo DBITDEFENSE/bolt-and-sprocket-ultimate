@@ -250,7 +250,7 @@ func test_one_attacker_at_a_time_on_easy_and_every_run_from_ahead() -> void:
 			if d.state == Nachtmahr.St.RUN and was.get(d, -1) != Nachtmahr.St.RUN:
 				runs[0] += 1
 				var rel: Vector3 = d.global_position - (s.get("pos") as Vector3)
-				if (s.get("v") as Vector3).normalized().dot(rel.normalized()) < cos(deg_to_rad(float(_dc()["run_cone_deg"]))) - 0.02:
+				if (s.get("v") as Vector3).normalized().dot(rel.normalized()) < cos(deg_to_rad(float(_dc()["run_cone_deg"]["easy"]))) - 0.02:
 					bad[0] += 1
 			was[d] = d.state
 		most[0] = maxi(most[0], busy))

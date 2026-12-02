@@ -1011,15 +1011,15 @@ func target_vel() -> Vector3:
 
 
 ## T-368b: the flat heading the demons lay their slots on, `out` m ahead: the jet's own, turned toward the map's centre
-## as far as it takes to keep that point inside the bounds' warning ring (the assist turns the jet home before the
+## as far as it takes to keep that point `margin` m inside the bounds' warning ring (the assist turns the jet home before the
 ## ring: the demons wait where the nose will come round to, not out past the edge).
-func target_slot_heading(out: float = 0.0) -> Vector3:
+func target_slot_heading(out: float = 0.0, margin: float = 0.0) -> Vector3:
 	var h: Vector3 = Vector3(s.fwd().x, 0.0, s.fwd().z)
 	h = h.normalized() if h.length() > 0.001 else Vector3.FORWARD
 	var c: Array = _bounds.get("center", [12.0, 20.0])
 	var cen: Vector3 = Vector3(float(c[0]), 0.0, float(c[1]))
 	var me: Vector3 = Vector3(s.pos.x, 0.0, s.pos.z)
-	var warn: float = float(_bounds.get("warn_m", 800.0))
+	var warn: float = maxf(0.0, float(_bounds.get("warn_m", 800.0)) - margin)
 	if out <= 0.0 or (me + h * out).distance_to(cen) <= warn or me.distance_to(cen) < 1.0:
 		return h
 	var home: Vector3 = (cen - me).normalized()
