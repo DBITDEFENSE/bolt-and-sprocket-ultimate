@@ -47,7 +47,11 @@ func _ready() -> void:
 
 func _ship() -> Node3D:
 	var s: Variant = encounter.get(&"ship") if encounter != null and is_instance_valid(encounter) else null
-	return s as Node3D if s is Node3D and is_instance_valid(s) else null
+	# (validity first: the ship freed after it landed is still in the encounter's field until it clears it, and `is`
+	# on a freed instance is an error every frame)
+	if s == null or not is_instance_valid(s):
+		return null
+	return s as Node3D
 
 
 func interior() -> Vector3:

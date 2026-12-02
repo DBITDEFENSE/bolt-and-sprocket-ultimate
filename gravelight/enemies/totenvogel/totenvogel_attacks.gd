@@ -394,9 +394,10 @@ func _host_escort() -> void:
 		return
 	if jets().is_empty():
 		return
-	cool["escort"] = float(a.get("every_s", 45.0))
+	# (count and every_s by the pilots' level, as the flak's numbers: one Nachtmahr a minute on Easy)
+	cool["escort"] = float(JetAssist.pick(null, a.get("every_s", 45.0), 45.0))
 	counts["escort"] = int(counts["escort"]) + 1
-	var n: int = R.roll_count(a.get("count", [2, 3]), rng.randf(), 2)
+	var n: int = R.roll_count(JetAssist.pick(null, a.get("count", [2, 3]), [2, 3]), rng.randf(), 2)
 	net_escort_tell()
 	_mirror(&"net_escort_tell", [])
 	later(float(a.get("tell_s", 2.0)), func() -> void:

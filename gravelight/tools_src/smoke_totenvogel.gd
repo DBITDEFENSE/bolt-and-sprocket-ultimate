@@ -48,6 +48,7 @@ var _passes: int = 0
 var _approach_trips: int = 0
 var _strip: Dictionary = {}
 var _missile_at: Dictionary = {}   # part -> fight time the last Irrlicht went at it
+var _break_t: float = 0.0          # a hard break turn's seconds left (a Nachtmahr on the tail)
 var _shots_at: Dictionary = {}     # part -> Irrlicht fired at it
 var _break_up: bool = true
 var _bombs_dropped: int = 0
@@ -424,7 +425,7 @@ func _fight() -> void:
 			var s: TotenvogelShip = _ship()
 			if s != null and is_instance_valid(_f):
 				var md: Object = JetMods.find(_f, &"TotenvogelJetMod")
-				print("[tv]   t=%5.0f hp %.0f hazard hits %d fuel %.0f | phase %d dead %s | jet %s agl %.0f v %.0f ammo %d irr %d hagel %d bombs %d | state %s tgt %s (%.0f m) passes %d" % [_fight_t, _f.health, int(md.get(&"hits_taken")) if md != null else -1, _f.s.fuel, s.phase, str(s.dead), str(_f.s.pos.round()), _f.agl, _f.s.speed, _f.ammo, w.missiles if w != null else -1, w.rockets if w != null else -1, _f.bombs, _state, _tgt.name if is_instance_valid(_tgt) else "-", _f.s.pos.distance_to(_tgt.global_position) if is_instance_valid(_tgt) else 0.0, _passes])
+				print("[tv]   t=%5.0f hp %.0f hazard hits %d fuel %.0f | phase %d dead %s | jet %s agl %.0f v %.0f ammo %d irr %d hagel %d bombs %d | state %s tgt %s (%.0f m) passes %d demons %d kills %d" % [_fight_t, _f.health, int(md.get(&"hits_taken")) if md != null else -1, _f.s.fuel, s.phase, str(s.dead), str(_f.s.pos.round()), _f.agl, _f.s.speed, _f.ammo, w.missiles if w != null else -1, w.rockets if w != null else -1, _f.bombs, _state, _tgt.name if is_instance_valid(_tgt) else "-", _f.s.pos.distance_to(_tgt.global_position) if is_instance_valid(_tgt) else 0.0, _passes, _f.demon_list().filter(func(d: Variant) -> bool: return is_instance_valid(d)).size(), _f.demon_kills])
 	var s2: TotenvogelShip = _ship()
 	print("[tv]   the Easy auto-approach tripped %d times outside a rearm" % _approach_trips)
 	print("[tv]   the fight: %.0f s, %d sorties, %d landings, %d crashes, %d passes, outcome '%s'; phases at %s; damage by weapon %s; log:" % [_fight_t, _sorties, _landings, _crashes, _passes, _enc.outcome, str(_phase_at), str(s2.hits_by_kind) if s2 != null else "-"])
@@ -466,10 +467,28 @@ func _rearm_only() -> void:
 	_check(_landings == 1 and _crashes == 0, "the hurt jet (%.0f %%) lands at the end of a sortie" % (_f.health if is_instance_valid(_f) else 0.0))
 
 
+## The nearest live escort Nachtmahr inside `r` m of the jet (null: none).
+func _near_demon(r: float) -> Node3D:
+	if not is_instance_valid(_f):
+		return null
+	var best: Node3D = null
+	var bd: float = r
+	for d: Variant in _f.demon_list():
+		if not is_instance_valid(d) or not (d is Node3D):
+			continue
+		if d.has_method(&"is_alive") and not d.is_alive():
+			continue
+		var dd: float = (d as Node3D).global_position.distance_to(_f.s.pos)
+		if dd < bd:
+			bd = dd
+			best = d
+	return best
+
+
 ## When the pilot goes home to rearm (a player's plain sense: out of missiles and low on rounds, low on fuel, out
 ## of bombs on the spine; and before the last gas cell, a fresh load for the gondola's fall).
 func _need_rearm(w: JetWeapons) -> bool:
-	if _f.s.fuel < 28.0:
+	if _f.s.fuel < 32.0:
 		return true
 	# (hurt: Easy's approach flies the airframe's book speed, too slow for a jet with half its wing gone (the note);
 	# a player goes home before that)
@@ -484,7 +503,7 @@ func _need_rearm(w: JetWeapons) -> bool:
 			var cells: int = s.alive_of(&"gas_cell").size()
 			if cells <= 1 and (miss < 3 or _f.ammo < 200):
 				return true
-			return _f.bombs == 0 and _f.ammo < 60
+			return _f.ammo < 80 and w != null and w.rockets == 0
 		_:
 			return miss == 0 and _f.ammo < 110
 
@@ -685,9 +704,31 @@ func _fight_step() -> Dictionary:
 		if _f.agl < 90.0:
 			esc.y = maxf(esc.y, 0.35)
 		return pilot.toward((esc + _f.s.fwd() * 0.3).normalized(), 1.0)
-	# spine phase with bombs left: bomb runs along the hull
-	if s.phase == R.SPINE and _f.bombs > 0:
-		return _bomb_step(s, pilot, w)
+	# an escort Nachtmahr: on the tail (inside 70 m behind) a hard break for 2 s, the way a player shakes one off (the
+	# jet out-turns it); in front and close, a burst on the way (the scripted stick cannot dogfight one: chasing them
+	# cost whole sorties)
+	var dm: Node3D = _near_demon(260.0)
+	if dm != null:
+		var rel: Vector3 = dm.global_position - _f.s.pos
+		var behind: bool = rel.dot(_f.s.fwd()) < 0.0 and rel.length() < 70.0
+		if behind and _break_t <= 0.0:
+			_break_t = 2.0
+			_jink_side = -_jink_side
+		if _break_t <= 0.0 and _f.s.fwd().angle_to(rel) < deg_to_rad(30.0):
+			var dv: Vector3 = dm.get(&"vel") if dm.get(&"vel") is Vector3 else Vector3.ZERO
+			var to_d: Vector3 = R.lead_point(_f.s.pos, dm.global_position, dv, 620.0) - _f.s.pos
+			if _f.agl < 90.0:
+				to_d.y = maxf(to_d.y, 0.0)
+			return pilot.toward(to_d.normalized(), 0.8, {"fire": _f.s.fwd().angle_to(to_d) < deg_to_rad(7.0), "weapon_set": 0})
+	_break_t = maxf(0.0, _break_t - _dt)
+	if _break_t > 0.0:
+		var side_v: Vector3 = _f.s.fwd().cross(Vector3.UP).normalized() * _jink_side
+		var brk: Vector3 = (JetTestPilot.flat(_f.s.fwd()) * 0.3 + side_v + Vector3.UP * (0.25 if _f.agl < 200.0 else 0.0)).normalized()
+		return pilot.toward(brk, 1.0)
+	# (the spine: the scripted stick's bomb runs along the hull never settled on the moving line (they climbed to the
+	# ceiling); it strafes the cells from above with the cannon and the Hagel instead, as the HUD's goal also allows,
+	# and lets a bomb go whenever the sight shows the impact on the deck during a pass. _bomb_step stays for a later
+	# pilot.)
 	match _state:
 		"setup":
 			var su: Vector3 = _setup_point(_tgt)
@@ -728,12 +769,18 @@ func _fight_step() -> Dictionary:
 					var nxt: TotenvogelPart = _pick_ahead()
 					if nxt != null:
 						_tgt = nxt
-			elif w != null and w.missiles == 0 and w.rockets > 0 and dist < 450.0 and dist > 180.0 and ang < cone and _fight_t - float(_missile_at.get(_tgt, -100.0)) > 1.2:
+			elif w != null and (w.missiles == 0 or not bool(R.part_cfg(_tgt.kind).get("lock", true))) and w.rockets > 0 and dist < 450.0 and dist > 180.0 and ang < cone and _fight_t - float(_missile_at.get(_tgt, -100.0)) > 1.2:
 				extra["weapon_set"] = 1
 				extra["missile"] = true
 				_missile_at[_tgt] = _fight_t
 			elif w != null:
 				extra["weapon_set"] = 0 if w.missiles > 0 else 1
+			if s.phase == R.SPINE and _f.bombs > 0 and w != null and w.sight != null and _bomb_cd <= 0.0:
+				w.bomb_point()
+				if w.sight.hot:
+					extra["bomb"] = true
+					_bomb_cd = 0.6
+					_bombs_dropped += 1
 			if _f.agl < 70.0:
 				to_t.y = maxf(to_t.y, 0.0)
 			var aim: Vector3 = to_t.normalized()
@@ -817,10 +864,12 @@ func _rearm() -> void:
 	# (always the south side (+z), the side smoke_jet_flight's Easy circuit flies and lands from; the north side's
 	# base leg crossed rising ground at 55 m)
 	var side: float = 1.0 if right.z > 0.0 else -1.0
-	# (the downwind line 440 m out: the base turn at 55 m/s is a half circle about that wide, so it comes round onto the
+	# (the downwind line 400 m out: the base turn at 55 m/s is a half circle about that wide, so it comes round onto the
 	# runway's line 650 m before the near end instead of through it)
-	var wide: float = 440.0
-	var out: Vector3 = near - land * 650.0 + right * side * wide
+	# (and inside the flight bounds' 800 m warn ring round (12, 20): past it the bounds turn the jet back on its own and
+	# the circuit is lost; 400 m out and 550 m beyond the near end, the base turn stays about 50 m inside it)
+	var wide: float = 400.0
+	var out: Vector3 = near - land * 550.0 + right * side * wide
 	print("[tv]   rearm at t=%.0f: to the strip (ammo %d, hp %.0f, fuel %.0f, %.0f m up)" % [_fight_t, _f.ammo, _f.health, _f.s.fuel, _f.agl])
 	# abeam the strip's centre on the south side first, 300 m out at 120 m (from wherever the fight left it)
 	var abeam: Vector3 = c + right * side * (wide + 120.0)

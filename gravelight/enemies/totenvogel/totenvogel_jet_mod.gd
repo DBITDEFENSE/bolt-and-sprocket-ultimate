@@ -14,6 +14,8 @@ var damage_taken: float = 0.0          # tests and smokes
 var hits_taken: int = 0
 var dust_t: float = 0.0                # the vent's curtain: seconds of spool-down left
 var dust_hits: int = 0                 # times the jet flew into a curtain (tests)
+var fuel_mult: float = 1.0             # the fight's drop tanks: the burn x this (encounter.fuel_burn_mult)
+var _fuel_was: float = -1.0
 var _spool_throttle: float = 0.25
 var _dim: float = 1.0
 var _veil: ColorRect = null
@@ -25,6 +27,8 @@ func _init() -> void:
 
 func jet_start(f: Node) -> void:
 	flight = f as JetFlight
+	fuel_mult = clampf(float(TotenvogelRules.sec("encounter").get("fuel_burn_mult", 1.0)), 0.0, 1.0)
+	_fuel_was = -1.0
 	var up: Dictionary = TotenvogelRules.sec("rewards").get("jet_upgrade", {})
 	if bool(GameState.flags.get(StringName(str(up.get("flag", "totenvogel_upgrade"))), false)):
 		var w: Object = JetMods.find(flight, &"JetWeapons")
@@ -48,6 +52,11 @@ func jet_input(_f: Node, inp: Dictionary, _delta: float) -> void:
 
 
 func jet_step(_f: Node, _inp: Dictionary, delta: float) -> void:
+	# the drop tanks the crew hang on for the airship: of what burnt this tick, (1 - fuel_mult) comes back (a leak too)
+	if flight != null and fuel_mult < 1.0:
+		if _fuel_was >= 0.0 and flight.s.fuel < _fuel_was and _ship_up():
+			flight.s.fuel = minf(100.0, flight.s.fuel + (_fuel_was - flight.s.fuel) * (1.0 - fuel_mult))
+		_fuel_was = flight.s.fuel
 	if dust_t > 0.0:
 		dust_t = maxf(0.0, dust_t - delta)
 		# the engines choke on the dust: the lever held down while it lasts (the jet never takes damage from it)
@@ -55,6 +64,14 @@ func jet_step(_f: Node, _inp: Dictionary, delta: float) -> void:
 	if _veil != null:
 		_veil.color.a = (1.0 - _dim) if dust_t > 0.0 else move_toward(_veil.color.a, 0.0, delta * 0.8)
 		_veil.visible = _veil.color.a > 0.005
+
+
+## Is the airship up (this flight's mod is on every flight; the drop tanks only for the fight)?
+func _ship_up() -> bool:
+	if flight == null or not flight.is_inside_tree():
+		return false
+	var e: TotenvogelEncounter = TotenvogelEncounter.find(flight.get_tree())
+	return e != null and e.ship != null and is_instance_valid(e.ship)
 
 
 ## The vent's curtain (TotenvogelAttacks, every frame the jet is in it): the view dims, the engines spool down.

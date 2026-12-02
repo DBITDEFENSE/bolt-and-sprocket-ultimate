@@ -320,3 +320,10 @@ func test_the_dev_launcher_entry_is_there_and_safe_without_a_map() -> void:
 	var names: Array = (load("res://gravelight/enemies/totenvogel/totenvogel_encounter.gd") as Script).get_script_method_list().map(func(m: Dictionary) -> String: return str(m["name"]))
 	assert_has(names, "dev_start")
 	assert_null(TotenvogelEncounter.dev_start(get_tree()))
+
+
+func test_the_fight_s_drop_tanks_are_in_the_table_and_off_without_the_ship() -> void:
+	var m: Variant = (load("res://gravelight/enemies/totenvogel/totenvogel_jet_mod.gd") as GDScript).new()
+	assert_almost_eq(float(R.sec("encounter").get("fuel_burn_mult", 1.0)), 0.55, 0.001)
+	assert_false(m._ship_up(), "no flight, no ship: the burn is the jet's own")
+	m.free()
