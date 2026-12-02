@@ -269,7 +269,8 @@ func _step(dt: float, back: float = 0.0) -> void:
 				var held: bool = _in_slot_t >= float(_lv("form_hold_s", 2.0))
 				var waited: bool = _t >= float(cfg.get("form_max_s", 8.0))
 				var in_cone: bool = rad_to_deg(tf.angle_to(rel)) < float(_lv("run_cone_deg", 40.0))   # (the run comes from ahead)
-				if (held or waited) and in_cone and _my_turn():
+				var free: bool = bool(flight.call(&"target_free")) if flight.has_method(&"target_free") else true
+				if (held or waited) and in_cone and free and _my_turn():
 					_start_tell()
 			elif _t >= float(cfg.get("tell_s", 0.0)):
 				_start_run(tp, tv, h, r)

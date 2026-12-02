@@ -1031,6 +1031,14 @@ func target_slot_heading(out: float = 0.0, margin: float = 0.0) -> Vector3:
 	return home
 
 
+## T-368b: is the pilot flying the jet (not the bounds' turn home, Easy's or UPDATE 23's)? A demon starts its run only
+## then: a pass the pilot can meet with the nose.
+func target_free() -> bool:
+	if easy != null and easy.home:
+		return false
+	return JetRules.bounds_state(s.pos, _bounds) < 2
+
+
 ## T-368b: the load factor the pilot is pulling (a hard break turn shakes a demon off the tail).
 func target_g() -> float:
 	return s.g_load

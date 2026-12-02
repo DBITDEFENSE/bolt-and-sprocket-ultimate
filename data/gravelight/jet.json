@@ -241,7 +241,7 @@
     "cap": 6,
     "alive_cap": {"easy": 3, "assisted": 5, "direct": 8},
     "wave_max": {"easy": 2, "assisted": 4, "direct": 6},
-    "health": {"easy": 120.0, "assisted": 180.0, "direct": 180.0},
+    "health": {"easy": 60.0, "assisted": 180.0, "direct": 180.0},
     "health_per_round": 12.0,
     "speed": 78.0,
     "boost_speed": 128.0,
