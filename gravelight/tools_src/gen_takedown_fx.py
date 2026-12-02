@@ -317,7 +317,9 @@ T = {
                 "down (a body rising or sinking reads badly: the rest goes to the hand), face_k the share of the move the body turns in, "
                 "reach_depth_min / max the depth band (rig metres) an anchored key may be pulled to (reach_depth_max_gun for a gun: a long gun's "
                 "muzzle sits further out, and pulling it in to the knife's band brings the whole gun into the face), post_kill_drop_m how far "
-                "below the kill point the hand may follow the falling body (further and it leaves the screen)",
+                "below the kill point the hand may follow the falling body (further and it leaves the screen), gun_aim_share how far a gun "
+                "turns to point its barrel at the contact (1: fully, by the anchor), at most gun_aim_max_deg (a barrel turned straight "
+                "down at a body on the floor swings the stock up into the face)",
         "drive_max_m": 0.22,
         "drive_up_share": 0.4,
         "face_k": 0.3,
@@ -325,6 +327,8 @@ T = {
         "reach_depth_max": 0.66,
         "reach_depth_max_gun": 1.2,
         "post_kill_drop_m": 0.3,
+        "gun_aim_share": 1.0,
+        "gun_aim_max_deg": 30.0,
         "tolerance_px_at_720": 18.0,
         "impact_hold": [0.05, 0.03],
     },

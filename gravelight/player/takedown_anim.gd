@@ -303,6 +303,22 @@ static func pose_at(holder: Node, lk: Look, k: float) -> void:
 		have_hit = true   # the body went to its corpse (or the pool) at the kill: the hand stays where the blow landed
 	if have_hit:
 		var hit: Vector3 = lk.contact_world
+		if a > EPS and gun and vm != null and str(lk.row.get("tip_part", "")) != "stock":
+			# a gun points at the body: turned about its pivot so the barrel runs along the line to the contact (by
+			# align.gun_aim_share of the anchor), then carried onto the ray as before; a low body gets the barrel down
+			var piv: Vector3 = xf * vm.position   # the gun's pivot as the keys put it
+			var q0: Vector3 = holder.call(&"vm_target", hit) as Vector3
+			var barrel: Vector3 = tip_rig - piv
+			var want_dir: Vector3 = q0 - piv
+			if barrel.length_squared() > EPS and want_dir.length_squared() > EPS:
+				var turn: Quaternion = Quaternion(barrel.normalized(), want_dir.normalized())
+				var ang: float = turn.get_angle()
+				var cap: float = deg_to_rad(float(A.get("gun_aim_max_deg", 30.0)))
+				var share: float = clampf(a * float(A.get("gun_aim_share", 1.0)), 0.0, 1.0) * (minf(1.0, cap / ang) if ang > EPS else 1.0)
+				turn = Quaternion.IDENTITY.slerp(turn, share)
+				var TB: Basis = Basis(turn)
+				xf = Transform3D(TB * xf.basis, piv + TB * (xf.origin - piv))
+				tip_rig = piv + TB * (tip_rig - piv)
 		if a > EPS:
 			var dmax: float = float(A.get("reach_depth_max_gun", 1.2)) if gun else float(A.get("reach_depth_max", 0.62))
 			var depth: float = clampf(-tip_rig.z, float(A.get("reach_depth_min", 0.3)), dmax)

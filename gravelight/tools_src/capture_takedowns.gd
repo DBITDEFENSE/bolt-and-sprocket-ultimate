@@ -6,7 +6,7 @@ extends Node
 ## points of the move (0, 0.15, 0.3, 0.45, the impact, 0.65, 0.8, 1.0) and each is shot from the first-person camera
 ## and from a second camera beside the pair (the player's own outside body shown to that camera only). Then one clip
 ## of a five-link chain through the real key (frames + ffmpeg).
-## godot --audio-driver Dummy --position -4000,-4000 --resolution 1280x720 --path . res://gravelight/tools_src/capture_takedowns.tscn -- --offscreen [--only=<move,...>] [--fov=<deg>] [--no-chain] [--chain-only]
+## godot --audio-driver Dummy --position -4000,-4000 --resolution 1280x720 --path . res://gravelight/tools_src/capture_takedowns.tscn -- --offscreen [--only=<move,...>] [--low=<move,...>] [--low-only] [--fov=<deg>] [--no-chain] [--chain-only] [--debug]
 ## Sheets go to morning/screenshots/u27/after/takedowns/ (git-ignored): <move>_fp.png, <move>_tp.png, chain.mp4.
 
 const OUT: String = "res://morning/screenshots/u27/after/takedowns/"
@@ -14,6 +14,8 @@ const GYM: String = "res://gravelight/maps/test_gym/test_gym.tscn"
 const TILE: Vector2i = Vector2i(640, 360)
 const KS: Array = [0.0, 0.15, 0.3, 0.45, 0.55, 0.65, 0.8, 1.0]
 const AIM_H: float = 1.2
+const AIM_H_LOW: float = 0.35   # a crawler's chest
+const RAISE_NEAR_M: float = 2.0   # the raised body is the new zombie at the spot (not one risen elsewhere)
 const STAND: Vector3 = Vector3(21.0, 0.05, 31.5)
 ## The outside body's own render layer (the first-person camera leaves it out, the second camera sees only it and the
 ## world).
@@ -35,6 +37,7 @@ var _tp_cam: Camera3D
 var _fp_tiles: Array[Image] = []
 var _tp_tiles: Array[Image] = []
 var _only: PackedStringArray = []
+var _low: PackedStringArray = []   # moves captured again on a crawler (--low=)
 var _fov: float = -1.0
 var _report: PackedStringArray = []
 
@@ -50,6 +53,8 @@ func _ready() -> void:
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			_only = a.substr(7).split(",")
+		elif a.begins_with("--low="):
+			_low = a.substr(6).split(",")
 		elif a.begins_with("--fov="):
 			_fov = float(a.substr(6))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
@@ -75,6 +80,8 @@ func _run() -> void:
 	RoundManager.stop()
 	GameState.phase = GameState.Phase.PLAYING
 	_p.set_process_unhandled_input(false)
+	for g: Node in get_tree().get_nodes_in_group(GymDummies.GROUP):
+		g.set_physics_process(false)   # the gym's own dummies stay down once cleared (a respawned one was taken for the move's body)
 	if _fov > 0.0:
 		GLSettings.values["fov"] = _fov
 		_p.camera.fov = _fov
@@ -96,14 +103,36 @@ func _run() -> void:
 		for id: Variant in (TakedownAnim.cfg().get("moves", {}) as Dictionary).keys():
 			if not _only.is_empty() and not _only.has(str(id)):
 				continue
-			await _move(StringName(str(id)))
+			if not args.has("--low-only"):
+				await _move(StringName(str(id)))
+			if _low.has(str(id)):
+				await _move(StringName(str(id)), true)   # the same move on a body crawling on the floor (<move>_low_*.png)
 	if not args.has("--no-chain") and _only.is_empty():
 		await _chain()
-	var f: FileAccess = FileAccess.open(OUT + "report.txt", FileAccess.WRITE)
-	if f != null:
-		f.store_string("\n".join(_report) + "\n")
+	_write_report()
 	print("[captd] DONE")
 	get_tree().quit(0)
+
+
+## report.txt keeps one line per sheet: this run's lines replace their own (by name) and the others stay, so a run of
+## a few moves leaves the rest of the report as it was.
+func _write_report() -> void:
+	var lines: Dictionary = {}
+	var order: Array = []
+	if FileAccess.file_exists(OUT + "report.txt"):
+		for l: String in FileAccess.get_file_as_string(OUT + "report.txt").split("\n", false):
+			var k: String = l.get_slice(":", 0)
+			if not lines.has(k):
+				order.append(k)
+			lines[k] = l
+	for l2: String in _report:
+		var k2: String = l2.get_slice(":", 0)
+		if not lines.has(k2):
+			order.append(k2)
+		lines[k2] = l2
+	var f: FileAccess = FileAccess.open(OUT + "report.txt", FileAccess.WRITE)
+	if f != null:
+		f.store_string("\n".join(order.map(func(k3: String) -> String: return str(lines[k3]))) + "\n")
 
 
 ## The local player's outside body, shown to the second camera only.
@@ -131,7 +160,7 @@ func _raise(at: Vector3, face: Vector3) -> Zombie:
 		var before: Array[Zombie] = d.active_zombies()
 		if d.spawn_burst([at], 1) >= 1:
 			for z: Zombie in d.active_zombies():
-				if not before.has(z):
+				if not before.has(z) and z.global_position.distance_to(at) < RAISE_NEAR_M:
 					z.hold_still = true
 					var w: int = 0
 					while (z.state == Zombie.State.EMERGE or z.state == Zombie.State.INACTIVE) and w < 400:
@@ -187,7 +216,7 @@ func _sheet(name: String) -> void:
 	_tp_tiles.clear()
 
 
-func _move(mv: StringName) -> void:
+func _move(mv: StringName, low: bool = false) -> void:
 	_clear_all()
 	await _frames(10)
 	var row: Dictionary = Takedowns.move_row(mv)
@@ -213,7 +242,7 @@ func _move(mv: StringName) -> void:
 	for retry: int in 4:
 		# a spawn can rise as a crawler or fall over (its variant is random): a standing move needs a standing body
 		await _frames(40)
-		if z == null or mv == &"knife_low" or (not z.is_crawler and z.state != Zombie.State.KNOCKDOWN and z.state != Zombie.State.GETUP):
+		if z == null or mv == &"knife_low" or low or (not z.is_crawler and z.state != Zombie.State.KNOCKDOWN and z.state != Zombie.State.GETUP):
 			break
 		z.kill_silently()
 		await _frames(10)
@@ -221,7 +250,7 @@ func _move(mv: StringName) -> void:
 	if z == null:
 		_report.append("%s: no zombie" % mv)
 		return
-	if mv == &"knife_low":
+	if mv == &"knife_low" or low:
 		z.become_crawler()
 		await _frames(20)
 	_place(stand, yaw)
@@ -252,6 +281,8 @@ func _move(mv: StringName) -> void:
 			Engine.time_scale = 0.0
 			await _snap()
 			var lk: TakedownAnim.Look = TakedownAnim.look_of(_p)
+			if OS.get_cmdline_user_args().has("--debug"):
+				print("[captd] pos k=%.2f player=%s body=%s pitch=%.2f" % [st.k, _p.global_position, z.global_position if is_instance_valid(z) else Vector3.ZERO, float(_p.get("_pitch"))])
 			if lk != null and OS.get_cmdline_user_args().has("--debug"):
 				var kn: Node3D = _p.weapons.get(&"_knife") as Node3D
 				print("[captd] dbg k=%.2f tip_s=%s contact_s=%s knife_tip_s=%s knife_org_s=%s td=%s vp=%s scale=%s" % [st.k, lk.tip_screen, lk.contact_screen,
@@ -263,8 +294,9 @@ func _move(mv: StringName) -> void:
 			ki += 1
 			continue
 		await get_tree().physics_frame
-	_sheet(String(mv))
-	var line: String = "%s: frames %d, impact align %s px, body %s" % [mv, ki, ", ".join(Array(errs).map(func(e: float) -> String: return "%.1f" % e)),
+	var tag: String = String(mv) + ("_low" if low else "")
+	_sheet(tag)
+	var line: String = "%s: frames %d, impact align %s px, body %s" % [tag, ki, ", ".join(Array(errs).map(func(e: float) -> String: return "%.1f" % e)),
 		Zombie.State.keys()[z.state] if is_instance_valid(z) else "-"]
 	var rb: Node3D = TakedownAnim.local_body(_p, false)
 	line += ", body vis %s/%s meshes %d" % [rb.visible if rb else false, rb.is_visible_in_tree() if rb else false,
@@ -277,7 +309,7 @@ func _move(mv: StringName) -> void:
 ## The view on the body's chest, as a player aiming at it would hold it.
 func _aim(z: Zombie) -> void:
 	var eye: Vector3 = _p.camera.global_position
-	var chest: Vector3 = z.global_position + Vector3.UP * AIM_H
+	var chest: Vector3 = z.global_position + Vector3.UP * (AIM_H_LOW if z.is_crawler else AIM_H)
 	var flat: float = Vector2(chest.x - eye.x, chest.z - eye.z).length()
 	_p.set_look_pitch(atan2(chest.y - eye.y, maxf(0.01, flat)))
 
