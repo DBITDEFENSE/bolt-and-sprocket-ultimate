@@ -478,9 +478,9 @@ func _beat_demon() -> void:
 	_place(DEMON_START, NORTH, 85.0)
 	_view(false)   # (the chase view: the jet and the demon in one frame; the cockpit shot hid it behind the sight)
 	await _ticks(3)
-	var d: Nachtmahr = _f.spawn_demon(_f.s.pos + NORTH * 300.0 + Vector3(70, 20, 0))
+	var d: Nachtmahr = _f.spawn_demon(_f.s.pos + NORTH * 220.0 + Vector3(70, 20, 0))
 	var c: Dictionary = d.cfg.duplicate(true)
-	c["form_m"] = 300.0
+	c["form_m"] = 220.0
 	c["form_hold_s"] = 1.5
 	c["form_center_keep"] = 1.0      # (off the nose line: dead ahead it hides behind the gunsight's head)
 	c["form_center_after_s"] = 999.0
@@ -489,6 +489,7 @@ func _beat_demon() -> void:
 	d.slot_out = 80.0
 	d.slot_up = 25.0
 	d.vel = _f.s.velocity()
+	_pilot.lead_deg = 25.0   # (a gentler turn: the demon stays in the frame)
 	await _secs(1.5)
 	_mark("demon", true)
 	var t: float = 0.0
@@ -499,7 +500,7 @@ func _beat_demon() -> void:
 				d._run_off = Vector3(22.0, 9.0, 0.0)
 			var to: Vector3 = d.global_position - _f.s.pos
 			var ang: float = _f.s.fwd().angle_to(to)
-			_f.input_override = _pilot.toward(to, 0.7, {"fire": to.length() < 520.0 and ang < deg_to_rad(5.0)})
+			_f.input_override = _pilot.toward(to, 0.7, {"fire": to.length() < 260.0 and ang < deg_to_rad(5.0)})
 		else:
 			if killed < 0.0:
 				killed = t
