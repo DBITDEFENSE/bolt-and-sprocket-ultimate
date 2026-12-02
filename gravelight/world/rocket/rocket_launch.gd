@@ -352,7 +352,7 @@ func net_ready() -> void:
 	if target != null:
 		target.reset()
 	arm_pivot.rotation.z = 0.0
-	if rocket == null or not is_instance_valid(rocket) or rocket.get_parent() != self:
+	if rocket == null or not is_instance_valid(rocket) or rocket.get_parent() != self or not rocket.visible:   # (a hidden one flew away or was shot down: a new one stands up)
 		if rocket != null and is_instance_valid(rocket):
 			rocket.queue_free()
 		_build_rocket_on_table()

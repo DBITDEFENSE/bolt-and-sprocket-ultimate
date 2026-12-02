@@ -4,7 +4,7 @@ extends Node
 ## explosion, and the STAUB dust cloud over a zone (from outside and from inside it).
 ## Usage (off-screen, silent; one Godot at a time):
 ##   godot --audio-driver Dummy --position -4000,-4000 --resolution 1280x720 --path . res://gravelight/tools_src/v2_shots.tscn -- --out=<dir>
-## PNGs <out>/<name>.png and a line `[v2_shots] shot <name> ...` each.
+## `--only-dust` takes just the three dust shots. PNGs <out>/<name>.png and a line `[v2_shots] shot <name> ...` each.
 
 const MAP: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
 const YARD: Vector3 = Vector3(28.9, 0.0, 42.1)
@@ -113,6 +113,41 @@ func _cam(at: Vector3, target: Vector3, fov: float = 60.0) -> Camera3D:
 	return c
 
 
+## The ground's real height at x, z (the colliders, so a flat slab counts): a ray down from above.
+func _ground(x: float, z: float) -> float:
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(Vector3(x, 500.0, z), Vector3(x, -60.0, z), JetFlight.MASK_GROUND)
+	var hit: Dictionary = _map.get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return JetHub.terrain_height(get_tree(), x, z)
+	return float((hit["position"] as Vector3).y)
+
+
+## True when nothing solid lies between `a` and `b`.
+func _clear(a: Vector3, b: Vector3) -> bool:
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(a, b, JetFlight.MASK_GROUND)
+	return _map.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
+## A camera spot `radius` m round `center` and `height` m over the ground with a clear view of `target`, the one nearest
+## the direction `prefer` (a point to be near) first.
+func _vantage(center: Vector3, radius: float, height: float, target: Vector3, prefer: Vector3) -> Vector3:
+	var best: Vector3 = Vector3.INF
+	var best_score: float = INF
+	var want: float = atan2(prefer.z - center.z, prefer.x - center.x)
+	for k: int in 24:
+		var a: float = TAU * float(k) / 24.0
+		var x: float = center.x + cos(a) * radius
+		var z: float = center.z + sin(a) * radius
+		var pos: Vector3 = Vector3(x, _ground(x, z) + height, z)
+		if not _clear(pos, target):
+			continue
+		var score: float = absf(wrapf(a - want, -PI, PI))
+		if score < best_score:
+			best_score = score
+			best = pos
+	return best
+
+
 func _place(pos: Vector3, fwd: Vector3, speed: float, throttle: float) -> void:
 	_f.phase = JetFlight.Phase.AIR
 	_f.chocked = false
@@ -187,8 +222,10 @@ func _run() -> void:
 	if dc != null:
 		dc.hold_hour(16.0)
 	await get_tree().create_timer(2.5).timeout
-	await _launch_shots()
-	await _jet_shots()
+	var only_dust: bool = "--only-dust" in OS.get_cmdline_user_args()
+	if not only_dust:
+		await _launch_shots()
+		await _jet_shots()
 	await _dust_shots()
 	print("[v2_shots] done")
 	get_tree().quit()
@@ -198,26 +235,33 @@ func _run() -> void:
 
 func _launch_shots() -> void:
 	var site: Vector3 = _rl.global_position
-	var eye: Vector3 = YARD + Vector3(0, 1.7, 0)
-	eye.y += JetHub.terrain_height(get_tree(), YARD.x, YARD.z)
+	var aim: Vector3 = site + Vector3(0, 30.0, 0)
 	print("[v2_shots] the Stellung is %.0f m from the yard" % Vector2(site.x - YARD.x, site.z - YARD.z).length())
+	# the inn's side: a spot round the site's ring nearest the yard with a clear line to the rocket's path
+	var eye: Vector3 = _vantage(site, 90.0, 3.0, aim, YARD)
+	if eye == Vector3.INF:
+		eye = _vantage(site, 140.0, 8.0, aim, YARD)
+	print("[v2_shots] the camera stands at %s (%.0f m from the yard)" % [str(eye), Vector2(eye.x - YARD.x, eye.z - YARD.z).length()])
 	_p.global_position = YARD + Vector3(0, 0.1, 0)
 	_rl.begin_launch(false)
-	var c: Camera3D = _cam(eye, site + Vector3(0, 40.0, 0), 55.0)
+	var c: Camera3D = _cam(eye, aim, 62.0)
 	await _until(func() -> bool: return _rl.t >= float(QUICK["main_at"]) + 0.6, 40.0)
-	c.look_at(site + Vector3(0, 25.0, 0), Vector3.UP)
+	c.look_at(site + Vector3(0, 12.0, 0), Vector3.UP)
 	await _shoot("v2_launch_ignition_from_inn", "main stage, %.1f s" % _rl.t)
-	await _until(func() -> bool: return _rl._lift_t >= 6.0, 30.0)
+	var near_eye: Vector3 = _vantage(site, 38.0, 2.5, site + Vector3(0, 6.0, 0), YARD)
+	if near_eye != Vector3.INF:
+		var cn: Camera3D = _cam(near_eye, site + Vector3(0, 6.0, 0), 62.0)
+		await _frames(2)
+		await _shoot("v2_launch_ignition_close", "main stage, close, %.1f s" % _rl.t)
+		cn.queue_free()
+		c.make_current()
+	await _until(func() -> bool: return _rl._lift_t >= 5.0, 30.0)
 	c.look_at(_rl.rocket_center(), Vector3.UP)
 	await _shoot("v2_launch_climb_from_inn", "climb %.1f s, %.0f m up" % [_rl._lift_t, _rl.rocket_center().y - site.y])
+	await _until(func() -> bool: return _rl._lift_t >= 9.0, 30.0)
+	c.look_at(_rl.rocket_center(), Vector3.UP)
+	await _shoot("v2_launch_climb_late_from_inn", "climb %.1f s, %.0f m up" % [_rl._lift_t, _rl.rocket_center().y - site.y])
 	c.queue_free()
-	# close by: 150 m off, low
-	var near: Vector3 = site + Vector3(-150.0, 2.0, -40.0)
-	near.y = JetHub.terrain_height(get_tree(), near.x, near.z) + 2.0
-	var c2: Camera3D = _cam(near, _rl.rocket_center(), 50.0)
-	c2.look_at(_rl.rocket_center(), Vector3.UP)
-	await _shoot("v2_launch_close", "close, %.0f m up" % (_rl.rocket_center().y - site.y))
-	c2.queue_free()
 	_p.camera.make_current()
 	await _until(func() -> bool: return _rl.phase == RocketLaunch.Phase.GONE, 60.0)
 	await _until(func() -> bool: return _rl.phase == RocketLaunch.Phase.READY, 30.0)
@@ -235,26 +279,34 @@ func _jet_shots() -> void:
 	_rl.armed = true
 	_rl.begin_launch(false)
 	await _until(func() -> bool: return _rl._lift_t >= 0.4, 40.0)
-	var from: Vector3 = site + Vector3(480.0, 90.0, 0.0)
-	_place(from, site + Vector3(0, 60, 0) - from, 60.0, 0.5)
+	var from: Vector3 = site + Vector3(560.0, 135.0, 0.0)
+	_place(from, Vector3(-1, -0.1, 0), 70.0, 0.5)
 	await _frames(2)
 	var t: float = 0.0
 	var shot_mark: bool = false
 	var shot_cockpit: bool = false
 	var fired_t: float = -1.0
+	var forced: bool = false
 	var down: bool = false
+	var firing: bool = false
 	while t < 16.0 and _alive() and not down:
-		var aim_at: Vector3 = _rl.rocket_center() + _rl.rocket_velocity() * 0.25
+		var aim_at: Vector3 = _rl.rocket_center() + _rl.rocket_velocity() * clampf((_rl.rocket_center() - _f.s.pos).length() / 620.0, 0.05, 1.0)
+		aim_at += Vector3.UP * (0.5 * 9.8 * pow((aim_at - _f.s.pos).length() / 690.0, 2.0))   # (the rounds fall on their way)
 		var to_t: Vector3 = aim_at - (_f.s.pos + _f.s.basis * Vector3(0, 1.4, 0))
 		var rd: float = to_t.length()
-		var cone: float = maxf(deg_to_rad(2.5), atan(4.0 / maxf(1.0, rd)))
-		var in_sight: bool = _f.s.fwd().angle_to(to_t) < cone and rd < 520.0 and shot_mark and shot_cockpit
+		var cone: float = maxf(deg_to_rad(1.6), atan(4.0 / maxf(1.0, rd)))
+		var in_sight: bool = _f.s.fwd().angle_to(to_t) < cone * (2.0 if firing else 1.0) and rd < 480.0 and shot_mark and shot_cockpit
+		firing = in_sight
 		if in_sight and fired_t < 0.0:
 			fired_t = t
-		_f.input_override = _pilot.toward(to_t, 0.5 if rd < 300.0 else 0.8, {"fire": in_sight})
+		var wp: JetWeapons = JetMods.find(_f, &"JetWeapons") as JetWeapons
+		var extra: Dictionary = {"fire": in_sight, "airbrake_set": _f.s.speed > 52.0}
+		if wp != null and wp.lock.locked and shot_cockpit:
+			extra["missile"] = true
+		_f.input_override = _pilot.toward(to_t, 0.25 if rd < 600.0 else 0.8, extra)
 		await _frames(1)
 		t += _dt
-		if not shot_mark and t > 1.2 and rd < 520.0:
+		if not shot_mark and t > 1.2 and rd < 430.0:
 			shot_mark = true
 			await _shoot("v2_air_target_mark_chase", "%.0f m off, rocket %.0f m up" % [rd, _rl.rocket_center().y - site.y])
 			if _f.cam != null and not _f.cam.cockpit:
@@ -262,6 +314,11 @@ func _jet_shots() -> void:
 			await _frames(6)
 			await _shoot("v2_air_target_mark_cockpit", "cockpit, %.0f m off" % rd)
 			shot_cockpit = true
+		if not down and _rl.intercepts == 0 and fired_t >= 0.0 and t > fired_t + 5.0 and not forced:
+			# the scripted pilot did not finish it in time for the picture: the host's hit finishes it (the same path)
+			print("[v2_shots] the pilot's cannon left it at %.0f / %.0f; the host finishes it for the picture (mode %s, destroyed %s, puppet %s, lift %.1f, shot_down %s, visible %s)" % [_rl.target.hp, _rl.target.max_hp, str(_rl.target.mode()), str(_rl.target.destroyed), str(_rl.puppet), _rl._lift_t, str(_rl.shot_down), str(_rl.rocket.visible)])
+			forced = true
+			_rl.target.take_hit(99999.0, 1, &"cannon")
 		if _rl.intercepts > 0 and not down:
 			down = true
 	if down:
@@ -296,24 +353,70 @@ func _dust_shots() -> void:
 	_rl.strike.begin(zone)
 	_rl.strike.age = float(V2Schedule.sec("strike").get("fade_in_s", 6.0))
 	var ctr: Vector3 = Vector3(rect.get_center().x, floor_y, rect.get_center().y)
-	# from the edge, at head height, looking across the zone
-	var edge: Vector3 = Vector3(rect.position.x - 12.0, floor_y + 2.0, rect.get_center().y)
-	_p.global_position = edge + Vector3(0, -1.9, 0)
-	var c: Camera3D = _cam(edge, ctr + Vector3(0, 3.0, 0), 65.0)
+	var spot: Vector3 = _open_spot(rect, floor_y)
+	print("[v2_shots] open ground in the zone at %s" % str(spot))
+	# from outside: a spot just off the zone's edge with a clear line to the middle of the cloud
+	var out_r: float = maxf(rect.size.x, rect.size.y) * 0.5 + 14.0
+	# (the volumetric fog only draws within about 64 m of the camera, and the trees are not solid: stand close and above them)
+	var eye: Vector3 = _vantage(ctr, out_r - 4.0, 17.0, ctr + Vector3(0, 6.0, 0), YARD)
+	if eye == Vector3.INF:
+		eye = ctr + Vector3(-out_r + 4.0, 20.0, 0)
+	_p.global_position = eye + Vector3(0, -1.9, 0)
+	var c: Camera3D = _cam(eye, ctr + Vector3(0, 6.0, 0), 65.0)
 	await _secs(3.0)
-	await _shoot("v2_dust_over_the_grounds", "from the edge of %s (%.0f x %.0f m)" % [zone, rect.size.x, rect.size.y])
-	var high: Vector3 = ctr + Vector3(-rect.size.x * 0.9, 28.0, -rect.size.y * 0.9)
-	c.global_position = high
-	c.look_at(ctr, Vector3.UP)
+	await _shoot("v2_dust_over_the_grounds", "from outside %s (%.0f x %.0f m)" % [zone, rect.size.x, rect.size.y])
+	c.global_position = ctr + Vector3(-30.0, 14.0, -30.0)
+	c.look_at(ctr + Vector3(0, 2.0, 0), Vector3.UP)
 	await _secs(1.0)
 	await _shoot("v2_dust_from_above", "from above")
-	# inside: the player in it, the haze over the view
-	var inside: Vector3 = ctr + Vector3(4.0, 0.3, 4.0)
-	_p.global_position = inside
+	# inside: the player on open ground in it, the haze over the view
+	await _until(func() -> bool: return _p.carry == null and _p.is_on_floor(), 8.0)
+	_p.global_position = spot
 	_p.velocity = Vector3.ZERO
-	c.global_position = inside + Vector3(0, 1.7, 0)
-	c.look_at(inside + Vector3(10.0, 1.5, 6.0), Vector3.UP)
+	c.global_position = spot + Vector3(0, 1.7, 0)
+	var look: Vector3 = _open_dir(spot + Vector3(0, 1.5, 0))
+	c.look_at(spot + Vector3(0, 1.5, 0) + look * 10.0, Vector3.UP)
 	await _secs(3.5)
-	await _shoot("v2_dust_inside", "inside: haze %.2f, move mult %.2f" % [_rl.strike.haze_k, _p.extra_move_mult()])
+	await _shoot("v2_dust_inside", "inside: haze %.2f, move mult %.2f (alive %s, local %s, at %s, inside %s)" % [_rl.strike.haze_k, _p.extra_move_mult(), str(_p.is_alive()), str(_p.is_local), str(_p.global_position), str(_rl.strike.contains(_p.global_position))])
 	c.queue_free()
+	_p.camera.make_current()
 	_rl.strike.finish(true)
+
+
+## Open ground in the zone's footprint nearest its middle: standing height clear to the sky, on the zone's floor.
+func _open_spot(rect: Rect2, floor_y: float) -> Vector3:
+	var ctr: Vector2 = rect.get_center()
+	var best: Vector3 = Vector3(ctr.x, floor_y + 0.2, ctr.y)
+	var best_d: float = INF
+	var x: float = rect.position.x + 4.0
+	while x < rect.end.x - 4.0:
+		var z: float = rect.position.y + 4.0
+		while z < rect.end.y - 4.0:
+			var g: float = _ground(x, z)
+			var d: float = Vector2(x, z).distance_to(ctr)
+			if absf(g - floor_y) < 0.6 and d < best_d:
+				var head: Vector3 = Vector3(x, g + 1.7, z)
+				if _clear(head, head + Vector3(0, 30.0, 0)) and _open_dir(head) != Vector3.ZERO:
+					best_d = d
+					best = Vector3(x, g + 0.2, z)
+			z += 6.0
+		x += 6.0
+	return best
+
+
+## The horizontal direction from `p` with the longest clear run (up to 14 m), ZERO when every way is shut.
+func _open_dir(p: Vector3) -> Vector3:
+	var best: Vector3 = Vector3.ZERO
+	var best_run: float = 6.0
+	for k: int in 16:
+		var a: float = TAU * float(k) / 16.0
+		var dir: Vector3 = Vector3(cos(a), 0.0, sin(a))
+		var run: float = 14.0
+		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(p, p + dir * 14.0, JetFlight.MASK_GROUND)
+		var hit: Dictionary = _map.get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			run = p.distance_to(hit["position"] as Vector3)
+		if run > best_run:
+			best_run = run
+			best = dir
+	return best

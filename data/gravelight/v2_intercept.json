@@ -63,7 +63,7 @@
     "fade_out_s": 8.0,
     "max_s": 330.0,
     "haze_alpha": 0.5,
-    "fog_density": 0.07,
+    "fog_density": 1.0,
     "fog_color": [0.66, 0.52, 0.6, 1.0],
     "poll_s": 0.25,
     "mark_color": [0.7, 0.45, 0.85, 1.0]
