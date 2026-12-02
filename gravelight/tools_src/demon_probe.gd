@@ -131,6 +131,7 @@ func _one(level: String, pilot_kind: String, seed_n: int) -> void:
 	_f.waves = 0
 	_f.demon_kills = 0
 	_f._wave_t = 0.0
+	_f._wave_live = false
 	_f.health = float((GLData.table("jet").get("health", {}) as Dictionary).get("max", 100.0))
 	_f.demons_enabled = true
 	JetAssist.apply(_f, StringName(level))   # (T-363: the level the setting would have given at boarding)
@@ -175,9 +176,13 @@ func _one(level: String, pilot_kind: String, seed_n: int) -> void:
 				tracked[id] = n
 		var best: Node3D = null
 		var bd: float = INF
+		var bs: float = INF
 		for n: Node in tl:
-			var d: float = (n as Node3D).global_position.distance_to(_f.s.pos)
-			if d < bd:
+			var dv: Vector3 = (n as Node3D).global_position - _f.s.pos
+			var d: float = dv.length()
+			var score: float = d * (1.0 + 3.0 * (-_f.s.basis.z).angle_to(dv) / PI)   # (a pilot takes what is ahead before what is behind)
+			if score < bs:
+				bs = score
 				bd = d
 				best = n as Node3D
 		var extra: Dictionary = {}
