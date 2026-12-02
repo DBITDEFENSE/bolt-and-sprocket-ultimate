@@ -111,6 +111,10 @@ var _muzzle_i: int = 0
 var _bomb_cd: float = 0.0
 var _bail_t: float = 0.0
 var _wave_t: float = 0.0
+var _wave_live: bool = false              # T-368: a wave is up (the note when the last one falls)
+var _demon_seq: int = 0
+var _snap_t: float = 0.0
+var _warn_ctl: DemonWarning = null
 var _xf_prev: Transform3D = Transform3D()
 var _xf_cur: Transform3D = Transform3D()
 var _engine: AudioStreamPlayer3D = null
@@ -869,6 +873,7 @@ func _demon_waves(delta: float) -> void:
 	demons = demons.filter(func(d: Variant) -> bool: return is_instance_valid(d))
 	if not demons_enabled or _dc.is_empty():
 		return
+	_demon_net(delta)
 	if airborne_t < float(_dc.get("first_after_s", 8.0)):
 		return
 	var alive: int = 0
@@ -877,18 +882,33 @@ func _demon_waves(delta: float) -> void:
 			alive += 1
 	if alive > 0:
 		_wave_t = 0.0
+		_wave_live = true
 		return
+	if _wave_live:
+		# T-368: the wave is down: the note, then the breather (gap_s) before the next
+		_wave_live = false
+		_wave_note("WAVE CLEAR", float(_dc.get("clear_note_s", 4.0)))
 	_wave_t += delta
 	if waves > 0 and _wave_t < float(_dc.get("gap_s", 18.0)):
 		return
 	spawn_wave()
 
 
+## The most demons alive at once, and the biggest wave, on this flight's assist level (jet.json demons.alive_cap,
+## wave_max: {"easy": .., "assisted": .., "direct": ..}).
+func demon_alive_cap() -> int:
+	return int(JetAssist.pick(self, _dc.get("alive_cap", 8), 8))
+
+
+func demon_wave_size() -> int:
+	return mini(JetRules.wave_size(RoundManager.current_round, _dc), int(JetAssist.pick(self, _dc.get("wave_max", 99), 99)))
+
+
 ## A wave of Nachtmahre from out of the sky round the jet (none ahead in plain view: from the sides and behind).
 func spawn_wave() -> void:
 	_wave_t = 0.0
 	waves += 1
-	var n: int = mini(JetRules.wave_size(RoundManager.current_round, _dc), int(_dc.get("alive_cap", 8)) - demons.size())
+	var n: int = mini(demon_wave_size(), demon_alive_cap() - demons.size())
 	if n > 0 and Net.is_client() and Net.session != null and hub != null:
 		Net.session.request_call(hub, &"net_by_wave", [n])   # (the host pays for no more demons than rose)
 	var rr: float = float(_dc.get("spawn_r", 230.0))
@@ -900,14 +920,19 @@ func spawn_wave() -> void:
 		var dir: Vector3 = flat_fwd.rotated(Vector3.UP, ang)
 		var at: Vector3 = s.pos + dir * rr * 0.6 + Vector3.UP * randf_range(10.0, 40.0)
 		spawn_demon(at)
+	if n > 0:
+		_wave_live = true
 	if pilot != null and is_instance_valid(pilot) and pilot.is_local:
 		AudioDirector.play_2d("screamer", -4.0)
+		demon_warning()   # (T-368: the BEHIND YOU arrow and the wave notes)
 
 
 func spawn_demon(at: Vector3) -> Nachtmahr:
 	var d: Nachtmahr = Nachtmahr.new()
 	d.setup(self, _dc, RoundManager.current_round)
-	get_parent().add_child(d)
+	_demon_seq += 1
+	d.name = "Demon_%d_%d" % [pilot.player_id if pilot != null and is_instance_valid(pilot) else 0, _demon_seq]   # (the same name on every peer's mirror)
+	(hub.get_parent() if hub != null and is_instance_valid(hub) else get_parent()).add_child(d)   # (the map: the same path on every peer, DemonMirror)
 	d.global_position = at
 	var to: Vector3 = (s.pos - at)
 	if to.length() > 0.1 and absf(to.normalized().y) < 0.98:
@@ -921,15 +946,47 @@ func demon_list() -> Array:
 	return demons
 
 
-## A Nachtmahr went down: Scrip for the pilot (the host pays a client's).
-func on_demon_killed(_d: Node) -> void:
+## A Nachtmahr went down: Scrip for the pilot (the host pays a client's); the mirrors are told.
+func on_demon_killed(d: Node) -> void:
 	demon_kills += 1
+	if hub != null and d != null and Net.session != null and (Net.is_client() or Net.is_host()):
+		hub.send_demon_gone(String(d.name), true)
 	if pilot == null or not is_instance_valid(pilot):
 		return
 	if Net.is_client() and Net.session != null and hub != null:
 		Net.session.request_call(hub, &"net_by_demon_kill", [])
 	else:
 		Economy.award(pilot.player_id, int(_dc.get("scrip", 120)))
+
+
+## T-368 (co-op): the demons this machine simulates, to every other machine a few times a second (DemonMirror).
+func _demon_net(delta: float) -> void:
+	if hub == null or Net.session == null or not (Net.is_client() or Net.is_host()):
+		return
+	_snap_t += delta
+	if _snap_t < 1.0 / maxf(0.5, float(_dc.get("snap_hz", 6.0))):
+		return
+	_snap_t = 0.0
+	var snap: Array = DemonMirror.pack(demons)
+	if not snap.is_empty():
+		hub.send_demon_snap(snap)
+
+
+## The note on the pilot's screen ("WAVE CLEAR"), in the pilot's own Control (DemonWarning), made on first use.
+func _wave_note(text: String, secs: float) -> void:
+	var w: DemonWarning = demon_warning()
+	if w != null:
+		w.note(text, secs)
+
+
+func demon_warning() -> DemonWarning:
+	if hud == null or not is_instance_valid(hud):
+		return null
+	if _warn_ctl == null or not is_instance_valid(_warn_ctl):
+		_warn_ctl = DemonWarning.new()
+		_warn_ctl.flight = self
+		hud.add_child(_warn_ctl)
+	return _warn_ctl
 
 
 ## The demons' view of the jet.
@@ -1108,6 +1165,8 @@ func _clear_demons() -> void:
 	for d: Variant in demons:
 		if is_instance_valid(d):
 			(d as Nachtmahr).flight = null
+			if hub != null and Net.session != null and (Net.is_client() or Net.is_host()) and (d as Nachtmahr).is_alive():
+				hub.send_demon_gone(String((d as Nachtmahr).name), false)
 	demons.clear()
 
 

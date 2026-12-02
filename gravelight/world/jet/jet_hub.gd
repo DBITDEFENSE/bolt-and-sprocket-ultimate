@@ -354,8 +354,53 @@ func net_burst(pid: int, id: int, _at: Vector3) -> void:
 		_ghosts.end_id(pid, id)
 
 
+## UPDATE 27 (T-368): every peer sees the demons hunting a pilot (DemonMirror). The pilot's machine simulates them and
+## sends a compact snapshot a few times a second (send_demon_snap); a client's goes to the host (net_by_demon_snap),
+## which draws the mirrors itself and passes it on (net_demon_snap). The owner says when one is gone (send_demon_gone:
+## shot down, or just no longer there). A hit on a mirror goes back through send_target_hit (T-365).
+func send_demon_snap(snap: Array) -> void:
+	if Net.is_client():
+		if Net.session != null:
+			Net.session.request_call(self, &"net_by_demon_snap", [snap])
+	elif Net.is_host():
+		Net.mirror(self, &"net_demon_snap", [Net.local_player_id(), snap])
+
+
+func net_by_demon_snap(pid: int, snap: Array) -> void:
+	if not is_flying(pid) or snap.size() > 24:
+		return
+	DemonMirror.apply(get_parent(), pid, snap, GLData.table("jet").get("demons", {}), Time.get_ticks_msec() / 1000.0)
+	Net.mirror(self, &"net_demon_snap", [pid, snap])
+
+
+func net_demon_snap(pid: int, snap: Array) -> void:
+	if pid == Net.local_player_id():
+		return   # (its own demons: simulated here)
+	DemonMirror.apply(get_parent(), pid, snap, GLData.table("jet").get("demons", {}), Time.get_ticks_msec() / 1000.0)
+
+
+func send_demon_gone(nm: String, killed: bool) -> void:
+	if Net.is_client():
+		if Net.session != null:
+			Net.session.request_call(self, &"net_by_demon_gone", [nm, killed])
+	elif Net.is_host():
+		Net.mirror(self, &"net_demon_gone", [Net.local_player_id(), nm, killed])
+
+
+func net_by_demon_gone(pid: int, nm: String, killed: bool) -> void:
+	if not is_flying(pid) and not killed:
+		return
+	DemonMirror.gone(get_parent(), nm, killed)
+	Net.mirror(self, &"net_demon_gone", [pid, nm, killed])
+
+
+func net_demon_gone(pid: int, nm: String, killed: bool) -> void:
+	if pid != Net.local_player_id():
+		DemonMirror.gone(get_parent(), nm, killed)
+
+
 func net_callable() -> Array:
-	return ["net_by_start", "net_by_end", "net_by_wave", "net_by_demon_kill", "net_by_target_hit", "net_by_launch", "net_by_burst"]
+	return ["net_by_start", "net_by_end", "net_by_wave", "net_by_demon_kill", "net_by_target_hit", "net_by_launch", "net_by_burst", "net_by_demon_snap", "net_by_demon_gone"]
 
 
 static func player_by_id(tree: SceneTree, pid: int) -> Player:
