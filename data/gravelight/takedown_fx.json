@@ -1784,7 +1784,7 @@
         ]
       },
       "fx": {
-        "sound": "takedown_slam",
+        "sound": "takedown_world",
         "whoosh": "shield_throw",
         "gore": "none",
         "rumble": [
@@ -2147,7 +2147,7 @@
         "spot_launch": 3.0
       },
       "fx": {
-        "sound": "takedown_slam",
+        "sound": "takedown_world",
         "whoosh": "takedown_cloth",
         "gore": "blunt_wall",
         "rumble": [
@@ -2326,7 +2326,7 @@
         ]
       },
       "fx": {
-        "sound": "takedown_slam",
+        "sound": "takedown_world",
         "whoosh": "shove_swing",
         "gore": "none",
         "rumble": [
@@ -2501,7 +2501,7 @@
         ]
       },
       "fx": {
-        "sound": "takedown_slam",
+        "sound": "takedown_world",
         "whoosh": "takedown_cloth",
         "gore": "blunt",
         "rumble": [
@@ -2681,7 +2681,7 @@
         "ignite": true
       },
       "fx": {
-        "sound": "takedown_slam",
+        "sound": "takedown_world",
         "whoosh": "shove_swing",
         "gore": "none",
         "rumble": [
@@ -2860,7 +2860,7 @@
         ]
       },
       "fx": {
-        "sound": "takedown_slam",
+        "sound": "takedown_world",
         "whoosh": "shove_swing",
         "gore": "none",
         "rumble": [

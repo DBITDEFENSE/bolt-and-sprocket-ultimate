@@ -7334,6 +7334,177 @@
       "vol_jitter_db": 1.0,
       "max_voices": 2,
       "attenuation": "quiet"
+    },
+    "takedown_boss": {
+      "files": [
+        "res://gravelight/audio/sfx/player/takedown_boss_01.wav",
+        "res://gravelight/audio/sfx/player/takedown_boss_02.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -7.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 1,
+      "attenuation": "world"
+    },
+    "takedown_cloth": {
+      "files": [
+        "res://gravelight/audio/sfx/player/takedown_cloth_01.wav",
+        "res://gravelight/audio/sfx/player/takedown_cloth_02.wav",
+        "res://gravelight/audio/sfx/player/takedown_cloth_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -18.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 2,
+      "attenuation": "quiet"
+    },
+    "takedown_gun": {
+      "files": [
+        "res://gravelight/audio/sfx/player/takedown_gun_01.wav",
+        "res://gravelight/audio/sfx/player/takedown_gun_02.wav",
+        "res://gravelight/audio/sfx/player/takedown_gun_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -12.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 2,
+      "attenuation": "world"
+    },
+    "takedown_hands": {
+      "files": [
+        "res://gravelight/audio/sfx/player/takedown_hands_01.wav",
+        "res://gravelight/audio/sfx/player/takedown_hands_02.wav",
+        "res://gravelight/audio/sfx/player/takedown_hands_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -10.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 2,
+      "attenuation": "world"
+    },
+    "takedown_knife": {
+      "files": [
+        "res://gravelight/audio/sfx/player/takedown_knife_01.wav",
+        "res://gravelight/audio/sfx/player/takedown_knife_02.wav",
+        "res://gravelight/audio/sfx/player/takedown_knife_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -10.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 2,
+      "attenuation": "world"
+    },
+    "takedown_meter": {
+      "files": [
+        "res://gravelight/audio/sfx/player/takedown_meter_01.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -14.0,
+      "pitch": [
+        1.0,
+        1.0
+      ],
+      "vol_jitter_db": 0.0,
+      "max_voices": 2,
+      "attenuation": "quiet"
+    },
+    "takedown_neck": {
+      "files": [
+        "res://gravelight/audio/sfx/player/takedown_neck_01.wav",
+        "res://gravelight/audio/sfx/player/takedown_neck_02.wav",
+        "res://gravelight/audio/sfx/player/takedown_neck_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -12.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 2,
+      "attenuation": "world"
+    },
+    "takedown_reward": {
+      "files": [
+        "res://gravelight/audio/sfx/player/takedown_reward_01.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -13.0,
+      "pitch": [
+        1.0,
+        1.0
+      ],
+      "vol_jitter_db": 0.0,
+      "max_voices": 1,
+      "attenuation": "quiet"
+    },
+    "takedown_shield": {
+      "files": [
+        "res://gravelight/audio/sfx/player/takedown_shield_01.wav",
+        "res://gravelight/audio/sfx/player/takedown_shield_02.wav",
+        "res://gravelight/audio/sfx/player/takedown_shield_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -10.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 2,
+      "attenuation": "world"
+    },
+    "takedown_special": {
+      "files": [
+        "res://gravelight/audio/sfx/player/takedown_special_01.wav",
+        "res://gravelight/audio/sfx/player/takedown_special_02.wav",
+        "res://gravelight/audio/sfx/player/takedown_special_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -11.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 2,
+      "attenuation": "world"
+    },
+    "takedown_world": {
+      "files": [
+        "res://gravelight/audio/sfx/player/takedown_world_01.wav",
+        "res://gravelight/audio/sfx/player/takedown_world_02.wav",
+        "res://gravelight/audio/sfx/player/takedown_world_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -9.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 2,
+      "attenuation": "world"
     }
   }
 }
