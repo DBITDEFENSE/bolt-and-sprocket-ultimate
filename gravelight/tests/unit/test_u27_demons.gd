@@ -199,13 +199,16 @@ func test_alive_cap_and_wave_size_follow_the_level() -> void:
 	var cap: Dictionary = {"easy": 3, "assisted": 5, "direct": 8}
 	for lv: String in cap.keys():
 		GLSettings.values["jet_assist_level"] = lv
+		f.assist_level = StringName(lv)
 		assert_eq(f.demon_alive_cap(), cap[lv], "%s: at most %d alive" % [lv, cap[lv]])
 	GLSettings.values["jet_assist_level"] = "easy"
+	f.assist_level = &"easy"
 	f.spawn_wave()
 	assert_eq(f.demons.size(), 2, "Easy: a wave is two, though the round would send six")
 	f.spawn_wave()
 	assert_eq(f.demons.size(), 3, "Easy: never more than three alive")
 	GLSettings.values["jet_assist_level"] = "direct"
+	f.assist_level = &"direct"
 	f._clear_demons()
 	for n: Node in get_tree().get_nodes_in_group(&"nachtmahr"):
 		n.free()
@@ -217,6 +220,7 @@ func test_alive_cap_and_wave_size_follow_the_level() -> void:
 func test_the_breather_and_the_wave_clear_note() -> void:
 	var f: JetFlight = _fly_at(Vector3(0, 300, 0), Vector3(0, 0, -1), 85.0)
 	GLSettings.values["jet_assist_level"] = "easy"
+	f.assist_level = &"easy"
 	f.demons_enabled = true
 	f.airborne_t = 30.0
 	f._demon_waves(DT)   # the first wave
