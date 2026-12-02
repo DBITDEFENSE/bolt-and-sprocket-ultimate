@@ -3,6 +3,8 @@ import json
 import sys
 
 OUT = "data/gravelight/takedown_fx.json"
+# body.take: the zombie's reaction clip as the move begins. Every move takes the plain "stagger" react clip: the mocap
+# clips (mco_chase_knockback, mco_on_fire) fling both arms straight out on these rigs and read as a T pose (lead's review).
 
 # rig-space keys: [k, x, y, z, rx, ry, rz (degrees), anchor 0..1]
 # rest poses (where the hands start and end)
@@ -27,7 +29,7 @@ MOVES = {
                kn(0.7, 0.05, -0.19, -0.43, 4, 12, -104, 1.0), kn(0.86, 0.2, -0.27, -0.3, 14, 10, -40, 0.15), key(1.0, K_REST)],
         "lh_bone": "Chest", "lh_off": [0.12, -0.04, -0.2], "lh_pose": "take",
         "lh": [key(0.0, L_REST), kn(0.24, -0.16, -0.2, -0.42, 10, -20, -80, 1.0), kn(0.74, -0.16, -0.2, -0.42, 10, -20, -80, 1.0), key(1.0, L_REST)],
-        "body": {"face": "toward", "take": "mco_chase_knockback", "take_scale": 0.55,
+        "body": {"face": "toward", "take": "stagger", "take_scale": 0.55,
                  "lean": [[0.0, 0, 0], [0.5, -6, 0], [0.56, -20, 5]], "drive": 0.5,
                  "launch": [0.6, 0.2, 0.0], "spin": [-2.5, 0.0, 0.0]},
         "fx": {"sound": "takedown_knife", "whoosh": "knife_swing", "gore": "stab", "rumble": [0.25, 0.55, 0.16], "shake": [1.6, 0.0, 0.15, 0.0]},
@@ -60,7 +62,7 @@ MOVES = {
                kn(0.72, -0.02, -0.08, -0.44, 38, 16, -20, 1.0), kn(0.88, 0.2, -0.24, -0.3, 14, 10, -10, 0.1), key(1.0, K_REST)],
         "lh_bone": "Chest", "lh_off": [0.12, -0.04, -0.2], "lh_pose": "take",
         "lh": [key(0.0, L_REST), kn(0.16, -0.16, -0.18, -0.42, 10, -20, -80, 1.0), kn(0.76, -0.16, -0.18, -0.42, 10, -20, -80, 1.0), key(1.0, L_REST)],
-        "body": {"face": "toward", "take": "mco_chase_knockback", "take_scale": 0.5,
+        "body": {"face": "toward", "take": "stagger", "take_scale": 0.5,
                  "lean": [[0.0, 0, 0], [0.3, -10, 0], [0.42, -4, 0], [0.56, -22, -6]], "drive": 0.5,
                  "launch": [0.8, 0.0, 0.0], "spin": [-2.0, 0.0, 1.0]},
         "fx": {"sound": "takedown_knife", "whoosh": "knife_swing", "gore": "stab", "rumble": [0.3, 0.7, 0.2], "shake": [2.0, 0.0, 0.2, 0.0],
@@ -82,7 +84,7 @@ MOVES = {
         "rh": [kn(0.0, 0, 0, 0, 0, 0, 0), kn(0.3, 0.0, -0.02, -0.14, -6, 0, 0, 1.0), kn(0.5, 0.0, -0.02, -0.16, -6, 0, 0, 1.0),
                kn(0.6, 0.01, 0.02, -0.12, 6, 2, 3, 0.8), kn(0.68, 0.0, 0.0, -0.13, 2, -2, -2, 0.8), kn(1.0, 0, 0, 0, 0, 0, 0)],
         "lh": [],
-        "body": {"face": "toward", "take": "mco_chase_knockback", "take_scale": 0.7, "lean": [[0.0, 0, 0], [0.4, 6, 0]], "drive": 0.4,
+        "body": {"face": "toward", "take": "stagger", "take_scale": 0.7, "lean": [[0.0, 0, 0], [0.4, 6, 0]], "drive": 0.4,
                  "launch": [3.0, 0.4, 0.0], "spin": [3.0, 0.0, 0.6]},
         "fx": {"sound": "takedown_gun", "fire": True, "burst": 3, "gore": "shot", "rumble": [0.5, 0.7, 0.3], "shake": [2.0, 0.6, 0.35, 1.0]},
     },
@@ -91,7 +93,7 @@ MOVES = {
         "rh": [kn(0.0, 0, 0, 0, 0, 0, 0), kn(0.3, 0.0, -0.04, -0.16, -8, 0, 0, 0.8), kn(0.52, 0.0, -0.04, -0.2, -8, 0, 0, 1.0),
                kn(0.56, 0.0, -0.04, -0.2, -8, 0, 0, 1.0), kn(0.66, 0.0, 0.02, -0.06, 10, 0, 2, 0.2), kn(1.0, 0, 0, 0, 0, 0, 0)],
         "lh": [],
-        "body": {"face": "toward", "take": "mco_chase_knockback", "take_scale": 0.6, "lean": [[0.0, 0, 0], [0.4, 8, 0]], "drive": 0.4,
+        "body": {"face": "toward", "take": "stagger", "take_scale": 0.6, "lean": [[0.0, 0, 0], [0.4, 8, 0]], "drive": 0.4,
                  "launch": [3.2, 0.8, 0.0], "spin": [3.5, 0.0, 0.0]},
         "fx": {"sound": "takedown_gun", "fire": True, "gore": "shot", "rumble": [0.6, 0.9, 0.18], "shake": [3.4, 0.4, 0.3, 1.5]},
     },
@@ -175,7 +177,7 @@ MOVES = {
         "lh_bone": "Chest", "lh_off": [0.12, 0.1, 0.14], "lh_pose": "push",
         "lh": [key(0.0, L_REST), kn(0.28, -0.12, -0.16, -0.44, 80, -10, -90, 1.0), kn(0.5, -0.12, -0.16, -0.44, 80, -10, -90, 1.0),
                kn(0.62, -0.12, -0.12, -0.56, 80, -10, -90, 0.3), key(1.0, L_REST)],
-        "body": {"face": "toward", "take": "mco_chase_knockback", "take_scale": 0.6, "lean": [[0.0, 0, 0], [0.5, 10, 0]], "drive": 0.3,
+        "body": {"face": "toward", "take": "stagger", "take_scale": 0.6, "lean": [[0.0, 0, 0], [0.5, 10, 0]], "drive": 0.3,
                  "launch": [2.0, 1.0, 0.0], "spin": [4.0, 0.0, 0.0]},
         "fx": {"sound": "takedown_world", "whoosh": "shove_swing", "gore": "none", "rumble": [0.6, 0.6, 0.2], "shake": [1.0, 0.0, 0.2, 0.0]},
     },
@@ -196,7 +198,7 @@ MOVES = {
         "lh_bone": "Chest", "lh_off": [0.12, 0.1, 0.14], "lh_pose": "push",
         "lh": [key(0.0, L_REST), kn(0.28, -0.12, -0.16, -0.44, 80, -10, -90, 1.0), kn(0.5, -0.12, -0.16, -0.44, 80, -10, -90, 1.0),
                kn(0.62, -0.12, -0.12, -0.56, 80, -10, -90, 0.3), key(1.0, L_REST)],
-        "body": {"face": "toward", "take": "mco_chase_knockback", "take_scale": 0.6, "lean": [[0.0, 0, 0], [0.5, 10, 0]], "drive": 0.3,
+        "body": {"face": "toward", "take": "stagger", "take_scale": 0.6, "lean": [[0.0, 0, 0], [0.5, 10, 0]], "drive": 0.3,
                  "launch": [2.0, 0.8, 0.0], "spin": [3.0, 0.0, 0.0], "ignite": True},
         "fx": {"sound": "takedown_world", "whoosh": "shove_swing", "gore": "none", "rumble": [0.6, 0.6, 0.2], "shake": [1.0, 0.0, 0.2, 0.0]},
     },
@@ -207,7 +209,7 @@ MOVES = {
         "lh_bone": "Chest", "lh_off": [0.12, 0.1, 0.14], "lh_pose": "push",
         "lh": [key(0.0, L_REST), kn(0.28, -0.12, -0.16, -0.44, 80, -10, -90, 1.0), kn(0.5, -0.12, -0.16, -0.44, 80, -10, -90, 1.0),
                kn(0.62, -0.12, -0.12, -0.58, 80, -10, -90, 0.3), key(1.0, L_REST)],
-        "body": {"face": "toward", "take": "mco_chase_knockback", "take_scale": 0.6, "lean": [[0.0, 0, 0], [0.5, 10, 0]], "drive": 0.3,
+        "body": {"face": "toward", "take": "stagger", "take_scale": 0.6, "lean": [[0.0, 0, 0], [0.5, 10, 0]], "drive": 0.3,
                  "launch": [3.0, 1.2, 0.0], "spin": [4.0, 0.0, 0.0]},
         "fx": {"sound": "takedown_world", "whoosh": "shove_swing", "gore": "none", "rumble": [0.7, 0.8, 0.2], "shake": [1.4, 0.0, 0.3, 0.0], "splinters": True},
     },
@@ -228,7 +230,7 @@ MOVES = {
         "rh": [kn(0.0, 0, 0, 0, 0, 0, 0), kn(0.3, 0.0, 0.04, 0.08, 8, 0, 0), kn(0.52, 0.0, -0.04, -0.18, -8, 0, 0, 1.0),
                kn(0.56, 0.0, -0.04, -0.18, -8, 0, 0, 1.0), kn(0.7, 0.0, 0.04, -0.02, 14, 0, 6, 0.2), kn(1.0, 0, 0, 0, 0, 0, 0)],
         "lh": [],
-        "body": {"face": "toward", "take": "mco_on_fire", "take_scale": 1.0, "lean": [[0.0, 0, 0], [0.5, -6, 0]], "drive": 0.4,
+        "body": {"face": "toward", "take": "stagger", "take_scale": 1.0, "lean": [[0.0, 0, 0], [0.5, -6, 0]], "drive": 0.4,
                  "launch": [2.0, 2.4, 0.0], "spin": [3.0, 2.0, 0.0]},
         "fx": {"sound": "takedown_special", "fire": True, "gore": "shot", "rumble": [0.8, 0.8, 0.35], "shake": [3.0, 1.0, 0.5, 2.0], "glow": True},
     },

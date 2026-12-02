@@ -154,7 +154,7 @@
       ],
       "body": {
         "face": "toward",
-        "take": "mco_chase_knockback",
+        "take": "stagger",
         "take_scale": 0.55,
         "lean": [
           [
@@ -660,7 +660,7 @@
       ],
       "body": {
         "face": "toward",
-        "take": "mco_chase_knockback",
+        "take": "stagger",
         "take_scale": 0.5,
         "lean": [
           [
@@ -953,7 +953,7 @@
       "lh": [],
       "body": {
         "face": "toward",
-        "take": "mco_chase_knockback",
+        "take": "stagger",
         "take_scale": 0.7,
         "lean": [
           [
@@ -1070,7 +1070,7 @@
       "lh": [],
       "body": {
         "face": "toward",
-        "take": "mco_chase_knockback",
+        "take": "stagger",
         "take_scale": 0.6,
         "lean": [
           [
@@ -2303,7 +2303,7 @@
       ],
       "body": {
         "face": "toward",
-        "take": "mco_chase_knockback",
+        "take": "stagger",
         "take_scale": 0.6,
         "lean": [
           [
@@ -2658,7 +2658,7 @@
       ],
       "body": {
         "face": "toward",
-        "take": "mco_chase_knockback",
+        "take": "stagger",
         "take_scale": 0.6,
         "lean": [
           [
@@ -2838,7 +2838,7 @@
       ],
       "body": {
         "face": "toward",
-        "take": "mco_chase_knockback",
+        "take": "stagger",
         "take_scale": 0.6,
         "lean": [
           [
@@ -3119,7 +3119,7 @@
       "lh": [],
       "body": {
         "face": "toward",
-        "take": "mco_on_fire",
+        "take": "stagger",
         "take_scale": 1.0,
         "lean": [
           [
