@@ -3620,7 +3620,7 @@
     "bonus_fmt": "+%d"
   },
   "barks": {
-    "_doc": "a short squad line now and then on a chain (VOManager.say_as, category TAKEDOWN_CHAIN; its chance and cooldown are vo/rules.json's): from min_links links, by the mover (a human or a bot)",
+    "_doc": "a short squad line now and then on a chain (GLVO.say_as, category TAKEDOWN_CHAIN; its chance and cooldown are vo/rules.json's): from min_links links, by the mover (a human or a bot)",
     "category": "TAKEDOWN_CHAIN",
     "min_links": 3
   },

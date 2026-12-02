@@ -42,11 +42,11 @@ func _fx() -> Dictionary:
 
 
 ## T-362: a link: the meter pops and rings a note that rises per link (the local mover's), and a bark now and then
-## (anyone's, through VOManager's own chance and cooldown).
+## (anyone's, through GLVO's own chance and cooldown).
 func _on_chain(pid: int, count: int) -> void:
 	var B: Dictionary = _fx().get("barks", {}) as Dictionary
 	if count >= int(B.get("min_links", 3)):
-		VOManager.say_as(pid, str(B.get("category", "TAKEDOWN_CHAIN")))
+		GLVO.say_as(pid, str(B.get("category", "TAKEDOWN_CHAIN")))   # (GLVO: GRAVELIGHT's voices; VOManager is the other game's)
 	var p: Player = _local()
 	if p == null or pid != p.player_id:
 		return

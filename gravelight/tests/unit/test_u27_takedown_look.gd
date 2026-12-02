@@ -216,6 +216,16 @@ func test_the_highlight_follows_the_prompt_setting_and_never_marks_through_a_wal
 	assert_true(TakedownHud.open_marks(p, null).is_empty(), "the setting off: no marks")
 
 
+func test_a_chain_bark_reaches_the_squads_voices() -> void:
+	# (the smoke caught a call into the other game's VOManager: GRAVELIGHT's voices are GLVO)
+	var B: Dictionary = TakedownAnim.cfg().get("barks", {}) as Dictionary
+	assert_true(GLVO.has_method(&"say_as"), "GLVO.say_as exists")
+	var hud: TakedownHud = TakedownHud.new()
+	add_child_autofree(hud)
+	hud._on_chain(1, int(B.get("min_links", 3)))   # no player to pop for: only the bark (an error would fail the test)
+	assert_true(true, "the bark call ran")
+
+
 func test_the_meter_note_rises_per_link_and_caps() -> void:
 	assert_almost_eq(TakedownHud.meter_pitch(2, 0.06, 1.6), 1.0, 0.0001)
 	assert_almost_eq(TakedownHud.meter_pitch(5, 0.06, 1.6), 1.18, 0.0001)
