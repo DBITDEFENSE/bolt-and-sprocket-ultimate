@@ -365,11 +365,11 @@ func build_fx() -> void:
 	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA   # (mixed, not additive: additive vanishes on the snow-cloud sky by day)
 	gm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	gm.billboard_keep_scale = true   # (a billboard drops its node's scale otherwise: the glow is sized by scale)
 	gm.albedo_texture = _glow_tex
 	gm.disable_fog = true
 	gm.disable_receive_shadows = true
 	gm.no_depth_test = false
-	gm.vertex_color_use_as_albedo = true
 	quad.material = gm
 	_glow = MeshInstance3D.new()
 	_glow.name = "Glow"
