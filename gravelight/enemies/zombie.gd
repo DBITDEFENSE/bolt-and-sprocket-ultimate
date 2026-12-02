@@ -2615,6 +2615,7 @@ func _cq_reset() -> void:
 	_fall_launch = Vector3.ZERO
 	hold_still = false
 	_takedown_clear()   # T-361
+	_td_reset()   # T-362 (the Pivot itself is reset by activate / make_puppet)
 	takedown_boss_at = -1000.0
 
 
@@ -2760,6 +2761,86 @@ func _takedown_clear() -> void:
 	taken_by = null
 	taken_move = &""
 	taken_t = 0.0
+
+
+# ---------------------------------------------------------------- the takedown's look (UPDATE 27 §2, T-362)
+## Presentation only, on every machine that shows a move (TakedownAnim drives these): the body's reaction take, the
+## Pivot's offset and lean that put the contact bone where the mover's hand lands, and the ragdoll's launch at the
+## kill. The offset is kept as a delta (the _smooth_visual pattern), so the root motion and the smoothing keep theirs.
+var _td_off: Vector3 = Vector3.ZERO      # the Pivot offset this look added (the body's local frame)
+var _td_lean: Vector2 = Vector2.ZERO     # the Pivot's pitch (x) and roll (y) this look added (radians)
+var _td_launch: Vector3 = Vector3.ZERO   # m/s on the trunk at the ragdoll's start
+var _td_spin: Vector3 = Vector3.ZERO     # rad/s about the hips at the ragdoll's start
+var _td_launch_on: bool = false
+
+
+## The reaction take while taken: a recorded take when the recorded clips are loaded, else the procedural stagger.
+func takedown_take(clip: String, time_scale: float) -> void:
+	if not has_rig():
+		return
+	var c: String = clip
+	if c == "" or (c.begins_with("mco_") and not (ZombieClips.mocap_enabled() and ZombieClips.has_clip(c))):
+		c = str(_anim["clips"]["react"]["stagger"])
+	elif not c.begins_with("mco_") and not (_anim["clips"]["react"] as Dictionary).values().has(c):
+		c = str((_anim["clips"]["react"] as Dictionary).get(c, _anim["clips"]["react"]["stagger"]))
+	_tree_play("React", c, time_scale)
+
+
+## The look's Pivot offset (world metres) and lean (pitch, roll in radians), replacing the last one it set.
+func takedown_offset(world_off: Vector3, lean: Vector2) -> void:
+	if _pivot == null:
+		return
+	var off: Vector3 = global_basis.orthonormalized().inverse() * world_off
+	_pivot.position += off - _td_off
+	_td_off = off
+	_pivot.rotation.x += lean.x - _td_lean.x
+	_pivot.rotation.z += lean.y - _td_lean.y
+	_td_lean = lean
+
+
+## The ragdoll at the kill starts at once with `launch` on its trunk and `spin` about its hips (a throw, a blow).
+func takedown_launch(launch: Vector3, spin: Vector3) -> void:
+	_td_launch = launch
+	_td_spin = spin
+	_td_launch_on = true
+	_fall_ragdoll = true
+
+
+## The look let go of a body that lives on (a cancel, a refusal): offset, lean and launch back out.
+func takedown_look_clear() -> void:
+	if is_active() and state != State.DEAD:
+		takedown_offset(Vector3.ZERO, Vector2.ZERO)
+		if _td_launch_on:
+			_fall_ragdoll = false
+	_td_launch_on = false
+	_td_launch = Vector3.ZERO
+	_td_spin = Vector3.ZERO
+
+
+func _td_reset() -> void:
+	_td_off = Vector3.ZERO
+	_td_lean = Vector2.ZERO
+	_td_launch_on = false
+	_td_launch = Vector3.ZERO
+	_td_spin = Vector3.ZERO
+
+
+## The look's launch as the ragdoll's per-bone start (ZombieRagdoll._launch's recorded velocity): the spin turns the
+## whole body about its hips.
+func _td_velocity() -> Dictionary:
+	var out: Dictionary = {}
+	var hi: int = _skel.find_bone("Hips")
+	var hips: Vector3 = _skel.global_transform * _skel.get_bone_global_pose(hi).origin if hi >= 0 else global_position
+	for bone: String in _anim["ragdoll"]["bones"]:
+		var i: int = _skel.find_bone(bone)
+		if i < 0:
+			continue
+		var at: Vector3 = _skel.global_transform * _skel.get_bone_global_pose(i).origin
+		var lin: Vector3 = _td_spin.cross(at - hips)
+		if _death_velocity.has(bone):
+			lin += (_death_velocity[bone] as Dictionary)["linear"] as Vector3
+		out[bone] = {"linear": lin, "angular": _td_spin}
+	return out
 
 
 func _halt(delta: float) -> void:
@@ -3348,8 +3429,12 @@ func _begin_ragdoll() -> void:
 		launch = _away_from_target() * float(_anim["ragdoll"].get("explosive_launch", 5.0)) + Vector3.UP * 3.0
 	if _fall_ragdoll:
 		launch = _fall_launch   # T-355: off a ledge, the body goes on falling the way it went
+	var vel: Dictionary = _death_velocity
+	if _td_launch_on:
+		launch = _td_launch   # T-362: a takedown's kill: the move's own launch and spin
+		vel = _td_velocity()
 	var pt: int = BotProf.t()
-	_ragdoll = ZombieRagdoll.start(_skel, launch, _death_velocity)
+	_ragdoll = ZombieRagdoll.start(_skel, launch, vel)
 	BotProf.add(&"z.ragdoll.start", pt)
 	# the tree stays active (deactivating an AnimationTree resets the rendered skin to rest); it simply is not
 	# advanced any more while the ragdoll writes the bones (_animate)

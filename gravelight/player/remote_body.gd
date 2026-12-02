@@ -711,6 +711,16 @@ func set_weapon(weapon_id: StringName) -> void:
 	_keep_gun(ckey)
 
 
+## UPDATE 27 (T-362): a takedown seen from outside (TakedownAnim: set_takedown / takedown_hands / clear_takedown): the
+## kind, whether the gun goes on the back for it, the blend, and where both hands reach this tick with their weights.
+var _td_on: bool = false
+var _td_kind: StringName = &""
+var _td_sling: bool = false
+var _td_b: float = 0.0
+var _td_rh: Vector3 = Vector3.INF
+var _td_ra: float = 0.0
+var _td_lh: Vector3 = Vector3.INF
+var _td_la: float = 0.0
 ## T-304: the gesture playing (a pose key of GESTURE_ONE_HAND / GESTURE_BOTH) and its time left.
 var _gesture_pose: StringName = &""
 var _gesture_t: float = 0.0
@@ -933,6 +943,35 @@ func play_gesture(gesture_id: String) -> void:
 	_fidget_t = -_rng.randf_range(4.0, 8.0)
 
 
+## T-362: a takedown starts on this body (`sling`: the gun goes on the back, both hands do the work).
+func set_takedown(kind: StringName, sling: bool) -> void:
+	_td_on = true
+	_td_kind = kind
+	_td_sling = sling
+	_td_ra = 0.0
+	_td_la = 0.0
+	_fidget_t = -_rng.randf_range(4.0, 8.0)
+
+
+## T-362: where the hands reach this tick (world points; INF = rest) and how far along (0..1), at the move's clock k.
+func takedown_hands(rh: Vector3, ra: float, lh: Vector3, la: float, _k: float) -> void:
+	_td_rh = rh
+	_td_ra = clampf(ra, 0.0, 1.0)
+	_td_lh = lh
+	_td_la = clampf(la, 0.0, 1.0)
+
+
+func clear_takedown() -> void:
+	_td_on = false
+	_td_ra = 0.0
+	_td_la = 0.0
+
+
+## T-362 (tests): the takedown's blend on this body now.
+func takedown_blend() -> float:
+	return _td_b
+
+
 ## The gesture playing now ("" = none); tests.
 func gesture_now() -> StringName:
 	return _gesture_pose if _gesture_t > 0.0 else &""
@@ -1139,6 +1178,7 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 	_melee_t = maxf(0.0, _melee_t - delta)
 	_throw_t = maxf(0.0, _throw_t - delta)
 	_cook_b = move_toward(_cook_b, 1.0 if cooking and _throw_t <= 0.0 else 0.0, delta * 6.0)
+	_td_b = move_toward(_td_b, 1.0 if _td_on and not downed else 0.0, delta * 8.0)   # T-362
 	if _flash_t > 0.0:
 		_flash_t -= delta
 		if _flash_t <= 0.0:
@@ -1173,6 +1213,8 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 		b_g1 = maxf(b_g1, float(_blend[gk]))
 	var b_clap: float = float(_blend[&"g_clap"])
 	var sling: float = maxf(maxf(maxf(kneel, b_rep), maxf(maxf(b_write, b_stretch), maxf(b_warm, b_hug))), b_clap)
+	if _td_sling:
+		sling = maxf(sling, _td_b)   # T-362: a knife / hands / world takedown: the gun on the back
 	var low: float = maxf(maxf(maxf(b_drink, b_buy), maxf(b_watch, b_tap)), b_g1)
 	# --- body
 	_pivot.rotation.x = lerpf(0.0, -1.47, _down_b)
@@ -1189,6 +1231,8 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 	chest_x += -0.45 * kneel - 0.18 * b_rep + 0.38 * b_stretch * (0.8 + 0.2 * sin(t_now * 2.0)) - 0.12 * b_write - 0.08 * b_tap
 	if life != null:
 		chest_x += (0.012 * life.breath + 0.22 * life.startle) * lw - 0.05 * b_hug
+	if _td_b > 0.0:   # T-362: leaning into the takedown as the hands reach the body
+		chest_x -= float((TakedownAnim.cfg().get("third_person", {}) as Dictionary).get("lean_deg", 18.0)) * (PI / 180.0) * _td_b * maxf(_td_ra, _td_la)
 	_chest.rotation.x = chest_x
 	_chest.rotation.y = sin(p) * 0.08 * swing + 0.25 * b_stretch * sin(t_now * 1.3) + (0.22 * life.look_yaw * lw if life != null else 0.0)
 	_chest.rotation.z = (-0.03 * life.shift * lw) if life != null else 0.0
@@ -1363,6 +1407,21 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 			r_job2 = cp2 * Vector3(-0.11, hy + 0.03 + sway, -0.14)
 		left = left.lerp(l_job, sling)
 		right = right.lerp(r_job2, sling)
+	if _td_b > 0.0:
+		# T-362: a takedown: the hands go from a rest in front of the chest to the body's contact and grab points
+		var TP: Dictionary = TakedownAnim.cfg().get("third_person", {}) as Dictionary
+		var cp4: Transform3D = _chest.global_transform
+		var rr: Array = TP.get("rest_r", [0.2, 0.3, -0.3]) as Array
+		var rl: Array = TP.get("rest_l", [-0.2, 0.3, -0.3]) as Array
+		var rest_r: Vector3 = cp4 * (Vector3(float(rr[0]), float(rr[1]), float(rr[2])) * Vector3(s_k(), 1.0, s_k()))
+		var rest_l: Vector3 = cp4 * (Vector3(float(rl[0]), float(rl[1]), float(rl[2])) * Vector3(s_k(), 1.0, s_k()))
+		var r_t: Vector3 = rest_r.lerp(_td_rh, _td_ra) if _td_rh.is_finite() else rest_r
+		var l_t: Vector3 = rest_l.lerp(_td_lh, _td_la) if _td_lh.is_finite() else rest_l
+		if _td_sling:
+			right = right.lerp(r_t, _td_b)
+			left = left.lerp(l_t, _td_b)
+		elif _td_lh.is_finite():
+			left = left.lerp(l_t, _td_b * _td_la)   # a gun move: the gun stays in the right, the left takes the body
 	for side2: int in [0, 1]:
 		var s2: String = "l" if side2 == 0 else "r"
 		var sh: Vector3 = _pivot.to_local(_chest.global_transform * Vector3(-0.24 if side2 == 0 else 0.24, 0.5, 0))
