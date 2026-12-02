@@ -71,6 +71,7 @@ func _ready() -> void:
 	_add_homage_rows()
 	_add_hint_rows()
 	_add_lazarus_rows()
+	_add_v2_rows()
 	load_profile()
 	GLBus.match_started.connect(_on_match_started)
 	GLBus.game_over.connect(_on_game_over)
@@ -984,6 +985,15 @@ func _add_hint_rows() -> void:
 func _add_lazarus_rows() -> void:
 	for row: Dictionary in StoryProp.archive_rows():
 		_intel[str(row["id"])] = row
+
+
+## UPDATE 27 (T-367): the Archive entry of the first Wiederkehr rocket brought down (data/gravelight/v2_intercept.json
+## "archive"; the rocket site files it on the pilot's machine through GLBus.intel_found).
+func _add_v2_rows() -> void:
+	var a: Variant = GLData.table("v2_intercept").get("archive", {})
+	if a is Dictionary and str((a as Dictionary).get("id", "")) != "":
+		var id: String = str(a["id"])
+		_intel[id] = {"id": id, "title": str(a.get("title", id)), "type": str(a.get("type", "LOG")), "map": str(a.get("map", "")), "text": str(a.get("text", ""))}
 
 
 func intel_rows() -> Array:

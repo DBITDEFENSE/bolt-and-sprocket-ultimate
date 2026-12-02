@@ -19,6 +19,9 @@ var _spawn: ZombieSpawn
 
 func before_each() -> void:
 	GLSettings.values["gore"] = "full"
+	# an earlier test in a full run can leave a timed power-up on (a random drop picked up): with the instant-kill
+	# flag set, the 5-point fire tick below kills the zombie and the get-up check reads a dead body (seen once, T-364)
+	GameState.set_flag(&"deaths_door", false)
 	_host = Node3D.new()
 	add_child_autofree(_host)
 	_spawn = ZombieSpawn.new()

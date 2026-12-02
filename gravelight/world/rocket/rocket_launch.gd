@@ -17,10 +17,22 @@ extends Node3D
 ## After the launch the table stays empty with the arm down. rearm_delay s into the next round a new rocket lies on
 ## the lowered arm and is raised over erect_seconds (every peer, mirrored), ready for the next launch.
 ## A late joiner gets the standing / gone state from GameState flag "v2_state" (0 ready, 1 gone).
+##
+## UPDATE 27 section 7 (T-367, data/gravelight/v2_intercept.json; docs/u27/t367_v2.md): the rocket is the Wiederkehr
+## rocket and the launch is a scheduled, beatable event. V2Schedule decides the rounds (nothing before the airfield
+## gate is open; 3 rounds after it, then every 4, 5, 6 ... at most 8) and the length of the slow climb (12 s the first
+## time, a second less each launch, at least 6). The host WARNS at the start of a due round (banner, siren, a squad
+## line); the sequence runs as before. V2Target (the child "V2Target") makes the rocket a jet_target: a ground target
+## on the table (explosives through blast_at, a jet's bomb through JetTargets.burst), a lockable air target from
+## lift-off. Shot down in the air: the pilot who landed the killing hit gets PerkManager.award_free, the others who hurt
+## it an assist; destroyed on the table: Scrip split by damage share. Let away: the host picks a zone and the next
+## round a STAUB dust cloud (V2Strike) lies over it. Everything is decided on the host and shown on every peer.
 
 enum Phase { READY, SEQUENCE, GONE, ERECTING }
 
 const FLAG: StringName = &"v2_state"
+const FLAG_STRIKE: StringName = &"v2_strike"       # the zone the strike lies on, 1 + its place in strike_zone_ids() (0 none): a late joiner reads it
+const FLAG_STRIKE_ON: StringName = &"v2_strike_on"   # 1 while its cloud lies over the zone
 
 var cfg: Dictionary = {}
 var phase: int = Phase.READY
@@ -34,6 +46,24 @@ var _flame: Node3D
 var _flame_light: OmniLight3D
 var _trail: GPUParticles3D
 var _vapour: Array[GPUParticles3D] = []
+var target: V2Target
+var strike: V2Strike
+var armed: bool = false        # a launch is warned or running: the rocket on the table can be hurt, the flying one shot down
+var window: float = -1.0       # this launch's slow climb (s); every peer gets it from the host's net_begin
+var shot_down: bool = false    # the flying rocket was destroyed (every peer)
+var intercepts: int = 0        # host: rockets shot down so far this match
+var misses: int = 0            # host: rockets that got away
+var pad_kills: int = 0         # host: rockets destroyed on the table
+var last_result: Dictionary = {}   # host: the last interception's {"pid", "award", "assists", "text"}
+var gate_round: int = -1       # host: the round the airfield gate opened (-1: shut)
+var sched_n: int = 0           # host: launches consumed (the climb's window and the gap follow it)
+var sched_last: int = -1       # host: the round of the last one
+var due: bool = false          # host: a launch is due this round and has not begun
+var strike_zone: StringName = &""   # host: the zone the next dust cloud lies over ("" none)
+var strike_after: int = -1     # host: the round that must be over before it begins
+var strike_active: bool = false
+var _strike_wait: float = -1.0
+var _marker_id: int = -1
 var _roar: AudioStreamPlayer3D
 var _lift_t: float = -1.0
 var _pending_start: float = -1.0
@@ -117,19 +147,35 @@ func _ready() -> void:
 	add_child(arm_pivot)
 	arm_pivot.add_child(V2Model.erector_arm())
 	_ambience()
+	target = V2Target.new()
+	target.name = "V2Target"
+	target.launch = self
+	add_child(target)
+	strike = V2Strike.new()
+	strike.name = "Strike"
+	add_child(strike)
 	if cfg.is_empty():
 		return
 	if not puppet:
 		GLBus.round_started.connect(_on_round_started)
+		GLBus.round_ended.connect(_on_round_ended)
+		GLBus.zone_opened.connect(_on_zone_opened)
 		GameState.set_flag(FLAG, 0)
+		GameState.set_flag(FLAG_STRIKE, 0)
+		GameState.set_flag(FLAG_STRIKE_ON, 0)
+		if GameState.is_zone_open(StringName(str(V2Schedule.sec("schedule").get("gate_zone", "SCHNEISE")))):
+			gate_round = maxi(RoundManager.current_round, 0)
 	else:
 		GLBus.flag_changed.connect(_on_flag)
 		if int(GameState.flags.get(FLAG, 0)) == 1:
 			_show_gone()
+		if int(GameState.flags.get(FLAG_STRIKE, 0)) > 0:
+			_late_strike()
 	GLConsole.register("v2", _cmd, "v2 launch|rearm|status: the V2 at the forest clearing (T-276)")
 
 
 func _exit_tree() -> void:
+	_clear_marker()
 	if GLConsole.get("_commands") is Dictionary:
 		var cmds: Dictionary = GLConsole.get("_commands")
 		if cmds.has("v2") and (cmds["v2"]["fn"] as Callable).get_object() == self:
@@ -168,24 +214,88 @@ func _build_rocket_on_table() -> void:
 # ================================================================== host: when
 
 func _on_round_started(r: int, _special: bool) -> void:
-	if phase == Phase.READY and is_launch_round(r, cfg):
+	if strike_zone != &"" and not strike_active and _strike_wait < 0.0 and r > strike_after:
+		_strike_begin()
+	if phase == Phase.READY and launch_due(r):
 		_pending_start = float(cfg.get("delay", 20.0))
+		due = true
+		if _pilot_up():
+			_pending_start = minf(_pending_start, float(V2Schedule.sec("schedule").get("pilot_up_delay_s", 2.0)))
+		_warn()
 		return
 	_pending_start = -1.0   # a launch round that ended inside the delay must not launch in the next round
+	due = false
 	if phase == Phase.GONE:
 		_pending_rearm = float(cfg.get("rearm_delay", 15.0))
 
 
-## Host: start the sequence now (mirrored).
-func begin_launch() -> void:
+## Host: is a launch due in round `r`? The schedule's when v2_intercept.json says so (nothing before the airfield gate
+## is open), else map00.json's first_round / every.
+func launch_due(r: int) -> bool:
+	if V2Schedule.enabled():
+		return V2Schedule.is_due(r, sched_n, sched_last, gate_round)
+	return is_launch_round(r, cfg)
+
+
+## Host: the airfield gate's zone opened: the first launch is a few rounds on.
+func _on_zone_opened(zone_id: StringName) -> void:
+	if gate_round < 0 and zone_id == StringName(str(V2Schedule.sec("schedule").get("gate_zone", "SCHNEISE"))):
+		gate_round = maxi(RoundManager.current_round, 0)
+
+
+## Host: the round is over: a strike's cloud lifts with it.
+func _on_round_ended(_r: int) -> void:
+	if strike_active:
+		_strike_end()
+
+
+func _pilot_up() -> bool:
+	if not is_inside_tree():
+		return false
+	var hub: JetHub = JetHub.find(get_tree())
+	return hub != null and hub.any_flight()
+
+
+## Host: a launch was used up (it began, or the rocket was destroyed on the table before it could): the schedule moves
+## on from this round.
+func _consume() -> void:
+	sched_last = RoundManager.current_round
+	sched_n += 1
+	due = false
+
+
+## Host: warn everyone (mirrored): a rocket will launch about a minute from now.
+func _warn() -> void:
+	if puppet:
+		return
+	net_warn()
+	if Net.replicating():
+		Net.mirror(self, &"net_warn", [])
+
+
+## Every peer: the siren, the banner and a squad line at the start of a launch round; from now the rocket on the table
+## can be hurt.
+func net_warn() -> void:
+	armed = true
+	var t: Dictionary = V2Schedule.sec("text")
+	_banner(str(t.get("warn_banner", "")), str(t.get("warn_small", "")))
+	AudioDirector.play_2d(str(V2Schedule.sec("sounds").get("siren", "a1_siren")), -4.0)
+	GLVO.squad_say("V2_WARN", 1.0)
+
+
+## Host: start the sequence now (mirrored). `consume` false: the dev console's launch, which is not the schedule's.
+func begin_launch(consume: bool = true) -> void:
 	if puppet or phase == Phase.SEQUENCE:
 		return
 	if phase != Phase.READY:   # (the console on an empty table: put a rocket up at once)
 		net_ready()
 	_pending_start = -1.0
-	net_begin()
+	var w: float = V2Schedule.window_s(sched_n)
+	if consume:
+		_consume()
+	net_begin(w)
 	if Net.replicating():
-		Net.mirror(self, &"net_begin", [])
+		Net.mirror(self, &"net_begin", [w])
 
 
 ## Host: raise a new rocket now (mirrored).
@@ -200,22 +310,32 @@ func begin_rearm() -> void:
 
 # ================================================================== every peer: the timeline
 
-func net_begin() -> void:
+func net_begin(win: float = -1.0) -> void:
 	phase = Phase.SEQUENCE
 	t = 0.0
 	_lift_t = -1.0
 	_count_shown = -1
 	_siren_t = 0.0
 	launches += 1
+	armed = true
+	shot_down = false
+	window = win if win > 0.0 else V2Schedule.window_s(launches - 1)
+	if target != null:
+		target.reset()
 	arm_pivot.rotation.z = 0.0
 	if rocket == null or not is_instance_valid(rocket):
 		_build_rocket_on_table()
-	_banner(str(cfg.get("banner", "V2 LAUNCH AT THE FOREST CLEARING")), str(cfg.get("banner_small", "Stand clear of the firing table")))
+	var tx: Dictionary = V2Schedule.sec("text")
+	_banner(str(tx.get("up_banner", cfg.get("banner", ""))), str(tx.get("up_small", cfg.get("banner_small", ""))))
 	_set_vapour(true)
 
 
 func net_rearm() -> void:
 	phase = Phase.ERECTING
+	armed = false
+	shot_down = false
+	if target != null:
+		target.reset()
 	_erect_t = 0.0
 	arm_pivot.rotation.z = PI * 0.5
 	if rocket != null and is_instance_valid(rocket):
@@ -228,8 +348,11 @@ func net_rearm() -> void:
 ## Every peer: a rocket standing on the table, the arm up (the end of an erection; a console launch on an empty table).
 func net_ready() -> void:
 	phase = Phase.READY
+	shot_down = false
+	if target != null:
+		target.reset()
 	arm_pivot.rotation.z = 0.0
-	if rocket == null or not is_instance_valid(rocket) or rocket.get_parent() != self:
+	if rocket == null or not is_instance_valid(rocket) or rocket.get_parent() != self or not rocket.visible:   # (a hidden one flew away or was shot down: a new one stands up)
 		if rocket != null and is_instance_valid(rocket):
 			rocket.queue_free()
 		_build_rocket_on_table()
@@ -247,6 +370,7 @@ func _process(delta: float) -> void:
 			_pending_rearm -= delta
 			if _pending_rearm < 0.0:
 				begin_rearm()
+		_process_strike(delta)
 	match phase:
 		Phase.SEQUENCE:
 			_tick_sequence(delta)
@@ -315,7 +439,7 @@ func _tick_sequence(delta: float) -> void:
 		_trail = _make_trail(rocket)
 	if _lift_t >= 0.0:
 		_lift_t += delta
-		var s: float = climb_distance(_lift_t)
+		var s: float = V2Schedule.climb_distance(_lift_t, window if window > 0.0 else V2Schedule.window_s(maxi(launches - 1, 0)))
 		var p: Vector3 = path_point(s)
 		var pitch: float = path_pitch(s)
 		if rocket != null and is_instance_valid(rocket) and rocket.visible:
@@ -325,6 +449,8 @@ func _tick_sequence(delta: float) -> void:
 			if _flame != null and is_instance_valid(_flame):
 				_flame.scale.y = 9.0 * randf_range(0.9, 1.08)
 			if s > float(cfg.get("vanish_m", 380.0)):
+				if not puppet and target_mode() == &"air":
+					_host_missed()
 				_vanish()
 	if not puppet:
 		_danger_t -= delta
@@ -537,7 +663,347 @@ func _count_banner(n: int) -> void:
 		return
 	var hud: Object = m.get("hud")
 	if hud != null and hud.has_method("show_banner"):
-		hud.call("show_banner", ("V2  ·  %d" % n) if n > 0 else "V2  ·  IGNITION", 0.95)
+		var tx: Dictionary = V2Schedule.sec("text")
+		hud.call("show_banner", (str(tx.get("count", "%d")) % n) if n > 0 else str(tx.get("ignition", "")), 0.95)
+
+
+# ================================================================== the rocket as a jet target (T-367)
+
+## &"pad" (armed, on the table before lift-off), &"air" (flying, not shot down) or &"off": V2Target's answer, the same
+## on every peer because every peer plays the same timeline.
+func target_mode() -> StringName:
+	if rocket == null or not is_instance_valid(rocket) or not rocket.visible or shot_down:
+		return &"off"
+	if phase == Phase.SEQUENCE and _lift_t >= 0.0:
+		return &"air"
+	if armed and (phase == Phase.READY or phase == Phase.SEQUENCE):
+		return &"pad"
+	return &"off"
+
+
+## The middle of the rocket's body in the world (the table's, or the flying one's).
+func rocket_center() -> Vector3:
+	if rocket == null or not is_instance_valid(rocket) or not rocket.is_inside_tree():
+		return global_position + Vector3(0.0, RocketSite.TABLE_TOP, 0.0)
+	return rocket.global_position + rocket.global_transform.basis.y * (V2Model.LENGTH * 0.5)
+
+
+## Its velocity (the lead marker, a missile's intercept): along its nose, at the climb's speed.
+func rocket_velocity() -> Vector3:
+	if _lift_t < 0.0 or rocket == null or not is_instance_valid(rocket) or not rocket.is_inside_tree():
+		return Vector3.ZERO
+	var w: float = window if window > 0.0 else V2Schedule.window_s(maxi(launches - 1, 0))
+	var ds: float = V2Schedule.climb_speed(_lift_t, w)
+	var tilt: float = path_pitch(V2Schedule.climb_distance(_lift_t, w))
+	return Vector3(sin(tilt), cos(tilt), 0.0) * ds
+
+
+## The rocket's axis on the table: its base and its tip.
+func pad_axis() -> Array:
+	var base: Vector3 = global_position + Vector3(0.0, RocketSite.TABLE_TOP, 0.0)
+	return [base, base + Vector3.UP * V2Model.LENGTH]
+
+
+## A blast near the table (Explosion.detonate, for a player's grenade, rocket or any explosive that is not one of the
+## jet's own): hurts the rocket on the table by the blast's damage with the falloff a zombie would get. Any machine
+## may call it: a client's reaches the host as a request.
+static func blast_at(tree: SceneTree, pos: Vector3, radius: float, damage: float, edge_mult: float, by_player: int, weapon_id: StringName) -> void:
+	if tree == null or by_player <= 0:
+		return
+	var rl: RocketLaunch = tree.get_first_node_in_group(&"rocket_launch") as RocketLaunch
+	if rl == null or rl.target_mode() != &"pad":
+		return
+	var pc: Dictionary = V2Schedule.sec("pad")
+	if (pc.get("ignored_weapons", []) as Array).has(String(weapon_id)):
+		return
+	for pre: Variant in pc.get("ignored_prefixes", []):
+		if String(weapon_id).begins_with(String(pre)):
+			return
+	var axis: Array = rl.pad_axis()
+	var d: float = V2Schedule.dist_to_segment(pos, axis[0], axis[1])
+	var dmg: float = V2Schedule.blast_damage(d, radius, damage, edge_mult, float(V2Schedule.sec("flight").get("pad_reach_m", 1.0)))
+	if dmg <= 0.0:
+		return
+	if rl.puppet:
+		if Net.session != null:
+			Net.session.request_call(rl, &"net_by_pad_blast", [dmg])
+	else:
+		rl.target.take_hit(dmg, by_player, &"explosive")
+
+
+## Client -> host (JetHub's pattern): player `pid` says a blast of `dmg` hurt the rocket on the table. Believed only
+## while the rocket is on the table, for a player near it, and never past the largest single blast the pad takes.
+func net_by_pad_blast(pid: int, dmg: float) -> void:
+	if puppet or target == null or target_mode() != &"pad":
+		return
+	var p: Player = JetHub.player_by_id(get_tree(), pid)
+	if p == null or p.global_position.distance_to(global_position) > float(V2Schedule.sec("pad").get("client_max_m", 80.0)):
+		return
+	target.take_hit(clampf(dmg, 0.0, float(V2Schedule.sec("flight").get("pad_health", 4500.0))), pid, &"explosive")
+
+
+func net_callable() -> Array:
+	return ["net_by_pad_blast"]
+
+
+## Host: V2Target's health ran out (`m` the mode it was in). `damagers`: player id -> damage dealt.
+func host_rocket_destroyed(m: StringName, killer: int, damagers: Dictionary) -> void:
+	if m == &"pad":
+		_host_pad_destroyed(damagers)
+	else:
+		_host_intercepted(killer, damagers)
+
+
+func _player_name(pid: int) -> String:
+	var n: String = Net.player_name(pid) if pid > 0 else ""
+	return n if n != "" else "Pilot"
+
+
+## Host: the flying rocket was shot down. The killing hit's player gets the free tonic (PerkManager.award_free), the
+## others who hurt it enough an assist; a medal; everyone sees it.
+func _host_intercepted(killer: int, damagers: Dictionary) -> void:
+	var rc: Dictionary = V2Schedule.sec("reward")
+	var pid: int = killer
+	if pid <= 0:
+		var best: float = 0.0
+		for k: Variant in damagers.keys():
+			if float(damagers[k]) > best:
+				best = float(damagers[k])
+				pid = int(k)
+	var award: Dictionary = {}
+	if pid > 0:
+		award = PerkManager.award_free(pid, StringName(str(rc.get("source", "v2_intercept"))), int(rc.get("scrip_fallback", 2500)))
+	var assists: Array = []
+	var floor_dmg: float = float(rc.get("assist_min_frac", 0.05)) * maxf(target.max_hp, 1.0)
+	for k2: Variant in damagers.keys():
+		if int(k2) != pid and float(damagers[k2]) >= floor_dmg:
+			Economy.grant(int(k2), int(rc.get("assist_scrip", 400)))
+			assists.append(int(k2))
+	intercepts += 1
+	GameState.set_flag(FLAG, 1)   # a client that joins now sees an empty table, not a rocket waiting to go
+	var text: String = PerkManager.award_text(award)
+	last_result = {"pid": pid, "award": award, "assists": assists, "text": text}
+	var at: Vector3 = rocket_center()
+	if Net.replicating():
+		Net.mirror(self, &"net_intercepted", [pid, _player_name(pid), text, at, assists])
+	net_intercepted(pid, _player_name(pid), text, at, assists)
+	var medal: String = str(rc.get("medal", ""))
+	if medal != "" and pid > 0 and not GameState.is_bot(pid):
+		Net.send_medal(pid, medal)
+
+
+## Every peer: the rocket is shot down. A big blast where it was, the trail left hanging, the banner and a squad line;
+## the one who did it gets the Archive entry (their own machine).
+func net_intercepted(pid: int, pname: String, text: String, at: Vector3, _assists: Array = []) -> void:
+	shot_down = true
+	armed = false
+	_lift_t = -1.0
+	if _roar != null and is_instance_valid(_roar):
+		_roar.stop()
+	_leave_trail()
+	if rocket != null and is_instance_valid(rocket):
+		rocket.visible = false
+	Effects.explosion(at, 24.0, "bomb")
+	BossFx.burst("smoke", at, get_tree(), 4.0, 5.0)
+	var snd: Dictionary = V2Schedule.sec("sounds")
+	AudioDirector.play_3d(str(snd.get("explosion", "explosion_large")), at, 10.0)
+	ShermanEvent.shake_players(get_tree(), at, float(cfg.get("shake", 1.2)) * 0.5, float(cfg.get("shake_radius", 70.0)) * 3.0)
+	var tx: Dictionary = V2Schedule.sec("text")
+	_banner(str(tx.get("down_banner", "")), (str(tx.get("down_small", "%s: %s")) % [pname, text]) if text != "" else pname)
+	GLVO.squad_say("V2_DOWN", 1.0)
+	var arc: Dictionary = V2Schedule.sec("archive")
+	if pid > 0 and pid == Net.local_player_id() and not GameState.is_bot(pid) and str(arc.get("id", "")) != "":
+		GLBus.intel_found.emit(StringName(str(arc["id"])))
+
+
+## The trail left hanging where it was until the smoke has gone (as _vanish does it).
+func _leave_trail() -> void:
+	if _trail != null and is_instance_valid(_trail):
+		var xf: Transform3D = _trail.global_transform
+		_trail.get_parent().remove_child(_trail)
+		add_child(_trail)
+		_trail.top_level = true
+		_trail.global_transform = xf
+		_trail.emitting = false
+		get_tree().create_timer(15.0).timeout.connect(_trail.queue_free)
+		_trail = null
+
+
+## Host: the rocket on the table was destroyed. Scrip split by damage share; the launch is used up and does not happen.
+func _host_pad_destroyed(damagers: Dictionary) -> void:
+	var rc: Dictionary = V2Schedule.sec("reward")
+	var total: float = 0.0
+	var share: Dictionary = {}
+	var floor_dmg: float = float(rc.get("pad_min_frac", 0.05)) * maxf(target.max_hp, 1.0)
+	for k: Variant in damagers.keys():
+		if float(damagers[k]) >= floor_dmg:
+			share[int(k)] = float(damagers[k])
+			total += float(damagers[k])
+	var paid: Dictionary = {}
+	for k2: Variant in share.keys():
+		var amount: int = roundi(float(rc.get("pad_scrip", 1200)) * float(share[k2]) / maxf(total, 0.001))
+		if amount > 0:
+			paid[int(k2)] = Economy.grant(int(k2), amount)
+	pad_kills += 1
+	last_result = {"pid": 0, "award": {}, "assists": [], "text": "", "pad_paid": paid}
+	if due:
+		_consume()   # (a sequence that had begun used its launch up already)
+	_pending_start = -1.0
+	var at: Vector3 = rocket_center()
+	if Net.replicating():
+		Net.mirror(self, &"net_pad_destroyed", [at])
+	net_pad_destroyed(at)
+	GameState.set_flag(FLAG, 1)
+	# the dead round the table go with it (no player is hurt)
+	var dir: ZombieDirector = get_tree().get_first_node_in_group(&"director") as ZombieDirector
+	if dir != null:
+		for z: Zombie in dir.active_zombies():
+			if z != null and is_instance_valid(z) and z.is_active():
+				var off: Vector3 = z.global_position - global_position
+				off.y = 0.0
+				if off.length() <= float(V2Schedule.sec("pad").get("kill_radius_m", 8.0)):
+					z.take_damage(maxf(RoundManager.current_health() * 4.0, 5000.0), &"torso", &"v2_launch", 0, &"explosive")
+
+
+## Every peer: the rocket on the table went up in its cradle: the table is empty, the arm lowered, no launch.
+func net_pad_destroyed(at: Vector3) -> void:
+	shot_down = true
+	armed = false
+	_set_vapour(false)
+	if _roar != null and is_instance_valid(_roar):
+		_roar.stop()
+	if rocket != null and is_instance_valid(rocket):
+		rocket.visible = false
+	phase = Phase.GONE
+	arm_pivot.rotation.z = PI * 0.5
+	Effects.explosion(at, 24.0, "bomb")
+	BossFx.burst("smoke", at, get_tree(), 4.0, 5.0)
+	AudioDirector.play_3d(str(V2Schedule.sec("sounds").get("explosion", "explosion_large")), at, 10.0)
+	ShermanEvent.shake_players(get_tree(), global_position, float(cfg.get("shake", 1.2)), float(cfg.get("shake_radius", 70.0)))
+	var tx: Dictionary = V2Schedule.sec("text")
+	_banner(str(tx.get("pad_banner", "")), str(tx.get("pad_small", "")))
+
+
+# ================================================================== the miss: a STAUB strike (T-367)
+
+## Host: the rocket got away. A few seconds on it comes down at the map's edge: a zone is picked and announced.
+func _host_missed() -> void:
+	misses += 1
+	if V2Schedule.sec("strike").is_empty():
+		return
+	_strike_wait = float(V2Schedule.sec("strike").get("landing_delay_s", 6.0))
+
+
+func _process_strike(delta: float) -> void:
+	if _strike_wait < 0.0:
+		return
+	_strike_wait -= delta
+	if _strike_wait < 0.0:
+		_strike_announce()
+
+
+## The zones the data names, in a fixed order (a flag holds a zone as 1 + its place here).
+func strike_zone_ids() -> Array:
+	var ids: Array = (V2Schedule.sec("strike").get("zones", {}) as Dictionary).keys()
+	ids.sort()
+	return ids
+
+
+## The zones a strike may land on: named in the data, present on this map and open.
+func strike_candidates() -> Array:
+	var out: Array = []
+	var zones: Dictionary = V2Schedule.sec("strike").get("zones", {})
+	for id: Variant in zones.keys():
+		if V2Strike.zone_rect(get_tree(), StringName(str(id))).size != Vector2.ZERO and GameState.is_zone_open(StringName(str(id))):
+			out.append(str(id))
+	return out
+
+
+## Host: pick the zone (weights, seeded by the round) and tell everyone.
+func _strike_announce() -> void:
+	var zones: Dictionary = V2Schedule.sec("strike").get("zones", {})
+	var ids: Array = strike_candidates()
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = hash("v2_strike_%d_%d" % [RoundManager.current_round, misses])
+	var pick: String = V2Schedule.pick_zone(zones, ids, rng.randf())
+	if pick == "":
+		return
+	strike_zone = StringName(pick)
+	strike_after = RoundManager.current_round
+	GameState.set_flag(FLAG_STRIKE, 1 + strike_zone_ids().find(pick))
+	var label: String = str((zones.get(pick, {}) as Dictionary).get("label", pick))
+	if Net.replicating():
+		Net.mirror(self, &"net_strike_warn", [pick, label])
+	net_strike_warn(pick, label)
+
+
+## Every peer: STAUB comes down on a zone next round: the far boom, the banner, a squad line, a mark on the minimap.
+func net_strike_warn(zone: String, label: String) -> void:
+	var tx: Dictionary = V2Schedule.sec("text")
+	var sc: Dictionary = V2Schedule.sec("strike")
+	AudioDirector.play_2d(str(V2Schedule.sec("sounds").get("strike_boom", "explosion_large")), float(V2Schedule.sec("sounds").get("strike_boom_db", 6.0)) - 14.0)
+	_banner(str(tx.get("away_banner", "")), str(tx.get("away_small", "%s")) % label)
+	GLVO.squad_say("V2_MISS", 1.0)
+	_clear_marker()
+	var rect: Rect2 = V2Strike.zone_rect(get_tree(), StringName(zone))
+	if rect.size != Vector2.ZERO:
+		var a: Array = sc.get("mark_color", [0.7, 0.45, 0.85, 1.0])
+		_marker_id = Minimap.add_marker({"pos": Vector3(rect.get_center().x, V2Strike.zone_floor(get_tree(), StringName(zone)), rect.get_center().y),
+			"kind": "danger", "label": "STAUB: " + label, "color": Color(float(a[0]), float(a[1]), float(a[2]), float(a[3])), "owner": 0, "target": "any"})
+
+
+func _clear_marker() -> void:
+	if _marker_id >= 0:
+		var ms: MapState = MapState.current()
+		if ms != null:
+			ms.remove_marker(_marker_id)
+		_marker_id = -1
+
+
+## Host: the next round has begun: the cloud lies over the zone (mirrored).
+func _strike_begin() -> void:
+	strike_active = true
+	GameState.set_flag(FLAG_STRIKE_ON, 1)
+	if Net.replicating():
+		Net.mirror(self, &"net_strike_begin", [String(strike_zone)])
+	net_strike_begin(String(strike_zone))
+
+
+func net_strike_begin(zone: String) -> void:
+	var tx: Dictionary = V2Schedule.sec("text")
+	var label: String = str(((V2Schedule.sec("strike").get("zones", {}) as Dictionary).get(zone, {}) as Dictionary).get("label", zone))
+	if strike != null and strike.begin(StringName(zone)):
+		_banner(str(tx.get("strike_banner", "%s")) % label, str(tx.get("strike_small", "")))
+		AudioDirector.play_2d(str(V2Schedule.sec("sounds").get("strike_boom", "explosion_large")), float(V2Schedule.sec("sounds").get("strike_boom_db", 6.0)) - 6.0)
+
+
+## Host: the round is over: the cloud lifts (mirrored) and the strike is spent.
+func _strike_end() -> void:
+	strike_active = false
+	strike_zone = &""
+	GameState.set_flag(FLAG_STRIKE_ON, 0)
+	GameState.set_flag(FLAG_STRIKE, 0)
+	if Net.replicating():
+		Net.mirror(self, &"net_strike_end", [])
+	net_strike_end()
+
+
+func net_strike_end() -> void:
+	if strike != null:
+		strike.finish()
+	_clear_marker()
+
+
+## A client that joined while a strike was warned or lying: the mark and, if it lies, the cloud (no banners).
+func _late_strike() -> void:
+	var ids: Array = strike_zone_ids()
+	var code: int = int(GameState.flags.get(FLAG_STRIKE, 0))
+	var zone: String = str(ids[code - 1]) if code >= 1 and code <= ids.size() else ""
+	var rect: Rect2 = V2Strike.zone_rect(get_tree(), StringName(zone))
+	if rect.size == Vector2.ZERO:
+		return
+	if int(GameState.flags.get(FLAG_STRIKE_ON, 0)) == 1 and strike != null:
+		strike.begin(StringName(zone))
 
 
 # ================================================================== the dev console
@@ -548,13 +1014,13 @@ func _cmd(a: PackedStringArray) -> String:
 		"launch":
 			if puppet:
 				return "Only the host can launch."
-			begin_launch()
-			return "V2: the sequence has begun (%d s to lift-off)." % int(float(cfg.get("liftoff_at", 35.0)))
+			begin_launch(false)
+			return "Wiederkehr: the sequence has begun (%d s to lift-off; the schedule is not used up)." % int(float(cfg.get("liftoff_at", 35.0)))
 		"rearm":
 			if phase != Phase.GONE:
-				return "V2: a rocket is already up (or on its way)."
+				return "Wiederkehr: a rocket is already up (or on its way)."
 			begin_rearm()
-			return "V2: a new rocket is being raised."
+			return "Wiederkehr: a new rocket is being raised."
 		_:
-			return "V2: phase %s, t %.1f, launches %d, next launch rounds: first %d, every %d." % [Phase.keys()[phase], t, launches,
-				int(cfg.get("first_round", 6)), int(cfg.get("every", 5))]
+			return "Wiederkehr: phase %s, t %.1f, launches %d (schedule: gate round %d, used %d, last round %d, next due round %d; shot down %d, got away %d, destroyed on the table %d; strike %s)." % [
+				Phase.keys()[phase], t, launches, gate_round, sched_n, sched_last, V2Schedule.due_round(sched_n, sched_last, gate_round), intercepts, misses, pad_kills, str(strike_zone)]

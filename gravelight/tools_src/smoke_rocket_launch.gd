@@ -119,7 +119,10 @@ func _run() -> void:
 		return
 	_check(absf(rl.arm_pivot.rotation.z) < 0.01, "the erector arm is up beside it")
 	_check(rl.rocket.global_position.distance_to(rl.global_position + Vector3(0, RocketSite.TABLE_TOP, 0)) < 0.05, "standing on the table's ring")
-	_check(RocketLaunch.is_launch_round(6, rl.cfg) and not RocketLaunch.is_launch_round(5, rl.cfg), "round 6 launches, round 5 does not")
+	rl.gate_round = -1   # (the smoke opened the zones above: shut the gate again for the check)
+	_check(not rl.launch_due(6), "T-367: nothing launches while the airfield gate is shut")
+	rl.gate_round = 3   # the gate opened in round 3: the first launch is round 6 (v2_intercept.json)
+	_check(rl.launch_due(6) and not rl.launch_due(5), "round 6 launches, round 5 does not")
 	rl.cfg = rl.cfg.duplicate(true)
 	rl.cfg.merge(FAST, true)
 	# the player stands 4 m from the table (to be hurt by the main stage), out of the dead's way otherwise
@@ -183,6 +186,6 @@ func _run() -> void:
 	var up: bool = await _until(func() -> bool: return rl.phase == RocketLaunch.Phase.READY, 10.0)
 	_check(up and rl.rocket.get_parent() == rl and rl.rocket.global_position.distance_to(site + Vector3(0, RocketSite.TABLE_TOP, 0)) < 0.05, "and stands ready on the table again")
 	_check(int(GameState.flags.get(RocketLaunch.FLAG, 1)) == 0, "the flag says ready")
-	_check(not RocketLaunch.is_launch_round(7, rl.cfg) and RocketLaunch.is_launch_round(11, rl.cfg), "the next launch is round 11")
+	_check(not rl.launch_due(7) and not rl.launch_due(9) and rl.launch_due(10), "the next launch is round 10 (4 rounds on)")
 	_check(rl.launches == 1, "one launch")
 	_finish()

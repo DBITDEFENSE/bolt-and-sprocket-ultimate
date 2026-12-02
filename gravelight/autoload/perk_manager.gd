@@ -831,6 +831,121 @@ func raise_all_tiers(player: int, steps: int = -1) -> int:
 	return moved
 
 
+# ---------------------------------------------------------------- free awards (UPDATE 27, T-367)
+#
+# A reward the world pays (a V2 shot down, the airship's loot): a perk, or a tier up, or Scrip, decided here on the
+# host by the SAME cap and tier rules a purchase follows (the cap, "owned", Second Wind's solo retirement, Classic
+# Rules keeping tiers off, a tier's top, its minimum round and its mastery lock), minus the price and the power
+# switch (nothing is bought and nobody works a machine). Host only; a client's call does nothing.
+#
+#   award_free(pid, source, scrip := 0) -> Dictionary   a perk they do not own; else one tier up on one they hold;
+#                                                       else `scrip` Scrip (0: nothing)
+#   award_tier(pid, source, scrip := 0) -> Dictionary   one tier up on one they hold; else a free perk; else Scrip
+#   award_options(pid) -> Dictionary                    {"perks": [ids a free perk could be], "tiers": [ids a tier could go up]}
+#   award_text(result) -> String                        "FREE TONIC: Hawkeye Brandy", "TONIC UP: Twin Barrel II", "+1500 SCRIP"
+#
+# The result: {"kind": &"perk" | &"tier" | &"scrip" | &"none", "perk": StringName, "tier": int, "scrip": int,
+# "source": StringName}. `award_given(pid, source, result)` is emitted for every award (the HUD, the log, tests).
+
+## A free award was paid to `player` (host side; every kind, even &"none").
+signal award_given(player: int, source: StringName, result: Dictionary)
+
+## The pick among equals (a test seeds it).
+var award_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+## The tonics a free perk could be for `pid` right now: not owned, known, and the cap and Second Wind's retirement
+## as can_buy() has them.
+func award_perk_options(pid: int) -> Array:
+	var out: Array = []
+	if capped_count(pid) >= cap_for(pid):
+		return out
+	for id: Variant in (GLData.table("perks").get("perks", {}) as Dictionary).keys():
+		var sid: StringName = StringName(str(id))
+		if has_perk(pid, sid) or perk_data(sid).is_empty():
+			continue
+		if sid == &"second_wind" and GameState.is_solo() and second_wind_gone:
+			continue
+		out.append(sid)
+	return out
+
+
+## The tonics `pid` holds that one more tier could go to now: can_upgrade()'s rules without the power switch.
+func award_tier_options(pid: int) -> Array:
+	var out: Array = []
+	if bool(GLSettings.values.get("classic_rules", false)):
+		return out
+	for pk: Variant in owned(pid):
+		var sid: StringName = StringName(str(pk))
+		if sid == &"second_wind" and GameState.is_solo() and second_wind_gone:
+			continue
+		var t: int = tier_of(pid, sid)
+		if t <= 0 or tier_data(sid, 2).is_empty() or t >= max_tier() or tier_data(sid, t + 1).is_empty():
+			continue
+		if RoundManager.current_round < tier_min_round(t + 1):
+			continue
+		if not tier_unlocked(sid, t + 1, pid) and not GameState.is_bot(pid):
+			continue
+		out.append(sid)
+	return out
+
+
+func award_options(pid: int) -> Dictionary:
+	return {"perks": award_perk_options(pid), "tiers": award_tier_options(pid)}
+
+
+func award_free(pid: int, source: StringName, scrip: int = 0) -> Dictionary:
+	return _award(pid, source, scrip, true)
+
+
+func award_tier(pid: int, source: StringName, scrip: int = 0) -> Dictionary:
+	return _award(pid, source, scrip, false)
+
+
+func _award(pid: int, source: StringName, scrip: int, perk_first: bool) -> Dictionary:
+	var res: Dictionary = {"kind": &"none", "perk": &"", "tier": 0, "scrip": 0, "source": source}
+	if not Net.is_authority() or pid <= 0:
+		return res
+	for step: int in 2:
+		var want_perk: bool = (step == 0) == perk_first
+		if want_perk:
+			var perks: Array = award_perk_options(pid)
+			if not perks.is_empty():
+				var pick: StringName = perks[award_rng.randi_range(0, perks.size() - 1)]
+				grant(pid, pick, true)
+				res["kind"] = &"perk"
+				res["perk"] = pick
+				res["tier"] = 1
+				break
+		else:
+			var ups: Array = award_tier_options(pid)
+			if not ups.is_empty():
+				var up: StringName = ups[award_rng.randi_range(0, ups.size() - 1)]
+				var to: int = tier_of(pid, up) + 1
+				set_tier(pid, up, to)
+				res["kind"] = &"tier"
+				res["perk"] = up
+				res["tier"] = to
+				break
+	if res["kind"] == &"none" and scrip > 0:
+		res["scrip"] = Economy.grant(pid, scrip)
+		res["kind"] = &"scrip"
+	award_given.emit(pid, source, res)
+	return res
+
+
+## One line for the HUD or a banner.
+func award_text(res: Dictionary) -> String:
+	match StringName(res.get("kind", &"none")):
+		&"perk":
+			return "FREE TONIC: %s" % display_name(StringName(res["perk"]))
+		&"tier":
+			return "TONIC UP: %s" % tier_name(StringName(res["perk"]), int(res["tier"]))
+		&"scrip":
+			return "+%d SCRIP" % int(res["scrip"])
+	return ""
+
+
 ## Gives a carried tonic its tier (no cost, no checks but ownership). First upgrade of the match: the squad member
 ## and the Operator say something (VO_SCRIPT section 20).
 func set_tier(player: int, perk_id: StringName, tier: int) -> void:

@@ -392,6 +392,27 @@ func test_easy_gear_and_flaps_come_down_lined_up_and_go_up_after() -> void:
 	assert_eq(f.s.flap_detent, 0, "the flaps went up")
 
 
+
+func test_easy_no_approach_while_the_pilot_is_shooting() -> void:
+	var f: JetFlight = _fly("easy")
+	var strip: Dictionary = _af.strip
+	var land: Vector3 = Vector3.BACK
+	var thr: Vector3 = (strip["center"] as Vector3) - land * float(strip["length"]) * 0.5
+	_airborne(f, thr - land * 900.0 + Vector3.UP * 70.0, land, 100.0)
+	var aim: Vector3 = (land + Vector3.DOWN * 0.02).normalized()
+	# lined up low, the trigger held (a rocket or a demon over the field): no gear, no flaps, no approach
+	await _run(f, {"aim": aim, "fire": true}, 2.0)
+	assert_false(f.easy.approach, "shooting: not the approach")
+	assert_false(f.s.gear_down, "... the gear stays up")
+	assert_eq(f.s.flap_detent, 0, "... the flaps stay up")
+	# the trigger let go: still held off for the hold time, then the approach as before
+	await _run(f, {"aim": aim}, 1.0)
+	assert_false(f.easy.approach, "just after the last shot: still off")
+	_airborne(f, thr - land * 700.0 + Vector3.UP * 60.0, land, 75.0)
+	await _run(f, {"aim": (land + Vector3.DOWN * 0.06).normalized()}, 7.0)
+	assert_true(f.easy.approach, "the hold ran out: the approach")
+	assert_true(f.s.gear_down, "... and the gear came down")
+
 func test_easy_no_overstress_overspeed_or_gear_damage() -> void:
 	var f: JetFlight = _fly("easy")
 	_airborne(f, Vector3(0, 500, 0), Vector3.FORWARD, f.fm.vne + 10.0)

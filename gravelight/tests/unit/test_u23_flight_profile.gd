@@ -252,8 +252,8 @@ func test_ground_height_follows_the_drawn_surface() -> void:
 	for b: int in range(0, 360, 15):
 		var p: Vector3 = LandscapeTerrain.at_bearing(float(b), LandscapeTerrain.RIDGE_B.y)
 		var g: float = LandscapeTerrain.ground_height(p.x, p.z)
-		var crest: float = LandscapeTerrain.ridge_crest(1, float(b))
-		assert_almost_eq(g, crest, maxf(1.5, crest * 0.06), "bearing %d: on the mountains' crest line the ground is the crest" % b)
+		var crest: float = minf(LandscapeTerrain.ridge_crest(1, float(b)), LandscapeTerrain.strip_cap(p.x, p.z, 0.6))   # (T-364: where the long runway's trench cuts the range, the trench)
+		assert_almost_eq(g, crest, maxf(1.5, crest * 0.06), "bearing %d: on the mountains' crest line the ground is the crest (or the runway's trench)" % b)
 		if g > LandscapeTerrain.height(p.x, p.z) + 5.0:
 			hits_ridge += 1
 	assert_gt(hits_ridge, 12, "the drawn ridges stand over height(): the jet now meets them")

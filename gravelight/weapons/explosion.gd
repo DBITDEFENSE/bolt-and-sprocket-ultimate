@@ -44,6 +44,7 @@ static func detonate(ctx: Node3D, pos: Vector3, cfg: Dictionary, by_player: int,
 			p.take_hit(float(cfg.get("self_damage_near", 100)), null)
 		elif pd <= radius:
 			p.take_hit(float(cfg.get("self_damage_far", 50)), null)
+	RocketLaunch.blast_at(tree, pos, radius, dmg, edge, by_player, weapon_id)   # T-367: the Wiederkehr rocket on its table
 	var look: String = fx_kind(cfg, weapon_id)   # T-280: the blast's look (presentation only)
 	Effects.explosion(pos, radius, look)
 	AudioDirector.play_3d(str(cfg.get("sound", "grenade_explode")), pos, float(cfg.get("sound_db", 4.0)), 0.08)

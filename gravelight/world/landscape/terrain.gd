@@ -25,8 +25,20 @@ const SLAB_MAX: Vector2 = Vector2(70.0, 75.0)
 ## T-276: more flat ground beside the slab (Map 0's rocket site east of the grounds, MapRocketGen.ANNEX): the terrain
 ## has a hole there too and starts at height 0 round its edges. On the 5 m lattice. Cleared by use_profile (another
 ## map's landscape keeps its own ground), put back by reset_profile.
-const DEFAULT_ANNEX: Array[Rect2] = [Rect2(70.0, 10.0, 65.0, 60.0), Rect2(-175.0, -5.0, 130.0, 90.0)]   # (T-295: and the airfield west, MapAirfieldGen.ANNEX)
+const DEFAULT_ANNEX: Array[Rect2] = [Rect2(70.0, 10.0, 65.0, 60.0), Rect2(-475.0, -5.0, 430.0, 90.0)]   # (T-295: and the airfield west, MapAirfieldGen.ANNEX; T-364: grown 300 m west for the long runway)
 static var ANNEX: Array[Rect2] = DEFAULT_ANNEX
+## T-364 (UPDATE 27 section 4): the long runway runs west of the old field out through the valley's rim, so the country
+## along it is cut down to a trench: no terrain, ridge or far-country vertex stands above strip_cap(). The cap is the
+## airfield's flat ground (STRIP_Z, the annex's span in z) west of STRIP_RAMP_X; it rises 1.5 m a metre to the sides
+## (STRIP_SIDE_SLOPE) and 0.04 m a metre past the strip's west end STRIP_END_X (STRIP_END_SLOPE, gentler than the 4
+## degree glide path of 0.07 the jet comes in on, so the approach from the west clears it), and 2 m a metre east of
+## STRIP_RAMP_X so it joins the old country without a step. Map 0 only (a landscape profile switches it off).
+const STRIP_Z: Vector2 = Vector2(-5.0, 85.0)
+const STRIP_END_X: float = -475.0
+const STRIP_RAMP_X: float = -170.0
+const STRIP_SIDE_SLOPE: float = 1.5
+const STRIP_END_SLOPE: float = 0.04
+static var STRIP_ON: bool = true
 const CELL: float = 5.0
 ## Lattice origin, aligned so the slab edges fall on grid lines.
 const GRID_MIN: Vector2 = Vector2(-290.0, -280.0)
@@ -74,6 +86,7 @@ static func use_profile(center: Vector2, h: Callable, crest: Callable) -> void:
 	height_fn = h
 	crest_fn = crest
 	ANNEX = []
+	STRIP_ON = false
 
 
 static func reset_profile() -> void:
@@ -81,6 +94,7 @@ static func reset_profile() -> void:
 	height_fn = Callable()
 	crest_fn = Callable()
 	ANNEX = DEFAULT_ANNEX
+	STRIP_ON = true
 
 
 static func _noises() -> void:
@@ -115,6 +129,17 @@ static func _noises() -> void:
 
 static func _u(n: FastNoiseLite, x: float, z: float) -> float:
 	return n.get_noise_2d(x, z) * 0.5 + 0.5
+
+
+## T-364: the highest the ground may stand at (x, z) round the long runway (INF where the cap does not reach: east of
+## STRIP_RAMP_X + 20, or on a map with its own profile). `drop` lowers it (the far and ridge meshes lie 0.6 m under
+## the airfield's floor, the near terrain 0.05 m like its annex hole).
+static func strip_cap(x: float, z: float, drop: float = 0.0) -> float:
+	if not STRIP_ON or x > STRIP_RAMP_X + 20.0:
+		return INF
+	var across: float = maxf(0.0, maxf(STRIP_Z.x - z, z - STRIP_Z.y))
+	var along: float = maxf(0.0, STRIP_END_X - x)
+	return -drop + across * STRIP_SIDE_SLOPE + along * STRIP_END_SLOPE + maxf(0.0, x - STRIP_RAMP_X) * 2.0
 
 
 ## Distance from (x, z) to the slab rectangle (0 inside it).
@@ -213,7 +238,7 @@ static func height(x: float, z: float) -> float:
 	h = lerpf(h * 0.3, h, smoothstep(3.5, 20.0, rd))
 	var sd: float = stream_distance(x, z)
 	h -= (1.0 - smoothstep(2.5, 8.0, sd)) * 1.4 * smoothstep(4.0, 18.0, d)
-	return h
+	return minf(h, strip_cap(x, z, 0.05))
 
 
 ## Height of the ridge bands' crest on a bearing: band 0 = the nearer ridge (wooded), band 1 = the mountains.
@@ -239,7 +264,7 @@ static func forest_density(x: float, z: float) -> float:
 	_noises()
 	var r: float = radius(x, z)
 	var d: float = slab_distance(x, z)
-	if d < 28.0 or r > GRID_R - 4.0:
+	if d < 28.0 or r > GRID_R - 4.0 or strip_cap(x, z) < 12.0:
 		return 0.0
 	var clump: float = smoothstep(0.42, 0.68, _u(_n_forest, x, z))
 	var ring: float = smoothstep(150.0, 190.0, r) * 0.9 + smoothstep(60.0, 100.0, r) * (1.0 - smoothstep(110.0, 135.0, r)) * 0.18
@@ -399,6 +424,8 @@ static func ridge_tree_transforms(count: int, seed_v: int) -> Array[Transform3D]
 		var y: float = ridge_crest(0, b) * lerpf(0.2, 0.97, t)
 		var p: Vector3 = at_bearing(b, rad)
 		y = maxf(y, height(p.x, p.z))
+		if strip_cap(p.x, p.z, 0.6) < y:   # (T-364: no tree on the runway's trench)
+			continue
 		var hgt: float = rng.randf_range(11.0, 18.0)
 		out.append(Transform3D(Basis.from_scale(Vector3(hgt * 0.42, hgt, 1.0)), Vector3(p.x, y - 0.6, p.z)))
 	return out
@@ -421,7 +448,7 @@ static func _ridge_y(band: int, k: int, f: float, crest: float, p: Vector3) -> f
 	var y: float = height(p.x, p.z) if f < 0.0 else crest * f
 	if band == 0 and k > 0:
 		y = maxf(y, height(p.x, p.z))
-	return y
+	return minf(y, strip_cap(p.x, p.z, 0.6))
 
 
 ## The ridge band's drawn surface at (x, z): the same lattice build_ridge makes (RIDGE_SEGS bearings x the profile's
@@ -487,7 +514,7 @@ static func far_height(x: float, z: float) -> float:
 	h += far_range_crest(b) * pow(t, 1.4) * (0.75 + 0.5 * n)
 	# the roads run on out in shallow cuts
 	h = lerpf(h * 0.6, h, smoothstep(4.0, 30.0, far_road_distance(x, z)))
-	return h
+	return minf(h, strip_cap(x, z, 0.6))
 
 
 ## The radius of far ring i (0..FAR_RINGS): geometric, so the cells grow with the distance.
@@ -561,6 +588,7 @@ static func far_masks(x: float, z: float) -> Color:
 	var clump: float = smoothstep(0.38, 0.62, _u(_n_forest, x * 0.45, z * 0.45))
 	var high: float = 1.0 - smoothstep(130.0, 210.0, far_height(x, z))
 	var wood: float = clump * (1.0 - 0.6 * east) * high * smoothstep(8.0, 22.0, far_road_distance(x, z)) * (1.0 - lake)
+	wood *= smoothstep(10.0, 30.0, strip_cap(x, z))   # (T-364: no woods on the runway's trench)
 	return Color(road, lake, clampf(wood, 0.0, 1.0) * smoothstep(FAR_R0, FAR_R0 + 40.0, r), 1.0)
 
 
