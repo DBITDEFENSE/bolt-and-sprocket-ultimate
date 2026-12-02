@@ -1,7 +1,8 @@
 class_name GymDummies
 extends Node3D
 ## UPDATE 25 section 8 (T-357): the Gun Feel Gym's five dummy zombies, resettable. Each child Marker3D is a mark
-## (meta `mode`: idle = stands where it is (Zombie.hold_still: a shove or a grab still works on it), walk = comes at you, stagger = kept staggered so a body shield can be
+## (T-362 adds crippled = a crawler held at its mark, back = stands facing away along its mark; the TakedownDummies
+## holder carries the takedown set) (meta `mode`: idle = stands where it is (Zombie.hold_still: a shove or a grab still works on it), walk = comes at you, stagger = kept staggered so a body shield can be
 ## grabbed, free = an ordinary zombie). reset_all() puts every dummy back at its mark alive (a dead or wandered one is
 ## returned to the director's pool and a fresh one is raised there). The dummies are real zombies made through the
 ## ZombieDirector, so every system that acts on zombies acts on them (shots, lunge, shove, grab, dive).
@@ -135,6 +136,17 @@ func _hold(m: Dictionary) -> void:
 		&"stagger":
 			if bool(GymDummies.cfg().get("stagger_hold", true)) and (z.state == Zombie.State.CHASE or z.state == Zombie.State.ATTACK):
 				z.force_stagger()
+		&"crippled":   # T-362: a crawler held where it lies (open to a takedown as crippled)
+			if not z.is_crawler:
+				z.become_crawler()
+			z.global_position = Vector3(m["pos"].x, z.global_position.y, m["pos"].z)
+			z.velocity = Vector3.ZERO
+			z.hold_still = true
+		&"back":   # T-362: stands still facing away along its mark (open as unaware from behind)
+			z.hold_still = true
+			z.global_position = Vector3(m["pos"].x, z.global_position.y, m["pos"].z)
+			z.velocity = Vector3.ZERO
+			z.rotation.y = float(m["yaw"])
 
 
 static func cfg() -> Dictionary:

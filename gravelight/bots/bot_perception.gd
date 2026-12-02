@@ -199,7 +199,7 @@ static func is_boss(z: Zombie) -> bool:
 
 static func targetable(z: Zombie) -> bool:
 	return z != null and is_instance_valid(z) and z.is_active() and z.state != Zombie.State.DEAD and z.state != Zombie.State.EMERGE and not z.is_dormant() \
-		and z.state != Zombie.State.INACTIVE and z.state != Zombie.State.HELD and not (z is HomageBoss and ((z as HomageBoss).gone or (z as HomageBoss).retreating))
+		and z.state != Zombie.State.INACTIVE and z.state != Zombie.State.HELD and not (z is HomageBoss and ((z as HomageBoss).gone or (z as HomageBoss).retreating)) 		and not (z.taken_by != null and is_instance_valid(z.taken_by))   # T-362: a body being taken down is no one else's target
 
 
 ## Remembered position of a known zombie (its live one while it is in sight).

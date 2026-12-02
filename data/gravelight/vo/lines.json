@@ -14358,5 +14358,80 @@
     "speaker": "WRN",
     "category": "V2_MISS",
     "text": "Uciekla. It got away. The dust will hide the ground and slow us. Be {careful}."
+  },
+  "DUT_TAKEDOWN_CHAIN_01": {
+    "speaker": "DUT",
+    "category": "TAKEDOWN_CHAIN",
+    "text": "Up close. Like the old days on the mill floor."
+  },
+  "DUT_TAKEDOWN_CHAIN_02": {
+    "speaker": "DUT",
+    "category": "TAKEDOWN_CHAIN",
+    "text": "Next. Don't let 'em breathe."
+  },
+  "DUT_TAKEDOWN_CHAIN_03": {
+    "speaker": "DUT",
+    "category": "TAKEDOWN_CHAIN",
+    "text": "[grunting] That's three. Who's counting? I'm counting."
+  },
+  "PEG_TAKEDOWN_CHAIN_01": {
+    "speaker": "PEG",
+    "category": "TAKEDOWN_CHAIN",
+    "text": "Close work. Not my favourite. Not my worst."
+  },
+  "PEG_TAKEDOWN_CHAIN_02": {
+    "speaker": "PEG",
+    "category": "TAKEDOWN_CHAIN",
+    "text": "Hold still. [a breath] There."
+  },
+  "PEG_TAKEDOWN_CHAIN_03": {
+    "speaker": "PEG",
+    "category": "TAKEDOWN_CHAIN",
+    "text": "One after another. Mind the rhythm."
+  },
+  "DEA_TAKEDOWN_CHAIN_01": {
+    "speaker": "DEA",
+    "category": "TAKEDOWN_CHAIN",
+    "text": "Lie down, brother. Lie down."
+  },
+  "DEA_TAKEDOWN_CHAIN_02": {
+    "speaker": "DEA",
+    "category": "TAKEDOWN_CHAIN",
+    "text": "Forgive me. [grunting] And the next one."
+  },
+  "DEA_TAKEDOWN_CHAIN_03": {
+    "speaker": "DEA",
+    "category": "TAKEDOWN_CHAIN",
+    "text": "Hands of a working man. Lord, the work."
+  },
+  "WRN_TAKEDOWN_CHAIN_01": {
+    "speaker": "WRN",
+    "category": "TAKEDOWN_CHAIN",
+    "text": "Raz, dwa, trzy. (One, two, three.) Into the book."
+  },
+  "WRN_TAKEDOWN_CHAIN_02": {
+    "speaker": "WRN",
+    "category": "TAKEDOWN_CHAIN",
+    "text": "Close enough to read their faces. I do not."
+  },
+  "WRN_TAKEDOWN_CHAIN_03": {
+    "speaker": "WRN",
+    "category": "TAKEDOWN_CHAIN",
+    "text": "Next. [quietly] Keep them coming, Dutch."
+  },
+  "JAK_TAKEDOWN_CHAIN_01": {
+    "speaker": "JAK",
+    "category": "TAKEDOWN_CHAIN",
+    "text": "Down. Stay down."
+  },
+  "JAK_TAKEDOWN_CHAIN_02": {
+    "speaker": "JAK",
+    "category": "TAKEDOWN_CHAIN",
+    "text": "Like the pit. One seam, then the next."
+  },
+  "JAK_TAKEDOWN_CHAIN_03": {
+    "speaker": "JAK",
+    "category": "TAKEDOWN_CHAIN",
+    "text": "Spokojnie (easy). Another, then."
   }
 }

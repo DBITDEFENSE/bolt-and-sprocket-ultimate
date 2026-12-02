@@ -1,0 +1,141 @@
+{
+  "_doc": "T-362 owns this file: UPDATE 27 section 2 (how takedowns look, sound and feel): the F1 panel's Takedowns page. `schema`: path -> {label, min, max, step}; paths are <table>.<key>... into takedowns (T-361's rules: timings, reach, chain) / takedown_fx (T-362's look). `presets.heavy` sets nothing: both presets play the files' values.",
+  "section": "takedowns",
+  "schema": {
+    "takedowns.timing.hit_stop_s": {
+      "label": "Hit-stop at the impact (s)",
+      "min": 0.0,
+      "max": 0.2,
+      "step": 0.005
+    },
+    "takedowns.timing.last_link_slowmo": {
+      "label": "Last link slow motion (time scale)",
+      "min": 0.1,
+      "max": 1.0,
+      "step": 0.05
+    },
+    "takedowns.timing.last_link_slowmo_s": {
+      "label": "Last link slow motion (s, real)",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05
+    },
+    "takedowns.reach.range_m": {
+      "label": "Reach (m)",
+      "min": 1.0,
+      "max": 4.0,
+      "step": 0.05
+    },
+    "takedowns.reach.snap_m": {
+      "label": "Snap distance (m)",
+      "min": 0.6,
+      "max": 1.6,
+      "step": 0.05
+    },
+    "takedowns.reach.magnet_s": {
+      "label": "View pull time (s)",
+      "min": 0.0,
+      "max": 0.5,
+      "step": 0.01
+    },
+    "takedowns.chain.window_s": {
+      "label": "Chain window (s)",
+      "min": 0.3,
+      "max": 3.0,
+      "step": 0.05
+    },
+    "takedowns.chain.radius_m": {
+      "label": "Chain radius (m)",
+      "min": 1.0,
+      "max": 8.0,
+      "step": 0.1
+    },
+    "takedown_fx.align.drive_max_m": {
+      "label": "Body leans into the hand, at most (m)",
+      "min": 0.0,
+      "max": 0.5,
+      "step": 0.01
+    },
+    "takedown_fx.align.drive_up_share": {
+      "label": "Body's lean up / down share",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05
+    },
+    "takedown_fx.align.face_k": {
+      "label": "Body turns in (share of the move)",
+      "min": 0.05,
+      "max": 0.8,
+      "step": 0.01
+    },
+    "takedown_fx.align.reach_depth_max": {
+      "label": "Hand reach depth (rig m)",
+      "min": 0.4,
+      "max": 0.9,
+      "step": 0.01
+    },
+    "takedown_fx.offhand_blend_in_s": {
+      "label": "Off-hand blend in (s)",
+      "min": 0.0,
+      "max": 0.4,
+      "step": 0.01
+    },
+    "takedown_fx.offhand_blend_out_s": {
+      "label": "Off-hand blend out (s)",
+      "min": 0.0,
+      "max": 0.6,
+      "step": 0.01
+    },
+    "takedown_fx.rumble_scale": {
+      "label": "Rumble",
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.05
+    },
+    "takedown_fx.sounds.impact_db": {
+      "label": "Impact level (dB)",
+      "min": -24.0,
+      "max": 6.0,
+      "step": 0.5
+    },
+    "takedown_fx.sounds.whoosh_db": {
+      "label": "Start whoosh level (dB)",
+      "min": -24.0,
+      "max": 6.0,
+      "step": 0.5
+    },
+    "takedown_fx.sounds.meter_step": {
+      "label": "Meter note rise per link",
+      "min": 0.0,
+      "max": 0.2,
+      "step": 0.005
+    },
+    "takedown_fx.highlight.range_m": {
+      "label": "Highlight range (m)",
+      "min": 2.0,
+      "max": 12.0,
+      "step": 0.25
+    },
+    "takedown_fx.highlight.line_px": {
+      "label": "Highlight line (px)",
+      "min": 1.0,
+      "max": 6.0,
+      "step": 0.5
+    },
+    "takedown_fx.highlight.pulse_amp": {
+      "label": "Highlight pulse",
+      "min": 0.0,
+      "max": 0.6,
+      "step": 0.02
+    },
+    "takedown_fx.third_person.lean_deg": {
+      "label": "Third person lean (deg)",
+      "min": 0.0,
+      "max": 40.0,
+      "step": 1.0
+    }
+  },
+  "presets": {
+    "heavy": {}
+  }
+}

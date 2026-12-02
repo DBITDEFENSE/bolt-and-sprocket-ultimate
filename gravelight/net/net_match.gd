@@ -305,6 +305,7 @@ func resync_peer(pid: int) -> void:
 			Net._rpc_zev.rpc_id(peer, z.net_id, &"spawn", [String(z.enemy_id), String(z.tier), z.variant_name(), z.max_hp,
 				z.global_position, z.rotation.y, int(z.state), kind_class, z.net_sub_state(), str(z.get_meta("person", "")), z.held_by_pid()])
 			JetpackZombies.resync(z, peer)   # T-295: its rocket pack (after the spawn)
+			Takedowns.resync(z, peer)   # T-362: a body in someone's takedown (the late joiner sees the move)
 	for n: Node in get_tree().get_nodes_in_group(&"doors"):
 		if bool(n.get("is_open")) and n.has_method("_net_open"):
 			Net._rpc_world.rpc_id(peer, String(map.get_path_to(n)), &"_net_open", [])
