@@ -73,4 +73,82 @@ In co-op, both pilots see the same demons and either can shoot them down.
 `jet.json demons`, the fair probe pilot, `test_u27_demons` 16 green, `test_t295_flight`, `test_u23_jet_damage`,
 `test_u23_jet_gunnery` green). Branch `u27-8b-demons`, base `u27-lead` e3bed05c. Later commits: see the log.
 
-(Work in progress: the DECISIONS paragraph, the before / after table and the tuning follow.)
+### DECISIONS paragraph (second pass, for docs/DECISIONS.md)
+
+**T-368b (UPDATE 27 section 8, second pass: the demons come to the pilot's nose):** T-368's demons sat on the jet's
+tail, so the nose never met one; the Nachtmahr now flies a loop of passes in front of the pilot (`nachtmahr.gd`, every
+number in `jet.json demons`, per level through `JetAssist.pick`): FORM, a slot 350 / 320 / 280 m ahead (40 to 120 m to
+a seeded side, up to 40 m up or down) held by matching the slot's velocity, laid on the jet's heading eased at 0.35/s
+(laid on the heading itself the slot swung away as fast as the nose came round: an unclosable angle), kept 250 m
+inside the bounds' warning ring (`JetFlight.target_slot_heading`: Map 0's arena is an 800 m disc and the Easy assist
+turns the jet home well before it; without this the probe pilot spent 50 to 100 s of 120 being turned home), its
+side offset shrinking to 25 / 50 / 100 % as it holds (it drifts onto the nose line); after 3.0 / 1.5 / 1.0 s held, when
+it is its turn (1 / 2 / 3 attackers at once), inside 15 / 30 / 40 degrees of the nose and while the pilot (not the
+bounds' turn home, `JetFlight.target_free`) flies, the TELL (0.6 s, kept), then the RUN: the jet's velocity at the
+run's start plus 60 / 80 / 110 m/s toward the jet (the brief's closing speeds; it follows a turning jet at 0.105
+rad/s), one bolt inside 220 m, claws only within 5 m, until it passes (or 8 / 6 / 4.5 s: the brief's 2.6 s cannot
+cover 350 m at 60 m/s), then BREAK (1.5 s to its side, climbing or diving) and FORM again ahead of wherever the jet
+points, overtaking wide (boost x 1.7, 70 m clear). TAIL only on Assisted / Direct: one at a time (35 / 50 % after a
+break), at most 6 / 9 s, closing to the claws as the time runs; a 3 G turn held 1.5 s shakes it into BREAK. A hit
+flinches it (0.4 s, wings) and changes nothing of its line (the jink is gone). The brain steps on a 60 Hz grid with the
+jet sampled per step (a whole pass is the same at 30 / 60 / 144 Hz, tested). Tuning levers used (brief's order):
+Easy demon health 180 -> 60 (one 30 mm hit), Easy FORM hold 2 -> 3 s; the closing speeds are the brief's. Seen: the
+glow is a mixed-alpha (not additive: additive cannot darken) unshaded billboard with a warm core and a dark ring, fog
+off, never under 6 px at 720p (scaled by distance and field of view); the body's materials ignore the fog (shared
+copies, a faint ember emission) so it is a dark shape on the bright sky. BEHIND YOU has its own tone
+(`jet_demon_warn`, gen_audio_jet.py). The probe pilot is fair: the level's own flying (Easy mode on Easy), the
+gunsight's lead marker (`JetGunnery.leads`), 0.35 s lag and 1.5 degrees for the novice (0.1 s, 0.5 for the skilled),
+fire inside 3 degrees.
+
+### Before / after (probe `tools_src/demon_probe.tscn`, Map 0, 120 s a run, cannon only)
+
+BEFORE = T-368's code (`u27-lead` e3bed05c's `nachtmahr.gd`, `jet.json`, `jet_flight.gd` put back for the run) flown
+by **this** pass's fair pilot (2 seeds each); T-368's own note rows (its weaker pilot) are beside it. AFTER = this
+branch. "time to kill" = from the first round fired at a demon to its death (the brief's number); "spawn to death"
+is beside it. "airframe lost" = airframe points lost a run, as a share of the airframe's 100.
+
+TABLE_HERE
+
+### What was tuned, and why
+
+- **The slot's heading** (my lever, not one of the brief's three): laid on the jet's heading itself, the FORM slot
+  moved as fast as the nose turned toward it, so the pilot could never close the angle (first probe: the nose stayed
+  13 to 15 degrees off for whole seconds). Eased at `form_heading_rate` 0.35/s it holds still long enough to be met
+  and still ends up ahead of wherever the jet points.
+- **The bounds** (my lever): Map 0's arena is an 800 m disc and the Easy assist turns home when the point 5 s ahead
+  is past it, so the jet is being turned home for 50 to 100 s of every 120 (`home` in the probe's line). Slots laid
+  250 m inside the ring (`form_bounds_margin_m`), runs only while the pilot flies (`target_free`), Easy runs only from
+  inside 15 degrees of the nose (`run_cone_deg`), and a drift onto the nose line in FORM (`form_center_*`): a run
+  then begins where the pilot is already looking.
+- **Lever 1, demon health on Easy** 180 -> 60 (`health` per level; the cannon's `demon_damage` 60 is T-365's and
+  untouched): one 30 mm hit kills on Easy. With two hits needed the time to kill sat at 13 to 22 s.
+- **Lever 2, the FORM hold on Easy** 2 -> 3 s (more time with the demon hanging in the windscreen).
+- **Lever 3, the closing speed**: not used; the brief's 60 / 80 / 110 m/s stand.
+- Easy passes aimed closer (`run_aim_off_m` 9 -> 3 m x 0..2) so a pass that is not shot down claws: the danger band.
+
+### The brief's numbers on Easy (novice, 10 seeds)
+
+MET_HERE
+
+### Not done / for the lead
+
+- The kills a run and the hit rate are capped by things outside the demons: the 30 s breather after each wave of two
+  (the contract's, pinned by a test) leaves room for about three waves in 120 s, and the bounds' turn home flies the
+  jet for most of a run on Map 0. The next levers, if the lead wants the 4 kills: a wave of 3 on Easy (`wave_max`),
+  or a shorter breather on Easy (`gap_s` per level); and for the danger band, `run_aim_off_m` easy 3 -> 1.5.
+- The probe's hit rate counts every round fired inside 3 degrees, at any range up to 540 m: with a 4.5 m volume a
+  round inside 3 degrees at 350 m misses more often than not. The brief's fire rule; noted, not changed.
+- The aim pull and the lead marker were not touched (no fix needed found): `JetGunnery.lead_point` uses the target's
+  velocity minus the jet's, so for a demon holding a slot (moving with the jet) the marker sits on the demon less the
+  round's drop, and in a run it leads by the closing speed, which is what the probe pilot follows. Not measured
+  separately.
+
+## Wiki (second pass)
+
+**Demons.** Nachtmahre are the night flyers that hunt your jet. They gather ahead of you, hanging in the windscreen,
+then one at a time flares its wings and screeches (the tell) and comes straight at your nose: hold the gunsight's
+lead marker on it and fire. If it gets past you it claws the airframe, peels off and gathers ahead again. On Easy one
+attacks at a time and a single cannon hit brings one down; on Assisted and Direct more attack together, and one may
+get on your tail: a red arrow, BEHIND YOU and a warning tone tell you, and a hard break turn shakes it off. Each
+demon glows with a warm core and a dark ring, so you see it against snow, cloud and night alike. Shooting a whole wave
+down brings a WAVE CLEAR and a quiet 30 seconds. In co-op, both pilots see the same demons and either can shoot them.
