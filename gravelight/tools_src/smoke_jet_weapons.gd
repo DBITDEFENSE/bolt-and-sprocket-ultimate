@@ -1,0 +1,329 @@
+extends Node
+## UPDATE 27 (T-365): the jet's weapons on real Map 0, the flight stepped by the game, the scripted test pilot
+## (JetTestPilot) at the stick through JetFlight.input_override.
+##
+##   1  the Irrlicht: a Nachtmahr ahead, crossing; the pilot holds the nose on it, the lock ring closes, R fires; the
+##      missile tracks it and shoots it down (the flight's kill, the pilot's).
+##   2  the Hagel: key 1 puts it in hand; a salvo of six at a marked target on the ground: hits on it, blasts there.
+##   3  the bomb sight: level at 60 m over a marked spot, the bomb goes when the sight's point is on it; it bursts
+##      within a few metres, the reticle was hot, the stick reports HIT.
+##   4  the landing, and the next flight carries four Irrlicht and 24 Hagel again.
+##   godot --headless --audio-driver Dummy --path . res://gravelight/tools_src/smoke_jet_weapons.tscn
+
+const TICK: float = 1.0 / 60.0
+const DUMMY: String = "res://gravelight/tests/fixtures/jet_target_dummy.gd"
+
+var _fails: PackedStringArray = []
+var _map: Node3D
+var _p: Player
+var _af: Ho229Airframe
+var _hub: JetHub
+var _strip: Dictionary = {}
+var _ended: Array = []
+var _f: JetFlight
+var _y: float = 0.0
+var _dt: float = TICK
+var _killed_by: Array = []
+var _booms: Array = []
+
+
+func _ready() -> void:
+	ProfileSave.path = "user://_qa_jet_weapons_profile.json"
+	ProfileSave.profile = ProfileSave.new_profile()
+	_run.call_deferred()
+
+
+func _physics_process(delta: float) -> void:
+	_dt = delta
+
+
+func _frames(n: int) -> void:
+	for i: int in n:
+		await get_tree().physics_frame
+
+
+func _check(cond: bool, what: String) -> void:
+	print("[jw] %-80s %s" % [what, "ok" if cond else "FAIL"])
+	if not cond:
+		_fails.append(what)
+
+
+func _on_killed(_e: Variant, _l: StringName, w: StringName, by: int) -> void:
+	_killed_by.append([w, by])
+
+
+func _on_boom(pos: Vector3, _r: float) -> void:
+	_booms.append(pos)
+
+
+func _alive() -> bool:
+	return is_instance_valid(_f) and _f.phase != JetFlight.Phase.DONE
+
+
+func _flying() -> bool:
+	return is_instance_valid(_f) and _f.phase == JetFlight.Phase.AIR
+
+
+func _w() -> JetWeapons:
+	return JetMods.find(_f, &"JetWeapons") as JetWeapons if _alive() else null
+
+
+func _place_jet(pos: Vector3, fwd: Vector3, speed: float, throttle: float = 0.6) -> void:
+	_f.phase = JetFlight.Phase.AIR
+	_f.chocked = false
+	_f.s.on_ground = false
+	_f.s.pos = pos
+	_f.s.basis = Basis.looking_at(fwd.normalized(), Vector3.UP)
+	_f.s.gear_down = false
+	_f.s.gear_pos = 0.0
+	_f.s.flap_detent = 0
+	_f.s.flap_pos = 0.0
+	FlightModel.trim_level(_f.s, speed, _f.fm)
+	_f.s.throttle = throttle
+	var n: float = _f.fm.idle_n + (1.0 - _f.fm.idle_n) * throttle
+	_f.s.eng_n = [n, n]
+	_f.aim_dir = fwd.normalized()
+
+
+func _board() -> bool:
+	_hub.set_turnaround(_af, 0.0)
+	await _frames(2)
+	_p.global_position = _af.global_position + _af.global_basis.x * -6.0 + Vector3.UP * 0.2
+	await _frames(3)
+	_af.interact(_p)
+	await _frames(3)
+	_f = _p.carry as JetFlight
+	if _f != null:
+		_f.ended.connect(func(l: bool) -> void: _ended.append(l))
+		_f.demons_enabled = false
+		_f.assist = true
+		_f.s.assist = true
+	return _f != null
+
+
+func _marker(at: Vector3, hp: float) -> Node3D:
+	var d: Node3D = (load(DUMMY) as GDScript).new() as Node3D
+	d.name = "SmokeMark"
+	d.set("hp", hp)
+	d.set("air", false)
+	d.set("lockable", false)
+	d.set("radius", 3.0)
+	_map.add_child(d)
+	d.global_position = at
+	return d
+
+
+func _ground(x: float, z: float) -> float:
+	return JetHub.terrain_height(get_tree(), x, z)
+
+
+func _run() -> void:
+	Campaign.reset()
+	_map = (load("res://gravelight/maps/map00_crossroads/map00.tscn") as PackedScene).instantiate() as Node3D
+	get_tree().root.add_child(_map)
+	await _frames(12)
+	_p = _map.get_node("Player1") as Player
+	RoundManager.stop()
+	GameState.god_mode = true
+	GLSettings.values["jet_assist_level"] = "assisted"
+	GLBus.enemy_killed.connect(_on_killed)
+	GLBus.explosion.connect(_on_boom)
+	_hub = JetHub.find(get_tree())
+	_af = _map.get_node_or_null("Gameplay/Ho229") as Ho229Airframe
+	_check(_hub != null and _af != null, "Map 0 has its JetHub and the Ho 229")
+	if _hub == null or _af == null:
+		_finish()
+		return
+	for zn: StringName in [&"GROUNDS", &"SCHNEISE", &"FLUGFELD", &"HALLE_EINS", &"HALLE_ZWEI"]:
+		GameState.open_zone(zn)
+	for pid: StringName in Ho229Airframe.PARTS:
+		_af.install(pid, true)
+	await _frames(5)
+	_strip = _af.runway()
+	_y = (_strip["center"] as Vector3).y
+	_check(await _board(), "the airframe's Use seats the pilot")
+	if _f == null:
+		_finish()
+		return
+	var w: JetWeapons = _w()
+	_check(w != null and w.missiles == 4 and w.rockets == 24, "the weapons module is aboard: 4 Irrlicht, 24 Hagel (%s)" % (str(w.readout()) if w != null else "none"))
+	_check(w != null and _f.hud != null and is_instance_valid(w.hud_node) and bool(_f.hud.get(&"targets_drawn_elsewhere")), "the target HUD is up, JetHud leaves the marks to it")
+	if w == null:
+		_finish()
+		return
+	await _missile()
+	if _flying():
+		await _salvo()
+	if _flying():
+		await _bomb()
+	if _alive():
+		await _land_and_rearm()
+	_finish()
+
+
+# ---------------------------------------------------------------- 1: the Irrlicht
+
+func _missile() -> void:
+	var w: JetWeapons = _w()
+	var pilot: JetTestPilot = JetTestPilot.new(_f, false)
+	pilot.lead_deg = 60.0
+	_place_jet(Vector3(0, 260, 200), Vector3(0, 0, -1), 85.0, 0.7)
+	await _frames(2)
+	var d: Nachtmahr = _f.spawn_demon(_f.s.pos + Vector3(-30, 10, -480))
+	d.manual = true
+	d.vel = Vector3(40, 0, 0)
+	_killed_by.clear()
+	var t: float = 0.0
+	var fired_at: float = -1.0
+	var lock_seen: float = 0.0
+	var ring_seen: bool = false
+	while t < 14.0 and _flying() and is_instance_valid(d) and d.is_alive():
+		var to_d: Vector3 = d.global_position - _f.s.pos
+		var extra: Dictionary = {}
+		if w.lock.target == d and not w.lock.locked:
+			ring_seen = ring_seen or w.lock.progress > 0.2
+		if w.lock.locked and fired_at < 0.0:
+			lock_seen = t
+			extra["missile"] = true
+			fired_at = t
+		_f.input_override = pilot.toward(to_d if fired_at < 0.0 else JetTestPilot.flat(_f.s.fwd()), 0.7, extra)
+		await _frames(1)
+		if is_instance_valid(d):
+			d.global_position += d.vel * _dt
+		t += _dt
+	_check(ring_seen, "the lock ring closes on the demon")
+	_check(fired_at >= 0.0, "it locks (after %.2f s) and fires" % lock_seen)
+	_check(w.guided_launches == 1 and w.missiles == 3, "one guided Irrlicht gone, three left (%d)" % w.missiles)
+	_check(not is_instance_valid(d) or not d.is_alive(), "the missile shoots the Nachtmahr down (%.1f s after launch)" % (t - fired_at))
+	_check(_f.demon_kills >= 1 and is_instance_valid(d) and d.last_hit_by == _p.player_id, "the kill is the flight's and the pilot's (%d)" % _f.demon_kills)
+	print("[jw]   missile: launched %d, bursts %d, guided hits %d, trail puffs %d" % [w.proj.launched, w.proj.bursts, w.proj.guided_hits, w.proj.puffs_laid])
+
+
+# ---------------------------------------------------------------- 2: the Hagel
+
+func _salvo() -> void:
+	var w: JetWeapons = _w()
+	var pilot: JetTestPilot = JetTestPilot.new(_f, false)
+	pilot.lead_deg = 60.0
+	var spot: Vector3 = Vector3(28.9, 0.0, 42.1)
+	spot.y = _ground(spot.x, spot.z)
+	var mark: Node3D = _marker(spot + Vector3.UP, 99999.0)
+	mark.set("radius", 6.0)
+	_place_jet(spot + Vector3(0, 160, 520), (spot - (spot + Vector3(0, 160, 520))).normalized(), 75.0, 0.3)
+	_f.input_override = {"weapon_set": 1}
+	await _frames(2)
+	_check(w.mode == JetWeapons.Mode.ROCKET, "key 1 puts the Hagel in hand")
+	_booms.clear()
+	var t: float = 0.0
+	var fired: bool = false
+	var press_d: float = 0.0
+	var corr: Vector3 = Vector3.ZERO
+	var pip_seen: bool = false
+	var press_off: float = -1.0
+	while t < 10.0 and _flying():
+		# the rocket pip on the mark: aim where the pip says the rockets fall short (the HUD's own cue)
+		var dist: float = (spot - _f.s.pos).length()
+		var pip: Vector3 = w.rocket_impact
+		var aim: Vector3 = spot - _f.s.pos
+		if pip.is_finite():
+			corr += (spot - pip) * 0.08
+		aim = spot + corr - _f.s.pos
+		var extra: Dictionary = {"airbrake_set": _f.s.speed > 80.0}
+		var pip_off: float = Vector2(pip.x - spot.x, pip.z - spot.z).length() if pip.is_finite() else INF
+		if not fired and dist < 450.0 and pip_off < 4.0:
+			extra["missile"] = true
+			fired = true
+			press_d = dist
+			press_off = pip_off
+		_f.input_override = pilot.toward(aim if (not fired or w._salvo_left > 0) else JetTestPilot.flat(_f.s.fwd()) + Vector3.UP * 0.4, 0.3 if not fired else 0.8, extra)
+		pip_seen = pip_seen or pip.is_finite()
+		await _frames(1)
+		t += _dt
+		if fired and w.proj.live_kind(JetMissiles.ROCKET) == 0 and w._salvo_left == 0:
+			break
+	var hits: Array = mark.get("hits")
+	print("[jw]   salvo: pressed at %.0f m, the pip %.1f m off; bursts at %s from the mark" % [press_d, press_off, str(_booms.map(func(b: Vector3) -> String: return "(%.1f, %.1f)" % [b.x - spot.x, b.z - spot.z]))])
+	var near: int = 0
+	for b: Vector3 in _booms:
+		if Vector2(b.x - spot.x, b.z - spot.z).length() < 25.0:
+			near += 1
+	_check(pip_seen, "the rocket pip shows where the salvo falls")
+	_check(fired, "a press at %.0f m with the pip on the mark" % press_d)
+	_check(w.fired_rockets == 6 and w.rockets == 18, "six rockets a press, 18 left (%d)" % w.rockets)
+	_check(hits.size() >= 3, "the salvo hits the marked target (%d of 6)" % hits.size())
+	_check(near >= 3, "blasts at the mark through Explosion.detonate (%d)" % near)
+	mark.queue_free()
+	_f.input_override = {"weapon_set": 0}
+	await _frames(2)
+
+
+# ---------------------------------------------------------------- 3: the bomb sight
+
+func _bomb() -> void:
+	var w: JetWeapons = _w()
+	var pilot: JetTestPilot = JetTestPilot.new(_f, false)
+	var spot: Vector3 = Vector3(28.9, 0.0, 42.1)
+	spot.y = _ground(spot.x, spot.z)
+	var mark: Node3D = _marker(spot + Vector3.UP * 0.8, 10.0)
+	var alt: float = 60.0
+	_place_jet(spot + Vector3(0, alt, 330.0), Vector3(0, 0, -1), 70.0, 0.45)
+	await _frames(2)
+	_booms.clear()
+	var dropped: bool = false
+	var hot_at_drop: bool = false
+	var bp: Vector3 = Vector3.INF
+	var t: float = 0.0
+	while t < 14.0 and _flying():
+		var inp: Dictionary = pilot.cruise(Vector3(0, 0, -1), alt, 70.0)
+		var sp: Vector3 = _f.bomb_point()
+		if not dropped and sp.is_finite() and Vector2(sp.x - spot.x, sp.z - spot.z).length() < 2.0:
+			inp["bomb"] = true
+			dropped = true
+			hot_at_drop = w.sight.hot
+		_f.input_override = inp
+		await _frames(1)
+		t += _dt
+		if dropped and not _booms.is_empty():
+			bp = _booms[0]
+			break
+	var off: float = Vector2(bp.x - spot.x, bp.z - spot.z).length() if bp.is_finite() else -1.0
+	_check(dropped and hot_at_drop, "the reticle is hot over the mark and the bomb goes")
+	_check(bp.is_finite() and off < 4.0, "the bomb bursts on the marked spot (%.1f m off)" % off)
+	t = 0.0
+	while t < 5.0 and _flying() and w.sight.sticks.is_empty():
+		_f.input_override = pilot.cruise(Vector3(0, 0, -1), alt + 40.0, 70.0)
+		await _frames(1)
+		t += _dt
+	_check(not w.sight.sticks.is_empty() and w.sight.result_good, "the stick reports a hit (%s)" % w.sight.result_text)
+	if is_instance_valid(mark):
+		mark.queue_free()
+
+
+# ---------------------------------------------------------------- 4: land, rearm
+
+func _land_and_rearm() -> void:
+	var pilot: JetTestPilot = JetTestPilot.new(_f, false)
+	pilot.lead_deg = 14.0
+	var c: Vector3 = _strip["center"]
+	var west: Vector3 = -JetTestPilot.flat(_strip["dir"])
+	_place_jet(Vector3(c.x + 560.0, _y + 60.0, c.z), west, 50.0, 0.35)
+	_f.health = 100.0
+	_ended.clear()
+	var t: float = 0.0
+	while t < 120.0 and _alive():
+		_f.input_override = pilot.final(_strip, west)
+		await _frames(1)
+		t += _dt
+	_check(not _ended.is_empty() and bool(_ended[-1]), "it lands (%.0f s)" % t)
+	if _ended.is_empty() or not bool(_ended[-1]):
+		return
+	_check(await _board(), "boarding again after the crew's turnaround")
+	var w: JetWeapons = _w()
+	_check(w != null and w.missiles == 4 and w.rockets == 24, "the next flight is rearmed: 4 Irrlicht, 24 Hagel (%s)" % (str([w.missiles, w.rockets]) if w != null else "none"))
+
+
+func _finish() -> void:
+	print("[jw] RESULT %s (%d failed)" % ["PASS" if _fails.is_empty() else "FAIL", _fails.size()])
+	for f: String in _fails:
+		print("[jw]   - " + f)
+	get_tree().quit(0 if _fails.is_empty() else 1)
