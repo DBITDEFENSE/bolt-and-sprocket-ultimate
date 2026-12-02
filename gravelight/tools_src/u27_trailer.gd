@@ -312,7 +312,357 @@ func _beat_chain() -> void:
 	print("[trailer] chain: %d links, recent %s" % [links, str(st.recent)])
 
 
-# ================================================================ the jet trailer (below)
+# ================================================================ the jet trailer
+
+const YARD: Vector3 = Vector3(28.9, 0.0, 42.1)
+const DEMON_START: Vector3 = Vector3(12, 280, 760)    # (the far side of the bounds disc: 1.5 km of straight flight north)
+const NORTH: Vector3 = Vector3(0, 0, -1)
+
 
 func _setup_jet() -> void:
-	pass
+	Campaign.reset()
+	_map = (load(MAP0) as PackedScene).instantiate() as Node3D
+	get_tree().root.add_child(_map)
+	get_tree().current_scene = _map
+	GameState.god_mode = true
+	await get_tree().create_timer(8.0).timeout
+	_p = _map.get_node("Player1") as Player
+	_p.set_process_unhandled_input(false)
+	RoundManager.stop()
+	if (_map as MapRoot).director != null:
+		(_map as MapRoot).director.kill_all(true)
+	_hide_hud_layers = true
+	_hide_other_layers()
+	_hub = JetHub.find(get_tree())
+	_af = _map.get_node_or_null("Gameplay/Ho229") as Ho229Airframe
+	for zn: StringName in [&"YARD", &"GROUNDS", &"STABLE", &"FORSTWEG", &"STELLUNG", &"SCHNEISE", &"FLUGFELD", &"HALLE_EINS", &"HALLE_ZWEI"]:
+		GameState.open_zone(zn)
+	for pid: StringName in Ho229Airframe.PARTS:
+		_af.install(pid, true)
+	var dc: DayCycle = DayCycle.of(_map)
+	if dc != null:
+		dc.hold_hour(12.0)
+	await _secs(3.0)
+	GameState.phase = GameState.Phase.PLAYING
+	print("[trailer] jet ready: %s %s" % [str(_hub != null), str(_af != null)])
+
+
+func _hide_other_layers() -> void:
+	for c: Node in get_tree().root.get_children():
+		_hide_layers_in(c)
+
+
+func _hide_layers_in(n: Node) -> void:
+	for c: Node in n.get_children():
+		if c is CanvasLayer and not (c is JetHud):
+			(c as CanvasLayer).visible = false
+		elif not (c is CanvasLayer):
+			_hide_layers_in(c)
+
+
+func _alive() -> bool:
+	return is_instance_valid(_f) and _f.phase != JetFlight.Phase.DONE
+
+
+func _board() -> bool:
+	_hub.set_turnaround(_af, 0.0)
+	await _ticks(2)
+	_p.global_position = _af.global_position + _af.global_basis.x * -6.0 + Vector3.UP * 0.2
+	await _ticks(3)
+	_af.interact(_p)
+	await _ticks(3)
+	_f = _p.carry as JetFlight
+	if _f == null:
+		return false
+	_f.demons_enabled = false
+	_pilot = JetTestPilot.new(_f, false, true)   # Easy: only points and works the throttle keys
+	_pilot.lead_deg = 60.0
+	_hide_other_layers()
+	return true
+
+
+func _ensure_boarded() -> void:
+	if not _alive():
+		await _board()
+
+
+func _view(cockpit: bool) -> void:
+	if _f.cam != null and _f.cam.cockpit != cockpit:
+		_f.cam.toggle()
+
+
+func _place(pos: Vector3, fwd: Vector3, speed: float, throttle: float = 0.6) -> void:
+	_f.phase = JetFlight.Phase.AIR
+	_f.chocked = false
+	_f.s.on_ground = false
+	_f.s.pos = pos
+	_f.s.basis = Basis.looking_at(fwd.normalized(), Vector3.UP)
+	_f.s.gear_down = false
+	_f.s.gear_pos = 0.0
+	_f.s.flap_detent = 0
+	_f.s.flap_pos = 0.0
+	FlightModel.trim_level(_f.s, speed, _f.fm)
+	_f.s.throttle = throttle
+	var n: float = _f.fm.idle_n + (1.0 - _f.fm.idle_n) * throttle
+	_f.s.eng_n = [n, n]
+	_f.aim_dir = fwd.normalized()
+	_f.global_transform = Transform3D(_f.s.basis, _f.s.pos)
+	_f.health = 100.0
+	if _f.has_method(&"repair_all"):
+		_f.call(&"repair_all")
+	if _f.hud != null:
+		_f.hud.show_howto("", 0.0)
+	if _f.cam != null and _f.cam.has_method(&"snap"):
+		_f.cam.call(&"snap")
+
+
+func _w() -> JetWeapons:
+	return JetMods.find(_f, &"JetWeapons") as JetWeapons if _alive() else null
+
+
+func _clear_demons() -> void:
+	for n: Node in get_tree().get_nodes_in_group(&"nachtmahr"):
+		n.queue_free()
+	if _f != null:
+		_f.demons.clear()
+	await _ticks(2)
+
+
+func _beat_takeoff() -> void:
+	if _alive():
+		_f.bail()
+		await _ticks(10)
+	await _board()
+	_view(false)
+	var strip: Dictionary = _af.runway()
+	var head: Vector3 = JetTestPilot.flat(strip["dir"])   # (the take-off heading: west, the long way)
+	await _secs(1.0)
+	_mark("takeoff", true)
+	var t: float = 0.0
+	var lifted: float = -1.0
+	var marked2: bool = false
+	while t < 40.0 and _alive():
+		_f.input_override = _pilot.take_off(head)
+		await get_tree().physics_frame
+		t += _dt
+		if lifted < 0.0 and _f.phase == JetFlight.Phase.AIR:
+			lifted = t
+			print("[trailer] takeoff: wheels up after %.1f s, %.0f m/s" % [t, _f.s.speed])
+		if lifted >= 0.0 and t > lifted + 3.5:
+			break
+		if not marked2 and t > 2.5 and lifted < 0.0:
+			marked2 = true
+			_mark("takeoff", false)   # the first seconds of the roll; the lift-off is its own beat below
+	if not marked2:
+		_mark("takeoff", false)
+	print("[trailer] takeoff total %.1f s, wheels up %.1f s" % [t, lifted])
+	_mark("liftoff_end", true)
+
+
+func _beat_demon() -> void:
+	await _ensure_boarded()
+	await _clear_demons()
+	_f.demons_enabled = false
+	_place(DEMON_START, NORTH, 85.0)
+	_view(true)
+	await _ticks(3)
+	var d: Nachtmahr = _f.spawn_demon(_f.s.pos + NORTH * 420.0 + Vector3(70, 20, 0))
+	var c: Dictionary = d.cfg.duplicate(true)
+	c["form_m"] = 420.0
+	c["form_hold_s"] = 1.5
+	c["form_center_keep"] = 1.0      # (off the nose line: dead ahead it hides behind the gunsight's head)
+	c["form_center_after_s"] = 999.0
+	d.cfg = c
+	d.slot_side = 1.0
+	d.slot_out = 80.0
+	d.slot_up = 25.0
+	d.vel = _f.s.velocity()
+	await _secs(1.5)
+	_mark("demon", true)
+	var t: float = 0.0
+	var killed: float = -1.0
+	while t < 14.0 and _alive():
+		if is_instance_valid(d) and d.is_alive():
+			if d.state == Nachtmahr.St.RUN and d._run_off.length() < 20.0:
+				d._run_off = Vector3(22.0, 9.0, 0.0)
+			var to: Vector3 = d.global_position - _f.s.pos
+			var ang: float = _f.s.fwd().angle_to(to)
+			_f.input_override = _pilot.toward(to, 0.7, {"fire": to.length() < 520.0 and ang < deg_to_rad(5.0)})
+		else:
+			if killed < 0.0:
+				killed = t
+			_f.input_override = _pilot.toward(NORTH, 0.7)
+		await get_tree().physics_frame
+		t += _dt
+		if killed >= 0.0 and t > killed + 1.6:
+			break
+	_mark("demon", false)
+	print("[trailer] demon: killed %s after %.1f s" % [str(killed >= 0.0), killed])
+
+
+func _beat_missile() -> void:
+	await _ensure_boarded()
+	await _clear_demons()
+	var w: JetWeapons = _w()
+	_place(Vector3(0, 240, 260), Vector3(0, 0.05, -1), 85.0, 0.7)
+	_view(false)
+	await _ticks(2)
+	var d: Nachtmahr = _f.spawn_demon(_f.s.pos + Vector3(-25, 25, -330))
+	d.manual = true
+	d.vel = Vector3(30, 0, 0)
+	_mark("missile", true)
+	var t: float = 0.0
+	while t < 6.0 and _alive() and not w.lock.locked:
+		_f.input_override = _pilot.toward(d.global_position - _f.s.pos, 0.7)
+		await get_tree().physics_frame
+		d.global_position += d.vel * _dt
+		t += _dt
+	await _secs(0.4)
+	w.fire_missile()   # (what R does on the next tick)
+	t = 0.0
+	while t < 4.0 and _alive() and is_instance_valid(d) and d.is_alive():
+		_f.input_override = _pilot.toward(d.global_position - _f.s.pos, 0.7)
+		await get_tree().physics_frame
+		d.global_position += d.vel * _dt
+		t += _dt
+	var burst: float = 0.0
+	while burst < 1.4 and _alive():
+		_f.input_override = _pilot.toward(JetTestPilot.flat(_f.s.fwd()), 0.7)
+		await get_tree().physics_frame
+		burst += _dt
+	_mark("missile", false)
+	print("[trailer] missile: locked %s, target alive %s" % [str(w.lock.locked), str(is_instance_valid(d) and d.is_alive())])
+	if is_instance_valid(d):
+		d.queue_free()
+
+
+func _raise(at: Vector3) -> Zombie:
+	var dir: ZombieDirector = _map.get("director")
+	var before: Array[Zombie] = dir.active_zombies()
+	dir.spawn_burst([at], 1)
+	for z: Zombie in dir.active_zombies():
+		if not before.has(z):
+			return z
+	return null
+
+
+func _beat_bomb() -> void:
+	await _ensure_boarded()
+	await _clear_demons()
+	var w: JetWeapons = _w()
+	var spot: Vector3 = YARD
+	spot.y = JetHub.terrain_height(get_tree(), spot.x, spot.z)
+	var pack: Array[Zombie] = []
+	for i: int in 4:
+		var z: Zombie = _raise(spot + Vector3(-3.0 + 2.0 * i, 0, 0))
+		if z != null:
+			pack.append(z)
+	await _ticks(20)
+	for z2: Zombie in pack:
+		z2.set_physics_process(false)
+	_place(spot + Vector3(0, 80, 330), NORTH, 70.0, 0.45)
+	_view(false)
+	_mark("bomb", true)
+	var t: float = 0.0
+	var dropped: bool = false
+	var view_t: float = -1.0
+	while t < 14.0 and _alive():
+		_f.input_override = _pilot.cruise(NORTH, spot.y + 80.0, 70.0)
+		await get_tree().physics_frame
+		t += _dt
+		if not dropped and w.sight.hot:
+			if view_t < 0.0:
+				view_t = t
+				w.sight.toggle_view()   # (what jet_bomb_view does)
+			elif t > view_t + 1.4:
+				dropped = true
+				_f.drop_bomb()   # (what the bomb key does)
+				t = 0.0
+		if dropped and (not w.sight.sticks.is_empty() or t > 9.0):
+			break
+	await _secs(0.8)
+	w.sight.close_view()
+	await _secs(1.8)
+	_mark("bomb", false)
+	print("[trailer] bomb: dropped %s, %s" % [str(dropped), w.sight.result_text])
+
+
+func _beat_rocket() -> void:
+	await _ensure_boarded()
+	await _clear_demons()
+	var rl: RocketLaunch = _map.find_child("RocketLaunch", true, false) as RocketLaunch
+	if rl == null:
+		print("[trailer] no rocket site")
+		return
+	rl.cfg = rl.cfg.duplicate(true)
+	rl.cfg.merge({"delay": 20.0, "count_at": 900.0, "ignite_at": 910.0, "main_at": 912.0, "liftoff_at": 913.0, "gone_after": 34.0}, true)
+	var site: Vector3 = rl.global_position
+	var from: Vector3 = site + Vector3(-1000.0, 0, 0)   # (west of the site, heading east)
+	from.y = site.y + 170.0
+	var east: Vector3 = Vector3(1, 0, 0)
+	_place(from, east, 85.0, 0.8)
+	_view(false)
+	rl.begin_launch(false)
+	await _ticks(2)
+	var go_in: float = 5.5
+	var lift_set: float = rl.t + go_in
+	rl.cfg["count_at"] = lift_set - 3.0
+	rl.cfg["ignite_at"] = lift_set - 1.0
+	rl.cfg["main_at"] = lift_set - 0.5
+	rl.cfg["liftoff_at"] = lift_set
+	_mark("rocket", true)
+	var t: float = 0.0
+	var firing: bool = false
+	var after: float = -1.0
+	while t < 40.0 and _alive():
+		var to_site: Vector3 = site - _f.s.pos
+		var inp: Dictionary
+		if rl._lift_t >= 0.0 and rl.target_mode() == &"air":
+			var aim_at: Vector3 = rl.rocket_center() + rl.rocket_velocity() * clampf((rl.rocket_center() - _f.s.pos).length() / 620.0, 0.05, 1.0)
+			var to_t: Vector3 = aim_at - (_f.s.pos + _f.s.basis * Vector3(0, 1.4, 0))
+			var rd: float = to_t.length()
+			var cone: float = maxf(deg_to_rad(1.6), atan(4.0 / maxf(1.0, rd)))
+			firing = _f.s.fwd().angle_to(to_t) < cone * (2.0 if firing else 1.0) and rd < 480.0
+			inp = _pilot.toward(to_t, 0.25 if rd < 600.0 else 0.8, {"fire": firing})
+		else:
+			inp = _pilot.toward(to_site + Vector3(0, 10.0, 0), 0.8)
+		_f.input_override = inp
+		_f.health = maxf(_f.health, 60.0)
+		await get_tree().physics_frame
+		t += _dt
+		if rl.intercepts > 0 and after < 0.0:
+			after = t
+		if after >= 0.0 and t > after + 2.2:
+			break
+	_mark("rocket", false)
+	print("[trailer] rocket: intercepts %d, shot_down %s, %.1f s" % [rl.intercepts, str(rl.shot_down), t])
+
+
+func _beat_land() -> void:
+	await _ensure_boarded()
+	await _clear_demons()
+	var strip: Dictionary = _af.runway()
+	var ends: Array = JetAutoland.ends(strip)
+	var e: Dictionary = ends[0]
+	var d: Vector3 = e["dir"]
+	var right: Vector3 = d.cross(Vector3.UP)
+	var pos: Vector3 = (e["thr"] as Vector3) - d * 520.0 + right * 12.0
+	pos.y = (strip["center"] as Vector3).y + 45.0
+	_place(pos, d, 62.0, 0.5)
+	_view(false)
+	_mark("land", true)
+	_f.input_override = {"autoland_key": true}
+	await _ticks(2)
+	_f.input_override = {}   # (hands off: the auto-land flies it)
+	var t: float = 0.0
+	var down: float = -1.0
+	while t < 60.0 and _alive():
+		await get_tree().physics_frame
+		t += _dt
+		if down < 0.0 and _f.phase == JetFlight.Phase.ROLLOUT:
+			down = t
+			print("[trailer] land: touchdown after %.1f s" % t)
+		if down >= 0.0 and t > down + 3.0:
+			break
+	_mark("land", false)
+	print("[trailer] land: touchdown %.1f s, alive %s" % [down, str(_alive())])

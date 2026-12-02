@@ -72,7 +72,10 @@ def card(path: str, big_line: str, sub: str, line: str, size: int = 170) -> None
 def run(cmd: list[str], log: str | None = None) -> None:
     if log:
         with open(log, "w", encoding="utf-8", errors="replace") as f:
-            subprocess.run(cmd, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT, check=False)
+            try:
+                subprocess.run(cmd, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT, check=False, timeout=1700)
+            except subprocess.TimeoutExpired:
+                print("[u27_trailer] the Godot run timed out")
     else:
         subprocess.run(cmd, cwd=ROOT, check=True)
 
@@ -82,7 +85,7 @@ def record(name: str, take: str) -> None:
     godot = subprocess.run(["sh", "-c", f". '{env_sh}'; printf %s \"$GODOT_W\""], capture_output=True, text=True, cwd=ROOT).stdout.strip()
     if not godot:
         sys.exit("[u27_trailer] no GODOT_W from tools/env.sh")
-    run(["timeout", "1700", godot, "--audio-driver", "Dummy", "--position", "-4000,-4000", "--resolution", "1280x720",
+    run([godot, "--audio-driver", "Dummy", "--position", "-4000,-4000", "--resolution", "1280x720",
          "--write-movie", take + ".avi", "--fixed-fps", str(FPS), "--path", ".", "res://gravelight/tools_src/u27_trailer.tscn", "--",
          "--offscreen", "--feel=heavy", f"--trailer={name}"], log=take + ".log")
     run(["ffmpeg", "-v", "error", "-y", "-i", take + ".avi", "-c:v", "libx264", "-crf", "16", "-preset", "fast", "-pix_fmt", "yuv420p",
