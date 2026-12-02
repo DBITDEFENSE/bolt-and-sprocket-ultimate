@@ -77,7 +77,7 @@ func jet_input(f: JetFlight, inp: Dictionary, delta: float) -> void:
 			if e.over_strip and f.agl < float(ec.get("flare_agl_m", 8.0)):
 				lever = 0.0   # (the flare: the lever closed, it settles on)
 			inp["throttle_set"] = lever
-			var ab: bool = lever <= 0.01 and s.speed > target + float(ec.get("airbrake_over", 15.0))
+			var ab: bool = lever <= 0.01 and s.speed > target + float(ec.get("airbrake_over_approach" if e.approach else "airbrake_over", 15.0))
 			if ab:
 				s.airbrake = true
 			elif e.airbrake_auto:

@@ -330,6 +330,9 @@ static func home_turn(aim: Vector3, pos: Vector3, vel: Vector3, bc: Dictionary, 
 		return aim
 	var off: float = wrapf(home_yaw - track, -PI, PI)
 	var lead: float = deg_to_rad(float(ec.get("home_lead_deg", 20.0))) * lerpf(1.0, float(ec.get("home_max_k", 2.0)), k)
+	var mine: float = wrapf(a.x - track, -PI, PI)
+	if signf(mine) == signf(off) and absf(mine) >= minf(absf(off), lead):
+		return aim   # (the pilot already turns home at least this hard: theirs)
 	return JetInstructor.dir_of(track + signf(off) * minf(absf(off), lead), a.y)
 
 
@@ -347,8 +350,7 @@ static func approach_of(pos: Vector3, vel: Vector3, agl: float, aim: Vector3, st
 	if hv.length() < 5.0:
 		return out
 	var aim_up: float = rad_to_deg(asin(clampf(aim.y, -1.0, 1.0)))
-	if aim_up > float(ec.get("exit_aim_up_deg" if was else "approach_aim_up_deg", 3.0)):
-		return out
+	var aim_lim: float = float(ec.get("exit_aim_up_deg" if was else "approach_aim_up_deg", 3.0))
 	var head_lim: float = float(ec.get("exit_heading_deg" if was else "approach_heading_deg", 35.0))
 	for sgn: float in [1.0, -1.0]:
 		var d: Vector3 = d0 * sgn
@@ -365,6 +367,10 @@ static func approach_of(pos: Vector3, vel: Vector3, agl: float, aim: Vector3, st
 		if was:
 			top += float(ec.get("exit_agl_m", 40.0))
 		if agl > top:
+			continue
+		# (the aim pointed up ends it, a go-around; not in the flare: over the strip or under flare_agl_m the nose
+		# comes up to land)
+		if aim_up > aim_lim and not (was and (along <= 0.0 or agl < float(ec.get("flare_agl_m", 8.0)))):
 			continue
 		out = {"on": true, "dir": d, "along": along, "over_strip": along <= 0.0,
 			"glide_floor": maxf(0.0, along) * float(ec.get("glide_floor_slope", 0.035))}

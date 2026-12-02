@@ -403,7 +403,7 @@ func _land(pilot: JetTestPilot, land_dir: Vector3, tag: String) -> void:
 		t += _dt
 		if _alive() and t - last_print >= 2.0:
 			last_print = t
-			print("[jet]   %s final t=%.0f x %.0f off %.1f h %.1f v %.1f vy %.1f pitch %.1f gear %.1f flap %.1f thr %.2f" % [tag, t, _f.s.pos.x - c.x, _f.s.pos.z - c.z, _f.s.pos.y - _y, _f.s.speed, _f.s.vel.y, rad_to_deg(JetRules.pitch_angle(_f.s.basis)), _f.s.gear_pos, _f.s.flap_pos, _f.s.throttle])
+			print("[jet]   %s final t=%.0f x %.0f off %.1f h %.1f v %.1f vy %.1f pitch %.1f gear %.1f flap %.1f thr %.2f%s" % [tag, t, _f.s.pos.x - c.x, _f.s.pos.z - c.z, _f.s.pos.y - _y, _f.s.speed, _f.s.vel.y, rad_to_deg(JetRules.pitch_angle(_f.s.basis)), _f.s.gear_pos, _f.s.flap_pos, _f.s.throttle, (" approach %s floor %s" % [_f.easy.approach, _f.instructor_floor]) if _f.easy != null else ""])
 	if not _alive():
 		_check(false, "%s: the approach touches down on the strip (the jet is gone: crashed at %s)" % [tag, last])
 		return
