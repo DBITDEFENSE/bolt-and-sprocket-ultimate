@@ -25,6 +25,8 @@ var _af: Ho229Airframe
 var _f: JetFlight
 var _rl: RocketLaunch
 var _dt: float = TICK
+var _forced_tonic: StringName = &""
+var _p_id: int = 1
 
 
 func _ready() -> void:
@@ -84,6 +86,15 @@ func _freeze(on: bool) -> void:
 	RoundManager.set_hold(&"smoke_v2", on)
 
 
+## Lets the held round end: the strays the director slipped in around the round's start (it runs on its own timers, and
+## under load they land after the smoke's kill_all) are cleared first, or the round can never end (the cause of the
+## flaky "the cloud lifts with the round": `4 alive, 0 to spawn`, nothing left to kill them with the director held).
+func _release() -> void:
+	(_map as MapRoot).director.kill_all(true)
+	RoundManager.to_spawn = 0
+	_freeze(false)
+
+
 func _board() -> bool:
 	_hub.set_turnaround(_af, 0.0)
 	await _frames(2)
@@ -100,6 +111,22 @@ func _board() -> bool:
 
 
 func _run() -> void:
+	# T-370: seeded. The free tonic is a random pick (PerkManager.award_rng) and the Magpie drop another: a fixed seed
+	# (--seed=N, default 370) makes the same tonic come every run; --tonic=<id> forces one, to try each of them.
+	var seed_n: int = 370
+	var forced: StringName = &""
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--seed="):
+			seed_n = int(a.get_slice("=", 1))
+		elif a.begins_with("--tonic="):
+			forced = StringName(a.get_slice("=", 1))
+	seed(seed_n)
+	PerkManager.award_rng.seed = seed_n
+	PerkManager.magpie_rng.seed = seed_n
+	_forced_tonic = forced
+	GLBus.scrip_changed.connect(func(pid: int, total: int, delta: int) -> void:
+		if pid == _p_id and delta != 0:
+			print("[v2]   Scrip %+d (total %d) at round %d, phase %s" % [delta, total, RoundManager.current_round, str(_rl.phase) if _rl != null else "-"]))
 	Campaign.reset()
 	GameState.bot_count = 0
 	GameState.god_mode = true
@@ -146,6 +173,17 @@ func _first_launch() -> void:
 	var me: int = _p().player_id
 	var scrip0: int = Economy.get_scrip(me)
 	var owned0: int = PerkManager.owned(me).size()
+	_p_id = me
+	if _forced_tonic != &"":
+		var opts: Array = PerkManager.award_perk_options(me)
+		var idx: int = opts.find(_forced_tonic)
+		if idx >= 0:
+			var rr: RandomNumberGenerator = RandomNumberGenerator.new()
+			for sd: int in range(1, 5000):
+				rr.seed = sd
+				if rr.randi_range(0, opts.size() - 1) == idx:
+					PerkManager.award_rng.seed = sd
+					break
 	RoundManager.debug_set_round(6)
 	await _until(func() -> bool: return RoundManager.current_round == 6 and RoundManager.state == RoundManager.State.ROUND, 30.0)
 	RoundManager.to_spawn = 0
@@ -158,6 +196,11 @@ func _first_launch() -> void:
 	_check(await _board(), "the warning is out; the airframe's Use seats the pilot")
 	if _f == null:
 		return
+	# the Scrip baseline is taken here, with the strays cleared: a zombie the director slipped in at the round's start
+	# (under load, after the first kill_all) pays its 10..25 Scrip when something kills it, and that is not the award
+	(_map as MapRoot).director.kill_all(true)
+	await _frames(3)
+	scrip0 = Economy.get_scrip(me)
 	var strip: Dictionary = _af.runway()
 	var east: Vector3 = JetTestPilot.flat(strip["dir"])
 	var pilot: JetTestPilot = JetTestPilot.new(_f, false)
@@ -239,7 +282,7 @@ func _first_launch() -> void:
 	_check(not _rl.rocket.visible and _rl.target_mode() == &"off", "the rocket is gone from the sky and from the target list")
 	print("[v2]   the award: %s" % str(_rl.last_result.get("text", "")))
 	_check(PerkManager.owned(me).size() == owned0 + 1 and str(_rl.last_result.get("award", {}).get("kind", "")) == "perk", "a free tonic: one (%d owned)" % PerkManager.owned(me).size())
-	_check(Economy.get_scrip(me) == scrip0, "and no Scrip for the kill")
+	_check(int(_rl.last_result.get("award", {}).get("scrip", 0)) == 0 and Economy.get_scrip(me) == scrip0, "and no Scrip for the kill (tonic %s, %+d)" % [str(_rl.last_result.get("award", {}).get("perk", "")), Economy.get_scrip(me) - scrip0])
 	_check(_rl.sched_n == 1 and _rl.sched_last == 6, "the launch is used up (n %d, last round %d)" % [_rl.sched_n, _rl.sched_last])
 	_check(int(GameState.flags.get(RocketLaunch.FLAG, 0)) == 1, "the flag a late joiner reads says: gone")
 
@@ -279,7 +322,7 @@ func _second_launch() -> void:
 	_freeze(true)
 	_check(not _rl.due and not _rl.launch_due(9) and _rl.launch_due(10), "round 7: no launch; the next is round 10")
 	await _until(func() -> bool: return _rl.phase == RocketLaunch.Phase.READY, 60.0)
-	_freeze(false)
+	_release()
 	RoundManager.debug_set_round(10)
 	await _until(func() -> bool: return RoundManager.current_round == 10 and RoundManager.state == RoundManager.State.ROUND, 30.0)
 	RoundManager.to_spawn = 0
@@ -300,7 +343,7 @@ func _second_launch() -> void:
 	# put the player in the zone that will be struck
 	var rect: Rect2 = V2Strike.zone_rect(get_tree(), zone)
 	_check(rect.size != Vector2.ZERO, "the zone has a footprint (%.0f x %.0f)" % [rect.size.x, rect.size.y])
-	_freeze(false)
+	_release()
 	RoundManager.debug_set_round(11)
 	await _until(func() -> bool: return RoundManager.current_round == 11 and RoundManager.state == RoundManager.State.ROUND, 30.0)
 	RoundManager.to_spawn = 0
@@ -320,9 +363,12 @@ func _second_launch() -> void:
 	_p().global_position = _af.global_position + Vector3(0, 0.6, 0)   # the airfield: another zone
 	var freed: bool = await _until(func() -> bool: return is_equal_approx(_p().extra_move_mult(), 1.0), 4.0)
 	_check(freed, "stepping out frees them")
-	_freeze(false)   # the round is over: the manager's own signal
-	var ended: bool = await _until(func() -> bool: return not _rl.strike_active and _rl.strike_zone == &"" , 40.0)
-	_check(ended, "the cloud lifts with the round")
+	_release()   # the round is over: the manager's own signal
+	var ended: bool = await _until(func() -> bool:
+		if RoundManager.state == RoundManager.State.ROUND and RoundManager.alive > 0:
+			(_map as MapRoot).director.kill_all(true)   # (a stray that arrived late: see _release)
+		return not _rl.strike_active and _rl.strike_zone == &"", 40.0)
+	_check(ended, "the cloud lifts with the round (round state %s, %d alive, %d to spawn, held %s)" % [str(RoundManager.state), RoundManager.alive, RoundManager.to_spawn, str(RoundManager.is_held())])
 	await _until(func() -> bool: return not _rl.strike.active, 20.0)
 	_check(not _rl.strike.active and is_equal_approx(_p().extra_move_mult(), 1.0), "and is gone")
 	_check(_p().is_alive(), "the player is alive: the cloud was never a threat")
