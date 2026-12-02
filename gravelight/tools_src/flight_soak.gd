@@ -36,6 +36,7 @@ var old_demons: bool = false
 var out_path: String = ""
 var seed0: int = 1
 var verbose: bool = false
+var phases: PackedStringArray = ["hunt", "bombs", "rocket", "land"]   # --phases=land (a short run of the landing alone)
 
 var _map: Node3D
 var _p: Player
@@ -75,6 +76,8 @@ func _ready() -> void:
 			out_path = a.get_slice("=", 1)
 		elif a == "--old-demons":
 			old_demons = true
+		elif a.begins_with("--phases="):
+			phases = a.get_slice("=", 1).split(",")
 		elif a == "--verbose":
 			verbose = true
 	ProfileSave.path = "user://_qa_flight_soak_profile.json"
@@ -229,14 +232,15 @@ func _sortie(n: int, how: String) -> void:
 	row["t_end"] = _t
 	if not _ended.is_empty():
 		row["landed"] = bool(_ended[-1])
+		if not bool(row["landed"]):
+			row["wreck"] = true   # (ended without a landing: the airframe went down; _last may be a tick behind the flags)
+			row["end"] = "crashed"
 	if not _last.is_empty():
 		row["health"] = float(_last["health"])
 		row["bounces"] = int(_last["bounces"])
-		row["wreck"] = bool(_last["crashed"]) or bool(_last["bailed"])
+		row["wreck"] = bool(row["wreck"]) or bool(_last["crashed"]) or bool(_last["bailed"])
 		if bool(_last["bailed"]):
 			row["end"] = "bailed (airframe lost)"
-		elif bool(_last["crashed"]):
-			row["end"] = "crashed"
 		elif bool(row["landed"]):
 			row["end"] = "landed"
 		if not bool(row["landed"]):
@@ -280,19 +284,22 @@ func _fly(n: int, how: String, row: Dictionary) -> bool:
 		return false
 	# ---- 2: the hunt
 	_phase("hunt")
-	await _hunt(row)
+	if phases.has("hunt"):
+		await _hunt(row)
 	if not _flying():
 		return false
 	row["ammo_after_hunt"] = _f.ammo
 	_f.ammo = maxi(_f.ammo, MIN_AMMO_FOR_V2)
 	# ---- 3: the bombs
 	_phase("bombs")
-	await _bombs(row)
+	if phases.has("bombs"):
+		await _bombs(row)
 	if not _flying():
 		return false
 	# ---- 4: the rocket
 	_phase("rocket")
-	await _rocket(row)
+	if phases.has("rocket"):
+		await _rocket(row)
 	if not _flying():
 		return false
 	# ---- 5: the landing
@@ -458,20 +465,31 @@ func _rocket(row: Dictionary) -> void:
 	if _rl == null:
 		row["v2_state"] = "no site"
 		return
+	# As smoke_v2_intercept does it: the pilot flies out beyond the Stellung, comes round onto its line, and once on the
+	# approach inside 800 m the console's `v2 launch` starts the sequence with its lift-off set to come as the pilot
+	# reaches gun range (a launch the pilot has been warned of a minute before: the table's clock is shortened, the
+	# climb window is the table's own).
+	_rl.cfg = _rl.cfg.duplicate(true)
 	var site: Vector3 = _rl.global_position
+	var back: Vector3 = JetTestPilot.flat(_strip["center"] - site)
+	var far_pt: Vector3 = site - back * 1100.0
 	var launches0: int = _rl.intercepts
-	GLConsole.run("v2 launch")
-	var t0: float = _t
+	var window: float = V2Schedule.window_s(0)
+	var state: String = "out"
+	var launched: bool = false
 	var lifted: bool = false
 	var firing: bool = false
-	var window: float = V2Schedule.window_s(0)
 	var lift_t: float = -1.0
-	while _t - t0 < 100.0 and _flying() and _rl.phase != RocketLaunch.Phase.GONE and _rl.intercepts == launches0:
+	var t0: float = _t
+	var t_launch: float = -1.0
+	while _t - t0 < 200.0 and _flying() and _rl.phase != RocketLaunch.Phase.GONE and _rl.intercepts == launches0:
+		var to_site: Vector3 = site - _f.s.pos
+		var near: float = Vector2(to_site.x, to_site.z).length()
 		var inp: Dictionary
-		if _rl._lift_t >= 0.0 and _rl.target_mode() == &"air":
+		if launched and _rl._lift_t >= 0.0 and _rl.target_mode() == &"air":
 			if not lifted:
 				lifted = true
-				lift_t = _t - t0
+				lift_t = _t - t_launch
 			var aim_at: Vector3 = _rl.rocket_center() + _rl.rocket_velocity() * clampf((_rl.rocket_center() - _f.s.pos).length() / 620.0, 0.05, 1.0)
 			var to_t: Vector3 = aim_at - (_f.s.pos + _f.s.basis * Vector3(0, 1.4, 0))
 			var rd: float = to_t.length()
@@ -479,14 +497,21 @@ func _rocket(row: Dictionary) -> void:
 			var in_sight: bool = _f.s.fwd().angle_to(to_t) < cone * (2.0 if firing else 1.0) and rd < 480.0
 			firing = in_sight
 			inp = _jp.toward(to_t, 0.4 if rd < 600.0 else 0.8, {"fire": in_sight, "airbrake_set": _f.s.speed > 52.0})
+		elif state == "out":
+			inp = _jp.cruise(JetTestPilot.flat(far_pt - _f.s.pos), site.y + 150.0, 85.0)
+			if near > 950.0:
+				state = "turn"
 		else:
-			# to a point 500 m from the site on the side of the jet, at the height of the climb's start
-			var side: Vector3 = JetTestPilot.flat(_f.s.pos - site)
-			var hold_pt: Vector3 = site + side * 700.0
-			hold_pt.y = site.y + 150.0
-			inp = _jp.to_point(site + Vector3(0, 140.0, 0) if _jp.dist_to(site) > 900.0 else hold_pt, 150.0, 80.0)
-			if _jp.dist_to(site) <= 900.0:
-				inp = _jp.toward((site + Vector3(0, 160.0, 0)) - _f.s.pos, 0.7)
+			inp = _jp.toward(to_site + Vector3(0, 10.0, 0), 0.8)
+			if not launched and _f.s.fwd().angle_to(to_site) < deg_to_rad(10.0) and near < 800.0 and _f.agl > 150.0:
+				launched = true
+				t_launch = _t
+				var go_in: float = maxf((near - 500.0) / maxf(_f.s.speed, 40.0), 0.5)
+				_rl.cfg["count_at"] = maxf(0.2, go_in - 10.0)
+				_rl.cfg["ignite_at"] = maxf(0.4, go_in - 1.0)
+				_rl.cfg["main_at"] = maxf(0.5, go_in - 0.5)
+				_rl.cfg["liftoff_at"] = maxf(0.6, go_in)
+				GLConsole.run("v2 launch")
 		if not await _step(inp):
 			break
 	var shot: bool = _rl.intercepts > launches0 and _rl.shot_down
@@ -494,60 +519,69 @@ func _rocket(row: Dictionary) -> void:
 	if shot:
 		row["v2_state"] = "shot down"
 	elif lifted:
-		row["v2_state"] = "got away (lift-off %.0f s in, window %.0f s)" % [lift_t, window]
+		row["v2_state"] = "got away (window %.0f s)" % window
+	elif launched:
+		row["v2_state"] = "launched, never lifted in time"
 	else:
-		row["v2_state"] = "never lifted in time"
-	if is_instance_valid(_f) and _f.phase == JetFlight.Phase.AIR:
-		await _step({})
+		row["v2_state"] = "never lined up (no launch)"
+	if is_instance_valid(_f) and _f.phase == JetFlight.Phase.AIR and _rl.phase != RocketLaunch.Phase.GONE:
+		pass
 
 
 # ---------------------------------------------------------------- 5: the landing
 
 func _land(how: String) -> void:
-	var take: Vector3 = JetTestPilot.flat(_strip["dir"])
-	var land_dir: Vector3 = -take
+	# Runway 27 (T-364: the east end, heading 270 = the strip's own direction): the only end a straight-in approach fits inside
+	# the flight bounds. The pattern is smoke_jet_flight's Easy circuit: a long leg to a point 600 m before the threshold and
+	# 160 m to the side (the throttle key held down on Easy: the band slows the jet), the base turn onto the line, then the
+	# final (pointing), or the auto-land key once the jet is inside its cone.
+	var easy: bool = level == "easy"
+	var direct: bool = level == "direct"
+	var land: Vector3 = JetTestPilot.flat(_strip["dir"])
 	var c: Vector3 = _strip["center"]
-	var thr: Vector3 = c + take * (float(_strip["length"]) * 0.5)
-	var p_start: Vector3 = thr + take * 1000.0
-	p_start.y = c.y + 110.0
+	var thr: Vector3 = c - land * (float(_strip["length"]) * 0.5)
+	var right: Vector3 = land.cross(Vector3.UP)
+	var side: float = 1.0 if right.dot(_f.s.pos - c) >= 0.0 else -1.0
+	var out: Vector3 = thr - land * (600.0 if easy else 300.0) + right * side * (160.0 if easy else 220.0)
 	var t0: float = _t
-	var lined: bool = false
-	var pressed_t: float = -10.0
+	var slow: Dictionary = {"throttle": -1.0} if easy else {"airbrake_set": true}
+	while _t - t0 < 120.0 and _flying() and _jp.dist_to(out) > 90.0 and (_f.s.pos - out).dot(-land) < 0.0:
+		var ex: Dictionary = slow if easy else {"airbrake_set": _f.s.speed > 60.0}
+		if not await _step(_jp.to_point(out, 75.0 if direct else 55.0, 55.0, ex)):
+			break
+	if not _flying():
+		return
+	_jp.turn_side(-int(side))
+	t0 = _t
+	while _t - t0 < 80.0 and _flying() and (_jp.off_heading(land) > (15.0 if easy else 35.0) or absf(_jp.off_line(_strip, land)) > (30.0 if easy else 90.0)):
+		var ex2: Dictionary = {} if easy else {"flaps_set": 1 if _f.s.speed < 70.0 else 0, "airbrake_set": _f.s.speed > 58.0}
+		if not await _step(_jp.base(_strip, land, 50.0, 50.0, ex2)):
+			break
+	if not _flying():
+		return
+	_jp.lead_deg = 7.0 if easy else 14.0
+	if easy:
+		_jp.flare_h = 6.0
+	var t1: float = _t
 	var key: bool = false
-	while _t - t0 < 260.0 and _f != null and is_instance_valid(_f) and _f.phase != JetFlight.Phase.DONE:
-		var inp: Dictionary
-		if _f.phase != JetFlight.Phase.AIR:
-			inp = {"throttle": -1.0} if level == "easy" else {"throttle_set": 0.0, "brake": 1.0}
-			if how == "auto":
-				inp["autoland_key"] = true
-		elif not lined:
-			var off: float = _jp.dist_to(p_start)
-			inp = _jp.base(_strip, land_dir, 110.0, 75.0) if off < 700.0 else _jp.to_point(p_start, 110.0, 75.0)
-			if off < 220.0 and _jp.off_heading(land_dir) < 30.0:
-				lined = true
-			elif off < 120.0:
-				lined = true
-		else:
-			if how == "auto":
-				# the key's rising edge inside the approach cone; released and pressed again if it did not engage
-				var mod: JetLandingMod = JetMods.find(_f, &"JetLandingMod") as JetLandingMod
-				if mod != null and mod.engaged:
-					key = true
-				elif _t - pressed_t > 3.0:
-					key = not key
-					pressed_t = _t
-				inp = {"autoland_key": key, "aim": land_dir}
-				if mod == null or not mod.engaged:
-					inp = _jp.final(_strip, land_dir)
-					inp["autoland_key"] = key
-			else:
-				inp = _jp.final(_strip, land_dir)
-		if verbose and int(_t / TICK) % 300 == 0:
-			_say("   land t=%.0f: %s" % [_t, str(_last)])
+	var pressed_t: float = -10.0
+	while _t - t1 < 150.0 and _f != null and is_instance_valid(_f) and _f.phase != JetFlight.Phase.DONE:
+		var inp: Dictionary = _jp.final(_strip, land, 22.0)
+		if how == "auto" and _f.phase == JetFlight.Phase.AIR:
+			# the key's rising edge: pressed, and again after 3 s if the mod did not engage
+			var mod: JetLandingMod = JetMods.find(_f, &"JetLandingMod") as JetLandingMod
+			if mod != null and mod.engaged:
+				key = true
+			elif _t - pressed_t > 3.0:
+				key = not key
+				pressed_t = _t
+			inp["autoland_key"] = key
+		if verbose and int(_t / TICK) % 600 == 0:
+			_say("   land t=%.0f: pos (%.0f, %.0f, %.0f) agl %.0f spd %.0f" % [_t, _f.s.pos.x, _f.s.pos.y, _f.s.pos.z, _f.agl, _f.s.speed])
 		if not await _step(inp):
 			break
 	if verbose:
-		_say("   landing leg over at t=%.0f: %s, ended %s" % [_t, str(_last), str(_ended)])
+		_say("   landing leg over at t=%.0f, ended %s" % [_t, str(_ended)])
 	if is_instance_valid(_f):
 		_f.input_override = null
 
