@@ -168,6 +168,14 @@ func _check_u09_targets() -> void:
 		_check(str(b[2]) in DevLauncher.U25_MODES and (load("res://gravelight/tools_src/play_u25.gd").get("MODES") as Dictionary).has(str(b[2])), "U25 '%s' mode known: %s" % [str(b[0]), str(b[2])])
 	for want: String in ["Gun feel gym (checker map)", "Tuning panel — Heavy vs Classic", "Body shield test", "Dive test"]:
 		_check(u25_labels.has(want), "U25 button '%s'" % want)
+	# UPDATE 27 (T-371): the buttons resolve (the play scene, a known mode each); flight school has none (T-366 not built)
+	_check(ResourceLoader.exists(DevLauncher.U27_PLAY_SCENE), "the Update 27 play scene exists")
+	var u27_labels: Array = []
+	for b: Array in DevLauncher.U27_BUTTONS:
+		u27_labels.append(str(b[0]))
+		_check(str(b[2]) in DevLauncher.U27_MODES and (load("res://gravelight/tools_src/play_u27.gd").get("MODES") as Dictionary).has(str(b[2])), "U27 '%s' mode known: %s" % [str(b[0]), str(b[2])])
+	for want: String in ["Takedown gym", "Jet — Easy mode, airborne", "Auto-land test", "V2 launch (intercept it)", "Airship boss"]:
+		_check(u27_labels.has(want), "U27 button '%s'" % want)
 	# the flags of the two test-lobby windows parse the way the game reads them
 	for set: Array in [DevLauncher.HOST_ARGS, DevLauncher.GUEST_ARGS]:
 		for a: Variant in set:

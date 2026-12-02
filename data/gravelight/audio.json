@@ -7634,6 +7634,14 @@
       ],
       "max_voices": 3,
       "attenuation": "loud"
+    },
+    "jet_demon_warn": {
+      "files": [
+        "res://gravelight/audio/jet/jet_demon_warn.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": -2.0,
+      "max_voices": 2
     }
   }
 }

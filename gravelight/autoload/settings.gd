@@ -753,7 +753,7 @@ func apply_visuals() -> void:
 		RenderingServer.environment_set_ssao_quality(aq as RenderingServer.EnvironmentSSAOQuality, aq <= 1, 0.5, 2, 50.0, 300.0)
 		RenderingServer.environment_set_ssil_quality(aq as RenderingServer.EnvironmentSSILQuality, aq <= 1, 0.5, 4, 50.0, 300.0)
 		RenderingServer.environment_set_sdfgi_ray_count(int(SDFGI_RAYS.get(str(gfx("gfx_shadows")), 2)) as RenderingServer.EnvironmentSDFGIRayCount)
-		RenderingServer.environment_set_ssr_roughness_quality(mini(aq, 3) as RenderingServer.EnvironmentSSRRoughnessQuality)
+		# (T-368b: no SSR roughness quality call: deprecated in Godot 4.7, a no-op that printed a warning with a backtrace on every map load)
 		var fq: Array = FOG_Q.get(str(gfx("gfx_fog")), FOG_Q["high"])
 		RenderingServer.environment_set_volumetric_fog_volume_size(int(fq[0]), int(fq[1]))
 		RenderingServer.environment_set_volumetric_fog_filter_active(true)
