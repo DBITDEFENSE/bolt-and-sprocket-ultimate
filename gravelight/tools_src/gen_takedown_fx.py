@@ -142,7 +142,7 @@ MOVES = {
                kn(0.62, -0.28, -0.12, -0.3, 10, -40, -60, 0.3), key(1.0, L_REST)],
         "body": {"face": "toward", "take": "stagger", "take_scale": 0.4, "lean": [[0.0, 0, 0], [0.45, -10, 0], [0.56, -14, -10]], "drive": 0.4,
                  "launch": [1.8, 2.6, -2.2], "spin": [-2.0, 0.0, 4.0]},
-        "fx": {"sound": "takedown_slam", "whoosh": "shield_throw", "gore": "none", "rumble": [0.7, 0.9, 0.25], "shake": [2.0, 0.0, 0.3, 0.0]},
+        "fx": {"sound": "takedown_world", "whoosh": "shield_throw", "gore": "none", "rumble": [0.7, 0.9, 0.25], "shake": [2.0, 0.0, 0.3, 0.0]},
     },
     "hands_knee_elbow": {
         "item": "fist", "contact": "Head", "contact_off": [0.1, -0.02, 0.0], "tip": [0.0, 0.0, -0.06],
@@ -166,7 +166,7 @@ MOVES = {
         "lh": [key(0.0, L_REST), kn(0.25, -0.12, -0.2, -0.44, 80, -10, -90, 1.0), kn(0.56, -0.08, -0.2, -0.48, 80, -10, -90, 1.0), key(1.0, L_REST)],
         "body": {"face": "toward", "take": "stagger", "take_scale": 0.4, "lean": [[0.0, 0, 0]], "drive": 0.4, "to_spot": 0.45,
                  "launch": [0.0, 0.0, 0.0], "spin": [0.0, 0.0, 0.0], "spot_launch": 3.0},
-        "fx": {"sound": "takedown_slam", "whoosh": "takedown_cloth", "gore": "blunt_wall", "rumble": [0.8, 1.0, 0.25], "shake": [2.0, 1.0, 0.4, 0.0]},
+        "fx": {"sound": "takedown_world", "whoosh": "takedown_cloth", "gore": "blunt_wall", "rumble": [0.8, 1.0, 0.25], "shake": [2.0, 1.0, 0.4, 0.0]},
     },
     "world_ledge": {
         "item": "open", "contact": "Chest", "contact_off": [0.12, 0.1, 0.0], "tip": [0.0, 0.0, -0.06],
@@ -177,7 +177,7 @@ MOVES = {
                kn(0.62, -0.12, -0.12, -0.56, 80, -10, -90, 0.3), key(1.0, L_REST)],
         "body": {"face": "toward", "take": "mco_chase_knockback", "take_scale": 0.6, "lean": [[0.0, 0, 0], [0.5, 10, 0]], "drive": 0.3,
                  "launch": [2.0, 1.0, 0.0], "spin": [4.0, 0.0, 0.0]},
-        "fx": {"sound": "takedown_slam", "whoosh": "shove_swing", "gore": "none", "rumble": [0.6, 0.6, 0.2], "shake": [1.0, 0.0, 0.2, 0.0]},
+        "fx": {"sound": "takedown_world", "whoosh": "shove_swing", "gore": "none", "rumble": [0.6, 0.6, 0.2], "shake": [1.0, 0.0, 0.2, 0.0]},
     },
     "world_table": {
         "item": "open", "contact": "Head", "contact_off": [0.06, 0.0, 0.06], "tip": [0.0, 0.0, -0.06],
@@ -187,7 +187,7 @@ MOVES = {
         "lh": [key(0.0, L_REST), kn(0.25, -0.1, -0.12, -0.44, 60, 0, -90, 1.0), kn(0.56, -0.1, -0.34, -0.48, 60, 0, -90, 1.0), key(1.0, L_REST)],
         "body": {"face": "keep", "take": "stagger", "take_scale": 0.4, "lean": [[0.0, 0, 0], [0.45, -10, 0], [0.56, -50, 0]], "drive": 0.4, "to_spot": 0.35,
                  "launch": [0.0, -2.5, 0.0], "spin": [0.0, 0.0, 0.0]},
-        "fx": {"sound": "takedown_slam", "whoosh": "takedown_cloth", "gore": "blunt", "rumble": [0.8, 1.0, 0.25], "shake": [2.6, 0.0, 0.4, 0.0]},
+        "fx": {"sound": "takedown_world", "whoosh": "takedown_cloth", "gore": "blunt", "rumble": [0.8, 1.0, 0.25], "shake": [2.6, 0.0, 0.4, 0.0]},
     },
     "world_hazard": {
         "item": "open", "contact": "Chest", "contact_off": [0.12, 0.1, 0.0], "tip": [0.0, 0.0, -0.06],
@@ -198,7 +198,7 @@ MOVES = {
                kn(0.62, -0.12, -0.12, -0.56, 80, -10, -90, 0.3), key(1.0, L_REST)],
         "body": {"face": "toward", "take": "mco_chase_knockback", "take_scale": 0.6, "lean": [[0.0, 0, 0], [0.5, 10, 0]], "drive": 0.3,
                  "launch": [2.0, 0.8, 0.0], "spin": [3.0, 0.0, 0.0], "ignite": True},
-        "fx": {"sound": "takedown_slam", "whoosh": "shove_swing", "gore": "none", "rumble": [0.6, 0.6, 0.2], "shake": [1.0, 0.0, 0.2, 0.0]},
+        "fx": {"sound": "takedown_world", "whoosh": "shove_swing", "gore": "none", "rumble": [0.6, 0.6, 0.2], "shake": [1.0, 0.0, 0.2, 0.0]},
     },
     "world_window": {
         "item": "open", "contact": "Chest", "contact_off": [0.12, 0.1, 0.0], "tip": [0.0, 0.0, -0.06],
@@ -209,7 +209,7 @@ MOVES = {
                kn(0.62, -0.12, -0.12, -0.58, 80, -10, -90, 0.3), key(1.0, L_REST)],
         "body": {"face": "toward", "take": "mco_chase_knockback", "take_scale": 0.6, "lean": [[0.0, 0, 0], [0.5, 10, 0]], "drive": 0.3,
                  "launch": [3.0, 1.2, 0.0], "spin": [4.0, 0.0, 0.0]},
-        "fx": {"sound": "takedown_slam", "whoosh": "shove_swing", "gore": "none", "rumble": [0.7, 0.8, 0.2], "shake": [1.4, 0.0, 0.3, 0.0], "splinters": True},
+        "fx": {"sound": "takedown_world", "whoosh": "shove_swing", "gore": "none", "rumble": [0.7, 0.8, 0.2], "shake": [1.4, 0.0, 0.3, 0.0], "splinters": True},
     },
     # ------------------------------------------------------------------ the shield, the flavour, the special, the boss
     "shield_finish": {

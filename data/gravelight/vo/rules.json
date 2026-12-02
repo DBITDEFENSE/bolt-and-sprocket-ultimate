@@ -151,6 +151,10 @@
       40,
       0.5
     ],
+    "TAKEDOWN_CHAIN": [
+      40,
+      0.35
+    ],
     "LOW_AMMO": [
       30,
       0.7
@@ -836,6 +840,7 @@
       "WINDOW_OPEN": 30.0,
       "HEADSHOT": 4.0,
       "STREAK": 12.0,
+      "TAKEDOWN_CHAIN": 20.0,
       "BOARD": 4.0,
       "COVER": 4.0,
       "BELL": 12.0,

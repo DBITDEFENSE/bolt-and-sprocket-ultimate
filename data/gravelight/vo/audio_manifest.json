@@ -20899,6 +20899,48 @@
     "source": "tts"
    }
   },
+  "DEA_TAKEDOWN_CHAIN_01": {
+   "line": "DEA_TAKEDOWN_CHAIN_01",
+   "speaker": "DEA",
+   "hash": "dacddfdd73b8f351",
+   "path": "res://gravelight/audio/vo/dea/DEA_TAKEDOWN_CHAIN_01.ogg",
+   "format": "ogg",
+   "duration": 2.198,
+   "voice": "am_michael:0.7,am_puck:0.3",
+   "engine": "kokoro",
+   "source": "tts",
+   "delivery": "calm",
+   "lufs": -17.5,
+   "phonemes": "lˈI dˌWn, bɹˈʌðəɹ. lˈI dˌWn."
+  },
+  "DEA_TAKEDOWN_CHAIN_02": {
+   "line": "DEA_TAKEDOWN_CHAIN_02",
+   "speaker": "DEA",
+   "hash": "6336d10884e04c77",
+   "path": "res://gravelight/audio/vo/dea/DEA_TAKEDOWN_CHAIN_02.ogg",
+   "format": "ogg",
+   "duration": 2.167,
+   "voice": "am_michael:0.7,am_puck:0.3",
+   "engine": "kokoro",
+   "source": "tts",
+   "delivery": "calm",
+   "lufs": -17.5,
+   "phonemes": "fəɹɡˈɪv mˌi. ˌænd ðə nˈɛkst wˈʌn."
+  },
+  "DEA_TAKEDOWN_CHAIN_03": {
+   "line": "DEA_TAKEDOWN_CHAIN_03",
+   "speaker": "DEA",
+   "hash": "a78b260336eda359",
+   "path": "res://gravelight/audio/vo/dea/DEA_TAKEDOWN_CHAIN_03.ogg",
+   "format": "ogg",
+   "duration": 2.941,
+   "voice": "am_michael:0.7,am_puck:0.3",
+   "engine": "kokoro",
+   "source": "tts",
+   "delivery": "calm",
+   "lufs": -17.5,
+   "phonemes": "hˈændz ʌv ɐ wˈɜɹkɪŋ mˈæn. lˈɔɹd, ðə wˈɜɹk."
+  },
   "DEA_TEAM_DOWN_01": {
    "line": "DEA_TEAM_DOWN_01",
    "speaker": "DEA",
@@ -35363,6 +35405,48 @@
     "source": "tts"
    }
   },
+  "DUT_TAKEDOWN_CHAIN_01": {
+   "line": "DUT_TAKEDOWN_CHAIN_01",
+   "speaker": "DUT",
+   "hash": "1e8db691d496312c",
+   "path": "res://gravelight/audio/vo/dut/DUT_TAKEDOWN_CHAIN_01.ogg",
+   "format": "ogg",
+   "duration": 3.018,
+   "voice": "am_onyx:0.55,am_fenrir:0.45",
+   "engine": "kokoro",
+   "source": "tts",
+   "delivery": "calm",
+   "lufs": -17.5,
+   "phonemes": "ˌʌp klˈOs. lˈIk ði ˈOld dˈAz ˌɔn ðə mˈɪl flˈɔɹ."
+  },
+  "DUT_TAKEDOWN_CHAIN_02": {
+   "line": "DUT_TAKEDOWN_CHAIN_02",
+   "speaker": "DUT",
+   "hash": "174f9a838190ec79",
+   "path": "res://gravelight/audio/vo/dut/DUT_TAKEDOWN_CHAIN_02.ogg",
+   "format": "ogg",
+   "duration": 1.985,
+   "voice": "am_onyx:0.55,am_fenrir:0.45",
+   "engine": "kokoro",
+   "source": "tts",
+   "delivery": "calm",
+   "lufs": -17.5,
+   "phonemes": "nˈɛkst. dˈOnt lˈɛt ˈɛm bɹˈið."
+  },
+  "DUT_TAKEDOWN_CHAIN_03": {
+   "line": "DUT_TAKEDOWN_CHAIN_03",
+   "speaker": "DUT",
+   "hash": "ba55100ccb5fd027",
+   "path": "res://gravelight/audio/vo/dut/DUT_TAKEDOWN_CHAIN_03.ogg",
+   "format": "ogg",
+   "duration": 2.504,
+   "voice": "am_onyx:0.55,am_fenrir:0.45",
+   "engine": "kokoro",
+   "source": "tts",
+   "delivery": "calm",
+   "lufs": -17.5,
+   "phonemes": "ðˌæts θɹˈi. hˌuz kˈWntɪŋ? ˌIm kˈWntɪŋ."
+  },
   "DUT_TEAM_DOWN_01": {
    "line": "DUT_TEAM_DOWN_01",
    "speaker": "DUT",
@@ -46165,6 +46249,48 @@
     "lufs": -17.5,
     "phonemes": "dˌis wˈan stˈɛjs wit mˌi. lˈIk də kˈɔlt. lˈIk də sˈɔŋs."
    }
+  },
+  "JAK_TAKEDOWN_CHAIN_01": {
+   "line": "JAK_TAKEDOWN_CHAIN_01",
+   "speaker": "JAK",
+   "hash": "c0f6dba2903795bd",
+   "path": "res://gravelight/audio/vo/jak/JAK_TAKEDOWN_CHAIN_01.ogg",
+   "format": "ogg",
+   "duration": 1.897,
+   "voice": "bm_george:0.6,bm_lewis:0.4",
+   "engine": "kokoro",
+   "source": "tts",
+   "delivery": "calm",
+   "lufs": -17.5,
+   "phonemes": "dˌWn. stˈɛj dˌWn."
+  },
+  "JAK_TAKEDOWN_CHAIN_02": {
+   "line": "JAK_TAKEDOWN_CHAIN_02",
+   "speaker": "JAK",
+   "hash": "1d7f110fb20ec509",
+   "path": "res://gravelight/audio/vo/jak/JAK_TAKEDOWN_CHAIN_02.ogg",
+   "format": "ogg",
+   "duration": 3.638,
+   "voice": "bm_george:0.6,bm_lewis:0.4",
+   "engine": "kokoro",
+   "source": "tts",
+   "delivery": "calm",
+   "lufs": -17.5,
+   "phonemes": "lˈIk də pˈit. wˈan sˈim, dˈɛn də nˈɛkst."
+  },
+  "JAK_TAKEDOWN_CHAIN_03": {
+   "line": "JAK_TAKEDOWN_CHAIN_03",
+   "speaker": "JAK",
+   "hash": "177f946b13a8bf58",
+   "path": "res://gravelight/audio/vo/jak/JAK_TAKEDOWN_CHAIN_03.ogg",
+   "format": "ogg",
+   "duration": 2.663,
+   "voice": "bm_george:0.6,bm_lewis:0.4",
+   "engine": "kokoro",
+   "source": "tts",
+   "delivery": "calm",
+   "lufs": -17.5,
+   "phonemes": "spɔkˈɔjɲʲɛ. ənˈadə, dˈɛn."
   },
   "JAK_TALK_ASK_01": {
    "line": "JAK_TALK_ASK_01",
@@ -79368,6 +79494,48 @@
     "source": "tts"
    }
   },
+  "PEG_TAKEDOWN_CHAIN_01": {
+   "line": "PEG_TAKEDOWN_CHAIN_01",
+   "speaker": "PEG",
+   "hash": "8632907bd0e3ca6c",
+   "path": "res://gravelight/audio/vo/peg/PEG_TAKEDOWN_CHAIN_01.ogg",
+   "format": "ogg",
+   "duration": 2.833,
+   "voice": "bf_emma",
+   "engine": "kokoro",
+   "source": "tts",
+   "delivery": "calm",
+   "lufs": -17.5,
+   "phonemes": "klˈQs wˈɜːk. nˌɒt mI fˈAvəɹɪt. nˌɒt mI wˈɜːst."
+  },
+  "PEG_TAKEDOWN_CHAIN_02": {
+   "line": "PEG_TAKEDOWN_CHAIN_02",
+   "speaker": "PEG",
+   "hash": "4c6f2f5fa2504ff5",
+   "path": "res://gravelight/audio/vo/peg/PEG_TAKEDOWN_CHAIN_02.ogg",
+   "format": "ogg",
+   "duration": 1.228,
+   "voice": "bf_emma",
+   "engine": "kokoro",
+   "source": "tts",
+   "delivery": "calm",
+   "lufs": -17.51,
+   "phonemes": "hˈQld stˈɪl. ðˈɛː."
+  },
+  "PEG_TAKEDOWN_CHAIN_03": {
+   "line": "PEG_TAKEDOWN_CHAIN_03",
+   "speaker": "PEG",
+   "hash": "2e027babb36a9013",
+   "path": "res://gravelight/audio/vo/peg/PEG_TAKEDOWN_CHAIN_03.ogg",
+   "format": "ogg",
+   "duration": 2.326,
+   "voice": "bf_emma",
+   "engine": "kokoro",
+   "source": "tts",
+   "delivery": "calm",
+   "lufs": -17.5,
+   "phonemes": "wˈʌn ˈɑːftə ənˈʌðə. mˈInd ðə ɹˈɪðəm."
+  },
   "PEG_TEAM_DOWN_01": {
    "line": "PEG_TEAM_DOWN_01",
    "speaker": "PEG",
@@ -110033,6 +110201,48 @@
     "phonemes": "kˈiːp dˌɛm kˈamɪŋ. də nˈɔtbʊk ɪz hˈaŋɡɾi.",
     "source": "tts"
    }
+  },
+  "WRN_TAKEDOWN_CHAIN_01": {
+   "line": "WRN_TAKEDOWN_CHAIN_01",
+   "speaker": "WRN",
+   "hash": "307fbecb6bc1f921",
+   "path": "res://gravelight/audio/vo/wrn/WRN_TAKEDOWN_CHAIN_01.ogg",
+   "format": "ogg",
+   "duration": 2.988,
+   "voice": "bf_isabella:0.75,bf_lily:0.25",
+   "engine": "kokoro",
+   "source": "tts",
+   "delivery": "calm",
+   "lufs": -17.52,
+   "phonemes": "ɾˈas, dwˈɑː, tˌiːˌɑːzˌɛdwˈI. ˈɪntuː də bˈʊk."
+  },
+  "WRN_TAKEDOWN_CHAIN_02": {
+   "line": "WRN_TAKEDOWN_CHAIN_02",
+   "speaker": "WRN",
+   "hash": "9cab084cd8a0615a",
+   "path": "res://gravelight/audio/vo/wrn/WRN_TAKEDOWN_CHAIN_02.ogg",
+   "format": "ogg",
+   "duration": 3.087,
+   "voice": "bf_isabella:0.75,bf_lily:0.25",
+   "engine": "kokoro",
+   "source": "tts",
+   "delivery": "calm",
+   "lufs": -17.5,
+   "phonemes": "klˈɔs ɪnˈaf tə ɾˈiːd dɛː fˈAsɪs. ˌI dˈuː nˌɒt."
+  },
+  "WRN_TAKEDOWN_CHAIN_03": {
+   "line": "WRN_TAKEDOWN_CHAIN_03",
+   "speaker": "WRN",
+   "hash": "29a57aa465246fbd",
+   "path": "res://gravelight/audio/vo/wrn/WRN_TAKEDOWN_CHAIN_03.ogg",
+   "format": "ogg",
+   "duration": 2.458,
+   "voice": "bf_isabella:0.75,bf_lily:0.25",
+   "engine": "kokoro",
+   "source": "tts",
+   "delivery": "calm",
+   "lufs": -17.5,
+   "phonemes": "nˈɛkst. kˈiːp dˌɛm kˈamɪŋ, dˈaʧ."
   },
   "WRN_TEAM_DOWN_01": {
    "line": "WRN_TEAM_DOWN_01",
