@@ -19,7 +19,7 @@ extends CharacterBody3D
 ## death from the host's death event (variant, side, head pop). Damage from the client's own weapons is
 ## predicted locally (hit markers, wounds) and sent to the host with the shot ray (NetMatch.send_hit).
 
-enum State { INACTIVE, EMERGE, TO_WINDOW, WAIT_WINDOW, TEAR, CLIMB, CHASE, ATTACK, STAGGER, DEAD, KNOCKDOWN, GETUP, CLIMB_LINK, LIFTED, HELD }   # HELD (T-355): appended last, the int goes over the wire
+enum State { INACTIVE, EMERGE, TO_WINDOW, WAIT_WINDOW, TEAR, CLIMB, CHASE, ATTACK, STAGGER, DEAD, KNOCKDOWN, GETUP, CLIMB_LINK, LIFTED, HELD, TAKEDOWN }   # HELD (T-355), TAKEDOWN (T-361): appended last, the int goes over the wire
 
 ## A hit this zombie took (host / offline; after its multipliers; T-153: the Kielholer's grab and helmet listen).
 signal damaged(amount: float, limb: StringName, by_player: int, kind: StringName)
@@ -205,6 +205,15 @@ var _fall_launch: Vector3 = Vector3.ZERO
 ## T-355: stands where it is (the gym's idle dummy, tools): no chase, no attack, but every outside force still acts
 ## on it: a shove, a stagger, a grab, a knockdown, a push. Cleared on pool reuse.
 var hold_still: bool = false
+## UPDATE 27 (T-361): a takedown (State.TAKEDOWN): the player who has the body (the claim: a second mover is refused),
+## the move, the look's clock of another player's move on a puppet, and a boss's last boss takedown (wall clock).
+var taken_by: Player = null
+var taken_move: StringName = &""
+var taken_t: float = 0.0
+var takedown_boss_at: float = -1000.0
+var taken_by_pid: int:
+	get:
+		return taken_by.player_id if taken_by != null and is_instance_valid(taken_by) else 0
 ## T-355: a length or a time under this is nothing; the shortest push or stagger the shove makes (s).
 const CQ_EPS: float = 0.0001
 const CQ_MIN_S: float = 0.05
@@ -566,6 +575,8 @@ func _enter(s: State) -> void:
 			_tree_play("React", str(_anim["clips"]["react"]["stagger"]), 0.35)   # a slow flail in the air
 		State.HELD:
 			_play_cq_clip(BodyShield.cfg())   # T-355: the recorded reach (arms out, facing away from the holder) or the slow flail
+		State.TAKEDOWN:
+			_takedown_pose()   # T-361: the stand-in take (T-362's TakedownAnim lays the real look over it)
 		State.DEAD:
 			if _death_sink:
 				_emerge_sink_back()
@@ -603,6 +614,8 @@ func _physics_process(delta: float) -> void:
 	match state:
 		State.HELD:
 			_update_held(delta)
+		State.TAKEDOWN:
+			_update_takedown(delta)
 		State.LIFTED:
 			_update_lifted(delta)
 		State.EMERGE:
@@ -1745,7 +1758,7 @@ func _update_attack(delta: float) -> void:
 					target.apply_status(&"shard_slow", float(_cfg.get("hit_slow_seconds", 0.5)))
 				if enemy_id == &"bellringer":
 					AudioDirector.play_3d("bellringer_lantern", global_position + Vector3.UP * 1.4, 2.0)
-				if _attack_clip == str(_anim["clips"]["attack"]["grab"]):
+				if _attack_clip == str(_anim["clips"]["attack"]["grab"]) and not Takedowns.blocks_grab(target):   # T-361: no grab in a takedown
 					_start_grab(target)
 	if _state_t >= windup + 0.35:
 		_attack_cd = maxf(0.0, float(_cfg["attack_interval"]) - windup - 0.35)
@@ -1999,7 +2012,7 @@ func _off_navmesh_height() -> float:
 ## A fling (land_damage > 0) hurts when it ends: land_damage on landing, x1.5 against a wall; below kill_plane_y the
 ## body is gone for good (the flinger's kill). Bosses are pushed at a third of the velocity and never flung.
 func external_push(v: Vector3, seconds: float, by_player: int = 0, weapon_id: StringName = &"", land_damage: float = 0.0) -> void:
-	if puppet or not is_active() or state == State.LIFTED or state == State.HELD:
+	if puppet or not is_active() or state == State.LIFTED or state == State.HELD or state == State.TAKEDOWN:
 		return
 	if state in [State.EMERGE, State.TO_WINDOW, State.WAIT_WINDOW, State.TEAR, State.CLIMB, State.CLIMB_LINK]:
 		return   # still on its way in: a push here would strand it (window-bound states need their window; T-109)
@@ -2085,7 +2098,7 @@ func _end_push() -> void:
 ## wave_damage round the impact). Bosses are never lifted (the caller staggers them instead).
 func lift(height: float, seconds: float, by_player: int, weapon_id: StringName, drop_damage: float, slam_damage: float,
 		wave_radius: float = 0.0, wave_damage: float = 0.0) -> void:
-	if puppet or not is_active() or state == State.DEAD or state == State.HELD or self is Foreman or self is Screamer or self is HomageBoss:
+	if puppet or not is_active() or state == State.DEAD or state == State.HELD or state == State.TAKEDOWN or self is Foreman or self is Screamer or self is HomageBoss:
 		return
 	_push_t = 0.0
 	_push_v = Vector3.ZERO
@@ -2181,7 +2194,7 @@ static func fling_fixed() -> bool:
 ## rail; a drop of ledge.kill_drop_m below where it was pushed kills it for the pusher. On a puppet the press goes to
 ## the host (which recomputes it from its own copy of the pusher) with a predicted flinch. True when it was reached.
 func shove(by: Player, dir: Vector3, dist: float, stagger_s: float, damage: float, cause: StringName = &"shove") -> bool:
-	if not is_active():
+	if not is_active() or state == State.TAKEDOWN:   # T-361: a body in a takedown is the mover's
 		return false
 	var S: Dictionary = CloseQuarters.shove_cfg()
 	if puppet:
@@ -2601,6 +2614,152 @@ func _cq_reset() -> void:
 	_fall_ragdoll = false
 	_fall_launch = Vector3.ZERO
 	hold_still = false
+	_takedown_clear()   # T-361
+	takedown_boss_at = -1000.0
+
+
+# ---------------------------------------------------------------- takedowns (UPDATE 27 §1, T-361)
+
+## Claims the body for `by`'s takedown `move_id` (authority: refused when another player has it or it is not active; a
+## boss keeps its own state machine and is only claimed; a body held as a shield must be `by`'s own). On a puppet: the
+## look of the claim only (the asking client's own move, or the host's word). True when the body is `by`'s.
+func begin_takedown(by: Player, move_id: StringName) -> bool:
+	if by == null or not is_instance_valid(by) or not is_active():
+		return false
+	if taken_by != null and is_instance_valid(taken_by) and taken_by != by:
+		return false
+	var boss: bool = CloseQuarters.is_boss(self)
+	if puppet:
+		taken_by = by
+		taken_move = move_id
+		taken_t = 0.0
+		if not boss and state != State.TAKEDOWN:
+			if _held_by != null:
+				_held_cleanup(true)
+			_enter(State.TAKEDOWN)
+		return true
+	if state == State.HELD:
+		if _held_by != by:
+			return false
+		_held_cleanup(true)   # the shield's finish: the arm lets go into the move
+	taken_by = by
+	taken_move = move_id
+	taken_t = 0.0
+	if not boss:
+		if window != null:
+			window.release(self)
+			window = null
+		_sp_total = 0.0
+		_push_t = 0.0
+		_grab_t = 0.0
+		_ledge_clear()
+		_agent.avoidance_enabled = false
+		_safe_vel = Vector3.ZERO
+		velocity = Vector3.ZERO
+		_react_clip = ""
+		_enter(State.TAKEDOWN)
+	if Net.replicating():
+		Net.session.zombie_event(self, &"fx", [Takedowns.FX_BEGIN, by.player_id, String(move_id)])
+	return true
+
+
+## The takedown is over (authority): `killed` false lets the body go staggered (protect.release_stagger_s); a boss only
+## loses the claim. Every peer hears it.
+func end_takedown(killed: bool) -> void:
+	var was: bool = state == State.TAKEDOWN
+	_takedown_clear()
+	if puppet:
+		return
+	if Net.replicating():
+		Net.session.zombie_event(self, &"fx", [Takedowns.FX_END, killed])
+	if not killed and was and is_active():
+		_agent.avoidance_enabled = true
+		_react_clip = ""
+		_react_len = float(Takedowns.sec("protect").get("release_stagger_s", 0.8))
+		_enter(State.STAGGER)
+
+
+## The takedown's kill (authority): a melee kill for `by` (the kill pays today's melee pay); with `throw_v` the body
+## leaves as a ragdoll that way (a throw move, the shotgun's fling); with `ledge` (a shove ledge row) its rails open
+## for this body first (UPDATE 25's ledge: the body goes out over it).
+func takedown_kill(by: Player, _move_id: StringName, throw_v: Vector3, ledge: Dictionary) -> void:
+	if puppet or not is_active():
+		return
+	var pid: int = by.player_id if by != null and is_instance_valid(by) else 0
+	if not ledge.is_empty():
+		_ledge_mark(pid, ledge, Vector3(throw_v.x, 0.0, throw_v.z))
+		_ledge_t = 0.0
+		_ledge_open = false   # (the rails stay open for the falling body until it is reused)
+	take_damage(hp + 1.0, &"torso", &"takedown", pid, &"melee")
+	if throw_v != Vector3.ZERO and state == State.DEAD:
+		_fall_after_death(throw_v)
+
+
+## The x8 shockwave's stagger (authority): a standing ordinary body staggers `seconds` (the shove's take, no push, no
+## damage); a boss gets its own force_stagger. True when it staggered.
+func takedown_stagger(seconds: float) -> bool:
+	if puppet or not is_active():
+		return false
+	if CloseQuarters.is_boss(self):
+		force_stagger()
+		return false
+	if is_crawler or not (state in [State.CHASE, State.ATTACK, State.STAGGER]) or CloseQuarters.shove_flag(self) == CloseQuarters.IMMUNE:
+		return false
+	var S: Dictionary = CloseQuarters.shove_cfg()
+	_react_clip = _cq_clip(S)
+	_react_len = maxf(CQ_MIN_S, seconds)
+	_enter(State.STAGGER)
+	_play_cq_clip(S)
+	if Net.replicating():
+		Net.session.zombie_event(self, &"fx", [&"shove", Vector3.ZERO, seconds, _react_clip])
+	return true
+
+
+## The body's tick while taken (authority): it stands; the mover's record runs on it when nobody else ticks it (a
+## remote mover on the host, a bot); a body whose mover is gone or left too long goes staggered.
+func _update_takedown(delta: float) -> void:
+	_halt(delta)
+	if taken_by == null or not is_instance_valid(taken_by) or not taken_by.is_alive() or _state_t > float(Takedowns.sec("body").get("max_s", 3.0)):
+		end_takedown(false)
+		return
+	Takedowns.body_tick(self, delta)
+
+
+## The stand-in take while taken: the melee.json section's recorded clip (the shove's knockback) or its fallback.
+func _takedown_pose() -> void:
+	if not has_rig():
+		return
+	var B: Dictionary = Takedowns.sec("body")
+	var secd: Dictionary = GLData.table("melee").get(str(B.get("clip_section", "shove")), {}) as Dictionary
+	_tree_play("React", _cq_clip(secd), float(B.get("clip_time_scale", 0.8)))
+
+
+## A puppet: the host gave the body to `pid`'s takedown.
+func _puppet_takedown(pid: int, move_id: StringName) -> void:
+	if Net.session == null:
+		return
+	var p: Player = Net.session.players.get(pid) as Player
+	if p == null:
+		return
+	if not (p.is_local and not p.is_bot and taken_by == p):
+		begin_takedown(p, move_id)
+	Takedowns.on_net_begin(self, pid, move_id)
+
+
+## A puppet: our own move let go of it before the host's answer (cancelled or refused): the snapshots lead again.
+func puppet_takedown_clear() -> void:
+	var was: bool = state == State.TAKEDOWN
+	_takedown_clear()
+	if was and is_active():
+		_react_clip = ""
+		_react_len = float(Takedowns.sec("protect").get("release_stagger_s", 0.8))
+		_enter(State.STAGGER)
+
+
+func _takedown_clear() -> void:
+	taken_by = null
+	taken_move = &""
+	taken_t = 0.0
 
 
 func _halt(delta: float) -> void:
@@ -3031,6 +3190,7 @@ func become_crawler() -> void:
 
 
 func _die(limb: StringName, weapon_id: StringName, by_player: int, kind: StringName) -> void:
+	_takedown_clear()   # T-361: killed in (or before) a takedown: nobody has the body any more
 	if _held_by != null:
 		_held_cleanup(true)   # T-355: killed in the arm (teammates' bullets, the break): the holder's hand is free
 	_sp_total = 0.0
@@ -4933,6 +5093,8 @@ func _puppet_show(pos: Vector3, yaw: float) -> void:
 ## Follows the host's state machine (sounds and poses tied to entering a state play here too).
 func _puppet_enter(st: int, _sub: int) -> void:
 	var s: State = st as State
+	if state == State.TAKEDOWN and taken_by != null and is_instance_valid(taken_by) and taken_by.is_local and s != State.DEAD and s != State.INACTIVE:
+		return   # T-361: our own takedown holds the body until the host answers (refused, ended or dead)
 	if s == State.GETUP and _sub == 1 and not _dormant and enemy_id == &"ganger":
 		lie_dormant()   # T-192: the host's body is still lying
 		return
@@ -4979,6 +5141,8 @@ func _puppet_tick(delta: float) -> void:
 			become_crawler()
 			Net.applying = false
 		_puppet_enter(interp.flags & 0xFF, interp.aux & 0xFF)
+	if state == State.TAKEDOWN or taken_by != null:
+		Takedowns.body_tick(self, delta)   # T-361: another player's takedown: its look's clock here
 	if state == State.HELD and _held_by != null and is_instance_valid(_held_by):
 		_place_held(_held_by)   # T-355: every peer holds it at its own copy of the holder (the holder's: their real body, no lag)
 	_puppet_visual_tick(delta)
@@ -5057,6 +5221,9 @@ func puppet_die(_limb: StringName, kind: StringName, death_kind: int, side: floa
 	_death_clip = str(_anim["clips"]["death_crawler"]) if (is_crawler or death_kind >= deaths.size()) else str(deaths[clampi(death_kind, 0, deaths.size() - 1)])
 	if _held_by != null:
 		_held_cleanup(true)   # T-355
+	if taken_by != null:
+		Takedowns.on_net_end(self, taken_by, true)   # T-361: another player's takedown killed it
+		_takedown_clear()
 	_mark_death_sink()
 	_start_death()
 	if kind == &"fall":
@@ -5113,6 +5280,16 @@ func puppet_fx(what: StringName, args: Array) -> void:
 				AudioDirector.play_3d(str(BodyShield.cfg().get("sound_break", "shield_break")), global_position + Vector3.UP * 1.2, float(BodyShield.cfg().get("sound_break_db", -2.0)))   # T-354
 			if _held_by != null:
 				_held_cleanup(true)
+		&"takedown":   # T-361 [pid, move_id]: the host gave the body to that player's takedown
+			if args.size() >= 2:
+				_puppet_takedown(int(args[0]), StringName(str(args[1])))
+		&"takedown_end":   # [killed]
+			if taken_by != null:
+				Takedowns.on_net_end(self, taken_by, args.size() >= 1 and bool(args[0]))
+			_takedown_clear()
+		&"takedown_refused":   # [pid]
+			if args.size() >= 1:
+				Takedowns.on_net_refused(self, int(args[0]))
 		&"shield_hit":   # [from]
 			_play_flinch(&"torso", "")
 			if ZombieGore.blood_allowed() and args.size() >= 1:
