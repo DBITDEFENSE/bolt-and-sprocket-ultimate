@@ -44,13 +44,14 @@ func test_one_pilot_weapon_budget() -> void:
 	var cannon: float = float(GLData.table("jet")["cannon"]["demon_damage"])
 	var bomb_min: float = float(GLData.table("jet")["bombs"]["damage_min"])
 	assert_true(R.damage(&"flak", 1, irr, &"missile", false) >= R.part_hp(&"flak", 1), "one Irrlicht kills a turret")
-	assert_true(R.damage(&"engine", 2, irr, &"missile", false) * 2.0 >= R.part_hp(&"engine", 1), "two Irrlicht kill an engine")
-	assert_true(R.damage(&"engine", 2, irr, &"missile", false) < R.part_hp(&"engine", 1), "... one is not enough")
+	# (T-369 second round: the solo row x0.6 lets one Irrlicht take an engine; two humans need two)
+	assert_true(R.damage(&"engine", 2, irr, &"missile", false) >= R.part_hp(&"engine", 1), "one Irrlicht kills an engine (one pilot)")
+	assert_true(R.damage(&"engine", 2, irr, &"missile", false) < R.part_hp(&"engine", 2), "... not with two pilots")
 	assert_true(R.damage(&"engine", 2, hagel, &"rocket", false) * 8.0 >= R.part_hp(&"engine", 1), "eight Hagel kill an engine")
 	assert_true(R.damage(&"gas_cell", 3, bomb_min, &"bomb", false) >= R.part_hp(&"gas_cell", 1), "one bomb kills a gas cell")
 	var rounds_cell: float = R.part_hp(&"gas_cell", 1) / R.damage(&"gas_cell", 3, cannon, &"cannon", false)
 	var rpm: float = float(GLData.table("jet")["cannon"]["rpm"])
-	assert_between(rounds_cell / (rpm / 60.0), 1.0, 3.5, "a cell is about 2 to 3 s of cannon (%.1f s of hits)" % (rounds_cell / (rpm / 60.0)))
+	assert_between(rounds_cell / (rpm / 60.0), 0.6, 3.5, "a cell is about 1 to 3 s of cannon (%.1f s of hits)" % (rounds_cell / (rpm / 60.0)))
 	# a sortie (4 Irrlicht, 24 Hagel) holds the engines with the cannon to spare
 	var eng_total: float = R.part_hp(&"engine", 1) * 4.0
 	var load_dmg: float = irr * 4.0 + hagel * 24.0
