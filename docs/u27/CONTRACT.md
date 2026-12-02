@@ -200,7 +200,8 @@ speeds and heights (`JetRules.bomb_impact` already computes it).
 
 **Demons** *(lead)*: hit radius 2.4 to about 4.5 m, the jink halved, a straight attack run of at least 2.5 s with a
 0.6 s tell before each turn, a glow and trail that read at 800 m day and night, at most 3 alive on Easy, a 30 s
-breather between waves with a "wave clear" note. Target: a scripted Easy pilot downs a demon in under 15 s on
+breather between waves with a "wave clear" note (T-368b, the lead's call: the breather and the hit radius are per
+level, breather Easy 18 / Assisted 24 / Direct 30 s, hit radius 6.5 / 5.5 / 4.5 m). Target: a scripted Easy pilot downs a demon in under 15 s on
 average; before and after hit rate and time to kill go in the note.
 
 **V2** *(lead)*: first launch 3 rounds after the airfield gate is bought, then every 4 rounds and one more each time
