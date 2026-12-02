@@ -16,12 +16,14 @@
     -0.06
   ],
   "align": {
-    "_doc": "the hand and the body meet: drive_max_m caps the body's own move (the Pivot), drive_up_share how much of it may be up or down (a body rising or sinking reads badly: the rest goes to the hand), face_k the share of the move the body turns in, reach_depth_min / max the depth band (rig metres) an anchored key may be pulled to",
+    "_doc": "the hand and the body meet: drive_max_m caps the body's own move (the Pivot), drive_up_share how much of it may be up or down (a body rising or sinking reads badly: the rest goes to the hand), face_k the share of the move the body turns in, reach_depth_min / max the depth band (rig metres) an anchored key may be pulled to (reach_depth_max_gun for a gun: a long gun's muzzle sits further out, and pulling it in to the knife's band brings the whole gun into the face), post_kill_drop_m how far below the kill point the hand may follow the falling body (further and it leaves the screen)",
     "drive_max_m": 0.22,
     "drive_up_share": 0.4,
     "face_k": 0.3,
     "reach_depth_min": 0.3,
     "reach_depth_max": 0.66,
+    "reach_depth_max_gun": 1.2,
+    "post_kill_drop_m": 0.3,
     "tolerance_px_at_720": 18.0,
     "impact_hold": [
       0.05,
@@ -2483,7 +2485,7 @@
           ],
           [
             0.56,
-            -50,
+            -20,
             0
           ]
         ],
@@ -2491,14 +2493,15 @@
         "to_spot": 0.35,
         "launch": [
           0.0,
-          -2.5,
+          0.6,
           0.0
         ],
         "spin": [
           0.0,
           0.0,
           0.0
-        ]
+        ],
+        "spot_launch": 2.4
       },
       "fx": {
         "sound": "takedown_world",

@@ -20,6 +20,12 @@ const STAND: Vector3 = Vector3(21.0, 0.05, 31.5)
 const TP_LAYER: int = 1 << 18
 const GUNS: Dictionary = {"gun_pistol": &"m1911", "gun_smg": &"mp40", "gun_rifle": &"kar98k", "gun_shotgun": &"trench_gun",
 	"gun_butt": &"kar98k", "gun_bayonet": &"kar98k", "flavour_wonder": &"totenglocke"}
+## World moves at the gym's own wall, ledge and table (test_gym.json takedown_dummies / takedown_spots): [the body, a
+## point on the world's side of it]. The player stands opposite, facing the body. (Hazard and window: no gym spot; the
+## open room.)
+const WORLD_AT: Dictionary = {"world_wall": [Vector3(3.75, 0.0, 14.0), Vector3(2.75, 0.0, 14.0)],
+	"world_ledge": [Vector3(45.0, 0.0, 4.4), Vector3(45.0, 0.0, 5.0)],
+	"world_table": [Vector3(24.8, 0.0, 14.6), Vector3(24.8, 0.0, 13.5)]}
 const CHAIN_LINE: Array = [[21.0, 0.0, 30.0], [21.8, 0.0, 29.3], [20.3, 0.0, 28.7], [21.4, 0.0, 27.9], [20.6, 0.0, 27.1], [21.5, 0.0, 26.3]]
 
 var _map: Node3D
@@ -187,11 +193,22 @@ func _move(mv: StringName) -> void:
 	var row: Dictionary = Takedowns.move_row(mv)
 	var needs: Array = row.get("needs", []) as Array
 	var behind: bool = needs.has("behind") or needs.has("behind_or_side") or mv == &"shield_finish"
+	var stand: Vector3 = STAND
 	var at: Vector3 = STAND + Vector3(0.0, -0.05, -1.05)
-	_place(STAND, 0.0)
+	if WORLD_AT.has(String(mv)):
+		var w: Array = WORLD_AT[String(mv)]
+		at = w[0] as Vector3
+		var back: Vector3 = at - (w[1] as Vector3)
+		back.y = 0.0
+		stand = at + back.normalized() * 1.05 + Vector3.UP * 0.05
+	var away: Vector3 = stand - at
+	away.y = 0.0
+	away = away.normalized()
+	var yaw: float = atan2(away.x, away.z)   # facing the body (-away)
+	_place(stand, yaw)
 	_p.weapons.give_weapon(GUNS.get(mv, &"m1911"))
 	await _frames(30)
-	var face: Vector3 = at + Vector3(0, 0, -3) if behind else STAND
+	var face: Vector3 = at - away * 3.0 if behind else stand
 	var z: Zombie = await _raise(at, face)
 	if z == null:
 		_report.append("%s: no zombie" % mv)
@@ -199,7 +216,7 @@ func _move(mv: StringName) -> void:
 	if mv == &"knife_low":
 		z.become_crawler()
 		await _frames(20)
-	_place(STAND, 0.0)
+	_place(stand, yaw)
 	await _frames(50)   # the raise's dirt settles
 	if mv == &"shield_finish":
 		GLSettings.values["body_shield"] = "on"
@@ -209,8 +226,9 @@ func _move(mv: StringName) -> void:
 		await _frames(20)
 	_aim(z)
 	await _frames(4)
-	_tp_cam.global_position = at + Vector3(2.6, 1.5, 1.1)
-	_tp_cam.look_at(at + Vector3(0.0, 1.05, 0.55), Vector3.UP)
+	var side: Vector3 = (-away).cross(Vector3.UP)
+	_tp_cam.global_position = at + side * 2.6 + Vector3.UP * 1.5 + away * 1.1
+	_tp_cam.look_at(at + Vector3.UP * 1.05 + away * 0.55, Vector3.UP)
 	var st: Takedowns.State = Takedowns.state_of(_p)
 	if not z.begin_takedown(_p, mv):
 		_report.append("%s: the body refused the claim (state %s)" % [mv, Zombie.State.keys()[z.state]])

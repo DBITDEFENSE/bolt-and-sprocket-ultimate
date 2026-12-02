@@ -2728,8 +2728,8 @@ func _update_takedown(delta: float) -> void:
 
 ## The stand-in take while taken: the melee.json section's recorded clip (the shove's knockback) or its fallback.
 func _takedown_pose() -> void:
-	if not has_rig():
-		return
+	if not has_rig() or is_crawler:
+		return   # T-362: a crawler stays on its elbows (a standing take would lift it on severed legs)
 	var B: Dictionary = Takedowns.sec("body")
 	var secd: Dictionary = GLData.table("melee").get(str(B.get("clip_section", "shove")), {}) as Dictionary
 	_tree_play("React", _cq_clip(secd), float(B.get("clip_time_scale", 0.8)))
@@ -2776,8 +2776,8 @@ var _td_launch_on: bool = false
 
 ## The reaction take while taken: a recorded take when the recorded clips are loaded, else the procedural stagger.
 func takedown_take(clip: String, time_scale: float) -> void:
-	if not has_rig():
-		return
+	if not has_rig() or is_crawler:
+		return   # (a crawler stays on its elbows: a standing reaction would lift it off the floor on severed legs)
 	var c: String = clip
 	if c == "" or (c.begins_with("mco_") and not (ZombieClips.mocap_enabled() and ZombieClips.has_clip(c))):
 		c = str(_anim["clips"]["react"]["stagger"])

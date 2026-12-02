@@ -65,6 +65,7 @@ class Look extends RefCounted:
 	var contact_set: bool = false     # contact_world holds a point (kept after the body is gone)
 	var lh_world: Vector3 = Vector3.ZERO
 	var lh_set: bool = false
+	var kill_y: float = NAN           # the contact's height at the first pose after the kill (the hand follows the fall only so far)
 	var impact_err_px: float = INF    # (tests, captures) the hand-to-body screen distance at the impact frame
 
 
@@ -277,6 +278,11 @@ static func pose_at(holder: Node, lk: Look, k: float) -> void:
 	if tracked:
 		var contact: Vector3 = contact_point(z, p, lk.row)
 		var base: Vector3 = contact - z.global_basis.orthonormalized() * (z.get(&"_td_off") as Vector3) if alive else contact
+		if not alive:
+			# the falling body: the hand follows it down only so far (align.post_kill_drop_m below the kill point)
+			if is_nan(lk.kill_y):
+				lk.kill_y = base.y
+			base.y = maxf(base.y, lk.kill_y - float(A.get("post_kill_drop_m", 0.3)))
 		# the body closes part of the gap: toward the hand's own ray (perpendicular to the view), capped
 		var drive: float = float((lk.row.get("body", {}) as Dictionary).get("drive", 0.0)) * a if alive else 0.0
 		var shift: Vector3 = Vector3.ZERO
@@ -298,7 +304,8 @@ static func pose_at(holder: Node, lk: Look, k: float) -> void:
 	if have_hit:
 		var hit: Vector3 = lk.contact_world
 		if a > EPS:
-			var depth: float = clampf(-tip_rig.z, float(A.get("reach_depth_min", 0.3)), float(A.get("reach_depth_max", 0.62)))
+			var dmax: float = float(A.get("reach_depth_max_gun", 1.2)) if gun else float(A.get("reach_depth_max", 0.62))
+			var depth: float = clampf(-tip_rig.z, float(A.get("reach_depth_min", 0.3)), dmax)
 			var q: Vector3 = holder.call(&"vm_target", hit) as Vector3
 			if -q.z > EPS:
 				q *= depth / -q.z

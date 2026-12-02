@@ -185,8 +185,8 @@ MOVES = {
                kn(0.56, 0.12, -0.34, -0.48, 80, 0, -90, 0.6), kn(0.8, 0.2, -0.3, -0.36, 40, 10, -80), key(1.0, F_REST)],
         "lh_bone": "Neck", "lh_off": [0.06, 0.0, -0.1], "lh_pose": "hold_body",
         "lh": [key(0.0, L_REST), kn(0.25, -0.1, -0.12, -0.44, 60, 0, -90, 1.0), kn(0.56, -0.1, -0.34, -0.48, 60, 0, -90, 1.0), key(1.0, L_REST)],
-        "body": {"face": "keep", "take": "stagger", "take_scale": 0.4, "lean": [[0.0, 0, 0], [0.45, -10, 0], [0.56, -50, 0]], "drive": 0.4, "to_spot": 0.35,
-                 "launch": [0.0, -2.5, 0.0], "spin": [0.0, 0.0, 0.0]},
+        "body": {"face": "keep", "take": "stagger", "take_scale": 0.4, "lean": [[0.0, 0, 0], [0.45, -10, 0], [0.56, -20, 0]], "drive": 0.4, "to_spot": 0.35,
+                 "launch": [0.0, 0.6, 0.0], "spin": [0.0, 0.0, 0.0], "spot_launch": 2.4},   # (onto the table, wherever it stands)
         "fx": {"sound": "takedown_world", "whoosh": "takedown_cloth", "gore": "blunt", "rumble": [0.8, 1.0, 0.25], "shake": [2.6, 0.0, 0.4, 0.0]},
     },
     "world_hazard": {
@@ -315,12 +315,16 @@ T = {
     "align": {
         "_doc": "the hand and the body meet: drive_max_m caps the body's own move (the Pivot), drive_up_share how much of it may be up or "
                 "down (a body rising or sinking reads badly: the rest goes to the hand), face_k the share of the move the body turns in, "
-                "reach_depth_min / max the depth band (rig metres) an anchored key may be pulled to",
+                "reach_depth_min / max the depth band (rig metres) an anchored key may be pulled to (reach_depth_max_gun for a gun: a long gun's "
+                "muzzle sits further out, and pulling it in to the knife's band brings the whole gun into the face), post_kill_drop_m how far "
+                "below the kill point the hand may follow the falling body (further and it leaves the screen)",
         "drive_max_m": 0.22,
         "drive_up_share": 0.4,
         "face_k": 0.3,
         "reach_depth_min": 0.3,
         "reach_depth_max": 0.66,
+        "reach_depth_max_gun": 1.2,
+        "post_kill_drop_m": 0.3,
         "tolerance_px_at_720": 18.0,
         "impact_hold": [0.05, 0.03],
     },
