@@ -78,6 +78,37 @@ func test_refusals_out_of_reach_not_open_claimed_wrong_move() -> void:
 	assert_false(Takedowns.state(q).active, "the host's switch decides")
 
 
+## T-362 (the bug): on the host, a remote mover's record ends at the kill (the body is its clock), but the mover's
+## own move runs to its end on their machine: the protection lasts until then (protect_until), then goes.
+func test_a_remote_movers_protection_lasts_to_the_moves_end_not_the_kill() -> void:
+	var q: Player = await _remote()
+	var z: Zombie = _staggered(Vector3(0, 0, -1.6))
+	Takedowns.host_request(q, z, Takedowns.ZFX_START, float(Takedowns.move_index(&"knife_front")))
+	var st: Takedowns.State = Takedowns.state(q)
+	assert_true(Takedowns.protected(st), "protected while the move runs")
+	_body_run(z, 2.0)
+	assert_eq(z.state, Zombie.State.DEAD)
+	assert_false(st.active, "the record ended at the kill")
+	assert_true(Takedowns.protected(st), "still protected after the kill: the mover's move is not over")
+	assert_true(q.hit_interceptors.has(Takedowns.interceptor()), "the interceptor stays")
+	assert_true(Takedowns.blocks_grab(q), "no grab on a mover finishing a move")
+	var left: float = st.protect_until - Takedowns.now_s()
+	var tail: float = st.seconds * (1.0 - float(Takedowns.sec("timing")["impact_frac"]))
+	assert_between(left, 0.0, tail + 0.05, "it lasts the rest of the move, no more")
+	st.protect_until = Takedowns.now_s() - 0.01   # (the wall clock passes the move's end)
+	Takedowns.state(q)
+	assert_false(Takedowns.protected(st), "then it ends")
+	assert_false(q.hit_interceptors.has(Takedowns.interceptor()), "and the interceptor goes")
+
+
+func test_a_local_movers_protection_ends_with_its_move() -> void:
+	var p: Player = await _player()
+	var z: Zombie = _staggered(Vector3(0, 0, -1.1))
+	assert_true(_play(p, z, &"knife_front"))
+	_run_out(p)
+	assert_false(Takedowns.protected(Takedowns.state(p)), "the mover's own move is over: no tail")
+
+
 func test_a_cancel_lets_the_body_go() -> void:
 	var q: Player = await _remote()
 	var z: Zombie = _staggered(Vector3(0, 0, -1.6))
