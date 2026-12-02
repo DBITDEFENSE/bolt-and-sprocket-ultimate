@@ -153,6 +153,33 @@ The Assisted and Direct rows are measured after `form_bounds_margin_m` became Ea
 | airframe lost a run | 5 to 30 % | 2 % | **not met** (too safe on Easy; Assisted 19 to 22 % and Direct skilled 20 % are in the band; Direct novice 55 %, one of its two runs lost the jet) |
 | Assisted novice time to kill | under 25 s | 19.7 s (n=2, 2 seeds) | met (small sample) |
 
+### Seen (captures, rendered off-screen at 1280x720)
+
+`morning/screenshots/u27/after/t368_demons/` (the old set replaced): `form_day_300m(_nohud)`, `form_night_300m`,
+`form_day_800m`, `form_night_800m` (cockpit, the demon held in its slot), `tell`, `run_in` (140 m, closing), `break`
+(chase view), `behind_you`, `wave_clear`, and `demon_pass_easy_10s.mp4` (one whole pass from the cockpit on Easy:
+FORM, TELL, RUN, the pass, the BREAK). Made by `tools_src/demon_shots.tscn` (`--clip` with `--fixed-fps 30`).
+What the first renders showed and what changed: the cockpit camera is 115 degrees wide, so a 6 px floor left a speck
+(`glow_min_px` 12, counted at 720p); the body hid the glow's core (`glow_front_m`: the glow sits 3 m toward the
+camera); by day the core rendered grey under the low exposure (`glow_hdr` 3: the glow's colour over 1) and the ring
+went near black. Now: by day a warm core in a dark ring on the white sky, at night a warm core. Still small: about
+12 px at 300 m and at 800 m in that wide view, and under the HUD's target mark when the HUD is on (the `_nohud`
+shot shows the demon itself). The capture keeps the demon off the nose line: dead ahead it hides behind the
+gunsight's head (a real thing for the player too, at 300 m and beyond).
+The "stack trace near line 93" of `demon_shots.gd` was Godot 4.7's deprecation warning for
+`environment_set_ssr_roughness_quality` (a no-op) in `settings.gd`, printed with a backtrace on every map load: the
+call is gone (one line). The teardown error at quit (`player.gd end_carry` from `JetFlight._exit_tree`) is older and
+not this pass's.
+
+### Tests and smokes (this branch)
+
+check_scripts 1239 / 0 failed; `test_u27_demons` 16, `test_t295_flight` 20, `test_t295_airfield` 11,
+`test_t295_jetpack` 11, `test_u23_jet_damage` 11, `test_u23_jet_gunnery` 7, `test_u23_nights` 14,
+`test_u27_weapons` 22, `test_u27_weapons_targets` 8, `test_u27_assist` 25, `test_u27_assist_random` 1,
+`test_u11_egg_guard` 1: all green. Smokes: `smoke_jet_flight`, `smoke_jet_weapons`, `smoke_jet_weapons_online`,
+`smoke_jet_demons_online` PASS. (`test_t295_flight`'s tail test failed once with the 250 m bounds margin on every
+level; the margin is Easy's only since d00933d8.)
+
 ### Not done / for the lead
 
 - The kills a run and the hit rate are capped by things outside the demons: the 30 s breather after each wave of two
