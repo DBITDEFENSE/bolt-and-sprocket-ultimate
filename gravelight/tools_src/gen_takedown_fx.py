@@ -81,8 +81,9 @@ MOVES = {
     },
     "gun_smg": {
         "item": "gun", "contact": "Chest", "contact_off": [0.12, 0.12, 0.0],
-        "rh": [kn(0.0, 0, 0, 0, 0, 0, 0), kn(0.3, 0.0, -0.02, -0.14, -6, 0, 0, 1.0), kn(0.5, 0.0, -0.02, -0.16, -6, 0, 0, 1.0),
-               kn(0.6, 0.01, 0.02, -0.12, 6, 2, 3, 0.8), kn(0.68, 0.0, 0.0, -0.13, 2, -2, -2, 0.8), kn(1.0, 0, 0, 0, 0, 0, 0)],
+        # held on the right, no roll (the folded stock stays under the gun), raised a little so the jab is near level
+        "rh": [kn(0.0, 0, 0, 0, 0, 0, 0), kn(0.3, -0.02, 0.02, -0.18, 0, 0, 0, 1.0), kn(0.5, -0.02, 0.02, -0.2, 0, 0, 0, 1.0),
+               kn(0.6, -0.01, 0.04, -0.15, 4, 0, 0, 0.8), kn(0.68, -0.02, 0.03, -0.17, 1, 0, 0, 0.8), kn(1.0, 0, 0, 0, 0, 0, 0)],
         "lh": [],
         "body": {"face": "toward", "take": "stagger", "take_scale": 0.7, "lean": [[0.0, 0, 0], [0.4, 6, 0]], "drive": 0.4,
                  "launch": [3.0, 0.4, 0.0], "spin": [3.0, 0.0, 0.6]},
@@ -99,8 +100,10 @@ MOVES = {
     },
     "gun_shotgun": {
         "item": "gun", "contact": "Chest", "contact_off": [0.12, 0.1, 0.0],
-        "rh": [kn(0.0, 0, 0, 0, 0, 0, 0), kn(0.32, 0.0, -0.05, -0.18, -10, 0, 0, 0.8), kn(0.52, 0.0, -0.05, -0.2, -10, 0, 0, 1.0),
-               kn(0.56, 0.0, -0.05, -0.2, -10, 0, 0, 1.0), kn(0.68, 0.0, 0.06, 0.04, 18, 0, 3, 0.1), kn(1.0, 0, 0, 0, 0, 0, 0)],
+        # held low on the right, pushed up into the chest: the stock stays under the bottom edge (higher, the aim turn
+        # swings the wooden stock across the view)
+        "rh": [kn(0.0, 0, 0, 0, 0, 0, 0), kn(0.32, 0.02, -0.1, -0.2, -4, 0, 0, 0.8), kn(0.52, 0.02, -0.1, -0.24, -4, 0, 0, 1.0),
+               kn(0.56, 0.02, -0.1, -0.24, -4, 0, 0, 1.0), kn(0.68, 0.02, -0.02, -0.04, 12, 0, 0, 0.1), kn(1.0, 0, 0, 0, 0, 0, 0)],
         "lh": [],
         "body": {"face": "toward", "take": "stagger", "take_scale": 0.5, "lean": [[0.0, 0, 0], [0.4, 6, 0]], "drive": 0.4,
                  "launch": [6.0, 1.6, 0.0], "spin": [5.0, 0.0, 0.0]},

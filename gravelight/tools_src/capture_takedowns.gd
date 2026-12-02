@@ -285,6 +285,11 @@ func _move(mv: StringName, low: bool = false) -> void:
 			var lk: TakedownAnim.Look = TakedownAnim.look_of(_p)
 			if OS.get_cmdline_user_args().has("--debug"):
 				print("[captd] pos k=%.2f player=%s body=%s pitch=%.2f" % [st.k, _p.global_position, z.global_position if is_instance_valid(z) else Vector3.ZERO, float(_p.get("_pitch"))])
+				var gvm: Node3D = _p.weapons.get(&"_vm") as Node3D
+				if gvm != null:
+					var up_c: Vector3 = _p.camera.global_basis.inverse() * gvm.global_basis.y.normalized()
+					var fw_c: Vector3 = _p.camera.global_basis.inverse() * -gvm.global_basis.z.normalized()
+					print("[captd] gun k=%.2f roll=%.0f deg up_cam=%s fwd_cam=%s" % [st.k, rad_to_deg(atan2(up_c.x, up_c.y)), up_c, fw_c])
 			if lk != null and OS.get_cmdline_user_args().has("--debug"):
 				var kn: Node3D = _p.weapons.get(&"_knife") as Node3D
 				print("[captd] dbg k=%.2f tip_s=%s contact_s=%s knife_tip_s=%s knife_org_s=%s td=%s vp=%s scale=%s" % [st.k, lk.tip_screen, lk.contact_screen,
