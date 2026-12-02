@@ -327,3 +327,18 @@ func test_the_fight_s_drop_tanks_are_in_the_table_and_off_without_the_ship() -> 
 	assert_almost_eq(float(R.sec("encounter").get("fuel_burn_mult", 1.0)), 0.55, 0.001)
 	assert_false(m._ship_up(), "no flight, no ship: the burn is the jet's own")
 	m.free()
+
+
+func test_easy_s_approach_speed_follows_the_wing_the_jet_has_left() -> void:
+	# (found by the airship's fight: a hurt jet on Easy's approach at the whole wing's speed sank and went around)
+	var c: FlightModel.Cfg = JetRules.cfg(GLData.table("jet"))
+	var ec: Dictionary = (GLData.table("jet_assist").get("easy", {}) as Dictionary)
+	var whole: JetRules.State = JetRules.State.new()
+	var hurt: JetRules.State = JetRules.State.new()
+	hurt.wing_loss_l = 0.4
+	hurt.wing_loss_r = 0.4
+	var v0: float = JetAssist.approach_speed(whole, c, ec, 1.0)
+	var v1: float = JetAssist.approach_speed(hurt, c, ec, 1.0)
+	assert_almost_eq(v0, FlightModel.stall_speed(1.0, c) * float(ec.get("approach_k", 1.3)), 0.01, "an undamaged jet: the old speed")
+	assert_almost_eq(v1, v0 / sqrt(FlightModel.lift_mult(hurt, c)), 0.01, "a holed wing: the stall speed of what is left")
+	assert_gt(v1, v0)

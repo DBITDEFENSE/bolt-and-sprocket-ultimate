@@ -402,6 +402,15 @@ static func easy_floor(flight: JetFlight, o: Dictionary) -> Dictionary:
 
 # ================================================================== Easy: the throttle
 
+## The approach's speed (T-369): approach_k x the stall speed (flare_k over the last slow_dist_m; `k_in` 1 far out, 0
+## at the threshold), the stall speed of the wing the jet has left: battle damage (FlightModel.lift_mult) raises it
+## by 1 / sqrt(lift), or a hurt jet flown at the whole wing's speed sinks, its pilot lifts the nose and the approach
+## ends in a go-around (the airship's fight showed it from about 70 % airframe).
+static func approach_speed(s: JetRules.State, fm: FlightModel.Cfg, ec: Dictionary, k_in: float) -> float:
+	var lift: float = FlightModel.lift_mult(s, fm) if s != null else 1.0
+	return FlightModel.stall_speed(1.0, fm) / sqrt(maxf(0.2, lift)) * lerpf(float(ec.get("flare_k", 1.1)), float(ec.get("approach_k", 1.3)), clampf(k_in, 0.0, 1.0))
+
+
 ## The lever that holds `target` m/s: the trim lever for that speed, the climb and the load, plus the speed error.
 static func throttle_for(s: JetRules.State, target: float, ec: Dictionary) -> float:
 	var v: float = maxf(20.0, s.vel.length())

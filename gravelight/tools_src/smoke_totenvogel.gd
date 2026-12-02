@@ -490,8 +490,8 @@ func _near_demon(r: float) -> Node3D:
 func _need_rearm(w: JetWeapons) -> bool:
 	if _f.s.fuel < 32.0:
 		return true
-	# (hurt: Easy's approach flies the airframe's book speed, too slow for a jet with half its wing gone (the note);
-	# a player goes home before that)
+	# (hurt: a player goes home; Easy's approach flies the speed of the wing it has left since T-369, but this
+	# pilot's circuit does not get a jet at 50 % down to the base turn's height: the note)
 	if _f.health < 66.0:
 		return true
 	var s: TotenvogelShip = _ship()
