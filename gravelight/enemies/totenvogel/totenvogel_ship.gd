@@ -221,6 +221,7 @@ func _move(delta: float) -> void:
 	var flat: Vector3
 	var tangent: Vector3 = heading
 	var tilt: float = 0.0
+	var roll: float = 0.0
 	if departing:
 		depart_t += delta
 		flat = Vector3(global_position.x, 0.0, global_position.z) + heading * R.f("path", "arrive_speed", 36.0, _c) * delta
@@ -242,26 +243,30 @@ func _move(delta: float) -> void:
 		alt = (fp[0] as Vector3).y
 		tangent = fp[1]
 		tilt = deg_to_rad(R.f("fall", "tilt_deg", 7.0, _c)) * clampf(k * 4.0, 0.0, 1.0)
+		roll = deg_to_rad(R.f("fall", "list_deg", 0.0, _c)) * clampf(k * 3.0, 0.0, 1.0)
 	else:
 		flat = global_position
 		if air_kill:
 			alt = maxf(land_h - 30.0, alt - R.f("path", "sink_mps", 4.0, _c) * 6.0 * delta)   # breaking up: it drops fast
 		tilt = deg_to_rad(R.f("fall", "tilt_deg", 7.0, _c))
+		roll = deg_to_rad(R.f("fall", "list_deg", 0.0, _c))
 	# the hull's heading follows the path's, eased over turn_s (an exact first-order lag: frame-rate independent)
 	var tf: Vector3 = Vector3(tangent.x, 0.0, tangent.z)
 	if tf.length() > 0.001:
 		var k2: float = 1.0 - exp(-delta / maxf(0.05, R.f("path", "turn_s", 2.5, _c)))
 		heading = heading.slerp(tf.normalized(), k2).normalized() if heading.dot(tf.normalized()) > -0.99 else tf.normalized()
-	_place(tilt, Vector3(flat.x, alt, flat.z), delta)
+	_place(tilt, Vector3(flat.x, alt, flat.z), delta, roll)
 
 
-func _place(tilt: float, at: Vector3 = Vector3.INF, delta: float = 0.0) -> void:
+func _place(tilt: float, at: Vector3 = Vector3.INF, delta: float = 0.0, roll: float = 0.0) -> void:
 	if at == Vector3.INF:
 		var pp: Array = R.path_point(d, _c)
 		at = Vector3((pp[0] as Vector3).x, alt, (pp[0] as Vector3).z)
 	var b: Basis = Basis.looking_at(heading, Vector3.UP) if absf(heading.y) < 0.99 else Basis.IDENTITY
 	if tilt != 0.0:
 		b = b.rotated(b.x, -tilt)
+	if roll != 0.0:
+		b = b.rotated(-b.z, roll)   # (T-369 second round: the fall lists it onto one side)
 	global_transform = Transform3D(b, at)
 	if _pos_prev.is_finite() and delta > 0.0:
 		vel = (at - _pos_prev) / delta

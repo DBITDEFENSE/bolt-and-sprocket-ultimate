@@ -154,7 +154,9 @@ static func fly(s: JetRules.State, fm: FlightModel.Cfg, strip: Dictionary, e: Di
 	var along: float = to_td.dot(dir)                         # metres still to run to the touchdown point
 	var off: float = -to_td.dot(right)                        # metres right of the centre line
 	var h: float = s.pos.y - c.y
-	var vs: float = FlightModel.stall_speed(1.0, fm)
+	# (T-369: the stall speed of the wing the jet has left, as Easy's approach (JetAssist.approach_speed): a hurt jet
+	# flown at the whole wing's speed stalled on the glide path; a whole jet gets exactly the old speed)
+	var vs: float = FlightModel.stall_speed(1.0, fm) / sqrt(maxf(0.2, FlightModel.lift_mult(s, fm)))
 	var vt: float = vs * float(al.get("approach_k", 1.35))
 	var slope: float = tan(deg_to_rad(float(al.get("glide_deg", 4.0))))
 	var flare_h: float = float(al.get("flare_agl_m", 6.0))

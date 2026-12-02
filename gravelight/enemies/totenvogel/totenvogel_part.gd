@@ -54,6 +54,10 @@ func jet_target_info() -> Dictionary:
 		"lock_mult": 1.0,
 		"air": true,
 		"label": label,
+		# (T-369 second round: the target HUD draws the sixteen parts as one mark while they lie on one spot at range)
+		"group": "totenvogel",
+		"group_label": str(TotenvogelRules.cfg().get("name", "TOTENVOGEL")),
+		"group_pos": ship.global_position if ship != null and is_instance_valid(ship) else global_position,
 		"remote": ship != null and is_instance_valid(ship) and bool(ship.get(&"puppet")),
 	}
 

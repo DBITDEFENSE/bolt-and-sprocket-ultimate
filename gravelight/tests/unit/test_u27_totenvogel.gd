@@ -30,8 +30,10 @@ func test_parts_counts_and_positions() -> void:
 
 
 func test_health_by_player_count() -> void:
-	assert_almost_eq(R.part_hp(&"flak", 1), 1200.0, 0.01, "one human: the base")
-	assert_almost_eq(R.part_hp(&"flak", 0), 1200.0, 0.01, "no human (bots alone): never below the base")
+	var solo: float = float(R.cfg().get("hp_solo_mult", 1.0))
+	assert_almost_eq(R.part_hp(&"flak", 1), 1200.0 * solo, 0.01, "one human: the solo row")
+	assert_almost_eq(R.part_hp(&"flak", 0), 1200.0 * solo, 0.01, "no human (bots alone): the solo row too")
+	assert_lt(solo, 1.0, "the solo row is lighter than the base (T-369's second round)")
 	assert_almost_eq(R.part_hp(&"flak", 2), 1800.0, 0.01, "two humans: x1.5")
 	assert_almost_eq(R.part_hp(&"gondola", 4), 5200.0 * 2.5, 0.01, "four humans: x2.5")
 
@@ -342,3 +344,26 @@ func test_easy_s_approach_speed_follows_the_wing_the_jet_has_left() -> void:
 	assert_almost_eq(v0, FlightModel.stall_speed(1.0, c) * float(ec.get("approach_k", 1.3)), 0.01, "an undamaged jet: the old speed")
 	assert_almost_eq(v1, v0 / sqrt(FlightModel.lift_mult(hurt, c)), 0.01, "a holed wing: the stall speed of what is left")
 	assert_gt(v1, v0)
+
+
+func test_an_opened_gas_cell_takes_the_irrlicht_and_more_of_the_cannon() -> void:
+	var pc: Dictionary = R.part_cfg(&"gas_cell")
+	assert_true(bool(pc.get("lock", false)), "the Irrlicht locks an opened cell")
+	assert_false(R.exposed(&"gas_cell", 2), "... never a closed one (no target before phase 3)")
+	assert_gt(R.kind_mult(&"gas_cell", &"cannon"), 1.0, "the cannon tears an opened cell faster")
+	assert_gt(R.f("fall", "seconds", 0.0), 55.0, "the fall leaves time to come back from a rearm")
+
+
+func test_the_parts_share_one_group_for_the_target_hud() -> void:
+	# (T-369 second round: JetTargetHud draws the sixteen parts as ONE mark at range: "group" in their info)
+	var p: TotenvogelPart = TotenvogelPart.new()
+	p.kind = &"engine"
+	add_child(p)
+	var d: Dictionary = p.jet_target_info()
+	assert_eq(str(d.get("group", "")), "totenvogel")
+	assert_eq(str(d.get("group_label", "")), "TOTENVOGEL")
+	assert_true(d.has("group_pos"))
+	p.queue_free()
+	var h: JetTargetHud = JetTargetHud.new()
+	assert_true(h.has_method(&"_collapsed_groups"), "the HUD collapses a group")
+	h.free()
