@@ -13,7 +13,7 @@ extends Node
 ##                 hold it (JetAssist.throttle_for); far over it with the lever closed the airbrake opens
 ##   gear, flaps   the take-off flap up past flaps_up_agl, the gear up once it climbs away (JetFlight's auto_gear);
 ##                 lined up on either end of the strip (JetAssist.approach_of) the gear and the landing flap come
-##                 down and the set speed is the approach's; over the strip under flare_agl_m the lever closes
+##                 down and the set speed is the approach's; over the strip the set speed is flare_k x the stall and under flare_agl_m the lever closes
 ##   the auto-land (T-364) sets inp["autoland"] in its own jet_input: from the next tick all of the above stands down
 ## Frame-rate independent: the band moves at a rate x delta; the levers are set, not eased.
 
@@ -70,10 +70,12 @@ func jet_input(f: JetFlight, inp: Dictionary, delta: float) -> void:
 			e.glide_floor = float(ap["glide_floor"])
 			var target: float = e.set_speed
 			if e.approach:
-				target = FlightModel.stall_speed(1.0, f.fm) * float(ec.get("approach_k", 1.3))
+				# the approach's speed, eased down to the flare's over the last slow_dist_m before the threshold
+				var k_in: float = clampf(float(ap["along"]) / maxf(1.0, float(ec.get("slow_dist_m", 200.0))), 0.0, 1.0)
+				target = FlightModel.stall_speed(1.0, f.fm) * lerpf(float(ec.get("flare_k", 1.1)), float(ec.get("approach_k", 1.3)), k_in)
 			var lever: float = JetAssist.throttle_for(s, target, ec)
-			if e.over_strip and f.agl < float(ec.get("flare_agl_m", 4.0)):
-				lever = 0.0
+			if e.over_strip and f.agl < float(ec.get("flare_agl_m", 8.0)):
+				lever = 0.0   # (the flare: the lever closed, it settles on)
 			inp["throttle_set"] = lever
 			var ab: bool = lever <= 0.01 and s.speed > target + float(ec.get("airbrake_over", 15.0))
 			if ab:
