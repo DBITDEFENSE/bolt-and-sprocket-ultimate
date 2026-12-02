@@ -241,11 +241,16 @@ func _step(dt: float, back: float = 0.0) -> void:
 		St.FORM, St.TELL:
 			# the slot hangs off the jet's heading eased over a few seconds, so a pilot who turns for it meets it
 			# (laid on the heading itself, it would swing away as fast as the nose comes round)
+			var sh: Vector3 = _flat(flight.call(&"target_slot_heading", float(_lv("form_m", 350.0)))) if flight.has_method(&"target_slot_heading") else h
 			if _slot_h == Vector3.ZERO:
-				_slot_h = h
-			elif _slot_h.angle_to(h) > 0.0001:
-				_slot_h = _slot_h.slerp(h, 1.0 - exp(-float(cfg.get("form_heading_rate", 0.25)) * dt)).normalized()
-			var slot: Vector3 = _slot(tp, _slot_h, _slot_h.cross(Vector3.UP))
+				_slot_h = sh
+			elif _slot_h.angle_to(sh) > 0.0001:
+				_slot_h = _slot_h.slerp(sh, 1.0 - exp(-float(cfg.get("form_heading_rate", 0.25)) * dt)).normalized()
+			# held in its slot it drifts in toward the nose line (form_center_s, down to form_center_keep of its offset)
+			var keep: float = float(_lv("form_center_keep", 1.0))
+			var cs: float = maxf(0.01, float(cfg.get("form_center_s", 3.0)))
+			var shrink: float = lerpf(1.0, keep, clampf(_in_slot_t / cs, 0.0, 1.0))
+			var slot: Vector3 = _slot(tp, _slot_h, _slot_h.cross(Vector3.UP), shrink)
 			var sv: Vector3 = (slot - _slot_prev) / dt if _slot_prev.is_finite() else tv
 			_slot_prev = slot
 			var go: Vector3 = slot
@@ -339,8 +344,8 @@ func _fly(vdes: Vector3, accel: float, dt: float, frame_v: Vector3, look: Vector
 
 
 ## Its slot ahead of the jet: form_m out along the flat heading, slot_out to its side, slot_up up, never low.
-func _slot(tp: Vector3, h: Vector3, r: Vector3) -> Vector3:
-	var p: Vector3 = tp + h * float(_lv("form_m", 350.0)) + r * slot_side * slot_out + Vector3.UP * slot_up
+func _slot(tp: Vector3, h: Vector3, r: Vector3, shrink: float = 1.0) -> Vector3:
+	var p: Vector3 = tp + h * float(_lv("form_m", 350.0)) + (r * slot_side * slot_out + Vector3.UP * slot_up) * shrink
 	var gy: float = _ground_below_at(p) + float(cfg.get("form_floor_m", 40.0))
 	p.y = maxf(p.y, gy)
 	return p

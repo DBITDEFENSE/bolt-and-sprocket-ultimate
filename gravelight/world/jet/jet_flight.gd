@@ -1010,6 +1010,27 @@ func target_vel() -> Vector3:
 	return s.velocity()
 
 
+## T-368b: the flat heading the demons lay their slots on, `out` m ahead: the jet's own, turned toward the map's centre
+## as far as it takes to keep that point inside the bounds' warning ring (the assist turns the jet home before the
+## ring: the demons wait where the nose will come round to, not out past the edge).
+func target_slot_heading(out: float = 0.0) -> Vector3:
+	var h: Vector3 = Vector3(s.fwd().x, 0.0, s.fwd().z)
+	h = h.normalized() if h.length() > 0.001 else Vector3.FORWARD
+	var c: Array = _bounds.get("center", [12.0, 20.0])
+	var cen: Vector3 = Vector3(float(c[0]), 0.0, float(c[1]))
+	var me: Vector3 = Vector3(s.pos.x, 0.0, s.pos.z)
+	var warn: float = float(_bounds.get("warn_m", 800.0))
+	if out <= 0.0 or (me + h * out).distance_to(cen) <= warn or me.distance_to(cen) < 1.0:
+		return h
+	var home: Vector3 = (cen - me).normalized()
+	var side: float = signf(h.cross(home).y) if absf(h.cross(home).y) > 0.001 else 1.0
+	for k: int in range(1, 19):
+		var t: Vector3 = h.rotated(Vector3.UP, side * deg_to_rad(10.0 * k))
+		if (me + t * out).distance_to(cen) <= warn:
+			return t
+	return home
+
+
 ## T-368b: the load factor the pilot is pulling (a hard break turn shakes a demon off the tail).
 func target_g() -> float:
 	return s.g_load

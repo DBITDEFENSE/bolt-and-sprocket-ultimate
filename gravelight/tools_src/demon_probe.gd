@@ -175,6 +175,9 @@ func _one(level: String, pilot_kind: String, seed_n: int) -> void:
 	var last_hits: int = 0
 	var passes: Dictionary = {}        # demon id -> passes flown (most seen)
 	var tail_s: float = 0.0            # seconds with a demon on the tail
+	var cone_s: float = 0.0            # seconds with the nose inside fire_deg of a demon's lead marker
+	var home_s: float = 0.0            # seconds the Easy assist was turning the jet home (the bounds)
+	var form_s: float = 0.0            # seconds its target was in FORM ahead of it
 	var ws: Node = JetMods.find(_f, &"JetWeapons")
 	Engine.time_scale = scale
 	while t < secs and _f.phase == JetFlight.Phase.AIR and is_instance_valid(_f):
@@ -190,6 +193,8 @@ func _one(level: String, pilot_kind: String, seed_n: int) -> void:
 			on_tail = on_tail or (Nachtmahr.St.has("TAIL") and (n as Nachtmahr).state == int(Nachtmahr.St.get("TAIL")))   # (dynamic: the same probe measures the T-368 code)
 		if on_tail:
 			tail_s += TICK
+		if _f.easy != null and _f.easy.home:
+			home_s += TICK
 		# the demon nearest the nose that is ahead; else the nearest
 		var nose: Vector3 = -_f.s.basis.z
 		var best: Node3D = null
@@ -225,6 +230,10 @@ func _one(level: String, pilot_kind: String, seed_n: int) -> void:
 			aim = (aim_f + wander).normalized()
 			var off: float = rad_to_deg(nose.angle_to(want))
 			var dist: float = tgt.global_position.distance_to(_f.s.pos)
+			if off < float(pk["fire_deg"]):
+				cone_s += TICK
+			if (tgt as Nachtmahr).state == 0 and best != null:
+				form_s += TICK
 			dbg = "off %.1f aimoff %.1f rel %.0f pos %s home %s g %.1f" % [off, rad_to_deg(nose.angle_to(aim)), ((tgt as Nachtmahr).vel - _f.s.velocity()).length(), str(Vector2i(int(_f.s.pos.x), int(_f.s.pos.z))), str(_f.easy.home if _f.easy != null else false), _f.s.g_load]
 			if weapon == "irrlicht":
 				if ws != null:
@@ -297,11 +306,11 @@ func _one(level: String, pilot_kind: String, seed_n: int) -> void:
 	var row: Dictionary = {"level": level, "pilot": pilot_kind, "seed": seed_n, "fired": fired, "hits": hits,
 		"hit_rate": float(hits) / maxf(1.0, float(fired)), "kills": kills, "ttk": ttk, "eng": eng,
 		"kpm": float(kills) / (t / 60.0), "damage": dmg, "max_alive": max_alive, "claws": 0, "secs": t,
-		"waves": last_waves, "ended": not flying, "passes": npass, "tail_s": tail_s, "missiles": missiles_fired}
+		"waves": last_waves, "ended": not flying, "passes": npass, "tail_s": tail_s, "missiles": missiles_fired, "cone_s": cone_s, "home_s": home_s, "form_s": form_s}
 	_rows.append(row)
-	print("[probe] %-8s %-7s seed %d: fired %4d hits %3d (%.1f%%) kills %2d (%.2f/min) ttk %s eng %s dmg %.0f maxalive %d waves %d passes %d tail %.0fs missiles %d" % [
+	print("[probe] %-8s %-7s seed %d: fired %4d hits %3d (%.1f%%) kills %2d (%.2f/min) ttk %s eng %s dmg %.0f maxalive %d waves %d passes %d tail %.0fs missiles %d cone %.1fs home %.0fs form-ahead %.0fs" % [
 		level, pilot_kind, seed_n, fired, hits, 100.0 * row["hit_rate"], kills, row["kpm"], _fmt_mean(ttk), _fmt_mean(eng),
-		dmg, max_alive, last_waves, npass, tail_s, missiles_fired])
+		dmg, max_alive, last_waves, npass, tail_s, missiles_fired, cone_s, home_s, form_s])
 	if is_instance_valid(_f):
 		_f._clear_demons()
 	for n: Node in get_tree().get_nodes_in_group(&"nachtmahr"):
