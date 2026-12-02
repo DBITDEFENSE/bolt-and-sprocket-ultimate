@@ -1,8 +1,8 @@
 # T-364: the long runway, the landing help (UPDATE 27 section 4)
 
-**Milestone 1: the new strip, its lights and its tests are in: `d85825ec` (the strip, map00, the lights), `4c74cddb` / `b9c7b032` (the landing help), merged with `u27-lead` 120abfdd at `a78ddc56`. Part 2 (landing help) is in the same branch.**
+**Milestone 1: the new strip, its lights and its tests are in: `d85825ec` (the strip, map00, the lights), `4c74cddb` / `b9c7b032` (the landing help), merged with `u27-lead` 120abfdd at `a78ddc56`; the T-363 merge (`u27-lead` 7c0b2ca4) is at `de290598`, with the Easy follow-ups after it (head: see the last commit of the branch). Part 2 (landing help) is in the same branch.**
 
-Branch `u27-4-runway`, cut from `u27-lead` 32d18a14, merged `u27-lead` ca0c24a8 (T-365 milestone 1) and 120abfdd (T-365, T-361) on the way. Worker: Claude Sonnet 5.5.
+Branch `u27-4-runway`, cut from `u27-lead` 32d18a14, merged `u27-lead` ca0c24a8 (T-365 milestone 1), 120abfdd (T-365, T-361) and 7c0b2ca4 (T-363) on the way. Worker: Claude Sonnet 5.5.
 
 ## DECISIONS paragraph (for docs/DECISIONS.md)
 
@@ -50,7 +50,7 @@ callouts TOO HIGH / LOW / FAST / SLOW (1 degree of path error; 1.7 and 1.15 time
 gear and the flaps put down for the pilot inside 900 m (Easy and Assisted, unless the pilot has used the lever), and
 on every level a GEAR warning when low (under 120 m), slow (under 48 m/s) and not climbing with the gear up. Finding the
 field: a HUD marker (a diamond over the strip, or an arrow at the screen edge pointing home) with the distance, and a
-"Runway 27 / 09" mark on the pilot's minimap (a map marker for the flight's length). `JetTestPilot` was not changed
+"Runway 27 / 09" mark on the pilot's minimap (a map marker for the flight's length). **Easy (T-363 is in).** The mod sets `inp["autoland"] = true` on every tick it flies and never writes it false (only its own flag from the last tick is erased), so `JetAssistMod` copies it to `flight.easy.autoland` and Easy stands down (no floor, no band, no automatic levers) exactly as the header of `jet_assist.gd` says; smoke_autoland flies the five starts on Easy, 5 of 5. One owner for each behaviour: on Easy the approach's speed, gear, flaps, the flare lever and the glide floor are `JetAssistMod`'s and `JetAssist.easy_floor`'s; my mod's own gear/flap helper now runs on Assisted only (the auto-land sets its own while it flies; the GEAR warning and the glide guide are on every level). Easy's manual landing: `jet_landing.json` limits for Easy and Assisted now carry `hard_sink` (5.5 / 4.0 m/s; the old 2.8 m/s of Direct costs 12 percent at 5 m/s of sink), so the pointing pilot lands without a scratch: the Easy circuit of smoke_jet_flight now checks it (touchdown 5.0 m/s, 34 m/s, airframe 100). `JetTestPilot` was not changed
 (its `final()` and `base()` take the strip from the dictionary and work on the long strip as they are); the smokes'
 circuits (`smoke_jet_flight`, `smoke_jet_weapons`) were rewritten to the strip's own directions (see below).
 
@@ -82,6 +82,7 @@ points at the field with the distance; the minimap marks the runway.
 | field (grass overrun) | 12 m sides, 30 m ends | Direct the same; Easy 24 m sides, 60 m ends |
 | approach lights | one lane (east) 7 rows | east: 9 rows + 880 m of lane; west: 8 close rows + 880 m of lane |
 | flight bounds | 800 / 900 m round (12, 20) | unchanged (the west lane reaches the edge at x -880) |
+| minimap | world rect 330 x 145 m, 4.85 px/m | world rect 630 x 145 m from x -485 (bake_config `max_px` 2400 for map00, 3.8 px/m) |
 
 Take-off on the new strip (test pilot, 60 Hz): mouse-aim 52 m of roll, lift-off at 31 m/s, 12 s with the engine start;
 direct 65 m. The roll-out after a normal landing (33 m/s touchdown): ~40 m to a stop on the concrete.
@@ -102,6 +103,19 @@ A scripted clumsy touchdown (70 m/s, 6.4 m/s of sink, 15 degrees of bank) is a l
 wrecks the jet on Direct. A touchdown at 78 m/s and 11 m/s of sink on Easy bounces (cost 9 health, hop 2.6 m/s). A
 touchdown 15 m past the concrete on the grass is a landing that stops in 2 s.
 
+## How far out a straight-in approach can start (T-363's bounds note)
+
+The bounds are 800 m (warn) and 900 m (turn) round (12, 20); on the strip's line (z 66) the warn ring is at x -787 and
++811, the turn ring at x -887 and +911. **27 (the east end, threshold x -60, heading 270): 870 m to the warn ring,
+970 m to the turn ring** (the old strip's approach was the same). **09 (the west end, threshold x -400, heading 090):
+390 m to the warn ring, 490 m to the turn ring**: the pilot has to come round inside the bounds, a straight-in
+approach starts at most ~400 m out (a 4 degree path is 28 m up there); the approach-light lane runs 880 m past it
+(to x -1280) for show, outside the turn ring. Easy's own approach (`approach_dist_m` 1200, the 15 degree cone) joins at
+any of these distances; the auto-land engages within 1500 m and the HUD marker points home. If the lead wants 09 longer
+the bounds' centre can move west (jet.json `bounds`): not done, it moves every other section's ring.
+The Easy circuit of smoke_jet_flight therefore lands on 27 from the village side (the long leg runs on past the field, a
+longer leg 600 m, 160 m to the south, then the base turn onto the line, 450 m out); the mouse-aim and Direct circuits land on 09.
+
 ## What changed in other people's files (small)
 
 * `jet_flight.gd` (my regions): `_step_air`'s touchdown now asks `_touchdown_verdict`, `_bounce`, `bounces` and
@@ -109,9 +123,9 @@ touchdown 15 m past the concrete on the grass is a landing that stops in 2 s.
 * `smoke_jet_flight.gd` (mine): the circuit follows the strip's own directions (take-off heading, landing direction) and
   the base turn is derived from the strip and the bounds; the dive's pull-out starts at 85 m, not 75 (the dive now runs
   east over the village, whose ground is 12 m up; the check, "lowest above 25 m", is unchanged).
-* `smoke_jet_weapons.gd` (T-365's): the last landing is placed on the long strip's far threshold, 420 m out, heading
+* `smoke_jet_weapons.gd` (T-365's; its `the salvo hits the marked target` check is a random scatter and failed once with 2 of 6, passed 3 and 5 of 6 on reruns, nothing to do with the strip): the last landing is placed on the long strip's far threshold, 420 m out, heading
   east (it was 560 m east of the old centre, heading east: away from the strip).
-* `jet_test_pilot.gd`: not changed.
+* `jet_test_pilot.gd`: not changed. (Easy's circuit in smoke_jet_flight: it lands on 27, the base-turn exit is tighter (15 degrees, 30 m off) because Easy's approach flag over the strip is only the strip's half width wide (8 m); Direct holds 75 m on the long leg, it sagged to 18 m over the hill south of the trench.)
 * `test_u23_airfield_lights.gd` (approach lights for both ends), `test_u23_flight_profile.gd` (the ground height
   follows the drawn surface and the trench cap): pinned numbers updated, no check weakened.
 * `FlightView._build_glow`: one glow card per MultiMesh lamp.
