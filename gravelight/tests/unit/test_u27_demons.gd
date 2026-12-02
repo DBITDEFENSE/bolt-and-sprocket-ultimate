@@ -1,0 +1,306 @@
+extends GutTest
+## UPDATE 27 (T-368, section 8): demons you can actually hit. The hit volume, the straight attack run and the tell by
+## the clock, the alive cap and wave size by level, the breather and the wave note, the missile kill, the target
+## info, frame-rate independence of a demon's path, the co-op mirror's packing, the BEHIND YOU geometry.
+## A world of its own (SubViewport, own_world_3d).
+
+const DT: float = 1.0 / 60.0
+const PID: int = 1
+
+var _vp: SubViewport
+var _host: Node3D
+var _p: Player
+var _af: JetStandIn
+var _round_before: int
+var _phase_before: GameState.Phase
+var _level_before: Variant
+
+
+func before_each() -> void:
+	seed(11)
+	GLSettings.values["gore"] = "off"
+	_level_before = GLSettings.values.get("jet_assist_level", "easy")
+	_phase_before = GameState.phase
+	GameState.phase = GameState.Phase.PLAYING
+	GameState.player_ids = [PID]
+	var ids: Array[int] = [PID]
+	Economy.reset(ids)
+	_round_before = RoundManager.current_round
+	RoundManager.current_round = 30
+	_vp = SubViewport.new()
+	_vp.own_world_3d = true
+	_vp.size = Vector2i(8, 8)
+	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child_autofree(_vp)
+	_host = Node3D.new()
+	_vp.add_child(_host)
+	_p = Player.new()
+	_p.player_id = PID
+	_p.bot_driven = true
+	_host.add_child(_p)
+	_af = JetStandIn.new()
+	_host.add_child(_af)
+	_af.strip = {"center": Vector3(0, 0, -100), "dir": Vector3(0, 0, -1), "length": 600.0, "width": 40.0}
+	await get_tree().physics_frame
+
+
+func after_each() -> void:
+	RoundManager.current_round = _round_before
+	GameState.phase = _phase_before
+	GLSettings.values["jet_assist_level"] = _level_before
+
+
+func _dc() -> Dictionary:
+	return GLData.table("jet")["demons"]
+
+
+func _fly_at(pos: Vector3, fwd: Vector3, speed: float) -> JetFlight:
+	var f: JetFlight = JetFlight.spawn_local(_p, _af, null)
+	f.manual = true
+	f.demons_enabled = false
+	f.phase = JetFlight.Phase.AIR
+	f.chocked = false
+	f.s.on_ground = false
+	f.s.pos = pos
+	f.s.basis = Basis.looking_at(fwd.normalized(), Vector3.UP)
+	f.s.gear_down = false
+	f.s.gear_pos = 0.0
+	f.s.flap_detent = 0
+	f.s.flap_pos = 0.0
+	f.s.speed = speed
+	f.s.throttle = 0.7
+	var n: float = f.fm.idle_n + (1.0 - f.fm.idle_n) * 0.7
+	f.s.eng_n = [n, n]
+	f.aim_dir = fwd.normalized()
+	f.global_transform = Transform3D(f.s.basis, f.s.pos)
+	return f
+
+
+## A jet that is only a point: what a Nachtmahr asks of its flight.
+func _stub(pos: Vector3, vel: Vector3) -> Node3D:
+	var gs: GDScript = GDScript.new()
+	gs.source_code = "extends Node3D\nvar pos: Vector3\nvar v: Vector3\nvar hits: int = 0\nfunc is_hunted() -> bool:\n\treturn true\nfunc target_pos() -> Vector3:\n\treturn pos\nfunc target_fwd() -> Vector3:\n\treturn v.normalized()\nfunc target_vel() -> Vector3:\n\treturn v\nfunc take_damage(_a: float, _b: Node = null) -> void:\n\thits += 1\nfunc on_demon_killed(_d: Node) -> void:\n\tpass\nfunc ground_at(_p: Vector3) -> float:\n\treturn -1000.0\n"
+	gs.reload()
+	var n: Node3D = gs.new() as Node3D
+	n.set("pos", pos)
+	n.set("v", vel)
+	_host.add_child(n)
+	return n
+
+
+func _demon(stub: Node3D, at: Vector3, st: int = Nachtmahr.St.PURSUE) -> Nachtmahr:
+	var d: Nachtmahr = Nachtmahr.new()
+	d.setup(stub, _dc(), 1)
+	d.manual = true
+	_host.add_child(d)
+	d.global_position = at
+	d.state = st
+	d.vel = Vector3(0, 0, -78.0)
+	d.look_at(at + d.vel, Vector3.UP)
+	return d
+
+
+func test_the_numbers_moved_as_the_order_asks() -> void:
+	var dc: Dictionary = _dc()
+	assert_almost_eq(float(dc["hit_radius"]), 4.5, 0.001, "hit volume 4.5 m (was 2.4)")
+	assert_almost_eq(float(dc["evade_s"]), 0.7, 0.001, "the jink halved: 1.4 s to 0.7 s")
+	assert_almost_eq(float(dc["jink_side"]), 0.5, 0.001, "and half as sideways")
+	assert_gte(float(dc["run_s"]), 2.5, "a straight run of at least 2.5 s")
+	assert_almost_eq(float(dc["tell_s"]), 0.6, 0.001, "the tell")
+	assert_almost_eq(float(dc["gap_s"]), 30.0, 0.001, "a 30 s breather")
+	assert_eq(int(dc["alive_cap"]["easy"]), 3)
+	assert_eq(int(dc["alive_cap"]["assisted"]), 5)
+	assert_eq(int(dc["alive_cap"]["direct"]), 8)
+	assert_gt(float(dc["claw_damage"]), 0.0, "still dangerous: the claws stay")
+	assert_gt(float(dc["bolt_damage"]), 0.0, "and the bolts")
+
+
+func test_target_info_is_the_contract() -> void:
+	var s: Node3D = _stub(Vector3.ZERO, Vector3(0, 0, -80))
+	var d: Nachtmahr = _demon(s, Vector3(0, 0, 300))
+	assert_true(d.is_in_group(JetTargets.GROUP))
+	var inf: Dictionary = JetTargets.info(d)
+	assert_eq(inf["kind"], &"demon")
+	assert_almost_eq(float(inf["radius"]), 4.5, 0.001)
+	assert_eq(inf["pos"], d.global_position, "pos is its centre")
+	assert_eq(inf["vel"], d.vel, "vel its true velocity")
+	assert_false(bool(inf["remote"]), "a simulated demon is not a mirror")
+
+
+func test_a_round_4_m_off_the_centre_hits_and_7_m_misses() -> void:
+	var f: JetFlight = _fly_at(Vector3(0, 200, 0), Vector3(0, 0, -1), 0.0)
+	f.guns().cc["spread_deg"] = 0.0
+	var gun: Vector3 = f.s.pos + f.s.basis * JetGunnery.gun_centre(f.guns().cc)
+	var near: Nachtmahr = f.spawn_demon(gun + Vector3(3.8, -0.5, -250.0))
+	near.manual = true
+	near.vel = Vector3.ZERO
+	for i: int in 6:
+		f.fire_cannon_once()
+	for i: int in 40:
+		f.guns().tick(DT)
+	assert_gt(f.guns().hits_demon, 0, "a round passing 3.8 m off the centre struck it (the old 2.4 m volume missed)")
+	f.queue_free()
+	var f2: JetFlight = _fly_at(Vector3(0, 200, 0), Vector3(0, 0, -1), 0.0)
+	f2.guns().cc["spread_deg"] = 0.0
+	var gun2: Vector3 = f2.s.pos + f2.s.basis * JetGunnery.gun_centre(f2.guns().cc)
+	var far: Nachtmahr = f2.spawn_demon(gun2 + Vector3(7.0, -0.5, -250.0))
+	far.manual = true
+	far.vel = Vector3.ZERO
+	for i: int in 6:
+		f2.fire_cannon_once()
+	for i: int in 40:
+		f2.guns().tick(DT)
+	assert_eq(f2.guns().hits_demon, 0, "7 m off: still a miss")
+	f2.queue_free()
+
+
+func test_a_missile_kills_an_ordinary_demon_outright() -> void:
+	var s: Node3D = _stub(Vector3.ZERO, Vector3(0, 0, -80))
+	var d: Nachtmahr = _demon(s, Vector3(0, 0, 300))
+	d.hp = 9999.0
+	assert_true(d.take_hit(1.0, PID, &"missile"), "one Irrlicht, whatever its health")
+	assert_false(d.is_alive())
+
+
+func test_the_attack_run_is_straight_and_the_tell_comes_before_a_break() -> void:
+	# the jet sits to one side of the demon's heading: an ordinary demon would swing round at 0.42 rad/s
+	var s: Node3D = _stub(Vector3(60, 0, -250), Vector3(0, 0, -80))
+	var d: Nachtmahr = _demon(s, Vector3(0, 0, 0), Nachtmahr.St.ATTACK)
+	d._run_left = float(_dc()["run_s"])
+	var h0: Vector3 = d.vel.normalized()
+	var t: float = 0.0
+	while t < float(_dc()["run_s"]) - 0.05:
+		d.tick(DT)
+		t += DT
+	var turned: float = h0.angle_to(d.vel.normalized())
+	var cap: float = float(_dc()["turn_rate"]) * float(_dc()["run_turn_mult"]) * t + 0.02
+	assert_lt(turned, cap, "in the run it turned %.3f rad, no more than %.3f (the cut turn rate)" % [turned, cap])
+	assert_lt(turned, float(_dc()["turn_rate"]) * t * 0.5, "well under what it would turn unchecked")
+	# the tell
+	var d2: Nachtmahr = _demon(s, Vector3(0, 0, 0), Nachtmahr.St.ATTACK)
+	d2._begin_break()
+	assert_eq(d2.state, Nachtmahr.St.TELL, "a break begins with a tell")
+	var h1: Vector3 = d2.vel.normalized()
+	var tt: float = 0.0
+	while tt < float(_dc()["tell_s"]) - 0.1:
+		d2.tick(DT)
+		tt += DT
+	assert_eq(d2.state, Nachtmahr.St.TELL, "still telling at %.2f s" % tt)
+	assert_lt(h1.angle_to(d2.vel.normalized()), 0.01, "it holds its heading through the tell")
+	assert_gt(d2._tell_amt, 0.9, "the wings are flared")
+	while tt < float(_dc()["tell_s"]) + 0.1:
+		d2.tick(DT)
+		tt += DT
+	assert_eq(d2.state, Nachtmahr.St.BREAK, "then the break")
+
+
+func test_alive_cap_and_wave_size_follow_the_level() -> void:
+	var f: JetFlight = _fly_at(Vector3(0, 300, 0), Vector3(0, 0, -1), 85.0)
+	var cap: Dictionary = {"easy": 3, "assisted": 5, "direct": 8}
+	for lv: String in cap.keys():
+		GLSettings.values["jet_assist_level"] = lv
+		assert_eq(f.demon_alive_cap(), cap[lv], "%s: at most %d alive" % [lv, cap[lv]])
+	GLSettings.values["jet_assist_level"] = "easy"
+	f.spawn_wave()
+	assert_eq(f.demons.size(), 2, "Easy: a wave is two, though the round would send six")
+	f.spawn_wave()
+	assert_eq(f.demons.size(), 3, "Easy: never more than three alive")
+	GLSettings.values["jet_assist_level"] = "direct"
+	f._clear_demons()
+	for n: Node in get_tree().get_nodes_in_group(&"nachtmahr"):
+		n.free()
+	f.spawn_wave()
+	assert_eq(f.demons.size(), 6, "Direct: the full wave of six")
+	f.queue_free()
+
+
+func test_the_breather_and_the_wave_clear_note() -> void:
+	var f: JetFlight = _fly_at(Vector3(0, 300, 0), Vector3(0, 0, -1), 85.0)
+	GLSettings.values["jet_assist_level"] = "easy"
+	f.demons_enabled = true
+	f.airborne_t = 30.0
+	f._demon_waves(DT)   # the first wave
+	assert_eq(f.waves, 1)
+	assert_true(f._wave_live)
+	for d: Variant in f.demons:
+		(d as Nachtmahr).take_hit(99999.0, PID, &"missile")
+	f._demon_waves(DT)
+	assert_false(f._wave_live, "the wave is down")
+	var steps: int = 0
+	while f.waves < 2 and steps < 4000:
+		f._demon_waves(DT)
+		steps += 1
+	var gap: float = float(_dc()["gap_s"])
+	assert_almost_eq(float(steps) * DT, gap, 0.5, "the next wave after the %.0f s breather (%.2f s)" % [gap, steps * DT])
+	f.queue_free()
+
+
+func test_a_demons_path_is_the_same_at_30_60_and_144_hz() -> void:
+	var ends: Array = []
+	for hz: int in [30, 60, 144]:
+		var s: Node3D = _stub(Vector3(0, 0, -400), Vector3(0, 0, -80))
+		var d: Nachtmahr = _demon(s, Vector3(220, 20, 80), Nachtmahr.St.PURSUE)
+		var dt: float = 1.0 / float(hz)
+		for i: int in int(4.0 * hz):
+			s.set("pos", Vector3(0, 0, -400) + Vector3(0, 0, -80) * (float(i) * dt))
+			d.tick(dt)
+		ends.append(d.global_position)
+		d.free()
+		s.free()
+	assert_lt((ends[0] as Vector3).distance_to(ends[1]), 12.0, "30 Hz vs 60 Hz: %.1f m" % (ends[0] as Vector3).distance_to(ends[1]))
+	assert_lt((ends[2] as Vector3).distance_to(ends[1]), 12.0, "144 Hz vs 60 Hz: %.1f m" % (ends[2] as Vector3).distance_to(ends[1]))
+
+
+func test_the_mirror_packs_small_and_rebuilds_a_remote_target() -> void:
+	var s: Node3D = _stub(Vector3.ZERO, Vector3(0, 0, -80))
+	var d: Nachtmahr = _demon(s, Vector3(12.3456, 300.1234, -50.0))
+	d.name = "Demon_2_1"
+	var snap: Array = DemonMirror.pack([d])
+	assert_eq(snap.size(), 1)
+	assert_true(DemonMirror.valid(snap[0]), "well formed")
+	assert_eq((snap[0] as Array).size(), 5, "name, position, velocity, state, health")
+	assert_false(DemonMirror.valid(["x"]), "a short entry is refused")
+	assert_false(DemonMirror.valid(["Demon_x", Vector3(INF, 0, 0), Vector3.ZERO, 0, 1.0]), "so is a non-finite one")
+	d.free()
+	var made: Array = DemonMirror.apply(_host, 2, snap, _dc(), 5.0)
+	assert_eq(made.size(), 1)
+	var m: Nachtmahr = made[0]
+	assert_true(m.remote and m.is_in_group(JetTargets.GROUP), "a remote jet_target")
+	assert_eq(String(m.name), "Demon_2_1", "the same name as its owner's")
+	assert_true(bool(JetTargets.info(m)["remote"]), "its info says remote")
+	assert_almost_eq(m.global_position.y, 300.12, 0.01)
+	assert_false(JetTargets.hit(m, 9999.0, PID, &"cannon"), "a hit on a mirror is not applied here")
+	assert_true(m.is_alive(), "it waits for its owner's word")
+	DemonMirror.gone(_host, "Demon_2_1", true)
+	assert_false(m.is_alive(), "the owner's word: down")
+	var bad: Array = DemonMirror.apply(_host, 2, [["Evil", Vector3.ZERO, Vector3.ZERO, 0, 1.0]], _dc(), 5.0)
+	assert_eq(bad.size(), 0, "only Demon_ names make a node")
+
+
+func test_a_mirror_follows_its_owners_snapshots_at_any_frame_rate() -> void:
+	var ends: Array = []
+	for hz: int in [30, 60, 144]:
+		var m: Nachtmahr = Nachtmahr.new()
+		m.remote = true
+		m.cfg = _dc()
+		m.manual = true
+		_host.add_child(m)
+		m.global_position = Vector3(0, 200, 0)
+		m.apply_snapshot(Vector3(0, 200, 0), Vector3(0, 0, -80), Nachtmahr.St.PURSUE, 1.0, Time.get_ticks_msec() / 1000.0)
+		var dt: float = 1.0 / float(hz)
+		for i: int in int(2.0 * hz):
+			m.tick(dt)
+		ends.append(m.global_position)
+		m.free()
+	assert_lt((ends[0] as Vector3).distance_to(ends[1]), 3.0, "30 vs 60 Hz")
+	assert_lt((ends[2] as Vector3).distance_to(ends[1]), 3.0, "144 vs 60 Hz")
+	assert_almost_eq((ends[1] as Vector3).z, -160.0, 12.0, "it flew on at the owner's velocity (eased)")
+
+
+func test_behind_you_geometry() -> void:
+	assert_true(DemonWarning.behind(Vector3(0, 0, 60), 110.0, 75.0), "dead astern, 60 m")
+	assert_true(DemonWarning.behind(Vector3(30, 10, 60), 110.0, 75.0), "astern and to the side")
+	assert_false(DemonWarning.behind(Vector3(0, 0, -60), 110.0, 75.0), "ahead is not behind")
+	assert_false(DemonWarning.behind(Vector3(0, 0, 300), 110.0, 75.0), "too far to matter")
+	assert_false(DemonWarning.behind(Vector3(90, 0, 10), 110.0, 75.0), "abeam is not on the tail")
+	assert_gt(DemonWarning.bearing_of(Vector3(40, 0, 40)), 0.0, "right of the tail is positive")
