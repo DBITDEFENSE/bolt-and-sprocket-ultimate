@@ -17,6 +17,9 @@ var terrain: bool = false             # the map's open country is LandscapeTerra
 var _ready_at: Dictionary = {}        # airframe instance id -> Time.get_ticks_msec() when it may fly again
 var _paid_at: Dictionary = {}
 var _chute_until: Dictionary = {}     # pid -> Time.get_ticks_msec() until which a body in the air is a parachutist's
+var turnaround_s_override: float = -1.0  # T-369: the airship's fight sets a shorter turnaround (< 0: jet.json's)
+var turnaround_mult: float = 1.0         # T-369: the airship's jet upgrade halves it for the rest of the match
+var gunners: Dictionary = {}             # T-369: pid -> the airfield station (flak gun) they man (host)
 
 const CHUTE_S: float = 90.0
 
@@ -80,6 +83,13 @@ func ready_in(airframe: Node) -> float:
 func set_turnaround(airframe: Node, seconds: float) -> void:
 	if airframe != null:
 		_ready_at[airframe.get_instance_id()] = Time.get_ticks_msec() + int(seconds * 1000.0)
+
+
+## The ground crew's turnaround after a landing: jet.json's turnaround_s, or the airship fight's shorter one (T-369),
+## times the airship's jet upgrade.
+func turnaround_seconds() -> float:
+	var base: float = turnaround_s_override if turnaround_s_override >= 0.0 else float(GLData.table("jet").get("turnaround_s", 20.0))
+	return base * turnaround_mult
 
 
 func is_flying(pid: int) -> bool:
@@ -167,7 +177,7 @@ func net_by_end(pid: int, landed: bool, landed_xf: Variant, turnaround: bool = t
 
 func _host_end(pid: int, airframe: Node3D, landed: bool, landed_xf: Transform3D, turnaround: bool = true) -> void:
 	if airframe != null and turnaround:
-		set_turnaround(airframe, float(GLData.table("jet").get("turnaround_s", 20.0)))
+		set_turnaround(airframe, turnaround_seconds())
 	Net.mirror(self, &"net_end", [pid, landed, landed_xf])
 
 
@@ -258,10 +268,22 @@ func net_by_target_hit(pid: int, path: String, amount: float, kind: String) -> v
 		Net.mirror(self, &"net_target_killed", [path])
 
 
-## May player `pid` (a client) hit jet_targets through the host? Today: while they fly. (T-369: a player on the
-## airfield's flak gun or a searchlight widens this here, one condition more.)
+## May player `pid` (a client) hit jet_targets through the host? While they fly, or (T-369) while they man the
+## airfield's flak gun during the airship's fight (gunners: set by TotenvogelStation on the host).
 func may_hit_targets(pid: int) -> bool:
-	return is_flying(pid)
+	return is_flying(pid) or is_gunner(pid)
+
+
+## T-369: is `pid` on the airfield's flak gun (host)?
+func is_gunner(pid: int) -> bool:
+	return gunners.has(pid) and is_instance_valid(gunners[pid])
+
+
+func set_gunner(pid: int, station: Node) -> void:
+	if station == null:
+		gunners.erase(pid)
+	else:
+		gunners[pid] = station
 
 
 ## Host -> every client: a hit on the target at `path`; the machine whose copy is not a mirror applies it.

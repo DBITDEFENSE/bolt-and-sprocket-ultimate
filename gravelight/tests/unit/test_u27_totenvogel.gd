@@ -237,3 +237,60 @@ func test_no_real_insignia_or_names_in_text() -> void:
 	var txt: String = JSON.stringify(_c())
 	for b: String in banned:
 		assert_false(txt.contains(b), "no real name or insignia: %s" % b)
+
+
+# ------------------------------------------------------------------ the hub (T-369 widens it)
+
+func test_hub_lets_a_flak_gunner_hit_targets() -> void:
+	var hub: JetHub = JetHub.new()
+	add_child_autofree(hub)
+	var station: Node3D = Node3D.new()
+	add_child_autofree(station)
+	assert_false(hub.may_hit_targets(77), "a player on foot may not hit jet targets through the host")
+	hub.set_gunner(77, station)
+	assert_true(hub.may_hit_targets(77), "a player on the airfield's flak gun may (T-369)")
+	assert_true(hub.is_gunner(77) and not hub.is_gunner(78), "only that player")
+	hub.set_gunner(77, null)
+	assert_false(hub.may_hit_targets(77), "off the gun: not any more")
+	hub.set_gunner(79, station)
+	station.free()
+	assert_false(hub.may_hit_targets(79), "a gun that is gone counts for nothing")
+
+
+func test_hub_turnaround_for_the_fight_and_the_upgrade() -> void:
+	var hub: JetHub = JetHub.new()
+	add_child_autofree(hub)
+	var base: float = float(GLData.table("jet").get("turnaround_s", 20.0))
+	assert_almost_eq(hub.turnaround_seconds(), base, 0.001, "jet.json's turnaround")
+	hub.turnaround_s_override = R.f("encounter", "turnaround_s", 8.0)
+	assert_almost_eq(hub.turnaround_seconds(), 8.0, 0.001, "the airship's fight: 8 s")
+	hub.turnaround_s_override = -1.0
+	hub.turnaround_mult = 0.5
+	assert_almost_eq(hub.turnaround_seconds(), base * 0.5, 0.001, "the jet upgrade halves it")
+
+
+func test_escort_is_one_narrow_call_capped_by_the_level() -> void:
+	assert_eq(TotenvogelAttacks.escort(null, 3, Vector3.ZERO), 0, "no flight: no escort")
+	var src: String = (load("res://gravelight/enemies/totenvogel/totenvogel_attacks.gd") as GDScript).source_code
+	assert_true(src.contains("fl.spawn_demon(") and src.contains("demon_alive_cap()"), "the escort goes through the flight's own spawner and its cap")
+	assert_false(src.contains("Nachtmahr.new("), "and never builds a demon itself")
+
+
+func test_part_answers_remote_on_a_client_copy() -> void:
+	var ship: TotenvogelShip = TotenvogelShip.new()
+	ship.setup(null, 1, true)
+	add_child_autofree(ship)
+	var f0: TotenvogelPart = ship.part_of(&"flak", 0)
+	assert_true(bool(f0.jet_target_info()["remote"]), "a client's copy is remote: its hits go to the host")
+	assert_false(f0.take_hit(5000.0, 1, &"missile"), "and it never applies one itself")
+	assert_false(f0.dead, "still standing")
+	var host: TotenvogelShip = TotenvogelShip.new()
+	host.setup(null, 1, false)
+	add_child_autofree(host)
+	var h0: TotenvogelPart = host.part_of(&"flak", 0)
+	assert_false(bool(h0.jet_target_info()["remote"]), "the host's copy is not")
+	assert_true(JetTargets.hit(h0, 5000.0, 1, &"missile"), "a hit through JetTargets.hit destroys it")
+	assert_eq(int(host.dead[&"flak"]), 1, "counted")
+	var c0: TotenvogelPart = host.part_of(&"gas_cell", 0)
+	assert_false(c0.is_alive(), "a gas cell is hidden in phase 1 (not a target)")
+	assert_false(JetTargets.all(get_tree()).has(c0), "and not in the target list")
