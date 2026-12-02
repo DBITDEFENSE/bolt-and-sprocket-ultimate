@@ -80,7 +80,7 @@ func jet_input(f: JetFlight, inp: Dictionary, delta: float) -> void:
 			if e.approach:
 				# the approach's speed, eased down to the flare's over the last slow_dist_m before the threshold
 				var k_in: float = clampf(float(ap["along"]) / maxf(1.0, float(ec.get("slow_dist_m", 200.0))), 0.0, 1.0)
-				target = FlightModel.stall_speed(1.0, f.fm) * lerpf(float(ec.get("flare_k", 1.1)), float(ec.get("approach_k", 1.3)), k_in)
+				target = JetAssist.approach_speed(s, f.fm, ec, k_in)   # (T-369: the wing it has left)
 			var lever: float = JetAssist.throttle_for(s, target, ec)
 			if e.over_strip and f.agl < float(ec.get("flare_agl_m", 8.0)):
 				lever = 0.0   # (the flare: the lever closed, it settles on)

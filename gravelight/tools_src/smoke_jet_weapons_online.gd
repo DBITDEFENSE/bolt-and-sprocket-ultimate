@@ -259,7 +259,7 @@ func _client_tick(_delta: float) -> void:
 				_dummy = (load(DUMMY) as GDScript).new() as Node3D
 				_dummy.name = DEMON_NAME
 				_dummy.set("remote", true)
-				_dummy.set("radius", float((GLData.table("jet").get("demons", {}) as Dictionary).get("hit_radius", 2.4)))
+				_dummy.set("radius", JetRules.shortest((GLData.table("jet").get("demons", {}) as Dictionary).get("hit_radius"), 2.4))
 				_dummy.set("kind", &"demon")
 				JetHub.find(get_tree()).get_parent().add_child(_dummy)
 				_dummy.global_position = DEMON_POS

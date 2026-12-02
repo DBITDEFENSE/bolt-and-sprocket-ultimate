@@ -74,6 +74,7 @@ class State extends RefCounted:
 	var takedowns: int = 0              # moves that killed (tools, tests)
 	var last_link: bool = false         # at the last impact no other legal body was inside the chain radius
 	var cinematic: bool = false         # the cinematic camera is cut in for this move (TakedownCamera)
+	var protect_until: float = -1000.0  # (T-362) a record the body drove ended at its kill: its protection lasts to the move's end
 
 
 static func state_of(p: Object) -> State:
@@ -340,6 +341,18 @@ static func snap_for(z: Zombie) -> float:
 	return float(sec("reach").get("snap_m", 1.05))
 
 
+## T-362: how many other live zombies stand within `radius_m` of `z` (the bots' safety rule).
+static func others_near(p: Node, z: Zombie, radius_m: float) -> int:
+	var n: int = 0
+	for o: Variant in _director_zombies(p):
+		var e: Zombie = o as Zombie
+		if e == null or e == z or not is_instance_valid(e) or not e.is_active() or e.state == Zombie.State.DEAD:
+			continue
+		if e.global_position.distance_to(z.global_position) <= radius_m:
+			n += 1
+	return n
+
+
 ## The frozen read: what the key would take now, or null. The held body first (the shield finish), then the nearest
 ## open body within its reach, inside reach.cone_deg of the view (a chained body: chain.cone_deg), with a line of sight.
 static func target_for(p: Player) -> Zombie:
@@ -443,6 +456,8 @@ static func map_spots(map_id: StringName) -> Array:
 		return []
 	if not _spot_cache.has(key):
 		var path: String = "res://data/gravelight/%s.json" % key
+		if not FileAccess.file_exists(path):
+			path = "res://data/gravelight/%s.json" % String(map_id)   # T-362: a map named whole (test_gym.json)
 		var rows: Array = []
 		if FileAccess.file_exists(path):
 			rows = GLData.load_json(path).get("takedown_spots", []) as Array
@@ -949,6 +964,10 @@ static func _refresh(_p: Object, st: State) -> void:
 	var now: float = _now(st)
 	st.window_left = maxf(0.0, st.window_until - now)
 	st.cooldown_left = maxf(0.0, st.cooldown_until - now)
+	if st.protect_until > -999.0 and not st.active and now >= st.protect_until:
+		st.protect_until = -1000.0
+		if _p is Player:
+			_protect(_p as Player, false)
 	if not st.self_ticked and not st.active and st.chain > 0 and st.window_left <= 0.0 and st.window_until > -999.0:
 		_end_chain_quiet(st, now)
 
@@ -1169,7 +1188,12 @@ static func _end(p: Player, st: State, cancelled: bool) -> void:
 			z.end_takedown(false)
 	elif z != null and is_instance_valid(z) and z.taken_by == p and not z.puppet and z.is_active():
 		z.end_takedown(false)
-	_protect(p, false)
+	# T-362: a record the body drove (a remote mover on the host) ends at its kill; the mover's own move runs on to
+	# its end, and so does its protection here (front hits x protect.front_damage_mult, no grabs)
+	var tail: float = 0.0 if st.self_ticked or cancelled or not st.impacted else maxf(0.0, st.seconds - st.t)
+	st.protect_until = _now(st) + tail if tail > 0.0 else -1000.0
+	if tail <= 0.0:
+		_protect(p, false)
 	if p.is_local and not p.is_bot:
 		p.set_move_mult(&"takedown", 1.0)
 		_stand_in_end(p, st)
@@ -1235,7 +1259,7 @@ static func _protect(p: Player, on: bool) -> void:
 ## front arc, 1.0 from behind (and with no move, or a hit with no place).
 static func damage_mult(p: Player, source: Node) -> float:
 	var st: State = state_of(p)
-	if not st.active:
+	if not protected(st):
 		return 1.0
 	var s3: Node3D = source as Node3D
 	if s3 == null or not is_instance_valid(s3) or s3 == p:
@@ -1253,7 +1277,7 @@ static func intercept(p: Player, amount: float, source: Node) -> bool:
 	if _reentry or source == null:
 		return false
 	var st: State = state_of(p)
-	if not st.active:
+	if not protected(st):
 		return false
 	var m: float = damage_mult(p, source)
 	if m >= 1.0 - EPS:
@@ -1271,7 +1295,13 @@ static func intercept(p: Player, amount: float, source: Node) -> bool:
 static func blocks_grab(p: Object) -> bool:
 	if p == null or not is_instance_valid(p) or not p.has_meta(META):
 		return false
-	return state_of(p).active and bool(sec("protect").get("no_grab", true))
+	return protected(state_of(p)) and bool(sec("protect").get("no_grab", true))
+
+
+## T-362: the move protects its mover: while it runs, and for a record the body drove (a remote mover on the host)
+## until the mover's own move ends (protect_until, the wall clock).
+static func protected(st: State) -> bool:
+	return st != null and (st.active or (st.protect_until > -999.0 and _now(st) < st.protect_until))
 
 
 ## Tests, the last player-facing read: the last impact found nobody else in the chain radius (T-362's slow beat).
@@ -1280,9 +1310,13 @@ static func last_link(p: Player) -> bool:
 
 
 # ================================================================== the stand-in look (until T-362)
+# T-362: a move TakedownAnim plays (takedown_fx.json has its row) skips the stand-in's look; the rounds a gun move
+# spends stay here (they are the rules').
 
 static func _stand_in_begin(p: Player, st: State) -> void:
 	var S: Dictionary = sec("stand_in")
+	if TakedownAnim.plays(st.move_id):
+		return
 	if p.weapons == null or not (S.get("knife_kinds", []) as Array).has(str(st.move.get("kind", ""))):
 		return
 	var md: Dictionary = (GLData.table("weapons")["melee"] as Dictionary).get(String(p.weapons.melee_id), {}) as Dictionary
@@ -1298,13 +1332,17 @@ static func _stand_in_impact(p: Player, st: State) -> void:
 	var w: WeaponInstance = held_gun(p)
 	if w != null and st.move.has("uses_rounds"):
 		w.mag = maxi(0, w.mag - int(st.move["uses_rounds"]))
+	if TakedownAnim.plays(st.move_id):
+		return
 	if w != null and p.weapons.has_method(&"_fire_key"):
 		AudioDirector.play_2d(str(p.weapons.call(&"_fire_key", w)), float(sec("stand_in").get("gun_db", -2.0)))
 	if p.weapons.has_method(&"_on_shot_fx"):
 		p.weapons.call(&"_on_shot_fx", float(sec("stand_in").get("gun_flash_s", 0.05)))
 
 
-static func _stand_in_end(p: Player, _st: State) -> void:
+static func _stand_in_end(p: Player, st: State) -> void:
+	if TakedownAnim.plays(st.move_id):
+		return
 	if p.weapons != null and float(p.weapons.get(&"_melee_t")) > 0.0 and not bool(p.weapons.get(&"_melee_hit_pending")):
 		p.weapons.set(&"_melee_t", 0.0)
 
@@ -1386,6 +1424,8 @@ static func on_net_refused(z: Zombie, pid: int) -> void:
 		_end(p, st, true)
 		Net.applying = false
 		st.recent.erase(st.move_id)
+		st.melee_swing_next = true   # T-362: the refused press falls through to the knife (it swings next tick)
+		st.cooldown_until = -1000.0   # (no cooldown for a move the host never let start)
 
 
 ## Any machine: another player's move on `z` ended (its look is given back).
@@ -1397,10 +1437,13 @@ static func on_net_end(z: Zombie, p: Player, killed: bool) -> void:
 
 
 ## The host, after a spawn event (a late joiner): a body in someone's takedown says so.
-static func resync(z: Zombie) -> void:
+## T-362: `peer` > 0 sends it to that peer only (NetMatch.resync_peer, a late joiner mid-match).
+static func resync(z: Zombie, peer: int = 0) -> void:
 	if z == null or z.state != Zombie.State.TAKEDOWN or z.taken_by == null or not is_instance_valid(z.taken_by):
 		return
-	if Net.replicating():
+	if peer > 0 and Net.is_host() and z.net_id >= 0:
+		Net._rpc_zev.rpc_id(peer, z.net_id, &"fx", [FX_BEGIN, z.taken_by.player_id, String(z.taken_move)])
+	elif Net.replicating():
 		Net.session.zombie_event(z, &"fx", [FX_BEGIN, z.taken_by.player_id, String(z.taken_move)])
 
 

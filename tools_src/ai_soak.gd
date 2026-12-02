@@ -162,6 +162,14 @@ var _bonus_by_kind: Dictionary = {}   # T-078: P1's bonus Scrip by kind (round_p
 ## total at each round's end: the "Scrip per round" column of the UPDATE 25 before/after soak.
 var _team_earned: int = 0
 var _team_earned_by_round: Dictionary = {}
+## T-370 (UPDATE 27 section 10): --takedowns=on|off|auto (the "takedowns" setting for the run; off = the BEFORE soak:
+## Takedowns.try_start refuses for everyone) and the kills by kind (shot / melee / takedown), the takedown count and
+## the longest chain, all in the run's extras.
+var takedowns_mode: String = ""
+var _kills_kind: Dictionary = {"shot": 0, "melee": 0, "takedown": 0}
+var _td_started: int = 0
+var _td_longest: int = 0
+var _td_wired: bool = false
 var _ee_committed_t: float = -1.0
 var _ee_events: PackedStringArray = []
 const SOAK_ORDERS: Array[StringName] = [&"hold", &"follow", &"train", &"repair", &"revive", &"buy_perks"]
@@ -253,6 +261,8 @@ func _ready() -> void:
 			tour = true
 		elif a.begins_with("--local-ai="):
 			local_ai = a.substr(11)
+		elif a.begins_with("--takedowns="):
+			takedowns_mode = a.substr(12)
 	if not ["player3", "bots3", "cousins", "kaltenbrunn", "totenhafen", "ee_full", "botmode", "fernflug"].has(scenario):
 		print("[soak] unknown --scenario=%s (player3, bots3, cousins, kaltenbrunn, totenhafen, ee_full, botmode, fernflug)" % scenario)
 		print("[soak] RESULT FAIL")
@@ -325,6 +335,26 @@ func _ready() -> void:
 				_pb_round(RoundManager.current_round)[1] += 1)
 	print("[soak] scenario %s, %d run(s), seed %d, max round %s, speed %.2fx, skill %s, map %s, player kit %s, local AI %s" % [scenario, runs, seed_base,
 		str(max_round) if max_round > 0 else "to the wipe", speed, skill, map_key, player_kit, local_ai if local_ai != "" else "off"])
+	if takedowns_mode != "":
+		GLSettings.values["takedowns"] = takedowns_mode   # T-370: the switch (Takedowns.enabled reads it; the saved setting never leaks in)
+	print("[soak] takedowns: setting %s -> %s" % [str(GLSettings.values.get("takedowns", "auto")), "ON" if Takedowns.enabled() else "OFF"])
+	if not _td_wired:
+		_td_wired = true
+		GLBus.enemy_killed.connect(func(_e: StringName, _l: StringName, w: StringName, by: int) -> void:
+			if not _live or by <= 0:
+				return
+			var k: String = "shot"
+			if w == &"takedown":
+				k = "takedown"
+			elif _map != null and is_instance_valid(_map.player) and _map.player.weapons != null and w == _map.player.weapons.melee_id:
+				k = "melee"
+			_kills_kind[k] = int(_kills_kind[k]) + 1)
+		GLBus.takedown_started.connect(func(_p: int, _z: Node, _m: StringName) -> void:
+			if _live:
+				_td_started += 1)
+		GLBus.takedown_chain.connect(func(_p: int, n: int) -> void:
+			if _live:
+				_td_longest = maxi(_td_longest, n))
 	GLBus.scrip_changed.connect(func(pid: int, _t: int, delta: int) -> void:
 		if _live and delta > 0:
 			_team_earned += delta
@@ -485,6 +515,9 @@ func _try_go_live() -> void:
 	_team_earned = 0
 	_team_earned_by_round = {}
 	_bonus_by_kind = {}
+	_kills_kind = {"shot": 0, "melee": 0, "takedown": 0}
+	_td_started = 0
+	_td_longest = 0
 	_live = true
 	_last_us = 0
 	_metrics = BotMetrics.new()
@@ -734,6 +767,13 @@ func _end_run(why: String) -> void:
 	_metrics.extra["scrip_per_round"] = snappedf(float(_team_earned) / float(played), 0.1)
 	_metrics.extra["p1_scrip_earned"] = _earned
 	_metrics.extra["p1_scrip_per_round"] = snappedf(float(_earned) / float(played), 0.1)
+	_metrics.extra["kills_shot"] = int(_kills_kind["shot"])
+	_metrics.extra["kills_melee"] = int(_kills_kind["melee"])
+	_metrics.extra["kills_takedown"] = int(_kills_kind["takedown"])
+	_metrics.extra["takedowns_started"] = _td_started
+	_metrics.extra["takedowns_per_round"] = snappedf(float(_td_started) / float(played), 0.01)
+	_metrics.extra["longest_chain"] = _td_longest
+	_metrics.extra["takedowns_on"] = Takedowns.enabled()
 	_metrics.extra["all_downs"] = int(_metrics.summary().get("bot_downs", 0)) + int(_metrics.summary().get("human_downs", 0))
 	_metrics.extra["all_downs_per_round"] = snappedf(float(_metrics.extra["all_downs"]) / float(played), 0.01)
 	_metrics.extra["team_earned_by_round"] = str(_team_earned_by_round).replace(",", ";")
@@ -927,7 +967,9 @@ func _write_table(dir: String) -> void:
 		["block ev", "block_events", "%d"], ["sustained", "block_sustained", "%d"], ["spent", "scrip_spent", "%d"],
 		["wasted", "scrip_wasted", "%d"], ["kar98k>r10", "kar98k_late", "%d"], ["empty-mag", "empty_mag_events", "%d"], ["empty-mag s", "empty_mag_time", "%.0f"],
 		["pistol s", "pistol_time", "%.0f"], ["all downs/round", "all_downs_per_round", "%.2f"], ["team Scrip", "team_scrip_earned", "%d"],
-		["Scrip/round", "scrip_per_round", "%.0f"], ["P1 Scrip/round", "p1_scrip_per_round", "%.0f"]]
+		["Scrip/round", "scrip_per_round", "%.0f"], ["P1 Scrip/round", "p1_scrip_per_round", "%.0f"],
+		["shot", "kills_shot", "%d"], ["melee", "kills_melee", "%d"], ["takedown", "kills_takedown", "%d"], ["td/round", "takedowns_per_round", "%.2f"],
+		["chain", "longest_chain", "%d"]]
 	_write_table_cols(dir, cols)
 
 

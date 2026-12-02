@@ -1,7 +1,8 @@
 class_name DemonWarning
 extends Control
 ## UPDATE 27 (T-368): the local pilot's two demon cues, one Control under the JetHud (JetFlight.demon_warning()):
-##   BEHIND YOU   a red arrow low on the screen, tilted to the side the demon is on, and a pulsing tick, while a demon
+##   BEHIND YOU   a red arrow low on the screen, tilted to the side the demon is on, and its own tone (T-368b:
+##                jet_demon_warn, jet.json demons.warn_sound / warn_db), while a demon
 ##                sits on the tail (inside the demons' warn_range_m, within warn_cone_deg of straight behind);
 ##   a note       "WAVE CLEAR" for a few seconds when the last demon of a wave falls.
 ## The target diamonds, distances, off-screen arrows and lead markers are T-365's (JetTargetHud); this adds only what
@@ -37,6 +38,12 @@ static func bearing_of(local: Vector3) -> float:
 	return atan2(local.x, local.z)
 
 
+## T-368b: the warning's own tone (gen_audio_jet.py jet_demon_warn), the old ui_tick only if it is missing.
+static func sound_key() -> String:
+	var k: String = str((GLData.table("jet").get("demons", {}) as Dictionary).get("warn_sound", "jet_demon_warn"))
+	return k if AudioDirector.has_sound(k) else "ui_tick"
+
+
 func note(text: String, secs: float) -> void:
 	_note = text
 	_note_t = secs
@@ -48,10 +55,11 @@ func _process(delta: float) -> void:
 	_beep_cd = maxf(0.0, _beep_cd - delta)
 	scan()
 	if active and _beep_cd <= 0.0:
-		_beep_cd = float((GLData.table("jet").get("demons", {}) as Dictionary).get("warn_beep_s", 0.7))
+		var dc: Dictionary = GLData.table("jet").get("demons", {})
+		_beep_cd = float(dc.get("warn_beep_s", 0.7))
 		beeps += 1
 		if DisplayServer.get_name() != "headless":
-			AudioDirector.play_2d("ui_tick", 4.0, 0.0)
+			AudioDirector.play_2d(sound_key(), float(dc.get("warn_db", 0.0)), 0.0)
 	queue_redraw()
 
 
