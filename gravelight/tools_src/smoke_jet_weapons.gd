@@ -305,8 +305,11 @@ func _land_and_rearm() -> void:
 	var pilot: JetTestPilot = JetTestPilot.new(_f, false)
 	pilot.lead_deg = 14.0
 	var c: Vector3 = _strip["center"]
-	var west: Vector3 = -JetTestPilot.flat(_strip["dir"])
-	_place_jet(Vector3(c.x + 560.0, _y + 60.0, c.z), west, 50.0, 0.35)
+	# (T-364: the long strip: land on the far end's threshold, in the direction opposite the take-off, from 420 m out)
+	var take: Vector3 = JetTestPilot.flat(_strip["dir"])
+	var west: Vector3 = -take
+	var near: Vector3 = c + take * (float(_strip["length"]) * 0.5)
+	_place_jet(Vector3(near.x + take.x * 420.0, _y + 60.0, c.z), west, 50.0, 0.35)
 	_f.health = 100.0
 	_ended.clear()
 	var t: float = 0.0

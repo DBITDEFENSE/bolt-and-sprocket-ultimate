@@ -68,6 +68,8 @@ var airborne_t: float = 0.0
 var touchdowns: int = 0
 var chocked: bool = true                  # on the brakes at the threshold until the engines are up (the assist)
 var last_touchdown_sink: float = 0.0
+var bounces: int = 0                    # T-364: touchdowns past a soft limit that bounced (JetLanding)
+var last_bounce: Dictionary = {}        # the last bounce's verdict {kind, damage, why, excess}
 var waves: int = 0
 var demons_enabled: bool = true
 var manual: bool = false                 # tests: step() is called by hand, not by the physics loop
@@ -111,6 +113,10 @@ var _muzzle_i: int = 0
 var _bomb_cd: float = 0.0
 var _bail_t: float = 0.0
 var _wave_t: float = 0.0
+var _wave_live: bool = false              # T-368: a wave is up (the note when the last one falls)
+var _demon_seq: int = 0
+var _snap_t: float = 0.0
+var _warn_ctl: DemonWarning = null
 var _xf_prev: Transform3D = Transform3D()
 var _xf_cur: Transform3D = Transform3D()
 var _engine: AudioStreamPlayer3D = null
@@ -484,26 +490,61 @@ func _step_air(inp: Dictionary, delta: float, pilotless: bool = false) -> void:
 		hit = {"position": Vector3(s.pos.x, th, s.pos.z), "normal": Vector3.UP if LandscapeTerrain.on_flat(s.pos.x, s.pos.z) else Vector3(0.0, 0.5, 0.5).normalized()}
 	var at: Vector3 = hit["position"]
 	var nrm: Vector3 = hit["normal"]
-	if not pilotless and nrm.y > 0.85 and JetRules.touchdown_ok(s, JetRules.on_strip(at, strip, float(_lc.get("strip_margin_m", 0.0)), float(_lc.get("length_margin_m", 0.0))), _lc):
-		var sink: float = -s.vel.y
-		var flat: Vector3 = Vector3(s.fwd().x, 0.0, s.fwd().z).normalized()
-		s.ground_pitch = clampf(rad_to_deg(JetRules.pitch_angle(s.basis)), 0.0, fm.tail_strike)
-		s.vel = flat * Vector2(s.vel.x, s.vel.z).length()
-		s.pos = at
-		s.on_ground = true
-		s.p = 0.0
-		s.q = 0.0
-		s.r = 0.0
-		s.basis = Basis.looking_at(flat, Vector3.UP)
-		s.basis = s.basis.rotated(s.basis.x, deg_to_rad(s.ground_pitch))
-		phase = Phase.ROLLOUT
-		touchdowns += 1
-		last_touchdown_sink = sink
-		var hard: float = float(_lc.get("hard_sink", 2.8))
-		if sink > hard:
-			hurt(float(_lc.get("hard_damage", 12.0)) * (sink - hard) / maxf(0.1, float(_lc.get("max_sink", 5.0)) - hard))
-		return
+	if not pilotless and nrm.y > 0.85:
+		var tv: Dictionary = _touchdown_verdict(at)
+		if str(tv["kind"]) == "bounce":
+			_bounce(at, tv)
+			return
+		if str(tv["kind"]) == "land":
+			var lim: Dictionary = tv["lim"]
+			var sink: float = -s.vel.y
+			var flat: Vector3 = Vector3(s.fwd().x, 0.0, s.fwd().z).normalized()
+			s.ground_pitch = clampf(rad_to_deg(JetRules.pitch_angle(s.basis)), 0.0, fm.tail_strike)
+			s.vel = flat * Vector2(s.vel.x, s.vel.z).length()
+			s.pos = at
+			s.on_ground = true
+			s.p = 0.0
+			s.q = 0.0
+			s.r = 0.0
+			s.basis = Basis.looking_at(flat, Vector3.UP)
+			s.basis = s.basis.rotated(s.basis.x, deg_to_rad(s.ground_pitch))
+			phase = Phase.ROLLOUT
+			touchdowns += 1
+			last_touchdown_sink = sink
+			var hard: float = float(lim.get("hard_sink", 2.8))
+			if sink > hard:
+				hurt(float(lim.get("hard_damage", 12.0)) * (sink - hard) / maxf(0.1, float(lim.get("max_sink", 5.0)) - hard))
+			return
 	_crash(at)
+
+
+## T-364: what a touchdown at `at` is. Direct keeps UPDATE 23's rule (a touchdown past a limit is a crash); Easy and
+## Assisted have limits of their own (jet_landing.json `limits`) and a touchdown past a soft one is a bounce that costs
+## health (JetLanding.verdict). {kind: "land" / "bounce" / "crash", damage, why, excess, lim (the limits applied)}.
+func _touchdown_verdict(at: Vector3) -> Dictionary:
+	var lim: Dictionary = JetLanding.limits(JetAssist.of(self), _lc)
+	if lim.is_empty():
+		var ok: bool = JetRules.touchdown_ok(s, JetRules.on_strip(at, strip, float(_lc.get("strip_margin_m", 0.0)), float(_lc.get("length_margin_m", 0.0))), _lc)
+		return {"kind": "land" if ok else "crash", "damage": 0.0, "why": "", "excess": 0.0, "lim": _lc}
+	var v: Dictionary = JetLanding.verdict(s, JetRules.on_strip(at, strip, float(lim.get("strip_margin_m", 0.0)), float(lim.get("length_margin_m", 0.0))), lim)
+	v["lim"] = lim
+	return v
+
+
+## A touchdown past a soft limit: the airframe hops back up (a fraction of the sink, a little speed lost), the damage the
+## verdict asks (never more than its cap), and it flies on; the next touchdown is judged the same way.
+func _bounce(at: Vector3, tv: Dictionary) -> void:
+	var bc: Dictionary = GLData.table("jet_landing").get("bounce", {})
+	var sink: float = -s.vel.y
+	bounces += 1
+	last_bounce = tv
+	s.pos = at + Vector3.UP * 0.4
+	s.vel = Vector3(s.vel.x * (1.0 - float(bc.get("speed_loss", 0.1))), JetLanding.hop(sink, bc), s.vel.z * (1.0 - float(bc.get("speed_loss", 0.1))))
+	var spin: float = float(bc.get("spin_damp", 0.5))
+	s.p *= spin
+	s.q *= spin
+	s.r *= spin
+	hurt(float(tv["damage"]))
 
 
 ## On its wheels after a touchdown: the pilot still has the nosewheel and the throttle. With the throttle back the
@@ -869,6 +910,7 @@ func _demon_waves(delta: float) -> void:
 	demons = demons.filter(func(d: Variant) -> bool: return is_instance_valid(d))
 	if not demons_enabled or _dc.is_empty():
 		return
+	_demon_net(delta)
 	if airborne_t < float(_dc.get("first_after_s", 8.0)):
 		return
 	var alive: int = 0
@@ -877,18 +919,33 @@ func _demon_waves(delta: float) -> void:
 			alive += 1
 	if alive > 0:
 		_wave_t = 0.0
+		_wave_live = true
 		return
+	if _wave_live:
+		# T-368: the wave is down: the note, then the breather (gap_s) before the next
+		_wave_live = false
+		_wave_note("WAVE CLEAR", float(_dc.get("clear_note_s", 4.0)))
 	_wave_t += delta
 	if waves > 0 and _wave_t < float(_dc.get("gap_s", 18.0)):
 		return
 	spawn_wave()
 
 
+## The most demons alive at once, and the biggest wave, on this flight's assist level (jet.json demons.alive_cap,
+## wave_max: {"easy": .., "assisted": .., "direct": ..}).
+func demon_alive_cap() -> int:
+	return int(JetAssist.pick(self, _dc.get("alive_cap", 8), 8))
+
+
+func demon_wave_size() -> int:
+	return mini(JetRules.wave_size(RoundManager.current_round, _dc), int(JetAssist.pick(self, _dc.get("wave_max", 99), 99)))
+
+
 ## A wave of Nachtmahre from out of the sky round the jet (none ahead in plain view: from the sides and behind).
 func spawn_wave() -> void:
 	_wave_t = 0.0
 	waves += 1
-	var n: int = mini(JetRules.wave_size(RoundManager.current_round, _dc), int(_dc.get("alive_cap", 8)) - demons.size())
+	var n: int = mini(demon_wave_size(), demon_alive_cap() - demons.size())
 	if n > 0 and Net.is_client() and Net.session != null and hub != null:
 		Net.session.request_call(hub, &"net_by_wave", [n])   # (the host pays for no more demons than rose)
 	var rr: float = float(_dc.get("spawn_r", 230.0))
@@ -900,14 +957,19 @@ func spawn_wave() -> void:
 		var dir: Vector3 = flat_fwd.rotated(Vector3.UP, ang)
 		var at: Vector3 = s.pos + dir * rr * 0.6 + Vector3.UP * randf_range(10.0, 40.0)
 		spawn_demon(at)
+	if n > 0:
+		_wave_live = true
 	if pilot != null and is_instance_valid(pilot) and pilot.is_local:
 		AudioDirector.play_2d("screamer", -4.0)
+		demon_warning()   # (T-368: the BEHIND YOU arrow and the wave notes)
 
 
 func spawn_demon(at: Vector3) -> Nachtmahr:
 	var d: Nachtmahr = Nachtmahr.new()
 	d.setup(self, _dc, RoundManager.current_round)
-	get_parent().add_child(d)
+	_demon_seq += 1
+	d.name = "Demon_%d_%d" % [pilot.player_id if pilot != null and is_instance_valid(pilot) else 0, _demon_seq]   # (the same name on every peer's mirror)
+	(hub.get_parent() if hub != null and is_instance_valid(hub) else get_parent()).add_child(d)   # (the map: the same path on every peer, DemonMirror)
 	d.global_position = at
 	var to: Vector3 = (s.pos - at)
 	if to.length() > 0.1 and absf(to.normalized().y) < 0.98:
@@ -921,15 +983,47 @@ func demon_list() -> Array:
 	return demons
 
 
-## A Nachtmahr went down: Scrip for the pilot (the host pays a client's).
-func on_demon_killed(_d: Node) -> void:
+## A Nachtmahr went down: Scrip for the pilot (the host pays a client's); the mirrors are told.
+func on_demon_killed(d: Node) -> void:
 	demon_kills += 1
+	if hub != null and d != null and Net.session != null and (Net.is_client() or Net.is_host()):
+		hub.send_demon_gone(String(d.name), true)
 	if pilot == null or not is_instance_valid(pilot):
 		return
 	if Net.is_client() and Net.session != null and hub != null:
 		Net.session.request_call(hub, &"net_by_demon_kill", [])
 	else:
 		Economy.award(pilot.player_id, int(_dc.get("scrip", 120)))
+
+
+## T-368 (co-op): the demons this machine simulates, to every other machine a few times a second (DemonMirror).
+func _demon_net(delta: float) -> void:
+	if hub == null or Net.session == null or not (Net.is_client() or Net.is_host()):
+		return
+	_snap_t += delta
+	if _snap_t < 1.0 / maxf(0.5, float(_dc.get("snap_hz", 6.0))):
+		return
+	_snap_t = 0.0
+	var snap: Array = DemonMirror.pack(demons)
+	if not snap.is_empty():
+		hub.send_demon_snap(snap)
+
+
+## The note on the pilot's screen ("WAVE CLEAR"), in the pilot's own Control (DemonWarning), made on first use.
+func _wave_note(text: String, secs: float) -> void:
+	var w: DemonWarning = demon_warning()
+	if w != null:
+		w.note(text, secs)
+
+
+func demon_warning() -> DemonWarning:
+	if hud == null or not is_instance_valid(hud):
+		return null
+	if _warn_ctl == null or not is_instance_valid(_warn_ctl):
+		_warn_ctl = DemonWarning.new()
+		_warn_ctl.flight = self
+		hud.add_child(_warn_ctl)
+	return _warn_ctl
 
 
 ## The demons' view of the jet.
@@ -1108,6 +1202,8 @@ func _clear_demons() -> void:
 	for d: Variant in demons:
 		if is_instance_valid(d):
 			(d as Nachtmahr).flight = null
+			if hub != null and Net.session != null and (Net.is_client() or Net.is_host()) and (d as Nachtmahr).is_alive():
+				hub.send_demon_gone(String((d as Nachtmahr).name), false)
 	demons.clear()
 
 

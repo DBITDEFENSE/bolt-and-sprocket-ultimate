@@ -259,11 +259,32 @@ func test_approach_lights_down_the_lane() -> void:
 	assert_almost_eq(lane.end.x, -20.0, 0.01, "the lane runs to the grounds' west fence")
 	assert_lte(lane.position.x, MapAirfieldGen.FIELD.end.x, "from the field's east edge")
 	assert_true(lane.position.y <= MapAirfieldGen.RUNWAY.position.y - 4.9 and lane.end.y >= MapAirfieldGen.RUNWAY.end.y + 4.9, "the strip's width and 5 m either side")
-	for q: Vector3 in MapAirfieldGen.approach_points() + MapAirfieldGen.approach_bar_points():
-		assert_gt(q.x, MapAirfieldGen.RUNWAY.end.x, "the approach lights stand east of the strip (the jet lands heading west)")
-		assert_true(q.x <= -23.9, "and short of the grounds")
+	# T-364: the close rows stand east of the strip inside the felled lane (a jet landing heading west) and west of it on
+	# the field's overrun (heading east); the far lanes run on out along the centre line to the flight bounds
+	var rw: Rect2 = MapAirfieldGen.RUNWAY
+	for ax: float in MapAirfieldGen.APPROACH_ROW_X:
+		assert_gt(ax, rw.end.x, "the east close rows stand east of the strip (the jet lands heading west)")
+		assert_true(ax <= -23.9, "and short of the grounds")
+	for dw: float in MapAirfieldGen.APPROACH_CLOSE_W:
+		assert_true(rw.position.x - dw > MapAirfieldGen.FIELD.position.x, "the west close rows stand on the field's overrun")
+	var far_e: Array[Vector3] = MapAirfieldGen.approach_far_east()
+	var far_w: Array[Vector3] = MapAirfieldGen.approach_far_west()
+	assert_gte(far_e.size(), 15, "a long east lane")
+	assert_gte(far_w.size(), 15, "and a west one")
+	assert_gt(far_e.back().x - rw.end.x, 800.0, "the east lane reaches the edge of the flight bounds")
+	assert_gt(rw.position.x - far_w.back().x, 800.0, "and the west one")
+	for q: Vector3 in far_e:
+		assert_gt(q.x, -20.0, "the far east lamps stand beyond the grounds' west fence")
+		assert_almost_eq(q.z, rw.get_center().y, 0.01, "on the extended centre line")
+	for q2: Vector3 in far_w:
+		assert_lt(q2.x, MapAirfieldGen.FIELD.position.x, "the far west lamps stand beyond the field")
 	for r: Vector3 in MapAirfieldGen.bar_points(MapAirfieldGen.END_X):
-		assert_lt(r.x, MapAirfieldGen.RUNWAY.position.x, "the red end bar beyond the west end")
+		assert_lt(r.x, rw.position.x, "the red end bar beyond the west end")
+	for r2: Vector3 in MapAirfieldGen.bar_points(MapAirfieldGen.END_E_X):
+		assert_gt(r2.x, rw.end.x, "and one beyond the east end")
+	var greens: Array[Vector3] = MapAirfieldGen.threshold_points()
+	assert_gt(greens.filter(func(v: Vector3) -> bool: return v.x > rw.end.x).size(), 5, "a green threshold bar at the east end")
+	assert_gt(greens.filter(func(v: Vector3) -> bool: return v.x < rw.position.x).size(), 5, "and at the west end")
 
 
 # ------------------------------------------------------------------ the saved map
