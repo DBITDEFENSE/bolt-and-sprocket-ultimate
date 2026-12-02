@@ -234,13 +234,14 @@ func jet_step(flight: Node, _inp: Dictionary, _delta: float) -> void:
 	if not s.gear_down and not s.gear_broken and agl < float(_gd.get("gear_warn_agl_m", 120.0)) and s.speed < float(_gd.get("gear_warn_speed", 48.0)) and s.vel.y < 1.0:
 		if str(flight.get(&"warn")) == "":
 			flight.set(&"warn", "GEAR: PUT THE GEAR DOWN")
-	# Easy and Assisted: the crew puts the gear and the flaps down on the approach
-	if (level == &"easy" or level == &"assisted") and not engaged and not guide_state.is_empty():
+	# Assisted: the crew puts the gear and the flaps down on the approach. (Easy's own assist, JetAssistMod, owns the
+	# gear, the flaps, the speed and the flare lever there: one owner for each behaviour, not doubled here.)
+	if level == &"assisted" and not engaged and not guide_state.is_empty():
 		_approach_levers(flight, s, agl, guide_state, cs)
 	_update_labels(flight)
 
 
-## The gear and the landing flap down on the approach (Easy, Assisted): within gear_within_m of a threshold and inside
+## The gear and the landing flap down on the approach (Assisted; Easy has JetAssistMod): within gear_within_m of a threshold and inside
 ## the cone, low enough and slow enough; never raised again here (the climb-out has its own rule).
 func _approach_levers(flight: Node, s: JetRules.State, agl: float, g: Dictionary, cs: Dictionary) -> void:
 	var back: float = float(g["back"])

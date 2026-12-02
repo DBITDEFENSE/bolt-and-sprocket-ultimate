@@ -236,6 +236,7 @@ func _clumsy() -> void:
 		GLSettings.values["jet_assist_level"] = level
 		if not _alive():
 			await _board()
+		JetAssist.apply(_f, StringName(level))   # (T-363: a flight carries its own level; the setting only counts at boarding)
 		_ended.clear()
 		_drop(70.0, 10.0, 15.0, _near_start())
 		var t: float = 0.0
@@ -268,6 +269,7 @@ func _bounce() -> void:
 	GLSettings.values["jet_assist_level"] = "easy"
 	if not _alive():
 		await _board()
+	JetAssist.apply(_f, &"easy")
 	_ended.clear()
 	# 78 m/s and 9 m/s of sink: past Easy's 75 / 8
 	_drop(78.0, 11.0, 0.0, _near_start())
