@@ -67,3 +67,10 @@ land. The scripted pilot is the limit, not the demon; a per-level `speed_mult` /
 you can lead. They glow and trail light so you see them at range, a red arrow warns when one is behind you, and shooting
 one down clears the wave; a quiet 30 seconds follows. Easy sends fewer at a time (2 per wave, 3 alive) than Direct (6, 8).
 In co-op, both pilots see the same demons and either can shoot them down.
+
+## Second pass (T-368b)
+**Milestone 1: cb1946b7** (the pass loop FORM / TELL / RUN / BREAK / TAIL in `nachtmahr.gd`, its numbers in
+`jet.json demons`, the fair probe pilot, `test_u27_demons` 16 green, `test_t295_flight`, `test_u23_jet_damage`,
+`test_u23_jet_gunnery` green). Branch `u27-8b-demons`, base `u27-lead` e3bed05c. Later commits: see the log.
+
+(Work in progress: the DECISIONS paragraph, the before / after table and the tuning follow.)
