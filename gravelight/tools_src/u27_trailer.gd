@@ -381,6 +381,19 @@ func _board() -> bool:
 	return true
 
 
+## Out of the jet (if in it) and into a fresh one at the turnaround, on the assist level now set.
+func _reboard() -> void:
+	if _alive():
+		_f.bail()
+	for i: int in 600:
+		await get_tree().physics_frame
+		if _p.carry == null:
+			break
+	await _secs(1.5)
+	var ok: bool = await _board()
+	print("[trailer] re-boarded: %s (%s)" % [str(ok), str(GLSettings.values.get("jet_assist_level", ""))])
+
+
 func _ensure_boarded() -> void:
 	if not _alive():
 		await _board()
@@ -429,10 +442,7 @@ func _clear_demons() -> void:
 
 
 func _beat_takeoff() -> void:
-	if _alive():
-		_f.bail()
-		await _ticks(10)
-	await _board()
+	await _reboard()
 	_view(false)
 	var strip: Dictionary = _af.runway()
 	var head: Vector3 = JetTestPilot.flat(strip["dir"])   # (the take-off heading: west, the long way)
@@ -598,11 +608,8 @@ func _beat_bomb() -> void:
 func _beat_rocket() -> void:
 	# the cannon's lead needs the stick worked by the instructor and the lever pilot (as the rocket smoke does): the
 	# jet is re-boarded on Assisted for this beat (the Easy pointing does not hold the lead through the dive)
-	if _alive():
-		_f.bail()
-		await _ticks(10)
-	GLSettings.values["jet_assist_level"] = "assisted"
-	await _board()
+	await _ensure_boarded()
+	JetAssist.apply(_f, &"assisted")   # (what the cockpit key does mid-flight)
 	await _clear_demons()
 	var rl: RocketLaunch = _map.find_child("RocketLaunch", true, false) as RocketLaunch
 	if rl == null:
@@ -659,12 +666,13 @@ func _beat_rocket() -> void:
 		if after >= 0.0 and t > after + 2.2:
 			break
 	_mark("rocket", false)
-	GLSettings.values["jet_assist_level"] = "easy"
+	JetAssist.apply(_f, &"easy")
 	print("[trailer] rocket: intercepts %d, shot_down %s, %.1f s" % [rl.intercepts, str(rl.shot_down), t])
 
 
 func _beat_land() -> void:
 	await _ensure_boarded()
+	JetAssist.apply(_f, &"easy")
 	await _clear_demons()
 	var strip: Dictionary = _af.runway()
 	var ends: Array = JetAutoland.ends(strip)
