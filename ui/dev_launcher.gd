@@ -102,6 +102,18 @@ const U25_BUTTONS: Array = [
 	["Body shield test", "The gym at the dummy bay, a staggered dummy a step away: shove it (Alt) and grab it as a body shield. The dummies reset from the red board (hold use).", "shield"],
 	["Dive test", "The gym with a 16 m run-up to the ledge over the 7 m pit: sprint and dive (P, or sprint + hold crouch). The ramp leads back out; the red board resets the dummies.", "dive"],
 ]
+## UPDATE 27 (T-371): [label, hint, mode], each through play_u27.tscn (the takedown gym on the checker map; the others
+## on Map 0 with no zombies, the field open, the Ho 229 repaired and the player already in the air on Easy). Flight
+## school has no button: section 6 was not built (DECISIONS T-366). smoke_launcher checks the scene and the modes.
+const U27_PLAY_SCENE: String = "res://gravelight/tools_src/play_u27.tscn"
+const U27_MODES: Array = ["takedown_gym", "jet_easy", "autoland", "v2", "airship"]
+const U27_BUTTONS: Array = [
+	["Takedown gym", "The checker map at the takedown dummies: an open (staggered) one, a crippled one, one with its back turned, one each by a wall, a ledge, a table, a brazier and a window, and a row of five to chain. Press the takedown key (4) on an open one, then again in the window. The red board resets them.", "takedown_gym"],
+	["Jet — Easy mode, airborne", "Map 0 with no zombies: you are in the Ho 229 at 150 m over the airfield on Easy. Point with the mouse and the jet flies there; K cycles Easy / Assisted / Direct. Demons come: cannon on the lead marker, R fires a missile on a lock, M is the bomb view.", "jet_easy"],
+	["Auto-land test", "Map 0 with no zombies or demons: the jet is on a long final to the strip from the village side. Press L and let go: it flies the approach, flares, lands and brakes. The stick or L again takes over.", "autoland"],
+	["V2 launch (intercept it)", "Map 0 with no zombies: you are in the air heading for the rocket site and the launch sequence has begun (about 35 s). Shoot the rocket down in its slow climb for a free tonic; miss and a dust cloud covers one zone next round.", "v2"],
+	["Airship boss", "Map 0 with no zombies: you are in the air on Easy and the airship Totenvogel is called. Engines first, then the gondola; bombs on the spine.", "airship"],
+]
 ## the user args of the two windows of "Host a test lobby (local)": [host, guest]
 const HOST_ARGS: Array = ["--mock-online-serve=28500", "--open=online", "--auto-host"]
 const GUEST_ARGS: Array = ["--mock-online=28500", "--open=online", "--auto-join"]
@@ -242,6 +254,8 @@ func _ready() -> void:
 	_add_u12_buttons(col)
 	col.add_child(_header("Update 25 — HEAVY HANDS (the gun feel gym, the live tuning panel, shove, body shield, dive)"))
 	_add_u25_buttons(col)
+	col.add_child(_header("Update 27 — FINISH HIM, THEN FLY (takedowns, the easier jet, missiles, rocket intercepts, the airship)"))
+	_add_u27_buttons(col)
 	col.add_child(_header("Muster (your sidearm and Field Habits; saved per survivor, used by every match)"))
 	col.add_child(MenuKit.button("Muster — pick the sidearm and Field Habits for the survivor above", func() -> void: add_child(MenuMuster.new(CHARACTERS[_char.selected])), 22, "ui_confirm"))
 	col.add_child(_header("Bot mode (an AI plays your survivor; F6 or any input takes over)"))
@@ -334,6 +348,19 @@ func _press_u25(mode: String) -> void:
 	Engine.set_meta(&"u25_play", mode)
 	used = true
 	_start_tool_scene(U25_PLAY_SCENE)
+
+
+## UPDATE 27 (T-371): the buttons from U27_BUTTONS (in this process, through play_u27.tscn).
+func _add_u27_buttons(col: Control) -> void:
+	for b: Array in U27_BUTTONS:
+		var btn: Button = _hinted(col, str(b[0]), str(b[1]), func() -> void: _press_u27(str(b[2])))
+		btn.disabled = not ResourceLoader.exists(U27_PLAY_SCENE) or not ResourceLoader.exists(GYM_SCENE if str(b[2]) == "takedown_gym" else U11_MAP0)
+
+
+func _press_u27(mode: String) -> void:
+	Engine.set_meta(&"u27_play", mode)
+	used = true
+	_start_tool_scene(U27_PLAY_SCENE)
 
 
 ## UPDATE 12 FINISH: the buttons from U12_BUTTONS ("cut" plays on the theatre like the U11 ones).
