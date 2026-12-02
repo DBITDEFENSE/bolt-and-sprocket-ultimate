@@ -23,11 +23,13 @@ const TP_LAYER: int = 1 << 18
 const GUNS: Dictionary = {"gun_pistol": &"m1911", "gun_smg": &"mp40", "gun_rifle": &"kar98k", "gun_shotgun": &"trench_gun",
 	"gun_butt": &"kar98k", "gun_bayonet": &"kar98k", "flavour_wonder": &"totenglocke"}
 ## World moves at the gym's own wall, ledge and table (test_gym.json takedown_dummies / takedown_spots): [the body, a
-## point on the world's side of it]. The player stands opposite, facing the body. (Hazard and window: no gym spot; the
-## open room.)
+## point on the world's side of it]. The player stands opposite, facing the body. Hazard: the brazier, window: the
+## window frame (both by the open room's east side).
 const WORLD_AT: Dictionary = {"world_wall": [Vector3(3.75, 0.0, 14.0), Vector3(2.75, 0.0, 14.0)],
 	"world_ledge": [Vector3(45.0, 0.0, 4.4), Vector3(45.0, 0.0, 5.0)],
-	"world_table": [Vector3(24.8, 0.0, 14.6), Vector3(24.8, 0.0, 13.5)]}
+	"world_table": [Vector3(24.8, 0.0, 14.6), Vector3(24.8, 0.0, 13.5)],
+	"world_hazard": [Vector3(29.0, 0.0, 18.9), Vector3(29.0, 0.0, 17.9)],
+	"world_window": [Vector3(32.0, 0.0, 18.6), Vector3(32.0, 0.0, 17.9)]}
 const CHAIN_LINE: Array = [[21.0, 0.0, 30.0], [21.8, 0.0, 29.3], [20.3, 0.0, 28.7], [21.4, 0.0, 27.9], [20.6, 0.0, 27.1], [21.5, 0.0, 26.3]]
 
 var _map: Node3D

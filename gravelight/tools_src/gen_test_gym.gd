@@ -541,7 +541,38 @@ func _takedown_dummies() -> void:
 		var row: Dictionary = pr
 		var a: Array = row["a"]
 		var b: Array = row["b"]
-		_box("Takedown" + str(row["id"]), Vector3(float(a[0]), float(a[1]), float(a[2])), Vector3(float(b[0]), float(b[1]), float(b[2])), str(row.get("kind", "obstacle")))
+		var box: StaticBody3D = _box("Takedown" + str(row["id"]), Vector3(float(a[0]), float(a[1]), float(a[2])), Vector3(float(b[0]), float(b[1]), float(b[2])), str(row.get("kind", "obstacle")))
+		if row.has("fire"):
+			_fire(box, row["fire"] as Dictionary, Vector3(float(b[0]) - float(a[0]), float(b[1]) - float(a[1]), float(b[2]) - float(a[2])).abs())
+
+
+## A prop's glowing coals (the brazier): an emissive slab on top and a shadowless light (row "fire": color, energy,
+## range_m, slab_m).
+func _fire(box: StaticBody3D, f: Dictionary, size: Vector3) -> void:
+	var c: Array = f.get("color", [1.0, 0.45, 0.12]) as Array
+	var col: Color = Color(float(c[0]), float(c[1]), float(c[2]))
+	var slab: float = float(f.get("slab_m", 0.08))
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = "Coals"
+	var bm: BoxMesh = BoxMesh.new()
+	bm.size = Vector3(size.x * 0.85, slab, size.z * 0.85)
+	mi.mesh = bm
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.albedo_color = col
+	m.emission_enabled = true
+	m.emission = col
+	m.emission_energy_multiplier = float(f.get("emission", 3.0))
+	mi.material_override = m
+	mi.position = Vector3(0, size.y * 0.5 + slab * 0.5, 0)
+	box.add_child(mi)
+	var l: OmniLight3D = OmniLight3D.new()
+	l.name = "Glow"
+	l.light_color = col
+	l.light_energy = float(f.get("energy", 1.5))
+	l.omni_range = float(f.get("range_m", 3.0))
+	l.shadow_enabled = false
+	l.position = Vector3(0, size.y * 0.5 + float(f.get("light_up_m", 0.3)), 0)
+	box.add_child(l)
 
 
 func _signs() -> void:
