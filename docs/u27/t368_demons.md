@@ -1,4 +1,5 @@
 # T-368: demons you can actually hit (UPDATE 27 section 8)
+**Milestone 1: 642177fa** (hit volume 4.5 m, the straight attack run with its tell, the per-level alive cap and wave size, the 30 s breather, glow and trail, BEHIND YOU, the co-op mirror, 11 unit tests green).  Later commits: see the log.
 
 Branch `u27-8-demons`, base `u27-5-missiles` 295c0c3d (T-365 finished).
 
