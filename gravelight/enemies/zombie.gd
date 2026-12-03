@@ -205,6 +205,14 @@ var _fall_launch: Vector3 = Vector3.ZERO
 ## T-355: stands where it is (the gym's idle dummy, tools): no chase, no attack, but every outside force still acts
 ## on it: a shove, a stagger, a grab, a knockdown, a push. Cleared on pool reuse.
 var hold_still: bool = false
+## UPDATE 28 (T-384): a zombie sent for one companion's moment (Jakub's breakout: the one through the coal window that
+## comes for his cage) is that companion's: `reserved_for` is his body. While it is, hits from friends (squad bots,
+## companions, relief patrols, the tank, traps and fire nobody human set) pass through it (`held_hits` counts them);
+## the companion's own hits and a human player's count (reserved_hit_counts). The relief patrols leave it out of their
+## sight (ReliefSquad's cache); a human who kills it anyway gets the next one through the window (JakubCompanion).
+## Cleared on pool reuse and when his moment ends.
+var reserved_for: Player = null
+var held_hits: int = 0
 ## UPDATE 27 (T-361): a takedown (State.TAKEDOWN): the player who has the body (the claim: a second mover is refused),
 ## the move, the look's clock of another player's move on a puppet, and a boss's last boss takedown (wall clock).
 var taken_by: Player = null
@@ -2614,6 +2622,8 @@ func _cq_reset() -> void:
 	_fall_ragdoll = false
 	_fall_launch = Vector3.ZERO
 	hold_still = false
+	reserved_for = null   # T-384
+	held_hits = 0
 	_takedown_clear()   # T-361
 	_td_reset()   # T-362 (the Pivot itself is reset by activate / make_puppet)
 	takedown_boss_at = -1000.0
@@ -3011,6 +3021,20 @@ func is_lit() -> bool:
 	return has_meta(&"lit_until") and int(get_meta(&"lit_until")) > Time.get_ticks_msec()
 
 
+## T-384: is this zombie a companion's own (Jakub's breakout zombie)? The squad bots' target rule may read it.
+func is_reserved() -> bool:
+	return reserved_for != null and is_instance_valid(reserved_for)
+
+
+## T-384 (pure): does a hit by `by_player` count on a zombie reserved for `owner_pid`? His own does; a human player's
+## does (the clean rule: a human may kill it, and another comes for him); nobody else's (bots, companions, the relief
+## patrols and the world, by 0) does.
+static func reserved_hit_counts(owner_pid: int, by_player: int, player_ids: Array, bot_ids: Array) -> bool:
+	if by_player == owner_pid:
+		return true
+	return by_player > 0 and player_ids.has(by_player) and not bot_ids.has(by_player)
+
+
 func vulnerability() -> float:
 	return _vuln_mult if _vuln_until_ms > Time.get_ticks_msec() else 1.0
 
@@ -3092,6 +3116,11 @@ func take_damage(amount: float, limb: StringName, weapon_id: StringName, by_play
 	if _dormant:
 		last_hit_bone = ""
 		return false   # T-192: a bled-out teammate's body that has not got up yet takes nothing
+	if reserved_for != null and is_instance_valid(reserved_for) \
+			and not reserved_hit_counts(reserved_for.player_id, by_player, GameState.player_ids, GameState.bot_ids):
+		last_hit_bone = ""
+		held_hits += 1
+		return false   # T-384: a friend's hit on a companion's own zombie passes
 	# the Marke (T-137): damage_mult x, then the hit goes on as one on the host limb (armour, wounds, the death
 	# clips, the headshot path); _marke_hit is read by _die for the bonus and cleared by any other hit. T-192: a Soviet
 	# risen's wound is the same box with the same numbers in another place, without the Marke's signal.

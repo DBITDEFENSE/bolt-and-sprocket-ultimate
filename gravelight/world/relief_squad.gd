@@ -394,7 +394,7 @@ func _physics_process(delta: float) -> void:
 	if GameState.in_event():
 		despawn_all("event")
 		return
-	zombie_cache = map.director.active_zombies() if map.director != null else ([] as Array[Zombie])
+	zombie_cache = without_reserved(map.director.active_zombies()) if map.director != null else ([] as Array[Zombie])
 	var us: int = 0
 	for s: Soldier in soldiers:
 		if is_instance_valid(s) and s.brain != null and s.state == Soldier.State.ACTIVE:
@@ -711,6 +711,20 @@ func downed_mate_near(s: Soldier) -> Soldier:
 			bd = d
 			best = o
 	return best
+
+
+## T-384: the patrols' view of the dead leaves out a zombie reserved for a companion's moment (Jakub's breakout
+## zombie, Zombie.reserved_for): they neither aim at it nor hand it a soldier as prey. `all` itself (the director's
+## list) is never changed; a new array only when one is reserved.
+static func without_reserved(all: Array[Zombie]) -> Array[Zombie]:
+	for z: Zombie in all:
+		if z.reserved_for != null:
+			var out: Array[Zombie] = []
+			for z2: Zombie in all:
+				if not z2.is_reserved():
+					out.append(z2)
+			return out
+	return all
 
 
 func zombies_near(p: Vector3, r: float) -> int:
