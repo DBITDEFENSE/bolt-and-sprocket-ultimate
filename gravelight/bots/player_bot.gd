@@ -66,6 +66,7 @@ var _wheel: bool = false                # a mouse-wheel notch this frame (the je
 var _board: ShermanTank = null          # walking to the hull to climb in (board_tank)
 var _board_t: float = 0.0
 var _board_retry: float = 0.0
+var _acts: Dictionary = {}              # the takeover lists (on foot, in the jet, in the tank, every one), built once
 
 
 ## The match's bot mode node (made once per map).
@@ -309,14 +310,25 @@ func _unhandled_input(event: InputEvent) -> void:
 ## The actions that hand control back now: the on-foot list, plus the vehicle's own keys while the player sits in it
 ## (`all`: every list, for what is held at the switch-on).
 func takeover_actions(all: bool) -> Array:
-	var out: Array = (_tcfg.get("actions", []) as Array).duplicate()
-	var tc: Dictionary = _vcfg.get("takeover", {}) as Dictionary
+	if _acts.is_empty():
+		# (built once: the poll runs every physics frame and must not allocate)
+		var tc: Dictionary = _vcfg.get("takeover", {}) as Dictionary
+		var foot: Array = (_tcfg.get("actions", []) as Array).duplicate()
+		var jet: Array = foot.duplicate()
+		jet.append_array(tc.get("jet_actions", []))
+		var tank: Array = foot.duplicate()
+		tank.append_array(tc.get("tank_actions", []))
+		var every: Array = jet.duplicate()
+		every.append_array(tc.get("tank_actions", []))
+		_acts = {"foot": foot, "jet": jet, "tank": tank, "all": every}
+	if all:
+		return _acts["all"]
 	var c: Node = map.player.carry if map != null and map.player != null and is_instance_valid(map.player) else null
-	if all or c is JetFlight:
-		out.append_array(tc.get("jet_actions", []))
-	if all or c is ShermanTank:
-		out.append_array(tc.get("tank_actions", []))
-	return out
+	if c is JetFlight:
+		return _acts["jet"]
+	if c is ShermanTank:
+		return _acts["tank"]
+	return _acts["foot"]
 
 
 ## What the player's body is in now that the agent can work: the flight, the tank (seated or climbing in), the
@@ -345,8 +357,8 @@ func _vehicle_tick(p: Player, delta: float) -> void:
 		if v != null:
 			_board = null
 	if v == null:
-		_pause_brain(false)
 		_board_tick(p, delta)
+		_pause_brain(_board != null)   # (asleep only while it walks to the hull: its locomotion is driven from here)
 		return
 	_pause_brain(true)
 	var t0: int = Time.get_ticks_usec()
@@ -416,7 +428,8 @@ func _board_tick(p: Player, delta: float) -> void:
 		_board = null
 		_board_retry = float(tc.get("board_retry_s", 30.0))
 		return
-	_pause_brain(true)
+	if not _brain_paused:
+		_pause_brain(true)
 	var side: Vector3 = _board.global_transform * Vector3(2.2, 0.0, 0.3)
 	if p.global_position.distance_to(side) <= float(tc.get("board_reach_m", 2.6)) or p.global_position.distance_to(_board.global_position) <= 3.4:
 		brain.loco.stop()
