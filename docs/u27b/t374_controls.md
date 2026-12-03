@@ -30,7 +30,7 @@ Outside the contract: settings.gd (three settings declared, or they are not save
 | Ramps | instant | exact at 30 / 60 / 144 Hz (0.25 s in, 0.15 s out on Easy) |
 | Q/E slip | Assisted: 20 deg bank, nose -0.6 deg | Assisted: nose -8.4 deg, bank 1.6 deg; Direct: nose -8.3 deg, bank 0.2 deg |
 | Keys-only Easy circuit with the auto-land | did not land (L toggled off, then "YOUR JET") | 5 of 5 seeds land; ground avoidance acts 0 times |
-| Ground avoidance, auto, 27 dives (3 levels x 20/45/70 deg x 400/600/850 km/h, 150-380 m) | (none) | no crash; lowest clearance 14.1 m (target > 5) |
+| Ground avoidance, auto, 27 dives (3 levels x 20/45/70 deg x 400/600/850 km/h, 150-500 m) | (none) | no crash; lowest clearance 14.1 m (target > 5); from 500 m lowest 21.6 m |
 | Warn lead over the last possible pull | (UPDATE 23's look-ahead) | 1.47 / 1.54 / 1.42 s (target >= 1 s) |
 | 28 deg hillside in level flight | | cleared on every level |
 | Inverted / knife-edge entries | | recover, lowest 29-81 m |
@@ -76,10 +76,28 @@ Outside the contract: settings.gd (three settings declared, or they are not save
   - smoke_autoland (127 s)
   - smoke_jet_weapons (60 s), and smoke_jet_weapons_online (68 s, matched by the filter)
 
+## Second round (after the merge into u27b-lead)
+- **test_t295 demon test (the cause).** `test_t295_flight.test_a_demon_gets_on_the_tail_and_hits` failed on the combined branch. T-376 made the Nachtmahr's screech a real sound (it was the silent event name "screamer"). `AudioDirector` drew its variant pick, volume jitter and pitch jitter from the global RNG, so each screech shifted the seeded dogfight's random numbers. With that order the demon didn't hit in 25 s.
+  - Fixed in `gravelight/autoload/audio_director.gd` (5 lines): the director now has its own `RandomNumberGenerator`, so a sound played, or not played, no longer moves the game's seeded randomness.
+  - That exposed a test bug in `test_u27_demons._slot_of` (T-368b's test). It measured the full slot, while the demon flies its slot shrunk toward the nose line (`form_center_keep`). So a demon sitting in its slot read 0.75 x its random offset away, and the test passed or failed on the draw: 41.7 m against 40.
+  - The helper now applies the same shrink (5 lines). The demon is 0.6-1.5 m off its slot.
+- **Strip rows.** `test_u27b_key_hints` pins T-374's own rows and their order. Rows other sections add (the fall's `eject_now`) may stand among them.
+- **Strip type.** It is 21 px on the 1920x1080 canvas, which is 14 px at 1280x720 and 42 px at 4K. It still clears the weapons panel with 15 rows.
+- **Target rows.** Two new rows: next target (`jet_target_next`) and target nearest the reticle (`jet_target_nearest`). Both dim when no hostile target is known.
+- **T-365's keys line.** The line over the weapons panel (`JetTargetHud._panel`) stands down while the strip shows (`JetKeyHints.showing`) and comes back when the strip is off.
+- **`fall_cues` setting.** It is declared in settings.gd as `"level"` (not a bool, so `FallDemons.cues_on` takes `jet_bailout.json` `cues.default` for the level). A switch row on the Controls page shows the level's default until the player chooses.
+- **Dives from 500 m.** The flight's `_ground_y` already takes the larger of the ray and `JetHub.terrain_height`, so on a map with open country the profile sees the ground at any height. The 400 m limit was only the test world's: the dive matrix now gives it a terrain table (a JetHub with terrain on, a flat `height_fn`) and starts dives at 150 / 325 / 500 m. `JetPerf.terrain_cap` was not needed; it could later skip probes high over the cap.
+- **Tests after the merge** (one file at a time):
+  - test_u27b_key_hints 9, test_u27b_gcas 13, test_u27b_controls 8
+  - test_t295_flight 20, test_u27_assist 26, test_u27_landing 19
+  - test_u27b_fall 20, test_u27b_vehicle_bots 14, test_u27_demons 16, test_menu_rework 26
+  - smoke_jet_flight PASS (360 s), smoke_autoland PASS (126 s)
+  - check_scripts: 1298 scripts, 0 failed
+- **For the bot pilot.** `JetGcas.active` is a read-only property, true while it pulls up (the same as `acting`). This is what `JetBotPilot._safety` reads.
+
 ## Not done
-- **Dives from 400-500 m are not tested.** The tests start dives at 150-380 m, because the flight's ground ray reaches 400 m: above that, the test world (no terrain) reads 2000 m AGL. On the real maps the ray works the same way, so a dive from 500 m is first seen at 400 m. That is still well over the 14 m worst case of the matrix.
 - **No `acts == 0` check in smoke_autoland.** The keys-only circuit test (5 seeds, auto-land) and the pointed-landing test cover it instead.
-- **The weapons keys line is still there.** JetTargetHud's line over the weapons panel stays. The strip and that line now say some of the same things; the lead decides whether to drop it (T-365 owns it).
+- **The strip at its full height reaches into the squad feed's column.** That is the 13 own rows at 14 px. It clears a feed of three rows, but a full feed (five rows, for 6 s after a squad event) overlaps the strip's top rows.
 - **The look of the strip on a real map.** It has only been seen in the two WSL frames, not in play. The frames are in the main checkout's `morning/screenshots/u27b/after/controls/`, made with `strip_ground.png` / `strip_air.png` from `gravelight/tools_src/key_strip_capture.tscn`, at 1280x720 in a flat test world. On the ground the strip shows the dim rows (bomb, bomb sight, missile, weapon mode, auto-land) and "Space climb out". In the air every row is lit, with the counts and the "VIEW: COCKPIT" toast. It sits clear of the weapons panel, the airframe readout and the reticle. At 720p the type is 12 px; it is readable but small.
 
 ## Only the owner can do

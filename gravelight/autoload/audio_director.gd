@@ -28,6 +28,9 @@ var _sounds: Dictionary = {}       # key -> entry Dictionary
 var _defaults: Dictionary = {}
 var _cache: Dictionary = {}        # key -> Array of AudioStream
 var _last_pick: Dictionary = {}    # key -> index of the previous pick
+## T-374 (UPDATE 27b): the variant picks and the volume / pitch jitter draw from this, never the global RNG: a sound
+## played (or not) must not shift the game's seeded randomness (a Nachtmahr's screech changed a seeded dogfight test).
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _pool3d: Array[AudioStreamPlayer3D] = []
 var _pool2d: Array[AudioStreamPlayer] = []
 var _next3d: int = 0
@@ -183,22 +186,22 @@ func _pick(sound_name: String) -> AudioStream:
 	var list: Array = _streams(sound_name)
 	if list.is_empty():
 		return null
-	var i: int = randi() % list.size()
+	var i: int = _rng.randi() % list.size()
 	if list.size() > 1 and i == int(_last_pick.get(sound_name, -1)):
-		i = (i + 1 + randi() % (list.size() - 1)) % list.size()
+		i = (i + 1 + _rng.randi() % (list.size() - 1)) % list.size()
 	_last_pick[sound_name] = i
 	return list[i]
 
 
 func _volume(e: Dictionary, caller_db: float) -> float:
 	var jit: float = float(_opt(e, "vol_jitter_db", 0.0))
-	return caller_db + float(_opt(e, "volume_db", 0.0)) + randf_range(-jit, jit)
+	return caller_db + float(_opt(e, "volume_db", 0.0)) + _rng.randf_range(-jit, jit)
 
 
 func _pitch(e: Dictionary, caller_jitter: float) -> float:
 	var rng: Array = _opt(e, "pitch", [1.0, 1.0])
-	var base: float = randf_range(float(rng[0]), float(rng[1])) if rng.size() >= 2 else 1.0
-	return maxf(0.05, base * (1.0 + randf_range(-caller_jitter, caller_jitter)))
+	var base: float = _rng.randf_range(float(rng[0]), float(rng[1])) if rng.size() >= 2 else 1.0
+	return maxf(0.05, base * (1.0 + _rng.randf_range(-caller_jitter, caller_jitter)))
 
 
 func _bus(e: Dictionary) -> StringName:

@@ -44,11 +44,17 @@ func _ready() -> void:
 
 ## The strip of `flight` (null when it has none: no HUD, or T-374's mod is not in).
 static func of(flight: Node) -> JetKeyHints:
-	var m: Object = JetMods.find(flight, &"JetControlsMod")
+	var m: JetControlsMod = JetControlsMod.of(flight)
 	if m == null:
 		return null
-	var h: Variant = m.get(&"hints")
-	return h as JetKeyHints if h is JetKeyHints and is_instance_valid(h) else null
+	return m.hints if m.hints != null and is_instance_valid(m.hints) else null
+
+
+## Is the strip on the screen for `flight` now (the setting lets it show)? JetTargetHud asks every frame: its own keys
+## line over the weapons panel stands down while the strip shows the same keys.
+static func showing(flight: Node) -> bool:
+	var h: JetKeyHints = of(flight)
+	return h != null and h.shown and h.visible
 
 
 ## The contract's door for other sections: a row `[key of action] label`, bright while `when` says so.

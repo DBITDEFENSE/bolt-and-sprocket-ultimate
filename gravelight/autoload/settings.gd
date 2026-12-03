@@ -120,6 +120,7 @@ var values: Dictionary = {
 	"jet_key_hints": "always",     # the key strip on the jet's HUD: always / first (the first flights) / off; JetKeyHints
 	"jet_ground_avoid": "level",   # ground avoidance: level (auto on Easy and Assisted, warn on Direct) / auto / warn / off; JetGcas
 	"jet_keys_w_climbs": false,    # the jet's keys: false = S climbs (the stick pulled back), true = W climbs
+	"fall_cues": "level",          # T-376: the fall's edge cue: true / false, or "level" (not a bool: jet_bailout.json cues.default by level; FallDemons.cues_on)
 	"screen_shake": 1.0,       # 0..1.5: camera shake + recoil FOV punch (weapons, explosions)
 	"reduce_motion": false,    # T-267 (Accessibility): menus fade instead of sliding, no staggered lists, no zoom, the 3D previews stand still (MenuMotion)
 	"camera_sway": "full",     # T-220 Camera Sway / Turbulence: full / reduced / off: the flight's camera motion (der Kranich's

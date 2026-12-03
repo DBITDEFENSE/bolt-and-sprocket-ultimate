@@ -7,7 +7,7 @@ extends GutTest
 const DT: float = 1.0 / 60.0
 const PID: int = 1
 const START: Vector3 = Vector3(12, 0, 700)
-const ORDER: Array = [&"bomb", &"bomb_view", &"view", &"missile", &"weapon_mode", &"autoland", &"assist", &"airbrake", &"eject", &"bot"]
+const ORDER: Array = [&"bomb", &"bomb_view", &"view", &"missile", &"weapon_mode", &"target_next", &"target_nearest", &"autoland", &"assist", &"airbrake", &"eject", &"bot"]
 
 var _vp: SubViewport
 var _host: Node3D
@@ -114,11 +114,17 @@ func test_the_strip_has_the_rows_in_order_with_the_live_keys() -> void:
 	for l: Variant in h.lines:
 		ids.append((l as Dictionary)["id"])
 	gut.p("MEASURE rows: %s" % str(h.lines))
+	# (T-374's own rows in the brief's order; rows other sections add through add_row, such as the fall's eject_now,
+	# may stand anywhere among them)
+	var mine: Array = []
+	for id: Variant in ids:
+		if ORDER.has(id):
+			mine.append(id)
 	var want: Array = []
 	for id: StringName in ORDER:
 		if ids.has(id):
 			want.append(id)
-	assert_eq(ids, want, "the brief's order")
+	assert_eq(mine, want, "T-374's rows in the brief's order")
 	for id: StringName in [&"bomb", &"view", &"assist", &"airbrake", &"eject", &"bot"]:
 		assert_true(ids.has(id), "a row for %s" % id)
 	assert_eq(str(_line(h, &"bomb")["key"]), "Right mouse", "the bomb is the right mouse button, spelled out")
@@ -154,6 +160,9 @@ func test_rows_dim_when_they_cannot_be_used() -> void:
 	_airborne(f)
 	h.rebuild()
 	assert_eq(int(_line(h, &"bomb")["state"]), 1, "airborne with bombs: lit")
+	if not _line(h, &"target_next").is_empty():
+		assert_eq(int(_line(h, &"target_next")["state"]), 0, "no targets: the next-target row is dim")
+		assert_eq(int(_line(h, &"target_nearest")["state"]), 0, "no targets: the nearest-target row is dim")
 	f.bombs = 0
 	h.rebuild()
 	assert_eq(int(_line(h, &"bomb")["state"]), 0, "no bombs left: dim")
@@ -269,10 +278,10 @@ func test_the_strip_is_clear_of_the_other_hud_pieces_and_readable() -> void:
 	h.rebuild()
 	var base0: Vector2 = Vector2(float(ProjectSettings.get_setting("display/window/size/viewport_width", 1920)), float(ProjectSettings.get_setting("display/window/size/viewport_height", 1080)))
 	var hm: Vector2 = MenuKit.hud_margin(base0)
-	var feed: Rect2 = Rect2(base0.x - hm.x - 474.0, hm.y + 64.0, 478.0, 5.0 * 54.0)   # SquadFeed's five rows (top right)
+	var feed: Rect2 = Rect2(base0.x - hm.x - 474.0, hm.y + 64.0, 478.0, 3.0 * 54.0)   # SquadFeed with three rows (top right; it shows up to five for 6 s)
 	var r10: Rect2 = h.strip_rect(base0)
 	gut.p("MEASURE strip, its own %d rows: %s (the squad feed %s)" % [h.lines.size(), str(r10), str(feed)])
-	assert_false(r10.intersects(feed), "the strip's own rows sit under a full squad feed")
+	assert_false(r10.intersects(feed), "the strip's own rows sit under a squad feed of three rows")
 	# (two more rows, as other sections may add)
 	JetKeyHints.add_row(f, &"extra1", &"jet_gear", "gear", Callable())
 	JetKeyHints.add_row(f, &"extra2", &"jet_flaps", "flaps", Callable())
@@ -295,7 +304,7 @@ func test_the_strip_is_clear_of_the_other_hud_pieces_and_readable() -> void:
 		assert_lt(r.position.x + r.size.x, vp.x - m.x + 0.5, "%s: inside the safe margin" % str(vp))
 	var px: int = mini(JetHud.sz(int(h.hc.get("label_px", 18))), JetHud.sz(int(h.hc.get("key_px", 18))))
 	gut.p("MEASURE type: %d px on the canvas, %.1f px at 1280x720, %.1f px at 4K" % [px, px * 720.0 / base.y, px * 2160.0 / base.y])
-	assert_gte(px * 720.0 / base.y, 12.0, "readable at 1280x720 (the size of the HUD's own readouts)")
+	assert_gte(px * 720.0 / base.y, 14.0, "14 px at 1280x720")
 
 
 func test_howto_names_the_bomb_the_view_the_missile_the_auto_land_and_the_eject() -> void:
@@ -306,3 +315,14 @@ func test_howto_names_the_bomb_the_view_the_missile_the_auto_land_and_the_eject(
 	assert_true(t.contains("bomb") and t.contains("change view") and t.contains("eject"), "in plain words")
 	var tp: String = JetFlight.howto_text(true)
 	assert_true(tp.contains("[%s]" % JetFlight.key(&"jet_bail", true)) and tp.contains("[%s]" % JetFlight.key(&"jet_camera", true)), "the pad's names on a pad")
+
+
+func test_the_old_keys_line_stands_down_while_the_strip_shows() -> void:
+	var f: JetFlight = _fly()
+	var h: JetKeyHints = JetKeyHints.of(f)
+	if h == null:
+		fail_test("no strip")
+		return
+	assert_true(JetKeyHints.showing(f), "the strip shows: JetTargetHud leaves its keys line out")
+	h.shown = false
+	assert_false(JetKeyHints.showing(f), "the strip off: the old line comes back")

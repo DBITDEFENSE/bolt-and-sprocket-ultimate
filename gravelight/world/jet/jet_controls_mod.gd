@@ -171,6 +171,9 @@ func _plain_rows(f: JetFlight) -> void:
 		hints.set_row(&"missile", &"jet_missile", "fire missile", func() -> bool: return f.phase == JetFlight.Phase.AIR and _shots(w) > 0,
 			func() -> String: return ("fire Hagel salvo (%d)" if int(w.get(&"mode")) == JetWeapons.Mode.ROCKET else "fire Irrlicht (%d)") % _shots(w))
 		hints.set_row(&"weapon_mode", &"jet_weapon_mode", "missile / rockets", air)
+		var foes: Callable = func() -> bool: return f.phase == JetFlight.Phase.AIR and _hostiles(w)
+		hints.set_row(&"target_next", &"jet_target_next", "next target", foes)
+		hints.set_row(&"target_nearest", &"jet_target_nearest", "target nearest the reticle", foes)
 	var lm: Object = JetMods.find(f, &"JetLandingMod")
 	if lm != null:
 		hints.set_row(&"autoland", &"jet_autoland", "auto-land", func() -> bool:
@@ -182,6 +185,14 @@ func _plain_rows(f: JetFlight) -> void:
 		return f.phase == JetFlight.Phase.AIR or (f.phase == JetFlight.Phase.ROLL and f.s.speed < 3.0),
 		func() -> String: return "hold: eject" if f.phase == JetFlight.Phase.AIR else "climb out")
 	hints.set_row(&"bot", &"bot_mode", "bot mode", Callable())
+
+
+## Any hostile among the weapons module's targets (the target rows dim without one; asked at the strip's refresh_s).
+static func _hostiles(w: Object) -> bool:
+	for n: Variant in (w.call(&"targets") as Array):
+		if is_instance_valid(n) and bool(JetTargets.info(n).get("hostile", false)):
+			return true
+	return false
 
 
 static func _shots(w: Object) -> int:
