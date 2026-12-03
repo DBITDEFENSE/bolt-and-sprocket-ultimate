@@ -39,6 +39,16 @@ added. The fire has three stages:
   shut. (Found after the merge: `smoke_v2_intercept` lost the rocket because its setup leg, 1100 m beyond the site,
   is no longer turned home at 900 m once the turn moves out to `hard_m`. The fire itself was not the cause.)
   The shells' own random source also means a burst never moves the global one.
+- **A jet coming in is left alone** (`jet_flak.json inbound`):
+  - No fire opens on a jet whose ground track is within 60 degrees of the line home and whose distance to the centre
+    is closing faster than 5 m/s.
+  - Nothing fires on a jet in the strip's approach corridor: before either landable end's threshold
+    (`JetAutoland.ends`) out to 1500 m (the auto-land's `range_m`; the bot pilot sets up at `entry_back_m` 450), within
+    150 m of the extended centre line, and no higher than the glide path there plus 150 m. Below that ceiling it is a
+    landing lane, not a way out at altitude.
+  - Nothing fires on a jet the auto-land flies.
+  - Fire that has already opened on a jet that then turns home still relents by `relent_s`. Shells in the air at a jet
+    that enters the corridor or engages the auto-land go off harmless.
 
 How the levels differ:
 - **Easy** keeps today's turn home at `turn_m` (900 m) and only ever draws ranging fire, which is the reason given for
@@ -274,11 +284,54 @@ The two frames, both looked at, are in the main checkout's git-ignored
 The first three passes were what showed that the flak was not visible; Decisions above has the causes and the
 fixes. All six frames of each pass are kept, git-ignored, in this worktree under `.smoke_logs/flak/shots*/`.
 
+## Round 3: the landing approach and the salvo's scatter
+
+- **The landing approach.** The long approach in `smoke_jet_weapons` starts 832 m out. It drew two ranging bursts;
+  it now draws none (the rules above). The smoke gained a check: "no flak on the approach (0 bursts; from 832 m out,
+  the warn ring at 800 m)". `test_inbound_jets_are_left_alone` pins the rules:
+  - the pure rules (coming in, a crossing track, one 67 degrees off, the corridor's length, width and ceiling);
+  - flown: a long final from 830 m out draws 0 bursts;
+  - flying out along the lane, low, past warn_m: 0 bursts, quiet "corridor";
+  - the same leg beside the lane opens fire, and the turn home relents it.
+
+  flak_measure's straight-out runs fly at 280 m, above the corridor's ceiling (about 210 to 260 m out there), so the
+  numbers table stands.
+- **The salvo's scatter** (with the lead's leave, in T-365's files):
+  - `JetWeapons.rng` is the Hagel's and the cannon's scatter source (`JetGunnery` reads it), instead of the global
+    `randf()`.
+  - It is seeded at the flight's start from `JetWeapons.seed_next` when a smoke or test sets it. Otherwise it is
+    seeded by one draw from the global source, which is random in the game and still repeatable for a harness that
+    seeded the global source before the flight.
+  - `smoke_jet_weapons` sets it from `--seed=N` (default 370, its `SEED`), and `smoke_v2_intercept` from its own
+    `--seed`.
+  - With the seed set, the salvo is the same every run: on 370 the bursts land at the same six points and 4 of 6
+    hit, so the check passes on its merits with its threshold untouched.
+  - The cannon kick (`jet_flight.gd` `kick_q`, a nose nudge per round) still uses the global source. That is
+    jet_flight's, not scatter, and is left alone.
+- Runs, round 3 (merged branch, flak on):
+  - `smoke_jet_weapons`: **10 of 10 PASS**. Every run has the same salvo (4 of 6 hit) and "no flak on the approach
+    (0 bursts; from 832 m out)".
+  - `smoke_autoland` PASS, `smoke_botmode_jet` PASS (18), `smoke_jet_flak` PASS.
+  - `smoke_v2_intercept` on seeds 370, 1, 2, 3: 32 rounds and 1 kill on every seed. Seed 3 failed once on "and no
+    Scrip for the kill": +12 Scrip was credited at Jakub's breakout, before take-off and before any round was fired.
+    The same check failed once in round 2 with the old scatter (+25 at the same moment). A rerun of seed 3 passed.
+    This is a ground event during boarding, not the cannon.
+  - `test_u27b_flak` 14 of 14 (426 asserts).
+  - The tests that use the cannon or the Hagel: `test_u23_jet_gunnery` 7/7, `test_u27_weapons` 22/22,
+    `test_u27_weapons_targets` 8/8, `test_u27_assist` 26/26, `test_u27b_vehicle_bots` 14/14, `test_t295_flight`
+    20/20, `test_u27_demons` 16/16, `test_u27_landing` 19/19.
+  - `test_u27b_perf` 10/11. `test_the_bomb_view_predicts_every_tick` gets 22 predictions in 20 ticks, not 20. It fails
+    the same way with this round's code reverted to b3ca4771 and with the flak module inert, so it predates this round
+    and is not flak (T-373's test on the merged branch).
+  - `check_scripts`: 1304 scripts, 0 failed.
+
 ## Not done / limits
 
-- The long strip's west approach (`smoke_jet_weapons` places the jet 832 m out) draws one or two ranging bursts
-  before the jet is back inside `warn_m`. They do no damage, and the jet is heading home, so the batteries relent
-  after 2 s. A gear-down exemption would remove them; it is not built.
+- The corridor is open on both ends of the strip, not only the east end the airfield's lights call for, because the
+  auto-land treats both ends as landable. Below its ceiling a pilot can fly out along either lane unflakked as far as
+  1500 m; past `hard_m` the forced turn still applies.
+- The inbound rule only stops fire from opening. A pilot who flies out, draws fire and then turns in is handled by the
+  relent rule, as before.
 
 - **Other peers do not see the tracers or FlakBurst's own puff.** They see a small air blast (the blast pool's look)
   and hear the burst. A JetHub method that mirrors `FlakBurst.tracer` would fix this; `jet_hub.gd` is not in this

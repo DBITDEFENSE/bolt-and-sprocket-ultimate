@@ -11,6 +11,7 @@ extends Node
 ##   godot --headless --audio-driver Dummy --path . res://gravelight/tools_src/smoke_jet_weapons.tscn
 
 const TICK: float = 1.0 / 60.0
+const SEED: int = 370   # (T-375: the scatter seed, --seed=N overrides)
 const DUMMY: String = "res://gravelight/tests/fixtures/jet_target_dummy.gd"
 
 var _fails: PackedStringArray = []
@@ -119,6 +120,13 @@ func _ground(x: float, z: float) -> float:
 
 func _run() -> void:
 	seed(370)   # T-370: seeded (the salvo check failed once in three runs on scatter)
+	# T-375: the scatter has its own source now (JetWeapons.rng): seeded here from --seed=N (default SEED)
+	var seed_n: int = SEED
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--seed="):
+			seed_n = int(a.get_slice("=", 1))
+	JetWeapons.seed_next = seed_n
+	print("[jw]   the weapons' scatter seed: %d" % seed_n)
 	Campaign.reset()
 	_map = (load("res://gravelight/maps/map00_crossroads/map00.tscn") as PackedScene).instantiate() as Node3D
 	get_tree().root.add_child(_map)
@@ -314,10 +322,19 @@ func _land_and_rearm() -> void:
 	_f.health = 100.0
 	_ended.clear()
 	var t: float = 0.0
+	# (T-375: the approach starts past the flak's warn ring: a jet coming in to land draws no fire)
+	var flak: Object = JetMods.find(_f, &"JetFlakMod")
+	var flak0: int = int(flak.get(&"bursts")) if flak != null else 0
+	var flak_n: int = 0
+	var r_max: float = 0.0
 	while t < 120.0 and _alive():
 		_f.input_override = pilot.final(_strip, west)
+		if flak != null and is_instance_valid(flak):
+			flak_n = int(flak.get(&"bursts")) - flak0
+			r_max = maxf(r_max, float(flak.get(&"radius")))
 		await _frames(1)
 		t += _dt
+	_check(flak == null or flak_n == 0, "no flak on the approach (%d bursts; from %.0f m out, the warn ring at %.0f m)" % [flak_n, r_max, float(GLData.table("jet")["bounds"]["warn_m"])])
 	_check(not _ended.is_empty() and bool(_ended[-1]), "it lands (%.0f s)" % t)
 	if _ended.is_empty() or not bool(_ended[-1]):
 		return

@@ -403,8 +403,11 @@ func test_set_pieces_hold_the_batteries() -> void:
 	_airborne(f, float(_ft["stages"]["aimed_m"]) + 50.0, Vector3.RIGHT, Vector3.RIGHT, 100.0)
 	await _run(f, _out_aim, float(hc["after_s"]) - 1.0)
 	assert_eq(m.bursts, 0, "still held inside after_s")
-	await _run(f, _out_aim, 3.0)
+	await _run(f, _out_aim, 1.5)
 	assert_eq(m.hold, "", "the hold ends after_s past the launch")
+	# (held, the instructor turned it home at turn_m: put it back outside, flying out)
+	_airborne(f, float(_ft["stages"]["aimed_m"]) + 50.0, Vector3.RIGHT, Vector3.RIGHT, 100.0)
+	await _run(f, _out_aim, 2.0)
 	assert_gt(m.bursts, 0, "and the batteries open up again (%d bursts)" % m.bursts)
 	rl.queue_free()
 	var ship: Node = _set_piece(&"totenvogel_encounter", "extends Node3D\nvar phase: int = %d\n" % int(hc["airship_phase"]))
@@ -412,3 +415,47 @@ func test_set_pieces_hold_the_batteries() -> void:
 	assert_eq(int(hc["airship_phase"]), int(TotenvogelEncounter.Phase.ACTIVE), "airship_phase is HomageEncounter.Phase.ACTIVE")
 	ship.set(&"phase", 0)
 	assert_eq(JetFlakMod.set_piece_live(get_tree(), hc), "", "an idle encounter holds nothing")
+
+
+## A jet coming in is not flakked: no fire opens on an inbound, closing track (the long final from 830 m out); nothing
+## fires in the strip's approach corridor, even flying out along it, low; the same jet high over the lane, or flying out
+## beside it, draws fire as before; and fire already open on a jet that turns home still relents by relent_s.
+func test_inbound_jets_are_left_alone() -> void:
+	var ib: Dictionary = _ft["inbound"]
+	var al: Dictionary = GLData.table("jet_landing")["autoland"]
+	# the pure rules
+	assert_true(JetFlakMod.coming_in(Vector3(_c.x + 830.0, 60, _c.y), Vector3(-50, -3, 0), _c, float(ib["track_deg"]), float(ib["closing_mps"])), "a long final from 830 m out is coming in")
+	assert_false(JetFlakMod.coming_in(Vector3(_c.x + 830.0, 60, _c.y), Vector3(0, 0, 60), _c, float(ib["track_deg"]), float(ib["closing_mps"])), "a crossing track is not")
+	assert_false(JetFlakMod.coming_in(Vector3(_c.x + 830.0, 60, _c.y), Vector3(-25, 0, 60), _c, float(ib["track_deg"]), float(ib["closing_mps"])), "nor one 67 degrees off the line home")
+	var st: Dictionary = _af.strip
+	var thr: Vector3 = st["center"] - (st["dir"] as Vector3) * float(st["length"]) * 0.5   # (the end landed on heading -z: the lane runs out along +z)
+	var cm: float = float(ib["corridor_m"])
+	assert_true(JetFlakMod.in_corridor(thr + Vector3(60, 0, cm - 50.0), 100.0, st, ib, al), "low in the lane near its far end")
+	assert_false(JetFlakMod.in_corridor(thr + Vector3(60, 0, cm - 50.0), JetAutoland.path_height(cm - 50.0, al) + float(ib["corridor_above_m"]) + 20.0, st, ib, al), "not high over it")
+	assert_false(JetFlakMod.in_corridor(thr + Vector3(float(ib["corridor_half_w_m"]) + 20.0, 0, 900.0), 80.0, st, ib, al), "not beside it")
+	assert_false(JetFlakMod.in_corridor(thr + Vector3(0, 0, cm + 60.0), 80.0, st, ib, al), "not past corridor_m")
+	# flown: a long final from 830 m out, on Direct: not one burst
+	var f: JetFlight = _fly("direct")
+	var m: JetFlakMod = _mod(f)
+	_airborne(f, float(_bc["warn_m"]) + 30.0, Vector3.RIGHT, Vector3.LEFT, 70.0, 80.0)
+	await _run(f, func(_x: JetFlight) -> Dictionary: return {"aim": Vector3.LEFT, "throttle_set": 0.4}, 3.0)
+	assert_eq(m.bursts, 0, "the long final draws no fire (%s)" % m.summary())
+	assert_gt(m.quiet_ticks, 0, "quiet past warn_m because it is coming in (%d ticks)" % m.quiet_ticks)
+	# flying out along the lane, low, past warn_m: nothing (the corridor), then the same leg out beside the lane: fire
+	m.reset()
+	_airborne(f, 0.0, Vector3.BACK, Vector3.BACK, 85.0, 100.0)
+	f.s.pos = Vector3(thr.x, 100.0, _c.y + sqrt(maxf(0.0, pow(float(_bc["warn_m"]) + 20.0, 2.0) - pow(thr.x - _c.x, 2.0))))
+	await _run(f, func(_x: JetFlight) -> Dictionary: return {"aim": Vector3.BACK, "throttle_set": 0.6}, 4.0)
+	assert_gt(m.radius, float(_bc["warn_m"]) + 100.0, "out past warn_m along the lane (r %.0f)" % m.radius)
+	assert_eq(m.bursts, 0, "nothing fires in the approach corridor (%s)" % m.summary())
+	assert_eq(m.quiet, "corridor", "quiet because of the corridor")
+	m.reset()
+	_airborne(f, float(_bc["warn_m"]) + 20.0, Vector3.RIGHT, Vector3.RIGHT, 85.0, 100.0)
+	await _run(f, _out_aim, 3.0)
+	assert_gt(m.bursts, 0, "beside the lane, flying out, the batteries open (%d)" % m.bursts)
+	# open fire, then the turn home: it relents by relent_s (the inbound rule never cuts open fire)
+	await _run(f, _home_aim, float(_ft["stages"]["relent_s"]) + 4.0)
+	var b0: int = m.bursts
+	await _run(f, _home_aim, 2.0)
+	assert_eq(m.bursts, b0, "turned home, the open fire has relented")
+	assert_true(m.opened, "and it was the relent, not the inbound rule, that stopped it (opened %s)" % m.opened)

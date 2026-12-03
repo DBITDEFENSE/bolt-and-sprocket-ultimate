@@ -13,6 +13,15 @@
     "reset_in_m": 40.0,
     "kill_s": {"easy": 0.0, "assisted": 18.0, "direct": 13.0}
   },
+  "inbound": {
+    "_doc": "A jet coming in is not flakked. (1) No fire opens on a jet whose ground track is within track_deg of the line home and whose distance to bounds.center is closing faster than closing_mps; fire that has already opened relents by stages.relent_s as before. (2) Nothing fires on a jet in the strip's approach corridor: before a landable end's threshold (JetAutoland.ends; ends 'both' or 'east') out to corridor_m (jet_landing.json autoland.range_m, where the auto-land engages; the bot pilot sets up at vehicle_bots.json jet.entry_back_m 450), within corridor_half_w_m of the extended centre line, and no higher than the glide path there (JetAutoland.path_height) plus corridor_above_m, so the lane is a landing lane, not a way out at altitude. (3) Nothing fires on a jet the auto-land flies (JetLandingMod.engaged). Shells already in the air at a jet in (2) or (3) go off harmless.",
+    "track_deg": 60.0,
+    "closing_mps": 5.0,
+    "corridor_m": 1500.0,
+    "corridor_half_w_m": 150.0,
+    "corridor_above_m": 150.0,
+    "ends": "both"
+  },
   "hold_fire": {
     "_doc": "Set pieces a pilot is meant to win are never flakked: while one is live (rocket: a rocket launch from its warning until it is gone, RocketLaunch armed or its rocket still a target; airship: the TOTENVOGEL encounter while its phase is ACTIVE, airship_phase = HomageEncounter.Phase.ACTIVE) and after_s past its end, the batteries hold fire and the edge is what it was before the flak: the instructor's turn home at jet.json bounds.turn_m on every level (not hard_m) and the plain boundary line. So the intercept's own setup legs fly the path they were built on, and the edge behind the rocket site stays shut. A hold disarms the shells already in the air. Checked poll_s apart.",
     "rocket": true,
