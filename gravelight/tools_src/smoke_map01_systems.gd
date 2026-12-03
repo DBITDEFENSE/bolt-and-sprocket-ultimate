@@ -199,21 +199,43 @@ func _run() -> void:
 		fm.max_hp = 30000.0   # his round-12 solo health (the rounds are stopped here: he came in with round 1's 2500)
 		fm.hp = 30000.0
 		var hp0: float = fm.hp
+		# (T-378: he may have charged a wall by now and stand stunned, or be venting: the core's multiplier is his state's)
+		var want_mult: float = 3.0
+		if fm.fstate == Foreman.F.STUNNED:
+			want_mult = float(fm._fc["stunned_weakpoint_mult"])
+		elif fm.fstate == Foreman.F.VENT:
+			want_mult = float((fm._fc.get("vent", {}) as Dictionary).get("core_mult", 4.0))
+		else:
+			want_mult = float(fm._fc["weakpoint_mult"])
 		fm.take_damage(1000.0, &"weakpoint", &"m1911", 1, &"bullet")
-		_check(absf((hp0 - fm.hp) - 3000.0) < 0.5, "the core takes x3 (%.0f)" % (hp0 - fm.hp))
+		_check(absf((hp0 - fm.hp) - 1000.0 * want_mult) < 0.5 and absf(float(fm._fc["weakpoint_mult"]) - 3.0) < 0.01, "the core takes x3, x%.0f in his state %d (%.0f)" % [want_mult, fm.fstate, hp0 - fm.hp])
 		# ENRAGED under 30%: the lamps go out round him and stay out; he is the light
 		fm.take_damage(fm.hp - fm.max_hp * 0.25, &"torso", &"debug", 1, &"world")
 		await _secs(0.6)
 		_check(fm.enraged and fm.fx.dimmed_count() > 0, "ENRAGED: the yard's lamps go out round him (%d)" % fm.fx.dimmed_count())
 		_check(fm._core_light.light_energy > 3.0 and fm._headlamp.light_energy > 2.0, "his core and headlamp burn brighter (%.1f / %.1f)" % [fm._core_light.light_energy, fm._headlamp.light_energy])
 		# Core Vent: the new ENRAGED move, 3 m away: slowed
-		await _tp(fm.global_position + Vector3(0, 0.2, 3.0), 180.0)
+		# (T-378: 3 m from him on the side he can see: after a charge he may stand against the yard's wall, and a fixed
+		# offset put the player behind it, out of his sight)
+		var side: Vector3 = Vector3(0, 0, 3.0)
+		var to_mid: Vector3 = Vector3(20, 0, 25) - fm.global_position
+		to_mid.y = 0.0
+		var dirs: Array = [to_mid.normalized() * 3.0 if to_mid.length() > 1.0 else side, side, -side, Vector3(3.0, 0, 0), Vector3(-3.0, 0, 0)]
+		for d: Vector3 in dirs:
+			await _tp(fm.global_position + d + Vector3(0, 0.2, 0), 180.0)
+			if fm._has_los(_p):
+				break
 		_p.hp = _p.max_hp * 0.2
 		_p.set("_since_hit", 0.0)   # (else the regen heals him before the read)
 		await _secs(0.4)
 		_check(fm.squad_state.get("hurt") == _p, "the squad read: a hurt player in his sight is his target (hp %.0f)" % _p.hp)
 		_p.hp = _p.max_hp
 		fm.debug_vent()
+		# (T-378: he planted the drill where he stood, which may be metres from where the read was taken: stand 3 m off again)
+		for d: Vector3 in dirs:
+			await _tp(fm.global_position + d + Vector3(0, 0.2, 0), 180.0)
+			if fm._has_los(_p):
+				break
 		_check(fm.fstate == Foreman.F.VENT, "Core Vent starts (the drill planted, the core flaring)")
 		var hp1: float = fm.hp
 		fm.take_damage(100.0, &"weakpoint", &"m1911", 1, &"bullet")
