@@ -1905,6 +1905,12 @@ func _build_viewmodel() -> void:
 
 
 func _rebuild_gun() -> void:
+	var pt: int = BotProf.t()   # T-385: a measured site (hitch_probe)
+	_rebuild_gun_now()
+	BotProf.add(&"gun.rebuild", pt)
+
+
+func _rebuild_gun_now() -> void:
 	if mirror or _vm == null:
 		return
 	_flush_cycle_casing()
@@ -1938,8 +1944,10 @@ func _rebuild_gun() -> void:
 		camo = camo_override
 	WeaponShader._tick_frost()   # T-089: the map's rime on every gun (model_fit frost_by_map)
 	var klook: Dictionary = WeaponKitModels.look_of(w)
+	var mt: int = BotProf.t()
 	_model = WeaponModels.build(w.base_id(), w.upgraded, camo, klook)
 	WeaponCosmetics.dress(_model, w.base_id(), cos, str(klook.get("sig", "")))
+	BotProf.add(&"gun.rebuild.model", mt)
 	_gun.add_child(_model)
 	for part: String in ["Mag", "Bolt", "Slide", "Pump", "Cover", "Barrels", "Crank", "Rocket", "Valve"]:
 		var n: Node3D = _model.get_node_or_null(part) as Node3D

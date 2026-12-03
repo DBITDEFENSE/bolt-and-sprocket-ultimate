@@ -34,6 +34,25 @@ static func prepare(cfg: Dictionary = {}) -> Dictionary:
 	return b.data
 
 
+## T-385: the Builder's two jobs that are one call each and longer than a frame (the ridge skirts ~17 ms, the clouds'
+## noise images ~26 ms: hitch_probe saw both as 17 and 29 ms frames ~5 s into Map 0) are made at map load instead
+## (HitchWarm, behind the loading screen); the Builder takes them from here. Neither depends on the map.
+static var _early: Dictionary = {}
+
+
+static func prepare_long_jobs() -> void:
+	if not _early.has("skirts"):
+		_early["skirts"] = _skirt_arrays()
+	if not _early.has("cloud_images"):
+		_early["cloud_images"] = FlightClouds.make_images()
+
+
+static func _take_early(key: String) -> Variant:
+	var v: Variant = _early[key]
+	_early.erase(key)
+	return v
+
+
 ## The same work cut into small pieces so FlightView can do it a few milliseconds a frame after the map has loaded
 ## (~0.7 s in all: no stall at the first take-off, no worker thread). step(budget_us) returns true when done; `data`
 ## is then prepare()'s result.
@@ -95,7 +114,7 @@ class Builder extends RefCounted:
 		return true
 
 	func _job_skirts() -> bool:
-		data["skirts"] = FarCountry._skirt_arrays()
+		data["skirts"] = FarCountry._take_early("skirts") if FarCountry._early.has("skirts") else FarCountry._skirt_arrays()
 		return true
 
 	func _job_cards() -> bool:   # one ring a call
@@ -117,7 +136,7 @@ class Builder extends RefCounted:
 		return true
 
 	func _job_clouds() -> bool:
-		data["cloud_images"] = FlightClouds.make_images()
+		data["cloud_images"] = FarCountry._take_early("cloud_images") if FarCountry._early.has("cloud_images") else FlightClouds.make_images()
 		return true
 
 

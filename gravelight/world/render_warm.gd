@@ -64,6 +64,7 @@ func _ready() -> void:
 	for f: Callable in _providers:
 		if f.is_valid():
 			f.call(self)
+	HitchWarm.run(get_parent(), self)   # T-385: the first uses found by hitch_probe (the feed's cards, a shot's visuals)
 
 
 ## A severed piece (the un-skinned body material) and its stump cap, and the wound decal.
