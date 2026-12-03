@@ -31,6 +31,7 @@ const FROST_COLOR: Color = Color(0.82, 0.9, 1.0)
 var cfg: Dictionary = {}
 var amb: Node = null
 var round_now: int = 1
+var fall_threat: float = 0.0       # UPDATE 27b (T-376): the fall's dread, 0..1 (FallDemons sets it): the breath as if that hurt
 var stats: Dictionary = {"frags": 0, "bells": 0, "whispers": 0, "rtn_lines": 0, "breaths": 0, "flies": 0, "decals": 0, "gutters": 0}
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -59,6 +60,7 @@ static var _fly_mat: StandardMaterial3D
 
 
 func setup(c: Dictionary, ambience: Node) -> void:
+	add_to_group(&"horror_layer")   # (T-376: the fall finds it)
 	cfg = c
 	amb = ambience
 	_rng.randomize()
@@ -253,7 +255,7 @@ func _whisper(z: Zombie, wh: Dictionary) -> void:
 func _breath_scan(me: Player, bh: Dictionary, dt: float) -> void:
 	var key: String = str(bh.get("sound", "player_breath_hurt"))
 	if me != null and me.is_alive() and not me.spectating:
-		var per: float = breath_period(0.15 if me.downed else me.health_fraction(), bh)
+		var per: float = breath_period(0.15 if me.downed else minf(me.health_fraction(), 1.0 - fall_threat), bh)
 		if per < INF:
 			_breath_t -= dt
 			if _breath_t <= 0.0:
