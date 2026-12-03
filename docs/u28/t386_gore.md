@@ -133,6 +133,8 @@ copied to the main checkout's `morning/screenshots/u28/gore/` (`before/`, `after
 - `after/weapon_<m1911|m1_garand>_<clean|hip|ads>`: after three close kills. The Garand shows blots along the
   receiver and stock and a red glove; the M1911 shows little on the slide (it sits nearest the eye, where the
   shader puts the least) and some on the glove; ADS: the sights stay clean on both.
+- The pink fringe round a snow pool and the melted pit are subtle to invisible in these frames (the stipple thins
+  the fringe); the red itself is what reads.
 - Not on a real GPU: lavapipe is a software renderer.
 
 ## Tests
@@ -171,7 +173,7 @@ at 30/60/144 Hz; every gun and melee weapon has meshes; the sight mask in the sh
 
 ## Wiki
 **Blood and gore (Gore setting: Full).** Blood now looks like the ground it lands on: bright red soaking into the
-snow with a pink edge, a wet shine on the inn's dark floorboards that catches the lamplight, dark red drying to a
+snow and staying red as it dries, a wet red film on the inn's dark floorboards, dark red drying to a
 crust on stone. Step in a fresh pool and your boots leave bloody prints where your feet actually land, left and
 right, fading over about nine steps (longer on snow); your squadmates and the dead leave them too. Walking on bare
 snow presses plain boot prints into it. Kill up close, stab or take a zombie down and your weapon and gloves get
