@@ -43,7 +43,10 @@ var _xa: PackedFloat32Array = PackedFloat32Array()   # the auto path (metres alo
 var _za: PackedFloat32Array = PackedFloat32Array()
 var _xw: PackedFloat32Array = PackedFloat32Array()   # the warning path
 var _zw: PackedFloat32Array = PackedFloat32Array()
-var _mode_key: String = ""
+var _mode_set: String = "(unset)"   # (the setting and the level the mode was worked out for; a start no setting matches)
+var _mode_lvl: StringName = &""
+var _lm: Object = null
+var _lm_looked: bool = false
 
 
 func _init(c: Dictionary = {}) -> void:
@@ -69,9 +72,11 @@ static func mode_for(flight: Object) -> int:
 
 ## One tick (JetControlsMod.jet_input): decide, and on auto with the ground too close fly the stick in `inp`.
 func tick(f: JetFlight, inp: Dictionary, delta: float) -> void:
-	var key: String = "%s|%s" % [str(GLSettings.values.get("jet_ground_avoid", "")), String(JetAssist.of(f))]
-	if key != _mode_key:
-		_mode_key = key
+	var set_now: String = str(GLSettings.values.get("jet_ground_avoid", ""))
+	var lvl_now: StringName = JetAssist.of(f)
+	if set_now != _mode_set or lvl_now != _mode_lvl:
+		_mode_set = set_now
+		_mode_lvl = lvl_now
 		mode = mode_for(f)
 	var was_warn: bool = warning
 	warning = false
@@ -127,7 +132,8 @@ func _climb_needed(s: JetRules.State, esc: float, margin: float) -> float:
 
 
 ## Why it stands aside now ("" = it watches): on the ground or rolling, the auto-land flying, the gear down near the
-## strip (a pointed landing: JetLandingMod's approach and the touchdown are the pilot's).
+## strip (a pointed landing: JetLandingMod's approach and the touchdown are the pilot's), a shallow near-level descent
+## over the strip itself.
 func _guard(f: JetFlight, inp: Dictionary) -> String:
 	if f.phase != JetFlight.Phase.AIR or f.s.on_ground:
 		return "ground"
@@ -135,11 +141,15 @@ func _guard(f: JetFlight, inp: Dictionary) -> String:
 		return "unmeasured"   # (the flight measures the height over the ground after the mods' input: the first tick in the air)
 	if bool(inp.get("autoland", false)) or JetAssist.autoland(f):
 		return "autoland"
-	var lm: Object = JetMods.find(f, &"JetLandingMod")
-	if lm != null and bool(lm.get(&"engaged")):
+	if not _lm_looked:
+		_lm_looked = true
+		_lm = JetMods.find(f, &"JetLandingMod")   # (once a flight: the mods are fixed at its start)
+	if _lm != null and is_instance_valid(_lm) and bool(_lm.get(&"engaged")):
 		return "autoland"
 	if f.s.gear_pos > 0.5 and near_strip(f.s.pos, f.strip, float(gc.get("strip_guard_m", 1500.0))):
 		return "landing"
+	if not f.strip.is_empty() and JetRules.on_strip(f.s.pos, f.strip, float(gc.get("over_strip_lat_m", 40.0)), float(gc.get("over_strip_len_m", 120.0))) 			and f.s.vel.y > -sin(deg_to_rad(float(gc.get("over_strip_max_dive_deg", 8.0)))) * f.s.vel.length() 			and absf(JetRules.bank_angle(f.s.basis)) < deg_to_rad(float(gc.get("over_strip_max_bank_deg", 30.0))):
+		return "strip"   # (a shallow, near-level descent over the strip itself, gear or no gear, is a touchdown and the pilot's: UPDATE 23's PULL UP kept quiet here too; a dive or a hard bank over it is still watched)
 	return ""
 
 

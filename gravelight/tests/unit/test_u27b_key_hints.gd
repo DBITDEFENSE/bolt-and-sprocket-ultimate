@@ -267,6 +267,12 @@ func test_the_strip_is_clear_of_the_other_hud_pieces_and_readable() -> void:
 		return
 	_airborne(f)
 	h.rebuild()
+	var base0: Vector2 = Vector2(float(ProjectSettings.get_setting("display/window/size/viewport_width", 1920)), float(ProjectSettings.get_setting("display/window/size/viewport_height", 1080)))
+	var hm: Vector2 = MenuKit.hud_margin(base0)
+	var feed: Rect2 = Rect2(base0.x - hm.x - 474.0, hm.y + 64.0, 478.0, 5.0 * 54.0)   # SquadFeed's five rows (top right)
+	var r10: Rect2 = h.strip_rect(base0)
+	gut.p("MEASURE strip, its own %d rows: %s (the squad feed %s)" % [h.lines.size(), str(r10), str(feed)])
+	assert_false(r10.intersects(feed), "the strip's own rows sit under a full squad feed")
 	# (two more rows, as other sections may add)
 	JetKeyHints.add_row(f, &"extra1", &"jet_gear", "gear", Callable())
 	JetKeyHints.add_row(f, &"extra2", &"jet_flaps", "flaps", Callable())

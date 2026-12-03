@@ -8,13 +8,16 @@
     "jet_keys_w_climbs": false
   },
   "hints": {
-    "_doc": "The key hint strip (JetKeyHints): on the right edge of the 1920x1080 canvas, top_frac of the height down (clear of the warnings at the top, the reticles in the middle and the weapons panel at the bottom right), right-aligned; each row '[key] what'. With more rows than fit, the strip rises so its last row ends bottom_reserve_px over the HUD's bottom margin (the weapons panel tops out at 374 px), never above top_min_frac. key_px / label_px: the type sizes (never under the HUD's text floor); row_gap: pixels between rows; dim_alpha: a row that cannot be used now; refresh_s: how often the rows' text and states are rebuilt (not per frame). toast_*: the line that says which view the camera went to or that no bombs are left (toast_s seconds, the last toast_fade_s fading, toast_y px from the top, centred). pulse_*: the first time bombs are aboard and the dead are under the nose (within under_nose_m of the bomb sight's point) the bomb row pulses pulse_count times over pulse_s. first_flights: with the setting 'first', the strip shows on this many flights.",
-    "top_frac": 0.3,
+    "_doc": "The key hint strip (JetKeyHints): on the right edge of the 1920x1080 canvas (the project stretches canvas_items from it: a 1280x720 or a 4K window draws the same layout scaled), right-aligned, each row '[key] what'. It starts top_frac of the height down (under the squad feed's five rows at the top right, clear of the warnings at the top centre and the reticles in the middle) and ends bottom_reserve_px over the HUD's bottom margin (the weapons panel tops out 374 px up). key_px / label_px: the type sizes (never under the HUD's text floor); a key's box is the type plus box_pad_px, rows row_gap apart; rows that do not fit close up to box_pad_min_px and row_gap_min, and only then does the strip rise (never above top_min_frac). pad_x: between the box and the label; dim_alpha: a row that cannot be used now; refresh_s: how often the rows' text and states are rebuilt (not per frame). toast_*: the line that says which view the camera went to or that no bombs are left (toast_s seconds, the last toast_fade_s fading, toast_y px from the top, centred). pulse_*: the first time bombs are aboard and the dead are under the nose (within under_nose_m of the bomb sight's point) the bomb row pulses pulse_count times over pulse_s. first_flights: with the setting 'first', the strip shows on this many flights.",
+    "top_frac": 0.36,
     "top_min_frac": 0.18,
     "bottom_reserve_px": 384,
     "key_px": 18,
     "label_px": 18,
-    "row_gap": 6,
+    "box_pad_px": 8,
+    "box_pad_min_px": 5,
+    "row_gap": 4,
+    "row_gap_min": 1,
     "pad_x": 10,
     "dim_alpha": 0.4,
     "refresh_s": 0.25,
@@ -47,7 +50,7 @@
     "bank_hold_rate_dps": 3.0
   },
   "gcas": {
-    "_doc": "Ground avoidance (JetGcas). level_modes: what the setting 'level' means on each assist level. It predicts the recovery it would fly from now: react_s (auto) or react_s + warn_react_s (warn: the pilot's second) with the airframe unloaded and rolling level at the model's roll rate (a sink that grows by g x (1 - cos bank) meanwhile), then a pull at g_share x the G it can pull at this speed (the level's instructor g_max, never past the critical angle less the instructor's margin) up to escape_deg of climb (escape_deg_dead with no engines: level), then after_s more of that climb (the save itself climbs steeper, up to escape_max_deg, when the profile shows ground ahead rising faster than escape_deg). The ground under that path is sampled at probes points (one probe a tick round-robin; all of them every tick once the lowest predicted clearance is within close_band_m of the margin) plus the height over the ground now; each ray starts probe_rise_m above the warning path's height at its distance (so it never starts inside a hill the path would meet) and reaches 400 m down. It warns (PULL UP, the tone) when the warn path's lowest clearance falls under margin_m, and on auto takes the stick when the auto path's does: wings level, the pull, full power, the aim on escape_deg. It hands back once climbing past release_climb_deg with release_band_m more than the margin on a fresh prediction (and at least min_act_s after it took over), leaving the aim on the nose. It stays out: not in the air, the gear down within strip_guard_m of the strip's centre, the auto-land flying. tone_*: the PULL UP tone (an existing loop at its own pitch).",
+    "_doc": "Ground avoidance (JetGcas). level_modes: what the setting 'level' means on each assist level. It predicts the recovery it would fly from now: react_s (auto) or react_s + warn_react_s (warn: the pilot's second) with the airframe unloaded and rolling level at the model's roll rate (a sink that grows by g x (1 - cos bank) meanwhile), then a pull at g_share x the G it can pull at this speed (the level's instructor g_max, never past the critical angle less the instructor's margin) up to escape_deg of climb (escape_deg_dead with no engines: level), then after_s more of that climb (the save itself climbs steeper, up to escape_max_deg, when the profile shows ground ahead rising faster than escape_deg). The ground under that path is sampled at probes points (one probe a tick round-robin; all of them every tick once the lowest predicted clearance is within close_band_m of the margin) plus the height over the ground now; each ray starts probe_rise_m above the warning path's height at its distance (so it never starts inside a hill the path would meet) and reaches 400 m down. It warns (PULL UP, the tone) when the warn path's lowest clearance falls under margin_m, and on auto takes the stick when the auto path's does: wings level, the pull, full power, the aim on escape_deg. It hands back once climbing past release_climb_deg with release_band_m more than the margin on a fresh prediction (and at least min_act_s after it took over), leaving the aim on the nose. It stays out: not in the air, the gear down within strip_guard_m of the strip's centre, over the strip itself (over_strip_lat_m to the side, over_strip_len_m past the ends, descending no steeper than over_strip_max_dive_deg with under over_strip_max_bank_deg of bank: UPDATE 23's PULL UP rule; a gear-up touchdown there is the pilot's, a dive over it is still watched), the auto-land flying. tone_*: the PULL UP tone (an existing loop at its own pitch).",
     "level_modes": {"easy": "auto", "assisted": "auto", "direct": "warn"},
     "margin_m": 12.0,
     "react_s": 0.35,
@@ -64,6 +67,10 @@
     "release_climb_deg": 4.0,
     "min_act_s": 0.6,
     "strip_guard_m": 1500.0,
+    "over_strip_lat_m": 40.0,
+    "over_strip_len_m": 120.0,
+    "over_strip_max_dive_deg": 8.0,
+    "over_strip_max_bank_deg": 30.0,
     "tone_sound": "jet_lock_tone",
     "tone_db": -6.0,
     "tone_pitch": 0.55

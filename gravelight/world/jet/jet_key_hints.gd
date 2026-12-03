@@ -179,9 +179,11 @@ func _draw() -> void:
 	var kpx: int = JetHud.sz(int(hc.get("key_px", 18)))
 	var lpx: int = JetHud.sz(int(hc.get("label_px", 18)))
 	var pad_x: float = float(hc.get("pad_x", 10))
-	var row_h: float = float(maxi(kpx, lpx)) + 10.0 + float(hc.get("row_gap", 6))
+	var lay: Vector3 = layout(vp)
+	var row_h: float = lay.y
+	var box_h: float = lay.z
 	var right: float = vp.x - m.x
-	var y: float = top_y(vp, row_h)
+	var y: float = lay.x
 	var dim_a: float = float(hc.get("dim_alpha", 0.4))
 	var t: float = Time.get_ticks_msec() / 1000.0
 	for lv: Variant in lines:
@@ -199,11 +201,11 @@ func _draw() -> void:
 		var key: String = str(l["key"])
 		var tw: float = _type.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, lpx).x
 		var kw: float = _mono.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, kpx).x + 14.0
-		var base: float = y + float(maxi(kpx, lpx))
+		var base: float = y + (box_h + float(maxi(kpx, lpx))) * 0.5 - 3.0
 		var tx: float = right - tw
 		draw_string_outline(_type, Vector2(tx, base), text, HORIZONTAL_ALIGNMENT_LEFT, -1, lpx, 5, Color(DARK.r, DARK.g, DARK.b, DARK.a * a))
 		draw_string(_type, Vector2(tx, base), text, HORIZONTAL_ALIGNMENT_LEFT, -1, lpx, Color(col.r, col.g, col.b, a))
-		var box: Rect2 = Rect2(tx - pad_x - kw, y - 2.0, kw, float(kpx) + 10.0)
+		var box: Rect2 = Rect2(tx - pad_x - kw, y, kw, box_h)
 		draw_rect(box, Color(KEY_BG.r, KEY_BG.g, KEY_BG.b, KEY_BG.a * a))
 		draw_rect(box, Color(GOLD.r, GOLD.g, GOLD.b, 0.85 * a), false, 1.5)
 		draw_string(_mono, Vector2(box.position.x + 7.0, base), key, HORIZONTAL_ALIGNMENT_LEFT, -1, kpx, Color(GOLD.r, GOLD.g, GOLD.b, a))
@@ -215,21 +217,34 @@ func strip_rect(vp: Vector2) -> Rect2:
 	var m: Vector2 = MenuKit.hud_margin(vp)
 	var kpx: int = JetHud.sz(int(hc.get("key_px", 18)))
 	var lpx: int = JetHud.sz(int(hc.get("label_px", 18)))
-	var row_h: float = float(maxi(kpx, lpx)) + 10.0 + float(hc.get("row_gap", 6))
 	var widest: float = 0.0
 	for lv: Variant in lines:
 		var l: Dictionary = lv
 		var tw: float = _type.get_string_size(str(l["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, lpx).x
 		var kw: float = _mono.get_string_size(str(l["key"]), HORIZONTAL_ALIGNMENT_LEFT, -1, kpx).x + 14.0
 		widest = maxf(widest, tw + kw + float(hc.get("pad_x", 10)))
-	var top: float = top_y(vp, row_h) - 2.0
-	return Rect2(vp.x - m.x - widest, top, widest, row_h * float(lines.size()))
+	var lay: Vector3 = layout(vp)
+	var h: float = lay.y * float(maxi(0, lines.size() - 1)) + lay.z if not lines.is_empty() else 0.0
+	return Rect2(vp.x - m.x - widest, lay.x, widest, h)
 
 
-## Where the first row goes: top_frac of the height down, raised so the last row ends bottom_reserve_px over the HUD's
-## bottom margin (the weapons panel and the airframe readout live there), never above top_min_frac.
-func top_y(vp: Vector2, row_h: float) -> float:
+## The strip's place on a `vp` canvas: (the first row's top, the row pitch, the key box's height). It starts top_frac
+## of the height down (under the squad feed's five rows at the top right) and ends bottom_reserve_px over the HUD's
+## bottom margin (the weapons panel and the airframe readout); rows that do not fit at the nominal pitch (the type
+## plus box_pad_px plus row_gap) close up to box_pad_min_px and row_gap_min, and only then does the strip rise, never
+## above top_min_frac.
+func layout(vp: Vector2) -> Vector3:
 	var m: Vector2 = MenuKit.hud_margin(vp)
-	var want: float = vp.y * float(hc.get("top_frac", 0.3))
-	var limit: float = vp.y - m.y - float(hc.get("bottom_reserve_px", 384.0)) - row_h * float(lines.size())
-	return maxf(vp.y * float(hc.get("top_min_frac", 0.18)), minf(want, limit))
+	var tp: float = float(maxi(JetHud.sz(int(hc.get("key_px", 18))), JetHud.sz(int(hc.get("label_px", 18)))))
+	var n: float = float(maxi(1, lines.size()))
+	var box_h: float = tp + float(hc.get("box_pad_px", 8.0))
+	var pitch: float = box_h + float(hc.get("row_gap", 4.0))
+	var top: float = vp.y * float(hc.get("top_frac", 0.36))
+	var bottom: float = vp.y - m.y - float(hc.get("bottom_reserve_px", 384.0))
+	if top + pitch * (n - 1.0) + box_h > bottom:
+		var box_min: float = tp + float(hc.get("box_pad_min_px", 5.0))
+		var pitch_need: float = (bottom - top - box_min) / maxf(1.0, n - 1.0)
+		box_h = clampf(pitch_need - float(hc.get("row_gap_min", 1.0)), box_min, box_h)
+		pitch = clampf(pitch_need, box_min + float(hc.get("row_gap_min", 1.0)), pitch)
+		top = maxf(vp.y * float(hc.get("top_min_frac", 0.18)), minf(top, bottom - pitch * (n - 1.0) - box_h))
+	return Vector3(top, pitch, box_h)

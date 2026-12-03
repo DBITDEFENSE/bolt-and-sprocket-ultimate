@@ -46,7 +46,15 @@ var _floor_off: bool = false
 
 ## The flight's controls module (null: T-374 is not in, or the flight has no mods).
 static func of(f: Node) -> JetControlsMod:
-	return JetMods.find(f, &"JetControlsMod") as JetControlsMod
+	# (asked every tick by JetFlight._warnings: a walk over the flight's own list, no copy, unlike JetMods.find)
+	if f == null or not is_instance_valid(f):
+		return null
+	var v: Variant = f.get(&"mods")
+	if v is Array:
+		for m: Variant in (v as Array):
+			if m is JetControlsMod and is_instance_valid(m):
+				return m as JetControlsMod
+	return null
 
 
 ## The contract's question: the flight's ground avoidance (null when T-374 is not in).
