@@ -283,7 +283,8 @@ climbs into a waiting Sherman by itself.
 - Bot mode (F6) now flies the jet and drives the tank: take-off to landing in the jet, the guns and the hull in the
   tank; any key gives the controls back on the next frame.
 - The jet bot took off in 5 of 5 Easy runs, shot down 3..6 demons each and landed 3 of 5; the two crashes were on the auto-land's approach (beside the strip). Under the parachute it beat off 5 of 6 dives (Easy) and 7 of 8 (Assisted) and landed unhurt.
-- The tank bot fires both guns by the gunner's rules (0 shells near a friend) and never left the drive zones; it fights from where it can reach, it has no route planner.
+- The tank bot fires both guns by the gunner's rules (0 shells near a friend, one machine-gun round near the squad bot in 5 runs), but at round 30 its hull stayed put in 4 of 5 runs and was wrecked in about 30 s.
+- Landings are the weak spot: Easy 3 of 5, Assisted 1 of 5, Direct 1 of 5 (crashes short of, beside or past the strip).
 
 Five settings to tweak first (all `data/gravelight/vehicle_bots.json`):
 1. `jet.lag_s` / `jet.wander_deg`: how good a pilot it is (0.2 s / 1 degree; lower is sharper).
