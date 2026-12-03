@@ -152,7 +152,7 @@ func _collect() -> void:
 	for n5: Node in tree.get_nodes_in_group(ArmorersBench.GROUP):
 		_shops.append({"kind": "bench", "node": n5, "label": "Armorer's Bench"})
 	for n6: Node in tree.get_nodes_in_group(&"crate_spots"):
-		if (n6 as Node3D).is_visible_in_tree():
+		if (n6 as Node3D).is_visible_in_tree() and not (n6 is MysteryCrate and (n6 as MysteryCrate).phase != MysteryCrate.Phase.CLOSED):
 			_shops.append({"kind": "crate", "node": n6, "label": "crate %s" % n6.name})
 	for n7: Node in tree.get_nodes_in_group(&"bank_branch"):
 		var br: BankBranch = n7 as BankBranch
@@ -237,8 +237,15 @@ func _survey() -> void:
 		if _only != "" and not str(sh["label"]).contains(_only):
 			continue
 		for side: int in 2:
-			if of[side] != Vector3.INF:
-				_tests.append({"shop": i, "from": of[side], "side": "below" if side == 0 else "above"})
+			if of[side] == Vector3.INF:
+				continue
+			# only from floor a body can walk to the shop from (a roof's or a loft's separate navmesh island is no start)
+			var goal: Vector3 = tgt if tgt != Vector3.INF else _bot.snap(Vector3(up.x, floor_y, up.z))
+			var path: PackedVector3Array = NavigationServer3D.map_get_path(_bot.player.get_world_3d().navigation_map, of[side], goal, true, _bot.squad.nav_mask())
+			if not BotLocomotion.path_reaches(path, goal, 1.5, 1.5):
+				_note("        (from %s: not connected to the shop's floor on the navmesh, no walk test)" % ("below" if side == 0 else "above"))
+				continue
+			_tests.append({"shop": i, "from": of[side], "side": "below" if side == 0 else "above"})
 	_note("%d stacked shops, %d walk tests" % [_stacked, _tests.size()])
 	_next()
 
@@ -258,6 +265,8 @@ func _next() -> void:
 	_bot.forget_reach()
 	_bot.invalidate_stand_cache()
 	_bot.loco.stop()
+	if _bot.loco.has_method("_ladder_over"):
+		_bot.loco.call("_ladder_over")   # (the last walk's stuck state and give-up are not this walk's)
 	var st: Vector3 = _errand_stand(str(sh["kind"]), n)
 	_task = {"node": n, "kind": str(sh["kind"]), "label": str(sh["label"]), "hold": 0.0, "state": "running", "action": "buy",
 		"until": _bot.squad.time() + 60.0}

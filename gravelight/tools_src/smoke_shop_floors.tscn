@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://gravelight/tools_src/probe_shop_floors.gd" id="1"]
+
+[node name="SmokeShopFloors" type="Node"]
+script = ExtResource("1")
+map_key = "map00"
+judge = true
