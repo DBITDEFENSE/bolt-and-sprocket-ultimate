@@ -4,10 +4,10 @@ extends Node
 ## so the hour can change between shots), on Assisted. The player's own view, the fall's HUD up. Night, then day:
 ##   hang_{night,day}    the hang view in the quiet: the canopy's lines, the ground far below
 ##   tell_{night,day}    a demon in its tell (wings flared, the glow) 25 m out, looked at
-##   flash_{night,day}   a dive coming in, the frame the pistol fires (the muzzle flash lights it)
+##   flash_{night,day}   a dive inside 8 m, the frame the pistol fires (the muzzle flash lights it)
 ##   torn_{night,day}    looking up at a torn canopy (two gores open, the rags)
 ##   latch_{night,day}   one latched on, at the face (the red vignette, HAMMER [key])
-##   godot --audio-driver Dummy --position -4000,-4000 --resolution 1280x720 --path . res://gravelight/tools_src/fall_shots.tscn -- --out=<dir>
+##   godot --audio-driver Dummy --position -4000,-4000 --resolution 1280x720 --path . res://gravelight/tools_src/fall_shots.tscn -- --out=<dir> [--night]
 
 const MAP: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
 const TICK: float = 1.0 / 60.0
@@ -22,12 +22,15 @@ var _c: Parachute
 var _fd: FallDemons
 var _dc: DayCycle
 var _fired: bool = false
+var _tags: Array = ["night", "day"]   # --night: the night frames only
 
 
 func _ready() -> void:
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			_out = a.substr(6)
+		elif a == "--night":
+			_tags = ["night"]
 	if not _out.is_absolute_path():
 		_out = ProjectSettings.globalize_path(_out)
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -135,16 +138,17 @@ func _run() -> void:
 	await _step(3.5)
 	_fd._gap_t = 999.0        # (the shots stage the dives themselves)
 	await _shoot("hang_night")
-	await _hour(12.0)
-	await _shoot("hang_day")
-	for tag: String in ["night", "day"]:
+	if _tags.has("day"):
+		await _hour(12.0)
+		await _shoot("hang_day")
+	for tag: String in _tags:
 		await _hour(0.0 if tag == "night" else 12.0)
 		await _stage_tell(tag)
 		await _stage_flash(tag)
 	# the tears and the latch, night then day
 	_c.tear(0.25, 3)
 	_c.tear(0.25, 7)
-	for tag: String in ["night", "day"]:
+	for tag: String in _tags:
 		await _hour(0.0 if tag == "night" else 12.0)
 		_c.aim_override = Vector3(0.15, 1.0, -0.2).normalized()
 		await _step(1.2)
@@ -187,9 +191,9 @@ func _stage_flash(tag: String) -> void:
 		await get_tree().physics_frame
 		var to: Vector3 = d.global_position - _fd.eye_pos()
 		_c.aim_override = to.normalized()
-		_c.fire_override = to.length() < 14.0
+		_c.fire_override = to.length() < 8.0
 		_fd.advance(TICK)
-		if _fired and to.length() < 14.0:
+		if _fired and to.length() < 8.0:
 			got = true
 			break
 	await _shoot("flash_" + tag)

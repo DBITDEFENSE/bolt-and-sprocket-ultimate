@@ -322,6 +322,7 @@ func test_a_hit_flinches_it_and_keeps_its_line() -> void:
 	var ends: Array = []
 	for hit: bool in [false, true]:
 		seed(21)
+		AudioDirector._last_pick.clear()   # T-376: the screech is a real sound now; its no-repeat pick draws from the global RNG by its own history
 		var s: Node3D = _stub(Vector3(0, 300, 0), Vector3(0, 0, -90))
 		var d: Nachtmahr = _demon(s, Vector3(30, 310, -340), Nachtmahr.St.FORM, {"bolt_damage": 0.0})
 		d.vel = Vector3(0, 0, -90)

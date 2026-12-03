@@ -68,6 +68,8 @@ var demons: Array = []
 var _dm: Dictionary = {}                     # Nachtmahr -> Dm
 var _acc: float = 0.0
 var _gap_t: float = 0.0
+var _flash: OmniLight3D = null       # the muzzle flash's light (muzzle_flash)
+var _flash_left: float = 0.0
 var _seq: int = 0
 var _wingbeat_done: bool = false
 var _hp_hold: float = INF
@@ -369,6 +371,10 @@ func sim_step(dt: float) -> void:
 	if stage in [Stage.QUIET, Stage.HUNT] and agl <= breakoff_m:
 		_breakoff()
 	_regen_hold()
+	if _flash_left > 0.0:
+		_flash_left -= dt
+		if _flash_left <= 0.0 and _flash != null:
+			_flash.visible = false
 	_flares_step(dt)
 	_flare_input()
 	_latch_step(dt)
@@ -561,6 +567,8 @@ func drive_demon(d: Nachtmahr, dt: float) -> void:
 				d.queue_free()
 				return
 	d.glow_mult = glow_at(m.glow, dist, m.mode == Dv.LATCH, dc)
+	if _flash_left > 0.0 and dist < float((cfg.get("flash", {}) as Dictionary).get("range_m", 22.0)):
+		d.glow_mult = 0.0   # (in the flash's instant the thing itself shows, not its glow)
 
 
 ## The glow a demon shows at `dist` m from the pilot: its mode's `glow`, faded to glow_close inside glow_near_m (from
@@ -744,7 +752,27 @@ func _on_shot(pid: int, wid: StringName, _up: bool, origin: Vector3, dir: Vector
 	if player == null or not is_instance_valid(player) or pid != player.player_id or _ended:
 		return
 	stats["shots"] = int(stats["shots"]) + 1
+	muzzle_flash(origin, dir)
 	shoot(origin, dir, shot_damage(get_tree(), pid, wid), &"bullet")
+
+
+## The shot's flash lights what is close for an instant (flash: energy, range_m, attn, s, fwd_m): one OmniLight, made
+## once and reused, no shadow; the dark's one look at a diving demon.
+func muzzle_flash(origin: Vector3, dir: Vector3) -> void:
+	var fc: Dictionary = cfg.get("flash", {})
+	if _flash == null:
+		_flash = OmniLight3D.new()
+		_flash.name = "MuzzleFlash"
+		_flash.top_level = true
+		_flash.shadow_enabled = false
+		_flash.light_color = Color(1.0, 0.78, 0.5)
+		add_child(_flash)
+	_flash.light_energy = float(fc.get("energy", 10.0))
+	_flash.omni_range = float(fc.get("range_m", 22.0))
+	_flash.omni_attenuation = float(fc.get("attn", 0.8))
+	_flash.global_position = origin + dir * float(fc.get("fwd_m", 0.6))
+	_flash.visible = true
+	_flash_left = float(fc.get("s", 0.034))
 
 
 ## A shot from the harness: the nearest demon on the line takes it.
@@ -848,6 +876,7 @@ class Flare extends Node3D:
 		_light.light_color = Color(1.0, 0.45, 0.3)
 		_light.light_energy = float(cfg.get("light_energy", 6.0))
 		_light.omni_range = float(cfg.get("light_range", 45.0))
+		_light.omni_attenuation = float(cfg.get("light_attn", 1.0))
 		_light.shadow_enabled = false
 		add_child(_light)
 

@@ -205,7 +205,8 @@ func _apply_settings() -> void:
 		_frame_heading = INF
 	_frame.square = _mask.square
 	_glass.square = _mask.square
-	visible = on and _state != null
+	var lb: Node3D = _state.local_body() if _state != null else null
+	visible = on and _state != null and not (lb is Player and (lb as Player).carry is Parachute)   # T-376: off under a canopy
 
 
 ## Whether `pos` is on open ground (a big zone, see big_zones) on this map.

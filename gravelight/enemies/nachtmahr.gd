@@ -491,7 +491,7 @@ func _claw(_tp: Vector3) -> void:
 func _screech(force: bool = false) -> void:
 	if _screech_cd <= 0.0 or force:
 		_screech_cd = 4.0
-		AudioDirector.play_3d("screamer", global_position, 0.0, 0.15)
+		AudioDirector.play_3d("jet_fall_screech", global_position, 0.0, 0.15)   # T-376: "screamer" was an event name, not a sound (silent)
 
 
 static func _flat(v: Vector3) -> Vector3:

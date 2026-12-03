@@ -106,16 +106,25 @@
     "snap_hz": 6.0
   },
   "flare": {
-    "_doc": "A pilot with no gun that can fire gets the flare pistol from the seat pack: rounds flares; one flies at speed m/s (gravity g), burns life_s with a light of light_energy over light_range m; it burns a demon off within hit_m of its path for dmg, and lights everything for a moment.",
+    "_doc": "A pilot with no gun that can fire gets the flare pistol from the seat pack: rounds flares; one flies at speed m/s (gravity g), burns life_s with a light of light_energy over light_range m (attenuation light_attn: the whole scene round the canopy, the circling demons included); it burns a demon off within hit_m of its path for dmg, and lights everything for a moment.",
     "rounds": 4,
     "speed": 70.0,
     "g": 9.8,
     "life_s": 5.0,
     "cd_s": 0.8,
-    "light_energy": 6.0,
-    "light_range": 45.0,
+    "light_energy": 8.0,
+    "light_range": 120.0,
+    "light_attn": 0.5,
     "hit_m": 3.5,
     "dmg": 400.0
+  },
+  "flash": {
+    "_doc": "Each shot of the pilot's gun in the fall flashes a light: energy over range_m (attenuation attn) for s seconds, fwd_m ahead of the muzzle; one reused OmniLight, no shadow. It is what shows a diving demon's body at night (inside about 20 m).",
+    "energy": 10.0,
+    "range_m": 22.0,
+    "attn": 0.8,
+    "s": 0.034,
+    "fwd_m": 0.6
   },
   "horror": {
     "_doc": "Presentation only. The threat (0..1: demons committed, close, latched) drives the heartbeat (heartbeat_db low..high), the HorrorLayer's breathing (fall_threat) and whispers at the passes. Before a latch dive the wind falls to silence_db for silence_s: silence before the worst one. No music sting.",
