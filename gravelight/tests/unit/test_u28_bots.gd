@@ -97,3 +97,4 @@ func test_the_data() -> void:
 	assert_gt(float(c["use_dy_max"]), 1.5, "a wall-buy's board (1.5 m up) is in reach")
 	assert_gt(float(c["give_up_s"]), 10.0, "a give-up lasts more than a few thinks")
 	assert_true(bool(eco["bench"]["first_part_skips_reteach_save"]))
+	assert_true(bool(eco["bench"]["first_part_before_reteach"]), "a taught gun's first part comes before its next teaching")

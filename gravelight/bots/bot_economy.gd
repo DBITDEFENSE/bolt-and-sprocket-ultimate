@@ -598,42 +598,13 @@ func candidates(anc: Vector3, range_mult: float) -> Array[Dictionary]:
 				continue
 			out.append({"node": cr, "kind": "crate", "value": _pv("crate", _flat(cr.global_position, me)), "cost": CrateManager.cost(), "stand": st,
 				"label": "pull the Requisition Crate (%d Scrip)" % CrateManager.cost()})
-	# ---- the Crucible: a gun worth it, in the break, never while the human is down. It sells no ammo (T-083):
-	# a taught gun running dry is the ammo box errand above, priced by AmmoBox.price_for like any other gun.
-	var crc: Dictionary = (cfg.get("shopping", {}) as Dictionary).get("crucible", {})
-	var human_down: bool = Net.session != null and squad.human() != null and Net.session.coop.is_downed(squad.human().player_id)
 	var in_break: bool = brain.in_break()
-	var up_slot: int = brain._upgradeable_slot()
-	var up_ok: bool = false
-	if up_slot >= 0:
-		var uw: WeaponInstance = player.weapons.slots[up_slot]
-		up_ok = tier_of(String(uw.base_id()), false, eco) >= float((eco.get("crucible", {}) as Dictionary).get("min_tier", 3.4)) and rnd >= int((eco.get("crucible", {}) as Dictionary).get("min_round", 6))
-	var up_tier: int = player.weapons.slots[up_slot].tier if up_slot >= 0 else 0
-	var up_cost: int = Crucible.price_for(&"upgrade", econ, up_tier)
-	var want_up: bool = up_ok and BotConfig.crucible_wanted(crc, true, scrip, up_cost, rnd)   # the Crucible's own reserve_scrip is the reserve here
-	# U10 T-172 (ee.json egg_gun): the egg's Crucible gun: any long gun, any round, from around the bot itself
-	var egg_up: bool = false
-	if egg_gun and up_slot >= 0 and not player.weapons.slots[up_slot].upgraded:
-		var ecls: StringName = player.weapons.slots[up_slot].weapon_class()
-		egg_up = ecls != &"pistol" and ecls != &"wonder" and egg_gun_ok(true, true, scrip, up_cost, int(crc.get("reserve_scrip", 500)))
 	var shop_brk: bool = ee_shopping()
-	if (want_up or egg_up) and not human_down and (in_break or shop_brk or egg_up or not bool(crc.get("only_in_break", true))):
-		var eg: Dictionary = BotEECatalog.cfg().get("egg_gun", {})
-		var c_rng: float = float(crc.get("max_from_leader_m", 30.0)) * range_mult * (2.0 if squad.bot_led() else 1.0)
-		var c_anc: Vector3 = anc
-		if egg_up:
-			c_rng = maxf(c_rng, float(eg.get("range_m", 90.0)))
-			c_anc = me
-		elif shop_brk:
-			c_rng = maxf(c_rng, range_m())   # the break's own range (the Crucible's 30 m never reached it from the egg's spots)
-		var cr2: Crucible = brain.crucible_for_me(c_rng, c_anc)
-		if cr2 != null and (egg_up or _near_enough(cr2.global_position)):
-			out.append({"node": cr2, "kind": "crucible", "slot": -1, "value": float(eg.get("value", 1.0)) if egg_up else _pv("crucible", _flat(cr2.global_position, me)), "cost": up_cost,
-				"label": "feed the %s to the Crucible (%d Scrip)%s" % [player.weapons.slots[up_slot].display_name(), up_cost, " for the egg" if egg_up else ""]})
 	# ---- T-177: the Armorer's Bench on its own (squad bots and companions; before, only on a mark order): a part
 	# for the main gun, in a break, after the reserve and whatever the Crucible / the egg holds back
 	var bcfg: Dictionary = eco.get("bench", {})
 	var bench_pick: Dictionary = {}
+	var first_part_due: bool = false   # T-382: a taught main gun with no part yet, a part affordable, the bench in reach
 	if bool(bcfg.get("enabled", true)) and main != null and WeaponKit.accepts(main) and rnd >= int(bcfg.get("min_round", 3)):
 		var bench: ArmorersBench = ArmorersBench.nearest(brain.get_tree(), anc)
 		if bench != null and bench.is_visible_in_tree() and _flat(bench.global_position, anc) <= rng * 1.3 and _near_enough(bench.global_position):
@@ -647,6 +618,44 @@ func candidates(anc: Vector3, range_mult: float) -> Array[Dictionary]:
 					out.append({"node": bench, "kind": "bench", "slot": str(bench_pick["slot"]), "option": str(bench_pick["option"]),
 						"wslot": player.weapons.slots.find(main), "value": _pv("bench", _flat(bench.global_position, me)), "cost": int(bench_pick["price"]), "stand": bst,
 						"label": "fit the %s with %s at the Armorer's Bench (%d Scrip)" % [main.display_name(), str(bench_pick["name"]), int(bench_pick["price"])]})
+					first_part_due = parts_fitted(brows) == 0 and main.upgraded and bool(bcfg.get("first_part_before_reteach", true))
+	# ---- the Crucible: a gun worth it, in the break, never while the human is down. It sells no ammo (T-083):
+	# a taught gun running dry is the ammo box errand above, priced by AmmoBox.price_for like any other gun.
+	var crc: Dictionary = (cfg.get("shopping", {}) as Dictionary).get("crucible", {})
+	var human_down: bool = Net.session != null and squad.human() != null and Net.session.coop.is_downed(squad.human().player_id)
+	var up_slot: int = brain._upgradeable_slot()
+	var up_ok: bool = false
+	if up_slot >= 0:
+		var uw: WeaponInstance = player.weapons.slots[up_slot]
+		up_ok = tier_of(String(uw.base_id()), false, eco) >= float((eco.get("crucible", {}) as Dictionary).get("min_tier", 3.4)) and rnd >= int((eco.get("crucible", {}) as Dictionary).get("min_round", 6))
+	var up_tier: int = player.weapons.slots[up_slot].tier if up_slot >= 0 else 0
+	var up_cost: int = Crucible.price_for(&"upgrade", econ, up_tier)
+	var want_up: bool = up_ok and BotConfig.crucible_wanted(crc, true, scrip, up_cost, rnd)   # the Crucible's own reserve_scrip is the reserve here
+	# U10 T-172 (ee.json egg_gun): the egg's Crucible gun: any long gun, any round, from around the bot itself
+	var egg_up: bool = false
+	if egg_gun and up_slot >= 0 and not player.weapons.slots[up_slot].upgraded:
+		var ecls: StringName = player.weapons.slots[up_slot].weapon_class()
+		egg_up = ecls != &"pistol" and ecls != &"wonder" and egg_gun_ok(true, true, scrip, up_cost, int(crc.get("reserve_scrip", 500)))
+	# T-382: a taught gun's first part comes before its next teaching (bench.first_part_before_reteach): the Crucible
+	# (priority 1.0) outbid the bench (0.6) at every think, so a bot fed it 5,000, 7,500 and 10,000 in a row and was
+	# left with less than its reserve + a part (smoke_bots_shop_m0: "no squad bot did 'bench'"). One part of 600 to
+	# 1,250 once per gun, then the teaching as before.
+	var reteach: bool = up_slot >= 0 and player.weapons.slots[up_slot].upgraded
+	if first_part_due and reteach and not egg_up:
+		want_up = false
+	if (want_up or egg_up) and not human_down and (in_break or shop_brk or egg_up or not bool(crc.get("only_in_break", true))):
+		var eg: Dictionary = BotEECatalog.cfg().get("egg_gun", {})
+		var c_rng: float = float(crc.get("max_from_leader_m", 30.0)) * range_mult * (2.0 if squad.bot_led() else 1.0)
+		var c_anc: Vector3 = anc
+		if egg_up:
+			c_rng = maxf(c_rng, float(eg.get("range_m", 90.0)))
+			c_anc = me
+		elif shop_brk:
+			c_rng = maxf(c_rng, range_m())   # the break's own range (the Crucible's 30 m never reached it from the egg's spots)
+		var cr2: Crucible = brain.crucible_for_me(c_rng, c_anc)
+		if cr2 != null and (egg_up or _near_enough(cr2.global_position)):
+			out.append({"node": cr2, "kind": "crucible", "slot": -1, "value": float(eg.get("value", 1.0)) if egg_up else _pv("crucible", _flat(cr2.global_position, me)), "cost": up_cost,
+				"label": "feed the %s to the Crucible (%d Scrip)%s" % [player.weapons.slots[up_slot].display_name(), up_cost, " for the egg" if egg_up else ""]})
 	# ---- T-177: the bank (squad bots and companions, in an account of their own for this match; never the agent,
 	# whose bank is the owner's profile): bank what it won't spend soon, take it out when that makes the next thing
 	# affordable (BankAccount.bot_plan), once a round, in a break
