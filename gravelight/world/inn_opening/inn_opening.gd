@@ -337,7 +337,7 @@ func _process(delta: float) -> void:
 		return
 	var lk: Dictionary = cfg.get("look", {})
 	settle_t += minf(delta, float(lk.get("frame_cap", 0.1)))
-	if not cued:
+	if not cued and not airborne(_map()):   # T-376: held while the player is up in the air (a jet, a canopy)
 		_intro_lines()
 	_cue_sfx(delta)
 	if not Net.is_authority() or RoundManager.state != RoundManager.State.BREAK or cued:
@@ -707,7 +707,14 @@ func _rise(id: String, s: Dictionary, pb: PatronBody) -> void:
 # ================================================================== lines
 
 ## A patron's line: the subtitle under their name, and the baked voice at them when there is one.
+## T-376: is the map's local player up in the air (flying, or under a canopy)? Its chatter waits for the landing.
+static func airborne(m: MapRoot) -> bool:
+	return m != null and m.player != null and (m.player.carry is Parachute or m.player.carry is JetFlight)
+
+
 func _say(line_id: String, who: String) -> float:
+	if airborne(_map()):
+		return 0.0
 	var rec: Dictionary = GLVO.lines.get(line_id, {})
 	if rec.is_empty():
 		return 0.0

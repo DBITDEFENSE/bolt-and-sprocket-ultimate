@@ -34,6 +34,14 @@ UPDATE 27 (T-365), the missiles and the lock (`GEN_JET_ONLY=weapons` makes only 
   jet_missile_burst_1..2    a warhead's burst in the air: a hard crack, a short boom and a scatter of fragments
 UPDATE 27 (T-368b), the demons (`GEN_JET_ONLY=warn` makes only this and merges only its key):
   jet_demon_warn    BEHIND YOU: a short urgent double chirp, high to low, with a rough edge (one beep of the warning)
+UPDATE 27b (T-376), the fall under the canopy (`GEN_JET_ONLY=fall` makes only these and merges only their keys):
+  jet_fall_wind     the air round a falling pilot under a canopy: a low, gusting moan, the fabric fluttering (a loop)
+  jet_fall_open     the canopy opening: a hard fabric crack, a whump and the harness taking the weight
+  jet_fall_creak_1..3   the lines and the harness creaking and the nylon rubbing
+  jet_fall_wingbeat_1..2    heavy leathery wingbeats going by, close, unseen
+  jet_fall_tear_1..2    a canopy panel torn open: a rip of cloth
+  jet_fall_flare    the seat pack's flare pistol: a pop and the flare's fizz
+  jet_fall_screech_1..2   a demon's tell: a rasping shriek that falls, a growl under it (heard from where it is)
 
 Run from the repo root:   python gravelight/tools_src/gen_audio_jet.py
 then reimport:             godot --headless --editor --quit-after 300 --path .
@@ -321,6 +329,80 @@ def gen_warn():
     emit_ogg("jet_demon_warn", "jet/jet_demon_warn", x, peak_db=-6.0, bus="SFX", volume_db=-2.0, max_voices=2)
 
 
+def gen_fall():
+    # the wind under the canopy: a slower, lower air than the jet's, gusting, with the fabric's flutter in it
+    r = r_("fall_wind")
+    sec = 6.0
+    n = N(sec)
+    gust = 0.65 + 0.35 * smooth_rand(r, sec, 0.35, -1.0, 1.0)
+    moan = B.wind(r, sec, 180.0, 700.0, 0.5) * 0.7
+    body = bp(pink(r, sec), 90, 1400) * 0.6 + lp(brown(r, sec), 250) * 0.5
+    flutter = bp(white(r, sec), 300, 2200) * (0.5 + 0.5 * np.sin(2 * np.pi * periodic(13.0, sec) * tax(n) + smooth_rand(r, sec, 1.5) * 2.0)) ** 4 * 0.25
+    x = (moan + body) * gust + flutter * (0.4 + 0.6 * gust)
+    loop_emit("jet_fall_wind", x, peak_db=-6.0, volume_db=-4.0, xfade=0.8)
+    # the canopy opening: a crack of fabric (a short dense noise burst), a deep whump, the harness creaking under the load
+    r = r_("fall_open")
+    sec = 1.4
+    n = N(sec)
+    crack = bp(white(r, sec), 700, 6000) * attack(n, 0.002) * expenv(n, 0.05) * 1.0
+    whump = B.sub_thump(r, 85, 40, sec, 0.12) * 0.9 + lp(brown(r, sec), 300) * expenv(n, 0.25) * 0.5
+    creak = np.zeros(n)
+    place(creak, reson(A.scrape(r, 0.6, 150, 900, 18.0), 240.0, 8.0) * adsr(N(0.6), 0.05, 0.2, 0.5, 0.3), 0.18, 0.5)
+    x = reverb(crack + whump + creak, r, decay=0.8, wet=0.15, damp=3000)
+    emit_ogg("jet_fall_open", "jet/jet_fall_open", x, peak_db=-2.0, bus="SFX", volume_db=0.0, max_voices=1)
+    for i in range(3):
+        r = r_("fall_creak", i)
+        sec = 0.9 + 0.25 * i
+        n = N(sec)
+        rope = reson(A.scrape(r, sec, 200, 1400, 22.0 + 6 * i), 330.0 + 70 * i, 10.0) * adsr(n, 0.15, 0.2, 0.6, 0.35)
+        rub = bp(white(r, sec), 1500, 5000) * adsr(n, 0.2, 0.2, 0.4, 0.3) * 0.12
+        x = reverb(rope + rub, r, decay=0.4, wet=0.1, damp=3500)
+        emit_ogg("jet_fall_creak", "jet/jet_fall_creak_%d" % (i + 1), x, peak_db=-8.0, bus="SFX", volume_db=-6.0, pitch=[0.9, 1.1], max_voices=2)
+    for i in range(2):
+        r = r_("fall_wingbeat", i)
+        sec = 1.5
+        n = N(sec)
+        x = np.zeros(n)
+        for k in range(3):
+            m = N(0.32)
+            beat = (B.sub_thump(r, 70 + 8 * k, 38, 0.32, 0.09) * 0.8 + bp(pink(r, 0.32), 120, 900) * attack(m, 0.03) * expenv(m, 0.12) * 0.9
+                    + bp(white(r, 0.32), 900, 3000) * attack(m, 0.02) * expenv(m, 0.05) * 0.15)
+            place(x, beat, 0.08 + k * (0.38 + 0.04 * i), 1.0 - 0.15 * k)
+        x = reverb(x, r, decay=0.7, wet=0.12, damp=2500)
+        emit_ogg("jet_fall_wingbeat", "jet/jet_fall_wingbeat_%d" % (i + 1), x, peak_db=-3.0, bus="SFX", volume_db=-1.0, pitch=[0.9, 1.08], max_voices=3, attenuation="world")
+    for i in range(2):
+        r = r_("fall_tear", i)
+        sec = 0.8
+        n = N(sec)
+        dens = np.linspace(0.3, 1.0, n) * expenv(n, 0.5)
+        rip = A.crackle(r, sec, 900.0 + 300 * i, 0.9, 500, 7000) * dens + bp(white(r, sec), 400, 4000) * dens * 0.5
+        x = reverb(rip, r, decay=0.3, wet=0.08, damp=5000)
+        emit_ogg("jet_fall_tear", "jet/jet_fall_tear_%d" % (i + 1), x, peak_db=-2.0, bus="SFX", volume_db=1.0, pitch=[0.92, 1.06], max_voices=2, attenuation="world")
+    for i in range(2):
+        r = r_("fall_screech", i)
+        sec = 1.0
+        n = N(sec)
+        tt = tax(n)
+        f = (1500.0 + 200 * i) * np.exp(-tt * (0.9 + 0.3 * i)) + 380.0
+        f = f * (1.0 + 0.03 * np.sin(2 * np.pi * 37.0 * tt) + 0.02 * smooth_rand(r, sec, 20.0, -1.0, 1.0))
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        saw = np.tanh(3.0 * np.sin(ph) + 1.2 * np.sin(2.01 * ph) + 0.6 * np.sin(3.03 * ph))
+        voice = reson(saw, 1100.0 + 150 * i, 4.0) * 0.6 + reson(saw, 2600.0, 6.0) * 0.35
+        rasp = bp(white(r, sec), 1200, 4500) * (0.5 + 0.5 * np.sin(2 * np.pi * 61.0 * tt)) * 0.35
+        gph = 2 * np.pi * np.cumsum(np.full(n, 75.0 + 10 * i) * (1.0 + 0.1 * smooth_rand(r, sec, 9.0, -1.0, 1.0))) / SR
+        growl = np.tanh(2.0 * np.sin(gph)) * lp(white(r, sec), 400) * 0.0 + lp(np.tanh(2.0 * np.sin(gph)), 600) * 0.35
+        env = attack(n, 0.03) * adsr(n, 0.02, 0.25, 0.7, 0.35)
+        x = reverb((voice + rasp + growl) * env, r, decay=0.9, wet=0.2, damp=3000)
+        emit_ogg("jet_fall_screech", "jet/jet_fall_screech_%d" % (i + 1), x, peak_db=-1.0, bus="SFX", volume_db=2.0, pitch=[0.9, 1.08], max_voices=3, attenuation="loud")
+    r = r_("fall_flare")
+    sec = 1.8
+    n = N(sec)
+    pop = B.sub_thump(r, 160, 70, sec, 0.06) * 0.8 + bp(white(r, sec), 800, 5000) * attack(n, 0.001) * expenv(n, 0.03) * 0.7
+    fizz = bp(white(r, sec), 2000, 9000) * attack(n, 0.05) * expenv(n, 0.8) * 0.35 * (0.8 + 0.2 * smooth_rand(r, sec, 25.0, -1.0, 1.0))
+    x = reverb(pop + fizz, r, decay=0.6, wet=0.12, damp=4000)
+    emit_ogg("jet_fall_flare", "jet/jet_fall_flare", x, peak_db=-3.0, bus="SFX", volume_db=0.0, max_voices=2, attenuation="world")
+
+
 # ─────────────────────────────────────────────────────────────── the manifest: one block at the end of "sounds"
 
 def write_manifest():
@@ -364,6 +446,11 @@ def write_paperwork():
 
 
 def main():
+    if os.environ.get("GEN_JET_ONLY", "") == "fall":
+        gen_fall()
+        write_manifest()
+        print(f"gen_audio_jet: the fall only, {len(A.KEYS)} keys merged into data/gravelight/audio.json")
+        return
     if os.environ.get("GEN_JET_ONLY", "") == "warn":
         gen_warn()
         write_manifest()
@@ -383,6 +470,7 @@ def main():
     gen_cannon()
     gen_weapons()
     gen_warn()
+    gen_fall()
     write_manifest()
     write_paperwork()
     total = sum(s for _, s in B.STATS)

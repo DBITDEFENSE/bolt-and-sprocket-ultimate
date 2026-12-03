@@ -137,12 +137,14 @@ static func line_clear(ctx: Node3D, from: Vector3, to: Vector3, near_m: float = 
 	if h != null and h.terrain:
 		for i: int in range(1, samples):
 			var p: Vector3 = from.lerp(to, float(i) / float(samples))
+			JetPerf.terrain += 1
 			if p.y < LandscapeTerrain.ground_height(p.x, p.z):
 				return false
 	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, MASK_LOS)
 	if not exclude.is_empty():
 		q.exclude = exclude
 	var got: Dictionary = ctx.get_world_3d().direct_space_state.intersect_ray(q)
+	JetPerf.rays += 1
 	if got.is_empty():
 		return true
 	return (got["position"] as Vector3).distance_to(to) <= near_m

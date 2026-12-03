@@ -7642,6 +7642,118 @@
       "bus": "SFX",
       "volume_db": -2.0,
       "max_voices": 2
+    },
+    "jet_fall_creak": {
+      "files": [
+        "res://gravelight/audio/jet/jet_fall_creak_1.ogg",
+        "res://gravelight/audio/jet/jet_fall_creak_2.ogg",
+        "res://gravelight/audio/jet/jet_fall_creak_3.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": -6.0,
+      "pitch": [
+        0.9,
+        1.1
+      ],
+      "max_voices": 2
+    },
+    "jet_fall_flare": {
+      "files": [
+        "res://gravelight/audio/jet/jet_fall_flare.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": 0.0,
+      "max_voices": 2,
+      "attenuation": "world"
+    },
+    "jet_fall_open": {
+      "files": [
+        "res://gravelight/audio/jet/jet_fall_open.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": 0.0,
+      "max_voices": 1
+    },
+    "jet_fall_screech": {
+      "files": [
+        "res://gravelight/audio/jet/jet_fall_screech_1.ogg",
+        "res://gravelight/audio/jet/jet_fall_screech_2.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": 2.0,
+      "pitch": [
+        0.9,
+        1.08
+      ],
+      "max_voices": 3,
+      "attenuation": "loud"
+    },
+    "jet_fall_tear": {
+      "files": [
+        "res://gravelight/audio/jet/jet_fall_tear_1.ogg",
+        "res://gravelight/audio/jet/jet_fall_tear_2.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": 1.0,
+      "pitch": [
+        0.92,
+        1.06
+      ],
+      "max_voices": 2,
+      "attenuation": "world"
+    },
+    "jet_fall_wind": {
+      "files": [
+        "res://gravelight/audio/jet/jet_fall_wind.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": -4.0,
+      "max_voices": 4,
+      "attenuation": "loud",
+      "loop": true
+    },
+    "jet_fall_wingbeat": {
+      "files": [
+        "res://gravelight/audio/jet/jet_fall_wingbeat_1.ogg",
+        "res://gravelight/audio/jet/jet_fall_wingbeat_2.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": -1.0,
+      "pitch": [
+        0.9,
+        1.08
+      ],
+      "max_voices": 3,
+      "attenuation": "world"
+    },
+    "jet_flak_hit": {
+      "files": [
+        "res://gravelight/audio/jet_flak/jet_flak_hit_1.ogg",
+        "res://gravelight/audio/jet_flak/jet_flak_hit_2.ogg",
+        "res://gravelight/audio/jet_flak/jet_flak_hit_3.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": 0.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "max_voices": 3
+    },
+    "jet_flak_near": {
+      "files": [
+        "res://gravelight/audio/jet_flak/jet_flak_near_1.ogg",
+        "res://gravelight/audio/jet_flak/jet_flak_near_2.ogg",
+        "res://gravelight/audio/jet_flak/jet_flak_near_3.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": 0.0,
+      "pitch": [
+        0.92,
+        1.08
+      ],
+      "max_voices": 4,
+      "attenuation": "loud"
     }
   }
 }

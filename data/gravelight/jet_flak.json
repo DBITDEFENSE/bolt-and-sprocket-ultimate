@@ -1,0 +1,128 @@
+{
+  "_doc": "UPDATE 27b (T-375 owns this file): flak past the map edge (the owner: 'include ant air if the plane starts going to far'). The country beyond the map is held by batteries the pilot never sees up close: past jet.json bounds.warn_m they open up. JetFlakMod (jet_mod below, gravelight/world/jet/jet_flak_mod.gd) runs on the pilot's own machine and decides every hit there, as the demons' claws are decided; FlakBurst (gravelight/world/jet/flak_burst.gd) draws the tracers, the muzzle flashes and the puffs from pools; every other peer sees each burst through NetMatch.local_explosion. Per-level values are {easy, assisted, direct} (JetAssist.pick). The note: docs/u27b/t375_flak.md.",
+  "jet_mod": "res://gravelight/world/jet/jet_flak_mod.gd",
+  "stages": {
+    "_doc": "The stages by distance from bounds.center and by time. RANGING past warn_m: warning bursts, no damage. AIMED past aimed_m (metres from the centre) or after ranging_s seconds of ranging, on the levels where aimed is true: bursts bracket the jet and may hit. RELENT: relent_s after the pilot began to turn for home (the angle from the flight path in 3D to home closing faster than turn_back_dps, or within home_deg, or the pilot's mouse-aim within home_deg of home), once the jet heads within home_deg of the bearing home, or the pilot's mouse-aim does (a crippled jet hanging in a stalled turn still counts): the batteries stop (they start again the moment it turns out). While it heads home, or turns toward home faster than turn_back_dps degrees a second, aimed fire takes aimed.home_k (the gunners lose the lead). The clocks reset once it is reset_in_m back inside warn_m. hard_m: where the forced turn home (UPDATE 23's instructor) begins; Easy keeps it at bounds.turn_m (the assist turns home on its own, the flak is the reason given), Assisted and Direct fly on past turn_m and the flak is the wall (1600 m: the foot of the far mountain range, LandscapeTerrain FAR_RANGE_R - FAR_RANGE_W; the turn swings ~600 m wider, still well inside the drawn far country's edge at 3400 m and the flight fog's end). kill_s: staying out (time not heading home) this long makes every aimed burst a hit while the jet is not turning for home (times the jinking / low factors): the jet comes down. A jet turning for home keeps the ramped chance times aimed.home_k, so turning back is never fatal by rule.",
+    "ranging_s": 4.0,
+    "aimed_m": 1100.0,
+    "aimed": {"easy": false, "assisted": true, "direct": true},
+    "hard_m": {"easy": 900.0, "assisted": 1600.0, "direct": 1600.0},
+    "relent_s": 2.0,
+    "home_deg": 50.0,
+    "turn_back_dps": 6.0,
+    "reset_in_m": 40.0,
+    "kill_s": {"easy": 0.0, "assisted": 18.0, "direct": 13.0}
+  },
+  "inbound": {
+    "_doc": "A jet coming in is not flakked. (1) No fire opens on a jet whose ground track is within track_deg of the line home and whose distance to bounds.center is closing faster than closing_mps; fire that has already opened relents by stages.relent_s as before. (2) Nothing fires on a jet in the strip's approach corridor: before a landable end's threshold (JetAutoland.ends; ends 'both' or 'east') out to corridor_m (jet_landing.json autoland.range_m, where the auto-land engages; the bot pilot sets up at vehicle_bots.json jet.entry_back_m 450), within corridor_half_w_m of the extended centre line, and no higher than the glide path there (JetAutoland.path_height) plus corridor_above_m, so the lane is a landing lane, not a way out at altitude. (3) Nothing fires on a jet the auto-land flies (JetLandingMod.engaged). Shells already in the air at a jet in (2) or (3) go off harmless.",
+    "track_deg": 60.0,
+    "closing_mps": 5.0,
+    "corridor_m": 1500.0,
+    "corridor_half_w_m": 150.0,
+    "corridor_above_m": 150.0,
+    "ends": "both"
+  },
+  "hold_fire": {
+    "_doc": "Set pieces a pilot is meant to win are never flakked: while one is live (rocket: a rocket launch from its warning until it is gone, RocketLaunch armed or its rocket still a target; airship: the TOTENVOGEL encounter while its phase is ACTIVE, airship_phase = HomageEncounter.Phase.ACTIVE) and after_s past its end, the batteries hold fire and the edge is what it was before the flak: the instructor's turn home at jet.json bounds.turn_m on every level (not hard_m) and the plain boundary line. So the intercept's own setup legs fly the path they were built on, and the edge behind the rocket site stays shut. A hold disarms the shells already in the air. Checked poll_s apart.",
+    "rocket": true,
+    "airship": true,
+    "airship_phase": 1,
+    "after_s": 8.0,
+    "poll_s": 0.25
+  },
+  "ranging": {
+    "_doc": "Warning fire: rate_hz bursts a second; the first comes at once. Each bursts miss_m[0] metres off the jet's path at the start, closing to miss_m[1] by ranging_s (it gets closer by the second), biased ahead of the nose by ahead_k.",
+    "rate_hz": 1.6,
+    "miss_m": [150.0, 60.0],
+    "ahead_k": 0.7
+  },
+  "aimed": {
+    "_doc": "Aimed fire: rate_hz bursts a second at the jet's position one shell flight ahead. Each burst rolls to hit: chance[0] at the start of aimed fire rising to chance[1] over ramp_s (smoothstep), times level_k, times home_k when the jet heads home (within stages.home_deg), jink_k when it pulls more than jink_g, low_k under low_m over the ground. A hit bursts hit_m off the predicted point and counts only if the jet is still within reach_m of the burst when it goes off (a hard jink after the shot can still escape it); a miss bursts near_m off, and miss_ahead_share of the misses a further miss_ahead_m ahead along the jet's path (the bracket, in front of the pilot's eyes: a burst where the jet arrives is beside or behind the cockpit by the time it blooms).",
+    "rate_hz": {"easy": 0.0, "assisted": 2.2, "direct": 2.5},
+    "chance": [0.15, 0.8],
+    "ramp_s": 8.0,
+    "level_k": {"easy": 0.0, "assisted": 0.75, "direct": 1.0},
+    "home_k": 0.25,
+    "jink_k": 0.45,
+    "jink_g": 3.5,
+    "low_k": 0.35,
+    "low_m": 60.0,
+    "hit_m": [4.0, 12.0],
+    "near_m": [25.0, 60.0],
+    "reach_m": 30.0,
+    "miss_ahead_share": 0.7,
+    "miss_ahead_m": [80.0, 300.0]
+  },
+  "damage": {
+    "_doc": "A hit is splinters (JetFlight.hurt(amount, part)): small[0..1] points on the burst's side wing, the controls, the tank or the gear (one of small_parts, the wing named twice so it comes up most), or engine_chance of the time engine[0..1] on the engine on the burst's side.",
+    "small": [3.0, 6.0],
+    "small_parts": ["wing", "wing", "controls", "fuel", "gear"],
+    "engine_chance": 0.15,
+    "engine": [10.0, 15.0]
+  },
+  "shell": {
+    "_doc": "A shell climbs from the battery's muzzle (muzzle_up_m over its ground) at speed_mps; its flight time (at most max_tof_s) is the tracer's and the lead the gunners give the jet.",
+    "speed_mps": 750.0,
+    "max_tof_s": 2.5,
+    "muzzle_up_m": 2.0
+  },
+  "batteries": {
+    "_doc": "The batteries beyond the edge: count positions on a ring between ring_m[0] and ring_m[1] from bounds.center, evenly round the compass with jitter_deg of jitter, seeded per map (GameState.map_id; default for any other map). Each burst comes from one of the fire_from nearest, so the tracer shows where the guns are.",
+    "fire_from": 3,
+    "default": {"seed": 375, "count": 12, "ring_m": [1200.0, 1500.0], "jitter_deg": 10.0},
+    "map00_crossroads": {"seed": 2700, "count": 14, "ring_m": [1150.0, 1550.0], "jitter_deg": 9.0}
+  },
+  "fx": {
+    "_doc": "FlakBurst's pools (built once per map, the oldest reused when full; nothing allocated per burst): puffs (a dark bloom, puff_r metres, with a flash of flash_s at the burst, gone after puff_life_s), tracers (a glowing streak tracer_len_m long, tracer_w_m wide, with a trail), muzzle flashes at the batteries (muzzle_r_m, muzzle_s). puff_color_night is the bloom at full night (DayCycle.night_weight; a black puff cannot be seen on a black sky, so at night it reads as smoke in the moonlight). Colours are RGB(A) 0..1.",
+    "puffs": 28,
+    "tracers": 16,
+    "flashes": 8,
+    "puff_r": [7.0, 11.0],
+    "puff_life_s": 3.4,
+    "flash_s": 0.22,
+    "puff_color": [0.08, 0.07, 0.07, 0.88],
+    "puff_color_night": [0.42, 0.42, 0.46, 0.7],
+    "flash_color": [1.0, 0.66, 0.28, 0.95],
+    "tracer_len_m": 26.0,
+    "tracer_w_m": 0.9,
+    "tracer_color": [1.0, 0.55, 0.18, 1.0],
+    "muzzle_r_m": 10.0,
+    "muzzle_s": 0.18,
+    "muzzle_color": [1.0, 0.75, 0.35, 1.0]
+  },
+  "sound": {
+    "_doc": "audio.json keys (synthesized, ours: gen_audio_flak.py and the airship's flak burst). A burst's thump is heard from the camera after distance / sound_mps seconds (at most max_delay_s; farther than far_m it is not played); within near_m the close crack plays with it; a hit rattles the airframe (2D on the pilot's machine).",
+    "burst": "totenvogel_flak",
+    "burst_db": -3.0,
+    "near": "jet_flak_near",
+    "near_db": 0.0,
+    "near_m": 70.0,
+    "hit": "jet_flak_hit",
+    "hit_db": -2.0,
+    "sound_mps": 343.0,
+    "max_delay_s": 3.0,
+    "far_m": 900.0
+  },
+  "shake": {
+    "_doc": "A burst within near_m shakes the pilot's view up to deg degrees (falling off with distance), a hit hit_deg; it fades with time constant decay_s; scaled by Camera Sway x Screen Shake (JetCamera.shake_k) and the Easy camera's calm.",
+    "deg": 0.8,
+    "hit_deg": 1.6,
+    "near_m": 90.0,
+    "decay_s": 0.35,
+    "hz": 11.0
+  },
+  "net": {
+    "_doc": "Every other peer sees each burst as a small air blast (NetMatch.local_explosion: radius, the burst sound, db; kind '' = the blast picks by radius; radius under Effects.SCORCH_MIN_RADIUS so nothing scorches).",
+    "radius": 1.0,
+    "db": -3.0,
+    "kind": ""
+  },
+  "hud": {
+    "_doc": "The warning line (JetFlight._warnings' boundary line): warn with the compass bearing home (degrees, 0 = north, clockwise) and the turn (left / right); warn_easy on Easy (the assist turns home); warn_home while it heads home.",
+    "warn": "FLAK: TURN BACK, HOME %03d %s",
+    "left": "LEFT",
+    "right": "RIGHT",
+    "warn_easy": "FLAK: TURNING HOME",
+    "warn_home": "FLAK: KEEP HEADING HOME"
+  }
+}

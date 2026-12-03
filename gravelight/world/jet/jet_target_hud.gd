@@ -243,7 +243,7 @@ func _lock_ring(f: JetFlight, cam: Camera3D) -> void:
 func _leads(f: JetFlight, cam: Camera3D) -> void:
 	if not bool(GLSettings.values.get("jet_lead_indicator", true)) or f.phase != JetFlight.Phase.AIR:
 		return
-	for l: Dictionary in f.guns().leads(f.xf_now(), f.s.vel):
+	for l: Dictionary in f.guns().leads(f.xf_drawn(), f.s.vel):   # (T-373: from the drawn jet, as the gun marker)
 		var meet: Vector3 = l["meet"]
 		var of: Vector3 = l["pos"]
 		if cam.is_position_behind(meet):
@@ -261,6 +261,10 @@ func _leads(f: JetFlight, cam: Camera3D) -> void:
 
 func _rocket_pip(cam: Camera3D) -> void:
 	var p: Vector3 = weapons.get(&"rocket_impact")
+	var f: JetFlight = _flight()
+	if p.is_finite() and f != null:
+		var d: Vector3 = f.drawn_shift()   # (T-373: with the drawn jet, as the bomb sight's point)
+		p += Vector3(d.x, 0.0, d.z)
 	if not p.is_finite() or cam.is_position_behind(p):
 		return
 	var c: Vector2 = cam.unproject_position(p)
@@ -280,7 +284,7 @@ func _bomb(f: JetFlight, cam: Camera3D, vp: Vector2) -> void:
 		_text(Vector2(vp.x * 0.5 - 300.0, 190.0), "BOMBS: " + sight.result_text, 30, GOLD if sight.result_good else DIM, HORIZONTAL_ALIGNMENT_CENTER, _type, 600.0)
 	if sight.view_on:
 		_text(Vector2(vp.x * 0.5 - 300.0, vp.y - 150.0), "BOMB VIEW  [%s]" % JetFlight.key(&"jet_bomb_view", GLSettings.using_pad), 20, DIM, HORIZONTAL_ALIGNMENT_CENTER, _type, 600.0)
-	var p: Vector3 = sight.impact
+	var p: Vector3 = sight.impact_drawn()   # (T-373: where the drawn frame has it)
 	if not p.is_finite() or cam.is_position_behind(p):
 		return
 	var b: Vector2 = cam.unproject_position(p)
@@ -316,6 +320,8 @@ func _panel(f: JetFlight, br: Vector2) -> void:
 	if in_hand == JetWeapons.Mode.MISSILE and int(r["missiles"]) > 0:
 		var st: String = "LOCK" if bool(r["locked"]) else ("LOCKING" if r["lock_target"] != null else "NO LOCK: FIRES STRAIGHT")
 		_text(Vector2(x, y + 26.0), st, 16, RED if bool(r["locked"]) else (GOLD if r["lock_target"] != null else DIM), HORIZONTAL_ALIGNMENT_LEFT, _type)
+	if JetKeyHints.showing(f):
+		return   # (UPDATE 27b, T-374: the key strip shows these keys; the line comes back when the strip is off)
 	var pad: bool = GLSettings.using_pad
 	var keys: String = "[%s] fire  [%s] switch  [%s] next  [%s] nearest  [%s] bomb view" % [
 		JetFlight.key(&"jet_missile", pad), JetFlight.key(&"jet_weapon_mode", pad), JetFlight.key(&"jet_target_next", pad),

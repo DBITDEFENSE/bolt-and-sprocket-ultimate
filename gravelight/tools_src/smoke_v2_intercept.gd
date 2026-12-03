@@ -121,6 +121,7 @@ func _run() -> void:
 		elif a.begins_with("--tonic="):
 			forced = StringName(a.get_slice("=", 1))
 	seed(seed_n)
+	JetWeapons.seed_next = seed_n   # (T-375: the cannon's scatter has its own source, JetWeapons.rng)
 	PerkManager.award_rng.seed = seed_n
 	PerkManager.magpie_rng.seed = seed_n
 	_forced_tonic = forced

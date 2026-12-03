@@ -31,6 +31,12 @@ var fired_missiles: int = 0
 var fired_rockets: int = 0
 var guided_launches: int = 0
 var rocket_impact: Vector3 = Vector3.INF  # with the Hagel in hand: where a rocket fired now strikes (the HUD's pip)
+## (T-375) the scatter of the Hagel and of the cannon (JetGunnery reads it): its own source, so what else draws from
+## the global one (demons, sounds, the flak) never moves where a salvo falls. Seeded at the flight's start from
+## seed_next when a smoke or a test has set it (>= 0), else by one draw from the global source (random in the game,
+## which randomizes it at boot; still repeatable for a harness that seeded the global source before the flight).
+var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+static var seed_next: int = -1
 var _selected: Node = null
 var _targets: Array = []
 var _gap_t: float = 0.0
@@ -51,6 +57,10 @@ func _init() -> void:
 func jet_start(f: Node) -> void:
 	flight = f as JetFlight
 	wc = GLData.table("jet_weapons")
+	if seed_next >= 0:
+		rng.seed = seed_next
+	else:
+		rng.seed = randi()
 	rearm()
 	lock = JetLock.new()
 	proj = JetMissiles.new()
@@ -309,8 +319,8 @@ func _rocket_once() -> void:
 	var spread: float = deg_to_rad(float(rc.get("spread_deg", 1.2)))
 	var dir: Vector3 = -xf.basis.z
 	if spread > 0.0:
-		var ang: float = randf() * TAU
-		var off: float = spread * sqrt(randf())
+		var ang: float = rng.randf() * TAU
+		var off: float = spread * sqrt(rng.randf())
 		dir = dir.rotated(xf.basis.y, off * cos(ang)).rotated(xf.basis.x, off * sin(ang)).normalized()
 	var v0: Vector3 = flight.s.velocity() + dir * float(rc.get("speed_mps", 300.0))
 	var id: int = proj.launch_rocket(from, v0, _pid())

@@ -174,6 +174,22 @@ func life() -> float:
 	return float(cc.get("range_m", 600.0)) / muzzle_speed(cc)
 
 
+## (T-375) the rounds' scatter draws from the flight's weapons object (JetWeapons.rng), or on a flight without one
+## from a source of its own seeded once from the global one; never from the global source round by round.
+func _scatter_rng() -> RandomNumberGenerator:
+	if _rng == null:
+		var w: Object = JetMods.find(flight, &"JetWeapons") if flight != null else null
+		if w != null and w.get(&"rng") is RandomNumberGenerator:
+			_rng = w.get(&"rng")
+		else:
+			_rng = RandomNumberGenerator.new()
+			_rng.seed = randi()
+	return _rng
+
+
+var _rng: RandomNumberGenerator = null
+
+
 func live() -> int:
 	return _pos.size()
 
@@ -191,7 +207,8 @@ func fire_next(xf: Transform3D, vel: Vector3) -> Vector3:
 	var dir: Vector3 = lay(from, converge_point(xf, vel, cc, gravity), vel, mv, gravity, t)
 	var spread: float = deg_to_rad(float(cc.get("spread_deg", 0.7)))
 	if spread > 0.0:
-		dir = dir.rotated(xf.basis.y, randf_range(-spread, spread)).rotated(xf.basis.x, randf_range(-spread, spread)).normalized()
+		var r: RandomNumberGenerator = _scatter_rng()
+		dir = dir.rotated(xf.basis.y, r.randf_range(-spread, spread)).rotated(xf.basis.x, r.randf_range(-spread, spread)).normalized()
 	var v0: Vector3 = vel + dir * mv
 	if _pos.size() >= MAX_ROUNDS:
 		_remove(0)

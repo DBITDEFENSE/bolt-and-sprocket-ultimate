@@ -30,6 +30,8 @@ func _ready() -> void:
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		elif a.begins_with("--look="):
 			_look = a.substr(7)
+		elif a == "--jetperf=off":
+			JetPerf.disabled = true   # (T-373: the A/B of the flight-time switches, to show walking play did not change)
 
 
 func _process(delta: float) -> void:

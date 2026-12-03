@@ -46,6 +46,10 @@ var _ring: MeshInstance3D = null
 var _mat: StandardMaterial3D = null
 var _cam: Camera3D = null
 var _killed_cb: Callable = Callable()
+var predictions: int = 0                 # T-373: full predictions made (tests, the tool)
+var _since: int = 0                      # T-373: ticks since the last full prediction
+var _flat_at: Vector3 = Vector3.INF      # T-373: the flat drop to the predicted point's height, for the jet then
+var _flat_t: float = 0.0
 
 
 func _init() -> void:
@@ -74,7 +78,76 @@ func _exit_tree() -> void:
 ## The bomb's own path from `from` at `v` (gravity `g`, drag `drag`, steps of `dt`), swept over the ground: the open
 ## country (`terrain`: LandscapeTerrain heights each step) and one ray per `chunk_s` against `mask` (excluding
 ## `exclude`). [point, seconds, normal]; [INF, max_s, UP] when nothing is met within `max_s`.
+## T-373 (UPDATE 27b, flight performance): the same answer at a fraction of the cost. The path is walked a chunk at a
+## time from the step's closed form (the bomb's step, gravity then drag then the move, summed exactly: _bomb_at), and
+## the open country is sampled step by step only in a chunk whose lower end is not clear of the highest the ground can
+## stand under it (JetPerf.terrain_cap_box: a cached bound per 50 m cell); one ray per chunk as before. The step by step
+## sweep (predict_stepwise) sampled the terrain every step of a fall: 370 to 1,200 samples a tick, 3 to 45 ms, the most
+## in a fast climb (the bomb's arc goes up first, so its fall is long). JetPerf.disabled (the A/B) uses the old sweep.
 static func predict(ctx: Node3D, from: Vector3, v: Vector3, g: float, drag: float, dt: float, chunk_s: float, max_s: float,
+		mask: int, exclude: Array, terrain: bool) -> Array:
+	if JetPerf.disabled:
+		return predict_stepwise(ctx, from, v, g, drag, dt, chunk_s, max_s, mask, exclude, terrain)
+	var space: PhysicsDirectSpaceState3D = ctx.get_world_3d().direct_space_state if ctx != null and ctx.is_inside_tree() else null
+	var per: int = maxi(1, int(round(chunk_s / dt)))
+	var kmax: int = int(ceil(max_s / dt - 0.0001))
+	var a: float = 1.0 - drag * dt
+	var gdt: float = g * dt
+	# the fall speeds up all the way (slower than the drag's limit): each chunk's lowest point is one of its ends
+	var concave: bool = a >= 1.0 or v.y >= -gdt * a / (1.0 - a)
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
+	q.collision_mask = mask
+	q.exclude = exclude
+	var k0: int = 0
+	var p0: Vector3 = from
+	while k0 < kmax:
+		var k1: int = mini(k0 + per, kmax)
+		var p1: Vector3 = _bomb_at(from, v, gdt, a, dt, k1)
+		if terrain and (not concave or minf(p0.y, p1.y) <= JetPerf.terrain_cap_box(p0.x, p0.z, p1.x, p1.z)):
+			# near the ground: the bomb's own steps through this chunk, the open country at each
+			var vel: Vector3 = _bomb_vel(v, gdt, a, k0)
+			var p: Vector3 = p0
+			for k: int in range(k0 + 1, k1 + 1):
+				vel += Vector3.DOWN * g * dt
+				vel -= vel * drag * dt
+				var np: Vector3 = p + vel * dt
+				var th: float = LandscapeTerrain.ground_height(np.x, np.z)
+				JetPerf.terrain += 1
+				if np.y <= th:
+					var hit_t: Array = _ray(space, q, p0, np)
+					if not hit_t.is_empty():
+						return [hit_t[0], float(k) * dt, hit_t[1]]
+					return [Vector3(np.x, th, np.z), float(k) * dt, Vector3.UP]
+				p = np
+		if k1 % per == 0:
+			var hit: Array = _ray(space, q, p0, p1)
+			if not hit.is_empty():
+				return [hit[0], float(k1) * dt, hit[1]]
+		p0 = p1
+		k0 = k1
+	return [Vector3.INF, max_s, Vector3.UP]
+
+
+## Where the bomb's step (vel += g dt down, vel -= vel drag dt, pos += vel dt) puts it after `k` steps from `from` at
+## `v`: the sums of the step in closed form (doubles), `a` = 1 - drag dt, `gdt` = g dt.
+static func _bomb_at(from: Vector3, v: Vector3, gdt: float, a: float, dt: float, k: int) -> Vector3:
+	var s1: float = float(k)
+	var s2: float = float(k) * float(k + 1) * 0.5
+	if absf(1.0 - a) > 1e-12:
+		s1 = a * (1.0 - pow(a, k)) / (1.0 - a)
+		s2 = a / (1.0 - a) * (float(k) - s1)
+	return Vector3(from.x + dt * v.x * s1, from.y + dt * (v.y * s1 - gdt * s2), from.z + dt * v.z * s1)
+
+
+## The bomb's velocity after `k` steps (see _bomb_at).
+static func _bomb_vel(v: Vector3, gdt: float, a: float, k: int) -> Vector3:
+	var ak: float = pow(a, k)
+	var s1: float = float(k) if absf(1.0 - a) <= 1e-12 else a * (1.0 - ak) / (1.0 - a)
+	return Vector3(v.x * ak, v.y * ak - gdt * s1, v.z * ak)
+
+
+## UPDATE 27's sweep, step by step (JetPerf.disabled; the tests compare the two).
+static func predict_stepwise(ctx: Node3D, from: Vector3, v: Vector3, g: float, drag: float, dt: float, chunk_s: float, max_s: float,
 		mask: int, exclude: Array, terrain: bool) -> Array:
 	var space: PhysicsDirectSpaceState3D = ctx.get_world_3d().direct_space_state if ctx != null and ctx.is_inside_tree() else null
 	var p: Vector3 = from
@@ -94,6 +167,7 @@ static func predict(ctx: Node3D, from: Vector3, v: Vector3, g: float, drag: floa
 		k += 1
 		if terrain:
 			var th: float = LandscapeTerrain.ground_height(np.x, np.z)
+			JetPerf.terrain += 1
 			if np.y <= th:
 				# (the bomb's own rule: it bursts on the open country where the step ends)
 				var hit_t: Array = _ray(space, q, chunk_from, np)
@@ -115,6 +189,7 @@ static func _ray(space: PhysicsDirectSpaceState3D, q: PhysicsRayQueryParameters3
 	q.from = a
 	q.to = b
 	var hit: Dictionary = space.intersect_ray(q)
+	JetPerf.rays += 1
 	if hit.is_empty():
 		return []
 	return [hit["position"], hit.get("normal", Vector3.UP)]
@@ -150,7 +225,79 @@ func step(dt: float) -> void:
 	if result_left > 0.0:
 		result_left = maxf(0.0, result_left - dt)
 	_close_stick_if_done()
+	_since += 1
+	if _since < every_ticks() and carry():
+		return
 	refresh()
+
+
+## T-373: ticks between full predictions: 1 with the bomb view open (or JetPerf.disabled), else jet_perf.json
+## bombsight.predict_hz (at the physics rate).
+func every_ticks() -> int:
+	if view_on or JetPerf.disabled:
+		return 1
+	var hz: float = float((JetPerf.cfg().get("bombsight", {}) as Dictionary).get("predict_hz", 15.0))
+	return maxi(1, int(round(float(Engine.physics_ticks_per_second) / maxf(1.0, hz))))
+
+
+## T-373: between full predictions the point is carried by the jet's own change: the predicted point moved by how far
+## the bomb's drop to that point's height (in closed form, no rays, no terrain) moves from the jet then to the jet now.
+## Its position, velocity, climb and attitude all count; what it leaves out is the ground's change under the moved
+## point over a few ticks. False when there is nothing to carry (no point, or the flat drop is not found): predict.
+func carry() -> bool:
+	if not impact.is_finite() or not _flat_at.is_finite() or flight == null or not is_instance_valid(flight) 			or flight.phase != JetFlight.Phase.AIR or flight.bombs <= 0:
+		return false
+	var ds: Array = drop_state(flight)
+	var r: Array = flat_drop(ds[0], ds[1], impact.y)
+	if r.is_empty():
+		return false
+	var at: Vector3 = r[0]
+	impact += Vector3(at.x - _flat_at.x, 0.0, at.z - _flat_at.z)
+	impact_t += float(r[1]) - _flat_t
+	_flat_at = at
+	_flat_t = float(r[1])
+	for_state = [flight.s.pos, flight.s.velocity()]
+	hot_count = hostiles_in_blast(impact, blast_radius())   # (the cue follows the carried point, every tick)
+	hot = hot_count > 0
+	JetPerf.warm_cap_line(Vector2(impact.x, impact.z), Vector2(ds[0].x, ds[0].z))   # (the next prediction's cells)
+	return true
+
+
+## T-373: where a bomb let go at `from` with `v` comes down to the height `y` over flat ground (the bomb's own step,
+## JetFlight.JetBomb, in closed form): [point, seconds], or [] when it does not within bombsight.max_s.
+func flat_drop(from: Vector3, v: Vector3, y: float) -> Array:
+	var dt: float = 1.0 / maxf(1.0, float(Engine.physics_ticks_per_second))
+	var drag: float = float(bombs_c.get("drag", 0.02))
+	var a: float = 1.0 - drag * dt
+	var gdt: float = JetFlight.JetBomb.G * dt
+	var kmax: int = int(ceil(float(bc.get("max_s", 30.0)) / dt - 0.0001))
+	# the top of the arc: the first step whose velocity points down (it only ever turns down)
+	var lo: int = 0
+	var hi: int = kmax
+	if _bomb_vel(v, gdt, a, 0).y > 0.0:
+		while lo < hi:
+			var mid: int = (lo + hi) / 2
+			if _bomb_vel(v, gdt, a, mid).y > 0.0:
+				lo = mid + 1
+			else:
+				hi = mid
+	# past the top it falls all the way: the first step at or under y
+	var k0: int = lo
+	if _bomb_at(from, v, gdt, a, dt, kmax).y > y:
+		return []
+	hi = kmax
+	while lo < hi:
+		var mid2: int = (lo + hi) / 2
+		if _bomb_at(from, v, gdt, a, dt, mid2).y > y:
+			lo = mid2 + 1
+		else:
+			hi = mid2
+	if lo <= 0 or lo < k0:
+		return [from, 0.0]
+	var p1: Vector3 = _bomb_at(from, v, gdt, a, dt, lo)
+	var p0: Vector3 = _bomb_at(from, v, gdt, a, dt, lo - 1)
+	var f: float = clampf((p0.y - y) / maxf(1e-6, p0.y - p1.y), 0.0, 1.0)
+	return [p0.lerp(p1, f), (float(lo - 1) + f) * dt]
 
 
 ## The point, the ring's colour and the cue for the jet as it is now.
@@ -158,16 +305,36 @@ func refresh() -> void:
 	if flight == null or not is_instance_valid(flight) or flight.phase != JetFlight.Phase.AIR or flight.bombs <= 0:
 		for_state = []
 		impact = Vector3.INF
+		_flat_at = Vector3.INF
 		hot = false
 		hot_count = 0
 		return
 	var r: Array = predict_for(flight, bc, bombs_c)
+	predictions += 1
+	_since = 0
 	for_state = [flight.s.pos, flight.s.velocity()]
 	impact = r[0]
 	impact_t = float(r[1])
 	impact_n = r[2]
+	_flat_at = Vector3.INF
+	if impact.is_finite():
+		var ds: Array = drop_state(flight)
+		var fd: Array = flat_drop(ds[0], ds[1], impact.y)
+		if not fd.is_empty():
+			_flat_at = fd[0]
+			_flat_t = float(fd[1])
 	hot_count = hostiles_in_blast(impact, blast_radius()) if impact.is_finite() else 0
 	hot = hot_count > 0
+
+
+## T-373: the point as the frame being drawn shows it: worked out on the tick, moved along with the drawn jet
+## (JetFlight.drawn_shift, on the flat). Left where the tick put it, it jumped back a tick's travel every tick against a
+## jet and a camera drawn between ticks: a judder that grew with the speed.
+func impact_drawn() -> Vector3:
+	if not impact.is_finite() or flight == null or not is_instance_valid(flight):
+		return impact
+	var d: Vector3 = flight.drawn_shift()
+	return impact + Vector3(d.x, 0.0, d.z)
 
 
 ## Is the point worked out for the jet as it is now (not before it moved, was placed, or its velocity changed)?
@@ -350,5 +517,5 @@ func _process(_delta: float) -> void:
 	var x: Vector3 = n.cross(Vector3.FORWARD if absf(n.z) < 0.9 else Vector3.RIGHT).normalized()
 	var z: Vector3 = x.cross(n).normalized()
 	var r: float = blast_radius()
-	_ring.global_transform = Transform3D(Basis(x * r, n, z * r), impact + n * float(bc.get("ring_lift_m", 0.4)))
+	_ring.global_transform = Transform3D(Basis(x * r, n, z * r), impact_drawn() + n * float(bc.get("ring_lift_m", 0.4)))
 	_mat.albedo_color = HOT if hot else COOL

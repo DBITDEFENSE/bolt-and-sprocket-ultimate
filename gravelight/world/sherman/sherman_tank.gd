@@ -976,7 +976,7 @@ func can_use(p: Player) -> bool:
 	if driver == p:
 		return seat == Seat.SEATED
 	return ShermanRules.may_mount(drivable and mode == Mode.PARKED, is_wreck(), driver != null, lock_t > 0.0,
-		p.is_alive(), p.downed, p.is_bot or p.bot_driven or p.is_companion, p.carry != null)
+		p.is_alive(), p.downed, p.is_bot or (p.bot_driven and not TankBotDriver.may_board()) or p.is_companion, p.carry != null)   # (T-377: bot mode climbs in only with board_tank)
 
 
 ## The host's (or solo's) decision: in, or the driver climbs out. Mirrored to every client.

@@ -245,6 +245,10 @@ static func easy_aim(flight: JetFlight, point: Vector2, stick: Vector2, given: V
 		return JetInstructor.dir_of(a.x, pitch)
 	var pad_x: bool = absf(stick.x) > dead
 	var pad_y: bool = absf(stick.y) > dead
+	if e.autoland and not pad_x and not pad_y and point.length() <= 0.00001 and given.length() < 0.5:
+		# T-374: the auto-land flies and the pilot's hands are off: its aim is left alone (the hold's new aim each tick
+		# read to JetLandingMod as the mouse moving, and it handed the jet back within 0.3 s of a real L press)
+		return aim
 	if given.length() > 0.5:
 		var ga: Vector2 = JetInstructor.angles_of(given)
 		aim = JetInstructor.dir_of(ga.x, clampf(ga.y, -lim, lim))   # (as steep as the mouse may point, no steeper)
@@ -257,6 +261,18 @@ static func easy_aim(flight: JetFlight, point: Vector2, stick: Vector2, given: V
 		e.takeoff = false
 		e.still_t = 0.0
 		e.holding = false
+	elif JetControlsMod.easy_keys(flight):
+		# T-374: the keyboard steers from the nose (A / D a lead round from it, W / S a set climb or dive); let go, the
+		# aim's heading follows the nose until the wings are level, so a key turn is kept; the height hold as hands off
+		aim = JetControlsMod.easy_key_aim(flight, aim, stick, lim, delta)
+		e.takeoff = false
+		var climbing: bool = absf(stick.y) > 0.0001
+		e.still_t = 0.0 if climbing else e.n("hands_off_s", 1.5)
+		if climbing:
+			e.holding = false
+		elif not e.holding:
+			e.holding = true
+			e.hold_h = JetControlsMod.key_hold_h(flight)   # (where this climb or dive levels out without a wobble)
 	elif pad_x or pad_y:
 		aim = pad_point(aim, s, stick, e.cfg, lim, delta)
 		e.takeoff = false

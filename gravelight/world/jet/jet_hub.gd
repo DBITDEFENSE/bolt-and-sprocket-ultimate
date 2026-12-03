@@ -96,6 +96,12 @@ func is_flying(pid: int) -> bool:
 	return flights.has(pid) and is_instance_valid(flights[pid])
 
 
+## T-376: flying, or come down from a flight in the air and still inside the parachute window (`_chute_until`): the
+## falling pilot's demons (FallDemons) ride the same channels as the jet's.
+func in_air(pid: int) -> bool:
+	return is_flying(pid) or Time.get_ticks_msec() < int(_chute_until.get(pid, 0))
+
+
 func any_flight() -> bool:
 	for k: Variant in flights.keys():
 		if is_instance_valid(flights[k]):
@@ -254,9 +260,9 @@ func send_target_hit(n: Node, amount: float, by_player: int, kind: StringName) -
 ## Client -> host: player `pid` hit the target at `path` (under the map) for `amount` with `kind`. Applied only while
 ## they fly here, never above the largest single hit a jet weapon deals (jet_weapons.json net.max_hit).
 func net_by_target_hit(pid: int, path: String, amount: float, kind: String) -> void:
-	if not may_hit_targets(pid):
-		return
 	var n: Node = get_parent().get_node_or_null(NodePath(path))
+	if not may_hit_targets(pid) and not falling_pilots_demon(n):   # T-376: anyone may shoot the demons off a falling pilot
+		return
 	if n == null or not n.is_in_group(JetTargets.GROUP) or not JetTargets.alive(n):
 		return
 	var cap: float = float((GLData.table("jet_weapons").get("net", {}) as Dictionary).get("max_hit", 4000.0))
@@ -271,7 +277,13 @@ func net_by_target_hit(pid: int, path: String, amount: float, kind: String) -> v
 ## May player `pid` (a client) hit jet_targets through the host? While they fly, or (T-369) while they man the
 ## airfield's flak gun during the airship's fight (gunners: set by TotenvogelStation on the host).
 func may_hit_targets(pid: int) -> bool:
-	return is_flying(pid) or is_gunner(pid)
+	return in_air(pid) or is_gunner(pid)
+
+
+## T-376: is `n` a demon round a pilot falling under a canopy (here: its FallDemons; a mirror: its pilot in the air)?
+func falling_pilots_demon(n: Node) -> bool:
+	var d: Nachtmahr = n as Nachtmahr
+	return d != null and ((d.remote and in_air(d.owner_pid) and not is_flying(d.owner_pid)) or d.flight is FallDemons)
 
 
 ## T-369: is `pid` on the airfield's flak gun (host)?
@@ -389,7 +401,7 @@ func send_demon_snap(snap: Array) -> void:
 
 
 func net_by_demon_snap(pid: int, snap: Array) -> void:
-	if not is_flying(pid) or snap.size() > 24:
+	if not in_air(pid) or snap.size() > 24:
 		return
 	DemonMirror.apply(get_parent(), pid, snap, GLData.table("jet").get("demons", {}), Time.get_ticks_msec() / 1000.0)
 	Net.mirror(self, &"net_demon_snap", [pid, snap])
@@ -410,7 +422,7 @@ func send_demon_gone(nm: String, killed: bool) -> void:
 
 
 func net_by_demon_gone(pid: int, nm: String, killed: bool) -> void:
-	if not is_flying(pid) and not killed:
+	if not in_air(pid) and not killed:
 		return
 	DemonMirror.gone(get_parent(), nm, killed)
 	Net.mirror(self, &"net_demon_gone", [pid, nm, killed])

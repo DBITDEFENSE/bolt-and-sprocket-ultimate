@@ -93,6 +93,9 @@ var _trail_pos: PackedVector3Array = PackedVector3Array()   # the last trail_n p
 var _trail_acc: float = 0.0
 var _fx_t: float = 0.0
 static var _glow_tex: GradientTexture2D = null
+# UPDATE 27b (T-376, the fall): a demon round a pilot under the canopy is flown by the fall's director (FallDemons)
+var driver: Object = null              # set: each 60 Hz step calls driver.drive_demon(self, dt) instead of the pass loop
+var glow_mult: float = 1.0             # the glow's and the trail's opacity (the fall keeps them dark until a tell)
 
 
 func setup(f: Node3D, c: Dictionary, round_n: int) -> void:
@@ -125,11 +128,32 @@ func _ready() -> void:
 	_net_vel = vel
 	build_fx()
 	_silhouette()
+	if remote and not GLBus.weapon_fired.is_connected(_on_hand_shot):
+		GLBus.weapon_fired.connect(_on_hand_shot)   # (T-376: a partner on the ground shoots it off a falling pilot)
+
+
+func _exit_tree() -> void:
+	if GLBus.weapon_fired.is_connected(_on_hand_shot):
+		GLBus.weapon_fired.disconnect(_on_hand_shot)
+
+
+## UPDATE 27b (T-376): a mirror struck by this machine's own player's hand gun (a partner shooting the demons off a
+## falling pilot, from the ground or anywhere): the hit goes to the machine that simulates it (T-365's path,
+## JetHub.send_target_hit). FallDemons.shot_hits is the one rule for a shot against a demon.
+func _on_hand_shot(pid: int, wid: StringName, _up: bool, origin: Vector3, dir: Vector3) -> void:
+	if not remote or not is_alive() or not is_inside_tree() or pid != Net.local_player_id():
+		return
+	var dmg: float = FallDemons.shot_damage(get_tree(), pid, wid)
+	if dmg <= 0.0 or not FallDemons.ray_hits(origin, dir, global_position, FallDemons.hit_radius_for(null), FallDemons.gun_range()):
+		return
+	var hub: JetHub = JetHub.find(get_tree())
+	if hub != null:
+		hub.send_target_hit(self, dmg, pid, &"bullet")
 
 
 ## A number of jet.json demons for this flight's assist level (a plain value is every level's).
 func _lv(key: String, default: Variant) -> Variant:
-	return JetAssist.pick(flight, cfg.get(key, null), default)
+	return JetAssist.pick(flight if is_instance_valid(flight) else null, cfg.get(key, null), default)
 
 
 func is_alive() -> bool:
@@ -214,6 +238,9 @@ func _step(dt: float, back: float = 0.0) -> void:
 	_screech_cd -= dt
 	_flinch = maxf(0.0, _flinch - dt)
 	_tell_amt = move_toward(_tell_amt, 1.0 if state == St.TELL else 0.0, dt / 0.15)
+	if driver != null:
+		driver.call(&"drive_demon", self, dt)   # (T-376: the fall's director flies it; fly() / set_sim() below)
+		return
 	var speed: float = float(cfg.get("speed", 62.0))
 	var top: float = float(cfg.get("boost_speed", 88.0)) * float(cfg.get("reform_speed_mult", 1.0))
 	var accel: float = float(cfg.get("form_accel", 45.0))
@@ -347,6 +374,24 @@ func _fly(vdes: Vector3, accel: float, dt: float, frame_v: Vector3, look: Vector
 	_bank = lerpf(_bank, clampf(side_a / 9.8 * 0.35, -1.1, 1.1), k)
 
 
+## UPDATE 27b (T-376): the fall's director's controls. fly(): toward `vdes` at no more than `accel`, the body easing
+## toward `look` (ZERO: along its path). set_sim(): put it at `p` moving at `v`, the body facing `face` at once (the latch).
+## The position is the 60 Hz grid's (what tick() shows between steps is carried on from it).
+func fly(vdes: Vector3, accel: float, dt: float, look: Vector3 = Vector3.ZERO) -> void:
+	_fly(vdes, accel, dt, Vector3.ZERO, look)
+
+
+func set_sim(p: Vector3, v: Vector3, face: Vector3 = Vector3.ZERO) -> void:
+	_sim_pos = p
+	vel = v
+	if face.length() > 0.01:
+		_face = face.normalized()
+
+
+func sim_pos() -> Vector3:
+	return _sim_pos
+
+
 ## Its slot ahead of the jet: form_m out along the flat heading, slot_out to its side, slot_up up, never low.
 func _slot(tp: Vector3, h: Vector3, r: Vector3, shrink: float = 1.0) -> Vector3:
 	var p: Vector3 = tp + h * float(_lv("form_m", 350.0)) + (r * slot_side * slot_out + Vector3.UP * slot_up) * shrink
@@ -446,7 +491,7 @@ func _claw(_tp: Vector3) -> void:
 func _screech(force: bool = false) -> void:
 	if _screech_cd <= 0.0 or force:
 		_screech_cd = 4.0
-		AudioDirector.play_3d("screamer", global_position, 0.0, 0.15)
+		AudioDirector.play_3d("jet_fall_screech", global_position, 0.0, 0.15)   # T-376: "screamer" was an event name, not a sound (silent)
 
 
 static func _flat(v: Vector3) -> Vector3:
@@ -597,7 +642,7 @@ func _process(delta: float) -> void:
 		_glow.global_position = global_position + (cam.global_position - global_position) / d * minf(float(cfg.get("glow_front_m", 3.0)), d * 0.5)
 	var live: float = 0.0 if state == St.FALLING and _t > 6.0 else 1.0
 	var hdr: float = float(cfg.get("glow_hdr", 1.0))   # T-368b: over 1 (HDR) so the core stays warm under the day's low exposure
-	(_glow.mesh as QuadMesh).material.set("albedo_color", Color(hdr, hdr * (0.5 + 0.35 * _tell_amt), hdr * (0.3 + 0.3 * _tell_amt), live))
+	(_glow.mesh as QuadMesh).material.set("albedo_color", Color(hdr, hdr * (0.5 + 0.35 * _tell_amt), hdr * (0.3 + 0.3 * _tell_amt), live * glow_mult))
 	if _trail == null:
 		return
 	var tdt: float = float(cfg.get("trail_dt", 0.07))
@@ -616,7 +661,7 @@ func _process(delta: float) -> void:
 	for i: int in n:
 		var fr: float = 1.0 - float(i) / float(maxi(1, n))
 		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * w * (0.35 + 0.65 * fr)), _trail_pos[i]))
-		mm.set_instance_color(i, Color(1.0, 0.32 + 0.2 * fr, 0.08, 0.55 * fr * fr))
+		mm.set_instance_color(i, Color(1.0, 0.32 + 0.2 * fr, 0.08, 0.55 * fr * fr * glow_mult))
 
 
 ## T-368b: the glow's size in metres that keeps it `px` pixels across at `d` m on a screen `vh` pixels high seen
