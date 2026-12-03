@@ -2,6 +2,18 @@
   "_comment": "The launcher reads this file from the branch of the channel the player is on (origin/<branch>:launcher/feed.json), so news goes live with a push, no launcher rebuild. Images: 'art/<file>' = bundled with the launcher (launcher/assets/art); 'repo:<path>' = a file in the game repo (shown once installed); 'repo:launcher/assets/news/<file>' = both (a launcher built after the picture shows it at once, an older one after UPDATE). 'images' adds a gallery to the article ({src, caption} or a plain path). Items with 'channels' only show on those channels. 'hero': true puts it in the big carousel. 'upcoming' is the Upcoming tab: proposals, no dates. How to add things: launcher/README.md.",
   "news": [
     {
+      "id": "u28-list-1",
+      "date": "2026-12-03",
+      "tag": "UPDATE 28",
+      "title": "From the Upcoming list: the Crucible, four wall guns, Jakub's moment",
+      "summary": "The unseen snag in front of the Crucible is gone and the machine is built into its wall on every map. The Sten, the Mosin-Nagant, the Bren and the FG 42 hang on a wall. Jakub's breakout plays every time.",
+      "body": "Six things from the Upcoming list are in.\n\nThe Crucible. Something chest-high and unseen stood a metre and a half in front of it on every map: a hidden part of the machine had been given a solid shape. It is gone, and shots at the machine now land on the machine. On Kaltenbrunn, der Kranich, Groom Lake and Mondlicht the Crucible is now built into its wall as it is on the Inn.\n\nFour wall guns. The Sten hangs in the Inn's Old Cellar for 900, the Mosin-Nagant in Kaltenbrunn's Rail Yard for 300, the Bren in Totenhafen's Pen Hall for 1,800 and the FG 42 in Werk Thalbach's wind tunnel hall for 1,500. Ammunition is half the price. Squad bots buy them too.\n\nJakub. The zombie that comes for his cage is his. A relief patrol no longer shoots it first, and your squad's shots pass it by. If you kill it yourself, another comes through the coal window two seconds later, and the shovel does its work.\n\nPower. Lights, tonic panels and powered doors no longer stay lit when a map loads after one where the power was on.\n\nTonic machines. Every map already dealt them to new places each match; checking every place found one on Groom Lake that nobody could reach. It is gone.\n\nHitches. The short stall when a survivor gets back up is fixed. It was the squad feed drawing that survivor's card at that moment.\n\nNone of this has been looked at on a real graphics card yet. If something looks wrong, say so.",
+      "image": "repo:launcher/assets/news/u28_crucible_wall.jpg",
+      "images": [
+        { "src": "repo:launcher/assets/news/u28_crucible_wall.jpg", "caption": "Groom Lake's Crucible, housed against the back wall of the test silo." }
+      ]
+    },
+    {
       "id": "u27-takedowns",
       "type": "video",
       "date": "2026-12-02",
@@ -211,7 +223,7 @@
         "id": "up-fps",
         "area": "PERFORMANCE",
         "title": "Hold 60 FPS and above, always",
-        "summary": "Remove the one-off hitches that are left (a squad bot's first shots, a spawn tick, a survivor getting back up) and measure on a real graphics card instead of on the CPU alone."
+        "summary": "Measure on a real graphics card instead of on the CPU alone, and take out what that shows: the stall when a shader is first drawn, a bot tuning the radio, the first power-up drop. The stall when a survivor gets back up is already gone."
       },
       {
         "id": "up-bots",
@@ -226,46 +238,40 @@
         "summary": "Blood that reads on snow and on dark floorboards, boot prints laid by your real footfalls, and blood on the weapon in your hands."
       },
       {
-        "id": "up-tonic-spots",
-        "area": "MAPS",
-        "title": "Random tonic places on the other maps",
-        "summary": "Today only the Inn deals its tonic machines to new places every match. The other maps should too."
-      },
-      {
-        "id": "up-crucible-walls",
-        "area": "MAPS",
-        "title": "The Crucible walled into its room everywhere",
-        "summary": "On Kaltenbrunn and the remaining Groom Lake maps it has a back plate and a flue. It should be built into the wall as it is on the Inn."
-      },
-      {
         "id": "up-models",
         "area": "ART",
         "title": "More detailed big models",
         "summary": "Kaltenbrunn's locomotive and boxcar, Groom Lake's trucks and bomber, the ships off Totenhafen. The C-47 wreck should be readable at night; today it is as dark as the sky behind it."
       },
       {
-        "id": "up-wallbuys",
-        "area": "WEAPONS",
-        "title": "Wall-buys for the new guns",
-        "summary": "The FG 42, the Mosin-Nagant, the Bren and the Sten only come out of the Requisition Crate today."
-      },
-      {
-        "id": "up-jakub",
-        "area": "STORY",
-        "title": "Jakub's breakout, protected",
-        "summary": "A relief patrol can shoot the zombie at his cage before he reaches it. His moment with the coal shovel should play every time."
-      },
-      {
-        "id": "up-crucible-snag",
+        "id": "up-jet-crash",
         "area": "FIXES",
-        "title": "The invisible snag in front of the Crucible",
-        "summary": "A chest-high collider nobody can see stands in front of the Crucible on every map. It should go."
+        "title": "The crash on getting into the Ho 229",
+        "summary": "One game closed by itself as the pilot climbed in. The cause is not found. The game now writes down each step of boarding, so the next time names the step."
       },
       {
-        "id": "up-power-lights",
-        "area": "FIXES",
-        "title": "Power lights that reset between maps",
-        "summary": "Lights that belong to the power can stay lit when a map loads after one where the power was on."
+        "id": "up-bot-landing",
+        "area": "FLIGHT",
+        "title": "Bot mode that lands on every assist level",
+        "summary": "Bot mode flies the jet on Easy whatever your level, because it cannot yet land on Assisted or Direct."
+      },
+      {
+        "id": "up-bot-tank",
+        "area": "SQUAD",
+        "title": "A tank that lives through round 30 in bot mode",
+        "summary": "Bot mode drives and shoots the Sherman safely, but the tank is still wrecked every time on round 30."
+      },
+      {
+        "id": "up-map-rebuilds",
+        "area": "MAPS",
+        "title": "Lamps over the new wall guns, a third tonic place in Groom Lake's lab",
+        "summary": "Both need their maps built again: the bracket lamp over each new chalk outline, and one more place for a tonic machine in the lab."
+      },
+      {
+        "id": "up-two-machines",
+        "area": "CO-OP",
+        "title": "Checks on two machines",
+        "summary": "Flak tracers and shooting the demons off a falling friend have only ever been run on one machine."
       }
     ]
   },

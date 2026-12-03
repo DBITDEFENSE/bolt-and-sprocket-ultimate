@@ -29,6 +29,8 @@ PICTURES = {
     'u18_type100.jpg': (C + 'u18_guns/type100_blender_front34.png', None),
     # the air raid frame carries the capture's minimap and a debug line on the left: cut to the yard
     'u18_air_raid.jpg': (C + 'u18_sherman/inn/inn_raid.png', (560, 180, 1698, 820)),
+    # UPDATE 28: the capture's minimap, weapon bar and subtitles are cut away
+    'u28_crucible_wall.jpg': (C + 'u28_crucible/after_map04c_front.png', (300, 78, 1068, 510)),
 }
 
 
