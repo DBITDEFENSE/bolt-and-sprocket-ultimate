@@ -116,16 +116,20 @@ Assisted, the bail at 600 m, god mode on for the shots):
 - `tell_night` / `tell_day`: the tell 25 m out: a warm glow from its real direction in the dark (the body itself not
   readable at night); by day the glow over a small dark shape. First run: the glow hid the body completely, which is
   why it now fades close (`demons.glow_near_m` / `glow_far_m` / `glow_close`).
-- `flash_night` / `flash_day`: the frame the pistol fires at a dive inside 14 m. By day it reads well: the demon,
-  wings spread, lit red-orange, dead ahead. At night the glow and the muzzle flash are the only things seen; the
-  flash does not visibly light the body.
+- `flash_night` / `flash_day`: the frame the pistol fires at a dive. By day (inside 14 m) it reads well: the demon,
+  wings spread, lit red-orange, dead ahead. Night, first round: only a red glow, the shot lit nothing. Night, second
+  round (the muzzle light and the glow dropping out in the flash, a dive inside 8 m): the demon lit warm out of the
+  black, both wings spread with their membranes lit, the body, the legs hanging, the horned head; the hand and the
+  pistol lit by the same flash. The face is small at that range (horns and head shape, no features); a blue smoke
+  puff of the shot sits above it.
 - `torn_night` / `torn_day`: looking up at the canopy with two gores gone: the gores, the gaps, the lines all read by
   day (flat grey cloth, the rags as dark slabs); at night a dark shape against a dark sky.
 - `latch_night` / `latch_day`: one on the face: the red vignette, HAMMER [V] and the six press pips, the body and
   wings spread across the view. First run: its glow, 0.4 m from the eye, washed the whole screen yellow; now the glow
   is out while latched.
-- In every frame the ground HUD (compass, "CROSSROADS INN, Ground floor", money) and the Inn's chatter subtitles are
-  on (see Not done).
+- Second round, the five night frames again (`fall_shots --night`, two renders, the lock taken each time): the
+  minimap and its "CROSSROADS INN, Ground floor" plate are gone and no chatter subtitle shows; the weapon bar, ammo
+  and Scrip stay. The five day frames are still the first round's (minimap and chatter on in them).
 
 ## Wiki
 
@@ -143,7 +147,8 @@ air and you land downed, where your friends can reach you. Bail too low and the 
   down. Shoot them off, knife off the one on your face, land hurt or downed.
 - The fall is fair by the numbers: a scripted defender lands with 75 to 99 % health; a pilot who does nothing lands at
   46 % on Easy and is downed 8 of 10 times on Assisted, every time on Direct.
-- Co-op needs the lead's two-line JetHub change before a client's fall shows on other screens.
+- In co-op the falling pilot's demons show on every screen and a friend on the ground can shoot them off; at night a
+  muzzle flash shows the thing for an instant.
 
 Settings to tweak first (all `data/gravelight/jet_bailout.json`):
 1. `demons.dive_gap_s` (seconds between dives, per level): the pace of the fight.
