@@ -65,7 +65,7 @@
 | Bot mode in the vehicles: the pilot ticked, the brain paused and woken, the vehicle keys and the wheel hand back, release on every switch-off, the HUD tag, `board_tank` walk, `botmode board on|off` | `gravelight/bots/player_bot.gd` |
 | The seat check lets a bot-driven body in only with `board_tank` | `gravelight/world/sherman/sherman_tank.gd` `can_use` (one line) |
 | Every number | `data/gravelight/vehicle_bots.json` (`_doc` on every block) |
-| Measurement | `gravelight/tools_src/vehicle_bots_probe.tscn` (`--vehicle=jet|tank --seeds --secs --levels --scale --before --air --verbose`) |
+| Measurement | `gravelight/tools_src/vehicle_bots_probe.tscn` (`--vehicle=jet|tank|fall --seeds --first --secs --levels --scale --before --air --verbose`) |
 | Tests | `gravelight/tests/unit/test_u27b_vehicle_bots.gd`, `smoke_botmode_jet`, `smoke_botmode_tank` |
 
 Not touched: `jet_mods.gd`, `data.gd`, the jet's files (the four other workers'), `sherman_event.gd` (the gunner
@@ -102,12 +102,41 @@ three (on the long way round to the approach; the warning ring is 800 m, T-375's
 The first Easy table (5 x 240 s, commit 83a3cb3c, home at 32 %): demons 6, 6, 9, 5, 5; hits 8/70, 9/48, 12/52,
 7/52, 6/55; seed 1 landed, seeds 2..4 still on the approach at 240 s, seed 5 crashed past the west end (below).
 
-**Jet, Assisted and Direct, 5 seeds each: still running when this note was committed** (the matrix runs one
-process at a time behind the Easy one; logs in the worker's scratchpad, `num_jet_assisted.log`,
-`num_jet_direct.log`). Single Assisted runs during the tuning (seed 1, 240 s, earlier code of the same day):
-took off, fought, went home on fuel, engaged the auto-land inside its cone, landed (123 s airborne), climbed out,
-ring max 492 m, no crash. The lead can rerun the full table with
-`godot --headless --audio-driver Dummy --path . res://gravelight/tools_src/vehicle_bots_probe.tscn -- --vehicle=jet --seeds=5 --secs=240 --levels=assisted,direct`.
+**Jet, Assisted, 5 seeds x 300 s, final settings** (the per-run lines; this process was stopped during its Direct
+half, so the cost columns were not printed):
+
+| level | seed | took off | demons | hits / rounds | crashed | landed | airborne s | ring max m |
+|---|---|---|---|---|---|---|---|---|
+| assisted | 1 | yes | 3 | 0 / 15 | no | **yes** | 111 | 492 |
+| assisted | 2 | yes | 1 | 0 / 10 | **yes**: gear down, 42 m/s, sink 6.2, at (-146, 8, 93): 27 m north of the centre line, beside the strip | no | 117 | 492 |
+| assisted | 3 | yes | 1 | 3 / 11 | **yes**: gear down, 32 m/s, sink 3.3, at (173, 3, 66): on the centre line 233 m short of the east end | no | 123 | 713 |
+| assisted | 4 | yes | 1 | 2 / 10 | **yes**: gear down, 41 m/s, sink 6.5, at (-145, 9, 102): 36 m north of the centre line, beside the strip | no | 130 | 495 |
+| assisted | 5 | yes | 1 | 3 / 3 | **yes**: gear up, 45 m/s, sink 5.6, at (-710, 8, 67): on the centre line 310 m past the west end, health 68 | no | 108 | 723 |
+
+Assisted lands 1 in 5 here (earlier same-day runs at 32 % fuel: seed 1 landed twice, seed 2 crashed past the west
+end at (-764, 10, 66)). Assisted burns its fuel faster and the bot fights less (1..3 demons) before it turns home
+at 40 %. The crashes are the same family as Easy's: beside the strip on its north side, short of the east end,
+past the west end. **One fix was tried and dropped:** pressing the key only within 30 m of the centre line
+(`press_lat_m`). Of the first two Assisted seeds, one then landed short on the line (77 m before the east end), the
+other never got lined up and ran out of fuel. It was taken back out.
+
+**Jet, Direct, 5 seeds x 300 s, final settings** (Direct has no auto-land key: the bot flies `JetAutoland.fly`
+itself, the same approach; Direct's touchdown limits are `jet.json` `landing`: sink at most 5 m/s, no bounce):
+
+| level | seed | took off | demons | hits / rounds | missiles | crashed | landed | airborne s | ring max m | us/tick avg (max, ticks) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| direct | 1 | yes | 1 | 4 / 16 (25.0%) | 0 | **yes**: gear down, 41 m/s, sink 6.9, at (-118, 3, 11): 55 m south of the centre line, beside the strip | no | 106 | 492 | 179 (722, 7124) |
+| direct | 2 | yes | 0 | 3 / 10 (30.0%) | 0 | **yes**: gear down, 40 m/s, sink 6.5, at (-400, 0, 69): at the west end, on the line, sinking past Direct's 5 m/s | no | 123 | 492 | 181 (620, 8137) |
+| direct | 3 | yes | 1 | 4 / 31 (12.9%) | 1 | **yes**: gear down, 34 m/s, sink 2.0, at (128, 3, 136): 70 m north of the line, 188 m short of the east end | no | 120 | 728 | 159 (581, 7923) |
+| direct | 4 | yes | 1 | 2 / 24 (8.3%) | 1 | **yes**: gear down, 40 m/s, sink 4.1, at (-189, 13, 128): 62 m north of the line, beside the strip | no | 104 | 492 | 187 (611, 6971) |
+| direct | 5 | yes | 1 | 5 / 22 (22.7%) | 1 | no | **yes**, climbed out, bot mode on foot | 115 | 651 | 167 (569, 8192) |
+
+Direct lands 1 in 5, with the same three kinds of crash as the auto-land on Easy and Assisted, which says the
+approach geometry (`JetAutoland.fly`, flown by the auto-land and by the bot alike, from where the bot hands over)
+is the weak point rather than the key: the bot hands over inside the auto-land's cone but up to 90 m off the line
+and 40..110 m above the path (two traces), and the approach does not get it across and down in the room left. Shared with the
+lead: the approach code is T-364's (frozen), so the bot's side of it, where and how it hands over, is what is
+left to tune here (`entry_back_m`, `entry_agl_m`, `path_high_m`), and two tries this round did not improve it.
 
 **Under the canopy, live** (T-376 merged in; `vehicle_bots_probe.tscn --vehicle=fall`: Map 0, the jet at 400 m
 level with a wave of Nachtmahre round it, bot mode switched on in the cockpit, then the bail (`JetFlight.bail`, as
@@ -144,14 +173,26 @@ and it is frozen. **It ships off** (`jet.go_round_max` 0; the check, the limits 
 `vehicle_bots.json`, one number to switch it on once the auto-land lands short). The go-round runs:
 `r4_goround_on_fuel32.log` and the seed-5 traces in the worker's scratchpad.
 
-**Tank** (the round-30 assault, bot mode driving; the 5-seed table was queued behind the jet runs and is not in
-this note). Single tuning runs on this branch: seed 1, 90 s at x2: 25 kills (75 mm 11, machine gun 9, tracks 5),
-11 shells and 94 rounds, 0 shells near a friendly, **1 machine-gun round near the squad bot** (fixed after: the
-line is now checked against where the friendlies stand that tick, lane +1 m), 0 ticks out of the zones; a rerun
-after the fix: 5 kills, 0 near a friendly, 0 out of the zones, wrecked at 27 s (the round-30 assault wrecks a
-parked Sherman at about the same time with nobody driving: the BEFORE). smoke_botmode_tank on the final code: 3
-shells, 46 rounds, 6 kills, 0 near a friendly, 0 ticks out of the zones. "Stuck" in those early runs counted
-pivots; the probe now counts only asked-to-move-and-neither-rolling-nor-pivoting.
+**Tank, 5 seeds x 150 s** (the round-30 assault, one squad bot, bot mode driving; final code):
+
+| seed | kills (75 mm / mg / tracks) | shells / mg rounds | near a friend | stuck s | out of zones | driven m | in the seat s | wreck | us/tick avg (max, ticks) |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 3 (1 / 2 / 0) | 4 / 42 | 0 | 25.8 | 0 | 0 | 28 | yes | 66 (3591, 1687) |
+| 2 | 7 (4 / 3 / 0) | 5 / 45 | 0 | 27.2 | 0 | 0 | 33 | yes | 58 (4005, 2008) |
+| 3 | 4 (2 / 2 / 0) | 4 / 41 | 0 | 17.0 | 0 | 0 | 29 | yes | 76 (5231, 1733) |
+| 4 | 10 (7 / 3 / 0) | 4 / 68 | 0 | 22.2 | 0 | 0 | 25 | yes | 70 (5228, 1520) |
+| 5 | 75 (34 / 19 / 22) | 22 / 279 | **1 machine-gun round** | 3.2 | 0 | 63 | 83 (climbed out, no wreck) | no | 51 (3229, 4979) |
+
+Plainly: **in 4 of 5 runs the hull never moved.** The driver asked to move for 17..27 s ("stuck": asked, neither
+rolling nor pivoting), the assault closed round the hull, and it was wrecked at 25..33 s, about when the BEFORE's
+parked, undriven Sherman was. The guns worked in all five (0 shells near a friend). In seed 5 it drove 63 m,
+crushed 22, killed 75 and climbed out under `bail_hp_frac`; **one machine-gun round in that run passed within the
+lane of a friendly** (the squad bot; the rule checks the line against where the friendlies stand that tick, and one
+got through). The tuning runs before the hand-over did move (5 kills by the tracks in one); why the hull now
+refuses to move in most runs (the dead pressing on it, so the hull's own `may_be_at` says no, is the likely
+reason) was not run down. `smoke_botmode_tank` on the final head: failed once (the bot climbed out early, so the
+later checks failed with it; "0.0 m driven" in the fight), passed on the rerun alone (21 checks, again 0.0 m driven
+in the fight; the human's key moved the hull).
 
 **Takeover** (smoke_botmode_jet, smoke_botmode_tank: a real input event on a running map, delivered at once as a
 key is at the frame's input flush, then physics frames counted): **1 frame** in the jet (the throttle-down key: bot
@@ -174,10 +215,10 @@ parachute `JetBotPilot.Chute` walks the fall's own demon list (2..4 entries) eve
 
 | Run | Result |
 |---|---|
-| `test_u27b_vehicle_bots` (new: 14 tests: the table, the pack, the safety radii, the bounds' inner ring, the turn limit, the first states and WAIT, take-off + climb + bounds + no hang-up / no stall on a hand-stepped flight, a fight with the cannon, a bomb run held for a friendly 10 m from the pack, home on fuel, the tank's steering, where it may stand, the fire rules, the board flag) | 14/14, 223 asserts |
-| `smoke_botmode_jet` (new) | PASS, 18 checks |
-| `smoke_botmode_tank` (new) | PASS, 21 checks |
-| `test_player_bot` | 21/21, 158 asserts |
+| `test_u27b_vehicle_bots` (new: 14 tests: the table, the pack, the safety radii, the bounds' inner ring, the turn limit, the first states and WAIT, take-off + climb + bounds + no hang-up / no stall on a hand-stepped flight, a fight with the cannon, a bomb run held for a friendly 10 m from the pack, home on fuel, the tank's steering, where it may stand, the fire rules, the board flag; this round: the canopy defender knifes a latch off on Direct, the touchdown check) | 16/16, 234 asserts (final head) |
+| `smoke_botmode_jet` (new) | PASS, 18 checks (final head) |
+| `smoke_botmode_tank` (new) | final head: FAIL once (bot climbed out early), PASS on the rerun alone, 21 checks |
+| `test_player_bot` | 21/21, 158 asserts (final head) |
 | `test_sherman` | 17/17, 274 asserts |
 | `test_tank_camera` | 6/6, 83 asserts |
 | `test_u11_egg_guard` | 1/1, 278 asserts |
@@ -186,7 +227,7 @@ parachute `JetBotPilot.Chute` walks the fall's own demon list (2..4 entries) eve
 | `smoke_sherman` | PASS, 87 checks |
 | `smoke_jet_flight` | PASS |
 | `smoke_autoland` | PASS |
-| `check_scripts` | 1,279 scripts, 0 failed |
+| `check_scripts` | 1,287 scripts, 0 failed (final head, after the merge of u27b-lead) |
 
 The full GUT suite and the other smokes were not run (the worker rules).
 
@@ -203,7 +244,10 @@ The full GUT suite and the other smokes were not run (the worker rules).
   asked for is built and measured worse (it only buys a second bad approach): off by default (`go_round_max` 0).
 - **The tank has no path planner**: it drives only to points it can reach in a straight line (checked with the
   hull's own `may_be_at`), so in the tight yard it often holds and fights from where it is.
-- **The tank's 5-seed table and the Assisted / Direct jet tables** were still running at hand-back (above).
+- **The tank hull did not move in 4 of 5 runs** (above), and one machine-gun round passed a friendly's lane in the
+  fifth. Not run down.
+- **Landings: Easy 3 of 5, Assisted 1 of 5, Direct 1 of 5** (above). Every crash is on the approach the auto-land
+  flies or the bot flies with the same code, from where the bot hands over.
 - **T-374's `gcas_of`** is not on this branch: that path compiles and is behind its check, never run live. (T-376
   is merged in and run live, above.)
 - The jet pilot allocates its override Dictionary each tick (the door's own type) and reads `leads()` in a fight;
