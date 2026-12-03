@@ -211,14 +211,104 @@ scores, a sort, `may_be_at` shape queries along at most `line_tries` lines) ever
 parachute `JetBotPilot.Chute` walks the fall's own demon list (2..4 entries) every tick, no allocation (its
 `_seen` dictionary gains one key per demon that dives); `defend_chute` (no fall director) walks `JetTargets.all`.
 
+## Round 3 (the lead's last round: the landing setup and the tank's hull)
+
+### B. The tank's hull: the cause, instrumented
+
+Seed 1, traced every half second (`vehicle_bots_probe.tscn -- --vehicle=tank --seeds=1 --first=1 --secs=40
+--verbose`; the trace prints the driver's `input_override`, `ShermanTank.speed`, the mode, the seat, and for a step
+straight on and a pivot in place each of `may_be_at`'s three parts, `_may_stand`, `_hull_free` and `_ground_ok`, plus
+what the hull query meets):
+
+- The tank was `PARKED` with the seat `SEATED` the whole time: `_driver_step` and `_drive_local` ran, nothing in
+  `sherman_tank.gd` or `sherman_event.gd` ignored the driver (no event driving, no assault state in the way).
+- From 3 s on the driver asked `input_override (1, 0, 0)`: a pivot in place (the point lay behind the hull, outside
+  `drive_cone_deg`, so the throttle was 0). The pivot's `_hull_free` said no for 25 s: the hull's box met a
+  `StaticBody3D` of the map's `Geometry` at (22, 0, 49), a wall beside the tank. Not the dead: zombies are not in
+  `MASK_HULL`. A step straight on was refused by `_may_stand` (the drive zone ends ahead of the bow).
+- A player's tank does the same against that wall: `_step_drive` refuses the pivot and `refusals` counts, which is
+  correct. The bug was the bot's: its stuck rule only counted a refused *roll* (`throttle > 0.01 and speed < 0.15`),
+  so a refused pivot never counted as stuck. It never backed off, never dropped the point, and pivoted into the wall
+  until the hull was wrecked. In `smoke_sherman` the `input_override` drives with throttle, which is why the smoke
+  passed.
+
+The fix (all in `gravelight/bots/tank_bot_driver.gd`, no line of the Sherman's own files changed):
+`TankBotDriver.still_tick` counts asking to move (a roll **or** a pivot) with the hull neither rolling (0.15 m/s) nor
+turning (`still_turn_rad` a tick) as stuck; after `stuck_s` (now 1.0 s) the point is dropped for `blacklist_s`, and
+`back_dir` backs it off astern if the hull may be `back_probe_m` behind, else ahead, as a player would. The probe
+also counted a friendly near the machine gun's line after the bot had climbed out (the tank's own gunner, T-261,
+fires then) and counted spectators (no body on the field) as friendlies; it now counts only the bot's own rounds,
+the gunner's apart.
+
+**Tank, 5 seeds x 150 s, final code** (round 30 assault, one squad bot):
+
+| seed | kills (75 mm / mg / tracks) | bot's mg rounds near a friend | stuck s (share of the seat time) | driven m | first ask -> first move | in the seat s | wrecked at |
+|---|---|---|---|---|---|---|---|
+| 1 | 38 (6 / 4 / 28) | 0 | 3.9 (10 %) | 40 | 11 s -> 11 s | 39 | 40 s |
+| 2 | 27 (5 / 4 / 18) | 0 | 1.1 (3 %) | 23 | 13 s -> 13 s | 36 | 39 s |
+| 3 | 17 (2 / 1 / 14) | 0 | 4.4 (16 %) | 8 | 7 s -> 7 s | 28 | 31 s |
+| 4 | 32 (8 / 4 / 20) | 0 | 2.2 (6 %) | 28 | 13 s -> 13 s | 39 | 42 s |
+| 5 | 33 (9 / 4 / 20) | 0 | 1.1 (3 %) | 32 | 12 s -> 12 s | 37 | 39 s |
+
+The hull moves in 5 of 5 within a second of the first ask (the probe samples once a second), stuck under 20 % in all
+five, 0 bot machine-gun rounds through a friendly's lane in all five, and every tank lasts 31..42 s against the
+undriven one's ~27 s. It still is wrecked in all five (round 30 is the assault; the bot climbs out under
+`bail_hp_frac`). Per tick 56..71 us on average (max 5.6 ms on a replan tick); nothing new allocates per tick (the
+trace is the probe's, behind `--verbose`). Runs are not repeatable seed for seed (the earlier run of the same code
+with `stuck_s` 2.0 drove 6..51 m, stuck 2..11.5 s).
+
+### A. The landing pattern
+
+What was built (`JetBotPilot._home`, `gate_code`, `ip_back_for`, `_pattern_setup`; every number in
+`vehicle_bots.json` `jet`):
+
+- The initial point (IP) on the chosen end's extended centre line, as far out as `ip_back_m` allows with the IP,
+  the downwind and the turn's bulge inside `turn_m - home_margin_m`. On Map 0 that is end 0 (landing west), the IP
+  425 m out at the glide path's 33 m, the downwind on the south side (toward the bounds' centre, away from the high
+  ground north).
+- Downwind at `pattern_off_m` 700 m (twice the turn radius measured on Assisted, about 350 m at 35..55 m/s), a
+  180-degree turn at its end, then a carrot `carrot_m` ahead on the line. The approach speed with gear and landing
+  flap only once lined up (`final_slow_lat_m`, `final_slow_deg`); Easy's assist sets its own.
+- The key (Easy, Assisted), or `JetAutoland.fly` flown by the pilot (Direct), only when `gate_code` is 0: within 15 m
+  of the line, 5 degrees of the runway heading, 15 m of the glide path's height, 8 m/s of the approach speed, from
+  the IP to `gate_min_back_m` 250 m out. A miss prints the reason and flies the pattern again from the downwind; after
+  `pattern_max` (4) misses it flies `JetAutoland.fly` itself.
+- `home_fuel` 65: the pattern burned about 0.75..0.9 % of the fuel a second, so one pattern costs about 50 %.
+
+**Why the targets were not met (what the traces show).** The bounds and the jet's turn decide it. The IP the lead
+asked for (the auto-land's approach starts its gear at 900 m and flaps at 700 m) does not fit: the east edge of
+`turn_m` is about 930 m out on the centre line, and the jet turns at about 350 m radius, so the turn onto the line
+ends no further out than about 450 m (the first cut, the IP 675 m out, turned 400 m past `turn_m` and fell into the
+rising ground east). From 450 m the line, the heading and the height do not settle before 250 m: the Easy gate
+misses were 19..32 m off the line, 9..16 degrees off the heading, 36..51 m over the path (Easy's own 40 m floor) and
+67..76 m/s (Easy's speed band; its assist does not slow until its own approach mode). No gate passed in any run.
+
+| Level | Landed | Touchdown (x, y, z; the strip runs x -60 to -400) | Crashes | Gate passes / patterns missed |
+|---|---|---|---|---|
+| Easy (5 seeds, 300 s) | **5 of 5** | (-344, 0, 67), (-340, 0, 67), (-323, 0, 68), (-340, 0, 66), (-367, 0, 67); 38..41 m/s, no sink | 0 | 0 / 4 each: every landing is `JetAutoland.fly` flown by the pilot after the fourth miss, long (263..307 m past the threshold, inside the strip) |
+| Assisted (5 seeds, 300 s) | **0 of 5** | - | 4: (-118, 7, 13) beside the strip south of the threshold, out of fuel after 2 missed patterns; (621, 11, -224) in the pattern's turn; (340, 26, 92) and (316, 13, 76) short of the threshold on the final, slow (34..42 m/s) and sinking into the rising ground; seed 5 ended under the canopy (the pilot bailed, 851 m out) | 0 / 0..2 |
+| Direct (5 seeds, 300 s) | **0 of 5** | - | 2: (-609, 47, -565) and (587, 22, -627), gear up, out in the pattern's turn near `turn_m`; seeds 1, 3, 4 ended under the canopy after 81..84 s airborne, 1,085..1,165 m out (past `turn_m`; why the pilot bailed was not traced) | 0 / 0..1 |
+
+These three rows are the final settings (`r3 j3.log`). A later try with the gear and flap up and 60 m/s for the pattern
+on Assisted and Direct crashed both Assisted seeds it finished ((-60, 2, 27) and (-401, 17, -42)) and was dropped, not
+shipped. The second cut (IP 675 m, downwind 450 m out) is only one traced Assisted seed: it turned 400 m past
+`turn_m` and crashed out of fuel at (691, 13, 252).
+
+Against round 2 (Easy 3 of 5, Assisted 1 of 5, Direct 1 of 5): Easy is better (5 of 5, no crash beside the strip),
+but not by the gate the lead asked for; Assisted and Direct are worse (0 of 5 each). The pattern does not fit Map 0's
+bounds at the turn this pilot flies: either the bounds grow east (`turn_m`, not mine), the pilot learns a tighter turn
+(the bank the Assisted instructor gives at 35..55 m/s, about 25..35 degrees, is the limit), or the round-2 press
+logic comes back for Assisted and Direct (one revert of `_home`; the round-2 table is above).
+
 ## Tests and smokes run (headless, on this branch)
 
 | Run | Result |
 |---|---|
 | `test_u27b_vehicle_bots` (new: 14 tests: the table, the pack, the safety radii, the bounds' inner ring, the turn limit, the first states and WAIT, take-off + climb + bounds + no hang-up / no stall on a hand-stepped flight, a fight with the cannon, a bomb run held for a friendly 10 m from the pack, home on fuel, the tank's steering, where it may stand, the fire rules, the board flag; this round: the canopy defender knifes a latch off on Direct, the touchdown check) | 16/16, 234 asserts (final head) |
-| `smoke_botmode_jet` (new) | PASS, 18 checks (final head) |
-| `smoke_botmode_tank` (new) | final head: FAIL once (bot climbed out early), PASS on the rerun alone, 21 checks |
-| `test_player_bot` | 21/21, 158 asserts (final head) |
+| `test_u27b_vehicle_bots` round 3 | 18/18, 249 asserts (final head; new: `test_tank_refused_pivot_is_stuck`, `test_landing_gate_and_initial_point`) |
+| `smoke_botmode_jet` (new) | PASS, 18 checks (final head, round 3) |
+| `smoke_botmode_tank` (new) | PASS, 21 checks (final head, round 3, first run) |
+| `test_player_bot` | 21/21, 158 asserts (final head, round 3) |
 | `test_sherman` | 17/17, 274 asserts |
 | `test_tank_camera` | 6/6, 83 asserts |
 | `test_u11_egg_guard` | 1/1, 278 asserts |
@@ -227,7 +317,7 @@ parachute `JetBotPilot.Chute` walks the fall's own demon list (2..4 entries) eve
 | `smoke_sherman` | PASS, 87 checks |
 | `smoke_jet_flight` | PASS |
 | `smoke_autoland` | PASS |
-| `check_scripts` | 1,287 scripts, 0 failed (final head, after the merge of u27b-lead) |
+| `check_scripts` | 1,304 scripts, 0 failed (final head, round 3) |
 
 The full GUT suite and the other smokes were not run (the worker rules).
 
@@ -280,15 +370,17 @@ guns by the gunner's rules: never at, near or across a friend. With `botmode boa
 climbs into a waiting Sherman by itself.
 
 ## Morning report lines
-- Bot mode (F6) now flies the jet and drives the tank: take-off to landing in the jet, the guns and the hull in the
-  tank; any key gives the controls back on the next frame.
-- The jet bot took off in 5 of 5 Easy runs, shot down 3..6 demons each and landed 3 of 5; the two crashes were on the auto-land's approach (beside the strip). Under the parachute it beat off 5 of 6 dives (Easy) and 7 of 8 (Assisted) and landed unhurt.
-- The tank bot fires both guns by the gunner's rules (0 shells near a friend, one machine-gun round near the squad bot in 5 runs), but at round 30 its hull stayed put in 4 of 5 runs and was wrecked in about 30 s.
-- Landings are the weak spot: Easy 3 of 5, Assisted 1 of 5, Direct 1 of 5 (crashes short of, beside or past the strip).
+- Bot mode (F6) flies the jet and drives the tank; any key gives the controls back on the next frame.
+- Tank: the hull now moves in 5 of 5 round-30 runs (it used to pivot into a wall for the whole fight: a refused
+  turn was not counted as stuck), stuck 3..16 % of the time, lasts 31..42 s against ~27 s undriven, 0 machine-gun
+  rounds near a friend.
+- Jet landings with the new pattern: Easy 5 of 5 (long, all on the strip), Assisted 0 of 5, Direct 0 of 5. The
+  pattern does not fit Map 0's bounds at the turn the bot flies; Assisted and Direct were better before (1 of 5).
+- Under the parachute it beats off most dives (5 of 6 Easy, 7 of 8 Assisted, unhurt).
 
 Five settings to tweak first (all `data/gravelight/vehicle_bots.json`):
 1. `jet.lag_s` / `jet.wander_deg`: how good a pilot it is (0.2 s / 1 degree; lower is sharper).
-2. `jet.home_fuel`: when it turns for home (40 % fuel; 40 landed 3 of 5 Easy runs, 32 landed 1).
+2. `jet.home_fuel`: when it turns for home (65 % fuel with the pattern: one pattern costs about 50 %).
 3. `jet.safety_m`: how far a bomb must burst from any friend (35 m).
 4. `tank.standoff_m`: how far from the pack the tank stands (16 m).
 5. `board_tank`: whether bot mode climbs into the Sherman by itself (false; `botmode board on` for a session).
