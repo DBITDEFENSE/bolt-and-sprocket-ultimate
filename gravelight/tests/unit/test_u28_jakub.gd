@@ -50,3 +50,13 @@ func test_lost_before_his_shovel_another_comes() -> void:
 	var b: Dictionary = JakubCompanion.cfg().get("breakout", {})
 	assert_eq(int(b.get("replace_max", 0)), 3)
 	assert_almost_eq(float(b.get("replace_delay_s", 0.0)), 2.0, 0.001)
+
+
+## smoke_jakub's tonic errand pins a deal with every machine shut away in the Helvetia cellar (PerkLayout.seed_where,
+## which reads the spots off the packed scene). Only perk spots count: Map 0's Ho 229 part stands carry a spot_id too.
+func test_the_pinned_deal_reads_only_perk_spots() -> void:
+	var rows: Array = PerkLayout.scene_spot_rows("res://gravelight/maps/map00_crossroads/map00.tscn")
+	assert_gt(rows.size(), 10)
+	for r: Dictionary in rows:
+		assert_false(str(r["id"]).begins_with("af_ho_"), "%s is a perk spot" % r["id"])
+		assert_ne(str(r["zone"]), "", "%s has its zone" % r["id"])
