@@ -1,5 +1,17 @@
 {
-  "_doc": "UPDATE 27b (T-373 owns this file; docs/u27b/t373_flight_perf.md): the flight's performance helpers (gravelight/world/jet/jet_perf.gd, JetPerf). jet_mod: this section's flight module (a res:// script path, JetMods), empty when it has none. terrain_cap: the highest the open country can stand in each cell_m square, made from a samples x samples grid over the cell (the highest sample, plus the largest step between two neighbouring samples, plus margin_m), at most cells_per_tick new cells a physics tick (about 0.5 ms each), kept for the map; the bomb sight's prediction (JetBombsight.predict) samples the terrain only under the parts of a bomb's path that are not clear of it.",
+  "_doc": "UPDATE 27b (T-373 owns this file; docs/u27b/t373_flight_perf.md): the flight's performance helpers (gravelight/world/jet/jet_perf.gd, JetPerf). jet_mod: this section's flight module (a res:// script path, JetMods), empty when it has none. terrain_cap: the highest the open country can stand in each cell_m square, made from a samples x samples grid over the cell (the highest sample, plus the largest step between two neighbouring samples, plus margin_m), at most cells_per_tick new cells a physics tick (about 0.5 ms each), kept for the map; the bomb sight's prediction (JetBombsight.predict) samples the terrain only under the parts of a bomb's path that are not clear of it. small_props: in flight (FlightView, while the flight camera is the current camera; every value put back as it goes) a thing under max_m (its box's longest side) is drawn only while it is over min_px pixels tall at 720p, never cut nearer than floor_m; boxes under min_size_m (no size to judge) and what the pilot fights (the dead, the demons, the jet targets: JetPerf.fought) are left alone; on false: off.",
   "jet_mod": "",
-  "terrain_cap": {"cell_m": 50.0, "samples": 6, "margin_m": 1.5, "cells_per_tick": 3}
+  "terrain_cap": {
+    "cell_m": 50.0,
+    "samples": 6,
+    "margin_m": 1.5,
+    "cells_per_tick": 3
+  },
+  "small_props": {
+    "on": true,
+    "max_m": 3.0,
+    "min_px": 2.0,
+    "floor_m": 40.0,
+    "min_size_m": 0.05
+  }
 }

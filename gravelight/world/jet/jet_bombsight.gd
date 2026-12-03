@@ -241,6 +241,16 @@ func refresh() -> void:
 	hot = hot_count > 0
 
 
+## T-373: the point as the frame being drawn shows it: worked out on the tick, moved along with the drawn jet
+## (JetFlight.drawn_shift, on the flat). Left where the tick put it, it jumped back a tick's travel every tick against a
+## jet and a camera drawn between ticks: a judder that grew with the speed.
+func impact_drawn() -> Vector3:
+	if not impact.is_finite() or flight == null or not is_instance_valid(flight):
+		return impact
+	var d: Vector3 = flight.drawn_shift()
+	return impact + Vector3(d.x, 0.0, d.z)
+
+
 ## Is the point worked out for the jet as it is now (not before it moved, was placed, or its velocity changed)?
 func is_current() -> bool:
 	return for_state.size() == 2 and flight != null and is_instance_valid(flight) and for_state[0] == flight.s.pos and for_state[1] == flight.s.velocity()
@@ -421,5 +431,5 @@ func _process(_delta: float) -> void:
 	var x: Vector3 = n.cross(Vector3.FORWARD if absf(n.z) < 0.9 else Vector3.RIGHT).normalized()
 	var z: Vector3 = x.cross(n).normalized()
 	var r: float = blast_radius()
-	_ring.global_transform = Transform3D(Basis(x * r, n, z * r), impact + n * float(bc.get("ring_lift_m", 0.4)))
+	_ring.global_transform = Transform3D(Basis(x * r, n, z * r), impact_drawn() + n * float(bc.get("ring_lift_m", 0.4)))
 	_mat.albedo_color = HOT if hot else COOL

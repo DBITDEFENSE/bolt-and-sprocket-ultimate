@@ -132,6 +132,7 @@ var _snd: JetSound = null                # T-333 (made on the first tick)
 var _was_ground: bool = true
 var _xf_draw: Transform3D = Transform3D()  # the transform the frame being drawn shows (interpolated)
 var _xf_draw_ok: bool = false
+var frac_override: float = -1.0          # T-373 tests: the interpolation fraction _process uses (< 0: the engine's)
 
 
 # ================================================================== entry
@@ -374,7 +375,7 @@ func step(delta: float) -> void:
 func _process(_delta: float) -> void:
 	if phase == Phase.DONE:
 		return
-	var frac: float = Engine.get_physics_interpolation_fraction()
+	var frac: float = Engine.get_physics_interpolation_fraction() if frac_override < 0.0 else frac_override
 	var xf: Transform3D = _xf_prev.interpolate_with(_xf_cur, frac)
 	_xf_draw = xf
 	_xf_draw_ok = true
@@ -824,6 +825,19 @@ func repair_all() -> void:
 ## The jet where it is this tick (the node's own transform follows at the end of the tick).
 func xf_now() -> Transform3D:
 	return Transform3D(s.basis, s.pos)
+
+
+## T-373: the jet as the frame being drawn shows it (between the last two ticks; the tick's own before the first frame).
+## What the HUD marks a world point from (the gun marker, the leads), so it sits still on the drawn jet at any frame rate.
+func xf_drawn() -> Transform3D:
+	return _xf_draw if _xf_draw_ok else xf_now()
+
+
+## T-373: how far the drawn jet is from this tick's (world metres; at most one tick of travel, back along the path). A
+## point worked out on the tick that rides along with the jet (the bomb sight's point, the rocket pip) is drawn moved by
+## this much: left where the tick put it, it jumped back a tick's travel every tick (2 m at 125 m/s: a judder at speed).
+func drawn_shift() -> Vector3:
+	return _xf_draw.origin - s.pos if _xf_draw_ok else Vector3.ZERO
 
 
 ## One round from the next muzzle (T-333: a projectile with a time of flight, JetGunnery; the four guns are one
@@ -1473,7 +1487,7 @@ func _feel_readout() -> Dictionary:
 		"lead": Vector3.INF, "lead_of": Vector3.INF}
 	# (UPDATE 27, T-365: any hostile air target in the group jet_target, not only this flight's demons)
 	if bool(GLSettings.values.get("jet_lead_indicator", true)) and phase == Phase.AIR:
-		var lt: Dictionary = guns().lead_target(xf_now(), s.vel)
+		var lt: Dictionary = guns().lead_target(xf_drawn(), s.vel)   # (T-373: from the drawn jet, as the gun marker)
 		if not lt.is_empty():
 			r["lead"] = lt["meet"]
 			r["lead_of"] = lt["pos"]
@@ -1531,9 +1545,14 @@ class JetBomb extends Node3D:
 	var burst_at: Vector3 = Vector3.INF
 	var target_hits: Vector2i = Vector2i.ZERO   # UPDATE 27: jet_targets hit / destroyed by the burst
 	var weapons: Object = null                  # UPDATE 27: the flight's JetWeapons (the stick's result), or null
+	var _mesh: MeshInstance3D = null
+	var _was: Vector3 = Vector3.INF             # T-373: where the last two ticks left it (the mesh is drawn between them)
+	var _now: Vector3 = Vector3.INF
+	var frac_override: float = -1.0             # tests: the interpolation fraction (< 0: the engine's)
 
 	func _ready() -> void:
 		var m: MeshInstance3D = MeshInstance3D.new()
+		_mesh = m
 		var cm: CapsuleMesh = CapsuleMesh.new()
 		cm.radius = 0.18
 		cm.height = 1.1
@@ -1563,8 +1582,16 @@ class JetBomb extends Node3D:
 			_burst(at)
 			return
 		global_position = to
+		_was = from
+		_now = to
 		if vel.length() > 0.5 and absf(vel.normalized().y) < 0.99:
 			look_at(to + vel, Vector3.UP)
+
+	## T-373: the bomb drawn between its last two ticks (it falls beside a jet drawn the same way; on its tick
+	## position it jumped a tick's travel every tick, 2 m at 125 m/s, under the camera).
+	func _process(_delta: float) -> void:
+		if _mesh != null and _now.is_finite():
+			_mesh.global_position = _was.lerp(_now, Engine.get_physics_interpolation_fraction() if frac_override < 0.0 else frac_override)
 
 	func _burst(at: Vector3) -> void:
 		var zs: Array = []

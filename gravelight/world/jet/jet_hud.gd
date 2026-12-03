@@ -163,6 +163,9 @@ func _centre(vp: Vector2) -> void:
 		return   # (UPDATE 27: the bomb point, the demons' marks and the lead are JetTargetHud's)
 	# the bomb sight
 	var bomb: Vector3 = flight.call(&"bomb_point")
+	if bomb.is_finite() and flight.has_method(&"drawn_shift"):
+		var ds: Vector3 = flight.call(&"drawn_shift")   # (T-373: moved with the drawn jet)
+		bomb += Vector3(ds.x, 0.0, ds.z)
 	if bomb.is_finite() and not cam.is_position_behind(bomb):
 		var b: Vector2 = cam.unproject_position(bomb)
 		_draw.draw_rect(Rect2(b - Vector2(11, 11), Vector2(22, 22)), DARK, false, 4.0)

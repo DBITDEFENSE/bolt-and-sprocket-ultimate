@@ -154,7 +154,7 @@ func test_enter_sets_the_flight_profile() -> void:
 	assert_true(_fv.active, "a JetCamera made current enters the profile")
 	assert_true(_jet.is_in_group(&"flight_camera"), "JetCamera is in group flight_camera")
 	assert_true(_vc.is_shown("A") and _batch.is_visible_in_tree(), "ViewCells: every group shown in flight")
-	assert_eq(_batch.visibility_range_end, 0.0, "the generators' cut-off is lifted")
+	assert_true(_batch.visibility_range_end == 0.0 or _batch.visibility_range_end > 400.0, "the generators' cut-off is lifted (T-373: a 2 m thing out to where it is 2 px, JetPerf.small_cut)")
 	assert_gt(_big.visibility_range_end, 900.0, "a 3 m prop is drawn out to where it is still 1.5 px")
 	assert_eq(_small.visibility_range_end, 30.0, "a 5 cm one keeps its cut-off (it is under 1.5 px there)")
 	var rows: Dictionary = FlightView.config()["sun"]

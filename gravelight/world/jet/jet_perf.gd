@@ -16,6 +16,8 @@ extends RefCounted
 
 ## Tools: hold this section's switches off (perf_flight --jetperf=off, the A/B): the bomb sight's old sweep.
 static var disabled: bool = false
+## Tests: the cells a tick may make (< 0: the table's cells_per_tick).
+static var budget_override: int = -1
 static var rays: int = 0
 static var terrain: int = 0
 
@@ -27,6 +29,34 @@ static var _cell_m: float = 0.0
 static var _samples: int = 0
 static var _margin: float = 0.0
 static var _per_tick: int = 0
+
+
+# ================================================================== flight-time switches
+
+## T-373: metres of distance per metre of size at which a small thing is cut in flight (FlightView applies it as the
+## flight camera comes on and puts every value back as it goes): small_props.min_px pixels at 720p under `fov_deg`;
+## 0 when the switch is off (small_props.on false, or `disabled`).
+static func small_reach(fov_deg: float) -> float:
+	var c: Dictionary = cfg().get("small_props", {})
+	if disabled or not bool(c.get("on", false)):
+		return 0.0
+	return FlightView.pixel_reach(fov_deg, float(c.get("min_px", 2.0)))
+
+
+## T-373: the flight cut-off for a thing whose world box is `box` (`reach`: small_reach): its longest side x reach, never
+## under floor_m; -1 when it is not small (max_m and over) or has no size to judge (a box under min_size_m).
+static func small_cut(box: AABB, reach: float) -> float:
+	var c: Dictionary = cfg().get("small_props", {})
+	var big: float = box.get_longest_axis_size()
+	if reach <= 0.0 or big >= float(c.get("max_m", 3.0)) or big < float(c.get("min_size_m", 0.05)):
+		return -1.0
+	return maxf(float(c.get("floor_m", 40.0)), big * reach)
+
+
+## T-373: is `n` something the pilot fights (it and all under it keep their ranges in flight): the dead, the demons and
+## every air or ground target (JetTargets.GROUP).
+static func fought(n: Node) -> bool:
+	return n is Zombie or n is Nachtmahr or n.is_in_group(JetTargets.GROUP)
 
 
 static func reset_counts() -> void:
@@ -94,6 +124,8 @@ static func _cap_ready() -> bool:
 		if key != _cap_key:
 			_cap.clear()
 			_cap_key = key
+	if budget_override >= 0:
+		_per_tick = budget_override
 	return true
 
 

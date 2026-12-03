@@ -82,6 +82,11 @@ func _ready() -> void:
 			walk = true
 		elif a == "--views":
 			views = true
+		elif a.begins_with("--preset="):   # low / medium / high / ultra / web (as perf_marks)
+			var pr: String = a.get_slice("=", 1)
+			GLSettings.values["graphics_preset"] = pr
+			for k: Variant in (GLSettings.PRESETS.get(pr, {}) as Dictionary).keys():
+				GLSettings.values[str(k)] = GLSettings.PRESETS[pr][k]
 	ProfileSave.path = "user://_qa_perf_flight_profile.json"
 	ProfileSave.profile = ProfileSave.new_profile()
 	ProfileSave.profile["hints_seen"] = {"jet_flights": 99}
@@ -529,6 +534,13 @@ func _micro() -> void:
 		parts["_warnings"] = func() -> void: _f._warnings()
 		parts["_read_input"] = func() -> void: _f._read_input(1.0 / 60.0)
 		parts["flight _process"] = func() -> void: _f.call(&"_process", 1.0 / 144.0)
+		var model: Node3D = _f.get(&"_model") as Node3D
+		if model != null and model.has_method(&"set_pose"):
+			parts["model set_pose + set_instruments"] = func() -> void:
+				model.call(&"set_pose", _f.pose())
+				model.call(&"set_instruments", _f.instruments())
+		if _f.cam != null:
+			parts["cam.follow"] = func() -> void: _f.cam.follow(_f.xf_drawn(), _f.s.speed, 1.0 / 144.0)
 		parts["JetHud _process"] = func() -> void: _f.hud.call(&"_process", 1.0 / 144.0)
 		var line: String = ""
 		for k: String in parts.keys():
@@ -599,6 +611,7 @@ const VIEWS: Array = [
 var _view_i: int = -1
 var _view_wait: int = 0
 var _view_pose: Array = []
+var _view_ab: int = 0
 
 
 func _views_frame() -> void:
@@ -618,18 +631,25 @@ func _views_frame() -> void:
 		_f.call(&"_process", 1.0 / 60.0)
 	if _view_wait < 40:
 		return
-	var vp: RID = get_viewport().get_viewport_rid()
-	var vis: int = RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE
-	var sha: int = RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW
-	print("[view] %s: draw calls %d, objects %d, primitives %.1fk; shadow pass: draw calls %d, objects %d, primitives %.1fk; camera %s far %.0f" % [
-		str((VIEWS[_view_i] as Array)[0]),
-		RenderingServer.viewport_get_render_info(vp, vis, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),
-		RenderingServer.viewport_get_render_info(vp, vis, RenderingServer.VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME),
-		float(RenderingServer.viewport_get_render_info(vp, vis, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)) / 1000.0,
-		RenderingServer.viewport_get_render_info(vp, sha, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),
-		RenderingServer.viewport_get_render_info(vp, sha, RenderingServer.VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME),
-		float(RenderingServer.viewport_get_render_info(vp, sha, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)) / 1000.0,
-		str(get_viewport().get_camera_3d().global_position.snapped(Vector3.ONE)), get_viewport().get_camera_3d().far])
+	if _view_ab == 0 and float((VIEWS[_view_i] as Array)[3]) > 0.0:
+		_view_line("")
+		_set_small(false)
+		_view_ab = 1
+		_view_wait = 0
+		return
+	if _view_ab == 1:
+		_view_line(" (no small-thing cut: as before T-373)")
+		_set_lifted(false)
+		_view_ab = 2
+		_view_wait = 0
+		return
+	if _view_ab == 2:
+		_view_line(" (cut-offs as on the ground)")
+		_set_lifted(true)
+		_set_small(true)
+		_view_ab = 0
+	else:
+		_view_line("")
 	_view_i += 1
 	if _view_i >= VIEWS.size():
 		print("RESULT PASS perf_flight views (jetperf %s)" % str(jetperf))
@@ -637,6 +657,148 @@ func _views_frame() -> void:
 		return
 	_view_wait = 0
 	_setup_view()
+
+
+## The A/B: the small things' flight cut-offs (FlightView.small_cuts) taken off (false) or put on again (true).
+func _set_small(on: bool) -> void:
+	var fv: FlightView = FlightView.of(get_tree())
+	if fv == null:
+		return
+	var n: int = 0
+	for e: Array in fv.small_cuts():
+		if is_instance_valid(e[0]):
+			(e[0] as GeometryInstance3D).visibility_range_end = float(e[2] if on else e[1])
+			n += 1
+	print("[view]   %d small-thing cuts %s" % [n, "on again" if on else "off"])
+
+
+## The A/B: FlightView's lifted visibility ranges put back to the ground's (false) or lifted again (true).
+func _set_lifted(lifted: bool) -> void:
+	var fv: FlightView = FlightView.of(get_tree())
+	if fv == null:
+		return
+	var n: int = 0
+	for e: Array in fv.saved():
+		if e[1] == &"visibility_range_end" and is_instance_valid(e[0]):
+			(e[0] as Object).set(e[1], e[3] if lifted else e[2])
+			n += 1
+	print("[view]   %d cut-offs %s" % [n, "lifted again" if lifted else "put back"])
+
+
+func _view_line(tag: String) -> void:
+	var vp: RID = get_viewport().get_viewport_rid()
+	var vis: int = RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE
+	var sha: int = RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW
+	print("[view] %s%s: draw calls %d, objects %d, primitives %.1fk; shadow pass: draw calls %d, objects %d, primitives %.1fk; camera %s far %.0f" % [
+		str((VIEWS[_view_i] as Array)[0]), tag,
+		RenderingServer.viewport_get_render_info(vp, vis, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),
+		RenderingServer.viewport_get_render_info(vp, vis, RenderingServer.VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME),
+		float(RenderingServer.viewport_get_render_info(vp, vis, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)) / 1000.0,
+		RenderingServer.viewport_get_render_info(vp, sha, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),
+		RenderingServer.viewport_get_render_info(vp, sha, RenderingServer.VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME),
+		float(RenderingServer.viewport_get_render_info(vp, sha, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)) / 1000.0,
+		str(get_viewport().get_camera_3d().global_position.snapped(Vector3.ONE)), get_viewport().get_camera_3d().far])
+	if tag == "":
+		_census(str((VIEWS[_view_i] as Array)[0]))
+
+
+## What the camera is given to draw (works headless): every visible GeometryInstance3D whose box is in the frustum and
+## inside its visibility range, by size (the box's longest side) and by the scene it belongs to; and how many of them a
+## flight-time cut-off (small things past a distance) would drop.
+func _census(tag: String) -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var planes: Array[Plane] = cam.get_frustum()
+	var eye: Vector3 = cam.global_position
+	var sizes: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
+	var edges: PackedFloat32Array = PackedFloat32Array([1.0, 3.0, 8.0, 20.0])
+	var owners: Dictionary = {}
+	var shadow: int = 0
+	var total: int = 0
+	var mm: int = 0
+	var cut: Dictionary = {}   # "size<S past D" -> count
+	var rules: Array = [[2.0, 150.0], [3.0, 200.0], [3.0, 300.0], [5.0, 300.0], [8.0, 400.0]]
+	var small_kinds: Dictionary = {}
+	var small_ranged: int = 0
+	for n: Node in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+		var g: GeometryInstance3D = n as GeometryInstance3D
+		if not g.is_visible_in_tree():
+			continue
+		var bb: AABB = g.global_transform * g.get_aabb()
+		var c: Vector3 = bb.get_center()
+		var inside: bool = true
+		for pl: Plane in planes:
+			var far_corner: Vector3 = Vector3(bb.position.x if pl.normal.x > 0.0 else bb.end.x, bb.position.y if pl.normal.y > 0.0 else bb.end.y, bb.position.z if pl.normal.z > 0.0 else bb.end.z)
+			if pl.is_point_over(far_corner):
+				inside = false
+				break
+		if not inside:
+			continue
+		var d: float = eye.distance_to(c)
+		if g.visibility_range_end > 0.0 and d > g.visibility_range_end + g.visibility_range_end_margin:
+			continue
+		if d < g.visibility_range_begin or (g.layers & cam.cull_mask) == 0:
+			continue
+		total += 1
+		if n is MultiMeshInstance3D:
+			mm += 1
+		if g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			shadow += 1
+		var big: float = bb.get_longest_axis_size()
+		var b: int = 4
+		for i: int in edges.size():
+			if big < edges[i]:
+				b = i
+				break
+		sizes[b] += 1
+		for r: Array in rules:
+			if big < float(r[0]) and d > float(r[1]):
+				var k: String = "<%.0fm past %.0fm" % [float(r[0]), float(r[1])]
+				cut[k] = int(cut.get(k, 0)) + 1
+		var o: Node = g
+		while o != null and o.scene_file_path == "" and o.get_parent() != null and o.get_parent() != get_tree().root:
+			o = o.get_parent()
+		var key: String = o.scene_file_path.get_file() if o != null and o.scene_file_path != "" else str(g.get_parent().name)
+		owners[key] = int(owners.get(key, 0)) + 1
+		if big < 3.0:
+			var top_name: String = ""
+			var q: Node = g
+			while q != null and q.get_parent() != null and q.get_parent() != _map_node():
+				q = q.get_parent()
+			top_name = str(q.name) if q != null else "?"
+			var mesh_name: String = ""
+			if g is MeshInstance3D and (g as MeshInstance3D).mesh != null:
+				mesh_name = (g as MeshInstance3D).mesh.resource_path.get_file()
+				if mesh_name == "":
+					mesh_name = (g as MeshInstance3D).mesh.get_class()
+			var kk: String = "%s/%s%s" % [top_name, String(g.name).rstrip("0123456789_ "), (" [" + mesh_name + "]") if mesh_name != "" else ""]
+			small_kinds[kk] = int(small_kinds.get(kk, 0)) + 1
+			if g.visibility_range_end > 0.0:
+				small_ranged += 1
+	var top: Array = owners.keys()
+	top.sort_custom(func(a: Variant, b2: Variant) -> bool: return int(owners[a]) > int(owners[b2]))
+	var parts: PackedStringArray = PackedStringArray()
+	for i: int in mini(12, top.size()):
+		parts.append("%s %d" % [str(top[i]), int(owners[top[i]])])
+	var cuts: PackedStringArray = PackedStringArray()
+	for r: Array in rules:
+		var k: String = "<%.0fm past %.0fm" % [float(r[0]), float(r[1])]
+		cuts.append("%s: %d" % [k, int(cut.get(k, 0))])
+	print("[census] %s: %d instances in view (%d cast shadows, %d multimeshes); longest side <1 m %d, 1-3 m %d, 3-8 m %d, 8-20 m %d, over 20 m %d" % [tag, total, shadow, mm, sizes[0], sizes[1], sizes[2], sizes[3], sizes[4]])
+	print("[census] %s owners: %s" % [tag, ", ".join(parts)])
+	print("[census] %s a flight-time cut-off would drop: %s" % [tag, ", ".join(cuts)])
+	var sk: Array = small_kinds.keys()
+	sk.sort_custom(func(a: Variant, b2: Variant) -> bool: return int(small_kinds[a]) > int(small_kinds[b2]))
+	var kp: PackedStringArray = PackedStringArray()
+	for i: int in mini(25, sk.size()):
+		kp.append("%s %d" % [str(sk[i]), int(small_kinds[sk[i]])])
+	print("[census] %s under 3 m (%d with a cut-off of their own): %s" % [tag, small_ranged, ", ".join(kp)])
+
+
+func _map_node() -> Node:
+	var fv: FlightView = FlightView.of(get_tree())
+	return fv.map if fv != null else get_tree().current_scene
 
 
 func _setup_view() -> void:

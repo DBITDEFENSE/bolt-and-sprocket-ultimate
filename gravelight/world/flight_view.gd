@@ -51,6 +51,8 @@ var glow: MultiMeshInstance3D = null
 var flight_env: Environment = null
 var in_cloud: float = 0.0
 var lifted: int = 0                 # cut-offs changed on the last enter (the note, the tests)
+var small_cut: int = 0              # T-373: small things given a flight cut-off on the last enter (JetPerf.small_cut)
+var _small: Array = []              # T-373: [GeometryInstance3D, the value before the small cut, the cut] (the tool's A/B)
 var _saved: Array = []              # [Object, property, original, written]
 var _params: Array = []             # [ShaderMaterial, parameter, original, written]
 var _world_env: Environment = null
@@ -165,7 +167,7 @@ func enter_profile(c: Camera3D) -> void:
 		_enter_landscape()
 	_enter_glow()
 	tick(0.0)
-	print("[FlightView] flight profile on: %d cut-offs lifted, %d values held, %d lamp glow cards" % [lifted, _saved.size(), _glow_lamps.size()])
+	print("[FlightView] flight profile on: %d cut-offs lifted, %d small things cut (T-373), %d values held, %d lamp glow cards" % [lifted, small_cut, _saved.size(), _glow_lamps.size()])
 
 
 func exit_profile() -> void:
@@ -181,6 +183,7 @@ func exit_profile() -> void:
 			m.set_shader_parameter(p[1], p[2])
 	_saved.clear()
 	_params.clear()
+	_small.clear()
 	for n: Variant in [far_country, clouds, glow]:
 		if n != null and is_instance_valid(n):
 			(n as Node3D).visible = false
@@ -236,29 +239,53 @@ func saved() -> Array:
 # ================================================================== the parts
 
 ## Lifts the generators' detail cut-offs and keeps any other plain cut-off only for what is under min_pixels.
+## T-373: then a small thing (JetPerf.small_cut, data/gravelight/jet_perf.json small_props) is drawn only while it is
+## over a few pixels on screen, cut-off or none: from the air the map gave the camera ~3,400 instances, two thirds of
+## them under 3 m and hundreds of metres away. Never what the pilot fights (JetPerf.fought) or the players and jets.
 func _lift_cutoffs(c: Camera3D) -> int:
 	var n: int = 0
+	small_cut = 0
+	_small.clear()
 	var k: float = pixel_reach(c.fov, float(cfg.get("min_pixels", 1.5)))
+	var ks: float = JetPerf.small_reach(c.fov)
 	var stack: Array[Node] = [map]
+	var fought: Array[bool] = [false]
 	while not stack.is_empty():
 		var node: Node = stack.pop_back()
+		var keep: bool = fought.pop_back() or JetPerf.fought(node)
 		if node is Player or node.is_in_group(&"jet_flights"):
 			continue
 		for ch: Node in node.get_children():
 			stack.append(ch)
+			fought.append(keep)
 		var gi: GeometryInstance3D = node as GeometryInstance3D
-		if gi == null or gi.visibility_range_begin > 0.0 or gi.visibility_range_end <= 0.0 or String(gi.name).begins_with("ShadowProxy_"):
+		if gi == null or gi.visibility_range_begin > 0.0:
 			continue
-		if _in_container(gi):
-			_put(gi, &"visibility_range_end", 0.0)
-			n += 1
-			continue
+		var end: float = gi.visibility_range_end
 		var box: AABB = gi.global_transform * (gi as VisualInstance3D).get_aabb()
-		var want: float = box.get_longest_axis_size() * k
-		if want > gi.visibility_range_end:
-			_put(gi, &"visibility_range_end", want)
-			n += 1
+		if end > 0.0 and not String(gi.name).begins_with("ShadowProxy_"):
+			if _in_container(gi):
+				end = 0.0
+				_put(gi, &"visibility_range_end", end)
+				n += 1
+			else:
+				var want: float = box.get_longest_axis_size() * k
+				if want > end:
+					end = want
+					_put(gi, &"visibility_range_end", end)
+					n += 1
+		if ks > 0.0 and not keep:
+			var r: float = JetPerf.small_cut(box, ks)
+			if r > 0.0 and (end <= 0.0 or r < end):
+				_small.append([gi, end, r])
+				_put(gi, &"visibility_range_end", r)
+				small_cut += 1
 	return n
+
+
+## T-373: the small things' flight cut-offs as they are now: [[GeometryInstance3D, the value before, the cut]] (tools).
+func small_cuts() -> Array:
+	return _small.duplicate()
 
 
 ## Metres of distance per metre of size at which a thing is `px` pixels tall at REF_HEIGHT_PX under `fov_deg` (pure).
