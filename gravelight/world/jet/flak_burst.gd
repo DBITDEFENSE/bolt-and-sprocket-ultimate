@@ -12,6 +12,7 @@ extends Node3D
 const NAME: StringName = &"JetFlakFx"
 const SOUNDS: int = 16
 
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var cfg: Dictionary = {}
 var live_puffs: int = 0                  # (tests, the cost line)
 var live_tracers: int = 0
@@ -221,7 +222,7 @@ func puff(at: Vector3) -> void:
 	_puff_next = (_puff_next + 1) % _puff_mi.size()
 	var pr: Array = cfg.get("puff_r", [7.0, 11.0])
 	_puff_t[i] = 0.0
-	_puff_r[i] = randf_range(float(pr[0]), float(pr[1]))
+	_puff_r[i] = _rng.randf_range(float(pr[0]), float(pr[1]))   # (its own source: a burst never moves the global one)
 	_puff_base[i] = _puff_c.lerp(_puff_night_c, DayCycle.night_weight(get_tree(), "") if is_inside_tree() else 0.0)
 	_puff_mi[i].global_position = at
 	_puff_mi[i].scale = Vector3.ONE * _puff_r[i] * 1.5

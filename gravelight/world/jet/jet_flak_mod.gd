@@ -35,6 +35,9 @@ var home_t: float = 0.0                  # seconds turning for home or heading h
 var clock: float = 0.0                   # seconds this module has run in the air
 var homing: bool = false                 # heading within home_deg of the bearing home
 var turning_back: bool = false           # homing, or turning toward home faster than turn_back_dps
+var quiet: String = ""                     # why the batteries are silent past warn_m: "", "inbound", "corridor", "autoland"
+var opened: bool = false                   # the batteries opened on this time out (an inbound jet never opens them)
+var quiet_ticks: int = 0                   # ticks past warn_m spent quiet (tests, smokes)
 var radius: float = 0.0                  # metres from bounds.center this tick
 # counters (tests, the smoke, the numbers table)
 var bursts: int = 0
@@ -47,6 +50,11 @@ var first_hit_t: float = -1.0
 var last_burst_t: float = -1.0
 var max_live_shells: int = 0
 var warn_text: String = ""
+var hold: String = ""                      # "" or the set piece the batteries hold fire for ("rocket", "airship")
+var holds: int = 0                         # how many times a hold began this flight (tests, smokes)
+var _hold_until: float = -1.0              # (_hold_clock) the hold lasts hold_fire.after_s past the set piece
+var _hold_clock: float = 0.0
+var _hold_poll: float = 0.0
 var shake: float = 0.0                   # degrees, fading (decay_s)
 var cost_usec: int = 0                   # jet_input + jet_step time, summed (the cost line)
 var cost_ticks: int = 0
@@ -116,13 +124,23 @@ func jet_start(f: Node) -> void:
 		fx = FlakBurst.of(flight.get_parent() if flight.get_parent() != null else flight)
 
 
-func jet_input(_f: Node, inp: Dictionary, _delta: float) -> void:
+func jet_input(_f: Node, inp: Dictionary, delta: float) -> void:
 	if flight == null or flight.phase != JetFlight.Phase.AIR:
 		return
 	var t0: int = Time.get_ticks_usec()
 	_level_cfg()
 	var p: Vector3 = flight.s.pos
 	radius = Vector2(p.x - _center.x, p.z - _center.y).length()
+	_update_hold(delta)
+	if hold != "":
+		# a set piece in the air (a rocket launch, the airship): the batteries stand down and the edge is what it was
+		# before the flak, the instructor's turn home at turn_m on every level and the plain boundary line
+		inp["bounds_b"] = turn_state(radius, _warn_m, _turn_m)
+		if flight.has_meta(&"flak_warn"):
+			flight.remove_meta(&"flak_warn")
+			_warn_key = -1
+		cost_usec += Time.get_ticks_usec() - t0
+		return
 	# the forced turn home: at turn_m on Easy (as today), out at hard_m on Assisted and Direct (the flak is the wall)
 	inp["bounds_b"] = turn_state(radius, _warn_m, _hard_m)
 	if radius > _warn_m:
@@ -130,12 +148,53 @@ func jet_input(_f: Node, inp: Dictionary, _delta: float) -> void:
 	cost_usec += Time.get_ticks_usec() - t0
 
 
+## The hold for set pieces (hold_fire in the table), polled poll_s apart: a live set piece holds the batteries, and
+## after_s past its end they wait before they open up again. Beginning a hold disarms every shell already in the air
+## (its burst still blooms, it cannot hit).
+func _update_hold(delta: float) -> void:
+	var hc: Dictionary = cfg.get("hold_fire", {})
+	_hold_clock += delta
+	_hold_poll -= delta
+	if _hold_poll <= 0.0:
+		_hold_poll = float(hc.get("poll_s", 0.25))
+		var why: String = set_piece_live(flight.get_tree() if flight.is_inside_tree() else null, hc)
+		if why != "":
+			if hold == "":
+				holds += 1
+				_sh_hit.fill(0)
+			hold = why
+			_hold_until = _hold_clock + float(hc.get("after_s", 8.0))
+	if hold != "" and _hold_clock >= _hold_until:
+		hold = ""
+
+
+## Which set piece is live now ("" none): a rocket launch from its warning until it is gone (group rocket_launch:
+## armed, or its rocket still a target), the airship while its encounter is active (group totenvogel_encounter, phase
+## ACTIVE). Read by duck type, so the module needs neither class loaded.
+static func set_piece_live(tree: SceneTree, hc: Dictionary) -> String:
+	if tree == null:
+		return ""
+	if bool(hc.get("rocket", true)):
+		for n: Node in tree.get_nodes_in_group(&"rocket_launch"):
+			if bool(n.get(&"armed")) or (n.has_method(&"target_mode") and StringName(n.call(&"target_mode")) != &"off"):
+				return "rocket"
+	if bool(hc.get("airship", true)):
+		for n: Node in tree.get_nodes_in_group(&"totenvogel_encounter"):
+			if n.get(&"phase") != null and int(n.get(&"phase")) == int(hc.get("airship_phase", 1)):
+				return "airship"
+	return ""
+
+
 func jet_step(_f: Node, _inp: Dictionary, delta: float) -> void:
 	if flight == null:
 		return
 	var t0: int = Time.get_ticks_usec()
 	var in_air: bool = flight.phase == JetFlight.Phase.AIR
-	if in_air:
+	if in_air and hold != "":
+		clock += delta
+		stage = Stage.NONE   # (held: no fire, and the clocks wait: the pilot comes back to the edge as he left it)
+		_acc = 1.0
+	elif in_air:
 		clock += delta
 		_update_stage(delta)
 		_fire(delta)
@@ -279,15 +338,35 @@ func _update_stage(delta: float) -> void:
 		homing = false
 		turning_back = false
 		_home_ang = -1.0
+		quiet = ""
 		if radius < _warn_m - float(_st.get("reset_in_m", 40.0)):
 			out_t = 0.0
 			aim_t = 0.0
 			home_t = 0.0
+			opened = false
 		return
 	var to_c: Vector3 = Vector3(_center.x - p.x, 0.0, _center.y - p.z)
 	var v: Vector3 = flight.s.velocity()
 	if v.length() < 1.0:
 		v = flight.s.fwd()
+	# a jet coming in is left alone (jet_flak.json `inbound`): nothing fires on the strip's approach corridor or on a jet
+	# the auto-land flies, and no fire opens on a jet whose track is inbound and closing (fire already open relents by
+	# the rule below)
+	var ib: Dictionary = cfg.get("inbound", {})
+	quiet = ""
+	if _autoland_on():
+		quiet = "autoland"
+	elif in_corridor(p, flight.agl, flight.strip, ib, GLData.table("jet_landing").get("autoland", {})):
+		quiet = "corridor"
+	elif not opened and coming_in(p, v, _center, float(ib.get("track_deg", 60.0)), float(ib.get("closing_mps", 5.0))):
+		quiet = "inbound"
+	if quiet != "":
+		if quiet != "inbound":
+			_sh_hit.fill(0)   # (shells already in the air at a jet on the approach go off harmless)
+		stage = Stage.NONE
+		quiet_ticks += 1
+		_home_ang = -1.0
+		return
 	# the angle from the flight path (in 3D) to the way home: a half loop to reverse closes it as the nose comes up,
 	# where the flat heading stays pointing out until the top
 	var ang: float = v.angle_to(to_c)
@@ -307,6 +386,48 @@ func _update_stage(delta: float) -> void:
 	stage = stage_for(radius, out_t, home_t if (homing or asks_home) else 0.0, _aimed_ok, _warn_m, float(_st.get("aimed_m", _turn_m)), float(_st.get("ranging_s", 4.0)), float(_st.get("relent_s", 3.0)))
 	if stage == Stage.AIMED:
 		aim_t += delta
+	if stage != Stage.NONE:
+		opened = true
+
+
+## Is the auto-land flying this jet (JetLandingMod engaged)?
+func _autoland_on() -> bool:
+	var lm: Object = JetMods.find(flight, &"JetLandingMod")
+	return lm != null and bool(lm.get(&"engaged"))
+
+
+## Is a jet at `pos` (moving `v`) coming in: its ground track within track_deg of the line home and its distance to
+## `center` closing faster than closing_mps?
+static func coming_in(pos: Vector3, v: Vector3, center: Vector2, track_deg: float, closing_mps: float) -> bool:
+	var to_c: Vector3 = Vector3(center.x - pos.x, 0.0, center.y - pos.z)
+	var hv: Vector3 = Vector3(v.x, 0.0, v.z)
+	if to_c.length() < 0.001 or hv.length() < 0.5:
+		return false
+	return hv.angle_to(to_c) <= deg_to_rad(track_deg) and hv.dot(to_c.normalized()) > closing_mps
+
+
+## Is `pos` (`agl` over the ground) in the approach corridor of one of the strip's landable ends (JetAutoland.ends):
+## before the threshold out to corridor_m, within corridor_half_w_m of the extended centre line, and no higher than the
+## glide path there plus corridor_above_m? `ends` "both" or "east" (the end landed on heading west, the one the
+## airfield's lights and the game's landing hint call for).
+static func in_corridor(pos: Vector3, agl: float, strip: Dictionary, ib: Dictionary, al: Dictionary) -> bool:
+	if strip.is_empty() or not strip.has("center"):
+		return false
+	var es: Array = JetAutoland.ends(strip)
+	var length_m: float = float(ib.get("corridor_m", 1500.0))
+	var half_w: float = float(ib.get("corridor_half_w_m", 150.0))
+	var above: float = float(ib.get("corridor_above_m", 150.0))
+	var which: String = str(ib.get("ends", "both"))
+	for e: Dictionary in es:
+		if which == "east" and (e["dir"] as Vector3).x > -0.5:
+			continue
+		var fr: Dictionary = JetAutoland.frame(pos, e)
+		var back: float = float(fr["back"])
+		if back <= 0.0 or back > length_m or absf(float(fr["lat"])) > half_w:
+			continue
+		if agl <= JetAutoland.path_height(back, al) + above:
+			return true
+	return false
 
 
 func _fire(delta: float) -> void:
@@ -525,6 +646,9 @@ func reset() -> void:
 	homing = false
 	turning_back = false
 	_home_ang = -1.0
+	quiet = ""
+	opened = false
+	quiet_ticks = 0
 	bursts = 0
 	aimed_bursts = 0
 	hits = 0
@@ -533,6 +657,10 @@ func reset() -> void:
 	first_burst_t = -1.0
 	first_hit_t = -1.0
 	last_burst_t = -1.0
+	hold = ""
+	holds = 0
+	_hold_until = -1.0
+	_hold_poll = 0.0
 	max_live_shells = 0
 	shake = 0.0
 	_acc = 1.0
@@ -542,5 +670,5 @@ func reset() -> void:
 
 ## One line for the logs and the note.
 func summary() -> String:
-	return "stage %s r %.0f out %.1f s aimed %.1f s | bursts %d (aimed %d) hits %d escaped %d damage %.1f | first burst %.1f s first hit %.1f s" % [
-		STAGE_NAMES[stage], radius, out_t, aim_t, bursts, aimed_bursts, hits, escaped, damage, first_burst_t, first_hit_t]
+	return "stage %s r %.0f out %.1f s aimed %.1f s | bursts %d (aimed %d) hits %d escaped %d damage %.1f | first burst %.1f s first hit %.1f s | holds %d%s | quiet %d ticks%s" % [
+		STAGE_NAMES[stage], radius, out_t, aim_t, bursts, aimed_bursts, hits, escaped, damage, first_burst_t, first_hit_t, holds, (" (holding: %s)" % hold) if hold != "" else "", quiet_ticks, (" (%s)" % quiet) if quiet != "" else ""]
