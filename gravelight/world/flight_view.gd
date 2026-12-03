@@ -52,6 +52,7 @@ var flight_env: Environment = null
 var in_cloud: float = 0.0
 var lifted: int = 0                 # cut-offs changed on the last enter (the note, the tests)
 var small_cut: int = 0              # T-373: small things given a flight cut-off on the last enter (JetPerf.small_cut)
+var enter_cut_us: int = 0          # T-373: what the cut-off walk cost on the last enter (one frame, at boarding)
 var _small: Array = []              # T-373: [GeometryInstance3D, the value before the small cut, the cut] (the tool's A/B)
 var _saved: Array = []              # [Object, property, original, written]
 var _params: Array = []             # [ShaderMaterial, parameter, original, written]
@@ -153,7 +154,9 @@ func enter_profile(c: Camera3D) -> void:
 	_put(get_viewport(), &"mesh_lod_threshold", float(cfg.get("mesh_lod_threshold", 1.0)))
 	for vc: Node in _all(map, func(n: Node) -> bool: return n is ViewCells):
 		_put(vc, &"show_all", true)
+	var t0: int = Time.get_ticks_usec()
 	lifted = _lift_cutoffs(c)
+	enter_cut_us = Time.get_ticks_usec() - t0
 	_stretch_sun()
 	_world_env = _map_env()
 	if _world_env != null:
@@ -167,7 +170,7 @@ func enter_profile(c: Camera3D) -> void:
 		_enter_landscape()
 	_enter_glow()
 	tick(0.0)
-	print("[FlightView] flight profile on: %d cut-offs lifted, %d small things cut (T-373), %d values held, %d lamp glow cards" % [lifted, small_cut, _saved.size(), _glow_lamps.size()])
+	print("[FlightView] flight profile on: %d cut-offs lifted, %d small things cut (T-373; the walk %.1f ms), %d values held, %d lamp glow cards" % [lifted, small_cut, enter_cut_us / 1000.0, _saved.size(), _glow_lamps.size()])
 
 
 func exit_profile() -> void:
