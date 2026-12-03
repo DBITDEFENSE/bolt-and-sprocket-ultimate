@@ -40,22 +40,47 @@ Outside the contract: settings.gd (three settings declared, or they are not save
 **How to read the heading row.** The brief's metric is "the heading gained is kept within 10 %, three seconds after release". The heading from the moment of release to wings level grows 5-7 deg on Easy and Assisted. That growth is physical: the jet is still banked about 70 deg while it rolls out. The tests measure the course at wings level, which then holds within 10 % (in fact within 1 %), with a swing back under 3 deg. If the owner wants "what you see at release is what you get", lower `key_bank_deg` (less bank, less run-on, a slower turn). Don't add a lead that ends the turn early: that is what made the old Easy turn hunt.
 
 **Per-frame cost.**
-- Ground avoidance: 61-126 µs a tick, one ray a tick (the profile is refreshed a step at a time, and fully near the ground).
+- Ground avoidance: 56-126 µs a tick, one ray a tick (the profile is refreshed a step at a time, and fully near the ground).
 - Key steering: a few float ops a tick.
 - The strip: rebuilt every 0.25 s (2-93 µs) and drawn from cached strings.
 - No allocation per tick: the module lookup walks the flight's own list, the landing mod is looked up once a flight, and the mode is cached on the setting and the level.
 
 ## Tests and smokes
 - `test_u27b_controls` 8/8, `test_u27b_gcas` 13/13, `test_u27b_key_hints` 8/8.
-- Kept green: test_t295_flight, test_u23_* (9 files), test_u27_assist, test_u27_assist_random, test_u27_landing, the
-  settings and menu tests, test_u11_egg_guard, the licence gate (numbers in the lead's report).
-- Smokes: smoke_jet_flight, smoke_autoland, smoke_jet_weapons (numbers in the lead's report).
+- Kept green, one file at a time:
+
+  | file | passing |
+  |---|---|
+  | test_t295_flight | 20 |
+  | test_u23_flight_model | 20 |
+  | test_u23_flight_profile | 12 |
+  | test_u23_instructor | 7 |
+  | test_u23_jet_camera | 9 |
+  | test_u23_jet_damage | 11 |
+  | test_u23_jet_gunnery | 7 |
+  | test_u23_airfield_lights | 16 |
+  | test_u23_nights | 14 |
+  | test_u23_ho229_model | 17 |
+  | test_u27_assist | 26 |
+  | test_u27_assist_random | 1 |
+  | test_u27_landing | 19 |
+  | test_gfx_settings | 5 |
+  | test_menu_rework | 26 |
+  | test_u11_egg_guard | 1 |
+  | test_license_gate | 4 |
+
+  The scripts check: 1280 scripts, 0 failed.
+- **test_t295 gear-up touchdown.** test_t295's gear-up touchdown first failed: the auto pull-up saved a gear-up touchdown that should be a crash. Ground avoidance now stands aside over the strip itself for a shallow (under 8 deg), near-level (under 30 deg bank) descent, as UPDATE 23's PULL UP did. A dive over the strip is still watched.
+- Smokes, all PASS with 0 script errors:
+  - smoke_jet_flight (394 s)
+  - smoke_autoland (127 s)
+  - smoke_jet_weapons (60 s), and smoke_jet_weapons_online (68 s, matched by the filter)
 
 ## Not done
 - **Dives from 400-500 m are not tested.** The tests start dives at 150-380 m, because the flight's ground ray reaches 400 m: above that, the test world (no terrain) reads 2000 m AGL. On the real maps the ray works the same way, so a dive from 500 m is first seen at 400 m. That is still well over the 14 m worst case of the matrix.
 - **No `acts == 0` check in smoke_autoland.** The keys-only circuit test (5 seeds, auto-land) and the pointed-landing test cover it instead.
 - **The weapons keys line is still there.** JetTargetHud's line over the weapons panel stays. The strip and that line now say some of the same things; the lead decides whether to drop it (T-365 owns it).
-- **The look of the strip on a real map** is only seen in the two WSL frames (below), not in play.
+- **The look of the strip on a real map.** It has only been seen in the two WSL frames, not in play. The frames are in the main checkout's `morning/screenshots/u27b/after/controls/`, made with `strip_ground.png` / `strip_air.png` from `gravelight/tools_src/key_strip_capture.tscn`, at 1280x720 in a flat test world. On the ground the strip shows the dim rows (bomb, bomb sight, missile, weapon mode, auto-land) and "Space climb out". In the air every row is lit, with the counts and the "VIEW: COCKPIT" toast. It sits clear of the weapons panel, the airframe readout and the reticle. At 720p the type is 12 px; it is readable but small.
 
 ## Only the owner can do
 - Fly it with the keyboard and say whether the turn rate (`key_bank_deg`) and the ramps feel right. Numbers can't settle that.

@@ -1,15 +1,15 @@
-extends SceneTree
+extends Node
 ## T-374 (UPDATE 27b): two frames of the jet's HUD with the key strip (JetKeyHints), on the ground and in the air, for
 ## the morning's look. A small world of its own (a sky, a sun, a flat field, the airfield stand-in), a real JetFlight
 ## for the local pilot with its HUD, frozen (JetFlight.manual) where it is shot. Rendered: run it under WSL + Xvfb only
 ## (never a window on the owner's screen), with the render lock (docs/u27b/WORKER_RULES.md):
-##   sh tools/wsl_godot.sh --res=1280x720 --path . -s res://gravelight/tools_src/key_strip_capture.gd -- --out=<dir>
+##   sh tools/wsl_godot.sh --res=1280x720 --path . res://gravelight/tools_src/key_strip_capture.tscn -- --out=<dir>
 ## Writes <dir>/strip_ground.png and <dir>/strip_air.png.
 
 var _out: String = "user://key_strip"
 
 
-func _initialize() -> void:
+func _ready() -> void:
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			_out = a.substr(6)
@@ -18,7 +18,7 @@ func _initialize() -> void:
 
 func _frames(n: int) -> void:
 	for i: int in n:
-		await process_frame
+		await get_tree().process_frame
 		if DisplayServer.get_name() != "headless":
 			await RenderingServer.frame_post_draw
 
@@ -32,7 +32,7 @@ func _run() -> void:
 	GameState.phase = GameState.Phase.PLAYING
 	GameState.input_blocked = false
 	var world: Node3D = Node3D.new()
-	root.add_child(world)
+	add_child(world)
 	var env: WorldEnvironment = WorldEnvironment.new()
 	var e: Environment = Environment.new()
 	e.background_mode = Environment.BG_SKY
@@ -92,17 +92,17 @@ func _run() -> void:
 	for i: int in 30:
 		f.input_override = {"aim": Vector3.FORWARD, "camera": i == 20}
 		f.step(1.0 / 60.0)
-		await process_frame
+		await get_tree().process_frame
 	if h != null:
 		h.rebuild()
 	await _frames(10)
 	_shot("strip_air")
 	print("key_strip_capture: wrote %s/strip_ground.png and strip_air.png (strip %s)" % [_out, str(h.strip_rect(Vector2(1920, 1080))) if h != null else "none"])
-	quit(0)
+	get_tree().quit(0)
 
 
 func _shot(tag: String) -> void:
-	var img: Image = root.get_viewport().get_texture().get_image()
+	var img: Image = get_viewport().get_texture().get_image()
 	if img == null:
 		push_warning("key_strip_capture: no image (headless?)")
 		return
