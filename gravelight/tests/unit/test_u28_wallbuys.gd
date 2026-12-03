@@ -49,6 +49,20 @@ func test_prices_sit_on_the_tier_curve() -> void:
 		assert_true(price >= int(_w()[lo]["wall_price"]) and price <= int(_w()[hi]["wall_price"]), "%s's price between %s and %s" % [id, lo, hi])
 
 
+## Bots buy them: BotEconomy.gun_wanted, fed the wall price exactly as the squad reads it off the WallBuy node, picks
+## each new gun over the start pistol (round 4, 5000 Scrip, the usual 750 reserve).
+func test_bots_want_them() -> void:
+	var eco: Dictionary = BotAIData.table("economy")
+	var pistol_only: Array = [{"id": "m1911", "tier": 0.5, "q": 0}]
+	for id: String in NEW.keys():
+		var wb: WallBuy = autofree(WallBuy.new())
+		wb.weapon_id = StringName(id)
+		var walls: Dictionary = {id: wb.price()}
+		var classes: Dictionary = {id: str(_w()[id]["class"])}
+		assert_eq(BotEconomy.gun_wanted(eco, pistol_only, walls, classes, {}, 4, 5000, 750, true), StringName(id), id + " is bought by a bot")
+		assert_eq(BotEconomy.gun_wanted(eco, pistol_only, walls, classes, {}, 4, wb.price() + 100, 750, true), &"", id + " not below the reserve")
+
+
 func test_each_hangs_on_its_map_only() -> void:
 	for id: String in NEW.keys():
 		for other: String in NEW.keys():
