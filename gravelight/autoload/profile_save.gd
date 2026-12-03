@@ -16,6 +16,10 @@ const IMPORT_MAX_BYTES: int = 2 * 1024 * 1024
 
 var profile: Dictionary = {}
 var path: String = PATH   # tests point this elsewhere
+## T-389: where a HEADLESS run keeps its profile unless it names its own. Every unattended run (unit tests, smokes,
+## probes, tools) is headless and the real game never is, so a test or tool that forgets to point `path` elsewhere
+## can no longer read or write the owner's save (it happened three times on 2026-12-03: two probes and a unit test).
+const HEADLESS_PATH: String = "user://_headless_profile.json"
 ## UPDATE 22 (T-298): what load_profile() had to do ("" normally): a damaged main file and the backup it loaded
 ## instead. Settings > Profile shows it.
 var load_note: String = ""
@@ -61,6 +65,8 @@ var _unlock_ctx: Dictionary = {}
 
 
 func _ready() -> void:
+	if path == PATH and is_headless_run():
+		path = HEADLESS_PATH   # T-389
 	_prog = GLData.load_json("res://data/gravelight/progression.json")
 	_dossiers = GLData.load_json("res://data/gravelight/dossiers.json")
 	for row: Dictionary in GLData.load_json("res://data/gravelight/intel.json").get("intel", []):
@@ -473,7 +479,16 @@ func endings_seen() -> Array:
 
 ## Writes to a temp file then renames, so a crash mid-write can't corrupt the profile. Before the rename the old main
 ## file (if it parses) rotates into .bak1..3 (UPDATE 22, T-298).
+## T-389: an unattended run (no window). The owner's save is only ever the profile of a game with a screen.
+static func is_headless_run() -> bool:
+	return DisplayServer.get_name() == "headless"
+
+
 func save_profile() -> void:
+	if path == PATH and is_headless_run():
+		# a test or tool put the real path back: never write the owner's save from a run without a window
+		push_warning("ProfileSave: a headless run tried to save the real profile; saved to %s instead" % HEADLESS_PATH)
+		path = HEADLESS_PATH
 	var tmp: String = path + ".tmp"
 	var f: FileAccess = FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
