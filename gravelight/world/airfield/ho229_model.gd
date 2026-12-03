@@ -164,8 +164,9 @@ func set_pose(p: Dictionary) -> void:
 			"dmg":
 				var d: Dictionary = (_raw["dmg"] as Dictionary).duplicate()
 				d.merge(p[k] as Dictionary, true)
-				_raw["dmg"] = d
-				_damage_changed()
+				if d != _raw["dmg"]:   # (T-373: the flight sends it every frame; the patches and the skin's overlays were
+					_raw["dmg"] = d    # set again every frame, ~0.2 ms; the overlay's model_inv follows in advance())
+					_damage_changed()
 			_:
 				if _tgt.has(key):
 					var lo: float = -1.0 if key in ["pitch", "roll", "yaw", "nosewheel"] else 0.0

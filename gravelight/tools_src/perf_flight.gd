@@ -533,12 +533,24 @@ func _micro() -> void:
 		parts["_instruct"] = func() -> void: _f._instruct(inp0.duplicate())
 		parts["_warnings"] = func() -> void: _f._warnings()
 		parts["_read_input"] = func() -> void: _f._read_input(1.0 / 60.0)
+		parts["of which JetAssist.aim_pull"] = func() -> void: JetAssist.aim_pull(_f, 1.0 / 60.0)
+		parts["of which _instruct's ground ahead (3 x _ground_y)"] = func() -> void:
+			for k: int in 3:
+				var ahead: Vector3 = _f.s.pos + Vector3(_f.s.vel.x, 0.0, _f.s.vel.z) * float(k + 1)
+				_f._ground_y(Vector3(ahead.x, _f.s.pos.y, ahead.z), _f.s.pos.y - 2000.0)
+		var w_mod: Object = JetMods.find(_f, &"JetWeapons")
+		if w_mod != null:
+			var lk: Variant = w_mod.get(&"lock")
+			if lk != null and (lk as Object).has_method(&"step"):
+				parts["of which JetWeapons' sight step (10 Hz + carry)"] = func() -> void: (w_mod.get(&"sight") as JetBombsight).step(1.0 / 60.0)
 		parts["flight _process"] = func() -> void: _f.call(&"_process", 1.0 / 144.0)
 		var model: Node3D = _f.get(&"_model") as Node3D
 		if model != null and model.has_method(&"set_pose"):
 			parts["model set_pose + set_instruments"] = func() -> void:
 				model.call(&"set_pose", _f.pose())
 				model.call(&"set_instruments", _f.instruments())
+		var bp: JetBotPilot = JetBotPilot.new(_f, 1)
+		parts["bot mode's JetBotPilot.tick (T-377)"] = func() -> void: bp.tick(1.0 / 60.0)
 		if _f.cam != null:
 			parts["cam.follow"] = func() -> void: _f.cam.follow(_f.xf_drawn(), _f.s.speed, 1.0 / 144.0)
 		parts["JetHud _process"] = func() -> void: _f.hud.call(&"_process", 1.0 / 144.0)
