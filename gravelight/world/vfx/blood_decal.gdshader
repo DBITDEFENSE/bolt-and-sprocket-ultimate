@@ -137,7 +137,8 @@ void fragment() {
 			thick = max(bead, line * 0.5);
 		} else if (v_kind == 3.0) {
 			// boot print: the ball and the heel of a sole, broken up where less blood was left on it
-			float worn = smoothstep(0.75 - 0.6 * v_strength, 0.9 - 0.5 * v_strength, n1(p * 0.9 + vec2(seed)));
+			// worn away in patches as the boots run dry: a fresh print is near whole, the last ones broken
+			float worn = smoothstep(0.55 + 0.4 * v_strength, 0.7 + 0.35 * v_strength, n1(p * 0.9 + vec2(seed)));
 			// hobnailed lugs printing, the grooves between them clean; softened as they shrink on screen
 			vec2 q = abs(fract(p * vec2(2.5, 4.5) + vec2(0.25, 0.1)) - 0.5);
 			float aa = clamp(max(fwidth(p.x) * 2.5, fwidth(p.y) * 4.5) * 2.0, 0.0, 1.0);
