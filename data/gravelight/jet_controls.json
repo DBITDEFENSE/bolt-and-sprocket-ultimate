@@ -1,0 +1,4 @@
+{
+  "_doc": "UPDATE 27b (T-374 owns this file): the key hint strip, the keyboard ramps per level, ground avoidance (JetGcas) and the defaults of the settings jet_key_hints / jet_ground_avoid / jet_keys_w_climbs. jet_mod: this section's flight module (a res:// script path, JetMods), empty until it is built.",
+  "jet_mod": ""
+}

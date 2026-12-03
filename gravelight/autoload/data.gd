@@ -31,6 +31,12 @@ const TABLES: PackedStringArray = [
 	"flight_school",   # T-366: the flight school's lessons
 	"v2_intercept",   # T-367: the rocket site's launches and the interception perk
 	"bosses/totenvogel",   # T-369: the airship boss
+	# UPDATE 27b (T-372 contract): the owner's follow-up, one table per section
+	"jet_controls",   # T-374: key hints, the keyboard's ramps, ground avoidance (JetGcas)
+	"jet_flak",   # T-375: flak past the map's edge
+	"jet_bailout",   # T-376: the eject, the fall under the canopy, the demons on the way down
+	"vehicle_bots",   # T-377: bot mode in the jet and the tank
+	"jet_perf",   # T-373: flight-time visibility ranges and budgets
 
 ]
 

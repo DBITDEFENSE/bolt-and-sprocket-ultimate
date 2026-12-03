@@ -1,0 +1,4 @@
+{
+  "_doc": "UPDATE 27b (T-377 owns this file): bot mode (PlayerBot) flying the jet and driving the tank. jet_mod: this section's flight module (a res:// script path, JetMods), empty until it is built.",
+  "jet_mod": ""
+}

@@ -1,0 +1,4 @@
+{
+  "_doc": "UPDATE 27b (T-375 owns this file): flak past the map edge: the stages, the chance to hit, damage, the batteries, per level. jet_mod: this section's flight module (a res:// script path, JetMods), empty until it is built.",
+  "jet_mod": ""
+}

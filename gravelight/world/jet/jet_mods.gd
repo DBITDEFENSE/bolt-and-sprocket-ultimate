@@ -20,7 +20,9 @@ extends RefCounted
 ## The order of TABLES is the order of the calls: the assist first (it shapes the stick), the landing help next (the
 ## auto-land may take the stick over), then the weapons, the school and the rest.
 
-const TABLES: PackedStringArray = ["jet_assist", "jet_landing", "jet_weapons", "flight_school", "v2_intercept", "bosses/totenvogel"]
+## UPDATE 27b (T-372): jet_controls sits after the landing help (its ground avoidance has the last word on the stick);
+## the flak, the fall, bot mode and the flight-time performance switches come last.
+const TABLES: PackedStringArray = ["jet_assist", "jet_landing", "jet_controls", "jet_weapons", "flight_school", "v2_intercept", "bosses/totenvogel", "jet_flak", "jet_bailout", "vehicle_bots", "jet_perf"]
 
 
 static func attach(flight: Node) -> void:

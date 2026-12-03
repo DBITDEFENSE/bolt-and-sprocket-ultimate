@@ -1,0 +1,4 @@
+{
+  "_doc": "UPDATE 27b (T-373 owns this file): flight-time visibility ranges, per-frame budgets and switches. jet_mod: this section's flight module (a res:// script path, JetMods), empty until it is built.",
+  "jet_mod": ""
+}
