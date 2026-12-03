@@ -12,6 +12,11 @@ shader_type spatial;
 //   dark wood  not a darker dark: a see-through red film with a wet clearcoat that catches the lamps, a bright
 //              meniscus at its edge; it dries to a red-brown that keeps a tacky sheen
 //   plain print in snow (kind 5): a pressed sole, shadowed blue-grey, its rim lit by a normal map; it fills in
+// Stippled, not blended (T-386, vfx.json gore.stipple): seen in the WSL frames, every alpha-blended mark on Map 0's
+// snow read dark grey under the sun (even unshaded, even without fog or shadows) while the same mark drawn in the
+// opaque pipeline read red. So a mark is drawn opaque: its solid body solid, its soft parts (an edge, a fading print,
+// the pink fringe, the plain snow prints) a fixed 4x4 ordered stipple. GoreFx prepends "#define GORE_BLEND" for the
+// old alpha blend when gore.stipple is false.
 render_mode blend_mix, depth_draw_never, cull_back, diffuse_burley, specular_schlick_ggx;
 
 uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
@@ -31,7 +36,7 @@ uniform float snow_print_alpha = 0.32;
 uniform float snow_print_seconds = 150.0;
 uniform vec3 wood_wet : source_color = vec3(0.5, 0.035, 0.04);
 uniform vec3 wood_dry : source_color = vec3(0.3, 0.05, 0.035);
-uniform float wood_alpha = 0.72;
+uniform float wood_alpha = 0.9;
 uniform vec2 wood_rough = vec2(0.03, 0.32);
 uniform vec2 wood_spec = vec2(1.0, 0.6);
 uniform vec2 wood_coat = vec2(1.0, 0.45);
@@ -76,6 +81,14 @@ float sole(vec2 p) {
 	float ball = smoothstep(1.0, 0.82, length((p - vec2(0.0, -0.3)) / vec2(0.6, 0.62)));
 	float heel = smoothstep(1.0, 0.8, length((p - vec2(0.0, 0.66)) / vec2(0.46, 0.3)));
 	return max(ball, heel);
+}
+
+// the 4x4 ordered (Bayer) threshold of a pixel, in (0, 1)
+float bayer4(vec2 fc) {
+	ivec2 q = ivec2(fc) & ivec2(3);
+	int i = q.x + q.y * 4;
+	int m[16] = int[](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
+	return (float(m[i]) + 0.5) / 16.0;
 }
 
 // a shallow bowl's depth (0 at the rim, 1 at the bottom) at radius r
@@ -207,4 +220,8 @@ void fragment() {
 		CLEARCOAT_ROUGHNESS = coat_rough;
 	}
 	NORMAL_MAP = nm;
+#ifndef GORE_BLEND
+	ALPHA = step(bayer4(FRAGCOORD.xy), ALPHA / 0.85);   // 0.85 and up is solid
+	ALPHA_SCISSOR_THRESHOLD = 0.5;
+#endif
 }

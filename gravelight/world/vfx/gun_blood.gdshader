@@ -11,9 +11,9 @@ render_mode blend_mix, depth_draw_never, cull_back, diffuse_burley, specular_sch
 
 uniform float amount = 0.0;          // 0..1, GunBlood
 uniform float dry = 0.0;             // 0 fresh .. 1 dried
-uniform vec3 wet_color : source_color = vec3(0.36, 0.02, 0.025);
-uniform vec3 dry_color : source_color = vec3(0.16, 0.035, 0.022);
-uniform float cover = 0.9;           // the share of the surface at amount 1
+uniform vec3 wet_color : source_color = vec3(0.32, 0.014, 0.018);
+uniform vec3 dry_color : source_color = vec3(0.13, 0.03, 0.02);
+uniform float cover = 0.8;           // the share of the surface at amount 1
 uniform float scale = 16.0;          // spatter repeats per metre
 uniform float near_m = 0.2;
 uniform float far_m = 0.75;

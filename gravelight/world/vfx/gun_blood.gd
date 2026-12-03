@@ -47,8 +47,8 @@ func setup(c: Dictionary) -> void:
 	for i: int in SLOTS:
 		var m: ShaderMaterial = ShaderMaterial.new()
 		m.shader = sh
-		m.set_shader_parameter("wet_color", _col(c.get("wet", [0.36, 0.02, 0.025])))
-		m.set_shader_parameter("dry_color", _col(c.get("dry", [0.16, 0.035, 0.022])))
+		m.set_shader_parameter("wet_color", _col(c.get("wet", [0.32, 0.014, 0.018])))
+		m.set_shader_parameter("dry_color", _col(c.get("dry", [0.13, 0.03, 0.02])))
 		for k: String in ["cover", "scale", "near_m", "far_m", "clear_radius", "clear_soft"]:
 			if c.has(k):
 				m.set_shader_parameter(k, float(c[k]))

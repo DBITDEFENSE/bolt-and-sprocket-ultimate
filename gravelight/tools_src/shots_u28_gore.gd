@@ -262,8 +262,34 @@ func _run() -> void:
 		for gi: int in 3:
 			g2.call("new_frame")
 			g2.call("_mark", 1, base + Vector3(1.6 * float(gi), 0.0, 0.0), Vector3.UP, Vector3.RIGHT, 1.3, 1.15, 0.5, 1.0, gi, false)
+		# a nearer row: the snow look stippled (as shipped) and alpha-blended (gore.stipple false), to see the
+		# blended blood read grey under the sun
+		var src: ShaderMaterial = (g2.get("_mat") as ShaderMaterial)
+		var code: String = src.shader.code
+		var modes: Array = [code, code.replace("shader_type spatial;", "shader_type spatial;
+#define GORE_BLEND")]
+		var nowv: float = float(src.get_shader_parameter("now"))
+		for vi: int in modes.size():
+			var m2: ShaderMaterial = src.duplicate() as ShaderMaterial
+			var sh: Shader = Shader.new()
+			sh.code = modes[vi]
+			m2.shader = sh
+			m2.set_shader_parameter("now", nowv)
+			var mm: MultiMesh = MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_custom_data = true
+			mm.mesh = (g2.get("_mm") as MultiMesh).mesh
+			mm.instance_count = 1
+			var at2: Vector3 = base + Vector3(1.6 * float(vi), 0.004, 1.5)
+			mm.set_instance_transform(0, Transform3D(Basis(Vector3.RIGHT * 1.1, Vector3.FORWARD * 1.0, Vector3.UP), at2))
+			mm.set_instance_custom_data(0, Color(nowv - 12.0, 0.5, 1.0 + 0.37, 1.0 * 0.999 + 2.0))
+			var mi2: MultiMeshInstance3D = MultiMeshInstance3D.new()
+			mi2.multimesh = mm
+			mi2.material_override = m2
+			mi2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_map.add_child(mi2)
 		await _skip(12.0)
-		_look(base + Vector3(1.6, 2.2, 3.2), base + Vector3(1.6, 0.0, 0.0), 58.0)
+		_look(base + Vector3(1.6, 2.4, 4.4), base + Vector3(1.6, 0.0, 0.6), 58.0)
 		await _hour(DAY)
 		await _shot("lab_looks_day")
 		await _hour(NIGHT)

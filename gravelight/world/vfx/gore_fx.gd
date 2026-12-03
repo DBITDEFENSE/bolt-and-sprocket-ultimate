@@ -172,6 +172,12 @@ func setup(c: Dictionary) -> void:
 	quad.size = Vector2.ONE
 	_mat = ShaderMaterial.new()
 	_mat.shader = load(SHADER) as Shader
+	if not bool(c.get("stipple", true)):
+		# T-386: the old alpha-blended marks (see blood_decal.gdshader's head for why stipple is the default)
+		var blend: Shader = Shader.new()
+		blend.code = _mat.shader.code.replace("shader_type spatial;", "shader_type spatial;
+#define GORE_BLEND")
+		_mat.shader = blend
 	_mat.set_shader_parameter("noise_tex", noise_texture())
 	_mat.set_shader_parameter("dry_seconds", float(c.get("dry_seconds", 50.0)))
 	_mat.set_shader_parameter("depth_pull_m", float(c.get("depth_pull_m", 0.04)))   # T-386: floors drawn above their collider
@@ -541,7 +547,7 @@ func _apply_looks(looks: Dictionary) -> void:
 	var wd: Dictionary = looks.get("wood", {})
 	_mat.set_shader_parameter("wood_wet", _col(wd.get("wet", [0.5, 0.035, 0.04])))
 	_mat.set_shader_parameter("wood_dry", _col(wd.get("dry", [0.3, 0.05, 0.035])))
-	_mat.set_shader_parameter("wood_alpha", float(wd.get("alpha", 0.72)))
+	_mat.set_shader_parameter("wood_alpha", float(wd.get("alpha", 0.9)))
 	var wr: Array = wd.get("roughness", [0.03, 0.32])
 	_mat.set_shader_parameter("wood_rough", Vector2(float(wr[0]), float(wr[1])))
 	var ws: Array = wd.get("specular", [1.0, 0.6])
