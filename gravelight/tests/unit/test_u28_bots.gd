@@ -98,3 +98,24 @@ func test_the_data() -> void:
 	assert_gt(float(c["give_up_s"]), 10.0, "a give-up lasts more than a few thinks")
 	assert_true(bool(eco["bench"]["first_part_skips_reteach_save"]))
 	assert_true(bool(eco["bench"]["first_part_before_reteach"]), "a taught gun's first part comes before its next teaching")
+
+
+# ---------------------------------------------------------------- the power-up nobody can take (the round-8 stall)
+
+func test_a_powerup_whose_pickup_was_never_found_leaves_the_board() -> void:
+	var bb: BotBlackboard = BotBlackboard.new()
+	bb.add_powerup(null, &"resupply", Vector3(9.3, 0.3, 6.8), 100.0)
+	bb.prune_powerups(100.0 + 30.0)
+	assert_eq(bb.powerups.size(), 1, "within a pickup's lifetime it may still be there")
+	bb.prune_powerups(100.0 + BotBlackboard.powerup_max_age() + 0.1)
+	assert_eq(bb.powerups.size(), 0, "past the longest lifetime it cannot be: off the board")
+	bb.add_powerup(null, &"resupply", Vector3(1, 0, 1), 0.0)
+	bb.prune_powerups()
+	assert_eq(bb.powerups.size(), 1, "a prune with no clock keeps the old behaviour")
+	assert_gt(BotBlackboard.powerup_max_age(), 60.0, "longer than a milestone drop lasts")
+
+
+func test_the_empty_spot_numbers() -> void:
+	var pc: Dictionary = BotAIData.combat("powerups")
+	assert_lt(float(pc["empty_spot_m"]), float(GLData.table("powerups")["pickup_radius"]), "on the spot means inside the pickup's touch radius")
+	assert_gt(float(pc["empty_spot_s"]), 0.0)

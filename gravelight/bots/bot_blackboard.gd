@@ -207,11 +207,24 @@ func remove_powerup_at(id: StringName, pos: Vector3) -> void:
 			return
 
 
-func prune_powerups() -> void:
+func prune_powerups(now: float = -1.0) -> void:
+	var max_age: float = powerup_max_age() if now >= 0.0 else INF
 	for k: Variant in powerups.keys():
-		var n: Variant = (powerups[k] as Dictionary).get("node")
+		var e: Dictionary = powerups[k]
+		var n: Variant = e.get("node")
 		if n != null and not is_instance_valid(n):
 			powerups.erase(k)
+		elif n == null and now - float(e.get("t", now)) > max_age:
+			# T-382: an entry whose pickup was never found (node null) never left the board: nothing frees it, and an
+			# uncollected drop's expiry sends no signal. A soak run had three bots standing on such a resupply for 40
+			# minutes, with the round's last zombie alive. No pickup outlives powerups.json's longest lifetime.
+			powerups.erase(k)
+
+
+## T-382: the longest a power-up pickup lasts (powerups.json lifetime_seconds and milestone.lifetime_seconds), + 2 s.
+static func powerup_max_age() -> float:
+	var pc: Dictionary = GLData.table("powerups")
+	return maxf(float(pc.get("lifetime_seconds", 30.0)), float((pc.get("milestone", {}) as Dictionary).get("lifetime_seconds", 60.0))) + 2.0
 
 
 func ping(pos: Vector3, kind: String, text: String, now: float, by: int) -> void:

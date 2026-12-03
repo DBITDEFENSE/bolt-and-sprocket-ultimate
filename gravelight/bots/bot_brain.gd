@@ -971,7 +971,7 @@ func _planner_ready() -> bool:
 func _powerup_value(now: float) -> float:
 	var pc: Dictionary = BotAIData.combat("powerups")
 	var bb: BotBlackboard = squad.blackboard
-	bb.prune_powerups()
+	bb.prune_powerups(now)
 	_powerup_key = null
 	_powerup_v = 0.0
 	var h: Player = squad.human()
@@ -1739,7 +1739,19 @@ func status_line() -> String:
 	return "%s [%s] %s | %s | gun %s %d/%d | hp %.0f threat %.2f known %d near %.1f%s" % [Net.display_name(player.player_id), role if role != "" else "-", action,
 		", ".join(tops), str(w.id) if w != null else "-", w.mag if w != null else 0, w.reserve if w != null else 0, player.hp,
 		perception.pressure if perception != null else 0.0, perception.known.size() if perception != null else 0, minf(perception.nearest_d, 99.0) if perception != null else 99.0,
-		(" | " + give_up_note()) if give_up_note() != "" else ""]
+		(" | " + give_up_note()) if give_up_note() != "" else ""] + _powerup_note()
+
+
+## T-382 (soak diagnostics): the power-up it is after, while that is its action: what, where, how far, and whether the
+## pickup still stands (the soak's round-8 stall: three bots in "powerup" for 40 minutes).
+func _powerup_note() -> String:
+	if action != "powerup" or _powerup_key == null or not squad.blackboard.powerups.has(_powerup_key):
+		return ""
+	var e: Dictionary = squad.blackboard.powerups[_powerup_key]
+	var n: Variant = e.get("node")
+	var p: Vector3 = e["pos"]
+	return " | pu %s at %s (%.1f m, dy %.1f) node %s, %d on the board" % [str(e["id"]), str(p.snapped(Vector3(0.1, 0.1, 0.1))), _flat(p, player.global_position),
+		p.y - player.global_position.y, "null" if n == null else ("live" if is_instance_valid(n) else "freed"), squad.blackboard.powerups.size()]
 
 
 func _flat(a: Vector3, b: Vector3) -> float:
