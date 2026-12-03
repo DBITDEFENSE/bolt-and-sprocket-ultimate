@@ -47,6 +47,9 @@ func _frames(n: int) -> void:
 
 
 func _shoot(nm: String) -> void:
+	_where()
+	if DisplayServer.get_name() == "headless":
+		return   # (the headless pass only checks where the bursts are)
 	await RenderingServer.frame_post_draw
 	var img: Image = get_viewport().get_texture().get_image()
 	img.save_png(_out.path_join(nm + ".png"))
@@ -93,8 +96,9 @@ func _run() -> void:
 		_place(1020.0)
 		await get_tree().create_timer(3.2).timeout
 		for k: int in 3:
+			await _wait_view(4.0)
 			await _shoot("flak_%s_%d" % [tag, k])
-			await get_tree().create_timer(0.5).timeout
+			await get_tree().create_timer(0.6).timeout
 		if _f != null and is_instance_valid(_f) and _f.phase != JetFlight.Phase.DONE:
 			_f._finish(false)
 		await _frames(5)
@@ -143,3 +147,40 @@ func _place(r: float) -> void:
 	_m.rng.seed = 375
 	if _f.cam != null:
 		_f.cam.call(&"snap")
+
+
+## Where the live puffs are from the camera (in view or not, how far): the frames' check in words.
+func _where() -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null or _m == null or _m.fx == null:
+		print("[flak_shots] no camera or pool")
+		return
+	var seen: int = 0
+	var live: int = 0
+	var line: String = ""
+	for c: Node in _m.fx.get_children():
+		var mi: MeshInstance3D = c as MeshInstance3D
+		if mi == null or not mi.visible or not (mi.mesh is QuadMesh):
+			continue
+		live += 1
+		var p: Vector3 = mi.global_position
+		var inv: bool = cam.is_position_in_frustum(p)
+		if inv:
+			seen += 1
+		var lc: Vector3 = cam.global_transform.affine_inverse() * p
+		line += " %s%s" % [str(lc.round()), "+" if inv else "-"]
+	print("[flak_shots] cam %s fwd %s jet %s v %s | quads live %d in view %d (camera space, -z ahead):%s" % [str(cam.global_position.round()), str((-cam.global_basis.z).snapped(Vector3.ONE * 0.01)), str(_f.s.pos.round()), str(_f.s.velocity().round()), live, seen, line])
+
+
+## Up to `seconds` for a burst in view under 350 m (they whip past in a second or two: the frame waits for one).
+func _wait_view(seconds: float) -> void:
+	var t0: int = Time.get_ticks_msec()
+	while float(Time.get_ticks_msec() - t0) / 1000.0 < seconds:
+		var cam: Camera3D = get_viewport().get_camera_3d()
+		if cam != null and _m != null and _m.fx != null:
+			for c: Node in _m.fx.get_children():
+				var mi: MeshInstance3D = c as MeshInstance3D
+				if mi != null and mi.visible and mi.mesh is QuadMesh and cam.is_position_in_frustum(mi.global_position) and cam.global_position.distance_to(mi.global_position) < 350.0:
+					return
+		await get_tree().process_frame
+

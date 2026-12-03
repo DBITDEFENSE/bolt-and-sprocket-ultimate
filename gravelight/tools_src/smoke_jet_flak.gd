@@ -131,6 +131,7 @@ func _place(r: float, brg: float, speed: float) -> void:
 		_f.easy.started = true
 		_f.easy.set_speed = clampf(speed, _f.easy.n("band_min", 60.0), _f.easy.n("band_max", 105.0))
 	_m.reset()
+	_m.rng.seed = 375   # (the same bursts every run: the checks below are about the rules, not the dice)
 
 
 func _out_inp() -> Dictionary:

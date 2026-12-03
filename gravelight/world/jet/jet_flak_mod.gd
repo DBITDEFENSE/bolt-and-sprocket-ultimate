@@ -284,22 +284,27 @@ func _update_stage(delta: float) -> void:
 			aim_t = 0.0
 			home_t = 0.0
 		return
-	var to_c: Vector2 = Vector2(_center.x - p.x, _center.y - p.z)
+	var to_c: Vector3 = Vector3(_center.x - p.x, 0.0, _center.y - p.z)
 	var v: Vector3 = flight.s.velocity()
-	var flat: Vector2 = Vector2(v.x, v.z)
-	if flat.length() < 1.0:
-		flat = Vector2(flight.s.fwd().x, flight.s.fwd().z)
-	var ang: float = absf(flat.angle_to(to_c))
-	homing = flat.length() > 0.001 and ang <= deg_to_rad(float(_st.get("home_deg", 50.0)))
+	if v.length() < 1.0:
+		v = flight.s.fwd()
+	# the angle from the flight path (in 3D) to the way home: a half loop to reverse closes it as the nose comes up,
+	# where the flat heading stays pointing out until the top
+	var ang: float = v.angle_to(to_c)
+	homing = ang <= deg_to_rad(float(_st.get("home_deg", 50.0)))   # (the jet's path: RELENT needs this, not the ask)
 	# turning for home (the angle to home closing faster than turn_back_dps): the gunners lose the lead as for homing
-	turning_back = homing or (_home_ang >= 0.0 and (_home_ang - ang) / maxf(delta, 0.0001) > deg_to_rad(float(_st.get("turn_back_dps", 6.0))))
+	# ... or the pilot asks for home (mouse-aim's aim_dir within home_deg of it: a damaged jet that turns slowly still
+	# counts as turning back; on the stick aim_dir is the nose, so this adds nothing there)
+	var home_rad: float = deg_to_rad(float(_st.get("home_deg", 50.0)))
+	var asks_home: bool = flight.aim_dir.length() > 0.001 and flight.aim_dir.angle_to(to_c) <= home_rad
+	turning_back = homing or asks_home or (_home_ang >= 0.0 and (_home_ang - ang) / maxf(delta, 0.0001) > deg_to_rad(float(_st.get("turn_back_dps", 6.0))))
 	_home_ang = ang
 	# the relent clock runs from the moment the pilot starts the turn for home (and resets when the nose swings out
 	# again); the batteries stop once it has run relent_s and the jet heads home
 	home_t = home_t + delta if turning_back else 0.0
-	if not homing:
-		out_t += delta
-	stage = stage_for(radius, out_t, home_t if homing else 0.0, _aimed_ok, _warn_m, float(_st.get("aimed_m", _turn_m)), float(_st.get("ranging_s", 4.0)), float(_st.get("relent_s", 3.0)))
+	if not turning_back:
+		out_t += delta   # (time turning for home is not time staying out: a turn never runs out_t past kill_s)
+	stage = stage_for(radius, out_t, home_t if (homing or asks_home) else 0.0, _aimed_ok, _warn_m, float(_st.get("aimed_m", _turn_m)), float(_st.get("ranging_s", 4.0)), float(_st.get("relent_s", 3.0)))
 	if stage == Stage.AIMED:
 		aim_t += delta
 
@@ -339,11 +344,11 @@ func shoot(aimed: bool) -> void:
 	if aimed:
 		var c: float = chance(aim_t, out_t, _level_k, _kill_s, turning_back, flight.s.g_load, flight.agl, _am)
 		hit = rng.randf() < c
-		var r: Array = _am.get("hit_m", [4.0, 12.0]) if hit else _am.get("near_m", [20.0, 48.0])
+		var r: Array = _am.get("hit_m", [4.0, 12.0]) if hit else _am.get("near_m", [25.0, 60.0])
 		off = _rand_dir() * rng.randf_range(float(r[0]), float(r[1]))
 		if not hit and rng.randf() < float(_am.get("miss_ahead_share", 0.7)):
 			# the bracket: most misses go off ahead of the nose, where the pilot sees them
-			var ah: Array = _am.get("miss_ahead_m", [40.0, 220.0])
+			var ah: Array = _am.get("miss_ahead_m", [80.0, 300.0])
 			off += (v.normalized() if v.length() > 1.0 else flight.s.fwd()) * rng.randf_range(float(ah[0]), float(ah[1]))
 		aimed_bursts += 1
 	else:

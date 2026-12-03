@@ -22,6 +22,7 @@ var _puff_mi: Array[MeshInstance3D] = []
 var _puff_mat: Array[StandardMaterial3D] = []
 var _puff_t: PackedFloat32Array = PackedFloat32Array()
 var _puff_r: PackedFloat32Array = PackedFloat32Array()
+var _puff_base: PackedColorArray = PackedColorArray()   # (each puff's colour: the day's dark bloom, moonlit grey at night)
 var _puff_next: int = 0
 var _tr_mi: Array[MeshInstance3D] = []
 var _tr_from: PackedVector3Array = PackedVector3Array()
@@ -38,6 +39,7 @@ var _snd_db: PackedFloat32Array = PackedFloat32Array()
 var _snd_t: PackedFloat32Array = PackedFloat32Array()
 var _snd_next: int = 0
 var _puff_c: Color = Color(0.08, 0.07, 0.07, 0.88)
+var _puff_night_c: Color = Color(0.42, 0.42, 0.46, 0.7)
 var _flash_c: Color = Color(1.0, 0.66, 0.28, 0.95)
 var _life: float = 3.4
 var _flash_s: float = 0.14
@@ -105,6 +107,7 @@ func _init() -> void:
 func _ready() -> void:
 	cfg = (GLData.table("jet_flak").get("fx", {}) as Dictionary)
 	_puff_c = _col(cfg.get("puff_color"), _puff_c)
+	_puff_night_c = _col(cfg.get("puff_color_night"), _puff_night_c)
 	_flash_c = _col(cfg.get("flash_color"), _flash_c)
 	_life = float(cfg.get("puff_life_s", 3.4))
 	_flash_s = float(cfg.get("flash_s", 0.14))
@@ -129,6 +132,8 @@ func _ready() -> void:
 	_puff_t.fill(-1.0)
 	_puff_r.resize(_puff_mi.size())
 	_puff_r.fill(8.0)
+	_puff_base.resize(_puff_mi.size())
+	_puff_base.fill(_puff_c)
 	var tr_mat: StandardMaterial3D = _glow_mat(_col(cfg.get("tracer_color"), Color(1.0, 0.55, 0.18)))
 	var w: float = float(cfg.get("tracer_w_m", 0.9))
 	for i: int in maxi(1, int(cfg.get("tracers", 16))):
@@ -217,6 +222,7 @@ func puff(at: Vector3) -> void:
 	var pr: Array = cfg.get("puff_r", [7.0, 11.0])
 	_puff_t[i] = 0.0
 	_puff_r[i] = randf_range(float(pr[0]), float(pr[1]))
+	_puff_base[i] = _puff_c.lerp(_puff_night_c, DayCycle.night_weight(get_tree(), "") if is_inside_tree() else 0.0)
 	_puff_mi[i].global_position = at
 	_puff_mi[i].scale = Vector3.ONE * _puff_r[i] * 1.5
 	_puff_mat[i].albedo_color = _flash_c
@@ -278,8 +284,8 @@ func tick(delta: float) -> void:
 		else:
 			var k: float = (tt - _flash_s) / maxf(0.01, _life - _flash_s)
 			mi.scale = Vector3.ONE * r * lerpf(1.0, 2.4, sqrt(k))
-			var c: Color = _puff_c
-			c.a = _puff_c.a * (1.0 - k * k)
+			var c: Color = _puff_base[i]
+			c.a = _puff_base[i].a * (1.0 - k * k)
 			_puff_mat[i].albedo_color = c
 	live_puffs = np
 	var nt: int = 0

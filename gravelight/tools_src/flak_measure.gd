@@ -96,9 +96,14 @@ func _run() -> void:
 						trig = func() -> bool: return _m.aim_t >= 5.0 or (level == "easy" and _m.out_t >= 10.0)
 				await _fly(40.0, _out_inp, trig)
 				var d0: float = _m.damage
+				var r0: float = _m.radius
+				var h0: int = _m.hits
+				var o0: float = _m.out_t
 				if _air():
 					await _fly(15.0, _home_inp)
 				tb[st].append(_m.damage - d0)
+				if level != "easy":
+					print("[flak-measure]   %s seed %d turn back %d at r %.0f out %.1f: +%d hits +%.1f damage, last burst %.1f s after the turn, %s" % [level, sd, st, r0, o0, _m.hits - h0, _m.damage - d0, _m.last_burst_t - (_m.clock - 15.0) if _air() else -1.0, "flying" if _air() else "LOST"])
 				if not _air():
 					tb_lost[st] = int(tb_lost[st]) + 1
 		print("[flak-measure] | %s | %d | %s | %s | %s | %d of %d | %s | %s | %s | %s |" % [level, _seeds, _stat(tfh, "never"), _stat(hpt), _stat(dpt), lost.size(), _seeds, _stat(lost, "-"),

@@ -2,7 +2,7 @@
   "_doc": "UPDATE 27b (T-375 owns this file): flak past the map edge (the owner: 'include ant air if the plane starts going to far'). The country beyond the map is held by batteries the pilot never sees up close: past jet.json bounds.warn_m they open up. JetFlakMod (jet_mod below, gravelight/world/jet/jet_flak_mod.gd) runs on the pilot's own machine and decides every hit there, as the demons' claws are decided; FlakBurst (gravelight/world/jet/flak_burst.gd) draws the tracers, the muzzle flashes and the puffs from pools; every other peer sees each burst through NetMatch.local_explosion. Per-level values are {easy, assisted, direct} (JetAssist.pick). The note: docs/u27b/t375_flak.md.",
   "jet_mod": "res://gravelight/world/jet/jet_flak_mod.gd",
   "stages": {
-    "_doc": "The stages by distance from bounds.center and by time. RANGING past warn_m: warning bursts, no damage. AIMED past aimed_m (metres from the centre) or after ranging_s seconds of ranging, on the levels where aimed is true: bursts bracket the jet and may hit. RELENT: relent_s after the pilot began to turn for home (the angle to home closing faster than turn_back_dps, or within home_deg), once the jet heads within home_deg of the bearing home: the batteries stop (they start again the moment it turns out). While it heads home, or turns toward home faster than turn_back_dps degrees a second, aimed fire takes aimed.home_k (the gunners lose the lead). The clocks reset once it is reset_in_m back inside warn_m. hard_m: where the forced turn home (UPDATE 23's instructor) begins; Easy keeps it at bounds.turn_m (the assist turns home on its own, the flak is the reason given), Assisted and Direct fly on past turn_m and the flak is the wall (1600 m: the foot of the far mountain range, LandscapeTerrain FAR_RANGE_R - FAR_RANGE_W; the turn swings ~600 m wider, still well inside the drawn far country's edge at 3400 m and the flight fog's end). kill_s: staying out (time not heading home) this long makes every aimed burst a hit while the jet is not turning for home (times the jinking / low factors): the jet comes down. A jet turning for home keeps the ramped chance times aimed.home_k, so turning back is never fatal by rule.",
+    "_doc": "The stages by distance from bounds.center and by time. RANGING past warn_m: warning bursts, no damage. AIMED past aimed_m (metres from the centre) or after ranging_s seconds of ranging, on the levels where aimed is true: bursts bracket the jet and may hit. RELENT: relent_s after the pilot began to turn for home (the angle from the flight path in 3D to home closing faster than turn_back_dps, or within home_deg, or the pilot's mouse-aim within home_deg of home), once the jet heads within home_deg of the bearing home, or the pilot's mouse-aim does (a crippled jet hanging in a stalled turn still counts): the batteries stop (they start again the moment it turns out). While it heads home, or turns toward home faster than turn_back_dps degrees a second, aimed fire takes aimed.home_k (the gunners lose the lead). The clocks reset once it is reset_in_m back inside warn_m. hard_m: where the forced turn home (UPDATE 23's instructor) begins; Easy keeps it at bounds.turn_m (the assist turns home on its own, the flak is the reason given), Assisted and Direct fly on past turn_m and the flak is the wall (1600 m: the foot of the far mountain range, LandscapeTerrain FAR_RANGE_R - FAR_RANGE_W; the turn swings ~600 m wider, still well inside the drawn far country's edge at 3400 m and the flight fog's end). kill_s: staying out (time not heading home) this long makes every aimed burst a hit while the jet is not turning for home (times the jinking / low factors): the jet comes down. A jet turning for home keeps the ramped chance times aimed.home_k, so turning back is never fatal by rule.",
     "ranging_s": 4.0,
     "aimed_m": 1100.0,
     "aimed": {"easy": false, "assisted": true, "direct": true},
@@ -31,10 +31,10 @@
     "low_k": 0.35,
     "low_m": 60.0,
     "hit_m": [4.0, 12.0],
-    "near_m": [20.0, 48.0],
+    "near_m": [25.0, 60.0],
     "reach_m": 30.0,
     "miss_ahead_share": 0.7,
-    "miss_ahead_m": [40.0, 220.0]
+    "miss_ahead_m": [80.0, 300.0]
   },
   "damage": {
     "_doc": "A hit is splinters (JetFlight.hurt(amount, part)): small[0..1] points on the burst's side wing, the controls, the tank or the gear (one of small_parts, the wing named twice so it comes up most), or engine_chance of the time engine[0..1] on the engine on the burst's side.",
@@ -56,14 +56,15 @@
     "map00_crossroads": {"seed": 2700, "count": 14, "ring_m": [1150.0, 1550.0], "jitter_deg": 9.0}
   },
   "fx": {
-    "_doc": "FlakBurst's pools (built once per map, the oldest reused when full; nothing allocated per burst): puffs (a dark bloom, puff_r metres, with a flash of flash_s at the burst, gone after puff_life_s), tracers (a glowing streak tracer_len_m long, tracer_w_m wide, with a trail), muzzle flashes at the batteries (muzzle_r_m, muzzle_s). Colours are RGB(A) 0..1.",
+    "_doc": "FlakBurst's pools (built once per map, the oldest reused when full; nothing allocated per burst): puffs (a dark bloom, puff_r metres, with a flash of flash_s at the burst, gone after puff_life_s), tracers (a glowing streak tracer_len_m long, tracer_w_m wide, with a trail), muzzle flashes at the batteries (muzzle_r_m, muzzle_s). puff_color_night is the bloom at full night (DayCycle.night_weight; a black puff cannot be seen on a black sky, so at night it reads as smoke in the moonlight). Colours are RGB(A) 0..1.",
     "puffs": 28,
     "tracers": 16,
     "flashes": 8,
     "puff_r": [7.0, 11.0],
     "puff_life_s": 3.4,
-    "flash_s": 0.14,
+    "flash_s": 0.22,
     "puff_color": [0.08, 0.07, 0.07, 0.88],
+    "puff_color_night": [0.42, 0.42, 0.46, 0.7],
     "flash_color": [1.0, 0.66, 0.28, 0.95],
     "tracer_len_m": 26.0,
     "tracer_w_m": 0.9,
