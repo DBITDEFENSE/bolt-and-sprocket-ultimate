@@ -17,6 +17,14 @@ extends Node
 ## (takeover(); the inputs held at the moment it was switched on must be let go first). Solo with or without bots;
 ## online co-op on the host only (a client's world is the host's: its shots, buys and revives would need relaying).
 ## The HUD tag "BOT MODE — press F6 to take over" shows while it is on. Tuning: data/gravelight/ai/player_bot.json.
+## UPDATE 27b (T-377): in the vehicles too. With the player in the Ho 229 a JetBotPilot flies it, in the Sherman's
+## hatch a TankBotDriver drives it and works its guns, under a parachute that can be defended (T-376's aim_override)
+## it looks at the nearest demon and fires; the on-foot brain is paused meanwhile (it would steer the jet through
+## the body's look, BEFORE in docs/u27b/t377_vehicle_bots.md) and carries on once the player is out. They go in only
+## through JetFlight.input_override and ShermanTank.input_override (with the tank's aim / fire / machine-gun /
+## dismount doors), set here on the physics frame before the vehicle's own, so a takeover gives the human the
+## controls on that same frame. The vehicle keys hand back too (vehicle_bots.json takeover). With board_tank (or
+## `botmode board on`) the agent on foot walks to a ready Sherman and climbs in. Tuning: data/gravelight/vehicle_bots.json.
 
 signal changed(on: bool, reason: String)
 
@@ -47,6 +55,17 @@ var _tag: CanvasLayer = null
 var _label: Label = null
 var _sub: Label = null
 var _tag_t: float = 0.0
+## T-377: the vehicle the agent is working now (JetBotPilot / TankBotDriver; null on foot) and its seed (the probe's).
+var vehicle_pilot: RefCounted = null
+var vehicle_seed: int = 0
+var vehicle_us: float = 0.0             # the last vehicle tick's cost, microseconds (the note's per-frame numbers)
+var _vcfg: Dictionary = {}
+var _vehicle: Node = null               # the JetFlight / ShermanTank / Parachute the pilot is for
+var _brain_paused: bool = false
+var _wheel: bool = false                # a mouse-wheel notch this frame (the jet's throttle)
+var _board: ShermanTank = null          # walking to the hull to climb in (board_tank)
+var _board_t: float = 0.0
+var _board_retry: float = 0.0
 
 
 ## The match's bot mode node (made once per map).
@@ -99,15 +118,17 @@ func _ready() -> void:
 	process_physics_priority = -20   # the hand-back poll runs before the Player's own frame
 	_cfg = BotAIData.table("player_bot")
 	_tcfg = _cfg.get("takeover", {}) as Dictionary
+	_vcfg = GLData.table("vehicle_bots")
 	_build_tag()
 	var con: Node = get_node_or_null("/root/GLConsole")
 	if con != null and con.has_method("register"):
-		con.call("register", "botmode", _cmd, "botmode on|off|toggle|status: an AI agent plays your survivor (trains the horde); any move / fire takes over")
+		con.call("register", "botmode", _cmd, "botmode on|off|toggle|status|board on|off: an AI agent plays your survivor (trains the horde, flies the jet, drives the tank); any move / fire takes over")
 	_want_on = pending_on or OS.get_cmdline_user_args().has("--botmode")
 	pending_on = false
 
 
 func _exit_tree() -> void:
+	_vehicle_release()
 	if on and map != null and is_instance_valid(map) and map.player != null and is_instance_valid(map.player):
 		map.player.bot_driven = false
 
@@ -176,9 +197,10 @@ func _enable(reason: String) -> bool:
 	last_reason = reason
 	_grace = float(_tcfg.get("grace_s", 0.35))
 	_held.clear()
-	for a: Variant in _tcfg.get("actions", []):
+	for a: Variant in takeover_actions(true):
 		if InputMap.has_action(StringName(str(a))) and Input.is_action_pressed(StringName(str(a))):
 			_held[str(a)] = true
+	_wheel = false
 	if _tag != null:
 		_tag.visible = true
 	_refresh_tag()
@@ -194,6 +216,8 @@ static func wants_local_ai() -> bool:
 
 func _disable(reason: String) -> void:
 	var p: Player = map.player if map != null else null
+	_vehicle_release()   # (T-377: first, so the vehicle reads the human's own keys on this same frame)
+	_board = null
 	if trainer != null:
 		last_summary = trainer.summary()
 	if p != null and is_instance_valid(p):
@@ -204,6 +228,7 @@ func _disable(reason: String) -> void:
 			p.weapons.bot_view_release()
 	if map != null and map.squad != null:
 		map.squad.remove_player_brain()
+	_brain_paused = false
 	brain = null
 	trainer = null
 	planner = null
@@ -227,11 +252,12 @@ func _physics_process(delta: float) -> void:
 	if p == null or not is_instance_valid(p) or brain == null or not is_instance_valid(brain):
 		_disable("lost the player")
 		return
-	AgentPlan.tick_egg(brain)   # T-086: the easter egg between the fights
+	if not _brain_paused:
+		AgentPlan.tick_egg(brain)   # T-086: the easter egg between the fights
 	_grace = maxf(0.0, _grace - delta)
 	var pressed: Array = []
 	var move_held: bool = false
-	for a: Variant in _tcfg.get("actions", []):
+	for a: Variant in takeover_actions(false):
 		var an: StringName = StringName(str(a))
 		if not InputMap.has_action(an):
 			continue
@@ -247,12 +273,18 @@ func _physics_process(delta: float) -> void:
 	var look: float = 0.0
 	if InputMap.has_action(&"look_left"):
 		look = Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down", 0.15).length()
+	if _wheel and p.carry is JetFlight and bool((_vcfg.get("takeover", {}) as Dictionary).get("wheel_takes_jet", true)):
+		pressed.append("wheel")   # (T-377: the wheel is the jet's throttle)
+	_wheel = false
 	if input_is_not_play():
 		pressed.clear()
 		look = 0.0
 	if takeover(mv, pressed, _mouse_px, look, _grace, _tcfg):
 		_disable("takeover")
+		_mouse_px = 0.0
+		return
 	_mouse_px = 0.0
+	_vehicle_tick(p, delta)
 	_tag_t -= delta
 	if _tag_t <= 0.0:
 		_tag_t = 0.25
@@ -266,6 +298,137 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if on and event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_mouse_px = maxf(_mouse_px, (event as InputEventMouseMotion).relative.length())
+	elif on and event is InputEventMouseButton and event.is_pressed():
+		var bi: int = (event as InputEventMouseButton).button_index
+		if bi == MOUSE_BUTTON_WHEEL_UP or bi == MOUSE_BUTTON_WHEEL_DOWN:
+			_wheel = true
+
+
+# ================================================================== the vehicles (T-377)
+
+## The actions that hand control back now: the on-foot list, plus the vehicle's own keys while the player sits in it
+## (`all`: every list, for what is held at the switch-on).
+func takeover_actions(all: bool) -> Array:
+	var out: Array = (_tcfg.get("actions", []) as Array).duplicate()
+	var tc: Dictionary = _vcfg.get("takeover", {}) as Dictionary
+	var c: Node = map.player.carry if map != null and map.player != null and is_instance_valid(map.player) else null
+	if all or c is JetFlight:
+		out.append_array(tc.get("jet_actions", []))
+	if all or c is ShermanTank:
+		out.append_array(tc.get("tank_actions", []))
+	return out
+
+
+## What the player's body is in now that the agent can work: the flight, the tank (seated or climbing in), the
+## parachute; else null (on foot, or a ladder, a zip line, a horse: the brain's own business).
+static func vehicle_of(p: Player) -> Node:
+	if p == null or not is_instance_valid(p) or p.carry == null or not is_instance_valid(p.carry):
+		return null
+	if p.carry is JetFlight or p.carry is Parachute:
+		return p.carry
+	if p.carry is ShermanTank and (p.carry as ShermanTank).driver == p:
+		return p.carry
+	return null
+
+
+func _vehicle_tick(p: Player, delta: float) -> void:
+	var v: Node = vehicle_of(p)
+	if v != _vehicle:
+		_vehicle_release()
+		_vehicle = v
+		if v is JetFlight:
+			vehicle_pilot = JetBotPilot.new(v as JetFlight, vehicle_seed)
+			print("[botmode] the agent flies the Ho 229 (%s)" % (vehicle_pilot as JetBotPilot).state_name)
+		elif v is ShermanTank:
+			vehicle_pilot = TankBotDriver.new(v as ShermanTank, p)
+			print("[botmode] the agent drives the Sherman")
+		if v != null:
+			_board = null
+	if v == null:
+		_pause_brain(false)
+		_board_tick(p, delta)
+		return
+	_pause_brain(true)
+	var t0: int = Time.get_ticks_usec()
+	if v is JetFlight and vehicle_pilot is JetBotPilot:
+		var ov: Variant = (vehicle_pilot as JetBotPilot).tick(delta)
+		(v as JetFlight).input_override = ov   # (null in WAIT: the human's own stick)
+	elif v is ShermanTank and vehicle_pilot is TankBotDriver:
+		(vehicle_pilot as TankBotDriver).tick(delta)
+	elif v is Parachute:
+		JetBotPilot.defend_chute(v, p, _vcfg.get("jet", {}) as Dictionary)
+	vehicle_us = float(Time.get_ticks_usec() - t0)
+
+
+## Hands the vehicle's doors back (the overrides cleared) and forgets the pilot.
+func _vehicle_release() -> void:
+	if _vehicle != null and is_instance_valid(_vehicle):
+		if _vehicle is JetFlight:
+			(_vehicle as JetFlight).input_override = null
+		elif _vehicle is Parachute:
+			if "aim_override" in _vehicle:
+				_vehicle.set(&"aim_override", null)
+			if "fire_override" in _vehicle:
+				_vehicle.set(&"fire_override", false)
+	if vehicle_pilot is TankBotDriver:
+		(vehicle_pilot as TankBotDriver).release()
+	vehicle_pilot = null
+	_vehicle = null
+
+
+## The on-foot brain sleeps while a vehicle pilot works (its locomotion and look would drive the body the vehicle
+## carries; in the jet the body's look IS the mouse-aim) and wakes when the player is out.
+func _pause_brain(paused: bool) -> void:
+	if brain == null or not is_instance_valid(brain) or paused == _brain_paused:
+		return
+	_brain_paused = paused
+	if paused:
+		if brain.loco != null:
+			brain.loco.stop()
+		brain.process_mode = Node.PROCESS_MODE_DISABLED
+	else:
+		brain.process_mode = Node.PROCESS_MODE_INHERIT
+		brain.forget_reach()
+
+
+## board_tank: on foot, a ready Sherman within board_m while the dead are up: walk to the hull (the brain's own
+## locomotion, the brain asleep) and climb in through the hull's Use, as a player does.
+func _board_tick(p: Player, delta: float) -> void:
+	_board_retry = maxf(0.0, _board_retry - delta)
+	var tc: Dictionary = _vcfg.get("tank", {}) as Dictionary
+	if _board == null:
+		if not TankBotDriver.may_board() or _board_retry > 0.0 or RoundManager.state != RoundManager.State.ROUND:
+			return
+		var ev: Node = map.get_node_or_null("ShermanEvent")
+		var tk: ShermanTank = ev.get(&"tank") as ShermanTank if ev != null else null
+		if tk == null or not is_instance_valid(tk) or not tk.can_use(p) \
+				or tk.global_position.distance_to(p.global_position) > float(tc.get("board_m", 45.0)):
+			return
+		_board = tk
+		_board_t = 0.0
+		print("[botmode] the agent goes for the Sherman")
+	if not is_instance_valid(_board) or not _board.can_use(p):
+		_board = null
+		_board_retry = float(tc.get("board_retry_s", 30.0))
+		return
+	_board_t += delta
+	if _board_t > float(tc.get("board_walk_s", 20.0)):
+		_board = null
+		_board_retry = float(tc.get("board_retry_s", 30.0))
+		return
+	_pause_brain(true)
+	var side: Vector3 = _board.global_transform * Vector3(2.2, 0.0, 0.3)
+	if p.global_position.distance_to(side) <= float(tc.get("board_reach_m", 2.6)) or p.global_position.distance_to(_board.global_position) <= 3.4:
+		brain.loco.stop()
+		p.use_interactable(_board.use)   # (the hull's Use: the host decides, as for a player)
+		_board = null
+		_board_retry = float(tc.get("board_retry_s", 30.0))
+		return
+	brain.loco.clear_look()
+	brain.loco.look_at_dir(side - p.global_position)
+	brain.loco.move_to(side, 0.8, 1.0)
+	brain.loco.tick(delta)
+	brain.call(&"_local_view", delta)   # (the camera and the viewmodel follow the walk, as the brain's own frame does)
 
 
 # ================================================================== the HUD tag
@@ -319,6 +482,14 @@ func tag_text() -> String:
 func status_text() -> String:
 	if not on or brain == null:
 		return "off"
+	if vehicle_pilot is JetBotPilot:
+		return "flying the Ho 229: %s" % (vehicle_pilot as JetBotPilot).state_name
+	if vehicle_pilot is TankBotDriver:
+		return "driving the Sherman: %s" % (vehicle_pilot as TankBotDriver).state_name
+	if _vehicle is Parachute:
+		return "under the canopy"
+	if _board != null:
+		return "going for the Sherman"
 	var s: String = brain.action
 	if brain.action == "lead_train" and trainer != null:
 		s = "training: %s" % trainer.phase_name()
@@ -368,4 +539,15 @@ func _cmd(a: PackedStringArray) -> String:
 			if not s.is_empty():
 				line += "\n" + str(s)
 			return line
-	return "usage: botmode on|off|toggle|status"
+		"board":
+			# T-377: may the agent on foot climb into a ready Sherman by itself (this session; the table's board_tank
+			# is the default). The jet's boarding is not built (vehicle_bots.json _doc).
+			var w: String = a[1].to_lower() if a.size() > 1 else ""
+			if w in ["on", "1"]:
+				TankBotDriver.board_override = true
+			elif w in ["off", "0"]:
+				TankBotDriver.board_override = false
+			elif w != "":
+				return "usage: botmode board on|off"
+			return "bot mode boards the Sherman: %s (the jet: not built)" % ("on" if TankBotDriver.may_board() else "off")
+	return "usage: botmode on|off|toggle|status|board on|off"
