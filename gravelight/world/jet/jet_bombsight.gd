@@ -257,6 +257,8 @@ func carry() -> bool:
 	_flat_at = at
 	_flat_t = float(r[1])
 	for_state = [flight.s.pos, flight.s.velocity()]
+	hot_count = hostiles_in_blast(impact, blast_radius())   # (the cue follows the carried point, every tick)
+	hot = hot_count > 0
 	JetPerf.warm_cap_line(Vector2(impact.x, impact.z), Vector2(ds[0].x, ds[0].z))   # (the next prediction's cells)
 	return true
 
