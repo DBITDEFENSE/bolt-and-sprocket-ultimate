@@ -7642,6 +7642,35 @@
       "bus": "SFX",
       "volume_db": -2.0,
       "max_voices": 2
+    },
+    "jet_flak_hit": {
+      "files": [
+        "res://gravelight/audio/jet_flak/jet_flak_hit_1.ogg",
+        "res://gravelight/audio/jet_flak/jet_flak_hit_2.ogg",
+        "res://gravelight/audio/jet_flak/jet_flak_hit_3.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": 0.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "max_voices": 3
+    },
+    "jet_flak_near": {
+      "files": [
+        "res://gravelight/audio/jet_flak/jet_flak_near_1.ogg",
+        "res://gravelight/audio/jet_flak/jet_flak_near_2.ogg",
+        "res://gravelight/audio/jet_flak/jet_flak_near_3.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": 0.0,
+      "pitch": [
+        0.92,
+        1.08
+      ],
+      "max_voices": 4,
+      "attenuation": "loud"
     }
   }
 }
