@@ -11,8 +11,8 @@ render_mode blend_mix, depth_draw_never, cull_back, diffuse_burley, specular_sch
 
 uniform float amount = 0.0;          // 0..1, GunBlood
 uniform float dry = 0.0;             // 0 fresh .. 1 dried
-uniform vec3 wet_color : source_color = vec3(0.32, 0.014, 0.018);
-uniform vec3 dry_color : source_color = vec3(0.13, 0.03, 0.02);
+uniform vec3 wet_color : source_color = vec3(0.24, 0.012, 0.014);
+uniform vec3 dry_color : source_color = vec3(0.09, 0.03, 0.02);
 uniform float cover = 0.8;           // the share of the surface at amount 1
 uniform float scale = 16.0;          // spatter repeats per metre
 uniform float near_m = 0.2;
@@ -45,16 +45,20 @@ void fragment() {
 	float c = clamp(amount, 0.0, 1.0) * cover * mix(0.55, 1.0, front);
 	// blots, broken edges, and fine flecks thrown along the steel
 	float n = vnoise(v_p * scale) * 0.62 + vnoise(v_p * scale * 2.9 + 7.1) * 0.38;
-	float blot = smoothstep(1.0 - c, 1.0 - c + 0.05, n);
+	// round two: soft, broken edges (the edge wanders with a fine noise and fades over a wide ramp), not hard
+	// stickers; the coverage stays what the amounts give
+	float grain = vnoise(v_p * scale * 5.3 + 1.7);
+	float blot = smoothstep(1.0 - c, 1.0 - c + 0.12, n + (grain - 0.5) * 0.14);
 	float fleck = smoothstep(0.93 - c * 0.25, 0.95 - c * 0.25, vnoise(v_p * scale * 7.0 + 3.3)) * step(0.02, c);
 	float m = max(blot, fleck * mix(0.4, 1.0, front));
 	vec2 sc = (SCREEN_UV - 0.5) * vec2(VIEWPORT_SIZE.x / max(1.0, VIEWPORT_SIZE.y), 1.0);
 	m *= smoothstep(clear_radius, clear_radius + clear_soft, length(sc));
-	float thick = smoothstep(1.0 - c, 1.0 - c * 0.5, n);
-	vec3 col = mix(wet_color, dry_color, dry) * mix(1.0, 0.75, thick);
+	float thick = smoothstep(1.0 - c, 1.0 - c * 0.4, n);
+	// deep red, darker where it is thick, mottled; it dries toward brown-black (dry_color)
+	vec3 col = mix(wet_color, dry_color, dry) * mix(1.1, 0.6, thick) * (0.8 + 0.4 * grain);
 	ALBEDO = col;
-	ALPHA = m * mix(0.95, 0.88, dry);
-	ROUGHNESS = mix(0.1, 0.8, dry);
-	SPECULAR = mix(0.65, 0.25, dry);
+	ALPHA = m * mix(0.95, 0.85, dry);
+	ROUGHNESS = mix(0.22, 0.85, dry);   // wet: a highlight from the scene's lights; dry: matte crust
+	SPECULAR = mix(0.55, 0.2, dry);
 	METALLIC = 0.0;
 }

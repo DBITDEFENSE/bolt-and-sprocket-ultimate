@@ -26,16 +26,16 @@ uniform float pool_start = 0.22;
 uniform vec3 wet_color : source_color = vec3(0.42, 0.03, 0.035);
 uniform vec3 dry_color : source_color = vec3(0.15, 0.028, 0.02);
 uniform vec3 snow_halo : source_color = vec3(0.93, 0.55, 0.6);
-uniform vec3 snow_wet : source_color = vec3(0.62, 0.035, 0.05);
-uniform vec3 snow_dry : source_color = vec3(0.42, 0.06, 0.07);
+uniform vec3 snow_wet : source_color = vec3(0.38, 0.02, 0.03);
+uniform vec3 snow_dry : source_color = vec3(0.26, 0.035, 0.035);
 uniform vec2 snow_halo_alpha = vec2(0.3, 0.62);
 uniform float snow_soak_seconds = 8.0;
 uniform float snow_pit = 0.25;
 uniform vec3 snow_print_color : source_color = vec3(0.5, 0.56, 0.68);
 uniform float snow_print_alpha = 0.32;
 uniform float snow_print_seconds = 150.0;
-uniform vec3 wood_wet : source_color = vec3(0.5, 0.035, 0.04);
-uniform vec3 wood_dry : source_color = vec3(0.3, 0.05, 0.035);
+uniform vec3 wood_wet : source_color = vec3(0.3, 0.02, 0.022);
+uniform vec3 wood_dry : source_color = vec3(0.2, 0.035, 0.025);
 uniform float wood_alpha = 0.9;
 uniform vec2 wood_rough = vec2(0.03, 0.32);
 uniform vec2 wood_spec = vec2(1.0, 0.6);
@@ -179,6 +179,13 @@ void fragment() {
 		float spec = mix(0.7, 0.25, dry);
 		float coat = 0.0;
 		float coat_rough = 0.5;
+		// round two (snow and wood): never one flat red. Mottled by the noise, deeper where it is thick, the thin rim
+		// of a pool or a spatter lighter; colours deep (vfx.json looks), so the scene's light, not the albedo, makes
+		// the highlight
+		float mott = 0.8 + 0.4 * n1(p * 1.3 + vec2(seed * 0.7, seed));
+		float deep = mix(1.0, 0.45, thick);
+		float splat = (v_kind == 0.0 || v_kind == 1.0) ? 1.0 : 0.0;
+		float thin = splat * (1.0 - smoothstep(0.0, 0.3, thick));
 		if (v_ground == 1.0) {
 			// snow: it soaks in and stays red; a pink halo where it bled into the snow round it; a shallow pit melts
 			// under it (the normal map's bowl), deepening as it soaks; no gloss
@@ -186,12 +193,13 @@ void fragment() {
 			float wick = 0.5 + 0.5 * n1(p * 0.8 + vec2(seed * 0.5));
 			float halo = smoothstep(1.0, 0.8, r) * wick;      // a fringe round the blood, out to the quad's edge
 			float ha = halo * mix(snow_halo_alpha.x, snow_halo_alpha.y, soak) * (v_kind == 3.0 ? v_strength : 1.0);
-			vec3 red = mix(snow_wet, snow_dry, dry) * mix(1.0, 0.82, thick);
+			vec3 red = mix(snow_wet, snow_dry, dry) * deep * mott * (1.0 + 0.35 * thin);
+			red = mix(red, mix(red, snow_halo, 0.45), thin * soak);   // the rim soaked pink into the snow
 			float core = clamp(mask * 1.2, 0.0, 1.0);
 			col = mix(snow_halo, red, core);
 			alpha = max(alpha, ha * (1.0 - mask));
-			rough = mix(0.35, 0.9, max(soak * 0.6, dry));    // fresh, a faint wet sheen; soaked and dried, matte
-			spec = mix(0.45, 0.25, soak);
+			rough = mix(0.18, 0.9, max(soak * 0.5, dry));    // fresh, a wet highlight; soaked and dried, matte
+			spec = mix(0.55, 0.25, max(soak * 0.5, dry));
 			if (v_kind == 0.0 || v_kind == 1.0) {
 				float e = 0.03;
 				float d = (bowl(r + e) - bowl(max(0.0, r - e))) / (2.0 * e);
@@ -204,7 +212,7 @@ void fragment() {
 			// dark wood: a red film the grain shows through, its wet top a clearcoat that catches every lamp, the
 			// meniscus at its edge brighter still; dried, a red-brown that keeps a tacky sheen (never near-black)
 			float rim = smoothstep(0.15, 0.6, mask) * (1.0 - smoothstep(0.6, 0.98, mask)) * (1.0 - dry);
-			col = mix(wood_wet, wood_dry, dry) * mix(1.0, 0.85, thick) + vec3(0.18, 0.02, 0.02) * rim * wood_rim;
+			col = mix(wood_wet, wood_dry, dry) * deep * mott * (1.0 + 0.35 * thin) + vec3(0.1, 0.012, 0.012) * rim * wood_rim;
 			alpha = mask * wood_alpha * mix(1.0, 0.92, dry) * str_a;
 			rough = mix(wood_rough.x, wood_rough.y, dry);
 			spec = mix(wood_spec.x, wood_spec.y, dry);

@@ -294,6 +294,36 @@ func _run() -> void:
 		await _shot("lab_looks_day")
 		await _hour(NIGHT)
 		await _shot("lab_looks_night")
+	if _wants("labroom"):
+		# round two: is the wood look lit by the room? the same pool as shipped, unshaded, and without ambient light
+		var g3: Object = Effects.get("gore") as Object
+		var src3: ShaderMaterial = (g3.get("_mat") as ShaderMaterial)
+		var code3: String = src3.shader.code
+		var modes3: Array = [code3, code3.replace("render_mode blend_mix,", "render_mode blend_mix, unshaded,"),
+			code3.replace("render_mode blend_mix,", "render_mode blend_mix, ambient_light_disabled,")]
+		var now3: float = float(src3.get_shader_parameter("now"))
+		var base3: Vector3 = Vector3(18.2, float(_floor_y["boards"]), 5.6)
+		for vi: int in modes3.size():
+			var m3: ShaderMaterial = src3.duplicate() as ShaderMaterial
+			var sh3: Shader = Shader.new()
+			sh3.code = modes3[vi]
+			m3.shader = sh3
+			m3.set_shader_parameter("now", now3)
+			var mm3: MultiMesh = MultiMesh.new()
+			mm3.transform_format = MultiMesh.TRANSFORM_3D
+			mm3.use_custom_data = true
+			mm3.mesh = (g3.get("_mm") as MultiMesh).mesh
+			mm3.instance_count = 1
+			mm3.set_instance_transform(0, Transform3D(Basis(Vector3.RIGHT * 0.9, Vector3.FORWARD * 0.8, Vector3.UP), base3 + Vector3(1.1 * float(vi), 0.004, 0.0)))
+			mm3.set_instance_custom_data(0, Color(now3 - 12.0, 0.5, 1.0 + 0.37, 0.999 + 4.0))
+			var mi3: MultiMeshInstance3D = MultiMeshInstance3D.new()
+			mi3.multimesh = mm3
+			mi3.material_override = m3
+			mi3.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_map.add_child(mi3)
+		_look(base3 + Vector3(1.1, 1.9, 2.6), base3 + Vector3(1.1, 0.0, 0.0), 58.0)
+		await _hour(NIGHT)
+		await _shot("labroom_night")
 	if _wants("snowprints") and p != null:
 		# plain prints in bare snow: the player walks a line by the road lamp
 		var g: Object = Effects.get("gore") as Object

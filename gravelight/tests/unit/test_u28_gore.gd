@@ -100,11 +100,14 @@ func test_the_looks_read_on_their_ground() -> void:
 	var stone_dry: Array = gd["dry_color"]
 	var sn: Dictionary = looks["snow"]
 	var wd: Dictionary = looks["wood"]
-	assert_gt(float(sn["wet"][0]), float(stone_wet[0]) * 1.3, "on snow it is a brighter red than on stone")
-	assert_gt(float(sn["dry"][0]), float(stone_dry[0]) * 2.0, "and it stays red as it soaks in")
+	# round two: deep, lit by the scene, not bright; on snow a purer red than on stone (red against green)
+	assert_gt(float(sn["wet"][0]) / float(sn["wet"][1]), float(stone_wet[0]) / float(stone_wet[1]) * 1.2,
+		"on snow it is a purer red than on stone")
+	assert_lt(float(sn["wet"][0]), 0.45, "and deep, not paint: the scene's light makes the highlight")
+	assert_gt(float(sn["dry"][0]), float(stone_dry[0]) * 1.5, "and it stays red as it soaks in")
 	assert_gt(float(sn["halo"][1]), float(sn["wet"][1]) * 4.0, "the edge is pink, not grey")
 	assert_gt(float(sn["pit"]), 0.0, "it melts a pit")
-	assert_gt(float(wd["dry"][0]), float(stone_dry[0]) * 1.5, "on dark wood it never dries near-black")
+	assert_gt(float(wd["dry"][0]), float(stone_dry[0]) * 1.25, "on dark wood it never dries near-black")
 	assert_lte(float(wd["alpha"]), 0.95, "a film the grain shows through (stippled), not a darker dark")
 	assert_true((load(GoreFx.SHADER) as Shader).code.contains("ALPHA_SCISSOR_THRESHOLD"), "stippled: opaque pipeline, alpha blend only behind gore.stipple")
 	assert_gt(float(wd["clearcoat"][0]), 0.5, "the wet film catches the lamps")

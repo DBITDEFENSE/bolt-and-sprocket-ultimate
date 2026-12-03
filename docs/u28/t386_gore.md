@@ -34,6 +34,16 @@ player's first-person view gets it; third person, co-op teammates and bots stay 
 Gore setting (only "full" bleeds; low/off lay nothing and wipe the gun). Survivors, Jakub and the Cousins get nothing
 new (prints are on floors; weapon blood only on your own viewmodel).
 
+**Round two (the look).** The opaque path never lost its lighting (a lab frame draws the shipped pool next to the same
+pool `unshaded` and ambient-less, and they match under the taproom lamp); the "signal-red paint" was the albedo, so the
+snow and wood reds are now deep (wet about 0.6x, e.g. snow 0.62 -> 0.38), mottled by the noise, darker in a pool's
+thick middle and lighter at its thin rim (on snow the rim soaked pink), with a wet highlight from the scene's lights;
+the gun's blood is darker (wet 0.24, drying to brown-black 0.09), its edges broken by a finer noise, lit and glossy
+while wet; caps, costs, the prints' logic and the gun's amounts unchanged.
+Frames (`after/`, round one kept as `after/round1_*.png`): sunlit snow shows a shaded pool (dark centre, ring,
+soaked rim, the pit), the taproom at night a deep red pool that sits in the lamplight instead of glowing, the rifle
+darker broken blotches along the receiver with the sights clear (the pistol, faint in round one too, stays faint).
+
 ## What I found
 - **The ground.** The footstep system already knows the ground: `SurfaceTable` (`gravelight/world/surface_table.gd`,
   data `gunfeel.json move_sound.surfaces`) classifies a collider by its `surface` meta, AnimatableBody = metal, name

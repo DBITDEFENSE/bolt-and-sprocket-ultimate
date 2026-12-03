@@ -533,8 +533,8 @@ func look_of(surface: String) -> int:
 ## The look colours and gloss per ground (vfx.json gore.looks.snow / .wood) into the mark shader.
 func _apply_looks(looks: Dictionary) -> void:
 	var sn: Dictionary = looks.get("snow", {})
-	_mat.set_shader_parameter("snow_wet", _col(sn.get("wet", [0.62, 0.035, 0.05])))
-	_mat.set_shader_parameter("snow_dry", _col(sn.get("dry", [0.42, 0.06, 0.07])))
+	_mat.set_shader_parameter("snow_wet", _col(sn.get("wet", [0.38, 0.02, 0.03])))
+	_mat.set_shader_parameter("snow_dry", _col(sn.get("dry", [0.26, 0.035, 0.035])))
 	if sn.has("halo"):
 		_mat.set_shader_parameter("snow_halo", _col(sn["halo"]))
 	var ha: Array = sn.get("halo_alpha", [0.3, 0.62])
@@ -545,8 +545,8 @@ func _apply_looks(looks: Dictionary) -> void:
 	_mat.set_shader_parameter("snow_print_alpha", float(sn.get("print_alpha", 0.32)))
 	_mat.set_shader_parameter("snow_print_seconds", float(sn.get("print_seconds", 150.0)))
 	var wd: Dictionary = looks.get("wood", {})
-	_mat.set_shader_parameter("wood_wet", _col(wd.get("wet", [0.5, 0.035, 0.04])))
-	_mat.set_shader_parameter("wood_dry", _col(wd.get("dry", [0.3, 0.05, 0.035])))
+	_mat.set_shader_parameter("wood_wet", _col(wd.get("wet", [0.3, 0.02, 0.022])))
+	_mat.set_shader_parameter("wood_dry", _col(wd.get("dry", [0.2, 0.035, 0.025])))
 	_mat.set_shader_parameter("wood_alpha", float(wd.get("alpha", 0.9)))
 	var wr: Array = wd.get("roughness", [0.03, 0.32])
 	_mat.set_shader_parameter("wood_rough", Vector2(float(wr[0]), float(wr[1])))

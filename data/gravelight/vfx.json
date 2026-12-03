@@ -111,16 +111,16 @@
     "looks": {
       "_doc": "T-386 (docs/u28/t386_gore.md): the look of a mark by the ground under it. by_surface maps a SurfaceTable surface (gunfeel.json move_sound.surfaces, the one table the footsteps use) to a look: 'snow', 'wood', anything else the stone look above (wet_color / dry_color). snow: wet / dry the red (sRGB; bright, it soaks in and stays red), halo the pink round it, halo_alpha [fresh, soaked] its strength, soak_seconds how long the soaking and the melted pit take, pit the pit's normal-map depth; print_color / print_alpha / print_seconds the plain prints pressed into bare snow (they fill in over print_seconds). wood: wet / dry the red film (sRGB), alpha how much of the grain it covers, roughness / specular / clearcoat [wet, dry] (the wet film's clearcoat is what catches the lamps), rim the meniscus at its edge.",
       "by_surface": {"snow": "snow", "wood": "wood"},
-      "snow": {"wet": [0.62, 0.035, 0.05], "dry": [0.42, 0.06, 0.07], "halo": [0.93, 0.55, 0.6], "halo_alpha": [0.3, 0.62], "soak_seconds": 8.0, "pit": 0.25,
+      "snow": {"wet": [0.38, 0.02, 0.03], "dry": [0.26, 0.035, 0.035], "halo": [0.93, 0.55, 0.6], "halo_alpha": [0.3, 0.62], "soak_seconds": 8.0, "pit": 0.25,
         "print_color": [0.5, 0.56, 0.68], "print_alpha": 0.32, "print_seconds": 150.0},
-      "wood": {"wet": [0.5, 0.035, 0.04], "dry": [0.3, 0.05, 0.035], "alpha": 0.9, "roughness": [0.03, 0.32], "specular": [1.0, 0.6], "clearcoat": [1.0, 0.45], "rim": 0.5}
+      "wood": {"wet": [0.3, 0.02, 0.022], "dry": [0.2, 0.035, 0.025], "alpha": 0.9, "roughness": [0.03, 0.32], "specular": [1.0, 0.6], "clearcoat": [1.0, 0.45], "rim": 0.5}
     },
     "weapon": {
       "_doc": "T-386: blood on the gun and the melee weapon in the player's own hands (GunBlood, gravelight/world/vfx/gun_blood.gd; the overlay gun_blood.gdshader on every viewmodel mesh, so no gun is done by hand). Only the local player's first-person view; third person and teammates stay clean. A kill within close_m of the eye adds per_close_kill (full at the eye, falling to close_k_far at close_m); a melee hit per_melee_hit, a melee kill per_melee_kill (on the melee weapon), a takedown per_takedown (on the gun and the melee weapon); hands adds that times this to the hands (gl_hand_blood). It wears off as exp(-t / wear_seconds), each shot takes per_shot off, a reload keeps reload_keep of it; it dries over dry_seconds after the last fresh blood. min shows nothing below it (the overlay is taken off the meshes: no cost when clean). Look: wet / dry sRGB, cover the share of the surface at full blood, scale the spatter's size (repeats per metre), near_m / far_m the eye distances from the receiver to the muzzle (blood gathers toward the muzzle), clear_radius / clear_soft the middle of the screen that always stays clean (the sights; fractions of the screen height), warm_frames the frames the overlay is drawn invisibly when the viewmodel is first built (its shader compiles while the map loads).",
       "close_m": 2.2, "close_k_far": 0.45,
       "per_close_kill": 0.34, "per_melee_hit": 0.12, "per_melee_kill": 0.3, "per_takedown": 0.4, "hands": 0.6,
       "wear_seconds": 90.0, "per_shot": 0.012, "reload_keep": 0.55, "dry_seconds": 45.0, "min": 0.02,
-      "wet": [0.32, 0.014, 0.018], "dry": [0.13, 0.03, 0.02], "cover": 0.8, "scale": 16.0, "near_m": 0.2, "far_m": 0.75,
+      "wet": [0.24, 0.012, 0.014], "dry": [0.09, 0.03, 0.02], "cover": 0.8, "scale": 16.0, "near_m": 0.2, "far_m": 0.75,
       "clear_radius": 0.13, "clear_soft": 0.07, "warm_frames": 3
     },
     "screen": {"near_m": 2.0, "fade_seconds": 3.5, "max": 1.0, "on_hurt": 0.3, "clear_radius": 0.58},
