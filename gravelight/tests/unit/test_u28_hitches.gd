@@ -105,3 +105,31 @@ func test_percentiles() -> void:
 	assert_almost_eq(HitchProbe._pct(a, 0.5), 3.0, 0.001)
 	assert_almost_eq(HitchProbe._pct(a, 1.0), 20.0, 0.001)
 	assert_almost_eq(HitchProbe._pct([], 0.5), 0.0, 0.001)
+
+
+func test_the_far_country_long_jobs_are_made_at_load() -> void:
+	var maps: Array = GLData.table("jet").get("maps", [])
+	assert_false(maps.is_empty(), "a map the jet flies over")
+	var was: StringName = GameState.map_id
+	GameState.map_id = StringName(str(maps[0]))
+	FarCountry._early.clear()
+	GameState.player_ids = []
+	HitchWarm.run(null)
+	GameState.map_id = was
+	assert_true(HitchWarm.last_stats.has("far_ms"), "the warm-up made them on a jet map")
+	assert_true(FarCountry._early.has("skirts") and FarCountry._early.has("cloud_images"))
+	var b: FarCountry.Builder = FarCountry.Builder.new({})
+	b.step(1 << 62)
+	assert_true(b.done())
+	assert_eq(FarCountry._early, {}, "the Builder took them (nothing kept twice)")
+	assert_eq((b.data.get("cloud_images", []) as Array).size(), 2)
+	assert_false((b.data.get("skirts", []) as Array).is_empty())
+
+
+func test_the_first_shot_visuals_are_drawn_at_load() -> void:
+	var w: RenderWarm = RenderWarm.new()
+	add_child_autofree(w)
+	var before: int = w.get_child_count()
+	var n: int = HitchWarm.warm_draws(w)
+	assert_eq(n, 1 + 2 * (Effects.get("_tracer_mats") as Dictionary).size(), "the flash and each tracer look (core and glow)")
+	assert_eq(w.get_child_count(), before + n, "drawn as RenderWarm's sub-pixel meshes, freed with it")

@@ -43,7 +43,9 @@ if [ "$WSL" = 1 ]; then
 		G="$(to_wsl "$MAIN")/$G"
 	fi
 	WRES="${GPU_BENCH_RES:-1280x720}"
-	wsl.exe --cd "$(to_wsl "$(pwd)")" -e bash -lc "timeout ${WSL_TIMEOUT:-2400} xvfb-run -a -s '-screen 0 ${WRES}x24' '$G' --rendering-driver vulkan --audio-driver Dummy --resolution $WRES --path . res://gravelight/tools_src/hitch_probe.tscn -- --offscreen $ARGS --cheap $*" > "$LOG" 2>&1 < /dev/null
+	WDIR="$(to_wsl "$(pwd)")"
+	case "$G" in /*) ;; *) G="$WDIR/$G" ;; esac
+	wsl.exe -e bash -lc "cd '$WDIR' && timeout ${WSL_TIMEOUT:-2400} xvfb-run -a -s '-screen 0 ${WRES}x24' '$G' --rendering-driver vulkan --audio-driver Dummy --resolution $WRES --path . res://gravelight/tools_src/hitch_probe.tscn -- --offscreen $ARGS --cheap $*" > "$LOG" 2>&1 < /dev/null
 	echo "== gpu_bench (WSL, software GL: the timings are not a card's) exit $? -> $LOG"
 	report
 	exit 0

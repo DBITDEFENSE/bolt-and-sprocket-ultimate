@@ -520,7 +520,7 @@ func _frame_done(wall: int) -> void:
 	if not slow:
 		for k: StringName in NOTABLE:
 			if _kinds.has(k):
-				print("[hitch] EVENT t=%.2f %.1f ms%s | %s | %s" % [tw, wall / 1000.0, rtxt, "; ".join(_ev.slice(0, 8)), BotProf.tick_text(6)])
+				print("[hitch] EVENT t=%.2f %.1f ms (%s)%s | %s | %s%s" % [tw, wall / 1000.0, _split, rtxt, "; ".join(_ev.slice(0, 8)), BotProf.tick_text(6), _scripts_text(4)])
 				break
 	if _csv_path != "":
 		_rows.append("%.3f,%d,%d,%d,\"%s\"" % [tw, wall, dres, _nodes_added, " ".join(PackedStringArray(_kinds.keys()))])
