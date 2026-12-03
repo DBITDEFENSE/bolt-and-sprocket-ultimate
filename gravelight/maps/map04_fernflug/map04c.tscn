@@ -15357,13 +15357,6 @@ spot_id = &"radar"
 zone_id = &"E_RADAR"
 flush = 1
 
-[node name="PerkSpot_lab_hall" type="Node3D" parent="Gameplay" unique_id=2095263217]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60.25, -6, 111)
-script = ExtResource("61_4avbv")
-spot_id = &"lab_hall"
-zone_id = &"F_LAB"
-flush = 1
-
 [node name="PerkSpot_lab_east" type="Node3D" parent="Gameplay" unique_id=1736797679]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -20.875, -6, 125)
 script = ExtResource("61_4avbv")
@@ -15438,26 +15431,26 @@ zone_id = &"F_LAB"
 flush = 1
 
 [node name="Perk_second_wind" type="Node3D" parent="Gameplay" unique_id=756457682]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -59.5, 0, 44)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -50.25, 0, -3.3)
 script = ExtResource("62_qpuov")
 perk_id = &"second_wind"
 
 [node name="Perk_ironhide_stout" type="Node3D" parent="Gameplay" unique_id=1022303587]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 20.75, 0, 107)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -59.2, 0, 44)
 script = ExtResource("62_qpuov")
 
 [node name="Perk_magpie_mead" type="Node3D" parent="Gameplay" unique_id=5538856]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -20.575, -6, 165)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.75, 0, 99.275)
 script = ExtResource("62_qpuov")
 perk_id = &"magpie_mead"
 
 [node name="Perk_trigger_tonic" type="Node3D" parent="Gameplay" unique_id=904561969]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -20.6, -6, 125)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 0, 99.5)
 script = ExtResource("62_qpuov")
 perk_id = &"trigger_tonic"
 
 [node name="Perk_hawkeye_brandy" type="Node3D" parent="Gameplay" unique_id=1096840072]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -13.525, 0, -22.5)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -8, 0, -35.425003)
 script = ExtResource("62_qpuov")
 perk_id = &"hawkeye_brandy"
 
@@ -15467,22 +15460,22 @@ script = ExtResource("62_qpuov")
 perk_id = &"twin_barrel"
 
 [node name="Perk_blastproof_bock" type="Node3D" parent="Gameplay" unique_id=1120283703]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -50.25, 0, -3.125)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -20.75, 0, 70)
 script = ExtResource("62_qpuov")
 perk_id = &"blastproof_bock"
 
 [node name="Perk_packmule_porter" type="Node3D" parent="Gameplay" unique_id=554312756]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 0, 99.4)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -20.675001, -6, 165)
 script = ExtResource("62_qpuov")
 perk_id = &"packmule_porter"
 
 [node name="Perk_skyhook_sekt" type="Node3D" parent="Gameplay" unique_id=1523895331]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -62, -6, 136.5)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 20.5, 0, 107)
 script = ExtResource("62_qpuov")
 perk_id = &"skyhook_sekt"
 
 [node name="Perk_ledger_lager" type="Node3D" parent="Gameplay" unique_id=468179234]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -69.35, -6, 170)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -20.65, -6, 125)
 script = ExtResource("62_qpuov")
 perk_id = &"ledger_lager"
 

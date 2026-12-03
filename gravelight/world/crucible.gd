@@ -99,7 +99,11 @@ func _ready() -> void:
 	cs.position = Vector3(0, 1.2, 0)
 	body.add_child(cs)
 	add_child(body)
-	ArtCollider.fit(self, self, body)   # T-188: hulls of the forge's art, not the 2.0 x 2.4 x 1.6 m box
+	# T-188: hulls of the forge's art, not the 2.0 x 2.4 x 1.6 m box. T-383 (the owner: "a chest-high collider nobody
+	# can see stands in front of the Crucible on every map"): the offer holder `_float` is hidden at idle but its old
+	# violet bar (0.7 x 0.12 m, 1.2 m up, 1.5 m out in front of the mouth) was fitted as a hull of its own; it, and
+	# whatever is ever hung on it, is left out of the collider.
+	ArtCollider.fit(self, self, body, [_float, area])
 	# the brass plate on the feed door (LORE.md 4.2), readable: why this Crucible is on this map (T-075, MachineLore)
 	var plaque: LorePlaque = LorePlaque.new()
 	plaque.name = "CruciblePlate"

@@ -70,6 +70,9 @@ const PLINTH_BACK: float = 1.08
 const NAV_MARGIN: float = 0.08
 ## Where the hood starts to corbel out: over the drum's dome (2.27 m) and over head height.
 const HOOD_Y: float = 2.44
+## T-383: the lowest a bridged housing's breast comes down over the walk behind the machine (its girders hang 0.22 m
+## lower, still over OVERHEAD_M): over the dome and the nameplate arch, and a tall zombie's head.
+const BRIDGE_Y: float = 2.55
 
 static var _cfg: Dictionary = {}
 static var _unit: Dictionary = {}
@@ -243,6 +246,8 @@ static func room_default(d: Dictionary) -> Dictionary:
 	out.merge(d.get("room", {}) as Dictionary, true)
 	for k: String in out.keys():
 		out[k] = float(out[k])
+	if float(out["ceil"]) >= 90.0 and out.has("drawn_ceil"):
+		out["ceil"] = float(out["drawn_ceil"])   # T-383: a drawn ceiling without a collider
 	return out
 
 
@@ -318,7 +323,8 @@ func probe_room() -> Dictionary:
 			var d2: float = _ray(space, Vector3(x2, 0.6, z), Vector3.UP, 16.0)
 			if d2 >= 0.0:
 				top = maxf(top, d2 + 0.6)
-	out["ceil"] = top if top > 0.0 else 99.0
+	# (T-383: a ceiling that is drawn but has no collider, the Fernflug acts' roofs: the json's "drawn_ceil")
+	out["ceil"] = top if top > 0.0 else float((data.get("room", {}) as Dictionary).get("drawn_ceil", 99.0))
 	# the side walls, along the back wall (where a conduit would run)
 	var zs: float = clampf(minf(float(out["back"]), 2.6) - 0.35, 0.2, 2.2)
 	var ys: float = minf(2.0, float(out["ceil"]) - 0.5)
@@ -871,25 +877,39 @@ func _surround(k: Kit, s: Dictionary) -> void:
 				else:
 					w_back = fit_b
 					zm = zf if fit_b > w + 0.01 else z1
+	# T-383 (UPDATE 28, the owner: "built into the wall as it is on the Inn"): where the dead walk between the machine
+	# and its wall (Kaltenbrunn, der Kranich), the housing cannot go down to the floor behind it. It bridges the walk
+	# instead: the machine's own plinth-wide core, and over head height a breast from the machine's rear third back into
+	# the wall, as wide as "bridge_w", carried on girders and corbelled out of the wall. Nothing of it below BRIDGE_Y
+	# stands outside the plinth, so no path, stand point or use box moves.
+	var bridged: bool = not housed and style != "cradle" and bool(s.get("bridge", false)) and back < 90.0 \
+			and back - z0 > 0.12 and back - z0 <= float(s.get("bridge_max", 4.5))
 	if not housed:
 		w = minf(w, 1.02)
 		w_back = w
 		z1 = PLINTH_BACK
 		zm = z1
-	if housed and _wall_mat != null and bool(s.get("match_wall", true)):
+	if (housed or bridged) and _wall_mat != null and bool(s.get("match_wall", true)):
 		# built of what the wall is built of: the very material the wall behind is drawn with, so the two are one mass
 		body = "wall"
 		if Mats.get_mat(trim) == _wall_mat:
 			trim = str(st["body"])
 	var meets: bool = roofed and ceil_y <= top_max
-	var top: float = ceil_y + 0.06 if meets else minf(top_max, 4.2)
+	var top: float = ceil_y + 0.06 if meets else (top_max if bridged else minf(top_max, 4.2))
 	sur = {"w": w, "w_back": w_back, "zm": zm, "z0": z0, "z1": z1, "top": top, "housed": housed, "meets_ceiling": meets, "style": style}
+	if bridged:
+		sur["bridge"] = true
+		sur["bridge_w"] = float(s.get("bridge_w", 2.3))
+		sur["bridge_y"] = maxf(float(s.get("bridge_y", BRIDGE_Y)), BRIDGE_Y)
+		sur["bridge_z1"] = back + 0.05
 	var zc: float = (z0 + zm) * 0.5
 	var dz: float = zm - z0
 	# the foundation the plinth is keyed into: one slab, flat, a hand wider than everything that stands on it
 	var fw: float = maxf(w, 1.3) + 0.12
 	k.box(Vector3(0, 0.02, (z1 - 1.22) * 0.5), Vector3(fw * 2.0, 0.04, z1 + 1.22), trim, Vector3.ZERO, 0)
-	if style != "cradle":
+	if bridged:
+		_bridge(k, s, st, body, trim, band, roofed, ceil_y)
+	elif style != "cradle":
 		# the mass itself, from the machine's rear third into the wall and (where the room has one near) the ceiling
 		k.box(Vector3(0, top * 0.5, zc), Vector3(w * 2.0, top, dz), body, Vector3.ZERO, 1)
 		if zm < z1 - 0.01:   # the shoulder: the wider mass against the wall, with its own base and head courses
@@ -1052,6 +1072,89 @@ func _surround(k: Kit, s: Dictionary) -> void:
 			k.ball(Vector3(float(cl[0]), 0.057 - float(cl[2]) * 0.275, float(cl[1])), Vector3(float(cl[2]) * 1.5, float(cl[2]) * 0.55, float(cl[2]) * 1.2), "rust", 0)
 
 
+## T-383: the bridged housing (see _surround): the plinth-wide core behind the machine, the breast over the walk from
+## the machine's rear third back into the wall, girders under its front edge and its flanks, corbel courses out of
+## the wall under it, and the head course into the ceiling or a stepped cap and a stack on to it. Only the core
+## reaches the floor; every other part is over BRIDGE_Y - 0.22 m.
+func _bridge(k: Kit, s: Dictionary, st: Dictionary, body: String, trim: String, band: String, roofed: bool, ceil_y: float) -> void:
+	var w: float = float(sur["w"])
+	var z0: float = float(sur["z0"])
+	var top: float = float(sur["top"])
+	var wb: float = float(sur["bridge_w"])
+	var yb: float = float(sur["bridge_y"])
+	var zb: float = float(sur["bridge_z1"])
+	var zc: float = (z0 + zb) * 0.5
+	var dz: float = zb - z0
+	var zp: float = PLINTH_BACK
+	var iron: String = str(s.get("girder", "iron"))
+	# the core: from the floor into the breast, a base course round it
+	k.box(Vector3(0, (yb + 0.02) * 0.5, (z0 + zp) * 0.5), Vector3(w * 2.0, yb + 0.02, zp - z0), body, Vector3.ZERO, 1)
+	k.box(Vector3(0, 0.17, (z0 + zp) * 0.5 - 0.03), Vector3(w * 2.0 + 0.1, 0.34, zp - z0 + 0.06), trim, Vector3.ZERO, 0)
+	# the breast
+	k.box(Vector3(0, (yb + top) * 0.5, zc), Vector3(wb * 2.0, top - yb, dz), body, Vector3.ZERO, 1)
+	# its girders: one under the front edge, one under each flank, I-sections (flanges and a web)
+	var gz: float = z0 + 0.11
+	for f: Array in [[yb - 0.012, 0.024, 0.2], [yb - 0.11, 0.2, 0.016], [yb - 0.208, 0.024, 0.2]]:
+		k.box(Vector3(0, float(f[0]), gz), Vector3(wb * 2.0 + 0.06, float(f[1]), float(f[2])), iron, Vector3.ZERO, 0)
+		for sx: float in [-1.0, 1.0]:
+			var gx: float = sx * (wb - 0.11)
+			k.box(Vector3(gx, float(f[0]), (gz + zb) * 0.5), Vector3(float(f[2]), float(f[1]), zb - gz), iron, Vector3.ZERO, 0)
+	# rivet heads along the front girder's web, a bearing plate where it sits on the core
+	var rx: float = -wb + 0.2
+	while rx < wb - 0.1:
+		k.box(Vector3(rx, yb - 0.11, gz - 0.012), Vector3(0.024, 0.024, 0.012), "steel", Vector3(0, 0, 45), 0)
+		rx += 0.3
+	k.box(Vector3(0, yb - 0.226, (z0 + zp) * 0.5), Vector3(w * 2.0 + 0.06, 0.012, zp - z0 + 0.04), "steel", Vector3.ZERO, 0)
+	# corbel courses out of the wall under the soffit, between the flank girders (all over head height)
+	for i: int in 3:
+		var depth: float = 0.14 * float(3 - i)
+		var y_lo: float = yb - 0.14 * float(i + 1)
+		k.box(Vector3(0, y_lo + 0.07, zb - depth * 0.5), Vector3(wb * 2.0 - 0.44, 0.14, depth), trim, Vector3.ZERO, 0)
+	# the face: courses at the soffit and under the head, seams with rivets (plate), lift lines (concrete)
+	k.box(Vector3(0, yb + 0.06, z0 - 0.012), Vector3(wb * 2.0 + 0.04, 0.12, 0.03), trim, Vector3.ZERO, 0)
+	if bool(s.get("seams", st["seams"])):
+		var n_seam: int = maxi(2, int(round(wb * 2.0 / 0.62)))
+		for i2: int in n_seam + 1:
+			var x: float = -wb + wb * 2.0 * float(i2) / float(n_seam)
+			k.box(Vector3(x, (yb + top) * 0.5, z0 - 0.008), Vector3(0.07, top - yb, 0.016), trim, Vector3.ZERO, 0)
+			var ry: float = yb + 0.25
+			while ry < top - 0.1:
+				k.box(Vector3(x, ry, z0 - 0.02), Vector3(0.026, 0.026, 0.012), band, Vector3(0, 0, 45), 0)
+				ry += 0.3
+	elif str(sur["style"]) == "concrete":
+		var ly: float = yb + 0.62
+		while ly < top - 0.3:
+			k.box(Vector3(0, ly, z0 - 0.006), Vector3(wb * 2.0, 0.025, 0.012), trim, Vector3.ZERO, 0)
+			ly += 0.62
+	if bool(sur["meets_ceiling"]):
+		k.box(Vector3(0, top - 0.13, zc - 0.04), Vector3(wb * 2.0 + 0.14, 0.14, dz + 0.08), trim, Vector3.ZERO, 0)
+	else:
+		# a stepped cap, and a stack on to the ceiling (or a pot when there is none)
+		k.box(Vector3(0, top + 0.05, zc - 0.03), Vector3(wb * 2.0 + 0.12, 0.1, dz + 0.06), trim, Vector3.ZERO, 0)
+		k.box(Vector3(0, top + 0.19, zc), Vector3(wb * 2.0 - 0.36, 0.18, maxf(0.2, dz - 0.16)), body, Vector3.ZERO, 0)
+		var stack_top: float = ceil_y + 0.05 if (roofed and ceil_y < 16.0) else top + 1.0
+		if bool(s.get("stack", true)) and stack_top > top + 0.6:
+			var cz: float = clampf(zc, z0 + 0.4, zb - 0.4)
+			var sr: float = 0.22
+			k.seg(Vector3(0, top + 0.26, cz), Vector3(0, stack_top, cz), sr, "loco_black", 1)
+			var jy: float = top + 0.6
+			while jy < stack_top - 0.2:
+				k.cyl(Vector3(0, jy, cz), sr + 0.025, 0.05, trim, Vector3.ZERO, 0)
+				jy += 1.4
+			for sx2: float in [-1.0, 1.0]:
+				k.seg(Vector3(sx2 * (wb - 0.3), top + 0.28, cz), Vector3(sx2 * sr * 0.7, minf(stack_top - 0.3, top + 1.6), cz), 0.012, "steel", 0)
+			if not (roofed and ceil_y < 16.0):
+				k.cyl(Vector3(0, stack_top + 0.16, cz), sr + 0.14, 0.03, "loco_black", Vector3.ZERO, 0)
+			else:
+				k.cyl(Vector3(0, ceil_y - 0.035, cz), sr + 0.13, 0.07, band, Vector3.ZERO, 0)
+	if bool(s.get("straps", true)):
+		# iron straps round the drum, bolted to the core with tie plates
+		for sy: float in [1.42, 1.74]:
+			k.box(Vector3(0, sy, z0 - 0.014), Vector3(w * 2.0 - 0.14, 0.07, 0.028), band, Vector3.ZERO, 0)
+			for sx3: float in [-1.0, 1.0]:
+				k.box(Vector3(sx3 * (w - 0.2), sy, z0 - 0.03), Vector3(0.17, 0.17, 0.03), band, Vector3(0, 0, 45), 0)
+
+
 ## What the kit cannot fold into the room's meshes: the soot (its own alpha material), the gauges' needles (they
 ## move), the housing's collider, the wisp of steam at the flue.
 func _surround_extras(s: Dictionary) -> void:
@@ -1109,7 +1212,27 @@ func _surround_extras(s: Dictionary) -> void:
 			add_child(pivot)
 			_needles.append([pivot, float(i) * 1.7])
 			i += 1
-	if bool(sur["housed"]) and crucible != null:
+	if bool(sur.get("bridge", false)) and crucible != null:
+		# T-383: solid where it is drawn: the core (inside the plinth's own footprint) and the breast over head height.
+		# On the Crucible body's own layer only (a player, a bot, a shot, a grenade), not the world's: the dead walk
+		# under the breast, and the tallest of them (Kaltenbrunn's Foreman, 3.2 m) must never catch on it there
+		_sur_body = StaticBody3D.new()
+		_sur_body.name = "SurroundBody"
+		_sur_body.collision_layer = 1 << 8
+		_sur_body.collision_mask = 0
+		var yb: float = float(sur["bridge_y"])
+		var zb: float = float(sur["bridge_z1"]) - 0.04
+		var wb: float = float(sur["bridge_w"])
+		var bt: float = minf(top, yb + 4.0)
+		for part2: Array in [[w, yb, z0, PLINTH_BACK, 0.0], [wb, bt - yb, z0, zb, yb]]:
+			var cs2: CollisionShape3D = CollisionShape3D.new()
+			var box2: BoxShape3D = BoxShape3D.new()
+			box2.size = Vector3(float(part2[0]) * 2.0, float(part2[1]), float(part2[3]) - float(part2[2]))
+			cs2.shape = box2
+			cs2.position = Vector3(0, float(part2[4]) + float(part2[1]) * 0.5, (float(part2[2]) + float(part2[3])) * 0.5)
+			_sur_body.add_child(cs2)
+		add_child(_sur_body)
+	elif bool(sur["housed"]) and crucible != null:
 		# solid where it is drawn, on the Crucible body's own layers (a player, a shot); never part of a path: it is
 		# only as wide as stays off the navmesh
 		_sur_body = StaticBody3D.new()

@@ -177,7 +177,10 @@ static func scene_spot_rows(scene_path: String) -> Array:
 		var props: Dictionary = {}
 		for j: int in st.get_node_property_count(i):
 			props[String(st.get_node_property_name(i, j))] = st.get_node_property_value(i, j)
-		if props.has("spot_id"):
+		# T-383: only the perk spots. The buildables' part places (BuildablePart, Part_* on map00, map01 and map04c)
+		# carry a spot_id too; read as tonic places they changed every deal seed_where pinned.
+		var sc: Script = props.get("script") as Script
+		if props.has("spot_id") and sc != null and sc.resource_path.ends_with("perk_spot.gd"):
 			out.append({"id": str(props["spot_id"]), "zone": str(props.get("zone_id", "")), "outdoor": bool(props.get("outdoor", false)),
 				"start": bool(props.get("start", false)), "near": bool(props.get("near", false))})
 	return out
