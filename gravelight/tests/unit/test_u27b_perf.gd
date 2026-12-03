@@ -280,3 +280,67 @@ func test_the_lead_comes_from_the_drawn_jet() -> void:
 	assert_true(f.xf_drawn().origin.distance_to(f.xf_now().origin) > 1.0, "drawn a share of a tick back")
 	assert_almost_eq(f.drawn_shift().length(), f.xf_drawn().origin.distance_to(f.s.pos), 0.001, "the shift is the drawn jet's offset")
 	f.queue_free()
+
+
+# ------------------------------------------------------------------ the flight-time cut-off for small things
+
+func _box_mesh(parent: Node, size: float, end: float = 0.0) -> MeshInstance3D:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	var bm: BoxMesh = BoxMesh.new()
+	bm.size = Vector3.ONE * size
+	mi.mesh = bm
+	mi.visibility_range_end = end
+	parent.add_child(mi)
+	return mi
+
+
+func test_small_things_are_cut_in_flight_and_put_back_after() -> void:
+	var vp: SubViewport = SubViewport.new()
+	vp.own_world_3d = true
+	vp.size = Vector2i(320, 180)
+	add_child_autofree(vp)
+	var map: Node3D = Node3D.new()
+	map.name = "Map"
+	vp.add_child(map)
+	var props: Node3D = Node3D.new()
+	props.name = "Gameplay"
+	map.add_child(props)
+	var crate: MeshInstance3D = _box_mesh(props, 1.0)          # no cut-off of its own: drawn to the horizon before
+	var bottle: MeshInstance3D = _box_mesh(props, 0.2, 25.0)   # T-334 lifts its 25 m to 1.5 px; the cut takes it to 2 px
+	var shed: MeshInstance3D = _box_mesh(props, 6.0)           # not small: untouched
+	var target: Node3D = Node3D.new()
+	target.add_to_group(JetTargets.GROUP)
+	props.add_child(target)
+	var target_part: MeshInstance3D = _box_mesh(target, 1.0)   # what the pilot fights: untouched
+	var ground: Camera3D = Camera3D.new()
+	map.add_child(ground)
+	var holder: Node3D = Node3D.new()
+	map.add_child(holder)
+	var jet: JetCamera = JetCamera.new()
+	holder.add_child(jet)
+	ground.make_current()
+	var fv: FlightView = FlightView.attach(map)
+	fv.set_process(false)
+	jet.make_current()
+	fv._process(0.016)
+	assert_true(fv.active, "the profile is on")
+	var want: float = maxf(float(GLData.table("jet_perf")["small_props"]["floor_m"]), 1.0 * JetPerf.small_reach(jet.fov))
+	assert_almost_eq(crate.visibility_range_end, want, 0.5, "a 1 m crate is drawn only while it is a few pixels (%.0f m)" % want)
+	var b_want: float = maxf(float(GLData.table("jet_perf")["small_props"]["floor_m"]), 0.2 * JetPerf.small_reach(jet.fov))
+	assert_almost_eq(bottle.visibility_range_end, b_want, 0.5, "a plain cut-off: to where it is 2 px (%.0f m)" % b_want)
+	assert_eq(shed.visibility_range_end, 0.0, "a 6 m shed is not small")
+	assert_eq(target_part.visibility_range_end, 0.0, "a jet target keeps its range")
+	assert_eq(fv.small_cut, 2, "two things cut")
+	ground.make_current()
+	fv._process(0.016)
+	assert_false(fv.active, "landed: the profile is off")
+	assert_eq(crate.visibility_range_end, 0.0, "landed: the crate's value is back")
+	assert_eq(bottle.visibility_range_end, 25.0, "and the bottle's")
+	JetPerf.disabled = true
+	jet.make_current()
+	fv._process(0.016)
+	assert_eq(crate.visibility_range_end, 0.0, "the switch off (JetPerf.disabled): nothing is cut")
+	assert_eq(fv.small_cut, 0, "none")
+	ground.make_current()
+	fv._process(0.016)
+	JetPerf.disabled = false
