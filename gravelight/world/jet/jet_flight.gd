@@ -1134,6 +1134,7 @@ func bail() -> void:
 	if p != null and is_instance_valid(p):
 		var chute: Parachute = Parachute.drop(p, xf_now() * Vector3(0.0, 3.0, 0.0), s.velocity())
 		chute.home = home_spot()
+		JetBailoutMod.on_bail(self, chute)   # UPDATE 27b (T-376): the fall, the jet's demons with it
 	_go_pilotless()
 
 
