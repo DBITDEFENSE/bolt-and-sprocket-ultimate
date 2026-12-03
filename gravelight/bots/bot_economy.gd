@@ -437,16 +437,19 @@ func candidates(anc: Vector3, range_mult: float) -> Array[Dictionary]:
 	if bool(brain.options.get("perks", true)) and rnd >= int(eco.get("perk_min_round", 2)):
 		var avail: Dictionary = {}
 		var machines: Dictionary = {}
+		var stands: Dictionary = {}   # T-382: perk id -> where to stand, on the machine's own floor
 		for n3: Node in brain.get_tree().get_nodes_in_group(&"perk_machines"):
 			var pm: PerkMachine = n3 as PerkMachine
 			if pm == null or not pm.can_interact(player) or not pm.is_powered() or _flat(pm.global_position, anc) > rng * 1.3 or not _near_enough(pm.global_position):
 				continue
 			if not squad.can_claim(pm, pid):
 				continue   # a teammate is at that machine
-			if not brain.reachable(BotBrain._front_of(pm)):
-				continue
+			var pst: Vector3 = _shop_spot(pm)
+			if pst == Vector3.INF:
+				continue   # T-382: no spot on its own floor it can walk to (or it gave this one up a moment ago)
 			avail[String(pm.perk_id)] = PerkManager.price(pm.perk_id)
 			machines[String(pm.perk_id)] = pm
+			stands[String(pm.perk_id)] = pst
 		var plan: Array = brain.personality_economy("perk_order", [])
 		if plan.is_empty():
 			plan = eco.get("perk_plan", [])
@@ -458,7 +461,7 @@ func candidates(anc: Vector3, range_mult: float) -> Array[Dictionary]:
 		var perk: StringName = perk_wanted(eco, plan, PerkManager.owned(pid), avail, main_cls, coop, cap_left, scrip, 0 if perks_only else perk_keep)
 		if perk != &"":
 			var pm2: PerkMachine = machines[String(perk)]
-			out.append({"node": pm2, "kind": "perk", "value": _pv("perk", _flat(pm2.global_position, me)) + (0.3 if perks_only else 0.0),
+			out.append({"node": pm2, "kind": "perk", "value": _pv("perk", _flat(pm2.global_position, me)) + (0.3 if perks_only else 0.0), "stand": stands[String(perk)],
 				"cost": int(avail[String(perk)]), "label": "drink %s (%d Scrip)" % [PerkManager.display_name(perk), int(avail[String(perk)])]})
 		else:
 			# ---- a perk upgrade (T-075): nothing new to drink, so the next tier of one it carries
@@ -474,7 +477,7 @@ func candidates(anc: Vector3, range_mult: float) -> Array[Dictionary]:
 			if up != &"":
 				var pm3: PerkMachine = machines[String(up)]
 				var nt: int = PerkManager.tier_of(pid, up) + 1
-				out.append({"node": pm3, "kind": "perk", "value": value_of(eco, "perk", _flat(pm3.global_position, me)) - 0.1,
+				out.append({"node": pm3, "kind": "perk", "value": value_of(eco, "perk", _flat(pm3.global_position, me)) - 0.1, "stand": stands[String(up)],
 					"cost": int(ups[String(up)]), "label": "brew %s (%d Scrip)" % [PerkManager.tier_name(up, nt), int(ups[String(up)])]})
 
 	if perks_only or not shopping:   # (T-245: a companion's calm mid-round errand is the tonic only)
@@ -483,14 +486,19 @@ func candidates(anc: Vector3, range_mult: float) -> Array[Dictionary]:
 	var walls: Dictionary = {}
 	var nodes: Dictionary = {}
 	var classes: Dictionary = {}
+	var wstands: Dictionary = {}
 	var wtable: Dictionary = GLData.table("weapons")["weapons"]
 	for wb: WallBuy in squad.wall_buys():
 		if not is_instance_valid(wb) or not wb.is_visible_in_tree() or _flat(wb.global_position, anc) > rng:
 			continue
-		if not squad.can_claim(wb, pid) or not brain.reachable(BotBrain._front_of(wb)):
+		if not squad.can_claim(wb, pid):
 			continue
+		var wst: Vector3 = _shop_spot(wb)
+		if wst == Vector3.INF:
+			continue   # T-382: not from its own floor
 		walls[String(wb.weapon_id)] = wb.price()
 		nodes[String(wb.weapon_id)] = wb
+		wstands[String(wb.weapon_id)] = wst
 		classes[String(wb.weapon_id)] = str((wtable.get(String(wb.weapon_id), {}) as Dictionary).get("class", ""))
 	var held: Array = []
 	for w: WeaponInstance in player.weapons.slots:
@@ -509,7 +517,7 @@ func candidates(anc: Vector3, range_mult: float) -> Array[Dictionary]:
 	var gun: StringName = gun_wanted(eco, held, walls, classes, (brain.personality.get("aim", {}) as Dictionary).get("class_pref", {}), rnd, scrip, reserve + save_up, free_slot)
 	if gun != &"" and nodes.has(String(gun)):
 		var wb2: WallBuy = nodes[String(gun)]
-		out.append({"node": wb2, "kind": "gun", "value": _pv("gun", _flat(wb2.global_position, me)), "cost": wb2.price(),
+		out.append({"node": wb2, "kind": "gun", "value": _pv("gun", _flat(wb2.global_position, me)), "cost": wb2.price(), "stand": wstands[String(gun)],
 			"label": "buy the %s wall gun (%d Scrip)" % [BotBrain.weapon_name(gun), wb2.price()]})
 	# ---- U10 (T-163): a built wonder on a bench (Kaltenbrunn's Totenglocke, Totenhafen's Undertow) is free for each
 	# player: taken when its tier beats the worst gun held (or a slot is free). Bots only ever took one for an egg
@@ -525,7 +533,7 @@ func candidates(anc: Vector3, range_mult: float) -> Array[Dictionary]:
 			continue
 		if _flat(bench.global_position, anc) > rng * 1.5 or not squad.can_claim(bench, pid):
 			continue
-		var bst: Vector3 = brain.stand_point(bench)
+		var bst: Vector3 = _shop_spot(bench)
 		if bst == Vector3.INF:
 			continue
 		out.append({"node": bench, "kind": "gun", "wonder": true, "value": _pv("gun", _flat(bench.global_position, me)), "cost": 0, "stand": bst,
@@ -585,16 +593,36 @@ func candidates(anc: Vector3, range_mult: float) -> Array[Dictionary]:
 				continue
 			if not squad.can_claim(cr, pid):
 				continue
-			var st: Vector3 = brain.stand_point(cr)
+			var st: Vector3 = _shop_spot(cr)
 			if st == Vector3.INF:
 				continue
 			out.append({"node": cr, "kind": "crate", "value": _pv("crate", _flat(cr.global_position, me)), "cost": CrateManager.cost(), "stand": st,
 				"label": "pull the Requisition Crate (%d Scrip)" % CrateManager.cost()})
+	var in_break: bool = brain.in_break()
+	var shop_brk: bool = ee_shopping()
+	# ---- T-177: the Armorer's Bench on its own (squad bots and companions; before, only on a mark order): a part
+	# for the main gun, in a break, after the reserve and whatever the Crucible / the egg holds back
+	var bcfg: Dictionary = eco.get("bench", {})
+	var bench_pick: Dictionary = {}
+	var first_part_due: bool = false   # T-382: a taught main gun with no part yet, a part affordable, the bench in reach
+	if bool(bcfg.get("enabled", true)) and main != null and WeaponKit.accepts(main) and rnd >= int(bcfg.get("min_round", 3)):
+		var bench: ArmorersBench = ArmorersBench.nearest(brain.get_tree(), anc)
+		if bench != null and bench.is_visible_in_tree() and _flat(bench.global_position, anc) <= rng * 1.3 and _near_enough(bench.global_position):
+			var brows: Array = ArmorersBench.options_for_gun(player, main)
+			var keep_b: int = bench_keep(bcfg, reserve, save_up, parts_fitted(brows) == 0)   # T-382
+			bench_pick = BotMarkOrders.pick_bench_option(bench_rows_open(brows), BotAIData.table("marks").get("bench_prefs", []), scrip - keep_b)
+			if not bench_pick.is_empty() and int(bench_pick["price"]) <= scrip - keep_b and (in_break or shop_brk or not bool(bcfg.get("only_in_break", true))) \
+					and squad.can_claim(bench, pid):
+				var bst: Vector3 = _shop_spot(bench)
+				if bst != Vector3.INF:
+					out.append({"node": bench, "kind": "bench", "slot": str(bench_pick["slot"]), "option": str(bench_pick["option"]),
+						"wslot": player.weapons.slots.find(main), "value": _pv("bench", _flat(bench.global_position, me)), "cost": int(bench_pick["price"]), "stand": bst,
+						"label": "fit the %s with %s at the Armorer's Bench (%d Scrip)" % [main.display_name(), str(bench_pick["name"]), int(bench_pick["price"])]})
+					first_part_due = parts_fitted(brows) == 0 and main.upgraded and bool(bcfg.get("first_part_before_reteach", true))
 	# ---- the Crucible: a gun worth it, in the break, never while the human is down. It sells no ammo (T-083):
 	# a taught gun running dry is the ammo box errand above, priced by AmmoBox.price_for like any other gun.
 	var crc: Dictionary = (cfg.get("shopping", {}) as Dictionary).get("crucible", {})
 	var human_down: bool = Net.session != null and squad.human() != null and Net.session.coop.is_downed(squad.human().player_id)
-	var in_break: bool = brain.in_break()
 	var up_slot: int = brain._upgradeable_slot()
 	var up_ok: bool = false
 	if up_slot >= 0:
@@ -608,7 +636,13 @@ func candidates(anc: Vector3, range_mult: float) -> Array[Dictionary]:
 	if egg_gun and up_slot >= 0 and not player.weapons.slots[up_slot].upgraded:
 		var ecls: StringName = player.weapons.slots[up_slot].weapon_class()
 		egg_up = ecls != &"pistol" and ecls != &"wonder" and egg_gun_ok(true, true, scrip, up_cost, int(crc.get("reserve_scrip", 500)))
-	var shop_brk: bool = ee_shopping()
+	# T-382: a taught gun's first part comes before its next teaching (bench.first_part_before_reteach): the Crucible
+	# (priority 1.0) outbid the bench (0.6) at every think, so a bot fed it 5,000, 7,500 and 10,000 in a row and was
+	# left with less than its reserve + a part (smoke_bots_shop_m0: "no squad bot did 'bench'"). One part of 600 to
+	# 1,250 once per gun, then the teaching as before.
+	var reteach: bool = up_slot >= 0 and player.weapons.slots[up_slot].upgraded
+	if first_part_due and reteach and not egg_up:
+		want_up = false
 	if (want_up or egg_up) and not human_down and (in_break or shop_brk or egg_up or not bool(crc.get("only_in_break", true))):
 		var eg: Dictionary = BotEECatalog.cfg().get("egg_gun", {})
 		var c_rng: float = float(crc.get("max_from_leader_m", 30.0)) * range_mult * (2.0 if squad.bot_led() else 1.0)
@@ -622,22 +656,6 @@ func candidates(anc: Vector3, range_mult: float) -> Array[Dictionary]:
 		if cr2 != null and (egg_up or _near_enough(cr2.global_position)):
 			out.append({"node": cr2, "kind": "crucible", "slot": -1, "value": float(eg.get("value", 1.0)) if egg_up else _pv("crucible", _flat(cr2.global_position, me)), "cost": up_cost,
 				"label": "feed the %s to the Crucible (%d Scrip)%s" % [player.weapons.slots[up_slot].display_name(), up_cost, " for the egg" if egg_up else ""]})
-	# ---- T-177: the Armorer's Bench on its own (squad bots and companions; before, only on a mark order): a part
-	# for the main gun, in a break, after the reserve and whatever the Crucible / the egg holds back
-	var bcfg: Dictionary = eco.get("bench", {})
-	var bench_pick: Dictionary = {}
-	if bool(bcfg.get("enabled", true)) and main != null and WeaponKit.accepts(main) and rnd >= int(bcfg.get("min_round", 3)):
-		var bench: ArmorersBench = ArmorersBench.nearest(brain.get_tree(), anc)
-		if bench != null and bench.is_visible_in_tree() and _flat(bench.global_position, anc) <= rng * 1.3 and _near_enough(bench.global_position):
-			var keep_b: int = reserve + save_up + int(bcfg.get("keep_scrip", 1500))
-			bench_pick = BotMarkOrders.pick_bench_option(bench_rows_open(ArmorersBench.options_for_gun(player, main)), BotAIData.table("marks").get("bench_prefs", []), scrip - keep_b)
-			if not bench_pick.is_empty() and int(bench_pick["price"]) <= scrip - keep_b and (in_break or shop_brk or not bool(bcfg.get("only_in_break", true))) \
-					and squad.can_claim(bench, pid):
-				var bst: Vector3 = brain.stand_point(bench)
-				if bst != Vector3.INF:
-					out.append({"node": bench, "kind": "bench", "slot": str(bench_pick["slot"]), "option": str(bench_pick["option"]),
-						"wslot": player.weapons.slots.find(main), "value": _pv("bench", _flat(bench.global_position, me)), "cost": int(bench_pick["price"]), "stand": bst,
-						"label": "fit the %s with %s at the Armorer's Bench (%d Scrip)" % [main.display_name(), str(bench_pick["name"]), int(bench_pick["price"])]})
 	# ---- T-177: the bank (squad bots and companions, in an account of their own for this match; never the agent,
 	# whose bank is the owner's profile): bank what it won't spend soon, take it out when that makes the next thing
 	# affordable (BankAccount.bot_plan), once a round, in a break
@@ -649,7 +667,7 @@ func candidates(anc: Vector3, range_mult: float) -> Array[Dictionary]:
 		if mv != 0:
 			var ctr: BankCounter = _bank_counter(anc, rng * float(bk.get("range_mult", 1.5)))
 			if ctr != null and squad.can_claim(ctr, pid):
-				var cst: Vector3 = brain.stand_point(ctr)
+				var cst: Vector3 = _shop_spot(ctr)
 				if cst != Vector3.INF:
 					out.append({"node": ctr, "kind": "bank", "amount": mv, "want": want, "keep": reserve + save_up, "cost": 0, "stand": cst,
 						"value": float(bk.get("withdraw_value", 0.85)) if mv < 0 else _pv("bank", _flat(ctr.global_position, me)),
@@ -657,6 +675,27 @@ func candidates(anc: Vector3, range_mult: float) -> Array[Dictionary]:
 	if brain.is_player_bot:
 		return AgentPlan.filter(out, brain)   # T-071 pass 2: the agent spends by its map plan (player_bot.json plans)
 	return out
+
+
+## T-382 pure: the Scrip a bench part must leave in hand: the reserve, bench.keep_scrip, and the Crucible's re-teach
+## saving (T-121) except for the gun's first part (bench.first_part_skips_reteach_save): one part of 500 to 2,500
+## bought once against a 7,500 / 10,000 teaching saved over rounds. Before, the saving plus a keep of 1,500 on a
+## reserve that already holds a taught gun's 2,500 box left the bench nothing once the Crucible had been fed:
+## smoke_bots_shop_m0 failed "no squad bot did 'bench'" two runs in three since November.
+static func bench_keep(bcfg: Dictionary, reserve: int, save_up: int, first_part: bool) -> int:
+	var keep: int = reserve + int(bcfg.get("keep_scrip", 500))
+	if not (first_part and bool(bcfg.get("first_part_skips_reteach_save", true))):
+		keep += save_up
+	return keep
+
+
+## T-382 pure: how many parts the bench rows say are fitted on the gun.
+static func parts_fitted(rows: Array) -> int:
+	var n: int = 0
+	for r: Variant in rows:
+		if bool((r as Dictionary).get("installed", false)):
+			n += 1
+	return n
 
 
 ## T-177 pure: the bench rows for slots with nothing fitted yet. One part per slot: a bot never swaps a fitted part
@@ -693,7 +732,9 @@ func next_want_cost(crucible_up: bool, up_cost: int, bench_pick: Dictionary, tie
 	if crucible_up:
 		return up_cost
 	if not bench_pick.is_empty():
-		return int(bench_pick.get("price", 0))
+		# T-382: with the bench's own keep on top (as a tier's extra_reserve, T-186): the bank swept the pocket down to
+		# reserve + the part's price, and the bench, which wants keep_scrip more, was never affordable after a deposit
+		return int(bench_pick.get("price", 0)) + int((eco.get("bench", {}) as Dictionary).get("keep_scrip", 500))
 	return 0
 
 
@@ -845,6 +886,14 @@ func _near_enough(p: Vector3) -> bool:
 	return near
 
 
+## T-382: where to stand to use a shop, on its own floor (BotBrain.shop_stand); INF when there is none or this bot
+## gave the shop up a moment ago (BotBrain.give_up_shop: it could not get to it).
+func _shop_spot(node: Node3D) -> Vector3:
+	if brain.shop_skipped(node):
+		return Vector3.INF
+	return brain.shop_stand(node)
+
+
 ## The main gun: the best-tier gun carried that isn't the start pistol (else whatever it holds).
 func _main_gun() -> WeaponInstance:
 	var best: WeaponInstance = null
@@ -906,7 +955,7 @@ func _ammo_candidate(anc: Vector3, rng: float, scrip: int) -> Dictionary:
 				var reach_m: float = INF if worst < 0.12 else rng * 1.3
 				if ab == null or not ab.is_visible_in_tree() or _flat(ab.global_position, anc) > reach_m:
 					continue
-				if ab.cooldown_left(player.player_id) > 0.0 or not brain.squad.can_claim(ab, player.player_id) or not brain.reachable(BotBrain._front_of(ab)):
+				if ab.cooldown_left(player.player_id) > 0.0 or not brain.squad.can_claim(ab, player.player_id) or _shop_spot(ab) == Vector3.INF:
 					continue
 				if best == null or _flat(ab.global_position, me) < _flat(best.global_position, me):
 					best = ab
@@ -922,7 +971,7 @@ func _ammo_candidate(anc: Vector3, rng: float, scrip: int) -> Dictionary:
 		for wb: WallBuy in brain.squad.wall_buys():
 			if not is_instance_valid(wb) or wb.weapon_id != sw.base_id() or _flat(wb.global_position, anc) > rng:
 				continue
-			if scrip < wb.ammo_price(player) or not brain.squad.can_claim(wb, player.player_id) or not brain.reachable(BotBrain._front_of(wb)):
+			if scrip < wb.ammo_price(player) or not brain.squad.can_claim(wb, player.player_id) or _shop_spot(wb) == Vector3.INF:
 				continue
 			var v: float = _pv("wall_ammo", _flat(wb.global_position, me))
 			if out.is_empty() or v > float(out["value"]):

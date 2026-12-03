@@ -159,6 +159,13 @@ var _task_block_t: float = -1.0
 var _swarm_block_until: float = -1.0
 ## The last few thinks in short (soak diagnostics: BotSquad's down log prints them when this bot goes down).
 var recent: PackedStringArray = PackedStringArray()
+## T-382: where to stand to use a shop, on the shop's own floor (shop_stand: node id -> [squad time, spot]); the shops
+## it gave up on for a while (node id -> [until, why]) and the last of them in words (its plan line: the debug label,
+## the status line).
+var _shop_stand_cache: Dictionary = {}
+var _shop_skip: Dictionary = {}
+var last_give_up: String = ""
+var _give_up_until: float = -1.0
 
 
 func setup(bot_player: Player, bot_squad: BotSquad, i: int) -> void:
@@ -429,6 +436,7 @@ func forget_reach() -> void:
 	# (4 s) and "no way to the power" (3 s) from its walk up to the door, found nothing to do and ran back to the
 	# taproom with the lever 8 m in front of it (ai_soak botmode: power_round 0 in three of four runs)
 	_stand_cache.clear()
+	_shop_stand_cache.clear()
 	if economy != null:
 		economy.forget_power_plan()
 
@@ -860,6 +868,10 @@ func _task_unavailable(kind: String) -> void:
 func finish_task(ok: bool) -> void:
 	var t: Dictionary = task
 	drop_task()
+	if not ok and t.has("why") and ["buy", "resupply", "crate"].has(str(t.get("action", ""))) and is_instance_valid(t.get("node")) and not (t.get("node") is BuyDoor):
+		# T-382: it could not get to the shop on its floor (no way there, stood off it, timed out on the walk): leave it a
+		# while and say why, instead of setting out for it again at the next think (the bot under the tonic machine)
+		give_up_shop(t.get("node") as Node, str(t.get("label", "?")), str(t["why"]))
 	economy.invalidate()
 	_think_t = 0.0
 	match str(t.get("action", "")):
@@ -959,7 +971,7 @@ func _planner_ready() -> bool:
 func _powerup_value(now: float) -> float:
 	var pc: Dictionary = BotAIData.combat("powerups")
 	var bb: BotBlackboard = squad.blackboard
-	bb.prune_powerups()
+	bb.prune_powerups(now)
 	_powerup_key = null
 	_powerup_v = 0.0
 	var h: Player = squad.human()
@@ -1187,8 +1199,8 @@ func crucible_for_me(range_m: float, anchor: Vector3) -> Crucible:
 			continue
 		if QuestManager.interact_ready(&"crucible_shard") or QuestManager.interact_ready(&"crucible_heartstorm"):
 			continue   # U10 (T-163): a forging gun hides the Requiem's shard slot / Heartstorm start (the agent's "couldn't use")
-		if not squad.can_claim(cr, player.player_id) or not _reachable(_front_of(cr)):
-			continue
+		if not squad.can_claim(cr, player.player_id) or shop_skipped(cr) or shop_stand(cr) == Vector3.INF:
+			continue   # (T-382: a spot on the Crucible's own floor, not just its front snapped to the navmesh)
 		return cr
 	return null
 
@@ -1566,6 +1578,124 @@ func stand_point(node: Node3D) -> Vector3:
 ## Forget the cached stand points (a door just opened: what was out of reach may not be now).
 func invalidate_stand_cache() -> void:
 	_stand_cache.clear()
+	_shop_stand_cache.clear()
+
+
+# ---------------------------------------------------------------- T-382: shops on their own floor
+
+## economy.json shop_reach (the arrival rule's numbers).
+static func shop_reach_cfg() -> Dictionary:
+	return BotAIData.table("economy").get("shop_reach", {}) as Dictionary
+
+
+## Where a shop is used: the centre of its use box (the box a human's interact ray hits), else its origin.
+static func use_point(node: Node3D) -> Vector3:
+	if node is Interactable:
+		return node.global_transform * (node as Interactable).interact_offset
+	return node.global_position
+
+
+## T-382 (pure): a body whose feet are at `feet_y` can use a thing whose use box centres at `use_y`: the box is
+## on the body's own floor, between lo and hi metres above its feet (a machine on the floor above or below is not).
+static func use_dy_ok(use_y: float, feet_y: float, lo: float, hi: float) -> bool:
+	var dy: float = use_y - feet_y
+	return dy >= lo and dy <= hi
+
+
+## T-382: can this bot use `node` from `feet` (its use box within reach of where it stands)?
+func use_height_ok(node: Node3D, feet: Vector3) -> bool:
+	var c: Dictionary = shop_reach_cfg()
+	return use_dy_ok(use_point(node).y, feet.y, float(c.get("use_dy_min", -0.6)), float(c.get("use_dy_max", 2.6)))
+
+
+## T-382: where to stand to use a shop (a tonic machine, a wall-buy, an ammo box, the Crucible, the Armorer's Bench,
+## the crate, the bank counter, a workbench): stand_point's candidates (the use box's front first, then rings round
+## the thing), each snapped onto the navmesh from the use box's height down, kept only on the shop's own floor
+## (use_dy_ok: its use box within reach of the feet), within stand_max_flat_m of the use box on the flat, in sight
+## of it (a ring spot behind the wall a wall-buy hangs on is another room) and reachable on the open navmesh.
+## Vector3.INF when there is no such spot. Before, a tonic machine's front was snapped to the nearest navmesh, which
+## for a machine over a stairwell or the cellar's ceiling was the floor below: the bot walked there and stood under
+## it. Cached for a few seconds, like stand_point.
+func shop_stand(node: Node3D) -> Vector3:
+	var key: int = node.get_instance_id()
+	var cached: Variant = _shop_stand_cache.get(key)
+	if cached is Array and squad.time() - float((cached as Array)[0]) < 4.0:
+		return (cached as Array)[1]
+	var c: Dictionary = shop_reach_cfg()
+	var lo: float = float(c.get("use_dy_min", -0.6))
+	var hi: float = float(c.get("use_dy_max", 2.6))
+	var max_flat: float = float(c.get("stand_max_flat_m", 2.0))
+	var up: Vector3 = use_point(node)
+	var base: Vector3 = node.global_position
+	var cands: Array[Vector3] = []
+	if node is Interactable:
+		cands.append(_front_of(node as Interactable))
+	cands.append(Vector3(up.x, base.y, up.z))
+	for r: Variant in c.get("ring_m", [0.9, 1.5]):
+		for k: int in 8:
+			var a: float = float(k) / 8.0 * TAU
+			cands.append(Vector3(up.x + cos(a) * float(r), base.y, up.z + sin(a) * float(r)))
+	var drops: Array = c.get("snap_drops_m", [0.3, 1.0, 1.7])
+	var tries: int = int(c.get("reach_tries", 3))   # path queries at most (T-237's budget: a shop out of reach costs this many, not one per candidate)
+	var out: Vector3 = Vector3.INF
+	for i: int in cands.size():
+		if tries <= 0:
+			break
+		var cand: Vector3 = cands[i]
+		for dy: Variant in drops:
+			var q: Vector3 = Vector3(cand.x, up.y - float(dy), cand.z)
+			var s: Vector3 = snap(q)
+			if _flat(s, up) > max_flat or not use_dy_ok(up.y, s.y, lo, hi):
+				continue
+			if i > 0 and not _sees_use_point(s, up):
+				continue
+			tries -= 1
+			if _reachable(s):
+				out = s
+			break   # (one spot per candidate goes to the path check)
+		if out != Vector3.INF:
+			break
+	_shop_stand_cache[key] = [squad.time(), out]
+	return out
+
+
+## T-382: a ray from chest height over `s` reaches the use point `up` (or stops within a hand of it, on the thing's
+## own body).
+func _sees_use_point(s: Vector3, up: Vector3) -> bool:
+	var from: Vector3 = s + Vector3.UP * float(shop_reach_cfg().get("sight_height_m", 1.3))
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, up, 1, [player.get_rid()])
+	var hit: Dictionary = player.get_world_3d().direct_space_state.intersect_ray(q)
+	return hit.is_empty() or (hit["position"] as Vector3).distance_to(up) <= float(shop_reach_cfg().get("sight_slack_m", 0.6))
+
+
+## T-382: this bot gave up on `node` a moment ago (it could not reach it on its floor): leave it for a while.
+func shop_skipped(node: Node) -> bool:
+	if node == null or _shop_skip.is_empty():
+		return false
+	var e: Variant = _shop_skip.get(node.get_instance_id())
+	if e == null:
+		return false
+	if squad.time() >= float((e as Array)[0]):
+		_shop_skip.erase(node.get_instance_id())
+		return false
+	return true
+
+
+## T-382: give `node` up for shop_reach.give_up_s, and say why (the plan line).
+func give_up_shop(node: Node, label: String, why: String) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	var s: float = float(shop_reach_cfg().get("give_up_s", 60.0))
+	_shop_skip[node.get_instance_id()] = [squad.time() + s, why]
+	last_give_up = "gave up: %s (%s), %d s" % [label, why, int(s)]
+	_give_up_until = squad.time() + s
+	if economy != null:
+		economy.invalidate()
+
+
+## T-382: the plan line's note while a give-up runs ("" none): what it gave up on and why.
+func give_up_note() -> String:
+	return last_give_up if last_give_up != "" and squad != null and squad.time() < _give_up_until else ""
 
 
 ## A reachable navmesh spot that sees `target` (a bell overhead), nearest rings first; INF when none within 12 m.
@@ -1606,9 +1736,22 @@ func status_line() -> String:
 	var tops: PackedStringArray = []
 	for t: Variant in top3:
 		tops.append("%s %.2f" % [str((t as Array)[0]), float((t as Array)[1])])
-	return "%s [%s] %s | %s | gun %s %d/%d | hp %.0f threat %.2f known %d near %.1f" % [Net.display_name(player.player_id), role if role != "" else "-", action,
+	return "%s [%s] %s | %s | gun %s %d/%d | hp %.0f threat %.2f known %d near %.1f%s" % [Net.display_name(player.player_id), role if role != "" else "-", action,
 		", ".join(tops), str(w.id) if w != null else "-", w.mag if w != null else 0, w.reserve if w != null else 0, player.hp,
-		perception.pressure if perception != null else 0.0, perception.known.size() if perception != null else 0, minf(perception.nearest_d, 99.0) if perception != null else 99.0]
+		perception.pressure if perception != null else 0.0, perception.known.size() if perception != null else 0, minf(perception.nearest_d, 99.0) if perception != null else 99.0,
+		(" | " + give_up_note()) if give_up_note() != "" else ""] + _powerup_note()
+
+
+## T-382 (soak diagnostics): the power-up it is after, while that is its action: what, where, how far, and whether the
+## pickup still stands (the soak's round-8 stall: three bots in "powerup" for 40 minutes).
+func _powerup_note() -> String:
+	if action != "powerup" or _powerup_key == null or not squad.blackboard.powerups.has(_powerup_key):
+		return ""
+	var e: Dictionary = squad.blackboard.powerups[_powerup_key]
+	var n: Variant = e.get("node")
+	var p: Vector3 = e["pos"]
+	return " | pu %s at %s (%.1f m, dy %.1f) node %s, %d on the board" % [str(e["id"]), str(p.snapped(Vector3(0.1, 0.1, 0.1))), _flat(p, player.global_position),
+		p.y - player.global_position.y, "null" if n == null else ("live" if is_instance_valid(n) else "freed"), squad.blackboard.powerups.size()]
 
 
 func _flat(a: Vector3, b: Vector3) -> float:

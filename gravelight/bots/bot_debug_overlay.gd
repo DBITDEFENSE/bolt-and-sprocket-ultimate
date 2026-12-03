@@ -122,6 +122,8 @@ static func label_text(b: BotBrain) -> String:
 	if b.ee != null and b.ee.active():
 		var d: Dictionary = b.ee.describe()
 		ee_line = "\nEE %s/%s: %s" % [str(d.get("quest_id", "")), str(d.get("step_id", "")), str(d.get("label", ""))]
+	if b.give_up_note() != "":
+		ee_line += "\n" + b.give_up_note()   # T-382: a shop it could not reach on its floor, and why
 	return "%s %s [%s] -> %s  threat %.2f\n%s%s" % [Net.display_name(b.player.player_id), b.action.to_upper(), b.role if b.role != "" else "-",
 		tgt, b.perception.pressure if b.perception != null else 0.0, "  ".join(tops), ee_line]
 
