@@ -2,6 +2,8 @@
 
 As `docs/u27/wiki.md`: UPDATE 24 (the launcher's wiki, generated from the game data) has not run yet, so this file is the copy for its pages, gathered from each section's note (`docs/u27b/t37N_*.md`, `## Wiki`). The generator should read key names from `data/gravelight/input_defaults.json` and numbers from the section tables (`jet_controls.json`, `jet_flak.json`, `jet_bailout.json`, `vehicle_bots.json`, `jet_perf.json`), not from this text.
 
+**Bot mode in the jet (T-379):** while bot mode flies, the jet is on Easy whatever your level; your own level comes back when you take the stick.
+
 **Flying the Ho 229: the keys.** The strip on the right of the screen lists the keys that work right now, with the
 counts. Dim rows are keys that don't work at the moment (on the ground, nothing left to drop).
 - Right mouse: drop a bomb. M: the bomb sight. R: fire a missile (1 switches to the rockets).

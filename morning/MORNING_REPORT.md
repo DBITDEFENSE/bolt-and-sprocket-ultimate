@@ -1,3 +1,101 @@
+# Morning report: UPDATE 27b (flight lag, the keys on screen, ground avoidance, flak, the fall, bot mode in the jet and tank)
+
+**State: merged to master and pushed (T-372..T-379).** Your message, section by section. Nothing here was seen in a
+real GPU window: no rendered runs on your PC this time, the frames are WSL software renders, the numbers are scripted
+pilots. Details: DECISIONS T-372..T-379, one note per section in `docs/u27b/`, the order `docs/work_orders/UPDATE_27B.md`.
+
+**1. Lag when flying fast: found and fixed, by measurement**
+- The cause was the bomb sight. It predicted the bomb's fall every tick with up to 1,200 ground samples.
+- The jet's work per tick, same seeded track, everything merged:
+
+| | before | after | frames over 16.7 ms |
+|---|---:|---:|---:|
+| 300 km/h | 9.6 ms | 1.1 ms | 1,597 -> 0 |
+| 600 km/h | 11.1 ms | 1.2 ms | 753 -> 0 |
+| 900 km/h | 11.9 ms | 1.2 ms | 545 -> 0 |
+
+- Also: the HUD marks no longer shake against the jet at speed; props under 2 pixels are skipped from the air.
+- Walking play is unchanged (at the frame cap before and after).
+- **Please fly one fast lap.** Is it smooth? Do props pop in or out? Only your GPU can say.
+
+**2. How to drop bombs and change view: now on the screen**
+- A key strip on the right edge while flying: **right mouse** drop bomb, **M** bomb sight, **V** change view,
+  **R** missile, **1** missile / rockets, **Tab** / **T** targets, **L** auto-land, **K** assist level, **B** airbrake,
+  hold **Space** eject, **F6** bot mode. Live keys, counts, dim when a row cannot be used.
+- Pressing V says which view you got. A bomb with none left says so.
+- Settings > Controls: "Key hints while flying" (Always / First flights only / Off).
+
+**3. Keyboard feel**
+- A turn with A/D is now kept. Before, the jet swung back to where the mouse had left the aim.
+- Keys ramp in and out instead of slamming to full. New switch: "Jet keys: W climbs (S dives)".
+- Measured: swing-back after a 2 s key turn 0.4 degrees or less; a keys-only pilot flew a circuit and landed 5 of 5.
+
+**4. Ground avoidance, with a setting**
+- Settings > Controls: "Ground avoidance": By assist level / Auto pull-up / Warning only / Off.
+- By level means Auto on Easy and Assisted, Warning on Direct.
+- 27 scripted dives (20 to 70 degrees, up to 850 km/h, from up to 500 m): no crash, closest 14 m. The warning comes
+  about 1.5 s before the last possible pull. It stays out of landings, the auto-land and low strafing runs.
+
+**5. Flak when you fly too far**
+- Past 800 m from the middle: warning bursts and FLAK: TURN BACK. Keep going and it is aimed.
+- Easy: the jet still turns home by itself and is never hit. Assisted and Direct: the flak is the wall.
+- Scripted pilot flying straight out: Direct lost the jet 9 times in 10 (after 14 to 19 s outside), Assisted 5 in 10.
+  Turning back always saved it; the guns stop within about 2 s.
+- No flak while a rocket launch or the airship fight is on, or on a jet coming in to land.
+
+**6. Eject and the fall**
+- Hold **Space** in the air. The canopy opens, six quiet seconds, then the demons come, one at a time on Easy, two on
+  Assisted and Direct. Each screeches before it dives: turn and shoot it off. One on your face: hammer melee.
+- At night a muzzle flash is the only light. A torn canopy falls faster and lands harder.
+- Bail at 400 m, 10 seeds a row, 45 to 53 s of fall:
+
+| | defends | does nothing |
+|---|---|---|
+| Easy | lands at 99 % health | lands at 46 % |
+| Assisted | 96 % | downed 8 of 10 |
+| Direct | 75 % | downed 10 of 10 |
+
+**7. Bot mode (F6) in the jet and the tank**
+- Any real input gives the controls back on the next frame, in both.
+- **Jet:** it takes off, fights demons (about 5 a sortie, 11 to 21 % hits), goes home and lands. **It flies on Easy
+  whatever your level; your level comes back when you take the stick.** I made that rule because it could not land
+  on the other two (0 of 5 each). With it, from Assisted and Direct: 10 sorties, 0 crashes, 7 landed and stopped,
+  2 touched down 8 m past the strip's end and were still rolling at the cut-off, 1 was still flying.
+- Under the parachute it defends itself (5 of 6 dives beaten off on Easy, 7 of 8 on Assisted).
+- **Tank:** it drives and fires both guns with the gunner's safety rules: 0 rounds near a friend in 5 runs. It used
+  to pivot into a wall for the whole fight; now the hull moves 5 runs of 5.
+- **Weak:** the tank is still wrecked every time on round 30 (it lasts 31 to 42 s against 27 s undriven). The jet
+  bot never dropped a bomb in a measured run. It does not walk to a vehicle by itself (`board_tank` is off).
+
+**Try first** (dev launcher, section "Update 27", three new buttons at the end)
+- **Eject — the fall**, **Flak at the edge**, **Bot mode flies the jet**. Then **Jet — Easy mode, airborne** at
+  full throttle for the lag.
+
+**Captures** (WSL, on your disk): `morning/screenshots/u27b/after/` (`controls/`, `flak/`, `fall/`).
+
+**Settings to tweak first** (the five per part are in each note under "Morning report lines")
+- Keys: `jet_controls.json` `keys.key_bank_deg`, `keys.ramp_in_s` / `ramp_out_s`.
+- Ground avoidance: `jet_controls.json` `gcas.margin_m` (12), `gcas.level_modes`.
+- Flak: `jet_flak.json` `stages.kill_s` (Assisted 18, Direct 13), `aimed.chance`, `stages.aimed_m` (1100).
+- The fall: `jet_bailout.json` `demons.dive_gap_s`, `demons.outcome_w`, `stages.quiet_s` (6).
+- Bot mode: `vehicle_bots.json` `jet.fly_level` ("easy"), `jet.lag_s`, `tank.standoff_m`, `board_tank`.
+
+**Not done**
+- **Flight school and the long-landing fix**: still frozen from UPDATE 27 (both stopped by the model's safeguards).
+  I did not read "fix things" as your word on them. See NEEDS_DEVIN.
+- The canopy is plain grey cloth and partners do not see it (they see the demons and your body).
+- Other players see flak as plain blasts, not the tracers.
+- Bot mode: no bombs dropped, the tank does not survive, no boarding of the jet.
+- A full five-row squad feed overlaps the top of the key strip for its 6 s.
+
+**A correction to UPDATE 27's record**: I listed `smoke_letzte_fahrt` as failing. It passes alone; the failures were
+two copies running at once. `smoke_launcher`, `smoke_ammo_box` and `smoke_map01_systems` were real and are fixed
+(the first was the test runner, not the launcher). `smoke_bots_shop_m0` is the intermittent known since November.
+
+**Checks**: unit suite 3,650 of 3,650 on the combined branch; 16 smokes of the touched areas on the final branch, all pass (jet flight, weapons, flak, demons, auto-land, bail-out, rocket intercept and launch, airship, tank, bot mode on foot / jet / tank, launcher). The bot tests were rerun after the last change.
+
+---
+
 # Morning report: UPDATE 27 "FINISH HIM, THEN FLY" (combo takedowns, the easier jet, missiles, rocket intercepts, the airship)
 
 **State: merged to master and pushed (T-360..T-371), with two pieces NOT DONE**: flight school (section 6) and the
