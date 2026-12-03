@@ -466,7 +466,7 @@ func _step_air(inp: Dictionary, delta: float, pilotless: bool = false) -> void:
 	inp["agl"] = agl
 	if not pilotless:
 		# past the bounds the instructor turns it home; over the ceiling it brings the nose down
-		var b: int = JetRules.bounds_state(s.pos, _bounds)
+		var b: int = int(inp.get("bounds_b", JetRules.bounds_state(s.pos, _bounds)))   # (T-375: JetFlakMod moves the forced turn out to hard_m on Assisted and Direct)
 		var over: bool = s.pos.y > float(_bounds.get("ceiling", 700.0))
 		if b == 2 or over:
 			var want: Vector3 = JetRules.home_aim(s, _bounds) if b == 2 else Vector3(s.fwd().x, 0.0, s.fwd().z).normalized()
@@ -1451,7 +1451,7 @@ func _warnings() -> void:
 		elif s.speed > fm.vne:
 			w = "OVERSPEED: THROTTLE BACK, AIRBRAKE"
 		elif JetRules.bounds_state(s.pos, _bounds) >= 1:
-			w = "BOUNDARY: TURNING HOME" if easy != null else "BOUNDARY: TURN BACK"   # (T-363: Easy turns home by itself)
+			w = str(get_meta(&"flak_warn")) if has_meta(&"flak_warn") else ("BOUNDARY: TURNING HOME" if easy != null else "BOUNDARY: TURN BACK")   # (T-363: Easy turns home by itself; T-375: JetFlakMod's FLAK line)
 		elif s.fuel <= float(_fc.get("critical", 10.0)):
 			w = "FUEL CRITICAL: LAND NOW"
 		elif s.fuel <= float(_fc.get("low", 25.0)):
