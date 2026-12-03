@@ -169,7 +169,7 @@ func test_every_wall_buy_has_navmesh_in_front_of_its_board() -> void:
 				found = true
 				break
 		assert_true(found, "%s at %s has navmesh in front of its board within 2 m" % [n["name"], pos])
-	assert_eq(buys, 9, "nine wall-buys on Totenhafen")
+	assert_eq(buys, 10, "ten wall-buys on Totenhafen (the Bren since T-384)")
 
 
 func test_every_training_route_sits_on_its_maps_navmesh() -> void:

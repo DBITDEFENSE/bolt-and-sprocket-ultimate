@@ -16,7 +16,7 @@
     553
   ],
   "baked_at": "2026-12-02T04:28:17",
-  "poi_signature": "7363d1ab6b67aa2379be88340ec56aa5",
+  "poi_signature": "2b7b93d0825c9915b44e53e472299add",
   "floors": [
     {
       "id": "cellar",
@@ -2752,6 +2752,23 @@
       "key": "Gameplay/WallBuy_mp40",
       "data": {
         "weapon_id": "mp40"
+      }
+    },
+    {
+      "id": "wall_buy:Gameplay/WallBuy_sten",
+      "type": "wall_buy",
+      "pos": [
+        20.35,
+        -1.7,
+        15.81
+      ],
+      "floor": 0,
+      "label": "Sten Mk II",
+      "price": 900,
+      "node_path": "Gameplay/WallBuy_sten",
+      "key": "Gameplay/WallBuy_sten",
+      "data": {
+        "weapon_id": "sten"
       }
     },
     {

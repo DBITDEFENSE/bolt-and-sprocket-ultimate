@@ -7,6 +7,8 @@ extends Node
 
 
 func _ready() -> void:
+	ProfileSave.path = "user://_qa_refresh_pois_profile.json"   # T-384: a dev tool never writes the owner's save
+	ProfileSave.profile = ProfileSave.new_profile()
 	var ids: PackedStringArray = []
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--map="):

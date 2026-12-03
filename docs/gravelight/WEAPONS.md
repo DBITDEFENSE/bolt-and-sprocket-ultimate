@@ -60,10 +60,10 @@ Legend: **Dmg** = per bullet/pellet. **Rel** = reload partial / empty (s). **ADS
 | `m1919` | Browning M1919 | LMG | Crate | 110 | 500 | Auto | 125 | 500 | 5.8 / 6.8 | 0.45 | 0.50 | 1 | 0.88 |
 | `sawed_off` | Double-Barrel Sawed-Off | Shotgun | Crate | 60 ×10 | 400 | Semi (2) | 2 | 60 | — / 2.4 | 0.20 | 0.30 | 0 | 1.00 |
 | `type100` | Type 100 | SMG | Crate | 52 | 800 | Auto | 30 | 240 | 2.1 / 2.7 | 0.18 | 0.22 | 0 | 1.00 |
-| `fg42` | FG 42 | Assault (battle) rifle | Crate | 85 | 650 | Auto | 20 | 160 | 2.4 / 3.0 | 0.27 | 0.30 | 1 | 0.95 |
-| `mosin_nagant` | Mosin-Nagant M91/30 | Bolt rifle | Crate | 120 | 45 | Bolt | 5 | 50 | 0.65/rnd · 2.8 clip | 0.27 | 0.38 | 2 | 0.94 |
-| `bren` | Bren Mk II | LMG | Crate | 95 | 520 | Auto | 30 | 240 | 2.8 / 3.4 | 0.38 | 0.38 | 1 | 0.92 |
-| `sten` | Sten Mk II | SMG | Crate | 48 | 550 | Auto | 32 | 224 | 1.9 / 2.5 | 0.17 | 0.28 | 0 | 1.00 |
+| `fg42` | FG 42 | Assault (battle) rifle | Crate · wall (Map 4a, T-384) | 85 | 650 | Auto | 20 | 160 | 2.4 / 3.0 | 0.27 | 0.30 | 1 | 0.95 |
+| `mosin_nagant` | Mosin-Nagant M91/30 | Bolt rifle | Crate · wall (Map 1, T-384) | 120 | 45 | Bolt | 5 | 50 | 0.65/rnd · 2.8 clip | 0.27 | 0.38 | 2 | 0.94 |
+| `bren` | Bren Mk II | LMG | Crate · wall (Map 2, T-384) | 95 | 520 | Auto | 30 | 240 | 2.8 / 3.4 | 0.38 | 0.38 | 1 | 0.92 |
+| `sten` | Sten Mk II | SMG | Crate · wall (Map 0, T-384) | 48 | 550 | Auto | 32 | 224 | 1.9 / 2.5 | 0.17 | 0.28 | 0 | 1.00 |
 | `ptrs41` | PTRS-41 | Anti-tank rifle | Crate | 1000 | 120 | Semi | 5 | 50 | — / 4.2 | 0.55 | 0.60 | 5 | 0.85 |
 | `springfield` | Springfield M1903 (scoped) | Sniper | Crate | 200 | 45 | Bolt | 5 | 60 | 0.7/rnd · 3.0 | 0.40 | 0.45 | 2 | 0.93 |
 | `panzerschreck` | Panzerschreck | Launcher | Crate | 1000 splash | 30 | Single | 1 | 10 | — / 3.5 | 0.50 | 0.45 | — | 0.88 |
@@ -307,16 +307,25 @@ static in `Totenglocke` and covered by `gravelight/tests/unit/test_totenglocke.g
 | Weapon | Price | Ammo (half) | Upgraded ammo from wall | Map 0 | Map 1 zone |
 |---|---|---|---|---|---|
 | Kar98k | 200 | 100 | 4500 | Taproom | `A_MINEHEAD` |
+| Mosin-Nagant M91/30 (T-384) | 300 | 150 | 4500 | — | `B_RAILYARD` west wall |
 | M1 Garand | 600 | 300 | 4500 | Taproom | — |
 | M1 Carbine | 600 | 300 | 4500 | — | `A_MINEHEAD` |
 | Gewehr 43 | 900 | 450 | 4500 | — | `C_ADMIN` |
+| Sten Mk II (T-384) | 900 | 450 | 4500 | Old Cellar, barrel vault | — |
 | MP40 | 1000 | 500 | 4500 | Upstairs | `B_RAILYARD` |
 | Thompson M1A1 | 1200 | 600 | 4500 | — | (reserved for Map 2) |
 | STG-44 | 1200 | 600 | 4500 | — | `G_GENERATOR` |
 | Trench Gun | 1500 | 750 | 4500 | Stable | `D_BARRACKS` |
+| FG 42 (T-384) | 1500 | 750 | 4500 | — | — (Map 4a Werk Thalbach, `F_WINDKANAL` north wall) |
 | BAR | 1800 | 900 | 4500 | — | `F_CHAPEL` |
+| Bren Mk II (T-384) | 1800 | 900 | 4500 | — | — (Map 2 Totenhafen, `D_PENHALL` west wall) |
 | Sharpened E-Tool | 3000 | — | — | — | `G_GENERATOR` tool rack by the workbench (see MAPS.md) |
 | Frag refill | 250 | — | — | Taproom | `B_RAILYARD` |
+
+UPDATE 28 (T-384): four crate guns also hang on one wall each, where the place and the price curve fit (not every gun
+on every map; the reasons are in `docs/u28/t384_fixes.md`). Their prices sit on the bot tier curve of
+`data/gravelight/ai/economy.json` `weapon_tiers` between the wall guns round them; ammo is half by the same rule. They stay
+in the crate pool at their old weights.
 
 Rules:
 1. **Buying a weapon you don't own** takes your current weapon's slot when your slots are full. The weapon comes with full ammo.

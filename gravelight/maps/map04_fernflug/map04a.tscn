@@ -22800,6 +22800,11 @@ transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -0.1
 script = ExtResource("75_irb6d")
 weapon_id = &"bar"
 
+[node name="WallBuy_fg42" type="Node3D" parent="Gameplay"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.25, 1.5, 117.81)
+script = ExtResource("75_irb6d")
+weapon_id = &"fg42"
+
 [node name="PerkSpot_siedlung" type="Node3D" parent="Gameplay" unique_id=432375054]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 0.85, 0, 22)
 script = ExtResource("76_by7t8")

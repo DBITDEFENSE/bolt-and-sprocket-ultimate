@@ -38473,6 +38473,11 @@ transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 18.8
 script = ExtResource("101_ervfx")
 weapon_id = &"thompson"
 
+[node name="WallBuy_bren" type="Node3D" parent="Gameplay"]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -19.81, 1.5, 42.52)
+script = ExtResource("101_ervfx")
+weapon_id = &"bren"
+
 [node name="PerkSpot_infirmary" type="Node3D" parent="Gameplay" unique_id=2041966369]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -26, 0, 0.9)
 script = ExtResource("102_8l434")

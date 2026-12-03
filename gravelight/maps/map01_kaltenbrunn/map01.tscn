@@ -26349,6 +26349,17 @@ light_color = Color(1, 0.8, 0.55, 1)
 light_energy = 0.6
 omni_range = 1.8
 
+[node name="WallBuy_mosin_nagant" type="Node3D" parent="Gameplay"]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 40.19, 1.5, 29.07)
+script = ExtResource("74_su1mb")
+weapon_id = &"mosin_nagant"
+
+[node name="BuyLight_mosin_nagant" type="OmniLight3D" parent="Gameplay"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.69, 2.25, 29.07)
+light_color = Color(1, 0.8, 0.55, 1)
+light_energy = 0.6
+omni_range = 1.8
+
 [node name="PerkSpot_pay_office" type="Node3D" parent="Gameplay" unique_id=1722039177]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -15.2, 0, 14)
 script = ExtResource("75_yr8rk")

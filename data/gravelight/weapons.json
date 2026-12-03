@@ -1130,7 +1130,7 @@
    "spread_hip": 4.0,
    "spread_ads": 0.6,
    "limb_mults": {},
-   "wall_price": 0,
+   "wall_price": 1500,
    "upgraded": "fg42_up"
   },
   "mosin_nagant": {
@@ -1167,7 +1167,7 @@
    "spread_hip": 4.2,
    "spread_ads": 0.0,
    "limb_mults": {},
-   "wall_price": 0,
+   "wall_price": 300,
    "bolt_time": 1.3,
    "upgraded": "mosin_nagant_up"
   },
@@ -1208,7 +1208,7 @@
    "spread_hip": 4.2,
    "spread_ads": 0.8,
    "limb_mults": {},
-   "wall_price": 0,
+   "wall_price": 1800,
    "upgraded": "bren_up"
   },
   "sten": {
@@ -1245,7 +1245,7 @@
    "spread_hip": 3.8,
    "spread_ads": 1.2,
    "limb_mults": {},
-   "wall_price": 0,
+   "wall_price": 900,
    "upgraded": "sten_up"
   },
   "ptrs41": {

@@ -16,7 +16,7 @@
     1304
   ],
   "baked_at": "2026-11-12T00:19:33",
-  "poi_signature": "a450985941fc2cfa4536eb0cf2121824",
+  "poi_signature": "aea71310bcb077ffb979472844749f5e",
   "floors": [
     {
       "id": "vault",
@@ -1175,6 +1175,23 @@
       "key": "Gameplay/WallBuy_m1_carbine",
       "data": {
         "weapon_id": "m1_carbine"
+      }
+    },
+    {
+      "id": "wall_buy:Gameplay/WallBuy_mosin_nagant",
+      "type": "wall_buy",
+      "pos": [
+        40.19,
+        1.5,
+        29.07
+      ],
+      "floor": 2,
+      "label": "Mosin-Nagant M91/30",
+      "price": 300,
+      "node_path": "Gameplay/WallBuy_mosin_nagant",
+      "key": "Gameplay/WallBuy_mosin_nagant",
+      "data": {
+        "weapon_id": "mosin_nagant"
       }
     },
     {
