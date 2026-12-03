@@ -589,8 +589,7 @@ func _read_input(delta: float) -> Dictionary:
 		# tests, smokes, the test pilot: the same dictionary the keys make, plus `aim` (a world direction: mouse-aim,
 		# flown by the instructor) and the levers gear_set / flaps_set / airbrake_set / engines_set
 		var ov: Dictionary = input_override
-		for k: Variant in ov.keys():
-			inp[k] = ov[k]
+		inp.merge(ov, true)   # (T-373: as the loop over ov.keys() was, without its array every tick)
 		if ov.has("gear_set"):
 			set_gear(bool(ov["gear_set"]))
 		if ov.has("flaps_set"):

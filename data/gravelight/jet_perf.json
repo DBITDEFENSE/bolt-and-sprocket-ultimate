@@ -1,10 +1,10 @@
 {
-  "_doc": "UPDATE 27b (T-373 owns this file; docs/u27b/t373_flight_perf.md): the flight's performance helpers (gravelight/world/jet/jet_perf.gd, JetPerf). jet_mod: this section's flight module (a res:// script path, JetMods), empty when it has none. terrain_cap: the highest the open country can stand in each cell_m square, made from a samples x samples grid over the cell (the highest sample, plus the largest step between two neighbouring samples, plus margin_m), at most cells_per_tick new cells a physics tick (0.3 to 0.5 ms each), kept for the map; the bomb sight's prediction (JetBombsight.predict) samples the terrain only under the parts of a bomb's path that are not clear of it. small_props: in flight (FlightView, while the flight camera is the current camera; every value put back as it goes) a thing under max_m (its box's longest side) is drawn only while it is over min_px pixels tall at 720p, never cut nearer than floor_m; boxes under min_size_m (no size to judge) what the pilot fights (the dead, the demons, the jet targets: JetPerf.fought), the nodes of keep_groups (drawn at any distance on purpose: the airfield's lamps) and the Landscape's town fires are left alone; per_frame: how many of the cuts are written a frame (the first frames under the flight camera; about 5 us each, so about 2.5 ms a frame for 6 frames on Map 0). on false: off.",
+  "_doc": "UPDATE 27b (T-373 owns this file; docs/u27b/t373_flight_perf.md): the flight's performance helpers (gravelight/world/jet/jet_perf.gd, JetPerf). jet_mod: this section's flight module (a res:// script path, JetMods), empty when it has none. terrain_cap: the highest the open country can stand in each cell_m square, made from a samples x samples grid over the cell (the highest sample, plus the largest step between two neighbouring samples, plus margin_m), at most cells_per_tick new cells a physics tick (0.3 to 0.5 ms each), kept for the map; the bomb sight's prediction (JetBombsight.predict) samples the terrain only under the parts of a bomb's path that are not clear of it. small_props: in flight (FlightView, while the flight camera is the current camera; every value put back as it goes) a thing under max_m (its box's longest side) is drawn only while it is over min_px pixels tall at 720p, never cut nearer than floor_m; boxes under min_size_m (no size to judge) what the pilot fights (the dead, the demons, the jet targets: JetPerf.fought), the nodes of keep_groups (drawn at any distance on purpose: the airfield's lamps) and the Landscape's town fires are left alone; per_frame: how many of the cuts are written a frame (the first frames under the flight camera; about 5 us each, so about 2.5 ms a frame for 6 frames on Map 0). on false: off. bombsight: with the bomb view closed the bomb sight works its point out in full predict_hz times a second (JetBombsight.refresh; open: every tick) and carries it between by the jet's own change (JetBombsight.carry: the closed-form drop to the point's height, from the jet then to the jet now).",
   "jet_mod": "",
   "terrain_cap": {
     "cell_m": 50.0,
-    "samples": 6,
-    "margin_m": 1.5,
+    "samples": 4,
+    "margin_m": 2.5,
     "cells_per_tick": 3
   },
   "small_props": {
@@ -17,5 +17,8 @@
       "airfield_glow"
     ],
     "per_frame": 500
+  },
+  "bombsight": {
+    "predict_hz": 10.0
   }
 }

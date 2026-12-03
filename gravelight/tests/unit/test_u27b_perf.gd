@@ -155,7 +155,7 @@ func test_the_terrain_cap_is_never_under_the_ground() -> void:
 	JetPerf.budget_override = 100000
 	var under: int = 0
 	var worst: float = INF
-	for i: int in 3000:
+	for i: int in 12000:
 		var x: float = randf_range(-1800.0, 1800.0)
 		var z: float = randf_range(-1800.0, 1800.0)
 		var cap: float = JetPerf.terrain_cap(x, z)
@@ -164,6 +164,7 @@ func test_the_terrain_cap_is_never_under_the_ground() -> void:
 		if cap < h:
 			under += 1
 	assert_eq(under, 0, "the cap stands over the ground everywhere (closest %.2f m)" % worst)
+	gut.p("terrain cap: 12,000 points, the closest %.2f m over the ground" % worst)
 	assert_gt(JetPerf.cap_cells(), 100, "cells made")
 
 
@@ -347,3 +348,71 @@ func test_small_things_are_cut_in_flight_and_put_back_after() -> void:
 	ground.make_current()
 	fv._process(0.016)
 	JetPerf.disabled = false
+
+
+# ------------------------------------------------------------------ the bomb sight's rate
+
+func test_the_carried_point_is_where_the_bomb_lands() -> void:
+	_world()
+	await get_tree().physics_frame
+	var worst: float = 0.0
+	var drops: int = 0
+	# a climbing turn, a diving turn, level: the bomb let go on a carried tick lands where the mark was
+	for case: Array in [[Vector3(0.6, 0.25, -1.0), 110.0], [Vector3(-0.7, -0.3, -1.0), 125.0], [Vector3(0.0, 0.0, -1.0), 90.0]]:
+		var f: JetFlight = _fly(Vector3(0, 260, 0), Vector3(0, 0, -1), float(case[1]))
+		f.input_override = {"aim": (case[0] as Vector3).normalized(), "throttle_set": 0.9}
+		var w: JetWeapons = JetMods.find(f, &"JetWeapons") as JetWeapons
+		if w == null:
+			fail_test("the weapons module")
+			return
+		w.sight.view_on = false
+		var full_before: int = w.sight.predictions
+		var ticks: int = 0
+		for drop_at: int in [39, 68, 101]:   # (carried ticks at 10 Hz: 2, 1 and 4 after a full prediction; past gap_s)
+			while ticks < drop_at:
+				f.step(DT)
+				ticks += 1
+			assert_true(w.sight._since > 0, "tick %d: a carried point (not a full prediction)" % ticks)
+			var mark: Vector3 = w.sight.impact
+			var exact: Array = JetBombsight.predict_for(f, w.sight.bc, w.sight.bombs_c)
+			f.drop_bomb()
+			var b: JetFlight.JetBomb = null
+			for c: Node in _host.get_children():
+				if c is JetFlight.JetBomb and not c.is_queued_for_deletion() and (c as JetFlight.JetBomb).burst_at == Vector3.INF:
+					b = c
+			if b == null:
+				fail_test("the bomb is away")
+				return
+			var t: float = 0.0
+			while b.burst_at == Vector3.INF and t < 30.0:
+				b.step(DT)
+				t += DT
+			var err: float = b.burst_at.distance_to(mark)
+			worst = maxf(worst, err)
+			drops += 1
+			assert_lt(err, 3.0, "case %s, tick %d: the burst within 3 m of the mark (%.2f m; the full prediction there %.2f m)" % [str(case[0]), ticks, err, b.burst_at.distance_to(exact[0])])
+			b.queue_free()
+		assert_lt(w.sight.predictions - full_before, ticks / 2, "full predictions at the lower rate (%d in %d ticks)" % [w.sight.predictions - full_before, ticks])
+		f.queue_free()
+	gut.p("carried bomb point: %d drops, worst %.2f m from the burst" % [drops, worst])
+
+
+func test_the_bomb_view_predicts_every_tick() -> void:
+	_world()
+	await get_tree().physics_frame
+	var f: JetFlight = _fly(Vector3(0, 260, 0), Vector3(0, 0, -1), 110.0)
+	f.input_override = {"aim": Vector3(0, 0, -1), "throttle_set": 0.8}
+	var w: JetWeapons = JetMods.find(f, &"JetWeapons") as JetWeapons
+	w.sight.view_on = true
+	var n0: int = w.sight.predictions
+	for i: int in 20:
+		f.step(DT)
+	assert_eq(w.sight.predictions - n0, 20, "the view open: a full prediction every tick")
+	w.sight.view_on = false
+	f.bombs = 0
+	n0 = w.sight.predictions
+	for i: int in 20:
+		f.step(DT)
+	assert_eq(w.sight.predictions - n0, 0, "no bombs aboard: none at all")
+	assert_false(w.sight.impact.is_finite(), "and no point")
+	f.queue_free()

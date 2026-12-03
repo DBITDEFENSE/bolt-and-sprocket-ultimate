@@ -19,7 +19,8 @@ fixed only what the numbers showed.
   unchanged (one per `chunk_s`). The point is the same (60 random cases: 0.002 m apart at worst; the 3 m test of
   T-365 still passes). The cost is now 0.1 to 0.9 ms a tick.
 - **The terrain cap (`JetPerf.terrain_cap_box`).** Per 50 m cell, the highest the open country can stand: the highest
-  sample of a 6x6 grid, plus the largest step between two neighbouring samples, plus 1.5 m. At most 3 cells are made a
+  sample of a 4x4 grid, plus the largest step between two neighbouring samples, plus 2.5 m (round 2; 6x6 and 1.5 m
+  before; 12,000 random points, the closest 2.50 m over the ground). At most 3 cells are made a
   tick, then kept for the map. When a cell is not known yet the answer is INF, and the caller samples the ground as
   before. It is not used while a test swaps the terrain's function. Other sections may use it for their own ground
   queries (see Patterns).
@@ -49,6 +50,14 @@ fixed only what the numbers showed.
   with none in any worst frame. Rays a tick: 37 to 39, the same at every speed. The far country, the clouds, DetailRange,
   LightRange and ViewCells do not hitch at 250 m/s. FlightView's lifted cut-offs (T-334) cost only about 4 % of the
   air view's draw calls (WSL, below), so they stay.
+- **Round 2: the jet's step from 2.2 to 1.15 ms a tick at 900 km/h.** With the bomb view closed, the bomb sight
+  predicts in full 10 times a second (`jet_perf.json` `bombsight.predict_hz`). Between predictions it carries the
+  point by the change of the closed-form drop from the jet then to the jet now (no rays, no terrain; the ring and the
+  DROP cue follow it every tick). It predicts every tick with the bomb view open, and never with no bombs aboard. Bombs
+  let go on carried ticks land 0.10 m from the mark at worst. On the carried ticks the terrain cap is warmed along the
+  bomb's path. `Ho229Model.set_pose` no longer re-applies the damage patches when the damage did not change (0.29 to
+  0.03 ms a frame, no look change). `bombsight.chunk_s` stays 0.25: 0.5 halved the rays but doubled a full
+  prediction near the ground.
 - **Gameplay is unchanged.** Same flight model, same hits, same bomb point. Walking play does not run any changed
   code: FlightView's profile is only on under the flight camera.
 
@@ -72,6 +81,66 @@ terrain counts. That was the load from the other workers; the same frames run al
 37 to 39 in every run. Builds 0.4 to 1.2 a second and toggles 0.4 to 1.2 a second in every run.
 
 The worst frames before were all on the climb leg: step 23 to 46 ms, with 650 to 1,217 terrain samples.
+
+### Round 2 (the lead's second round, on u27b-lead with T-376 and T-377 merged): the jet's step under 1.2 ms
+
+Before (the old sweep) / round 1 (alone, `after_1.log`) / round 2 (`r2_final.log`). All three are on the same seeded
+track.
+
+| km/h | jet step us a tick | p50 ms | p95 ms | p99 ms | max ms | frames over 16.7 ms | rays a tick | terrain samples a tick |
+|---|---|---|---|---|---|---|---|---|
+| 300 | 9613 / 1504 / **946** | 11.63 / 4.78 / 4.13 | 27.37 / 7.04 / 5.84 | 30.30 / 8.52 / 7.08 | 38.14 / 13.88 / 14.07 | 1597 / 0 / 0 | 37 / 37 / 17 | 368 / 41 / 19 |
+| 600 | 11133 / 2201 / **1103** | 12.45 / 5.38 / 4.18 | 34.12 / 8.63 / 6.60 | 37.51 / 10.20 / 8.70 | 41.35 / 15.04 / 13.79 | 753 / 0 / 0 | 38 / 38 / 17 | 376 / 47 / 19 |
+| 900 | 11935 / 2256 / **1146** | 12.34 / 5.43 / 4.23 | 38.54 / 8.87 / 6.55 | 45.32 / 10.68 / 8.75 | 50.16 / 14.31 / 11.69 | 545 / 0 / 0 | 39 / 39 / 17 | 399 / 43 / 19 |
+
+What round 2 changed:
+- **The bomb sight predicts in full only 10 times a second.** This is with the bomb view closed
+  (`jet_perf.json` `bombsight.predict_hz`). With the view open it predicts every tick, and with no bombs aboard it
+  does not predict at all (that was already so). Between predictions the point is carried by the jet's own change:
+  the closed-form drop to the point's height (no rays, no terrain) moves from the jet then to the jet now, and the
+  point moves with it (`JetBombsight.carry` / `flat_drop`). This covers position, velocity, climb and attitude. What
+  it leaves out is how the ground changes under the moved point over at most 5 ticks.
+  - The ring and the HUD's DROP cue follow the carried point every tick.
+  - New test: bombs let go on carried ticks in a climbing turn, a diving turn and level flight land 0.10 m from
+    the mark at worst (9 drops). T-365's 3 m test still passes.
+- **The terrain cap is warmed on the carried ticks** along the bomb's path, which is a straight line seen from above.
+  The next full prediction then finds its cells made, instead of sampling every step over ground it has not seen
+  (the climb's worst frames were exactly that). Cells are now 4x4 samples (margin 2.5 m): 12,000 random points, the
+  closest 2.50 m over the ground.
+- **`bombsight.chunk_s` stays 0.25.** I tried 0.5: the rays halved, but a full prediction doubled (1,088 against
+  548 us at 150 m), because longer chunks near the ground are walked step by step. So I put it back.
+- **`Ho229Model.set_pose`** skips the damage patches and the skin's overlays when the damage dictionary did not
+  change. The flight sends it every frame, and every frame walked the airframe's meshes to set their overlay. Now
+  0.03 ms a frame instead of 0.29 ms. The overlay's `model_inv` still follows in `advance()`, so nothing looks
+  different (`test_u23_ho229_model` 17/17, `test_u23_jet_damage` 11/11).
+- **`JetFlight._read_input`:** the override path merges the Dictionary instead of looping over a fresh keys array (bot
+  mode and the test pilot go through it). I left the key path alone: T-374 is editing it, and its InputMap and
+  settings lookups cost a few microseconds in all.
+
+Per call now (us; 125 m/s at 150 m / 450 m, 42 m/s at 150 m): the bomb sight's step, averaged over its 10 Hz cycle,
+200 to 222 / 55 at low speed. JetFlight `_process` 93 to 106 (was 303 to 343). The model's set_pose + set_instruments
+29 to 33 (was 213 to 288). `JetAssist.aim_pull` 35 to 45. `_instruct`'s ground ahead (3 `_ground_y`) 41 to 48.
+`JetLandingMod` jet_step + jet_input 74 to 82.
+
+**Bot mode's jet pilot (T-377, `JetBotPilot.tick`) costs 130 to 144 us a tick**, measured on the same jet state in
+`perf_flight`'s micro table. **The fall (T-376, `fall_probe`): 68 to 163 us a physics frame on average** (6 falls: easy and direct, the defender pilot, seeds 1 to 3, 400 m; `.smoke_logs/t373/fall_probe.log`). The direct level costs about twice the easy one (more dives, more shots). The worst single frame is 2.1 to 2.6 ms; one fall's first frame took 67.8 ms, which is the scene starting up, not the fall.**
+
+### Walking play (`perf_map00`, headless: 24 zombies chasing the god-mode player in the taproom, 15 s measured)
+
+On the final head, four runs back to back, alternating `--jetperf=off` (all of this section's switches held off,
+the old bomb sight sweep) and on (`perf_map00` now takes the switch; logs `.smoke_logs/t373/map00_*.log`):
+
+| run | avg FPS | worst frame ms | frames |
+|---|---|---|---|
+| off | 144.9 | 12.4 | 2174 |
+| on | 144.8 | 12.4 | 2172 |
+| off | 144.9 | 6.9 | 2173 |
+| on | 144.9 | 6.9 | 2173 |
+
+The average sits at the game's frame cap (about 145) in every run, so it says only that no run fell below it. The
+worst frames match pair by pair. Walking play did not get slower: none of the changed code runs on foot (FlightView's
+profile and the bomb sight are only on in flight). The parked jets' model gets the same `set_pose` check and only
+saves work.
 
 ### Per call, the jet held at a state (us, `perf_flight` micro, 125 m/s at 150 m / 450 m, and 42 m/s at 150 m)
 
@@ -156,7 +225,13 @@ WSL is the same before and after: 61 draw calls in the first run, 60 in the last
 
 ## Tests and runs (all green)
 
-- `test_u27b_perf` 9/9, 251 asserts:
+- Round 2, on the final head: `test_u27b_perf` 11/11 (275 asserts), `test_u27_weapons` 22/22, `test_u23_ho229_model`
+  17/17, `test_u23_jet_damage` 11/11, `test_t295_flight` 20/20, `test_u27_totenvogel` 27/27, `check_scripts` 1,290
+  scripts 0 failed. Smokes: `smoke_jet_weapons` PASS (it failed once on the first round-2 head: the DROP cue was only
+  worked out on full predictions, so it was stale at a carried drop; fixed in caa067a2, then PASS),
+  `smoke_jet_weapons_online` PASS, `smoke_autoland` PASS, `smoke_totenvogel_online` PASS, `smoke_jet_flight` PASS
+  (361 s).
+- Round 1: `test_u27b_perf` 9/9, 251 asserts:
   - the chunked prediction against the old sweep over 60 random states of the real terrain (0.0016 m worst; terrain
     samples 1,048 against 33,028);
   - the rocket path without drag;
@@ -181,21 +256,37 @@ WSL is the same before and after: 61 draw calls in the first run, 60 in the last
 
 ## Not done (measured, left)
 
-- **The Ho 229 model's `set_pose` + `set_instruments`: 0.21 to 0.26 ms a frame**, two thirds of `JetFlight._process`.
-  This is `ho229_model.gd`, the airfield section's file. It loops a Dictionary of poses with `match` on string keys, and
-  the pose and instruments Dictionaries are made every frame. The next cheapest win: pass only what changed, or cache
-  the targets. Offered to its owner, not done here.
-- **`_read_input` (0.14 to 0.25 ms a tick) and `_instruct` (0.06 to 0.15 ms)** in `jet_flight.gd`. The brief does
-  not name them as mine, so they were left.
-- **The bomb sight's rays: 22 to 40 a tick** (one per `chunk_s` = 0.25 s of fall). This is now most of
-  `JetWeapons.jet_step`. `bombsight.chunk_s` 0.5 would halve them, but it changes T-365's numbers, so it is not mine
-  to change. A per-tick ground memo for `_ground_y` / `hud_readout` / the camera's ground function was not built: it
+- **Round 2 did the model** (the damage branch was 0.26 of its 0.29 ms; the rest is now 0.03 ms a frame).
+- **`_read_input` (0.15 to 0.24 ms a tick) and `_instruct` (0.07 to 0.16 ms)** in `jet_flight.gd`: round 2 only
+  replaced the override path's keys loop. The key path's InputMap and settings lookups cost a few microseconds in
+  all, and T-374 is editing it, so I left it. Their real cost is JetAssist's aim pull (35 to 45 us) and
+  `_instruct`'s three ground rays ahead (41 to 48 us), both gameplay.
+- **The bomb view open still predicts every tick** (0.55 ms at 150 m, 0.9 ms at 450 m, at 125 m/s). It is how the
+  aim stays exact while the player is aiming; the step there should be about round 1's, 1.5 to 2.2 ms a tick (not measured on its own: `perf_flight` flies with the view closed). Lowering it is the owner's
+  call (`predict_hz` does not apply there).
+- **The bomb sight's rays on a full prediction: 22 to 40** (one per `chunk_s` = 0.25 s of fall). Tried 0.5 in round 2:
+  slower overall, put back. A per-tick ground memo for `_ground_y` / `hud_readout` / the camera's ground function was not built: it
   is 11 to 15 us a call, which is too small to matter.
 - **No flight shadow distance change.** FlightView already sets the sun per Shadows setting (T-334). The census
   shows 855 shadow casters, and the WSL shadow pass for the air views is in the table. The small cut also drops small
   shadow casters past their range.
 - **Demons are drawn as their last step carried on at their velocity.** This is smooth, not a sawtooth, so nothing
   was needed.
+
+## What to try on the real GPU (in this order)
+
+1. **Fly a fast lap at 900 km/h:** low over the village, then climb steeply. Is it smooth now? Then do the same with
+   the bomb view open (it predicts every tick there). If only the bomb view stutters, that is the one place left.
+2. **If anything still stutters, set the Shadows setting one step lower and fly the same lap.** In flight, the sun's
+   shadow cascades follow that setting (`data/gravelight/flight_view.json`, `sun`). On a CPU-bound PC, shadow draw
+   calls are the next suspect: the air view's shadow pass is 400 to 850 draw calls.
+3. **Look for props popping in or out from the air** (crates, lanterns, signs). If they show, set
+   `data/gravelight/jet_perf.json` `small_props.min_px` from 2.0 to 1.5. To compare with the cut off, set
+   `small_props.on` to false.
+4. **If the air view still feels heavy and nothing pops,** raise `small_props.max_m` from 3 to 5. That cuts more
+   from the air.
+5. **If the bomb ring looks late in hard turns,** raise `jet_perf.json` `bombsight.predict_hz` from 10 towards 20.
+   The cost is about 0.09 ms a tick per 10 Hz.
 
 ## What only the owner's GPU window can tell
 
@@ -238,10 +329,13 @@ Settings to try first:
 | the small-prop cut on or off | `data/gravelight/jet_perf.json` | `small_props.on` (true) |
 | how many terrain-cap cells may be made in one tick | `data/gravelight/jet_perf.json` | `terrain_cap.cells_per_tick` (3) |
 | how often the bomb sight casts a ray along the fall (seconds; T-365's table) | `data/gravelight/jet_weapons.json` | `bombsight.chunk_s` (0.25) |
+| how often the bomb sight works out the point in full with the bomb view closed (per second; carried between) | `data/gravelight/jet_perf.json` | `bombsight.predict_hz` (10) |
 
 The per-frame cost of this section's parts (headless):
-- the bomb sight's prediction: 0.1 to 0.9 ms a tick (was 2.6 to 14 ms);
-- a terrain-cap cell: 0.3 to 0.5 ms (36 samples), at most 3 a tick, each made once per map;
+- the bomb sight: 0.06 to 0.22 ms a tick averaged over its 10 Hz cycle (a full prediction 0.1 to 0.9 ms; was 2.6 to
+  14 ms every tick); every tick with the bomb view open;
+- a terrain-cap cell: 0.15 to 0.25 ms (16 samples), at most 3 a tick, each made once per map;
+- the Ho 229 model's pose and instruments: 0.03 ms a frame (was 0.21 to 0.29 ms);
 - the drawn-jet marks: under 5 us a frame;
 - a bomb's mesh: about 1 us a frame;
 - the small cut: FlightView's walk over the map when the flight camera comes on takes 34 ms on Map 0, against 19 ms
@@ -250,6 +344,6 @@ The per-frame cost of this section's parts (headless):
 
 ## Morning report lines
 
-- Flight lag found and fixed: the bomb sight was doing up to 46 ms of maths every tick; it is now under 1 ms, with the same aim point.
+- Flight lag found and fixed: the bomb sight was doing up to 46 ms of maths every tick; the jet's whole step is now about 1 ms, with the same aim point.
 - The bomb ring and the HUD marks no longer shake at speed, and small props are skipped from the air (anything you shoot at always shows).
 - Please fly a fast lap on your PC: is it smooth now, and do you see props popping in or out from the air?

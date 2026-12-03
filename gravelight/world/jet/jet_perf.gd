@@ -116,6 +116,20 @@ static func terrain_cap_box(ax: float, az: float, bx: float, bz: float) -> float
 	return m
 
 
+## Makes the cells under the straight line from `a` to `b` (x, z) while this tick's budget lasts, nearest `a` first;
+## the ones already made cost a lookup each. The bomb sight calls it on the ticks it does not predict, with its point
+## and the drop point (a bomb's path is straight seen from above), so the next prediction finds its cells made.
+static func warm_cap_line(a: Vector2, b: Vector2) -> void:
+	if not _cap_ready() or not a.is_finite() or not b.is_finite():
+		return
+	var n: int = mini(400, int(ceil(a.distance_to(b) / (_cell_m * 0.5))) + 1)
+	for i: int in n + 1:
+		if _cap_built >= _per_tick:
+			return
+		var p: Vector2 = a.lerp(b, float(i) / float(maxi(1, n)))
+		_cell(floori(p.x / _cell_m), floori(p.y / _cell_m))
+
+
 ## The cap of the cell holding (x, z) (INF: not known).
 static func terrain_cap(x: float, z: float) -> float:
 	if not _cap_ready():
