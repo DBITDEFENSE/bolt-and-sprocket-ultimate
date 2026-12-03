@@ -71,6 +71,7 @@ func _press(action: StringName, on: bool) -> void:
 	ev.action = action
 	ev.pressed = on
 	Input.parse_input_event(ev)
+	Input.flush_buffered_events()   # (delivered now, as a real key is at the frame's input flush, before physics)
 	if on:
 		Input.action_press(action)
 	else:

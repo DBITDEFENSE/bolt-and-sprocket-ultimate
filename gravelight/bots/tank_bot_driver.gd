@@ -42,7 +42,8 @@ var replans: int = 0
 
 var _dead: Array = []
 var _friends: Array = []               # [{pos, downed}]
-var _friend_pts: Array = []            # the positions alone (ShermanRules' players list)
+var _friend_pts: Array = []            # the positions alone (ShermanRules' players list), brought up to date every tick
+var _friend_nodes: Array = []          # the friendlies themselves, in _friend_pts' order
 var _mg_z: Zombie = null
 var _gun_at: Vector3 = Vector3.INF
 var _scan_t: float = 0.0
@@ -64,6 +65,11 @@ func _init(tank: ShermanTank, p: Player) -> void:
 		_tree = tk.get_tree()
 		_dir = _tree.get_first_node_in_group(&"director") as ZombieDirector
 		_grid = stand_grid(tk)
+		var doors: PackedVector3Array = PackedVector3Array()
+		for d: Node in _tree.get_nodes_in_group(&"doors"):
+			if d is Node3D:
+				doors.append((d as Node3D).global_position)
+		_grid = without_near(_grid, doors, n("door_clear_m", 5.0))   # (never parked across a door)
 
 
 func n(key: String, def: float) -> float:
@@ -105,18 +111,20 @@ func tick(delta: float) -> void:
 		return
 	_scan_t -= delta
 	_replan_t -= delta
-	for k: Variant in _black.keys():
-		_black[k] = float(_black[k]) - delta
-		if float(_black[k]) <= 0.0:
-			_black.erase(k)
 	if _scan_t <= 0.0:
+		var since: float = n("scan_s", 0.3) - _scan_t
 		_scan_t = n("scan_s", 0.3)
+		for k: Variant in _black.keys():   # (the dropped points age at the scan, not every frame)
+			_black[k] = float(_black[k]) - since
+			if float(_black[k]) <= 0.0:
+				_black.erase(k)
 		_scan()
 	# bail out: low, with the dead on it
 	if tk.hp_fraction() < n("bail_hp_frac", 0.12) and tk.can_be_attacked() and _dead_on_hull() > 0:
 		state = St.OUT
 		release()
 		tk.dismount_wanted = true
+		print("[botmode] the Sherman is nearly gone with the dead on it: the agent climbs out")
 		return
 	_guns()
 	_drive(delta)
@@ -129,6 +137,7 @@ func tick(delta: float) -> void:
 func _scan() -> void:
 	_friends.clear()
 	_friend_pts.clear()
+	_friend_nodes.clear()
 	for g: StringName in [&"players", &"bots", &"companions", &"jakub_companion", &"extra_people"]:
 		for nd: Node in _tree.get_nodes_in_group(g):
 			if nd == driver or not (nd is Node3D):
@@ -140,6 +149,7 @@ func _scan() -> void:
 			if _friend_pts.has(pos):
 				continue
 			_friend_pts.append(pos)
+			_friend_nodes.append(nd)
 			_friends.append({"pos": pos, "downed": pl != null and pl.downed})
 	_dead.clear()
 	if _dir == null or not is_instance_valid(_dir):
@@ -197,6 +207,11 @@ func _dead_on_hull() -> int:
 func _guns() -> void:
 	tk.fire_wanted = false
 	tk.mg_wanted = false
+	# (where the friendlies stand now, in place: the scan's picture is up to scan_s old, the fire rules are not)
+	for i: int in _friend_nodes.size():
+		var fn: Variant = _friend_nodes[i]
+		if is_instance_valid(fn):
+			_friend_pts[i] = (fn as Node3D).global_position
 	var mg_ok: bool = _mg_z != null and is_instance_valid(_mg_z) and _mg_z.is_active()
 	if _gun_at != Vector3.INF:
 		tk.aim_override = _gun_at
@@ -224,7 +239,7 @@ func _guns() -> void:
 	if mg_ok and tk.laid_on(_mg_z.global_position, float(acfg.get("mg_aim_tolerance_deg", 5.0))):
 		var from: Vector3 = tk.coax()
 		var to: Vector3 = from - tk.gun.global_transform.basis.z.normalized() * float(acfg.get("range", 45.0))
-		if mg_line_clear(from, to, _friend_pts, float(acfg.get("mg_lane_m", 1.0)) + 0.5):
+		if mg_line_clear(from, to, _friend_pts, float(acfg.get("mg_lane_m", 1.0)) + n("mg_lane_extra_m", 1.0)):
 			tk.mg_wanted = true
 			mg_ticks += 1
 		else:
@@ -311,19 +326,58 @@ func _replan() -> void:
 	var here: Vector3 = tk.global_position
 	var pk: Vector3 = _pack()
 	var stay: float = stand_score(here, here, pk, _friends, cfg)
-	var best: Vector3 = Vector3.INF
-	var best_s: float = INF
+	# the best few by score, then the first the hull can drive to in a straight line (it has no path planner: a point
+	# behind a wall would only get it stuck)
+	var picks: Array = []
 	for c: Vector3 in _grid:
 		if _black.has(Vector3i(c)):
 			continue
 		var s: float = stand_score(c, here, pk, _friends, cfg)
-		if s < best_s:
-			best_s = s
-			best = c
-	if best == Vector3.INF or (is_finite(stay) and best_s > stay - n("move_gain", 3.0)):
-		dest = Vector3.INF   # staying is as good
-	else:
-		dest = best
+		if is_finite(s) and (not is_finite(stay) or s < stay - n("move_gain", 3.0)):
+			picks.append([s, c])
+	dest = Vector3.INF   # (staying is as good, unless a pick below is reachable)
+	if picks.is_empty():
+		return
+	picks.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	for i: int in mini(picks.size(), int(n("line_tries", 5))):
+		var c: Vector3 = picks[i][1]
+		if _line_clear(here, c):
+			dest = c
+			return
+		_black[Vector3i(c)] = n("blacklist_s", 12.0)
+
+
+## Can the hull drive from `a` to `b` in a straight line (the tank's own may_be_at every line_step_m, on that heading)?
+func _line_clear(a: Vector3, b: Vector3) -> bool:
+	var d: Vector3 = Vector3(b.x - a.x, 0.0, b.z - a.z)
+	var len: float = d.length()
+	if len < 0.5:
+		return true
+	var yaw: float = atan2(-d.x, -d.z)
+	var step: float = maxf(0.5, n("line_step_m", 2.0))
+	var t: float = step
+	while t < len + step * 0.5:
+		var p: Vector3 = a + d * minf(1.0, t / len)
+		if not tk.may_be_at(Vector3(p.x, tk.global_position.y, p.z), yaw):
+			return false
+		t += step
+	return true
+
+
+## Pure: the points of `grid` not within `r` of any of `pts`.
+static func without_near(grid: PackedVector3Array, pts: PackedVector3Array, r: float) -> PackedVector3Array:
+	if pts.is_empty():
+		return grid
+	var out: PackedVector3Array = PackedVector3Array()
+	for c: Vector3 in grid:
+		var ok: bool = true
+		for q: Vector3 in pts:
+			if ShermanRules.flat(c, q) < r:
+				ok = false
+				break
+		if ok:
+			out.append(c)
+	return out
 
 
 func _drive(delta: float) -> void:

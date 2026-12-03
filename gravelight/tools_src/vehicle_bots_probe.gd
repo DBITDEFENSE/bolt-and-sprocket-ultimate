@@ -348,6 +348,7 @@ func _tank_run(seed_n: int) -> void:
 	var near_mg: int = 0
 	var out_ticks: int = 0
 	var stuck_s: float = 0.0
+	var last_yaw: float = 0.0
 	var driven_m: float = 0.0
 	var last_pos: Vector3 = tk.global_position
 	var kills0: int = tk.kills
@@ -377,8 +378,10 @@ func _tank_run(seed_n: int) -> void:
 				out_ticks += 1
 			var vp: Variant = pb.get(&"vehicle_pilot")
 			var wants: bool = vp != null and is_instance_valid(vp) and bool((vp as Object).get(&"wants_move"))
-			if wants and absf(tk.speed) < 0.15:
+			# (stuck: asked to move and neither rolling nor pivoting)
+			if wants and absf(tk.speed) < 0.15 and absf(wrapf(tk.rotation.y - last_yaw, -PI, PI)) < 0.0005:
 				stuck_s += TICK
+		last_yaw = tk.rotation.y
 		driven_m += ShermanRules.flat(last_pos, xf.origin)
 		last_pos = xf.origin
 		# a shell: where it burst and who was near; a machine-gun round: who was near its line

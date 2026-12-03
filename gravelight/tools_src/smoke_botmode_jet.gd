@@ -3,7 +3,7 @@ extends Node
 ##   1. the player climbs into the jet; F6 (the bot_mode action) switches bot mode on: a JetBotPilot flies through the
 ##      flight's input_override, the on-foot brain sleeps (its look would be the mouse-aim), the HUD tag says so
 ##   2. it takes off and climbs (Assisted), with no crash and inside the bounds' warning ring
-##   3. takeover: the throttle key pressed hands the jet back on the next physics frame (bot mode off, the override
+##   3. takeover: the throttle-down key pressed hands the jet back on the next physics frame (bot mode off, the override
 ##      cleared, the human's own key moves the lever)
 ##   4. F6 again in the air: it flies on (the patrol or a fight), then a mouse-wheel notch hands back too
 ## Prints "[smoke_botmode_jet] ..." lines and RESULT PASS/FAIL (exit code 0/1).
@@ -76,6 +76,7 @@ func _press(action: StringName, on: bool) -> void:
 	ev.action = action
 	ev.pressed = on
 	Input.parse_input_event(ev)
+	Input.flush_buffered_events()   # (delivered now, as a real key is at the frame's input flush, before physics)
 	if on:
 		Input.action_press(action)
 	else:
@@ -87,6 +88,8 @@ func _toggle() -> void:
 	await get_tree().physics_frame
 	_press(PlayerBot.ACTION, false)
 	await _frames(2)
+	var pb: PlayerBot = PlayerBot.of(get_tree())
+	await _until(func() -> bool: return not pb.is_on() or pb.vehicle_pilot != null, 0.5)
 
 
 func _run() -> void:
@@ -146,16 +149,16 @@ func _run() -> void:
 	# 3. takeover by the throttle key, counted in physics frames
 	var lever0: float = f.s.throttle
 	var frames: int = 0
-	_press(&"jet_throttle_up", true)
+	_press(&"jet_throttle_down", true)
 	while pb.is_on() and frames < 10:
 		await get_tree().physics_frame
 		frames += 1
 	var same_frame_null: bool = f.input_override == null
 	await _frames(20)
-	_press(&"jet_throttle_up", false)
-	_check(not pb.is_on() and frames == 1, "the throttle key takes the jet back on the next physics frame (%d)" % frames)
+	_press(&"jet_throttle_down", false)
+	_check(not pb.is_on() and frames == 1, "the throttle-down key takes the jet back on the next physics frame (%d)" % frames)
 	_check(same_frame_null, "the override cleared on that frame")
-	_check(f.s.throttle > lever0 + 0.02 or f.s.throttle >= 0.99, "the human's key moves the lever (%.2f -> %.2f)" % [lever0, f.s.throttle])
+	_check(f.s.throttle < lever0 - 0.02, "the human's key moves the lever (%.2f -> %.2f)" % [lever0, f.s.throttle])
 	_check(pb.brain == null, "the brain is gone with bot mode")
 	# 4. F6 again in the air, then the wheel hands back
 	await _toggle()
@@ -168,10 +171,11 @@ func _run() -> void:
 	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
 	wheel.pressed = true
 	Input.parse_input_event(wheel)
+	Input.flush_buffered_events()
 	var wf: int = 0
 	while pb.is_on() and wf < 10:
 		await get_tree().physics_frame
 		wf += 1
-	_check(not pb.is_on() and wf <= 2, "a mouse-wheel notch (the throttle) hands back too (%d frames)" % wf)
+	_check(not pb.is_on() and wf == 1, "a mouse-wheel notch (the throttle) hands back too (%d frames)" % wf)
 	_check(is_instance_valid(f) and f.input_override == null, "and the override is cleared")
 	_finish()
