@@ -373,3 +373,11 @@ func test_eject_hint_when_the_jet_is_finished() -> void:
 	assert_gt(float(ej["warn_health"]), 0.0)
 	assert_eq(str((GLData.table("jet_bailout") as Dictionary)["jet_mod"]), "res://gravelight/world/jet/jet_bailout_mod.gd", "the mod is registered")
 	assert_true(ResourceLoader.exists("res://gravelight/world/jet/jet_bailout_mod.gd"))
+
+
+func test_the_glow_fades_close_and_goes_out_on_a_latch() -> void:
+	var c: Dictionary = {"glow_near_m": 6.0, "glow_far_m": 40.0, "glow_close": 0.2}
+	assert_almost_eq(FallDemons.glow_at(1.0, 60.0, false, c), 1.0, 0.001, "full glow far out")
+	assert_almost_eq(FallDemons.glow_at(1.0, 23.0, false, c), 0.5, 0.001, "half way in, half the glow")
+	assert_almost_eq(FallDemons.glow_at(1.0, 2.0, false, c), 0.2, 0.001, "close: glow_close, the body shows")
+	assert_eq(FallDemons.glow_at(1.0, 0.75, true, c), 0.0, "out while latched on (it would fill the screen)")

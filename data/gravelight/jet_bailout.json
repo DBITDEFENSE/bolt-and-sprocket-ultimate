@@ -58,7 +58,7 @@
     "regen_in_air": false
   },
   "demons": {
-    "_doc": "Up to cap demons round the canopy (the jet's hunters carried over, then new ones, new_min at least), circling circle_r_m out (circle_dy_m above or below) at circle_mps, out of sight; now and then one passes close (pass_every_s, pass_r_m), heard not seen. attackers at once commit, each after dive_gap_s: the TELL (tell_s: it holds, flares, screeches, glows from its real direction), then the DIVE at dive_mps at the pilot from wherever it is (any side, below and behind too). Shots: hit_radius m round its body, gun_range_m, a shot's damage capped at shot_cap; break_dmg in one dive breaks it off, hp kills it (it falls past, burning). A dive that gets through is claws / canopy / latch by outcome_w: claws hurt claw_frac and throw the view; the canopy loses tear; the latch holds on (latch_s, latch_dps_frac a second) until latch_presses of the melee key knife it off (knife_dmg), else it bites (bite_frac) and lets go. In cloud a tell starts from in_cloud_m and the gaps shrink (cloud_gap_mult). glow_circling / glow_tell: the glow's opacity.",
+    "_doc": "Up to cap demons round the canopy (the jet's hunters carried over, then new ones, new_min at least), circling circle_r_m out (circle_dy_m above or below) at circle_mps, out of sight; now and then one passes close (pass_every_s, pass_r_m), heard not seen. attackers at once commit, each after dive_gap_s: the TELL (tell_s: it holds, flares, screeches, glows from its real direction), then the DIVE at dive_mps at the pilot from wherever it is (any side, below and behind too). Shots: hit_radius m round its body, gun_range_m, a shot's damage capped at shot_cap; break_dmg in one dive breaks it off, hp kills it (it falls past, burning). A dive that gets through is claws / canopy / latch by outcome_w: claws hurt claw_frac and throw the view; the canopy loses tear; the latch holds on (latch_s, latch_dps_frac a second) until latch_presses of the melee key knife it off (knife_dmg), else it bites (bite_frac) and lets go. In cloud a tell starts from in_cloud_m and the gaps shrink (cloud_gap_mult). glow_circling / glow_tell: the glow's opacity; it fades from full at glow_far_m to glow_close at glow_near_m (close, the glow would hide the body) and is out while latched.",
     "cap": {"easy": 3, "assisted": 4, "direct": 5},
     "attackers": {"easy": 1, "assisted": 2, "direct": 2},
     "new_min": 2,
@@ -99,6 +99,9 @@
     "cloud_gap_mult": 0.7,
     "glow_circling": 0.0,
     "glow_tell": 1.0,
+    "glow_near_m": 6.0,
+    "glow_far_m": 40.0,
+    "glow_close": 0.2,
     "leave_s": 6.0,
     "snap_hz": 6.0
   },

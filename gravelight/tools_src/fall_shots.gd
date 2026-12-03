@@ -130,7 +130,7 @@ func _run() -> void:
 	print("[fall_shots] under the canopy at %.0f m" % _c.agl())
 	_p.bot_driven = true     # (the canopy turns the view and works the gun for a script on a bot-driven body)
 	GLBus.weapon_fired.connect(func(_a: Variant, _b: Variant, _c2: Variant, _d: Variant, _e: Variant) -> void: _fired = true)
-	_c.aim_override = Vector3(0, -0.35, -1).normalized()
+	_c.aim_override = Vector3(0.2, 0.3, -1).normalized()   # (out and a little up: the lines, the canopy's edge)
 	# the quiet
 	await _step(3.5)
 	_fd._gap_t = 999.0        # (the shots stage the dives themselves)

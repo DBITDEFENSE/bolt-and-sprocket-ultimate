@@ -104,6 +104,7 @@ class Dm extends RefCounted:
 	var pass_to: Vector3 = Vector3.ZERO
 	var away: Vector3 = Vector3.RIGHT
 	var heard: bool = false
+	var glow: float = 0.0          # the glow this mode wants (the distance fade and the latch apply on top)
 
 
 # ================================================================== start
@@ -466,7 +467,7 @@ func _go(d: Nachtmahr, m: Dm, mode: int) -> void:
 
 func _tell(d: Nachtmahr, m: Dm) -> void:
 	_go(d, m, Dv.TELL)
-	d.glow_mult = float(dc.get("glow_tell", 1.0))
+	m.glow = float(dc.get("glow_tell", 1.0))
 	AudioDirector.play_3d("jet_fall_screech", d.global_position, float((cfg.get("horror", {}) as Dictionary).get("screech_db", 2.0)), 0.12)
 
 
@@ -541,7 +542,7 @@ func drive_demon(d: Nachtmahr, dt: float) -> void:
 				_away(d, m, false)
 		Dv.AWAY:
 			d.fly(pv + m.away * float(dc.get("away_mps", 30.0)), acc * 3.0, dt)
-			d.glow_mult = move_toward(d.glow_mult, float(dc.get("glow_circling", 0.0)), dt)
+			m.glow = move_toward(m.glow, float(dc.get("glow_circling", 0.0)), dt)
 			if m.t >= float(dc.get("away_s", 2.0)):
 				_go(d, m, Dv.CIRCLE)
 		Dv.LATCH:
@@ -551,13 +552,25 @@ func drive_demon(d: Nachtmahr, dt: float) -> void:
 		Dv.LEAVE:
 			var up: Vector3 = (Vector3(rel.x, 0.0, rel.z).normalized() + Vector3.UP * 0.8).normalized()
 			d.fly(pv + up * float(dc.get("away_mps", 30.0)) * 1.5, acc * 3.0, dt)
-			d.glow_mult = move_toward(d.glow_mult, 0.0, dt)
+			m.glow = move_toward(m.glow, 0.0, dt)
 			if m.t >= float(dc.get("leave_s", 6.0)):
 				_dm.erase(d)
 				demons.erase(d)
 				if hub != null and is_instance_valid(hub) and Net.session != null and (Net.is_client() or Net.is_host()):
 					hub.send_demon_gone(String(d.name), false)
 				d.queue_free()
+				return
+	d.glow_mult = glow_at(m.glow, dist, m.mode == Dv.LATCH, dc)
+
+
+## The glow a demon shows at `dist` m from the pilot: its mode's `glow`, faded to glow_close inside glow_near_m (from
+## full at glow_far_m: close, the glow would hide the body it belongs to) and out entirely while it is latched on.
+static func glow_at(glow: float, dist: float, latched_on: bool, c: Dictionary) -> float:
+	if latched_on:
+		return 0.0
+	var near: float = float(c.get("glow_near_m", 6.0))
+	var far: float = float(c.get("glow_far_m", 40.0))
+	return glow * clampf((dist - near) / maxf(0.1, far - near), float(c.get("glow_close", 0.2)), 1.0)
 
 
 ## It breaks off (beaten: it screams) or flies on through (after a strike): out to one side, then the circle again.
@@ -1014,6 +1027,7 @@ func _release_demons() -> void:
 			d.driver = null
 			d.flight = null
 			d.manual = false
+			d.glow_mult = 1.0
 			if d.is_alive() and hub != null and is_instance_valid(hub) and Net.session != null and (Net.is_client() or Net.is_host()):
 				hub.send_demon_gone(String(d.name), false)
 	demons.clear()
