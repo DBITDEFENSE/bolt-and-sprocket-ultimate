@@ -1,4 +1,5 @@
 {
-  "_doc": "UPDATE 27b (T-373 owns this file): flight-time visibility ranges, per-frame budgets and switches. jet_mod: this section's flight module (a res:// script path, JetMods), empty until it is built.",
-  "jet_mod": ""
+  "_doc": "UPDATE 27b (T-373 owns this file; docs/u27b/t373_flight_perf.md): the flight's performance helpers (gravelight/world/jet/jet_perf.gd, JetPerf). jet_mod: this section's flight module (a res:// script path, JetMods), empty when it has none. terrain_cap: the highest the open country can stand in each cell_m square, made from a samples x samples grid over the cell (the highest sample, plus the largest step between two neighbouring samples, plus margin_m), at most cells_per_tick new cells a physics tick (about 0.5 ms each), kept for the map; the bomb sight's prediction (JetBombsight.predict) samples the terrain only under the parts of a bomb's path that are not clear of it.",
+  "jet_mod": "",
+  "terrain_cap": {"cell_m": 50.0, "samples": 6, "margin_m": 1.5, "cells_per_tick": 3}
 }

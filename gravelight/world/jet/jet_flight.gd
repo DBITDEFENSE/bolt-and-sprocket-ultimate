@@ -449,6 +449,7 @@ func _ground_obstacle() -> void:
 	if pilot != null and is_instance_valid(pilot):
 		q.exclude = [pilot.get_rid()]
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+	JetPerf.rays += 1
 	if hit.is_empty():
 		return
 	if s.speed > float(_lc.get("bump_speed", 12.0)):
@@ -483,7 +484,9 @@ func _step_air(inp: Dictionary, delta: float, pilotless: bool = false) -> void:
 	if pilot != null and is_instance_valid(pilot):
 		q.exclude = [pilot.get_rid()]
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+	JetPerf.rays += 1
 	if hit.is_empty():
+		JetPerf.terrain += 1
 		var th: float = JetHub.terrain_height(get_tree(), s.pos.x, s.pos.z)
 		if s.pos.y > th:
 			return
@@ -1268,6 +1271,8 @@ func _ground_y(at: Vector3, fallback: float) -> float:
 	if pilot != null and is_instance_valid(pilot):
 		q.exclude = [pilot.get_rid()]
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+	JetPerf.rays += 1
+	JetPerf.terrain += 1
 	var y: float = (hit["position"] as Vector3).y if not hit.is_empty() else -INF
 	y = maxf(y, JetHub.terrain_height(get_tree(), at.x, at.z))
 	return y if y > -INF else fallback

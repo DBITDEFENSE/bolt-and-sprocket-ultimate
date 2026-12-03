@@ -74,7 +74,76 @@ func _exit_tree() -> void:
 ## The bomb's own path from `from` at `v` (gravity `g`, drag `drag`, steps of `dt`), swept over the ground: the open
 ## country (`terrain`: LandscapeTerrain heights each step) and one ray per `chunk_s` against `mask` (excluding
 ## `exclude`). [point, seconds, normal]; [INF, max_s, UP] when nothing is met within `max_s`.
+## T-373 (UPDATE 27b, flight performance): the same answer at a fraction of the cost. The path is walked a chunk at a
+## time from the step's closed form (the bomb's step, gravity then drag then the move, summed exactly: _bomb_at), and
+## the open country is sampled step by step only in a chunk whose lower end is not clear of the highest the ground can
+## stand under it (JetPerf.terrain_cap_box: a cached bound per 50 m cell); one ray per chunk as before. The step by step
+## sweep (predict_stepwise) sampled the terrain every step of a fall: 370 to 1,200 samples a tick, 3 to 45 ms, the most
+## in a fast climb (the bomb's arc goes up first, so its fall is long). JetPerf.disabled (the A/B) uses the old sweep.
 static func predict(ctx: Node3D, from: Vector3, v: Vector3, g: float, drag: float, dt: float, chunk_s: float, max_s: float,
+		mask: int, exclude: Array, terrain: bool) -> Array:
+	if JetPerf.disabled:
+		return predict_stepwise(ctx, from, v, g, drag, dt, chunk_s, max_s, mask, exclude, terrain)
+	var space: PhysicsDirectSpaceState3D = ctx.get_world_3d().direct_space_state if ctx != null and ctx.is_inside_tree() else null
+	var per: int = maxi(1, int(round(chunk_s / dt)))
+	var kmax: int = int(ceil(max_s / dt - 0.0001))
+	var a: float = 1.0 - drag * dt
+	var gdt: float = g * dt
+	# the fall speeds up all the way (slower than the drag's limit): each chunk's lowest point is one of its ends
+	var concave: bool = a >= 1.0 or v.y >= -gdt * a / (1.0 - a)
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
+	q.collision_mask = mask
+	q.exclude = exclude
+	var k0: int = 0
+	var p0: Vector3 = from
+	while k0 < kmax:
+		var k1: int = mini(k0 + per, kmax)
+		var p1: Vector3 = _bomb_at(from, v, gdt, a, dt, k1)
+		if terrain and (not concave or minf(p0.y, p1.y) <= JetPerf.terrain_cap_box(p0.x, p0.z, p1.x, p1.z)):
+			# near the ground: the bomb's own steps through this chunk, the open country at each
+			var vel: Vector3 = _bomb_vel(v, gdt, a, k0)
+			var p: Vector3 = p0
+			for k: int in range(k0 + 1, k1 + 1):
+				vel += Vector3.DOWN * g * dt
+				vel -= vel * drag * dt
+				var np: Vector3 = p + vel * dt
+				var th: float = LandscapeTerrain.ground_height(np.x, np.z)
+				JetPerf.terrain += 1
+				if np.y <= th:
+					var hit_t: Array = _ray(space, q, p0, np)
+					if not hit_t.is_empty():
+						return [hit_t[0], float(k) * dt, hit_t[1]]
+					return [Vector3(np.x, th, np.z), float(k) * dt, Vector3.UP]
+				p = np
+		if k1 % per == 0:
+			var hit: Array = _ray(space, q, p0, p1)
+			if not hit.is_empty():
+				return [hit[0], float(k1) * dt, hit[1]]
+		p0 = p1
+		k0 = k1
+	return [Vector3.INF, max_s, Vector3.UP]
+
+
+## Where the bomb's step (vel += g dt down, vel -= vel drag dt, pos += vel dt) puts it after `k` steps from `from` at
+## `v`: the sums of the step in closed form (doubles), `a` = 1 - drag dt, `gdt` = g dt.
+static func _bomb_at(from: Vector3, v: Vector3, gdt: float, a: float, dt: float, k: int) -> Vector3:
+	var s1: float = float(k)
+	var s2: float = float(k) * float(k + 1) * 0.5
+	if absf(1.0 - a) > 1e-12:
+		s1 = a * (1.0 - pow(a, k)) / (1.0 - a)
+		s2 = a / (1.0 - a) * (float(k) - s1)
+	return Vector3(from.x + dt * v.x * s1, from.y + dt * (v.y * s1 - gdt * s2), from.z + dt * v.z * s1)
+
+
+## The bomb's velocity after `k` steps (see _bomb_at).
+static func _bomb_vel(v: Vector3, gdt: float, a: float, k: int) -> Vector3:
+	var ak: float = pow(a, k)
+	var s1: float = float(k) if absf(1.0 - a) <= 1e-12 else a * (1.0 - ak) / (1.0 - a)
+	return Vector3(v.x * ak, v.y * ak - gdt * s1, v.z * ak)
+
+
+## UPDATE 27's sweep, step by step (JetPerf.disabled; the tests compare the two).
+static func predict_stepwise(ctx: Node3D, from: Vector3, v: Vector3, g: float, drag: float, dt: float, chunk_s: float, max_s: float,
 		mask: int, exclude: Array, terrain: bool) -> Array:
 	var space: PhysicsDirectSpaceState3D = ctx.get_world_3d().direct_space_state if ctx != null and ctx.is_inside_tree() else null
 	var p: Vector3 = from
@@ -94,6 +163,7 @@ static func predict(ctx: Node3D, from: Vector3, v: Vector3, g: float, drag: floa
 		k += 1
 		if terrain:
 			var th: float = LandscapeTerrain.ground_height(np.x, np.z)
+			JetPerf.terrain += 1
 			if np.y <= th:
 				# (the bomb's own rule: it bursts on the open country where the step ends)
 				var hit_t: Array = _ray(space, q, chunk_from, np)
@@ -115,6 +185,7 @@ static func _ray(space: PhysicsDirectSpaceState3D, q: PhysicsRayQueryParameters3
 	q.from = a
 	q.to = b
 	var hit: Dictionary = space.intersect_ray(q)
+	JetPerf.rays += 1
 	if hit.is_empty():
 		return []
 	return [hit["position"], hit.get("normal", Vector3.UP)]
