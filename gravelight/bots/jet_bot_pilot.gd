@@ -39,6 +39,7 @@ var shots_ticks: int = 0                # ticks it held the trigger
 var bombs_released: int = 0
 var missiles_fired: int = 0
 var held_for_safety: int = 0            # bomb releases and strafing bursts it held because a friendly was near
+var bomb_misses: int = 0               # bomb runs that reached the pack off its line (round again, no bomb)
 var floor_ticks: int = 0                # ticks its own floor lifted the aim
 var bounds_ticks: int = 0               # ticks the bounds' inner ring turned it
 var gcas_seen: bool = false             # T-374's ground avoidance was there (and was obeyed)
@@ -145,7 +146,9 @@ func tick(delta: float) -> Variant:
 			return _rollout()
 	# in the air
 	if state == St.WAIT:
-		return null
+		if f.agl < n("wait_agl_m", 40.0) * 2.0 and f.s.vel.y < 3.0:
+			return null
+		state = St.CLIMB   # (the landing was given up: climbing away, the pilot takes it from here)
 	if state == St.TAKEOFF:
 		state = St.CLIMB
 	if state != St.HOME and state != St.LAND:
@@ -560,14 +563,19 @@ func _bomb(delta: float) -> Dictionary:
 		var from: Vector3 = f.xf_now() * JetFlight.BOMB_DROP_POINT
 		var hit: Array = JetRules.bomb_impact(from, f.s.velocity(), at.y, JetFlight.JetBomb.G, float(_bombs_cfg.get("drag", 0.02)))
 		var imp: Vector3 = hit[0]
-		if Vector2(imp.x - at.x, imp.z - at.z).length() < n("bomb_release_m", 8.0):
-			if bomb_safe(imp, _friends, n("safety_m", 35.0)) and bomb_safe(at, _friends, n("safety_m", 35.0)):
+		var trk: Vector3 = Vector3(f.s.vel.x, 0.0, f.s.vel.z).normalized()
+		var rel: Vector3 = Vector3(imp.x - at.x, 0.0, imp.z - at.z)
+		# the moment the impact point reaches the pack (no more than bomb_release_m short of it): on line within
+		# bomb_cross_m it goes, else round again
+		if rel.dot(trk) > -n("bomb_release_m", 8.0):
+			if absf(rel.dot(trk.cross(Vector3.UP))) > n("bomb_cross_m", 6.0):
+				bomb_misses += 1
+			elif bomb_safe(imp, _friends, n("safety_m", 35.0)) and bomb_safe(at, _friends, n("safety_m", 35.0)):
 				ov["bomb"] = true
 				bombs_released += 1
-				_ext = true
 			else:
 				held_for_safety += 1
-				_ext = true
+			_ext = true
 	return ov
 
 

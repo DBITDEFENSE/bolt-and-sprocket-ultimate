@@ -197,6 +197,7 @@ func _jet_run(level: String, seed_n: int) -> void:
 	var climbed_out: bool = false
 	var after_t: float = 0.0
 	var snap: Dictionary = {}           # the flight's numbers, kept every tick (the node goes when it ends)
+	var pcount: Array = [0, 0, 0, ""]   # the pilot's held bombs / off-line runs / missiles / why it went home
 	var cost: Array = [0.0, 0, 0.0]     # the pilot's tick: sum of us, ticks, max us (PlayerBot.vehicle_us)
 	var end_info: Dictionary = {}
 	f.ended.connect(func(was_landed: bool) -> void:
@@ -219,6 +220,8 @@ func _jet_run(level: String, seed_n: int) -> void:
 			var vp: Variant = pb.get(&"vehicle_pilot")
 			if vp != null and is_instance_valid(vp) and (vp as Object).get(&"state_name") != null:
 				last_state = str((vp as Object).get(&"state_name"))
+				if vp is JetBotPilot:
+					pcount = [(vp as JetBotPilot).held_for_safety, (vp as JetBotPilot).bomb_misses, (vp as JetBotPilot).missiles_fired, (vp as JetBotPilot).home_why]
 			if f.crashed and crash_at == Vector3.INF:
 				crash_at = f.s.pos
 				crash_why = "%s agl %.0f spd %.0f hp %.0f fuel %.0f" % [last_state, f.agl, f.s.speed, f.health, f.s.fuel]
@@ -245,7 +248,7 @@ func _jet_run(level: String, seed_n: int) -> void:
 					if vp is JetBotPilot:
 						var jp: JetBotPilot = vp
 						tgt = str(int((JetTargets.info(jp.target)["pos"] as Vector3).distance_to(f.s.pos))) if jp.target != null and is_instance_valid(jp.target) else "-"
-						pk = "%d@%s held %d tries %d own %s" % [int(jp.pack["n"]) if not jp.pack.is_empty() else 0, str(Vector3i(jp.pack["pos"])) if not jp.pack.is_empty() else "-", jp.held_for_safety, jp.autoland_tries, str(jp.own_approach)]
+						pk = "%d@%s held %d miss %d tries %d own %s" % [int(jp.pack["n"]) if not jp.pack.is_empty() else 0, str(Vector3i(jp.pack["pos"])) if not jp.pack.is_empty() else "-", jp.held_for_safety, jp.bomb_misses, jp.autoland_tries, str(jp.own_approach)]
 					print("[vprobe]   t=%4.0f %-9s %s spd %5.1f agl %4.0f pos %s fuel %3.0f hp %3.0f ammo %3d bombs %d demons %d/%d tgt %s pack %s us %.0f" % [t,
 						last_state, JetFlight.Phase.keys()[f.phase], f.s.speed, f.agl, str(Vector3i(f.s.pos)), f.s.fuel, f.health, f.ammo, f.bombs,
 						f.demon_kills, f.demons.size(), tgt, pk, float(pb.get(&"vehicle_us"))])
@@ -273,7 +276,7 @@ func _jet_run(level: String, seed_n: int) -> void:
 		"bombs": int(snap.get("bombs", 0)), "ground_kills": int(snap.get("ground_kills", 0)),
 		"bomb_near_min": bomb_near.min() if not bomb_near.is_empty() else INF, "max_ring": max_ring,
 		"climbed_out": climbed_out, "bot_on_after": pb.is_on(), "brain_on": pb.brain != null and pb.brain.process_mode != Node.PROCESS_MODE_DISABLED,
-		"secs": t, "state": last_state, "us_avg": float(cost[0]) / maxf(1.0, float(cost[1])), "us_max": float(cost[2]), "us_n": int(cost[1])}
+		"secs": t, "state": last_state, "us_avg": float(cost[0]) / maxf(1.0, float(cost[1])), "us_max": float(cost[2]), "us_n": int(cost[1]), "held": pcount[0], "miss": pcount[1], "missiles": pcount[2], "home_why": pcount[3]}
 	_rows.append(row)
 	print("[vprobe] jet %-8s seed %d: took off %s, demons %d, fired %d hits %d (%.1f%%), crashed %s %s, landed %s, airborne %.0f s, bombs %d (nearest friend %.0f m), ground kills %d, ring max %.0f m, out %s, bot on %s, t %.0f" % [
 		level, seed_n, str(took_off), int(row["demon_kills"]), fired, hits, 100.0 * float(row["hit_rate"]), str(row["crashed"]), str(row["crash"]),
@@ -455,8 +458,8 @@ func _report() -> void:
 				r["shells"], r["mg"], int(r["near_shells"]) + int(r["near_mg"]), r["stuck_s"], r["out_ticks"], r["driven_m"],
 				float(r["left_seat_t"]) if float(r["left_seat_t"]) >= 0.0 else float(r["secs"]), "yes" if r["wreck"] else "no", r["us_avg"], r["us_max"], r["us_n"]])
 		return
-	print("[vprobe] | level | seed | took off | demons | hits / rounds | crashed | landed | airborne s | bombs | ground kills | ring max m | out, bot on | us/tick avg (max, ticks) |")
+	print("[vprobe] | level | seed | took off | demons | hits / rounds | missiles | crashed | landed (why home) | airborne s | bombs (held, off line) | ground kills | ring max m | out, bot on | us/tick avg (max, ticks) |")
 	for r: Dictionary in _rows:
-		print("[vprobe] | %s | %d | %s | %d | %d / %d (%.1f%%) | %s | %s | %.0f | %d | %d | %.0f | %s, %s | %.0f (%.0f, %d) |" % [r["level"], r["seed"], "yes" if r["took_off"] else "no", r["demon_kills"],
-			r["hits"], r["fired"], 100.0 * float(r["hit_rate"]), ("yes: " + str(r["crash"])) if r["crashed"] else "no", "yes" if r["landed"] else "no", r["airborne"], r["bombs"], r["ground_kills"], r["max_ring"],
+		print("[vprobe] | %s | %d | %s | %d | %d / %d (%.1f%%) | %d | %s | %s (%s) | %.0f | %d (%d, %d) | %d | %.0f | %s, %s | %.0f (%.0f, %d) |" % [r["level"], r["seed"], "yes" if r["took_off"] else "no", r["demon_kills"],
+			r["hits"], r["fired"], 100.0 * float(r["hit_rate"]), r["missiles"], ("yes: " + str(r["crash"])) if r["crashed"] else "no", "yes" if r["landed"] else "no", str(r["home_why"]), r["airborne"], r["bombs"], r["held"], r["miss"], r["ground_kills"], r["max_ring"],
 			"yes" if r["climbed_out"] else "no", "yes" if r["bot_on_after"] else "no", r["us_avg"], r["us_max"], r["us_n"]])
