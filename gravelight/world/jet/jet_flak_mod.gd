@@ -11,7 +11,7 @@ extends Node
 ##   AIMED    past aimed_m or after ranging_s (Assisted and Direct only): bursts bracket the jet; each rolls to hit
 ##            (chance(): rising with the time under aimed fire, falling when the jet heads home, jinks or flies low);
 ##            a hit is splinters through JetFlight.hurt(amount, part). Staying out kill_s brings the jet down.
-##   RELENT   heading home (within home_deg) for relent_s: the batteries stop.
+##   RELENT   relent_s after the pilot turned for home, once it heads home (within home_deg): the batteries stop.
 ## Easy keeps today's turn home at bounds.turn_m and only ever draws ranging fire (the reason given for the turn);
 ## Assisted and Direct fly on past turn_m (the flak is the wall) and UPDATE 23's forced turn moves out to hard_m:
 ## jet_input writes inp["bounds_b"], which JetFlight._step_air uses in place of JetRules.bounds_state. The ceiling
@@ -31,9 +31,10 @@ var batteries: PackedVector3Array = PackedVector3Array()   # world positions of 
 var stage: int = Stage.NONE
 var out_t: float = 0.0                   # seconds outside warn_m this time out, not counting time heading home
 var aim_t: float = 0.0                   # seconds under aimed fire this time out
-var home_t: float = 0.0                  # seconds heading home without a break
+var home_t: float = 0.0                  # seconds turning for home or heading home without a break
 var clock: float = 0.0                   # seconds this module has run in the air
-var homing: bool = false
+var homing: bool = false                 # heading within home_deg of the bearing home
+var turning_back: bool = false           # homing, or turning toward home faster than turn_back_dps
 var radius: float = 0.0                  # metres from bounds.center this tick
 # counters (tests, the smoke, the numbers table)
 var bursts: int = 0
@@ -74,6 +75,7 @@ var _sh_hit: PackedByteArray = PackedByteArray()          # it rolled a hit
 var _sh_next: int = 0
 var _warn_key: int = -1
 var _shake_t: float = 0.0
+var _home_ang: float = -1.0
 
 
 func _init() -> void:
@@ -109,6 +111,9 @@ func jet_start(f: Node) -> void:
 		ground = func(p: Vector3) -> float: return flight.ground_at(p)
 	batteries = place_batteries(batteries_for(String(GameState.map_id), _center, cfg.get("batteries", {})), ground, float(_sh.get("muzzle_up_m", 2.0)))
 	_level_cfg()
+	# the map's pool now (built once per map, kept for the next flight), not as the jet crosses the edge
+	if flight != null and flight.is_inside_tree():
+		fx = FlakBurst.of(flight.get_parent() if flight.get_parent() != null else flight)
 
 
 func jet_input(_f: Node, inp: Dictionary, _delta: float) -> void:
@@ -272,6 +277,8 @@ func _update_stage(delta: float) -> void:
 	if radius <= _warn_m:
 		stage = Stage.NONE
 		homing = false
+		turning_back = false
+		_home_ang = -1.0
 		if radius < _warn_m - float(_st.get("reset_in_m", 40.0)):
 			out_t = 0.0
 			aim_t = 0.0
@@ -282,11 +289,17 @@ func _update_stage(delta: float) -> void:
 	var flat: Vector2 = Vector2(v.x, v.z)
 	if flat.length() < 1.0:
 		flat = Vector2(flight.s.fwd().x, flight.s.fwd().z)
-	homing = flat.length() > 0.001 and absf(flat.angle_to(to_c)) <= deg_to_rad(float(_st.get("home_deg", 50.0)))
-	home_t = home_t + delta if homing else 0.0
+	var ang: float = absf(flat.angle_to(to_c))
+	homing = flat.length() > 0.001 and ang <= deg_to_rad(float(_st.get("home_deg", 50.0)))
+	# turning for home (the angle to home closing faster than turn_back_dps): the gunners lose the lead as for homing
+	turning_back = homing or (_home_ang >= 0.0 and (_home_ang - ang) / maxf(delta, 0.0001) > deg_to_rad(float(_st.get("turn_back_dps", 6.0))))
+	_home_ang = ang
+	# the relent clock runs from the moment the pilot starts the turn for home (and resets when the nose swings out
+	# again); the batteries stop once it has run relent_s and the jet heads home
+	home_t = home_t + delta if turning_back else 0.0
 	if not homing:
 		out_t += delta
-	stage = stage_for(radius, out_t, home_t, _aimed_ok, _warn_m, float(_st.get("aimed_m", _turn_m)), float(_st.get("ranging_s", 4.0)), float(_st.get("relent_s", 3.0)))
+	stage = stage_for(radius, out_t, home_t if homing else 0.0, _aimed_ok, _warn_m, float(_st.get("aimed_m", _turn_m)), float(_st.get("ranging_s", 4.0)), float(_st.get("relent_s", 3.0)))
 	if stage == Stage.AIMED:
 		aim_t += delta
 
@@ -324,7 +337,7 @@ func shoot(aimed: bool) -> void:
 	var hit: bool = false
 	var off: Vector3
 	if aimed:
-		var c: float = chance(aim_t, out_t, _level_k, _kill_s, homing, flight.s.g_load, flight.agl, _am)
+		var c: float = chance(aim_t, out_t, _level_k, _kill_s, turning_back, flight.s.g_load, flight.agl, _am)
 		hit = rng.randf() < c
 		var r: Array = _am.get("hit_m", [4.0, 12.0]) if hit else _am.get("near_m", [20.0, 48.0])
 		off = _rand_dir() * rng.randf_range(float(r[0]), float(r[1]))
@@ -491,6 +504,31 @@ func _update_warn() -> void:
 		_:
 			warn_text = str(_hud.get("warn", "FLAK: TURN BACK, HOME %03d %s")) % [brg, str(_hud.get("left" if left else "right", "LEFT" if left else "RIGHT"))]
 	flight.set_meta(&"flak_warn", warn_text)
+
+
+## Clocks and counters back to a fresh flight's (smokes and tools that reuse one flight); shells in the air are dropped.
+func reset() -> void:
+	stage = Stage.NONE
+	out_t = 0.0
+	aim_t = 0.0
+	home_t = 0.0
+	clock = 0.0
+	homing = false
+	turning_back = false
+	_home_ang = -1.0
+	bursts = 0
+	aimed_bursts = 0
+	hits = 0
+	escaped = 0
+	damage = 0.0
+	first_burst_t = -1.0
+	first_hit_t = -1.0
+	last_burst_t = -1.0
+	max_live_shells = 0
+	shake = 0.0
+	_acc = 1.0
+	_sh_t.fill(-1.0)
+	_sh_hit.fill(0)
 
 
 ## One line for the logs and the note.
