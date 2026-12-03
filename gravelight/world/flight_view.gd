@@ -51,7 +51,12 @@ var glow: MultiMeshInstance3D = null
 var flight_env: Environment = null
 var in_cloud: float = 0.0
 var lifted: int = 0                 # cut-offs changed on the last enter (the note, the tests)
+var small_cut: int = 0              # T-373: small things given a flight cut-off on the last enter (JetPerf.small_cut)
+var enter_cut_us: int = 0          # T-373: what the cut-off walk cost on the last enter (one frame, at boarding)
+var _small: Array = []              # T-373: [GeometryInstance3D, the value before the small cut, the cut] (the tool's A/B)
+var _small_next: int = 0            # T-373: the first of _small not written yet (small_props.per_frame a frame)
 var _saved: Array = []              # [Object, property, original, written]
+var _saved_ix: Dictionary = {}      # T-373: instance id -> indices into _saved (_put was a scan of _saved per call)
 var _params: Array = []             # [ShaderMaterial, parameter, original, written]
 var _world_env: Environment = null
 var _land: Landscape = null
@@ -145,13 +150,16 @@ func enter_profile(c: Camera3D) -> void:
 	cam = c
 	enters += 1
 	_saved.clear()
+	_saved_ix.clear()
 	_params.clear()
 	_sun_off.clear()
 	_put(c, &"far", float(cfg.get("far_m", 2100.0)))
 	_put(get_viewport(), &"mesh_lod_threshold", float(cfg.get("mesh_lod_threshold", 1.0)))
 	for vc: Node in _all(map, func(n: Node) -> bool: return n is ViewCells):
 		_put(vc, &"show_all", true)
+	var t0: int = Time.get_ticks_usec()
 	lifted = _lift_cutoffs(c)
+	enter_cut_us = Time.get_ticks_usec() - t0
 	_stretch_sun()
 	_world_env = _map_env()
 	if _world_env != null:
@@ -165,7 +173,7 @@ func enter_profile(c: Camera3D) -> void:
 		_enter_landscape()
 	_enter_glow()
 	tick(0.0)
-	print("[FlightView] flight profile on: %d cut-offs lifted, %d values held, %d lamp glow cards" % [lifted, _saved.size(), _glow_lamps.size()])
+	print("[FlightView] flight profile on: %d cut-offs lifted, %d small things cut (T-373; the walk %.1f ms), %d values held, %d lamp glow cards" % [lifted, small_cut, enter_cut_us / 1000.0, _saved.size(), _glow_lamps.size()])
 
 
 func exit_profile() -> void:
@@ -180,7 +188,9 @@ func exit_profile() -> void:
 		if m != null and _same(m.get_shader_parameter(p[1]), p[3]):
 			m.set_shader_parameter(p[1], p[2])
 	_saved.clear()
+	_saved_ix.clear()
 	_params.clear()
+	_small.clear()
 	for n: Variant in [far_country, clouds, glow]:
 		if n != null and is_instance_valid(n):
 			(n as Node3D).visible = false
@@ -196,12 +206,17 @@ func _put(o: Object, prop: StringName, v: Variant) -> void:
 	if o == null:
 		return
 	var found: bool = false
-	for e: Array in _saved:
+	var id: int = o.get_instance_id()
+	var ix: Array = _saved_ix.get(id, [])
+	for i: int in ix:
+		var e: Array = _saved[i]
 		if e[0] == o and e[1] == prop:
 			e[3] = v
 			found = true
 			break
 	if not found:
+		ix.append(_saved.size())
+		_saved_ix[id] = ix
 		_saved.append([o, prop, o.get(prop), v])
 	o.set(prop, v)
 
@@ -236,29 +251,70 @@ func saved() -> Array:
 # ================================================================== the parts
 
 ## Lifts the generators' detail cut-offs and keeps any other plain cut-off only for what is under min_pixels.
+## T-373: then a small thing (JetPerf.small_cut, data/gravelight/jet_perf.json small_props) is drawn only while it is
+## over a few pixels on screen, cut-off or none: from the air the map gave the camera ~3,400 instances, two thirds of
+## them under 3 m and hundreds of metres away. Never what the pilot fights (JetPerf.fought) or the players and jets.
 func _lift_cutoffs(c: Camera3D) -> int:
 	var n: int = 0
+	small_cut = 0
+	_small.clear()
+	_small_next = 0
 	var k: float = pixel_reach(c.fov, float(cfg.get("min_pixels", 1.5)))
+	var ks: float = JetPerf.small_reach(c.fov)
+	var lit: Dictionary = {}   # (the burning town's fires: seen from the air on purpose, never cut)
+	var land: Landscape = map.get_node_or_null("Landscape") as Landscape
+	if land != null:
+		for f: MeshInstance3D in land.town_fires:
+			lit[f] = true
 	var stack: Array[Node] = [map]
+	var fought: Array[bool] = [false]
 	while not stack.is_empty():
 		var node: Node = stack.pop_back()
+		var keep: bool = fought.pop_back() or JetPerf.fought(node)
 		if node is Player or node.is_in_group(&"jet_flights"):
 			continue
 		for ch: Node in node.get_children():
 			stack.append(ch)
+			fought.append(keep)
 		var gi: GeometryInstance3D = node as GeometryInstance3D
-		if gi == null or gi.visibility_range_begin > 0.0 or gi.visibility_range_end <= 0.0 or String(gi.name).begins_with("ShadowProxy_"):
+		if gi == null or gi.visibility_range_begin > 0.0:
 			continue
-		if _in_container(gi):
-			_put(gi, &"visibility_range_end", 0.0)
-			n += 1
-			continue
+		var end: float = gi.visibility_range_end
 		var box: AABB = gi.global_transform * (gi as VisualInstance3D).get_aabb()
-		var want: float = box.get_longest_axis_size() * k
-		if want > gi.visibility_range_end:
-			_put(gi, &"visibility_range_end", want)
-			n += 1
+		if end > 0.0 and not String(gi.name).begins_with("ShadowProxy_"):
+			if _in_container(gi):
+				end = 0.0
+				_put(gi, &"visibility_range_end", end)
+				n += 1
+			else:
+				var want: float = box.get_longest_axis_size() * k
+				if want > end:
+					end = want
+					_put(gi, &"visibility_range_end", end)
+					n += 1
+		if ks > 0.0 and not keep and not lit.has(gi):
+			var r: float = JetPerf.small_cut(box, ks)
+			if r > 0.0 and (end <= 0.0 or r < end):
+				_small.append([gi, end, r])   # (written a share a frame from tick: _drain_small)
+				small_cut += 1
 	return n
+
+
+## T-373: writes the next small_props.per_frame small cuts (all of them in a few frames after the flight camera comes
+## on: written in one go they made the boarding frame ~50 ms longer on Map 0).
+func _drain_small() -> void:
+	var n: int = maxi(1, int((JetPerf.cfg().get("small_props", {}) as Dictionary).get("per_frame", 500)))
+	var end: int = mini(_small.size(), _small_next + n)
+	while _small_next < end:
+		var e: Array = _small[_small_next]
+		_small_next += 1
+		if is_instance_valid(e[0]):
+			_put(e[0] as Object, &"visibility_range_end", float(e[2]))
+
+
+## T-373: the small things' flight cut-offs as they are now: [[GeometryInstance3D, the value before, the cut]] (tools).
+func small_cuts() -> Array:
+	return _small.duplicate()
 
 
 ## Metres of distance per metre of size at which a thing is `px` pixels tall at REF_HEIGHT_PX under `fov_deg` (pure).
@@ -479,6 +535,7 @@ func _update_glow() -> void:
 func tick(delta: float) -> void:
 	if cam == null or not is_instance_valid(cam):
 		return
+	_drain_small()
 	for sun: Variant in _sun_off:
 		if is_instance_valid(sun) and (sun as DirectionalLight3D).shadow_enabled:
 			_put(sun as DirectionalLight3D, &"shadow_enabled", false)
