@@ -106,6 +106,9 @@
     },
     "chalk.frag": {
      "plate": "The wreck's grenade box, hoisted up with the rest · Lutz chalked it: \"NICHT ANFASSEN\" · the girls' chalk is beside it"
+    },
+    "chalk.sten": {
+     "plate": "\"Beutewaffe (brit.)\" · the partisans' drop, found in a barrel of the vault · chalked by Jakub, who knew what it was"
     }
    }
   },
@@ -204,6 +207,9 @@
      "plate": "Consignment W.T. · Cabinet 2 of 2 · ELEVATION · J. Maurer · \"for the vault, by order of Abt. I\"",
      "title": "Maker's Plate: Skyhook Sekt (the Core Vault)",
      "text": "The pale sky-blue glider-nosed cabinet under the Core Vault's north wall, between the two ramp doors where the laboratory's cable run comes down the rock, its little propeller ticking round whenever somebody jumps near it, a junction box wired straight into it from the conduit overhead.\n\nHELVETIA AUTOMATEN AG · BASEL. Hygienic beverage dispenser, glider pattern. Formula: J. Maurer, Windkanal Thalbach. Consignment Werk Thalbach, 2 of 2. \"Leicht · Lieber · Landen.\"\n\nThe second of Werk Thalbach's two unordered cabinets came down the shaft on the cage with the Crucible's crates and was stood where Abteilung I wanted it: within thirty metres of the heart, like everything else the readings had to be taken beside. The installers' docket says the vault's floor \"lifts\" under the heart when it sings and that a man who had drunk the Sekt came down on his feet every time. Nobody signed the line that asked whether he had wanted to go up."
+    },
+    "chalk.mosin_nagant": {
+     "plate": "\"Beutewaffe (sowj.)\" · came west in a sealed wagon off the eastern line · the rail guards' clamp"
     }
    }
   },
@@ -282,6 +288,9 @@
     },
     "chalk.thompson": {
      "plate": "Pier 2, by the gangway · the boarding party's, a trophy"
+    },
+    "chalk.bren": {
+     "plate": "Pen hall, west wall · \"Beutewaffe (brit.)\" · the commandos' gun, left on the slipway with its last magazine"
     }
    }
   },
@@ -342,7 +351,7 @@
     "chalk": {
      "plate": "Three strokes and a hook, in chalk, on a casing in the goods shed",
      "title": "Chalk at Thalbach: the works' standing orders and the labourers' alphabet",
-     "text": "Chalked on the goods shed's door: the works' standing order for the rail yard (\"all consignments marked W.T. unload under the netting; no lamps\"), the shunters' tally, and, lower, in a different chalk, three strokes and a hook. The labourers who were marched west on 2 May left the alphabet on everything they touched: a bomb casing, a jig frame, a crate of valve plates. Three strokes and a hook means \"weak, ours, don't trust it.\" Wall guns chalked in the works: the Kar98k by the cellar, the M1 Carbine on the housing wall, the MP40 on the yard wall, the Thompson over the canteen stage, the M1 Garand on the church tower, the STG-44 in the assembly hall, the BAR by the test stands."
+     "text": "Chalked on the goods shed's door: the works' standing order for the rail yard (\"all consignments marked W.T. unload under the netting; no lamps\"), the shunters' tally, and, lower, in a different chalk, three strokes and a hook. The labourers who were marched west on 2 May left the alphabet on everything they touched: a bomb casing, a jig frame, a crate of valve plates. Three strokes and a hook means \"weak, ours, don't trust it.\" Wall guns chalked in the works: the Kar98k by the cellar, the M1 Carbine on the housing wall, the MP40 on the yard wall, the Thompson over the canteen stage, the M1 Garand on the church tower, the STG-44 in the assembly hall, the BAR by the test stands, the FG 42 in the wind tunnel hall."
     },
     "chalk.kar98k": {
      "plate": "Kar98k · Hausblock 1, cellar door · \"for the warden\""
@@ -364,6 +373,9 @@
     },
     "chalk.bar": {
      "plate": "BAR · Prüfstand, east wall · \"test-stand crew, never fired\""
+    },
+    "chalk.fg42": {
+     "plate": "FG 42 · Windkanal, north wall · \"paratroop trials, returned unused\""
     }
    }
   },

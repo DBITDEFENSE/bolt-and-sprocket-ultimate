@@ -11,7 +11,9 @@
   "burst_distance_m": 1.6,
   "fight_swings": 3,
   "swing_every_s": 0.55,
-  "zombie_health": 200
+  "zombie_health": 200,
+  "replace_max": 3,
+  "replace_delay_s": 2.0
  },
  "max_hp": 100,
  "bleedout_seconds": 60.0,

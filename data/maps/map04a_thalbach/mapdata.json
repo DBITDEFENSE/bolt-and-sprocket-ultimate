@@ -16,7 +16,7 @@
     1451
   ],
   "baked_at": "2026-11-02T15:01:41",
-  "poi_signature": "905402e1be563aaa37b58656d78df4d7",
+  "poi_signature": "20569ed56f929d530a9452f19f636d64",
   "floors": [
     {
       "id": "works",
@@ -1353,6 +1353,23 @@
       "key": "Gameplay/WallBuy_bar",
       "data": {
         "weapon_id": "bar"
+      }
+    },
+    {
+      "id": "wall_buy:Gameplay/WallBuy_fg42",
+      "type": "wall_buy",
+      "pos": [
+        22.25,
+        1.5,
+        117.81
+      ],
+      "floor": 0,
+      "label": "FG 42",
+      "price": 1500,
+      "node_path": "Gameplay/WallBuy_fg42",
+      "key": "Gameplay/WallBuy_fg42",
+      "data": {
+        "weapon_id": "fg42"
       }
     },
     {

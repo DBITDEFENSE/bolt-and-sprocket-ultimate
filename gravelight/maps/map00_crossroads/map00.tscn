@@ -39251,6 +39251,17 @@ light_color = Color(1, 0.8, 0.55, 1)
 light_energy = 0.6
 omni_range = 1.8
 
+[node name="WallBuy_sten" type="Node3D" parent="Gameplay"]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 18.93, -1.7, 0.19)
+script = ExtResource("116_woe3e")
+weapon_id = &"sten"
+
+[node name="BuyLight_sten" type="OmniLight3D" parent="Gameplay"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.93, -0.95, 0.69)
+light_color = Color(1, 0.8, 0.55, 1)
+light_energy = 0.6
+omni_range = 1.8
+
 [node name="Zone_TAPROOM_0" type="Node3D" parent="Gameplay" unique_id=1416368720]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 8)
 script = ExtResource("108_ml204")

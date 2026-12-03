@@ -19,6 +19,8 @@ signal applied(seed_value: int)
 
 ## The next match's deal seed (consumed by it); -1: none.
 static var forced_seed: int = -1
+## The script a perk spot node carries (scene_spot_rows reads only those from a packed scene).
+const PERK_SPOT_SCRIPT: String = "res://gravelight/world/perk_spot.gd"
 
 var seed_value: int = -1
 var deal: Dictionary = {}          # perk id (String) -> spot id (String)
@@ -177,7 +179,7 @@ static func scene_spot_rows(scene_path: String) -> Array:
 		var props: Dictionary = {}
 		for j: int in st.get_node_property_count(i):
 			props[String(st.get_node_property_name(i, j))] = st.get_node_property_value(i, j)
-		# T-383: only the perk spots. The buildables' part places (BuildablePart, Part_* on map00, map01 and map04c)
+		# T-383, T-384 (both found it): only the perk spots. The buildables' part places (BuildablePart, Part_* on map00, map01 and map04c)
 		# carry a spot_id too; read as tonic places they changed every deal seed_where pinned.
 		var sc: Script = props.get("script") as Script
 		if props.has("spot_id") and sc != null and sc.resource_path.ends_with("perk_spot.gd"):

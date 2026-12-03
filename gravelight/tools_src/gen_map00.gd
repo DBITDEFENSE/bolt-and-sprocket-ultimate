@@ -1713,6 +1713,10 @@ const BUYS: Array = [
 	[&"thompson", Vector3(22.0, 1.5, 34 + T * 0.5 + 0.04), 180.0],   # the yard: chalked on the stable's outside wall
 	[&"bar", Vector3(18.0, ATT_Y + 1.5, T * 0.5 + 0.04), 180.0],   # the attic (T-224): the BAR off GRAVELIGHT ONE, on the north wall east of the chimney
 	[&"frag", Vector3(24 - T * 0.5 - 0.04, ATT_Y + 1.5, 7.8), 90.0],   # the attic: the wreck's grenade box, east gable south of the hoist window
+	# UPDATE 28 (T-384): the Sten in the Old Cellar's barrel vault, on its north wall (the partisans' drop gun; 5 m from
+	# the vault window and from the installers' breach, clear of the ammo box and the loop's barrel stack); added to the
+	# scene by hand, audited by probe_u28_wallbuy_spots: a regeneration builds the same node and its lamp
+	[&"sten", Vector3(18.93, CELLAR_Y + 1.5, T * 0.5 + 0.04), 180.0],
 ]
 ## Ammo boxes (Update 02 section 4, T-049): [name, floor position, yaw so local -Z faces the room]. Behind the bar
 ## against the back shelf at the alcove's dead end (clear of Alix's trapdoor at 6.6, 5.6 and the alcove's mouth at
