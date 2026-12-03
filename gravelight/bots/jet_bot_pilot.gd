@@ -222,10 +222,13 @@ func _safety(ov: Dictionary) -> void:
 		if aim.y < climb:
 			floor_ticks += 1
 			aim = Vector3(aim.x, climb, aim.z).normalized()
-	if state != St.HOME and state != St.LAND:
-		# (judged where it will be bounds_look_s on: a turn at speed takes room)
-		var ahead: Vector3 = f.s.pos + Vector3(f.s.vel.x, 0.0, f.s.vel.z) * n("bounds_look_s", 6.0)
-		var turned: Vector3 = inside_bounds(ahead, aim, _bc, n("inner_margin_m", 220.0), f.s.vel)
+	if state != St.LAND:
+		# (judged where it will be bounds_look_s on: a turn at speed takes room; going home, where it is now and only
+		# home_margin_m inside the warning ring: the approach entries lie out past the inner ring)
+		var home: bool = state == St.HOME
+		var ahead: Vector3 = f.s.pos if home else f.s.pos + Vector3(f.s.vel.x, 0.0, f.s.vel.z) * n("bounds_look_s", 6.0)
+		var margin: float = n("home_margin_m", 40.0) if home else n("inner_margin_m", 220.0)
+		var turned: Vector3 = inside_bounds(ahead, aim, _bc, margin, f.s.vel)
 		if turned != aim:
 			bounds_ticks += 1
 			aim = turned
@@ -672,7 +675,7 @@ func _home(delta: float) -> Dictionary:
 			var td: float = touchdown_along(f.s.pos, f.s.vel, f.agl, le)
 			var back: float = -Vector3(f.s.pos.x - le["thr"].x, 0.0, f.s.pos.z - le["thr"].z).dot(le["dir"])
 			var length: float = float(f.strip.get("length", 110.0))
-			if f.agl > n("go_round_min_agl_m", 2.0) and f.agl < n("go_round_agl_m", 90.0) and back < n("go_round_back_m", 250.0) 					and td > length * n("go_round_frac", 0.667):
+			if f.agl > n("go_round_min_agl_m", 2.0) and f.agl < n("go_round_agl_m", 90.0) and back < n("go_round_back_m", 250.0) 					and td > length * n("go_round_frac", 0.667) and f.s.fuel > n("go_round_min_fuel", 20.0) 					and go_rounds < int(n("go_round_max", 1.0)):
 				# its own check: this touchdown will be past the last third of the strip (the auto-land's long landing,
 				# T-364's to fix): the key again hands the jet back; round again, to the other end
 				go_rounds += 1
