@@ -29,12 +29,21 @@ report() {
 	grep -E "^\[hitch\] (map|load|frames|renderer|FPS|noise|by event|  |forced|the worst)" "$LOG" | grep -v "^\[hitch\]   prof" | head -80
 }
 if [ "$WSL" = 1 ]; then
-	# software rendering under Xvfb: one render at a time across all workers (the lock), check memory first
+	# Software rendering under Xvfb (Forward+ on lavapipe Vulkan, cheap pixels): the timings are not a card's, but the
+	# pipelines the engine compiles while drawing are counted the same. One render at a time across all workers (the
+	# lock); memory checked first.
 	L="$(git rev-parse --path-format=absolute --git-common-dir)/../.smoke_logs/wsl_render.lock"
 	until mkdir "$L" 2>/dev/null; do sleep 20; done
 	trap 'rmdir "$L"' EXIT
 	wsl.exe -e free -m
-	WSL_TIMEOUT="${WSL_TIMEOUT:-2400}" sh tools/wsl_godot.sh --res="$RES" --path . res://gravelight/tools_src/hitch_probe.tscn -- --offscreen $ARGS "$@" > "$LOG" 2>&1 < /dev/null
+	to_wsl() { printf '%s' "$1" | sed -e 's#^/\([A-Za-z]\)/#/mnt/\1/#' -e 's#^\([A-Za-z]\):#/mnt/\1#' -e 's#\\#/#g'; }
+	G="tools/dl_godot/Godot_v4.7.2-stable_linux.x86_64"
+	if [ ! -f "$G" ]; then
+		MAIN="$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd)"
+		G="$(to_wsl "$MAIN")/$G"
+	fi
+	WRES="${GPU_BENCH_RES:-1280x720}"
+	wsl.exe --cd "$(to_wsl "$(pwd)")" -e bash -lc "timeout ${WSL_TIMEOUT:-2400} xvfb-run -a -s '-screen 0 ${WRES}x24' '$G' --rendering-driver vulkan --audio-driver Dummy --resolution $WRES --path . res://gravelight/tools_src/hitch_probe.tscn -- --offscreen $ARGS --cheap $*" > "$LOG" 2>&1 < /dev/null
 	echo "== gpu_bench (WSL, software GL: the timings are not a card's) exit $? -> $LOG"
 	report
 	exit 0

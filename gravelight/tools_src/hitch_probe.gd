@@ -92,6 +92,14 @@ var _st_a: int = 0
 var _st_b: int = 0
 var _st_c: int = 0
 var _split: String = ""
+## --scripts: every scripted node's _process taken off the engine's loop and called by this tool, timed by script
+## (as perf_marks --probe does; the scripts then run at one point of the process pass, so the order moves a little):
+## a slow frame names the scripts that took its time
+var _scripts: bool = false
+var _sgroups: Dictionary = {}       # script file -> Array of nodes
+var _sframe: Dictionary = {}        # script file -> usec in this frame
+var _sscan_t: float = 0.0
+var _prober: Node = null
 var _compiles_total: Vector4i = Vector4i.ZERO
 
 
@@ -121,6 +129,8 @@ func _ready() -> void:
 			_csv_path = a.substr(6)
 		elif a.begins_with("--time-signals="):
 			_time_signals = a.substr(15).split(",", false)
+		elif a == "--scripts":
+			_scripts = true
 		elif a == "--render":
 			_render = true
 		elif a == "--cheap":   # software rendering under WSL: cheap pixels, the same things drawn (perf_marks --cheap)
@@ -239,6 +249,8 @@ func _on_node_added(n: Node) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if _in_window and not _done:
+		_forces()   # here, not in _process: what a forced down costs is the game's, inside the measured frame
 	_st_b = Time.get_ticks_usec()
 
 
@@ -249,6 +261,72 @@ func stamp_physics() -> void:
 
 func stamp_process() -> void:
 	_st_c = Time.get_ticks_usec()
+
+
+static func _prober_script() -> GDScript:
+	var g: GDScript = GDScript.new()
+	g.source_code = "extends Node
+var probe: Node
+func _process(d: float) -> void:
+	probe.run_scripts(d)
+"
+	g.reload()
+	return g
+
+
+## --scripts: takes the processing scripted nodes of the tree (outside this tool) off the engine's process loop.
+func _scan_scripts() -> void:
+	var stack: Array[Node] = [get_tree().root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c: Node in n.get_children():
+			stack.append(c)
+		var s: Script = n.get_script() as Script
+		if s == null or n == self or is_ancestor_of(n) or not n.is_processing() or not n.has_method(&"_process"):
+			continue
+		var key: String = s.resource_path.get_file()
+		if key == "":
+			key = n.get_class() + "(inline)"
+		if not _sgroups.has(key):
+			_sgroups[key] = []
+		n.set_process(false)
+		(_sgroups[key] as Array).append(n)
+
+
+## --scripts: calls the taken nodes' _process, timed by script (the prober node calls it once a frame).
+func run_scripts(delta: float) -> void:
+	_sscan_t -= delta
+	if _sscan_t <= 0.0:
+		_sscan_t = 0.5
+		var s0: int = Time.get_ticks_usec()
+		_scan_scripts()
+		_skip_us += Time.get_ticks_usec() - s0
+	for key: String in _sgroups:
+		var arr: Array = _sgroups[key]
+		var t0: int = Time.get_ticks_usec()
+		var i: int = 0
+		while i < arr.size():
+			var n: Variant = arr[i]
+			if not is_instance_valid(n) or not (n as Node).is_inside_tree():
+				arr.remove_at(i)
+				continue
+			if (n as Node).can_process():
+				(n as Node).call(&"_process", delta)
+			i += 1
+		var el: int = Time.get_ticks_usec() - t0
+		if el > 0:
+			_sframe[key] = int(_sframe.get(key, 0)) + el
+
+
+func _scripts_text(top: int) -> String:
+	if _sframe.is_empty():
+		return ""
+	var keys: Array = _sframe.keys()
+	keys.sort_custom(func(a: String, b: String) -> bool: return int(_sframe[a]) > int(_sframe[b]))
+	var out: PackedStringArray = []
+	for k: String in keys.slice(0, top):
+		out.append("%s %.2f" % [k, int(_sframe[k]) / 1000.0])
+	return " | scripts: " + ", ".join(out)
 
 
 static func _stamp_script() -> GDScript:
@@ -294,11 +372,11 @@ func _process(_delta: float) -> void:
 			_begin_window()
 	else:
 		_frame_done(wall)
-		_forces()
 		if _t - _win_t0 >= _secs:
 			_finish()
 			return
 	_ev.clear()
+	_sframe.clear()
 	_kinds.clear()
 	_scenes.clear()
 	_nodes_added = 0
@@ -328,6 +406,14 @@ func _begin_window() -> void:
 	_cards_prev = PlayerCard.composed
 	for sname: String in _time_signals:
 		_wrap_listeners(StringName(sname))
+	if _scripts:
+		_prober = Node.new()
+		_prober.name = "ScriptProber"
+		_prober.process_mode = Node.PROCESS_MODE_ALWAYS
+		_prober.set_script(_prober_script())
+		_prober.set("probe", self)
+		add_child(_prober)
+		_scan_scripts()
 	var settle: Array = Array(_settle_frames)
 	settle.sort()
 	print("[hitch] load: scene load + instantiate %.0f ms, the map's first frame %.0f ms, the settle (%d frames, %.1f s): sum %.0f ms, worst %.1f ms; files not yet cached %d (listed in %.0f ms)" % [
@@ -425,9 +511,9 @@ func _frame_done(wall: int) -> void:
 			var kinds: PackedStringArray = []
 			for k: StringName in _kinds:
 				kinds.append("%s x%d" % [k, int(_kinds[k])])
-			var line: String = "t=%.2f %.1f ms (%s)%s res %+d nodes +%d%s | %s | %s | %s%s" % [
+			var line: String = "t=%.2f %.1f ms (%s)%s res %+d nodes +%d%s | %s | %s | %s%s%s" % [
 				tw, wall / 1000.0, _split, rtxt, dres, _nodes_added, (" " + str(Array(_scenes))) if not _scenes.is_empty() else "",
-				", ".join(kinds), "; ".join(_ev.slice(0, 10)), BotProf.tick_text(6),
+				", ".join(kinds), "; ".join(_ev.slice(0, 10)), BotProf.tick_text(6), _scripts_text(5),
 				(" | new in cache: " + ", ".join(got.slice(0, 8))) if not got.is_empty() else ""]
 			_slow.append([wall, line])
 			print("[hitch] SLOW " + line)
@@ -442,8 +528,8 @@ func _frame_done(wall: int) -> void:
 
 ## The forced events: bots put down at --downs, the player at --player-down (a bot gets them back up).
 func _forces() -> void:
-	var tw: float = _t - _win_t0
-	var tp: float = _t_prev - _win_t0
+	var tw: float = float(Engine.get_physics_frames() - _pf0) / float(Engine.physics_ticks_per_second) - _win_t0
+	var tp: float = tw - 1.0 / float(Engine.physics_ticks_per_second)
 	for i: int in _downs.size():
 		if tp < _downs[i] and tw >= _downs[i]:
 			var bots: Array = get_tree().get_nodes_in_group(&"bots")
