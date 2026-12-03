@@ -138,6 +138,10 @@ static func _copy(src: String, riveted: bool) -> Material:
 		return base
 	var m: BaseMaterial3D = (base as BaseMaterial3D).duplicate() as BaseMaterial3D
 	m.vertex_color_use_as_albedo = true
+	# the paint's lift (rail_stock.json paint): the library's black is near 0.02-0.16, a slab with no detail in shade
+	var lift: float = float((config().get("paint", {}) as Dictionary).get(src, 1.0))
+	if lift != 1.0:
+		m.albedo_color = Color(m.albedo_color.r * lift, m.albedo_color.g * lift, m.albedo_color.b * lift, m.albedo_color.a)
 	if riveted:
 		var t: Texture2D = rivet_normal()
 		if t != null:

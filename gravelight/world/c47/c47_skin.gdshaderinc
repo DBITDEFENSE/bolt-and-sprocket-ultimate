@@ -106,7 +106,7 @@ void fragment() {
 	float night = 1.0 - clamp(gl_daylight, 0.0, 1.0);
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), rim_power);
 	float sky = 0.45 + 0.55 * clamp(wnrm.y * 0.5 + 0.5, 0.0, 1.0);
-	EMISSION = (rim_color.rgb * fres * sky * night_rim * (col * 0.5 + vec3(0.03)) + rim_color.rgb * col * (sn * night_sheen * 0.08 + night_fill * sky * 0.1)) * night;
+	EMISSION = (rim_color.rgb * fres * sky * night_rim * (col * 0.5 + vec3(0.03)) + rim_color.rgb * col * (sn * night_sheen * 0.08 + night_fill * sky * 0.6)) * night;
 	// (no FRONT_FACING darkening of the skin's back: with the triplanar normal map it took the Vulkan pipeline down
 	// on the RTX 5090 / Godot 4.7.2, silently; T-211)
 #ifdef C47_DECAL

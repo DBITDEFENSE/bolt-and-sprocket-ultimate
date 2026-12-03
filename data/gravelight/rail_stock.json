@@ -1,5 +1,5 @@
 {
-  "_doc": "T-387 (UPDATE 28 item 6): Kaltenbrunn's locomotive and boxcar, built in code by RailStock (gravelight/world/railyard/rail_stock.gd) where gen_map01 places them (their colliders are gen_map01's Locomotive, LocoCab, Boxcar and Prop_B_LocoBuffers, unchanged). lod: the full model to lod1_m, a plain one (no spokes, rods, rivets or small fittings) to far_m. weather: the vertex tints the vehicles' material copies multiply into their albedo (soot round the chimney, dust and rust low down, streaks under the roof edges). rivets: the riveted materials' normal detail (UV2 in metres / tile_m; one seam with a rivet row along each tile edge). labels: the painted lettering (no real-world class numbers or markings).",
+  "_doc": "T-387 (UPDATE 28 item 6): Kaltenbrunn's locomotive and boxcar, built in code by RailStock (gravelight/world/railyard/rail_stock.gd) where gen_map01 places them (their colliders are gen_map01's Locomotive, LocoCab, Boxcar and Prop_B_LocoBuffers, unchanged). lod: the full model to lod1_m, a plain one (no spokes, rods, rivets or small fittings) to far_m. weather: the vertex tints the vehicles' material copies multiply into their albedo (soot round the chimney, dust and rust low down, streaks under the roof edges). rivets: the riveted materials' normal detail (UV2 in metres / tile_m; one seam with a rivet row along each tile edge). paint: the albedo lift of the library material in the vehicles' copies (loco_black is 0.02-0.16: in shade a riveted tank read as a black slab; 2.4 = a weathered black; red_paint 0.6: the buffer beams read as white slabs once the look pass desaturated them). labels: the painted lettering (no real-world class numbers or markings).",
   "lod": {"lod1_m": 34.0, "far_m": 160.0, "margin_m": 3.0},
   "weather": {
     "soot": "#3a3633", "soot_from": [0.0, 4.2, -5.75], "soot_r": 3.4,
@@ -7,6 +7,7 @@
     "streak": "#8a7a6a", "streak_amount": 0.22, "streak_band_m": 0.21,
     "variation": 0.12
   },
+  "paint": {"loco_black": 2.4, "red_paint": 0.6},
   "rivets": {"tile_m": 0.6, "spacing_m": 0.075, "radius_m": 0.011, "depth": 0.9, "seam_depth": 0.35, "px": 256},
   "labels": {
     "locomotive": {"text": "WERK KALTENBRUNN  3", "pos": [-1.81, 2.15, 4.9], "yaw": -90.0, "size": 34},
