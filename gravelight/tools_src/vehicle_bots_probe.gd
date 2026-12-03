@@ -197,6 +197,7 @@ func _jet_run(level: String, seed_n: int) -> void:
 	var climbed_out: bool = false
 	var after_t: float = 0.0
 	var snap: Dictionary = {}           # the flight's numbers, kept every tick (the node goes when it ends)
+	var cost: Array = [0.0, 0, 0.0]     # the pilot's tick: sum of us, ticks, max us (PlayerBot.vehicle_us)
 	var end_info: Dictionary = {}
 	f.ended.connect(func(was_landed: bool) -> void:
 		end_info["landed"] = was_landed
@@ -206,6 +207,7 @@ func _jet_run(level: String, seed_n: int) -> void:
 	while t < secs:
 		await get_tree().physics_frame
 		t += TICK
+		_tally(cost, pb)
 		if is_instance_valid(f):
 			snap = {"demon_kills": f.demon_kills, "crashed": f.crashed, "landed": f.landed, "airborne": f.airborne_t,
 				"bombs": f.bombs_dropped, "ground_kills": f.kills, "bailed": f.bailed,
@@ -271,7 +273,7 @@ func _jet_run(level: String, seed_n: int) -> void:
 		"bombs": int(snap.get("bombs", 0)), "ground_kills": int(snap.get("ground_kills", 0)),
 		"bomb_near_min": bomb_near.min() if not bomb_near.is_empty() else INF, "max_ring": max_ring,
 		"climbed_out": climbed_out, "bot_on_after": pb.is_on(), "brain_on": pb.brain != null and pb.brain.process_mode != Node.PROCESS_MODE_DISABLED,
-		"secs": t, "state": last_state}
+		"secs": t, "state": last_state, "us_avg": float(cost[0]) / maxf(1.0, float(cost[1])), "us_max": float(cost[2]), "us_n": int(cost[1])}
 	_rows.append(row)
 	print("[vprobe] jet %-8s seed %d: took off %s, demons %d, fired %d hits %d (%.1f%%), crashed %s %s, landed %s, airborne %.0f s, bombs %d (nearest friend %.0f m), ground kills %d, ring max %.0f m, out %s, bot on %s, t %.0f" % [
 		level, seed_n, str(took_off), int(row["demon_kills"]), fired, hits, 100.0 * float(row["hit_rate"]), str(row["crashed"]), str(row["crash"]),
@@ -279,6 +281,16 @@ func _jet_run(level: String, seed_n: int) -> void:
 		str(climbed_out), str(pb.is_on()), t])
 	if pb.is_on():
 		pb.set_on(false, "probe")
+
+
+## The pilot's own cost this tick (PlayerBot.vehicle_us, measured round its tick) into [sum, n, max].
+func _tally(cost: Array, pb: PlayerBot) -> void:
+	if pb == null or not pb.is_on() or pb.get(&"vehicle_pilot") == null:
+		return
+	var us: float = float(pb.get(&"vehicle_us"))
+	cost[0] = float(cost[0]) + us
+	cost[1] = int(cost[1]) + 1
+	cost[2] = maxf(float(cost[2]), us)
 
 
 func _bombs(parent: Node) -> Array:
@@ -364,6 +376,7 @@ func _tank_run(seed_n: int) -> void:
 	var sh_prev: int = tk.shots_main
 	var mg_prev: int = tk.shots_mg
 	var left_seat_t: float = -1.0
+	var cost: Array = [0.0, 0, 0.0]
 	while t < secs and is_instance_valid(tk):
 		await get_tree().physics_frame
 		t += TICK
@@ -371,6 +384,7 @@ func _tank_run(seed_n: int) -> void:
 			break
 		var xf: Transform3D = tk.global_transform
 		if tk.is_driven():
+			_tally(cost, pb)
 			var zones: Array = []
 			for pt: Vector3 in ShermanRules.footprint(xf):
 				zones.append(ZoneVolume.zone_at(get_tree(), pt + Vector3.UP * 0.6))
@@ -421,7 +435,8 @@ func _tank_run(seed_n: int) -> void:
 	var row: Dictionary = {"vehicle": "tank", "seed": seed_n, "on": on, "shells": tk.shots_main - shots0, "mg": tk.shots_mg - mg0,
 		"kills": tk.kills - kills0, "kills_shell": kills_shell, "kills_mg": kills_mg, "kills_track": kills_track,
 		"near_shells": near_shells, "near_mg": near_mg, "stuck_s": stuck_s, "out_ticks": out_ticks, "driven_m": driven_m,
-		"left_seat_t": left_seat_t, "wreck": tk.is_wreck(), "secs": t, "assault": ev.outcome}
+		"left_seat_t": left_seat_t, "wreck": tk.is_wreck(), "secs": t, "assault": ev.outcome,
+		"us_avg": float(cost[0]) / maxf(1.0, float(cost[1])), "us_max": float(cost[2]), "us_n": int(cost[1])}
 	_rows.append(row)
 	print("[vprobe] tank seed %d: shells %d, mg rounds %d, kills %d (75 mm %d, mg %d, tracks %d), near a friend: shells %d mg %d, stuck %.1f s, out of zones %d ticks, driven %.0f m, out of the seat at %.0f s, wreck %s, outcome '%s', t %.0f" % [
 		seed_n, int(row["shells"]), int(row["mg"]), int(row["kills"]), kills_shell, kills_mg, kills_track, near_shells, near_mg, stuck_s, out_ticks,
@@ -434,12 +449,14 @@ func _tank_run(seed_n: int) -> void:
 func _report() -> void:
 	print("[vprobe] ---- table")
 	if vehicle == "tank":
-		print("[vprobe] | seed | kills (75 mm / mg / tracks) | shells / mg rounds | near a friend | stuck s | out of zones | driven m |")
+		print("[vprobe] | seed | kills (75 mm / mg / tracks) | shells / mg rounds | near a friend | stuck s | out of zones | driven m | in the seat s | wreck | us/tick avg (max, ticks) |")
 		for r: Dictionary in _rows:
-			print("[vprobe] | %d | %d (%d / %d / %d) | %d / %d | %d | %.1f | %d | %.0f |" % [r["seed"], r["kills"], r["kills_shell"], r["kills_mg"], r["kills_track"],
-				r["shells"], r["mg"], int(r["near_shells"]) + int(r["near_mg"]), r["stuck_s"], r["out_ticks"], r["driven_m"]])
+			print("[vprobe] | %d | %d (%d / %d / %d) | %d / %d | %d | %.1f | %d | %.0f | %.0f | %s | %.0f (%.0f, %d) |" % [r["seed"], r["kills"], r["kills_shell"], r["kills_mg"], r["kills_track"],
+				r["shells"], r["mg"], int(r["near_shells"]) + int(r["near_mg"]), r["stuck_s"], r["out_ticks"], r["driven_m"],
+				float(r["left_seat_t"]) if float(r["left_seat_t"]) >= 0.0 else float(r["secs"]), "yes" if r["wreck"] else "no", r["us_avg"], r["us_max"], r["us_n"]])
 		return
-	print("[vprobe] | level | seed | took off | demons | hit rate | crashed | landed | airborne s | bombs | ground kills | ring max m |")
+	print("[vprobe] | level | seed | took off | demons | hits / rounds | crashed | landed | airborne s | bombs | ground kills | ring max m | out, bot on | us/tick avg (max, ticks) |")
 	for r: Dictionary in _rows:
-		print("[vprobe] | %s | %d | %s | %d | %.1f%% | %s | %s | %.0f | %d | %d | %.0f |" % [r["level"], r["seed"], "yes" if r["took_off"] else "no", r["demon_kills"],
-			100.0 * float(r["hit_rate"]), ("yes: " + str(r["crash"])) if r["crashed"] else "no", "yes" if r["landed"] else "no", r["airborne"], r["bombs"], r["ground_kills"], r["max_ring"]])
+		print("[vprobe] | %s | %d | %s | %d | %d / %d (%.1f%%) | %s | %s | %.0f | %d | %d | %.0f | %s, %s | %.0f (%.0f, %d) |" % [r["level"], r["seed"], "yes" if r["took_off"] else "no", r["demon_kills"],
+			r["hits"], r["fired"], 100.0 * float(r["hit_rate"]), ("yes: " + str(r["crash"])) if r["crashed"] else "no", "yes" if r["landed"] else "no", r["airborne"], r["bombs"], r["ground_kills"], r["max_ring"],
+			"yes" if r["climbed_out"] else "no", "yes" if r["bot_on_after"] else "no", r["us_avg"], r["us_max"], r["us_n"]])
