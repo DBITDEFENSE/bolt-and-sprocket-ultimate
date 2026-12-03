@@ -8,7 +8,8 @@
     "cells_per_tick": 3
   },
   "small_props": {
-    "on": true,
+    "_on": "T-380, 2026-12-03: OFF until the owner's crash on getting into the jet is found. It is one of two new things that run at the place the log stops (the other: the new flight modules' start); with it off the boarding frame makes the same engine calls as before UPDATE 27b. It was not the lag (that was the bomb sight); it saves draw calls from the air.",
+    "on": false,
     "max_m": 3.0,
     "min_px": 2.0,
     "floor_m": 40.0,

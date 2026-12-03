@@ -296,6 +296,12 @@ func _box_mesh(parent: Node, size: float, end: float = 0.0) -> MeshInstance3D:
 
 
 func test_small_things_are_cut_in_flight_and_put_back_after() -> void:
+	# T-380: the cut is off by default (jet_perf.json small_props.on) until the boarding crash is found; this test
+	# switches it on for itself and puts the table back.
+	var sp: Dictionary = GLData.table("jet_perf")["small_props"]
+	var on_before: Variant = sp.get("on", false)
+	sp["on"] = true
+	JetPerf._sp_frame = -1
 	var vp: SubViewport = SubViewport.new()
 	vp.own_world_3d = true
 	vp.size = Vector2i(320, 180)
@@ -351,6 +357,9 @@ func test_small_things_are_cut_in_flight_and_put_back_after() -> void:
 
 
 # ------------------------------------------------------------------ the bomb sight's rate
+	sp["on"] = on_before
+	JetPerf._sp_frame = -1
+
 
 func test_the_carried_point_is_where_the_bomb_lands() -> void:
 	_world()

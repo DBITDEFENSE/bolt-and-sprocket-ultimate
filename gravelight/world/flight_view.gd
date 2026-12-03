@@ -146,6 +146,7 @@ func is_flight_camera(c: Camera3D) -> bool:
 # ================================================================== enter / exit
 
 func enter_profile(c: Camera3D) -> void:
+	print("[FlightView] entering the flight profile")   # T-380: breadcrumbs, each BEFORE its step (JetMods.attach)
 	active = true
 	cam = c
 	enters += 1
@@ -158,8 +159,10 @@ func enter_profile(c: Camera3D) -> void:
 	for vc: Node in _all(map, func(n: Node) -> bool: return n is ViewCells):
 		_put(vc, &"show_all", true)
 	var t0: int = Time.get_ticks_usec()
+	print("[FlightView] the cut-offs")
 	lifted = _lift_cutoffs(c)
 	enter_cut_us = Time.get_ticks_usec() - t0
+	print("[FlightView] the sun, the sky, the far country (%d lifted, %d small)" % [lifted, small_cut])
 	_stretch_sun()
 	_world_env = _map_env()
 	if _world_env != null:
@@ -280,19 +283,26 @@ func _lift_cutoffs(c: Camera3D) -> int:
 		if gi == null or gi.visibility_range_begin > 0.0:
 			continue
 		var end: float = gi.visibility_range_end
+		# T-380: with the small cut off (ks 0) this is the walk as it was before T-373, call for call: a box is asked
+		# only of a thing that has a cut-off to lift, is no shadow proxy and is in no container. T-373 asked every
+		# geometry instance on the map for its box in the boarding frame (5,300 on Map 0, 162 multimeshes among them).
+		var ranged: bool = end > 0.0 and not String(gi.name).begins_with("ShadowProxy_")
+		var cut: bool = ks > 0.0 and not keep and not lit.has(gi)
+		if ranged and _in_container(gi):
+			end = 0.0
+			_put(gi, &"visibility_range_end", end)
+			n += 1
+			ranged = false
+		if not ranged and not cut:
+			continue
 		var box: AABB = gi.global_transform * (gi as VisualInstance3D).get_aabb()
-		if end > 0.0 and not String(gi.name).begins_with("ShadowProxy_"):
-			if _in_container(gi):
-				end = 0.0
+		if ranged:
+			var want: float = box.get_longest_axis_size() * k
+			if want > end:
+				end = want
 				_put(gi, &"visibility_range_end", end)
 				n += 1
-			else:
-				var want: float = box.get_longest_axis_size() * k
-				if want > end:
-					end = want
-					_put(gi, &"visibility_range_end", end)
-					n += 1
-		if ks > 0.0 and not keep and not lit.has(gi):
+		if cut:
 			var r: float = JetPerf.small_cut(box, ks)
 			if r > 0.0 and (end <= 0.0 or r < end):
 				_small.append([gi, end, r])   # (written a share a frame from tick: _drain_small)
