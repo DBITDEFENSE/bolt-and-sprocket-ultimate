@@ -23,7 +23,7 @@
     "sink_max": 14.0
   },
   "canopy": {
-    "_doc": "free_fall_s before the canopy opens (with a jolt of open_jolt_deg in the view); it swings swing_deg at swing_hz, more with every tear; a tear (canopy health down by demons.tear) sinks it faster (x 1 + tear_sink_mult x torn share). In the last flare_agl_m the pilot flares: a whole canopy comes down at flare_sink, a torn one keeps more of its sink. The landing hurts land_frac_per_mps of max health for each m/s over safe_sink, capped at land_cap_whole (canopy at or over half) or land_cap_torn. steer: m/s the move keys drift it. panels: the canopy's gores (a tear opens one).",
+    "_doc": "free_fall_s before the canopy opens (with a jolt of open_jolt_deg in the view); it swings swing_deg at swing_hz, more with every tear; a tear (canopy health down by demons.tear) sinks it faster (x 1 + tear_sink_mult x torn share). In the last flare_agl_m the pilot flares: a whole canopy comes down at flare_sink, a torn one keeps more of its sink. The landing hurts land_frac_per_mps of max health for each m/s over safe_sink, capped at land_cap_whole (canopy at or over half) or land_cap_torn. steer: m/s the move keys drift it. panels: the canopy's gores (a tear opens one). sink_rate: m/s2 the sink eases to its new value (the opening, a tear). aim_turn_dps: how fast a script's aim_override turns the view.",
     "free_fall_s": 1.6,
     "open_jolt_deg": 10.0,
     "swing_deg": 3.0,
@@ -44,7 +44,8 @@
     "height_m": 6.0,
     "ground_probe_s": 0.5,
     "ground_near_m": 30.0,
-    "throw_view_deg": 14.0
+    "throw_view_deg": 14.0,
+    "aim_turn_dps": 720.0
   },
   "stages": {
     "_doc": "QUIET: quiet_s after the canopy opens (scaled by the height left over quiet_h_ref_m, never under quiet_min_s): only the wind, the lines, the breath, one wingbeat at wingbeat_at of it. Then the demons come. In the last breakoff_agl_m (or breakoff_frac_h of the height at ejection, whichever is less) they break off, screaming.",
@@ -84,13 +85,13 @@
     "shot_cap": 250.0,
     "gun_range_m": 160.0,
     "hit_radius": {"easy": 2.6, "assisted": 2.2, "direct": 1.9},
-    "outcome_w": {"easy": [0.65, 0.3, 0.05], "assisted": [0.5, 0.3, 0.2], "direct": [0.45, 0.3, 0.25]},
-    "claw_frac": {"easy": 0.12, "assisted": 0.18, "direct": 0.24},
+    "outcome_w": {"easy": [0.67, 0.3, 0.03], "assisted": [0.5, 0.3, 0.2], "direct": [0.45, 0.3, 0.25]},
+    "claw_frac": {"easy": 0.1, "assisted": 0.18, "direct": 0.24},
     "tear": 0.25,
     "latch_presses": {"easy": 4, "assisted": 6, "direct": 8},
     "latch_s": {"easy": 3.0, "assisted": 2.6, "direct": 2.2},
     "latch_dps_frac": 0.06,
-    "bite_frac": {"easy": 0.3, "assisted": 0.4, "direct": 0.5},
+    "bite_frac": {"easy": 0.25, "assisted": 0.4, "direct": 0.5},
     "knife_dmg": 120.0,
     "latch_eye_m": 0.75,
     "in_cloud_m": 22.0,

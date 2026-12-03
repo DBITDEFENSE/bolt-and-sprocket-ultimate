@@ -1,0 +1,134 @@
+# T-376: the fall (UPDATE 27b): eject, the canopy, the demons on the way down
+
+Branch `u27b-4-fall`, base `u27b-lead` d5d97d38. Commits start "T-376:"; see the log.
+
+## DECISIONS paragraph (for docs/DECISIONS.md)
+
+**T-376 (UPDATE 27b, the fall):** holding the bail key now starts a fight on the way down. The jet's HUD says
+HOLD [key] EJECT once the airframe is finished (under 30 points, an engine out or burning), plus an EJECT NOW row in
+the key strip if `JetKeyHints` is in the build; under 60 m the canopy opens late and the landing hurts. The empty jet
+noses over burning and goes in below the pilot in about 7 s. The canopy opens with a jolt after 1.6 s of free fall;
+the fall's length comes from the height (45 s at 250 m up to 90 s at 1200 m, by the canopy's sink). Then about 6 s of
+quiet (wind, the lines creaking, one wingbeat), then they come: the jet's hunters plus new ones (3 / 4 / 5 at most)
+circle out of sight 55 to 80 m out, now and then one passes close and is heard, and one (Easy) or two (Assisted,
+Direct) at a time commit. A commit is a TELL from where the demon really is (it holds, flares, glows, screeches:
+`jet_fall_screech`, 1.3 / 1.0 / 0.8 s), then a DIVE at the pilot from any side, below and behind included. The pilot
+fights with the gun in hand (the seat pack's flare pistol, 4 rounds, if there is none or it runs dry); enough damage in
+one dive breaks it off. A dive that gets through is claws (health, the view thrown), a canopy tear (a gore opens, the
+canopy sinks faster and swings more) or a latch (it holds on at the face, the screen goes red, HAMMER [melee] 4 / 6 / 8
+times before 3 / 2.6 / 2.2 s or it bites); the latch is announced by silence (the wind drops out for 1.6 s). In the
+last 40 m they break off. A torn canopy lands hard. Health 0 in the air is held at 1 and the pilot is downed at the
+landing spot, through the normal `take_hit` (revivable as anywhere). Regen is held under the canopy. The threat drives
+a heartbeat loop and the HorrorLayer's breathing (`fall_threat`); there is no BEHIND YOU text, only an optional faint
+edge darkening on the side a dive comes from (`fall_cues`, default on for Easy only). The fall's director
+(`FallDemons`) steps the canopy, the demons and the flares together on a 60 Hz grid, so a fall plays the same at 30,
+60 and 144 Hz. Everything is in `data/gravelight/jet_bailout.json`. Co-op: the falling pilot's machine simulates the
+fall (as T-368 does for the jet's demons) and every other machine draws the demons through `DemonMirror`; a partner's
+hand gun can hit them (`Nachtmahr._on_hand_shot`). That differs from the brief's "the host decides" on purpose: the
+demons already live on the hunted pilot's machine and a latch must answer the pilot's own keys without a round trip.
+The lead's call (see below).
+
+## Numbers
+
+`gravelight/tools_src/fall_probe.tscn` (headless, `--fixed-fps 60`): falls from 400 m on a flat floor, 10 seeds per
+level and pilot. "defender" = `FallDefender` (reacts to each tell 0.35 s after it starts, aims at the demon with 2
+degrees of wander re-rolled every 0.5 s, fires within 3 degrees, the start loadout's pistol; on a latch hammers the
+melee key five times a second after the same 0.35 s). "none" = a pilot who does nothing. Health and canopy are at the
+landing; a down counts a pilot at 0 health in the air or at the landing.
+
+| level | pilot | dives | beaten off | health at landing (mean / min) | canopy at landing | downs | fall length |
+|---|---|---|---|---|---|---|---|
+| Easy | defender | 5.8 | 5.6 (97 %) | 99 % / 90 % | 98 % | 0 of 10 | 52.9 s |
+| Easy | none | 5.6 | 0 | 46 % / 7 % | 63 % | 0 of 10 | 47.8 s |
+| Assisted | defender | 7.8 | 7.1 (91 %) | 96 % / 82 % | 98 % | 0 of 10 | 52.6 s |
+| Assisted | none | 7.3 | 0 | 4 % / 1 % | 55 % | 8 of 10 | 46.5 s |
+| Direct | defender | 10.2 | 8.4 (82 %) | 75 % / 28 % | 88 % | 0 of 10 | 51.3 s |
+| Direct | none | 9.4 | 0 | 1 % / 1 % | 40 % | 10 of 10 | 44.6 s |
+
+Against the brief's targets: the defender lands with most of its health on every level (Direct costs a quarter on
+average, one fall in ten came down at 28 %); the pilot who does nothing lands badly hurt or downed on Assisted (8 of 10
+downed) and Direct (10 of 10), and hurt on Easy (46 % on average, none downed). Easy was retuned once for that
+(claws 0.12 -> 0.10 of max health, bites 0.30 -> 0.25, latch weight 0.05 -> 0.03): before it, one Easy pilot in ten
+who did nothing was downed. An undefended fall is shorter because torn canopies sink faster.
+
+`smoke_bailout` (Map 0, the real jet boarded, bail at 400 m with a wave hunting it): defended on Easy: 5 dives, 5
+beaten off, 100 % health, canopy whole, 51.7 s; undefended on Assisted: 7 dives, 0 beaten off, 4 claws, 2 tears, 1
+latch, 1 % health, canopy 50 %, downed at the landing spot, 44.5 s. The empty jet went in 6.8 / 7.1 s after the bail.
+
+## Not done
+
+- **The canopy is not mirrored to partners.** Partners see the demons round the falling pilot (DemonMirror) and the
+  pilot's body, not the canopy cloth: there is no channel for it and `jet_hub.gd` is not mine. A partner hears the
+  demons by distance through the mirrors' own sounds only.
+- **A client pilot's fall is not mirrored at all yet**: the host's `JetHub` drops `net_by_demon_snap`,
+  `net_by_demon_gone` and a partner's `net_by_target_hit` unless `is_flying(pid)` (or a gunner), and a parachutist is no
+  longer flying. The fix is the lead's (the patch is below). A host pilot's fall mirrors fine.
+- No menu row for `fall_cues` (T-374 owns `menu_settings.gd`); the setting works from the settings file and the table
+  default.
+- `smoke_bailout_online` not written (the client-pilot gate above would make it fail; worth writing after the patch).
+- The Nachtmahr's own tell sound (`AudioDirector.play_3d("screamer", ...)`, nachtmahr.gd) is silent: "screamer" is a
+  key of `audio.json`'s event map, not a sound. Not mine to fix in T-368's code; the fall uses its own
+  `jet_fall_screech`.
+- The scripted defender only proves the fight can be won with the hand pistol; nobody has played it with a mouse.
+
+## Only the owner can
+
+- Play a fall with sound and say whether it frightens (the quiet, the silence before a latch, the heartbeat), and
+  whether HAMMER [melee] 6 times in 2.6 s on Assisted is fair with a real hand.
+- Say whether a fall of about a minute from a usual height is too long or too short (`length.len_min_s` / `len_max_s`).
+
+## For the lead
+
+1. The co-op gate, in `jet_hub.gd`: a parachutist counts as in the air for the demon channels and for hits on its
+   demons. Suggested:
+   ```gdscript
+   func in_air(pid: int) -> bool:
+       return is_flying(pid) or Time.get_ticks_msec() < int(_chute_until.get(pid, 0))
+   ```
+   and `in_air(pid)` instead of `is_flying(pid)` in `net_by_demon_snap`, `net_by_demon_gone`, and `may_hit_targets`
+   (the last so a ground partner's hand gun can hit a falling pilot's demons). `_chute_until` is already set on every
+   bail (90 s).
+2. "The host decides what a dive does" (brief) vs. the pilot's machine deciding (done here, as T-368 does): decide.
+3. `audio.json`: my 7 sound entries (`jet_fall_*`, 12 files) are appended at the end of `"sounds"`; other workers who add sounds will
+   conflict there (keep both).
+4. After the merge run the editor's `--import` (the new `gravelight/audio/jet/jet_fall_*.ogg` files need their
+   ignored `.import` sidecars).
+5. A `fall_cues` row in the settings menu (bool; absent = the table's default by level).
+
+## Captures
+
+CAPTURES_TBD
+
+## Wiki
+
+**Bailing out.** When your jet is finished the HUD says HOLD [Space] EJECT. Hold it. You are thrown clear, the
+canopy opens with a jolt, and for a few seconds there is only the wind. Then something beats its wings out in the
+dark. They circle where you cannot see them. When one commits you hear it scream and see it glow, from where it
+really is: turn to it and shoot. Hit it hard enough and it breaks off; let it through and it claws you, tears your
+canopy (you fall faster and land hard) or grabs your face: hammer the melee key to knife it off before it bites. In
+the last forty metres they leave you. No gun? The seat pack has a flare pistol with four flares. Out of health in the
+air and you land downed, where your friends can reach you. Bail too low and the canopy opens late.
+
+## Morning report lines
+
+- Bail out of the Ho 229 now: hold Space, the canopy opens, a minute's fall, and the Nachtmahr come for you on the way
+  down. Shoot them off, knife off the one on your face, land hurt or downed.
+- The fall is fair by the numbers: a scripted defender lands with 75 to 99 % health; a pilot who does nothing lands at
+  46 % on Easy and is downed 8 of 10 times on Assisted, every time on Direct.
+- Co-op needs the lead's two-line JetHub change before a client's fall shows on other screens.
+
+Settings to tweak first (all `data/gravelight/jet_bailout.json`):
+1. `demons.dive_gap_s` (seconds between dives, per level): the pace of the fight.
+2. `demons.outcome_w` (claws / canopy / latch per level): how often a dive becomes the latch.
+3. `demons.latch_presses` and `demons.latch_s`: how hard the latch is to knife off.
+4. `stages.quiet_s`: the quiet before they come (6 s).
+5. `length.len_min_s` / `len_max_s`: how long a fall lasts (45 to 90 s).
+
+## Per-frame cost
+
+Headless, `fall_probe`, `Time.get_ticks_usec` round `FallDemons.advance` (the canopy's step, the director, every
+demon's 60 Hz brain, the flares) on every physics frame of 60 falls: 73 to 183 us a frame on average (more on Direct:
+more demons alive). The worst single frames were 2 to 16 ms (most likely a new demon being instanced) and 58 to 83 ms
+once per process, on its first fall (first loads). No per-frame allocation in the step; no tree search (the HorrorLayer
+is found once through its group); the ground under the canopy is one long ray every 0.5 s and an exact ray only in the
+last 30 m; the cloud density is read four times a second; the flare's light casts no shadow.
