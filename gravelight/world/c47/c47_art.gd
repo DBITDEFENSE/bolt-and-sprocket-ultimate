@@ -299,6 +299,7 @@ static func apply_night(sm: ShaderMaterial, slot: String) -> void:
 	sm.set_shader_parameter("rim_power", float(n.get("rim_power", 2.5)))
 	sm.set_shader_parameter("night_sheen", float(n.get("sheen", 0.0)))
 	sm.set_shader_parameter("snow_reach", float(n.get("snow_reach", 0.0)))
+	sm.set_shader_parameter("night_fill", float(n.get("fill", 0.0)))
 	var sa: Variant = (n.get("snow_amount", {}) as Dictionary).get(slot)
 	if sa != null:
 		sm.set_shader_parameter("snow_amount", float(sa))

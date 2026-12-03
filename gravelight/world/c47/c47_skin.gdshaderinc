@@ -35,6 +35,7 @@ uniform vec4 rim_color : source_color = vec4(0.55, 0.64, 0.86, 1.0);
 uniform float rim_power : hint_range(0.5, 8.0) = 2.5;
 uniform float night_sheen : hint_range(0.0, 2.0) = 0.0;
 uniform float snow_reach : hint_range(0.0, 0.6) = 0.0;
+uniform float night_fill : hint_range(0.0, 1.0) = 0.0;   // the sky's faint fill on the faces the moon misses (x the paint)
 
 varying vec3 wpos;
 varying vec3 wnrm;
@@ -105,7 +106,7 @@ void fragment() {
 	float night = 1.0 - clamp(gl_daylight, 0.0, 1.0);
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), rim_power);
 	float sky = 0.45 + 0.55 * clamp(wnrm.y * 0.5 + 0.5, 0.0, 1.0);
-	EMISSION = (rim_color.rgb * fres * sky * night_rim * (col * 0.5 + vec3(0.03)) + rim_color.rgb * col * sn * night_sheen * 0.08) * night;
+	EMISSION = (rim_color.rgb * fres * sky * night_rim * (col * 0.5 + vec3(0.03)) + rim_color.rgb * col * (sn * night_sheen * 0.08 + night_fill * sky * 0.1)) * night;
 	// (no FRONT_FACING darkening of the skin's back: with the triplanar normal map it took the Vulkan pipeline down
 	// on the RTX 5090 / Godot 4.7.2, silently; T-211)
 #ifdef C47_DECAL
