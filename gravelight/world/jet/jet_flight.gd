@@ -265,6 +265,7 @@ func _start() -> void:
 		if pilot.weapons != null:
 			pilot.weapons.visible = false
 		if pilot.is_local and pilot.is_inside_tree():
+			print("[jet] start: the local pilot's camera and HUD")   # T-380: breadcrumbs (JetMods.attach)
 			cam = JetCamera.new()
 			var e: Array = _f.get("eye", [0.0, 1.85, -1.25])
 			cam.eye = Vector3(float(e[0]), float(e[1]), float(e[2]))

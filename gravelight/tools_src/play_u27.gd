@@ -42,6 +42,9 @@ func _ready() -> void:
 			_god = true
 		elif a == "--probe":
 			_probe = true
+	if _probe:   # T-380: a headless check must never write the owner's own profile (three --probe runs had bumped its hint counters)
+		ProfileSave.path = "user://_qa_play_u27_profile.json"
+		ProfileSave.profile = ProfileSave.new_profile()
 	if not MODES.has(_mode):
 		_mode = "takedown_gym"
 	GameState.bot_count = 0

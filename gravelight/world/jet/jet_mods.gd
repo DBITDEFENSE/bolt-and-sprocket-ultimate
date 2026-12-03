@@ -27,10 +27,15 @@ const TABLES: PackedStringArray = ["jet_assist", "jet_landing", "jet_controls", 
 
 static func attach(flight: Node) -> void:
 	var mods: Array = []
+	# T-380: one line BEFORE each step of a local pilot's start. The owner's game died natively (heap corruption) on
+	# getting into the jet with nothing in the log after the hangar: with these the log's last line names the step.
+	var crumbs: bool = flight.get(&"hud") != null
 	for tn: String in TABLES:
 		var path: String = str(GLData.table(tn).get("jet_mod", ""))
 		if path == "" or not ResourceLoader.exists(path):
 			continue
+		if crumbs:
+			print("[jet] start: module %s" % tn)
 		var sc: Variant = load(path)
 		if not (sc is Script) or not (sc as Script).can_instantiate():
 			continue
@@ -43,7 +48,11 @@ static func attach(flight: Node) -> void:
 	flight.set(&"mods", mods)
 	for m: Variant in mods:
 		if (m as Object).has_method(&"jet_start"):
+			if crumbs:
+				print("[jet] start: jet_start of %s" % str((m as Object).get_script().resource_path).get_file())
 			(m as Object).call(&"jet_start", flight)
+	if crumbs:
+		print("[jet] start: modules up (%d)" % mods.size())
 
 
 static func input(flight: Node, inp: Dictionary, delta: float) -> void:
