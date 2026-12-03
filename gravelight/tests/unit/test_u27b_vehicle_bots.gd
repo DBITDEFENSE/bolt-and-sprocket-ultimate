@@ -337,3 +337,75 @@ class DummyTarget extends Node3D:
 
 	func is_alive() -> bool:
 		return true
+
+
+# ------------------------------------------------------------------ the fall (T-376) and the long landing
+
+## Bot mode's canopy defender (JetBotPilot.Chute) breaks a latch on Direct (the most presses) with the melee key
+## before it bites, through the canopy's melee_override only (the gun held here: a point-blank shot breaks it too).
+func test_the_chute_defender_knifes_a_latch_off() -> void:
+	var phase0: GameState.Phase = GameState.phase
+	GameState.phase = GameState.Phase.PLAYING
+	GameState.god_mode = false
+	GameState.player_ids = [1]
+	var ids: Array[int] = [1]
+	Economy.reset(ids)
+	GLSettings.values["jet_assist_level"] = "direct"
+	_p.hp = _p.max_hp
+	var c: Parachute = Parachute.drop(_p, Vector3(0, 500, 0), Vector3.ZERO)
+	FallDemons.seed_next = 5
+	var fd: FallDemons = FallDemons.begin(c, _p, null)
+	fd.manual = true
+	var cfg: Dictionary = ((GLData.load_json("res://data/gravelight/vehicle_bots.json") as Dictionary)["jet"] as Dictionary).duplicate()
+	cfg["chute_fire_deg"] = -1.0   # (the gun held: a shot in the face also breaks a latch, and this is about the knife)
+	var bot: JetBotPilot.Chute = JetBotPilot.Chute.new(cfg, 1)
+	var dt: float = 1.0 / 60.0
+	# to the hunt, the defender ticking all the while
+	for i: int in int(9.0 / dt):
+		bot.tick(c, dt)
+		fd.advance(dt)
+	fd._gap_t = 999.0
+	var d: Nachtmahr = null
+	for v: Variant in fd.demons:
+		if is_instance_valid(v) and (v as Nachtmahr).is_alive():
+			d = v
+			break
+	if d == null:
+		d = fd.spawn(30.0)
+	var m: FallDemons.Dm = fd._dm[d]
+	d.set_sim(fd.pilot_pos() + Vector3(10, 0, 0), Vector3.ZERO)
+	d.global_position = d.sim_pos()
+	m.outcome = FallDemons.Out.LATCH
+	fd._go(d, m, FallDemons.Dv.DIVE)
+	var latched_seen: bool = false
+	var hammered_on_latch: bool = false
+	for i: int in int(4.0 / dt):
+		bot.tick(c, dt)
+		if fd.latched != null and c.melee_override:
+			hammered_on_latch = true
+		latched_seen = latched_seen or fd.latched != null
+		fd.advance(dt)
+		if i % 240 == 0:
+			await get_tree().physics_frame
+	assert_gt(bot.dives_faced, 0, "it saw the dive")
+	assert_true(latched_seen, "the demon latched on")
+	assert_true(hammered_on_latch and bot.hammers >= int(fd.latch_need), "it hammered the knife (%d presses, %d needed)" % [bot.hammers, fd.latch_need])
+	assert_eq(int(fd.stats["knifed"]), 1, "knifed off")
+	assert_eq(int(fd.stats["bites"]), 0, "before the bite")
+	assert_null(fd.latched)
+	JetBotPilot.Chute.release(c)
+	assert_false(c.melee_override or c.fire_override or c.aim_override != null, "the doors handed back")
+	GameState.phase = phase0
+
+
+## Its own long-landing check: the touchdown point the sink puts down the strip.
+func test_touchdown_along_the_strip() -> void:
+	var e: Dictionary = JetAutoland.ends(_af.strip)[0]   # threshold at START, heading -Z
+	var thr: Vector3 = e["thr"]
+	# 20 m up, sinking 4 m/s at 60 m/s: 5 s, 300 m on from 100 m before the threshold
+	var td: float = JetBotPilot.touchdown_along(thr + Vector3(0, 20, 100), Vector3(0, -4, -60), 20.0, e)
+	assert_almost_eq(td, 200.0, 0.5)
+	assert_lt(td, 340.0 * 0.667, "inside the first two thirds: lands")
+	var td2: float = JetBotPilot.touchdown_along(thr + Vector3(0, 30, -50), Vector3(0, -3, -60), 30.0, e)
+	assert_gt(td2, 340.0 * 0.667, "the long one: goes round")
+	assert_eq(JetBotPilot.touchdown_along(thr, Vector3(0, 1, -60), 10.0, e), -INF, "climbing: no touchdown")

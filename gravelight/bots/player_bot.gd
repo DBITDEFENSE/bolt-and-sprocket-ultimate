@@ -354,6 +354,9 @@ func _vehicle_tick(p: Player, delta: float) -> void:
 		elif v is ShermanTank:
 			vehicle_pilot = TankBotDriver.new(v as ShermanTank, p)
 			print("[botmode] the agent drives the Sherman")
+		elif v is Parachute:
+			vehicle_pilot = JetBotPilot.Chute.new(_vcfg.get("jet", {}) as Dictionary, vehicle_seed)
+			print("[botmode] the agent defends the fall")
 		if v != null:
 			_board = null
 	if v == null:
@@ -368,7 +371,10 @@ func _vehicle_tick(p: Player, delta: float) -> void:
 	elif v is ShermanTank and vehicle_pilot is TankBotDriver:
 		(vehicle_pilot as TankBotDriver).tick(delta)
 	elif v is Parachute:
-		JetBotPilot.defend_chute(v, p, _vcfg.get("jet", {}) as Dictionary)
+		if (v as Parachute).get(&"fall") is FallDemons and vehicle_pilot is JetBotPilot.Chute:
+			(vehicle_pilot as JetBotPilot.Chute).tick(v as Parachute, delta)
+		else:
+			JetBotPilot.defend_chute(v, p, _vcfg.get("jet", {}) as Dictionary)
 	vehicle_us = float(Time.get_ticks_usec() - t0)
 
 
@@ -378,10 +384,7 @@ func _vehicle_release() -> void:
 		if _vehicle is JetFlight:
 			(_vehicle as JetFlight).input_override = null
 		elif _vehicle is Parachute:
-			if "aim_override" in _vehicle:
-				_vehicle.set(&"aim_override", null)
-			if "fire_override" in _vehicle:
-				_vehicle.set(&"fire_override", false)
+			JetBotPilot.Chute.release(_vehicle)
 	if vehicle_pilot is TankBotDriver:
 		(vehicle_pilot as TankBotDriver).release()
 	vehicle_pilot = null
@@ -500,7 +503,7 @@ func status_text() -> String:
 	if vehicle_pilot is TankBotDriver:
 		return "driving the Sherman: %s" % (vehicle_pilot as TankBotDriver).state_name
 	if _vehicle is Parachute:
-		return "under the canopy"
+		return "defending the fall"
 	if _board != null:
 		return "going for the Sherman"
 	var s: String = brain.action
