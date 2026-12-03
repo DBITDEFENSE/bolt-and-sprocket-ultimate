@@ -1,3 +1,16 @@
+# Morning report: the crash on getting into the jet (T-380), and UPDATE 28 started
+
+**The crash: cause NOT found; a precaution and logging are on master (7f33f8ca).**
+- Your game died with a Windows heap-corruption code 12 minutes in, in the first frames of the flight starting. No script error.
+- I could not make it happen: three invisible rendered runs of the same boarding (round 7, three bots, a fight first) all flew.
+- Shipped: the small-prop cut from UPDATE 27b is off (it ran at exactly that moment), and the log now names every step of boarding.
+- Press UPDATE. If it crashes again, tell me; the log will say where.
+- I changed your save by mistake with a probe (small bank gain, a daily done, a card). Your own save is kept; NEEDS_DEVIN says how to get it back.
+
+**UPDATE 28 (your Upcoming list, ten items) is under way** on branch `u28-lead`: order `docs/work_orders/UPDATE_28.md`. Nothing of it is merged yet.
+
+---
+
 # Morning report: UPDATE 27b (flight lag, the keys on screen, ground avoidance, flak, the fall, bot mode in the jet and tank)
 
 **State: merged to master and pushed (T-372..T-379).** Your message, section by section. Nothing here was seen in a

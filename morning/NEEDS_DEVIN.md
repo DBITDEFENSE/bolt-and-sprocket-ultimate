@@ -1,5 +1,12 @@
 # NEEDS DEVIN
 
+## 2026-12-03, later (the crash on getting into the jet, T-380, and UPDATE 28 from the Upcoming list)
+- [ ] **Press UPDATE in the launcher** (master 7f33f8ca or later). The crash's cause is not found; this build switches off the one new thing I most suspect and logs every step of boarding.
+- [ ] **If it crashes again on getting into the jet, just tell me.** The log's last `[jet] start` or `[FlightView]` line will name the step. If it does not crash in a few flights, say that too: then the small-prop cut is the suspect.
+- [ ] **May I run the game on your graphics card, off-screen and silent, to reproduce the crash and to measure frame times** (item 1 of your list says "on a real graphics card")? Windows have shown on your screen before even when placed off it. Until you say yes, both stay unmeasured on the real card.
+- [ ] **Your save: my probe changed it** (bank +9,504 from one round's interest, today's no-perk daily marked done, the card `card_sealed_empty_purse` unlocked, the key-strip hint counter at 3). Your last own save is kept as `gravelight_profile.owner_last_own_save.json` in `%APPDATA%\Godot\app_userdata\TERMS & CONDITIONS`. Say "put my save back" (game closed) and I copy it over; rounds you play before then would be lost by it.
+- [ ] **Small-prop cut** (`data/gravelight/jet_perf.json` `small_props.on`): off for now. It saved draw calls from the air, not the lag. It goes back on only when the crash is explained.
+
 ## 2026-12-03 (UPDATE 27b: flight lag, keys, ground avoidance, flak, the fall, bot mode in vehicles)
 - [ ] **Fly one fast lap on your PC** (dev launcher > "Jet — Easy mode, airborne", full throttle, low over the village, then corner to corner). The lag's cause was found and the jet's step went from about 11 ms to about 1.2 ms a tick headless, but nothing was seen on your GPU. Say if it still stutters, and whether small props pop in or out from the air. If lamps on the airfield vanish when you are far out at night, try `flight_view.json` `far_m` 2600 (`docs/u27b/t373_flight_perf.md`, "What to try on the real GPU").
 - [ ] **Feel of the keys**: A/D turns are kept now and keys ramp in. Too soft or too sharp: `data/gravelight/jet_controls.json` `keys.ramp_in_s` / `ramp_out_s` and `keys.key_bank_deg`.
