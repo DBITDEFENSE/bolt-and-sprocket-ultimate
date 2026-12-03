@@ -6830,6 +6830,30 @@
         }
       ]
     },
+    "u28_crucible": {
+      "_doc": "T-383 (UPDATE 28): the Crucible walled into its room on every map, before / after. Three-quarter views show the housing's flanks; 'behind' where the dead walk behind the machine. Power on, no bots. WSL only: sh tools/wsl_godot.sh --path . res://tools_src/capture.tscn -- --set=u28_crucible --label=before|after",
+      "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "bots": 0, "settle_s": 6.0,
+      "cams": [
+        {"name": "map00_front", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [36.9, -3.2, 36.45], "look_at": "Crucible", "look_up": 1.1, "note": "the Inn (reference): the Dynamo Room alcove from the feed grate", "do": ["power"], "settle_s": 3.0},
+        {"name": "map00_left", "map": "res://gravelight/maps/map00_crossroads/map00.tscn", "pos": [40.0, -3.2, 34.95], "look_at": "Crucible", "look_up": 1.1, "note": "the Inn (reference): the alcove from the front-left", "do": ["power"], "settle_s": 3.0},
+        {"name": "map01_front", "map": "res://gravelight/maps/map01_kaltenbrunn/map01.tscn", "pos": [40.7, -18.0, 123.4], "look_at": "Crucible", "look_up": 1.1, "note": "Kaltenbrunn: the Core Vault machine from 5.5 m out", "do": ["power"], "settle_s": 3.0},
+        {"name": "map01_left", "map": "res://gravelight/maps/map01_kaltenbrunn/map01.tscn", "pos": [42.7, -18.0, 127.5], "look_at": "Crucible", "look_up": 1.1, "note": "Kaltenbrunn: from the front-left (the north side)", "do": ["power"], "settle_s": 3.0},
+        {"name": "map01_right", "map": "res://gravelight/maps/map01_kaltenbrunn/map01.tscn", "pos": [42.7, -18.0, 120.5], "look_at": "Crucible", "look_up": 1.1, "note": "Kaltenbrunn: from the front-right (the south side)", "do": ["power"], "settle_s": 3.0},
+        {"name": "map01_behind", "map": "res://gravelight/maps/map01_kaltenbrunn/map01.tscn", "pos": [48.1, -18.0, 128.5], "look_at": "Crucible", "look_up": 1.1, "note": "Kaltenbrunn: from the walk behind it, north end", "do": ["power"], "settle_s": 3.0},
+        {"name": "map01_side", "map": "res://gravelight/maps/map01_kaltenbrunn/map01.tscn", "pos": [43.6, -18.0, 118.6], "look_at": "Crucible", "look_up": 2.4, "note": "Kaltenbrunn: the breast over the walk and its flank, from further out on the south side", "do": ["power"], "settle_s": 3.0},
+        {"name": "map04a_front", "map": "res://gravelight/maps/map04_fernflug/map04a.tscn", "pos": [-55.8, 0.0, 145.1], "look_at": "Crucible", "look_up": 1.1, "note": "Werk Thalbach (already housed, T-254): the Messbunker machine close, and the desk at its front right (NavBlock_DeskG)", "do": ["power"], "settle_s": 3.0},
+        {"name": "map04b_front", "map": "res://gravelight/maps/map04_fernflug/map04b.tscn", "pos": [-0.5, 0.0, 34.6], "look_at": "Crucible", "look_up": 1.1, "note": "der Kranich: the centre-body machine from 5.5 m out", "do": ["power"], "settle_s": 3.0},
+        {"name": "map04b_left", "map": "res://gravelight/maps/map04_fernflug/map04b.tscn", "pos": [-2.5, 0.0, 30.5], "look_at": "Crucible", "look_up": 1.1, "note": "der Kranich: from the front-left", "do": ["power"], "settle_s": 3.0},
+        {"name": "map04b_right", "map": "res://gravelight/maps/map04_fernflug/map04b.tscn", "pos": [-2.5, 0.0, 37.5], "look_at": "Crucible", "look_up": 1.1, "note": "der Kranich: from the front-right", "do": ["power"], "settle_s": 3.0},
+        {"name": "map04b_behind", "map": "res://gravelight/maps/map04_fernflug/map04b.tscn", "pos": [-7.9, 0.0, 29.5], "look_at": "Crucible", "look_up": 1.1, "note": "der Kranich: from the walk behind it", "do": ["power"], "settle_s": 3.0},
+        {"name": "map04c_front", "map": "res://gravelight/maps/map04_fernflug/map04c.tscn", "pos": [-60.5, -6.0, 160.6], "look_at": "Crucible", "look_up": 1.1, "note": "Groom Lake: the silo control room machine from 5.5 m out", "do": ["power"], "settle_s": 3.0},
+        {"name": "map04c_left", "map": "res://gravelight/maps/map04_fernflug/map04c.tscn", "pos": [-62.5, -6.0, 156.5], "look_at": "Crucible", "look_up": 1.1, "note": "Groom Lake: from the front-left", "do": ["power"], "settle_s": 3.0},
+        {"name": "map04c_right", "map": "res://gravelight/maps/map04_fernflug/map04c.tscn", "pos": [-62.5, -6.0, 163.5], "look_at": "Crucible", "look_up": 1.1, "note": "Groom Lake: from the front-right", "do": ["power"], "settle_s": 3.0},
+        {"name": "map04d_front", "map": "res://gravelight/maps/map04_fernflug/map04d.tscn", "pos": [-2.5, 0.0, 46.6], "look_at": "Crucible", "look_up": 1.1, "note": "Mondlicht: the concourse alcove from 5.5 m out", "do": ["power"], "settle_s": 3.0},
+        {"name": "map04d_left", "map": "res://gravelight/maps/map04_fernflug/map04d.tscn", "pos": [-4.5, 0.0, 42.5], "look_at": "Crucible", "look_up": 1.1, "note": "Mondlicht: from the front-left", "do": ["power"], "settle_s": 3.0},
+        {"name": "map04d_right", "map": "res://gravelight/maps/map04_fernflug/map04d.tscn", "pos": [-4.5, 0.0, 49.5], "look_at": "Crucible", "look_up": 1.1, "note": "Mondlicht: from the front-right", "do": ["power"], "settle_s": 3.0}
+      ]
+    },
     "u10_crucible": {
       "_doc": "T-175: the Crucible's room on every map, two cameras each: the room from its door (or the room's middle) and the machine close; the power on, no bots, no round. Shot through tools/wsl_godot.sh only: before = master, after = branch u10-10-crucible-rooms (morning/screenshots/u10_crucible/<label>/).",
       "map": "res://gravelight/maps/map00_crossroads/map00.tscn",

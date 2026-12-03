@@ -105,3 +105,36 @@ func test_a_capsule_walked_at_it_reaches_the_plinth() -> void:
 	assert_false(hit.is_empty(), "a shot at chest height hits the machine")
 	if not hit.is_empty():
 		assert_gt((hit["position"] as Vector3).z - cr.global_position.z, -1.2, "and hits its face, not the air in front of it")
+
+
+## T-383 (the owner's list item 5, the walled-in Crucible): Kaltenbrunn and der Kranich have the dead's walk behind the
+## machine, so their housing bridges it (the walk stays open under a breast over head height); Groom Lake and Mondlicht
+## have an off-navmesh bay behind it, which the housing now fills to the wall and the ceiling. (Where each part stands
+## against the real navmesh is test_crucible_rooms' footprint test.)
+func test_the_walled_in_housings_bridge_the_walk_or_fill_the_bay() -> void:
+	for key: String in ["map01", "map04b"]:
+		var room: Dictionary = CrucibleRoom.room_default(CrucibleRoom.config_for(key))
+		var back: float = float(room["back"])
+		var low: float = INF
+		var deepest: float = -INF
+		for e: Array in CrucibleRoom.layout(key):
+			if str((e[1] as Dictionary).get("kind")) != "surround":
+				continue
+			for ab: AABB in e[2]:
+				deepest = maxf(deepest, ab.end.z)
+				if ab.end.z > CrucibleRoom.PLINTH_BACK + 0.05 and ab.position.z < back - 0.3:
+					low = minf(low, ab.position.y)
+		assert_gte(low, 2.3, "%s: nothing of the housing comes down below 2.3 m over the walk behind the machine (%.2f)" % [key, low])
+		assert_gte(deepest, back - 0.05, "%s: the breast reaches the wall at %.2f (%.2f)" % [key, back, deepest])
+	for key2: String in ["map04c", "map04d"]:
+		var room2: Dictionary = CrucibleRoom.room_default(CrucibleRoom.config_for(key2))
+		var top: float = -INF
+		var deep: float = -INF
+		for e2: Array in CrucibleRoom.layout(key2):
+			if str((e2[1] as Dictionary).get("kind")) != "surround":
+				continue
+			for ab2: AABB in e2[2]:
+				top = maxf(top, ab2.end.y)
+				deep = maxf(deep, ab2.end.z)
+		assert_gte(deep, float(room2["back"]) - 0.1, "%s: the housing fills the bay to the wall at %.2f (%.2f)" % [key2, float(room2["back"]), deep])
+		assert_gte(top, float(room2["ceil"]) - 0.05, "%s: and meets the ceiling at %.2f (%.2f)" % [key2, float(room2["ceil"]), top])
