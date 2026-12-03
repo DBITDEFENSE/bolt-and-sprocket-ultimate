@@ -21,7 +21,7 @@ const SPOT_D: float = 1.2
 const SEEDS: int = 300
 
 var _rules: Dictionary = {}
-var _rows: Dictionary = {}        # map key -> spot rows read from the scene file
+var _rows: Dictionary = {}        # map key -> spot rows read from the scene file (PerkSpot nodes only)
 
 
 func before_all() -> void:

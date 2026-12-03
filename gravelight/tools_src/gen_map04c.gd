@@ -135,11 +135,13 @@ func setup_tables() -> void:
 	perk_spots = [
 		spot_from_perk("wreck", "second_wind"), spot_from_perk("lakebed", "ironhide_stout"),
 		spot_from_perk("hangar_w", "magpie_mead"), spot_from_perk("motorpool", "trigger_tonic"),
-		spot_from_perk("radar", "hawkeye_brandy"), ["lab_hall", "", Vector3(-60.25, LAB_Y, 111.0), 0.0, {}],
+		spot_from_perk("radar", "hawkeye_brandy"),
 		spot_from_perk("lab_east", "blastproof_bock"), spot_from_perk("silo_w", "packmule_porter"),
 		spot_from_perk("silo_e", "skyhook_sekt"), spot_from_perk("finance", "ledger_lager"),
-		# (Twin Barrel's place by the lab's glass wall had the jamb and the work bench in it: lab_hall is on the hall's
-		# south wall 3 m west.) New: the crash site's west berm wall, the lakebed side of the wreck's wall twice (Second
+		# (Twin Barrel's place by the lab's glass wall had the jamb and the work bench in it. T-274's lab_hall, "on the
+		# hall's south wall 3 m west" at (-60.25, LAB_Y, 111.0) facing -Z, stood on the far side of F_S_W, in the sealed
+		# void under the motor pool: T-383's smoke_u28_tonic_places found no path to it, and it is gone. A new lab place
+		# needs a free stretch of the hall's wall and the bake.) New: the crash site's west berm wall, the lakebed side of the wreck's wall twice (Second
 		# Wind's: one door from the start), the radar yard's west wall, the service lane's north wall, the lab's
 		# records-room wall
 		["wreck_w", "", Vector3(-13.25, 0, -22.5), -90.0, {}], ["lakebed_w", "", Vector3(-38.25, 0, -3.0), 180.0, {}],

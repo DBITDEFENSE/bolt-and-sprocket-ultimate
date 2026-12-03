@@ -183,7 +183,7 @@ func _legal(pm: PerkMachine, spawn: Vector3, nav: RID, space: PhysicsDirectSpace
 	if spawn != Vector3.INF:
 		var path: PackedVector3Array = NavigationServer3D.map_get_path(nav, spawn, on, true, 0xFFFFFFFF)
 		if path.is_empty() or path[path.size() - 1].distance_to(on) > 0.6:
-			return "no path from the spawn to the use point %s" % front
+			return "no path from the spawn to the use point %s (the path ends at %s; nearest navmesh %s)" % [front, path[path.size() - 1] if not path.is_empty() else Vector3.INF, on]
 	var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 	q.shape = cap
 	q.collision_mask = STAND_MASK
