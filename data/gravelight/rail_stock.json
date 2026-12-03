@@ -1,0 +1,15 @@
+{
+  "_doc": "T-387 (UPDATE 28 item 6): Kaltenbrunn's locomotive and boxcar, built in code by RailStock (gravelight/world/railyard/rail_stock.gd) where gen_map01 places them (their colliders are gen_map01's Locomotive, LocoCab, Boxcar and Prop_B_LocoBuffers, unchanged). lod: the full model to lod1_m, a plain one (no spokes, rods, rivets or small fittings) to far_m. weather: the vertex tints the vehicles' material copies multiply into their albedo (soot round the chimney, dust and rust low down, streaks under the roof edges). rivets: the riveted materials' normal detail (UV2 in metres / tile_m; one seam with a rivet row along each tile edge). labels: the painted lettering (no real-world class numbers or markings).",
+  "lod": {"lod1_m": 34.0, "far_m": 160.0, "margin_m": 3.0},
+  "weather": {
+    "soot": "#3a3633", "soot_from": [0.0, 4.2, -5.75], "soot_r": 3.4,
+    "dust": "#9a8a74", "dust_below_y": 1.1, "dust_fade_m": 0.9,
+    "streak": "#8a7a6a", "streak_amount": 0.22, "streak_band_m": 0.21,
+    "variation": 0.12
+  },
+  "rivets": {"tile_m": 0.6, "spacing_m": 0.075, "radius_m": 0.011, "depth": 0.9, "seam_depth": 0.35, "px": 256},
+  "labels": {
+    "locomotive": {"text": "WERK KALTENBRUNN  3", "pos": [-1.81, 2.15, 4.9], "yaw": -90.0, "size": 34},
+    "boxcar": {"text": "KALTENBRUNN 41 117", "pos": [1.56, 2.6, -3.4], "yaw": 90.0, "size": 34}
+  }
+}

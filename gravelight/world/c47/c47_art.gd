@@ -84,7 +84,7 @@ static func instance(kind: String, node_name: String = "C47Model") -> Node3D:
 	var n: Node3D = ps.instantiate() as Node3D
 	n.name = node_name
 	for mi: MeshInstance3D in WorldArt.meshes(n):
-		_map_mesh(mi.mesh)
+		_map_mesh(mi.mesh, kind)
 		_lod(mi, kind)
 	if kind == "crashed":
 		var imp: MeshInstance3D = impostor(kind)
@@ -144,6 +144,10 @@ static func impostor(kind: String) -> MeshInstance3D:
 	sm.set_shader_parameter("frames", int(info.get("frames", 8)))
 	sm.set_shader_parameter("cols", int(info.get("cols", 4)))
 	sm.set_shader_parameter("rows", int(info.get("rows", 2)))
+	var nt: Dictionary = layout().get("night", {})
+	sm.set_shader_parameter("night_rim", float(nt.get("impostor_rim", 0.0)))
+	sm.set_shader_parameter("night_lift", float(nt.get("impostor_lift", 0.0)))
+	sm.set_shader_parameter("rim_color", Color(str(nt.get("rim_color", "#8ca3db"))))
 	mi.material_override = sm
 	mi.position = Vector3(float(c[0]), float(c[1]), float(c[2]))
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -157,7 +161,7 @@ static func impostor(kind: String) -> MeshInstance3D:
 
 # ---------------------------------------------------------------- materials
 
-static func _map_mesh(m: Mesh) -> void:
+static func _map_mesh(m: Mesh, kind: String = "") -> void:
 	if m == null or m.has_meta("c47_mapped"):
 		return
 	m.set_meta("c47_mapped", true)
@@ -167,7 +171,7 @@ static func _map_mesh(m: Mesh) -> void:
 		var cur: Material = m.surface_get_material(s)
 		if cur == null:
 			continue
-		var mapped: Material = mat(cur.resource_name, cur)
+		var mapped: Material = mat(cur.resource_name, cur, kind)
 		if mapped != null:
 			m.surface_set_material(s, mapped)
 
@@ -251,16 +255,53 @@ static func _turn_faces(arr: Array, bad: Array) -> Array:
 	return out
 
 
-## The game material for a GLB slot (`cur` = the imported one, for the slots that keep their texture).
-static func mat(slot: String, cur: Material = null) -> Material:
+## The game material for a GLB slot (`cur` = the imported one, for the slots that keep their texture). `kind`
+## "crashed" gives the wreck's outer skin its night look (T-387, `night` in c47_wreck.json) on its own copies, so the
+## intact aircraft of the cutscene keeps the plain ones.
+static func mat(slot: String, cur: Material = null, kind: String = "") -> Material:
 	var key: String = slot
 	if not PAINTS.has(slot) and not slot.begins_with("c47_") and not slot.begins_with("mats_") and not slot.begins_with("lib_") and slot != "linen_chute":
 		key = "src:" + str(cur.get_instance_id() if cur != null else 0)
+	var night: bool = kind == "crashed" and night_slot(slot, cur)
+	if night:
+		key = "night:" + key
 	if _mats.has(key):
 		return _mats[key]
 	var out: Material = _build(slot, cur)
+	if night and out is ShaderMaterial:
+		out = (out as ShaderMaterial).duplicate() as ShaderMaterial
+		apply_night(out as ShaderMaterial, slot)
 	_mats[key] = out
 	return out
+
+
+## T-387: does this slot get the night look on the wreck (the outer paint and metal, the markings; a real model's own
+## textured materials too; never the cabin's lining, glass, rubber or the lamps)?
+static func night_slot(slot: String, cur: Material = null) -> bool:
+	var n: Dictionary = layout().get("night", {})
+	if (n.get("slots", []) as Array).has(slot):
+		return true
+	return bool(n.get("real_model", true)) and not slot.begins_with("c47_") and not slot.begins_with("mats_") and not slot.begins_with("lib_") 		and slot != "linen_chute" and cur is BaseMaterial3D
+
+
+## T-387: the wreck's night look on one of its skin materials, from c47_wreck.json `night`: a paler, bleached paint
+## (`fade`, only the painted slots in `fade_slots` and a real model's own), the cold sky rim on its silhouette and the
+## moon on its snow (both scaled by the dark: 1 - gl_daylight), snow reaching further down the fuselage's curve.
+static func apply_night(sm: ShaderMaterial, slot: String) -> void:
+	var n: Dictionary = layout().get("night", {})
+	if n.is_empty():
+		return
+	var painted: bool = (n.get("fade_slots", []) as Array).has(slot) or not slot.begins_with("c47_")
+	sm.set_shader_parameter("paint_fade", float(n.get("fade", 0.0)) if painted else 0.0)
+	sm.set_shader_parameter("fade_color", Color(str(n.get("fade_color", "#7b7d6c"))))
+	sm.set_shader_parameter("night_rim", float(n.get("rim", 0.0)))
+	sm.set_shader_parameter("rim_color", Color(str(n.get("rim_color", "#8ca3db"))))
+	sm.set_shader_parameter("rim_power", float(n.get("rim_power", 2.5)))
+	sm.set_shader_parameter("night_sheen", float(n.get("sheen", 0.0)))
+	sm.set_shader_parameter("snow_reach", float(n.get("snow_reach", 0.0)))
+	var sa: Variant = (n.get("snow_amount", {}) as Dictionary).get(slot)
+	if sa != null:
+		sm.set_shader_parameter("snow_amount", float(sa))
 
 
 static func _wear(sm: ShaderMaterial) -> void:

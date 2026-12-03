@@ -22,6 +22,19 @@ uniform vec4 snow_tint : source_color = vec4(0.70, 0.73, 0.78, 1.0);   // T-214:
 uniform vec4 char_tint : source_color = vec4(0.03, 0.026, 0.022, 1.0);
 uniform vec4 heat_tint : source_color = vec4(0.22, 0.14, 0.08, 1.0);
 uniform float alpha_clip : hint_range(0.0, 1.0) = 0.5;
+// T-387 (UPDATE 28 item 6, "readable at night"): the wreck against the night sky. paint_fade bleaches the paint
+// unevenly toward fade_color (weathered, paler than the sky behind it; by day too); at night (1 - gl_daylight) a
+// faint cold rim of sky light on the silhouette (night_rim, rim_color: the T-337 zombies' rim the same way) and the
+// snow on the upper faces catching the moon (night_sheen). All 0 by default: C47Art sets them on the crashed model's
+// outer skin from data/gravelight/c47_wreck.json `night`.
+global uniform float gl_daylight;
+uniform float paint_fade : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 fade_color : source_color = vec4(0.5, 0.5, 0.45, 1.0);
+uniform float night_rim : hint_range(0.0, 8.0) = 0.0;
+uniform vec4 rim_color : source_color = vec4(0.55, 0.64, 0.86, 1.0);
+uniform float rim_power : hint_range(0.5, 8.0) = 2.5;
+uniform float night_sheen : hint_range(0.0, 2.0) = 0.0;
+uniform float snow_reach : hint_range(0.0, 0.6) = 0.0;
 
 varying vec3 wpos;
 varying vec3 wnrm;
@@ -65,6 +78,7 @@ void fragment() {
 	// the paint's wear: faded, streaked, chipped where the wear set shows rust
 	float chip = smoothstep(0.55, 0.75, wl + vnoise(wpos * 3.1) * 0.25) * wear_amount * (0.4 + COLOR.g);
 	vec3 col = base * mix(1.0, 0.75 + wl * 0.6, wear_amount);
+	col = mix(col, fade_color.rgb * (0.8 + 0.4 * wl), paint_fade * (0.55 + 0.45 * vnoise(wpos * 0.8 + 3.0)));   // T-387
 	col = mix(col, wear * 0.75, chip * 0.6);
 	// soot and dirt
 	col *= 1.0 - 0.55 * clamp(COLOR.g, 0.0, 1.0);
@@ -76,7 +90,7 @@ void fragment() {
 	float rough = mix(roughness_base, 0.95, smoothstep(0.3, 0.8, sc));
 	float metal = metal_amount * (1.0 - smoothstep(0.3, 0.7, sc));
 	// snow on what faces the sky
-	float up = smoothstep(0.45, 0.85, wnrm.y) * COLOR.b * snow_amount;
+	float up = smoothstep(0.45 - snow_reach, 0.85 - snow_reach * 0.5, wnrm.y) * COLOR.b * snow_amount;   // T-387: snow_reach lets it lie further down the curve
 	float sn = smoothstep(0.25, 0.6, up * (0.55 + 0.6 * vnoise(wpos * 1.3 + 7.0)));
 	col = mix(col, snow_tint.rgb * (0.8 + 0.32 * vnoise(wpos * 3.7 + 11.0)), sn);   // T-214: drifted, not a flat sheet
 	rough = mix(rough, 0.82, sn);
@@ -87,6 +101,11 @@ void fragment() {
 	SPECULAR = 0.4;
 	NORMAL_MAP = use_normal_tex ? texture(normal_tex, UV).rgb : tri(wear_normal, wp, wnrm).rgb;
 	NORMAL_MAP_DEPTH = mix(0.6, 0.15, sn);
+	// T-387: the night's rim and the moon on the snow (NORMAL / VIEW: view space, before the normal map)
+	float night = 1.0 - clamp(gl_daylight, 0.0, 1.0);
+	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), rim_power);
+	float sky = 0.45 + 0.55 * clamp(wnrm.y * 0.5 + 0.5, 0.0, 1.0);
+	EMISSION = (rim_color.rgb * fres * sky * night_rim * (col * 0.5 + vec3(0.03)) + rim_color.rgb * col * sn * night_sheen * 0.08) * night;
 	// (no FRONT_FACING darkening of the skin's back: with the triplanar normal map it took the Vulkan pipeline down
 	// on the RTX 5090 / Godot 4.7.2, silently; T-211)
 #ifdef C47_DECAL
