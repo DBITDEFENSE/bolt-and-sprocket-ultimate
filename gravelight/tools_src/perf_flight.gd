@@ -37,6 +37,8 @@ var seed_v: int = 373
 var jetperf: bool = true
 var walk: bool = false
 var views: bool = false
+var far_views: bool = false
+var far_test_m: float = 3200.0
 
 var _map: MapRoot
 var _p: Player
@@ -82,6 +84,11 @@ func _ready() -> void:
 			walk = true
 		elif a == "--views":
 			views = true
+		elif a.begins_with("--far"):   # (T-373 round 3: what the pilot sees out at the flak's hard_m; frames + counts)
+			views = true
+			far_views = true
+			if a.contains("="):
+				far_test_m = float(a.get_slice("=", 1))
 		elif a.begins_with("--preset="):   # low / medium / high / ultra / web (as perf_marks)
 			var pr: String = a.get_slice("=", 1)
 			GLSettings.values["graphics_preset"] = pr
@@ -627,6 +634,9 @@ var _view_ab: int = 0
 
 
 func _views_frame() -> void:
+	if far_views:
+		_far_frame()
+		return
 	if _view_i < 0:
 		_view_i = 0
 		_view_wait = 0
@@ -669,6 +679,100 @@ func _views_frame() -> void:
 		return
 	_view_wait = 0
 	_setup_view()
+
+
+## T-373 round 3: [name, metres from bounds.center due south (+z), metres over the ground, heading (+1 out, -1 home),
+## pitch in degrees]. The flak's hard_m is 1,600 m on Assisted and Direct (the forced turn begins there).
+const FAR_VIEWS: Array = [
+	["far1600_300_home", 1600.0, 300.0, -1.0, -6.0], ["far1600_300_out", 1600.0, 300.0, 1.0, -4.0],
+	["far1600_900_home", 1600.0, 900.0, -1.0, -14.0], ["far1600_900_out", 1600.0, 900.0, 1.0, -8.0],
+	["far2200_300_home", 2200.0, 300.0, -1.0, -6.0], ["far2200_300_out", 2200.0, 300.0, 1.0, -4.0],
+	["far2200_900_home", 2200.0, 900.0, -1.0, -14.0], ["far2200_900_out", 2200.0, 900.0, 1.0, -8.0],
+]
+var _far_ab: int = 0
+var _far_m0: float = 0.0   # the far plane FlightView gave the camera
+
+
+## Each FAR_VIEWS pose held 40 frames, then a frame saved and the counts printed with the flight's far plane as it is,
+## then with the far plane at far_test_m (--far=M), then put back.
+func _far_frame() -> void:
+	if _view_i < 0:
+		_view_i = 0
+		_view_wait = 0
+		_far_ab = 0
+		_far_setup()
+		return
+	_view_wait += 1
+	if _f != null and is_instance_valid(_f) and _view_pose.size() == 3:
+		_f.s.pos = _view_pose[0]
+		_f.s.basis = Basis.looking_at(_view_pose[2], Vector3.UP)
+		_f.s.vel = _view_pose[2] * 80.0
+		_f.s.speed = 80.0
+		_f.input_override = {"aim": _view_pose[1]}
+		_f.step(1.0 / 60.0)
+		_f.call(&"_process", 1.0 / 60.0)
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam != null and _view_pose.size() == 3:
+		# the chase camera's place, held on the asked heading (past the Easy turn the camera follows the turn home)
+		var hd: Vector3 = _view_pose[2]
+		var held: Transform3D = Transform3D(Basis.looking_at(_view_pose[1], Vector3.UP), (_view_pose[0] as Vector3) - hd * 26.0 + Vector3.UP * 7.0)
+		cam.global_transform = held
+		cam.set_deferred(&"global_transform", held)   # (after the camera's own _process this frame, before the draw)
+	if _view_wait < 40:
+		return
+	if _far_m0 <= 0.0:
+		_far_m0 = cam.far
+	var v: Array = FAR_VIEWS[_view_i]
+	var tag: String = "%s_far%.0f" % [str(v[0]), cam.far]
+	var vp: RID = get_viewport().get_viewport_rid()
+	var vis: int = RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE
+	print("[far] %s: draw calls %d, objects %d, primitives %.1fk; camera %s far %.0f" % [tag,
+		RenderingServer.viewport_get_render_info(vp, vis, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),
+		RenderingServer.viewport_get_render_info(vp, vis, RenderingServer.VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME),
+		float(RenderingServer.viewport_get_render_info(vp, vis, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)) / 1000.0,
+		str(cam.global_position.snapped(Vector3.ONE)), cam.far])
+	var dir: String = ProjectSettings.globalize_path("res://.smoke_logs/t373/far")
+	DirAccess.make_dir_recursive_absolute(dir)
+	var img: Image = get_viewport().get_texture().get_image()
+	if img != null:
+		img.save_png(dir.path_join(tag + ".png"))
+	if _far_ab == 0:
+		_far_ab = 1
+		cam.far = far_test_m
+		_view_wait = 30
+		return
+	_far_ab = 0
+	cam.far = _far_m0
+	_view_i += 1
+	if _view_i >= FAR_VIEWS.size():
+		print("RESULT PASS perf_flight far views")
+		get_tree().quit(0)
+		return
+	_view_wait = 0
+	_far_setup()
+
+
+func _far_setup() -> void:
+	if _f == null:
+		_board_frozen()
+	if _f == null:
+		return
+	var v: Array = FAR_VIEWS[_view_i]
+	var c: Array = (GLData.table("jet").get("bounds", {}) as Dictionary).get("center", [12.0, 20.0])
+	var at: Vector3 = Vector3(float(c[0]), 0.0, float(c[1]) + float(v[1]))
+	at.y = _ground(at.x, at.z) + float(v[2])
+	var head: Vector3 = Vector3(0.0, 0.0, float(v[3]))
+	var dir: Vector3 = head.rotated(head.cross(Vector3.UP).normalized(), deg_to_rad(float(v[4])))
+	_view_pose = [at, dir, head]
+	_f.s.pos = at
+	_f.s.basis = Basis.looking_at(head, Vector3.UP)
+	_f.s.vel = head * 80.0
+	_f.s.speed = 80.0
+	_f.aim_dir = dir
+	_f._xf_prev = _f.xf_now()
+	_f._xf_cur = _f.xf_now()
+	if _f.cam != null:
+		_f.cam.snap()
 
 
 ## The A/B: the small things' flight cut-offs (FlightView.small_cuts) taken off (false) or put on again (true).

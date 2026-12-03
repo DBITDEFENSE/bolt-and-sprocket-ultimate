@@ -125,6 +125,68 @@ Per call now (us; 125 m/s at 150 m / 450 m, 42 m/s at 150 m): the bomb sight's s
 **Bot mode's jet pilot (T-377, `JetBotPilot.tick`) costs 130 to 144 us a tick**, measured on the same jet state in
 `perf_flight`'s micro table. **The fall (T-376, `fall_probe`): 68 to 163 us a physics frame on average** (6 falls: easy and direct, the defender pilot, seeds 1 to 3, 400 m; `.smoke_logs/t373/fall_probe.log`). The direct level costs about twice the easy one (more dives, more shots). The worst single frame is 2.1 to 2.6 ms; one fall's first frame took 67.8 ms, which is the scene starting up, not the fall.**
 
+### Round 3: all five sections merged (u27b-lead 5e1181cf + the fix below)
+
+Same track, the jet's step in us a tick. Columns: before / round 1 / round 2 / **all sections merged**
+(`r3_all.log`, alone on the PC).
+
+| km/h | jet step us a tick | p95 ms | max ms | frames over 16.7 ms | rays a tick | terrain samples a tick |
+|---|---|---|---|---|---|---|
+| 300 | 9613 / 1504 / 946 / **1071** | 27.37 / 7.04 / 5.84 / 5.89 | 38.14 / 13.88 / 14.07 / 12.41 | 1597 / 0 / 0 / 0 | 37 / 37 / 17 / 20 | 368 / 41 / 19 / 21 |
+| 600 | 11133 / 2201 / 1103 / **1153** | 34.12 / 8.63 / 6.60 / 6.41 | 41.35 / 15.04 / 13.79 / 12.37 | 753 / 0 / 0 / 0 | 38 / 38 / 17 / 19 | 376 / 47 / 19 / 21 |
+| 900 | 11935 / 2256 / 1146 / **1205** | 38.54 / 8.87 / 6.55 / 6.32 | 50.16 / 14.31 / 11.69 / 11.12 | 545 / 0 / 0 / 0 | 39 / 39 / 17 / 19 | 399 / 43 / 19 / 20 |
+
+The merged sections add 50 to 125 us a tick. Most of it is ground avoidance's ray and profile (T-374). The step is
+1.07 to 1.21 ms a tick, at the 1.2 ms target at 900 km/h.
+
+**Each mod's cost a tick, level flight with nothing happening** (`perf_flight` micro, jet_input + jet_step, 125 m/s
+at 150 m / 450 m, 42 m/s at 150 m):
+
+| mod | us a tick |
+|---|---|
+| JetControlsMod (T-374: the key strip + ground avoidance) | 87 / 77 / 73 (ground avoidance is nearly all of it; the strip's step 3) |
+| JetFlakMod (T-375), idle inside the ring | 9 / 9 / 5 |
+| JetFlakMod under aimed fire (`smoke_jet_flak`) | mod mean 58, median 38; FlakBurst mean 44, median 11 a frame |
+| JetBailoutMod (T-376), idle | 7 / 5 / 4 |
+| JetBotPilot (T-377), bot mode off | 0 (it is not made). On: 125 to 132 |
+| TotenvogelJetMod, idle | 4 / 4 / 3 |
+| JetLandingMod | 70 / 66 / 77 |
+| JetWeapons (with the bomb sight's 10 Hz cycle) | 419 / 253 / 298 |
+
+No new section costs more than 150 us a tick in level flight. JetWeapons does (T-365's file): the bomb sight is
+about half of it (217 us averaged over its cycle at 150 m: a full prediction every sixth tick plus the carry), and the
+rest is the lock and the targets' scan. That is not a plain waste, so I left it.
+
+**The cause of the extra predictions (item 1).** `JetControlsMod.under_nose` (T-374's bomb-row pulse) asked
+`f.bomb_point()` every `refresh_s` (0.25 s). It runs after the jet has moved, so the sight's point was a tick old.
+`bomb_point()` then made a full prediction on top of the sight's own: 2 extra in the test's 20 ticks. With the bomb
+view closed, the same call put a full prediction every 15 ticks on top of the 10 Hz ones. Now `under_nose` reads
+`JetWeapons.sight.impact`, the carried point, which is at most a tick (2 m) old against a 70 m radius
+(`gravelight/world/jet/jet_controls_mod.gd`, `under_nose`, 4 lines). The test was right and stays as it was.
+
+**What the pilot sees 1,600 m out (item 3).** Rendered under WSL (llvmpipe, the high preset, 1280x720, the render
+lock): `perf_flight --far[=M]` puts the jet due south of the centre, holds the chase camera on the asked heading, and
+saves a frame and the counts with the flight's far plane (2,100 m), then with it at M (3,200 m). The frames are in
+`.smoke_logs/t373/far/` (git-ignored); the log is `wsl_views_high___far_3200.log`.
+
+| where | draw calls / primitives, far 2,100 | far 3,200 | what the frames show |
+|---|---|---|---|
+| 1,600 m, 300 m up, looking home | 1270 / 889k | 1270 / 889k | the same frame: woods, the map hidden in the fog (fog end 2,000 m) |
+| 1,600 m, 300 m up, looking out | 142 / 43k | 141 / 43k | the far range's foothills in the fog, no edge of the world |
+| 1,600 m, 900 m up, home / out | 1267 / 142 draw calls | 1269 / 142 | the same frames |
+| 2,200 m (the forced turn's swing), 300 m up, looking home | 174 / 107k | 1274 / 890k | the woods in front the same; with 3,200 a few lamp cards and a mast tip show as dots at the horizon |
+| 2,200 m, 900 m up, looking home | 154 / 56k | 1277 / 891k | as above |
+| 2,200 m, looking out | 142 / 43k | 142 / 43k | the same frames |
+
+At 1,600 m nothing is cut: the far plane (2,100 m) is past the fog's end (2,000 m), and the frames are the same with
+3,200 m. Looking out, the far country's edge (3,400 m from the centre) is behind the range and the fog. **So I left
+`far_m` and `far_country.cards_max_r` as they are.** Only once the forced turn swings the jet past about 2,000 m does the
+map itself fall past the far plane. Then a few of the airfield's lamp cards and a mast tip are cut. With the far plane
+at 3,200 m they show as dots at the horizon, and the map's 1,100 draw calls (890k primitives) are drawn as well,
+fully fogged. That is not worth it by day. At night those lamps are the way home: if the owner wants them, set
+`flight_view.json` `far_m` to 2,600. That costs about 1,100 draw calls a frame, but only while the jet is more than
+2,000 m out looking home.
+
 ### Walking play (`perf_map00`, headless: 24 zombies chasing the god-mode player in the taproom, 15 s measured)
 
 On the final head, four runs back to back, alternating `--jetperf=off` (all of this section's switches held off,
@@ -225,6 +287,9 @@ WSL is the same before and after: 61 draw calls in the first run, 60 in the last
 
 ## Tests and runs (all green)
 
+- Round 3, on u27b-lead 5e1181cf with the `under_nose` fix: `test_u27b_perf` 11/11, `test_u27b_key_hints` 9/9,
+  `test_u27b_controls` 8/8, `check_scripts` 1,304 scripts 0 failed; `smoke_jet_weapons` + `_online` PASS,
+  `smoke_jet_flak` PASS.
 - Round 2, on the final head: `test_u27b_perf` 11/11 (275 asserts), `test_u27_weapons` 22/22, `test_u23_ho229_model`
   17/17, `test_u23_jet_damage` 11/11, `test_t295_flight` 20/20, `test_u27_totenvogel` 27/27, `check_scripts` 1,290
   scripts 0 failed. Smokes: `smoke_jet_weapons` PASS (it failed once on the first round-2 head: the DROP cue was only
@@ -287,6 +352,9 @@ WSL is the same before and after: 61 draw calls in the first run, 60 in the last
    from the air.
 5. **If the bomb ring looks late in hard turns,** raise `jet_perf.json` `bombsight.predict_hz` from 10 towards 20.
    The cost is about 0.09 ms a tick per 10 Hz.
+6. **At night, out past the flak's line looking home,** the airfield's lamps drop out of sight beyond about 2 km
+   (the far plane). If you want them as the way home, set `data/gravelight/flight_view.json` `far_m` from 2100 to
+   2600 (about 1,100 more draw calls, only while out there looking home).
 
 ## What only the owner's GPU window can tell
 

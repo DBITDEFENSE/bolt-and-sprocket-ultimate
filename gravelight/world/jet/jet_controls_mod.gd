@@ -203,7 +203,10 @@ static func _shots(w: Object) -> int:
 static func under_nose(f: JetFlight) -> bool:
 	if f.phase != JetFlight.Phase.AIR or f.bombs <= 0:
 		return false
-	var bp: Vector3 = f.bomb_point()
+	# (T-373: the sight's own point, carried every tick, at most a tick old: bomb_point() after the jet's move asked
+	# for a full prediction every refresh_s, on top of the sight's own)
+	var w: JetWeapons = JetMods.find(f, &"JetWeapons") as JetWeapons
+	var bp: Vector3 = w.sight.impact if w != null and w.sight != null else f.bomb_point()
 	if not bp.is_finite():
 		return false
 	var r: float = float((table().get("hints", {}) as Dictionary).get("under_nose_m", 70.0))
