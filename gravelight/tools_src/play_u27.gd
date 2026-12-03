@@ -17,6 +17,11 @@ const MODES: Dictionary = {
 	"autoland": {"scene": MAP0, "jet": true, "back_m": 750.0, "up_m": 90.0, "speed": 70.0, "demons": false},
 	"v2": {"scene": MAP0, "jet": true, "back_m": -170.0, "up_m": 170.0, "speed": 80.0, "demons": false, "east": true},
 	"airship": {"scene": MAP0, "jet": true, "back_m": -170.0, "up_m": 180.0, "speed": 80.0, "demons": false},
+	# UPDATE 27b (T-379): the fall (500 m over the field on Assisted, demons up: hold the eject key), flak (over the strip's
+	# west end at 300 m on Assisted, heading out of the map), bot mode in the jet (as jet_easy, with bot mode switched on)
+	"fall": {"scene": MAP0, "jet": true, "back_m": -170.0, "up_m": 500.0, "speed": 90.0, "demons": true, "level": "assisted"},
+	"flak": {"scene": MAP0, "jet": true, "back_m": -330.0, "up_m": 300.0, "speed": 100.0, "demons": false, "level": "assisted"},
+	"bot_jet": {"scene": MAP0, "jet": true, "back_m": -170.0, "up_m": 150.0, "speed": 80.0, "demons": true, "bot": true},
 }
 const ZONES: Array = [&"GROUNDS", &"SCHNEISE", &"FLUGFELD", &"HALLE_EINS", &"HALLE_ZWEI"]
 const SETTLE_S: float = 1.6
@@ -103,7 +108,7 @@ static func _airborne(tree: SceneTree, p: Player, row: Dictionary) -> JetFlight:
 	for pid: StringName in Ho229Airframe.PARTS:
 		af.install(pid, true)
 	hub.set_turnaround(af, 0.0)
-	GLSettings.values["jet_assist_level"] = "easy"
+	GLSettings.values["jet_assist_level"] = str(row.get("level", "easy"))
 	await tree.physics_frame
 	await tree.physics_frame
 	p.global_position = af.global_position + af.global_basis.x * -6.0 + Vector3.UP * 0.2   # literal-ok: beside the cockpit, as the smokes board
@@ -151,6 +156,15 @@ static func _jet_mode(tree: SceneTree, f: JetFlight) -> String:
 			return "The rocket lifts off in about %d s from the clearing ahead (east). Shoot it down in its slow climb for a free tonic: cannon, or %s for a missile." % [int(float(rl.cfg.get("liftoff_at", 35.0))), JetFlight.key(&"jet_missile", false)]
 		"airship":
 			return _call_airship(tree)
+		"fall":
+			return "The fall: hold %s to eject. The canopy opens, then they come: shoot them off with the gun in your hand, and hammer melee if one lands on you." % JetFlight.key(&"jet_bail", false)
+		"flak":
+			return "Flak: you are on Assisted, heading out of the map. Warning bursts first, then aimed fire; turn back and it stops. On Easy the jet turns home by itself."
+		"bot_jet":
+			var pb: PlayerBot = PlayerBot.of(tree)
+			if pb == null or not pb.set_on(true, "launcher"):
+				return "Bot mode could not be switched on here."
+			return "Bot mode is flying. %s or any real input takes the jet back." % GLSettings.binding_label(PlayerBot.ACTION, false)
 	return ""
 
 
