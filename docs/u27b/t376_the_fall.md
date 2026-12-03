@@ -24,9 +24,15 @@ edge darkening on the side a dive comes from (`fall_cues`, default on for Easy o
 (`FallDemons`) steps the canopy, the demons and the flares together on a 60 Hz grid, so a fall plays the same at 30,
 60 and 144 Hz. Everything is in `data/gravelight/jet_bailout.json`. Co-op: the falling pilot's machine simulates the
 fall (as T-368 does for the jet's demons) and every other machine draws the demons through `DemonMirror`; a partner's
-hand gun can hit them (`Nachtmahr._on_hand_shot`). That differs from the brief's "the host decides" on purpose: the
-demons already live on the hunted pilot's machine and a latch must answer the pilot's own keys without a round trip.
-The lead's call (see below).
+hand gun can hit them (`Nachtmahr._on_hand_shot`). That differs from the brief's "the host decides" on purpose (the
+lead kept it): the demons already live on the hunted pilot's machine and a latch must answer the pilot's own keys
+without a round trip. The host's `JetHub` counts a parachutist as in the air (`in_air`: flying, or inside the 90 s
+parachute window after a flight that ended in the air) for the demon channels and for hits, and lets anyone shoot a
+falling pilot's demons (`falling_pilots_demon`). At night the shot's flash is the scare: each round lights what is
+inside about 20 m for two 60 Hz steps (one pooled OmniLight, no shadow, `flash` in the table) and the demon's glow
+drops out for that instant, so the body shows; a flare lights the whole scene round the canopy for its burn (120 m).
+Under a canopy the minimap and its location plate are off and the Inn's opening chatter waits for the landing. The
+Nachtmahr's own screech (it played the event name "screamer", which is no sound) now plays `jet_fall_screech`.
 
 ## Numbers
 
@@ -57,31 +63,25 @@ retune): defended on Easy: 6 dives, 5 beaten off, 1 claw, 90 % health, canopy wh
 8 dives, 0 beaten off, 7 claws, 1 latch, 1 % health, downed at the landing spot, 52.3 s. The empty jet went in 6.8 /
 7.1 s after the bail. (The real map's fall is not seeded, so the numbers move from run to run; the probe's are.)
 
-Tests: `test_u27b_fall` 20/20; kept green: `test_t295_flight` 20/20, `test_u27_demons` 16/16, `test_u11_egg_guard`
-1/1, `smoke_jet_flight` PASS (377 s), `smoke_jet_demons_online` PASS, `smoke_bailout` PASS; `check_scripts` 1281
-scripts, 0 failed; the licence gate (`assets_manifest.py --check`) current.
+Tests (second round, after merging `u27b-lead`): `test_u27b_fall` 20/20, `test_u27_demons` 16/16, `test_t295_flight`
+20/20, `smoke_bailout` PASS, `smoke_bailout_online` PASS (the host sees the client's two fall demons 2 and 4 m from
+where the client has them, six pistol rounds from the host hurt one, credited to the host's player, and the mirrors go
+when the fall ends), `smoke_jet_demons_online` PASS, `check_scripts` 1282 scripts, 0 failed. First round also:
+`test_u11_egg_guard` 1/1, `smoke_jet_flight` PASS (377 s), the licence gate current.
 
 ## Not done
 
-- **The canopy is not mirrored to partners.** Partners see the demons round the falling pilot (DemonMirror) and the
-  pilot's body, not the canopy cloth: there is no channel for it and `jet_hub.gd` is not mine. A partner hears the
-  demons by distance through the mirrors' own sounds only.
-- **A client pilot's fall is not mirrored at all yet**: the host's `JetHub` drops `net_by_demon_snap`,
-  `net_by_demon_gone` and a partner's `net_by_target_hit` unless `is_flying(pid)` (or a gunner), and a parachutist is no
-  longer flying. The fix is the lead's (the patch is below). A host pilot's fall mirrors fine.
-- No menu row for `fall_cues` (T-374 owns `menu_settings.gd`); the setting works from the settings file and the table
-  default.
-- `smoke_bailout_online` not written (the client-pilot gate above would make it fail; worth writing after the patch).
-- The Nachtmahr's own tell sound (`AudioDirector.play_3d("screamer", ...)`, nachtmahr.gd) is silent: "screamer" is a
-  key of `audio.json`'s event map, not a sound. Not mine to fix in T-368's code; the fall uses its own
-  `jet_fall_screech`.
-- **The ground's HUD and the Inn's chatter stay on in the fall** (seen in the captures): the compass with "CROSSROADS
-  INN, Ground floor", the money, and above all the Inn's NPC chatter subtitles ("KUBIAK: Road's shut both ways...")
-  run 500 m up, which breaks the horror. The weapon bar is wanted (the gun in hand). The chatter is the Inn opening's
-  (`data/gravelight/map00_opening.json`, `KUB_/POH_/SOB_INN_CHAT_01`, played through `inn_opening.gd`) and does not
-  care about height; muting it while `player.carry is Parachute` (or JetFlight) is a one-line guard there, outside my
-  files. The lead's call.
-- The canopy is flat-shaded grey cloth, no texture; the rags of a torn gore read as dark slabs.
+- **The canopy is not mirrored to partners** (not wanted now; for the owner). Partners see the demons round the
+  falling pilot (DemonMirror) and the pilot's body, not the canopy cloth.
+- No menu row for `fall_cues` (T-374 owns `menu_settings.gd`; the lead adds it after that merge); the setting works
+  from the settings file and the table default.
+- The cloud deck seen from inside at about 570 m on Map 0 looks like a hard white seam (for the owner; not wanted now).
+- `JetHub.in_air` is also true for up to 90 s after a flight that *landed* (`_end_here` opens the parachute window on
+  every end, and only `play_space_has` closes it on a floor), so for that time the host would accept a landed client's
+  demon snapshots (it has none) and its jet-target hits from the ground. Harmless as far as I can see; tightening it
+  means changing `_end_here`, which other code relies on.
+- The canopy is flat-shaded grey cloth, no texture; the rags of a torn gore read as dark slabs (for the owner; not
+  wanted now).
 - The scripted defender only proves the fight can be won with the hand pistol; nobody has played it with a mouse.
 
 ## Only the owner can
@@ -92,21 +92,16 @@ scripts, 0 failed; the licence gate (`assets_manifest.py --check`) current.
 
 ## For the lead
 
-1. The co-op gate, in `jet_hub.gd`: a parachutist counts as in the air for the demon channels and for hits on its
-   demons. Suggested:
-   ```gdscript
-   func in_air(pid: int) -> bool:
-       return is_flying(pid) or Time.get_ticks_msec() < int(_chute_until.get(pid, 0))
-   ```
-   and `in_air(pid)` instead of `is_flying(pid)` in `net_by_demon_snap`, `net_by_demon_gone`, and `may_hit_targets`
-   (the last so a ground partner's hand gun can hit a falling pilot's demons). `_chute_until` is already set on every
-   bail (90 s).
-2. "The host decides what a dive does" (brief) vs. the pilot's machine deciding (done here, as T-368 does): decide.
+1. Done in the second round with the lead's leave: `JetHub.in_air` / `falling_pilots_demon` (above);
+   `smoke_bailout_online` proves a client pilot's fall reaches the host and the host's pistol reaches it back.
+2. `test_u27_demons`' "a hit keeps its line" draws the global RNG through the audio director's no-repeat pick; with the
+   screech now a real two-file sound the two runs drew differently. The test now clears `AudioDirector._last_pick`
+   with its `seed(21)` (one line).
 3. `audio.json`: my 7 sound entries (`jet_fall_*`, 12 files) are appended at the end of `"sounds"`; other workers who add sounds will
    conflict there (keep both).
 4. After the merge run the editor's `--import` (the new `gravelight/audio/jet/jet_fall_*.ogg` files need their
    ignored `.import` sidecars).
-5. A `fall_cues` row in the settings menu (bool; absent = the table's default by level).
+5. A `fall_cues` row in the settings menu (bool; absent = the table's default by level), after T-374.
 
 ## Captures
 

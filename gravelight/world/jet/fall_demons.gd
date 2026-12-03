@@ -567,6 +567,8 @@ func drive_demon(d: Nachtmahr, dt: float) -> void:
 				d.queue_free()
 				return
 	d.glow_mult = glow_at(m.glow, dist, m.mode == Dv.LATCH, dc)
+	if _flash_left > 0.0 and dist < float((cfg.get("flash", {}) as Dictionary).get("range_m", 22.0)):
+		d.glow_mult = 0.0   # (in the flash's instant the thing itself shows, not its glow)
 
 
 ## The glow a demon shows at `dist` m from the pilot: its mode's `glow`, faded to glow_close inside glow_near_m (from
