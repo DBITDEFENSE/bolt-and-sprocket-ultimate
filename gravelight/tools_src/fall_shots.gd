@@ -4,7 +4,7 @@ extends Node
 ## so the hour can change between shots), on Assisted. The player's own view, the fall's HUD up. Night, then day:
 ##   hang_{night,day}    the hang view in the quiet: the canopy's lines, the ground far below
 ##   tell_{night,day}    a demon in its tell (wings flared, the glow) 25 m out, looked at
-##   flash_{night,day}   a dive coming in, the frame the pistol fires (the muzzle flash lights it)
+##   flash_{night,day}   a dive inside 12 m, the frame the pistol fires (the muzzle flash lights it)
 ##   torn_{night,day}    looking up at a torn canopy (two gores open, the rags)
 ##   latch_{night,day}   one latched on, at the face (the red vignette, HAMMER [key])
 ##   godot --audio-driver Dummy --position -4000,-4000 --resolution 1280x720 --path . res://gravelight/tools_src/fall_shots.tscn -- --out=<dir>
@@ -187,9 +187,9 @@ func _stage_flash(tag: String) -> void:
 		await get_tree().physics_frame
 		var to: Vector3 = d.global_position - _fd.eye_pos()
 		_c.aim_override = to.normalized()
-		_c.fire_override = to.length() < 14.0
+		_c.fire_override = to.length() < 12.0
 		_fd.advance(TICK)
-		if _fired and to.length() < 14.0:
+		if _fired and to.length() < 12.0:
 			got = true
 			break
 	await _shoot("flash_" + tag)
