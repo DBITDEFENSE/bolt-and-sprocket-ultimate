@@ -132,6 +132,8 @@ func _run() -> void:
 	_check(f.input_override is Dictionary and (f.input_override as Dictionary).has("aim"), "through the flight's input_override (an aim)")
 	_check(pb.brain != null and pb.brain.process_mode == Node.PROCESS_MODE_DISABLED, "the on-foot brain sleeps")
 	_check(pb.status_text().begins_with("flying the Ho 229"), "the HUD tag: '%s'" % pb.status_text())
+	# T-379: the agent flies on the table's level (Easy); the setting stays the pilot's
+	_check(JetAssist.of(f) == &"easy" and str(GLSettings.values["jet_assist_level"]) == "assisted", "the agent flies on Easy, the setting stays Assisted (%s)" % JetAssist.of(f))
 	# 2. take-off and climb
 	Engine.time_scale = 3.0
 	var bc: Dictionary = GLData.table("jet").get("bounds", {})
@@ -160,6 +162,7 @@ func _run() -> void:
 	_check(same_frame_null, "the override cleared on that frame")
 	_check(f.s.throttle < lever0 - 0.02, "the human's key moves the lever (%.2f -> %.2f)" % [lever0, f.s.throttle])
 	_check(pb.brain == null, "the brain is gone with bot mode")
+	_check(JetAssist.of(f) == &"assisted", "the pilot's own level is back with the stick (%s)" % JetAssist.of(f))
 	# 4. F6 again in the air, then the wheel hands back
 	await _toggle()
 	_check(pb.is_on() and pb.vehicle_pilot is JetBotPilot, "F6 in the air: the pilot flies on (%s)" % ((pb.vehicle_pilot as JetBotPilot).state_name if pb.vehicle_pilot is JetBotPilot else "-"))

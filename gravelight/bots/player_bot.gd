@@ -60,6 +60,7 @@ var vehicle_pilot: RefCounted = null
 var vehicle_seed: int = 0
 var vehicle_us: float = 0.0             # the last vehicle tick's cost, microseconds (the note's per-frame numbers)
 var _vcfg: Dictionary = {}
+var _level_was: StringName = &""          # T-379: the pilot's own assist level while the agent flies on `jet.fly_level`
 var _vehicle: Node = null               # the JetFlight / ShermanTank / Parachute the pilot is for
 var _brain_paused: bool = false
 var _wheel: bool = false                # a mouse-wheel notch this frame (the jet's throttle)
@@ -349,6 +350,15 @@ func _vehicle_tick(p: Player, delta: float) -> void:
 		_vehicle_release()
 		_vehicle = v
 		if v is JetFlight:
+			# T-379: the agent flies on the table's level (Easy: the only one it lands on, 5 of 5 against 0 of 5); the
+			# flight goes back to the pilot's own level the moment they take the jet back (_vehicle_release). The
+			# setting is not touched (JetAssist.apply changes this flight only, as the cockpit key does).
+			var want: StringName = StringName(str((_vcfg.get("jet", {}) as Dictionary).get("fly_level", "")))
+			var have: StringName = JetAssist.of(v as JetFlight)
+			if want != &"" and JetAssist.LEVELS.has(want) and have != want:
+				_level_was = have
+				JetAssist.apply(v as JetFlight, want)
+				print("[botmode] the agent flies on %s (the pilot's level, %s, comes back with the stick)" % [want, have])
 			vehicle_pilot = JetBotPilot.new(v as JetFlight, vehicle_seed)
 			print("[botmode] the agent flies the Ho 229 (%s)" % (vehicle_pilot as JetBotPilot).state_name)
 		elif v is ShermanTank:
@@ -383,12 +393,15 @@ func _vehicle_release() -> void:
 	if _vehicle != null and is_instance_valid(_vehicle):
 		if _vehicle is JetFlight:
 			(_vehicle as JetFlight).input_override = null
+			if _level_was != &"":
+				JetAssist.apply(_vehicle as JetFlight, _level_was)
 		elif _vehicle is Parachute:
 			JetBotPilot.Chute.release(_vehicle)
 	if vehicle_pilot is TankBotDriver:
 		(vehicle_pilot as TankBotDriver).release()
 	vehicle_pilot = null
 	_vehicle = null
+	_level_was = &""
 
 
 ## The on-foot brain sleeps while a vehicle pilot works (its locomotion and look would drive the body the vehicle
@@ -499,7 +512,7 @@ func status_text() -> String:
 	if not on or brain == null:
 		return "off"
 	if vehicle_pilot is JetBotPilot:
-		return "flying the Ho 229: %s" % (vehicle_pilot as JetBotPilot).state_name
+		return "flying the Ho 229%s: %s" % [(" on %s" % String(JetAssist.of(_vehicle as JetFlight)).capitalize()) if _level_was != &"" and _vehicle is JetFlight else "", (vehicle_pilot as JetBotPilot).state_name]
 	if vehicle_pilot is TankBotDriver:
 		return "driving the Sherman: %s" % (vehicle_pilot as TankBotDriver).state_name
 	if _vehicle is Parachute:

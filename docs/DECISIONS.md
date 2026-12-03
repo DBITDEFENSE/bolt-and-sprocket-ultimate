@@ -1101,3 +1101,178 @@ After both merges (lead): `test_cinema_lazarus` waits by the wall clock (GUT's `
 **T-371, the trailers in the launcher's news, 2026-12-02:** the owner wrote that the trailer does not show up in the launcher's News. It could not: the lead had written that no merge-trailer slot exists (true of UPDATE 24's tool), and missed that the launcher has carried trailers as news since T-289 (`launcher/feed.json`, `"type": "video"`, files in `launcher/media/` under Git LFS). Fixed: three 1280x720 H.264 + AAC copies in `launcher/media/` (`u27_takedowns_720p.mp4` 7 MB, `u27_jet_720p.mp4` 27 MB, `u27_totenvogel_720p.mp4` 8 MB), three 960x540 posters in `launcher/assets/news/`, and three news items at the top of the feed (tag UPDATE 27, all three in the carousel), each saying what is in and, plainly, what is not (no flight school, landings can float long, the airship is much harder on Assisted). The launcher's own check passes with its pinned feed order updated (`launcher/tests/check.js`); the launcher's screenshot test was not run (Electron is not installed in this worktree). The launcher reads the feed from the channel's branch on GitHub, so the items appear after the push to master, and each video plays after the player presses UPDATE (the files come with the game). The lesson for the next update's finish: a trailer is not shipped until it is in `launcher/feed.json`.
 
 **T-371, the finish of UPDATE 27, 2026-12-02:** wave 3 went to master as 0a3d1ac3 (pushed) once the full unit suite was in: 3,558 of 3,559, the one failure (`test_npc_life.test_warm_hands_meet_under_the_chin`) passing alone, 16 of 16; the egg guard green; check_scripts 1,273 / 0; on master after the merge check_scripts, `smoke_takedown` and `smoke_totenvogel_online` pass. Every smoke then ran once on `u27-lead` (149): 141 passed. `smoke_bank`, `smoke_squads` and `smoke_totenvogel` pass alone (load); `smoke_ammo_box`, `smoke_map01_systems` and `smoke_letzte_fahrt` fail as before this update; `smoke_bots_shop_m0` fails twice (no bot used the bench; the same with `bots.enabled` false in `takedowns.json`, so not the takedowns; no pre-update tree was free to run it on); `smoke_launcher` passes every check and then does not exit. None of the last two was chased: logged for the owner. The lead's own mistakes in the finish, for the next run: the first parallel smoke runner read its list on standard input, which Godot also reads, so streams skipped and repeated smokes (fixed by giving Godot `/dev/null` and the list its own descriptor; the coverage was recounted from the result lines); and the trailers were first left out of the launcher's feed. The airship's whole-fight smoke gave the air kill in three of four runs (434, 479 and 541 s) and a landing once under load, so the morning report says three of four, not "proven". Not done and not routed around: flight school (T-366) and the long-landing fix with the airship's performance row (T-370's follow-up), both stopped by the model's safeguards. The morning report and NEEDS_DEVIN carry all of it; the earlier reports are kept below the new one.
+
+**T-372 (UPDATE 27b, the lead's setup), 2026-12-02:** the owner's message after UPDATE 27 ("fix things and improve performance, while flying theres some lag especially going fast, also its not clear how to drop bombs or change view. key board controls feel slightly off and have a setting for ground avoidence system. make bot mode work in tank and plane. include ant air if the plane starts going to far, allow the player to eject from plane to and use parachutes, but the demons attack and he has to fend off while falling to the ground, straight horror") is read as one unattended follow-up, written down as `docs/work_orders/UPDATE_27B.md`: T-373 flight performance, T-374 flight controls (the keys on the screen, the keyboard, ground avoidance with a setting), T-375 flak at the edge, T-376 the fall, T-377 bot mode in the tank and the jet, T-378 fixes, T-379 the finish. Five workers, one per section, each with its own data table and flight module through `JetMods` (`docs/u27b/CONTRACT.md` freezes the calls between them: `JetControlsMod.gcas_of`, `Parachute.aim_override` / `fire_override`, bot mode only through the vehicles' `input_override`, `JetKeyHints.add_row`). **Not in it, on purpose:** flight school (T-366) and the fix for landings that end long. Both were stopped by the model's safeguards in UPDATE 27 and their worktrees are frozen; "fix things" is not read as the owner's word on those two, so they stay for the owner (NEEDS_DEVIN). **No rendered Godot windows on the owner's PC in this run:** UPDATE 27's approval for off-screen runs was for that order; here everything is headless, and frames and render statistics come from WSL + Xvfb, one render at a time behind a lock.
+
+**T-373 (UPDATE 27b section 1): the lag in flight was the bomb sight's prediction; the jet's marks are drawn from the
+drawn jet; small things are cut in flight by their size on screen.** Measured first with a new headless tool
+(`gravelight/tools_src/perf_flight.gd`: Map 0, a seeded 3.9 km track flown on a rail at 300, 600 and 900 km/h), then
+fixed only what the numbers showed.
+
+- **The cause: the bomb sight.** `JetBombsight.predict` ran every tick, from the moment the jet was in the air. It
+  stepped the bomb's fall one physics step at a time and sampled the open country's height (GDScript noise, about 8 us
+  a sample) at every step: 370 to 1,200 samples a tick, 2.6 to 14 ms in the micro-benchmark and up to 46 ms in a climb.
+  It was worse when fast and high, because a faster bomb falls along a longer path (the "especially going fast" of the
+  report). Now `predict` walks the same path in chunks from the step's closed form, which gives the same Euler points
+  (`p_k = p0 + dt*(v0*S1 - g*dt*S2)`, with `a = 1 - drag*dt`, `S1 = a(1-a^k)/(1-a)`, `S2 = a/(1-a)*(k - S1)`). It
+  samples the terrain step by step only where a chunk of the path comes under the **terrain cap**. The rays are
+  unchanged (one per `chunk_s`). The point is the same (60 random cases: 0.002 m apart at worst; the 3 m test of
+  T-365 still passes). The cost is now 0.1 to 0.9 ms a tick.
+- **The terrain cap (`JetPerf.terrain_cap_box`).** Per 50 m cell, the highest the open country can stand: the highest
+  sample of a 4x4 grid, plus the largest step between two neighbouring samples, plus 2.5 m (round 2; 6x6 and 1.5 m
+  before; 12,000 random points, the closest 2.50 m over the ground). At most 3 cells are made a
+  tick, then kept for the map. When a cell is not known yet the answer is INF, and the caller samples the ground as
+  before. It is not used while a test swaps the terrain's function. Other sections may use it for their own ground
+  queries (see Patterns).
+- **What judders at speed (the drawing, not the cost).** The jet and the camera are drawn between ticks. The bomb
+  sight's ring and the HUD's bomb mark, the rocket pip, and the lead marks were drawn from the tick's state, so they
+  jumped back a tick's travel every tick against the drawn jet: 2 m at 125 m/s. Now they are drawn from the drawn jet
+  (`JetFlight.xf_drawn()`, and `drawn_shift()` for points worked out on the tick). A falling bomb's mesh is drawn
+  between its last two ticks. Measured at 144 Hz frames over a 60 Hz tick: the bomb sight's point moved by up to
+  2 m a frame against the drawn jet, and now by 0.2 m (what is left is the point's own change from tick to tick).
+  The bomb mesh had jumps of 2.08 m, and now moves smoothly. The gun marker, tracers and missiles were already
+  interpolated. The demons (`nachtmahr.gd`, not mine) are drawn as the last step carried on at their velocity, which
+  is smooth.
+- **Small things in flight.** From the air, Map 0 gave the camera about 3,400 instances: about 2,500 of them are
+  under 3 m, and most of those are hundreds of metres away. FlightView now gives every thing under
+  `small_props.max_m` a cut-off at the distance where it is `min_px` pixels tall at 720p (2 px: a 1 m crate is drawn
+  out to about 230 m). This applies whether or not the thing had a cut-off of its own. The values are applied as the
+  flight camera comes on and put back exactly as it goes, like every FlightView value. What the pilot fights is never
+  cut: the dead, the demons, and the jet targets (`JetPerf.fought`), plus the players and the jets. Nor is what is drawn
+  at any distance on purpose: the airfield's lamps (`keep_groups`) and the burning town's fires. The cuts are written
+  `per_frame` (500) a frame over the first frames of the flight camera; written in one go they made the boarding
+  frame about 50 ms longer. The walk itself now costs 34 ms on the boarding frame, against 19 ms before (headless). The numbers are
+  in `jet_perf.json` (`small_props`), and `on: false` turns it off. It lives in FlightView, not in a JetMods hook. A
+  second writer of the same `visibility_range_end` driven from the hooks would race FlightView's exact restore on a
+  bail-out: the camera changes before `jet_end`, so FlightView would see a foreign value and leave it, and then the
+  walk would be drawn with the flight's ranges. JetPerf holds the rule and the switch; FlightView applies it.
+- **Not a cause (measured).** Nodes built and visibility toggled along the track: 0.4 to 1.2 a second at every speed,
+  with none in any worst frame. Rays a tick: 37 to 39, the same at every speed. The far country, the clouds, DetailRange,
+  LightRange and ViewCells do not hitch at 250 m/s. FlightView's lifted cut-offs (T-334) cost only about 4 % of the
+  air view's draw calls (WSL, below), so they stay.
+- **Round 2: the jet's step from 2.2 to 1.15 ms a tick at 900 km/h.** With the bomb view closed, the bomb sight
+  predicts in full 10 times a second (`jet_perf.json` `bombsight.predict_hz`). Between predictions it carries the
+  point by the change of the closed-form drop from the jet then to the jet now (no rays, no terrain; the ring and the
+  DROP cue follow it every tick). It predicts every tick with the bomb view open, and never with no bombs aboard. Bombs
+  let go on carried ticks land 0.10 m from the mark at worst. On the carried ticks the terrain cap is warmed along the
+  bomb's path. `Ho229Model.set_pose` no longer re-applies the damage patches when the damage did not change (0.29 to
+  0.03 ms a frame, no look change). `bombsight.chunk_s` stays 0.25: 0.5 halved the rays but doubled a full
+  prediction near the ground.
+- **Gameplay is unchanged.** Same flight model, same hits, same bomb point. Walking play does not run any changed
+  code: FlightView's profile is only on under the flight camera.
+
+**T-374 Flight controls (UPDATE 27b section 2).** One flight module, `JetControlsMod` (jet_controls_mod.gd, the
+`jet_mod` of `data/gravelight/jet_controls.json`), owns three things.
+
+**The key strip.** `JetKeyHints` is a strip down the right edge of the jet HUD. Each row reads `[key] what`, and the key comes from the live binding (the pad's names on a pad). The rows, in order: drop bomb (count), bomb sight, change view, missile (count), weapon mode, auto-land, assist level, airbrake, hold to eject, bot mode. A row dims when it can't be used, and rows are rebuilt every 0.25 s, not every frame. Other sections add rows with `JetKeyHints.add_row(flight, id, action, label, when)` (the contract). The setting `jet_key_hints` is always / first (the first three flights) / off. The view key says "VIEW: COCKPIT" or "VIEW: CHASE" for 2 s, a bomb with none left says NO BOMBS LEFT, and the bomb row pulses once a flight the first time the dead are under the bomb sight. `howto_text` is rewritten by level, for pad and keys.
+
+**The keyboard.** Keys ramp in and out at an exact rate per level. On Easy and Assisted a key turn steers the aim, which leads the nose at the turn rate of a fixed bank (`key_bank_deg`). On release the jet levels on the heading it reached, with a damped roll-out and no swing back to the old mouse aim. On Direct with the assist on, a bank the pilot sets is held. The setting `jet_keys_w_climbs` swaps W/S. Q/E slip the nose without rolling. Shift/C throttle and B airbrake are unchanged; they are clear of the bomb on the right mouse button.
+
+**Ground avoidance.** `JetGcas` (jet_gcas.gd), with the setting `jet_ground_avoid` = level (auto on Easy and Assisted, warn on Direct) / auto / warn / off. It predicts the height lost rolling level and pulling out at the G the jet can pull now. It checks that against a 16-step ground profile along the path, built from one ray a tick. On auto it rolls level, pulls, adds power and hands back climbing, with the aim left on the nose (on Easy, the height where the climb levels out is held). On warn it calls PULL UP with a tone, timed for a 1 s reaction. Off does nothing and also turns off the instructor's floor. It stands aside on the ground, before the flight has measured its height, while the auto-land flies, with the gear down within 1.5 km of the strip, and over the strip itself. Level flight at 30 m and a bombing dive the pilot pulls out of never trigger it.
+
+Outside the contract: settings.gd (three settings declared, or they are not saved), menu_settings.gd (three rows), and jet_assist.gd `easy_aim`. That last one adds the key branch, plus an early return while the auto-land flies. Without the return, Easy's height hold rewrote the aim and the auto-land handed back with "YOUR JET": a T-363 x T-364 interaction that keys-only Easy pilots hit.
+
+**T-375 (UPDATE 27b, flak at the edge):** flying the Ho 229 out of Map 0 now draws anti-aircraft fire. The fire comes
+from a seeded ring of fictional batteries beyond the edge (`jet_flak.json batteries`: 14 on Map 0, 1150 to 1550 m from
+the bounds' centre, a default row for any other map). Each burst comes from one of the three nearest batteries: a
+muzzle flash on the far ground and a tracer climbing to the burst. `JetFlakMod` (the `jet_mod` of `jet_flak.json`) runs
+on the pilot's own machine and decides every hit there, the way the demons' claws already are. Every other peer sees
+each burst as a small air blast through `NetMatch.local_explosion`, which is an existing channel, so no new RPC was
+added. The fire has three stages:
+- **Ranging** starts past `bounds.warn_m` (800 m). Bursts open 150 m off the jet's path and close to 60 m over 4 s,
+  biased ahead of the nose. They do no damage. The HUD's boundary line becomes "FLAK: TURN BACK, HOME 215 LEFT"
+  (the compass bearing home and the way to turn).
+- **Aimed** starts past `aimed_m` (1100 m) or after 4 s of ranging, on Assisted and Direct only. Bursts come 2.2 / 2.5 a
+  second at the jet's position one shell flight ahead (750 m/s). Each rolls to hit. The chance rises from 0.15 to 0.8
+  over 8 s of aimed fire (smoothstep), times 0.75 on Assisted.
+  - The chance drops to x0.25 while the jet is turning for home, x0.45 when the pilot pulls over 3.5 G, and x0.35
+    under 60 m over the ground. "Turning for home" means any of: the flight path (in 3D) within 50 degrees of home;
+    its angle to home closing faster than 6 deg/s; or the pilot's mouse-aim within 50 degrees of home.
+  - A rolled hit still misses if the jet is more than 30 m from the burst when it goes off, so a hard jink after the
+    shot can escape it.
+  - A miss goes off 25 to 60 m from the jet's path, and 70 % of misses go off a further 80 to 300 m ahead of the nose,
+    so the pilot sees the bracket.
+  - A hit is splinters through `JetFlight.hurt(amount, part)`: 3 to 6 points on the burst's side wing, the controls,
+    the tank or the gear, or 15 % of the time 10 to 15 points on that side's engine.
+  - Past `kill_s` of time staying out (13 s Direct, 18 s Assisted; the clock stops while the jet is turning for home)
+    every aimed burst is meant to hit, times the jink and low factors. A jet turning for home keeps the ramped chance
+    times home_k, so turning back is never fatal by rule.
+- **Relent:** the batteries stop 2 s after the pilot starts the turn for home, once the jet's path or the pilot's aim
+  is within 50 degrees of home. The clocks reset 40 m back inside `warn_m`.
+- **Set pieces hold the batteries** (`jet_flak.json hold_fire`). A set piece is a rocket launch, from its warning
+  until the rocket is gone, or the airship encounter while it is active. While one is live, and for 8 s after it
+  ends, the batteries hold fire, the shells already in the air are disarmed, and the edge is what it was before the
+  flak: the instructor's turn home at turn_m on every level, and the plain boundary line. A pilot attacking the
+  rocket in its climb, or fighting the airship, is never flakked for it, and the edge behind the rocket site stays
+  shut. (Found after the merge: `smoke_v2_intercept` lost the rocket because its setup leg, 1100 m beyond the site,
+  is no longer turned home at 900 m once the turn moves out to `hard_m`. The fire itself was not the cause.)
+  The shells' own random source also means a burst never moves the global one.
+- **A jet coming in is left alone** (`jet_flak.json inbound`):
+  - No fire opens on a jet whose ground track is within 60 degrees of the line home and whose distance to the centre
+    is closing faster than 5 m/s.
+  - Nothing fires on a jet in the strip's approach corridor: before either landable end's threshold
+    (`JetAutoland.ends`) out to 1500 m (the auto-land's `range_m`; the bot pilot sets up at `entry_back_m` 450), within
+    150 m of the extended centre line, and no higher than the glide path there plus 150 m. Below that ceiling it is a
+    landing lane, not a way out at altitude.
+  - Nothing fires on a jet the auto-land flies.
+  - Fire that has already opened on a jet that then turns home still relents by `relent_s`. Shells in the air at a jet
+    that enters the corridor or engages the auto-land go off harmless.
+
+How the levels differ:
+- **Easy** keeps today's turn home at `turn_m` (900 m) and only ever draws ranging fire, which is the reason given for
+  the turn.
+- **Assisted and Direct** fly on past `turn_m`: the flak is the wall. UPDATE 23's forced turn moves out to `hard_m`
+  (1600 m, the foot of the far mountain range). `JetFlakMod.jet_input` writes `inp["bounds_b"]`, which
+  `JetFlight._step_air` reads in place of `JetRules.bounds_state`.
+
+What does not change:
+- `JetRules.bounds_state` and `jet.json bounds` keep their meaning. Other sections, the demons and the bot pilot still
+  read them.
+- The ceiling keeps its own rule.
+- Nothing fires inside `warn_m`, at a parachute, at a jet on the ground, or at anything else.
+
+The look and the cost:
+- `FlakBurst` draws pooled puffs (28), tracers (16) and muzzle flashes (8), built once per map at the flight's start;
+  when a pool is full the oldest item is taken.
+- The sound is synthesized by the project (`gen_audio_flak.py`): `jet_flak_near` is the close crack and
+  `jet_flak_hit` is the splinter rattle. The far thump reuses the airship's `totenvogel_flak`. It is heard from the
+  camera after distance / 343 s.
+- A near burst or a hit shakes the pilot's view on top of `JetCamera` (Camera Sway x Screen Shake x the Easy calm).
+- Nothing is allocated per frame. Each tick costs about 12 to 15 microseconds (median) in the module and about 11 to
+  14 in the pools.
+
+**T-376 (UPDATE 27b, the fall):** holding the bail key now starts a fight on the way down. The jet's HUD says
+HOLD [key] EJECT once the airframe is finished (under 30 points, an engine out or burning), plus an EJECT NOW row in
+the key strip if `JetKeyHints` is in the build; under 60 m the canopy opens late and the landing hurts. The empty jet
+noses over burning and goes in below the pilot in about 7 s. The canopy opens with a jolt after 1.6 s of free fall;
+the fall's length comes from the height (45 s at 250 m up to 90 s at 1200 m, by the canopy's sink). Then about 6 s of
+quiet (wind, the lines creaking, one wingbeat), then they come: the jet's hunters plus new ones (3 / 4 / 5 at most)
+circle out of sight 55 to 80 m out, now and then one passes close and is heard, and one (Easy) or two (Assisted,
+Direct) at a time commit. A commit is a TELL from where the demon really is (it holds, flares, glows, screeches:
+`jet_fall_screech`, 1.3 / 1.0 / 0.8 s), then a DIVE at the pilot from any side, below and behind included. The pilot
+fights with the gun in hand (the seat pack's flare pistol, 4 rounds, if there is none or it runs dry); enough damage in
+one dive breaks it off. A dive that gets through is claws (health, the view thrown), a canopy tear (a gore opens, the
+canopy sinks faster and swings more) or a latch (it holds on at the face, the screen goes red, HAMMER [melee] 4 / 6 / 8
+times before 3 / 2.6 / 2.2 s or it bites); the latch is announced by silence (the wind drops out for 1.6 s). In the
+last 40 m they break off. A torn canopy lands hard. Health 0 in the air is held at 1 and the pilot is downed at the
+landing spot, through the normal `take_hit` (revivable as anywhere). Regen is held under the canopy. The threat drives
+a heartbeat loop and the HorrorLayer's breathing (`fall_threat`); there is no BEHIND YOU text, only an optional faint
+edge darkening on the side a dive comes from (`fall_cues`, default on for Easy only). The fall's director
+(`FallDemons`) steps the canopy, the demons and the flares together on a 60 Hz grid, so a fall plays the same at 30,
+60 and 144 Hz. Everything is in `data/gravelight/jet_bailout.json`. Co-op: the falling pilot's machine simulates the
+fall (as T-368 does for the jet's demons) and every other machine draws the demons through `DemonMirror`; a partner's
+hand gun can hit them (`Nachtmahr._on_hand_shot`). That differs from the brief's "the host decides" on purpose (the
+lead kept it): the demons already live on the hunted pilot's machine and a latch must answer the pilot's own keys
+without a round trip. The host's `JetHub` counts a parachutist as in the air (`in_air`: flying, or inside the 90 s
+parachute window after a flight that ended in the air) for the demon channels and for hits, and lets anyone shoot a
+falling pilot's demons (`falling_pilots_demon`). At night the shot's flash is the scare: each round lights what is
+inside about 20 m for two 60 Hz steps (one pooled OmniLight, no shadow, `flash` in the table) and the demon's glow
+drops out for that instant, so the body shows; a flare lights the whole scene round the canopy for its burn (120 m).
+Under a canopy the minimap and its location plate are off and the Inn's opening chatter waits for the landing. The
+Nachtmahr's own screech (it played the event name "screamer", which is no sound) now plays `jet_fall_screech`.
+
+**T-374, second round, 2026-12-03 (a fix outside the section's files):** `test_t295_flight.test_a_demon_gets_on_the_tail_and_hits` failed on the combined branch and on no branch alone. Cause: T-376 gave the Nachtmahr's screech a real sound, and `AudioDirector` took its variant pick and its volume and pitch jitter from the global random source, so every sound played moved the game's seeded draws. `AudioDirector` now has its own `RandomNumberGenerator`: a sound, played or not, no longer changes what a seeded fight does. That exposed a test of T-368b's that had been passing on the draw (`test_u27_demons._slot_of` compared a demon with its full slot while the demon flies a slot shrunk toward the nose line); the helper now applies the same shrink. In the same spirit (T-375, round three) the cannon's and the Hagel salvo's scatter moved from the global source to `JetWeapons.rng`, seeded at flight start (`JetWeapons.seed_next` for smokes): `smoke_jet_weapons` passed 3 of 7 runs before and 10 of 10 after, with the check's threshold unchanged.
+
+**T-375, what the lead sent back, 2026-12-03:** the first hand-over broke `smoke_v2_intercept` (the rocket was shot down 3 times in 3 on master and 0 in 3 with flak). Cause: flak had moved the forced turn home on Assisted from 900 m to 1,600 m, and the intercept's set-up leg ran out to 1,420 m and missed the firing run; the bursts themselves were not it. Decision: a pilot who is fighting a set piece is not flakked for it. While a rocket launch (from its warning until the rocket is gone) or the airship encounter is live, and 8 s after, the batteries hold fire and the edge is what it was before flak (`jet_flak.json hold_fire`, `JetFlakMod.set_piece_live`). And a jet coming in is left alone: no fire opens on an inbound track (within 60 degrees of the line home and closing), nothing fires inside the approach lane of either end of the strip (150 m either side, out to the auto-land's 1,500 m, up to the glide path plus 150 m) or on a jet the auto-land is flying (`jet_flak.json inbound`). The lane is open at both ends because the auto-land lands at both; below its ceiling a pilot can fly out along it unflakked as far as 1,500 m, where the forced turn still stands.
+
+**T-378 (UPDATE 27b, fixes), 2026-12-02:** the smokes NEEDS_DEVIN listed as failing after UPDATE 27, each run alone before being believed. (1) `smoke_launcher` (exit 124): not the launcher. `tools/run_smokes.sh` started Godot with the runner's stdin, and the Windows console wrapper waits on it; the line now ends `< /dev/null` (27 s, PASS). (2) `smoke_ammo_box`: Map 0 has six boxes since the airfield's (T-295); the smoke expected five. (3) `smoke_map01_systems`: the Foreman's core check assumed x3 in every state; it now reads the multiplier for the state he is in (stunned, vent, else the plain weak point, which must be 3.0), and the player is put 3 m from him on a side with line of sight before the squad's read and again after the vent. (4) `smoke_letzte_fahrt`: passes alone (1,953 s); its failures in UPDATE 27's record were two copies running at once under load. That record was wrong and is corrected in NEEDS_DEVIN and the morning report. (5) `smoke_bots_shop_m0` ("no squad bot did 'bench'"): the intermittent known since November (the bench is the bots' last choice by `ai/economy.json`); left as it is.
