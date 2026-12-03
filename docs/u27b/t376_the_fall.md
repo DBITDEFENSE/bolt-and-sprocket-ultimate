@@ -34,7 +34,8 @@ The lead's call (see below).
 level and pilot. "defender" = `FallDefender` (reacts to each tell 0.35 s after it starts, aims at the demon with 2
 degrees of wander re-rolled every 0.5 s, fires within 3 degrees, the start loadout's pistol; on a latch hammers the
 melee key five times a second after the same 0.35 s). "none" = a pilot who does nothing. Health and canopy are at the
-landing; a down counts a pilot at 0 health in the air or at the landing.
+landing; a down counts a pilot at 0 health in the air or at the landing. The Easy rows are from the run after the Easy retune
+(below); Assisted and Direct were not touched by it. Logs: `.smoke_logs/t376/probe_400*.log` (worktree, ignored).
 
 | level | pilot | dives | beaten off | health at landing (mean / min) | canopy at landing | downs | fall length |
 |---|---|---|---|---|---|---|---|
@@ -51,9 +52,14 @@ downed) and Direct (10 of 10), and hurt on Easy (46 % on average, none downed). 
 (claws 0.12 -> 0.10 of max health, bites 0.30 -> 0.25, latch weight 0.05 -> 0.03): before it, one Easy pilot in ten
 who did nothing was downed. An undefended fall is shorter because torn canopies sink faster.
 
-`smoke_bailout` (Map 0, the real jet boarded, bail at 400 m with a wave hunting it): defended on Easy: 5 dives, 5
-beaten off, 100 % health, canopy whole, 51.7 s; undefended on Assisted: 7 dives, 0 beaten off, 4 claws, 2 tears, 1
-latch, 1 % health, canopy 50 %, downed at the landing spot, 44.5 s. The empty jet went in 6.8 / 7.1 s after the bail.
+`smoke_bailout` (Map 0, the real jet boarded, bail at 400 m with a wave hunting it; the last run, after the Easy
+retune): defended on Easy: 6 dives, 5 beaten off, 1 claw, 90 % health, canopy whole, 51.7 s; undefended on Assisted:
+8 dives, 0 beaten off, 7 claws, 1 latch, 1 % health, downed at the landing spot, 52.3 s. The empty jet went in 6.8 /
+7.1 s after the bail. (The real map's fall is not seeded, so the numbers move from run to run; the probe's are.)
+
+Tests: `test_u27b_fall` 20/20; kept green: `test_t295_flight` 20/20, `test_u27_demons` 16/16, `test_u11_egg_guard`
+1/1, `smoke_jet_flight` PASS (377 s), `smoke_jet_demons_online` PASS, `smoke_bailout` PASS; `check_scripts` 1281
+scripts, 0 failed; the licence gate (`assets_manifest.py --check`) current.
 
 ## Not done
 
@@ -69,6 +75,13 @@ latch, 1 % health, canopy 50 %, downed at the landing spot, 44.5 s. The empty je
 - The Nachtmahr's own tell sound (`AudioDirector.play_3d("screamer", ...)`, nachtmahr.gd) is silent: "screamer" is a
   key of `audio.json`'s event map, not a sound. Not mine to fix in T-368's code; the fall uses its own
   `jet_fall_screech`.
+- **The ground's HUD and the Inn's chatter stay on in the fall** (seen in the captures): the compass with "CROSSROADS
+  INN, Ground floor", the money, and above all the Inn's NPC chatter subtitles ("KUBIAK: Road's shut both ways...")
+  run 500 m up, which breaks the horror. The weapon bar is wanted (the gun in hand). The chatter is the Inn opening's
+  (`data/gravelight/map00_opening.json`, `KUB_/POH_/SOB_INN_CHAT_01`, played through `inn_opening.gd`) and does not
+  care about height; muting it while `player.carry is Parachute` (or JetFlight) is a one-line guard there, outside my
+  files. The lead's call.
+- The canopy is flat-shaded grey cloth, no texture; the rags of a torn gore read as dark slabs.
 - The scripted defender only proves the fight can be won with the hand pistol; nobody has played it with a mouse.
 
 ## Only the owner can
@@ -97,7 +110,27 @@ latch, 1 % health, canopy 50 %, downed at the landing spot, 44.5 s. The empty je
 
 ## Captures
 
-CAPTURES_TBD
+`gravelight/tools_src/fall_shots.tscn` under WSL + Xvfb (the render lock taken, 30 GB free; two runs, the second
+after the glow fix), copied to the main checkout's `morning/screenshots/u27b/after/fall/` (10 frames, 1280x720,
+Assisted, the bail at 600 m, god mode on for the shots):
+
+- `hang_night` / `hang_day`: the quiet. At night almost nothing: black, the suspension lines faint at the top right,
+  the pistol in hand. By day the pilot hangs at the world's cloud deck (about 570 m on Map 0): a white sheet above
+  and a streaked white wall below, no ground. That is the deck the brief asked for, but its hard horizontal edge seen
+  from inside looks like a rendering seam; a bail under 500 m is under it.
+- `tell_night` / `tell_day`: the tell 25 m out: a warm glow from its real direction in the dark (the body itself not
+  readable at night); by day the glow over a small dark shape. First run: the glow hid the body completely, which is
+  why it now fades close (`demons.glow_near_m` / `glow_far_m` / `glow_close`).
+- `flash_night` / `flash_day`: the frame the pistol fires at a dive inside 14 m. By day it reads well: the demon,
+  wings spread, lit red-orange, dead ahead. At night the glow and the muzzle flash are the only things seen; the
+  flash does not visibly light the body.
+- `torn_night` / `torn_day`: looking up at the canopy with two gores gone: the gores, the gaps, the lines all read by
+  day (flat grey cloth, the rags as dark slabs); at night a dark shape against a dark sky.
+- `latch_night` / `latch_day`: one on the face: the red vignette, HAMMER [V] and the six press pips, the body and
+  wings spread across the view. First run: its glow, 0.4 m from the eye, washed the whole screen yellow; now the glow
+  is out while latched.
+- In every frame the ground HUD (compass, "CROSSROADS INN, Ground floor", money) and the Inn's chatter subtitles are
+  on (see Not done).
 
 ## Wiki
 
