@@ -701,11 +701,11 @@ func _home(delta: float) -> Dictionary:
 	var ext: float = n("pattern_ext_m", 150.0)
 	var p: Vector3 = _thr
 	var want_h: float = JetAutoland.path_height(_ip_back + ext, _al) + n("pattern_above_m", 10.0)
-	var speed: float = n("pattern_mps", 75.0)
+	var speed: float = n("pattern_mps", 50.0)
 	if leg == 0:
 		# to the downwind's start, abeam the threshold
 		p = _thr + _right * (_side * off)
-		if Vector2(p.x - f.s.pos.x, p.z - f.s.pos.z).length() < n("pattern_near_m", 250.0) or (back > 0.0 and lat * _side > off * 0.5):
+		if Vector2(p.x - f.s.pos.x, p.z - f.s.pos.z).length() < n("pattern_near_m", 250.0) or (back > 0.0 and lat * _side > off - n("downwind_join_m", 100.0)):
 			leg = 1
 	if leg == 1:
 		# the downwind, away from the landing direction, to the turn
@@ -796,7 +796,7 @@ static func ip_back_for(thr: Vector3, dir: Vector3, side: float, bc: Dictionary,
 	while b > float(k.get("ip_min_back_m", 400.0)):
 		var ok: bool = true
 		var r: float = float(k.get("turn_r_m", 400.0))
-		for q: Vector3 in [thr - dir * b, thr - dir * (b + ext) + right * off, thr + right * off, thr - dir * (b + ext + r) + right * r]:
+		for q: Vector3 in [thr - dir * b, thr - dir * (b + ext) + right * off, thr + right * off, thr - dir * (b + ext + r) + right * (off - r)]:
 			if Vector2(q.x - float(c[0]), q.z - float(c[1])).length() > lim:
 				ok = false
 		if ok:
