@@ -409,3 +409,40 @@ func test_touchdown_along_the_strip() -> void:
 	var td2: float = JetBotPilot.touchdown_along(thr + Vector3(0, 30, -50), Vector3(0, -3, -60), 30.0, e)
 	assert_gt(td2, 340.0 * 0.667, "the long one: goes round")
 	assert_eq(JetBotPilot.touchdown_along(thr, Vector3(0, 1, -60), 10.0, e), -INF, "climbing: no touchdown")
+
+
+## The tank's stuck rule (the cause of the hull that never moved: a pivot refused by a wall beside it was not counted
+## as stuck, since only a refused roll was, so it pivoted into the wall for the whole fight).
+func test_tank_refused_pivot_is_stuck() -> void:
+	var k: Dictionary = {"still_turn_rad": 0.001}
+	assert_true(TankBotDriver.still_tick(true, 0.0, 0.0, k), "a pivot asked, the hull not turning: stuck")
+	assert_false(TankBotDriver.still_tick(true, 0.0, 0.01, k), "a pivot that turns: not stuck")
+	assert_false(TankBotDriver.still_tick(true, 1.2, 0.0, k), "rolling: not stuck")
+	assert_false(TankBotDriver.still_tick(false, 0.0, 0.0, k), "holding: not stuck")
+	assert_eq(TankBotDriver.back_dir(true, true), -1.0, "astern when it may")
+	assert_eq(TankBotDriver.back_dir(false, true), 1.0, "ahead when astern is shut")
+	assert_eq(TankBotDriver.back_dir(false, false), -1.0, "neither: astern (and the point is dropped)")
+
+
+## The landing pattern's gate and initial point (round 3: the key only lined up, on the glide path, at the speed).
+func test_landing_gate_and_initial_point() -> void:
+	var k: Dictionary = GLData.table("vehicle_bots").get("jet", {})
+	assert_eq(JetBotPilot.gate_code(5.0, 2.0, 4.0, 3.0, k), 0, "lined up, on the path, at the speed: press")
+	assert_eq(JetBotPilot.gate_code(30.0, 2.0, 4.0, 3.0, k), 1, "30 m off the line: no")
+	assert_eq(JetBotPilot.gate_code(5.0, 12.0, 4.0, 3.0, k), 2, "12 degrees off the heading: no")
+	assert_eq(JetBotPilot.gate_code(5.0, 2.0, 40.0, 3.0, k), 3, "40 m over the path: no")
+	assert_eq(JetBotPilot.gate_code(5.0, 2.0, 4.0, 20.0, k), 4, "20 m/s fast: no")
+	var jt: Dictionary = GLData.table("jet")
+	var bc: Dictionary = jt.get("bounds", {})
+	var rw: Dictionary = jt.get("runway", {})
+	var cen: Array = rw.get("center", [-230.0, 0.0, 66.0])
+	var d: Array = rw.get("dir", [-1.0, 0.0, 0.0])
+	var dir: Vector3 = Vector3(float(d[0]), float(d[1]), float(d[2])).normalized()
+	var thr: Vector3 = Vector3(float(cen[0]), float(cen[1]), float(cen[2])) - dir * float(rw.get("length", 340.0)) * 0.5
+	var b: float = JetBotPilot.ip_back_for(thr, dir, 1.0, bc, k)
+	var c: Array = bc.get("center", [12.0, 20.0])
+	var ip: Vector3 = thr - dir * b
+	assert_true(b >= float(k.get("ip_min_back_m", 400.0)) and b <= float(k.get("ip_back_m", 800.0)), "the initial point %.0f m out" % b)
+	assert_true(Vector2(ip.x - float(c[0]), ip.z - float(c[1])).length() <= float(bc.get("turn_m", 900.0)), "inside turn_m")
+	var lm: Dictionary = GLData.table("jet_landing").get("autoland", {})
+	assert_true(JetAutoland.path_height(b, lm) >= float(lm.get("min_agl_m", 30.0)), "the glide path there is over the auto-land's lowest capture height")

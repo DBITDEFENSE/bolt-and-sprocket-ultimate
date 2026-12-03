@@ -125,8 +125,8 @@ static func friendlies(tree: SceneTree, except: Node) -> Array:
 	var out: Array = []
 	for g: StringName in [&"players", &"bots", &"companions", &"extra_people"]:
 		for n: Node in tree.get_nodes_in_group(g):
-			if n != except and n is Node3D and not out.has(n):
-				out.append(n)
+			if n != except and n is Node3D and not out.has(n) and not (n is Player and (n as Player).spectating):
+				out.append(n)   # (a spectator has no body on the field: the driver's own list leaves them out too)
 	return out
 
 
@@ -196,6 +196,10 @@ func _jet_run(level: String, seed_n: int) -> void:
 	var bc: Dictionary = GLData.table("jet").get("bounds", {})
 	var cc: Array = bc.get("center", [12.0, 20.0])
 	var crash_at: Vector3 = Vector3.INF
+	var td_at: Vector3 = Vector3.INF
+	var td_info: String = ""
+	var patterns_n: int = 0
+	var fuel_end: float = -1.0
 	var crash_why: String = ""
 	var last_state: String = ""
 	var sample_t: float = 0.0
@@ -229,7 +233,13 @@ func _jet_run(level: String, seed_n: int) -> void:
 				last_state = str((vp as Object).get(&"state_name"))
 				if vp is JetBotPilot:
 					pcount = [(vp as JetBotPilot).held_for_safety, (vp as JetBotPilot).bomb_misses, (vp as JetBotPilot).missiles_fired, (vp as JetBotPilot).home_why]
+					patterns_n = (vp as JetBotPilot).patterns
+					# (the first wheel on the ground going home: where it touched down, how fast, how hard)
+					if td_at == Vector3.INF and f.s.on_ground and last_state in ["landing", "roll-out", "home"]:
+						td_at = f.s.pos
+						td_info = "%.0f m/s sink %.1f" % [f.s.speed, -f.s.vel.y]
 			if f.crashed and crash_at == Vector3.INF:
+				fuel_end = f.s.fuel
 				crash_at = f.s.pos
 				crash_why = "%s agl %.0f spd %.0f hp %.0f fuel %.0f" % [last_state, f.agl, f.s.speed, f.health, f.s.fuel]
 		for n: Node in _bombs(bomb_parent):
@@ -256,8 +266,8 @@ func _jet_run(level: String, seed_n: int) -> void:
 						var jp: JetBotPilot = vp
 						tgt = str(int((JetTargets.info(jp.target)["pos"] as Vector3).distance_to(f.s.pos))) if jp.target != null and is_instance_valid(jp.target) else "-"
 						var lm: Object = JetMods.find(f, &"JetLandingMod")
-						pk = "%d@%s held %d miss %d tries %d own %s auto %s round %d vy %.1f gear %s" % [int(jp.pack["n"]) if not jp.pack.is_empty() else 0, str(Vector3i(jp.pack["pos"])) if not jp.pack.is_empty() else "-", jp.held_for_safety, jp.bomb_misses, jp.autoland_tries, str(jp.own_approach),
-							str(lm != null and bool(lm.get(&"engaged"))), jp.go_rounds, f.s.vel.y, str(f.s.gear_down)]
+						pk = "%d@%s held %d miss %d tries %d own %s auto %s round %d vy %.1f gear %s leg %d gate %d spd %.0f" % [int(jp.pack["n"]) if not jp.pack.is_empty() else 0, str(Vector3i(jp.pack["pos"])) if not jp.pack.is_empty() else "-", jp.held_for_safety, jp.bomb_misses, jp.autoland_tries, str(jp.own_approach),
+							str(lm != null and bool(lm.get(&"engaged"))), jp.go_rounds, f.s.vel.y, str(f.s.gear_down), jp.leg, jp.gate_last, f.s.speed]
 					print("[vprobe]   t=%4.0f %-9s %s spd %5.1f agl %4.0f pos %s fuel %3.0f hp %3.0f ammo %3d bombs %d demons %d/%d tgt %s pack %s us %.0f" % [t,
 						last_state, JetFlight.Phase.keys()[f.phase], f.s.speed, f.agl, str(Vector3i(f.s.pos)), f.s.fuel, f.health, f.ammo, f.bombs,
 						f.demon_kills, f.demons.size(), tgt, pk, float(pb.get(&"vehicle_us"))])
@@ -285,12 +295,13 @@ func _jet_run(level: String, seed_n: int) -> void:
 		"bombs": int(snap.get("bombs", 0)), "ground_kills": int(snap.get("ground_kills", 0)),
 		"bomb_near_min": bomb_near.min() if not bomb_near.is_empty() else INF, "max_ring": max_ring,
 		"climbed_out": climbed_out, "bot_on_after": pb.is_on(), "brain_on": pb.brain != null and pb.brain.process_mode != Node.PROCESS_MODE_DISABLED,
-		"secs": t, "state": last_state, "us_avg": float(cost[0]) / maxf(1.0, float(cost[1])), "us_max": float(cost[2]), "us_n": int(cost[1]), "held": pcount[0], "miss": pcount[1], "missiles": pcount[2], "home_why": pcount[3]}
+		"secs": t, "state": last_state, "td": ("%s %s" % [str(Vector3i(td_at)), td_info]) if td_at != Vector3.INF else "-", "patterns": patterns_n, "us_avg": float(cost[0]) / maxf(1.0, float(cost[1])), "us_max": float(cost[2]), "us_n": int(cost[1]), "held": pcount[0], "miss": pcount[1], "missiles": pcount[2], "home_why": pcount[3]}
 	_rows.append(row)
 	print("[vprobe] jet %-8s seed %d: took off %s, demons %d, fired %d hits %d (%.1f%%), crashed %s %s, landed %s, airborne %.0f s, bombs %d (nearest friend %.0f m), ground kills %d, ring max %.0f m, out %s, bot on %s, t %.0f" % [
 		level, seed_n, str(took_off), int(row["demon_kills"]), fired, hits, 100.0 * float(row["hit_rate"]), str(row["crashed"]), str(row["crash"]),
 		str(row["landed"]), float(row["airborne"]), int(row["bombs"]), float(row["bomb_near_min"]), int(row["ground_kills"]), max_ring,
 		str(climbed_out), str(pb.is_on()), t])
+	print("[vprobe] jet %-8s seed %d: touchdown %s, patterns missed %d, fuel %.0f" % [level, seed_n, str(row["td"]), patterns_n, f.s.fuel if is_instance_valid(f) and fuel_end < 0.0 else fuel_end])
 	if pb.is_on():
 		pb.set_on(false, "probe")
 
@@ -469,6 +480,9 @@ func _tank_run(seed_n: int) -> void:
 	var near_mg: int = 0
 	var out_ticks: int = 0
 	var stuck_s: float = 0.0
+	var near_mg_gunner: int = 0
+	var first_ask_t: float = -1.0
+	var first_move_t: float = -1.0
 	var last_yaw: float = 0.0
 	var driven_m: float = 0.0
 	var last_pos: Vector3 = tk.global_position
@@ -502,8 +516,14 @@ func _tank_run(seed_n: int) -> void:
 			var vp: Variant = pb.get(&"vehicle_pilot")
 			var wants: bool = vp != null and is_instance_valid(vp) and bool((vp as Object).get(&"wants_move"))
 			# (stuck: asked to move and neither rolling nor pivoting)
-			if wants and absf(tk.speed) < 0.15 and absf(wrapf(tk.rotation.y - last_yaw, -PI, PI)) < 0.0005:
+			var moving: bool = absf(tk.speed) >= 0.15 or absf(wrapf(tk.rotation.y - last_yaw, -PI, PI)) >= 0.0005
+			if wants and not moving:
 				stuck_s += TICK
+			# (the first ask, and the first move after it: the hull answers within ask_to_move s)
+			if wants and first_ask_t < 0.0:
+				first_ask_t = t
+			if moving and first_ask_t >= 0.0 and first_move_t < 0.0:
+				first_move_t = t
 		last_yaw = tk.rotation.y
 		driven_m += ShermanRules.flat(last_pos, xf.origin)
 		last_pos = xf.origin
@@ -522,7 +542,11 @@ func _tank_run(seed_n: int) -> void:
 			var to: Vector3 = from - tk.gun.global_transform.basis.z.normalized() * float(acfg.get("range", 45.0))
 			for n: Node3D in friendlies(get_tree(), _p):
 				if ShermanRules.lane_dist(n.global_position + Vector3.UP * 1.0, from, to) < float(acfg.get("mg_lane_m", 1.5)):
-					near_mg += 1
+					# (the bot's rounds only: once it has climbed out the tank's own gunner (T-261) fires by its own rule)
+					if tk.is_driven():
+						near_mg += 1
+					else:
+						near_mg_gunner += 1
 					break
 			kills_mg += maxi(0, dk)
 			dk = 0
@@ -532,6 +556,11 @@ func _tank_run(seed_n: int) -> void:
 		mg_prev = tk.shots_mg
 		if not tk.is_driven() and left_seat_t < 0.0:
 			left_seat_t = t
+		if verbose and tk.is_driven():
+			sample_t -= TICK
+			if sample_t <= 0.0:
+				sample_t = 0.5
+				_tank_why(t, tk, pb)
 		if before:
 			sample_t -= TICK
 			if sample_t <= 0.0:
@@ -543,16 +572,53 @@ func _tank_run(seed_n: int) -> void:
 	Engine.time_scale = 1.0
 	var row: Dictionary = {"vehicle": "tank", "seed": seed_n, "on": on, "shells": tk.shots_main - shots0, "mg": tk.shots_mg - mg0,
 		"kills": tk.kills - kills0, "kills_shell": kills_shell, "kills_mg": kills_mg, "kills_track": kills_track,
-		"near_shells": near_shells, "near_mg": near_mg, "stuck_s": stuck_s, "out_ticks": out_ticks, "driven_m": driven_m,
+		"near_shells": near_shells, "near_mg": near_mg, "near_mg_gunner": near_mg_gunner, "stuck_s": stuck_s, "out_ticks": out_ticks, "driven_m": driven_m,
 		"left_seat_t": left_seat_t, "wreck": tk.is_wreck(), "secs": t, "assault": ev.outcome,
 		"us_avg": float(cost[0]) / maxf(1.0, float(cost[1])), "us_max": float(cost[2]), "us_n": int(cost[1])}
 	_rows.append(row)
-	print("[vprobe] tank seed %d: shells %d, mg rounds %d, kills %d (75 mm %d, mg %d, tracks %d), near a friend: shells %d mg %d, stuck %.1f s, out of zones %d ticks, driven %.0f m, out of the seat at %.0f s, wreck %s, outcome '%s', t %.0f" % [
-		seed_n, int(row["shells"]), int(row["mg"]), int(row["kills"]), kills_shell, kills_mg, kills_track, near_shells, near_mg, stuck_s, out_ticks,
-		driven_m, left_seat_t, str(tk.is_wreck()), ev.outcome, t])
+	print("[vprobe] tank seed %d: shells %d, mg rounds %d, kills %d (75 mm %d, mg %d, tracks %d), near a friend: shells %d mg %d (the gunner's after it left: %d), stuck %.1f s, out of zones %d ticks, driven %.0f m, out of the seat at %.0f s, wreck %s, outcome '%s', t %.0f, first ask %.1f s, first move %.1f s" % [
+		seed_n, int(row["shells"]), int(row["mg"]), int(row["kills"]), kills_shell, kills_mg, kills_track, near_shells, near_mg, near_mg_gunner, stuck_s, out_ticks,
+		driven_m, left_seat_t, str(tk.is_wreck()), ev.outcome, t, first_ask_t, first_move_t])
 	if pb.is_on():
 		pb.set_on(false, "probe")
 	GameState.bot_count = 0
+
+
+## --verbose on a tank run: what the driver asked, what the hull did, and which of the hull's own tests says no for
+## a step straight on, a step on the asked turn and a pivot in place (ShermanTank.may_be_at's three parts), plus what
+## the hull query hits.
+func _tank_why(t: float, tk: ShermanTank, pb: PlayerBot) -> void:
+	var ov: Variant = tk.input_override
+	var st: float = (ov as Vector3).x if ov is Vector3 else 0.0
+	var th: float = (ov as Vector3).y if ov is Vector3 else 0.0
+	var vp: Variant = pb.get(&"vehicle_pilot")
+	var dstate: String = str((vp as Object).get(&"state_name")) if vp != null and is_instance_valid(vp) else "-"
+	var yaw: float = tk.rotation.y
+	var sgn: float = 1.0 if th >= 0.0 else -1.0
+	var fwd: Vector3 = tk.global_position + Vector3(-sin(yaw), 0, -cos(yaw)) * 0.3 * sgn
+	var turn: float = yaw - st * 0.05
+	var parts: Array = []
+	for pr: Array in [["on", fwd, yaw], ["pivot", tk.global_position, turn]]:
+		var xf: Transform3D = Transform3D(Basis(Vector3.UP, pr[2]), pr[1])
+		parts.append("%s stand %s free %s ground %s" % [pr[0], str(tk._may_stand(xf)), str(tk._hull_free(xf)), str(tk._ground_ok(xf))])
+	# what the hull query meets where it stands
+	var bx: BoxShape3D = BoxShape3D.new()
+	bx.size = Vector3(2.62 + 0.16, 1.3, 5.9 + 0.16)
+	var sq: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	sq.shape = bx
+	sq.transform = Transform3D(Basis(Vector3.UP, turn), tk.global_position) * Transform3D(Basis.IDENTITY, Vector3(0, 1.25, -0.05))
+	sq.collision_mask = ShermanTank.MASK_HULL
+	var ex: Array[RID] = [tk._collider.get_rid()]
+	if tk.driver != null:
+		ex.append(tk.driver.get_rid())
+	sq.exclude = ex
+	var hits: Array = []
+	for h: Dictionary in tk.get_world_3d().direct_space_state.intersect_shape(sq, 4):
+		var c: Object = h.get("collider")
+		hits.append("%s(%s)@%s" % [(c as Node).name if c is Node else str(c), (c as Node).get_parent().name if c is Node and (c as Node).get_parent() != null else "",
+			str(Vector3i((c as Node3D).global_position)) if c is Node3D else "-"])
+	print("[vprobe]   tank t=%5.1f drv %-10s ov %s speed %.2f mode %s seat %s hp %.0f | %s | %s | pivot hull meets %s at %s yaw %.0f" % [t, dstate, str(ov), tk.speed,
+		ShermanTank.Mode.keys()[tk.mode], ShermanTank.Seat.keys()[tk.seat], tk.hp, parts[0], parts[1], str(hits), str(Vector3i(tk.global_position)), rad_to_deg(yaw)])
 
 
 func _report() -> void:
