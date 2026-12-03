@@ -43,6 +43,9 @@ var stats: Dictionary = {"marks": 0, "evicted": 0, "rejected": 0, "rays": 0, "po
 	"wood": 0, "footfalls": 0, "snow_prints": 0}
 
 var _mm: MultiMesh
+## The newest mark as it went into the MultiMesh (tests, the dev overlay): its transform and custom data.
+var last_xf: Transform3D = Transform3D()
+var last_custom: Color = Color()
 var _mmi: MultiMeshInstance3D
 var _mat: ShaderMaterial
 var _start: PackedInt32Array = PackedInt32Array()
@@ -589,8 +592,10 @@ func _mark(kind: int, at: Vector3, n: Vector3, t: Vector3, sx: float, sy: float,
 		stats["wood"] = int(stats["wood"]) + 1
 	var i: int = _start[kind] + slot
 	# a hair further out for each newer mark, so two of a kind that overlap never fight
-	_mm.set_instance_transform(i, Transform3D(Basis(t * sx, b * sy, n), at + n * (LIFT[kind] + 0.000004 * float(slot))))
-	_mm.set_instance_custom_data(i, Color(_clock, maxf(0.01, grow), float(kind) + _rng.randf() * 0.99, encode_w(strength, ground)))
+	last_xf = Transform3D(Basis(t * sx, b * sy, n), at + n * (LIFT[kind] + 0.000004 * float(slot)))
+	last_custom = Color(_clock, maxf(0.01, grow), float(kind) + _rng.randf() * 0.99, encode_w(strength, ground))
+	_mm.set_instance_transform(i, last_xf)
+	_mm.set_instance_custom_data(i, last_custom)
 	if kind == POOL:
 		_pool_pos[slot] = at
 		_pool_r[slot] = maxf(sx, sy) * 0.42
@@ -605,14 +610,13 @@ static func encode_w(strength: float, ground: int) -> float:
 	return clampf(strength, 0.0, 0.999) + 2.0 * float(ground)
 
 
-## The ground look of instance `i` (tests): the inverse of encode_w.
-func ground_at(i: int) -> int:
-	return int(floor(_mm.get_instance_custom_data(i).a * 0.5))
+## The newest mark's ground look and strength (tests; the dummy renderer keeps no MultiMesh data to read back).
+func last_ground() -> int:
+	return int(floor(last_custom.a * 0.5))
 
 
-## The instance index range of kind `k` (tests): [first, first + cap).
-func kind_start(k: int) -> int:
-	return _start[k]
+func last_strength() -> float:
+	return last_custom.a - 2.0 * floor(last_custom.a * 0.5)
 
 
 # ================================================================== a death: the pool under the body

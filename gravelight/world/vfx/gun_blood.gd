@@ -65,6 +65,8 @@ static func _col(v: Variant) -> Color:
 func dress(root: Node, key: StringName, slot: int) -> void:
 	if slot < 0 or slot >= SLOTS:
 		return
+	if _on[slot] == 1:
+		_attach(slot, false)   # whatever still carries the old weapon's overlay lets go of it
 	var list: Array = []
 	if root != null:
 		if root is GeometryInstance3D:
