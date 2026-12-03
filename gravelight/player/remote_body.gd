@@ -1510,6 +1510,8 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 		_step_t -= delta * speed / stride
 		if _step_t <= 0.0:
 			_step_t = 1.0
+			if Effects.gore != null and is_inside_tree():
+				Effects.gore.footfall(get_parent() as Node3D, global_position, -global_basis.z)   # T-386: prints at this step
 			var cam: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
 			if cam != null and cam.global_position.distance_squared_to(global_position) < 400.0:
 				AudioDirector.play_3d("footstep_stone", global_position, -10.0, 0.1)

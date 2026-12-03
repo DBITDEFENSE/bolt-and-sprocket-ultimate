@@ -73,7 +73,7 @@ func sense(now: float) -> void:
 	if dir != null and not player.spectating:
 		var cands: Array = []
 		for z: Zombie in dir.active_zombies():
-			if not targetable(z):
+			if not targetable(z) or (z.is_reserved() and z.reserved_for != player):   # T-388: a zombie that is a companion's (Jakub's breakout, T-384) is his alone; a friend's hits pass through it anyway
 				continue
 			var zp: Vector3 = z.global_position
 			var d: float = _flat(zp, me)
@@ -127,7 +127,7 @@ func _rebuild(now: float) -> void:
 	for en: Variant in bb.known(now):
 		var ed: Dictionary = en
 		var z: Zombie = ed.get("node") as Zombie
-		if not targetable(z):
+		if not targetable(z) or (z.is_reserved() and z.reserved_for != player):   # T-388
 			continue
 		if ignore != null and z == ignore and _flat(ed["pos"], player.global_position) > ignore_within_m:
 			continue

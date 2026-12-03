@@ -31,6 +31,7 @@ PICTURES = {
     'u18_air_raid.jpg': (C + 'u18_sherman/inn/inn_raid.png', (560, 180, 1698, 820)),
     # UPDATE 28: the capture's minimap, weapon bar and subtitles are cut away
     'u28_crucible_wall.jpg': (C + 'u28_crucible/after_map04c_front.png', (300, 78, 1068, 510)),
+    'u28_blood_on_snow.jpg': (C + 'u28_gore/floor_snow_day_wet.png', None),
 }
 
 

@@ -255,7 +255,10 @@
     "shared_m": 9.0,
     "toward_cone_deg": 30.0,
     "toward_m": 16.0,
-    "max_path_m": 22.0
+    "max_path_m": 22.0,
+    "_t382_doc": "T-382: a bot standing within empty_spot_m of a power-up's spot for empty_spot_s with nothing taken forgets it for the squad (the pickup is gone); a board entry whose pickup was never found leaves after the longest pickup lifetime (BotBlackboard.powerup_max_age).",
+    "empty_spot_m": 0.9,
+    "empty_spot_s": 1.0
   },
   "hold": {
     "_doc": "Early rounds: bots hold windows in pairs (a window claimed by up to pair_size bots) and rebuild between kills; the window's room side, spread stand_spread_m apart. Later the utility scores move them to training.",

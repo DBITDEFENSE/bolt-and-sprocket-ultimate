@@ -28,6 +28,8 @@ func run(e: Dictionary, delta: float) -> String:
 	if node == null:
 		return "done" if str(e.get("kind", "")) == "shoot_moving" else "failed"
 	if brain.squad.time() > float(e.get("until", INF)):
+		if float(e.get("hold", 0.0)) <= 0.0 and not bool(e.get("fed", false)) and not bool(e.get("paid", false)):
+			e["why"] = "timed out on the way"   # T-382: never got to it (BotBrain.finish_task gives it up for a while)
 		return "failed"
 	var kind: String = str(e.get("kind", ""))
 	if OBJECTIVE_KINDS.has(kind) or (kind == "crate" and e.has("id")):
@@ -55,10 +57,12 @@ func walk_to(p: Vector3, tol: float, e: Dictionary, delta: float) -> bool:
 			e["nopath_t"] = float(e.get("nopath_t", 0.0)) + 0.5
 			if float(e["nopath_t"]) > 4.0:
 				e["state"] = "failed"
+				e["why"] = "no way there"
 		else:
 			e["nopath_t"] = 0.0
 	if brain.loco.gave_up():
 		e["state"] = "failed"   # bot AI pass 2026-11: the stuck ladder ran out of steps on the way: drop the errand, not lean on what is in the way
+		e["why"] = "stuck on the way"
 	if not brain.aim.update(delta, true):
 		brain.idle_look(delta)
 	return false
@@ -75,15 +79,38 @@ func _shop(e: Dictionary, node: Interactable, delta: float) -> String:
 		return "failed"
 	var kind: String = str(e["kind"])
 	var me: Vector3 = player.global_position
-	var front: Vector3 = BotBrain._door_side(node as BuyDoor, me) if node is BuyDoor else (e["stand"] as Vector3 if e.get("stand", Vector3.INF) != Vector3.INF else BotBrain._front_of(node))
+	var front: Vector3
+	var shop: bool = not (node is BuyDoor) and kind != "repair" and kind != "power"   # (a window's boards and the power switch keep their own spot)
 	if node is BuyDoor:
-		front = brain.door_approach(node as BuyDoor, front)   # T-153: a door whose front lies in the closed zone
+		front = brain.door_approach(node as BuyDoor, BotBrain._door_side(node as BuyDoor, me))   # T-153: a door whose front lies in the closed zone
+	elif not shop:
+		front = e["stand"] as Vector3 if e.get("stand", Vector3.INF) != Vector3.INF else BotBrain._front_of(node)
+	else:
+		# T-382: every shop is walked to a spot on its own floor (BotBrain.shop_stand), never its front snapped to
+		# whatever navmesh is nearest: for a machine over the cellar or a stairwell that was the floor below
+		var st: Vector3 = e.get("stand", Vector3.INF)
+		if st == Vector3.INF:
+			st = brain.shop_stand(node)
+			if st == Vector3.INF:
+				e["why"] = "no spot on its floor"
+				return "failed"
+			e["stand"] = st
+		front = st
 	# T-153: a door bought from its approach point (BotBrain.door_approach) stands on the open zones' edge, which the
 	# loco stops just short of: a door takes 1.8 m (its use box is wide), anything else 0.9 m
 	var arrive: float = 1.8 if node is BuyDoor else 0.9
-	if _flat(front, me) > arrive or absf(front.y - me.y) > 1.8:
+	# T-382: arrived means on the shop's own floor too: its use box within reach of the feet (BotBrain.use_height_ok)
+	var on_floor: bool = not shop or brain.use_height_ok(node, me)
+	if _flat(front, me) > arrive or absf(front.y - me.y) > 1.8 or not on_floor:
 		e["hold"] = 0.0
-		walk_to(brain.snap(front), 0.8, e, delta)
+		var there: bool = walk_to(brain.snap(front), 0.8, e, delta)
+		if there and not on_floor:
+			# at its spot by the walk's own test, and still out of reach (the thing was moved after the spot was found: a
+			# re-deal of the tonic machines): give it up rather than stand there
+			e["off_t"] = float(e.get("off_t", 0.0)) + delta
+			if float(e["off_t"]) >= float(BotBrain.shop_reach_cfg().get("wrong_floor_s", 1.0)):
+				e["why"] = "it stands on another floor"
+				return "failed"
 		return str(e.get("state", "running"))
 	brain.loco.stop()
 	var aim: Vector3 = node.area.global_position if node.area != null else node.global_position + Vector3.UP

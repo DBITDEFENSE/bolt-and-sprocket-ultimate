@@ -30,6 +30,7 @@ var _prep_done: bool = false
 var _cover_said: bool = false
 var _chatter_done: bool = false
 var _powerup_t: float = 0.0
+var _powerup_empty_t: float = 0.0   # T-382: seconds on the power-up's spot with nothing taken
 var _task_retry: float = 0.0
 
 
@@ -57,6 +58,7 @@ func enter(id: String) -> void:
 			_chatter_done = false
 		"powerup":
 			_powerup_t = 0.0
+			_powerup_empty_t = 0.0
 		"buy", "repair", "crate", "resupply", "trap", "order", "objective":
 			brain.start_task(id)
 		"ee_task", "mark_order":
@@ -712,6 +714,18 @@ func _powerup(delta: float) -> void:
 		brain.powerup_done()
 		brain.loco.stop()
 		return
+	# T-382: standing on the spot and nothing taken (a pickup is taken on touch, 1.1 m round it): it is not there any
+	# more (picked up, run out); forget it for the whole squad instead of standing on the empty spot (the 40-minute
+	# round-8 stall: three bots in "powerup" on a resupply that had gone, the round's last zombie alive)
+	var me: Vector3 = player.global_position
+	if Vector2(p.x - me.x, p.z - me.z).length() <= float(cfg("powerups").get("empty_spot_m", 0.9)) and absf(p.y - me.y) <= 1.5:
+		_powerup_empty_t += delta
+		if _powerup_empty_t >= float(cfg("powerups").get("empty_spot_s", 1.0)):
+			brain.powerup_done()
+			brain.loco.stop()
+			return
+	else:
+		_powerup_empty_t = 0.0
 	brain.loco.move_to(p, 0.7, 0.2)
 	if not brain.aim.update(delta, true):
 		brain.idle_look(delta)

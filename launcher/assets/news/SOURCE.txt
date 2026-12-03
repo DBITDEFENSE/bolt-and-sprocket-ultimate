@@ -19,3 +19,4 @@ u18_air_raid.jpg         docs/captures/u18_sherman/inn/inn_raid.png             
 trailer_teaser.jpg       build/trailers/teaser_720p.mp4 (T-285), frame at 45.5 s           scaled to 960x540
 trailer_gameplay.jpg     build/trailers/gameplay_720p.mp4 (T-285), frame at 11.0 s         scaled to 960x540
 u28_crucible_wall.jpg    docs/captures/u28_crucible/after_map04c_front.png (T-383, a WSL software render)   300,78 to 1068,510
+u28_blood_on_snow.jpg    docs/captures/u28_gore/floor_snow_day_wet.png (T-386, a WSL software render)   whole frame

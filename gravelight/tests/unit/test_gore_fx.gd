@@ -121,6 +121,8 @@ func test_budgets_hold_under_a_burst() -> void:
 			gore.track(walker, GoreFx.PRINT if i % 100 == 0 else GoreFx.SMEAR, 12)
 		walker.global_position = Vector3(float(i % 200) * 0.09 - 9.0, 100.0, 2.0)
 		gore._tick_walkers()
+		if i % 8 == 0:
+			gore.footfall(walker, walker.global_position, Vector3.RIGHT)   # T-386: prints come from footfalls
 	for k: int in GoreFx.KINDS:
 		assert_lte(gore.live(k), gore.cap(k), "kind %d stays inside its budget" % k)
 	assert_eq(gore.live(GoreFx.SPLAT), gore.cap(GoreFx.SPLAT), "the spatter ring filled")
@@ -263,7 +265,7 @@ func test_a_body_pools_after_it_comes_to_rest_and_whoever_treads_in_it_leaves_pr
 	gore._tick_pending()
 	assert_eq(gore.live(GoreFx.POOL), 1, "a pool under the body")
 	assert_eq(gore._pend_n, 0)
-	# a walker through the pool, then twenty metres on
+	# a walker through the pool, then twenty metres on (T-386: a print at each of its footfalls, not by distance)
 	var walker: Node3D = Node3D.new()
 	walker.add_to_group(&"players")
 	add_child_autofree(walker)
@@ -272,10 +274,11 @@ func test_a_body_pools_after_it_comes_to_rest_and_whoever_treads_in_it_leaves_pr
 	assert_eq(gore.tracked(), 1, "it trod in it")
 	var steps: int = int(Effects.vfx["gore"]["tracks"]["print_steps"])
 	walker.remove_from_group(&"players")
-	for i: int in 200:
+	for i: int in 30:
 		gore.new_frame()
-		walker.global_position += Vector3(0.1, 0, 0)
+		walker.global_position += Vector3(0.7, 0, 0)
 		gore._tick_walkers()
+		gore.footfall(walker, walker.global_position, Vector3.RIGHT)
 	assert_eq(gore.live(GoreFx.PRINT), steps, "a fixed number of prints, then clean boots")
 	assert_eq(gore.tracked(), 0)
 	# a dry pool marks nobody
