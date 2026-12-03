@@ -13,8 +13,8 @@ uniform float amount = 0.0;          // 0..1, GunBlood
 uniform float dry = 0.0;             // 0 fresh .. 1 dried
 uniform vec3 wet_color : source_color = vec3(0.36, 0.02, 0.025);
 uniform vec3 dry_color : source_color = vec3(0.16, 0.035, 0.022);
-uniform float cover = 0.5;           // the share of the surface at amount 1
-uniform float scale = 26.0;          // spatter repeats per metre
+uniform float cover = 0.9;           // the share of the surface at amount 1
+uniform float scale = 16.0;          // spatter repeats per metre
 uniform float near_m = 0.2;
 uniform float far_m = 0.75;
 uniform float clear_radius = 0.13;
@@ -42,7 +42,7 @@ void vertex() {
 
 void fragment() {
 	float front = smoothstep(near_m, far_m, -VERTEX.z * eye_scale);   // the muzzle end is further from the eye
-	float c = clamp(amount, 0.0, 1.0) * cover * mix(0.3, 1.0, front);
+	float c = clamp(amount, 0.0, 1.0) * cover * mix(0.55, 1.0, front);
 	// blots, broken edges, and fine flecks thrown along the steel
 	float n = vnoise(v_p * scale) * 0.62 + vnoise(v_p * scale * 2.9 + 7.1) * 0.38;
 	float blot = smoothstep(1.0 - c, 1.0 - c + 0.05, n);

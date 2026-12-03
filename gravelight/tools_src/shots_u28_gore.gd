@@ -138,6 +138,11 @@ func _lay(spot: Vector3) -> void:
 	var g: Object = Effects.get("gore") as Object
 	g.call("new_frame")
 	g.call("pool_under", spot + Vector3.UP * 0.4, 1.15)
+	var sky: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(spot + Vector3.UP * 2.0, spot + Vector3.UP * 12.0, 1)
+	var roof: Dictionary = _map.get_world_3d().direct_space_state.intersect_ray(sky)
+	print("[shots_u28_gore] over %s: map_id %s, roof %s, settle %s" % [str(spot), str(GameState.map_id),
+		str((roof["collider"] as Node).get_path()) + " at y %.2f" % (roof["position"] as Vector3).y if not roof.is_empty() else "-",
+		SurfaceTable.settle_ground(spot, _map.get_world_3d().direct_space_state, [], GameState.map_id)])
 	if g.has_method("last_ground"):
 		print("[shots_u28_gore] pool at %s: ground look %d (0 stone, 1 snow, 2 wood), laid at %s, marks %d" % [str(spot), int(g.call("last_ground")),
 			str((g.get("last_xf") as Transform3D).origin), int((g.get("stats") as Dictionary).get("marks", 0))])
@@ -250,6 +255,19 @@ func _run() -> void:
 			_look(spot3 + (s[2] as Vector3), spot3 + (s[3] as Vector3), 58.0)
 			await _hour(NIGHT)
 			await _shot("floor_%s_night_dry" % s[0])
+	if _wants("lab"):
+		# the three looks side by side on the same snow (stone, snow, wood forced), to judge them in one light
+		var g2: Object = Effects.get("gore") as Object
+		var base: Vector3 = Vector3(33.0, float(_floor_y["snow"]), -6.0)
+		for gi: int in 3:
+			g2.call("new_frame")
+			g2.call("_mark", 1, base + Vector3(1.6 * float(gi), 0.0, 0.0), Vector3.UP, Vector3.RIGHT, 1.3, 1.15, 0.5, 1.0, gi, false)
+		await _skip(12.0)
+		_look(base + Vector3(1.6, 2.2, 3.2), base + Vector3(1.6, 0.0, 0.0), 58.0)
+		await _hour(DAY)
+		await _shot("lab_looks_day")
+		await _hour(NIGHT)
+		await _shot("lab_looks_night")
 	if _wants("snowprints") and p != null:
 		# plain prints in bare snow: the player walks a line by the road lamp
 		var g: Object = Effects.get("gore") as Object

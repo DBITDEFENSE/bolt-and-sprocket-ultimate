@@ -534,7 +534,7 @@ func _apply_looks(looks: Dictionary) -> void:
 	var ha: Array = sn.get("halo_alpha", [0.3, 0.62])
 	_mat.set_shader_parameter("snow_halo_alpha", Vector2(float(ha[0]), float(ha[1])))
 	_mat.set_shader_parameter("snow_soak_seconds", float(sn.get("soak_seconds", 8.0)))
-	_mat.set_shader_parameter("snow_pit", float(sn.get("pit", 0.6)))
+	_mat.set_shader_parameter("snow_pit", float(sn.get("pit", 0.25)))
 	_mat.set_shader_parameter("snow_print_color", _col(sn.get("print_color", [0.5, 0.56, 0.68])))
 	_mat.set_shader_parameter("snow_print_alpha", float(sn.get("print_alpha", 0.32)))
 	_mat.set_shader_parameter("snow_print_seconds", float(sn.get("print_seconds", 150.0)))

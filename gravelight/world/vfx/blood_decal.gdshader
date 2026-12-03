@@ -25,7 +25,7 @@ uniform vec3 snow_wet : source_color = vec3(0.62, 0.035, 0.05);
 uniform vec3 snow_dry : source_color = vec3(0.42, 0.06, 0.07);
 uniform vec2 snow_halo_alpha = vec2(0.3, 0.62);
 uniform float snow_soak_seconds = 8.0;
-uniform float snow_pit = 0.6;
+uniform float snow_pit = 0.25;
 uniform vec3 snow_print_color : source_color = vec3(0.5, 0.56, 0.68);
 uniform float snow_print_alpha = 0.32;
 uniform float snow_print_seconds = 150.0;
@@ -170,19 +170,20 @@ void fragment() {
 			// under it (the normal map's bowl), deepening as it soaks; no gloss
 			float soak = clamp(v_age / max(0.1, snow_soak_seconds), 0.0, 1.0);
 			float wick = 0.5 + 0.5 * n1(p * 0.8 + vec2(seed * 0.5));
-			float halo = smoothstep(1.0, 0.25, r) * wick;
+			float halo = smoothstep(1.0, 0.8, r) * wick;      // a fringe round the blood, out to the quad's edge
 			float ha = halo * mix(snow_halo_alpha.x, snow_halo_alpha.y, soak) * (v_kind == 3.0 ? v_strength : 1.0);
 			vec3 red = mix(snow_wet, snow_dry, dry) * mix(1.0, 0.82, thick);
 			float core = clamp(mask * 1.2, 0.0, 1.0);
 			col = mix(snow_halo, red, core);
 			alpha = max(alpha, ha * (1.0 - mask));
-			rough = mix(0.55, 0.95, soak);
-			spec = 0.25;
+			rough = mix(0.35, 0.9, max(soak * 0.6, dry));    // fresh, a faint wet sheen; soaked and dried, matte
+			spec = mix(0.45, 0.25, soak);
 			if (v_kind == 0.0 || v_kind == 1.0) {
 				float e = 0.03;
 				float d = (bowl(r + e) - bowl(max(0.0, r - e))) / (2.0 * e);
 				vec2 g = (r > 0.001 ? p / r : vec2(0.0)) * d * snow_pit * soak;
-				nm = normalize(vec3(-g.x, g.y, 1.0)) * 0.5 + 0.5;
+				// g points inward (the bowl's walls face its middle); tangent-space y runs against UV v
+				nm = normalize(vec3(g.x, -g.y, 1.0)) * 0.5 + 0.5;
 				alpha = max(alpha, bowl(r) * 0.12 * soak * (1.0 - mask));   // the melted hollow reads a shade greyer
 			}
 		} else if (v_ground == 2.0) {
