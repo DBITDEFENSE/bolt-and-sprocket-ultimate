@@ -253,12 +253,14 @@ static func mg_line_clear(from: Vector3, to: Vector3, friends: Array, lane: floa
 
 ## Every grid_m point of the map's drive boxes where the hull may stand (bow north or east), the zones looked up once.
 static func stand_grid(tank: ShermanTank) -> PackedVector3Array:
+	return stand_grid_for(tank.ground, tank.global_position.y, tank.get_tree(), float(GLData.table("vehicle_bots").get("tank", {}).get("grid_m", 4.0)))
+
+
+## The same for a map's ground block `g` at height `y` (the zones looked up in `tree` when the block names zones).
+static func stand_grid_for(g: Dictionary, y: float, tree: SceneTree, step: float) -> PackedVector3Array:
 	var out: PackedVector3Array = PackedVector3Array()
-	var g: Dictionary = tank.ground
 	var boxes: Array = g.get("drive_boxes", [])
-	var step: float = float(GLData.table("vehicle_bots").get("tank", {}).get("grid_m", 4.0))
-	var y: float = tank.global_position.y
-	var tree: SceneTree = tank.get_tree()
+	step = maxf(1.0, step)
 	var zoned: bool = not (g.get("drive_zones", []) as Array).is_empty() and tree != null
 	for b: Variant in boxes:
 		var bx: Array = b

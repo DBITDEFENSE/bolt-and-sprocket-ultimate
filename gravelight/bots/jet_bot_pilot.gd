@@ -33,6 +33,7 @@ var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 ## What it did (tests, the probe, the note).
 var target: Node = null                 # the air target it is fighting
 var pack: Dictionary = {}               # {pos, n}: the thickest pack of the dead it knows of ({} = none)
+var test_pack: Variant = null           # tests: a fixed pack ({pos, n}) instead of the director's dead
 var home_why: String = ""
 var shots_ticks: int = 0                # ticks it held the trigger
 var bombs_released: int = 0
@@ -63,6 +64,7 @@ var _run_t: float = 0.0
 var _land_st: Dictionary = {}           # JetAutoland.fly's memory (own approach)
 var _end: int = -1
 var _entry: Vector3 = Vector3.ZERO       # HOME: the approach entry on the chosen end's extended line
+var _at_entry: bool = false             # HOME: reached the entry, turned for the threshold
 var _retry_t: float = 0.0
 var _home_t: float = 0.0
 var _weapon_set: bool = false
@@ -217,13 +219,33 @@ func _safety(ov: Dictionary) -> void:
 			floor_ticks += 1
 			aim = Vector3(aim.x, climb, aim.z).normalized()
 	if state != St.HOME and state != St.LAND:
-		var turned: Vector3 = inside_bounds(f.s.pos, aim, _bc, n("inner_margin_m", 220.0))
+		# (judged where it will be bounds_look_s on: a turn at speed takes room)
+		var ahead: Vector3 = f.s.pos + Vector3(f.s.vel.x, 0.0, f.s.vel.z) * n("bounds_look_s", 6.0)
+		var turned: Vector3 = inside_bounds(ahead, aim, _bc, n("inner_margin_m", 220.0), f.s.vel)
 		if turned != aim:
 			bounds_ticks += 1
 			aim = turned
-	if f.agl > n("ceiling_agl_m", 520.0) and aim.y > 0.0:
+	if f.agl > n("ceiling_agl_m", 400.0) and aim.y > 0.0:
 		aim = Vector3(aim.x, minf(aim.y, -0.05), aim.z).normalized()
-	ov["aim"] = aim
+	if f.s.speed < n("min_speed_mps", 62.0) and aim.y > 0.0 and low >= n("floor_agl_m", 70.0):
+		aim = Vector3(aim.x, minf(aim.y, -0.03), aim.z).normalized()   # (slow: unload, get the speed back before any climb)
+	ov["aim"] = turn_limited(aim, f.s.vel, deg_to_rad(n("turn_max_deg", 60.0)))
+
+
+## Pure: an aim no more than `lim` (radians) off the flat heading of `vel`, its pitch kept. The instructor flies an
+## aim behind the wing by pulling straight through (a loop, the speed gone at the top); a limited one it banks for.
+static func turn_limited(aim: Vector3, vel: Vector3, lim: float) -> Vector3:
+	var vh: Vector3 = Vector3(vel.x, 0.0, vel.z)
+	var ah: Vector3 = Vector3(aim.x, 0.0, aim.z)
+	if vh.length() < 5.0 or ah.length() < 0.01:
+		return aim
+	vh = vh.normalized()
+	var ang: float = vh.signed_angle_to(ah.normalized(), Vector3.UP)
+	if absf(ang) <= lim:
+		return aim
+	var h: Vector3 = vh.rotated(Vector3.UP, signf(ang) * lim)
+	var p: float = asin(clampf(aim.normalized().y, -1.0, 1.0))
+	return (h * cos(p) + Vector3.UP * sin(p)).normalized()
 
 
 ## The least height over the ground here and 1..floor_look_s seconds on along the path (the heightfield, where there
@@ -245,7 +267,7 @@ func low_ahead() -> float:
 
 ## Pure: the aim kept inside the bounds' warning ring less `margin`: outside that inner ring, an aim that does not
 ## already head back is turned for the centre (level heading, the aim's own climb kept).
-static func inside_bounds(pos: Vector3, aim: Vector3, bc: Dictionary, margin: float) -> Vector3:
+static func inside_bounds(pos: Vector3, aim: Vector3, bc: Dictionary, margin: float, vel: Vector3 = Vector3.ZERO) -> Vector3:
 	var c: Array = bc.get("center", [12.0, 20.0])
 	var to_c: Vector3 = Vector3(float(c[0]) - pos.x, 0.0, float(c[1]) - pos.z)
 	var r: float = to_c.length()
@@ -253,8 +275,10 @@ static func inside_bounds(pos: Vector3, aim: Vector3, bc: Dictionary, margin: fl
 	if r <= inner or r < 1.0:
 		return aim
 	var flat: Vector3 = Vector3(aim.x, 0.0, aim.z)
-	if flat.length() > 0.01 and flat.normalized().dot(to_c / r) > 0.5:
-		return aim   # (already heading back in)
+	var fv: Vector3 = Vector3(vel.x, 0.0, vel.z)
+	var going_in: bool = fv.length() < 1.0 or fv.normalized().dot(to_c / r) > 0.3
+	if going_in and flat.length() > 0.01 and flat.normalized().dot(to_c / r) > 0.5:
+		return aim   # (already heading back in, and so is the jet)
 	var h: Vector3 = to_c / r
 	return Vector3(h.x, aim.y, h.z).normalized()
 
@@ -313,6 +337,9 @@ func _scan_air() -> void:
 func _scan_ground() -> void:
 	_friends = friend_points(_tree, f.pilot)
 	pack = {}
+	if test_pack is Dictionary:
+		pack = test_pack
+		return
 	if _dir == null or not is_instance_valid(_dir):
 		return
 	var pts: PackedVector3Array = PackedVector3Array()
@@ -398,7 +425,16 @@ func _path_aim(head: Vector3, vy: float) -> Vector3:
 	var h: Vector3 = Vector3(head.x, 0.0, head.z)
 	h = h.normalized() if h.length() > 0.01 else Vector3(f.s.fwd().x, 0.0, f.s.fwd().z).normalized()
 	var a: Vector2 = JetInstructor.angles_of(h)
-	return JetInstructor.dir_of(a.x, gamma + deg_to_rad(clampf(f.s.aoa, -3.0, 13.0)) * cos(JetRules.bank_angle(f.s.basis)))
+	# the nose for that path: the path angle plus the angle of attack that carries it at this speed (from the flight
+	# model, not the measured alpha: that would feed back, the nose up raising the alpha raising the aim, into a loop),
+	# plus a bounded correction on the path actually flown
+	var gamma_now: float = asin(clampf(f.s.vel.y / v, -1.0, 1.0))
+	var alpha: float = FlightModel.alpha_for_g(cos(gamma), v, f.s.flap_pos, FlightModel.lift_mult(f.s, f.fm), f.fm)
+	alpha = clampf(alpha, -3.0, FlightModel.crit_alpha(f.s.flap_pos, f.fm) - 2.0)
+	var step: float = deg_to_rad(n("path_step_deg", 6.0))
+	var lim: float = deg_to_rad(n("pitch_max_deg", 25.0))
+	var pitch: float = clampf(gamma + deg_to_rad(alpha) + clampf((gamma - gamma_now) * n("path_gain", 0.5), -step, step), -lim, lim)
+	return JetInstructor.dir_of(a.x, pitch)
 
 
 ## The input dictionary for `aim` with the lever for `speed` (the lever left out on Easy).
@@ -411,7 +447,7 @@ func _with(aim: Vector3, speed: float, vy: float = 0.0) -> Dictionary:
 
 ## Holds `alt` over the ground on heading `head` at `speed`.
 func _cruise(head: Vector3, alt: float, speed: float) -> Dictionary:
-	var vy: float = clampf((alt - f.agl) * 0.25, -12.0, 14.0)
+	var vy: float = clampf((alt - f.agl) * 0.25, -n("descent_mps", 18.0), 14.0)
 	return _with(_path_aim(head, vy), speed, vy)
 
 
@@ -466,8 +502,17 @@ func _fight(delta: float) -> Dictionary:
 		if l["target"] == target:
 			want_p = l["aim"]
 	var want: Vector3 = (want_p - f.s.pos).normalized()
+	var up_lim: float = deg_to_rad(n("pitch_max_deg", 25.0))
+	if asin(clampf(want.y, -1.0, 1.0)) > up_lim:
+		# (a target high above: climb no steeper than pitch_max_deg toward it, never hang the jet on its nose)
+		var wf: Vector3 = Vector3(want.x, 0.0, want.z)
+		wf = wf.normalized() if wf.length() > 0.01 else Vector3(f.s.fwd().x, 0.0, f.s.fwd().z).normalized()
+		want = (wf * cos(up_lim) + Vector3.UP * sin(up_lim)).normalized()
 	var aim: Vector3 = _hand(want, delta)
 	var ov: Dictionary = _with(aim, n("fight_mps", 100.0), 0.0)
+	if f.s.speed < n("min_speed_mps", 62.0) + n("fight_energy_mps", 8.0) or (f.agl > n("ceiling_agl_m", 400.0) and want.y > 0.0):
+		# out of energy or over the ceiling with the target above: no chase up; turn toward it level and get the speed back
+		ov = _cruise(Vector3(want.x, 0.0, want.z), minf(f.agl, n("patrol_agl_m", 220.0)), n("fight_mps", 100.0))
 	var off: float = rad_to_deg(f.s.fwd().angle_to(want))
 	var dist: float = (d["pos"] as Vector3).distance_to(f.s.pos)
 	if f.ammo > 0 and off < n("fire_deg", 3.0) and dist < float(_cannon.get("range_m", 600.0)) * n("fire_range_frac", 0.9):
@@ -503,6 +548,13 @@ func _bomb(delta: float) -> Dictionary:
 	if not ahead and flat_d < 250.0:
 		_ext = true
 		return _cruise(f.s.fwd(), n("bomb_agl_m", 110.0), n("bomb_mps", 85.0))
+	var high: float = f.agl - n("bomb_agl_m", 110.0)
+	if high > 40.0 and flat_d < high * 6.0 + 250.0:
+		# too high to come down on it in the room left: a wide circle round the pack while it comes down
+		var rel: Vector3 = Vector3(f.s.pos.x - at.x, 0.0, f.s.pos.z - at.z)
+		var tan: Vector3 = Vector3.UP.cross(rel.normalized())
+		var out: Vector3 = rel.normalized() * clampf((650.0 - flat_d) / 650.0, -0.5, 0.8)
+		return _cruise((tan + out).normalized(), n("bomb_agl_m", 110.0), n("bomb_mps", 85.0))
 	var ov: Dictionary = _cruise(_hand(to.normalized(), delta), n("bomb_agl_m", 110.0), n("bomb_mps", 85.0))
 	if flat_d < n("bomb_run_m", 900.0) * 0.5:
 		var from: Vector3 = f.xf_now() * JetFlight.BOMB_DROP_POINT
@@ -594,7 +646,15 @@ func _home(delta: float) -> Dictionary:
 	var thr: Vector3 = e["thr"]
 	var to_entry: Vector3 = Vector3(_entry.x - f.s.pos.x, 0.0, _entry.z - f.s.pos.z)
 	var cs: Dictionary = JetAutoland.cone(f.s.pos, JetAutoland.flat(f.s.fwd()), f.agl, f.strip, _al)
-	var lined: bool = bool(cs["ok"]) and int(cs["end"]) == _end and JetAutoland.flat(f.s.fwd()).angle_to(e["dir"]) < deg_to_rad(40.0)
+	var fr: Dictionary = JetAutoland.frame(f.s.pos, e)
+	var on_path: float = f.agl - JetAutoland.path_height(float(fr["back"]), _al)
+	# (inside the auto-land's own cone, heading roughly in: the auto-land captures the line and the glide path itself)
+	var lined: bool = bool(cs["ok"]) and JetAutoland.flat(f.s.fwd()).angle_to(ends[int(cs["end"])]["dir"]) < deg_to_rad(n("key_turn_deg", 60.0)) \
+		and on_path < n("path_high_m", 120.0)
+	if lined and int(cs["end"]) != _end:
+		_end = int(cs["end"])
+		e = ends[_end]
+		fr = JetAutoland.frame(f.s.pos, e)
 	if lined:
 		var auto_ok: bool = lm != null and (GLData.table("jet_landing").get("autoland_levels", ["easy", "assisted"]) as Array).has(String(JetAssist.of(f)))
 		if auto_ok and autoland_tries < 6:
@@ -611,8 +671,15 @@ func _home(delta: float) -> Dictionary:
 			state = St.LAND
 			_land_st = {}
 			return _own_land()
-	var head: Vector3 = to_entry.normalized() if to_entry.length() > n("entry_near_m", 160.0) else Vector3(thr.x - f.s.pos.x, 0.0, thr.z - f.s.pos.z).normalized()
-	var ov: Dictionary = _cruise(head, n("entry_agl_m", 50.0) + clampf(to_entry.length() * 0.08, 0.0, 120.0), n("cruise_mps", 95.0))
+	if to_entry.length() <= n("entry_near_m", 160.0):
+		_at_entry = true
+	var head: Vector3 = Vector3(thr.x - f.s.pos.x, 0.0, thr.z - f.s.pos.z).normalized() if _at_entry else to_entry.normalized()
+	var alt: float = n("entry_agl_m", 50.0) + clampf(to_entry.length() * 0.08, 0.0, 120.0)
+	if _at_entry:
+		alt = JetAutoland.path_height(maxf(0.0, float(fr["back"])), _al) + 8.0
+		if float(fr["back"]) < 100.0:
+			_at_entry = false   # (past it without the key taking: round to the entry again)
+	var ov: Dictionary = _cruise(head, alt, n("bomb_mps", 85.0) if _at_entry else n("cruise_mps", 95.0))
 	_safety(ov)
 	if _home_t > 120.0 and not own_approach:
 		own_approach = true   # (two minutes and the key never took: fly the approach itself)

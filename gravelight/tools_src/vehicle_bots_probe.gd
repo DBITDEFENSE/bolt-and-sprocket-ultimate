@@ -196,9 +196,20 @@ func _jet_run(level: String, seed_n: int) -> void:
 	var seat0: Vector3 = _p.global_position
 	var climbed_out: bool = false
 	var after_t: float = 0.0
+	var snap: Dictionary = {}           # the flight's numbers, kept every tick (the node goes when it ends)
+	var end_info: Dictionary = {}
+	f.ended.connect(func(was_landed: bool) -> void:
+		end_info["landed"] = was_landed
+		end_info["crashed"] = f.crashed
+		end_info["pos"] = f.s.pos
+		end_info["why"] = "%s agl %.0f spd %.0f vy %.1f hp %.0f fuel %.0f gear %s" % [last_state, f.agl, f.s.speed, f.s.vel.y, f.health, f.s.fuel, str(f.s.gear_down)])
 	while t < secs:
 		await get_tree().physics_frame
 		t += TICK
+		if is_instance_valid(f):
+			snap = {"demon_kills": f.demon_kills, "crashed": f.crashed, "landed": f.landed, "airborne": f.airborne_t,
+				"bombs": f.bombs_dropped, "ground_kills": f.kills, "bailed": f.bailed,
+				"fired": guns.fired if is_instance_valid(guns) else 0, "hits": guns.hits_demon if is_instance_valid(guns) else 0}
 		if is_instance_valid(f) and f.phase != JetFlight.Phase.DONE:
 			if f.phase == JetFlight.Phase.AIR:
 				took_off = true
@@ -221,24 +232,43 @@ func _jet_run(level: String, seed_n: int) -> void:
 			if sample_t <= 0.0:
 				sample_t = 2.0
 				_jet_sample(t, f, pb, aim0, seat0)
-		if is_instance_valid(f) and f.crashed:
+		elif verbose:
+			sample_t -= TICK
+			if sample_t <= 0.0:
+				sample_t = 4.0
+				var vp: Variant = pb.get(&"vehicle_pilot")
+				if is_instance_valid(f) and f.phase != JetFlight.Phase.DONE:
+					var tgt: String = "-"
+					var pk: String = "-"
+					if vp is JetBotPilot:
+						var jp: JetBotPilot = vp
+						tgt = str(int((JetTargets.info(jp.target)["pos"] as Vector3).distance_to(f.s.pos))) if jp.target != null and is_instance_valid(jp.target) else "-"
+						pk = "%d@%s held %d tries %d own %s" % [int(jp.pack["n"]) if not jp.pack.is_empty() else 0, str(Vector3i(jp.pack["pos"])) if not jp.pack.is_empty() else "-", jp.held_for_safety, jp.autoland_tries, str(jp.own_approach)]
+					print("[vprobe]   t=%4.0f %-9s %s spd %5.1f agl %4.0f pos %s fuel %3.0f hp %3.0f ammo %3d bombs %d demons %d/%d tgt %s pack %s us %.0f" % [t,
+						last_state, JetFlight.Phase.keys()[f.phase], f.s.speed, f.agl, str(Vector3i(f.s.pos)), f.s.fuel, f.health, f.ammo, f.bombs,
+						f.demon_kills, f.demons.size(), tgt, pk, float(pb.get(&"vehicle_us"))])
+				else:
+					print("[vprobe]   t=%4.0f flight over: carry %s, bot on %s, status '%s'" % [t, str(_p.carry), str(pb.is_on()), pb.status_text()])
+		if bool(snap.get("crashed", false)) or bool(end_info.get("crashed", false)):
 			break
 		if not is_instance_valid(f) or f.phase == JetFlight.Phase.DONE:
-			if f != null and is_instance_valid(f) and f.crashed:
-				break
 			after_t += TICK
 			climbed_out = _p.carry == null
 			if after_t > 6.0:
 				break
 	Engine.time_scale = 1.0
-	var fired: int = guns.fired if is_instance_valid(guns) else 0
-	var hits: int = (guns.hits_demon if is_instance_valid(guns) else 0)
+	var fired: int = int(snap.get("fired", 0))
+	var hits: int = int(snap.get("hits", 0))
+	var crashed: bool = bool(snap.get("crashed", false)) or bool(end_info.get("crashed", false))
+	if crashed and crash_at == Vector3.INF and end_info.has("pos"):
+		crash_at = end_info["pos"]
+		crash_why = str(end_info.get("why", ""))
 	var row: Dictionary = {"vehicle": "jet", "level": level, "seed": seed_n, "on": on, "took_off": took_off,
-		"demon_kills": f.demon_kills if is_instance_valid(f) else -1, "fired": fired, "hits": hits,
-		"hit_rate": float(hits) / maxf(1.0, float(fired)), "crashed": is_instance_valid(f) and f.crashed,
+		"demon_kills": int(snap.get("demon_kills", 0)), "fired": fired, "hits": hits,
+		"hit_rate": float(hits) / maxf(1.0, float(fired)), "crashed": crashed,
 		"crash": ("%s at %s" % [crash_why, str(Vector3i(crash_at))]) if crash_at != Vector3.INF else "",
-		"landed": is_instance_valid(f) and f.landed, "airborne": f.airborne_t if is_instance_valid(f) else 0.0,
-		"bombs": f.bombs_dropped if is_instance_valid(f) else 0, "ground_kills": f.kills if is_instance_valid(f) else 0,
+		"landed": bool(snap.get("landed", false)) or bool(end_info.get("landed", false)), "airborne": float(snap.get("airborne", 0.0)),
+		"bombs": int(snap.get("bombs", 0)), "ground_kills": int(snap.get("ground_kills", 0)),
 		"bomb_near_min": bomb_near.min() if not bomb_near.is_empty() else INF, "max_ring": max_ring,
 		"climbed_out": climbed_out, "bot_on_after": pb.is_on(), "brain_on": pb.brain != null and pb.brain.process_mode != Node.PROCESS_MODE_DISABLED,
 		"secs": t, "state": last_state}
