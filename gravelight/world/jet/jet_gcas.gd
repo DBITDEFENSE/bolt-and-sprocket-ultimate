@@ -28,6 +28,10 @@ var gc: Dictionary = {}                 # jet_controls.json gcas
 var mode: int = AUTO
 var warning: bool = false               # PULL UP this tick
 var acting: bool = false                # AUTO PULL-UP: it has the stick this tick
+## Read-only: it is pulling up now (the same as `acting`; the name other sections ask, e.g. JetBotPilot._safety).
+var active: bool:
+	get:
+		return acting
 var acts: int = 0                       # times it took the stick this flight (tests, smokes)
 var warns: int = 0                      # times the warning came on
 var act_t: float = 0.0                  # seconds it has had the stick this time

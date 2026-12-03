@@ -196,7 +196,12 @@ func _run(stub: Node3D, demons: Array, secs: float, hz: int, turn: float = 0.0, 
 
 func _slot_of(stub: Node3D, d: Nachtmahr) -> Vector3:
 	var h: Vector3 = d._slot_h if d._slot_h != Vector3.ZERO else Nachtmahr._flat(stub.get("v"))
-	return d._slot(stub.get("pos"), h, h.cross(Vector3.UP))
+	# (T-374: the slot the demon flies, its offsets shrunk toward the nose line as Nachtmahr._step does; the full slot
+	# put a demon sitting in it 0.75 x its random offset away, so the test passed or failed on the RNG's draw)
+	var keep: float = float(d._lv("form_center_keep", 1.0))
+	var cs: float = maxf(0.01, float(d.cfg.get("form_center_s", 3.0)))
+	var shrink: float = lerpf(1.0, keep, clampf(maxf(d._in_slot_t, d._t - float(d.cfg.get("form_center_after_s", 3.0))) / cs, 0.0, 1.0))
+	return d._slot(stub.get("pos"), h, h.cross(Vector3.UP), shrink)
 
 
 func test_form_holds_a_slot_ahead_of_a_jet_flying_straight() -> void:

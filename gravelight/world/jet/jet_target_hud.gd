@@ -320,6 +320,8 @@ func _panel(f: JetFlight, br: Vector2) -> void:
 	if in_hand == JetWeapons.Mode.MISSILE and int(r["missiles"]) > 0:
 		var st: String = "LOCK" if bool(r["locked"]) else ("LOCKING" if r["lock_target"] != null else "NO LOCK: FIRES STRAIGHT")
 		_text(Vector2(x, y + 26.0), st, 16, RED if bool(r["locked"]) else (GOLD if r["lock_target"] != null else DIM), HORIZONTAL_ALIGNMENT_LEFT, _type)
+	if JetKeyHints.showing(f):
+		return   # (UPDATE 27b, T-374: the key strip shows these keys; the line comes back when the strip is off)
 	var pad: bool = GLSettings.using_pad
 	var keys: String = "[%s] fire  [%s] switch  [%s] next  [%s] nearest  [%s] bomb view" % [
 		JetFlight.key(&"jet_missile", pad), JetFlight.key(&"jet_weapon_mode", pad), JetFlight.key(&"jet_target_next", pad),

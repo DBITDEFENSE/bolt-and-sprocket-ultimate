@@ -3,8 +3,9 @@ extends GutTest
 ## own_world_3d: a 4 km flat floor at y = 0, a hillside when a test builds one), a real JetFlight stepped by hand, the
 ## pilot an input_override (Direct: a stick that holds a dive angle; Easy / Assisted: an aim that points down).
 ##   auto: dives of 20 / 45 / 70 degrees at 400 / 600 / 850 km/h shown (55.6 / 83.3 / 118 m/s) entered from level
-##         flight at 150-380 m on each level (this world has no terrain table: past 400 m the jet's own ground ray
-##         finds nothing and its height over the ground reads 2000 m, which the instructor flies differently), the pilot holding the dive: never a crash, the lowest clearance over 5 m
+##         flight at 150-500 m on each level, the pilot holding the dive: never a crash, the lowest clearance over 5 m.
+##         The matrix gives this world a terrain table (a JetHub with terrain on, LandscapeTerrain.height_fn flat at 0)
+##         as a map with open country has: the flight's ground rays reach 400 m down and the terrain answers past that
 ##   warn: the warning leads the last moment a full pull still recovers by at least a second; off does nothing
 ##   a rising hillside triggers it; a pointed landing and the auto-land never do; neither does level flight at 30 m
 ##   or a bombing dive the pilot pulls out of; inverted and knife-edge entries recover; with the engines out it levels
@@ -54,6 +55,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	LandscapeTerrain.height_fn = Callable()
 	for k: String in _keep.keys():
 		GLSettings.values[k] = _keep[k]
 	GameState.phase = _keep_phase
@@ -181,6 +183,10 @@ func _done(f: JetFlight) -> void:
 # ================================================================== auto: the dive matrix
 
 func test_auto_saves_every_dive_of_the_matrix_on_each_level() -> void:
+	var hub: JetHub = JetHub.new()
+	hub.terrain = true
+	_host.add_child(hub)
+	LandscapeTerrain.height_fn = func(_x: float, _z: float) -> float: return 0.0
 	var worst: float = INF
 	var fails: Array = []
 	for level: String in ["easy", "assisted", "direct"]:
@@ -188,7 +194,7 @@ func test_auto_saves_every_dive_of_the_matrix_on_each_level() -> void:
 			for vi: int in 3:
 				var dive: float = [20.0, 45.0, 70.0][ai]
 				var v: float = float(KMH[vi]) / 7.2
-				var h: float = [150.0, 265.0, 380.0][(ai + vi) % 3]
+				var h: float = [150.0, 325.0, 500.0][(ai + vi) % 3]
 				var f: JetFlight = _fly(level, "auto")
 				var fwd: Vector3 = Vector3(1, 0, -1).normalized()
 				_airborne(f, CENTER - fwd * 550.0 + Vector3(0, h, 0), fwd, v)
@@ -198,6 +204,8 @@ func test_auto_saves_every_dive_of_the_matrix_on_each_level() -> void:
 					fails.append("%s %d/%d/%d" % [level, int(dive), int(KMH[vi]), int(h)])
 				worst = minf(worst, float(r["low"]))
 				await _done(f)
+	LandscapeTerrain.height_fn = Callable()
+	hub.queue_free()
 	gut.p("MEASURE dive matrix: lowest clearance %.1f m, failures %s" % [worst, str(fails)])
 	assert_eq(fails.size(), 0, "never a crash, never under 5 m: %s" % str(fails))
 
