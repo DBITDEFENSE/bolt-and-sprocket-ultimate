@@ -43,6 +43,12 @@ func pending() -> int:
 
 ## Once a frame: takes in what finished loading, asks for the next files.
 func tick() -> void:
+	var pt: int = BotProf.t()   # T-385: a measured site (hitch_probe)
+	_tick_now()
+	BotProf.add(&"warm.tick", pt)
+
+
+func _tick_now() -> void:
 	var i: int = 0
 	while i < _flight.size():
 		var p: String = _flight[i]

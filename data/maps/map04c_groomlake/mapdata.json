@@ -16,7 +16,7 @@
     1036
   ],
   "baked_at": "2026-11-02T14:31:56",
-  "poi_signature": "d4850f786faf63cc097705ae10e09219",
+  "poi_signature": "211f670bfcce172f631469ff7dc7ba8a",
   "floors": [
     {
       "id": "surface",
@@ -851,9 +851,9 @@
       "id": "perk:Gameplay/Perk_blastproof_bock",
       "type": "perk",
       "pos": [
-        -50.25,
+        -20.75,
         0.0,
-        -3.12
+        70.0
       ],
       "floor": 0,
       "label": "Blastproof Bock",
@@ -868,9 +868,9 @@
       "id": "perk:Gameplay/Perk_hawkeye_brandy",
       "type": "perk",
       "pos": [
-        -13.52,
+        -8.0,
         0.0,
-        -22.5
+        -35.43
       ],
       "floor": 0,
       "label": "Hawkeye Brandy",
@@ -885,9 +885,9 @@
       "id": "perk:Gameplay/Perk_ironhide_stout",
       "type": "perk",
       "pos": [
-        20.75,
+        -59.2,
         0.0,
-        107.0
+        44.0
       ],
       "floor": 0,
       "label": "Ironhide Stout",
@@ -902,9 +902,9 @@
       "id": "perk:Gameplay/Perk_ledger_lager",
       "type": "perk",
       "pos": [
-        -69.35,
+        -20.65,
         -6.0,
-        170.0
+        125.0
       ],
       "floor": 1,
       "label": "Ledger Lager",
@@ -919,11 +919,11 @@
       "id": "perk:Gameplay/Perk_magpie_mead",
       "type": "perk",
       "pos": [
-        -20.58,
-        -6.0,
-        165.0
+        -5.75,
+        0.0,
+        99.28
       ],
-      "floor": 1,
+      "floor": 0,
       "label": "Magpie Mead",
       "price": 3000,
       "node_path": "Gameplay/Perk_magpie_mead",
@@ -936,11 +936,11 @@
       "id": "perk:Gameplay/Perk_packmule_porter",
       "type": "perk",
       "pos": [
-        54.0,
-        0.0,
-        99.4
+        -20.68,
+        -6.0,
+        165.0
       ],
-      "floor": 0,
+      "floor": 1,
       "label": "Packmule Porter",
       "price": 4000,
       "node_path": "Gameplay/Perk_packmule_porter",
@@ -953,9 +953,9 @@
       "id": "perk:Gameplay/Perk_second_wind",
       "type": "perk",
       "pos": [
-        -59.5,
+        -50.25,
         0.0,
-        44.0
+        -3.3
       ],
       "floor": 0,
       "label": "Second Wind Schnapps",
@@ -970,11 +970,11 @@
       "id": "perk:Gameplay/Perk_skyhook_sekt",
       "type": "perk",
       "pos": [
-        -62.0,
-        -6.0,
-        136.5
+        20.5,
+        0.0,
+        107.0
       ],
-      "floor": 1,
+      "floor": 0,
       "label": "Skyhook Sekt",
       "price": 2500,
       "node_path": "Gameplay/Perk_skyhook_sekt",
@@ -987,11 +987,11 @@
       "id": "perk:Gameplay/Perk_trigger_tonic",
       "type": "perk",
       "pos": [
-        -20.6,
-        -6.0,
-        125.0
+        54.0,
+        0.0,
+        99.5
       ],
-      "floor": 1,
+      "floor": 0,
       "label": "Trigger Tonic",
       "price": 3000,
       "node_path": "Gameplay/Perk_trigger_tonic",

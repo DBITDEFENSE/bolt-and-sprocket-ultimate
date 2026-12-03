@@ -35,6 +35,7 @@ static var _order: Array = []            # keys, oldest first
 static var _src: Dictionary = {}         # res path -> Image (RGBA8) or null
 static var _scaled: Dictionary = {}      # "path|frame|w|h" -> Image
 static var _fg: Dictionary = {}          # card key (no frame) -> Image (the foreground over a transparent card)
+static var _data: Dictionary = {}        # cards.json (data())
 ## How many cards were composed (tests: a second ask for the same card must not compose again).
 static var composed: int = 0
 
@@ -98,6 +99,7 @@ static func anim_fps() -> float:
 
 
 static func clear_cache() -> void:
+	_data = {}
 	_cache.clear()
 	_order.clear()
 	_fg.clear()
@@ -117,8 +119,13 @@ static func _fields_hash(identity: Dictionary, display_name: String) -> int:
 
 # ================================================================== data
 
+## cards.json, read once (clear_cache() reads it again). T-385: it was read from disk and parsed on every call, and a
+## card asks for it several times (its size, its frames, the layout): 1.6 ms for a card already cached, which the
+## squad feed paid on every line (a survivor down, revived, a door), and part of the 15 to 27 ms of a composition.
 static func data() -> Dictionary:
-	return GLData.load_json(CARDS)
+	if _data.is_empty() or not HitchWarm.on:
+		_data = GLData.load_json(CARDS)
+	return _data
 
 
 static func layout_cfg() -> Dictionary:

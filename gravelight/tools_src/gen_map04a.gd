@@ -100,6 +100,9 @@ func setup_tables() -> void:
 		["mp40", Vector3(39.83, 1.5, 50.0), 90.0], ["thompson", Vector3(-10.0, 1.5, 59.83), 0.0],
 		["m1_garand", Vector3(26.17, 1.5, 90.0), -90.0], ["stg44", Vector3(-0.17, 1.5, 80.0), 90.0],
 		["bar", Vector3(-0.17, 1.5, 114.0), 90.0],
+		# UPDATE 28 (T-384): the FG 42 in the wind tunnel hall, north wall (the paratroopers' trial rifle; added to the
+		# scene by hand, audited by probe_u28_wallbuy_spots)
+		["fg42", Vector3(22.25, 1.5, 117.81), 0.0],
 	]
 	doors = [
 		["Door_Bahnhof", "door_bahnhof", "B_BAHNHOF", [], "", 750, "Rail Yard", Vector3(20, 0, 30), 0.0, 2.0, false],

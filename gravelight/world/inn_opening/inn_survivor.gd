@@ -287,6 +287,8 @@ func pick_target() -> Zombie:
 	for z: Zombie in dir.active_zombies():
 		if z.state == Zombie.State.EMERGE or z.state == Zombie.State.TO_WINDOW or z.state == Zombie.State.WAIT_WINDOW:
 			continue   # still outside
+		if z.is_reserved():
+			continue   # T-384: Jakub's breakout zombie is his
 		var d2: float = z.global_position.distance_squared_to(global_position)
 		if d2 >= best_d:
 			continue

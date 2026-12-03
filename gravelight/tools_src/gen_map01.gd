@@ -96,6 +96,9 @@ const BUYS: Array = [
 	["trench_gun", Vector3(-4, 1.5, 32.17), 180.0],
 	["bar", Vector3(-15.83, DY + 1.5, 78), -90.0],
 	["stg44", Vector3(56, DY + 1.5, 81.83), 0.0], ["etool", Vector3(51, DY + 1.5, 81.83), 0.0],
+	# UPDATE 28 (T-384): the Mosin-Nagant on the Rail Yard's west wall (the eastern wagons' Beutewaffe; added to the scene
+	# by hand, audited by probe_u28_wallbuy_spots)
+	["mosin_nagant", Vector3(40.19, 1.5, 29.07), -90.0],
 ]
 ## Perk machines: [perk, pos (floor), yaw so local -Z faces the room]. T-226: their footprints are baked into the navmesh
 ## (build_perk_blocks, as Map 0 has done since T-027), and Skyhook Sekt stands in the Core Vault: the installers set the

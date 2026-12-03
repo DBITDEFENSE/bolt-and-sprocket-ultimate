@@ -3445,6 +3445,12 @@ func revive(by_player: int) -> void:
 
 
 func _get_up() -> void:
+	var pt: int = BotProf.t()   # T-385: a measured site (hitch_probe)
+	_get_up_now()
+	BotProf.add(&"revive.get_up", pt)
+
+
+func _get_up_now() -> void:
 	downed = false
 	hp = max_hp
 	_since_hit = 99.0

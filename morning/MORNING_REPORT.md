@@ -1,3 +1,24 @@
+# Morning report: the crash on getting into the jet (T-380), and UPDATE 28 started
+
+**The crash: cause NOT found; a precaution and logging are on master (7f33f8ca).**
+- Your game died with a Windows heap-corruption code 12 minutes in, in the first frames of the flight starting. No script error.
+- I could not make it happen: three invisible rendered runs of the same boarding (round 7, three bots, a fight first) all flew.
+- Shipped: the small-prop cut from UPDATE 27b is off (it ran at exactly that moment), and the log now names every step of boarding.
+- Press UPDATE. If it crashes again, tell me; the log will say where.
+- I changed your save by mistake with a probe (small bank gain, a daily done, a card). Your own save is kept; NEEDS_DEVIN says how to get it back.
+
+**UPDATE 28 (your Upcoming list, ten items): the first six items are on master.** Order `docs/work_orders/UPDATE_28.md`; DECISIONS T-381, T-383..T-385; one note per section in `docs/u28/`. Checked headless only; the frames are software renders; nothing was seen on your graphics card.
+- **The invisible snag in front of the Crucible (9): gone.** It was the machine's own collider wrapped round a hidden part, on every map.
+- **The Crucible in its wall (5):** Kaltenbrunn, der Kranich, Groom Lake, Mondlicht. Frames: `morning/screenshots/u28/crucible/`.
+- **Tonic places (4):** the other maps already dealt them anew each match. Checking every place found one on Groom Lake nobody could reach (removed).
+- **Wall guns (7):** Sten 900 (Inn, Old Cellar), Mosin-Nagant 300 (Kaltenbrunn, Rail Yard), Bren 1,800 (Totenhafen, Pen Hall), FG 42 1,500 (Werk Thalbach, wind tunnel hall).
+- **Jakub's breakout (8):** the zombie at his cage is his; friends' shots pass it. With a patrol at the cage the shovel kill played 20 of 20 (4 of 20 before). If you kill it yourself another comes.
+- **Power lights (10):** fixed at the root (the power state was read before the new map reset it).
+- **Hitches (1):** the stall when a survivor gets up is fixed (26 to 29 ms, now 7.8). A bot's first shots are warmed at load. The real-card bench is built and NOT run.
+- **Still being built:** squad bots (2), gore second pass (3), big models (6).
+
+---
+
 # Morning report: UPDATE 27b (flight lag, the keys on screen, ground avoidance, flak, the fall, bot mode in the jet and tank)
 
 **State: merged to master and pushed (T-372..T-379).** Your message, section by section. Nothing here was seen in a

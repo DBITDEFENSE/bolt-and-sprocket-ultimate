@@ -61,6 +61,12 @@ func clamp_inside(p: Vector3, margin: float = 1.5) -> Vector3:
 
 
 func _enter_tree() -> void:
+	# UPDATE 28 (T-384): the match state is this map's before any of its nodes' _ready reads it. A map's children are
+	# ready before its root, so the reset in _ready came after every lever, tonic machine, door, jukebox and the Kranich's
+	# cabin had read the map before's GameState.power_on: a map loaded after one with the power on showed its tonic
+	# panels lit, its powered doors green, its lever's EIN lamp and the Kranich's cabin lamps burning. (_ready resets
+	# again, so what runs after the children is unchanged.)
+	GameState.reset_match(map_id, display_name, start_zone)
 	LookGrade.attach_scene(self)   # UPDATE 12 (T-208): the grade's `lights` block before any lamp script caches its energy
 
 
@@ -71,7 +77,7 @@ func _ready() -> void:
 	LookGrade.attach(self)   # UPDATE 12 (T-207): the map's colour grade, data/look/<map_id>.json, on its Environment
 	get_tree().paused = false
 	_online = Net.is_online() and Net.in_match
-	GameState.reset_match(map_id, display_name, start_zone)
+	GameState.reset_match(map_id, display_name, start_zone)   # (again: T-384 does it in _enter_tree for the children)
 	GameState.apply_act_physics(RoundManager.act_block_of(map_id))   # Map 4 Act IV: gravity scale, slides, vacuum (T-112)
 	GameState.bot_ids = []
 	for n: Node in get_tree().get_nodes_in_group(&"bake_only"):

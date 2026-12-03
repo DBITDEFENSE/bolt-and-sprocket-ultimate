@@ -381,6 +381,9 @@ The Helvetia installers fitted the clamps when they brought the cabinets in Octo
 ### chalk.stg44
 **Plate:** The launch site's guard rifle, left in its clamps on the hut wall when the battery pulled out
 
+### chalk.sten
+**Plate:** "Beutewaffe (brit.)" · the partisans' drop, found in a barrel of the vault · chalked by Jakub, who knew what it was
+
 ## 5. Map 1: Kaltenbrunn (`map01_kaltenbrunn`)
 
 **Archive map:** 1
@@ -531,6 +534,9 @@ It began here. Lenz's garrison lost rifles to the deep galleries faster than the
 ### chalk.etool
 **Plate:** Laborers' issue, sharpened in the galleries · three strokes and a hook
 
+### chalk.mosin_nagant
+**Plate:** "Beutewaffe (sowj.)" · came west in a sealed wagon off the eastern line · the rail guards' clamp
+
 ---
 
 ## 6. Map 2: Totenhafen (`map02_totenhafen`)
@@ -652,6 +658,9 @@ The order came north with the Scrip. Helvetia, as forwarding agent, fitted the h
 
 ### chalk.thompson
 **Plate:** Pier 2, by the gangway · the boarding party's, a trophy
+
+### chalk.bren
+**Plate:** Pen hall, west wall · "Beutewaffe (brit.)" · the commandos' gun, left on the slipway with its last magazine
 
 ---
 
@@ -779,7 +788,7 @@ MOD. R-E · PAT. PEND. BLZ-40417 · UNIT 3. The same brass plaque as the one in 
 **Plate:** Three strokes and a hook, in chalk, on a casing in the goods shed
 **Archive:** Chalk at Thalbach: the works' standing orders and the labourers' alphabet
 
-Chalked on the goods shed's door: the works' standing order for the rail yard ("all consignments marked W.T. unload under the netting; no lamps"), the shunters' tally, and, lower, in a different chalk, three strokes and a hook. The labourers who were marched west on 2 May left the alphabet on everything they touched: a bomb casing, a jig frame, a crate of valve plates. Three strokes and a hook means "weak, ours, don't trust it." Wall guns chalked in the works: the Kar98k by the cellar, the M1 Carbine on the housing wall, the MP40 on the yard wall, the Thompson over the canteen stage, the M1 Garand on the church tower, the STG-44 in the assembly hall, the BAR by the test stands.
+Chalked on the goods shed's door: the works' standing order for the rail yard ("all consignments marked W.T. unload under the netting; no lamps"), the shunters' tally, and, lower, in a different chalk, three strokes and a hook. The labourers who were marched west on 2 May left the alphabet on everything they touched: a bomb casing, a jig frame, a crate of valve plates. Three strokes and a hook means "weak, ours, don't trust it." Wall guns chalked in the works: the Kar98k by the cellar, the M1 Carbine on the housing wall, the MP40 on the yard wall, the Thompson over the canteen stage, the M1 Garand on the church tower, the STG-44 in the assembly hall, the BAR by the test stands, the FG 42 in the wind tunnel hall.
 
 ### chalk.kar98k
 **Plate:** Kar98k · Hausblock 1, cellar door · "for the warden"
@@ -801,6 +810,9 @@ Chalked on the goods shed's door: the works' standing order for the rail yard ("
 
 ### chalk.bar
 **Plate:** BAR · Prüfstand, east wall · "test-stand crew, never fired"
+
+### chalk.fg42
+**Plate:** FG 42 · Windkanal, north wall · "paratroop trials, returned unused"
 
 ## 9. Map 4, Act II: der Kranich (`map04b_kranich`)
 

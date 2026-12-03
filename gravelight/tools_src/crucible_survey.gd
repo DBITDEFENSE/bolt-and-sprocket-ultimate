@@ -34,6 +34,8 @@ var _debug_at: Vector2 = Vector2.INF
 
 
 func _ready() -> void:
+	ProfileSave.path = "user://_qa_crucible_survey_profile.json"   # T-383: never the owner's save
+	ProfileSave.profile = ProfileSave.new_profile()
 	_run.call_deferred()
 
 

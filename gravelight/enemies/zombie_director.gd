@@ -128,7 +128,10 @@ func _physics_process(delta: float) -> void:
 	else:
 		_spawn_t -= delta
 		if _spawn_t <= 0.0 and RoundManager.can_spawn() and not _free.is_empty():
-			if _spawn_one():
+			var pt: int = BotProf.t()   # T-385: a measured site (hitch_probe)
+			var spawned: bool = _spawn_one()
+			BotProf.add(&"dir.spawn_one", pt)
+			if spawned:
 				_spawn_t = RoundManager.current_interval() / _current_boost()
 			else:
 				_spawn_t = 0.5

@@ -67,6 +67,8 @@ var _now: float = 0.0
 var _due: float = INF
 var _phase_t: float = 0.0
 var _swings: int = 0
+var _replaced: int = 0          # T-384: zombies sent again after his was lost before his shovel
+var _replace_at: float = INF    # T-384: when the next one comes (INF: none due)
 var _swing_t: float = 0.0
 var _path: PackedVector3Array = PackedVector3Array()
 var _walk_t: float = 0.0
@@ -393,6 +395,8 @@ func _start_breakout() -> void:
 	state = State.BREAKOUT
 	_phase_t = 0.0
 	_swings = 0
+	_replaced = 0
+	_replace_at = INF
 	_event("breakout")
 	breakout_zombie = _spawn_breakout_zombie()
 	if breakout_zombie == null:
@@ -425,7 +429,21 @@ func _spawn_breakout_zombie() -> Zombie:
 		z = d._activate_at(spec, cage.front_point() + cage.global_basis.z * -1.5)
 	if z != null:
 		z.forced_target = player
+		z.reserved_for = player   # T-384: his; friends' hits pass, the patrols do not see it (Zombie.reserved_for)
 	return z
+
+
+## T-384: the zombie that came for him is no longer his (the moment ended, or it was lost).
+func _release(z: Zombie) -> void:
+	if z != null and is_instance_valid(z) and z.reserved_for == player:
+		z.reserved_for = null
+
+
+## T-384 (pure): what the breakout does when his zombie is gone before his shovel: "replace" (another through the
+## coal window, after replace_delay_s) while `replaced` < replace_max, else "give_up" (the hinge gives to his shoulder
+## before the burst; after it he steps out), as before UPDATE 28.
+static func lost_rule(replaced: int, replace_max: int) -> String:
+	return "replace" if replaced < replace_max else "give_up"
 
 
 func _tick_breakout(delta: float) -> void:
@@ -433,10 +451,31 @@ func _tick_breakout(delta: float) -> void:
 	_stand(delta)
 	var b: Dictionary = cfg().get("breakout", {})
 	var z: Zombie = breakout_zombie
-	var alive: bool = z != null and is_instance_valid(z) and z.is_active()
+	# (T-384: still his: a pooled body that died and came back as one of the horde has lost its reservation)
+	var alive: bool = z != null and is_instance_valid(z) and z.is_active() and z.reserved_for == player
 	if alive:
 		_face(z.global_position)
 	_pose(delta, 0.0, NetMatch.PF_FLOOR)
+	# T-384: his zombie lost before his shovel (a human's kill: the clean rule; a fall, a despawn): another comes
+	if not alive and z != null:
+		breakout_zombie = null
+		_release(z)
+		if lost_rule(_replaced, int(b.get("replace_max", 3))) == "replace":
+			_replaced += 1
+			_replace_at = _now + float(b.get("replace_delay_s", 2.0))
+			_event("lost")
+	if _replace_at != INF:
+		if _now < _replace_at:
+			return
+		_replace_at = INF
+		breakout_zombie = _spawn_breakout_zombie()
+		z = breakout_zombie
+		alive = z != null
+		if alive:
+			_event("again")
+			_phase_t = 0.0
+			_swings = 0
+			_say("ALARM")
 	if not cage.is_open:
 		var close: bool = alive and (_flat(z.global_position, cage.front_point()) <= float(b.get("burst_distance_m", 1.6)) \
 			or (_flat(z.global_position, player.global_position) < 2.4 and absf(z.global_position.y - player.global_position.y) < 1.2))
@@ -453,12 +492,15 @@ func _tick_breakout(delta: float) -> void:
 				_shovel_swing(z)
 				if _swings >= int(b.get("fight_swings", 3)):
 					z.forced_target = null
+					_release(z)
 					z.take_damage(z.hp + 99999.0, &"head", &"coal_shovel", player.player_id, &"melee")
 					breakout_zombie = null
 					_event("kill")
 					_after_fight(true)
 		elif _phase_t > float(b.get("zombie_timeout_s", 30.0)) + 14.0:
 			z.forced_target = null   # it lost interest: he steps out anyway
+			_release(z)
+			breakout_zombie = null
 			_after_fight(false)
 	else:
 		_after_fight(false)

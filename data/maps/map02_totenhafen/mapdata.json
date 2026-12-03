@@ -16,7 +16,7 @@
     880
   ],
   "baked_at": "2026-11-24T10:44:19",
-  "poi_signature": "480ffb8c21e906a9def2467f59ea5db1",
+  "poi_signature": "db6137a65ca299d36887853a69854e8f",
   "floors": [
     {
       "id": "lower",
@@ -1240,6 +1240,23 @@
       "key": "Gameplay/WallBuy_bar",
       "data": {
         "weapon_id": "bar"
+      }
+    },
+    {
+      "id": "wall_buy:Gameplay/WallBuy_bren",
+      "type": "wall_buy",
+      "pos": [
+        -19.81,
+        1.5,
+        42.52
+      ],
+      "floor": 1,
+      "label": "Bren Mk II",
+      "price": 1800,
+      "node_path": "Gameplay/WallBuy_bren",
+      "key": "Gameplay/WallBuy_bren",
+      "data": {
+        "weapon_id": "bren"
       }
     },
     {

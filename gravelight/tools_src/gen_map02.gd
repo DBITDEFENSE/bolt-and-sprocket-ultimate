@@ -112,6 +112,9 @@ const BUYS: Array = [
 	# the two pier boards hang on the lockers' free faces (UPDATE 07 QA, test_map02_edges: the BAR's board sat on
 	# Locker1's seaward face over the basin and the Thompson's inside Locker2, both unreachable behind a collider)
 	["bar", Vector3(-4.73, 1.5, 70.0), -90.0], ["thompson", Vector3(18.83, 1.5, 50.0), 90.0],
+	# UPDATE 28 (T-384): the Bren on the Pen Hall's west wall (the commandos' gun; added to the scene by hand, audited by
+	# probe_u28_wallbuy_spots)
+	["bren", Vector3(-19.81, 1.5, 42.52), -90.0],
 ]
 ## Doors: [name, door_id, zone, also, link, cost, label, pos, yaw, width, needs_power]
 const DOORS: Array = [

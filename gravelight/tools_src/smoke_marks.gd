@@ -465,7 +465,12 @@ func _pause_map() -> void:
 	view.canvas.center = Vector2(_map.player.global_position.x, _map.player.global_position.z)
 	for i4: int in 4:
 		await get_tree().process_frame
-	empty_at = view.canvas.world_to_canvas(_map.player.global_position + Vector3(1.5, 0, 1.5))
+	# T-388: a spot with no icon under it. The radio notes and the bench parts are dealt to new places each match, and
+	# one of them stood 1.5 m from the player (the click then rightly offered "collect, go" and this check failed).
+	for off: Vector3 in [Vector3(1.5, 0, 1.5), Vector3(-1.5, 0, 1.5), Vector3(1.5, 0, -1.5), Vector3(-1.5, 0, -1.5), Vector3(2.5, 0, 0), Vector3(0, 0, 2.5), Vector3(-2.5, 0, 0), Vector3(0, 0, -2.5)]:
+		empty_at = view.canvas.world_to_canvas(_map.player.global_position + off)
+		if view.canvas.icon_at(empty_at, 16.0).is_empty():
+			break
 	view.click(empty_at)
 	var ids: PackedStringArray = view.radial.ids()
 	_check(ids.has("go") and ids.has("defend") and ids.has("danger") and ids.has("regroup") and ids.has("note"), "an empty spot: %s" % ", ".join(ids))
