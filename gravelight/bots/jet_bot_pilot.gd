@@ -21,6 +21,7 @@ extends RefCounted
 ## bounds (well inside JetRules' warning ring: T-375 owns past it) and the ceiling.
 
 enum St { WAIT, TAKEOFF, CLIMB, PATROL, FIGHT, BOMB, STRAFE, HOME, LAND, ROLLOUT, DONE }
+const GATE_WHY: PackedStringArray = ["met", "off the line", "off the heading", "off the glide path", "off the speed"]
 const NAMES: PackedStringArray = ["wait", "take-off", "climb", "patrol", "fight", "bomb run", "strafing", "home", "landing", "roll-out", "done"]
 
 var f: JetFlight = null
@@ -69,6 +70,15 @@ var _entry: Vector3 = Vector3.ZERO       # HOME: the approach entry on the chose
 var _at_entry: bool = false             # HOME: reached the entry, turned for the threshold
 var _retry_t: float = 0.0
 var _home_t: float = 0.0
+var leg: int = 0                        # HOME's pattern: 0 to the downwind, 1 the downwind, 2 the turn and the final
+var patterns: int = 0                   # gates missed (each flies the pattern again)
+var gate_last: int = -1                 # the last gate_code on the final (0 met)
+var _side: float = 1.0
+var _ip_back: float = 0.0
+var _thr: Vector3 = Vector3.ZERO
+var _rdir: Vector3 = Vector3.FORWARD
+var _right: Vector3 = Vector3.RIGHT
+var _strip_y: float = 0.0
 var _weapon_set: bool = false
 
 static var _gcas_script: Variant = null  # JetControlsMod's script once looked up (false: not in this build)
@@ -224,10 +234,10 @@ func _safety(ov: Dictionary) -> void:
 			aim = Vector3(aim.x, climb, aim.z).normalized()
 	if state != St.LAND:
 		# (judged where it will be bounds_look_s on: a turn at speed takes room; going home, where it is now and only
-		# home_margin_m inside the warning ring: the approach entries lie out past the inner ring)
+		# home_margin_m inside turn_m: the pattern's initial point lies out past the warning ring)
 		var home: bool = state == St.HOME
 		var ahead: Vector3 = f.s.pos if home else f.s.pos + Vector3(f.s.vel.x, 0.0, f.s.vel.z) * n("bounds_look_s", 6.0)
-		var margin: float = n("home_margin_m", 40.0) if home else n("inner_margin_m", 220.0)
+		var margin: float = n("home_margin_m", 40.0) - (float(_bc.get("turn_m", 900.0)) - float(_bc.get("warn_m", 800.0))) if home else n("inner_margin_m", 220.0)
 		var turned: Vector3 = inside_bounds(ahead, aim, _bc, margin, f.s.vel)
 		if turned != aim:
 			bounds_ticks += 1
@@ -643,29 +653,6 @@ func _entry_for(i: int) -> Vector3:
 	return p
 
 
-## The landing end whose approach entry is nearest and inside the bounds' inner ring: [end index, entry point].
-func _pick_end() -> Array:
-	var ends: Array = JetAutoland.ends(f.strip)
-	var best: int = 0
-	var best_d: float = INF
-	var entry: Vector3 = Vector3.ZERO
-	var c: Array = _bc.get("center", [12.0, 20.0])
-	var inner: float = float(_bc.get("warn_m", 800.0)) - n("inner_margin_m", 220.0) * 0.5
-	for i: int in ends.size():
-		var e: Dictionary = ends[i]
-		var back: float = n("entry_back_m", 450.0)
-		var p: Vector3 = (e["thr"] as Vector3) - (e["dir"] as Vector3) * back
-		while back > 200.0 and Vector2(p.x - float(c[0]), p.z - float(c[1])).length() > inner:
-			back -= 25.0
-			p = (e["thr"] as Vector3) - (e["dir"] as Vector3) * back
-		var d: float = Vector2(p.x - f.s.pos.x, p.z - f.s.pos.z).length()
-		if d < best_d:
-			best_d = d
-			best = i
-			entry = p
-	return [best, entry]
-
-
 func _home(delta: float) -> Dictionary:
 	var lm: Object = JetMods.find(f, &"JetLandingMod")
 	if state == St.LAND:
@@ -684,6 +671,7 @@ func _home(delta: float) -> Dictionary:
 				_end = 1 - clampi(_end, 0, 1)
 				_entry = _entry_for(_end)
 				_at_entry = false
+				leg = 0
 				_retry_t = n("go_round_lock_s", 20.0)
 				own_approach = false
 				_land_st = {}
@@ -695,53 +683,154 @@ func _home(delta: float) -> Dictionary:
 		if own_approach:
 			return _own_land()
 		state = St.HOME   # (it let go: back to the approach)
+	# T-377 round 3: a pattern before the key. The initial point (IP) lies on the chosen end's extended centre line,
+	# _ip_back out, at the glide path's height there; it is reached by a downwind leg on _side of the line
+	# (pattern_off_m out, flown away from the landing direction) and a wide turn onto the line (a carrot carrot_m ahead
+	# on the line). The key (Easy, Assisted), or JetAutoland.fly flown here (Direct), only once the gate passes
+	# (gate_code: the line, the runway heading, the glide path's height, the approach speed), between the IP and
+	# gate_min_back_m; a missed gate flies the pattern again from the downwind.
 	if _end < 0:
-		var pe: Array = _pick_end()
-		_end = int(pe[0])
-		_entry = pe[1]
-	var ends: Array = JetAutoland.ends(f.strip)
-	var e: Dictionary = ends[clampi(_end, 0, ends.size() - 1)]
-	var thr: Vector3 = e["thr"]
-	var to_entry: Vector3 = Vector3(_entry.x - f.s.pos.x, 0.0, _entry.z - f.s.pos.z)
-	var cs: Dictionary = JetAutoland.cone(f.s.pos, JetAutoland.flat(f.s.fwd()), f.agl, f.strip, _al)
-	var fr: Dictionary = JetAutoland.frame(f.s.pos, e)
-	var on_path: float = f.agl - JetAutoland.path_height(float(fr["back"]), _al)
-	# (inside the auto-land's own cone, heading roughly in: the auto-land captures the line and the glide path itself)
-	var lined: bool = bool(cs["ok"]) and JetAutoland.flat(f.s.fwd()).angle_to(ends[int(cs["end"])]["dir"]) < deg_to_rad(n("key_turn_deg", 60.0)) \
-		and on_path < n("path_high_m", 120.0)
-	if lined and int(cs["end"]) != _end:
-		_end = int(cs["end"])
-		e = ends[_end]
-		fr = JetAutoland.frame(f.s.pos, e)
-	if lined:
-		var auto_ok: bool = lm != null and (GLData.table("jet_landing").get("autoland_levels", ["easy", "assisted"]) as Array).has(String(JetAssist.of(f)))
-		if auto_ok and autoland_tries < 6:
-			if _retry_t <= 0.0:
-				# the auto-land key, pressed for one tick (its rising edge counts); the next tick says if it took
-				autoland_tries += 1
-				_retry_t = 1.5
-				var d: Dictionary = _cruise(e["dir"], n("entry_agl_m", 50.0), n("bomb_mps", 85.0))
-				d["autoland_key"] = true
-				state = St.LAND
-				return d
-		else:
-			own_approach = true
-			state = St.LAND
-			_land_st = {}
-			return _own_land()
-	if to_entry.length() <= n("entry_near_m", 160.0):
-		_at_entry = true
-	var head: Vector3 = Vector3(thr.x - f.s.pos.x, 0.0, thr.z - f.s.pos.z).normalized() if _at_entry else to_entry.normalized()
-	var alt: float = n("entry_agl_m", 50.0) + clampf(to_entry.length() * 0.08, 0.0, 120.0)
-	if _at_entry:
-		alt = JetAutoland.path_height(maxf(0.0, float(fr["back"])), _al) + 8.0
-		if float(fr["back"]) < 100.0:
-			_at_entry = false   # (past it without the key taking: round to the entry again)
-	var ov: Dictionary = _cruise(head, alt, n("bomb_mps", 85.0) if _at_entry else n("cruise_mps", 95.0))
+		_pattern_setup()
+	var rel: Vector3 = Vector3(f.s.pos.x - _thr.x, 0.0, f.s.pos.z - _thr.z)
+	var back: float = -rel.dot(_rdir)
+	var lat: float = rel.dot(_right)
+	var h: float = f.s.pos.y - _strip_y                     # over the strip, as the glide path is
+	var ground_h: float = h - f.agl                          # the ground under it, over the strip
+	var vt: float = JetAutoland.approach_speed(f.fm, _al)
+	var off: float = n("pattern_off_m", 450.0)
+	var ext: float = n("pattern_ext_m", 150.0)
+	var p: Vector3 = _thr
+	var want_h: float = JetAutoland.path_height(_ip_back + ext, _al) + n("pattern_above_m", 10.0)
+	var speed: float = n("pattern_mps", 75.0)
+	if leg == 0:
+		# to the downwind's start, abeam the threshold
+		p = _thr + _right * (_side * off)
+		if Vector2(p.x - f.s.pos.x, p.z - f.s.pos.z).length() < n("pattern_near_m", 250.0) or (back > 0.0 and lat * _side > off * 0.5):
+			leg = 1
+	if leg == 1:
+		# the downwind, away from the landing direction, to the turn
+		p = _thr - _rdir * (_ip_back + ext) + _right * (_side * off)
+		if back >= _ip_back + ext - n("turn_lead_m", 0.0):
+			leg = 2
+	var vy: float = 0.0
+	var slow: bool = false
+	if leg == 2:
+		# the turn and the final: steered for a point carrot_m ahead on the line, down the glide path, approach speed
+		p = _thr - _rdir * maxf(0.0, back - n("carrot_m", 450.0))
+		# (never under final_min_agl_m over the ground under it: the auto-land's cone takes no jet under its min_agl_m)
+		want_h = maxf(JetAutoland.path_height(maxf(0.0, back), _al), ground_h + n("final_min_agl_m", 33.0))
+		# the approach speed, gear and flap once on the line's side of the turn (lined within final_slow_deg, inside
+		# final_slow_lat_m): through the turn the pattern's speed (slowed in the turn, the jet sank into the rising ground)
+		slow = absf(lat) < n("final_slow_lat_m", 80.0) and rad_to_deg(JetAutoland.flat(f.s.fwd()).angle_to(_rdir)) < n("final_slow_deg", 30.0)
+		speed = vt if slow else n("pattern_mps", 50.0)
+		vy = clampf(-maxf(20.0, f.s.speed) * tan(deg_to_rad(float(_al.get("glide_deg", 4.0)))) + (want_h - h) * n("final_h_gain", 0.5), -n("pattern_sink_mps", 9.0), n("pattern_climb_mps", 6.0))
+		if back <= _ip_back + n("gate_early_m", 50.0):
+			var head_deg: float = rad_to_deg(JetAutoland.flat(f.s.fwd()).angle_to(_rdir))
+			gate_last = gate_code(lat, head_deg, h - want_h, f.s.speed - vt, cfg)
+			if gate_last == 0:
+				var auto_ok: bool = lm != null and (GLData.table("jet_landing").get("autoland_levels", ["easy", "assisted"]) as Array).has(String(JetAssist.of(f)))
+				if auto_ok and autoland_tries < int(n("key_tries", 6.0)):
+					if _retry_t <= 0.0:
+						# the auto-land key, pressed for one tick (its rising edge counts); the next tick says if it took
+						autoland_tries += 1
+						_retry_t = n("key_retry_s", 1.5)
+						var d: Dictionary = _with(_path_aim(_rdir, vy), speed, vy)
+						d["autoland_key"] = true
+						state = St.LAND
+						return d
+				else:
+					own_approach = true
+					state = St.LAND
+					_land_st = {}
+					return _own_land()
+			elif back < n("gate_min_back_m", 350.0):
+				# past the last place to press, the gate not met: the pattern again from the downwind
+				patterns += 1
+				print("[botmode] the jet misses the gate (%s; line %.0f m, heading %.0f deg, %.0f m off the path, %.0f m/s against %.0f): the pattern again" % [
+					GATE_WHY[gate_last], lat, head_deg, h - want_h, f.s.speed, vt])
+				leg = 0
+				if patterns >= int(n("pattern_max", 4.0)):
+					own_approach = true   # (it never met the gate: the auto-land's own approach flown here)
+					state = St.LAND
+					_land_st = {}
+					return _own_land()
+	else:
+		# (the pattern's own floor: pattern_min_agl_m over the ground under it)
+		want_h = maxf(want_h, ground_h + n("pattern_min_agl_m", 40.0))
+		vy = clampf((want_h - h) * n("pattern_vy_gain", 0.3), -n("pattern_sink_mps", 9.0), n("pattern_climb_mps", 6.0))
+	var head: Vector3 = Vector3(p.x - f.s.pos.x, 0.0, p.z - f.s.pos.z)
+	var ov: Dictionary = _with(_path_aim(head, vy), speed, vy)
+	if slow and f.easy == null:
+		ov["gear_set"] = true                       # (the approach's gear and landing flap, as the auto-land sets them)
+		if f.s.speed < f.fm.flap_limit:
+			ov["flaps_set"] = 2
 	_safety(ov)
-	if _home_t > 120.0 and not own_approach:
-		own_approach = true   # (two minutes and the key never took: fly the approach itself)
 	return ov
+
+
+## Pure: the gate before the key: 0 when within gate_lat_m of the line, gate_head_deg of the runway heading,
+## gate_h_m of the glide path's height and gate_speed_mps of the approach speed; else the first that fails
+## (1 the line, 2 the heading, 3 the height, 4 the speed: GATE_WHY).
+static func gate_code(lat: float, head_deg: float, h_err: float, v_err: float, k: Dictionary) -> int:
+	if absf(lat) > float(k.get("gate_lat_m", 15.0)):
+		return 1
+	if absf(head_deg) > float(k.get("gate_head_deg", 5.0)):
+		return 2
+	if absf(h_err) > float(k.get("gate_h_m", 15.0)):
+		return 3
+	if absf(v_err) > float(k.get("gate_speed_mps", 8.0)):
+		return 4
+	return 0
+
+
+## Pure: the IP's distance out for end (`thr`, `dir`) with the downwind on `side`: ip_back_m, less in 25 m steps
+## (to ip_min_back_m) until the IP, the downwind's start (abeam the threshold), its end and the turn's bulge (turn_r_m,
+## the radius the jet turns at measured on Assisted) lie inside the bounds' turn_m less home_margin_m.
+static func ip_back_for(thr: Vector3, dir: Vector3, side: float, bc: Dictionary, k: Dictionary) -> float:
+	var c: Array = bc.get("center", [12.0, 20.0])
+	var lim: float = float(bc.get("turn_m", 900.0)) - float(k.get("home_margin_m", 40.0))
+	var right: Vector3 = dir.cross(Vector3.UP) * side
+	var off: float = float(k.get("pattern_off_m", 450.0))
+	var ext: float = float(k.get("pattern_ext_m", 150.0))
+	var b: float = float(k.get("ip_back_m", 800.0))
+	while b > float(k.get("ip_min_back_m", 400.0)):
+		var ok: bool = true
+		var r: float = float(k.get("turn_r_m", 400.0))
+		for q: Vector3 in [thr - dir * b, thr - dir * (b + ext) + right * off, thr + right * off, thr - dir * (b + ext + r) + right * r]:
+			if Vector2(q.x - float(c[0]), q.z - float(c[1])).length() > lim:
+				ok = false
+		if ok:
+			break
+		b -= 25.0
+	return b
+
+
+## Once per approach: the end and the downwind's side that leave the IP furthest out (the glide path highest over the
+## rising ground east of the strip), the downwind nearer the bounds' centre on a tie.
+func _pattern_setup() -> void:
+	var ends: Array = JetAutoland.ends(f.strip)
+	var c: Array = _bc.get("center", [12.0, 20.0])
+	var best: float = -INF
+	for i: int in ends.size():
+		var e: Dictionary = ends[i]
+		var d: Vector3 = e["dir"]
+		var thr: Vector3 = e["thr"]
+		for sd: float in [1.0, -1.0]:
+			var b: float = ip_back_for(thr, d, sd, _bc, cfg)
+			var q: Vector3 = thr + d.cross(Vector3.UP) * (sd * n("pattern_off_m", 450.0))
+			var score: float = b - 0.01 * Vector2(q.x - float(c[0]), q.z - float(c[1])).length()
+			if score > best:
+				best = score
+				_end = i
+				_side = sd
+				_ip_back = b
+				_thr = thr
+				_rdir = d
+	_right = _rdir.cross(Vector3.UP)
+	_strip_y = (f.strip.get("center", Vector3.ZERO) as Vector3).y
+	leg = 0
+	print("[botmode] the jet's pattern: end %d, the initial point %.0f m out at %.0f m, the downwind on the %s" % [_end, _ip_back,
+		JetAutoland.path_height(_ip_back, _al), "right" if _side > 0.0 else "left"])
 
 
 ## JetAutoland's approach flown here (Direct, or wherever the key would not take): the aim and the levers it asks.

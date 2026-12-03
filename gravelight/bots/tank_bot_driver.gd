@@ -38,6 +38,9 @@ var shells_held: int = 0               # shells it did not ask for because the b
 var mg_ticks: int = 0
 var mg_held: int = 0                   # ticks it let go of the machine gun because a friendly was near its line
 var stuck_s: float = 0.0
+var unstick_count: int = 0             # times it found itself stuck and backed off for another point
+var _yaw_prev: float = 0.0
+var _back_dir: float = -1.0
 var replans: int = 0
 
 var _dead: Array = []
@@ -388,7 +391,8 @@ func _drive(delta: float) -> void:
 		_back_t -= delta
 		state = St.BACK
 		wants_move = true
-		tk.input_override = Vector3(0.0, -1.0, 0.0)
+		tk.input_override = Vector3(0.0, _back_dir, 0.0)
+		_yaw_prev = tk.rotation.y
 		return
 	var here: Vector3 = tk.global_position
 	if dest == Vector3.INF or ShermanRules.flat(here, dest) < n("arrive_m", 2.0):
@@ -404,8 +408,11 @@ func _drive(delta: float) -> void:
 		throttle = 0.0
 	wants_move = absf(throttle) > 0.01 or absf(r.x) > 0.01
 	tk.input_override = Vector3(r.x, throttle, 0.0)
-	# stuck: asking to move and not moving
-	if absf(throttle) > 0.01 and absf(tk.speed) < 0.15:
+	# stuck: asking to move (a roll or a pivot) and neither rolling nor turning (a refused pivot counts: it once sat
+	# pivoting into a wall for the whole fight)
+	var turned: float = absf(wrapf(tk.rotation.y - _yaw_prev, -PI, PI))
+	_yaw_prev = tk.rotation.y
+	if still_tick(wants_move, tk.speed, turned, cfg):
 		_still_t += delta
 		stuck_s += delta
 		if _still_t > n("stuck_s", 2.0):
@@ -414,8 +421,23 @@ func _drive(delta: float) -> void:
 			_still_t = 0.0
 			_back_t = n("reverse_s", 1.2)
 			_replan_t = n("reverse_s", 1.2)
+			# back off the way the hull may go: astern, else ahead
+			var yaw: float = tk.rotation.y
+			var fwd: Vector3 = Vector3(-sin(yaw), 0.0, -cos(yaw)) * n("back_probe_m", 1.0)
+			_back_dir = back_dir(tk.may_be_at(here - fwd, yaw), tk.may_be_at(here + fwd, yaw))
+			unstick_count += 1
 	else:
 		_still_t = 0.0
+
+
+## Pure: one tick of being stuck: asked to move (a roll or a pivot) and the hull neither rolling nor turning.
+static func still_tick(wants: bool, speed: float, turned_rad: float, k: Dictionary) -> bool:
+	return wants and absf(speed) < 0.15 and turned_rad < float(k.get("still_turn_rad", 0.001))
+
+
+## Pure: which way to back off when stuck: astern (-1) if the hull may go there or may not go ahead either, else ahead.
+static func back_dir(may_astern: bool, may_ahead: bool) -> float:
+	return -1.0 if may_astern or not may_ahead else 1.0
 
 
 ## Pure: (steer, throttle) to drive a hull at `pos`, heading `yaw` (rotation.y), toward `to`: steer by the heading
