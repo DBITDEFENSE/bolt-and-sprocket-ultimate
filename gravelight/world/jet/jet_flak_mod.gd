@@ -341,6 +341,10 @@ func shoot(aimed: bool) -> void:
 		hit = rng.randf() < c
 		var r: Array = _am.get("hit_m", [4.0, 12.0]) if hit else _am.get("near_m", [20.0, 48.0])
 		off = _rand_dir() * rng.randf_range(float(r[0]), float(r[1]))
+		if not hit and rng.randf() < float(_am.get("miss_ahead_share", 0.7)):
+			# the bracket: most misses go off ahead of the nose, where the pilot sees them
+			var ah: Array = _am.get("miss_ahead_m", [40.0, 220.0])
+			off += (v.normalized() if v.length() > 1.0 else flight.s.fwd()) * rng.randf_range(float(ah[0]), float(ah[1]))
 		aimed_bursts += 1
 	else:
 		var fwd: Vector3 = v.normalized() if v.length() > 1.0 else flight.s.fwd()

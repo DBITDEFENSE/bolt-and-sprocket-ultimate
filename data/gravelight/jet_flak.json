@@ -20,7 +20,7 @@
     "ahead_k": 0.7
   },
   "aimed": {
-    "_doc": "Aimed fire: rate_hz bursts a second at the jet's position one shell flight ahead. Each burst rolls to hit: chance[0] at the start of aimed fire rising to chance[1] over ramp_s (smoothstep), times level_k, times home_k when the jet heads home (within stages.home_deg), jink_k when it pulls more than jink_g, low_k under low_m over the ground. A hit bursts hit_m off the predicted point and counts only if the jet is still within reach_m of the burst when it goes off (a hard jink after the shot can still escape it); a miss bursts near_m off (the bracket).",
+    "_doc": "Aimed fire: rate_hz bursts a second at the jet's position one shell flight ahead. Each burst rolls to hit: chance[0] at the start of aimed fire rising to chance[1] over ramp_s (smoothstep), times level_k, times home_k when the jet heads home (within stages.home_deg), jink_k when it pulls more than jink_g, low_k under low_m over the ground. A hit bursts hit_m off the predicted point and counts only if the jet is still within reach_m of the burst when it goes off (a hard jink after the shot can still escape it); a miss bursts near_m off, and miss_ahead_share of the misses a further miss_ahead_m ahead along the jet's path (the bracket, in front of the pilot's eyes: a burst where the jet arrives is beside or behind the cockpit by the time it blooms).",
     "rate_hz": {"easy": 0.0, "assisted": 2.2, "direct": 2.5},
     "chance": [0.15, 0.8],
     "ramp_s": 8.0,
@@ -32,7 +32,9 @@
     "low_m": 60.0,
     "hit_m": [4.0, 12.0],
     "near_m": [20.0, 48.0],
-    "reach_m": 30.0
+    "reach_m": 30.0,
+    "miss_ahead_share": 0.7,
+    "miss_ahead_m": [40.0, 220.0]
   },
   "damage": {
     "_doc": "A hit is splinters (JetFlight.hurt(amount, part)): small[0..1] points on the burst's side wing, the controls, the tank or the gear (one of small_parts, the wing named twice so it comes up most), or engine_chance of the time engine[0..1] on the engine on the burst's side.",

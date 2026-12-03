@@ -329,6 +329,11 @@ func test_the_pools_have_caps() -> void:
 		var lv: Vector3i = fb.live()
 		assert_true(lv.x <= caps.x and lv.y <= caps.y and lv.z <= caps.z, "never past the caps")
 	assert_same(FlakBurst.of(_host), fb, "one pool per map")
+	# the puffs and the flashes are billboards sized by their node's scale: a billboard drops it unless kept
+	for c: Node in fb.get_children():
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh is QuadMesh:
+			var bm: StandardMaterial3D = (c as MeshInstance3D).material_override as StandardMaterial3D
+			assert_true(bm != null and bm.billboard_keep_scale, "billboard %s keeps its scale (else every puff is a 1 m quad)" % c.name)
 	# the module's shells are a fixed ring too
 	var f: JetFlight = _fly("direct")
 	var m: JetFlakMod = _mod(f)

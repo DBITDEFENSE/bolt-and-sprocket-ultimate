@@ -118,6 +118,7 @@ func _ready() -> void:
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		mat.billboard_keep_scale = true   # (a billboard drops the node's scale without it: 1 m puffs)
 		mat.albedo_texture = tex
 		mat.albedo_color = _puff_c
 		mi.material_override = mat
@@ -150,6 +151,7 @@ func _ready() -> void:
 	var fl_mat: StandardMaterial3D = _glow_mat(_col(cfg.get("muzzle_color"), Color(1.0, 0.75, 0.35)))
 	fl_mat.albedo_texture = tex
 	fl_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	fl_mat.billboard_keep_scale = true
 	for i: int in maxi(1, int(cfg.get("flashes", 8))):
 		var mi: MeshInstance3D = _quad(1.0)
 		mi.material_override = fl_mat
