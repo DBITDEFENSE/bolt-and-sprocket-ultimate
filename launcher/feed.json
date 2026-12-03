@@ -2,6 +2,18 @@
   "_comment": "The launcher reads this file from the branch of the channel the player is on (origin/<branch>:launcher/feed.json), so news goes live with a push, no launcher rebuild. Images: 'art/<file>' = bundled with the launcher (launcher/assets/art); 'repo:<path>' = a file in the game repo (shown once installed); 'repo:launcher/assets/news/<file>' = both (a launcher built after the picture shows it at once, an older one after UPDATE). 'images' adds a gallery to the article ({src, caption} or a plain path). Items with 'channels' only show on those channels. 'hero': true puts it in the big carousel. 'upcoming' is the Upcoming tab: proposals, no dates. How to add things: launcher/README.md.",
   "news": [
     {
+      "id": "u28-list-2",
+      "date": "2026-12-03",
+      "tag": "UPDATE 28",
+      "title": "More from the Upcoming list: blood that reads, bots that shop, a locomotive worth a look",
+      "summary": "Blood looks right on snow and on dark boards, with boot prints from real footfalls and blood on the weapon in hand. Squad bots use shops from the right floor and fit parts at the workbench. Kaltenbrunn's locomotive and boxcar are rebuilt, and the wreck outside the Inn can be seen at night.",
+      "body": "Three more things from the Upcoming list are in, and half of a fourth.\n\nBlood. A pool now takes its look from the ground under it: on snow it soaks in, dark in the middle with a pink rim and a melted pit; on the taproom's dark boards it is a deep red film that catches the lamps. Before, blood on snow read as a grey smear and blood on the Inn's floor was buried under the boards. Tread in a wet pool and your boots carry it: each real footfall lays one print, fading over nine steps, fourteen on snow. Teammates, squad bots and the dead leave them too. A close kill, a melee hit or a takedown puts blood on the weapon in your hands; it dries, wears off as you fire, and never covers the sights. All of it follows the Gore setting.\n\nSquad bots. A bot no longer stands under a tonic machine, a wall gun or an ammunition box that is on another floor: it walks to a spot on the shop's own floor, and if there is no way there it gives that shop up for a minute and says why in its status line. The workbench: the Crucible used to outbid the bench at every turn, so a bot taught its gun again and again and never fitted a part. Now a taught gun's first part comes before its next teaching. Bots also no longer wait at the spot of a power-up that is gone, and they leave the zombie at Jakub's cage to Jakub.\n\nKaltenbrunn's rail yard. The locomotive and the boxcar are rebuilt: spoked wheels standing on the rails, rods and valve gear, riveted tanks, a cab you can look into, a planked wagon with its door open. They stand where the old ones stood and block exactly what the old ones blocked.\n\nThe wreck at night. The crashed transport outside the Inn was as dark as the sky behind it. Its paint is bleached now and the night sky lights its edges and the snow lying on it, so you can find it from the Inn's door. No lamp was added.\n\nStill on the list: Groom Lake's trucks and bomber, and the ships off Totenhafen.\n\nNone of this has been looked at on a real graphics card yet; every picture so far is a software render. If something looks wrong, say so.",
+      "image": "repo:launcher/assets/news/u28_blood_on_snow.jpg",
+      "images": [
+        { "src": "repo:launcher/assets/news/u28_blood_on_snow.jpg", "caption": "A pool on the Inn's snow by day: dark centre, soaked rim, two drops beside it." }
+      ]
+    },
+    {
       "id": "u28-list-1",
       "date": "2026-12-03",
       "tag": "UPDATE 28",
@@ -226,22 +238,22 @@
         "summary": "Measure on a real graphics card instead of on the CPU alone, and take out what that shows: the stall when a shader is first drawn, a bot tuning the radio, the first power-up drop. The stall when a survivor gets back up is already gone."
       },
       {
-        "id": "up-bots",
-        "area": "SQUAD",
-        "title": "Smarter squad bots",
-        "summary": "No more standing under a tonic machine that is on another floor, and reliable use of the workbench."
-      },
-      {
-        "id": "up-gore-2",
-        "area": "BLOOD",
-        "title": "Gore, second pass",
-        "summary": "Blood that reads on snow and on dark floorboards, boot prints laid by your real footfalls, and blood on the weapon in your hands."
-      },
-      {
         "id": "up-models",
         "area": "ART",
         "title": "More detailed big models",
-        "summary": "Kaltenbrunn's locomotive and boxcar, Groom Lake's trucks and bomber, the ships off Totenhafen. The C-47 wreck should be readable at night; today it is as dark as the sky behind it."
+        "summary": "Groom Lake's trucks and bomber, and the ships off Totenhafen. Kaltenbrunn's locomotive and boxcar and the wreck at night are done; these are the other half."
+      },
+      {
+        "id": "up-shop-spots",
+        "area": "MAPS",
+        "title": "Two shops the squad cannot use",
+        "summary": "A tonic place behind the Inn's stable, where bots get caught in the well pit on the way, and an ammunition box under a ramp in Werk Thalbach's hall. Both need the map changed, not the bots."
+      },
+      {
+        "id": "up-gore-ends",
+        "area": "BLOOD",
+        "title": "Gore, loose ends",
+        "summary": "The pistol held at the hip shows almost no blood, and one stretch of the Inn's south ground does not yet know it is snow."
       },
       {
         "id": "up-jet-crash",

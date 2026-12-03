@@ -5,6 +5,8 @@ another floor, and reliable use of the workbench." A first worker wrote the code
 everything, corrected two of the first worker's causes and found and fixed the soak's stall. Every run was headless on
 the owner's PC.
 
+> **The lead, after the merge (T-388):** the bench's two money rules are ON again (keep_scrip 500, `first_part_skips_reteach_save` true). The order rule alone failed `smoke_bots_shop_m0` on the merged branch; with the money rules it passed 3 of 3 there. Where this note says they are off, read DECISIONS T-382. `smoke_shop_floors` now counts far-off give-ups instead of failing on each (`max_far_giveups`).
+
 ## DECISIONS paragraph (for the lead)
 
 **T-382 (UPDATE 28, smarter squad bots), 2026-12-03:**

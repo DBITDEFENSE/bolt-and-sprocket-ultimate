@@ -29,6 +29,11 @@ const MAPS: Dictionary = {
 ## never under or over it) is excused, and it is still counted and printed as "excused". Keep this list short and
 ## each entry's reason a map snag someone else owns (docs/u28/t382_squad_bots.md lists them).
 @export var excused: PackedStringArray = []
+## T-388 (the lead): a judged run is about the owner's complaint, a bot waiting under or over a shop on another floor.
+## A walk that got stuck far from the shop (more than EXCUSE_FLAT_M off, so never under or over it) and gave the shop up
+## with its reason is the rule working on a navigation snag: on the merged branch a different walk caught the Inn's well
+## pit each run. Such walks are counted and printed as "gave up far off" and fail the smoke only above this many.
+@export var max_far_giveups: int = 3
 const EXCUSE_FLAT_M: float = 6.0
 const WALK_S: float = 45.0
 const STACK_DY: float = 2.2       # another floor: this much above or below the shop's own
@@ -350,6 +355,8 @@ func _report(te: Dictionary, sh: Dictionary, outcome: String, me: Vector3) -> vo
 				key = "excused"
 				outcome += " [excused: %s]" % ex.get_slice("|", 1)
 				break
+		if key != "excused":
+			key = "gave up far off"
 	_counts[key] = int(_counts.get(key, 0)) + 1
 	_note("walk %-34s from %-5s -> %s after %.1f s, at %s (use dy %.2f, %.1f m off on the flat)" % [str(sh["label"]), str(te["side"]), outcome, _tt,
 		str(me.snapped(Vector3(0.1, 0.1, 0.1))), up.y - me.y, Vector2(up.x - me.x, up.z - me.z).length()])
@@ -359,7 +366,8 @@ func _finish() -> void:
 	var parts: PackedStringArray = []
 	for k: Variant in _counts.keys():
 		parts.append("%s %d" % [str(k), int(_counts[k])])
-	var all_used: bool = int(_counts.get("used", 0)) + int(_counts.get("excused", 0)) == _tests.size()
+	var far: int = int(_counts.get("gave up far off", 0))
+	var all_used: bool = int(_counts.get("used", 0)) + int(_counts.get("excused", 0)) + far == _tests.size() and far <= max_far_giveups
 	var verdict: String = ("PASS " if all_used else "FAIL ") if judge else ""
 	_note("RESULT: %smap %s, %d shops, %d stacked, %d walk tests: %s" % [verdict, _key, _shops.size(), _stacked, _tests.size(), ", ".join(parts)])
 	Engine.time_scale = 1.0

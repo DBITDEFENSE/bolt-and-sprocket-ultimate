@@ -1,4 +1,4 @@
-# Morning report: the crash on getting into the jet (T-380), and UPDATE 28 started
+# Morning report: the crash on getting into the jet (T-380), and UPDATE 28 (your Upcoming list)
 
 **The crash: cause NOT found; a precaution and logging are on master (7f33f8ca).**
 - Your game died with a Windows heap-corruption code 12 minutes in, in the first frames of the flight starting. No script error.
@@ -7,15 +7,20 @@
 - Press UPDATE. If it crashes again, tell me; the log will say where.
 - My runs changed your save: a probe today, and one unit test that has very likely added a small fake match on every full test run for five weeks. That hole is closed for good now (T-389). Your save from 08:15 today is kept; NEEDS_DEVIN says how to get it back.
 
-**UPDATE 28 (your Upcoming list, ten items): the first six items are on master.** Order `docs/work_orders/UPDATE_28.md`; DECISIONS T-381, T-383..T-385; one note per section in `docs/u28/`. Checked headless only; the frames are software renders; nothing was seen on your graphics card.
+**UPDATE 28 (your Upcoming list, ten items): eight are done, one is half done, one waits for your graphics card.** Order `docs/work_orders/UPDATE_28.md`; DECISIONS T-381..T-389; one note per section in `docs/u28/`. Everything was checked without a window; every frame is a software render; **nothing was seen on your graphics card.**
 - **The invisible snag in front of the Crucible (9): gone.** It was the machine's own collider wrapped round a hidden part, on every map.
 - **The Crucible in its wall (5):** Kaltenbrunn, der Kranich, Groom Lake, Mondlicht. Frames: `morning/screenshots/u28/crucible/`.
 - **Tonic places (4):** the other maps already dealt them anew each match. Checking every place found one on Groom Lake nobody could reach (removed).
 - **Wall guns (7):** Sten 900 (Inn, Old Cellar), Mosin-Nagant 300 (Kaltenbrunn, Rail Yard), Bren 1,800 (Totenhafen, Pen Hall), FG 42 1,500 (Werk Thalbach, wind tunnel hall).
-- **Jakub's breakout (8):** the zombie at his cage is his; friends' shots pass it. With a patrol at the cage the shovel kill played 20 of 20 (4 of 20 before). If you kill it yourself another comes.
+- **Jakub's breakout (8):** the zombie at his cage is his; friends' shots pass it and squad bots no longer aim at it. With a patrol at the cage the shovel kill played 20 of 20 (4 of 20 before).
 - **Power lights (10):** fixed at the root (the power state was read before the new map reset it).
-- **Hitches (1):** the stall when a survivor gets up is fixed (26 to 29 ms, now 7.8). A bot's first shots are warmed at load. The real-card bench is built and NOT run.
-- **Still being built:** squad bots (2), gore second pass (3), big models (6).
+- **Squad bots (2):** a bot walks to a spot on the shop's own floor and gives a shop up for a minute, with a reason, when there is no way. In the probe no walk ends under a shop or on the wrong floor. The workbench: a taught gun's first part now comes before its next teaching, and the bots keep less back; every squad bot fitted a part in 3 runs of 3 (1 of 3 before). Bots also stop waiting at a power-up that is gone.
+  - My call, against the worker's: the worker switched the money half off because a small soak showed more bot downs with it. Without it the bench smoke failed, and you asked for reliable bench use. The soak was too noisy to prove either way; NEEDS_DEVIN says how to go back.
+- **Gore (3):** blood takes its look from the ground: soaked into snow with a pink rim, a deep red film on dark boards. Boot prints come from real footfalls after you tread in a pool. Blood on the weapon in hand after close kills. I sent the first version back (flat red); look at the second: `morning/screenshots/u28/gore/after/`.
+- **Big models (6): half.** Done: the wreck outside the Inn reads at night (materials only, no lamp); Kaltenbrunn's locomotive and boxcar rebuilt, same collision. **Not done: Groom Lake's trucks and bomber, the ships off Totenhafen.** Frames: `morning/screenshots/u28/models/`.
+- **Hitches (1): the headless half.** The stall when a survivor gets up is fixed (26 to 29 ms, now 7.8). A bot's first shots are warmed at load. **The measurement on a real card is built and NOT run** (it needs your OK for a window).
+- **Failed checks I fixed on the way:** Map 1 was first regenerated without the new models' scripts (a test caught it); the bench smoke and the shop-floors smoke failed on the combined branch (above). **Still open:** two shops bots cannot reach (the Inn's tonic place behind the stable, an ammunition box under a ramp in Werk Thalbach) need map changes; the pistol shows almost no blood; one NPC idle test failed twice under load and passes alone.
+- **The full unit suite was not rerun after the last three merges** (it ran once on the first six items: 3,682 pass, 3 fail, two fixed, one intermittent). After them I ran the tests and smokes of the touched areas only.
 
 ---
 

@@ -96,8 +96,8 @@ func test_the_data() -> void:
 	assert_lt(float(c["use_dy_min"]), 0.5, "an ammo box's box (0.5 m up) is in reach")
 	assert_gt(float(c["use_dy_max"]), 1.5, "a wall-buy's board (1.5 m up) is in reach")
 	assert_gt(float(c["give_up_s"]), 10.0, "a give-up lasts more than a few thinks")
-	assert_false(bool(eco["bench"]["first_part_skips_reteach_save"]), "T-382 soak: the money changes stay off")
-	assert_eq(int(eco["bench"]["keep_scrip"]), 1500, "T-382 soak: the base keep")
+	assert_true(bool(eco["bench"]["first_part_skips_reteach_save"]), "T-388: on again; the order rule alone failed smoke_bots_shop_m0 on the merged branch")
+	assert_eq(int(eco["bench"]["keep_scrip"]), 500, "T-388: the keep that lets a bot with a taught gun afford a part")
 	assert_true(bool(eco["bench"]["first_part_before_reteach"]), "a taught gun's first part comes before its next teaching")
 
 
