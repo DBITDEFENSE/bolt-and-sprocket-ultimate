@@ -201,8 +201,8 @@ static func chance(aim_s: float, out_s: float, level_k: float, kill_s: float, he
 		return 0.0
 	var ch: Array = am.get("chance", [0.15, 0.7])
 	var c: float = lerpf(float(ch[0]), float(ch[1]), smoothstep(0.0, maxf(0.01, float(am.get("ramp_s", 8.0))), aim_s)) * level_k
-	if kill_s > 0.0 and out_s >= kill_s:
-		c = 1.0
+	if kill_s > 0.0 and out_s >= kill_s and not heading_home:
+		c = 1.0   # (the kill is for staying out: a jet turning for home keeps the ramped chance, cut by home_k)
 	if heading_home:
 		c *= float(am.get("home_k", 0.25))
 	if absf(g) > float(am.get("jink_g", 3.5)):

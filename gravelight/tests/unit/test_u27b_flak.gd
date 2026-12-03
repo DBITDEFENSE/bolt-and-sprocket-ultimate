@@ -173,6 +173,7 @@ func test_the_chance_curve() -> void:
 	assert_almost_eq(JetFlakMod.chance(4.0, 0.0, 1.0, 15.0, false, 5.0, 300.0, am), base * float(am["jink_k"]), 0.001, "jinking hard cuts it")
 	assert_almost_eq(JetFlakMod.chance(4.0, 0.0, 1.0, 15.0, false, 1.0, 30.0, am), base * float(am["low_k"]), 0.001, "flying very low cuts it")
 	assert_almost_eq(JetFlakMod.chance(4.0, 15.0, 1.0, 15.0, false, 1.0, 300.0, am), 1.0, 0.001, "past kill_s outside: every burst")
+	assert_almost_eq(JetFlakMod.chance(4.0, 15.0, 1.0, 15.0, true, 1.0, 300.0, am), base * float(am["home_k"]), 0.001, "past kill_s but turning for home: the ramped chance, cut by home_k")
 	assert_eq(JetFlakMod.chance(8.0, 99.0, 0.0, 0.0, false, 1.0, 300.0, am), 0.0, "level_k 0 (Easy): never")
 	assert_lt(JetFlakMod.chance(4.0, 0.0, 0.75, 20.0, false, 1.0, 300.0, am), base, "Assisted's level_k is under Direct's")
 

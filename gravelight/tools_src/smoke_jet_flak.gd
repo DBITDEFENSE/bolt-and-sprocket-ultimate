@@ -192,7 +192,9 @@ func _direct_case() -> void:
 	var fx0: int = _fx_usec
 	var fxt0: int = _fx_ticks
 	var aimed_ticks: Array = [0]
-	await _fly(30.0, _out_inp, func() -> bool: return _m.hits >= 3, func() -> void:
+	# out until three hits, or until it nears hard_m (the forced turn there would turn it home for us)
+	var near_hard: float = float(_ft["stages"]["hard_m"]["direct"]) - 150.0
+	await _fly(30.0, _out_inp, func() -> bool: return _m.hits >= 3 or _r() > near_hard, func() -> void:
 		if _m.stage == JetFlakMod.Stage.RANGING and _m.hits > 0:
 			hit_ranging[0] = true
 		if _m.stage == JetFlakMod.Stage.AIMED:
