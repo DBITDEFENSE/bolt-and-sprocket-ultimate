@@ -446,11 +446,6 @@
    "sat": 0.483,
    "val": 1.0
   },
-  "res://gravelight/maps/map01_kaltenbrunn/map01.tscn::NoiseTexture2D_m1de21916c|ffffff": {
-   "eff": "41190f",
-   "sat": 0.229,
-   "val": 1.0
-  },
   "res://gravelight/maps/map01_kaltenbrunn/map01.tscn::NoiseTexture2D_m1e315bdb2|ffffff": {
    "eff": "192d1d",
    "sat": 0.547,

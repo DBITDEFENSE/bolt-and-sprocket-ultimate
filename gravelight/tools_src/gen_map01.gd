@@ -2388,6 +2388,17 @@ func _dress_barracks() -> void:
 	_label("AUFZUG  ·  SCHACHT III", Vector3(25.0, 2.75, 45.83), 180.0, 30)
 
 
+## T-387: a RailStock vehicle (drawn at load; no collider) in the Dressing at `pos`, its front -Z. "keep": never merged.
+func _rail_stock(n: String, kind: String, pos: Vector3) -> void:
+	var node: Node3D = Node3D.new()
+	node.set_script(load("res://gravelight/world/railyard/rail_stock.gd"))
+	node.name = "RailStock_" + n
+	node.set("kind", kind)
+	node.position = pos
+	node.set_meta("keep", true)
+	dress.add_child(node)
+
+
 func _dress_railyard() -> void:
 	# sleepers and rails (track 1 matches the ore-cart trap's own rails, gauge 0.9; tracks 2/3 standard gauge)
 	var tracks: Array = [[44.0, 0.45, 15.4, 46.9], [52.0, 0.72, 14.4, 47.6], [57.0, 0.72, 14.4, 47.6]]
@@ -2402,65 +2413,12 @@ func _dress_railyard() -> void:
 			var rx: float = cx + s * half
 			B(Vector3(rx - 0.05, 0.04, 14.2), Vector3(rx + 0.05, 0.19, 47.8), "rust")
 			B(Vector3(rx - 0.04, 0.19, 14.2), Vector3(rx + 0.04, 0.22, 47.8), "steel")
-	# boxcar on track 3 (collider 55.5..58.5 x 18..30, top 3.4; a bell may sit on its roof at 3.75)
-	B(Vector3(55.5, 1.0, 18.0), Vector3(58.5, 3.15, 30.0), "wood_red")
-	B(Vector3(55.6, 0.85, 18.1), Vector3(58.4, 1.0, 29.9), "loco_black")
-	B(Vector3(55.4, 3.15, 17.9), Vector3(58.6, 3.3, 30.1), "iron")
-	_noshadow(B(Vector3(55.5, 3.3, 18.0), Vector3(58.5, 3.38, 30.0), "snow", false))
-	for sz: float in [18.0, 19.5, 21.0, 26.0, 27.5, 29.0, 30.0]:
-		for sx: float in [55.47, 58.53]:
-			B(Vector3(sx - 0.03, 1.0, sz - 0.05), Vector3(sx + 0.03, 3.15, sz + 0.05), "loco_black")
-	for bz: float in [20.2, 27.8]:
-		B(Vector3(56.1, 0.35, bz - 1.2), Vector3(57.9, 0.85, bz + 1.2), "loco_black")
-		for wz: float in [bz - 0.8, bz + 0.8]:
-			for wx: float in [56.28, 57.72]:
-				CYL(Vector3(wx, 0.45, wz), 0.43, 0.12, "loco_black", Vector3(0, 0, 90))
-	for ez: float in [17.75, 30.25]:
-		for ex: float in [56.2, 57.8]:
-			CYL(Vector3(ex, 1.05, ez), 0.17, 0.5, "steel", Vector3(90, 0, 0))
-	# open sliding door on the west side (the crate stands in front of it)
-	_noshadow(B(Vector3(55.46, 1.05, 22.4), Vector3(55.5, 3.0, 24.6), "window_dark", false))
-	B(Vector3(55.3, 1.0, 24.6), Vector3(55.42, 3.1, 26.8), "wood_red")
-	B(Vector3(55.28, 3.05, 21.8), Vector3(55.42, 3.12, 27.4), "iron")
-	_label("KALTENBRUNN 41 117", Vector3(58.55, 2.6, 20.6), 90.0, 34, Color(0.85, 0.82, 0.72, 0.7))
-	# locomotive on track 2 (collider 50.5..54.5 x 26..40, top 3.8; cab to 4.8)
-	B(Vector3(50.7, 1.05, 26.0), Vector3(54.3, 1.25, 40.0), "loco_black")
-	CYL(Vector3(52.5, 2.4, 31.4), 1.15, 9.2, "loco_black", Vector3(90, 0, 0))
-	CYL(Vector3(52.5, 2.4, 26.55), 1.22, 0.7, "loco_black", Vector3(90, 0, 0))
-	CYL(Vector3(52.5, 2.4, 26.17), 0.9, 0.08, "iron", Vector3(90, 0, 0))
-	for bz2: float in [28.5, 31.5, 34.5]:
-		CYL(Vector3(52.5, 2.4, bz2), 1.18, 0.1, "steel", Vector3(90, 0, 0))
-	CYL(Vector3(52.5, 3.85, 27.4), 0.32, 1.0, "loco_black")
-	CYL(Vector3(52.5, 4.35, 27.4), 0.38, 0.12, "loco_black")
-	CYL(Vector3(52.5, 3.7, 31.0), 0.42, 0.6, "loco_black")
-	Props.ball(dress, Vector3(52.5, 4.0, 31.0), Vector3(0.84, 0.4, 0.84), "loco_black")
-	CYL(Vector3(52.5, 3.65, 33.6), 0.3, 0.5, "loco_black")
-	_noshadow(OB(Vector3(52.5, 3.56, 31.4), Vector3(0.9, 0.06, 8.6), "snow"))
-	for sx2: float in [50.75, 54.25]:
-		B(Vector3(sx2 - 0.03, 1.4, 26.3), Vector3(sx2 + 0.03, 3.5, 28.6), "loco_black")
-	for wz2: float in [29.2, 31.4, 33.6, 35.8]:
-		for wx2: float in [51.15, 53.85]:
-			CYL(Vector3(wx2, 0.72, wz2), 0.7, 0.14, "loco_black", Vector3(0, 0, 90))
-			CYL(Vector3(wx2 + signf(wx2 - 52.5) * 0.08, 0.72, wz2), 0.22, 0.05, "red_paint", Vector3(0, 0, 90))
-	for wx3: float in [51.15, 53.85]:
-		CYL(Vector3(wx3, 0.45, 27.3), 0.44, 0.12, "loco_black", Vector3(0, 0, 90))
-		B(Vector3(wx3 + signf(wx3 - 52.5) * 0.12 - 0.03, 0.62, 29.2), Vector3(wx3 + signf(wx3 - 52.5) * 0.12 + 0.03, 0.78, 35.8), "steel")
-	B(Vector3(50.6, 0.85, 25.75), Vector3(54.4, 1.4, 26.05), "red_paint")
-	B(Vector3(50.7, 0.22, 25.5), Vector3(54.3, 0.85, 25.75), "loco_black")   # (T-239: the pilot plate under the beam, Prop_B_LocoBuffers)
-	B(Vector3(52.35, 0.9, 25.35), Vector3(52.65, 1.1, 25.75), "steel")
-	for bx: float in [51.4, 53.6]:
-		CYL(Vector3(bx, 1.1, 25.55), 0.17, 0.45, "steel", Vector3(90, 0, 0))
-	_noshadow(Props.ball(dress, Vector3(52.5, 3.2, 25.95), Vector3(0.28, 0.28, 0.14), "bulb_off"))
-	# cab (z 36..40): walls with window holes, roof with snow
-	B(Vector3(50.6, 1.25, 36.0), Vector3(54.4, 2.6, 40.0), "loco_black")
-	for cx: Array in [[50.6, 51.1], [53.9, 54.4]]:
-		B(Vector3(float(cx[0]), 2.6, 36.0), Vector3(float(cx[1]), 4.5, 40.0), "loco_black")
-	B(Vector3(51.1, 2.6, 36.0), Vector3(53.9, 4.5, 36.3), "loco_black")
-	_noshadow(B(Vector3(50.58, 2.9, 37.0), Vector3(50.62, 3.9, 38.6), "window_dark", false))
-	_noshadow(B(Vector3(54.38, 2.9, 37.0), Vector3(54.42, 3.9, 38.6), "window_dark", false))
-	B(Vector3(50.4, 4.5, 35.8), Vector3(54.6, 4.75, 40.3), "loco_black")
-	_noshadow(B(Vector3(50.45, 4.75, 35.85), Vector3(54.55, 4.83, 40.25), "snow", false))
-	_label("52 4471", Vector3(50.58, 2.0, 38.0), -90.0, 40, Color(0.75, 0.72, 0.62, 0.8))
+	# T-387 (UPDATE 28 item 6): the boxcar on track 3 and the locomotive on track 2 are RailStock models built in code at
+	# load (gravelight/world/railyard/rail_stock.gd, data/gravelight/rail_stock.json), fitted inside their unchanged
+	# colliders (Boxcar 55.5..58.5 x 18..30 to 3.4, a bell may sit on its roof at 3.75; Locomotive 50.5..54.5 x 26..40 to
+	# 3.8, LocoCab to 4.8, Prop_B_LocoBuffers). They replace the boxes drawn here since T-120 / T-239.
+	_rail_stock("Boxcar", "boxcar", Vector3(57.0, 0.0, 24.0))
+	_rail_stock("Locomotive", "locomotive", Vector3(52.5, 0.0, 33.0))
 	# buffer stop at the end of track 1
 	B(Vector3(42.6, 0.0, 47.0), Vector3(45.4, 1.0, 47.7), "beam")
 	B(Vector3(42.4, 0.6, 46.85), Vector3(45.6, 0.95, 47.05), "red_paint")

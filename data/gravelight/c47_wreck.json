@@ -139,6 +139,23 @@
     "interior_m": 38.0,
     "margin_m": 4.0
   },
+  "night": {
+    "_doc": "T-387 (UPDATE 28 item 6, 'the C-47 wreck should be readable at night; today it is as dark as the sky behind it'): the crashed model's outer skin (slots; a real model's own textured materials too when real_model) by C47Art.apply_night on c47_skin.gdshaderinc. fade: the paint bleached unevenly toward fade_color (fade_slots only: the painted skin; day and night). rim / rim_color / rim_power: the cold sky rim on its silhouette at night (x 1 - gl_daylight; the T-337 zombies' rim is the same idea). sheen: the moon on the snow lying on it. snow_reach: the snow lies further down the fuselage's curve (0 = T-214's line). fill: the sky's faint fill on the faces the moon misses (the nose, the shaded flank). snow_amount: per-slot snow over the PAINTS table. impostor_rim / impostor_lift: the far card's outline and body at night. The map's sky, moon and time of day are untouched.",
+    "slots": ["c47_od", "c47_ng", "c47_metal", "c47_black", "c47_yellow", "c47_exhaust", "c47_char", "c47_decal"],
+    "real_model": true,
+    "fade_slots": ["c47_od", "c47_ng"],
+    "fade": 0.34,
+    "fade_color": "#86887a",
+    "rim": 3.0,
+    "rim_color": "#8ca3db",
+    "rim_power": 2.5,
+    "sheen": 0.7,
+    "snow_reach": 0.22,
+    "fill": 2.0,
+    "snow_amount": {"c47_metal": 0.85, "c47_black": 0.8},
+    "impostor_rim": 2.0,
+    "impostor_lift": 1.0
+  },
   "fx": {
     "_doc": "SITE frame. fires: [pos, width, height, amount] (Props.flames); haze: [pos, size] heat-haze cards over the fuel fire; sparks: [pos, spread] (Props.embers); smoke: [pos, width, height, amount] (Props.smoke, drifting east with the map's wind); creaks: where the hull's metal groans from (C47Wreck plays them at random).",
     "fires": [[ [1.55, 0.6, 0.2], 1.4, 1.6, 34 ], [ [1.9, 1.0, -3.2], 0.9, 1.2, 20 ], [ [-2.4, 1.0, 0.3], 1.2, 1.1, 22 ], [ [-3.4, 1.15, -2.7], 0.8, 0.9, 14 ], [ [-0.9, 0.5, 18.6], 1.0, 1.1, 16 ]],
