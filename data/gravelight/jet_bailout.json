@@ -2,12 +2,16 @@
   "_doc": "UPDATE 27b (T-376 owns this file): the eject, the fall under the canopy and the demons on the way down, per level ({easy, assisted, direct} through JetAssist.pick on the level the flight had). jet_mod: JetBailoutMod (the eject hint on the jet's HUD, the key strip's EJECT NOW row). Parachute (parachute.gd) reads canopy / length; FallDemons (fall_demons.gd) reads stages / demons / flare / horror / cues; FallHud draws. Health numbers ending _frac are shares of the pilot's max health. Notes: docs/u27b/t376_the_fall.md.",
   "jet_mod": "res://gravelight/world/jet/jet_bailout_mod.gd",
   "eject": {
-    "_doc": "The HUD says HOLD [key] EJECT when the airframe is under warn_health points, an engine is out or burning; under min_open_alt m over the ground the canopy opens late (late_open_s instead of the free fall) and the HUD says so.",
+    "_doc": "The HUD says HOLD [key] EJECT when the airframe is under warn_health points, an engine is out or burning; under min_open_alt m over the ground the canopy opens late (late_open_s instead of the free fall) and the HUD says so. The empty jet: engines cut and burning, the nose down to wreck_pitch_deg, banked wreck_bank_deg, turning there at wreck_turn_dps (it goes in during the quiet).",
     "warn_health": 30.0,
     "min_open_alt": 60.0,
     "late_open_s": 3.2,
     "low_note": "TOO LOW: THE CANOPY OPENS LATE, HARD LANDING",
-    "hint": "HOLD [%s] EJECT"
+    "hint": "HOLD [%s] EJECT",
+    "wreck_pitch_deg": 50.0,
+    "wreck_bank_deg": 40.0,
+    "wreck_turn_dps": 25.0,
+    "wreck_min_mps": 60.0
   },
   "length": {
     "_doc": "The fall's length from the height at ejection: len_min_s at h_lo_m (and under, at sink_min), rising to len_max_s at h_hi_m; the canopy's sink is what gives that length, inside sink_min..sink_max m/s (so a bail at 80 m is short and brutal, one at 600 m about a minute, never three).",

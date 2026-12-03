@@ -920,6 +920,10 @@ func _presentation(dt: float) -> void:
 	if _cloud_t <= 0.0:
 		_cloud_t = 0.25
 		cloud = JetCamera.cloud_at(get_tree(), pilot_pos()) if is_inside_tree() else 0.0
+		if not no_gun and not has_gun(player):
+			# the gun ran dry on the way down: the seat pack's flare pistol
+			no_gun = true
+			flares_left = int((cfg.get("flare", {}) as Dictionary).get("rounds", 4))
 
 
 ## Are the edge cues on? The setting fall_cues, or (not set) the level's default.

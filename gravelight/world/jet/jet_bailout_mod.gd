@@ -66,6 +66,10 @@ static func finished(f: JetFlight, ej: Dictionary) -> bool:
 
 func jet_step(f: Node, _inp: Dictionary, delta: float) -> void:
 	_t += delta
+	var jf0: JetFlight = f as JetFlight
+	if jf0 != null and jf0.phase == JetFlight.Phase.PILOTLESS and jf0.bailed:
+		_dead_stick(jf0, delta)
+		return
 	hint_on = should_eject()
 	if _label == null or not is_instance_valid(_label):
 		return
@@ -78,6 +82,36 @@ func jet_step(f: Node, _inp: Dictionary, delta: float) -> void:
 		s += "  (LOW: HARD LANDING)"
 	_label.text = s
 	_label.modulate.a = 0.55 + 0.45 * absf(sin(_t * 4.0))
+
+
+## The empty jet after the bail goes down where the pilot can watch it: the engines cut and burning, the nose falling
+## to eject.wreck_pitch_deg and the wing rolling to wreck_bank_deg at wreck_turn_dps (it hits the ground in the quiet
+## from any height the fall starts at, and lights the cloud from below).
+func _dead_stick(f: JetFlight, delta: float) -> void:
+	f.s.eng_on = false
+	f.s.throttle = 0.0
+	f.s.assist = false
+	if f.damage != null:
+		f.damage.burning = [true, true]
+	var fwd: Vector3 = f.s.fwd()
+	var flat: Vector3 = Vector3(fwd.x, 0.0, fwd.z)
+	flat = flat.normalized() if flat.length() > 0.01 else Vector3.FORWARD
+	var pitch: float = -deg_to_rad(float(_ej.get("wreck_pitch_deg", 50.0)))
+	var want_fwd: Vector3 = (flat * cos(pitch) + Vector3.UP * sin(pitch)).normalized()
+	var right: Vector3 = want_fwd.cross(Vector3.UP).normalized()
+	var want_up: Vector3 = right.cross(want_fwd).normalized().rotated(want_fwd, deg_to_rad(float(_ej.get("wreck_bank_deg", 40.0))))
+	var want: Basis = Basis.looking_at(want_fwd, want_up)
+	var q0: Quaternion = f.s.basis.get_rotation_quaternion()
+	var q1: Quaternion = want.get_rotation_quaternion()
+	var ang: float = q0.angle_to(q1)
+	if ang > 0.0001:
+		var k: float = minf(1.0, deg_to_rad(float(_ej.get("wreck_turn_dps", 25.0))) * delta / ang)
+		f.s.basis = Basis(q0.slerp(q1, k))
+	# (a dead airframe: no rates of its own, the path along the nose, gaining speed in the dive)
+	f.s.p = 0.0
+	f.s.q = 0.0
+	f.s.r = 0.0
+	f.s.vel = f.s.fwd() * maxf(f.s.vel.length(), float(_ej.get("wreck_min_mps", 60.0)))
 
 
 func jet_end(_f: Node, _landed: bool) -> void:
