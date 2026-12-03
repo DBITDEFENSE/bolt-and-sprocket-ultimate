@@ -151,7 +151,7 @@
     "rim_power": 2.5,
     "sheen": 0.7,
     "snow_reach": 0.22,
-    "fill": 0.6,
+    "fill": 2.0,
     "snow_amount": {"c47_metal": 0.85, "c47_black": 0.8},
     "impostor_rim": 2.0,
     "impostor_lift": 1.0

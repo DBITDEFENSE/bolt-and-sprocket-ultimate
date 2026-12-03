@@ -35,7 +35,7 @@ uniform vec4 rim_color : source_color = vec4(0.55, 0.64, 0.86, 1.0);
 uniform float rim_power : hint_range(0.5, 8.0) = 2.5;
 uniform float night_sheen : hint_range(0.0, 2.0) = 0.0;
 uniform float snow_reach : hint_range(0.0, 0.6) = 0.0;
-uniform float night_fill : hint_range(0.0, 1.0) = 0.0;   // the sky's faint fill on the faces the moon misses (x the paint)
+uniform float night_fill : hint_range(0.0, 4.0) = 0.0;   // the sky's faint fill on the faces the moon misses (x the paint)
 
 varying vec3 wpos;
 varying vec3 wnrm;
