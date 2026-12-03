@@ -77,8 +77,10 @@ func test_the_skin_shader_reads_the_daylight() -> void:
 
 func test_rail_stock_builds_inside_its_budget() -> void:
 	for k: String in RailStock.KINDS:
+		var t_us: int = Time.get_ticks_usec()
 		var m0: ArrayMesh = RailStock.make_mesh(k, true)
 		var m1: ArrayMesh = RailStock.make_mesh(k, false)
+		gut.p("%s: both LODs built in %.1f ms (once per load: cached)" % [k, float(Time.get_ticks_usec() - t_us) / 1000.0])
 		assert_not_null(m0, "%s builds" % k)
 		assert_not_null(m1, "%s far model builds" % k)
 		if m0 == null or m1 == null:
