@@ -188,7 +188,7 @@ func tick(delta: float) -> Variant:
 
 ## Why it should go home now ("" = not yet): fuel, the airframe, nothing left to shoot with, or nothing to do.
 func home_reason() -> String:
-	if f.s.fuel < n("home_fuel", 32.0):
+	if f.s.fuel < n("home_fuel", 40.0):
 		return "fuel"
 	if f.health < n("home_health", 40.0):
 		return "airframe"

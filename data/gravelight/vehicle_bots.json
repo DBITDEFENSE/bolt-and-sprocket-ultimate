@@ -74,7 +74,7 @@
     "strafe_range_m": 520.0,
     "strafe_pull_agl_m": 75.0,
     "strafe_run_s": 9.0,
-    "home_fuel": 32.0,
+    "home_fuel": 40.0,
     "home_health": 40.0,
     "home_ammo": 40,
     "idle_home_s": 75.0,

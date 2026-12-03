@@ -24,7 +24,15 @@
 > (Easy, Assisted) or flies `JetAutoland.fly` itself (Direct), sends `{}` while the auto-land flies, and after the
 > roll-out the flight ends and bot mode carries on on foot. Switched on in a landing's last seconds (low, gear down,
 > near the field) it waits for the roll-out. Its aim lags 0.2 s and wanders 1 degree (between demon_probe's skilled
-> and novice). Under a parachute it acts only if `"aim_override" in chute` (T-376). **The tank** (`TankBotDriver`,
+> and novice). Under T-376's canopy (`Parachute.fall` is a `FallDemons`) `JetBotPilot.Chute` defends the fall by
+> T-376's own fair rules (the scripted `FallDefender` is in `tools_src`, not shipped, so it is ported, not reused): it
+> reacts 0.35 s after a demon's tell or dive began, looks at the nearest such demon with 2 degrees of wander, fires
+> within 3 degrees, and with one latched on hammers the melee key 5 times a second (`melee_override`); without a
+> fall director it falls back to `defend_chute` (the nearest hostile). Landing: when its own check (the sink kept to
+> the ground) puts the touchdown past the last third of the strip, inside 250 m of the threshold and under 90 m, it
+> can press the auto-land key again (which hands the jet back), turn for the other end and not press for 20 s; once
+> a flight, not under 20 % fuel; **off** (`go_round_max` 0: measured worse, see Numbers). Going home the bounds hold
+> it 40 m inside the warning ring. **The tank** (`TankBotDriver`,
 > `gravelight/bots/tank_bot_driver.gd`) keeps the gunner's own rules for both guns (`ShermanRules.pick_shell` /
 > `pick_mg` / `shell_allowed` on the target's burst and on the point the barrel's line meets now; the machine gun
 > only with no friendly near its line to full range, positions brought up to date every tick), drives to the best
@@ -69,19 +77,30 @@ Headless, `vehicle_bots_probe.tscn`, Map 0, god mode, no squad bots for the jet 
 installed, the turnaround at 0, round 6, `Engine.time_scale` 4 for the jet and 2 for the tank. A run ends 6 s after
 the flight is over (landed and out, or crashed) or at 240 s.
 
-**Jet, Easy, 5 seeds x 240 s** (final code, commit 83a3cb3c):
+**Jet, Easy, 5 seeds x 300 s, final settings (home at 40 % fuel, the go-round off):**
 
 | level | seed | took off | demons | hits / rounds | missiles | crashed | landed (why home) | airborne s | bombs (held, off line) | ring max m | climbed out, bot on | us/tick avg (max, ticks) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| easy | 1 | yes | 6 | 8 / 70 (11.4%) | 4 | no | yes (fuel) | 227 | 0 (0, 0) | 638 | yes, yes | 198 (8088, 14400) |
-| easy | 2 | yes | 6 | 9 / 48 (18.8%) | 4 | no | no, on approach at 240 s (fuel) | 235 | 0 (0, 1) | 763 | no, yes | 213 (10482, 14400) |
-| easy | 3 | yes | 9 | 12 / 52 (23.1%) | 4 | no | no, on approach at 240 s (fuel) | 235 | 0 (0, 1) | 638 | no, yes | 216 (11145, 14400) |
-| easy | 4 | yes | 5 | 7 / 52 (13.5%) | 4 | no | no, on approach at 240 s (fuel) | 235 | 0 (0, 2) | 638 | no, yes | 220 (9182, 14400) |
-| easy | 5 | yes | 5 | 6 / 55 (10.9%) | 4 | **yes**: on the landing, gear down, 40 m/s, sink 3.9 m/s, at (-693, 8, 62) (the far west end of the strip: an overrun off the field) | no (fuel) | 223 | 0 (0, 2) | 706 | no, yes | 191 (7643, 13723) |
+| easy | 1 | yes | 3 | 3 / 20 (15.0%) | 4 | **yes**: on the auto-land's approach, gear down, 46 m/s, sink 8.9, at (-306, 57, 130): 64 m north of the strip's centre line, on the high ground beside it | no (fuel) | 215 | 0 (0, 1) | 892 | no, yes | 208 (6651, 13211) |
+| easy | 2 | yes | 6 | 4 / 31 (12.9%) | 4 | **yes**: the same, 42 m/s, sink 6.3, at (-148, 11, 108): 42 m north of the centre line, beside the strip | no (fuel) | 216 | 0 (0, 1) | 638 | no, yes | 192 (1777, 13312) |
+| easy | 3 | yes | 6 | 8 / 57 (14.0%) | 4 | no | **yes** (fuel) | 204 | 0 (0, 0) | 638 | yes, yes | 181 (602, 13099) |
+| easy | 4 | yes | 6 | 11 / 52 (21.2%) | 4 | no | **yes** (fuel) | 207 | 0 (0, 1) | 638 | yes, yes | 175 (527, 13283) |
+| easy | 5 | yes | 5 | 6 / 45 (13.3%) | 4 | no | **yes** (fuel) | 205 | 0 (0, 1) | 638 | yes, yes | 173 (541, 13223) |
 
-Easy: 5/5 took off, 31 demons in 5 runs, 15.5 % of rounds hit, 1 crash (an overrun at the end of a landing), every
-run inside the warning ring (max 763 of 800 m). Fuel sends it home at about 200 s, so most runs were still on the
-approach at the 240 s cut-off; one landed and climbed out with bot mode carrying on on foot.
+**Home at 32 % against 40 % (the lead's item 4; same code, Easy, seeds 1..5, 300 s):**
+
+| home_fuel | landed | crashed on the landing | still flying at 300 s |
+|---|---|---|---|
+| 32 % | 1 (seed 1) | 3: seed 2 short of the east end (317, 13, 67), 30 m/s; seed 3 short of it (143, 0, 62), 39 m/s; seed 5 beside the strip (-118, 5, 11), 55 m south of the line, 42 m/s | 1 (seed 4) |
+| **40 %** | **3** (seeds 3, 4, 5) | 2: seeds 1 and 2, beside the strip on its north side (above) | 0 |
+
+40 % lands more often: **`jet.home_fuel` is now 40.** Every crash in both sets was on a landing (gear down, 30..46 m/s, at or near the field): short of the east end, beside the
+strip, or (seed 5 of the first table) past the west end. Only seed 5 was traced second by second (the auto-land
+flew it, below); the others were not. Ring max: 638 m in 7 of 10 runs, 765..966 m in
+three (on the long way round to the approach; the warning ring is 800 m, T-375's edge took over there).
+
+The first Easy table (5 x 240 s, commit 83a3cb3c, home at 32 %): demons 6, 6, 9, 5, 5; hits 8/70, 9/48, 12/52,
+7/52, 6/55; seed 1 landed, seeds 2..4 still on the approach at 240 s, seed 5 crashed past the west end (below).
 
 **Jet, Assisted and Direct, 5 seeds each: still running when this note was committed** (the matrix runs one
 process at a time behind the Easy one; logs in the worker's scratchpad, `num_jet_assisted.log`,
@@ -89,6 +108,41 @@ process at a time behind the Easy one; logs in the worker's scratchpad, `num_jet
 took off, fought, went home on fuel, engaged the auto-land inside its cone, landed (123 s airborne), climbed out,
 ring max 492 m, no crash. The lead can rerun the full table with
 `godot --headless --audio-driver Dummy --path . res://gravelight/tools_src/vehicle_bots_probe.tscn -- --vehicle=jet --seeds=5 --secs=240 --levels=assisted,direct`.
+
+**Under the canopy, live** (T-376 merged in; `vehicle_bots_probe.tscn --vehicle=fall`: Map 0, the jet at 400 m
+level with a wave of Nachtmahre round it, bot mode switched on in the cockpit, then the bail (`JetFlight.bail`, as
+the held key); the fall runs live at x2 and bot mode defends it through the canopy's doors only):
+
+| level | seed | status tag | dives | beaten off | claws | tears | latches | health at landing | downed | s |
+|---|---|---|---|---|---|---|---|---|---|---|
+| easy | 1 | "defending the fall" | 6 | 5 | 1 | 0 | 0 | 100 % | no | 53 |
+| assisted | 1 | "defending the fall" | 8 | 7 | 1 | 0 | 0 | 100 % | no | 53 |
+
+No demon latched on in either live fall (the gun beat the dives off first), so the knife was proven in the unit
+test instead: `test_the_chute_defender_knifes_a_latch_off` forces a latch on Direct (8 presses needed) with the gun
+held and the defender hammered it off before the bite (knifed 1, bites 0, the doors handed back after). On the way
+it found that a shot into a latched demon's face breaks the latch as well (T-376's rule), so with the gun free
+the defender usually never needs the knife. (`defend_chute`, the hook written before T-376 merged, never pressed melee
+and did not know the tell; it stays only as the fallback for a canopy with no fall director, and was not run live.)
+
+**The Easy crash on seed 5, found:** the bot pressed the auto-land **inside** its cone (one press, tries 1, 440 m
+out at 145 m over the ground and 80 m/s, inside the 1,500 m / 35 degree cone and under `path_high_m`), and the
+auto-land flew the rest. It crossed the threshold about 80 m high and was still 15 m up 20 m before the far (west)
+end, then touched down past it into the overrun: the **known long landing** (the auto-land flying, T-364's code,
+frozen; not touched). The approach from the east crosses ground about 20 m higher than the strip. The go-round was
+built as asked (its own check, the sink kept to the ground, puts the touchdown past the last third of the strip:
+the key again, which hands the jet back, and round to the other end) and measured on Easy, 300 s runs:
+
+| version | runs | what happened |
+|---|---|---|
+| no limits | seed 5 | 3 go-rounds (touchdown predicted 228, 598, 238 m down the 340 m strip); every auto-land approach after it was long again, from either end; out of fuel, crashed (gear up, 0 fuel) |
+| fuel floor 12 % | seed 5 | 1 go-round; the flight home after it strayed to 1,048 m from the centre (the bounds were off going home), out of fuel, crashed |
+| once a flight, above 20 % fuel, bounds 40 m inside the warning ring going home | seeds 1, 2 | 1 go-round each; both crashed on the second approach, off the field (gear down, 40..44 m/s, 8..10 % fuel, at (-299, 28, -123) and (-317, 36, -67): beside the strip, on the higher ground north of it), 843..862 m out at the widest |
+
+So the go-round only trades a long landing for a second long or worse one: the auto-land's approach is the cause
+and it is frozen. **It ships off** (`jet.go_round_max` 0; the check, the limits and the numbers stay in
+`vehicle_bots.json`, one number to switch it on once the auto-land lands short). The go-round runs:
+`r4_goround_on_fuel32.log` and the seed-5 traces in the worker's scratchpad.
 
 **Tank** (the round-30 assault, bot mode driving; the 5-seed table was queued behind the jet runs and is not in
 this note). Single tuning runs on this branch: seed 1, 90 s at x2: 25 kills (75 mm 11, machine gun 9, tracks 5),
@@ -113,7 +167,8 @@ three points ahead; the target look (`JetTargets.all_with`) runs every `scan_s` 
 `pack_scan_s` (1 s). The tank driver writes the friendlies' positions in place each tick and checks the machine
 gun's line against them; the picture of the dead (the gunner's rays) every `scan_s` (0.3 s); the replan (grid
 scores, a sort, `may_be_at` shape queries along at most `line_tries` lines) every `replan_s` (1 s). Under a
-parachute (`defend_chute`, only once T-376 merges) `JetTargets.all` runs every tick.
+parachute `JetBotPilot.Chute` walks the fall's own demon list (2..4 entries) every tick, no allocation (its
+`_seen` dictionary gains one key per demon that dives); `defend_chute` (no fall director) walks `JetTargets.all`.
 
 ## Tests and smokes run (headless, on this branch)
 
@@ -143,13 +198,14 @@ The full GUT suite and the other smokes were not run (the worker rules).
   flat test world, not yet on Map 0's packs. With squad bots the packs are mostly round the squad, where the safety
   radius would hold the bomb anyway.
 - **Hit rate is modest** (11..23 % on Easy): a "decent, not an ace" pilot with 0.2 s lag and 1 degree of wander.
-- **The landing:** it goes home at 32 % fuel, which is late for a long approach; one Easy run overran the far end of
-  the strip on the landing. `jet.home_fuel` 40 would give more room (not changed: no time to measure it).
+- **The landing is the weak part.** On Easy it lands 3 times in 5 (home at 40 %); the other approaches end short of
+  the strip, beside it or past it, most likely the auto-land's approach (T-364's, frozen), traced for one of them. The go-round the lead
+  asked for is built and measured worse (it only buys a second bad approach): off by default (`go_round_max` 0).
 - **The tank has no path planner**: it drives only to points it can reach in a straight line (checked with the
   hull's own `may_be_at`), so in the tight yard it often holds and fights from where it is.
 - **The tank's 5-seed table and the Assisted / Direct jet tables** were still running at hand-back (above).
-- **T-374's `gcas_of` and T-376's `aim_override`** are not on this branch: both paths compile and are behind their
-  checks, never run live.
+- **T-374's `gcas_of`** is not on this branch: that path compiles and is behind its check, never run live. (T-376
+  is merged in and run live, above.)
 - The jet pilot allocates its override Dictionary each tick (the door's own type) and reads `leads()` in a fight;
   `defend_chute` walks `JetTargets.all` every tick under a canopy.
 - No WSL render was made (optional).
@@ -163,8 +219,6 @@ The full GUT suite and the other smokes were not run (the worker rules).
 - After T-374 merges: `JetBotPilot._safety` treats the object `JetControlsMod.gcas_of(flight)` returns as pulling up
   when any of its properties `active`, `engaged` or `pulling` is true (the brief did not name it). Check the name
   T-374 used and add it to that one list if it differs. The pilot only ever adds climb while it pulls.
-- After T-376 merges: `defend_chute` runs only when `"aim_override" in chute`; it was compile-checked only (no
-  parachute on this branch has the property). One look at T-376's smoke with bot mode on is enough.
 - The bounds: the pilot reads `jet.json` `bounds` (`center`, `warn_m`) itself and stays `inner_margin_m` inside the
   warning ring; it never calls into T-375's edge code.
 - Nothing in `jet_mods.gd` or `data.gd`; `vehicle_bots.json` `jet_mod` stays "".
@@ -184,12 +238,12 @@ climbs into a waiting Sherman by itself.
 ## Morning report lines
 - Bot mode (F6) now flies the jet and drives the tank: take-off to landing in the jet, the guns and the hull in the
   tank; any key gives the controls back on the next frame.
-- The jet bot took off in 5 of 5 Easy runs, shot down 5..9 demons each, stayed inside the edge, and crashed once (an overrun on landing).
+- The jet bot took off in 5 of 5 Easy runs, shot down 3..6 demons each and landed 3 of 5; the two crashes were on the auto-land's approach (beside the strip). Under the parachute it beat off 5 of 6 dives (Easy) and 7 of 8 (Assisted) and landed unhurt.
 - The tank bot fires both guns by the gunner's rules (0 shells near a friend) and never left the drive zones; it fights from where it can reach, it has no route planner.
 
 Five settings to tweak first (all `data/gravelight/vehicle_bots.json`):
 1. `jet.lag_s` / `jet.wander_deg`: how good a pilot it is (0.2 s / 1 degree; lower is sharper).
-2. `jet.home_fuel`: when it turns for home (32 % fuel).
+2. `jet.home_fuel`: when it turns for home (40 % fuel; 40 landed 3 of 5 Easy runs, 32 landed 1).
 3. `jet.safety_m`: how far a bomb must burst from any friend (35 m).
 4. `tank.standoff_m`: how far from the pack the tank stands (16 m).
 5. `board_tank`: whether bot mode climbs into the Sherman by itself (false; `botmode board on` for a session).
