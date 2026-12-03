@@ -17,10 +17,15 @@ extends Node3D
 ## (Effects.persists_on): never on a door, a machine, a prop that moves or a character; a mark whose corners would
 ## hang over an edge is shrunk or dropped. The Gore setting gates all of it: only "full" bleeds.
 
-enum { SPLAT, POOL, DRIP, PRINT, SMEAR, KINDS }
-const KIND_KEYS: PackedStringArray = ["splats", "pools", "drips", "prints", "smears"]
+enum { SPLAT, POOL, DRIP, PRINT, SMEAR, SNOW, KINDS }
+const KIND_KEYS: PackedStringArray = ["splats", "pools", "drips", "prints", "smears", "snow_prints"]
 ## Metres off the surface per kind, so overlapping kinds never fight for depth (a print lies on a pool on a spatter).
-const LIFT: PackedFloat32Array = [0.004, 0.006, 0.005, 0.008, 0.007]
+const LIFT: PackedFloat32Array = [0.004, 0.006, 0.005, 0.008, 0.007, 0.003]
+## T-386: the look a mark takes from the ground under it (blood_decal.gdshader; vfx.json gore.looks.by_surface maps a
+## SurfaceTable surface to one): stone and plaster as the first pass drew them, snow, dark wood.
+enum { G_STONE, G_SNOW, G_WOOD }
+## A collider still to settle by the sky (SurfaceTable's open "ground"), in the per-collider cache.
+const G_OPEN: int = -1
 const SHADER: String = "res://gravelight/world/vfx/blood_decal.gdshader"
 const PENDING: int = 12
 const HANDS_GLOBAL: StringName = &"gl_hand_blood"
@@ -34,9 +39,13 @@ var cfg: Dictionary = {}
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var screen: GoreScreen
 ## Marks placed / reused / refused, rays cast (tests, the dev overlay).
-var stats: Dictionary = {"marks": 0, "evicted": 0, "rejected": 0, "rays": 0, "pools": 0, "spurts": 0, "prints": 0, "sprays": 0, "walls": 0, "snow": 0}
+var stats: Dictionary = {"marks": 0, "evicted": 0, "rejected": 0, "rays": 0, "pools": 0, "spurts": 0, "prints": 0, "sprays": 0, "walls": 0, "snow": 0,
+	"wood": 0, "footfalls": 0, "snow_prints": 0}
 
 var _mm: MultiMesh
+## The newest mark as it went into the MultiMesh (tests, the dev overlay): its transform and custom data.
+var last_xf: Transform3D = Transform3D()
+var last_custom: Color = Color()
 var _mmi: MultiMeshInstance3D
 var _mat: ShaderMaterial
 var _start: PackedInt32Array = PackedInt32Array()
@@ -76,21 +85,34 @@ var _nspurt: int = 0
 # heavy bits (shotguns, blasts, severs)
 var _chunks: Array[CPUParticles3D] = []
 var _nchunk: int = 0
-# walkers: whoever trod in a wet pool (prints) and crawlers (a smear behind them)
+# walkers: whoever trod in a wet pool (boot prints, laid at their own footfalls: footfall()) and crawlers (a smear
+# behind them, by distance: a crawler has no feet). _w_blood is what is left on the boots, 1 = fresh from the pool;
+# each print spends 1 / tracks.print_steps of it (1 / tracks.snow_print_steps on snow, which takes more prints).
 var _w_id: PackedInt64Array = PackedInt64Array()
-var _w_left: PackedInt32Array = PackedInt32Array()
-var _w_total: PackedInt32Array = PackedInt32Array()
+var _w_blood: PackedFloat32Array = PackedFloat32Array()
 var _w_kind: PackedInt32Array = PackedInt32Array()
 var _w_last: PackedVector3Array = PackedVector3Array()
 var _w_side: PackedFloat32Array = PackedFloat32Array()
+var _w_steps: PackedInt32Array = PackedInt32Array()
+var _w_born: PackedFloat32Array = PackedFloat32Array()
+var _boots_dry_seconds: float = 40.0
+var _smear_stride: float = 0.5
 var _w_n: int = 0
 var _scan_t: float = 0.0
 var _scan_every: float = 0.4
 var _print_steps: int = 9
+var _snow_print_steps: int = 14
 var _smear_steps: int = 14
+var _fade_power: float = 1.0
+var _foot_side_m: float = 0.11
+var _print_size: Vector2 = Vector2(0.125, 0.3)
 var _zombie_prints_max: int = 16
-var _snow_map: StringName = &"?"
-var _snow_open: bool = false
+# plain prints in bare snow (T-386): players and squad bots, from the same footfalls
+var _snow_prints_on: bool = true
+var _snow_print_size: Vector2 = Vector2(0.13, 0.31)
+# the ground under a mark: collider instance id -> G_* (or G_OPEN: settle by the sky); vfx.json gore.looks.by_surface
+var _ground_cache: Dictionary = {}
+var _looks_by_surface: Dictionary = {"snow": "snow", "wood": "wood"}
 var _hands: float = 0.0
 var _hands_per: float = 1.6
 var _hands_seconds: float = 40.0
@@ -118,8 +140,22 @@ func setup(c: Dictionary) -> void:
 	var tr: Dictionary = c.get("tracks", {})
 	_wet_seconds = float(tr.get("wet_seconds", 35.0))
 	_scan_every = float(tr.get("scan_seconds", 0.4))
-	_print_steps = int(tr.get("print_steps", 9))
-	_smear_steps = int(tr.get("smear_steps", 14))
+	_print_steps = maxi(1, int(tr.get("print_steps", 9)))
+	_snow_print_steps = maxi(1, int(tr.get("snow_print_steps", _print_steps)))
+	_smear_steps = maxi(1, int(tr.get("smear_steps", 14)))
+	_boots_dry_seconds = float(tr.get("boots_dry_seconds", 40.0))
+	_smear_stride = float(tr.get("smear_stride_m", 0.5))
+	_fade_power = maxf(0.1, float(tr.get("fade_power", 1.0)))
+	_foot_side_m = float(tr.get("foot_side_m", 0.11))
+	var ps: Array = tr.get("print_size", [0.125, 0.3])
+	_print_size = Vector2(float(ps[0]), float(ps[1]))
+	var sp: Dictionary = c.get("snow_prints", {})
+	_snow_prints_on = bool(sp.get("enabled", true))
+	var sps: Array = sp.get("size", [0.13, 0.31])
+	_snow_print_size = Vector2(float(sps[0]), float(sps[1]))
+	var looks: Dictionary = c.get("looks", {})
+	if looks.has("by_surface"):
+		_looks_by_surface = looks["by_surface"]
 	var classes: Dictionary = c.get("classes", {})
 	for cls: String in classes.keys():
 		_profiles[cls] = _profile(classes[cls] as Dictionary)
@@ -136,11 +172,19 @@ func setup(c: Dictionary) -> void:
 	quad.size = Vector2.ONE
 	_mat = ShaderMaterial.new()
 	_mat.shader = load(SHADER) as Shader
+	if not bool(c.get("stipple", true)):
+		# T-386: the old alpha-blended marks (see blood_decal.gdshader's head for why stipple is the default)
+		var blend: Shader = Shader.new()
+		blend.code = _mat.shader.code.replace("shader_type spatial;", "shader_type spatial;
+#define GORE_BLEND")
+		_mat.shader = blend
 	_mat.set_shader_parameter("noise_tex", noise_texture())
 	_mat.set_shader_parameter("dry_seconds", float(c.get("dry_seconds", 50.0)))
+	_mat.set_shader_parameter("depth_pull_m", float(c.get("depth_pull_m", 0.04)))   # T-386: floors drawn above their collider
 	_mat.set_shader_parameter("wet_color", _col(c.get("wet_color", [0.42, 0.03, 0.035])))
 	_mat.set_shader_parameter("dry_color", _col(c.get("dry_color", [0.15, 0.028, 0.02])))
 	_mat.set_shader_parameter("snow_halo", _col(c.get("snow_halo", [0.42, 0.07, 0.08])))
+	_apply_looks(looks)
 	_mat.render_priority = 1
 	quad.material = _mat
 	_mm = MultiMesh.new()
@@ -165,11 +209,12 @@ func setup(c: Dictionary) -> void:
 	_pend_t.resize(PENDING)
 	_pend_big.resize(PENDING)
 	_w_id.resize(WALKERS)
-	_w_left.resize(WALKERS)
-	_w_total.resize(WALKERS)
+	_w_blood.resize(WALKERS)
 	_w_kind.resize(WALKERS)
 	_w_last.resize(WALKERS)
 	_w_side.resize(WALKERS)
+	_w_steps.resize(WALKERS)
+	_w_born.resize(WALKERS)
 	_build_spurts(int((c.get("spurt", {}) as Dictionary).get("slots", 3)))
 	_build_chunks(int(c.get("chunk_slots", 6)))
 	screen = GoreScreen.new()
@@ -267,8 +312,9 @@ func clear() -> void:
 	_pool_born.fill(-1.0e6)
 	_pend_n = 0
 	_pend_t.fill(0.0)
-	_w_left.fill(0)
+	_w_blood.fill(0.0)
 	_w_n = 0
+	_ground_cache.clear()
 	for i: int in _spurts.size():
 		_spurts[i].emitting = false
 		_spurt_len[i] = 0.0
@@ -390,19 +436,20 @@ func _exit_spatter(pos: Vector3, fly: Vector3, prof: PackedFloat32Array) -> void
 	if absf(n.y) < 0.5:
 		# a wall: a burst where it struck, and often a run down from it
 		var t: Vector3 = Vector3.UP.cross(n).normalized().rotated(n, _rng.randf() * TAU)
-		if _mark(SPLAT, at, n, t, size, size * _rng.randf_range(0.8, 1.2), 1.0, 1.0, false, true):
+		var gw: int = _ground(hit["collider"], at, false)   # a dark wainscot shines as dark boards do
+		if _mark(SPLAT, at, n, t, size, size * _rng.randf_range(0.8, 1.2), 1.0, 1.0, gw, true):
 			stats["walls"] = int(stats["walls"]) + 1
 			if size > 0.3:
 				AudioDirector.play_3d("gore_splat", at, -4.0 + 6.0 * near)
 			if absf(n.y) < 0.25 and _rng.randf() < prof[P_DRIP]:
-				_drip(at + Vector3.DOWN * size * 0.12, n)
+				_drip(at + Vector3.DOWN * size * 0.12, n, gw)
 	else:
 		# the floor (or a ceiling): cast off along the flight, longer the shallower it lands
 		var t2: Vector3 = d - n * d.dot(n)
 		t2 = t2.normalized() if t2.length_squared() > 0.001 else n.cross(Vector3.RIGHT).normalized()
 		var graze: float = 1.0 + 1.1 * (1.0 - absf(d.dot(n)))
-		var snow: bool = n.y > 0.5 and _is_snow(hit["collider"], at, n)
-		_mark(SPLAT, at + t2 * size * 0.25 * (graze - 1.0), n, t2, size * graze, size * 0.9, 1.0, 1.0, snow, true)
+		var g: int = _ground(hit["collider"], at, n.y > 0.5)
+		_mark(SPLAT, at + t2 * size * 0.25 * (graze - 1.0), n, t2, size * graze, size * 0.9, 1.0, 1.0, g, true)
 
 
 func _floor_drops(pos: Vector3, fly: Vector3, prof: PackedFloat32Array) -> void:
@@ -419,10 +466,10 @@ func _floor_drops(pos: Vector3, fly: Vector3, prof: PackedFloat32Array) -> void:
 	var t: Vector3 = flat - n * flat.dot(n)
 	t = t.normalized() if t.length_squared() > 0.001 else n.cross(Vector3.RIGHT).normalized()
 	var size: float = prof[P_SIZE_MIN] * _rng.randf_range(0.6, 1.1)
-	_mark(SPLAT, hit["position"], n, t, size * _rng.randf_range(1.0, 1.6), size, 1.0, 0.9, _is_snow(hit["collider"], hit["position"], n), false)
+	_mark(SPLAT, hit["position"], n, t, size * _rng.randf_range(1.0, 1.6), size, 1.0, 0.9, _ground(hit["collider"], hit["position"], true), false)
 
 
-func _drip(top: Vector3, n: Vector3) -> void:
+func _drip(top: Vector3, n: Vector3, ground: int = G_STONE) -> void:
 	if _rays_left < 2:
 		return
 	var length: float = _rng.randf_range(0.45, 1.15)
@@ -434,26 +481,80 @@ func _drip(top: Vector3, n: Vector3) -> void:
 			return
 	var per_m: Array = (cfg.get("drip_seconds_per_m", [6.0, 11.0]) as Array)
 	_mark(DRIP, top + Vector3.DOWN * length * 0.5, n, Vector3.UP.cross(n).normalized(), _rng.randf_range(0.2, 0.3), length,
-		length * _rng.randf_range(float(per_m[0]), float(per_m[1])), 1.0, false, false)
+		length * _rng.randf_range(float(per_m[0]), float(per_m[1])), 1.0, ground, false)
 
 
-## Is the floor at `at` snow? A "surface" meta on the collider (or its parent) says; otherwise, on a map whose
-## open ground is snow (vfx.json surfaces.open_ground), anything with the sky over it is.
-func _is_snow(collider: Object, at: Vector3, _n: Vector3) -> bool:
+## T-386: the look of the ground at `at` under `collider` (G_STONE / G_SNOW / G_WOOD), from the one surface table the
+## footsteps use (SurfaceTable: a "surface" meta on the collider or its parent, a moving body, the name rules, the
+## map's default floor), cached per collider. Open-air "ground" is settled by one ray up, as a footstep settles it
+## (the map's open ground under the sky, its roofed floor under a roof); `floor` false (a wall) never asks the sky.
+func _ground(collider: Object, at: Vector3, floor: bool) -> int:
 	var node: Node = collider as Node
-	if node != null:
-		if node.has_meta("surface"):
-			return str(node.get_meta("surface")) == "snow"
-		var par: Node = node.get_parent()
-		if par != null and par.has_meta("surface"):
-			return str(par.get_meta("surface")) == "snow"
-	if GameState.map_id != _snow_map:
-		_snow_map = GameState.map_id
-		var og: Dictionary = (Effects.vfx.get("surfaces", {}) as Dictionary).get("open_ground", {})
-		_snow_open = str(og.get(String(_snow_map), "")) == "snow"
-	if not _snow_open:
-		return false
-	return _ray(at + Vector3.UP * 0.3, at + Vector3.UP * 14.0).is_empty()
+	if node == null:
+		return G_STONE
+	var id: int = node.get_instance_id()
+	var g: int = G_STONE
+	if _ground_cache.has(id):
+		g = int(_ground_cache[id])
+	else:
+		g = look_of(SurfaceTable.classify(node))
+		_ground_cache[id] = g
+	if g != G_OPEN:
+		return g
+	if not floor:
+		return G_STONE
+	if _rays_left < 1 or not is_inside_tree():
+		# out of rays this frame: take the sky as open (the commoner case out of doors)
+		return look_of(_open_surface())
+	_rays_left -= 1
+	stats["rays"] = int(stats["rays"]) + 1
+	return look_of(SurfaceTable.settle_ground(at, get_world_3d().direct_space_state, [], GameState.map_id))
+
+
+## The map's open-ground surface (SurfaceTable ground.open).
+static func _open_surface() -> String:
+	var g: Dictionary = SurfaceTable.cfg()["ground"]
+	var o: Dictionary = g["open"]
+	return str(o.get(String(GameState.map_id), o["default"]))
+
+
+## A SurfaceTable surface's mark look (vfx.json gore.looks.by_surface; "ground" = still to settle, G_OPEN).
+func look_of(surface: String) -> int:
+	if surface == SurfaceTable.GROUND:
+		return G_OPEN
+	match str(_looks_by_surface.get(surface, "stone")):
+		"snow":
+			return G_SNOW
+		"wood":
+			return G_WOOD
+	return G_STONE
+
+
+## The look colours and gloss per ground (vfx.json gore.looks.snow / .wood) into the mark shader.
+func _apply_looks(looks: Dictionary) -> void:
+	var sn: Dictionary = looks.get("snow", {})
+	_mat.set_shader_parameter("snow_wet", _col(sn.get("wet", [0.38, 0.02, 0.03])))
+	_mat.set_shader_parameter("snow_dry", _col(sn.get("dry", [0.26, 0.035, 0.035])))
+	if sn.has("halo"):
+		_mat.set_shader_parameter("snow_halo", _col(sn["halo"]))
+	var ha: Array = sn.get("halo_alpha", [0.3, 0.62])
+	_mat.set_shader_parameter("snow_halo_alpha", Vector2(float(ha[0]), float(ha[1])))
+	_mat.set_shader_parameter("snow_soak_seconds", float(sn.get("soak_seconds", 8.0)))
+	_mat.set_shader_parameter("snow_pit", float(sn.get("pit", 0.25)))
+	_mat.set_shader_parameter("snow_print_color", _col(sn.get("print_color", [0.5, 0.56, 0.68])))
+	_mat.set_shader_parameter("snow_print_alpha", float(sn.get("print_alpha", 0.32)))
+	_mat.set_shader_parameter("snow_print_seconds", float(sn.get("print_seconds", 150.0)))
+	var wd: Dictionary = looks.get("wood", {})
+	_mat.set_shader_parameter("wood_wet", _col(wd.get("wet", [0.3, 0.02, 0.022])))
+	_mat.set_shader_parameter("wood_dry", _col(wd.get("dry", [0.2, 0.035, 0.025])))
+	_mat.set_shader_parameter("wood_alpha", float(wd.get("alpha", 0.9)))
+	var wr: Array = wd.get("roughness", [0.03, 0.32])
+	_mat.set_shader_parameter("wood_rough", Vector2(float(wr[0]), float(wr[1])))
+	var ws: Array = wd.get("specular", [1.0, 0.6])
+	_mat.set_shader_parameter("wood_spec", Vector2(float(ws[0]), float(ws[1])))
+	var wc: Array = wd.get("clearcoat", [1.0, 0.45])
+	_mat.set_shader_parameter("wood_coat", Vector2(float(wc[0]), float(wc[1])))
+	_mat.set_shader_parameter("wood_rim", float(wd.get("rim", 0.5)))
 
 
 ## True when the four corners of a mark (half extents hx, hy along t, b) all lie on something.
@@ -469,8 +570,9 @@ func _supported(at: Vector3, n: Vector3, t: Vector3, b: Vector3, hx: float, hy: 
 
 
 ## One mark of `kind` at `at` on a surface facing `n`; `t` is its x axis (its y axis is n x t), sx / sy its size in
-## metres. `grow`: seconds a pool spreads or a drip runs. Returns false when it was refused (budget, an edge).
-func _mark(kind: int, at: Vector3, n: Vector3, t: Vector3, sx: float, sy: float, grow: float, strength: float, snow: bool, check: bool) -> bool:
+## metres. `grow`: seconds a pool spreads or a drip runs. `ground`: the look (G_STONE / G_SNOW / G_WOOD, _ground()).
+## Returns false when it was refused (budget, an edge).
+func _mark(kind: int, at: Vector3, n: Vector3, t: Vector3, sx: float, sy: float, grow: float, strength: float, ground: int, check: bool) -> bool:
 	if _marks_left <= 0:
 		return false
 	var b: Vector3 = n.cross(t).normalized()
@@ -490,12 +592,17 @@ func _mark(kind: int, at: Vector3, n: Vector3, t: Vector3, sx: float, sy: float,
 	else:
 		stats["evicted"] = int(stats["evicted"]) + 1
 	stats["marks"] = int(stats["marks"]) + 1
-	if snow:
+	ground = clampi(ground, G_STONE, G_WOOD)
+	if ground == G_SNOW:
 		stats["snow"] = int(stats["snow"]) + 1
+	elif ground == G_WOOD:
+		stats["wood"] = int(stats["wood"]) + 1
 	var i: int = _start[kind] + slot
 	# a hair further out for each newer mark, so two of a kind that overlap never fight
-	_mm.set_instance_transform(i, Transform3D(Basis(t * sx, b * sy, n), at + n * (LIFT[kind] + 0.000004 * float(slot))))
-	_mm.set_instance_custom_data(i, Color(_clock, maxf(0.01, grow), float(kind) + _rng.randf() * 0.99, clampf(strength, 0.0, 1.0) + (2.0 if snow else 0.0)))
+	last_xf = Transform3D(Basis(t * sx, b * sy, n), at + n * (LIFT[kind] + 0.000004 * float(slot)))
+	last_custom = Color(_clock, maxf(0.01, grow), float(kind) + _rng.randf() * 0.99, encode_w(strength, ground))
+	_mm.set_instance_transform(i, last_xf)
+	_mm.set_instance_custom_data(i, last_custom)
 	if kind == POOL:
 		_pool_pos[slot] = at
 		_pool_r[slot] = maxf(sx, sy) * 0.42
@@ -503,6 +610,20 @@ func _mark(kind: int, at: Vector3, n: Vector3, t: Vector3, sx: float, sy: float,
 	if not is_processing():
 		set_process(true)
 	return true
+
+
+## A mark's INSTANCE_CUSTOM.w: its strength in [0, 0.999] plus 2 x its ground look (blood_decal.gdshader decodes it).
+static func encode_w(strength: float, ground: int) -> float:
+	return clampf(strength, 0.0, 0.999) + 2.0 * float(ground)
+
+
+## The newest mark's ground look and strength (tests; the dummy renderer keeps no MultiMesh data to read back).
+func last_ground() -> int:
+	return int(floor(last_custom.a * 0.5))
+
+
+func last_strength() -> float:
+	return last_custom.a - 2.0 * floor(last_custom.a * 0.5)
 
 
 # ================================================================== a death: the pool under the body
@@ -575,7 +696,7 @@ func pool_under(from: Vector3, big: float = 1.0) -> bool:
 	var size: float = _rng.randf_range(float(sz[0]), float(sz[1])) * big * lerpf(1.0, 0.7, 1.0 - horde_k())
 	var t: Vector3 = n.cross(Vector3.FORWARD).normalized().rotated(n, _rng.randf() * TAU)
 	var ok: bool = _mark(POOL, at, n, t, size, size * _rng.randf_range(0.8, 1.0), _rng.randf_range(float(grow[0]), float(grow[1])), 1.0,
-		_is_snow(hit["collider"], at, n), true)
+		_ground(hit["collider"], at, true), true)
 	if ok:
 		stats["pools"] = int(stats["pools"]) + 1
 		AudioDirector.play_3d("gore_drip", at, -6.0)
@@ -588,7 +709,7 @@ func pool_under(from: Vector3, big: float = 1.0) -> bool:
 			if h2.is_empty() or (h2["normal"] as Vector3).y < 0.75 or not Effects.persists_on(h2["collider"]):
 				continue
 			var s2: float = _rng.randf_range(0.28, 0.6)
-			_mark(SPLAT, h2["position"], h2["normal"], off.normalized(), s2 * _rng.randf_range(1.0, 1.7), s2, 1.0, 1.0, _is_snow(h2["collider"], h2["position"], n), false)
+			_mark(SPLAT, h2["position"], h2["normal"], off.normalized(), s2 * _rng.randf_range(1.0, 1.7), s2, 1.0, 1.0, _ground(h2["collider"], h2["position"], true), false)
 	return ok
 
 
@@ -690,7 +811,7 @@ func _tick_spurts(delta: float) -> void:
 				var n: Vector3 = hit["normal"]
 				var size: float = _rng.randf_range(0.22, 0.5)
 				_mark(SPLAT, hit["position"], n, n.cross(Vector3.FORWARD).normalized().rotated(n, _rng.randf() * TAU), size, size, 1.0, 1.0,
-					_is_snow(hit["collider"], hit["position"], n), false)
+					_ground(hit["collider"], hit["position"], true), false)
 
 
 # ================================================================== heavy bits
@@ -744,9 +865,13 @@ func chunks(at: Vector3, dir: Vector3, amount: int) -> void:
 	p.emitting = true
 
 
+
+
 # ================================================================== tracks: boot prints and crawler smears
 
-## `who` now leaves `steps` marks behind it: kind PRINT (trod in blood) or SMEAR (a crawler dragging itself).
+## `who` trod in blood (kind PRINT: its next footfalls leave prints, see footfall()) or drags itself (kind SMEAR: a
+## crawler, marked by distance, it has no feet). `steps`: prints (or smear marks) on a hard floor before the boots are
+## clean; snow takes tracks.snow_print_steps / tracks.print_steps times as many.
 func track(who: Node3D, kind: int, steps: int) -> void:
 	if not enabled() or who == null or steps <= 0:
 		return
@@ -754,22 +879,23 @@ func track(who: Node3D, kind: int, steps: int) -> void:
 	var slot: int = -1
 	var weakest: int = 0
 	for i: int in WALKERS:
-		if _w_left[i] > 0 and _w_id[i] == id:
+		if _w_blood[i] > 0.0 and _w_id[i] == id:
 			slot = i
 			break
-		if _w_left[i] <= 0 and slot < 0:
+		if _w_blood[i] <= 0.0 and slot < 0:
 			slot = i
-		if _w_left[i] < _w_left[weakest]:
+		if _w_blood[i] < _w_blood[weakest]:
 			weakest = i
 	if slot < 0:
 		slot = weakest
-	if _w_left[slot] <= 0:
+	if _w_blood[slot] <= 0.0:
 		_w_n += 1
 		_w_last[slot] = who.global_position
 		_w_side[slot] = 1.0
 	_w_id[slot] = id
-	_w_left[slot] = steps
-	_w_total[slot] = steps
+	_w_blood[slot] = 1.0
+	_w_steps[slot] = steps
+	_w_born[slot] = _clock
 	_w_kind[slot] = kind
 
 
@@ -782,21 +908,101 @@ func tracked() -> int:
 	return _w_n
 
 
+## The walker slot of `id` with marks of `kind` still to leave, or -1.
+func _walker_of(id: int, kind: int) -> int:
+	for i: int in WALKERS:
+		if _w_blood[i] > 0.0 and _w_id[i] == id and _w_kind[i] == kind:
+			return i
+	return -1
+
+
+## How much blood is left on `who`'s boots (0 = clean; tests).
+func boots(who: Node3D) -> float:
+	var s: int = _walker_of(who.get_instance_id(), PRINT) if who != null else -1
+	return _w_blood[s] if s >= 0 else 0.0
+
+
+## T-386: one footfall of `who`, the only place boot prints come from (not a timer, not a trail behind the capsule).
+## Callers, each from the step it already takes: Player._footstep (the local player: its own foot ray and surface are
+## passed in, so no second ray), RemoteBody (teammates and squad bots on every machine, from the steps it animates and
+## plays), Zombie._footstep (its clip's contact events, left and right; only asked while it is tracked). `at` is the
+## body's feet, `facing` where the body faces, `left` 1 for the left foot, 0 for the right, -1 = alternate.
+## Bloody boots leave a print that fades with each step (tracks.fade_power over what is left); a player or squad bot
+## on bare snow leaves a plain print (snow_prints) whatever its boots. Co-op: every machine lays its own from the
+## footfalls it has; nothing is sent.
+func footfall(who: Node3D, at: Vector3, facing: Vector3, left: int = -1, surface: String = "", hit: Dictionary = {}) -> void:
+	if who == null or not is_inside_tree():
+		return
+	var slot: int = _walker_of(who.get_instance_id(), PRINT) if _w_n > 0 and enabled() else -1
+	if slot < 0 and not (_snow_prints_on and who.is_in_group(&"players")):
+		return
+	if surface != "" and slot < 0 and look_of(surface) != G_SNOW:
+		return   # a player off the snow with clean boots: nothing to lay
+	if _marks_left <= 0:
+		return
+	stats["footfalls"] = int(stats["footfalls"]) + 1
+	var f: Vector3 = Vector3(facing.x, 0.0, facing.z)
+	f = f.normalized() if f.length_squared() > 0.0001 else Vector3.FORWARD
+	var right: Vector3 = f.cross(Vector3.UP).normalized()
+	var side: float = 1.0
+	if left >= 0:
+		side = -1.0 if left == 1 else 1.0
+	elif slot >= 0:
+		side = _w_side[slot]
+		_w_side[slot] = -side
+	var off: Vector3 = right * side * _foot_side_m
+	var pos: Vector3
+	var n: Vector3
+	var col: Object
+	if hit.has("position") and hit.has("normal") and hit.has("collider"):
+		n = hit["normal"]
+		pos = (hit["position"] as Vector3) + off - n * off.dot(n)
+		col = hit["collider"]
+	else:
+		if _rays_left < 2:
+			return
+		var from: Vector3 = at + off + Vector3.UP * 0.4
+		var h: Dictionary = _ray(from, from + Vector3.DOWN * 1.0)
+		if h.is_empty():
+			return
+		n = h["normal"]
+		pos = h["position"]
+		col = h["collider"]
+	if n.y < 0.7 or not Effects.persists_on(col):
+		return
+	var g: int = look_of(surface) if surface != "" else _ground(col, pos, true)
+	if g == G_OPEN:
+		g = _ground(col, pos, true)
+	if slot >= 0:
+		var b: float = _w_blood[slot]
+		_mark(PRINT, pos, n, right, _print_size.x, _print_size.y, 1.0, pow(clampf(b, 0.0, 1.0), _fade_power), g, false)
+		stats["prints"] = int(stats["prints"]) + 1
+		var per: float = float(maxi(1, _w_steps[slot])) * (float(_snow_print_steps) / float(_print_steps) if g == G_SNOW else 1.0)
+		_w_blood[slot] = b - 1.0 / per
+		if _w_blood[slot] <= 0.0001:
+			_w_blood[slot] = 0.0
+			_w_n -= 1
+	elif g == G_SNOW and who.is_in_group(&"players"):
+		if _mark(SNOW, pos, n, right, _snow_print_size.x, _snow_print_size.y, 1.0, 1.0, G_SNOW, false):
+			stats["snow_prints"] = int(stats["snow_prints"]) + 1
+
+
 func _tick_walkers() -> void:
 	for i: int in WALKERS:
-		if _w_left[i] <= 0:
+		if _w_blood[i] <= 0.0:
 			continue
 		var who: Node3D = instance_from_id(_w_id[i]) as Node3D
 		var z: Zombie = who as Zombie
-		if who == null or not who.is_inside_tree() or (z != null and not z.is_active()):
-			_w_left[i] = 0
+		var gone: bool = who == null or not who.is_inside_tree() or (z != null and not z.is_active())
+		if gone or (_w_kind[i] == PRINT and _clock - _w_born[i] > _boots_dry_seconds):
+			_w_blood[i] = 0.0   # gone, or the blood on its boots dried before it walked it off
 			_w_n -= 1
 			continue
-		var smear: bool = _w_kind[i] == SMEAR
+		if _w_kind[i] != SMEAR:
+			continue   # boot prints wait for footfalls
 		var d: Vector3 = who.global_position - _w_last[i]
 		d.y = 0.0
-		var stride: float = 0.5 if smear else 0.78
-		if d.length_squared() < stride * stride or _rays_left < 2 or _marks_left <= 0:
+		if d.length_squared() < _smear_stride * _smear_stride or _rays_left < 2 or _marks_left <= 0:
 			continue
 		var dir: Vector3 = d.normalized()
 		var from: Vector3 = who.global_position + Vector3.UP * 0.4
@@ -806,21 +1012,16 @@ func _tick_walkers() -> void:
 			continue
 		var n: Vector3 = hit["normal"]
 		var at: Vector3 = hit["position"]
-		var strength: float = float(_w_left[i]) / float(maxi(1, _w_total[i]))
-		var snow: bool = _is_snow(hit["collider"], at, n)
-		if smear:
-			_mark(SMEAR, at - dir * 0.35, n, dir, _rng.randf_range(0.8, 1.05), _rng.randf_range(0.34, 0.5), 1.0, 0.5 + 0.5 * strength, snow, false)
-		else:
-			var right: Vector3 = dir.cross(n).normalized()
-			_mark(PRINT, at + right * 0.11 * _w_side[i], n, right, 0.125, 0.3, 1.0, strength, snow, false)
-			_w_side[i] = -_w_side[i]
-			stats["prints"] = int(stats["prints"]) + 1
-		_w_left[i] -= 1
-		if _w_left[i] <= 0:
+		var strength: float = clampf(_w_blood[i], 0.0, 1.0)
+		_mark(SMEAR, at - dir * 0.35, n, dir, _rng.randf_range(0.8, 1.05), _rng.randf_range(0.34, 0.5), 1.0, 0.5 + 0.5 * strength,
+			_ground(hit["collider"], at, true), false)
+		_w_blood[i] -= 1.0 / float(maxi(1, _w_steps[i]))
+		if _w_blood[i] <= 0.0001:
+			_w_blood[i] = 0.0
 			_w_n -= 1
 
 
-## Who stands in a wet pool (players always; zombies only while there are few of them).
+## Who stands in a wet pool (players, teammates and squad bots always; zombies only while there are few of them).
 func _scan_pools() -> void:
 	var tree: SceneTree = get_tree()
 	for p: Node in tree.get_nodes_in_group(&"players"):

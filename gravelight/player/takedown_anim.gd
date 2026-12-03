@@ -568,6 +568,9 @@ static func gore(z: Zombie, p: Node3D, kind: String, at: Vector3, final: bool) -
 		Totenglocke.burst(z, at, Color(0.75, 0.9, 1.0), 14 if final else 6, 3.0, away)
 	if not ZombieGore.blood_allowed():
 		return
+	var taker: Player = p as Player
+	if final and taker != null and taker.weapons != null and taker.weapons.blood != null:
+		taker.weapons.blood.takedown()   # T-386: blood on the gun and the knife in the taker's own hands
 	if bool(G.get("through", false)):
 		# a gun move: the shot's own hit (the weapon's class decides what it leaves, as any bullet)
 		var wid: StringName = &""
