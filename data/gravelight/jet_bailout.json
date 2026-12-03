@@ -16,7 +16,7 @@
     "h_lo_m": 250.0,
     "h_hi_m": 1200.0,
     "sink_min": 4.5,
-    "sink_max": 12.0
+    "sink_max": 14.0
   },
   "canopy": {
     "_doc": "free_fall_s before the canopy opens (with a jolt of open_jolt_deg in the view); it swings swing_deg at swing_hz, more with every tear; a tear (canopy health down by demons.tear) sinks it faster (x 1 + tear_sink_mult x torn share). In the last flare_agl_m the pilot flares: a whole canopy comes down at flare_sink, a torn one keeps more of its sink. The landing hurts land_frac_per_mps of max health for each m/s over safe_sink, capped at land_cap_whole (canopy at or over half) or land_cap_torn. steer: m/s the move keys drift it. panels: the canopy's gores (a tear opens one).",

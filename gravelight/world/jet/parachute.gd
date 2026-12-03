@@ -108,7 +108,7 @@ func is_open() -> bool:
 func sink_now(agl_m: float = INF) -> float:
 	var s: float = sink_base * (1.0 + float(_cc.get("tear_sink_mult", 0.8)) * (1.0 - canopy)) if fall != null else sink_base
 	if fall != null and agl_m <= float(_cc.get("flare_agl_m", 12.0)):
-		s = lerpf(minf(s, float(_cc.get("flare_sink", 3.0))), s, clampf((1.0 - canopy) * 2.0, 0.0, 1.0))
+		s = lerpf(minf(s, float(_cc.get("flare_sink", 3.0))), s, clampf(1.0 - canopy, 0.0, 1.0))
 	return s
 
 

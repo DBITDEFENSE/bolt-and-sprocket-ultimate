@@ -993,15 +993,7 @@ func _end(landed_ok: bool) -> void:
 		GLBus.weapon_fired.disconnect(_on_shot)
 	if _horror != null and is_instance_valid(_horror):
 		_horror.set(&"fall_threat", 0.0)
-	# the demons left: back to their own brains (nothing to hunt: they climb away and go)
-	for v: Variant in demons:
-		if is_instance_valid(v):
-			var d: Nachtmahr = v as Nachtmahr
-			d.driver = null
-			d.flight = null
-			d.manual = false
-			if d.is_alive() and hub != null and is_instance_valid(hub) and Net.session != null and (Net.is_client() or Net.is_host()):
-				hub.send_demon_gone(String(d.name), false)
+	_release_demons()
 	for fl: Variant in _flares:
 		if is_instance_valid(fl):
 			(fl as Node).queue_free()
@@ -1010,8 +1002,22 @@ func _end(landed_ok: bool) -> void:
 	queue_free()
 
 
+## The demons left go back to their own brains (nothing to hunt: they climb away and go).
+func _release_demons() -> void:
+	for v: Variant in demons:
+		if is_instance_valid(v):
+			var d: Nachtmahr = v as Nachtmahr
+			d.driver = null
+			d.flight = null
+			d.manual = false
+			if d.is_alive() and hub != null and is_instance_valid(hub) and Net.session != null and (Net.is_client() or Net.is_host()):
+				hub.send_demon_gone(String(d.name), false)
+	demons.clear()
+
+
 func _exit_tree() -> void:
 	if not _ended:
+		_release_demons()
 		_remove_intercept()
 		if GLBus.weapon_fired.is_connected(_on_shot):
 			GLBus.weapon_fired.disconnect(_on_shot)

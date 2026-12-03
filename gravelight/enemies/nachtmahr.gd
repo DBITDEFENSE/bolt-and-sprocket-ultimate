@@ -153,7 +153,7 @@ func _on_hand_shot(pid: int, wid: StringName, _up: bool, origin: Vector3, dir: V
 
 ## A number of jet.json demons for this flight's assist level (a plain value is every level's).
 func _lv(key: String, default: Variant) -> Variant:
-	return JetAssist.pick(flight, cfg.get(key, null), default)
+	return JetAssist.pick(flight if is_instance_valid(flight) else null, cfg.get(key, null), default)
 
 
 func is_alive() -> bool:
