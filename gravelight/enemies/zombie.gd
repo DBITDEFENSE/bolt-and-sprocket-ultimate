@@ -5044,6 +5044,8 @@ func _update_audio(delta: float) -> void:
 ## A footstep from the locomotion clip's contact events, surface-aware: culled by distance to the
 ## target player and rate-capped across the horde (anim.json footsteps).
 func _footstep(_left: bool) -> void:
+	if Effects.gore != null and Effects.gore.tracked() > 0:
+		Effects.gore.footfall(self, global_position, -global_basis.z, 1 if _left else 0)   # T-386: bloody boots print here
 	var fs: Dictionary = _anim["footsteps"]
 	if (not puppet and not is_on_floor()) or target == null:
 		return

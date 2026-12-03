@@ -135,6 +135,8 @@ var _inertia_acc: float = 0.0          # (TickSpring: the time past the spring's
 var _reload_queued: bool = false   # a reload asked for while sprinting starts once the sprint ends
 ## Co-op puppet inventory (see the class doc). Set before setup().
 var mirror: bool = false
+## T-386: blood on the gun and the melee weapon in hand (the local human player's viewmodel only; null otherwise).
+var blood: GunBlood = null
 var _last_stand_stash: Dictionary = {}   # co-op downed: the loadout put away while crawling with the pistol
 
 
@@ -922,6 +924,8 @@ func _fire(w: WeaponInstance) -> void:
 	if not PerkManager.round_saved(player.player_id, w):   # Twin Barrel III: one shot in four is free (T-075)
 		w.mag -= 1
 	_fired_this_frame = true
+	if blood != null:
+		blood.fired()   # T-386
 	if w.mag == 0 and w.mag_size() > 1 and not w.data.has("stream"):
 		AudioDirector.play_2d("last_round_click", -3.0, 0.0)   # the "last bullet" tell: a light hollow click
 	if player.camera != null:
@@ -1183,6 +1187,8 @@ func _fire_underbarrel(w: WeaponInstance) -> void:
 
 ## Per-zombie on-hit bonuses for upgraded bullets.
 func _on_hit_effects(w: WeaponInstance, z: Zombie, limb: StringName, killed: bool, head_pos: Vector3) -> void:
+	if killed and blood != null and player.camera != null:
+		blood.kill_at(head_pos, player.camera.global_position)   # T-386: a close kill splashes the gun
 	if not w.kit.is_empty():
 		var eye: Vector3 = player.camera.global_position if player.camera != null else player.global_position
 		WeaponKit.on_hit(w, z, killed, eye.distance_to(head_pos), player.player_id)
@@ -1422,6 +1428,8 @@ func start_reload() -> void:
 		return
 	_reload_queued = false
 	_reloading = true
+	if blood != null:
+		blood.reload()   # T-386: the hands wipe some of the blood off
 	ads_t = minf(ads_t, 0.4)
 	# Overclock Cordial: the start of any reload may release a static burst (once per reload, so a bolt or
 	# shell-by-shell reload counts on its first round only; later rounds go through _tick_reload).
@@ -1586,6 +1594,8 @@ func _melee_strike(md: Dictionary) -> void:
 	for i: int in mini(int(md["targets"]), candidates.size()):
 		var z2: Zombie = candidates[i][1]
 		var killed: bool = z2.take_damage(dmg, &"torso", melee_id, player.player_id, &"melee")
+		if blood != null:
+			blood.melee(killed)   # T-386
 		GLBus.enemy_hit_feedback.emit(player.player_id, killed, false)
 		Effects.blood(z2.global_position + Vector3.UP * float(K.get("blood_h_m", 1.2)), fwd)
 		hit_any = true
@@ -1842,6 +1852,11 @@ const FLASH_SCALE: Dictionary = {&"pistol": 0.7, &"smg": 0.85, &"assault": 0.95,
 
 
 func _build_viewmodel() -> void:
+	if blood == null and player != null and player.is_local and not player.is_bot and not player.is_companion:
+		blood = GunBlood.new()
+		blood.name = "GunBlood"
+		blood.setup((Effects.vfx.get("gore", {}) as Dictionary).get("weapon", {}))
+		add_child(blood)
 	# Everything first-person lives under _rig, which is scaled (k, k, 1) in camera space. That projects
 	# exactly like rendering the viewmodel with its own narrower FOV (data: feel.viewmodel_fov), so guns
 	# keep the same size and framing whatever the FOV setting or ADS zoom, and the sight line (the camera
@@ -1941,6 +1956,8 @@ func _rebuild_gun() -> void:
 	_model = WeaponModels.build(w.base_id(), w.upgraded, camo, klook)
 	WeaponCosmetics.dress(_model, w.base_id(), cos, str(klook.get("sig", "")))
 	_gun.add_child(_model)
+	if blood != null:
+		blood.dress(_model, w.id, GunBlood.GUN)   # T-386: before the flash and the flame are added under it
 	for part: String in ["Mag", "Bolt", "Slide", "Pump", "Cover", "Barrels", "Crank", "Rocket", "Valve"]:
 		var n: Node3D = _model.get_node_or_null(part) as Node3D
 		if n != null:
@@ -2134,6 +2151,8 @@ func _rebuild_knife() -> void:
 	if _knife != null:
 		_knife.queue_free()
 	_knife = WeaponModels.build(melee_id)
+	if blood != null:
+		blood.dress(_knife, melee_id, GunBlood.MELEE)
 	_set_vm_layer(_knife)
 	_rig.add_child(_knife)
 	_knife.hide()

@@ -2449,6 +2449,8 @@ func _footstep(volume_db: float) -> void:
 	var surface: String = _floor_surface(hit.get("collider") as Object) if not hit.is_empty() else str(SurfaceTable.cfg()["no_floor"])
 	AudioDirector.play_2d(SurfaceTable.footstep_key(surface), volume_db, 0.0)
 	MoveSound.step(self)   # T-354: the gear moves with the step
+	if Effects.gore != null:
+		Effects.gore.footfall(self, global_position, -global_basis.z, _step_count & 1, surface, hit)   # T-386: prints at this step
 
 
 ## Floor material (cached per collider): SurfaceTable.classify (a "surface" meta on the collider or its parent, a moving
