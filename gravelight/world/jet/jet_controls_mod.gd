@@ -75,6 +75,7 @@ func jet_start(f: JetFlight) -> void:
 	tc = table()
 	kc = tc.get("keys", {})
 	gcas = JetGcas.new(tc.get("gcas", {}))
+	gcas.mode = JetGcas.mode_for(f)
 	bombs_in = f.bombs
 	if f.hud != null:
 		hints = JetKeyHints.new()

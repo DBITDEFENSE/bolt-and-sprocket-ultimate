@@ -113,7 +113,17 @@ func tick(f: JetFlight, inp: Dictionary, delta: float) -> void:
 		acts += 1
 		act_t = 0.0
 	if acting:
-		_fly(f, inp, esc, engines)
+		_fly(f, inp, _climb_needed(s, esc, margin) if engines else esc, engines)
+
+
+## The climb the save flies: escape_deg, or steeper (up to escape_max_deg) when the ground the profile saw ahead rises
+## faster than that (a hillside steeper than the escape climb).
+func _climb_needed(s: JetRules.State, esc: float, margin: float) -> float:
+	var need: float = esc
+	for k: int in _gy.size():
+		if _gd[k] > 1.0 and _gy[k] > -INF:
+			need = maxf(need, atan2(_gy[k] + margin - s.pos.y, _gd[k]))
+	return minf(need, deg_to_rad(float(gc.get("escape_max_deg", 40.0))))
 
 
 ## Why it stands aside now ("" = it watches): on the ground or rolling, the auto-land flying, the gear down near the
@@ -150,7 +160,7 @@ static func n_avail(s: JetRules.State, v: float, fm: FlightModel.Cfg, ic: Dictio
 
 
 ## The recovery flown on paper from state `s`: `react` s unloaded and rolling level (the sink grows by g x (1 - cos
-## bank)), then the pull at g_share x n_avail to `esc` rad of climb, then after_s on it, at constant speed. Fills `xs`
+## bank), or at the rate the load now gives if that is worse: a pilot pushing keeps pushing), then the pull at g_share x n_avail to `esc` rad of climb, then after_s on it, at constant speed. Fills `xs`
 ## (metres along the flat track from here) and `zs` (world height), STEPS + 1 points each, and returns the farthest x.
 ## Pure (tests call it).
 static func predict(s: JetRules.State, fm: FlightModel.Cfg, ic: Dictionary, c: Dictionary, react: float, esc: float, xs: PackedFloat32Array, zs: PackedFloat32Array) -> float:
@@ -162,6 +172,9 @@ static func predict(s: JetRules.State, fm: FlightModel.Cfg, ic: Dictionary, c: D
 		t_roll = bank / maxf(0.4, FlightModel.roll_rate_max(v, fm)) + fm.roll_tau
 	var t_d: float = react + t_roll
 	var a_z: float = -g * clampf(1.0 - cos(bank), 0.0, 1.0)
+	# (a pilot pushing now keeps pushing through the reaction: the sink grows at today's rate if that is worse)
+	var gam0: float = asin(clampf(s.vel.y / v, -1.0, 1.0))
+	a_z = minf(a_z, g * (s.g_load * cos(bank) * cos(gam0) - 1.0))
 	var n_eff: float = maxf(1.3, float(c.get("g_share", 0.85)) * n_avail(s, v, fm, ic))
 	var vz1: float = clampf(s.vel.y + a_z * t_d, -v, v)
 	var gam1: float = asin(clampf(vz1 / v, -1.0, 1.0))

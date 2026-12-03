@@ -181,7 +181,7 @@ func _draw() -> void:
 	var pad_x: float = float(hc.get("pad_x", 10))
 	var row_h: float = float(maxi(kpx, lpx)) + 10.0 + float(hc.get("row_gap", 6))
 	var right: float = vp.x - m.x
-	var y: float = vp.y * float(hc.get("top_frac", 0.3))
+	var y: float = top_y(vp, row_h)
 	var dim_a: float = float(hc.get("dim_alpha", 0.4))
 	var t: float = Time.get_ticks_msec() / 1000.0
 	for lv: Variant in lines:
@@ -222,5 +222,14 @@ func strip_rect(vp: Vector2) -> Rect2:
 		var tw: float = _type.get_string_size(str(l["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, lpx).x
 		var kw: float = _mono.get_string_size(str(l["key"]), HORIZONTAL_ALIGNMENT_LEFT, -1, kpx).x + 14.0
 		widest = maxf(widest, tw + kw + float(hc.get("pad_x", 10)))
-	var top: float = vp.y * float(hc.get("top_frac", 0.3)) - 2.0
+	var top: float = top_y(vp, row_h) - 2.0
 	return Rect2(vp.x - m.x - widest, top, widest, row_h * float(lines.size()))
+
+
+## Where the first row goes: top_frac of the height down, raised so the last row ends bottom_reserve_px over the HUD's
+## bottom margin (the weapons panel and the airframe readout live there), never above top_min_frac.
+func top_y(vp: Vector2, row_h: float) -> float:
+	var m: Vector2 = MenuKit.hud_margin(vp)
+	var want: float = vp.y * float(hc.get("top_frac", 0.3))
+	var limit: float = vp.y - m.y - float(hc.get("bottom_reserve_px", 384.0)) - row_h * float(lines.size())
+	return maxf(vp.y * float(hc.get("top_min_frac", 0.18)), minf(want, limit))
