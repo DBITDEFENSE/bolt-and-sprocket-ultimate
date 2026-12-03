@@ -3,10 +3,8 @@ extends Node
 ##   1  Direct: a pilot flies straight out past the edge: it is ranged (no hit), then hit by aimed fire; it turns
 ##      back and the fire stops; the pools drew the bursts; the cost of a second of aimed fire.
 ##   2  Easy: the same pilot is ranged, the assist turns it home, never a hit, no damage.
-## `-- --measure` adds the numbers table of docs/u27b/t375_flak.md (each level, `--seeds=N` runs a row, default 10):
-## straight out (first ranging burst to first hit, hits and damage per 10 s outside, time to lose the airframe) and
-## turning back at each stage (the first ranging burst, the first aimed burst, 5 s of aimed fire): the damage it costs.
-##   godot --headless --audio-driver Dummy --path . res://gravelight/tools_src/smoke_jet_flak.tscn [-- --measure]
+## The numbers table of docs/u27b/t375_flak.md is flak_measure.tscn (a flat world of its own: quicker).
+##   godot --headless --audio-driver Dummy --path . res://gravelight/tools_src/smoke_jet_flak.tscn
 
 const DT: float = 1.0 / 60.0
 const PER: int = 60
@@ -22,8 +20,6 @@ var _m: JetFlakMod
 var _c: Vector2
 var _bc: Dictionary
 var _ft: Dictionary
-var _measure: bool = false
-var _seeds: int = 10
 var _fx_usec: int = 0
 var _fx_ticks: int = 0
 var _aimed_mod_us: PackedInt32Array = PackedInt32Array()   # per tick under aimed fire (the cost line)
@@ -33,11 +29,6 @@ var _aimed_fx_us: PackedInt32Array = PackedInt32Array()
 func _ready() -> void:
 	ProfileSave.path = "user://_qa_flak_profile.json"
 	ProfileSave.profile = ProfileSave.new_profile()
-	for a: String in OS.get_cmdline_user_args():
-		if a == "--measure":
-			_measure = true
-		elif a.begins_with("--seeds="):
-			_seeds = maxi(1, int(a.trim_prefix("--seeds=")))
 	_run.call_deferred()
 
 
@@ -85,8 +76,6 @@ func _run() -> void:
 	_ft = GLData.table("jet_flak")
 	await _direct_case()
 	await _easy_case()
-	if _measure:
-		await _measure_all()
 	GLSettings.values.erase("jet_assist_level")
 	_finish()
 
@@ -250,60 +239,6 @@ func _easy_case() -> void:
 	_check(float(far[0]) < float(_bc["turn_m"]) + 400.0, "Easy: the assist turns it home (furthest %.0f m with the stick held out; now %.0f m)" % [float(far[0]), _r()])
 
 
-# ================================================================== the numbers
-
-func _measure_all() -> void:
-	print("[flak-measure] | level | runs | first ranging burst to first hit (s) | hits / 10 s out | damage / 10 s out | airframe lost (of runs) | time to lose it (s from the first burst) | turn back at the first ranging burst: damage | at the first aimed burst | after 5 s of aimed fire | crashed into the ground |")
-	print("[flak-measure] |---|---|---|---|---|---|---|---|---|---|---|")
-	for level: String in ["easy", "assisted", "direct"]:
-		var tfh: Array = []
-		var hpt: Array = []
-		var dpt: Array = []
-		var lost: Array = []
-		var crashes: int = 0
-		var tb: Array = [[], [], []]
-		for sd: int in _seeds:
-			var brg: float = 360.0 * float(sd) / float(_seeds) + 13.0
-			# straight out
-			if not await _board(level):
-				continue
-			_place(float(_bc["warn_m"]) - 40.0, brg, 105.0)
-			_m.rng.seed = 1000 + sd
-			await _fly(60.0, _out_inp)
-			var out_s: float = maxf(0.1, _m.out_t + _m.home_t)
-			if _m.first_hit_t >= 0.0:
-				tfh.append(_m.first_hit_t - _m.first_burst_t)
-			hpt.append(float(_m.hits) / out_s * 10.0)
-			dpt.append(_m.damage / out_s * 10.0)
-			if not _air():
-				if is_instance_valid(_f) and _f.crashed and _f.bailed == false and _m.damage < 99.0:
-					crashes += 1   # (flew into the ground with airframe left: the far country, not the flak)
-				lost.append(_m.clock - maxf(0.0, _m.first_burst_t))
-			print("[flak-measure]   %s seed %d brg %.0f straight out: %s, %s" % [level, sd, brg, _m.summary(), "lost" if not _air() else "flying"])
-			# turning back at each stage
-			for st: int in 3:
-				if not await _board(level):
-					continue
-				_place(float(_bc["warn_m"]) - 40.0, brg, 105.0)
-				_m.rng.seed = 2000 + sd * 3 + st
-				var trig: Callable
-				match st:
-					0:
-						trig = func() -> bool: return _m.bursts >= 1
-					1:
-						trig = func() -> bool: return _m.aimed_bursts >= 1 or (level == "easy" and _m.out_t >= 6.0)
-					_:
-						trig = func() -> bool: return _m.aim_t >= 5.0 or (level == "easy" and _m.out_t >= 10.0)
-				await _fly(40.0, _out_inp, trig)
-				var d0: float = _m.damage
-				if _air():
-					await _fly(14.0, _home_inp)
-				tb[st].append(_m.damage - d0)
-				if is_instance_valid(_f) and _f.crashed and not _f.bailed and _m.damage < 99.0:
-					crashes += 1
-		print("[flak-measure] | %s | %d | %s | %s | %s | %d of %d | %s | %s | %s | %s | %d |" % [level, _seeds, _stat(tfh, "never"), _stat(hpt), _stat(dpt), lost.size(), _seeds, _stat(lost, "-"), _stat(tb[0]), _stat(tb[1]), _stat(tb[2]), crashes])
-
-
 ## [mean, median, max] of `a`.
 static func _mean_max(a: PackedInt32Array) -> Vector3:
 	if a.is_empty():
@@ -314,19 +249,6 @@ static func _mean_max(a: PackedInt32Array) -> Vector3:
 	for v: int in b:
 		s += float(v)
 	return Vector3(s / float(b.size()), float(b[b.size() / 2]), float(b[b.size() - 1]))
-
-
-static func _stat(a: Array, none: String = "0") -> String:
-	if a.is_empty():
-		return none
-	var s: float = 0.0
-	var lo: float = INF
-	var hi: float = -INF
-	for v: Variant in a:
-		s += float(v)
-		lo = minf(lo, float(v))
-		hi = maxf(hi, float(v))
-	return "%.1f (%.1f..%.1f)" % [s / float(a.size()), lo, hi]
 
 
 func _finish() -> void:
