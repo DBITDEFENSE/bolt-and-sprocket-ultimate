@@ -13,6 +13,14 @@
     "reset_in_m": 40.0,
     "kill_s": {"easy": 0.0, "assisted": 18.0, "direct": 13.0}
   },
+  "hold_fire": {
+    "_doc": "Set pieces a pilot is meant to win are never flakked: while one is live (rocket: a rocket launch from its warning until it is gone, RocketLaunch armed or its rocket still a target; airship: the TOTENVOGEL encounter while its phase is ACTIVE, airship_phase = HomageEncounter.Phase.ACTIVE) and after_s past its end, the batteries hold fire and the edge is what it was before the flak: the instructor's turn home at jet.json bounds.turn_m on every level (not hard_m) and the plain boundary line. So the intercept's own setup legs fly the path they were built on, and the edge behind the rocket site stays shut. A hold disarms the shells already in the air. Checked poll_s apart.",
+    "rocket": true,
+    "airship": true,
+    "airship_phase": 1,
+    "after_s": 8.0,
+    "poll_s": 0.25
+  },
   "ranging": {
     "_doc": "Warning fire: rate_hz bursts a second; the first comes at once. Each bursts miss_m[0] metres off the jet's path at the start, closing to miss_m[1] by ranging_s (it gets closer by the second), biased ahead of the nose by ahead_k.",
     "rate_hz": 1.6,

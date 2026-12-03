@@ -31,6 +31,14 @@ added. The fire has three stages:
     times home_k, so turning back is never fatal by rule.
 - **Relent:** the batteries stop 2 s after the pilot starts the turn for home, once the jet's path or the pilot's aim
   is within 50 degrees of home. The clocks reset 40 m back inside `warn_m`.
+- **Set pieces hold the batteries** (`jet_flak.json hold_fire`). A set piece is a rocket launch, from its warning
+  until the rocket is gone, or the airship encounter while it is active. While one is live, and for 8 s after it
+  ends, the batteries hold fire, the shells already in the air are disarmed, and the edge is what it was before the
+  flak: the instructor's turn home at turn_m on every level, and the plain boundary line. A pilot attacking the
+  rocket in its climb, or fighting the airship, is never flakked for it, and the edge behind the rocket site stays
+  shut. (Found after the merge: `smoke_v2_intercept` lost the rocket because its setup leg, 1100 m beyond the site,
+  is no longer turned home at 900 m once the turn moves out to `hard_m`. The fire itself was not the cause.)
+  The shells' own random source also means a burst never moves the global one.
 
 How the levels differ:
 - **Easy** keeps today's turn home at `turn_m` (900 m) and only ever draws ranging fire, which is the reason given for
@@ -126,6 +134,23 @@ The look and the cost:
 
   The flash was also lengthened to 0.22 s. A burst ahead still passes in a second or two at cruise, so the capture
   scene waits for a frame with one in view before it shoots.
+- **The rocket intercept (found by the lead after the merge into u27b-lead).** `smoke_v2_intercept` failed with flak
+  on all three seeds (13 to 17 rounds instead of 32) and passed without it. Three runs on seed 370 found the cause:
+  - A, as merged: all 17 bursts (1 hit, 5.9 points) came during the setup legs before lift-off, while the launch was
+    armed, and the jet reached 1425 m from the centre. 9 rounds hit; FAIL.
+  - B, no bursts at all but the moved forced turn kept: the jet still flew out to 1419 m and was lost; FAIL.
+  - C, the bursts on but Assisted's forced turn back at 900 m: 6 ranging bursts, no damage, the jet turned at
+    1081 m, 32 rounds and the kill; PASS.
+
+  So the cause was the moved forced turn, not the fire. The intercept's own setup leg flies out to a point 1100 m
+  beyond the site (about 1200 m from the centre). Before flak, the instructor turned the Assisted pilot home at
+  900 m. With the turn moved out to hard_m, the setup leg ran 350 m further and broke the firing run.
+
+  The fix is the set-piece hold above: no fire, and the old turn at turn_m, from the launch's warning until 8 s
+  after the rocket is gone. It also covers the airship. Its arrival starts 933 m out, and its racetrack reaches about
+  600 m from the centre, so a pilot chasing it 300 to 500 m off would otherwise cross warn_m and even aimed_m. The
+  airship has flak of its own. The live check is by duck type on the groups `rocket_launch` (`armed`, or
+  `target_mode()` not off) and `totenvogel_encounter` (`phase` ACTIVE), polled every 0.25 s.
 - **The batteries stand on the flight's ground** (`JetFlight.ground_at`, which includes `LandscapeTerrain`'s far
   country on Map 0), raised 2 m to the muzzle.
 
@@ -186,7 +211,7 @@ Other limits:
 ## Tests and smokes run
 
 - `check_scripts`: 1279 scripts, 0 failed.
-- `test_u27b_flak`: 12 of 12 (399 asserts), covering:
+- `test_u27b_flak`: 13 of 13 (411 asserts) after the set-piece fix, covering:
   - the table is wired;
   - the stages by distance and time;
   - the chance curve;
@@ -198,7 +223,21 @@ Other limits:
   - turning back ends the fire;
   - the HUD line;
   - the pool caps, and the billboards keeping their scale;
-  - 30 / 60 / 144 Hz: the same bursts, the same aimed bursts, the first burst within a tick, the clocks within 0.1 s.
+  - 30 / 60 / 144 Hz: the same bursts, the same aimed bursts, the first burst within a tick, the clocks within 0.1 s;
+  - set pieces hold the batteries: an armed launch holds them, puts the turn back at turn_m on Direct and shows the
+    plain line; the batteries open up again after_s after it ends; the airship's active encounter holds them too.
+- After the set-piece fix, on the merged branch (u27b-lead in):
+  - `smoke_v2_intercept` on seeds 370, 1, 2 and 3: PASS 4 of 4. Each run: 32 rounds, 1 kill, 1 hold, 0 bursts.
+  - `smoke_rocket_launch` PASS (24), `smoke_botmode_jet` PASS (18), `smoke_jet_flak` PASS, `smoke_totenvogel_online`
+    PASS, `smoke_jet_weapons_online` PASS.
+  - `test_u27b_flak` 13 of 13 (411 asserts). `check_scripts`: 1304 scripts, 0 failed.
+  - `smoke_jet_weapons`: 3 of 7 passes with the module live, 10 of 10 with parts of it inert. The failing check is
+    always the Hagel salvo ("1 or 2 of 6" against ">= 3"). The salvo's scatter is `randf()` after the smoke's
+    `seed(370)`, and the bursts differ from run to run even with the module inert, so it is a draw-count lottery.
+    T-370 seeded it after "one failure in three", and the seed does not fix that. A trace shows the flak fires only
+    during the landing leg, after the salvo: two ranging bursts as the approach to the long strip starts 832 m out.
+    The module adds no global draws before the salvo (the burst's puff size now uses its own RNG anyway). I left the
+    smoke alone: it is not mine, and loosening it is the lead's call.
 - At the final code (533fc5b6):
   - `test_t295_flight`: 20 of 20 (165 asserts).
   - `test_u27_assist*` (`test_u27_assist`, `test_u27_assist_random`): 26 of 26 (190 asserts).
@@ -237,6 +276,10 @@ fixes. All six frames of each pass are kept, git-ignored, in this worktree under
 
 ## Not done / limits
 
+- The long strip's west approach (`smoke_jet_weapons` places the jet 832 m out) draws one or two ranging bursts
+  before the jet is back inside `warn_m`. They do no damage, and the jet is heading home, so the batteries relent
+  after 2 s. A gear-down exemption would remove them; it is not built.
+
 - **Other peers do not see the tracers or FlakBurst's own puff.** They see a small air blast (the blast pool's look)
   and hear the burst. A JetHub method that mirrors `FlakBurst.tracer` would fix this; `jet_hub.gd` is not in this
   section's files.
@@ -245,6 +288,8 @@ fixes. All six frames of each pass are kept, git-ignored, in this worktree under
 - The flight camera's far plane (2100 m) was sized for a jet at most 900 m out. Assisted and Direct can now be 1600 to
   2000 m out, so the airfield can be past the far plane and inside the fog's end when you look back at it. The fog
   hides it, but T-373 (who owns `flight_view.json`) may want to know.
+- The hold is all-or-nothing in time. While a set piece is live, the whole edge is the old instructor wall, not just
+  the airspace round the set piece. With the wall back at turn_m this opens nothing.
 - There is no setting to turn the flak off. The contract says "flak is a rule, its strength is data".
 
 ## What only the owner can do

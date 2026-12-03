@@ -366,3 +366,49 @@ func test_frame_rate_independence() -> void:
 		assert_almost_eq(float(r[3]), float(r60[3]), 1.0 / 30.0 + 0.001, "%.0f Hz: the first burst at the same time" % r[0])
 		assert_almost_eq(float(r[4]), float(r60[4]), 0.1, "%.0f Hz: the same time out" % r[0])
 		assert_almost_eq(float(r[5]), float(r60[5]), 0.1, "%.0f Hz: the same time under aimed fire" % r[0])
+
+
+## A stand-in for a set piece (RocketLaunch's `armed` / `target_mode`, HomageEncounter's `phase`), read by duck type.
+func _set_piece(group: StringName, src: String) -> Node:
+	var gs: GDScript = GDScript.new()
+	gs.source_code = src
+	gs.reload()
+	var n: Node3D = Node3D.new()
+	n.set_script(gs)
+	n.add_to_group(group)
+	_host.add_child(n)
+	return n
+
+
+## (the v2 intercept regression, merge of u27b-lead): a rocket launch holds the batteries and puts the edge back to the
+## instructor's turn at turn_m on every level; its end plus after_s lets them open up again; the airship holds them too.
+func test_set_pieces_hold_the_batteries() -> void:
+	var hc: Dictionary = _ft["hold_fire"]
+	var rl: Node = _set_piece(&"rocket_launch", "extends Node3D\nvar armed: bool = true\nfunc target_mode() -> StringName:\n\treturn &\"pad\" if armed else &\"off\"\n")
+	assert_eq(JetFlakMod.set_piece_live(get_tree(), hc), "rocket", "an armed launch is a live set piece")
+	var f: JetFlight = _fly("direct")
+	var m: JetFlakMod = _mod(f)
+	var turn_m: float = float(GLData.table("jet")["bounds"]["turn_m"])
+	_airborne(f, turn_m + 150.0, Vector3.RIGHT, Vector3.RIGHT, 100.0)
+	var inp: Dictionary = {}
+	m.jet_input(f, inp, DT)
+	assert_eq(m.hold, "rocket", "held for the rocket")
+	assert_eq(int(inp.get("bounds_b", -1)), 2, "held: past turn_m the instructor turns it home, as before the flak (Direct's hard_m is %s)" % str(_ft["stages"]["hard_m"]["direct"]))
+	await _run(f, _out_aim, 4.0)
+	assert_eq(m.bursts, 0, "no burst while the launch is live")
+	assert_false(f.has_meta(&"flak_warn"), "the plain boundary line while held")
+	assert_lt(_r(f), float(_ft["stages"]["hard_m"]["direct"]), "the edge behind it stays shut (r %.0f)" % _r(f))
+	# the launch is over: after_s later the batteries open up on a jet still outside
+	rl.set(&"armed", false)
+	_airborne(f, float(_ft["stages"]["aimed_m"]) + 50.0, Vector3.RIGHT, Vector3.RIGHT, 100.0)
+	await _run(f, _out_aim, float(hc["after_s"]) - 1.0)
+	assert_eq(m.bursts, 0, "still held inside after_s")
+	await _run(f, _out_aim, 3.0)
+	assert_eq(m.hold, "", "the hold ends after_s past the launch")
+	assert_gt(m.bursts, 0, "and the batteries open up again (%d bursts)" % m.bursts)
+	rl.queue_free()
+	var ship: Node = _set_piece(&"totenvogel_encounter", "extends Node3D\nvar phase: int = %d\n" % int(hc["airship_phase"]))
+	assert_eq(JetFlakMod.set_piece_live(get_tree(), hc), "airship", "the airship's active encounter is a live set piece")
+	assert_eq(int(hc["airship_phase"]), int(TotenvogelEncounter.Phase.ACTIVE), "airship_phase is HomageEncounter.Phase.ACTIVE")
+	ship.set(&"phase", 0)
+	assert_eq(JetFlakMod.set_piece_live(get_tree(), hc), "", "an idle encounter holds nothing")

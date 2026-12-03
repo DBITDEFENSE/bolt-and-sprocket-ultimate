@@ -47,6 +47,11 @@ var first_hit_t: float = -1.0
 var last_burst_t: float = -1.0
 var max_live_shells: int = 0
 var warn_text: String = ""
+var hold: String = ""                      # "" or the set piece the batteries hold fire for ("rocket", "airship")
+var holds: int = 0                         # how many times a hold began this flight (tests, smokes)
+var _hold_until: float = -1.0              # (_hold_clock) the hold lasts hold_fire.after_s past the set piece
+var _hold_clock: float = 0.0
+var _hold_poll: float = 0.0
 var shake: float = 0.0                   # degrees, fading (decay_s)
 var cost_usec: int = 0                   # jet_input + jet_step time, summed (the cost line)
 var cost_ticks: int = 0
@@ -116,13 +121,23 @@ func jet_start(f: Node) -> void:
 		fx = FlakBurst.of(flight.get_parent() if flight.get_parent() != null else flight)
 
 
-func jet_input(_f: Node, inp: Dictionary, _delta: float) -> void:
+func jet_input(_f: Node, inp: Dictionary, delta: float) -> void:
 	if flight == null or flight.phase != JetFlight.Phase.AIR:
 		return
 	var t0: int = Time.get_ticks_usec()
 	_level_cfg()
 	var p: Vector3 = flight.s.pos
 	radius = Vector2(p.x - _center.x, p.z - _center.y).length()
+	_update_hold(delta)
+	if hold != "":
+		# a set piece in the air (a rocket launch, the airship): the batteries stand down and the edge is what it was
+		# before the flak, the instructor's turn home at turn_m on every level and the plain boundary line
+		inp["bounds_b"] = turn_state(radius, _warn_m, _turn_m)
+		if flight.has_meta(&"flak_warn"):
+			flight.remove_meta(&"flak_warn")
+			_warn_key = -1
+		cost_usec += Time.get_ticks_usec() - t0
+		return
 	# the forced turn home: at turn_m on Easy (as today), out at hard_m on Assisted and Direct (the flak is the wall)
 	inp["bounds_b"] = turn_state(radius, _warn_m, _hard_m)
 	if radius > _warn_m:
@@ -130,12 +145,53 @@ func jet_input(_f: Node, inp: Dictionary, _delta: float) -> void:
 	cost_usec += Time.get_ticks_usec() - t0
 
 
+## The hold for set pieces (hold_fire in the table), polled poll_s apart: a live set piece holds the batteries, and
+## after_s past its end they wait before they open up again. Beginning a hold disarms every shell already in the air
+## (its burst still blooms, it cannot hit).
+func _update_hold(delta: float) -> void:
+	var hc: Dictionary = cfg.get("hold_fire", {})
+	_hold_clock += delta
+	_hold_poll -= delta
+	if _hold_poll <= 0.0:
+		_hold_poll = float(hc.get("poll_s", 0.25))
+		var why: String = set_piece_live(flight.get_tree() if flight.is_inside_tree() else null, hc)
+		if why != "":
+			if hold == "":
+				holds += 1
+				_sh_hit.fill(0)
+			hold = why
+			_hold_until = _hold_clock + float(hc.get("after_s", 8.0))
+	if hold != "" and _hold_clock >= _hold_until:
+		hold = ""
+
+
+## Which set piece is live now ("" none): a rocket launch from its warning until it is gone (group rocket_launch:
+## armed, or its rocket still a target), the airship while its encounter is active (group totenvogel_encounter, phase
+## ACTIVE). Read by duck type, so the module needs neither class loaded.
+static func set_piece_live(tree: SceneTree, hc: Dictionary) -> String:
+	if tree == null:
+		return ""
+	if bool(hc.get("rocket", true)):
+		for n: Node in tree.get_nodes_in_group(&"rocket_launch"):
+			if bool(n.get(&"armed")) or (n.has_method(&"target_mode") and StringName(n.call(&"target_mode")) != &"off"):
+				return "rocket"
+	if bool(hc.get("airship", true)):
+		for n: Node in tree.get_nodes_in_group(&"totenvogel_encounter"):
+			if n.get(&"phase") != null and int(n.get(&"phase")) == int(hc.get("airship_phase", 1)):
+				return "airship"
+	return ""
+
+
 func jet_step(_f: Node, _inp: Dictionary, delta: float) -> void:
 	if flight == null:
 		return
 	var t0: int = Time.get_ticks_usec()
 	var in_air: bool = flight.phase == JetFlight.Phase.AIR
-	if in_air:
+	if in_air and hold != "":
+		clock += delta
+		stage = Stage.NONE   # (held: no fire, and the clocks wait: the pilot comes back to the edge as he left it)
+		_acc = 1.0
+	elif in_air:
 		clock += delta
 		_update_stage(delta)
 		_fire(delta)
@@ -533,6 +589,10 @@ func reset() -> void:
 	first_burst_t = -1.0
 	first_hit_t = -1.0
 	last_burst_t = -1.0
+	hold = ""
+	holds = 0
+	_hold_until = -1.0
+	_hold_poll = 0.0
 	max_live_shells = 0
 	shake = 0.0
 	_acc = 1.0
@@ -542,5 +602,5 @@ func reset() -> void:
 
 ## One line for the logs and the note.
 func summary() -> String:
-	return "stage %s r %.0f out %.1f s aimed %.1f s | bursts %d (aimed %d) hits %d escaped %d damage %.1f | first burst %.1f s first hit %.1f s" % [
-		STAGE_NAMES[stage], radius, out_t, aim_t, bursts, aimed_bursts, hits, escaped, damage, first_burst_t, first_hit_t]
+	return "stage %s r %.0f out %.1f s aimed %.1f s | bursts %d (aimed %d) hits %d escaped %d damage %.1f | first burst %.1f s first hit %.1f s | holds %d%s" % [
+		STAGE_NAMES[stage], radius, out_t, aim_t, bursts, aimed_bursts, hits, escaped, damage, first_burst_t, first_hit_t, holds, (" (holding: %s)" % hold) if hold != "" else ""]
