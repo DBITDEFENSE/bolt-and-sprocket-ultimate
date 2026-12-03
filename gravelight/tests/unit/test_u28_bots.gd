@@ -64,17 +64,17 @@ func test_a_shop_it_could_not_reach_is_left_for_a_while() -> void:
 
 # ---------------------------------------------------------------- the Armorer's Bench
 
-func test_a_first_part_does_not_wait_on_the_crucible_saving() -> void:
+func test_bench_keep_follows_the_data() -> void:
 	var bc: Dictionary = eco["bench"]
 	var keep: int = int(bc["keep_scrip"])
+	var skips: bool = bool(bc["first_part_skips_reteach_save"])
 	# a bot with a taught Thompson: reserve = Second Wind 1,500 + a taught gun's box 2,500; saving 10,000 for the third teaching
-	assert_eq(BotEconomy.bench_keep(bc, 4000, 10000, true), 4000 + keep, "the gun's first part: reserve + keep only")
+	assert_eq(BotEconomy.bench_keep(bc, 4000, 10000, true), 4000 + keep + (0 if skips else 10000), "the gun's first part")
 	assert_eq(BotEconomy.bench_keep(bc, 4000, 10000, false), 4000 + keep + 10000, "a second part waits for the teaching")
 	assert_eq(BotEconomy.bench_keep(bc, 1750, 0, false), 1750 + keep, "nothing saved for: reserve + keep")
-	# smoke_bots_shop_m0's bots after their teachings: 8,500 in hand (saving for III), 5,000 (done) -> an SMG part (600 .. 1,250)
-	assert_true(8500 - BotEconomy.bench_keep(bc, 4000, 10000, true) >= 1250, "8,500 in hand while saving: an extended mag")
-	assert_true(5000 - BotEconomy.bench_keep(bc, 4000, 0, true) >= 0, "5,000 in hand: the reserve is still kept")
-	assert_lte(keep, 1000, "the keep is small: the reserve already holds a revive tonic and a box")
+	var on: Dictionary = bc.duplicate()
+	on["first_part_skips_reteach_save"] = true
+	assert_eq(BotEconomy.bench_keep(on, 4000, 10000, true), 4000 + keep, "with the switch on, a first part skips the saving")
 
 
 func test_parts_fitted_counts_the_rows() -> void:
@@ -96,7 +96,8 @@ func test_the_data() -> void:
 	assert_lt(float(c["use_dy_min"]), 0.5, "an ammo box's box (0.5 m up) is in reach")
 	assert_gt(float(c["use_dy_max"]), 1.5, "a wall-buy's board (1.5 m up) is in reach")
 	assert_gt(float(c["give_up_s"]), 10.0, "a give-up lasts more than a few thinks")
-	assert_true(bool(eco["bench"]["first_part_skips_reteach_save"]))
+	assert_false(bool(eco["bench"]["first_part_skips_reteach_save"]), "T-382 soak: the money changes stay off")
+	assert_eq(int(eco["bench"]["keep_scrip"]), 1500, "T-382 soak: the base keep")
 	assert_true(bool(eco["bench"]["first_part_before_reteach"]), "a taught gun's first part comes before its next teaching")
 
 
