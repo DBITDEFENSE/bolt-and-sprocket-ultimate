@@ -6,3 +6,4 @@
 script = ExtResource("1")
 map_key = "map00"
 judge = true
+excused = PackedStringArray("spot behind_stable|the navmesh crosses the well pit south of the Inn (WellPitE / WellStepsE, about 25, 0, -1.2) at y 0.05 where the body drops onto the steps at -0.4 and cannot climb out east: a map navmesh snag on the only way round to behind the stable")

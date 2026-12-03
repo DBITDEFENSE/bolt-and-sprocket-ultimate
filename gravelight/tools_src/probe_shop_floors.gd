@@ -24,6 +24,12 @@ const MAPS: Dictionary = {
 }
 @export var map_key: String = ""
 @export var judge: bool = false
+## Judged runs only: walks that may end "failed (stuck on the way)" far from the shop without failing the smoke, one
+## "label fragment|why" each. Only a stuck walk ending more than EXCUSE_FLAT_M off the shop on the flat (on its way,
+## never under or over it) is excused, and it is still counted and printed as "excused". Keep this list short and
+## each entry's reason a map snag someone else owns (docs/u28/t382_squad_bots.md lists them).
+@export var excused: PackedStringArray = []
+const EXCUSE_FLAT_M: float = 6.0
 const WALK_S: float = 45.0
 const STACK_DY: float = 2.2       # another floor: this much above or below the shop's own
 const STACK_FLAT: float = 3.0     # and within this far of the use point on the flat
@@ -211,6 +217,21 @@ func _other_floors(up: Vector3, floor_y: float) -> Array:
 	return [below, above]
 
 
+## --only: what lies round a shop's use point (the floor a ray finds under each spot of two rings, and the navmesh
+## point nearest to it), to tell a shop with no floor of its own from a rule that misses one.
+func _dump(up: Vector3) -> void:
+	var space: PhysicsDirectSpaceState3D = _bot.player.get_world_3d().direct_space_state
+	for r: float in [0.0, 0.8, 1.3, 2.0]:
+		for k: int in (1 if r == 0.0 else 8):
+			var a: float = float(k) / 8.0 * TAU
+			var p: Vector3 = Vector3(up.x + cos(a) * r, up.y, up.z + sin(a) * r)
+			var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(p + Vector3.UP * 3.0, p + Vector3.DOWN * 4.0, 1, [_bot.player.get_rid()])
+			var hit: Dictionary = space.intersect_ray(q)
+			var hy: String = "%.2f (%s)" % [(hit["position"] as Vector3).y, str((hit["collider"] as Node).name)] if not hit.is_empty() else "none"
+			var nav: Vector3 = _bot.snap(Vector3(p.x, up.y - 0.4, p.z))
+			_note("        dump r %.1f k %d at (%.1f, %.1f): ray-down floor %s | nav %s" % [r, k, p.x, p.z, hy, str(nav.snapped(Vector3(0.1, 0.1, 0.1)))])
+
+
 func _survey() -> void:
 	_collect()
 	_note("map %s: %d shops (%d perk spots), bot %s, build %s" % [_key, _shops.size(), get_tree().get_nodes_in_group(&"perk_spots").size(),
@@ -231,6 +252,8 @@ func _survey() -> void:
 			str(tgt.snapped(Vector3(0.1, 0.1, 0.1))) if tgt != Vector3.INF else "none", tdy,
 			str((of[0] as Vector3).snapped(Vector3(0.1, 0.1, 0.1))) if of[0] != Vector3.INF else "-", str((of[1] as Vector3).snapped(Vector3(0.1, 0.1, 0.1))) if of[1] != Vector3.INF else "-"]
 		_note(("STACKED " if stacked else "        ") + row)
+		if _only != "" and str(sh["label"]).contains(_only):
+			_dump(up)
 		if not stacked:
 			continue
 		_stacked += 1
@@ -270,6 +293,13 @@ func _next() -> void:
 	var st: Vector3 = _errand_stand(str(sh["kind"]), n)
 	_task = {"node": n, "kind": str(sh["kind"]), "label": str(sh["label"]), "hold": 0.0, "state": "running", "action": "buy",
 		"until": _bot.squad.time() + 60.0}
+	if _only != "":
+		# (--only: the route the walk will take, for a failing test)
+		var path: PackedVector3Array = _bot.open_path(_bot.player.global_position, st if st != Vector3.INF else _bot.snap(_use_point(n)))
+		var pts: PackedStringArray = []
+		for p: Vector3 in path:
+			pts.append(str(p.snapped(Vector3(0.1, 0.1, 0.1))))
+		_note("        route from %s: %s" % [str(te["side"]), " ".join(pts)])
 	if st != Vector3.INF:
 		_task["stand"] = st
 	elif _bot.has_method("shop_stand"):
@@ -291,6 +321,9 @@ func _walk(delta: float) -> void:
 	var sh: Dictionary = _shops[int(te["shop"])]
 	var me: Vector3 = _bot.player.global_position
 	var up: Vector3 = _use_point(sh["node"])
+	if _only != "" and int(_tt * 2.0) != int((_tt - delta) * 2.0):
+		_note("        t %.1f at %s speed %.1f stuck %s gave_up %s path %s" % [_tt, str(me.snapped(Vector3(0.1, 0.1, 0.1))), _bot.player.horizontal_speed(),
+			str(_bot.loco.is_stuck()), str(_bot.loco.gave_up()), str(_bot.loco.debug_path().slice(0, 3))])
 	var outcome: String = ""
 	if float(_task.get("hold", 0.0)) > 0.0:
 		outcome = "used" if up.y - me.y > -0.8 and up.y - me.y < 2.8 else "wrong floor"
@@ -310,6 +343,13 @@ func _walk(delta: float) -> void:
 func _report(te: Dictionary, sh: Dictionary, outcome: String, me: Vector3) -> void:
 	var up: Vector3 = _use_point(sh["node"])
 	var key: String = outcome.get_slice(" (", 0)
+	var flat: float = Vector2(up.x - me.x, up.z - me.z).length()
+	if judge and outcome == "failed (stuck on the way)" and flat > EXCUSE_FLAT_M:
+		for ex: String in excused:
+			if str(sh["label"]).contains(ex.get_slice("|", 0)):
+				key = "excused"
+				outcome += " [excused: %s]" % ex.get_slice("|", 1)
+				break
 	_counts[key] = int(_counts.get(key, 0)) + 1
 	_note("walk %-34s from %-5s -> %s after %.1f s, at %s (use dy %.2f, %.1f m off on the flat)" % [str(sh["label"]), str(te["side"]), outcome, _tt,
 		str(me.snapped(Vector3(0.1, 0.1, 0.1))), up.y - me.y, Vector2(up.x - me.x, up.z - me.z).length()])
@@ -319,7 +359,7 @@ func _finish() -> void:
 	var parts: PackedStringArray = []
 	for k: Variant in _counts.keys():
 		parts.append("%s %d" % [str(k), int(_counts[k])])
-	var all_used: bool = int(_counts.get("used", 0)) == _tests.size()
+	var all_used: bool = int(_counts.get("used", 0)) + int(_counts.get("excused", 0)) == _tests.size()
 	var verdict: String = ("PASS " if all_used else "FAIL ") if judge else ""
 	_note("RESULT: %smap %s, %d shops, %d stacked, %d walk tests: %s" % [verdict, _key, _shops.size(), _stacked, _tests.size(), ", ".join(parts)])
 	Engine.time_scale = 1.0

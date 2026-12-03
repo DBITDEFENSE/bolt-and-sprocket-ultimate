@@ -868,7 +868,7 @@ func _task_unavailable(kind: String) -> void:
 func finish_task(ok: bool) -> void:
 	var t: Dictionary = task
 	drop_task()
-	if not ok and t.has("why") and ["buy", "resupply", "crate"].has(str(t.get("action", ""))) and not (t.get("node") is BuyDoor):
+	if not ok and t.has("why") and ["buy", "resupply", "crate"].has(str(t.get("action", ""))) and is_instance_valid(t.get("node")) and not (t.get("node") is BuyDoor):
 		# T-382: it could not get to the shop on its floor (no way there, stood off it, timed out on the walk): leave it a
 		# while and say why, instead of setting out for it again at the next think (the bot under the tonic machine)
 		give_up_shop(t.get("node") as Node, str(t.get("label", "?")), str(t["why"]))
