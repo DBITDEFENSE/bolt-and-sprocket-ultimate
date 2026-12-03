@@ -290,6 +290,17 @@ func _controls() -> void:
 	content.add_child(MenuKit.switch_row("Controller: right stick up / down is the throttle", bool(GLSettings.values.get("jet_pad_throttle_stick", false)), _setter("jet_pad_throttle_stick")))
 	content.add_child(MenuKit.switch_row("Lead marker on air targets", bool(GLSettings.values.get("jet_lead_indicator", true)), _setter("jet_lead_indicator")))
 	content.add_child(MenuKit.help("A diamond where a round fired now would meet the demon nearest your guns' line: put the gun marker on it. Hold the gunsight key for a zoomed view along the guns. The jet camera's shake and G squeeze follow Camera Sway and Screen Shake; Reduce Motion turns them off."))
+	# T-374 (UPDATE 27b): the key strip, ground avoidance, the W/S keys
+	var hint_modes: PackedStringArray = ["always", "first", "off"]
+	var hcur: int = maxi(0, hint_modes.find(str(GLSettings.values.get("jet_key_hints", "always"))))
+	content.add_child(MenuKit.row("Key hints while flying", MenuKit.options(PackedStringArray(["Always", "First flights only", "Off"]), hcur,
+		func(i: int) -> void: GLSettings.set_value("jet_key_hints", hint_modes[i]))))
+	var gcas_modes: PackedStringArray = ["level", "auto", "warn", "off"]
+	var gcur: int = maxi(0, gcas_modes.find(str(GLSettings.values.get("jet_ground_avoid", "level"))))
+	content.add_child(MenuKit.row("Ground avoidance", MenuKit.options(PackedStringArray(["By assist level", "Auto pull-up", "Warning only", "Off"]), gcur,
+		func(i: int) -> void: GLSettings.set_value("jet_ground_avoid", gcas_modes[i]))))
+	content.add_child(MenuKit.help("Auto pull-up: at the last moment before the ground it takes the stick, levels the wings, pulls up and gives full power, then hands the jet back (it stays out of landings and the auto-land). Warning only: PULL UP and a tone, early enough to pull out yourself. Off: nothing, and the instructor no longer lifts your aim off the ground. By assist level: auto on Easy and Assisted, warning on Direct."))
+	content.add_child(MenuKit.switch_row("Jet keys: W climbs (S dives)", bool(GLSettings.values.get("jet_keys_w_climbs", false)), _setter("jet_keys_w_climbs")))
 	content.add_child(MenuKit.help("Select a binding, then press the new key / button. Esc cancels; so does waiting %d seconds (a controller has no Esc)." % int(REBIND_WAIT_S)))
 	content.add_child(MenuKit.section("Bindings"))
 	_wait_label = MenuKit.label("", 20, MenuKit.GOLD)

@@ -116,6 +116,10 @@ var values: Dictionary = {
 	"jet_assist_level": "easy",   # T-363 the Ho 229: easy (point and it flies there) / assisted (UPDATE 23's instructor) / direct; JetAssist
 	"jet_assist_rev": 1,       # T-363: a settings file saved before this revision gets Easy once (the new default; the prone_rev pattern)
 	"jet_aim_pull": true,      # T-363: on Easy and Assisted the aim is pulled softly toward a hostile's lead point near the reticle
+	# UPDATE 27b (T-374; the defaults are also jet_controls.json settings):
+	"jet_key_hints": "always",     # the key strip on the jet's HUD: always / first (the first flights) / off; JetKeyHints
+	"jet_ground_avoid": "level",   # ground avoidance: level (auto on Easy and Assisted, warn on Direct) / auto / warn / off; JetGcas
+	"jet_keys_w_climbs": false,    # the jet's keys: false = S climbs (the stick pulled back), true = W climbs
 	"screen_shake": 1.0,       # 0..1.5: camera shake + recoil FOV punch (weapons, explosions)
 	"reduce_motion": false,    # T-267 (Accessibility): menus fade instead of sliding, no staggered lists, no zoom, the 3D previews stand still (MenuMotion)
 	"camera_sway": "full",     # T-220 Camera Sway / Turbulence: full / reduced / off: the flight's camera motion (der Kranich's

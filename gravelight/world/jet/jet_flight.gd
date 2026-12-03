@@ -611,6 +611,8 @@ func _read_input(delta: float) -> Dictionary:
 		return inp
 	var pad: bool = GLSettings.using_pad
 	var mv: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back", 0.15)
+	if not pad:
+		mv = JetControlsMod.keys(self, mv, delta)   # T-374: the keys: W/S swapped by the setting, ramped in and out
 	var mv_raw: Vector2 = mv
 	if pad:
 		var curve: float = float(GLSettings.values.get("jet_pad_curve", _ic.get("pad_curve", 1.6)))
@@ -644,12 +646,13 @@ func _read_input(delta: float) -> Dictionary:
 			var a: Vector2 = JetInstructor.angles_of(aim_dir)
 			var lim: float = deg_to_rad(float(_ic.get("aim_pitch_limit_deg", 80.0)))
 			aim_dir = JetInstructor.dir_of(a.x + dy, clampf(a.y + dp, -lim, lim))
+		var keyed: bool = JetControlsMod.aim_keys(self, mv, delta)   # T-374: a key steers by moving the aim off the nose (the turn is kept)
 		JetAssist.aim_pull(self, delta)   # T-363: the soft pull toward a hostile's lead point (Assisted; Direct pulls nothing)
 		_instruct(inp)
-		# the keys on top: W/S add to the pitch, A/D take the roll over while held
-		if absf(mv.y) > 0.05:
+		# (without T-374's module: the keys on top, W/S add to the pitch, A/D take the roll over while held)
+		if not keyed and absf(mv.y) > 0.05:
 			inp["pitch"] = clampf(float(inp["pitch"]) + mv.y, -1.0, 1.0)
-		if absf(mv.x) > 0.05:
+		if not keyed and absf(mv.x) > 0.05:
 			inp["roll"] = mv.x
 	else:
 		inp["pitch"] = mv.y           # back (S, the stick pulled) = nose up
@@ -662,7 +665,7 @@ func _read_input(delta: float) -> Dictionary:
 			inp["roll"] = clampf(float(inp["roll"]) + JetInstructor.level_assist(s, float(inp["roll"]), _ic), -1.0, 1.0)
 		aim_dir = s.fwd()
 	if easy == null:
-		inp["yaw"] = clampf(float(inp["yaw"]) + _axis(&"jet_yaw_left", &"jet_yaw_right"), -1.0, 1.0)
+		inp["yaw"] = JetControlsMod.yaw_keys(self, float(inp["yaw"]), _axis(&"jet_yaw_left", &"jet_yaw_right"), pad, delta)   # T-374: ramped keys
 	var thr: float = _axis(&"jet_throttle_down", &"jet_throttle_up")
 	if pad and bool(GLSettings.values.get("jet_pad_throttle_stick", false)):
 		thr = clampf(thr + _axis(&"look_down", &"look_up"), -1.0, 1.0)   # (option: the right stick's Y is the throttle)
@@ -1413,8 +1416,11 @@ func _sound(delta: float) -> void:
 
 func _warnings() -> void:
 	var w: String = ""
+	var gc: JetGcas = JetControlsMod.gcas_of(self)   # T-374: ground avoidance owns PULL UP (null: UPDATE 23's look-ahead)
 	if phase == Phase.AIR:
-		if ground_ahead_clearance(2.5) < 12.0 and not JetRules.on_strip(s.pos, strip, 40.0, 120.0):
+		if gc != null and gc.acting:
+			w = "AUTO PULL-UP"
+		elif gc.warning if gc != null else (ground_ahead_clearance(2.5) < 12.0 and not JetRules.on_strip(s.pos, strip, 40.0, 120.0)):
 			w = "PULL UP"
 		elif not s.engine:
 			w = "ENGINES OUT: GLIDE TO THE STRIP OR BAIL"
@@ -1495,17 +1501,27 @@ static func key(action: StringName, pad: bool) -> String:
 
 
 static func howto_text(pad: bool) -> String:
-	# (T-332: the keys of the new controls. Mouse-aim is the default on mouse and keys.)
+	# (T-332: the keys of the new controls. T-374: brought up to date: the levels, the missiles, the bomb sight, the
+	# auto-land, the view and the eject; the key strip on the right of the screen says the same while flying.)
+	var level: StringName = JetAssist.setting()
 	if pad:
-		return "Ho 229: [%s] throttle up, [%s] down. Left stick: back to climb, sideways to roll; right stick looks round. [%s] cannon, [%s] bomb, [%s] yaw. [%s] gear, [%s] flaps, hold [%s] airbrake. Land from the east, gear and flaps down, slow. Hold [%s] to bail out. [%s] cockpit view." % [
-			key(&"jet_throttle_up", true), key(&"jet_throttle_down", true), key(&"fire", true), key(&"jet_bomb", true),
-			key(&"jet_yaw_left", true) + "/" + key(&"jet_yaw_right", true), key(&"jet_gear", true), key(&"jet_flaps", true),
-			key(&"jet_airbrake", true), key(&"jet_bail", true), key(&"jet_camera", true)]
-	var mouse: String = "Move the mouse to where you want to go: the jet follows the circle." if str(GLSettings.values.get("jet_controls", "mouse_aim")) == "mouse_aim" else "The mouse is the stick; [S] climbs, [A] [D] roll."
-	return "Ho 229: [%s] throttle up, [%s] down (or the wheel). %s [%s] cannon, [%s] bomb, [%s] [%s] yaw, hold [%s] to look round. [%s] gear, [%s] flaps, hold [%s] airbrake. Land from the east, gear and flaps down, slow. Hold [%s] to bail out. [%s] cockpit view." % [
-		key(&"jet_throttle_up", false), key(&"jet_throttle_down", false), mouse, key(&"fire", false), key(&"jet_bomb", false),
-		key(&"jet_yaw_left", false), key(&"jet_yaw_right", false), key(&"jet_free_look", false), key(&"jet_gear", false),
-		key(&"jet_flaps", false), key(&"jet_airbrake", false), key(&"jet_bail", false), key(&"jet_camera", false)]
+		var fly: String = "Left stick: point where you want to go (let go: it levels off)" if level == &"easy" else "Left stick: back to climb, sideways to roll"
+		return "Ho 229: %s; right stick looks round. [%s] throttle up, [%s] down. [%s] cannon, [%s] bomb, [%s] missile. [%s] change view. [%s] auto-land. Hold [%s] to eject. The keys are on the right of the screen." % [
+			fly, key(&"jet_throttle_up", true), key(&"jet_throttle_down", true), key(&"fire", true), key(&"jet_bomb", true),
+			key(&"jet_missile", true), key(&"jet_camera", true), key(&"jet_autoland", true), key(&"jet_bail", true)]
+	var up: String = key(&"move_forward", false) if bool(GLSettings.values.get("jet_keys_w_climbs", false)) else key(&"move_back", false)
+	var fly_k: String
+	match level:
+		&"easy":
+			fly_k = "Point with the mouse (or the move keys) and the jet flies there; let go and it levels off and holds its height."
+		&"assisted":
+			fly_k = "Move the mouse to where you want to go: the jet follows the circle. The move keys steer too, and the turn they make is kept."
+		_:
+			fly_k = "The mouse is the stick; [%s] climbs, [%s] [%s] roll." % [up, key(&"move_left", false), key(&"move_right", false)]
+	return "Ho 229: %s [%s] throttle up, [%s] down (or the wheel). [%s] cannon, [%s] bomb, [%s] bomb sight, [%s] missile ([%s] switches to the rockets). [%s] change view. [%s] auto-land, [%s] assist level. Hold [%s] to eject. The keys are on the right of the screen." % [
+		fly_k, key(&"jet_throttle_up", false), key(&"jet_throttle_down", false), key(&"fire", false), key(&"jet_bomb", false),
+		key(&"jet_bomb_view", false), key(&"jet_missile", false), key(&"jet_weapon_mode", false), key(&"jet_camera", false),
+		key(&"jet_autoland", false), key(&"jet_assist_cycle", false), key(&"jet_bail", false)]
 
 
 func _exit_tree() -> void:
