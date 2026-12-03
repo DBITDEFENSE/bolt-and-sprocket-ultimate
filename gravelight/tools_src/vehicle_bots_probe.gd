@@ -17,6 +17,7 @@ const TICK: float = 1.0 / 60.0
 
 var vehicle: String = "jet"
 var seeds: int = 5
+var first_seed: int = 0               # --first=N: start at seed N (one seed alone: --first=5 --seeds=1)
 var secs: float = 240.0
 var levels: PackedStringArray = ["easy", "assisted", "direct"]
 var scale: float = 4.0
@@ -36,6 +37,8 @@ func _ready() -> void:
 			vehicle = a.get_slice("=", 1)
 		elif a.begins_with("--seeds="):
 			seeds = int(a.get_slice("=", 1))
+		elif a.begins_with("--first="):
+			first_seed = int(a.get_slice("=", 1)) - 1
 		elif a.begins_with("--secs="):
 			secs = float(a.get_slice("=", 1))
 		elif a.begins_with("--levels="):
@@ -81,11 +84,15 @@ func _until(pred: Callable, seconds: float, each: Callable = Callable()) -> bool
 func _run() -> void:
 	Engine.max_physics_steps_per_frame = 64
 	if vehicle == "tank":
-		for sd: int in seeds:
+		for sd: int in range(first_seed, first_seed + seeds):
 			await _tank_run(sd + 1)
+	elif vehicle == "fall":
+		for lv: String in levels:
+			for sd: int in range(first_seed, first_seed + seeds):
+				await _fall_run(lv, sd + 1)
 	else:
 		for lv: String in levels:
-			for sd: int in seeds:
+			for sd: int in range(first_seed, first_seed + seeds):
 				await _jet_run(lv, sd + 1)
 	_report()
 	print("[vprobe] RESULT PASS (%d runs; it measures)" % _rows.size())
@@ -240,7 +247,7 @@ func _jet_run(level: String, seed_n: int) -> void:
 		elif verbose:
 			sample_t -= TICK
 			if sample_t <= 0.0:
-				sample_t = 4.0
+				sample_t = 1.0 if last_state in ["home", "landing", "roll-out"] else 4.0
 				var vp: Variant = pb.get(&"vehicle_pilot")
 				if is_instance_valid(f) and f.phase != JetFlight.Phase.DONE:
 					var tgt: String = "-"
@@ -248,7 +255,9 @@ func _jet_run(level: String, seed_n: int) -> void:
 					if vp is JetBotPilot:
 						var jp: JetBotPilot = vp
 						tgt = str(int((JetTargets.info(jp.target)["pos"] as Vector3).distance_to(f.s.pos))) if jp.target != null and is_instance_valid(jp.target) else "-"
-						pk = "%d@%s held %d miss %d tries %d own %s" % [int(jp.pack["n"]) if not jp.pack.is_empty() else 0, str(Vector3i(jp.pack["pos"])) if not jp.pack.is_empty() else "-", jp.held_for_safety, jp.bomb_misses, jp.autoland_tries, str(jp.own_approach)]
+						var lm: Object = JetMods.find(f, &"JetLandingMod")
+						pk = "%d@%s held %d miss %d tries %d own %s auto %s round %d vy %.1f gear %s" % [int(jp.pack["n"]) if not jp.pack.is_empty() else 0, str(Vector3i(jp.pack["pos"])) if not jp.pack.is_empty() else "-", jp.held_for_safety, jp.bomb_misses, jp.autoland_tries, str(jp.own_approach),
+							str(lm != null and bool(lm.get(&"engaged"))), jp.go_rounds, f.s.vel.y, str(f.s.gear_down)]
 					print("[vprobe]   t=%4.0f %-9s %s spd %5.1f agl %4.0f pos %s fuel %3.0f hp %3.0f ammo %3d bombs %d demons %d/%d tgt %s pack %s us %.0f" % [t,
 						last_state, JetFlight.Phase.keys()[f.phase], f.s.speed, f.agl, str(Vector3i(f.s.pos)), f.s.fuel, f.health, f.ammo, f.bombs,
 						f.demon_kills, f.demons.size(), tgt, pk, float(pb.get(&"vehicle_us"))])
@@ -294,6 +303,103 @@ func _tally(cost: Array, pb: PlayerBot) -> void:
 	cost[0] = float(cost[0]) + us
 	cost[1] = int(cost[1]) + 1
 	cost[2] = maxf(float(cost[2]), us)
+
+
+# ================================================================== the fall (bot mode under the canopy)
+
+## Bot mode on in the jet at 400 m with a wave round it, then the bail (JetFlight.bail, as the held key does): the
+## fall runs live; bot mode defends it through the canopy's doors (JetBotPilot.Chute). Reports dives, beaten off,
+## claws, latches, the knife presses, health at landing.
+func _fall_run(level: String, seed_n: int) -> void:
+	seed(seed_n * 6151 + 5)
+	GLSettings.values["jet_assist_level"] = level
+	if not await _load_map():
+		print("[vprobe] fall: no map")
+		return
+	var af: Ho229Airframe = _map.get_node_or_null("Gameplay/Ho229") as Ho229Airframe
+	for z: StringName in [&"GROUNDS", &"SCHNEISE", &"FLUGFELD", &"HALLE_EINS", &"HALLE_ZWEI", &"YARD"]:
+		GameState.open_zone(z)
+	for pid: StringName in Ho229Airframe.PARTS:
+		af.install(pid, true)
+	JetHub.find(get_tree()).set_turnaround(af, 0.0)
+	_p.hp = _p.max_hp
+	await _frames(5)
+	_p.global_position = af.global_position + af.global_basis.x * -6.0 + Vector3.UP * 0.2
+	await _frames(3)
+	af.interact(_p)
+	await _frames(3)
+	var f: JetFlight = _p.carry as JetFlight
+	if f == null:
+		print("[vprobe] fall: could not board")
+		return
+	var start: Vector3 = Vector3(60.0, 0.0, 40.0)
+	var gy: float = f.ground_at(start + Vector3.UP * 1000.0)
+	f.phase = JetFlight.Phase.AIR
+	f.chocked = false
+	f.s.on_ground = false
+	f.s.pos = Vector3(start.x, gy + 400.0, start.z)
+	f.s.basis = Basis.looking_at(Vector3(0, 0, -1), Vector3.UP)
+	f.s.gear_down = false
+	f.s.gear_pos = 0.0
+	FlightModel.trim_level(f.s, 70.0, f.fm)
+	f.aim_dir = Vector3(0, 0, -1)
+	f.demons_enabled = true
+	f.input_override = {"throttle_set": 0.6, "aim": Vector3(0, 0, -1)}
+	await _frames(2)
+	f.spawn_wave()
+	await _frames(60)
+	var hunting: int = f.demons.size()
+	var pb: PlayerBot = _pb()
+	pb.set(&"vehicle_seed", seed_n)
+	pb.set_on(true, "probe")
+	await _frames(5)
+	FallDemons.seed_next = seed_n * 31 + 7   # (a seeded fall)
+	f.bail()
+	await _frames(3)
+	var c: Parachute = _p.carry as Parachute
+	if c == null:
+		print("[vprobe] fall: no canopy after the bail (carry %s)" % str(_p.carry))
+		pb.set_on(false, "probe")
+		return
+	var fd: FallDemons = c.get(&"fall") as FallDemons
+	var out: Array = [{}]
+	if fd != null:
+		fd.finished.connect(func(st: Dictionary) -> void: out[0] = st.duplicate())
+	var status: String = pb.status_text()
+	var chute_pilot: Variant = pb.get(&"vehicle_pilot")
+	Engine.time_scale = 2.0
+	var t: float = 0.0
+	var melee_seen: int = 0
+	var prev_melee: bool = false
+	while (out[0] as Dictionary).is_empty() and t < 150.0:
+		await get_tree().physics_frame
+		t += TICK
+		if is_instance_valid(c):
+			var m: bool = bool(c.get(&"melee_override"))
+			if m and not prev_melee:
+				melee_seen += 1
+			prev_melee = m
+			var vp: Variant = pb.get(&"vehicle_pilot")
+			if vp != null:
+				chute_pilot = vp
+		if _p.carry == null and t > 3.0 and fd == null:
+			break
+	Engine.time_scale = 1.0
+	await _until(func() -> bool: return _p.carry == null, 6.0)
+	await _frames(30)
+	var s: Dictionary = out[0]
+	var hp_frac: float = float(s.get("hp_land", _p.hp)) / _p.max_hp
+	var row: Dictionary = {"vehicle": "fall", "level": level, "seed": seed_n, "hunting": hunting, "dives": int(s.get("dives", 0)),
+		"beaten": int(s.get("beaten", 0)), "claws": int(s.get("claws", 0)), "tears": int(s.get("tears", 0)), "latches": int(s.get("latches", 0)),
+		"hp": hp_frac, "downed": bool(s.get("downed", false)), "length": float(s.get("length", t)), "melee": melee_seen,
+		"status": status, "after": pb.status_text(), "faced": int((chute_pilot as Object).get(&"dives_faced")) if chute_pilot is JetBotPilot.Chute else -1,
+		"bot_on": pb.is_on(), "brain_on": pb.brain != null and pb.brain.process_mode != Node.PROCESS_MODE_DISABLED}
+	_rows.append(row)
+	print("[vprobe] fall %-8s seed %d: status '%s', hunters %d, dives %d, beaten off %d, claws %d, tears %d, latches %d, knife presses %d, health at landing %.0f %%, downed %s, %.1f s, bot on after %s, brain awake %s, then '%s'" % [
+		level, seed_n, status, hunting, row["dives"], row["beaten"], row["claws"], row["tears"], row["latches"], melee_seen, hp_frac * 100.0,
+		str(row["downed"]), float(row["length"]), str(row["bot_on"]), str(row["brain_on"]), row["after"]])
+	if pb.is_on():
+		pb.set_on(false, "probe")
 
 
 func _bombs(parent: Node) -> Array:
@@ -451,6 +557,12 @@ func _tank_run(seed_n: int) -> void:
 
 func _report() -> void:
 	print("[vprobe] ---- table")
+	if vehicle == "fall":
+		print("[vprobe] | level | seed | dives | beaten off | claws | tears | latches | knife presses | health at landing | downed | s |")
+		for r: Dictionary in _rows:
+			print("[vprobe] | %s | %d | %d | %d | %d | %d | %d | %d | %.0f %% | %s | %.0f |" % [r["level"], r["seed"], r["dives"], r["beaten"], r["claws"],
+				r["tears"], r["latches"], r["melee"], float(r["hp"]) * 100.0, "yes" if r["downed"] else "no", r["length"]])
+		return
 	if vehicle == "tank":
 		print("[vprobe] | seed | kills (75 mm / mg / tracks) | shells / mg rounds | near a friend | stuck s | out of zones | driven m | in the seat s | wreck | us/tick avg (max, ticks) |")
 		for r: Dictionary in _rows:

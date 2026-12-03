@@ -39,6 +39,7 @@ var shots_ticks: int = 0                # ticks it held the trigger
 var bombs_released: int = 0
 var missiles_fired: int = 0
 var held_for_safety: int = 0            # bomb releases and strafing bursts it held because a friendly was near
+var go_rounds: int = 0                 # landings it gave up because the touchdown would be past the strip's last third
 var bomb_misses: int = 0               # bomb runs that reached the pack off its line (round again, no bomb)
 var floor_ticks: int = 0                # ticks its own floor lifted the aim
 var bounds_ticks: int = 0               # ticks the bounds' inner ring turned it
@@ -187,7 +188,7 @@ func tick(delta: float) -> Variant:
 
 ## Why it should go home now ("" = not yet): fuel, the airframe, nothing left to shoot with, or nothing to do.
 func home_reason() -> String:
-	if f.s.fuel < n("home_fuel", 32.0):
+	if f.s.fuel < n("home_fuel", 40.0):
 		return "fuel"
 	if f.health < n("home_health", 40.0):
 		return "airframe"
@@ -221,10 +222,13 @@ func _safety(ov: Dictionary) -> void:
 		if aim.y < climb:
 			floor_ticks += 1
 			aim = Vector3(aim.x, climb, aim.z).normalized()
-	if state != St.HOME and state != St.LAND:
-		# (judged where it will be bounds_look_s on: a turn at speed takes room)
-		var ahead: Vector3 = f.s.pos + Vector3(f.s.vel.x, 0.0, f.s.vel.z) * n("bounds_look_s", 6.0)
-		var turned: Vector3 = inside_bounds(ahead, aim, _bc, n("inner_margin_m", 220.0), f.s.vel)
+	if state != St.LAND:
+		# (judged where it will be bounds_look_s on: a turn at speed takes room; going home, where it is now and only
+		# home_margin_m inside the warning ring: the approach entries lie out past the inner ring)
+		var home: bool = state == St.HOME
+		var ahead: Vector3 = f.s.pos if home else f.s.pos + Vector3(f.s.vel.x, 0.0, f.s.vel.z) * n("bounds_look_s", 6.0)
+		var margin: float = n("home_margin_m", 40.0) if home else n("inner_margin_m", 220.0)
+		var turned: Vector3 = inside_bounds(ahead, aim, _bc, margin, f.s.vel)
 		if turned != aim:
 			bounds_ticks += 1
 			aim = turned
@@ -614,6 +618,31 @@ func _strafe(delta: float) -> Dictionary:
 
 # ================================================================== home
 
+## Pure: how far down the strip from end `e`'s threshold (metres along its direction) a jet at `pos` with `vel`,
+## `agl` over the ground, touches down if it keeps its sink (INF-free: -INF when it is not sinking).
+static func touchdown_along(pos: Vector3, vel: Vector3, agl: float, e: Dictionary) -> float:
+	if vel.y > -0.5:
+		return -INF
+	var t: float = maxf(0.0, agl) / -vel.y
+	var at: Vector3 = pos + Vector3(vel.x, 0.0, vel.z) * t
+	var thr: Vector3 = e["thr"]
+	return Vector3(at.x - thr.x, 0.0, at.z - thr.z).dot(e["dir"])
+
+
+## The approach entry for end `i`: entry_back_m out along its extended line, pulled in to stay inside the bounds.
+func _entry_for(i: int) -> Vector3:
+	var ends: Array = JetAutoland.ends(f.strip)
+	var e: Dictionary = ends[clampi(i, 0, ends.size() - 1)]
+	var c: Array = _bc.get("center", [12.0, 20.0])
+	var inner: float = float(_bc.get("warn_m", 800.0)) - n("inner_margin_m", 220.0) * 0.5
+	var back: float = n("entry_back_m", 450.0)
+	var p: Vector3 = (e["thr"] as Vector3) - (e["dir"] as Vector3) * back
+	while back > 200.0 and Vector2(p.x - float(c[0]), p.z - float(c[1])).length() > inner:
+		back -= 25.0
+		p = (e["thr"] as Vector3) - (e["dir"] as Vector3) * back
+	return p
+
+
 ## The landing end whose approach entry is nearest and inside the bounds' inner ring: [end index, entry point].
 func _pick_end() -> Array:
 	var ends: Array = JetAutoland.ends(f.strip)
@@ -640,7 +669,28 @@ func _pick_end() -> Array:
 func _home(delta: float) -> Dictionary:
 	var lm: Object = JetMods.find(f, &"JetLandingMod")
 	if state == St.LAND:
-		if not own_approach and lm != null and bool(lm.get(&"engaged")):
+		var auto_flies: bool = not own_approach and lm != null and bool(lm.get(&"engaged"))
+		if (auto_flies or own_approach) and not f.s.on_ground:
+			var le: Dictionary = JetAutoland.ends(f.strip)[clampi(_end, 0, 1)]
+			var td: float = touchdown_along(f.s.pos, f.s.vel, f.agl, le)
+			var back: float = -Vector3(f.s.pos.x - le["thr"].x, 0.0, f.s.pos.z - le["thr"].z).dot(le["dir"])
+			var length: float = float(f.strip.get("length", 110.0))
+			if f.agl > n("go_round_min_agl_m", 2.0) and f.agl < n("go_round_agl_m", 90.0) and back < n("go_round_back_m", 250.0) 					and td > length * n("go_round_frac", 0.667) and f.s.fuel > n("go_round_min_fuel", 20.0) 					and go_rounds < int(n("go_round_max", 1.0)):
+				# its own check: this touchdown will be past the last third of the strip (the auto-land's long landing,
+				# T-364's to fix): the key again hands the jet back; round again, to the other end
+				go_rounds += 1
+				print("[botmode] the jet goes round: touchdown %.0f m down a %.0f m strip (agl %.0f, %.0f m/s)" % [td, length, f.agl, f.s.speed])
+				state = St.HOME
+				_end = 1 - clampi(_end, 0, 1)
+				_entry = _entry_for(_end)
+				_at_entry = false
+				_retry_t = n("go_round_lock_s", 20.0)
+				own_approach = false
+				_land_st = {}
+				if auto_flies:
+					return {"autoland_key": true}
+				return _cruise(f.s.fwd(), n("patrol_agl_m", 220.0), n("cruise_mps", 95.0))
+		if auto_flies:
 			return {}   # (the auto-land flies it: no stick, no aim from here, so it never reads as the pilot taking it back)
 		if own_approach:
 			return _own_land()
@@ -753,3 +803,94 @@ static func defend_chute(chute: Node, pilot: Player, c: Dictionary) -> bool:
 		var look: Vector3 = -pilot.camera.global_basis.z if pilot != null and pilot.camera != null else dir
 		chute.set(&"fire_override", rad_to_deg(look.angle_to(dir)) < float(c.get("chute_fire_deg", 6.0)))
 	return true
+
+
+## T-376's fall with its director (Parachute.fall is a FallDemons): the defender bot mode plays under the canopy, the
+## same fair rules as T-376's scripted FallDefender (gravelight/tools_src is not shipped, so it is not reused): it
+## reacts to a demon's tell or dive chute_react_s after it began, looks at the nearest such demon with
+## chute_wander_deg of wander, fires while the view is within chute_fire_deg of it, and with one latched on hammers
+## the melee key (melee_override) chute_hammer_hz times a second after the same reaction. Only through the canopy's
+## doors (aim_override / fire_override / melee_override).
+class Chute extends RefCounted:
+	var c: Dictionary = {}
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	var dives_faced: int = 0
+	var hammers: int = 0
+	var _seen: Dictionary = {}       # demon -> fall time its tell or dive was first seen
+	var _wander: Vector3 = Vector3.ZERO
+	var _wander_t: float = 0.0
+	var _latch_t: float = 0.0
+	var _hammer_t: float = 0.0
+	var _melee_prev: bool = false
+	var _fire_toggle: bool = false
+
+	func _init(cfg: Dictionary, seed_n: int = 0) -> void:
+		c = cfg
+		rng.seed = hash(seed_n * 7349 + 11)
+
+	func n(key: String, def: float) -> float:
+		return float(c.get(key, def))
+
+	func tick(chute: Parachute, delta: float) -> void:
+		var fd: FallDemons = chute.fall as FallDemons if chute != null and is_instance_valid(chute) else null
+		if fd == null or not is_instance_valid(fd):
+			return
+		var react: float = n("chute_react_s", 0.35)
+		_wander_t -= delta
+		if _wander_t <= 0.0:
+			_wander_t = 0.5
+			var a: float = rng.randf() * TAU
+			_wander = Vector3(cos(a), sin(a), 0.0) * tan(deg_to_rad(n("chute_wander_deg", 2.0))) * rng.randf()
+		# one latched on: the knife, hammered
+		if fd.latched != null and is_instance_valid(fd.latched):
+			_latch_t += delta
+			chute.fire_override = false
+			if _latch_t >= react:
+				_hammer_t += delta
+				var press: bool = fmod(_hammer_t * n("chute_hammer_hz", 5.0), 1.0) < 0.5
+				if press and not _melee_prev:
+					hammers += 1
+				chute.melee_override = press
+				_melee_prev = press
+			return
+		_latch_t = 0.0
+		_hammer_t = 0.0
+		chute.melee_override = false
+		_melee_prev = false
+		var best: Node3D = null
+		var bd: float = INF
+		for v: Variant in fd.demons:
+			if not is_instance_valid(v) or not (v as Node).has_method(&"is_alive") or not bool(v.call(&"is_alive")):
+				continue
+			var m: Variant = fd._dm.get(v, null)
+			if m == null:
+				continue
+			var mode: int = int((m as FallDemons.Dm).mode)
+			if mode == FallDemons.Dv.TELL or mode == FallDemons.Dv.DIVE:
+				if not _seen.has(v):
+					_seen[v] = fd.t
+					dives_faced += 1
+				if fd.t - float(_seen[v]) >= react:
+					var d: float = (v as Node3D).global_position.distance_to(fd.eye_pos())
+					if d < bd:
+						bd = d
+						best = v
+			else:
+				_seen.erase(v)
+		if best == null:
+			chute.fire_override = false
+			chute.aim_override = null
+			return
+		var to: Vector3 = (best.global_position - fd.eye_pos()).normalized()
+		var b: Basis = Basis.looking_at(to, Vector3.UP if absf(to.y) < 0.98 else Vector3.FORWARD)
+		chute.aim_override = (to + b * _wander).normalized()
+		_fire_toggle = not _fire_toggle
+		chute.fire_override = rad_to_deg(fd.eye_fwd().angle_to(to)) <= n("chute_fire_deg", 3.0) and (_fire_toggle or not fd.no_gun)
+
+	## Hands the canopy's doors back.
+	static func release(chute: Node) -> void:
+		if chute == null or not is_instance_valid(chute):
+			return
+		for k: StringName in [&"aim_override", &"fire_override", &"melee_override"]:
+			if k in chute:
+				chute.set(k, null if k == &"aim_override" else false)
