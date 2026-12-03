@@ -7,6 +7,7 @@ the main checkout's `morning/screenshots/u28/`. The owner is not answering quest
 it in your note with its reason, keep going.
 
 ## New in this update
+- **(T-389, later the same day: `ProfileSave` now keeps every headless run off the real save by itself, once your branch has the lead's commit fa80b7ec. Until then, and for any run with a window, the rule below stands.)**
 - **Never write the owner's own save.** A headless run on Windows uses the owner's real user folder. Every tool,
   probe or play scene you run or write sets, first thing in `_ready`:
   `ProfileSave.path = "user://_qa_<name>_profile.json"` and `ProfileSave.profile = ProfileSave.new_profile()`

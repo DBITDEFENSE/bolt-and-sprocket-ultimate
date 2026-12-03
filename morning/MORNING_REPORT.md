@@ -5,7 +5,7 @@
 - I could not make it happen: three invisible rendered runs of the same boarding (round 7, three bots, a fight first) all flew.
 - Shipped: the small-prop cut from UPDATE 27b is off (it ran at exactly that moment), and the log now names every step of boarding.
 - Press UPDATE. If it crashes again, tell me; the log will say where.
-- I changed your save by mistake with a probe (small bank gain, a daily done, a card). Your own save is kept; NEEDS_DEVIN says how to get it back.
+- My runs changed your save: a probe today, and one unit test that has very likely added a small fake match on every full test run for five weeks. That hole is closed for good now (T-389). Your save from 08:15 today is kept; NEEDS_DEVIN says how to get it back.
 
 **UPDATE 28 (your Upcoming list, ten items): the first six items are on master.** Order `docs/work_orders/UPDATE_28.md`; DECISIONS T-381, T-383..T-385; one note per section in `docs/u28/`. Checked headless only; the frames are software renders; nothing was seen on your graphics card.
 - **The invisible snag in front of the Crucible (9): gone.** It was the machine's own collider wrapped round a hidden part, on every map.
