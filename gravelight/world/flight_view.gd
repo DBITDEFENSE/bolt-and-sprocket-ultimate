@@ -54,7 +54,9 @@ var lifted: int = 0                 # cut-offs changed on the last enter (the no
 var small_cut: int = 0              # T-373: small things given a flight cut-off on the last enter (JetPerf.small_cut)
 var enter_cut_us: int = 0          # T-373: what the cut-off walk cost on the last enter (one frame, at boarding)
 var _small: Array = []              # T-373: [GeometryInstance3D, the value before the small cut, the cut] (the tool's A/B)
+var _small_next: int = 0            # T-373: the first of _small not written yet (small_props.per_frame a frame)
 var _saved: Array = []              # [Object, property, original, written]
+var _saved_ix: Dictionary = {}      # T-373: instance id -> indices into _saved (_put was a scan of _saved per call)
 var _params: Array = []             # [ShaderMaterial, parameter, original, written]
 var _world_env: Environment = null
 var _land: Landscape = null
@@ -148,6 +150,7 @@ func enter_profile(c: Camera3D) -> void:
 	cam = c
 	enters += 1
 	_saved.clear()
+	_saved_ix.clear()
 	_params.clear()
 	_sun_off.clear()
 	_put(c, &"far", float(cfg.get("far_m", 2100.0)))
@@ -185,6 +188,7 @@ func exit_profile() -> void:
 		if m != null and _same(m.get_shader_parameter(p[1]), p[3]):
 			m.set_shader_parameter(p[1], p[2])
 	_saved.clear()
+	_saved_ix.clear()
 	_params.clear()
 	_small.clear()
 	for n: Variant in [far_country, clouds, glow]:
@@ -202,12 +206,17 @@ func _put(o: Object, prop: StringName, v: Variant) -> void:
 	if o == null:
 		return
 	var found: bool = false
-	for e: Array in _saved:
+	var id: int = o.get_instance_id()
+	var ix: Array = _saved_ix.get(id, [])
+	for i: int in ix:
+		var e: Array = _saved[i]
 		if e[0] == o and e[1] == prop:
 			e[3] = v
 			found = true
 			break
 	if not found:
+		ix.append(_saved.size())
+		_saved_ix[id] = ix
 		_saved.append([o, prop, o.get(prop), v])
 	o.set(prop, v)
 
@@ -249,8 +258,14 @@ func _lift_cutoffs(c: Camera3D) -> int:
 	var n: int = 0
 	small_cut = 0
 	_small.clear()
+	_small_next = 0
 	var k: float = pixel_reach(c.fov, float(cfg.get("min_pixels", 1.5)))
 	var ks: float = JetPerf.small_reach(c.fov)
+	var lit: Dictionary = {}   # (the burning town's fires: seen from the air on purpose, never cut)
+	var land: Landscape = map.get_node_or_null("Landscape") as Landscape
+	if land != null:
+		for f: MeshInstance3D in land.town_fires:
+			lit[f] = true
 	var stack: Array[Node] = [map]
 	var fought: Array[bool] = [false]
 	while not stack.is_empty():
@@ -277,13 +292,24 @@ func _lift_cutoffs(c: Camera3D) -> int:
 					end = want
 					_put(gi, &"visibility_range_end", end)
 					n += 1
-		if ks > 0.0 and not keep:
+		if ks > 0.0 and not keep and not lit.has(gi):
 			var r: float = JetPerf.small_cut(box, ks)
 			if r > 0.0 and (end <= 0.0 or r < end):
-				_small.append([gi, end, r])
-				_put(gi, &"visibility_range_end", r)
+				_small.append([gi, end, r])   # (written a share a frame from tick: _drain_small)
 				small_cut += 1
 	return n
+
+
+## T-373: writes the next small_props.per_frame small cuts (all of them in a few frames after the flight camera comes
+## on: written in one go they made the boarding frame ~50 ms longer on Map 0).
+func _drain_small() -> void:
+	var n: int = maxi(1, int((JetPerf.cfg().get("small_props", {}) as Dictionary).get("per_frame", 500)))
+	var end: int = mini(_small.size(), _small_next + n)
+	while _small_next < end:
+		var e: Array = _small[_small_next]
+		_small_next += 1
+		if is_instance_valid(e[0]):
+			_put(e[0] as Object, &"visibility_range_end", float(e[2]))
 
 
 ## T-373: the small things' flight cut-offs as they are now: [[GeometryInstance3D, the value before, the cut]] (tools).
@@ -509,6 +535,7 @@ func _update_glow() -> void:
 func tick(delta: float) -> void:
 	if cam == null or not is_instance_valid(cam):
 		return
+	_drain_small()
 	for sun: Variant in _sun_off:
 		if is_instance_valid(sun) and (sun as DirectionalLight3D).shadow_enabled:
 			_put(sun as DirectionalLight3D, &"shadow_enabled", false)

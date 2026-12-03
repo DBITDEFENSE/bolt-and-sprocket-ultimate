@@ -312,6 +312,8 @@ func test_small_things_are_cut_in_flight_and_put_back_after() -> void:
 	target.add_to_group(JetTargets.GROUP)
 	props.add_child(target)
 	var target_part: MeshInstance3D = _box_mesh(target, 1.0)   # what the pilot fights: untouched
+	var lamp: MeshInstance3D = _box_mesh(props, 0.4)
+	lamp.add_to_group(&"airfield_glow")                         # drawn at any distance on purpose: untouched
 	var ground: Camera3D = Camera3D.new()
 	map.add_child(ground)
 	var holder: Node3D = Node3D.new()
@@ -330,6 +332,7 @@ func test_small_things_are_cut_in_flight_and_put_back_after() -> void:
 	assert_almost_eq(bottle.visibility_range_end, b_want, 0.5, "a plain cut-off: to where it is 2 px (%.0f m)" % b_want)
 	assert_eq(shed.visibility_range_end, 0.0, "a 6 m shed is not small")
 	assert_eq(target_part.visibility_range_end, 0.0, "a jet target keeps its range")
+	assert_eq(lamp.visibility_range_end, 0.0, "an airfield lamp keeps its (none)")
 	assert_eq(fv.small_cut, 2, "two things cut")
 	ground.make_current()
 	fv._process(0.016)

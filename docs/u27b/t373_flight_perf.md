@@ -37,7 +37,10 @@ fixed only what the numbers showed.
   `small_props.max_m` a cut-off at the distance where it is `min_px` pixels tall at 720p (2 px: a 1 m crate is drawn
   out to about 230 m). This applies whether or not the thing had a cut-off of its own. The values are applied as the
   flight camera comes on and put back exactly as it goes, like every FlightView value. What the pilot fights is never
-  cut: the dead, the demons, and the jet targets (`JetPerf.fought`), plus the players and the jets. The numbers are
+  cut: the dead, the demons, and the jet targets (`JetPerf.fought`), plus the players and the jets. Nor is what is drawn
+  at any distance on purpose: the airfield's lamps (`keep_groups`) and the burning town's fires. The cuts are written
+  `per_frame` (500) a frame over the first frames of the flight camera; written in one go they made the boarding
+  frame about 50 ms longer. The walk itself now costs 34 ms on the boarding frame, against 19 ms before (headless). The numbers are
   in `jet_perf.json` (`small_props`), and `on: false` turns it off. It lives in FlightView, not in a JetMods hook. A
   second writer of the same `visibility_range_end` driven from the hooks would race FlightView's exact restore on a
   bail-out: the camera changes before `jet_end`, so FlightView would see a foreign value and leave it, and then the
@@ -89,7 +92,21 @@ The worst frames before were all on the climb leg: step 23 to 46 ms, with 650 to
 
 ### Render statistics under WSL (llvmpipe, Vulkan, 1280x720, the high preset; render counts do not depend on the GPU)
 
-WSL_TABLE
+Draw calls / objects / primitives in the frame, then the shadow pass. "Before" is the same frame with the small cut
+taken off (FlightView as it was after T-334). "Ground cut-offs" puts every cut-off back to its ground value: the
+T-334 lift costs about 4 %. Log: `.smoke_logs/t373/wsl_views_high_final.log`.
+
+| view | now | before T-373 | ground cut-offs | shadow pass now / before |
+|---|---|---|---|---|
+| on the ground at the strip (walking camera) | 60 / 60 / 146k | 61 / 61 / 146k (the first run) | (same) | 12 / 12 |
+| 150 m, looking along | **1,869** / 2,441 / 1,046k | 2,741 / 4,018 / 1,258k | 2,623 / 3,894 / 1,221k | 516 / 601 |
+| 150 m, looking down | **2,033** / 2,789 / 1,117k | 2,762 / 4,021 / 1,273k | 2,621 / 3,876 / 1,235k | 844 / 982 |
+| 500 m, looking along | 217 / 225 / 142k | 221 / 236 / 145k | 221 / 236 / 145k | 403 / 588 |
+| 500 m, looking down | **1,416** / 1,497 / 932k | 2,727 / 3,981 / 1,229k | 2,620 / 3,872 / 1,193k | 412 / 596 |
+
+This run came before the keep list (airfield lamps, town fires) and the per-frame writing; those add back a few dozen
+instances at most. From the air the small cut takes 27 to 48 % of the draw calls and 39 to 62 % of the objects, and up to a third of
+the shadow pass. On the ground nothing changes, because FlightView is off there.
 
 Draw census (headless, `perf_flight --views`; it counts every visible instance in the frustum and inside its range):
 from the air about 3,440 instances (855 cast shadows, 180 multimeshes). By the longest side of the box: under 1 m
@@ -101,7 +118,7 @@ Label3Ds, lanterns, the airfield's light boxes and bits of the Landscape.
 
 The switches off: avg 6.12, p95 8.04, p99 8.80 ms. On: avg 6.46, p95 8.40, p99 9.13 ms. No walking code changed. The
 difference is the load from the other workers (the two runs were a minute apart on a shared PC). The ground view under
-WSL is the same before and after (WSL_GROUND).
+WSL is the same before and after: 61 draw calls in the first run, 60 in the last.
 
 ## What was built, where
 
@@ -131,13 +148,15 @@ WSL is the same before and after (WSL_GROUND).
   - the lead readout taken from the drawn jet;
   - `JetBomb` draws its mesh between ticks.
 - `jet_target_hud.gd` and `jet_hud.gd`: the bomb mark, rocket pip and leads are drawn from the drawn jet.
-- `flight_view.gd`: the small cut inside `_lift_cutoffs`, with `small_cuts()` (tools) and `enter_cut_us`.
+- `flight_view.gd`: the small cut inside `_lift_cutoffs`, written a share a frame (`_drain_small`), with `small_cuts()`
+  (tools) and `enter_cut_us`. `_put` now finds a node's saved entry through an index instead of scanning the list
+  (it is called about 3,000 times on Map 0).
 - Tests: `test_u27b_perf.gd` (new, 9 tests) and one assert in `test_u23_flight_profile.gd`. The generators' 2 m batch is
   now "lifted past 400 m" instead of exactly 0, because it is cut at 2 px.
 
 ## Tests and runs (all green)
 
-- `test_u27b_perf` 9/9, 250 asserts:
+- `test_u27b_perf` 9/9, 251 asserts:
   - the chunked prediction against the old sweep over 60 random states of the real terrain (0.0016 m worst; terrain
     samples 1,048 against 33,028);
   - the rocket path without drag;
@@ -147,12 +166,13 @@ WSL is the same before and after (WSL_GROUND).
   - the bomb sight's point at 144 Hz over 60 Hz (0.22 m against the raw 2 m sawtooth);
   - the bomb mesh between ticks;
   - the lead from the drawn jet;
-  - the small cut on in flight, off on landing and with the switch off, and never on a jet target.
+  - the small cut on in flight, off on landing and with the switch off, and never on a jet target or an airfield
+    lamp.
 - `test_u23_flight_profile` 12/12. `test_u27_weapons` + `test_u27_weapons_targets` 22/22 (the bomb sight's 3 m test
   included). `test_u23_jet_gunnery` 7/7. `test_t295_flight` 20/20. `test_u27_totenvogel` 27/27. `check_scripts`: 1,276
   scripts, 0 failed.
 - Smokes:
-  - `smoke_jet_flight` PASS (344 s);
+  - `smoke_jet_flight` PASS (344 s; run again after the last FlightView change: PASS, 361 s);
   - `smoke_jet_weapons` PASS, with `smoke_jet_weapons_online` PASS (the filter caught it);
   - `smoke_autoland` PASS;
   - `smoke_totenvogel_online` PASS.
@@ -224,8 +244,9 @@ The per-frame cost of this section's parts (headless):
 - a terrain-cap cell: 0.3 to 0.5 ms (36 samples), at most 3 a tick, each made once per map;
 - the drawn-jet marks: under 5 us a frame;
 - a bomb's mesh: about 1 us a frame;
-- the small cut: the walk over the map once when the flight camera comes on (ENTER_MS ms on Map 0), and nothing per
-  frame.
+- the small cut: FlightView's walk over the map when the flight camera comes on takes 34 ms on Map 0, against 19 ms
+  before T-373 (one frame, as the camera cuts to the jet on the strip). Then about 2.5 ms a frame for the next 6
+  frames while the 2,730 cuts are written (500 a frame), and nothing after that.
 
 ## Morning report lines
 

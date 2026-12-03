@@ -21,6 +21,11 @@ static var budget_override: int = -1
 static var rays: int = 0
 static var terrain: int = 0
 
+static var _sp_frame: int = -1
+static var _sp_max: float = 3.0
+static var _sp_min_size: float = 0.05
+static var _sp_floor: float = 40.0
+static var _sp_groups: Array[StringName] = []
 static var _cap: Dictionary = {}          # Vector2i cell -> metres
 static var _cap_key: int = 0
 static var _cap_frame: int = -1
@@ -46,17 +51,39 @@ static func small_reach(fov_deg: float) -> float:
 ## T-373: the flight cut-off for a thing whose world box is `box` (`reach`: small_reach): its longest side x reach, never
 ## under floor_m; -1 when it is not small (max_m and over) or has no size to judge (a box under min_size_m).
 static func small_cut(box: AABB, reach: float) -> float:
-	var c: Dictionary = cfg().get("small_props", {})
+	_sp_read()
 	var big: float = box.get_longest_axis_size()
-	if reach <= 0.0 or big >= float(c.get("max_m", 3.0)) or big < float(c.get("min_size_m", 0.05)):
+	if reach <= 0.0 or big >= _sp_max or big < _sp_min_size:
 		return -1.0
-	return maxf(float(c.get("floor_m", 40.0)), big * reach)
+	return maxf(_sp_floor, big * reach)
 
 
-## T-373: is `n` something the pilot fights (it and all under it keep their ranges in flight): the dead, the demons and
-## every air or ground target (JetTargets.GROUP).
+## T-373: is `n` kept whole in flight (it and all under it keep their ranges): what the pilot fights (the dead, the
+## demons, every air or ground target: JetTargets.GROUP) and what is drawn at any distance on purpose (small_props
+## keep_groups: the airfield's lamps, group airfield_glow).
 static func fought(n: Node) -> bool:
-	return n is Zombie or n is Nachtmahr or n.is_in_group(JetTargets.GROUP)
+	if n is Zombie or n is Nachtmahr or n.is_in_group(JetTargets.GROUP):
+		return true
+	_sp_read()
+	for g: StringName in _sp_groups:
+		if n.is_in_group(g):
+			return true
+	return false
+
+
+## small_props read once a frame (FlightView asks for every node of the map in one frame).
+static func _sp_read() -> void:
+	var fr: int = Engine.get_process_frames()
+	if fr == _sp_frame:
+		return
+	_sp_frame = fr
+	var c: Dictionary = cfg().get("small_props", {})
+	_sp_max = float(c.get("max_m", 3.0))
+	_sp_min_size = float(c.get("min_size_m", 0.05))
+	_sp_floor = float(c.get("floor_m", 40.0))
+	_sp_groups.clear()
+	for g: Variant in c.get("keep_groups", []):
+		_sp_groups.append(StringName(str(g)))
 
 
 static func reset_counts() -> void:
