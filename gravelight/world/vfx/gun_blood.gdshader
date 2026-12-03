@@ -19,6 +19,7 @@ uniform float near_m = 0.2;
 uniform float far_m = 0.75;
 uniform float clear_radius = 0.13;
 uniform float clear_soft = 0.07;
+uniform float eye_scale = 1.0;       // 1 / the viewmodel rig's shrink toward the eye (GunBlood.set_eye_scale)
 
 varying vec3 v_p;
 
@@ -36,11 +37,11 @@ float vnoise(vec3 p) {
 
 void vertex() {
 	vec3 s = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
-	v_p = VERTEX * s;
+	v_p = VERTEX * s * eye_scale;
 }
 
 void fragment() {
-	float front = smoothstep(near_m, far_m, -VERTEX.z);       // view space: the muzzle end is further from the eye
+	float front = smoothstep(near_m, far_m, -VERTEX.z * eye_scale);   // the muzzle end is further from the eye
 	float c = clamp(amount, 0.0, 1.0) * cover * mix(0.3, 1.0, front);
 	// blots, broken edges, and fine flecks thrown along the steel
 	float n = vnoise(v_p * scale) * 0.62 + vnoise(v_p * scale * 2.9 + 7.1) * 0.38;

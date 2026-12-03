@@ -139,7 +139,8 @@ func _lay(spot: Vector3) -> void:
 	g.call("new_frame")
 	g.call("pool_under", spot + Vector3.UP * 0.4, 1.15)
 	if g.has_method("last_ground"):
-		print("[shots_u28_gore] pool at %s: ground look %d (0 stone, 1 snow, 2 wood)" % [str(spot), int(g.call("last_ground"))])
+		print("[shots_u28_gore] pool at %s: ground look %d (0 stone, 1 snow, 2 wood), laid at %s, marks %d" % [str(spot), int(g.call("last_ground")),
+			str((g.get("last_xf") as Transform3D).origin), int((g.get("stats") as Dictionary).get("marks", 0))])
 	for i: int in 6:
 		g.call("new_frame")
 		var at: Vector3 = spot + Vector3(randf_range(-0.6, 0.6), 1.1, randf_range(-0.6, 0.6))
@@ -183,6 +184,39 @@ func _run() -> void:
 				var c: Node = h.get("collider") as Node
 				row += (SurfaceTable.resolve(c, h["position"], space).substr(0, 2) if c != null else "..") + " "
 			print("[shots_u28_gore] z %4d: %s" % [zi, row])
+		# what is drawn at each pool spot near the floor: a drawn surface above the collider buries a mark
+		for s0: Array in _spots + [["snow_e", Vector3(37.3, 6.0, -9.3)], ["snow_e2", Vector3(37.0, 6.0, -10.2)]]:
+			var sp: Vector3 = s0[1] as Vector3
+			var fh: Dictionary = _ray_floor(sp)
+			var fy: float = (fh["position"] as Vector3).y if not fh.is_empty() else 0.0
+			for mi: Node in _map.find_children("*", "MeshInstance3D", true, false):
+				var m3: MeshInstance3D = mi as MeshInstance3D
+				if m3.mesh == null or not m3.is_visible_in_tree():
+					continue
+				var bb: AABB = m3.global_transform * m3.get_aabb()
+				if sp.x >= bb.position.x and sp.x <= bb.end.x and sp.z >= bb.position.z and sp.z <= bb.end.z \
+						and bb.end.y > fy - 0.05 and bb.position.y < fy + 0.25:
+					print("[shots_u28_gore] drawn at %s: %s aabb y %.3f .. %.3f (collider top %.3f)" % [s0[0], str(m3.get_path()), bb.position.y, bb.end.y, fy])
+					var fs: PackedVector3Array = m3.mesh.get_faces()
+					var tops: Array = []
+					for fi: int in range(0, fs.size(), 3):
+						var a: Vector3 = m3.global_transform * fs[fi]
+						var b: Vector3 = m3.global_transform * fs[fi + 1]
+						var c3: Vector3 = m3.global_transform * fs[fi + 2]
+						var hit3: Variant = Geometry3D.ray_intersects_triangle(Vector3(sp.x, fy + 2.0, sp.z), Vector3.DOWN, a, b, c3)
+						if hit3 != null:
+							tops.append(snappedf((hit3 as Vector3).y, 0.001))
+					print("[shots_u28_gore]    faces %d, under the spot at y %s" % [fs.size() / 3, str(tops)])
+					for si: int in m3.mesh.get_surface_count():
+						var mat: Material = m3.get_active_material(si)
+						var info: String = mat.get_class() if mat != null else "-"
+						if mat is BaseMaterial3D:
+							info += " transp %d depth_draw %d prio %d" % [(mat as BaseMaterial3D).transparency, (mat as BaseMaterial3D).depth_draw_mode, mat.render_priority]
+						elif mat is ShaderMaterial and (mat as ShaderMaterial).shader != null:
+							info += " " + (mat as ShaderMaterial).shader.resource_path + " prio %d" % mat.render_priority
+						if mat != null and mat.next_pass != null:
+							info += " next_pass " + mat.next_pass.get_class()
+						print("[shots_u28_gore]    surface %d: %s" % [si, info])
 		for at: Vector3 in [Vector3(13.6, 8, 37.6), Vector3(0, 8, 50), Vector3(20.4, 1.5, 7.0), Vector3(12, 8, -14), Vector3(30, 8, 30)]:
 			var h2: Dictionary = _ray_floor(at)
 			var c2: Node = h2.get("collider") as Node

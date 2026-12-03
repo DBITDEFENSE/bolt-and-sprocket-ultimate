@@ -35,6 +35,7 @@ var _warmed: bool = false
 var _wear: float = 90.0
 var _dry_s: float = 45.0
 var _min: float = 0.02
+var _eye_k: float = 1.0
 
 
 func setup(c: Dictionary) -> void:
@@ -62,6 +63,17 @@ static func _col(v: Variant) -> Color:
 
 
 ## The weapon meshes under `root` now carry slot `slot` (GUN or MELEE) for weapon `key`. Called after every rebuild.
+## The viewmodel rig is shrunk toward the eye (WeaponHolder VM_COMPRESS, D-062): the shader's eye distances and
+## spatter size are in real-gun metres, so it is told the factor (1 / compress) to undo it.
+func set_eye_scale(k: float) -> void:
+	k = maxf(0.01, k)
+	if is_equal_approx(k, _eye_k):
+		return   # called every frame by the rig: only a change reaches the materials
+	_eye_k = k
+	for m: ShaderMaterial in mats:
+		m.set_shader_parameter("eye_scale", k)
+
+
 func dress(root: Node, key: StringName, slot: int) -> void:
 	if slot < 0 or slot >= SLOTS:
 		return

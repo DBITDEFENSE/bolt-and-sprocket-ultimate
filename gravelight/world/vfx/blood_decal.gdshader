@@ -36,18 +36,23 @@ uniform vec2 wood_rough = vec2(0.03, 0.32);
 uniform vec2 wood_spec = vec2(1.0, 0.6);
 uniform vec2 wood_coat = vec2(1.0, 0.45);
 uniform float wood_rim = 0.5;
+// T-386: every mark is pulled this far toward the eye (depth only: it covers the same pixels), so a floor drawn a
+// hair above its collider (the taproom's boards sit 12 mm up) does not bury it
+uniform float depth_pull_m = 0.04;
 
-varying float v_age;
-varying float v_kind;
-varying float v_seed;
-varying float v_ground;
-varying float v_strength;
-varying float v_grow;
+// flat: one value per mark. Interpolated, a software rasteriser (and some GPUs) hands the fragment 0.9999999 for a
+// 1.0, so the kind and the ground compared row by row came out as streaks (seen in the WSL frames)
+varying flat float v_age;
+varying flat float v_kind;
+varying flat float v_seed;
+varying flat float v_ground;
+varying flat float v_strength;
+varying flat float v_grow;
 
 void vertex() {
-	v_kind = floor(INSTANCE_CUSTOM.z);
+	v_kind = floor(INSTANCE_CUSTOM.z + 0.0005);
 	v_seed = fract(INSTANCE_CUSTOM.z);
-	v_ground = floor(INSTANCE_CUSTOM.w * 0.5);
+	v_ground = floor(INSTANCE_CUSTOM.w * 0.5 + 0.0005);
 	v_strength = clamp(INSTANCE_CUSTOM.w - 2.0 * v_ground, 0.0, 1.0);
 	v_age = max(0.0, now - INSTANCE_CUSTOM.x);
 	v_grow = max(0.01, INSTANCE_CUSTOM.y);
@@ -57,6 +62,9 @@ void vertex() {
 		k = 1.0 - (1.0 - k) * (1.0 - k);
 		VERTEX.xy *= mix(pool_start, 1.0, k);
 	}
+	vec4 vp = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	vp.xyz *= max(0.0, 1.0 - depth_pull_m / max(0.05, length(vp.xyz)));
+	POSITION = PROJECTION_MATRIX * vp;
 }
 
 float n1(vec2 p) {
@@ -130,7 +138,11 @@ void fragment() {
 		} else if (v_kind == 3.0) {
 			// boot print: the ball and the heel of a sole, broken up where less blood was left on it
 			float worn = smoothstep(0.75 - 0.6 * v_strength, 0.9 - 0.5 * v_strength, n1(p * 0.9 + vec2(seed)));
-			float tread = 0.55 + 0.45 * step(0.5, fract(p.y * 5.0 + 0.2));
+			// hobnailed lugs printing, the grooves between them clean; softened as they shrink on screen
+			vec2 q = abs(fract(p * vec2(2.5, 4.5) + vec2(0.25, 0.1)) - 0.5);
+			float aa = clamp(max(fwidth(p.x) * 2.5, fwidth(p.y) * 4.5) * 2.0, 0.0, 1.0);
+			float lug = smoothstep(0.47, 0.36, max(q.x, q.y));
+			float tread = mix(0.25 + 0.75 * lug, 0.8, aa);
 			mask = sole(p) * (1.0 - worn) * tread;
 			thick = 0.0;
 		} else {

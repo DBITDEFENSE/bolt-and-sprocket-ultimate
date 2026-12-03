@@ -174,6 +174,7 @@ func setup(c: Dictionary) -> void:
 	_mat.shader = load(SHADER) as Shader
 	_mat.set_shader_parameter("noise_tex", noise_texture())
 	_mat.set_shader_parameter("dry_seconds", float(c.get("dry_seconds", 50.0)))
+	_mat.set_shader_parameter("depth_pull_m", float(c.get("depth_pull_m", 0.04)))   # T-386: floors drawn above their collider
 	_mat.set_shader_parameter("wet_color", _col(c.get("wet_color", [0.42, 0.03, 0.035])))
 	_mat.set_shader_parameter("dry_color", _col(c.get("dry_color", [0.15, 0.028, 0.02])))
 	_mat.set_shader_parameter("snow_halo", _col(c.get("snow_halo", [0.42, 0.07, 0.08])))

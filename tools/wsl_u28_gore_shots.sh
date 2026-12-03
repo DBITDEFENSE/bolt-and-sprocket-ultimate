@@ -13,7 +13,7 @@ L="C:/Users/Devin/PROJECTS/bolt-and-sprocket-ultimate/.smoke_logs/wsl_render.loc
 mkdir -p "$(dirname "$L")"
 until mkdir "$L" 2>/dev/null; do sleep 20; done
 trap 'rmdir "$L"' EXIT
-to_wsl() { printf '%s' "$1" | sed -e 's#^/\([A-Za-z]\)/#/mnt/\1/#' -e 's#^\([A-Za-z]\):#/mnt/\1#' -e 's#\#/#g'; }
+to_wsl() { printf '%s' "$1" | sed -e 's#^/\([A-Za-z]\)/#/mnt/\1/#' -e 's#^\([A-Za-z]\):#/mnt/\1#' -e 's#\\#/#g'; }
 WDIR="$(to_wsl "$(pwd)")"
 BIN="${WSL_GODOT:-$(printf '%s' "$WDIR" | sed -e 's#/\.wt/[^/]*$##')/tools/dl_godot/Godot_v4.7.2-stable_linux.x86_64}"
 RES="${GORE_RES:-1280x720}"

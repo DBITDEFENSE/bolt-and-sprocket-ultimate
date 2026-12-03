@@ -2899,6 +2899,8 @@ func _update_rig_scale() -> void:
 	_vm_compress = clampf(float(feel_root.get("viewmodel_compress", VM_COMPRESS)), 0.05, 1.0)
 	var k: float = tan(deg_to_rad(clampf(cam_fov, 20.0, 150.0)) * 0.5) / tan(deg_to_rad(vm_fov) * 0.5)
 	_rig.scale = Vector3(k, k, 1.0) * _vm_compress
+	if blood != null:
+		blood.set_eye_scale(1.0 / _vm_compress)   # T-386: the gun's blood is sized and placed in real-gun metres
 	# Camera shake moves the rendered eye by h/v_offset; shrink about that point, not the camera node, or the
 	# compressed gun would shake 1/compress times harder than before.
 	_eye_off = Vector3.ZERO
