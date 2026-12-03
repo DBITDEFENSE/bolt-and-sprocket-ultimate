@@ -330,7 +330,9 @@ func activate(spec: Dictionary, spawn: ZombieSpawn, at_target: Player) -> void:
 	_reset_presentation()
 	_set_crawl_pose(false)
 	_force_female = (1 if bool(spec["female"]) else 0) if spec.has("female") else -1
+	var vt: int = BotProf.t()   # T-385: a measured site (hitch_probe)
 	_apply_variant(String(spec.get("variant", "soldier")))
+	BotProf.add(&"z.activate.variant", vt)
 	_force_female = -1
 	_apply_kind()
 	_apply_marke()
