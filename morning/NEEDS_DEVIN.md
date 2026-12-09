@@ -1,5 +1,15 @@
 # NEEDS DEVIN
 
+## 2026-12-09, later (UPDATE 30, The Front Door: menus, friends, the store's groundwork)
+- [ ] **Press UPDATE in the launcher** and look at the menus: main menu, Co-op, a lobby room with the map vote on. Tell me which page still looks unfinished; the pages I only brushed are Settings, Solo, Loadout, Customize, Collection, Stats and Challenges.
+- [ ] **Try Friends with a second PC or a friend.** Main menu > Friends shows your code. A request, a yes, joining a lobby and an invite between two real players have never run on the live service, only on the stand-in. If the page says the service is not reachable, the lobby project has paused again (see below).
+- [ ] **Look at the Store's colours** (main menu > Store). The new camos are about as loud as Gold and the mastery camos, in hues the game did not have (bright blue, mint, yellow). If they are too loud for the look: the tints are in `data/gravelight/store.json`, and `morning/screenshots/u30/store/13_tone_existing_vs_store.png` shows them beside existing ones.
+- [ ] **Coupon prices and pay are my guess** (two matches for the cheapest item, about four weeks for the dearest bundle): `data/gravelight/store.json` `earn` and each item's `price`.
+- [ ] **A weapon for the Store needs a model.** Every finished weapon model is already in the game. Give me a model (or say which bought pack to take one from) and it goes on the shelf.
+- [ ] **Real money is your decision and your paperwork**: accounts, a server, a payment provider or a platform's store, refunds, tax, an age rating, a privacy policy. `docs/STORE.md` has the list in order. Nothing of it is built.
+- [ ] **The lobby service's history has one entry only** (`0004_friends`; the earlier files were pasted in by hand). Harmless now; it matters only if you ever use the Supabase command line to push migrations.
+- [ ] **The free plan's limits now carry friends too**: 5,000 friend codes in total. Far away, but it is the same project that pauses when idle.
+
 ## 2026-12-09 (UPDATE 29: the review's fixes, flying, Kaltenbrunn, flak guns)
 - [ ] **Press UPDATE in the launcher**, then start once and check the log's first lines: the `settings.gd boot_line` script error should be gone.
 - [ ] **Buy the flak guns** on the Crossroads Inn (hangar 1 at the airfield, the lawn north of the Inn, the east field; 4,000 each) and let the airship come. Three should bring it down without you flying. Tell me if that is too easy or too dear: `data/gravelight/flak_line.json` (`price`, `gun.damage`, `gun.salvo`).

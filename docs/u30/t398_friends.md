@@ -386,3 +386,5 @@ game online once more, and import the file there within a week. There is no chat
 - It is not switched on yet: the database file (`supabase/migrations/0004_friends.sql`) has to be run once in the
   Supabase dashboard, and the Friends page has to be placed in the menu (the lead's lines are in the note).
 - A busy evening of 50 players is about 12,500 small calls, well inside the free plan.
+
+**The lead, 2026-12-09: the migration is applied to the live project** on the owner's word; what landed is the file byte for byte and checks 2 to 11 passed (DECISIONS T-398 has the results). Check 11's wording is off: the security advisor also lists the 11 client functions as security definer callable by anon and authenticated, which is the design. Not run: check 1 (the file a second time), check 12 (in game), a successful move, a successful invite to a live lobby.
