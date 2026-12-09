@@ -245,6 +245,11 @@ func _why(n: Node3D) -> void:
 	var zone: StringName = ZoneVolume.zone_at(get_tree(), up + Vector3.UP * 0.3)
 	_note("        why: zone %s (open %s), nav mask %d, the bot at %s, %d path checks at most" % [str(zone), str(GameState.is_zone_open(zone)),
 		_bot.squad.nav_mask(), str(_bot.player.global_position.snapped(Vector3(0.1, 0.1, 0.1))), tries])
+	var live: PackedStringArray = []
+	for r: Node in _map.find_children("*", "NavigationRegion3D", true, false):
+		if (r as NavigationRegion3D).enabled:
+			live.append(str(r.name))
+	_note("        why: navigation regions live: %s" % ", ".join(live))
 	_bot.forget_reach()
 	for i: int in cands.size():
 		if tries <= 0:

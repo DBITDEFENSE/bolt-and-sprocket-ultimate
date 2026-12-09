@@ -163,6 +163,9 @@ var dress: Node3D
 var gameplay: Node3D
 var _count: int = 0
 var _bake_only: Array[Node] = []
+## T-391: the bake-only pieces that exist to shut the cellar breach in the first navmesh, and so must be gone for
+## the second ("NavigationBreachOpen"). Every other bake-only piece shapes both.
+const BREACH_ONLY: PackedStringArray = ["BreachNavCut"]
 var _frames: int = 0
 
 
@@ -195,10 +198,32 @@ func _process(_delta: float) -> bool:
 	if _frames < 3:
 		return false
 	bake_navmesh()
+	# T-391: the second bake differs from the first by the breach's cut alone. Until now every bake-only piece was freed
+	# before it, so "NavigationBreachOpen" also lost the edge carve (the land up to 40 m beyond the fence was navmesh,
+	# joined to the grounds through every spawn pocket: once both cellars were open a bot's path to the airfield left
+	# the map through a pocket and BotLocomotion.cut_at_edge called it no way) and the rail panels of the hayloft's and
+	# the attic's stairs. Now only BREACH_ONLY goes first; the rest shapes both bakes and goes after the second.
+	var kept: Dictionary = {}
+	var opened: int = 0
 	for n: Node in _bake_only:   # colliders that only shape the navmesh (T-051)
-		n.get_parent().remove_child(n)
-		n.free()
+		if BREACH_ONLY.has(String(n.name)):
+			n.get_parent().remove_child(n)
+			n.free()
+			opened += 1
+		else:
+			var kind: String = String(n.name).rstrip("0123456789@").trim_prefix("@")
+			kept[kind] = int(kept.get(kind, 0)) + 1
+	print("bake-only pieces kept for the breach-open bake: %s; removed for it: %d" % [str(kept), opened])
+	if opened != BREACH_ONLY.size():   # a renamed cut would leave the breach shut in both bakes
+		push_error("gen_map00: %d of %d breach-only pieces found; the scene was NOT saved" % [opened, BREACH_ONLY.size()])
+		map_root.free()
+		return true
 	_bake_breach_open()
+	for n2: Node in _bake_only:
+		if is_instance_valid(n2):
+			n2.get_parent().remove_child(n2)
+			n2.free()
+	_bake_only.clear()
 	get_root().remove_child(map_root)
 	build_dressing()
 	if _audit_wall_buys() > 0:   # T-227: never save a scene with a chalk hidden behind the dressing

@@ -1,13 +1,16 @@
 # Keeps the online-lobby Supabase project awake (DECISIONS T-296).
 # Supabase's free plan pauses a project after about a week without traffic; a paused project's address stops
 # resolving and the game's Co-op screen says "Couldn't reach the lobby service". One small read of the lobbies
-# table every two days counts as activity. It uses only the public anon key that already ships in
+# table was meant to count as activity. It uses only the public anon key that already ships in
 # data/gravelight/online.json (no secret needed).
+# 2026-12-09 (T-396): the project paused again between the green run of 12-05 and the red one of 12-07, so a read
+# every second day was not enough. Now daily, and it also calls lobby_sweep() (a function that writes), in case
+# only database work counts. Not proven to be enough: if a run goes red again, see morning/NEEDS_DEVIN.md.
 name: Supabase keep-alive
 
 on:
   schedule:
-    - cron: "17 9 */2 * *"   # 09:17 UTC every second day
+    - cron: "17 9 * * *"   # 09:17 UTC every day
   workflow_dispatch: {}
 
 permissions:
@@ -30,6 +33,9 @@ jobs:
           code=$(curl -s -m 30 -o body.txt -w "%{http_code}" "$URL/rest/v1/lobbies?select=code&limit=1" \
             -H "apikey: $KEY" -H "Authorization: Bearer $KEY" || echo 000)
           echo "HTTP $code"; head -c 300 body.txt || true; echo
+          sweep=$(curl -s -m 30 -o /dev/null -w "%{http_code}" -X POST "$URL/rest/v1/rpc/lobby_sweep" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{}' || echo 000)
+          echo "lobby_sweep HTTP $sweep"
           if [ "$code" != "200" ]; then
             echo "::error::The lobby service did not answer (HTTP $code). The Supabase project may be paused: restore it at https://supabase.com/dashboard/project/fkoebguijrmlqdqrsgdy"
             exit 1
