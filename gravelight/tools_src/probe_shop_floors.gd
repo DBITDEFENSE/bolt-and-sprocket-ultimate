@@ -22,8 +22,12 @@ extends Node
 ## and how many of them the brain's sight rule still accepts a spot behind the wall for (0 is the answer wanted).
 ## `--wallbuy`: the doors stay as a match starts. Every wall-buy with a ring spot behind its wall that the bot can
 ## walk to while the wall-buy's own front is out of reach (its room is shut) is tried from that spot, with Scrip in
-## hand, the errand run to its end: "BOUGHT THROUGH THE WALL" when the bot ends up with the gun (exit 1), "not
-## offered" when shop_stand gives no spot. Exit 0 when nothing was bought.
+## hand, the errand run to its end: "BOUGHT THROUGH THE WALL" when Scrip was paid and something that is not the
+## wall-buy stands between the bot and the use box where the errand ended (exit 1); "bought from its own side" when
+## it paid with nothing in between (it found a way round: not the finding); "not offered" when shop_stand gives no
+## spot. Each wall-buy is tried before the next one's doors are opened. Exit 0 when nothing was bought through a wall.
+## `--slack=<m>`: shop_reach.sight_slack_m for this run only (0.6 is the merge's value; the shop's own body still
+## counts as in sight, which the merge's rule did not need at that slack).
 
 const MAPS: Dictionary = {
 	"map00": "res://gravelight/maps/map00_crossroads/map00.tscn",
@@ -75,6 +79,9 @@ var _wallbuy: bool = false    # T-391 --wallbuy
 var _bought: int = 0
 var _scrip0: int = 0
 var _wb_cands: Array = []     # --wallbuy: {shop index, front, spots behind its wall}
+var _wb_i: int = -1           # the candidate being tried
+var _wb_home: Vector3 = Vector3.INF   # where the bot stood when the survey began (each candidate is judged from there)
+var _own_side: int = 0        # bought, but from the gun's own side (a way round was open): not the finding
 
 
 func _ready() -> void:
@@ -94,6 +101,10 @@ func _ready() -> void:
 			_walls = true
 		elif a == "--wallbuy":
 			_wallbuy = true
+		elif a.begins_with("--slack="):
+			# T-391: the run's sight slack in place of the table's (0.6: the merge's rule, to show what it bought)
+			BotBrain.shop_reach_cfg()["sight_slack_m"] = float(a.substr(8))
+			_note("sight_slack_m for this run: %s" % a.substr(8))
 	GameState.bot_count = 1
 	GameState.god_mode = true
 	Campaign.reset()
@@ -296,6 +307,25 @@ func _ring_spots(n: Node3D) -> Array:
 	return out
 
 
+## T-391: where shop_stand sends the bot for `n` with the sight slack of the table (`slack` < 0) or with `slack` in
+## its place (the merge's 0.6 m, to count the shops the smaller slack costs a spot). The table is put back.
+func _stand_with_slack(n: Node3D, slack: float) -> Vector3:
+	var c: Dictionary = BotBrain.shop_reach_cfg()
+	var had: bool = c.has("sight_slack_m")
+	var was: Variant = c.get("sight_slack_m")
+	if slack >= 0.0:
+		c["sight_slack_m"] = slack
+	_bot.forget_reach()
+	var st: Vector3 = _bot.shop_stand(n)
+	if slack >= 0.0:
+		if had:
+			c["sight_slack_m"] = was
+		else:
+			c.erase("sight_slack_m")
+	_bot.forget_reach()
+	return st
+
+
 ## The brain's own sight rule for a spot (the build's: two arguments before T-391, the shop as the third since).
 func _rule_accepts(s: Vector3, up: Vector3, n: Node3D) -> bool:
 	if _bot.has_method("sight_hit_ok"):
@@ -325,10 +355,21 @@ func _wall_survey() -> void:
 	var near_lost: int = 0
 	var d_min: float = INF
 	var near_ds: PackedStringArray = []
+	var none_now: PackedStringArray = []     # shops shop_stand gives no spot for, every door open
+	var none_merge: PackedStringArray = []   # the same with the merge's 0.6 m slack
+	var moved: int = 0
 	for i: int in _shops.size():
 		var sh: Dictionary = _shops[i]
 		_place(sh)
 		var n: Node3D = sh["node"]
+		var st_now: Vector3 = _stand_with_slack(n, -1.0)
+		var st_merge: Vector3 = _stand_with_slack(n, MERGE_SLACK_M)
+		if st_now == Vector3.INF:
+			none_now.append(str(sh["label"]))
+		if st_merge == Vector3.INF:
+			none_merge.append(str(sh["label"]))
+		if st_now != Vector3.INF and st_merge != Vector3.INF and st_now.distance_to(st_merge) > 0.3:
+			moved += 1
 		if not (n is Interactable):
 			continue
 		var up: Vector3 = _use_point(n)
@@ -386,16 +427,31 @@ func _wall_survey() -> void:
 			_wb_cands.append({"shop": i, "front": front, "spots": other})
 	_note("walls: map %s, %d shops, %d share a wall with another room (a ring spot behind it). The sight rule accepts a spot behind the wall for %d of them (the merge's 0.6 m rule: %d); such a spot comes within shop_stand's path budget when the room's own spots cannot be walked to for %d (the merge: %d). Nearest stop behind a wall %s m from a use point." % [
 		_key, _shops.size(), shared, accepted, accepted_merge, exposed, exposed_merge, ("%.2f" % d_min) if not is_inf(d_min) else "-"])
+	_note("walls: where the errand stands, every door open: no spot for %d of %d shops [%s] (with the merge's 0.6 m slack: %d [%s]); %d shops get another spot than with 0.6 m" % [
+		none_now.size(), _shops.size(), ", ".join(none_now), none_merge.size(), ", ".join(none_merge), moved])
 	_note("walls: same-room spots with something in the way: %d, of which the rule turns down %d (their stops, m from the use point: %s)" % [near_spots, near_lost, ", ".join(near_ds)])
 	if not _wallbuy:
 		Engine.time_scale = 1.0
 		get_tree().quit(0)
 		return
-	# the doors on the way to the far side of a wall-buy's wall are bought (as a squad opens the yard before the
-	# stable), its own room stays shut: the state a match is in when a bot stands behind that wall
-	for cd: Variant in _wb_cands:
-		var c: Dictionary = cd
+	Economy.grant_raw(_bot.player.player_id, WALLBUY_SCRIP)
+	_wb_home = _bot.player.global_position
+	_next()
+
+
+## --wallbuy: the next wall-buy to try, or false when none is left. One at a time, and each is tried before the
+## next one's doors are opened: a door opened for a later wall-buy's way round can be the door of an earlier one's
+## room (Totenhafen: the cannery door for the BAR opens the trench gun's room), and a bot that then walks round
+## and buys from the front has bought nothing through a wall. The doors on the way to the far side of the wall
+## are opened (as a squad opens the yard before the stable); the wall-buy's own room stays shut.
+func _wb_prepare_next() -> bool:
+	while _wb_i + 1 < _wb_cands.size():
+		_wb_i += 1
+		var c: Dictionary = _wb_cands[_wb_i]
 		var label: String = str((_shops[int(c["shop"])] as Dictionary)["label"])
+		_bot.player.global_position = _wb_home
+		_bot.player.velocity = Vector3.ZERO
+		_bot.player.reset_physics_interpolation()
 		var opened: PackedStringArray = []
 		var behind: Vector3 = Vector3.INF
 		for step: int in 6:
@@ -418,9 +474,8 @@ func _wall_survey() -> void:
 			"can be walked to (its room is open: bought from the front)" if front_open else "is shut off", "can be walked to" if behind != Vector3.INF else "cannot"])
 		if not front_open and behind != Vector3.INF:
 			_tests.append({"shop": int(c["shop"]), "from": behind, "side": "behind its wall"})
-	_note("%d wall-buys to try from behind their wall, their own room shut" % _tests.size())
-	Economy.grant_raw(_bot.player.player_id, WALLBUY_SCRIP)
-	_next()
+			return true
+	return false
 
 
 func _survey() -> void:
@@ -468,10 +523,16 @@ func _survey() -> void:
 
 
 func _next() -> void:
-	_ti += 1
-	if _ti >= _tests.size():
-		_finish()
-		return
+	if _wallbuy:
+		if not _wb_prepare_next():
+			_finish()
+			return
+		_ti = _tests.size() - 1
+	else:
+		_ti += 1
+		if _ti >= _tests.size():
+			_finish()
+			return
 	var te: Dictionary = _tests[_ti]
 	var sh: Dictionary = _shops[int(te["shop"])]
 	_place(sh)
@@ -524,12 +585,24 @@ func _walk(delta: float) -> void:
 		# T-391: the errand runs to its end (the hold too): did the bot end up with the wall's gun?
 		if st == "done" or st == "failed" or _tt > WALLBUY_S:
 			var wb: WallBuy = sh["node"] as WallBuy
-			if wb != null and Economy.get_scrip(_bot.player.player_id) < _scrip0:
-				outcome = "BOUGHT THROUGH THE WALL (%d Scrip paid, the gun in hand: %s)" % [_scrip0 - Economy.get_scrip(_bot.player.player_id),
-					str(_bot.player.weapons.find_weapon_base(wb.weapon_id) != null)]
+			# what stands between the bot and the use box where the errand ended: a purchase with a wall in between
+			# is the finding; one with nothing in between was a purchase from the gun's own side
+			var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(me + Vector3.UP * float(BotBrain.shop_reach_cfg().get("sight_height_m", 1.3)), up, 1, [_bot.player.get_rid()])
+			var hit: Dictionary = _bot.player.get_world_3d().direct_space_state.intersect_ray(q)
+			var col: Node = hit.get("collider") as Node
+			var clear: bool = hit.is_empty() or (wb != null and col != null and (col == wb or wb.is_ancestor_of(col)))
+			var paid: int = _scrip0 - Economy.get_scrip(_bot.player.player_id)
+			if wb != null and paid > 0 and not clear:
+				outcome = "BOUGHT THROUGH THE WALL (%d Scrip paid, the gun in hand: %s)" % [paid, str(_bot.player.weapons.find_weapon_base(wb.weapon_id) != null)]
 				_bought += 1
+			elif wb != null and paid > 0:
+				outcome = "bought from its own side (%d Scrip paid: a way round to its front was open)" % paid
+				_own_side += 1
 			else:
 				outcome = "not bought (%s)" % (str(_task.get("why", st)) if st != "running" else "still walking")
+			outcome += "; the errand's spot %s, %.1f m from where it began; from where it ended the ray to the use box %s" % [
+				str((_task.get("stand", Vector3.INF) as Vector3).snapped(Vector3(0.1, 0.1, 0.1))), me.distance_to(te["from"] as Vector3),
+				"is free" if hit.is_empty() else "stops at %s, %.2f m from it" % [str(col.name) if col != null else "?", (hit["position"] as Vector3).distance_to(up)]]
 	elif float(_task.get("hold", 0.0)) > 0.0:
 		outcome = "used" if up.y - me.y > -0.8 and up.y - me.y < 2.8 else "wrong floor"
 	elif st == "failed" or st == "done":
@@ -573,7 +646,8 @@ static func judged_pass(counts: Dictionary, tests: int, max_far: int) -> bool:
 
 func _finish() -> void:
 	if _wallbuy:
-		_note("RESULT: %s map %s, %d wall-buys tried from behind their wall with their room shut, %d bought" % ["FAIL" if _bought > 0 else "PASS", _key, _tests.size(), _bought])
+		_note("RESULT: %s map %s, %d wall-buys tried from behind their wall with their room shut, %d bought through the wall, %d bought from their own side" % [
+			"FAIL" if _bought > 0 else "PASS", _key, _tests.size(), _bought, _own_side])
 		Engine.time_scale = 1.0
 		get_tree().quit(1 if _bought > 0 else 0)
 		return
