@@ -200,6 +200,14 @@ func reload() -> void:
 	_refresh(GUN)
 
 
+## T-391: forgets the blood of every weapon not in `keys` (WeaponHolder passes the weapons still held at each
+## rebuild of the gun in hand: blood is kept per weapon id, so a gun that is given up must take its entry along).
+func keep_only(keys: Array[StringName]) -> void:
+	for k: Variant in _blood.keys():
+		if not keys.has(k):
+			_blood.erase(k)
+
+
 ## A new match: every weapon clean.
 func clear() -> void:
 	_blood.clear()

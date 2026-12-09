@@ -1024,7 +1024,7 @@ func _update_movement(delta: float) -> void:
 		if _step_dist >= stride:
 			_step_dist = 0.0
 			_step_count += 1
-			_footstep(_gait_db())
+			_footstep(_gait_db(), true)
 	else:
 		_step_dist = minf(_step_dist, STRIDE * float(_ctl().get("air_stride_keep", 0.7)))
 
@@ -2437,8 +2437,11 @@ func land_dip(fall_speed: float) -> void:
 	_on_landed(fall_speed)
 
 
-## One footstep on whatever is underfoot (a short ray down, only when a step lands).
-func _footstep(volume_db: float) -> void:
+## One footstep on whatever is underfoot (a short ray down, only when a step lands). `stride`: a real step of the
+## walk (the stride branch of the move tick, which counts _step_count). T-391: only those lay a print. This is also
+## the sound hook for going prone, a landing, a mantle, a wall run, a jump and a slide, none of which is a step or
+## moves _step_count: each laid a print of the same foot as the last stride.
+func _footstep(volume_db: float, stride: bool = false) -> void:
 	if not is_local:
 		return   # a bot driven by drive_bot(): its RemoteBody plays teammates' footsteps in 3D
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
@@ -2449,7 +2452,7 @@ func _footstep(volume_db: float) -> void:
 	var surface: String = _floor_surface(hit.get("collider") as Object) if not hit.is_empty() else str(SurfaceTable.cfg()["no_floor"])
 	AudioDirector.play_2d(SurfaceTable.footstep_key(surface), volume_db, 0.0)
 	MoveSound.step(self)   # T-354: the gear moves with the step
-	if Effects.gore != null:
+	if stride and Effects.gore != null:
 		Effects.gore.footfall(self, global_position, -global_basis.z, _step_count & 1, surface, hit)   # T-386: prints at this step
 
 
