@@ -19,6 +19,7 @@ const R = preload("res://gravelight/enemies/totenvogel/totenvogel_rules.gd")
 static var _cfg: Dictionary = {}
 
 var guns: Array[FlakEmplacement] = []
+var cut_by_region: Dictionary = {}   # region name -> polygons cut round the emplacements (every NavigationRegion3D of the map)
 var hinted: bool = false          # the none-bought hint was shown this match
 var crewed_said: bool = false     # the Tower's "crewed" line was said this match
 
@@ -85,6 +86,16 @@ static func nominal_dps(c: Dictionary = {}) -> float:
 	var g: Dictionary = sec("gun", c)
 	var n: int = maxi(1, int(g.get("salvo", 4)))
 	return float(n) * float(g.get("damage", 10.5)) / maxf(0.05, float(g.get("salvo_gap_s", 2.6)) + float(n - 1) * float(g.get("shell_gap_s", 0.12)))
+
+
+## The factor on a shell's damage against a ship scaled for `humans`: the ship's own health scale for that count over
+## the one-human row (TotenvogelRules.part_hp; the same for every kind of part), so three guns do the same share of
+## it at any human count. 1 with gun.damage_follows_ship_hp off.
+static func damage_scale(humans: int, c: Dictionary = {}) -> float:
+	if not bool(sec("gun", c).get("damage_follows_ship_hp", true)):
+		return 1.0
+	var one: float = R.part_hp(&"gondola", 1)
+	return R.part_hp(&"gondola", maxi(1, humans)) / one if one > 0.0 else 1.0
 
 
 # ================================================================== the gun's rule (pure)
@@ -289,6 +300,7 @@ func cut_navmesh() -> int:
 		return 0
 	var r: float = float(m.get("ring_r_m", 2.6)) + float(m.get("bag_w_m", 0.45)) + float(m.get("nav_margin_m", 0.4))
 	var total: int = 0
+	cut_by_region.clear()
 	for c: Node in get_parent().get_children():
 		var region: NavigationRegion3D = c as NavigationRegion3D
 		if region == null or region.navigation_mesh == null:
@@ -314,6 +326,7 @@ func cut_navmesh() -> int:
 				copy.add_polygon(p)
 			region.navigation_mesh = copy
 			total += touched
+			cut_by_region[String(region.name)] = touched
 	return total
 
 
@@ -361,7 +374,7 @@ func _ready() -> void:
 		guns.append(e)
 	var t0: int = Time.get_ticks_usec()
 	var cut: int = cut_navmesh()
-	print("[flakline] %d emplacements on the map; %d navmesh polygons cut round them in %.1f ms" % [guns.size(), cut, float(Time.get_ticks_usec() - t0) / 1000.0])
+	print("[flakline] %d emplacements on the map; %d navmesh polygons cut round them in %.1f ms %s" % [guns.size(), cut, float(Time.get_ticks_usec() - t0) / 1000.0, str(cut_by_region)])
 	GLConsole.register("flakline", _cmd, "flakline [status|buy <id|all>]: the flak emplacements (T-394)")
 
 

@@ -34,6 +34,7 @@ var _c: Dictionary = {}
 var _g: Dictionary = {}
 var _ship: Node3D = null
 var _ship_t: float = 0.0
+var _dmg_k: float = 1.0                  # the damage factor for the ship it found (FlakLine.damage_scale: the ship's health scale)
 var _retarget_t: float = 0.0
 var _cool: float = 0.0
 var _salvo_i: int = 0
@@ -268,6 +269,7 @@ func step(delta: float) -> void:
 	if _ship_t <= 0.0 or (_ship != null and not is_instance_valid(_ship)):
 		_ship_t = float(_g.get("ship_poll_s", 1.0))
 		_ship = FlakLine.ship_of(get_tree()) if is_inside_tree() else null
+		_dmg_k = FlakLine.damage_scale((_ship as TotenvogelShip).humans, _c) if _ship is TotenvogelShip else 1.0
 	var want_yaw: float = yaw
 	var want_pitch: float = deg_to_rad(float(_g.get("idle_elev_deg", 68.0)))
 	var lead: Vector3 = Vector3.ZERO
@@ -352,7 +354,7 @@ func _step_shells(delta: float) -> void:
 			shell_hits += 1
 			if host:
 				var before: float = float(part.get(&"hp"))
-				JetTargets.hit(part, float(_g.get("damage", 10.5)), buyer_id, &"flak")
+				JetTargets.hit(part, float(_g.get("damage", 10.5)) * _dmg_k, buyer_id, &"flak")
 				damage_done += maxf(0.0, before - float(part.get(&"hp")))
 		if on_part or _s_life[i] <= 0.0:
 			_s_life[i] = -1.0

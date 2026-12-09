@@ -36,6 +36,9 @@ func _ready() -> void:
 	GLSettings.path = "user://_qa_botmode_settings.cfg"
 	GLSettings.values["bot_local_ai"] = false   # the scripted planner: no Ollama
 	GLSettings.values["homage_bosses"] = false
+	# T-395: no friendly patrol in this smoke. One rolled for round 4 in two runs of three and shot the horde the agent
+	# is measured on (3 kills, 2 s of training: a fail that says nothing about the agent).
+	(GLData.table("squads")["global"] as Dictionary)["chance_per_round"] = 0.0
 	GameState.character_id = &"peg"
 	GameState.bot_count = 0
 	GameState.bot_ai_mode = "off"

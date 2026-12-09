@@ -8,7 +8,10 @@ extends Node
 ##   5_firing_night      the airship called: barrels on it, shells in the air (the tool lights the muzzle flash for the frame)
 ##   6_air_day, 6b_air_day_zoom, 6_air_day_unbought, 7_air_night   from 300 m up, 360 m away, drawn the way the map
 ##                       is drawn for the jet (the tool's camera joins the group flight_camera; not the cockpit)
+##   8_bought_day_place, 8b_bought_day_place_other   round 2, only when named in --only: from some 26 m away and
+##                       8 to 9 m up, from two sides: where it stands (the airfield's: the hangar, the fence, the apron)
 ##   tools/wsl_godot.sh --res=1280x720 --path . res://gravelight/tools_src/flak_line_shots.tscn -- --out=<dir>
+##       [--spot=inn|airfield|east] [--only=<frame names>]
 ## Headless it only walks the steps and prints what each frame would hold.
 
 const MAP: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
@@ -18,6 +21,7 @@ var _map: Node3D
 var _cam: Camera3D
 var _g: FlakEmplacement
 var _only: PackedStringArray = []   # --only=<frame names>: just these
+var _spot: String = "inn"           # --spot=<emplacement id>
 
 
 func _ready() -> void:
@@ -26,6 +30,8 @@ func _ready() -> void:
 			_out = a.substr(6)
 		elif a.begins_with("--only="):
 			_only = a.substr(7).split(",")
+		elif a.begins_with("--spot="):
+			_spot = a.substr(7)
 	if not _out.is_absolute_path():
 		_out = ProjectSettings.globalize_path(_out)
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -105,7 +111,7 @@ func _run() -> void:
 	for zn: StringName in [&"GROUNDS", &"SCHNEISE", &"FLUGFELD", &"HALLE_EINS", &"HALLE_ZWEI"]:
 		GameState.open_zone(zn)
 	var fl: FlakLine = FlakLine.find(get_tree())
-	_g = fl.gun_by_id("inn") if fl != null else null
+	_g = fl.gun_by_id(_spot) if fl != null else null
 	if _g == null:
 		print("[flak_line_shots] no flak line on the map")
 		get_tree().quit(1)
@@ -143,19 +149,29 @@ func _run() -> void:
 	await _shoot("3_bought_day_side")
 	await _view(c0 - side * 5.2 - front * 2.4 + Vector3.UP * 2.3, c0 + Vector3.UP * 1.3)
 	await _shoot("3b_bought_day_other_side")
-	await _air(true)
-	await _view(air, c0, 75.0)
-	await _shoot("6_air_day")
-	await _view(air, c0, 22.0)
-	await _shoot("6b_air_day_zoom")
-	if dc != null:
-		dc.hold_hour(0.0)
-	await _frames(40)
-	await _view(air, c0, 75.0)
-	await _shoot("7_air_night")
-	await _air(false)
-	await _view(near, c0 + Vector3.UP * 1.1)
-	await _shoot("4_bought_night")
+	if _want("8_bought_day_place") and not _only.is_empty():
+		await _view(c0 + front * 22.0 + side * 13.0 + Vector3.UP * 9.0, c0 + Vector3.UP * 1.0, 70.0)
+		await _shoot("8_bought_day_place")
+		await _view(c0 - front * 6.0 - side * 24.0 + Vector3.UP * 8.0, c0 + Vector3.UP * 1.0, 70.0)
+		await _shoot("8b_bought_day_place_other")
+	if _want("6_air_day") or _want("6b_air_day_zoom"):
+		await _air(true)
+		await _view(air, c0, 75.0)
+		await _shoot("6_air_day")
+		await _view(air, c0, 22.0)
+		await _shoot("6b_air_day_zoom")
+		await _air(false)
+	if _want("7_air_night") or _want("4_bought_night") or _want("5_firing_night"):
+		if dc != null:
+			dc.hold_hour(0.0)
+		await _frames(40)
+		if _want("7_air_night"):
+			await _air(true)
+			await _view(air, c0, 75.0)
+			await _shoot("7_air_night")
+			await _air(false)
+		await _view(near, c0 + Vector3.UP * 1.1)
+		await _shoot("4_bought_night")
 	if _want("5_firing_night"):
 		TotenvogelEncounter.dev_start(get_tree())
 		await _view(c0 + side * 4.6 + front * 3.4 + Vector3.UP * 1.5, c0 + Vector3.UP * 2.6, 78.0)

@@ -436,7 +436,8 @@ func _send_aim(delta: float) -> void:
 		Net.session.request_call(self, &"net_by_aim", [yaw, pitch])
 
 
-## Host: a free station takes a squad bot after bot_after_s.
+## Host: a free station takes a squad bot after bot_after_s (not one that is crewing a flak emplacement, or could
+## set out to crew one now: BotFlak.keeps_from_seat, T-394).
 func _seat_bot(delta: float, op: Player) -> void:
 	if op != null:
 		_free_t = 0.0
@@ -453,6 +454,8 @@ func _seat_bot(delta: float, op: Player) -> void:
 	for n: Node in get_tree().get_nodes_in_group(&"players"):
 		var p: Player = n as Player
 		if p == null or not p.is_bot or p.is_companion or not p.is_alive() or p.downed or p.carry != null or taken.has(p.player_id):
+			continue
+		if BotFlak.keeps_from_seat(p):   # T-394 round 2: a bot crews a flak emplacement before a station takes it
 			continue
 		var dd: float = p.global_position.distance_to(global_position)
 		if dd < best_d:

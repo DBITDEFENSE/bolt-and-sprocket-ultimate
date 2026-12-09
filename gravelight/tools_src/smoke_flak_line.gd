@@ -4,8 +4,10 @@ extends Node
 ## 1. The times (a simulation: the airship and the emplacements at the table's own spots, stepped at 60 Hz with no map
 ##    round them; one human's scaling, no pilot, nobody on the free gun or the searchlights, which is exactly the
 ##    game then: unmanned stations do nothing): three guns bought before the siren, every pair, every single gun,
-##    none; three guns at two and three humans' scaling. Asserted: three guns bring it down in the air in 360..480 s,
-##    every pair reaches the fall, no single gun stops it (it lands).
+##    none; then at two and three humans' scaling (gun.damage_follows_ship_hp: a shell's damage follows the ship's
+##    health scale) three guns, the pair and the single gun that came closest at one human. Asserted: three guns bring
+##    it down in the air in 360..480 s at one, two and three humans, every pair reaches the fall, no single gun stops
+##    it (it lands), and the closest pair and single still land at two and three humans.
 ## 2. Map 0 itself: the three emplacements stand on the ground at the table's spots with a stand on the navmesh; the
 ##    player buys one through the real Use (the held interact action through Player._probe_interactable): charged
 ##    once, the Tower says so once; too little Scrip is refused; a zombie sent across each emplacement comes round it
@@ -168,6 +170,10 @@ func _times() -> void:
 	_check(int(three["forced"]) == 0, "three guns: the guns did it, no fail-safe gave a part out (%d)" % int(three["forced"]))
 	var pair_air: int = 0
 	var pair_t: PackedStringArray = []
+	var near_pair: PackedStringArray = []   # the pair and the single gun that came closest at one human
+	var near_pair_left: float = INF
+	var near_one: String = ""
+	var near_one_left: float = INF
 	for skip: String in ALL:
 		var ids: PackedStringArray = []
 		for id: String in ALL:
@@ -177,15 +183,29 @@ func _times() -> void:
 		_check((two["phase_at"] as Dictionary).has(R.FALL), "two guns (%s): it reaches the fall" % "+".join(ids))
 		if bool(two["air"]):
 			pair_air += 1
+		if float(two["gondola_left"]) < near_pair_left:
+			near_pair_left = float(two["gondola_left"])
+			near_pair = ids
 		pair_t.append("%s %s at %.0f s (the gondola at %.0f %%)" % ["+".join(ids), "air" if bool(two["air"]) else "landed", float(two["t"]), float(two["gondola_left"]) * 100.0])
 		_check(bool(two["air"]) or float(two["gondola_left"]) < 0.35, "two guns (%s): close (%s, the gondola at %.0f %%)" % ["+".join(ids), "air" if bool(two["air"]) else "landed", float(two["gondola_left"]) * 100.0])   # literal-ok: 'close'
 	print("[flakline]   two guns: %d of 3 pairs bring it down in the air: %s" % [pair_air, "; ".join(pair_t)])
 	for id2: String in ALL:
 		var one: Dictionary = _sim(PackedStringArray([id2]), 1)
 		_check(ship_down(one) and not bool(one["air"]), "one gun (%s): it lands (%.0f s, the gondola at %.0f %%)" % [id2, float(one["t"]), float(one["gondola_left"]) * 100.0])
+		if float(one["gondola_left"]) < near_one_left:
+			near_one_left = float(one["gondola_left"])
+			near_one = id2
+	# round 2 (the lead's call): a shell's damage follows the ship's health scale, so the human count changes nothing
 	for h: int in [2, 3]:
+		print("[flakline]   %d humans: the ship's health x%.2f, a shell's damage x%.2f" % [h, R.part_hp(&"gondola", h) / R.part_hp(&"gondola", 1), FlakLine.damage_scale(h)])
 		var more: Dictionary = _sim(ALL, h)
-		print("[flakline]   three guns at %d humans' scaling: %s at %.0f s" % [h, "down in the air" if bool(more["air"]) else ("landed" if ship_down(more) else "not down"), float(more["t"])])
+		_check(bool(more["air"]) and int(more["forced"]) == 0, "three guns at %d humans: it comes down in the air, no fail-safe (%.0f s)" % [h, float(more["t"])])
+		_check(float(more["t"]) >= 360.0 and float(more["t"]) <= 480.0 and absf(float(more["t"]) - float(three["t"])) <= 30.0,   # literal-ok: the brief's window; 'about the same time'
+			"three guns at %d humans: in about the same time as at one (%.0f s and %.0f s)" % [h, float(more["t"]), float(three["t"])])
+		var two_h: Dictionary = _sim(near_pair, h)
+		_check(ship_down(two_h) and not bool(two_h["air"]), "two guns (%s, the closest pair) at %d humans: it still lands (%.0f s, the gondola at %.0f %%)" % ["+".join(near_pair), h, float(two_h["t"]), float(two_h["gondola_left"]) * 100.0])
+		var one_h: Dictionary = _sim(PackedStringArray([near_one]), h)
+		_check(ship_down(one_h) and not bool(one_h["air"]), "one gun (%s, the closest) at %d humans: it lands (%.0f s, the gondola at %.0f %%)" % [near_one, h, float(one_h["t"]), float(one_h["gondola_left"]) * 100.0])
 	print("[flakline]   (the simulations took %.1f s of wall time)" % (float(Time.get_ticks_msec() - t0) / 1000.0))   # literal-ok: ms
 
 
@@ -201,6 +221,27 @@ func _place(at: Vector3, pt: Vector3) -> void:
 	var dd: Vector3 = pt - _p.camera.global_position
 	_p.set_look_pitch(atan2(dd.y, Vector2(dd.x, dd.z).length()))
 	await _frames(3)
+
+
+## How many polygons of this region's mesh still lie over an emplacement's middle (0: the hole is there).
+func _polys_over_guns(region: NavigationRegion3D) -> int:
+	var nm: NavigationMesh = region.navigation_mesh
+	var verts: PackedVector3Array = nm.get_vertices()
+	var inv: Transform3D = region.global_transform.affine_inverse()
+	var tol: float = float(FlakLine.sec("model").get("nav_y_tol_m", 0.6))
+	var n: int = 0
+	for i: int in nm.get_polygon_count():
+		var poly: PackedInt32Array = nm.get_polygon(i)
+		var flat: PackedVector2Array = PackedVector2Array()
+		var y: float = 0.0
+		for vi: int in poly:
+			flat.append(Vector2(verts[vi].x, verts[vi].z))
+			y += verts[vi].y / float(poly.size())
+		for g: FlakEmplacement in _fl.guns:
+			var at: Vector3 = inv * g.global_position
+			if absf(y - at.y) <= tol and Geometry2D.is_point_in_polygon(Vector2(at.x, at.z), flat):
+				n += 1
+	return n
 
 
 func _nav_gap(pos: Vector3) -> float:
@@ -260,6 +301,21 @@ func _on_the_map() -> void:
 	_check(_fl.guns.size() == 3 and get_tree().get_nodes_in_group(FlakEmplacement.GROUP).size() == 3, "three emplacements (%d)" % _fl.guns.size())
 	var pid: int = _p.player_id
 	var price: int = FlakLine.price()
+	# ---- the navmesh hole is in every mesh of the map (the breach-open one is switched in in every long match)
+	var holes: PackedStringArray = []
+	var regions: int = 0
+	var whole: int = 0
+	for c: Node in _map.get_children():
+		var region: NavigationRegion3D = c as NavigationRegion3D
+		if region == null or region.navigation_mesh == null:
+			continue
+		regions += 1
+		var over: int = _polys_over_guns(region)
+		whole += over
+		holes.append("%s: %d cut, %d polygons left over a ring%s" % [region.name, int(_fl.cut_by_region.get(String(region.name), 0)), over, "" if region.enabled else " (off now)"])
+	print("[flakline]   the navmesh round the emplacements: %s" % "; ".join(holes))
+	_check(regions >= 2 and whole == 0 and int(_fl.cut_by_region.get("Navigation", 0)) > 0 and int(_fl.cut_by_region.get("NavigationBreachOpen", 0)) > 0,
+		"the footprints are cut out of every navmesh of the map, the breach-open one too (%d meshes, %d polygons left over a ring)" % [regions, whole])
 	# ---- where they stand
 	for g: FlakEmplacement in _fl.guns:
 		var want: Vector2 = R.v2(g.spot["pos"])
@@ -351,22 +407,52 @@ func _tick_cost() -> float:
 
 
 ## A zombie raised on one side of `g`, the player on the other, the emplacement between them: it comes round.
+## Across it both ways: side to side and front to back. Each end is 9 m from the centre, or where the walkable
+## ground ends sooner (the east emplacement stands in the field's north-east corner: the navmesh ends 5.3 m and
+## 7.3 m from its centre on those two sides, and 5.4 m from the airfield's on the fence side; before Map 0's second
+## navmesh was rebaked the smoke put those ends on the stray navmesh beyond the fences and never noticed). An end
+## nearer than END_MIN (a metre outside the navmesh hole) or off the line is no crossing: that way is skipped and
+## said; every emplacement must have one.
+const END_MIN: float = 4.5   # literal-ok: metres from the centre: the navmesh hole (3.45 m) and a metre
+const END_OFF: float = 1.5   # literal-ok: metres off the line through the centre
+
 func _zombie_round(g: FlakEmplacement) -> void:
 	var side: Vector3 = g.front().cross(Vector3.UP).normalized()
+	var ways: int = 0
+	for way: Array in [["side to side", side], ["front to back", g.front()]]:
+		var ends: Array = _ends(g, way[1])
+		if ends.is_empty():
+			continue
+		ways += 1
+		await _zombie_cross(g, str(way[0]), ends[0], ends[1])
+	_check(ways > 0, "%s: two points across it on the navmesh (%d of 2 ways)" % [g.spot_id, ways])
+
+
+## The two ends of a crossing of `c` along `dir`, on the navmesh ([] when the ground ends too near on one side).
+func _ends(g: FlakEmplacement, dir: Vector3) -> Array:
+	var c: Vector3 = g.global_position
 	var reach: float = 9.0   # literal-ok: metres either side of the centre
-	var a: Vector3 = g.global_position + side * reach
-	var b: Vector3 = g.global_position - side * reach
-	if _nav_gap(a) > 0.5 or _nav_gap(b) > 0.5:   # literal-ok: on the navmesh
-		a = g.global_position + g.front() * reach
-		b = g.global_position - g.front() * reach
-	if _nav_gap(a) > 0.5 or _nav_gap(b) > 0.5:   # literal-ok: on the navmesh
-		_check(false, "%s: two points across it on the navmesh" % g.spot_id)
-		return
+	var out: Array = []
+	for sgn: float in [1.0, -1.0]:   # literal-ok: both sides
+		var e: Vector3 = NavigationServer3D.map_get_closest_point(_p.get_world_3d().navigation_map, c + dir * reach * sgn)
+		var rel: Vector3 = Vector3(e.x - c.x, 0.0, e.z - c.z)
+		var along: float = rel.dot(dir) * sgn
+		var off: float = (rel - dir * rel.dot(dir)).length()
+		if along < END_MIN or off > END_OFF:
+			print("[flakline]   %s: no crossing along (%.0f, %.0f): on one side the ground ends %.1f m from the centre (%.1f m off the line)" % [g.spot_id, dir.x * sgn, dir.z * sgn, along, off])
+			return []
+		out.append(e)
+	return out
+
+
+func _zombie_cross(g: FlakEmplacement, way: String, a: Vector3, b: Vector3) -> void:
+	var span: float = Vector2(a.x - b.x, a.z - b.z).length()
+	var tag: String = "%s, %s (%.1f m and %.1f m from the centre)" % [g.spot_id, way, Vector2(a.x - g.global_position.x, a.z - g.global_position.z).length(), Vector2(b.x - g.global_position.x, b.z - g.global_position.z).length()]
 	await _place(a, g.global_position + Vector3.UP)
 	_hits = 0
 	var z: Zombie = _raise(b)
 	if z == null:
-		_check(false, "%s: a zombie rises behind it" % g.spot_id)
+		_check(false, "%s: a zombie rises behind it" % tag)
 		return
 	var limit_s: float = 45.0   # literal-ok: seconds
 	var n: int = 0
@@ -385,7 +471,7 @@ func _zombie_round(g: FlakEmplacement) -> void:
 		elif z.global_position.distance_to(_p.global_position) > 2.5:   # literal-ok: not yet at the player
 			stall_n = maxi(stall_n, n - mark_n)
 	var walked: float = float(n) * DT
-	_check(_hits > 0, "%s: a zombie sent across it comes round and reaches the player (%.0f s for %.0f m, %.1f m/s; it is %.1f m away)" % [g.spot_id, walked, reach * 2.0, reach * 2.0 / maxf(0.1, walked), z.global_position.distance_to(_p.global_position) if is_instance_valid(z) else -1.0])   # literal-ok: a division guard
-	_check(float(stall_n) * DT < 5.0, "%s: it never hangs on the ring (longest stall %.1f s)" % [g.spot_id, float(stall_n) * DT])   # literal-ok: seconds
+	_check(_hits > 0, "%s: a zombie sent across it comes round and reaches the player (%.0f s for %.0f m, %.1f m/s; it is %.1f m away)" % [tag, walked, span, span / maxf(0.1, walked), z.global_position.distance_to(_p.global_position) if is_instance_valid(z) else -1.0])
+	_check(float(stall_n) * DT < 5.0, "%s: it never hangs on the ring (longest stall %.1f s)" % [tag, float(stall_n) * DT])   # literal-ok: seconds
 	(_map as MapRoot).director.kill_all(true)
 	await _frames(20)
