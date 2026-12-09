@@ -5,6 +5,8 @@ extends Node
 ##   skin_<item id>.png             (--skins: the preview alone, one per skin)
 ##   12_every_skin.png              (--skins: all of them on one sheet with their names and prices)
 ##   00_over_menu.png               (--menu: the page opened from the real main menu, over its scene)
+##   13_tone_existing_vs_store.png  (--tone: three camos the game already has beside three of the Store's, on the
+##                                   same gun from the same camera, so their loudness can be judged side by side)
 ## Rendered runs only through WSL + Xvfb, one at a time under the render lock:
 ##   sh tools/wsl_godot.sh --res=1920x1080 --path . res://gravelight/tools_src/shots_store.tscn -- --out=<dir> [--skins] [--menu] [--suffix=_720] [--only=featured,camo]
 ## Headless it walks the same steps and saves nothing. A _qa_ profile; the owner's save is never read or written.
@@ -12,6 +14,13 @@ extends Node
 const MENU: String = "res://gravelight/ui/main_menu.tscn"
 const WALLET: int = 1240
 const SHEET_COLS: int = 4
+const TONE_WEAPON: String = "m1_garand"
+const TONE_VIEW: Vector2i = Vector2i(600, 330)
+## [camo id, caption]: the top row is earned in play today, the bottom row is sold in the Store.
+const TONE_ROWS: Array = [["olive_drab", "Olive Drab (earned: kills)"], ["gold", "Gold (earned: kills)"],
+	["camo_mastery_smg", "the SMG class mastery camo (earned)"],
+	["camo_store_signal_flare", "Signal Flare (Store)"], ["camo_store_clear_skies", "Clear Skies (Store)"],
+	["camo_store_primrose", "Primrose (Store)"]]
 const PAGES: Array = [["01_featured", "featured"], ["02_camos", "camo"], ["03_outfits", "outfit"], ["04_stamps", "stamp"],
 	["05_chalk", "chalk"], ["06_bundles", "bundle"], ["07_weapons", "weapon"]]
 
@@ -20,6 +29,7 @@ var _only: PackedStringArray = []
 var _suffix: String = ""
 var _skins: bool = false
 var _menu_shot: bool = false
+var _tone: bool = false
 var _saved: PackedStringArray = []
 var _headless: bool = false
 var _store: MenuStore = null
@@ -38,6 +48,8 @@ func _ready() -> void:
 			_skins = true
 		elif a == "--menu":
 			_menu_shot = true
+		elif a == "--tone":
+			_tone = true
 	if not _out.begins_with("res://") and not _out.is_absolute_path():
 		_out = "res://" + _out
 	_headless = DisplayServer.get_name() == "headless"
@@ -139,6 +151,8 @@ func _run() -> void:
 		await _shot("11_equipped")
 	if _skins:
 		await _every_skin()
+	if _tone:
+		await _tone_sheet()
 	if _menu_shot:
 		await _over_menu()
 	for suffix: String in ["", ".bak1", ".bak2", ".bak3", ".tmp"]:
@@ -201,6 +215,43 @@ func _every_skin() -> void:
 	await _settle(0.6, 4)
 	await _shot("12_every_skin")
 	sheet.queue_free()
+	_store.visible = true
+
+
+## Existing camos beside the Store's: the same gun, the same view size, the same camera angle and lights (each cell
+## is a MenuModelView, the preview every menu uses).
+func _tone_sheet() -> void:
+	_store.visible = false
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 3
+	grid.set_anchors_preset(Control.PRESET_FULL_RECT)
+	grid.add_theme_constant_override("h_separation", 20)
+	grid.add_theme_constant_override("v_separation", 30)
+	var views: Array = []
+	for row: Array in TONE_ROWS:
+		var v: VBoxContainer = VBoxContainer.new()
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var mv: MenuModelView = MenuModelView.new(TONE_VIEW)
+		mv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(mv)
+		var cap: Label = MenuKit.label(str(row[1]), 22, MenuKit.GOLD)
+		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(cap)
+		grid.add_child(v)
+		views.append([mv, str(row[0])])
+	add_child(grid)
+	await _settle(0.3, 2)
+	for e: Array in views:
+		(e[0] as MenuModelView).show_weapon(TONE_WEAPON, &"", "", {"camo": str(e[1]), "charm": "", "stamp": "", "tally": 0})
+	await _settle(1.0, 6)
+	for e2: Array in views:
+		(e2[0] as MenuModelView).set_time(0.0)   # the same angle in every cell
+	await _settle(0.3, 3)
+	if _headless:
+		for e3: Array in views:
+			print("[shots_store] (headless) tone cell %s" % (e3[0] as MenuModelView).model_key)
+	await _shot("13_tone_existing_vs_store")
+	grid.queue_free()
 	_store.visible = true
 
 

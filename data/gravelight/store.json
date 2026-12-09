@@ -32,7 +32,7 @@
     "weeks": [
       ["store_camo_signal_flare", "store_outfit_wren_greenwood", "store_stamp_sea_glass"],
       ["store_camo_sea_lane", "store_outfit_dutch_coastal", "store_chalk_anchor"],
-      ["store_camo_heather", "store_outfit_deacon_engine_red", "store_stamp_rose_madder"],
+      ["store_camo_primrose", "store_outfit_deacon_foundry_rust", "store_stamp_rose_madder"],
       ["store_camo_rose_brass", "store_outfit_peg_desert", "store_chalk_star"],
       ["store_camo_mint_tin", "store_stamp_tin_leaf", "store_chalk_heart"],
       ["store_camo_clear_skies", "store_outfit_wren_greenwood", "store_chalk_anchor"]
@@ -52,8 +52,8 @@
       "grants": [{"kind": "camo", "id": "camo_store_sea_lane"}]},
     {"id": "store_camo_signal_flare", "kind": "camo", "name": "Signal Flare", "line": "Rescue orange. Nobody will lose sight of you.", "price": 500, "preview": "m1_garand",
       "grants": [{"kind": "camo", "id": "camo_store_signal_flare"}]},
-    {"id": "store_camo_heather", "kind": "camo", "name": "Heather", "line": "The soft purple of a moor in late summer.", "price": 500, "preview": "kar98k",
-      "grants": [{"kind": "camo", "id": "camo_store_heather"}]},
+    {"id": "store_camo_primrose", "kind": "camo", "name": "Primrose", "line": "The pale yellow of the first flowers after the thaw.", "price": 500, "preview": "kar98k",
+      "grants": [{"kind": "camo", "id": "camo_store_primrose"}]},
     {"id": "store_camo_rose_brass", "kind": "camo", "name": "Rose Brass", "line": "Plated and polished, pink as a shell case in firelight.", "price": 700, "preview": "trench_gun",
       "grants": [{"kind": "camo", "id": "camo_store_rose_brass"}]},
     {"id": "store_camo_mint_tin", "kind": "camo", "name": "Mint Tin", "line": "The pale green enamel of a tin of peppermints.", "price": 500, "preview": "m1_carbine",
@@ -65,8 +65,8 @@
       "grants": [{"kind": "outfit", "id": "outfit_dutch_coastal"}]},
     {"id": "store_outfit_peg_desert", "kind": "outfit", "name": "Desert Sand", "line": "Peg in sun-bleached sand drill, a long way from the snow.", "price": 900,
       "grants": [{"kind": "outfit", "id": "outfit_peg_desert"}]},
-    {"id": "store_outfit_deacon_engine_red", "kind": "outfit", "name": "Engine Red", "line": "Deacon's coveralls in fire-engine red, black cap.", "price": 900,
-      "grants": [{"kind": "outfit", "id": "outfit_deacon_engine_red"}]},
+    {"id": "store_outfit_deacon_foundry_rust", "kind": "outfit", "name": "Foundry Rust", "line": "Deacon's coveralls the rust orange of a foundry yard, black cap.", "price": 900,
+      "grants": [{"kind": "outfit", "id": "outfit_deacon_foundry_rust"}]},
     {"id": "store_outfit_wren_greenwood", "kind": "outfit", "name": "Greenwood", "line": "Wren's smock in forest green with a mustard scarf.", "price": 900,
       "grants": [{"kind": "outfit", "id": "outfit_wren_greenwood"}]},
 
@@ -84,8 +84,8 @@
     {"id": "store_chalk_anchor", "kind": "chalk", "name": "Safe Harbour", "line": "An anchor: hold here, this place is safe.", "price": 240,
       "grants": [{"kind": "chalk", "id": "chalk_store_anchor"}]},
 
-    {"id": "store_bundle_squad_colours", "kind": "bundle", "name": "Squad Colours", "line": "All four survivors' store outfits: navy, sand, red and green.",
-      "parts": ["store_outfit_dutch_coastal", "store_outfit_peg_desert", "store_outfit_deacon_engine_red", "store_outfit_wren_greenwood"]},
+    {"id": "store_bundle_squad_colours", "kind": "bundle", "name": "Squad Colours", "line": "All four survivors' store outfits: navy, sand, rust and green.",
+      "parts": ["store_outfit_dutch_coastal", "store_outfit_peg_desert", "store_outfit_deacon_foundry_rust", "store_outfit_wren_greenwood"]},
     {"id": "store_bundle_harbour", "kind": "bundle", "name": "Harbour Set", "line": "Dutch's Coastal Patrol, the Sea Lane camo, Sea Glass ink and the Safe Harbour chalk mark.",
       "parts": ["store_outfit_dutch_coastal", "store_camo_sea_lane", "store_stamp_sea_glass", "store_chalk_anchor"]},
 
