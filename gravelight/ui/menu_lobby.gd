@@ -137,7 +137,11 @@ func build_side() -> Control:
 	_you.add_theme_constant_override("separation", MenuKit.gap("s"))
 	_you.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(_you)
-	col.add_child(MenuKit.slot_friends())
+	var friends: Control = MenuKit.slot_friends()   # T-396: who is online (T-398), under your card or the squad
+	var strip: FriendsStrip = FriendsStrip.new(true)
+	strip.open_requested.connect(func() -> void: add_child(MenuFriends.new()))
+	friends.add_child(strip)
+	col.add_child(friends)
 	return col
 
 
@@ -570,6 +574,10 @@ func _build_room() -> void:
 	var online: bool = Net.is_webrtc()
 	content.add_child(_room_head(host, online))
 	_build_squad()
+	if online:   # T-396: invite a friend to this lobby (T-398); only an online lobby has a code to invite to
+		var invites: FriendsInviteList = FriendsInviteList.new()
+		invites.open_requested.connect(func() -> void: add_child(MenuFriends.new()))
+		content.add_child(invites)
 	if bool(Net.lobby.get("vote_on", false)):
 		_build_map_vote()
 	_build_survivor_pick()

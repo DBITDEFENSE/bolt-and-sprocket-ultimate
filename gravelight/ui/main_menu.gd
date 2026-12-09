@@ -52,6 +52,8 @@ const LINK_HINTS: Dictionary = {
 	"Play": "Start a match: on your own, with friends, or the story campaign.",
 	"Loadout": "Choose your starting pistol and your starting perks.",
 	"Customize": "Your Player Card: calling card, emblem, title, squad tag and showcase. What your squad sees.",
+	"Friends": "Your friend code, who is online and what they are playing. Join a friend's lobby or invite them to yours.",
+	"Store": "The Canteen: spend the Coupons you earn by playing on new camos, outfits, kill stamps and chalk marks. Nothing costs money.",
 	"Collection": "The documents, recordings and photographs you have found, and the cutscenes.",
 	"Extras": "Cutscenes, character files, your stats, challenges, credits and the shooting range.",
 	"Settings": "Controls, sound, video, gameplay and accessibility.",
@@ -212,6 +214,10 @@ func _layout() -> void:
 		_strip.position = Vector2(vp.x - inset - COL_X * 0.5 - _strip.get_combined_minimum_size().x, TOP_Y)
 	if _version != null:
 		_version.position = Vector2(vp.x - inset - COL_X * 0.5 - _version.get_combined_minimum_size().x, vp.y - 52.0)
+	# T-396 (UPDATE 30, T-398): an invite from a friend shows as a toast over the menus; taking one (or Join on the
+	# Friends page) brings the Co-op screen up, which is already joining by then.
+	add_child(InviteToast.new())
+	Friends.join_started.connect(_on_friend_join)
 
 
 func _build_footer() -> void:
@@ -251,8 +257,14 @@ func _build_strip() -> Control:
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bar.tooltip_text = "The way to rank %d." % (ProfileSave.rank() + 1)
 	line.add_child(bar)
-	v.add_child(MenuKit.slot_store())
-	v.add_child(MenuKit.slot_friends())
+	var wallet: Control = MenuKit.slot_store()   # T-396: the Store's balance (T-399), a label: it takes no focus
+	wallet.add_child(WalletBadge.new())
+	v.add_child(wallet)
+	var friends: Control = MenuKit.slot_friends()   # T-396: who is online (T-398); pressing it opens the Friends page
+	var strip: FriendsStrip = FriendsStrip.new(true)
+	strip.open_requested.connect(open_screen.bind(MenuFriends))
+	friends.add_child(strip)
+	v.add_child(friends)
 	return plate
 
 
@@ -343,8 +355,10 @@ func column_rows(which: String) -> Array:
 				rows.append(["Quit to Desktop", func() -> void: get_tree().quit()])
 			rows.append(["Back", show_column.bind("main", true)])
 			return rows
-	return [["Play", show_column.bind("play", true)], ["Loadout", open_screen.bind(MenuMuster)],
-		["Customize", open_screen.bind(MenuCustomize)], ["Collection", open_screen.bind(MenuArchive)], ["Extras", show_column.bind("extras", true)],
+	# T-396 (UPDATE 30): Friends (T-398) under Play, the Store (T-399) beside Customize, where a player looks for each.
+	return [["Play", show_column.bind("play", true)], ["Friends", open_screen.bind(MenuFriends)], ["Loadout", open_screen.bind(MenuMuster)],
+		["Customize", open_screen.bind(MenuCustomize)], ["Store", open_screen.bind(MenuStore)], ["Collection", open_screen.bind(MenuArchive)],
+		["Extras", show_column.bind("extras", true)],
 		["Settings", open_screen.bind(MenuSettings)], ["Quit", show_column.bind("quit", true)]]
 
 
@@ -516,3 +530,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		AudioDirector.play_2d("ui_back", 0.0, 0.0)
 		show_column("quit" if column == "main" else "main", true)
+
+
+## T-398: a join by way of a friend has started (Friends.join_started): show the Co-op screen, whatever page is open.
+func _on_friend_join(_code: String) -> void:
+	if _screen is MenuLobby:
+		return
+	if _screen != null and is_instance_valid(_screen):
+		_screen.close()
+	open_screen(MenuLobby)
