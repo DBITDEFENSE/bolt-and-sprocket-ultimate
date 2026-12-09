@@ -4,7 +4,7 @@ The owner gave no detail. What we know comes from their own game of 2026-12-08, 
 `.smoke_logs/u29/owner_game_2026-12-08.log` in the main checkout (19,240 lines; grep `[jet]`, `[FlightView]`,
 `[totenvogel]`, `[botmode]`, `ERROR`, `SCRIPT ERROR`). In it:
 
-- the Ho 229 was boarded five times and the game never closed on boarding (T-380: small props were off);
+- the Ho 229 was boarded four times and the game never closed on boarding (T-380: small props were off);
 - the airship's second visit (round 14) took **718 s** to bring down in the air; on its third (round 26) the pilot
   boarded twice during the fight, the ship **landed** at t = 819 s and the game was closed a moment later;
 - `ERROR: Parameter "particles" is null` many times, from `gravelight/enemies/nachtmahr.gd:730` `_fall`, called by

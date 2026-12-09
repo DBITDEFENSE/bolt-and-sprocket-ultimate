@@ -107,8 +107,7 @@ func setup(map_root: MapRoot) -> void:
 	# DOWN / TEAM_DOWN / REVIVED / boss / door / buy / perk lines for bots come from VOManager (T-035).
 	GLBus.round_started.connect(_on_round_started)
 	GLBus.powerup_spawned.connect(_on_powerup_spawned)
-	GLBus.powerup_collected.connect(func(id: StringName, _by: int) -> void: blackboard.remove_powerup_at(id, Vector3.INF))
-	GLBus.powerup_expired.connect(func(id: StringName) -> void: blackboard.remove_powerup_at(id, Vector3.INF))
+	GLBus.powerup_collected.connect(_on_powerup_collected)
 	GLBus.boss_spawned.connect(_on_boss_spawned)
 	GLBus.crate_moved.connect(_on_crate_moved)
 	GLBus.door_opened.connect(_on_door_opened)
@@ -1396,6 +1395,29 @@ func _on_powerup_spawned(id: StringName, pos: Vector3) -> void:
 		var names: Dictionary = GLData.table("powerups").get("names", {})
 		var tok: String = str(GLVO.POWERUP_TOKENS.get(id, String(id).to_upper()))
 		callout(b, "PING_" + tok, false, pos + Vector3.UP * 0.8, str(names.get(String(id), String(id).to_upper())))
+
+
+## T-391: a power-up was taken (or a milestone drop ran out and was applied): its own entry leaves the board, by its
+## pickup. PowerupPickup marks itself taken before `collected` (or `expired`) goes out and frees itself after, so the
+## entry to drop is the one of this id whose pickup is taken, freed or on its way out. An entry whose pickup was never
+## found (node null) goes only when the taker stands on it. Before, powerup_collected erased the first entry of that
+## id, whichever pickup it was (two resupplies down, the far one taken: the squad forgot the one still lying there),
+## and powerup_expired did the same when a timed effect ran out (Double Scrip ending took a fresh Double Scrip drop
+## off the board), though no pickup goes with that signal at all: it is no longer listened to here. A drop that
+## fades uncollected is pruned by its freed node (BotBlackboard.prune_powerups).
+func _on_powerup_collected(id: StringName, by: int) -> void:
+	var taker: Player = player_by_id(by) if by > 0 and map != null else null
+	var reach: float = float(GLData.table("powerups").get("pickup_radius", 1.1)) + 1.0
+	for k: Variant in blackboard.powerups.keys():
+		var e: Dictionary = blackboard.powerups[k]
+		if StringName(e["id"]) != id:
+			continue
+		var n: Variant = e.get("node")
+		if n == null:
+			if taker != null and taker.global_position.distance_to(e["pos"] as Vector3) <= reach:
+				blackboard.powerups.erase(k)
+		elif not is_instance_valid(n) or (n as Node).is_queued_for_deletion() or bool((n as Node).get("_taken")):
+			blackboard.powerups.erase(k)
 
 
 ## A boss: the squad's boss-caller (Peg) first, else the nearest bot.

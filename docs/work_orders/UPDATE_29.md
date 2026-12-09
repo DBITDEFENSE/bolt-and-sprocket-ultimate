@@ -14,7 +14,7 @@ answers questions; every call is made, written down with its reason, and the wor
   were not verified: each is confirmed first, then fixed or answered. Plus one script error that the owner's own game
   log shows at every start. Section 1, T-391.
 - **"make flying better"**: no detail given. The owner's game log of 2026-12-08
-  (`.smoke_logs/u29/owner_game_2026-12-08.log` in the main checkout) shows five boardings of the Ho 229 without the
+  (`.smoke_logs/u29/owner_game_2026-12-08.log` in the main checkout) shows four boardings of the Ho 229 without the
   T-380 crash, an airship fight of 718 s that ended in the air (round 14), and one that ended with the ship landed
   and the game closed (round 26). So "better" is read as: the errors flight raises in that log gone, and a sortie
   against the airship that wastes less of the pilot's time. Not included: flight school, the long-landing fix and
