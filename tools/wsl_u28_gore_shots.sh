@@ -20,8 +20,7 @@ else
 fi
 L="$LOCK_ROOT/.smoke_logs/wsl_render.lock"
 [ -d "$LOCK_ROOT" ] || L="$HERE/.smoke_logs/wsl_render.lock"
-[ -n "$WSL_LOCK_PRINT" ] && { printf '%s
-' "$L"; exit 0; }
+[ -n "$WSL_LOCK_PRINT" ] && { printf '%s\n' "$L"; exit 0; }
 mkdir -p "$(dirname "$L")"
 mkdir -p "$OUT"
 until mkdir "$L" 2>/dev/null; do sleep 20; done

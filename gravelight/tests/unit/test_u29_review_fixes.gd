@@ -196,6 +196,28 @@ func test_03_an_errand_that_runs_out_of_time_is_not_a_give_up() -> void:
 	assert_eq(b.give_up_note(), "")
 
 
+# ================================================================== 4: plain snow prints, left and right
+
+func test_04_a_walker_with_clean_boots_alternates_its_feet_in_the_snow() -> void:
+	var g: GoreFx = Effects.gore
+	_box("SnowField", Vector3(0, 299.5, 140), Vector3(40, 1, 40), "snow")
+	await _settle()
+	var p: Node3D = Node3D.new()
+	p.add_to_group(&"players")
+	add_child_autofree(p)
+	var facing: Vector3 = Vector3.RIGHT
+	var right: Vector3 = facing.cross(Vector3.UP).normalized()
+	var sides: Array[float] = []
+	for i: int in 6:
+		g.new_frame()
+		var at: Vector3 = Vector3(float(i) * 0.6 - 2.0, 300.0, 140.0)
+		g.footfall(p, at, facing)   # left = -1, "alternate": what RemoteBody sends for a teammate or a squad bot
+		sides.append(signf((g.last_xf.origin - at).dot(right)))
+	assert_eq(g.live(GoreFx.SNOW), 6, "six plain prints")
+	for i: int in 5:
+		assert_ne(sides[i], sides[i + 1], "print %d and %d are not the same foot" % [i, i + 1])
+
+
 # ================================================================== 5: the squad forgets a live power-up
 
 func test_05_a_collected_power_up_takes_its_own_entry_off_the_board() -> void:
@@ -223,6 +245,108 @@ func test_05_a_collected_power_up_takes_its_own_entry_off_the_board() -> void:
 	assert_false(bb.powerups.has(ds.get_instance_id()))
 
 
+# ================================================================== 6: prints from things that are not steps
+
+func test_06_only_a_stride_lays_a_print() -> void:
+	var g: GoreFx = Effects.gore
+	_box("SnowField", Vector3(0, 299.5, 200), Vector3(20, 1, 20), "snow")
+	await _settle()
+	var p: Player = _player(Vector3(0, 300.0, 200))
+	g.new_frame()
+	var before: int = g.live(GoreFx.SNOW)
+	p._footstep(-8.0)   # going prone, landing, a mantle, a wall run, a jump, a slide: the step sound, not a step
+	assert_eq(g.live(GoreFx.SNOW), before, "the sound of going prone lays no print")
+	g.new_frame()
+	p._footstep(-8.0, true)
+	assert_eq(g.live(GoreFx.SNOW), before + 1, "a stride of the walk lays one")
+
+
+# ================================================================== 7: wall blood on Map 0
+
+func test_07_blood_on_a_plain_wall_of_map_0_takes_the_stone_look() -> void:
+	var g: GoreFx = Effects.gore
+	_box("Mauer", Vector3(0, 301.5, -260), Vector3(8, 4, 0.3))
+	var wainscot: StaticBody3D = _box("Mauer2", Vector3(40, 301.5, -260), Vector3(8, 4, 0.3), "wood")
+	await _settle()
+	var prof: PackedFloat32Array = PackedFloat32Array()
+	prof.resize(GoreFx.P_COUNT)
+	prof[GoreFx.P_REACH] = 3.0
+	prof[GoreFx.P_SIZE_MIN] = 0.2
+	prof[GoreFx.P_SIZE_MAX] = 0.4
+	g._exit_spatter(Vector3(0, 301.5, -259.0), Vector3(0, 0, -1), prof)
+	assert_eq(int(g.stats["walls"]), 1, "the wall took a mark")
+	assert_eq(g.last_ground(), GoreFx.G_STONE, "plaster, not the floor's boards (Map 0's default floor is wood)")
+	g.new_frame()
+	g._exit_spatter(wainscot.global_position + Vector3(0, 0, 1.0), Vector3(0, 0, -1), prof)
+	assert_eq(int(g.stats["walls"]), 2)
+	assert_eq(g.last_ground(), GoreFx.G_WOOD, "a wall that says wood keeps the wood look")
+
+
+# ================================================================== 8: blood on a gun that is not in hand
+
+func test_08_blood_goes_with_the_gun_that_is_given_up() -> void:
+	var p: Player = _player(Vector3(0, 320.0, 0))
+	var h: WeaponHolder = p.weapons
+	assert_not_null(h.blood, "the local player's holder has its GunBlood")
+	if h.blood == null:
+		return
+	var gb: GunBlood = h.blood
+	var first: StringName = h.current().id
+	gb.kill_at(Vector3(0, 1.6, -1.0), Vector3(0, 1.6, 0))
+	assert_gt(gb.amount_of(first), 0.0, "a close kill marks the gun in hand")
+	# the Crucible takes the only gun: empty hands
+	h.remove_current()
+	assert_null(h.current())
+	assert_eq(gb.amount_of(first), 0.0, "the gun went into the Crucible: its blood is not kept for the next gun of that kind")
+	gb.takedown()
+	assert_eq(gb.amount(GunBlood.GUN), 0.0, "empty hands: a takedown marks no gun")
+	assert_eq(gb.amount_of(first), 0.0, "and not the gun that was in hand before")
+	# a trade at a wall with the slots full: the gun in hand is given up, the one put away is kept
+	h.give_weapon(&"m1911")
+	h.give_weapon(&"mp40")
+	assert_eq(h.slots.size(), h.max_slots(), "two guns: the slots are full")
+	h.current_index = 0
+	h.call("_rebuild_gun")
+	gb.kill_at(Vector3(0, 1.6, -1.0), Vector3(0, 1.6, 0))
+	h.current_index = 1
+	h.call("_rebuild_gun")
+	gb.kill_at(Vector3(0, 1.6, -1.0), Vector3(0, 1.6, 0))
+	assert_gt(gb.amount_of(&"mp40"), 0.0)
+	h.give_weapon(&"thompson")
+	assert_null(h.find_weapon(&"mp40"), "the MP 40 was traded for the wall's gun")
+	assert_eq(gb.amount_of(&"mp40"), 0.0, "its blood went with it")
+	assert_gt(gb.amount_of(&"m1911"), 0.0, "the pistol put away keeps its own")
+	assert_eq(gb.amount(GunBlood.GUN), 0.0, "the new gun is clean")
+
+
+# ================================================================== 9: far remote bodies
+
+func test_09_a_remote_body_far_from_the_camera_lays_no_prints() -> void:
+	var g: GoreFx = Effects.gore
+	_box("SnowField", Vector3(0, 299.5, 260), Vector3(30, 1, 30), "snow")
+	await _settle()
+	var who: Node3D = Node3D.new()
+	who.add_to_group(&"players")
+	add_child_autofree(who)
+	who.global_position = Vector3(0, 300.0, 260)
+	var b: RemoteBody = RemoteBody.new()
+	who.add_child(b)
+	b.setup(&"dutch", 41)
+	var cam: Camera3D = Camera3D.new()
+	add_child_autofree(cam)
+	cam.global_position = Vector3(0, 301.6, 320)
+	cam.make_current()
+	for i: int in 90:
+		g.new_frame()
+		b.update_pose(1.0 / 60.0, 4.0, 0.0, FLOOR)
+	assert_eq(int(g.stats["footfalls"]), 0, "60 m from the camera: no ray, no slot in the print ring (the step sound's own 20 m test)")
+	cam.global_position = Vector3(0, 301.6, 266)
+	for i: int in 90:
+		g.new_frame()
+		b.update_pose(1.0 / 60.0, 4.0, 0.0, FLOOR)
+	assert_gt(int(g.stats["footfalls"]), 2, "6 m from it: a print at each step")
+
+
 # ================================================================== 10: the shop-floors smoke on nothing
 
 func test_10_a_judged_run_needs_a_walk_test() -> void:
@@ -248,3 +372,18 @@ func test_12_the_render_lock_is_not_a_home_path() -> void:
 		assert_ne(src, "", f + " is read")
 		assert_false(src.contains("/Users/"), f + ": no hard-coded home path (CLAUDE.md)")
 		assert_true(src.contains("--git-common-dir"), f + ": the lock's folder comes from the main checkout of this repository")
+
+
+# ================================================================== 13: the script error at every start
+
+func test_13_the_boot_line_reads_the_render_thread_safely() -> void:
+	# Play.bat starts the game with `--render-thread separate`: the engine then never defines the project setting
+	# (probed headless with that option: has_setting false, and the option is not in OS.get_cmdline_args())
+	assert_eq(GLSettings.render_thread_name(null), "set on the command line (--render-thread)", "no setting: no int(null), and no guess")
+	assert_eq(GLSettings.render_thread_name(0), "unsafe")
+	assert_eq(GLSettings.render_thread_name(1), "safe", "the project setting when the engine has one")
+	assert_eq(GLSettings.render_thread_name(2), "separate")
+	assert_eq(GLSettings.render_thread_name(7), "separate", "out of range is clamped, as before")
+	var line: String = GLSettings.boot_line()
+	assert_string_contains(line, "[GLSettings] ", "the line it was meant to print")
+	assert_string_contains(line, "| render thread ")

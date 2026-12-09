@@ -672,6 +672,21 @@ func auto_detect_preset() -> String:
 	return detect_preset(RenderingServer.get_video_adapter_name(), int(RenderingServer.get_video_adapter_type()), method, on_steam_deck())
 
 
+const RENDER_THREAD_SETTING: String = "rendering/driver/threads/thread_model"
+
+
+## T-391 (pure): the render thread's mode for the boot line, from the project setting (`setting`: 0, 1 or 2, or null
+## when the engine has none). Godot 4.7.2 defines that setting only when the command line does not give
+## `--render-thread <mode>`; Play.bat gives it ("separate", T-258), and the engine keeps the option to itself
+## (OS.get_cmdline_args() does not list it). So at every start of the owner's game the old line read a setting that was
+## not there: "Property not found", then int(null), a script error ("Nonexistent 'int' constructor"), and the boot
+## line was never printed. With no setting the line now says where the mode came from instead of guessing it.
+static func render_thread_name(setting: Variant) -> String:
+	if setting is int or setting is float:
+		return ["unsafe", "safe", "separate"][clampi(int(setting), 0, 2)]
+	return "set on the command line (--render-thread)"
+
+
 ## T-264: what this build runs on, for the log: OS, CPU threads, GPU and its type, the driver, the renderer, the
 ## render thread, the window in pixels and the screen's scale and refresh rate.
 func boot_line() -> String:
@@ -680,7 +695,7 @@ func boot_line() -> String:
 		OS.get_name(), OS.get_version(), OS.get_processor_count(), RenderingServer.get_video_adapter_name(),
 		int(RenderingServer.get_video_adapter_type()), RenderingServer.get_video_adapter_api_version(),
 		RenderingServer.get_current_rendering_driver_name(), RenderingServer.get_current_rendering_method(),
-		["unsafe", "safe", "separate"][clampi(int(ProjectSettings.get_setting_with_override("rendering/driver/threads/thread_model")), 0, 2)],
+		render_thread_name(ProjectSettings.get_setting_with_override(RENDER_THREAD_SETTING) if ProjectSettings.has_setting(RENDER_THREAD_SETTING) else null),
 		str(DisplayServer.window_get_size()), str(DisplayServer.screen_get_size(scr)), DisplayServer.screen_get_scale(scr),
 		DisplayServer.screen_get_refresh_rate(scr), str(values.get("graphics_preset", "?")), int(values.get("gfx_max_lines", 0))]
 
