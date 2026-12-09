@@ -340,7 +340,7 @@ static func filter(cands: Array[Dictionary], brain: BotBrain) -> Array[Dictionar
 	var wonders: Array[Dictionary] = []
 	var rest: Array[Dictionary] = []
 	for cd: Dictionary in cands:
-		if bool(cd.get("wonder", false)):
+		if bool(cd.get("wonder", false)) or str(cd.get("kind", "")) == BotFlak.KIND:   # T-394: nor a flak emplacement (BotFlak's own rule says when)
 			wonders.append(cd)
 		else:
 			rest.append(cd)

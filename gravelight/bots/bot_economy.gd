@@ -415,6 +415,14 @@ func candidates(anc: Vector3, range_mult: float) -> Array[Dictionary]:
 			reserve += int(box_c.get("cost", 0))
 	if (not shopping and not tonics_only) or order == &"revive":
 		return out
+	# ---- T-394: a flak emplacement while the airship is here or due (BotFlak: flak_line.json "bots"). The value
+	# beside the other shops is priorities.flak, the same wherever it stands (an emplacement is never near); with the
+	# ship in the sky it is above every shop's
+	if shopping and not perks_only and not player.is_companion:
+		var flak_c: Dictionary = BotFlak.candidate(brain, scrip, _pv(BotFlak.KIND, 0.0))
+		if not flak_c.is_empty():
+			out.append(flak_c)
+		reserve += BotFlak.holds_back(brain, scrip)   # (the Scrip for an emplacement it is to buy is not spent on the way)
 	# ---- the power (T-058): bots alone (no human in the match) open the way to the power switch and throw it;
 	# with a human in the match it waits for them (or an order), even while they sit out a round bled out. Other
 	# doors wait for the power door. (Doors and range follow bot_led(): nobody human leading right now.)

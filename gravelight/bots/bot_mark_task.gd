@@ -372,6 +372,8 @@ func _already_done() -> bool:
 			return PerkManager.has_perk(player.player_id, (n as PerkMachine).perk_id)
 		"power":
 			return GameState.power_on
+		BotFlak.KIND:
+			return (n as FlakEmplacement).bought   # T-394 (someone else crewed it on the way)
 		"bench":
 			var hs: String = str(order.get("slot", ""))
 			var ho: String = str(order.get("option", ""))
