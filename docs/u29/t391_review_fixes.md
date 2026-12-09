@@ -223,10 +223,11 @@ It is the map, and it is wider than this one box.
   alone. It also lacks the edge carve (`EdgeCarve`, line 1507), so the land up to 40 m beyond the fence is navmesh
   and joins the yard through the spawn pockets. The probe's grid shows it west of the fence (x -38 to -22, z 10 to
   32, all navmesh, on region `NavigationBreachOpen`). By the same lines the second bake also lacks the hayloft's
-  and the attic's stair rail panels and the Ho 229's footprint; those I read in the code and did not measure.
+  and the attic's stair rail panels. (I first wrote "and the Ho 229's footprint" here. That was wrong: see
+  "Follow-up 2".)
 - So after the breach opens, any bot path whose shortest way leaves through a pocket reads "no way there". The
   dead path on the same navmesh. I did not look at what it does to them.
-- What must change (I did not edit the generator): in `gen_map00.gd` `_process`, free only the node named
+- What must change (not made at the time; made since, "Follow-up 2"): in `gen_map00.gd` `_process`, free only the node named
   `BreachNavCut` before `_bake_breach_open()`, and the rest of `_bake_only` after it. Then regenerate map00, which
   changes `NavigationBreachOpen` only. Check: `--only=AmmoBox_Airfield` with every door open says "path YES".
 - The 136 m in the owner's log is a different thing and is the rule working as written:
@@ -250,6 +251,176 @@ It is the map, and it is wider than this one box.
 
 Not run again: `smoke_bots_shop`, `smoke_bots_shop_m0`, `smoke_botmode` and the other unit tests (only the probe,
 one test and this note changed). `smoke_bots_shop` still checks the Crucible on Map 0 only.
+
+## Follow-up 2: Map 0's second bake
+
+The lead's job after follow-up 1: make `NavigationBreachOpen` (the navmesh Map 0 swaps to when both cellars are
+open) the first navmesh with the breach open and nothing else, and show it. Done. It took three changes, not one,
+and two of them are outside the files the job named: the bake (the job), the swap in `sealed_passage.gd`, and the
+layer of Map 0's climb links in `climb_link.gd`. The second was needed for the airfield ammo box; the third
+because the second brought the map's links back to life and the shop-floors smoke then failed on three walks. The
+third is a commit of its own, so the lead can drop it.
+
+### DECISIONS paragraph (for the lead)
+
+**T-391 (follow-up 2): Map 0's second navmesh is the first with the breach open; the shut one leaves the map at
+the swap; Map 0's ladders are off the bots' walk layer.** (1) `gen_map00.gd` baked `NavigationBreachOpen` after
+freeing every bake-only piece, so it lacked the edge carve (4,628 m2 of navmesh beyond the fence that the first
+bake does not have, joined to the grounds through the spawn pockets) and the rail panels of the hayloft's and the
+attic's stairs. Now only `BREACH_ONLY` (`BreachNavCut`, the one piece that exists to shut the breach; the other
+appenders are the two stairs' rail panels, the edge carve, and the airfield's roof carve and jet footprint) is
+freed before the second bake, the rest after it; the generator refuses to save if the cut is not found. Only the
+second mesh's two lines (vertices, polygons) were replaced in the committed `map00.tscn`, taken from a
+regeneration with the fixed generator: a whole regeneration also changes two things that are not this work (the
+Sten's lamp, the far approach lights' heights) and every random id. The first navmesh and the airfield's are byte
+for byte what they were. (2) `gravelight/world/sealed_passage.gd`: at the swap the shut region is also taken off
+the navigation map. In Godot 4.7.2 a region that is disabled but still on the map keeps taking the map's links
+where its polygons coincide with the live region's, so every link on Map 0 joined nothing once the breach was
+open: the three across the firebreak's mouth (the airfield stayed joined to the Inn only through the stray
+navmesh) and the three climb links (the watchtower's two ladders and the cellar hatch, so the dead could not
+climb the tower once both cellars were open). (3) `gravelight/world/climb_link.gd`: on a map without zone layers
+(Map 0 is the only one with climb links) the links go on a climb layer instead of layer 1. The director's mask is
+every layer there, so the dead keep their ladders; a bot's mask leaves climb layers out (T-153: a bot cannot
+climb). On layer 1 a bot's way up from the Old Cellar ran through the hatch, where it stood; that was already so
+with the breach shut, and the shop-floors smoke never saw it because it opens every door, which killed the links.
+
+### The five answers
+
+Measured with `gravelight/tools_src/probe_map00_bakes.gd` (new: reads a saved scene, no game running) on the
+scene as committed before and after.
+
+| | Before | After |
+|---|---|---|
+| `Navigation` (the first mesh) | `501c1f15...`, 1,627 polygons, 10,031.9 m2 | the same fingerprint, polygons and area |
+| `NavigationAirfield` | `5e96eea6...`, 387 polygons | the same |
+| `NavigationBreachOpen` | `d7f26983...`, 1,676 polygons, 14,656.5 m2 | `ca8f8f30...`, 1,632 polygons, 10,032.9 m2 |
+| its navmesh beyond the grounds' edge (the first mesh has 2,171.8 m2: pockets, firebreak, launch site) | 6,799.7 m2 | 2,171.8 m2 |
+| its navmesh upstairs (the first: 1,175.2 m2) | 1,186.7 m2 | 1,175.2 m2 |
+| polygons only the second has / only the first has | 279 (5,852.7 m2) / 230 (1,228.2 m2), all over the map | 14 (52.2 m2) / 9 (51.3 m2), all in the cellars, centres x 22.2 to 28.4, z 16.3 to 28.9 |
+| the breach, 3.4 m across: path on the first / the second mesh | 70.2 m / 3.5 m | 70.2 m / 3.5 m |
+| 39 edge spawns to the taproom: found on the first / the second | 39 / 39 | 39 / 39 |
+| second-mesh spawn paths that run over land the first mesh does not have | 26 of 39 | 0 of 39, every length equal to the first mesh's |
+| the yard to the airfield ammo box on the second mesh | 137.9 m, over the land outside the fence | 145.2 m, the first mesh's path |
+
+1. **The first navmesh is unchanged**: `501c1f15bd6d6d1a0c4fba6d8d78e7a78fcd2568`, the value in `test_map00_art`,
+   untouched. `test_map00_art` also fingerprints the second mesh; that one value is re-set: old
+   `d7f269836f0ecfd04563be4f0e75f62357ac6377`, new `ca8f8f30f7249b42bf197c845ad25c5113b2c9ef`. A regeneration
+   with the unmodified generator and one with the fix differ, once the random ids are levelled, in exactly two
+   lines, that mesh's vertices and polygons; the mesh spliced into the committed scene has the regenerated one's
+   fingerprint. `git diff --stat` on `map00.tscn`: 2 insertions, 2 deletions.
+2. **The airfield ammo box, every door open**: `probe_shop_floors -- --map=map00 --only=AmmoBox_Airfield` says
+   "path YES: this is the spot" at (-75.0, 0.5, 12.8), regions live `NavigationAirfield` and
+   `NavigationBreachOpen`; 7 walk tests from 8 m off (east, south, south-west, west, north-west, north,
+   north-east), used 7, after 1.9 to 10.5 s. This needed the swap change below: with the bake fix alone the path
+   ended on the firebreak, 42.0 m short.
+3. **The breach still works**, and there is no navmesh beyond the fence that the first bake does not have: the
+   table (2,171.8 m2 on both; the only differing polygons are in the cellars). Covered by `smoke_map00` (its
+   breach check: "shut path 65 m (round by the taproom), opens with both cellars: true"), by `test_old_cellar`
+   (the swap) and by the new `test_u29_review_fixes` tests 15 and 16 (the path through the breach on the second
+   mesh, 3.5 m; the two meshes differ only round the breach; the yard still reaches the airfield after the swap).
+   No smoke walks a bot or a zombie through the open breach in a running match, and I did not add one: bots and
+   the dead both path on this mesh, and the path is there.
+4. **The dead**: a path from every one of the 39 edge spawns (13 round the Inn, 7 at the launch site, 19 on the
+   firebreak and the airfield) to the taproom is found on both meshes, before and after. Before, 26 of the 39 ran
+   over land outside the fence once the breach was open. After, none does, and each is the same length as with
+   the breach shut. The tool asks with every layer open, each mesh on a navigation map of its own; it does not
+   use the director's mask.
+5. **The stair rail panels and the Ho 229's footprint**: the second bake now keeps both stairs' rail panels (the
+   generator prints what it keeps: 35 boxes and 45 carve obstacles, and 1 removed, the breach's cut). Upstairs
+   the second mesh had 11.5 m2 more navmesh than the first; now it has the same. The Ho 229's footprint was never
+   part of this: it shapes `NavigationAirfield`, which is baked once, before anything is freed, and is unchanged.
+   Follow-up 1 said the second bake lacked it; that was a misreading of the code.
+
+### The second change: the links after the swap (`sealed_passage.gd`)
+
+The first run of the airfield probe after the bake fix still said "no way": the path now ended on the firebreak.
+Reproduced outside the game with the real meshes and links on one navigation map:
+
+| Swap | Scene before the fix: firebreak's end to the field | Scene after the bake fix |
+|---|---|---|
+| as the game did it (enable the open region, disable the shut one) | found, 10.8 m, round over the stray navmesh (the link's way is 8.0 m) | **not found** |
+| the same, and the shut region off the navigation map | found, 8.0 m | found, 8.0 m |
+
+Disabling first, or enabling a frame later, or moving the links afterwards changed nothing. So the mouth links
+were already dead after the swap; the stray navmesh was the only thing joining the airfield to the Inn once both
+cellars were open. `_swap_nav()` now also calls `NavigationServer3D.region_set_map(off.get_rid(), RID())`: one
+line and its comment. `nav_swap_on` is used on Map 0 only. Test 16 (the real meshes, the mouth links and the
+map's climb links on a navigation map of the test's own, the real `SealedPassage`) fails without the line and
+passes with it: without it, after the swap, the yard's path to the airfield box ends 42.0 m short and the dead's
+path up the watchtower's ladder ends 5.9 m short. So the dead could not climb the tower once both cellars were
+open; now they can. That is a path query, not a zombie watched on the ladder.
+
+### The third change: Map 0's ladders and the bots (`climb_link.gd`, its own commit)
+
+With the links alive after the swap, `smoke_shop_floors` (every door open) failed 3 of 38 walks it had passed:
+the taproom ammo box, the Kar98k and the taproom nook's tonic, each "from below", the walker stuck under the
+cellar hatch at about (4.5, -3.2, 6.5). The route ran (6.6, -2.7, 5.9) to (5.4, 0.3, 5.6): the climb link
+`Climb_CellarHatch`. The same walk fails with the breach shut, on the unchanged first mesh, so this was already
+in the game before both cellars are open; the smoke had never seen it, because opening every door opened the
+breach and the swap killed the links. Cause: Map 0 has no zone layers, and `ClimbLink.spawn_all` put the links
+of such a map on layer 1, the layer bots walk. Now they go on a climb layer (`climb_bit(1)`): in the director's
+mask (every layer on a map without zones), outside a bot's. Maps with zone layers are untouched. Test 17.
+What it changes in play on Map 0: a bot no longer plans a way through the hatch (either way: down it was a drop)
+or up the watchtower's ladders; it takes the cellar stairs. If the lead does not want this here, dropping that
+commit leaves the three smoke walks failing and nothing else.
+
+### What a regeneration would also change (not committed, the lead's call)
+
+The committed `map00.tscn` is not what its generator makes today, apart from this fix:
+
+- **The Sten's lamp** (T-384, the barrel vault's north wall, at (18.93, -0.95, 0.69)): the committed scene has a
+  light named `BuyLight_sten`; the generator makes an unnamed light there plus a drawn lamp fixture (a node under
+  `Dressing/Lighting`, one more batch mesh `Batch_1064`, and more geometry in one existing batch).
+- **The far approach lights** at x -1000 and -1040: their heights differ (36.53 to 36.63 m, 38.082 to 38.086 m).
+- Every random resource id and node id (23,887 changed lines in all; 695 once the ids are levelled).
+
+Neither is from this work: a regeneration with the generator as it was shows the same.
+
+### What ran for follow-up 2
+
+Once on the final code, headless, after merging `u29-lead` (6b1dafdf: T-392, T-393, T-394) into this branch as
+the lead asked, and a class-cache pass:
+
+| Run | Result |
+|---|---|
+| Script check | 1,343 scripts, 0 failed |
+| GUT `-gselect=map00` | 8 scripts, 72 of 72 tests, 1,895 asserts |
+| GUT `-gselect=test_u29_review_fixes` | 19 of 19 tests, 110 asserts (15, 16, 17 are new) |
+| `probe_map00_bakes` | the "after" column above; 39 of 39 spawn paths on both meshes |
+| `probe_shop_floors -- --map=map00 --only=AmmoBox_Airfield` | "path YES: this is the spot"; 7 walk tests, used 7 (2.0 to 13.0 s) |
+| `run_smokes map00` | `smoke_map00` PASS (134 s), `smoke_map00_alive` PASS (75 s), `smoke_map00_cellar_bay` PASS (41 s), `smoke_map00_loop` PASS (57 s); 0 script errors |
+| `smoke_shop_floors` | PASS, 383 s: 39 walk tests, used 35, excused 2, gave up far off 2 (follow-up 1's run: 40, used 37, excused 1, far off 2) |
+| `smoke_bots_shop_m0` | PASS, 388 s, first run |
+| `smoke_ladders` (for the climb-layer change: the dead on the watchtower's ladders) | PASS, 248 s, 0 failed |
+| `smoke_flak_line` (T-394's, for the navmesh) | **FAIL, 1 check: "east: two points across it on the navmesh"**; see below |
+| `smoke_flak_line_bots` (T-394's) | PASS, 90 s |
+
+Before the merge, on this branch alone: `test_old_cellar` 6 of 6, `test_ladders_data` 7 of 7. Not rerun after it.
+
+### T-394's flak smoke fails one check on the corrected mesh (its file, not touched)
+
+`smoke_flak_line` opens every door, so it runs on the second navmesh. For each gun it puts a zombie and the
+player 9 m either side of it and needs both points within 0.5 m of the navmesh. For the east gun at (54, -22)
+they are not, on the first mesh or on the corrected second: (63, -22) is 3.8 m beyond the navmesh's edge and the
+fallback pair's (54, -31) is 1.8 m beyond it. On the old second mesh both were on the stray navmesh outside the
+fence, which is the only reason the check passed. The gun itself stands on navmesh on both meshes; the field's
+edge is 5.2 m east and 7.2 m north of it. What must change is in `gravelight/tools_src/smoke_flak_line.gd`
+`_zombie_round`: a shorter reach for that gun (about 5 m east-west fits), or the pair turned to where there is
+ground. I did not edit it: it is T-394's. Its worker should also know that anything they measured with every
+door open before this (ways of the dead, bot routes) was measured on the stray navmesh.
+
+### Not done, and what could not be checked
+
+- No match was played and no window opened: nobody watched a bot or a zombie walk through the breach or to the
+  airfield with both cellars open.
+- The spawn paths are navmesh queries with every layer open, not the director's own with its mask.
+- Two walks of `smoke_shop_floors` still give up far off and the smoke tolerates them: the delivery bay's tonic
+  from above (stuck at (40.0, 0, 13.3)) and the grounds' ammo box from below (stuck at (34.0, 0, 13.2)), both
+  east of the Inn. Follow-up 1's run also had two; I did not keep which. Not looked into.
+- `probe_map00_bakes` first printed "no path" for every spawn on one mesh in the merged run: it had asked its
+  navigation maps before the server had built them. It now waits until both answer. The numbers above are from
+  the run after that.
+- The ammo-box distance cap was not added, as told.
 
 ## What ran
 
@@ -333,9 +504,19 @@ Each once on the final code unless a line says otherwise. Nothing failed and not
   pylons, not by a door, and the survey had left it shut. With the vault open a bot walks up and uses the Crucible
   from five directions every time; from the south-east corner it wedges against the machine two times in three,
   which needs a navmesh block in Kaltenbrunn's generator (written out, not made).
-- Map 0: once both cellars are open, the navmesh the map swaps to has no edge carve, so bot paths can leave
-  through a spawn pocket and read "no way there" (found on the airfield ammo box). The generator fix is written
-  out, not made.
+- Map 0: once both cellars were open, the navmesh the map swaps to had no edge carve, so bot paths could leave
+  through a spawn pocket and read "no way there" (found on the airfield ammo box). Fixed: that second navmesh is
+  now the first one with the breach open and nothing else. It had 4,628 m2 of walkable land beyond the fence that
+  the first does not have; now none. The airfield ammo box has its bot spot with every door open.
+- Map 0's scene is not quite what its generator makes today, apart from this: the Sten's lamp and the far
+  approach lights differ (see "Follow-up 2"). Not touched; the lead decides.
+- Map 0: once both cellars were open, every navigation link on the map was dead: the dead could not climb the
+  watchtower's ladders, and the airfield hung on the Inn only by the stray navmesh. Fixed (one line in
+  `sealed_passage.gd`).
+- Map 0: a bot's way up from the Old Cellar ran through the cellar hatch, which it cannot climb. Its ladders are
+  off the bots' walk layer now (`climb_link.gd`, a commit of its own).
+- T-394's `smoke_flak_line` fails one check on the corrected navmesh (the east gun's two test points are beyond
+  the fence). The smoke must change, not the gun; its worker has the details in "Follow-up 2".
 
 ## Five settings to tweak first
 

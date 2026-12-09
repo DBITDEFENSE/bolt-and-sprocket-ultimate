@@ -83,6 +83,17 @@ func _process(_delta: float) -> bool:
 	_frames += 1
 	if _frames < 4:
 		return false
+	# The server builds a new map over some frames (how many depends on the machine's load): wait until both
+	# answer near the taproom and on the airfield, 600 frames at most. A map asked too early finds no path at all.
+	var ready: bool = true
+	for m0: RID in _maps.values():
+		if NavigationServer3D.map_get_closest_point(m0, TAPROOM).distance_to(TAPROOM) > 2.0 \
+				or NavigationServer3D.map_get_closest_point(m0, AIRFIELD_BOX).distance_to(AIRFIELD_BOX) > 2.0:
+			ready = false
+	if not ready and _frames < 600:
+		return false
+	if not ready:
+		print("[bakes] the navigation maps were not built after %d frames: the paths below are not to be trusted" % _frames)
 	for m: RID in _maps.values():
 		NavigationServer3D.map_force_update(m)
 	_meshes()
