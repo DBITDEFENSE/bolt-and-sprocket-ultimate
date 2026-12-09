@@ -10,8 +10,21 @@ const MAP01: String = "res://gravelight/maps/map01_kaltenbrunn/map01.tscn"
 const CAMS: String = "res://data/gravelight/capture_cams.json"
 const CAM_SET: String = "u29_kaltenbrunn"
 ## The map before this pass (u29-lead 253583d5), read by the helpers below; printed by every run.
-const NAV_BEFORE: Array = [10, 1148, 1053, 48578621]   # the same figure test_u28_models pins
-const COLLIDERS_BEFORE: Array = [495, 495, 29090944]
+## The art pass left the navmesh at [10, 1148, 1053, 48578621] and the colliders at [495, 495, 29090944]. The figures
+## below are those plus one deliberate change in its own commit: NavBlock_Crucible and the ridge on its lid, two
+## bake-only blocks under the Crucible (the navmesh ran under the machine; a squad bot was routed through its south
+## end). They change region Nav_I_CORE_9 only, and add two bodies under Geometry whose collision map_root takes
+## off at load.
+const NAV_BEFORE: Array = [10, 1148, 1053, 48576546]   # the same figure test_u28_models pins
+const COLLIDERS_BEFORE: Array = [497, 497, 29277214]
+## Each navigation region: [vertices, polygons, rounded vertex sum]. All but Nav_I_CORE_9 are the art pass's (and
+## u28's) figures; Nav_I_CORE_9 was [143, 137, 11365939] before the blocks (the same counts by chance: other corners).
+const NAV_REGIONS: Dictionary = {
+	"Nav_A_MINEHEAD_0": [175, 163, 2480450], "Nav_B_RAILYARD_1": [72, 58, 1992550], "Nav_C_ADMIN_2": [123, 113, 1745847],
+	"Nav_D_BARRACKS_3": [132, 128, 3790175], "Nav_E_LIFT_4": [46, 30, 1743275], "Nav_M_STAIRS_5": [40, 36, 1357435],
+	"Nav_F_CHAPEL_6": [141, 143, 7093300], "Nav_G_GENERATOR_7": [96, 80, 4965500], "Nav_H_LAB_8": [180, 165, 12044150],
+	"Nav_I_CORE_9": [143, 137, 11363864],
+}
 const GAMEPLAY_BEFORE: Array = [227, "c1f74d06afce19d2b841da0631bfee9c"]
 const LIGHTS_BEFORE: Dictionary = {"omni": 204, "spot": 6, "omni_shadow": 1, "spot_shadow": 2}
 ## The Foreman stands 3.2 m; nothing of the Crucible's housing may hang lower than this over the walk behind it.
@@ -125,7 +138,47 @@ static func _to_map(n: Node3D, map: Node) -> Transform3D:
 func test_the_navmesh_is_the_one_before_the_pass() -> void:
 	var fp: Array = nav_fingerprint(_map)
 	gut.p("map01 navmesh fingerprint %s" % [fp])
-	assert_eq(fp, NAV_BEFORE, "Map 1's navmesh is unchanged (not re-set: the figure is test_u28_models')")
+	assert_eq(fp, NAV_BEFORE, "Map 1's navmesh is the art pass's plus the Crucible's block (the figure test_u28_models pins)")
+	for r: Node in _map.find_children("*", "NavigationRegion3D", true, false):
+		var nm: NavigationMesh = (r as NavigationRegion3D).navigation_mesh
+		var sum: float = 0.0
+		for v: Vector3 in nm.get_vertices():
+			sum += v.x + v.y * 3.0 + v.z * 7.0
+		assert_eq([nm.get_vertices().size(), nm.get_polygon_count(), int(round(sum * 100.0))], NAV_REGIONS.get(String(r.name), []),
+			"%s is what it was (only Nav_I_CORE_9 changed, by the Crucible's block)" % r.name)
+
+
+## True when (x, z) lies in a polygon of the Core's navmesh on the vault's floor.
+func _on_core_nav(x: float, z: float) -> bool:
+	var r: NavigationRegion3D = _map.find_child("Nav_I_CORE_9", true, false) as NavigationRegion3D
+	var nm: NavigationMesh = r.navigation_mesh
+	var vv: PackedVector3Array = nm.get_vertices()
+	for i: int in nm.get_polygon_count():
+		var pl: PackedInt32Array = nm.get_polygon(i)
+		if vv[pl[0]].y > -14.0:   # the vault's floor and anything baked on top of a block in it; not the ramps
+			continue
+		var poly: PackedVector2Array = []
+		for k: int in pl:
+			poly.append(Vector2(vv[k].x, vv[k].z))
+		if Geometry2D.is_point_in_polygon(Vector2(x, z), poly):
+			return true
+	return false
+
+
+func test_the_navmesh_goes_round_the_crucible() -> void:
+	var blocks: Array = _map.find_children("NavBlock_Crucible*", "StaticBody3D", true, false)
+	assert_eq(blocks.size(), 2, "the Crucible has its navmesh block and the ridge on its lid")
+	for b: Node in blocks:
+		assert_true(b.is_in_group(&"bake_only"), "%s only shapes the bake (map_root takes its collision off)" % b.name)
+		for c: Node in b.get_children():
+			assert_false(c is MeshInstance3D and (c as MeshInstance3D).visible, "%s is not drawn" % b.name)
+	for x: float in [45.5, 45.8, 46.2, 46.6, 46.9]:
+		for z: float in [123.1, 123.6, 124.01, 124.5, 124.9]:
+			assert_false(_on_core_nav(x, z), "no navmesh under the machine nor on the block's lid at (%.1f, %.1f)" % [x, z])
+	assert_false(_on_core_nav(46.3, 124.8), "no navmesh through its south end, where the bot wedged against the crates")
+	assert_true(_on_core_nav(44.2, 124.0), "the Crucible's front, where a player and a bot stand, is on the navmesh")
+	assert_true(_on_core_nav(48.0, 124.0), "the walk behind the machine keeps its navmesh (the dead walk under the breast)")
+	assert_true(_on_core_nav(47.6, 126.2), "the alcove behind it too")
 
 
 func test_no_collider_moved() -> void:
@@ -203,6 +256,9 @@ func test_the_audits_black_places_have_a_lamp() -> void:
 		"the locomotive's smokebox": Vector3(50.2, 0.3, 28.4), "the boxcar": Vector3(55.1, 0.3, 25.6),
 		"the hoist house's north face": Vector3(20.0, 3.25, 9.3), "the chapel's confessional": Vector3(-15.1, -9.7, 86.6),
 		"the maintenance stairs' foot, west": Vector3(-15.2, -9.6, 57.0),
+		"the chapel's pews, west": Vector3(-1.0, -8.7, 61.3), "the chapel's pews, east": Vector3(21.0, -8.7, 61.3),
+		"the locomotive's east side": Vector3(59.0, 3.2, 32.0),
+		"the lab drift's first timbers": Vector3(49.75, -15.2, 115.0),
 	}
 	var lights: Array[Node] = _map.find_children("*", "OmniLight3D", true, false)
 	for k: String in want.keys():
