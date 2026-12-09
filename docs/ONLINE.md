@@ -100,7 +100,9 @@ removed with everything attached to it (14 days if it never had a friend).
   anything, and every operation is a database function that first checks the caller's id and secret.
 - Friend codes cannot be guessed in bulk: there are 3.8 million million of them, the two functions that say
   whether a code exists share 6 tries a minute and 40 a day per player, and new players are limited per internet
-  address (6 an hour, 20 a day) and in total.
+  address (6 an hour, 20 a day) and in total. A wrong guess costs a try exactly as a right one does, and so does an
+  invite that fails and a wrong move ticket: the service writes the try down first and then answers "no" as an
+  ordinary answer, not as an error, because an error would undo what it had just written down.
 - Caps: 100 friends, 20 requests waiting for others, 50 waiting for you, 100 blocks, 10 invites a minute, one live
   invite per pair of friends, 5,000 friend codes in all.
 - What an attacker is left with, case by case: `docs/u30/t398_friends.md` ("The attacker's table").

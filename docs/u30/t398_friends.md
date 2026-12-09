@@ -34,7 +34,15 @@ edited at all. (5) **Limits were sized for the free database, not for the game**
 500 MB; with these caps the worst an attacker can store is about 130 MB. (6) The service notes the network address
 of a new friend code and of a move for a day, for the per-address limits; nothing else about a player's connection
 is kept. (7) There is no Realtime channel, no chat, no typed text: the only words that arrive are display names,
-and every one goes through the name filter when it is drawn; a card is read as ids and numbers only.
+and every one goes through the name filter when it is drawn; a card is read as ids and numbers only. (8) **A try
+that was counted is answered, never raised.** The API runs a call as one transaction and an exception undoes
+everything the call wrote, its row in the rate log included; the first cut logged a wrong guess and then raised
+`no_such_code`, so on the real service wrong guesses would have cost nothing (the lead found it reading the file;
+the mock had no transactions and could not show it). Now a function raises only before its first write, and from
+the log row on it returns `{"error": key}` with HTTP 200, which the client reads exactly as a raised refusal. The
+mock runs each call as a transaction and takes a raised one back, and a test reads the SQL for a `raise` after a
+counted try. The counted tries of one caller run one after another (an advisory lock), so a burst of calls in the
+same instant cannot pass a limit together.
 The SQL was never run (no Postgres here, and Docker would have opened a window): it was read twice as the attacker
 and parsed with the real Postgres parser (all 82 statements, all 16 PL/pgSQL bodies), and the mock implements the
 same rules line for line, with a test that compares the SQL's limits, grants, argument names and error keys to the
@@ -64,19 +72,19 @@ client.
 | Act as another player | Needs that player's id (a random UUID no function ever returns to anyone else) **and** the secret (256 bits; only its hash is stored, no function returns it) | Nothing practical. A modified client that picks a weak secret weakens only itself |
 | Hijack a `search_path` | Every function pins `public, pg_temp` and names its tables with the schema | Nothing |
 | SQL injection | No dynamic SQL anywhere; every value is a parameter; state fields are matched against a pattern or clamped | Nothing |
-| Guess friend codes in bulk | 3.8e12 codes, at most 5,000 in use. The only two calls that say "no such code" (`friends_request`, `friends_block`) share 6 a minute and 40 a day per player, wrong guesses included; new players are limited to 6 an hour and 20 a day per address | From one address: 800 guesses a day, each right with a chance of about one in a thousand million. Useless |
+| Guess friend codes in bulk | 3.8e12 codes, at most 5,000 in use. The only two calls that say "no such code" (`friends_request`, `friends_block`) share 6 a minute and 40 a day per player, wrong guesses included: "no such code" is returned as an answer after the try is written, never raised, so the try is committed, and a player's tries run one at a time, so a burst cannot outrun the count; new players are limited to 6 an hour and 20 a day per address | From one address: 800 guesses a day, each right with a chance of about one in a thousand million. Useless |
 | Learn something from knowing a code | A request returns the name; the pending row shows name and card (what a lobby that player hosts shows anyway). Presence, lobby codes, requests and invites come only from the heartbeat, only to the caller, only about **accepted** friends | Name and card of a code you were given |
 | See who someone's friends are | No function returns another player's lists | Nothing |
 | Pester someone whose code they have | A request needs the target's yes; decline removes it; **Block** ends it silently. 40 requests a day per identity | A declined requester can ask again until blocked |
 | Fill someone's incoming list (50) | Needs 50 identities (20 a day per address); blocked senders do not count; requests lapse after 30 days | A victim with a full list can't be asked by others until they decline or block |
 | Invite spam | Invites only between accepted friends, 10 a minute, one live invite per pair, only to a lobby that is alive; remove or block ends it | A friend can invite you 10 times a minute until removed |
-| Use presence or invites to test lobby codes | A code is echoed only if that lobby is open with room; `friends_invite` says `no_lobby` | The same yes/no that join-by-code already gives, at a slower rate. No new knowledge |
+| Use presence or invites to test lobby codes | A code is echoed only if that lobby is open with room; `friends_invite` says `no_lobby`, and a failed invite counts against the 10 a minute like a sent one (returned, not raised) | The same yes/no that join-by-code already gives, at 10 a minute. No new knowledge |
 | Flood new friend codes | Per address 6 an hour / 20 a day (the edge network's own address header first), 30 a minute in total, 5,000 rows in total; rows with nothing attached go after 14 days | With hundreds of addresses: new players get "busy" or "full" while it lasts. Existing lists keep working. The per-address limit is only as good as the gateway's header |
 | Fill the database | Every table is capped per player (100 friends, 20 + 50 pending, 100 blocks, 1 invite per pair, ~20 invite log rows), players capped at 5,000, the rate log is cut after 25 hours | Worst case about 130 MB of the free plan's 500 MB |
 | Hammer the functions | A heartbeat within 1 s of the last is refused before anything is written; an unknown id costs one index lookup | Raw request floods are bounded only by Supabase's own gateway, as for the lobby functions today |
 | Free text / code in what others see | The only text is the display name: control characters stripped and cut to 24 on the service, the game's word filter on display. The card is at most 600 bytes of JSON and the game reads ids and numbers out of it through `PlayerIdentity.sanitize` (unknown ids become the default) | A modified client can park 600 bytes nobody's game shows |
 | Steal an export file | It holds no secret, only a one-use ticket good for 7 days and only if the owner's game armed it | Within those 7 days, before the owner's own import: the thief gets the list (names, cards, presence) and the owner sees "moved to another PC" and starts a new code. Treat an export like a key for a week |
-| Take a move ticket by guessing | 256 bits; 10 tries an hour per address, 60 a minute in total; one answer for every failure | Nothing |
+| Take a move ticket by guessing | 256 bits; 10 tries an hour per address, 60 a minute in total, wrong tickets counted (returned, not raised); one answer for every failure | Nothing |
 | Read the secret off the wire or a log | HTTPS POST body only, never a URL; no client file prints or logs anything (a test reads the sources for it) | Supabase's own request logs hold bodies only if someone with dashboard access turns that on |
 | A squadmate's game sends a fake friend code | `PlayerIdentity.sanitize` keeps exactly 9 letters of the alphabet or nothing; adding it is still only a request to whoever owns that code | Nothing |
 
@@ -174,21 +182,87 @@ with `Friends.online_on()` and `Friends.setting("appear_offline" | "open_join")`
    `friends_beat` (`p_state` `{}`, `p_have` `""`), `friends_request`, `friends_accept`, `friends_remove`,
    `friends_block` (`p_on` true), `friends_invite` (`p_lobby` `"AAAAAA"`), `friends_invite_clear`, `friends_move_arm`
    (`p_token_hash` `""`), `friends_forget`. With an id nobody has: `no_player`. `friends_move_claim` with any code and
-   any 64-character token: `move_refused`.
+   any 64-character token answers **200** with `{"error":"move_refused"}` (a counted try, see 9); with a token of 5
+   characters it answers 400 with `"message":"move_refused"` (not counted).
 8. The flow: A `friends_request` with B's code gives `{"state":"pending", ...}`; B's `friends_beat` lists A under
    `people.incoming` and `presence` is `[]`; B `friends_accept`; A's next `friends_beat` (wait a second: a second
    beat within 1 s answers `slow_down`) lists B under `people.friends` and under `presence`.
-9. The limits: seven `friends_request` calls from A within a minute with made-up codes (`"BCDFGHJKM"`, ...): six
-   answer `no_such_code`, the seventh `rate_limited`. Seven registers from one address within the hour: the seventh
-   answers `rate_limited` (that is the per-address limit working; if all seven pass, the gateway's address header is
-   not reaching the function: note it, the total-per-minute limit still holds). `friends_forget` each of them after.
-10. Clean up: `friends_forget` for A and B, then `select count(*) from public.friend_players;` is back where it was.
+9. **The limits count a failure.** (This is the check for the flaw the lead found: a refusal after the log row must
+   be an answer, not an error, or the row is undone with the transaction.) As a **fresh player C** (register with a
+   third secret `$S3`), so that A's request from check 8 is not in the count, and all within one minute:
+   - **Wrong guesses.** Seven `friends_request` calls, each with a well-formed code that is nobody's (9 letters of
+     `BCDFGHJKMNPQRSTVWXYZ34679`; take `BBBBBBBBB`, `CCCCCCCCC`, `DDDDDDDDD`, `FFFFFFFFF`, `GGGGGGGGG`, `HHHHHHHHH`,
+     `JJJJJJJJJ`, and if one answers `pending` it was somebody's: `friends_remove` it and use another). The first
+     six answer **HTTP 200** with `{"error":"no_such_code"}`; the seventh answers **HTTP 400** with
+     `"message":"rate_limited"`. If the seventh still says `no_such_code`, the limit is not counting: stop and tell
+     me. Then `select count(*) from public.friend_rate_log where kind = 'request' and player = '<C id>';` gives 6.
+   - **A wrong move ticket.** Eleven `friends_move_claim` calls from one PC within the hour, each
+     `{"p_code":"<C code>","p_token":"<64 characters, any>","p_secret":"<64 hex, any other>"}`: ten answer
+     **200** with `{"error":"move_refused"}`, the eleventh **400** with `"message":"rate_limited"`. If all eleven
+     say `move_refused`, look at `select ip, count(*) from public.friend_rate_log where kind = 'claim' group by 1;`:
+     eleven rows with an empty `ip` mean the gateway's address header is not reaching the function (then only the
+     60-a-minute total holds: note it); no rows at all mean the failures are not being counted (tell me).
+   - **A failed invite.** Eleven `friends_invite` calls with `"p_lobby":"QQQQQQ"` (no such lobby): ten answer 200
+     with `{"error":"no_lobby"}`, the eleventh 400 `rate_limited`.
+   - **New codes per address.** Seven registers from one address within the hour: the seventh answers
+     `rate_limited` (if all seven pass, the address header again: note it, the total-per-minute limit still
+     holds). `friends_forget` each of them after.
+   - **A burst.** Optional, with a shell: send twenty wrong-code requests at once
+     (`for i in $(seq 20); do curl ... & done; wait`), as B, after B's minute is clear. At most six answer
+     `no_such_code`; the rest `rate_limited`. More than six means the lock in `friends_lookup_limit` is not doing
+     its work (tell me; the limits are then exact only for calls sent one after another).
+10. Clean up: `friends_forget` for A, B and C, then `select count(*) from public.friend_players;` is back where it was.
 11. Dashboard > Advisors > Security: nothing new for `friend_*` beyond the note "RLS enabled, no policy", which is
     the design.
 12. In the game, windowed, two PCs or two profiles: open Friends on both (a code appears within a few seconds), add
     by code, accept, see "In the menus"; host a private lobby on one, Join from the other; invite back.
 
 If any of 1 to 5 fails, remove it again with the block in `supabase/README.md` ("Friends") and tell me which line.
+
+## The flaw in the first cut, and what changed (after the lead's reading)
+
+**The flaw.** A limit that is logged and then followed by `raise exception` in the same call never counts: the API
+runs a call as one transaction and the exception takes the `friend_rate_log` row back. Wrong friend codes, failed
+invites and wrong move tickets were therefore free. The mock kept its log whatever happened, so the tests passed.
+
+**The rule now.** A function raises only before its first write. From its log row on, a refusal is returned:
+`return jsonb_build_object('error', '<key>')`, HTTP 200, committed.
+
+| Function | Still raised (nothing written yet) | Now returned as `{"error": key}` (the try counted) |
+|---|---|---|
+| `friends_lookup_limit` (helper) | `rate_limited`, `rate_limited_day`; then the lock, the count, the log row | - |
+| `friends_request` | `bad_secret`, `no_player`, `bad_code`, `self`, the two limits | `no_such_code`, `you_blocked`, `friends_full` (both places), `their_friends_full`, `pending_full`, `their_requests_full` |
+| `friends_block` | `bad_secret`, `no_player`, `bad_code`, `self`, the two limits | `no_such_code`, `blocks_full` |
+| `friends_invite` | `bad_secret`, `no_player`, `rate_limited` | `no_lobby`, `not_friends` |
+| `friends_move_claim` | `move_refused` for a secret or ticket of the wrong length, `rate_limited` (per address, in total) | `move_refused` (wrong code or ticket, lapsed ticket, secret already in use) |
+| `friends_register`, `friends_beat`, `friends_accept`, `friends_remove`, `friends_invite_clear`, `friends_move_arm`, `friends_forget` | unchanged: every raise in them comes before any write | - |
+
+**The client.** `SupabaseFriendsBackend.returned_error()` is the one place: a 200 answer that is an object with
+`"error"` becomes `cb(false, null, key)`, the same as a raised one; a key this build does not know becomes
+`http_200`. `FriendsService` is not changed (it only ever saw the key). No answer of a call that worked has a key
+named `error`.
+
+**The mock.** `MockFriendsBackend` runs each call in `_tx`: `_err` is a raise (the tables and the log go back to
+what they were), `_refused` a returned refusal (kept). Its answers carry `"raised"` for the tests.
+
+**What else the second reading found** (the question: is anything written before a raise that must survive it?)
+- `friends_register`: `perform friends_sweep()` runs before a possible `server_full`, so that sweep is undone.
+  Harmless: `server_full` is only raised when the sweep did not make room, and the sweep runs again from the next
+  register, from one heartbeat in a hundred and from `pg_cron`. Its log row is written last, on success only.
+- `friends_invite`: the delete of the caller's old `invite` log rows is undone when `rate_limited` is raised.
+  Harmless (tidying; the next call that is not limited, or the sweep, does it again). Commented in the file.
+- `friends_beat`: `slow_down` is raised before the update. `friends_accept`, `friends_move_arm`: every raise before
+  any write. `friends_remove`, `friends_invite_clear`, `friends_forget`: nothing raised after `friends_auth`.
+- An error that is not ours (a foreign-key failure when the other player is deleted in the same instant) also
+  undoes the log row. A caller cannot bring it about, and it tells them nothing about a code.
+- **A second way a limit could fail to count, not asked for but fixed: a burst.** Count, then insert, in calls
+  sent at the same instant: each counts the log before any of them has committed, and all pass. It was bounded (by
+  the number of calls the API runs at once, about ten over a limit), not open like the flaw, but "6 a minute" was
+  not exact. Now `friends_lookup_limit` and `friends_invite` take `pg_advisory_xact_lock` on the caller, and
+  `friends_register` and `friends_move_claim` one on the kind (their limits count across callers, and
+  `players_max` with them), before they count. Four lines; say if you would rather not have them.
+- The first cut's check 9 did use made-up codes, so it would have caught the flaw at apply time, but it did not say
+  what a pass and a fail look like or name the HTTP codes. It does now, with the move ticket, the invite and a burst.
 
 ## Files
 
@@ -215,8 +289,12 @@ Shared files touched, all additive:
 
 ## Verified
 
-- `test_u30_friends`: 55 tests (the mock's rules, the SQL file against data and client, the sanitizer, the secret,
-  profile 4 to 5, the hub with two and three clients, the page and the controls).
+- `test_u30_friends`: 57 tests (the mock's rules, the SQL file against data and client, the sanitizer, the secret,
+  profile 4 to 5, the hub with two and three clients, the page and the controls). Two of them are for the flaw
+  above: `test_a_refused_try_still_counts` (the mock now runs a call as a transaction and takes a raised one back;
+  with the first cut's "log, then raise" the seventh wrong guess is not limited and it fails) and
+  `test_sql_never_raises_after_a_counted_try` (reads the file: nothing is raised after a function's row in the rate
+  log, the lock comes before the count, and the keys the SQL returns are the keys the mock returns).
 - The seven existing tests the shared edits touch (`test_profile_v4`, `test_profile`, `test_profile_backup`,
   `test_player_identity`, `test_lobby_t303`, `test_online`, `test_u28_profile_guard`), `check_scripts` (0 failed).
 - `smoke_friends`: 7 checks (code, add, accept, online, invite, join, menu) through the real page, the real
@@ -264,7 +342,9 @@ that is the test sheet's layout, not a placement. After the last frames one more
 ## Could not check
 
 - **The SQL has never run.** Names, types and privileges are as read, not as executed; the checks above are the
-  first real run.
+  first real run. That includes the two things the fix leans on: that a returned `{"error": ...}` commits the log
+  row (check 9 tells), and that `pg_advisory_xact_lock(hashtextextended(...))` serializes a caller's tries under the
+  API's default isolation level, read committed (check 9's burst tells).
 - **The REST backend has never spoken to a server** (by rule). Its body shaping and error mapping are tested; a real
   answer's exact shape (for instance how the gateway words an invalid UUID) is not.
 - Whether the gateway passes `cf-connecting-ip` to the function (check 9 tells).

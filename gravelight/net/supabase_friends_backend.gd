@@ -5,9 +5,14 @@ extends Node
 ## the tables themselves cannot be read or written with that key (RLS on, no policies, no grants).
 ##
 ## request(fn, args, cb): fn is one of MockFriendsBackend.FUNCTIONS; args are the function's arguments by name without
-## the SQL's p_ prefix; cb(ok: bool, result: Variant, error: String). Errors are the short keys the SQL raises
+## the SQL's p_ prefix; cb(ok: bool, result: Variant, error: String). Errors are the short keys of the SQL
 ## (MockFriendsBackend.ERRORS), "not_applied" when the functions are not there (the migration has not been run on this
 ## project: PostgREST answers 404 / PGRST202), "network" / "http_<code>" otherwise.
+##
+## A refusal arrives in one of two ways and both end as the same cb(false, null, key): RAISED (HTTP 400, the key is
+## the message) while the call had written nothing, or RETURNED ({"error": key} with HTTP 200) once the call had
+## counted a try against a limit. The SQL has to return those: the API runs a call as one transaction, and an
+## exception would take the limit's log row back with it (returned_error() below is the one place that reads them).
 ##
 ## The secret is only ever in a POST body, never in a URL, and nothing here prints a body.
 
@@ -72,7 +77,12 @@ func request(fn: String, args: Dictionary, cb: Callable) -> void:
 			cb.call(false, null, "network")
 			return
 		if code >= 200 and code < 300:
-			cb.call(true, NetSignaling.parse_json(text) if text.strip_edges() != "" else null, "")
+			var answer: Variant = NetSignaling.parse_json(text) if text.strip_edges() != "" else null
+			var refused: String = returned_error(answer)
+			if refused != "":
+				cb.call(false, null, refused)   # a refusal the SQL returned instead of raising: the same to the game
+				return
+			cb.call(true, answer, "")
 			return
 		cb.call(false, null, error_key(code, text)))
 	var err: Error = http.request(url + "/rest/v1/rpc/" + str((RPC[fn] as Array)[0]), headers, HTTPClient.METHOD_POST,
@@ -80,6 +90,15 @@ func request(fn: String, args: Dictionary, cb: Callable) -> void:
 	if err != OK:
 		http.queue_free()
 		cb.call(false, null, "network")
+
+
+## The key of a refusal the SQL RETURNED ({"error": key} in a 200 answer), "" when `answer` is not one. No answer of
+## a call that worked has a key named "error". A key this build does not know still refuses ("http_200").
+static func returned_error(answer: Variant) -> String:
+	if not (answer is Dictionary) or not (answer as Dictionary).has("error"):
+		return ""
+	var key: String = str((answer as Dictionary)["error"]) if (answer as Dictionary)["error"] is String else ""
+	return key if MockFriendsBackend.ERRORS.has(key) else "http_200"
 
 
 ## The short error key from a PostgREST error reply ({"code", "message", ...}).

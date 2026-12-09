@@ -18,6 +18,15 @@
 --   * Another player is only ever named by friend code. A code is 9 characters of a 25-letter alphabet drawn by the
 --     server (3.8e12 codes). Asking whether a code exists (friends_request, friends_block) is limited per player per
 --     minute and per day, and new players are limited per address, so codes cannot be guessed in bulk.
+--   * A try that was counted is never answered with an exception. The API runs each call as ONE transaction and an
+--     exception takes back everything the call wrote, its row in friend_rate_log included: a limit that is logged
+--     and then followed by `raise` never counts. So every function raises only BEFORE its first write (bad secret,
+--     bad code format, your own code, the limit itself being reached), and from the log row on it RETURNS a refusal
+--     as data: {"error": "<key>"} with HTTP 200, which commits. The client reads both the same way. (A unit test
+--     reads this file and fails when a `raise` follows a counted try.)
+--   * The limits are exact: a caller's counted tries run one after another (pg_advisory_xact_lock on the caller, or
+--     on the kind for a register and a move), so calls sent in the same instant cannot each count the log before
+--     any of them has written to it.
 --   * Presence, requests and invites are returned only by friends_beat, to the caller, about its accepted friends.
 --     Knowing a code shows nothing but that player's name and card after a request (what any lobby they host shows).
 --   * Free text: the display name only (24 characters, control characters stripped here; the game runs its word
@@ -306,6 +315,8 @@ as $$
 $$;
 
 -- The add-by-code limits (a request, a block): per minute and per day, counted whether or not the code exists.
+-- Raises when a limit is reached (nothing is written then); otherwise writes the try to the log. AFTER this call the
+-- caller must not raise any more: an exception would take the log row back, and the try would not have counted.
 create or replace function public.friends_lookup_limit(p_player uuid)
 returns void
 language plpgsql
@@ -313,6 +324,8 @@ volatile
 set search_path = public, pg_temp
 as $$
 begin
+	-- one counted try of a player at a time (held to the end of the transaction)
+	perform pg_advisory_xact_lock(hashtextextended('friends:' || p_player::text, 0));
 	if public.friends_recent(p_player, '', 'request', 60, false) >= public.friends_lim('requests_per_min') then
 		raise exception 'rate_limited' using errcode = 'P0001';
 	end if;
@@ -375,11 +388,14 @@ revoke all on function public.friends_sweep() from public, anon, authenticated;
 
 -- ============================================================================== the functions the game calls
 -- All SECURITY DEFINER, all with a fixed search_path, all taking the secret in the POST body (never in a URL).
+-- A refusal is a short key: raised (HTTP 400, message = the key) while the call has written nothing, returned as
+-- {"error": key} (HTTP 200) once it has counted a try. No answer of a call that worked has a key named "error".
 
 -- A new player. The server draws the id and the friend code; the caller's secret is stored as its hash. The same
 -- secret again returns the same player (a register whose answer was lost does not make a second row).
 -- Refuses: 'bad_secret' (not 32..128 characters), 'rate_limited' (per address per hour and per day, and in total
--- per minute), 'server_full'.
+-- per minute), 'server_full'. Only a register that made a player is counted, and its log row is the last thing
+-- written: nothing here has to survive an exception (the sweep a 'server_full' takes back runs again next time).
 create or replace function public.friends_register(p_secret text, p_name text, p_card jsonb)
 returns jsonb
 language plpgsql
@@ -396,6 +412,9 @@ begin
 		raise exception 'bad_secret' using errcode = 'P0001';
 	end if;
 	h := public.friends_hash(p_secret);
+	-- one register at a time: the limits below and players_max count rows that a register in the same instant
+	-- would not have written yet
+	perform pg_advisory_xact_lock(hashtextextended('friends:register', 0));
 	select * into me from public.friend_players where secret_hash = h;
 	if found then
 		return jsonb_build_object('id', me.id, 'code', me.code);
@@ -520,9 +539,10 @@ $$;
 -- Ask the owner of p_code to be friends. Counts against the caller's add-by-code limits whether or not the code
 -- exists. When they asked first, this is the yes. When they blocked the caller, it answers as if it had worked
 -- (the row is kept, never shown to them, and does not count against their list).
--- Returns {state: 'pending' | 'friends', code, name}. Refuses: 'bad_code', 'self', 'rate_limited',
--- 'rate_limited_day', 'no_such_code', 'you_blocked', 'friends_full', 'pending_full', 'their_requests_full',
--- 'their_friends_full'.
+-- Returns {state: 'pending' | 'friends', code, name}.
+-- Raises, before the try is counted: 'bad_code', 'self', 'rate_limited', 'rate_limited_day'.
+-- Returns {error: key}, the try counted: 'no_such_code', 'you_blocked', 'friends_full', 'pending_full',
+-- 'their_requests_full', 'their_friends_full'.
 create or replace function public.friends_request(p_id uuid, p_secret text, p_code text)
 returns jsonb
 language plpgsql
@@ -542,12 +562,13 @@ begin
 		raise exception 'self' using errcode = 'P0001';
 	end if;
 	perform public.friends_lookup_limit(me.id);
+	-- the try is in the log: from here on a refusal is RETURNED, never raised (see the head of this file)
 	select * into them from public.friend_players where code = c;
 	if not found then
-		raise exception 'no_such_code' using errcode = 'P0001';
+		return jsonb_build_object('error', 'no_such_code');
 	end if;
 	if exists (select 1 from public.friend_blocks b where b.blocker = me.id and b.blocked = them.id) then
-		raise exception 'you_blocked' using errcode = 'P0001';
+		return jsonb_build_object('error', 'you_blocked');
 	end if;
 	select * into l from public.friend_links t where t.lo = least(me.id, them.id) and t.hi = greatest(me.id, them.id) for update;
 	if found then
@@ -559,26 +580,26 @@ begin
 		end if;
 		-- they asked first: this is the yes
 		if public.friends_count(me.id) >= public.friends_lim('friends_max') then
-			raise exception 'friends_full' using errcode = 'P0001';
+			return jsonb_build_object('error', 'friends_full');
 		end if;
 		if public.friends_count(them.id) >= public.friends_lim('friends_max') then
-			raise exception 'their_friends_full' using errcode = 'P0001';
+			return jsonb_build_object('error', 'their_friends_full');
 		end if;
 		update public.friend_links t set accepted = true, at = now() where t.lo = l.lo and t.hi = l.hi;
 		return jsonb_build_object('state', 'friends', 'code', them.code, 'name', them.name);
 	end if;
 	if public.friends_count(me.id) >= public.friends_lim('friends_max') then
-		raise exception 'friends_full' using errcode = 'P0001';
+		return jsonb_build_object('error', 'friends_full');
 	end if;
 	if (select count(*) from public.friend_links t where not t.accepted and t.requester = me.id) >= public.friends_lim('pending_out_max') then
-		raise exception 'pending_full' using errcode = 'P0001';
+		return jsonb_build_object('error', 'pending_full');
 	end if;
 	if not exists (select 1 from public.friend_blocks b where b.blocker = them.id and b.blocked = me.id)
 			and (select count(*) from public.friend_links t
 				where not t.accepted and t.requester <> them.id and (t.lo = them.id or t.hi = them.id)
 					and not exists (select 1 from public.friend_blocks b where b.blocker = them.id and b.blocked = t.requester))
 				>= public.friends_lim('pending_in_max') then
-		raise exception 'their_requests_full' using errcode = 'P0001';
+		return jsonb_build_object('error', 'their_requests_full');
 	end if;
 	insert into public.friend_links (lo, hi, requester) values (least(me.id, them.id), greatest(me.id, them.id), me.id)
 		on conflict (lo, hi) do nothing;
@@ -588,6 +609,8 @@ $$;
 
 -- Say yes to the request of the owner of p_code. Returns {state: 'friends', code, name}.
 -- Refuses: 'no_request' (none from them, also when the caller blocked them), 'friends_full', 'their_friends_full'.
+-- (All raised: nothing is written or counted before them. It tells nothing about codes: 'no_request' is the answer
+-- for a code that is nobody's too.)
 create or replace function public.friends_accept(p_id uuid, p_secret text, p_code text)
 returns jsonb
 language plpgsql
@@ -645,7 +668,8 @@ $$;
 -- request and any invite; the other side is not told: a request of theirs stays pending on their side and is never
 -- shown to the caller. Unblocking removes such a hidden request, so nothing old surfaces. Looking a code up counts
 -- against the add-by-code limits. Returns {state: 'blocked' | 'none'}.
--- Refuses: 'bad_code', 'self', 'rate_limited', 'rate_limited_day', 'no_such_code', 'blocks_full'.
+-- Raises, before the try is counted: 'bad_code', 'self', 'rate_limited', 'rate_limited_day'.
+-- Returns {error: key}, the try counted: 'no_such_code', 'blocks_full'.
 create or replace function public.friends_block(p_id uuid, p_secret text, p_code text, p_on boolean)
 returns jsonb
 language plpgsql
@@ -664,14 +688,15 @@ begin
 		raise exception 'self' using errcode = 'P0001';
 	end if;
 	perform public.friends_lookup_limit(me.id);
+	-- the try is in the log: from here on a refusal is RETURNED, never raised
 	select id into other from public.friend_players where code = c;
 	if not found then
-		raise exception 'no_such_code' using errcode = 'P0001';
+		return jsonb_build_object('error', 'no_such_code');
 	end if;
 	if coalesce(p_on, true) then
 		if not exists (select 1 from public.friend_blocks b where b.blocker = me.id and b.blocked = other) then
 			if (select count(*) from public.friend_blocks b where b.blocker = me.id) >= public.friends_lim('blocks_max') then
-				raise exception 'blocks_full' using errcode = 'P0001';
+				return jsonb_build_object('error', 'blocks_full');
 			end if;
 			insert into public.friend_blocks (blocker, blocked) values (me.id, other) on conflict do nothing;
 		end if;
@@ -689,7 +714,9 @@ $$;
 
 -- Invite a friend to an open lobby. One live invite per pair (a new one replaces the old). The same answer for a
 -- code that is nobody's and for a player who is not a friend. Returns {state: 'invited'}.
--- Refuses: 'rate_limited', 'no_lobby' (no such open lobby), 'not_friends'.
+-- Raises, before the try is counted: 'rate_limited'.
+-- Returns {error: key}, the try counted (a failed invite is a yes/no on a lobby code, so it costs what a sent one
+-- does): 'no_lobby' (no such open lobby), 'not_friends'.
 create or replace function public.friends_invite(p_id uuid, p_secret text, p_code text, p_lobby text)
 returns jsonb
 language plpgsql
@@ -701,18 +728,22 @@ declare
 	lb text := upper(coalesce(p_lobby, ''));
 	other uuid;
 begin
+	-- one counted try of a player at a time
+	perform pg_advisory_xact_lock(hashtextextended('friends:' || me.id::text, 0));
+	-- (tidying only: when the raise below takes this delete back, the next call or the sweep does it again)
 	delete from public.friend_rate_log g where g.player = me.id and g.kind = 'invite' and g.at < now() - interval '2 minutes';
 	if public.friends_recent(me.id, '', 'invite', 60, false) >= public.friends_lim('invites_per_min') then
 		raise exception 'rate_limited' using errcode = 'P0001';
 	end if;
 	insert into public.friend_rate_log (player, kind) values (me.id, 'invite');
+	-- the try is in the log: from here on a refusal is RETURNED, never raised
 	if lb !~ '^[A-Z]{6}$' or not public.friends_lobby_open(lb, false) then
-		raise exception 'no_lobby' using errcode = 'P0001';
+		return jsonb_build_object('error', 'no_lobby');
 	end if;
 	select id into other from public.friend_players where code = public.friends_code(p_code);
 	if not found or not exists (select 1 from public.friend_links t
 			where t.accepted and t.lo = least(me.id, other) and t.hi = greatest(me.id, other)) then
-		raise exception 'not_friends' using errcode = 'P0001';
+		return jsonb_build_object('error', 'not_friends');
 	end if;
 	insert into public.friend_invites (from_id, to_id, lobby) values (me.id, other, lb)
 		on conflict (from_id, to_id) do update set lobby = excluded.lobby, at = now();
@@ -765,8 +796,10 @@ $$;
 
 -- An import on another PC: the friend code and the ticket from the export, plus a NEW secret. The player's secret
 -- becomes the new one (the old PC's stops working) and the ticket is spent. One answer for every failure, so it
--- tells nothing about codes. Returns {id, code}. Refuses: 'move_refused', 'rate_limited' (per address per hour, and in
--- total per minute).
+-- tells nothing about codes. Returns {id, code}.
+-- Raises, before the try is counted: 'move_refused' (a secret or ticket of the wrong length), 'rate_limited' (per
+-- address per hour, and in total per minute).
+-- Returns {error: 'move_refused'}, the try counted: a wrong code or ticket, a lapsed ticket, a secret already in use.
 create or replace function public.friends_move_claim(p_code text, p_token text, p_secret text)
 returns jsonb
 language plpgsql
@@ -782,6 +815,8 @@ begin
 			or p_token is null or char_length(p_token) not between 32 and 128 then
 		raise exception 'move_refused' using errcode = 'P0001';
 	end if;
+	-- one claim at a time (the total per minute counts every address)
+	perform pg_advisory_xact_lock(hashtextextended('friends:claim', 0));
 	if ip <> '' and public.friends_recent(null, ip, 'claim', 3600, true) >= public.friends_lim('claims_per_ip_hour') then
 		raise exception 'rate_limited' using errcode = 'P0001';
 	end if;
@@ -790,12 +825,13 @@ begin
 		raise exception 'rate_limited' using errcode = 'P0001';
 	end if;
 	insert into public.friend_rate_log (ip, kind) values (ip, 'claim');
+	-- the try is in the log: from here on a refusal is RETURNED, never raised
 	h := public.friends_hash(p_secret);
 	select * into me from public.friend_players t
 		where t.code = public.friends_code(p_code) and t.move_hash = public.friends_hash(p_token) and t.move_until > now()
 		for update;
 	if not found or exists (select 1 from public.friend_players q where q.secret_hash = h) then
-		raise exception 'move_refused' using errcode = 'P0001';
+		return jsonb_build_object('error', 'move_refused');
 	end if;
 	update public.friend_players t set secret_hash = h, move_hash = null, move_until = null where t.id = me.id;
 	return jsonb_build_object('id', me.id, 'code', me.code);

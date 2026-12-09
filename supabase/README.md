@@ -58,6 +58,16 @@ than once. Plain words: `docs/ONLINE.md` "Friends". Decisions and the attacker's
   must answer `permission denied`, never rows and never `[]`.
 - **Limits** live in one function, `friends_cfg()`, and are mirrored in `data/gravelight/friends.json` "limits" (a
   unit test compares the two). To change one: change both, run the file again.
+- **A refusal has two forms, and the difference is what makes the limits count.** The API runs each call as one
+  transaction, and an exception undoes everything the call wrote, the row in `friend_rate_log` included. So a
+  function raises (HTTP 400, `message` = the key) only while it has written nothing: `bad_secret`, `no_player`,
+  `bad_code`, `self`, `slow_down`, and `rate_limited` / `rate_limited_day` when the limit is already reached. Once
+  it has written a try to the log (`friends_request`, `friends_block`, `friends_invite`, `friends_move_claim`) it
+  answers HTTP 200 with `{"error": "<key>"}` (`no_such_code`, `you_blocked`, `friends_full`, `pending_full`,
+  `their_requests_full`, `their_friends_full`, `blocks_full`, `no_lobby`, `not_friends`, `move_refused`). The game
+  reads both the same way. **When you edit a function: never `raise` after its try is in the log** (a unit test
+  reads the file and fails if one does). The counted tries of one caller also run one after another
+  (`pg_advisory_xact_lock`), so calls sent in the same instant cannot slip past a limit together.
 - **Sweep**: old rows go from one heartbeat in a hundred and from every new friend code; with `pg_cron` enabled the
   file also schedules `friends_sweep()` daily.
 

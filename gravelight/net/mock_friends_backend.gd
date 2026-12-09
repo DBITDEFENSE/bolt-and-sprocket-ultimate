@@ -11,6 +11,10 @@ extends RefCounted
 ## row per pair and needs both sides; presence, requests and invites come back from `beat` only, and only for accepted
 ## friends; a block is silent (the blocked player's request stays "pending" on their side and is never shown); caps and
 ## per-minute / per-day limits refuse with a short key; `sweep` removes what has lapsed.
+##
+## Refusals come in two kinds, as in the SQL, and each call is a transaction (_tx): `_err` is a RAISED one (the call
+## is taken back whole), `_refused` a RETURNED one (what the call wrote stays: the try it logged counts). Both reach
+## the game as the same (ok = false, error = key); "raised" in the answer says which it was (tests).
 
 const ERR_BAD_SECRET: String = "bad_secret"
 const ERR_NO_PLAYER: String = "no_player"
@@ -31,7 +35,8 @@ const ERR_BLOCKS_FULL: String = "blocks_full"
 const ERR_NO_LOBBY: String = "no_lobby"
 const ERR_NOT_FRIENDS: String = "not_friends"
 const ERR_MOVE_REFUSED: String = "move_refused"
-## Every key a refusal can carry (SupabaseFriendsBackend maps a PostgREST error message onto one of these).
+## Every key a refusal can carry (SupabaseFriendsBackend maps a PostgREST error message, or the "error" of a 200
+## answer, onto one of these).
 const ERRORS: PackedStringArray = [ERR_BAD_SECRET, ERR_NO_PLAYER, ERR_SLOW, ERR_RATE_DAY, ERR_RATE, ERR_SERVER_FULL, ERR_BAD_CODE,
 	ERR_SELF, ERR_NO_CODE, ERR_YOU_BLOCKED, ERR_FRIENDS_FULL, ERR_PENDING_FULL, ERR_THEIR_REQUESTS_FULL,
 	ERR_THEIR_FRIENDS_FULL, ERR_NO_REQUEST, ERR_BLOCKS_FULL, ERR_NO_LOBBY, ERR_NOT_FRIENDS, ERR_MOVE_REFUSED]
@@ -103,11 +108,37 @@ func call_fn(fn: String, args: Dictionary, now: float) -> Dictionary:
 # ================================================================== helpers
 
 func _ok(result: Variant) -> Dictionary:
-	return {"ok": true, "error": "", "result": result}
+	return {"ok": true, "error": "", "result": result, "raised": false}
 
 
+## A refusal the SQL RAISES (`raise exception '<key>'`): the whole call is taken back (see _tx). Only for what comes
+## before the call's first write: the secret, a code's format, your own code, a limit that is already reached.
 func _err(e: String) -> Dictionary:
-	return {"ok": false, "error": e, "result": null}
+	return {"ok": false, "error": e, "result": null, "raised": true}
+
+
+## A refusal the SQL RETURNS (`return jsonb_build_object('error', '<key>')`, HTTP 200): what the call wrote stays.
+## Every refusal after a try was written to the rate log is one of these, or the try would not count.
+func _refused(e: String) -> Dictionary:
+	return {"ok": false, "error": e, "result": null, "raised": false}
+
+
+## One call is one transaction, as the API runs it: a RAISED refusal takes back everything the call wrote, its row in
+## the rate log included; a RETURNED refusal and every answer that worked are kept. (The first cut of the SQL logged
+## a try and then raised 'no_such_code': on the real service the log row went with the exception and wrong guesses
+## cost nothing. This mock had no transactions, so its tests could not see it. Now they do.)
+func _tx(body: Callable) -> Dictionary:
+	var before: Array = [players.duplicate(true), by_code.duplicate(true), links.duplicate(true), blocks.duplicate(true),
+		invites.duplicate(true), _log.duplicate(true)]
+	var r: Dictionary = body.call()
+	if bool(r.get("raised", false)):
+		players = before[0]
+		by_code = before[1]
+		links = before[2]
+		blocks = before[3]
+		invites = before[4]
+		_log = before[5]
+	return r
 
 
 func _auth(id: String, secret: String) -> Dictionary:
@@ -221,6 +252,10 @@ static func _by_code_order(a: Dictionary, b: Dictionary) -> bool:
 ## A new player: the service draws the id and the friend code; only the secret's hash is kept. The same secret
 ## again returns the same player (a register whose answer was lost does not make a second one).
 func register(secret: String, name: String, card: Variant, now: float, ip: String = "") -> Dictionary:
+	return _tx(_do_register.bind(secret, name, card, now, ip))
+
+
+func _do_register(secret: String, name: String, card: Variant, now: float, ip: String) -> Dictionary:
 	if not FriendsRules.is_secret(secret):
 		return _err(ERR_BAD_SECRET)
 	var h: String = FriendsRules.hash_secret(secret)
@@ -255,6 +290,10 @@ func register(secret: String, name: String, card: Variant, now: float, ip: Strin
 ## The heartbeat: stores what the caller is doing and returns, in one answer, the people lists (only when their
 ## hash differs from `have`), the presence of the caller's online friends, and the live invites.
 func beat(id: String, secret: String, state: Variant, have: String, now: float) -> Dictionary:
+	return _tx(_do_beat.bind(id, secret, state, have, now))
+
+
+func _do_beat(id: String, secret: String, state: Variant, have: String, now: float) -> Dictionary:
 	var me: Dictionary = _auth(id, secret)
 	if me.has("_error"):
 		return _err(str(me["_error"]))
@@ -337,9 +376,14 @@ static func _is_map_id(s: String) -> bool:
 	return true
 
 
-## Ask the owner of `code` to be friends. A wrong code counts against the caller's limits like a right one. When
-## they asked first, this accepts. When they blocked the caller, it answers as if it had worked.
+## Ask the owner of `code` to be friends. A wrong code counts against the caller's limits like a right one (its
+## refusal is returned, not raised, so the try stays in the log). When they asked first, this accepts. When they
+## blocked the caller, it answers as if it had worked.
 func request(id: String, secret: String, code: String, now: float) -> Dictionary:
+	return _tx(_do_request.bind(id, secret, code, now))
+
+
+func _do_request(id: String, secret: String, code: String, now: float) -> Dictionary:
 	var me: Dictionary = _auth(id, secret)
 	if me.has("_error"):
 		return _err(str(me["_error"]))
@@ -353,25 +397,26 @@ func request(id: String, secret: String, code: String, now: float) -> Dictionary
 	if _count(id, "", "request", now, DAY_S) >= _l("requests_per_day"):
 		return _err(ERR_RATE_DAY)
 	_note(id, "", "request", now)
+	# the try is in the log: from here on a refusal is returned, never raised
 	if not by_code.has(c):
-		return _err(ERR_NO_CODE)
+		return _refused(ERR_NO_CODE)
 	var them: String = by_code[c]
 	if blocks.has("%s|%s" % [id, them]):
-		return _err(ERR_YOU_BLOCKED)
+		return _refused(ERR_YOU_BLOCKED)
 	var l: Dictionary = _link(id, them)
 	if not l.is_empty():
 		if bool(l["accepted"]):
 			return _ok({"state": "friends", "code": c, "name": players[them]["name"]})
 		if str(l["requester"]) == id:
 			return _ok({"state": "pending", "code": c, "name": players[them]["name"]})
-		return _accept(id, them, now)   # they asked first: this is the yes
+		return _accept(id, them, now, true)   # they asked first: this is the yes
 	if _friends_of(id).size() >= _l("friends_max"):
-		return _err(ERR_FRIENDS_FULL)
+		return _refused(ERR_FRIENDS_FULL)
 	if _pending_out(id) >= _l("pending_out_max"):
-		return _err(ERR_PENDING_FULL)
+		return _refused(ERR_PENDING_FULL)
 	var hidden: bool = blocks.has("%s|%s" % [them, id])
 	if not hidden and _pending_in(them).size() >= _l("pending_in_max"):
-		return _err(ERR_THEIR_REQUESTS_FULL)
+		return _refused(ERR_THEIR_REQUESTS_FULL)
 	links[_key(id, them)] = {"lo": mini_s(id, them), "hi": maxi_s(id, them), "requester": id, "accepted": false, "at": now}
 	return _ok({"state": "pending", "code": c, "name": players[them]["name"]})
 
@@ -384,13 +429,15 @@ static func maxi_s(a: String, b: String) -> String:
 	return b if a < b else a
 
 
-func _accept(id: String, them: String, now: float) -> Dictionary:
+## `counted`: the call already wrote a try to the rate log (a request that turned out to be the yes), so a refusal
+## is returned; from `accept` nothing was written and it is raised.
+func _accept(id: String, them: String, now: float, counted: bool) -> Dictionary:
 	if blocks.has("%s|%s" % [id, them]):
-		return _err(ERR_NO_REQUEST)
+		return _refused(ERR_NO_REQUEST) if counted else _err(ERR_NO_REQUEST)
 	if _friends_of(id).size() >= _l("friends_max"):
-		return _err(ERR_FRIENDS_FULL)
+		return _refused(ERR_FRIENDS_FULL) if counted else _err(ERR_FRIENDS_FULL)
 	if _friends_of(them).size() >= _l("friends_max"):
-		return _err(ERR_THEIR_FRIENDS_FULL)
+		return _refused(ERR_THEIR_FRIENDS_FULL) if counted else _err(ERR_THEIR_FRIENDS_FULL)
 	var l: Dictionary = links[_key(id, them)]
 	l["accepted"] = true
 	l["at"] = now
@@ -399,6 +446,10 @@ func _accept(id: String, them: String, now: float) -> Dictionary:
 
 ## Say yes to the request of the owner of `code`.
 func accept(id: String, secret: String, code: String, now: float) -> Dictionary:
+	return _tx(_do_accept.bind(id, secret, code, now))
+
+
+func _do_accept(id: String, secret: String, code: String, now: float) -> Dictionary:
 	var me: Dictionary = _auth(id, secret)
 	if me.has("_error"):
 		return _err(str(me["_error"]))
@@ -406,12 +457,16 @@ func accept(id: String, secret: String, code: String, now: float) -> Dictionary:
 	var l: Dictionary = _link(id, them) if them != "" else {}
 	if l.is_empty() or bool(l["accepted"]) or str(l["requester"]) != them:
 		return _err(ERR_NO_REQUEST)
-	return _accept(id, them, now)
+	return _accept(id, them, now, false)
 
 
 ## Decline a request, cancel one of your own, or remove a friend: whatever there is between the two goes (and any
 ## invite). Never fails for a code that is nobody's: it answers the same, so it tells nothing.
 func remove(id: String, secret: String, code: String) -> Dictionary:
+	return _tx(_do_remove.bind(id, secret, code))
+
+
+func _do_remove(id: String, secret: String, code: String) -> Dictionary:
 	var me: Dictionary = _auth(id, secret)
 	if me.has("_error"):
 		return _err(str(me["_error"]))
@@ -427,6 +482,10 @@ func remove(id: String, secret: String, code: String) -> Dictionary:
 ## other side is not told: a request of theirs stays "pending" for them and is never shown here. Unblocking removes
 ## such a hidden request, so nothing old surfaces. Looking a code up counts against the add-by-code limits.
 func block(id: String, secret: String, code: String, on: bool, now: float) -> Dictionary:
+	return _tx(_do_block.bind(id, secret, code, on, now))
+
+
+func _do_block(id: String, secret: String, code: String, on: bool, now: float) -> Dictionary:
 	var me: Dictionary = _auth(id, secret)
 	if me.has("_error"):
 		return _err(str(me["_error"]))
@@ -440,8 +499,9 @@ func block(id: String, secret: String, code: String, on: bool, now: float) -> Di
 	if _count(id, "", "request", now, DAY_S) >= _l("requests_per_day"):
 		return _err(ERR_RATE_DAY)
 	_note(id, "", "request", now)
+	# the try is in the log: from here on a refusal is returned, never raised
 	if not by_code.has(c):
-		return _err(ERR_NO_CODE)
+		return _refused(ERR_NO_CODE)
 	var them: String = by_code[c]
 	var bk: String = "%s|%s" % [id, them]
 	var l: Dictionary = _link(id, them)
@@ -452,7 +512,7 @@ func block(id: String, secret: String, code: String, on: bool, now: float) -> Di
 				if k.begins_with(id + "|"):
 					mine += 1
 			if mine >= _l("blocks_max"):
-				return _err(ERR_BLOCKS_FULL)
+				return _refused(ERR_BLOCKS_FULL)
 			blocks[bk] = now
 		if not l.is_empty() and (bool(l["accepted"]) or str(l["requester"]) == id):
 			links.erase(_key(id, them))
@@ -467,24 +527,33 @@ func block(id: String, secret: String, code: String, on: bool, now: float) -> Di
 
 ## Invite a friend to an open lobby. One live invite per pair (a new one replaces the old).
 func invite(id: String, secret: String, code: String, lobby: String, now: float) -> Dictionary:
+	return _tx(_do_invite.bind(id, secret, code, lobby, now))
+
+
+func _do_invite(id: String, secret: String, code: String, lobby: String, now: float) -> Dictionary:
 	var me: Dictionary = _auth(id, secret)
 	if me.has("_error"):
 		return _err(str(me["_error"]))
 	if _count(id, "", "invite", now, 60.0) >= _l("invites_per_min"):
 		return _err(ERR_RATE)
 	_note(id, "", "invite", now)
+	# the try is in the log: from here on a refusal is returned, never raised (a failed invite costs what a sent one does)
 	var lb: String = FriendsRules.clean_lobby(lobby.to_upper())
 	if not _lobby_open(lb, now, false):
-		return _err(ERR_NO_LOBBY)
+		return _refused(ERR_NO_LOBBY)
 	var them: String = str(by_code.get(FriendsRules.clean_code(code), ""))
 	if them == "" or not bool(_link(id, them).get("accepted", false)):
-		return _err(ERR_NOT_FRIENDS)
+		return _refused(ERR_NOT_FRIENDS)
 	invites["%s|%s" % [id, them]] = {"from": id, "to": them, "lobby": lb, "at": now}
 	return _ok({"state": "invited"})
 
 
 ## Dismiss an invite from the owner of `code`, or take back one sent to them.
 func invite_clear(id: String, secret: String, code: String) -> Dictionary:
+	return _tx(_do_invite_clear.bind(id, secret, code))
+
+
+func _do_invite_clear(id: String, secret: String, code: String) -> Dictionary:
 	var me: Dictionary = _auth(id, secret)
 	if me.has("_error"):
 		return _err(str(me["_error"]))
@@ -497,6 +566,10 @@ func invite_clear(id: String, secret: String, code: String) -> Dictionary:
 
 ## An export was made: the hash of its one-use ticket ("" takes it back). Good for move_ttl_days.
 func move_arm(id: String, secret: String, token_hash: String, now: float) -> Dictionary:
+	return _tx(_do_move_arm.bind(id, secret, token_hash, now))
+
+
+func _do_move_arm(id: String, secret: String, token_hash: String, now: float) -> Dictionary:
 	var me: Dictionary = _auth(id, secret)
 	if me.has("_error"):
 		return _err(str(me["_error"]))
@@ -520,6 +593,10 @@ static func _is_hex64(s: String) -> bool:
 ## An import on another PC: the export's ticket plus a NEW secret. The player's secret becomes the new one (the old
 ## PC's stops working) and the ticket is spent.
 func move_claim(code: String, token: String, new_secret: String, now: float, ip: String = "") -> Dictionary:
+	return _tx(_do_move_claim.bind(code, token, new_secret, now, ip))
+
+
+func _do_move_claim(code: String, token: String, new_secret: String, now: float, ip: String) -> Dictionary:
 	if not FriendsRules.is_secret(new_secret) or not FriendsRules.is_secret(token):
 		return _err(ERR_MOVE_REFUSED)
 	if ip != "" and _count("", ip, "claim", now, 3600.0, true) >= _l("claims_per_ip_hour"):
@@ -531,16 +608,17 @@ func move_claim(code: String, token: String, new_secret: String, now: float, ip:
 	if all_min >= _l("claims_per_min_all"):
 		return _err(ERR_RATE)
 	_note("", ip, "claim", now)
+	# the try is in the log: from here on a refusal is returned, never raised
 	var id: String = str(by_code.get(FriendsRules.clean_code(code), ""))
 	if id == "":
-		return _err(ERR_MOVE_REFUSED)
+		return _refused(ERR_MOVE_REFUSED)
 	var p: Dictionary = players[id]
 	if str(p["move_hash"]) == "" or str(p["move_hash"]) != FriendsRules.hash_secret(token) or now > float(p["move_until"]):
-		return _err(ERR_MOVE_REFUSED)
+		return _refused(ERR_MOVE_REFUSED)
 	var h: String = FriendsRules.hash_secret(new_secret)
 	for q: Dictionary in players.values():
 		if str(q["hash"]) == h:
-			return _err(ERR_MOVE_REFUSED)
+			return _refused(ERR_MOVE_REFUSED)
 	p["hash"] = h
 	p["move_hash"] = ""
 	p["move_until"] = 0.0
@@ -549,6 +627,10 @@ func move_claim(code: String, token: String, new_secret: String, now: float, ip:
 
 ## Remove the caller and everything attached to it.
 func forget(id: String, secret: String) -> Dictionary:
+	return _tx(_do_forget.bind(id, secret))
+
+
+func _do_forget(id: String, secret: String) -> Dictionary:
 	var me: Dictionary = _auth(id, secret)
 	if me.has("_error"):
 		return _err(str(me["_error"]))

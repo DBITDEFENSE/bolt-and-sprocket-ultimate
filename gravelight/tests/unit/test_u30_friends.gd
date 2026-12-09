@@ -447,6 +447,76 @@ func test_limits_refuse_and_say_why() -> void:
 	assert_string_contains(FriendsRules.friendly("friends_full"), "100")
 
 
+## The flaw of the first cut (found by the lead reading the SQL): the API runs a call as one transaction, so a try
+## that is written to the rate log and then answered with an exception is taken back with it and never counts. The
+## mock now takes a raised call back too (`_tx`), so every loop below fails if a refusal after the log is raised.
+func test_a_refused_try_still_counts() -> void:
+	var b: MockFriendsBackend = _backend()
+	b.lim["registers_per_min_all"] = 1000
+	var a: Dictionary = _reg(b, 1)
+	var c: Dictionary = _reg(b, 2)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 9
+	# the mock's transaction itself: a raise takes the log row back, a returned refusal keeps it
+	var log_before: int = b._log.size()
+	b._tx(func() -> Dictionary:
+		b._note(a["id"], "", "request", T0 - 500.0)
+		return b._err("no_such_code"))
+	assert_eq(b._log.size(), log_before, "logged, then raised: the try is gone (what the first SQL did)")
+	b._tx(func() -> Dictionary:
+		b._note(a["id"], "", "request", T0 - 500.0)
+		return b._refused("no_such_code"))
+	assert_eq(b._log.size(), log_before + 1, "logged, then returned: the try is kept")
+	# add by code: a well-formed code that is nobody's, as often as the limit allows, then the limit answers
+	for i: int in int(b.lim["requests_per_min"]):
+		var r: Dictionary = b.request(a["id"], a["secret"], FriendsRules.make_code(rng), T0)
+		assert_eq([r["error"], r["raised"]], ["no_such_code", false], "wrong guess %d is answered, not raised" % i)
+	var seventh: Dictionary = b.request(a["id"], a["secret"], FriendsRules.make_code(rng), T0)
+	assert_eq([seventh["error"], seventh["raised"]], ["rate_limited", true], "the next wrong guess meets the limit")
+	assert_eq(b.request(a["id"], a["secret"], c["code"], T0)["error"], "rate_limited", "and so does a right one")
+	# a block looks a code up too, and the other counted refusals cost a try as well
+	var d: Dictionary = _reg(b, 3)
+	b.lim["blocks_max"] = 0
+	b.lim["pending_out_max"] = 0
+	var kinds: Array = [b.block(d["id"], d["secret"], FriendsRules.make_code(rng), true, T0),
+		b.block(d["id"], d["secret"], c["code"], true, T0),
+		b.request(d["id"], d["secret"], c["code"], T0)]
+	assert_eq(kinds.map(func(k: Dictionary) -> String: return str(k["error"])), ["no_such_code", "blocks_full", "pending_full"])
+	assert_eq(kinds.map(func(k: Dictionary) -> bool: return bool(k["raised"])), [false, false, false])
+	for i2: int in int(b.lim["requests_per_min"]) - 3:
+		b.block(d["id"], d["secret"], FriendsRules.make_code(rng), false, T0)
+	assert_eq(b.block(d["id"], d["secret"], FriendsRules.make_code(rng), true, T0)["error"], "rate_limited")
+	assert_eq(b.blocks.size() + b.links.size(), 0, "none of it wrote anything but the log")
+	# what is refused before the log costs nothing and writes nothing
+	var e: Dictionary = _reg(b, 4)
+	for i3: int in 20:
+		assert_eq(b.request(e["id"], e["secret"], "not a code", T0)["raised"], true)
+		assert_eq(b.request(e["id"], e["secret"], e["code"], T0)["error"], "self")
+	assert_eq(b.request(e["id"], e["secret"], FriendsRules.make_code(rng), T0)["error"], "no_such_code", "bad_code and self were not counted")
+	# invites: a failed one (no such lobby, not a friend) costs what a sent one does
+	var per_min: int = int(b.lim["invites_per_min"])
+	_open_lobby(b, "KXMRTA", T0)
+	for i4: int in per_min:
+		var iv: Dictionary = b.invite(e["id"], e["secret"], c["code"], "QQQQQQ" if i4 % 2 == 0 else "KXMRTA", T0)
+		assert_eq([iv["error"], iv["raised"]], ["no_lobby" if i4 % 2 == 0 else "not_friends", false])
+	assert_eq(b.invite(e["id"], e["secret"], c["code"], "QQQQQQ", T0)["error"], "rate_limited", "no free yes/no on lobby codes")
+	assert_eq(b.invites.size(), 0)
+	# the move ticket: wrong tickets from one address, then the limit; another address is not held up
+	b.move_arm(a["id"], a["secret"], FriendsRules.hash_secret("t".repeat(64)), T0)
+	for i5: int in int(b.lim["claims_per_ip_hour"]):
+		var mc: Dictionary = b.move_claim(a["code"], "w".repeat(64), _secret(70 + i5), T0, "203.0.113.7")
+		assert_eq([mc["error"], mc["raised"]], ["move_refused", false])
+	assert_eq(b.move_claim(a["code"], "t".repeat(64), _secret(90), T0, "203.0.113.7")["error"], "rate_limited", "even with the right ticket now")
+	assert_eq(b.move_claim(a["code"], "short", _secret(90), T0, "203.0.113.8")["raised"], true, "a ticket of the wrong length: raised, not counted")
+	assert_true(bool(b.move_claim(a["code"], "t".repeat(64), _secret(90), T0, "203.0.113.8")["ok"]), "the owner on another address still moves")
+	# and in total per minute, whatever the address (the gateway may pass none)
+	var f: MockFriendsBackend = _backend()
+	for i6: int in int(f.lim["claims_per_min_all"]):
+		f.move_claim("DFGHJKMNP", "w".repeat(64), _secret(1), T0)
+	assert_eq(f.move_claim("DFGHJKMNP", "w".repeat(64), _secret(1), T0)["error"], "rate_limited")
+	assert_eq(f.move_claim("DFGHJKMNP", "w".repeat(64), _secret(1), T0 + 61.0)["error"], "move_refused", "a minute later")
+
+
 func test_new_codes_are_limited_per_address_and_in_total() -> void:
 	var b: MockFriendsBackend = _backend()
 	for n: int in int(b.lim["registers_per_ip_hour"]):
@@ -613,10 +683,75 @@ func test_sql_has_rls_everywhere_and_no_way_round_it() -> void:
 	assert_false(s.contains("secret_hash'") or s.contains("'secret'"), "no function builds a reply with the secret or its hash")
 
 
+## Every function of the SQL, by name: its body (from `create or replace function` to the closing `$$;`).
+func _sql_functions() -> Dictionary:
+	var s: String = _sql()
+	var rx: RegEx = RegEx.new()
+	rx.compile("create or replace function public\\.(\\w+)\\(")
+	var out: Dictionary = {}
+	for m: RegExMatch in rx.search_all(s):
+		var to: int = s.find("\n$$;", m.get_start())
+		assert_gt(to, m.get_start(), "%s has an end" % m.get_string(1))
+		out[m.get_string(1)] = s.substr(m.get_start(), to - m.get_start())
+	return out
+
+
+## Read from the file, because no unit test can run Postgres: inside a function nothing is raised once a try has been
+## written to the rate log (an exception would take the row back and the limit would never count), and the counting
+## itself cannot be raced.
+func test_sql_never_raises_after_a_counted_try() -> void:
+	var fns: Dictionary = _sql_functions()
+	assert_eq(fns.size(), 25)
+	var counted: Array = []
+	for fn_name: String in fns.keys():
+		var body: String = fns[fn_name]
+		var at: int = -1
+		for mark: String in ["insert into public.friend_rate_log", "perform public.friends_lookup_limit("]:
+			var i: int = body.find(mark)
+			if i >= 0 and (at < 0 or i < at):
+				at = i
+		if at < 0:
+			continue
+		counted.append(fn_name)
+		assert_false(body.substr(at).contains("raise "), "%s raises nothing after its try is in the log" % fn_name)
+		# the count and the log row cannot be raced: one caller's tries run one after another
+		var lock: int = fns["friends_lookup_limit"].find("pg_advisory_xact_lock") if body.contains("friends_lookup_limit(me.id)") \
+			else body.find("pg_advisory_xact_lock")
+		assert_gt(lock, 0, "%s takes the lock" % fn_name)
+		if not body.contains("friends_lookup_limit(me.id)"):
+			assert_lt(lock, body.find("friend_rate_log"), "%s takes it before it reads the log" % fn_name)
+	counted.sort()
+	assert_eq(counted, ["friends_block", "friends_invite", "friends_lookup_limit", "friends_move_claim", "friends_register",
+		"friends_request"], "the functions that count a try")
+	# what they refuse after the log is returned as data, and it is exactly what the mock returns
+	var rx: RegEx = RegEx.new()
+	rx.compile("return jsonb_build_object\\('error', '([a-z_]+)'\\)")
+	var returned: Dictionary = {}
+	for fn_name2: String in fns.keys():
+		for m: RegExMatch in rx.search_all(fns[fn_name2]):
+			returned[m.get_string(1)] = true
+			assert_true(counted.has(fn_name2), "%s returns a refusal only because it counted a try" % fn_name2)
+	var keys: Array = returned.keys()
+	keys.sort()
+	assert_eq(keys, ["blocks_full", "friends_full", "move_refused", "no_lobby", "no_such_code", "not_friends", "pending_full",
+		"their_friends_full", "their_requests_full", "you_blocked"])
+	var mock_src: String = FileAccess.get_file_as_string("res://gravelight/net/mock_friends_backend.gd")
+	var rx2: RegEx = RegEx.new()
+	rx2.compile("_refused\\(ERR_([A-Z_]+)\\)")
+	var consts: Dictionary = (load("res://gravelight/net/mock_friends_backend.gd") as Script).get_script_constant_map()
+	var mock_returned: Dictionary = {}
+	for m2: RegExMatch in rx2.search_all(mock_src):
+		mock_returned[str(consts["ERR_" + m2.get_string(1)])] = true
+	mock_returned.erase("no_request")   # _accept's block check, which a request never reaches (it answers you_blocked first)
+	var mock_keys: Array = mock_returned.keys()
+	mock_keys.sort()
+	assert_eq(mock_keys, keys, "the mock returns what the SQL returns")
+
+
 func test_sql_refusals_are_keys_the_game_can_say() -> void:
 	var s: String = _sql()
 	var rx: RegEx = RegEx.new()
-	rx.compile("raise exception '([a-z_]+)'")
+	rx.compile("(?:raise exception|jsonb_build_object\\('error',) '([a-z_]+)'")
 	var keys: Dictionary = {}
 	for m: RegExMatch in rx.search_all(s):
 		keys[m.get_string(1)] = true
@@ -630,6 +765,18 @@ func test_sql_refusals_are_keys_the_game_can_say() -> void:
 	assert_eq(SupabaseFriendsBackend.error_key(404, "{\"code\":\"PGRST202\",\"message\":\"Could not find the function\"}"), "not_applied")
 	assert_eq(SupabaseFriendsBackend.error_key(404, ""), "not_applied")
 	assert_eq(SupabaseFriendsBackend.error_key(500, "oops"), "http_500")
+	# a refusal the SQL returned (200, {"error": key}) is read exactly as a raised one
+	assert_eq(SupabaseFriendsBackend.returned_error({"error": "no_such_code"}), "no_such_code")
+	assert_eq(SupabaseFriendsBackend.returned_error(JSON.parse_string("{\"error\":\"move_refused\"}")), "move_refused")
+	assert_eq(SupabaseFriendsBackend.returned_error({"state": "pending", "code": "DFGHJKMNP", "name": "error"}), "", "an answer that worked")
+	assert_eq(SupabaseFriendsBackend.returned_error({"rev": "x", "people": null, "presence": [], "invites": []}), "")
+	assert_eq(SupabaseFriendsBackend.returned_error(null), "")
+	assert_eq(SupabaseFriendsBackend.returned_error([{"error": "no_such_code"}]), "")
+	assert_eq(SupabaseFriendsBackend.returned_error({"error": "something_new"}), "http_200", "an unknown key still refuses")
+	assert_eq(SupabaseFriendsBackend.returned_error({"error": 5}), "http_200")
+	var src: String = FileAccess.get_file_as_string("res://gravelight/net/supabase_friends_backend.gd")
+	assert_eq(src.count("cb.call(true,"), 1, "one place answers ok")
+	assert_lt(src.find("returned_error(answer)"), src.find("cb.call(true,"), "and it looks for a returned refusal first")
 
 
 func test_the_rest_backend_sends_the_secret_in_the_body_only() -> void:
@@ -890,7 +1037,9 @@ func test_hub_sleeps_until_an_online_feature_is_used() -> void:
 	h.activate()
 	await _step(h)
 	await _step(h)
-	assert_eq(h.calls, ["register", "beat"] as Array[String])
+	# (the first heartbeat follows the register by itself after 0.05 s, so on a slow frame a second one is already there)
+	assert_eq(h.calls.slice(0, 2), ["register", "beat"] as Array[String])
+	assert_eq([h.calls.count("register"), h.calls.count("beat")], [1, h.calls.size() - 1], "one register, then heartbeats only")
 	assert_true(FriendsRules.is_valid_code(h.my_code()))
 	assert_true(FriendsRules.is_secret(str(h.prof()["secret"])))
 	# a later session of the same profile keeps the list current without being asked
