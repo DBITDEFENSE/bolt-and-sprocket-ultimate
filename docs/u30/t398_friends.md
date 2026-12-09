@@ -246,7 +246,8 @@ the buttons), the code is the brightest thing in the header. Two things the firs
 fixes: the three switches on the Add tab did not line up (the longest label pushed its switch right), and my sample
 data gave every sample lobby one host token, so only one of them was joinable (the service allows one open lobby per
 host token; the tool's mistake, not the game's). In the controls frame the strip's third card runs under the toast:
-that is the test sheet's layout, not a placement.
+that is the test sheet's layout, not a placement. After the last frames one more thing changed: the header's empty
+"Try again" row no longer keeps its 6 px gap, so the tabs sit that much higher than in `add.png` and `friends_40.png`.
 
 ## Not done
 

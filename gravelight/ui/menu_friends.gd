@@ -127,6 +127,7 @@ func _refresh_header() -> void:
 	_retry.visible = Friends.status == FriendsService.Status.UNREACHABLE or Friends.status == FriendsService.Status.UNAVAILABLE \
 		or (Friends.can_start_over() and Friends.status != FriendsService.Status.MOVED)
 	_restart.visible = Friends.can_start_over()
+	(_retry.get_parent() as Control).visible = _retry.visible or _restart.visible   # (an empty row would still cost its gap)
 	_notice.text = _notice_text
 	_notice.visible = _notice_text != ""
 	_notice.add_theme_color_override("font_color", MenuKit.PAPER if _notice_good else MenuKit.GOLD)
