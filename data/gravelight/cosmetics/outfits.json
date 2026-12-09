@@ -1230,6 +1230,24 @@
           ]
         }
       }
-    }
+    },
+    {"id": "outfit_dutch_coastal", "survivor": "dutch", "name": "Coastal Patrol", "subtitle": "Navy blue with a dark helmet, for the harbour watch (from the Store)",
+      "kind": "colourway", "kit": "dutch", "unlock": {"store": "store_outfit_dutch_coastal"},
+      "look": {"cloth": {"color": [0.1, 0.17, 0.33]}, "cloth2": {"color": [0.16, 0.24, 0.42]}, "canvas": {"color": [0.62, 0.58, 0.46]},
+        "helmet": {"color": [0.07, 0.11, 0.22], "roughness": 0.6}, "glove": {"color": [0.12, 0.1, 0.09]}, "leather": {"color": [0.1, 0.08, 0.07]},
+        "accent": {"color": [0.82, 0.8, 0.72]}}},
+    {"id": "outfit_peg_desert", "survivor": "peg", "name": "Desert Sand", "subtitle": "Sun-bleached sand drill, a long way from the snow (from the Store)",
+      "kind": "colourway", "kit": "peg", "unlock": {"store": "store_outfit_peg_desert"},
+      "look": {"cloth": {"color": [0.62, 0.55, 0.42]}, "cloth2": {"color": [0.55, 0.48, 0.36]}, "cloth3": {"color": [0.46, 0.4, 0.29]},
+        "hat": {"color": [0.5, 0.43, 0.3]}, "canvas": {"color": [0.4, 0.33, 0.22]}, "glove": {"color": [0.42, 0.3, 0.18]},
+        "leather": {"color": [0.36, 0.22, 0.1]}}},
+    {"id": "outfit_deacon_engine_red", "survivor": "deacon", "name": "Engine Red", "subtitle": "Fire-engine red coveralls and a black cap (from the Store)",
+      "kind": "colourway", "kit": "deacon", "unlock": {"store": "store_outfit_deacon_engine_red"},
+      "look": {"cloth": {"color": [0.56, 0.09, 0.07]}, "cloth2": {"color": [0.44, 0.07, 0.06]}, "knit": {"color": [0.07, 0.07, 0.08]},
+        "leather": {"color": [0.08, 0.06, 0.05]}, "white": {"color": [0.88, 0.86, 0.8]}}},
+    {"id": "outfit_wren_greenwood", "survivor": "wren", "name": "Greenwood", "subtitle": "A forest green smock with a mustard scarf (from the Store)",
+      "kind": "colourway", "kit": "wren", "unlock": {"store": "store_outfit_wren_greenwood"},
+      "look": {"cloth": {"color": [0.13, 0.34, 0.17]}, "cloth2": {"color": [0.22, 0.17, 0.1]}, "cloth3": {"color": [0.1, 0.24, 0.13]},
+        "knit": {"color": [0.78, 0.6, 0.14]}, "glove": {"color": [0.2, 0.14, 0.08]}, "leather": {"color": [0.24, 0.14, 0.07]}}}
   ]
 }

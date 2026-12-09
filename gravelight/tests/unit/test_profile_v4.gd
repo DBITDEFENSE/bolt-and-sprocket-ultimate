@@ -22,7 +22,7 @@ func test_v3_migrates_with_nothing_lost() -> void:
 	var before: Dictionary = _v3()
 	var after: Dictionary = ProfileSave.migrate(_v3())
 	assert_eq(int(after["version"]), ProfileSave.CURRENT_VERSION)
-	assert_true(ProfileSave.CURRENT_VERSION >= 4, "later updates add their own steps (v5: friends, T-398)")
+	assert_gte(ProfileSave.CURRENT_VERSION, 4, "later steps only add their own keys (v5 friends T-398, v6 the Store T-399)")
 	for k: Variant in before.keys():
 		if str(k) == "version":
 			continue
@@ -58,7 +58,7 @@ func test_migration_is_idempotent_and_append_only() -> void:
 
 func test_new_profile_is_v4_with_every_key() -> void:
 	var p: Dictionary = ProfileSave.new_profile()
-	assert_eq(int(p["version"]), ProfileSave.CURRENT_VERSION)
+	assert_eq(int(p["version"]), ProfileSave.CURRENT_VERSION)   # T-399: 6 since the Store
 	for k: String in ProfileSave.v4_defaults().keys():
 		assert_true(p.has(k), "a fresh profile has %s" % k)
 

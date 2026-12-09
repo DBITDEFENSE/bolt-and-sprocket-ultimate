@@ -103,7 +103,7 @@ func _ready() -> void:
 	interact_offset = Vector3(0, 0.55, -0.45)
 	super._ready()
 	add_to_group(&"crate_spots")
-	for e: Dictionary in GLData.table("crate")["pool"]:
+	for e: Dictionary in CrateManager.pool():   # T-399: with the Store's weapon rows when the host owns them
 		var id: String = str(e["id"])
 		var weps: Dictionary = GLData.table("weapons")
 		_names.append(str(weps["weapons"].get(id, weps["tactical"].get(id, {})).get("name", id)))
@@ -689,7 +689,7 @@ func _finish_cycle() -> void:
 	CrateFx.fit_plate(_plate, _float_label)
 	_show_model(_result, false)
 	var tier: String = ""
-	for e: Dictionary in GLData.table("crate")["pool"]:
+	for e: Dictionary in CrateManager.pool():   # T-399: with the Store's weapon rows when the host owns them
 		if StringName(e["id"]) == _result:
 			tier = str(e["tier"])
 	var quality: StringName = &"good" if tier == "A" or tier == "B" else &"bad"

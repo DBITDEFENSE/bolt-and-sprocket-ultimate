@@ -526,6 +526,9 @@ func _fill_column(pid: int) -> void:
 	if int(sm.get("squad_bonus_pct", 0)) > 0:
 		bonus = "  (squad bonus +%d%%)" % int(sm["squad_bonus_pct"])
 	xp_box.add_child(_small("+%s XP%s" % [_thousands(int(plan["xp"])), bonus], font, Color(0.5, 0.36, 0.05), HORIZONTAL_ALIGNMENT_CENTER))
+	var coupons: Variant = ProfileSave.last_summary.get("coupons", null) if pid == _local_pid else null
+	if coupons is Dictionary and int((coupons as Dictionary).get("total", 0)) > 0:   # UPDATE 30 (T-399): the Store's Coupons this match paid (your own column only; never on the wire)
+		xp_box.add_child(_small("+%s for the Store" % StoreCatalog.amount_text(int((coupons as Dictionary)["total"])), font, Color(0.5, 0.36, 0.05), HORIZONTAL_ALIGNMENT_CENTER))
 	var rank_l: Label = _small("Rank %d" % int(plan["rank_before"]), font, INK, HORIZONTAL_ALIGNMENT_CENTER)
 	rank_l.name = "Rank"
 	xp_box.add_child(rank_l)

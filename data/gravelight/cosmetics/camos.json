@@ -214,6 +214,12 @@
         ],
         "metal": 0.6
       }
-    }
+    },
+    {"id": "camo_store_sea_lane", "name": "Sea Lane", "kind": "store", "unlock": {"store": "store_camo_sea_lane"}, "look": {"tint": [0.08, 0.26, 0.44], "metal": 0.0}},
+    {"id": "camo_store_signal_flare", "name": "Signal Flare", "kind": "store", "unlock": {"store": "store_camo_signal_flare"}, "look": {"tint": [0.96, 0.42, 0.06], "metal": 0.0}},
+    {"id": "camo_store_heather", "name": "Heather", "kind": "store", "unlock": {"store": "store_camo_heather"}, "look": {"tint": [0.58, 0.34, 0.62], "metal": 0.0}},
+    {"id": "camo_store_rose_brass", "name": "Rose Brass", "kind": "store", "unlock": {"store": "store_camo_rose_brass"}, "look": {"tint": [0.92, 0.5, 0.56], "metal": 0.9}},
+    {"id": "camo_store_mint_tin", "name": "Mint Tin", "kind": "store", "unlock": {"store": "store_camo_mint_tin"}, "look": {"tint": [0.24, 0.74, 0.5], "metal": 0.0}},
+    {"id": "camo_store_clear_skies", "name": "Clear Skies", "kind": "store", "unlock": {"store": "store_camo_clear_skies"}, "look": {"tint": [0.22, 0.5, 0.95], "metal": 0.0}}
   ]
 }
