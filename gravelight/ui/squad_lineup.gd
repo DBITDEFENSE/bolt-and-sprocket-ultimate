@@ -430,7 +430,7 @@ func _process(delta: float) -> void:
 		_pose(s, _t)
 		var card: Control = s.get("card", null) as Control
 		var tight: bool = card != null and is_instance_valid(card) and pitch < card.size.x + CARD_GAP_PX
-		_place_card(s, card.size.y + CARD_GAP_PX if tight and int(pid) % 2 == 0 else 0.0)
+		_place_card(s, card.size.y + float(MenuKit.menu("card_lift", 16)) if tight and int(pid) % 2 == 0 else 0.0)
 
 
 ## Standing at ease with the pistol held low (ready_k 0) or raised two-handed (ready_k 1).
@@ -458,13 +458,22 @@ func _pose(s: Dictionary, t: float) -> void:
 		"poles": [Vector3(-0.6, -1.0, 0.3), Vector3(0.7, -0.6, 0.2)], "plant": true})
 
 
+func _tallest() -> float:
+	var h: float = 0.0
+	for pid: Variant in slots.keys():
+		h = maxf(h, float((slots[pid] as Dictionary).get("height", BODY_BOX.y)))
+	return h if h > 0.0 else BODY_BOX.y
+
+
 ## The card over the survivor's head, wherever the camera puts it.
 func _place_card(s: Dictionary, lift_px: float = 0.0) -> void:
 	var card: Control = s.get("card", null) as Control
 	var root: Node3D = s.get("root", null) as Node3D
 	if card == null or root == null or not is_instance_valid(card) or not root.is_inside_tree() or camera == null:
 		return
-	var head: Vector3 = root.global_transform * Vector3(0.0, float(s.get("height", BODY_BOX.y)) + float(cfg.get("card_above_m", 0.42)), 0.0)
+	# T-397: every card at one height over the tallest survivor (each at its own head put the short ones' cards across
+	# their neighbours'), every second one a row higher when they are wider than the gap between two places
+	var head: Vector3 = root.global_transform * Vector3(0.0, _tallest() + float(cfg.get("card_above_m", 0.42)), 0.0)
 	if camera.is_position_behind(head):
 		return
 	var p: Vector2 = camera.unproject_position(head)

@@ -315,7 +315,7 @@ func _room(lb: MenuLobby) -> void:
 	await _shot("22_room_2")
 	_fake_peer(2, "Peg", "peg", true)
 	if not _safe:
-		_fake_peer(3, LONG_NAME, "tomas", true)
+		_fake_peer(3, LONG_NAME, "deacon", true)
 		_fake_peer(4, "Wren", "wren", false)
 		Lobbies.set_map(LONG_MAP)
 		Lobbies.toggle_tag("egg_hunt", true)

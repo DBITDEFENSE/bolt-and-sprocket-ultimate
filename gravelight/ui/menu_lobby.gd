@@ -49,6 +49,7 @@ var _seats_w: float = float(MenuKit.menu("seats_w", 110))
 var _code_w: float = float(MenuKit.menu("code_w", 380))
 var _empty_slot_h: float = float(MenuKit.menu("empty_slot_h", 44))
 var _survivor_w: float = float(MenuKit.menu("survivor_w", 150))
+var _chips_w: float = float(MenuKit.menu("chips_w", 430))
 var _dirty: bool = false
 
 
@@ -199,6 +200,8 @@ func build() -> void:
 		_you.visible = _page != "room"
 		if _you.visible:
 			_fill_you()
+	if side != null:
+		side.visible = _page != "browse"   # the list of public games is the page: it takes the whole width
 
 
 ## T-397: what went wrong, and under it what to do next (LobbyRules has no say here: the words are the service's;
@@ -463,14 +466,21 @@ func _lobby_row(r: Dictionary) -> Button:
 	mid.add_theme_constant_override("separation", MenuKit.gap("xs"))
 	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.add_child(mid)
-	var map_l: Label = MenuKit.one_line(MenuKit.text("button", LobbyService.map_name(str(r.get("map_id", ""))), MenuKit.DIM if full else MenuKit.PAPER))
+	var host_l: Label = MenuKit.one_line(MenuKit.text("button", host_name, MenuKit.DIM if full else MenuKit.PAPER))
+	host_l.name = "Host"
+	mid.add_child(host_l)
+	var map_l: Label = MenuKit.one_line(MenuKit.text("body_large", LobbyService.map_name(str(r.get("map_id", ""))), MenuKit.DIM if full else MenuKit.PAPER.darkened(0.18)))
 	map_l.name = "Map"
 	mid.add_child(map_l)
-	var chips: HBoxContainer = HBoxContainer.new()
+	var chips: HFlowContainer = HFlowContainer.new()   # a column of its own, so thirty rows read down like a table
 	chips.name = "Chips"
-	chips.add_theme_constant_override("separation", MenuKit.gap("s"))
+	chips.alignment = FlowContainer.ALIGNMENT_END
+	chips.custom_minimum_size = Vector2(_chips_w, 0)
+	chips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	chips.add_theme_constant_override("h_separation", MenuKit.gap("s"))
+	chips.add_theme_constant_override("v_separation", MenuKit.gap("xs"))
 	chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mid.add_child(chips)
+	line.add_child(chips)
 	if mate:
 		chips.add_child(MenuKit.chip("Played with you before", MenuKit.GOLD))
 	for tag: Variant in LobbyRules.row_tags(r):   # T-303
@@ -509,7 +519,7 @@ static func lobby_row_text(r: Dictionary, mate: bool = false) -> String:
 
 func _build_join() -> void:
 	_page_head("Join with a Code", "Type the 6-letter code the host sees at the top of their lobby.")
-	_code_field = _line_edit("", "KXMRTA", 6)
+	_code_field = _line_edit("", "······", 6)   # (letters here read as a code already typed)
 	_code_field.name = "CodeField"
 	_code_field.add_theme_font_override("font", MenuKit.spaced(MenuKit.font("mono_bold"), 6))
 	_code_field.add_theme_font_size_override("font_size", MenuKit.size("title_small"))
@@ -767,7 +777,14 @@ func _build_room_footer(host: bool, online: bool) -> void:
 	if not host:
 		var me: Dictionary = Net.roster.get(Net.local_player_id(), {})
 		var ready_now: bool = bool(me.get("ready", false))
-		main = MenuKit.primary("Not ready" if ready_now else "Ready", Lobbies.set_ready.bind(not ready_now))
+		main = MenuKit.primary("Ready", Lobbies.set_ready.bind(true))
+		if ready_now:   # nothing to press now: taking it back is an ordinary button of the same size, not the filled one
+			var size_was: Vector2 = main.custom_minimum_size
+			main.free()
+			main = MenuKit.button("Not ready", Lobbies.set_ready.bind(false), MenuKit.size("subheading"), "ui_confirm")
+			main.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			main.custom_minimum_size = size_was
+			main.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		main.name = "ReadyButton"
 		note = ("You're ready. " + (waiting + "." if waiting != "" else "The host can start.")) if ready_now else "Press Ready when your character and loadout are set."
 	elif online:
