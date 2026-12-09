@@ -323,6 +323,9 @@ func test_the_dumb_fire_flies_straight_and_bursts_on_a_ground_target() -> void:
 func test_the_salvo() -> void:
 	var f: JetFlight = _fly_at(Vector3(0, 150, 0), Vector3(0, 0, -1), 80.0)
 	var w: JetWeapons = _w(f)
+	# (T-392: this jet flies 150 m up along the fixture's runway, which is inside the rearm pass's gate: the crew's
+	# next load is kept far off, the test counts one load of Hagel)
+	w.pass_cd = 1.0e6
 	var big: Node3D = _dummy(f.s.pos + Vector3(0, 0, -260), 99999.0)
 	big.set("radius", 12.0)
 	_step(f, {"aim": Vector3(0, 0, -1), "throttle_set": 0.6, "weapon_set": 1})
@@ -345,7 +348,8 @@ func test_the_salvo() -> void:
 	if not hits.is_empty():
 		assert_eq(hits[0][2], &"rocket")
 	assert_eq(w.lock.target, null, "no lock with the Hagel in hand")
-	# empty: four presses more use the rest, a fifth does nothing
+	# empty: four presses more use the rest, a fifth fires no Hagel (T-392: on Easy and Assisted the dry switch
+	# takes it to the Irrlicht)
 	for k: int in 5:
 		_step(f, {"aim": Vector3(0, 0, -1), "throttle_set": 0.6, "missile": true})
 		for i: int in 30:

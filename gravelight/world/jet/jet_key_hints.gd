@@ -86,10 +86,10 @@ func remove_row(id: StringName) -> void:
 
 
 ## The line in the middle of the screen for toast_s seconds ("VIEW: COCKPIT", "NO BOMBS LEFT"); shown even with the
-## strip off.
-func toast(text: String) -> void:
+## strip off. `seconds` (T-392): a line that takes longer to read stays that long instead.
+func toast(text: String, seconds: float = -1.0) -> void:
 	toast_text = text
-	toast_t = float(hc.get("toast_s", 2.0))
+	toast_t = seconds if seconds > 0.0 else float(hc.get("toast_s", 2.0))
 	queue_redraw()
 
 

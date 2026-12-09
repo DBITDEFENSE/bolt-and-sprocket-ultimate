@@ -160,6 +160,8 @@
     "rpm": 900,
     "range_m": 600.0,
     "hit_wide_m": 1.6,
+    "near_miss": {"easy": 0.5, "assisted": 0.25, "direct": 0.0},
+    "_t392_doc": "UPDATE 29 (T-392): near_miss. On Easy and Assisted a round that passes a hostile air target (a part of the airship) within near_miss x the target's radius of its skin bursts on it and counts as a hit (Easy 0.5: a 4.5 m turret is hit inside 6.75 m, the 8 m gondola inside 12 m). Not the Nachtmahre: their hit radius is already the level's own (demons.hit_radius). Before UPDATE 29 there was no near miss (0.0 on every level: the round had to pass inside the target's own radius). Direct stays 0.0; the dead on the ground keep hit_wide_m.",
     "damage_frac": 0.55,
     "damage_min": 140.0,
     "demon_damage": 60.0,

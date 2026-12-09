@@ -208,7 +208,7 @@ func _end_here(pid: int) -> void:
 	flights.erase(pid)
 	_chute_until[pid] = Time.get_ticks_msec() + int(CHUTE_S * 1000.0)
 	if f is JetFollower and is_instance_valid(f):
-		(f as JetFollower).queue_free()
+		(f as JetFollower).leave()
 
 
 ## Client pilot -> host: a demon wave rose round their jet. The host lets the flight be paid for that many (at most a
@@ -471,9 +471,16 @@ class JetFollower extends Node3D:
 		_snd = JetSound.new(true)   # T-333: the engines and the pass-by from what this machine sees (no messages)
 		add_child(_snd)
 
+	## T-392: gone, its model (the smoke, the fire: particles) hidden first and freed two frames on (JetFlight.retire).
+	func leave() -> void:
+		if _model != null and is_instance_valid(_model):
+			JetFlight.retire(_model, get_parent())
+			_model = null
+		queue_free()
+
 	func _process(delta: float) -> void:
 		if pilot == null or not is_instance_valid(pilot):
-			queue_free()
+			leave()
 			return
 		var at: Vector3 = pilot.global_position
 		if _prev.is_finite():

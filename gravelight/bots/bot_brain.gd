@@ -537,6 +537,14 @@ func _think() -> void:
 		best = "buy"
 		if action == "buy" and not task.is_empty() and str(task.get("kind", "")) != "crucible":
 			drop_task()
+	if str(task.get("kind", "")) == BotFlak.KIND and player.carry != null:
+		drop_task()   # T-394: one of the airship's stations took this bot on its way to an emplacement: the errand (and its claim) goes
+	if my_cr == null and not _sticky and best != "revive" and best != "retreat" and BotFlak.urgent(self):
+		# T-394: the airship is in the sky and an emplacement is for sale that this bot can pay: that errand goes before
+		# everything but a revive and its own survival (BotFlak.urgent leaves it be under pressure)
+		best = "buy"
+		if action == "buy" and not task.is_empty() and str(task.get("kind", "")) != BotFlak.KIND:
+			drop_task()
 	if setpieces != null and setpieces.wants_control() and best != "revive" 			and (setpieces.urgent() or not (["retreat", "cover"].has(best) and float(scores.get(best, 0.0)) > 0.8)):
 		best = "setpiece"   # U10 (T-163): a rail in a breach's pull, shelter from the meteors, the wing walk, the vent
 	top3 = BotUtility.top(scores, 3)
@@ -829,7 +837,7 @@ func start_task(kind: String) -> void:
 		if not squad.blackboard.claim(str(c["key"]), pid, str(c.get("kind", "")), now, now + 30.0):
 			_task_unavailable(kind)
 			return
-	elif ["gun", "ammo", "perk", "door", "crucible", "ammo_box", "crate", "trap", "power", "bench", "bank"].has(str(c.get("kind", ""))):
+	elif ["gun", "ammo", "perk", "door", "crucible", "ammo_box", "crate", "trap", "power", "bench", "bank", BotFlak.KIND].has(str(c.get("kind", ""))):
 		if not squad.can_claim(node, pid):
 			_task_unavailable(kind)
 			return

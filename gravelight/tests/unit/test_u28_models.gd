@@ -20,8 +20,10 @@ const RAIL_COLLIDERS: Dictionary = {
 	"Prop_B_LocoBuffers": [Vector3(52.5, 0.7, 25.65), Vector3(3.8, 1.4, 0.7)],
 }
 ## Map 1's navmesh before T-387: [regions, vertices, polygons, rounded vertex sum], read from u28-lead's map01.tscn
-## (8e20441c) by nav_fingerprint below.
-const NAV_BEFORE: Array = [10, 1148, 1053, 48578621]
+## (8e20441c) by nav_fingerprint below: [10, 1148, 1053, 48578621]. T-393 (UPDATE 29) then added a bake-only block
+## under the Crucible (NavBlock_Crucible; region Nav_I_CORE_9 only, test_u29_kaltenbrunn pins each region), which
+## makes it the figure below. The models still change nothing in it.
+const NAV_BEFORE: Array = [10, 1148, 1053, 48576546]
 
 
 func _materials_named(n: Node, slot: String) -> Array:

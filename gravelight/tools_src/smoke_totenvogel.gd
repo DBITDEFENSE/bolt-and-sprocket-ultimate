@@ -37,6 +37,7 @@ var _rearm_test: bool = false     # --rearm: only a take-off, a hurt jet and the
 var _level: String = "easy"        # --level=easy|assisted|direct: the pilot's assist level (the fight is tuned on Easy)
 var _bots_set: bool = false
 var _ground: bool = false          # --ground: the quick run lets it land (the ground wave) instead of the air kill
+var _flak_line: int = 0           # --flak-line=N (T-394): N flak emplacements crewed before the siren; the fight's time is printed, not judged
 # the fight's record
 var _phase_at: Dictionary = {}
 var _sorties: int = 0
@@ -94,6 +95,8 @@ func _ready() -> void:
 			_bots_set = true
 		elif a.begins_with("--level="):
 			_level = a.trim_prefix("--level=")
+		elif a.begins_with("--flak-line="):
+			_flak_line = int(a.trim_prefix("--flak-line="))
 	# (the full fight: one pilot and two bots, the lead's acceptance)
 	if not _bots_set and not _quick and not _rearm_test:
 		_bots = 2
@@ -200,6 +203,8 @@ func _run() -> void:
 		_af.install(pid, true)
 	_strip = _af.runway()
 	await _frames(5)
+	if _flak_line > 0:
+		print("[tv]   the flak line: %d emplacements crewed before the siren (T-394)" % FlakLine.dev_buy(get_tree(), _flak_line))
 	await _arrival()
 	if _ship() == null:
 		_finish()
@@ -447,7 +452,15 @@ func _fight() -> void:
 				forced += 1
 	_check(_phase_at.has(R.ENGINES) and _phase_at.has(R.SPINE) and _phase_at.has(R.FALL), "every phase is reached (%s)" % str(_phase_at))
 	_check(_enc.outcome == &"air", "the pilot brings it down in the air: the air kill (%s)" % _enc.outcome)
-	_check(_fight_t >= 300.0 and _fight_t <= 600.0, "one pilot on Easy takes 5 to 10 minutes (%.1f min; the design's 6 to 9)" % (_fight_t / 60.0))
+	if _flak_line > 0:
+		var by_line: float = 0.0
+		var fl: FlakLine = FlakLine.find(get_tree())
+		for g: FlakEmplacement in (fl.guns if fl != null else []):
+			by_line += g.damage_done
+		print("[tv]   with %d flak emplacements crewed the pilot's fight took %.0f s (%.1f min); the emplacements did %.0f of the damage; scaling: %d players for the horde, %d human(s) for the ship's health (a turret %.0f)" % [
+			_flak_line, _fight_t, _fight_t / 60.0, by_line, RoundManager.players, s2.humans if s2 != null else -1, R.part_hp(&"flak", s2.humans if s2 != null else 1)])
+	else:
+		_check(_fight_t >= 300.0 and _fight_t <= 600.0, "one pilot on Easy takes 5 to 10 minutes (%.1f min; the design's 6 to 9)" % (_fight_t / 60.0))
 	_check(forced <= 2, "the pilot's guns did it, not the fail-safes (%d parts given out)" % forced)
 	_check(_crashes == 0, "the pilot never flew into it (%d crashes)" % _crashes)
 
