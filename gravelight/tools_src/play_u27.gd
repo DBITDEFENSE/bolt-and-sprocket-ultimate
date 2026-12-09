@@ -6,6 +6,7 @@ extends Node
 ##   autoland      Map 0, no zombies, no demons: on a long final to the strip from the village side; the auto-land key
 ##   v2            Map 0, no zombies: in the air west of the field heading for the rocket site, the launch sequence begun
 ##   airship       Map 0, no zombies: in the air on Easy and the airship called (when T-369's encounter is in the build)
+##   airship_flak  Map 0, no zombies, on foot by the Inn's flak emplacement: the three emplacements crewed (T-394) and the airship called
 ## (Flight school has no mode: section 6 was not built, DECISIONS T-366.)
 ## Scene: res://gravelight/tools_src/play_u27.tscn   Args (after --): --mode=<mode> --god --probe
 
@@ -22,6 +23,8 @@ const MODES: Dictionary = {
 	"fall": {"scene": MAP0, "jet": true, "back_m": -170.0, "up_m": 500.0, "speed": 90.0, "demons": true, "level": "assisted"},
 	"flak": {"scene": MAP0, "jet": true, "back_m": -330.0, "up_m": 300.0, "speed": 100.0, "demons": false, "level": "assisted"},
 	"bot_jet": {"scene": MAP0, "jet": true, "back_m": -170.0, "up_m": 150.0, "speed": 80.0, "demons": true, "bot": true},
+	# UPDATE 29 (T-394): the flak line bought, the airship called, the player on foot by the emplacement `at` to watch
+	"airship_flak": {"scene": MAP0, "flak_line": true, "at": "inn"},
 }
 const ZONES: Array = [&"GROUNDS", &"SCHNEISE", &"FLUGFELD", &"HALLE_EINS", &"HALLE_ZWEI"]
 const SETTLE_S: float = 1.6
@@ -87,6 +90,8 @@ static func _apply() -> void:
 			said = "The Ho 229 could not be boarded."
 		else:
 			said = _jet_mode(tree, f)
+	elif bool(row.get("flak_line", false)):
+		said = _flak_line_mode(tree, p, str(row.get("at", "")))
 	if _probe:
 		var fl: JetFlight = p.carry as JetFlight
 		print("[play_u27] mode=%s pos=%s flying=%s level=%s banner=%s" % [_mode, str(p.global_position.snapped(Vector3(0.1, 0.1, 0.1))),   # literal-ok: a probe print
@@ -169,6 +174,29 @@ static func _jet_mode(tree: SceneTree, f: JetFlight) -> String:
 				return "Bot mode could not be switched on here."
 			return "Bot mode is flying. %s or any real input takes the jet back." % GLSettings.binding_label(PlayerBot.ACTION, false)
 	return ""
+
+
+## UPDATE 29 (T-394): no zombies, the field open, every flak emplacement crewed at no charge, the player on foot two
+## stands out from the emplacement `at` looking up the airship's way in, and the airship called.
+static func _flak_line_mode(tree: SceneTree, p: Player, at: String) -> String:
+	RoundManager.stop()
+	for zn: StringName in ZONES:
+		GameState.open_zone(zn)
+	var line: FlakLine = FlakLine.find(tree)
+	if line == null:
+		return "The flak line is not on this map."
+	var n: int = FlakLine.dev_buy(tree)
+	var g: FlakEmplacement = line.gun_by_id(at)
+	if g != null:
+		var from: Vector3 = g.stand_point() + g.front() * g.stand_point().distance_to(g.global_position)
+		var way_in: Vector3 = (TotenvogelRules.path_point(0.0)[0] as Vector3) - from
+		p.global_position = from
+		p.rotation.y = atan2(-way_in.x, -way_in.z)
+		p.velocity = Vector3.ZERO
+	var called: String = _call_airship(tree)
+	if not called.begins_with("The airship is coming"):
+		return called
+	return "The flak line is crewed: %d emplacements fire on the airship by themselves. It comes from the north-east; with all three it comes down in the air in about seven minutes." % n
 
 
 ## The airship's encounter, through its own start call when T-369's class is in the build (looked up by name so this

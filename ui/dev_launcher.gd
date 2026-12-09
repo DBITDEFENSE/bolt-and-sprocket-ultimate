@@ -106,7 +106,7 @@ const U25_BUTTONS: Array = [
 ## on Map 0 with no zombies, the field open, the Ho 229 repaired and the player already in the air on Easy). Flight
 ## school has no button: section 6 was not built (DECISIONS T-366). smoke_launcher checks the scene and the modes.
 const U27_PLAY_SCENE: String = "res://gravelight/tools_src/play_u27.tscn"
-const U27_MODES: Array = ["takedown_gym", "jet_easy", "autoland", "v2", "airship", "fall", "flak", "bot_jet"]
+const U27_MODES: Array = ["takedown_gym", "jet_easy", "autoland", "v2", "airship", "fall", "flak", "bot_jet", "airship_flak"]
 const U27_BUTTONS: Array = [
 	["Takedown gym", "The checker map at the takedown dummies: an open (staggered) one, a crippled one, one with its back turned, one each by a wall, a ledge, a table, a brazier and a window, and a row of five to chain. Press the takedown key (4) on an open one, then again in the window. The red board resets them.", "takedown_gym"],
 	["Jet — Easy mode, airborne", "Map 0 with no zombies: you are in the Ho 229 at 150 m over the airfield on Easy. Point with the mouse and the jet flies there; K cycles Easy / Assisted / Direct. Demons come: cannon on the lead marker, R fires a missile on a lock, M is the bomb view.", "jet_easy"],
@@ -117,6 +117,8 @@ const U27_BUTTONS: Array = [
 	["Eject — the fall", "Map 0 with no zombies: you are at 500 m on Assisted with demons up. Hold Space to eject. Under the canopy the demons come at you one or two at a time: shoot them off, and hammer melee if one lands on you.", "fall"],
 	["Flak at the edge", "Map 0 with no zombies: you are on Assisted over the west end of the strip, heading out of the map. Warning bursts, then aimed fire; turn back and it stops.", "flak"],
 	["Bot mode flies the jet", "Map 0 with no zombies: as the Easy flight, with bot mode (F6) switched on: it fights the demons and goes home to land. Any real input takes the jet back.", "bot_jet"],
+	# UPDATE 29 (T-394)
+	["Airship — the flak line bought", "Map 0 with no zombies: you stand by the Inn's flak emplacement, all three emplacements are crewed and the airship Totenvogel is called. The guns turn and fire on it by themselves; with all three and nobody flying it comes down in the air in about seven minutes.", "airship_flak"],
 ]
 ## the user args of the two windows of "Host a test lobby (local)": [host, guest]
 const HOST_ARGS: Array = ["--mock-online-serve=28500", "--open=online", "--auto-host"]

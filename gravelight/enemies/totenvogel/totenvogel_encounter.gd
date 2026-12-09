@@ -223,6 +223,20 @@ func _build_visit(humans: int) -> void:
 	at(float(a.get("line_at", 7.5)), func() -> void:
 		say("OPR_TV_ARRIVE")
 		later(4.0, _squad_id("TV_ARRIVE")))
+	var fl: FlakLine = FlakLine.find(get_tree())   # T-394: the Tower counts the crewed flak emplacements on the siren
+	if fl != null:
+		fl.on_visit(self)
+
+
+## T-394: the flak line's own lines (flak_line.json "lines") are spoken like the encounter's.
+func say(line_id: String, from: Node = null) -> void:
+	var rec: Dictionary = FlakLine.line(line_id)
+	if rec.is_empty() or GLVO.lines.has(line_id) or (cfg.get("lines", {}) as Dictionary).has(line_id):
+		super.say(line_id, from)
+		return
+	lines_said.append(line_id)
+	var text: String = str(rec.get("text", ""))
+	GLBus.vo_line_started.emit(StringName(line_id), StringName(speaker_label(str(rec.get("speaker", "TOWER")))), text, maxf(1.6, float(text.length()) * 0.065))   # literal-ok: the subtitle time of HomageEncounter.say
 
 
 func _siren() -> void:
