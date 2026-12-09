@@ -64,6 +64,11 @@ func _swap_nav() -> void:
 	if off != null and on != null:
 		on.enabled = true
 		off.enabled = false
+		# T-391: and off the navigation map. A disabled region that stays on the map still takes the map's links
+		# (Godot 4.7.2): where its polygons coincide with the open region's, a NavigationLink3D binds to the disabled
+		# one and joins nothing. On Map 0 the three links across the firebreak's mouth died when the breach opened,
+		# and the airfield hung on the Inn only by navmesh the second bake should never have had beyond the fence.
+		NavigationServer3D.region_set_map(off.get_rid(), RID())
 
 
 ## True once the open navmesh is the live one (or the passage has none to swap).

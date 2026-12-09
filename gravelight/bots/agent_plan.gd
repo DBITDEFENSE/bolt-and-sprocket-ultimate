@@ -340,7 +340,7 @@ static func filter(cands: Array[Dictionary], brain: BotBrain) -> Array[Dictionar
 	var wonders: Array[Dictionary] = []
 	var rest: Array[Dictionary] = []
 	for cd: Dictionary in cands:
-		if bool(cd.get("wonder", false)):
+		if bool(cd.get("wonder", false)) or str(cd.get("kind", "")) == BotFlak.KIND:   # T-394: nor a flak emplacement (BotFlak's own rule says when)
 			wonders.append(cd)
 		else:
 			rest.append(cd)
@@ -436,8 +436,14 @@ static func errand_for(step: Dictionary, brain: BotBrain) -> Dictionary:
 			var pm: PerkMachine = n2 as PerkMachine
 			if pm == null or String(pm.perk_id) != str(step["perk"]) or not pm.can_interact(brain.player) or not pm.is_powered():
 				continue
+			if brain.shop_skipped(pm):
+				continue   # T-391: given up a moment ago (BotBrain.give_up_shop): the plan leaves it too, as the economy's list does
 			var price: int = PerkManager.price(pm.perk_id)
-			if not brain.reachable(BotBrain._front_of(pm)):
+			# T-391: the shop rule (T-382) here too: a spot on the machine's own floor, passed on as the errand's stand.
+			# Before, the plan offered it by its front alone, with no stand: a machine the economy's list had just dropped
+			# came straight back from here, and the agent set out and failed twice a second.
+			var pstand: Vector3 = brain.shop_stand(pm)
+			if pstand == Vector3.INF:
 				# T-251: this match's deal stood the machine behind a door the plan has not opened (Map 0's tonics are
 				# dealt onto perk spots all over the map): the step's errand is the closed door on the way to it
 				var gate: BuyDoor = brain.economy.door_toward(BotBrain._front_of(pm)) if brain.economy != null else null
@@ -447,14 +453,19 @@ static func errand_for(step: Dictionary, brain: BotBrain) -> Dictionary:
 				continue
 			if scrip < price + keep or not brain.squad.can_claim(pm, pid):
 				continue
-			return {"node": pm, "kind": "perk", "value": 0.9, "cost": price, "label": "drink %s (%d Scrip) (the plan)" % [PerkManager.display_name(pm.perk_id), price]}
+			return {"node": pm, "kind": "perk", "value": 0.9, "cost": price, "stand": pstand,
+				"label": "drink %s (%d Scrip) (the plan)" % [PerkManager.display_name(pm.perk_id), price]}
 	elif step.has("gun"):
 		for wb: WallBuy in brain.squad.wall_buys():
 			if not is_instance_valid(wb) or String(wb.weapon_id) != str(step["gun"]) or not wb.is_visible_in_tree():
 				continue
-			if scrip < wb.price() + keep or not brain.squad.can_claim(wb, pid) or not brain.reachable(BotBrain._front_of(wb)):
+			if scrip < wb.price() + keep or not brain.squad.can_claim(wb, pid) or brain.shop_skipped(wb):
 				continue
-			return {"node": wb, "kind": "gun", "value": 0.9, "cost": wb.price(), "label": "buy the %s wall gun (%d Scrip) (the plan)" % [BotBrain.weapon_name(wb.weapon_id), wb.price()]}
+			var wstand: Vector3 = brain.shop_stand(wb)   # T-391: on its own floor, in sight of its board (see the perk above)
+			if wstand == Vector3.INF:
+				continue
+			return {"node": wb, "kind": "gun", "value": 0.9, "cost": wb.price(), "stand": wstand,
+				"label": "buy the %s wall gun (%d Scrip) (the plan)" % [BotBrain.weapon_name(wb.weapon_id), wb.price()]}
 	return {}
 
 

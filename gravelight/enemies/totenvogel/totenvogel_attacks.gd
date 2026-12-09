@@ -3,7 +3,8 @@ extends Node3D
 ## UPDATE 27 section 9 (T-369): what the airship TOTENVOGEL does to the jets and the field, each with its tell
 ## (bosses/totenvogel.json "attacks"; the design's attack table):
 ##   flak       a turret's lamp swings onto a jet and narrows for tell_s (a rising whine on the pilot's machine), then
-##              shells time-fused shells led at it; each blooms as a dark puff fuse_warn_s before it hurts
+##              shells time-fused shells led at it; each blooms as a dark puff fuse_warn_s before it hurts. UPDATE 29
+##              (T-394 round 2): no shells on a jet that is still taking off (R.taking_off): the lamp stays on it
 ##   broadside  (phase 2) a jet flying along the hull close in: a bell, the lamps run down that side for tell_s, then a
 ##              line of puffs along it
 ##   vent       (phase 3) the vents under the tail glow for tell_s, then a dust curtain hangs behind: a jet in it has
@@ -30,6 +31,10 @@ var hurts: int = 0                      # hazards that hit a jet flown on this m
 var curtains: Array = []                # [Transform3D, until]: the vent's dust (every peer)
 var debris: Array = []                  # {p0, v0, t0, hit}: falling ribs (every peer)
 var crew_out: int = 0                   # host: crew sent down this visit
+var held: int = 0                       # host: salvos held back because the jet was still taking off (tests, the note)
+var _up_at: Dictionary = {}             # host: pid -> this clock when its jet was last on the ground (the take-off grace)
+var _agl: Dictionary = {}               # host: pid -> its jet's metres over the ground this tick
+var _gnd: Dictionary = {}               # host: pid -> its jet is on the ground this tick
 var _c: Dictionary = {}
 var _fx: Node3D = null                  # the look (TotenvogelFx when it is there: lamps, puffs, glows)
 
@@ -87,6 +92,7 @@ func step(delta: float) -> void:
 		return
 	for k: String in cool.keys():
 		cool[k] = maxf(0.0, float(cool[k]) - delta)
+	_note_takeoffs()
 	_host_flak(delta)
 	_host_broadside()
 	_host_vent()
@@ -112,6 +118,48 @@ func jets() -> Array:
 		elif n is Node3D:
 			out.append({"pid": int(k), "pos": (n as Node3D).global_position, "vel": (n as Object).get(&"_vel_est") if (n as Object).get(&"_vel_est") != null else Vector3.ZERO})
 	return out
+
+
+## Host, every tick: where each jet is in its take-off (the local pilot's flight says its phase, its height and its
+## seconds in the air itself; another machine's jet is its pilot's position over the open country, or over the
+## airframe's parking spot where the map has no terrain). A jet first seen in the air took off when its flight says
+## (a follower: now).
+func _note_takeoffs() -> void:
+	var hub: JetHub = JetHub.find(get_tree()) if is_inside_tree() else null
+	if hub == null:
+		return
+	for k: Variant in hub.flights:
+		var n: Variant = hub.flights[k]
+		if not is_instance_valid(n):
+			continue
+		if n is JetFlight:
+			var fl: JetFlight = n
+			note_jet(int(k), fl.phase != JetFlight.Phase.AIR, fl.agl, fl.airborne_t)
+		elif n is Node3D:
+			var at: Vector3 = (n as Node3D).global_position
+			var gy: float = JetHub.terrain_height(get_tree(), at.x, at.z)
+			var af: Variant = (n as Object).get(&"airframe")
+			if gy == -INF and af is Node3D and is_instance_valid(af):
+				gy = (af as Node3D).global_position.y
+			var h: float = at.y - gy if gy > -INF else INF
+			note_jet(int(k), h <= float(_a("flak").get("takeoff_ground_agl_m", 4.0)), h, 0.0)
+
+
+## One jet's state this tick (`air_s`: the seconds its flight has been in the air, used when it is first seen there).
+func note_jet(pid: int, on_ground: bool, agl_m: float, air_s: float) -> void:
+	if on_ground:
+		_up_at[pid] = t
+	elif not _up_at.has(pid):
+		_up_at[pid] = t - air_s
+	_agl[pid] = agl_m
+	_gnd[pid] = on_ground
+
+
+## The turrets hold their shells on this jet (R.taking_off). A jet nothing is known of is not held.
+func taking_off(pid: int) -> bool:
+	if not _up_at.has(pid):
+		return false
+	return R.taking_off(bool(_gnd.get(pid, false)), t - float(_up_at[pid]), float(_agl.get(pid, INF)), _c)
 
 
 func _jet_of(pid: int) -> Dictionary:
@@ -146,6 +194,27 @@ func _host_flak(_delta: float) -> void:
 		turret[part.slot] = st
 		st["cool"] = maxf(0.0, float(st["cool"]) - _delta)
 		if float(st["fire_at"]) > 0.0 and t >= float(st["fire_at"]):
+			if bool(_gnd.get(int(st["pid"]), false)):
+				# it is back on the ground: nothing is fired and the turret is free for a jet in the air
+				st["fire_at"] = -1.0
+				st["held"] = false
+				st["cool"] = float(a.get("cooldown_s", 5.0))
+				continue
+			if taking_off(int(st["pid"])):
+				# the shells wait for a jet that is still taking off: the lamp stays on it (the tell again, no whine)
+				st["fire_at"] = t + float(a.get("tell_s", 1.2))
+				st["held"] = true
+				held += 1
+				net_flak_tell(part.slot, int(st["pid"]), true)
+				_mirror(&"net_flak_tell", [part.slot, int(st["pid"]), true])
+				continue
+			if bool(st.get("held", false)):
+				# ... and past the grace a whole tell of its own (the whine) comes before the first shells
+				st["held"] = false
+				st["fire_at"] = t + float(a.get("tell_s", 1.2))
+				net_flak_tell(part.slot, int(st["pid"]))
+				_mirror(&"net_flak_tell", [part.slot, int(st["pid"])])
+				continue
 			st["fire_at"] = -1.0
 			_flak_fire(part, int(st["pid"]))
 			st["cool"] = float(a.get("cooldown_s", 5.0))
@@ -155,6 +224,8 @@ func _host_flak(_delta: float) -> void:
 		var best: Dictionary = {}
 		var best_d: float = float(a.get("range_m", 900.0))
 		for j: Dictionary in js:
+			if bool(_gnd.get(int(j["pid"]), false)):
+				continue   # (another machine's jet still on the ground: no lamp, as on the local pilot's, which is not listed there)
 			var dd: float = (j["pos"] as Vector3).distance_to(part.global_position)
 			if dd < best_d and _faces(part, j["pos"]):
 				best_d = dd
@@ -178,12 +249,13 @@ func _faces(part: TotenvogelPart, at: Vector3) -> bool:
 	return out.normalized().dot((at - part.global_position).normalized()) > -0.15
 
 
-## Every peer: the tell (the lamp onto the jet, narrowing; the whine for its pilot).
-func net_flak_tell(slot: int, pid: int) -> void:
+## Every peer: the tell (the lamp onto the jet, narrowing; the whine for its pilot). `quiet`: the lamp only (a turret
+## holding its shells on a jet that is still taking off).
+func net_flak_tell(slot: int, pid: int, quiet: bool = false) -> void:
 	tells["flak"] = int(tells["flak"]) + 1
 	if _fx != null:
 		_fx.call(&"lamp_on", slot, pid, float(_a("flak").get("tell_s", 1.2)))
-	if _local_pid(pid):
+	if _local_pid(pid) and not quiet:
 		_sound("whine", -4.0)
 
 

@@ -36,6 +36,15 @@ static func f(name: String, key: String, fallback: float, c: Dictionary = {}) ->
 	return float(sec(name, c).get(key, fallback))
 
 
+## UPDATE 29 (T-394 round 2): is a jet still taking off for the turrets (attacks.flak, _doc_takeoff_grace)? On the
+## ground, or within takeoff_grace_s of leaving it (`since_up_s`) while below takeoff_grace_agl_m (`agl_m`).
+static func taking_off(on_ground: bool, since_up_s: float, agl_m: float, c: Dictionary = {}) -> bool:
+	if on_ground:
+		return true
+	var a: Dictionary = (sec("attacks", c).get("flak", {}) as Dictionary)
+	return since_up_s < float(a.get("takeoff_grace_s", 20.0)) and agl_m < float(a.get("takeoff_grace_agl_m", 120.0))
+
+
 static func v3(a: Variant, fallback: Vector3 = Vector3.ZERO) -> Vector3:
 	if a is Array and (a as Array).size() >= 3:
 		return Vector3(float(a[0]), float(a[1]), float(a[2]))

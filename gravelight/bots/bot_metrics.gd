@@ -274,6 +274,8 @@ static func category_of(item: String, perks: Dictionary, weapons: Dictionary, up
 		return "crate"
 	if item == "crucible":
 		return "crucible"
+	if item == "flak_emplacement":
+		return "flak"   # T-394
 	if item.begins_with("door_"):
 		return "door"
 	if item.begins_with("pylon_"):

@@ -27,12 +27,23 @@ const AMBER: Color = JetHud.AMBER
 const RED: Color = JetHud.RED
 const DARK: Color = JetHud.DARK
 const DEMON: Color = JetHud.DEMON
+const REARM_LABEL_STEP_M: float = 10.0   # T-392: the rearm mark's range is shown to ten metres
+const REARM_RING_GROW_PX: float = 2.0    # ... its ring this much larger than a hostile's diamond
+const REARM_ARROW_IN: float = 0.05       # ... its edge arrow this share of the screen inside the hostiles' arrows
+const REARM_LABEL_W: float = 420.0       # ... the width its label is centred in beside the arrow
 
 var weapons: Node = null                 # the JetWeapons mod
 var marks_drawn: int = 0                 # diamonds drawn last frame (tests, captures)
 var groups_drawn: int = 0                # collapsed group marks drawn last frame (T-369)
 var arrows_drawn: int = 0
 var leads_drawn: int = 0
+var rearm_drawn: bool = false            # T-392: the airfield's rearm mark was drawn last frame
+var _pc: Dictionary = {}                 # jet_weapons.json rearm_pass
+var _rearm_label: String = ""
+var _rearm_tens: int = -1
+var _rearm_high: bool = false
+var _wait_label: String = ""
+var _wait_s: int = -1
 var mc: Dictionary = {}
 var _mono: Font = null
 var _type: Font = null
@@ -42,6 +53,7 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mc = GLData.table("jet_weapons").get("marks", {})
+	_pc = GLData.table("jet_weapons").get("rearm_pass", {})
 	_mono = MenuKit.mono_font()
 	_type = MenuKit.type_font()
 
@@ -92,6 +104,7 @@ func _draw() -> void:
 		_leads(f, cam)
 		_rocket_pip(cam)
 		_bomb(f, cam, vp)
+		_rearm_mark(f, cam, vp)
 	_panel(f, Vector2(vp.x - m.x, vp.y - m.y))
 
 
@@ -153,6 +166,46 @@ func _marks(f: JetFlight, cam: Camera3D, vp: Vector2) -> void:
 		draw_colored_polygon(tri, GOLD if n == picked else col)
 		draw_polyline(PackedVector2Array([tri[0], tri[1], tri[2], tri[0]]), DARK, 1.5)
 		arrows_drawn += 1
+
+
+## T-392: with the Irrlicht or the cannon empty and the ground crew ready, the airfield is marked: a pale ring over
+## the runway with "REARM <range>" (and the height to come under while the jet is too high), an arrow at the screen's
+## edge when it is out of view (JetWeapons.pass_wanted; jet_weapons.json rearm_pass). The label is rebuilt only when
+## the range's ten metres or the "too high" change, not every frame.
+func _rearm_mark(f: JetFlight, cam: Camera3D, vp: Vector2) -> void:
+	rearm_drawn = false
+	if weapons == null or not weapons.has_method(&"pass_wanted") or not bool(weapons.call(&"pass_wanted")) or f.strip.is_empty():
+		return
+	var p: Vector3 = f.strip.get("center", Vector3.ZERO)
+	p.y += float(_pc.get("mark_up_m", 30.0))
+	var top: float = float(_pc.get("max_agl_m", 100.0))
+	var tens: int = int(JetWeapons.gate_dist(f.s.pos, f.strip) / REARM_LABEL_STEP_M)
+	var high: bool = f.agl > top
+	if tens != _rearm_tens or high != _rearm_high or _rearm_label == "":
+		_rearm_tens = tens
+		_rearm_high = high
+		_rearm_label = "%s %d m" % [str(_pc.get("mark_text", "REARM")), tens * int(REARM_LABEL_STEP_M)]
+		if high:
+			_rearm_label += str(_pc.get("mark_low_text", "")) % int(top)
+	var dk: float = float(mc.get("diamond_px", 10.0)) + REARM_RING_GROW_PX
+	var lpx: int = int(mc.get("label_px", 16))
+	rearm_drawn = true
+	if not cam.is_position_behind(p):
+		var s2: Vector2 = cam.unproject_position(p)
+		if Rect2(Vector2.ZERO, vp).has_point(s2):
+			draw_arc(s2, dk, 0.0, TAU, 20, DARK, 4.0)
+			draw_arc(s2, dk, 0.0, TAU, 20, PAPER, 2.0)
+			_text(s2 + Vector2(dk + 6.0, 5.0), _rearm_label, lpx, PAPER)
+			return
+	# out of view: an open arrowhead at the edge toward it (inside the hostiles' arrows), the label beside it
+	var local: Vector3 = cam.global_transform.affine_inverse() * p
+	var dir2: Vector2 = Vector2(local.x, -local.y)
+	dir2 = dir2.normalized() if dir2.length() > 0.0001 else Vector2.DOWN
+	var at: Vector2 = vp * 0.5 + dir2 * minf(vp.x, vp.y) * (float(mc.get("arrow_r", 0.4)) - REARM_ARROW_IN)
+	var perp: Vector2 = Vector2(-dir2.y, dir2.x)
+	_line(at + dir2 * 14.0, at - dir2 * 6.0 + perp * 9.0, PAPER)
+	_line(at + dir2 * 14.0, at - dir2 * 6.0 - perp * 9.0, PAPER)
+	_text(Vector2(at.x - REARM_LABEL_W * 0.5, at.y - dir2.y * 34.0 + (26.0 if dir2.y <= 0.0 else -14.0)), _rearm_label, lpx, PAPER, HORIZONTAL_ALIGNMENT_CENTER, null, REARM_LABEL_W)
 
 
 ## T-369: the groups (a `group` key in the targets' info) whose on-screen marks lie closer than group_px apart on
@@ -320,6 +373,16 @@ func _panel(f: JetFlight, br: Vector2) -> void:
 	if in_hand == JetWeapons.Mode.MISSILE and int(r["missiles"]) > 0:
 		var st: String = "LOCK" if bool(r["locked"]) else ("LOCKING" if r["lock_target"] != null else "NO LOCK: FIRES STRAIGHT")
 		_text(Vector2(x, y + 26.0), st, 16, RED if bool(r["locked"]) else (GOLD if r["lock_target"] != null else DIM), HORIZONTAL_ALIGNMENT_LEFT, _type)
+	elif int(r["missiles"]) <= 0 and bool(_pc.get("on", false)) and f.phase == JetFlight.Phase.AIR:
+		# (T-392: out of Irrlicht: where the next load is, or how long the crew still needs)
+		var cd: int = ceili(float(weapons.get(&"pass_cd")))
+		if cd <= 0:
+			_text(Vector2(x, y + 26.0), str(_pc.get("panel_text", "")), 16, GOLD, HORIZONTAL_ALIGNMENT_LEFT, _type)
+		else:
+			if cd != _wait_s:
+				_wait_s = cd
+				_wait_label = str(_pc.get("panel_wait_text", "%d")) % cd
+			_text(Vector2(x, y + 26.0), _wait_label, 16, DIM, HORIZONTAL_ALIGNMENT_LEFT, _type)
 	if JetKeyHints.showing(f):
 		return   # (UPDATE 27b, T-374: the key strip shows these keys; the line comes back when the strip is off)
 	var pad: bool = GLSettings.using_pad

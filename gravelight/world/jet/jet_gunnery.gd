@@ -20,6 +20,8 @@ extends Node3D
 
 const SPARK: Color = Color(1.0, 0.72, 0.35)
 const MAX_ROUNDS: int = 64
+const NEAR_REFRESH_TICKS: int = 30       # T-392: the near miss's number is read again this often (the level can change in flight)
+const NEAR_NOT_KIND: StringName = &"demon"   # ... and it leaves these alone: a Nachtmahr's hit radius is the level's own already
 
 var flight: JetFlight = null
 var cc: Dictionary = {}
@@ -42,6 +44,8 @@ var _flashes: Array[MeshInstance3D] = []
 var _tg: Array = []                      # this tick's targets (JetTargets), their centres and hit radii
 var _tg_pos: PackedVector3Array = PackedVector3Array()
 var _tg_r: PackedFloat32Array = PackedFloat32Array()
+var near_k: float = 0.0                  # T-392: the near miss for this flight's level (jet.json cannon.near_miss)
+var _near_t: int = 0
 
 
 func _init(f: JetFlight = null) -> void:
@@ -261,10 +265,18 @@ func _gather_targets() -> void:
 	_tg = JetTargets.all_with(get_tree(), flight.demons if flight != null and is_instance_valid(flight) else [])
 	_tg_pos.resize(_tg.size())
 	_tg_r.resize(_tg.size())
+	# (T-392: the near miss. On Easy and Assisted a round that passes a hostile target within near_miss x its radius
+	# of its skin bursts on it, as a shell that strikes the snow beside one of the dead does (hit_wide_m). Not the
+	# Nachtmahre: their hit radius is already the level's (jet.json demons.hit_radius). The level's number is looked
+	# up every NEAR_REFRESH_TICKS, not every tick.)
+	_near_t -= 1
+	if _near_t <= 0:
+		_near_t = NEAR_REFRESH_TICKS
+		near_k = maxf(0.0, float(JetAssist.pick(flight, cc.get("near_miss", 0.0), 0.0))) if flight != null and is_instance_valid(flight) else 0.0
 	for k: int in _tg.size():
 		var d: Dictionary = JetTargets.info(_tg[k])
 		_tg_pos[k] = d["pos"]
-		_tg_r[k] = float(d["radius"])
+		_tg_r[k] = float(d["radius"]) * (1.0 + near_k) if near_k > 0.0 and bool(d["hostile"]) and d["kind"] != NEAR_NOT_KIND else float(d["radius"])
 
 
 ## The segment p0 -> p1 of one round: the first of a demon, the dead, the world it meets. True when it hit.

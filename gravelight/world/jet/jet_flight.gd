@@ -1223,6 +1223,7 @@ func _finish(was_landed: bool) -> void:
 
 
 var _notified: bool = false
+var _leaving: bool = false               # T-392: _exit_tree is ending the flight (retire moves nothing then)
 
 
 func _notify_end(was_landed: bool, xf: Transform3D = Transform3D(), turnaround: bool = true) -> void:
@@ -1241,7 +1242,10 @@ func _release_pilot() -> void:
 	var p: Player = pilot
 	if cam != null and is_instance_valid(cam):
 		cam.current = false
-		cam.queue_free()
+		if _leaving:
+			cam.queue_free()
+		else:
+			retire(cam, get_parent())   # (T-392: its speed streaks are particles; see retire)
 		cam = null
 	if hud != null and is_instance_valid(hud):
 		hud.queue_free()
@@ -1269,7 +1273,38 @@ func _clear_demons() -> void:
 func _done() -> void:
 	phase = Phase.DONE
 	pilot = null
+	if _model != null and is_instance_valid(_model):
+		retire(_model, get_parent())   # (T-392: the airframe's smoke, fire and vapour are particles; see retire)
+		_model = null
 	queue_free()
+
+
+## T-392: a node that draws particles leaves the scene hidden first and is freed `frames` drawn frames later; given
+## `keep_under`, it is moved there first so it outlives a parent freed this frame. Freed while it is still drawn, the
+## renderer's own thread can be handed its particles after the free: the frame being drawn asks for the particles'
+## view axis while this one frees them, and the engine prints `Parameter "particles" is null`
+## (particles_set_view_axis; 21 times in the owner's game of 2026-12-08, with the separate render thread). A hidden
+## node is left out of the frame's cull, so nothing is asked of it. Off the tree it is freed at once.
+static func retire(n: Node, keep_under: Node = null, frames: int = 2) -> void:
+	if n == null or not is_instance_valid(n) or n.is_queued_for_deletion():
+		return
+	if not n.is_inside_tree():
+		n.queue_free()
+		return
+	var tree: SceneTree = n.get_tree()
+	if n is Node3D:
+		(n as Node3D).visible = false
+	n.process_mode = Node.PROCESS_MODE_DISABLED
+	if keep_under != null and is_instance_valid(keep_under) and keep_under.is_inside_tree() and n.get_parent() != keep_under:
+		var xf: Transform3D = (n as Node3D).global_transform if n is Node3D else Transform3D()
+		n.get_parent().remove_child(n)
+		keep_under.add_child(n)
+		if n is Node3D:
+			(n as Node3D).global_transform = xf
+	for i: int in maxi(1, frames):
+		await tree.process_frame
+	if is_instance_valid(n):
+		n.queue_free()
 
 
 # ================================================================== helpers
@@ -1546,6 +1581,7 @@ static func howto_text(pad: bool) -> String:
 
 func _exit_tree() -> void:
 	if phase != Phase.DONE:
+		_leaving = true   # (the tree is letting go of it: nothing is moved to its parent now)
 		_release_pilot()
 		_clear_demons()
 

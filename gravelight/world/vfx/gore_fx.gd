@@ -112,6 +112,10 @@ var _snow_prints_on: bool = true
 var _snow_print_size: Vector2 = Vector2(0.13, 0.31)
 # the ground under a mark: collider instance id -> G_* (or G_OPEN: settle by the sky); vfx.json gore.looks.by_surface
 var _ground_cache: Dictionary = {}
+# T-391: the look of a wall under a mark: collider instance id -> G_* (_wall_look)
+var _wall_cache: Dictionary = {}
+# T-391: the foot an untracked walker (clean boots: a player's plain snow prints) put down last: instance id -> side
+var _plain_side: Dictionary = {}
 var _looks_by_surface: Dictionary = {"snow": "snow", "wood": "wood"}
 var _hands: float = 0.0
 var _hands_per: float = 1.6
@@ -315,6 +319,8 @@ func clear() -> void:
 	_w_blood.fill(0.0)
 	_w_n = 0
 	_ground_cache.clear()
+	_wall_cache.clear()
+	_plain_side.clear()
 	for i: int in _spurts.size():
 		_spurts[i].emitting = false
 		_spurt_len[i] = 0.0
@@ -436,7 +442,7 @@ func _exit_spatter(pos: Vector3, fly: Vector3, prof: PackedFloat32Array) -> void
 	if absf(n.y) < 0.5:
 		# a wall: a burst where it struck, and often a run down from it
 		var t: Vector3 = Vector3.UP.cross(n).normalized().rotated(n, _rng.randf() * TAU)
-		var gw: int = _ground(hit["collider"], at, false)   # a dark wainscot shines as dark boards do
+		var gw: int = _wall_look(hit["collider"], at, n)   # a dark wainscot shines as dark boards do
 		if _mark(SPLAT, at, n, t, size, size * _rng.randf_range(0.8, 1.2), 1.0, 1.0, gw, true):
 			stats["walls"] = int(stats["walls"]) + 1
 			if size > 0.3:
@@ -509,6 +515,27 @@ func _ground(collider: Object, at: Vector3, floor: bool) -> int:
 	_rays_left -= 1
 	stats["rays"] = int(stats["rays"]) + 1
 	return look_of(SurfaceTable.settle_ground(at, get_world_3d().direct_space_state, [], GameState.map_id))
+
+
+## T-391: the look of blood on a wall (G_STONE / G_SNOW / G_WOOD), cached per collider. A wall is asked through
+## Effects.surface_of, which knows walls (a "surface" meta, its name hints, then the map's wall default: plaster on
+## Map 0), not through _ground(): that one reads the footsteps' floor table, whose default on Map 0 is the boards, so
+## every plain wall of the Inn took the wood look. A wall that says wood (a meta, a name: the stable's timber, a
+## wainscot) still takes it. The open ground's steep faces stay stone, as they were.
+func _wall_look(collider: Object, at: Vector3, normal: Vector3) -> int:
+	var node: Node = collider as Node
+	if node == null:
+		return G_STONE
+	var id: int = node.get_instance_id()
+	if _wall_cache.has(id):
+		return int(_wall_cache[id])
+	var g: int = G_STONE
+	if SurfaceTable.classify(node) != SurfaceTable.GROUND:
+		g = look_of(Effects.surface_of(node, at, normal, null))
+		if g == G_OPEN:
+			g = G_STONE
+	_wall_cache[id] = g
+	return g
 
 
 ## The map's open-ground surface (SurfaceTable ground.open).
@@ -950,6 +977,12 @@ func footfall(who: Node3D, at: Vector3, facing: Vector3, left: int = -1, surface
 	elif slot >= 0:
 		side = _w_side[slot]
 		_w_side[slot] = -side
+	else:
+		# T-391: "alternate" for a walker with clean boots too (RemoteBody sends -1 for every teammate and squad bot).
+		# The side was only kept in a blood-tracked walker's slot, so their plain snow prints were all right feet.
+		var wid: int = who.get_instance_id()
+		side = -float(_plain_side.get(wid, -1.0))
+		_plain_side[wid] = side
 	var off: Vector3 = right * side * _foot_side_m
 	var pos: Vector3
 	var n: Vector3

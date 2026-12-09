@@ -1,5 +1,18 @@
 # NEEDS DEVIN
 
+## 2026-12-09 (UPDATE 29: the review's fixes, flying, Kaltenbrunn, flak guns)
+- [ ] **Press UPDATE in the launcher**, then start once and check the log's first lines: the `settings.gd boot_line` script error should be gone.
+- [ ] **Buy the flak guns** on the Crossroads Inn (hangar 1 at the airfield, the lawn north of the Inn, the east field; 4,000 each) and let the airship come. Three should bring it down without you flying. Tell me if that is too easy or too dear: `data/gravelight/flak_line.json` (`price`, `gun.damage`, `gun.salvo`).
+- [ ] **Fly a rearm pass**: low and level along the runway for a second with an empty store. The marker and the panel text have never been seen on a screen.
+- [ ] **Fly the airship on Assisted.** Its flak now waits while you take off; after that it is still hard (my scripted pilot loses five to seven jets a fight). If it feels unfair: `data/gravelight/bosses/totenvogel.json` `attacks.flak`.
+- [ ] **Walk Kaltenbrunn after the power**: Core Vault, the lab's drift, the three ramps, the chapel. Software renders are darker than your card and have no fog, so I may have over- or under-lit. `docs/u29/t393_kaltenbrunn.md` lists the five settings to change first.
+- [ ] **A sun direction per map?** By day Kaltenbrunn's north-facing walls are in shade because every map shares one noon sun. A look decision; say yes and I add the key.
+- [ ] **Send me your next game log** if you see `Parameter "particles" is null` again: the jet's two causes are fixed, the rest are listed in `docs/u29/t392_flight.md` and I would take the commonest next.
+- [ ] **T-380:** four boardings in your last log, no crash. If you never see it again over a few more sessions, the small-prop cut stays off for good; say so and I close it.
+- [ ] **The lobby service pauses.** It went down again two days after a green keep-alive. I restored it and changed the keep-alive (daily, with a write). If Co-op says "Couldn't reach the lobby service" again, the free plan is the cause and the sure fix is the paid plan: your call.
+- [ ] **Bot mode with the local AI setting on starts `ollama serve`** on this PC (a probe of mine ran into it and stopped the one it had started). Nothing broke; mentioned so you know why it might be running.
+- [ ] Still stopped, waiting for your word: flight school, the long-landing fix, UPDATE 23's section 8.
+
 ## 2026-12-03, later (the crash on getting into the jet, T-380, and UPDATE 28 from the Upcoming list)
 - [ ] **Press UPDATE in the launcher** (master 7f33f8ca or later). The crash's cause is not found; this build switches off the one new thing I most suspect and logs every step of boarding.
 - [ ] **If it crashes again on getting into the jet, just tell me.** The log's last `[jet] start` or `[FlightView]` line will name the step. If it does not crash in a few flights, say that too: then the small-prop cut is the suspect.

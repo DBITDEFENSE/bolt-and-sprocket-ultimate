@@ -1919,6 +1919,19 @@ func _build_viewmodel() -> void:
 	_vm.position = _hip
 
 
+## T-391: the weapons whose blood GunBlood keeps: the guns held (a last stand's stashed loadout too) and the melee
+## weapon. GunBlood stores blood per weapon id, not per gun, so without this a gun handed to the Crucible or traded at
+## a wall left its entry behind and the next gun of that kind came out of the wall bloody.
+func _blood_keys() -> Array[StringName]:
+	var keys: Array[StringName] = [melee_id]
+	for w: WeaponInstance in slots:
+		keys.append(w.id)
+	for sw: Variant in _last_stand_stash.get("slots", []):
+		if sw is WeaponInstance:
+			keys.append((sw as WeaponInstance).id)
+	return keys
+
+
 func _rebuild_gun() -> void:
 	var pt: int = BotProf.t()   # T-385: a measured site (hitch_probe)
 	_rebuild_gun_now()
@@ -1944,8 +1957,12 @@ func _rebuild_gun_now() -> void:
 		_flame.queue_free()
 	_flame = null
 	var w: WeaponInstance = current()
+	if blood != null:
+		blood.keep_only(_blood_keys())   # T-391: a gun given up (the Crucible, a trade at a wall) takes its blood with it
 	if w == null:
 		# Empty hands (e.g. the only gun is in the Crucible): keep a muzzle node for effects.
+		if blood != null:
+			blood.dress(null, &"", GunBlood.GUN)   # T-391: no gun in hand: GunBlood must not go on marking the one that was
 		_model = null
 		_muzzle = Node3D.new()
 		_gun.add_child(_muzzle)

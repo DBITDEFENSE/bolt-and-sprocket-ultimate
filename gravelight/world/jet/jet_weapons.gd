@@ -37,6 +37,15 @@ var rocket_impact: Vector3 = Vector3.INF  # with the Hagel in hand: where a rock
 ## which randomizes it at boot; still repeatable for a harness that seeded the global source before the flight).
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 static var seed_next: int = -1
+var pass_t: float = 0.0                  # T-392, the rearm pass: seconds inside the gate this time
+var pass_cd: float = 0.0                 # ... seconds until the crew has the next load ready
+var passes: int = 0                      # ... loads taken in the air this flight
+var _pc: Dictionary = {}
+var _dry_told: bool = false
+var dry_switches: int = 0                # T-392, the dry switch: times the fire key went over to the loaded weapon
+var _ds: Dictionary = {}                 # ... jet_weapons.json dry_switch
+var _switched: bool = false              # ... the Hagel is in hand because the Irrlicht ran out
+var _rocket_load: int = 24               # ... the Hagel's full load (read once: the pass asks every tick)
 var _selected: Node = null
 var _targets: Array = []
 var _gap_t: float = 0.0
@@ -57,6 +66,9 @@ func _init() -> void:
 func jet_start(f: Node) -> void:
 	flight = f as JetFlight
 	wc = GLData.table("jet_weapons")
+	_pc = wc.get("rearm_pass", {})
+	_ds = wc.get("dry_switch", {})
+	_rocket_load = int((wc.get("rocket", {}) as Dictionary).get("count", 24))
 	if seed_next >= 0:
 		rng.seed = seed_next
 	else:
@@ -122,6 +134,7 @@ func jet_step(f: Node, inp: Dictionary, delta: float) -> void:
 	# the weapons
 	_gap_t = maxf(0.0, _gap_t - delta)
 	if air and bool(inp.get("missile", false)):
+		_dry_switch(fl)
 		if mode == Mode.MISSILE:
 			fire_missile()
 		else:
@@ -138,6 +151,7 @@ func jet_step(f: Node, inp: Dictionary, delta: float) -> void:
 		sight.toggle_view()
 	sight.step(delta)
 	rocket_impact = rocket_point() if air and mode == Mode.ROCKET and rockets > 0 else Vector3.INF
+	_rearm_pass(fl, air, delta)
 
 
 ## Where a Hagel fired now (no spread) strikes the world or the open country within its range: the bomb sight's sweep
@@ -201,6 +215,108 @@ func rearm() -> void:
 func add_missiles(n: int) -> void:
 	missile_bonus += n
 	missiles += n
+
+
+# ================================================================== the dry switch (T-392)
+
+## The fire key pressed with the weapon in hand empty and the other one loaded: the other one comes to hand (and
+## fires, this same press). Easy and Assisted (jet_weapons.json dry_switch); Direct keeps its own switch key only.
+## The Irrlicht come back to hand with the next load (take_load, or a fresh flight).
+func _dry_switch(fl: JetFlight) -> void:
+	if mode == Mode.MISSILE and missiles <= 0 and rockets > 0:
+		if bool(JetAssist.pick(fl, _ds.get("on", false), false)):
+			mode = Mode.ROCKET
+			dry_switches += 1
+			_switched = true
+	elif mode == Mode.ROCKET and rockets <= 0 and _salvo_left <= 0 and missiles > 0:
+		if bool(JetAssist.pick(fl, _ds.get("on", false), false)):
+			mode = Mode.MISSILE
+			dry_switches += 1
+			_switched = false
+
+
+# ================================================================== the rearm pass (T-392)
+
+## Is a jet at `pos`, `agl` m over the ground, inside the rearm gate of `strip` ({center, dir, length})? The gate lies
+## over the runway: within side_m of its centre line (the ends rounded) and no higher than max_agl_m. Pure.
+static func in_gate(pos: Vector3, agl: float, strip: Dictionary, pc: Dictionary) -> bool:
+	if strip.is_empty() or agl > float(pc.get("max_agl_m", 100.0)):
+		return false
+	return gate_dist(pos, strip) <= float(pc.get("side_m", 120.0))
+
+
+## The flat distance from `pos` to the runway's centre line (a segment `length` long). Pure.
+static func gate_dist(pos: Vector3, strip: Dictionary) -> float:
+	var c: Vector3 = strip.get("center", Vector3.ZERO)
+	var d: Vector3 = strip.get("dir", Vector3.FORWARD)
+	var half: float = float(strip.get("length", 0.0)) * 0.5
+	var rx: float = pos.x - c.x
+	var rz: float = pos.z - c.z
+	var along: float = clampf(rx * d.x + rz * d.z, -half, half)
+	var ox: float = rx - d.x * along
+	var oz: float = rz - d.z * along
+	return sqrt(ox * ox + oz * oz)
+
+
+## Any store under its full load (what a pass would fill).
+func spent() -> bool:
+	if flight == null or not is_instance_valid(flight):
+		return false
+	return missiles < capacity() or rockets < _rocket_load or flight.ammo < int(flight._cc.get("ammo", 360)) or flight.bombs < int(flight._bc.get("count", 6))
+
+
+## The HUD's question: is the airfield worth pointing out now (a store is empty, the pass is on and the crew ready)?
+func pass_wanted() -> bool:
+	if not bool(_pc.get("on", false)) or flight == null or not is_instance_valid(flight) or flight.phase != JetFlight.Phase.AIR:
+		return false
+	return pass_cd <= 0.0 and (missiles <= 0 or flight.ammo <= 0)
+
+
+## The rearm pass: low over the runway for hold_s with a store under its load, and the ground crew's load is aboard
+## (the cannon, the Irrlicht, the Hagel, the bombs; no fuel and no repair: those are a landing's). The next one is
+## cooldown_s later. Every level; nothing here flies the jet.
+func _rearm_pass(fl: JetFlight, air: bool, delta: float) -> void:
+	pass_cd = maxf(0.0, pass_cd - delta)
+	if not bool(_pc.get("on", false)):
+		return
+	if not air:
+		pass_t = 0.0
+		return
+	if not _dry_told and missiles <= 0 and pass_cd <= 0.0:
+		_dry_told = true
+		_toast(fl, str(_pc.get("dry_text", "")), float(_pc.get("dry_s", 4.0)))
+	# (the cheap questions first: nearly every tick ends at the height)
+	if pass_cd > 0.0 or fl.agl > float(_pc.get("max_agl_m", 100.0)) or not spent() or not in_gate(fl.s.pos, fl.agl, fl.strip, _pc):
+		pass_t = 0.0
+		return
+	pass_t += delta
+	if pass_t >= float(_pc.get("hold_s", 1.0)):
+		take_load(fl)
+
+
+## The load aboard now (the pass's end; tests).
+func take_load(fl: JetFlight) -> void:
+	rearm()
+	fl.ammo = int(fl._cc.get("ammo", 360))
+	fl.bombs = int(fl._bc.get("count", 6))
+	passes += 1
+	if _switched:
+		mode = Mode.MISSILE   # (the dry switch took the Hagel to hand: the Irrlicht are back)
+		_switched = false
+	pass_t = 0.0
+	pass_cd = float(_pc.get("cooldown_s", 30.0))
+	_dry_told = false
+	_toast(fl, str(_pc.get("done_text", "")))
+	if fl.pilot != null and is_instance_valid(fl.pilot) and fl.pilot.is_local and fl.hud != null and AudioDirector.has_sound(str(_pc.get("sound", ""))):
+		AudioDirector.play_2d(str(_pc.get("sound", "")), float(_pc.get("sound_db", -6.0)))
+
+
+func _toast(fl: JetFlight, text: String, seconds: float = -1.0) -> void:
+	if text == "" or fl.hud == null:
+		return
+	var h: JetKeyHints = JetKeyHints.of(fl)
+	if h != null:
+		h.toast(text, seconds)
 
 
 # ================================================================== targets
