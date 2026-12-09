@@ -16,7 +16,7 @@ extends MenuScreen
 
 const NAMES: Dictionary = {"dutch": "Dutch", "peg": "Peg", "deacon": "Deacon", "wren": "Wren"}
 const SIDE_W: float = 660.0
-const VIEW_SIZE: Vector2i = Vector2i(636, 340)
+const VIEW_SIZE: Vector2i = Vector2i(636, 300)   # T-397: 40 lower, the room the page's bottom line (key hints) takes
 ## [label, weapons.json key, higher is better]
 const STAT_ROWS: Array = [["Damage", "damage", true], ["Magazine", "mag", true], ["Fire rate", "rpm", true], ["Reload", "reload_empty", false]]
 

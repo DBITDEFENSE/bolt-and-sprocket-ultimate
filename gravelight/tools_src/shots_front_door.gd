@@ -79,6 +79,7 @@ static func demo_profile() -> Dictionary:
 	p["best_round"] = {"map00_crossroads": 23, "map01_kaltenbrunn": 14, "map02_totenhafen": 6}
 	p["eggs_done"] = {"map00_radio": true}
 	p["xp"] = 42000
+	p["rank"] = ProfileSave.rank_for_xp(42000, ProfileSave.curve())   # (the game keeps the two in step; the card reads this one)
 	p["display_name"] = "Dutch"
 	var bot: Dictionary = PlayerIdentity.bot_identity(1, "dutch")
 	var bc: Dictionary = bot.get("card", {})
