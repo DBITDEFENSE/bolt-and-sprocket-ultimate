@@ -245,6 +245,83 @@ What I can say, and what I cannot:
   (the flying side), or take the grace back.
 
 
+## The smoke's pilot and the hull: the lead's follow-up (the smoke still fails; stopped as ordered)
+
+The lead's call: the grace stays, the smoke's pilot learns to keep clear of the hull. `u29-lead` `a8cba1a4` merged
+in first. Only `gravelight/tools_src/smoke_totenvogel.gd` changed (`sortie_probe.gd` extends it, so its pilot has
+the same change). The check "the pilot never flew into it", the seed, the grace, the ship's rules and the jet's
+files are untouched.
+
+**Which code was steering in the two crashes of round 2.**
+- The one on the way home (merged code, t=287): `_rearm`'s first loop, `pilot.to_point(entry, 90, 72)`, straight
+  at the strip's entry. That loop had no hull rule at all. The log had "rearm at t=282", three "home" lines and
+  the jet gone at t=287 with 87 health.
+- The one in the extension (t=162): the line said state "extend", 0 m from the hull. In that state the fight's
+  steering already asked the hull rule first ("whatever the state"), so that crash happened with the rule in
+  force. Which piece had the stick in the last second the old line did not say, and I had deleted those two logs
+  with my scratch before this order came: my doing. The second plain run below is the same event with the full
+  line.
+
+**What changed in the smoke.**
+- The end-of-flight line now names the piece of code that was steering and gives the hull's clearance over the
+  last 4 s, as it was and as the course had it 3 s ahead; a flight that ends on the way home gets the line too.
+  The fight's summary gives the least clearance of the whole fight and how long the hull rule had the stick.
+- The hull rule is one function (`_hull_way_out`), asked in the fight's steering (now with no target too) and
+  on the way home until the auto-land has the jet. When the course comes inside 40 m within 3 s, eight ways
+  across the course are tried and the one that keeps the most clearance is flown (over the hull other things
+  equal, never down below 150 m, no change of mind without a reason), and the extension that follows goes on the
+  same way, over or under. Before, the way out was "outward from the hull at the course's closest point, and up".
+
+**The runs** (merged code, grace on, no argument unless said; each once):
+
+| Run | Result | The fight | What ended a flight |
+|---|---|---|---|
+| instruments only, no steering change | FAIL, 2 other checks | landed, 765 s (12.8 min), 6 sorties, 5 landings, **no crash**, 5 passes | nothing: the pilot was home rearming for most of the fall, came back for 31 s of it and the gondola lived |
+| plain run 1, with the change | **FAIL, 1 check** (1 crash) | air kill, 555 s, 5 sorties, 3 landings, 8 passes; least clearance from the hull 40 m | **the auto-land**, not the hull (below) |
+| plain run 2, with the change | **FAIL, 1 check** (1 crash) | air kill, 518 s, 5 sorties, 3 landings, 8 passes | **the hull, with the hull rule steering** (below) |
+| `-- --flak-line=3`, with the change | **FAIL, 1 check** (1 crash); it passed before the change | air kill, 211 s, 2 sorties, 1 landing, 3 passes; least clearance from the hull 52 m | **the auto-land** again (below) |
+| `smoke_totenvogel_online`, with the change | PASS, 93 s | | |
+
+Plain run 1, the end-of-flight line: "t=501 on the way home: hp 100, 330 m from the hull, agl 0, v 38, bailed
+false; steering: home: the auto-land; the hull's clearance now/3 s ahead, every 0.5 s: 220/220 237/237 254/254
+269/269 284/284 298/298 313/313 327/327". On that way home the hull rule took the stick once and the jet passed
+40 m over the ship (the kind of course the t=287 crash was on). It then reached the strip's entry after 12 s
+instead of the usual 40, turned short, and the pilot pressed the auto-land 393 m from the threshold at 108 m up and
+80 m/s (the other landings: 640 to 710 m out, 80 to 87 m up; the pilot's own limits are 350 m and 110 m, and the
+auto-land's cone said yes). The auto-land was still 41 m up over the strip's middle and came down some 230 m
+beyond it, still sinking 7 m/s; the jet was lost at the touchdown. That is the auto-land taking an approach it cannot fly (its glide is 4
+degrees; this needed 15), the long landing that is already an open item; it is the jet's, not the hull's.
+
+The three-gun run, the end-of-flight line: "t=201 on the way home: hp 99, 555 m from the hull, agl 0, v 40, bailed
+false; steering: home: the auto-land; ... 449/449 ... 548/548". The same landing: the way home began 270 m up
+and already east of the strip, the pilot pressed the auto-land 404 m out at 106 m up and 79 m/s, the jet was 43 m
+up over the strip's middle and was lost at the touchdown beyond it.
+
+Plain run 2, the end-of-flight line: "t=184 state extend: hp 100, 1 m from the hull, agl 308, v 83, bailed false;
+steering: the hull rule (a course into the hull inside 3 s); the hull's clearance now/3 s ahead, every 0.5 s:
+322/86 282/48 242/15 202/5 161/-1 120/-4 78/-3 37/-1". Sortie 2, 19 s after its climb-out, no pass flown yet,
+target Engine_2, the ship 620 m away 9 s before: the pilot went from "setup" straight into an attack run from
+where the take-off left it, climbing at the hull from below (209 m to 308 m up), closing at 80 m/s the whole
+way. The rule took the stick 242 m out, 3 s before the hull, and held it to the end; the course never came off
+the hull. **So the cause is not a path without the rule: with 3 s of warning the Easy jet does not get off a
+head-on course at the hull's side, whichever way it is told to turn.** The t=162 crash of round 2 has the same
+marks (sortie 2, 17 s after the climb-out, Engine_2, climbing from 198 m to 298 m, state "extend").
+
+**Where this stands, and what I did not do.** Two plain runs, two fails, so I stopped as ordered and did not
+change the pilot again. **The change is not a fix and may not be an improvement:** all three runs with it lost a
+jet, two of them to the auto-land from a short, high line-up, which none of the six runs before it showed (the
+pilot's limits for pressing it are unchanged; whether the new way out leaves the jet high and near the field more
+often, or it is chance, three runs do not say). The work is therefore two commits: the instruments alone (no
+steering change; exactly what the first run in the table ran) and the rule's change on top, to take or leave. What the two lines say would be needed is not a rule on another path: (1) the pilot must
+not start an attack run head-on from the take-off's end when the ship is that close (it skips its own setup
+point there), or must read its course further ahead than 3 s; (2) the pilot's limits for pressing the auto-land
+are wider than what the auto-land can fly. Neither is proven by a run. Also seen: **the smoke is not the same
+fight every time** (the same game code, two runs: 3 and 2 flak hits a minute in, different sorties from there),
+in spite of its seed; five plain runs with the grace on gave four kinds of failure (the hull from the take-off
+twice, once before this change and once after; the hull on the way home once, before it; the auto-land once; a
+fight that ran out of time once) and no pass; the one run with the grace off passed. Whether the grace is why sortie 2 so often goes straight at the hull
+(without it that climb-out is under fire and the pilot weaves off its line at every lamp) I could not show.
+
 ## DECISIONS paragraph (for the lead)
 
 **T-394 (UPDATE 29, the flak line), 2026-12-09:**
@@ -502,8 +579,9 @@ the gun itself is dark.
   banner from the flak line's own table.
 - **No wiki data file exists in this tree** for wall-buys or anything else, so there was nothing to add a row to;
   the text for the launcher's wiki is the section below.
-- **`smoke_totenvogel` fails with the take-off grace on** (one check: its own pilot flies into the hull once in
-  the fight) and passes with it off. Not fixed: see its section.
+- **`smoke_totenvogel` fails with the take-off grace on** (one check: its own pilot loses a jet once in the
+  fight, to the hull or to the auto-land) and passed with it off. Not fixed, also not by the pilot's change of the
+  follow-up: see the two sections on it.
 - **Assisted's flak after the take-off grace** is as it was (4.0 a hit, two turrets at once): the scripted pilot
   loses five to seven jets a fight (round 2, point 5). Numbers given to the lead, nothing changed.
 - **From the taproom the bots crew two of three**, not three: the walk west ends on the well's ramp (round 2,
@@ -550,6 +628,10 @@ the gun itself is dark.
 - **Decide Assisted's flak** (round 2, point 5): 4.0 a hit with two turrets at once shoots the scripted pilot down
   25 s after its first climb on every seed.
 - **Whether the price should scale** with the human count now that the damage does: it does not.
+- **A probe with bot mode on must turn the local AI setting off.** With `bot_local_ai` on, bot mode starts
+  `ollama serve` on the PC and loads its model, as the game is meant to; a headless probe that leaves the setting
+  on does the same and its console does not end (what I ran into in round 2). `GLSettings.values["bot_local_ai"] =
+  false` first, as `smoke_botmode` and now `smoke_flak_line_bots` do.
 - **Hear it.** The fire sound is the ship's own flak sample at -3 dB per shell.
 
 ## Wiki
@@ -669,3 +751,5 @@ flak, none of which they look at).
 `smoke_map00_alive` PASS (75 s), `smoke_map00_cellar_bay` PASS (43 s), `smoke_map00_loop` PASS (60 s);
 `smoke_bots_shop_m0` PASS (389 s); `smoke_botmode` PASS (65 s); `smoke_launcher` PASS (24 s);
 `play_u27.tscn -- --mode=airship_flak --probe` exit 0; one WSL render of ten frames under the shared lock.
+
+**The lead, 2026-12-09:** only the instruments (16ad5799) are merged into `u29-lead`; the pilot's rule change (4ead3f2f) stays on `u29-4-flak`, unmerged. UPDATE 29 goes to master with `smoke_totenvogel` red on that one check, said so in the morning report and DECISIONS T-395; the check is not weakened and the grace stays.

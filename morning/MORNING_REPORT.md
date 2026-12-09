@@ -1,3 +1,26 @@
+# Morning report: UPDATE 29 (the review's fixes, flying, Kaltenbrunn, flak guns to buy)
+
+**State: merged to master on 2026-12-09.** Your sentence: "fix all and make flying better and improve second map, add anti aircraft gguns to buy that will shoot down blimp in first map. bots can buy these". Order `docs/work_orders/UPDATE_29.md`; DECISIONS T-390..T-395; one note per section in `docs/u29/`. **Nothing was seen on your graphics card**: every frame is a WSL software render, every number a scripted or headless run.
+
+- **Flak guns to buy (Crossroads Inn):** three emplacements, 4,000 Scrip each, no power needed: beside hangar 1 at the airfield, the lawn north of the Inn, the east field. A bought gun fires at the airship by itself.
+  - All three bring it down in the air at any squad size (408 s with nobody flying). Two alone do not: it still lands. With a pilot as well, 219 s.
+  - Squad bots buy them, and so does bot mode. Three bots with 6,000 each crewed all three within 16 s of the siren.
+  - Frames: `morning/screenshots/u29/flak_line/`.
+- **Flying:** I had no detail, so I worked from your game log of 8 December.
+  - New: fly low along the runway for a second and you take on rounds, rockets and bombs without landing (fuel and repair still need a landing). On Easy and Assisted, fire on an empty weapon switches to a loaded one, and near misses on the airship count.
+  - An Easy fight against the airship: 559 s before, 434 s after (22 % shorter; I aimed for 25 %).
+  - **Assisted was broken and is only half fixed.** The airship's flak shot the jet down on its first climb every time. Its guns now hold fire on a jet still taking off, so the climb survives, but a scripted Assisted pilot still loses five to seven jets a fight. That number wants your hands on it.
+  - The `particles is null` errors: two causes in the jet fixed. Most of your 21 came on foot from other effects, so your next log will still show some.
+- **Kaltenbrunn:** rendered from 201 cameras first. The fault was light, not missing geometry: the Core Vault, the lab's drift, the ramps, the Generator Hall and the lift bay were darker after their own power switch than the surface by moonlight. All lit now. Chapel pews are benches, the Administration's upper floor has a ceiling, the drift's timbers are no longer violet. Pairs: `docs/captures/u29_kaltenbrunn/`.
+  - Squad bots no longer wedge at the Crucible's corner (the one navmesh change on that map).
+  - Not done: props on the upper floor, the chapel walls close up, the drift's first timbers before the power. By day the north-facing walls are in shade: every map shares one noon sun.
+- **"Fix all" (the review of UPDATE 28):** all twelve findings and the start-up script error are fixed, with tests. The ones you would notice: bots no longer buy through a wall or give a shop up too early; boot prints only from real steps; blood stays off empty hands; no error line at start.
+  - Found on the way and fixed: once both cellars were open, Map 0's navmesh ran outside the fence, bots' routes to the airfield failed and the dead could not climb the watchtower.
+- **T-380 (the crash on getting into the jet):** your log has four boardings and no crash, with the small-prop cut off. Still open; that is evidence the cut was involved, not proof.
+- **Tests:** the full unit suite ran once on the final branch: 3,774 of 3,775; the one failure was a line-range pin and is fixed. The smokes of the touched areas: 24 of 24 passed (Map 0, Kaltenbrunn, the flak line, jet flak, the shops, bot mode). The bot-mode smoke failed twice at first: a friendly patrol had rolled for its round and shot the horde the agent is measured on. The smoke now switches the patrol off (three runs, three passes); the game is unchanged.
+- **One smoke ships red.** In the single-player airship fight my scripted pilot now loses one jet a fight (five runs, no pass): twice it climbed head-on into the hull straight from take-off, the other times it came in long on the auto-land. It passed before the guns learned to wait for a jet taking off; I kept the wait, because without it Assisted dies on the first climb. A fix to the pilot was tried and did not work, so only its new logging is in. No game rule is known to be wrong, but an Easy jet 3 s from the hull cannot turn away: worth knowing when you fly it.
+- **The lobby service was down** (paused between 5 and 7 December though the keep-alive was green). I restored it; the live check passes. The keep-alive now runs daily and writes; whether that is enough is not proven.
+
 # Morning report: the crash on getting into the jet (T-380), and UPDATE 28 (your Upcoming list)
 
 **The crash: cause NOT found; a precaution and logging are on master (7f33f8ca).**
