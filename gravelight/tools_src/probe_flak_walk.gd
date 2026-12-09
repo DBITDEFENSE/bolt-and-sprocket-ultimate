@@ -47,10 +47,21 @@ func _nav_gap(pos: Vector3) -> float:
 	return Vector2(pos.x - near.x, pos.z - near.z).length()
 
 
+## An end that lies up to PULL_M beyond the navmesh's edge is pulled onto it and the walk says by how much (the east
+## emplacement stands in a corner of its field: 9 m east or north of it is beyond the fence. Before Map 0's second
+## navmesh was rebaked those ends lay on stray navmesh out there and the walks ran through the fence line's far side).
+const PULL_M: float = 5.0   # literal-ok: metres an end may be pulled
+
 func _walk(label: String, a: Vector3, b: Vector3) -> void:
-	if _nav_gap(a) > 0.5 or _nav_gap(b) > 0.5:   # literal-ok: on the navmesh
-		print("[flakwalk] %-34s skipped (an end is off the navmesh)" % label)
+	var pulled: float = maxf(_nav_gap(a), _nav_gap(b))
+	if pulled > PULL_M:
+		print("[flakwalk] %-34s skipped (an end is %.1f m off the navmesh)" % [label, pulled])
 		return
+	if pulled > 0.5:   # literal-ok: on the navmesh
+		var m: RID = _p.get_world_3d().navigation_map
+		a = NavigationServer3D.map_get_closest_point(m, a)
+		b = NavigationServer3D.map_get_closest_point(m, b)
+		label = "%s (an end pulled %.1f m)" % [label, pulled]
 	var dir: ZombieDirector = _map.get("director")
 	dir.kill_all(true)
 	await _frames(20)
@@ -87,7 +98,7 @@ func _walk(label: String, a: Vector3, b: Vector3) -> void:
 			mark_n = n
 		elif z.global_position.distance_to(_p.global_position) > 2.5:   # literal-ok: not yet at the player
 			stall_n = maxi(stall_n, n - mark_n)
-	print("[flakwalk] %-34s %s in %4.1f s, longest stall %4.1f s%s" % [label, "reached" if _hits > 0 else "NOT REACHED", float(n) * DT, float(stall_n) * DT, ", RECYCLED on the way" if jumped else ""])
+	print("[flakwalk] %-54s %s in %4.1f s, longest stall %4.1f s%s" % [label, "reached" if _hits > 0 else "NOT REACHED", float(n) * DT, float(stall_n) * DT, ", RECYCLED on the way" if jumped else ""])
 
 
 func _run() -> void:
