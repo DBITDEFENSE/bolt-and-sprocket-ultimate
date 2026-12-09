@@ -18,6 +18,11 @@ extends Control
 ## heartbeat, the dread beats' dim), the focused link lit in dried blood and throbbing with that heartbeat, a blood
 ## rule, and the tagline typing out a new line every TAGLINE_S seconds (the first line is the one it always had).
 ## The scene's Watcher and its beats (MenuScene) pause while a page is open.
+## T-397 (the owner: "make the ... main menus look better"; the lead: calmer and clearer, one accent per screen):
+## PLAY is the biggest thing in the column and the column has room for nine rows; dried blood is only the focused
+## link's plate (the rule is the brand's violet again, the tagline is dim paper, the rank bar is gold); who you are
+## sits top right on a dark plate (your Player Card, your rank, and the places kept for the Store's wallet and the
+## friends strip: MenuKit.slot_store() / slot_friends()); the keys for the device in hand are MenuKit.key_hints.
 
 const TEST_RANGE: String = "res://gravelight/maps/test_range/test_range.tscn"
 const HUB: String = "res://ui/main_menu.tscn"
@@ -26,7 +31,11 @@ const COL_Y: float = 372.0
 const WORDMARK_H: float = 184.0     # T-218: was 140; the lockup now starts on the column's rule
 const WORDMARK_PAD: float = 0.048   # the empty strip left of the letters in claude_zombies.png (99 of 2048 px)
 const BLOOD: Color = Color(0.66, 0.07, 0.05)
-const TAG_COL: Color = Color(0.8, 0.27, 0.22)
+const TAG_COL: Color = Color(0.7, 0.67, 0.6)   # T-397: dim paper (it was a second red beside the focus plate)
+const LINK_GAP: float = 2.0
+const HINT_W: float = 620.0
+const TOP_Y: float = 44.0
+const FOOT_UP: float = 78.0         # the key hints' line above the bottom edge
 const TAGLINE_S: float = 9.0
 const TYPE_CPS: float = 30.0
 const TAGLINES: PackedStringArray = [
@@ -68,8 +77,7 @@ var _col_holder: Control
 var _col: HBoxContainer = null
 var _links: VBoxContainer = null
 var _foot: VBoxContainer
-var _hint: Label = null          # T-218: ENTER / ESC, or A / B with a controller
-var _hint_pad: int = -1
+var _strip: Control = null       # T-397: who you are, top right (card, rank, the Store's and the friends' places)
 var _version: Label = null
 var _screen: MenuScreen = null
 var _last_focus: Dictionary = {}     # column -> link name
@@ -136,6 +144,8 @@ func _ready() -> void:
 	_foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_foot)
 	_build_footer()
+	_strip = _build_strip()
+	add_child(_strip)
 	resized.connect(_layout)
 	_layout()
 	show_column("main", false)
@@ -195,45 +205,63 @@ func _build_shade() -> void:
 func _layout() -> void:
 	var vp: Vector2 = get_viewport_rect().size
 	var inset: float = MenuKit.frame_inset(vp)
-	_top.position = Vector2(COL_X + inset - WORDMARK_H * 2048.0 / 940.0 * WORDMARK_PAD, 44.0)   # letters on the rule
+	_top.position = Vector2(COL_X + inset - WORDMARK_H * 2048.0 / 940.0 * WORDMARK_PAD, TOP_Y)   # letters on the rule
 	_col_holder.position = Vector2(COL_X + inset, COL_Y)
-	_foot.position = Vector2(COL_X + inset, vp.y - 118.0)
+	_foot.position = Vector2(COL_X + inset, vp.y - FOOT_UP)
+	if _strip != null:
+		_strip.position = Vector2(vp.x - inset - COL_X * 0.5 - _strip.get_combined_minimum_size().x, TOP_Y)
 	if _version != null:
 		_version.position = Vector2(vp.x - inset - COL_X * 0.5 - _version.get_combined_minimum_size().x, vp.y - 52.0)
 
 
 func _build_footer() -> void:
-	var head: HBoxContainer = HBoxContainer.new()
-	head.add_theme_constant_override("separation", 16)
-	_foot.add_child(head)
-	var p: int = ProfileSave.prestige()
-	head.add_child(MenuKit.label("RANK %d" % ProfileSave.rank(), 26, MenuKit.INK.lightened(0.3), true))
-	var col: VBoxContainer = VBoxContainer.new()
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_child(MenuKit.bar(ProfileSave.rank_progress(), 240))
-	var card: String = str(ProfileSave.profile.get("equipped", {}).get("calling_card", ""))
-	var sub: String = ("Prestige %d   " % p if p > 0 else "") + (_unlock_name(card) if card != "" else "")
-	if sub != "":
-		col.add_child(MenuKit.label(sub, 18, MenuKit.DIM))
-	head.add_child(col)
-	_hint = MenuKit.label(hint_text(false), 18, MenuKit.DIM)
-	_hint.add_theme_font_override("font", MenuKit.spaced(MenuKit.type_font(), 2))
-	_foot.add_child(_hint)
+	_foot.add_child(MenuKit.key_hints())
 	if Net.last_error != "" and not Net.reopen_lobby:
-		_foot.add_child(MenuKit.para(Net.last_error, 18, MenuKit.INK.lightened(0.35)))
+		_foot.add_child(MenuKit.para(Net.last_error, MenuKit.size("body"), MenuKit.INK.lightened(0.35)))
 		Net.last_error = ""
 
 
-## The footer's keys for the device in hand (pure, unit-tested).
+## T-397: who you are, top right, on a dark plate so it reads over the sky: the card your squad sees, your rank and
+## the way to the next one, then the places kept for the Store's wallet balance and the friends strip (empty until
+## those sections fill them; `MenuKit.show_slots` labels them in the frames).
+func _build_strip() -> Control:
+	var plate: PanelContainer = MenuKit.plate("m")
+	plate.name = "PlayerStrip"
+	var v: VBoxContainer = VBoxContainer.new()
+	v.add_theme_constant_override("separation", MenuKit.gap("s"))
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.add_child(v)
+	var card: PlayerCardView = PlayerCardView.new(PlayerIdentity.sanitize(PlayerIdentity.build_local()), Lobbies.display_name(), PlayerCard.Size.SMALL)
+	card.name = "MyCard"
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(card)
+	var line: HBoxContainer = HBoxContainer.new()
+	line.name = "Rank"
+	line.add_theme_constant_override("separation", MenuKit.gap("m"))
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(line)
+	var p: int = ProfileSave.prestige()
+	var rank: Label = MenuKit.text("body_large", ("Prestige %d   ·   " % p if p > 0 else "") + "Rank %d" % ProfileSave.rank(), MenuKit.PAPER)
+	rank.add_theme_font_override("font", MenuKit.spaced(MenuKit.type_font(), 1))
+	line.add_child(rank)
+	var bar: ProgressBar = MenuKit.bar(ProfileSave.rank_progress(), 0.0, MenuKit.GOLD.darkened(0.15))
+	bar.name = "RankBar"
+	bar.custom_minimum_size = Vector2(0, 8)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.tooltip_text = "The way to rank %d." % (ProfileSave.rank() + 1)
+	line.add_child(bar)
+	v.add_child(MenuKit.slot_store())
+	v.add_child(MenuKit.slot_friends())
+	return plate
+
+
+## The footer's keys for the device in hand (pure, unit-tested; the line itself is MenuKit.key_hints).
 static func hint_text(pad: bool) -> String:
-	return "A  select      B  back" if pad else "ENTER  select      ESC  back"
+	return MenuKit.hint_text(pad)
 
 
 func _process(delta: float) -> void:
-	var pad: int = 1 if GLSettings.using_pad else 0
-	if _hint != null and pad != _hint_pad:
-		_hint_pad = pad
-		_hint.text = hint_text(pad == 1)
 	_type_tagline(delta)
 	_throb_focus()
 
@@ -336,10 +364,17 @@ func show_column(which: String, animate: bool = true) -> void:
 	_col_holder.add_child(_col)
 	_links = VBoxContainer.new()
 	_links.name = "Links"
-	_links.add_theme_constant_override("separation", 2)
+	_links.add_theme_constant_override("separation", int(LINK_GAP))
 	var rows: Array = column_rows(which)
-	var size_px: int = 40 if which == "main" else 36
-	var rule: ColorRect = MenuKit.rule(rows.size() * size_px * 1.55 + (rows.size() - 1) * 2.0, 2.0, BLOOD)
+	if which == "main" and MenuKit.show_slots:   # frames only: where the Friends and Store links would stand
+		rows = rows.duplicate()
+		rows.insert(1, ["Friends", Callable(), true])
+		rows.insert(mini(5, rows.size()), ["Store", Callable(), true])
+	# T-397: PLAY is the biggest thing in the main column; the rest step down so nine rows fit above the key hints
+	var first_px: int = int(MenuKit.menu("main_link_first", 54)) if which == "main" else int(MenuKit.menu("sub_link", 34))
+	var size_px: int = int(MenuKit.menu("main_link", 34)) if which == "main" else int(MenuKit.menu("sub_link", 34))
+	var col_h: float = first_px * 1.55 + (rows.size() - 1) * (size_px * 1.55 + LINK_GAP)
+	var rule: ColorRect = MenuKit.rule(col_h)   # the brand's violet: dried blood is only the focused link
 	_col.add_child(rule)
 	_col.add_child(_links)
 	if which != "main":
@@ -354,17 +389,23 @@ func show_column(which: String, animate: bool = true) -> void:
 	var hint: Label = MenuKit.para("", 19, MenuKit.PAPER.darkened(0.2))
 	hint.name = "LinkHint"
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.custom_minimum_size = Vector2(620.0, 0.0)
-	hint.position = Vector2(26.0, rows.size() * size_px * 1.55 + (rows.size() - 1) * 2.0 + 14.0)
+	hint.custom_minimum_size = Vector2(HINT_W, 0.0)
+	hint.position = Vector2(26.0, col_h + MenuKit.gap("l"))
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_col_holder.add_child(hint)
 	_col.tree_exiting.connect(hint.queue_free)
 	for r: Array in rows:
-		var b: Button = MenuKit.menu_link(str(r[0]), r[1] as Callable, size_px)
+		var b: Button = MenuKit.menu_link(str(r[0]), r[1] as Callable, first_px if _links.get_child_count() == 0 else size_px)
 		bleed_link(b)
 		b.focus_entered.connect(_show_hint.bind(hint, str(r[0])))
 		if str(r[0]) == "Back":
 			b.add_theme_color_override("font_color", MenuKit.DIM)
+		if r.size() > 2:   # a place kept (MenuKit.show_slots): seen, never focused
+			b.text += "   (place kept)"
+			b.disabled = true
+			b.focus_mode = Control.FOCUS_NONE
+			b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_theme_color_override("font_disabled_color", MenuKit.VIOLET.lightened(0.2))
 		_links.add_child(b)
 	_wire_focus()
 	if animate:
@@ -384,11 +425,15 @@ func _show_hint(hint: Label, label_text: String) -> void:
 
 ## Up / down wrap round the column (keyboard and pad).
 func _wire_focus() -> void:
-	var n: int = _links.get_child_count()
+	var ring: Array[Control] = []
+	for c: Node in _links.get_children():
+		if (c as Control).focus_mode == Control.FOCUS_ALL:
+			ring.append(c as Control)
+	var n: int = ring.size()
 	for i: int in n:
-		var b: Control = _links.get_child(i) as Control
-		b.focus_neighbor_top = b.get_path_to(_links.get_child(posmod(i - 1, n)))
-		b.focus_neighbor_bottom = b.get_path_to(_links.get_child(posmod(i + 1, n)))
+		var b: Control = ring[i]
+		b.focus_neighbor_top = b.get_path_to(ring[posmod(i - 1, n)])
+		b.focus_neighbor_bottom = b.get_path_to(ring[posmod(i + 1, n)])
 		b.focus_neighbor_left = b.get_path()
 		b.focus_neighbor_right = b.get_path()
 
@@ -440,6 +485,7 @@ func _show_screen(s: MenuScreen) -> MenuScreen:
 	MenuMotion.fade(_top, 0.0, 0.0)   # (also ends a fade-in still running from the page before)
 	_top.modulate.a = 0.0
 	_foot.visible = false
+	_strip.visible = false
 	if scene != null:
 		scene.dread_enabled = false   # no beats over a page
 	add_child(s)
@@ -457,6 +503,7 @@ func _on_closed() -> void:
 		scene.dread_enabled = true
 	_col_holder.visible = true
 	_foot.visible = true
+	_strip.visible = true
 	MenuMotion.fade(_top, 1.0)
 	MenuKit.transition_in(_col, -1.0)
 	_focus_column()

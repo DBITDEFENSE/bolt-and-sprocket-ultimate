@@ -19,6 +19,8 @@ const TICK_COLOR: Color = Color(0.55, 0.85, 0.35)
 ## Section 5's hook: dresses a built survivor in an outfit (null = default kits only).
 static var dresser: Callable = OutfitLook.dress_rig   # T-302: section 5 fills it (the outfit's colourway)
 
+const CARD_GAP_PX: float = 6.0   # the least gap between two cards over neighbouring heads
+
 var cfg: Dictionary = {}
 var viewport: SubViewport = null
 var camera: Camera3D = null
@@ -41,6 +43,7 @@ func _init() -> void:
 	custom_minimum_size = Vector2(view)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	focus_mode = Control.FOCUS_NONE
+	clip_contents = true   # T-397: a card over a head never draws outside the stage (it sat on the page's rule)
 	var svc: SubViewportContainer = SubViewportContainer.new()
 	svc.name = "View"
 	svc.stretch = true
@@ -92,6 +95,26 @@ func _init() -> void:
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(overlay)
+	resized.connect(_fit_camera)
+	_fit_camera()
+
+
+## T-397: all four places stay in frame whatever shape the panel has. The stage was drawn for `view` (720 x 430) with a
+## fixed vertical field of view; the lobby gives it a panel taller than that, and the outer two survivors were cut by
+## its edges. A panel narrower than the design keeps the design's width in view (more floor and sky instead); a
+## wider one keeps its height, as before.
+func _fit_camera() -> void:
+	if camera == null:
+		return
+	var view: Vector2 = _v2(cfg.get("view", [720, 430]), Vector2(720, 430))
+	var design: float = view.x / maxf(1.0, view.y)
+	var fov_v: float = float(cfg.get("fov", 30.0))
+	if size.y > 0.0 and size.x / size.y < design:
+		camera.keep_aspect = Camera3D.KEEP_WIDTH
+		camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(fov_v) * 0.5) * design))
+	else:
+		camera.keep_aspect = Camera3D.KEEP_HEIGHT
+		camera.fov = fov_v
 
 
 static func _v2(v: Variant, fallback: Vector2) -> Vector2:
@@ -399,10 +422,15 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
 	_t += delta
+	# T-397: the cards are wider than the gap between two survivors: every second one sits a card higher
+	var k: float = size.x / float(viewport.size.x) if viewport.size.x > 0 else 1.0
+	var pitch: float = absf(camera.unproject_position(Vector3(_spacing(), 1.0, 0.0)).x - camera.unproject_position(Vector3(0.0, 1.0, 0.0)).x) * k
 	for pid: Variant in slots.keys():
 		var s: Dictionary = slots[pid]
 		_pose(s, _t)
-		_place_card(s)
+		var card: Control = s.get("card", null) as Control
+		var tight: bool = card != null and is_instance_valid(card) and pitch < card.size.x + CARD_GAP_PX
+		_place_card(s, card.size.y + CARD_GAP_PX if tight and int(pid) % 2 == 0 else 0.0)
 
 
 ## Standing at ease with the pistol held low (ready_k 0) or raised two-handed (ready_k 1).
@@ -431,7 +459,7 @@ func _pose(s: Dictionary, t: float) -> void:
 
 
 ## The card over the survivor's head, wherever the camera puts it.
-func _place_card(s: Dictionary) -> void:
+func _place_card(s: Dictionary, lift_px: float = 0.0) -> void:
 	var card: Control = s.get("card", null) as Control
 	var root: Node3D = s.get("root", null) as Node3D
 	if card == null or root == null or not is_instance_valid(card) or not root.is_inside_tree() or camera == null:
@@ -441,7 +469,7 @@ func _place_card(s: Dictionary) -> void:
 		return
 	var p: Vector2 = camera.unproject_position(head)
 	var k: Vector2 = size / Vector2(viewport.size) if viewport.size.x > 0 and viewport.size.y > 0 else Vector2.ONE
-	card.position = p * k - Vector2(card.size.x * 0.5, card.size.y)
+	card.position = p * k - Vector2(card.size.x * 0.5, card.size.y + lift_px)
 
 
 ## The small tick on a ready player's card (drawn, so no font needs the glyph).

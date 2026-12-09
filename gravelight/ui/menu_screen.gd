@@ -1,6 +1,10 @@
 class_name MenuScreen
 extends Control
 ## Base for full-screen menu pages: a titled panel with a Back button. Back / Esc / pad B closes it.
+## T-397, one layout for every page: the title and its plain line, Back at the right; the violet rule; `header` (rows
+## that never scroll); the scrolling `content` (with `side` beside it where a page has one); and a bottom line that
+## never scrolls: `footer` at the left (the page's own pinned actions: the lobby room's Ready / Start) and the key
+## or pad hints for the device in hand at the right (MenuKit.key_hints: the same on every page).
 ## T-144: the page comes in with a 0.25 s cross-fade and a 20 px slide over the live menu scene (a darker shade
 ## behind it), and fades out the same way when it closes.
 
@@ -16,6 +20,11 @@ var subtitle: String = ""
 var side: Control = null
 ## T-267: build() may name the control that takes the focus when the page (re)opens; null = the first focusable.
 var focus_target: Control = null
+## T-397: actions that stay put under the scrolling list (the one thing to press now). Fill it in build(); rebuild()
+## empties it with `content`. A page that puts nothing in it shows only the key hints on that line.
+var footer: HBoxContainer
+## T-397: the hints on the bottom line ([key, word] pairs of MenuKit.HINT_KEYS). Set before _ready to change them.
+var hints: Array = MenuKit.HINTS_DEFAULT
 var _scroll: ScrollContainer
 var _page_root: Control = null
 var _closing: bool = false
@@ -32,21 +41,30 @@ func _init(title: String = "") -> void:
 func _ready() -> void:
 	MenuKit.apply_theme(self)
 	var shade: ColorRect = ColorRect.new()
-	shade.color = Color(0.0, 0.0, 0.015, 0.66)
+	shade.color = Color(0.0, 0.0, 0.015, float(MenuKit.menu("shade_alpha", 0.6)))
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
 	var margin: MarginContainer = MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var edge: int = int(MenuKit.menu("page_margin", 56))
 	for side: String in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 60)
+		margin.add_theme_constant_override("margin_" + side, edge)
 	add_child(margin)
-	MenuKit.keep_centred(margin, 60.0)   # T-100: centred on ultrawide
+	MenuKit.keep_centred(margin, float(edge))   # T-100: centred on ultrawide
 	var p: PanelContainer = MenuKit.panel()
+	var psb: StyleBoxFlat = p.get_theme_stylebox("panel") as StyleBoxFlat   # (panel() makes a box of its own per call)
+	if psb != null:   # T-397: more air inside the page, a little darker over the scene, a thinner frame
+		psb.set_content_margin_all(float(MenuKit.menu("page_pad", 28)))
+		psb.content_margin_top = float(MenuKit.menu("page_pad", 28)) - float(MenuKit.gap("s"))
+		psb.content_margin_bottom = float(MenuKit.gap("l"))
+		psb.bg_color.a = float(MenuKit.menu("panel_alpha", 0.9))
+		psb.set_border_width_all(1)
 	margin.add_child(p)
 	var outer: VBoxContainer = VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 12)
+	outer.add_theme_constant_override("separation", MenuKit.gap("m"))
 	p.add_child(outer)
 	var head: HBoxContainer = HBoxContainer.new()
+	head.add_theme_constant_override("separation", MenuKit.gap("xl"))
 	outer.add_child(head)
 	var t: Label = MenuKit.label(_title, 46, MenuKit.PAPER, true)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -66,8 +84,11 @@ func _ready() -> void:
 		tcol.add_child(st)
 	else:
 		head.add_child(t)
-	var back: Button = MenuKit.button("Back", close, 22, "")   # close() plays ui_back
-	back.custom_minimum_size = Vector2(140, 44)
+	var back: Button = MenuKit.button("Back", close, MenuKit.size("body_large"), "")   # close() plays ui_back
+	back.name = "Back"
+	back.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	back.custom_minimum_size = Vector2(float(MenuKit.menu("back_w", 128)), float(MenuKit.menu("back_h", 40)))
+	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER   # (it was as tall as the title block)
 	head.add_child(back)
 	var rule: ColorRect = MenuKit.rule(2.0)
 	rule.custom_minimum_size = Vector2(0, 2)
@@ -88,7 +109,7 @@ func _ready() -> void:
 		var body: HBoxContainer = HBoxContainer.new()
 		body.name = "Body"
 		body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		body.add_theme_constant_override("separation", 22)
+		body.add_theme_constant_override("separation", MenuKit.gap("xl"))
 		outer.add_child(body)
 		scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		body.add_child(scroll)
@@ -99,6 +120,23 @@ func _ready() -> void:
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 10)
 	scroll.add_child(content)
+	var line: ColorRect = MenuKit.rule(1.0, 1.0, MenuKit.BRASS_DARK)
+	line.name = "BottomRule"
+	line.custom_minimum_size = Vector2(0, 1)
+	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	outer.add_child(line)
+	var bottom: HBoxContainer = HBoxContainer.new()
+	bottom.name = "Bottom"
+	bottom.add_theme_constant_override("separation", MenuKit.gap("xl"))
+	outer.add_child(bottom)
+	footer = HBoxContainer.new()
+	footer.name = "Footer"
+	footer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_theme_constant_override("separation", MenuKit.gap("l"))
+	bottom.add_child(footer)
+	var keys: Control = MenuKit.key_hints(hints)
+	keys.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bottom.add_child(keys)
 	build()
 	_built_key = page_key()
 	_focus_start.call_deferred()
@@ -154,8 +192,10 @@ func _focus_start() -> void:
 	MenuKit.quiet()
 	if is_instance_valid(focus_target) and focus_target.is_inside_tree() and focus_target.focus_mode == Control.FOCUS_ALL:
 		focus_target.grab_focus()
-	else:
+	elif not MenuKit.focusables(content).is_empty():
 		MenuKit.focus_first(content)
+	else:
+		MenuKit.focus_first(footer)   # a page whose only controls are its pinned actions
 	focus_target = null
 
 
@@ -216,15 +256,22 @@ func rebuild(keep_focus: bool = false, animate: bool = false) -> void:
 		kind = f.get_class()
 		if keep_focus:
 			was = str(content.get_path_to(f))
-	var outside: bool = f != null and not content.is_ancestor_of(f)
-	for c: Node in content.get_children():
-		content.remove_child(c)
-		c.queue_free()
+	# T-397: the focus on a pinned action (Ready, Start) goes back to the action of the same name after the rebuild
+	var foot_was: String = str(footer.get_path_to(f)) if f != null and footer.is_ancestor_of(f) else ""
+	var outside: bool = f != null and not content.is_ancestor_of(f) and foot_was == ""
+	for holder: Node in [content, footer]:
+		for c: Node in holder.get_children():
+			holder.remove_child(c)
+			c.queue_free()
 	focus_target = null
 	build()
 	var same_page: bool = page_key() == _built_key
 	_built_key = page_key()
 	var again: Control = content.get_node_or_null(was) as Control if was != "" else null
+	if again == null and foot_was != "" and same_page:
+		again = footer.get_node_or_null(foot_was) as Control
+		if again != null and (again.focus_mode != Control.FOCUS_ALL or (again is BaseButton and (again as BaseButton).disabled)):
+			again = null
 	if again != null and again.focus_mode == Control.FOCUS_ALL:
 		MenuKit.quiet()
 		again.grab_focus.call_deferred()

@@ -61,6 +61,16 @@
     "paper": {"size": 0, "color": [0, 0, 0, 0], "shadow": [0, 0, 0]}
   },
   "weapon_bar": {"cell_w": 128, "small_w": 84, "icon_h": 34, "pad": 5, "gap": 6, "end_gap": 14, "edge_gap": 12, "min_scale": 0.55, "dim": 0.55, "inactive_icon": 0.82, "frame_px": 2, "pip": 5, "plate_a": 0.5, "plate_active_a": 0.72, "grey": 0.3, "max_cells": 9, "low_frac": 0.25, "icon_aspect": 2.6667, "small_icon": 0.9, "under_gap": 8},
+  "space": {
+    "_doc": "T-397: the spacing scale of every menu (MenuKit.gap(step)): gaps between rows and columns, paddings, margins. px on the 1920x1080 canvas.",
+    "xs": 4, "s": 8, "m": 12, "l": 16, "xl": 24, "xxl": 40
+  },
+  "menu": {
+    "_doc": "T-397: the menus' layout numbers (MenuKit.menu(key)). page_margin: the page panel's distance from the screen edge; page_pad: the panel's inner padding; panel_alpha: how dark the page panel is over the 3D scene; shade_alpha: the shade behind it; plate_alpha: the backing of text that sits straight on the scene (the main menu's player strip); focus_alpha: how strong the dried-blood plate behind the focused button is; primary_w / primary_h: the one filled action of a screen; tile_h: Co-op's four big choices; row_h: one public game in Find a Game; back_w / back_h: the page's Back button; main_link / main_link_first: the main column's text size (PLAY is the first); sub_link: the sub-columns'; strip_w: the main menu's player strip; lobby_label_w: the label column of the lobby's rows; code_w: the join-code field; seats_w: the seats column (2 / 4) of a public game; empty_slot_h: an open seat in the room; survivor_w: one button of the character pick.",
+    "page_margin": 56, "page_pad": 28, "panel_alpha": 0.9, "shade_alpha": 0.6, "plate_alpha": 0.74, "focus_alpha": 0.34,
+    "primary_w": 280, "primary_h": 60, "tile_h": 116, "row_h": 92, "back_w": 128, "back_h": 40,
+    "main_link": 34, "main_link_first": 54, "sub_link": 34, "strip_w": 420, "lobby_label_w": 250, "code_w": 380, "seats_w": 110, "empty_slot_h": 44, "survivor_w": 150
+  },
   "hud": {
     "margin": [56, 44],
     "safe_frac": 0.03,

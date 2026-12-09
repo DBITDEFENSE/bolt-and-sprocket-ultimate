@@ -4,8 +4,8 @@ extends RefCounted
 ## widgets call these; nothing else in gravelight/ui builds a menu tween of its own.
 ##   slide_in / slide_out   a screen or a column arrives / leaves: a cross-fade with a short slide
 ##   stagger                the rows of a list fade in one after another
-##   feedback               hover / focus / press on any button: a soft highlight, an underline that grows from the
-##                          left, a flash on the press, a quiet tick when the focus moves
+##   feedback               hover / focus / press on any button: the dried-blood plate comes up behind it (T-397: the
+##                          one focus look of every menu), a flash on the press, a quiet tick when the focus moves
 ##   zoom                   a picture inside a clipped frame leans in while its card has the focus (map cards)
 ##   pulse                  one short swell of a value just chosen
 ##   glide                  a mark moves to another spot (the ring on the war map, T-270)
@@ -157,41 +157,54 @@ static func finish(c: Node) -> void:
 			(ch as CanvasItem).modulate.a = 1.0
 
 
-## Hover / focus / press feedback on a button: a highlight over it, an underline growing from the left and a flash on
-## the press, with a quiet tick when the focus arrives (`tick` false for widgets that play their own). Safe to call
-## twice. The two rects are children of the button that take no input; a Button lays out no children, so nothing
-## moves them.
-static func feedback(b: BaseButton, accent: Color = Color(0.95, 0.86, 0.55), tick: bool = true) -> void:
+## The colour of the plate behind the focused / hovered button (MenuKit.BLOOD): feedback()'s default.
+const FOCUS_PLATE: Color = Color(0.66, 0.07, 0.05)
+
+
+## Hover / focus / press feedback on a button, with a quiet tick when the focus arrives (`tick` false for widgets that
+## play their own). T-397: with the default accent this is the menus' one focus look: a dried-blood plate comes up
+## BEHIND the button (so its text stays paper-white on it; strength ui.json menu.focus_alpha) and flashes on the
+## press. With an accent of its own (the map cards' violet) it is the soft wash over the control and the underline
+## growing from the left, as before. Safe to call twice. The rects are children of the button that take no input; a
+## Button lays out no children, so nothing moves them.
+static func feedback(b: BaseButton, accent: Color = FOCUS_PLATE, tick: bool = true) -> void:
 	if b == null or b.has_meta(META_FX):
 		return
+	var plate: bool = accent == FOCUS_PLATE
+	var on_a: float = float(MenuKit.menu("focus_alpha", 0.34)) if plate else 0.09
+	var hit_a: float = minf(1.0, on_a + 0.3) if plate else 0.3
 	var hl: ColorRect = ColorRect.new()
 	hl.name = "FxHighlight"
 	hl.color = Color(accent.r, accent.g, accent.b, 1.0)
 	hl.modulate.a = 0.0
+	hl.show_behind_parent = plate
 	hl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	b.add_child(hl, false, Node.INTERNAL_MODE_BACK)
-	var ul: ColorRect = ColorRect.new()
-	ul.name = "FxUnderline"
-	ul.color = accent
-	ul.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ul.anchor_left = 0.0
-	ul.anchor_right = 1.0
-	ul.anchor_top = 1.0
-	ul.anchor_bottom = 1.0
-	ul.offset_top = -2.0
-	ul.offset_bottom = 0.0
-	ul.scale = Vector2(0.0, 1.0)
-	b.add_child(ul, false, Node.INTERNAL_MODE_BACK)
-	b.set_meta(META_FX, [hl, ul])
+	var ul: ColorRect = null
+	if not plate:
+		ul = ColorRect.new()
+		ul.name = "FxUnderline"
+		ul.color = accent
+		ul.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ul.anchor_left = 0.0
+		ul.anchor_right = 1.0
+		ul.anchor_top = 1.0
+		ul.anchor_bottom = 1.0
+		ul.offset_top = -2.0
+		ul.offset_bottom = 0.0
+		ul.scale = Vector2(0.0, 1.0)
+		b.add_child(ul, false, Node.INTERNAL_MODE_BACK)
+	b.set_meta(META_FX, [hl, ul] if ul != null else [hl])
 	var lit: Callable = func(on: bool) -> void:
 		if not b.is_inside_tree():
 			return
 		var want: bool = on and not b.disabled
 		var r: bool = reduced()
 		var tw: Tween = _tween(b, &"_menu_motion_hover").set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		tw.tween_property(hl, "modulate:a", 0.09 if want else 0.0, duration(HOVER_S, r))
-		tw.tween_property(ul, "scale:x", 1.0 if want else 0.0, duration(HOVER_S, r))
+		tw.tween_property(hl, "modulate:a", on_a if want else 0.0, duration(HOVER_S, r))
+		if ul != null:
+			tw.tween_property(ul, "scale:x", 1.0 if want else 0.0, duration(HOVER_S, r))
 	b.focus_entered.connect(func() -> void:
 		lit.call(true)
 		if tick and not MenuKit.is_quiet():
@@ -200,11 +213,11 @@ static func feedback(b: BaseButton, accent: Color = Color(0.95, 0.86, 0.55), tic
 	b.mouse_entered.connect(func() -> void: lit.call(true))
 	b.mouse_exited.connect(func() -> void: lit.call(b.has_focus()))
 	b.button_down.connect(func() -> void:
-		if not b.is_inside_tree():
+		if not b.is_inside_tree() or b.disabled:
 			return
-		hl.modulate.a = 0.3
+		hl.modulate.a = hit_a
 		var tw: Tween = _tween(b, &"_menu_motion_hover")
-		tw.tween_property(hl, "modulate:a", 0.09 if (b.has_focus() or b.is_hovered()) else 0.0, duration(0.16, reduced())))
+		tw.tween_property(hl, "modulate:a", on_a if (b.has_focus() or b.is_hovered()) else 0.0, duration(0.16, reduced())))
 
 
 ## A picture in a clipped frame leans in (`on`) or settles back: the map cards' preview. `pic` must sit in a plain
