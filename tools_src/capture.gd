@@ -47,6 +47,10 @@ var _aba: bool = false
 ## T-336: `--fps=S` measures every camera of a "maps" set for S seconds before its shot (vsync off, no frame cap) and
 ## prints "[fps] <cam> avg <fps> mean <ms> worst <ms> draws <n>" (render cost only: no round runs in a capture).
 var _fps_s: float = 0.0
+## T-393: `--cost` prints one line per shot: "[cost] <shot> draws <n> prims <n> lights <lit in view>/<lit on the map>
+## shadowed <omni/spot with shadows, lit, in view>" (the frame's draw calls from the RenderingServer; a light counts as
+## "in view" when its range sphere touches the camera's frustum), so a before/after pair of runs gives the frame cost.
+var _cost: bool = false
 
 
 func _ready() -> void:
@@ -77,6 +81,8 @@ func _ready() -> void:
 			_min_frames = int(a.substr(9))
 		elif a.begins_with("--fps="):
 			_fps_s = float(a.substr(6))
+		elif a == "--cost":
+			_cost = true
 		elif a.begins_with("--preset=") and GLSettings.PRESETS.has(a.substr(9)):
 			GLSettings.path = "user://_qa_capture_settings.cfg"
 			GLSettings.values["graphics_preset"] = a.substr(9)
@@ -136,6 +142,8 @@ func _shot(name: String) -> void:
 		print("[capture] window mode %d size %s at %s, frame %s" % [DisplayServer.window_get_mode(), DisplayServer.window_get_size(), DisplayServer.window_get_position(), img.get_size()])
 	var path: String = _out.path_join(name + ".png")
 	img.save_png(path)
+	if _cost:
+		_print_cost(name)
 	_saved.append(path)
 	print("[capture] ", path)
 	if _aba and _scene is MapRoot:
@@ -178,6 +186,33 @@ func _run() -> void:
 	print("[capture] %d screenshots in %s" % [_saved.size(), _out])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(ProfileSave.path))
 	get_tree().quit()
+
+
+## T-393 (`--cost`): the frame's draw calls and the lit lights whose range reaches into the current camera's frustum.
+func _print_cost(name: String) -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	var planes: Array[Plane] = cam.get_frustum() if cam != null else ([] as Array[Plane])
+	var lit: int = 0
+	var seen: int = 0
+	var shadowed: int = 0
+	for n: Node in get_tree().root.find_children("*", "Light3D", true, false):
+		var l: Light3D = n as Light3D
+		if l is DirectionalLight3D or not l.is_visible_in_tree() or l.light_energy <= 0.001:
+			continue
+		lit += 1
+		var r: float = (l as OmniLight3D).omni_range if l is OmniLight3D else (l as SpotLight3D).spot_range
+		var inside: bool = true
+		for pl: Plane in planes:
+			if pl.distance_to(l.global_position) > r:   # (a frustum plane's normal points out of the frustum)
+				inside = false
+				break
+		if inside:
+			seen += 1
+			if l.shadow_enabled:
+				shadowed += 1
+	print("[cost] %s draws %d prims %d lights %d/%d shadowed %d" % [name,
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), seen, lit, shadowed])
 
 
 ## One camera set from capture_cams.json: the map once (bots standing, no round), then the Player moved to each

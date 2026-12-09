@@ -1374,6 +1374,7 @@ func build_dressing() -> void:
 	_dress_treads()
 	_dress_readability()
 	_dress_weather()
+	_dress_u29()   # last: its power lights take the highest indices, the yard floods' shadows go by index
 
 
 func _dress_ground() -> void:
@@ -2502,7 +2503,7 @@ func _dress_lifthouse() -> void:
 	pendant("E_LIFT", Vector3(25.0, 4.6, 54.6), 6.0, "enamel_green")
 	power("E_LIFT", Vector3(25.0, 4.4, 54.6), 9.0, 1.3)
 	bulkhead("E_LIFT", Vector3(25.0, DY + 3.1, 59.8), 0.0)
-	power("E_LIFT", Vector3(25.0, DY + 3.0, 58.6), 8.0, 1.2)
+	power("E_LIFT", Vector3(25.0, DY + 3.0, 58.6), 10.0, 2.2)   # (T-393: 8 m at 1.2 left the bay a red box after the power)
 	emergency(Vector3(21.17, DY + 2.6, 57.0), -90.0, 0.7, 6.0)
 	Props.wall_lamp(dress, Vector3(28.83, DY + 2.3, 56.4), 90.0)   # (T-239: the arrival bay had only the red lamp)
 	lamp(Vector3(28.2, DY + 2.2, 56.4), Color(1.0, 0.68, 0.38), 0.9, 7.0, 0.1)
@@ -2530,10 +2531,10 @@ func _dress_stairwell() -> void:
 	emergency(Vector3(-15.83, -6.0, 55.5), -90.0, 0.6, 8.0)
 	bulkhead("", Vector3(-10.0, 3.2, 46.17), 180.0)
 	for hl: Vector3 in [Vector3(-5.0, -4.0, 56.5), Vector3(-6.0, -8.0, 46.6), Vector3(-5.0, DY, 58.8), Vector3(-15.4, -4.0, 56.6)]:
-		_hurricane(hl, 1.3)
+		_hurricane(hl, 1.6)   # (T-393: 1.3; the foot of the stairs was the darkest place on the way down)
 	for bh: Array in [[Vector3(-15.83, -1.4, 55.5), -90.0], [Vector3(-4.17, -5.4, 47.0), 90.0], [Vector3(-4.17, DY + 2.6, 57.5), 90.0]]:
 		bulkhead("E_LIFT", bh[0], float(bh[1]), "sodium")
-		power("E_LIFT", (bh[0] as Vector3) + Basis(Vector3.UP, deg_to_rad(float(bh[1]))) * Vector3(0, -0.2, -0.6), 10.0, 1.2, SODIUM, false, {}, 0.4)
+		power("E_LIFT", (bh[0] as Vector3) + Basis(Vector3.UP, deg_to_rad(float(bh[1]))) * Vector3(0, -0.2, -0.6), 12.0, 2.2, SODIUM, false, {}, 0.4)   # (T-393: 10 m at 1.2: the flights stayed red after the power)
 	lamp(Vector3(-10.0, 3.0, 46.8), Color(1.0, 0.7, 0.42), 0.8, 7.0, 0.06)
 	# pit props at the foot of the stairs
 	Props.pit_prop(dress, Vector3(-12.0, DY, 59.6), 0.0, 3.4, 2.5)
@@ -2977,11 +2978,12 @@ func _dress_generator() -> void:
 	for lp: Vector3 in [Vector3(50.0, y + 7.2, 64.0), Vector3(62.0, y + 7.2, 64.0), Vector3(74.0, y + 7.2, 64.0),
 			Vector3(50.0, y + 7.2, 77.5), Vector3(62.0, y + 7.2, 77.5), Vector3(74.0, y + 7.2, 77.5)]:
 		pendant("G_GENERATOR", lp, y + 9.35, "enamel_green", 1.7, "sodium")
-	power("G_GENERATOR", Vector3(50.0, y + 6.9, 64.0), 16.0, 2.0, SODIUM, false, {}, 0.5)
-	power("G_GENERATOR", Vector3(74.0, y + 6.9, 64.0), 16.0, 2.0, SODIUM, false, {}, 0.5)
-	power("G_GENERATOR", Vector3(50.0, y + 6.9, 77.5), 16.0, 1.8, SODIUM, false, {}, 0.5)
-	power("G_GENERATOR", Vector3(74.0, y + 6.9, 77.5), 16.0, 1.8, SODIUM, false, {}, 0.5)
-	power("G_GENERATOR", Vector3(62.0, y + 6.9, 70.0), 14.0, 1.6, SODIUM, false, {}, 0.5)
+	# (T-393: 2.0/1.8/1.6 over 16 m: the hall whose switch lights the mine was itself the dimmest lit room after it)
+	power("G_GENERATOR", Vector3(50.0, y + 6.9, 64.0), 19.0, 3.4, SODIUM, false, {}, 0.5)
+	power("G_GENERATOR", Vector3(74.0, y + 6.9, 64.0), 19.0, 3.4, SODIUM, false, {}, 0.5)
+	power("G_GENERATOR", Vector3(50.0, y + 6.9, 77.5), 19.0, 3.2, SODIUM, false, {}, 0.5)
+	power("G_GENERATOR", Vector3(74.0, y + 6.9, 77.5), 19.0, 3.2, SODIUM, false, {}, 0.5)
+	power("G_GENERATOR", Vector3(62.0, y + 6.9, 70.0), 17.0, 3.0, SODIUM, false, {}, 0.5)
 	emergency(Vector3(42.5, y + 2.8, 60.33), 180.0, 1.0, 10.0)
 	emergency(Vector3(83.83, y + 2.8, 78.0), 90.0, 0.8, 10.0)
 
@@ -3365,7 +3367,7 @@ func _dress_core_installers(y: float) -> void:
 			[Vector3(43.98, y + 2.5, 127.0), 90.0], [Vector3(34.5, y + 2.75, 101.17), 180.0]]:
 		bulkhead("I_CORE", bl[0], float(bl[1]))
 		var o: Vector3 = Basis(Vector3.UP, deg_to_rad(float(bl[1]))) * Vector3(0, 0, -0.3)
-		power("I_CORE", (bl[0] as Vector3) + o, 7.0, 1.0, INCAND)
+		power("I_CORE", (bl[0] as Vector3) + o, 10.0, 1.7, INCAND)   # (T-393: 7 m at 1.0)
 	emergency(Vector3(23.4, y + 2.7, 101.4), 180.0)
 	emergency(Vector3(41.2, y + 2.7, 101.4), 180.0)
 	emergency(Vector3(48.6, y + 2.7, 112.3), 90.0)
@@ -3516,13 +3518,13 @@ func _dress_ramps() -> void:
 		var mz: float = lerpf(z0, z1, mid_t)
 		var my: float = lerpf(float(r[4]), float(r[5]), mid_t)
 		bulkhead("I_CORE", Vector3(x0 + 0.17, my + 2.4, mz), -90.0, "sodium")
-		power("I_CORE", Vector3(x0 + 0.8, my + 2.3, mz), 9.0, 1.2)
+		power("I_CORE", Vector3(x0 + 0.8, my + 2.3, mz), 11.0, 2.0)   # (T-393: 9 m at 1.2)
 		var tz: float = lerpf(z0, z1, 0.25)
 		var ty: float = lerpf(float(r[4]), float(r[5]), 0.25)
 		bulkhead("I_CORE", Vector3(x1 - 0.17, ty + 2.2, tz), 90.0, "sodium")
-		power("I_CORE", Vector3(x1 - 0.8, ty + 2.1, tz), 8.0, 1.0)
+		power("I_CORE", Vector3(x1 - 0.8, ty + 2.1, tz), 10.0, 1.8)   # (T-393: 8 m at 1.0)
 		# unpowered: a lantern left halfway down, and the heart's violet climbing the ramp from the vault door
-		_hurricane(Vector3(x0 + 0.55, lerpf(float(r[4]), float(r[5]), 0.45) - 0.05, lerpf(z0, z1, 0.45)), 0.9)
+		_hurricane(Vector3(x0 + 0.55, lerpf(float(r[4]), float(r[5]), 0.45) - 0.05, lerpf(z0, z1, 0.45)), 1.3)   # (T-393: 0.9)
 		lamp(Vector3((x0 + x1) * 0.5, float(r[5]) + 1.6, z1 - 1.2), Color(0.58, 0.2, 1.0), 0.9, 8.0, 0.1, 0.3, false, 1.4)
 		emergency(Vector3(x1 - 0.17, float(r[4]) + 2.4, z0 + 1.0), 90.0, 0.6, 7.0)
 	for rx: float in [44.05, 44.95]:
@@ -3539,8 +3541,51 @@ func _dress_ramps() -> void:
 		B(Vector3(cx - 0.15, CY + 3.2, 112.15), Vector3(cx + 0.15, CY + 3.5, 117.85), "pine")
 		cx += 3.0
 	bulkhead("I_CORE", Vector3(60.0, CY + 2.6, 112.17), 180.0, "sodium")
-	power("I_CORE", Vector3(60.0, CY + 2.4, 113.0), 9.0, 1.1)
+	power("I_CORE", Vector3(60.0, CY + 2.4, 113.0), 10.0, 1.9)   # (T-393: 9 m at 1.1, alone in 27 m of drift)
 	emergency(Vector3(66.0, CY + 2.6, 117.83), 0.0, 0.6, 7.0)
+
+## T-393 (UPDATE 29): lamps for the places the capture audit found black (docs/u29/t393_kaltenbrunn.md has the list
+## with its cameras). Every lamp has its fixture; none has a shadow or a collider; the lanterns stand against a wall
+## or on the ballast beside the rolling stock, where nothing walks. Called last by build_dressing.
+func _dress_u29() -> void:
+	var y: float = CY
+	# Core Vault: the four pillars carried a caged lamp on the face toward the pit only, so the aisles behind them,
+	# the pillars' own backs and the installers' bench in the south-east corner stayed black after the power
+	for bl: Array in [[Vector3(21.98, y + 2.5, 105.0), 90.0], [Vector3(46.02, y + 2.5, 105.0), -90.0],
+			[Vector3(21.98, y + 2.5, 127.0), 90.0], [Vector3(46.02, y + 2.5, 127.0), -90.0]]:
+		bulkhead("I_CORE", bl[0], float(bl[1]))
+		power("I_CORE", (bl[0] as Vector3) + Basis(Vector3.UP, deg_to_rad(float(bl[1]))) * Vector3(0, 0, -0.4), 10.0, 1.7, INCAND)
+	# the lab's drift (x 49..76.5 at the Core's level): one lamp in 27 m; two more on alternate walls, and a
+	# lantern for the way through before the power
+	bulkhead("I_CORE", Vector3(55.0, y + 2.6, 117.83), 0.0, "sodium")   # (mid-bay: the drift's props stand at 50.5 + 3 k)
+	power("I_CORE", Vector3(55.0, y + 2.4, 117.0), 10.0, 1.9)
+	bulkhead("I_CORE", Vector3(67.0, y + 2.6, 112.17), 180.0, "sodium")
+	power("I_CORE", Vector3(67.0, y + 2.4, 113.0), 10.0, 1.9)
+	_hurricane(Vector3(58.0, y, 117.55), 1.2)
+	# the three ramps: a second lantern near the head of each (from the top the way down was a black hole)
+	for r: Array in [[17.5, 22.5, 90.0, 101.0], [41.5, 47.5, 82.0, 101.0], [71.5, 76.5, 98.0, 112.0]]:
+		var t: float = 2.5 / (float(r[3]) - float(r[2]))   # 2.5 m down: between the first two sets of props on every ramp
+		_hurricane(Vector3(float(r[1]) - 0.55, lerpf(DY, CY, t) - 0.04, float(r[2]) + 2.5), 1.2)
+	# Rail Yard before the power: the locomotive and the boxcar were two black shapes (by day as well); a lantern on
+	# the ballast shoulder by the locomotive's smokebox and one in the six-foot beside the boxcar
+	_hurricane(Vector3(50.2, 0.0, 28.4), 1.4)
+	_hurricane(Vector3(55.1, 0.0, 25.6), 1.3)
+	# the gatehouse lane: the hoist house's north face (the wall a player sees coming down the lane) carried a caged
+	# lamp over its iron door that never lit. It comes on with the yard's power now (its glow and its light)
+	var hg: Node3D = Props.group(G("A_MINEHEAD"), "BulkheadGlow", Vector3(20.0, 3.45, 10.0), 0.0)
+	_noshadow(Props.cyl(hg, Vector3(0, 0, -0.1), 0.1, 0.15, "sodium", Vector3(90, 0, 0)))
+	power("A_MINEHEAD", Vector3(20.0, 3.25, 9.3), 11.0, 1.8)
+	# the maintenance stairs' foot: one caged lamp for the whole bottom landing left its west half red after the power
+	bulkhead("E_LIFT", Vector3(-15.83, DY + 2.6, 57.0), -90.0, "sodium")
+	power("E_LIFT", Vector3(-15.2, DY + 2.4, 57.0), 10.0, 1.8, SODIUM, false, {}, 0.4)
+	# Salt Chapel, west aisle: the confessional was a black box at the end of an unlit wall
+	Props.wall_lamp(dress, Vector3(-15.83, DY + 2.4, 86.6), -90.0)
+	lamp(Vector3(-15.1, DY + 2.3, 86.6), Color(1.0, 0.68, 0.38), 0.9, 8.0, 0.1)
+	# the maintenance stairs' head (n0_M_top, n1_M_top): the stair house runs to z 60 and the landscape's shelf ends at
+	# z 58 (KaltenTerrain.SHELF_MAX), so the snow hillside's first cell (z 56..62, rising to 3.6 m at z 60) came up
+	# through the room's south end as a pale blank slab. A concrete block fills that end from the ground line to the
+	# roof (drawn only, no collider: nothing stands there, the flights and landings are all below it)
+	_noshadow(B(Vector3(-15.98, -0.12, 55.9), Vector3(-4.02, 3.99, 59.98), "concrete", false))
 
 
 ## Readability before power (D-063). The depths stay dark and red, but a player can find the way and see a
