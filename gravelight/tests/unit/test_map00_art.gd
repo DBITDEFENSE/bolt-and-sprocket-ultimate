@@ -32,7 +32,7 @@ const MAP: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
 ## (PERK_SPOTS) all over the map.
 const NAV_FP: Dictionary = {
 	"Navigation": "501c1f15bd6d6d1a0c4fba6d8d78e7a78fcd2568",   # 2026-11-29 (T-295: the airfield gate in the west fence and the forest track to it; diffed against T-276's 9237b0...: 7 polygons gone and 29 added, all at x -40..-16, z 21..36; the field itself is NavigationAirfield's. T-275's was 19e80f..., T-268's d26ff6...)
-	"NavigationBreachOpen": "d7f269836f0ecfd04563be4f0e75f62357ac6377",   # (T-295: the same inside the fence; the rest of its change is the uncarved strip west of the fence, which the track's walls split. T-276's was 0ec1fd...)
+	"NavigationBreachOpen": "ca8f8f30f7249b42bf197c845ad25c5113b2c9ef",   # 2026-12-09 (T-391: baked with every bake-only piece but the breach's cut still in place; it was d7f269..., baked after all of them had been freed: no edge carve, 4,628 m2 of navmesh beyond the fence that the first bake does not have, no rail panels on the hayloft's and the attic's stairs. Now it differs from "Navigation" by 14 polygons against 9, all in the cellars round the breach. "Navigation" itself is unchanged. T-295's was d7f269..., T-276's 0ec1fd...)
 }
 ## Library-prop triangles within CAM_RADIUS of any capture camera (data/gravelight/capture_cams.json).
 const CAM_RADIUS: float = 12.0

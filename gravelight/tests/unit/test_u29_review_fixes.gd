@@ -406,3 +406,146 @@ func test_14_the_shop_survey_opens_the_zones_no_door_opens() -> void:
 	var re: RegEx = RegEx.create_from_string('(opens_zone = &"I_CORE")|(also_opens = PackedStringArray\\([^)]*I_CORE)')
 	assert_null(re.search(scene), "Kaltenbrunn: no door opens the Core Vault")
 	assert_string_contains(FileAccess.get_file_as_string("res://gravelight/world/pylon.gd"), 'open_zone(&"I_CORE")', "the pylons open it")
+
+
+# ================================================================== follow-up 2: Map 0's second bake
+
+func test_15_map00s_breach_open_navmesh_is_the_first_one_with_the_breach_open() -> void:
+	# gen_map00 freed every bake-only piece before the second bake, so "NavigationBreachOpen" (swapped in when both
+	# cellars are open) had no edge carve: 6,800 m2 of navmesh beyond the fence against the first bake's 2,172, joined to
+	# the grounds through the spawn pockets. A bot's path to the airfield left the map through a pocket and read "no
+	# way there". Now only the breach's own cut goes before the second bake.
+	var tool: GDScript = load("res://gravelight/tools_src/probe_map00_bakes.gd") as GDScript
+	var map: Node = (load("res://gravelight/maps/map00_crossroads/map00.tscn") as PackedScene).instantiate()
+	var sets: Array = []
+	var beyond: Array[float] = []
+	for rn: String in ["Navigation", "NavigationBreachOpen"]:
+		var r: NavigationRegion3D = map.get_node(rn) as NavigationRegion3D
+		var ps: Dictionary = tool.call("polys", r.navigation_mesh, r.transform)
+		sets.append(ps)
+		var out: float = 0.0
+		for k: String in ps.keys():
+			if str(tool.call("place", (ps[k] as Array)[1])) == "beyond the grounds' edge":
+				out += float((ps[k] as Array)[0])
+		beyond.append(out)
+	assert_gt(beyond[0], 1000.0, "the first bake's pockets, track and launch site lie beyond the edge")
+	assert_almost_eq(beyond[1], beyond[0], 0.5, "the breach-open bake has no more navmesh beyond the grounds' edge than the first (m2)")
+	var differ: int = 0
+	var elsewhere: PackedStringArray = []
+	for pair: Array in [[sets[1], sets[0]], [sets[0], sets[1]]]:
+		for k2: String in (pair[0] as Dictionary).keys():
+			if (pair[1] as Dictionary).has(k2):
+				continue
+			differ += 1
+			var c: Vector3 = ((pair[0] as Dictionary)[k2] as Array)[1]
+			if c.y > -1.0 or c.x < 18.0 or c.x > 32.0 or c.z < 12.0 or c.z > 32.0:
+				elsewhere.append(str(c.snapped(Vector3(0.1, 0.1, 0.1))))
+	assert_gt(differ, 0, "the two bakes do differ: the breach is open in the second")
+	assert_eq(elsewhere.size(), 0, "and only in the cellars round the breach (x 18..32, z 12..32): %s" % ", ".join(elsewhere.slice(0, 8)))
+	# the breach itself: shut in the first bake (the way round is by the taproom), a few steps in the second
+	var lens: Array[float] = []
+	var rids: Array[RID] = []
+	for rn2: String in ["Navigation", "NavigationBreachOpen"]:
+		var r2: NavigationRegion3D = map.get_node(rn2) as NavigationRegion3D
+		var m: RID = NavigationServer3D.map_create()
+		NavigationServer3D.map_set_cell_size(m, r2.navigation_mesh.cell_size)
+		NavigationServer3D.map_set_cell_height(m, r2.navigation_mesh.cell_height)
+		NavigationServer3D.map_set_active(m, true)
+		var reg: RID = NavigationServer3D.region_create()
+		NavigationServer3D.region_set_map(reg, m)
+		NavigationServer3D.region_set_transform(reg, r2.transform)
+		NavigationServer3D.region_set_navigation_mesh(reg, r2.navigation_mesh)
+		rids.append(reg)
+		rids.append(m)
+	for f: int in 120:   # (a new map answers once the server has built its regions, which it does over some frames)
+		await get_tree().process_frame
+		if NavigationServer3D.map_get_closest_point(rids[1], Vector3(22.4, -3.2, 19.0)).y < -1.0 and NavigationServer3D.map_get_closest_point(rids[3], Vector3(22.4, -3.2, 19.0)).y < -1.0:
+			break
+	for mi: int in [1, 3]:
+		NavigationServer3D.map_force_update(rids[mi])
+		lens.append(float(tool.call("path_len", NavigationServer3D.map_get_path(rids[mi], Vector3(22.4, -3.2, 19.0), Vector3(25.6, -3.2, 20.25), true))))
+	for rid: RID in rids:
+		NavigationServer3D.free_rid(rid)
+	assert_gt(lens[0], 20.0, "the first bake: no path through the breach (%.1f m round)" % lens[0])
+	assert_between(lens[1], 2.0, 6.0, "the second: straight through it (%.1f m)" % lens[1])
+	map.free()
+	# the generator: only the breach's cut is named to go before the second bake
+	var gen: String = FileAccess.get_file_as_string("res://gravelight/tools_src/gen_map00.gd")
+	assert_string_contains(gen, 'const BREACH_ONLY: PackedStringArray = ["BreachNavCut"]')
+	assert_lt(gen.find("if BREACH_ONLY.has(String(n.name)):"), gen.find("\t_bake_breach_open()\n"), "freed before the second bake")
+	assert_gt(gen.find("for n2: Node in _bake_only:"), gen.find("\t_bake_breach_open()\n"), "the rest after it")
+
+
+func test_16_the_shut_navmesh_leaves_the_map_when_the_breach_opens() -> void:
+	# Map 0, the real meshes and the three links across the firebreak's mouth, on a navigation map of the test's own:
+	# after the swap a path from the Inn's yard must still reach the airfield. With the shut region only disabled
+	# (and still on the map) the links bound to its polygons and the path ended on the firebreak.
+	var tool: GDScript = load("res://gravelight/tools_src/probe_map00_bakes.gd") as GDScript
+	var map: Node = (load("res://gravelight/maps/map00_crossroads/map00.tscn") as PackedScene).instantiate()
+	var holder: Node3D = Node3D.new()
+	add_child_autofree(holder)
+	var m: RID = NavigationServer3D.map_create()
+	NavigationServer3D.map_set_cell_size(m, 0.25)
+	NavigationServer3D.map_set_cell_height(m, 0.25)
+	NavigationServer3D.map_set_active(m, true)
+	var names: Dictionary = {"Navigation": "Shut", "NavigationBreachOpen": "Open", "NavigationAirfield": "Field"}
+	for rn: String in names.keys():
+		var src: NavigationRegion3D = map.get_node(rn) as NavigationRegion3D
+		var r: NavigationRegion3D = NavigationRegion3D.new()
+		r.name = str(names[rn])
+		r.navigation_mesh = src.navigation_mesh
+		r.enabled = src.enabled
+		r.set_navigation_map(m)
+		holder.add_child(r)
+	var link_ids: Array[RID] = []
+	for ln: Node in map.find_children("*", "NavigationLink3D", true, false):
+		var lid: RID = NavigationServer3D.link_create()
+		NavigationServer3D.link_set_map(lid, m)
+		NavigationServer3D.link_set_bidirectional(lid, (ln as NavigationLink3D).bidirectional)
+		NavigationServer3D.link_set_start_position(lid, (ln as NavigationLink3D).start_position)
+		NavigationServer3D.link_set_end_position(lid, (ln as NavigationLink3D).end_position)
+		link_ids.append(lid)
+	assert_eq(link_ids.size(), 3, "the firebreak's three mouth links")
+	# and the map's climb links (the watchtower's ladders, the cellar hatch), as MapRoot spawns them
+	for cl: NavigationLink3D in ClimbLink.spawn_all(holder, &"map00_crossroads", {}):
+		cl.set_navigation_map(m)
+	var s: SealedPassage = SealedPassage.new()
+	s.nav_swap_off = NodePath("../Shut")
+	s.nav_swap_on = NodePath("../Open")
+	holder.add_child(s)
+	var yard: Vector3 = Vector3(13.4, 0.0, 15.1)
+	var box: Vector3 = Vector3(-75.0, 0.5, 12.8)
+	var foot: Vector3 = Vector3(5.4, 0.0, 42.1)      # Climb_Tower, from the yard to the watchtower's landing
+	var landing: Vector3 = Vector3(5.4, 6.2, 43.35)
+	var ends: Array[float] = []
+	var up_dead: Array[float] = []
+	var up_bot: Array[float] = []
+	for phase: int in 2:
+		if phase == 1:
+			s.open()
+		for f: int in 120:   # (the server builds a changed map over some frames)
+			await get_tree().process_frame
+			var across: float = float(tool.call("path_len", NavigationServer3D.map_get_path(m, Vector3(22.4, -3.2, 19.0), Vector3(25.6, -3.2, 20.25), true)))
+			if (phase == 0 and across > 20.0) or (phase == 1 and across > 2.0 and across < 6.0):
+				break
+		var p: PackedVector3Array = NavigationServer3D.map_get_path(m, yard, box, true)
+		ends.append(p[p.size() - 1].distance_to(box) if not p.is_empty() else INF)
+		var pd: PackedVector3Array = NavigationServer3D.map_get_path(m, foot, landing, true, 0x7FFFFFFF)
+		up_dead.append(pd[pd.size() - 1].distance_to(landing) if not pd.is_empty() else INF)
+		var pb: PackedVector3Array = NavigationServer3D.map_get_path(m, foot, landing, true, ClimbLink.WALK_MASK)
+		up_bot.append(pb[pb.size() - 1].distance_to(landing) if not pb.is_empty() else INF)
+	assert_lt(ends[0], 1.0, "breach shut: the yard's path reaches the airfield ammo box")
+	assert_lt(ends[1], 1.0, "breach open: it still does (it ended %.1f m short)" % ends[1])
+	assert_lt(up_dead[0], 1.0, "breach shut: the dead's path climbs the watchtower's ladder")
+	assert_lt(up_dead[1], 1.0, "breach open: it still does (it ended %.1f m short)" % up_dead[1])
+	assert_false(NavigationServer3D.region_get_map((holder.get_node("Shut") as NavigationRegion3D).get_rid()).is_valid(), "the shut region is off the navigation map")
+	assert_true((holder.get_node("Open") as NavigationRegion3D).enabled and not (holder.get_node("Shut") as NavigationRegion3D).enabled)
+	for lid2: RID in link_ids:
+		NavigationServer3D.free_rid(lid2)
+	holder.remove_child(s)
+	s.free()
+	for c: Node in holder.get_children():
+		holder.remove_child(c)
+		c.free()
+	NavigationServer3D.free_rid(m)
+	map.free()
