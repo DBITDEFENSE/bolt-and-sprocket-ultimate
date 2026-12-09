@@ -1,0 +1,221 @@
+# T-399: the Store's groundwork (UPDATE 30, "lay ground work for a store where players can buy skins new weapons")
+
+Branch `u30-3-store` (worktree `.wt/u22-05-outfits`), cut from `u30-lead` 9516c7c4. Not pushed, not merged.
+The long form for the owner is `docs/STORE.md` (how it works, the trust model, what real money would need).
+
+## DECISIONS paragraph (for the lead)
+
+**T-399 (UPDATE 30): the Store's groundwork: Coupons earned by playing, sixteen new skins and two bundles, one seam
+for a backend, no money and no weapon yet.** The owner asked to "lay ground work for a store where players can buy
+skins new weapons". Built: everything a store needs except taking money (T-396 already ruled real money out: the
+game has no accounts and believes the local profile, so a paid purchase could be neither proven nor protected).
+*The currency* is **Coupons** ("Canteen Coupons"; the Store's subtitle is "The Canteen"): the plain word first
+(T-267), a wartime ration word with no brand in it, and not the Requisition Tokens or Scrip (neither converts).
+A tracked match pays 6 per round survived, 20 per challenge finished in it and 30 on the day's first match, at most
+300 (`data/gravelight/store.json`); practice matches pay nothing, exactly where XP is refused. A match to round 11
+with one challenge is 80 (110 with the day bonus), so two matches buy the cheapest item (a Kill Stamp ink, 180) and
+the dearest (the four-outfit bundle, 2,880) is about four and a half regular weeks (642 a week). A profile that has
+played gets a one-time gift of (rank - 1) x 15 + prestige x 400, capped at 3,000, given the first time the Store
+reads the wallet and flagged so it cannot repeat; it is given lazily, not in the migration, so the migration stays a
+pure "add one key" step. *The catalogue* is new work made for the Store and pure data: six camos, four outfit
+colourways (one per survivor), three Kill Stamp inks, three chalk marks, two bundles. Charms were left out (a charm
+is a procedural model in code, not a data row) and so were calling cards and emblems (they need drawn art files).
+Nothing a player could already earn moved behind the Store, and a test holds that line. *One evaluator*: the T-299
+evaluator learned `"unlock": {"store": "<item id>"}`, so Customize, the identity sanitizer and the equip setters
+needed no special case; Customize shows a store item locked with "In the Store" and a button that opens the Store on
+it. *Bundles* cost the parts not yet owned less 20 %; *Featured* is three items a week from a fixed six-week list at
+10 % off, turned by the calendar (no server). *The seam* is `StoreBackend` (catalogue, wallet, owned, price,
+`purchase(item) -> result`, `pay_match`), with `LocalStoreBackend` (the profile) the only implementation; purchases
+are idempotent, all-or-nothing, never take the wallet below zero and are written to a ledger of the newest 100 lines.
+*Weapons*: a store weapon is an entitlement that adds a weapon to the Requisition Crate for the whole squad when the
+**host** owns it, at the crate's price and with the stats its weapons.json row already has; the crate is rolled on
+the host from the host's own profile, so a client cannot add one, and Classic Rules turn it off. **No weapon ships**:
+every finished weapon model in the repo is already a game weapon, and the rule was not to make or download one. The
+pipe is proven by a test item behind a developer switch (the Loadout's Luger P08 into the crate), and the shelf says
+"Weapons: coming soon". The pool only, not a wall buy: a wall needs a place on a map, which is a map edit. *Profile
+v6* adds the one key `store` and is right from v4 or v5 (it touches nothing of the friends step). `docs/STORE.md`
+lists, as plain steps for the owner, what real money would need: accounts, a server that owns the wallet and the
+entitlements, a platform's store or a payment provider and its rules, receipts, refunds, tax, age ratings, a privacy
+policy and terms of sale.
+
+## What a player can do now
+- Finish a match and see "+N Coupons for the Store" on the After-Action Report under the XP line.
+- Open the Store (once the lead wires the link): tabs Featured, Camos, Outfits, Kill Stamps, Chalk Marks, Bundles,
+  Weapons; the picked item is shown on the model it is for (a camo or ink on a gun you can change, an outfit on its
+  survivor, a chalk mark on a wall), with its price.
+- Buy with a confirm ("Buy Sea Lane for 500 Coupons? You will have 740 left."), or be told "Not enough: you have 190
+  and need 620 Coupons more (about 8 matches to round 11)".
+- Equip from the page (Owned / Equip), or in Customize like anything else; the squad sees it.
+- In Customize, see a store item locked with "In the Store" and press "See it in the Store".
+
+## The catalogue
+
+| Item (store id) | Kind | Price | What it is |
+|---|---|---|---|
+| Sea Lane (`store_camo_sea_lane`) | camo, every weapon | 500 | deep navy paint |
+| Signal Flare (`store_camo_signal_flare`) | camo | 500 | rescue orange |
+| Heather (`store_camo_heather`) | camo | 500 | soft purple |
+| Rose Brass (`store_camo_rose_brass`) | camo, metal finish | 700 | polished pink brass |
+| Mint Tin (`store_camo_mint_tin`) | camo | 500 | pale green enamel |
+| Clear Skies (`store_camo_clear_skies`) | camo | 500 | sky blue |
+| Coastal Patrol (`store_outfit_dutch_coastal`) | outfit, Dutch | 900 | navy, dark helmet |
+| Desert Sand (`store_outfit_peg_desert`) | outfit, Peg | 900 | sand drill |
+| Engine Red (`store_outfit_deacon_engine_red`) | outfit, Deacon | 900 | red coveralls, black cap |
+| Greenwood (`store_outfit_wren_greenwood`) | outfit, Wren | 900 | forest green, mustard scarf |
+| Sea Glass (`store_stamp_sea_glass`) | Kill Stamp ink | 180 | teal |
+| Rose Madder (`store_stamp_rose_madder`) | Kill Stamp ink | 180 | pink |
+| Tin Leaf (`store_stamp_tin_leaf`) | Kill Stamp ink, metal | 180 | silver |
+| North Star (`store_chalk_star`) | chalk mark | 240 | a star with rays |
+| Write Home (`store_chalk_heart`) | chalk mark | 240 | a heart |
+| Safe Harbour (`store_chalk_anchor`) | chalk mark | 240 | an anchor |
+| Squad Colours (`store_bundle_squad_colours`) | bundle | 2,880 | the four outfits (3,600 one by one) |
+| Harbour Set (`store_bundle_harbour`) | bundle | 1,456 | Coastal Patrol + Sea Lane + Sea Glass + Safe Harbour (1,820 one by one) |
+| Test entry: Luger P08 (`store_weapon_test`) | weapon, **developer switch only** | 300 | proves the weapon pipe; players never see it |
+
+Sixteen skins in four kinds, two bundles. Everything one by one: 8,060 Coupons.
+
+### The earn arithmetic (`store.json` `earn`, `grant`)
+- One tracked match = `6 x (round reached - 1) + 20 x challenges finished in it + 30 if it is the day's first`,
+  at most 300.
+- New player, round 11, one challenge: `60 + 20 = 80`; first of the day: 110. Two matches: 190 >= 180 (an ink). One
+  match (110) is not enough for anything: the first item comes after the second match.
+- Regular week (six matches to round 13 with a challenge each, on three days): `6 x 92 + 3 x 30 = 642`.
+  A chalk mark: under half a week. A camo: under a week. An outfit: a week and a half. The dearest (Squad Colours,
+  2,880): four and a half weeks. Everything one by one (8,060): about twelve and a half weeks.
+- The gift to a profile that has played at least one match: `(rank - 1) x 15 + prestige x 400`, at most 3,000.
+  Rank 30: 435 (a camo short by a little, or two inks). Rank 60: 885 (an outfit short by a little). Rank 20 at
+  Prestige 2: 1,085. The cap is reached between Prestige 6 and 8, depending on rank.
+
+## The weapon answer
+**No weapon ships; the pipe does.** I looked for a finished, licensed weapon model that no pool uses: there is none.
+Every converted weapon GLB in the repo is either a game weapon's own model or the fallback model of one, and the
+pack's other guns were never converted (they are not files in the repo). Making or downloading one was ruled out.
+So:
+- the Weapons shelf says "Weapons: coming soon" and explains in three sentences how store weapons will work;
+- the pipe is built and tested with `store_weapon_test` (the Loadout's Luger P08, a pistol the crate does not hold,
+  into the crate at tier C, weight 3), which exists only with `"dev_items": true` in store.json or `-- --store-dev`
+  on the command line;
+- store.json item -> host's profile (`store.owned`) -> `StoreArmory.host_rows()` -> `CrateManager.pool()` -> the
+  roll. The roll already runs on the host only, so nothing on the network changed (`gravelight/net/` is untouched).
+- What is not built: a **wall buy** for a store weapon (it needs a spot on a map: a map edit), and the clients'
+  crate "cycling" pictures do not include the store weapon while the lid is open (they read their own pool, which
+  rightly has no store row); the weapon they are handed is right. Worth fixing when a real weapon ships: the host
+  would send its extra rows with the match setup.
+
+## The lines for the lead to wire (I did not edit `main_menu.gd`)
+In `gravelight/ui/main_menu.gd`:
+
+1. `LINK_HINTS`, one line:
+   ```gdscript
+   	"Store": "The Canteen: spend the Coupons you earn by playing on new camos, outfits, kill stamps and chalk marks. Nothing costs money.",
+   ```
+2. `column_rows()`, the main column (the last `return`), after Customize:
+   ```gdscript
+   		["Customize", open_screen.bind(MenuCustomize)], ["Store", open_screen.bind(MenuStore)], ["Collection", open_screen.bind(MenuArchive)], ...
+   ```
+3. The wallet, in `_build_footer()` after `head.add_child(col)` (beside the rank bar; a label, so the column's
+   up / down wrap is not disturbed):
+   ```gdscript
+   	head.add_child(WalletBadge.new())   # T-399: "Coupons  1,240", follows the wallet by itself
+   ```
+   If you would rather have it as a button in a header: `var w := WalletBadge.new(true)`,
+   `w.pressed.connect(func() -> void: open_screen(MenuStore))`.
+
+`MenuStore.new()` opens on Featured; `MenuStore.new("<store item id>")` opens on that item (Customize uses it).
+The page already carries its own `WalletBadge` at the right of its tabs.
+
+### Files outside my own that I touched (small, marked `T-399`)
+| File | What |
+|---|---|
+| `gravelight/autoload/profile_save.gd` | `CURRENT_VERSION` 6, `_migrate_to_6` (adds `store` only), `new_profile()` merges the store defaults, the "store" kind in `camo_unlocked_on`, store camos left out of a match's "new camo" lines, the earn hook in `finish_match()` and `last_summary["coupons"]` |
+| `gravelight/progression/cosmetic_unlocks.gd` | the rule `store` (and its `RULE_KEYS` entry) |
+| `gravelight/progression/card_unlocks.gd` | `store` in `RULE_KEYS`, `_one` and `describe` ("In the Store") |
+| `gravelight/ui/after_action.gd` | the one line under the XP line |
+| `gravelight/ui/menu_cosmetics.gd` | "In the Store" as a store camo's rule text, the "See it in the Store" button on a locked store item, `open_store()` (T-397 owns this file "only for the look": three small additions, no styling) |
+| `gravelight/autoload/crate_manager.gd` | `pool()` (crate.json's pool plus the host's store rows, worked out once per match); `roll` and `_tier_of` read it |
+| `gravelight/world/mystery_crate.gd` | two loops read `CrateManager.pool()` instead of the table |
+| `gravelight/tests/unit/test_profile_v4.gd` | two asserts that pinned the version to 4 now follow `CURRENT_VERSION` |
+| `data/gravelight/cosmetics/camos.json`, `outfits.json`, `stamps.json`, `chalk.json` | the sixteen new rows |
+
+**Merge note on the profile version.** T-398 (friends) takes v5 on its own branch. Both branches change
+`CURRENT_VERSION`, `new_profile()`, `migrate()` and the two asserts in `test_profile_v4.gd`: keep both steps, in
+order (`< 5` then `< 6`), and `CURRENT_VERSION = 6`. `_migrate_to_6` only adds `store` (and only repairs one that is
+there), so it is right from v4 or v5 and safe to run twice (tested with a made-up v5 profile). A profile written by
+this branch alone is v6 without the friends keys; that only ever happened to `_qa_` and test profiles here. If the
+friends step is `if version < 5`, such a profile would skip it, so the friends keys should also be filled by their
+defaults on load (as `new_profile()` merging does), or the lead bumps nothing and simply merges friends first.
+
+## Numbers
+| What ran (all headless on Windows, or WSL + Xvfb under the render lock) | Result |
+|---|---|
+| `test_u30_store.gd` (22 tests) | 22 pass, 501 asserts |
+| the whole unit suite, once (by accident: `-gtest=` adds to the config's folders, it does not replace them) | 3,786 of 3,787 pass; the one failure is `weapon_holder.gd` in the literal-number scan (lines 2686 to 2698), a file this branch does not touch |
+| `check_scripts` | 1,347 scripts, 0 failed |
+| `smoke_store` (the real page: earn, open, not enough, buy, equip, the model, Customize's link, restart) | PASS, 47 checks, 17 s |
+| the page under WSL at 1920x1080 and 1280x720, every skin once | 40 frames, looked at; see below |
+
+What the smoke shows in numbers: match one pays 110 (round 11, one challenge, the day's first), match two 80, wallet
+190; the featured ink costs 162 that week, wallet 28; eighteen more matches to round 13 pay 92 each, wallet 1,684; a
+camo (500) and an outfit (900) leave 284; with Dutch's outfit owned the four-outfit bundle is 2,160 instead of 2,880;
+after reading the profile back from disk the wallet is 284, the three items are owned and worn, and the ledger's 23
+lines add up to the wallet.
+
+**Frames** (main checkout): `morning/screenshots/u30/store/`
+- `12_every_skin.png`: all sixteen skins on one sheet with names and prices. `skin_<store id>.png`: each alone.
+- `01_featured` to `07_weapons`: the shelves. `08_not_enough`, `09_confirm`, `10_owned`, `11_equipped`: buying.
+  Each also as `_720`. `00_over_menu.png`: the page opened by the real main menu's `open_screen`, over its scene.
+
+What looking at the frames changed: the item panel pushed the whole page taller than the screen (wrapping labels
+outside a scroll; `MenuScreen` warns of this), so the item's words and buttons now scroll inside the panel and the
+price and Buy sit above a bundle's parts; Desert Sand rendered as bright yellow and was toned down to a khaki sand;
+Mint Tin and Clear Skies were shown on guns with little or no wood (the MP 40 showed nothing, the BAR only its
+handguard: camos only tint a gun's wood, as every camo in the game does) and were too pale, so they are now shown on
+the M1 Carbine and the Springfield with deeper colours.
+
+## Not done, and what could not be checked
+- **No store weapon ships** (see "The weapon answer"). No wall buy for store weapons. Clients' crate cycling
+  pictures do not show a store weapon.
+- **Charms, calling cards and emblems** are not on the shelves: a charm is a procedural model in code and cards and
+  emblems need drawn art; neither could be done well as data.
+- **The main menu link and the wallet in the main menu** are not wired (the menus worker owns `main_menu.gd`): the
+  three lines are above. Until then the Store opens only from Customize's "See it in the Store" button.
+- **Kill Stamp inks are hard to judge in the Store's preview**: the tally marks are small on the gun (the frames
+  show the three colours, but small). A closer camera for inks would be a `MenuModelView` change (not my file).
+- **Camos only tint wood**, so on a gun with no wood furniture (the MP 40, most of the BAR) a store camo shows
+  little or nothing. That is how every camo in the game behaves; the Store lets you pick the gun it is shown on.
+- **Not checked**: the page with a controller in hand (focus order was only exercised by the smoke's button
+  presses); the After-Action line in a rendered frame (the summary value and the line's code path are tested, the
+  report itself was not rendered); a real online match with the dev weapon (the host rule is unit-tested with the
+  peer set to client and to host, not over a live connection); the page after T-397's restyle of `MenuKit` (it uses
+  only MenuKit's pieces, so it should follow).
+- **The owner's save**: never read or written. Every run used test, `_qa_` or the headless profile path.
+- A profile's one-time gift is given in memory on the first read and reaches the disk with the next save (any
+  purchase, match end or settings save). Quitting before that gives the same gift again next time, once: no double.
+
+## What only the owner can do
+- Decide whether the game should ever take money. `docs/STORE.md` "What real money would need" is the list, in
+  order; every step before the code is a contract or a legal text.
+- Say whether the prices and the pace feel right after playing a few matches (they are five numbers: see below).
+- Pick the first real store weapon, if one is wanted: it needs a model (bought or made) before it needs code.
+
+## Wiki
+**The Store (The Canteen).** You earn Coupons by playing: 6 for every round you survive, 20 for every challenge you
+finish, and 30 more on your first match of the day. Spend them in the Store on new camos (one purchase covers every
+weapon), an outfit for each survivor, Kill Stamp inks and chalk marks. Bundles cost less than their parts, and parts
+you already own come off the price. Three items are Featured each week at a little less. Coupons cannot be bought,
+nothing in the Store costs money, and nothing is random: you always see what you are getting and what it costs. What
+you buy is yours to equip from the Store or from Customize. Store weapons are coming later: a weapon you own will
+join the Requisition Crate for your whole squad when you host, so nobody buys an advantage.
+
+## Morning report lines
+- The Store's groundwork is in: you earn Coupons by playing and spend them on 16 new skins and 2 bundles. No money.
+- No store weapon ships (no spare finished model in the repo); the way one reaches a match is built and tested.
+- `docs/STORE.md` lists what taking real money would need, step by step, for you to decide.
+
+## Five settings to tweak first (all in `data/gravelight/store.json`)
+1. `earn.per_round_survived` (6): the main dial for how fast Coupons come.
+2. `earn.first_match_of_day` (30): the reason to come back each day; 0 turns it off.
+3. `earn.match_cap` (300): the most one match pays.
+4. `items[].price` (180 to 900): each item's price; the bundles follow from `bundle_discount_pct` (20).
+5. `grant.per_rank` (15) and `grant.cap` (3,000): the one-time gift to profiles that already played.
+(Also: `featured.discount_pct` (10; 0 = no discount), `featured.weeks` for the rotation.)

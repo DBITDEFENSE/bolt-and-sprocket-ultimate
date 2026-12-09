@@ -12,7 +12,7 @@ extends MenuScreen
 ##   MenuStore.new("<item>")   opens on that item's shelf with it picked (Customize's "In the Store" link)
 
 const SIDE_W: float = 560.0
-const VIEW_SIZE: Vector2i = Vector2i(520, 360)
+const VIEW_SIZE: Vector2i = Vector2i(520, 320)
 const ROTATE_STEP: float = 0.5
 const CELL_W: float = 250.0
 const DEMO_TALLY: int = 250          # the kill tally a Kill Stamp preview shows when the weapon has fewer kills
@@ -31,6 +31,7 @@ var bought: int = 0
 var changed: int = 0
 var _status: String = ""
 var _side_box: VBoxContainer = null
+var _rotate_row: HBoxContainer = null
 var _tabs: Dictionary = {}   # shelf kind -> Button
 
 
@@ -160,11 +161,21 @@ func build_side() -> Control:
 	var r: Button = MenuKit.button("Turn >", func() -> void: view.nudge(ROTATE_STEP), 18)
 	r.name = "TurnRight"
 	rot.add_child(r)
+	_rotate_row = rot
+	# the words, the price and the buttons scroll inside the panel: a wrapping label outside a scroll reports a huge
+	# height before it knows its width and would push the whole page taller than the screen (see MenuScreen)
+	var sc: ScrollContainer = ScrollContainer.new()
+	sc.name = "ItemScroll"
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.follow_focus = true
+	sc.custom_minimum_size = Vector2(SIDE_W - 30.0, 0)
+	v.add_child(sc)
 	_side_box = VBoxContainer.new()
 	_side_box.name = "Item"
 	_side_box.add_theme_constant_override("separation", 6)
-	_side_box.custom_minimum_size = Vector2(SIDE_W - 40.0, 0)
-	v.add_child(_side_box)
+	_side_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(_side_box)
 	refresh_side()
 	return p
 
@@ -359,8 +370,12 @@ func refresh_side() -> void:
 		return
 	_clear_side()
 	_refresh_preview()
+	if view != null:
+		view.visible = selected != ""
+	if _rotate_row != null:
+		_rotate_row.visible = selected != ""
 	if selected == "":
-		_side_box.add_child(MenuKit.para("Pick a shelf above.", 18, MenuKit.DIM))
+		_side_box.add_child(MenuKit.para("Nothing on this shelf yet.", 18, MenuKit.DIM))
 		return
 	var row: Dictionary = StoreCatalog.item(selected)
 	var kind: String = str(row.get("kind", ""))
@@ -370,13 +385,13 @@ func refresh_side() -> void:
 	_side_box.add_child(MenuKit.para("%s. %s" % [_kind_word(selected), str(row.get("line", ""))], 17, MenuKit.PAPER))
 	if kind == "camo" or kind == "stamp":
 		_side_box.add_child(_weapon_picker())
-	if kind == "bundle":
-		_bundle_rows()
 	var owned: bool = backend.owns(selected)
 	if owned:
 		_owned_rows(kind)
 	else:
 		_buy_rows()
+	if kind == "bundle":   # what is in it, under the price and Buy (so those never fall off the panel)
+		_bundle_rows()
 
 
 func _weapon_picker() -> Control:

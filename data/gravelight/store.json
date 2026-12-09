@@ -56,9 +56,9 @@
       "grants": [{"kind": "camo", "id": "camo_store_heather"}]},
     {"id": "store_camo_rose_brass", "kind": "camo", "name": "Rose Brass", "line": "Plated and polished, pink as a shell case in firelight.", "price": 700, "preview": "trench_gun",
       "grants": [{"kind": "camo", "id": "camo_store_rose_brass"}]},
-    {"id": "store_camo_mint_tin", "kind": "camo", "name": "Mint Tin", "line": "The pale green enamel of a tin of peppermints.", "price": 500, "preview": "mp40",
+    {"id": "store_camo_mint_tin", "kind": "camo", "name": "Mint Tin", "line": "The pale green enamel of a tin of peppermints.", "price": 500, "preview": "m1_carbine",
       "grants": [{"kind": "camo", "id": "camo_store_mint_tin"}]},
-    {"id": "store_camo_clear_skies", "kind": "camo", "name": "Clear Skies", "line": "Sky blue, for the first morning without fog.", "price": 500, "preview": "bar",
+    {"id": "store_camo_clear_skies", "kind": "camo", "name": "Clear Skies", "line": "Sky blue, for the first morning without fog.", "price": 500, "preview": "springfield",
       "grants": [{"kind": "camo", "id": "camo_store_clear_skies"}]},
 
     {"id": "store_outfit_dutch_coastal", "kind": "outfit", "name": "Coastal Patrol", "line": "Dutch in navy blue with a dark helmet, for the harbour watch.", "price": 900,
