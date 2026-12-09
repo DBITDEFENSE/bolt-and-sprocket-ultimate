@@ -97,6 +97,30 @@
     "salvo_db": 1.0,
     "burst_db": 4.0
   },
+  "dry_switch": {
+    "_doc": "UPDATE 29 (T-392): the dry switch. on true for a level: the fire key pressed with the weapon in hand empty and the other one loaded brings the other to hand and fires it with the same press (the Irrlicht gone: the Hagel; the Hagel gone: the Irrlicht), and the Irrlicht come back to hand with the next load. Direct keeps the switch key only.",
+    "_t392_doc": "Before UPDATE 29 there was no dry switch (on false on every level): the fire key did nothing on an empty weapon until the pilot pressed the switch key.",
+    "on": {"easy": true, "assisted": true, "direct": false}
+  },
+  "rearm_pass": {
+    "_doc": "UPDATE 29 (T-392): the rearm pass. A jet in the air with any store under its full load that flies inside the gate (within side_m of the runway's centre line, the ends rounded, no higher than max_agl_m over the ground) for hold_s takes the ground crew's load aboard: the cannon's rounds, the Irrlicht, the Hagel and the bombs. No fuel and no repair: those are still a landing's. The next load is ready cooldown_s later. dry_text: the line shown once (for dry_s seconds) when the Irrlicht run out with a load ready; done_text: the line as the load comes aboard; while the Irrlicht or the cannon are empty the HUD marks the runway (mark_text and the range, mark_low_text with the height to come under while the jet is too high, the mark drawn mark_up_m over the runway); the weapons panel says panel_text under the Hagel while the Irrlicht are gone, or panel_wait_text with the seconds the crew still needs. Every assist level; it flies nothing for the pilot.",
+    "_t392_doc": "Before UPDATE 29 there was no rearm pass: a load came only with a landing and the crew's turnaround. on: false is that again.",
+    "on": true,
+    "side_m": 150.0,
+    "max_agl_m": 150.0,
+    "hold_s": 1.0,
+    "cooldown_s": 30.0,
+    "dry_text": "OUT OF IRRLICHT   FLY LOW OVER THE RUNWAY TO REARM",
+    "dry_s": 4.0,
+    "done_text": "REARMED",
+    "mark_text": "REARM",
+    "mark_low_text": "   UNDER %d m",
+    "mark_up_m": 30.0,
+    "panel_text": "REARM: LOW OVER THE RUNWAY",
+    "panel_wait_text": "NEXT LOAD IN %d s",
+    "sound": "jet_gear_thunk",
+    "sound_db": -6.0
+  },
   "net": {
     "_doc": "max_hit: the largest single hit a client's jet weapon may ask the host to apply (JetHub.net_by_target_hit).",
     "max_hit": 4000.0
