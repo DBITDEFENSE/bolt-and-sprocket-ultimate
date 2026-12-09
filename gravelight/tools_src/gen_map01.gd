@@ -378,7 +378,7 @@ const HIDE: Array = [
 	"Rail", "TowerLeg", "TowerHead", "SnowMound?", "Drift", "Boxcar", "Locomotive", "LocoCab", "BufferStop", "SignalBox",
 	"Gate", "FilingA", "Bunk", "MessTable", "ServingLine", "Pews", "Altar", "AltarTop", "Bell", "Font", "ChandelierVis",
 	"Confessional", "Turbine", "Catwalk", "Tank", "NurseryBed", "AdminStairs", "FlightA", "FlightB", "FlightC",
-	"NavBlock_Ammo*", "NavBlock_ArmorersBench", "NavBlock_Perk*", "CoreProp*", "KaueProp*", "KaueRoof", "NavBlock_Kaue*",
+	"NavBlock_Ammo*", "NavBlock_ArmorersBench", "NavBlock_Crucible*", "NavBlock_Perk*", "CoreProp*", "KaueProp*", "KaueRoof", "NavBlock_Kaue*",
 	"Prop_*", "AdminStairString*", "DaisSkirt",   # T-239: the solid dressing's colliders; the stair strings are drawn as panelled walls
 	"HFRail*",   # T-272: the headframe deck's railing bars (drawn by _dress_headframe_deck)
 ]
@@ -1165,6 +1165,15 @@ func build_ammo_blocks() -> void:
 		box(geo, "NavBlock_Ammo_" + str(ab[0]), p - h, p + h + Vector3(0, 0.62, 0), "metal")
 	var bp: Vector3 = ARMORERS_BENCH[0]   # the Armorer's Bench: 0.72 m out from the gatehouse, 1.5 m along it
 	box(geo, "NavBlock_ArmorersBench", bp + Vector3(0, 0, -0.75), bp + Vector3(0.72, 0.9, 0.75), "metal")
+	# T-393 (found by T-391's shop probe): the navmesh ran under the Crucible (the machine builds its own collision at
+	# load, after the bake), so a squad bot coming from the alcove behind it was routed through the machine's south end
+	# and wedged against the installers' crates (Prop_I_CrucibleGap). Its footprint, 1.6 m deep and 2 m wide round
+	# (46.2, 124), as on Map 0 and Totenhafen; bake-only (map_root takes its collision off at load). 1.6 m high: a
+	# taller box bakes a walkable island inside itself. Under the vault's 12 m roof the bake then put an island on
+	# its lid instead (0.75 x 1 m), so a ridge half a metre wide lies along the lid: what is left either side of it,
+	# and its own top, are narrower than an agent
+	box(geo, "NavBlock_Crucible", Vector3(45.4, CY, 123.0), Vector3(47.0, CY + 1.6, 125.0), "metal").add_to_group(&"bake_only", true)
+	box(geo, "NavBlock_CrucibleRidge", Vector3(45.95, CY + 1.6, 123.0), Vector3(46.45, CY + 3.2, 125.0), "metal").add_to_group(&"bake_only", true)
 
 
 # ================================================================== navigation

@@ -123,6 +123,92 @@ rendered before the wood changed); the drift's lamp from the lab's end looking w
 renderer's light caps to 256 a frame and 32 a mesh. The first cameras of a short `--only` run after `power` are
 taken while the zones are still switching on (214, then 246, then 278 lights lit): put two throwaway cameras first.
 
+## Navmesh fix: the Crucible's corner (its own commit; a gameplay fix, not part of the art pass)
+
+**DECISIONS sentence (for the lead to copy).** T-393, navmesh: Kaltenbrunn's bake had no block under the Crucible,
+so the navmesh ran under the machine and a squad bot coming from the alcove behind it was routed through the
+machine's south end, where it wedged against the installers' crates (found by T-391's shop probe, 2 runs of 3).
+`gen_map01.gd` now bakes `NavBlock_Crucible` (the machine's footprint, x 45.4 to 47.0, z 123.0 to 125.0, 1.6 m high)
+and `NavBlock_CrucibleRidge` on its lid, both bake-only and not drawn; this is the one deliberate navmesh change
+of T-393 and the pinned figures were re-set for it.
+
+**Why two blocks.** The block as proposed (1.6 m high) left a walkable island on its own lid, 0.75 x 1 m at
+y -16.0: the vault is 12 m high, so nothing stops the bake there (the other maps' Crucible blocks were not
+checked for the same island). A block
+to the roof bakes an island inside itself instead (the reason for the generators' 1.6 m rule). So the block stays
+1.6 m and a ridge 0.5 m wide and 1.6 m high lies along its lid: what is left either side of it, and its own top,
+are narrower than an agent. No island.
+
+**1. What changed.**
+- Navigation, per region (vertices, polygons, vertex sum): the nine regions other than `Nav_I_CORE_9` are identical
+  (all pinned in `test_u29_kaltenbrunn`, `NAV_REGIONS`). `Nav_I_CORE_9`: [143, 137, 11365939] -> [143, 137,
+  11363864] (the same counts by chance; the corners moved).
+- Fingerprint: `[10, 1148, 1053, 48578621]` -> `[10, 1148, 1053, 48576546]`. Re-set in `test_u29_kaltenbrunn`
+  and in `test_u28_models` (T-387's test, which pins the same figure).
+- Colliders under Geometry: `[495, 495, 29090944]` -> `[497, 497, 29277214]`: the two blocks and nothing else
+  (29090944 + 93500 + 92770). Both are in the `bake_only` group, so `map_root` sets their collision layer to 0 at
+  load: no collider a player, a bot or a bullet meets has changed. The 227 gameplay nodes: unchanged (same hash).
+- The hole (0.25 m cells): x 44.75 to 47.75, z 122.5 to 125.5, joined at its south-west to the hole the crates
+  already made. No navmesh under the machine, on the lid, or through the 0.3 m between the machine and the crates.
+
+**2. The Crucible's front and the bot.** (44.2, 124.0) is on the navmesh (0.55 m west of the hole).
+`probe_shop_floors.tscn -- --map=map01 --only=Crucible`, three runs on the final scene, each "34 shops, 23 stacked,
+6 walk tests: used 6":
+
+| From 8 m off | Before (T-391's three runs) | After, runs 1 / 2 / 3 |
+|---|---|---|
+| south-east | failed twice (stuck after 9.6 s and 9.7 s between the machine and the crates), used once | used after 1.7 / 1.9 / 1.9 s |
+| south | used | used after 1.4 / 1.4 / 1.4 s |
+| south-west | used | used after 1.6 / 1.8 / 1.8 s |
+| west | used | used after 1.6 / 1.8 / 1.8 s |
+| north | used | used after 1.6 / 1.8 / 1.8 s |
+| north-east | used | used after 2.1 / 2.3 / 2.3 s |
+
+East and north-west get no walk, as before (no point 8 m off there is joined by a path). From the south-east the
+bot's path now runs west of the crates, (43.75, 128.75), (43.5, 125.75), then the front.
+
+**3. The walk behind the machine.** It keeps two cells of navmesh, x 47.75 to 48.25 (0.5 m of agent centres, which
+is the whole walk less the agent's radius either side). Path queries on the saved scene before and after
+(`NavigationServer3D.map_get_path`, the ten regions loaded as they are):
+
+| From | To the Crucible's front, before -> after (m) | To the four vault doors |
+|---|---|---|
+| ground spawn (21, 110) | 29.6 -> 29.6 | unchanged |
+| ground spawn (47, 108) | 16.2 -> 16.2 | unchanged |
+| ground spawn (21, 122) | 23.3 -> 23.3 | unchanged |
+| the north-west door (20, 101) | 35.7 -> 37.5 | unchanged |
+| the north-east door (44.5, 101) | 22.6 -> 22.6 | within 0.1 |
+| the east door (49, 115) | 9.9 -> 9.9 | unchanged |
+| the south door (34, 131) | 12.0 -> 12.0 | within 0.1 |
+| behind the machine (47.8, 124) | 3.6 -> 5.7 | south door 15.3 -> 17.5, the others within 0.1 |
+| the alcove (47.6, 126.2) | 4.2 -> 7.9 | within 0.4 |
+| north of the machine (47.6, 122) | 3.9 -> 4.3 | within 0.2 |
+| the installers' corner (47, 129) | 6.6 -> 8.2 | within 0.3 |
+
+The vault has three ground spawns and no window. Every path is found before and after. From the three spawns and
+three of the four doors nothing changed. Three kinds of route are longer by more than a metre:
+- From the alcove, from behind the machine and from the installers' corner to the front (+1.6 to +3.7 m), and from
+  behind the machine to the south door (+2.2 m): these are the routes that went under the machine. They now go
+  round it: alcove (47.6, 126.2), north along the walk at x 47.8, round the north end at (45.0, 122.5), front. That
+  is the fix, and it is the walk T-383 bridged, still open end to end.
+- From the north-west door to the front, +1.8 m: the search now takes the south-west side of the pit instead of
+  the north-east one (both were there before and are there now; the Crucible's polygons were cut differently, so
+  the corridor search ranks them the other way). The spawn beside that door takes the same south-west side before
+  and after.
+Nothing that walked behind the machine is cut, so the block was not made smaller.
+
+**4. Tests on the final code, once each.** `test_u29_kaltenbrunn` 9/9 (125 asserts; new
+`test_the_navmesh_goes_round_the_crucible`: both blocks bake-only and undrawn, 25 points of the footprint off the
+navmesh, the front, the walk behind and the alcove on it); `test_u28_models` 5/5; `-gselect=map01` 41/41;
+script check 1340 scripts, 0 failed; the nine map01 smokes PASS, `smoke_map01_systems` (the Foreman's fight) among
+them (map01, opening, perks, reactive, sherman, survivors, systems, tower, world).
+
+**Regenerations for this commit: three** (the block; the block to the roof, which baked an island inside; the
+block with its ridge). The art dressing is the art commit's: the generator's only other change is the two lines.
+
+**Not checked.** The Foreman's own walk behind the machine in a fight was not watched (the smoke runs his fight; it
+does not say which side of the machine he passes). The dead were checked by path query, not by a round played.
+
 ## The three known items
 - **Lamp over the wall gun on the Rail Yard's west wall (Mosin-Nagant):** already in the scene (T-387's
   regeneration built it); seen lit before the power in `n0_B_mosin_wall`. Test: every wall gun has its `BuyLight`
@@ -139,6 +225,8 @@ taken while the zones are still switching on (214, then 246, then 278 lights lit
 ## Numbers
 - Navigation fingerprint `[10, 1148, 1053, 48578621]`: unchanged, not re-set. Colliders `[495, 495, 29090944]`:
   unchanged. Gameplay nodes (227, hash with engine-numbered names normalised): unchanged.
+  (These are the art pass's figures. The navmesh fix in its own commit re-set them on purpose: see "Navmesh fix:
+  the Crucible's corner".)
 - Lights in the scene: omni 204 -> 219 (+15, 7.4 %), spot 6 -> 6, shadowed omni 1 -> 1, shadowed spot 2 -> 2.
 - Frame cost from the WSL frames (`--cost`): busiest camera by draw calls `n1_A_yard_from_se` 1542 -> 1530;
   highest over all cameras 1542 -> 1535 (`d1_A_yard_from_se`). Most lights in view `n1_I_ledger_out` 259 -> 273
@@ -210,4 +298,5 @@ with the yard.
 - Kaltenbrunn: looked at 201 views of the map first, then fixed the twelve worst. Mostly it was dark after the power: the Core Vault, the lab tunnel, the ramps, the Generator Hall and the stairs are lit now.
 - The white slab over the maintenance stairs was the snow hillside poking into the stair house; it is hidden. The Crucible's girders now clear the Foreman. The lamp over the Mosin was already there.
 - Follow-up: the purple pit props in the lab tunnel were violet light on unlit timber (no lamp on the side you walk in from); a lamp over the vault door fixes it. The chapel's pews are pine now instead of black slabs, its walls less smeared, the Administration's upper ceiling is boarded, the Rail Yard's east lane has a third lamp.
+- Separate gameplay fix: squad bots no longer wedge at Kaltenbrunn's Crucible coming from the corner behind it (the navigation mesh ran under the machine; it goes round it now).
 - Paths, shops and collision did not change in the art pass (the navigation fingerprint is the same). Still to do: props for the Administration's upper floor, and the sun standing in the north by day (your call).
