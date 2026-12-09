@@ -41,16 +41,87 @@ wall was already in the scene since T-387's regeneration; it is seen lit before 
 | 10 | Gatehouse lane: the hoist house's wall a black slab, its caged lamp over the iron door never lit | `n1_A_gatehouse_lane` (52 -> 65) | fixed after the power: the lamp glows and lights the face. Before the power the face stays dark (the yard's lamps come on with the sweep) |
 | 11 | Chapel west aisle: the confessional a black box on an unlit wall | `n1_F_west_aisle` (34 -> 48), `n0_F_west_aisle` (29 -> 42) | fixed: a wall lantern |
 | 12 | Stair head: a pale blank slab in the room's south end (the snow hillside inside the stair house) | `n0_M_top`, `n1_M_top`; new camera `n1_M_landing1_up` | fixed: a drawn concrete block |
-| 13 | Administration upper floor: bare, a flat blotchy ceiling | `n1_C_upper_s`, `n1_C_upper_n`, `n1_C_radio_room` | not done |
-| 14 | Chapel long walls: the wood texture smeared along the wall, the floor reads red | `n1_F_east`, `n1_F_north_w`, `n0_F_from_nw` | not done |
-| 15 | Chapel pews: black slabs | `n1_F_from_lift` | not done |
+| 13 | Administration upper floor: bare, a flat blotchy ceiling | `n1_C_upper_s` (113 -> 80), `n1_C_radio_room` (119 -> 98), `d0_C_upper_s` | follow-up, the ceiling fixed: boarded under the eaves slab, the beams 8 cm proud. Still bare of props |
+| 14 | Chapel long walls: the wood texture smeared along the wall, the floor reads red | `n1_F_east`, `n1_F_north_w`, `n1_F_altar`, `n0_F_from_nw` | follow-up, the walls better: the chapel's own copy of the salt lays its strata 10 m long instead of 28 m. Close to a wall at a flat angle it still streaks. The floor's material is untouched; it reads less red where the two new sconce lights reach |
+| 15 | Chapel pews: black slabs | `n1_F_from_lift` (51 -> 58), `n1_F_from_nw` (53 -> 65) | follow-up, fixed: scrubbed pine boards between stained oak ends. Two of the north wall's sconces got their light; light alone did not do it (below) |
 | 16 | Lab before the power: dark east of the first rooms, blotchy plaster | `n0_H_hall_e`, `n0_H_coldstore`, `n0_H_specimen` | left: the emergency look is the design (D-063) |
 | 17 | Generator Hall before the power: red and dark | `n0_G_from_se`, `n0_G_from_ne` | left: same design |
-| 18 | Rail Yard east lane after the power: the boxcar's side black | `n1_B_east_lane` (41) | not done |
+| 18 | Rail Yard east lane after the power: the boxcar's side black | `n1_B_east_lane` (41 -> 48) | follow-up, partly: a third gooseneck on the east wall lights the lane, the rails and the boxcar's end. The black flank beside the camera is the locomotive's tender; its black paint stays black |
 | 19 | "Is the brick too red?" | `d1_B_mosin_wall`, `d1_A_gate`, `d1_A_east_lane` | decided: no (see above) |
 | 20 | Camera notes, not map faults: NPC name labels show with `hud_off`; the opening miner stands in front of `*_A_kaue_inside`; the Tesla mast hides "SCHACHT II" in `*_A_headframe_s`; a post stands before `*_A_yard_from_se` | | my camera placements |
 
 Twelve of the first twelve are fixed or partly fixed (ten fixed, two partly).
+
+## Follow-up after the lead's review (same branch, a second commit)
+
+**The purple timbers (`n1_R_h_corridor`, `n1_R_f_foot`).** The timber sets are material `pine`
+(`gravelight/world/materials.gd`: a brown ramp, (0.20, 0.14, 0.08) to (0.46, 0.35, 0.21)); the look pass takes its
+saturation to 0.395 (`data/look/_materials.json`), so it is close to grey-brown and shows the colour of whatever
+light it gets. The purple is light, not the material and not the renderer:
+- The Core level's ambient is violet by design (`data/look/map01_kaltenbrunn.json` zones.core `#42336b`, set by
+  `depth_grade.gd` from the camera's height, under -12.6 m). Without volumetric fog (the WSL frames, and the game's
+  Low preset) `depth_grade.gd` adds `core_no_fog_fill` 1.6 to its 0.62, so it stands at 2.22 against 0.43 with
+  SDFGI and fog on. A frame with the fill off and one at 0.43 (the owner's level) still showed the near sets purple,
+  so it is not only the software renderer.
+- The vault's violet flood (30 m, unshadowed, 15 m west of the drift) reaches the same faces through the door.
+- Every lamp of the drift hangs east of its first two sets. The faces a player sees walking in from the vault look
+  west: they had no lamp light at all, only the violet. Farther sets, lit by a lamp from the west, already read as
+  timber in the same frame. The same sets seen from above the Core level (`n1_R_h_down`, `n1_R_f_down`, camera at
+  -12 m, the depths' grade) read brown.
+- The LUT keeps violet at full saturation and greys the warmer rock, which widens the gap between the two.
+
+Fix: one caged lamp over the vault door on the drift's side (`_dress_u29()`, 10 m / 1.9, with the power). In
+`n1_R_h_corridor` the first sets now read as pale old pine. The grade, the LUT, the vault's flood and the material
+are untouched.
+
+Where else `pine` stands on this map: the three ramps' sets, the yard's log pile, the barracks' bunks, the mess benches, the chapel's
+doorway frames, the lift bay. Above -12.6 m it reads brown in every frame. At the three ramp foots the first set
+stands 1.2 m from the violet lamp that is "the heart's violet climbing the ramp" (`_dress_ramps`, on purpose) and
+reads violet on the face toward it; the sets above it read warm. Left as it is: that lamp is Nachtglas light, which
+ART_BIBLE section 6 allows. Before the power the drift's first sets are still lit by the violet ambient alone.
+
+**The Core pillar's plinth (`n1_I_from_sw`).** Inside the vault, under the violet ambient and the heart's floods:
+violet light on grey machine paint, which is right by the palette row "Kaltenbrunn Core, violet, full saturation".
+Unchanged.
+
+**Items 13, 14, 15, 18:** see the table. All four done or partly done:
+- 15, the pews. Two sconce lights on the north wall did not change them: a 1.5 lamp 6 m off leaves about 2 % on dark
+  stained wood. One frame with the Compatibility renderer's per-mesh light cap at 256 instead of 32 looked the same,
+  so the cap was not the reason. The wood is: boards and front planks `pine`, ends `furniture` (were `furniture`
+  and `beam`). The two lights stay (their sconces had a glow and no light).
+- 14, the walls. `_chapel_salt()` gives the meshes inside the chapel that use the shared `halite` a copy with
+  `uv1_scale` (0.1, 0.3, 0.1) (the shared one is (0.035, 0.3, 0.035)); same textures, same name `mats_halite` for
+  the glint pass. The shared material and the salt outside the chapel are unchanged.
+- 13, the ceiling. What was seen was the underside of the eaves slab (`stucco_trim`, 6.9 m), not the roof. A drawn
+  lining of `floorboards` 3 cm under it.
+- 18, the lane. `goose("B_RAILYARD", (59.85, 3.5, 32.0))`.
+
+**Numbers after the follow-up.** Navigation fingerprint `[10, 1148, 1053, 48578621]`, colliders
+`[495, 495, 29090944]`, 227 gameplay nodes: unchanged, not re-set. Omni lights 219 -> 223 (+4; 9.3 % over the 204
+base, cap 224), no new shadowed light. Draw calls at the busiest camera were not measured comparably: a short
+render reaches `n1_A_yard_from_se` while the power is still coming on (it printed 752 to 858 draws in three short
+runs against 1530 in the full run). What was added is one ceiling block, three lamp fixtures and one gooseneck. Tests, once on the final code (on top of
+u29-lead `ccc5864f`): script check 1340 scripts, 0 failed; `test_u29_kaltenbrunn` 8/8 (81 asserts); `-gselect=map01`
+41/41; licence gate current (117 folders); the nine map01 smokes PASS.
+
+**Regenerations in the follow-up: three, not one.** The first had the four items; the frames showed the ceiling
+lining was not seen (a wrong material key, then the eaves slab below it) and the pews unchanged, and the timbers'
+lamp came after its diagnosis. The scene in the commit is the third.
+
+**Frames.** Seen on the final scene: `n1_C_upper_s`, `n1_C_radio_room`, `d0_C_upper_s`, `n1_F_from_nw`,
+`n1_F_from_ne`, `n1_F_from_lift`. Seen on the second scene (the drift, the lane and the vault did not change after
+it): `n1_R_h_corridor`, `n1_B_east_lane`, `n1_I_from_sw`. Seen on the first (same wall code; the pews in them are
+still the dark ones): `n1_F_east`, `n1_F_north_w`, `n1_F_altar`, `n1_F_west_aisle`, `n0_F_from_nw`, `n0_F_from_lift`,
+`n0_F_east`, `n0_F_north_w`. Pairs: `after_189_n1_R_h_corridor` replaced; three pairs added (`147_n1_C_upper_s`,
+`165_n1_F_from_lift`, `168_n1_F_east`).
+
+**Not seen rendered in the follow-up.** `n1_C_upper_n` and the lobby's cameras with the new ceiling;
+`n1_R_f_foot` and the other ramp foots (nothing changed there); the pine pews before the power (`n0_F_*` were
+rendered before the wood changed); the drift's lamp from the lab's end looking west; anything on a real card.
+
+**For whoever renders this map under WSL.** The worktree's git-ignored `override.cfg` raises the Compatibility
+renderer's light caps to 256 a frame and 32 a mesh. The first cameras of a short `--only` run after `power` are
+taken while the zones are still switching on (214, then 246, then 278 lights lit): put two throwaway cameras first.
 
 ## The three known items
 - **Lamp over the wall gun on the Rail Yard's west wall (Mosin-Nagant):** already in the scene (T-387's
@@ -91,8 +162,8 @@ All 202 frames: `morning/screenshots/u29/kaltenbrunn/before/` and `after/` in th
 contact sheets in `_sheets/` and the cost lines in `_render.log`.
 
 ## Not done
-- Items 13, 14, 15 and 18 of the list (the Administration's upper floor, the chapel's wall texture and pews, the
-  boxcar's side after the power).
+- Of items 13, 14, 15 and 18 (done in the follow-up, see above): the upper floor is still bare of props, the
+  chapel's floor material is untouched, the locomotive's black flank stays black.
 - Nothing new before the power underground beyond four lanterns and the chapel's wall lantern: the red emergency
   look is kept.
 - No props were added ("what a miner left behind"): the frames said light first.
@@ -138,4 +209,5 @@ with the yard.
 ## Morning report lines
 - Kaltenbrunn: looked at 201 views of the map first, then fixed the twelve worst. Mostly it was dark after the power: the Core Vault, the lab tunnel, the ramps, the Generator Hall and the stairs are lit now.
 - The white slab over the maintenance stairs was the snow hillside poking into the stair house; it is hidden. The Crucible's girders now clear the Foreman. The lamp over the Mosin was already there.
-- Paths, shops and collision did not change (the navigation fingerprint is the same). Still to do: the Administration's bare upper floor, the chapel's smeared wall texture, and the sun standing in the north by day (your call).
+- Follow-up: the purple pit props in the lab tunnel were violet light on unlit timber (no lamp on the side you walk in from); a lamp over the vault door fixes it. The chapel's pews are pine now instead of black slabs, its walls less smeared, the Administration's upper ceiling is boarded, the Rail Yard's east lane has a third lamp.
+- Paths, shops and collision did not change in the art pass (the navigation fingerprint is the same). Still to do: props for the Administration's upper floor, and the sun standing in the north by day (your call).

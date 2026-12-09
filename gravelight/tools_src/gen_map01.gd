@@ -2600,16 +2600,17 @@ func _dress_chapel() -> void:
 		for c: Vector2 in [Vector2(-0.7, -0.7), Vector2(0.7, -0.7), Vector2(-0.7, 0.7), Vector2(0.7, 0.7)]:
 			CYL(Vector3(cx + c.x, y + 7.0, 80.2 + c.y), 0.16, 12.6, carved)
 		Props.crystal_cluster(dress, Vector3(cx + 0.55, y + 0.6, 80.8), int(cx * 13.0) + 101, 0.5, "salt_crystal")
-	# pews (7 per block on the pew colliders)
+	# pews (7 per block on the pew colliders). T-393: scrubbed pine boards between stained oak ends (they were stained oak
+	# between black timber ends, and every upright face was a black slab 6 m and more from any lamp)
 	for bx: float in [-10.0, 2.0, 14.0, 26.0]:
 		for k: int in 7:
 			var z0: float = 64.0 + k * 2.0
-			B(Vector3(bx + 0.05, y + 0.42, z0 + 0.55), Vector3(bx + 7.95, y + 0.5, z0 + 1.15), "furniture")
-			B(Vector3(bx + 0.05, y + 0.5, z0 + 1.1), Vector3(bx + 7.95, y + 0.95, z0 + 1.2), "furniture")
-			B(Vector3(bx + 0.05, y + 0.12, z0 + 0.15), Vector3(bx + 7.95, y + 0.2, z0 + 0.35), "furniture")
+			B(Vector3(bx + 0.05, y + 0.42, z0 + 0.55), Vector3(bx + 7.95, y + 0.5, z0 + 1.15), "pine")
+			B(Vector3(bx + 0.05, y + 0.5, z0 + 1.1), Vector3(bx + 7.95, y + 0.95, z0 + 1.2), "pine")
+			B(Vector3(bx + 0.05, y + 0.12, z0 + 0.15), Vector3(bx + 7.95, y + 0.2, z0 + 0.35), "pine")
 			for ex: float in [bx + 0.0, bx + 7.92]:
-				B(Vector3(ex, y, z0 + 0.45), Vector3(ex + 0.08, y + 0.98, z0 + 1.25), "beam")
-			B(Vector3(bx + 0.1, y, z0 + 0.6), Vector3(bx + 7.9, y + 0.42, z0 + 0.66), "beam")
+				B(Vector3(ex, y, z0 + 0.45), Vector3(ex + 0.08, y + 0.98, z0 + 1.25), "furniture")
+			B(Vector3(bx + 0.1, y, z0 + 0.6), Vector3(bx + 7.9, y + 0.42, z0 + 0.66), "pine")
 	# floor: a darker salt runner down the aisle and round the altar
 	_noshadow(B(Vector3(10.3, y, 60.6), Vector3(13.7, y + 0.012, 81.0), "halite", false))
 	_noshadow(B(Vector3(-15.0, y, 78.6), Vector3(39.0, y + 0.012, 79.2), "halite", false))
@@ -3586,6 +3587,45 @@ func _dress_u29() -> void:
 	# through the room's south end as a pale blank slab. A concrete block fills that end from the ground line to the
 	# roof (drawn only, no collider: nothing stands there, the flights and landings are all below it)
 	_noshadow(B(Vector3(-15.98, -0.12, 55.9), Vector3(-4.02, 3.99, 59.98), "concrete", false))
+	# Salt Chapel, the pews (n1_F_from_lift): every face a player sees coming in from the lift or the stairs looks
+	# north, away from the chandeliers, so the pews were black slabs after the power. Two of the north wall's sconces
+	# (they had a glow and no light) light them now
+	for sx: float in [-1.0, 21.0]:
+		power("F_CHAPEL", Vector3(sx, DY + 3.3, 61.3), 14.0, 1.5, CHAPEL_LAMP, false, {}, 0.4)
+	# Rail Yard, the east lane after the power (n1_B_east_lane): the locomotive's east side was a black wall beside
+	# the lane; a third gooseneck on the east wall opposite its cab
+	goose("B_RAILYARD", Vector3(59.85, 3.5, 32.0), 90.0)
+	# the Administration's upper floor: its ceiling was the underside of the eaves slab (stucco, 6.9 m), flat and blotchy
+	# over both rooms (n1_C_upper_s, n1_C_radio_room). Boarded like the lobby's ceiling below it (drawn only, under the
+	# slab; the beams stand 8 cm proud of it)
+	_noshadow(B(Vector3(-15.84, 6.865, 8.16), Vector3(-0.16, 6.895, 31.84), "floorboards", false))
+	# the lab's drift, its first timber sets (n1_R_h_corridor): the faces a player sees walking in from the vault look
+	# west, and every lamp of the drift hangs east of them, so they had only the heart's violet (the Core's ambient
+	# and the vault's flood through the door) and read purple beside the warm rock. A caged lamp over the vault door,
+	# on the drift's side, puts them in lamp light
+	bulkhead("I_CORE", Vector3(49.17, CY + 2.95, 115.0), -90.0, "sodium")
+	power("I_CORE", Vector3(49.75, CY + 2.8, 115.0), 10.0, 1.9)
+	_chapel_salt()
+
+
+## T-393: the Salt Chapel's walls read as smeared wood (n1_F_east, n1_F_north_w): the shared "halite" lays its strata
+## 28 m long and 3 m high (0.035 tiles a metre along, 0.3 up), which on a 30 m wall is one streak. The chapel's own
+## copy lays them 10 m long: still strata, no longer a smear. Same textures and the same name (MapAmbience finds the
+## salt by "mats_halite"), in the chapel only; the shared material and every other salt face are untouched.
+var _chapel_halite: StandardMaterial3D = null
+func _chapel_salt() -> void:
+	var src: Material = Mats.get_mat("halite")
+	if not (src is StandardMaterial3D):
+		return
+	if _chapel_halite == null:
+		_chapel_halite = src.duplicate() as StandardMaterial3D
+		_chapel_halite.uv1_scale = Vector3(0.1, 0.3, 0.1)
+	var box: AABB = AABB(Vector3(-17.0, DY - 1.0, 59.0), Vector3(58.0, 16.5, 32.0))
+	for root: Node3D in [geo, dress]:
+		for n: Node in root.find_children("*", "MeshInstance3D", true, false):
+			var mi: MeshInstance3D = n as MeshInstance3D
+			if mi.material_override == src and box.has_point(_xform_to_root(mi).origin):
+				mi.material_override = _chapel_halite
 
 
 ## Readability before power (D-063). The depths stay dark and red, but a player can find the way and see a

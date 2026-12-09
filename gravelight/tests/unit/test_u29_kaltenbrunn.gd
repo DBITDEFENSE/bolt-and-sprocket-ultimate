@@ -203,6 +203,9 @@ func test_the_audits_black_places_have_a_lamp() -> void:
 		"the locomotive's smokebox": Vector3(50.2, 0.3, 28.4), "the boxcar": Vector3(55.1, 0.3, 25.6),
 		"the hoist house's north face": Vector3(20.0, 3.25, 9.3), "the chapel's confessional": Vector3(-15.1, -9.7, 86.6),
 		"the maintenance stairs' foot, west": Vector3(-15.2, -9.6, 57.0),
+		"the chapel's pews, west": Vector3(-1.0, -8.7, 61.3), "the chapel's pews, east": Vector3(21.0, -8.7, 61.3),
+		"the locomotive's east side": Vector3(59.0, 3.2, 32.0),
+		"the lab drift's first timbers": Vector3(49.75, -15.2, 115.0),
 	}
 	var lights: Array[Node] = _map.find_children("*", "OmniLight3D", true, false)
 	for k: String in want.keys():
