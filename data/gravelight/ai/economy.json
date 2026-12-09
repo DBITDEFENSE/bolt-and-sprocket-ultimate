@@ -165,7 +165,9 @@
     ],
     "_plan_avoid_doc": "T-107: zones the power route never plans through (bots cannot ride the Kaltenbrunn lift); the stairs route is the one they can walk. T-115: and Mondlicht's yard (no air; the bots cross it only on a training loop between the posts)."
   },
+  "_priorities_flak_doc": "T-394: priorities.flak = a flak emplacement on Map 0 while the airship is due (BotFlak; the rule's numbers are data/gravelight/flak_line.json bots). Not lessened by distance; with the ship in the sky the errand takes flak_line.json bots.value_here instead.",
   "priorities": {
+    "flak": 0.97,
     "perk": 0.95,
     "gun": 0.8,
     "ammo_box": 0.9,

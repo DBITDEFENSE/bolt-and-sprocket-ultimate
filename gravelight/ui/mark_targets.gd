@@ -60,6 +60,10 @@ static func _one(n: Node) -> Dictionary:
 		return {"kind": "buy", "sub": "trap", "label": "Trap", "price": tc}
 	if n is ArmorersBench:
 		return {"kind": "buy", "sub": "bench", "label": "Armorer's Bench", "price": 0}
+	if n is FlakEmplacement:   # T-394: BUY THIS on an unbought flak emplacement sends a bot to crew it
+		if (n as FlakEmplacement).bought:
+			return {}
+		return {"kind": "buy", "sub": BotFlak.KIND, "label": "Flak emplacement", "price": FlakLine.price()}
 	if n is PowerSwitch:
 		if GameState.power_on:
 			return {}

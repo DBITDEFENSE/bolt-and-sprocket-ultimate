@@ -109,7 +109,7 @@ func test_spots_stand_apart() -> void:
 	for i: int in at.size():
 		assert_gt(at[i].distance_to(free_gun), 50.0, "emplacement %d is not on top of the free flak gun" % i)
 		for j: int in range(i + 1, at.size()):
-			assert_gt(at[i].distance_to(at[j]), 60.0, "emplacements %d and %d are apart" % [i, j])
+			assert_gt(at[i].distance_to(at[j]), 45.0, "emplacements %d and %d are apart" % [i, j])
 	# every spot bears on the ship's loop: some point of it inside the range and the mount's arc
 	for i2: int in at.size():
 		var from: Vector3 = Vector3(at[i2].x, 1.5, at[i2].y)
@@ -356,3 +356,62 @@ func test_the_navmesh_cut_leaves_a_hole_and_whole_edges() -> void:
 	var up: Dictionary = FlakLine.cut_polys(verts, polys, FlakLine.nav_hole(Vector2(8.0, 10.0), 3.45, 8), 4.0, 0.6)
 	assert_eq(int(up["cut"]), 0, "a hole 4 m above the floor cuts nothing")
 	assert_eq((up["polys"] as Array).size(), 2)
+
+
+# ------------------------------------------------------------------ the bots' rule (BotFlak)
+
+func test_bots_rule_due_and_wants() -> void:
+	var b: Dictionary = BotFlak.cfg()
+	assert_true(bool(b.get("enabled", false)), "the bots' rule is on in the table")
+	var due_rounds: int = int(b["due_rounds"])
+	var price: int = FlakLine.price()
+	var keep: int = int(b["reserve"])
+	# due: the jet has flown and the round is within due_rounds of the visit
+	assert_false(BotFlak.due(b, false, 14, 14), "never due before the jet has flown")
+	assert_false(BotFlak.due(b, true, 14 - due_rounds - 1, 14), "not due %d rounds before the visit" % (due_rounds + 1))
+	assert_true(BotFlak.due(b, true, 14 - due_rounds, 14), "due %d rounds before" % due_rounds)
+	assert_true(BotFlak.due(b, true, 14, 14), "due on the round itself")
+	# wants: the ship here or due, the price on top of the reserve, per_bot each
+	assert_false(BotFlak.wants(b, false, false, 99999, price, 0, 3), "no ship here or due: nothing is bought")
+	assert_false(BotFlak.wants(b, false, true, price + keep - 1, price, 0, 3), "one Scrip under the price + the reserve: no")
+	assert_true(BotFlak.wants(b, false, true, price + keep, price, 0, 3), "the price on top of the reserve: yes")
+	assert_false(BotFlak.wants(b, false, true, 99999, price, int(b["per_bot"]), 2), "due: per_bot each (it has bought its one)")
+	assert_true(BotFlak.wants(b, true, false, 99999, price, int(b["per_bot"]), 2), "the ship in the sky and guns still for sale: per_bot does not count")
+	assert_false(BotFlak.wants(b, true, false, 99999, price, 0, 0), "nothing left to buy")
+	var off: Dictionary = b.duplicate()
+	off["enabled"] = false
+	assert_false(BotFlak.wants(off, true, true, 99999, price, 0, 3), "switched off in the table: nothing")
+	# the errand's value: over every shop's with the ship in the sky, the shop value when due
+	assert_gt(BotFlak.value(b, true, 0.5), 1.0, "in the sky the errand is worth more than any shop (their values end at 1)")
+	assert_almost_eq(BotFlak.value(b, false, 0.5), 0.5, 0.0001)
+	assert_gt(BotFlak.range_m(b, true), BotFlak.range_m(b, false), "a bot walks farther with the ship in the sky")
+	var pr: Dictionary = BotAIData.table("economy").get("priorities", {})
+	assert_true(pr.has(BotFlak.KIND), "economy.json has the shop kind's priority")
+	assert_gt(float(pr[BotFlak.KIND]), float(pr["perk"]), "due, an emplacement comes before a tonic")
+
+
+func test_bots_shop_kind_is_wired() -> void:
+	# the purchase is its own category in the bots' metrics, and BUY THIS on an emplacement is a purchase order
+	assert_eq(BotMetrics.category_of(str(FlakLine.cfg()["item_id"]), {}, {}, {}), BotFlak.KIND)
+	var g: FlakEmplacement = FlakEmplacement.new()
+	g.spot = FlakLine.rows()[0]
+	add_child_autofree(g)
+	var c: Dictionary = MarkTargets.classify(g)
+	assert_eq(str(c.get("kind", "")), "buy")
+	assert_eq(str(c.get("sub", "")), BotFlak.KIND)
+	assert_eq(int(c.get("price", 0)), FlakLine.price())
+	assert_eq(BotMarkOrders.route("buy", c), "buy", "a Buy mark on it is carried out as a purchase")
+	assert_eq(BotMarkOrders.refusal(BotFlak.KIND, {}), "", "a squad bot may take it")
+	assert_ne(BotMarkOrders.refusal(BotFlak.KIND, {"companion": true}), "", "a companion (Jakub) buys nothing")
+	g.bought = true
+	assert_eq(str(MarkTargets.classify(g).get("kind", "")), "go", "a crewed emplacement is nothing to buy")
+	# the shop rule's needs (T-391): its solid is a child of the shop node, its use box in front of the ring
+	var solid: Node = g.get_node_or_null("Solid")
+	assert_not_null(solid, "the emplacement's solid is its own child (a sight ray stopped by it counts as arriving)")
+	assert_true(solid != null and g.is_ancestor_of(solid))
+	assert_true(BotBrain.sight_hit_ok({"collider": solid, "position": g.global_position}, BotBrain.use_point(g), g, 0.25), "BotBrain.sight_hit_ok takes the ring for the shop itself")
+	var m: Dictionary = FlakLine.sec("model")
+	var hole: float = (float(m["ring_r_m"]) + float(m["bag_w_m"]) + float(m["nav_margin_m"])) / cos(PI / float(int(m["nav_sides"])))
+	var front: Vector3 = BotBrain._front_of(g)
+	assert_gt(Vector2(front.x - g.global_position.x, front.z - g.global_position.z).length(), hole, "the bots' first spot (the use box's front) lies outside the navmesh hole")
+	assert_lt(Vector2(front.x - BotBrain.use_point(g).x, front.z - BotBrain.use_point(g).z).length(), float(BotBrain.shop_reach_cfg().get("stand_max_flat_m", 2.0)), "and within the shop rule's reach of the price board")

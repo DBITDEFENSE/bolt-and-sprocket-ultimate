@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://gravelight/tools_src/smoke_flak_line_bots.gd" id="1"]
+
+[node name="SmokeFlakLineBots" type="Node"]
+script = ExtResource("1")
