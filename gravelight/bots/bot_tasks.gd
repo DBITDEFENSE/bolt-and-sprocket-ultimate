@@ -28,8 +28,12 @@ func run(e: Dictionary, delta: float) -> String:
 	if node == null:
 		return "done" if str(e.get("kind", "")) == "shoot_moving" else "failed"
 	if brain.squad.time() > float(e.get("until", INF)):
-		if float(e.get("hold", 0.0)) <= 0.0 and not bool(e.get("fed", false)) and not bool(e.get("paid", false)):
-			e["why"] = "timed out on the way"   # T-382: never got to it (BotBrain.finish_task gives it up for a while)
+		# T-391: out of time is not a reason to leave the shop alone (no `why`: BotBrain.finish_task gives up only on
+		# "no way there", "stuck on the way", "no spot on its floor" and "it stands on another floor"). T-382 wrote
+		# "timed out on the way" here for every errand with no hold, and that banned the shop for give_up_s: the time
+		# is 20 s plus (flat metres - 20) / 3.5, so a machine 5 m off on the flat and 60 m by the stairs ran out
+		# mid-walk, as did a bot walking at the 0.35 factor, as did a bot at the shop whose hold had just been set
+		# back to 0 for a weapon swap. The errand ends; the next think may start it again from where the bot stands.
 		return "failed"
 	var kind: String = str(e.get("kind", ""))
 	if OBJECTIVE_KINDS.has(kind) or (kind == "crate" and e.has("id")):
