@@ -28,6 +28,8 @@ var _accent_bar: ColorRect
 var _stamp: Label
 var _backdrop: FinePrint
 var _settings: SettingsMenu = null
+var _foot: Label = null
+var _foot_pad: int = 0
 
 
 ## T-203: the Windows build (export feature "cz_direct") opens on the CLAUDE ZOMBIES menu once at boot; Quit >
@@ -68,6 +70,7 @@ func _build() -> void:
 	_backdrop.lines = PackedStringArray(hub.get("fine_print", []))
 	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_backdrop)
+	_build_shade()
 	# left: title + doors
 	var left: VBoxContainer = VBoxContainer.new()
 	left.position = Vector2(130, 110)
@@ -130,13 +133,64 @@ func _build() -> void:
 	_stamp.visible = false
 	add_child(_stamp)
 	# footer
-	var foot: Label = UIKit.label("[Enter / A]  %s        [Esc / B]  %s        [↑ ↓]  %s" % [
-		str(hub.get("footer_accept", "ACCEPT")), str(hub.get("footer_back", "BACK")), str(hub.get("footer_move", "BROWSE"))], 18, UIKit.FAINT)
-	foot.position = Vector2(130, 1010)
-	add_child(foot)
+	_foot = UIKit.label(footer_text(false), 18, UIKit.DIM)   # T-397: the keys of the device in hand, and readable
+	_foot.position = Vector2(130, 1010)
+	add_child(_foot)
 	var ver: Label = UIKit.label(str(hub.get("version", "build %s")) % Game.VERSION, 18, UIKit.FAINT)
 	ver.position = Vector2(1640, 1010)
 	add_child(ver)
+
+
+## T-397: the drifting fine print stays behind the preview card's side of the screen: the title, the door list and
+## the footer's keys stand on a dark fall-off instead of on moving text of nearly their own brightness.
+func _build_shade() -> void:
+	var grad: Gradient = Gradient.new()
+	grad.set_color(0, Color(UIKit.INK, 0.92))
+	grad.set_color(1, Color(UIKit.INK, 0.0))
+	var gt: GradientTexture2D = GradientTexture2D.new()
+	gt.gradient = grad
+	gt.fill_from = Vector2(0.3, 0.0)
+	gt.fill_to = Vector2(0.62, 0.0)
+	var left: TextureRect = TextureRect.new()
+	left.name = "Shade"
+	left.texture = gt
+	left.set_anchors_preset(Control.PRESET_FULL_RECT)
+	left.stretch_mode = TextureRect.STRETCH_SCALE
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(left)
+	var g2: Gradient = Gradient.new()
+	g2.set_color(0, Color(UIKit.INK, 0.0))
+	g2.set_color(1, Color(UIKit.INK, 0.9))
+	var gt2: GradientTexture2D = GradientTexture2D.new()
+	gt2.gradient = g2
+	gt2.fill_from = Vector2(0.0, 0.86)
+	gt2.fill_to = Vector2(0.0, 0.93)
+	var foot: TextureRect = TextureRect.new()
+	foot.name = "FootShade"
+	foot.texture = gt2
+	foot.set_anchors_preset(Control.PRESET_FULL_RECT)
+	foot.stretch_mode = TextureRect.STRETCH_SCALE
+	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(foot)
+
+
+## The footer's keys for the device in hand (pure given the hub table).
+func footer_text(pad: bool) -> String:
+	var keys: PackedStringArray = ["A", "B", "D-PAD"] if pad else ["ENTER", "ESC", "↑ ↓"]
+	return "[%s]  %s        [%s]  %s        [%s]  %s" % [keys[0], str(hub.get("footer_accept", "ACCEPT")), keys[1],
+		str(hub.get("footer_back", "BACK")), keys[2], str(hub.get("footer_move", "BROWSE"))]
+
+
+## The footer follows the last device used (the hub runs before GLSettings is active, so it watches for itself).
+func _input(event: InputEvent) -> void:
+	var pad: int = -1
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.5):
+		pad = 1
+	elif event is InputEventKey or event is InputEventMouseButton:
+		pad = 0
+	if pad >= 0 and pad != _foot_pad and _foot != null:
+		_foot_pad = pad
+		_foot.text = footer_text(pad == 1)
 
 
 func _door_button(d: Dictionary, i: int) -> Button:

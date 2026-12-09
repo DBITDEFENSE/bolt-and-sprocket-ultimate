@@ -996,6 +996,26 @@ static func empty_state(title: String, line: String = "") -> VBoxContainer:
 	return v
 
 
+## The buttons of one row, wired left to right for the D-pad and the arrow keys; the ends stop. (Left alone, the
+## engine's guess goes from a small button to the wide row above it instead of to the button beside it.) Call it when
+## the row and its buttons are in the tree.
+static func wire_row(row: Node) -> void:
+	var list: Array[Control] = []
+	_row_focusables(row, list)
+	for i: int in list.size():
+		var c: Control = list[i]
+		c.focus_neighbor_left = c.get_path_to(list[maxi(0, i - 1)])
+		c.focus_neighbor_right = c.get_path_to(list[mini(list.size() - 1, i + 1)])
+
+
+static func _row_focusables(n: Node, out: Array[Control]) -> void:
+	for ch: Node in n.get_children():
+		var c: Control = ch as Control
+		if c != null and c.visible and c.focus_mode == Control.FOCUS_ALL:
+			out.append(c)
+		_row_focusables(ch, out)
+
+
 # ---------------------------------------------------------------- key and pad hints, in one place
 
 ## What each hint is called on a keyboard and on a pad.

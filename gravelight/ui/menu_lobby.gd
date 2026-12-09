@@ -126,8 +126,7 @@ func build_side() -> Control:
 	var col: VBoxContainer = VBoxContainer.new()
 	col.name = "Side"
 	col.add_theme_constant_override("separation", MenuKit.gap("m"))
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.size_flags_vertical = Control.SIZE_EXPAND_FILL   # (as wide as what it holds: the list takes the rest)
 	_lineup = SquadLineup.new()
 	_lineup.visible = false
 	_lineup.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -155,7 +154,10 @@ func _fill_you() -> void:
 	card.name = "MyCard"
 	card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_you.add_child(card)
-	_you.add_child(MenuKit.para("Your Player Card. Change it in Customize on the main menu; your name is changed here.", MenuKit.size("body"), MenuKit.DIM.lightened(0.12)))
+	# (one line each, cut if ever too long: a wrapping label outside the scroll reports a huge height before it knows
+	# its width, and the page, anchored to the screen, then stays taller than the screen)
+	for line: String in ["Your Player Card. Change it in Customize on the main menu.", "Your name is changed here, under Change name."]:
+		_you.add_child(MenuKit.one_line(MenuKit.text("body", line, MenuKit.DIM.lightened(0.12))))
 
 
 func build() -> void:
@@ -207,27 +209,34 @@ func _status_notice() -> Control:
 	return MenuKit.notice(_status, "error", next_step(_status))
 
 
-## The plain next step for a failure line (pure, tested): never empty for a line the lobby service can give.
+## The plain next step for a failure line (pure, tested): what the player can do now. The lines are the lobby
+## service's and Net's own (LobbyService.friendly, Net.last_error, the reasons of a drop); none is left without one.
 static func next_step(reason: String) -> String:
 	var r: String = reason.to_lower()
-	if r.contains("code"):
-		return "Check the six letters with the host and type them again, or ask them for a new code."
-	if r.contains("full"):
-		return "Pick another game in Find a Game, or host your own and share the code."
-	if r.contains("already started"):
-		return "Ask the host for the code of their next game, or use Quick Match."
-	if r.contains("too many") or r.contains("try again later"):
+	if r.contains("removed you") or r.contains("kicked"):
+		return "You can join another game, or host your own."
+	if r.contains("host left"):
+		return "Host a new game, or join another one."
+	if r.contains("download the map"):
+		return "Try joining again. If it fails again, ask the host to pick another map."
+	if r.contains("couldn't host on port"):
+		return "Another copy of the game may be using that port. Close it and try again."
+	if r.contains("isn't set up") or r.contains("configured") or r.contains("webrtc"):
+		return "Online lobbies are off in this build. Local Network (LAN) still works."
+	if r.contains("reach the lobby service"):
+		return "Try again in a minute. Players on your own network can use Local Network (LAN) meanwhile."
+	if r.contains("service is full") or r.contains("too many"):
 		return "Wait a minute, then try again."
+	if r.contains("lost the connection") or r.contains("the host") or r.contains("couldn't connect") or r.contains("timed out"):
+		return "Try joining again with the same code or address. If it keeps failing, ask the host to open a new game."
 	if r.contains("already have an open lobby"):
 		return "Wait a moment for the old one to close, then host again."
-	if r.contains("reach") or r.contains("connection") or r.contains("network") or r.contains("timed out"):
-		return "Check your internet connection and try again. Players on your own network can still use Local Network (LAN)."
-	if r.contains("isn't set up") or r.contains("not set up"):
-		return "Online lobbies are off in this build. Local Network (LAN) still works."
-	if r.contains("kicked") or r.contains("removed"):
-		return "You can join another game, or host your own."
-	if r.contains("host left") or r.contains("closed") or r.contains("dropped") or r.contains("lost"):
-		return "Host a new game, or join another one."
+	if r.contains("already started"):
+		return "Ask the host for the code of their next game, or use Quick Match."
+	if r.contains("full"):
+		return "Pick another game in Find a Game, or host your own and share the code."
+	if r.contains("code"):
+		return "Check the six letters with the host and type them again, or ask them for a new code."
 	return "Try again, or host a game of your own."
 
 
@@ -270,6 +279,7 @@ func _page_actions(primary: Button, back_to: String = "home") -> void:
 		var back: Button = MenuKit.quiet_button("Back", _go.bind(back_to), "ui_back")
 		back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(back)
+	MenuKit.wire_row(row)
 
 
 # ================================================================== pages
@@ -325,6 +335,7 @@ func _build_home() -> void:
 	content.add_child(small)
 	small.add_child(MenuKit.quiet_button("Local Network (LAN)", _go.bind("lan")))
 	small.add_child(MenuKit.quiet_button("Change name (%s)" % Lobbies.display_name(), _go.bind("name")))
+	MenuKit.wire_row(small)
 	if Lobbies.backend_kind == "mock":
 		content.add_child(MenuKit.para("(local test lobbies: the mock lobby service on port %d)" % Lobbies.mock_port, MenuKit.size("caption"), MenuKit.DIM))
 
@@ -407,12 +418,14 @@ func _build_browse() -> void:
 		var qm: Button = MenuKit.button("Quick Match", _quick, MenuKit.size("button"), "ui_confirm")
 		qm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		acts.add_child(qm)
+		MenuKit.wire_row(acts)
 	var foot: HBoxContainer = HBoxContainer.new()
 	foot.name = "Actions"
 	foot.add_theme_constant_override("separation", MenuKit.gap("l"))
 	content.add_child(foot)
 	foot.add_child(MenuKit.button("Refresh", Lobbies.refresh, MenuKit.size("body_large")))
 	foot.add_child(MenuKit.quiet_button("Back", _go.bind("home"), "ui_back"))
+	MenuKit.wire_row(foot)
 
 
 ## "12 public games, refreshed every 5 s" (pure, tested).
@@ -703,6 +716,7 @@ func _build_survivor_pick() -> void:
 		elif taken.has(id):
 			b.tooltip_text = "Taken by a squadmate."
 		row.add_child(b)
+	MenuKit.wire_row(row)
 	var mk: Dictionary = Muster.loadout_for(mine, ProfileSave.profile)
 	var lo: Button = MenuKit.button("Loadout:  " + Muster.summary(mk), _open_muster.bind(mine), MenuKit.size("body_large"))   # T-079
 	lo.name = "Loadout"
@@ -786,6 +800,7 @@ func _build_room_footer(host: bool, online: bool) -> void:
 	leave.name = "LeaveButton"
 	leave.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	footer.add_child(leave)
+	MenuKit.wire_row(footer)
 
 
 ## T-303: the host's settings panel (online): map, bots, public, Classic Rules, Easter Egg Mode, a starting round
