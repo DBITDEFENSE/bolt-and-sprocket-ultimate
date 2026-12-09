@@ -538,6 +538,8 @@ func test_16_the_shut_navmesh_leaves_the_map_when_the_breach_opens() -> void:
 	assert_lt(ends[1], 1.0, "breach open: it still does (it ended %.1f m short)" % ends[1])
 	assert_lt(up_dead[0], 1.0, "breach shut: the dead's path climbs the watchtower's ladder")
 	assert_lt(up_dead[1], 1.0, "breach open: it still does (it ended %.1f m short)" % up_dead[1])
+	assert_gt(up_bot[0], 3.0, "breach shut: a bot's path does not take the ladder")
+	assert_gt(up_bot[1], 3.0, "breach open: nor then")
 	assert_false(NavigationServer3D.region_get_map((holder.get_node("Shut") as NavigationRegion3D).get_rid()).is_valid(), "the shut region is off the navigation map")
 	assert_true((holder.get_node("Open") as NavigationRegion3D).enabled and not (holder.get_node("Shut") as NavigationRegion3D).enabled)
 	for lid2: RID in link_ids:
@@ -549,3 +551,25 @@ func test_16_the_shut_navmesh_leaves_the_map_when_the_breach_opens() -> void:
 		c.free()
 	NavigationServer3D.free_rid(m)
 	map.free()
+
+
+func test_17_a_map_without_zone_layers_keeps_its_ladders_off_the_bots_walk_layer() -> void:
+	# Map 0 has no zone layers: its three climb links (the watchtower's two ladders, the cellar hatch) were on layer 1,
+	# the layer a bot walks, and a bot cannot climb. They stay in the director's mask (every layer on such a map).
+	var holder: Node3D = Node3D.new()
+	add_child_autofree(holder)
+	var links: Array[NavigationLink3D] = ClimbLink.spawn_all(holder, &"map00_crossroads", {})
+	assert_eq(links.size(), 3, "Map 0's climb links")
+	var director: ZombieDirector = ZombieDirector.new()
+	director.recompute_nav_mask()
+	for l: NavigationLink3D in links:
+		assert_eq(l.navigation_layers & ClimbLink.WALK_MASK, 0, "%s is not on a layer a bot walks" % l.name)
+		assert_ne(l.navigation_layers & director.nav_mask, 0, "%s is on a layer the dead use" % l.name)
+	director.free()
+	# a map with zone layers is as it was: the zone's climb bit
+	var holder2: Node3D = Node3D.new()
+	add_child_autofree(holder2)
+	var zoned: Array[NavigationLink3D] = ClimbLink.spawn_all(holder2, &"map01_kaltenbrunn", {"A_MINEHEAD": 3})
+	assert_gt(zoned.size(), 0)
+	for l2: NavigationLink3D in zoned:
+		assert_eq(l2.navigation_layers, ClimbLink.climb_bit(3), "%s on its zone's climb layer" % l2.name)

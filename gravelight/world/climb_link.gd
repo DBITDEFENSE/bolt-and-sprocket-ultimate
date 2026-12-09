@@ -115,6 +115,12 @@ static func spawn_all(root: Node3D, map_id: StringName, zone_bits: Dictionary) -
 		var zone: String = str(row.get("zone", ""))
 		if zone != "" and zone_bits.has(zone):
 			link.navigation_layers = climb_bit(int(zone_bits[zone]))
+		elif zone_bits.is_empty():
+			# T-391: a map without zone layers (the Crossroads Inn): still a climb layer, not the walk layer. The
+			# director's mask is every layer there, so the dead keep their ladders; a bot's (WALK_MASK) leaves it out
+			# (T-153: a bot cannot climb). On layer 1 a bot's way up from the Old Cellar ran through the hatch and
+			# its way to the watchtower up the ladder, and it stood at the foot.
+			link.navigation_layers = climb_bit(1)
 		else:
 			link.navigation_layers = 1
 		link.set_meta(META, true)
