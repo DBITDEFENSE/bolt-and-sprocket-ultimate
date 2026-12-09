@@ -574,7 +574,11 @@ func _build_room() -> void:
 	var online: bool = Net.is_webrtc()
 	content.add_child(_room_head(host, online))
 	_build_squad()
-	if online:   # T-396: invite a friend to this lobby (T-398); only an online lobby has a code to invite to
+	var seated: int = 0
+	for pid0: int in Net.player_ids():
+		if not Net.is_bot_pid(pid0):
+			seated += 1
+	if online and seated < Net.max_slots():   # T-396: invite a friend to this lobby (T-398); only an online lobby has a code to invite to, and only one with a free seat has room
 		var invites: FriendsInviteList = FriendsInviteList.new()
 		invites.open_requested.connect(func() -> void: add_child(MenuFriends.new()))
 		content.add_child(invites)
