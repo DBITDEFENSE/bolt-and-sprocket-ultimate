@@ -26,6 +26,15 @@ extends Node
 ## wall-buy stands between the bot and the use box where the errand ended (exit 1); "bought from its own side" when
 ## it paid with nothing in between (it found a way round: not the finding); "not offered" when shop_stand gives no
 ## spot. Each wall-buy is tried before the next one's doors are opened. Exit 0 when nothing was bought through a wall.
+## T-391 follow-up (Kaltenbrunn's Crucible "has no bot spot"): the survey opened every door, but a zone that no door
+## opens stayed shut (Kaltenbrunn's Core Vault, I_CORE, opens when the Resonance Pylons are attuned: pylon.gd), its
+## navmesh layer out of the bots' mask, so every shop in it read "no spot". The survey now opens every zone of the
+## map (a line says which no door had opened); `--door-zones` keeps the zones as the doors leave them, and
+## `--shut=<door_id,...>` leaves those doors and their zones shut (Map 0's `door_old_cellar` keeps the cellar breach
+## shut, and with it the map's first navmesh). With `--only=<label>` each matching shop also gets a "why" row per
+## candidate of BotBrain.shop_stand (flat distance, use height, sight, reach; for a spot with no way there: where the
+## navmesh path ends, a shut door on it, the map-edge collider that cuts it and the navmesh beyond that edge) and,
+## when it is not a stacked shop, walk tests from 8 m off on its own floor (each of eight directions a path joins).
 ## `--slack=<m>`: shop_reach.sight_slack_m for this run only (0.6 is the merge's value; the shop's own body still
 ## counts as in sight, which the merge's rule did not need at that slack).
 
@@ -80,6 +89,9 @@ var _bought: int = 0
 var _scrip0: int = 0
 var _wb_cands: Array = []     # --wallbuy: {shop index, front, spots behind its wall}
 var _wb_i: int = -1           # the candidate being tried
+var _door_zones: bool = false # --door-zones: only the zones a door opens (the survey before the follow-up)
+var _shut_doors: PackedStringArray = []   # --shut=<door_id,...>: these doors and their zones stay shut
+var _keep_shut: PackedStringArray = []    # the zones of the doors left shut
 var _wb_home: Vector3 = Vector3.INF   # where the bot stood when the survey began (each candidate is judged from there)
 var _own_side: int = 0        # bought, but from the gun's own side (a way round was open): not the finding
 
@@ -101,6 +113,10 @@ func _ready() -> void:
 			_walls = true
 		elif a == "--wallbuy":
 			_wallbuy = true
+		elif a == "--door-zones":
+			_door_zones = true
+		elif a.begins_with("--shut="):
+			_shut_doors = a.substr(7).split(",", false)
 		elif a.begins_with("--slack="):
 			# T-391: the run's sight slack in place of the table's (0.6: the merge's rule, to show what it bought)
 			BotBrain.shop_reach_cfg()["sight_slack_m"] = float(a.substr(8))
@@ -154,7 +170,12 @@ func _setup() -> void:
 		GLBus.power_activated.emit()
 	for n: Node in get_tree().get_nodes_in_group(&"doors"):
 		if n is BuyDoor and not (n as BuyDoor).is_open and not _wallbuy:   # (--wallbuy: the rooms stay shut, as a match starts)
+			if _shut_doors.has(str((n as BuyDoor).door_id)):
+				_keep_shut.append(str((n as BuyDoor).opens_zone))
+				_keep_shut.append_array((n as BuyDoor).also_opens)
+				continue
 			(n as BuyDoor).open(1)
+	_open_zones()
 	for b: BotBrain in _map.squad.brains:
 		if b.player.is_bot and not b.player.is_companion and not b.is_player_bot:
 			_bot = b
@@ -165,6 +186,160 @@ func _setup() -> void:
 		return
 	_bot.set_physics_process(false)   # the probe drives its errand (BotTasks.run + the locomotion tick)
 	_map.player.global_position += Vector3(0, 0, 0)
+
+
+## "Every door open" is every zone open: a zone no BuyDoor opens (a quest, a set piece: Kaltenbrunn's Core Vault,
+## the Inn's grounds) is opened here too, or its shops read "no spot" for a reason that is no fault of theirs.
+func _open_zones() -> void:
+	if _wallbuy:
+		return   # (the rooms stay shut, as a match starts)
+	var open: Array = []
+	for z: Variant in _map.nav_zone_bits.keys():
+		if GameState.is_zone_open(StringName(z)):
+			open.append(str(z))
+	var shut: PackedStringArray = zones_to_open(_map.nav_zone_bits.keys(), open, _keep_shut)
+	if _door_zones:
+		_note("zones no door opened, left shut (--door-zones): [%s]" % ", ".join(shut))
+		return
+	for z2: String in shut:
+		GameState.open_zone(StringName(z2))
+	_note("zones no door opened, opened for the survey: [%s]" % ", ".join(shut))
+	if not _keep_shut.is_empty():
+		_note("doors left shut (--shut): [%s], their zones: [%s]" % [", ".join(_shut_doors), ", ".join(_keep_shut)])
+
+
+## T-391 follow-up (pure): the zones the survey has to open itself: every zone of the map that is not open once the
+## doors are (no door opens it), but for the zones of the doors `--shut` left shut. Kaltenbrunn: ["I_CORE"].
+static func zones_to_open(zones: Array, open: Array, keep_shut: PackedStringArray) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for z: Variant in zones:
+		if not open.has(str(z)) and not keep_shut.has(str(z)):
+			out.append(str(z))
+	return out
+
+
+## --only: which candidate of BotBrain.shop_stand fails which test for `n` (the same candidates in the same order,
+## the same tests: within stand_max_flat_m, the use box at a usable height, in sight, then a path; at most
+## reach_tries path checks).
+func _why(n: Node3D) -> void:
+	var c: Dictionary = BotBrain.shop_reach_cfg()
+	var lo: float = float(c.get("use_dy_min", -0.6))
+	var hi: float = float(c.get("use_dy_max", 2.6))
+	var max_flat: float = float(c.get("stand_max_flat_m", 2.0))
+	var up: Vector3 = _use_point(n)
+	var base: Vector3 = n.global_position
+	var cands: Array[Vector3] = []
+	var names: PackedStringArray = []
+	if n is Interactable:
+		cands.append(BotBrain._front_of(n as Interactable))
+		names.append("front")
+	cands.append(Vector3(up.x, base.y, up.z))
+	names.append("under the use box")
+	for r: Variant in c.get("ring_m", [0.9, 1.5]):
+		for k: int in 8:
+			var a: float = float(k) / 8.0 * TAU
+			cands.append(Vector3(up.x + cos(a) * float(r), base.y, up.z + sin(a) * float(r)))
+			names.append("ring %.1f m, %d" % [float(r), k])
+	var space: PhysicsDirectSpaceState3D = _bot.player.get_world_3d().direct_space_state
+	var tries: int = int(c.get("reach_tries", 3))
+	var zone: StringName = ZoneVolume.zone_at(get_tree(), up + Vector3.UP * 0.3)
+	_note("        why: zone %s (open %s), nav mask %d, the bot at %s, %d path checks at most" % [str(zone), str(GameState.is_zone_open(zone)),
+		_bot.squad.nav_mask(), str(_bot.player.global_position.snapped(Vector3(0.1, 0.1, 0.1))), tries])
+	_bot.forget_reach()
+	for i: int in cands.size():
+		if tries <= 0:
+			_note("        why: (no path checks left: the rest is not tried)")
+			break
+		var said: String = "no spot within %.1f m at a usable height" % max_flat
+		for dy: Variant in c.get("snap_drops_m", [0.3, 1.0, 1.7]):
+			var s: Vector3 = _bot.snap(Vector3(cands[i].x, up.y - float(dy), cands[i].z))
+			var flat: float = Vector2(s.x - up.x, s.z - up.z).length()
+			if flat > max_flat or not BotBrain.use_dy_ok(up.y, s.y, lo, hi):
+				said = "snaps to %s: %.2f m off on the flat (max %.1f), use dy %.2f (%.1f to %.1f)" % [str(s.snapped(Vector3(0.1, 0.1, 0.1))), flat, max_flat, up.y - s.y, lo, hi]
+				continue
+			var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(s + Vector3.UP * float(c.get("sight_height_m", 1.3)), up, 1, [_bot.player.get_rid()])
+			var hit: Dictionary = space.intersect_ray(q)
+			var col: Node = hit.get("collider") as Node
+			var sight: String = "free" if hit.is_empty() else "stops at %s %.2f m from the use box" % [str(col.name) if col != null else "?", (hit["position"] as Vector3).distance_to(up)]
+			if i > 0 and not _rule_accepts(s, up, n):
+				said = "spot %s: flat %.2f, use dy %.2f, sight %s: NOT IN SIGHT" % [str(s.snapped(Vector3(0.1, 0.1, 0.1))), flat, up.y - s.y, sight]
+				continue
+			tries -= 1
+			var ok: bool = _bot.reachable(s)
+			said = "spot %s: flat %.2f, use dy %.2f, sight %s%s, path %s" % [str(s.snapped(Vector3(0.1, 0.1, 0.1))), flat, up.y - s.y, sight,
+				" (not asked of the first candidate)" if i == 0 else "", "YES: this is the spot" if ok else "NO WAY THERE"]
+			if ok:
+				tries = 0
+			else:
+				said += _why_no_path(s)
+			break
+		_note("        why: %-18s %s" % [names[i], said])
+
+
+## The navmesh round a leg of a path, as rows of a 1 m grid ('#' navmesh under the cell's centre, '.' none): the box
+## of the leg grown by 6 m, and the navigation region the leg's middle lies on. For a leg that runs where no body may
+## walk (beyond a map's edge fence).
+func _nav_cells(a: Vector3, b: Vector3) -> String:
+	var x0: int = floori(minf(a.x, b.x)) - 6
+	var x1: int = ceili(maxf(a.x, b.x)) + 6
+	var z0: int = floori(minf(a.z, b.z)) - 6
+	var z1: int = ceili(maxf(a.z, b.z)) + 6
+	var rows: PackedStringArray = []
+	for z: int in range(z0, z1 + 1):
+		var row: String = ""
+		for x: int in range(x0, x1 + 1):
+			var c: Vector3 = Vector3(float(x) + 0.5, a.y, float(z) + 0.5)
+			var n: Vector3 = _bot.snap(c)
+			row += "#" if Vector2(n.x - c.x, n.z - c.z).length() < 0.05 and absf(n.y - a.y) < 1.0 else "."
+		rows.append("        why:   z %4d  %s" % [z, row])
+	var mid: Vector3 = a.lerp(b, 0.5)
+	var owner_rid: RID = NavigationServer3D.map_get_closest_point_owner(_bot.player.get_world_3d().navigation_map, mid)
+	var who: String = "?"
+	for r: Node in get_tree().root.find_children("*", "NavigationRegion3D", true, false):
+		if (r as NavigationRegion3D).get_rid() == owner_rid:
+			who = "%s (layers %d)" % [str(_map.get_path_to(r)), (r as NavigationRegion3D).navigation_layers]
+	return "        why:   the leg %s to %s beyond the edge lies on region %s; the navmesh round it, x %d to %d left to right:\n%s" % [
+		_p(a), _p(b), who, x0, x1, "\n".join(rows)]
+
+
+func _p(v: Vector3) -> String:
+	return str(v.snapped(Vector3(0.1, 0.1, 0.1)))
+
+
+## Why BotBrain.reachable says no for `dest`: the navmesh path on the bots' layers and where it ends, a shut door on
+## it, and where the map-edge cut (BotLocomotion.cut_at_edge) stops it: the edge collider the path runs through, the
+## path's points from there on, and the navmesh round the longest of the next legs (a path that leaves the map
+## through a spawn pocket runs over navmesh the bake should have carved away).
+func _why_no_path(dest: Vector3) -> String:
+	var from: Vector3 = _bot.player.global_position
+	var raw: PackedVector3Array = NavigationServer3D.map_get_path(_bot.player.get_world_3d().navigation_map, from, dest, true, _bot.squad.nav_mask())
+	if raw.is_empty():
+		return " [no navmesh path at all]"
+	var out: String = " [the navmesh path (%d points) ends at %s, %.1f m from the spot" % [raw.size(), _p(raw[raw.size() - 1]), raw[raw.size() - 1].distance_to(dest)]
+	for d: Node in get_tree().get_nodes_in_group(&"doors"):
+		if d is BuyDoor and not (d as BuyDoor).is_open and ZombieDirector.door_crossed(d as BuyDoor, raw):
+			out += "; it crosses the shut door %s" % BotBrain.door_label(d as BuyDoor)
+	var space: PhysicsDirectSpaceState3D = _bot.player.get_world_3d().direct_space_state
+	for i: int in range(1, raw.size()):
+		if raw[i - 1].distance_squared_to(raw[i]) < 0.0025:
+			continue
+		var h: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(raw[i - 1] + Vector3.UP * 1.0, raw[i] + Vector3.UP * 1.0, BotLocomotion.MASK_EDGE))
+		if h.is_empty():
+			continue
+		var at: Vector3 = (h["position"] as Vector3) - Vector3.UP * 1.0
+		var pts: PackedStringArray = []
+		for j: int in range(i - 1, mini(raw.size(), i + 5)):
+			pts.append(_p(raw[j]))
+		out += "; the map-edge cut stops it at %s, %.1f m from the spot, on %s; the path from there: %s" % [_p(at), at.distance_to(dest),
+			str(_map.get_path_to(h["collider"] as Node)), " ".join(pts)]
+		var la: int = -1   # the longest of the next legs
+		for j2: int in range(i, mini(raw.size() - 1, i + 5)):
+			if la < 0 or raw[j2].distance_to(raw[j2 + 1]) > raw[la].distance_to(raw[la + 1]):
+				la = j2
+		if la >= 0:
+			out += "\n" + _nav_cells(raw[la], raw[la + 1])
+		break
+	return out + "]"
 
 
 func _use_point(n: Node3D) -> Vector3:
@@ -503,6 +678,15 @@ func _survey() -> void:
 		_note(("STACKED " if stacked else "        ") + row)
 		if _only != "" and str(sh["label"]).contains(_only):
 			_dump(up)
+			_why(n)
+			if not stacked and tgt != Vector3.INF and _errand_stand(str(sh["kind"]), n) != Vector3.INF:
+				# walk tests all the same: from 8 m off on its own floor, each of eight directions a path joins
+				for k2: int in 8:
+					var a2: float = float(k2) / 8.0 * TAU
+					var from: Vector3 = _bot.snap(Vector3(tgt.x + cos(a2) * 8.0, tgt.y, tgt.z + sin(a2) * 8.0))
+					var pth: PackedVector3Array = NavigationServer3D.map_get_path(_bot.player.get_world_3d().navigation_map, from, tgt, true, _bot.squad.nav_mask())
+					if absf(from.y - tgt.y) < 1.0 and from.distance_to(tgt) > 5.0 and BotLocomotion.path_reaches(pth, tgt, 1.5, 1.5):
+						_tests.append({"shop": i, "from": from, "side": "8 m off, %s" % ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"][k2]})
 		if not stacked:
 			continue
 		_stacked += 1

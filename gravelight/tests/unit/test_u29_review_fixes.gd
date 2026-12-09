@@ -387,3 +387,22 @@ func test_13_the_boot_line_reads_the_render_thread_safely() -> void:
 	var line: String = GLSettings.boot_line()
 	assert_string_contains(line, "[GLSettings] ", "the line it was meant to print")
 	assert_string_contains(line, "| render thread ")
+
+
+# ================================================================== follow-up: "Kaltenbrunn's Crucible has no bot spot"
+
+func test_14_the_shop_survey_opens_the_zones_no_door_opens() -> void:
+	# The survey opened every door and called that every room open. Kaltenbrunn's Core Vault (I_CORE) is opened by no
+	# door (the Resonance Pylons open it: pylon.gd), so its navmesh layer stayed out of the bots' mask and the
+	# Crucible in it read "no spot" on a map where a squad bot walks up to it and uses it once the vault is open.
+	var probe: GDScript = load("res://gravelight/tools_src/probe_shop_floors.gd") as GDScript
+	var zones: Array = ["A_YARD", "H_LAB", "I_CORE"]
+	assert_eq(Array(probe.call("zones_to_open", zones, ["A_YARD", "H_LAB"], PackedStringArray())), ["I_CORE"], "the zone no door opened is opened by the survey")
+	assert_eq(Array(probe.call("zones_to_open", zones, zones, PackedStringArray())), [], "every zone open: nothing to do")
+	assert_eq(Array(probe.call("zones_to_open", zones, ["A_YARD"], PackedStringArray(["H_LAB"]))), ["I_CORE"], "--shut keeps a door's zone shut")
+	# and the fact the finding rests on: no door of the map opens the vault, the pylons do
+	var scene: String = FileAccess.get_file_as_string("res://gravelight/maps/map01_kaltenbrunn/map01.tscn")
+	assert_string_contains(scene, 'opens_zone = &"H_LAB"', "the scene's doors are read")
+	var re: RegEx = RegEx.create_from_string('(opens_zone = &"I_CORE")|(also_opens = PackedStringArray\\([^)]*I_CORE)')
+	assert_null(re.search(scene), "Kaltenbrunn: no door opens the Core Vault")
+	assert_string_contains(FileAccess.get_file_as_string("res://gravelight/world/pylon.gd"), 'open_zone(&"I_CORE")', "the pylons open it")

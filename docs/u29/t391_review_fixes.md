@@ -29,7 +29,7 @@ nearest stop behind any wall on any map is 0.42 m). Both of the brief's options 
 a shop's own room are stopped 0.14 to 0.20 m from the use box by bodies that are not children of the shop node, so
 the own-body rule alone would have turned those down. Measured with `probe_shop_floors --walls` on seven maps: 56
 of 214 shops share a wall with another room; the old slack accepted a spot behind the wall for 23 of them, the new
-rule for 0; no shop lost its spot (the three shops with no spot have none with 0.6 m either). The purchase itself:
+rule for 0; no shop lost its spot (the two shops with no spot have none with 0.6 m either). The purchase itself:
 on Map 0 it did not reproduce, on the base's code or with the old slack (the two wall-buys whose room is shut at a
 match's start are refused; the path budget goes to the room's own spots first). On Totenhafen with the old slack
 the bot bought 2 of 4 wall-buys from behind their wall with their room shut (the trench gun and the frag, standing
@@ -99,9 +99,10 @@ is not the shop's, and the walk from that spot to the shop's front is longer tha
 
 - Two counts differed by one between two runs of the same code (Fernflug A's 0.6 m column 5 then 6, Fernflug B's
   shared walls 7 then 6). The table is the second run. The cause was not looked into.
-- Shops with no spot at all, every door open: Map 0's airfield ammo box, Kaltenbrunn's Crucible, Fernflug A's Halle
-  ammo box. The same three have none with the 0.6 m slack, so the smaller slack cost no shop its spot, and no shop
-  gets a different spot than with 0.6 m.
+- Shops with no spot at all, every door open: Map 0's airfield ammo box and Fernflug A's Halle ammo box. They have
+  none with the 0.6 m slack either, so the smaller slack cost no shop its spot, and no shop gets a different spot
+  than with 0.6 m. (This list first named Kaltenbrunn's Crucible too. That was the survey's mistake, not the
+  shop's: see "Follow-up: Kaltenbrunn's Crucible" below, which also says why the airfield box has none.)
 - Wall-buys tried from behind their wall with their own room shut (`--wallbuy`, Scrip in hand, the errand run to
   its end):
   - Map 0, the base's code: 2 tried (trench gun, Thompson), 0 bought. The fixed code: 0 bought. The fixed code
@@ -113,6 +114,142 @@ is not the shop's, and the walk from that spot to the shop's front is longer tha
 - Item 10: the judged run with no shop matching printed PASS and exit 0 on the base; FAIL and exit 1 now.
 - Item 13: the boot line with Play.bat's option, after the fix: `[GLSettings] Windows 10.0.26300 | 16 threads |
   ... | render thread set on the command line (--render-thread) | ...`.
+
+## Follow-up: Kaltenbrunn's Crucible
+
+The lead's question after the merge: the survey says Kaltenbrunn's Crucible has no bot spot, so why, and fix it;
+and the same for Map 0's airfield ammo box. Short answers: the Crucible was the survey's mistake (fixed, in the
+probe); a bot uses that Crucible once the Core Vault is open, except from one corner, which needs a map change
+(not made, written out below). The airfield box is the map: Map 0's second navmesh. No bot rule, shop code or data
+changed.
+
+### Why `shop_stand` gave no spot
+
+Reach, and nothing else. The survey opened every door and called that every room open. Kaltenbrunn's Core Vault
+(zone `I_CORE`) is opened by no door: `gravelight/world/pylon.gd:283` opens it when three Resonance Pylons are
+attuned. With the vault shut the bots' navigation mask is 511 and the vault's region `Nav_I_CORE_9` is on layer
+512, so no path enters it. `probe_shop_floors.tscn -- --map=map01 --only=Crucible` (add `--door-zones` for the
+vault shut):
+
+| Candidate, in the rule's order | Spot | Flat | Use dy | Sight | Path, vault shut | Path, vault open |
+|---|---|---|---|---|---|---|
+| the front | (44.2, -17.5, 124.0) | 1.00 m | 0.50 | free (not asked of the first) | no way | yes: this is the spot |
+| under the use box | (45.2, -17.5, 124.0) | 0.00 m | 0.50 | free | no way | not tried |
+| ring 0.9 m, first | (46.2, -17.5, 124.0) | 0.90 m | 0.50 | free | no way | not tried |
+
+Three path checks is the budget (`shop_reach.reach_tries`), so the rest of the ring was never tried.
+
+- T-383's housing is not the cause. Its breast starts 2.33 m over the floor and the sight ray to the use box is
+  free. The crate `Prop_I_CrucibleGap` (T-239, older than T-383) lies under two ring spots the rule never gets to.
+- Before T-383: the old commit was not run (a second import in a worktree, with the disk 97 % full). From the diff:
+  T-383 changed neither the doors, the pylons nor the bake, and `smoke_bots_shop`'s header already said
+  "Kaltenbrunn's is in the Core Vault, which only the egg opens". So before and after T-383 a squad bot can use
+  this Crucible when the vault is open and not before, like a human.
+
+### The fix
+
+- `gravelight/tools_src/probe_shop_floors.gd`: the survey now opens every zone of the map and prints which ones no
+  door had opened (`zones_to_open`, pure). `--door-zones` keeps the zones as the doors leave them; `--shut=<door
+  ids>` leaves those doors and their zones shut. With `--only=<label>` each shop gets a "why" row per candidate
+  (flat, use dy, sight, path; for "no way": where the navmesh path ends, a shut door on it, the map-edge collider
+  that cuts it and the navmesh beyond that edge) and walk tests from 8 m off on its own floor, one for each of
+  eight directions a path joins.
+- `test_u29_review_fixes` test 14: the zones the survey opens, and that no door of Kaltenbrunn's scene opens
+  `I_CORE` while the pylons do.
+- Kaltenbrunn is the only one of the seven maps with a zone no door opens. Its row in the wall table is the same
+  with the vault open (34 shops, 10 share a wall, 0 accepted, 3 with 0.6 m). It now has no shop without a spot.
+
+### A squad bot at Kaltenbrunn's Crucible, vault open
+
+Walks from 8 m off on the vault's floor, three runs:
+
+| From | Run 1 (one walk only) | Run 2 | Run 3 (the final code) |
+|---|---|---|---|
+| south-east (47.3, 129.4) | **failed**, stuck after 9.6 s at (47.0, 125.6) | used after 9.1 s | **failed**, stuck after 9.7 s at (46.3, 125.7) |
+| south, south-west, west, north, north-east | not run | used, 1.5 to 2.3 s each | used, 1.5 to 2.3 s each |
+
+East and north-west got no walk: no point 8 m off there is joined by a path. So a bot holds at the Crucible from
+five directions every time, and from the south-east one time in three.
+
+### The south-east corner: a map change, not made
+
+Kaltenbrunn's bake has no block under the Crucible. Map 0, Totenhafen and the Fernflug maps have a
+`NavBlock_Crucible`; `gen_map01.gd` has none (T-175 added it to the Fernflug generator with the words "bots planned
+through the machine"). The navmesh runs under the machine, 0.2 m from its face. From the alcove behind it the path
+is (47.1, 127.8), (46.7, 125.7), (46.2, 124.7), (45.0, 124.3), (44.2, 124.0): through the machine's south end
+(its body is x 45.4 to 47.0, z 123.0 to 125.0), in the 0.3 m between it and the crate. The bot wedges there.
+
+What must change, for whoever owns Kaltenbrunn's generator (I did not edit it):
+
+- `gravelight/tools_src/gen_map01.gd`, in `build_ammo_blocks()`, after line 1167 (the `NavBlock_ArmorersBench`
+  box), add
+  `box(geo, "NavBlock_Crucible", Vector3(45.4, CY, 123.0), Vector3(47.0, CY + 1.6, 125.0), "metal").add_to_group(&"bake_only", true)`
+  (the Crucible stands at (46.2, CY, 124) turned 90 degrees, its body is 2.0 x 1.6 m; 1.6 m high stays under the
+  bake's agent height of 1.75, so no walkable island forms on its lid; the `bake_only` group is what the perk
+  spots use, `gravelight/maps/map_root.gd:83` switches its collider off, so nothing unseen stands round the machine).
+- Same file, line 381, the `HIDE` list: add `"NavBlock_Crucible"` so the grey box is not drawn.
+- Regenerate map01. This changes the navmesh of `Nav_I_CORE_9` and nothing else: a hole from x 44.9 to 47.5, z
+  122.5 to 125.5 (agent radius 0.5). To check afterwards: the front spot (44.2, 124.0) is still on the navmesh;
+  the walk behind the machine keeps about 0.6 m of navmesh between the hole and the back plate (x 47.5 to 48.1),
+  which is two cells, so look whether the dead still path behind the machine or go round (T-383 built the bridge
+  for that walk); then `probe_shop_floors.tscn -- --map=map01 --only=Crucible` should end "used" from the
+  south-east too.
+
+### The Crucible on the other maps
+
+`--only=Crucible` on each, the final code. Every one has its spot (the front, first candidate).
+
+| Map | Spot | Walk tests |
+|---|---|---|
+| Map 0 | (37.5, -2.7, 33.9) | 1 (from the floor above): used |
+| Totenhafen | (7.0, -1.6, 42.0) | 1 (from the floor above): used |
+| Fernflug A | (-56.5, 0.5, 146.0) | none ran (no test point was found), so the walk is not shown there |
+| Fernflug B | (-4.1, 0.5, 34.0) | 8 of 8 used |
+| Fernflug C | (-64.1, -5.5, 160.0) | 7 of 7 used |
+| Fernflug D | (-6.1, 0.5, 46.0) | 7 of 7 used |
+
+### Map 0's airfield ammo box
+
+It is the map, and it is wider than this one box.
+
+- With the cellar breach shut (`--map=map00 --only=AmmoBox_Airfield --shut=door_old_cellar`) the box has its spot,
+  the front at (-75.0, 0.5, 12.8), and a bot used it in 7 of 7 walks.
+- With every door open it has none. The path from the yard leaves the Inn's grounds through the west spawn pocket
+  at (-20, 15.7), crosses the land outside the fence to the firebreak, and `BotLocomotion.cut_at_edge` stops it at
+  the pocket's gate (`EdgeGates`), 55 m short. All three path checks end there.
+- Why a path exists out there: when both cellars are open the breach falls in and `sealed_passage.gd` swaps the
+  map's navmesh for `NavigationBreachOpen`. `gen_map00.gd` lines 197 to 201 bake the first navmesh, then free
+  **every** bake-only node, then bake the second one. The second bake was meant to differ by the breach's cut
+  alone. It also lacks the edge carve (`EdgeCarve`, line 1507), so the land up to 40 m beyond the fence is navmesh
+  and joins the yard through the spawn pockets. The probe's grid shows it west of the fence (x -38 to -22, z 10 to
+  32, all navmesh, on region `NavigationBreachOpen`). By the same lines the second bake also lacks the hayloft's
+  and the attic's stair rail panels and the Ho 229's footprint; those I read in the code and did not measure.
+- So after the breach opens, any bot path whose shortest way leaves through a pocket reads "no way there". The
+  dead path on the same navmesh. I did not look at what it does to them.
+- What must change (I did not edit the generator): in `gen_map00.gd` `_process`, free only the node named
+  `BreachNavCut` before `_bake_breach_open()`, and the rest of `_bake_only` after it. Then regenerate map00, which
+  changes `NavigationBreachOpen` only. Check: `--only=AmmoBox_Airfield` with every door open says "path YES".
+- The 136 m in the owner's log is a different thing and is the rule working as written:
+  `gravelight/bots/bot_economy.gd` line 954, a bot whose gun is nearly dry (under 12 %) may take "any reachable
+  box, however far", the nearest one that is not on its cooldown and has a spot. The box had a spot at that moment
+  or it would not have been offered. The log shows the errand replaced by "follow" three seconds later and says
+  nothing more. A cap on that distance is one line there if the owner wants one. I did not add it.
+- Fernflug A's Halle ammo box was left, as told.
+
+### What ran for the follow-up
+
+| What | Result |
+|---|---|
+| Script check | 1329 scripts, 0 failed |
+| `-gselect=test_u29_review_fixes` | 16 of 16 passed, 83 asserts |
+| `--only=Crucible` on map01 | three runs, the table above (the last on the final code: 5 used, 1 failed) |
+| `--only=Crucible` on the six other maps | the table above |
+| `--only=AmmoBox_Airfield` on map00, every door open, and with `--shut=door_old_cellar` | no spot; spot and 7 of 7 used |
+| `--walls` on map01 | row unchanged, no shop without a spot |
+| `smoke_shop_floors` | PASS, exit 0, 397 s, 0 script errors: 40 walk tests, used 39, gave up far off 1 |
+
+Not run again: `smoke_bots_shop`, `smoke_bots_shop_m0`, `smoke_botmode` and the other unit tests (only the probe,
+one test and this note changed). `smoke_bots_shop` still checks the Crucible on Map 0 only.
 
 ## What ran
 
@@ -163,7 +300,8 @@ Each once on the final code unless a line says otherwise. Nothing failed and not
 - **Item 9:** the 20 m is the literal the sound already used (`400.0`, squared, in `remote_body.gd`), not a
   setting. A run with no camera (headless) lays no remote prints.
 - **Item 6:** a landing or a slide with bloody boots lays no print either now. That is what the brief asked.
-- Kaltenbrunn's Crucible has no bot spot with every door open, before and after this work. Not looked into.
+- "Kaltenbrunn's Crucible has no bot spot" stood here, not looked into. It has been looked into since: the
+  follow-up section above.
 - The full unit suite was not run (the lead's rule).
 
 ## What only the owner can do
@@ -191,6 +329,13 @@ Each once on the final code unless a line says otherwise. Nothing failed and not
 - Bots no longer buy guns through walls. The old rule passed a spot behind a wall for 23 shops on 7 maps, the new
   one for 0. On Totenhafen a bot bought 2 of 4 wall guns that way with the old rule, 0 of 4 now.
 - The red script error at every game start is gone; the settings line prints again.
+- Follow-up: "Kaltenbrunn's Crucible has no bot spot" was the survey's mistake. The Core Vault is opened by the
+  pylons, not by a door, and the survey had left it shut. With the vault open a bot walks up and uses the Crucible
+  from five directions every time; from the south-east corner it wedges against the machine two times in three,
+  which needs a navmesh block in Kaltenbrunn's generator (written out, not made).
+- Map 0: once both cellars are open, the navmesh the map swaps to has no edge carve, so bot paths can leave
+  through a spawn pocket and read "no way there" (found on the airfield ammo box). The generator fix is written
+  out, not made.
 
 ## Five settings to tweak first
 
