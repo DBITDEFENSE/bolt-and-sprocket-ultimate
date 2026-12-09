@@ -1,3 +1,26 @@
+# Morning report: UPDATE 30, The Front Door (menus, friends, the store's groundwork)
+
+**State: merged to master on 2026-12-09.** Your sentence: "make the multiplayer menus and main menus look better, i feel like they can use some work, create a social aspect with friends online etc, lay ground work for a store where players can buy skins new weapons". Order `docs/work_orders/UPDATE_30.md`; DECISIONS T-396..T-400; one note per section in `docs/u30/`. **Nothing was seen on your graphics card**: every frame is a WSL software render.
+
+- **Menus:** ten before / after pairs in `docs/captures/u30_menus/`.
+  - The lobby room changed most: the join code big with Copy invite beside it, one card per seat with READY or NOT READY, Start pinned at the bottom with the reason it is greyed ("Waiting for Wren to be ready.").
+  - Co-op's first page is four tiles, Host a Game and Join with a Code on top. Find a Game is a list in columns.
+  - Every page: one focus look (the red plate), a bottom line that never scrolls with the keys for keyboard or pad, errors that say what to do next.
+  - A real bug fell out of it: with the map vote on and four players the old room was wider than the screen and overflowed the script stack every frame. Fixed.
+  - The main menu changed least: a bigger PLAY, your card and rank top right, two new rows (Friends, Store).
+  - Not done: the Play Again vote; Settings, Solo, Loadout, Customize, Collection, Stats and Challenges got the shared pieces only.
+- **Friends (main menu > Friends):** no account and no typed chat.
+  - You get a friend code (`XXX-XXX-XXX`). A friend types yours, you say yes, and you see each other: online, in a lobby, in a match (map and round).
+  - Join a friend's open lobby from the list, or invite them from your lobby room; an invite shows as a toast. Block, and "appear offline", are on the page.
+  - **It is live.** On your word I put its tables on the lobby service on 2026-12-09. What landed is the file byte for byte; the tables cannot be read or written from outside; wrong code guesses are counted and limited.
+  - **Not tested: two real PCs.** A request, a join and an invite between two real players have only run against the built-in stand-in service. So has moving your list to another PC.
+- **The Store (main menu > Store, "The Canteen"):** groundwork, no real money.
+  - You earn Coupons by playing: 6 a round survived, 20 a challenge, 30 on the day's first match, at most 300 a match. A profile that has already played gets a one-time gift by rank.
+  - Sixteen new skins and two bundles: six camos, an outfit colour per survivor, three kill-stamp inks, three chalk marks. Nothing you could already earn moved behind it.
+  - **No weapon is for sale yet**: every finished weapon model is already a game weapon. The pipe for one is built and tested (the host owns it, the whole squad finds it in the crate); the shelf says "coming soon".
+  - What real money would need (accounts, a server that owns the wallet, a payment provider, refunds, tax, age rating) is listed in `docs/STORE.md`. None of it is started.
+- **Tests:** the full unit suite ran once on the final branch, on top of UPDATE 29: 3,869 of 3,869. Six smokes passed: the menus by keyboard and by pad, the lobby, friends, the store, starting a match. Friends and the Store were rendered again after the menus pass and read as one design.
+
 # Morning report: UPDATE 29 (the review's fixes, flying, Kaltenbrunn, flak guns to buy)
 
 **State: merged to master on 2026-12-09.** Your sentence: "fix all and make flying better and improve second map, add anti aircraft gguns to buy that will shoot down blimp in first map. bots can buy these". Order `docs/work_orders/UPDATE_29.md`; DECISIONS T-390..T-395; one note per section in `docs/u29/`. **Nothing was seen on your graphics card**: every frame is a WSL software render, every number a scripted or headless run.

@@ -98,7 +98,9 @@ static func frame_inset(vp: Vector2) -> float:
 ## `base` + the inset), following the viewport as it resizes. Menus centre on 21:9 / 32:9 instead of stretching.
 static func keep_centred(margin: MarginContainer, base: float) -> void:
 	var fit: Callable = func() -> void:
-		var inset: float = frame_inset(margin.size)
+		# T-397: by the screen, never by the page's own size. A page whose content was wider than the screen made the
+		# margin wider than 16:9, so the inset grew, so the margin grew: the script stack overflowed every frame.
+		var inset: float = frame_inset(margin.get_viewport_rect().size if margin.is_inside_tree() else margin.size)
 		var want: int = int(base + inset)
 		# T-144: only on a change; an unsized parent made this feed back (margins -> min size -> resized -> margins)
 		if margin.get_theme_constant("margin_left") == want and margin.get_theme_constant("margin_right") == want:
@@ -593,9 +595,9 @@ static func switch_icon(on: bool, disabled: bool) -> Texture2D:
 static func section(title: String) -> VBoxContainer:
 	var v: VBoxContainer = VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
-	var gap: Control = Control.new()
-	gap.custom_minimum_size = Vector2(0, 10)
-	v.add_child(gap)
+	var air: Control = Control.new()
+	air.custom_minimum_size = Vector2(0, 10)
+	v.add_child(air)
 	var l: Label = label(title.to_upper(), 19, GOLD)
 	l.add_theme_font_override("font", spaced(type_font(), 3))
 	var inset: StyleBoxEmpty = StyleBoxEmpty.new()
@@ -704,3 +706,445 @@ static func _first_focusable(n: Node) -> Control:
 		if deeper != null:
 			return deeper
 	return null
+
+
+# ================================================================== T-397: one design for every menu
+#
+# The scales, by name. Every gap, margin and padding in a menu is a step of ui.json "space" (gap()); every text size a
+# key of ui.json "scale" (size()); every layout number of a menu a key of ui.json "menu" (menu()).
+#   space   xs 4 · s 8 · m 12 · l 16 · xl 24 · xxl 40
+#   type    fine 13 · caption 15 · body 18 · body_large 20 · button 24 · subheading 26 · heading 30 · title_small 38 ·
+#           title 46 · display 64   (body is the smallest size for a sentence a player must read over the 3D scene)
+# The colours, by job: PAPER text; DIM secondary text; BLOOD the focus (the one accent of a screen); GOLD what is
+# chosen or earned (the open tab, your pick, the join code); VIOLET the brand's rule; BRASS structure (borders);
+# READY the squad's green tick.
+# The pieces: button() the ordinary action · primary() the one filled action of a screen · quiet_button() a text-only way
+# out · tile() a big choice with its plain line · row_button() a list row that is one button · chip() a small state
+# word · card() a group inside a page · panel() the page · plate() the dark backing for text straight over the 3D
+# scene · heading() a group's caps line · notice() what went wrong and what to do next · empty_state() a list with
+# nothing in it · key_hints() the keys or pad buttons for the device in hand, in one place.
+
+const SPACE_KEYS: PackedStringArray = ["xs", "s", "m", "l", "xl", "xxl"]
+## The type steps a menu uses, small to large (keys of ui.json "scale").
+const TYPE_KEYS: PackedStringArray = ["fine", "caption", "body", "body_large", "button", "subheading", "heading", "title_small", "title", "display"]
+const BLOOD: Color = Color(0.66, 0.07, 0.05)
+const BLOOD_EDGE: Color = Color(0.9, 0.24, 0.18)
+const READY: Color = Color(0.55, 0.85, 0.35)
+
+
+## A spacing step by name (ui.json "space"); an unknown step is an error and gives "m".
+static func gap(step: String) -> int:
+	var sp: Dictionary = cfg().get("space", {})
+	if sp.has(step):
+		return int(sp[step])
+	push_error("MenuKit.gap: no space step '%s' in ui.json" % step)
+	return int(sp.get("m", 12))
+
+
+## A menu layout number (ui.json "menu"), with a default.
+static func menu(key: String, default: Variant = 0.0) -> Variant:
+	return cfg().get("menu", {}).get(key, default)
+
+
+static func _flat(bg: Color, border: Color = Color(0, 0, 0, 0), border_px: int = 0, pad_x: float = 16.0, pad_y: float = 8.0, radius: int = 2) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(border_px)
+	sb.set_corner_radius_all(radius)
+	sb.content_margin_left = pad_x
+	sb.content_margin_right = pad_x
+	sb.content_margin_top = pad_y
+	sb.content_margin_bottom = pad_y
+	return sb
+
+
+static var _styles: Dictionary = {}
+
+
+## The styleboxes of a piece, made once and shared (a hundred rows share six boxes).
+static func _style(key: String, make: Callable) -> StyleBox:
+	if not _styles.has(key):
+		_styles[key] = make.call()
+	return _styles[key]
+
+
+## A label kept to one line, cut with an ellipsis when its box is too narrow (a 24-letter name, the longest map
+## name): a line that cannot grow never pushes a row wider than the screen.
+static func one_line(l: Label) -> Label:
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return l
+
+
+## A group's caps line inside a page ("SQUAD 2 / 4", "YOUR CHARACTER"): quiet, letter-spaced, with a little air above.
+static func heading(text_str: String) -> Label:
+	var l: Label = Label.new()
+	l.text = text_str.to_upper()
+	l.add_theme_font_override("font", spaced(type_font(), 3))
+	l.add_theme_font_size_override("font_size", MenuKit.size("body"))
+	l.add_theme_color_override("font_color", PAPER.darkened(0.3))
+	var air: StyleBoxEmpty = StyleBoxEmpty.new()
+	air.content_margin_top = float(gap("s"))
+	l.add_theme_stylebox_override("normal", air)
+	outline(l, "menu")
+	return l
+
+
+## The one filled action of a screen (Start, Ready, Host, Join, OK): dried blood, centred, bigger than the rest. A
+## screen has at most one, so the eye and the thumb go to it first.
+static func primary(text_str: String, cb: Callable, sound: String = "ui_confirm") -> Button:
+	var b: Button = button(text_str, cb, MenuKit.size("subheading"), sound)
+	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.custom_minimum_size = Vector2(float(menu("primary_w", 280.0)), float(menu("primary_h", 60.0)))
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.set_meta("kind", "primary")
+	b.add_theme_stylebox_override("normal", _style("primary_normal", func() -> StyleBox:
+		return _flat(Color(BLOOD.r, BLOOD.g, BLOOD.b, 0.78), Color(BLOOD_EDGE.r, BLOOD_EDGE.g, BLOOD_EDGE.b, 0.9), 1, 28.0)))
+	b.add_theme_stylebox_override("hover", _style("primary_hover", func() -> StyleBox:
+		return _flat(Color(BLOOD.r * 1.18, BLOOD.g * 1.3, BLOOD.b * 1.3, 0.92), PAPER, 1, 28.0)))
+	b.add_theme_stylebox_override("pressed", _style("primary_pressed", func() -> StyleBox:
+		return _flat(Color(BLOOD.r * 0.7, BLOOD.g, BLOOD.b, 0.95), PAPER, 1, 28.0)))
+	b.add_theme_stylebox_override("disabled", _style("primary_disabled", func() -> StyleBox:
+		return _flat(Color(0.1, 0.09, 0.1, 0.6), Color(DIM.r, DIM.g, DIM.b, 0.3), 1, 28.0)))
+	b.add_theme_stylebox_override("focus", _style("primary_focus", func() -> StyleBox:
+		var sb: StyleBoxFlat = _flat(Color(1, 1, 1, 0.07), PAPER, 2, 28.0)
+		sb.set_expand_margin_all(3.0)
+		return sb))
+	b.add_theme_color_override("font_color", PAPER)
+	b.add_theme_color_override("font_disabled_color", Color(DIM.r, DIM.g, DIM.b, 0.55))
+	return b
+
+
+## A text-only action (Back, Change name, Leave): there, findable with a controller, and out of the way.
+static func quiet_button(text_str: String, cb: Callable, sound: String = "ui_click") -> Button:
+	var b: Button = button(text_str, cb, MenuKit.size("body_large"), sound)
+	b.set_meta("kind", "quiet")
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.add_theme_stylebox_override("normal", _style("quiet_normal", func() -> StyleBox: return _flat(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 14.0, 6.0)))
+	b.add_theme_stylebox_override("disabled", _style("quiet_normal", func() -> StyleBox: return _flat(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 14.0, 6.0)))
+	b.add_theme_color_override("font_color", DIM.lightened(0.25))
+	return b
+
+
+## A big choice with the plain line that says what it does under its name (Co-op's four ways in). The name is the
+## button's own text; the line is drawn under it and takes no input.
+static func tile(title: String, line: String, cb: Callable, sound: String = "ui_click") -> Button:
+	var b: Button = button(title, cb, MenuKit.size("heading"), sound)
+	b.set_meta("kind", "tile")
+	var h: float = float(menu("tile_h", 116.0))
+	var line_px: int = MenuKit.size("body")
+	b.custom_minimum_size = Vector2(0, h)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.clip_text = true
+	for st: String in ["normal", "hover", "pressed", "disabled", "focus"]:   # the theme's boxes, with room under the name
+		var base: StyleBoxFlat = theme().get_stylebox(st, "Button") as StyleBoxFlat
+		if base == null:
+			continue
+		b.add_theme_stylebox_override(st, _style("tile_" + st, func() -> StyleBox:
+			var sb: StyleBoxFlat = base.duplicate() as StyleBoxFlat
+			sb.content_margin_left = 22.0
+			sb.content_margin_right = 22.0
+			sb.content_margin_top = 14.0
+			sb.content_margin_bottom = 14.0 + line_px * 1.7
+			return sb))
+	var l: Label = Label.new()
+	l.name = "Line"
+	l.text = line
+	l.add_theme_font_override("font", body_font())
+	l.add_theme_font_size_override("font_size", line_px)
+	l.add_theme_color_override("font_color", DIM.lightened(0.18))
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.anchor_left = 0.0
+	l.anchor_right = 1.0
+	l.anchor_top = 1.0
+	l.anchor_bottom = 1.0
+	l.offset_left = 25.0
+	l.offset_right = -22.0
+	l.offset_top = -(14.0 + line_px * 1.55)
+	l.offset_bottom = -14.0
+	b.add_child(l, false, Node.INTERNAL_MODE_BACK)
+	b.set_meta("line", line)
+	return b
+
+
+## A list row that is one button (a public game, a friend): build its columns into row_body(). No text of its own.
+static func row_button(cb: Callable, sound: String = "ui_click") -> Button:
+	var b: Button = button("", cb, MenuKit.size("button"), sound)
+	b.set_meta("kind", "row")
+	b.custom_minimum_size = Vector2(0, float(menu("row_h", 92.0)))
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return b
+
+
+## The line of columns inside a row_button (takes no input: the row is the button).
+static func row_body(b: Button) -> HBoxContainer:
+	var line: HBoxContainer = HBoxContainer.new()
+	line.name = "Body"
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_theme_constant_override("separation", gap("l"))
+	line.set_anchors_preset(Control.PRESET_FULL_RECT)
+	line.offset_left = float(gap("m"))
+	line.offset_right = -float(gap("l"))
+	line.offset_top = float(gap("s"))
+	line.offset_bottom = -float(gap("s"))
+	b.add_child(line)
+	return line
+
+
+## Marks a button as the current pick of its group (your character, your vote): gold, with a gold edge.
+static func mark_chosen(b: Button) -> void:
+	b.set_meta("chosen", true)
+	b.add_theme_color_override("font_color", GOLD)
+	b.add_theme_color_override("font_hover_color", GOLD)
+	b.add_theme_color_override("font_focus_color", GOLD)
+	b.add_theme_stylebox_override("normal", _style("chosen_normal", func() -> StyleBox:
+		var sb: StyleBoxFlat = _flat(Color(GOLD.r, GOLD.g, GOLD.b, 0.1), Color(GOLD.r, GOLD.g, GOLD.b, 0.85), 1, 14.0, 6.0)
+		sb.border_width_left = 3
+		return sb))
+
+
+## A small state word (READY, HOST, YOU, a lobby tag): `filled` for the one state a row is read for.
+static func chip(text_str: String, color: Color = DIM, filled: bool = false) -> PanelContainer:
+	var p: PanelContainer = PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var sb: StyleBoxFlat = _flat(Color(color.r, color.g, color.b, 0.9 if filled else 0.08), Color(color.r, color.g, color.b, 0.0 if filled else 0.55), 0 if filled else 1, 9.0, 2.0, 3)
+	p.add_theme_stylebox_override("panel", sb)
+	var l: Label = Label.new()
+	l.name = "Text"
+	l.text = text_str.to_upper()
+	l.add_theme_font_override("font", spaced(font("body_bold"), 1))
+	l.add_theme_font_size_override("font_size", MenuKit.size("caption"))
+	l.add_theme_color_override("font_color", Color(0.06, 0.05, 0.05) if filled else color.lightened(0.15))
+	p.add_child(l)
+	p.set_meta("text", text_str)
+	return p
+
+
+## A group inside a page (the room's code strip, a squad seat): a faint lighter box, `pad` a space step.
+static func card(pad: String = "l") -> PanelContainer:
+	var p: PanelContainer = PanelContainer.new()
+	var g: float = float(gap(pad))
+	p.add_theme_stylebox_override("panel", _style("card_" + pad, func() -> StyleBox:
+		return _flat(Color(1, 1, 1, 0.035), Color(BRASS_DARK.r, BRASS_DARK.g, BRASS_DARK.b, 0.55), 1, g, g * 0.75, 3)))
+	return p
+
+
+## The dark backing for text that sits straight on the 3D scene (the main menu's player strip): no border, soft
+## corners, dark enough that body text reads over snow and sky.
+static func plate(pad: String = "l") -> PanelContainer:
+	var p: PanelContainer = PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var g: float = float(gap(pad))
+	p.add_theme_stylebox_override("panel", _style("plate_" + pad, func() -> StyleBox:
+		return _flat(Color(0.02, 0.015, 0.02, float(menu("plate_alpha", 0.74))), Color(0, 0, 0, 0), 0, g, g, 4)))
+	return p
+
+
+## What happened, and under it what to do next. kind: "error" (dried blood), "ok" (green), "info" (violet).
+static func notice(text_str: String, kind: String = "error", next: String = "") -> PanelContainer:
+	var col: Color = BLOOD_EDGE
+	match kind:
+		"ok":
+			col = READY
+		"info":
+			col = VIOLET
+	var p: PanelContainer = PanelContainer.new()
+	p.name = "Notice"
+	p.set_meta("kind", kind)
+	var sb: StyleBoxFlat = _flat(Color(col.r, col.g, col.b, 0.12), Color(col.r, col.g, col.b, 0.9), 0, 16.0, 10.0, 2)
+	sb.border_width_left = 4
+	p.add_theme_stylebox_override("panel", sb)
+	var v: VBoxContainer = VBoxContainer.new()
+	v.add_theme_constant_override("separation", gap("xs"))
+	p.add_child(v)
+	var t: Label = para(text_str, MenuKit.size("body_large"), PAPER)
+	t.name = "What"
+	t.add_theme_font_override("font", font("body_bold"))
+	v.add_child(t)
+	if next != "":
+		var n: Label = para(next, MenuKit.size("body"), PAPER.darkened(0.15))
+		n.name = "Next"
+		v.add_child(n)
+	return p
+
+
+## A list with nothing in it: says so in a heading, and what the player can do about it in a line.
+static func empty_state(title: String, line: String = "") -> VBoxContainer:
+	var v: VBoxContainer = VBoxContainer.new()
+	v.name = "Empty"
+	v.add_theme_constant_override("separation", gap("s"))
+	var top: Control = Control.new()
+	top.custom_minimum_size = Vector2(0, gap("xxl"))
+	v.add_child(top)
+	var t: Label = text("heading", title, PAPER.darkened(0.1))
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	if line != "":
+		var l: Label = para(line, MenuKit.size("body_large"), DIM.lightened(0.12))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+	var bottom: Control = Control.new()
+	bottom.custom_minimum_size = Vector2(0, gap("l"))
+	v.add_child(bottom)
+	return v
+
+
+## The buttons of one row, wired left to right for the D-pad and the arrow keys; the ends stop. (Left alone, the
+## engine's guess goes from a small button to the wide row above it instead of to the button beside it.) Call it when
+## the row and its buttons are in the tree.
+static func wire_row(row: Node) -> void:
+	var list: Array[Control] = []
+	_row_focusables(row, list)
+	for i: int in list.size():
+		var c: Control = list[i]
+		c.focus_neighbor_left = c.get_path_to(list[maxi(0, i - 1)])
+		c.focus_neighbor_right = c.get_path_to(list[mini(list.size() - 1, i + 1)])
+
+
+static func _row_focusables(n: Node, out: Array[Control]) -> void:
+	for ch: Node in n.get_children():
+		var c: Control = ch as Control
+		if c != null and c.visible and c.focus_mode == Control.FOCUS_ALL:
+			out.append(c)
+		_row_focusables(ch, out)
+
+
+# ---------------------------------------------------------------- key and pad hints, in one place
+
+## What each hint is called on a keyboard and on a pad.
+const HINT_KEYS: Dictionary = {"accept": ["ENTER", "A"], "back": ["ESC", "B"], "tab": ["Q / E", "LB / RB"], "scroll": ["WHEEL", "R STICK"],
+	"move": ["ARROWS", "D-PAD"]}
+## The hints every menu shows unless it asks for others.
+const HINTS_DEFAULT: Array = [["accept", "select"], ["back", "back"]]
+
+
+## The hints as one line of text for the device in hand: "ENTER  select      ESC  back" (pure, tested).
+static func hint_text(pad: bool, pairs: Array = HINTS_DEFAULT) -> String:
+	var parts: PackedStringArray = []
+	for p: Variant in pairs:
+		var names: Array = HINT_KEYS.get(str((p as Array)[0]), [str((p as Array)[0]), str((p as Array)[0])])
+		parts.append("%s  %s" % [names[1 if pad else 0], str((p as Array)[1])])
+	return "      ".join(parts)
+
+
+## The hint line of a menu: a key cap and its word per pair, following the device in hand (GLSettings.using_pad).
+## Every menu takes its hints from here, so they look and read the same everywhere.
+static func key_hints(pairs: Array = HINTS_DEFAULT) -> KeyHints:
+	var k: KeyHints = KeyHints.new()
+	k.pairs = pairs
+	return k
+
+
+class KeyHints extends HBoxContainer:
+	var pairs: Array = []
+	var pad: int = -1
+
+	func _init() -> void:
+		name = "KeyHints"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_theme_constant_override("separation", MenuKit.gap("xl"))
+
+	func _ready() -> void:
+		_refresh()
+
+	func _process(_delta: float) -> void:
+		_refresh()
+
+	func _refresh() -> void:
+		var now: int = 1 if MenuKit.using_pad() else 0
+		if now == pad:
+			return
+		pad = now
+		for c: Node in get_children():
+			remove_child(c)
+			c.queue_free()
+		for p: Variant in pairs:
+			var names: Array = MenuKit.HINT_KEYS.get(str((p as Array)[0]), [str((p as Array)[0]), str((p as Array)[0])])
+			var one: HBoxContainer = HBoxContainer.new()
+			one.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			one.add_theme_constant_override("separation", MenuKit.gap("s"))
+			add_child(one)
+			var cap: PanelContainer = PanelContainer.new()
+			cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			cap.add_theme_stylebox_override("panel", MenuKit._style("keycap", func() -> StyleBox:
+				return MenuKit._flat(Color(0, 0, 0, 0.45), Color(MenuKit.PAPER.r, MenuKit.PAPER.g, MenuKit.PAPER.b, 0.5), 1, 8.0, 1.0, 4)))
+			one.add_child(cap)
+			var k: Label = Label.new()
+			k.text = str(names[now])
+			k.add_theme_font_override("font", MenuKit.mono_font())
+			k.add_theme_font_size_override("font_size", MenuKit.size("caption"))
+			k.add_theme_color_override("font_color", MenuKit.PAPER.darkened(0.1))
+			cap.add_child(k)
+			var w: Label = Label.new()
+			w.text = str((p as Array)[1])
+			w.add_theme_font_override("font", MenuKit.spaced(MenuKit.type_font(), 1))
+			w.add_theme_font_size_override("font_size", MenuKit.size("body"))
+			w.add_theme_color_override("font_color", MenuKit.DIM.lightened(0.15))
+			MenuKit.outline(w, "menu")
+			one.add_child(w)
+
+	## The line as text (tests, screen readers).
+	func text() -> String:
+		return MenuKit.hint_text(pad == 1, pairs)
+
+
+## True while the last input came from a controller (false when GLSettings is not there: bare unit tests).
+static func using_pad() -> bool:
+	var gs: Node = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("GLSettings")
+	return gs != null and bool(gs.get("using_pad"))
+
+
+# ---------------------------------------------------------------- places kept for what other sections build
+
+## T-397: frames only. With this on, the places kept for the Friends strip and the Store's wallet show a labelled
+## box (tools pass --slots); off (the game), each is an empty Control that takes no room.
+static var show_slots: bool = false
+
+
+## The place for the friends strip (T-398: who is online, an invite toast): the main menu's top right corner and the
+## lobby room's side. An empty box; the lead puts the strip in it (`MenuKit.slot_friends().add_child(strip)` at the
+## call site, or swaps the call for the strip).
+static func slot_friends() -> Control:
+	return _slot("SlotFriends", "FRIENDS", "who is online, invites (T-398)", Vector2(360, 96))
+
+
+## The place for the Store's wallet balance (T-399): beside the player's card on the main menu.
+static func slot_store() -> Control:
+	return _slot("SlotStore", "STORE", "wallet balance (T-399)", Vector2(360, 56))
+
+
+static func _slot(node_name: String, title: String, line: String, min_size: Vector2) -> Control:
+	var c: VBoxContainer = VBoxContainer.new()
+	c.name = node_name
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not show_slots:
+		return c
+	var p: PanelContainer = PanelContainer.new()
+	p.name = "Placeholder"
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.custom_minimum_size = min_size
+	p.add_theme_stylebox_override("panel", _flat(Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.08), Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.7), 1, 12.0, 8.0, 2))
+	var v: VBoxContainer = VBoxContainer.new()
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	p.add_child(v)
+	var t: Label = Label.new()
+	t.text = "%s  (place kept)" % title
+	t.add_theme_font_override("font", spaced(type_font(), 2))
+	t.add_theme_font_size_override("font_size", MenuKit.size("body"))
+	t.add_theme_color_override("font_color", VIOLET.lightened(0.3))
+	v.add_child(t)
+	var l: Label = Label.new()
+	l.text = line
+	l.add_theme_font_override("font", body_font())
+	l.add_theme_font_size_override("font_size", MenuKit.size("caption"))
+	l.add_theme_color_override("font_color", DIM)
+	v.add_child(l)
+	c.add_child(p)
+	return c

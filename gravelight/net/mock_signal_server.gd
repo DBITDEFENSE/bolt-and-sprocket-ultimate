@@ -10,6 +10,8 @@ extends Node
 ## Plain ws:// on the loopback address only: nothing leaves the machine, no firewall prompt.
 
 var backend: MockLobbyBackend = MockLobbyBackend.new()
+## UPDATE 30 (T-398): the friends tables beside the lobbies (`{"op": "friends", ...}` -> "friends_reply", as "lobby").
+var friends: MockFriendsBackend = MockFriendsBackend.new(backend)
 ## Seconds added to the wall clock for the backend (tests step time to expire lobbies).
 var time_offset: float = 0.0
 var _tcp: TCPServer = null
@@ -96,3 +98,8 @@ func _on_text(p: Dictionary, text: String) -> void:
 			r["op"] = "lobby_reply"
 			r["rid"] = m.get("rid", 0)
 			(p["ws"] as WebSocketPeer).send_text(JSON.stringify(r))
+		"friends":
+			var fr: Dictionary = friends.call_fn(str(m.get("fn", "")), m.get("args", {}) as Dictionary, now())
+			fr["op"] = "friends_reply"
+			fr["rid"] = m.get("rid", 0)
+			(p["ws"] as WebSocketPeer).send_text(JSON.stringify(fr))

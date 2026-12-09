@@ -190,7 +190,7 @@ func _run() -> void:
 		await _close_screen()
 	var sc: MenuScene = _menu.get("scene") as MenuScene
 	if sc != null and _want("scene"):
-		for n: String in ["Shade", "FootShade", "Masthead", "ColumnHolder", "Footer"]:
+		for n: String in ["Shade", "FootShade", "Masthead", "ColumnHolder", "Footer", "PlayerStrip"]:
 			var h: CanvasItem = _menu.get_node_or_null(n) as CanvasItem
 			if h != null:
 				h.visible = false

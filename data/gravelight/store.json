@@ -1,0 +1,95 @@
+{
+  "_doc": "UPDATE 30 (T-399, docs/STORE.md): the Store's catalogue, its currency and every number. GROUNDWORK: no real money anywhere. The currency (plain name Coupons, in-world 'Canteen Coupons') is only ever earned by playing; nothing here is bought with money and nothing is random: every item shows what it is and what it costs. StoreCatalog reads this file; StoreWallet keeps the wallet, what is owned and the ledger in the profile (profile v6, key 'store'); StoreBackend / LocalStoreBackend is the one seam a server would replace. currency: the words the UI uses. earn: what one finished, tracked match pays (never a practice map, Easter Egg Mode or a Cheats lobby): per_round_survived x (the round reached - 1), per_challenge x the challenges finished in that match (any kind), first_match_of_day once per calendar day, the sum capped at match_cap. grant: the one-time gift to a profile that already has matches when the Store first reads it: (rank - 1) x per_rank + prestige x per_prestige, capped at cap; a profile with fewer than min_matches gets none. ledger_max: how many ledger lines the profile keeps (the oldest go first). bundle_discount_pct: a bundle costs the sum of the prices of its parts NOT yet owned, less this share, rounded down; with every part owned it is owned too. featured: the Featured row shows weeks[(whole weeks since epoch) mod the list's length]; an item in this week's row costs discount_pct less, rounded down (0 turns the discount off). epoch is a Monday; weeks turn over on Monday, local time. shelves: the page's tabs in order (kind -> plain title and one line). items: id (store_*), kind (camo / outfit / stamp / chalk / bundle / weapon), name, line (one plain sentence), price (Coupons, whole, above 0; a bundle has none: its price is the rule above), grants [{kind, id}] (cosmetic rows whose unlock is exactly {\"store\": <this item's id>}; a bundle lists item ids in 'parts' instead), preview (what the page shows it on: a weapon id for camos and stamps; outfits show their survivor). A weapon item is an ENTITLEMENT, never a stronger gun: {weapon: a weapons.json id, crate: {tier, weight}}; when the HOST of a match owns it (solo: you) the weapon joins the Requisition Crate's pool for the whole squad at the crate's normal Scrip price (StoreArmory); a client's ownership counts for nothing. 'dev': true keeps an item off the shelf and out of every match unless dev_items is true here or the game was started with the user argument --store-dev: the only weapon item is such a test item (the Luger P08 the Loadout already has), because no finished weapon model is unused in the repo; the shelf says 'coming soon'. Arithmetic (docs/STORE.md has the table): a new player's match to round 11 with one challenge pays 60 + 20 = 80, and 110 with the day's first-match bonus, so two matches (190) buy a Kill Stamp ink (180); a regular week (six matches to round 13 with one challenge each, on three days) pays 6 x 92 + 3 x 30 = 642, so the dearest thing on the shelves (the four-outfit bundle, 2,880) is four and a half weeks.",
+  "currency": {
+    "name": "Coupons",
+    "one": "Coupon",
+    "subtitle": "Canteen Coupons",
+    "line": "Earned by playing: every round you survive and every challenge you finish pays Coupons. They cannot be bought."
+  },
+  "store": {
+    "name": "Store",
+    "subtitle": "The Canteen",
+    "line": "Spend the Coupons you earn by playing on new camos, outfits, kill stamps and chalk marks. Nothing here costs money."
+  },
+  "earn": {
+    "per_round_survived": 6,
+    "per_challenge": 20,
+    "first_match_of_day": 30,
+    "match_cap": 300
+  },
+  "grant": {
+    "min_matches": 1,
+    "per_rank": 15,
+    "per_prestige": 400,
+    "cap": 3000
+  },
+  "ledger_max": 100,
+  "bundle_discount_pct": 20,
+  "dev_items": false,
+  "featured": {
+    "epoch": "2026-01-05",
+    "discount_pct": 10,
+    "weeks": [
+      ["store_camo_signal_flare", "store_outfit_wren_greenwood", "store_stamp_sea_glass"],
+      ["store_camo_sea_lane", "store_outfit_dutch_coastal", "store_chalk_anchor"],
+      ["store_camo_primrose", "store_outfit_deacon_foundry_rust", "store_stamp_rose_madder"],
+      ["store_camo_rose_brass", "store_outfit_peg_desert", "store_chalk_star"],
+      ["store_camo_mint_tin", "store_stamp_tin_leaf", "store_chalk_heart"],
+      ["store_camo_clear_skies", "store_outfit_wren_greenwood", "store_chalk_anchor"]
+    ]
+  },
+  "shelves": [
+    {"kind": "featured", "title": "Featured", "line": "This week's picks, a little cheaper until Monday."},
+    {"kind": "camo", "title": "Camos", "line": "A paint finish for the wood of any weapon. Buy it once, use it on every gun."},
+    {"kind": "outfit", "title": "Outfits", "line": "A new colourway for one survivor. Your squad sees it in the lobby and in the match."},
+    {"kind": "stamp", "title": "Kill Stamps", "line": "A new ink for the kill tally on your weapons."},
+    {"kind": "chalk", "title": "Chalk Marks", "line": "A new mark to leave on the walls."},
+    {"kind": "bundle", "title": "Bundles", "line": "Sets that cost less than their parts. Parts you already own come off the price."},
+    {"kind": "weapon", "title": "Weapons", "line": "New weapons for the Requisition Crate, for your whole squad."}
+  ],
+  "items": [
+    {"id": "store_camo_sea_lane", "kind": "camo", "name": "Sea Lane", "line": "Deep navy paint, the colour of a convoy at dusk.", "price": 500, "preview": "thompson",
+      "grants": [{"kind": "camo", "id": "camo_store_sea_lane"}]},
+    {"id": "store_camo_signal_flare", "kind": "camo", "name": "Signal Flare", "line": "Rescue orange. Nobody will lose sight of you.", "price": 500, "preview": "m1_garand",
+      "grants": [{"kind": "camo", "id": "camo_store_signal_flare"}]},
+    {"id": "store_camo_primrose", "kind": "camo", "name": "Primrose", "line": "The pale yellow of the first flowers after the thaw.", "price": 500, "preview": "kar98k",
+      "grants": [{"kind": "camo", "id": "camo_store_primrose"}]},
+    {"id": "store_camo_rose_brass", "kind": "camo", "name": "Rose Brass", "line": "Plated and polished, pink as a shell case in firelight.", "price": 700, "preview": "trench_gun",
+      "grants": [{"kind": "camo", "id": "camo_store_rose_brass"}]},
+    {"id": "store_camo_mint_tin", "kind": "camo", "name": "Mint Tin", "line": "The pale green enamel of a tin of peppermints.", "price": 500, "preview": "m1_carbine",
+      "grants": [{"kind": "camo", "id": "camo_store_mint_tin"}]},
+    {"id": "store_camo_clear_skies", "kind": "camo", "name": "Clear Skies", "line": "Sky blue, for the first morning without fog.", "price": 500, "preview": "springfield",
+      "grants": [{"kind": "camo", "id": "camo_store_clear_skies"}]},
+
+    {"id": "store_outfit_dutch_coastal", "kind": "outfit", "name": "Coastal Patrol", "line": "Dutch in navy blue with a dark helmet, for the harbour watch.", "price": 900,
+      "grants": [{"kind": "outfit", "id": "outfit_dutch_coastal"}]},
+    {"id": "store_outfit_peg_desert", "kind": "outfit", "name": "Desert Sand", "line": "Peg in sun-bleached sand drill, a long way from the snow.", "price": 900,
+      "grants": [{"kind": "outfit", "id": "outfit_peg_desert"}]},
+    {"id": "store_outfit_deacon_foundry_rust", "kind": "outfit", "name": "Foundry Rust", "line": "Deacon's coveralls the rust orange of a foundry yard, black cap.", "price": 900,
+      "grants": [{"kind": "outfit", "id": "outfit_deacon_foundry_rust"}]},
+    {"id": "store_outfit_wren_greenwood", "kind": "outfit", "name": "Greenwood", "line": "Wren's smock in forest green with a mustard scarf.", "price": 900,
+      "grants": [{"kind": "outfit", "id": "outfit_wren_greenwood"}]},
+
+    {"id": "store_stamp_sea_glass", "kind": "stamp", "name": "Sea Glass", "line": "A teal ink, like bottle glass worn smooth.", "price": 180, "preview": "m1911",
+      "grants": [{"kind": "stamp", "id": "stamp_store_sea_glass"}]},
+    {"id": "store_stamp_rose_madder", "kind": "stamp", "name": "Rose Madder", "line": "A painter's pink, bright against dark wood.", "price": 180, "preview": "m1911",
+      "grants": [{"kind": "stamp", "id": "stamp_store_rose_madder"}]},
+    {"id": "store_stamp_tin_leaf", "kind": "stamp", "name": "Tin Leaf", "line": "Silver leaf for a tally that catches the light.", "price": 180, "preview": "m1911",
+      "grants": [{"kind": "stamp", "id": "stamp_store_tin_leaf"}]},
+
+    {"id": "store_chalk_star", "kind": "chalk", "name": "North Star", "line": "A five-pointed star with its rays: this way home.", "price": 240,
+      "grants": [{"kind": "chalk", "id": "chalk_store_star"}]},
+    {"id": "store_chalk_heart", "kind": "chalk", "name": "Write Home", "line": "A heart, chalked where the next squad will see it.", "price": 240,
+      "grants": [{"kind": "chalk", "id": "chalk_store_heart"}]},
+    {"id": "store_chalk_anchor", "kind": "chalk", "name": "Safe Harbour", "line": "An anchor: hold here, this place is safe.", "price": 240,
+      "grants": [{"kind": "chalk", "id": "chalk_store_anchor"}]},
+
+    {"id": "store_bundle_squad_colours", "kind": "bundle", "name": "Squad Colours", "line": "All four survivors' store outfits: navy, sand, rust and green.",
+      "parts": ["store_outfit_dutch_coastal", "store_outfit_peg_desert", "store_outfit_deacon_foundry_rust", "store_outfit_wren_greenwood"]},
+    {"id": "store_bundle_harbour", "kind": "bundle", "name": "Harbour Set", "line": "Dutch's Coastal Patrol, the Sea Lane camo, Sea Glass ink and the Safe Harbour chalk mark.",
+      "parts": ["store_outfit_dutch_coastal", "store_camo_sea_lane", "store_stamp_sea_glass", "store_chalk_anchor"]},
+
+    {"id": "store_weapon_test", "kind": "weapon", "dev": true, "name": "Test entry: Luger P08", "line": "Developer test of the weapon pipe: puts the Loadout's Luger P08 into the Requisition Crate when the host owns this.", "price": 300,
+      "weapon": {"id": "luger_p08", "crate": {"tier": "C", "weight": 3}}, "preview": "luger_p08"}
+  ]
+}

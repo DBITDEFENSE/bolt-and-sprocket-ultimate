@@ -106,6 +106,8 @@ static func rule_text(kind: String, id: String) -> String:
 				return "%s: %d with this weapon" % [str(row.get("name", id)), int(row.get("target", 1))]
 			"class_mastery":
 				return "Earn Gold on every weapon of its class"
+			"store":   # UPDATE 30 (T-399)
+				return CardUnlocks.STORE_RULE_TEXT
 		return "Earn it on this weapon"
 	var r: String = CardUnlocks.rule_text(kind, id)
 	return r if r != "" else "Locked"
@@ -273,6 +275,11 @@ func _grid(kind: String, rows: Array, chosen: String) -> void:
 			rule.name = "Rule"
 			rule.custom_minimum_size = Vector2(230, 0)
 			cell.add_child(rule)
+			var store_item: String = StoreCatalog.item_for(kind, id)
+			if store_item != "":   # UPDATE 30 (T-399): a locked item the Store sells: the way there
+				var sb: Button = MenuKit.button("See it in the Store", open_store.bind(store_item), 15)
+				sb.name = "ToStore_" + id
+				cell.add_child(sb)
 		elif sub != "" and not (bool(row.get("sealed", false)) and not open):
 			var sl: Label = MenuKit.para(sub, 14, MenuKit.DIM.lightened(0.1))
 			sl.custom_minimum_size = Vector2(230, 0)
@@ -280,6 +287,19 @@ func _grid(kind: String, rows: Array, chosen: String) -> void:
 		flow.add_child(cell)
 	content.add_child(MenuKit.para("%d of %d unlocked" % [n_open, rows.size()], 16, MenuKit.DIM))
 	content.add_child(flow)
+
+
+## UPDATE 30 (T-399): opens the Store over this page on `store_item`; what was bought there is open here when it closes.
+func open_store(store_item: String) -> MenuStore:
+	var st: MenuStore = MenuStore.new(store_item)
+	st.name = "Store"
+	add_child(st)
+	st.closed.connect(func() -> void:
+		if st.changed > 0:   # bought or equipped there: this page's draft starts again from the profile
+			draft = draft_from_profile(ProfileSave.profile)
+		_refresh_preview()
+		rebuild(true))
+	return st
 
 
 static var _swatches: Dictionary = {}

@@ -2,6 +2,33 @@
   "_comment": "The launcher reads this file from the branch of the channel the player is on (origin/<branch>:launcher/feed.json), so news goes live with a push, no launcher rebuild. Images: 'art/<file>' = bundled with the launcher (launcher/assets/art); 'repo:<path>' = a file in the game repo (shown once installed); 'repo:launcher/assets/news/<file>' = both (a launcher built after the picture shows it at once, an older one after UPDATE). 'images' adds a gallery to the article ({src, caption} or a plain path). Items with 'channels' only show on those channels. 'hero': true puts it in the big carousel. 'upcoming' is the Upcoming tab: proposals, no dates. How to add things: launcher/README.md.",
   "news": [
     {
+      "id": "u30-front-door",
+      "date": "2026-12-09",
+      "tag": "UPDATE 30",
+      "title": "New menus, friends online, and a store you pay with play",
+      "summary": "The menus and the lobby room were redrawn. You can add friends by code, see who is online and join or invite them. The Canteen sells new skins for Coupons you earn by playing; nothing costs money.",
+      "body": "The menus. The lobby room shows the join code big with Copy invite beside it, one card per seat with READY or NOT READY, and Start pinned at the bottom with the reason it is greyed. Co-op's first page is four tiles, Host a Game and Join with a Code on top. Every page has one focus look and a bottom line with the keys for keyboard or pad, and an error now says what to do next. A lobby with the map vote on and four players no longer breaks its page.\n\nFriends. Main menu, Friends. You get a friend code; a friend types yours, you say yes, and you see each other: in the menus, in a lobby, or in a match with its map and round. Join a friend's open lobby with one press, or invite them from your lobby room. You can block someone and you can appear offline. There are no accounts and there is no typed chat.\n\nThe Store. Main menu, Store. You earn Coupons by playing: 6 for every round you survive, 20 for every challenge, 30 on the day's first match. They buy sixteen new skins: six camos, an outfit colour for each survivor, three kill-stamp inks and three chalk marks, and two bundles. Nothing you could already earn was moved into the Store, and nothing in it costs money. Weapons are not on the shelf yet.",
+      "image": "repo:launcher/assets/news/u30_lobby_room.jpg",
+      "images": [
+        {
+          "src": "repo:launcher/assets/news/u30_lobby_room.jpg",
+          "caption": "The lobby room: the join code, a card per seat, Start with its reason."
+        },
+        {
+          "src": "repo:launcher/assets/news/u30_main_menu.jpg",
+          "caption": "The main menu with Friends and Store, your card and Coupons top right."
+        },
+        {
+          "src": "repo:launcher/assets/news/u30_friends.jpg",
+          "caption": "Friends: what each one is doing, and Join where a lobby is open."
+        },
+        {
+          "src": "repo:launcher/assets/news/u30_store.jpg",
+          "caption": "The Canteen: this week's picks and how Coupons are earned."
+        }
+      ]
+    },
+    {
       "id": "u29-flak-line",
       "date": "2026-12-09",
       "tag": "UPDATE 29",

@@ -149,7 +149,7 @@ func test_main_menu_columns() -> void:
 	var mm: Control = (load("res://gravelight/ui/main_menu.tscn") as PackedScene).instantiate() as Control
 	add_child_autofree(mm)
 	await wait_frames(3)
-	var want: Dictionary = {"main": ["PLAY", "LOADOUT", "CUSTOMIZE", "COLLECTION", "EXTRAS", "SETTINGS", "QUIT"],   # T-301: Customize
+	var want: Dictionary = {"main": ["PLAY", "FRIENDS", "LOADOUT", "CUSTOMIZE", "STORE", "COLLECTION", "EXTRAS", "SETTINGS", "QUIT"],   # T-301: Customize; T-396: Friends, Store
 		"play": ["SOLO", "CO-OP", "CAMPAIGN", "BACK"],
 		"extras": ["CUTSCENES", "CHARACTERS", "STATS", "CHALLENGES", "CREDITS", "SHOOTING RANGE", "BACK"]}
 	for col: String in want.keys():

@@ -252,8 +252,8 @@ func test_client_side_kick_memory() -> void:
 func test_recent_squad_newest_first_unique_and_capped() -> void:
 	var id: Dictionary = {"tag": "DBIT", "card": {"bg": "card_snow_fence", "emblem": "commendation_1", "title": "title_recruit", "showcase": []}}
 	var e: Dictionary = LobbyRules.mate_entry("Clienta", id, "wren", "map00_crossroads", "2026-11-29")
-	assert_eq(e.keys().size(), 6)
-	for k: String in ["name", "tag", "card", "survivor", "map", "date"]:
+	assert_eq(e.keys().size(), 7)   # UPDATE 30 (T-398): plus "code", the squadmate's friend code ("" when they shared none)
+	for k: String in ["name", "tag", "code", "card", "survivor", "map", "date"]:
 		assert_true(e.has(k), "the design doc's recent_squad keys: %s" % k)
 	assert_eq(e["card"], {"bg": "card_snow_fence", "emblem": "commendation_1", "title": "title_recruit"}, "a card snapshot (ids only)")
 	var list: Array = []

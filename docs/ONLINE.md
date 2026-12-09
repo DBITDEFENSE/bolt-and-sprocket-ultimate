@@ -49,6 +49,72 @@ player and a desktop player can play together.
   Back to lobby takes everyone back; Leave takes only you out. When everyone has voted without a majority the host's
   vote decides; after 45 seconds without one, it's Back to lobby.
 
+## Friends (UPDATE 30, T-398)
+Friends are people you can see and reach between sessions. There is **no account, no email and no password**: the
+list belongs to your profile.
+
+- **Your friend code** is at the top of the Friends page (nine letters and digits, shown `XXX-XXX-XXX`, with Copy).
+  Your game gets it the first time you open Friends or join an online lobby.
+- **Add a friend**: type their code under Add a friend, or press Add on someone under Recent (the players you were
+  last in a match with, if their game shared a code). They get a request and **need to say yes**. You can cancel a
+  request you sent, decline one you got, and remove a friend at any time.
+- **The list** shows who is online first, then by name, each with their Player Card and what they are doing:
+  Offline, In the menus, In a lobby (map, 2 of 4, and whether you can join), In a match (map, round).
+- **Join** appears on a friend whose lobby has room. **Invite** appears on your online friends while you are in a
+  lobby; they get a small notice in their menus with Join and Dismiss. Nothing pops up over a match: the invite
+  waits on the Friends page. It goes away when the lobby does.
+- **Block** stops requests and invites from a player. They are not told, and nothing changes on their screen.
+- **Appear offline**: your friends see you as offline; you still see them.
+- **Friends can join me without asking** (on by default): your friends get the Join button for your lobby, also a
+  private one, while it has room. Off: they need your invite or the lobby's code.
+- **Online features** off: the game sends and fetches nothing about friends at all, and the people you play with no
+  longer get your friend code. Your list stays as it was.
+- **No connection?** The page shows the list as it last knew it, says why in one line, and has Try again.
+- **Moving to another PC**: export your profile (Settings > Profile > Export), start the game online once more so
+  it can tell the service an export exists, then import the file on the other PC within 7 days. The list moves; the
+  old PC is told so and can start a new code. Only the newest export works, and only once. Losing the profile
+  without an export loses the list.
+- **Delete it all**: Friends > Add a friend > "Delete my friend code and my list from the service".
+
+### What others can see about you
+- **A friend** (both of you said yes): your display name, your Player Card, and whether you are in the menus, in a
+  lobby or in a match, with the map, the round and how many players. Your lobby's join code only while "Friends can
+  join me without asking" is on and the lobby has room, or when you invite them.
+- **Someone you sent a request to, or who sent you one**: your display name, your Player Card and your friend code.
+  Not whether you are online.
+- **The people in your lobby or match**: your friend code, so they can send you a request afterwards (a request
+  does nothing until you accept it). Not your friends, not your list.
+- **Everybody else**: nothing. Knowing a code shows nobody your presence, and nobody can list your friends.
+- **A player you blocked**: nothing, and not that they are blocked.
+- There is **no chat and no typed message** anywhere in this. The only words that travel are display names, and the
+  game runs its name filter on every one before it draws it.
+
+### What the service keeps, and how it is protected
+The same Supabase project as the lobbies keeps, per player: an id (never shown to anyone), the friend code, **the
+SHA-256 of a secret your game made** (never the secret), your display name and the small card, what you were last
+doing and when, your friendships, requests, blocks and live invites. For the abuse limits it notes the internet
+address a new friend code or a moved list came from, for one day. A friend code that is not used for 90 days is
+removed with everything attached to it (14 days if it never had a friend).
+
+- With the public key nobody can read or write these tables: Row Level Security is on with no rule that allows
+  anything, and every operation is a database function that first checks the caller's id and secret.
+- Friend codes cannot be guessed in bulk: there are 3.8 million million of them, the two functions that say
+  whether a code exists share 6 tries a minute and 40 a day per player, and new players are limited per internet
+  address (6 an hour, 20 a day) and in total. A wrong guess costs a try exactly as a right one does, and so does an
+  invite that fails and a wrong move ticket: the service writes the try down first and then answers "no" as an
+  ordinary answer, not as an error, because an error would undo what it had just written down.
+- Caps: 100 friends, 20 requests waiting for others, 50 waiting for you, 100 blocks, 10 invites a minute, one live
+  invite per pair of friends, 5,000 friend codes in all.
+- What an attacker is left with, case by case: `docs/u30/t398_friends.md` ("The attacker's table").
+- It costs the free plan little: one small call every 20 seconds in the menus and a lobby, every 60 seconds in a
+  match, none in the background after a minute. Fifty players on a busy evening make about 12,500 calls.
+
+For developers: `supabase/migrations/0004_friends.sql` (schema and functions), `gravelight/net/friends_service.gd`
+(the `Friends` autoload), `friends_rules.gd` (every pure rule), `mock_friends_backend.gd` (the same rules in memory
+for tests), `data/gravelight/friends.json` (every number), `gravelight/ui/menu_friends.gd` (the page).
+`smoke_friends` runs two clients through the real page on the mock; a run without a window never calls the live
+service.
+
 ## LAN (direct IP)
 Still there for playing on one network or testing: lobby screen → **LAN (direct IP)** → **Host a LAN game** on one PC;
 the others type its address (shown on the host's screen; same PC: `127.0.0.1`). This uses UDP port 24785 directly
@@ -62,6 +128,9 @@ jobs only:
 - **The introduction** ("signaling"): before two games can talk directly, they swap a few short messages (who's there,
   how to reach each other). These go through Supabase Realtime as broadcast messages on a channel named after the
   lobby code; nothing is stored.
+
+- **The friends list** (UPDATE 30): friend codes, who is friends with whom, and what each player was last doing.
+  See "Friends" above.
 
 After that the games talk **directly to each other** (WebRTC, peer to peer). Gameplay never goes through Supabase,
 so it costs nothing per match and adds no lag. The schema is `supabase/migrations/0001_lobbies.sql`; how to apply it:

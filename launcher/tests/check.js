@@ -184,7 +184,7 @@ const m = new GameManager({ dataDir: path.join(tmp, 'data'), config, getSettings
     assert.deepStrictEqual(Feed.visibleNews({ news: 'x' }, 'stable'), []);
     // the real feed leads with today's work on the stable channel
     const real = Feed.visibleNews(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'feed.json'), 'utf8')), 'stable');
-    assert.deepStrictEqual(real.slice(0, 5).map((n) => n.id), ['u29-flak-line', 'u28-list-2', 'u28-list-1', 'u27-takedowns', 'u27-jet']);
+    assert.deepStrictEqual(real.slice(0, 5).map((n) => n.id), ['u30-front-door', 'u29-flak-line', 'u28-list-2', 'u28-list-1', 'u27-takedowns']);
     assert.ok(real.filter((n) => n.hero).length >= 3, 'a carousel of three or more');
   });
   await t('renderer: the page loads feed.js before app.js and its picture policy allows only bundled and game:// pictures', () => {

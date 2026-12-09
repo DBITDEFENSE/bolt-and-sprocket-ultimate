@@ -175,6 +175,7 @@ static func kicked_message(seconds_left: float) -> String:
 static func mate_entry(name: String, identity: Dictionary, survivor: String, map_id: String, date: String) -> Dictionary:
 	var card: Dictionary = identity.get("card", {}) if identity.get("card", {}) is Dictionary else {}
 	return {"name": str(name).left(24), "tag": str(identity.get("tag", "")).left(4),
+		"code": FriendsRules.clean_code(identity.get("friend_code", "")),   # UPDATE 30 (T-398): Recent Squadmates > Add friend
 		"card": {"bg": str(card.get("bg", "")), "emblem": str(card.get("emblem", "")), "title": str(card.get("title", ""))},
 		"survivor": survivor, "map": map_id, "date": date}
 
