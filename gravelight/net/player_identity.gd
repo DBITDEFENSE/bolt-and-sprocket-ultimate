@@ -2,7 +2,9 @@ class_name PlayerIdentity
 extends RefCounted
 ## UPDATE 22 (T-297; docs/gravelight/MULTIPLAYER_PROGRESSION.md section 5): one player's identity as the squad sees
 ## it: player card, rank, outfits, weapon cosmetics, gestures, chalk mark, quick-chat set. Ids only; the only free
-## text is the squad tag (and the display name, which stays in the roster's "name").
+## text is the squad tag (and the display name, which stays in the roster's "name"). UPDATE 30 (T-398): plus the
+## friend code (FriendsRules: 9 characters of its own alphabet or nothing), so a squadmate can send a friend request
+## after the match. The profile's friends secret and player id never go in here.
 ##
 ## build_local() makes it from the local profile; the host runs sanitize() on every blob a peer sends (unknown ids
 ## -> the slot's default, numbers clamped, the tag charset-limited and word-filtered, anything over SIZE_CAP
@@ -38,7 +40,7 @@ static func default_identity() -> Dictionary:
 	var outfits: Dictionary = {}
 	for s: String in Cosmetics.SURVIVORS:
 		outfits[s] = "default"
-	return {"v": VERSION, "tag": "", "rank": 1, "prestige": 0, "veteran": 0,
+	return {"v": VERSION, "tag": "", "friend_code": "", "rank": 1, "prestige": 0, "veteran": 0,
 		"card": {"bg": Cosmetics.default_of("calling_card"), "emblem": Cosmetics.default_of("emblem"), "title": "",
 			"showcase": ["", "", ""], "values": [0, 0, 0], "favorite": ""},
 		"outfits": outfits, "weapons": {},
@@ -55,6 +57,7 @@ static func build_local(p: Variant = null) -> Dictionary:
 	var card: Dictionary = prof.get("card", {}) if prof.get("card", {}) is Dictionary else {}
 	var eq: Dictionary = prof.get("equipped", {}) if prof.get("equipped", {}) is Dictionary else {}
 	d["tag"] = str(card.get("tag", ""))
+	d["friend_code"] = FriendsRules.shared_code(prof)   # UPDATE 30 (T-398): how a squadmate can add this player afterwards
 	d["rank"] = int(prof.get("rank", 1))
 	d["prestige"] = int(prof.get("prestige", 0))
 	d["veteran"] = veteran_level_of(prof)
@@ -205,6 +208,7 @@ static func sanitize(raw: Variant) -> Dictionary:
 		return {}
 	var d: Dictionary = default_identity()
 	d["tag"] = clean_tag(src["tag"] if src.get("tag", null) is String else "")   # T-298: a non-string tag is no tag
+	d["friend_code"] = FriendsRules.clean_code(src.get("friend_code", ""))   # T-398: exactly a friend code, else none
 	d["rank"] = clampi(_int(src.get("rank", 1), 1), 1, _max_rank())
 	d["prestige"] = clampi(_int(src.get("prestige", 0), 0), 0, _max_prestige())
 	d["veteran"] = clampi(_int(src.get("veteran", 0), 0), 0, VETERAN_MAX)

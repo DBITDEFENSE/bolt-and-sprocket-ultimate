@@ -43,6 +43,7 @@ GLVO="*res://gravelight/autoload/vo_manager.gd"
 Effects="*res://gravelight/autoload/effects.gd"
 Net="*res://gravelight/autoload/net.gd"
 Lobbies="*res://gravelight/net/lobby_service.gd"
+Friends="*res://gravelight/net/friends_service.gd"
 MapPacks="*res://gravelight/autoload/map_packs.gd"
 GLConsole="*res://gravelight/ui/dev_console.gd"
 

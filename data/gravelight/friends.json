@@ -1,0 +1,16 @@
+{
+  "_doc": "UPDATE 30 (T-398): friends. Every number of the friends list (FriendsRules reads this file; docs/ONLINE.md 'Friends'). code: a friend code's alphabet (no vowels, so no words; none of 0 O 1 I L 2 5 8, which read alike), its length and how it is grouped when shown (XXX-XXX-XXX). heartbeat: one call that reports what you are doing and brings back friends, requests and invites: every menu_s in the menus, lobby_s in a lobby, match_s in a match; min_gap_s is the shortest time between two calls (an action asks for a fresh list after action_gap_s); background_stop_s: with the game's window in the background this long, the calls stop until it is back; backoff_max_s: the longest wait between tries while the service cannot be reached; cache_save_s: a friend's new name or card alone is written to the profile at most this often (a changed list is written at once). limits: THE SERVICE'S RULES. They are mirrored in supabase/migrations/0004_friends.sql (function friends_cfg) and in MockFriendsBackend; test_u30_friends fails when the three differ. friends_max / pending_out_max / pending_in_max / blocks_max: caps per player. requests_per_min / requests_per_day: add-by-code tries (a wrong code counts: this is what stops guessing codes). invites_per_min. registers_per_ip_hour / registers_per_ip_day / registers_per_min_all / players_max: new friend codes. claims_per_ip_hour / claims_per_min_all: tries to move a friends list to another PC (per address, and in total). beat_gap_s: the service refuses a second heartbeat sooner than this. offline_factor, offline_grace_s: a player counts as online for (their own heartbeat interval x factor + grace) seconds after the last call. request_ttl_days: a request nobody answered is removed. invite_ttl_s: an invite lapses after this (or with its lobby). player_ttl_days: a player not heard from this long is removed with everything attached; idle_ttl_days: the same for a player with no friend, request or block. move_ttl_days: how long an exported profile can move its friends list. card_max_bytes, name_max: what a player row may hold. ui: the page and the two controls (strip_cards: cards the main menu's strip shows; toast_s: seconds an invite toast stays; recent_rows / page_rows: rows drawn at most).",
+  "code": {"alphabet": "BCDFGHJKMNPQRSTVWXYZ34679", "length": 9, "group": 3},
+  "heartbeat": {"menu_s": 20, "lobby_s": 20, "match_s": 60, "min_gap_s": 5, "action_gap_s": 1.2, "background_stop_s": 60,
+    "backoff_max_s": 300, "cache_save_s": 600},
+  "limits": {
+    "friends_max": 100, "pending_out_max": 20, "pending_in_max": 50, "blocks_max": 200,
+    "requests_per_min": 6, "requests_per_day": 40, "invites_per_min": 10,
+    "registers_per_ip_hour": 6, "registers_per_ip_day": 20, "registers_per_min_all": 30, "players_max": 20000,
+    "claims_per_ip_hour": 10, "claims_per_min_all": 60,
+    "beat_gap_s": 1, "offline_factor": 2, "offline_grace_s": 15,
+    "request_ttl_days": 30, "invite_ttl_s": 600, "player_ttl_days": 90, "idle_ttl_days": 14, "move_ttl_days": 7,
+    "card_max_bytes": 600, "name_max": 24
+  },
+  "ui": {"strip_cards": 3, "toast_s": 20, "recent_rows": 20, "page_rows": 100}
+}
