@@ -306,6 +306,7 @@ static func _icon_of(item_id: String) -> Texture2D:
 # ================================================================== picking
 
 func pick_shelf(kind: String) -> void:
+	print("[store] shelf %s" % kind)
 	if kind == shelf_kind:
 		return
 	shelf_kind = kind
@@ -320,6 +321,7 @@ func pick_shelf(kind: String) -> void:
 
 ## Shows an item on the right (the focus moved onto it, or it was pressed). Does not rebuild the shelf.
 func select(item_id: String) -> void:
+	print("[store] select %s" % item_id)
 	if item_id == selected or not backend.catalogue().has(item_id):
 		return
 	selected = item_id
@@ -410,6 +412,7 @@ func _weapon_picker() -> Control:
 
 ## Shows (and would equip) the picked camo or ink on another weapon.
 func show_on(weapon_id: String) -> void:
+	print("[store] shown on %s" % weapon_id)
 	preview_weapon = weapon_id
 	refresh_side()
 
@@ -432,6 +435,7 @@ func _bundle_rows() -> void:
 
 ## A bundle's part was pressed: go to that item on its own shelf.
 func open_part(item_id: String) -> void:
+	print("[store] bundle part %s" % item_id)
 	var kind: String = str(StoreCatalog.item(item_id).get("kind", ""))
 	shelf_kind = kind
 	selected = item_id
@@ -518,6 +522,7 @@ func equip_text(item_id: String, on: bool) -> String:
 
 
 func ask_buy() -> void:
+	print("[store] ask to buy %s" % selected)
 	confirming = true
 	_refocus_side("ConfirmYes")
 
@@ -537,6 +542,7 @@ func _refocus_side(node_name: String) -> void:
 
 ## The confirmed purchase, through the backend. Returns its result dictionary.
 func buy_confirmed() -> Dictionary:
+	print("[store] buy %s" % selected)
 	confirming = false
 	var res: Dictionary = backend.purchase(selected)
 	var nm: String = str(StoreCatalog.item(selected).get("name", selected))
@@ -586,6 +592,7 @@ func equip_selected() -> void:
 ## Wears / uses an owned item: the outfit on its survivor, the camo or ink on the shown weapon, the chalk mark as
 ## yours. Goes through ProfileSave's checked setters (a locked item never lands), saves, and tells the squad.
 func equip(item_id: String) -> bool:
+	print("[store] equip %s" % item_id)
 	if not backend.owns(item_id):
 		return false
 	var g: Dictionary = grant_of(item_id)
@@ -644,6 +651,7 @@ func _refresh_preview() -> void:
 	if view == null or selected == "":
 		return
 	var plan: Dictionary = preview_plan(selected)
+	print("[store] preview %s: %s" % [selected, str(plan)])   # T-401: before the 3D preview is built
 	match str(plan.get("mode", "none")):
 		"weapon":
 			view.show_weapon(str(plan["weapon"]), &"", "", plan["entry"])
@@ -651,6 +659,7 @@ func _refresh_preview() -> void:
 			view.show_character(str(plan["survivor"]), str(plan["outfit"]))
 		"chalk":
 			view.show_node(chalk_wall(str(plan["chalk"])), "chalk|" + str(plan["chalk"]), "sway")
+	print("[store] preview built")
 
 
 ## A patch of plaster wall with the chalk mark on it, drawn by the game's own chalk renderer (ChalkMark.texture_for:

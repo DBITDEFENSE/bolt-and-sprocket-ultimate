@@ -167,3 +167,19 @@ func test_main_menu_columns() -> void:
 	await wait_frames(2)
 	lobby.close()
 	await wait_frames(2)
+
+
+## T-401: the main menu lays itself out again at every display change (core/settings.gd apply_display). The invite
+## toast and the friends' join signal belong to its start-up: laid out three more times, there is still one toast.
+func test_layout_again_adds_no_toast() -> void:
+	var mm: Control = (load("res://gravelight/ui/main_menu.tscn") as PackedScene).instantiate() as Control
+	add_child_autofree(mm)
+	await wait_frames(3)
+	for i: int in 3:
+		mm.call("_layout")
+	var toasts: int = 0
+	for c: Node in mm.get_children():
+		if c is InviteToast:
+			toasts += 1
+	assert_eq(toasts, 1, "one invite toast after three more layouts")
+	assert_true(Friends.join_started.is_connected(Callable(mm, "_on_friend_join")), "the join signal is connected")

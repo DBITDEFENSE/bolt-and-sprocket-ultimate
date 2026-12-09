@@ -169,6 +169,12 @@ func _ready() -> void:
 			a.gallery = true
 			_screen = a
 			_show_screen(a)).call_deferred()
+	# T-396 (UPDATE 30, T-398): an invite from a friend shows as a toast over the menus; taking one (or Join on the
+	# Friends page) brings the Co-op screen up, which is already joining by then. (Once, here: these two lines first
+	# landed in _layout, which runs at every display change, so each run added another toast and a connect error.)
+	add_child(InviteToast.new())
+	if not Friends.join_started.is_connected(_on_friend_join):
+		Friends.join_started.connect(_on_friend_join)
 
 
 ## The left side darkens toward the column (readable over the scene), with a soft vignette at the foot.
@@ -214,10 +220,6 @@ func _layout() -> void:
 		_strip.position = Vector2(vp.x - inset - COL_X * 0.5 - _strip.get_combined_minimum_size().x, TOP_Y)
 	if _version != null:
 		_version.position = Vector2(vp.x - inset - COL_X * 0.5 - _version.get_combined_minimum_size().x, vp.y - 52.0)
-	# T-396 (UPDATE 30, T-398): an invite from a friend shows as a toast over the menus; taking one (or Join on the
-	# Friends page) brings the Co-op screen up, which is already joining by then.
-	add_child(InviteToast.new())
-	Friends.join_started.connect(_on_friend_join)
 
 
 func _build_footer() -> void:
