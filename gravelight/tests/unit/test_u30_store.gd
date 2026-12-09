@@ -138,6 +138,32 @@ func test_every_new_skin_differs_from_the_ones_it_joins() -> void:
 			assert_gt(lit, 120, "%s draws a real mark (%d lit samples)" % [ch["id"], lit])
 
 
+## docs/ART_BIBLE.md section 6: violet is the Nachtglas's own and red is blood's. Every map's grade keeps a saturated
+## hue of 268 +- 20 (36 on Mondlicht) and 0 +- 12 (18 before T-208) at full strength, so a skin in those hues would
+## read as Nachtglas or as blood. No store colour (a camo's tint, an ink, any part of an outfit) may sit there.
+func test_no_store_colour_is_nachtglas_violet_or_blood_red() -> void:
+	var colours: Array = []   # [what, Color]
+	for r: Dictionary in Cosmetics.rows("camo"):
+		if str(r.get("kind", "")) == "store":
+			colours.append([str(r["id"]), WeaponModels.camo_look(StringName(str(r["id"])))["tint"]])
+	for s: Dictionary in Cosmetics.rows("stamp"):
+		if (s.get("unlock", {}) as Dictionary).has("store"):
+			colours.append([str(s["id"]), Color(str(s["ink"]))])
+	for o: Dictionary in Cosmetics.rows("outfit"):
+		if (o.get("unlock", {}) as Dictionary).has("store"):
+			for part: Variant in (o["look"] as Dictionary).keys():
+				var c: Array = o["look"][part]["color"]
+				colours.append(["%s %s" % [o["id"], part], Color(float(c[0]), float(c[1]), float(c[2]))])
+	assert_gte(colours.size(), 13, "six camos, three inks and the outfits' parts were looked at")
+	for e: Array in colours:
+		var col: Color = e[1]
+		if col.s < 0.3:
+			continue   # greys, blacks, off-whites: no hue to speak of
+		var hue: float = col.h * 360.0
+		assert_false(hue >= 232.0 and hue <= 304.0, "%s is violet (hue %d): the Nachtglas's colour alone" % [e[0], int(hue)])
+		assert_false(hue >= 342.0 or hue <= 18.0, "%s is blood red (hue %d): the second accent, kept for blood" % [e[0], int(hue)])
+
+
 func test_no_real_money_anywhere_in_the_table() -> void:
 	var text: String = FileAccess.get_file_as_string(StoreCatalog.PATH)
 	var body: String = JSON.stringify(JSON.parse_string(text).get("items", [])) + JSON.stringify(JSON.parse_string(text).get("shelves", [])) \
@@ -406,7 +432,7 @@ func test_the_evaluator_knows_owned_in_the_store() -> void:
 
 func test_a_locked_store_item_cannot_be_equipped() -> void:
 	assert_false(ProfileSave.set_outfit("dutch", "outfit_dutch_coastal"))
-	assert_false(ProfileSave.set_weapon_cosmetic(&"m1911", "camo", "camo_store_heather"))
+	assert_false(ProfileSave.set_weapon_cosmetic(&"m1911", "camo", "camo_store_primrose"))
 	assert_false(ProfileSave.set_weapon_cosmetic(&"m1911", "stamp", "stamp_store_rose_madder"))
 	ProfileSave.profile["outfits"]["dutch"] = "outfit_dutch_coastal"   # a hand-edited profile
 	assert_eq(ProfileSave.outfit_of("dutch"), "default", "an outfit that is not owned is not worn")

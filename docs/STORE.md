@@ -46,9 +46,9 @@ All of it is new, made for the Store, our own work, and pure data (colours and s
 
 | Shelf | Item | Price |
 |---|---|---|
-| Camos (every weapon) | Sea Lane, Signal Flare, Heather, Mint Tin, Clear Skies | 500 each |
+| Camos (every weapon) | Sea Lane, Signal Flare, Primrose, Mint Tin, Clear Skies | 500 each |
 | Camos | Rose Brass (a metal finish) | 700 |
-| Outfits | Coastal Patrol (Dutch), Desert Sand (Peg), Engine Red (Deacon), Greenwood (Wren) | 900 each |
+| Outfits | Coastal Patrol (Dutch), Desert Sand (Peg), Foundry Rust (Deacon), Greenwood (Wren) | 900 each |
 | Kill Stamps (ink) | Sea Glass, Rose Madder, Tin Leaf | 180 each |
 | Chalk Marks | North Star, Write Home, Safe Harbour | 240 each |
 | Bundles | Squad Colours (the four outfits) | 2,880 (3,600 one by one) |

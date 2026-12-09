@@ -54,13 +54,13 @@ policy and terms of sale.
 |---|---|---|---|
 | Sea Lane (`store_camo_sea_lane`) | camo, every weapon | 500 | deep navy paint |
 | Signal Flare (`store_camo_signal_flare`) | camo | 500 | rescue orange |
-| Heather (`store_camo_heather`) | camo | 500 | soft purple |
-| Rose Brass (`store_camo_rose_brass`) | camo, metal finish | 700 | polished pink brass |
+| Primrose (`store_camo_primrose`) | camo | 500 | pale yellow |
+| Rose Brass (`store_camo_rose_brass`) | camo, metal finish | 700 | polished rose-pink brass |
 | Mint Tin (`store_camo_mint_tin`) | camo | 500 | pale green enamel |
 | Clear Skies (`store_camo_clear_skies`) | camo | 500 | sky blue |
 | Coastal Patrol (`store_outfit_dutch_coastal`) | outfit, Dutch | 900 | navy, dark helmet |
 | Desert Sand (`store_outfit_peg_desert`) | outfit, Peg | 900 | sand drill |
-| Engine Red (`store_outfit_deacon_engine_red`) | outfit, Deacon | 900 | red coveralls, black cap |
+| Foundry Rust (`store_outfit_deacon_foundry_rust`) | outfit, Deacon | 900 | rust orange coveralls, black cap |
 | Greenwood (`store_outfit_wren_greenwood`) | outfit, Wren | 900 | forest green, mustard scarf |
 | Sea Glass (`store_stamp_sea_glass`) | Kill Stamp ink | 180 | teal |
 | Rose Madder (`store_stamp_rose_madder`) | Kill Stamp ink | 180 | pink |
@@ -191,6 +191,50 @@ the M1 Carbine and the Springfield with deeper colours.
 - **The owner's save**: never read or written. Every run used test, `_qa_` or the headless profile path.
 - A profile's one-time gift is given in memory on the first read and reaches the disk with the next save (any
   purchase, match end or settings save). Quitting before that gives the same gift again next time, once: no double.
+
+## Follow-up after the merge (the lead's three points)
+
+**1. Heather is gone; Primrose replaces it.** Heather was a purple (hue 291) and violet is the Nachtglas's colour
+alone (docs/ART_BIBLE.md section 6). The camo is now **Primrose** (`store_camo_primrose` / `camo_store_primrose`,
+tint `[0.93, 0.84, 0.36]`: a pale painted yellow, "the pale yellow of the first flowers after the thaw"), still 500,
+still shown on the Kar98k, in the same place in the Featured rotation. It is not the earned Gold again: Gold is
+plated metal and darker; Primrose is flat paint and paler (the tone frame shows both).
+
+**The other fifteen against the art bible.** Section 6 keeps two hues for the world: violet (the grade keeps a
+saturated hue of 268 +- 20, +- 36 on Mondlicht) for Nachtglas and red (0 +- 12, once +- 18) for blood, and says of a
+new asset in those hues: "don't make it". Found, and changed:
+- **Deacon's outfit was blood red over the whole body** (cloth hue 2, saturation 0.88). The outfits the game already
+  has use red only on a beret, a cap or an armband. It is now **Foundry Rust** (`store_outfit_deacon_foundry_rust` /
+  `outfit_deacon_foundry_rust`, cloth `[0.5, 0.3, 0.19]`, hue 22: rust orange, the bible's own "rust" family), same
+  price, same places in the rotation and the bundle (whose line now says "navy, sand, rust and green"). To have
+  Engine Red back, the old cloth colours were `[0.56, 0.09, 0.07]` and `[0.44, 0.07, 0.06]`.
+- **Rose Brass sat inside the red band** (hue 351) and read nearly red on the gun. Its tint moved to a rose pink,
+  `[0.92, 0.5, 0.65]` (hue 338); the name and the price stay.
+- Left as they are: Rose Madder ink (hue 339, pink, 3 degrees outside the wider red band, and only ever a few tally
+  marks); Sea Lane, Clear Skies and Coastal Patrol (blue, hue 210 to 224, clear of violet); Signal Flare (hue 24,
+  the bible's fire orange, not red); Mint Tin, Sea Glass, Greenwood (green), Desert Sand, Tin Leaf (no hue) and the
+  three chalk marks (chalk white).
+- A new test holds the line: `test_no_store_colour_is_nachtglas_violet_or_blood_red` (no store tint, ink or outfit
+  part with saturation of 0.3 or more inside hue 232 to 304 or within 18 of red).
+- Not mine and not changed, for the lead to know: cosmetics the game already ships sit in those bands too (the
+  earned `stamp_violet` ink, hue 271; the earned `stamp_red`; the SMG and shotgun class mastery camos, hue 12 and 0;
+  violet accents on the two Prestige outfits).
+- Section 7's "albedo saturation under 0.30" is a rule for world materials; the store skins break it on purpose,
+  as Gold and the class mastery camos already do. That is point 2.
+
+**2. Tone against the camos the game already has**: `morning/screenshots/u30/store/13_tone_existing_vs_store.png`
+(main checkout): the M1 Garand six times from the same camera, top row earned (Olive Drab, Gold, the SMG class
+mastery camo), bottom row the Store's (Signal Flare, Clear Skies, Primrose). What it shows: the Store's flat tints
+are **louder than the kill camos' baseline** (Olive Drab) and **about as loud as the loudest the game already has**
+(Gold, the red mastery camo), not louder than those. What is new is the hue, not the strength: the game had no
+bright blue and no mint green gun before. They were not muted. **For the owner**: if a bright blue or mint rifle is
+more than this game should show, the six tints are one line each in `data/gravelight/cosmetics/camos.json`
+(`camo_store_*`, `look.tint`); halving the distance to grey there is the whole change.
+
+**3. On the joined profile** (`git merge u30-lead`, friends v5 then the Store v6): one headless editor pass for the
+new classes, then `test_u30_store` 23 of 23 (558 asserts), the script check 1,361 / 0, `smoke_store` PASS (47
+checks), and the pages, the sixteen skins and the sheet rendered again at both sizes (the stale
+`skin_store_camo_heather.png` and `skin_store_outfit_deacon_engine_red.png` were removed from the folder).
 
 ## What only the owner can do
 - Decide whether the game should ever take money. `docs/STORE.md` "What real money would need" is the list, in
