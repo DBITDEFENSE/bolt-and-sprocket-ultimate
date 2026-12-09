@@ -1,0 +1,250 @@
+extends GutTest
+## T-391 (UPDATE 29, "fix all"): one test per finding of the code review of the UPDATE 28 merge, where a unit test
+## can show it (docs/u29/t391_review_fixes.md has the table: finding, confirmed how, fix, test). Each test failed on
+## the merge (253583d5) and passes on the fix. The walks on the real maps are the shop smokes and
+## probe_shop_floors (`--walls`).
+
+const FLOOR: int = 16   # NetMatch.PF_FLOOR
+
+var _gore0: String
+var _map0: StringName
+var _alive0: int
+var _world: Node3D
+
+
+func before_each() -> void:
+	_gore0 = str(GLSettings.values.get("gore", "full"))
+	_map0 = GameState.map_id
+	_alive0 = RoundManager.alive
+	GLSettings.values["gore"] = "full"
+	GLSettings.values["vfx_quality"] = "high"
+	GLSettings.compat_override = 0
+	RoundManager.alive = 0
+	GameState.map_id = &"map00_crossroads"
+	Effects.clear_marks()
+	for k: String in Effects.gore.stats.keys():
+		Effects.gore.stats[k] = 0
+	_world = Node3D.new()
+	add_child_autofree(_world)
+
+
+func after_each() -> void:
+	GLSettings.values["gore"] = _gore0
+	GLSettings.compat_override = -1
+	GameState.map_id = _map0
+	RoundManager.alive = _alive0
+	Effects.clear_marks()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _box(bname: String, at: Vector3, size: Vector3, surface: String = "", parent: Node3D = null) -> StaticBody3D:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.name = bname
+	body.collision_layer = 1
+	if surface != "":
+		body.set_meta("surface", surface)
+	var cs: CollisionShape3D = CollisionShape3D.new()
+	var sh: BoxShape3D = BoxShape3D.new()
+	sh.size = size
+	cs.shape = sh
+	body.add_child(cs)
+	(parent if parent != null else _world).add_child(body)
+	body.global_position = at
+	return body
+
+
+func _settle() -> void:
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	Effects.gore.new_frame()
+
+
+func _player(at: Vector3) -> Player:
+	var p: Player = Player.new()
+	add_child_autofree(p)
+	p.set_physics_process(false)
+	p.set_process_unhandled_input(false)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	p.global_position = at
+	return p
+
+
+## A brain outside the tree with a squad clock (the give-up memory, the errand's end): free both after.
+func _brain(p: Player = null) -> BotBrain:
+	var b: BotBrain = autofree(BotBrain.new())
+	b.squad = autofree(BotSquad.new())
+	b.player = p if p != null else autofree(Player.new())
+	b.economy = BotEconomy.new()
+	b.squad._t = 100.0
+	return b
+
+
+# ================================================================== 1: bots buy through a wall
+
+func test_01_a_ring_spot_behind_the_wall_is_not_in_sight_of_a_wall_buy() -> void:
+	# gen_map00's wall: T = 0.3 m thick; a wall-buy's use box centres 0.12 m off its face (WallBuy.interact_offset)
+	_box("Mauer", Vector3(0, 301.5, -200), Vector3(6, 3, 0.3))
+	_box("CellarFloor", Vector3(0, 299.5, -200), Vector3(10, 1, 10), "stone")
+	await _settle()
+	var b: BotBrain = _brain(_player(Vector3(4, 300, -196)))
+	var up: Vector3 = Vector3(0, 301.5, -200.0 + 0.15 + 0.12)
+	assert_true(b._sees_use_point(Vector3(0.6, 300.0, -198.9), up), "a ring spot in the wall-buy's own room sees its board")
+	assert_false(b._sees_use_point(Vector3(0.0, 300.0, -200.9), up), "a ring spot behind the wall it hangs on is another room")
+	assert_false(b._sees_use_point(Vector3(0.6, 300.0, -201.2), up), "and so is one behind it at an angle")
+	# a tonic machine: its use box is inside its own cabinet (a body under the machine), 0.4 m behind the cabinet's face
+	var machine: Node3D = Node3D.new()
+	_world.add_child(machine)
+	machine.global_position = Vector3(20, 300, -200)
+	_box("Cabinet", Vector3(20, 301.0, -200), Vector3(0.9, 2.0, 0.8), "", machine)
+	_box("Kiste", Vector3(21.2, 300.6, -200), Vector3(0.6, 1.2, 0.6))   # a crate beside it, not the machine's
+	await _settle()
+	var mup: Vector3 = Vector3(20, 301.0, -200)
+	assert_true(b._sees_use_point(Vector3(20.0, 300.0, -198.8), mup, machine), "stopped by the machine's own cabinet: in sight")
+	assert_false(b._sees_use_point(Vector3(22.4, 300.0, -200.0), mup, machine), "stopped by the crate beside it, more than the slack from the box: not")
+
+
+func test_01b_what_may_stop_the_sight_ray() -> void:
+	var c: Dictionary = BotAIData.table("economy")["shop_reach"]
+	var slack: float = float(c["sight_slack_m"])
+	assert_lt(slack, 0.3 + 0.12, "the slack is under a wall-buy's box to the far face of gen_map00's 0.3 m wall")
+	assert_lt(slack, 0.3, "and under that wall's own thickness")
+	var shop: Node3D = autofree(Node3D.new())
+	var own: Node3D = Node3D.new()
+	shop.add_child(own)
+	var other: Node3D = autofree(Node3D.new())
+	var up: Vector3 = Vector3(0, 1.5, 0)
+	assert_true(BotBrain.sight_hit_ok({}, up, shop, slack), "nothing in the way")
+	assert_true(BotBrain.sight_hit_ok({"position": Vector3(0, 1.5, 0.5), "collider": own}, up, shop, slack), "the shop's own body, however far from the box")
+	assert_true(BotBrain.sight_hit_ok({"position": Vector3(0, 1.5, 0.5), "collider": shop}, up, shop, slack))
+	assert_false(BotBrain.sight_hit_ok({"position": Vector3(0, 1.5, 0.42), "collider": other}, up, shop, slack), "the far face of the wall it hangs on")
+	assert_true(BotBrain.sight_hit_ok({"position": Vector3(0, 1.5, 0.16), "collider": other}, up, shop, slack), "the board the map built round the box (Map 0's stop 0.14 to 0.20 m from it)")
+	assert_false(BotBrain.sight_hit_ok({"position": Vector3(0, 1.5, 0.42), "collider": other}, up, null, slack), "no shop given: the slack alone")
+
+
+# ================================================================== 2: the bot-mode agent and the shop rule
+
+class FakeBrain:
+	extends BotBrain
+	var stand: Vector3 = Vector3(1.0, 2.0, 3.0)
+
+	func shop_stand(_node: Node3D) -> Vector3:
+		return stand
+
+	func reachable(_p: Vector3) -> bool:
+		return true
+
+
+func test_02_the_agents_own_errand_follows_the_shop_rule() -> void:
+	var pid: int = 9731
+	var fb: FakeBrain = FakeBrain.new()
+	fb.squad = autofree(BotSquad.new())
+	fb.player = _player(Vector3(0, 340.0, 0))
+	fb.player.player_id = pid
+	fb.squad._t = 100.0
+	add_child_autofree(fb)
+	fb.set_physics_process(false)
+	var wb: WallBuy = WallBuy.new()
+	wb.weapon_id = &"kar98k"
+	add_child_autofree(wb)
+	fb.squad._wall_buys.append(wb)
+	Economy._scrip[pid] = 50000
+	var step: Dictionary = {"gun": "kar98k"}
+	var e: Dictionary = AgentPlan.errand_for(step, fb)
+	assert_eq(e.get("node"), wb, "the plan's wall gun is offered")
+	assert_eq(e.get("stand", Vector3.INF), fb.stand, "with the spot on its own floor (BotBrain.shop_stand), as the economy's errands have")
+	fb.give_up_shop(wb, "buy the Kar98k wall gun", "no way there")
+	assert_true(AgentPlan.errand_for(step, fb).is_empty(), "a shop just given up is not offered again at the next think")
+	fb.squad._t += float(BotAIData.table("economy")["shop_reach"]["give_up_s"]) + 1.0
+	assert_false(AgentPlan.errand_for(step, fb).is_empty(), "after give_up_s it is")
+	fb.stand = Vector3.INF
+	assert_true(AgentPlan.errand_for(step, fb).is_empty(), "no spot on its floor: not offered (its front being reachable is not enough)")
+	Economy._scrip.erase(pid)
+
+
+func test_02b_a_give_up_line_is_only_written_for_what_the_lists_skip() -> void:
+	var b: BotBrain = _brain()
+	var sw: Node3D = Node3D.new()
+	add_child_autofree(sw)
+	b.task = {"node": sw, "kind": "power", "action": "buy", "label": "throw the power switch (nobody else will)", "why": "no way there"}
+	b.finish_task(false)
+	assert_eq(b.give_up_note(), "", "no list skips the power switch: no 'gave up ... 60 s' line for it")
+	assert_false(b.shop_skipped(sw))
+	var shop: Node3D = Node3D.new()
+	add_child_autofree(shop)
+	b.task = {"node": shop, "kind": "perk", "action": "buy", "label": "drink Ironhide Stout (2500 Scrip)", "why": "no way there"}
+	b.finish_task(false)
+	assert_string_contains(b.give_up_note(), "no way there", "a shop it could not get to is still given up, with its reason")
+	assert_true(b.shop_skipped(shop))
+
+
+# ================================================================== 3: one slow walk bans a shop
+
+func test_03_an_errand_that_runs_out_of_time_is_not_a_give_up() -> void:
+	var b: BotBrain = _brain()
+	var tasks: BotTasks = BotTasks.new()
+	tasks.brain = b
+	var shop: Node3D = Node3D.new()
+	add_child_autofree(shop)
+	# on the way (hold 0), or at the shop with its hold just reset for a weapon swap: the time is up
+	var e: Dictionary = {"node": shop, "kind": "perk", "action": "buy", "label": "drink Ironhide Stout (2500 Scrip)", "hold": 0.0,
+		"until": b.squad.time() - 0.1}
+	assert_eq(tasks.run(e, 1.0 / 60.0), "failed", "the errand ends")
+	assert_false(e.has("why"), "with no reason to leave the shop alone")
+	b.task = e
+	b.finish_task(false)
+	assert_false(b.shop_skipped(shop), "it may set out again at the next think (it is nearer now)")
+	assert_eq(b.give_up_note(), "")
+
+
+# ================================================================== 5: the squad forgets a live power-up
+
+func test_05_a_collected_power_up_takes_its_own_entry_off_the_board() -> void:
+	var squad: BotSquad = autofree(BotSquad.new())
+	var bb: BotBlackboard = squad.blackboard
+	var live: PowerupPickup = autofree(PowerupPickup.new())
+	var taken: PowerupPickup = autofree(PowerupPickup.new())
+	bb.add_powerup(live, &"resupply", Vector3(0, 0, 0), 1.0)
+	bb.add_powerup(taken, &"resupply", Vector3(30, 0, 0), 2.0)
+	taken.set("_taken", true)   # (PowerupPickup._on_body_entered: taken, then `collected`, then freed)
+	squad._on_powerup_collected(&"resupply", 7)   # (the merge: blackboard.remove_powerup_at(id, Vector3.INF), the first entry of that id)
+	assert_true(bb.powerups.has(live.get_instance_id()), "the pickup still on the ground stays on the board")
+	assert_false(bb.powerups.has(taken.get_instance_id()), "the one that was taken leaves it")
+	# a timed effect running out (GLBus.powerup_expired) is no pickup going: nothing on the board is its business
+	var ds: PowerupPickup = autofree(PowerupPickup.new())
+	bb.add_powerup(ds, &"double_scrip", Vector3(5, 0, 5), 3.0)
+	assert_false(FileAccess.get_file_as_string("res://gravelight/bots/bot_squad.gd").contains("powerup_expired.connect"),
+		"the squad takes nothing off the board when an effect ends")
+	# a power-up applied with no pickup of its own (a Magpie drop) while another of its kind lies on the ground
+	squad._on_powerup_collected(&"double_scrip", 0)
+	assert_true(bb.powerups.has(ds.get_instance_id()), "a live pickup is not forgotten for it")
+	# a milestone drop that ran out: taken (PowerupPickup._process), applied for nobody (by 0)
+	ds.set("_taken", true)
+	squad._on_powerup_collected(&"double_scrip", 0)
+	assert_false(bb.powerups.has(ds.get_instance_id()))
+
+
+# ================================================================== 10: the shop-floors smoke on nothing
+
+func test_10_a_judged_run_needs_a_walk_test() -> void:
+	var probe: GDScript = load("res://gravelight/tools_src/probe_shop_floors.gd") as GDScript
+	assert_false(bool(probe.call("judged_pass", {}, 0, 3)), "no walk test at all is not a pass (it was 0 == 0)")
+	assert_true(bool(probe.call("judged_pass", {"used": 12}, 12, 3)), "every walk used its shop")
+	assert_true(bool(probe.call("judged_pass", {"used": 10, "excused": 1, "gave up far off": 1}, 12, 3)), "T-388's rule stands: excused and far-off give-ups count")
+	assert_false(bool(probe.call("judged_pass", {"used": 8, "gave up far off": 4}, 12, 3)), "above max_far_giveups: fail")
+	assert_false(bool(probe.call("judged_pass", {"used": 11, "wrong floor": 1}, 12, 3)), "a bot on the wrong floor: fail")
+
+
+# ================================================================== 11, 12: a stale note, a home path
+
+func test_11_the_bench_note_says_what_the_values_do() -> void:
+	var bc: Dictionary = BotAIData.table("economy")["bench"]
+	assert_true(bool(bc["first_part_skips_reteach_save"]) and int(bc["keep_scrip"]) == 500, "T-388: the two money rules are on")
+	assert_false(str(bc["_t382_doc"]).contains("are off"), "so the T-382 note must not say they are off")
+
+
+func test_12_the_render_lock_is_not_a_home_path() -> void:
+	for f: String in ["res://tools/wsl_u28_gore_shots.sh", "res://tools/wsl_perf_flight.sh"]:
+		var src: String = FileAccess.get_file_as_string(f)
+		assert_ne(src, "", f + " is read")
+		assert_false(src.contains("/Users/"), f + ": no hard-coded home path (CLAUDE.md)")
+		assert_true(src.contains("--git-common-dir"), f + ": the lock's folder comes from the main checkout of this repository")

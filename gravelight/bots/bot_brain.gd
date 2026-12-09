@@ -868,9 +868,13 @@ func _task_unavailable(kind: String) -> void:
 func finish_task(ok: bool) -> void:
 	var t: Dictionary = task
 	drop_task()
-	if not ok and t.has("why") and ["buy", "resupply", "crate"].has(str(t.get("action", ""))) and is_instance_valid(t.get("node")) and not (t.get("node") is BuyDoor):
-		# T-382: it could not get to the shop on its floor (no way there, stood off it, timed out on the walk): leave it a
-		# while and say why, instead of setting out for it again at the next think (the bot under the tonic machine)
+	if not ok and t.has("why") and ["buy", "resupply", "crate"].has(str(t.get("action", ""))) and is_instance_valid(t.get("node")) and not (t.get("node") is BuyDoor) \
+			and str(t.get("kind", "")) != "power":
+		# T-382: it could not get to the shop on its floor (no way there, stuck, stood off it): leave it a while and say
+		# why, instead of setting out for it again at the next think (the bot under the tonic machine). T-391: only for
+		# what the errand lists really skip (BotEconomy._shop_spot, AgentPlan.errand_for). The power switch is skipped by
+		# none (BotEconomy.power_plan asks the way to it again every 3 s and buys the door on it), so it gets no
+		# "gave up ... 60 s" line: that line was untrue. An errand that only ran out of time has no `why` (BotTasks.run).
 		give_up_shop(t.get("node") as Node, str(t.get("label", "?")), str(t["why"]))
 	economy.invalidate()
 	_think_t = 0.0
@@ -1647,7 +1651,7 @@ func shop_stand(node: Node3D) -> Vector3:
 			var s: Vector3 = snap(q)
 			if _flat(s, up) > max_flat or not use_dy_ok(up.y, s.y, lo, hi):
 				continue
-			if i > 0 and not _sees_use_point(s, up):
+			if i > 0 and not _sees_use_point(s, up, node):
 				continue
 			tries -= 1
 			if _reachable(s):
@@ -1659,13 +1663,27 @@ func shop_stand(node: Node3D) -> Vector3:
 	return out
 
 
-## T-382: a ray from chest height over `s` reaches the use point `up` (or stops within a hand of it, on the thing's
-## own body).
-func _sees_use_point(s: Vector3, up: Vector3) -> bool:
+## T-382: a ray from chest height over `s` reaches the use point `up` of the shop `node` (sight_hit_ok says what
+## may stop it).
+func _sees_use_point(s: Vector3, up: Vector3, node: Node3D = null) -> bool:
 	var from: Vector3 = s + Vector3.UP * float(shop_reach_cfg().get("sight_height_m", 1.3))
 	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, up, 1, [player.get_rid()])
 	var hit: Dictionary = player.get_world_3d().direct_space_state.intersect_ray(q)
-	return hit.is_empty() or (hit["position"] as Vector3).distance_to(up) <= float(shop_reach_cfg().get("sight_slack_m", 0.6))
+	return sight_hit_ok(hit, up, node, float(shop_reach_cfg().get("sight_slack_m", 0.25)))
+
+
+## T-391 (pure): the sight ray to a shop's use point `up` counts as arriving when nothing stopped it, when what
+## stopped it is the shop's own body (`node` or a body under it: a tonic machine's cabinet), or when it stopped
+## within `slack` of the use point (a board or a trim the map built there). Before, any hit within 0.6 m counted: a
+## wall-buy's use point is 0.12 m off a 0.3 m wall, so the wall's far face is 0.42 m from it and a ring spot behind
+## that wall was "in sight" (five wall-buys on Map 0). `slack` must stay under the thinnest wall a shop hangs on.
+static func sight_hit_ok(hit: Dictionary, up: Vector3, node: Node, slack: float) -> bool:
+	if hit.is_empty():
+		return true
+	var col: Node = hit.get("collider") as Node
+	if node != null and col != null and (col == node or node.is_ancestor_of(col)):
+		return true
+	return (hit["position"] as Vector3).distance_to(up) <= slack
 
 
 ## T-382: this bot gave up on `node` a moment ago (it could not reach it on its floor): leave it for a while.

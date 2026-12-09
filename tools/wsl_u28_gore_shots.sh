@@ -7,10 +7,23 @@
 cd "$(dirname "$0")/.." || exit 2
 TAG="${1:-after}"; [ $# -ge 1 ] && shift
 OUT="morning/screenshots/u28/gore/$TAG"
-mkdir -p "$OUT"
-L="C:/Users/Devin/PROJECTS/bolt-and-sprocket-ultimate/.smoke_logs/wsl_render.lock"
-[ -d "$(dirname "$L")" ] || L="$(pwd)/.smoke_logs/wsl_render.lock"
+# T-391: the render lock is one folder for every worktree, the main checkout's .smoke_logs/wsl_render.lock. The main
+# checkout is where the shared .git lives (git rev-parse --git-common-dir); with no git to ask, this script's own
+# checkout with /.wt/<name> or /.claude/worktrees/<name> cut off; never a home path written here (CLAUDE.md).
+# WSL_LOCK_PRINT=1 prints the lock's path and stops (to check two worktrees agree).
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
+GC="$(git -C "$HERE" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)"
+if [ -n "$GC" ] && [ -d "$GC/.." ]; then
+	LOCK_ROOT="$(cd "$GC/.." && pwd)"
+else
+	LOCK_ROOT="$(printf '%s' "$HERE" | sed -e 's#/\.wt/[^/]*$##' -e 's#/\.claude/worktrees/[^/]*$##')"
+fi
+L="$LOCK_ROOT/.smoke_logs/wsl_render.lock"
+[ -d "$LOCK_ROOT" ] || L="$HERE/.smoke_logs/wsl_render.lock"
+[ -n "$WSL_LOCK_PRINT" ] && { printf '%s
+' "$L"; exit 0; }
 mkdir -p "$(dirname "$L")"
+mkdir -p "$OUT"
 until mkdir "$L" 2>/dev/null; do sleep 20; done
 trap 'rmdir "$L"' EXIT
 to_wsl() { printf '%s' "$1" | sed -e 's#^/\([A-Za-z]\)/#/mnt/\1/#' -e 's#^\([A-Za-z]\):#/mnt/\1#' -e 's#\\#/#g'; }

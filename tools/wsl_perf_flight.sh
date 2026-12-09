@@ -5,8 +5,22 @@
 # Takes the shared WSL render lock (one software render at a time across all workers). Log: .smoke_logs/t373/.
 PRESET="${1:-high}"
 [ $# -gt 0 ] && shift
-L="C:/Users/Devin/PROJECTS/bolt-and-sprocket-ultimate/.smoke_logs/wsl_render.lock"
-[ -d "$(dirname "$L")" ] || L="$(git rev-parse --path-format=absolute --git-common-dir)/../.smoke_logs/wsl_render.lock"
+# T-391: the render lock is one folder for every worktree, the main checkout's .smoke_logs/wsl_render.lock. The main
+# checkout is where the shared .git lives (git rev-parse --git-common-dir); with no git to ask, this script's own
+# checkout with /.wt/<name> or /.claude/worktrees/<name> cut off; never a home path written here (CLAUDE.md).
+# WSL_LOCK_PRINT=1 prints the lock's path and stops (to check two worktrees agree).
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
+GC="$(git -C "$HERE" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)"
+if [ -n "$GC" ] && [ -d "$GC/.." ]; then
+	LOCK_ROOT="$(cd "$GC/.." && pwd)"
+else
+	LOCK_ROOT="$(printf '%s' "$HERE" | sed -e 's#/\.wt/[^/]*$##' -e 's#/\.claude/worktrees/[^/]*$##')"
+fi
+L="$LOCK_ROOT/.smoke_logs/wsl_render.lock"
+[ -d "$LOCK_ROOT" ] || L="$HERE/.smoke_logs/wsl_render.lock"
+[ -n "$WSL_LOCK_PRINT" ] && { printf '%s
+' "$L"; exit 0; }
+mkdir -p "$(dirname "$L")"
 until mkdir "$L" 2>/dev/null; do sleep 20; done
 trap 'rmdir "$L"' EXIT
 mkdir -p .smoke_logs/t373
