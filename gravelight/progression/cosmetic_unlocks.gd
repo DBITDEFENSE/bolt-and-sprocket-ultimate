@@ -22,10 +22,11 @@ extends RefCounted
 ##       deployment ID  only by claiming the tier (the claim puts the id in profile.unlocked)
 ##       weekly_bonus   only by the week's bonus (section 4 grants the id into profile.unlocked)
 ##       free true      always
+##       store ID       owned in the Store (UPDATE 30, T-399): store item ID is in profile.store.owned (StoreWallet)
 ## A row with "sealed": true keeps its name hidden ("???", display_name) until it is unlocked.
 
 const RULE_KEYS: PackedStringArray = ["rank", "prestige", "veteran", "challenge", "sealed", "medal", "mastery", "dossier",
-	"mapmedal", "deployment", "weekly_bonus", "free", "count"]
+	"mapmedal", "deployment", "weekly_bonus", "free", "count", "store"]
 const HIDDEN_NAME: String = "???"
 
 
@@ -80,6 +81,9 @@ static func rule_met(unlock: Dictionary, prof: Dictionary, ctx: Dictionary, row:
 				for mid: Variant in ids:
 					if not map_medal_earned(str(mid), prof, ctx.get("map_mastery", {})):
 						return false
+			"store":   # UPDATE 30 (T-399): bought in the Store with Coupons (docs/STORE.md)
+				if not StoreWallet.owns(prof, str(v)):
+					return false
 			"deployment", "weekly_bonus":
 				return false   # granted into profile.unlocked (a claimed tier, the week's bonus), checked before the rules
 			_:

@@ -11,6 +11,10 @@ var uses_until_move: int = 8
 var debug_next: StringName = &""
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _players: Dictionary = {}   # player -> {pulls, c_streak, since_a, since_wonder}
+## UPDATE 30 (T-399): the rows the Store adds to this match's pool: the weapon entitlements the HOST owns (solo: you),
+## worked out once per match on the authority from its own profile (StoreArmory); always [] on a client.
+var _store_rows: Array = []
+var _store_rows_ready: bool = false
 
 
 func _ready() -> void:
@@ -22,7 +26,17 @@ func cfg() -> Dictionary:
 	return GLData.table("crate")
 
 
+## This match's pool: crate.json's, plus the Store's weapon rows when the host owns them (T-399, StoreArmory).
+func pool() -> Array:
+	var base: Array = cfg()["pool"]
+	if not _store_rows_ready:
+		_store_rows = StoreArmory.host_rows(base)
+		_store_rows_ready = true
+	return base if _store_rows.is_empty() else base + _store_rows
+
+
 func reset_match() -> void:
+	_store_rows_ready = false   # the next pool() reads the host's entitlements afresh
 	_players.clear()
 	location_index = -1
 	uses_at_location = 0
@@ -75,7 +89,7 @@ func roll(player: int, held: Array) -> Dictionary:
 		result = {"id": debug_next, "tier": _tier_of(debug_next)}
 		debug_next = &""
 	else:
-		result = pick(cfg()["pool"], held, allowed_tiers(st, cfg()), wonder_bonus(int(st["since_wonder"]), cfg()), rng.randf())
+		result = pick(pool(), held, allowed_tiers(st, cfg()), wonder_bonus(int(st["since_wonder"]), cfg()), rng.randf())
 	_record(st, result)
 	return result
 
@@ -95,7 +109,7 @@ static func is_wonder(id: StringName) -> bool:
 
 
 func _tier_of(id: StringName) -> String:
-	for e: Dictionary in cfg()["pool"]:
+	for e: Dictionary in pool():
 		if StringName(e["id"]) == id:
 			return str(e["tier"])
 	return "B"

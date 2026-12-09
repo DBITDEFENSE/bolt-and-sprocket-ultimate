@@ -5,7 +5,7 @@ extends Node
 ## when the match ends (game over, quitting to the menu, or restarting), so the game-over screen can show it.
 
 const PATH: String = "user://gravelight_profile.json"
-const CURRENT_VERSION: int = 4   # v4: UPDATE 22 (T-297, docs/gravelight/MULTIPLAYER_PROGRESSION.md section 4)
+const CURRENT_VERSION: int = 6   # v4: UPDATE 22 (T-297, docs/gravelight/MULTIPLAYER_PROGRESSION.md section 4); v5: UPDATE 30 friends (T-398, its own branch); v6: UPDATE 30 the Store (T-399, docs/STORE.md)
 const LOCAL_PLAYER: int = 1   # solo player id; in co-op the local id comes from Net (local_id())
 ## UPDATE 22 (T-298): rolling backups, export / import (docs/u22/t298_profile_sync.md).
 const BACKUPS: int = 3                       # gravelight_profile.json.bak1..3, the last 3 good saves
@@ -139,7 +139,7 @@ static func new_profile() -> Dictionary:
 		"challenge_career": {},
 		"challenges_done": [],
 		"muster": _default_muster(),
-	}.merged(v4_defaults())
+	}.merged(v4_defaults()).merged(StoreWallet.profile_defaults())   # v6 (T-399): the Store's wallet, owned items and ledger
 
 
 ## UPDATE 22 (T-297): the keys profile v4 adds, with their defaults (MULTIPLAYER_PROGRESSION.md section 4). Pure.
@@ -196,6 +196,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 		data = _migrate_to_3(data)
 	if int(data.get("version", 0)) < 4:
 		data = _migrate_to_4(data)
+	if int(data.get("version", 0)) < 6:
+		data = _migrate_to_6(data)
 	return data
 
 
@@ -244,6 +246,17 @@ static func _migrate_to_4(data: Dictionary) -> Dictionary:
 				if not (data[k] as Dictionary).has(sk):
 					data[k][sk] = defs[k][sk]
 	data["version"] = 4
+	return data
+
+
+## v6 (UPDATE 30, T-399, docs/STORE.md): the Store's key ("store": wallet, owned, ledger, grant_done, earned, spent,
+## last_earn_day). It adds that one key and nothing else, and a "store" that is already there is only repaired, never
+## reset, so it is right from v4 or from v5 (the friends step, T-398, adds its own keys and touches none of these) and
+## safe to run twice. The one-time gift by rank is NOT given here (a migration reads no tables): the Store gives it
+## the first time it reads the wallet (LocalStoreBackend, StoreWallet.grant_once), flagged by grant_done.
+static func _migrate_to_6(data: Dictionary) -> Dictionary:
+	StoreWallet.shape(data)
+	data["version"] = 6
 	return data
 
 
@@ -825,6 +838,8 @@ func camo_unlocked_on(weapon_id: StringName, camo_id: String) -> bool:
 			return weapon_challenge(StringName(base), str(row.get("challenge", ""))) >= int(row.get("target", 1))
 		"class_mastery":
 			return weapon_class(base) == str(row.get("class", "")) and class_mastered(str(row.get("class", "")))
+		"store":   # UPDATE 30 (T-399): bought in the Store: open on every weapon (the one evaluator's "store" rule)
+			return CosmeticUnlocks.row_met(row, profile, unlock_context())
 	return false
 
 
@@ -1669,6 +1684,9 @@ func finish_match() -> void:
 	for nm: Variant in new_items["names"]:
 		if not unlocks.has(nm):
 			unlocks.append(nm)
+	# UPDATE 30 (T-399, docs/STORE.md): the Store's currency, earned here and nowhere else: the rounds survived, the
+	# challenges finished this match and the day's first match (store.json "earn"). Never real money.
+	var coupons: Dictionary = StoreBackend.current().pay_match(r, (cur_match["challenges"] as Array).size())
 	last_summary = {
 		"xp": earned, "rank_before": rank_before, "rank_after": rank(), "progress_before": prog_before,
 		"progress_after": rank_progress(), "rank_ups": ups, "prestige": prestige(),
@@ -1684,6 +1702,7 @@ func finish_match() -> void:
 		"deployment": {"id": str(dep.get("id", "")), "name": str(dep_row.get("name", "")), "tier_before": tier_before,
 			"tier_after": tier_after, "claimable": Deployment.claimable(dep, dep_row).size()},
 		"challenge_progress": progress_rows, "squad_orders": squad_rows,   # UPDATE 22 section 8 (After-Action Report)
+		"coupons": coupons,   # T-399: {survived, rounds, challenges, daily, total, capped, balance}
 	}
 	squad_totals = {}
 	cur_match = {}
@@ -1858,6 +1877,8 @@ func cosmetic_snapshot() -> Dictionary:
 				continue
 			seen_w[str(w)] = true
 			for cid: String in camos_earned(StringName(str(w))):
+				if str(Cosmetics.row("camo", cid).get("kind", "")) == "store":
+					continue   # T-399: bought, not earned in a match: never a match's "new camo" line
 				out["w:%s:%s" % [w, cid]] = "Camo: %s on the %s" % [str(Cosmetics.row("camo", cid).get("name", cid)), weapon_name(str(w))]
 	var mm: Dictionary = map_mastery_cfg()
 	for m: Variant in (mm.get("maps", {}) as Dictionary).keys():

@@ -79,7 +79,10 @@
         "veteran": 50
       },
       "metal": 0.8
-    }
+    },
+    {"id": "stamp_store_sea_glass", "name": "Sea Glass", "subtitle": "Teal, like bottle glass worn smooth", "ink": "#22a394", "unlock": {"store": "store_stamp_sea_glass"}},
+    {"id": "stamp_store_rose_madder", "name": "Rose Madder", "subtitle": "A painter's pink", "ink": "#d04a78", "unlock": {"store": "store_stamp_rose_madder"}},
+    {"id": "stamp_store_tin_leaf", "name": "Tin Leaf", "subtitle": "Silver leaf that catches the light", "ink": "#c2c7d0", "unlock": {"store": "store_stamp_tin_leaf"}, "metal": 0.8}
   ],
   "defaults": {
     "stamp": "stamp_black"
