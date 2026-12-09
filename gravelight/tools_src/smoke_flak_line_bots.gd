@@ -62,6 +62,7 @@ func _ready() -> void:
 	GLSettings.path = "user://_qa_flakbots_settings.cfg"
 	GLSettings.values["classic_rules"] = false
 	GLSettings.values["bot_ee_help"] = "off"
+	GLSettings.values["bot_local_ai"] = false   # the scripted planner: no Ollama (bot mode would start `ollama serve` and leave it running)
 	GameState.bot_count = 0 if agent else 3
 	GameState.god_mode = true
 	Campaign.reset()
