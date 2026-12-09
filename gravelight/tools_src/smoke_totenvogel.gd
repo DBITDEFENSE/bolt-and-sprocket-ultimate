@@ -60,6 +60,10 @@ var _jink_t: float = 0.0
 var _jink_side: float = 1.0
 var _end_why: PackedStringArray = []
 var _last_seen: String = ""
+var _steer: String = ""                 # T-394: which piece of the pilot's code gave the stick its last input
+var _seen_d: PackedFloat32Array = []    # T-394: the hull's clearance, twice a second over the last seconds (newest last)
+var _seen_a: PackedFloat32Array = []    # T-394: and the least clearance of the present course over the next 3 s
+var _seen_t: float = -10.0
 var _firing: bool = false
 var _ms_before: float = 0.0
 var _approach_was: bool = false
@@ -429,8 +433,7 @@ func _fight() -> void:
 				_approach_trips += 1
 				print("[tv]   the Easy auto-approach came on during the fight at t=%.0f (agl %.0f, %.0f m from the strip's centre, state %s)" % [_fight_t, _f.agl, Vector2(_f.s.pos.x - (_strip["center"] as Vector3).x, _f.s.pos.z - (_strip["center"] as Vector3).z).length(), _state])
 			_approach_was = _f.easy.approach
-		if is_instance_valid(_f):
-			_last_seen = "hp %.0f, %.0f m from the hull, agl %.0f, v %.0f, bailed %s" % [_f.health, _hull_dist() if _ship() != null else -1.0, _f.agl, _f.s.speed, str(_f.bailed)]
+		_see()
 		await _frames(1)
 		_fight_t += _dt
 		if _fight_t - log_t >= 10.0:
@@ -642,6 +645,26 @@ func _setup_point(p: TotenvogelPart) -> Vector3:
 	return at
 
 
+## What the end-of-flight line says (T-394): the jet's state, which code was steering, and the hull's clearance over
+## the last seconds, as it was and as the present course had it 3 s ahead. A course that was read as clear until the
+## end is the ship coming to the jet; one read as closing for seconds is the pilot holding it.
+func _see() -> void:
+	if not is_instance_valid(_f) or not _alive():
+		return
+	var d: float = _hull_dist() if _ship() != null else -1.0
+	if _ship() != null and _fight_t - _seen_t >= 0.5:
+		_seen_t = _fight_t
+		_seen_d.append(d)
+		_seen_a.append(float(_hull_ahead(3.0)[0]))
+		if _seen_d.size() > 8:
+			_seen_d.remove_at(0)
+			_seen_a.remove_at(0)
+	var hist: PackedStringArray = []
+	for i: int in _seen_d.size():
+		hist.append("%.0f/%.0f" % [_seen_d[i], _seen_a[i]])
+	_last_seen = "hp %.0f, %.0f m from the hull, agl %.0f, v %.0f, bailed %s; steering: %s; the hull's clearance now/3 s ahead, every 0.5 s: %s" % [_f.health, d, _f.agl, _f.s.speed, str(_f.bailed), _steer, " ".join(hist)]
+
+
 func _hull_dist() -> float:
 	return _hull_dist_at(_f.s.pos)
 
@@ -701,12 +724,14 @@ func _fight_step() -> Dictionary:
 			_jink_t = 2.4
 			_jink_side = -_jink_side
 	if s == null or s.phase >= R.DOWN:
+		_steer = "the ship is down: straight on"
 		return pilot.cruise(JetTestPilot.flat(_f.s.fwd()), 200.0, 80.0)
 	if _tgt == null or not _tgt.is_alive():
 		_tgt = _pick()
 		if _state == "attack":
 			_state = "extend"
 	if _tgt == null:
+		_steer = "no target: to the middle of the bounds"
 		return pilot.cruise(JetTestPilot.flat(Vector3(BOUNDS_C.x, 0, BOUNDS_C.y) - _f.s.pos), 260.0, 80.0)
 	if w != null and w._selected != _tgt:
 		w._selected = _tgt
@@ -726,6 +751,7 @@ func _fight_step() -> Dictionary:
 		var esc: Vector3 = (Vector3(ahead[1]) + Vector3.UP * 0.5).normalized()
 		if _f.agl < 90.0:
 			esc.y = maxf(esc.y, 0.35)
+		_steer = "the hull rule (a course into the hull inside 3 s)"
 		return pilot.toward((esc + _f.s.fwd() * 0.3).normalized(), 1.0)
 	# an escort Nachtmahr: on the tail (inside 70 m behind) a hard break for 2 s, the way a player shakes one off (the
 	# jet out-turns it); in front and close, a burst on the way (the scripted stick cannot dogfight one: chasing them
@@ -742,11 +768,13 @@ func _fight_step() -> Dictionary:
 			var to_d: Vector3 = R.lead_point(_f.s.pos, dm.global_position, dv, 620.0) - _f.s.pos
 			if _f.agl < 90.0:
 				to_d.y = maxf(to_d.y, 0.0)
+			_steer = "a burst at an escort"
 			return pilot.toward(to_d.normalized(), 0.8, {"fire": _f.s.fwd().angle_to(to_d) < deg_to_rad(7.0), "weapon_set": 0})
 	_break_t = maxf(0.0, _break_t - _dt)
 	if _break_t > 0.0:
 		var side_v: Vector3 = _f.s.fwd().cross(Vector3.UP).normalized() * _jink_side
 		var brk: Vector3 = (JetTestPilot.flat(_f.s.fwd()) * 0.3 + side_v + Vector3.UP * (0.25 if _f.agl < 200.0 else 0.0)).normalized()
+		_steer = "the break from an escort on the tail"
 		return pilot.toward(brk, 1.0)
 	# (the spine: the scripted stick's bomb runs along the hull never settled on the moving line (they climbed to the
 	# ceiling); it strafes the cells from above with the cannon and the Hagel instead, as the HUD's goal also allows,
@@ -762,6 +790,7 @@ func _fight_step() -> Dictionary:
 			elif dsu < 160.0 or (dist < SETUP_M + 60.0 and _f.s.fwd().angle_to(to_t) < deg_to_rad(50.0)):
 				_state = "attack"
 			var alt_over: float = su.y - (_f.s.pos.y - _f.agl)
+			_steer = "setup: to the run's start"
 			return _snap(pilot.cruise(_jinked(head), clampf(alt_over, 110.0, 420.0), 78.0), s, w)
 		"attack":
 			if dist < BREAK_M or hd < HULL_BREAK_M:
@@ -810,6 +839,7 @@ func _fight_step() -> Dictionary:
 			var aim: Vector3 = to_t.normalized()
 			if dist > FIRE_M + 60.0 and _jink_t > 0.0:
 				aim = _jinked(aim)
+			_steer = "the attack run"
 			return pilot.toward(aim, 0.6, extra)
 		_:
 			# extend: away from the hull, inside the bounds, then the next run
@@ -825,8 +855,10 @@ func _fight_step() -> Dictionary:
 				var esc: Vector3 = (away + Vector3.UP * (0.45 if _break_up else -0.35)).normalized()
 				if _f.agl < 90.0:
 					esc.y = maxf(esc.y, 0.3)
+				_steer = "the extension's break (inside 160 m: away from the ship's middle and %s)" % ("up" if _break_up else "down")
 				return pilot.toward(esc, 0.8)
 			var want_alt: float = clampf(s.global_position.y - (_f.s.pos.y - _f.agl) + (40.0 if _break_up else -40.0), 120.0, 480.0)
+			_steer = "the extension: away from the ship's middle"
 			return _snap(pilot.cruise(_jinked(away), want_alt, 80.0), s, w)
 
 
@@ -947,7 +979,9 @@ func _rearm() -> void:
 				if not reached:
 					entry = near - land * 800.0
 			continue
+		_steer = "home: the base leg" if reached else "home: to the strip's entry"
 		_f.input_override = pilot.base(_strip, land, 60.0, 62.0) if reached else pilot.to_point(entry, 90.0, 72.0)
+		_see()
 		await _frames(1)
 		t += _dt
 		_fight_t += _dt
@@ -956,12 +990,17 @@ func _rearm() -> void:
 	t = 0.0
 	while t < 90.0 and _alive() and _f.phase == JetFlight.Phase.AIR:
 		_f.input_override = {"autoland_key": true}
+		_steer = "home: the auto-land"
+		_see()
 		await _frames(1)
 		t += _dt
 		_fight_t += _dt
 		_trace(c)
 	var landed: bool = _alive() and _f.phase == JetFlight.Phase.ROLLOUT
 	if not landed:
+		var why: String = "t=%.0f on the way home: %s" % [_fight_t, _last_seen]
+		_end_why.append(why)
+		print("[tv]   the flight ended: " + why)
 		print("[tv]   the landing failed: phase %s, %s from the strip's centre, %.0f m/s, %.0f m up, hp %.0f, last touchdown sink %.1f" % [str(_f.phase) if _alive() else "gone", str((_f.s.pos - c).round()) if _alive() else "-", _f.s.speed if _alive() else 0.0, _f.agl if _alive() else 0.0, _f.health if _alive() else 0.0, _f.last_touchdown_sink if _alive() else 0.0])
 	t = 0.0
 	while t < 30.0 and _alive():
