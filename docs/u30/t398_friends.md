@@ -1,0 +1,307 @@
+# T-398: friends ("create a social aspect with friends online etc")
+
+Branch `u30-2-friends`, base `9516c7c4` (`u30-lead`). Worktree `.wt/fps-shadows`.
+
+**Nothing here has touched the live lobby service.** The migration is a file; it has not been applied, and no call
+was made to the project. A run without a window cannot reach it at all (the client gets no URL and no key).
+
+## DECISIONS paragraph (for the lead to copy)
+
+**T-398 (UPDATE 30): friends, without accounts.** A profile gets a **player id** and a **friend code** from the
+service on its first online use (the Friends page opened, or an online lobby joined) and proves itself with a
+**secret it made itself** (32 random bytes as hex); the service keeps only the secret's SHA-256, and every function
+that reads or changes anything checks it. The code is 9 characters of a 25-letter alphabet without vowels and without
+0 O 1 I L 2 5 8 (so no words and no look-alikes), shown `XXX-XXX-XXX`: 3.8 million million codes, so 100,000 draws do
+not collide and a guess is never right. Friendship lives on the service and needs a yes from both sides; knowing a
+code shows a name and a card, never presence. One call, the heartbeat, carries what I am doing up and brings the
+friends' presence, the requests and the invites down: every 20 s in the menus and a lobby, every 60 s in a match,
+not at all with online features off, not at all for a profile that never used an online feature, and not from the
+background after a minute. The people lists travel only when they changed (a revision hash), so a quiet heartbeat is
+about 1 KB each way. Calls I made that the brief left open: (1) **How the list moves PCs.** An export never holds
+the secret; it holds a one-use ticket, and the live profile tells the service the ticket's hash on its next
+heartbeat. The import on the other PC trades code + ticket for a new secret of its own; the old PC is then told
+"your list moved" and can start a new code. A ticket is good for 7 days and the newest export is the only one that
+works. So a stolen export is a key for at most 7 days and only until the owner's own import, not for ever, which a
+copied secret would be. The same PC importing its own export keeps its secret and needs no ticket. (2) **Block is
+silent in both directions of time**: a blocked player's request is kept and looks pending to them, is never shown
+to or counted against the blocker, and is deleted when the blocker unblocks, so nothing old surfaces. (3) **A lobby
+code is handed to friends only by the service's own check** that the lobby is alive, open and has a free slot, and
+the game only sends it while "Friends can join me without asking" is on; with it off a friend needs an invite.
+(4) **Presence is pulled, not pushed**: the hub reads `Lobbies`, `Net`, `GameState` and `RoundManager` when it
+beats and is poked on lobby join / change / leave and match start, so `net.gd` and `lobby_service.gd` are not
+edited at all. (5) **Limits were sized for the free database, not for the game**: 5,000 friend codes in total and
+100 blocks per player (the brief named neither), because 20,000 x 200 block rows alone would pass the free plan's
+500 MB; with these caps the worst an attacker can store is about 130 MB. (6) The service notes the network address
+of a new friend code and of a move for a day, for the per-address limits; nothing else about a player's connection
+is kept. (7) There is no Realtime channel, no chat, no typed text: the only words that arrive are display names,
+and every one goes through the name filter when it is drawn; a card is read as ids and numbers only.
+The SQL was never run (no Postgres here, and Docker would have opened a window): it was read twice as the attacker
+and parsed with the real Postgres parser (all 82 statements, all 16 PL/pgSQL bodies), and the mock implements the
+same rules line for line, with a test that compares the SQL's limits, grants, argument names and error keys to the
+client.
+
+## What a player can do now (once the lead has wired the page and the owner has applied the migration)
+
+- Open **Friends**: their own code with Copy; tabs Friends / Requests / Recent / Add a friend.
+- **Add** by typing a code (any case, dashes or not), or with one press on a **Recent** squadmate who shared a code.
+- **Requests need a yes**: Accept / Decline / Block on what came in, Cancel on what was sent, Unblock on the block list.
+- **See friends**: online first, then by name, each with their Player Card and a line: Offline / In the menus /
+  In a lobby · map · 2 of 4 · you can join (or "full", or "ask for an invite") / In a match · map · round 12.
+- **Join** a friend whose lobby has room; **Invite** a friend to the lobby you are in (they get a toast in their
+  menus with Join / Dismiss; over a match nothing pops up, the invite waits on the page; it lapses with the lobby).
+- **Remove** and **Block** (each asks first; the blocked player is not told).
+- Switches: **Online features**, **Appear offline**, **Friends can join me without asking**.
+- Without a connection: the list as last known, one plain line saying why, **Try again**.
+- **Move PCs**: export, start the game online once, import on the other PC within 7 days.
+- **Delete my friend code and my list from the service** (asks first).
+
+## The attacker's table (the anon key and this repo are public)
+
+| The attacker tries | What stops it | What is left |
+|---|---|---|
+| Read or write a `friend_*` table with the anon key | RLS on all five, no policy, every grant revoked from `public`, `anon`, `authenticated` | Nothing |
+| Call a helper (`friends_cfg`, `friends_auth`, `friends_sweep`, ...) | Execute revoked; only the 11 client functions are granted | Nothing |
+| Act as another player | Needs that player's id (a random UUID no function ever returns to anyone else) **and** the secret (256 bits; only its hash is stored, no function returns it) | Nothing practical. A modified client that picks a weak secret weakens only itself |
+| Hijack a `search_path` | Every function pins `public, pg_temp` and names its tables with the schema | Nothing |
+| SQL injection | No dynamic SQL anywhere; every value is a parameter; state fields are matched against a pattern or clamped | Nothing |
+| Guess friend codes in bulk | 3.8e12 codes, at most 5,000 in use. The only two calls that say "no such code" (`friends_request`, `friends_block`) share 6 a minute and 40 a day per player, wrong guesses included; new players are limited to 6 an hour and 20 a day per address | From one address: 800 guesses a day, each right with a chance of about one in a thousand million. Useless |
+| Learn something from knowing a code | A request returns the name; the pending row shows name and card (what a lobby that player hosts shows anyway). Presence, lobby codes, requests and invites come only from the heartbeat, only to the caller, only about **accepted** friends | Name and card of a code you were given |
+| See who someone's friends are | No function returns another player's lists | Nothing |
+| Pester someone whose code they have | A request needs the target's yes; decline removes it; **Block** ends it silently. 40 requests a day per identity | A declined requester can ask again until blocked |
+| Fill someone's incoming list (50) | Needs 50 identities (20 a day per address); blocked senders do not count; requests lapse after 30 days | A victim with a full list can't be asked by others until they decline or block |
+| Invite spam | Invites only between accepted friends, 10 a minute, one live invite per pair, only to a lobby that is alive; remove or block ends it | A friend can invite you 10 times a minute until removed |
+| Use presence or invites to test lobby codes | A code is echoed only if that lobby is open with room; `friends_invite` says `no_lobby` | The same yes/no that join-by-code already gives, at a slower rate. No new knowledge |
+| Flood new friend codes | Per address 6 an hour / 20 a day (the edge network's own address header first), 30 a minute in total, 5,000 rows in total; rows with nothing attached go after 14 days | With hundreds of addresses: new players get "busy" or "full" while it lasts. Existing lists keep working. The per-address limit is only as good as the gateway's header |
+| Fill the database | Every table is capped per player (100 friends, 20 + 50 pending, 100 blocks, 1 invite per pair, ~20 invite log rows), players capped at 5,000, the rate log is cut after 25 hours | Worst case about 130 MB of the free plan's 500 MB |
+| Hammer the functions | A heartbeat within 1 s of the last is refused before anything is written; an unknown id costs one index lookup | Raw request floods are bounded only by Supabase's own gateway, as for the lobby functions today |
+| Free text / code in what others see | The only text is the display name: control characters stripped and cut to 24 on the service, the game's word filter on display. The card is at most 600 bytes of JSON and the game reads ids and numbers out of it through `PlayerIdentity.sanitize` (unknown ids become the default) | A modified client can park 600 bytes nobody's game shows |
+| Steal an export file | It holds no secret, only a one-use ticket good for 7 days and only if the owner's game armed it | Within those 7 days, before the owner's own import: the thief gets the list (names, cards, presence) and the owner sees "moved to another PC" and starts a new code. Treat an export like a key for a week |
+| Take a move ticket by guessing | 256 bits; 10 tries an hour per address, 60 a minute in total; one answer for every failure | Nothing |
+| Read the secret off the wire or a log | HTTPS POST body only, never a URL; no client file prints or logs anything (a test reads the sources for it) | Supabase's own request logs hold bodies only if someone with dashboard access turns that on |
+| A squadmate's game sends a fake friend code | `PlayerIdentity.sanitize` keeps exactly 9 letters of the alphabet or nothing; adding it is still only a request to whoever owns that code | Nothing |
+
+## The calls a busy evening makes
+
+One player, three hours: 30 minutes in menus and lobbies at one heartbeat per 20 s (90) plus 150 minutes in matches
+at one per 60 s (150) = **240 heartbeats**, plus a handful of actions (a request, an accept, a few invites) and, once
+per profile ever, one register. **50 players: about 12,500 calls an evening**, 1.2 a second on average, at most 2.5 a
+second if all fifty sit in the menus together. A quiet heartbeat is about 1 KB up and 1 KB down with headers (the
+lists come down only when they changed: up to about 25 KB for a full list of 100), so the evening is about 12 MB of
+traffic; thirty such evenings are under 400 MB of the free plan's 5 GB a month (as I know the plan; the dashboard's
+Usage page has the real figure). In the database fifty players are a few dozen KB. For comparison, the lobby list
+already costs one call per open lobby per 20 s. Any heartbeat also keeps the free project awake.
+
+## Lines for the lead to wire
+
+Nothing of mine is placed yet: T-397 owns the menu files. The autoload is already in `project.godot`
+(`Friends="*res://gravelight/net/friends_service.gd"`, after `Lobbies`).
+
+**`gravelight/ui/main_menu.gd`**
+
+```gdscript
+# _ready(), once:
+add_child(InviteToast.new())                       # its own CanvasLayer (20); shows only in the menus
+Friends.join_started.connect(_on_friend_join)      # a method, so it goes with the menu
+
+# column_rows(), main column, e.g. after "Play":
+["Friends", open_screen.bind(MenuFriends)],
+
+# the strip, wherever the layout wants "3 friends online" and the first cards (FriendsStrip.new(true) stacks them):
+var strip: FriendsStrip = FriendsStrip.new()
+strip.open_requested.connect(open_screen.bind(MenuFriends))
+<holder>.add_child(strip)
+
+func _on_friend_join(_code: String) -> void:
+	if _screen is MenuLobby:
+		return                                     # the lobby screen is up; it follows Lobbies by itself
+	if _screen != null and is_instance_valid(_screen):
+		_screen.close()                            # the Friends page (or any other page) makes way
+	open_screen(MenuLobby)                         # shows "joining" for the code Friends handed to Lobbies.join
+```
+
+`smoke_friends` step "menu" applies exactly these lines to the real main menu from outside and presses Join.
+
+**`gravelight/ui/menu_lobby.gd`**
+
+```gdscript
+# _build_room(), inside `if online:`, after the "Copy invite" button (the one entry point):
+var invite_list: FriendsInviteList = FriendsInviteList.new()
+invite_list.open_requested.connect(func() -> void: add_child(MenuFriends.new()))
+content.add_child(invite_list)
+
+# _build_home(), optional, the strip on the Co-op page:
+var strip: FriendsStrip = FriendsStrip.new()
+strip.open_requested.connect(func() -> void: add_child(MenuFriends.new()))
+content.add_child(strip)
+```
+
+The list shows nothing outside an open online lobby, so the `if online:` is belt and braces. Each control redraws
+itself on `Friends.friends_changed`; a rebuilt lobby page just makes a new one.
+
+**Optional, `gravelight/ui/menu_settings.gd`**: the three switches live on the Friends page's Add tab; if Settings
+should have them too they are `Friends.set_online(on)`, `Friends.set_appear_offline(on)`, `Friends.set_open_join(on)`
+with `Friends.online_on()` and `Friends.setting("appear_offline" | "open_join")` as their values.
+
+**API of the hub, for anything else**: signals `friends_changed`, `invite_received(invite)`, `status_changed`,
+`join_started(lobby_code)`, `notice(text, good)`; lists `friends`, `incoming`, `outgoing`, `blocked`, `presence`
+(code -> row), `invites`; `sorted_friends()`, `online_friends()`, `online_count()`, `presence_of(code)`,
+`relation(code)`; actions `activate()`, `add(code_text)`, `accept`, `decline`, `cancel`, `remove`, `block`,
+`unblock`, `invite(code)`, `join_friend(code)`, `accept_invite(inv)`, `dismiss_invite(inv)`, `retry()`,
+`start_over()`, `forget()`, `copy_code()`.
+
+## Checks after the migration is applied (the lead or the owner; nothing here was run against the service)
+
+`$URL` and `$ANON` are `supabase_url` and `supabase_anon_key` from `data/gravelight/online.json`. Every `curl` gets
+`-H "apikey: $ANON" -H "Authorization: Bearer $ANON" -H "Content-Type: application/json"`.
+
+1. Paste `supabase/migrations/0004_friends.sql` into the SQL editor, Run: "Success. No rows returned". **Run it a
+   second time**: the same (it is written to be run twice).
+2. Table Editor: `friend_players`, `friend_links`, `friend_blocks`, `friend_invites`, `friend_rate_log`, each with
+   the RLS badge and **no** policy.
+3. A direct read is refused: `curl -s "$URL/rest/v1/friend_players?select=*"` gives `permission denied` (42501),
+   never rows and never `[]`. The same for the other four, and for a `-X POST` insert.
+4. A helper is not callable: `curl -s -X POST "$URL/rest/v1/rpc/friends_cfg"`, `.../friends_sweep`,
+   `.../friends_auth -d '{"p_id":"00000000-0000-0000-0000-000000000000","p_secret":"x"}'`: 404 (PGRST202) or 42501.
+5. In the SQL editor, only the 11 client functions are granted:
+   `select routine_name, grantee from information_schema.routine_privileges where routine_schema = 'public' and routine_name like 'friends_%' and grantee in ('anon', 'authenticated', 'PUBLIC') order by 1, 2;`
+   lists `friends_register, _beat, _request, _accept, _remove, _block, _invite, _invite_clear, _move_arm, _move_claim, _forget` twice each (anon, authenticated) and nothing else. And every function pins its path:
+   `select proname from pg_proc where pronamespace = 'public'::regnamespace and proname like 'friends_%' and (proconfig is null or not proconfig::text like '%search_path=public, pg_temp%');` returns no row.
+6. Register twice with one secret (64 hex characters of your own, call it `$S1`):
+   `curl -s -X POST "$URL/rest/v1/rpc/friends_register" -d '{"p_secret":"'$S1'","p_name":"Check A","p_card":{}}'`
+   gives `{"id": ..., "code": "<9 letters>"}`; the second time the **same** id and code. A second secret `$S2` gives
+   player B.
+7. **Each function with a wrong secret** (A's id, B's secret) answers 400 with `"message":"bad_secret"`:
+   `friends_beat` (`p_state` `{}`, `p_have` `""`), `friends_request`, `friends_accept`, `friends_remove`,
+   `friends_block` (`p_on` true), `friends_invite` (`p_lobby` `"AAAAAA"`), `friends_invite_clear`, `friends_move_arm`
+   (`p_token_hash` `""`), `friends_forget`. With an id nobody has: `no_player`. `friends_move_claim` with any code and
+   any 64-character token: `move_refused`.
+8. The flow: A `friends_request` with B's code gives `{"state":"pending", ...}`; B's `friends_beat` lists A under
+   `people.incoming` and `presence` is `[]`; B `friends_accept`; A's next `friends_beat` (wait a second: a second
+   beat within 1 s answers `slow_down`) lists B under `people.friends` and under `presence`.
+9. The limits: seven `friends_request` calls from A within a minute with made-up codes (`"BCDFGHJKM"`, ...): six
+   answer `no_such_code`, the seventh `rate_limited`. Seven registers from one address within the hour: the seventh
+   answers `rate_limited` (that is the per-address limit working; if all seven pass, the gateway's address header is
+   not reaching the function: note it, the total-per-minute limit still holds). `friends_forget` each of them after.
+10. Clean up: `friends_forget` for A and B, then `select count(*) from public.friend_players;` is back where it was.
+11. Dashboard > Advisors > Security: nothing new for `friend_*` beyond the note "RLS enabled, no policy", which is
+    the design.
+12. In the game, windowed, two PCs or two profiles: open Friends on both (a code appears within a few seconds), add
+    by code, accept, see "In the menus"; host a private lobby on one, Join from the other; invite back.
+
+If any of 1 to 5 fails, remove it again with the block in `supabase/README.md` ("Friends") and tell me which line.
+
+## Files
+
+New: `supabase/migrations/0004_friends.sql`; `data/gravelight/friends.json`; `gravelight/net/friends_rules.gd`
+(every pure rule: codes, the profile block, cleaning what arrives, the presence line, the sentences),
+`friends_service.gd` (the autoload), `supabase_friends_backend.gd`, `mock_friends_backend.gd` (the SQL's rules in
+memory), `mock_friends_service.gd`; `gravelight/ui/menu_friends.gd`, `friend_row.gd`, `friends_strip.gd`,
+`invite_toast.gd`, `friends_invite_list.gd`; `gravelight/tests/unit/test_u30_friends.gd`;
+`gravelight/tools_src/smoke_friends.gd/.tscn`, `shots_friends.gd/.tscn`.
+
+Shared files touched, all additive:
+- `project.godot`: the autoload line `Friends`.
+- `gravelight/autoload/profile_save.gd`: `CURRENT_VERSION` 5, `_migrate_to_5` (adds the `friends` block; raises the
+  version only when it is below 5, so it is right before or after T-399's step 6), `new_profile()` merges the block,
+  `export_profile()` writes `FriendsRules.export_view(profile)`, `import_profile()` calls `keep_own_secret`.
+  **T-399 will touch the same three places** (the constant, `migrate()`, `new_profile()`): keep both steps, the
+  constant becomes 6.
+- `gravelight/net/player_identity.gd`: `friend_code` in `default_identity`, `build_local`, `sanitize`.
+- `gravelight/net/lobby_rules.gd`: `mate_entry` gains `"code"`.
+- `gravelight/net/mock_signal_server.gd`: the `friends` table and the `"friends"` relay case (7 lines).
+- Tests whose pins moved with the change: `test_profile_v4.gd` (no longer says the newest version is 4),
+  `test_lobby_t303.gd` (a recent-squad entry has 7 keys).
+- `net.gd`, `lobby_service.gd`, `data.gd` and every menu file of T-397: **not edited**.
+
+## Verified
+
+- `test_u30_friends`: 55 tests (the mock's rules, the SQL file against data and client, the sanitizer, the secret,
+  profile 4 to 5, the hub with two and three clients, the page and the controls).
+- The seven existing tests the shared edits touch (`test_profile_v4`, `test_profile`, `test_profile_backup`,
+  `test_player_identity`, `test_lobby_t303`, `test_online`, `test_u28_profile_guard`), `check_scripts` (0 failed).
+- `smoke_friends`: 7 checks (code, add, accept, online, invite, join, menu) through the real page, the real
+  `LobbyService` and the real main menu, on the mock relay.
+- The SQL: parsed with libpg_query (the Postgres parser itself; `pglast` 8.9 in a scratch folder): 82 statements,
+  16 PL/pgSQL bodies, both `do` blocks. Syntax only.
+- Frames under WSL (see "Frames").
+
+## Frames
+
+Main checkout, `morning/screenshots/u30/friends/` (untracked there; WSL + Xvfb, software GL, under the render lock;
+`gravelight/tools_src/shots_friends.tscn` on the in-memory mock, a `_qa_` profile, the page opened through the real
+main menu's `open_screen(MenuFriends)`):
+
+| Frame | 1920x1080 | 1280x720 |
+|---|---|---|
+| The page with 0 friends | `friends_0.png` | `friends_0_720.png` |
+| 3 friends (a joinable lobby, a match, the menus) | `friends_3.png` | `friends_3_720.png` |
+| 40 friends, 14 online, the list scrolling | `friends_40.png` | `friends_40_720.png` |
+| Requests (2 in, 1 out, 1 blocked) | `requests.png` | |
+| Recent (one to add, one already a friend, one without a code) | `recent.png` | |
+| Add a friend, the three switches, the plain words | `add.png` | `add_720.png` |
+| The controls: both strips, the lobby's Invite list, the toast | `controls.png` | `controls_720.png` |
+
+What I saw: everything fits at both sizes, nothing overlaps, the rows read left to right (card, what they are doing,
+the buttons), the code is the brightest thing in the header. Two things the first frames showed and the code now
+fixes: the three switches on the Add tab did not line up (the longest label pushed its switch right), and my sample
+data gave every sample lobby one host token, so only one of them was joinable (the service allows one open lobby per
+host token; the tool's mistake, not the game's). In the controls frame the strip's third card runs under the toast:
+that is the test sheet's layout, not a placement.
+
+## Not done
+
+- The page and the controls are **not placed** in the main menu or the lobby room (the lines above).
+- The migration is **not applied**; the game says "The friends service isn't switched on for this build yet"
+  until it is, having asked once per session (Try again asks again).
+- No "friend came online" notice, no favourites, no notes on friends, no chat (the last by decision).
+- The invite toast does not take a controller's focus; a controller answers an invite on the Friends page (the strip
+  and the tab say "1 invite").
+- Settings does not show the three switches (they are on the page's Add tab; the lines above if wanted).
+- Recent Squadmates from before this update carry no code and show "No friend code".
+- `player_ttl_days` is the brief's 90: a player away for three months comes back to a new code and an empty list.
+
+## Could not check
+
+- **The SQL has never run.** Names, types and privileges are as read, not as executed; the checks above are the
+  first real run.
+- **The REST backend has never spoken to a server** (by rule). Its body shaping and error mapping are tested; a real
+  answer's exact shape (for instance how the gateway words an invalid UUID) is not.
+- Whether the gateway passes `cf-connecting-ip` to the function (check 9 tells).
+- The browser build.
+- Two real PCs, a real export moved between them.
+
+## Only the owner can do
+
+- Apply `0004_friends.sql` (dashboard SQL editor, or the lead with the owner's word) and run the checks.
+- Try it with a real friend on another PC.
+
+## The five settings to tweak first
+
+| What | File | Key | Now |
+|---|---|---|---|
+| How fresh presence is in menus and lobbies (and most of the call count) | `data/gravelight/friends.json` | `heartbeat.menu_s`, `heartbeat.lobby_s` | 20 |
+| The same in a match | `data/gravelight/friends.json` | `heartbeat.match_s` | 60 |
+| How many friends | `data/gravelight/friends.json` **and** the literal in `0004_friends.sql` (`friends_cfg`), then run the file again | `limits.friends_max` | 100 |
+| How long an unused friend code lives | the same two places | `limits.player_ttl_days` | 90 |
+| How long the invite toast stays, and how many cards the strip shows | `data/gravelight/friends.json` | `ui.toast_s`, `ui.strip_cards` | 20, 3 |
+
+`heartbeat.*` and `ui.*` are the game's alone. Everything under `limits` is enforced by the service: the SQL's copy
+is the one that counts, the JSON's copy feeds the mock and the sentences, and a test fails when the two differ.
+
+## Wiki
+
+**Friends.** Every player has a friend code (Friends, top of the page). Give yours to a friend or type theirs under
+Add a friend; they need to say yes. After that you see each other: offline, in the menus, in a lobby (and whether
+you can join), or in a match with its map and round. Join puts you in a friend's lobby with one press; Invite calls
+a friend into yours. People you played with are under Recent, one press to ask. Block stops requests and invites
+from someone without telling them. Appear offline hides you from your friends while you still see them. There is no
+account and no password: the list belongs to your profile. To take it to another PC, export the profile, start the
+game online once more, and import the file there within a week. There is no chat.
+
+## Morning report lines
+
+- Friends are built: a friend code, add by code or from Recent, requests that need a yes, who is online and what
+  they are doing, Join and Invite, Block, Appear offline. No accounts, no chat.
+- It is not switched on yet: the database file (`supabase/migrations/0004_friends.sql`) has to be run once in the
+  Supabase dashboard, and the Friends page has to be placed in the menu (the lead's lines are in the note).
+- A busy evening of 50 players is about 12,500 small calls, well inside the free plan.

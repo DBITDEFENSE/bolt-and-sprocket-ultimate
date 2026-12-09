@@ -8,7 +8,7 @@ extends MenuScreen
 ##   Add       your own code with Copy, a field for a friend's code, the three settings, and the plain words about
 ##             what the list is tied to
 ## Above the tabs: your friend code and one line saying what is wrong when something is (no connection, online
-## features off, the list moved to another PC) with Retry. The page shows the list as last known when the service
+## features off, the list moved to another PC) with Try again / Start a new friend code. The page shows the list as last known when the service
 ## cannot be reached. It only reads the `Friends` autoload and calls its actions; opening it wakes the hub.
 ##
 ## Built from MenuKit's pieces only. To open on a tab: set `tab` before adding the page ("friends", "requests",
@@ -25,6 +25,7 @@ var _code_line: HBoxContainer = null
 var _status: Label = null
 var _notice: Label = null
 var _retry: Button = null
+var _restart: Button = null
 var _notice_text: String = ""
 var _notice_good: bool = true
 var _dirty: bool = false
@@ -83,10 +84,16 @@ func build_header() -> void:
 	_status = MenuKit.para("", 18, MenuKit.GOLD)
 	_status.name = "Status"
 	header.add_child(_status)
+	var fix: HBoxContainer = HBoxContainer.new()
+	fix.name = "Fix"
+	fix.add_theme_constant_override("separation", 10)
+	header.add_child(fix)
 	_retry = MenuKit.button("Try again", Friends.retry, 18)
 	_retry.name = "Retry"
-	_retry.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	header.add_child(_retry)
+	fix.add_child(_retry)
+	_restart = MenuKit.button("Start a new friend code", Friends.start_over, 18)   # (the list that moved stays where it went)
+	_restart.name = "StartOver"
+	fix.add_child(_restart)
 	_notice = MenuKit.para("", 18, MenuKit.PAPER)
 	_notice.name = "Notice"
 	header.add_child(_notice)
@@ -119,6 +126,7 @@ func _refresh_header() -> void:
 	_status.visible = line != ""
 	_retry.visible = Friends.status == FriendsService.Status.UNREACHABLE or Friends.status == FriendsService.Status.UNAVAILABLE \
 		or (Friends.can_start_over() and Friends.status != FriendsService.Status.MOVED)
+	_restart.visible = Friends.can_start_over()
 	_notice.text = _notice_text
 	_notice.visible = _notice_text != ""
 	_notice.add_theme_color_override("font_color", MenuKit.PAPER if _notice_good else MenuKit.GOLD)
@@ -320,26 +328,16 @@ func _build_add() -> void:
 	content.add_child(send)
 
 	content.add_child(MenuKit.section("Settings"))
-	var online: HBoxContainer = MenuKit.switch_row("Online features", Friends.online_on(), func(on: bool) -> void: Friends.set_online(on))
-	online.name = "Online"
-	content.add_child(online)
+	_switch("Online", "Online features", Friends.online_on(), func(on: bool) -> void: Friends.set_online(on))
 	content.add_child(MenuKit.help("Off: the game sends and fetches nothing about friends, and your squad no longer gets your friend code. Your list stays as it was."))
-	var hide: HBoxContainer = MenuKit.switch_row("Appear offline", Friends.setting("appear_offline"), func(on: bool) -> void: Friends.set_appear_offline(on))
-	hide.name = "AppearOffline"
-	content.add_child(hide)
+	_switch("AppearOffline", "Appear offline", Friends.setting("appear_offline"), func(on: bool) -> void: Friends.set_appear_offline(on))
 	content.add_child(MenuKit.help("Your friends see you as offline. You still see them."))
-	var open_join: HBoxContainer = MenuKit.switch_row("Friends can join me without asking", Friends.setting("open_join"), func(on: bool) -> void: Friends.set_open_join(on))
-	open_join.name = "OpenJoin"
-	content.add_child(open_join)
+	_switch("OpenJoin", "Friends can join me without asking", Friends.setting("open_join"), func(on: bool) -> void: Friends.set_open_join(on))
 	content.add_child(MenuKit.help("On: while your lobby has room, your friends see a Join button, also for a private lobby. Off: they need your invite or the lobby's code."))
 
 	content.add_child(MenuKit.section("Good to know"))
 	content.add_child(MenuKit.help("Your friends are tied to this profile, not to an account: there is no login. To move to another PC, export the profile here (Settings > Profile > Export), start the game online once more, then import the file there within %d days. The newest export is the one that moves the list, and it works once." % FriendsRules.limit("move_ttl_days", 7)))
 	content.add_child(MenuKit.help("Friends see your display name, your Player Card, and whether you are in the menus, a lobby or a match (the map, the round, how many players). Nobody else does. People you play with get your friend code so they can send a request; a request does nothing until you accept it. There is no chat."))
-	if Friends.can_start_over():
-		var again: Button = MenuKit.button("Start a new friend code (the old list stays where it is)", Friends.start_over, 20)
-		again.name = "StartOver"
-		content.add_child(again)
 	if Friends.is_registered():
 		if str(_confirm.get("kind", "")) == "forget":
 			content.add_child(MenuKit.para("Remove your friend code, your friends list, your requests and your blocks from the service? This can't be undone.", 20, MenuKit.GOLD))
@@ -356,6 +354,14 @@ func _build_add() -> void:
 			var forget: Button = MenuKit.button("Delete my friend code and my list from the service", _ask.bind("forget", ""), 20)
 			forget.name = "Forget"
 			content.add_child(forget)
+
+
+## A settings switch; the three share one label width so their switches line up under each other.
+func _switch(node_name: String, text: String, value: bool, cb: Callable) -> void:
+	var r: HBoxContainer = MenuKit.switch_row(text, value, cb)
+	r.name = node_name
+	(r.get_child(0) as Control).custom_minimum_size.x = 440
+	content.add_child(r)
 
 
 func _send() -> void:

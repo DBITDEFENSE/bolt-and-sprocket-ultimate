@@ -85,6 +85,7 @@ func _ready() -> void:
 	if profile_override == null:
 		Lobbies.joined.connect(func(_l: Dictionary) -> void: activate())
 		Lobbies.changed.connect(_on_lobby_changed)
+		Lobbies.left.connect(func(_why: String) -> void: _on_lobby_changed())
 		GLBus.match_started.connect(func(_m: StringName) -> void: poke())
 	_refresh_status()
 
@@ -159,7 +160,7 @@ func _load_cache() -> void:
 	friends = FriendsRules.clean_people(c.get("friends", []), lim)
 	incoming = FriendsRules.clean_people(c.get("incoming", []), FriendsRules.limit("pending_in_max", 50))
 	outgoing = FriendsRules.clean_people(c.get("outgoing", []), FriendsRules.limit("pending_out_max", 20))
-	blocked = FriendsRules.clean_people(c.get("blocked", []), FriendsRules.limit("blocks_max", 200))
+	blocked = FriendsRules.clean_people(c.get("blocked", []), FriendsRules.limit("blocks_max", 100))
 
 
 ## The lists into the profile's cache. A changed list is saved at once; a friend's new name or card alone waits
@@ -502,7 +503,7 @@ func _apply(r: Dictionary) -> void:
 		friends = FriendsRules.clean_people(p.get("friends", []), FriendsRules.limit("friends_max", 100))
 		incoming = FriendsRules.clean_people(p.get("incoming", []), FriendsRules.limit("pending_in_max", 50))
 		outgoing = FriendsRules.clean_people(p.get("outgoing", []), FriendsRules.limit("pending_out_max", 20))
-		blocked = FriendsRules.clean_people(p.get("blocked", []), FriendsRules.limit("blocks_max", 200))
+		blocked = FriendsRules.clean_people(p.get("blocked", []), FriendsRules.limit("blocks_max", 100))
 		_rev = str(r.get("rev", ""))
 		_store_cache(_membership() != before)
 		changed = true

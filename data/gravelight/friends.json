@@ -4,9 +4,9 @@
   "heartbeat": {"menu_s": 20, "lobby_s": 20, "match_s": 60, "min_gap_s": 5, "action_gap_s": 1.2, "background_stop_s": 60,
     "backoff_max_s": 300, "cache_save_s": 600},
   "limits": {
-    "friends_max": 100, "pending_out_max": 20, "pending_in_max": 50, "blocks_max": 200,
+    "friends_max": 100, "pending_out_max": 20, "pending_in_max": 50, "blocks_max": 100,
     "requests_per_min": 6, "requests_per_day": 40, "invites_per_min": 10,
-    "registers_per_ip_hour": 6, "registers_per_ip_day": 20, "registers_per_min_all": 30, "players_max": 20000,
+    "registers_per_ip_hour": 6, "registers_per_ip_day": 20, "registers_per_min_all": 30, "players_max": 5000,
     "claims_per_ip_hour": 10, "claims_per_min_all": 60,
     "beat_gap_s": 1, "offline_factor": 2, "offline_grace_s": 15,
     "request_ttl_days": 30, "invite_ttl_s": 600, "player_ttl_days": 90, "idle_ttl_days": 14, "move_ttl_days": 7,

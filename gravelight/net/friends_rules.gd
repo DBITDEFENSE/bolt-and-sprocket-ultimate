@@ -375,7 +375,7 @@ static func friendly(e: String) -> String:
 		"no_request":
 			return "That request is gone (it was cancelled, or it expired)."
 		"blocks_full":
-			return "Your block list is full (%d)." % limit("blocks_max", 200)
+			return "Your block list is full (%d)." % limit("blocks_max", 100)
 		"no_lobby":
 			return "You need to be in an open lobby to invite someone."
 		"not_friends":

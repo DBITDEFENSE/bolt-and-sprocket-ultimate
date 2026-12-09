@@ -13,6 +13,8 @@ extends Node
 ##            that lobby in the table; A closes the lobby and the invite lapses
 ##   join     B hosts a lobby and invites A: the toast shows in A's menus; A presses Join on B's row: the page
 ##            closes and the LobbyService joins that code (the row lists A)
+##   menu     the real main menu with the lead's wiring lines applied from outside: open_screen(MenuFriends), Join
+##            on B's row: the Friends page makes way and the menu shows the lobby screen, joining
 ## Prints one RESULT line. Usage: godot --headless --audio-driver Dummy --path . res://gravelight/tools_src/smoke_friends.tscn
 
 const TIMEOUT_S: float = 150.0
@@ -290,6 +292,39 @@ func _run() -> void:
 		bad.append("the Friends page stayed open over the lobby")
 	Lobbies.leave()
 	_named("join", bad)
+
+	# ---- menu: the lines the main menu gets (docs/u30/t398_friends.md "Lines for the lead"), applied from outside
+	print("[friends] menu")
+	bad = []
+	await _wait(func() -> bool: return Lobbies.state == LobbyService.State.IDLE, 5.0)
+	var menu: Control = (load("res://gravelight/ui/main_menu.tscn") as PackedScene).instantiate() as Control
+	get_tree().root.add_child(menu)
+	await _frames(10)
+	Friends.join_started.connect(func(_c: String) -> void:
+		var cur: MenuScreen = menu.get("_screen") as MenuScreen
+		if cur is MenuLobby:
+			return
+		if cur != null and is_instance_valid(cur):
+			cur.close()
+		menu.call("open_screen", MenuLobby))
+	var page2: MenuFriends = menu.call("open_screen", MenuFriends) as MenuFriends
+	if page2 == null:
+		bad.append("open_screen(MenuFriends) gave no page")
+	else:
+		if not await _sync(Friends, func() -> bool: return FriendsRules.joinable(Friends.presence_of(bo.my_code())), 20.0):
+			bad.append("B is not joinable any more")
+		await _frames()
+		if not _press(page2.content, row + "/Join"):
+			bad.append("no Join button on B's row in the menu's page")
+		await _frames(4)
+		if not (menu.get("_screen") is MenuLobby):
+			bad.append("the main menu did not bring up the lobby screen")
+		if Lobbies.state != LobbyService.State.JOINING:
+			bad.append("the lobby service is in state %d, not joining" % Lobbies.state)
+	Lobbies.leave()
+	_named("menu", bad)
+	menu.queue_free()
+	await _frames()
 	_finish()
 
 

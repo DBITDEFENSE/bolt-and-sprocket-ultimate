@@ -133,17 +133,18 @@ revoke all on sequence public.friend_rate_log_id_seq from public, anon, authenti
 -- (none of these can be called with the anon key: execute is revoked below)
 
 -- Every limit. KEEP IN STEP with data/gravelight/friends.json "limits" (test_u30_friends compares the two).
+-- (stable, not immutable: a limit changed by running this file again is never left folded into a cached plan)
 -- friends-cfg-begin
 create or replace function public.friends_cfg()
 returns jsonb
 language sql
-immutable
+stable
 set search_path = public, pg_temp
 as $$
 	select '{
-		"friends_max": 100, "pending_out_max": 20, "pending_in_max": 50, "blocks_max": 200,
+		"friends_max": 100, "pending_out_max": 20, "pending_in_max": 50, "blocks_max": 100,
 		"requests_per_min": 6, "requests_per_day": 40, "invites_per_min": 10,
-		"registers_per_ip_hour": 6, "registers_per_ip_day": 20, "registers_per_min_all": 30, "players_max": 20000,
+		"registers_per_ip_hour": 6, "registers_per_ip_day": 20, "registers_per_min_all": 30, "players_max": 5000,
 		"claims_per_ip_hour": 10, "claims_per_min_all": 60,
 		"beat_gap_s": 1, "offline_factor": 2, "offline_grace_s": 15,
 		"request_ttl_days": 30, "invite_ttl_s": 600, "player_ttl_days": 90, "idle_ttl_days": 14, "move_ttl_days": 7,
@@ -155,7 +156,7 @@ $$;
 create or replace function public.friends_lim(key text)
 returns integer
 language sql
-immutable
+stable
 set search_path = public, pg_temp
 as $$
 	select (public.friends_cfg() ->> key)::integer;
@@ -175,7 +176,7 @@ $$;
 create or replace function public.friends_name(raw text)
 returns text
 language sql
-immutable
+stable
 set search_path = public, pg_temp
 as $$
 	select coalesce(nullif(left(btrim(regexp_replace(coalesce(raw, ''), '[[:cntrl:]]', '', 'g')), public.friends_lim('name_max')), ''), 'Player');
