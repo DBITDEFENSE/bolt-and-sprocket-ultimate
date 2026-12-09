@@ -407,22 +407,52 @@ func _tick_cost() -> float:
 
 
 ## A zombie raised on one side of `g`, the player on the other, the emplacement between them: it comes round.
+## Across it both ways: side to side and front to back. Each end is 9 m from the centre, or where the walkable
+## ground ends sooner (the east emplacement stands in the field's north-east corner: the navmesh ends 5.3 m and
+## 7.3 m from its centre on those two sides, and 5.4 m from the airfield's on the fence side; before Map 0's second
+## navmesh was rebaked the smoke put those ends on the stray navmesh beyond the fences and never noticed). An end
+## nearer than END_MIN (a metre outside the navmesh hole) or off the line is no crossing: that way is skipped and
+## said; every emplacement must have one.
+const END_MIN: float = 4.5   # literal-ok: metres from the centre: the navmesh hole (3.45 m) and a metre
+const END_OFF: float = 1.5   # literal-ok: metres off the line through the centre
+
 func _zombie_round(g: FlakEmplacement) -> void:
 	var side: Vector3 = g.front().cross(Vector3.UP).normalized()
+	var ways: int = 0
+	for way: Array in [["side to side", side], ["front to back", g.front()]]:
+		var ends: Array = _ends(g, way[1])
+		if ends.is_empty():
+			continue
+		ways += 1
+		await _zombie_cross(g, str(way[0]), ends[0], ends[1])
+	_check(ways > 0, "%s: two points across it on the navmesh (%d of 2 ways)" % [g.spot_id, ways])
+
+
+## The two ends of a crossing of `c` along `dir`, on the navmesh ([] when the ground ends too near on one side).
+func _ends(g: FlakEmplacement, dir: Vector3) -> Array:
+	var c: Vector3 = g.global_position
 	var reach: float = 9.0   # literal-ok: metres either side of the centre
-	var a: Vector3 = g.global_position + side * reach
-	var b: Vector3 = g.global_position - side * reach
-	if _nav_gap(a) > 0.5 or _nav_gap(b) > 0.5:   # literal-ok: on the navmesh
-		a = g.global_position + g.front() * reach
-		b = g.global_position - g.front() * reach
-	if _nav_gap(a) > 0.5 or _nav_gap(b) > 0.5:   # literal-ok: on the navmesh
-		_check(false, "%s: two points across it on the navmesh" % g.spot_id)
-		return
+	var out: Array = []
+	for sgn: float in [1.0, -1.0]:   # literal-ok: both sides
+		var e: Vector3 = NavigationServer3D.map_get_closest_point(_p.get_world_3d().navigation_map, c + dir * reach * sgn)
+		var rel: Vector3 = Vector3(e.x - c.x, 0.0, e.z - c.z)
+		var along: float = rel.dot(dir) * sgn
+		var off: float = (rel - dir * rel.dot(dir)).length()
+		if along < END_MIN or off > END_OFF:
+			print("[flakline]   %s: no crossing along (%.0f, %.0f): on one side the ground ends %.1f m from the centre (%.1f m off the line)" % [g.spot_id, dir.x * sgn, dir.z * sgn, along, off])
+			return []
+		out.append(e)
+	return out
+
+
+func _zombie_cross(g: FlakEmplacement, way: String, a: Vector3, b: Vector3) -> void:
+	var span: float = Vector2(a.x - b.x, a.z - b.z).length()
+	var tag: String = "%s, %s (%.1f m and %.1f m from the centre)" % [g.spot_id, way, Vector2(a.x - g.global_position.x, a.z - g.global_position.z).length(), Vector2(b.x - g.global_position.x, b.z - g.global_position.z).length()]
 	await _place(a, g.global_position + Vector3.UP)
 	_hits = 0
 	var z: Zombie = _raise(b)
 	if z == null:
-		_check(false, "%s: a zombie rises behind it" % g.spot_id)
+		_check(false, "%s: a zombie rises behind it" % tag)
 		return
 	var limit_s: float = 45.0   # literal-ok: seconds
 	var n: int = 0
@@ -441,7 +471,7 @@ func _zombie_round(g: FlakEmplacement) -> void:
 		elif z.global_position.distance_to(_p.global_position) > 2.5:   # literal-ok: not yet at the player
 			stall_n = maxi(stall_n, n - mark_n)
 	var walked: float = float(n) * DT
-	_check(_hits > 0, "%s: a zombie sent across it comes round and reaches the player (%.0f s for %.0f m, %.1f m/s; it is %.1f m away)" % [g.spot_id, walked, reach * 2.0, reach * 2.0 / maxf(0.1, walked), z.global_position.distance_to(_p.global_position) if is_instance_valid(z) else -1.0])   # literal-ok: a division guard
-	_check(float(stall_n) * DT < 5.0, "%s: it never hangs on the ring (longest stall %.1f s)" % [g.spot_id, float(stall_n) * DT])   # literal-ok: seconds
+	_check(_hits > 0, "%s: a zombie sent across it comes round and reaches the player (%.0f s for %.0f m, %.1f m/s; it is %.1f m away)" % [tag, walked, span, span / maxf(0.1, walked), z.global_position.distance_to(_p.global_position) if is_instance_valid(z) else -1.0])
+	_check(float(stall_n) * DT < 5.0, "%s: it never hangs on the ring (longest stall %.1f s)" % [tag, float(stall_n) * DT])   # literal-ok: seconds
 	(_map as MapRoot).director.kill_all(true)
 	await _frames(20)

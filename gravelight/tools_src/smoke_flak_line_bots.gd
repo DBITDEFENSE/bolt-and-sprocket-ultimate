@@ -169,25 +169,16 @@ func _bot_buys(part: int) -> int:
 	return n
 
 
-## The map's second main navmesh (NavigationBreachOpen: on once both cellars are open, as they are here with every
-## door bought) is walkable west of the grounds' fence in this branch, through the trees between the zombie pocket at
-## (-20, 15.6) and the firebreak: the shortest way to the airfield then runs through the fence there instead of the
-## gate at (-20, 30), BotLocomotion.cut_at_edge rightly cuts it, and a bot's errand to the airfield ends in "no way
-## there". The first mesh (Navigation) takes the gate. The bake is another worker's fix in UPDATE 29 (the map is not
-## regenerated here), so the smoke walks on the first mesh; `-- --as-loaded` leaves the map's own choice in place,
-## for the run after that fix.
+## Which of the map's two main navmeshes the walk is on. Every door is bought here, so both cellars are open and the
+## map is on its second one (NavigationBreachOpen). Until T-391's follow-up 2 rebaked it, that mesh ran through the
+## west fence at (-20, 15.6) and no bot had a way to the airfield on it; round 2's first runs put the first mesh back
+## on for that reason. The smoke now walks on what the map chooses.
 func _first_mesh_on() -> String:
 	var first: NavigationRegion3D = _map.get_node_or_null("Navigation") as NavigationRegion3D
 	var second: NavigationRegion3D = _map.get_node_or_null("NavigationBreachOpen") as NavigationRegion3D
 	if first == null or second == null:
 		return "the map has one main navmesh"
-	if not second.enabled:
-		return "on the first navmesh (the breach is shut)"
-	if OS.get_cmdline_user_args().has("--as-loaded"):
-		return "on the breach-open navmesh, as the map chose it (--as-loaded)"
-	second.enabled = false
-	first.enabled = true
-	return "the breach is open and the map chose its second navmesh; the smoke puts the first back on (the second runs through the west fence at (-20, 15.6): see _first_mesh_on)"
+	return "on the breach-open navmesh, as the map chose it" if second.enabled else "on the first navmesh (the breach is shut)"
 
 
 ## Where the squad starts in the two squad scenes: the lawn north of the Inn. From the map's spawn (the taproom) the

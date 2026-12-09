@@ -13,8 +13,10 @@ They are the next section. Where a call changed something said further down, tha
 
 ## Round 2: the lead's five calls
 
-All five are the lead's decisions as lead (the owner was away). Commits: the work in progress `a1863de6`,
-`u29-lead` (`6b1dafdf`) merged in at `4cbf02d8`, then the commit that carries this note.
+All five are the lead's decisions as lead (the owner was away). Commits: the work in progress `a1863de6` and
+`b65877d1`, `u29-lead` merged in twice (`6b1dafdf` at `4cbf02d8`; `de8c3bb7`, Map 0's second navmesh rebaked, at
+`b06b593d`), then the commit that carries this note. **Every number of the bots and of the walks below is from the
+merged code, on the rebaked map**; what the rebake changed is the section after the five points.
 
 **1. Three guns bring it down at any human count** (the owner asked for guns "that will shoot down blimp").
 `gun.damage_follows_ship_hp` (true) in `flak_line.json`: a shell's damage is multiplied by the ship's own health
@@ -54,35 +56,35 @@ dictionary read per free station per tick.
   map, on or in a hangar, or out of reach on foot. Of the 16 this pocket has the least traffic of the dead (102 to
   125 sampled ways, 211 at the old spot in the same run) and a whole sky (0 of 85 rays blocked, the ship 213 to
   1,025 m away). At the spot: 110 m on foot from the players' spawn, 14.4 m from the nearest zombie spawn, 45 m from
-  the runway, 23 m from the taxiway, 32 m from the free flak gun, 2.7 m clear of the hangar wall. A zombie sent
-  across it took 35 s for 18 m (longest stall 2.2 s; 16 s at the Inn's, 25 s at the east one): slower than the
-  others, not hung. The table above is with the emplacement there.
+  the runway, 23 m from the taxiway, 32 m from the free flak gun, 2.7 m clear of the nearest wall. A zombie sent
+  across it comes round in 14 s side to side and 16 s front to back (longest stall 2.2 s), as at the other two.
+  The table above is with the emplacement there. (The scan was run before the rebake, with every door open, so
+  its counts of the dead's ways included the stray navmesh; the three final spots were measured again after it:
+  see the section after the five points.)
 - **The run** (`smoke_flak_line_bots_sky`: three bots with 6,000 Scrip each, the human buys nothing and mans
-  nothing, nothing bought, then the siren): **all three emplacements crewed 4 s, 11 s and 16 s after the call**
-  (Wren the Inn's, Deacon the east one, Peg the airfield's; each from the ground at its board, 4,000 paid, none
-  stood still, none gave up). The stations then seated the three at 6 s, 12 s and 16 s: each after its own
-  purchase, none before. **The ship's outcome in that run: down in the air 321 s after the siren** (phases 2 / 3 /
-  4 at 82 / 177 / 283 s), the three emplacements with a bot on the free flak gun and one on each searchlight.
-  RESULT PASS. (The run before it, the same but for a fault in the smoke's own stop, gave 4 s, 14 s and 16 s.)
-- **The same from the taproom, the map's spawn: two of three**, and the reason is the map's, below. The Inn's was
-  crewed after 10 s, the east one after 15 s; the bot sent to the airfield's stood still on the well's ramp, gave
-  the errand up after 4 s ("stuck on the way", the shop rule's 60 s skip) and the free flak gun's station seated it
-  at 16 s with its 6,000 unspent. So the smoke's two squad scenes start on the lawn north of the Inn (0, -12), 13 m
-  from the Inn's emplacement, 52 m from the airfield's, 59 m from the east one; `-- --from-spawn` starts in the
-  taproom.
+  nothing, nothing bought, then the siren; every door bought, so the map is on its breach-open navmesh): **all
+  three emplacements crewed 4 s, 14 s and 16 s after the call** (Wren the Inn's, Deacon the east one, Peg the
+  airfield's; each from the ground at its board, 4,000 paid, none stood still, none gave up). The stations then
+  seated the three at 6 s, 18 s and 16 s: each after its own purchase, none before. **The ship's outcome in that
+  run: down in the air 322 s after the siren** (phases 2 / 3 / 4 at 82 / 177 / 283 s), the three emplacements
+  with a bot on the free flak gun and one on each searchlight. RESULT PASS, 349 s. (Before the rebake, with the
+  first navmesh forced on: 4 s, 11 s and 16 s, down in the air at 321 s.)
+- **The same from the taproom, the map's spawn: two of three**, and the reason is the map's, below
+  (`smoke_flak_line_bots -- --from-spawn`, the airship due, on the rebaked map). The Inn's was crewed after 9 s,
+  the east one after 14 s; the bot sent to the airfield's stood still on the well's ramp at (3.9, -3.9), gave the
+  errand up ("stuck on the way", the shop rule's 60 s skip) and kept its 6,000. So the smoke's two squad scenes
+  start on the lawn north of the Inn (0, -12), 13 m from the Inn's emplacement, 52 m from the airfield's, 59 m from
+  the east one; `-- --from-spawn` starts in the taproom.
 
 **What the walk to the airfield ran into (Map 0's own; nothing of it is changed here, the map was not
 regenerated):**
-- **The breach-open navmesh runs through the west fence.** With both cellars open the map swaps `Navigation` for
-  `NavigationBreachOpen`. On that second mesh the shortest way from the grounds to the airfield does not go
-  through the gate at (-20, 30): it crosses the fence line at (-20, 15.6) by the zombie pocket there (the
-  `EdgeGates` collider), runs through the trees and through the firebreak's own edge wall at (-33.7, 26.1) and
-  (-43.3, 33.5). `BotLocomotion.cut_at_edge` rightly cuts that path at the fence (46 of 64 points kept), so a bot
-  has "no way there" to anything on the airfield from the grounds once the breach is open: in the first sky run the
-  bot sent to the airfield's emplacement gave up at (10.7, -2.6) after 4 s and was seated. On the first mesh the
-  same walk goes through the gate at (-19.3, 28.5), 66 points, nothing cut. The lead has a rebake of the second mesh
-  under way with another worker; until it lands the bots' smoke puts the first mesh back on and says so in its log
-  (`-- --as-loaded` leaves the map's choice, for the run after the rebake).
+- **The breach-open navmesh ran through the west fence; fixed by the rebake (T-391's follow-up 2, merged).** With
+  both cellars open the map swaps `Navigation` for `NavigationBreachOpen`. On the old second mesh the shortest way
+  from the grounds to the airfield crossed the fence line at (-20, 15.6) and ran through the trees and the
+  firebreak's edge wall at (-33.7, 26.1) and (-43.3, 33.5); `BotLocomotion.cut_at_edge` rightly cut that path at
+  the fence, so a bot had "no way there" to anything on the airfield once the breach was open (the first sky run:
+  the bot gave up at (10.7, -2.6) after 4 s and was seated). Round 2's first runs therefore put the first mesh back
+  on. On the rebaked map that is gone: the smoke walks on the mesh the map chooses and all three are crewed.
 - **The well's ramp north of the Inn** (`WellStepsN`, x 2.0 to 4.9, z -4.65 to -2.15, down to 1.3 m, no kerb on
   its long sides). The baked navmesh joins the ramp to the ground beside it, and the shortest way from the yard's
   east gate west to the airfield's gate has a corner on it at (3, -4). A bot on that errand dropped 0.4 m onto the
@@ -94,8 +96,8 @@ offered when the airship is due and the agent is rich, with the stand; it passes
 offered one Scrip short, nor when the ship is neither here nor due, nor after a give-up (and is again once the skip
 has run out), nor with no stand, nor when another bot holds the claim. And one run (`smoke_flak_line_bots_agent`:
 bot mode on, no squad bots, the agent's own 6,000, the airship due, from the taproom): **the agent crewed the
-Inn's 7 s after the start**, from the ground at its board, 4,000 paid, and then bought an M1 Garand with the rest.
-RESULT PASS, 51 s.
+Inn's 9 s after the start**, from the ground at its board, 4,000 paid, and then bought an M1 Garand and a perk
+with the rest. RESULT PASS, 52 s.
 The first run of that scene left the local AI setting on. Bot mode's planner then did what the game does: it
 started `ollama serve` on the PC and loaded its small model, and the smoke's console process did not end until I
 stopped that server (one process, started by my run 30 s into it; nothing else was touched). The smoke now turns
@@ -146,10 +148,102 @@ active count as they were.
   take-off and a fight inside the usual spread.
 
 **The navmesh cut and Map 0's two meshes.** The cut is applied to every navmesh region of the map, not only the
-first: `FlakLine.cut_navmesh` walks every `NavigationRegion3D` child of the map root. On Map 0 as it is in this
-branch: `Navigation` 4 polygons cut, `NavigationBreachOpen` 4, `NavigationAirfield` 2, and no polygon left over a
-ring in any of the three. `smoke_flak_line` now checks that per region and that both main meshes are in the count,
-so it is the check to rerun after the rebake. Nothing had to be fixed.
+first: `FlakLine.cut_navmesh` walks every `NavigationRegion3D` child of the map root. On the rebaked map:
+`Navigation` 4 polygons cut, `NavigationBreachOpen` 4, `NavigationAirfield` 2 (the same counts as before the
+rebake), no polygon left over a ring in any of the three, 7.9 ms. `smoke_flak_line` checks that per region and
+that both main meshes are in the count. Nothing had to be fixed in the cut.
+
+## After the rebake: the lead's follow-up (a), (b), (c)
+
+`u29-lead` at `de8c3bb7` is merged in (`b06b593d`): `NavigationBreachOpen` has no navmesh beyond the fence any
+more, a shut passage's region leaves the navigation map, the climb links are off the bots' walk layer.
+
+**(a) The failing check, "east: two points across it on the navmesh", and what it meant.** The check sends a
+zombie across an emplacement, the player on the far side, to show that the dead come round the ring and do not
+hang on it. It put both ends 9 m from the centre. For the east emplacement (54, -22), in the north-east corner of
+its field, 9 m east and 9 m north are beyond the fence: the walk had been running on the stray navmesh out there.
+So had the airfield's: 9 m towards the field's edge fence was stray navmesh too, and the "35 s for 18 m" this note
+gave for it was a zombie coming from beyond that fence.
+- What the check does now: across each emplacement **both ways** (side to side and front to back), each end 9 m
+  from the centre or on the navmesh's edge where the ground ends sooner; an end nearer than 4.5 m (a metre outside
+  the navmesh hole) or more than 1.5 m off the line is no crossing, and an emplacement needs at least one. The
+  reach was not shortened for one gun: the ends are where the ground is.
+- Measured on the rebaked map, breach-open mesh:
+
+| Emplacement | Way | Ends from the centre | Time | Longest stall |
+|---|---|---|---|---|
+| airfield | side to side | 9.0 m and 5.4 m (the edge fence) | 14 s for 14 m | 2.2 s |
+| airfield | front to back | 9.0 m and 8.3 m | 16 s for 17 m | 2.2 s |
+| Inn | side to side | 9.0 m and 9.0 m | 16 s for 18 m | 2.4 s |
+| Inn | front to back | 8.3 m and 9.0 m | 15 s for 17 m | 2.4 s |
+| east | side to side | 9.0 m and 5.3 m (the east fence) | 14 s for 14 m | 2.5 s |
+| east | front to back | 9.0 m and 7.3 m (the north fence) | 17 s for 16 m | 3.4 s |
+
+  The stall counts the rise from the ground; the limit is 5 s. All twelve checks pass.
+- **Can the dead pass the east emplacement on both sides? Yes.** The navmesh hole has a 3.45 m radius; the navmesh
+  runs on to 5.3 m east and 7.3 m north of the centre, so there is 1.85 m of walkable ground between the ring and
+  the navmesh's edge on the fence side and 3.85 m on the north (the navmesh's edge is already a body's radius
+  inside the fence, which stands 2.7 m from the ring). Both crossings come round without a hang. **The spot does
+  not need to move.** If more room on the fence side is ever wanted, two metres west (52, -22) would give it; that
+  needs `probe_flak_spots -- --table` and both smokes again, and I did not do it because nothing measured asks for
+  it.
+
+**(b) What was measured with every door open, measured again on the merged code.**
+- `probe_flak_spots -- --table`, the three spots: **no spot and no stand point changed.** Stand 0.75 m off the
+  navmesh's edge at the airfield's and 0.85 m at the other two, as before; the walk from the players' spawn 110 m,
+  39 m and 54 m, as before; flat ground, clear footprint, sky (0 of 85 rays blocked), the distances to the routes,
+  spawns, runway, taxiway and walls: all the same. One number changed: the count of the dead's sampled ways that
+  cross each spot, because the ways no longer run over the stray navmesh: 2,941 ways in all (3,045 before); 856
+  cross the airfield's pocket (1,119 before), 0 the Inn's (6), 12 the east one (20). The airfield's pocket is on the
+  dead's way between the field and the grounds; they come round it (the table above).
+- `probe_flak_walk`, the three emplacements, offsets 0 and 0.8 m (the probe now pulls an end that lies up to 5 m
+  beyond the navmesh onto its edge and says so; before, it skipped such a walk, and before the rebake it never had
+  to): the Inn's 15.0 to 16.6 s, longest stall 2.6 s (its two front-to-back ends are 0.8 and 1.3 m beyond the
+  navmesh at the north fence); the east one 13.2 to 15.5 s, longest stall 2.5 s (ends pulled 3.8 m east and 1.8 m
+  north, the lead's two numbers); the airfield's 13.0 to 16.9 s, longest stall
+  3.0 s (ends pulled 3.6 m at the edge fence and 0.7 m). No walk was recycled as stuck. On open ground beside the
+  east one the same walk takes 16.6 s.
+- **The bots' walks.** From the lawn, on the breach-open mesh the map chooses: all three crewed when the airship
+  is due (4 s, 12 s, 16 s) and when it is in the sky (4 s, 14 s, 16 s), nobody stuck, nobody gave up. That is the
+  change: before the rebake no bot had a way to the airfield on that mesh. From the taproom: two of three, the
+  third on the well's ramp, on either mesh: the rebake does not touch the ramp. The bot-mode agent, from the
+  taproom: the Inn's after 9 s.
+
+**(c) On the merged code, each once:** `smoke_flak_line` RESULT PASS (251 s); `smoke_flak_line_bots` RESULT PASS
+(59 s), its sky scene RESULT PASS (349 s), its agent scene RESULT PASS (52 s); **`smoke_totenvogel`: RESULT FAIL,
+1 check of its own, "the pilot never flew into it (1 crashes)"** (596 s). That is the next section.
+
+## `smoke_totenvogel` fails with the take-off grace on (not fixed)
+
+The airship's own acceptance smoke (no argument: one pilot on Easy, the smoke's own scripted pilot, seed 369) was
+run three times on round 2's code:
+
+| Code | Grace | Result | The fight | The crash |
+|---|---|---|---|---|
+| before the rebake merge | on (20 s) | **FAIL, 1 check** | air kill, 529 s, 5 sorties, 3 landings, 7 passes | sortie 2, 17 s after its climb-out, state "extend" after its first pass: 0 m from the hull, 99 health |
+| merged | on (20 s) | **FAIL, 1 check** | air kill, 527 s, 5 sorties, 3 landings, 8 passes | sortie 2, turning for home with 87 health, 5 s after "rearm: to the strip", its target on the ship 660 m away 7 s before |
+| merged | **off** (`takeoff_grace_s` 0, the key put back after) | PASS, 0 failed | air kill, 496 s, 4 sorties, 3 landings, 7 passes | none |
+
+Every other check of the smoke passes in all three (the air kill, the time, the landings but one). With the three
+emplacements crewed (`-- --flak-line=3`, grace on, before the merge) it passes: 205 s, 2 sorties, no crash. T-392's
+note has it passing on its code, which has no grace (563 s). In round 1 it passed here (596 s).
+
+What I can say, and what I cannot:
+- Both failures are the smoke's own pilot flying the jet into the ship's hull: once in its extension after a pass,
+  once in its turn for home. The jet was not shot down (99 and 87 health a moment before) and no shell is involved
+  at that moment. The grace's code does not move the ship or the jet.
+- The grace changes which shells are fired in the first seconds, so the seeded fight takes another course from the
+  first held salvo on (the same was seen with `sortie_probe` on Easy: 384 s against 457 s). The three fights above
+  are three different fights. On Easy the jet also comes out of each take-off with a few more health (98 against
+  95 a minute in), so it flies more passes before it goes home hurt.
+- **I cannot say from three runs whether the grace makes this pilot fly into the hull more often, or whether the
+  seeded fight was a lucky course and any change to the flak's timing lays the pilot's weakness open.** Two fails
+  with it and one pass without is what there is.
+- Not fixed, on purpose. The pilot is the smoke's (`smoke_totenvogel.gd`, T-369 and T-392's ground), the rule is
+  the lead's order, and changing the seed or the check until it is green would say nothing. For the lead to
+  decide: keep the grace and have the smoke's pilot keep clear of the hull in its extension and its turn for home
+  (the flying side), or take the grace back.
+
 
 ## DECISIONS paragraph (for the lead)
 
@@ -321,12 +415,13 @@ singles 743 to 774 s; at two and three humans three guns let it land at 723 s an
   airship's own acceptance run): RESULT PASS; the fight took **219 s**, an air kill, phases at 36, 112 and 176 s,
   no part given out by a fail-safe; the emplacements did 9,809 of the damage; the smoke's own line: "3 players for
   the horde, 1 human(s) for the ship's health (a turret 720)". The pilot alone took 434 s in UPDATE 27's note.
-  (Round 1's run. Round 2's, with the airfield's emplacement moved and the take-off grace: @@TV3@@)
+  (Round 1's run. Round 2's, with the airfield's emplacement moved and the take-off grace: an air kill 205 s
+  after the siren, phases 2 / 3 / 4 at 36 / 115 / 175 s, 2 sorties, 1 landing, no crash; the emplacements did
+  11,444 of the damage, the pilot 14,115.)
 
 **The dead and the ring** (`smoke_flak_line`, Map 0): a zombie raised 9 m on one side of each emplacement with the
-player 9 m on the other, with the navmesh cut: it came round and reached the player in 35 s at the airfield
-(longest stall 2.2 s; the hangar wall is 2.7 m from the ring and it takes the long side), 16 s at the Inn (2.2 s)
-and 25 s at the east one (2.4 s; it takes the longer side there too, the fence is 2.7 m from the ring). The stall counts the rise from the ground. Before the cut
+player on the other, with the navmesh cut: it comes round and reaches the player in 14 to 17 s at each of the
+three, both ways across (the table in "After the rebake", (a)); longest stall 2.2 to 3.4 s. The stall counts the rise from the ground. Before the cut
 the same run stalled 13.8 s at the airfield's first spot and 11.6 s at the Inn and failed the smoke. `probe_flak_walk` at the
 Inn, a zombie sent across the ring at 0, 0.5 and 1.5 m off its middle: before the cut 33.2 s with a 9.3 s stall,
 recycled as stuck, 18.4 s; after it 17.5 s, 16.7 s and 16.3 s (open ground 14.3 s), none recycled.
@@ -336,11 +431,11 @@ stand; 4,000 charged once (4,500 to 500); the flag set; the Tower's line once; 5
 two crew, the gun and the lamp shown, the tarpaulin gone.
 
 **The bots** (`smoke_flak_line_bots` and its two other scenes: Map 0, a god-mode human who buys nothing, 6,000
-Scrip each, every door open, a held break; round 2's runs, the squad on the lawn north of the Inn, the first navmesh
-on: see round 2, point 3, for why):
+Scrip each, every door open, a held break; the merged code's runs, the squad on the lawn north of the Inn (round 2,
+point 3, for why), on the breach-open navmesh the map chooses):
 - **The airship due** (`smoke_flak_line_bots`: round 12, its next visit round 14; 13 m from the Inn's emplacement,
   52 m from the airfield's, 59 m from the east one): Wren crewed the Inn's 4 s after the start, Deacon the east one
-  after 9 s, Peg the airfield's after 16 s, each from the ground at its board (4.2 to 4.8 m from the middle, 1.3 to
+  after 12 s, Peg the airfield's after 16 s, each from the ground at its board (4.2 to 4.8 m from the middle, 1.3 to
   1.7 m from the board, 4,000 paid). **All three crewed in 16 s.** No bot bought two, none stood still on the way
   (the smoke's limit: 12 s within 0.8 m), none gave an emplacement up. RESULT PASS. In round 1, from the taproom
   and with the airfield's at its first spot 224 m away, two were crewed in 14 s and nobody went for the third.
@@ -393,14 +488,16 @@ the gun itself is dark.
   banner from the flak line's own table.
 - **No wiki data file exists in this tree** for wall-buys or anything else, so there was nothing to add a row to;
   the text for the launcher's wiki is the section below.
+- **`smoke_totenvogel` fails with the take-off grace on** (one check: its own pilot flies into the hull once in
+  the fight) and passes with it off. Not fixed: see its section.
 - **Assisted's flak after the take-off grace** is as it was (4.0 a hit, two turrets at once): the scripted pilot
   loses five to seven jets a fight (round 2, point 5). Numbers given to the lead, nothing changed.
-- **From the taproom the bots crew two of three in the sky**, not three: the walk west ends on the well's ramp
-  (round 2, point 3). With the breach open no bot reaches the airfield at all until the second navmesh is rebaked.
+- **From the taproom the bots crew two of three**, not three: the walk west ends on the well's ramp (round 2,
+  point 3).
 - Not wanted in round 2 and not done: demons as targets, a command-wheel order, minimap bake rows, crew animation.
 - The crew are two standing figures posed once. They do not animate.
-- **Map 0's steps and the breach-open navmesh** (DECISIONS 2; round 2, point 3) are as they were: the map was not
-  regenerated here.
+- **Map 0's steps and the well's ramp** (DECISIONS 2; round 2, point 3) are as they were: the map was not
+  regenerated here. (The breach-open navmesh was rebaked by another worker and is merged in.)
 
 ## Checked headless only
 
@@ -436,7 +533,6 @@ the gun itself is dark.
   - the well's ramp north of the Inn (x 2.0 to 4.9, z -4.65 to -2.15, down to 1.3 m, open on its long sides): the
     way from the yard's east gate west to the airfield has a corner on it, and a bot on an errand stood still on it
     at (2.4, -3.8);
-  - the breach-open navmesh's way through the west fence at (-20, 15.6) (round 2, point 3): being rebaked.
 - **Decide Assisted's flak** (round 2, point 5): 4.0 a hit with two turrets at once shoots the scripted pilot down
   25 s after its first climb on every seed.
 - **Whether the price should scale** with the human count now that the damage does: it does not.
@@ -472,8 +568,11 @@ or on the dead. They are marked on the map. An emplacement cannot be sold back.
 - The airship's turrets now hold their fire on a jet that is taking off (on the ground, or 20 s and 120 m). On
   Assisted the scripted pilot now gets into the fight instead of dying on the climb, and is then shot down five to
   seven times in it: the Assisted flak itself is left for the owner to decide.
-- Found, not fixed (the map's): with the cellar breach open the bots' navmesh runs through the west fence and no
-  bot reaches the airfield on foot (being rebaked); a bot stood still on the well's ramp north of the Inn.
+- Red, not fixed: the airship's own test (`smoke_totenvogel`) fails one check with that rule on: its scripted
+  pilot flies into the hull once in the fight (two runs of two); with the rule off it passes. The lead decides.
+- Found, not fixed (the map's): a bot on its way west from the taproom stands still on the well's ramp north of
+  the Inn and gives its errand up; from there two emplacements of three get a crew. (Found and since fixed by the
+  rebake: with the cellar breach open the bots' navmesh ran through the west fence.)
 
 ## The five settings to tweak first
 
@@ -506,29 +605,41 @@ writes each, and nothing is allocated.
 
 ## What ran
 
-**Round 2**, each once on the final code, headless on the PC:
-- script check: 1,342 scripts, 0 failed.
+**Round 2**, headless on the PC. On the merged code (`u29-lead` `de8c3bb7` in, the rebaked map), each once:
+- script check: 1,343 scripts, 0 failed.
 - `test_u29_flak_line`: 21/21 passed (14 in round 1; seven new: the damage scale, the agent's plan, the reach in
   the sky, the station's question, the take-off rule, the turrets' hold, the host's reading of another machine's
-  jet). `test_u27_totenvogel`: 27/27 (the ship's own, because its attacks changed).
-- `smoke_flak_line` (fourteen simulations and the Map 0 part): RESULT PASS, 0 failed, 237 s.
-- `smoke_flak_line_bots` (the airship due): RESULT PASS, 0 failed. `smoke_flak_line_bots_sky`: RESULT PASS, 0
-  failed. `smoke_flak_line_bots_agent`: RESULT PASS, 0 failed, 51 s.
-- `smoke_totenvogel` (no argument, the airship's own acceptance run): @@TV@@
-- `smoke_totenvogel -- --flak-line=3`: @@TV3R@@
-- `smoke_totenvogel_online`: @@ONL@@
+  jet).
+- `smoke_flak_line` (fourteen simulations and the Map 0 part): RESULT PASS, 0 failed, 251 s.
+- `smoke_flak_line_bots` (the airship due): RESULT PASS, 0 failed, 59 s. `smoke_flak_line_bots_sky`: RESULT PASS,
+  0 failed, 349 s. `smoke_flak_line_bots_agent`: RESULT PASS, 0 failed, 52 s (no local AI started).
+- **`smoke_totenvogel` (no argument): RESULT FAIL, 1 check** ("the pilot never flew into it (1 crashes)"), 596 s.
+  Then once more with `takeoff_grace_s` 0 to see whether the grace is in it: RESULT PASS, 567 s. See the section
+  on it.
+- `probe_flak_spots -- --table`; `probe_flak_walk` for each of the three emplacements (88 to 101 s each).
+- `smoke_flak_line_bots -- --from-spawn` (the taproom start, to see the walk on the rebaked map): RESULT FAIL, 1
+  check, "no bot gave an emplacement up": the well's ramp. That start is not the smoke's default because of it.
+
+Before that merge, on the same game code (the merge brought the map, `sealed_passage.gd`, `climb_link.gd` and
+docs), each once and not run again after it:
+- `test_u27_totenvogel`: 27/27 (the ship's own, because its attacks changed).
+- `smoke_totenvogel -- --flak-line=3`: RESULT PASS, 0 failed, 272 s.
+- `smoke_totenvogel_online`: RESULT PASS, 80 s.
+- `smoke_totenvogel` (no argument): RESULT FAIL, the same one check, 604 s.
 - `sortie_probe`, `--speed=4`: Assisted on seeds 369, 370 and 371 and Easy on 369, each with the grace off and on
   (eight runs; the numbers are in round 2, point 5). The probe's own RESULT is the airship smoke's judgement of an
   Easy fight and says FAIL on every Assisted run; it is a measurement here, not a check.
-- `probe_flak_spots`: the hangar scan and `-- --table` at the final spots.
+- `probe_flak_spots`: the hangar scan.
 - The frames: @@REN@@
+
+After the last runs only comments changed (the measured distances in `smoke_flak_line.gd`'s comment) and this note.
 
 Runs on the way that failed, and what each one was:
 - the sky scene's first run: a station seated the bot sent to the airfield's emplacement after 4 s. The bot had
-  "no way there": the breach-open navmesh (round 2, point 3);
+  "no way there": the old breach-open navmesh (round 2, point 3);
 - its second run, on the first navmesh: that bot stood still on the well's ramp and gave up; two of three crewed;
 - its third run, from the lawn: all three crewed, but the smoke stopped at 240 s instead of waiting for the ship
-  (it counted the third purchase a moment too early); fixed, and the fourth run is the one in the numbers;
+  (it counted the third purchase a moment too early); fixed;
 - the agent scene's first run passed but left the PC's local AI server running (round 2, point 4).
 No full suite was run. Not run again in round 2: `smoke_map00` and its three siblings, `smoke_bots_shop_m0`,
 `smoke_botmode`, `smoke_launcher`, `test_bot_brain`, `test_mark_orders`, `test_bot_metrics`, the launcher mode's
