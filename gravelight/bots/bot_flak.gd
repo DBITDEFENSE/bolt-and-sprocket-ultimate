@@ -17,10 +17,13 @@ extends RefCounted
 ##   the first run of the smoke two bots with 6,000 each bought a BAR and a magazine on the way and could no longer
 ##   pay. Once the emplacements in its reach are crewed it shops as before.
 ## - The airship's own stations (the free flak gun, the two searchlights: TotenvogelStation._seat_bot) each take the
-##   nearest squad bot 5 s into a visit, from anywhere on the map, and hold its body at the seat. A seated bot
-##   (Player.carry) is offered no emplacement and drops the errand it had; that rule is the stations' own and is
-##   not touched here. So with the ship in the sky a bot buys only while a seat is not holding it (a human on a
-##   station, more bots than free stations): the two rounds before the visit are the bots' time to buy.
+##   nearest squad bot 5 s into a visit, from anywhere on the map, and hold its body at the seat. Round 2 (the
+##   lead's call): a bot buys before a station takes it. A station passes over a bot that is on its way to an
+##   emplacement or could set out for one now (keeps_from_seat); once the emplacements are all bought, or the bot
+##   cannot pay, or it has given the one it could reach up, it is seated as before. A seated bot (Player.carry) is
+##   offered no emplacement and drops the errand it had.
+## - With the ship in the sky every emplacement is in reach (bots.here_range_m covers the map): the squad's fight is
+##   at the airfield then anyway.
 
 const KIND: String = "flak"
 
@@ -82,16 +85,20 @@ static func candidate(brain: BotBrain, scrip: int, shop_value: float, forced: bo
 		return {}
 	if brain.player.carry != null:
 		return {}   # seated at one of the airship's stations (or carrying something): it goes nowhere
-	var b: Dictionary = cfg()
 	var st: Dictionary = ship_state(brain.get_tree())
-	var here: bool = bool(st["here"])
+	return offer(brain, line, bool(st["here"]), bool(st["due"]), scrip, shop_value, forced)
+
+
+## candidate() with the airship's state given (the unit test's door: no encounter needed).
+static func offer(brain: BotBrain, line: FlakLine, here: bool, is_due: bool, scrip: int, shop_value: float, forced: bool = false) -> Dictionary:
+	var b: Dictionary = cfg()
 	var pid: int = brain.player.player_id
 	var price: int = FlakLine.price()
 	var free: Array[FlakEmplacement] = line.unbought()
 	if forced:
 		if free.is_empty() or scrip < price:
 			return {}
-	elif not wants(b, here, bool(st["due"]), scrip, price, bought_by(line, pid), free.size()):
+	elif not wants(b, here, is_due, scrip, price, bought_by(line, pid), free.size()):
 		return {}
 	var me: Vector3 = brain.player.global_position
 	var max_d: float = range_m(b, here or forced)
@@ -135,6 +142,39 @@ static func holds_back(brain: BotBrain, scrip: int) -> int:
 		if Vector2(g.global_position.x - me.x, g.global_position.z - me.z).length() <= max_d and brain.shop_stand(g) != Vector3.INF:
 			return FlakLine.price()
 	return 0
+
+
+## The squad bot's brain (null: not a squad bot of this match).
+static func brain_of(p: Player) -> BotBrain:
+	if p == null or not p.is_inside_tree():
+		return null
+	for n: Node in p.get_tree().get_nodes_in_group(&"bot_squad"):
+		var sq: BotSquad = n as BotSquad
+		if sq == null:
+			continue
+		for b: BotBrain in sq.brains:
+			if b != null and is_instance_valid(b) and b.player == p:
+				return b
+	return null
+
+
+## Asked by the airship's stations before they seat a bot (TotenvogelStation._seat_bot; round 2, the lead's call:
+## a bot buys before a station takes it): is this bot on its way to an emplacement, or could it set out for one now?
+## "Could": an emplacement is still for sale, the bot holds the price above its reserve, and its own errand list
+## (the economy's, so the shop rule, the squad's claim, a give-up a moment ago and the bot's shopping option all
+## count) has the flak errand as its Buy. The cheap questions come first.
+static func keeps_from_seat(p: Player) -> bool:
+	var brain: BotBrain = brain_of(p)
+	if brain == null or brain.economy == null or brain.squad == null:
+		return false
+	if str(brain.task.get("kind", "")) == KIND:
+		return true
+	var line: FlakLine = FlakLine.find(p.get_tree())
+	if line == null or line.guns.is_empty() or line.bought_count() >= line.guns.size():
+		return false
+	if Economy.get_scrip(p.player_id) < FlakLine.price() + int(cfg().get("reserve", 500)):
+		return false
+	return str((brain.economy.best(brain.squad.time()).get("buy", {}) as Dictionary).get("kind", "")) == KIND
 
 
 ## The airship is in the sky and this bot has an emplacement to buy: the Buy errand goes first (BotBrain._think).

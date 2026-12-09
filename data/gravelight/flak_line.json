@@ -12,8 +12,8 @@
   "prompt_bought": "Flak emplacement: crewed. It fires on the airship by itself",
   "prompt_power": "The flak emplacement needs power",
   "emplacements": [
-    {"id": "airfield", "label": "Flak gun, airfield", "label_bought": "Crewed flak, airfield", "pos": [-211.0, 14.0], "y": 0.0, "front_deg": 0.0,
-      "_doc": "The airfield's north edge, 150 m west of the hangars, 44 m north of the runway's edge and 136 m from the taxiway, 165 m from the free flak gun at [-46, 46]. Open sky to the east and north-east (the hangars' ridge is under 4 degrees from here). front_deg: the side the buyer stands on (0 = south, +z; 90 = east; 180 = north; 270 = west): south, toward the field."},
+    {"id": "airfield", "label": "Flak gun, airfield", "label_bought": "Crewed flak, airfield", "pos": [-50.0, 14.0], "y": 0.0, "front_deg": 0.0,
+      "_doc": "The airfield's north-east corner, in the pocket between hangar 1's east wall and the field's edge fence: 23 m from the jet and 15 m north of the way from the field's gate to the hangar, so a pilot buys it on the way to the jet (the lead's call, round 2). 110 m on foot from the players' spawn, 32 m from the free flak gun at [-46, 46], 24 m off the taxiway, no sky ray blocked. It first stood on the field's north edge at [-211, 14], 150 m west of the hangars: open sky and quiet, but a 270 m walk nobody made. front_deg: the side the buyer stands on (0 = south, +z; 90 = east; 180 = north; 270 = west): south, toward the gate."},
     {"id": "inn", "label": "Flak gun, north lawn", "label_bought": "Crewed flak, north lawn", "pos": [3.0, -22.0], "y": 0.0, "front_deg": 0.0,
       "_doc": "The Inn's grounds, on the north lawn 22 m from the taproom's north wall, under the airship's arrival. 15 m off the grounds' bot route, 4.6 m clear of the north fence. The south-west corner of the grounds was quieter but the bank's zip line lands there."},
     {"id": "east", "label": "Flak gun, east field", "label_bought": "Crewed flak, east field", "pos": [54.0, -22.0], "y": 0.0, "front_deg": 0.0,
@@ -26,6 +26,8 @@
     "salvo_gap_s": 2.6,
     "shell_mps": 620.0,
     "damage": 10.5,
+    "damage_follows_ship_hp": true,
+    "_doc_damage_follows_ship_hp": "true: a shell's damage is multiplied by the ship's own health scale for the human count (TotenvogelRules.part_hp for the visit's humans over the one-human row: 2.5 at two humans, 3.33 at three), so three emplacements alone bring it down in the air in the same time at any human count (the lead's call, round 2: the owner asked for guns 'that will shoot down blimp'). `damage` is the one-human number. false: the same damage at any count (three guns then leave the gondola at 45 % and 58 % at two and three humans).",
     "burst_m": 7.0,
     "spread_m": 6.0,
     "lead": 1.0,
@@ -98,13 +100,13 @@
   },
   "sounds": {"_doc": "audio.json keys (a key that is not there is skipped). fire: one shell.", "fire": "totenvogel_flak", "fire_db": -3.0, "buy": "buy"},
   "bots": {
-    "_doc": "The squad bots' rule (BotFlak, gravelight/bots/bot_flak.gd; the bot-mode agent follows the same one). A bot buys an unbought emplacement when the airship is here or due (the jet has flown this match and the round is within due_rounds of its next visit), it holds the price on top of reserve, no other bot is on the way to that one (the squad's claim), and it has bought fewer than per_bot this match; with the ship in the sky per_bot does not count while guns are still unbought. It walks by the shop rule (a spot on the emplacement's own ground in sight of the price board; a give-up with its reason). due_range_m / here_range_m: how far from the bot (flat) an emplacement may be, due and with the ship in the sky. value_here: the errand's value with the ship in the sky (over every other shop's 0..1, so it is the Buy errand) and BotBrain puts that errand before everything but a revive and a retreat, unless the pressure round the bot is max_pressure or more (its own survival). Due, its value beside the other shops is data/gravelight/ai/economy.json priorities.flak.",
+    "_doc": "The squad bots' rule (BotFlak, gravelight/bots/bot_flak.gd; the bot-mode agent follows the same one). A bot buys an unbought emplacement when the airship is here or due (the jet has flown this match and the round is within due_rounds of its next visit), it holds the price on top of reserve, no other bot is on the way to that one (the squad's claim), and it has bought fewer than per_bot this match; with the ship in the sky per_bot does not count while guns are still unbought. It walks by the shop rule (a spot on the emplacement's own ground in sight of the price board; a give-up with its reason). due_range_m / here_range_m: how far from the bot (flat) an emplacement may be, due and with the ship in the sky; here_range_m covers the whole map on purpose (the lead's call, round 2: with the ship in the sky the squad's fight is at the airfield anyway, and its stations take bots from anywhere), so all three emplacements are in reach then. The airship's stations pass over a bot that is on its way to an emplacement or could set out for one now (BotFlak.keeps_from_seat, asked by TotenvogelStation._seat_bot): a bot buys before a station takes it. value_here: the errand's value with the ship in the sky (over every other shop's 0..1, so it is the Buy errand) and BotBrain puts that errand before everything but a revive and a retreat, unless the pressure round the bot is max_pressure or more (its own survival). Due, its value beside the other shops is data/gravelight/ai/economy.json priorities.flak.",
     "enabled": true,
     "due_rounds": 2,
     "per_bot": 1,
     "reserve": 500,
     "due_range_m": 90.0,
-    "here_range_m": 160.0,
+    "here_range_m": 600.0,
     "value_here": 2.0,
     "max_pressure": 0.85
   }

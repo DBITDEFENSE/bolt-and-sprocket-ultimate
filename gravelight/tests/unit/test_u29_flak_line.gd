@@ -107,7 +107,7 @@ func test_spots_stand_apart() -> void:
 	for row: Variant in FlakLine.rows():
 		at.append(R.v2((row as Dictionary)["pos"]))
 	for i: int in at.size():
-		assert_gt(at[i].distance_to(free_gun), 50.0, "emplacement %d is not on top of the free flak gun" % i)
+		assert_gt(at[i].distance_to(free_gun), 25.0, "emplacement %d is not on top of the free flak gun" % i)
 		for j: int in range(i + 1, at.size()):
 			assert_gt(at[i].distance_to(at[j]), 45.0, "emplacements %d and %d are apart" % [i, j])
 	# every spot bears on the ship's loop: some point of it inside the range and the mount's arc
@@ -415,3 +415,271 @@ func test_bots_shop_kind_is_wired() -> void:
 	var front: Vector3 = BotBrain._front_of(g)
 	assert_gt(Vector2(front.x - g.global_position.x, front.z - g.global_position.z).length(), hole, "the bots' first spot (the use box's front) lies outside the navmesh hole")
 	assert_lt(Vector2(front.x - BotBrain.use_point(g).x, front.z - BotBrain.use_point(g).z).length(), float(BotBrain.shop_reach_cfg().get("stand_max_flat_m", 2.0)), "and within the shop rule's reach of the price board")
+
+
+# ================================================================== round 2 (the lead's four points)
+
+func test_damage_follows_the_ships_health_scale() -> void:
+	assert_true(bool(FlakLine.sec("gun").get("damage_follows_ship_hp", false)), "the key is on in the table")
+	assert_almost_eq(FlakLine.damage_scale(1), 1.0, 0.0001, "one human: the table's damage")
+	for h: int in [2, 3, 4]:
+		for kind: StringName in [&"flak", &"engine", &"gas_cell", &"gondola"]:
+			assert_almost_eq(FlakLine.damage_scale(h), R.part_hp(kind, h) / R.part_hp(kind, 1), 0.0001, "%d humans: the %s's own health scale" % [h, kind])
+	assert_gt(FlakLine.damage_scale(2), 1.0)
+	assert_gt(FlakLine.damage_scale(3), FlakLine.damage_scale(2))
+	assert_almost_eq(FlakLine.damage_scale(3, {"gun": {"damage_follows_ship_hp": false}}), 1.0, 0.0001, "the key off: the same damage at any count")
+	# a shell's hit carries it: the same share of a part at one and at three humans
+	var share: Array[float] = []
+	for h2: int in [1, 3]:
+		var ship: TotenvogelShip = TotenvogelShip.new()
+		ship.setup(null, h2, false)
+		add_child_autofree(ship)
+		var part: TotenvogelPart = null
+		for q: TotenvogelPart in ship.parts:
+			if q.kind == &"flak":
+				part = q
+				break
+		assert_not_null(part)
+		var before: float = part.hp
+		JetTargets.hit(part, float(FlakLine.sec("gun")["damage"]) * FlakLine.damage_scale(ship.humans), 1, &"flak")
+		share.append((before - part.hp) / part.max_hp)
+	assert_gt(share[0], 0.0)
+	assert_almost_eq(share[1], share[0], 0.0001, "three humans: a shell takes the same share of a turret as at one")
+
+
+class FlakFakeBrain:
+	extends BotBrain
+	var stand: Vector3 = Vector3(7.0, 0.3, -3.0)
+
+	func shop_stand(_node: Node3D) -> Vector3:
+		return stand
+
+	func reachable(_p: Vector3) -> bool:
+		return true
+
+
+func _fake_bot(pid: int) -> FlakFakeBrain:
+	var fb: FlakFakeBrain = FlakFakeBrain.new()
+	fb.squad = autofree(BotSquad.new())
+	fb.squad._t = 100.0
+	var p: Player = Player.new()
+	add_child_autofree(p)
+	p.set_physics_process(false)
+	p.set_process_unhandled_input(false)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	p.player_id = pid
+	fb.player = p
+	add_child_autofree(fb)
+	fb.set_physics_process(false)
+	return fb
+
+
+func _fake_line() -> FlakLine:
+	var line: FlakLine = autofree(FlakLine.new())   # not in the tree: no map to cut, no console verb
+	for row: Variant in FlakLine.rows():
+		var g: FlakEmplacement = FlakEmplacement.new()
+		g.spot = row as Dictionary
+		add_child_autofree(g)
+		line.guns.append(g)
+	return line
+
+
+func test_the_agents_plan_lets_the_flak_errand_through() -> void:
+	var pid: int = 9741
+	var fb: FlakFakeBrain = _fake_bot(pid)
+	var line: FlakLine = _fake_line()
+	var price: int = FlakLine.price()
+	var rich: int = price + int(BotFlak.cfg()["reserve"])
+	fb.player.global_position = line.guns[1].global_position + Vector3(20.0, 0.0, 20.0)
+	var e: Dictionary = BotFlak.offer(fb, line, false, true, rich, 0.9)
+	assert_eq(str(e.get("kind", "")), BotFlak.KIND, "due and rich: the errand is offered")
+	assert_eq(e.get("node"), line.guns[1], "to the nearest emplacement")
+	assert_eq(e.get("stand", Vector3.INF), fb.stand, "with the shop rule's spot as its stand")
+	assert_eq(int(e.get("cost", 0)), price)
+	# the bot-mode agent's last word (AgentPlan.filter): the flak errand passes beside whatever the plan keeps
+	var other: Dictionary = {"node": line.guns[0], "kind": "wall", "value": 0.5, "label": "something the plan may drop", "cost": 100}
+	var cands: Array[Dictionary] = [other, e]
+	var kept: Array[Dictionary] = AgentPlan.filter(cands, fb)
+	assert_true(kept.has(e), "the agent's plan filter lets the flak errand through")
+	# not when poor, not when the ship is neither here nor due, not when it has crewed its one (due only)
+	assert_true(BotFlak.offer(fb, line, false, true, rich - 1, 0.9).is_empty(), "one Scrip short of price + reserve: not offered")
+	assert_true(BotFlak.offer(fb, line, false, false, rich, 0.9).is_empty(), "the airship neither here nor due: not offered")
+	# not when skipped: the shop rule's give-up takes that emplacement off the list, the next nearest is offered
+	fb.give_up_shop(line.guns[1], "crew the flak gun", "no way there")
+	var e2: Dictionary = BotFlak.offer(fb, line, false, true, rich, 0.9)
+	assert_ne(e2.get("node"), line.guns[1], "an emplacement just given up is not offered")
+	for g2: FlakEmplacement in line.guns:
+		if not fb.shop_skipped(g2):
+			fb.give_up_shop(g2, "crew the flak gun", "no way there")
+	assert_true(BotFlak.offer(fb, line, true, false, rich, 0.9).is_empty(), "all given up: nothing offered, even with the ship in the sky")
+	fb.squad._t += float(BotAIData.table("economy")["shop_reach"]["give_up_s"]) + 1.0
+	assert_false(BotFlak.offer(fb, line, true, false, rich, 0.9).is_empty(), "after give_up_s it is offered again")
+	# no spot on its ground: not offered
+	fb.stand = Vector3.INF
+	assert_true(BotFlak.offer(fb, line, true, false, rich, 0.9).is_empty(), "no spot to stand on: not offered")
+	fb.stand = Vector3(7.0, 0.3, -3.0)
+	# another bot on the way to the nearest: the next one
+	fb.squad.claim(line.guns[1], pid + 1)
+	assert_ne(BotFlak.offer(fb, line, true, false, rich, 0.9).get("node"), line.guns[1], "another bot's emplacement is left to it")
+
+
+func test_the_reach_in_the_sky_covers_every_emplacement() -> void:
+	var b: Dictionary = BotFlak.cfg()
+	var far: float = 0.0
+	var rows: Array = FlakLine.rows()
+	for i: int in rows.size():
+		for j: int in rows.size():
+			far = maxf(far, R.v2(rows[i]["pos"]).distance_to(R.v2(rows[j]["pos"])))
+	assert_gt(BotFlak.range_m(b, true), far * 2.0, "in the sky every emplacement is in reach from any other (and well beyond)")
+	assert_lt(BotFlak.range_m(b, false), BotFlak.range_m(b, true), "the due reach stays the short one")
+
+
+func test_a_station_passes_over_a_bot_with_a_flak_errand() -> void:
+	var fb: FlakFakeBrain = _fake_bot(9742)
+	assert_false(BotFlak.keeps_from_seat(fb.player), "not a squad bot's player (no squad in the tree): seated as before")
+	var src: String = FileAccess.get_file_as_string("res://gravelight/enemies/totenvogel/totenvogel_station.gd")
+	assert_true(src.contains("if BotFlak.keeps_from_seat(p):"), "TotenvogelStation._seat_bot asks the one question")
+
+
+# ---- round 2, point 5: the ship's own turrets and a jet that is still taking off (attacks.flak, _doc_takeoff_grace)
+
+const GPID: int = 7
+
+class GraceAttacks:
+	extends TotenvogelAttacks
+	var fake: Array = []
+
+	func _ready() -> void:   # (no look, no clock of its own: the turrets' step is called by hand)
+		counts = {"flak": 0}
+		tells = {"flak": 0}
+
+	func jets() -> Array:
+		return fake
+
+
+class GraceFollower:
+	extends Node3D
+	var airframe: Node3D = null
+
+
+func _grace_attacks() -> GraceAttacks:
+	var ship: TotenvogelShip = _ship(1)
+	ship.t = 30.0   # (past first_after_s)
+	var atk: GraceAttacks = GraceAttacks.new()
+	atk.ship = ship
+	add_child_autofree(atk)
+	atk.fake = [{"pid": GPID, "pos": Vector3(200.0, -80.0, 0.0), "vel": Vector3.ZERO}]   # off the beam and below, in range
+	return atk
+
+
+func _turrets(atk: GraceAttacks, seconds: float, on_ground: bool, agl: float, air_s: float = 0.0) -> void:
+	for i: int in int(seconds / DT):
+		atk.t += DT
+		atk.note_jet(GPID, on_ground, agl, air_s)
+		atk._host_flak(DT)
+
+
+func test_the_take_off_grace_rule() -> void:
+	var fk: Dictionary = (R.sec("attacks").get("flak", {}) as Dictionary)
+	var gs: float = float(fk.get("takeoff_grace_s", 0.0))
+	var gh: float = float(fk.get("takeoff_grace_agl_m", 0.0))
+	assert_almost_eq(gs, 20.0, 0.001, "takeoff_grace_s")
+	assert_almost_eq(gh, 120.0, 0.001, "takeoff_grace_agl_m")
+	assert_true(fk.has("_doc_takeoff_grace"), "the keys are documented in the table")
+	assert_true(R.taking_off(true, 999.0, 0.0), "on the ground: taking off, however long it sits there")
+	assert_true(R.taking_off(false, gs - 0.1, gh - 1.0), "in the air, low, inside the time: taking off")
+	assert_false(R.taking_off(false, gs + 0.1, gh - 1.0), "after the time: not")
+	assert_false(R.taking_off(false, 1.0, gh + 1.0), "above the height: not")
+	var off: Dictionary = R.cfg().duplicate(true)
+	((off["attacks"] as Dictionary)["flak"] as Dictionary)["takeoff_grace_s"] = 0.0
+	assert_false(R.taking_off(false, 0.0, 1.0, off), "takeoff_grace_s 0 turns the airborne part off")
+	assert_true(R.taking_off(true, 0.0, 0.0, off), "the ground stays")
+	# nothing else in the flak's numbers changed
+	assert_eq((fk["damage"] as Dictionary), {"easy": 0.8, "assisted": 4.0, "direct": 6.0}, "the damage per hit by level is as it was")
+	assert_almost_eq(float(fk["range_m"]), 900.0, 0.001)
+	assert_almost_eq(float(fk["first_after_s"]), 6.0, 0.001)
+	assert_almost_eq(float(fk["cooldown_s"]), 5.0, 0.001)
+	assert_eq(int((fk["active"] as Dictionary)["assisted"]), 2)
+
+
+func test_the_turrets_hold_their_shells_on_a_jet_taking_off() -> void:
+	var fk: Dictionary = (R.sec("attacks").get("flak", {}) as Dictionary)
+	var gs: float = float(fk["takeoff_grace_s"])
+	var tell: float = float(fk["tell_s"])
+	# on the ground: no lamp and no shells, however long
+	var atk: GraceAttacks = _grace_attacks()
+	_turrets(atk, 15.0, true, 0.0)
+	assert_eq(int(atk.counts["flak"]), 0, "on the ground: no shells")
+	assert_eq(int(atk.tells["flak"]), 0, "and no lamp on it")
+	assert_true(atk.taking_off(GPID), "the attacks know it as taking off")
+	# wheels up, low, inside the time: the lamp is on it, the shells wait
+	var up: float = atk.t
+	_turrets(atk, gs - 0.5, false, 50.0)
+	assert_eq(int(atk.counts["flak"]), 0, "in the air, low, inside takeoff_grace_s: no shells")
+	assert_gt(int(atk.tells["flak"]), 0, "a lamp is on it all the same (the tell stays)")
+	assert_gt(atk.held, 0, "salvos were held back")
+	# after the time: one whole tell, then the shells
+	var first: float = -1.0
+	for i: int in int(12.0 / DT):
+		atk.t += DT
+		atk.note_jet(GPID, false, 50.0, 0.0)
+		atk._host_flak(DT)
+		if first < 0.0 and int(atk.counts["flak"]) > 0:
+			first = atk.t - up
+	assert_gt(first, gs + tell - 0.05, "the first shells come a whole tell after the grace ended (%.2f s after the wheels left the ground)" % first)
+	assert_lt(first, gs + 2.0 * tell + 0.1, "and no later than two")
+	# above the height inside the time: shells
+	var hi: GraceAttacks = _grace_attacks()
+	_turrets(hi, 1.0, true, 0.0)
+	_turrets(hi, gs - 6.0, false, float(fk["takeoff_grace_agl_m"]) + 30.0)
+	assert_gt(int(hi.counts["flak"]), 0, "above takeoff_grace_agl_m inside the time: shells")
+	assert_eq(hi.held, 0, "nothing held")
+	# a jet first seen in the air that has flown for a minute is not taking off; one nothing is known of is not held
+	var old: GraceAttacks = _grace_attacks()
+	_turrets(old, gs - 6.0, false, 50.0, 60.0)
+	assert_gt(int(old.counts["flak"]), 0, "low, but a minute into its flight: shells")
+	assert_false(old.taking_off(99), "a jet the attacks never saw is not held")
+	# back on the ground with a lamp on it: nothing is fired and the turret is let go
+	var back: GraceAttacks = _grace_attacks()
+	var busy: int = 0
+	for i2: int in int(8.0 / DT):
+		_turrets(back, DT, false, 300.0, 60.0)
+		busy = 0
+		for st: Variant in back.turret.values():
+			if float((st as Dictionary)["fire_at"]) > back.t:
+				busy += 1
+		if busy > 0:
+			break
+	var n0: int = int(back.counts["flak"])
+	assert_gt(busy, 0, "a turret has its lamp on the jet")
+	_turrets(back, 4.0, true, 0.0)
+	assert_eq(int(back.counts["flak"]), n0, "it landed before the tell ran out: no shells on the ground")
+	for st2: Variant in back.turret.values():
+		assert_lt(float((st2 as Dictionary)["fire_at"]), 0.0, "and no turret is kept on it")
+
+
+func test_the_host_reads_another_machines_jet_for_the_grace() -> void:
+	var hub: JetHub = JetHub.new()
+	add_child_autofree(hub)
+	var af: Node3D = Node3D.new()
+	add_child_autofree(af)
+	af.global_position = Vector3(10.0, 2.0, 5.0)
+	var fo: GraceFollower = GraceFollower.new()
+	fo.airframe = af
+	add_child_autofree(fo)
+	hub.flights[GPID] = fo
+	var atk: GraceAttacks = _grace_attacks()
+	fo.global_position = af.global_position + Vector3(0.0, 1.5, 0.0)
+	atk.t += 1.0
+	atk._note_takeoffs()
+	assert_true(bool(atk._gnd.get(GPID, false)), "a pilot's position 1.5 m over the airframe's ground: on the ground")
+	fo.global_position = af.global_position + Vector3(40.0, 50.0, 0.0)
+	atk.t += 2.0
+	atk._note_takeoffs()
+	assert_false(bool(atk._gnd.get(GPID, true)), "50 m up: in the air")
+	assert_almost_eq(float(atk._agl[GPID]), 50.0, 0.01, "its height over the airframe's ground (no terrain here)")
+	assert_true(atk.taking_off(GPID), "2 s after it left the ground, low: taking off")
+	fo.global_position = af.global_position + Vector3(400.0, 200.0, 0.0)
+	atk._note_takeoffs()
+	assert_false(atk.taking_off(GPID), "200 m up: not")
+	hub.flights.clear()
