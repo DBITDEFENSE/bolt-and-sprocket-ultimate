@@ -2,6 +2,33 @@
   "_comment": "The launcher reads this file from the branch of the channel the player is on (origin/<branch>:launcher/feed.json), so news goes live with a push, no launcher rebuild. Images: 'art/<file>' = bundled with the launcher (launcher/assets/art); 'repo:<path>' = a file in the game repo (shown once installed); 'repo:launcher/assets/news/<file>' = both (a launcher built after the picture shows it at once, an older one after UPDATE). 'images' adds a gallery to the article ({src, caption} or a plain path). Items with 'channels' only show on those channels. 'hero': true puts it in the big carousel. 'upcoming' is the Upcoming tab: proposals, no dates. How to add things: launcher/README.md.",
   "news": [
     {
+      "id": "u29-flak-line",
+      "date": "2026-12-09",
+      "tag": "UPDATE 29",
+      "title": "Flak guns you can buy, a kinder sky, and light in Kaltenbrunn",
+      "summary": "Three flak emplacements on the Crossroads Inn's map shoot at the airship by themselves once bought, and squad bots buy them. Flying wastes less time going home. Kaltenbrunn is lit after the power comes on.",
+      "body": "The flak line. Three emplacements stand on the Crossroads Inn's map: beside hangar one at the airfield, on the lawn north of the Inn, and in the east field. Each costs 4,000 Scrip, needs no power and can be bought from the start. A bought gun fires at the Totenvogel by itself whenever the airship is in range. All three together bring it down in the air; two alone are not enough, so the jet and the free gun on the tower still matter. Squad bots buy them when they can afford one, and so does bot mode.\n\nFlying. A jet that flies low along the runway for a second takes on cannon rounds, rockets and bombs without landing; fuel and repairs still need a landing. On Easy and Assisted, pressing fire on an empty weapon switches to a loaded one, and a cannon round that passes close to a part of the airship counts. The airship's flak holds its fire on a jet that is still taking off. A whole fight against the airship on Easy is about a fifth shorter than before.\n\nKaltenbrunn. The Core Vault, the lab's drift, the ramps, the Generator Hall and the lift bay were darker after their own power switch than the surface by moonlight; they have lamps now. The chapel's pews are wooden benches instead of black slabs, the Administration's upper floor has a ceiling, and the timbers in the drift look like timber. Squad bots no longer wedge at the corner of Kaltenbrunn's Crucible.\n\nFixes. Squad bots no longer buy through a wall or give a shop up too early, their routes to the airfield work once both cellars are open, and the dead can climb the watchtower again after the breach. Boot prints come only from real steps. Blood stays off empty hands. The start-up line in the log no longer throws an error.",
+      "image": "repo:launcher/assets/news/u29_flak_airfield.jpg",
+      "images": [
+        {
+          "src": "repo:launcher/assets/news/u29_flak_airfield.jpg",
+          "caption": "The airfield's emplacement, bought, beside hangar one."
+        },
+        {
+          "src": "repo:launcher/assets/news/u29_flak_night.jpg",
+          "caption": "The gun on the Inn's north lawn firing at night."
+        },
+        {
+          "src": "repo:launcher/assets/news/u29_kaltenbrunn_chapel.jpg",
+          "caption": "Kaltenbrunn's chapel after the power: the pews are benches now."
+        },
+        {
+          "src": "repo:launcher/assets/news/u29_kaltenbrunn_drift.jpg",
+          "caption": "The lab's drift: timber that looks like timber."
+        }
+      ]
+    },
+    {
       "id": "u28-list-2",
       "date": "2026-12-03",
       "tag": "UPDATE 28",
@@ -246,8 +273,8 @@
       {
         "id": "up-shop-spots",
         "area": "MAPS",
-        "title": "Two shops the squad cannot use",
-        "summary": "A tonic place behind the Inn's stable, where bots get caught in the well pit on the way, and an ammunition box under a ramp in Werk Thalbach's hall. Both need the map changed, not the bots."
+        "title": "Places the squad stalls on",
+        "summary": "A tonic place behind the Inn's stable, where bots get caught at the well on the way, a dip at the yard's east gate, a low slab by the wreck, and an ammunition box under a ramp in Werk Thalbach's hall. Each needs the map changed, not the bots."
       },
       {
         "id": "up-gore-ends",
@@ -276,14 +303,20 @@
       {
         "id": "up-map-rebuilds",
         "area": "MAPS",
-        "title": "Lamps over the new wall guns, a third tonic place in Groom Lake's lab",
-        "summary": "Both need their maps built again: the bracket lamp over each new chalk outline, and one more place for a tonic machine in the lab."
+        "title": "Map loose ends: lamps, a tonic place, Kaltenbrunn by day",
+        "summary": "Both need their maps built again: the bracket lamp over each new chalk outline, and one more place for a tonic machine in the lab. Kaltenbrunn: by day the walls a player faces walking north are in shade because every map shares one noon sun; the Administration's upper floor has no props yet; the drift's first timbers still look violet before the power."
       },
       {
         "id": "up-two-machines",
         "area": "CO-OP",
         "title": "Checks on two machines",
         "summary": "Flak tracers and shooting the demons off a falling friend have only ever been run on one machine."
+      },
+      {
+        "id": "up-assisted-flight",
+        "area": "FLIGHT",
+        "title": "Assisted flying that survives the airship",
+        "summary": "On Assisted the airship's flak still shoots a careful pilot down several times a fight. Easy is fine. The numbers want a look with a person at the stick. The rocket salvo also hits the airship too rarely, and the turn between attack runs has not got shorter."
       }
     ]
   },
