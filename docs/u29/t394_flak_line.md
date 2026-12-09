@@ -469,6 +469,20 @@ the tool's camera was not a flight camera); the tool was fixed and all ten frame
 - `6b_air_day_zoom.png` (the same spot through a 22 degree lens): a dark disc with its ring of bags in the middle
   of the frame, north of the Inn's roofs, and the east one under its tarpaulin lower right. Findable when you know
   where to look. **It is not a landmark from the air**, and nothing was done to make it one.
+**The airfield's emplacement at its new spot** (round 2; `morning/screenshots/u29/flak_line/airfield/`, five
+frames, one WSL render of six and a half minutes under the shared lock, on the merged code):
+- `8_bought_day_place.png`, from over hangar 1's roof: the hangar's corner and its open door leaf in front, the
+  ring of bags with its lamp post just behind that corner at the tree line, the field's gate and the track to the
+  right. It shows where it stands: a few steps from the hangar's door, against the trees.
+- `3_bought_day_side.png`: the one that shows the model there: the ring, a crewman at the gun, the twin barrels up,
+  the lamp lit, the crates, tall firs and a birch close behind it.
+- `1_unbought_day.png`, `2_bought_day.png`: the tarpaulin dome and the bought gun from 9 m, against the light like
+  the Inn's: silhouettes in front of the firs.
+- `8b_bought_day_place_other.png` is no use: the tool's second camera spot is inside a fir and the frame is
+  branches. Left as it is; the other four show the place.
+The firs stand close behind it. The probe's sky rays (0 of 85 blocked) and the three-gun runs say they do not hide
+the ship from it; no frame shows it firing there.
+
 What the frames cannot show: the tracers and bursts in motion, and how the barrels look while they turn. Two things
 the stills do show and I left: the two front views are backlit (the camera's side, not the model's), and at night
 the gun itself is dark.
@@ -630,7 +644,9 @@ docs), each once and not run again after it:
   (eight runs; the numbers are in round 2, point 5). The probe's own RESULT is the airship smoke's judgement of an
   Easy fight and says FAIL on every Assisted run; it is a measurement here, not a check.
 - `probe_flak_spots`: the hangar scan.
-- The frames: @@REN@@
+- The frames: one WSL render of the airfield's emplacement, five frames, 6.5 min, under the shared lock (waited
+  some 16 minutes for it behind other workers), on the merged code. Four of the five are usable (the frames
+  section).
 
 After the last runs only comments changed (the measured distances in `smoke_flak_line.gd`'s comment) and this note.
 
