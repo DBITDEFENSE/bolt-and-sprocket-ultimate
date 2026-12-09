@@ -5,7 +5,7 @@ extends Node
 ## when the match ends (game over, quitting to the menu, or restarting), so the game-over screen can show it.
 
 const PATH: String = "user://gravelight_profile.json"
-const CURRENT_VERSION: int = 4   # v4: UPDATE 22 (T-297, docs/gravelight/MULTIPLAYER_PROGRESSION.md section 4)
+const CURRENT_VERSION: int = 5   # v4: UPDATE 22 (T-297, docs/gravelight/MULTIPLAYER_PROGRESSION.md section 4); v5: UPDATE 30 friends (T-398)
 const LOCAL_PLAYER: int = 1   # solo player id; in co-op the local id comes from Net (local_id())
 ## UPDATE 22 (T-298): rolling backups, export / import (docs/u22/t298_profile_sync.md).
 const BACKUPS: int = 3                       # gravelight_profile.json.bak1..3, the last 3 good saves
@@ -139,7 +139,7 @@ static func new_profile() -> Dictionary:
 		"challenge_career": {},
 		"challenges_done": [],
 		"muster": _default_muster(),
-	}.merged(v4_defaults())
+	}.merged(v4_defaults()).merged(FriendsRules.profile_defaults())
 
 
 ## UPDATE 22 (T-297): the keys profile v4 adds, with their defaults (MULTIPLAYER_PROGRESSION.md section 4). Pure.
@@ -196,6 +196,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 		data = _migrate_to_3(data)
 	if int(data.get("version", 0)) < 4:
 		data = _migrate_to_4(data)
+	if int(data.get("version", 0)) < 5:
+		data = _migrate_to_5(data)
 	return data
 
 
@@ -244,6 +246,16 @@ static func _migrate_to_4(data: Dictionary) -> Dictionary:
 				if not (data[k] as Dictionary).has(sk):
 					data[k][sk] = defs[k][sk]
 	data["version"] = 4
+	return data
+
+
+## v5 (UPDATE 30, T-398): the `friends` block (FriendsRules.profile_defaults: player id, friend code, secret, the
+## settings, the cached list). Append-only and safe whatever else has run: it only adds its own key (a `friends`
+## block that is already there is completed, never replaced) and raises the version only when it is below 5.
+static func _migrate_to_5(data: Dictionary) -> Dictionary:
+	FriendsRules.ensure(data)
+	if int(data.get("version", 0)) < 5:
+		data["version"] = 5
 	return data
 
 
@@ -320,9 +332,13 @@ func export_profile(dir: String = EXPORT_DIR) -> String:
 	if f == null:
 		push_error("ProfileSave: cannot write %s" % out)
 		return ""
+	# UPDATE 30 (T-398): the export never holds the friends secret; it carries a one-use ticket instead (FriendsRules.export_view)
+	var armed_before: String = str(FriendsRules.ensure(profile)["move_arm"])
 	f.store_string(JSON.stringify({EXPORT_KEY: EXPORT_FORMAT, "exported": Time.get_datetime_string_from_system(false, true),
-		"profile": profile}, "  "))
+		"profile": FriendsRules.export_view(profile)}, "  "))
 	f.close()
+	if str(FriendsRules.ensure(profile)["move_arm"]) != armed_before:
+		save_profile()   # the ticket's hash waits here until the service has been told (FriendsService._after_beat)
 	return out
 
 
@@ -431,7 +447,9 @@ func import_profile(p: Dictionary) -> bool:
 	_ensure_shape()
 	save_profile()
 	DirAccess.copy_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path(path + ".pre_import"))
-	profile = migrate(p.duplicate(true))
+	var incoming: Dictionary = migrate(p.duplicate(true))
+	FriendsRules.keep_own_secret(profile, incoming)   # T-398: this PC's own export coming back keeps this PC's secret
+	profile = incoming
 	cur_match = {}
 	last_summary = {}
 	save_profile()
