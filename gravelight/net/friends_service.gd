@@ -221,6 +221,7 @@ func _auth(extra: Dictionary = {}) -> Dictionary:
 ## Wakes the hub (the Friends page opened, an online lobby joined): from here on it registers this profile if it has
 ## no friend code yet and keeps the list current. Does nothing while online features are off.
 func activate() -> void:
+	prof()   # (a profile swapped this frame is noticed first: it resets the hub)
 	_active = true
 	if status == Status.UNAVAILABLE or status == Status.UNREACHABLE:
 		return
@@ -230,6 +231,7 @@ func activate() -> void:
 
 ## Try again now (the page's Retry): clears a "not reachable" / "not switched on" state and a failed move.
 func retry() -> void:
+	prof()
 	_active = true
 	_fails = 0
 	_claim_failed = false
@@ -723,6 +725,9 @@ func unblock(code: String) -> void:
 
 ## Invite a friend to the lobby this player is in.
 func invite(code: String) -> void:
+	if not online_on():
+		_say(FriendsRules.friendly("off"), false)
+		return
 	var lobby: String = invite_lobby()
 	if lobby == "":
 		_say(FriendsRules.friendly("no_lobby"), false)
