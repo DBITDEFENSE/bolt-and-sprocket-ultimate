@@ -59,6 +59,7 @@ var wall_stuns: int = 0
 var grabs_done: int = 0
 var throws: int = 0
 var grabs_broken: int = 0
+var last_grab_end: String = ""          # why the last grab ended ("throw", "mash", "weak", "team", "down", "time")
 var growth_box: Hitbox = null
 var _move_s: float = 0.5                 # the current telegraph's / recovery's / stagger's length
 var _aim: Vector3 = Vector3.FORWARD
@@ -729,7 +730,7 @@ func _tick_charge(delta: float) -> void:
 		var c: KinematicCollision3D = get_slide_collision(i)
 		var n: Vector3 = c.get_normal()
 		if absf(n.y) < 0.5 and n.dot(_aim) < -0.55 and not (c.get_collider() is Player) and not (c.get_collider() is Zombie) and _bt > 0.15:
-			_hit_wall(c.get_position())
+			_hit_wall(c.get_position(), c.get_collider() as Node)
 			return
 	var travelled: float = Vector2(global_position.x - _charge_from.x, global_position.z - _charge_from.z).length()
 	if travelled >= float(m.get("max_m", 20.0)) or _bt >= float(m.get("max_s", 3.0)):
@@ -738,7 +739,7 @@ func _tick_charge(delta: float) -> void:
 
 
 ## It ran into something solid: stopped dead, staggered, open to more damage (and to the boss takedown).
-func _hit_wall(at: Vector3) -> void:
+func _hit_wall(at: Vector3, what: Node = null) -> void:
 	var sc: Dictionary = kc.get("stagger", {})
 	wall_stuns += 1
 	velocity = Vector3.ZERO
@@ -749,7 +750,8 @@ func _hit_wall(at: Vector3) -> void:
 	if fx != null:
 		fx.shake_all(global_position, 0.8, 18.0)
 	_stagger(float(sc.get("wall_seconds", 2.8)), float(sc.get("damage_mult", 1.6)))
-	print("[koloss] ran into a wall: staggered %.1f s" % _move_s)
+	print("[koloss] ran into %s %.1f m into the charge (at %s, %.2f m up): staggered %.1f s" % [what.name if what != null else "a wall",
+		Vector2(global_position.x - _charge_from.x, global_position.z - _charge_from.z).length(), str(at.snapped(Vector3.ONE * 0.1)), at.y - global_position.y, _move_s])
 
 
 func _stagger(seconds: float, mult: float) -> void:
@@ -792,6 +794,11 @@ func _tick_grab(delta: float) -> void:
 		sfx("boss_hit_flesh", 4.0, 0.7, p.global_position + Vector3.UP)
 		_set_move_pose({})
 		_recover(float(g.get("recover", 0.9)))
+
+
+func _on_grab_released(g: Dictionary, reason: String) -> void:
+	last_grab_end = reason
+	super._on_grab_released(g, reason)
 
 
 ## Dev / smoke: a grab on `p` now.

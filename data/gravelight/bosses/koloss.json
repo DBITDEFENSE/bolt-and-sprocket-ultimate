@@ -3,6 +3,7 @@
   "bosses": {
     "der_koloss": {
       "boss_id": "der_koloss",
+      "enabled": true,
       "name": "DER KOLOSS",
       "small": "VERSUCHSTRÄGER 7 · PROJEKT WIEDERKEHR",
       "date_line": "WINTER 1944  ·  AKTE 7/W",
