@@ -12,7 +12,7 @@ extends RefCounted
 
 const RULE_KEYS: PackedStringArray = ["free", "rank", "prestige", "veteran", "challenge", "egg", "exfil", "best_round",
 	"stat", "dossier", "weapon_kills", "sealed", "medal", "camo", "weekly_bonus",
-	"mastery", "mapmedal", "deployment", "count", "store"]   # T-299's keys: ProfileSave.cosmetic_unlocked (CosmeticUnlocks) decides them
+	"mastery", "mapmedal", "deployment", "count", "store", "custom"]   # T-299's keys: ProfileSave.cosmetic_unlocked (CosmeticUnlocks) decides them
 const STAT_WORDS: Dictionary = {"kills": "Get %d kills", "headshots": "Get %d headshots", "revives": "Revive %d teammates",
 	"rounds": "Survive %d rounds", "doors": "Open %d doors", "boards": "Repair %d boards", "eggs": "Finish %d Easter eggs",
 	"matches": "Play %d matches", "downs": "Go down %d times", "scrip": "Earn %d Scrip"}
@@ -94,6 +94,8 @@ static func _one(key: String, v: Variant, p: Dictionary) -> bool:
 			return true   # a modifier of "medal"
 		"store":   # UPDATE 30 (T-399): owned in the Store
 			return StoreWallet.owns(p, str(v))
+		"custom":   # UPDATE 32 (T-405): has made a calling card / emblem of this kind from one of their moments
+			return CustomCards.has_kind(p, str(v))
 		"mastery", "mapmedal", "deployment":
 			if ProfileSave.has_method("cosmetic_unlocked") and p == ProfileSave.profile:
 				return false   # the local profile already asked CosmeticUnlocks in unlocked()
@@ -185,6 +187,8 @@ static func describe(key: String, v: Variant) -> String:
 			return "Complete a Sealed Order (hidden until you earn it)"
 		"store":   # UPDATE 30 (T-399)
 			return STORE_RULE_TEXT
+		"custom":   # UPDATE 32 (T-405)
+			return "Make %s from one of your best moments in the Store" % ("a calling card" if str(v) == "calling_card" else "an emblem")
 		"weekly_bonus":
 			return "Complete every Standing Order of a week"
 		"medal":

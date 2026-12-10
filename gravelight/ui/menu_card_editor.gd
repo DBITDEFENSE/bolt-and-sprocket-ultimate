@@ -6,6 +6,9 @@ extends MenuScreen
 ## greyed out, with their unlock rule in plain words (CardUnlocks.rule_text). Save writes the profile (card,
 ## equipped.calling_card, equipped.emblem) and sends the new identity (Net.send_identity) so the lobby sees it at
 ## once; Save as PNG writes a 1920 x 1080 and a 1080 x 1920 picture to user://cards/.
+## UPDATE 32 (T-405): calling cards and emblems made from the player's own moments (CustomCards) are listed first,
+## marked "Yours", and can be worn or deleted (no refund); the preview shows their picture (this screen only: the
+## squad gets the Field Photo stand-in). "Make one from your moments" opens the Store's Your Moments shelf.
 
 const THUMB_CARD: Vector2i = Vector2i(250, 50)
 const THUMB_EMBLEM: Vector2i = Vector2i(72, 72)
@@ -17,6 +20,8 @@ var preview: PlayerCardView
 var _status: String = ""
 var _tag_field: LineEdit
 var _section: String = "calling_card"
+## T-405: the custom item a delete is being asked for ("" = no confirm open).
+var _deleting: String = ""
 
 
 func _init() -> void:
@@ -38,10 +43,11 @@ static func draft_from_profile(p: Dictionary) -> Dictionary:
 		"title": str(card.get("title", "")), "tag": str(card.get("tag", "")), "showcase": sc.slice(0, 3), "favorite": str(card.get("favorite", ""))}
 
 
-## The identity the draft makes (what everyone would see), from a copy of the profile.
+## The identity the draft makes, from a copy of the profile, as THIS screen draws it: what everyone sees, except that
+## a calling card or emblem made from the player's own moment shows its picture (T-405; the squad sees the stand-in).
 static func identity_for(p: Dictionary, d: Dictionary) -> Dictionary:
 	var prof: Dictionary = apply_draft(p.duplicate(true), d)
-	return PlayerIdentity.sanitize(PlayerIdentity.build_local(prof))
+	return CustomCards.local_view(PlayerIdentity.sanitize(PlayerIdentity.build_local(prof)), true, prof)
 
 
 ## Writes the draft into a profile dictionary (returns it). Locked parts are never written: they fall back to what
@@ -53,10 +59,11 @@ static func apply_draft(p: Dictionary, d: Dictionary) -> Dictionary:
 		p["card"] = {"title": "", "tag": "", "showcase": ["", "", ""], "favorite": ""}
 	var eq: Dictionary = p["equipped"]
 	var card: Dictionary = p["card"]
-	if CardUnlocks.unlocked("calling_card", str(d.get("bg", "")), p) and Cosmetics.known("calling_card", str(d.get("bg", ""))):
-		eq["calling_card"] = str(d["bg"])
-	if CardUnlocks.unlocked("emblem", str(d.get("emblem", "")), p) and Cosmetics.known("emblem", str(d.get("emblem", ""))):
-		eq["emblem"] = str(d["emblem"])
+	for pair: Array in [["calling_card", "bg"], ["emblem", "emblem"]]:
+		var want: String = str(d.get(pair[1], ""))
+		if (CardUnlocks.unlocked(pair[0], want, p) and Cosmetics.known(pair[0], want)) \
+				or (CustomCards.kind_of_id(want) == pair[0] and CustomCards.owns(p, want)):   # T-405: made from your own moment
+			eq[pair[0]] = want
 	var t: String = str(d.get("title", ""))
 	if t == "" or (Cosmetics.known("title", t) and CardUnlocks.unlocked("title", t, p)):
 		card["title"] = t
@@ -128,9 +135,11 @@ func build() -> void:
 		content.add_child(MenuKit.para(_status, 18, MenuKit.GOLD))
 	match _section:
 		"calling_card":
-			_grid("calling_card", Cosmetics.rows("calling_card"), str(draft["bg"]), THUMB_CARD)
+			_grid("calling_card", custom_rows("calling_card") + Cosmetics.rows("calling_card"), str(draft["bg"]), THUMB_CARD)
+			_custom_rows_tail("calling_card", str(draft["bg"]))
 		"emblem":
-			_grid("emblem", Cosmetics.rows("emblem"), str(draft["emblem"]), THUMB_EMBLEM)
+			_grid("emblem", custom_rows("emblem") + Cosmetics.rows("emblem"), str(draft["emblem"]), THUMB_EMBLEM)
+			_custom_rows_tail("emblem", str(draft["emblem"]))
 		"title":
 			var rows: Array = [{"id": "", "name": "No title", "free": true}]
 			rows.append_array(Cosmetics.rows("title"))
@@ -151,7 +160,7 @@ func _grid(kind: String, rows: Array, chosen: String, thumb: Vector2i) -> void:
 	var n_open: int = 0
 	for r: Variant in rows:
 		var id: String = str((r as Dictionary).get("id", ""))
-		var open: bool = id == "" or CardUnlocks.unlocked(kind, id)
+		var open: bool = id == "" or CardUnlocks.unlocked(kind, id) or bool((r as Dictionary).get("custom", false))
 		n_open += 1 if open else 0
 		var cell: VBoxContainer = VBoxContainer.new()
 		cell.custom_minimum_size = Vector2(maxf(float(thumb.x), 200.0), 0)
@@ -175,6 +184,10 @@ func _grid(kind: String, rows: Array, chosen: String, thumb: Vector2i) -> void:
 			rule.name = "Rule"
 			rule.custom_minimum_size = Vector2(maxf(float(thumb.x), 200.0), 0)
 			cell.add_child(rule)
+		elif bool((r as Dictionary).get("custom", false)):   # T-405: made from your own moment
+			var yours: Label = MenuKit.para("Yours  ·  only you see the picture", 13, MenuKit.GOLD.darkened(0.1))
+			yours.name = "Yours"
+			cell.add_child(yours)
 		elif kind == "calling_card" and PlayerCard.frame_count({"card": {"bg": id}}) > 1:
 			cell.add_child(MenuKit.para("animated", 13, MenuKit.GOLD.darkened(0.2)))
 		flow.add_child(cell)
@@ -243,6 +256,7 @@ func _on_tag(t: String) -> void:
 
 
 func _choose(kind: String, id: String) -> void:
+	_deleting = ""
 	match kind:
 		"calling_card":
 			draft["bg"] = id
@@ -283,3 +297,102 @@ func save_png() -> Dictionary:
 		"  (in %s)" % str(out["landscape"]).get_base_dir()) if not out.is_empty() else "Couldn't write the pictures."
 	rebuild(true)
 	return out
+
+
+# ================================================================== made from your own moments (T-405)
+
+## The picker rows of the custom items of a kind, newest first: {id, name, custom: true}.
+static func custom_rows(kind: String, prof: Variant = null) -> Array:
+	var p: Dictionary = prof if prof is Dictionary else ProfileSave.profile
+	var out: Array = []
+	for it: Variant in CustomCards.items(p, kind):
+		out.push_front({"id": str((it as Dictionary)["id"]), "name": CustomCards.display_name(p, str((it as Dictionary)["id"])), "custom": true})
+	return out
+
+
+## Under the calling card / emblem picker: how many are yours, Delete for a chosen one of yours (with its confirm),
+## and the way to the Store's Your Moments shelf.
+func _custom_rows_tail(kind: String, chosen: String) -> void:
+	var box: VBoxContainer = VBoxContainer.new()
+	box.name = "CustomTail"
+	box.add_theme_constant_override("separation", 6)
+	content.add_child(box)
+	var n: int = CustomCards.count(ProfileSave.profile)
+	box.add_child(MenuKit.para("Made from your own moments: %d of %d kept (calling cards and emblems together). Only you see their pictures: your squad sees the Field Photo %s." % [
+		n, CustomCards.cap(), CustomCards.kind_word(kind)], 15, MenuKit.DIM))
+	var it: Dictionary = CustomCards.item(ProfileSave.profile, chosen)
+	if not it.is_empty():
+		if str(it.get("line", "")) != "":
+			box.add_child(MenuKit.para("\"%s\"  (%s)" % [str(it["line"]), str(it.get("date", ""))], 15, MenuKit.PAPER))
+		if _deleting == chosen:
+			var ask: Label = MenuKit.para("Delete this %s? The picture is gone for good and the Coupons are not refunded." % CustomCards.kind_word(kind), 17, MenuKit.GOLD)
+			ask.name = "DeleteConfirm"
+			box.add_child(ask)
+			var h: HBoxContainer = HBoxContainer.new()
+			h.add_theme_constant_override("separation", 10)
+			var yes: Button = MenuKit.button("Yes, delete it", confirm_delete, 20, "ui_confirm")
+			yes.name = "DeleteYes"
+			h.add_child(yes)
+			var no: Button = MenuKit.button("No", cancel_delete, 20, "ui_back")
+			no.name = "DeleteNo"
+			h.add_child(no)
+			box.add_child(h)
+			focus_target = yes
+		else:
+			var del: Button = MenuKit.button("Delete this one", ask_delete.bind(chosen), 18)
+			del.name = "DeleteCustom"
+			box.add_child(del)
+	var mk: Button = MenuKit.button("Make one from your moments (Store)", open_moments_store, 18)
+	mk.name = "MakeFromMoments"
+	box.add_child(mk)
+
+
+func ask_delete(id: String) -> void:
+	if not CustomCards.owns(ProfileSave.profile, id):
+		return
+	_deleting = id
+	rebuild(true)
+
+
+func cancel_delete() -> void:
+	_deleting = ""
+	rebuild(true)
+
+
+## Deletes the custom item the confirm was for: its file and its row; when it was on the card (saved or in the draft)
+## the card goes back to the stock default. Saved at once (a deleted picture cannot stay worn) and sent to the squad.
+func confirm_delete() -> bool:
+	var id: String = _deleting
+	_deleting = ""
+	var kind: String = CustomCards.kind_of_id(id)
+	if not CustomCards.remove(ProfileSave.profile, id):
+		rebuild(true)
+		return false
+	print("[cards] deleted %s" % id)
+	var key: String = "bg" if kind == "calling_card" else "emblem"
+	if str(draft.get(key, "")) == id:
+		draft[key] = Cosmetics.default_of(kind)
+	ProfileSave.save_profile()
+	Net.send_identity()
+	_status = "Deleted. The Coupons are not refunded."
+	_refresh_preview()
+	rebuild(true)
+	return true
+
+
+## Opens the Store on Your Moments over this page; what it made and wore shows here when it closes.
+func open_moments_store() -> MenuStore:
+	var st: MenuStore = MenuStore.new(MenuStore.MOMENTS)
+	st.name = "Store"
+	add_child(st)
+	var eq0: Dictionary = (ProfileSave.profile.get("equipped", {}) as Dictionary).duplicate() if ProfileSave.profile.get("equipped", {}) is Dictionary else {}
+	st.closed.connect(func() -> void:
+		if st.changed > 0:   # only what the Store put on the card joins the draft; other edits not yet saved stay
+			var eq1: Dictionary = ProfileSave.profile.get("equipped", {}) if ProfileSave.profile.get("equipped", {}) is Dictionary else {}
+			if str(eq1.get("calling_card", "")) != str(eq0.get("calling_card", "")):
+				draft["bg"] = str(eq1["calling_card"])
+			if str(eq1.get("emblem", "")) != str(eq0.get("emblem", "")):
+				draft["emblem"] = str(eq1["emblem"])
+		_refresh_preview()
+		rebuild(true))
+	return st

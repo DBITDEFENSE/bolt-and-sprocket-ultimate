@@ -1321,6 +1321,21 @@
         "tier": 50
       },
       "animated": true
+    },
+    {
+      "id": "card_field_photo",
+      "name": "Field Photo",
+      "_doc": "UPDATE 32 (T-405, docs/u32/t405_moment_cards.md): the stand-in. A calling card a player made from one of their own best moments is drawn with its picture on that player's screen only; everyone else (co-op, the lobby, the friends service) gets this id instead. Unlocked by owning one such card.",
+      "unlock": {
+        "custom": "calling_card"
+      },
+      "art": {
+        "scene": "object",
+        "sky": ["#120e09", "#5a4630"],
+        "shape": "lens",
+        "ink": "#e8d8b0",
+        "fx": ["rays_soft", "grain"]
+      }
     }
   ],
   "emblem": [
@@ -1941,6 +1956,21 @@
         "set": "road_north",
         "map": "map04d_mondlicht",
         "tier": 47
+      }
+    },
+    {
+      "id": "emblem_field_photo",
+      "name": "Field Photo",
+      "_doc": "UPDATE 32 (T-405): the stand-in for an emblem made from a player's own moment (see card_field_photo). Unlocked by owning one such emblem.",
+      "unlock": {
+        "custom": "emblem"
+      },
+      "art": {
+        "badge": "circle",
+        "fill": "#2a2218",
+        "rim": "#c8a46a",
+        "icon": "lens",
+        "ink": "#f0e0b8"
       }
     }
   ],

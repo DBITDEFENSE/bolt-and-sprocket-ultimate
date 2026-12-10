@@ -26,7 +26,7 @@ extends RefCounted
 ## A row with "sealed": true keeps its name hidden ("???", display_name) until it is unlocked.
 
 const RULE_KEYS: PackedStringArray = ["rank", "prestige", "veteran", "challenge", "sealed", "medal", "mastery", "dossier",
-	"mapmedal", "deployment", "weekly_bonus", "free", "count", "store"]
+	"mapmedal", "deployment", "weekly_bonus", "free", "count", "store", "custom"]
 const HIDDEN_NAME: String = "???"
 
 
@@ -83,6 +83,9 @@ static func rule_met(unlock: Dictionary, prof: Dictionary, ctx: Dictionary, row:
 						return false
 			"store":   # UPDATE 30 (T-399): bought in the Store with Coupons (docs/STORE.md)
 				if not StoreWallet.owns(prof, str(v)):
+					return false
+			"custom":   # UPDATE 32 (T-405): the stand-ins: has made one of this kind from a moment
+				if not CustomCards.has_kind(prof, str(v)):
 					return false
 			"deployment", "weekly_bonus":
 				return false   # granted into profile.unlocked (a claimed tier, the week's bonus), checked before the rules

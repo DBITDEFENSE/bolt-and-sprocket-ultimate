@@ -75,6 +75,25 @@ func purchase(_item_id: String, _expected_price: int = -1) -> Dictionary:
 	return result(false, "unavailable", _item_id)
 
 
+## UPDATE 32 (T-405): what making a custom calling card ("calling_card") or emblem from a moment costs now.
+func custom_price(kind: String) -> int:
+	return CustomCards.price(kind)
+
+
+## UPDATE 32 (T-405): the Your Moments shelf's purchase: the darkroom makes a calling card or an emblem from one of
+## the player's own best-moment stills (`request` = CustomCards.request_for(moment, kind, crop)). The same contract
+## as purchase(): idempotent (the same moment, kind and crop again: ok, "already", nothing charged, `made` names the
+## item it made the first time), all or nothing (no file and no item without the Coupons, no Coupons without both),
+## never below 0, one ledger line, and `expected_price` refused with "price" when it moved. Extra reasons: "cap"
+## (the profile keeps at most CustomCards.cap() custom items: `cap`), "missing" (the still is gone or unreadable:
+## nothing taken), "write" (the picture could not be written: nothing taken). The result also carries `made` (the
+## new item's id, "" on failure). The picture never leaves the PC (CustomCards).
+func make_custom(_request: Dictionary, _expected_price: int = -1) -> Dictionary:
+	var r: Dictionary = result(false, "unavailable", "moment")
+	r["made"] = ""
+	return r
+
+
 ## The ledger, newest last (a copy).
 func ledger() -> Array:
 	return []

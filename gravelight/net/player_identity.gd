@@ -61,7 +61,11 @@ static func build_local(p: Variant = null) -> Dictionary:
 	d["rank"] = int(prof.get("rank", 1))
 	d["prestige"] = int(prof.get("prestige", 0))
 	d["veteran"] = veteran_level_of(prof)
-	d["card"] = {"bg": str(eq.get("calling_card", "")), "emblem": str(eq.get("emblem", "")), "title": str(card.get("title", "")),
+	# UPDATE 32 (T-405): a calling card or emblem made from the player's own moment never leaves the PC as itself: it
+	# goes out as its stock stand-in ("Field Photo"). Every outgoing path (co-op hello and updates, the host's own
+	# roster row, the lobby row, the friends service) builds from here.
+	d["card"] = {"bg": CustomCards.public_id("calling_card", str(eq.get("calling_card", ""))),
+		"emblem": CustomCards.public_id("emblem", str(eq.get("emblem", ""))), "title": str(card.get("title", "")),
 		"showcase": (card.get("showcase", ["", "", ""]) as Array).duplicate() if card.get("showcase", null) is Array else ["", "", ""],
 		"favorite": str(card.get("favorite", ""))}
 	(d["card"] as Dictionary)["values"] = showcase_values(prof, d["card"]["showcase"])
@@ -199,7 +203,8 @@ static func bot_identity(pid: int, survivor: String) -> Dictionary:
 # ================================================================== sanitize (the host runs this on every blob)
 
 ## A clean identity from anything a peer sent. Never fails: unknown or bad fields become their defaults. A blob over
-## SIZE_CAP (as JSON) comes back as {} so the caller keeps what it had.
+## SIZE_CAP (as JSON) comes back as {} so the caller keeps what it had. UPDATE 32 (T-405): a custom id
+## ("custom_card_3") arriving from anyone is not a known id and falls back to the default like any other unknown id.
 static func sanitize(raw: Variant) -> Dictionary:
 	if not (raw is Dictionary):
 		return default_identity()

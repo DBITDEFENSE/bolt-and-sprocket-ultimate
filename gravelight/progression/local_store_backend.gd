@@ -108,6 +108,50 @@ func purchase(item_id: String, expected_price: int = -1) -> Dictionary:
 	return StoreBackend.result(true, "", item_id, cost, int(s["wallet"]), granted)
 
 
+## UPDATE 32 (T-405): a custom calling card or emblem from one of the player's own moments, for Coupons. Order: the
+## checks that take nothing (kind, already made, the cap, the price, the wallet), then the picture is made and written
+## (a missing still or a failed write stops here: nothing taken), then the Coupons are taken (failing that, the file
+## is deleted again), then the item goes into the profile and the profile is saved.
+func make_custom(request: Dictionary, expected_price: int = -1) -> Dictionary:
+	var s: Dictionary = _store()
+	var prof: Dictionary = ProfileSave.profile
+	var kind: String = str(request.get("kind", ""))
+	var ref: String = "moment_" + kind
+	if not CustomCards.KINDS.has(kind):
+		return _made(StoreBackend.result(false, "unknown", ref, 0, int(s["wallet"])), "")
+	var key: String = CustomCards.request_key(request)
+	var have: String = CustomCards.find_by_source(prof, key)
+	if have != "":
+		return _made(StoreBackend.result(true, "already", have, 0, int(s["wallet"])), have)
+	if CustomCards.count(prof) >= CustomCards.cap():
+		var full: Dictionary = _made(StoreBackend.result(false, "cap", ref, 0, int(s["wallet"])), "")
+		full["cap"] = CustomCards.cap()
+		return full
+	var cost: int = custom_price(kind)
+	if expected_price >= 0 and cost != expected_price:
+		var changed: Dictionary = _made(StoreBackend.result(false, "price", ref, 0, int(s["wallet"])), "")
+		changed["price"] = cost
+		return changed
+	if cost > int(s["wallet"]):
+		return _made(StoreBackend.result(false, "funds", ref, 0, int(s["wallet"]), [], cost - int(s["wallet"])), "")
+	var made: Dictionary = CustomCards.make(prof, request, day_key())
+	if not bool(made.get("ok", false)):
+		return _made(StoreBackend.result(false, str(made.get("reason", "missing")), ref, 0, int(s["wallet"])), "")
+	var id: String = str(made["id"])
+	if not StoreWallet.debit(prof, cost, id, _now(), _ledger_max()):
+		CustomCards.discard_file(made["item"])
+		return _made(StoreBackend.result(false, "funds", ref, 0, int(s["wallet"]), [], maxi(0, cost - int(s["wallet"]))), "")
+	CustomCards.add(prof, made["item"])
+	if save_after:
+		ProfileSave.save_profile()
+	return _made(StoreBackend.result(true, "", id, cost, int(s["wallet"])), id)
+
+
+func _made(r: Dictionary, id: String) -> Dictionary:
+	r["made"] = id
+	return r
+
+
 ## The earn hook (ProfileSave.finish_match, beside the XP award): pays a finished, tracked match. Returns
 ## StoreWallet.pay_match's dictionary; the caller saves the profile.
 func pay_match(round_reached: int, challenges_done: int, round_from: int = 1) -> Dictionary:

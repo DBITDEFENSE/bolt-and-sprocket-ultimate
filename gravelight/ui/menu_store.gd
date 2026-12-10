@@ -10,6 +10,12 @@ extends MenuScreen
 ## is and its price before you buy. Built from MenuKit's pieces only.
 ##   MenuStore.new()           opens on Featured
 ##   MenuStore.new("<item>")   opens on that item's shelf with it picked (Customize's "In the Store" link)
+##   MenuStore.new(MenuStore.MOMENTS)   opens on Your Moments (the Player Card editor's link)
+##
+## UPDATE 32 (T-405, docs/u32/t405_moment_cards.md): the Your Moments shelf ("moments") sells a service: the player's
+## own best-moment stills (T-402, user://moments/) made into a custom calling card or emblem. Pick a moment, a kind and
+## one of three crops; the preview is the exact picture that will be made; the purchase goes through
+## StoreBackend.make_custom with the same confirm, expected price and [store] lines as every other.
 
 const SIDE_W: float = 560.0
 const VIEW_SIZE: Vector2i = Vector2i(520, 320)
@@ -17,6 +23,11 @@ const ROTATE_STEP: float = 0.5
 const CELL_W: float = 250.0
 const DEMO_TALLY: int = 250          # the kill tally a Kill Stamp preview shows when the weapon has fewer kills
 const TYPICAL_ROUND: int = 11        # "a match to round 11 with one challenge pays about N"
+const MOMENTS: String = "moments"    # T-405: the Your Moments shelf's kind
+const MOMENT_CELL_W: float = 420.0
+const CARD_PREVIEW_W: int = 500      # the card crop is shown at half its file size (500 x 100)
+const EMBLEM_PREVIEW_W: int = 200
+const STILL_PREVIEW_W: int = 320
 
 var backend: StoreBackend = null
 var shelf_kind: String = "featured"
@@ -35,6 +46,13 @@ var _status: String = ""
 var _side_box: VBoxContainer = null
 var _rotate_row: HBoxContainer = null
 var _tabs: Dictionary = {}   # shelf kind -> Button
+## T-405: Your Moments. The saved moments with a picture (CustomCards.list_moments rows, read when the shelf is built),
+## the picked one (its key), what is being made ("calling_card" / "emblem") and the crop position.
+var moments: Array = []
+var moment_key: String = ""
+var make_kind: String = "calling_card"
+var crop: String = ""
+var _stills: Dictionary = {}   # still path -> Image (or null), so changing the crop does not read the file again
 
 
 func _init(open_item: String = "") -> void:
@@ -42,7 +60,11 @@ func _init(open_item: String = "") -> void:
 	super(str(st.get("name", "Store")))
 	subtitle = str(st.get("line", ""))
 	backend = StoreBackend.current()
-	if open_item != "" and backend.catalogue().has(open_item):
+	if open_item == MOMENTS:
+		shelf_kind = MOMENTS
+		selected = ""
+		_load_moments()
+	elif open_item != "" and backend.catalogue().has(open_item):
 		shelf_kind = str(StoreCatalog.item(open_item).get("kind", "featured"))
 		selected = open_item
 	else:
@@ -205,6 +227,8 @@ func build() -> void:
 			content.add_child(MenuKit.help(earn_text()))
 			content.add_child(MenuKit.help("A match to round %d with one challenge done pays about %d. %s are only ever earned by playing: they cannot be bought, and nothing in the Store costs money." % [
 				TYPICAL_ROUND, typical_match(), str(StoreCatalog.currency().get("name", "Coupons"))]))
+		MOMENTS:
+			_moments_shelf()
 		"weapon":
 			var soon: Label = MenuKit.label("Weapons: coming soon", 26, MenuKit.GOLD, true)
 			soon.name = "ComingSoon"
@@ -313,6 +337,8 @@ func pick_shelf(kind: String) -> void:
 		return
 	shelf_kind = kind
 	selected = _first_of(kind)
+	if kind == MOMENTS:
+		_load_moments()   # before the side panel asks for the picked moment
 	confirming = false
 	confirm_price = -1
 	_status = ""
@@ -375,6 +401,13 @@ func refresh_side() -> void:
 	if _side_box == null:
 		return
 	_clear_side()
+	if shelf_kind == MOMENTS:   # T-405: no 3D preview; the crop that will be made
+		if view != null:
+			view.visible = false
+		if _rotate_row != null:
+			_rotate_row.visible = false
+		_moment_side()
+		return
 	_refresh_preview()
 	if view != null:
 		view.visible = selected != ""
@@ -529,9 +562,10 @@ func equip_text(item_id: String, on: bool) -> String:
 
 
 func ask_buy() -> void:
-	print("[store] ask to buy %s" % selected)
+	print("[store] ask to buy %s" % (selected if shelf_kind != MOMENTS else "a %s from %s (%s)" % [make_kind, moment_key, crop]))
 	confirming = true
-	confirm_price = backend.price(selected)   # T-403: the price the confirm shows is the price the click may charge
+	# T-403: the price the confirm shows is the price the click may charge
+	confirm_price = backend.custom_price(make_kind) if shelf_kind == MOMENTS else backend.price(selected)
 	_refocus_side("ConfirmYes")
 
 
@@ -551,6 +585,8 @@ func _refocus_side(node_name: String) -> void:
 
 ## The confirmed purchase, through the backend. Returns its result dictionary.
 func buy_confirmed() -> Dictionary:
+	if shelf_kind == MOMENTS:
+		return make_confirmed()
 	print("[store] buy %s" % selected)
 	confirming = false
 	var res: Dictionary = backend.purchase(selected, confirm_price)   # (-1 when no confirm was shown: today's price)
@@ -569,7 +605,7 @@ func buy_confirmed() -> Dictionary:
 		var again: Control = _side_box.find_child("ConfirmYes" if confirming else "Buy", true, false) as Control
 		if again != null and again.is_inside_tree() and again.focus_mode == Control.FOCUS_ALL:
 			MenuKit.quiet()
-			again.grab_focus.call_deferred()
+			_focus_later.call_deferred(again)
 		return res
 	if bool(res.get("ok", false)):
 		if not bool(res.get("already", false)):
@@ -588,7 +624,7 @@ func buy_confirmed() -> Dictionary:
 	var act: Control = primary_action()
 	if act != null and act.is_inside_tree():
 		MenuKit.quiet()
-		act.grab_focus.call_deferred()
+		_focus_later.call_deferred(act)
 	return res
 
 
@@ -718,3 +754,375 @@ static func chalk_wall(chalk_id: String) -> Node3D:
 		mark.rotation = Vector3(0, PI, 0)   # the wall faces the camera along -Z, as a survivor does
 		wall.add_child(mark)
 	return wall
+
+
+# ================================================================== Your Moments (T-405)
+
+## The shelf: why there is nothing (no moment saved, the switch off) or the moments, newest match first.
+## Reads the saved moments again; keeps the picked one when it is still there, else picks the newest.
+func _load_moments() -> void:
+	moments = CustomCards.list_moments()
+	if _moment(moment_key).is_empty():
+		moment_key = str((moments[0] as Dictionary)["key"]) if not moments.is_empty() else ""
+
+
+func _moments_shelf() -> void:
+	var was: String = moment_key
+	_load_moments()
+	if moment_key != was:
+		refresh_side()
+	if not MatchMoments.is_on():
+		var off: Label = MenuKit.para("Save my best moments is off (Settings > Gameplay > Squad): new matches save no pictures. Moments you already have are below.", 17, MenuKit.GOLD.darkened(0.1))
+		off.name = "MomentsOff"
+		content.add_child(off)
+	if moments.is_empty():
+		var none: Label = MenuKit.label("Play a match: your best moments are saved here.", 24, MenuKit.GOLD, true)
+		none.name = "NoMoments"
+		content.add_child(none)
+		content.add_child(MenuKit.para("A burst of kills, a takedown, a boss or the airship brought down, a last stand, a close call or a new best round: up to six pictures a match, on your own PC. Then the darkroom can print one as a calling card (%s) or an emblem (%s)." % [
+			StoreCatalog.amount_text(backend.custom_price("calling_card")), StoreCatalog.amount_text(backend.custom_price("emblem"))], 17, MenuKit.PAPER))
+		if _tabs.has(MOMENTS):
+			focus_target = _tabs[MOMENTS]
+		return
+	content.add_child(MenuKit.para("A calling card costs %s and an emblem %s. You keep up to %d; delete one in Customize > Player Card." % [
+		StoreCatalog.amount_text(backend.custom_price("calling_card")), StoreCatalog.amount_text(backend.custom_price("emblem")), CustomCards.cap()], 16, MenuKit.DIM.lightened(0.12)))
+	var flow: HFlowContainer = HFlowContainer.new()
+	flow.name = "Grid"
+	flow.add_theme_constant_override("h_separation", 12)
+	flow.add_theme_constant_override("v_separation", 10)
+	for i: int in moments.size():
+		var m: Dictionary = moments[i]
+		var key: String = str(m["key"])
+		var cell: VBoxContainer = VBoxContainer.new()
+		cell.custom_minimum_size = Vector2(MOMENT_CELL_W, 0)
+		cell.add_theme_constant_override("separation", 2)
+		var b: Button = MenuKit.button(_moment_button_text(m, key == moment_key), press_moment.bind(key), 17)
+		b.name = "Moment_%d" % i
+		b.custom_minimum_size.x = MOMENT_CELL_W
+		b.clip_text = true
+		b.tooltip_text = str(m.get("line", ""))
+		b.focus_entered.connect(select_moment.bind(key))
+		cell.add_child(b)
+		var sub: Label = MenuKit.para(_moment_where(m), 14, MenuKit.DIM)
+		sub.custom_minimum_size = Vector2(MOMENT_CELL_W, 0)
+		cell.add_child(sub)
+		flow.add_child(cell)
+		if key == moment_key:
+			focus_target = b
+	content.add_child(flow)
+
+
+func _moment_button_text(m: Dictionary, picked: bool) -> String:
+	var line: String = str(m.get("line", ""))
+	if line == "":
+		line = str(m.get("kind", "moment")).capitalize()
+	return ("> " if picked else "") + (line.left(58) + "..." if line.length() > 60 else line)
+
+
+## "Crossroads Inn  ·  2026-12-09  ·  round 14"
+func _moment_where(m: Dictionary) -> String:
+	var parts: PackedStringArray = []
+	var map_name: String = str(m.get("map_name", ""))
+	parts.append(map_name if map_name != "" else str(m.get("map_id", "")))
+	if str(m.get("date", "")) != "":
+		parts.append(str(m["date"]))
+	if int(m.get("round", 0)) > 0:
+		parts.append("round %d" % int(m["round"]))
+	return "  ·  ".join(parts)
+
+
+func _moment(key: String) -> Dictionary:
+	if key == "":
+		return {}
+	for m: Variant in moments:
+		if str((m as Dictionary)["key"]) == key:
+			return m
+	return {}
+
+
+## Picks a moment (the focus moved onto it). Does not rebuild the shelf.
+func select_moment(key: String) -> void:
+	if key == moment_key or _moment(key).is_empty():
+		return
+	print("[store] moment %s" % key)
+	moment_key = key
+	confirming = false
+	confirm_price = -1
+	if content != null:
+		for n: Node in content.find_children("Moment_*", "Button", true, false):
+			var i: int = int(str(n.name).trim_prefix("Moment_"))
+			if i >= 0 and i < moments.size():
+				(n as Button).text = _moment_button_text(moments[i], str((moments[i] as Dictionary)["key"]) == moment_key)
+	refresh_side()
+
+
+func press_moment(key: String) -> void:
+	select_moment(key)
+	var act: Control = primary_action()
+	if act != null and act.is_inside_tree():
+		MenuKit.quiet()
+		act.grab_focus()
+
+
+## Calling card or emblem.
+func pick_make_kind(kind: String) -> void:
+	if not CustomCards.KINDS.has(kind):
+		return
+	print("[store] make kind %s" % kind)
+	make_kind = kind
+	crop = CustomCards.default_crop(kind)
+	confirming = false
+	confirm_price = -1
+	_refocus_side("Make_" + kind)
+
+
+func pick_crop(pos: String) -> void:
+	if not CustomCards.crops(make_kind).has(pos):
+		return
+	print("[store] crop %s" % pos)
+	crop = pos
+	confirming = false
+	confirm_price = -1
+	_refocus_side("Crop_" + pos)
+
+
+## The still of a moment (cached on the page), null when its file is gone or unreadable.
+func moment_still(m: Dictionary) -> Image:
+	var p: String = str(m.get("path", ""))
+	if not _stills.has(p):
+		_stills[p] = CustomCards.load_still(p)
+	return _stills[p]
+
+
+## The picture the purchase would make now (the preview IS this), null without a still.
+func crop_image() -> Image:
+	var m: Dictionary = _moment(moment_key)
+	if m.is_empty():
+		return null
+	return CustomCards.make_image(moment_still(m), make_kind, crop)
+
+
+## The item already made from the picked moment, kind and crop ("" when none).
+func made_id() -> String:
+	var m: Dictionary = _moment(moment_key)
+	if m.is_empty():
+		return ""
+	return CustomCards.find_by_source(ProfileSave.profile, CustomCards.request_key(CustomCards.request_for(m, make_kind, crop)))
+
+
+func _moment_side() -> void:
+	if not CustomCards.crops(make_kind).has(crop):
+		crop = CustomCards.default_crop(make_kind)
+	var m: Dictionary = _moment(moment_key)
+	if m.is_empty():
+		_side_box.add_child(MenuKit.para("Nothing to print yet. Play a match: your best moments are saved here.", 18, MenuKit.DIM))
+		return
+	var nm: Label = MenuKit.label("Your moment", 26, MenuKit.GOLD, true)
+	nm.name = "Name"
+	_side_box.add_child(nm)
+	_side_box.add_child(MenuKit.para(str(m.get("line", "")), 17, MenuKit.PAPER))
+	_side_box.add_child(MenuKit.para(_moment_where(m), 15, MenuKit.DIM))
+	var kinds: HBoxContainer = HBoxContainer.new()
+	kinds.add_theme_constant_override("separation", 10)
+	for k: String in CustomCards.KINDS:
+		var kb: Button = MenuKit.button(("> " if k == make_kind else "") + ("Make a calling card" if k == "calling_card" else "Make an emblem"), pick_make_kind.bind(k), 18)
+		kb.name = "Make_" + k
+		kinds.add_child(kb)
+	_side_box.add_child(kinds)
+	var crops: HBoxContainer = HBoxContainer.new()
+	crops.add_theme_constant_override("separation", 8)
+	crops.add_child(MenuKit.label("Crop", 17, MenuKit.DIM))
+	for pos: String in CustomCards.crops(make_kind):
+		var cb: Button = MenuKit.button(("> " if pos == crop else "") + CustomCards.crop_word(pos), pick_crop.bind(pos), 16)
+		cb.name = "Crop_" + pos
+		crops.add_child(cb)
+	_side_box.add_child(crops)
+	var still: Image = moment_still(m)
+	var pic: Image = CustomCards.make_image(still, make_kind, crop) if still != null else null
+	if pic == null:
+		var gone: Label = MenuKit.para("This picture is gone or cannot be read (only the newest matches are kept). Nothing can be made from it.", 17, MenuKit.INK.lightened(0.35))
+		gone.name = "MomentMissing"
+		_side_box.add_child(gone)
+		return
+	var shown: Image = pic.duplicate()
+	var pw: int = CARD_PREVIEW_W if make_kind == "calling_card" else EMBLEM_PREVIEW_W
+	shown.resize(pw, maxi(1, roundi(float(pw) * shown.get_height() / shown.get_width())), Image.INTERPOLATE_BILINEAR)
+	var tr: TextureRect = TextureRect.new()
+	tr.name = "CropPreview"
+	tr.texture = ImageTexture.create_from_image(shown)
+	tr.stretch_mode = TextureRect.STRETCH_KEEP
+	tr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_side_box.add_child(tr)
+	_side_box.add_child(MenuKit.para("That is the %s you get (%d x %d), from this part of the picture:" % [CustomCards.kind_word(make_kind),
+		CustomCards.file_size(make_kind).x, CustomCards.file_size(make_kind).y], 14, MenuKit.DIM))
+	var whole: TextureRect = TextureRect.new()
+	whole.name = "StillPreview"
+	whole.texture = ImageTexture.create_from_image(still_with_crop(still, make_kind, crop, STILL_PREVIEW_W))
+	whole.stretch_mode = TextureRect.STRETCH_KEEP
+	whole.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_side_box.add_child(whole)
+	var have: String = made_id()
+	if have != "":
+		_made_rows(have)
+		return
+	_moment_buy_rows()
+
+
+## The whole still, small, with the crop outlined in the card's gold (what the three crop buttons move).
+static func still_with_crop(still: Image, kind: String, pos: String, w: int) -> Image:
+	var r: Rect2i = CustomCards.crop_rect(still.get_size(), kind, pos)
+	var img: Image = still.duplicate()
+	img.convert(Image.FORMAT_RGBA8)
+	var h: int = maxi(1, roundi(float(w) * img.get_height() / img.get_width()))
+	var k: float = float(w) / float(img.get_width())
+	img.resize(w, h, Image.INTERPOLATE_BILINEAR)
+	var dim: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
+	dim.fill(Color(0, 0, 0, 0.45))
+	var sr: Rect2i = Rect2i(roundi(r.position.x * k), roundi(r.position.y * k), maxi(2, roundi(r.size.x * k)), maxi(2, roundi(r.size.y * k)))
+	sr = sr.intersection(Rect2i(0, 0, w, h))
+	dim.fill_rect(sr, Color(0, 0, 0, 0))
+	img.blend_rect(dim, Rect2i(0, 0, w, h), Vector2i.ZERO)
+	var col: Color = Color(0.72, 0.55, 0.25)
+	img.fill_rect(Rect2i(sr.position, Vector2i(sr.size.x, 2)), col)
+	img.fill_rect(Rect2i(sr.position + Vector2i(0, sr.size.y - 2), Vector2i(sr.size.x, 2)), col)
+	img.fill_rect(Rect2i(sr.position, Vector2i(2, sr.size.y)), col)
+	img.fill_rect(Rect2i(sr.position + Vector2i(sr.size.x - 2, 0), Vector2i(2, sr.size.y)), col)
+	return img
+
+
+func _moment_buy_rows() -> void:
+	var price: int = backend.custom_price(make_kind)
+	var have: int = backend.wallet()
+	var word: String = CustomCards.kind_word(make_kind)
+	var pl: Label = MenuKit.label(StoreCatalog.amount_text(price), 24, MenuKit.PAPER, true)
+	pl.name = "PriceLine"
+	_side_box.add_child(pl)
+	_side_box.add_child(MenuKit.para("Only you see the picture. Your squad, the lobby and your friends see the Field Photo %s in its place." % word, 15, MenuKit.DIM.lightened(0.12)))
+	if CustomCards.count(ProfileSave.profile) >= CustomCards.cap():
+		var full: Label = MenuKit.para("You keep at most %d cards and emblems made from your moments. Delete one in Customize > Player Card to make another." % CustomCards.cap(), 17, MenuKit.INK.lightened(0.35))
+		full.name = "CapReached"
+		_side_box.add_child(full)
+		_disabled_make(price, word)
+		return
+	if price > have:
+		var short: int = price - have
+		var per: int = maxi(1, typical_match())
+		var lack: Label = MenuKit.para("Not enough: you have %s and need %s more (about %d match%s to round %d)." % [
+			StoreCatalog.thousands(have), StoreCatalog.amount_text(short), ceili(float(short) / float(per)),
+			"" if ceili(float(short) / float(per)) == 1 else "es", TYPICAL_ROUND], 17, MenuKit.INK.lightened(0.35))
+		lack.name = "NotEnough"
+		_side_box.add_child(lack)
+		_disabled_make(price, word)
+		return
+	if confirming:
+		if confirm_price < 0:
+			confirm_price = price
+		var ask: Label = MenuKit.para("Make a %s from this moment for %s? You will have %s left. Only you see the picture; your squad sees the Field Photo." % [
+			word, StoreCatalog.amount_text(confirm_price), StoreCatalog.thousands(have - confirm_price)], 18, MenuKit.GOLD)
+		ask.name = "Confirm"
+		_side_box.add_child(ask)
+		var h: HBoxContainer = HBoxContainer.new()
+		h.add_theme_constant_override("separation", 10)
+		var yes: Button = MenuKit.button("Yes, make it", buy_confirmed, 22, "ui_confirm")
+		yes.name = "ConfirmYes"
+		h.add_child(yes)
+		var no: Button = MenuKit.button("No", cancel_buy, 22, "ui_back")
+		no.name = "ConfirmNo"
+		h.add_child(no)
+		_side_box.add_child(h)
+		return
+	var b: Button = MenuKit.button("Make it for %s" % StoreCatalog.amount_text(price), ask_buy, 22)
+	b.name = "Buy"
+	_side_box.add_child(b)
+
+
+func _disabled_make(price: int, _word: String) -> void:
+	var nb: Button = MenuKit.button("Make it for %s" % StoreCatalog.amount_text(price), Callable(), 22, "")
+	nb.name = "Buy"
+	nb.disabled = true
+	_side_box.add_child(nb)
+
+
+## This moment, kind and crop were made already: it is yours; wear it here or in Customize.
+func _made_rows(id: String) -> void:
+	var ol: Label = MenuKit.label("Made", 24, MenuKit.GOLD, true)
+	ol.name = "Owned"
+	_side_box.add_child(ol)
+	var eq: Dictionary = ProfileSave.profile.get("equipped", {}) if ProfileSave.profile.get("equipped", {}) is Dictionary else {}
+	var on: bool = str(eq.get(make_kind, "")) == id
+	var b: Button = MenuKit.button(("It is on your card" if on else "Wear it on your card"), equip_custom.bind(id), 22, "ui_confirm")
+	b.name = "Equip"
+	b.disabled = on
+	_side_box.add_child(b)
+	_side_box.add_child(MenuKit.para("It is in Customize > Player Card, marked as yours. Another crop or the other kind is a new one.", 15, MenuKit.DIM))
+
+
+## Wears a custom item the profile owns (the picture on this screen; the squad gets the stand-in).
+func equip_custom(id: String) -> bool:
+	print("[store] equip %s" % id)
+	var it: Dictionary = CustomCards.item(ProfileSave.profile, id)
+	if it.is_empty():
+		return false
+	if not (ProfileSave.profile.get("equipped", null) is Dictionary):
+		ProfileSave.profile["equipped"] = {}
+	(ProfileSave.profile["equipped"] as Dictionary)[str(it["kind"])] = id
+	changed += 1
+	ProfileSave.save_profile()
+	Net.send_identity()
+	_status = "Your %s is on your card. Your squad sees the Field Photo in its place." % CustomCards.kind_word(str(it["kind"]))
+	refresh_side()
+	rebuild(true)
+	return true
+
+
+## The confirmed Your Moments purchase, through the backend. Returns its result dictionary.
+func make_confirmed() -> Dictionary:
+	var m: Dictionary = _moment(moment_key)
+	print("[store] make %s from %s (%s)" % [make_kind, moment_key, crop])
+	confirming = false
+	var word: String = CustomCards.kind_word(make_kind)
+	var res: Dictionary = backend.make_custom(CustomCards.request_for(m, make_kind, crop), confirm_price)
+	confirm_price = -1
+	var reason: String = str(res.get("reason", ""))
+	print("[store] made: ok %s, reason %s, item %s, charged %d" % [str(res.get("ok", false)), reason, str(res.get("made", "")), int(res.get("charged", 0))])
+	if reason == "price":
+		var now_price: int = int(res.get("price", backend.custom_price(make_kind)))
+		_status = "The price of a %s changed: it is %s now. Nothing was taken." % [word, StoreCatalog.amount_text(now_price)]
+		if now_price <= backend.wallet():
+			confirming = true
+			confirm_price = now_price
+	elif bool(res.get("ok", false)):
+		if bool(res.get("already", false)):
+			_status = "You made this one already. Nothing was taken."
+		else:
+			bought += 1
+			changed += 1
+			AudioDirector.play_2d("ui_rank_up", -6.0, 0.0)
+			_status = "Your %s is made. %s left. Wear it here or in Customize > Player Card." % [word, StoreCatalog.amount_text(int(res.get("balance", 0)))]
+	else:
+		match reason:
+			"funds":
+				_status = "Not enough %s for a %s: %d more needed. Nothing was taken." % [str(StoreCatalog.currency().get("name", "Coupons")), word, int(res.get("short", 0))]
+			"cap":
+				_status = "You keep at most %d. Delete one in Customize > Player Card first. Nothing was taken." % int(res.get("cap", CustomCards.cap()))
+			"missing":
+				_status = "The picture of this moment is gone or cannot be read. Nothing was taken."
+			"write":
+				_status = "The %s could not be saved on this PC. Nothing was taken." % word
+			_:
+				_status = "The %s could not be made just now. Nothing was taken." % word
+	if badge != null:
+		badge.refresh()
+	refresh_side()
+	rebuild(true)
+	var act: Control = primary_action()
+	if act != null and act.is_inside_tree():
+		MenuKit.quiet()
+		_focus_later.call_deferred(act)
+	return res
+
+
+## Focus next frame, if the control is still on the page then (the panel may have been rebuilt in between).
+func _focus_later(c: Control) -> void:
+	if is_instance_valid(c) and c.is_inside_tree() and c.focus_mode != Control.FOCUS_NONE:
+		c.grab_focus()

@@ -48,7 +48,8 @@ static func texture(identity: Dictionary, display_name: String, size: int = Size
 
 
 ## The same at any pixel size (the PNG export, the exfil end card).
-static func texture_px(identity: Dictionary, display_name: String, px: Vector2i, frame: int = 0) -> Texture2D:
+static func texture_px(identity_in: Dictionary, display_name: String, px: Vector2i, frame: int = 0) -> Texture2D:
+	var identity: Dictionary = CustomCards.local_view(identity_in)   # T-405: the local player's own moment picture, on this screen only
 	var f: int = posmod(frame, frame_count(identity))
 	var key: String = cache_key(identity, display_name, px, f)
 	var t: ImageTexture = _cache.get(key, null)
@@ -73,8 +74,12 @@ static func frame_at(identity: Dictionary, time_s: float) -> int:
 
 
 ## The card of a player in the session (online the roster copy, offline the local profile).
+## T-405: the local player's card shows the picture of a calling card or emblem made from their own moment.
 static func for_pid(pid: int, size: int = Size.MEDIUM, time_s: float = 0.0) -> Texture2D:
-	return texture_at(Net.identity(pid), Net.label_name(pid), size, time_s)
+	var id: Dictionary = Net.identity(pid)
+	if pid == Net.local_player_id() and not GameState.is_bot(pid):
+		id = CustomCards.local_view(id, true)
+	return texture_at(id, Net.label_name(pid), size, time_s)
 
 
 static func size_px(size: int) -> Vector2i:
@@ -324,7 +329,13 @@ static func compose(identity: Dictionary, display_name: String, size: Vector2i, 
 	return img
 
 
-static func _background(bg_id: String, size: Vector2i, frame: int) -> Image:
+static func _background(bg_id_in: String, size: Vector2i, frame: int) -> Image:
+	var bg_id: String = bg_id_in
+	if CustomCards.is_custom_id(bg_id):   # T-405: a calling card made from the player's own moment (this screen only)
+		var mine: Image = _custom_art(bg_id, size)
+		if mine != null:
+			return mine.duplicate()
+		bg_id = Cosmetics.default_of("calling_card")   # its file is gone or unreadable: the stock default
 	var anim: bool = frame > 0 or str(art_spec("calling_card", bg_id).get("anim", "")) != ""
 	var path: String = ART_ANIM % bg_id if anim and ResourceLoader.exists(ART_ANIM % bg_id) else ART_BG % bg_id
 	var frames: int = int(layout_cfg().get("anim_frames", 8)) if path.ends_with("_anim.jpg") else 1
@@ -364,6 +375,34 @@ static func _source(path: String) -> Image:
 	return img
 
 
+## T-405: a custom calling card's or emblem's picture at `size` (RGBA8, cached), null when it cannot be read.
+static func _custom_art(id: String, size: Vector2i) -> Image:
+	var key: String = "custom|%s|%d|%d" % [id, size.x, size.y]
+	if _scaled.has(key):
+		return _scaled[key]
+	var src: Image = CustomCards.image(id)
+	if src == null or size.x < 1 or size.y < 1:
+		return null
+	var out: Image = src.duplicate()
+	out.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS if size.x < src.get_width() else Image.INTERPOLATE_CUBIC)
+	if _scaled.size() > 256:
+		_scaled.clear()
+	_scaled[key] = out
+	return out
+
+
+## An emblem's picture at `size`: the stock art, a custom picture (T-405), or the default emblem when neither reads.
+static func _emblem_art(id: String, size: Vector2i) -> Image:
+	var em: Image = null
+	if CustomCards.is_custom_id(id):
+		em = _custom_art(id, size)
+	elif id != "":
+		em = _scaled_art(ART_EMBLEM % id, size)
+	if em == null:
+		em = _scaled_art(ART_EMBLEM % Cosmetics.default_of("emblem"), size)
+	return em
+
+
 static func _scaled_art(path: String, size: Vector2i) -> Image:
 	var key: String = "%s|0|%d|%d" % [path, size.x, size.y]
 	if _scaled.has(key):
@@ -401,11 +440,11 @@ static func _foreground(identity: Dictionary, display_name: String, size: Vector
 				_box(fg, r, it["color"] as Color, s, str(it["field"]).begins_with("showcase"))
 			"image":
 				if str(it["field"]) == "emblem":
-					var em: Image = _scaled_art(ART_EMBLEM % str(it["full"]), r.size) if str(it["full"]) != "" else null
-					if em == null:
-						em = _scaled_art(ART_EMBLEM % Cosmetics.default_of("emblem"), r.size)
+					var em: Image = _emblem_art(str(it["full"]), r.size)
 					if em != null:
 						fg.blend_rect(em, Rect2i(Vector2i.ZERO, r.size), r.position)
+						if CustomCards.is_custom_id(str(it["full"])) and CustomCards.image(str(it["full"])) != null:
+							_frame(fg, r, maxi(1, roundi(3.0 * s)), BORDER)   # T-405: a square photo gets the card's frame
 				else:
 					_portrait(fg, r, str(it["full"]), s)
 	for it2: Dictionary in items:
@@ -509,7 +548,7 @@ static func export_image(identity: Dictionary, display_name: String, size: Vecto
 		ImageText.draw(back, stamp, "PLAYER CARD", Vector2(80, y - 36), 44, MenuKit.GOLD)
 		ImageText.draw(back, mono, "GRAVELIGHT  ·  Player Card", Vector2(80, y + w / 5 + 64), 26, MenuKit.DIM)
 	else:
-		var em: Image = _scaled_art(ART_EMBLEM % str(f["emblem"]), Vector2i(440, 440))
+		var em: Image = _emblem_art(str(f["emblem"]), Vector2i(440, 440))
 		if em != null:
 			back.blend_rect(em, Rect2i(0, 0, 440, 440), Vector2i((size.x - 440) / 2, 150))
 		var cy: float = 690.0
@@ -567,7 +606,7 @@ static func art_texture(kind: String, id: String, size: Vector2i) -> Texture2D:
 	if kind == "calling_card":
 		img = _background(id, size, 0)
 	elif kind == "emblem":
-		var e: Image = _scaled_art(ART_EMBLEM % id, size)
+		var e: Image = _emblem_art(id, size) if CustomCards.is_custom_id(id) else _scaled_art(ART_EMBLEM % id, size)
 		img = e.duplicate() if e != null else null
 	elif kind == "portrait":
 		var p: Image = _scaled_art(ART_PORTRAIT % id, size)
@@ -581,6 +620,8 @@ static func art_texture(kind: String, id: String, size: Vector2i) -> Texture2D:
 static func item_name(kind: String, id: String) -> String:
 	if id == "":
 		return "None"
+	if CustomCards.is_custom_id(id):   # T-405
+		return CustomCards.display_name(ProfileSave.profile, id)
 	if kind == "emblem" and id.begins_with("commendation_"):
 		return "Prestige %s" % id.trim_prefix("commendation_")
 	var row: Dictionary = Cosmetics.row(kind, id)
