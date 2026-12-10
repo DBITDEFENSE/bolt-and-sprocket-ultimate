@@ -30,7 +30,7 @@ enum B { ARRIVE, MOVE, TELEGRAPH, ACTIVE, RECOVER, STAGGER, SPECIAL, RETREAT, GO
 ## Weak-point limbs outside the weapon table: every damage kind (melee, explosive, wonder) takes the boss's
 ## multiplier on them, not only bullets (the Reach's wrist / palm; T-153: DER KIELHOLER's helmet glass, its glow
 ## and the back of the suit).
-const WEAK_POINT_LIMBS: Array[StringName] = [&"wrist", &"palm", &"helmet_glass", &"helmet_glow", &"back"]
+const WEAK_POINT_LIMBS: Array[StringName] = [&"wrist", &"palm", &"helmet_glass", &"helmet_glow", &"back", &"growth"]   # T-409: DER KOLOSS's growth
 
 static var _mat_cache: Dictionary = {}
 

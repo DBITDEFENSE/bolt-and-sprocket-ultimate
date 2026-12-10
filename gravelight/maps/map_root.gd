@@ -157,6 +157,7 @@ func _ready() -> void:
 	TuningPanel.attach(self)   # T-357: the live tuning panel (F1, gated by GLFeel.panel_allowed) and its TUNING tag
 	BoundsGuard.attach(self)   # T-185: anyone far outside the playable space is brought back down
 	HorseRound.attach(self)   # T-240: the undead horses' rounds (the map json's "round_bosses" rows)
+	KolossRound.attach(self)   # T-409: DER KOLOSS every few rounds (bosses/koloss.json schedule.maps; after the horses: their rounds are taken)
 	TotenvogelEncounter.attach(self)   # T-369: the airship boss (bosses/totenvogel.json "map")
 	FlakLine.attach(self)   # T-394: the flak emplacements to buy (flak_line.json "emplacements"; every peer, the host sells)
 	JetpackZombies.attach(self)   # T-295: the Duesenlaeufer (enemies.json "duesenlaeufer": tagged Gangers in rocket packs; every peer, the host decides)
