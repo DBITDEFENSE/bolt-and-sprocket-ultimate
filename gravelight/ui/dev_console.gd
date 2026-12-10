@@ -12,6 +12,11 @@ var _prev_mouse: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 ## Co-op: commands that act on "you" act on this player (a client's commands run on the host for them).
 var _ctx_pid: int = 1
 ## Co-op: these run on the client itself; everything else is sent to the host (quest skips included).
+## T-403: the commands that would inflate what a match pays (Coupons, XP, best round): they jump or clear rounds, give
+## money, or make the player unkillable. Running one makes the match a practice match (ProfileSave.mark_practice).
+## (`sherman 30|40` and the dev launcher's round skip go through RoundManager.debug_set_round, which marks the
+## match unpaid.)
+const PRACTICE_CMDS: PackedStringArray = ["round", "give_scrip", "god", "noclip", "kill_all"]
 const LOCAL_CMDS: PackedStringArray = ["help", "god", "noclip", "goto", "fps", "zombies", "navdebug", "hp", "traits", "timescale", "net", "hud", "flyspeed", "tod", "tune"]
 
 
@@ -108,6 +113,8 @@ func _on_submit(text: String) -> void:
 	print_line("> " + text)
 	var cmd: String = text.split(" ", false)[0].to_lower()
 	if Net.is_client() and not LOCAL_CMDS.has(cmd) and _commands.has(cmd):
+		if PRACTICE_CMDS.has(cmd):
+			ProfileSave.mark_practice()   # T-403: the host runs it, but it is this player's match it inflates
 		Net._rpc_console.rpc_id(1, text)
 		print_line("[color=#aaa](sent to the host)[/color]")
 		return
@@ -125,6 +132,8 @@ func run(text: String, pid: int = 1) -> String:
 	if not _commands.has(cmd):
 		return "[color=#f88]Unknown command: %s[/color]" % cmd
 	_ctx_pid = pid
+	if PRACTICE_CMDS.has(cmd):
+		ProfileSave.mark_practice()   # T-403: as the tuning panel does (T-357): this match no longer reaches the profile
 	var result: Variant = (_commands[cmd]["fn"] as Callable).call(parts.slice(1))
 	_ctx_pid = Net.local_player_id()
 	return str(result) if result != null else ""
