@@ -163,6 +163,10 @@ var _want_yaw_prev: float = 0.0
 var _want_yaw_ok: bool = false
 var _yaw_v: float = 0.0
 var _pitch_v: float = 0.0
+## T-406: the bot-mode agent's rung after the stuck ladder (Rocket Man's rocket jump; null for every squad bot).
+## PlayerBot sets it; it ticks the agent's charges, may steer the body for a flight, and is told when the ladder counts.
+var rocket: BotRocketJump = null
+var _stuck_t0: float = -1.0           # (T-406) when this ladder's stuck time began (this layer's own clock, _time)
 
 
 # ================================================================== config
@@ -381,6 +385,8 @@ func tick(delta: float) -> void:
 		return
 	var t0: int = Time.get_ticks_usec()
 	_time += delta
+	if rocket != null:
+		rocket.tick_charges(delta)   # T-406 (the Player's own frame skips Rocket Man's charges while bot_driven)
 	if not _nav_ready:
 		_nav_ready = NavigationServer3D.map_get_iteration_id(player.get_world_3d().navigation_map) > 0
 		if not _nav_ready:
@@ -462,6 +468,8 @@ func tick(delta: float) -> void:
 	wish += push
 	if wish.length_squared() > 1.0:
 		wish = wish.normalized()
+	if rocket != null and rocket.steering():
+		wish = rocket.wish(me)   # T-406: the rocket jump's stick: toward its aim, through the press and the flight
 	# 5. stance, speed, facing
 	var wants_move: bool = wish.length_squared() > 0.0004
 	var sprint: bool = _want_sprint(wish, remaining)
@@ -472,6 +480,8 @@ func tick(delta: float) -> void:
 	player.drive_bot(delta, _mi)
 	_us_body += Time.get_ticks_usec() - tb
 	BotProf.add(&"loco.body", tb)
+	if rocket != null:
+		rocket.after_body(self, delta)   # T-406: the press (Player.try_rocket_jump reads this frame's stick), the flight, the landing
 	pt = BotProf.t()
 	# sprint-out bookkeeping (fire_ready)
 	if _was_sprinting and not player.sprinting:
@@ -1442,6 +1452,8 @@ static func stuck_stage(no_progress_s: float, repath_s: float = 2.0, nudge_s: fl
 
 
 func _tick_stuck(delta: float, me_before: Vector3, goal: Vector3, wants_move: bool, remaining: float, detour: int) -> void:
+	if rocket != null and rocket.steering():
+		return   # T-406: in a rocket jump's flight (it re-plans where it lands: rocket_landed)
 	var now: Vector3 = player.global_position
 	var moved: float = now.distance_to(me_before)
 	# the soak metric, unchanged from the old brain: wants to move, moved under 0.015 m this frame
@@ -1471,6 +1483,7 @@ func _tick_stuck(delta: float, me_before: Vector3, goal: Vector3, wants_move: bo
 			if _stuck_at == Vector3.INF:
 				_stuck_at = now
 				_stuck_goal_d = _flat(_goal, now)
+				_stuck_t0 = _time - maxf(_press_t, _no_prog_t)
 			_start_nudge(now)
 			BotMetrics.note(player.player_id, &"stuck")
 	else:
@@ -1583,6 +1596,8 @@ func _tick_stuck_ladder(delta: float, now: Vector3, moved: float, goal: Vector3,
 			_ladder_over()
 		else:
 			_ladder_t += delta
+			if rocket != null:
+				rocket.stuck_tick(self, delta)   # T-406: the agent's next rung (Rocket Man's rocket jump), after the nudge
 			var stg: int = long_stuck_stage(_ladder_t, float(_g("stuck", "giveup_after_nudge_s", 6.0)), float(_g("stuck", "teleport_seen_after_nudge_s", 16.0)),
 				float(_g("stuck", "teleport_any_after_nudge_s", 36.0)))
 			if stg >= 1:
@@ -1639,6 +1654,7 @@ func _tick_stuck_ladder(delta: float, now: Vector3, moved: float, goal: Vector3,
 		if _stuck_at == Vector3.INF:
 			_stuck_at = now
 			_stuck_goal_d = _flat(_goal, now)
+			_stuck_t0 = _time - maxf(_press_t, _no_prog_t)
 		_start_nudge(now)
 		BotMetrics.note(player.player_id, &"stuck")
 	elif stage >= 3 and _tp_try_t <= 0.0:
@@ -1676,6 +1692,37 @@ func _ladder_over() -> void:
 	_stuck_at = Vector3.INF
 	_ladder_t = 0.0
 	_gave_up = false
+	_stuck_t0 = -1.0
+
+
+## T-406: seconds since this ladder's first nudge while the body has not left the stuck spot (0: not stuck).
+func ladder_s() -> float:
+	return _ladder_t if _stuck_at != Vector3.INF else 0.0
+
+
+## T-406: seconds this ladder's body has been stuck, from the first moment without progress (0: not stuck).
+func stuck_s() -> float:
+	return _time - _stuck_t0 if _stuck_at != Vector3.INF and _stuck_t0 >= 0.0 else 0.0
+
+
+## T-406: a rocket jump landed. It plans again from where it stands; `free` (it landed free_m from the take-off or
+## free_gain_m nearer its aim: BotRocketJump) ends the ladder too, else the ladder stands and the next charge may go
+## as soon as it is back.
+func rocket_landed(free: bool) -> void:
+	_need_plan = true
+	_path_goal = Vector3.INF
+	_nudge_t = 0.0
+	_press_t = 0.0
+	_press_stage = 0
+	_block_t = 0.0
+	_win_t = 0.0
+	_win_pos = player.global_position
+	if free:
+		_no_prog_t = 0.0
+		_best_rem = INF
+		_prog_pos = Vector3.INF
+		_stage_done = 0
+		_ladder_over()
 
 
 ## Pure: the body stands beside the navmesh (more than off_m from its nearest point on the flat, on its level).

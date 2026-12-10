@@ -3648,8 +3648,8 @@ func rocket_jump_tick(delta: float) -> void:
 ## A rocket jump now, if a charge is ready and the body may fly: true when it launched.
 func try_rocket_jump() -> bool:
 	var n: Dictionary = RocketJump.numbers(player_id)
-	if n.is_empty() or rj_charges <= 0 or carry != null or mantling or downed or noclip or diving or _getup_t > 0.0 or not _pk_on():
-		return false   # (T-351: not out of a dive's flight or its get-up)
+	if n.is_empty() or rj_charges <= 0 or carry != null or mantling or downed or noclip or diving or _getup_t > 0.0 or not (_pk_on() or bot_driven):
+		return false   # (T-351: not out of a dive's flight or its get-up; T-406: the bot-mode agent's press, BotRocketJump, which guards its own landing)
 	if GameState.phase != GameState.Phase.PLAYING and not pk_test:
 		return false
 	var grounded: bool = is_on_floor() or _coyote_t > 0.0
@@ -3690,8 +3690,8 @@ func try_rocket_jump() -> bool:
 	PerkManager.note_proc(player_id, &"rocket_man", &"rocket_jump")
 	AudioDirector.play_2d("gun_launcher", -4.0, 0.06)
 	_rocket_blast(n)
-	if not pk_test:
-		RocketJump.count_use()
+	if not pk_test and not bot_driven:
+		RocketJump.count_use()   # (T-406: the agent's presses don't use up the owner's "ready" reminders)
 	return true
 
 
