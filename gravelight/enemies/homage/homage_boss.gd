@@ -30,7 +30,7 @@ enum B { ARRIVE, MOVE, TELEGRAPH, ACTIVE, RECOVER, STAGGER, SPECIAL, RETREAT, GO
 ## Weak-point limbs outside the weapon table: every damage kind (melee, explosive, wonder) takes the boss's
 ## multiplier on them, not only bullets (the Reach's wrist / palm; T-153: DER KIELHOLER's helmet glass, its glow
 ## and the back of the suit).
-const WEAK_POINT_LIMBS: Array[StringName] = [&"wrist", &"palm", &"helmet_glass", &"helmet_glow", &"back"]
+const WEAK_POINT_LIMBS: Array[StringName] = [&"wrist", &"palm", &"helmet_glass", &"helmet_glow", &"back", &"growth"]   # T-409: DER KOLOSS's growth
 
 static var _mat_cache: Dictionary = {}
 
@@ -363,7 +363,7 @@ func spawn_homage(at: Vector3, health: float) -> void:
 	_pivot.scale = Vector3.ONE * float(bcfg.get("height", 1.0))
 	_set_inst("inst_tint", Color(1.0, 1.0, 1.0, 1.0) if modelled() else Color(1.12, 1.1, 1.12, 1.0))   # porcelain pallor
 	_set_inst("inst_dirt", 0.1)
-	for k: String in ["glass", "glass_arm", "lantern"]:
+	for k: String in ["glass", "glass_arm", "lantern", "suit", "visor_crack"]:   # T-409: the Suited's helmet and pack too (they showed on every homage boss's body)
 		(_kind_nodes[k] as Node3D).hide()
 	_lantern_light.light_energy = 0.0
 	if not _parts_built:

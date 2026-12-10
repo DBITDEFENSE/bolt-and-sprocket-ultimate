@@ -108,6 +108,7 @@ func _ready() -> void:
 	LadderClimb.spawn_all(self, map_id)   # the ladders players climb (T-229), and the zip lines
 	ZipLine.spawn_all(self, map_id)
 	Horse.spawn_all(self, map_id)   # T-240: the rideable horse (the map json's "horses" rows)
+	Motorcycle.spawn_all(self, map_id)   # T-410: the rideable motorcycle (the map json's "motorcycles" rows)
 	Muster.begin_match(_online)   # each human's sidearm and Field Habits for this match (T-079), before they spawn
 	_spawn_players()
 	MapState.attach(self, map_id)   # what the minimap / pause map know this match (Update 04, T-065)
@@ -157,6 +158,7 @@ func _ready() -> void:
 	TuningPanel.attach(self)   # T-357: the live tuning panel (F1, gated by GLFeel.panel_allowed) and its TUNING tag
 	BoundsGuard.attach(self)   # T-185: anyone far outside the playable space is brought back down
 	HorseRound.attach(self)   # T-240: the undead horses' rounds (the map json's "round_bosses" rows)
+	KolossRound.attach(self)   # T-409: DER KOLOSS every few rounds (bosses/koloss.json schedule.maps; after the horses: their rounds are taken)
 	TotenvogelEncounter.attach(self)   # T-369: the airship boss (bosses/totenvogel.json "map")
 	FlakLine.attach(self)   # T-394: the flak emplacements to buy (flak_line.json "emplacements"; every peer, the host sells)
 	JetpackZombies.attach(self)   # T-295: the Duesenlaeufer (enemies.json "duesenlaeufer": tagged Gangers in rocket packs; every peer, the host decides)

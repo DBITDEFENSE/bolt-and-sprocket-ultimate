@@ -130,3 +130,19 @@ func test_the_sounds_are_in_the_bank() -> void:
 		assert_true(sounds.has(key), key)
 		for f: String in (sounds[key] as Dictionary)["files"]:
 			assert_true(ResourceLoader.exists(f), f)
+
+
+func test_t408_eyes_are_green_or_purple_about_half_each() -> void:
+	var green: int = 0
+	for s: int in 400:
+		var w: float = ZombieTerror.look_vec(s).w
+		assert_true(w == 0.0 or w == 1.0, "one colour or the other, never a blend")
+		if w == 1.0:
+			green += 1
+	assert_between(green, 150, 250, "about half green, half purple (green_chance 0.5)")
+	var lk: Dictionary = ZombieTerror.sec("look")
+	var g: Color = Color.html(str(lk["eye_green"]))
+	var p: Color = Color.html(str(lk["eye_violet"]))
+	assert_gt(g.g, maxf(g.r, g.b) + 0.4, "the green is green")
+	assert_gt(p.b, p.g + 0.4, "the purple is purple")
+	assert_gt(p.r, p.g + 0.3)

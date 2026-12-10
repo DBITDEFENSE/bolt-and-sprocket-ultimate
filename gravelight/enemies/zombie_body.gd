@@ -508,12 +508,12 @@ instance uniform float inst_dissolve : instance_index(5) = 0.0;
 instance uniform vec4 inst_wear : instance_index(10) = vec4(0.0);
 instance uniform vec4 inst_skin : instance_index(11) = vec4(1.0, 1.0, 1.0, 0.0);
 instance uniform vec4 inst_mottle : instance_index(12) = vec4(0.0);
-// T-284 (ZombieTerror.look_vec): x eye glow, y wet sheen, z rot, w 0 violet / 1 amber eyes; all 0 = the T-269 look
+// T-284 (ZombieTerror.look_vec): x eye glow, y wet sheen, z rot, w 0 purple / 1 green eyes (T-408); all 0 = the T-269 look
 instance uniform vec4 inst_terror : instance_index(13) = vec4(0.0);
 uniform vec3 eye_centre = vec3(0.0345, 1.7213, -0.0757);
 uniform float eye_radius = 0.0175;
 uniform vec3 eye_violet = vec3(0.54, 0.21, 1.0);
-uniform vec3 eye_amber = vec3(1.0, 0.45, 0.07);
+uniform vec3 eye_green = vec3(0.11, 1.0, 0.04);
 uniform vec3 rot_color = vec3(0.023, 0.033, 0.009);
 uniform vec3 stain_color = vec3(0.07, 0.004, 0.003);
 uniform vec3 dead_vein_color = vec3(0.02, 0.03, 0.07);
@@ -592,7 +592,7 @@ void fragment() {
 	float eye_core = 1.0 - smoothstep(0.0, eye_radius * 0.55, eye_d);
 	// (a faint halo round the socket too, so the bloom carries the eyes across a lit room at 7-10 m)
 	float eye_halo = (1.0 - smoothstep(eye_radius, eye_radius * 2.4, eye_d)) * step(0.001, inst_terror.x);
-	vec3 eye_col = mix(eye_violet, eye_amber, inst_terror.w);
+	vec3 eye_col = mix(eye_violet, eye_green, inst_terror.w);
 	em += eye_col * (eye_halo * 0.18 + eye * 1.0 + eye_core * 2.6) * inst_terror.x * (0.8 + 0.35 * gl_hum) * (1.0 - clamp(inst_char, 0.0, 1.0));
 	if (inst_dissolve > 0.0) {
 		if (n < inst_dissolve) { discard; }

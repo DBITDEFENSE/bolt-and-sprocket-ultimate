@@ -277,6 +277,11 @@ func _update_weak_point() -> void:
 					aim_node = arm.hitbox
 	elif target is Paul:
 		aim_node = paul_aim_node(target as Paul)
+	elif target is Koloss:
+		# T-409: from behind, the growth on its back (x2.5) when the line to it is clear; else the head
+		var g: Hitbox = (target as Koloss).weak_point_for(eye())
+		if g != null and _los(eye(), g.global_position, target):
+			aim_node = g
 
 
 ## U10 (T-163): PAUL (T-159) is survived more than killed (75,000 HP; he retreats after 6 minutes): a bottle on his

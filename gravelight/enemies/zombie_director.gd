@@ -771,6 +771,19 @@ func summon_boss(enemy_id: StringName, at: Vector3) -> Node3D:
 			GLBus.boss_spawned.emit(&"testpilot")
 			GLBus.enemy_spawned.emit(tp.enemy_id, tp.get_instance_id())
 			return tp
+		&"der_koloss", &"koloss":
+			# T-409: the map's Koloss round now (its arrival beats, the horde cut); a map without one gets the boss alone
+			var kr: KolossRound = get_parent().get_node_or_null("KolossRound") as KolossRound
+			if kr != null:
+				kr.start_now()
+				return kr
+			var ko: Koloss = Koloss.new()
+			add_extra(ko)
+			RoundManager.take_extra_spawn()
+			ko.spawn_homage(_snap(at), Koloss.health_for(maxi(1, RoundManager.current_round), RoundManager.players, Koloss.block_cfg()))
+			GLBus.boss_spawned.emit(&"der_koloss")
+			GLBus.enemy_spawned.emit(ko.enemy_id, ko.get_instance_id())
+			return ko
 		&"foreman":
 			var f: Foreman = Foreman.new()
 			f.director = self

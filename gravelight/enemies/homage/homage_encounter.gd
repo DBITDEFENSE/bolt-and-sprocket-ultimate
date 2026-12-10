@@ -148,8 +148,14 @@ func _ready() -> void:
 	GLBus.round_started.connect(_on_round_started)
 	GLBus.round_ended.connect(_on_round_ended)
 	event_round = first_round()
-	if HomageBoss.homage_on() and event_round > 0:
+	if enabled() and event_round > 0:
 		RoundManager.reserve_round(event_round)
+
+
+## Whether this boss comes at all: the Homage Bosses setting for the likeness bosses (T-409: DER KOLOSS is not one and
+## has its own switch, KolossRound.enabled).
+func enabled() -> bool:
+	return HomageBoss.homage_on()
 
 
 func _map() -> Node:
@@ -171,7 +177,7 @@ func _on_round_started(r: int, special: bool) -> void:
 		return
 	if r != event_round:
 		return
-	if not HomageBoss.homage_on() and not _force:
+	if not enabled() and not _force:
 		RoundManager.unreserve_round(event_round)   # switched off mid-match: the round plays as a normal round
 		return
 	# a Foreman or a special round still sitting on it (a late reservation): the boss moves +1

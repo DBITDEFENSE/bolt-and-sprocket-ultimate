@@ -77,16 +77,16 @@ static func crack_ok() -> bool:
 
 
 ## The per-instance look of one body (the skin shader's inst_terror), rolled from its look seed so every co-op peer
-## sees the same eyes: x eye glow, y wet, z rot, w 0 violet eyes / 1 amber.
+## sees the same eyes: x eye glow, y wet, z rot, w 0 purple eyes / 1 green (T-408).
 static func look_vec(look_seed: int) -> Vector4:
 	var lk: Dictionary = sec("look")
 	var r: RandomNumberGenerator = RandomNumberGenerator.new()
 	r.seed = look_seed * 7919 + 284
-	var g: Array = lk.get("eye_glow", [1.6, 2.6])
+	var g: Array = lk.get("eye_glow", [2.1, 3.1])
 	var w: Array = lk.get("wet", [0.45, 0.85])
 	var ro: Array = lk.get("rot", [0.35, 0.8])
 	return Vector4(r.randf_range(float(g[0]), float(g[1])), r.randf_range(float(w[0]), float(w[1])),
-		r.randf_range(float(ro[0]), float(ro[1])), 1.0 if r.randf() < float(lk.get("amber_chance", 0.18)) else 0.0)
+		r.randf_range(float(ro[0]), float(ro[1])), 1.0 if r.randf() < float(lk.get("green_chance", 0.5)) else 0.0)
 
 
 ## The skin material's terror uniforms (the eye centres in the shared rig's rest space and the colours).
@@ -96,7 +96,7 @@ static func apply_material(m: ShaderMaterial) -> void:
 		return
 	m.set_shader_parameter("eye_centre", Vector3(float(lk.get("eye_centre_x", 0.0345)), float(lk.get("eye_centre_y", 1.7213)), float(lk.get("eye_centre_z", -0.0757))))
 	m.set_shader_parameter("eye_radius", float(lk.get("eye_radius", 0.0175)))
-	for pair: Array in [["eye_violet", "eye_violet"], ["eye_amber", "eye_amber"], ["rot_color", "rot_color"]]:
+	for pair: Array in [["eye_violet", "eye_violet"], ["eye_green", "eye_green"], ["rot_color", "rot_color"]]:
 		var c: Color = Color.html(str(lk.get(pair[1], "#ffffff"))).srgb_to_linear()
 		m.set_shader_parameter(str(pair[0]), Vector3(c.r, c.g, c.b))
 

@@ -139,7 +139,8 @@
     "perks_lost": "perks_lost",
     "boss_spawned": {
       "foreman": "foreman_roar",
-      "screamer": "screamer_scream"
+      "screamer": "screamer_scream",
+      "der_koloss": "boss_roar_low"
     }
   },
   "sounds": {
@@ -7754,6 +7755,31 @@
       ],
       "max_voices": 4,
       "attenuation": "loud"
+    },
+    "krad_engine": {
+      "files": [
+        "res://gravelight/audio/motorcycle/krad_engine.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": -4.0,
+      "attenuation": "loud",
+      "loop": true
+    },
+    "krad_start": {
+      "files": [
+        "res://gravelight/audio/motorcycle/krad_start.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": -2.0,
+      "attenuation": "loud"
+    },
+    "krad_stop": {
+      "files": [
+        "res://gravelight/audio/motorcycle/krad_stop.ogg"
+      ],
+      "bus": "SFX",
+      "volume_db": -4.0,
+      "attenuation": "world"
     }
   }
 }

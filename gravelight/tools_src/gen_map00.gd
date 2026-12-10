@@ -4953,7 +4953,7 @@ func _spot_grid_build() -> void:
 			pts.append(pts[0])
 			_spot_keep.append(["route:" + str(r.get("id", "?")), Vector3.ZERO, 1.6, pts])
 	var jm: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/gravelight/map00.json"))
-	for key: String in ["ladders", "ziplines", "horses", "climb_links"]:
+	for key: String in ["ladders", "ziplines", "horses", "motorcycles", "climb_links"]:
 		for row: Dictionary in jm.get(key, []):
 			for f: String in ["pos", "to", "rail", "from"]:
 				if row.has(f):
