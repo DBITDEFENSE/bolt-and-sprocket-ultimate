@@ -36,7 +36,6 @@ const IRON: Color = Color(0.2, 0.2, 0.21)
 const RUST: Color = Color(0.36, 0.18, 0.1)
 const CLOTH: Color = Color(0.24, 0.25, 0.2)
 const TROUSER: Color = Color(0.42, 0.42, 0.39)
-const STITCH: Color = Color(0.12, 0.08, 0.08)
 const EYE: Color = Color(1.0, 0.55, 0.16)           # its own amber, not the horde's eyes
 const EYE_HOT: Color = Color(1.0, 0.32, 0.08)
 const TELE_AMBER: Color = Color(1.0, 0.6, 0.25)
