@@ -17,3 +17,10 @@ launcher/assets/news/u29_flak_night.jpg (restyled to a photoreal still, then the
 The download (1280x704) is in .smoke_logs/u32/films/dl/ on the owner's PC (not in git).
 
 u32_moment_film_720p.mp4  flak_night_real_grok_lite.mp4  15.0 s, 1280x720 H.264 High + AAC 192 kbit/s
+
+Anime trailer (2026-12-10), our own work: a 45 s film generated with the owner's Higgsfield subscription (Happy Wan,
+1080p, 4:3, native sound) from our own prompt and four anime reference sheets made for it (Seedream 5.5). The prompt,
+the sheets and the 1080p master are in .smoke_logs/u33_anime_trailer/ on the owner's PC (not in git). Pillarboxed to
+16:9 with the GRAVELIGHT title card (tools/trailer/cards.py, violet glow) added at the end.
+
+u33_anime_trailer_720p.mp4  gravelight_anime_trailer_1080p.mp4  48.5 s, 1280x720 H.264 High + AAC 192 kbit/s

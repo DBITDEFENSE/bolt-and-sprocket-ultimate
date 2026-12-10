@@ -21,3 +21,4 @@ trailer_gameplay.jpg     build/trailers/gameplay_720p.mp4 (T-285), frame at 11.0
 u28_crucible_wall.jpg    docs/captures/u28_crucible/after_map04c_front.png (T-383, a WSL software render)   300,78 to 1068,510
 u28_blood_on_snow.jpg    docs/captures/u28_gore/floor_snow_day_wet.png (T-386, a WSL software render)   whole frame
 u32_moment_film.jpg      launcher/media/u32_moment_film_720p.mp4 (T-402), frame at 9.0 s      scaled to 960 wide
+u33_anime_trailer.jpg    launcher/media/u33_anime_trailer_720p.mp4 (anime trailer), frame at 21.0 s   scaled to 960x540
