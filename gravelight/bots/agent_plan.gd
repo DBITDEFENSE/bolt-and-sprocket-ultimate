@@ -276,9 +276,18 @@ static func current_for(brain: BotBrain) -> Dictionary:
 		return {}
 	var plan: Dictionary = plan_for(TrainingRoute.map_key_of(String(brain.squad.map.map_id)))
 	var steps: Array = plan.get("steps", [])
-	if steps.is_empty():
+	var rj: BotRocketJump = (brain.loco as BotLocomotion).rocket if brain.loco is BotLocomotion else null
+	if steps.is_empty() and rj == null:
 		return {}
-	return current(steps, state_of(brain))
+	var st: Dictionary = state_of(brain)
+	var cur: Dictionary = current(steps, st)
+	if rj != null:
+		# T-406: stuck often enough this match without Rocket Man: its rocket jump goes ahead of the plan's step
+		# (BotRocketJump.plan_step: when the spend order allows it; the reason rides on the errand's label)
+		var first: Dictionary = rj.plan_step(brain, cur, steps, st)
+		if not first.is_empty():
+			return first
+	return cur
 
 
 ## Pure (pass 3): the steps that may go ahead of the current one while it can't be done: of the next `n` undone
@@ -454,7 +463,7 @@ static func errand_for(step: Dictionary, brain: BotBrain) -> Dictionary:
 			if scrip < price + keep or not brain.squad.can_claim(pm, pid):
 				continue
 			return {"node": pm, "kind": "perk", "value": 0.9, "cost": price, "stand": pstand,
-				"label": "drink %s (%d Scrip) (the plan)" % [PerkManager.display_name(pm.perk_id), price]}
+				"label": "drink %s (%d Scrip) (%s)" % [PerkManager.display_name(pm.perk_id), price, str(step.get("why", "the plan"))]}   # (T-406: a step's own reason)
 	elif step.has("gun"):
 		for wb: WallBuy in brain.squad.wall_buys():
 			if not is_instance_valid(wb) or String(wb.weapon_id) != str(step["gun"]) or not wb.is_visible_in_tree():

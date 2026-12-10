@@ -10,6 +10,9 @@ extends GutTest
 
 const T0: float = 1_800_000_000.0
 const SQL: String = "res://supabase/migrations/0004_friends.sql"
+## T-404: the follow-up (0004 stays as applied); the checks below read the NEWEST definition of each function.
+const SQL5: String = "res://supabase/migrations/0005_friends_limits.sql"
+const SQL_FILES: PackedStringArray = [SQL, SQL5]
 const V3: String = "res://gravelight/tests/fixtures/profile_v3.json"
 const QA_DIR: String = "user://_qa_friends_test/"
 const CLIENT_FILES: PackedStringArray = ["res://gravelight/net/friends_service.gd", "res://gravelight/net/friends_rules.gd",
@@ -633,14 +636,22 @@ func test_sql_limits_match_the_data() -> void:
 
 
 func test_sql_grants_only_the_client_functions() -> void:
-	var s: String = _sql()
 	var rx: RegEx = RegEx.new()
 	rx.compile("create or replace function public\\.(\\w+)\\(([^)]*)\\)")
 	var granted: Dictionary = {}
 	for fn: String in SupabaseFriendsBackend.RPC.keys():
 		granted[str((SupabaseFriendsBackend.RPC[fn] as Array)[0])] = fn
 	var seen: Dictionary = {}
-	for m: RegExMatch in rx.search_all(s):
+	# T-404: the newest definition of each function counts (0005 re-creates some and states their grants again)
+	var newest: Dictionary = {}   # name -> [the file's text, the match]
+	for path: String in SQL_FILES:
+		var text: String = FileAccess.get_file_as_string(path)
+		assert_gt(text.length(), 1000, "%s is there" % path)
+		for m0: RegExMatch in rx.search_all(text):
+			newest[m0.get_string(1)] = [text, m0]
+	for name0: String in newest.keys():
+		var s: String = newest[name0][0]
+		var m: RegExMatch = newest[name0][1]
 		var name: String = m.get_string(1)
 		seen[name] = true
 		var types: PackedStringArray = []
@@ -683,16 +694,19 @@ func test_sql_has_rls_everywhere_and_no_way_round_it() -> void:
 	assert_false(s.contains("secret_hash'") or s.contains("'secret'"), "no function builds a reply with the secret or its hash")
 
 
-## Every function of the SQL, by name: its body (from `create or replace function` to the closing `$$;`).
-func _sql_functions() -> Dictionary:
-	var s: String = _sql()
+## Every function of the SQL, by name: its body (from `create or replace function` to the closing `$$;`). T-404: the
+## NEWEST definition across the migrations (0005 re-creates some of 0004's whole), unless `path` names one file.
+func _sql_functions(path: String = "") -> Dictionary:
 	var rx: RegEx = RegEx.new()
 	rx.compile("create or replace function public\\.(\\w+)\\(")
 	var out: Dictionary = {}
-	for m: RegExMatch in rx.search_all(s):
-		var to: int = s.find("\n$$;", m.get_start())
-		assert_gt(to, m.get_start(), "%s has an end" % m.get_string(1))
-		out[m.get_string(1)] = s.substr(m.get_start(), to - m.get_start())
+	for file: String in (SQL_FILES if path == "" else PackedStringArray([path])):
+		var s: String = FileAccess.get_file_as_string(file)
+		assert_gt(s.length(), 1000, "%s is there" % file)
+		for m: RegExMatch in rx.search_all(s):
+			var to: int = s.find("\n$$;", m.get_start())
+			assert_gt(to, m.get_start(), "%s has an end" % m.get_string(1))
+			out[m.get_string(1)] = s.substr(m.get_start(), to - m.get_start())
 	return out
 
 
@@ -701,7 +715,8 @@ func _sql_functions() -> Dictionary:
 ## itself cannot be raced.
 func test_sql_never_raises_after_a_counted_try() -> void:
 	var fns: Dictionary = _sql_functions()
-	assert_eq(fns.size(), 25)
+	assert_eq(_sql_functions(SQL).size(), 25)
+	assert_eq(fns.size(), 27, "0005 adds friends_ip_key and friends_lock_pair")
 	var counted: Array = []
 	for fn_name: String in fns.keys():
 		var body: String = fns[fn_name]
@@ -734,7 +749,7 @@ func test_sql_never_raises_after_a_counted_try() -> void:
 	var keys: Array = returned.keys()
 	keys.sort()
 	assert_eq(keys, ["blocks_full", "friends_full", "move_refused", "no_lobby", "no_such_code", "not_friends", "pending_full",
-		"their_friends_full", "their_requests_full", "you_blocked"])
+		"server_full", "their_friends_full", "their_requests_full", "you_blocked"], "(0005: a register's server_full is a counted try)")
 	var mock_src: String = FileAccess.get_file_as_string("res://gravelight/net/mock_friends_backend.gd")
 	var rx2: RegEx = RegEx.new()
 	rx2.compile("_refused\\(ERR_([A-Z_]+)\\)")
@@ -749,7 +764,7 @@ func test_sql_never_raises_after_a_counted_try() -> void:
 
 
 func test_sql_refusals_are_keys_the_game_can_say() -> void:
-	var s: String = _sql()
+	var s: String = _sql() + FileAccess.get_file_as_string(SQL5)
 	var rx: RegEx = RegEx.new()
 	rx.compile("(?:raise exception|jsonb_build_object\\('error',) '([a-z_]+)'")
 	var keys: Dictionary = {}
@@ -777,6 +792,81 @@ func test_sql_refusals_are_keys_the_game_can_say() -> void:
 	var src: String = FileAccess.get_file_as_string("res://gravelight/net/supabase_friends_backend.gd")
 	assert_eq(src.count("cb.call(true,"), 1, "one place answers ok")
 	assert_lt(src.find("returned_error(answer)"), src.find("cb.call(true,"), "and it looks for a returned refusal first")
+
+
+## T-404 (review H): the follow-up migration, read from the file (no unit test can run Postgres; it was parsed with the
+## real parser, see docs/u30/t398_friends.md). Safe to run twice, keeps every row, and does what the review asked.
+func test_sql_0005_is_safe_and_does_what_was_asked() -> void:
+	var s: String = FileAccess.get_file_as_string(SQL5)
+	assert_gt(s.length(), 1000, "0005 is there")
+	var code_only: PackedStringArray = []   # (the counts below read the statements, not the comments about them)
+	for line: String in s.split("\n"):
+		var at: int = line.find("--")
+		code_only.append(line if at < 0 else line.substr(0, at))
+	s = "\n".join(code_only)
+	var low: String = s.to_lower()
+	# outside the function bodies: nothing that drops or rewrites data, every index "if not exists"
+	var outside: String = ""
+	var parts: PackedStringArray = s.split("$$")
+	for i: int in parts.size():
+		if i % 2 == 0:
+			outside += parts[i]
+	var out_low: String = outside.to_lower()
+	for bad: String in ["drop ", "truncate", "delete from", "update public.", "alter table", "insert into", "create policy", "grant select",
+			"grant insert", "grant update", "grant delete", "grant all", "service_role"]:
+		assert_false(out_low.contains(bad), "0005 has no '%s' outside a function" % bad)
+	assert_eq(out_low.count("create index "), out_low.count("create index if not exists "), "every index can be made twice")
+	assert_eq(s.count("create or replace function"), s.count("set search_path = public, pg_temp"), "every function pins its path")
+	assert_false(s.contains("create function "), "only create or replace")
+	var fns: Dictionary = _sql_functions(SQL5)
+	assert_eq(fns.keys().size(), 8)
+	for client: String in ["friends_register", "friends_request", "friends_accept", "friends_move_claim"]:
+		assert_true(fns.has(client), "0005 re-creates %s" % client)
+		assert_string_contains(fns[client], "security definer", true)
+	for helper: String in ["friends_ip_key", "friends_client_ip", "friends_recent", "friends_lock_pair"]:
+		assert_false(str(fns[helper]).contains("security definer"), "%s stays a plain helper, as in 0004" % helper)
+	assert_false(fns.has("friends_beat"), "no per-address cap on heartbeats (players behind one address share it)")
+	# (1) the address key: IPv6 by its /64, through inet, the text itself when it does not parse; used by every count
+	var key: String = fns["friends_ip_key"]
+	for want: String in ["::inet", "family(a) = 4", "set_masklen(a, 64)", "exception when others", "return left(t, 64)"]:
+		assert_string_contains(key, want)
+	assert_string_contains(fns["friends_client_ip"], "public.friends_ip_key(")
+	for counted: String in ["friends_register", "friends_move_claim"]:
+		assert_string_contains(fns[counted], "ip text := public.friends_client_ip();", true)
+	# (2) register: the try is logged before players_max, players_max before the sweep, server_full returned
+	var reg: String = fns["friends_register"]
+	var logged: int = reg.find("insert into public.friend_rate_log")
+	var full: int = reg.find("friends_lim('players_max')")
+	var swept: int = reg.find("perform public.friends_sweep()")
+	assert_true(logged > 0 and logged < full and full < swept, "log the try, then players_max, then the sweep")
+	assert_false(reg.contains("raise exception 'server_full'"), "server_full is returned (the try stays counted)")
+	assert_eq(reg.count("return jsonb_build_object('error', 'server_full')"), 2)
+	assert_string_contains(reg, "set player = me.id")
+	# (3) friends_recent: two plain queries, no CASE in the WHERE
+	var rec: String = fns["friends_recent"]
+	assert_false(rec.to_lower().contains("case"), "no CASE")
+	assert_string_contains(rec, "where g.ip = p_ip and g.kind = p_kind")
+	assert_string_contains(rec, "where g.player = p_player and g.kind = p_kind")
+	for idx: String in ["friend_links (at) where not accepted", "friend_players (seen_at)", "friend_invites (at)", "friend_rate_log (kind, at)"]:
+		assert_string_contains(s, idx)
+	# (4) both players' locks, lower id first, before the counts
+	var pair: String = fns["friends_lock_pair"]
+	assert_lt(pair.find("least(p_a, p_b)"), pair.find("greatest(p_a, p_b)"), "the lower id first")
+	assert_string_contains(pair, "'friends:' ||")   # the same key as the caller's own lock
+	assert_string_contains(FileAccess.get_file_as_string(SQL), "hashtextextended('friends:' || p_player::text, 0)")
+	for both: String in ["friends_request", "friends_accept"]:
+		var body: String = fns[both]
+		var lock: int = body.find("perform public.friends_lock_pair(me.id, them.id)")
+		assert_gt(lock, 0, "%s takes both locks" % both)
+		assert_lt(lock, body.find("public.friends_count("), "%s locks before it counts" % both)
+	assert_lt(fns["friends_request"].find("friends_lock_pair"), fns["friends_request"].find("friends_lookup_limit"), "the pair before the caller's own")
+	# (5) the same claim again: looked at before the limits, a success, not counted
+	var claim: String = fns["friends_move_claim"]
+	var again: int = claim.find("t.secret_hash = h")
+	assert_gt(again, 0)
+	assert_lt(again, claim.find("insert into public.friend_rate_log"), "before the try is counted")
+	assert_lt(again, claim.find("raise exception 'rate_limited'"), "and before the limits")
+	assert_lt(claim.find("pg_advisory_xact_lock"), again)
 
 
 func test_the_rest_backend_sends_the_secret_in_the_body_only() -> void:

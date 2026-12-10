@@ -139,7 +139,7 @@ func build_side() -> Control:
 	col.add_child(_you)
 	var friends: Control = MenuKit.slot_friends()   # T-396: who is online (T-398), under your card or the squad
 	var strip: FriendsStrip = FriendsStrip.new(true)
-	strip.open_requested.connect(func() -> void: add_child(MenuFriends.new()))
+	strip.open_requested.connect(func() -> void: open_over(MenuFriends.new()))   # T-404: the focus comes back when it closes
 	friends.add_child(strip)
 	col.add_child(friends)
 	return col
@@ -580,7 +580,7 @@ func _build_room() -> void:
 			seated += 1
 	if online and seated < Net.max_slots():   # T-396: invite a friend to this lobby (T-398); only an online lobby has a code to invite to, and only one with a free seat has room
 		var invites: FriendsInviteList = FriendsInviteList.new()
-		invites.open_requested.connect(func() -> void: add_child(MenuFriends.new()))
+		invites.open_requested.connect(func() -> void: open_over(MenuFriends.new()))
 		content.add_child(invites)
 	if bool(Net.lobby.get("vote_on", false)):
 		_build_map_vote()
@@ -1069,7 +1069,7 @@ func _join_lan() -> void:
 
 func _open_muster(c: String) -> void:
 	var m: MenuMuster = MenuMuster.new(c)
-	add_child(m)
+	open_over(m)   # T-404: the Loadout had the same gap: the focus comes back to its button after the rebuild
 	m.closed.connect(func() -> void:
 		Net.send_kits()   # the host (and through it everyone) sees the new kit
 		_queue_rebuild())

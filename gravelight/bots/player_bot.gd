@@ -68,6 +68,9 @@ var _board: ShermanTank = null          # walking to the hull to climb in (board
 var _board_t: float = 0.0
 var _board_retry: float = 0.0
 var _acts: Dictionary = {}              # the takeover lists (on foot, in the jet, in the tank, every one), built once
+## T-406: the agent's way out when stuck (Rocket Man's rocket jump; player_bot.json rocket_unstick). One per match:
+## its counts (stuck episodes, flights) outlive a hand-back.
+var rocket: BotRocketJump = null
 
 
 ## The match's bot mode node (made once per map).
@@ -185,6 +188,10 @@ func _enable(reason: String) -> bool:
 		var turn: Dictionary = (_cfg.get("turn", {}) as Dictionary).duplicate()
 		turn.erase("_doc")
 		(brain.loco as BotLocomotion).smooth_turn = turn
+		if rocket == null:
+			rocket = BotRocketJump.new()
+		rocket.setup(p)
+		(brain.loco as BotLocomotion).rocket = rocket   # T-406: the agent only (squad bots keep null)
 	var pc: Dictionary = _cfg.get("planner", {}) as Dictionary
 	if bool(pc.get("enabled", true)):
 		planner = BotPlanner.new()
@@ -567,6 +574,8 @@ func _cmd(a: PackedStringArray) -> String:
 			var s: Dictionary = trainer.summary() if trainer != null else last_summary
 			if not s.is_empty():
 				line += "\n" + str(s)
+			if rocket != null:
+				line += "\n" + rocket.status_text()   # T-406
 			return line
 		"board":
 			# T-377: may the agent on foot climb into a ready Sherman by itself (this session; the table's board_tank

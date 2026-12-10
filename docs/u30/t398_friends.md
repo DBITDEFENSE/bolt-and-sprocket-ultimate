@@ -219,6 +219,71 @@ with `Friends.online_on()` and `Friends.setting("appear_offline" | "open_join")`
 
 If any of 1 to 5 fails, remove it again with the block in `supabase/README.md` ("Friends") and tell me which line.
 
+## After 0005 (T-404; the lead or the owner, only if the owner decides to apply it; nothing here was run anywhere)
+
+`supabase/migrations/0005_friends_limits.sql` needs 0004 and changes no table and no row. It adds five indexes, four
+helpers (`friends_ip_key`, `friends_lock_pair`, and new bodies of `friends_client_ip` and `friends_recent`) and new
+bodies of `friends_register`, `friends_request`, `friends_accept` and `friends_move_claim`. The game works with or
+without it. `$URL` and `$ANON` are `supabase_url` and `supabase_anon_key` from `data/gravelight/online.json`. Every
+`curl` gets `-H "apikey: $ANON" -H "Authorization: Bearer $ANON" -H "Content-Type: application/json"`, and every
+secret goes in the body, never in the address.
+
+1. Paste the whole file into the SQL editor and Run it: "Success. No rows returned". **Run it a second time**: the
+   same. Then run the 0004 check 5 again: the same 11 client functions twice each, nothing else, every path pinned.
+2. **Tables and helpers still refuse.** `curl -s "$URL/rest/v1/friend_players?select=*"` gives `permission denied`
+   (42501). `curl -s -X POST "$URL/rest/v1/rpc/friends_ip_key" -d '{"raw":"1.2.3.4"}'`, `.../friends_lock_pair -d
+   '{"p_a":"00000000-0000-0000-0000-000000000000","p_b":null}'`, `.../friends_client_ip` and `.../friends_recent`
+   answer 404 (PGRST202) or 42501, never a value.
+3. **The same claim twice succeeds twice.** Register a fresh player M (`$SM`, 64 hex characters), arm a ticket with
+   `friends_move_arm` (`p_token_hash` = the sha256 hex of a 64-character token `$T`, as the game's export does), then
+   claim it twice with one new secret `$SN`:
+   `curl -s -X POST "$URL/rest/v1/rpc/friends_move_claim" -d '{"p_code":"<M code>","p_token":"'$T'","p_secret":"'$SN'"}'`.
+   Both answer `{"id": "<M id>", "code": "<M code>"}`. `select count(*) from public.friend_rate_log where kind =
+   'claim' and at > now() - interval '5 minutes';` grew by 1, not 2 (the second was not counted). A third claim with another secret `$SO`
+   answers 200 `{"error":"move_refused"}`. `friends_beat` with `$SM` answers `bad_secret`; with `$SN` it answers.
+4. **Registers beyond the cap are counted.** `players_max` is 5000, so on the live project this can only be read,
+   not reached: `select count(*) from public.friend_players;` far below 5000 means the check is skipped (say so).
+   Where it can be tried (a branch or a copy of the project, never the live one): run 0005, then
+   `create or replace function public.friends_cfg()` with `players_max` set to the current count, and register with
+   a new secret: it answers **200** `{"error":"server_full"}` (not 400), and
+   `select count(*) from public.friend_rate_log where kind = 'register' and player is null;` grew by one. Seven of
+   them from one address within the hour: the seventh answers 400 `rate_limited`.
+5. **Two addresses in one /64 share a limit.** In the SQL editor (the helper is not callable with the anon key):
+   `select public.friends_ip_key('2001:db8:aa:bb::1'), public.friends_ip_key('2001:db8:aa:bb:ffff::9'),
+   public.friends_ip_key('2001:db8:aa:bc::1'), public.friends_ip_key('::ffff:203.0.113.7'), public.friends_ip_key('203.0.113.7');`
+   gives `2001:db8:aa:bb::/64` twice, `2001:db8:aa:bc::/64`, then `203.0.113.7` twice. Over the wire it needs a PC
+   with two IPv6 addresses in one /64 (Windows' temporary addresses are: `ipconfig` lists them) and a path to the
+   service over IPv6: `curl -6 --interface <address 1> ...` for six registers and `curl -6 --interface <address 2>`
+   for the seventh, which answers `rate_limited`; then `select ip, count(*) from public.friend_rate_log where kind =
+   'register' group by 1;` shows one `.../64` row. Without IPv6 on the PC this **cannot be tested from one PC**: the
+   SQL line is the check, and the address header (`cf-connecting-ip`) is the gateway's, as in 0004.
+6. **A burst of accepts cannot pass the cap.** In the SQL editor, give a fresh player X (register `$SX`) 99 friends
+   that are not real players:
+   ```sql
+   with d as (
+     insert into public.friend_players (code, secret_hash, name)
+     select 'ZZZZZZZ' || substr('BCDFGHJKMNPQRSTVWXYZ34679', i / 25 + 1, 1) || substr('BCDFGHJKMNPQRSTVWXYZ34679', i % 25 + 1, 1),
+            'check-0005-' || i, 'Check filler'
+     from generate_series(1, 99) i returning id)
+   insert into public.friend_links (lo, hi, requester, accepted)
+   select least(d.id, '<X id>'::uuid), greatest(d.id, '<X id>'::uuid), d.id, true from d;
+   ```
+   Register Y and Z; both `friends_request` X's code. Then X accepts both **at once** (with a shell:
+   `curl ...friends_accept -d '{..."p_code":"<Y code>"}' & curl ...friends_accept -d '{..."p_code":"<Z code>"}' & wait`):
+   one answers `{"state":"friends", ...}`, the other 400 `friends_full`, and
+   `select count(*) from public.friend_links where accepted and '<X id>'::uuid in (lo, hi);` is 100, never 101.
+   Clean up: `delete from public.friend_players where secret_hash like 'check-0005-%';` (the links go with them),
+   then `friends_forget` for X, Y, Z and M.
+7. **The heartbeat has no limit per address** (it never had one; nothing to see), and 0004's checks 6 to 9 still
+   pass as written (a failed register now writes a try row with an empty player: 9's count of `request` rows is
+   untouched).
+8. Dashboard > Advisors > Security and Performance: nothing new beyond 0004's notes; the five indexes show up under
+   their names (`friend_links_pending_at_idx`, `friend_players_seen_at_idx`, `friend_invites_at_idx`,
+   `friend_rate_log_kind_at_idx`, `friend_links_pending_requester_idx`).
+
+If 1 or 2 fails, the functions can be put back by running 0004 again (it re-creates every function as it was; the
+indexes 0005 added are harmless and can stay or go with `drop index if exists ...`).
+
 ## The flaw in the first cut, and what changed (after the lead's reading)
 
 **The flaw.** A limit that is logged and then followed by `raise exception` in the same call never counts: the API
@@ -388,3 +453,69 @@ game online once more, and import the file there within a week. There is no chat
 - A busy evening of 50 players is about 12,500 small calls, well inside the free plan.
 
 **The lead, 2026-12-09: the migration is applied to the live project** on the owner's word; what landed is the file byte for byte and checks 2 to 11 passed (DECISIONS T-398 has the results). Check 11's wording is off: the security advisor also lists the 11 client functions as security definer callable by anon and authenticated, which is the design. Not run: check 1 (the file a second time), check 12 (in game), a successful move, a successful invite to a live lobby.
+
+## Review fixes (T-404)
+
+**What was wrong.** A review of the UPDATE 30 merge found eight defects in the friends client, its controls and the
+SQL. (A) A move claim made a new secret on every try: if the service took a claim and its answer was lost, the next
+try sent another secret, the service refused it (the ticket was spent), and the list was gone from both PCs. Any
+`rate_limited` / `slow_down` / network / HTTP error on a claim was also taken as a failed move. (B) Join on an invite
+toast or on the Friends page left the player's lobby without a word, closing it for the squad when they hosted.
+(C) `poke()` (every `Lobbies.changed`, i.e. every lobby list refresh) cut the heartbeat interval and the backoff
+short. (D) The focus jumped: `status_changed` fired on every heartbeat and the Invite list was rebuilt each time;
+`_sent_invites` was set before the answer; the Friends page rebuilt under a code being typed. (G) An answer that came
+back after an import was written into the new profile. (H) The SQL: IPv6 callers each had their own limit (one
+machine has 2^64 addresses), refused registers were not counted and the players cap came after the sweep,
+`friends_recent` was one `CASE` query no index could serve, `friends_request` / `friends_accept` checked the friends
+cap without holding the other player's lock, and a repeated claim could not be told from a thief.
+
+**What changed (client).** `FriendsService._claim` keeps the new secret in the profile (`friends.move_secret`) and
+saves it **before** the call, reuses it on every try, clears it on success; `export_view`, `keep_own_secret` and
+`ensure` never let it leave or enter by a file. Only `move_refused` (or an empty error) is a refusal, and even then
+the client first sends one heartbeat with the kept secret: if the service answers, the first claim had gone through
+(this is how a lost answer is recovered against a project with 0004 only); `bad_secret` / `no_player` there is the
+real failed move. Everything else is "try again later" (the backoff). `poke()` does nothing while `_fails > 0` and,
+unless forced (a match starting, the window coming back), only acts when the presence it would send differs from the
+last one sent. `status_changed` fires only when what it describes changed. Every callback captures a generation
+number that an import or Start over bumps; a stale answer is dropped without touching the new profile. `invite()`
+marks a friend invited only on success. Join (toast, an invite row, a friend row) goes through the new
+`FriendsJoinConfirm` when `Lobbies` is creating / joining / in a lobby / in a match, or `Net` is online (LAN):
+"Leave your lobby and join <name>?", plus "Your squad's lobby closes." for a host; Join / Stay, Stay focused, B / Esc
+is Stay and goes no further, the focus is trapped on the two buttons and goes back where it was on Stay. The toast
+still shows in a lobby. `FriendsInviteList` rebuilds only when its signature changes and puts the focus back on the
+same friend's button (or the nearest row's, or Open Friends). `MenuFriends` rebuilds the header and the list each on
+its own signature, and never the list while the code field or its pad keys have the focus (it catches up when the
+focus moves on).
+
+**What changed (SQL, `supabase/migrations/0005_friends_limits.sql`, new; 0004 untouched).** Five indexes
+`if not exists` (pending links by `at` and by requester, `friend_players.seen_at`, `friend_invites.at`,
+`friend_rate_log (kind, at)`). Helpers (invoker, revoked from public / anon / authenticated, path pinned):
+`friends_ip_key(raw)` (IPv4 as is, IPv4-mapped IPv6 as IPv4, other IPv6 as its /64, unparseable text cut to 64),
+`friends_client_ip()` now returns that key, `friends_recent` as two plain count queries, `friends_lock_pair(a, b)`
+(both players' advisory locks, the lower key first, the same key text as 0004's per-player lock). Client functions
+(security definer, path pinned, revoke from public and grant execute to anon, authenticated restated):
+`friends_register` (the try is logged before the players cap, the cap is `return {"error":"server_full"}`, then the
+sweep; the try row gets the new id on success), `friends_request` and `friends_accept` (the pair lock before any
+count), `friends_move_claim` (the same code with the same secret's hash answers `{id, code}` before the limits and
+is not counted). `friends_beat` is not re-created (it had no per-address cap; 0005 adds none). The mock follows each
+change line for line (`MockFriendsBackend.ip_key`, `claim_again_ok` = false emulates 0004), and the SQL text tests
+read the newest definition of each function across 0004 and 0005.
+
+**Calls I made.** (1) A limit that is already reached in `friends_register` is still **raised** and not logged, so a
+flood from one address cannot fill the global per-minute count; only tries that pass the limits are logged, then
+counted even when `server_full` refuses them. (2) With the cap before the sweep, a full service sweeps only from beats
+(one in a hundred) and pg_cron, not from registers; 5000 is far off. (3) The 0005 helpers stay invoker functions as
+in 0004. (4) Recovery against 0004 uses a heartbeat rather than a new RPC, so the client needs nothing 0004 lacks.
+(5) `must_ask()` also asks during CREATING / JOINING and for a LAN lobby; Join on a LAN lobby leaves it first. (6) A
+friend that cannot be joined still goes straight to `join_friend`, which says why (no question for nothing).
+
+**What I ran** (headless only, `--audio-driver Dummy`, worktree `.wt/day-cycle`, branch `u30-fix-friends`): one
+editor import pass; `check_scripts.gd`: 1364 scripts, 0 failed; GUT `-gselect=test_u30` (113 tests, includes the new
+`test_u30_review_fixes`, 18 tests) after one fix to the 0005 text test (it now ignores comments); `test_u30_friends`
+58/58 after it; `-gselect=test_menu` 42/42; `-gselect=test_lobby` 24/24; smokes `smoke_friends`, `smoke_lobby`,
+`smoke_menus` (results in the commit's hand-back). pglast 8.9 (the real Postgres parser) parsed 0005: 26
+statements, 8 plpgsql bodies; 0004 again: 82 and 16.
+
+**Not proven.** 0005 has never run on a database (no apply, no call to the live project: the owner decides). The /64
+sharing over the wire, the `server_full` count and the accept burst need the "After 0005" checks. Nothing was tried
+with a real pad, in a window, or between two PCs; the focus tests use a SubViewport.
