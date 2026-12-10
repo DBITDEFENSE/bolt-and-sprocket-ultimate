@@ -417,7 +417,7 @@ func _trace(from: Vector3, dir: Vector3) -> Vector3:
 	var dmg: float = soldier.weapon_damage() * float(cfg.get("damage_mult", 0.55)) * float(lm.get(String(wl), 1.0))
 	z.last_hit_bone = hb.bone
 	if ZombieGore.blood_allowed():
-		Effects.blood(pos, -dir)
+		Effects.blood(pos, -dir, true)
 	if z.take_damage(dmg, hb.limb, soldier.weapon_id, 0, &"bullet"):
 		kills += 1
 		if soldier.squad != null:

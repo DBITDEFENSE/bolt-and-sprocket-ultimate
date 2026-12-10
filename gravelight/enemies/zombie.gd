@@ -3539,6 +3539,9 @@ var _ragdoll: PhysicalBoneSimulator3D = null
 var _ragdoll_started: bool = false
 var _decals: Array[MeshInstance3D] = []
 var _decal_i: int = 0
+## T-407: the bullet craters on this body (ZombieBody.crater_mesh), recycled oldest first.
+var _craters: Array[MeshInstance3D] = []
+var _crater_i: int = 0
 var _head_popped: bool = false
 var _tree_state: String = ""
 var _loco_clip: String = "walk_a"
@@ -3875,6 +3878,8 @@ func _apply_variant(variant: String) -> void:
 	_body.set_surface_override_material(0, null)
 	_pivot.scale = Vector3.ONE * _height
 	for d: MeshInstance3D in _decals:
+		d.hide()
+	for d: MeshInstance3D in _craters:
 		d.hide()
 	# gear pieces
 	for g: MeshInstance3D in _gear:
@@ -4352,9 +4357,12 @@ func _pop_head_fx() -> void:
 		Effects.gore.spurt(at)   # the neck keeps pumping (gore rework)
 
 
-## A wound decal on the struck limb (cheap quads, recycled per zombie).
+## A wound decal on the struck limb (cheap quads, recycled per zombie). T-407: with Gore on Full, a round that went
+## in (Effects' hit ledger) leaves a crater where it went in instead, and a heavy round one where it came out.
 func _wound(limb: StringName, side: String = "") -> void:
 	if ZombieGore.level() == "off":
+		return
+	if _craters_from_hits(limb, side):
 		return
 	var choices: Array = []
 	match limb:
@@ -4397,6 +4405,105 @@ func _wound(limb: StringName, side: String = "") -> void:
 	var out: Vector3 = Vector3(cos(a), 0, sin(a))
 	d.position = out * r + Vector3(0, y, 0)
 	d.basis = Basis.looking_at(-out, Vector3.UP).scaled(Vector3.ONE * randf_range(0.07, 0.15))
+	d.show()
+
+
+## The bones a hit on `limb` may sit on (the crater follows the nearest).
+static func _crater_bones(limb: StringName, side: String) -> PackedStringArray:
+	match limb:
+		&"head":
+			return PackedStringArray(["Head", "Neck"])
+		&"neck":
+			return PackedStringArray(["Neck", "Head"])
+		&"arms":
+			return PackedStringArray(["LeftUpperArm", "LeftLowerArm", "LeftHand"]) if side == "l" \
+				else PackedStringArray(["RightUpperArm", "RightLowerArm", "RightHand"])
+		&"legs":
+			return PackedStringArray(["LeftUpperLeg", "LeftLowerLeg"]) if side == "l" \
+				else PackedStringArray(["RightUpperLeg", "RightLowerLeg"])
+	return PackedStringArray(["Chest", "Spine", "Hips", "Neck"])
+
+
+## T-407: craters where this frame's rounds went into this body. False when there were none to place (Gore below
+## Full, a hit that was no round: a knife, a blast, fire), so the old wound decal is laid instead.
+func _craters_from_hits(limb: StringName, side: String) -> bool:
+	if not ZombieGore.blood_allowed() or Effects.gore == null:
+		return false
+	var c: Dictionary = ZombieGore.crater_cfg()
+	if c.is_empty():
+		return false
+	var hits: Array = Effects.take_hits_near(global_position + Vector3.UP * 0.9 * _height, float(c.get("radius_m", 1.5)) * _height,
+		int(c.get("per_hit", 4)))
+	if hits.is_empty():
+		return false
+	var bones: PackedStringArray = _crater_bones(limb, side)
+	var size_k: float = float(c.get("size_k", 0.11))
+	var r_min: float = float(c.get("r_min_m", 0.024))
+	var r_max: float = float(c.get("r_max_m", 0.11))
+	var exit_k: float = float(c.get("exit_scale", 1.7))
+	var thick: Dictionary = c.get("thickness_m", {})
+	var placed: int = 0
+	for h: Array in hits:
+		var pos: Vector3 = h[0]
+		var back: Vector3 = h[1]
+		var prof: PackedFloat32Array = Effects.gore._prof(h[2])
+		var at: Node3D = _nearest_bone(bones, pos)
+		if at == null:
+			continue
+		var r: float = clampf(Effects.gore._rng.randf_range(prof[GoreFx.P_SIZE_MIN], prof[GoreFx.P_SIZE_MAX]) * size_k, r_min, r_max)
+		_gore_crater(at, pos - back * float(c.get("sink_m", 0.012)), back, r, false)
+		placed += 1
+		# a heavy round tears its way out of the far side
+		if prof[GoreFx.P_EXIT] >= float(c.get("exit_from", 0.5)) and Effects.gore._rng.randf() < prof[GoreFx.P_EXIT]:
+			var t: float = float(thick.get(String(limb), thick.get("torso", 0.24)))
+			var out_at: Vector3 = pos - back * t * _height
+			_gore_crater(_nearest_bone(bones, out_at), out_at + back * float(c.get("sink_m", 0.012)), -back, minf(r * exit_k, r_max * 1.4), true)
+			Effects.gore.chunks(out_at, -back, int(c.get("exit_chunks", 4)))
+	if placed > 0:
+		AudioDirector.play_3d("gore_splat", hits[0][0], float(c.get("splat_db", -9.0)), 0.08)
+	return placed > 0
+
+
+func _nearest_bone(bones: PackedStringArray, pos: Vector3) -> Node3D:
+	var best: Node3D = null
+	var best_d: float = INF
+	for b: String in bones:
+		var at: Node3D = bone_attachment(b)
+		if at == null or at.global_basis.get_scale().x < 0.01:
+			continue   # a severed chain's bones are scaled to nothing
+		var d: float = at.global_position.distance_squared_to(pos)
+		if d < best_d:
+			best_d = d
+			best = at
+	return best
+
+
+## One crater of radius `r` at `pos` on `at`, its face turned to `out` (out of the body).
+func _gore_crater(at: Node3D, pos: Vector3, out: Vector3, r: float, exit: bool) -> void:
+	if at == null:
+		return
+	var most: int = maxi(maxi(1, int(ZombieGore.crater_cfg().get("min_per_body", 6))),
+		int(round(float(ZombieGore.crater_cfg().get("per_body", 16)) * Effects.gore.horde_k())))
+	var d: MeshInstance3D
+	if _craters.size() < most:
+		d = MeshInstance3D.new()
+		d.name = "Crater%d" % _craters.size()
+		d.material_override = ZombieBody.crater_material()
+		d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_craters.append(d)
+	else:
+		d = _craters[_crater_i % _craters.size()]
+		_crater_i += 1
+	d.mesh = ZombieBody.crater_mesh(exit, Effects.gore._rng.randi())
+	if d.get_parent() != at:
+		if d.get_parent() != null:
+			d.get_parent().remove_child(d)
+		at.add_child(d)
+	var n: Vector3 = out.normalized() if out.length_squared() > 0.0001 else Vector3.FORWARD
+	var upv: Vector3 = Vector3.UP if absf(n.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
+	var b: Basis = Basis.looking_at(-n, upv)          # -Z into the body, +Z (the crater's face) out
+	b = Basis(n, Effects.gore._rng.randf() * TAU) * b
+	d.global_transform = Transform3D(b.scaled(Vector3.ONE * r), pos)
 	d.show()
 
 

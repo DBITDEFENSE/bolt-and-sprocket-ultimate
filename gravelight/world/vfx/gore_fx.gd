@@ -845,21 +845,21 @@ func _tick_spurts(delta: float) -> void:
 
 func _build_chunks(n: int) -> void:
 	var bit: SphereMesh = SphereMesh.new()
-	bit.radius = 0.02
-	bit.height = 0.026
+	bit.radius = 0.024   # T-407: meatier, wet
+	bit.height = 0.03
 	bit.radial_segments = 5
 	bit.rings = 2
 	var m: StandardMaterial3D = StandardMaterial3D.new()
-	m.albedo_color = Color(0.3, 0.035, 0.035)
-	m.roughness = 0.3
+	m.albedo_color = Color(0.32, 0.03, 0.03)
+	m.roughness = 0.2
 	bit.material = m
 	for i: int in n:
 		var p: CPUParticles3D = CPUParticles3D.new()
 		p.name = "Chunks%d" % i
 		p.emitting = false
 		p.one_shot = true
-		p.amount = 6
-		p.lifetime = 0.9
+		p.amount = 8
+		p.lifetime = 1.3   # long enough to reach the floor from a chest
 		p.explosiveness = 1.0
 		p.mesh = bit
 		p.direction = Vector3(0, 0, 1)
@@ -870,7 +870,7 @@ func _build_chunks(n: int) -> void:
 		p.angular_velocity_min = -400.0
 		p.angular_velocity_max = 400.0
 		p.scale_amount_min = 0.5
-		p.scale_amount_max = 1.7
+		p.scale_amount_max = 2.3
 		p.local_coords = false
 		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(p)

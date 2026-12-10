@@ -808,7 +808,7 @@ func _trace(origin: Vector3, dir: Vector3, w: WeaponInstance, hits: Dictionary) 
 				cur_h["limb"] = String(hb.limb)
 				cur_h["bone"] = hb.bone
 			hits[z] = cur_h
-			Effects.blood(pos, -dir)
+			Effects.blood(pos, -dir, true)
 			for rid: RID in z.hitbox_rids():
 				exclude.append(rid)
 			if hb.limb == &"wrist" or hb.limb == &"palm":

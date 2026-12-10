@@ -79,7 +79,8 @@ func test_the_data_is_dark_and_covers_every_weapon_class() -> void:
 	assert_false(GoreFx.blood_material().emission_enabled, "blood never glows")
 	assert_lt(GoreFx.blood_material().roughness, 0.3, "wet: it catches a lamp")
 	assert_not_null(load(GoreFx.SHADER), "the mark shader loads")
-	assert_true(float(classes["shotgun"]["chunks"]) > 0.0 and float(classes["pistol"]["chunks"]) == 0.0, "meat from a shotgun, not from a pistol")
+	# T-407: every round takes a bit of meat now; a shotgun takes far more than a pistol
+	assert_gt(float(classes["shotgun"]["chunks"]), float(classes["pistol"]["chunks"]) * 2.0, "more meat from a shotgun than a pistol")
 	assert_gt(float(classes["bolt"]["reach"]), float(classes["pistol"]["reach"]), "a rifle round carries further through")
 
 

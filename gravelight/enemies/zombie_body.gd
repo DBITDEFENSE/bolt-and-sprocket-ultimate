@@ -1580,6 +1580,119 @@ static func wound_mesh() -> ArrayMesh:
 	return _wound_mesh
 
 
+## T-407: the bullet craters (Zombie._crater). VARIANTS entry wounds and VARIANTS exit wounds, unit radius, facing +Z
+## (out of the body), built once and shared by every zombie: a near-black hole sunk into the body, a wall of dark meat,
+## a raised, torn wet rim with pale fat in it, and a ragged skirt of blood over the cloth. An exit wound is bigger
+## (the instance scale), its rim more torn and turned out, with splinters of bone in the meat. Vertex-coloured, one lit
+## wet surface, never emissive.
+const CRATER_VARIANTS: int = 3
+static var _craters: Array[ArrayMesh] = []
+static var _crater_mat: StandardMaterial3D
+
+
+static func crater_mesh(exit: bool, variant: int) -> ArrayMesh:
+	if _craters.is_empty():
+		for e: int in 2:
+			for v: int in CRATER_VARIANTS:
+				_craters.append(_build_crater(e == 1, 4070 + v * 31 + e * 977))
+	return _craters[(1 if exit else 0) * CRATER_VARIANTS + posmod(variant, CRATER_VARIANTS)]
+
+
+static func crater_material() -> StandardMaterial3D:
+	if _crater_mat == null:
+		_crater_mat = StandardMaterial3D.new()
+		_crater_mat.vertex_color_use_as_albedo = true
+		_crater_mat.roughness = 0.2          # wet
+		_crater_mat.metallic_specular = 0.6
+		_crater_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _crater_mat
+
+
+static func _build_crater(exit: bool, seed_v: int) -> ArrayMesh:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = seed_v
+	var n: int = 16
+	var hole_c: Color = Color(0.025, 0.002, 0.004)
+	var meat_c: Color = Color(0.2, 0.018, 0.022)
+	var rim_c: Color = Color(0.4, 0.055, 0.055)
+	var fat_c: Color = Color(0.58, 0.42, 0.33)
+	var skirt_c: Color = Color(0.17, 0.012, 0.016)
+	var edge_c: Color = Color(0.1, 0.008, 0.01)
+	var bone_c: Color = Color(0.82, 0.77, 0.66)
+	var depth: float = 0.75 if exit else 0.6
+	var bottom: Vector3 = Vector3(0, 0, -depth)
+	var wall: Array[Vector3] = []
+	var rim: Array[Vector3] = []
+	var skirt: Array[Vector3] = []
+	var rim_col: Array[Color] = []
+	for i: int in n:
+		var a: float = TAU * float(i) / float(n) + rng.randf_range(-0.12, 0.12)
+		var d: Vector3 = Vector3(cos(a), sin(a), 0)
+		var k: float = rng.randf_range(0.75, 1.2)
+		wall.append(d * 0.32 * k + Vector3(0, 0, -depth * rng.randf_range(0.45, 0.7)))
+		var torn: float = rng.randf_range(1.0, 1.5) if exit else rng.randf_range(0.95, 1.15)
+		rim.append(d * 0.55 * k * torn + Vector3(0, 0, rng.randf_range(0.1, 0.28) * (1.6 if exit else 1.0)))
+		var sk: float = rng.randf_range(0.9, 1.25) if rng.randf() > 0.25 else rng.randf_range(1.3, 1.9)   # a few runs
+		skirt.append(d * k * sk + Vector3(0, 0, 0.04))
+		rim_col.append(fat_c if rng.randf() < 0.22 else rim_c)
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var up: Vector3 = Vector3(0, 0, 1)
+	for i: int in n:
+		var j: int = (i + 1) % n
+		var ri: Vector3 = Vector3(rim[i].x, rim[i].y, 0).normalized()
+		var rj: Vector3 = Vector3(rim[j].x, rim[j].y, 0).normalized()
+		# the bottom of the hole
+		st.set_normal(up)
+		st.set_color(hole_c)
+		st.add_vertex(bottom)
+		st.set_color(hole_c)
+		st.add_vertex(wall[j])
+		st.add_vertex(wall[i])
+		# the wall of meat (faces into the hole)
+		_crater_quad(st, wall[i], wall[j], rim[j], rim[i], [meat_c, meat_c, rim_col[j], rim_col[i]], (up - ri * 0.8).normalized(), (up - rj * 0.8).normalized())
+		# the torn rim falling to the skirt (faces out)
+		_crater_quad(st, rim[i], rim[j], skirt[j], skirt[i], [rim_col[i], rim_col[j], skirt_c, skirt_c], (up + ri * 0.6).normalized(), (up + rj * 0.6).normalized())
+		# the skirt's ragged edge, darker
+		var oi: Vector3 = skirt[i] * rng.randf_range(1.05, 1.2) + Vector3(0, 0, -0.03)
+		var oj: Vector3 = skirt[j] * rng.randf_range(1.05, 1.2) + Vector3(0, 0, -0.03)
+		_crater_quad(st, skirt[i], skirt[j], oj, oi, [skirt_c, skirt_c, edge_c, edge_c], up, up)
+	if exit:   # splinters of bone standing out of the meat
+		for b: int in rng.randi_range(3, 5):
+			var a: float = rng.randf() * TAU
+			var base: Vector3 = Vector3(cos(a), sin(a), 0) * rng.randf_range(0.15, 0.4) + Vector3(0, 0, -depth * 0.4)
+			var tip: Vector3 = base + Vector3(cos(a) * 0.15, sin(a) * 0.15, rng.randf_range(0.35, 0.6))
+			var side: Vector3 = Vector3(-sin(a), cos(a), 0) * rng.randf_range(0.04, 0.08)
+			st.set_normal(Vector3(cos(a), sin(a), 0.5).normalized())
+			st.set_color(bone_c)
+			st.add_vertex(base - side)
+			st.add_vertex(base + side)
+			st.set_color(Color(0.92, 0.88, 0.8))
+			st.add_vertex(tip)
+	return st.commit()
+
+
+## One quad (a, b, c, d around it) of a crater: colours per corner, the a/d side's normal na and the b/c side's nb.
+static func _crater_quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, cols: Array, na: Vector3, nb: Vector3) -> void:
+	st.set_normal(na)
+	st.set_color(cols[0])
+	st.add_vertex(a)
+	st.set_normal(nb)
+	st.set_color(cols[1])
+	st.add_vertex(b)
+	st.set_color(cols[2])
+	st.add_vertex(c)
+	st.set_normal(na)
+	st.set_color(cols[0])
+	st.add_vertex(a)
+	st.set_normal(nb)
+	st.set_color(cols[2])
+	st.add_vertex(c)
+	st.set_normal(na)
+	st.set_color(cols[3])
+	st.add_vertex(d)
+
+
 ## Legacy: an ArrayMesh from [primitive, transform, material key] parts, one StandardMaterial3D surface per key.
 static func build_mesh(variant: String, parts: Array) -> ArrayMesh:
 	var groups: Dictionary = {}
