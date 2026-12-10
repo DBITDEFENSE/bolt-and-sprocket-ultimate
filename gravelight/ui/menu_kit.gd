@@ -545,7 +545,9 @@ static func switch_row(text_str: String, value: bool, cb: Callable) -> HBoxConta
 	var l: Label = r.get_child(0) as Label
 	l.mouse_filter = Control.MOUSE_FILTER_STOP   # the label toggles it too
 	l.gui_input.connect(func(e: InputEvent) -> void:
-		if e is InputEventMouseButton and (e as InputEventMouseButton).pressed and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		# T-404: not a greyed one (the Cheats switch of a public lobby read ON after a click on its words, cheats off)
+		if e is InputEventMouseButton and (e as InputEventMouseButton).pressed and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT \
+				and not c.disabled:
 			c.button_pressed = not c.button_pressed)
 	return r
 

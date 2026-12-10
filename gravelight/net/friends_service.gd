@@ -31,6 +31,7 @@ signal join_started(lobby_code: String)
 signal notice(text: String, good: bool)
 
 enum Status { OFF, IDLE, STARTING, OK, UNREACHABLE, UNAVAILABLE, MOVED }
+const ERR_MOVE_REFUSED: String = "move_refused"
 
 var status: Status = Status.IDLE
 ## The short key of the last failure ("" = none); FriendsRules.friendly() turns it into the page's line.
@@ -77,6 +78,11 @@ var _prof_ref: Dictionary = {}
 var _prof_f: Dictionary = {}
 var _prof_set: bool = false
 var _sent_invites: Dictionary = {}   # friend code -> the lobby they were invited to
+## T-404 (review G): which profile an answer belongs to. Bumped when the profile is swapped (an import) and by
+## start_over(); an answer whose call went out under another number is dropped (and never touches _busy again).
+var _gen: int = 0
+var _status_sig: String = "-"     # T-404 (review D1): status_changed only when what it describes changed
+var _sent_state: String = ""      # T-404 (review C): my_state() as the last heartbeat that worked sent it
 
 
 func _ready() -> void:
@@ -86,7 +92,7 @@ func _ready() -> void:
 		Lobbies.joined.connect(func(_l: Dictionary) -> void: activate())
 		Lobbies.changed.connect(_on_lobby_changed)
 		Lobbies.left.connect(func(_why: String) -> void: _on_lobby_changed())
-		GLBus.match_started.connect(func(_m: StringName) -> void: poke())
+		GLBus.match_started.connect(func(_m: StringName) -> void: poke(true))
 	_refresh_status()
 
 
@@ -109,6 +115,10 @@ func prof() -> Dictionary:
 
 
 func _on_profile_swapped() -> void:
+	_gen += 1          # an answer still on its way belongs to the old profile: dropped when it comes
+	_busy = false
+	_sent_state = ""
+	_sent_invites = {}
 	_load_cache()
 	presence = {}
 	invites = []
@@ -244,9 +254,28 @@ func retry() -> void:
 
 
 ## Ask for a fresh list soon (a lobby was joined or left, a match started): not sooner than heartbeat.min_gap_s
-## after the last call.
-func poke() -> void:
+## after the last call. T-404 (review C): `Lobbies.changed` fires on every Find a Game refresh (5 s) and on every
+## roster change, so a poke only counts when what the heartbeat would report of this player differs from what the
+## last one sent (`force`: a match started, the window came back), and never while calls are failing (the backoff
+## decides when the next one goes).
+func poke(force: bool = false) -> void:
+	if _fails > 0:
+		return
+	if not force and _state_key() == _sent_state:
+		return
 	_t = minf(_t, maxf(0.0, float(FriendsRules.beat_cfg().get("min_gap_s", 5)) - _since_call))
+
+
+## What a heartbeat would report of this player now, as one string (the poke compares it with the last one sent).
+func _state_key() -> String:
+	return JSON.stringify(my_state())
+
+
+## True when an answer's call went out for another profile (or before start_over). prof() first: a profile swapped
+## since is noticed there and bumps _gen.
+func _stale(g: int) -> bool:
+	prof()
+	return g != _gen
 
 
 func _soon() -> void:
@@ -291,7 +320,7 @@ func set_background(on: bool, elapsed: float = 0.0) -> void:
 	var was_stopped: bool = background_stopped()
 	_bg_t = elapsed if on else -1.0
 	if not on and was_stopped:
-		poke()
+		poke(true)
 
 
 ## The seconds between two heartbeats for what this player is doing now.
@@ -387,7 +416,10 @@ func _register() -> void:
 	_busy = true
 	status = Status.STARTING
 	_refresh_status()
+	var g: int = _gen
 	_call("register", {"secret": str(f["secret"]), "name": _my_name(), "card": _my_card()}, func(ok: bool, result: Variant, e: String) -> void:
+		if _stale(g):
+			return
 		_busy = false
 		if not ok or not (result is Dictionary) or FriendsRules.clean_code((result as Dictionary).get("code", "")) == "":
 			_common_failure(e if e != "" else "network")
@@ -407,37 +439,84 @@ func _register() -> void:
 
 
 ## An imported profile: trade the export's one-use ticket for a new secret of this PC's own.
+## T-404 (review A): the new secret is made once and kept in the profile (`move_secret`) BEFORE the call, and every
+## try sends that same one: a claim the service took whose answer was lost (the timeout, a blip, the game closed) is
+## then not lost. A service with 0005 answers the same claim again with the player; one with only 0004 answers
+## move_refused (the ticket is spent), so before calling a move failed the hub asks the service whether the kept
+## secret already opens this profile (a heartbeat with it). "rate_limited", "slow_down", network and http errors
+## are "try again later" (the backoff), never a failed move.
 func _claim() -> void:
 	var f: Dictionary = prof()
-	var fresh: String = FriendsRules.make_secret()
+	if not FriendsRules.is_secret(str(f["move_secret"])):
+		f["move_secret"] = FriendsRules.make_secret()
+		_save()   # before the call: a lost answer is tried again with this same secret
+	var fresh: String = str(f["move_secret"])
 	_busy = true
 	status = Status.STARTING
 	_refresh_status()
+	var g: int = _gen
 	_call("move_claim", {"code": str(f["code"]), "token": str(f["move"]), "secret": fresh}, func(ok: bool, result: Variant, e: String) -> void:
-		_busy = false
-		if not ok or not (result is Dictionary):
-			if e == "network" or e.begins_with("http_"):
-				_common_failure(e)
-			elif e == "not_applied" or e == "not_configured" or e == "off":
-				_common_failure(e)
-			else:
-				_claim_failed = true
-				last_error = "move_refused" if e == "" or e == "move_refused" else e
-				status = Status.IDLE
-				_refresh_status()
+		if _stale(g):
 			return
-		var p: Dictionary = prof()
-		p["id"] = str((result as Dictionary)["id"])
-		p["code"] = FriendsRules.clean_code((result as Dictionary)["code"])
-		p["secret"] = fresh
-		p["move"] = ""
-		_save()
-		_fails = 0
-		last_error = ""
-		status = Status.OK
-		_t = 0.05
-		_say("Your friends list moved to this PC.", true)
-		_refresh_status())
+		_busy = false
+		if ok and result is Dictionary and FriendsRules.clean_code((result as Dictionary).get("code", "")) != "":
+			_claimed(str((result as Dictionary).get("id", "")), str((result as Dictionary)["code"]), fresh)
+			return
+		if ok or e == "" or e == ERR_MOVE_REFUSED:
+			_check_claim(fresh)
+			return
+		_common_failure(e))   # network, http_*, rate_limited, slow_down, not_applied, ...: later, never a failed move
+
+
+## The service said move_refused: maybe because it already took this very claim (0004 answers a repeated one so).
+## A heartbeat with the kept secret tells: it works -> the list is here; bad_secret / no_player -> the move really
+## failed; anything else -> try again later.
+func _check_claim(fresh: String) -> void:
+	var f: Dictionary = prof()
+	if str(f["id"]) == "":
+		_claim_refused(ERR_MOVE_REFUSED)
+		return
+	var st: Dictionary = my_state()
+	st["next_s"] = int(interval())
+	_busy = true
+	var g: int = _gen
+	_call("beat", {"id": str(f["id"]), "secret": fresh, "state": st, "have": ""}, func(ok: bool, result: Variant, e: String) -> void:
+		if _stale(g):
+			return
+		_busy = false
+		if ok and result is Dictionary:
+			_claimed(str(prof()["id"]), str((result as Dictionary).get("code", prof()["code"])), fresh)
+			return
+		if e == "bad_secret" or e == "no_player":
+			_claim_refused(ERR_MOVE_REFUSED)
+			return
+		_common_failure(e if e != "" else "network"))
+
+
+func _claimed(id: String, code: String, fresh: String) -> void:
+	var p: Dictionary = prof()
+	if id != "":
+		p["id"] = id
+	if FriendsRules.clean_code(code) != "":
+		p["code"] = FriendsRules.clean_code(code)
+	p["secret"] = fresh
+	p["move"] = ""
+	p["move_secret"] = ""
+	_save()
+	_fails = 0
+	_claim_failed = false
+	last_error = ""
+	status = Status.OK
+	_t = 0.05
+	_say("Your friends list moved to this PC.", true)
+	_refresh_status()
+
+
+func _claim_refused(e: String) -> void:
+	_claim_failed = true
+	last_error = ERR_MOVE_REFUSED if e == "" or e == ERR_MOVE_REFUSED else e
+	status = Status.IDLE
+	_refresh_status()
 
 
 ## What this player is doing, as the heartbeat reports it: {status, map, round, players, slots, lobby, hidden, next_s}.
@@ -480,12 +559,17 @@ func _beat() -> void:
 		st["name"] = nm
 		st["card"] = card
 	_busy = true
+	var g: int = _gen
+	var key: String = _state_key()
 	_call("beat", _auth({"state": st, "have": _rev}), func(ok: bool, result: Variant, e: String) -> void:
+		if _stale(g):
+			return
 		_busy = false
 		if not ok or not (result is Dictionary):
 			_common_failure(e if e != "" else "network")
 			return
 		_sent_sig = sig
+		_sent_state = key
 		_fails = 0
 		last_error = ""
 		status = Status.OK
@@ -565,7 +649,10 @@ func _after_beat() -> void:
 	if h == "" or _busy:
 		return
 	_busy = true
+	var g: int = _gen
 	_call("move_arm", _auth({"token_hash": h}), func(ok: bool, _r: Variant, _e: String) -> void:
+		if _stale(g):
+			return
 		_busy = false
 		if ok and str(prof()["move_arm"]) == h:
 			prof()["move_arm"] = ""
@@ -582,6 +669,12 @@ func _refresh_status() -> void:
 		status = Status.OFF
 	elif status == Status.OFF:
 		status = Status.IDLE
+	# T-404 (review D1): only when something the page or the strip shows of the hub changed (it ran after every
+	# heartbeat, and the lobby's Invite list rebuilt its rows, and lost a controller's focus, every 20 s)
+	var sig: String = JSON.stringify([status, last_error, _claim_failed, code_renewed, my_code(), is_registered(), online_on()])
+	if sig == _status_sig:
+		return
+	_status_sig = sig
 	status_changed.emit()
 
 
@@ -672,7 +765,10 @@ func _act(fn: String, args: Dictionary, good_text: Callable) -> void:
 		activate()
 		_say("One moment: your friend code is being made. Try again in a few seconds.", false)
 		return
+	var g: int = _gen
 	_call(fn, _auth(args), func(ok: bool, result: Variant, e: String) -> void:
+		if _stale(g):
+			return   # asked for another profile (an import came in meanwhile): not this one's answer
 		if not ok:
 			if e == "bad_secret" or e == "no_player" or e == "not_applied" or e == "not_configured":
 				_common_failure(e)
@@ -734,8 +830,10 @@ func invite(code: String) -> void:
 		_say(FriendsRules.friendly("no_lobby"), false)
 		return
 	var nm: String = name_of(code)
-	_sent_invites[code] = lobby
-	_act("invite", {"code": code, "lobby": lobby}, func(_r: Dictionary) -> String: return "Invite sent to %s." % nm)
+	# T-404 (review D5): "Invited" only once the service took it (a failed invite leaves the button usable)
+	_act("invite", {"code": code, "lobby": lobby}, func(_r: Dictionary) -> String:
+		_sent_invites[code] = lobby
+		return "Invite sent to %s." % nm)
 
 
 ## Whether this friend was already invited to the lobby this player is in now (the Invite button reads "Invited").
@@ -828,8 +926,12 @@ func set_open_join(on: bool) -> void:
 ## After "moved to another PC" or a move that could not be made: drop the old code and get a new one.
 func start_over() -> void:
 	var f: Dictionary = prof()
-	for k: String in ["id", "code", "secret", "move", "move_arm"]:
+	for k: String in ["id", "code", "secret", "move", "move_arm", "move_secret"]:
 		f[k] = ""
+	_gen += 1          # an answer still on its way was for the code that is gone
+	_busy = false
+	_sent_state = ""
+	_sent_invites = {}
 	friends = []
 	incoming = []
 	outgoing = []
@@ -855,7 +957,10 @@ func forget() -> void:
 		start_over()
 		_active = false
 		return
+	var g: int = _gen
 	_call("forget", _auth(), func(ok: bool, _r: Variant, e: String) -> void:
+		if _stale(g):
+			return
 		if not ok and e != "no_player":
 			_say(FriendsRules.friendly(e if e != "" else "network"), false)
 			return
