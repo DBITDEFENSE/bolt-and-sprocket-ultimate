@@ -41,6 +41,7 @@ var use: MotorcycleUse = null
 var input_override: Variant = null     # smokes: Vector3(steer, throttle, boost) instead of the rider's keys
 var weapon_override: Variant = null    # smokes: true / false = the rider wants the weapon now
 var dismount_wanted: bool = false      # smokes: get off now
+var pose_override: Variant = null      # captures: Vector2(lean rad, steer) for a still in a turn (pose())
 
 # counters the smokes read
 var rides: int = 0
@@ -441,6 +442,9 @@ func _place_picture(delta: float) -> void:
 		return
 	var f: float = Engine.get_physics_interpolation_fraction()
 	var want_lean: float = _stand_lean() if mode == Mode.PARKED else (lean if mode == Mode.RIDDEN else 0.0)
+	if pose_override is Vector2:
+		want_lean = (pose_override as Vector2).x
+		steer = (pose_override as Vector2).y
 	_lean_vis = move_toward(_lean_vis, want_lean, delta * (1.6 if mode != Mode.RIDDEN else 3.5))
 	var yaw: float = rotation.y
 	var pos: Vector3 = global_position
@@ -457,7 +461,7 @@ func _place_picture(delta: float) -> void:
 		front_wheel.rotation.x = _spin_f
 	if rear_wheel != null:
 		rear_wheel.rotation.x = _spin_r
-	_stand_k = move_toward(_stand_k, 1.0 if mode == Mode.PARKED else 0.0, delta * 4.0)
+	_stand_k = move_toward(_stand_k, 1.0 if mode == Mode.PARKED and pose_override == null else 0.0, delta * 4.0)
 	if stand_node != null:
 		stand_node.rotation = Vector3(-1.4, 0, -0.15).lerp(Vector3(0.45, 0, -0.3), _stand_k)
 
@@ -916,6 +920,16 @@ func stand_at(x: float, z: float, yaw_deg: float) -> void:
 	_park_at(Vector3(x, home_pos.y, z), deg_to_rad(yaw_deg))
 	parked_back -= 1
 	input_override = null
+	pose_override = null
+
+
+## A capture's still of it in a turn, riderless: leaned `lean_deg` (right positive), the bars at `steer_in`, the
+## stand up, the lamp lit when `lit` is 1. (Pictures only: nothing moves.)
+func pose(lean_deg: float, steer_in: float, lit: float = 1.0) -> void:
+	pose_override = Vector2(deg_to_rad(lean_deg), steer_in)
+	_lean_vis = deg_to_rad(lean_deg)
+	steer = steer_in
+	_set_lamp(lit > 0.5)
 
 
 ## Spawns every motorcycle the map's json lists under `root` (a "Motorcycles" holder). Returns them.
