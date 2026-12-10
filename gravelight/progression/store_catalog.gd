@@ -71,10 +71,19 @@ static func thousands(n: int) -> String:
 
 ## Developer items (the weapon pipe's test entry) are live: store.json dev_items, the --store-dev user argument, or
 ## dev_override.
+## T-403: the --store-dev argument counts only for the owner's tools, never in a player's game. OS.is_debug_build()
+## alone cannot tell them apart (Play.bat and the launcher start the same editor binary, a debug build), so the
+## argument also needs a profile other than the player's own: a headless run (ProfileSave points it at
+## _headless_profile, T-389) or a tool that set a _qa_ / test profile. A test item bought there stays in that profile.
 static func dev_enabled() -> bool:
 	if dev_override >= 0:
 		return dev_override == 1
-	return bool(cfg().get("dev_items", false)) or OS.get_cmdline_user_args().has(DEV_ARG)
+	return bool(cfg().get("dev_items", false)) or (OS.get_cmdline_user_args().has(DEV_ARG) and dev_arg_allowed(OS.is_debug_build(), ProfileSave.path))
+
+
+## Pure, for the test: whether --store-dev may switch the developer items on in this run.
+static func dev_arg_allowed(debug_build: bool, profile_path: String) -> bool:
+	return debug_build and profile_path != ProfileSave.PATH
 
 
 static func item(id: String) -> Dictionary:

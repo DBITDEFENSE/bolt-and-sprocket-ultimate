@@ -76,7 +76,8 @@ func featured() -> Array:
 
 
 ## Buys with Coupons. Idempotent; all or nothing; the wallet never goes below 0; one ledger line per purchase.
-func purchase(item_id: String) -> Dictionary:
+## T-403: with `expected_price` (the price the confirm showed) a different price now is refused ("price").
+func purchase(item_id: String, expected_price: int = -1) -> Dictionary:
 	var s: Dictionary = _store()
 	if not StoreCatalog.ids().has(item_id):
 		return StoreBackend.result(false, "unknown", item_id, 0, int(s["wallet"]))
@@ -86,6 +87,10 @@ func purchase(item_id: String) -> Dictionary:
 			StoreWallet.own(ProfileSave.profile, [item_id])   # a bundle whose parts were all bought one by one
 		return StoreBackend.result(true, "already", item_id, 0, int(s["wallet"]))
 	var cost: int = StoreCatalog.price_of(item_id, have, week())
+	if expected_price >= 0 and cost != expected_price:
+		var changed: Dictionary = StoreBackend.result(false, "price", item_id, 0, int(s["wallet"]))
+		changed["price"] = cost
+		return changed
 	if cost > int(s["wallet"]):
 		return StoreBackend.result(false, "funds", item_id, 0, int(s["wallet"]), [], cost - int(s["wallet"]))
 	var granted: Array = []
@@ -105,6 +110,6 @@ func purchase(item_id: String) -> Dictionary:
 
 ## The earn hook (ProfileSave.finish_match, beside the XP award): pays a finished, tracked match. Returns
 ## StoreWallet.pay_match's dictionary; the caller saves the profile.
-func pay_match(round_reached: int, challenges_done: int) -> Dictionary:
+func pay_match(round_reached: int, challenges_done: int, round_from: int = 1) -> Dictionary:
 	_store()
-	return StoreWallet.pay_match(ProfileSave.profile, StoreCatalog.cfg().get("earn", {}), round_reached, challenges_done, day_key(), _now(), _ledger_max())
+	return StoreWallet.pay_match(ProfileSave.profile, StoreCatalog.cfg().get("earn", {}), round_reached, challenges_done, day_key(), _now(), _ledger_max(), round_from)

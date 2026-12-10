@@ -65,10 +65,13 @@ func price(item_id: String) -> int:
 	return StoreCatalog.price_of(item_id, owned())
 
 
-## Buys `item_id`. Returns {ok, reason, item, charged, balance, already, granted (item ids), short (Coupons missing)}.
+## Buys `item_id`. Returns {ok, reason, item, charged, balance, already, granted (item ids), short (Coupons missing),
+## price (what it costs now)}.
 ## reason: "" (bought), "already" (owned: ok, nothing charged), "unknown" (no such item on the shelves),
-## "funds" (not enough: `short` says how many more), "unavailable" (the backend cannot sell now).
-func purchase(_item_id: String) -> Dictionary:
+## "funds" (not enough: `short` says how many more), "price" (T-403: `expected_price` was given and the price is no
+## longer that, e.g. the week turned on Monday between the confirm and the click: nothing taken, `price` is the new
+## one), "unavailable" (the backend cannot sell now). `expected_price` -1 = buy at whatever it costs now.
+func purchase(_item_id: String, _expected_price: int = -1) -> Dictionary:
 	return result(false, "unavailable", _item_id)
 
 
@@ -79,8 +82,9 @@ func ledger() -> Array:
 
 ## A finished, tracked match (the earn hook in ProfileSave.finish_match): pays the wallet and returns
 ## {survived, rounds, challenges, daily, total, capped, balance}, or {} when this backend pays nothing here (a
-## server one would be told the match and pay on its side).
-func pay_match(_round_reached: int, _challenges_done: int) -> Dictionary:
+## server one would be told the match and pay on its side). T-403: `round_from` is the round the match's count
+## started on (1 from the start; a campaign map's resumed round), so the rounds paid are round_reached - round_from.
+func pay_match(_round_reached: int, _challenges_done: int, _round_from: int = 1) -> Dictionary:
 	return {}
 
 

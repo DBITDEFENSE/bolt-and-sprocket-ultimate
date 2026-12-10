@@ -22,6 +22,8 @@ var backend: StoreBackend = null
 var shelf_kind: String = "featured"
 var selected: String = ""
 var confirming: bool = false
+## T-403: the price the confirm box showed (-1 = none open); the purchase is refused if the price is no longer this.
+var confirm_price: int = -1
 ## The weapon a camo or an ink is shown on (and equipped on); "" = the item's own preview weapon.
 var preview_weapon: String = ""
 var view: MenuModelView = null
@@ -312,6 +314,7 @@ func pick_shelf(kind: String) -> void:
 	shelf_kind = kind
 	selected = _first_of(kind)
 	confirming = false
+	confirm_price = -1
 	_status = ""
 	for k: Variant in _tabs.keys():
 		(_tabs[k] as Button).text = _tab_text(str(k))
@@ -326,6 +329,7 @@ func select(item_id: String) -> void:
 		return
 	selected = item_id
 	confirming = false
+	confirm_price = -1
 	_mark_selected()
 	refresh_side()
 
@@ -440,6 +444,7 @@ func open_part(item_id: String) -> void:
 	shelf_kind = kind
 	selected = item_id
 	confirming = false
+	confirm_price = -1
 	_status = ""
 	for k: Variant in _tabs.keys():
 		(_tabs[k] as Button).text = _tab_text(str(k))
@@ -470,8 +475,10 @@ func _buy_rows() -> void:
 		_side_box.add_child(nb)
 		return
 	if confirming:
+		if confirm_price < 0:
+			confirm_price = price
 		var ask: Label = MenuKit.para("Buy %s for %s? You will have %s left." % [str(StoreCatalog.item(selected).get("name", selected)),
-			StoreCatalog.amount_text(price), StoreCatalog.thousands(have - price)], 18, MenuKit.GOLD)
+			StoreCatalog.amount_text(confirm_price), StoreCatalog.thousands(have - confirm_price)], 18, MenuKit.GOLD)
 		ask.name = "Confirm"
 		_side_box.add_child(ask)
 		var h: HBoxContainer = HBoxContainer.new()
@@ -524,11 +531,13 @@ func equip_text(item_id: String, on: bool) -> String:
 func ask_buy() -> void:
 	print("[store] ask to buy %s" % selected)
 	confirming = true
+	confirm_price = backend.price(selected)   # T-403: the price the confirm shows is the price the click may charge
 	_refocus_side("ConfirmYes")
 
 
 func cancel_buy() -> void:
 	confirming = false
+	confirm_price = -1
 	_refocus_side("Buy")
 
 
@@ -544,8 +553,24 @@ func _refocus_side(node_name: String) -> void:
 func buy_confirmed() -> Dictionary:
 	print("[store] buy %s" % selected)
 	confirming = false
-	var res: Dictionary = backend.purchase(selected)
+	var res: Dictionary = backend.purchase(selected, confirm_price)   # (-1 when no confirm was shown: today's price)
+	confirm_price = -1
 	var nm: String = str(StoreCatalog.item(selected).get("name", selected))
+	if str(res.get("reason", "")) == "price":
+		# T-403: the price moved between the confirm and the click (the week turned on Monday): nothing was taken; the
+		# confirm comes back with the new price, to be answered again
+		var now_price: int = int(res.get("price", backend.price(selected)))
+		_status = "The price of %s changed: it is %s now. Nothing was taken." % [nm, StoreCatalog.amount_text(now_price)]
+		if now_price <= backend.wallet():
+			confirming = true
+			confirm_price = now_price
+		refresh_side()
+		rebuild(true)
+		var again: Control = _side_box.find_child("ConfirmYes" if confirming else "Buy", true, false) as Control
+		if again != null and again.is_inside_tree() and again.focus_mode == Control.FOCUS_ALL:
+			MenuKit.quiet()
+			again.grab_focus.call_deferred()
+		return res
 	if bool(res.get("ok", false)):
 		if not bool(res.get("already", false)):
 			bought += 1

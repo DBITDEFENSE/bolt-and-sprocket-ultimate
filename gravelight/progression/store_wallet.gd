@@ -121,8 +121,10 @@ static func _log(s: Dictionary, kind: String, ref: String, delta: int, now_unix:
 
 ## What one finished, tracked match pays (pure): {rounds, challenges, daily, total, capped}. `round_reached` is the
 ## round the match ended on (the rounds survived are one fewer); `first_today` adds the first-match-of-the-day bonus.
-static func match_award(cfg: Dictionary, round_reached: int, challenges_done: int, first_today: bool) -> Dictionary:
-	var survived: int = maxi(0, round_reached - 1)
+## T-403: `round_from` is the round the match's count started on: 1 from the start, a campaign map's resumed round
+## otherwise (that round was paid by the map before it), so the rounds paid are round_reached - round_from.
+static func match_award(cfg: Dictionary, round_reached: int, challenges_done: int, first_today: bool, round_from: int = 1) -> Dictionary:
+	var survived: int = maxi(0, round_reached - maxi(1, round_from))
 	var rounds: int = survived * maxi(0, int(cfg.get("per_round_survived", 0)))
 	var chal: int = maxi(0, challenges_done) * maxi(0, int(cfg.get("per_challenge", 0)))
 	var daily: int = maxi(0, int(cfg.get("first_match_of_day", 0))) if first_today else 0
@@ -134,12 +136,16 @@ static func match_award(cfg: Dictionary, round_reached: int, challenges_done: in
 
 ## Pays a finished match into the wallet (the earn hook, ProfileSave.finish_match). `day` is "YYYY-MM-DD" (local).
 ## Returns match_award's dictionary plus "balance".
-static func pay_match(prof: Dictionary, cfg: Dictionary, round_reached: int, challenges_done: int, day: String, now_unix: int, ledger_max: int = LEDGER_MAX_DEFAULT) -> Dictionary:
+## T-403: the day's bonus goes only to a LATER day than the last one that had it (ISO dates sort as strings, so
+## moving the clock back and forth cannot pay it twice), and only to a match that earned something from rounds or
+## challenges (a match quit on round 1 neither pays the bonus nor uses it up).
+static func pay_match(prof: Dictionary, cfg: Dictionary, round_reached: int, challenges_done: int, day: String, now_unix: int, ledger_max: int = LEDGER_MAX_DEFAULT, round_from: int = 1) -> Dictionary:
 	var s: Dictionary = shape(prof)
-	var first: bool = day != "" and str(s["last_earn_day"]) != day
-	var a: Dictionary = match_award(cfg, round_reached, challenges_done, first)
-	if first and int(a["total"]) > 0:
-		s["last_earn_day"] = day   # a match that paid nothing (round 1) does not use the day's bonus up
+	var earned: Dictionary = match_award(cfg, round_reached, challenges_done, false, round_from)
+	var first: bool = day != "" and day > str(s["last_earn_day"]) and int(earned["rounds"]) + int(earned["challenges"]) > 0
+	var a: Dictionary = match_award(cfg, round_reached, challenges_done, first, round_from) if first else earned
+	if first:
+		s["last_earn_day"] = day
 	a["balance"] = credit(prof, int(a["total"]), "earn", "match", now_unix, ledger_max)
 	return a
 

@@ -294,12 +294,43 @@ func open_store(store_item: String) -> MenuStore:
 	var st: MenuStore = MenuStore.new(store_item)
 	st.name = "Store"
 	add_child(st)
+	var before: Dictionary = draft_from_profile(ProfileSave.profile)
 	st.closed.connect(func() -> void:
-		if st.changed > 0:   # bought or equipped there: this page's draft starts again from the profile
-			draft = draft_from_profile(ProfileSave.profile)
+		if st.changed > 0:   # T-403: only what the Store equipped joins the draft; edits not yet saved here stay
+			draft = merge_profile_changes(draft, before, draft_from_profile(ProfileSave.profile))
 		_refresh_preview()
 		rebuild(true))
 	return st
+
+
+## T-403 (pure): the draft with every choice the profile changed between `before` and `after` (both
+## draft_from_profile shapes) taken over, and every other choice left as the draft has it. A purchase changes no
+## choice (it only unlocks), so after the Store only what it equipped moves.
+static func merge_profile_changes(d: Dictionary, before: Dictionary, after: Dictionary) -> Dictionary:
+	var out: Dictionary = d.duplicate(true)
+	var bo: Dictionary = before.get("outfits", {})
+	for s: Variant in (after.get("outfits", {}) as Dictionary).keys():
+		if str(after["outfits"][s]) != str(bo.get(s, "")):
+			(out["outfits"] as Dictionary)[s] = after["outfits"][s]
+	var bw: Dictionary = before.get("weapons", {})
+	for w: Variant in (after.get("weapons", {}) as Dictionary).keys():
+		var aw: Dictionary = after["weapons"][w]
+		var pw: Dictionary = bw.get(w, {}) if bw.get(w, null) is Dictionary else {}
+		for slot: Variant in aw.keys():
+			if str(aw[slot]) != str(pw.get(slot, "")):
+				var all: Dictionary = out["weapons"]
+				if not (all.get(w, null) is Dictionary):
+					all[w] = {"camo": "", "charm": "", "stamp": ""}
+				(all[w] as Dictionary)[slot] = aw[slot]
+	var bg: Array = before.get("gestures", [])
+	var ag: Array = after.get("gestures", [])
+	var og: Array = out["gestures"]
+	for i: int in mini(ag.size(), og.size()):
+		if i >= bg.size() or str(ag[i]) != str(bg[i]):
+			og[i] = ag[i]
+	if str(after.get("chalk", "")) != str(before.get("chalk", "")):
+		out["chalk"] = after["chalk"]
+	return out
 
 
 static var _swatches: Dictionary = {}
