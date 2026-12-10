@@ -149,3 +149,12 @@ The newest 20 matches are kept.
 3. `kinds.multikill.min_kills` (4) and `gap_s` (1.6): what counts as a burst.
 4. `kinds.close_call.low_frac` (0.2) and `confirm_s` (10): how close a close call must be.
 5. `min_score` (20): raise it to keep only the biggest moments.
+
+## The film recipe (proved 2026-12-09, through the Higgsfield connector, on credits)
+
+Two steps, because a video model given a game screenshot as its first frame keeps the game's look:
+
+1. **Restyle the still** with the default image model (`gpt_image_2_6`, the still as `image_references`, 16:9, 0.75 credits): "Turn this video game screenshot into a photorealistic live-action film still, keeping the exact same composition, camera angle and layout: <the place and what is in the frame, in plain words>. <light>, 35mm film grain. Remove every on-screen label and all text. No markings, no logos, no captions."
+2. **The film** from the restyled picture as `start_image`, 15 s, 16:9, the model drawn at random from those that take a start frame and run 15 s (`seedance_2_5`, `seedance_2_5_flash`, `seedance_2_0`, `magi_2`, `cinematic_studio_3_0`, `cinematic_studio_video_4_0`, `flux_3_video`, `grok_video_v15`, `grok_video_v15_lite`, `minimax_h3`, `minimax_h3_max`), with `film_prompt.txt` as the prompt. Quote first (`estimate_video_cost`): 15 credits for `grok_video_v15_lite` at 720p, 30 for `minimax_h3` (2K only).
+
+What the two proofs showed (start frame: the flak gun at night on the Crossroads Inn, `launcher/assets/news/u29_flak_night.jpg`): without step 1 (`minimax_h3`) the film starts on the screenshot and stays in the game's look, low-poly trees and all, with a fine burning airship at the end; with step 1 (`grok_video_v15_lite`) it is a live-action shot from the first frame. The capture itself was proved separately under WSL (a takedown in the test gym: 1280x720, no HUD in it); no film has been made from a still the game saved in a real match yet, because no rendered match has been played since T-402.
