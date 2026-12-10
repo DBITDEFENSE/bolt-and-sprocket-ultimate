@@ -1,5 +1,14 @@
 # NEEDS DEVIN
 
+## 2026-12-09, night (UPDATE 32: best moments, films, cards, bot mode, the review's fixes)
+- [ ] **Say what you clicked in the Store when it crashed**, and play one session with **Safe mode** on (launcher > Settings). If the Store and the jet stop crashing there, the cause is the renderer on its own thread.
+- [ ] **Play one match and look at Best moments** on the After-Action Report. Does the HUD blink when a moment is taken? Is there HUD in the pictures (Open folder)? If it blinks: `data/gravelight/moments.json` `hide_hud: false`.
+- [ ] **Watch the film** (launcher news, UPDATE 32) and say: films after every match by themselves (needs a Higgsfield key on this PC, 16 to 31 credits a match), or only when you ask?
+- [ ] **Apply `supabase/migrations/0005_friends_limits.sql` to the live project, or not.** I do it on your word; the after-apply checks are in `supabase/README.md`.
+- [ ] **Rocket Man on the other maps?** The bot can only rocket-jump where the machine stands (Crossroads Inn). Adding machines changes what players can buy there.
+- [ ] **Your Moments prices are my guess:** 500 Coupons a calling card, 300 an emblem (`data/gravelight/store.json` `moments`).
+- [ ] **Should other players see your picture on your card?** Today they see a stock Field Photo. Showing it means sending pictures between players; what that takes is in `docs/u32/t405_moment_cards.md`.
+
 ## 2026-12-09, later (UPDATE 30, The Front Door: menus, friends, the store's groundwork)
 - [ ] **Press UPDATE in the launcher** and look at the menus: main menu, Co-op, a lobby room with the map vote on. Tell me which page still looks unfinished; the pages I only brushed are Settings, Solo, Loadout, Customize, Collection, Stats and Challenges.
 - [ ] **Try Friends with a second PC or a friend.** Main menu > Friends shows your code. A request, a yes, joining a lobby and an invite between two real players have never run on the live service, only on the stand-in. If the page says the service is not reachable, the lobby project has paused again (see below).

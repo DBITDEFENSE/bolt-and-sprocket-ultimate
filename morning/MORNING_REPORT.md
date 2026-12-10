@@ -1,3 +1,33 @@
+# Morning report: UPDATE 32 (your follow-ups after UPDATE 30)
+
+**State: all on master, 2026-12-09. Press UPDATE.** No work order file; your sentences are quoted in `docs/DECISIONS.md` T-401 to T-406.
+
+- **The Store crash:** NOT found. Your game died 58 s in with Windows heap corruption and nothing in the log, the same exit code as the jet-boarding crash (T-380). Both had the renderer on its own thread and died while a new 3D view was being built. That is a lead, not a cause.
+  - Fixed on the way: my own menu wiring added an invite toast at every display change.
+  - The Store now writes a `[store]` line per step, so the next crash names the click.
+- **Best moments:** a match keeps its best six moments as pictures without the HUD (a run of kills, a takedown, a boss, the airship down, a clutch, a close call, a new best round), shows them on the After-Action Report, and writes a film prompt beside them.
+  - Proved once in a hidden software render: a takedown, 1280x720, no HUD in it.
+  - Never run on your card: a one-frame HUD blink and the cost of the capture are unknown.
+- **The films:** two 15-second films exist, both from the flak-gun-at-night picture, each with a model drawn at random. About 46 credits spent, about 509 left.
+  - The good one is in the launcher's news (UPDATE 32). Both files: `.smoke_logs/u32/films/dl/` in the project folder.
+  - The recipe: restyle the picture into a photoreal still first (under one credit), then the film (15 to 30). Without the first step the film keeps the game's look.
+  - Neither is from a match you played: no rendered match has run since the capture went in.
+- **Calling cards and emblems:** Store > Your Moments turns a saved moment into a calling card (500 Coupons) or an emblem (300), three crops each; equip under Customize > Player Card.
+  - Other players see a stock "Field Photo" in its place. Your picture never leaves your PC.
+  - Not built: players selling cards to each other, and showing your picture to others (both need pictures on a server and moderation).
+- **Bot mode:** stuck for about 4.4 s, it uses Rocket Man's rocket jump (the game has no player jetpack). Stuck twice in a match without it, it buys it next.
+  - Rocket Man's machine is on the Crossroads Inn only, so on other maps nothing changes.
+  - Every use writes a `[botmode]` line to the game log.
+- **The review of UPDATE 30** (three reviewers): the security design held; the pay for a match and some friends handling did not. Fixed:
+  - Co-op guests were paid no Coupons for rounds; a campaign map paid earlier maps' rounds again; a console round jump paid.
+  - Moving a friends list to another PC could lose it; Join on an invite closed a lobby you host without asking; the friends heartbeat ran four times too often on Find a Game; a pad lost its place in the lobby.
+  - Console `round`, `give_scrip`, `god`, `noclip`, `kill_all` now mark the match practice (no XP, unlocks or Coupons).
+- **Not applied:** `supabase/migrations/0005_friends_limits.sql` (the review's server-side limits). Read and parsed, never run on a database. The game works without it.
+- **What ran:** script check 1,372 scripts, 0 failed; on the merged code the test groups for moments and cards (34), UPDATE 30 (129), menus (42), player card (20), identity (15), bot mode (42); smokes store, friends, lobby, menus, four bot-mode smokes. The full unit suite was not rerun.
+- **Not tested:** anything on your graphics card; a live co-op match or campaign run for the pay fixes; friends between two PCs; a real pad; a match where the bot buys Rocket Man.
+
+---
+
 # Morning report: UPDATE 30, The Front Door (menus, friends, the store's groundwork)
 
 **State: merged to master on 2026-12-09.** Your sentence: "make the multiplayer menus and main menus look better, i feel like they can use some work, create a social aspect with friends online etc, lay ground work for a store where players can buy skins new weapons". Order `docs/work_orders/UPDATE_30.md`; DECISIONS T-396..T-400; one note per section in `docs/u30/`. **Nothing was seen on your graphics card**: every frame is a WSL software render.

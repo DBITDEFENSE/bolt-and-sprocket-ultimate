@@ -2,6 +2,21 @@
   "_comment": "The launcher reads this file from the branch of the channel the player is on (origin/<branch>:launcher/feed.json), so news goes live with a push, no launcher rebuild. Images: 'art/<file>' = bundled with the launcher (launcher/assets/art); 'repo:<path>' = a file in the game repo (shown once installed); 'repo:launcher/assets/news/<file>' = both (a launcher built after the picture shows it at once, an older one after UPDATE). 'images' adds a gallery to the article ({src, caption} or a plain path). Items with 'channels' only show on those channels. 'hero': true puts it in the big carousel. 'upcoming' is the Upcoming tab: proposals, no dates. How to add things: launcher/README.md.",
   "news": [
     {
+      "id": "u32-moments",
+      "type": "video",
+      "date": "2026-12-09",
+      "tag": "UPDATE 32",
+      "title": "Your best moments: saved, filmed, and worn as a calling card",
+      "summary": "The game now keeps pictures of each match's best moments. The Store can turn one into your own calling card or emblem, and a 15-second realistic film can be made from one. Bot mode rocket-jumps free when it is stuck.",
+      "body": "Best moments. A match now notices its big moments: a run of kills, a takedown, a boss going down, the airship coming down, a clutch, a close call, a new best round. It keeps the best six as pictures with the HUD left out and shows them on the After-Action Report under Best moments. They are saved on your PC only, the newest twenty matches. Settings, Gameplay, Save my best moments turns it off.\n\nThe film. From one of those pictures a 15-second realistic film can be made outside the game. The one here was made from a picture of the flak gun on the Crossroads Inn at night; it is a proof of the recipe, not a film of a match you played.\n\nYour Moments. A new shelf in the Store turns a saved moment into a calling card (500 Coupons) or an emblem (300), with a choice of three crops. You equip it under Customize, Player Card. Other players see a stock Field Photo card in its place: your picture never leaves your PC.\n\nBot mode. When the bot playing for you is stuck and its usual steps have not helped, it uses Rocket Man's rocket jump to get out. If it does not own Rocket Man and has been stuck twice in a match, it buys it next. Rocket Man's machine stands on the Crossroads Inn only.\n\nFixes from a review of UPDATE 30. Co-op guests are now paid Coupons for their rounds. A campaign map no longer pays the earlier maps' rounds again. Joining a friend from an invite asks first when you are in a lobby. Moving your friends to another PC no longer loses them when the answer gets lost on the way. A pad keeps its place in the lobby when the friends list refreshes.",
+      "image": "repo:launcher/assets/news/u32_moment_film.jpg",
+      "video": {
+        "src": "repo:launcher/media/u32_moment_film_720p.mp4",
+        "label": "Watch the 15-second film",
+        "duration": "0:15"
+      }
+    },
+    {
       "id": "u30-front-door",
       "date": "2026-12-09",
       "tag": "UPDATE 30",

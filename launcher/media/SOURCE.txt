@@ -11,3 +11,9 @@ beats and the re-run commands). Masters (1080p60) are in morning/screenshots/u27
 u27_takedowns_720p.mp4    u27_takedowns_trailer.mp4    20.1 s, 1280x720 H.264 High + AAC 192 kbit/s
 u27_jet_720p.mp4          u27_jet_trailer.mp4          29.6 s, 1280x720 H.264 High + AAC 192 kbit/s
 u27_totenvogel_720p.mp4   u27_totenvogel_trailer.mp4   29.5 s, 1280x720 H.264 High + AAC 192 kbit/s
+
+UPDATE 32 film (T-402), our own work: a 15 s film made with the owner's Higgsfield subscription from our own screenshot
+launcher/assets/news/u29_flak_night.jpg (restyled to a photoreal still, then the film; the recipe is in docs/u32/t402_moments.md).
+The download (1280x704) is in .smoke_logs/u32/films/dl/ on the owner's PC (not in git).
+
+u32_moment_film_720p.mp4  flak_night_real_grok_lite.mp4  15.0 s, 1280x720 H.264 High + AAC 192 kbit/s
