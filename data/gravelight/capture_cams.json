@@ -19269,6 +19269,117 @@
         {"name": "n1_I_ledger_out", "pos": [34.0, -18.0, 136.6], "yaw": 0.0, "pitch": 2.0, "do": ["hud_off", "callv:DayCycle:hold_hour:0:0.4", "power"], "settle_s": 1.0, "note": "the vault from the Ledger"},
         {"name": "n1_M_landing1_up", "pos": [-10.0, -4.0, 55.2], "yaw": 180.0, "pitch": 30.0, "do": ["hud_off", "callv:DayCycle:hold_hour:0:0.4", "power"], "settle_s": 1.0, "note": "the first landing, up at the stair house's south end (T-393: the block that hides the hillside)"}
     ]
-  }
+  },
+    "t410_krad": {
+      "map": "res://gravelight/maps/map00_crossroads/map00.tscn",
+      "bots": 0,
+      "settle_s": 6.0,
+      "_doc": "T-410: the Krad, the rideable motorcycle in front of the inn: parked (side, quarters, night), posed in a turn (Motorcycle.pose), the lamp at night, and the rider's view riding (use: Krad).",
+      "cams": [
+        {
+          "name": "krad_side",
+          "pos": [
+            23.4,
+            0.0,
+            -1.7
+          ],
+          "yaw": -65.0,
+          "pitch": -6.0,
+          "settle_s": 3.0,
+          "bright": true,
+          "do": [],
+          "note": "T-410: the Krad on its side stand from the stand side, 4.5 m, as seen leaving the front door: frame, flat twin, tank, saddle, panniers, girder fork, spoked wheels"
+        },
+        {
+          "name": "krad_side_night",
+          "pos": [
+            23.4,
+            0.0,
+            -1.7
+          ],
+          "yaw": -65.0,
+          "pitch": -6.0,
+          "settle_s": 2.0,
+          "do": [],
+          "note": "T-410: the same frame under the map's own light"
+        },
+        {
+          "name": "krad_front_quarter",
+          "pos": [
+            23.76,
+            0.0,
+            -5.72
+          ],
+          "yaw": -119.4,
+          "pitch": -8.0,
+          "settle_s": 2.0,
+          "bright": true,
+          "do": [],
+          "note": "T-410: three-quarter from the front: headlamp and visor, fork and spring, bars, the barrels sticking out"
+        },
+        {
+          "name": "krad_rear_quarter",
+          "pos": [
+            31.24,
+            0.0,
+            -1.48
+          ],
+          "yaw": 60.6,
+          "pitch": -8.0,
+          "settle_s": 2.0,
+          "bright": true,
+          "do": [],
+          "note": "T-410: three-quarter from behind on the off side: tail lamp, rack, panniers, the exhaust and silencer"
+        },
+        {
+          "name": "krad_leaned",
+          "pos": [
+            23.76,
+            0.0,
+            -5.72
+          ],
+          "yaw": -119.4,
+          "pitch": -8.0,
+          "settle_s": 1.5,
+          "bright": true,
+          "do": [
+            "callv:Krad:pose:30,0.35,1:0.6"
+          ],
+          "note": "T-410: the picture of a right turn (pose: 30 deg lean, bars turned, stand up, lamp on), riderless"
+        },
+        {
+          "name": "krad_lamp_night",
+          "pos": [
+            23.76,
+            0.0,
+            -5.72
+          ],
+          "yaw": -119.4,
+          "pitch": -8.0,
+          "settle_s": 1.5,
+          "do": [
+            "callv:Krad:pose:0,0,1:0.6"
+          ],
+          "note": "T-410: the headlamp lit at night (a shadowless spot light, only while ridden)"
+        },
+        {
+          "name": "krad_ride",
+          "pos": [
+            26.4,
+            0.0,
+            -3.1
+          ],
+          "yaw": -65.0,
+          "pitch": -4.0,
+          "settle_s": 1.0,
+          "shot_after_s": 2.6,
+          "do": [
+            "callv:Krad:stand_at:27.5,-3.6,25:0.3"
+          ],
+          "use": "Krad",
+          "note": "T-410: the rider's view in motion: the camera's use gets on through Motorcycle.ride, which then rides straight on (bars, grips, the road going past)"
+        }
+      ]
+    }
 }
 }

@@ -1,0 +1,6 @@
+Title: The Krad's sounds (krad_engine, krad_start, krad_stop)
+Author(s): GRAVELIGHT (generated in code)
+Source: gravelight/tools_src/gen_audio_motorcycle.py (T-410)
+License: Owned (our own work)
+Credit line: none needed
+Notes: a flat-twin engine loop, the kick start, the run-down; synthesized with the gen_audio.py DSP core, no recordings or samples.

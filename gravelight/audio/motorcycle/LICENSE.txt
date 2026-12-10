@@ -1,0 +1,2 @@
+Owned: our own work (GRAVELIGHT). Synthesized from scratch by gravelight/tools_src/gen_audio_motorcycle.py
+(numpy / scipy DSP, no recordings, no samples). Free to use in this project without restriction.
