@@ -256,6 +256,10 @@
       "shove": "immune",
       "shield": false
     },
+    "der_koloss": {
+      "shove": "immune",
+      "shield": false
+    },
     "kranfuehrer": {
       "shove": "immune",
       "shield": false

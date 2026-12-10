@@ -37,6 +37,7 @@ const TABLES: PackedStringArray = [
 	"jet_bailout",   # T-376: the eject, the fall under the canopy, the demons on the way down
 	"vehicle_bots",   # T-377: bot mode in the jet and the tank
 	"jet_perf",   # T-373: flight-time visibility ranges and budgets
+	"bosses/koloss",   # T-409: DER KOLOSS, the brute that comes every few rounds on Map 0 and Map 1 (Koloss, KolossRound)
 
 ]
 

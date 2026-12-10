@@ -139,7 +139,8 @@
     "perks_lost": "perks_lost",
     "boss_spawned": {
       "foreman": "foreman_roar",
-      "screamer": "screamer_scream"
+      "screamer": "screamer_scream",
+      "der_koloss": "boss_roar_low"
     }
   },
   "sounds": {

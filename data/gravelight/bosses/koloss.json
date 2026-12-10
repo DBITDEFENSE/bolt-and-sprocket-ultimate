@@ -1,0 +1,159 @@
+{
+  "_doc": "T-409 DER KOLOSS (the owner's ask: a huge brute boss zombie that turns up every now and then). An original creature: Versuchstraeger 7 of Projekt Wiederkehr, a soldier the serum swelled into a 2.8 m brute until it failed; the Nachtglas growth it was injected through still glows violet between its shoulder blades. Loaded by Koloss.table() / KolossRound (gravelight/enemies/homage/koloss.gd, koloss_round.gd) through GLData.table(\"bosses/koloss\"). WHEN: schedule.maps[map id] = {first_round, every}: its first round, then every `every` rounds after the round it was last fought on (a reserved round - a horse, the Cousins, PAUL - or a Foreman / Bellringer round moves it on by one; never more than schedule.max_skip). A map without a row never gets it. It is a boss round in the HomageEncounter shape: the horde is cut to horde_fraction, the round is held open until it dies or leaves; failsafe_seconds after it came up it sinks back into the ground and returns return_after rounds later. HP = health_per_round x max(round, hp_min_round) x (1 + hp_player_step x (players - 1)) (the Foreman's 2,500 x round x the same player multipliers, a fifth lighter: round 12 solo 24,000, round 20 40,000). limb_mult replaces the weapon's limb multiplier for bullets (the head x1.5; the growth on its back x2.5, every damage kind; the hide and the arms take less). Damage against 100 health (250 with Ironhide); every attack telegraphs (pose + sound + light, never under 0.5 s): punch 45 (a long reach), slam 70 inside slam.radius_in / 30 out to slam.radius_out with a knockdown (the outer ring only knocks down a player on the ground: jump it), charge 65 + knockback + knockdown (it bowls the dead in its lane aside; a wall stops it dead and staggers it: x stagger.damage_mult, a boss takedown fits that window), grab-and-throw 40 + a knockdown (break it by melee, teammates' fire or the growth). Under enrage_fraction it roars, is enrage_speed_step faster per step, every slam sends an aftershock ring and its eyes burn hotter. bulk: the HomagePoseMod scale per rig bone (uniform, so the shared clips bend without shearing); height: the pivot scale on top. collision: the capsule that moves it (the navmesh is baked for a 0.5 m radius, 1.75 m high agent: a 1.8 m capsule goes everywhere a zombie goes; the body above it stoops under low ceilings, stoop block).",
+  "bosses": {
+    "der_koloss": {
+      "boss_id": "der_koloss",
+      "enabled": true,
+      "name": "DER KOLOSS",
+      "small": "VERSUCHSTRÄGER 7 · PROJEKT WIEDERKEHR",
+      "date_line": "WINTER 1944  ·  AKTE 7/W",
+      "schedule": {
+        "_doc": "first_round / every per map id; max_skip: how many rounds a taken round may push it on before it waits for the next slot",
+        "maps": {
+          "map00_crossroads": {"first_round": 12, "every": 8},
+          "map01_kaltenbrunn": {"first_round": 11, "every": 8}
+        },
+        "max_skip": 6
+      },
+      "health_per_round": 2000,
+      "hp_min_round": 10,
+      "hp_player_step": 0.75,
+      "horde_fraction": 0.65,
+      "failsafe_seconds": 300.0,
+      "return_after": 3,
+      "tier": "walk",
+      "speed": 1.7,
+      "height": 1.5,
+      "look_limit_deg": 70.0,
+      "enrage_fraction": 0.4,
+      "enrage_speed_step": 0.25,
+      "collision": {"radius": 0.48, "height": 1.8, "agent_radius": 0.5},
+      "bulk": {
+        "_doc": "uniform scale per rig bone on top of the clips (HomagePoseMod scl): a barrel chest and arms that hang to its knees; the head stays small",
+        "Spine": 1.08,
+        "Chest": 1.14,
+        "Neck": 0.78,
+        "LeftUpperArm": 1.3,
+        "RightUpperArm": 1.3,
+        "LeftLowerArm": 1.12,
+        "RightLowerArm": 1.12,
+        "LeftHand": 1.08,
+        "RightHand": 1.08
+      },
+      "hunch": {"Spine": 0.2, "Chest": 0.1, "Neck": -0.28},
+      "stoop": {
+        "_doc": "a ray up from its shoulders every check_s: under a ceiling lower than clear_m it bends forward (Spine + Chest, up to these radians; the neck lifts the head back to the front)",
+        "check_s": 0.15,
+        "clear_m": 2.95,
+        "range_m": 1.0,
+        "Spine": 0.55,
+        "Chest": 0.35,
+        "Neck": -0.4
+      },
+      "limb_mult": {
+        "head": 1.5,
+        "neck": 1.2,
+        "torso": 0.8,
+        "arms": 0.6,
+        "legs": 0.9,
+        "growth": 2.5
+      },
+      "dread": {
+        "radius": 26.0,
+        "near": 6.0,
+        "surface": "flesh",
+        "step_sound": "boss_stomp",
+        "step_shake": 0.25,
+        "step_radius": 16.0,
+        "look_cone_deg": 35.0
+      },
+      "arrival": {
+        "_doc": "heard and felt before it is seen: a far roar and the ground shaking at rumble_at, closer at roar_at, then it tears up out of the ground at spawn_at (rise_s), the title card card_s after",
+        "rumble_at": 0.5,
+        "roar_at": 3.5,
+        "spawn_at": 6.5,
+        "rise_s": 1.6,
+        "card_s": 1.0,
+        "shake": 0.35
+      },
+      "punch": {"range": 3.0, "telegraph": 0.55, "damage": 45, "knockback": 7.0, "cooldown": 1.8, "recover": 0.6},
+      "slam": {
+        "min_range": 0.0,
+        "max_range": 5.5,
+        "telegraph": 1.1,
+        "front_m": 1.6,
+        "radius_in": 3.0,
+        "radius_out": 6.5,
+        "damage_in": 70,
+        "damage_out": 30,
+        "knockdown_in": 1.4,
+        "knockdown_out": 0.9,
+        "zombie_push": 6.0,
+        "shake": 0.9,
+        "shake_radius": 24.0,
+        "cooldown": 9.0,
+        "recover": 1.2,
+        "aftershock_delay": 0.7,
+        "aftershock_radius": 9.0,
+        "aftershock_damage": 20
+      },
+      "charge": {
+        "min_range": 7.0,
+        "max_range": 22.0,
+        "telegraph": 1.2,
+        "speed": 11.0,
+        "max_m": 20.0,
+        "width": 1.6,
+        "damage": 65,
+        "knockback": 10.0,
+        "knockdown": 1.2,
+        "zombie_push": 7.5,
+        "zombie_land_damage": 60.0,
+        "cooldown": 11.0,
+        "recover": 1.0,
+        "max_s": 3.0
+      },
+      "grab": {
+        "_doc": "a hand closes on whoever stands right in front of it (reach_s), it lifts them for hold_s and throws: throw_mps away + a knockdown + damage. Broken early (break_melee hits by the held player, break_team_damage by teammates, break_weak_damage on the growth) it drops them and staggers for broken_stagger_s",
+        "range": 2.2,
+        "chance": 0.45,
+        "reach_s": 0.5,
+        "hold_s": 1.4,
+        "break_melee": 5,
+        "break_team_damage": 300.0,
+        "break_weak_damage": 250.0,
+        "max_hold": 2.0,
+        "throw_mps": 11.0,
+        "throw_damage": 40,
+        "throw_knockdown": 1.5,
+        "broken_stagger_s": 1.2,
+        "cooldown": 14.0
+      },
+      "stagger": {"wall_seconds": 2.8, "damage_mult": 1.6},
+      "status": {"grab": "boss_grab"},
+      "bots_alone": {
+        "enabled": true,
+        "hp_mult": 0.5,
+        "damage_mult": 0.6,
+        "cooldown_mult": 1.3,
+        "speed_mult": 0.9,
+        "horde_mult": 0.6,
+        "engage_after": 4.0,
+        "release_after": 2.0
+      },
+      "rewards": {
+        "scrip_per_player": 1500,
+        "drops": ["resupply"],
+        "unlocks": [],
+        "intel": [],
+        "flag": "koloss_down"
+      },
+      "lines": {
+        "koloss_warn": {"speaker": "OPR", "text": "The ground under you is moving. Something heavy is coming up. Keep your distance and hit it in the back."},
+        "koloss_enrage": {"speaker": "OPR", "text": "It's tearing itself apart. Don't let it near you now."},
+        "koloss_down": {"speaker": "OPR", "text": "Test carrier seven is down. Stay sharp: the round isn't over."},
+        "koloss_left": {"speaker": "OPR", "text": "It went back under. It will be back."}
+      }
+    }
+  }
+}
