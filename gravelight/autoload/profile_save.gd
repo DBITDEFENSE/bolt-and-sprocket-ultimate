@@ -1402,6 +1402,43 @@ func mark_practice() -> void:
 		cur_match["active"] = false
 
 
+## T-403: this match pays no Coupons (and changes nothing else): RoundManager.debug_set_round calls it, so the
+## Sherman's console jump, the dev launcher's round skip and every tool's jump never pay the rounds they skipped,
+## while the tools that check XP, unlocks and intel after a jump keep working (mark_practice would stop those).
+func mark_unpaid() -> void:
+	if not cur_match.is_empty():
+		cur_match["unpaid"] = true
+
+
+## T-403: RoundManager.resume_at (a campaign arrival or a begin_at start, host / solo): the round count goes on from
+## `left_on`, which the match before already paid (or which nobody played), so this match's Coupons count from it.
+func note_round_resume(left_on: int) -> void:
+	if not cur_match.is_empty():
+		cur_match["round_from"] = maxi(1, left_on)
+
+
+## T-403: the round this peer's match reached. The authority (host, solo) writes GameState.stats round; a co-op
+## client never does (RoundManager._process stops on clients): it mirrors RoundManager.current_round from the host's
+## state and hears every round_started, so it takes the larger of the stats value and what it saw this match. The
+## mirror is read only once this match has seen a round start: before that it can still hold the last match's round.
+func match_round() -> int:
+	var r: int = int(GameState.stats.get(&"round", 0))
+	if Net.is_authority() or cur_match.is_empty():
+		return r
+	var seen: int = int(cur_match.get("round_hi", 0))
+	if seen > 0:
+		r = maxi(r, maxi(seen, RoundManager.current_round))
+	return r
+
+
+## T-403: the round this match's Coupons count from (pay = reached - this): 1 for a match from the start; the
+## resumed round after RoundManager.resume_at; on a client (no resume_at runs there) the round before the first
+## round it saw start, so a late join or a rejoin within the grace pays only the rounds played since (the match
+## before the drop was finished and paid when the client went back to the menu).
+func match_round_from() -> int:
+	return maxi(1, int(cur_match.get("round_from", 1)))
+
+
 func _on_match_started(map_id: StringName) -> void:
 	if _tracked():
 		finish_match()
@@ -1419,6 +1456,8 @@ func _on_match_started(map_id: StringName) -> void:
 		"weapon_xp": {}, "weapon_ch": {}, "medals": [], "squad_start": squad_now(),
 		"live_rank": rank(), "live_veteran": veteran_level(),
 		"bp": {}, "touched": {}, "downed": false, "purchased": false, "jumped": false,
+		# T-403: the Coupons' round count (match_round_from / match_round); "unpaid" after a debug round jump
+		"round_from": 1, "round_hi": 0, "unpaid": false,
 	}
 	squad_totals = {}
 	if bool(cur_match["active"]):
@@ -1492,6 +1531,10 @@ func _weapon_kill(base: String, head: bool, crawler: bool, upgraded: bool) -> vo
 
 
 func _on_round_started(round_number: int, is_special: bool) -> void:
+	if not cur_match.is_empty():   # T-403: the rounds this match saw (a client's only round source; see match_round)
+		if int(cur_match.get("round_hi", 0)) <= 0:
+			cur_match["round_from"] = maxi(int(cur_match.get("round_from", 1)), round_number - 1)
+		cur_match["round_hi"] = maxi(int(cur_match.get("round_hi", 0)), round_number)
 	if practice:
 		return
 	# Map 1 unlocks on reaching round 10 at the inn (or the radio quest); Map 2 on round 30 at Kaltenbrunn.
@@ -1637,7 +1680,7 @@ func _on_game_over(_stats: Dictionary) -> void:
 func finish_match() -> void:
 	var gstats: Dictionary = GameState.stats
 	var map_key: String = String(GameState.map_id)
-	var r: int = int(gstats.get(&"round", 0))
+	var r: int = match_round()   # T-403: not gstats round alone: a co-op client never writes it
 	if not profile.has("best_round"):
 		profile["best_round"] = {}
 	var tracked: bool = not cur_match.is_empty() and bool(cur_match.get("active", false))
@@ -1704,7 +1747,11 @@ func finish_match() -> void:
 			unlocks.append(nm)
 	# UPDATE 30 (T-399, docs/STORE.md): the Store's currency, earned here and nowhere else: the rounds survived, the
 	# challenges finished this match and the day's first match (store.json "earn"). Never real money.
-	var coupons: Dictionary = StoreBackend.current().pay_match(r, (cur_match["challenges"] as Array).size())
+	# T-403: from the round this match started on (a campaign map does not pay the maps before it again), and nothing
+	# at all after a debug round jump (mark_unpaid).
+	var coupons: Dictionary = {}
+	if not bool(cur_match.get("unpaid", false)):
+		coupons = StoreBackend.current().pay_match(r, (cur_match["challenges"] as Array).size(), match_round_from())
 	last_summary = {
 		"xp": earned, "rank_before": rank_before, "rank_after": rank(), "progress_before": prog_before,
 		"progress_after": rank_progress(), "rank_ups": ups, "prestige": prestige(),

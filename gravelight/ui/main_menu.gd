@@ -149,6 +149,9 @@ func _ready() -> void:
 	_strip = _build_strip()
 	add_child(_strip)
 	resized.connect(_layout)
+	# T-404: the panel is placed from its width; the friends line grows after the first heartbeat ("3 friends online
+	# · 1 request"), so it is placed again whenever that width changes (connected here, once: _layout adds nothing)
+	_strip.minimum_size_changed.connect(_layout)
 	_layout()
 	show_column("main", false)
 	var guard: Control = Control.new()   # swallow clicks for a moment (T-025)

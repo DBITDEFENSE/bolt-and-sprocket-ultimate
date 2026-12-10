@@ -331,3 +331,26 @@ second run would test nothing). The main menu, the hub and the other pages are b
   Store.
 - To look at: `docs/captures/u30_menus/` (before / after pairs). The colours are from software rendering; the real
   ones need a look on the PC.
+
+## Review fixes (T-404)
+
+**What was wrong.** The review found five menu defects around the friends controls: the label of a greyed
+`MenuKit.switch_row` still toggled it (E); the main menu's player panel (`_strip`) was placed once and not again when
+its friends line grew (F); closing Friends or the Loadout opened from the lobby left the focus nowhere (D2); a lobby
+rebuild under an open page took the focus from it (D3); a greyed Start in the pinned row sent the focus to the top
+of the page (D4).
+
+**What changed.** `switch_row`'s label checks `disabled`. `main_menu._ready` connects
+`_strip.minimum_size_changed` to `_layout` (`_layout` itself still adds and connects nothing, T-401).
+`MenuScreen.open_over(page)` records the opener (and its path, for a button the rebuild makes again) and gives the
+focus back when the page closes; `has_page_over()` stops `rebuild`, `_focus_start` and `_refocus` from grabbing while
+a page is on top; a pinned-row control that cannot hold the focus hands it to the next enabled one in the row (or the
+first). `MenuLobby` opens Friends (strip and invite list) and the Loadout with `open_over`.
+
+**Calls I made.** For a host whose Start and Campaign are both greyed, the next enabled pinned button can be
+"Close the game"; I kept the rule simple (next enabled in the row) rather than special-casing it. The lead may prefer
+Leave or Ready there.
+
+**Ran.** check_scripts 0 failed; GUT `test_menu` 42/42, `test_lobby` 24/24, `test_u30` (with `test_u30_review_fixes`:
+the greyed switch, the panel re-layout, focus back after Friends and the Loadout, the room under a page, the greyed
+Start). **Not proven:** nothing with a real pad or in a window.

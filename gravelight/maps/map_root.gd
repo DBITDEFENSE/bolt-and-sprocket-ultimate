@@ -162,6 +162,7 @@ func _ready() -> void:
 	JetpackZombies.attach(self)   # T-295: the Duesenlaeufer (enemies.json "duesenlaeufer": tagged Gangers in rocket packs; every peer, the host decides)
 	ShermanEvent.attach(self)   # T-249: the Sherman, rounds 30..40 (the map json's "sherman_event" block; every peer, the host decides)
 	LazarusCinema.attach(self)   # T-194: the LAZARUS cutscenes at a match start (every peer; the host decides)
+	MatchMoments.attach(self)   # T-402: the match's best moments, this player's own stills (every peer; nothing on the wire)
 	for q: String in quest_files:
 		QuestManager.load_quest(q)
 	Campaign.restore_quests(self)   # UPDATE 07 (T-114): the egg's progress from the act before

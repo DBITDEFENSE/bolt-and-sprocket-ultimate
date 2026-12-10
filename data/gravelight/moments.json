@@ -1,0 +1,244 @@
+{
+  "_doc": "UPDATE 32 (T-402): the match's best moments (MatchMoments, gravelight/world/match_moments.gd; docs/u32/t402_moments.md). During a match each player's own game notices its most epic moments, gives each a kind and a score, keeps the best few and saves a still of each (its own view, no HUD) under user://moments/<match id>/ with match.json and film_prompt.txt (a prompt for a 15-second realistic film from the best still). enabled: the whole feature (the player's Settings switch 'Save my best moments' is GLSettings save_moments). max_stills: stills kept per match. spacing_s: the least seconds between two kept stills (a better moment inside that time replaces the older one). min_readback_s: the hard floor between two frame readbacks. min_score: a candidate below it is ignored. keep_matches: the newest match folders kept (older ones are deleted, only inside the moments folder). max_width: a still is scaled down to at most this wide. jpg_quality: 0..1. hide_hud: the HUD's layers are hidden for the one frame the still is read from (false: the still keeps the HUD and nothing ever blinks). thumb_width: the after-action strip's thumbnails. kinds: each kind's thresholds and score. bosses: enemy id -> the name a moment line uses (in-world, never a real person's name) and its score; a row with special: true is a lesser kill. maps: map id -> the place for the lines and the film prompt (setting, light). film: the prompt's parts; banned: words the prompt must never hold (an outside service's filter rejects or mangles them; a unit test checks every kind on every map).",
+  "enabled": true,
+  "max_stills": 6,
+  "spacing_s": 8.0,
+  "min_readback_s": 3.0,
+  "min_score": 20,
+  "keep_matches": 20,
+  "max_width": 1280,
+  "jpg_quality": 0.9,
+  "hide_hud": true,
+  "thumb_width": 192,
+  "keep_layers": [
+    "LookPost",
+    "BlastScreen",
+    "DreadFx",
+    "AfterAction"
+  ],
+  "kinds": {
+    "multikill": {
+      "gap_s": 1.6,
+      "min_kills": 4,
+      "max_kills": 20,
+      "base": 40,
+      "per_extra_kill": 10,
+      "fast_bonus": 25
+    },
+    "takedown": {
+      "base": 45,
+      "boss_bonus": 30
+    },
+    "boss_kill": {
+      "local_bonus": 10,
+      "squad_mult": 0.75
+    },
+    "airship_down": {
+      "air": 100,
+      "landed": 70
+    },
+    "rocket_down": {
+      "score": 85,
+      "medal": "medal_v2_down"
+    },
+    "clutch": {
+      "last_standing": 70,
+      "last_standing_medal": "medal_last_standing",
+      "revive": 65,
+      "revive_medal": "medal_clutch_revive"
+    },
+    "close_call": {
+      "low_frac": 0.2,
+      "confirm_s": 10.0,
+      "base": 45,
+      "low_bonus": 20
+    },
+    "personal_best": {
+      "score": 55
+    }
+  },
+  "bosses": {
+    "foreman": {
+      "name": "the Foreman",
+      "score": 75
+    },
+    "screamer": {
+      "name": "a Screamer",
+      "score": 45,
+      "special": true
+    },
+    "shield_cell": {
+      "name": "a Shield Cell",
+      "score": 40,
+      "special": true
+    },
+    "cousin_hammer": {
+      "name": "one of the Cousins",
+      "score": 90
+    },
+    "cousin_reach": {
+      "name": "one of the Cousins",
+      "score": 90
+    },
+    "cousin_alix": {
+      "name": "one of the Cousins",
+      "score": 90
+    },
+    "paul": {
+      "name": "the mine's great boss",
+      "score": 95
+    },
+    "the_slender": {
+      "name": "the harbour's tall boss",
+      "score": 95
+    },
+    "der_kielholer": {
+      "name": "Der Kielholer",
+      "score": 95
+    },
+    "totenross": {
+      "name": "Das Totenross",
+      "score": 90
+    },
+    "totenross_fuhrmann": {
+      "name": "Der Fuhrmann",
+      "score": 90
+    },
+    "kranfuehrer": {
+      "name": "Der Kranfuehrer",
+      "score": 90
+    },
+    "bordwart": {
+      "name": "Der Bordwart",
+      "score": 90
+    },
+    "account_manager": {
+      "name": "the Account Manager",
+      "score": 95
+    },
+    "testpilot": {
+      "name": "the Test Pilot",
+      "score": 95
+    }
+  },
+  "maps": {
+    "map00_crossroads": {
+      "place": "at the Crossroads Inn",
+      "setting": "a snowbound roadside inn at a lonely crossroads in Silesia, winter 1944, a crashed plane burning in the field",
+      "light": "cold moonlight on deep snow through small windows, warm oil lamps inside, breath steaming"
+    },
+    "map01_kaltenbrunn": {
+      "place": "at Kaltenbrunn",
+      "setting": "a salt mine and its research works at night under snow in Silesia, winter 1944, white salt tunnels below",
+      "light": "harsh work lamps and swinging bulbs, glittering salt walls, a faint violet glow from deep below"
+    },
+    "map02_totenhafen": {
+      "place": "at Totenhafen",
+      "setting": "a vast concrete submarine pen cut into a Baltic sea cliff, January 1945, a winter storm and the tide rising",
+      "light": "storm light outside, wet concrete shining under caged lamps, sea spray drifting in"
+    },
+    "map04a_thalbach": {
+      "place": "at Werk Thalbach",
+      "setting": "an abandoned aircraft works in a forest valley, May 1945, half-built flying-wing aircraft standing in a giant hangar",
+      "light": "low fog pooling on the hangar floor, dim work lights and moonlight through netting"
+    },
+    "map04b_kranich": {
+      "place": "aboard the Kranich",
+      "setting": "the inside of a giant flying-wing aircraft at night high over the sea, narrow metal corridors, every seat empty",
+      "light": "red cabin lamps, the cold blue night outside the gun blisters, a violet engine hum"
+    },
+    "map04c_groomlake": {
+      "place": "at Groom Lake",
+      "setting": "a remote dry lake bed in the Nevada desert at dawn, a burning aircraft wreck on the white salt",
+      "light": "pale dawn light over the salt flat, long shadows, heat haze and the orange glow of fire"
+    },
+    "map04d_mondlicht": {
+      "place": "at the Mondlicht relay station",
+      "setting": "a cramped relay station on the grey surface of the moon, the Earth hanging in a black sky",
+      "light": "hard white sunlight and pitch-black shadows outside, flickering cabin lights and frost inside"
+    },
+    "default": {
+      "place": "",
+      "setting": "a dark, snowbound place somewhere in Europe in the winter of 1944",
+      "light": "cold moonlight and a few failing lamps, breath steaming in the air"
+    }
+  },
+  "weapon_words": {
+    "pistol": "a pistol",
+    "bolt": "a bolt-action rifle",
+    "rifle": "a rifle",
+    "smg": "a submachine gun",
+    "assault": "an automatic rifle",
+    "shotgun": "a shotgun",
+    "lmg": "a heavy machine gun",
+    "sniper": "a long rifle",
+    "launcher": "a rocket tube",
+    "special": "a flame projector",
+    "wonder": "a strange glowing weapon",
+    "melee": "a trench knife",
+    "": "a rifle"
+  },
+  "film": {
+    "seconds": 15,
+    "open": "A 15-second realistic live-action film shot that begins exactly on this still frame.",
+    "mood": "The mood is frightening and tense, a slow-burning suspense film.",
+    "close": "Keep the people, place and time of day; plain clothing with no markings, no text, no logos.",
+    "pad": "Wind and distant gunfire hang in the air, and the dread builds second by second.",
+    "actions": {
+      "multikill": "A lone survivor with {weapon} holds the room as pale gaunt figures pour from the dark; {count} of them fall in bursts of muzzle flash and smoke.",
+      "takedown": "A survivor meets one of the dead at arm's length, wrestles it down and finishes it in one swift move, then looks up, breathing hard.",
+      "boss_kill": "A towering misshapen figure, far bigger than the others, staggers under the survivors' fire and crashes down, dust and embers drifting around it.",
+      "special_kill": "A twisted, faster figure lunges from the gloom and is cut down by {weapon} a few steps short of the survivors.",
+      "airship_down": "A huge dark airship overhead breaks apart in fire, its burning frame falling slowly out of the night sky as the survivors watch.",
+      "rocket_down": "A rocket rising on a column of fire is struck and bursts apart high above, raining burning pieces into the dark.",
+      "clutch": "The last survivor still standing backs into a corner, reloading with shaking hands, as the final pale gaunt figures close in.",
+      "clutch_revive": "A survivor drags a fallen friend back onto their feet at the very last second while the dead close in from every side.",
+      "close_call": "A wounded survivor, barely standing, staggers back from a lunging figure, steadies against the wall and fights on, breath steaming.",
+      "personal_best": "The survivors brace at the windows as distant shapes cross the ground toward them, further into the night than they have ever lasted."
+    },
+    "cameras": {
+      "multikill": "Camera: steady handheld at shoulder height, slowly pushing in, jolting with each shot.",
+      "takedown": "Camera: close and low on the struggle, then a slow tilt up to the face.",
+      "boss_kill": "Camera: low angle looking up at the giant, then a slow pull back as it falls.",
+      "special_kill": "Camera: a quick handheld whip toward the lunge, then holding still.",
+      "airship_down": "Camera: a slow tilt up from the survivors to the sky, holding wide on the fall.",
+      "rocket_down": "Camera: wide and steady on the sky, then drifting down to the survivors' faces.",
+      "clutch": "Camera: a slow push-in on the survivor, the shapes dark at the frame's edge.",
+      "clutch_revive": "Camera: tight handheld on the two survivors, shaking with each impact.",
+      "close_call": "Camera: unsteady handheld at eye level, drifting out of focus, then steadying.",
+      "personal_best": "Camera: a slow tracking shot along the windows, ending on a tired face."
+    },
+    "banned": [
+      "horror",
+      "blood",
+      "bloody",
+      "gore",
+      "gory",
+      "zombie",
+      "zombies",
+      "undead",
+      "corpse",
+      "in the style of",
+      "nazi",
+      "swastika",
+      "ss",
+      "wehrmacht",
+      "luftwaffe",
+      "walther",
+      "luger",
+      "browning",
+      "webley",
+      "thompson",
+      "springfield",
+      "mauser",
+      "garand",
+      "paul",
+      "slender",
+      "jakub",
+      "dutch",
+      "peg",
+      "deacon",
+      "wren"
+    ]
+  }
+}

@@ -29,6 +29,10 @@ var _restart: Button = null
 var _notice_text: String = ""
 var _notice_good: bool = true
 var _dirty: bool = false
+## T-404 (review D6): what the header and the list showed at their last build (they are made again only when this
+## changes, and the list never while a code is being typed: it waits until the field lets go of the focus)
+var _header_shown: String = "-"
+var _content_shown: String = "-"
 
 
 func _init() -> void:
@@ -42,7 +46,19 @@ func _ready() -> void:
 	Friends.status_changed.connect(_queue_redraw_page)
 	Friends.notice.connect(_on_notice)
 	Friends.join_started.connect(_on_join_started)
+	get_viewport().gui_focus_changed.connect(_on_focus_changed)
 	Friends.activate()
+
+
+func _exit_tree() -> void:
+	if get_viewport() != null and get_viewport().gui_focus_changed.is_connected(_on_focus_changed):
+		get_viewport().gui_focus_changed.disconnect(_on_focus_changed)
+
+
+## T-404: the list waited while a code was typed; the focus moved on, so what changed meanwhile is shown now.
+func _on_focus_changed(_c: Control) -> void:
+	if not _closing and not _typing() and _content_sig() != _content_shown:
+		_queue_redraw_page()
 
 
 func page_key() -> String:
@@ -59,8 +75,32 @@ func _redraw() -> void:
 	_dirty = false
 	if not is_inside_tree() or _closing:
 		return
-	_refresh_header()
-	rebuild(true)
+	if _header_sig() != _header_shown:
+		_refresh_header()
+	if _content_sig() != _content_shown and not _typing():
+		rebuild(true)
+
+
+## T-404: the code field (or a controller's letter keys under it) has the focus: the list is not made again now.
+func _typing() -> bool:
+	var f: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	if f == null or not is_instance_valid(_code_field):
+		return false
+	var keys: Node = content.get_node_or_null("PadKeys")
+	return f == _code_field or (keys != null and keys.is_ancestor_of(f))
+
+
+## Everything the header shows, as one string.
+func _header_sig() -> String:
+	return JSON.stringify([tab, Friends.my_code_text(), Friends.status_line(), Friends.status, Friends.can_start_over(), _notice_text,
+		_notice_good, Friends.online_count(), Friends.incoming.size()])
+
+
+## Everything the list of the open tab can show, as one string.
+func _content_sig() -> String:
+	return JSON.stringify([tab, _confirm, Friends.friends, Friends.incoming, Friends.outgoing, Friends.blocked, Friends.presence,
+		Friends.invites, Friends.invite_lobby(), Friends.is_registered(), Friends.online_on(), Friends.setting("appear_offline"),
+		Friends.setting("open_join"), ProfileSave.profile.get("recent_squad", [])])
 
 
 func _on_notice(text: String, good: bool) -> void:
@@ -105,6 +145,12 @@ func build_header() -> void:
 
 
 func _refresh_header() -> void:
+	_header_shown = _header_sig()
+	# (a controller on Copy or a tab keeps its place: the buttons are made again under the same names)
+	var f: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	var was: String = ""
+	if f != null and (_code_line.is_ancestor_of(f) or _tab_bar.is_ancestor_of(f)):
+		was = str(header.get_path_to(f))
 	for c: Node in _code_line.get_children():
 		_code_line.remove_child(c)
 		c.queue_free()
@@ -147,6 +193,10 @@ func _refresh_header() -> void:
 		if id == tab:
 			b.add_theme_color_override("font_color", MenuKit.GOLD)
 		_tab_bar.add_child(b)
+	var again: Control = header.get_node_or_null(was) as Control if was != "" else null
+	if again != null:
+		MenuKit.quiet()
+		again.grab_focus()
 
 
 func _set_tab(id: String) -> void:
@@ -167,6 +217,7 @@ func _copy() -> void:
 # ================================================================== the tabs
 
 func build() -> void:
+	_content_shown = _content_sig()
 	_code_field = null
 	match tab:
 		"requests":
@@ -220,7 +271,7 @@ func _build_friends() -> void:
 		for inv: Dictionary in Friends.invites:
 			var where: String = LobbyService.map_name(str(inv.get("map", ""))) if str(inv.get("map", "")) != "" else "their lobby"
 			content.add_child(FriendRow.make("Invite", inv, "Invited you to %s" % where, MenuKit.GOLD,
-				[["Join", Friends.accept_invite.bind(inv), "Join", "ui_confirm"], ["Dismiss", Friends.dismiss_invite.bind(inv), "Dismiss", "ui_back"]]))
+				[["Join", _join_invite.bind(inv), "Join", "ui_confirm"], ["Dismiss", Friends.dismiss_invite.bind(inv), "Dismiss", "ui_back"]]))
 	if Friends.friends.is_empty():
 		content.add_child(MenuKit.para("No friends yet. Give a friend your code (above), or type theirs under Add a friend. People you played with are under Recent.", 20, MenuKit.PAPER))
 		return
@@ -235,7 +286,7 @@ func _build_friends() -> void:
 		var p: Dictionary = Friends.presence_of(code)
 		var buttons: Array = []
 		if FriendsRules.joinable(p):
-			buttons.append(["Join", Friends.join_friend.bind(code), "Join", "ui_confirm"])
+			buttons.append(["Join", _join_friend.bind(code), "Join", "ui_confirm"])
 		if can_invite and not p.is_empty() and str(p.get("lobby", "")) != Friends.invite_lobby():
 			buttons.append(["Invite", Friends.invite.bind(code), "Invite", "ui_confirm"])
 		buttons.append(["Remove", _ask.bind("remove", code), "Remove", "ui_click"])
@@ -323,7 +374,9 @@ func _build_add() -> void:
 	_code_field.text_submitted.connect(func(_t: String) -> void: _send())
 	content.add_child(MenuKit.row("Friend's code", _code_field, 220))
 	if MenuKit.wants_pad_keys():   # a controller types it with the code's own characters
-		content.add_child(MenuKit.pad_keys(_code_field, FriendsRules.alphabet(), 13))
+		var keys: Control = MenuKit.pad_keys(_code_field, FriendsRules.alphabet(), 13)
+		keys.name = "PadKeys"
+		content.add_child(keys)
 	var send: Button = MenuKit.button("Send request", _send, 24, "ui_confirm")
 	send.name = "Send"
 	content.add_child(send)
@@ -363,6 +416,18 @@ func _switch(node_name: String, text: String, value: bool, cb: Callable) -> void
 	r.name = node_name
 	(r.get_child(0) as Control).custom_minimum_size.x = 440
 	content.add_child(r)
+
+
+## T-404 (review B): Join asks first while this player is in a lobby (leaving it is never silent).
+func _join_invite(inv: Dictionary) -> void:
+	FriendsJoinConfirm.join_or_ask(self, str(inv.get("name", "your friend")), Friends.accept_invite.bind(inv))
+
+
+func _join_friend(code: String) -> void:
+	if not FriendsRules.joinable(Friends.presence_of(code)):
+		Friends.join_friend(code)   # (says why they can't be joined)
+		return
+	FriendsJoinConfirm.join_or_ask(self, Friends.name_of(code), func() -> void: Friends.join_friend(code))
 
 
 func _send() -> void:

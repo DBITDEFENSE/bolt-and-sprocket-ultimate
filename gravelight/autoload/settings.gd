@@ -151,6 +151,7 @@ var values: Dictionary = {
 	"minimap_fog": "visit",        # visit (areas reveal as you go) / always (the whole map)
 	"squad_feed": true,            # UPDATE 22 (T-304): the squad feed (medals, revives, downs, doors) at the HUD corner; off hides it (SquadFeed)
 	"squad_intro": true,           # UPDATE 22 (T-304): the 3-4 s squad lineup over the first seconds of a match (SquadLineup); any key skips it
+	"save_moments": true,          # UPDATE 32 (T-402): Save my best moments: stills of the match's best moments under user://moments/ (MatchMoments)
 	"aspect": "fill",              # T-100: fill (the window's content stretches to any aspect: 21:9, 32:9) / keep (16:9, letterboxed)
 
 }

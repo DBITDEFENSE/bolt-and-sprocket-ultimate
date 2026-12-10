@@ -263,3 +263,74 @@ join the Requisition Crate for your whole squad when you host, so nobody buys an
 4. `items[].price` (180 to 900): each item's price; the bundles follow from `bundle_discount_pct` (20).
 5. `grant.per_rank` (15) and `grant.cap` (3,000): the one-time gift to profiles that already played.
 (Also: `featured.discount_pct` (10; 0 = no discount), `featured.weeks` for the rotation.)
+
+## Review fixes (T-403)
+
+Branch `u30-fix-store` (worktree `.wt/u22-05-outfits`), cut from master f69fe7b6. Not pushed, not merged.
+
+**T-403: the review of the Store's merge: how a match pays Coupons, and four small Store defects.** All seven were
+as the review described. *Co-op clients earned no Coupons for rounds* (and kept a best round of 0): `finish_match`
+read `GameState.stats` round, which only the authority writes. It now asks `ProfileSave.match_round()`: the stats
+value on the authority (host, solo); on a client the larger of the stats value and the rounds it saw this match (the
+highest `round_started` it heard, which NetMatch relays, and the mirrored `RoundManager.current_round`). The mirror is
+read only after this match saw a round start, because at a match start it still holds the last match's round. That
+one value now feeds everything in `finish_match` (best round, the lifetime rounds stat, the Coupons); nothing else
+there or in its callees read the stats round. *A campaign or act map paid the maps before it again*: the match now
+keeps `round_from` in `cur_match` (1 at the start; `RoundManager.resume_at` sets it to the resumed round through
+`ProfileSave.note_round_resume`; on a client, where `resume_at` never runs, the round before the first round it saw
+start) and pays `reached - round_from` (`match_award` / `pay_match` / `StoreBackend.pay_match` took an optional
+`round_from`, default 1, so a plain match pays exactly what it did). I chose `round_from = left_on` (not
+`left_on + 1`): map A pays up to the round it left on minus one, map B pays from that round, so two maps to round 21
+pay 20 rounds, what one match to round 21 pays; a `begin_at` start (the launcher's "start at round N") is paid one
+round more than it played, 6 Coupons. A map left during its arrival grace pays nothing (it used to pay the map before
+again). *The rejoin*: a client that drops goes to the menu, where its match is finished and paid; the rejoin starts a
+new match whose count starts at the first round it sees start, so no round is paid twice (and a rejoin left before a
+new round started pays nothing). *Debug round jumps*: `RoundManager.debug_set_round` is called by the console's
+`round`, the Sherman's console command (`sherman 30|40`), the dev launcher's round skip and about seventy tools and
+smokes, which check XP, map unlocks and intel afterwards; calling `mark_practice` there would have broken those
+smokes. So `debug_set_round` marks the match **unpaid** (`ProfileSave.mark_unpaid`: no Coupons, nothing else
+changes), and the console's own commands that inflate a match's pay (`round`, `give_scrip`, `god`, `noclip`,
+`kill_all`, which clears a round at once) mark it practice in `GLConsole.run`, as the tuning panel does; a client
+that sends one to the host marks its own match too. *The day's bonus* goes only to a later day than the last one
+that had it (ISO dates compared as strings) and only to a match that earned something from rounds or challenges.
+*The price at the confirm*: `StoreBackend.purchase(item, expected_price = -1)`; the page fixes the price when the
+confirm opens and passes it; a different price is refused with reason `"price"` and the new price, nothing taken; the
+page says "The price of X changed: it is N now. Nothing was taken." and shows the confirm again at the new price (or
+"Not enough" if the wallet no longer covers it). *Customize* keeps its unsaved edits after the Store: on close it
+takes over only the choices the profile changed while the Store was open (`MenuCosmetics.merge_profile_changes`); a
+purchase changes no choice, so only what the Store equipped moves. *`-- --store-dev`* now also needs a debug build
+**and** a profile other than the player's own (`StoreCatalog.dev_arg_allowed`): `OS.is_debug_build()` alone does
+not separate them, because Play.bat and the launcher start the same stock editor binary
+(`Godot_v4.7.2-stable_win64.exe --path .`), a debug build. Headless runs use `_headless_profile` (T-389) and tools set
+a `_qa_` profile, so they keep the switch; a player's game never has it. `"dev_items"` in store.json is false and
+stays the data switch (the tests use `dev_override`). Nothing reads or writes the owner's real save.
+
+Files: `profile_save.gd` (the match-pay part: `match_round`, `match_round_from`, `note_round_resume`, `mark_unpaid`,
+`round_from` / `round_hi` / `unpaid` in `cur_match`, the first lines of `_on_round_started`), `round_manager.gd` (one
+line each in `resume_at` and `debug_set_round`), `store_wallet.gd`, `store_backend.gd`, `local_store_backend.gd`,
+`store_catalog.gd`, `menu_store.gd`, `menu_cosmetics.gd`, `dev_console.gd`, `store.json` (the `_doc` line on earn);
+new test `gravelight/tests/unit/test_u30_store_pay.gd` (16 tests).
+
+| What ran (headless, Windows) | Result |
+|---|---|
+| `check_scripts` | 1,364 scripts, 0 failed |
+| `-gselect=test_u30_store` (the old 23 + the new 16) | 39 of 39 pass, 640 asserts |
+| the new behaviour tests against the unfixed code (stash) | every one fails except "a plain match pays what it did" (as meant); the four that call new functions do not load there |
+| `-gselect=test_profile` | 26 of 26 pass, 225 asserts |
+| `smoke_store` | PASS, 22 s |
+| `smoke_coop` (host + client process, the round reaches the client) | PASS, 115 s (it does not check Coupons) |
+
+**Not proven**: a live co-op match between two PCs (the client path is unit-tested with `Net.mode` set to client and
+the relayed `round_started`, and smoke_coop runs the client's handler without checking the pay), a real drop and
+rejoin, and a live campaign run across two maps (`resume_at` is called directly in the tests).
+
+**Found and left (for the lead)**:
+- The lifetime `stats.rounds` adds the carried rounds again on every campaign map (the same double count as the
+  Coupons had); best round, XP (paid per round started), medals and challenges do not double count. Left as asked.
+- The one-time gift by rank (`grant_once`) is worked out the first time the Store reads the wallet, which for a
+  brand-new profile is its first match's pay, after that match's XP: a new player gets (rank - 1) x 15 as if they had
+  played before the Store. Small; `new_profile()` could set `grant_done: true`.
+- Each campaign map has its own 300 cap, so a long campaign run can pay more than one long match. A design call.
+- `ui/dev_launcher.gd`'s god mode does not mark practice (not my file; its round skip is unpaid now). Online, a
+  console command one player sends changes the match for everyone, but only that player and the host are marked.
+- `after_action.gd:370` and `game_over.gd:78` show the round from the stats they are handed; not checked on a client.

@@ -1,6 +1,7 @@
 class_name MockFriendsBackend
 extends RefCounted
-## The friends tables in memory, with the same rules as `supabase/migrations/0004_friends.sql` (UPDATE 30, T-398):
+## The friends tables in memory, with the same rules as `supabase/migrations/0004_friends.sql` and the functions
+## `0005_friends_limits.sql` re-creates (UPDATE 30, T-398; T-404 for 0005):
 ## the tests and the smoke run the whole friends flow against this instead of Supabase. Pure logic; the clock is
 ## passed in (`now`, unix seconds), so the unit tests can step time. Keep the two in step: a rule changed here is
 ## changed in the SQL (the limits come from data/gravelight/friends.json "limits" on both sides, and
@@ -15,6 +16,12 @@ extends RefCounted
 ## Refusals come in two kinds, as in the SQL, and each call is a transaction (_tx): `_err` is a RAISED one (the call
 ## is taken back whole), `_refused` a RETURNED one (what the call wrote stays: the try it logged counts). Both reach
 ## the game as the same (ok = false, error = key); "raised" in the answer says which it was (tests).
+##
+## 0005 (T-404), mirrored: an address is counted by `ip_key` (an IPv6 address by its /64); `register` counts every try
+## that gets past its limits, a refused one too (server_full is returned, players_max is looked at before the sweep);
+## `move_claim` answers the same claim again (this secret already opens this code) with the player, uncounted.
+## The caps under calls at the same instant (the pair's locks) and the indexes have nothing to mirror here: one call
+## runs at a time.
 
 const ERR_BAD_SECRET: String = "bad_secret"
 const ERR_NO_PLAYER: String = "no_player"
@@ -55,6 +62,8 @@ var _log: Array = []            # [player id, ip, kind, at]
 var lobbies: MockLobbyBackend = null
 ## The limits (friends.json "limits"); a test may change one.
 var lim: Dictionary = {}
+## Tests: false answers a repeated move claim as 0004 did (move_refused): the client has to work against both.
+var claim_again_ok: bool = true
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 ## Every call that arrived, by function name (tests: "online off makes no call").
 var calls: Array[String] = []
@@ -176,6 +185,41 @@ func _note(player: String, ip: String, kind: String, now: float) -> void:
 	_log.append([player, ip, kind, now])
 
 
+## 0005's friends_ip_key: the text an address is counted by. IPv4 as it is, an IPv6 address by its first four groups
+## (one home or one phone network is a /64, and it has 2^64 addresses to rotate through), an IPv4 address written as
+## IPv6 (::ffff:a.b.c.d) as the IPv4 one, anything that is not an address as the text itself (cut at 64). The SQL's
+## text of a /64 is Postgres' (`2001:db8:1:2::/64`); this one writes the same four groups the same way unless they
+## end in zeros Postgres would fold: the key only has to be the same for one /64 and different between two.
+static func ip_key(raw: String) -> String:
+	var t: String = raw.strip_edges()
+	if t == "":
+		return ""
+	if t.contains("/"):
+		t = t.get_slice("/", 0)
+	if not t.contains(":"):
+		return t if t.is_valid_ip_address() else raw.strip_edges().left(64)
+	if not t.is_valid_ip_address():
+		return raw.strip_edges().left(64)
+	var tail4: String = ""
+	if t.contains("."):   # the last 32 bits written as IPv4
+		tail4 = t.get_slice(":", t.get_slice_count(":") - 1)
+		t = t.left(t.length() - tail4.length()) + "0:0"
+	var head: PackedStringArray = t.get_slice("::", 0).split(":", false) if t.contains("::") else t.split(":", false)
+	var tail: PackedStringArray = t.get_slice("::", 1).split(":", false) if t.contains("::") else PackedStringArray()
+	var groups: PackedStringArray = head.duplicate()
+	for i: int in 8 - head.size() - tail.size():
+		groups.append("0")
+	groups.append_array(tail)
+	if groups.size() != 8:
+		return raw.strip_edges().left(64)
+	var nums: Array[int] = []
+	for g: String in groups:
+		nums.append(g.hex_to_int())
+	if tail4 != "" and nums[0] == 0 and nums[1] == 0 and nums[2] == 0 and nums[3] == 0 and nums[4] == 0 and nums[5] == 0xffff:
+		return tail4
+	return "%x:%x:%x:%x::/64" % [nums[0], nums[1], nums[2], nums[3]]
+
+
 func _friends_of(id: String) -> Array:
 	var out: Array = []
 	for l: Dictionary in links.values():
@@ -252,7 +296,7 @@ static func _by_code_order(a: Dictionary, b: Dictionary) -> bool:
 ## A new player: the service draws the id and the friend code; only the secret's hash is kept. The same secret
 ## again returns the same player (a register whose answer was lost does not make a second one).
 func register(secret: String, name: String, card: Variant, now: float, ip: String = "") -> Dictionary:
-	return _tx(_do_register.bind(secret, name, card, now, ip))
+	return _tx(_do_register.bind(secret, name, card, now, ip_key(ip)))
 
 
 func _do_register(secret: String, name: String, card: Variant, now: float, ip: String) -> Dictionary:
@@ -271,8 +315,11 @@ func _do_register(secret: String, name: String, card: Variant, now: float, ip: S
 			all_min += 1
 	if all_min >= _l("registers_per_min_all"):
 		return _err(ERR_RATE)
+	_note("", ip, "register", now)
+	# the try is in the log (0005: a refused register counts too): from here on a refusal is returned, never raised
+	var try_row: Array = _log[_log.size() - 1]
 	if players.size() >= _l("players_max"):
-		return _err(ERR_SERVER_FULL)
+		return _refused(ERR_SERVER_FULL)
 	var code: String = FriendsRules.make_code(rng)
 	while by_code.has(code):
 		code = FriendsRules.make_code(rng)
@@ -283,7 +330,7 @@ func _do_register(secret: String, name: String, card: Variant, now: float, ip: S
 		"status": "menu", "map": "", "round": 0, "players": 0, "slots": 0, "lobby": "", "hidden": false, "expect_s": 20,
 		"move_hash": "", "move_until": 0.0, "created_at": now, "seen_at": now - 3600.0}
 	by_code[code] = id
-	_note(id, ip, "register", now)
+	try_row[0] = id
 	return _ok({"id": id, "code": code})
 
 
@@ -593,12 +640,17 @@ static func _is_hex64(s: String) -> bool:
 ## An import on another PC: the export's ticket plus a NEW secret. The player's secret becomes the new one (the old
 ## PC's stops working) and the ticket is spent.
 func move_claim(code: String, token: String, new_secret: String, now: float, ip: String = "") -> Dictionary:
-	return _tx(_do_move_claim.bind(code, token, new_secret, now, ip))
+	return _tx(_do_move_claim.bind(code, token, new_secret, now, ip_key(ip)))
 
 
 func _do_move_claim(code: String, token: String, new_secret: String, now: float, ip: String) -> Dictionary:
 	if not FriendsRules.is_secret(new_secret) or not FriendsRules.is_secret(token):
 		return _err(ERR_MOVE_REFUSED)
+	var h: String = FriendsRules.hash_secret(new_secret)
+	# 0005: the same claim again (the first one's answer was lost): this secret already opens this code. Not a try.
+	var again: String = str(by_code.get(FriendsRules.clean_code(code), ""))
+	if claim_again_ok and again != "" and str((players[again] as Dictionary)["hash"]) == h:
+		return _ok({"id": again, "code": players[again]["code"]})
 	if ip != "" and _count("", ip, "claim", now, 3600.0, true) >= _l("claims_per_ip_hour"):
 		return _err(ERR_RATE)
 	var all_min: int = 0
@@ -615,7 +667,6 @@ func _do_move_claim(code: String, token: String, new_secret: String, now: float,
 	var p: Dictionary = players[id]
 	if str(p["move_hash"]) == "" or str(p["move_hash"]) != FriendsRules.hash_secret(token) or now > float(p["move_until"]):
 		return _refused(ERR_MOVE_REFUSED)
-	var h: String = FriendsRules.hash_secret(new_secret)
 	for q: Dictionary in players.values():
 		if str(q["hash"]) == h:
 			return _refused(ERR_MOVE_REFUSED)

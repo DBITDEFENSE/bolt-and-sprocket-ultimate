@@ -189,6 +189,9 @@ func page_key() -> String:
 
 
 func _focus_start() -> void:
+	if has_page_over():   # T-404: a page open over this one keeps the focus (this page's controls are under it)
+		focus_target = null
+		return
 	MenuKit.quiet()
 	if is_instance_valid(focus_target) and focus_target.is_inside_tree() and focus_target.focus_mode == Control.FOCUS_ALL:
 		focus_target.grab_focus()
@@ -270,9 +273,15 @@ func rebuild(keep_focus: bool = false, animate: bool = false) -> void:
 	var again: Control = content.get_node_or_null(was) as Control if was != "" else null
 	if again == null and foot_was != "" and same_page:
 		again = footer.get_node_or_null(foot_was) as Control
-		if again != null and (again.focus_mode != Control.FOCUS_ALL or (again is BaseButton and (again as BaseButton).disabled)):
-			again = null
-	if again != null and again.focus_mode == Control.FOCUS_ALL:
+		if again != null and not _can_hold_focus(again):
+			# T-404: the pinned action went grey (Start, when someone stopped being ready): the focus moves along the
+			# pinned row to the next one that can take it, not to the top of the page with the scroll thrown back
+			again = _next_in_footer(foot_was)
+		if again == null:
+			again = _first_in_footer()
+	if has_page_over():
+		pass   # T-404: a page open over this one (Friends from the lobby room) keeps the focus
+	elif again != null and again.focus_mode == Control.FOCUS_ALL:
 		MenuKit.quiet()
 		again.grab_focus.call_deferred()
 		if is_instance_valid(_scroll):
@@ -289,9 +298,89 @@ func rebuild(keep_focus: bool = false, animate: bool = false) -> void:
 		MenuMotion.stagger.call_deferred(content)
 
 
+static func _can_hold_focus(c: Control) -> bool:
+	return c != null and c.focus_mode == Control.FOCUS_ALL and c.visible and not (c is BaseButton and (c as BaseButton).disabled)
+
+
+## T-404: the pinned control after the one called `after` (or, when none after it can take the focus, the nearest
+## before it) in the rebuilt footer; null when the footer has none.
+func _next_in_footer(after: String) -> Control:
+	var row: Array[Control] = []
+	var at: int = -1
+	for c: Node in footer.get_children():
+		if c is Control:
+			if str(c.name) == after:
+				at = row.size()
+			row.append(c as Control)
+	if at < 0:
+		return _first_in_footer()
+	for i: int in range(at + 1, row.size()):
+		if _can_hold_focus(row[i]):
+			return row[i]
+	for j: int in range(at - 1, -1, -1):
+		if _can_hold_focus(row[j]):
+			return row[j]
+	return null
+
+
+func _first_in_footer() -> Control:
+	for c: Node in footer.get_children():
+		if c is Control and _can_hold_focus(c as Control):
+			return c as Control
+	return null
+
+
+## T-404: opens `page` over this one (the Friends page from the lobby room, the Loadout) and, when it closes, gives
+## the focus back: to the control that opened it if it is still there, else to the control of the same path after a
+## rebuild, else to this page's start. (Nothing did: a controller player was left with no focus at all, and the next
+## B closed the lobby.)
+func open_over(page: MenuScreen) -> MenuScreen:
+	var f: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	var opener: WeakRef = weakref(f) if f != null and is_ancestor_of(f) else null
+	var path: String = str(get_path_to(f)) if opener != null else ""
+	add_child(page)
+	page.closed.connect(_focus_after_page.bind(opener, path))
+	return page
+
+
+## True while another page is open over this one (its controls are under it: nothing here may take the focus).
+func has_page_over() -> bool:
+	for ch: Node in get_children():
+		if ch is MenuScreen and not (ch as MenuScreen)._closing:
+			return true
+	return false
+
+
+## Whether `c` sits in a page open over this one (a closing one fades out for a few frames, its controls still there).
+func _in_page_over(c: Node) -> bool:
+	for ch: Node in get_children():
+		if ch is MenuScreen and ch.is_ancestor_of(c):
+			return true
+	return false
+
+
+func _focus_after_page(opener: WeakRef, path: String) -> void:
+	# `closed` comes before the page is gone; a rebuild queued by its closing (the Loadout's kit) runs first
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_inside_tree() or _closing or has_page_over():
+		return
+	var f: Control = get_viewport().gui_get_focus_owner()
+	if f != null and is_ancestor_of(f) and f.is_visible_in_tree() and not _in_page_over(f):
+		return   # something here took it already
+	var c: Control = opener.get_ref() as Control if opener != null else null
+	if c == null or not c.is_inside_tree() or not c.is_visible_in_tree() or not _can_hold_focus(c):
+		c = get_node_or_null(path) as Control if path != "" else null
+	if c != null and c.is_inside_tree() and c.is_visible_in_tree() and _can_hold_focus(c):
+		MenuKit.quiet()
+		c.grab_focus()
+	else:
+		_focus_start()
+
+
 func _refocus(idx: int, kind: String, scroll_at: int) -> void:
 	var list: Array[Control] = MenuKit.focusables(content)
-	if list.is_empty():
+	if list.is_empty() or has_page_over():
 		return
 	var c: Control = list[mini(idx, list.size() - 1)]
 	if c.get_class() != kind:

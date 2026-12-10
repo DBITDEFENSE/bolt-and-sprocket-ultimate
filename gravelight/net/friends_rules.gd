@@ -133,10 +133,12 @@ static func is_secret(s: String) -> bool:
 ##   move        only in an imported profile: the one-use ticket its export carried (FriendsService trades it for a
 ##               new secret, see export_view)
 ##   move_arm    the hash of the ticket of the last export, until the service has been told
+##   move_secret only while an imported profile's ticket is being traded (T-404): the new secret, kept BEFORE the
+##               call, so a claim whose answer was lost is tried again with the same one; never in an export
 ##   settings    online (off = no call at all), appear_offline, open_join ("Friends can join me without asking")
 ##   cache       the lists as last heard, for the page when the service cannot be reached
 static func profile_defaults() -> Dictionary:
-	return {"friends": {"id": "", "code": "", "secret": "", "move": "", "move_arm": "",
+	return {"friends": {"id": "", "code": "", "secret": "", "move": "", "move_arm": "", "move_secret": "",
 		"settings": {"online": true, "appear_offline": false, "open_join": true},
 		"cache": {"friends": [], "incoming": [], "outgoing": [], "blocked": [], "at": 0}}}
 
@@ -149,7 +151,7 @@ static func ensure(profile: Dictionary) -> Dictionary:
 		profile["friends"] = def
 		return def
 	var f: Dictionary = profile["friends"]
-	for k: String in ["id", "code", "secret", "move", "move_arm"]:
+	for k: String in ["id", "code", "secret", "move", "move_arm", "move_secret"]:
 		if not (f.get(k, null) is String):
 			f[k] = ""
 	f["code"] = clean_code(f["code"])
@@ -177,6 +179,7 @@ static func export_view(profile: Dictionary) -> Dictionary:
 	f["secret"] = ""
 	f["move_arm"] = ""
 	f["move"] = ""
+	f["move_secret"] = ""
 	f["cache"] = (profile_defaults()["friends"] as Dictionary)["cache"]
 	if str(live["id"]) != "" and str(live["secret"]) != "":
 		var ticket: String = make_secret()
@@ -190,6 +193,7 @@ static func export_view(profile: Dictionary) -> Dictionary:
 static func keep_own_secret(current: Dictionary, incoming: Dictionary) -> void:
 	var cur: Dictionary = ensure(current)
 	var inc: Dictionary = ensure(incoming)
+	inc["move_secret"] = ""   # (T-404: an export never holds one; a file that does was not made by the game)
 	if str(cur["id"]) != "" and str(cur["id"]) == str(inc["id"]) and str(cur["secret"]) != "" and str(inc["secret"]) == "":
 		inc["secret"] = cur["secret"]
 		inc["move"] = ""

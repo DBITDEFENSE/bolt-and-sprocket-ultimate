@@ -7,6 +7,8 @@ extends CanvasLayer
 ## outside the menus it stays hidden and the invite waits in the list. Join uses the existing join-by-code path
 ## (Friends.accept_invite -> Lobbies.join; the menu opens the lobby screen on Friends.join_started).
 ## A controller answers an invite in the Friends page (the strip says "1 invite"): the toast does not take the focus.
+## T-404 (review B): it may still show in a lobby, but Join there asks first (FriendsJoinConfirm: leaving the lobby,
+## and closing it for the squad when this player hosts, is never silent). Stay keeps the lobby and the invite.
 
 const LAYER: int = 20
 
@@ -29,7 +31,7 @@ func _ready() -> void:
 		_on_invite(Friends.invites[Friends.invites.size() - 1])   # back in the menus with an invite still waiting
 
 
-## Whether a toast may show now: only in the menus, never over a match.
+## Whether a toast may show now: only in the menus, never over a match (in a lobby it may: Join then asks first).
 static func may_show() -> bool:
 	return GameState.phase == GameState.Phase.MENU and not Net.in_match
 
@@ -135,7 +137,7 @@ func _join() -> void:
 	var inv: Dictionary = current
 	_queue.clear()
 	_hide()
-	Friends.accept_invite(inv)
+	FriendsJoinConfirm.join_or_ask(self, str(inv.get("name", "your friend")), Friends.accept_invite.bind(inv))
 
 
 func _dismiss() -> void:
