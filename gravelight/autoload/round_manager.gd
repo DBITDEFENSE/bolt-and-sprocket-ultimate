@@ -444,6 +444,7 @@ func resume_at(left_on: int, carried_special: int, carried_boss: int, grace: flo
 	break_left = maxf(0.5, grace)
 	_skip_reserved()
 	GameState.stats[&"round"] = current_round
+	ProfileSave.note_round_resume(current_round)   # T-403: this map's Coupons count from here, not from round 1
 
 
 ## The "act" block of a map's json ({} when the map has none).
@@ -483,6 +484,7 @@ func act_label(r: int = -1) -> String:
 
 ## Dev console: jump so the NEXT round is `target`. Active zombies are cleared by the caller.
 func debug_set_round(target: int) -> void:
+	ProfileSave.mark_unpaid()   # T-403: a skipped-to round never pays Coupons (the console's `round` also marks practice)
 	current_round = maxi(0, target - 1)
 	if next_special < target:
 		next_special = target + rng.randi_range(2, 5)
