@@ -96,6 +96,8 @@ func _run() -> void:
 	b.spawn_homage(Vector3(0, 0.02, 0), 20000.0)
 	for i: int in 150:   # the rise out of the ground plays out
 		await get_tree().physics_frame
+	if OS.get_cmdline_user_args().has("--dump"):
+		_dump(b)
 	var pose_now: String = ""
 	for sh: Array in SHOTS:
 		if not _only.is_empty() and not _only.has(str(sh[0])):
@@ -142,3 +144,19 @@ func _pose(b: Koloss, pose: String) -> void:
 		if pose in ["slam", "charge"] and b.bstate != HomageBoss.B.TELEGRAPH:
 			break
 		await get_tree().physics_frame
+
+
+## Every drawn piece of it: name, parent, world size and centre, colour (a headless check of the costume).
+func _dump(b: Koloss) -> void:
+	for n: Node in b.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n as MeshInstance3D
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		var ab: AABB = mi.global_transform * mi.get_aabb()
+		var col: String = ""
+		var m: Material = mi.material_override
+		if m == null and mi.mesh.get_surface_count() > 0:
+			m = mi.mesh.surface_get_material(0)
+		if m is StandardMaterial3D:
+			col = (m as StandardMaterial3D).albedo_color.to_html(false)
+		print("[koloss_shots] mesh %s <- %s size %s centre %s col %s" % [mi.name, mi.get_parent().name, str(ab.size.snapped(Vector3.ONE * 0.01)), str(ab.get_center().snapped(Vector3.ONE * 0.01)), col])

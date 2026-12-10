@@ -35,6 +35,7 @@ const VEIN: Color = Color(0.62, 0.3, 1.0)           # Nachtglas violet
 const IRON: Color = Color(0.2, 0.2, 0.21)
 const RUST: Color = Color(0.36, 0.18, 0.1)
 const CLOTH: Color = Color(0.24, 0.25, 0.2)
+const TROUSER: Color = Color(0.42, 0.42, 0.39)
 const STITCH: Color = Color(0.12, 0.08, 0.08)
 const EYE: Color = Color(1.0, 0.55, 0.16)           # its own amber, not the horde's eyes
 const EYE_HOT: Color = Color(1.0, 0.32, 0.08)
@@ -273,10 +274,21 @@ func _build_costume() -> void:
 			cyl(0.074, 0.074, 0.02, Vector3(0, -0.205, 0), RUST),
 		])
 		costume(side + "Hand", [sph(0.07, Vector3(0, -0.06, -0.01), SKIN_DARK, Vector3(1.2, 1.0, 0.9))])
-		chain(side + "LowerArm", Vector3(0.06 * sx, -0.25, 0.0), Vector3(0.1 * sx, -0.62, 0.05), 6, 0.03, IRON, 0.7)
-		# Nachtglas veins up the arms
-		cracks(side + "UpperArm", 14, 0.1, -0.24, -0.02, VEIN, 1.4, 41 if side == "Left" else 42)
-		cracks(side + "LowerArm", 10, 0.085, -0.2, -0.02, VEIN, 1.4, 43 if side == "Left" else 44)
+		# legs to carry it: thighs straining the trousers, calves burst out of them
+		costume(side + "UpperLeg", [sph(0.095, Vector3(0, -0.19, -0.01), TROUSER, Vector3(1.15, 1.9, 1.15))])
+		costume(side + "LowerLeg", [sph(0.07, Vector3(0, -0.12, 0.02), SKIN, Vector3(1.1, 1.8, 1.15))])
+		chain(side + "LowerArm", Vector3(0.07 * sx, -0.25, 0.0), Vector3(0.09 * sx, -0.44, 0.03), 4, 0.032, IRON, 0.7)
+		# Nachtglas veins up the arms: thin glowing welts on the muscle (stretched beads, not the kit's crack lines,
+		# which stand off a limb this bulked)
+		costume(side + "UpperArm", [
+			sph(0.011, Vector3(0.07 * sx, -0.1, -0.06), VEIN, Vector3(1.0, 7.0, 1.0)),
+			sph(0.009, Vector3(0.1 * sx, -0.16, 0.02), VEIN, Vector3(1.0, 6.0, 1.0)),
+			sph(0.009, Vector3(-0.04 * sx, -0.14, -0.1), VEIN, Vector3(1.0, 5.0, 1.0)),
+		], 1.6)
+		costume(side + "LowerArm", [
+			sph(0.009, Vector3(0.06 * sx, -0.08, -0.07), VEIN, Vector3(1.0, 6.0, 1.0)),
+			sph(0.008, Vector3(-0.05 * sx, -0.12, -0.08), VEIN, Vector3(1.0, 5.0, 1.0)),
+		], 1.6)
 	# the iron collar with its bolts (the experiment's restraint), and the surgical seams
 	costume("Neck", [
 		cyl(0.09, 0.1, 0.07, Vector3(0, 0.02, 0), IRON),
@@ -284,8 +296,6 @@ func _build_costume() -> void:
 		sph(0.012, Vector3(0.08, 0.03, -0.06), RUST),
 		sph(0.012, Vector3(-0.08, 0.03, -0.06), RUST),
 	])
-	cracks("Chest", 18, 0.2, -0.05, 0.28, STITCH, 0.0, 45)
-	cracks("Head", 6, 0.11, 0.08, 0.2, STITCH, 0.0, 46)
 	# the brow ridge pushed forward over small eyes; the jaw hangs heavy
 	costume("Head", [sph(0.1, Vector3(0, 0.13, -0.07), SKIN_DARK, Vector3(1.15, 0.35, 0.6))])
 	costume("Jaw", [sph(0.06, Vector3(0, -0.03, -0.06), SKIN, Vector3(1.3, 0.6, 1.0))])
@@ -311,9 +321,12 @@ func _build_costume() -> void:
 		boxp(Vector3(0.012, 0.09, 0.012), Vector3(0.03, 0.31, 0.24), Color(0.7, 0.45, 1.0), Vector3(0.3, 0, 0.4)),
 		boxp(Vector3(0.012, 0.07, 0.012), Vector3(-0.04, 0.2, 0.25), Color(0.7, 0.45, 1.0), Vector3(-0.4, 0, -0.5)),
 	])
-	cable("Chest", [Vector3(0.02, 0.3, 0.2), Vector3(0.02, 0.4, 0.12), Vector3(0.0, 0.44, 0.02)], 0.014, Color(0.3, 0.28, 0.3), 0.6, VEIN)
-	cable("Chest", [Vector3(0.06, 0.27, 0.2), Vector3(0.16, 0.3, 0.12), Vector3(0.2, 0.26, 0.02)], 0.012, Color(0.3, 0.28, 0.3), 0.6, VEIN)
-	cable("Chest", [Vector3(-0.06, 0.27, 0.2), Vector3(-0.16, 0.3, 0.12), Vector3(-0.2, 0.26, 0.02)], 0.012, Color(0.3, 0.28, 0.3), 0.6, VEIN)
+	# glowing welts running from it into the neck and over each shoulder
+	costume("Chest", [
+		sph(0.013, Vector3(0.01, 0.37, 0.15), VEIN, Vector3(1.0, 5.0, 1.0)),
+		sph(0.012, Vector3(0.13, 0.3, 0.16), VEIN, Vector3(6.0, 1.0, 1.0)),
+		sph(0.012, Vector3(-0.13, 0.3, 0.16), VEIN, Vector3(6.0, 1.0, 1.0)),
+	], 1.4)
 	var chest: Node3D = bone_attachment("Chest")
 	if chest != null:
 		_growth_light = OmniLight3D.new()
@@ -331,8 +344,8 @@ func _build_costume() -> void:
 	strips("Chest", Vector3(-0.22, 0.28, 0.0), 2, 0.22, 0.05, CLOTH, 0.1, 53)
 	_eyes = eye_glow(EYE, 2.2, 4.0)
 	# the slam's rings on the floor (top level: they stay where the fists will land)
-	_ring_out = _make_ring(Color(1.0, 0.35, 0.1, 0.16))
-	_ring_in = _make_ring(Color(1.0, 0.28, 0.08, 0.32))
+	_ring_out = _make_ring(Color(1.0, 0.35, 0.1, 0.11))
+	_ring_in = _make_ring(Color(1.0, 0.28, 0.08, 0.26))
 
 
 func _make_ring(c: Color) -> MeshInstance3D:
