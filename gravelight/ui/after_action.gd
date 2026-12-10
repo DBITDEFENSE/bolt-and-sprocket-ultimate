@@ -392,6 +392,7 @@ func show_stats(stats: Dictionary, map_name: String, seconds: float) -> void:
 	for pid: Variant in human_ids:
 		row.add_child(_build_column(int(pid), players, font, human_ids.size()))
 	_build_extras(box, players, font)
+	_build_moments(box, MatchMoments.last_record)   # UPDATE 32 (T-402): absent when the match saved no still
 	typed = Label.new()
 	typed.name = "Closing"
 	typed.text = CLOSING_LINE
@@ -625,6 +626,49 @@ func _build_extras(box: VBoxContainer, players: Dictionary, font: Font) -> void:
 		dl.name = "Deployment"
 		MenuKit.outline(dl, "menu")
 		box.add_child(dl)
+
+
+## UPDATE 32 (T-402): the "Best moments" strip: this player's saved stills of the match (MatchMoments), each with its
+## line as the tooltip, and a quiet Open folder. Nothing at all when there is no still (headless, the setting off, a
+## short match): the screen is then exactly as before. Returns the strip (null when absent).
+func _build_moments(box: VBoxContainer, rec: Dictionary) -> Control:
+	var items: Array = MatchMoments.strip_items(rec)
+	if items.is_empty():
+		return null
+	var thumb_w: int = int(MatchMoments.cfg().get("thumb_width", 192))
+	var card: PanelContainer = MenuKit.card("m")
+	card.name = "BestMoments"
+	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var col: VBoxContainer = VBoxContainer.new()
+	col.add_theme_constant_override("separation", MenuKit.gap("s"))
+	card.add_child(col)
+	col.add_child(MenuKit.heading("Best moments"))
+	var row: HBoxContainer = HBoxContainer.new()
+	row.name = "Stills"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", MenuKit.gap("s"))
+	col.add_child(row)
+	for it: Variant in items:
+		var img: Image = Image.load_from_file(str((it as Dictionary)["path"]))
+		if img == null or img.is_empty():
+			continue
+		var h: int = maxi(1, roundi(float(img.get_height()) * float(thumb_w) / float(maxi(1, img.get_width()))))
+		img.resize(thumb_w, h, Image.INTERPOLATE_BILINEAR)
+		var tr: TextureRect = TextureRect.new()
+		tr.texture = ImageTexture.create_from_image(img)
+		tr.custom_minimum_size = Vector2(thumb_w, h)
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.tooltip_text = str((it as Dictionary)["line"])
+		tr.mouse_filter = Control.MOUSE_FILTER_STOP
+		row.add_child(tr)
+	if row.get_child_count() == 0:
+		card.free()
+		return null
+	if DisplayServer.get_name() != "headless":
+		var dir: String = str(rec.get("dir", ""))
+		col.add_child(MenuKit.quiet_button("Open folder", func() -> void: OS.shell_open(ProjectSettings.globalize_path(dir))))
+	box.add_child(card)
+	return card
 
 
 ## The Play Again vote online (section 6's panel when it exists), else the old buttons. Returns the control to focus.

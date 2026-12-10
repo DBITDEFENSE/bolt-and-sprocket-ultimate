@@ -196,6 +196,8 @@ func _gameplay() -> void:
 	content.add_child(MenuKit.switch_row("Squad feed (medals, revives, downs, doors)", bool(v.get("squad_feed", true)), _setter("squad_feed")))
 	content.add_child(MenuKit.switch_row("Squad intro at the match start", bool(v.get("squad_intro", true)), _setter("squad_intro")))
 	content.add_child(MenuKit.help("The feed is a few small lines with each player's card at the screen's corner opposite the minimap; off hides it. The intro shows your squad's cards for a few seconds as the match begins (any key skips it) and never delays the first round."))
+	content.add_child(MenuKit.switch_row("Save my best moments", bool(v.get("save_moments", true)), _setter("save_moments")))   # UPDATE 32 (T-402)
+	content.add_child(MenuKit.help("Saves a picture of each of the match's best moments (a burst of kills, a boss down, a close call) on this PC, without the HUD, and shows them on the After-Action Report. Nothing is sent anywhere. The newest 20 matches are kept."))
 	content.add_child(MenuKit.help("Looking for the M1911's finish and its fitted attachment? They moved to Loadout (main menu), where you can see them on the pistol."))
 	_feel_rows(v)
 	_minimap_rows()
