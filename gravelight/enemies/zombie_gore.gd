@@ -34,6 +34,11 @@ static func blood_allowed() -> bool:
 	return level() == "full"
 
 
+## T-407: the bullet craters (vfx.json gore.craters).
+static func crater_cfg() -> Dictionary:
+	return ((GLData.table("vfx") as Dictionary).get("gore", {}) as Dictionary).get("craters", {})
+
+
 static func cfg() -> Dictionary:
 	return GLData.table("anim")["gore"]
 

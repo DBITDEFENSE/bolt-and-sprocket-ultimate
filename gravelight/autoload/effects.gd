@@ -121,6 +121,14 @@ var _ntoll: int = 0
 ## the weapon itself, see zombie_hit()).
 var _last_shot: Dictionary = {}
 var _skip_bridge: bool = false
+## T-407: this physics frame's bullet hits on bodies (where each round went in, which way back to the shooter, the
+## weapon). The shooters report a hit here before they apply its damage, so the zombie's wound code can put a crater
+## where the round really went in (take_hits_near). Cleared by the next frame; at most HIT_LEDGER a frame.
+const HIT_LEDGER: int = 32
+var _hl_pos: PackedVector3Array = PackedVector3Array()
+var _hl_dir: PackedVector3Array = PackedVector3Array()
+var _hl_weapon: Array[StringName] = []
+var _hl_frame: int = -1
 var _atmosphere: Node = null
 ## Flashes drawn / casings thrown (tests, the dev overlay).
 var stats: Dictionary = {"flashes": 0, "casings": 0, "impacts": 0, "hits": 0, "shatters": 0, "tolls": 0}
@@ -353,7 +361,7 @@ static func _decal_mat(d: Dictionary) -> StandardMaterial3D:
 ## is that shot's hit (bots and soldiers report theirs this way, with `toward` pointing back at the shooter): the
 ## round goes through, and a Crucible-taught weapon throws Nachtglas sparks too. The local player's own hits come
 ## through zombie_hit(), which knows the weapon.
-func blood(pos: Vector3, toward: Vector3) -> void:
+func blood(pos: Vector3, toward: Vector3, shot: bool = false) -> void:
 	var through: bool = false
 	var weapon: StringName = &""
 	if not _skip_bridge:
@@ -366,6 +374,8 @@ func blood(pos: Vector3, toward: Vector3) -> void:
 				if bool(s.get("upgraded", false)):
 					nachtglas_spark(pos, toward)
 				break
+	if shot or through:
+		note_hit(pos, toward, weapon)   # T-407: a bot's or a soldier's round (shot), or one in a shot's frame
 	stats["hits"] = int(stats["hits"]) + 1
 	if not GoreFx.enabled():
 		return   # the Gore setting (MZ, T-041): Off and Low show no blood
@@ -978,11 +988,46 @@ func muzzle_smoke(at: Vector3, dir: Vector3, strength: float = 1.0) -> void:
 ## A bullet hit on a zombie at `pos`, the spray flying `toward`: blood (gore-gated) plus, from a Crucible-taught
 ## weapon, the violet Nachtglas spark burst. The proper hook for WeaponHolder._trace (see the TODO at the top).
 func zombie_hit(pos: Vector3, toward: Vector3, weapon_id: StringName, upgraded: bool) -> void:
+	note_hit(pos, toward, weapon_id)
 	if upgraded:
 		nachtglas_spark(pos, toward)
 	stats["hits"] = int(stats["hits"]) + 1
 	if GoreFx.enabled():
 		gore.spray(pos, toward, weapon_id, true)   # the weapon's class decides what it leaves (vfx.json gore.classes)
+
+
+## T-407: one round into a body at `pos`, `toward` pointing back at the shooter (see the ledger above).
+func note_hit(pos: Vector3, toward: Vector3, weapon_id: StringName) -> void:
+	var f: int = Engine.get_physics_frames()
+	if f != _hl_frame:
+		_hl_frame = f
+		_hl_pos.clear()
+		_hl_dir.clear()
+		_hl_weapon.clear()
+	if _hl_pos.size() >= HIT_LEDGER:
+		return
+	_hl_pos.append(pos)
+	_hl_dir.append(toward.normalized() if toward.length_squared() > 0.0001 else Vector3.UP)
+	_hl_weapon.append(weapon_id)
+
+
+## T-407: this frame's hits within `radius` of `center`, taken off the ledger (a body takes its own rounds, so two
+## zombies side by side never share one): [[pos, toward, weapon_id], ...], at most `most`.
+func take_hits_near(center: Vector3, radius: float, most: int = 8) -> Array:
+	var out: Array = []
+	if _hl_frame != Engine.get_physics_frames():
+		return out
+	var r2: float = radius * radius
+	var i: int = 0
+	while i < _hl_pos.size() and out.size() < most:
+		if _hl_pos[i].distance_squared_to(center) <= r2:
+			out.append([_hl_pos[i], _hl_dir[i], _hl_weapon[i]])
+			_hl_pos.remove_at(i)
+			_hl_dir.remove_at(i)
+			_hl_weapon.remove_at(i)
+		else:
+			i += 1
+	return out
 
 
 ## Violet-teal glints at `pos` flying `toward` (Nachtglas: a taught weapon's hit, a Glasshide's crystal plates).
