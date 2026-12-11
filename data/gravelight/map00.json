@@ -347,7 +347,7 @@
     }
   ],
   "wall_buy_spawns": [
-    {"name": "WallBuy_bowie", "weapon": "bowie", "pos": [12.0, 1.5, -0.19], "yaw": 0.0, "_doc": "T-412 the Bowie knife's chalk (3000 Scrip; WallBuy.spawn_all builds the chalks listed here that the saved scene lacks). PLACEHOLDER: on the inn's front (north) wall outside, between the two taproom windows (x 7 and 17), 8 m west of the front door: the wall's outer face is z -0.15, the board 0.04 m off it, yaw 0 = it faces north (-Z), out to the crossroads. The church worker gives the final spot (the coordinator sets it here); only pos / yaw change."}
+    {"name": "WallBuy_bowie", "weapon": "bowie", "pos": [24.66, -1.7, -17.0], "yaw": 90.0, "_doc": "T-412 the Bowie knife's chalk (3000 Scrip; WallBuy.spawn_all builds the chalks listed here that the saved scene lacks). In the T-411 smugglers' tunnel: the store chamber's east wall at chest height (MapChurchGen.WALL_SPOT, already 0.04 m off the wall face; the dressing keeps z -18.2 .. -15.8 bare), yaw 90 = it faces west (-X) into the chamber. Zone SCHMUGGLERGANG."}
   ],
   "round_bosses": [
     {

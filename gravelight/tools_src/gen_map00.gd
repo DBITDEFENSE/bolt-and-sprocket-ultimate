@@ -240,6 +240,7 @@ func _process(_delta: float) -> bool:
 		return true
 	MapRocketGen.bake_dressing(self)   # T-279: the V2 site's dressing as one mesh per material (after the audits)
 	MapAirfieldGen.bake_dressing(self)   # T-295: and the airfield's
+	MapChurchGen.bake_dressing(self)   # T-411: and the church's
 	var merged: int = merge_static_meshes()
 	print("merged %d static meshes into batches" % merged)
 	build_environment()
@@ -1381,7 +1382,7 @@ static func _cut_pockets(segments: Array, gate: bool = true) -> Array:
 			continue
 		var along_x: bool = a.y == b.y
 		var cuts: Array = []
-		for r: Rect2 in pockets + (MapRocketGen.fence_cuts() + MapAirfieldGen.fence_cuts() if gate else [] as Array[Rect2]):   # (T-276: and the rocket site's gate in the east fence; T-295: the airfield's in the west)
+		for r: Rect2 in pockets + (MapRocketGen.fence_cuts() + MapAirfieldGen.fence_cuts() + MapChurchGen.fence_cuts() if gate else [] as Array[Rect2]):   # (T-276: and the rocket site's gate in the east fence; T-295: the airfield's in the west)
 			if along_x:
 				if a.y <= r.end.y + 0.01 and a.y >= r.position.y - 0.01:
 					cuts.append([r.position.x, r.end.x])
@@ -1445,6 +1446,7 @@ func build_grounds() -> void:
 	build_bank_shed()
 	MapRocketGen.build_geometry(self)   # T-276: the V2 site east of the grounds (gen_map00_rocket.gd)
 	MapAirfieldGen.build_geometry(self)   # T-295: the airfield west of the grounds (gen_map00_airfield.gd)
+	MapChurchGen.build_geometry(self)   # T-411: the church north of the inn, its crypt and the tunnel (gen_map00_church.gd)
 	# the crash site's cargo, thrown out of the hold (Landscape scattered_cargo, seed 77, round (37, 15)): the same
 	# draws, so each crate's collider sits under its drawing
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -1529,7 +1531,7 @@ func _carve_beyond_edge() -> void:
 			rects.append(Rect2(cur, strip.position.y, endv - cur, strip.size.y))
 		else:
 			rects.append(Rect2(strip.position.x, cur, strip.size.x, endv - cur))
-	for r3: Rect2 in MapAirfieldGen.trim_carve(MapRocketGen.trim_carve(rects)):   # T-276: the forest track and the launch site stay walkable (T-295: the airfield too)
+	for r3: Rect2 in MapChurchGen.trim_carve(MapAirfieldGen.trim_carve(MapRocketGen.trim_carve(rects))):   # T-276: the forest track and the launch site stay walkable (T-295: the airfield too)
 		if r3.size.x < 0.05 or r3.size.y < 0.05:
 			continue
 		var ob: NavigationObstacle3D = NavigationObstacle3D.new()
@@ -1627,6 +1629,7 @@ const PERK_SPOTS: Array = [
 	# the Lagering Vault, on its south wall opposite Door_Lager; the Dynamo Room's south wall east of the set
 	["lager", "LAGERKELLER", Vector3(25.95, CELLAR_Y, 36.15), 0.0, {"flush": -1}],
 	["dynamo", "MASCHINENRAUM", Vector3(42.3, CELLAR_Y, 38.15), 0.0, {"flush": -1}],
+	MapChurchGen.PERK_SPOT,   # T-411: the church's chancel, beside the altar (PerkSpot_Church)
 	MapRocketGen.PERK_SPOT,   # T-276: the V2 site's dugout (Rocket Man is pinned there: perk_layout.json "fixed")
 ]
 ## The guest rooms' swing doors (SwingDoor, build_reactive): [hinge x, flipped (the leaf runs along -X), room]. They
@@ -1981,7 +1984,7 @@ func build_old_cellar() -> void:
 	var wy: float = OC_WELL_Y
 	var win: Array = [wy + OC_SILL, wy + OC_WIN_H]
 	# ---- outer walls (up to the ground), the window openings at the light wells
-	wall_x("OCN", 0.0, -T * 0.5, 24 + T * 0.5, cy, 0.0, [[2.65, 4.25] + win], "cellar_stone")
+	wall_x("OCN", 0.0, -T * 0.5, 24 + T * 0.5, cy, 0.0, [[2.65, 4.25] + win, [MapChurchGen.TUN_DOOR_X.x, MapChurchGen.TUN_DOOR_X.y, cy, cy + MapChurchGen.TUN_DOOR_H]], "cellar_stone")   # (T-411: and the smugglers' tunnel's door)
 	wall_z("OCE", 24.0, 0.0, 10.0, cy, 0.0, [[1.0, 2.6] + win], "cellar_stone")
 	wall_z("OCW", 0.0, 0.0, 18.5 + T * 0.5, cy, 0.0, [[15.8, 18.2, cy, cy + 2.4]], "cellar_stone")
 	wall_x("OCWineS", 18.5, -T * 0.5, 10.9 + T * 0.5, cy, 0.0, [], "cellar_stone")
@@ -2115,6 +2118,7 @@ func build_dressing() -> void:
 	_dress_grounds()
 	MapRocketGen.build_dressing(self)   # T-276
 	MapAirfieldGen.build_dressing(self)   # T-295
+	MapChurchGen.build_dressing(self)   # T-411
 	_dress_wreck()
 	_dress_polish()
 	_dress_lighting()
@@ -4130,7 +4134,7 @@ func _tree_line(g: Node3D) -> void:
 				if not skip:
 					if rng.randf() < 0.12:
 						var dh: float = rng.randf_range(6.0, 9.0)
-						if not MapRocketGen.in_tree_gap(p) and not MapAirfieldGen.in_tree_gap(p):   # T-276 / T-295: (the same draws: the rest of the line stays put)
+						if not MapRocketGen.in_tree_gap(p) and not MapAirfieldGen.in_tree_gap(p) and not MapChurchGen.in_tree_gap(p):   # T-276 / T-295: (the same draws: the rest of the line stays put)
 							Props.dead_tree(g, Vector3(p.x, 0, p.y), 2000 + xf.size(), dh)
 					else:
 						var hgt: float = rng.randf_range(8.0, 14.0) * (1.0 if row == 0 else 1.15)
@@ -4146,7 +4150,7 @@ func _tree_line(g: Node3D) -> void:
 	urng.seed = 2084
 	for x0: Transform3D in xf:
 		var ux: Transform3D = Landscape.uniform_tree_xform(x0)
-		var gap: bool = MapRocketGen.in_tree_gap(Vector2(x0.origin.x, x0.origin.z)) or MapAirfieldGen.in_tree_gap(Vector2(x0.origin.x, x0.origin.z))   # T-276 / T-295
+		var gap: bool = MapRocketGen.in_tree_gap(Vector2(x0.origin.x, x0.origin.z)) or MapAirfieldGen.in_tree_gap(Vector2(x0.origin.x, x0.origin.z)) or MapChurchGen.in_tree_gap(Vector2(x0.origin.x, x0.origin.z))   # T-276 / T-295
 		if gap:
 			pass
 		elif Landscape.is_birch(x0.origin):
@@ -4163,8 +4167,8 @@ func _tree_line(g: Node3D) -> void:
 				rows.bushes.append(Transform3D(Basis(Vector3.UP, urng.randf() * TAU).scaled(Vector3(s, s, s)), bp - Vector3(0, 0.05, 0)))
 			else:
 				rows.rocks.append(Transform3D(Basis(Vector3.UP, urng.randf() * TAU).scaled(Vector3(s, s * 0.7, s)), bp - Vector3(0, 0.2, 0)))
-	rows.bushes.assign(rows.bushes.filter(func(b: Transform3D) -> bool: return not MapRocketGen.in_tree_gap(Vector2(b.origin.x, b.origin.z)) and not MapAirfieldGen.in_tree_gap(Vector2(b.origin.x, b.origin.z))))   # T-276 / T-295
-	rows.rocks.assign(rows.rocks.filter(func(b: Transform3D) -> bool: return not MapRocketGen.in_tree_gap(Vector2(b.origin.x, b.origin.z)) and not MapAirfieldGen.in_tree_gap(Vector2(b.origin.x, b.origin.z))))
+	rows.bushes.assign(rows.bushes.filter(func(b: Transform3D) -> bool: return not MapRocketGen.in_tree_gap(Vector2(b.origin.x, b.origin.z)) and not MapAirfieldGen.in_tree_gap(Vector2(b.origin.x, b.origin.z)) and not MapChurchGen.in_tree_gap(Vector2(b.origin.x, b.origin.z))))   # T-276 / T-295
+	rows.rocks.assign(rows.rocks.filter(func(b: Transform3D) -> bool: return not MapRocketGen.in_tree_gap(Vector2(b.origin.x, b.origin.z)) and not MapAirfieldGen.in_tree_gap(Vector2(b.origin.x, b.origin.z)) and not MapChurchGen.in_tree_gap(Vector2(b.origin.x, b.origin.z))))
 	g.add_child(rows)
 	print("grounds: %d edge spruces" % xf.size())
 
@@ -5608,7 +5612,7 @@ func build_gameplay() -> void:
 	map_root.set("quest_files", PackedStringArray(["res://data/gravelight/quests/map00_radio.json"]))
 	map_root.set("intro_text", "GASTHAUS ZUM KREUZWEG\n23 December 1944 · 9 km northwest of Kaltenbrunn")
 	map_root.set("drop_bounds", Rect2(OUT_MIN, OUT_MAX - OUT_MIN))   # drops from a kill beyond the edge land inside it (T-084)
-	map_root.set("drop_extra", [MapRocketGen.TRACK, MapRocketGen.SITE, MapAirfieldGen.TRACK, MapAirfieldGen.FIELD] as Array[Rect2])   # T-276: and those on the rocket site stay there (T-295: and the airfield)
+	map_root.set("drop_extra", [MapRocketGen.TRACK, MapRocketGen.SITE, MapAirfieldGen.TRACK, MapAirfieldGen.FIELD, MapChurchGen.LANE, MapChurchGen.YARD] as Array[Rect2])   # T-276: and those on the rocket site stay there (T-295: and the airfield)
 	gameplay = Node3D.new()
 	gameplay.name = "Gameplay"
 	map_root.add_child(gameplay)
@@ -5766,6 +5770,7 @@ func build_gameplay() -> void:
 		gameplay.add_child(note)
 	MapRocketGen.build_gameplay(self)   # T-276: the rocket site's gate, zones, spawns, wall-buy, lamps and the launch
 	MapAirfieldGen.build_gameplay(self)   # T-295: the airfield's gate, zones, spawns, hangars' doors, the Ho 229 and its parts
+	MapChurchGen.build_gameplay(self)   # T-411: the church's gate and doors, zones, windows, spawns, lamps
 
 
 ## T-080: a field spawn a player out on the grounds can see from within this far is not used (ZombieSpawn.hide_from_m;

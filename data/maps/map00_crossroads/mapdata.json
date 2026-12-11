@@ -6,17 +6,17 @@
   "display_name": "Crossroads Inn",
   "world_rect": [
     -485.0,
-    -49.081,
+    -70.081,
     630.0,
-    145.163
+    166.163
   ],
   "px_per_m": 3.80952380952381,
   "image_size": [
     2400,
-    553
+    633
   ],
-  "baked_at": "2026-12-02T04:28:17",
-  "poi_signature": "0cfd7475c58693e04f6bee90f574799b",
+  "baked_at": "2026-12-10T22:19:55",
+  "poi_signature": "383d9a54bce7d1ffca36c9134c98e745",
   "floors": [
     {
       "id": "cellar",
@@ -1999,6 +1999,530 @@
           3.0
         ]
       ]
+    },
+    {
+      "id": "FRIEDHOF",
+      "name": "The Churchyard",
+      "y_min": -0.5,
+      "y_max": 3.40000009536743,
+      "polys": [
+        [
+          [
+            13.0,
+            -38.0
+          ],
+          [
+            17.0,
+            -38.0
+          ],
+          [
+            17.0,
+            -30.0
+          ],
+          [
+            13.0,
+            -30.0
+          ]
+        ],
+        [
+          [
+            -3.0,
+            -41.4
+          ],
+          [
+            39.0,
+            -41.4
+          ],
+          [
+            39.0,
+            -38.0
+          ],
+          [
+            -3.0,
+            -38.0
+          ]
+        ],
+        [
+          [
+            -3.0,
+            -58.0
+          ],
+          [
+            39.0,
+            -58.0
+          ],
+          [
+            39.0,
+            -52.2
+          ],
+          [
+            -3.0,
+            -52.2
+          ]
+        ],
+        [
+          [
+            -3.0,
+            -52.2
+          ],
+          [
+            1.8,
+            -52.2
+          ],
+          [
+            1.8,
+            -41.4
+          ],
+          [
+            -3.0,
+            -41.4
+          ]
+        ],
+        [
+          [
+            1.8,
+            -52.2
+          ],
+          [
+            7.0,
+            -52.2
+          ],
+          [
+            7.0,
+            -49.7
+          ],
+          [
+            1.8,
+            -49.7
+          ]
+        ],
+        [
+          [
+            1.8,
+            -43.9
+          ],
+          [
+            7.0,
+            -43.9
+          ],
+          [
+            7.0,
+            -41.4
+          ],
+          [
+            1.8,
+            -41.4
+          ]
+        ],
+        [
+          [
+            32.2,
+            -52.2
+          ],
+          [
+            39.0,
+            -52.2
+          ],
+          [
+            39.0,
+            -41.4
+          ],
+          [
+            32.2,
+            -41.4
+          ]
+        ],
+        [
+          [
+            25.0,
+            -52.2
+          ],
+          [
+            32.2,
+            -52.2
+          ],
+          [
+            32.2,
+            -50.0
+          ],
+          [
+            25.0,
+            -50.0
+          ]
+        ],
+        [
+          [
+            25.0,
+            -43.6
+          ],
+          [
+            32.2,
+            -43.6
+          ],
+          [
+            32.2,
+            -41.4
+          ],
+          [
+            25.0,
+            -41.4
+          ]
+        ],
+        [
+          [
+            -10.0,
+            -46.0
+          ],
+          [
+            -3.0,
+            -46.0
+          ],
+          [
+            -3.0,
+            -43.0
+          ],
+          [
+            -10.0,
+            -43.0
+          ]
+        ],
+        [
+          [
+            -10.0,
+            -57.0
+          ],
+          [
+            -3.0,
+            -57.0
+          ],
+          [
+            -3.0,
+            -54.0
+          ],
+          [
+            -10.0,
+            -54.0
+          ]
+        ],
+        [
+          [
+            39.0,
+            -46.0
+          ],
+          [
+            46.0,
+            -46.0
+          ],
+          [
+            46.0,
+            -43.0
+          ],
+          [
+            39.0,
+            -43.0
+          ]
+        ],
+        [
+          [
+            39.0,
+            -54.5
+          ],
+          [
+            46.0,
+            -54.5
+          ],
+          [
+            46.0,
+            -51.5
+          ],
+          [
+            39.0,
+            -51.5
+          ]
+        ]
+      ],
+      "ys": [
+        [
+          -0.5,
+          3.4
+        ],
+        [
+          -0.5,
+          3.4
+        ],
+        [
+          -0.5,
+          3.4
+        ],
+        [
+          -0.5,
+          3.4
+        ],
+        [
+          -0.5,
+          3.4
+        ],
+        [
+          -0.5,
+          3.4
+        ],
+        [
+          -0.5,
+          3.4
+        ],
+        [
+          -0.5,
+          3.4
+        ],
+        [
+          -0.5,
+          3.4
+        ],
+        [
+          -0.5,
+          3.0
+        ],
+        [
+          -0.5,
+          3.0
+        ],
+        [
+          -0.5,
+          3.0
+        ],
+        [
+          -0.5,
+          3.0
+        ]
+      ]
+    },
+    {
+      "id": "KIRCHE",
+      "name": "The Church",
+      "y_min": -0.5,
+      "y_max": 9.0,
+      "polys": [
+        [
+          [
+            7.0,
+            -51.6
+          ],
+          [
+            24.4,
+            -51.6
+          ],
+          [
+            24.4,
+            -42.0
+          ],
+          [
+            7.0,
+            -42.0
+          ]
+        ],
+        [
+          [
+            2.4,
+            -49.1
+          ],
+          [
+            7.0,
+            -49.1
+          ],
+          [
+            7.0,
+            -44.5
+          ],
+          [
+            2.4,
+            -44.5
+          ]
+        ],
+        [
+          [
+            24.4,
+            -49.4
+          ],
+          [
+            31.6,
+            -49.4
+          ],
+          [
+            31.6,
+            -44.2
+          ],
+          [
+            24.4,
+            -44.2
+          ]
+        ]
+      ],
+      "ys": [
+        [
+          -0.5,
+          9.0
+        ],
+        [
+          -0.5,
+          9.0
+        ],
+        [
+          -0.5,
+          8.0
+        ]
+      ]
+    },
+    {
+      "id": "KRYPTA",
+      "name": "The Crypt",
+      "y_min": -3.70000004768372,
+      "y_max": -0.5,
+      "polys": [
+        [
+          [
+            19.0,
+            -51.6
+          ],
+          [
+            30.4,
+            -51.6
+          ],
+          [
+            30.4,
+            -42.0
+          ],
+          [
+            19.0,
+            -42.0
+          ]
+        ],
+        [
+          [
+            13.0,
+            -51.6
+          ],
+          [
+            19.0,
+            -51.6
+          ],
+          [
+            19.0,
+            -49.6
+          ],
+          [
+            13.0,
+            -49.6
+          ]
+        ]
+      ],
+      "ys": [
+        [
+          -3.7,
+          -0.5
+        ],
+        [
+          -3.7,
+          -0.5
+        ]
+      ]
+    },
+    {
+      "id": "SCHMUGGLERGANG",
+      "name": "The Smugglers' Tunnel",
+      "y_min": -3.70000004768372,
+      "y_max": -0.5,
+      "polys": [
+        [
+          [
+            20.6,
+            -42.0
+          ],
+          [
+            22.8,
+            -42.0
+          ],
+          [
+            22.8,
+            -20.0
+          ],
+          [
+            20.6,
+            -20.0
+          ]
+        ],
+        [
+          [
+            18.7,
+            -20.0
+          ],
+          [
+            24.7,
+            -20.0
+          ],
+          [
+            24.7,
+            -14.0
+          ],
+          [
+            18.7,
+            -14.0
+          ]
+        ],
+        [
+          [
+            16.3,
+            -18.2
+          ],
+          [
+            18.7,
+            -18.2
+          ],
+          [
+            18.7,
+            -15.8
+          ],
+          [
+            16.3,
+            -15.8
+          ]
+        ],
+        [
+          [
+            20.6,
+            -14.0
+          ],
+          [
+            22.8,
+            -14.0
+          ],
+          [
+            22.8,
+            0.0
+          ],
+          [
+            20.6,
+            0.0
+          ]
+        ]
+      ],
+      "ys": [
+        [
+          -3.7,
+          -0.5
+        ],
+        [
+          -3.7,
+          -0.5
+        ],
+        [
+          -3.7,
+          -0.5
+        ],
+        [
+          -3.7,
+          -0.5
+        ]
+      ]
     }
   ],
   "pois": [
@@ -2304,6 +2828,63 @@
       }
     },
     {
+      "id": "door:Gameplay/Door_Kirche",
+      "type": "door",
+      "pos": [
+        15.0,
+        0.0,
+        -41.7
+      ],
+      "floor": 1,
+      "label": "The Church",
+      "price": 1000,
+      "node_path": "Gameplay/Door_Kirche",
+      "key": "Gameplay/Door_Kirche",
+      "data": {
+        "door_id": "door_kirche",
+        "opens_zone": "KIRCHE",
+        "requires_power": false
+      }
+    },
+    {
+      "id": "door:Gameplay/Door_Kirchhof",
+      "type": "door",
+      "pos": [
+        15.0,
+        0.0,
+        -30.0
+      ],
+      "floor": 1,
+      "label": "The Churchyard",
+      "price": 1250,
+      "node_path": "Gameplay/Door_Kirchhof",
+      "key": "Gameplay/Door_Kirchhof",
+      "data": {
+        "door_id": "door_kirchhof",
+        "opens_zone": "FRIEDHOF",
+        "requires_power": false
+      }
+    },
+    {
+      "id": "door:Gameplay/Door_Krypta",
+      "type": "door",
+      "pos": [
+        13.0,
+        0.0,
+        -50.6
+      ],
+      "floor": 1,
+      "label": "The Crypt",
+      "price": 1250,
+      "node_path": "Gameplay/Door_Krypta",
+      "key": "Gameplay/Door_Krypta",
+      "data": {
+        "door_id": "door_krypta",
+        "opens_zone": "KRYPTA",
+        "requires_power": false
+      }
+    },
+    {
       "id": "door:Gameplay/Door_Lager",
       "type": "door",
       "pos": [
@@ -2380,6 +2961,25 @@
       }
     },
     {
+      "id": "door:Gameplay/Door_Tunnel",
+      "type": "door",
+      "pos": [
+        21.7,
+        -3.2,
+        0.0
+      ],
+      "floor": 0,
+      "label": "Smugglers' Tunnel",
+      "price": 1500,
+      "node_path": "Gameplay/Door_Tunnel",
+      "key": "Gameplay/Door_Tunnel",
+      "data": {
+        "door_id": "door_tunnel",
+        "opens_zone": "SCHMUGGLERGANG",
+        "requires_power": false
+      }
+    },
+    {
       "id": "door:Gameplay/Door_Upstairs",
       "type": "door",
       "pos": [
@@ -2421,11 +3021,11 @@
       "id": "perk:Gameplay/Perk_blastproof_bock",
       "type": "perk",
       "pos": [
-        14.6,
-        0.0,
-        33.28
+        41.47,
+        -3.2,
+        25.95
       ],
-      "floor": 1,
+      "floor": 0,
       "label": "Blastproof Bock",
       "price": 2000,
       "node_path": "Gameplay/Perk_blastproof_bock",
@@ -2438,9 +3038,9 @@
       "id": "perk:Gameplay/Perk_hawkeye_brandy",
       "type": "perk",
       "pos": [
-        26.08,
+        15.0,
         0.0,
-        31.9
+        48.63
       ],
       "floor": 1,
       "label": "Hawkeye Brandy",
@@ -2455,11 +3055,11 @@
       "id": "perk:Gameplay/Perk_ironhide_stout",
       "type": "perk",
       "pos": [
-        16.0,
-        7.1,
-        9.15
+        35.15,
+        -3.2,
+        20.9
       ],
-      "floor": 3,
+      "floor": 0,
       "label": "Ironhide Stout",
       "price": 2500,
       "node_path": "Gameplay/Perk_ironhide_stout",
@@ -2472,11 +3072,11 @@
       "id": "perk:Gameplay/Perk_ledger_lager",
       "type": "perk",
       "pos": [
-        25.95,
-        -3.2,
-        36.38
+        16.0,
+        7.1,
+        9.38
       ],
-      "floor": 0,
+      "floor": 3,
       "label": "Ledger Lager",
       "price": 3000,
       "node_path": "Gameplay/Perk_ledger_lager",
@@ -2489,11 +3089,11 @@
       "id": "perk:Gameplay/Perk_magpie_mead",
       "type": "perk",
       "pos": [
-        42.3,
-        -3.2,
-        38.42
+        20.6,
+        3.8,
+        9.31
       ],
-      "floor": 0,
+      "floor": 2,
       "label": "Magpie Mead",
       "price": 3000,
       "node_path": "Gameplay/Perk_magpie_mead",
@@ -2506,11 +3106,11 @@
       "id": "perk:Gameplay/Perk_marathon_malt",
       "type": "perk",
       "pos": [
-        1.1,
-        0.0,
-        0.7
+        25.95,
+        -3.2,
+        36.3
       ],
-      "floor": 1,
+      "floor": 0,
       "label": "Marathon Malt",
       "price": 2000,
       "node_path": "Gameplay/Perk_marathon_malt",
@@ -2523,9 +3123,9 @@
       "id": "perk:Gameplay/Perk_overclock_cordial",
       "type": "perk",
       "pos": [
-        41.65,
+        42.3,
         -3.2,
-        25.95
+        38.45
       ],
       "floor": 0,
       "label": "Overclock Cordial",
@@ -2540,11 +3140,11 @@
       "id": "perk:Gameplay/Perk_packmule_porter",
       "type": "perk",
       "pos": [
-        23.33,
-        -3.2,
-        12.5
+        27.2,
+        0.3,
+        -48.87
       ],
-      "floor": 0,
+      "floor": 1,
       "label": "Packmule Porter",
       "price": 4000,
       "node_path": "Gameplay/Perk_packmule_porter",
@@ -2574,11 +3174,11 @@
       "id": "perk:Gameplay/Perk_second_wind",
       "type": "perk",
       "pos": [
-        15.0,
-        -3.2,
-        0.55
+        14.6,
+        0.0,
+        33.45
       ],
-      "floor": 0,
+      "floor": 1,
       "label": "Second Wind Schnapps",
       "price": 500,
       "node_path": "Gameplay/Perk_second_wind",
@@ -2591,9 +3191,9 @@
       "id": "perk:Gameplay/Perk_skyhook_sekt",
       "type": "perk",
       "pos": [
-        33.45,
+        4.25,
         0.0,
-        46.0
+        39.5
       ],
       "floor": 1,
       "label": "Skyhook Sekt",
@@ -2608,9 +3208,9 @@
       "id": "perk:Gameplay/Perk_trigger_tonic",
       "type": "perk",
       "pos": [
-        15.0,
-        0.0,
-        48.63
+        12.5,
+        3.5,
+        33.42
       ],
       "floor": 1,
       "label": "Trigger Tonic",
@@ -2625,11 +3225,11 @@
       "id": "perk:Gameplay/Perk_twin_barrel",
       "type": "perk",
       "pos": [
-        20.6,
-        3.8,
-        9.33
+        15.0,
+        -3.2,
+        0.55
       ],
-      "floor": 2,
+      "floor": 0,
       "label": "Twin Barrel Bitters",
       "price": 2000,
       "node_path": "Gameplay/Perk_twin_barrel",
@@ -2897,6 +3497,21 @@
         -1.5,
         0.0,
         12.68
+      ],
+      "floor_a": 0,
+      "floor_b": 1
+    },
+    {
+      "kind": "stairs",
+      "a": [
+        15.95,
+        -3.38,
+        -50.6
+      ],
+      "b": [
+        15.95,
+        0.0,
+        -50.6
       ],
       "floor_a": 0,
       "floor_b": 1

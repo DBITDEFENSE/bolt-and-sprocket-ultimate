@@ -1007,6 +1007,26 @@ static func _build_map0(key: String) -> Material:
 			return _flat(Color(0.05, 0.05, 0.05), 0.5)
 		"gilt":
 			return _flat(Color(0.58, 0.44, 0.18), 0.32, 0.85)
+		# ---- T-411: the village church north of the inn (gen_map00_church.gd)
+		"verdigris":   # the onion dome's weathered copper: blue-green patina streaked with dark
+			return _surface(_tex(_noise(simplex, 0.05, 5, 1411), _ramp([[0.0, Color(0.10, 0.20, 0.17)], [0.45, Color(0.24, 0.42, 0.36)],
+				[0.8, Color(0.36, 0.55, 0.47)], [1.0, Color(0.30, 0.33, 0.25)]])),
+				_normal(_noise(simplex, 0.2, 3, 1412), 1.0), Vector3(0.8, 0.8, 0.8), 0.6, 0.6, 0.35)
+		"glass_ruby":   # leaded stained glass, lit from the candles inside
+			return _glow(Color(0.85, 0.12, 0.10), 1.6)
+		"glass_cobalt":
+			return _glow(Color(0.16, 0.26, 0.85), 1.8)
+		"glass_amber":
+			return _glow(Color(0.95, 0.66, 0.18), 1.5)
+		"glass_emerald":
+			return _glow(Color(0.16, 0.62, 0.30), 1.5)
+		"glass_pale":   # the plain quarries round the figures
+			return _glow(Color(0.62, 0.66, 0.60), 0.7)
+		"altar_cloth":   # white linen, slightly dingy
+			return _surface(_tex(_noise(simplex, 0.2, 3, 1415), _ramp([[0.0, Color(0.62, 0.60, 0.55)], [1.0, Color(0.80, 0.78, 0.72)]])), null, Vector3(2, 2, 2), 1.0)
+		"church_paint":   # the reredos' painted panels: a dark varnished ground, faded blues and reds
+			return _surface(_tex(_noise(simplex, 0.06, 4, 1417), _ramp([[0.0, Color(0.07, 0.06, 0.08)], [0.4, Color(0.16, 0.13, 0.20)],
+				[0.7, Color(0.30, 0.16, 0.12)], [1.0, Color(0.40, 0.33, 0.22)]])), null, Vector3(1.2, 1.2, 1.2), 0.7)
 		"paper_old":
 			return _flat(Color(0.60, 0.53, 0.38), 0.95)
 		"jar_red":   # preserves

@@ -19380,6 +19380,302 @@
           "note": "T-410: the rider's view in motion: the camera's use gets on through Motorcycle.ride, which then rides straight on (bars, grips, the road going past)"
         }
       ]
+    },
+    "t411_church": {
+      "map": "res://gravelight/maps/map00_crossroads/map00.tscn",
+      "bots": 0,
+      "settle_s": 6.0,
+      "_doc": "T-411: the church north of the inn (MapChurchGen): the gate and the lane, the churchyard, the church outside (day-lit and at night), the nave, the chancel and PerkSpot_Church, the crypt, the smugglers' tunnel and its store chamber, the door into the Old Cellar. Shot through tools/wsl_godot.sh only.",
+      "cams": [
+        {
+          "name": "gate_night",
+          "pos": [
+            15,
+            0,
+            -24
+          ],
+          "yaw": 0.0,
+          "pitch": 3.0,
+          "settle_s": 3.0,
+          "do": [],
+          "note": "T-411: the bought gate in the grounds' north fence, shut, its price; the lane, the lychgate, the tower beyond"
+        },
+        {
+          "name": "lane_open",
+          "pos": [
+            15,
+            0,
+            -29
+          ],
+          "yaw": 0.0,
+          "pitch": 6.0,
+          "settle_s": 3.0,
+          "bright": true,
+          "do": [
+            "open:Door_Kirchhof"
+          ],
+          "note": "through the open gate up the lane to the lychgate, the church's tower and porch"
+        },
+        {
+          "name": "yard_sw",
+          "pos": [
+            0.5,
+            0,
+            -39.5
+          ],
+          "yaw": -66.0,
+          "pitch": 9.0,
+          "settle_s": 3.0,
+          "bright": true,
+          "do": [],
+          "note": "the churchyard from its south-west corner: the graves, the tower's onion, the nave's south side and its glass"
+        },
+        {
+          "name": "yard_se_night",
+          "pos": [
+            37,
+            0,
+            -39.5
+          ],
+          "yaw": 66.0,
+          "pitch": 6.0,
+          "settle_s": 3.0,
+          "do": [],
+          "note": "the chancel and the nave from the south-east at night: the lit stained glass, the porch lamp"
+        },
+        {
+          "name": "tower_west",
+          "pos": [
+            -1.5,
+            0,
+            -40.5
+          ],
+          "yaw": -42.0,
+          "pitch": 24.0,
+          "settle_s": 3.0,
+          "bright": true,
+          "do": [],
+          "note": "the tower from the west: quoins, clock, belfry, drum, onion dome, lantern and cross"
+        },
+        {
+          "name": "yard_north",
+          "pos": [
+            20,
+            0,
+            -56.5
+          ],
+          "yaw": -170.0,
+          "pitch": 8.0,
+          "settle_s": 3.0,
+          "bright": true,
+          "do": [],
+          "note": "the north side: buttresses, the north windows, deep drifts against the wall, the graves"
+        },
+        {
+          "name": "porch_night",
+          "pos": [
+            15,
+            0,
+            -38.6
+          ],
+          "yaw": 0.0,
+          "pitch": 4.0,
+          "settle_s": 3.0,
+          "do": [],
+          "note": "the porch, the oak doors on their strap hinges, the price, the lantern"
+        },
+        {
+          "name": "nave_west",
+          "pos": [
+            8.6,
+            0,
+            -46.8
+          ],
+          "yaw": -90.0,
+          "pitch": 3.0,
+          "settle_s": 3.0,
+          "do": [],
+          "note": "down the middle aisle from under the organ loft: pews (some broken), the barricade, the chancel arch, the altar"
+        },
+        {
+          "name": "nave_west_bright",
+          "pos": [
+            8.6,
+            0,
+            -46.8
+          ],
+          "yaw": -90.0,
+          "pitch": 3.0,
+          "settle_s": 3.0,
+          "bright": true,
+          "do": [],
+          "note": "the same, lit flat for the geometry"
+        },
+        {
+          "name": "nave_east",
+          "pos": [
+            23.0,
+            0,
+            -47.5
+          ],
+          "yaw": 90.0,
+          "pitch": 8.0,
+          "settle_s": 3.0,
+          "bright": true,
+          "do": [],
+          "note": "back west from the chancel step: the organ loft and its pipes, the chandeliers, the vault, the glass"
+        },
+        {
+          "name": "chancel",
+          "pos": [
+            25.6,
+            0.3,
+            -46.4
+          ],
+          "yaw": -90.0,
+          "pitch": 5.0,
+          "settle_s": 3.0,
+          "bright": true,
+          "do": [],
+          "note": "the chancel: the altar and candles, the reredos, PerkSpot_Church on the left wall"
+        },
+        {
+          "name": "crypt_gate",
+          "pos": [
+            11.6,
+            0,
+            -50.6
+          ],
+          "yaw": -90.0,
+          "pitch": -14.0,
+          "settle_s": 3.0,
+          "bright": true,
+          "do": [],
+          "note": "the crypt's iron gate at the head of the flight, the parapet's screen"
+        },
+        {
+          "name": "crypt",
+          "pos": [
+            20.0,
+            -3.2,
+            -50.4
+          ],
+          "yaw": -133.0,
+          "pitch": 0.0,
+          "settle_s": 3.0,
+          "do": [],
+          "note": "the crypt from the flight's foot: the columns, the founder's tomb, the coffin shelves"
+        },
+        {
+          "name": "crypt_bright",
+          "pos": [
+            20.0,
+            -3.2,
+            -50.4
+          ],
+          "yaw": -133.0,
+          "pitch": 0.0,
+          "settle_s": 3.0,
+          "bright": true,
+          "do": [],
+          "note": "the same, lit flat"
+        },
+        {
+          "name": "crypt_mouth",
+          "pos": [
+            27.6,
+            -3.2,
+            -47.2
+          ],
+          "yaw": 131.0,
+          "pitch": 0.0,
+          "settle_s": 3.0,
+          "bright": true,
+          "do": [],
+          "note": "the tunnel's mouth in the crypt's south wall, the torn gate"
+        },
+        {
+          "name": "tunnel_north",
+          "pos": [
+            21.7,
+            -3.2,
+            -40.6
+          ],
+          "yaw": 180.0,
+          "pitch": 0.0,
+          "settle_s": 3.0,
+          "do": [],
+          "note": "down the smugglers' tunnel from the crypt: brick vault, timber props, lanterns, puddles"
+        },
+        {
+          "name": "chamber",
+          "pos": [
+            20.6,
+            -3.2,
+            -19.3
+          ],
+          "yaw": -120.0,
+          "pitch": 0.0,
+          "settle_s": 3.0,
+          "bright": true,
+          "do": [],
+          "note": "the store chamber: barrels, crates, the bare east wall (the Bowie spot)"
+        },
+        {
+          "name": "niche",
+          "pos": [
+            23.6,
+            -3.2,
+            -15.2
+          ],
+          "yaw": 90.0,
+          "pitch": -4.0,
+          "settle_s": 3.0,
+          "bright": true,
+          "do": [],
+          "note": "the collapsed side niche off the chamber"
+        },
+        {
+          "name": "tunnel_south",
+          "pos": [
+            21.7,
+            -3.2,
+            -6.5
+          ],
+          "yaw": 180.0,
+          "pitch": 0.0,
+          "settle_s": 3.0,
+          "do": [],
+          "note": "the south run to the boarded door into the Old Cellar"
+        },
+        {
+          "name": "cellar_side",
+          "pos": [
+            21.7,
+            -3.2,
+            4.2
+          ],
+          "yaw": 0.0,
+          "pitch": 2.0,
+          "settle_s": 3.0,
+          "bright": true,
+          "do": [],
+          "note": "Door_Tunnel from the Old Cellar's side"
+        },
+        {
+          "name": "from_field_night",
+          "pos": [
+            16,
+            0,
+            -12
+          ],
+          "yaw": 0.0,
+          "pitch": 4.0,
+          "settle_s": 3.0,
+          "do": [],
+          "note": "the church over the north fence from the field at night"
+        }
+      ]
     }
 }
 }

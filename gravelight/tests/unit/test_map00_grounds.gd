@@ -81,8 +81,8 @@ func test_edge_layer_pockets_and_the_barn() -> void:
 		var beyond: float = maxf(maxf(lo.x - p.x, p.x - hi.x), maxf(lo.y - p.z, p.z - hi.y))
 		assert_true(beyond >= 3.0 and beyond <= 6.0, "%s stands %.1f m beyond the edge" % [sp.name, beyond])
 	assert_eq(n_edge, 13)
-	assert_eq(n_gates, 13 + MapRocketGen.pockets().size() + MapAirfieldGen.pockets().size(),
-		"one gate per pocket (T-276: and one per pocket of the rocket site; T-295: and of the airfield)")
+	assert_eq(n_gates, 13 + MapRocketGen.pockets().size() + MapAirfieldGen.pockets().size() + MapChurchGen.pockets().size(),
+		"one gate per pocket (T-276: and one per pocket of the rocket site; T-295: and of the airfield; T-411: and of the churchyard)")
 	assert_eq(Rect2(map.get("drop_bounds")), Rect2(-20, -30, 80, 94))
 	# the barn: Door 4 and the great doors stay where they were, the west wall's fittings moved with it
 	assert_almost_eq((map.find_child("Door_Yard", true, false) as Node3D).position, Vector3(8, 0, 34), Vector3(0.01, 0.01, 0.01))
@@ -128,8 +128,8 @@ func test_navmesh_loft_stair_and_pockets() -> void:
 			["the loft -> the hoist ledge (an island)", Vector3(20, 3.5, 31.5), Vector3(23.6, 3.5, 35.6), false],
 			["the field -> a north spawn pocket", Vector3(20, 0, -8), Vector3(5, 0, -34.5), true],
 			["the field -> an east spawn pocket", Vector3(20, 0, -8), Vector3(64.5, 0, 22), true],
-			["the field -> beyond the pocket's end", Vector3(20, 0, -8), Vector3(5, 0, -40), false],
-			["the field -> between two pockets", Vector3(20, 0, -8), Vector3(15, 0, -34.5), false]]:
+			["the field -> beyond the pocket's end", Vector3(20, 0, -8), Vector3(-15, 0, -40), false],
+			["the field -> between two pockets", Vector3(20, 0, -8), Vector3(35, 0, -34.5), false]]:   # (T-411: x 15 is the churchyard's lane now, z -40 at x 5 its yard)
 		var path: PackedVector3Array = NavigationServer3D.map_get_path(map_rid, c[1], c[2], true)
 		var reached: bool = not path.is_empty() and path[path.size() - 1].distance_to(c[2]) < 1.2
 		assert_eq(reached, bool(c[3]), str(c[0]))
