@@ -1726,6 +1726,7 @@ const MACHINE_FOOTPRINTS: Dictionary = {
 	"glider": Vector3(0.8, 2.4, 0.7),   # Skyhook Sekt (T-105; on Map 0 since T-179)
 	"bandit": Vector3(0.9, 2.3, 0.65),  # Magpie Mead (T-105; on Map 0 since T-179)
 	"rocket": Vector3(1.0, 2.1, 0.9),   # Rocket Man (T-276; pinned in the launch site's dugout)
+	"reliquary": Vector3(0.9, 2.3, 0.65),   # Cutthroat Kirsch (T-412; pinned on the T-411 church's PerkSpot_Church)
 }
 ## crate spots: [name, position, yaw, can_start]
 const CRATES: Array = [["Hearth", Vector3(22.9, 0, 14.0), 90.0, true], ["GuestBed", Vector3(22.0, UP_Y, 0.8), 180.0, false],

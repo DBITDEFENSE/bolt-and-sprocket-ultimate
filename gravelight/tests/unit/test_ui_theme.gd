@@ -145,7 +145,10 @@ func test_map0_built_rect_and_open_ground() -> void:
 	var frac: float = float(MenuKit.cfg()["pause_map"].get("fit_zone_max_frac", 0.4))
 	var built: Rect2 = PauseMapView.built_rect(md, frac)
 	assert_lt(built.size.x, md.world_rect.size.x * 0.6, "the first pause-map fit leaves the Grounds out (x)")
-	assert_lt(built.size.y, md.world_rect.size.y * 0.6, "the first pause-map fit leaves the Grounds out (z)")
+	# (T-411: the church, its crypt and the tunnel north of the inn are built zones too, so the fit now runs from the
+	# church to the yard: about 0.65 of the map's depth, still short of the whole Grounds)
+	assert_lt(built.size.y, md.world_rect.size.y * 0.72, "the first pause-map fit leaves the Grounds out (z)")
+	assert_true(built.has_point(Vector2(27.0, -45.0)), "the church is in the built rect")
 	assert_true(built.has_point(Vector2(12.0, 8.0)), "the taproom is in the built rect")
 	assert_true(built.has_point(Vector2(18.0, 40.0)), "the yard is in the built rect")
 	var big: Dictionary = Minimap.big_zones(md, float(MenuKit.cfg()["minimap"].get("outdoor_zone_frac", 0.5)))
