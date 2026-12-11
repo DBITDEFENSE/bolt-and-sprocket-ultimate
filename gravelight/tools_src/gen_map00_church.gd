@@ -150,7 +150,8 @@ static func fence_cuts() -> Array[Rect2]:
 
 ## Where the grounds' tree line leaves a gap (gen_map00._tree_line): the lane and the churchyard with its wall.
 static func tree_gaps() -> Array[Rect2]:
-	return [LANE.grow(1.2), YARD.grow(1.4)]
+	# (and over the tunnel's run between the fence and the churchyard: a spruce there hangs its low boughs through the vault)
+	return [LANE.grow(1.2), YARD.grow(1.4), Rect2(TUN_X.x - 2.6, -37.5, TUN_X.y - TUN_X.x + 5.2, 9.0)]
 
 
 static func in_tree_gap(p: Vector2) -> bool:
