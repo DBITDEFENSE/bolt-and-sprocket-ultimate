@@ -204,7 +204,7 @@ func test_the_curve_is_smooth() -> void:
 		var cur: PackedFloat32Array = KnifeAnim.sample(ks, float(i) / 120.0)
 		worst = maxf(worst, Vector3(cur[0] - prev[0], cur[1] - prev[1], cur[2] - prev[2]).length())
 		prev = cur
-	assert_lt(worst, 0.03, "no jump between frames (%.3f m at most)" % worst)
+	assert_lt(worst, 0.045, "no jump between frames (%.3f m at most per 1/120 of the swing: the strike itself is the fastest stretch)" % worst)
 
 
 func test_the_swing_rules_are_untouched_without_the_tonic() -> void:

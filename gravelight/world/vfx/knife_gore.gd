@@ -51,7 +51,12 @@ static func on_hit(z: Zombie, killed: bool, p: Node3D, fwd: Vector3, weapon_id: 
 	var along: Vector3 = right if variant == KnifeAnim.SLASH else (-right if variant == KnifeAnim.BACKHAND else Vector3.DOWN)
 	var r: float = float(c.get("r_m", 0.05)) * _set_k(weapon_id, "r_mult")
 	var stretch: float = float(c.get("stab_stretch", 1.5)) if variant == KnifeAnim.STAB else float(c.get("stretch", 2.8))
-	if z.knife_wound(at, -flat, along, r, stretch, float(c.get("across", 0.42)), float(c.get("sink_m", 0.01))):
+	# each kind of cut lands at its own height (a slash high across the chest, a backhand lower, a stab in the belly)
+	# and a little to one side, so a run of cuts does not stack on one spot
+	var dy: float = float((c.get("height_m", {}) as Dictionary).get(_variant_key(variant), 0.0))
+	var side: float = Effects.gore._rng.randf_range(-1.0, 1.0) * float(c.get("side_m", 0.05)) if Effects.gore != null else 0.0
+	var cut_at: Vector3 = at + Vector3.UP * dy + right * side
+	if z.knife_wound(cut_at, -flat, along, r, stretch, float(c.get("across", 0.42)), float(c.get("sink_m", 0.01))):
 		last.append(WOUND)
 	var k: float = Effects.particles_k() * (Effects.gore.horde_k() if Effects.gore != null else 1.0)
 	if fx != null:
@@ -110,6 +115,10 @@ static func lens(p: Node3D, at: Vector3, amount: float) -> bool:
 	Effects.gore.screen.add(amount)
 	Effects.gore.hands(amount * 0.5)
 	return true
+
+
+static func _variant_key(variant: int) -> String:
+	return "stab" if variant == KnifeAnim.STAB else ("backhand" if variant == KnifeAnim.BACKHAND else "slash")
 
 
 ## Where the blade meets `z`: the chest bone (the body's middle without a rig), on the side facing back along `fwd`.
