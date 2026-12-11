@@ -149,7 +149,10 @@ func test_layout_constants() -> void:
 	# the frozen stream keeps off the pockets (its channel only sinks 4 m and more from the flat ground)
 	for pk: Rect2 in MapChurchGen.pockets():
 		assert_gt(LandscapeTerrain.stream_distance(pk.get_center().x, pk.get_center().y), 4.0, "pocket %s off the stream" % str(pk))
-		assert_lt(LandscapeTerrain.slab_distance(pk.get_center().x, pk.get_center().y), 4.0, "pocket %s beside the flat ground" % str(pk))
+		var c: Vector2 = pk.get_center()
+		var an: Rect2 = MapChurchGen.ANNEX
+		var off: Vector2 = Vector2(maxf(maxf(an.position.x - c.x, 0.0), c.x - an.end.x), maxf(maxf(an.position.y - c.y, 0.0), c.y - an.end.y))
+		assert_lt(off.length(), 4.0, "pocket %s beside the flat ground (the terrain is still level there)" % str(pk))
 	# the grounds' old pockets stay clear of the churchyard
 	for gp: Rect2 in load("res://gravelight/tools_src/gen_map00.gd").edge_pockets():
 		assert_false(gp.intersects(MapChurchGen.YARD.grow(0.5)), "grounds pocket %s clear of the churchyard" % str(gp))

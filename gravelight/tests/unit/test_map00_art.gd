@@ -31,8 +31,8 @@ const MAP: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
 ## alcove, the twelve machine footprints out of the vault, and one footprint box on each of the 17 perk spots
 ## (PERK_SPOTS) all over the map.
 const NAV_FP: Dictionary = {
-	"Navigation": "501c1f15bd6d6d1a0c4fba6d8d78e7a78fcd2568",   # 2026-11-29 (T-295: the airfield gate in the west fence and the forest track to it; diffed against T-276's 9237b0...: 7 polygons gone and 29 added, all at x -40..-16, z 21..36; the field itself is NavigationAirfield's. T-275's was 19e80f..., T-268's d26ff6...)
-	"NavigationBreachOpen": "ca8f8f30f7249b42bf197c845ad25c5113b2c9ef",   # 2026-12-09 (T-391: baked with every bake-only piece but the breach's cut still in place; it was d7f269..., baked after all of them had been freed: no edge carve, 4,628 m2 of navmesh beyond the fence that the first bake does not have, no rail panels on the hayloft's and the attic's stairs. Now it differs from "Navigation" by 14 polygons against 9, all in the cellars round the breach. "Navigation" itself is unchanged. T-295's was d7f269..., T-276's 0ec1fd...)
+	"Navigation": "4221623288658d1a3b9d0779eb76241b7d853db9",   # 2026-12-10 (T-411: the church north of the inn: the gate in the north fence, the lane, the churchyard, the church, its crypt and the smugglers' tunnel into the Old Cellar; everything south of the north fence as before but the fence's gate cut. T-295's was 501c1f...) 2026-11-29 (T-295: the airfield gate in the west fence and the forest track to it; diffed against T-276's 9237b0...: 7 polygons gone and 29 added, all at x -40..-16, z 21..36; the field itself is NavigationAirfield's. T-275's was 19e80f..., T-268's d26ff6...)
+	"NavigationBreachOpen": "adac6c4dfb454c04bd968acbad8a8740c652cc97",   # 2026-12-10 (T-411: the church, as "Navigation"; T-391's was ca8f8f...) 2026-12-09 (T-391: baked with every bake-only piece but the breach's cut still in place; it was d7f269..., baked after all of them had been freed: no edge carve, 4,628 m2 of navmesh beyond the fence that the first bake does not have, no rail panels on the hayloft's and the attic's stairs. Now it differs from "Navigation" by 14 polygons against 9, all in the cellars round the breach. "Navigation" itself is unchanged. T-295's was d7f269..., T-276's 0ec1fd...)
 }
 ## Library-prop triangles within CAM_RADIUS of any capture camera (data/gravelight/capture_cams.json).
 const CAM_RADIUS: float = 12.0
@@ -65,7 +65,7 @@ func test_navmesh_unchanged_by_the_art_pass() -> void:
 		assert_not_null(r, rn)
 		if r == null:
 			continue
-		assert_eq(nav_fingerprint(r.navigation_mesh), str(NAV_FP[rn]), "%s is byte-for-byte the T-136 bake (T-093 art pass; T-106 dropped furniture-top islands; T-120 the bar walkway; T-126 the wreck's cabin; T-136 the bank in the old woodshed; T-179 the cellar's late-delivery bay; T-211 the C-47; T-229 the sniper tower's deck and the cellar hatch cut; 2026-11-12 the hall, the attic flight and the bar walkway widened; T-295 the airfield gate and the forest track)" % rn)
+		assert_eq(nav_fingerprint(r.navigation_mesh), str(NAV_FP[rn]), "%s is byte-for-byte the T-136 bake (T-093 art pass; T-106 dropped furniture-top islands; T-120 the bar walkway; T-126 the wreck's cabin; T-136 the bank in the old woodshed; T-179 the cellar's late-delivery bay; T-211 the C-47; T-229 the sniper tower's deck and the cellar hatch cut; 2026-11-12 the hall, the attic flight and the bar walkway widened; T-295 the airfield gate and the forest track; T-411 the church and the tunnel)" % rn)
 
 
 ## T-120: the walkway between the bar's west end and the stairwell wall (the way to the Old Cellar door) is open.
