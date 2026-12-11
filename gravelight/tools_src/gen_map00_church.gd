@@ -125,7 +125,7 @@ const WALL_SPOT: Array = [Vector3(CHAMBER.end.x - 0.04, CY + 1.5, -17.0), 90.0]
 const LAMPS: Array = [
 	["OutKirchGateLamp", Vector3(12.55, 2.2, -29.7), Color(1.0, 0.66, 0.36), 2.4, 9.0, 0.15],
 	["OutKirchLychLamp", Vector3(15.0, 2.35, -37.7), Color(1.0, 0.66, 0.36), 2.6, 10.0, 0.18],
-	["OutKirchPorchLamp", Vector3(15.0, 2.45, -40.4), Color(1.0, 0.64, 0.34), 2.4, 9.0, 0.15],
+	["OutKirchPorchLamp", Vector3(13.8, 2.45, -40.4), Color(1.0, 0.64, 0.34), 2.4, 9.0, 0.15],
 	["OutKirchMoonFill", Vector3(18.0, 8.0, -49.0), Color(0.5, 0.6, 0.85), 0.35, 34.0, 0.0],
 	["OutKirchGlassGlow", Vector3(18.6, 4.6, -40.0), Color(0.75, 0.5, 0.5), 0.5, 10.0, 0.0],
 	["KirchAltarLamp", Vector3(28.6, 2.4, AXIS_Z), Color(1.0, 0.72, 0.42), 1.3, 8.0, 0.12],
@@ -145,7 +145,7 @@ const LAMPS: Array = [
 
 ## Extra cut in the grounds' north edge wall and fence (gen_map00._cut_pockets): the gate's opening.
 static func fence_cuts() -> Array[Rect2]:
-	return [Rect2(GATE.x - GATE_W * 0.5, GATE.z - 1.0, GATE_W, 2.0)]
+	return [Rect2(GATE.x - GATE_W * 0.5 - 0.15, GATE.z - 1.0, GATE_W + 0.3, 2.0)]   # (a hand wider than the gate: the edge wall's ends keep out of its doorway)
 
 
 ## Where the grounds' tree line leaves a gap (gen_map00._tree_line): the lane and the churchyard with its wall.
@@ -802,7 +802,7 @@ static func _dress_exterior(d: Node3D) -> void:
 	for bk: float in [p.position.x + 0.35, p.end.x - 0.35]:
 		Props.strut(g, Vector3(bk, PORCH_H - 1.0, p.end.y - 0.12), Vector3(bk + (0.55 if bk < p.get_center().x else -0.55), PORCH_H - 0.36, p.end.y - 0.12), 0.12, "beam")
 	Props.block(g, Vector3(p.position.x + 0.3, PORCH_H - 0.02, p.position.y), Vector3(p.end.x - 0.3, PORCH_H, p.end.y), "planks")
-	Props.lantern(g, Vector3(p.get_center().x, 2.45, -40.4), PORCH_H)
+	Props.lantern(g, Vector3(p.position.x + 0.6, 2.45, -40.4), PORCH_H)   # to the west side: not in front of the price
 	for bxs: float in [p.position.x + 0.5, p.end.x - 0.5]:
 		Props.block(g, Vector3(bxs - 0.15, 0.0, p.position.y + 0.25), Vector3(bxs + 0.15, 0.45, p.end.y - 0.3), "stone")
 	Props._noshadow(Props.block(g, Vector3(p.position.x + 0.35, 0.0, p.position.y), Vector3(p.end.x - 0.35, 0.03, p.end.y), "cellar_floor"))
@@ -1530,14 +1530,15 @@ static func _dress_tunnel(d: Node3D) -> void:
 	var nz: float = CRYPT.end.y + W
 	# the vaults (springing at 1.75 m, crown 2.55) and the flat brick soffit above them that hides the slab
 	for run: Vector2 in [Vector2(nz, ch.position.y), Vector2(ch.end.y, -0.15)]:
-		_vault_z(g, run.x, run.y, cx, CY + 1.75, hw, 0.8, 0.12, "brick_cellar", 8)
+		# (the south run's vault stops short of the Old Cellar's door: a flat soffit over the doorway's last metre)
+		_vault_z(g, run.x, run.y if run.y < -1.0 else -1.0, cx, CY + 1.75, hw, 0.8, 0.12, "brick_cellar", 8)
 		Props._noshadow(Props.block(g, Vector3(t0, VAULT_Y - 0.06, run.x), Vector3(t1, VAULT_Y, run.y), "brick_cellar"))
 		# a damp gutter down the east side, and rubble here and there
 		Props._noshadow(Props.block(g, Vector3(t1 - 0.3, CY, run.x), Vector3(t1 - 0.12, CY + 0.012, run.y), "puddle"))
-		# timber props every 3.2 m (the posts stand against the walls, the cap under the crown)
+		# timber props every 3.2 m (the posts stand against the walls, the cap seated in the haunches, above head height)
 		var z: float = run.x + 1.6
 		while z < run.y - 0.8:
-			Props.pit_prop(g, Vector3(cx, CY, z), 0.0, t1 - t0 - 0.05, 1.78, "beam")
+			Props.pit_prop(g, Vector3(cx, CY, z), 0.0, t1 - t0 - 0.05, 2.05, "beam")   # cap 1.85 .. 2.13 m: over a head
 			z += 3.2
 	_vault_x(g, ch.position.x, ch.end.x, ch.get_center().y, CY + 1.85, ch.size.y * 0.5, 0.75, 0.12, "brick_cellar", 10)
 	Props._noshadow(Props.block(g, Vector3(ch.position.x, VAULT_Y - 0.06, ch.position.y), Vector3(ch.end.x, VAULT_Y, ch.end.y), "brick_cellar"))
@@ -1584,9 +1585,10 @@ static func _dress_tunnel(d: Node3D) -> void:
 	Props.obox(g, Vector3(17.6, CY + 2.3, AXIS_Z * 0.0 - 17.0), Vector3(1.2, 0.15, 2.4), "beam", Vector3(0, 0, -18))
 	# the doorway into the Old Cellar: a heavy oak frame on the tunnel's side
 	var df: Node3D = Props.group(g, "TunnelDoorFrame", Vector3(cx, CY, -0.17), 0.0)
-	for sx: float in [-1.0, 1.0]:
-		Props.block(df, Vector3(sx - 0.09, 0, -0.18), Vector3(sx + 0.09, TUN_DOOR_H, 0.0), "beam")
-	Props.block(df, Vector3(-1.09, TUN_DOOR_H, -0.2), Vector3(1.09, TUN_DOOR_H + 0.2, 0.0), "beam")
+	for sx: float in [-1.04, 1.04]:
+		Props.block(df, Vector3(sx - 0.06, 0, -0.18), Vector3(sx + 0.06, TUN_DOOR_H, 0.0), "beam")
+	Props.block(df, Vector3(-1.1, TUN_DOOR_H, -0.2), Vector3(1.1, TUN_DOOR_H + 0.2, 0.0), "beam")
+	_box_between(df, Vector3(-1.1, TUN_DOOR_H + 0.2, -1.0), Vector3(1.1, TUN_DOOR_H + 0.3, 0.0), "brick_cellar")
 	# drifts of soil and roots where the tunnel runs under the churchyard (its north end), a root curtain
 	for rz2: float in [-40.6, -39.4]:
 		for rk: int in 4:

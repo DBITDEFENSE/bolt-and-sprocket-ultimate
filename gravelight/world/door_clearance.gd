@@ -26,7 +26,9 @@ static func buy_door_openings(root: Node) -> Array[Dictionary]:
 		var d: BuyDoor = n as BuyDoor
 		if d == null:
 			continue
-		out.append({"name": String(d.name), "xf": d.global_transform, "size": d.size, "skip": d})
+		# (T-411: a GateDoor's swing node, the leaves it swings, belongs in its doorway too)
+		var sn: Node = d.get_node_or_null(d.get("swing_node")) if d is GateDoor and not NodePath(d.get("swing_node")).is_empty() else null
+		out.append({"name": String(d.name), "xf": d.global_transform, "size": d.size, "skip": d if sn == null else [d, sn]})
 	return out
 
 
