@@ -590,7 +590,13 @@ static func gore(z: Zombie, p: Node3D, kind: String, at: Vector3, final: bool) -
 		KnifeGore.on_hit(z, final, p, away, wid, KnifeAnim.STAB if kind == "stab" else KnifeAnim.SLASH)
 		if final and p.is_inside_tree():
 			var pull_s: float = float((cfg().get("gore", {}) as Dictionary).get("pull_out_s", 0.22))
-			p.get_tree().create_timer(pull_s).timeout.connect(func() -> void: KnifeGore.pull_out(z, p, wid))
+			var wz: WeakRef = weakref(z)   # (either may be gone by then: a pooled body freed, a player left)
+			var wp: WeakRef = weakref(p)
+			p.get_tree().create_timer(pull_s).timeout.connect(func() -> void:
+				var z2: Zombie = wz.get_ref() as Zombie
+				var p2: Player = wp.get_ref() as Player
+				if z2 != null and p2 != null:
+					KnifeGore.pull_out(z2, p2, wid))
 		return
 	var gfx: Node = Effects.gore
 	if gfx == null or not is_instance_valid(gfx) or not final:

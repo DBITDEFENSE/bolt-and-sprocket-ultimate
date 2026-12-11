@@ -15,6 +15,9 @@ var map: Node
 var rules: Dictionary
 var perks: Array = []
 var spots: Array = []
+## T-412: tonics in the list with no machine in the saved scene (PerkLayout builds them at match start): Cutthroat
+## Kirsch until the church (its pinned spot) and a regeneration bake it in.
+var runtime: Array = []
 
 
 func before_all() -> void:
@@ -27,6 +30,9 @@ func before_all() -> void:
 		var f: Dictionary = sp[4]
 		spots.append({"id": str(sp[0]), "zone": str(sp[1]), "outdoor": bool(f.get("outdoor", false)), "start": bool(f.get("start", false)),
 			"near": bool(f.get("near", false))})
+	for pk: Dictionary in perks:
+		if map.get_node_or_null("Gameplay/Perk_" + str(pk["id"])) == null:
+			runtime.append(str(pk["id"]))
 
 
 func after_all() -> void:
@@ -111,8 +117,11 @@ func test_every_spot_keeps_its_floor_out_of_the_navmesh_and_its_front_on_it() ->
 
 func test_the_scene_holds_the_seed_zero_deal() -> void:
 	var deal: Dictionary = PerkShuffle.assign(0, spots, perks, rules)
-	assert_eq(deal.size(), 13, "every tonic is dealt")
+	assert_eq(deal.size(), perks.size(), "every tonic is dealt")
+	assert_true(runtime.size() <= 1 and (runtime.is_empty() or runtime[0] == "cutthroat_kirsch"), "only the church's tonic is built at match start (%s)" % str(runtime))
 	for pk: Dictionary in perks:
+		if runtime.has(str(pk["id"])):
+			continue   # (T-412: no node in the saved scene: PerkLayout builds it and the deal places it)
 		var m: Node3D = map.get_node_or_null("Gameplay/Perk_" + str(pk["id"])) as Node3D
 		var s: Node3D = map.get_node_or_null("Gameplay/PerkSpot_" + str(deal.get(pk["id"], "?"))) as Node3D
 		assert_not_null(m, "Perk_%s is in the scene" % pk["id"])
@@ -139,7 +148,7 @@ func test_the_same_seed_deals_the_same_and_seeds_differ() -> void:
 	assert_gt(distinct.size(), 35, "forty seeds give (nearly) forty layouts: %d" % distinct.size())
 	assert_ne(PerkShuffle.assign(1, spots, perks, rules), PerkShuffle.assign(2, spots, perks, rules), "seeds 1 and 2 differ")
 	# a seed as big as randi() gives (no overflow in the mix)
-	assert_eq(PerkShuffle.assign(4294967295, spots, perks, rules).size(), 13)
+	assert_eq(PerkShuffle.assign(4294967295, spots, perks, rules).size(), perks.size())
 
 
 func test_the_rules_hold_over_many_seeds() -> void:
@@ -150,14 +159,25 @@ func test_the_rules_hold_over_many_seeds() -> void:
 	var where_sw: Dictionary = {}
 	var used_spots: Dictionary = {}
 	var bad: PackedStringArray = []
+	# T-412: a pinned tonic whose spot this table lacks (Cutthroat Kirsch until the church's PerkSpot_Church is in
+	# the generator) is dealt after the rest and may bend the zone cap when they leave it no lawful spot
+	# (test_cutthroat_kirsch covers that); the rules below hold for the others
+	var orphans: Array = perks.filter(func(p: Dictionary) -> bool:
+		return (rules["fixed"] as Dictionary).has(str(p["id"])) and PerkShuffle.fixed_spot(str(rules["fixed"][str(p["id"])]), spots) == "")
+	var dealt: Array = perks.filter(func(p: Dictionary) -> bool: return not orphans.has(p))
 	for seed_v: int in 400:
 		var deal: Dictionary = PerkShuffle.assign(seed_v * 7919 + 13, spots, perks, rules)
-		if deal.size() != 13 or not PerkShuffle.valid(deal, spots, perks, rules):
+		if deal.size() != perks.size() or not PerkShuffle.valid(deal, spots, dealt, rules):
 			bad.append("seed %d: not a valid deal" % seed_v)
 			continue
 		var zone_n: Dictionary = {}
 		var taken: Dictionary = {}
-		for pk: Dictionary in perks:
+		for po: Dictionary in orphans:
+			var osp: String = str(deal[po["id"]])
+			if taken.has(osp) or deal.values().count(osp) > 1:
+				bad.append("seed %d: %s shares %s" % [seed_v, po["id"], osp])
+			used_spots[osp] = true
+		for pk: Dictionary in dealt:
 			var sp: Dictionary = by_id[deal[pk["id"]]]
 			if taken.has(sp["id"]):
 				bad.append("seed %d: two machines on %s" % [seed_v, sp["id"]])
@@ -189,14 +209,15 @@ func test_the_rules_data() -> void:
 		assert_true(shapes.has(sh), "outdoor shape %s is a perks.json shape" % sh)
 	for id2: String in rules["maps"]["map00"]["perks"]:
 		assert_true(table.has(id2), "%s is a tonic" % id2)
-		assert_not_null(map.get_node_or_null("Gameplay/Perk_" + id2), "%s has its machine on Map 0" % id2)
-	assert_eq((rules["maps"]["map00"]["perks"] as Array).size(), 13)
+		if not runtime.has(id2):
+			assert_not_null(map.get_node_or_null("Gameplay/Perk_" + id2), "%s has its machine on Map 0" % id2)
+	assert_eq((rules["maps"]["map00"]["perks"] as Array).size(), 14, "T-412: Cutthroat Kirsch the fourteenth")
 	assert_true(bool(table["second_wind"].get("solo_no_power", false)), "Second Wind pours without the power solo: why it never stands in the start room")
 	# an impossible rule set still deals every machine (the rules are dropped rather than a tonic left out)
 	var tight: Dictionary = rules.duplicate(true)
 	tight["max_per_zone"] = 1
 	tight["outdoor_shapes"] = []
-	assert_eq(PerkShuffle.assign(5, spots, perks, tight).size(), 13, "max_per_zone 1 and nothing outdoors: still thirteen")
+	assert_eq(PerkShuffle.assign(5, spots, perks, tight).size(), perks.size(), "max_per_zone 1 and nothing outdoors: still every one")
 
 
 func test_the_layout_moves_the_machines_and_shows_the_fillers() -> void:
