@@ -14,8 +14,11 @@ extends RefCounted
 ##   near_start        tonics that only stand on a spot one bought door from the start (so a solo player gets to it)
 ##   fixed             {perk id: spot id}: a tonic that always stands on its own spot (T-276: Rocket Man in the V2
 ##                     site's dugout). Placed first and taken out of the deal with its spot, so the others are dealt
-##                     exactly as they were without it (the same seed gives the same places). Ignored when the spot
-##                     or the perk is not in this map's lists.
+##                     exactly as they were without it (the same seed gives the same places). Ignored when the perk
+##                     is not in this map's list. T-412: the spot may be named by its spot id, by its node name
+##                     ("PerkSpot_Church": "PerkSpot_" + the id, or a row's "node"), in any case. A pinned tonic whose
+##                     spot this map does not have (Cutthroat Kirsch before the church is built) is dealt AFTER the
+##                     others, onto a spot they left free under the same rules: the others' places stay what they were.
 
 const RULES_PATH: String = "res://data/gravelight/perk_layout.json"
 
@@ -59,21 +62,76 @@ static func assign(seed_value: int, spots: Array, perks: Array, rules: Dictionar
 	var fixed: Dictionary = rules.get("fixed", {}) if rules.get("fixed", {}) is Dictionary else {}
 	if fixed.is_empty():
 		return _assign_free(seed_value, spots, perks, rules)
-	var spot_ids: Dictionary = {}
-	for s: Dictionary in spots:
-		spot_ids[str(s["id"])] = true
 	var pre: Dictionary = {}
+	var orphans: Array = []
 	for p: Dictionary in perks:
 		var want: String = str(fixed.get(str(p["id"]), ""))
-		if want != "" and spot_ids.has(want) and not pre.values().has(want):
-			pre[str(p["id"])] = want
+		if want == "":
+			continue
+		var sid: String = fixed_spot(want, spots)
+		if sid != "" and not pre.values().has(sid):
+			pre[str(p["id"])] = sid
+		else:
+			orphans.append(p)
 	var rest_spots: Array = spots.filter(func(s: Dictionary) -> bool: return not pre.values().has(str(s["id"])))
-	var rest_perks: Array = perks.filter(func(p: Dictionary) -> bool: return not pre.has(str(p["id"])))
+	var rest_perks: Array = perks.filter(func(p: Dictionary) -> bool: return not pre.has(str(p["id"])) and not orphans.has(p))
 	var out: Dictionary = _assign_free(seed_value, rest_spots, rest_perks, rules)
 	if out.is_empty() and not rest_perks.is_empty():
 		return {}
 	out.merge(pre)
+	if not orphans.is_empty():
+		var left: Array = rest_spots.filter(func(s: Dictionary) -> bool: return not out.values().has(str(s["id"])))
+		var more: Dictionary = _assign_after(seed_value, left, orphans, rules, out, spots)
+		if more.size() < orphans.size():
+			return {}
+		out.merge(more)
 	return out
+
+
+## T-412: the spot id a "fixed" entry names among `spots` ("" when this map has no such spot): the spot id itself, or
+## its node's name ("PerkSpot_" + the id, or the row's "node"), in any case.
+static func fixed_spot(want: String, spots: Array) -> String:
+	var w: String = want.to_lower()
+	for s: Dictionary in spots:
+		var id: String = str(s["id"])
+		if id.to_lower() == w or ("perkspot_" + id.to_lower()) == w or str(s.get("node", "")).to_lower() == w:
+			return id
+	return ""
+
+
+## T-412: pinned tonics whose spot is missing, dealt after the rest onto the spots `left` (their own draws: the rest's
+## deal is untouched). The zone cap counts the machines already dealt; it and then the rules are dropped before a
+## tonic is left out.
+static func _assign_after(seed_value: int, left: Array, orphans: Array, rules: Dictionary, dealt: Dictionary, spots: Array) -> Dictionary:
+	var zone_of: Dictionary = {}
+	for s: Dictionary in spots:
+		zone_of[str(s["id"])] = str(s.get("zone", ""))
+	var sp: Array = left.duplicate()
+	sp.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a["id"]) < str(b["id"]))
+	var pk: Array = orphans.duplicate()
+	pk.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a["id"]) < str(b["id"]))
+	for relax: int in 3:
+		var rng: RandomNumberGenerator = rng_for(seed_value ^ 0x7A1C)
+		var zone_n: Dictionary = {}
+		for pid: String in dealt.keys():
+			var z: String = str(zone_of.get(str(dealt[pid]), ""))
+			zone_n[z] = int(zone_n.get(z, 0)) + 1
+		var cap: int = int(rules.get("max_per_zone", 1 << 30)) if relax == 0 else (1 << 30)
+		var out: Dictionary = {}
+		var used: Dictionary = {}
+		for p: Dictionary in pk:
+			for s: Dictionary in _shuffled(sp, rng):
+				var sid: String = str(s["id"])
+				var z2: String = str(s.get("zone", ""))
+				if used.has(sid) or int(zone_n.get(z2, 0)) >= cap or not (relax >= 2 or allowed(p, s, rules)):
+					continue
+				used[sid] = true
+				zone_n[z2] = int(zone_n.get(z2, 0)) + 1
+				out[str(p["id"])] = sid
+				break
+		if out.size() == pk.size():
+			return out
+	return {}
 
 
 static func _assign_free(seed_value: int, spots: Array, perks: Array, rules: Dictionary) -> Dictionary:

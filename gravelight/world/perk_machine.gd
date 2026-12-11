@@ -281,6 +281,7 @@ static func _shape_footprint(shape: String) -> Vector3:
 		"bandit": return Vector3(0.9, 2.3, 0.65)  # Magpie Mead (T-105): the Allied-painted cabinet with the bandit lever
 		"register": return Vector3(1.0, 2.2, 0.75)   # Ledger Lager (T-141): the brass cash register with the tally drum
 		"rocket": return Vector3(1.0, 2.1, 0.9)   # Rocket Man (T-276): a rocket on its fins, under the dugout's 2.2 m ceiling
+		"reliquary": return Vector3(0.9, 2.3, 0.65)   # Cutthroat Kirsch (T-412): the church's walnut cabinet under its pointed gable
 	return Vector3(1.0, 2.0, 0.7)
 
 

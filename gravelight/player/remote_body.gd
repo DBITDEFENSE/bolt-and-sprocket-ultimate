@@ -97,6 +97,7 @@ var _phase: float = 0.0
 var _weapon_id: StringName = &""
 var _recoil: float = 0.0
 var _melee_t: float = 0.0
+var _melee_dir: float = 1.0   # T-412: the knife's swings alternate (a slash, then the backhand) on other peers too
 var _throw_t: float = 0.0
 var _step_t: float = 0.0
 var _mats: Dictionary = {}
@@ -825,7 +826,9 @@ func fire(kind: int, weapon_id: StringName, origin: Vector3, end: Vector3) -> vo
 	match kind:
 		3:
 			_melee_t = 0.35
-			AudioDirector.play_3d("knife_swing", global_position + Vector3.UP * 1.3, -4.0)
+			_melee_dir = -_melee_dir
+			var mrow: Dictionary = (GLData.table("weapons")["melee"] as Dictionary).get(String(weapon_id), {}) as Dictionary
+			AudioDirector.play_3d(str(mrow.get("sound_swing", "knife_swing")), global_position + Vector3.UP * 1.3, -4.0)   # (T-412: the Bowie's own)
 			return
 		4:
 			_throw_t = 0.4
@@ -1301,7 +1304,11 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 		var tip: Basis = Basis.from_euler(Vector3(-0.45 * _reload_b, 0.15 * _reload_b, 0.55 * _reload_b))
 		aim_xf.basis = aim_xf.basis * tip
 	if _melee_t > 0.0:
-		aim_xf.basis = aim_xf.basis * Basis(Vector3.UP, sin(_melee_t / 0.35 * PI) * 0.8)
+		# T-412: drawn back across the body, cut through and followed past (the purchased mocap pack is the zombies' own:
+		# no human knife take in it, so the arm stays procedural); every other swing the backhand, the other way
+		var mk: float = 1.0 - _melee_t / 0.35
+		var sweep: float = lerpf(0.85, -0.95, smoothstep(0.08, 0.6, mk)) * sin(mk * PI)
+		aim_xf.basis = aim_xf.basis * Basis(Vector3.UP, sweep * _melee_dir) * Basis(Vector3.RIGHT, -0.35 * sin(mk * PI))
 	# T-099: the gun turns about its hold point, placed on the body actually drawn (_hold_anchor): a long gun's butt
 	# tucked under the shoulder at the hip and in the shoulder pocket aimed; a pistol's grip out in both hands
 	var gun_at: Vector3 = _gun.position if _gun != null else Vector3(0.12, -0.02, -0.28)

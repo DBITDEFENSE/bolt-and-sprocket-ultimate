@@ -51,7 +51,7 @@ func stand_transform(depth: float) -> Transform3D:
 
 ## The row PerkShuffle.assign reads.
 func row() -> Dictionary:
-	return {"id": String(spot_id), "zone": String(zone_id), "outdoor": outdoor, "start": start, "near": near}
+	return {"id": String(spot_id), "zone": String(zone_id), "outdoor": outdoor, "start": start, "near": near, "node": String(name)}   # (node: T-412, a "fixed" pin may name it)
 
 
 ## `m` stands here now (null: nothing does, the crate shows).

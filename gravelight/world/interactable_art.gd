@@ -235,6 +235,11 @@ static func perk_layout(shape: String, fp: Vector3) -> Dictionary:
 			# drum sits on top between the sign and the body, the lamp globe on a bracket to the right of the drum.
 			return {"sign": Vector3(0, 2.34, fz + 0.04), "sign_size": Vector2(1.0, 0.28), "win": Vector3(0, 1.42, fz - 0.02), "win_size": Vector2(0.5, 0.42),
 				"lamp": Vector3(0.4, 1.9, 0.0), "price": Vector3(0, 0.36, fz - 0.02), "hatch": Vector3(0, 0.6, fz - 0.03), "slot": Vector3(0.33, 0.62, fz - 0.02)}
+		"reliquary":
+			# Cutthroat Kirsch (T-412): the church cabinet: the sign across the foot of the pointed gable, the window in
+			# the arch, the lamp globe on the gable's finial
+			return {"sign": Vector3(0, 2.0, fz - 0.04), "sign_size": Vector2(0.82, 0.22), "win": Vector3(0, 1.36, fz - 0.03), "win_size": Vector2(0.42, 0.5),
+				"lamp": Vector3(0, 2.4, 0.0), "price": Vector3(0, 0.5, fz - 0.03), "hatch": Vector3(0, 0.86, fz - 0.03), "slot": Vector3(0.27, 1.06, fz - 0.02)}
 		"rocket":
 			# Rocket Man (T-276): a rocket stood on its fins, short enough for the firing-control dugout's 2.2 m
 			# ceiling: the sign across the nose's foot, the lamp globe on a bracket at the shoulder (not over the tip)
@@ -276,6 +281,8 @@ static func perk_body(g: Node3D, shape: String, fp: Vector3, brand: Color) -> vo
 			_register(g, fp, en)
 		"rocket":
 			_rocket_cab(g, fp, en)
+		"reliquary":
+			_reliquary(g, fp, en)
 		_:
 			B(g, Vector3(-fp.x * 0.5, 0, -fp.z * 0.5), Vector3(fp.x * 0.5, fp.y, fp.z * 0.5), en)
 	# sign board (the neon tubes and the label sit in front of it)
@@ -352,6 +359,53 @@ static func _rocket_cab(g: Node3D, fp: Vector3, en: String) -> void:
 		var d: Vector3 = Vector3(sin(a), 0, cos(a))
 		OB(g, d * (r + 0.12) + Vector3(0, 0.45, 0), Vector3(0.03, 0.62, 0.3), "black_paint" if f % 2 == 0 else "enamel:#e6e0cf", Vector3(0, rad_to_deg(a), 0))
 	B(g, Vector3(r - 0.04, 1.1, -0.03), Vector3(0.44, 1.14, 0.03), "brass")
+
+
+## Cutthroat Kirsch (T-412): a church's reliquary cabinet in dark polished walnut on a stepped plinth: the tonic's
+## cherry-red enamel in a gilt pointed arch on the front (the window, hatch and slot sit on it), a stepped gable over
+## it with a gilt finial, two iron straps round the body, a brass sconce with a church candle on each side. No cross,
+## no saint, no lettering: a cabinet that could stand in any side aisle.
+static func _reliquary(g: Node3D, fp: Vector3, en: String) -> void:
+	var hx: float = fp.x * 0.5
+	var hz: float = fp.z * 0.5
+	var bx: float = hx * 0.9
+	var bz: float = hz * 0.92
+	var top: float = 1.84
+	B(g, Vector3(-hx, 0.0, -hz), Vector3(hx, 0.16, hz), "walnut")                       # the plinth, two steps
+	B(g, Vector3(-hx * 0.95, 0.16, -hz * 0.96), Vector3(hx * 0.95, 0.3, hz * 0.96), "walnut")
+	B(g, Vector3(-bx, 0.3, -bz), Vector3(bx, top, bz), "walnut")                        # the body
+	B(g, Vector3(-bx - 0.015, top, -bz - 0.015), Vector3(bx + 0.015, top + 0.04, bz + 0.015), "walnut")   # its cornice
+	# the stepped gable, narrowing to the finial
+	var steps: int = 6
+	for k: int in steps:
+		var w: float = bx * (1.0 - float(k) / float(steps))
+		B(g, Vector3(-w, top + 0.04 + k * 0.055, -bz * 0.9), Vector3(w, top + 0.04 + (k + 1) * 0.055, bz * 0.9), "walnut")
+	C(g, Vector3(0, top + 0.04 + steps * 0.055 + 0.03, 0), 0.03, 0.06, "gilt")
+	# the cherry panel in its gilt pointed arch
+	var px: float = bx * 0.72
+	B(g, Vector3(-px, 0.4, -bz - 0.012), Vector3(px, 1.66, -bz), en)
+	for sgn: float in [-1.0, 1.0]:
+		B(g, Vector3(sgn * px - 0.018, 0.38, -bz - 0.022), Vector3(sgn * px + 0.018, 1.66, -bz - 0.006), "gilt")   # the pillars
+		S(g, Vector3(sgn * (px + 0.004), 1.66, -bz - 0.014), Vector3(0, 1.86, -bz - 0.014), 0.018, "gilt")          # the arch
+	# the arch's fill above the panel, in the enamel
+	for k2: int in 4:
+		var t: float = (float(k2) + 0.5) / 4.0
+		var w2: float = px * (1.0 - t)
+		B(g, Vector3(-w2, 1.66 + t * 0.2 - 0.03, -bz - 0.01), Vector3(w2, 1.66 + t * 0.2 + 0.02, -bz), en)
+	B(g, Vector3(-px, 0.36, -bz - 0.024), Vector3(px, 0.4, -bz - 0.004), "gilt")                                     # the sill
+	# two iron straps round the body
+	for y: float in [0.62, 1.52]:
+		B(g, Vector3(-bx - 0.008, y, -bz - 0.008), Vector3(-px - 0.03, y + 0.05, bz + 0.008), "iron")
+		B(g, Vector3(px + 0.03, y, -bz - 0.008), Vector3(bx + 0.008, y + 0.05, bz + 0.008), "iron")
+		for sgn2: float in [-1.0, 1.0]:
+			dot(g, Vector3(sgn2 * (bx - 0.04), y + 0.025, -bz - 0.012), 0.009, "iron")
+	# the sconces: a brass arm, a drip pan, a church candle
+	for sgn3: float in [-1.0, 1.0]:
+		var sx: float = sgn3 * (bx + 0.07)
+		B(g, Vector3(minf(sgn3 * bx, sx), 1.2, -0.03), Vector3(maxf(sgn3 * bx, sx), 1.23, 0.03), "brass")
+		C(g, Vector3(sx, 1.245, 0), 0.045, 0.02, "brass")
+		C(g, Vector3(sx, 1.35, 0), 0.022, 0.2, "candle")
+		dot(g, Vector3(sx, 1.46, 0), 0.006, "black_paint")
 
 
 ## The rocket cabinet's nose: an ogive of stacked discs (so it batches with the rest), `h` tall, a dark tip.

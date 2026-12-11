@@ -319,6 +319,16 @@ HELVETIA AUTOMATEN AG · BASEL. Formula: I. Wolff. One unit, delivered by handca
 
 The battery that used this clearing was gone before the squad came, and left its last rocket on the table and its generator running. The machine was found where the fitter left it, against the dugout's east wall, facing the door, so that the first thing anyone coming in from the snow would see was its light.
 
+### perk.cutthroat_kirsch
+**Plate:** Parish of the Kreuzweg · kept under the altar steps · Fehr recipe · "so it is done once"
+**Archive:** Maker's Plate: Cutthroat Kirsch (the church)
+
+A walnut cabinet in the church's side aisle that anyone would take for a reliquary until its candle-coloured sign lights: the cherry-red panel in a gilt arch, a church candle in a sconce on either side, a faint organ note that never stops.
+
+HELVETIA AUTOMATEN AG · BASEL. Hygienic beverage dispenser, ecclesiastical pattern. Formula: K. Fehr, Schlachthof und Brennerei. One unit, "zur Verwahrung beim Pfarramt" (left with the parish for safekeeping), winter 1944.
+
+The slaughterman who made it walked the wounded out of an overrun aid station through this church, and left his box with the priest when he went back for the last stretcher. The priest stood the cabinet where the poor box had been and told the village it was a gift from Basel. Behind the hatch, in pencil: "Quick, for once."
+
 ### perk.skyhook_sekt
 **Plate:** Nachlieferung · Consignment W.T. · Cabinet 1 of 2 · ELEVATION · J. Maurer
 **Archive:** Maker's Plate: Skyhook Sekt (the late delivery)
@@ -383,6 +393,9 @@ The Helvetia installers fitted the clamps when they brought the cabinets in Octo
 
 ### chalk.sten
 **Plate:** "Beutewaffe (brit.)" · the partisans' drop, found in a barrel of the vault · chalked by Jakub, who knew what it was
+
+### chalk.bowie
+**Plate:** A frontier pattern knife, clip point, brass guard, a grip of stacked leather · a cattle dealer's, left on the nail when he went west
 
 ## 5. Map 1: Kaltenbrunn (`map01_kaltenbrunn`)
 

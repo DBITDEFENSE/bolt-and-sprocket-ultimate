@@ -582,6 +582,16 @@ static func gore(z: Zombie, p: Node3D, kind: String, at: Vector3, final: bool) -
 		Effects.zombie_hit(at, -away, wid, up)
 	else:
 		Effects.blood(at, away)   # the knife's and the shove's own blood (WeaponHolder's melee hit)
+	if kind == "stab" or kind == "slash":
+		# T-412 (the owner: "more gore with knife take downs"): the blade going in opens its cut on every beat (KnifeGore:
+		# the stretched crater, the spray); the last one is a knife kill (the artery, blood on the lens) and the blade
+		# coming out a gush a moment later
+		var wid: StringName = taker.weapons.melee_id if taker != null and taker.weapons != null else &"trench_knife"
+		KnifeGore.on_hit(z, final, p, away, wid, KnifeAnim.STAB if kind == "stab" else KnifeAnim.SLASH)
+		if final and p.is_inside_tree():
+			var pull_s: float = float((cfg().get("gore", {}) as Dictionary).get("pull_out_s", 0.22))
+			p.get_tree().create_timer(pull_s).timeout.connect(func() -> void: KnifeGore.pull_out(z, p, wid))
+		return
 	var gfx: Node = Effects.gore
 	if gfx == null or not is_instance_valid(gfx) or not final:
 		return

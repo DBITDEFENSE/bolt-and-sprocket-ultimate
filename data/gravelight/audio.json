@@ -7780,6 +7780,96 @@
       "bus": "SFX",
       "volume_db": -4.0,
       "attenuation": "world"
+    },
+    "bowie_hit": {
+      "files": [
+        "res://gravelight/audio/sfx/weapons/bowie_hit_01.wav",
+        "res://gravelight/audio/sfx/weapons/bowie_hit_02.wav",
+        "res://gravelight/audio/sfx/weapons/bowie_hit_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -3.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 2,
+      "attenuation": "quiet"
+    },
+    "bowie_swing": {
+      "files": [
+        "res://gravelight/audio/sfx/weapons/bowie_swing_01.wav",
+        "res://gravelight/audio/sfx/weapons/bowie_swing_02.wav",
+        "res://gravelight/audio/sfx/weapons/bowie_swing_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -4.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 2,
+      "attenuation": "quiet"
+    },
+    "jingle_cutthroat_kirsch": {
+      "files": [
+        "res://gravelight/audio/jingles/cutthroat_kirsch_01.wav"
+      ],
+      "bus": "Jingles",
+      "volume_db": -4.0,
+      "max_voices": 1,
+      "pitch": [
+        1.0,
+        1.0
+      ],
+      "attenuation": "world"
+    },
+    "knife_gush": {
+      "files": [
+        "res://gravelight/audio/sfx/weapons/knife_gush_01.wav",
+        "res://gravelight/audio/sfx/weapons/knife_gush_02.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -9.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 2,
+      "attenuation": "world"
+    },
+    "knife_slash": {
+      "files": [
+        "res://gravelight/audio/sfx/weapons/knife_slash_01.wav",
+        "res://gravelight/audio/sfx/weapons/knife_slash_02.wav",
+        "res://gravelight/audio/sfx/weapons/knife_slash_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -8.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 2,
+      "attenuation": "world"
+    },
+    "perk_hum_cutthroat_kirsch": {
+      "files": [
+        "res://gravelight/audio/sfx/world/perks/hum_cutthroat_kirsch.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -10.0,
+      "pitch": [
+        1.0,
+        1.0
+      ],
+      "max_voices": 1,
+      "attenuation": "hum",
+      "loop": true
     }
   }
 }

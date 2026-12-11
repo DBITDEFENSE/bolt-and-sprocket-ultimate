@@ -89,6 +89,36 @@ func _collect() -> void:
 		var m: PerkMachine = n2 as PerkMachine
 		if m != null and ids.has(String(m.perk_id)) and (_map == null or _map.is_ancestor_of(m)):
 			_machines[String(m.perk_id)] = m
+	# T-412: a tonic in the map's list with no machine in the saved scene (Cutthroat Kirsch, added after the scene was
+	# baked) gets one built now, named as the generator names them, under the same parent as the others: every peer
+	# builds it the same way, so its node path (co-op interact) is the same everywhere. The deal places it.
+	for id: Variant in ids:
+		if not _machines.has(str(id)) and (GLData.table("perks")["perks"] as Dictionary).has(str(id)):
+			var m2: PerkMachine = spawn_machine(StringName(str(id)))
+			if m2 != null:
+				_machines[str(id)] = m2
+
+
+## T-412: a machine for `perk_id` built at match start (see _collect), beside the map's other machines (its Gameplay
+## node; the map itself when it has none).
+func spawn_machine(perk_id: StringName) -> PerkMachine:
+	var parent: Node = null
+	for m: Node in _machines.values():
+		parent = (m as Node).get_parent()
+		break
+	if parent == null and _map != null:
+		parent = _map.get_node_or_null("Gameplay")
+	if parent == null:
+		parent = _map if _map != null else self
+	var nm: String = "Perk_" + String(perk_id)
+	var have: PerkMachine = parent.get_node_or_null(nm) as PerkMachine
+	if have != null:
+		return have
+	var m2: PerkMachine = PerkMachine.new()
+	m2.name = nm
+	m2.perk_id = perk_id
+	parent.add_child(m2)
+	return m2
 
 
 func spot_rows() -> Array:
@@ -184,7 +214,7 @@ static func scene_spot_rows(scene_path: String) -> Array:
 		var sc: Script = props.get("script") as Script
 		if props.has("spot_id") and sc != null and sc.resource_path.ends_with("perk_spot.gd"):
 			out.append({"id": str(props["spot_id"]), "zone": str(props.get("zone_id", "")), "outdoor": bool(props.get("outdoor", false)),
-				"start": bool(props.get("start", false)), "near": bool(props.get("near", false))})
+				"start": bool(props.get("start", false)), "near": bool(props.get("near", false)), "node": String(st.get_node_name(i))})
 	return out
 
 

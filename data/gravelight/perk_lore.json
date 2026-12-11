@@ -358,6 +358,32 @@
     "[i]He brought me the box himself, on a handcart, through the snow. He said the men who built the things had no Plan at all. I have not found a clause for that.[/i]",
     "[i]— V.[/i]"
    ]
+  },
+  "cutthroat_kirsch": {
+   "name": "Cutthroat Kirsch",
+   "plan_name": "CLEAN CUT",
+   "plan_id": "DMS-VP-CUT-14",
+   "human": "Konrad Fehr.",
+   "human_story": "A slaughterman from a Black Forest village, fifty-three, who distilled kirsch from the cherry trees behind the abattoir the way his father had and kept the parish's knives sharp for nothing. Too old for the front, he was put in an aid station's orderly room in 1944, where the surgeon found out within a week that the slaughterman knew where every artery in a body ran and could close one faster than the medical students could find it. He held men down and talked to them while they were sewn, and when the station was overrun in the snow he was the one who walked the wounded out through the church, one at a time, with a knife in his belt for anything that followed. Asked to make the CLEAN CUT substrate drinkable, he made it so that a short blade does what it must quickly and the hand holding it comes away whole. He gave the box to the parish priest for safekeeping and went back for the last stretcher. The priest kept it under the altar steps.",
+   "panel": [
+    "[b]HELVETIA AUTOMATEN AG · BASEL · CONDITIONS OF USE: CUTTHROAT KIRSCH[/b]",
+    "[b](PLAN CLEAN CUT · ISSUED 1944 · A PARISH, NOT NAMED)[/b]",
+    "",
+    "[b]§1. Benefit.[/b] [b]The Holder's blade goes in deeper, comes round sooner and reaches further.[/b] The Provider calls this \"close-quarters efficiency\". The slaughterman called it \"doing it properly, so it is done once\".",
+    "",
+    "[b]§2. Bloodletting.[/b] At the second tier, what the Holder cuts and does not finish keeps bleeding, and what the Holder finishes gives a little back: breath, and a few quick steps.",
+    "",
+    "[b]§3. Two throats.[/b] At the third tier the stroke carries through to the next one in reach, and the Holder's shove puts the dead on the floor.",
+    "",
+    "[b]§4. Last rites.[/b] At the fourth tier the Plan is permanent. Whatever is already more than three-quarters gone does not get up from the blade at all, a hold is ended sooner, and the others near it remember what they are and step back.",
+    "",
+    "[b]§5. Side effects.[/b] Holders may test an edge on a thumbnail without thinking, and stand with their back to a wall in church.",
+    "",
+    "[b]§6. Cancellation.[/b] The station moved on. The Plan stays where it was poured.",
+    "",
+    "[i]He told me he had spent thirty years making it quick for animals, and four months learning to make it slow for men so the surgeon had time. He wanted it quick again. I wrote the clause for him.[/i]",
+    "[i]— V.[/i]"
+   ]
   }
  }
 }

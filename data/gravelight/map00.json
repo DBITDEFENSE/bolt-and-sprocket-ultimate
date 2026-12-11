@@ -346,6 +346,9 @@
       "_doc": "T-410 the dispatch rider's Krad, on its side stand on the crossroads road in front of the inn, 7.5 m east of the front steps (Door_Front, 'Out Front', at x 20): seen side-on from the door, its nose toward the road out. yaw 25 = it faces north-north-west. zones: it is ridden only on the GROUNDS (the ring of open snow round the inn, the stable and the yard: the crossroads, the crash field, the carters' road), never into the yard, a house or off the map. Clear of the bots' grounds ring (z -7, 2.4 m from its front tyre) and the wreck loop (x 31, 3.5 m), of the round 1 opening's runners (the fence gaps at x 8..11.5 and 19..22) and of the Sherman's route and park (south). Its body is on the map-edge layer (players are stopped, zombies and shots pass), so the baked navmesh is untouched. Tuning: data/gravelight/motorcycle.json"
     }
   ],
+  "wall_buy_spawns": [
+    {"name": "WallBuy_bowie", "weapon": "bowie", "pos": [12.0, 1.5, -0.19], "yaw": 0.0, "_doc": "T-412 the Bowie knife's chalk (3000 Scrip; WallBuy.spawn_all builds the chalks listed here that the saved scene lacks). PLACEHOLDER: on the inn's front (north) wall outside, between the two taproom windows (x 7 and 17), 8 m west of the front door: the wall's outer face is z -0.15, the board 0.04 m off it, yaw 0 = it faces north (-Z), out to the crossroads. The church worker gives the final spot (the coordinator sets it here); only pos / yaw change."}
+  ],
   "round_bosses": [
     {
       "round": 20,

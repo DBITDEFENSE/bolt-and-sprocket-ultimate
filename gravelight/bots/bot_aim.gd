@@ -1183,7 +1183,8 @@ func knife_kills(z: Zombie) -> bool:
 	var dmg: float = float(md.get("damage", 150.0))
 	if GameState.player_has_trait(player.player_id, &"dutch"):
 		dmg *= float(GLData.table("player")["traits"]["dutch_melee_mult"])
-	return z != null and z.hp <= dmg
+	dmg *= Cutthroat.damage_mult(player.player_id)   # T-412
+	return z != null and (z.hp <= dmg or Cutthroat.executes(z.hp, z.max_hp, Cutthroat.execute_frac(player.player_id), BotPerception.is_boss(z)))
 
 
 ## U10 (T-163): held in a boss's grab (the Kielholer's pull at a dock edge, a Cousin's hand): knife the grabber, the
@@ -1248,7 +1249,7 @@ func melee(z: Zombie) -> bool:
 	var md: Dictionary = (GLData.table("weapons")["melee"] as Dictionary).get(String(player.weapons.melee_id), {})
 	if md.is_empty():
 		return false
-	melee_cd = float(md.get("swing", 0.55)) + 0.25
+	melee_cd = float(md.get("swing", 0.55)) * Cutthroat.swing_mult(player.player_id) + 0.25   # (T-412: Cutthroat Kirsch's quicker swing)
 	cancel_reload()
 	var dmg: float = float(md.get("damage", 150.0))
 	if GameState.player_has_trait(player.player_id, &"dutch"):
@@ -1263,13 +1264,15 @@ func melee(z: Zombie) -> bool:
 		if _flat(zz.global_position, player.global_position) <= float(md.get("reach", 2.0)) + 0.4 and absf(zz.global_position.y - player.global_position.y) < 1.6:
 			if BotPerception.is_boss(zz):
 				continue
-			zz.take_damage(dmg, &"torso", player.weapons.melee_id, player.player_id, &"melee")
+			var killed: bool = zz.take_damage(Cutthroat.strike_damage(player.player_id, dmg, zz), &"torso", player.weapons.melee_id, player.player_id, &"melee")
 			Effects.blood(zz.global_position + Vector3.UP * 1.2, fwd)
+			KnifeGore.on_hit(zz, killed, player, fwd, player.weapons.melee_id, KnifeAnim.SLASH)   # T-412
+			Cutthroat.on_hit(player, zz, killed, player.weapons.melee_id)
 			hit += 1
-			if hit >= int(md.get("targets", 1)):
+			if hit >= int(md.get("targets", 1)) + Cutthroat.extra_targets(player.player_id):
 				break
 	if hit > 0:
-		AudioDirector.play_3d("knife_hit", eye(), -4.0)
+		AudioDirector.play_3d(str(md.get("sound_hit", "knife_hit")), eye(), -4.0)
 	return true
 
 

@@ -71,6 +71,12 @@ var _reload_per_round: bool = false
 var _swap_t: float = 0.0
 var _melee_t: float = 0.0
 var _melee_hit_pending: bool = false
+## T-412: this swing's length (Cutthroat Kirsch's melee_swing_mult x the row's), its strike moment from the start, and
+## its look (KnifeAnim: slash / backhand / stab); when the last one ended (the slash / backhand alternation).
+var _melee_swing: float = 0.0
+var _melee_delay: float = 0.13
+var melee_variant: int = 0
+var _melee_end_msec: int = -100000
 var _sprint_out_t: float = 0.0
 var _cooking: bool = false
 var _cook_t: float = 0.0
@@ -1544,23 +1550,35 @@ func _tick_melee(delta: float, pressed: bool) -> void:
 	if _melee_t > 0.0:
 		_melee_t -= delta
 		var md: Dictionary = _melee_data()
-		if _melee_hit_pending and _melee_t <= float(md["swing"]) - float(K.get("strike_delay_s", 0.13)):
+		var sw: float = _melee_swing if _melee_swing > 0.0 else float(md["swing"])
+		if _melee_hit_pending and _melee_t <= sw - _melee_delay:
 			_melee_hit_pending = false
 			_melee_strike(md)
+		if _melee_t <= 0.0:
+			_melee_end_msec = Time.get_ticks_msec()
 		return
 	if not pressed or _cooking:
 		return
 	var md2: Dictionary = _melee_data()
 	_cancel_reload()
-	_melee_t = float(md2["swing"])
+	# T-412: Cutthroat Kirsch's quicker swing: the swing and its strike moment scale together (1.0 without the tonic)
+	var pid: int = player.player_id
+	var sm: float = Cutthroat.swing_mult(pid)
+	_melee_swing = float(md2["swing"]) * sm
+	_melee_delay = float(K.get("strike_delay_s", 0.13)) * sm
+	_melee_t = _melee_swing
 	_melee_hit_pending = true
-	AudioDirector.play_2d("knife_swing", -4.0)   # literal-ok: the knife's swing as it was (the mix, not a T-355 tunable)
+	AudioDirector.play_2d(str(md2.get("sound_swing", "knife_swing")), -4.0)   # literal-ok: the knife's swing as it was (the mix, not a T-355 tunable); T-412 the Bowie's own
 	_report_fire(3, melee_id, player.camera.global_position, player.camera.global_position - player.camera.global_basis.z)   # literal-ok: fire kind 3 = melee (RemoteBody.fire)
-	var target: Zombie = _melee_target(_knife_cap(float(md2["lunge_range"]), K, "lunge_range_cap_m"), float(K.get("lunge_cone_deg", 40.0)))
+	var lunged: bool = false
+	var target: Zombie = _melee_target(_knife_cap(float(md2["lunge_range"]), K, "lunge_range_cap_m") * Cutthroat.lunge_range_mult(pid), float(K.get("lunge_cone_deg", 40.0)))
 	if target != null:
 		var d: float = player.global_position.distance_to(target.global_position)
 		if d > float(md2["reach"]) * float(K.get("lunge_min_gap_mult", 0.8)):
-			player.lunge_toward(target.global_position, minf(_knife_cap(float(md2["lunge_distance"]), K, "lunge_distance_cap_m"), d - float(K.get("lunge_stop_m", 0.9))))
+			player.lunge_toward(target.global_position, minf(_knife_cap(float(md2["lunge_distance"]), K, "lunge_distance_cap_m") * Cutthroat.lunge_distance_mult(pid),
+				d - float(K.get("lunge_stop_m", 0.9))))
+			lunged = true
+	melee_variant = KnifeAnim.next_variant(melee_variant, float(Time.get_ticks_msec() - _melee_end_msec) / 1000.0, lunged)
 
 
 ## A knife row's number under melee.json knife.<cap_key> when that is above 0 (Heavy's shorter lunge), else the row's.
@@ -1591,16 +1609,23 @@ func _melee_strike(md: Dictionary) -> void:
 		candidates.append([flat.length(), z])
 	candidates.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 	var hit_any: bool = false
-	for i: int in mini(int(md["targets"]), candidates.size()):
+	# T-412: Cutthroat Kirsch: x damage, Last Rites' execute (Cutthroat.strike_damage), Two Throats' cleave (+targets)
+	for i: int in mini(int(md["targets"]) + Cutthroat.extra_targets(player.player_id), candidates.size()):
 		var z2: Zombie = candidates[i][1]
-		var killed: bool = z2.take_damage(dmg, &"torso", melee_id, player.player_id, &"melee")
+		var killed: bool = z2.take_damage(Cutthroat.strike_damage(player.player_id, dmg, z2), &"torso", melee_id, player.player_id, &"melee")
 		if blood != null:
 			blood.melee(killed)   # T-386
 		GLBus.enemy_hit_feedback.emit(player.player_id, killed, false)
 		Effects.blood(z2.global_position + Vector3.UP * float(K.get("blood_h_m", 1.2)), fwd)
+		KnifeGore.on_hit(z2, killed, player, fwd, melee_id, melee_variant)   # T-412: the cut, the artery, the lens
+		Cutthroat.on_hit(player, z2, killed, melee_id)
 		hit_any = true
 	if hit_any:
-		AudioDirector.play_2d("knife_hit", -2.0)
+		AudioDirector.play_2d(str(md.get("sound_hit", "knife_hit")), -2.0)
+		if KnifeAnim.enabled and player.is_local and not player.is_bot and player.has_method(&"kick_camera"):
+			var hk: Array = KnifeAnim.hit_kick(melee_id)   # T-412: the camera nudge when it lands
+			var yaw: float = 0.0 if melee_variant == KnifeAnim.STAB else float(hk[1])
+			player.kick_camera(-float(hk[0]), yaw, 0.0, float(hk[2]), float(hk[3]), 0.0)
 
 
 ## The lunge's target: CloseQuarters.pick_target over the director's zombies from the eye (a half-angle cone;
@@ -2775,10 +2800,15 @@ func _animate(delta: float, sprinting: bool) -> void:
 				_pose_arm(_hand_r, _arm_r, _forearm_r, td_xf * Transform3D(Basis(Vector3.RIGHT, -1.45), Vector3(0, 0.0, 0.035)), SHOULDER_R, 1.0, HANDS_GRIP)
 		elif melee:
 			var md: Dictionary = _melee_data()
-			var mp: float = 1.0 - _melee_t / float(md["swing"])
+			# (T-412: over this swing's own length; a stand-in pose set from outside runs over the row's)
+			var swing_len: float = _melee_swing if _melee_swing > 0.0 and _melee_t <= _melee_swing + 0.0001 else float(md["swing"])
+			var mp: float = clampf(1.0 - _melee_t / swing_len, 0.0, 1.0)
 			_knife.show()
-			_knife.position = Vector3(lerpf(0.32, -0.12, mp), lerpf(-0.12, -0.2, mp), lerpf(-0.32, -0.45, _bump(mp, 0.2, 0.8)))
-			_knife.rotation = Vector3(lerpf(-0.1, -0.35, mp), lerpf(1.0, -1.1, mp), lerpf(0.3, -0.5, mp))
+			if KnifeAnim.enabled:
+				_knife.transform = KnifeAnim.pose(melee_id, melee_variant, mp)   # T-412: slash / backhand / stab, light or heavy
+			else:
+				_knife.position = Vector3(lerpf(0.32, -0.12, mp), lerpf(-0.12, -0.2, mp), lerpf(-0.32, -0.45, _bump(mp, 0.2, 0.8)))
+				_knife.rotation = Vector3(lerpf(-0.1, -0.35, mp), lerpf(1.0, -1.1, mp), lerpf(0.3, -0.5, mp))
 			_pose_arm(_hand_r, _arm_r, _forearm_r, _knife.transform * Transform3D(Basis(Vector3.RIGHT, -1.45), Vector3(0, 0.0, 0.035)),
 				SHOULDER_R, 1.0, 0.013)
 		else:

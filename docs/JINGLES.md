@@ -1244,3 +1244,42 @@ The English is the singable adaptation; the German is canon. (*Dran sein* is "to
 >
 > *He brought me the box himself, on a handcart, through the snow. He said the men who built the things had no Plan at all. I have not found a clause for that.*
 > *— V.*
+
+## 18. Cutthroat Kirsch (`cutthroat_kirsch`), 2500 (NEW, T-412, Map 0's church)
+
+| | |
+|---|---|
+| **Plan** | **CLEAN CUT** · `DMS-VP-CUT-14` |
+| **Availability** | Map 0: pinned to the church's perk spot (`perk_layout.json` "fixed": `PerkSpot_Church`); on a map without that spot it is dealt with the others. Needs the power. Counts toward the perk cap (6). Effects and numbers in `data/gravelight/perks.json` (`cutthroat_kirsch`). |
+| **Cost** | 2500 · tier II "Bloodletting" 3500 · tier III "Two Throats" 7000 · tier IV "Last Rites" 13000 (permanent, like every tier IV) |
+| **Colour** | dark cherry enamel `#6e1020` in a gilt pointed arch on a walnut church cabinet, a warm candle-coloured neon `#ffc37a`. Cap: two cherries on one stem in front of a clip-point knife laid across. |
+
+**Machine.** A reliquary cabinet in dark polished walnut, 2.3 m, on a stepped plinth: the cherry-red panel in a gilt pointed arch carries the window, the hatch and the slot; a stepped gable over it with a gilt finial where the lamp globe sits; two iron straps round the body; a brass sconce with a church candle on each side. No cross, no saint, no lettering: it was made to stand in a side aisle and be mistaken for furniture.
+- **Idle:** the mains, the neon, and under them a low organ drone on D, as if someone had left a stop pulled out.
+- **Signature sound:** a chapel organ's cadence in D minor, a knife drawn once across a whetstone over the last chord, one small bell.
+- **Bottle cap:** dark cherry with the cream knife and cherries.
+
+**The human: Konrad Fehr.** A slaughterman from a Black Forest village, fifty-three, who distilled kirsch from the cherry trees behind the abattoir the way his father had and kept the parish's knives sharp for nothing. Too old for the front, he was put in an aid station's orderly room in 1944, where the surgeon found out within a week that the slaughterman knew where every artery in a body ran and could close one faster than the medical students could find it. He held men down and talked to them while they were sewn, and when the station was overrun in the snow he was the one who walked the wounded out through the church, one at a time, with a knife in his belt for anything that followed. Asked to make the CLEAN CUT substrate drinkable, he made it so that a short blade does what it must quickly and the hand holding it comes away whole. He gave the box to the parish priest for safekeeping and went back for the last stretcher. The priest kept it under the altar steps.
+
+**Music direction.** A hymn cadence in D minor at a slow 58 BPM on a small chapel organ, four chords (Dm, Gm, A, Dm), the last held; a knife drawn across a whetstone under the held chord, then a single small bell at the very end.
+
+**Fine-print panel**
+
+`panel.cutthroat_kirsch`
+> **HELVETIA AUTOMATEN AG · BASEL · CONDITIONS OF USE: CUTTHROAT KIRSCH**
+> **(PLAN CLEAN CUT · ISSUED 1944 · A PARISH, NOT NAMED)**
+>
+> **§1. Benefit.** **The Holder's blade goes in deeper, comes round sooner and reaches further.** The Provider calls this "close-quarters efficiency". The slaughterman called it "doing it properly, so it is done once".
+>
+> **§2. Bloodletting.** At the second tier, what the Holder cuts and does not finish keeps bleeding, and what the Holder finishes gives a little back: breath, and a few quick steps.
+>
+> **§3. Two throats.** At the third tier the stroke carries through to the next one in reach, and the Holder's shove puts the dead on the floor.
+>
+> **§4. Last rites.** At the fourth tier the Plan is permanent. Whatever is already more than three-quarters gone does not get up from the blade at all, a hold is ended sooner, and the others near it remember what they are and step back.
+>
+> **§5. Side effects.** Holders may test an edge on a thumbnail without thinking, and stand with their back to a wall in church.
+>
+> **§6. Cancellation.** The station moved on. The Plan stays where it was poured.
+>
+> *He told me he had spent thirty years making it quick for animals, and four months learning to make it slow for men so the surgeon had time. He wanted it quick again. I wrote the clause for him.*
+> *— V.*

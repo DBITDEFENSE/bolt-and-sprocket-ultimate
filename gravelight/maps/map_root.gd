@@ -109,6 +109,7 @@ func _ready() -> void:
 	ZipLine.spawn_all(self, map_id)
 	Horse.spawn_all(self, map_id)   # T-240: the rideable horse (the map json's "horses" rows)
 	Motorcycle.spawn_all(self, map_id)   # T-410: the rideable motorcycle (the map json's "motorcycles" rows)
+	WallBuy.spawn_all(self, map_id)   # T-412: chalks the map json lists that the saved scene lacks (the Bowie on Map 0)
 	Muster.begin_match(_online)   # each human's sidearm and Field Habits for this match (T-079), before they spawn
 	_spawn_players()
 	MapState.attach(self, map_id)   # what the minimap / pause map know this match (Update 04, T-065)

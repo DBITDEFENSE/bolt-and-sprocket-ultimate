@@ -238,7 +238,7 @@ func _on_enemy_killed(_enemy_id: StringName, limb: StringName, weapon_id: String
 	if limb == &"head":
 		_bump(&"headshots")
 		_pbump(_by, &"headshots")
-	if weapon_id == &"trench_knife" or weapon_id == &"etool":
+	if Cutthroat.is_melee(weapon_id) and weapon_id != &"coal_shovel":   # T-412: the Bowie too (any weapons.json melee row but Jakub's shovel)
 		_bump(&"melee_kills")
 
 

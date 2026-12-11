@@ -12,7 +12,8 @@
     "packmule_porter",
     "magpie_mead",
     "skyhook_sekt",
-    "rocket_man"
+    "rocket_man",
+    "cutthroat_kirsch"
   ],
   "weapon_perk": {
     "trigger_tonic": [
@@ -51,7 +52,8 @@
       "packmule_porter",
       "magpie_mead",
       "skyhook_sekt",
-      "rocket_man"
+      "rocket_man",
+      "cutthroat_kirsch"
     ]
   },
   "reserve": {

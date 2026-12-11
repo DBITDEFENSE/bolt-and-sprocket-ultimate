@@ -29,6 +29,21 @@
    "targets": 2,
    "wall_price": 3000
   },
+  "bowie": {
+   "_doc": "T-412 (the owner, 2026-12-10: 'add bowie knife'): the clip-point Bowie, between the trench knife and the E-Tool (melee.json upgrade.order). A Map 0 chalk at 3000 (map00.json wall_buys). sounds: its own swing / hit keys (WeaponHolder reads them; the knife's when absent); anim: the viewmodel set (melee.json viewmodel.weapon_set). bleed_mult: Cutthroat Kirsch II's bleed is this much stronger off its blade.",
+   "name": "Bowie Knife",
+   "damage": 450,
+   "swing": 0.5,
+   "lunge_range": 3.5,
+   "lunge_distance": 2.6,
+   "reach": 2.1,
+   "arc_deg": 80,
+   "targets": 1,
+   "wall_price": 3000,
+   "sound_swing": "bowie_swing",
+   "sound_hit": "bowie_hit",
+   "bleed_mult": 1.5
+  },
   "coal_shovel": {
    "_doc": "Jakub's coal shovel from the Old Cellar (U02 section 6.2): the companion's weak melee while he has no gun. Never a wall-buy.",
    "name": "Coal Shovel",

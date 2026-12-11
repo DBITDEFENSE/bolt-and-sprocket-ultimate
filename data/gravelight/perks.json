@@ -651,6 +651,62 @@
      }
     }
    }
+  },
+  "cutthroat_kirsch": {
+   "name": "Cutthroat Kirsch",
+   "desc": "Your knife cuts half again as deep, swings a fifth quicker and lunges further.",
+   "cost": 2500,
+   "needs_power": true,
+   "_doc": "T-412 (the owner, 2026-12-10: 'add a new Melee type perk that makes melees more effective and have more effects as tiers go up'): the knife tonic, a cherry schnapps poured in the church on Map 0 (perk_layout.json 'fixed' pins it to the PerkSpot_Church spot; without that spot it is dealt with the others). The effect keys are read by Cutthroat (gravelight/player/cutthroat.gd): melee_damage_mult x the knife's damage; melee_swing_mult x the swing's length and its strike moment together (the swing keeps its shape); lunge_range_mult / lunge_distance_mult x the lunge's reach and travel (after Heavy's caps). II: knife_kill_heal health back and knife_kill_boost_mult speed for knife_kill_boost_s on a knife kill; a hit that does not kill bleeds bleed_frac of the zombie's full health a second for bleed_s (x the weapon's bleed_mult: the Bowie 1.5; never a boss). III: melee_extra_targets more zombies in the swing's arc (the cleave), shove_knockdown (the shove puts an ordinary risen on the floor). IV (permanent): takedown_time_mult on every takedown (takedowns.json perk_hooks), execute_frac (a knife hit on a zombie at or under that share of its health kills it; never a boss), terror_radius_m / terror_stagger (a knife kill makes the dead round it reel). Shape 'reliquary': a dark oak church cabinet under a pointed arch, two candle sconces, footprint 0.9 x 2.3 x 0.65 (fits under a nave's side aisle).",
+   "effects": {
+    "melee_damage_mult": 1.5,
+    "melee_swing_mult": 0.8,
+    "lunge_range_mult": 1.15,
+    "lunge_distance_mult": 1.2
+   },
+   "color": "#6e1020",
+   "neon": "#ffc37a",
+   "abbr": "CK",
+   "shape": "reliquary",
+   "sign": "CUTTHROAT",
+   "tiers": {
+    "2": {
+     "name": "Bloodletting",
+     "cost": 3500,
+     "desc": "A knife kill gives you 25 health back and 2 s of a fifth more speed; a cut that does not kill bleeds the zombie for 3 s.",
+     "effects": {
+      "melee_damage_mult": 1.6,
+      "knife_kill_heal": 25.0,
+      "knife_kill_boost_mult": 1.2,
+      "knife_kill_boost_s": 2.0,
+      "bleed_frac": 0.08,
+      "bleed_s": 3.0
+     }
+    },
+    "3": {
+     "name": "Two Throats",
+     "cost": 7000,
+     "desc": "Every swing cuts one more zombie in its arc, it comes round quicker still, and your shove knocks the dead off their feet.",
+     "effects": {
+      "melee_damage_mult": 1.75,
+      "melee_swing_mult": 0.75,
+      "melee_extra_targets": 1,
+      "shove_knockdown": true
+     }
+    },
+    "4": {
+     "name": "Last Rites",
+     "cost": 13000,
+     "desc": "Permanent. Your knife finishes anything left under a quarter of its health, takedowns are a fifth quicker, and every knife kill makes the dead within 4 m reel.",
+     "effects": {
+      "melee_damage_mult": 2.0,
+      "takedown_time_mult": 0.8,
+      "execute_frac": 0.25,
+      "terror_radius_m": 4.0,
+      "terror_stagger": true
+     }
+    }
+   }
   }
  },
  "drink_seconds": 1.2,

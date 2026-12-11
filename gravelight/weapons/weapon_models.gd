@@ -157,7 +157,7 @@ static func merge_static(n: Node3D) -> void:
 static func known_ids() -> PackedStringArray:
 	return PackedStringArray(["m1911", "walther_p38", "luger_p08", "webley", "kar98k", "m1_garand", "gewehr43", "m1_carbine", "mp40", "thompson", "stg44",
 		"trench_gun", "bar", "ppsh41", "mg42", "m1919", "sawed_off", "type100", "ptrs41", "springfield", "panzerschreck",
-		"fg42", "mosin_nagant", "bren", "sten", "flamethrower", "ashlight", "totenglocke", "elmsfeuer", "lodestone", "undertow", "gramophone", "trench_knife", "etool", "frag"])
+		"fg42", "mosin_nagant", "bren", "sten", "flamethrower", "ashlight", "totenglocke", "elmsfeuer", "lodestone", "undertow", "gramophone", "trench_knife", "bowie", "etool", "frag"])
 
 
 # ================================================================== materials
@@ -2011,6 +2011,35 @@ func _w_trench_knife() -> void:
 	ball(0.01, Vector3(0, 0, 0.09), "brass")
 	marker("Muzzle", Vector3(0, 0, -0.22))
 	meta("none", 0.25)
+
+
+## T-412 (the owner: "add bowie knife"): the clip-point Bowie. A 0.28 m blade, broad (a 0.036 m belly), its spine
+## running straight back from the guard and dropping in the concave clip to a point a little below it; a sharpened
+## false edge along the clip (bright), a narrow fuller; a brass double guard (the quillons down at the edge side, up at the
+## spine), a grip of stacked leather washers between brass spacers, a brass pommel cap. No maker's mark, no etching.
+## Grip toward +Z, the point toward -Z, the edge down (-Y), as the trench knife.
+func _w_bowie() -> void:
+	box(Vector3(0.024, 0.056, 0.008), Vector3(0, -0.002, -0.004), "brass")                                         # the guard
+	ball(0.0055, Vector3(0, 0.026, -0.004), "brass")                                                              # its quillon ends
+	ball(0.0055, Vector3(0, -0.03, -0.004), "brass")
+	box(Vector3(0.012, 0.03, 0.006), Vector3(0, -0.003, 0.003), "brass")                                          # ferrule
+	for i: int in 9:                                                                                               # stacked leather
+		var z: float = 0.009 + i * 0.0115
+		tube(0.0125 + 0.0012 * sin(float(i) / 8.0 * PI), 0.0125 + 0.0012 * sin(float(i + 1) / 8.0 * PI), 0.0105, Vector3(0, -0.003, z + 0.005),
+			"leather" if i % 4 != 3 else "wood_red")
+	tube(0.0128, 0.0128, 0.004, Vector3(0, -0.003, 0.0085), "brass")                                              # spacers
+	tube(0.0128, 0.0128, 0.004, Vector3(0, -0.003, 0.114), "brass")
+	ball(0.0145, Vector3(0, -0.003, 0.124), "brass", Vector3(1.0, 1.0, 0.62))                                     # pommel cap
+	# the blade: the spine straight from the guard to the clip, the clip's concave run to the point, the belly back
+	prof(P([[-0.008, 0.013], [-0.19, 0.013], [-0.215, 0.0105], [-0.24, 0.0072], [-0.262, 0.0035], [-0.285, -0.001], [-0.276, -0.009],
+		[-0.258, -0.016], [-0.23, -0.0215], [-0.18, -0.0235], [-0.08, -0.0235], [-0.03, -0.022], [-0.012, -0.019], [-0.008, -0.012]]),
+		0.0052, "steel")
+	prof(P([[-0.19, 0.0128], [-0.215, 0.0103], [-0.24, 0.007], [-0.262, 0.0033], [-0.283, -0.0008], [-0.262, 0.0006], [-0.24, 0.0038],
+		[-0.215, 0.0071], [-0.19, 0.0094]]), 0.0058, "steel")                                                           # the false edge's bevel
+	box(Vector3(0.0058, 0.0024, 0.15), Vector3(0, 0.0055, -0.095), "blued")                                         # fuller
+	box(Vector3(0.0058, 0.006, 0.006), Vector3(0, 0.0, -0.012), "steel")                                           # the ricasso's choil
+	marker("Muzzle", Vector3(0, 0, -0.285))
+	meta("none", 0.41)
 
 
 func _w_etool() -> void:

@@ -1,7 +1,8 @@
 class_name WallBuy
 extends Interactable
 ## Chalk outline on a wall. Buys the weapon, or ammo for it if you already own it.
-## Special ids: "frag" refills grenades, "etool" swaps the knife for the E-Tool.
+## Special ids: "frag" refills grenades; a melee weapon (weapons.json "melee": the E-Tool, the Bowie, T-412) swaps the
+## knife for it, while the one in hand is not the same or later in melee.json upgrade.order.
 ## With Jakub (U02 section 6.2) standing beside it and no gun of his own, a gun wall-buy sells to him instead.
 ## Local -Z faces out of the wall toward the player.
 
@@ -35,11 +36,59 @@ func ammo_price(player: Player) -> int:
 func _mode(player: Player) -> StringName:
 	if weapon_id == &"frag":
 		return &"frag"
-	if weapon_id == &"etool":
-		return &"owned_melee" if player.weapons.melee_id == &"etool" else &"melee"
+	if (GLData.table("weapons")["melee"] as Dictionary).has(String(weapon_id)):
+		return &"owned_melee" if melee_owned(player.weapons.melee_id, weapon_id) else &"melee"
 	if player.weapons.find_weapon_base(weapon_id) != null:
 		return &"ammo"
 	return &"buy"
+
+
+## T-412: is a melee chalk for `wanted` closed to someone holding `held`? (the same one, or a later one in melee.json
+## upgrade.order: no buying a step down, the Bowie over an E-Tool)
+static func melee_owned(held: StringName, wanted: StringName) -> bool:
+	if held == wanted:
+		return true
+	var order: Array = (GLData.table("melee").get("upgrade", {}) as Dictionary).get("order", [])
+	var hi: int = order.find(String(held))
+	var wi: int = order.find(String(wanted))
+	return hi >= 0 and wi >= 0 and hi > wi
+
+
+## T-412: the chalks a map's json lists ("wall_buy_spawns": [{name, weapon, pos, yaw, _doc}]; not "wall_buys", the
+## older per-map lists of ids) that its saved scene does not
+## carry (the Bowie's on Map 0), built under `root` in a "WallBuys" holder before the players and the bots come in
+## (the bots' squad reads the map's WallBuy nodes once at its start). Same names on every peer: a co-op client's buy is
+## sent to the host by node path and decided there, as every chalk's is. Local -Z out of the wall (yaw 0: facing -Z).
+static func spawn_all(root: Node3D, map_id: StringName) -> Array[WallBuy]:
+	var out: Array[WallBuy] = []
+	var path: String = ClimbLink.json_path_for(map_id)
+	if path == "" or not (ResourceLoader.exists(path) or FileAccess.file_exists(path)):
+		return out
+	var rows: Array = GLData.load_json(path).get("wall_buy_spawns", [])
+	if rows.is_empty():
+		return out
+	var holder: Node3D = Node3D.new()
+	holder.name = "WallBuys"
+	root.add_child(holder)
+	var i: int = 0
+	for rv: Variant in rows:
+		if not rv is Dictionary:
+			continue
+		var row: Dictionary = rv
+		var wid: String = str(row.get("weapon", ""))
+		var w: Dictionary = GLData.table("weapons")
+		if not ((w["weapons"] as Dictionary).has(wid) or (w["melee"] as Dictionary).has(wid) or (w["lethal"] as Dictionary).has(wid)):
+			push_error("WallBuy.spawn_all: unknown weapon %s in %s" % [wid, path])
+			continue
+		var wb: WallBuy = WallBuy.new()
+		wb.name = str(row.get("name", "WallBuy_%s_%d" % [wid, i]))
+		wb.weapon_id = StringName(wid)
+		wb.position = ClimbLink._v3(row.get("pos", [0, 0, 0]))
+		wb.rotation.y = deg_to_rad(float(row.get("yaw", 0.0)))
+		holder.add_child(wb)
+		out.append(wb)
+		i += 1
+	return out
 
 
 func get_prompt(player: Player) -> String:

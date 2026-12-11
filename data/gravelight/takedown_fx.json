@@ -3517,6 +3517,8 @@
   },
   "gore": {
     "_doc": "per gore kind: spray (GoreFx.spray with the weapon profile named, toward the body's far side), mist_k, chunks (GoreFx.chunks, Gore full only), spurt (the neck's artery, GoreFx.spurt), glass (the Glasshide's shards). Off: nothing; Low: the hit sound and a dust puff only (no blood, as ZombieGore.blood_allowed); Full: all of it. No new dismemberment",
+    "_doc_t412": "T-412: stab and slash (the knife moves) go to KnifeGore (vfx.json gore.knife): a cut opens on the body on every beat, the last beat is a knife kill (the artery, blood on the lens up close), and pull_out_s after it the blade coming out gushes (KnifeGore.pull_out). Their spurt / chunks keys here are not read any more.",
+    "pull_out_s": 0.22,
     "stab": {
       "profile": "trench_knife",
       "chunks": 0

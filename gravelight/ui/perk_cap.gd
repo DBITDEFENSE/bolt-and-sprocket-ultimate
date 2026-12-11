@@ -38,7 +38,8 @@ const COPPER: Color = Color(0.86, 0.52, 0.22)
 const GOLD: Color = Color(1.0, 0.82, 0.3)
 const BRASS: Color = Color(0.78, 0.62, 0.26)
 const GLYPHS: PackedStringArray = ["ironhide_stout", "second_wind", "trigger_tonic", "twin_barrel", "marathon_malt",
-	"hawkeye_brandy", "packmule_porter", "blastproof_bock", "overclock_cordial", "skyhook_sekt", "magpie_mead", "ledger_lager", "rocket_man"]
+	"hawkeye_brandy", "packmule_porter", "blastproof_bock", "overclock_cordial", "skyhook_sekt", "magpie_mead", "ledger_lager", "rocket_man",
+	"cutthroat_kirsch"]
 ## T-183: the cap's enamel and the glyph's tone per tonic ("cream", "ink" or "red": the silhouette's colour; the other
 ## tone is the second colour of the two-tone glyphs). A tonic missing here uses perks.json "color" and picks its tone
 ## by luminance.
@@ -56,6 +57,7 @@ const ENAMEL: Dictionary = {
 	"magpie_mead": ["#262833", "cream"],
 	"ledger_lager": ["#ece2c4", "red"],
 	"rocket_man": ["#5c6670", "cream"],   # T-276: a gunmetal grey, the rocket in cream with its black quarters
+	"cutthroat_kirsch": ["#6e1020", "cream"],   # T-412: a dark cherry red, the knife and the cherries in cream
 }
 
 static var _fallback_font: SystemFont = null
@@ -292,6 +294,8 @@ static func _glyph(ci: CanvasItem, c: Vector2, g: float, perk: StringName, ink: 
 			_tally_marks(ci, c, g, ink, ink2, detail)
 		&"rocket_man":
 			_rocket(ci, c, g, ink, face, copper, detail)
+		&"cutthroat_kirsch":
+			_cherry_knife(ci, c, g, ink, face, detail)
 
 
 static func _pts(c: Vector2, g: float, unit: Array) -> PackedVector2Array:
@@ -540,6 +544,38 @@ static func _rocket(ci: CanvasItem, c: Vector2, g: float, ink: Color, face: Colo
 		# the quarters: the left half dark on the lower band, the right half on the upper
 		poly.call([Vector2(-0.2, 0.08), Vector2(0.0, 0.08), Vector2(0.0, 0.5), Vector2(-0.2, 0.5)], face)
 		poly.call([Vector2(0.0, -0.34), Vector2(0.2, -0.34), Vector2(0.2, 0.08), Vector2(0.0, 0.08)], face)
+
+
+## Cutthroat Kirsch (T-412): a pair of cherries on their stems in front of a clip-point knife laid across the cap,
+## point up to the right. Convex pieces only (the blade, its clipped point, the guard, the grip).
+static func _cherry_knife(ci: CanvasItem, c: Vector2, g: float, ink: Color, face: Color, detail: bool) -> void:
+	var rot: float = deg_to_rad(-40.0)
+	var off: Vector2 = Vector2(-0.02, -0.12)
+	var poly: Callable = func(pts: Array, col: Color) -> void:
+		var out: PackedVector2Array = []
+		for p: Vector2 in pts:
+			out.append(c + (p.rotated(rot) + off) * g)
+		ci.draw_colored_polygon(out, col)
+	poly.call([Vector2(-0.25, -0.07), Vector2(0.38, -0.07), Vector2(0.38, 0.09), Vector2(-0.25, 0.09)], ink)    # the blade
+	poly.call([Vector2(0.38, -0.07), Vector2(0.68, 0.01), Vector2(0.52, 0.08), Vector2(0.38, 0.09)], ink)       # its clipped point
+	poly.call([Vector2(-0.31, -0.17), Vector2(-0.24, -0.17), Vector2(-0.24, 0.19), Vector2(-0.31, 0.19)], ink)  # the guard
+	poly.call([Vector2(-0.64, -0.06), Vector2(-0.31, -0.06), Vector2(-0.31, 0.07), Vector2(-0.64, 0.07)], ink)  # the grip
+	ci.draw_circle(c + (Vector2(-0.66, 0.0).rotated(rot) + off) * g, g * 0.075, ink)                             # the pommel
+	if detail:
+		var f0: Vector2 = c + (Vector2(-0.18, -0.005).rotated(rot) + off) * g
+		var f1: Vector2 = c + (Vector2(0.34, -0.005).rotated(rot) + off) * g
+		ci.draw_line(f0, f1, face, maxf(1.0, g * 0.035))                                                         # the fuller
+	# the cherries, hanging from one stem in front of the blade
+	var joint: Vector2 = c + Vector2(0.06, -0.12) * g
+	for ch: Vector2 in [Vector2(-0.26, 0.44), Vector2(0.2, 0.52)]:
+		var at: Vector2 = c + ch * g
+		ci.draw_line(joint, at + Vector2(0.0, -0.18) * g, ink, maxf(1.0, g * 0.06))
+		ci.draw_circle(at, g * 0.24, face)          # a cut-out ring so the fruit reads over the blade
+		ci.draw_circle(at, g * 0.2, ink)
+		if detail:
+			ci.draw_circle(at + Vector2(-0.07, -0.07) * g, g * 0.045, face)   # the shine
+	var leaf: PackedVector2Array = PackedVector2Array([joint, joint + Vector2(0.18, -0.16) * g, joint + Vector2(0.36, -0.1) * g, joint + Vector2(0.16, 0.0) * g])
+	ci.draw_colored_polygon(leaf, ink)
 
 
 ## Ledger Lager (T-141): the tally mark, four strokes and a fifth across, over the register's ruled line.

@@ -38,6 +38,8 @@ extends Node
 ## ROCKET MAN (T-276, the V2 site's tonic): explosive_mults(pid) -> Vector2(damage, radius) for a player's own blast,
 ##   explosive_after(pid, zombie) (II stagger / III ignite what the blast leaves standing), blast_jump(player, pos,
 ##   by_player) -> bool (their own blast at their feet throws them clear), v2_immune(pid). Pure: blast_jump_velocity.
+## CUTTHROAT KIRSCH (T-412, the knife tonic): its effect keys are read by Cutthroat (gravelight/player/cutthroat.gd)
+##   from the knife code; this autoload only ticks its bleeds (_process) and clears them at a match start.
 
 ## Emitted when the solo Second Wind machine has used its last self-revive and should leave.
 signal second_wind_retired
@@ -124,6 +126,7 @@ func reset_match() -> void:
 	peer_unlocks.clear()
 	solo_self_revives_left = int(GLData.table("perks").get("solo_self_revives", 3))
 	second_wind_gone = false
+	Cutthroat.reset()   # T-412: no bleed carries into a new match
 
 
 func _on_match_started(_map_id: StringName) -> void:
@@ -137,6 +140,7 @@ func _on_match_started(_map_id: StringName) -> void:
 
 func _process(_delta: float) -> void:
 	_tick_knockdown(_delta)
+	Cutthroat.tick(_delta)   # T-412: Cutthroat Kirsch II's bleeds
 	if _hud != null and is_instance_valid(_hud):
 		_hud.visible = GameState.phase != GameState.Phase.MENU
 
@@ -1088,7 +1092,7 @@ func _on_enemy_killed_at_magpie(_enemy_id: StringName, position: Vector3, by_pla
 	if int(_magpie_cd.get(by_player, 0)) > now:
 		return
 	var fx: Dictionary = effects_for(&"magpie_mead", tier_of(by_player, &"magpie_mead"))
-	var melee: bool = String(last.get("weapon", "")) in ["trench_knife", "etool", "mallet", "kinderhammer", "service_key"]
+	var melee: bool = Cutthroat.is_melee(StringName(str(last.get("weapon", "")))) or String(last.get("weapon", "")) in ["mallet", "kinderhammer", "service_key"]
 	if magpie_rng.randf() >= magpie_chance(fx, StringName(last.get("limb", &"torso")), melee):
 		return
 	_magpie_cd[by_player] = now + int(float(fx.get("magpie_cooldown", 1.5)) * 1000.0)

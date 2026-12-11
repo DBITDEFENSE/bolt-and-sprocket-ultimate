@@ -188,6 +188,7 @@ var _throw_hit: Dictionary = {}        # instance ids already knocked by it
 # pusher), the body shield (State.HELD: held in front of _held_by, its own health) and the fall after a ledge death.
 var _sp_t: float = 0.0
 var _sp_total: float = 0.0
+var _sp_knock: Vector3 = Vector3.INF   # T-412 Cutthroat Kirsch III: the shover's place: the push ends on the floor
 var _sp_dir: Vector3 = Vector3.ZERO
 var _sp_dist: float = 0.0
 var _ledge_by: int = 0
@@ -2240,6 +2241,7 @@ func shove(by: Player, dir: Vector3, dist: float, stagger_s: float, damage: floa
 	_sp_dir = dir
 	_sp_dist = dist
 	_sp_t = 0.0
+	_sp_knock = Vector3.INF
 	_sp_total = maxf(CQ_MIN_S, float(S.get("push_seconds", 0.25)))
 	var clip: String = ""
 	if resisted or is_crawler:
@@ -2250,6 +2252,9 @@ func shove(by: Player, dir: Vector3, dist: float, stagger_s: float, damage: floa
 		_enter(State.STAGGER)
 		_play_cq_clip(S)
 		clip = _react_clip
+		# T-412: Cutthroat Kirsch III ("Two Throats"): the shove (not the dive) of a shover with it puts an ordinary
+		# risen on the floor when the push ends (knock_down: never a boss, a crawler or a body that resists the shove)
+		_sp_knock = by.global_position if by != null and cause == &"shove" and Cutthroat.shove_knockdown(pid) else Vector3.INF
 	AudioDirector.play_3d(str(S.get("sound_hit", "shove_hit")), global_position + Vector3.UP * float(S.get("fx_h_m", 1.2)), float(S.get("sound_hit_db", -2.0)))
 	if Net.replicating():
 		Net.session.zombie_event(self, &"fx", [&"shove", dir, stagger_s, clip])
@@ -2300,6 +2305,10 @@ func _update_shove_push(delta: float) -> void:
 			velocity.z = 0.0
 		if not puppet:
 			_agent.avoidance_enabled = true
+		if _sp_knock.is_finite():
+			var from: Vector3 = _sp_knock
+			_sp_knock = Vector3.INF
+			knock_down(from)
 
 
 ## The ledge mark for a push from here along `dir` by `by_pid`: the height it started at and the window; through an
@@ -3157,7 +3166,7 @@ func take_damage(amount: float, limb: StringName, weapon_id: StringName, by_play
 	damaged.emit(amount, limb, by_player, kind)
 	BotProf.add(&"z.hit.signals", pt)
 	pt = BotProf.t()
-	if kind != &"fire" and kind != &"world":
+	if kind != &"fire" and kind != &"world" and kind != &"bleed":   # (T-412: a bleed's tick opens no new wound)
 		_wound(limb, side)
 	BotProf.add(&"z.hit.wound", pt)
 	if kind == &"bullet":
@@ -3169,9 +3178,9 @@ func take_damage(amount: float, limb: StringName, weapon_id: StringName, by_play
 		_die(limb, weapon_id, by_player, kind)
 		BotProf.add(&"z.die", pt)
 		return true
-	if by_player > 0 and kind != &"fire" and kind != &"shove" and kind != &"fall":   # T-355: a shove pays no Scrip per hit (call 14)
+	if by_player > 0 and kind != &"fire" and kind != &"shove" and kind != &"fall" and kind != &"bleed":   # T-355: a shove pays no Scrip per hit (call 14); T-412 nor a bleed's tick
 		Economy.award(by_player, int(GLData.table("economy")["hit_nonlethal"]))
-	if kind != &"fire":
+	if kind != &"fire" and kind != &"bleed":
 		_play_flinch(limb, side)
 	# Crawlers: a leg damage pool, or a chance from explosions.
 	if not is_crawler and bool(_cfg.get("can_crawl", true)):
@@ -3196,7 +3205,7 @@ func take_damage(amount: float, limb: StringName, weapon_id: StringName, by_play
 	if state == State.GETUP:
 		# A real hit knocks it back down once per knockdown; fire / trap ticks (every 0.25 s) and the rest of an
 		# automatic burst don't, so continuous damage can never pin a zombie on the floor.
-		if kind != &"fire" and kind != &"world" and not _getup_restarted:
+		if kind != &"fire" and kind != &"world" and kind != &"bleed" and not _getup_restarted:
 			_getup_restarted = true
 			_enter(State.GETUP)
 		return false
@@ -4478,8 +4487,22 @@ func _nearest_bone(bones: PackedStringArray, pos: Vector3) -> Node3D:
 	return best
 
 
-## One crater of radius `r` at `pos` on `at`, its face turned to `out` (out of the body).
-func _gore_crater(at: Node3D, pos: Vector3, out: Vector3, r: float, exit: bool) -> void:
+## T-412: a knife's wound where the blade went across the body (KnifeGore, Gore on Full): the crater mesh stretched
+## `stretch` times along `along` (the cut's way over the skin) and `across` times across it, on the torso / neck bone
+## nearest `pos`, its face to `out`. From the same pool as the bullet craters. False: no bone to put it on.
+func knife_wound(pos: Vector3, out: Vector3, along: Vector3, r: float, stretch: float, across: float, sink: float = 0.01) -> bool:
+	if not ZombieGore.blood_allowed() or Effects.gore == null:
+		return false
+	var at: Node3D = _nearest_bone(PackedStringArray(["Chest", "Spine", "Neck", "Hips"]), pos)
+	if at == null:
+		return false
+	_gore_crater(at, pos - out.normalized() * sink, out, r, false, along, stretch, across)
+	return true
+
+
+## One crater of radius `r` at `pos` on `at`, its face turned to `out` (out of the body). T-412: with `along` set,
+## a cut: its long axis along `along` (r x stretch long, r x across wide, no random roll).
+func _gore_crater(at: Node3D, pos: Vector3, out: Vector3, r: float, exit: bool, along: Vector3 = Vector3.ZERO, stretch: float = 1.0, across: float = 1.0) -> void:
 	if at == null:
 		return
 	var most: int = maxi(maxi(1, int(ZombieGore.crater_cfg().get("min_per_body", 6))),
@@ -4502,6 +4525,12 @@ func _gore_crater(at: Node3D, pos: Vector3, out: Vector3, r: float, exit: bool) 
 	var n: Vector3 = out.normalized() if out.length_squared() > 0.0001 else Vector3.FORWARD
 	var upv: Vector3 = Vector3.UP if absf(n.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
 	var b: Basis = Basis.looking_at(-n, upv)          # -Z into the body, +Z (the crater's face) out
+	var ax: Vector3 = along - n * along.dot(n)
+	if ax.length_squared() > 0.000001:
+		ax = ax.normalized()                            # T-412: a cut, laid along the blade's way
+		d.global_transform = Transform3D(Basis(ax * r * stretch, n.cross(ax) * r * across, n * r * 0.8), pos)
+		d.show()
+		return
 	b = Basis(n, Effects.gore._rng.randf() * TAU) * b
 	d.global_transform = Transform3D(b.scaled(Vector3.ONE * r), pos)
 	d.show()
@@ -5421,11 +5450,11 @@ func _puppet_damage(amount: float, limb: StringName, weapon_id: StringName, by_p
 	if GameState.has_flag(&"deaths_door") and kind != &"world":
 		eff = hp + 1.0
 	_pred_dmg += eff
-	if kind != &"fire" and kind != &"world":
+	if kind != &"fire" and kind != &"world" and kind != &"bleed":
 		_wound(limb, side)
 	if kind == &"bullet":
 		AudioDirector.play_3d("impact_flesh", global_position + Vector3.UP * 1.2, 0.0, 0.0)
-	if kind != &"fire":
+	if kind != &"fire" and kind != &"bleed":
 		_play_flinch(limb, side)
 	return hp - _pred_dmg <= 0.0
 

@@ -12,7 +12,7 @@ const W: int = 256
 const H: int = 96
 const SS: int = 3            # supersampling per axis
 const PAD: float = 3.0       # px kept clear around the picture
-const EXTRA: PackedStringArray = ["trench_knife", "etool", "frag", "gramophone"]
+const EXTRA: PackedStringArray = ["trench_knife", "bowie", "etool", "frag", "gramophone"]
 const GAMMA: float = 0.55    # alpha = coverage ^ GAMMA: thin parts (a knife's edge, a barrel's rim) stay readable
 
 
