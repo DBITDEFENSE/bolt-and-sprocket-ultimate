@@ -115,9 +115,9 @@ func test_the_deal_pins_it_and_keeps_the_other_twelve() -> void:
 	var perks: Array = []
 	for id: String in rules["maps"]["map00"]["perks"]:
 		perks.append({"id": id, "cost": int(table[id]["cost"]), "shape": str(table[id]["shape"])})
-	var old_spots: Array = spots.filter(func(s: Dictionary) -> bool: return str(s["id"]) != "launch_bunker")
-	# (T-412: Cutthroat Kirsch is pinned to a church this table has no spot for: it is dealt after the rest, so it is
-	# left out of both sides here, as its own test does)
+	# (T-412 + T-411: Cutthroat Kirsch is pinned to the church's spot the same way: both pinned spots and both pinned
+	# tonics are left out of the old deal)
+	var old_spots: Array = spots.filter(func(s: Dictionary) -> bool: return str(s["id"]) != "launch_bunker" and str(s["id"]).to_lower() != "church")
 	var old_perks: Array = perks.filter(func(p: Dictionary) -> bool: return str(p["id"]) != "rocket_man" and str(p["id"]) != "cutthroat_kirsch")
 	var no_fixed: Dictionary = rules.duplicate(true)
 	no_fixed.erase("fixed")
@@ -129,7 +129,8 @@ func test_the_deal_pins_it_and_keeps_the_other_twelve() -> void:
 		rest.erase("rocket_man")
 		rest.erase("cutthroat_kirsch")
 		assert_eq(rest, before, "seed %d: the other twelve stand where they stood before T-276" % seed_v)
-		assert_true(PerkShuffle.valid(deal, spots, perks.filter(func(p: Dictionary) -> bool: return str(p["id"]) != "cutthroat_kirsch"), rules), "seed %d: a valid deal (T-412: the church's tonic, dealt after the rest here, is test_cutthroat_kirsch's)" % seed_v)
+		assert_eq(str(deal.get("cutthroat_kirsch", "")).to_lower(), "church", "seed %d: Cutthroat Kirsch in the church" % seed_v)
+		assert_true(PerkShuffle.valid(deal, spots, perks, rules), "seed %d: a valid deal" % seed_v)
 
 
 func test_the_lore() -> void:

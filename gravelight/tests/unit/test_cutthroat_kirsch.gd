@@ -276,6 +276,8 @@ func test_a_bleed_tick_opens_no_wound_and_does_not_flinch() -> void:
 func _spots(with_church: bool) -> Array:
 	var out: Array = []
 	for sp: Array in load("res://gravelight/tools_src/gen_map00.gd").PERK_SPOTS:
+		if str(sp[0]).to_lower() == "church":
+			continue  # (T-411's real spot: the stand-in below plays it, so both cases run on the same other spots)
 		var f: Dictionary = sp[4]
 		out.append({"id": str(sp[0]), "zone": str(sp[1]), "outdoor": bool(f.get("outdoor", false)), "start": bool(f.get("start", false)),
 			"near": bool(f.get("near", false)), "node": "PerkSpot_" + str(sp[0])})

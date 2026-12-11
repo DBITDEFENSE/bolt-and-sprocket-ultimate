@@ -113,7 +113,9 @@ func test_the_chalk_on_map_0_is_data() -> void:
 		if str(r.get("weapon", "")) == "bowie":
 			row = r
 	assert_false(row.is_empty(), "map00.json lists the Bowie's chalk")
-	assert_true(str(row.get("_doc", "")).contains("PLACEHOLDER"), "its spot is marked as the placeholder the church worker replaces")
+	var spot: Array = load("res://gravelight/tools_src/gen_map00_church.gd").WALL_SPOT
+	assert_almost_eq(ClimbLink._v3(row["pos"]), spot[0] as Vector3, Vector3(0.01, 0.01, 0.01), "on the T-411 tunnel's chalk wall")
+	assert_almost_eq(float(row.get("yaw", 0.0)), float(spot[1]), 0.01, "facing into the store chamber")
 	var root: Node3D = Node3D.new()
 	add_child_autofree(root)
 	var made: Array[WallBuy] = WallBuy.spawn_all(root, &"map00_crossroads")
