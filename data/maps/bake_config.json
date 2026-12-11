@@ -131,7 +131,11 @@
         "SCHNEISE": "The Firebreak",
         "FLUGFELD": "The Airfield",
         "HALLE_EINS": "Hangar One",
-        "HALLE_ZWEI": "Hangar Two"
+        "HALLE_ZWEI": "Hangar Two",
+        "FRIEDHOF": "The Churchyard",
+        "KIRCHE": "The Church",
+        "KRYPTA": "The Crypt",
+        "SCHMUGGLERGANG": "The Smugglers' Tunnel"
       }
     },
     "map01_kaltenbrunn": {
