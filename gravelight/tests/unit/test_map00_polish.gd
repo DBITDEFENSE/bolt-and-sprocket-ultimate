@@ -74,6 +74,53 @@ func test_glass_breaks_once() -> void:
 	assert_eq(ss.broken_count(), 2, "a blast breaks what is in reach and no more")
 
 
+func test_debris_contacts_world_and_leaves_repairs_intact() -> void:
+	var window := Barricade.new()
+	add_child_autofree(window)
+	window.position = Vector3(3, 0, 6)
+	window.rotation.y = PI * 0.5
+	window.build_greybox()
+	assert_true(window.tear_board())
+	var fx: ReactiveFx = ReactiveFx.get_for(window)
+	var l: RigidBody3D = fx._debris[-2]
+	var r: RigidBody3D = fx._debris[-1]
+	assert_gt(l.global_position.x, 3.0)
+	assert_lt(l.angular_velocity.y * r.angular_velocity.y, 0.0)
+	assert_eq(l.collision_layer, 0)
+	assert_eq(l.collision_mask, 1)
+	window.fortify()
+	assert_true(window._board_nodes.back().visible)
+	for i: int in 13:
+		fx.glass(Vector3.UP, Vector3.FORWARD, Color.WHITE, Color.TRANSPARENT, window)
+	assert_eq(fx._debris.size(), ReactiveFx.MAX_DEBRIS)
+	assert_true(l.is_queued_for_deletion())
+	var shard: RigidBody3D = fx._debris.back()
+	assert_true(shard.continuous_cd)
+	assert_lt(shard.mass, l.mass)
+	assert_gt(shard.physics_material_override.bounce, l.physics_material_override.bounce)
+	fx._blast_debris(Vector3.ZERO, 2.0)
+
+
+func test_broken_plank_lands_on_world_geometry() -> void:
+	var room := Node3D.new()
+	add_child_autofree(room)
+	var floor_body := StaticBody3D.new()
+	var collision := CollisionShape3D.new()
+	var slab := BoxShape3D.new()
+	slab.size = Vector3(30, 0.5, 30)
+	collision.shape = slab
+	collision.position.y = -0.25
+	floor_body.add_child(collision)
+	room.add_child(floor_body)
+	var fx: ReactiveFx = ReactiveFx.get_for(room)
+	fx.split_board(room, Transform3D(Basis.IDENTITY, Vector3.UP * 1.8), 1.85, 0)
+	var piece: RigidBody3D = fx._debris.back()
+	for i: int in 80:
+		await get_tree().physics_frame
+	assert_between(piece.global_position.y, 0.0, 0.52, "plank lands without tunnelling")
+	assert_gt(piece.global_position.z, 0.3, "plank carries its launch momentum")
+
+
 func test_footprints_only_on_open_snow() -> void:
 	var fp: SnowFootprints = SnowFootprints.new()
 	fp.areas = [AABB(Vector3(0, -1, 0), Vector3(10, 3, 10))] as Array[AABB]

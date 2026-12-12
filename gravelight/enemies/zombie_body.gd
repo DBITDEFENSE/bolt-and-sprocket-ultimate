@@ -561,6 +561,9 @@ void fragment() {
 	vec3 ec = vec3(abs(v_pos.x), v_pos.y, v_pos.z);
 	float eye_d = length(ec - vec3(abs(eye_centre.x), eye_centre.y, eye_centre.z));
 	float eye = (1.0 - smoothstep(eye_radius * 0.45, eye_radius, eye_d)) * step(0.001, inst_terror.x);
+	float orbit = 1.0 - smoothstep(0.013, 0.039, eye_d);
+	float muzzle = 1.0 - smoothstep(0.016, 0.045, length((ec - vec3(0.012, 1.64, -0.085)) * vec3(0.9, 1.3, 1.0)));
+	base = mix(base, socket_color, max(orbit, muzzle) * 0.82 * step(0.001, inst_terror.x));
 	base = mix(base, vec3(0.02, 0.012, 0.01), eye * 0.85);
 	float up = clamp(v_nrm.y, 0.0, 1.0);
 	float frost = inst_frost * smoothstep(0.35, 0.9, n * 0.55 + up * 0.55);
@@ -1173,6 +1176,20 @@ static func _merge_glb(base: Dictionary, kit: String, female: bool, living: bool
 	# ---- surface 0: skin
 	var b: Array = base["Body"]
 	var sv: PackedVector3Array = b[Mesh.ARRAY_VERTEX]
+	if not living:
+		# Copy on write. Sculpt cheeks and temples on the textured skin,
+		# keeping the imported eyelids, mouth seam and shared UV layout.
+		for i: int in sv.size():
+			var p: Vector3 = sv[i]
+			if p.y < 1.61 or p.z > -0.02:
+				continue
+			var cheek: Vector2 = Vector2(absf(p.x), p.y)
+			var hollow: float = 1.0 - smoothstep(0.0, 0.039, cheek.distance_to(Vector2(0.054, 1.655)))
+			var ridge: float = 1.0 - smoothstep(0.0, 0.032, cheek.distance_to(Vector2(0.06, 1.689)))
+			p.x += signf(p.x) * (ridge * 0.005 - hollow * 0.009)
+			var brow: float = 1.0 - smoothstep(0.0, 0.028, cheek.distance_to(Vector2(0.043, 1.739)))
+			p.z += hollow * 0.01 - ridge * 0.006 - brow * 0.009
+			sv[i] = p
 	var scol: PackedColorArray = b[Mesh.ARRAY_COLOR]
 	var sidx: PackedInt32Array = b[Mesh.ARRAY_INDEX]
 	var keep: PackedInt32Array = []
@@ -1196,6 +1213,7 @@ static func _merge_glb(base: Dictionary, kit: String, female: bool, living: bool
 	skin_arr.resize(Mesh.ARRAY_MAX)
 	for slot: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TANGENT, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS]:
 		skin_arr[slot] = b[slot]
+	skin_arr[Mesh.ARRAY_VERTEX] = sv
 	skin_arr[Mesh.ARRAY_COLOR] = cols
 	skin_arr[Mesh.ARRAY_CUSTOM1] = cus1
 	skin_arr[Mesh.ARRAY_INDEX] = keep
@@ -1251,6 +1269,8 @@ static func _merge_glb(base: Dictionary, kit: String, female: bool, living: bool
 		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 		for i: int in idx.size():
 			acc.index.append(idx[i] + start)
+	if not living:
+		_risen_details(acc, tone, kit)
 	var kit_arr: Array = []
 	kit_arr.resize(Mesh.ARRAY_MAX)
 	kit_arr[Mesh.ARRAY_VERTEX] = acc.verts
@@ -1271,14 +1291,85 @@ static func _merge_glb(base: Dictionary, kit: String, female: bool, living: bool
 	return mesh
 
 
+## Model-space details baked into the existing second surface before LOD
+## generation. Single-bone weights let the jaw open and the cuffs detach.
+static func _risen_details(acc: _SurfaceAcc, tone: Color, kit: String) -> void:
+	var ash: Color = tone * Color(0.16, 0.125, 0.13)
+	var shadow: Color = Color(0.031, 0.016, 0.021)
+	var gum: Color = Color(0.135, 0.043, 0.039)
+	# Sunken sockets framed by sloping brows, hollow cheeks and taut neck cords.
+	_ridge(acc, "Neck", Vector3(0, 1.49, 0), Vector3(0, 1.629, 0.008), 0.053, 0.043, ash)
+	for s: float in [-1.0, 1.0]:
+		_ridge(acc, "Neck", Vector3(0.012*s, 1.505, -0.04), Vector3(0.038*s, 1.601, -0.013), 0.006, 0.009, ash)
+		var wrist: String = "LeftLowerArm" if s < 0.0 else "RightLowerArm"
+		_ridge(acc, wrist, Vector3(0.2*s, 0.925, 0), Vector3(0.19*s, 0.836, -0.004), 0.031, 0.032, ash)
+		# Fraying cuff, several uneven strips folded over the wrist.
+		var cloth: Color = (_look(kit, "cloth2")[0] as Color).darkened(0.5)
+		for i: int in 3:
+			var x: float = s * (0.177 + 0.021 * i)
+			_ridge(acc, wrist, Vector3(x, 0.943, -0.047), Vector3(x + 0.008*s, 0.875 + 0.013 * sin(i * 4.0 + s), -0.039), 0.014, 0.006, cloth, 1)
+	# Upper teeth stay with the skull. Leave gaps and vary crown length.
+	_ridge(acc, "Head", Vector3(-0.037, 1.647, -0.073), Vector3(0.037, 1.644, -0.077), 0.016, 0.018, shadow)
+	_ridge(acc, "Jaw", Vector3(-0.03, 1.629, -0.077), Vector3(0.028, 1.628, -0.08), 0.01, 0.013, gum)
+	for i: int in [-3, -2, 0, 1, 2, 3]:
+		var x: float = i * 0.008
+		var z: float = -0.095 + absf(x) * 0.31
+		var enamel: Color = Color(0.34, 0.28, 0.15)
+		_ridge(acc, "Head", Vector3(x, 1.657, z), Vector3(x + 0.001, 1.645 + 0.003 * cos(i * 3.0), z), 0.004, 0.004, enamel)
+		if i != 2:
+			_ridge(acc, "Jaw", Vector3(x, 1.626, z + 0.004), Vector3(x - 0.002, 1.638, z + 0.004), 0.0035, 0.004, enamel)
+	if kit == "soldier":
+		# Folded lapels with tarnished collar studs.
+		for s: float in [-1.0, 1.0]:
+			_ridge(acc, "Chest", Vector3(0.097*s, 1.529, -0.058), Vector3(0.025*s, 1.43, -0.12), 0.023, 0.014, Color(0.073, 0.083, 0.062), 1)
+			_ridge(acc, "Chest", Vector3(0.046*s, 1.454, -0.125), Vector3(0.046*s, 1.464, -0.125), 0.006, 0.006, Color(0.3, 0.25, 0.16))
+
+
+## Short bevels at either end soften the silhouette. Positions and normals
+## are stored in bind space, like the imported parts above.
+static func _ridge(acc: _SurfaceAcc, bone: String, a: Vector3, b: Vector3, width: float, depth: float, tint: Color, detail: int = 0) -> void:
+	var bi: int = ZombieRig.bone_index(bone)
+	var axis: Vector3 = a.direction_to(b)
+	var u: Vector3 = axis.cross(Vector3.BACK).normalized()
+	var v: Vector3 = axis.cross(u)
+	const N: int = 8
+	for ring: int in 4:
+		var center: Vector3 = a.lerp(b, [0.0, 0.18, 0.78, 1.0][ring])
+		var radius: float = [0.0, 1.0, 0.83, 0.0][ring]
+		var base: int = acc.verts.size()
+		for j: int in N:
+			var angle: float = TAU * j / N
+			var pos: Vector3 = center + radius * (width * cos(angle) * u + depth * sin(angle) * v)
+			var n: Vector3 = (cos(angle) * u / width + sin(angle) * v / depth).normalized()
+			if ring == 0 or ring == 3:
+				n = -axis if ring == 0 else axis
+			acc.verts.append(pos)
+			acc.norms.append(n)
+			acc.cols.append(tint)
+			acc.cus0.append_array(PackedFloat32Array([0.71, 0.0, 0.0, float(detail)]))
+			acc.cus1.append_array(PackedFloat32Array([pos.x, pos.y, pos.z, pack_rest_normal(n)]))
+			acc.bones.append_array(PackedInt32Array([bi, 0, 0, 0]))
+			acc.weights.append_array(PackedFloat32Array([1.0, 0.0, 0.0, 0.0]))
+			if ring > 0:
+				var p: int = base + j
+				var q: int = base + (j + 1) % N
+				if ring > 1:
+					acc.index.append_array(PackedInt32Array([p - N, p, q - N]))
+				if ring < 3:
+					acc.index.append_array(PackedInt32Array([q - N, p, q]))
+
+
 ## The triangles of a merged body under `root_bone`'s chain (by dominant weight), unskinned, in that bone's rest
 ## frame, keeping every vertex attribute and the surface materials.
-static func _cut_piece(body: ArrayMesh, root_bone: String) -> ArrayMesh:
+static func _cut_piece(body: ArrayMesh, root_bone: String, omitted: PackedStringArray = []) -> ArrayMesh:
 	var src: Array = []
 	for si: int in body.get_surface_count():
 		var a: Array = body.surface_get_arrays(si)
 		src.append([a, dominant_bones(a)])
-	return _cut_mesh(body, _cut_arrays(src, _cut_chain(root_bone), ZombieRig.rest_global(root_bone).origin))
+	var chain: Dictionary = _cut_chain(root_bone)
+	for bone: String in omitted:
+		chain.erase(ZombieRig.bone_index(bone))
+	return _cut_mesh(body, _cut_arrays(src, chain, ZombieRig.rest_global(root_bone).origin))
 
 
 ## The rig bone indices under `root_bone` (itself included), as a set.
@@ -1914,9 +2005,9 @@ static func gear_mesh(piece: String, female: bool = false) -> Array:
 	var parts: Array = []
 	match piece:
 		"helmet":
-			parts = [_sph(0.145, Vector3(0, 0.15, 0.008), "helmet", Vector3(1.0, 0.76, 1.06), true, 12),
-				_cyl(0.142, 0.172, 0.055, Vector3(0, 0.13, 0.015), "helmet", Vector3(0.12, 0, 0), Vector3(1.0, 1.0, 1.04), 12, false),
-				_box(Vector3(0.012, 0.11, 0.012), Vector3(-0.1, 0.06, -0.02), "leather")]
+			parts = [_sph(0.14, Vector3(0, 0.174, 0.008), "helmet", Vector3(1.0, 0.73, 1.06), true, 20),
+				_cyl(0.136, 0.155, 0.05, Vector3(0, 0.159, 0.015), "helmet", Vector3(0.19, 0, 0), Vector3(1.0, 1.0, 1.04), 20, false),
+				_box(Vector3(0.012, 0.125, 0.009), Vector3(-0.104, 0.082, -0.02), "leather", Vector3(-0.13, 0, -0.12))]
 		"cap":
 			parts = [_cyl(0.125, 0.128, 0.06, Vector3(0, 0.2, 0), "hat", Vector3.ZERO, Vector3(1, 1, 1.05), 10),
 				_box(Vector3(0.13, 0.012, 0.08), Vector3(0, 0.18, -0.14), "hat", Vector3(-0.15, 0, 0))]
@@ -1961,7 +2052,9 @@ static func gear_mesh(piece: String, female: bool = false) -> Array:
 			parts = [_cyl(0.081, 0.078, 0.05, Vector3(0, -0.11, 0), "armband", Vector3.ZERO, Vector3.ONE, 12, false)]
 		"sling":
 			bone = "Chest"
-			parts = [_box(Vector3(0.035, 0.6, 0.014), Vector3(0.0, 0.13, -0.122), "leather", Vector3(0, 0, 0.72))]
+			parts = [_box(Vector3(0.034, 0.33, 0.014), Vector3(0.021, 0.11, -0.121), "leather", Vector3(0, 0, 0.72)),
+				_box(Vector3(0.034, 0.114, 0.014), Vector3(-0.119, 0.27, -0.092), "leather", Vector3(0.55, 0, 0.72)),
+				_box(Vector3(0.045, 0.013, 0.02), Vector3(-0.036, 0.175, -0.125), "metal", Vector3(0, 0, 0.72))]
 		"apron":
 			bone = "Spine"
 			parts = [_box(Vector3(0.3, 0.56, 0.02), Vector3(0, -0.2, -0.13), "leather", Vector3(0.08, 0, 0)),

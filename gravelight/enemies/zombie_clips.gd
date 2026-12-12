@@ -1,7 +1,7 @@
 class_name ZombieClips
 extends RefCounted
-## Shared AnimationTree and cached legacy / licensed motion library (ZOMBIE_ANIM_SPEC §1-§4, T-041).
-## Existing pose functions are retained as fallback. Owner-supplied mco_ clips are imported from GLB;
+## Shared AnimationTree with custom baked locomotion, foot contacts and turn poses.
+## The optional --recorded-zombies comparison and some actions use imported mco_ clips.
 ## tools/blender/zombie_anim_batch.py retargets them offline onto the same ZombieRig.
 ## Locomotion clips carry root motion on the Root bone (forward = -Z) whose speed at time scale 1 equals the
 ## tier speed. Zombie matches playback to nav velocity; foot planting needs contact checks too.
@@ -25,6 +25,7 @@ static var _lengths: Dictionary = {}
 static var _cfg: Dictionary = {}
 static var _bones: PackedStringArray = []
 static var _mocap: RefCounted
+static var _stance: Dictionary = {}
 static var _contact_events: Dictionary = {}
 static var _user_args: PackedStringArray = []
 static var _user_args_read: bool = false
@@ -80,17 +81,21 @@ static func mocap_enabled() -> bool:
 	return bool(_mocap.config.get("runtime_enabled", false)) and not _user_flag("--legacy-zombies")
 
 
-## A fresh checkout without the licensed local files retains the existing playable fallback.
+## The custom cycles are always available. Keep the old bank for comparisons.
+static func recorded_movement() -> bool:
+	return _user_flag("--recorded-zombies") and mocap_enabled()
+
+
 static func locomotion_clips(tier: String) -> Array:
 	library()
-	var candidates: Array = _mocap.config.get("locomotion", {}).get(tier, []) if mocap_enabled() else []
+	var candidates: Array = _mocap.config.get("locomotion", {}).get(tier, []) if recorded_movement() else []
 	var ready: Array = candidates.filter(func(n: String) -> bool: return _mocap.animations.has(n))
 	return ready if not ready.is_empty() else cfg()["clips"]["locomotion"][tier]
 
 
 static func idle_clips() -> Array:
 	library()
-	var candidates: Array = _mocap.config.get("idle", []) if mocap_enabled() else []
+	var candidates: Array = _mocap.config.get("idle", []) if recorded_movement() else []
 	var ready: Array = candidates.filter(func(n: String) -> bool: return _mocap.animations.has(n))
 	return ready if not ready.is_empty() else [cfg()["clips"]["idle"]]
 
@@ -102,6 +107,8 @@ static func stride_speed(clip: String, tier: String) -> float:
 
 static func contact_windows(clip: String) -> Dictionary:
 	library()
+	if _stance.has(clip):
+		return _stance[clip]
 	return _mocap.metadata.get(clip, {}).get("contact_windows", {})
 
 
@@ -145,7 +152,7 @@ static func turn_config() -> Dictionary:
 
 static func recorded_turns_enabled() -> bool:
 	var c: Dictionary = turn_config()
-	return mocap_enabled() and bool(c.get("enabled", false)) and not _user_flag("--legacy-zombie-turns") and _mocap.metadata.get(c.get("left", ""), {}).has("root_yaw") and _mocap.metadata.get(c.get("right", ""), {}).has("root_yaw")
+	return recorded_movement() and bool(c.get("enabled", false)) and not _user_flag("--legacy-zombie-turns") and _mocap.metadata.get(c.get("left", ""), {}).has("root_yaw") and _mocap.metadata.get(c.get("right", ""), {}).has("root_yaw")
 
 
 static func turn_progress(clip: String, seconds: float) -> float:
@@ -366,10 +373,12 @@ static func generate(clip: String) -> Animation:
 		var gp: Dictionary = cfg()["gait"][gait]
 		var speed: float = float(gp["speed"])
 		length = 2.0 * float(gp["stride"]) / speed
+		var hold: float = float(gp["stance"]) * length
+		_stance[clip] = {"Left": [[0.0, hold]], "Right": [[length * 0.5, length * 0.5 + hold]]}
 		var v: Dictionary = cfg()["clip_variants"].get(base_clip, {})
 		var lean_amt: float = float((cfg()["turn"]["lean_tiers"] as Dictionary).get(gait, 0.1))
 		sampler = func(t: float) -> Dictionary:
-			var p: Dictionary = _gait_pose(gp, v, TAU * t / length, t)
+			var p: Dictionary = _gait_pose(gp, v, t / length)
 			if lean_dir != 0.0:
 				# lean into the turn: the spine rolls and the hips yaw toward the inside of the curve
 				p["Chest"] = (p["Chest"] as Vector3) + Vector3(0, -lean_dir * 0.1, -lean_dir * lean_amt * 1.6)
@@ -484,7 +493,7 @@ static func _rest() -> Dictionary:
 		"LeftUpperArm": Vector3(1.0, 0, -0.08), "RightUpperArm": Vector3(1.0, 0, 0.08),
 		"LeftLowerArm": Vector3(0.3, 0, 0), "RightLowerArm": Vector3(0.3, 0, 0),
 		"LeftLowerLeg": Vector3(-0.06, 0, 0), "RightLowerLeg": Vector3(-0.06, 0, 0),
-		"hips_pos": Vector3.ZERO,
+		"Hips": Vector3.ZERO, "hips_pos": Vector3.ZERO,
 	}
 
 
@@ -496,127 +505,120 @@ static func _body_tilt(p: Dictionary, pitch: float, roll: float, yaw: float, lif
 	p["hips_pos"] = (b * hips_rest) - hips_rest + Vector3(0, lift, 0) + (p.get("hips_pos", Vector3.ZERO) as Vector3)
 
 
-static func _gait_pose(g: Dictionary, v: Dictionary, p: float, t: float) -> Dictionary:
+## Bake the sole path first. Stance travels back exactly as fast as the root
+## advances. A cubic return matches that velocity at both ends of the swing.
+static func _step(r: Dictionary, side: String, phase: float, g: Dictionary, drag: bool) -> void:
+	var stance: float = float(g["stance"])
+	var stride: float = float(g["stride"])
+	var swing: float = clampf((phase - stance) / (1.0 - stance), 0.0, 1.0)
+	var reach: float = stride * (stance - 2.0 * phase + 2.0 * smoothstep(0.0, 1.0, swing))
+	var arc: float = sin(PI * swing)
+	var lift: float = arc * arc * float(g["lift"]) * (1.0 - 0.38 * sin(TAU * (swing - 0.5)))
+	if drag:
+		lift *= 0.25
+	var drop: float = 0.84 + (r["hips_pos"] as Vector3).y - lift
+	var thigh: float = -ZombieRig.rest_offset("LeftLowerLeg").y
+	var shin: float = -ZombieRig.rest_offset("LeftFoot").y
+	var knee: float = acos(clampf((drop * drop + reach * reach - thigh * thigh - shin * shin) / (2.0 * thigh * shin), -1.0, 0.998))
+	var hip: float = atan2(reach, drop) + atan2(shin * sin(knee), thigh + shin * cos(knee))
+	var pitch: float = -arc * sin(TAU * swing) * (0.08 if drag else float(g["lift"]) * 2.0)
+	r[side + "UpperLeg"] = Vector3(hip, 0, 0)
+	r[side + "LowerLeg"] = Vector3(-knee, 0, 0)
+	r[side + "Foot"] = Vector3(knee - hip + pitch, 0, 0)
+
+
+static func _gait_pose(g: Dictionary, v: Dictionary, phase: float) -> Dictionary:
 	var r: Dictionary = _rest()
-	var hip_a: float = float(g["hip"]) * float(v.get("hip", 1.0))
-	var knee_a: float = float(g["knee"])
+	var p: float = phase * TAU
+	var rush: float = float(g["arms"]) / 4.0
+	var drag: bool = bool(v.get("drag", false))
+	var load: float = sin(p + 0.28)
+	var recoil: float = sin(2.0 * p - 0.7)
+	var sway: float = float(v["sway"]) * load
 	var lean: float = float(g["lean"]) + float(v.get("stoop", 0.0))
-	var bob: float = float(g["bob"])
-	var mode: int = int(g["arms"])
-	var sway: float = float(v.get("sway", 0.06))
-	var swing: float = float(v.get("arm_swing", 0.2))
-	var tl: float = sin(p) * hip_a
-	var tr: float = sin(p + PI) * hip_a
-	var kl: float = -knee_a * maxf(0.0, cos(p)) - 0.08
-	var kr: float = -knee_a * maxf(0.0, cos(p + PI)) - 0.08
-	if int(v.get("drag", 0)) == 1:
-		kr *= 0.25
-	var hips_roll: float = sin(p) * sway
-	var hips_y: float = -bob * (0.5 + 0.5 * cos(2.0 * p))
-	var ch_y: float = sin(p) * 0.12
-	var ch_z: float = -sin(p) * sway * 0.8
-	var sl: Vector3 = Vector3(1.0, 0, -0.08)
-	var sr: Vector3 = Vector3(1.0, 0, 0.08)
-	var el: float = 0.3
-	var er: float = 0.3
-	var hd_x: float = 0.15 + float(v.get("head", 0.0))
-	var hd_z: float = 0.0
-	var jaw: float = 0.2
-	var up: float = float(v.get("arms_up", 0.0))
-	match mode:
-		0:
-			sl.x = 0.55 + sin(p) * swing
-			sr.x = 0.45 - sin(p) * swing
-			el = 0.35
-			er = 0.25
-		1:
-			sl.x = 1.25 + up + sin(p * 0.5 + 1.0) * swing
-			sr.x = 1.2 + up - sin(p * 0.5) * swing
-			el = 0.3
-			er = 0.4
-		2:
-			sl.x = 1.3 + up + sin(p) * swing
-			sr.x = 1.3 + up - sin(p) * swing
-			el = 0.75
-			er = 0.75
-		3:
-			sl.x = 1.5 + up + sin(p) * swing
-			sr.x = 1.5 + up - sin(p) * swing
-			el = 0.95
-			er = 0.95
-			hd_x -= 0.15
-		4:
-			var fl: float = float(v.get("flail", 1.0))
-			sl.x = 1.4 + sin(p * 1.7) * swing
-			sr.x = 1.4 + sin(p * 1.7 + 2.1) * swing
-			sl.z = -0.3 + sin(p * 2.3) * 0.3 * fl
-			sr.z = 0.3 + sin(p * 2.1) * 0.3 * fl
-			el = 1.0 + sin(p * 3.1) * 0.4 * fl
-			er = 1.0 + cos(p * 2.7) * 0.4 * fl
-			hd_z = sin(t * 17.0) * 0.12 * fl
-			jaw = 0.55
-	r["Hips"] = Vector3(0, 0, hips_roll)
-	r["hips_pos"] = Vector3(0, hips_y, 0)
-	r["Spine"] = Vector3(-lean * 0.35, ch_y * 0.4, ch_z * 0.5)
-	r["Chest"] = Vector3(-lean * 0.65, ch_y, ch_z)
-	r["Neck"] = Vector3(lean * 0.55, 0, 0)
-	r["Head"] = Vector3(hd_x, 0, hd_z)
-	r["Jaw"] = Vector3(jaw * 0.6, 0, 0)
-	r["LeftUpperLeg"] = Vector3(tl, 0, 0.03)
-	r["RightUpperLeg"] = Vector3(tr, 0, -0.03)
-	r["LeftLowerLeg"] = Vector3(kl, 0, 0)
-	r["RightLowerLeg"] = Vector3(kr, 0, 0)
-	# feet stay level with the ground through the step (counter the hip + knee), toes down on the swing
-	r["LeftFoot"] = Vector3(-(tl + kl) * 0.8 - 0.1 * maxf(0.0, sin(p)), 0, 0)
-	r["RightFoot"] = Vector3(-(tr + kr) * 0.8 - 0.1 * maxf(0.0, sin(p + PI)), 0, 0)
-	r["LeftUpperArm"] = sl
-	r["RightUpperArm"] = sr
-	r["LeftLowerArm"] = Vector3(el, 0, 0)
-	r["RightLowerArm"] = Vector3(er, 0, 0)
+	var reach: float = float(v.get("arms_up", 0.0))
+	var swing: float = float(v["arm_swing"]) * cos(p - 0.32)
+	var flail: float = float(v.get("flail", 0.0))
+	var sink: float = float(g["sink"]) + float(g["bob"]) * (0.5 + 0.5 * recoil)
+	r["hips_pos"] = Vector3(-sway * 0.29, -sink, 0)
+	_step(r, "Left", fposmod(phase, 1.0), g, false)
+	_step(r, "Right", fposmod(phase + 0.5, 1.0), g, drag)
+	# Shoulder counter-rotation, then delayed neck recovery. One side
+	# reaches while the other trails with a slack elbow and wrist.
+	var twist: float = (0.1 + rush * 0.18) * cos(p) * float(v["hip"])
+	r["Spine"] = Vector3(-lean * 0.42, twist * 0.35, sway * 0.7)
+	r["Chest"] = Vector3(-lean * 0.58 - recoil * 0.05, twist, sway * 0.55)
+	r["Neck"] = Vector3(lean * 0.52, -twist * 0.7, -sway * 0.4)
+	r["Head"] = Vector3(lean * 0.32 + float(v.get("head", 0.0)) + 0.07 * sin(2.0 * p - 1.4), -twist * 0.5, -0.12 + 0.08 * sin(p - 0.6))
+	r["Jaw"] = Vector3(0.16 + rush * 0.22 + 0.1 * sin(2.0 * p - 2.1), 0, 0)
+	r["LeftUpperArm"] = Vector3(0.86 + rush * 0.42 + reach - swing, -0.1, -0.19 - 0.12 * load)
+	r["RightUpperArm"] = Vector3(0.18 + rush * 0.89 + swing + reach, 0.13, 0.14 + flail * 0.21 * sin(2.0 * p))
+	r["LeftLowerArm"] = Vector3(0.46 + rush * 0.3 - 0.2 * load, 0, 0.18)
+	r["RightLowerArm"] = Vector3(0.29 + rush * 0.59 + 0.22 * load, 0, -0.09)
+	r["LeftHand"] = Vector3(-0.46 + 0.17 * recoil, 0.17, 0.14)
+	r["RightHand"] = Vector3(-0.3 - 0.16 * load, -0.22, -0.19)
 	return r
 
 
 static func _idle_pose(t: float, phase: float = 0.0) -> Dictionary:
 	var r: Dictionary = _rest()
-	r["Hips"] = Vector3(0, 0, sin(t * 1.3 + phase) * 0.04)
-	r["Spine"] = Vector3(-0.05, 0, 0)
-	r["Chest"] = Vector3(-0.09 + sin(t * 0.9 + phase) * 0.04, 0, 0)
-	r["Neck"] = Vector3(0.08, 0, 0)
-	r["Head"] = Vector3(0.15, 0, sin(t * 0.7 + phase) * 0.08)
-	r["LeftUpperArm"] = Vector3(0.95 + sin(t * 1.1) * 0.06, 0, -0.08)
-	r["RightUpperArm"] = Vector3(0.9 + sin(t * 1.2 + 1.0) * 0.06, 0, 0.08)
+	var p: float = t * TAU / 2.4 + phase
+	var hitch: float = pow(maxf(0.0, sin(p)), 8.0)
+	r["Spine"] = Vector3(-0.12 + sin(p) * 0.04, 0, 0.06)
+	r["Chest"] = Vector3(-0.14 + hitch * 0.08, 0.1 * cos(p), -0.02)
+	r["Neck"] = Vector3(0.11, -0.08 * cos(p), 0)
+	r["Head"] = Vector3(0.03 + hitch * 0.16, 0.12 * sin(p), -0.17)
+	r["Jaw"] = Vector3(0.2 + 0.11 * cos(p), 0, 0)
+	r["LeftUpperArm"] = Vector3(0.57 + hitch * 0.16, 0, -0.19)
+	r["LeftLowerArm"] = Vector3(0.58, 0, 0.14)
+	r["LeftHand"] = Vector3(-0.43, 0, 0.13)
+	r["RightUpperArm"] = Vector3(0.22 + cos(p) * 0.06, 0, 0.12)
+	r["RightLowerArm"] = Vector3(0.19, 0, -0.1)
 	return r
 
 
-## Crawler: the body pitched onto its belly (the thighs are hidden by the gore layer), arms pulling.
+## Reach, plant and haul on alternating elbows. Keep the hips above ground.
 static func _crawl_pose(mode: String, p: float, moving: bool) -> Dictionary:
 	var r: Dictionary = _rest()
-	var c: float = sin(p) if moving else 0.0
-	var scuttle: bool = mode == "scuttle"
-	_body_tilt(r, -1.35, 0.0, 0.0, -0.58)
-	# T-091: _body_tilt pivots at the feet (the deaths fall over them), which left the crawl pose's hips 0.38 m
-	# under the floor and a metre ahead of the body (the rendered crawlers were invisible). A crawler lies on its
-	# belly: hips 0.17 m up, a little behind the capsule centre so the chest and head sit over it.
-	r["hips_pos"] = Vector3(0, 0.17 - ZombieRig.rest_offset("Hips").y, 0.3)
-	r["Hips"] = (r["Hips"] as Vector3) + Vector3(0, 0, c * 0.1)
-	r["Spine"] = Vector3(0.1, 0, 0)
-	r["Chest"] = Vector3(0.15 + (c * 0.12 if scuttle else 0.0), 0, 0)
-	r["Neck"] = Vector3(0.9, 0, 0)
-	r["Head"] = Vector3(0.35, 0, 0)
-	r["Jaw"] = Vector3(0.5, 0, 0)
-	if scuttle:
-		r["LeftUpperArm"] = Vector3(2.2 + c * 0.75, 0, -0.5)
-		r["RightUpperArm"] = Vector3(2.2 - c * 0.75, 0, 0.5)
-		r["LeftLowerArm"] = Vector3(0.2 + maxf(0.0, -c) * 1.1, 0, 0)
-		r["RightLowerArm"] = Vector3(0.2 + maxf(0.0, c) * 1.1, 0, 0)
-	else:
-		r["LeftUpperArm"] = Vector3(2.5 + c * 0.55, 0, -0.35)
-		r["RightUpperArm"] = Vector3(2.5 - c * 0.55, 0, 0.35)
-		r["LeftLowerArm"] = Vector3(0.25 + maxf(0.0, -c) * 0.9, 0, 0)
-		r["RightLowerArm"] = Vector3(0.25 + maxf(0.0, c) * 0.9, 0, 0)
-	r["LeftUpperLeg"] = Vector3(-0.2, 0, 0.1)
-	r["RightUpperLeg"] = Vector3(-0.2, 0, -0.1)
+	var pull: float = sin(p) if moving else 0.0
+	var heave: float = sin(2.0 * p) if moving else 0.0
+	var span: float = 0.25 if mode == "scuttle" else 0.2
+	r["hips_pos"] = Vector3(0.037 * pull, 0.17 - ZombieRig.rest_offset("Hips").y, 0.3 + 0.04 * heave)
+	r["Hips"] = Vector3(-1.35, 0.09 * pull, 0.07 * pull)
+	r["Spine"] = Vector3(0.11, -0.21 * pull, 0)
+	r["Chest"] = Vector3(0.13 + 0.09 * heave, -0.19 * pull, 0.11 * pull)
+	r["Neck"] = Vector3(0.78, 0, 0)
+	r["Head"] = Vector3(0.28 - 0.06 * heave, 0.16 * pull, 0)
+	r["Jaw"] = Vector3(0.42 + 0.14 * heave, 0, 0)
+	var chest := Transform3D(Basis.from_euler(r["Hips"]), ZombieRig.rest_offset("Hips") + (r["hips_pos"] as Vector3))
+	for bone: String in ["Spine", "Chest"]:
+		chest *= Transform3D(Basis.from_euler(r[bone]), ZombieRig.rest_offset(bone))
+	for side: String in ["Left", "Right"]:
+		var sign_x: float = -1.0 if side == "Left" else 1.0
+		var stroke: float = sign_x * pull
+		var recovery: float = maxf(0.0, sign_x * cos(p)) if moving else 0.0
+		var wrist := Vector3(sign_x * 0.28, 0.062 + recovery * 0.11, -0.36 - stroke * span)
+		_crawl_arm(r, chest, side, wrist, sign_x)
+		r[side + "UpperLeg"] = Vector3(-0.2, 0, sign_x * 0.1)
 	return r
+
+
+## Solve in model space during baking. The palm skims the floor on
+## the pull, then clears it on recovery. Elbows splay away from the ribs.
+static func _crawl_arm(r: Dictionary, chest: Transform3D, side: String, wrist: Vector3, outward: float) -> void:
+	var shoulder: Vector3 = chest * ZombieRig.rest_offset(side + "UpperArm")
+	var upper: float = ZombieRig.rest_offset(side + "LowerArm").length()
+	var lower: float = ZombieRig.rest_offset(side + "Hand").length()
+	var axis: Vector3 = shoulder.direction_to(wrist)
+	var d: float = minf(shoulder.distance_to(wrist), upper + lower - 0.002)
+	var along: float = (upper * upper - lower * lower + d * d) / (2.0 * d)
+	var pole: Vector3 = Vector3(outward, -0.45, 0.4).slide(axis).normalized()
+	var elbow: Vector3 = axis * along + pole * sqrt(maxf(0.0, upper * upper - along * along))
+	var arm := Basis(Quaternion(Vector3.DOWN, elbow.normalized()))
+	var fore := Basis(Quaternion(Vector3.DOWN, (axis * d - elbow).normalized()))
+	r[side + "UpperArm"] = (chest.basis.transposed() * arm).get_euler()
+	r[side + "LowerArm"] = (arm.transposed() * fore).get_euler()
+	r[side + "Hand"] = (fore.transposed() * Basis(Vector3.RIGHT, 1.43)).get_euler()
 
 
 static func _posture_pose(posture: String) -> Dictionary:
@@ -700,7 +702,7 @@ static func _oneshot_pose(clip: String, t: float, length: float) -> Dictionary:
 			return _idle_pose(t)
 		"crawl_idle":
 			var ci: Dictionary = _crawl_pose("drag", 0.0, false)
-			ci["Head"] = Vector3(0.35 + sin(t * 2.0) * 0.08, sin(t * 1.3) * 0.2, 0)
+			ci["Head"] = Vector3(0.35 + sin(k * TAU) * 0.08, sin(k * TAU) * 0.2, 0)
 			return ci
 		"window_wait":
 			var ww: Dictionary = _idle_pose(t)
@@ -743,9 +745,12 @@ static func _oneshot_pose(clip: String, t: float, length: float) -> Dictionary:
 
 
 static func _turn_pose(side: float, k: float) -> Dictionary:
-	var r: Dictionary = _idle_pose(k * 0.8)
+	var r: Dictionary = _idle_pose(k * 2.4)
 	var s: float = sin(k * TAU)
-	r["Hips"] = Vector3(0, -side * 0.12 * s, 0)
+	r["hips_pos"] = Vector3(0.034 * s, -0.037 + 0.012 * cos(k * TAU * 2.0), 0)
+	r["Hips"] = Vector3(0, -side * 0.16 * s, 0.04 * s)
+	r["LeftFoot"] = Vector3(0, side * 0.24 * maxf(0.0, s), 0)
+	r["RightFoot"] = Vector3(0, side * 0.24 * maxf(0.0, -s), 0)
 	r["LeftUpperLeg"] = Vector3(0.25 * maxf(0.0, s) * (1.0 if side < 0.0 else 0.3), 0, 0.05)
 	r["RightUpperLeg"] = Vector3(0.25 * maxf(0.0, -s) * (1.0 if side > 0.0 else 0.3), 0, -0.05)
 	r["LeftLowerLeg"] = Vector3(-0.3 * maxf(0.0, s), 0, 0)

@@ -1,7 +1,25 @@
 extends GutTest
 
+# Exercise the opt-in turn bank even when the game defaults to custom cycles.
+var _saved_args: PackedStringArray
+
+
+func before_each() -> void:
+	ZombieClips._user_flag("--recorded-zombies")
+	_saved_args = ZombieClips._user_args.duplicate()
+
+
+func after_each() -> void:
+	ZombieClips._user_args = _saved_args
+
+
+func _enable_recorded_turns() -> bool:
+	ZombieClips._user_args.append("--recorded-zombies")
+	return ZombieClips.recorded_turns_enabled()
+
+
 func test_recorded_turns_keep_gameplay_facing_and_release_on_interrupt() -> void:
-	if not ZombieClips.recorded_turns_enabled():
+	if not _enable_recorded_turns():
 		pending("Local licensed root-yaw clips required")
 		return
 	var host := Node3D.new()
@@ -210,9 +228,6 @@ func test_local_licensed_clips_keep_targets_and_multiple_step_events() -> void:
 		assert_true(match_contact, "audio event is a source contact, not a fabricated phase")
 
 func test_live_gaits_keep_speed_and_match_root_travel_after_random_seek() -> void:
-	if not ZombieClips.has_clip("mco_fast_chase"):
-		pending("Local licensed pack required")
-		return
 	seed(74119)
 	var host := Node3D.new()
 	add_child_autofree(host)
@@ -229,7 +244,10 @@ func test_live_gaits_keep_speed_and_match_root_travel_after_random_seek() -> voi
 		z.set_process(false)
 		z.set_posture("limp_l", 0.8)
 		assert_between(z.speed, float(speeds[tier]) * (1.0-jitter), float(speeds[tier]) * (1.0+jitter), "gameplay speed contract " + tier)
-		assert_true(z._loco_clip.begins_with("mco_"), tier + " uses licensed motion")
+		if ZombieClips.recorded_movement():
+			assert_true(z._loco_clip.begins_with("mco_"), tier + " uses licensed motion")
+		else:
+			assert_true(z._loco_clip.begins_with(tier + "_"), tier + " uses a custom cycle")
 		z._enter(Zombie.State.CHASE)
 		z.velocity = Vector3(0, 0, -z.speed)
 		var old_toes: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
@@ -270,9 +288,6 @@ func test_live_gaits_keep_speed_and_match_root_travel_after_random_seek() -> voi
 
 
 func test_planted_contact_survives_a_collision_stop_then_releases_for_idle_and_attack() -> void:
-	if not ZombieClips.has_clip("mco_fast_chase"):
-		pending("Local licensed pack required")
-		return
 	seed(74119)
 	var host := Node3D.new()
 	add_child_autofree(host)
@@ -404,7 +419,7 @@ func _puppet_turn_run(degrees: float, jitter_ms: float, drop_every: int, seed_v:
 
 
 func test_a_clients_copy_plays_the_recorded_turn_from_observed_yaw() -> void:
-	if not ZombieClips.recorded_turns_enabled():
+	if not _enable_recorded_turns():
 		pending("Local licensed root-yaw clips required")
 		return
 	var seed_v: int = 1
@@ -423,7 +438,7 @@ func test_a_clients_copy_plays_the_recorded_turn_from_observed_yaw() -> void:
 
 
 func test_a_clients_copy_does_not_step_on_small_or_slow_or_large_facing() -> void:
-	if not ZombieClips.recorded_turns_enabled():
+	if not _enable_recorded_turns():
 		pending("Local licensed root-yaw clips required")
 		return
 	# under the recorded range, over it, and slow tracking of a target walking round it
@@ -436,7 +451,7 @@ func test_a_clients_copy_does_not_step_on_small_or_slow_or_large_facing() -> voi
 
 
 func test_a_facing_past_the_recorded_range_plays_no_partial_turn_on_the_host() -> void:
-	if not ZombieClips.recorded_turns_enabled():
+	if not _enable_recorded_turns():
 		pending("Local licensed root-yaw clips required")
 		return
 	var root := Node3D.new()

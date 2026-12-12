@@ -146,5 +146,70 @@ func test_live_zombie_rig_tree_and_dismemberment() -> void:
 	z.deactivate()
 
 
+func test_targeted_cuts_survive_movement_crawl_and_ragdoll() -> void:
+	var host := Node3D.new()
+	add_child_autofree(host)
+	var sp := ZombieSpawn.new()
+	host.add_child(sp)
+	var z := Zombie.new()
+	host.add_child(z)
+	z.activate({"enemy_id":"ganger", "tier":"run", "health":300, "variant":"soldier"}, sp, null)
+	z._enter(Zombie.State.CHASE)
+	z.set_process(false)
+	z.set_physics_process(false)
+	z.velocity = Vector3.FORWARD * 3.0
+	z.last_hit_bone = "el_l"
+	z.take_damage(100.0, &"arms", &"", 0)
+	assert_true(z.is_severed("LeftHand"))
+	assert_false(z.is_severed("LeftUpperArm"))
+	var piece: RigidBody3D = ZombieGore._pieces.back()
+	assert_true((piece.get_child(0) as CollisionShape3D).shape is CapsuleShape3D)
+	assert_true(piece.continuous_cd)
+	assert_lt(piece.linear_velocity.z, -3.0)
+	z.sever_limb("LeftLowerArm")
+	assert_same(piece, ZombieGore._pieces.back(), "no duplicate")
+	z._set_emerge_hitboxes(true)
+	for hb: Hitbox in z._hitboxes:
+		assert_eq(hb.collision_layer == 0, hb.bone == "LeftLowerArm", hb.bone)
+	for i: int in 20:
+		z._animate(1.0 / 60.0)
+		assert_lt(z._skel.get_bone_pose_scale(z._skel.find_bone("LeftLowerArm")).x, 0.01)
+	z.last_hit_bone = "RightLowerLeg"
+	z.take_damage(120.0, &"legs", &"", 0)
+	assert_true(z.is_crawler)
+	assert_true(z.is_severed("RightFoot"))
+	assert_false(z.is_severed("LeftUpperLeg"))
+	z._enter(Zombie.State.CHASE)
+	for i: int in 20:
+		z._animate(1.0 / 60.0)
+	z.last_hit_bone = "RightUpperArm"
+	assert_true(z.take_damage(100.0, &"arms", &"", 0))
+	assert_true(z.is_severed("RightUpperArm"), "killing hit still cuts")
+	var sim: PhysicalBoneSimulator3D = ZombieRagdoll.start(z._skel)
+	assert_not_null(sim)
+	if sim != null:
+		assert_false(sim.has_node("PB_LeftLowerArm"))
+		assert_false(sim.has_node("PB_RightUpperArm"))
+		assert_false(sim.has_node("PB_RightLowerLeg"))
+		assert_true(sim.has_node("PB_LeftLowerLeg"))
+		ZombieRagdoll.stop(sim)
+		ZombieRagdoll.clear_parked()
+	z.deactivate()
+
+
+func test_custom_gait_loops_and_contacts() -> void:
+	var lib: AnimationLibrary = ZombieClips.library()
+	for tier: String in anim["clips"]["locomotion"]:
+		for clip: String in anim["clips"]["locomotion"][tier]:
+			var a: Animation = lib.get_animation(clip)
+			if tier != "crawl":
+				assert_eq(ZombieClips.footstep_events(clip).size(), 2, clip)
+			for track: int in a.get_track_count():
+				if a.track_get_type(track) == Animation.TYPE_ROTATION_3D:
+					var first: Quaternion = a.track_get_key_value(track, 0)
+					var last: Quaternion = a.track_get_key_value(track, a.track_get_key_count(track) - 1)
+					assert_lt(first.angle_to(last), 0.002, clip + " " + str(a.track_get_path(track)))
+
+
 func test_gore_setting_default() -> void:
 	assert_eq(str(GLSettings.values.get("gore", "")), "full")

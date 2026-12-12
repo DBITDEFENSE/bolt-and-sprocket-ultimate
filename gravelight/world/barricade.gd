@@ -117,10 +117,10 @@ func tear_board() -> bool:
 func _tear_visual(index: int) -> void:
 	var mi: MeshInstance3D = _board_index(index)
 	if mi != null:
-		var tw: Tween = create_tween()
-		tw.tween_property(mi, "position", mi.position + Vector3(randf_range(-0.6, 0.6), -0.4, -1.2), 0.35)
-		tw.parallel().tween_property(mi, "rotation:z", mi.rotation.z + randf_range(-1.5, 1.5), 0.35)
-		tw.tween_callback(mi.hide)
+		mi.hide()
+		var fx: ReactiveFx = ReactiveFx.get_for(self)
+		if fx != null:
+			fx.split_board(self, global_transform * _board_home[index], width + 0.25, index)
 	AudioDirector.play_3d("board_break", global_position + Vector3(0, 1.4, 0), -2.0)
 
 

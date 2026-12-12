@@ -4,7 +4,7 @@ extends RefCounted
 ## PhysicalBone3D per major bone (anim.json ragdoll.bones), built on the skeleton the moment a death clip reaches
 ## its key pose and freed when the corpse dissolves. Caps: ragdoll.max_live simultaneous simulations (each freezes
 ## in place settle_freeze_seconds after it started; at the cap the oldest freezes early if it is past
-## evict_after_seconds, else the new death keeps its clip). Explosive deaths launch every bone.
+## evict_after_seconds, else the new death keeps its clip). Explosive deaths launch the trunk.
 
 static var _live: Array = []   # [PhysicalBoneSimulator3D, start msec]
 ## T-281: rigs handed back by stop() are kept, out of the tree, for the next death (Zombie.t281_opt): a death took
@@ -62,7 +62,14 @@ static func start(skel: Skeleton3D, impulse: Vector3 = Vector3.ZERO, recorded_ve
 			return null
 		var oldest: Array = _live.pop_front()
 		freeze(oldest[0] as PhysicalBoneSimulator3D)
-	var sim: PhysicalBoneSimulator3D = _unpark(skel, c)
+	# Build and reuse only the joints still present. A hidden shin must
+	# neither support a body on the floor nor pull its hip through a wall.
+	var bones: Dictionary = {}
+	for name: String in c["bones"]:
+		var index: int = skel.find_bone(name)
+		if index >= 0 and skel.get_bone_global_pose(index).basis.get_scale().x >= SEVERED_SCALE:
+			bones[name] = c["bones"][name]
+	var sim: PhysicalBoneSimulator3D = _unpark(bones)
 	var kept: bool = sim != null
 	if kept:
 		reused += 1
@@ -80,10 +87,7 @@ static func start(skel: Skeleton3D, impulse: Vector3 = Vector3.ZERO, recorded_ve
 	sim = PhysicalBoneSimulator3D.new()
 	sim.name = "Ragdoll"
 	var joint: Dictionary = c.get("joint", {})
-	var bones: Dictionary = c.get("bones", {})
 	for bone: String in bones.keys():
-		if skel.find_bone(bone) < 0:
-			continue
 		var spec: Dictionary = bones[bone]
 		var pb: PhysicalBone3D = PhysicalBone3D.new()
 		pb.name = "PB_" + bone
@@ -156,29 +160,27 @@ static func _launch(sim: PhysicalBoneSimulator3D, impulse: Vector3, recorded_vel
 	_live.append([sim, Time.get_ticks_msec()])
 
 
-## A kept rig that fits `skel` (every bone of the config the skeleton has, and no other), or null.
-static func _unpark(skel: Skeleton3D, c: Dictionary) -> PhysicalBoneSimulator3D:
+## Keep intact and partial rigs separate, even when their bone counts match.
+static func _unpark(bones: Dictionary) -> PhysicalBoneSimulator3D:
 	if not Zombie.t281_opt:
 		return null
-	var want: int = 0
-	for bone: String in (c.get("bones", {}) as Dictionary).keys():
-		if skel.find_bone(bone) >= 0:
-			want += 1
-	while not _parked.is_empty():
-		var sim: Variant = _parked.pop_back()
-		if not is_instance_valid(sim):
+	for i: int in range(_parked.size() - 1, -1, -1):
+		if not is_instance_valid(_parked[i]):
+			_parked.remove_at(i)
 			continue
-		var s2: PhysicalBoneSimulator3D = sim as PhysicalBoneSimulator3D
-		var ok: bool = s2.get_child_count() == want
-		for child: Node in s2.get_children():
-			var pb: PhysicalBone3D = child as PhysicalBone3D
-			if pb == null or skel.find_bone(String(pb.bone_name)) < 0:
-				ok = false
+		var sim: PhysicalBoneSimulator3D = _parked[i]
+		if sim.get_child_count() != bones.size():
+			continue
+		var fits: bool = true
+		for pb: PhysicalBone3D in sim.get_children():
+			if not bones.has(String(pb.bone_name)):
+				fits = false
 				break
-			pb.collision_mask = 1
-		if ok:
-			return s2
-		s2.free()
+		if fits:
+			_parked.remove_at(i)
+			for pb: PhysicalBone3D in sim.get_children():
+				pb.collision_mask = 1
+			return sim
 	return null
 
 
@@ -202,7 +204,8 @@ static func sync(sim: PhysicalBoneSimulator3D, skel: Skeleton3D) -> void:
 		# player shot off reappears on the corpse. Checked on the bone's current global scale, which covers the
 		# chain root (its own pose scale) and the bones under it (a collapsed parent).
 		if skel.get_bone_global_pose(bi).basis.get_scale().x < SEVERED_SCALE:
-			b = b.scaled(Vector3.ONE * 0.001)
+			pb.collision_mask = 0
+			continue
 		skel.set_bone_global_pose(bi, Transform3D(b, t.origin))
 
 

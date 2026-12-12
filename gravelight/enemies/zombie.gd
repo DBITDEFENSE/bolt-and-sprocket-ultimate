@@ -3146,6 +3146,7 @@ func take_damage(amount: float, limb: StringName, weapon_id: StringName, by_play
 	# the caller's hitbox bone belongs to this hit only: consumed before any early return so it can never leak
 	# into a later boneless hit (explosions, fire) as the wrong wound side
 	var side: String = _hit_side(limb)
+	var struck: String = ZombieRig.legacy_name(last_hit_bone)
 	last_hit_bone = ""
 	if not is_active():
 		return false
@@ -3175,6 +3176,11 @@ func take_damage(amount: float, limb: StringName, weapon_id: StringName, by_play
 		_grab_t = 0.0   # a knife to the grabbing zombie breaks the grab
 	if hp <= 0.0:
 		pt = BotProf.t()
+		if kind in [&"bullet", &"melee"] and bool(_cfg.get("can_crawl", true)) and has_rig():
+			if limb == &"arms":
+				_arm_hit(amount, side, struck)
+			elif limb == &"legs" and not is_crawler and amount >= max_hp * float(_cfg["leg_pool_fraction"]):
+				sever_limb(_cut_site(side, "Leg", struck))
 		_die(limb, weapon_id, by_player, kind)
 		BotProf.add(&"z.die", pt)
 		return true
@@ -3187,14 +3193,15 @@ func take_damage(amount: float, limb: StringName, weapon_id: StringName, by_play
 		if limb == &"legs":
 			_leg_damage += amount
 			if _leg_damage >= max_hp * float(_cfg["leg_pool_fraction"]):
-				_leg_damage = -INF
-				if randf() < float(_cfg["leg_sever_chance"]):
+				_leg_damage = 0.0
+				if amount >= max_hp * float(_cfg["leg_pool_fraction"]) or randf() < float(_cfg["leg_sever_chance"]):
+					sever_limb(_cut_site(side, "Leg", struck))
 					become_crawler()
 		elif kind == &"explosive" and randf() < float(_cfg["explosive_crawler_chance"]):
 			become_crawler()
 	# Arms: a damage pool per side; an emptied pool can take the forearm or the whole arm (anim.json gore).
 	if limb == &"arms" and bool(_cfg.get("can_crawl", true)):
-		_arm_hit(amount, side)
+		_arm_hit(amount, side, struck)
 	elif limb == &"head" and kind == &"bullet" and randf() < float(_anim["gore"].get("jaw_chance_on_head_hit", 0.12)):
 		ZombieGore.sever(self, "Jaw", _away_from_target() * 2.0 + Vector3.UP * 2.0)
 	var kd: Dictionary = _anim["knockdown"]
@@ -3228,28 +3235,43 @@ func _hit_side(limb: StringName) -> String:
 	return "l" if randf() < 0.5 else "r"
 
 
-func _arm_hit(amount: float, side: String) -> void:
+## Only use a bone on the hit side and limb. Reports without a bone use the distal joint.
+func _cut_site(side: String, limb: String, struck: String) -> String:
+	var prefix: String = "Left" if side == "l" else "Right"
+	if struck == prefix + "Upper" + limb:
+		return struck
+	return prefix + "Lower" + limb
+
+
+func _arm_hit(amount: float, side: String, struck: String) -> void:
 	var g: Dictionary = _anim["gore"]
+	var threshold: float = max_hp * float(g.get("arm_pool_fraction", 0.28))
 	_arm_damage[side] = float(_arm_damage.get(side, 0.0)) + amount
-	if _arm_damage[side] >= max_hp * float(g.get("arm_pool_fraction", 0.28)):
-		_arm_damage[side] = -INF
-		if randf() < float(g.get("arm_sever_chance", 0.55)):
-			var upper: String = "LeftUpperArm" if side == "l" else "RightUpperArm"
-			var fore: String = "LeftLowerArm" if side == "l" else "RightLowerArm"
-			var bone: String = fore if randf() < float(g.get("forearm_vs_upper", 0.65)) else upper
-			sever_limb(bone)
+	if _arm_damage[side] >= threshold:
+		_arm_damage[side] = 0.0
+		if amount >= threshold or randf() < float(g.get("arm_sever_chance", 0.55)):
+			sever_limb(_cut_site(side, "Arm", struck))
 
 
-## Severs a chain (gameplay + presentation): arm pieces change the attack set, legs at the hip make a crawler.
-func sever_limb(bone: String) -> void:
-	if puppet and not Net.applying:
-		return
-	var imp: Vector3 = _away_from_target() * randf_range(1.5, 3.0) + Vector3.UP * randf_range(2.0, 3.5)
-	if ZombieGore.severs_allowed() and not is_severed(bone):
-		AudioDirector.play_3d("zombie_gib", global_position + Vector3.UP * 1.2, -3.0)
-	ZombieGore.sever(self, bone, imp)
-	_severed_logic[bone] = true
+## Track the missing chain independently of the local gore setting.
+func _apply_cut(bone: String, imp: Vector3) -> void:
+	for child: String in ZombieRig.chain_of(bone):
+		_severed_logic[child] = true
+	for hb: Hitbox in _hitboxes:
+		if _severed_logic.has(hb.bone):
+			hb.collision_layer = 0
 	_marke_on_sever(bone)
+	ZombieGore.sever(self, bone, imp)
+
+
+func sever_limb(bone: String) -> void:
+	if (puppet and not Net.applying) or not ZombieGore.STUMP_SCALE.has(bone) or _severed_logic.has(bone):
+		return
+	var lateral: float = -1.0 if bone.begins_with("Left") else 1.0
+	var imp: Vector3 = _away_from_target() * 2.2 + global_basis.x * lateral * 1.4 + Vector3.UP * 2.6
+	if ZombieGore.severs_allowed():
+		AudioDirector.play_3d("zombie_gib", global_position + Vector3.UP * 1.2, -3.0)
+	_apply_cut(bone, imp)
 	if Net.replicating():
 		Net.session.zombie_event(self, &"fx", [&"sever", bone, imp])
 
@@ -3292,8 +3314,10 @@ func become_crawler() -> void:
 		Net.session.zombie_event(self, &"crawl", [])
 	AudioDirector.play_3d("zombie_gib", global_position + Vector3.UP * 0.6)
 	var moving: bool = Vector2(velocity.x, velocity.z).length() > 1.5
-	for leg: String in ["LeftUpperLeg", "RightUpperLeg"]:
-		ZombieGore.sever(self, leg, Vector3(randf_range(-1.5, 1.5), 2.0, randf_range(-1.5, 1.5)))
+	# Targeted cuts leave the other leg trailing. Untargeted blasts take both.
+	if not _severed_logic.has("LeftLowerLeg") and not _severed_logic.has("RightLowerLeg"):
+		for leg: String in ["LeftUpperLeg", "RightUpperLeg"]:
+			ZombieGore.sever(self, leg, Vector3(randf_range(-1.5, 1.5), 2.0, randf_range(-1.5, 1.5)))
 	if ZombieGore.blood_allowed():
 		Effects.blood(global_position + Vector3.UP * 0.9, Vector3.UP)
 		Effects.gore.crawler(self)   # it drags a smear behind it (gore rework)
@@ -3452,7 +3476,7 @@ func _record_death_velocity(dt: float) -> void:
 	if not bool(settings.get("inherit_velocity", false)) or dt <= 0.0: return
 	for bone: String in _anim["ragdoll"]["bones"]:
 		var index: int = _skel.find_bone(bone)
-		if index < 0: continue
+		if index < 0 or is_severed(bone): continue
 		var pose: Transform3D = _skel.global_transform * _skel.get_bone_global_pose(index)
 		if _death_previous_pose.has(bone):
 			var previous: Transform3D = _death_previous_pose[bone]
@@ -3769,7 +3793,10 @@ func is_severed(bone: String) -> bool:
 
 
 func mark_severed(bone: String) -> void:
-	_severed[bone] = true
+	for child: String in ZombieRig.chain_of(bone):
+		_severed[child] = true
+		if _caps.has(child):
+			(_caps[child] as MeshInstance3D).hide()
 
 
 func clear_severed() -> void:
@@ -4744,9 +4771,8 @@ func _emerge_sound(cue: String, db: float, gap_ms: int = 0) -> void:
 func _set_emerge_hitboxes(on: bool) -> void:
 	_emerge_hitboxes_off = not on
 	for hb: Hitbox in _hitboxes:
-		if on and is_crawler and hb.limb == &"legs":
-			continue
-		hb.collision_layer = Hitbox.LAYER_HITBOX if on else 0
+		var live: bool = on and not (is_crawler and hb.limb == &"legs") and not _severed_logic.has(hb.bone)
+		hb.collision_layer = Hitbox.LAYER_HITBOX if live else 0
 	_marke_layers(on)
 
 
@@ -4924,7 +4950,7 @@ func _pick_attack() -> String:
 		return str(at["headbutt"])
 	if (_anim["attack"]["grab_tiers"] as Array).has(String(tier)) and randf() < 0.5 and lost == 0:
 		return str(at["grab"])
-	if (_anim["attack"]["lunge_tiers"] as Array).has(String(tier)) and randf() < 0.3 and enemy_id == &"ganger":
+	if lost == 0 and (_anim["attack"]["lunge_tiers"] as Array).has(String(tier)) and randf() < 0.3 and enemy_id == &"ganger":
 		return str(at["lunge"])
 	var swipes: Array = (at["swipe"] as Array).duplicate()
 	if _severed_logic.has("LeftUpperArm") or _severed_logic.has("LeftLowerArm"):
@@ -4988,6 +5014,23 @@ const _LOOK_STATES: Array = [State.CHASE, State.TO_WINDOW, State.WAIT_WINDOW, St
 const _TURN_TREE_STATES: Array = ["Locomotion", "Turn"]
 
 
+## Shift the shoulders over the supporting arm and let a remaining upper arm hang.
+func _balance_after_cut() -> void:
+	var left: bool = _severed_logic.has("LeftLowerArm")
+	var right: bool = _severed_logic.has("RightLowerArm")
+	if not left and not right:
+		return
+	var bias: float = float(int(left) - int(right))
+	var chest: int = _skel.find_bone("Chest")
+	var offset: Vector3 = Vector3(-0.11 if left and right else 0.0, bias * 0.18, -bias * 0.14)
+	_skel.set_bone_pose_rotation(chest, _skel.get_bone_pose_rotation(chest) * Quaternion.from_euler(offset))
+	for side: String in ["Left", "Right"]:
+		if _severed_logic.has(side + "LowerArm") and not _severed_logic.has(side + "UpperArm"):
+			var arm: int = _skel.find_bone(side + "UpperArm")
+			var hang: Vector3 = Vector3(1.25 if is_crawler else 0.18, 0, -0.26 if side == "Left" else 0.26)
+			_skel.set_bone_pose_rotation(arm, _skel.get_bone_pose_rotation(arm).slerp(Quaternion.from_euler(hang), 0.78))
+
+
 ## Only stationary upright locomotion can yield presentation to a recorded turn.
 func _can_recorded_turn() -> bool:
 	return has_rig() and not is_crawler and not hopping and state in _TURN_STATES and _tree_state in _TURN_TREE_STATES and Vector2(velocity.x, velocity.z).length() < float(_anim["turn"].get("in_place_below_mps", 0.5))
@@ -5043,6 +5086,12 @@ func _animate(dt: float) -> void:
 			_tree.set("parameters/SM/Attack/TimeSeek/seek_request", recorded_hit)
 			_tree.set("parameters/SM/Attack/TimeScale/scale", 1.0)
 	_tree.advance(dt)
+	# AnimationTree writes complete transforms, including unit scale on
+	# rotation-only tracks. Reassert cuts before attachments and IK run.
+	for bone: String in _severed:
+		_skel.set_bone_pose_scale(_skel.find_bone(bone), Vector3.ONE * 0.001)
+	if not _severed_logic.is_empty() and _tree_state in ["Locomotion", "Crawl"]:
+		_balance_after_cut()
 	if _skel.modifier_callback_mode_process == Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL:
 		_skel.advance(dt)   # T-283: the modifier pass of this step, with its time (see _skel_mode_sync)
 	var turn_time: float = _playback.get_current_play_position() if _playback.get_current_node() == &"Turn" else 0.0
@@ -5051,6 +5100,7 @@ func _animate(dt: float) -> void:
 		# The corpse presentation follows the recorded fall before physics takes over. The pooled
 		# body's nav position/hit timings are unchanged; activate()/make_puppet() reset the pivot.
 		_pivot.position += _tree.get_root_motion_position() * _pivot.scale
+	if state == State.DEAD and _tree_state == "Death" and not _fall_ragdoll:
 		_record_death_velocity(dt)
 	var contact_cfg: Dictionary = ZombieClips.contact_lock_config()
 	# A one-tick collision stop starts the idle blend. Keep established contacts through its gait-dominant
@@ -5068,7 +5118,7 @@ func _animate(dt: float) -> void:
 		for event: Dictionary in ZombieClips.footstep_events(_turn_motion.clip):
 			var at: float = float(event["phase"]) * ZombieClips.length_of(_turn_motion.clip)
 			if at > _turn_motion.previous_clock and at <= _turn_motion.clock: _footstep(bool(event["left"]))
-	elif _loco_clip.begins_with("mco_") and _tree_state == "Locomotion" and _playback.get_fading_from_node() == &"" and ((_loco_x >= 0.99 and spd > 0.4) or retain_contacts) and bool(contact_cfg.get("enabled", false)):
+	elif _tree_state == "Locomotion" and _playback.get_fading_from_node() == &"" and ((_loco_x >= 0.99 and spd > 0.4) or retain_contacts) and bool(contact_cfg.get("enabled", false)):
 		_lock_feet(_loco_clip, fposmod(_playback.get_current_play_position(), _cycle_len), dt, contact_cfg)
 	else:
 		_contact_lock.reset()
@@ -5510,8 +5560,8 @@ func puppet_fx(what: StringName, args: Array) -> void:
 		&"sever":
 			if args.size() >= 2:
 				Net.applying = true
-				_severed_logic[str(args[0])] = true
-				ZombieGore.sever(self, str(args[0]), args[1] as Vector3)
+				if ZombieGore.STUMP_SCALE.has(str(args[0])):
+					_apply_cut(str(args[0]), args[1] as Vector3)
 				Net.applying = false
 		&"knockdown":
 			if args.size() >= 1:

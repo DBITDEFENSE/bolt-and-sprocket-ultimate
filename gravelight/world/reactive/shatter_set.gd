@@ -92,7 +92,7 @@ func break_item(i: int, dir: Vector3 = Vector3.ZERO, at: Vector3 = Vector3.INF) 
 	var where: Vector3 = to_global(_xf[i].origin) if at == Vector3.INF else at
 	var fx: ReactiveFx = ReactiveFx.get_for(self)
 	if fx != null:
-		fx.glass(where, dir, k[3], k[4])
+		fx.glass(where, dir, k[3], k[4], self)
 	if _sound_cd <= 0.0:
 		_sound_cd = 0.06
 		set_process(true)
