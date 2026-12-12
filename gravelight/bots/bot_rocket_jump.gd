@@ -291,7 +291,7 @@ func in_bounds(pt: Vector3) -> bool:
 ## The aim is not in a shut zone (other than the one it stands in), nor outside every zone when it stands in one.
 func zone_ok(pt: Vector3) -> bool:
 	var tree: SceneTree = player.get_tree()
-	if tree.get_nodes_in_group(&"zone_volumes").is_empty():
+	if tree.get_first_node_in_group(&"zone_volumes") == null:
 		return true
 	var here: StringName = ZoneVolume.zone_at(tree, player.global_position + Vector3.UP * 0.2)
 	var there: StringName = ZoneVolume.zone_at(tree, pt + Vector3.UP * 0.2)
@@ -370,7 +370,7 @@ func _land(loco: BotLocomotion, flat_from: float) -> void:
 	_gap_t = _n("retry_gap_s", 0.6)
 	var at: Vector3 = player.global_position
 	var tree: SceneTree = player.get_tree()
-	var has_zones: bool = not tree.get_nodes_in_group(&"zone_volumes").is_empty()
+	var has_zones: bool = tree.get_first_node_in_group(&"zone_volumes") != null
 	var lz: StringName = ZoneVolume.zone_at(tree, at + Vector3.UP * 0.2) if has_zones else &""
 	var nav_y: float = NavigationServer3D.map_get_closest_point(player.get_world_3d().navigation_map, at).y
 	var dy: float = float(((GLData.table("movement") as Dictionary).get("parkour", {}) as Dictionary).get("nav_guard_dy", 1.8))

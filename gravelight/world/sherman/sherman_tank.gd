@@ -142,7 +142,7 @@ func _ready() -> void:
 	add_to_group(&"sherman")
 	if body == null:
 		build()
-	_has_zones = not get_tree().get_nodes_in_group(&"zone_volumes").is_empty()
+	_has_zones = get_tree().get_first_node_in_group(&"zone_volumes") != null
 
 
 func _exit_tree() -> void:

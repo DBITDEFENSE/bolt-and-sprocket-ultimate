@@ -122,7 +122,7 @@ func _ready() -> void:
 	_prev_yaw = rotation.y
 	_puppet_yaw = rotation.y
 	_lean_vis = _stand_lean()
-	_has_zones = not get_tree().get_nodes_in_group(&"zone_volumes").is_empty()
+	_has_zones = get_tree().get_first_node_in_group(&"zone_volumes") != null
 	_engine = AudioDirector.make_loop_3d(str(_blk("sounds").get("engine", "")), self, float(_blk("sounds").get("volume_db", -3.0)))
 	if _engine != null:
 		_engine.position = Vector3(0, 0.45, 0.0)

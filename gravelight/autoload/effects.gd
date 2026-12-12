@@ -19,11 +19,8 @@ extends Node3D
 ## mist, droplets and, from a Crucible-taught weapon, a Nachtglas spark burst; the Glasshide shatter and the
 ## Totenglocke's Great Toll refraction ring are pooled here too. GLSettings "vfx_quality" (low / medium / high)
 ## scales counts through quality(). The atmosphere pass (VfxAtmosphere: near snow, dust in the light shafts, the
-## west field fog) attaches to the map at match start. TODO (hooks for other owners, see the T-095 report):
-##   weapon_holder.gd _trace: after `Effects.blood(pos, -dir)` call `Effects.zombie_hit(pos, -dir, w.id, w.upgraded)`
-##   weapon_holder.gd _eject_casing: pass the weapon id, `fx.eject(kind, from, vel, basis, w.id)`
-##   zombie.gd _shards: `Effects.shatter(global_position + Vector3.UP * 1.1, color, amount, speed_max)` instead of a new emitter
-##   menu_settings.gd: a "VFX quality" option for GLSettings "vfx_quality" (low / medium / high)
+## west field fog) attaches to the map at match start. (The T-095 report's four hooks for other owners, zombie_hit
+## from the trace, the casing's weapon id, the shatter and the "VFX quality" option, are all wired.)
 
 const IMPACTS: int = 48
 const TRACERS: int = 48

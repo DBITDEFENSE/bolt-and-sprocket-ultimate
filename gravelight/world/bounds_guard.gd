@@ -238,7 +238,7 @@ func _physics_process(delta: float) -> void:
 	if GameState.phase != GameState.Phase.PLAYING or GameState.has_flag(&"cutscene"):
 		_st.clear()   # (a cutscene moves bodies where it likes: start fresh after it)
 		return
-	var has_zones: bool = not get_tree().get_nodes_in_group(&"zone_volumes").is_empty()
+	var has_zones: bool = get_tree().get_first_node_in_group(&"zone_volumes") != null
 	for n: Node in get_tree().get_nodes_in_group(&"players"):
 		var p: Player = n as Player
 		if p != null and is_instance_valid(p) and p.is_inside_tree():

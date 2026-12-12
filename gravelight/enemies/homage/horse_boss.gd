@@ -230,7 +230,7 @@ func _ready() -> void:
 		fx.dread_id = StringName(str(bcfg.get("boss_id", boss_key)))
 		for k: Variant in (bcfg.get("dread", {}) as Dictionary).keys():
 			fx.cfg[k] = bcfg["dread"][k]
-	_has_zone_volumes = not get_tree().get_nodes_in_group(&"zone_volumes").is_empty()
+	_has_zone_volumes = get_tree().get_first_node_in_group(&"zone_volumes") != null
 	rig = HorseRig.new("dead")
 	rig.name = "HorseRig"
 	_pivot.add_child(rig)

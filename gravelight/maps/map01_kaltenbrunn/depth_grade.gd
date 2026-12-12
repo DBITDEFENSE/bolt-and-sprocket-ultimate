@@ -89,12 +89,21 @@ func _process(delta: float) -> void:
 		_cur = want.duplicate()
 	for key: String in want.keys():
 		_cur[key] = lerp(_cur[key], want[key], k)
-	environment.ambient_light_color = _cur["ambient"]
-	environment.ambient_light_energy = _cur["ambient_energy"]
-	environment.fog_light_color = _cur["fog"]
-	environment.volumetric_fog_emission = _cur["glow"]
-	environment.tonemap_exposure = _cur["exposure"]
-	environment.adjustment_saturation = _cur["saturation"]
+	# 2026-12-11 cleanup: written only when a value differs from what the Environment holds (each write is a
+	# render-server update, and the grade settles to a fixed value once the camera stops moving)
+	var env: Environment = environment
+	if env.ambient_light_color != _cur["ambient"]:
+		env.ambient_light_color = _cur["ambient"]
+	if env.ambient_light_energy != _cur["ambient_energy"]:
+		env.ambient_light_energy = _cur["ambient_energy"]
+	if env.fog_light_color != _cur["fog"]:
+		env.fog_light_color = _cur["fog"]
+	if env.volumetric_fog_emission != _cur["glow"]:
+		env.volumetric_fog_emission = _cur["glow"]
+	if env.tonemap_exposure != _cur["exposure"]:
+		env.tonemap_exposure = _cur["exposure"]
+	if env.adjustment_saturation != _cur["saturation"]:
+		env.adjustment_saturation = _cur["saturation"]
 
 
 ## The grade wanted at camera height `y` (blends surface → depths → core).

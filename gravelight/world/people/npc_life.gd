@@ -117,16 +117,24 @@ static func _find_map(n: Node) -> Node:
 	return null
 
 
+static var _frost_cache: Dictionary = {}   # ambience key ("map00") -> its horror.frost_edges ({} for none)
+
+
 ## Whether breath shows at `pos` on map `map_id` (pure over the map's ambience file): its horror block has
 ## frost_edges and the point is not in one of its warm zones nor below its cold_min_y (Kaltenbrunn's depths).
 static func cold_at(tree: SceneTree, map_id: String, pos: Vector3) -> bool:
 	if map_id.length() < 5:
 		return false
 	var key: String = map_id.substr(0, 6) if map_id.length() >= 6 and map_id[5] != "_" else map_id.substr(0, 5)
-	var path: String = "res://data/gravelight/%s_ambience.json" % key
-	if not ResourceLoader.exists(path) and not FileAccess.file_exists(path):
-		return false
-	var fe: Dictionary = (GLData.load_json(path).get("horror", {}) as Dictionary).get("frost_edges", {})
+	# 2026-12-11 cleanup: the map's frost_edges read once per map (this was a file read and a JSON parse each time an
+	# NPC had moved 3 m)
+	if not _frost_cache.has(key):
+		var path: String = "res://data/gravelight/%s_ambience.json" % key
+		if not ResourceLoader.exists(path) and not FileAccess.file_exists(path):
+			_frost_cache[key] = {}
+		else:
+			_frost_cache[key] = (GLData.load_json(path).get("horror", {}) as Dictionary).get("frost_edges", {})
+	var fe: Dictionary = _frost_cache[key]
 	if fe.is_empty():
 		return false
 	if pos.y < float(fe.get("cold_min_y", -INF)):

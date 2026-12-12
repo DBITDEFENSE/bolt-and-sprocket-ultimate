@@ -1370,7 +1370,7 @@ static func landing_spot(n: Node3D, p: Vector3, home: Vector3) -> Vector3:
 
 static func spot_legal(n: Node3D, at: Vector3) -> bool:
 	var tree: SceneTree = n.get_tree()
-	if not tree.get_nodes_in_group(&"zone_volumes").is_empty():
+	if tree.get_first_node_in_group(&"zone_volumes") != null:
 		var z: StringName = ZoneVolume.zone_at(tree, at + Vector3.UP * 0.2)
 		if z == &"" or not GameState.is_zone_open(z):
 			return false

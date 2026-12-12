@@ -2335,7 +2335,7 @@ func _spawn_debris(src: Node3D, local_vel: Vector3, from_gun: bool) -> void:
 	var host: Node = player.get_parent()
 	if host == null or src == null:
 		return
-	var copy: Node3D = src.duplicate() as Node3D
+	var copy: Node3D = _copy_part(src)
 	copy.show()
 	_set_vm_layer(copy, 1)
 	host.add_child(copy)
@@ -2384,7 +2384,7 @@ func _set_prop(kind: String) -> void:
 		"mag", "drum", "belt", "capsule":
 			var src: Node3D = _part("Mag")
 			if src != null:
-				_prop = src.duplicate() as Node3D
+				_prop = _copy_part(src)
 		"shell":
 			_prop = Node3D.new()
 			var s: MeshInstance3D = MeshInstance3D.new()
@@ -2458,7 +2458,7 @@ func _set_prop(kind: String) -> void:
 		"enbloc", "rocket":
 			var src2: Node3D = _part("Mag") if kind == "enbloc" else _part("Rocket")
 			if src2 != null:
-				_prop = src2.duplicate() as Node3D
+				_prop = _copy_part(src2)
 	if _prop != null:
 		_prop.show()
 		_set_vm_layer(_prop)
@@ -4027,3 +4027,104 @@ func feel_readout() -> Dictionary:
 		"offhand": "grip" if top.is_empty() else String(top["source"]),
 		"one_handed": one_handed(),
 	}
+
+
+## 2026-12-11 cleanup: a copy of a gun part (the dropped mag, the fresh mag in the hand, a grenade's pin and spoon)
+## without Node.duplicate(). duplicate() reads each mesh's property list, which asks the render server for its instance
+## shader parameters; with the render thread separate (the launcher's default) the main thread then waits for the
+## render thread, twice a reload (the owner's logs: ~790 "RenderingServer synchronizations" warnings a session, every
+## one from _spawn_debris / _set_prop). A part made only of Node3D / Marker3D / MeshInstance3D, with no script, no
+## group and no shader that declares an `instance uniform` (the wonder weapons' capsules), is copied by hand: the same
+## meshes, materials, flags, transforms and metas. Anything else still goes through duplicate().
+static var _inst_uniform_shaders: Dictionary = {}   # Shader instance id -> it declares an `instance uniform`
+
+
+static func _copy_part(src: Node3D) -> Node3D:
+	if not _plain_part(src):
+		return src.duplicate() as Node3D
+	return _copy_plain(src) as Node3D
+
+
+static func _plain_part(n: Node) -> bool:
+	var cls: String = n.get_class()
+	if cls != "Node3D" and cls != "Marker3D" and cls != "MeshInstance3D":
+		return false
+	if n.get_script() != null:
+		return false
+	for g: StringName in n.get_groups():
+		if not String(g).begins_with("_"):
+			return false
+	if n is MeshInstance3D:
+		var mi: MeshInstance3D = n as MeshInstance3D
+		if _has_instance_uniforms(mi.material_override) or _has_instance_uniforms(mi.material_overlay):
+			return false
+		if mi.mesh != null:
+			for i: int in mi.mesh.get_surface_count():
+				if _has_instance_uniforms(mi.get_surface_override_material(i)) or _has_instance_uniforms(mi.mesh.surface_get_material(i)):
+					return false
+	for c: Node in n.get_children():
+		if not _plain_part(c):
+			return false
+	return true
+
+
+static func _has_instance_uniforms(m: Material) -> bool:
+	while m != null:
+		if m is ShaderMaterial and (m as ShaderMaterial).shader != null:
+			var sh: Shader = (m as ShaderMaterial).shader
+			var id: int = sh.get_instance_id()
+			if not _inst_uniform_shaders.has(id):
+				_inst_uniform_shaders[id] = sh.code.contains("instance uniform")
+			if bool(_inst_uniform_shaders[id]):
+				return true
+		m = m.next_pass
+	return false
+
+
+static func _copy_plain(src: Node) -> Node3D:
+	var out: Node3D
+	if src is MeshInstance3D:
+		var s: MeshInstance3D = src as MeshInstance3D
+		var mi: MeshInstance3D = MeshInstance3D.new()
+		mi.mesh = s.mesh
+		mi.skin = s.skin
+		mi.skeleton = s.skeleton
+		for i: int in s.get_surface_override_material_count():
+			mi.set_surface_override_material(i, s.get_surface_override_material(i))
+		mi.material_override = s.material_override
+		mi.material_overlay = s.material_overlay
+		mi.cast_shadow = s.cast_shadow
+		mi.gi_mode = s.gi_mode
+		mi.transparency = s.transparency
+		mi.lod_bias = s.lod_bias
+		mi.extra_cull_margin = s.extra_cull_margin
+		mi.custom_aabb = s.custom_aabb
+		mi.ignore_occlusion_culling = s.ignore_occlusion_culling
+		mi.visibility_range_begin = s.visibility_range_begin
+		mi.visibility_range_begin_margin = s.visibility_range_begin_margin
+		mi.visibility_range_end = s.visibility_range_end
+		mi.visibility_range_end_margin = s.visibility_range_end_margin
+		mi.visibility_range_fade_mode = s.visibility_range_fade_mode
+		mi.sorting_offset = s.sorting_offset
+		mi.sorting_use_aabb_center = s.sorting_use_aabb_center
+		mi.layers = s.layers
+		out = mi
+	elif src is Marker3D:
+		var mk: Marker3D = Marker3D.new()
+		mk.gizmo_extents = (src as Marker3D).gizmo_extents
+		out = mk
+	else:
+		out = Node3D.new()
+	var s3: Node3D = src as Node3D
+	out.name = s3.name
+	out.rotation_edit_mode = s3.rotation_edit_mode
+	out.rotation_order = s3.rotation_order
+	out.top_level = s3.top_level
+	out.transform = s3.transform
+	out.visible = s3.visible
+	out.visibility_parent = s3.visibility_parent
+	for k: StringName in src.get_meta_list():
+		out.set_meta(k, src.get_meta(k))
+	for c: Node in src.get_children():
+		out.add_child(_copy_plain(c))
+	return out

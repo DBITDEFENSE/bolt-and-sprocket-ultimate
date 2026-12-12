@@ -518,11 +518,14 @@ func tag_text() -> String:
 func status_text() -> String:
 	if not on or brain == null:
 		return "off"
+	# 2026-12-11 cleanup: the vehicle can be freed under the pilot (a jet lost, a chute landed); an `is` test on a freed
+	# object is a script error (1,973 of them in one session of the owner's, 4 a second, each aborting this text)
+	var veh: Node = _vehicle if is_instance_valid(_vehicle) else null
 	if vehicle_pilot is JetBotPilot:
-		return "flying the Ho 229%s: %s" % [(" on %s" % String(JetAssist.of(_vehicle as JetFlight)).capitalize()) if _level_was != &"" and _vehicle is JetFlight else "", (vehicle_pilot as JetBotPilot).state_name]
+		return "flying the Ho 229%s: %s" % [(" on %s" % String(JetAssist.of(veh as JetFlight)).capitalize()) if _level_was != &"" and veh is JetFlight else "", (vehicle_pilot as JetBotPilot).state_name]
 	if vehicle_pilot is TankBotDriver:
 		return "driving the Sherman: %s" % (vehicle_pilot as TankBotDriver).state_name
-	if _vehicle is Parachute:
+	if veh is Parachute:
 		return "defending the fall"
 	if _board != null:
 		return "going for the Sherman"

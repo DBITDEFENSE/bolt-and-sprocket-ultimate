@@ -108,7 +108,7 @@ func top_open() -> bool:
 	var t: Vector3 = top_landing()
 	if not t.is_finite():
 		return false
-	if not is_inside_tree() or get_tree().get_nodes_in_group(&"zone_volumes").is_empty():
+	if not is_inside_tree() or get_tree().get_first_node_in_group(&"zone_volumes") == null:
 		return true
 	var z: StringName = ZoneVolume.zone_at(get_tree(), t + Vector3.UP * 0.2)
 	return z == &"" or GameState.is_zone_open(z)

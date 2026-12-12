@@ -1952,7 +1952,7 @@ func _mantle_spot_allowed(from: Vector3, land: Vector3, nav_tol: float, bar_clea
 		var closest: Vector3 = NavigationServer3D.map_get_closest_point(map_rid, land)
 		if Vector2(closest.x - land.x, closest.z - land.z).length() > nav_tol or absf(closest.y - land.y) > 1.0:
 			return false
-	if not get_tree().get_nodes_in_group(&"zone_volumes").is_empty():
+	if get_tree().get_first_node_in_group(&"zone_volumes") != null:
 		var here: StringName = ZoneVolume.zone_at(get_tree(), from + Vector3.UP * 0.2)
 		var there: StringName = ZoneVolume.zone_at(get_tree(), land + Vector3.UP * 0.2)
 		if there == &"" and here != &"":
@@ -2227,7 +2227,7 @@ func _pk_on_floor() -> void:
 		_end_wallrun(false)
 	if Engine.get_physics_frames() % 10 != 0 and _pk_legal_pos.is_finite():
 		return
-	if get_tree().get_nodes_in_group(&"zone_volumes").is_empty():
+	if get_tree().get_first_node_in_group(&"zone_volumes") == null:
 		_pk_legal_pos = global_position
 		return
 	var z: StringName = ZoneVolume.zone_at(get_tree(), global_position + Vector3.UP * 0.2)
@@ -2261,7 +2261,7 @@ func _pk_landed() -> void:
 func pk_illegal_landing(at: Vector3) -> bool:
 	if not _pk_legal_pos.is_finite():
 		return false
-	if not get_tree().get_nodes_in_group(&"zone_volumes").is_empty():
+	if get_tree().get_first_node_in_group(&"zone_volumes") != null:
 		var z: StringName = ZoneVolume.zone_at(get_tree(), at + Vector3.UP * 0.2)
 		if z == &"" and _pk_legal_zone != &"":
 			return true
@@ -2880,17 +2880,26 @@ func _interact_cfg() -> Dictionary:
 	return _cfg.get("interact", {}) as Dictionary
 
 
+var _use_sq: PhysicsShapeQueryParameters3D = null
+var _use_sphere: SphereShape3D = null
+
+
 ## The use box inside the cone nearest the crosshair (degrees off it, then distance), with a clear line to it.
 func _cone_interactable(space: PhysicsDirectSpaceState3D, from: Vector3, fwd: Vector3, reach: float, I: Dictionary,
 		skip: Interactable) -> Interactable:
-	var sq: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
-	var sphere: SphereShape3D = SphereShape3D.new()
-	sphere.radius = reach + 1.0
-	sq.shape = sphere
+	# 2026-12-11 cleanup: one query and one sphere kept (this runs every tick the look ray misses; a new shape is a
+	# physics-server shape made and freed each time)
+	if _use_sq == null:
+		_use_sq = PhysicsShapeQueryParameters3D.new()
+		_use_sphere = SphereShape3D.new()
+		_use_sq.shape = _use_sphere
+		_use_sq.collision_mask = Interactable.LAYER_INTERACTABLE
+		_use_sq.collide_with_areas = true
+		_use_sq.collide_with_bodies = false
+	if _use_sphere.radius != reach + 1.0:
+		_use_sphere.radius = reach + 1.0
+	var sq: PhysicsShapeQueryParameters3D = _use_sq
 	sq.transform = Transform3D(Basis.IDENTITY, from)
-	sq.collision_mask = Interactable.LAYER_INTERACTABLE
-	sq.collide_with_areas = true
-	sq.collide_with_bodies = false
 	var hits: Array[Dictionary] = space.intersect_shape(sq, 32)
 	var cone: float = float(I.get("cone_deg", 22.0))
 	var near_m: float = float(I.get("near_m", 1.5))

@@ -438,7 +438,7 @@ static func window_crossed(b: Barricade, path: PackedVector3Array) -> bool:
 ## (doors aren't baked), so a reachable-looking point can be behind a locked door: a pack spawned there
 ## would chase into the door and stall the round (playtest fix, T-026). Maps without zone volumes allow all.
 func _in_open_zone(pt: Vector3) -> bool:
-	if get_tree().get_nodes_in_group(&"zone_volumes").is_empty():
+	if get_tree().get_first_node_in_group(&"zone_volumes") == null:
 		return true
 	var zone: StringName = ZoneVolume.zone_at(get_tree(), pt)
 	return zone != &"" and GameState.is_zone_open(zone)

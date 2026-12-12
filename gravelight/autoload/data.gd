@@ -55,8 +55,12 @@ func reload() -> void:
 
 
 func table(table_name: String) -> Dictionary:
-	assert(_tables.has(table_name), "Unknown data table: %s" % table_name)
-	return _tables[table_name]
+	# 2026-12-11 cleanup: ~100-300 calls a frame. A debug build (the editor binary the launcher runs) formats an
+	# assert's message on every call even when it passes, so the message is built only on a miss.
+	var t: Variant = _tables.get(table_name)
+	if t == null:
+		assert(false, "Unknown data table: %s" % table_name)
+	return t
 
 
 static func load_json(path: String) -> Dictionary:

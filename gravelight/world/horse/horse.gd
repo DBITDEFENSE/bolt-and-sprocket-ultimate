@@ -129,7 +129,7 @@ func _ready() -> void:
 	_prev_pos = global_position
 	_prev_yaw = rotation.y
 	_puppet_yaw = rotation.y
-	_has_zones = not get_tree().get_nodes_in_group(&"zone_volumes").is_empty()
+	_has_zones = get_tree().get_first_node_in_group(&"zone_volumes") != null
 	_build_rope()
 	_show_tack()
 

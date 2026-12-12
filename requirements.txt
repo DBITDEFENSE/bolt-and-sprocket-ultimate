@@ -11,3 +11,4 @@ pytest
 faster-whisper
 # Assets and captures:
 pillow
+fonttools   # tools/gen_wordmark_svg.py

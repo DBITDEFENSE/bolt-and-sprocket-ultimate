@@ -24,7 +24,6 @@ The DSP helpers (state-variable filter, one-pole high-pass, Schroeder reverb, en
 | File | What it does |
 |---|---|
 | `gen_map00.gd` | Generates `maps/map00_crossroads/map00.tscn`: geometry, lights, baked navmesh, gameplay nodes. The source of truth for the greybox map. |
-| `gen_weapons_json.py` | One-time snapshot that created `data/weapons.json` from WEAPONS.md. Edit the JSON directly now. |
 | `check_scripts.gd` | Compiles every script under `res://gravelight/*` and `res://tests` and lists failures. `godot --headless --path . --script res://gravelight/tools_src/check_scripts.gd` |
 | `smoke_map00.tscn` | Headless round-loop test: navmesh connectivity, zombie behavior, round progression. |
 | `smoke_interact.tscn` | Headless scripted gameplay QA through simulated input (buy, door, repair, shoot, reload, knife, grenade, game over). |

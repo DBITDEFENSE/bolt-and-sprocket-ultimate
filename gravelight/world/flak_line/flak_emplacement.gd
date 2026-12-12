@@ -235,8 +235,11 @@ func aim_forward() -> Vector3:
 
 ## The ship it would fire on now: up, not down and not leaving.
 func engaged_ship() -> TotenvogelShip:
+	# 2026-12-11 cleanup: validity first; casting a freed ship is a script error (one a tick in the owner's logs)
+	if not is_instance_valid(_ship):
+		return null
 	var s: TotenvogelShip = _ship as TotenvogelShip
-	if s == null or not is_instance_valid(s) or s.is_queued_for_deletion() or s.departing or s.phase >= R.DOWN:
+	if s == null or s.is_queued_for_deletion() or s.departing or s.phase >= R.DOWN:
 		return null
 	return s
 
