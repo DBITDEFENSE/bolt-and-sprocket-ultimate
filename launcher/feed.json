@@ -2,6 +2,36 @@
   "_comment": "The launcher reads this file from the branch of the channel the player is on (origin/<branch>:launcher/feed.json), so news goes live with a push, no launcher rebuild. Images: 'art/<file>' = bundled with the launcher (launcher/assets/art); 'repo:<path>' = a file in the game repo (shown once installed); 'repo:launcher/assets/news/<file>' = both (a launcher built after the picture shows it at once, an older one after UPDATE). 'images' adds a gallery to the article ({src, caption} or a plain path). Items with 'channels' only show on those channels. 'hero': true puts it in the big carousel. 'upcoming' is the Upcoming tab: proposals, no dates. How to add things: launcher/README.md.",
   "news": [
     {
+      "id": "u35-church",
+      "type": "video",
+      "date": "2026-12-13",
+      "tag": "UPDATE 35",
+      "title": "The church, its crypt and the smugglers' tunnel, a knife perk and the Bowie",
+      "summary": "A walled churchyard and a church now stand north of the Crossroads Inn, with a crypt below and a tunnel back to the Inn's cellar. New: Cutthroat Kirsch, a melee perk in four tiers, and the Bowie knife. The crypt gate can no longer be skipped.",
+      "body": "The church. Two field gates in the north fence lead up to a walled churchyard (1,250; buying one opens both). The church's porch and tower doors are bought together (1,000). Inside are oak pews, a barricade at the chancel step, an organ loft and stained glass that glows at night.\n\nThe crypt. An iron gate in the nave's north aisle (1,250) leads down a stone flight into a vaulted crypt on four columns. The dead climb out of a broken slab beside the founder's tomb. Fixed today: the end of the stair well was open, so you could walk round the iron screen and drop into the crypt without paying. A parapet and screen close it now, and the gate is the only way down. The crypt also looks right now. Moonlight no longer leaks through the floor in white patches, the arches spring from the columns instead of cutting through them, the coffins rest on stone shelves, the white flicker round the stair is gone, and the lanterns are brighter.\n\nThe tunnel. From the crypt a brick-vaulted smugglers' tunnel runs 42 m south to the Inn's Old Cellar (its door 1,500). Halfway along, in the store chamber, a chalk sells the Bowie knife (3,000).\n\nCutthroat Kirsch (2,500, needs the power) stands by the altar. Melee hits do 1.5 times the damage, swing faster and lunge further. II Bloodletting (3,500): a knife kill gives 25 health and a short burst of speed, and a hit that does not kill makes the zombie bleed. III Two Throats (7,000): each swing catches one more zombie, and a shove puts an ordinary zombie on the floor. IV Last Rites (13,000): takedowns are faster, a knife hit finishes any zombie at a quarter of its health or less (not bosses), and a knife kill makes the dead around you reel.\n\nThe Bowie does 450 damage (the trench knife 150). Knife swings now alternate a slash and a backhand, and a lunge is a stab. With Gore on Full, a knife leaves cuts along the blade's path.\n\nThe Inn. Wider doors, stair landings, open cellar arches, more furniture, a pitched roof over the attic and new lighting on all four floors.\n\nThe film was generated from our own prompts and reference pictures. It is a mood piece, not footage from the game, and the narrator is a generated voice.",
+      "image": "repo:launcher/assets/news/u35_church_trailer.jpg",
+      "video": {
+        "src": "repo:launcher/media/u35_church_trailer_720p.mp4",
+        "label": "Watch the trailer",
+        "duration": "0:34"
+      }
+    },
+    {
+      "id": "u34-dead",
+      "type": "video",
+      "date": "2026-12-12",
+      "tag": "UPDATE 34",
+      "title": "The dead move differently, and come apart where you hit them",
+      "summary": "Zombies walk with planted feet and crawl when they lose a leg. A heavy hit takes off the limb it struck, the dead fall as ragdolls, and broken boards and glass land as real pieces.",
+      "body": "Walking. Every zombie now walks on planted strides instead of sliding over the ground, and crawlers have poses of their own.\n\nLimbs. Damage knows where it lands. A heavy hit to a leg takes it off at the knee or the hip, and the zombie keeps coming as a crawler. An arm comes off where it was struck. After a cut, the body shifts its balance to match. Severed parts are weighted pieces that tumble and settle, and they never soak up your shots.\n\nFalling. A zombie you put down falls as a ragdoll.\n\nDebris. Boards torn off a window and breaking glass split into pieces that fall, bounce off the world and stay where they land, a limited number at a time.\n\nThe film was generated from our own prompts and reference pictures. It is a mood piece, not footage from the game, and the narrator is a generated voice.",
+      "image": "repo:launcher/assets/news/u34_dead_trailer.jpg",
+      "video": {
+        "src": "repo:launcher/media/u34_dead_trailer_720p.mp4",
+        "label": "Watch the trailer",
+        "duration": "0:34"
+      }
+    },
+    {
       "id": "u33-anime-trailer",
       "type": "video",
       "date": "2026-12-10",

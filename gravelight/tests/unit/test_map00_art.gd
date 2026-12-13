@@ -34,9 +34,11 @@ const MAP: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
 ## forecourt and wider aisles. Both bakes change only north of z = -22.75.
 ## Inn expansion opens the porch approach, guest rooms and cellar arches,
 ## extends the stair landing and removes the old flat roof from both bakes.
+## T-414 (2026-12-13, a gameplay fix, not an art pass): a parapet and screen at the crypt well's east end
+## (KryptaWellE/KryptaScreenE) close the drop past Door_Krypta; the new colliders change both bakes.
 const NAV_FP: Dictionary = {
-	"Navigation": "609160b3b3dd1b444856ac8e6e16f8be85b4a28e",
-	"NavigationBreachOpen": "e0a37381e1b494b85948f58aae7b3f7155570d58",
+	"Navigation": "4e832916f3b25220b2c60852f357c4d1b1816e3d",
+	"NavigationBreachOpen": "52a217230b703dd06b8e1ffc3f6e36e145fd7315",
 }
 ## Library-prop triangles within CAM_RADIUS of any capture camera (data/gravelight/capture_cams.json).
 const CAM_RADIUS: float = 12.0

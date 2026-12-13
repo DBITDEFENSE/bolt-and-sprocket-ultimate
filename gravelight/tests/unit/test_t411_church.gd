@@ -200,3 +200,67 @@ func test_layout_constants() -> void:
 		assert_false(gp.intersects(MapChurchGen.YARD.grow(0.5)), "grounds pocket %s clear of the churchyard" % str(gp))
 		assert_false(gp.intersects(MapChurchGen.LANE), "grounds pocket %s clear of the lane" % str(gp))
 		assert_false(gp.intersects(MapChurchGen.EAST_LANE), "grounds pocket %s clear of east path" % str(gp))
+
+
+## The owner, 2026-12-13: "the crypt door needs work because the player can bypass it". The flight's well is closed
+## from the nave floor on every side but the bought gate, at knee, chest and head height: the south parapet and its
+## screen, the east end's parapet and screen (KryptaWellE / KryptaScreenE; before them the north aisle walked round
+## the screen's end and dropped 3 m onto the flight's foot, past the gate), the nave's north wall.
+func test_crypt_well_closed_but_for_the_gate() -> void:
+	var map: Node = (load(MAP) as PackedScene).instantiate()
+	var boxes: Array = _collider_boxes(map)
+	var st: Rect2 = MapChurchGen.STAIR
+	var probes: Array = []
+	var x: float = st.position.x + 0.3
+	while x < st.end.x:   # the south side: from the aisle north into the well
+		probes.append([Vector3(x, 0, st.end.y + 0.8), Vector3(x, 0, st.end.y - 0.4)])
+		x += 0.5
+	var z: float = st.position.y + 0.2
+	while z < st.end.y:   # the east end: from the north aisle west into the well
+		probes.append([Vector3(st.end.x + 0.8, 0, z), Vector3(st.end.x - 0.4, 0, z)])
+		z += 0.4
+	probes.append([Vector3(st.end.x + 0.6, 0, st.end.y + 0.6), Vector3(st.end.x - 0.4, 0, st.end.y - 0.4)])   # the corner
+	x = st.position.x + 0.3
+	while x < st.end.x:   # the north side: the nave's north wall
+		probes.append([Vector3(x, 0, st.position.y - 1.0), Vector3(x, 0, st.position.y + 0.4)])
+		x += 0.5
+	for p: Array in probes:
+		for h: float in [0.3, 1.2, 2.0]:
+			var a: Vector3 = (p[0] as Vector3) + Vector3.UP * h
+			var b: Vector3 = (p[1] as Vector3) + Vector3.UP * h
+			assert_true(_segment_blocked(boxes, a, b), "the crypt's well is closed from %s to %s" % [a, b])
+	# the screens keep their no_mantle mark (a climb onto the parapet beside them ends nowhere)
+	for n: String in ["KryptaScreen", "KryptaScreenE"]:
+		var s: Node = map.find_child(n, true, false)
+		assert_not_null(s, n)
+		if s != null:
+			assert_true(bool(s.get_meta("no_mantle", false)), "%s has no_mantle" % n)
+	map.free()
+
+
+## Every box collider under the map: [its global transform (the chain of Node3D transforms up to the map), half size].
+func _collider_boxes(map: Node) -> Array:
+	var out: Array = []
+	for cs: Node in map.find_children("*", "CollisionShape3D", true, false):
+		var shape: BoxShape3D = (cs as CollisionShape3D).shape as BoxShape3D
+		if shape == null or (cs as CollisionShape3D).disabled:
+			continue
+		var xf: Transform3D = Transform3D.IDENTITY
+		var n: Node = cs
+		while n != null and n != map:
+			if n is Node3D:
+				xf = (n as Node3D).transform * xf
+			n = n.get_parent()
+		out.append([xf, shape.size * 0.5])
+	return out
+
+
+func _segment_blocked(boxes: Array, a: Vector3, b: Vector3) -> bool:
+	for bx: Array in boxes:
+		var inv: Transform3D = (bx[0] as Transform3D).affine_inverse()
+		var la: Vector3 = inv * a
+		var lb: Vector3 = inv * b
+		var he: Vector3 = bx[1]
+		if AABB(-he, he * 2.0).intersects_segment(la, lb) != null:
+			return true
+	return false

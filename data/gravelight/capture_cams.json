@@ -19540,6 +19540,20 @@
           "note": "the chancel: the altar and candles, the reredos, PerkSpot_Church on the left wall"
         },
         {
+          "name": "well_east",
+          "pos": [
+            21.6,
+            0,
+            -50.7
+          ],
+          "yaw": 90.0,
+          "pitch": -12.0,
+          "settle_s": 3.0,
+          "bright": true,
+          "do": [],
+          "note": "T-414: the crypt well's east end from the north aisle: the parapet and screen that close the drop past the gate"
+        },
+        {
           "name": "crypt_gate",
           "pos": [
             11.6,

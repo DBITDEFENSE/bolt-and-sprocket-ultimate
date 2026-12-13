@@ -156,8 +156,10 @@ const LAMPS: Array = [
 	["KirchSconces", Vector3(27.2, 2.45, -44.95), Color(1.0, 0.64, 0.34), 1.6, 4.6, 0.06],
 	["KirchVotives", Vector3(24.0, 1.05, -45.2), Color(1.0, 0.53, 0.2), 1.1, 3.3, 0.1],
 	["KirchStairs", Vector3(16.9, 0.05, -50.7), Color(0.50, 0.69, 1.0), 0.85, 3.8, 0.0],
-	["KryptaLamp1", Vector3(20.6, CY + 2.15, -48.4), Color(1.0, 0.68, 0.4), 0.9, 7.0, 0.14],
-	["KryptaLamp2", Vector3(27.9, CY + 2.15, -44.2), Color(1.0, 0.68, 0.4), 0.9, 7.0, 0.14],
+	# the crypt's lanterns (2026-12-13: up from 0.9 and a third by the north wall; the vault read black at night)
+	["KryptaLamp1", Vector3(20.6, CY + 2.15, -48.4), Color(1.0, 0.68, 0.4), 2.0, 7.0, 0.14],
+	["KryptaLamp2", Vector3(27.9, CY + 2.15, -44.2), Color(1.0, 0.68, 0.4), 2.0, 7.0, 0.14],
+	["KryptaLamp3", Vector3(25.0, CY + 2.15, -50.6), Color(1.0, 0.66, 0.38), 1.6, 6.0, 0.14],
 	["GangLamp1", Vector3(21.7, CY + 2.05, -6.0), Color(1.0, 0.66, 0.38), 0.8, 7.0, 0.16],
 	["GangLamp2", Vector3(21.0, CY + 2.15, -17.6), Color(1.0, 0.66, 0.38), 1.0, 7.5, 0.16],
 	["GangLamp3", Vector3(21.7, CY + 2.05, -27.5), Color(1.0, 0.66, 0.38), 0.8, 7.0, 0.16],
@@ -439,6 +441,12 @@ static func _church_inside(g: Object) -> void:
 	_box(g, "KryptaWellS", Vector3(st.position.x, CY - 0.5, st.end.y), Vector3(st.end.x, 0.95, st.end.y + 0.3), "cellar_stone")
 	# the wrought-iron screen on the parapet (drawn by _dress_nave): nobody vaults past the crypt's gate
 	_box(g, "KryptaScreen", Vector3(st.position.x, 0.95, st.end.y + 0.1), Vector3(st.end.x, 2.6, st.end.y + 0.2), "iron", false).set_meta("no_mantle", true)
+	# The well's east end: the flight's foot runs on under the nave floor into the crypt, so the floor stops at x 19 with
+	# a 3 m drop. Without a parapet there a player walked round the screen from the north aisle and dropped past the
+	# bought gate (the owner, 2026-12-13: "the crypt door ... the player can bypass it"). The same parapet and screen
+	# as the south side close it; the corner post meets the south screen.
+	_box(g, "KryptaWellE", Vector3(st.end.x, 0.0, st.position.y), Vector3(st.end.x + 0.3, 0.95, st.end.y + 0.3), "cellar_stone")
+	_box(g, "KryptaScreenE", Vector3(st.end.x + 0.1, 0.95, st.position.y), Vector3(st.end.x + 0.2, 2.6, st.end.y + 0.2), "iron", false).set_meta("no_mantle", true)
 	# the chancel: its raised floor through the arch, one step down into the nave
 	_box(g, "KirChorFloor", Vector3(NAVE.end.x - W, 0.0, CHANCEL.position.y + W), Vector3(CHANCEL.end.x - W, CHANCEL_Y, CHANCEL.end.y - W), "cellar_floor").set_meta("surface", "stone")
 	_box(g, "KirChorStep", Vector3(NAVE.end.x - W - 0.8, 0.0, -49.0), Vector3(NAVE.end.x - W, 0.15, -44.6), "cellar_floor").set_meta("surface", "stone")
@@ -591,8 +599,11 @@ static func graves() -> Array:
 static func build_dressing(g: Object) -> void:
 	var dress: Node3D = g.get("dress")
 	var d: Node3D = Props.group(dress, "ChurchSite", Vector3.ZERO)
-	# The visible slab needs the very same hole as the stair collider.
-	for r: Rect2 in MapRocketGen.subtract(ANNEX, STAIR):
+	# The visible slab needs the stair collider's hole, and 5 cm more on the north, south and east sides. Cut exactly,
+	# its edge faces sat flush with the well's walls and flickered through them in white, and its east end showed as a
+	# white bar over the flight's foot (2026-12-13). The extra 5 cm is hidden inside KryptaWellN/S and behind the
+	# stone facing under KryptaWellE. The west edge stays exact, because the top tread meets it there.
+	for r: Rect2 in MapRocketGen.subtract(ANNEX, Rect2(STAIR.position.x, STAIR.position.y - 0.05, STAIR.size.x + 0.05, STAIR.size.y + 0.1)):
 		Props.block(d, Vector3(r.position.x, -0.5, r.position.y), Vector3(r.end.x, 0.0, r.end.y), "snow", false)
 	_dress_lane(d)
 	_dress_yard(d)
@@ -1247,6 +1258,26 @@ static func _dress_nave(d: Node3D) -> void:
 			Props.obox(g, Vector3(bx2 + 0.1, 1.7, sz0), Vector3(0.012, 0.36, 0.012), "iron", Vector3(0, 0, -32))
 		bx2 += 0.16
 		bi += 1
+	# the east end's parapet (KryptaWellE): its coping, a corner post, the same screen running north to the wall
+	var sx0: float = st.end.x + 0.15
+	Props.block(g, Vector3(st.end.x - 0.04, 0.95, z0), Vector3(st.end.x + 0.34, 1.05, st.end.y + 0.34), "stucco_trim")
+	Props.block(g, Vector3(sx0 - 0.04, 0.95, sz0 - 0.04), Vector3(sx0 + 0.04, 2.62, sz0 + 0.04), "iron")
+	Props.block(g, Vector3(sx0 - 0.025, 1.05, z0), Vector3(sx0 + 0.025, 1.1, sz0), "iron")
+	Props.block(g, Vector3(sx0 - 0.025, 2.3, z0), Vector3(sx0 + 0.025, 2.35, sz0), "iron")
+	var bz2: float = z0 + 0.12
+	var bj: int = 0
+	while bz2 < sz0 - 0.08:
+		Props.block(g, Vector3(sx0 - 0.012, 1.05, bz2 - 0.012), Vector3(sx0 + 0.012, 2.5, bz2 + 0.012), "iron")
+		Props.obox(g, Vector3(sx0, 2.55, bz2), Vector3(0.03, 0.05, 0.05), "iron", Vector3(45, 0, 0))
+		if bj % 4 == 2:
+			Props.obox(g, Vector3(sx0, 1.7, bz2 + 0.1), Vector3(0.012, 0.36, 0.012), "iron", Vector3(32, 0, 0))
+			Props.obox(g, Vector3(sx0, 1.7, bz2 + 0.1), Vector3(0.012, 0.36, 0.012), "iron", Vector3(-32, 0, 0))
+		bz2 += 0.16
+		bj += 1
+	# under the parapet, the floor's edge over the flight's foot: a stone lintel down to the crypt's ceiling. It hides
+	# the slab's cut and makes the step from the well into the crypt read as a doorway.
+	Props.block(g, Vector3(st.end.x - 0.03, VAULT_Y - 0.1, st.position.y), Vector3(st.end.x + 0.3, 0.0, st.end.y), "cellar_stone")
+	Props.block(g, Vector3(st.end.x - 0.06, VAULT_Y - 0.16, st.position.y), Vector3(st.end.x + 0.02, VAULT_Y - 0.1, st.end.y), "stone")
 	# the tower base: the bell ropes through the boards, a ladder up, a heap of hymn books, the ceiling's joists
 	var tcx: float = TOWER.get_center().x
 	Props.block(g, Vector3(TOWER.position.x + W, 5.45, TOWER.position.y + W), Vector3(x0 - 0.6, 5.6, TOWER.end.y - W), "floorboards")
@@ -1570,15 +1601,48 @@ static func _glass_window(g: Node3D, base: Vector3, yaw: float, seed_v: int, hal
 static func _dress_crypt(d: Node3D) -> void:
 	var g: Node3D = Props.group(d, "ChurchCrypt", Vector3.ZERO)
 	var c: Rect2 = CRYPT
-	# the ceiling (brick) and a ring of transverse arches between the columns
-	Props._noshadow(Props.block(g, Vector3(c.position.x, VAULT_Y - 0.06, c.position.y), Vector3(c.end.x, VAULT_Y, c.end.y), "brick_cellar"))
+	# The ceiling (brick) and the vault's arches. Each arch springs from a column's capital or a corbel on the wall and
+	# spans one bay. Until 2026-12-13 four beams ran wall to wall straight through the columns: from below they read as
+	# dark slabs slanting across the ceiling, with hooks of brick sticking out above the capitals.
+	# The ceiling casts the moon's shadow. Nothing above it does: the yard's snow slab, the nave's flagstones and this
+	# ceiling were all shadowless. So the moonlight through the nave's windows fell straight through onto the crypt
+	# floor, in white, jagged patches round the broken slab. The tunnel never had this: its vault casts.
+	Props.block(g, Vector3(c.position.x, VAULT_Y - 0.06, c.position.y), Vector3(c.end.x, VAULT_Y, c.end.y), "brick_cellar")
+	var spring: float = -1.75   # the capitals' top
 	for ax: float in [23.4, 26.6]:
-		_vault_bay_arch(g, Vector3(ax, -2.0, c.position.y), Vector3(ax, -2.0, c.end.y), 1.3)
+		var zs: Array[float] = [c.position.y, -49.0, -44.6, c.end.y]
+		for i: int in 3:
+			_vault_bay_arch(g, Vector3(ax, spring, zs[i]), Vector3(ax, spring, zs[i + 1]), 0.98)
+		for zw: float in [c.position.y, c.end.y]:
+			var into: float = 1.0 if zw < AXIS_Z else -1.0
+			Props.block(g, Vector3(ax - 0.28, spring - 0.22, minf(zw, zw + into * 0.32)), Vector3(ax + 0.28, spring, maxf(zw, zw + into * 0.32)), "stone")
 	for az: float in [-49.0, -44.6]:
-		_vault_bay_arch(g, Vector3(c.position.x, -2.0, az), Vector3(c.end.x, -2.0, az), 1.3)
+		var xs: Array[float] = [c.position.x, 23.4, 26.6, c.end.x]
+		for i: int in 3:
+			_vault_bay_arch(g, Vector3(xs[i], spring, az), Vector3(xs[i + 1], spring, az), 0.98)
+		for xw: float in [c.position.x, c.end.x]:
+			var inx: float = 1.0 if xw < 25.0 else -1.0
+			Props.block(g, Vector3(minf(xw, xw + inx * 0.32), spring - 0.22, az - 0.28), Vector3(maxf(xw, xw + inx * 0.32), spring, az + 0.28), "stone")
 	for cc: Vector2 in CRYPT_COLS:
 		Props.block(g, Vector3(cc.x - 0.38, CY, cc.y - 0.38), Vector3(cc.x + 0.38, CY + 0.25, cc.y + 0.38), "stone")
 		Props.block(g, Vector3(cc.x - 0.4, -1.95, cc.y - 0.4), Vector3(cc.x + 0.4, -1.75, cc.y + 0.4), "stone")
+	# the coffin shelves: their colliders (KryptaShelfE/S) are not drawn, so the coffins on them floated. Now they are
+	# masonry benches with a slab on top and dark burial niches in the front.
+	for sh: Array in [[Vector3(c.end.x - 0.7, CY, c.position.y), Vector3(c.end.x, CY + 1.2, -49.2), true],
+			[Vector3(25.2, CY, c.end.y - 0.7), Vector3(c.end.x, CY + 1.2, c.end.y), false]]:
+		var lo: Vector3 = sh[0]
+		var hi: Vector3 = sh[1]
+		var along_z: bool = sh[2]
+		Props.block(g, lo, Vector3(hi.x, hi.y - 0.08, hi.z), "cellar_stone")
+		Props.block(g, Vector3(lo.x - (0.04 if along_z else 0.0), hi.y - 0.08, lo.z - (0.0 if along_z else 0.04)), Vector3(hi.x, hi.y, hi.z), "stone")
+		var span: float = (hi.z - lo.z) if along_z else (hi.x - lo.x)
+		var n: int = maxi(1, int(span / 1.3))
+		for k: int in n:
+			var m: float = (lo.z if along_z else lo.x) + span * (float(k) + 0.5) / float(n)
+			if along_z:
+				Props._noshadow(Props.block(g, Vector3(lo.x - 0.01, CY + 0.25, m - 0.45), Vector3(lo.x, CY + 0.8, m + 0.45), "window_dark"))
+			else:
+				Props._noshadow(Props.block(g, Vector3(m - 0.45, CY + 0.25, lo.z - 0.01), Vector3(m + 0.45, CY + 0.8, lo.z), "window_dark"))
 	# the founder's tomb: a chest with panels, its lid cracked across, a plain cross cut in it
 	var t: Rect2 = TOMB
 	Props.block(g, Vector3(t.position.x, CY, t.position.y), Vector3(t.end.x, CY + 0.88, t.end.y), "stone")
@@ -1587,11 +1651,12 @@ static func _dress_crypt(d: Node3D) -> void:
 	Props.block(g, Vector3(t.get_center().x - 0.05, CY + 1.0, t.position.y + 0.25), Vector3(t.get_center().x + 0.05, CY + 1.02, t.end.y - 0.25), "cellar_stone")
 	for pk: float in [t.position.y + 0.4, t.get_center().y, t.end.y - 0.4]:
 		Props.block(g, Vector3(t.position.x - 0.02, CY + 0.2, pk - 0.25), Vector3(t.position.x, CY + 0.7, pk + 0.25), "cellar_stone")
-	# coffins on the shelves (plain oak boxes, one fallen open and empty)
-	for cz: float in [-51.3, -50.4]:
-		_coffin(g, Vector3(c.end.x - 0.35, CY + 1.2, cz + 0.45), 90.0, 0.55)
-	for cx: float in [26.2, 28.4]:
-		_coffin(g, Vector3(cx + 0.6, CY + 1.2, c.end.y - 0.35), 0.0, 0.6)
+	# coffins on the shelves (plain oak boxes, one fallen open and empty). The east shelf holds one: its two used to
+	# overlap. The south shelf has one coffin clear of the arch at x 26.6, and a stone bone chest by the wall.
+	_coffin(g, Vector3(c.end.x - 0.35, CY + 1.2, -50.4), 90.0, 0.55)
+	_coffin(g, Vector3(27.8, CY + 1.2, c.end.y - 0.35), 0.0, 0.6)
+	Props.block(g, Vector3(29.0, CY + 1.2, c.end.y - 0.6), Vector3(30.25, CY + 1.62, c.end.y - 0.08), "stone")
+	Props.block(g, Vector3(28.97, CY + 1.62, c.end.y - 0.63), Vector3(30.28, CY + 1.7, c.end.y - 0.05), "cellar_stone")
 	var fallen: Node3D = Props.group(g, "FallenCoffin", Vector3(29.0, CY, -42.95), 12.0)
 	fallen.rotation.z = deg_to_rad(-14.0)
 	Props.block(fallen, Vector3(-0.9, 0, -0.28), Vector3(0.9, 0.06, 0.28), "furniture")
@@ -1612,6 +1677,7 @@ static func _dress_crypt(d: Node3D) -> void:
 		Props._noshadow(Props.ball(ng, Vector3(0, 0.17, 0.12), Vector3(0.025, 0.05, 0.025), "candle"))
 	Props.lantern(g, Vector3(20.6, CY + 2.15, -48.4), VAULT_Y - 0.06)
 	Props.lantern(g, Vector3(27.9, CY + 2.15, -44.2), VAULT_Y - 0.06)
+	Props.lantern(g, Vector3(25.0, CY + 2.15, -50.6), VAULT_Y - 0.06)
 	Props.cobweb(g, Vector3(c.end.x - 0.02, VAULT_Y - 0.08, c.position.y + 0.02), 0.0, 0.9)
 	Props.cobweb(g, Vector3(c.position.x + 0.02, VAULT_Y - 0.08, c.end.y - 0.02), 180.0, 0.8)
 	Props.puddle(g, Vector3(22.0, CY, -43.2), 1.2, 0.7, 20.0)
