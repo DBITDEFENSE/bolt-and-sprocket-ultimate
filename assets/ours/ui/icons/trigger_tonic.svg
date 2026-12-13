@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+ <defs>
+  <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+  <rect x="0" y="0" width="24" height="24" fill="#ffffff"/>
+   <circle cx="15.36" cy="14.31" r="0.79" fill="#000000"/>
+  </mask>
+ </defs>
+ <g mask="url(#cut)">
+  <circle cx="14.1" cy="15.36" r="4.2" fill="#ffffff"/>
+  <circle cx="18.09" cy="16.41" r="2.52" fill="#ffffff"/>
+  <polygon points="9.38,21.24 18.09,21.24 14.1,15.15" fill="#ffffff"/>
+  <line x1="12.21" y1="12" x2="8.22" y2="2.76" stroke="#ffffff" stroke-width="3.15" stroke-linecap="round"/>
+  <line x1="14.73" y1="11.58" x2="14.1" y2="1.92" stroke="#ffffff" stroke-width="2.94" stroke-linecap="round"/>
+  <line x1="7.59" y1="14.1" x2="1.92" y2="14.1" stroke="#ffffff" stroke-width="1.16" stroke-linecap="butt"/>
+  <line x1="7.8" y1="18.51" x2="2.55" y2="18.51" stroke="#ffffff" stroke-width="1.16" stroke-linecap="butt"/>
+  <line x1="6.96" y1="16.3" x2="3.39" y2="16.3" stroke="#ffffff" stroke-width="1.16" stroke-linecap="butt"/>
+ </g>
+</svg>

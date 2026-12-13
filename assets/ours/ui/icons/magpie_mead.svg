@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+ <defs>
+  <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+  <rect x="0" y="0" width="24" height="24" fill="#ffffff"/>
+   <circle cx="15.99" cy="7.59" r="0.53" fill="#000000"/>
+   <ellipse cx="10.74" cy="13.05" rx="2.52" ry="1.26" transform="rotate(-28.65 10.74 13.05)" fill="#000000"/>
+  </mask>
+ </defs>
+ <g mask="url(#cut)">
+  <ellipse cx="11.58" cy="12.84" rx="5.25" ry="3.25" transform="rotate(-28.65 11.58 12.84)" fill="#ffffff"/>
+  <circle cx="15.36" cy="8.22" r="2.73" fill="#ffffff"/>
+  <polygon points="17.25,7.07 20.4,8.22 17.46,9.27" fill="#ffffff"/>
+  <polygon points="8.85,14.73 10.95,16.2 4.44,22.5 1.92,20.82" fill="#ffffff"/>
+  <line x1="12.42" y1="15.78" x2="13.05" y2="18.93" stroke="#ffffff" stroke-width="0.74" stroke-linecap="butt"/>
+  <line x1="8.85" y1="18.93" x2="17.25" y2="18.93" stroke="#ffffff" stroke-width="0.74" stroke-linecap="butt"/>
+ </g>
+</svg>

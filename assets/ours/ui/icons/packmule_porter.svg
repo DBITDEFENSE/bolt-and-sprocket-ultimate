@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+ <defs>
+  <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+  <rect x="0" y="0" width="24" height="24" fill="#ffffff"/>
+   <circle cx="10.32" cy="9.48" r="0.79" fill="#000000"/>
+   <circle cx="13.68" cy="9.48" r="0.79" fill="#000000"/>
+   <circle cx="10.74" cy="18.51" r="0.63" fill="#000000"/>
+   <circle cx="13.26" cy="18.51" r="0.63" fill="#000000"/>
+  </mask>
+ </defs>
+ <g mask="url(#cut)">
+  <line x1="12" y1="14.1" x2="5.49" y2="1.5" stroke="#ffffff" stroke-width="0.84" stroke-linecap="butt"/>
+  <line x1="12" y1="14.1" x2="12" y2="1.5" stroke="#ffffff" stroke-width="0.84" stroke-linecap="butt"/>
+  <line x1="12" y1="14.1" x2="18.51" y2="1.5" stroke="#ffffff" stroke-width="0.84" stroke-linecap="butt"/>
+  <polygon points="8.43,7.59 15.57,7.59 14.84,17.25 9.16,17.25" fill="#ffffff"/>
+  <circle cx="12" cy="7.59" r="3.57" fill="#ffffff"/>
+  <ellipse cx="12" cy="18.09" rx="3.36" ry="2.73" fill="#ffffff"/>
+  <ellipse cx="7.8" cy="3.81" rx="1.47" ry="3.57" transform="rotate(-28.65 7.8 3.81)" fill="#ffffff"/>
+  <ellipse cx="16.2" cy="3.81" rx="1.47" ry="3.57" transform="rotate(28.65 16.2 3.81)" fill="#ffffff"/>
+ </g>
+</svg>

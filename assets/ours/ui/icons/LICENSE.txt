@@ -1,0 +1,1 @@
+Ours: original in-house work for GRAVELIGHT / Claude Zombies (Devin Blair / DBIT Defense). Every icon is drawn from code by tools/gen_icons_u37.py (shapes written by hand, no traced or downloaded artwork). Same terms as the rest of the project's own code and assets.
