@@ -48,3 +48,58 @@ func test_only_explosives_and_charges_can_break_earth() -> void:
 			assert_gt(int(s.price),0)
 			assert_eq(Deep.Wall.remaining(s,s.hp,"charge",1,false),0.0)
 	assert_eq(count,2)
+
+## T-417 "never a soft-lock": with no grenade in hand, the paid descents plus a charge crate on every main wall reach
+## The Bottom from the surface. Without the crates it is out of reach, so the walls really are on the main route.
+func test_every_main_route_opens_without_a_grenade() -> void:
+	var walls := {}
+	for s: Dictionary in GLData.load_json("res://data/gravelight/map00.json").blast_walls:
+		walls[s.id] = s
+	var with_crates := func(id: String) -> bool:
+		return walls.has(id) and bool(walls[id].main) and int(walls[id].price) > 0 and "charge" in walls[id].explosives
+	var no_crates := func(_id: String) -> bool:
+		return false
+	var bottom := Vector3(26,-27,10)
+	assert_true(_reach(with_crates).has(bottom), "the Bottom with zero grenades")
+	assert_false(_reach(no_crates).has(bottom), "a blast wall really stands on the main route")
+	assert_false(_reach(with_crates).has(Vector3(26,-10,18)), "the cache stays a grenade secret")
+	for room: Vector3 in [Vector3(10,-10,10), Vector3(18,-10,10), Vector3(2,-19,10), Vector3(18,-19,10)]:
+		assert_true(_reach(with_crates).has(room), "main room %s" % room)
+
+func _reach(seal_open: Callable) -> Dictionary:
+	var g := Gen.new()
+	var adj := {&"top": []}
+	for c: Vector3 in g.bays:
+		adj[c] = []
+	for c: Vector3 in g.bays:
+		for d: Vector3 in [Vector3.RIGHT, Vector3.BACK]:
+			var n: Vector3 = c + d * 8
+			var mid: Vector3 = c + d * 4
+			if g.bays.has(n) and (not Gen.SEALS.has(mid) or seal_open.call(Gen.SEALS[mid])):
+				adj[c].append(n)
+				adj[n].append(c)
+	for k: String in Deep.ROUTES:
+		var row: Array = Deep.ROUTES[k]
+		if int(row[2]) <= 0 and not seal_open.call(k):
+			continue
+		var ends: Array = []
+		for at: Vector3 in [row[0], row[1]]:
+			if at.y > -6:
+				ends.append(&"top")   # the surface and the Undercroft are one walkable place
+			else:
+				for c: Vector3 in g.bays:
+					if c.distance_to(at) < 3.0:
+						ends.append(c)
+						break
+		assert_eq(ends.size(), 2, "route %s lands in a bay" % k)
+		if ends.size() == 2:
+			adj[ends[0]].append(ends[1])
+			adj[ends[1]].append(ends[0])
+	var seen := {&"top": true}
+	var todo: Array = [&"top"]
+	while not todo.is_empty():
+		for n: Variant in adj[todo.pop_back()]:
+			if not seen.has(n):
+				seen[n] = true
+				todo.append(n)
+	return seen

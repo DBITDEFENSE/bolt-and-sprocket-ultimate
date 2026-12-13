@@ -30,6 +30,10 @@ var toast: Label
 var veil: ColorRect
 var hide_toast: Tween
 var remote_last := {}
+## Bots sent to a wall's charge crate (pid -> wall), and the last blast that shook the lamps.
+var errands := {}
+var shock_at := Vector3.ZERO
+var shock_until := 0.0
 
 func _ready() -> void:
 	map = get_parent() as MapRoot
@@ -160,6 +164,19 @@ func trip(passage: LadderClimb,p: Player) -> void:
 				followers[bot.player_id] = passage
 
 func bot_step(p: Player,loco: BotLocomotion) -> bool:
+	if errands.has(p.player_id):
+		var wall: Node3D = errands[p.player_id]
+		if wall.opened or p.downed or wall.crate == null:
+			errands.erase(p.player_id)
+			return false
+		if p.global_position.distance_to(wall.crate.global_position) < 2.2:
+			loco.stop()
+			wall.buy(p)
+			errands.erase(p.player_id)
+			wall.asked = wall.opened   # could not pay: a later wait asks again
+		else:
+			loco.move_to(wall.crate.global_position,0.93,1.2)
+		return true
 	if not followers.has(p.player_id):
 		return false
 	var dest: LadderClimb = followers[p.player_id]
@@ -194,9 +211,12 @@ func _process(delta: float) -> void:
 	for centre: Vector3 in gen.groups:
 		var cell: Node3D = gen.groups[centre]
 		cell.visible = absf(centre.y-at.y)<5 and centre.distance_squared_to(at)<625
+	var shaking := Time.get_ticks_msec()*0.001 < shock_until
 	for lamp in gen.lamps:
 		if lamp.is_visible_in_tree():
 			lamp.light_energy = 3.8 if lit else 0.42
+			if shaking and lamp.global_position.distance_to(shock_at) < 16:
+				lamp.light_energy *= randf_range(0.15,1.1)
 	if at.y < -6:
 		if wet(at) and map.player.horizontal_speed() > 1 and not map.player.has_meta(&"deep_splash"):
 			AudioDirector.play_3d("water_splash",at)
@@ -252,6 +272,11 @@ func say(words: String) -> void:
 	hide_toast = create_tween()
 	hide_toast.tween_interval(2.35)
 	hide_toast.tween_property(toast,"modulate:a",0.0,0.6)
+
+## A blast or a cave-in: the lamps near it gutter for `seconds`.
+func shock(at: Vector3, seconds: float) -> void:
+	shock_at = at
+	shock_until = Time.get_ticks_msec()*0.001 + seconds
 
 func dust_screen() -> void:
 	veil.color.a = 0.44
