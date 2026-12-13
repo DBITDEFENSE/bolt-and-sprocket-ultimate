@@ -1,0 +1,199 @@
+extends RefCounted
+## Claude Zombies · The Deep. Each key is an authored 8 m bay, not a random seed.
+## The walking surface is inset by agent clearance. Links join only real portals.
+const ROOMS := {
+	Vector3(2,-10,10): "The Crawl", Vector3(10,-10,10): "Root Hall",
+	Vector3(18,-10,10): "Smugglers' Chapel", Vector3(2,-10,18): "Tally Room",
+	Vector3(10,-10,18): "Brine Cistern", Vector3(18,-10,18): "The Collapse",
+	Vector3(26,-10,18): "Cache", Vector3(10,-10,42): "Rope Well",
+	Vector3(26,-10,-46): "Ossuary", Vector3(2,-19,18): "Lift Shaft",
+	Vector3(10,-19,18): "Rail Gallery", Vector3(18,-19,18): "Sidings",
+	Vector3(2,-19,10): "Pump Hall", Vector3(10,-19,10): "Switch House",
+	Vector3(18,-19,10): "Survey Office", Vector3(26,-19,10): "Winze",
+	Vector3(26,-27,10): "The Bottom"
+}
+const RISES := [Vector3(10,-10,10),Vector3(10,-10,18),Vector3(18,-10,18),
+	Vector3(2,-19,10),Vector3(10,-19,18),Vector3(26,-27,10)]
+const SEALS := {Vector3(22,-10,18): "cache", Vector3(10,-19,14): "rail", Vector3(22,-19,10): "winze"}
+const HEIGHT := 3.15
+var bays := ROOMS.duplicate()
+var lamps: Array[OmniLight3D] = []
+var links := {}
+var groups := {}
+var rng := RandomNumberGenerator.new()
+
+func _init() -> void:
+	for z in range(-46,10,8):
+		bays[Vector3(18,-10,z)] = "Salt Drift"
+	for z in [26,34]:
+		bays[Vector3(10,-10,z)] = "Well Drift"
+	rng.seed = 3616
+
+static func zone(y: float) -> StringName:
+	return &"BOTTOM" if y < -23 else (&"WORKINGS" if y < -14 else &"GALLERIES")
+
+func generate(root: Node3D) -> void:
+	for centre: Vector3 in bays:
+		var cell := Node3D.new()
+		cell.name = "Bay_%s_%s_%s" % [centre.x, -centre.y, centre.z]
+		cell.position = centre
+		root.add_child(cell)
+		groups[centre] = cell
+		var art := Node3D.new()
+		cell.add_child(art)
+		var title: String = bays[centre]
+		var zone_box := ZoneVolume.new()
+		zone_box.zone_id = zone(centre.y)
+		zone_box.size = Vector3(8, HEIGHT, 8)
+		cell.add_child(zone_box)
+		var width := 2.0 if title.ends_with("Drift") and centre.z != -46 else 4.0
+		var floor_key := "dirt" if centre.y == -10 else "cellar_floor"
+		solid(art, Vector3(0,-0.15,0), Vector3(2*width,0.3,8),floor_key)
+		solid(art, Vector3(0,HEIGHT+0.12,0), Vector3(2*width,0.24,8),"dirt")
+		var wall_key := "cellar_stone" if centre.y < -10 or title == "Brine Cistern" else "brick_cellar"
+		for direction in [Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
+			var side := Node3D.new()
+			art.add_child(side)
+			var d: Vector3 = direction
+			side.rotation.y = atan2(d.x,d.z)
+			var cut := bays.has(centre+d*8)
+			var span := 4.0 if d.x else width
+			var depth := width if d.x else 4.0
+			var hole := 1.52 if cut else 0.0
+			for sign_x in [-1,1]:
+				var offset: float = sign_x*(span+hole)*0.5
+				solid(side,Vector3(offset,HEIGHT/2,depth-0.12),Vector3(span-hole,HEIGHT,0.24),wall_key)
+				var x: float = sign_x*(hole+0.14 if cut else span-0.45)
+				Props.obox(side, Vector3(x,1.53,depth-0.34),Vector3(0.23,3.06,0.25),"beam")
+				Props.obox(side, Vector3(x-sign_x*0.27,2.68,depth-0.35),Vector3(0.15,0.98,0.17),"beam",Vector3(0,0,sign_x*-42))
+			Props.obox(side, Vector3(0,2.99,depth-0.35),Vector3(span*2,0.28,0.3),"beam")
+			if cut and (d.x > 0 or d.z > 0):
+				connect_bays(root, centre, d)
+		nav(cell,width)
+		if centre in RISES:
+			var rise := ZombieSpawn.new()
+			rise.zone_id = zone_box.zone_id
+			rise.kind = &"ground"
+			rise.player_zone_only = true
+			rise.position = Vector3(-2.3,0,2.35)
+			cell.add_child(rise)
+			Props.cyl(art,Vector3(-2.3,0.012,2.35),0.73,0.03,"dirt")
+		dress(art,title,centre)
+		var lamp := OmniLight3D.new()
+		lamp.position = Vector3(0.83,2.47,0.65)
+		lamp.light_color = Color("ffbb78") if centre.y >= -10 else Color("a9c5d7")
+		lamp.omni_range = 8.0
+		lamp.shadow_enabled = false
+		cell.add_child(lamp)
+		lamps.append(lamp)
+		Props.lantern(art,lamp.position,HEIGHT)
+		Props.bake(art)
+		cell.visible = false
+
+func solid(parent: Node3D, at: Vector3, size: Vector3, mat: String) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.position = at
+	parent.add_child(body)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.add_child(shape)
+	Props.obox(body, Vector3.ZERO, size, mat)
+	return body
+
+func nav(cell: Node3D, width: float) -> void:
+	var region := NavigationRegion3D.new()
+	var mesh := NavigationMesh.new()
+	var x := width - 1.0
+	mesh.vertices = PackedVector3Array([Vector3(-x,0,-3),Vector3(x,0,-3),Vector3(x,0,3),Vector3(-x,0,3)])
+	mesh.add_polygon(PackedInt32Array([0,1,2,3]))
+	region.navigation_mesh = mesh
+	cell.add_child(region)
+
+func connect_bays(root: Node3D, centre: Vector3, d: Vector3) -> void:
+	var mid := centre + d*4
+	var portal := NavigationLink3D.new()
+	portal.start_position = mid - d*1.1
+	portal.end_position = mid + d*1.1
+	portal.bidirectional = true
+	if SEALS.has(mid):
+		portal.enabled = false
+		links[SEALS[mid]] = portal
+	root.add_child(portal)
+
+func dress(a: Node3D, title: String, centre: Vector3) -> void:
+	Props.cable(a,Vector3(-1.3,2.95,-3.7),Vector3(1.25,2.98,3.7),0.39)
+	if not title.ends_with("Drift"):
+		for i in 9:
+			var angle := rng.randf_range(-25,25)
+			Props.obox(a,Vector3(3.2-rng.randf()*1.1,0.06,2.05+rng.randf()*1.25),Vector3(0.32,0.2,0.46),"stone",Vector3(angle,angle*3,angle))
+	match title:
+		"Root Hall","The Bottom":
+			var bottom := centre.y < -23
+			for i in 26:
+				var radial := Vector3.RIGHT.rotated(Vector3.UP,i*2.4)
+				var elbow := radial*rng.randf_range(0.8,2.8)+Vector3.UP*rng.randf_range(2.15,2.91)
+				Props.pipe(a,Vector3(0,3.18,0),elbow,0.17 if bottom else 0.108,"beam")
+				Props.pipe(a,elbow,radial*3.5+Vector3.UP*rng.randf_range(0.1,2.6),0.063,"beam")
+				if bottom:
+					Props.obox(a,radial*3.8+Vector3.UP*1.4,Vector3(1.1,3.5,1.2),"stone",radial*26)
+			if bottom:
+				Props.cyl(a,Vector3(0,0.58,-2),0.89,1.16,"stone")
+		"Brine Cistern":
+			var water := Interactable.greybox_mat(Color(0.08,0.22,0.23,0.63))
+			water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			water.roughness = 0.12
+			Interactable.add_box(a, Vector3(6.4,0.04,7.6),Vector3(0.59,0.37,0),water)
+			for i in 19:
+				Props.obox(a,Vector3(-3.04,0.15,-3.6+i*0.4),Vector3(1.31,0.24,0.38),"planks")
+			for i in 6:
+				Props.barrel(a,Vector3(3,0.02,-3+i*0.31),0.34*i,0.21,0.51,true)
+		"Smugglers' Chapel":
+			Props.obox(a,Vector3(0,1.72,-3.63),Vector3(0.2,2.45,0.16),"beam")
+			Props.obox(a,Vector3(0,2.16,-3.62),Vector3(1.45,0.19,0.18),"beam")
+			for x in [-2.46,2.46]:
+				for z in [-0.6,1.4]:
+					Props.obox(a,Vector3(x,0.54,z),Vector3(1.6,0.14,0.44),"planks")
+					for leg in [-0.65,0.65]:
+						Props.obox(a,Vector3(x+leg,0.25,z),Vector3(0.1,0.5,0.32),"beam")
+		"Tally Room","Survey Office":
+			Props.crate(a,Vector3(2.86,0,-2.7),1.32,0.15,"17")
+			Props.crate(a,Vector3(2.81,1.32,-2.71),0.75,-0.28)
+			Props.obox(a,Vector3(-2.4,0.53,-3),Vector3(2,1,0.9),"beam")
+			for i in 8:
+				Props.obox(a,Vector3(-2.5,1.043+i*0.012,-3),Vector3(0.49,0.012,0.33),"paper",Vector3(0,i*4,0))
+			Props.obox(a,Vector3(-2.4,1.98,-3.72),Vector3(1.73,1.12,0.045),"paper")
+			for i in 6:
+				Props.obox(a,Vector3(-2.5,1.65+i*0.127,-3.69),Vector3(1.09-i*0.09,0.014,0.02),"iron",Vector3(0,0,i*3))
+		"The Crawl":
+			# A low side passage with an open route along the posts for standing bodies.
+			solid(a,Vector3(2.37,1.92,0),Vector3(1.84,2.04,4.9),"dirt")
+		"The Collapse","Cache":
+			for i in 20:
+				Props.obox(a,Vector3(2.94,0.32+i*0.044,-2.8)+Vector3(rng.randf()-0.5,0,rng.randf()-0.5),Vector3(0.74,0.46,0.63),"stone",Vector3(i*8,i*13,33))
+			Props.obox(a,Vector3(2.3,1.21,-2.54),Vector3(0.24,3.53,0.24),"beam",Vector3(0,0,39))
+		"Rail Gallery","Lift Shaft","Sidings":
+			for i in 12:
+				Props.obox(a,Vector3(-3.7+i*0.66,0.025,0),Vector3(0.22,0.05,2.06),"beam")
+			for z in [-0.64,0.64]:
+				Props.obox(a,Vector3(0,0.08,z),Vector3(8,0.08,0.1),"iron")
+			if title == "Sidings":
+				Props.obox(a,Vector3(2.2,0.85,0),Vector3(1.96,0.85,1.44),"iron")
+				for x in [1.6,2.8]:
+					for z in [-0.65,0.65]:
+						Props.cyl(a,Vector3(x,0.32,z),0.27,0.17,"iron",Vector3(90,0,0))
+		"Pump Hall","Switch House":
+			if title == "Pump Hall":
+				solid(a,Vector3(-2.86,1.49,0.43),Vector3(1.78,0.14,4.33),"planks")
+				Props.railing(a,Vector3(-2,1.55,-1.7),Vector3(-2,1.55,1.84),0.83)
+				for i in 8:
+					solid(a,Vector3(-2.86,0.095+i*0.19,3.42-i*0.21),Vector3(1.34,0.19,0.25),"planks")
+			for x in [-3,-2]:
+				Props.cyl(a,Vector3(x,1.28,-2.83),0.46,2.56,"iron")
+				for y in [0.22,1.83,2.47]:
+					Props.cyl(a,Vector3(x,y,-2.83),0.53,0.11,"metal")
+				Props.pipe(a,Vector3(x,2.66,-2.83),Vector3(x,2.66,3.4),0.125)
+		_:
+			Props.rope_coil(a,Vector3(-1.1,0.04,-2.66))
+			Props.barrel(a,Vector3(1.2,0,-2.76),0.25)

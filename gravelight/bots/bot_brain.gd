@@ -352,6 +352,10 @@ func on_round_started() -> void:
 func _physics_process(delta: float) -> void:
 	if player == null or not player.is_inside_tree() or GameState.phase != GameState.Phase.PLAYING:
 		return
+	if player.carry is LadderClimb and player.has_meta(&"deep"):
+		_pose(delta)
+		_local_view(delta)
+		return
 	if not _nav_ready:
 		_nav_ready = NavigationServer3D.map_get_iteration_id(player.get_world_3d().navigation_map) > 0
 		if not _nav_ready:
@@ -400,7 +404,10 @@ func _physics_process(delta: float) -> void:
 		squad.think_seq += 1
 	loco.clear_look()   # a look lasts one frame: the aim layer (or the executor) asks again every frame
 	var pt: int = BotProf.t()
-	if aim.break_free():
+	if player.has_meta(&"deep") and player.get_meta(&"deep").bot_step(player,loco):
+		if player.carry != null:
+			return
+	elif aim.break_free():
 		loco.stop()   # U10 (T-163): held by a boss's grab: knife it free (the action waits)
 	else:
 		actions.run(action, delta)

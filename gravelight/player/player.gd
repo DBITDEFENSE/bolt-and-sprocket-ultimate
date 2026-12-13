@@ -868,6 +868,8 @@ func _update_movement(delta: float) -> void:
 		target_speed = float(_cfg["sprint_speed"])
 	elif crouching:
 		target_speed = float(_cfg["crouch_speed"])
+	if global_position.y < -6 and has_meta(&"deep") and get_meta(&"deep").wet(global_position):
+		target_speed *= 0.65
 	target_speed *= weapons.move_mult() * lerpf(1.0, weapons.ads_move_mult(), weapons.ads_t) * float(PerkManager.stat(player_id, "move_speed_mult", 1.0))
 	target_speed *= status_move_mult() * extra_move_mult()
 	var horizontal: Vector3 = Vector3(velocity.x, 0, velocity.z)

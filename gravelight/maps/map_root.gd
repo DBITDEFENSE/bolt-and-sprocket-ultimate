@@ -112,6 +112,10 @@ func _ready() -> void:
 	WallBuy.spawn_all(self, map_id)   # T-412: chalks the map json lists that the saved scene lacks (the Bowie on Map 0)
 	Muster.begin_match(_online)   # each human's sidearm and Field Habits for this match (T-079), before they spawn
 	_spawn_players()
+	if map_id == &"map00_crossroads" and has_node("Gameplay/Door_Krypta"):
+		var deep := preload("res://gravelight/world/inn_deep.gd").new()
+		deep.name = "TheDeep"
+		add_child(deep)
 	MapState.attach(self, map_id)   # what the minimap / pause map know this match (Update 04, T-065)
 	hud = Hud.new()
 	add_child(hud)

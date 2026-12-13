@@ -1,6 +1,6 @@
 # PROGRESS
 
-RESUME HERE: UPDATE 36 on u36-deep. Phase 0 measured. Run baseline GPU and GUT after import, then build Phase 1 per docs/u36/DEEP_LAYOUT.md.
+RESUME HERE: UPDATE 36 on u36-deep. Phase 1 staged smoke passed, unit run in .smoke_logs/gut1.txt. Phase 2 seal the arch, cache, rail and winze and add Mole Rat Rum.
 
 RESUME HERE (T-413, cleanup and efficiency; the owner's ask, no work order): 2026-12-11. **ON MASTER.** C: was full (~250 MB free): the 28 idle worktrees and 225 merged local branches are gone (media copied out first; uncommitted work on local `wip/*` branches), ~147 GB free now; there are no worktrees besides the main checkout. Same-behaviour efficiency changes (reload mag copy without duplicate(), GLData.table assert, cached zone lookups, Use cone, NPC frost, Kaltenbrunn grade, two error floods): `docs/perf/t413_cleanup.md`, DECISIONS T-413, `test_cleanup_2026_12.gd`. T-412 loose ends closed (Map 0 POIs refreshed, three tests count fourteen machines). Unit suite: all pass but test_npc_life (warm hands) and test_progression (challenge XP), which fail on master too. **Everything not finished is in `docs/NOT_DONE.md`** (keep it current). Next: the owner's choices in NOT_DONE C23 (release build) and C24 (old builds, captures, TTS backups).
 

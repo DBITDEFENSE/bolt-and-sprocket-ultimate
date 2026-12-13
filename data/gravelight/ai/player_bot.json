@@ -1,4 +1,5 @@
 {
+  "deep_board_m": 1.65,
   "_doc": "Player bot mode (T-071; gravelight/bots/player_bot.gd + bot_trainer.gd, docs/BOT_AI.md section 10). The local human's own survivor driven by the bots' brain (BotBrain with the player-bot options below) while the player watches in first person. Toggle: the bot_mode action (F6), the pause menu, the dev console `botmode on|off`, or `--botmode` on the command line. Any real movement / fire / aim input hands control back at once.",
   "skill": "elite",
   "_skill_doc": "The skills.json preset the agent aims with (its own; the bots keep the Bot Skill setting).",

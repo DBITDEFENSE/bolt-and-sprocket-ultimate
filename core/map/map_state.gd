@@ -80,6 +80,9 @@ static func attach(root: Node, map_id: StringName, game_id: String = "") -> MapS
 	if md == null:
 		push_warning("MapState: no map data for %s (run tools/bake_minimap.sh)" % map_id)
 		return null
+	var annex := root.get_node_or_null("TheDeep")
+	if annex != null and annex.has_method(&"floor_plan"):
+		md = annex.call(&"floor_plan",md)
 	var ms: MapState = MapState.new()
 	ms.name = "MapState"
 	ms.setup(md, root, game_id if game_id != "" else md.game)
