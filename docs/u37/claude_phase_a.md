@@ -54,7 +54,28 @@ The captures come from `gravelight/tools_src/shots_u37.tscn` (off-screen, silent
 
 ## Checks
 
-RESULTS_PLACEHOLDER
+Run on the branch, 2026-12-13 (headless, `--audio-driver Dummy`):
+
+- Import pass (`--import`): clean; the keep `.import` files were left unchanged.
+- `check_scripts.gd`: 1,401 scripts, 0 failed.
+- `python -I tools/assets_manifest.py --check`: current (117 folders).
+- **Full GUT suite:** 4,050 tests, 4,049 passing, 1 failing.
+  - The failure is `test_movement_perf` `test_a_dressed_body_merged_ahead_is_the_body_merged_on_the_spot`
+    (living false: a zombie body merged on a worker thread differs from the one merged on the spot). It fails again
+    when run alone. `ZombieBody` and the body GLBs are unchanged from the base commit 11d3ebc5, so the failure is
+    not from this branch; it is not on the known list either.
+  - The two known reds (`test_npc_life` warm hands, `test_progression` challenge XP) passed this time.
+  - The last layout edit came after the suite, so its tests were rerun: `test_mark_orders` 29/29, `test_ui_theme`
+    8/8, `test_gl_icons` 8/8.
+- **Smokes:**
+  - PASS: `smoke_marks`, `smoke_map_companions`, `smoke_menus` (10 screens), `smoke_menus_pad` (10 screens),
+    `smoke_weapon_bar` (17 checks), `smoke_radar_ping` (the minimap), `smoke_companion_perks`, `smoke_coop_perks`,
+    `smoke_map01_perks`.
+  - FAIL (run twice, both times): `smoke_map_detail`, 1 of 125 checks: "map01: nothing else within 2.5 m of the
+    horse or its rail (nearest: FinePrintPanel at 2.4 m)". This is Map 1's world data, which this branch does not
+    touch.
+- New test: `test_gl_icons.gd` (8 tests: icons load, perks have icons, legend entries have icons and colours, the
+  marks and map kinds resolve, keep imports and licence files, the hooks pass on, screen_scale).
 
 ## Not done, and for the lead
 
