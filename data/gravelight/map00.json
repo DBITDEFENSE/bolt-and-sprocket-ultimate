@@ -7,6 +7,17 @@
     {"id": "rail", "front": -1, "opens": "return drift", "pos": [10, -17.8, 14], "yaw": 0, "hp": 1350, "main": false, "price": 0, "look": "dirt", "buried": false, "explosives": ["frag", "panzerschreck", "panzerschreck_up", "rifle_grenade", "ashlight", "ashlight_up", "elmsfeuer", "elmsfeuer_up", "gramophone", "rocket_jump", "charge"]},
     {"id": "winze", "front": -1, "opens": "bottom shaft", "pos": [22, -17.8, 10], "yaw": 90, "hp": 1600, "main": true, "price": 350, "look": "dirt", "buried": true, "explosives": ["frag", "panzerschreck", "panzerschreck_up", "rifle_grenade", "ashlight", "ashlight_up", "elmsfeuer", "elmsfeuer_up", "gramophone", "rocket_jump", "charge"]}
   ],
+  "deep_ground": {"_doc": "T-416/T-418: the Deep underfoot (TheDeep.speed_mult, Player._update_movement): wading the Brine Cistern scales your speed by wade_mult; below crawl_below_y a crouch or a crawl takes Mole Rat Rum's crawl_speed_mult.", "wade_mult": 0.65, "crawl_below_y": -2.0},
+  "dig": {
+    "_doc": "T-418 Mole Rat Rum's dig spots in the Deep (gravelight/world/dig_spot.gd): soft-earth piles only a holder of the tonic (effect dig) can dig, hold_s seconds of Use. The host rolls what comes up: weights over scrip (an award of `scrip`), ammo (the held gun refilled), grenade (one frag; Scrip if full), powerup (one power-up from the bag at the pile); under Tunnel Rat (III) pistol_chance of the tunnel rat's Webley first, if you don't hold one. A dug pile is the flag deep_dug_<index>; every regrow_rounds rounds the host fills them in. Two piles are in the Cache behind its blast wall.",
+    "hold_s": 1.6,
+    "scrip": 200,
+    "pistol_chance": 0.15,
+    "regrow_rounds": 3,
+    "weights": {"scrip": 0.4, "ammo": 0.25, "grenade": 0.25, "powerup": 0.1},
+    "spots": [[7.4, -10, 7.4], [-0.6, -10, 7.4], [15.4, -10, 15.4], [24.0, -10, 15.4], [23.4, -10, 20.2],
+      [12.6, -19, 15.4], [15.4, -19, 15.4], [28.6, -19, 7.4], [28.6, -27, 9.2]]
+  },
   "power": {
     "vo_delay": 1.5,
     "light_sweep_start": 1.0,

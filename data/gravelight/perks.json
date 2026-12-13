@@ -707,6 +707,56 @@
      }
     }
    }
+  },
+  "mole_rat_rum": {
+   "name": "Mole Rat Rum",
+   "desc": "Crouched or prone below ground you move half again as fast, a blast or a cave-in can't blind or stagger you, and you can dig the soft earth piles in the Deep.",
+   "cost": 2000,
+   "needs_power": true,
+   "_doc": "T-418 (Claude Zombies UPDATE 36; the owner, 2026-12-13: 'maybe even add a perk called Mole Rat'): the tunneller's rum, poured at the altar of the Smugglers' Chapel on Level -2 of Map 0 (perk_layout.json 'fixed' pins it to PerkSpot_Chapel, which the Deep builds at match start; without that spot it is dealt with the others). Useful down there and nearly useless on the surface, on purpose: it trades fear for a little information and never cancels a grab. Effect keys and their readers: crawl_speed_mult x crouch / prone speed while below y -2 on Map 0 (Player._physics_move: the Undercroft and the Deep); dust_guard (blast_wall.gd, the Fear Director's cave-ins: no dust veil, no stagger); dig (dig_spot.gd: the soft-earth piles open; without it they stay shut). II: one_frag (any explosive one-shots a blast wall, blast_wall.gd), crack_m (an unopened wall's chalk mark shows through the earth within this many metres), tremor_m (FearDirector / ambush: a rumble and a sound when an ambusher waits in the roof or floor this close; a warning only). III: grab_break_mult x the fight-back an ambush grab needs (and the sprinter's grab), dig_pistol (a dig spot may turn up the tunnel rat's Webley). IV (permanent): burrow, burrow_m, burrow_cooldown_s (in the Deep only, starting a slide goes under the dirt floor instead and comes up burrow_m on, once per cooldown; inn_deep.gd). Shape 'cabinet' (tools_src/blender/world/perk_cabinets.py mole_rat: an old pump box with copper risers, a miner's arch and a brass mole).",
+   "effects": {
+    "crawl_speed_mult": 1.5,
+    "dust_guard": true,
+    "dig": true
+   },
+   "color": "#75613d",
+   "neon": "#e8a04a",
+   "abbr": "MR",
+   "shape": "pumpbox",
+   "sign": "MOLE RAT",
+   "tiers": {
+    "2": {
+     "name": "Ear to the Ground",
+     "cost": 3000,
+     "desc": "One explosion opens any blast wall, cracked walls show through the earth within 12 m, and you feel a rumble when something waits in the roof or floor within 6 m.",
+     "effects": {
+      "crawl_speed_mult": 1.6,
+      "one_frag": true,
+      "crack_m": 12.0,
+      "tremor_m": 6.0
+     }
+    },
+    "3": {
+     "name": "Tunnel Rat",
+     "cost": 6000,
+     "desc": "You tear free of a grab with half the struggle, and a dig spot may turn up a tunnel rat's revolver.",
+     "effects": {
+      "crawl_speed_mult": 1.7,
+      "grab_break_mult": 0.5,
+      "dig_pistol": true
+     }
+    },
+    "4": {
+     "name": "Burrow",
+     "cost": 12000,
+     "desc": "Permanent. In the Deep a slide takes you under the dirt floor and up again 4 m on, once every 20 s.",
+     "effects": {
+      "burrow": true,
+      "burrow_m": 4.0,
+      "burrow_cooldown_s": 20.0
+     }
+    }
+   }
   }
  },
  "drink_seconds": 1.2,

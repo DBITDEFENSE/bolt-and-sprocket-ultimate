@@ -46,7 +46,7 @@ func generate(root: Node3D) -> void:
 		zone_box.zone_id = zone(centre.y)
 		zone_box.size = Vector3(8, HEIGHT, 8)
 		cell.add_child(zone_box)
-		var width := 2.0 if title.ends_with("Drift") and centre.z != -46 else 4.0
+		var width := bay_width(centre)
 		var floor_key := "dirt" if centre.y == -10 else "cellar_floor"
 		solid(art, Vector3(0,-0.15,0), Vector3(2*width,0.3,8),floor_key)
 		solid(art, Vector3(0,HEIGHT+0.12,0), Vector3(2*width,0.24,8),"dirt")
@@ -102,11 +102,28 @@ func solid(parent: Node3D, at: Vector3, size: Vector3, mat: String) -> StaticBod
 	Props.obox(body, Vector3.ZERO, size, mat)
 	return body
 
+## A bay's half-width across x: the drifts are narrow (but the Salt Drift's last bay opens into the ossuary).
+func bay_width(centre: Vector3) -> float:
+	return 2.0 if str(bays[centre]).ends_with("Drift") and centre.z != -46 else 4.0
+
+static func nav_quad(width: float) -> PackedVector3Array:
+	var x := width - 1.0
+	return PackedVector3Array([Vector3(-x,0,-3),Vector3(x,0,-3),Vector3(x,0,3),Vector3(-x,0,3)])
+
+## The walking surface the Deep builds at runtime, in world space (tests: the baked scene does not carry it).
+func nav_rings() -> Array:
+	var out: Array = []
+	for centre: Vector3 in bays:
+		var ring := PackedVector3Array()
+		for v: Vector3 in nav_quad(bay_width(centre)):
+			ring.append(v + centre)
+		out.append(ring)
+	return out
+
 func nav(cell: Node3D, width: float) -> void:
 	var region := NavigationRegion3D.new()
 	var mesh := NavigationMesh.new()
-	var x := width - 1.0
-	mesh.vertices = PackedVector3Array([Vector3(-x,0,-3),Vector3(x,0,-3),Vector3(x,0,3),Vector3(-x,0,3)])
+	mesh.vertices = nav_quad(width)
 	mesh.add_polygon(PackedInt32Array([0,1,2,3]))
 	region.navigation_mesh = mesh
 	cell.add_child(region)
@@ -150,13 +167,21 @@ func dress(a: Node3D, title: String, centre: Vector3) -> void:
 			for i in 6:
 				Props.barrel(a,Vector3(3,0.02,-3+i*0.31),0.34*i,0.21,0.51,true)
 		"Smugglers' Chapel":
-			Props.obox(a,Vector3(0,1.72,-3.63),Vector3(0.2,2.45,0.16),"beam")
-			Props.obox(a,Vector3(0,2.16,-3.62),Vector3(1.45,0.19,0.18),"beam")
-			for x in [-2.46,2.46]:
-				for z in [-0.6,1.4]:
-					Props.obox(a,Vector3(x,0.54,z),Vector3(1.6,0.14,0.44),"planks")
-					for leg in [-0.65,0.65]:
-						Props.obox(a,Vector3(x+leg,0.25,z),Vector3(0.1,0.5,0.32),"beam")
+			# T-418: the altar on the solid east wall (the north wall is the Salt Drift's doorway); Mole Rat Rum stands
+			# flush beside it on the north (inn_deep.gd chapel_spot). A plank table, two candles, a cut cross over it.
+			Props.obox(a,Vector3(3.66,1.95,0.9),Vector3(0.16,2.1,0.2),"beam")
+			Props.obox(a,Vector3(3.65,2.35,0.9),Vector3(0.18,0.19,1.3),"beam")
+			Props.obox(a,Vector3(3.3,0.86,0.9),Vector3(0.62,0.08,1.6),"planks")
+			for z in [0.25,1.55]:
+				Props.obox(a,Vector3(3.3,0.41,z),Vector3(0.5,0.82,0.1),"beam")
+				Props.cyl(a,Vector3(3.36,0.99,z+0.05),0.035,0.18,"paper")
+			# Pews facing the altar, clear of the three doorways' lanes (west, north and south: x or z within 0.8).
+			for x in [-2.3,1.5]:
+				for z in [-1.55,1.55]:
+					Props.obox(a,Vector3(x,0.54,z),Vector3(0.44,0.14,1.5),"planks")
+					Props.obox(a,Vector3(x-0.2,0.86,z),Vector3(0.06,0.5,1.5),"planks")
+					for leg in [-0.6,0.6]:
+						Props.obox(a,Vector3(x,0.25,z+leg),Vector3(0.32,0.5,0.1),"beam")
 		"Tally Room","Survey Office":
 			Props.crate(a,Vector3(2.86,0,-2.7),1.32,0.15,"17")
 			Props.crate(a,Vector3(2.81,1.32,-2.71),0.75,-0.28)

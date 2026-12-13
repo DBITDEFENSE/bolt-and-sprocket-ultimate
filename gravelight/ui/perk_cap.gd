@@ -39,7 +39,7 @@ const GOLD: Color = Color(1.0, 0.82, 0.3)
 const BRASS: Color = Color(0.78, 0.62, 0.26)
 const GLYPHS: PackedStringArray = ["ironhide_stout", "second_wind", "trigger_tonic", "twin_barrel", "marathon_malt",
 	"hawkeye_brandy", "packmule_porter", "blastproof_bock", "overclock_cordial", "skyhook_sekt", "magpie_mead", "ledger_lager", "rocket_man",
-	"cutthroat_kirsch"]
+	"cutthroat_kirsch", "mole_rat_rum"]
 ## T-183: the cap's enamel and the glyph's tone per tonic ("cream", "ink" or "red": the silhouette's colour; the other
 ## tone is the second colour of the two-tone glyphs). A tonic missing here uses perks.json "color" and picks its tone
 ## by luminance.
@@ -58,6 +58,7 @@ const ENAMEL: Dictionary = {
 	"ledger_lager": ["#ece2c4", "red"],
 	"rocket_man": ["#5c6670", "cream"],   # T-276: a gunmetal grey, the rocket in cream with its black quarters
 	"cutthroat_kirsch": ["#6e1020", "cream"],   # T-412: a dark cherry red, the knife and the cherries in cream
+	"mole_rat_rum": ["#b07a3a", "cream"],   # T-418: a mine-lamp clay ochre (the porter has the brown), the mole coming out of its mound in cream
 }
 
 static var _fallback_font: SystemFont = null
@@ -296,6 +297,8 @@ static func _glyph(ci: CanvasItem, c: Vector2, g: float, perk: StringName, ink: 
 			_rocket(ci, c, g, ink, face, copper, detail)
 		&"cutthroat_kirsch":
 			_cherry_knife(ci, c, g, ink, face, detail)
+		&"mole_rat_rum":
+			_mole(ci, c, g, ink, face, detail)
 
 
 static func _pts(c: Vector2, g: float, unit: Array) -> PackedVector2Array:
@@ -576,6 +579,35 @@ static func _cherry_knife(ci: CanvasItem, c: Vector2, g: float, ink: Color, face
 			ci.draw_circle(at + Vector2(-0.07, -0.07) * g, g * 0.045, face)   # the shine
 	var leaf: PackedVector2Array = PackedVector2Array([joint, joint + Vector2(0.18, -0.16) * g, joint + Vector2(0.36, -0.1) * g, joint + Vector2(0.16, 0.0) * g])
 	ci.draw_colored_polygon(leaf, ink)
+
+
+## Mole Rat Rum (T-418): a mole coming up out of its mound, snout to the right, its two spade paws on the earth and a
+## miner's lamp on its head. Convex pieces only (the mound, the head, the snout, the paws).
+static func _mole(ci: CanvasItem, c: Vector2, g: float, ink: Color, face: Color, detail: bool) -> void:
+	var poly: Callable = func(pts: Array, col: Color) -> void:
+		var out: PackedVector2Array = []
+		for p: Vector2 in pts:
+			out.append(c + p * g)
+		ci.draw_colored_polygon(out, col)
+	var mound: Array = []
+	for i: int in 13:
+		var a: float = PI + PI * float(i) / 12.0
+		mound.append(Vector2(cos(a) * 0.8, 0.62 + sin(a) * 0.36))
+	poly.call(mound, ink)                                                                                        # the mound
+	ci.draw_circle(c + Vector2(-0.06, 0.04) * g, g * 0.36, ink)                                                  # the head
+	poly.call([Vector2(0.18, -0.14), Vector2(0.66, 0.06), Vector2(0.6, 0.14), Vector2(0.2, 0.22)], ink)          # the snout
+	ci.draw_circle(c + Vector2(0.64, 0.1) * g, g * 0.07, face)                                                   # the nose
+	for side: float in [-1.0, 1.0]:                                                                              # the paws
+		var px: float = -0.06 + side * 0.24
+		poly.call([Vector2(px - 0.15, 0.3), Vector2(px + 0.15, 0.3), Vector2(px + 0.2, 0.44), Vector2(px - 0.2, 0.44)], ink)
+		if detail:
+			for k: int in 3:
+				var x: float = px - 0.12 + 0.12 * float(k)
+				ci.draw_line(c + Vector2(x, 0.4) * g, c + Vector2(x + 0.02, 0.48) * g, face, maxf(1.0, g * 0.03))
+	poly.call([Vector2(-0.22, -0.4), Vector2(0.08, -0.4), Vector2(0.06, -0.3), Vector2(-0.2, -0.3)], face)       # the lamp's band
+	ci.draw_circle(c + Vector2(-0.07, -0.44) * g, g * 0.09, face)                                                # the lamp
+	if detail:
+		ci.draw_circle(c + Vector2(0.14, -0.04) * g, g * 0.04, face)                                             # the eye
 
 
 ## Ledger Lager (T-141): the tally mark, four strokes and a fifth across, over the register's ruled line.

@@ -112,13 +112,15 @@ func test_the_deal_pins_it_and_keeps_the_other_twelve() -> void:
 	for sp: Array in load("res://gravelight/tools_src/gen_map00.gd").PERK_SPOTS:
 		var f: Dictionary = sp[4]
 		spots.append({"id": str(sp[0]), "zone": str(sp[1]), "outdoor": bool(f.get("outdoor", false)), "start": bool(f.get("start", false)), "near": bool(f.get("near", false))})
+	# (T-418: the Deep always builds the Smugglers' Chapel's spot on Map 0; Mole Rat Rum is pinned there)
+	spots.append({"id": "chapel", "zone": "GALLERIES", "outdoor": false, "start": false, "near": false, "node": "PerkSpot_Chapel"})
 	var perks: Array = []
 	for id: String in rules["maps"]["map00"]["perks"]:
 		perks.append({"id": id, "cost": int(table[id]["cost"]), "shape": str(table[id]["shape"])})
 	# (T-412 + T-411: Cutthroat Kirsch is pinned to the church's spot the same way: both pinned spots and both pinned
 	# tonics are left out of the old deal)
-	var old_spots: Array = spots.filter(func(s: Dictionary) -> bool: return str(s["id"]) != "launch_bunker" and str(s["id"]).to_lower() != "church")
-	var old_perks: Array = perks.filter(func(p: Dictionary) -> bool: return str(p["id"]) != "rocket_man" and str(p["id"]) != "cutthroat_kirsch")
+	var old_spots: Array = spots.filter(func(s: Dictionary) -> bool: return str(s["id"]) != "launch_bunker" and str(s["id"]).to_lower() != "church" and str(s["id"]) != "chapel")
+	var old_perks: Array = perks.filter(func(p: Dictionary) -> bool: return not ["rocket_man", "cutthroat_kirsch", "mole_rat_rum"].has(str(p["id"])))
 	var no_fixed: Dictionary = rules.duplicate(true)
 	no_fixed.erase("fixed")
 	for seed_v: int in [0, 1, 2, 7, 99, 12345, 4294967295]:
@@ -128,8 +130,10 @@ func test_the_deal_pins_it_and_keeps_the_other_twelve() -> void:
 		var rest: Dictionary = deal.duplicate()
 		rest.erase("rocket_man")
 		rest.erase("cutthroat_kirsch")
+		rest.erase("mole_rat_rum")
 		assert_eq(rest, before, "seed %d: the other twelve stand where they stood before T-276" % seed_v)
 		assert_eq(str(deal.get("cutthroat_kirsch", "")).to_lower(), "church", "seed %d: Cutthroat Kirsch in the church" % seed_v)
+		assert_eq(str(deal.get("mole_rat_rum", "")), "chapel", "seed %d: Mole Rat Rum in the Smugglers' Chapel" % seed_v)
 		assert_true(PerkShuffle.valid(deal, spots, perks, rules), "seed %d: a valid deal" % seed_v)
 
 

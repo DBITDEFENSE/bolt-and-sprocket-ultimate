@@ -557,6 +557,15 @@
     "kielholer_grab": {
       "_doc": "Map 2 (T-153): held by a Kielholer (or DER KIELHOLER) and dragged toward the water; refreshed every tick while held.",
       "move_mult": 0.25
+    },
+    "ambush_grip": {
+      "_doc": "T-419: held by an ambusher in the Deep (FearDirector puts it on the local player): the screen tightens and the sound goes under. No slow: the clutch holds you.",
+      "move_mult": 1.0,
+      "fx": true
+    },
+    "ankle_grab": {
+      "_doc": "T-419: a hand through the Deep's floor holds your ankle (ScareSpot kind floor): rooted, the gun still up.",
+      "move_mult": 0.0
     }
   },
   "emerge": {

@@ -93,14 +93,6 @@
       ],
       "side": [
         {
-          "id": "deep_survey", "title": "Under the Crossroads", "public": true,
-          "steps": [
-            {"id":"enter", "when":{"zone_open":"GALLERIES"}, "hint":"The well rope has fresh knots.", "guide":"Buy the yard well or the descent in the open crypt.", "where":"Carters' Yard", "pos":[10,0,40.35], "done":"Reached the smugglers' galleries."},
-            {"id":"power", "when":{"flag":"deep_lit_once"}, "hint":"Follow the pipes under the tally room.", "guide":"Take the cage down and restore power in Pump Hall.", "where":"Pump Hall", "pos":[2,-19,6.6], "done":"Lit the Workings."},
-            {"id":"record", "when":{"flag":"deep_record"}, "hint":"A survey mark points east through the earth.", "guide":"Blast through east of Survey and read the last page below.", "where":"The Bottom", "pos":[26,-27,8], "done":"Found the surveyor's last page."}
-          ]
-        },
-        {
           "id": "jakub_escape",
           "title": "The Man in the Coal Cage",
           "public": true,
@@ -302,6 +294,14 @@
                 "Ho229"
               ]
             }
+          ]
+        },
+        {
+          "id": "deep_survey", "title": "Under the Crossroads", "public": true,
+          "steps": [
+            {"id":"enter", "when":{"zone_open":"GALLERIES"}, "hint":"The well rope has fresh knots.", "guide":"Buy the yard well or the descent in the open crypt.", "where":"Carters' Yard", "pos":[10,0,40.35], "done":"Reached the smugglers' galleries."},
+            {"id":"power", "when":{"flag":"deep_lit_once"}, "hint":"Follow the pipes under the tally room.", "guide":"Take the cage down and restore power in Pump Hall.", "where":"Pump Hall", "pos":[2,-19,6.6], "done":"Lit the Workings."},
+            {"id":"record", "when":{"flag":"deep_record"}, "hint":"A survey mark points east through the earth.", "guide":"Blast through east of Survey and read the last page below.", "where":"The Bottom", "pos":[26,-27,8], "done":"Found the surveyor's last page."}
           ]
         }
       ]

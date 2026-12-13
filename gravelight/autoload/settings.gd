@@ -133,6 +133,7 @@ var values: Dictionary = {
 	"bot_bonus_perk": true,        # each bot gets one random bonus perk at match start (U02 section 5, bots.json bonus_perk)
 	"bot_ee_help": "full",         # Bot Easter-Egg Help: off / ask (When Asked) / full (Full Partner, the default since T-086) (Update 04 section 5, T-067)
 	"bot_ee_help_rev": 2,          # T-086: a settings file saved before this revision gets the new Full Partner default once
+	"fear": "normal",              # T-419: off / normal / nightmare: the Deep's ambushes and the Fear Director (in co-op the host's)
 	"gore": "full",                # off / low / full: dismemberment and blood (MZ, T-041); the shatter VFX always shows
 	"vfx_quality": "high",         # low / medium / high: particle counts, flash lights, casings, near snow, motes (U05 section 6, T-095; Effects.quality())
 	"homage_bosses": true,         # the homage bosses (the Cousins on Map 0 round 10, PAUL on Kaltenbrunn round 15, THE SLENDER on Totenhafen round 25 / 45); Off = those rounds play normally

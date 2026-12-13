@@ -29,13 +29,14 @@ FP = {
     "barrel": (1.2, 1.9, 1.2), "cabinet": (0.8, 2.3, 0.6), "crate": (1.0, 2.0, 0.65), "twin": (1.2, 2.1, 0.6),
     "teardrop": (1.0, 2.4, 0.9), "periscope": (0.9, 1.8, 0.65), "wagon": (1.7, 1.7, 0.85), "safe": (1.1, 1.9, 0.95),
     "coil": (0.8, 2.3, 0.6),
+    "pumpbox": (0.8, 2.3, 0.6),   # Mole Rat Rum (T-418): the cabinet's footprint
     "glider": (0.8, 2.4, 0.7),   # Skyhook Sekt (UPDATE 07, T-105): a glider fuselage on its tail
     "bandit": (0.9, 2.3, 0.65),  # Magpie Mead (T-105): the Allied-painted cabinet with the bandit lever
 }
 
 PERKS = {
     # id: (shape, brand colour, glass colour, bottle kind)
-    "mole_rat_rum": ("cabinet", "75613d", "c77833", "swingtop"),
+    "mole_rat_rum": ("pumpbox", "75613d", "c77833", "swingtop"),
     "ironhide_stout": ("barrel", "9e2a1e", "3a1a0c", "stout"),
     "second_wind": ("cabinet", "9cc3e0", "b8d8ee", "schnapps"),
     "trigger_tonic": ("crate", "b8c41e", "a8c020", "soda"),
@@ -58,6 +59,8 @@ def layout(shape, fp):
         "barrel": {"sign": (0, 2.2, -0.42), "sign_size": (1.3, 0.36), "win": (0, 1.28, -0.63), "win_size": (0.46, 0.4),
                    "lamp": (0.38, 1.98, -0.05), "price": (0, 0.44, -0.62), "hatch": (0, 0.74, -0.62), "slot": (0.32, 1.02, -0.58)},
         "cabinet": {"sign": (0, 2.62, -0.2), "sign_size": (1.15, 0.3), "win": (0, 1.36, fz - 0.02), "win_size": (0.5, 0.56),
+                    "lamp": (0, 2.36, 0.0), "price": (0, 0.42, fz - 0.02), "hatch": (0, 0.8, fz - 0.02), "slot": (0.28, 1.0, fz - 0.01)},
+        "pumpbox": {"sign": (0, 2.62, -0.2), "sign_size": (1.15, 0.3), "win": (0, 1.36, fz - 0.02), "win_size": (0.5, 0.56),
                     "lamp": (0, 2.36, 0.0), "price": (0, 0.42, fz - 0.02), "hatch": (0, 0.8, fz - 0.02), "slot": (0.28, 1.0, fz - 0.01)},
         "glider": {"sign": (0, 2.62, -0.2), "sign_size": (1.15, 0.3), "win": (0, 1.36, fz - 0.02), "win_size": (0.5, 0.56),
                     "lamp": (0, 2.36, 0.0), "price": (0, 0.42, fz - 0.02), "hatch": (0, 0.8, fz - 0.02), "slot": (0.28, 1.0, fz - 0.01)},

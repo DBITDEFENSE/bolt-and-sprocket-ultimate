@@ -281,6 +281,8 @@ func _spots(with_church: bool) -> Array:
 		var f: Dictionary = sp[4]
 		out.append({"id": str(sp[0]), "zone": str(sp[1]), "outdoor": bool(f.get("outdoor", false)), "start": bool(f.get("start", false)),
 			"near": bool(f.get("near", false)), "node": "PerkSpot_" + str(sp[0])})
+	# (T-418: the Deep always builds the Smugglers' Chapel's spot on Map 0, where Mole Rat Rum is pinned)
+	out.append({"id": "chapel", "zone": "GALLERIES", "outdoor": false, "start": false, "near": false, "node": "PerkSpot_Chapel"})
 	if with_church:
 		# (the church worker's spot: its node is PerkSpot_Church, whatever its spot id)
 		out.append({"id": "church", "zone": "CHURCH", "outdoor": false, "start": false, "near": false, "node": "PerkSpot_Church"})

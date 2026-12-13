@@ -7935,6 +7935,251 @@
       "max_voices": 1,
       "attenuation": "hum",
       "loop": true
+    },
+    "ambush_burst_ceiling": {
+      "files": [
+        "res://gravelight/audio/sfx/deep/ambush_burst_ceiling_01.wav",
+        "res://gravelight/audio/sfx/deep/ambush_burst_ceiling_02.wav",
+        "res://gravelight/audio/sfx/deep/ambush_burst_ceiling_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -2.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 2,
+      "attenuation": "world"
+    },
+    "ambush_burst_floor": {
+      "files": [
+        "res://gravelight/audio/sfx/deep/ambush_burst_floor_01.wav",
+        "res://gravelight/audio/sfx/deep/ambush_burst_floor_02.wav",
+        "res://gravelight/audio/sfx/deep/ambush_burst_floor_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -4.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 2,
+      "attenuation": "world"
+    },
+    "ambush_burst_wall": {
+      "files": [
+        "res://gravelight/audio/sfx/deep/ambush_burst_wall_01.wav",
+        "res://gravelight/audio/sfx/deep/ambush_burst_wall_02.wav",
+        "res://gravelight/audio/sfx/deep/ambush_burst_wall_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -3.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 2,
+      "attenuation": "world"
+    },
+    "ambush_grab_snarl": {
+      "files": [
+        "res://gravelight/audio/sfx/deep/ambush_grab_snarl_01.wav",
+        "res://gravelight/audio/sfx/deep/ambush_grab_snarl_02.wav",
+        "res://gravelight/audio/sfx/deep/ambush_grab_snarl_03.wav",
+        "res://gravelight/audio/sfx/deep/ambush_grab_snarl_04.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -8.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 2,
+      "attenuation": "quiet"
+    },
+    "ambush_struggle": {
+      "files": [
+        "res://gravelight/audio/sfx/deep/ambush_struggle_01.wav",
+        "res://gravelight/audio/sfx/deep/ambush_struggle_02.wav",
+        "res://gravelight/audio/sfx/deep/ambush_struggle_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -6.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 2,
+      "attenuation": "quiet"
+    },
+    "ambush_tell": {
+      "files": [
+        "res://gravelight/audio/sfx/deep/ambush_tell_01.wav",
+        "res://gravelight/audio/sfx/deep/ambush_tell_02.wav",
+        "res://gravelight/audio/sfx/deep/ambush_tell_03.wav",
+        "res://gravelight/audio/sfx/deep/ambush_tell_04.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -12.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 2,
+      "attenuation": "quiet"
+    },
+    "chute_deploy": {
+      "files": [
+        "res://gravelight/audio/sfx/deep/chute_deploy_01.wav",
+        "res://gravelight/audio/sfx/deep/chute_deploy_02.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -3.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 2,
+      "attenuation": "world"
+    },
+    "deep_cave_in": {
+      "files": [
+        "res://gravelight/audio/sfx/deep/deep_cave_in_01.wav",
+        "res://gravelight/audio/sfx/deep/deep_cave_in_02.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": 0.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 1,
+      "attenuation": "world"
+    },
+    "deep_far_voice": {
+      "files": [
+        "res://gravelight/audio/sfx/deep/deep_far_voice_01.wav",
+        "res://gravelight/audio/sfx/deep/deep_far_voice_02.wav",
+        "res://gravelight/audio/sfx/deep/deep_far_voice_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -14.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 1,
+      "attenuation": "world"
+    },
+    "deep_power_trip": {
+      "files": [
+        "res://gravelight/audio/sfx/deep/deep_power_trip.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -2.0,
+      "max_voices": 1,
+      "pitch": [
+        1.0,
+        1.0
+      ],
+      "attenuation": "world"
+    },
+    "deep_tremor": {
+      "files": [
+        "res://gravelight/audio/sfx/deep/deep_tremor_01.wav",
+        "res://gravelight/audio/sfx/deep/deep_tremor_02.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -4.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 1,
+      "attenuation": "quiet"
+    },
+    "jingle_mole_rat_rum": {
+      "files": [
+        "res://gravelight/audio/jingles/mole_rat_rum_01.wav"
+      ],
+      "bus": "Jingles",
+      "volume_db": -4.0,
+      "max_voices": 1,
+      "pitch": [
+        1.0,
+        1.0
+      ],
+      "attenuation": "world"
+    },
+    "perk_hum_mole_rat_rum": {
+      "files": [
+        "res://gravelight/audio/sfx/world/perks/hum_mole_rat_rum.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -10.0,
+      "pitch": [
+        1.0,
+        1.0
+      ],
+      "max_voices": 1,
+      "attenuation": "hum",
+      "loop": true
+    },
+    "player_breath_fast": {
+      "files": [
+        "res://gravelight/audio/sfx/player/player_breath_fast.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -10.0,
+      "pitch": [
+        1.0,
+        1.0
+      ],
+      "max_voices": 1,
+      "attenuation": "quiet",
+      "loop": true
+    },
+    "player_gasp": {
+      "files": [
+        "res://gravelight/audio/sfx/player/player_gasp_01.wav",
+        "res://gravelight/audio/sfx/player/player_gasp_02.wav",
+        "res://gravelight/audio/sfx/player/player_gasp_03.wav",
+        "res://gravelight/audio/sfx/player/player_gasp_04.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -6.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 1,
+      "attenuation": "quiet"
+    },
+    "snatch_screech": {
+      "files": [
+        "res://gravelight/audio/sfx/deep/snatch_screech_01.wav",
+        "res://gravelight/audio/sfx/deep/snatch_screech_02.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -5.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "vol_jitter_db": 1.0,
+      "max_voices": 2,
+      "attenuation": "world"
     }
   }
 }
