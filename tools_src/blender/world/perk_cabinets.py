@@ -35,6 +35,7 @@ FP = {
 
 PERKS = {
     # id: (shape, brand colour, glass colour, bottle kind)
+    "mole_rat_rum": ("cabinet", "75613d", "c77833", "swingtop"),
     "ironhide_stout": ("barrel", "9e2a1e", "3a1a0c", "stout"),
     "second_wind": ("cabinet", "9cc3e0", "b8d8ee", "schnapps"),
     "trigger_tonic": ("crate", "b8c41e", "a8c020", "soda"),
@@ -805,7 +806,29 @@ def overclock(p, fp, lay, en):
     arc.build()
 
 
-SHELLS = {"ironhide_stout": ironhide, "second_wind": second_wind, "trigger_tonic": trigger, "twin_barrel": twin_barrel,
+def mole_rat(p, fp, lay, en):
+    """An old pump box with two copper risers, a miner's arch and a brass mole."""
+    plinth(p, 0.86, 0.69, 0.11)
+    W.box(p, (-0.38,0.11,-0.3), (0.38,1.94,0.3), en, 0.037)
+    for side in [-1,1]:
+        x = side*0.368
+        W.cyl(p,(x,1.05,-0.295),0.042,1.82,"mats_brass")
+        for y in [0.25,0.99,1.83]:
+            W.cyl(p,(x,y,-0.296),0.051,0.066,"lib_iron")
+        for i in range(6):
+            W.dot(p,(side*0.314,0.28+i*0.29,-0.311),0.017,"mats_brass",6)
+    for z in [-0.21,0.2]:
+        W.tube(p,[(0.37*math.cos(i*math.pi/16),1.9+0.37*math.sin(i*math.pi/16),z)
+                  for i in range(17)],0.05,"lib_iron",8)
+    W.sphere(p,(0,2.01,-0.18),(0.44,0.32,0.3),"lib_iron")
+    W.sphere(p,(0,1.99,-0.34),(0.16,0.09,0.12),"mats_brass")
+    for side in [-1,1]:
+        W.dot(p,(side*0.084,2.06,-0.312),0.025,"mats_cream",8)
+        for i in range(3):
+            W.tube(p,[(side*0.16,1.99,-0.3),(side*(0.2+0.03*i),1.91,-0.39)],0.017,"mats_brass",6)
+
+
+SHELLS = {"mole_rat_rum": mole_rat, "ironhide_stout": ironhide, "second_wind": second_wind, "trigger_tonic": trigger, "twin_barrel": twin_barrel,
           "marathon_malt": marathon, "hawkeye_brandy": hawkeye, "packmule_porter": packmule,
           "blastproof_bock": blastproof, "overclock_cordial": overclock,
           # T-105: the two Map 4 cabinets reuse the apothecary shell until their own are modelled on the PC

@@ -35,3 +35,16 @@ func test_two_real_loops_and_separate_cache() -> void:
 			assert_true(g.bays.has(Vector3(x,-10,z)))
 	assert_eq(Gen.SEALS[Vector3(22,-10,18)],"cache")
 	assert_eq(Gen.SEALS[Vector3(22,-19,10)],"winze")
+
+func test_only_explosives_and_charges_can_break_earth() -> void:
+	var walls: Array = GLData.load_json("res://data/gravelight/map00.json").blast_walls
+	var count := 0
+	for s: Dictionary in walls:
+		assert_eq(Deep.Wall.remaining(s,100,"knife",9999,true),100.0)
+		assert_eq(Deep.Wall.remaining(s,100,"panzerschreck",55,false),45.0)
+		assert_eq(Deep.Wall.remaining(s,100,"frag",1,true),0.0)
+		if s.main:
+			count += 1
+			assert_gt(int(s.price),0)
+			assert_eq(Deep.Wall.remaining(s,s.hp,"charge",1,false),0.0)
+	assert_eq(count,2)

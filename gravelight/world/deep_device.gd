@@ -17,6 +17,9 @@ func can_interact(p: Player) -> bool:
 
 func interact(p: Player) -> void:
 	if can_interact(p) and Net.is_authority() and p.global_position.distance_to(global_position)<3.5:
+		if has_meta(&"wall"):
+			get_meta(&"wall").buy(p)
+			return
 		GameState.set_flag(StringName(key))
 		AudioDirector.play_3d("door_creak",global_position)
 		if key=="deep_light":

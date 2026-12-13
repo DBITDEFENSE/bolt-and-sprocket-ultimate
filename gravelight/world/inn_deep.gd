@@ -23,11 +23,38 @@ var ambience := 0.0
 var bed := 0
 var local_lamp: OmniLight3D
 var gate: BuyDoor
+const Wall := preload("res://gravelight/world/blast_wall.gd")
+var walls := {}
+var taught := false
+var toast: Label
+var veil: ColorRect
+var hide_toast: Tween
+var remote_last := {}
 
 func _ready() -> void:
 	map = get_parent() as MapRoot
 	gate = map.get_node("Gameplay/Door_Krypta") as BuyDoor
 	gen.generate(self)
+	var layer := CanvasLayer.new()
+	layer.layer = 7
+	add_child(layer)
+	veil = ColorRect.new()
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	veil.color = Color(0.3,0.2,0.14,0)
+	layer.add_child(veil)
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	toast = Label.new()
+	toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast.add_theme_font_size_override("font_size",23)
+	toast.add_theme_constant_override("outline_size",6)
+	toast.add_theme_color_override("font_outline_color",Color.BLACK)
+	layer.add_child(toast)
+	toast.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	toast.position.y = 116
+	for spec: Dictionary in GLData.load_json("res://data/gravelight/map00.json").blast_walls:
+		var wall := Wall.new()
+		wall.setup(self,spec)
+		walls[spec.id] = wall
 	follow_range = float(GLData.load_json("res://data/gravelight/ai/player_bot.json").deep_board_m)
 	beds = GLData.load_json("res://data/gravelight/map00_ambience.json").deep
 	for k: String in ROUTES:
@@ -156,6 +183,8 @@ func _process(delta: float) -> void:
 	if pulse > 0:
 		return
 	pulse = 0.15
+	for wall: Node in walls.values():
+		wall.update(map.player,pulse)
 	for k: String in climbs:
 		var link: NavigationLink3D = climbs[k]
 		if link.enabled != available(k):
@@ -212,3 +241,48 @@ func floor_plan(base: MapData) -> MapData:
 		var b: Vector3 = ROUTES[k][0]
 		md.connectors.append({"kind":"lift" if k=="lift" else "ladder","a":a,"b":b,"floor_a":md.floor_at(a),"floor_b":md.floor_at(b)})
 	return md
+
+func say(words: String) -> void:
+	toast.text = words
+	toast.modulate.a = 1
+	toast.size = toast.get_minimum_size()
+	toast.position.x = (get_viewport().get_visible_rect().size.x-toast.size.x)/2
+	if hide_toast!=null:
+		hide_toast.kill()
+	hide_toast = create_tween()
+	hide_toast.tween_interval(2.35)
+	hide_toast.tween_property(toast,"modulate:a",0.0,0.6)
+
+func dust_screen() -> void:
+	veil.color.a = 0.44
+	create_tween().tween_property(veil,"color:a",0.0,1.4)
+
+func blast(pid: int,pos: Vector3,kind: String,damage: float,radius: float) -> void:
+	if Net.is_client():
+		if Net.session!=null:
+			Net.session.request_call(self,&"net_by_deep_blast",[pos,kind])
+		return
+	for wall: Node3D in walls.values():
+		var dist := pos.distance_to(wall.global_position)
+		if not wall.opened and dist < minf(radius,4.8):
+			var q := PhysicsRayQueryParameters3D.create(pos,wall.global_position,1)
+			var result := get_world_3d().direct_space_state.intersect_ray(q)
+			if result.is_empty() or result.collider==wall.body:
+				wall.hit(kind,damage*lerpf(1.0,0.3,dist/radius),pid)
+
+func net_callable() -> Array:
+	return ["net_by_deep_blast"]
+
+func net_by_deep_blast(pid: int,pos: Vector3,kind: String) -> void:
+	var p: Player = map.players.get(pid)
+	if not Net.is_authority() or p==null or not pos.is_finite() or p.global_position.distance_to(pos)>24 or kind=="charge":
+		return
+	var now := Time.get_ticks_msec()
+	if now-int(remote_last.get(pid,-1000))<180:
+		return
+	remote_last[pid] = now
+	var f: Dictionary = GLData.table("weapons").lethal.frag
+	var cfg: Dictionary = GLData.table("weapons").weapons.get(kind,{})
+	var proj: Dictionary = cfg.get("projectile",{})
+	var mult := PerkManager.explosive_mults(pid)
+	blast(pid,pos,kind,float(proj.get("splash",f.damage))*mult.x,float(proj.get("radius",f.radius))*mult.y)
