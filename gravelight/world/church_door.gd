@@ -31,17 +31,31 @@ func _ready() -> void:
 			_grille_leaf(h, lw, d, i)
 		else:
 			_oak_leaf(h, lw, d, i)
+		# All the fittings on a leaf share its pivot. Batch per material so
+		# both sets of doors can swing without drawing every stud separately.
+		Props.bake(h)
+		for part: Node in h.get_children():
+			part.set_meta("keep", true)
 
 
 func _oak_leaf(h: Node3D, lw: float, d: float, i: int) -> void:
 	var t: float = 0.09
 	var top: float = height - 0.02
 	# vertical boards with a dark joint between each (drawn as slightly proud planks)
-	var n: int = 4
+	var n: int = 6
 	for k: int in n:
 		var x0: float = lw * float(k) / float(n)
 		var x1: float = lw * float(k + 1) / float(n) - 0.012
-		_block(h, Vector3(d * x0, 0.01, -t * 0.5), Vector3(d * x1, top, t * 0.5), "furniture")
+		_block(h, Vector3(d * x0, 0.01, -t * 0.5), Vector3(d * x1, top, t * 0.5), "board_wood_v")
+	# Raised panels framed by dark stiles, with a brass lozenge in the top rail.
+	for x: float in [0.075, lw - 0.075]:
+		_block(h, Vector3(d * x - 0.04, 0.04, -0.062), Vector3(d * x + 0.04, top, -0.043), "walnut")
+	for y: float in [0.1, top - 0.1]:
+		_block(h, Vector3(d * 0.11, y - 0.045, -0.061), Vector3(d * (lw - 0.11), y + 0.045, -0.043), "walnut")
+	var inset := Vector3(d * lw * 0.5, 1.78, -0.056)
+	Props.obox(h, inset, Vector3(0.41, 0.41, 0.023), "walnut", Vector3(0, 0, 45))
+	Props.obox(h, inset + Vector3.FORWARD * 0.02, Vector3(0.29, 0.29, 0.02), "board_wood_v2", Vector3(0, 0, 45))
+	Props.cyl(h, inset + Vector3.FORWARD * 0.042, 0.079, 0.024, "brass", Vector3(90, 0, 0))
 	# ledges and a brace on the inside face
 	for y: float in [0.35, height * 0.5, height - 0.4]:
 		_block(h, Vector3(d * 0.04, y - 0.08, t * 0.5), Vector3(d * (lw - 0.04), y + 0.08, t * 0.5 + 0.04), "beam")
@@ -63,10 +77,12 @@ func _oak_leaf(h: Node3D, lw: float, d: float, i: int) -> void:
 	_block(h, Vector3(d * rx - 0.05, 1.02, -t * 0.5 - 0.02), Vector3(d * rx + 0.05, 1.12, -t * 0.5), "iron")
 	var ring: MeshInstance3D = MeshInstance3D.new()
 	var tm: TorusMesh = TorusMesh.new()
+	tm.rings = 16
+	tm.ring_segments = 6
 	tm.inner_radius = 0.06
 	tm.outer_radius = 0.08
 	ring.mesh = tm
-	ring.material_override = Mats.get_mat("iron")
+	ring.material_override = Mats.get_mat("brass")
 	ring.position = Vector3(d * rx, 0.96, -t * 0.5 - 0.035)
 	ring.rotation = Vector3(PI * 0.5, 0, 0)
 	ring.set_meta("keep", true)

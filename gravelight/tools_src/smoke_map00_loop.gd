@@ -117,8 +117,10 @@ func _check_static() -> void:
 		_fail("the loop round the building is only %.0f m" % total)
 	# nothing past the edge but the spawn pockets (T-084): points between the pockets, on the road exits and beyond
 	# a pocket's far end are shut; each pocket is reached from inside (the spawn check below) and a body can't follow
-	for q: Vector3 in [Vector3(-26, 0, 0), Vector3(66, 0, 30), Vector3(20, 0, -36), Vector3(20, 0, 70), Vector3(-10.75, 0, -36), Vector3(66, 0, -7.75), Vector3(-26, 0, -7.75), Vector3(38, 0, 70),
-			Vector3(70, 0, 22), Vector3(5, 0, -40), Vector3(-30, 0, 16), Vector3(24, 0, 74)]:
+	# The north boundary now includes two church approaches. Probe between
+	# them and behind the westernmost pocket, outside the enlarged churchyard.
+	for q: Vector3 in [Vector3(-26, 0, 0), Vector3(66, 0, 30), Vector3(31, 0, -35), Vector3(20, 0, 70), Vector3(-10.75, 0, -36), Vector3(66, 0, -7.75), Vector3(-26, 0, -7.75), Vector3(38, 0, 70),
+			Vector3(70, 0, 22), Vector3(-15, 0, -40), Vector3(-30, 0, 16), Vector3(24, 0, 74)]:
 		var path2: PackedVector3Array = NavigationServer3D.map_get_path(map_rid, Vector3(20, 0, -8), q, true)
 		var reached: bool = not path2.is_empty() and path2[path2.size() - 1].distance_to(q) < 2.0
 		print("[loop] past the edge %s: %s" % [str(q), "reachable (WRONG)" if reached else "shut ok"])
@@ -131,7 +133,7 @@ func _check_static() -> void:
 	var qs: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 	qs.shape = cap
 	qs.collision_mask = Player.MASK_MOVE
-	for probe: Array in [[Vector3(5, 1.15, -29.0), Vector3(0, 0, -3.0), "the north pocket's gate"], [Vector3(14, 1.15, -29.0), Vector3(0, 0, -3.0), "the north wall"],
+	for probe: Array in [[Vector3(5, 1.15, -29.0), Vector3(0, 0, -3.0), "the north pocket's gate"], [Vector3(31, 1.15, -29.0), Vector3(0, 0, -3.0), "the north wall"],
 			[Vector3(64.5 - 5.5, 1.15, 22), Vector3(3.0, 0, 0), "the east pocket's gate"]]:
 		qs.transform = Transform3D(Basis.IDENTITY, probe[0])
 		qs.motion = probe[1]
@@ -147,6 +149,8 @@ func _check_static() -> void:
 			_fail("%s stops a shot (%s)" % [probe[2], String((shot_hit["collider"] as Node).name)])
 	# the inn and the yard reach the grounds only through their bought doors
 	for c: Array in [["taproom -> the front", TAPROOM, Vector3(20, 0, -6), "Door_Front"], ["yard -> the carters' road", Vector3(18, 0, 44), Vector3(18, 0, 55), "Door_Gate"],
+			["porch -> church approach", Vector3(20, 0, -8), Vector3(20, 0, -36), "Door_Kirchhof"],
+			["porch -> west churchyard", Vector3(20, 0, -8), Vector3(5, 0, -40), "Door_Kirchhof"],
 			["stable -> the crash field", Vector3(15, 0, 29), Vector3(32, 0, 4), "Door_Front|Door_Gate"]]:
 		var path3: PackedVector3Array = NavigationServer3D.map_get_path(map_rid, c[1], c[2], true)
 		var reached3: bool = not path3.is_empty() and path3[path3.size() - 1].distance_to(c[2]) < 1.0

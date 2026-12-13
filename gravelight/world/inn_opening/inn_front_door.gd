@@ -39,6 +39,16 @@ func _ready() -> void:
 	_block(leaf, Vector3(w - 0.2, 1.0, 0.035), Vector3(w - 0.12, 1.12, 0.07), "iron")     # the latch inside
 	for hy: float in [0.35, height - 0.4]:   # strap hinges
 		_block(leaf, Vector3(0.0, hy - 0.03, 0.06), Vector3(0.5, hy + 0.03, 0.07), "iron")
+	# Frame the porch face and rivet the straps to both sides of the moving leaf.
+	for x: float in [0.085, w - 0.085, w * 0.5]:
+		Props.obox(leaf, Vector3(x, height * 0.5, -0.054), Vector3(0.13, height - 0.06, 0.044), "beam")
+	for h: float in [0.22, height * 0.5, height - 0.22]:
+		Props.obox(leaf, Vector3(w * 0.5, h, -0.08), Vector3(w - 0.05, 0.14, 0.04), "beam")
+		for x: float in [0.085, w * 0.5, w - 0.085]:
+			Props.ball(leaf, Vector3(x, h, -0.1), Vector3.ONE * 0.042, "brass")
+	Props.obox(leaf, Vector3(w - 0.22, 1.02, -0.075), Vector3(0.12, 0.28, 0.035), "iron")
+	Props.ball(leaf, Vector3(w - 0.22, 1.04, -0.126), Vector3.ONE * 0.1, "brass")
+	Props.bake(leaf)
 	# the brackets either side, on the wall's inner face, and the bar in them
 	var face: float = wall * 0.5
 	for bx: float in [-width * 0.5 - 0.1, width * 0.5 + 0.1]:
@@ -66,7 +76,7 @@ func unbar() -> void:
 	if not barred:
 		return
 	barred = false
-	var lean: Transform3D = Transform3D(Basis(Vector3.BACK, deg_to_rad(78.0)), Vector3(width * 0.5 + 0.45, 0.62, wall * 0.5 + 0.12))
+	var lean: Transform3D = Transform3D(Basis(Vector3.BACK, deg_to_rad(78.0)), Vector3(width * 0.5 + 0.45, (width * 0.5 + 0.22) * sin(deg_to_rad(78.0)) + 0.02, wall * 0.5 + 0.12))
 	var tw: Tween = create_tween()
 	tw.tween_property(_bar, "transform", lean, 0.5).set_trans(Tween.TRANS_QUAD)
 

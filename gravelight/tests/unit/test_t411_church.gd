@@ -11,6 +11,7 @@ const CY: float = -3.2
 func test_doors_and_prices() -> void:
 	var map: Node = (load(MAP) as PackedScene).instantiate()
 	for row: Array in [["Door_Kirchhof", 1250, &"FRIEDHOF", ["GROUNDS"]], ["Door_Kirche", 1000, &"KIRCHE", ["FRIEDHOF"]],
+			["Door_KirchhofEast", 1250, &"FRIEDHOF", ["GROUNDS"]], ["Door_KircheTower", 1000, &"KIRCHE", ["FRIEDHOF"]],
 			["Door_Krypta", 1250, &"KRYPTA", ["SCHMUGGLERGANG", "KIRCHE"]], ["Door_Tunnel", 1500, &"SCHMUGGLERGANG", ["KRYPTA", "OLD_CELLAR"]]]:
 		var d: Node = map.find_child(str(row[0]), true, false)
 		assert_not_null(d, str(row[0]))
@@ -24,6 +25,14 @@ func test_doors_and_prices() -> void:
 	assert_true(map.find_child("Door_Kirchhof", true, false) is GateDoor, "the churchyard's gate swings")
 	assert_eq(NodePath(map.find_child("Door_Kirche", true, false).get("swing_node")), NodePath("../KircheSouthDoor"))
 	assert_eq(NodePath(map.find_child("Door_Krypta", true, false).get("swing_node")), NodePath("../KryptaGate"))
+	assert_eq(NodePath(map.find_child("Door_KircheTower", true, false).get("swing_node")), NodePath("../KircheTowerDoor"))
+	var gate: GateDoor = map.find_child("Door_Kirchhof", true, false)
+	var church: GateDoor = map.find_child("Door_Kirche", true, false)
+	assert_ne(gate.link_group, &"")
+	assert_ne(church.link_group, &"")
+	assert_ne(gate.link_group, church.link_group)
+	assert_eq(gate.link_group, map.find_child("Door_KirchhofEast", true, false).get("link_group"))
+	assert_eq(church.link_group, map.find_child("Door_KircheTower", true, false).get("link_group"))
 	# the tunnel's door stands in the Old Cellar's north wall
 	var dt: Node3D = map.find_child("Door_Tunnel", true, false) as Node3D
 	assert_almost_eq(dt.position, Vector3(21.7, CY, 0.0), Vector3(0.01, 0.01, 0.01))
@@ -43,7 +52,8 @@ func test_zones_windows_spawns_and_the_perk_spot() -> void:
 	for z2: String in ["FRIEDHOF", "KIRCHE", "KRYPTA", "SCHMUGGLERGANG"]:
 		assert_true(zn.has(z2), "the minimap names %s" % z2)
 	# the zone volumes say where a point is
-	var probe: Dictionary = {Vector3(15, 0.5, -34): &"FRIEDHOF", Vector3(5, 0.5, -56): &"FRIEDHOF", Vector3(16, 0.5, -46.8): &"KIRCHE",
+	var probe: Dictionary = {Vector3(40, 0.5, -34): &"FRIEDHOF", Vector3(43, 0.5, -44): &"FRIEDHOF",
+		Vector3(-4, 0.5, -48): &"FRIEDHOF", Vector3(15, 0.5, -34): &"FRIEDHOF", Vector3(5, 0.5, -56): &"FRIEDHOF", Vector3(16, 0.5, -46.8): &"KIRCHE",
 		Vector3(28, 0.8, -46.8): &"KIRCHE", Vector3(4.7, 0.5, -46.8): &"KIRCHE", Vector3(25, CY + 0.5, -46.8): &"KRYPTA",
 		Vector3(21.7, CY + 0.5, -30): &"SCHMUGGLERGANG", Vector3(21.7, CY + 0.5, -17): &"SCHMUGGLERGANG", Vector3(21.7, CY + 0.5, -3): &"SCHMUGGLERGANG"}
 	for p: Vector3 in probe.keys():
@@ -77,7 +87,18 @@ func test_zones_windows_spawns_and_the_perk_spot() -> void:
 		assert_true(ps.is_in_group(&"perk_spots") or ps.get_script() != null)
 		assert_eq(str(ps.get("spot_id")), "Church")
 		assert_true(MapChurchGen.CHANCEL.grow(-0.4).has_point(Vector2(ps.position.x, ps.position.z)), "in the chancel")
-	# no shadowed light anywhere in the church (Map 0 is CPU-bound: T-411's brief)
+	# The church adds no shadow maps, even for the window highlights.
+	for shaft: String in ["KirchNorthGlass", "KirchChancelGlass", "KirchRose"]:
+		var light: SpotLight3D = map.find_child(shaft, true, false)
+		assert_not_null(light, shaft)
+		if light != null:
+			assert_false(light.shadow_enabled)
+			assert_gt(light.basis.z.y, 0.0, "from the glass towards the floor")
+	for i: int in MapChurchGen.WALL_LAMPS.size():
+		var lamp: OmniLight3D = map.find_child("OutKirchWalk%d" % i, true, false)
+		assert_not_null(lamp)
+		if lamp != null:
+			assert_false(lamp.shadow_enabled)
 	for lr: Array in MapChurchGen.LAMPS:
 		var l2: Light3D = map.find_child(str(lr[0]), true, false) as Light3D
 		assert_not_null(l2, str(lr[0]))
@@ -118,8 +139,8 @@ func test_navmesh_church_to_the_inn() -> void:
 			["the chamber -> the wall-buy spot", Vector3(21.7, CY, -17.0), Vector3(23.9, CY, -17.0)],
 			["the chamber -> the Old Cellar", Vector3(21.7, CY, -17.0), cellar],
 			["the Old Cellar -> the nave (under the field)", cellar, nave],
-			["a west pocket -> the churchyard", Vector3(-7.5, 0, -44.5), Vector3(2, 0, -44.5)],
-			["an east pocket -> the churchyard", Vector3(43.5, 0, -53.0), Vector3(36, 0, -53.0)],
+			["a west pocket -> the churchyard", MapChurchGen.EDGE_SPAWNS[0][0], Vector3(2, 0, -44.5)],
+			["an east pocket -> the churchyard", MapChurchGen.EDGE_SPAWNS[3][0], Vector3(40, 0, -52)],
 			["W_KIR_N's spawn -> its window", Vector3(10.0, 0, -55.25), Vector3(10.0, 0, -52.7)],
 			["W_KIR_TURM's spawn -> its window", Vector3(-1.25, 0, -46.8), Vector3(1.3, 0, -46.8)],
 			["W_KIR_S's spawn -> its window", Vector3(21.5, 0, -39.05), Vector3(21.5, 0, -40.9)],
@@ -127,6 +148,27 @@ func test_navmesh_church_to_the_inn() -> void:
 		var path: PackedVector3Array = NavigationServer3D.map_get_path(map_rid, c[1], c[2], true)
 		var reached: bool = not path.is_empty() and path[path.size() - 1].distance_to(c[2]) < 1.0
 		assert_true(reached, "%s (ends %s)" % [c[0], str(path[path.size() - 1]) if not path.is_empty() else "nowhere"])
+	# A detour through the original gate or around the pews would still reach
+	# the endpoint. The new walks need a clear direct line, too.
+	for walk: Array in [
+			[Vector3(40, 0, -27), Vector3(40, 0, -54.7)],
+			[Vector3(40, 0, -54.7), Vector3(-2.3, 0, -54.7)],
+			[Vector3(-2.3, 0, -54.7), Vector3(-2.3, 0, -39.6)],
+			[Vector3(-2.3, 0, -39.6), Vector3(11, 0, -39.6)],
+			[Vector3(19, 0, -39.6), Vector3(40, 0, -39.6)],
+			[Vector3(11, 0, -39.6), Vector3(11, 0, -36)],
+			[Vector3(11, 0, -36), Vector3(19, 0, -36)],
+			[Vector3(19, 0, -36), Vector3(19, 0, -39.6)],
+			[Vector3(4.7, 0, -54.7), Vector3(4.7, 0, -46.8)],
+			[Vector3(15, 0, -34), Vector3(15, 0, -46.8)]]:
+		var path: PackedVector3Array = NavigationServer3D.map_get_path(map_rid, walk[0], walk[1], true)
+		assert_gte(path.size(), 2, "walk from %s to %s" % walk)
+		if path.size() < 2:
+			continue
+		assert_lt(path[0].distance_to(walk[0]), 0.45)
+		assert_lt(path[-1].distance_to(walk[1]), 0.45)
+		for point: Vector3 in path:
+			assert_lt(point.distance_to(Geometry3D.get_closest_point_to_segment(point, walk[0], walk[1])), 0.5, "direct walk from %s to %s" % walk)
 	# the tunnel runs underground the whole way (no shortcut over the field)
 	var under: PackedVector3Array = NavigationServer3D.map_get_path(map_rid, Vector3(25.0, CY, -43.0), cellar, true)
 	for p: Vector3 in under:
@@ -157,3 +199,4 @@ func test_layout_constants() -> void:
 	for gp: Rect2 in load("res://gravelight/tools_src/gen_map00.gd").edge_pockets():
 		assert_false(gp.intersects(MapChurchGen.YARD.grow(0.5)), "grounds pocket %s clear of the churchyard" % str(gp))
 		assert_false(gp.intersects(MapChurchGen.LANE), "grounds pocket %s clear of the lane" % str(gp))
+		assert_false(gp.intersects(MapChurchGen.EAST_LANE), "grounds pocket %s clear of east path" % str(gp))

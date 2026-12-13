@@ -14,6 +14,7 @@ const CREAK: String = "door_creak"
 @export var rest_deg: float = 55.0
 @export var open_deg: float = 100.0
 @export var mat_key: String = "planks"
+@export var panelled: bool = false
 ## The leaf runs along -X from the hinge (hinged on the doorway's other jamb).
 @export var flip: bool = false
 ## The doorway zone: its size and its centre in this node's frame.
@@ -39,6 +40,29 @@ func _ready() -> void:
 	art.rotation.y = PI if flip else 0.0
 	_leaf.add_child(art)
 	var w: float = width - 0.04
+	if panelled:
+		_panelled_leaf(art, w)
+	else:
+		_plank_leaf(art, w)
+	_doorway()
+	_apply()
+
+
+func _panelled_leaf(art: Node3D, w: float) -> void:
+	# Both faces travel with the hinge. Batch the trim once per door.
+	Props.obox(art, Vector3(w * 0.5, height * 0.5, 0), Vector3(w - 0.03, height, 0.046), "beam")
+	for side: float in [-1, 1]:
+		for x: float in [0.27 * w, 0.73 * w]:
+			for y: float in [height * 0.25, height * 0.75]:
+				var p := Vector3(x, y, 0)
+				Props.obox(art, p + Vector3(0, 0, side * 0.03), Vector3(w * 0.39, height * 0.41, 0.022), "pine")
+				Props.obox(art, p + Vector3(0, 0, side * 0.041), Vector3(w * 0.36, height * 0.38, 0.018), "furniture")
+		Props.obox(art, Vector3(w - 0.084, 0.98, side * 0.035), Vector3(0.082, 0.24, 0.036), "brass")
+		Props.ball(art, Vector3(w - 0.084, 1.01, side * 0.081), Vector3.ONE * 0.086, "brass")
+	Props.bake(art)
+
+
+func _plank_leaf(art: Node3D, w: float) -> void:
 	Props.block(art, Vector3(0.02, 0.0, -0.02), Vector3(w, height, 0.02), mat_key).set_meta("keep", true)
 	for y: float in [0.25, height - 0.3]:   # ledges
 		Props.block(art, Vector3(0.06, y - 0.06, 0.02), Vector3(w - 0.04, y + 0.06, 0.035), "beam").set_meta("keep", true)
@@ -46,6 +70,9 @@ func _ready() -> void:
 	Props.obox(art, Vector3(w * 0.5, height * 0.5, 0.03), Vector3(0.1, brace.length(), 0.015), "beam", Vector3(0, 0, -rad_to_deg(atan2(brace.x, brace.y)))).set_meta("keep", true)
 	Props.cyl(art, Vector3(w - 0.12, 1.0, -0.05), 0.025, 0.05, "brass", Vector3(90, 0, 0)).set_meta("keep", true)
 	Props.cyl(art, Vector3(w - 0.12, 1.0, 0.06), 0.025, 0.05, "brass", Vector3(90, 0, 0)).set_meta("keep", true)
+
+
+func _doorway() -> void:
 	var zone: Area3D = Area3D.new()
 	zone.name = "Doorway"
 	zone.collision_layer = 0
@@ -62,7 +89,6 @@ func _ready() -> void:
 		_near += 1
 		set_process(true))
 	zone.body_exited.connect(func(_b: Node3D) -> void: _near = maxi(0, _near - 1))
-	_apply()
 
 
 func _process(delta: float) -> void:

@@ -44,9 +44,10 @@ func _ready() -> void:
 static func map00_openings(map: Node) -> Array[Dictionary]:
 	var ops: Array[Dictionary] = DoorClearance.buy_door_openings(map)
 	ops.append(DoorClearance.opening("PassageArch", Vector3(20, 0, 22), 0.0, 3.0, 2.6))
-	for rd: Array in [[5.75, 1], [11.75, 2], [20.25, 3]]:
-		ops.append(DoorClearance.opening("RoomDoorway%d" % int(rd[1]), Vector3(float(rd[0]), 3.8, 6.0), 0.0, 1.5, 2.2,
-			map.find_child("RoomDoor%d" % int(rd[1]), true, false)))
+	for number: int in [1, 2, 3]:
+		var leaf: SwingDoor = map.find_child("RoomDoor%d" % number, true, false)
+		var centre := leaf.global_position + Vector3(leaf.width * (-0.5 if leaf.flip else 0.5), 0, 0.15)
+		ops.append(DoorClearance.opening("RoomDoorway%d" % number, centre, 0, leaf.width, 2.2, leaf))
 	# the front door: its swinging leaf belongs in the doorway; since T-080 the doorway is the bought door Door_Front
 	# ("Out Front", a GateDoor that swings the leaf), so the leaf is skipped in that door's own opening too
 	var fd: Node = map.find_child("InnFrontDoor", true, false)
@@ -54,7 +55,7 @@ static func map00_openings(map: Node) -> Array[Dictionary]:
 	for o: Dictionary in ops:
 		if str(o["name"]) == "Door_Front":
 			o["skip"] = [df, fd]
-	ops.append(DoorClearance.opening("FrontDoor", Vector3(20, 0, 0), 0.0, 1.6, 2.4, [fd, df]))
+	ops.append(DoorClearance.opening("FrontDoor", (fd as InnFrontDoor).global_position, 0, fd.get("width"), fd.get("height"), [fd, df]))
 	return ops
 
 

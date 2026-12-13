@@ -11,6 +11,7 @@ extends SceneTree
 ## Frame: +X east, +Z south, +Y up. The taproom's north wall is z = 0. 1 unit = 1 m.
 
 const OUT: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
+const Inn = preload("res://gravelight/tools_src/gen_map00_inn.gd")
 const Hay: Script = preload("res://gravelight/world/props_hay.gd")   # T-238: bales, heaps, loose straw, the pitchfork
 const T: float = 0.3          # wall thickness
 const TAP_H: float = 3.5      # taproom ceiling
@@ -28,7 +29,7 @@ const HALL_Z0: float = 5.0
 ## railed on its north and west sides. Its feeds: the stair and two gable windows (W_ATT_W, W_ATT_E) whose zombies stand
 ## on the hoist ledges outside the gables, like the porch-roof ledges below. The BAR and a frag crate are chalked up there.
 const ATT_Y: float = 7.1       # attic floor top
-const ATT_TOP: float = 9.9     # attic ceiling (the boarded underside of the roof)
+const ATT_TOP: float = 9.9     # eaves of the open timber roof
 const ASTAIR_X0: float = 6.4   # the attic flight's foot (its first riser)
 const ASTAIR_X1: float = 12.4  # its head, at the attic floor
 const ASTAIR_Z0: float = 7.75  # the flight's open north edge (2026-11-12: 2.1 m wide, it was 1.75; the owner: "stair way has no space")
@@ -131,16 +132,20 @@ const WAINSCOT_H: float = 1.1
 ## vestibule that Door 1 opens into, and lands a metre inside the upstairs hall; the hall overlooks the well.
 const STAIR_X1: float = 6.0        # the well's east wall (Door 1 is in it)
 const FLIGHT_X1: float = 3.65      # the flight's open edge; the vestibule is x FLIGHT_X1..STAIR_X1
-const STAIR_Z0: float = 14.3       # the foot of the flight (its first riser)
+const STAIR_Z0: float = 13.9       # leave 1.95 m for the turn at the foot
+const STAIR_DOOR_Z: float = 14.9
+const STAIR_DOOR_W: float = 2.0
 const STAIR_Z1: float = 9.0        # its head, in the hall
 ## The inn's front door in the taproom's north wall, under the east porch roof (T-072).
 const FRONT_DOOR_X: float = 20.0
+const FRONT_DOOR_W: float = 2.0
+const SMALL_TABLE: Vector2 = Vector2(16.45, 4.55)
 ## The taproom's added tables (playtest: "the initial room needs more tables", T-072): [centre (x, z), width (x),
 ## depth (z), seating: "chairs" (one each side) / "pair" (west and east) / "benches" (along both long sides)]. They
 ## stand inside the clockwise training loop (1.4 m+ clear of its line, routes_map00.json) or west of it.
 const TAP_TABLES_NEW: Array = [
 	[Vector2(19.0, 9.0), 1.2, 1.2, "chairs"],    # the carters' table (Kubiak and Rother): cards and steins
-	[Vector2(16.0, 4.8), 1.2, 1.2, "chairs"],    # a table cleared in a hurry
+	[SMALL_TABLE, 0.95, 0.95, "two"],    # a smaller two-top leaves the lane from spawn open
 	[Vector2(12.3, 5.4), 0.9, 0.9, "pair"],      # by the hearth: Frau Pohl's coffee, her suitcase beside it
 	[Vector2(8.0, 11.8), 0.9, 2.4, "benches"],   # the long trestle by the stair wall
 ]
@@ -225,6 +230,8 @@ func _process(_delta: float) -> bool:
 			n2.free()
 	_bake_only.clear()
 	get_root().remove_child(map_root)
+	# The pitched roof is solid, but has no playable outdoor surface.
+	Inn.build_roof(self)
 	build_dressing()
 	if _audit_wall_buys() > 0:   # T-227: never save a scene with a chalk hidden behind the dressing
 		push_error("gen_map00: a wall-buy is blocked; the scene was NOT saved")
@@ -474,18 +481,18 @@ func build_geometry() -> void:
 
 	# ---------------- TAPROOM (ground floor)
 	var win: Array = [WIN_SILL, WIN_TOP]
-	wall_x("TapN", 0.0, -T * 0.5, 24 + T * 0.5, 0, TAP_H, [[6.2, 7.8] + win, [16.2, 17.8] + win, [FRONT_DOOR_X - 0.8, FRONT_DOOR_X + 0.8, 0.0, DOOR_H]], "wall", 1)
+	wall_x("TapN", 0.0, -T * 0.5, 24 + T * 0.5, 0, TAP_H, [[6.2, 7.8] + win, [16.2, 17.8] + win, [FRONT_DOOR_X - FRONT_DOOR_W * 0.5, FRONT_DOOR_X + FRONT_DOOR_W * 0.5, 0.0, DOOR_H]], "wall", 1)
 	# the inn's front door under the porch (T-072): drawn and swinging (InnFrontDoor). Until T-080 its opening was
 	# filled with an invisible collider; now it is a bought door (Door_Front, "Out Front", the way onto the GROUNDS):
 	# like every BuyDoor it is not baked, so the navmesh runs through the doorway and the door's own collider shuts it
 	wall_z("TapW", 0.0, 0, 10, 0, TAP_H, [[5.2, 6.8] + win, [8.25, 9.85, 0.0, DOOR_H]], "wall", 1)   # Door 5: the Old Cellar (T-051)
 	wall_z("TapE", 24.0, 0, 16, 0, TAP_H, [[7.2, 8.8] + win, [10.7, 12.3, 0.0, DOOR_H]], "wall", -1)
 	wall_x("TapS", 16.0, STAIR_X1, 24 + T * 0.5, 0, TAP_H, [[19.0, 21.0, 0.0, DOOR_H]], "wall", -1, STAIR_X1 + T * 0.5)   # trim clear of Door 1's jamb
-	# stairwell (x 0..6, z 10..16), full height: the flight along the west wall (3.5 m wide, z 14.3 -> 9.0, so it
+	# stairwell (x 0..6, z 10..16), full height: the flight along the west wall (3.5 m wide, z 13.9 -> 9.0, so it
 	# lands a metre inside the hall), the vestibule beside it with Door 1 in the east wall, the hall overlooking it
 	wall_z("StairW", 0.0, 10, 16 + T * 0.5, 0, UP_TOP, [], "wall", 1)
 	wall_x("StairS", 16.0, -T * 0.5, STAIR_X1, 0, UP_TOP, [], "wall", -1, -1e9, STAIR_X1 - T * 0.5)
-	wall_z("StairE", STAIR_X1, 10, 16, 0, UP_TOP, [[14.3, 15.9, 0.0, DOOR_H]], "wall", 2)
+	wall_z("StairE", STAIR_X1, 10, 16, 0, UP_TOP, [[STAIR_DOOR_Z - STAIR_DOOR_W * 0.5, STAIR_DOOR_Z + STAIR_DOOR_W * 0.5, 0.0, DOOR_H]], "wall", 2)
 	wall_x("StairN", 10.0, FLIGHT_X1, STAIR_X1 + T * 0.5, 0, UP_Y, [], "wall", 2)   # under the hall floor: closes the vestibule from the taproom
 	wall_x("StairNu", 10.0, -T * 0.5, FLIGHT_X1, 0, _stair_y(10.15) - 0.42, [], "wall", -1)   # under the flight's soffit
 	box(geo, "StairRoof", Vector3(-T * 0.5, UP_TOP, 10), Vector3(STAIR_X1 + T * 0.5, UP_TOP + 0.2, 16 + T * 0.5), "roof")
@@ -543,8 +550,11 @@ func build_geometry() -> void:
 	wall_z("UpW", 0.0, 0, 10, UP_Y, UP_TOP, [], "wall_upper", 1)
 	wall_z("UpE", 24.0, 0, 10, UP_Y, UP_TOP, [], "wall_upper", -1)
 	wall_x("UpS", 10.0, STAIR_X1 - T * 0.5, 24 + T * 0.5, UP_Y, UP_TOP, [], "wall_upper", -1)
-	var room_door: Array = [UP_Y, UP_Y + 2.2]
-	wall_x("UpHall", HALL_Z0, 0, 24, UP_Y, UP_TOP, [[5.0, 6.5] + room_door, [11.0, 12.5] + room_door, [19.5, 21.0] + room_door], "wall_upper", 2)
+	var openings: Array = []
+	for door: Array in ROOM_DOORS:
+		var centre := _room_center(door)
+		openings.append([centre - ROOM_DOOR_W * 0.5, centre + ROOM_DOOR_W * 0.5, UP_Y, UP_Y + 2.2])
+	wall_x("UpHall", HALL_Z0, 0, 24, UP_Y, UP_TOP, openings, "wall_upper", 2)
 	wall_z("UpRoom12", 8.0, 0, HALL_Z0, UP_Y, UP_TOP, [], "wall_upper", 2)
 	wall_z("UpRoom23", 16.0, 0, HALL_Z0, UP_Y, UP_TOP, [], "wall_upper", 2)
 	build_attic()
@@ -845,7 +855,6 @@ func build_attic() -> void:
 	wall_x("AttS", 10.0, -T * 0.5, 24 + T * 0.5, ATT_Y, ATT_TOP, [], "wall_upper")
 	wall_z("AttW", 0.0, 0, 10, ATT_Y, ATT_TOP, [[ATT_WIN_Z - 0.8, ATT_WIN_Z + 0.8] + att_win], "stable")
 	wall_z("AttE", 24.0, 0, 10, ATT_Y, ATT_TOP, [[ATT_WIN_Z - 0.8, ATT_WIN_Z + 0.8] + att_win], "stable")
-	box(geo, "AttRoof", Vector3(-T * 0.5, ATT_TOP, -T * 0.5), Vector3(24 + T * 0.5, ATT_TOP + 0.2, 10 + T * 0.5), "roof")
 	box(geo, "AttChimney", Vector3(11.1, ATT_Y, 0.15), Vector3(12.9, ATT_TOP, 0.85), "stone")
 	# the hoist ledges outside the gable windows (the attic windows' zombies stand on them, like the porch roofs')
 	box(geo, "AttLedgeW", Vector3(-2.3, ATT_Y - 0.3, ATT_WIN_Z - 2.2), Vector3(-T * 0.5, ATT_Y, ATT_WIN_Z + 2.2), "planks")
@@ -1274,7 +1283,7 @@ const OUT_MAX: Vector2 = Vector2(60.0, 64.0)
 ## The roadside fence north of the crossroads road has gaps at the north road, a field gate (x 8..11.5) and a fallen
 ## bay (x 19..22), where the round 1 opening's two escapers run through (map00_opening.json); open past x 30.
 const OUT_FENCES: Array = [
-	[Vector2(-20, -13), Vector2(-13.5, -13)], [Vector2(-6.5, -13), Vector2(8, -13)], [Vector2(11.5, -13), Vector2(19, -13)], [Vector2(22, -13), Vector2(30, -13)],
+	[Vector2(-20, -13), Vector2(-13.5, -13)], [Vector2(-6.5, -13), Vector2(8, -13)], [Vector2(11.5, -13), Vector2(17, -13)], [Vector2(23, -13), Vector2(30, -13)],
 	[Vector2(-20, -30), Vector2(-20, -10.2)], [Vector2(-20, -5.3), Vector2(-20, 64)],
 	[Vector2(60, -30), Vector2(60, -10.2)], [Vector2(60, -5.3), Vector2(60, 64)],
 	[Vector2(-20, 64), Vector2(-13.2, 64)], [Vector2(-8.3, 64), Vector2(33, 64)], [Vector2(41, 64), Vector2(60, 64)],
@@ -1635,8 +1644,13 @@ const PERK_SPOTS: Array = [
 ## The guest rooms' swing doors (SwingDoor, build_reactive): [hinge x, flipped (the leaf runs along -X), room]. They
 ## open into the room (-Z) from the hall wall's north face; _spot_grid_build keeps the perk spots out of their swing.
 const ROOM_DOORS: Array = [[6.5, true, 1], [11.0, false, 2], [19.5, false, 3]]
-const ROOM_DOOR_W: float = 1.5
-const ROOM_DOOR_OPEN: float = 100.0
+const ROOM_DOOR_W: float = 1.85
+const ROOM_DOOR_OPEN: float = 106.0  # room 3 also clears the perk machine's approach at full swing
+
+
+func _room_center(door: Array) -> float:
+	return float(door[0]) + ROOM_DOOR_W * (-0.5 if door[1] else 0.5)
+
 ## The floor a spot keeps: the widest machine (the Packmule wagon, 1.7 m) by the deepest (the Ironhide barrel, 1.2 m).
 const PERK_SPOT_W: float = 1.7
 const PERK_SPOT_D: float = 1.2
@@ -1996,7 +2010,7 @@ func build_old_cellar() -> void:
 	wall_x("OCTunS", 21.3, 20.85, 24.0, cy, 0.0, [], "limewash")
 	# ---- inner walls (up to the ceiling): the long middle wall with the root and wine arches, the coal / root / wine
 	# partitions, the ice cellar's brick box (its west wall is the coal room's, with the bricked-up chute)
-	wall_z("OCMid", 10.9, 0.0, 18.5, cy, top, [[1.6, 3.6, cy, cy + 2.4], [10.0, 13.2, cy, cy + 2.55]], "cellar_stone")
+	wall_z("OCMid", 10.9, 0.0, 18.5, cy, top, [[1.5, 4.1, cy, cy + 2.4], [9.6, 13.4, cy, cy + 2.55]], "cellar_stone")
 	wall_x("OCZ8", 8.0, 0.0, 10.9, cy, top, [[2.8, 4.6, cy, cy + 2.3], [8.7, 10.6, cy, cy + 2.3]], "cellar_stone")
 	wall_z("OCX5", 5.0, 0.0, 8.0, cy, top, [[5.9, 7.5, cy, cy + 2.0]], "cellar_stone")
 	wall_x("OCIceN", 5.0, 5.0, 8.3 + T * 0.5, cy, top, [], "brick_cellar")
@@ -2122,6 +2136,7 @@ func build_dressing() -> void:
 	MapChurchGen.build_dressing(self)   # T-411
 	_dress_wreck()
 	_dress_polish()
+	Inn.dress_inn(self)
 	_dress_lighting()
 	_emit_library_props()
 
@@ -2215,13 +2230,13 @@ func _dress_windows_and_doors() -> void:
 	_window(Vector3(14.0, 0, 22.0), 0.0, false)
 	_window(Vector3(12.0, 0, 34.0), 180.0, false)
 	_window(Vector3(22.0, LOFT_TOP, STB_Z1), 180.0, false)   # the loft door over the yard, its lower half boarded (T-084)
-	_door_frame(Vector3(STAIR_X1, 0, 15.1), 90.0, 1.6, DOOR_H)
-	_door_frame(Vector3(FRONT_DOOR_X, 0, 0.0), 0.0, 1.6, DOOR_H)   # the front door (T-072)
+	_door_frame(Vector3(STAIR_X1, 0, STAIR_DOOR_Z), 90.0, STAIR_DOOR_W, DOOR_H)
+	_door_frame(Vector3(FRONT_DOOR_X, 0, 0.0), 0.0, FRONT_DOOR_W, DOOR_H)
 	_door_frame(Vector3(20.0, 0, 16.0), 0.0, 2.0, DOOR_H)
 	_door_frame(Vector3(24.0, 0, 11.5), -90.0, 1.6, DOOR_H)
 	_door_frame(Vector3(20.0, 0, 22.0), 0.0, 3.0, 2.6)
-	for dx: float in [5.75, 11.75, 20.25]:
-		_door_frame(Vector3(dx, UP_Y, HALL_Z0), 0.0, 1.5, 2.2)
+	for door: Array in ROOM_DOORS:
+		_door_frame(Vector3(_room_center(door), UP_Y, HALL_Z0), 0.0, ROOM_DOOR_W, 2.2)
 	# the great doors at the stable's south end (barred)
 	# (the campaign exfil cutscene tweens this group's rotation.x so the doors fall outward: its meshes stay
 	# un-batched, hence the "keep" meta)
@@ -2613,7 +2628,7 @@ func _dress_old_cellar() -> void:
 	_door_frame(Vector3(0.0, 0, 9.05), 90.0, 1.6, DOOR_H)
 	Props.block(g, Vector3(OC_ANNEX_X - 0.2, 3.0, 7.75), Vector3(0.05, 3.1, 18.75), "snow")
 	Props.block(g, Vector3(OC_ANNEX_X - 0.25, 2.75, 7.7), Vector3(0.05, 2.82, 18.8), "beam")
-	Props.snow_drift(g, Vector3(OC_ANNEX_X - 0.4, 0, 13.0), Vector3(1.2, 0.7, 9.0))
+	Props.snow_drift(g, Vector3(OC_ANNEX_X - 0.58, 0, 13.0), Vector3(1.2, 0.7, 9.0))
 	# its outside above the ground: weatherboards over the stone, a sill beam, corner posts
 	Props.block(g, Vector3(OC_ANNEX_X - 0.19, 0.0, 7.83), Vector3(OC_ANNEX_X - 0.15, 2.8, 18.67), "planks")
 	for ez: Array in [[7.83, 7.85], [18.65, 18.67]]:
@@ -2630,7 +2645,7 @@ func _dress_old_cellar() -> void:
 	Props.cobweb(g, Vector3(OC_ANNEX_X + 0.15, 2.78, 8.15), 0.0, 0.7)
 	Props.cobweb(g, Vector3(-0.15, top - 0.02, 18.35), 180.0, 0.7)
 	# ---------------- the wine cellar: low brick arches on three piers, racks on three walls, casks, puddles
-	var spring: float = cy + 1.55
+	var spring: float = cy + 1.89
 	var crown: float = top - 0.05
 	for p: Vector2 in OC_PIERS:
 		_arch(g, Vector3(p.x, spring, 8.15), Vector3(p.x, spring, p.y - 0.35), crown - spring)
@@ -3314,13 +3329,10 @@ func _dress_bar() -> void:
 		Props.cyl(ck, Vector3(bb, 0.5, 0), 0.37, 0.05, "iron", Vector3(0, 0, 90))
 	Props.cyl(ck, Vector3(0.45, 0.32, 0), 0.025, 0.14, "brass", Vector3(0, 0, 90))
 	Props.cyl(ck, Vector3(0.0, 0.5, 0.02), 0.03, 0.08, "beam")   # the bung
-	# the chalked price board on the north wall behind the bar, the ledger and the glasses on the counter
-	Props.block(g, Vector3(6.4, 1.55, 0.15), Vector3(7.25, 2.3, 0.18), "black_paint")
-	Props.block(g, Vector3(6.36, 1.52, 0.15), Vector3(7.29, 1.56, 0.2), "beam")
-	Props.block(g, Vector3(6.36, 2.3, 0.15), Vector3(7.29, 2.34, 0.2), "beam")
-	for li: int in 5:
-		Props.block(g, Vector3(6.5, 2.17 - li * 0.13, 0.181), Vector3(6.5 + 0.35 + (li % 3) * 0.1, 2.19 - li * 0.13, 0.184), "limewash")
-		Props.block(g, Vector3(7.0, 2.17 - li * 0.13, 0.181), Vector3(7.15, 2.19 - li * 0.13, 0.184), "limewash")
+	# Keep the north window clear. The menu hangs on the plaster west of the curtains.
+	Props.obox(g, Vector3(5.18, 1.85, 0.19), Vector3(1.12, 1.22, 0.09), "pine")
+	Props.obox(g, Vector3(5.18, 1.85, 0.24), Vector3(1.015, 1.12, 0.025), "black_paint")
+	Props.stencil(g, Vector3(5.18, 1.85, 0.26), 180, "HEUTE\nKartoffelsuppe\nBrot und Speck\nApfelkuchen\nHauswein", 40, Color(0.92, 0.89, 0.78), 0.0034, SurfaceText.CHALK)
 	Props.block(g, Vector3(6.6, 1.1, z1 + 0.2), Vector3(7.0, 1.14, z1 + 0.5), "paper")
 	for x: float in [4.6, 4.8, 7.0, 8.15]:
 		_glassware("Bar", Vector3(x, 1.1, z1 + 0.35), "stein", 0.94)
@@ -3340,11 +3352,14 @@ func _dress_taproom() -> void:
 	for p: Vector2 in [Vector2(12.5, 11.5), Vector2(16.5, 11.5), Vector2(20.0, 4.5)]:
 		_lib_table(Vector3(p.x, 0, p.y), 1.2, 1.2)
 		for k: int in 4:
+			# Keep a clear sight line down the aisle between the two southern tables.
+			if (p.x == 12.5 and k == 0) or (p.x == 16.5 and k == 2):
+				continue
 			var a: float = TAU * float(k) / 4.0 + 0.4
 			var cp: Vector3 = Vector3(p.x + cos(a) * 0.95, 0, p.y + sin(a) * 0.95)
 			_lib_chair(cp, rad_to_deg(atan2(-(cp.x - p.x), -(cp.z - p.y))) + 180.0 + rng.randf_range(-20, 20), rng.randf() < 0.12)
 		_glassware("Taproom", Vector3(p.x - 0.2, 0.75, p.y + 0.1), "stein", 0.94)
-		Props.cyl(g, Vector3(p.x + 0.25, 0.8, p.y - 0.2), 0.03, 0.1, "candle")
+		Inn.taper(g, Vector3(p.x + 0.25, 0.75, p.y - 0.2), 0.123)
 		Props.block(g, Vector3(p.x + 0.05, 0.751, p.y - 0.05), Vector3(p.x + 0.25, 0.755, p.y + 0.2), "paper", false)
 	_dress_new_tables(g)
 	# benches along the south wall, a rug in front of the hearth, coat rack by the stable door
@@ -3405,14 +3420,16 @@ func _dress_new_tables(g: Node3D) -> void:
 				for off: Vector2 in [Vector2(-0.85, 0), Vector2(0.85, 0), Vector2(0, -0.85), Vector2(0, 0.85)]:
 					var cp: Vector3 = Vector3(c.x + off.x, 0, c.y + off.y)
 					_lib_chair(cp, rad_to_deg(atan2(-off.x, -off.y)) + 180.0)
+			"two":
+				for dz: float in [-0.7, 0.7]:
+					_lib_chair(Vector3(c.x, 0, c.y + dz), 0.0 if dz > 0.0 else 180.0)
 			"pair":
 				for off2: Vector2 in [Vector2(-0.75, 0), Vector2(0.75, 0)]:
 					_lib_chair(Vector3(c.x + off2.x, 0, c.y + off2.y), rad_to_deg(atan2(-off2.x, -off2.y)) + 180.0)
 			"benches":
 				for sx: float in [-1.0, 1.0]:
 					Props.bench(g, Vector3(c.x + sx * 0.75, 0, c.y), 90.0, d - 0.1)
-		Props.cyl(g, Vector3(c.x + w * 0.2, 0.8, c.y - d * 0.15), 0.03, 0.1, "candle")
-		Props.cyl(g, Vector3(c.x + w * 0.2, 0.752, c.y - d * 0.15), 0.05, 0.006, "brass")
+		Inn.taper(g, Vector3(c.x + w * 0.2, 0.75, c.y - d * 0.15), 0.132)
 	# the carters' table (19, 9): steins, the skat hands face down and the pot, a pipe in the ashtray
 	_glassware("Taproom", Vector3(18.7, 0.75, 9.15), "stein", 0.94)
 	_glassware("Taproom", Vector3(19.15, 0.75, 8.55), "stein", 0.94)
@@ -3426,10 +3443,10 @@ func _dress_new_tables(g: Node3D) -> void:
 	Props.cyl(g, Vector3(19.38, 0.79, 9.36), 0.02, 0.04, "furniture")
 	for k2: int in 4:   # the pot: a few coins
 		Props.cyl(g, Vector3(18.95 + k2 * 0.03, 0.756, 9.05), 0.012, 0.004, "brass")
-	# the table cleared in a hurry (16, 4.8): a stein, a mug knocked onto its side
-	_glassware("Taproom", Vector3(15.8, 0.75, 4.6), "stein", 0.94)
-	PropsStory.mug(g, Vector3(16.25, 0.75, 5.0))
-	Props.obox(g, Vector3(16.1, 0.79, 4.45), Vector3(0.08, 0.16, 0.08), "enamel_plate", Vector3(90, 40, 0))
+	var top := Vector3(SMALL_TABLE.x, 0.75, SMALL_TABLE.y)
+	_glassware("Taproom", top + Vector3(-0.2, 0, -0.2), "stein", 0.94)
+	PropsStory.mug(g, top + Vector3(0.22, 0, 0.2))
+	Props.obox(g, top + Vector3(-0.08, 0.04, -0.29), Vector3(0.08, 0.16, 0.08), "enamel_plate", Vector3(90, 40, 0))
 	# Frau Pohl's table (12.3, 5.4): her cup of real coffee, a handkerchief; the suitcase on the floor beside her
 	PropsStory.mug(g, Vector3(12.45, 0.75, 5.35))
 	Props.obox(g, Vector3(12.15, 0.753, 5.55), Vector3(0.18, 0.004, 0.18), "linen", Vector3(0, 25, 0))
@@ -3475,17 +3492,16 @@ func _dress_upstairs() -> void:
 	Props.block(g, Vector3(2.4, UP_Y + 0.012, 0.9), Vector3(4.2, UP_Y + 0.024, 2.6), "rug", false)
 	Props.block(g, Vector3(11.4, UP_Y + 0.012, 1.4), Vector3(13.3, UP_Y + 0.024, 3.4), "rug", false)
 	Props.block(g, Vector3(18.6, UP_Y + 0.012, 2.2), Vector3(21.2, UP_Y + 0.024, 4.6), "rug", false)
-	for ns: Vector3 in [Vector3(2.55, UP_Y, 0.55), Vector3(13.1, UP_Y, 0.55), Vector3(21.1, UP_Y, 4.45)]:
+	for ns: Vector3 in [Vector3(2.55, UP_Y, 0.55), Vector3(13.1, UP_Y, 0.55), Vector3(21.22, UP_Y, 2.61)]:
 		_lib("nightstand", ns, 0.0, Vector3(0.8, 1.0, 0.8), false)
-		Props.cyl(g, ns + Vector3(0.05, 0.64, 0.02), 0.04, 0.02, "brass")
-		Props.cyl(g, ns + Vector3(0.05, 0.7, 0.02), 0.012, 0.1, "candle")
+		Inn.taper(g, ns + Vector3(0.05, 0.63, 0.02), 0.158)
 	for p: Vector3 in [Vector3(4.0, UP_Y + 2.2, 3.0), Vector3(12.0, UP_Y + 2.2, 3.0), Vector3(20.0, UP_Y + 2.2, 3.0), Vector3(12.0, UP_Y + 2.2, 7.0)]:
 		Props.lantern(g, p, UP_TOP - 0.24)   # (the hall's lantern hangs at z 7 since T-224: the attic flight runs along the south wall)
 	Props.lantern(g, Vector3(3.2, 4.6, 12.5), UP_TOP)   # in the stairwell
 
 
-## T-224: the attic (der Dachboden), the Krauses' stored life under the roof: floorboards round the stair well, the
-## boarded ceiling with the roof's tie beams, purlins and rafters' feet showing, a plank dado under the eaves, the
+## T-224: the attic (der Dachboden), the Krauses' stored life under the roof: floorboards round the stair well, the open
+## roof with its tie beams, purlins and rafters, a plank dado under the eaves, the
 ## chimney breast (the cousins chalked their girls on it too; the cat's basket beside it, split logs), the husband's war
 ## trunk of 1916 with his helmet on it, two more trunks, the old wardrobe with its door off, the apple racks under the
 ## north eaves and strings of onions from the beam, a washing line of sheets over the trunks, the cousins' rocking horse
@@ -3501,17 +3517,9 @@ func _dress_attic() -> void:
 	Props.block(g, Vector3(0.15, y, 0.15), Vector3(hx, y + 0.012, 9.85), "floorboards")
 	Props.block(g, Vector3(hx, y, 0.15), Vector3(ASTAIR_X1, y + 0.012, ASTAIR_Z0), "floorboards")
 	Props.block(g, Vector3(ASTAIR_X1, y, 0.15), Vector3(23.85, y + 0.012, 9.85), "floorboards")
-	Props.block(g, Vector3(0.15, ATT_TOP - 0.012, 0.15), Vector3(23.85, ATT_TOP, 9.85), "planks")
 	Props.block(g, Vector3(0.15, y, 0.15), Vector3(23.85, y + 0.9, 0.18), "planks")
 	Props.block(g, Vector3(0.15, y, 9.82), Vector3(23.85, y + 0.9, 9.85), "planks")
-	# the roof's timbers under the boards: tie beams across, king-post stubs, the rafters' feet, a purlin each side
-	for x: float in [2.0, 6.0, 10.0, 14.0, 18.0, 22.0]:
-		Props.block(g, Vector3(x - 0.1, ATT_TOP - 0.46, 0.15), Vector3(x + 0.1, ATT_TOP - 0.2, 9.85), "beam")
-		Props.block(g, Vector3(x - 0.08, ATT_TOP - 0.2, 4.9), Vector3(x + 0.08, ATT_TOP, 5.1), "beam")
-		for s: float in [-1.0, 1.0]:
-			Props.obox(g, Vector3(x, ATT_TOP - 0.18, 5.0 + s * 2.45), Vector3(0.14, 0.14, 5.0), "beam", Vector3(s * 9.0, 0, 0))   # (their feet clear the BAR's chalk)
-	for z: float in [2.4, 7.6]:
-		Props.block(g, Vector3(0.15, ATT_TOP - 0.3, z - 0.08), Vector3(23.85, ATT_TOP - 0.12, z + 0.08), "beam")
+	Inn.trusses(g, ATT_TOP)
 	# the chimney breast: soot, three chalk girls holding hands (the cousins were up here too), the cat's basket, logs
 	PropsStory.stain(g, Vector3(11.2, y + 0.9, 0.853), Vector3(12.8, y + 2.6, 0.857), "soot")
 	for cx: float in [11.45, 12.0, 12.55]:
@@ -3596,7 +3604,7 @@ func _dress_attic() -> void:
 	Props.mirror(g, Vector3(23.75, y + 0.9, 2.2), 90.0, 0.5, 0.7)
 	# the ladder to the roof hatch in the north-east corner, the hatch in the boards
 	Props.ladder_stowed(g, Vector3(15.5, y + 1.3, 0.18), 180.0, 2.7, "beam")   # (T-229: stowed on its hooks over the third trunk; the hatch stays shut)
-	Props.block(g, Vector3(22.1, ATT_TOP - 0.03, 0.4), Vector3(23.1, ATT_TOP - 0.012, 1.3), "furniture")
+	Props.obox(g, Vector3(22.6, ATT_TOP + 0.32, 0.85), Vector3(1.0, 0.07, 1.0), "furniture", Vector3(-31, 0, 0))
 	# the hoists through the gables: the beam, the pulley and the rope down to the ledge, a sack waiting out there;
 	# the ledges' brackets and braces on the wall outside
 	for side: Array in [[-1.0, 0.0], [1.0, 24.0]]:
@@ -3615,7 +3623,6 @@ func _dress_attic() -> void:
 	Props.cobweb(g, Vector3(23.85, ATT_TOP - 0.02, 0.15), -90.0, 0.8)
 	Props.cobweb(g, Vector3(23.85, ATT_TOP - 0.02, 9.85), 180.0, 0.9)
 	Props.cobweb(g, Vector3(0.15, ATT_TOP - 0.02, 9.85), 90.0, 0.8)
-	PropsStory.stain(g, Vector3(14.0, ATT_TOP - 0.02, 4.0), Vector3(16.4, ATT_TOP - 0.016, 6.2), "water_stain")
 	PropsStory.stain(g, Vector3(14.4, y + 0.0125, 4.4), Vector3(16.0, y + 0.0135, 5.9), "water_stain")
 	PropsStory.stain(g, Vector3(0.6, y + 0.0125, 3.6), Vector3(12.4, y + 0.0135, 5.4), "floor_worn")
 	PropsStory.stain(g, Vector3(12.4, y + 0.0125, 3.6), Vector3(23.4, y + 0.0135, 5.4), "floor_worn")
@@ -3900,11 +3907,12 @@ func _dress_exterior() -> void:
 	for x: float in [0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0, 24.0]:
 		if absf(x - 7.0) < 1.0 or absf(x - 17.0) < 1.0:
 			continue
-		Props.block(g, Vector3(x - 0.13, 0, -0.27), Vector3(x + 0.13, ATT_TOP, -0.15), "beam")   # (up the attic storey since T-224)
+		var base: float = TAP_H if absf(x - FRONT_DOOR_X) < FRONT_DOOR_W * 0.5 + 0.13 else 0.0
+		Props.block(g, Vector3(x - 0.13, base, -0.27), Vector3(x + 0.13, ATT_TOP, -0.15), "beam")   # (up the attic storey since T-224)
 	for y: float in [0.25, TAP_H, UP_TOP - 0.1, ATT_Y + 0.1, ATT_TOP - 0.1]:
-		if y < 1.0:   # the front door (x 19.2..20.8) breaks the north sill beam (T-072)
-			Props.block(g, Vector3(-0.27, y - 0.12, -0.27), Vector3(FRONT_DOOR_X - 0.8, y + 0.12, -0.15), "beam")
-			Props.block(g, Vector3(FRONT_DOOR_X + 0.8, y - 0.12, -0.27), Vector3(24.27, y + 0.12, -0.15), "beam")
+		if y < 1.0:   # the front door (x 19..21) breaks the north sill beam (T-072)
+			Props.block(g, Vector3(-0.27, y - 0.12, -0.27), Vector3(FRONT_DOOR_X - FRONT_DOOR_W * 0.5, y + 0.12, -0.15), "beam")
+			Props.block(g, Vector3(FRONT_DOOR_X + FRONT_DOOR_W * 0.5, y - 0.12, -0.27), Vector3(24.27, y + 0.12, -0.15), "beam")
 		else:
 			Props.block(g, Vector3(-0.27, y - 0.12, -0.27), Vector3(24.27, y + 0.12, -0.15), "beam")
 		Props.block(g, Vector3(-0.27, y - 0.12, -0.15), Vector3(-0.15, y + 0.12, 10.15 if y > 7.0 else (16.15 if y > 3.0 else 7.85)), "beam")   # (the Old Cellar's lean-to covers z 7.85+; the attic ends at z 10)
@@ -3929,7 +3937,7 @@ func _dress_exterior() -> void:
 	Props.smoke(g, Vector3(12.0, 14.6, 0.5), 0.3, 1.2, 14)
 	# porch posts' snow caps and drifts against the walls
 	for d: Array in [[Vector3(-1.2, 0, 5.4), Vector3(2.4, 0.9, 4.4)], [Vector3(25.4, 0, 5.3), Vector3(2.0, 0.8, 3.0)], [Vector3(12, 0, -1.0), Vector3(6, 0.7, 1.8)],   # (clear of the lean-to and the light wells, T-051)
-			[Vector3(4, 0, 17.5), Vector3(5, 1.0, 2.2)], [Vector3(STB_X1 + 1.3, 0.25, 27), Vector3(2.2, 0.8, 8)], [Vector3(12.2, 0, 35.4), Vector3(5.6, 1.0, 2.2)],   # kept above the cellar ceiling; clear of the yard door (T-072)
+			[Vector3(4, 0.12, 17.5), Vector3(5, 0.58, 2.2)], [Vector3(STB_X1 + 1.3, 0.25, 27), Vector3(2.2, 0.8, 8)], [Vector3(12.2, 0, 35.4), Vector3(5.6, 1.0, 2.2)],   # kept above the cellar ceiling; clear of the yard door (T-072)
 			[Vector3(STB_X0 - 1.4, 0, 28), Vector3(2.4, 1.0, 9)], [Vector3(-3, 0, -6), Vector3(5, 0.6, 4)], [Vector3(32, 0, 7), Vector3(6, 0.8, 5)]]:
 		Props.snow_drift(g, d[0], d[1])
 	Props.block(g, Vector3(1.5, UP_Y, -2.4), Vector3(6.5, UP_Y + 0.08, -0.15), "snow", false)
@@ -4452,9 +4460,9 @@ func _polish_taproom(g: Node3D) -> void:
 	PropsStory.stain(g, Vector3(BAR_X1 + 0.003, 0.04, BAR_Z0 + 0.1), Vector3(BAR_X1 + 0.007, 0.42, BAR_Z1 - 0.05), "scuff")
 	for sx: Array in [[18.4, 18.92], [21.08, 21.6]]:   # either side of the stable door, not across it (T-072)
 		PropsStory.stain(g, Vector3(float(sx[0]), 0.05, 15.81), Vector3(float(sx[1]), 0.6, 15.814), "scuff")
-	PropsStory.stain(g, Vector3(6.186, 0.05, 13.6), Vector3(6.19, 0.6, 14.22), "scuff")
+	PropsStory.stain(g, Vector3(6.186, 0.05, 13.2), Vector3(6.19, 0.6, 13.82), "scuff")
 	# grime round the door frames, at hand height
-	for gz: Array in [[13.85, 14.25], [15.95, 16.0]]:
+	for gz: Array in [[13.45, 13.85], [15.95, 16.0]]:
 		PropsStory.stain(g, Vector3(6.152, 1.1, float(gz[0])), Vector3(6.156, 2.1, float(gz[1])), "grime")
 	for gx: Array in [[18.55, 18.9], [21.1, 21.45]]:
 		PropsStory.stain(g, Vector3(float(gx[0]), 1.1, 15.843), Vector3(float(gx[1]), 2.2, 15.847), "grime")
@@ -4509,7 +4517,7 @@ func _polish_upstairs(g: Node3D) -> void:
 	PropsStory.stain(g, Vector3(10.6, y + 0.0125, 2.6), Vector3(13.0, y + 0.0135, 4.8), "floor_worn")
 	# ---- Room 3: Josef's overcoat on the chair; the coffee he didn't finish
 	PropsStory.coat_drape(g, Vector3(17.93, y + 0.93, 1.11), 200.0, "cloth_navy")
-	PropsStory.mug(g, Vector3(21.0, y + 0.622, 4.3))
+	PropsStory.mug(g, Vector3(21.12, y + 0.622, 2.46))
 	Props.cobweb(g, Vector3(23.85, UP_TOP - 0.02, 0.15), -90.0, 0.8)
 	PropsStory.stain(g, Vector3(18.6, y + 0.0125, 2.4), Vector3(21.2, y + 0.0135, 4.8), "floor_worn")
 	# ---- the hall: cobwebs at its east end, a stain where the roof leaks, the runner worn to the threads
@@ -4760,7 +4768,8 @@ func build_reactive() -> void:
 	# hides the MP40 on the west wall from the doorway; Rooms 2 and 3 on their west jambs
 	for dd: Array in ROOM_DOORS:
 		var sd: Node3D = _scripted(Node3D.new(), "res://gravelight/world/reactive/swing_door.gd", "RoomDoor%d" % int(dd[2]), {
-			"width": ROOM_DOOR_W, "height": 2.15, "rest_deg": 70.0, "open_deg": ROOM_DOOR_OPEN, "flip": dd[1]})
+			"width": ROOM_DOOR_W, "height": 2.15, "rest_deg": 96.0, "open_deg": ROOM_DOOR_OPEN, "flip": dd[1], "panelled": true,
+			"zone_size": Vector3(ROOM_DOOR_W + 0.2, 2.0, 4.2), "zone_center": Vector3(ROOM_DOOR_W * 0.5, 1, 0)})
 		sd.position = Vector3(float(dd[0]), UP_Y, HALL_Z0 - T * 0.5)
 		r.add_child(sd)
 	# hay that puffs underfoot: the straw on the stable floor, the hay pile, the loft's boards
@@ -4914,16 +4923,17 @@ func _spot_grid_build() -> void:
 		_spot_grid_add(AABB(Vector3(x0, UP_Y + 0.05, hinge.z - ROOM_DOOR_W), Vector3(x1 - x0, 2.1, ROOM_DOOR_W)), "the swing of RoomDoor%d" % int(dd[2]))
 	# what a machine must keep away from: [label, position, radius]
 	_spot_keep.clear()
-	for d: Array in [["Door_Upstairs", Vector3(STAIR_X1, 0, 15.1)], ["Door_Stable", Vector3(20.0, 0, 16.0)], ["Door_Yard", Vector3(8.0, 0, 34.0)],
+	for d: Array in [["Door_Upstairs", Vector3(STAIR_X1, 0, STAIR_DOOR_Z)], ["Door_Stable", Vector3(20.0, 0, 16.0)], ["Door_Yard", Vector3(8.0, 0, 34.0)],
 			["Door_Front", Vector3(FRONT_DOOR_X, 0, 0)], ["Door_Gate", Vector3(18.0, 0, 48.0)], ["Door_Cellar", Vector3(24.0, 0, 11.5)],
 			["Door_OldCellar", Vector3(0.0, 0, 9.05)], ["Door_Lager", Vector3(26.0, CELLAR_Y, LAG_Z0)], ["Door_Dynamo", Vector3(DYN_X0, CELLAR_Y, 35.4)],
-			["StableNorthDoor", Vector3(20.0, 0, 22.0)], ["RoomDoor1", Vector3(5.75, UP_Y, HALL_Z0)], ["RoomDoor2", Vector3(11.75, UP_Y, HALL_Z0)],
-			["RoomDoor3", Vector3(20.25, UP_Y, HALL_Z0)], ["BayArch", Vector3(BAY_X0, CELLAR_Y, (BAY_ARCH.x + BAY_ARCH.y) * 0.5)],
+			["StableNorthDoor", Vector3(20.0, 0, 22.0)], ["BayArch", Vector3(BAY_X0, CELLAR_Y, (BAY_ARCH.x + BAY_ARCH.y) * 0.5)],
 			["CellarBreach", Vector3(24.0, CELLAR_Y, 20.25)], ["CellarStairFoot", Vector3(26.1, CELLAR_Y, 19.0)], ["StairFoot", Vector3(1.9, 0, STAIR_Z0)],
 			["StairHead", Vector3(1.9, UP_Y, STAIR_Z1)], ["AtticStairFoot", Vector3(ASTAIR_X0, UP_Y, 8.8)], ["AtticStairHead", Vector3(ASTAIR_X1, ATT_Y, 8.8)],
 			["HayStairFoot", Vector3(24.35, 0, HSTAIR_Z0)], ["HayStairHead", Vector3(24.35, LOFT_TOP, HSTAIR_Z1)], ["BankDoor", Vector3(-4.5, 0, BANK_Z0)],
 			["OldCellarStairFoot", Vector3(-1.5, CELLAR_Y, 17.5)], ["IceCellarSeal", Vector3(5.0, CELLAR_Y, 6.7)], ["JakubCage", Vector3(OC_CAGE.end.x, CELLAR_Y, 4.9)]]:
 		_spot_keep.append([str(d[0]), d[1], 2.3])
+	for door: Array in ROOM_DOORS:
+		_spot_keep.append(["RoomDoor%d" % int(door[2]), Vector3(_room_center(door), UP_Y, HALL_Z0), 2.3])
 	for w: Array in WINDOWS:
 		_spot_keep.append([str(w[0]), w[2], 2.6])
 		if float((w[2] as Vector3).y) < 1.0:   # where its zombies rise (5 m out) and the way they walk to the boards
@@ -5394,8 +5404,8 @@ func build_environment() -> void:
 		var sp: SpotLight3D = SpotLight3D.new()
 		sp.name = "MoonSpill"
 		sp.position = wp[0]
-		sp.light_color = Color(0.55, 0.65, 1.0)
-		sp.light_energy = 6.0
+		sp.light_color = Inn.COLD
+		sp.light_energy = 12.0
 		sp.light_volumetric_fog_energy = 3.5
 		sp.spot_range = 10.0
 		sp.spot_angle = 22.0
@@ -5408,8 +5418,8 @@ func build_environment() -> void:
 	for wp2: Array in [[Vector3(4.0, UP_Y + 3.4, -3.0), Vector3(4.0, UP_Y, 3.4)], [Vector3(20.0, UP_Y + 3.4, -3.0), Vector3(20.0, UP_Y, 3.4)]]:
 		var su: SpotLight3D = SpotLight3D.new()
 		su.name = "MoonSpillUp"
-		su.light_color = Color(0.55, 0.65, 1.0)
-		su.light_energy = 4.0
+		su.light_color = Inn.COLD
+		su.light_energy = 8.0
 		su.light_volumetric_fog_energy = 2.5
 		su.spot_range = 9.0
 		su.spot_angle = 22.0
@@ -5418,6 +5428,7 @@ func build_environment() -> void:
 		su.look_at_from_position(wp2[0], wp2[1], Vector3.UP)
 	_inn_bulbs()
 	_follow_lights()
+	Inn.light_inn(self)
 	var post: CanvasLayer = CanvasLayer.new()
 	post.set_script(load("res://gravelight/ui/postfx.gd"))
 	post.name = "PostFx"
@@ -5500,8 +5511,8 @@ func _follow_lights() -> void:
 	wg.light_volumetric_fog_energy = 2.0
 	# the candles on the taproom tables and the guest rooms' nightstands
 	for c: Array in [[Vector3(12.75, 0.95, 11.3), "TapLamp1"], [Vector3(16.75, 0.95, 11.3), "TapLamp3"], [Vector3(20.25, 0.95, 4.3), "TapLamp2"],
-			[Vector3(19.24, 0.95, 8.82), "TapLamp3"], [Vector3(8.18, 0.95, 11.44), "TapLamp1"],   # the added tables (T-072)
-			[Vector3(2.6, UP_Y + 0.85, 0.57), "Room1Lamp"], [Vector3(13.15, UP_Y + 0.85, 0.57), "Room2Lamp"], [Vector3(21.15, UP_Y + 0.85, 4.47), "Room3Lamp"]]:
+			[Vector3(SMALL_TABLE.x + 0.19, 0.95, SMALL_TABLE.y - 0.1425), "TapLamp2"], [Vector3(19.24, 0.95, 8.82), "TapLamp3"], [Vector3(8.18, 0.95, 11.44), "TapLamp1"],   # the added tables (T-072)
+			[Vector3(2.6, UP_Y + 0.85, 0.57), "Room1Lamp"], [Vector3(13.15, UP_Y + 0.85, 0.57), "Room2Lamp"], [Vector3(21.27, UP_Y + 0.85, 2.63), "Room3Lamp"]]:
 		var cl: OmniLight3D = _follower(OmniLight3D.new(), "CandleLight", c[0], str(c[1]), 0.7, 0.18) as OmniLight3D
 		cl.light_color = Color(1.0, 0.6, 0.28)
 		cl.omni_range = 3.2
@@ -5613,7 +5624,7 @@ func build_gameplay() -> void:
 	map_root.set("quest_files", PackedStringArray(["res://data/gravelight/quests/map00_radio.json"]))
 	map_root.set("intro_text", "GASTHAUS ZUM KREUZWEG\n23 December 1944 · 9 km northwest of Kaltenbrunn")
 	map_root.set("drop_bounds", Rect2(OUT_MIN, OUT_MAX - OUT_MIN))   # drops from a kill beyond the edge land inside it (T-084)
-	map_root.set("drop_extra", [MapRocketGen.TRACK, MapRocketGen.SITE, MapAirfieldGen.TRACK, MapAirfieldGen.FIELD, MapChurchGen.LANE, MapChurchGen.YARD] as Array[Rect2])   # T-276: and those on the rocket site stay there (T-295: and the airfield)
+	map_root.set("drop_extra", [MapRocketGen.TRACK, MapRocketGen.SITE, MapAirfieldGen.TRACK, MapAirfieldGen.FIELD, MapChurchGen.LANE, MapChurchGen.EAST_LANE, MapChurchGen.YARD] as Array[Rect2])   # T-276: and those on the rocket site stay there (T-295: and the airfield)
 	gameplay = Node3D.new()
 	gameplay.name = "Gameplay"
 	map_root.add_child(gameplay)
@@ -5664,8 +5675,8 @@ func build_gameplay() -> void:
 
 	# doors
 	var d1: Node3D = _scripted(Node3D.new(), "res://gravelight/world/door.gd", "Door_Upstairs", {
-		"door_id": &"door_upstairs", "opens_zone": &"UPSTAIRS", "cost": 750, "size": Vector3(1.6, DOOR_H, 0.25), "label": "Upstairs"})
-	d1.position = Vector3(STAIR_X1, 0, 15.1)
+		"door_id": &"door_upstairs", "opens_zone": &"UPSTAIRS", "cost": 750, "size": Vector3(STAIR_DOOR_W, DOOR_H, 0.25), "label": "Upstairs"})
+	d1.position = Vector3(STAIR_X1, 0, STAIR_DOOR_Z)
 	d1.rotation.y = deg_to_rad(90)
 	gameplay.add_child(d1)
 	var d2: Node3D = _scripted(Node3D.new(), "res://gravelight/world/door.gd", "Door_Stable", {
@@ -5678,7 +5689,7 @@ func build_gameplay() -> void:
 	d4.position = Vector3(8.0, 0, 34.0)
 	gameplay.add_child(d4)
 	# the front door, the round 1 opening's patrons and the gramophone they leave playing on the bar (T-072)
-	var fd: Node3D = _scripted(Node3D.new(), "res://gravelight/world/inn_opening/inn_front_door.gd", "InnFrontDoor", {"width": 1.6, "height": DOOR_H, "wall": T})
+	var fd: Node3D = _scripted(Node3D.new(), "res://gravelight/world/inn_opening/inn_front_door.gd", "InnFrontDoor", {"width": FRONT_DOOR_W, "height": DOOR_H, "wall": T})
 	fd.position = Vector3(FRONT_DOOR_X, 0, 0)
 	gameplay.add_child(fd)
 	build_grounds_gameplay()
@@ -5785,7 +5796,7 @@ func build_grounds_gameplay() -> void:
 	# Door_Front, "Out Front": the front door the round 1 opening's patrons run out of; once bought it is thrown open
 	# for good (InnFrontDoor.held_open). The price is painted on the wall beside it.
 	var df: Node3D = _scripted(Node3D.new(), "res://gravelight/world/gate_door.gd", "Door_Front", {
-		"door_id": &"door_front", "opens_zone": &"GROUNDS", "cost": 1250, "size": Vector3(1.6, DOOR_H, T), "label": "Out Front",
+		"door_id": &"door_front", "opens_zone": &"GROUNDS", "cost": 1250, "size": Vector3(FRONT_DOOR_W, DOOR_H, T), "label": "Out Front",
 		"swing_node": NodePath("../InnFrontDoor"), "swing_deg": 150.0, "label_offset": Vector3(1.45, 1.55, 0.0)})
 	df.position = Vector3(FRONT_DOOR_X, 0, 0)
 	gameplay.add_child(df)
@@ -6091,13 +6102,14 @@ func build_old_cellar_gameplay() -> void:
 		gameplay.add_child(drip)
 	# lights: oil lanterns always lit (the stair, wine cellar, root cellar, the guard's lamp by the cage, the vault);
 	# bare bulbs over the loop and the wine cellar wait for the cellar lever (zone OLD_CELLAR in the sweep)
-	var warm: Color = Color(1.0, 0.68, 0.4)
+	var warm: Color = Color(1.0, 0.573, 0.274)
 	for l: Array in [["OCStairLamp", Vector3(-1.5, 1.85, 12.6), 1.0, 7.0], ["OCStairFootLamp", Vector3(-2.45, cy + 2.1, 17.0), 0.9, 6.5],
 			["OCWineLamp", Vector3(5.4, cy + 1.95, 10.7), 1.5, 9.0], ["OCWineLamp2", Vector3(4.0, cy + 1.95, 16.0), 1.2, 8.0],
 			["OCRootLamp", Vector3(7.6, cy + 1.95, 2.7), 1.2, 7.5], ["OCCageLamp", Vector3(3.9, cy + 2.0, 3.9), 1.5, 8.0],
 			["OCVaultLamp", Vector3(13.4, cy + 2.05, 8.0), 1.6, 10.0], ["OCVaultLamp2", Vector3(21.6, cy + 2.05, 8.0), 1.6, 10.0],
 			["OCBreachLamp", Vector3(22.4, cy + 2.1, 19.6), 0.8, 6.0]]:
 		_lamp(str(l[0]), l[1], warm, float(l[2]), float(l[3]), false, true, 0.12)
+	Inn.cellar_lights(self)
 	for bp: Vector3 in OC_BULBS:
 		var b: OmniLight3D = OmniLight3D.new()
 		b.name = "OldCellarBulb"
@@ -6121,7 +6133,7 @@ func build_old_cellar_gameplay() -> void:
 		var sp2: SpotLight3D = SpotLight3D.new()
 		sp2.name = "WellMoonSpill"
 		sp2.light_color = Color(0.55, 0.65, 1.0)
-		sp2.light_energy = 4.5
+		sp2.light_energy = 13.0
 		sp2.light_volumetric_fog_energy = 2.5
 		sp2.spot_range = 9.0
 		sp2.spot_angle = 26.0

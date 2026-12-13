@@ -30,9 +30,13 @@ const MAP: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
 ## DYN_*) with their two doorways, the Crucible's footprint in the Dynamo Room and the wash copper's in the vault's
 ## alcove, the twelve machine footprints out of the vault, and one footprint box on each of the 17 perk spots
 ## (PERK_SPOTS) all over the map.
+## Church expansion (2026-12-13) adds the east gate, north tower door,
+## forecourt and wider aisles. Both bakes change only north of z = -22.75.
+## Inn expansion opens the porch approach, guest rooms and cellar arches,
+## extends the stair landing and removes the old flat roof from both bakes.
 const NAV_FP: Dictionary = {
-	"Navigation": "f1f3807fa7845adaf8ac8bf19de8eac530c40f60",   # 2026-12-10 (T-411: the church north of the inn: the gate in the north fence, the lane, the churchyard, the church, its crypt and the smugglers' tunnel into the Old Cellar; everything south of the north fence as before but the fence's gate cut. T-295's was 501c1f...) 2026-11-29 (T-295: the airfield gate in the west fence and the forest track to it; diffed against T-276's 9237b0...: 7 polygons gone and 29 added, all at x -40..-16, z 21..36; the field itself is NavigationAirfield's. T-275's was 19e80f..., T-268's d26ff6...)
-	"NavigationBreachOpen": "386faf9d10046b34b3ebc0b646074f08396ddc96",   # 2026-12-10 (T-411: the church, as "Navigation"; T-391's was ca8f8f...) 2026-12-09 (T-391: baked with every bake-only piece but the breach's cut still in place; it was d7f269..., baked after all of them had been freed: no edge carve, 4,628 m2 of navmesh beyond the fence that the first bake does not have, no rail panels on the hayloft's and the attic's stairs. Now it differs from "Navigation" by 14 polygons against 9, all in the cellars round the breach. "Navigation" itself is unchanged. T-295's was d7f269..., T-276's 0ec1fd...)
+	"Navigation": "609160b3b3dd1b444856ac8e6e16f8be85b4a28e",
+	"NavigationBreachOpen": "e0a37381e1b494b85948f58aae7b3f7155570d58",
 }
 ## Library-prop triangles within CAM_RADIUS of any capture camera (data/gravelight/capture_cams.json).
 const CAM_RADIUS: float = 12.0
@@ -65,7 +69,39 @@ func test_navmesh_unchanged_by_the_art_pass() -> void:
 		assert_not_null(r, rn)
 		if r == null:
 			continue
-		assert_eq(nav_fingerprint(r.navigation_mesh), str(NAV_FP[rn]), "%s is byte-for-byte the T-136 bake (T-093 art pass; T-106 dropped furniture-top islands; T-120 the bar walkway; T-126 the wreck's cabin; T-136 the bank in the old woodshed; T-179 the cellar's late-delivery bay; T-211 the C-47; T-229 the sniper tower's deck and the cellar hatch cut; 2026-11-12 the hall, the attic flight and the bar walkway widened; T-295 the airfield gate and the forest track; T-411 the church and the tunnel)" % rn)
+		assert_eq(nav_fingerprint(r.navigation_mesh), str(NAV_FP[rn]), "%s matches the latest gameplay bake" % rn)
+
+
+func test_inn_doors_match_the_wider_openings() -> void:
+	var front := map.get_node("Gameplay/Door_Front") as GateDoor
+	var leaf := map.get_node("Gameplay/InnFrontDoor") as InnFrontDoor
+	var stairs := map.get_node("Gameplay/Door_Upstairs") as BuyDoor
+	assert_eq(front.size.x, 2.0)
+	assert_eq(leaf.width, front.size.x)
+	assert_eq(front.cost, 1250)
+	assert_eq(stairs.size.x, 2.0)
+	assert_eq(stairs.cost, 750)
+	for i: int in [1, 2, 3]:
+		var door := map.get_node("Reactive/RoomDoor%d" % i) as SwingDoor
+		assert_eq(door.width, 1.85)
+		assert_almost_eq(door.zone_center.x, door.width * 0.5, 0.001)
+		assert_true(door.panelled)
+
+
+func test_inn_lighting_follows_the_lamps() -> void:
+	for key: String in ["BarWash", "TapStairWash", "AtticStepWash", "CellarStepWash", "CaskWash", "PorchWash"]:
+		var light := map.get_node(key) as SpotLight3D
+		assert_true(light.get_node_or_null(light.get("source")) is Light3D, key + " follows a lamp during blackouts")
+		assert_false(light.shadow_enabled, key + " uses no extra shadow map")
+
+
+func test_inn_attic_has_an_open_ridge() -> void:
+	var geo := map.get_node("Navigation/Geometry")
+	assert_false(geo.has_node("AttRoof"), "the old flat ceiling is gone")
+	for side: String in ["AttRoofNorth", "AttRoofSouth"]:
+		var roof := geo.get_node(side) as StaticBody3D
+		var ridge := roof.transform * Vector3(0, 0, 5.0 - roof.position.z)
+		assert_gt(ridge.y, 12.5, side + " slopes up towards the middle of the attic")
 
 
 ## T-120: the walkway between the bar's west end and the stairwell wall (the way to the Old Cellar door) is open.

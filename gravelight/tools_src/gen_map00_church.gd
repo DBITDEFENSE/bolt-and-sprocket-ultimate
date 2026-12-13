@@ -1,12 +1,12 @@
 class_name MapChurchGen
 extends RefCounted
 ## T-411 (the owner, 2026-12-10: "add a church to the north of the INN, it will have a tunnel that goes to the Inn as
-## well ... add the church with great detail to the north of the map"): Map 0 grows north. Through a bought gate in
-## the grounds' north fence (x 15) a short lane (zone FRIEDHOF) runs between the edge spruces to the lychgate of a
-## walled churchyard; in it stands a village church of the Bavarian kind, original in every part: a whitewashed
+## well ... add the church with great detail to the north of the map"): Map 0 grows north. Two linked gates in
+## the grounds' north fence lead to a walled churchyard (zone FRIEDHOF) by way of a forecourt and an east walk.
+## In it stands a village church of the Bavarian kind, original in every part: a whitewashed
 ## rubble nave with a steep snow-laden roof, a west tower with an onion dome and lantern, a narrower chancel, stone
-## buttresses and quoins, round-headed windows of leaded stained glass lit from inside, a south porch with heavy oak
-## doors on strap hinges (Door_Kirche, zone KIRCHE). Inside: pews (some broken, some heaped into a barricade at the
+## buttresses and quoins, round-headed windows of leaded stained glass lit from inside, a south porch and a second doorway under
+## the tower with linked oak doors on strap hinges (Door_Kirche and Door_KircheTower, zone KIRCHE). Inside: pews (some broken, some heaped into a barricade at the
 ## chancel step), a west organ loft on two columns, the pulpit, the altar and its painted reredos with candles, and
 ## an iron gate at the head of the crypt flight (Door_Krypta, zone KRYPTA). Below: a vaulted crypt on four columns with
 ## tombs and coffin niches, and in its south wall the mouth of the old smugglers' tunnel (zone SCHMUGGLERGANG): a
@@ -23,29 +23,42 @@ const NAV_SOLID_H: float = 1.6
 const CY: float = -3.2          # the crypt's and the tunnel's floor (gen_map00 CELLAR_Y: the Old Cellar's floor)
 const VAULT_Y: float = -0.5     # the underside of the ground slab: the crypt's and the tunnel's ceiling collider
 
-## The bought gate in the grounds' north fence (z -30): the opening's centre, its width along x.
+## Both fence gates open together. The forecourt and east path flank a spawn pocket.
 const GATE: Vector3 = Vector3(15.0, 0.0, -30.0)
+const EAST_GATE: Vector3 = Vector3(40.0, 0.0, -30.0)
 const GATE_W: float = 4.0
 const GATE_COST: int = 1250
-## The lane from the gate to the lychgate, and the walled churchyard (walkable rects inside their edge walls).
-const LANE: Rect2 = Rect2(13.0, -38.0, 4.0, 8.0)
-const YARD: Rect2 = Rect2(-3.0, -58.0, 42.0, 20.0)
-## The flat ground north of the old slab (a hole in the Landscape terrain, LandscapeTerrain.DEFAULT_ANNEX, 5 m lattice).
-const ANNEX: Rect2 = Rect2(-5.0, -60.0, 50.0, 20.0)
+const LANE: Rect2 = Rect2(9.0, -38.0, 12.0, 8.0)
+const EAST_LANE: Rect2 = Rect2(37.0, -38.0, 6.0, 8.0)
+const YARD: Rect2 = Rect2(-6.0, -58.0, 52.0, 20.0)
+const ANNEX: Rect2 = Rect2(-10.0, -60.0, 60.0, 20.0)
+## Trodden snow doubles as the clearance plan for graves. The front walk
+## goes around both sides of the porch, meeting in front of the lychgate.
+const WALKS: Array[Rect2] = [
+	Rect2(-3.6, -56.0, 44.9, 2.5),
+	Rect2(-3.6, -53.5, 2.5, 15.0),
+	Rect2(38.7, -53.5, 2.6, 26.0),
+	Rect2(-1.1, -40.6, 13.6, 2.1),
+	Rect2(17.5, -40.6, 21.2, 2.1),
+	Rect2(9.5, -38.5, 3.0, 3.5),
+	Rect2(17.5, -38.5, 3.0, 3.5),
+	Rect2(12.5, -37.0, 5.0, 2.0),
+	Rect2(3.5, -53.5, 2.4, 3.8),
+]
 const POCKET_W: float = 3.0
 const POCKET_D: float = 7.0
 ## The dead come over the churchyard wall (kind "edge"): [spawn point 4.5 m beyond the wall, side (2 west, 3 east)]. None
 ## over the north wall: the frozen stream runs there (LandscapeTerrain.STREAM).
 const EDGE_SPAWNS: Array = [
-	[Vector3(-7.5, 0, -44.5), 2],
-	[Vector3(-7.5, 0, -55.5), 2],
-	[Vector3(43.5, 0, -44.5), 3],
-	[Vector3(43.5, 0, -53.0), 3],
+	[Vector3(YARD.position.x - 4.5, 0, -44.5), 2],
+	[Vector3(YARD.position.x - 4.5, 0, -55.5), 2],
+	[Vector3(YARD.end.x + 4.5, 0, -44.5), 3],
+	[Vector3(YARD.end.x + 4.5, 0, -52.0), 3],
 ]
 ## Graves the dead climb out of (kind "ground", round 4+).
 const GROUND_SPAWNS: Array = [Vector3(5.2, 0, -56.2), Vector3(36.2, 0, -48.6)]
 ## The dead yew in the churchyard's north-east corner.
-const YEW: Vector2 = Vector2(37.4, -56.9)
+const YEW: Vector2 = Vector2(44.2, -56.7)
 
 ## The church: outer rects (x, z), wall tops. Walls are W thick.
 const W: float = 0.6
@@ -61,7 +74,8 @@ const CHANCEL_Y: float = 0.3                           # the chancel's raised fl
 const AXIS_Z: float = -46.8
 ## The south porch and its door (the bought one) in the nave's south wall.
 const PORCH: Rect2 = Rect2(13.2, -41.4, 3.6, 2.0)
-const DOOR_X: Vector2 = Vector2(14.1, 15.9)
+const DOOR_X: Vector2 = Vector2(13.8, 16.2)
+const TOWER_DOOR_X: Vector2 = Vector2(3.5, 5.9)
 const DOOR_H: float = 2.6
 ## The three low windows the dead climb in by (Barricade): [id, origin, inward yaw, how far out their spawn stands].
 const WINDOWS: Array = [
@@ -93,17 +107,16 @@ const TUN_DOOR_COST: int = 1500
 const TUN_DOOR_X: Vector2 = Vector2(20.7, 22.7)
 const TUN_DOOR_H: float = 2.4
 ## The porch's side walls' height (its roof sits on them; the door's price is painted between the door and the roof).
-const PORCH_H: float = 3.4
+const PORCH_H: float = 3.7
 ## The altar rail across the chancel step and its open middle.
 const RAIL_X: float = 24.95
-const RAIL_GAP: float = 1.0
-## Pews: [x of the row's front edge] in two blocks either side of the middle aisle; broken rows are drawn tipped.
-const PEW_ROWS: Array = [11.2, 12.2, 13.2, 14.2, 15.2, 16.2, 17.2, 18.2, 19.2, 20.2, 21.2]
-const PEW_N: Vector2 = Vector2(-49.1, -47.7)
-const PEW_S: Vector2 = Vector2(-45.9, -43.6)
-const PEW_BROKEN: Array = [[14.2, 0], [18.2, 1], [20.2, 0]]   # [row, block (0 north, 1 south)]: tipped, low collider
-const PEW_GONE: Array = [[21.2, 1]]                            # carried to the barricade
-const BARRICADE: Rect2 = Rect2(22.2, -45.6, 1.2, 1.8)
+const RAIL_GAP: float = 1.4
+## A cross aisle faces the porch. Leave turning room at both ends of the nave.
+const PEW_ROWS: Array = [11.6, 12.9, 16.6, 17.9, 19.2, 20.5]
+const PEW_N: Vector2 = Vector2(-49.15, -48.1)
+const PEW_S: Vector2 = Vector2(-45.5, -44.0)
+const PEW_BROKEN: Array = [[17.9, 1], [20.5, 0]]
+const BARRICADE: Rect2 = Rect2(22.2, -44.85, 1.2, 1.8)
 const LOFT_COLS: Array = [Vector2(10.5, -48.25), Vector2(10.5, -45.35)]
 const LOFT_X: float = 10.75
 const LOFT_Y: float = 4.2
@@ -122,16 +135,27 @@ const PERK_SPOT: Array = ["Church", "KIRCHE", Vector3(27.2, CHANCEL_Y, -48.7), 1
 const WALL_SPOT: Array = [Vector3(CHAMBER.end.x - 0.04, CY + 1.5, -17.0), 90.0]
 
 ## Lamps: [name, position, colour, energy, range, flicker]. No shadows anywhere. "Out" names: gen_map00's outdoor tuning.
+const WALL_LAMPS: Array[Vector2] = [Vector2(-5.95, -40.5), Vector2(4.7, -57.95), Vector2(28, -57.95), Vector2(43.65, -38.0)]
 const LAMPS: Array = [
-	["OutKirchGateLamp", Vector3(12.55, 2.2, -29.7), Color(1.0, 0.66, 0.36), 2.4, 9.0, 0.15],
-	["OutKirchLychLamp", Vector3(15.0, 2.35, -37.7), Color(1.0, 0.66, 0.36), 2.6, 10.0, 0.18],
-	["OutKirchPorchLamp", Vector3(13.8, 2.45, -40.4), Color(1.0, 0.64, 0.34), 2.4, 9.0, 0.15],
-	["OutKirchMoonFill", Vector3(18.0, 8.0, -49.0), Color(0.5, 0.6, 0.85), 0.35, 34.0, 0.0],
-	["OutKirchGlassGlow", Vector3(18.6, 4.6, -40.0), Color(0.75, 0.5, 0.5), 0.5, 10.0, 0.0],
-	["KirchAltarLamp", Vector3(28.6, 2.4, AXIS_Z), Color(1.0, 0.72, 0.42), 1.3, 8.0, 0.12],
-	["KirchNaveLamp1", Vector3(12.8, 4.6, AXIS_Z), Color(1.0, 0.76, 0.48), 1.1, 9.5, 0.1],
-	["KirchNaveLamp2", Vector3(19.6, 4.6, AXIS_Z), Color(1.0, 0.76, 0.48), 1.1, 9.5, 0.1],
-	["KirchTowerLamp", Vector3(4.7, 2.5, AXIS_Z), Color(1.0, 0.7, 0.42), 0.6, 5.5, 0.15],
+	["OutKirchGateLamp", Vector3(14.5, 2.15, -29.2), Color(1.0, 0.68, 0.36), 2.7, 8.0, 0.1],
+	["OutKirchEastGate", Vector3(39.5, 2.15, -29.2), Color(1.0, 0.68, 0.36), 2.7, 8.0, 0.1],
+	["OutKirchLychLamp", Vector3(15.0, 2.35, -38.0), Color(1.0, 0.66, 0.36), 2.0, 8.5, 0.12],
+	["OutKirchPorchLamp", Vector3(14.9, 1.95, -40.2), Color(1.0, 0.74, 0.45), 3.6, 6.0, 0.1],
+	["OutKirchTowerDoor", Vector3(4.7, 2.48, -51.25), Color(1.0, 0.72, 0.42), 4.5, 9.0, 0.08],
+	["OutKirchMoonFill", Vector3(17.0, 5.3, -55.0), Color(0.5, 0.64, 1.0), 3.45, 18.0, 0.0],
+	["OutKirchGlassGlow", Vector3(15.0, 5.9, -39.6), Color(1.0, 0.53, 0.25), 2.8, 8.0, 0.0],
+	["OutKirchEastGlass", Vector3(33.95, 3.9, -47), Color(0.54, 0.71, 1.0), 2.1, 9.0, 0.0],
+	["OutKirchClock", Vector3(4.7, 11.2, -42.45), Color(1.0, 0.62, 0.32), 2.0, 7.5, 0.0],
+	["KirchAltarLamp", Vector3(29.35, 2.75, AXIS_Z), Color(1.0, 0.69, 0.36), 3.2, 6.0, 0.08],
+	["KirchNaveLamp1", Vector3(12.8, 3.75, AXIS_Z), Color(1.0, 0.74, 0.46), 4.0, 7.2, 0.07],
+	["KirchNaveLamp2", Vector3(19.6, 3.75, AXIS_Z), Color(1.0, 0.74, 0.46), 4.0, 7.2, 0.07],
+	["KirchTowerLamp", Vector3(4.7, 2.85, AXIS_Z), Color(1.0, 0.71, 0.41), 2.1, 5.2, 0.09],
+	["KirchCryptLantern", Vector3(12.15, 2.35, -51.25), Color(1.0, 0.60, 0.28), 1.85, 4.4, 0.09],
+	["KirchCrossing", Vector3(15.0, 2.8, -43.4), Color(0.56, 0.73, 1.0), 1.65, 4.8, 0.0],
+	["KirchLoft", Vector3(10.75, 5.8, AXIS_Z), Color(0.57, 0.69, 1.0), 2.2, 5.5, 0.0],
+	["KirchSconces", Vector3(27.2, 2.45, -44.95), Color(1.0, 0.64, 0.34), 1.6, 4.6, 0.06],
+	["KirchVotives", Vector3(24.0, 1.05, -45.2), Color(1.0, 0.53, 0.2), 1.1, 3.3, 0.1],
+	["KirchStairs", Vector3(16.9, 0.05, -50.7), Color(0.50, 0.69, 1.0), 0.85, 3.8, 0.0],
 	["KryptaLamp1", Vector3(20.6, CY + 2.15, -48.4), Color(1.0, 0.68, 0.4), 0.9, 7.0, 0.14],
 	["KryptaLamp2", Vector3(27.9, CY + 2.15, -44.2), Color(1.0, 0.68, 0.4), 0.9, 7.0, 0.14],
 	["GangLamp1", Vector3(21.7, CY + 2.05, -6.0), Color(1.0, 0.66, 0.38), 0.8, 7.0, 0.16],
@@ -143,15 +167,18 @@ const LAMPS: Array = [
 
 # ================================================================== filters gen_map00 applies
 
-## Extra cut in the grounds' north edge wall and fence (gen_map00._cut_pockets): the gate's opening.
+## Leave an extra 15 cm on either side so the fence ends stay out of both gate openings.
 static func fence_cuts() -> Array[Rect2]:
-	return [Rect2(GATE.x - GATE_W * 0.5 - 0.15, GATE.z - 1.0, GATE_W + 0.3, 2.0)]   # (a hand wider than the gate: the edge wall's ends keep out of its doorway)
+	var cuts: Array[Rect2] = []
+	for gate: Vector3 in [GATE, EAST_GATE]:
+		cuts.append(Rect2(gate.x - GATE_W * 0.5 - 0.15, gate.z - 1.0, GATE_W + 0.3, 2.0))
+	return cuts
 
 
 ## Where the grounds' tree line leaves a gap (gen_map00._tree_line): the lane and the churchyard with its wall.
 static func tree_gaps() -> Array[Rect2]:
 	# (and over the tunnel's run between the fence and the churchyard: a spruce there hangs its low boughs through the vault)
-	return [LANE.grow(1.2), YARD.grow(1.4), Rect2(TUN_X.x - 2.6, -37.5, TUN_X.y - TUN_X.x + 5.2, 9.0)]
+	return [LANE.grow(1.2), EAST_LANE.grow(1.2), YARD.grow(1.4), Rect2(TUN_X.x - 2.6, -37.5, TUN_X.y - TUN_X.x + 5.2, 9.0)]
 
 
 static func in_tree_gap(p: Vector2) -> bool:
@@ -178,7 +205,7 @@ static func pockets() -> Array[Rect2]:
 
 ## Everything the bake must keep walkable north of the old edge: the lane, the churchyard and their pockets.
 static func keep_rects() -> Array[Rect2]:
-	var out: Array[Rect2] = [LANE, YARD]
+	var out: Array[Rect2] = [LANE, EAST_LANE, YARD]
 	out.append_array(pockets())
 	return out
 
@@ -203,7 +230,10 @@ static func edge_walls() -> Array:
 		[Vector2(l.position.x, y.end.y), Vector2(l.position.x, l.end.y), Vector2(-1, 0)],
 		[Vector2(l.end.x, y.end.y), Vector2(l.end.x, l.end.y), Vector2(1, 0)],
 		[Vector2(y.position.x, y.end.y), Vector2(l.position.x, y.end.y), Vector2(0, 1)],
-		[Vector2(l.end.x, y.end.y), Vector2(y.end.x, y.end.y), Vector2(0, 1)],
+		[Vector2(l.end.x, y.end.y), Vector2(EAST_LANE.position.x, y.end.y), Vector2(0, 1)],
+		[EAST_LANE.position, Vector2(EAST_LANE.position.x, EAST_LANE.end.y), Vector2(-1, 0)],
+		[Vector2(EAST_LANE.end.x, y.end.y), EAST_LANE.end, Vector2(1, 0)],
+		[Vector2(EAST_LANE.end.x, y.end.y), y.end, Vector2(0, 1)],
 		[Vector2(y.position.x, y.position.y), Vector2(y.end.x, y.position.y), Vector2(0, -1)],
 		[Vector2(y.position.x, y.position.y), Vector2(y.position.x, y.end.y), Vector2(-1, 0)],
 		[Vector2(y.end.x, y.position.y), Vector2(y.end.x, y.end.y), Vector2(1, 0)],
@@ -249,7 +279,8 @@ static func _on(a: Vector2, along_x: bool, v: float) -> Vector2:
 
 ## True when (x, z) is inside the new play space above ground (the lane, the churchyard; not the pockets).
 static func in_site(p: Vector3, margin: float = 0.0) -> bool:
-	return LANE.grow(-margin).has_point(Vector2(p.x, p.z)) or YARD.grow(-margin).has_point(Vector2(p.x, p.z))
+	var xz: Vector2 = Vector2(p.x, p.z)
+	return LANE.grow(-margin).has_point(xz) or EAST_LANE.grow(-margin).has_point(xz) or YARD.grow(-margin).has_point(xz)
 
 
 # ================================================================== geometry (colliders: the navmesh's source)
@@ -340,18 +371,18 @@ static func build_geometry(g: Object) -> void:
 		var hb: Node3D = _box(g, "Headstone", p + Vector3(-0.09, 0, -0.32), p + Vector3(0.09, 0.95, 0.32), "stone", false)
 		hb.set_meta("no_mantle", true)
 	_box(g, "KirchYew", Vector3(YEW.x - 0.3, 0, YEW.y - 0.3), Vector3(YEW.x + 0.3, NAV_SOLID_H, YEW.y + 0.3), "beam", false).set_meta("no_mantle", true)
-	_box(g, "LychPost", Vector3(12.75, 0, -38.25), Vector3(13.05, 2.4, -37.75), "beam", false).set_meta("no_mantle", true)
-	_box(g, "LychPost", Vector3(16.95, 0, -38.25), Vector3(17.25, 2.4, -37.75), "beam", false).set_meta("no_mantle", true)
+	_box(g, "LychPost", Vector3(12.7, 0, -38.95), Vector3(13.1, 2.65, -37.05), "beam", false).set_meta("no_mantle", true)
+	_box(g, "LychPost", Vector3(16.9, 0, -38.95), Vector3(17.3, 2.65, -37.05), "beam", false).set_meta("no_mantle", true)
 
 
 ## The church's walls, porch, buttresses, roofs and the tower's cap.
 static func _church_shell(g: Object) -> void:
 	var n: Rect2 = NAVE
-	var wk: String = "limewash"
+	var wk: String = "plaster_upper"
 	var win: Array = [WIN_SILL, WIN_TOP]
 	# nave: south (door, window), north (window), west (the tower arch), east (the chancel arch)
 	_wall_x(g, "KirNaveS", n.end.y - W, n.end.y, n.position.x, n.end.x, 0.0, NAVE_H,
-		[[DOOR_X.x, DOOR_X.y, 0.0, DOOR_H], [19.7, 21.3] + win], wk)
+		[[DOOR_X.x, DOOR_X.y, 0.0, DOOR_H], [20.7, 22.3] + win], wk)
 	_wall_x(g, "KirNaveN", n.position.y, n.position.y + W, n.position.x, n.end.x, 0.0, NAVE_H, [[9.2, 10.8] + win], wk)
 	_wall_z(g, "KirNaveW", n.position.x, n.position.x + W, n.position.y + W, n.end.y - W, 0.0, NAVE_H, [[-48.0, -45.6, 0.0, 3.4]], wk)
 	_wall_z(g, "KirNaveE", n.end.x - W, n.end.x, n.position.y + W, n.end.y - W, 0.0, NAVE_H, [[-49.0, -44.6, 0.0, 6.0]], wk)
@@ -366,7 +397,8 @@ static func _church_shell(g: Object) -> void:
 	# tower: west (the low window), north, south, its east wall above the nave's, the cap under the dome
 	var t: Rect2 = TOWER
 	_wall_z(g, "KirTowerW", t.position.x, t.position.x + W, t.position.y, t.end.y, 0.0, TOWER_H, [[-47.6, -46.0] + win], wk)
-	_wall_x(g, "KirTowerN", t.position.y, t.position.y + W, t.position.x + W, n.position.x, 0.0, TOWER_H, [], wk)
+	_wall_x(g, "KirTowerN", t.position.y, t.position.y + W, t.position.x + W, n.position.x, 0.0, TOWER_H,
+		[[TOWER_DOOR_X.x, TOWER_DOOR_X.y, 0.0, DOOR_H]], wk)
 	_wall_x(g, "KirTowerS", t.end.y - W, t.end.y, t.position.x + W, n.position.x, 0.0, TOWER_H, [], wk)
 	_box(g, "KirTowerE", Vector3(n.position.x, NAVE_H, t.position.y), Vector3(t.end.x, TOWER_H, t.end.y), wk)
 	# chancel: north, south, east; ceiling and roof
@@ -385,13 +417,11 @@ static func _church_shell(g: Object) -> void:
 	var p: Rect2 = PORCH
 	_box(g, "KirPorchW", Vector3(p.position.x, 0, p.position.y), Vector3(p.position.x + 0.35, PORCH_H, p.end.y), wk)
 	_box(g, "KirPorchE", Vector3(p.end.x - 0.35, 0, p.position.y), Vector3(p.end.x, PORCH_H, p.end.y), wk)
-	_box(g, "KirPorchBench", Vector3(p.position.x + 0.35, 0, p.position.y + 0.25), Vector3(p.position.x + 0.65, 0.45, p.end.y - 0.3), "stone", false)
-	_box(g, "KirPorchBench", Vector3(p.end.x - 0.65, 0, p.position.y + 0.25), Vector3(p.end.x - 0.35, 0.45, p.end.y - 0.3), "stone", false)
 	# buttresses (stone, stepped; the collider is the foot's full depth)
 	for bx: float in BUTT_S:
-		_box(g, "KirButtress", Vector3(bx - 0.35, 0, n.end.y), Vector3(bx + 0.35, 4.6, n.end.y + 0.8), "stone").set_meta("no_mantle", true)
+		_box(g, "KirButtress", Vector3(bx - 0.35, 0, n.end.y), Vector3(bx + 0.35, 4.6, n.end.y + 0.8), "stone", false).set_meta("no_mantle", true)
 	for bx2: float in BUTT_N:
-		_box(g, "KirButtress", Vector3(bx2 - 0.35, 0, n.position.y - 0.8), Vector3(bx2 + 0.35, 4.6, n.position.y), "stone").set_meta("no_mantle", true)
+		_box(g, "KirButtress", Vector3(bx2 - 0.35, 0, n.position.y - 0.8), Vector3(bx2 + 0.35, 4.6, n.position.y), "stone", false).set_meta("no_mantle", true)
 	for corner: Vector2 in [Vector2(ch.end.x, ch.position.y), Vector2(ch.end.x, ch.end.y)]:
 		var out: Vector2 = Vector2(0.45, -0.45 if corner.y < AXIS_Z else 0.45)
 		g.call("_solid", "KirButtressD", Vector3(corner.x + out.x, 0, corner.y + out.y), Vector3(0.7, 4.0, 0.9), 45.0 if corner.y < AXIS_Z else -45.0)
@@ -415,8 +445,6 @@ static func _church_inside(g: Object) -> void:
 	# pews: one collider per row and block (back and seat), the tipped ones low
 	for px: float in PEW_ROWS:
 		for blk: int in 2:
-			if _pew_listed(PEW_GONE, px, blk):
-				continue
 			var zr: Vector2 = PEW_N if blk == 0 else PEW_S
 			var h: float = 0.55 if _pew_listed(PEW_BROKEN, px, blk) else 0.95
 			_box(g, "Pew", Vector3(px, 0, zr.x), Vector3(px + 0.5, h, zr.y), "furniture", false)
@@ -531,14 +559,15 @@ static func graves() -> Array:
 	for gp: Vector3 in GROUND_SPAWNS:
 		keep.append(Rect2(gp.x - 1.4, gp.z - 1.2, 2.8, 2.4))
 	keep.append(Rect2(YEW.x - 1.6, YEW.y - 1.6, 3.2, 3.2))
-	var x: float = -1.5
-	while x < YARD.end.x - 1.2:
+	keep.append_array(WALKS)
+	var x: float = YARD.position.x + 1.2
+	while x < YARD.end.x - 2.1:
 		var z: float = YARD.position.y + 1.1
 		while z < YARD.end.y - 0.8:
-			var p: Vector2 = Vector2(x, z)
+			var plot: Rect2 = Rect2(x - 0.24, z - 0.52, 2.3, 1.04)
 			var ok: bool = true
 			for r: Rect2 in keep:
-				if r.grow(0.35).has_point(p):
+				if r.intersects(plot):
 					ok = false
 					break
 			if ok and rng.randf() < 0.86:
@@ -562,8 +591,9 @@ static func graves() -> Array:
 static func build_dressing(g: Object) -> void:
 	var dress: Node3D = g.get("dress")
 	var d: Node3D = Props.group(dress, "ChurchSite", Vector3.ZERO)
-	var slab: MeshInstance3D = Props.block(d, Vector3(ANNEX.position.x, -0.5, ANNEX.position.y), Vector3(ANNEX.end.x, 0.0, -40.0), "snow")
-	slab.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# The visible slab needs the very same hole as the stair collider.
+	for r: Rect2 in MapRocketGen.subtract(ANNEX, STAIR):
+		Props.block(d, Vector3(r.position.x, -0.5, r.position.y), Vector3(r.end.x, 0.0, r.end.y), "snow", false)
 	_dress_lane(d)
 	_dress_yard(d)
 	_dress_exterior(d)
@@ -579,13 +609,18 @@ static func build_dressing(g: Object) -> void:
 ## The trodden lane from the gate to the lychgate, the gate's posts and lantern, the lychgate itself.
 static func _dress_lane(d: Node3D) -> void:
 	var g: Node3D = Props.group(d, "ChurchLane", Vector3.ZERO)
-	Props._noshadow(Props.block(g, Vector3(13.6, 0.0, -41.4), Vector3(16.4, 0.014, -27.5), "snow_trodden"))
-	for gx: float in [GATE.x - GATE_W * 0.5 - 0.12, GATE.x + GATE_W * 0.5 + 0.12]:
-		Props.block(g, Vector3(gx - 0.14, 0, GATE.z - 0.14), Vector3(gx + 0.14, 2.5, GATE.z + 0.14), "stone")
-		Props._noshadow(Props.block(g, Vector3(gx - 0.17, 2.5, GATE.z - 0.17), Vector3(gx + 0.17, 2.6, GATE.z + 0.17), "snow"))
-		Props.ball(g, Vector3(gx, 2.72, GATE.z), Vector3(0.26, 0.24, 0.26), "stone")
-	Props.block(g, Vector3(12.55, 2.38, GATE.z - 0.04), Vector3(12.9, 2.44, GATE.z + 0.36), "iron")
-	Props.lantern(g, Vector3(12.55, 2.2, GATE.z + 0.3), 2.44)
+	for r: Rect2 in WALKS:
+		Props.block(g, Vector3(r.position.x, 0, r.position.y), Vector3(r.end.x, 0.012, r.end.y), "snow_trodden", false)
+	Props.block(g, Vector3(13.6, 0, -39.4), Vector3(16.4, 0.016, -27.5), "snow_trodden", false)
+	for gate: Vector3 in [GATE, EAST_GATE]:
+		for side: float in [-1.0, 1.0]:
+			var foot: Vector3 = gate + Vector3(side * (GATE_W * 0.5 + 0.15), 0, 0)
+			Props.block(g, foot + Vector3(-0.16, 0, -0.16), foot + Vector3(0.16, 2.5, 0.16), "stone")
+			Props.block(g, foot + Vector3(-0.22, 2.4, -0.22), foot + Vector3(0.22, 2.53, 0.22), "stucco_trim")
+			Props.block(g, foot + Vector3(-0.2, 2.53, -0.2), foot + Vector3(0.2, 2.61, 0.2), "snow", false)
+			Props.ball(g, foot + Vector3(0, 2.73, 0), Vector3(0.26, 0.26, 0.26), "stone")
+			Props.strut(g, foot + Vector3(0, 2.38, 0), foot + Vector3(0, 2.38, 0.55), 0.05, "iron")
+			Props.lantern(g, foot + Vector3(0, 2.08, 0.5), 2.38)
 	# the lychgate: four oak posts on stone pads, a shingled gable with a deep snow cap, a coffin rest between
 	var lg: Node3D = Props.group(g, "Lychgate", Vector3(15.0, 0, -38.0))
 	for sx: float in [-2.1, 2.1]:
@@ -601,19 +636,17 @@ static func _dress_lane(d: Node3D) -> void:
 	# a small iron cross on the ridge
 	Props.block(lg, Vector3(-0.03, 4.38, -0.03), Vector3(0.03, 4.95, 0.03), "iron")
 	Props.block(lg, Vector3(-0.18, 4.72, -0.03), Vector3(0.18, 4.78, 0.03), "iron")
-	# snow drifts in the lee of the posts and along the lane's edges
-	for dp: Array in [[Vector3(12.6, 0, -36.2), Vector3(1.4, 0.5, 2.6)], [Vector3(17.4, 0, -33.4), Vector3(1.2, 0.45, 3.0)],
-			[Vector3(12.7, 0, -31.6), Vector3(1.0, 0.4, 2.2)]]:
-		Props.snow_drift(g, dp[0], dp[1])
+	Props.lantern(lg, Vector3(0, 2.36, 0), 2.65)
+	for lane: Rect2 in [LANE, EAST_LANE]:
+		for x: float in [lane.position.x + 0.2, lane.end.x - 0.2]:
+			Props.snow_drift(g, Vector3(x, 0, -33.4), Vector3(0.95, 0.44, 3.6))
 
 
 ## The churchyard wall (rubble with a stone coping, broken where the dead come over it), the graves, the yew, drifts.
 static func _dress_yard(d: Node3D) -> void:
 	var g: Node3D = Props.group(d, "Churchyard", Vector3.ZERO)
 	var y: Rect2 = YARD
-	var runs: Array = [[Vector2(y.position.x, y.end.y), Vector2(LANE.position.x - 0.4, y.end.y)], [Vector2(LANE.end.x + 0.4, y.end.y), Vector2(y.end.x, y.end.y)],
-		[Vector2(y.position.x, y.position.y), Vector2(y.end.x, y.position.y)], [Vector2(y.position.x, y.position.y), Vector2(y.position.x, y.end.y)],
-		[Vector2(y.end.x, y.position.y), Vector2(y.end.x, y.end.y)]]
+	var runs: Array = edge_walls()
 	var pk: Array[Rect2] = pockets()
 	for r: Array in runs:
 		var a: Vector2 = r[0]
@@ -667,23 +700,26 @@ static func _dress_yard(d: Node3D) -> void:
 			1: p2 = Vector3(y.position.x + 0.55, 0, drng.randf_range(y.position.y + 1, y.end.y - 1))
 			2: p2 = Vector3(y.end.x - 0.55, 0, drng.randf_range(y.position.y + 1, y.end.y - 1))
 			_: p2 = Vector3(drng.randf_range(y.position.x + 1, y.end.x - 1), 0, y.end.y - 0.55)
-		if LANE.grow(1.0).has_point(Vector2(p2.x, p2.z)):
+		if LANE.grow(1.0).has_point(Vector2(p2.x, p2.z)) or EAST_LANE.grow(1.0).has_point(Vector2(p2.x, p2.z)):
 			continue
 		Props.snow_drift(g, p2, Vector3(drng.randf_range(1.4, 2.8), drng.randf_range(0.3, 0.55), drng.randf_range(1.0, 1.6)))
-	# the graves
+	# Cast-iron lamps at the bends, planted on the wall coping out of the walk.
+	for pt: Vector2 in WALL_LAMPS:
+		var post: Vector3 = Vector3(pt.x, 1.13, pt.y)
+		_lathe(g, post, [[0.18, 0], [0.18, 0.12], [0.09, 0.21], [0.055, 0.44], [0.04, 1.16], [0.12, 1.26]], 10, "iron")
+		Props.cyl(g, post + Vector3.UP * 1.27, 0.19, 0.06, "brass")
+		Props.cyl(g, post + Vector3.UP * 1.52, 0.145, 0.44, "candle")
+		for s: float in [-0.11, 0.11]:
+			for t: float in [-0.11, 0.11]:
+				Props.cyl(g, post + Vector3(s, 1.52, t), 0.016, 0.46, "iron")
+		Props.cone(g, post + Vector3.UP * 1.86, 0.25, 0.26, "verdigris")
+		Props.ball(g, post + Vector3.UP * 2.01, Vector3.ONE * 0.1, "brass")
 	for gr: Array in graves():
 		_grave(g, gr[0], int(gr[1]), float(gr[2]))
-	# a dead yew in the north-west corner, a lantern on a post at the south-east, iron crosses along the south wall
 	Props.dead_tree(g, Vector3(YEW.x, 0, YEW.y), 4110, 6.5)
-	var lp: Vector3 = Vector3(31.0, 0, -39.0)
-	Props.block(g, lp + Vector3(-0.07, 0, -0.07), lp + Vector3(0.07, 2.3, 0.07), "iron")
-	Props.block(g, lp + Vector3(-0.03, 2.3, -0.03), lp + Vector3(0.45, 2.36, 0.03), "iron")
-	Props.lantern(g, lp + Vector3(0.42, 2.1, 0), 2.36)
-	var x: float = -2.2
-	while x < y.end.x - 0.6:
-		if not (x > 11.8 and x < 18.2) and not (x > 19.0 and x < 22.0):
-			_iron_cross(g, Vector3(x, 0, y.end.y - 0.7), 0.75 + 0.1 * float(int(x * 3.0) % 3))
-		x += 1.7
+	# Memorial crosses sit on the coping, clear of the trodden return path.
+	for x: float in [-4.0, 0.0, 4.0, 8.0, 23.0, 27.0, 31.0, 35.0, 45.0]:
+		_iron_cross(g, Vector3(x, 1.12, y.end.y), 0.7)
 
 
 static func _grave(g: Node3D, p: Vector3, kind: int, tilt: float) -> void:
@@ -794,7 +830,7 @@ static func _dress_exterior(d: Node3D) -> void:
 		var out2: Vector2 = Vector2(-0.45, -0.45 if corner2.y < AXIS_Z else 0.45)
 		var bg2: Node3D = Props.group(g, "ButtressD", Vector3(corner2.x + out2.x, 0, corner2.y + out2.y), -45.0 if corner2.y < AXIS_Z else 45.0)
 		_buttress_body(bg2, 0.75, 0.95, 5.0)
-	# the porch: a shingled gable on the side walls, a round arch of stone over its mouth, a bench each side, the step
+	# The porch has a high timber lintel and a clear, full-width landing.
 	var p: Rect2 = PORCH
 	Props.gable_roof(g, Vector3(p.position.x - 0.3, PORCH_H, p.position.y + 0.1), Vector3(p.end.x + 0.3, PORCH_H, p.end.y + 0.35), 1.6, false, "roof", true)
 	Props.prism(g, Vector3(p.get_center().x, PORCH_H + 0.8, p.end.y - 0.12), Vector3(p.size.x, 1.6, 0.25), "limewash")
@@ -804,17 +840,23 @@ static func _dress_exterior(d: Node3D) -> void:
 		Props.strut(g, Vector3(bk, PORCH_H - 1.0, p.end.y - 0.12), Vector3(bk + (0.55 if bk < p.get_center().x else -0.55), PORCH_H - 0.36, p.end.y - 0.12), 0.12, "beam")
 	Props.block(g, Vector3(p.position.x + 0.3, PORCH_H - 0.02, p.position.y), Vector3(p.end.x - 0.3, PORCH_H, p.end.y), "planks")
 	Props.lantern(g, Vector3(p.position.x + 0.6, 2.45, -40.4), PORCH_H)   # to the west side: not in front of the price
-	for bxs: float in [p.position.x + 0.5, p.end.x - 0.5]:
-		Props.block(g, Vector3(bxs - 0.15, 0.0, p.position.y + 0.25), Vector3(bxs + 0.15, 0.45, p.end.y - 0.3), "stone")
 	Props._noshadow(Props.block(g, Vector3(p.position.x + 0.35, 0.0, p.position.y), Vector3(p.end.x - 0.35, 0.03, p.end.y), "cellar_floor"))
 	Props.block(g, Vector3(p.position.x, 0.0, p.end.y - 0.02), Vector3(p.end.x, 0.12, p.end.y + 0.4), "stone")
-	# the south door's surround: a round-headed stone frame with a keystone, the tympanum painted dark
-	var dc: float = (DOOR_X.x + DOOR_X.y) * 0.5
-	var dz: float = n.end.y + 0.01
-	for jx: float in [DOOR_X.x - 0.16, DOOR_X.y + 0.16]:
-		Props.block(g, Vector3(jx - 0.14, 0, dz), Vector3(jx + 0.14, DOOR_H, dz + 0.08), "stucco_trim")
-	Props.block(g, Vector3(DOOR_X.x - 0.32, DOOR_H, dz), Vector3(DOOR_X.y + 0.32, DOOR_H + 0.3, dz + 0.1), "stucco_trim")
-	Props.block(g, Vector3(dc - 0.14, DOOR_H - 0.02, dz), Vector3(dc + 0.14, DOOR_H + 0.36, dz + 0.13), "stucco_trim")
+	# A deep reveal for the price plaque. Both arches stay above the leaves.
+	for portal: Array in [[DOOR_X, n.end.y, 0.0], [TOWER_DOOR_X, t.position.y, 180.0]]:
+		var span: Vector2 = portal[0]
+		var door: Node3D = Props.group(g, "Portal", Vector3((span.x + span.y) * 0.5, 0, portal[1]), portal[2])
+		var hw: float = (span.y - span.x) * 0.5
+		for side: float in [-1.0, 1.0]:
+			var post: Vector3 = Vector3(side * (hw + 0.12), 0, 0.09)
+			_lathe(door, post, [[0.15, 0], [0.15, 0.24], [0.10, 0.32], [0.085, 2.32], [0.14, 2.45], [0.14, 2.6]], 12, "stucco_trim")
+			Props.cyl(door, post + Vector3.UP * 2.35, 0.115, 0.055, "brass")
+		Props.block(door, Vector3(-hw - 0.25, DOOR_H, 0), Vector3(hw + 0.25, DOOR_H + 0.1, 0.16), "stucco_trim")
+		if portal[2] == 180.0:
+			_round_arch(door, Vector3(0, DOOR_H, 0.1), hw, 0.25, 0.2, "stucco_trim", true)
+			Props.strut(door, Vector3(0, 3.82, 0), Vector3(0, 3.82, 0.85), 0.06, "iron")
+			Props.lantern(door, Vector3(0, 3.45, 0.78), 3.82)
+			Props.block(door, Vector3(-hw, 0, -W), Vector3(hw, 0.026, 0.32), "cellar_floor", false)
 	# the low windows' stone frames (their boards are the Barricades'), and a sill outside
 	for w: Array in WINDOWS:
 		var wp: Vector3 = w[1]
@@ -852,7 +894,8 @@ static func outline() -> Array:
 	var p: Rect2 = PORCH
 	return [
 		[Vector2(t.position.x, t.position.y), Vector2(t.position.x, t.end.y), Vector2(-1, 0)],
-		[Vector2(t.position.x, t.position.y), Vector2(n.position.x, t.position.y), Vector2(0, -1)],
+		[t.position, Vector2(TOWER_DOOR_X.x - 0.12, t.position.y), Vector2(0, -1)],
+		[Vector2(TOWER_DOOR_X.y + 0.12, t.position.y), Vector2(n.position.x, t.position.y), Vector2(0, -1)],
 		[Vector2(t.position.x, t.end.y), Vector2(n.position.x, t.end.y), Vector2(0, 1)],
 		[Vector2(n.position.x, n.position.y), Vector2(n.position.x, t.position.y), Vector2(-1, 0)],
 		[Vector2(n.position.x, t.end.y), Vector2(n.position.x, n.end.y), Vector2(-1, 0)],
@@ -950,15 +993,20 @@ static func _lathe(g: Node3D, c: Vector3, profile: Array, segs: int, key: String
 			var v01: Vector3 = Vector3(cos(a1) * r0, y0, sin(a1) * r0)
 			var v10: Vector3 = Vector3(cos(a0) * r1, y1, sin(a0) * r1)
 			var v11: Vector3 = Vector3(cos(a1) * r1, y1, sin(a1) * r1)
+			# Clockwise when viewed from outside the profile.
 			st.add_vertex(v00)
+			st.add_vertex(v11)
 			st.add_vertex(v10)
-			st.add_vertex(v11)
 			st.add_vertex(v00)
-			st.add_vertex(v11)
 			st.add_vertex(v01)
+			st.add_vertex(v11)
 	st.generate_normals()
+	# SurfaceTool.append_from mixes these with indexed primitive meshes.
+	# Without indices the lathe's faces are skipped by the combined draw.
+	st.index()
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.name = "Lathe"
+	mi.set_meta("batch", true)
 	mi.mesh = st.commit()
 	mi.material_override = Mats.get_mat(key)
 	mi.position = c
@@ -993,7 +1041,7 @@ static func _dress_tower(d: Node3D) -> void:
 		if f != 3:
 			var clock: Vector3 = Vector3(0, 12.1, face)
 			Props.cyl(fg, clock + Vector3(0, 0, -0.04), 0.95, 0.08, "stucco_trim", Vector3(90, 0, 0))
-			Props.cyl(fg, clock + Vector3(0, 0, -0.09), 0.82, 0.04, "paint_cream", Vector3(90, 0, 0))
+			Props.cyl(fg, clock + Vector3(0, 0, -0.09), 0.82, 0.04, "glass_amber", Vector3(90, 0, 0))
 			for hmark: int in 12:
 				var ang: float = TAU * float(hmark) / 12.0
 				Props.obox(fg, clock + Vector3(sin(ang) * 0.68, cos(ang) * 0.68, -0.12), Vector3(0.04, 0.16, 0.01), "black_paint", Vector3(0, 0, -rad_to_deg(ang)))
@@ -1046,7 +1094,7 @@ static func _dress_tower(d: Node3D) -> void:
 	for k3: int in 6:
 		var ang5: float = TAU * float(k3) / 6.0
 		Props.block(g, Vector3(cx + cos(ang5) * 0.45 - 0.05, ly0 + 0.1, cz + sin(ang5) * 0.45 - 0.05), Vector3(cx + cos(ang5) * 0.45 + 0.05, ly0 + 1.2, cz + sin(ang5) * 0.45 + 0.05), "stucco_trim")
-	Props.cyl(g, Vector3(cx, ly0 + 0.65, cz), 0.3, 1.1, "window_dark")
+	Props.cyl(g, Vector3(cx, ly0 + 0.65, cz), 0.3, 1.1, "glass_amber")
 	Props.cyl(g, Vector3(cx, ly0 + 1.25, cz), 0.6, 0.1, "verdigris")
 	var prof2: Array = [[0.5, 0.0], [0.62, 0.35], [0.56, 0.75], [0.3, 1.1], [0.1, 1.4], [0.06, 1.6], [0.0, 1.62]]
 	_lathe(g, Vector3(cx, ly0 + 1.3, cz), prof2, 16, "verdigris")
@@ -1083,12 +1131,15 @@ static func _dress_nave(d: Node3D) -> void:
 	# the floor: flagstones round the well, a worn runner up the middle aisle
 	for r: Rect2 in MapRocketGen.subtract(Rect2(x0, z0, x1 - x0, z1 - z0), STAIR):
 		Props._noshadow(Props.block(g, Vector3(r.position.x, 0.0, r.position.y), Vector3(r.end.x, 0.02, r.end.y), "cellar_floor"))
-	Props._noshadow(Props.block(g, Vector3(x0 + 0.4, 0.02, AXIS_Z - 0.5), Vector3(x1 - 0.9, 0.03, AXIS_Z + 0.5), "runner"))
+	Props.block(g, Vector3(x0, 0.02, AXIS_Z - 0.86), Vector3(x1 - 0.8, 0.03, AXIS_Z + 0.86), "runner", false)
+	for edge: float in [-0.77, 0.77]:
+		Props.block(g, Vector3(x0, 0.03, AXIS_Z + edge - 0.022), Vector3(x1 - 0.8, 0.032, AXIS_Z + edge + 0.022), "paint_cream", false)
+	Props.block(g, Vector3(14, 0.02, AXIS_Z + 0.86), Vector3(16, 0.03, z1 + W), "runner", false)
 	Props._noshadow(Props.block(g, Vector3(TOWER.position.x + W, 0.0, TOWER.position.y + W), Vector3(x0, 0.02, TOWER.end.y - W), "cellar_floor"))
 	# the vault: a barrel of stucco over the nave, ribs at every bay, a cornice where it springs
 	Props.block(g, Vector3(x0, 6.85, z0), Vector3(x1, 7.05, z0 + 0.22), "stucco_trim")
 	Props.block(g, Vector3(x0, 6.85, z1 - 0.22), Vector3(x1, 7.05, z1), "stucco_trim")
-	_vault_x(g, x0, x1, AXIS_Z, 7.05, (z1 - z0) * 0.5, 0.92, 0.14, "limewash", 12)
+	_vault_x(g, x0, x1, AXIS_Z, 7.05, (z1 - z0) * 0.5, 0.92, 0.14, "plaster_upper", 12)
 	var bx: float = x0 + 0.1
 	while bx < x1:
 		_rib_x(g, bx, AXIS_Z, 7.05, (z1 - z0) * 0.5, 0.92, "stucco_trim")
@@ -1104,8 +1155,6 @@ static func _dress_nave(d: Node3D) -> void:
 	# the pews: oak, a sloped back, end boards with a carved cap; broken ones tipped and splintered
 	for pxr: float in PEW_ROWS:
 		for blk: int in 2:
-			if _pew_listed(PEW_GONE, pxr, blk):
-				continue
 			var zr: Vector2 = PEW_N if blk == 0 else PEW_S
 			_pew(g, pxr, zr, _pew_listed(PEW_BROKEN, pxr, blk), blk)
 	# the barricade at the chancel step: pews on their ends, a confessional door, planks, sandbags
@@ -1166,16 +1215,19 @@ static func _dress_nave(d: Node3D) -> void:
 		Props.painting(g, Vector3(sx2, 2.6, z0 + 0.003), 180.0, 0.5, 0.65, "stilllife", int(sx2), "gilt")
 	for sx3: float in [8.6, 13.45, 23.05]:
 		Props.painting(g, Vector3(sx3, 2.6, z1 - 0.003), 0.0, 0.5, 0.65, "stilllife", int(sx3) + 7, "gilt")
+	Props.lantern(g, Vector3(4.7, 3.0, AXIS_Z), 5.45)
+	Props.lantern(g, Vector3(12.2, 2.45, -51.22), LOFT_Y - 0.2)
+	Props.strut(g, Vector3(10.6, LOFT_Y - 0.2, -51.22), Vector3(12.25, LOFT_Y - 0.2, -51.22), 0.09, "iron")
 	# the lamps: two iron chandeliers of candles on long chains
 	for lx: float in [12.8, 19.6]:
-		_chandelier(g, Vector3(lx, 4.75, AXIS_Z), 7.9)
+		_chandelier(g, Vector3(lx, 3.95, AXIS_Z), 7.9)
 	# the crypt flight: stone treads, the parapet's coping, the iron rail, the gate's stone jambs
 	var st: Rect2 = STAIR
 	var steps: int = 16
 	for i: int in steps:
 		var xa: float = st.position.x + st.size.x * float(i) / float(steps)
 		var xb: float = st.position.x + st.size.x * float(i + 1) / float(steps)
-		var ty: float = -CY * 0.0 + CY * (float(i) + 0.5) / float(steps) * 1.0
+		var ty: float = CY * (float(i) + 0.5) / float(steps)
 		Props.block(g, Vector3(xa, ty - 0.2, st.position.y), Vector3(xb + 0.02, ty, st.end.y), "cellar_floor")
 	Props.block(g, Vector3(st.position.x, 0.95, st.end.y - 0.04), Vector3(st.end.x, 1.05, st.end.y + 0.34), "stucco_trim")
 	Props.block(g, Vector3(st.position.x - 0.05, 0.0, st.end.y - 0.05), Vector3(st.position.x + 0.15, 2.6, st.end.y + 0.35), "stucco_trim")
@@ -1201,8 +1253,8 @@ static func _dress_nave(d: Node3D) -> void:
 	for jz: float in [-48.4, -47.4, -46.4, -45.4]:
 		Props.block(g, Vector3(TOWER.position.x + W, 5.2, jz - 0.08), Vector3(x0 - 0.6, 5.45, jz + 0.08), "beam")
 	for rz: float in [-47.3, -46.2]:
-		Props.cyl(g, Vector3(tcx + 0.4, 3.4, rz), 0.02, 4.1, "rope")
-		Props.cyl(g, Vector3(tcx + 0.4, 1.3, rz), 0.045, 0.6, "cloth_red")
+		Props.cyl(g, Vector3(tcx - 1.5, 3.4, rz), 0.02, 4.1, "rope")
+		Props.cyl(g, Vector3(tcx - 1.5, 1.3, rz), 0.045, 0.6, "cloth_red")
 	Props.ladder(g, Vector3(TOWER.position.x + W + 0.12, 0, -48.6), 90.0, 5.4, "beam")
 	for hb: int in 7:
 		Props.obox(g, Vector3(tcx - 0.9 + float(hb % 3) * 0.12, 0.05 + float(hb / 3) * 0.06, -45.0 + float(hb) * 0.05), Vector3(0.18, 0.05, 0.13), "leather", Vector3(0, hb * 23, 0))
@@ -1212,16 +1264,25 @@ static func _pew(g: Node3D, px: float, zr: Vector2, broken: bool, blk: int) -> v
 	var pg: Node3D = Props.group(g, "Pew", Vector3(px, 0, (zr.x + zr.y) * 0.5))
 	var half: float = (zr.y - zr.x) * 0.5
 	if broken:
-		pg.rotation = Vector3(0, deg_to_rad(8.0 if blk == 0 else -6.0), deg_to_rad(-62.0))
-		pg.position.y = 0.3
-		pg.position.x += 0.2
-	Props.block(pg, Vector3(0.05, 0.42, -half), Vector3(0.45, 0.47, half), "furniture")   # the seat
-	Props.obox(pg, Vector3(0.47, 0.72, 0), Vector3(0.05, 0.62, half * 2.0), "furniture", Vector3(0, 0, -8))   # the back
-	Props.block(pg, Vector3(0.42, 0.98, -half), Vector3(0.56, 1.02, half), "furniture")   # the back's rail
-	Props.block(pg, Vector3(-0.02, 0.62, -half), Vector3(0.12, 0.66, half), "furniture")   # the book rail of the pew in front
-	for ez: float in [-half, half]:   # end boards with a rounded cap
-		Props.block(pg, Vector3(0.0, 0.0, ez - 0.03), Vector3(0.52, 0.9, ez + 0.03), "furniture")
-		Props.cyl(pg, Vector3(0.26, 0.92, ez), 0.12, 0.06, "furniture", Vector3(90, 0, 0))
+		pg.rotation = Vector3(0, deg_to_rad(5.0 if blk == 0 else -5.0), deg_to_rad(-67.0))
+		pg.position.y = 0.49
+		pg.position.x -= 0.12
+	# The book shelf sits behind the sloped back. The congregation faces east.
+	Props.block(pg, Vector3(0.05, 0.41, -half), Vector3(0.5, 0.47, half), "furniture")
+	Props.obox(pg, Vector3(0.064, 0.7, 0), Vector3(0.055, 0.54, half * 2.0), "oak_stave", Vector3(0, 0, 9))
+	Props.block(pg, Vector3(-0.035, 0.94, -half), Vector3(0.1, 0.995, half), "furniture")
+	Props.block(pg, Vector3(-0.12, 0.63, -half), Vector3(0.05, 0.67, half), "furniture")
+	Props.block(pg, Vector3(0.11, 0.1, -half), Vector3(0.18, 0.23, half), "walnut")
+	for s: float in [-1.0, 1.0]:
+		var end := Props.group(pg, "OakEnd", Vector3(0, 0, half * s))
+		Props.block(end, Vector3(-0.02, 0, -0.05), Vector3(0.5, 0.11, 0.05), "walnut")
+		Props.block(end, Vector3(0, 0.11, -0.035), Vector3(0.47, 0.6, 0.035), "oak_stave")
+		Props.block(end, Vector3(0, 0.6, -0.035), Vector3(0.19, 0.95, 0.035), "furniture")
+		Props.strut(end, Vector3(0.14, 0.87, 0), Vector3(0.47, 0.58, 0), 0.08, "walnut")
+		Props.cyl(end, Vector3(0.085, 0.95, 0), 0.112, 0.094, "walnut", Vector3(90, 0, 0))
+		Props.cyl(end, Vector3(0.085, 0.95, s * 0.05), 0.05, 0.012, "brass", Vector3(90, 0, 0))
+		Props.obox(end, Vector3(0.235, 0.345, s * 0.042), Vector3(0.28, 0.28, 0.018), "walnut", Vector3(0, 0, 45))
+		Props.obox(end, Vector3(0.235, 0.345, s * 0.055), Vector3(0.125, 0.125, 0.014), "gilt", Vector3(0, 0, 45))
 	if broken:   # splinters where it snapped
 		Props.obox(pg, Vector3(0.25, 0.47, half * 0.3), Vector3(0.4, 0.04, 0.3), "planks", Vector3(0, 20, 18))
 
@@ -1263,28 +1324,43 @@ static func _vault_z(g: Node3D, za: float, zb: float, cx: float, y0: float, hw: 
 		Props.obox(g, Vector3(mid.x, mid.y + thick * 0.5, (za + zb) * 0.5), Vector3(p0.distance_to(p1) + 0.02, thick, zb - za), key, Vector3(0, 0, psi))
 
 
-## An iron hoop chandelier of candles on a chain from `ceil_y`.
+## Turned centre, two suspended hoops, candle cups and drops.
 static func _chandelier(g: Node3D, c: Vector3, ceil_y: float) -> void:
-	Props.block(g, Vector3(c.x - 0.015, c.y, c.z - 0.015), Vector3(c.x + 0.015, ceil_y, c.z + 0.015), "iron")
-	var ring: MeshInstance3D = MeshInstance3D.new()
-	var tm: TorusMesh = TorusMesh.new()
-	tm.inner_radius = 0.56
-	tm.outer_radius = 0.62
-	tm.rings = 24
-	tm.ring_segments = 4
+	var lamp: Node3D = Props.group(g, "Chandelier", c)
+	Props.cyl(lamp, Vector3.UP * (ceil_y - c.y) * 0.5, 0.019, ceil_y - c.y, "iron")
+	_lathe(lamp, Vector3.ZERO, [[0.01, -0.54], [0.09, -0.36], [0.05, -0.25], [0.18, -0.08],
+		[0.18, 0.02], [0.08, 0.13], [0.04, 0.65], [0.12, 0.79], [0.04, 0.94]], 12, "brass")
+	_hoop(lamp, Vector3.ZERO, 0.84, 0.044, "iron")
+	_hoop(lamp, Vector3.DOWN * 0.13, 0.84, 0.019, "brass")
+	_hoop(lamp, Vector3.UP * 0.76, 0.23, 0.024, "gilt")
+	for k: int in 12:
+		var arm: Node3D = Props.group(lamp, "Arm", Vector3.ZERO, k * 30.0)
+		var tip: Vector3 = Vector3(0.84, 0, 0)
+		if k % 3 == 0:
+			Props.strut(arm, Vector3(0.21, 0.78, 0), tip, 0.026, "brass")
+			Props.strut(arm, Vector3.ZERO, tip, 0.04, "iron")
+		Props.cyl(arm, tip + Vector3.DOWN * 0.07, 0.026, 0.23, "brass")
+		Props.cone(arm, tip + Vector3.DOWN * 0.24, 0.05, 0.16, "gilt", Vector3(180, 0, 0))
+		Props.cyl(arm, tip + Vector3.UP * 0.05, 0.092, 0.036, "brass")
+		var wax: float = 0.18 if k % 2 else 0.28
+		Props.cyl(arm, tip + Vector3.UP * (0.06 + wax * 0.5), 0.038, wax, "altar_cloth")
+		Props._noshadow(Props.ball(arm, tip + Vector3.UP * (0.11 + wax), Vector3(0.055, 0.12, 0.055), "candle"))
+
+
+static func _hoop(g: Node3D, pos: Vector3, radius: float, tube: float, key: String, vertical: bool = false) -> void:
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = radius - tube
+	tm.outer_radius = radius + tube
+	tm.rings = 32
+	tm.ring_segments = 6
 	ring.mesh = tm
-	ring.material_override = Mats.get_mat("iron")
-	ring.position = c
+	ring.material_override = Mats.get_mat(key)
+	ring.position = pos
+	if vertical:
+		ring.rotation.x = PI * 0.5
 	ring.set_meta("batch", true)
 	g.add_child(ring)
-	for k: int in 4:
-		var a: float = TAU * float(k) / 4.0
-		Props.strut(g, c + Vector3(0, 0.6, 0), c + Vector3(cos(a) * 0.59, 0, sin(a) * 0.59), 0.02, "iron")
-	for k2: int in 8:
-		var a2: float = TAU * float(k2) / 8.0
-		var cp: Vector3 = c + Vector3(cos(a2) * 0.59, 0.03, sin(a2) * 0.59)
-		Props.cyl(g, cp + Vector3(0, 0.1, 0), 0.025, 0.2, "altar_cloth")
-		Props._noshadow(Props.ball(g, cp + Vector3(0, 0.24, 0), Vector3(0.03, 0.06, 0.03), "candle"))
 
 
 ## The chancel: its floor, vault, the altar with its cloth, candlesticks and crucifix-free cross of plain gilt lines,
@@ -1298,7 +1374,7 @@ static func _dress_chancel(d: Node3D) -> void:
 	Props._noshadow(Props.block(g, Vector3(x0, CHANCEL_Y, z0), Vector3(x1, CHANCEL_Y + 0.02, z1), "cellar_floor"))
 	Props._noshadow(Props.block(g, Vector3(x0 + 0.4, CHANCEL_Y + 0.02, AXIS_Z - 0.6), Vector3(ALTAR.position.x - 0.1, CHANCEL_Y + 0.03, AXIS_Z + 0.6), "runner"))
 	Props.block(g, Vector3(x0 - 0.8, 0.0, -49.0), Vector3(x0, 0.15, -44.6), "stone")
-	_vault_x(g, x0, x1, AXIS_Z, 5.9, (z1 - z0) * 0.5, 0.9, 0.14, "limewash", 10)
+	_vault_x(g, x0, x1, AXIS_Z, 5.9, (z1 - z0) * 0.5, 0.9, 0.14, "plaster_upper", 10)
 	Props.block(g, Vector3(x0, 5.75, z0), Vector3(x1, 5.9, z0 + 0.2), "stucco_trim")
 	Props.block(g, Vector3(x0, 5.75, z1 - 0.2), Vector3(x1, 5.9, z1), "stucco_trim")
 	# the chancel arch: a stone surround on the nave's side
@@ -1306,6 +1382,11 @@ static func _dress_chancel(d: Node3D) -> void:
 	for sz: float in [-2.3, 2.3]:
 		Props.block(ag, Vector3(sz - 0.18, 0, -0.08), Vector3(sz + 0.18, 4.0, 0.0), "stucco_trim")
 	_round_arch_local(ag, Vector3(0, 4.0, -0.04), 2.2, 0.32, 0.14, "stucco_trim")
+	_round_arch_local(ag, Vector3(0, 4.0, -0.13), 2.29, 0.048, 0.04, "gilt")
+	for sz: float in [-2.315, 2.315]:
+		Props.cyl(ag, Vector3(sz, 2, -0.115), 0.058, 4, "gilt")
+		for y: float in [0.2, 3.91]:
+			Props.obox(ag, Vector3(sz, y, -0.11), Vector3(0.46, 0.15, 0.36), "stucco_trim")
 	# the altar: stone with a linen cloth, a frontal of dark paint and gilt bars, six candlesticks, a plain cross
 	var a: Rect2 = ALTAR
 	var ay: float = CHANCEL_Y
@@ -1340,11 +1421,27 @@ static func _dress_chancel(d: Node3D) -> void:
 		var py: float = 1.3 + phh * 0.5 + (0.35 if absf(float(pz[0])) < 0.1 else 0.55)
 		Props.block(rg, Vector3(float(pz[0]) - pw * 0.5 - 0.06, py - phh * 0.5 - 0.06, -0.04), Vector3(float(pz[0]) + pw * 0.5 + 0.06, py + phh * 0.5 + 0.06, 0.0), "gilt")
 		Props._noshadow(Props.block(rg, Vector3(float(pz[0]) - pw * 0.5, py - phh * 0.5, -0.05), Vector3(float(pz[0]) + pw * 0.5, py + phh * 0.5, -0.04), "church_paint"))
-		# a figure's silhouette in each panel: a pale robe and a gold disc behind the head (no face, no emblem)
-		Props._noshadow(Props.block(rg, Vector3(float(pz[0]) - pw * 0.18, py - phh * 0.42, -0.055), Vector3(float(pz[0]) + pw * 0.18, py + phh * 0.12, -0.05), "paint_cream"))
-		Props._noshadow(Props.cyl(rg, Vector3(float(pz[0]), py + phh * 0.25, -0.052), pw * 0.18, 0.004, "gilt", Vector3(90, 0, 0)))
+		# Recessed triptych: a starburst above an arched niche and a
+		# pleated mantle. Each side panel looks towards the centre.
+		var panel := Props.group(rg, "Niche", Vector3(pz[0], py, -0.062), 180)
+		var halo := Vector3(0, phh * 0.235, 0.02)
+		_round_arch_local(panel, halo, pw * 0.385, 0.036, 0.035, "gilt")
+		for side: float in [-1.0, 1.0]:
+			Props.cyl(panel, Vector3(side * pw * 0.402, -phh * 0.108, 0.02), 0.019, phh * 0.69, "gilt")
+		for ray: int in 16:
+			var angle: float = TAU * ray / 16.0
+			var v := Vector3(cos(angle), sin(angle), 0)
+			Props.strut(panel, halo + v * pw * 0.17, halo + v * pw * (0.33 if ray % 2 == 0 else 0.26), 0.018, "gilt")
+		_hoop(panel, halo, pw * 0.17, 0.017, "glass_amber", true)
+		_pane(panel, halo + Vector3.BACK * 0.024, pw * 0.095, phh * 0.074, "paint_cream")
+		Props.ball(panel, Vector3(0, phh * 0.085, 0.058), Vector3(pw * 0.35, phh * 0.17, 0.1), "altar_cloth")
+		for pleat: int in range(-2, 3):
+			var dx: float = pw * pleat * 0.056
+			Props.strut(panel, Vector3(dx, phh * 0.085, 0.05), Vector3(dx * 1.95, -phh * 0.4, 0.062),
+				pw * 0.102, "altar_cloth" if pleat % 2 == 0 else "paint_cream", true)
+		Props.strut(panel, Vector3(-pw * 0.14, phh * 0.09, 0.115), Vector3(pw * 0.15, -phh * 0.1, 0.123), 0.056, "gilt")
 	for cx: float in [-1.65, -0.62, 0.62, 1.65]:
-		Props.cyl(rg, Vector3(cx, 2.65, -0.12), 0.09, 2.7, "furniture")
+		Props.cyl(rg, Vector3(cx, 2.65, -0.12), 0.09, 2.7, "oak_stave")
 		Props.block(rg, Vector3(cx - 0.13, 3.95, -0.25), Vector3(cx + 0.13, 4.1, 0.0), "gilt")
 		Props.block(rg, Vector3(cx - 0.13, 1.25, -0.25), Vector3(cx + 0.13, 1.35, 0.0), "gilt")
 	Props.block(rg, Vector3(-1.95, 4.1, -0.3), Vector3(1.95, 4.3, 0.35), "furniture")
@@ -1384,45 +1481,86 @@ static func _dress_glass(g: Node3D) -> void:
 		_glass_window(g, Vector3(wx, 0, n.end.y), 0.0, int(wx))
 	for wx2: float in GLASS_N:
 		_glass_window(g, Vector3(wx2, 0, n.position.y), 180.0, int(wx2) + 3)
+	# A wheel of ruby glass above the porch. Repeat the stone tracery on the nave side.
+	for side: float in [1.0, -1.0]:
+		var rose := Props.group(g, "Rose", Vector3(15, 6.46, n.end.y - W * 0.5 + side * (W * 0.5 + 0.05)), 0.0 if side > 0.0 else 180.0)
+		_hoop(rose, Vector3.ZERO, 1.06, 0.115, "stucco_trim", true)
+		_hoop(rose, Vector3.FORWARD * 0.01, 1.23, 0.04, "stone", true)
+		_rosette(rose, 0.98, "glass_ruby", "glass_amber", 12)
 	# the chancel: one window over the reredos in the east wall and one each side over the altar
 	_glass_window(g, Vector3(30.4, 0, CHANCEL.end.y), 0.0, 31, 0.55, 2.6, 5.0)
 	_glass_window(g, Vector3(30.4, 0, CHANCEL.position.y), 180.0, 32, 0.55, 2.6, 5.0)
 	_glass_window(g, Vector3(CHANCEL.end.x, 0, AXIS_Z), 90.0, 33, 0.45, 4.7, 5.35)
-	# the tower's west face: a small round-headed window over the low one
+	# The tower's high windows light either end of the bell ropes.
+	_glass_window(g, Vector3(TOWER.get_center().x, 0, TOWER.end.y), 0.0, 29, 0.58, 2.45, 4.38)
 	_glass_window(g, Vector3(TOWER.position.x, 0, AXIS_Z), -90.0, 34, 0.45, 3.6, 4.8)
+
+
+## Each sheet of leaded glass is built facing local +Z. The lead outline,
+## border, petal and jewel are stepped forward so the glass never z-fights.
+static func _pane(g: Node3D, c: Vector3, rx: float, ry: float, key: String, angle: float = 0.0) -> void:
+	var pane := Props.cyl(g, c, rx, 0.006, key)
+	pane.scale.z = 2.0 * ry
+	pane.quaternion = Quaternion(Vector3.BACK, angle) * Quaternion(Vector3.RIGHT, PI / 2.0)
+	Props._noshadow(pane)
+
+
+static func _rosette(g: Node3D, r: float, main: String, accent: String, count: int) -> void:
+	_pane(g, Vector3.ZERO, r, r, "glass_cobalt")
+	_hoop(g, Vector3(0, 0, 0.03), r, 0.035 * r, "iron", true)
+	for i: int in count:
+		var a: float = TAU * i / count
+		var axis := Vector3(cos(a), sin(a), 0)
+		var p: Vector3 = axis * r * 0.56
+		var w: float = r * sin(PI / count) * 0.53
+		_pane(g, p + Vector3.BACK * 0.009, r * 0.38, w, "iron", a)
+		_pane(g, p + Vector3.BACK * 0.018, r * 0.35, w * 0.78, main if i % 2 == 0 else accent, a)
+		_pane(g, axis * r * 0.75 + Vector3.BACK * 0.027, w * 0.45, w * 0.45, "glass_pale")
+	_pane(g, Vector3.BACK * 0.026, r * 0.26, r * 0.26, "iron")
+	_pane(g, Vector3.BACK * 0.035, r * 0.22, r * 0.22, "glass_amber")
+	_pane(g, Vector3.BACK * 0.044, r * 0.13, r * 0.13, "glass_ruby")
 
 
 ## One window on the wall whose outer face passes through `base` (yaw 0 = the south face, 180 the north, 90 the east).
 static func _glass_window(g: Node3D, base: Vector3, yaw: float, seed_v: int, half_w: float = 0.7, sill: float = GLASS_SILL, top: float = GLASS_TOP) -> void:
 	var wg: Node3D = Props.group(g, "GlassWindow", base, yaw)
 	# in the group: local +Z is outward (the outer face at z 0), the inner face at z -W
-	var pal: Array = [["glass_cobalt", "glass_ruby"], ["glass_ruby", "glass_amber"], ["glass_emerald", "glass_cobalt"], ["glass_amber", "glass_emerald"]]
+	var pal: Array = [["glass_cobalt", "glass_ruby"], ["glass_ruby", "glass_amber"], ["glass_emerald", "glass_amber"], ["glass_amber", "glass_cobalt"]]
 	var col: Array = pal[seed_v % pal.size()]
-	for face: float in [0.02, -W - 0.02]:
-		var out: float = 1.0 if face > 0.0 else -1.0
-		# the stone surround
-		for sx: float in [-half_w - 0.08, half_w + 0.08]:
-			Props.block(wg, Vector3(sx - 0.1, sill, face - 0.02 * out), Vector3(sx + 0.1, top, face + 0.06 * out), "stucco_trim")
-		Props.block(wg, Vector3(-half_w - 0.2, sill - 0.12, face - 0.02 * out), Vector3(half_w + 0.2, sill, face + 0.1 * out), "stucco_trim")
-		_round_arch_local(wg, Vector3(0, top, face + 0.02 * out), half_w + 0.02, 0.18, 0.08, "stucco_trim")
-		# the glass: a pale ground of quarries, the coloured border and a medallion, the round head in colour
-		var gz: float = face + 0.005 * out
-		Props._noshadow(Props.block(wg, Vector3(-half_w, sill, gz - 0.004), Vector3(half_w, top, gz + 0.004), "glass_pale"))
-		Props._noshadow(Props.block(wg, Vector3(-half_w, sill, gz), Vector3(-half_w + 0.1, top, gz + 0.01 * out), str(col[1])))
-		Props._noshadow(Props.block(wg, Vector3(half_w - 0.1, sill, gz), Vector3(half_w, top, gz + 0.01 * out), str(col[1])))
-		var my: float = sill + (top - sill) * 0.55
-		var med: MeshInstance3D = Props.cyl(wg, Vector3(0, my, gz + 0.006 * out), half_w * 0.62, 0.008, str(col[0]), Vector3(90, 0, 0))
-		Props._noshadow(med)
-		Props._noshadow(Props.cyl(wg, Vector3(0, my, gz + 0.01 * out), half_w * 0.3, 0.008, "glass_amber", Vector3(90, 0, 0)))
-		Props._noshadow(Props.block(wg, Vector3(-half_w + 0.1, sill + 0.15, gz), Vector3(half_w - 0.1, sill + 0.45, gz + 0.008 * out), str(col[0])))
-		var head: MeshInstance3D = Props.cyl(wg, Vector3(0, top, gz), half_w, 0.008, str(col[0]), Vector3(90, 0, 0))
-		Props._noshadow(head)
-		# the leading and the saddle bars
-		var by: float = sill + 0.6
-		while by < top:
-			Props.block(wg, Vector3(-half_w, by - 0.012, gz + 0.012 * out - 0.006), Vector3(half_w, by + 0.012, gz + 0.012 * out + 0.006), "iron")
-			by += 0.6
-		Props.block(wg, Vector3(-0.012, sill, gz + 0.012 * out - 0.006), Vector3(0.012, top + half_w * 0.9, gz + 0.012 * out + 0.006), "iron")
+	for outer: bool in [true, false]:
+		var side := Props.group(wg, "Tracery", Vector3(0, sill, 0.027 if outer else -W - 0.027), 0.0 if outer else 180.0)
+		var h: float = top - sill
+		var w: float = half_w
+		# Paired shafts and a deep stone arch enclose a sheet of diamond quarries.
+		for sign_x: float in [-1.0, 1.0]:
+			var x: float = sign_x * (w + 0.09)
+			Props.cyl(side, Vector3(x, h * 0.5, 0.035), 0.09, h, "stucco_trim")
+			Props.cyl(side, Vector3(x, h, 0.035), 0.13, 0.12, "stone")
+			Props.block(side, Vector3(sign_x * (w - 0.105), 0, 0.01), Vector3(sign_x * w, h, 0.016), col[1], false)
+			Props.cyl(side, Vector3(sign_x * (w - 0.105), h * 0.5, 0.026), 0.019, h, "iron")
+		Props.block(side, Vector3(-w - 0.22, -0.14, -0.03), Vector3(w + 0.22, 0, 0.18), "stucco_trim")
+		_round_arch_local(side, Vector3(0, h, 0.048), w, 0.18, 0.14, "stucco_trim")
+		_pane(side, Vector3(0, h, 0.0), w, w, col[0])
+		Props.block(side, Vector3(-w, 0, 0.004), Vector3(w, h, 0.008), "glass_pale", false)
+		for i: int in 7:
+			var a: float = PI * i / 6.0
+			var radial := Vector3(cos(a), sin(a), 0)
+			var head := Vector3(0, h, 0.03)
+			Props.strut(side, head, head + radial * w, 0.025, "iron")
+		_pane(side, Vector3(0, h, 0.054), 0.2 * w, 0.2 * w, "glass_amber")
+		var cells: int = maxi(1, roundi(h / 0.72))
+		for k: int in cells:
+			var y: float = h * k / cells
+			var dh: float = h / cells
+			for j: int in 2:
+				var left: float = (w - 0.105) * (j - 1)
+				var right: float = (w - 0.105) * j
+				Props.strut(side, Vector3(left, y, 0.02), Vector3(right, y + dh, 0.02), 0.021, "iron")
+				Props.strut(side, Vector3(right, y, 0.02), Vector3(left, y + dh, 0.02), 0.021, "iron")
+				Props.obox(side, Vector3((left + right) * 0.5, y + dh * 0.5, 0.031), Vector3(0.11, 0.11, 0.009), col[0], Vector3(0, 0, 45))
+		if h > 1.2:
+			var med := Props.group(side, "Medallion", Vector3(0, h * 0.54, 0.056))
+			_rosette(med, w * 0.79, col[0], col[1], 8)
 	# snow on the outer sill
 	Props._noshadow(Props.block(wg, Vector3(-half_w - 0.15, sill, 0.02), Vector3(half_w + 0.15, sill + 0.05, 0.12), "snow"))
 
@@ -1618,7 +1756,7 @@ static func _bake_batches(root: Node3D) -> void:
 		var mi: MeshInstance3D = nd as MeshInstance3D
 		if mi.has_meta("keep") or mi.material_override == null:
 			continue
-		if not (mi.mesh is PrimitiveMesh or mi.has_meta("batch") or mi.name == "Lathe"):
+		if not (mi.mesh is PrimitiveMesh or mi.has_meta("batch")):
 			continue
 		var xf: Transform3D = mi.transform
 		var p: Node = mi.get_parent()
@@ -1655,23 +1793,32 @@ static func _bake_batches(root: Node3D) -> void:
 ## Called from gen_map00.build_gameplay: the gate and the doors, the zones, the windows and the spawns, the lamps.
 static func build_gameplay(g: Object) -> void:
 	var gameplay: Node3D = g.get("gameplay")
-	# the gate in the north fence: a field gate, chained; it swings north onto the lane
-	var dg: Node3D = g.call("_scripted", Node3D.new(), "res://gravelight/world/gate_door.gd", "Door_Kirchhof", {
-		"door_id": &"door_kirchhof", "opens_zone": &"FRIEDHOF", "also_opens": PackedStringArray(["GROUNDS"]), "cost": GATE_COST,
-		"size": Vector3(GATE_W, 2.3, 0.25), "label": "The Churchyard", "leaves": 2, "swing_deg": 100.0, "swing_out": -1.0})
-	dg.position = GATE
-	gameplay.add_child(dg)
-	# the church's south door: two oak leaves drawn by ChurchDoor, swinging in (north)
-	var sd: Node3D = g.call("_scripted", Node3D.new(), "res://gravelight/world/church_door.gd", "KircheSouthDoor", {"width": DOOR_X.y - DOOR_X.x, "height": DOOR_H, "style": &"oak"})
-	sd.position = Vector3((DOOR_X.x + DOOR_X.y) * 0.5, 0, NAVE.end.y - W * 0.5)
-	sd.rotation.y = PI   # local +Z points north: the leaves swing into the nave
-	gameplay.add_child(sd)
-	var dk: Node3D = g.call("_scripted", Node3D.new(), "res://gravelight/world/gate_door.gd", "Door_Kirche", {
-		"door_id": &"door_kirche", "opens_zone": &"KIRCHE", "also_opens": PackedStringArray(["FRIEDHOF"]), "cost": 1000,
-		"size": Vector3(DOOR_X.y - DOOR_X.x, DOOR_H, W), "label": "The Church", "swing_node": NodePath("../KircheSouthDoor"),
-		"swing_deg": 95.0, "label_offset": Vector3(0, DOOR_H + 0.42, 0)})
-	dk.position = sd.position
-	gameplay.add_child(dk)
+	# One purchase per pair. Both physical doorways start closed, even if the
+	# player comes from the tunnel. BuyDoor mirrors the linked openings in co-op.
+	for gate: Vector3 in [GATE, EAST_GATE]:
+		var east: bool = gate == EAST_GATE
+		var dg: Node3D = g.call("_scripted", Node3D.new(), "res://gravelight/world/gate_door.gd", "Door_KirchhofEast" if east else "Door_Kirchhof", {
+			"door_id": &"door_kirchhof_east" if east else &"door_kirchhof", "link_group": &"kirchhof_gates",
+			"opens_zone": &"FRIEDHOF", "also_opens": PackedStringArray(["GROUNDS"]), "cost": GATE_COST,
+			"size": Vector3(GATE_W, 2.3, 0.25), "label": "The Churchyard", "leaves": 2, "swing_deg": 100.0, "swing_out": -1.0})
+		dg.position = gate
+		gameplay.add_child(dg)
+	for north: bool in [false, true]:
+		var span: Vector2 = TOWER_DOOR_X if north else DOOR_X
+		var width: float = span.y - span.x
+		var leaf: String = "KircheTowerDoor" if north else "KircheSouthDoor"
+		var sd: Node3D = g.call("_scripted", Node3D.new(), "res://gravelight/world/church_door.gd", leaf,
+			{"width": width, "height": DOOR_H, "style": &"oak"})
+		sd.position = Vector3((span.x + span.y) * 0.5, 0, TOWER.position.y + W * 0.5 if north else NAVE.end.y - W * 0.5)
+		sd.rotation.y = 0.0 if north else PI
+		gameplay.add_child(sd)
+		var dk: Node3D = g.call("_scripted", Node3D.new(), "res://gravelight/world/gate_door.gd", "Door_KircheTower" if north else "Door_Kirche", {
+			"door_id": &"door_kirche_tower" if north else &"door_kirche", "link_group": &"kirche_doors",
+			"opens_zone": &"KIRCHE", "also_opens": PackedStringArray(["FRIEDHOF"]), "cost": 1000,
+			"size": Vector3(width, DOOR_H, W), "label": "The Church", "swing_node": NodePath("../" + leaf),
+			"swing_deg": 95.0, "label_offset": Vector3(0, DOOR_H + 0.36, 0)})
+		dk.position = sd.position
+		gameplay.add_child(dk)
 	# the crypt gate at the flight's head (wrought iron), swinging down into the well (east)
 	var cg: Node3D = g.call("_scripted", Node3D.new(), "res://gravelight/world/church_door.gd", "KryptaGate", {"width": STAIR.size.y, "height": 2.35, "style": &"grille"})
 	cg.position = Vector3(STAIR.position.x, 0, STAIR.get_center().y)
@@ -1749,7 +1896,26 @@ static func build_gameplay(g: Object) -> void:
 		var drip: Node3D = g.call("_scripted", Node3D.new(), "res://gravelight/world/drip_point.gd", "Drip", {"height": dp.y - CY})
 		drip.position = dp
 		gameplay.add_child(drip)
-	# the lamps (no shadows)
+	# The candlelight stays warm. Narrow, steady pools from the high windows
+	# trace the crossing and the steps without filling the entire nave.
+	for row: Array in [
+			["KirchNorthGlass", Vector3(16, 5.4, -51.45), Vector3(14.6, 0, -45), Color(0.38, 0.64, 1.0)],
+			["KirchChancelGlass", Vector3(21.6, 5.5, -51.45), Vector3(24.0, 0, -47.2), Color(0.38, 0.6, 1.0)],
+			["KirchRose", Vector3(15, 5.95, -42.12), Vector3(16.8, 0, -48), Color(1.0, 0.42, 0.2)]]:
+		var shaft := SpotLight3D.new()
+		shaft.name = row[0]
+		shaft.look_at_from_position(row[1], row[2], Vector3.UP)
+		shaft.light_color = row[3]
+		shaft.light_energy = 8.0
+		shaft.light_volumetric_fog_energy = 0.38
+		shaft.spot_angle = 22.0
+		shaft.spot_range = 10.5
+		shaft.spot_attenuation = 0.82
+		shaft.shadow_enabled = false
+		gameplay.add_child(shaft)
+	for li: int in WALL_LAMPS.size():
+		var pt: Vector2 = WALL_LAMPS[li]
+		g.call("_lamp", "OutKirchWalk%d" % li, Vector3(pt.x, 2.65, pt.y), Color(1.0, 0.65, 0.34), 3.1, 9.0, false, false)
 	for lr: Array in LAMPS:
 		g.call("_lamp", str(lr[0]), lr[1], lr[2], float(lr[3]), float(lr[4]), false, float(lr[5]) > 0.0, float(lr[5]))
 
@@ -1761,7 +1927,7 @@ static func yard_zone_rects() -> Array[Rect2]:
 	var t: Rect2 = TOWER
 	var ch: Rect2 = CHANCEL
 	return [
-		LANE,
+		LANE, EAST_LANE,
 		Rect2(y.position.x, n.end.y, y.size.x, y.end.y - n.end.y),                      # south of the nave (the porch is outside)
 		Rect2(y.position.x, y.position.y, y.size.x, n.position.y - y.position.y),        # north
 		Rect2(y.position.x, n.position.y, t.position.x - y.position.x, n.size.y),         # west of the tower
