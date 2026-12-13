@@ -496,3 +496,11 @@ func test_campaign_loads_keep_the_art_card() -> void:
 	Campaign.begin()
 	assert_eq(LoadingClips.choose(Campaign.active, "map00_crossroads", false), "", "(no file here anyway)")
 	assert_false(LoadingClips.wanted(Campaign.active, "map01_kaltenbrunn", false, false), "the campaign's hops are its own")
+
+
+func test_a_map_folder_wins_for_its_map() -> void:
+	var shared: PackedStringArray = PackedStringArray(["res://v/load_01.ogv", "res://v/load_02.ogv"])
+	var own: PackedStringArray = PackedStringArray(["res://v/map00_crossroads/load_01.ogv"])
+	assert_eq(LoadingClips.prefer(own, shared), own, "a map with its own clip plays only that clip")
+	assert_eq(LoadingClips.prefer(PackedStringArray(), shared), shared, "a map without one draws from the shared clips")
+	assert_true(LoadingClips.map_dir("map00_crossroads").ends_with("/map00_crossroads/"), "the map's folder is named after its id")
