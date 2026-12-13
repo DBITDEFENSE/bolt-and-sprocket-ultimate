@@ -248,6 +248,9 @@ func on_order(order_id: StringName, at: Vector3 = Vector3.INF, node: Node = null
 	if BotConfig.COMMANDS.has(order_id):
 		command = order_id
 	_think_t = 0.0
+	if order_id == &"free":
+		_order_done = true   # T-417: "Spread out" is a stance (BotSquad.close_follow), not an errand
+		_report_order()
 	if not task.is_empty():
 		drop_task()
 	BotMetrics.command_issued(player.player_id, order_id)
@@ -641,6 +644,12 @@ func context(now: float) -> Dictionary:
 	if roaming():
 		c["squad_far"] = 0.0
 		c["leader_far"] = 0.0
+	elif loose():
+		# T-417: in loose company the squad is meant to be apart: regroup only when far beyond the leash
+		var lc: Dictionary = loose_cfg()
+		var from_m: float = float(lc.get("regroup_from_m", 12.0))
+		c["squad_far"] = clampf((_flat(mate.global_position, player.global_position) - from_m) / 20.0, 0.0, 1.0) if mate != null else 0.0
+		c["leader_far"] = clampf((_flat(leader.global_position, player.global_position) - float(lc.get("leash_m", 15.0))) / 20.0, 0.0, 1.0) if leader != null and leader != player else 0.0
 	c["break"] = 1.0 if in_break() else 0.0
 	c["stand_fast"] = 1.0 if stand_fast() else 0.0
 	c["round"] = clampf(float(RoundManager.current_round) / 30.0, 0.0, 1.0)
@@ -776,6 +785,120 @@ func roaming() -> bool:
 	if ee != null and ee.shopping():
 		return true   # U10 T-172: an egg bot's shopping break (the pull back to the leader won every think: nothing was bought)
 	return planner != null and not planner.directive.is_empty() and str(planner.directive.get("kind", "")) != "follow"
+
+
+# ================================================================== loose company (T-417)
+
+## T-417 (the owner: "dont have the bots stick on the player so much unless they ask for it"): with the human leading
+## and no "Follow me" / "Train with me" in force (BotSquad.close_follow), a bot keeps loose company instead of a
+## formation slot: it takes a post of its own a few metres from the human (bots.json "loose": post_min_m..post_max_m,
+## preferring the human's room, spread_m from the other bots' posts) and stays there, watching and fighting, until the
+## human is beyond leash_m, on another floor, or the post is in danger; every drift_s it may move on to a fresh spot.
+func loose() -> bool:
+	if is_player_bot or squad.close_follow or not bool(loose_cfg().get("enabled", true)):
+		return false
+	var h: Player = squad.human()
+	if h == null or not is_instance_valid(h) or squad.bot_led() or squad.leader_for(self) != h:
+		return false
+	var oid: StringName = order_id()
+	return oid != &"follow" and oid != &"train"
+
+
+func loose_cfg() -> Dictionary:
+	return _cfg.get("loose", {})
+
+
+var _post: Vector3 = Vector3.INF
+var _post_t: float = -INF
+var _post_try_t: float = -INF
+
+
+func clear_post() -> void:
+	_post = Vector3.INF
+	_post_try_t = -INF
+
+
+func post() -> Vector3:
+	return _post
+
+
+## This bot's post near `leader` (re-picked when needed, at most twice a second); INF when none could be found.
+func loose_post(leader: Player) -> Vector3:
+	var lc: Dictionary = loose_cfg()
+	var now: float = squad.time()
+	var lp: Vector3 = leader.global_position
+	var fresh: bool = false
+	var need: bool = _post == Vector3.INF or _flat(_post, lp) > float(lc.get("leash_m", 15.0)) \
+		or absf(_post.y - lp.y) > float(lc.get("floor_dy_m", 2.2)) or in_danger(_post)
+	if not need and now - _post_t > float(lc.get("drift_s", 45.0)) and in_break():
+		need = true   # between waves it wanders on to another spot nearby, as a person on watch does
+		fresh = true
+	if need and now - _post_try_t >= 0.5:
+		_post_try_t = now
+		var p: Vector3 = pick_post(leader, lc, fresh)
+		if p != Vector3.INF:
+			_post = p
+			_post_t = now
+		elif fresh:
+			_post_t = now
+	return _post
+
+
+## The best post round `leader`: its own spot when that is already a fair one (unless `fresh`), else a spot in its
+## sector (loose.sector_deg by bot index, round the leader's facing) at post_min_m..post_max_m. Off the navmesh, on
+## another floor, in danger, crowding a teammate or not walkable from here: rejected. Same room as the leader first.
+func pick_post(leader: Player, lc: Dictionary, fresh: bool = false) -> Vector3:
+	var me: Vector3 = player.global_position
+	var lp: Vector3 = leader.global_position
+	var rmin: float = float(lc.get("post_min_m", 5.0))
+	var rmax: float = float(lc.get("post_max_m", 11.0))
+	var spread: float = float(lc.get("spread_m", 4.0))
+	var dy: float = float(lc.get("same_floor_dy_m", 1.6))
+	var tree: SceneTree = get_tree() if is_inside_tree() else null
+	var lzone: StringName = ZoneVolume.zone_at(tree, lp) if tree != null else &""
+	var cands: Array[Vector3] = []
+	if not fresh and _flat(me, lp) <= rmax and _flat(me, lp) >= rmin * 0.6 and absf(me.y - lp.y) < dy:
+		cands.append(me)
+	var fwd: Vector3 = -leader.global_basis.z
+	fwd.y = 0.0
+	var base: float = atan2(fwd.x, fwd.z) if fwd.length() > 0.01 else 0.0
+	var sectors: Array = lc.get("sector_deg", [125, -125, 165, -70, 70])
+	var sec: float = deg_to_rad(float(sectors[index % sectors.size()]))
+	for i: int in int(lc.get("tries", 6)):
+		var a: float = base + sec + _rng.randf_range(-0.7, 0.7)
+		var r: float = _rng.randf_range(rmin, rmax)
+		cands.append(lp + Vector3(sin(a), 0.0, cos(a)) * r)
+	var ranked: Array = []
+	for c: Vector3 in cands:
+		var s: Vector3 = c if c == me else snap(c)
+		if c != me and (s.distance_to(c) > 1.5 or not s.is_finite()):
+			continue   # a wall, outside the map
+		if absf(s.y - lp.y) > dy:
+			continue
+		var d: float = _flat(s, lp)
+		if d < rmin * 0.6 or d > rmax * 1.25 or in_danger(s):
+			continue
+		var crowd: bool = false
+		for b: BotBrain in squad.brains:
+			if b != self and b.post() != Vector3.INF and _flat(b.post(), s) < spread:
+				crowd = true
+		for p: Player in squad.standing():
+			if p != player and _flat(p.global_position, s) < spread * 0.6:
+				crowd = true
+		if crowd:
+			continue
+		var score: float = -_flat(s, me) * 0.15
+		if lzone != &"" and tree != null and ZoneVolume.zone_at(tree, s) == lzone:
+			score += 2.0   # the human's room
+		if c == me:
+			score += 1.5   # no need to walk anywhere
+		ranked.append([score, s])
+	ranked.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) > float(y[0]))
+	for rk: Array in ranked:
+		var sp: Vector3 = rk[1]
+		if sp == me or walkable_from(me, sp, float(lc.get("detour", 2.5))):
+			return sp
+	return Vector3.INF
 
 
 func leader_moving(leader: Player) -> bool:

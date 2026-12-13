@@ -223,8 +223,8 @@ func test_moving_formation_is_beside_and_ahead_never_behind() -> void:
 
 func test_orders_are_data_driven() -> void:
 	var shipped: Array[StringName] = BotConfig.order_ids(cfg)
-	assert_eq(shipped, [&"follow", &"hold", &"train", &"repair", &"revive", &"buy_perks", &"save_scrip", &"open_door", &"fetch_part"],
-		"the shipped wheel: Update 03's nine orders")
+	assert_eq(shipped, [&"follow", &"hold", &"train", &"repair", &"revive", &"buy_perks", &"save_scrip", &"open_door", &"fetch_part",
+		&"free"], "the shipped wheel: Update 03's nine orders and T-417's Spread out")
 	for c: StringName in BotConfig.COMMANDS:
 		assert_true(shipped.has(c), "the standing order %s is still on the wheel" % c)
 	assert_eq(BotConfig.order_label(cfg, &"hold"), "Hold here")

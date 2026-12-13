@@ -41,6 +41,7 @@
      "design_prompt": "An American man of thirty-four from Pittsburgh, Pennsylvania, in the 1940s: a low, gravelly baritone with a working-class Western Pennsylvania accent, unhurried and dry, a tired army sergeant who grumbles to keep his men going. Close, natural, warm.",
      "language": "en",
      "stability": 0.45,
+     "emotive_stability": 0.35,
      "similarity_boost": 0.75,
      "why": "Damian - Steady Grounded Baritone, Warm (american, middle_aged, male, casual, en): a warm, grounded baritone with a slight gravel: the Pittsburgh steelworker who grumbles to keep the men going; stability low enough to let the fear through on Lazarus.",
      "candidates": [
@@ -94,6 +95,7 @@
      "design_prompt": "A British woman of twenty-nine, a 1940s Special Operations officer: crisp upper-class Received Pronunciation, clipped and precise, cool, dry and controlled, never raising her voice.",
      "language": "en",
      "stability": 0.5,
+     "emotive_stability": 0.4,
      "similarity_boost": 0.8,
      "why": "Sophia - British (british, young, female, calm, en): a polished young English RP voice, crisp and never raised: the SOE officer who gets more polite as it gets worse.",
      "candidates": [
@@ -147,6 +149,7 @@
      "design_prompt": "A young African-American man of twenty-six from rural Louisiana in the 1940s: a warm, soft-spoken tenor with a gentle Southern accent and the measured rhythm of a preacher's son; calm, kind, steady under fear.",
      "language": "en",
      "stability": 0.5,
+     "emotive_stability": 0.38,
      "similarity_boost": 0.75,
      "why": "Wesley – Southern, Warm, Conversational (american, young, male, casual, en): a young man with a light Southern accent and a relaxed, steady delivery: the quiet theology, a line at a time.",
      "candidates": [
@@ -200,6 +203,7 @@
      "design_prompt": "A young Polish woman of twenty-four, a 1940s resistance fighter, speaking fluent English with a clear Polish accent learned from British radio: low, economical, deadpan, watchful and controlled.",
      "language": "en",
      "stability": 0.55,
+     "emotive_stability": 0.42,
      "similarity_boost": 0.75,
      "why": "Marta - Calm and Sophisticated Narrator (polish, young, female, classy, en): a young Polish-accented woman, calm and classy, low and economical: the Home Army fighter who learned English from the BBC.",
      "candidates": [
@@ -253,6 +257,7 @@
      "design_prompt": "A 1940s American radio announcer, a man in his forties with a bright, brassy mid-Atlantic voice and a warm salesman's charm: too cheerful, a little too quick, smiling through every word.",
      "language": "en",
      "stability": 0.4,
+     "emotive_stability": 0.32,
      "similarity_boost": 0.75,
      "why": "Clyde - Vintage and Warm Radio Announcer (american, middle_aged, male, confident, en): a vintage, warm old-time radio announcer: bright and a little too quick, the salesman warmth; the tannoy is added afterwards.",
      "candidates": [
@@ -285,6 +290,7 @@
      "design_prompt": "A Polish miner of forty-four from Silesia in the 1940s speaking careful, slow English with a Polish accent: a deep, warm, calm voice, wry and polite, dignified.",
      "language": "en",
      "stability": 0.55,
+     "emotive_stability": 0.42,
      "similarity_boost": 0.8,
      "why": "Andrew - Deep & Narrative (polish, middle_aged, male, calm, en): a deep, clean, middle-aged Polish-accented voice: careful English, calm and wry; a person and a hero, played straight.",
      "candidates": [

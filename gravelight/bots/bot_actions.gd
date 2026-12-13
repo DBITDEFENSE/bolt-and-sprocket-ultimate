@@ -191,6 +191,13 @@ func _fight(delta: float) -> void:
 		pass
 	elif _spread_from_boss():
 		pass
+	elif not brain.roaming() and leader != null and leader != player and brain.loose():
+		if _flat(leader.global_position, player.global_position) > float(brain.loose_cfg().get("fight_leash_m", 18.0)):
+			go_post(leader)   # T-417: loose company fights where it stands until the human is far
+		elif not stand and per.nearest != null and per.nearest_d < keep * 0.6 and brain.aim.target != null:
+			_back_off(per.nearest, 1.8, 0.4)
+		elif not _high_ground():
+			brain.loco.stop()
 	elif not brain.roaming() and leader != null and leader != player and (brain.leader_moving(leader) or _flat(leader.global_position, player.global_position) > 8.0):
 		brain.loco.follow(leader, brain.index)
 	elif not stand and per.nearest != null and per.nearest_d < keep * 0.6 and brain.aim.target != null:
@@ -407,7 +414,10 @@ func _train(delta: float) -> void:
 	var leader: Player = brain.squad.leader_for(brain)
 	var human: Player = brain.squad.human()
 	if leader == human and leader != null and leader != player and brain.leader_moving(leader):
-		brain.loco.follow(leader, brain.index)
+		if brain.loose():
+			go_post(leader)   # T-417: the human trains alone unless they asked ("Train with me" / "Follow me")
+		else:
+			brain.loco.follow(leader, brain.index)
 	else:
 		brain.loco.train(brain.squad.blackboard.route)
 	var urg: Variant = brain.loco.get("_t_urg")
@@ -559,7 +569,9 @@ func _reload(delta: float) -> void:
 			_back_off(per.nearest, 3.0, 0.5)
 	else:
 		var leader: Player = brain.squad.leader_for(brain)
-		if leader != null and leader != player:
+		if leader != null and leader != player and brain.loose():
+			go_post(leader)
+		elif leader != null and leader != player:
 			brain.loco.follow(leader, brain.index)
 		else:
 			brain.loco.stop()
@@ -753,10 +765,26 @@ func _follow(delta: float) -> void:
 	if leader == null or leader == player or brain.squad.hunt_point() != Vector3.INF:
 		if not _go_home():
 			brain.loco.stop()
+	elif brain.loose():
+		go_post(leader)
 	else:
 		brain.loco.follow(leader, brain.index)
 	if not brain.aim.update(delta, true):
 		brain.idle_look(delta, leader)
+
+
+## T-417: loose company: walks to its own post near the leader (BotBrain.loose_post), then stands and watches.
+## No post could be found (a narrow corridor, a ladder): the old formation slot.
+func go_post(leader: Player) -> void:
+	var post: Vector3 = brain.loose_post(leader)
+	if post == Vector3.INF:
+		brain.loco.follow(leader, brain.index)
+		return
+	var far: bool = _flat(leader.global_position, player.global_position) > float(brain.loose_cfg().get("leash_m", 15.0)) + 6.0
+	if _flat(post, player.global_position) > 1.2 or absf(post.y - player.global_position.y) > 1.0:
+		brain.loco.move_to(post, 0.75 if far else 0.4, 0.8)
+	else:
+		brain.loco.stop()
 
 
 func _regroup(delta: float) -> void:
@@ -780,8 +808,15 @@ func _escort(delta: float) -> void:
 	back.y = 0.0
 	back = back.normalized() if back.length() > 0.01 else Vector3.BACK
 	var side: Vector3 = Vector3(-back.z, 0.0, back.x)
-	var spot: Vector3 = brain.snap(esc.global_position + back * 2.3 + side * 0.9)
-	if _flat(spot, player.global_position) > 1.0:
+	# T-417: without "Follow me" he keeps a little more room (loose.escort_back_m / escort_side_m) and stays put
+	# while he is still close enough to cover them (loose.escort_slack_m)
+	var lz: bool = not brain.squad.close_follow and bool(brain.loose_cfg().get("enabled", true))
+	var spot: Vector3 = brain.snap(esc.global_position + back * (float(brain.loose_cfg().get("escort_back_m", 3.8)) if lz else 2.3)
+		+ side * (float(brain.loose_cfg().get("escort_side_m", 1.6)) if lz else 0.9))
+	if lz and _flat(esc.global_position, player.global_position) < float(brain.loose_cfg().get("escort_slack_m", 6.5)) \
+			and _flat(spot, player.global_position) < 3.0:
+		brain.loco.stop()
+	elif _flat(spot, player.global_position) > 1.0:
 		brain.loco.move_to(spot, 0.75 if _flat(esc.global_position, player.global_position) > 9.0 else 0.35, 0.8)
 	else:
 		brain.loco.stop()

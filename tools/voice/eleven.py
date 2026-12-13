@@ -126,7 +126,10 @@ DELIVERY_ADJ = {"weak", "defeated", "delighted", "warm", "cold", "triumphant", "
                 "amused", "dry", "smug", "bored", "panicked", "frantic", "hesitant", "uncertain", "certain", "slower",
                 "faster", "low", "private", "grave", "hollow", "broken", "breaking", "ragged", "strained", "kind",
                 "stern", "fond", "wry", "teasing", "mischievous", "sleepy", "drowsy", "dreamy", "distracted", "very",
-                "almost", "barely", "little"}
+                "almost", "barely", "little",
+                # T-417: the emotions of the variant pass (docs/VOICES.md "More takes, more feeling")
+                "determined", "annoyed", "frustrated", "gleeful", "worried", "shaken", "gruff", "impatient",
+                "horrified", "sheepish", "cocky"}
 EN_WORDS = {"the", "a", "an", "is", "it", "you", "i", "we", "to", "of", "and", "in", "that", "this", "are", "was",
             "me", "my", "your", "here", "there", "what", "not", "no", "yes", "be", "on", "for", "with", "they", "he",
             "she", "get", "come", "go", "don't", "it's", "i'm", "all", "do", "have", "can"}
@@ -527,6 +530,11 @@ def build_jobs(cast: dict | None = None, lines: list[V.Line] | None = None, game
             why = why or "no speech (a stage direction only)"
         lang = line_lang(ln, el, text)
         st = settings_of(el)
+        if el.get("emotive_stability") is not None and ln.game == "gl" and text.startswith("[") \
+                and group_of(ln) != 1:
+            # T-417: a line that opens on an emotion tag is read with the character's lower, more expressive
+            # stability (v4 follows tags more closely there); cutscenes keep the cast value
+            st["stability"] = round(float(el["emotive_stability"]), 3)
         vid = str(el.get("voice_id") or "") if not why else ""
         j = Job(ln, group_of(ln), text, cues, lang, vid, str(el.get("voice_name") or ""), st,
                 cache_key(text, vid, TTS_MODEL, st, lang) if vid else "", why)

@@ -188,7 +188,7 @@
       0.4
     ],
     "BNT": [
-      180,
+      100,
       0.3
     ],
     "DOWNED": [
@@ -644,12 +644,23 @@
     ]
   },
   "banter": {
-    "_doc": "Round-break banter (CHARACTERS.md Banter): rolled once per round end after delay_s, between two standing survivors within max_distance_m (0 = any); cooldown_s between exchanges; each exchange once per match.",
-    "chance": 0.3,
-    "cooldown_s": 180.0,
+    "_doc": "Squad conversations (CHARACTERS.md Banter; T-417 rooms): between two or three standing survivors in the same map zone (same_zone) within max_distance_m of each other and hear_m of the local player. After a round ends (from min_round, after delay_s): chance, cooldown_s since the last one. In a calm moment mid-round: calm.chance every calm.check_s, calm.cooldown_s since the last one, no zombie within calm.enemy_clear_m of any of them, nothing else being said. trio_chance: try three-way exchanges first; room_first: try exchanges written for their zone/room first. Each exchange once per match; one heard this session waits until the rest have played.",
+    "chance": 0.55,
+    "cooldown_s": 100.0,
     "delay_s": 2.5,
-    "max_distance_m": 15.0,
-    "min_round": 2
+    "max_distance_m": 14.0,
+    "min_round": 2,
+    "hear_m": 26.0,
+    "same_zone": true,
+    "trio_chance": 0.35,
+    "room_first": 0.75,
+    "calm": {
+      "check_s": 8.0,
+      "chance": 0.3,
+      "cooldown_s": 75.0,
+      "enemy_clear_m": 14.0,
+      "min_round": 1
+    }
   },
   "audio": {
     "_doc": "Playback: squad lines from other players/bots are positional (unit_size/max_distance in metres); local player and story voices are 2D. duck_db applies to Music/Jingles/ambience while a story line plays.",

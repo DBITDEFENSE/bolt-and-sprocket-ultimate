@@ -178,6 +178,7 @@
     "buy_perks": {"duration_s": 60.0, "boost": {"buy": 0.6}},
     "save_scrip": {"duration_s": 60.0, "mult": {"buy": 0.0, "crate": 0.0}},
     "open_door": {"duration_s": 60.0, "boost": {"order": 0.0}},
-    "fetch_part": {"duration_s": 60.0, "boost": {"order": 0.0}}
+    "fetch_part": {"duration_s": 60.0, "boost": {"order": 0.0}},
+    "free": {"duration_s": 1.0, "boost": {}}
   }
 }

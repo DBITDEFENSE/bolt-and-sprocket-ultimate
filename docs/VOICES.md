@@ -193,6 +193,36 @@ reset on the 7th), so the whole bake takes one month on Pro, or about four month
 counts one credit per character. That is the conservative figure: the live check's 121 characters billed (from the
 header) moved the account's counter by only 53. Rerun `tools/voice.sh plan` after T-195..T-199 merge.
 
+## More takes, more feeling, rooms (T-417, 2026-12-13)
+
+The owner: "use ElevenLabs to add more variations to every voice over and then randomize it, I'm tired of hearing the
+same things, have them have more emotion and have conversations when they are in the same room".
+
+- **More takes.** Most in-match barks had one or two takes, so a match swung between the same two lines. Every line
+  that can play more than once now has a floor: the squad's busy barks (reload, boards, downs, revives, headshots,
+  streaks, "behind you", ammo, power-ups, grumbles, boss sightings ...) 8 takes, their chatter 10, per-event lines
+  (round start and end, buys, orders, marks, pings, perks, crates) 5, the easter-egg acknowledgements 4, the bonus perk 3;
+  Jakub the same; the Operator's repeatable announcements 6; the map people, inn survivors, bank tellers, companions,
+  relief squads and boss barks 3 to 6 by how often they come up. About 3,000 lines, written per character from
+  CHARACTERS.md and baked with `eleven_v4`. `tools/voice/add_variants.py` merges a writer's file into lines.json
+  (numbering on from each category's last id, after its last line) and checks every line: only tags the bake reads,
+  no (glosses), no names the game must not say, a sane length, no repeat of a line the category already has.
+- **Randomised across matches.** GLVO's shuffle bag already avoided repeats inside a match; `reset_match` no longer
+  empties the bags, so a new match carries on through the takes not yet heard in this session.
+- **Emotion.** New lines carry v4 audio tags (`[panicked]`, `[gruff]`, `[relieved]`, `[laughs]` ...; the list is
+  `ALLOWED_TAGS` in add_variants.py; `eleven.py` DELIVERY_ADJ gained determined, annoyed, frustrated, gleeful, worried,
+  shaken, gruff, impatient, horrified, sheepish, cocky). The writers also gave every existing line in those categories
+  one tag ("retag"), so the old takes were re-recorded with feeling. A line that opens on a tag is read at the
+  character's `eleven.emotive_stability` (cast.json: Dutch 0.35, Peg 0.40, Deacon 0.38, Wren 0.42, Jakub 0.42, the
+  Operator 0.32) instead of the cast stability: v4 follows tags more closely there. Cutscenes keep the cast value.
+  The subtitle drops the tags (`GLVO.strip_tags`). The old takes stay in the cache, so going back costs nothing.
+- **Conversations in the same room.** See GLVO "conversations" and rules.json `banter`: two or three survivors in the
+  same map zone, within 14 m of each other and 26 m of you, after a round (55 %) or in a calm moment mid-round (no
+  zombie within 14 m of any of them, 30 % every 8 s, 75 s apart). Exchanges written for a zone (`"zones"`, Map 0: the
+  taproom, the cellars, the stable, the church, the crypt, the tunnel, the graveyard, the airfield, outside) or a room
+  type (`"rooms"`: cellar_stone, church_stone ...) are tried first; three-way exchanges are categories of three
+  speakers (`DUT_PEG_DEA`). Each once per match; one heard this session waits until the rest have played.
+
 ## In the game: the room (T-205)
 
 A take is baked dry: only the character's channel from `fx.json` (tannoy, radio, PA, phonograph, the Cousins' room)
