@@ -122,7 +122,7 @@ func run_sequence(_by_player: int = 0) -> void:
 	GameState.set_flag(&"power_on", true)
 	GLBus.power_activated.emit()
 	get_tree().create_timer(float(cfg["vo_delay"])).timeout.connect(func() -> void:
-		GLVO.play(StringName(str(cfg["vo_line"]))))
+		GLVO.play(GLVO.variant(StringName(str(cfg["vo_line"])))))
 	get_tree().create_timer(float(cfg["burst_delay"])).timeout.connect(_burst.bind(int(cfg["burst_count"])))
 
 

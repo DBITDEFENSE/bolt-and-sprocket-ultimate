@@ -40,7 +40,7 @@ SPEAKER_ORDER = ["DUT", "PEG", "DEA", "WRN", "JAK"]
 NUM_RE = re.compile(r"^(.*)_(\d+)$")
 
 
-def check_line(text: str, where: str, problems: list[str]) -> str:
+def check_line(text: str, where: str, problems: list[str], glosses: bool = False, splices: bool = False) -> str:
     t = re.sub(r"\s+", " ", str(text)).strip()
     if not t:
         problems.append("%s: empty" % where)
@@ -48,7 +48,8 @@ def check_line(text: str, where: str, problems: list[str]) -> str:
     for m in re.finditer(r"\[([^\]]*)\]", t):
         if m.group(1).strip().lower() not in ALLOWED_TAGS:
             problems.append("%s: tag [%s] is not one the bake reads" % (where, m.group(1)))
-    if re.search(r"[()*{}]", t):
+    bad = "*" + ("" if splices else "{}") + ("" if glosses else "()")
+    if re.search("[" + re.escape(bad) + "]", t):
         problems.append("%s: (parentheses), *markers* or {braces}" % where)
     if FORBIDDEN.search(t):
         problems.append("%s: says a name the game must not say: %s" % (where, t))
@@ -132,9 +133,14 @@ def main(argv: list[str]) -> int:
                 avg = (sum(len(re.sub(r"\[[^\]]*\]", "", str(v.get("speech") or v["text"]))) for v in existing)
                        / len(existing)) if existing else 30.0
                 seen = {re.sub(r"\W+", " ", re.sub(r"\[[^\]]*\]", "", str(v["text"]))).strip().lower() for v in existing}
+                # a category whose lines carry an English gloss in (parentheses) (the Bordwart's German) keeps them:
+                # the bake does not say them, the subtitle shows them
+                glosses = any("(" in str(v["text"]) for v in existing)
+                # the Operator's {splice} marks (VO_SCRIPT 1.6): kept for a speaker whose lines use them
+                splices = any("{" in str(v["text"]) for v in lines.values() if v.get("speaker") == spk)
                 for i, text in enumerate(texts):
                     where = "%s:%s #%d" % (spk, cat, i + 1)
-                    t = check_line(text, where, problems)
+                    t = check_line(text, where, problems, glosses, splices)
                     words = re.sub(r"\W+", " ", re.sub(r"\[[^\]]*\]", "", t)).strip().lower()
                     if words in seen:
                         problems.append("%s: repeats a line it already has: %s" % (where, t))

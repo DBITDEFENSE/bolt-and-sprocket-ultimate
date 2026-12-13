@@ -254,6 +254,20 @@ func stop_all() -> void:
 	_set_duck(false)
 
 
+## Another take of the same line (T-417): a draw from the speaker's bag for that category, so a line a script or a
+## map file names by id (the exfil wait, the crucible steal, the power switch, a boss bark) is not the same take every
+## time. The id itself when it is the only take, an exchange, or nothing in the bag may play.
+func variant(line_id: StringName) -> StringName:
+	var rec: Dictionary = lines.get(String(line_id), {})
+	if rec.is_empty() or rec.has("exchange"):
+		return line_id
+	var key: String = "%s:%s" % [rec["speaker"], rec["category"]]
+	if (_index.get(key, []) as Array).size() < 2:
+		return line_id
+	var id: StringName = _draw(key)
+	return id if id != &"" else line_id
+
+
 ## Plays one specific line (no chance/cooldown roll). Returns true if it started or was queued.
 ## Story lines that world/quest code plays on the host are sent to every co-op client too (VO stays local:
 ## each peer runs its own VOManager; lines picked from relayed events are rolled per peer).

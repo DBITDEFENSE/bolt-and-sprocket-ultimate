@@ -198,3 +198,22 @@ func test_a_brain_is_not_loose_while_asked_to_follow() -> void:
 	assert_false(b.loose(), "asked to follow: the formation")
 	squad.close_follow = false
 	assert_false(b.loose(), "no human in this squad: the bots lead themselves as before")
+
+
+# ---------------------------------------------------------------- a line named by id: any take of it
+
+func test_variant_draws_other_takes_of_a_named_line() -> void:
+	var seen: Dictionary = {}
+	for i: int in 24:
+		var id: StringName = GLVO.variant(&"OPR_CRUCIBLE_STEAL_01")
+		assert_true(String(id).begins_with("OPR_CRUCIBLE_STEAL_"), String(id))
+		seen[id] = true
+	assert_gt(seen.size(), 2, "the crucible steal is not always the same two takes")
+	assert_eq(GLVO.variant(&"NO_SUCH_LINE_01"), &"NO_SUCH_LINE_01", "an unknown id comes back as it is")
+	assert_eq(GLVO.variant(&"BNT_DUT_PEG_01"), &"BNT_DUT_PEG_01", "an exchange is never swapped")
+
+
+func test_new_survivors_are_cast() -> void:
+	var cast: Dictionary = GLData.load_json("res://data/voice/cast.json")["characters"]["gl"]
+	for spk: String in ["BAR", "LNZ", "SHR", "KAH", "JPT"]:
+		assert_true(cast.has(spk) and str(cast[spk]["eleven"]["voice_id"]) != "", "%s has a voice" % spk)
