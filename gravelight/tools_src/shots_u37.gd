@@ -6,7 +6,7 @@ extends Node
 ##   godot --audio-driver Dummy --position -4000,-4000 --path . res://gravelight/tools_src/shots_u37.tscn -- \
 ##     --part=map00|map01|world --out=docs/captures/u37/before --size=1920x1080|3840x2160
 ## Or under WSL (invisible): sh tools/wsl_godot.sh --res=3840x2160 --path . res://gravelight/tools_src/shots_u37.tscn -- ...
-## (XVFB_SCREEN=3840x2160x24 for 4K). Files: <out>/<part>_<shot>_<height>.png. Prints "[u37] done".
+## (XVFB_SCREEN=3840x2160x24 for 4K). Files: <out>/<part>_<shot>_<height>.jpg. Prints "[u37] done".
 ## The window can come back smaller than --size (Windows clamps an off-screen window to the monitor): the log line
 ## "[u37] capture WxH" says what was rendered; a capture that is not --size is NOT resampled (an honest 4K or none).
 

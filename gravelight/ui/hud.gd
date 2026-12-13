@@ -147,6 +147,7 @@ func _ready() -> void:
 	afg.bg_color = Color(0.55, 0.8, 1.0, 0.95)
 	_air_bar.add_theme_stylebox_override("fill", afg)
 	_air_box.add_child(_air_bar)
+	GLIcons.install()   # T-433: the map icons (minimap and pause map) draw from the one icon set
 	_minimap = Minimap.new()
 	_minimap.game = "gravelight"
 	root.add_child(_minimap)

@@ -14,6 +14,12 @@ const LETTERS: Dictionary = {
 }
 const MARK_LETTERS: Dictionary = {"go": "G", "defend": "D", "danger": "!", "regroup": "R", "note": "N", "buy": "$", "collect": "C"}
 
+## UPDATE 37 (T-433): a game may draw the icons its own way. draw_hook(ci, kind, p, s, col, opts) -> bool and
+## player_hook(ci, p, dir, s, col) -> bool are asked first; true = drawn. GRAVELIGHT's GLIcons sets them (and passes
+## on B&S and every kind it doesn't draw); unset, everything below draws as before.
+static var draw_hook: Callable = Callable()
+static var player_hook: Callable = Callable()
+
 
 static func font() -> Font:
 	return ThemeDB.fallback_font
@@ -22,6 +28,8 @@ static func font() -> Font:
 ## Draws one icon of `kind` centred at `p`, `s` px across. opts: open, locked, dim (bool), initial (String),
 ## bleed (0..1), cb (colourblind letters), outline (Color), t (seconds, for pulses), up / down (an off-floor chevron).
 static func draw(ci: CanvasItem, kind: String, p: Vector2, s: float, col: Color, opts: Dictionary = {}) -> void:
+	if draw_hook.is_valid() and bool(draw_hook.call(ci, kind, p, s, col, opts)):
+		return
 	var r: float = s * 0.5
 	var ol: Color = opts.get("outline", Color(0, 0, 0, 0.75 * col.a))
 	var t: float = float(opts.get("t", 0.0))
@@ -151,6 +159,8 @@ static func draw(ci: CanvasItem, kind: String, p: Vector2, s: float, col: Color,
 
 ## The player's own arrow, pointing along `dir` (canvas space).
 static func draw_player(ci: CanvasItem, p: Vector2, dir: Vector2, s: float, col: Color) -> void:
+	if player_hook.is_valid() and bool(player_hook.call(ci, p, dir, s, col)):
+		return
 	var f: Vector2 = dir.normalized() if dir.length() > 0.001 else Vector2.UP
 	var side: Vector2 = Vector2(-f.y, f.x)
 	var tip: Vector2 = p + f * s * 0.62

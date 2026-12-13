@@ -19,7 +19,7 @@
     "ledger_lager": {"svg": "ledger_lager.svg", "tint": "#ece2c4", "category": "tonic", "name": "Ledger Lager",
       "accent": {"svg": "ledger_lager_accent.svg", "role": "ink2", "under": false}},
     "rocket_man": {"svg": "rocket_man.svg", "tint": "#5c6670", "category": "tonic", "name": "Rocket Man",
-      "accent": {"svg": "rocket_man_accent.svg", "role": "copper", "under": true}},
+      "accent": {"svg": "rocket_man_accent.svg", "role": "gold", "under": true}},
     "cutthroat_kirsch": {"svg": "cutthroat_kirsch.svg", "tint": "#6e1020", "category": "tonic", "name": "Cutthroat Kirsch"},
 
     "door": {"svg": "door.svg", "tint": "#5b3a1e", "category": "buyable", "name": "Door"},
@@ -64,6 +64,12 @@
     "check": {"svg": "check.svg", "tint": "#2e6b30", "category": "badge", "name": "Bought"},
     "no_power": {"svg": "no_power.svg", "tint": "#2a2118", "category": "badge", "name": "No power"}
   },
+  "map": {
+    "_doc": "How the pause map and the minimap draw the set (T-433), in multiples of the size the map gives an icon (16 px x its icon scale). token: a place's disc (the kind's colour, a dark keyline, the glyph in paper or ink by the disc's brightness, glyph x the disc); person: a squad member's portrait ring; pin: a mark's pin (its glyph inside the head); player: your arrow; cone_len / cone_deg / cone_alpha: the heading cone in front of it; badge: a state badge (locked, bought, no power) x the disc; keyline: the dark edge x the disc; dark / paper: the two tones.",
+    "token": 1.3, "glyph": 0.64, "person": 1.3, "pin": 1.55, "player": 1.5,
+    "cone_len": 3.4, "cone_deg": 32, "cone_alpha": 0.34, "badge": 0.56, "keyline": 0.09,
+    "dark": "#1c1714", "paper": "#f3ead2"
+  },
   "map_kinds": {
     "perk": "perk_spot", "wall_buy": "wall_buy", "ammo_box": "ammo", "door": "door", "gate": "door", "crate_spot": "crate",
     "crucible": "crucible", "workbench": "workbench", "trap": "trap", "power_switch": "power", "lift": "lift", "bank": "bank",
@@ -75,7 +81,8 @@
     ["perk_spot", "perk", "Perk"],
     ["wall_buy", "wall_buy", "Wall weapon"],
     ["ammo", "ammo_box", "Ammo"],
-    ["door", "door", "Door"],
+    ["door", "door", "Door (shut)"],
+    ["door", "door_open", "Open door"],
     ["crate", "crate_spot", "Crate"],
     ["crucible", "crucible", "Crucible"],
     ["workbench", "workbench", "Bench"],
