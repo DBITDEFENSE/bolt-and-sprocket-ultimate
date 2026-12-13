@@ -1466,14 +1466,30 @@ func zone_names() -> Array[Dictionary]:
 
 
 ## T-433: where each zone name goes: [{text, rect (canvas px)}]. Biggest zones first; a name moves up / down / sideways
-## off the icons, never onto another name, and is left out when there is no room (zoom in to read it).
+## off the icons, never onto another name or under the key, the tools or the floor tabs; when every spot is on icons it
+## takes the one with the fewest (one icon at most) and is otherwise left out (zoom in to read it).
 func zone_label_layout(fs: int, f: Font) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var placed: Array[Rect2] = []
+	for c: Control in [_legend, _tools_bar, _floor_bar]:
+		if c != null and c.visible and c.is_inside_tree():
+			placed.append(Rect2(c.global_position - canvas.global_position, c.size).grow(4.0))
 	var icons: Array[Rect2] = []
 	for h: Dictionary in canvas.hits:
 		var r: float = float(h.get("r", 16.0)) * 0.6
 		icons.append(Rect2((h["pos"] as Vector2) - Vector2(r, r), Vector2(r, r) * 2.0))
+	var me: Node3D = state.local_body()
+	if me != null:   # your arrow and the near half of its cone are not in the hits; a name never touches them
+		var pp: Vector2 = canvas.world_to_canvas(me.global_position)
+		var ahead: Vector2 = canvas.world_to_canvas(me.global_position - me.global_transform.basis.z) - pp
+		var s: float = 16.0 * canvas.icon_scale * 1.15   # MapCanvas's player size
+		var ar: float = s * GLIcons.map_style("player", 1.5) / 1.15 * 0.7
+		placed.append(Rect2(pp - Vector2(ar, ar), Vector2(ar, ar) * 2.0))
+		if ahead.length() > 0.001:
+			var cl: float = s * GLIcons.map_style("cone_len", 3.4)
+			var cr: float = cl * 0.25
+			var cc: Vector2 = pp + ahead.normalized() * cl * 0.4
+			placed.append(Rect2(cc - Vector2(cr, cr), Vector2(cr, cr) * 2.0))
 	var view_r: Rect2 = Rect2(Vector2.ZERO, canvas.size).grow(-4.0)
 	var lh: float = f.get_height(fs)
 	for z: Dictionary in zone_names():
@@ -1483,17 +1499,21 @@ func zone_label_layout(fs: int, f: Font) -> Array[Dictionary]:
 			continue
 		var tw: float = f.get_string_size(str(z["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var spot: Rect2 = Rect2()
-		var second: Rect2 = Rect2()   # clear of names but on an icon: drawn under the icons, used when nothing else fits
+		var second: Rect2 = Rect2()   # clear of names but on one icon: drawn under it, used when nothing else fits
+		var second_n: int = 2
 		for off: Vector2 in [Vector2.ZERO, Vector2(0, -lh), Vector2(0, lh), Vector2(0, -lh * 2.0), Vector2(0, lh * 2.0),
-				Vector2(-tw * 0.4, 0), Vector2(tw * 0.4, 0)]:
+				Vector2(-tw * 0.4, 0), Vector2(tw * 0.4, 0), Vector2(-tw * 0.4, -lh), Vector2(tw * 0.4, -lh),
+				Vector2(-tw * 0.4, lh), Vector2(tw * 0.4, lh), Vector2(0, -lh * 3.0), Vector2(0, lh * 3.0)]:
 			var r2: Rect2 = Rect2(p + off - Vector2(tw * 0.5, lh * 0.5), Vector2(tw, lh)).grow(2.0)
 			if not view_r.encloses(r2) or _overlaps(r2, placed):
 				continue
-			if not _overlaps(r2, icons):
+			var n: int = _count_overlaps(r2, icons)
+			if n == 0:
 				spot = r2
 				break
-			if second.size.x <= 0.0:
+			if n < second_n:
 				second = r2
+				second_n = n
 		if spot.size.x <= 0.0:
 			spot = second
 		if spot.size.x <= 0.0:
@@ -1508,6 +1528,14 @@ static func _overlaps(r: Rect2, list: Array[Rect2]) -> bool:
 		if r.intersects(o):
 			return true
 	return false
+
+
+static func _count_overlaps(r: Rect2, list: Array[Rect2]) -> int:
+	var n: int = 0
+	for o: Rect2 in list:
+		if r.intersects(o):
+			n += 1
+	return n
 
 
 ## T-433: the zone names, drawn between the floor image and the icons (a child of the canvas just above its floor

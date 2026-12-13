@@ -103,15 +103,14 @@ Update this file when an item closes (or delete the line).
 12. Unproven: whether the daily Supabase keep-alive stops the pauses; what the bench rule costs in bot survival
 
 ## E. Placeholders and stand-ins in shipped content
-1. **The Bowie has no weapon-bar icon** (`bake_weapon_icons` needs a render) [T-412]
-2. Voice: quick-chat lines are Kokoro TTS; 86 lines have no take; takedown, rocket and airship lines are text only; 16 boss sound ids are stand-ins
-3. Songs and perk jingles are placeholder audio [menu_credits.gd:17]
-4. Five grey-box guns (A28); the Kielholer diver and harpoon launcher are primitive models; the airship is procedural
-5. Takedowns and squad scenes use stand-in animation; the bayonet hook has no model; reaches use the open-hand and fist meshes
-6. Bolt and Vendelin borrow Dutch's arms [T-089]
-7. The jet canopy is plain grey cloth; other players see flak as plain blasts
-8. The Store's weapon shelf says "coming soon"; other players see a stock "Field Photo" for your card [T-405]
-9. Likeness Sheet defaults stand in for 8 fields; the hub's look is a placeholder; `bosses/map03.json` is a placeholder
+1. Voice: quick-chat lines are Kokoro TTS; 86 lines have no take; takedown, rocket and airship lines are text only; 16 boss sound ids are stand-ins
+2. Songs and perk jingles are placeholder audio [menu_credits.gd:17]
+3. Five grey-box guns (A28); the Kielholer diver and harpoon launcher are primitive models; the airship is procedural
+4. Takedowns and squad scenes use stand-in animation; the bayonet hook has no model; reaches use the open-hand and fist meshes
+5. Bolt and Vendelin borrow Dutch's arms [T-089]
+6. The jet canopy is plain grey cloth; other players see flak as plain blasts
+7. The Store's weapon shelf says "coming soon"; other players see a stock "Field Photo" for your card [T-405]
+8. Likeness Sheet defaults stand in for 8 fields; the hub's look is a placeholder; `bosses/map03.json` is a placeholder
 
 ## F. Housekeeping
 1. Unmerged `claude/bot-ai`: one unverified WIP commit (36d062d0, 2026-11-15, bot movement + its test lab). Test it or delete it
