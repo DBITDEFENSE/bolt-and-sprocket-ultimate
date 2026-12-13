@@ -4,6 +4,7 @@
     {
       "id": "u35-church",
       "type": "video",
+      "hero": true,
       "date": "2026-12-13",
       "tag": "UPDATE 35",
       "title": "The church, its crypt and the smugglers' tunnel, a knife perk and the Bowie",
@@ -19,6 +20,7 @@
     {
       "id": "u34-dead",
       "type": "video",
+      "hero": true,
       "date": "2026-12-12",
       "tag": "UPDATE 34",
       "title": "The dead move differently, and come apart where you hit them",
