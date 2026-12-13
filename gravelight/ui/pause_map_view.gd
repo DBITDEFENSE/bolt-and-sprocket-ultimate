@@ -436,8 +436,7 @@ func _build_floor_tabs() -> void:
 					(sb as StyleBoxFlat).content_margin_right = 10
 					(sb as StyleBoxFlat).content_margin_top = 5
 					(sb as StyleBoxFlat).content_margin_bottom = 5
-			b.expand_icon = true
-			b.add_theme_constant_override("icon_max_width", fs)
+			b.add_theme_constant_override("icon_max_width", fs)   # the arrow is rasterized at the screen's size, shown fs wide
 			b.add_theme_constant_override("h_separation", 6)
 			b.add_theme_color_override("icon_normal_color", _red())
 			b.add_theme_color_override("icon_hover_color", _red())

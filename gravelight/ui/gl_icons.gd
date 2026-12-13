@@ -272,6 +272,8 @@ static func map_hook(ci: CanvasItem, kind: String, p: Vector2, s: float, col: Co
 	var id: String = for_map_kind(kind)
 	if id == "" or not has(id):
 		return false
+	if _on_minimap(ci):   # the 250 px minimap: smaller discs so the squad and the marks round you stay apart
+		s *= map_style("minimap", 0.8)
 	var d: float = s * map_style("token", 1.3)
 	match kind:
 		"ally", "bot", "jakub":
@@ -304,21 +306,37 @@ static func map_hook(ci: CanvasItem, kind: String, p: Vector2, s: float, col: Co
 	return true
 
 
-## MapIcons.player_hook: the heading cone (a fan fading out ahead) and the arrow with a paper halo, so it stays on
-## top of the squad's rings.
+## Whether `ci` draws on the minimap (a MapCanvas that pins icons to its rim; the pause map doesn't).
+static func _on_minimap(ci: CanvasItem) -> bool:
+	var n: Node = ci.get_parent()
+	for i: int in 3:
+		if n == null:
+			return false
+		if n is MapCanvas:
+			return (n as MapCanvas).clamp_to_rim
+		n = n.get_parent()
+	return false
+
+
+## MapIcons.player_hook: the heading cone (a fan fading out ahead, with its two edges) and the arrow with a paper
+## halo, so it stays on top of the squad's rings.
 static func player_hook(ci: CanvasItem, p: Vector2, dir: Vector2, s: float, col: Color) -> bool:
 	if not _ours() or not has("player"):
 		return false
 	var f: Vector2 = dir.normalized() if dir.length() > 0.001 else Vector2.UP
 	var length: float = s * map_style("cone_len", 3.4)
 	var half: float = deg_to_rad(map_style("cone_deg", 32.0))
+	var a0: float = map_style("cone_alpha", 0.45) * col.a
 	var pts: PackedVector2Array = PackedVector2Array([p])
-	var cols: PackedColorArray = PackedColorArray([Color(col, map_style("cone_alpha", 0.34) * col.a)])
+	var cols: PackedColorArray = PackedColorArray([Color(col, a0)])
 	for i: int in 13:
 		var a: float = -half + 2.0 * half * float(i) / 12.0
 		pts.append(p + f.rotated(a) * length)
 		cols.append(Color(col, 0.0))
 	ci.draw_polygon(pts, cols)
+	for sgn: float in [-1.0, 1.0]:   # the edges, fading out
+		ci.draw_polyline_colors(PackedVector2Array([p, p + f.rotated(half * sgn) * length]),
+			PackedColorArray([Color(col, a0 * 1.4), Color(col, 0.0)]), maxf(1.0, s * 0.05), true)
 	var d: float = s * map_style("player", 1.5) / 1.15   # MapCanvas hands the player 1.15 x the icon size
 	ci.draw_set_transform(p, Vector2.UP.angle_to(f), Vector2.ONE)
 	draw_halo(ci, "player", Vector2.ZERO, d, paper(0.95 * col.a), maxf(1.5, d * 0.1))

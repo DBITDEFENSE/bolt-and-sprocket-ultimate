@@ -167,7 +167,7 @@ func _run_map() -> void:
 		mm.place({"kind": "danger", "pos": base + fwd * 6.0 - side * 7.0, "label": "Window"})
 		if not GameState.bot_ids.is_empty():
 			mm.place({"kind": "defend", "pos": base - fwd * 5.0 + side * 6.0, "target": int(GameState.bot_ids[0])})
-	await _wait(1.0)
+	await _wait(6.0)   # the squad card and the round stamp's flourish have gone (they landed in one trial shot)
 	PowerupManager.apply(&"double_scrip", 1)
 	await _shot("hud")
 	await _shot("hud_top", CROPS["top"])

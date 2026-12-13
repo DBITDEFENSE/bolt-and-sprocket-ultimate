@@ -37,6 +37,7 @@ const ROCKET_CTRL: Vector2 = Vector2(0.21, 0.40)
 const PLATE: Vector2 = Vector2(276.0, 74.0)
 const PLATE_GAP: float = 28.0
 const NODE_R: float = 15.0
+const EGG_R: float = 9.5   # T-433: the "egg done" badge on a place's mark
 const MOON_R: float = 26.0
 ## A route neighbour counts as "up" or "down" when it is at least this steep (|dy| / |dx| on the reference sheet).
 const VERTICAL_SLOPE: float = 0.6
@@ -203,16 +204,90 @@ static func leg_points(i: int, size_px: Vector2 = REF, steps: int = 24) -> Packe
 
 
 ## The name plate of place `i` on a sheet of `size_px`: under the place, or beside it (the Moon), kept on the sheet.
+## T-433: off the route where it can be: of a few spots round the place (under it first) the one that covers the
+## fewest route points and none of the title box, never over another plate or mark (plate_rects).
 static func plate_rect(i: int, size_px: Vector2 = REF) -> Rect2:
+	return plate_rects(size_px)[i]
+
+
+static var _plates: Dictionary = {}   # sheet size -> Array[Rect2]
+
+
+static func plate_rects(size_px: Vector2 = REF) -> Array[Rect2]:
+	var cached: Variant = _plates.get(size_px)
+	if cached != null:
+		return cached
+	var out: Array[Rect2] = []
+	var route: PackedVector2Array = []
+	for li: int in LEGS.size():
+		route.append_array(leg_points(li, size_px, 64))
+	var title: Rect2 = title_rect(size_px)
+	for i: int in PLACES.size():
+		var p: Vector2 = point(i, size_px)
+		var first: Rect2 = _plate_at(i, size_px, 0)
+		if str(PLACES[i][2]) == "right":
+			out.append(first)
+			continue
+		var best: Rect2 = first
+		var best_score: float = INF
+		for k: int in 7:
+			var r: Rect2 = _plate_at(i, size_px, k)
+			if r.grow(4.0).has_point(p):
+				continue
+			var ok: bool = true
+			for j: int in PLACES.size():
+				if j != i and r.grow(NODE_R).has_point(point(j, size_px)):
+					ok = false
+			for o: Rect2 in out:
+				if r.grow(4.0).intersects(o):
+					ok = false
+			if not ok:
+				continue
+			var score: float = float(k) * 0.5   # a small preference for the usual spot (under the place)
+			for q: Vector2 in route:
+				if r.grow(3.0).has_point(q):
+					score += 1.0
+			if r.intersects(title) or r.intersects(inset_rect(size_px)):
+				score += 1000.0
+			if score < best_score:
+				best_score = score
+				best = r
+		out.append(best)
+	_plates[size_px] = out
+	return out
+
+
+## Candidate `k` for place `i`'s plate: 0 under it (the usual), 1 above, 2 / 3 under to the left / right, 4 / 5 beside
+## it on the right / left, 6 above to the left; kept on the sheet.
+static func _plate_at(i: int, size_px: Vector2, k: int) -> Rect2:
 	var p: Vector2 = point(i, size_px)
 	var r: Rect2
 	if str(PLACES[i][2]) == "right":
 		r = Rect2(p.x + MOON_R + 14.0, p.y - PLATE.y * 0.5, PLATE.x, PLATE.y)
 	else:
-		r = Rect2(p.x - PLATE.x * 0.5, p.y + PLATE_GAP, PLATE.x, PLATE.y)
+		match k:
+			1:
+				r = Rect2(p.x - PLATE.x * 0.5, p.y - PLATE_GAP - PLATE.y, PLATE.x, PLATE.y)
+			2:
+				r = Rect2(p.x - PLATE.x * 0.85, p.y + PLATE_GAP, PLATE.x, PLATE.y)
+			3:
+				r = Rect2(p.x - PLATE.x * 0.15, p.y + PLATE_GAP, PLATE.x, PLATE.y)
+			4:
+				r = Rect2(p.x + NODE_R + 14.0, p.y - PLATE.y * 0.5, PLATE.x, PLATE.y)
+			5:
+				r = Rect2(p.x - NODE_R - 14.0 - PLATE.x, p.y - PLATE.y * 0.5, PLATE.x, PLATE.y)
+			6:
+				r = Rect2(p.x - PLATE.x * 0.85, p.y - PLATE_GAP - PLATE.y, PLATE.x, PLATE.y)
+			_:
+				r = Rect2(p.x - PLATE.x * 0.5, p.y + PLATE_GAP, PLATE.x, PLATE.y)
 	r.position.x = clampf(r.position.x, 6.0, maxf(6.0, size_px.x - PLATE.x - 6.0))
 	r.position.y = clampf(r.position.y, 6.0, maxf(6.0, size_px.y - PLATE.y - 6.0))
 	return r
+
+
+## The title box with the key (T-433: a little taller, for the marks' key row).
+static func title_rect(size_px: Vector2 = REF) -> Rect2:
+	return Rect2(Vector2(0.275, 0.75) * size_px, Vector2(0.225, 0.22) * size_px)
 
 
 ## What a click or a hover on place `i` covers: its mark and its plate.
@@ -225,7 +300,7 @@ static func hit_rect(i: int, size_px: Vector2 = REF) -> Rect2:
 static func inset_rect(size_px: Vector2 = REF) -> Rect2:
 	var i: int = PLACES.size() - 1
 	var p: Vector2 = point(i, size_px)
-	var r: Rect2 = Rect2(p - Vector2(MOON_R, MOON_R), Vector2(MOON_R, MOON_R) * 2.0).merge(plate_rect(i, size_px))
+	var r: Rect2 = Rect2(p - Vector2(MOON_R, MOON_R), Vector2(MOON_R, MOON_R) * 2.0).merge(_plate_at(i, size_px, 0))   # the Moon's plate never moves
 	return r.grow_individual(minf(60.0, r.position.x - 8.0), 18.0, 14.0, 26.0)
 
 
@@ -533,7 +608,7 @@ func _draw_paper() -> void:
 			Color(INK_BROWN.r, INK_BROWN.g, INK_BROWN.b, 0.55))
 	_draw_compass(Vector2(0.455, 0.135) * s, 30.0)
 	_draw_inset(rng)
-	_draw_title(Rect2(Vector2(0.275, 0.785) * s, Vector2(0.225, 0.185) * s))
+	_draw_title(title_rect(s))
 	# the worn edge and the frame
 	for k: int in 5:
 		p.draw_rect(Rect2(Vector2.ZERO, s).grow(-float(k) * 5.0), Color(0.22, 0.15, 0.08, 0.05), false, 10.0)
@@ -588,7 +663,25 @@ func _draw_title(r: Rect2) -> void:
 	p.draw_string(MenuKit.type_font(), Vector2(x, r.position.y + 55.0), "Silesia to the Moon", HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 28.0, 16, ink)
 	p.draw_string(MenuKit.body_font(), Vector2(x, r.position.y + 73.0), "December 1944 – May 1945  ·  not to scale", HORIZONTAL_ALIGNMENT_LEFT,
 		r.size.x - 28.0, 13, Color(ink.r, ink.g, ink.b, 0.8))
-	# the key
+	# T-433: the marks' key (a stop's number, locked, egg done) above the routes' key
+	var my: float = r.position.y + r.size.y - 40.0
+	var mx: float = x
+	var bf: Font = MenuKit.body_font()
+	p.draw_circle(Vector2(mx + 9.0, my), 9.0, MenuKit.INK, true, -1.0, true)
+	var nf: Font = MenuKit.stamp_font()
+	p.draw_string(nf, Vector2(mx + 9.0 - nf.get_string_size("1", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12).x * 0.5, my + 4.5), "1",
+		HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, MenuKit.PAPER)
+	mx += 24.0
+	for mk: Array in [["stop", ""], ["locked", "lock"], ["egg done", "quest"]]:
+		if str(mk[1]) == "lock":
+			p.draw_circle(Vector2(mx + 9.0, my), 9.0, Color(0.36, 0.34, 0.31), true, -1.0, true)
+			GLIcons.draw(p, "lock", Vector2(mx + 9.0, my), 12.0, Color(0.86, 0.83, 0.76))
+			mx += 24.0
+		elif str(mk[1]) == "quest":
+			_egg_badge(p, Vector2(mx + 9.0, my))
+			mx += 24.0
+		p.draw_string(bf, Vector2(mx, my + 5.0), str(mk[0]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 13, ink)
+		mx += bf.get_string_size(str(mk[0]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 13).x + 14.0
 	var y: float = r.position.y + r.size.y - 16.0
 	var kx: float = x
 	for key: Array in [["road", "road, rail"], ["air", "air"], ["rocket", "rocket"]]:
@@ -642,21 +735,22 @@ func _draw_marks() -> void:
 		m.draw_circle(at, NODE_R + 2.5, Color(0.1, 0.07, 0.05, 0.85))
 		m.draw_circle(at, NODE_R, Color(0.36, 0.34, 0.31) if locked else MenuKit.INK)
 		m.draw_arc(at, NODE_R - 3.0, 0.0, TAU, 32, Color(MenuKit.PAPER.r, MenuKit.PAPER.g, MenuKit.PAPER.b, 0.35 if locked else 0.6), 1.2, true)
-		if locked:
-			var pc: Color = Color(0.8, 0.77, 0.7)
-			m.draw_arc(at + Vector2(0.0, -2.5), 4.2, PI, TAU, 12, pc, 2.0, true)
-			m.draw_rect(Rect2(at + Vector2(-6.0, -2.5), Vector2(12.0, 9.0)), pc)
+		if locked:   # T-433: the icon set's padlock
+			GLIcons.draw(m, "lock", at, NODE_R * 1.3, Color(0.86, 0.83, 0.76))
 		else:
 			var t: String = str(int(st["stop"]))
 			var ts: Vector2 = num.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18)
 			m.draw_string(num, at + Vector2(-ts.x * 0.5, num.get_ascent(18) * 0.5 - 2.0), t, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18, MenuKit.PAPER)
-		if str(st["egg"]) == "done":   # a violet lozenge: this place's egg is done
-			var e: Vector2 = at + Vector2(NODE_R + 1.0, -NODE_R - 1.0)
-			m.draw_colored_polygon(PackedVector2Array([e + Vector2(0.0, -7.0), e + Vector2(6.0, 0.0), e + Vector2(0.0, 7.0), e + Vector2(-6.0, 0.0)]),
-				MenuKit.VIOLET.lightened(0.25))
-			m.draw_polyline(PackedVector2Array([e + Vector2(0.0, -7.0), e + Vector2(6.0, 0.0), e + Vector2(0.0, 7.0), e + Vector2(-6.0, 0.0), e + Vector2(0.0, -7.0)]),
-				Color(0.1, 0.07, 0.12), 1.2, true)
+		if str(st["egg"]) == "done":   # T-433: this place's egg is done: the set's egg on a violet badge (was a 6 px lozenge)
+			_egg_badge(m, at + Vector2(NODE_R + 3.0, -NODE_R - 3.0))
 		_draw_plate(i, st, sel)
+
+
+## The "egg done" badge: the icon set's egg in paper on a violet disc with a dark edge.
+static func _egg_badge(on: CanvasItem, e: Vector2) -> void:
+	on.draw_circle(e, EGG_R + 1.5, Color(0.1, 0.07, 0.12), true, -1.0, true)
+	on.draw_circle(e, EGG_R, MenuKit.VIOLET.lightened(0.15), true, -1.0, true)
+	GLIcons.draw(on, "quest", e, EGG_R * 1.45, MenuKit.PAPER)
 
 
 func _draw_plate(i: int, st: Dictionary, sel: bool) -> void:

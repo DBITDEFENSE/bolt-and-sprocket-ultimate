@@ -13,7 +13,7 @@
   "margin_px": [26.0, 24.0],
   "blink_hz": 2.2,
   "icons": {
-    "ink": {"door": "#5b3a1e", "door_open": "#7a6a4f", "perk": "#9e1b17", "wall_buy": "#2a2118", "ammo_box": "#4b5320", "crate_spot": "#7a4a12", "crucible": "#6a2a8a", "workbench": "#3c4a5a", "trap": "#b04a10", "power_switch": "#b08a10", "lift": "#2a2118", "objective": "#7d3fc9", "powerup": "#e0a400", "boss": "#9e1b17", "zombie": "#b3201b", "marker": "#1f5fa8", "connector": "#2a2118", "player": "#9e1b17"},
+    "ink": {"door": "#5b3a1e", "door_open": "#7a6a4f", "perk": "#9e1b17", "wall_buy": "#2a2118", "ammo_box": "#4b5320", "crate_spot": "#7a4a12", "crucible": "#6a2a8a", "workbench": "#3c4a5a", "trap": "#b04a10", "power_switch": "#b08a10", "lift": "#2a2118", "bank": "#6b5a1e", "objective": "#7d3fc9", "powerup": "#e0a400", "boss": "#9e1b17", "zombie": "#b3201b", "marker": "#1f5fa8", "connector": "#2a2118", "player": "#9e1b17"},
     "holo": {"door": "#ff9a3c", "door_open": "#7fa0b0", "vendor": "#ffd23f", "save": "#7dff9a", "checkpoint": "#4fe6ff", "exit": "#ff4d9d", "npc": "#ffcf4d", "ship": "#ffffff", "gate": "#ff9a3c", "lift": "#4fe6ff", "objective": "#ff4d9d", "powerup": "#ffd23f", "boss": "#ff5d5d", "zombie": "#ff5d5d", "marker": "#ffd23f", "connector": "#4fe6ff", "player": "#ffd23f"},
     "blueprint": {"door": "#e2231a", "door_open": "#9fb6d8", "perk": "#ffd23f", "wall_buy": "#ffffff", "ammo_box": "#bfe3ff", "crate_spot": "#ffd23f", "crucible": "#ff8ac2", "workbench": "#ffffff", "trap": "#ff9a3c", "power_switch": "#ffd23f", "lift": "#ffffff", "objective": "#ff8ac2", "powerup": "#ffd23f", "boss": "#e2231a", "zombie": "#e2231a", "marker": "#ffd23f", "connector": "#ffffff", "player": "#e2231a"}
   }

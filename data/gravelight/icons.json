@@ -30,7 +30,7 @@
     "ammo": {"svg": "ammo.svg", "tint": "#4b5320", "category": "buyable", "name": "Ammo box"},
     "workbench": {"svg": "workbench.svg", "tint": "#3c4a5a", "category": "buyable", "name": "Workbench"},
     "trap": {"svg": "trap.svg", "tint": "#b04a10", "category": "buyable", "name": "Trap"},
-    "bank": {"svg": "bank.svg", "tint": "#2a2118", "category": "buyable", "name": "Savings bank"},
+    "bank": {"svg": "bank.svg", "tint": "#6b5a1e", "category": "buyable", "name": "Savings bank"},
     "power": {"svg": "power.svg", "tint": "#b08a10", "category": "place", "name": "Power switch"},
     "lift": {"svg": "lift.svg", "tint": "#2a2118", "category": "place", "name": "Lift"},
     "ladder": {"svg": "ladder.svg", "tint": "#2a2118", "category": "place", "name": "Ladder"},
@@ -65,9 +65,9 @@
     "no_power": {"svg": "no_power.svg", "tint": "#2a2118", "category": "badge", "name": "No power"}
   },
   "map": {
-    "_doc": "How the pause map and the minimap draw the set (T-433), in multiples of the size the map gives an icon (16 px x its icon scale). token: a place's disc (the kind's colour, a dark keyline, the glyph in paper or ink by the disc's brightness, glyph x the disc); person: a squad member's portrait ring; pin: a mark's pin (its glyph inside the head); player: your arrow; cone_len / cone_deg / cone_alpha: the heading cone in front of it; badge: a state badge (locked, bought, no power) x the disc; keyline: the dark edge x the disc; dark / paper: the two tones.",
+    "_doc": "How the pause map and the minimap draw the set (T-433), in multiples of the size the map gives an icon (16 px x its icon scale). token: a place's disc (the kind's colour, a dark keyline, the glyph in paper or ink by the disc's brightness, glyph x the disc); person: a squad member's portrait ring; pin: a mark's pin (its glyph inside the head); player: your arrow; cone_len / cone_deg / cone_alpha: the heading cone in front of it; badge: a state badge (locked, bought, no power) x the disc; keyline: the dark edge x the disc; minimap: the minimap draws places this much smaller (it is 250 px); dark / paper: the two tones.",
     "token": 1.3, "glyph": 0.64, "person": 1.3, "pin": 1.55, "player": 1.5,
-    "cone_len": 3.4, "cone_deg": 32, "cone_alpha": 0.34, "badge": 0.56, "keyline": 0.09,
+    "cone_len": 3.4, "cone_deg": 32, "cone_alpha": 0.45, "badge": 0.56, "keyline": 0.09, "minimap": 0.8,
     "dark": "#1c1714", "paper": "#f3ead2"
   },
   "map_kinds": {
