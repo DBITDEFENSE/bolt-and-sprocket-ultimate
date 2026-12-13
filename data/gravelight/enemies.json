@@ -8,6 +8,10 @@
     "sprint": 5.6
   },
   "speed_jitter": 0.05,
+  "sprinter_vault": {
+    "probe_s": 0.12, "range_m": 1.65, "height_m": 1.45, "depth_m": 1.55,
+    "drop_m": 0.7, "seconds": 0.56, "cooldown_s": 0.9
+  },
   "pool_size": 32,
   "enemies": {
     "ganger": {

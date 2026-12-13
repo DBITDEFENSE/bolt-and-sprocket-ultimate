@@ -1,5 +1,13 @@
 # Audio mix per map and act (UPDATE 10 s6 item 5, DECISIONS T-162)
 
+## Zombie voices and movement
+
+Each moving zombie has one main voice. The intake before a rush overrides its pursuit call, and a successful grab replaces the intake with a close scream. Walls and shut doors send obstructed voices through a 1,250 Hz low-pass filter at −8 dB, then through the existing SFX bus. The mix checks up to four paths per physics tick. A grab briefly lowers the score and ambient bed for the victim. The floor impact combines a body thud with the surface beneath the player.
+
+The mono mixes live in `gravelight/audio/sfx/risen`. Its `SOURCE.txt` lists the CC0 recordings and rebuild command. Run `gen_audio_sprinters.py` last when regenerating the sound banks so the base generators do not replace the recorded voices with their synthesized source layers.
+
+## Bed levels
+
 Tool: `python gravelight/tools_src/amb_loudness.py [all|map00 map02 ...] [--limit=-8] [--vo-margin=6] [--apply]`
 (needs numpy, scipy, ffmpeg). It measures every map-wide bed (audio.json `music.ambient` at the top of
 `music.ambient_db`, plus the per-map `music.ambient_trim_db`) and every ZoneAmbience zone bed (with the map bed under

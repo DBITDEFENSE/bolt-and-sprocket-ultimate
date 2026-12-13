@@ -1,0 +1,16 @@
+Zombie vocals and sprinter foley for GRAVELIGHT
+
+artisticdude, Zombies Sound Pack (CC0)
+https://opengameart.org/content/zombies-sound-pack
+https://opengameart.org/sites/default/files/zombies.zip
+
+ArcadeParty, Zombie / Skeleton / Monster Voice Effects (CC0)
+https://opengameart.org/content/zombie-skeleton-monster-voice-effects
+https://opengameart.org/sites/default/files/Voice%20Effects%20Zombie-Skeleton-Monster%20Human%20Male.zip
+Save this second archive as voices.zip.
+
+Resampled, filtered and layered with the project's own synthesized breath,
+mouth, shriek, impact, gear and fabric sounds. Mono 44.1 kHz PCM.
+Rebuild from the repository root with numpy and scipy installed
+python gravelight/tools_src/gen_audio_sprinters.py <folder-containing-both-zips>
+Run last if rebuilding the base and terror sound banks.

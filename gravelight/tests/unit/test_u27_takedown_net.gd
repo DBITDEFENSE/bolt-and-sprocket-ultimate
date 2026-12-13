@@ -28,10 +28,10 @@ func _body_run(z: Zombie, seconds: float) -> void:
 		z._update_takedown(DT)
 
 
-func test_the_state_int_is_appended() -> void:
-	var keys: Array = Zombie.State.keys()
-	assert_eq(keys[-1], "TAKEDOWN", "TAKEDOWN is last (the int goes over the wire)")
-	assert_eq(keys[-2], "HELD", "right after HELD, whose value does not move")
+func test_wire_state_numbers_survive_new_states() -> void:
+	assert_eq(int(Zombie.State.HELD), 14)
+	assert_eq(int(Zombie.State.TAKEDOWN), 15)
+	assert_eq(int(Zombie.State.VAULT), 16)
 
 
 func test_an_accepted_request_claims_and_the_bodys_tick_kills_and_pays() -> void:

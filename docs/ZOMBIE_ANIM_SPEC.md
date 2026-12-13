@@ -31,7 +31,9 @@
 
 - **Barricades:** 3 tear-board clips (grab-and-rip, two-hand wrench, shoulder slam), a **reach-through swipe** at a player within 1.2 m of the window (new attack hitbox through the gap), 2 vault/climb-in clips, and a drop-down for high windows (Map 0 porch ledges, Map 1 balcony, Map 2 catwalk points).
 - **Climbing (new, for the Bergwacht and for Map 2's cliff ladders):** a wall/cliff climb loop with ledge mantle and drop-in, driven by authored **climb volumes** (`NavigationLink3D`s whose `travel` triggers the Climb state; the link's start/end set the clip's length). Zombies on a climb are vulnerable and cannot attack.
-- **Attacks:** 4 swipe variants, a runner lunge, a **sprinter grab** that briefly pulls the player's view (0.4 s camera yank, cancelled by melee), a crawler bite, and armless zombies switching to headbutt/bite only.
+- **Attacks** include four swipes, a runner lunge, a sprinter grab, a crawler bite and an armless headbutt.
+- **Sprinters** enter the ordinary Gänger pool in round 12. A sprinter vaults low cover and can mantle onto a raised platform to follow its target. It checks headroom, landing and door clearance before committing. The two vault clips use the duration in `enemies.json` under `sprinter_vault`.
+- **The grab** starts with an audible inhale and a straight rush that can be sidestepped. The normal hit pulls the player close for 0.82 seconds. A melee hit, stagger or kill breaks the grip. Otherwise the sprinter screams and throws the player back. Ground contact starts a 0.38-second recovery. The 5.5-second regrab lock starts at contact and applies across the horde. See `anim.json` under `attack.grab`.
 - **Spawn / emerge:** ground emerge ×2 (dig-out, roll-up), portal step (Bellringers), ceiling drop (Map 1 chutes), water surface (Map 2 surf stairs: a wade-up clip).
 
 ## 4. Hit reactions and physics

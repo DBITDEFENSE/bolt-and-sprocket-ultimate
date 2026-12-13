@@ -127,6 +127,11 @@ var _stomp_cd: float = 0.0
 var slides: int = 0                      # slides started this match (tools / HUD)
 var slide_jumps: int = 0
 var _lunge_t: float = 0.0
+var _sprinter_anchor: Vector3 = Vector3.INF
+var _sprinter_hold: float = 0.0
+var _sprinter_lock: float = 0.0
+var _sprinter_flight: float = 0.0
+var _sprinter_ground: float = 0.0
 var _lunge_vel: Vector3 = Vector3.ZERO
 var _status: Dictionary = {}      # effect -> seconds left (scream, shard_slow, whip_slow, knockdown)
 ## The AIR gauge (UPDATE 07 Map 4 Act IV, T-112): seconds of air left in a vacuum zone (GameState.vacuum_cfg), refilled
@@ -678,6 +683,8 @@ func _gather_intent() -> Dictionary:
 # ---------------------------------------------------------------- update
 
 func _physics_process(delta: float) -> void:
+	_sprinter_lock = maxf(0.0, _sprinter_lock - delta)
+	_sprinter_hold = maxf(0.0, _sprinter_hold - delta)
 	if _push_t > 0.0:
 		_push_t -= delta   # every body, bots included (their adapter adds push_velocity())
 	if air_grace_t > 0.0:
@@ -781,6 +788,9 @@ func bot_view_tick(delta: float, reloading: bool, reload_left: float, ads: bool 
 func _update_movement(delta: float) -> void:
 	if is_local and not bot_driven:
 		_read_move_intent(_mi)
+	if _sprinter_hold > 0.0 or _sprinter_flight > 0.0 or _sprinter_ground > 0.0:
+		_sprinter_move(delta)
+		return
 	var input: Vector2 = _mi.move
 	var wish: Vector3 = (global_basis * Vector3(input.x, 0, input.y))
 	wish.y = 0.0
@@ -2353,6 +2363,7 @@ func _trick_tick(delta: float) -> void:
 ## camera adds carry_head / carry_pitch / carry_roll / carry_fov meanwhile; fire, ADS, melee, interaction and the
 ## movement are off. The mouse stays the player's (the controller may clamp the yaw to the ladder).
 func begin_carry(by: Node) -> void:
+	_clear_sprinter()
 	carry = by
 	carry_no_weapons = false   # T-295 (the jet sets it after begin_carry)
 	_cancel_dive()             # T-351: no dive or get-up under a carried body
@@ -3328,7 +3339,109 @@ func _mantle_air_catching() -> bool:
 	return mantling
 
 
-func take_hit(amount: float, _source: Node) -> void:
+## Hold and release are separate reliable events. Only an accepted, nonlethal
+## hit starts a hold. A missed release packet cannot lock movement indefinitely.
+func can_be_caught() -> bool:
+	return _sprinter_lock <= 0.0 and is_alive() and not spectating and not noclip and carry == null \
+		and not mantling and not diving and not Takedowns.blocks_grab(self) \
+		and not has_status(&"boss_grab") and not has_status(&"kielholer_grab")
+
+
+func sprinter_held() -> bool:
+	return _sprinter_hold > 0.0 and is_alive() and not spectating and carry == null and not Takedowns.blocks_grab(self)
+
+
+func _catch_sprinter(at: Vector3) -> void:
+	if not can_be_caught():
+		return
+	var g: Dictionary = GLData.table("anim")["attack"]["grab"]
+	_sprinter_anchor = at
+	_sprinter_hold = float(g.seconds) + 0.4
+	_sprinter_lock = float(g.regrab_s)
+	if not is_local and not is_bot:
+		return
+	_end_slide(false)
+	wallrunning = false
+	sprinting = false
+	_lunge_t = 0.0
+	_jump_buf = 0.0
+	_mantle_buffer = 0.0
+	velocity = Vector3.ZERO
+	if is_local:
+		AudioDirector.focus_grab()
+		var scale: float = camera_motion_scale()
+		kick_camera(float(g.pitch_deg) * scale, float(g.yaw_deg) * scale, 0.0, float(g.recover), 0.3 * scale, 0.0)
+
+
+func sprinter_pull(delta: float, g: Dictionary) -> void:
+	kick_camera(float(g.pitch_deg) * 2.5 * delta * camera_motion_scale(), 0.0, 0.0, float(g.recover), 0.0, 0.0)
+
+
+func release_sprinter(away: Vector3) -> void:
+	var toss: bool = sprinter_held() and not away.is_zero_approx()
+	_sprinter_hold = 0.0
+	if not is_local and not is_bot:
+		_forward(&"sprinter_release", [away if toss else Vector3.ZERO])
+		return
+	if not toss:
+		return
+	var g: Dictionary = GLData.table("anim")["attack"]["grab"]
+	_sprinter_flight = 1.0
+	velocity = away.normalized() * float(g.throw_mps) + Vector3.UP * float(g.lift_mps)
+	_fall_top_y = global_position.y
+	if is_local:
+		AudioDirector.play_2d("dive_whoosh", -5.0)
+		kick_camera(6.0 * camera_motion_scale(), 0.0, 0.0, 10.0, 0.0, 0.0)
+
+
+func _clear_sprinter() -> void:
+	_sprinter_hold = 0.0
+	_sprinter_flight = 0.0
+	_sprinter_ground = 0.0
+
+
+## The normal action loop still runs during the clutch so a melee hit can break it.
+## The floor contact, not a timer, fires the impact and starts the short get-up.
+func _sprinter_move(delta: float) -> void:
+	var g: Dictionary = GLData.table("anim")["attack"]["grab"]
+	_lunge_t = 0.0
+	if _sprinter_flight > 0.0:
+		_sprinter_flight = maxf(0.0, _sprinter_flight - delta)
+		velocity.y -= GameState.g_player() * delta
+		_fall_top_y = maxf(_fall_top_y, global_position.y)
+		move_and_slide()
+		_was_on_floor = is_on_floor()
+		if _was_on_floor:
+			_sprinter_flight = 0.0
+			_sprinter_ground = float(g.ground_s)
+			velocity = Vector3.ZERO
+			_fall_damage_landing(_fall_top_y - global_position.y)
+			if is_local:
+				AudioDirector.play_2d("sprinter_slam")
+				_footstep(-6.0)   # the floor underneath the thud
+				var scale: float = camera_motion_scale()
+				kick_camera(-11.0 * scale, 0.0, 0.0, 9.0, 0.62 * scale, 0.0)
+				_punch_roll = deg_to_rad(13.0)
+			else:
+				AudioDirector.play_3d("sprinter_slam", global_position)
+		return
+	var pull := Vector3.ZERO
+	if _sprinter_hold > 0.0:
+		if is_local and Net.is_client():
+			sprinter_pull(delta, g)
+		var to_grip: Vector3 = _sprinter_anchor - global_position
+		to_grip.y = 0.0
+		pull = to_grip.normalized() * clampf((to_grip.length() - float(g.hold_m)) / delta, 0.0, float(g.pull_mps))
+	else:
+		var prone_cfg: Dictionary = _mv["prone"]
+		_shape_toward(float(prone_cfg.height), float(prone_cfg.eye), delta)
+		_sprinter_ground = maxf(0.0, _sprinter_ground - delta)
+	velocity = pull + Vector3.UP * (minf(velocity.y, 0.0) - GameState.g_player() * delta)
+	move_and_slide()
+	_was_on_floor = is_on_floor()
+
+
+func take_hit(amount: float, _source: Node, catch_from: Vector3 = Vector3.INF) -> void:
 	if downed or spectating or GameState.phase != GameState.Phase.PLAYING:
 		return
 	for c: Callable in hit_interceptors:   # UPDATE 25 (T-355): a held body takes the hit (the callable checks who decides)
@@ -3336,7 +3449,11 @@ func take_hit(amount: float, _source: Node) -> void:
 			return
 	if not is_local and not is_bot:
 		Economy.bonuses.note_hit(player_id)   # T-078: the host never sees this hit land; it still spoils a clean round
-		_forward(&"hit", [amount])   # the owner applies it (their health is theirs, D-065)
+		if catch_from.is_finite():
+			_catch_sprinter(catch_from)
+			_forward(&"sprinter_hit", [amount, catch_from])
+		else:
+			_forward(&"hit", [amount])   # the owner applies it (their health is theirs, D-065)
 		return
 	if GameState.god_mode and is_local:
 		GLBus.player_damaged.emit(player_id, 0.0)
@@ -3359,9 +3476,12 @@ func take_hit(amount: float, _source: Node) -> void:
 	if hp <= 0.0:
 		hp = 0.0
 		down()
+	elif catch_from.is_finite():
+		_catch_sprinter(catch_from)
 
 
 func down() -> void:
+	_clear_sprinter()
 	if downed:
 		return
 	if not is_local and not is_bot:

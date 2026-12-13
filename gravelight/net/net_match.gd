@@ -383,7 +383,7 @@ static func _put_state(b: StreamPeerBuffer, pos: Vector3, yaw: float, pitch: flo
 
 static func local_flags(p: Player) -> int:
 	var f: int = 0
-	if p.prone or p.diving:
+	if p.prone or p.diving or p._sprinter_ground > 0.0:
 		f |= PF_CROUCH | PF_SPRINT   # T-351: the free code point (a sprint is never crouched): prone on the floor, a dive in the air
 	else:
 		if p.crouching or p.sliding:
@@ -1220,6 +1220,10 @@ func _apply_op(op: StringName, args: Array) -> void:
 		return
 	Net.applying = true
 	match op:
+		&"sprinter_hit":
+			p.take_hit(float(args[0]), null, args[1] as Vector3)
+		&"sprinter_release":
+			p.release_sprinter(args[0] as Vector3)
 		&"hit":
 			p.take_hit(float(args[0]), null)
 		&"status":

@@ -19,7 +19,13 @@ extends CharacterBody3D
 ## death from the host's death event (variant, side, head pop). Damage from the client's own weapons is
 ## predicted locally (hit markers, wounds) and sent to the host with the shot ray (NetMatch.send_hit).
 
-enum State { INACTIVE, EMERGE, TO_WINDOW, WAIT_WINDOW, TEAR, CLIMB, CHASE, ATTACK, STAGGER, DEAD, KNOCKDOWN, GETUP, CLIMB_LINK, LIFTED, HELD, TAKEDOWN }   # HELD (T-355), TAKEDOWN (T-361): appended last, the int goes over the wire
+enum State { INACTIVE, EMERGE, TO_WINDOW, WAIT_WINDOW, TEAR, CLIMB, CHASE, ATTACK, STAGGER, DEAD, KNOCKDOWN, GETUP, CLIMB_LINK, LIFTED, HELD, TAKEDOWN, VAULT }   # Append only, the int goes over the wire.
+
+const SprinterVault := preload("res://gravelight/enemies/sprinter_vault.gd")
+var _vault_path := PackedVector3Array()
+var _vault_probe: float = 0.0
+var _attack_end: float = 0.0
+var _pouncing: bool = false
 
 ## A hit this zombie took (host / offline; after its multipliers; T-153: the Kielholer's grab and helmet listen).
 signal damaged(amount: float, limb: StringName, by_player: int, kind: StringName)
@@ -153,6 +159,7 @@ var _lunge_dir: Vector3 = Vector3.ZERO
 var _ring_t: float = 0.0
 ## Shared across zombies: the last time any zombie played a footstep (global rate cap for a 24-zombie horde).
 static var _last_step_msec: int = 0
+static var _last_rush_step_msec: int = 0
 ## Map 0's round 1 opening (T-072): an inn patron this zombie goes for before its window or a player (InnOpening
 ## sets it on the host). The node answers is_catchable() and struck(zombie); it is dropped once they are down.
 var prey: Node3D = null
@@ -375,12 +382,14 @@ func activate(spec: Dictionary, spawn: ZombieSpawn, at_target: Player) -> void:
 		_enter(State.CHASE)
 	_random_phase()
 	if tier == &"sprint":
-		AudioDirector.play_3d("zombie_sprint", global_position + Vector3.UP * 1.6, 2.0)
+		AudioDirector.creature_voice(self, "zombie_sprint", -1.0, 1)
 	if enemy_id == &"bellringer":
 		_portal_flash()
 
 
 func deactivate() -> void:
+	_release_grab()
+	AudioDirector.end_creature_voice(self)
 	_cq_reset()   # T-355
 	_contact_lock.reset()
 	_turn_motion.reset()
@@ -544,7 +553,13 @@ func _pay_marke_bonus(by_player: int) -> void:
 	GLBus.bonus_awarded.emit(by_player, &"wound" if wound else &"marke", bonus * Economy.multiplier, "THE WOUND" if wound else "THE MARK")
 
 
-func _enter(s: State) -> void:
+func _enter(s: State, pounce: bool = false) -> void:
+	if state == State.ATTACK:
+		_release_grab()
+	if state == State.VAULT:
+		_vault_path.clear()
+		_repath_t = 0.0
+		_safe_vel = Vector3.ZERO
 	state = s
 	_state_t = 0.0
 	if s != State.EMERGE:
@@ -561,9 +576,20 @@ func _enter(s: State) -> void:
 			_tree_play("Barricade", _tear_clip, ZombieClips.TEAR_CYCLE / _tear_interval())
 		State.ATTACK:
 			_attack_hit_done = false
-			_attack_clip = _pick_attack()
-			AudioDirector.play_3d("zombie_attack", global_position + Vector3.UP * 1.5, float(_anim["vocals"].get("attack_snarl_db", -2.0)))
+			_pouncing = pounce
+			_attack_end = float(_cfg["attack_windup"]) + 0.35
+			_attack_clip = str(_anim["clips"]["attack"]["grab"]) if pounce else _pick_attack()
+			if pounce and not puppet:
+				_lunge_dir = target.global_position - global_position
+				_lunge_dir.y = 0.0
+				_lunge_dir = _lunge_dir.normalized()
+			AudioDirector.creature_voice(self, "sprinter_pounce" if pounce else "zombie_attack",
+					float(_anim["vocals"].get("attack_snarl_db", -2.0)), 3, 0.45 if is_crawler else 1.5)
 			_tree_attack(_attack_clip)
+		State.VAULT:
+			var duration: float = float(GLData.table("enemies")["sprinter_vault"]["seconds"])
+			_tree_play("Climb", _climb_clip, ZombieClips.length_of(_climb_clip) / duration)
+			AudioDirector.play_3d("sprinter_vault", global_position + Vector3.UP * 0.8)
 		State.EMERGE:
 			_tree_emerge()
 		State.STAGGER:
@@ -643,6 +669,8 @@ func _physics_process(delta: float) -> void:
 			_update_tear(delta)
 		State.CLIMB:
 			_update_climb(delta)
+		State.VAULT:
+			_update_vault(delta)
 		State.CLIMB_LINK:
 			_update_link_climb(delta)
 		State.CHASE:
@@ -965,7 +993,7 @@ func _update_tear(delta: float) -> void:
 	if window.boards > 0:
 		window.tear_board()
 		_tear_t = _tear_interval()
-		AudioDirector.play_3d("zombie_groan", global_position + Vector3.UP * 1.5, float(_anim["vocals"].get("rip_db", -4.0)), 0.1)
+		AudioDirector.creature_voice(self, "zombie_groan", float(_anim["vocals"].get("rip_db", -4.0)), 1)
 	else:
 		_start_climb()
 
@@ -1375,6 +1403,46 @@ func debug_climb(from: Vector3, to: Vector3) -> void:
 	_enter(State.CLIMB_LINK)
 
 
+func _sprinter() -> bool:
+	return enemy_id == &"ganger" and tier == &"sprint" and not is_crawler
+
+
+func _try_vault(delta: float) -> bool:
+	_vault_probe -= delta
+	if _vault_probe > 0.0 or not is_on_floor() or _frost_t > 0.0:
+		return false
+	var cfg: Dictionary = GLData.table("enemies")["sprinter_vault"]
+	_vault_probe = float(cfg.probe_s)
+	_vault_path = SprinterVault.plan(self, target.global_position, cfg)
+	if _vault_path.is_empty():
+		return false
+	_vault_probe = float(cfg.cooldown_s)
+	_climb_clip = "vault_a" if _vault_path[3].y > global_position.y + 0.4 else "vault_b"
+	_safe_vel = Vector3.ZERO
+	if _agent.avoidance_enabled:
+		_agent.velocity = Vector3.ZERO
+	velocity = Vector3.ZERO
+	_enter(State.VAULT)
+	return true
+
+
+func _update_vault(delta: float) -> void:
+	var phase: float = _state_t / float(GLData.table("enemies")["sprinter_vault"]["seconds"])
+	var motion: Vector3 = SprinterVault.at(_vault_path, phase) - global_position
+	_face(_vault_path[3])
+	# A player can step into the arc after the probe. Stop at contact.
+	var hit := move_and_collide(motion)
+	if phase >= 1.0 or hit != null:
+		velocity = Vector3.DOWN * 3.0
+		move_and_slide()
+		if is_on_floor():
+			AudioDirector.play_3d("dive_thud", global_position, -5.0)
+			_footstep(true)
+		_enter(State.CHASE)
+	else:
+		velocity = motion / delta
+
+
 func _update_chase(delta: float) -> void:
 	# Siren Gramophone: an active lure in range overrides everything else.
 	var lure: Node3D = _active_lure()
@@ -1401,6 +1469,14 @@ func _update_chase(delta: float) -> void:
 	var dist: float = to_t.length()
 	if _update_hop(delta, dist):
 		return
+	if _sprinter():
+		if _try_vault(delta):
+			return
+		var g: Dictionary = _anim["attack"]["grab"]
+		if dist <= float(g.pounce_m) and absf(to_t.y) < 0.95 and _attack_cd <= 0.0 and _frost_t <= 0.0 \
+				and is_on_floor() and arms_lost() == 0 and target.can_be_caught() and _clear_to(target):
+			_enter(State.ATTACK, true)
+			return
 	if dist <= _attack_range() and absf(to_t.y) < 1.3 and _attack_cd <= 0.0 and _clear_to(target):
 		_enter(State.ATTACK)
 		return
@@ -1744,6 +1820,9 @@ func go_to_window(b: Barricade) -> void:
 
 func _update_attack(delta: float) -> void:
 	var windup: float = float(_cfg["attack_windup"])
+	if _pouncing:
+		_update_pounce(delta, windup)
+		return
 	var lunging: bool = enemy_id == &"bellringer" or _attack_clip == str(_anim["clips"]["attack"]["lunge"])
 	if lunging and _state_t >= windup * 0.5 and _state_t < windup + 0.15 and target != null:
 		# Lunge: a short leap at the target during the windup.
@@ -1769,32 +1848,83 @@ func _update_attack(delta: float) -> void:
 					target.apply_status(&"shard_slow", float(_cfg.get("hit_slow_seconds", 0.5)))
 				if enemy_id == &"bellringer":
 					AudioDirector.play_3d("bellringer_lantern", global_position + Vector3.UP * 1.4, 2.0)
-				if _attack_clip == str(_anim["clips"]["attack"]["grab"]) and not Takedowns.blocks_grab(target):   # T-361: no grab in a takedown
-					_start_grab(target)
 	if _state_t >= windup + 0.35:
 		_attack_cd = maxf(0.0, float(_cfg["attack_interval"]) - windup - 0.35)
 		_enter(State.CHASE)
 
 
-## The sprinter grab: the hit pulls the player's view for attack.grab.seconds (cancelled by a melee hit on
-## this zombie). Presentation only: the damage is the normal hit.
-func _start_grab(t: Player) -> void:
+## A committed rush, not a homing leap. Sidestepping the line or getting
+## behind cover before the contact frame makes the whole attack miss.
+func _update_pounce(delta: float, windup: float) -> void:
 	var g: Dictionary = _anim["attack"]["grab"]
-	_grab_target = t
-	_grab_t = float(g.get("seconds", 0.4))
-	t.kick_camera(float(g.get("pitch_deg", 9.0)), float(g.get("yaw_deg", 22.0)), 0.45, float(g.get("recover", 7.0)), 0.35, 0.0)
+	_face(global_position + _lunge_dir)
+	if not _attack_hit_done and _state_t >= float(g.commit_s) and is_instance_valid(target):
+		var gap: float = (target.global_position - global_position).dot(_lunge_dir) - float(g.clasp_m)
+		var rush: float = clampf(gap / delta, 0.0, float(g.rush_mps))
+		velocity.x = _lunge_dir.x * rush
+		velocity.z = _lunge_dir.z * rush
+		_apply_gravity(delta)
+		move_and_slide()
+	else:
+		_halt(delta)
+	if not _attack_hit_done and _state_t >= windup:
+		_attack_hit_done = true
+		velocity = Vector3.ZERO
+		if is_instance_valid(target) and target.can_be_caught() and arms_lost() == 0 and not is_crawler:
+			var offset := target.global_position - global_position
+			if offset.length() <= float(g.reach_m) and offset.normalized().dot(_lunge_dir) > 0.55 and _grip_clear(target):
+				var caught := target
+				target.take_hit(float(_cfg["damage"]), self, global_position)
+				if is_instance_valid(caught) and caught.sprinter_held() and state == State.ATTACK:
+					_grab_target = caught
+					_grab_t = float(g.seconds)
+					_attack_end = _state_t + _grab_t + float(g.recovery_s)
+					_grab_sound()
+					if Net.replicating():
+						Net.session.zombie_event(self, &"fx", [&"sprinter_grab"])
+	if _state_t >= _attack_end and state == State.ATTACK:
+		_attack_cd = float(g.recovery_s)
+		_enter(State.CHASE)
+
+
+func _grip_clear(t: Player) -> bool:
+	var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.78,
+			t.global_position + Vector3.UP * 0.78, LAYER_WORLD | LAYER_DOOR)
+	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty() and _clear_to(t)
+
+
+func _grab_sound() -> void:
+	AudioDirector.play_3d("grab_cloth", global_position + Vector3.UP * 1.35, -1.0)
+	AudioDirector.creature_voice(self, "sprinter_scream", 0.0, 4)
+
+
+func _release_grab(toss: bool = false) -> void:
+	if is_instance_valid(_grab_target):
+		var away := _grab_target.global_position - global_position
+		away.y = 0.0
+		_grab_target.release_sprinter(away.normalized() if toss else Vector3.ZERO)
+		if not toss:
+			AudioDirector.end_creature_voice(self)
+	_grab_target = null
+	_grab_t = 0.0
 
 
 func _update_grab(delta: float) -> void:
 	_grab_t -= delta
-	if _grab_target == null or not is_instance_valid(_grab_target) or not is_active():
-		_grab_t = 0.0
+	if not is_instance_valid(_grab_target) or not is_active():
+		_release_grab()
 		return
-	# A steady pull while held: pitch only (kick_camera rolls a fresh yaw sign per call, which per frame is
-	# jitter; the opening kick in _start_grab already yanked the yaw) and keep 0, so it all goes into the
-	# recoil spring and the view settles back once the grab ends instead of drifting for good.
+	if _pouncing and (not _grab_target.sprinter_held() or arms_lost() > 0 or is_crawler \
+			or global_position.distance_squared_to(_grab_target.global_position) > 4.0 or not _grip_clear(_grab_target)):
+		_release_grab()
+		return
+	if _grab_t <= 0.0:
+		_release_grab(true)
+		return
+	# Steady, fully recoverable pitch only. No per-frame random yaw.
 	var g: Dictionary = _anim["attack"]["grab"]
-	_grab_target.kick_camera(float(g.get("pitch_deg", 9.0)) * 2.5 * delta, 0.0, 0.0, float(g.get("recover", 7.0)), 0.0, 0.0)
+	if _grab_target.is_local:
+		_grab_target.sprinter_pull(delta, g)
 
 
 func _update_dead(delta: float) -> void:
@@ -2037,7 +2167,7 @@ func external_push(v: Vector3, seconds: float, by_player: int = 0, weapon_id: St
 	_push_age = 0.0
 	_push_kind = &"explosive"
 	_throw_knocks = 0
-	_grab_t = 0.0
+	_release_grab()
 	if window != null:
 		window.release(self)
 		window = null
@@ -2113,7 +2243,7 @@ func lift(height: float, seconds: float, by_player: int, weapon_id: StringName, 
 		return
 	_push_t = 0.0
 	_push_v = Vector3.ZERO
-	_grab_t = 0.0
+	_release_grab()
 	if window != null:
 		window.release(self)
 		window = null
@@ -2234,7 +2364,7 @@ func shove(by: Player, dir: Vector3, dist: float, stagger_s: float, damage: floa
 	if window != null:
 		window.release(self)
 		window = null
-	_grab_t = 0.0
+	_release_grab()
 	_push_t = 0.0
 	_agent.avoidance_enabled = false
 	_safe_vel = Vector3.ZERO
@@ -2428,7 +2558,7 @@ func grab(by: Player) -> bool:
 	_sp_total = 0.0
 	_push_t = 0.0
 	_ledge_clear()
-	_grab_t = 0.0
+	_release_grab()
 	_agent.avoidance_enabled = false
 	_safe_vel = Vector3.ZERO
 	velocity = Vector3.ZERO
@@ -2673,7 +2803,7 @@ func begin_takedown(by: Player, move_id: StringName) -> bool:
 			window = null
 		_sp_total = 0.0
 		_push_t = 0.0
-		_grab_t = 0.0
+		_release_grab()
 		_ledge_clear()
 		_agent.avoidance_enabled = false
 		_safe_vel = Vector3.ZERO
@@ -3173,7 +3303,9 @@ func take_damage(amount: float, limb: StringName, weapon_id: StringName, by_play
 	if kind == &"bullet":
 		AudioDirector.play_3d("impact_flesh", global_position + Vector3.UP * 1.2, 0.0, 0.0)
 	if kind == &"melee" and _grab_t > 0.0:
-		_grab_t = 0.0   # a knife to the grabbing zombie breaks the grab
+		_release_grab()
+		if hp > 0.0:
+			force_stagger()
 	if hp <= 0.0:
 		pt = BotProf.t()
 		if kind in [&"bullet", &"melee"] and bool(_cfg.get("can_crawl", true)) and has_rig():
@@ -3310,6 +3442,9 @@ func become_crawler() -> void:
 			Net.session.send_zombie_effect(self, &"crawl")
 		return
 	is_crawler = true
+	_release_grab()
+	if state == State.VAULT and not puppet:
+		_enter(State.CHASE)
 	if Net.replicating():
 		Net.session.zombie_event(self, &"crawl", [])
 	AudioDirector.play_3d("zombie_gib", global_position + Vector3.UP * 0.6)
@@ -3350,7 +3485,8 @@ func _die(limb: StringName, weapon_id: StringName, by_player: int, kind: StringN
 	_agent.avoidance_enabled = false
 	_safe_vel = Vector3.ZERO
 	velocity = Vector3.ZERO
-	_grab_t = 0.0
+	_release_grab()
+	AudioDirector.end_creature_voice(self)
 	var pt: int = BotProf.t()
 	if by_player > 0:
 		var econ: Dictionary = GLData.table("economy")
@@ -3872,7 +4008,10 @@ func _reset_presentation() -> void:
 	_severed_logic.clear()
 	_arm_damage = {"l": 0.0, "r": 0.0}
 	_char = 0.0
-	_grab_t = 0.0
+	_release_grab()
+	_vault_path.clear()
+	_vault_probe = 0.0
+	_pouncing = false
 	_swipe_t = 0.0
 	_mantling = false
 	_ladder_clear()
@@ -4288,7 +4427,7 @@ func _first_sight(fs: Dictionary) -> void:
 		_look.duration = float(fs.get("look_snap_s", 0.06))
 		_snap_t = float(fs.get("look_snap_hold_s", 0.55))
 	if ZombieTerror.scream_ok():
-		AudioDirector.play_3d("zombie_scream", global_position + Vector3.UP * 1.6, float(fs.get("scream_db", -1.0)), 0.06)
+		AudioDirector.creature_voice(self, "zombie_scream", float(fs.get("scream_db", -1.0)), 2)
 
 
 ## An involuntary jerk: the head or one arm (the hit springs, additive on the recorded motion), now and then a joint crack.
@@ -4948,8 +5087,6 @@ func _pick_attack() -> String:
 	var lost: int = arms_lost()
 	if lost >= 2:
 		return str(at["headbutt"])
-	if (_anim["attack"]["grab_tiers"] as Array).has(String(tier)) and randf() < 0.5 and lost == 0:
-		return str(at["grab"])
 	if lost == 0 and (_anim["attack"]["lunge_tiers"] as Array).has(String(tier)) and randf() < 0.3 and enemy_id == &"ganger":
 		return str(at["lunge"])
 	var swipes: Array = (at["swipe"] as Array).duplicate()
@@ -5229,15 +5366,17 @@ func _update_senses(delta: float) -> void:
 func _update_audio(delta: float) -> void:
 	if not is_active():
 		return
+	if state == State.ATTACK and _pouncing:
+		return   # leave space for the sharp intake and the scream
 	_groan_t -= delta
 	if _groan_t <= 0.0:
 		var v: Dictionary = _anim["vocals"]
 		var every: Array = v["sprint_every"] if tier == &"sprint" else v["breath_every"]
-		_groan_t = randf_range(float(every[0]), float(every[1]))
+		_groan_t = ZombieTerror.range_f(every)
 		var snd: String = "zombie_sprint" if tier == &"sprint" else "zombie_groan"
 		if enemy_id == &"bellringer":
 			snd = "bellringer_wheeze"
-		AudioDirector.play_3d(snd, global_position + Vector3.UP * 1.6, -6.0, 0.0)
+		AudioDirector.creature_voice(self, snd, -4.0 if _sprinter() else -6.0, 1, 0.45 if is_crawler else 1.55)
 		if t284_terror and _anim_div == 1 and enemy_id != &"bellringer" and ZombieTerror.enabled():
 			# T-284: a low growl under the groan, for the bodies near enough to be seen at the full rate
 			var vo: Dictionary = ZombieTerror.sec("voice")
@@ -5270,14 +5409,19 @@ func _footstep(_left: bool) -> void:
 	if global_position.distance_squared_to(target.global_position) > r * r:
 		return
 	var now: int = Time.get_ticks_msec()
-	if now - _last_step_msec < int(fs.get("gap_ms", 70)):
+	# A separate cap keeps the fast footfalls audible through a walking crowd.
+	var rush: bool = _sprinter()
+	if now - (_last_rush_step_msec if rush else _last_step_msec) < int(fs.get("gap_ms", 70)):
 		return
-	_last_step_msec = now
+	if rush:
+		_last_rush_step_msec = now
+	else:
+		_last_step_msec = now
 	var surface: String = _floor_surface()
 	var key: String = "footstep_" + surface
-	if surface == "water" or not (AudioDirector.bank.get("sounds", {}) as Dictionary).has(key):
+	if not (AudioDirector.bank.get("sounds", {}) as Dictionary).has(key):
 		key = "zombie_step"   # (the bank's keys live under "sounds"; the old top-level check never matched, T-085)
-	AudioDirector.play_3d(key, global_position, float(fs.get("volume_db", -3.0)), 0.08)
+	AudioDirector.play_3d(key, global_position, float(fs.get("volume_db", -3.0)) + (3.0 if rush else 0.0), 0.08)
 
 
 ## What the zombie stands on, from the floor collider's "surface" metadata or name hints (anim.json footsteps).
@@ -5337,6 +5481,10 @@ func variant_name() -> String:
 
 ## Sub-state for the snapshot (the bosses' own state machines); 0 for the shared one.
 func net_sub_state() -> int:
+	if state == State.ATTACK and _pouncing:
+		return 4
+	if state == State.VAULT:
+		return 5 if _climb_clip == "vault_a" else 6
 	if state == State.CLIMB_LINK and not _dormant:
 		return 3 if _ladder_drop else (2 if _mantling else 0)   # T-268: 2 = over the edge, 3 = dropping back down
 	return 1 if _dormant else 0   # T-192: 1 = a Hard Truth body still lying (the puppet lies still too)
@@ -5370,7 +5518,7 @@ func puppet_activate(enemy: StringName, tier_v: StringName, variant: String, hp_
 	_puppet_enter(st, sub)
 	_random_phase()
 	if tier == &"sprint":
-		AudioDirector.play_3d("zombie_sprint", global_position + Vector3.UP * 1.6, 2.0)
+		AudioDirector.creature_voice(self, "zombie_sprint", -1.0, 1)
 	if enemy_id == &"bellringer":
 		_portal_flash()
 	GLBus.enemy_spawned.emit(enemy_id, get_instance_id())
@@ -5411,7 +5559,11 @@ func _puppet_enter(st: int, _sub: int) -> void:
 		return
 	if s == State.CLIMB:
 		_climb_clip = _pick(_anim["clips"]["vault"])
-	_enter(s)
+	elif s == State.VAULT:
+		_climb_clip = "vault_a" if _sub == 5 else "vault_b"
+	if state == State.VAULT and s == State.CHASE:
+		AudioDirector.play_3d("dive_thud", global_position, -5.0)
+	_enter(s, s == State.ATTACK and _sub == 4)
 
 
 func _puppet_tick(delta: float) -> void:
@@ -5516,6 +5668,7 @@ func puppet_die(_limb: StringName, kind: StringName, death_kind: int, side: floa
 	if pos.is_finite():
 		global_position = pos
 	_puppet_hide_hitboxes()
+	AudioDirector.end_creature_voice(self)
 	AudioDirector.play_3d("zombie_death", global_position + Vector3.UP * 1.2, -1.0)
 	_death_burst()
 	var deaths: Array = _anim["clips"]["death"]
@@ -5555,6 +5708,8 @@ func puppet_gone() -> void:
 ## A one-off presentation event from the host (boss attacks; severs and knockdown sides for the shared body).
 func puppet_fx(what: StringName, args: Array) -> void:
 	match what:
+		&"sprinter_grab":
+			_grab_sound()
 		&"jetpack":
 			JetpackZombies.on_fx(self, args)   # T-295: the Duesenlaeufer's pack, flames, ring, slam, crash
 		&"sever":

@@ -4195,43 +4195,108 @@
       "bus": "SFX",
       "attenuation": "world"
     },
+    "sprinter_scream": {
+      "files": [
+        "res://gravelight/audio/sfx/risen/sprinter_scream_01.wav",
+        "res://gravelight/audio/sfx/risen/sprinter_scream_02.wav",
+        "res://gravelight/audio/sfx/risen/sprinter_scream_03.wav",
+        "res://gravelight/audio/sfx/risen/sprinter_scream_04.wav"
+      ],
+      "volume_db": -2,
+      "max_voices": 2,
+      "bus": "SFX",
+      "attenuation": "zombie",
+      "pitch": [
+        0.95,
+        1.05
+      ],
+      "vol_jitter_db": 1.0
+    },
+    "sprinter_vault": {
+      "files": [
+        "res://gravelight/audio/sfx/risen/sprinter_vault_01.wav",
+        "res://gravelight/audio/sfx/risen/sprinter_vault_02.wav",
+        "res://gravelight/audio/sfx/risen/sprinter_vault_03.wav"
+      ],
+      "volume_db": -5,
+      "max_voices": 3,
+      "bus": "SFX",
+      "attenuation": "zombie",
+      "pitch": [
+        0.95,
+        1.05
+      ],
+      "vol_jitter_db": 1.0
+    },
+    "sprinter_slam": {
+      "files": [
+        "res://gravelight/audio/sfx/risen/sprinter_slam_01.wav",
+        "res://gravelight/audio/sfx/risen/sprinter_slam_02.wav",
+        "res://gravelight/audio/sfx/risen/sprinter_slam_03.wav"
+      ],
+      "volume_db": -3,
+      "max_voices": 2,
+      "bus": "SFX",
+      "attenuation": "quiet",
+      "pitch": [
+        0.95,
+        1.05
+      ],
+      "vol_jitter_db": 1.0
+    },
+    "sprinter_pounce": {
+      "files": [
+        "res://gravelight/audio/sfx/risen/sprinter_pounce_01.wav",
+        "res://gravelight/audio/sfx/risen/sprinter_pounce_02.wav",
+        "res://gravelight/audio/sfx/risen/sprinter_pounce_03.wav"
+      ],
+      "volume_db": -3,
+      "max_voices": 3,
+      "bus": "SFX",
+      "attenuation": "zombie",
+      "pitch": [
+        0.95,
+        1.05
+      ],
+      "vol_jitter_db": 1.0
+    },
     "zombie_attack": {
       "files": [
-        "res://gravelight/audio/sfx/zombies/ganger_attack_01.wav",
-        "res://gravelight/audio/sfx/zombies/ganger_attack_02.wav",
-        "res://gravelight/audio/sfx/zombies/ganger_attack_03.wav",
-        "res://gravelight/audio/sfx/zombies/ganger_attack_04.wav",
-        "res://gravelight/audio/sfx/zombies/ganger_attack_05.wav",
-        "res://gravelight/audio/sfx/zombies/ganger_attack_06.wav"
+        "res://gravelight/audio/sfx/risen/zombie_attack_01.wav",
+        "res://gravelight/audio/sfx/risen/zombie_attack_02.wav",
+        "res://gravelight/audio/sfx/risen/zombie_attack_03.wav",
+        "res://gravelight/audio/sfx/risen/zombie_attack_04.wav",
+        "res://gravelight/audio/sfx/risen/zombie_attack_05.wav",
+        "res://gravelight/audio/sfx/risen/zombie_attack_06.wav"
       ],
-      "volume_db": -2.0,
+      "volume_db": -4,
       "max_voices": 4,
       "bus": "SFX",
       "attenuation": "zombie",
       "pitch": [
-        0.94,
-        1.06
+        0.95,
+        1.05
       ],
-      "vol_jitter_db": 2.0
+      "vol_jitter_db": 1.0
     },
     "zombie_death": {
       "files": [
-        "res://gravelight/audio/sfx/zombies/ganger_death_01.wav",
-        "res://gravelight/audio/sfx/zombies/ganger_death_02.wav",
-        "res://gravelight/audio/sfx/zombies/ganger_death_03.wav",
-        "res://gravelight/audio/sfx/zombies/ganger_death_04.wav",
-        "res://gravelight/audio/sfx/zombies/ganger_death_05.wav",
-        "res://gravelight/audio/sfx/zombies/ganger_death_06.wav"
+        "res://gravelight/audio/sfx/risen/zombie_death_01.wav",
+        "res://gravelight/audio/sfx/risen/zombie_death_02.wav",
+        "res://gravelight/audio/sfx/risen/zombie_death_03.wav",
+        "res://gravelight/audio/sfx/risen/zombie_death_04.wav",
+        "res://gravelight/audio/sfx/risen/zombie_death_05.wav",
+        "res://gravelight/audio/sfx/risen/zombie_death_06.wav"
       ],
-      "volume_db": -3.0,
-      "max_voices": 5,
+      "volume_db": -5,
+      "max_voices": 4,
       "bus": "SFX",
       "attenuation": "zombie",
       "pitch": [
-        0.94,
-        1.06
+        0.95,
+        1.05
       ],
-      "vol_jitter_db": 2.0
+      "vol_jitter_db": 1.0
     },
     "zombie_gib": {
       "files": [
@@ -4251,24 +4316,24 @@
     },
     "zombie_groan": {
       "files": [
-        "res://gravelight/audio/sfx/zombies/ganger_groan_01.wav",
-        "res://gravelight/audio/sfx/zombies/ganger_groan_02.wav",
-        "res://gravelight/audio/sfx/zombies/ganger_groan_03.wav",
-        "res://gravelight/audio/sfx/zombies/ganger_groan_04.wav",
-        "res://gravelight/audio/sfx/zombies/ganger_groan_05.wav",
-        "res://gravelight/audio/sfx/zombies/ganger_groan_06.wav",
-        "res://gravelight/audio/sfx/zombies/ganger_groan_07.wav",
-        "res://gravelight/audio/sfx/zombies/ganger_groan_08.wav"
+        "res://gravelight/audio/sfx/risen/zombie_groan_01.wav",
+        "res://gravelight/audio/sfx/risen/zombie_groan_02.wav",
+        "res://gravelight/audio/sfx/risen/zombie_groan_03.wav",
+        "res://gravelight/audio/sfx/risen/zombie_groan_04.wav",
+        "res://gravelight/audio/sfx/risen/zombie_groan_05.wav",
+        "res://gravelight/audio/sfx/risen/zombie_groan_06.wav",
+        "res://gravelight/audio/sfx/risen/zombie_groan_07.wav",
+        "res://gravelight/audio/sfx/risen/zombie_groan_08.wav"
       ],
-      "volume_db": -4.0,
+      "volume_db": -4,
       "max_voices": 6,
       "bus": "SFX",
       "attenuation": "zombie",
       "pitch": [
-        0.94,
-        1.06
+        0.95,
+        1.05
       ],
-      "vol_jitter_db": 2.0
+      "vol_jitter_db": 1.0
     },
     "zombie_spawn": {
       "files": [
@@ -4289,22 +4354,22 @@
     },
     "zombie_sprint": {
       "files": [
-        "res://gravelight/audio/sfx/zombies/ganger_sprint_01.wav",
-        "res://gravelight/audio/sfx/zombies/ganger_sprint_02.wav",
-        "res://gravelight/audio/sfx/zombies/ganger_sprint_03.wav",
-        "res://gravelight/audio/sfx/zombies/ganger_sprint_04.wav",
-        "res://gravelight/audio/sfx/zombies/ganger_sprint_05.wav",
-        "res://gravelight/audio/sfx/zombies/ganger_sprint_06.wav"
+        "res://gravelight/audio/sfx/risen/zombie_sprint_01.wav",
+        "res://gravelight/audio/sfx/risen/zombie_sprint_02.wav",
+        "res://gravelight/audio/sfx/risen/zombie_sprint_03.wav",
+        "res://gravelight/audio/sfx/risen/zombie_sprint_04.wav",
+        "res://gravelight/audio/sfx/risen/zombie_sprint_05.wav",
+        "res://gravelight/audio/sfx/risen/zombie_sprint_06.wav"
       ],
-      "volume_db": -3.0,
-      "max_voices": 5,
+      "volume_db": -4,
+      "max_voices": 3,
       "bus": "SFX",
       "attenuation": "zombie",
       "pitch": [
-        0.94,
-        1.06
+        0.95,
+        1.05
       ],
-      "vol_jitter_db": 2.0
+      "vol_jitter_db": 1.0
     },
     "zombie_step": {
       "files": [
@@ -6528,20 +6593,20 @@
     },
     "zombie_scream": {
       "files": [
-        "res://gravelight/audio/sfx/terror/zombie_scream_01.wav",
-        "res://gravelight/audio/sfx/terror/zombie_scream_02.wav",
-        "res://gravelight/audio/sfx/terror/zombie_scream_03.wav",
-        "res://gravelight/audio/sfx/terror/zombie_scream_04.wav"
+        "res://gravelight/audio/sfx/risen/zombie_scream_01.wav",
+        "res://gravelight/audio/sfx/risen/zombie_scream_02.wav",
+        "res://gravelight/audio/sfx/risen/zombie_scream_03.wav",
+        "res://gravelight/audio/sfx/risen/zombie_scream_04.wav"
       ],
-      "volume_db": 0.0,
+      "volume_db": -4,
       "max_voices": 2,
       "bus": "SFX",
-      "attenuation": "world",
+      "attenuation": "zombie",
       "pitch": [
-        0.94,
-        1.06
+        0.95,
+        1.05
       ],
-      "vol_jitter_db": 1.5
+      "vol_jitter_db": 1.0
     },
     "zombie_twitch": {
       "files": [

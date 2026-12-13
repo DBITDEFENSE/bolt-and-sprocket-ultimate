@@ -6,13 +6,16 @@ extends GutTest
 func test_a_freed_pooled_player_is_replaced() -> void:
 	var pool: Array = AudioDirector.get("_pool2d")
 	assert_gt(pool.size(), 0)
-	var victim: Node = pool[0]
+	var victim: Node = AudioDirector.play_2d("sprinter_slam")
+	var index: int = pool.find(victim)
+	assert_gte(index, 0)
 	victim.free()   # what a careless caller did
-	assert_false(is_instance_valid(pool[0]))
+	assert_false(is_instance_valid(pool[index]))
 	AudioDirector.call("_heal_pools")
 	var healed: Array = AudioDirector.get("_pool2d")
-	assert_true(is_instance_valid(healed[0]), "the slot holds a fresh player")
-	assert_eq((healed[0] as Node).get_parent(), AudioDirector, "owned by the director")
+	assert_true(is_instance_valid(healed[index]), "the slot holds a fresh player")
+	assert_eq((healed[index] as Node).get_parent(), AudioDirector, "owned by the director")
+	assert_not_null(AudioDirector.play_2d("sprinter_slam"), "the same key can play after its slot is healed")
 	for p: Variant in healed:
 		assert_true(is_instance_valid(p), "every 2D slot is alive")
 

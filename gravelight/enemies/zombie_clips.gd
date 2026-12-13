@@ -437,7 +437,9 @@ static func generate(clip: String) -> Animation:
 
 static func _oneshot_length(clip: String) -> float:
 	var c: Dictionary = cfg()
-	if clip.begins_with("swipe") or clip in ["lunge", "grab", "crawl_bite", "headbutt", "window_swipe"]:
+	if clip == "grab":
+		return ATTACK_WINDUP + float(c.attack.grab.seconds) + float(c.attack.grab.recovery_s)
+	if clip.begins_with("swipe") or clip in ["lunge", "crawl_bite", "headbutt", "window_swipe"]:
 		return ATTACK_WINDUP + ATTACK_SWING
 	if clip.begins_with("tear_"):
 		return TEAR_CYCLE
@@ -806,15 +808,26 @@ static func _attack_pose(clip: String, t: float) -> Dictionary:
 			r["Head"] = Vector3(-0.2, 0, 0)
 			r["Jaw"] = Vector3(0.6, 0, 0)
 		"grab":
-			r["LeftUpperArm"] = _lerp(Vector3(1.0, 0, -0.08), Vector3(2.4, 0.2, -0.25), _ease(k))
-			r["RightUpperArm"] = _lerp(Vector3(1.0, 0, 0.08), Vector3(2.4, -0.2, 0.25), _ease(k))
-			r["LeftLowerArm"] = Vector3(0.3 + 0.5 * k + 0.6 * k2, 0, 0)
-			r["RightLowerArm"] = Vector3(0.3 + 0.5 * k + 0.6 * k2, 0, 0)
-			r["LeftHand"] = Vector3(0.6 * k2, 0, 0)
-			r["RightHand"] = Vector3(0.6 * k2, 0, 0)
-			r["Chest"] = Vector3(-0.09 - 0.25 * k - 0.2 * k2, 0, 0)
-			r["Head"] = Vector3(0.1 - 0.4 * k2, 0, 0)
-			r["Jaw"] = Vector3(0.7, 0, 0)
+			# Snap both elbows in, arch up for the scream, then drive down
+			# through the shoulders at the same instant the victim is released.
+			var g: Dictionary = cfg().attack.grab
+			var release: float = w + float(g.seconds)
+			var drive := smoothstep(release - 0.13, release + 0.04, t)
+			var clutch := k2 * (1.0 - drive)
+			var arch := smoothstep(w + 0.1, release - 0.14, t) * (1.0 - drive)
+			set = smoothstep(release + 0.04, release + float(g.recovery_s), t)
+			for side: String in ["Left", "Right"]:
+				var sign_x := -1.0 if side == "Left" else 1.0
+				r[side + "UpperArm"] = Vector3(1.0 + 1.2 * _ease(k) - 0.42 * clutch - 0.6 * drive, -0.2 * sign_x * k, sign_x * (0.08 + 0.22 * k))
+				r[side + "LowerArm"] = Vector3(0.3 + 0.86 * clutch - 0.18 * drive, 0, 0)
+				r[side + "Hand"] = Vector3(0.58 * clutch, 0, 0)
+			r["Chest"] = Vector3(-0.09 - 0.36 * k + 0.34 * arch - 0.45 * drive, 0.12 * arch, 0)
+			r["Head"] = Vector3(0.08 + 0.36 * arch - 0.34 * drive, 0, -0.19 * clutch)
+			r["Jaw"] = Vector3(0.24 + 0.53 * clutch, 0, 0)
+			r["LeftUpperLeg"] = Vector3(0.72 * sin(k * PI) + 0.27 * k, 0, -0.1)
+			r["LeftLowerLeg"] = Vector3(-0.68 * sin(k * PI) - 0.32 * k, 0, 0)
+			r["RightUpperLeg"] = Vector3(-0.3 * k, 0, 0.1)
+			r["hips_pos"] = Vector3(0, -0.1 * k + 0.08 * arch - 0.08 * drive, 0) * (1.0 - set)
 		"crawl_bite":
 			r = _crawl_pose("drag", 0.0, false)
 			r["Chest"] = Vector3(0.15 - 0.3 * k + 0.6 * k2, 0, 0)

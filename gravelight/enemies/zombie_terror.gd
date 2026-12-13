@@ -155,7 +155,7 @@ func _tick_breath(nearest: Zombie) -> void:
 		return
 	_breath_t = range_f(v.get("breath_every_s", [1.5, 2.6]))
 	breaths += 1
-	AudioDirector.play_3d("zombie_breath_close", nearest.global_position + Vector3.UP * 1.55, float(v.get("breath_db", -4.0)), 0.05)
+	AudioDirector.creature_voice(nearest, "zombie_breath_close", float(v.get("breath_db", -4.0)), 0, 0.45 if nearest.is_crawler else 1.55)
 
 
 func _tick_horde(lp: Node3D, h: Dictionary) -> void:

@@ -37,6 +37,8 @@ var _next3d: int = 0
 var _next2d: int = 0
 var _voices: Dictionary = {}       # "key|3d" / "key|2d" -> Array of players, oldest first
 var _owner: Dictionary = {}        # player instance id -> voice-list id
+const BEHIND_WALL: StringName = &"MuffledCreatures"
+var _mouths: Dictionary = {}       # one moving vocal per creature, keyed by pooled player
 var _music: AudioStreamPlayer      # stingers
 var _music_loop: AudioStreamPlayer # menu theme and other looping cues
 var _ambient: AudioStreamPlayer
@@ -64,6 +66,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_bank()
 	_ensure_buses()
+	_ensure_occlusion_bus()
 	for i: int in int(bank.get("pool_3d", 48)):
 		var p: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 		p.bus = &"SFX"
@@ -232,8 +235,12 @@ func _voice_list(vid: String) -> Array:
 	var list: Array = _voices.get(vid, [])
 	var alive: Array = []
 	for n: Variant in list:
+		# Pool repair replaces the slot, but this key may still hold its old
+		# instance. Even a cast fails on a freed object in Godot 4.7.
+		if not is_instance_valid(n):
+			continue
 		var node: Node = n as Node
-		if is_instance_valid(node) and str(_owner.get(node.get_instance_id(), "")) == vid and _is_playing(node):
+		if str(_owner.get(node.get_instance_id(), "")) == vid and _is_playing(node):
 			alive.append(node)
 	_voices[vid] = alive
 	return alive
@@ -288,6 +295,7 @@ func _claim(sound_name: String, e: Dictionary, three_d: bool) -> Node:
 			_next3d = (_pool3d.find(p as AudioStreamPlayer3D) + 1) % _pool3d.size()
 		else:
 			_next2d = (_pool2d.find(p as AudioStreamPlayer) + 1) % _pool2d.size()
+	_mouths.erase(p)   # a stolen slot no longer follows its old emitter
 	active.append(p)
 	_voices[vid] = active
 	_owner[p.get_instance_id()] = vid
@@ -321,6 +329,75 @@ func play_3d(sound_name: String, at: Vector3, volume_db: float = 0.0, pitch_jitt
 	p.pitch_scale = _pitch(e, pitch_jitter)
 	p.play()
 	return p
+
+
+## Obstructed voices still pass through the SFX volume, room and vacuum effects.
+func _ensure_occlusion_bus() -> void:
+	if AudioServer.get_bus_index(BEHIND_WALL) >= 0:
+		return
+	var idx: int = AudioServer.bus_count
+	AudioServer.add_bus()
+	AudioServer.set_bus_name(idx, BEHIND_WALL)
+	AudioServer.set_bus_send(idx, &"SFX")
+	AudioServer.set_bus_volume_db(idx, -8.0)
+	var low := AudioEffectLowPassFilter.new()
+	low.cutoff_hz = 1250.0
+	low.resonance = 0.25
+	AudioServer.add_bus_effect(idx, low)
+
+
+## Keep breaths and idle calls from talking over an attack or a grab.
+func creature_voice(body: Node3D, key: String, db: float, priority: int = 0, height: float = 1.55) -> void:
+	for slot: Variant in _mouths:
+		var voice: Dictionary = _mouths[slot]
+		if voice.body != body or not is_instance_valid(slot) or not slot.playing:
+			continue
+		if priority <= int(voice.priority):
+			return
+		slot.stop()
+		_mouths.erase(slot)
+		break
+	var offset: Vector3 = Vector3.UP * height
+	var p: AudioStreamPlayer3D = play_3d(key, body.global_position + offset, db, 0.0)
+	if p != null:
+		_mouths[p] = {"body": body, "offset": offset, "priority": priority, "timer": 0.0}
+
+
+func end_creature_voice(body: Node3D) -> void:
+	for slot: Variant in _mouths:
+		if _mouths[slot].body == body:
+			if is_instance_valid(slot):
+				slot.stop()
+			_mouths.erase(slot)
+			break
+
+
+func _physics_process(delta: float) -> void:
+	if _mouths.is_empty() or get_tree().paused:
+		return
+	var budget: int = 4
+	for slot: Variant in _mouths.keys():
+		var v: Dictionary = _mouths[slot]
+		if not is_instance_valid(slot) or not slot.playing:
+			_mouths.erase(slot)
+			continue
+		if not is_instance_valid(v.body) or not v.body.is_inside_tree():
+			slot.stop()
+			_mouths.erase(slot)
+			continue
+		var p: AudioStreamPlayer3D = slot
+		p.global_position = v.body.global_position + v.offset
+		v.timer -= delta
+		if v.timer > 0.0 or budget <= 0:
+			continue
+		v.timer = 0.16
+		var camera: Camera3D = v.body.get_viewport().get_camera_3d()
+		if camera == null or camera.global_position.distance_squared_to(p.global_position) > p.max_distance * p.max_distance:
+			continue
+		budget -= 1
+		var ray := PhysicsRayQueryParameters3D.create(camera.global_position, p.global_position, 1 | (1 << 8))
+		var clear: bool = camera.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+		p.bus = &"SFX" if clear else BEHIND_WALL
 
 
 ## Non-positional sound (UI, the player's own gun).
@@ -463,6 +540,13 @@ func _score_db() -> float:
 	if RoundManager.current_round < int(_music_cfg().get("score_from_round", 2)):
 		return SILENT_DB
 	return _range_db("score_db", [-30.0, -13.0], intensity)
+
+
+## Give the close scream a brief gap in the music, without cutting off a
+## round stinger's duck or changing the user's SFX or dialogue levels.
+func focus_grab() -> void:
+	if not _vo_duck_on and (_duck_tween == null or not _duck_tween.is_running()) and _ambient.playing:
+		_duck(1.4)
 
 
 ## Ducks the ambient bed and score under a stinger for `seconds`.
