@@ -4,6 +4,9 @@ extends RefCounted
 ## seconds, 20 seconds while it loads"): the short clips the loading screen plays behind its text while a Solo or
 ## Co-op map loads. Drop Ogg Theora files (the only video Godot plays) into assets/video/loading/ (load_01.ogv ...,
 ## 1280x720, 24-30 fps, 10-20 s, with the folder's LICENSE.txt and SOURCE.txt); every *.ogv there is in the draw.
+## Encode every frame as a keyframe (ffmpeg -an -c:v libtheora -q:v 7 -g 1 -r 24): Godot 4.7's Theora decoder corrupts the
+## inter frames of these clips into green / blue / magenta blocks (seen on the Crossroads loading screen, Dec 2026; it
+## happens with or without load hitches and with either render-thread mode), while keyframe-only clips decode clean.
 ## The rules, all pure and unit-tested (test_menu_rework):
 ##   wanted      a clip plays for a single-map match (Solo, Co-op), never in the Campaign (its loads keep the map's
 ##               art card, and its cutscenes are its own), never on a curtain (the endings), never in the browser
@@ -55,9 +58,25 @@ static func filter_clips(names: PackedStringArray, dir: String) -> PackedStringA
 	return out
 
 
-## Every clip in the folder ([] when it does not exist or holds none).
+## Every clip in the shared folder ([] when it does not exist or holds none).
 static func list() -> PackedStringArray:
-	var dir: String = clip_dir()
+	return list_in(clip_dir())
+
+
+## Map clips (Dec 2026, the owner: "add this video to be the video that plays in background when match is starting for
+## this map"): a folder named after the map's id (MapCards, e.g. assets/video/loading/map00_crossroads/load_01.ogv) holds
+## clips that play only for that map, in place of the shared draw. A map without its own folder draws as before.
+static func map_dir(map_id: String) -> String:
+	return clip_dir().path_join(map_id) + "/"
+
+
+## The map's own clips when it has any, else the shared ones (pure).
+static func prefer(map_files: PackedStringArray, shared: PackedStringArray) -> PackedStringArray:
+	return map_files if not map_files.is_empty() else shared
+
+
+## Every clip in `dir` ([] when it does not exist or holds none).
+static func list_in(dir: String) -> PackedStringArray:
 	var names: PackedStringArray = []
 	var da: DirAccess = DirAccess.open(dir)
 	if da != null:
@@ -86,7 +105,7 @@ static func pick(files: PackedStringArray, last: String, roll: int) -> String:
 static func choose(campaign_active: bool, map_id: String, is_curtain: bool) -> String:
 	if not wanted(campaign_active, map_id, OS.has_feature("web"), is_curtain, disabled):
 		return ""
-	var p: String = pick(list(), _last, randi())
+	var p: String = pick(prefer(list_in(map_dir(map_id)), list()), _last, randi())
 	if p != "":
 		_last = p
 	return p

@@ -1,9 +1,19 @@
-Title: Loading-screen clips (inn at the crossroads, barricaded taproom, mine town, harbour in a storm)
-Author: GRAVELIGHT project (text-to-video, model Seedance 2.5 on Higgsfield, prompts written by Claude for the owner, T-267)
-Source: generated 2026-11-23 on the owner's Higgsfield account; four jobs, 15 s each, 1280x720, 24 fps, no audio, 105 credits each
-License: Ours (original work, AI-generated in-house; no third-party footage, no text, logos or insignia in the prompts)
+Title: Loading-screen clips, one per map (Crossroads Inn, Kaltenbrunn, Totenhafen, Der Kranich, Mondlicht) and a shared one
+Author: GRAVELIGHT project (in-engine footage recorded by gravelight/tools_src/clip_trailer.tscn, cut by Claude for the owner, Dec 2026)
+Source: this repository: the Steam trailer recordings (build/steam_trailers/src/<run>/<shot>.mp4), cut by tools/trailer/make_loading_clips.py
+License: Ours (original in-house work; in-engine footage, no AI video, no third-party footage)
 Credit line: none needed
-Format: Ogg Theora (ffmpeg libtheora -q:v 7 -g 12 -r 24, no audio track), converted from the service's H.264 mp4
-Downloaded: 2026-11-23
-Files used: load_01_inn_crossroads.ogv, load_02_taproom_barricade.ogv, load_03_mine_town.ogv, load_04_harbour_storm.ogv
-Game use: one clip, chosen at random, plays muted behind the loading screen of a Solo or Co-op match (gravelight/ui/loading_clips.gd, loading_screen.gd); never in the Campaign
+Format: Ogg Theora, 1280x720, 24 fps, no audio, KEYFRAME-ONLY (ffmpeg -an -c:v libtheora -q:v 7 -g 1 -r 24)
+Files used:
+  map00_crossroads/load_01.ogv   20.0 s  Map 0 only: the crossroads, the inn, the treeline, the searchlight, the horde
+  map01_kaltenbrunn/load_01.ogv  10.1 s  Map 1 only
+  map02_totenhafen/load_01.ogv    9.8 s  Map 2 only
+  map04b_kranich/load_01.ogv     13.1 s  Fernflug Act II only
+  map04d_mondlicht/load_01.ogv    6.6 s  Fernflug Act IV only
+  load_01.ogv                    17.9 s  the shared draw: every map without its own folder (Werk Thalbach, Groom Lake, ...)
+Game use: gravelight/ui/loading_clips.gd plays a map's own clip when its folder has one (LoadingClips.map_dir), else a clip
+from this folder; muted, behind the loading screen of a Solo or Co-op match; never in the Campaign.
+
+History: the Nov 2026 Higgsfield clips (load_01_inn_crossroads ... load_04_harbour_storm, T-267) were removed in Dec 2026.
+They had been written by ffmpeg with -g 12 and decoded to coloured blocks in the game (Godot and ffmpeg alike read only
+~40 of their ~360 frames). They stay in git history. Any new clip: keyframe-only (-g 1), or it breaks the same way.
