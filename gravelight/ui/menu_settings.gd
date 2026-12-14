@@ -456,7 +456,8 @@ func _video() -> void:
 	# T-264: the switch writes the shared window mode (core Settings), so it is kept for the next launch and the
 	# hub's own settings page shows the same thing (before, the next start put the window back)
 	content.add_child(MenuKit.switch_row("Fullscreen", fs, func(on: bool) -> void:
-		Settings.set_value("windowMode", "borderless" if on else "windowed")))
+		Settings.set_value("windowMode", "borderless" if on else "windowed")
+		GLSettings.apply_frame_cap()))
 
 
 ## T-133: the graphics block. A preset fills in every setting below it; change any one and the preset reads Custom.
@@ -470,12 +471,16 @@ func _graphics() -> void:
 	names.append("Custom")
 	var now: String = GLSettings.matching_preset(_gfx_values())
 	var pi: int = order.find(now)
-	content.add_child(MenuKit.row("Graphics preset", MenuKit.options(names, pi if pi >= 0 else order.size(), func(i: int) -> void:
-		if i < order.size():
-			GLSettings.set_preset(order[i])
-			rebuild())))
+	if bool(GLSettings.values.get("graphics_custom", false)):
+		pi = order.size()
+	var selector := MenuKit.options(names, pi if pi >= 0 else order.size(), func(i: int) -> void:
+		GLSettings.set_preset(order[i] if i < order.size() else "custom")
+		rebuild())
+	# Keep the preset label current during slider drags without rebuilding the form or losing focus.
+	GLSettings.graphics_edited.connect(selector.select.bind(order.size()))
+	content.add_child(MenuKit.row("Graphics preset", selector))
 	content.add_child(MenuKit.help(detected_line()))
-	content.add_child(MenuKit.help("Low and Medium render below full resolution and upscale it; Handheld is for a small 800-line screen (full resolution, light effects); High is full quality; Ultra adds 4x MSAA with TAA, 8K shadows, the best AO, fog and level of detail (a fast GPU: RTX 3080 and up)."))
+	content.add_child(MenuKit.help("Performance uses 60% render scale, fewer effects and animated deaths. Handheld keeps native 800p. Custom lets you fine-tune your current settings."))
 	_choice("Anti-aliasing", "gfx_aa", GLSettings.AA_MODES, ["Off", "FXAA (cheap, soft)", "SMAA (sharp)", "MSAA 2x", "MSAA 4x", "MSAA 8x", "TAA (smoothest, softer in motion)", "MSAA 4x + TAA (best)"])
 	content.add_child(MenuKit.row("Render scale", MenuKit.slider(50, 100, 5, float(g.call("gfx", "gfx_scale")) * 100.0, func(v: float) -> void:
 		GLSettings.set_value("gfx_scale", v / 100.0), "%d%%")))
@@ -497,6 +502,12 @@ func _graphics() -> void:
 	content.add_child(MenuKit.switch_row("Reflections (SSR)", bool(g.call("gfx", "gfx_ssr")), _setter("gfx_ssr")))
 	_choice("Volumetric fog", "gfx_fog", PackedStringArray(["off", "low", "high", "ultra"]), ["Off", "Low", "High", "Ultra"])
 	_choice("Level of detail", "gfx_lod", PackedStringArray(["low", "medium", "high", "ultra"]), ["Low", "Medium", "High", "Ultra"])
+	_choice("Texture quality", "gfx_texture", PackedStringArray(["low", "medium", "high", "ultra"]), ["Low", "Medium", "High", "Ultra"])
+	_choice("View distance", "gfx_view", PackedStringArray(["low", "medium", "high", "ultra"]), ["Near", "Medium", "Far", "Extra far"])
+	content.add_child(MenuKit.help("View distance controls small details and lights. Shadow quality also controls shadow distance."))
+	_budget_slider("Ragdoll limit", "gfx_ragdolls", 0, 6, 1)
+	_budget_slider("Impact decals per surface", "gfx_decals", 8, 96, 8)
+	_budget_slider("Full animation distance (m)", "gfx_anim_distance", 6, 36, 2)
 	content.add_child(MenuKit.row("Brightness", MenuKit.slider(0.7, 1.4, 0.05, float(GLSettings.values.get("brightness", 1.0)), _setter("brightness"), "x")))
 	# T-337: night visibility beside the brightness: lifts only the darkest values, only at night
 	var nv_ids: PackedStringArray = GLSettings.NIGHT_VISIBILITY
@@ -508,12 +519,16 @@ func _graphics() -> void:
 	content.add_child(MenuKit.switch_row("Smooth zombies (high-refresh screens)", bool(GLSettings.values.get("zombie_smooth", true)), _setter("zombie_smooth")))
 	content.add_child(MenuKit.help("Nearby zombies are drawn between their 60 Hz steps. Costs a little CPU with many on screen; turn it off on a slow laptop."))
 	content.add_child(MenuKit.section("Frame rate"))
-	# vsync and the frame cap live in the shared Settings (core/settings.gd): every mode of the game uses them
-	content.add_child(MenuKit.switch_row("V-Sync", bool(Settings.values.get("vsync", true)), func(on: bool) -> void: Settings.set_value("vsync", on)))
-	var caps: Array = [0, 30, 40, 45, 60, 90, 120, 144, 165, 240, 360]   # T-264: 30 / 40 / 45 / 90 for handheld panels
-	var ccur: int = maxi(0, caps.find(int(Settings.values.get("maxFps", 0))))
-	content.add_child(MenuKit.row("Frame cap", MenuKit.options(PackedStringArray(["Off", "30", "40", "45", "60", "90", "120", "144", "165", "240", "360"]), ccur,
-		func(i: int) -> void: Settings.set_value("maxFps", caps[i]))))
+	content.add_child(MenuKit.switch_row("V-Sync", bool(Settings.values.get("vsync", true)), func(on: bool) -> void:
+		Settings.set_value("vsync", on)
+		GLSettings.apply_frame_cap()))
+	var caps := GLSettings.FRAME_CAPS
+	var cap_names := PackedStringArray()
+	for limit: int in caps:
+		cap_names.append("Game default" if limit < 0 else ("Off" if limit == 0 else str(limit)))
+	var ccur := maxi(0, caps.find(int(GLSettings.values.get("gfx_fps", -1))))
+	content.add_child(MenuKit.row("Frame cap", MenuKit.options(cap_names, ccur,
+		func(i: int) -> void: GLSettings.set_value("gfx_fps", caps[i]))))
 	content.add_child(MenuKit.help("With V-Sync on the game runs at your screen's refresh rate. V-Sync off with a frame cap at your refresh rate gives the least input lag."))
 
 
@@ -543,6 +558,11 @@ func _choice(label: String, key: String, ids: PackedStringArray, labels: Array) 
 	content.add_child(MenuKit.row(label, MenuKit.options(PackedStringArray(labels), cur, func(i: int) -> void:
 		GLSettings.set_value(key, ids[i])
 		rebuild())))
+
+
+func _budget_slider(title: String, key: String, lo: int, hi: int, step: int) -> void:
+	content.add_child(MenuKit.row(title, MenuKit.slider(lo, hi, step, float(GLSettings.gfx(key)),
+		func(v: float) -> void: GLSettings.set_value(key, int(v)), "%d")))
 
 
 func _access() -> void:

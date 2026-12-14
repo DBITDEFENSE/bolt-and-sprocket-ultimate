@@ -18,10 +18,17 @@ const PAD_AXES: Dictionary = {
 const COLORBLIND_MODES: PackedStringArray = ["off", "protanopia", "deuteranopia", "tritanopia"]
 ## T-133: the graphics presets. Each preset is a full set of the individual gfx_* settings (Settings > Video): picking
 ## a preset writes them all; changing one afterwards keeps the rest (the preset reads "Custom").
-const PRESET_ORDER: PackedStringArray = ["low", "handheld", "medium", "high", "ultra"]
-const PRESET_LABELS: Dictionary = {"low": "Low", "handheld": "Handheld", "medium": "Medium", "high": "High", "ultra": "Ultra", "web": "Browser"}
+signal graphics_edited
+const FRAME_CAPS: PackedInt32Array = [-1, 0, 30, 40, 45, 60, 90, 120, 144, 165, 240, 360]
+const TEXTURE_BIAS := {"low": 1.25, "medium": 0.5, "high": 0.0, "ultra": -0.25}
+const PRESET_ORDER: PackedStringArray = ["performance", "low", "handheld", "medium", "high", "ultra"]
+const PRESET_LABELS: Dictionary = {"performance": "Performance", "low": "Low", "handheld": "Handheld", "medium": "Medium", "high": "High", "ultra": "Ultra", "web": "Browser"}
 const PRESETS: Dictionary = {
+	"performance": {"gfx_aa": "off", "gfx_scale": 0.60, "gfx_upscaler": "fsr1", "gfx_shadows": "low", "gfx_ao": "off", "gfx_gi": false,
+		"gfx_texture": "low", "gfx_view": "low", "gfx_ragdolls": 0, "gfx_decals": 8, "gfx_anim_distance": 6, "vfx_quality": "low",
+		"gfx_ssil": false, "gfx_ssr": false, "gfx_fog": "off", "gfx_lod": "low"},
 	"low": {"gfx_aa": "fxaa", "gfx_scale": 0.75, "gfx_upscaler": "fsr1", "gfx_shadows": "low", "gfx_ao": "low", "gfx_gi": false,
+		"gfx_texture": "low", "gfx_view": "low", "gfx_ragdolls": 2, "gfx_decals": 16, "gfx_anim_distance": 8, "vfx_quality": "low",
 		"gfx_ssil": false, "gfx_ssr": false, "gfx_fog": "off", "gfx_lod": "low"},
 	# T-264: a handheld PC with a 1280x800 screen (the Deck: an APU of about GTX 1050 class, four Zen 2 cores, 15 W).
 	# 800 lines are already about what Low draws on a 1080p monitor (1080 x 0.75), so the scale stays at 100% and
@@ -29,18 +36,23 @@ const PRESETS: Dictionary = {
 	# CPU draw calls (shadowed lamps, small detail, LODs) is at Low's level. Judged from the hardware's class, never
 	# measured on the device (docs/u21/t264_ports.md).
 	"handheld": {"gfx_aa": "fxaa", "gfx_scale": 1.0, "gfx_upscaler": "bilinear", "gfx_shadows": "low", "gfx_ao": "low", "gfx_gi": false,
+		"gfx_texture": "medium", "gfx_view": "low", "gfx_ragdolls": 2, "gfx_decals": 16, "gfx_anim_distance": 8, "vfx_quality": "low",
 		"gfx_ssil": false, "gfx_ssr": false, "gfx_fog": "low", "gfx_lod": "low"},
 	"medium": {"gfx_aa": "msaa2", "gfx_scale": 0.9, "gfx_upscaler": "fsr1", "gfx_shadows": "medium", "gfx_ao": "medium", "gfx_gi": false,
+		"gfx_texture": "medium", "gfx_view": "medium", "gfx_ragdolls": 4, "gfx_decals": 48, "gfx_anim_distance": 12, "vfx_quality": "medium",
 		"gfx_ssil": true, "gfx_ssr": false, "gfx_fog": "low", "gfx_lod": "medium"},
 	"high": {"gfx_aa": "msaa2", "gfx_scale": 1.0, "gfx_upscaler": "bilinear", "gfx_shadows": "high", "gfx_ao": "high", "gfx_gi": true,
+		"gfx_texture": "high", "gfx_view": "high", "gfx_ragdolls": 6, "gfx_decals": 72, "gfx_anim_distance": 16, "vfx_quality": "high",
 		"gfx_ssil": true, "gfx_ssr": true, "gfx_fog": "high", "gfx_lod": "high"},
 	"ultra": {"gfx_aa": "msaa4_taa", "gfx_scale": 1.0, "gfx_upscaler": "bilinear", "gfx_shadows": "ultra", "gfx_ao": "ultra", "gfx_gi": true,
+		"gfx_texture": "ultra", "gfx_view": "ultra", "gfx_ragdolls": 6, "gfx_decals": 96, "gfx_anim_distance": 24, "vfx_quality": "high",
 		"gfx_ssil": true, "gfx_ssr": true, "gfx_fog": "ultra", "gfx_lod": "ultra"},
 	# T-139 (UPDATE 09 section 2c): the browser / Compatibility renderer. No anti-aliasing (no MSAA by the work order;
 	# the Compatibility renderer has no FXAA / SMAA / TAA), bilinear 85% scale
 	# (FSR needs Forward+), low shadows, none of SSAO / SDFGI / SSIL / SSR / volumetric fog (the Compatibility
 	# renderer has none of them; WebProfile turns the maps' volumetric fog into depth fog), coarse LODs.
 	"web": {"gfx_aa": "off", "gfx_scale": 0.85, "gfx_upscaler": "bilinear", "gfx_shadows": "low", "gfx_ao": "off", "gfx_gi": false,
+		"gfx_texture": "low", "gfx_view": "low", "gfx_ragdolls": 1, "gfx_decals": 16, "gfx_anim_distance": 6, "vfx_quality": "low",
 		"gfx_ssil": false, "gfx_ssr": false, "gfx_fog": "off", "gfx_lod": "low"},
 }
 const WEB_PRESET: String = "web"
@@ -86,6 +98,8 @@ var values: Dictionary = {
 	"post_edge_soft": true,        # edge, the chromatic aberration at the frame edge (film_grain is the grain); the per-map
 	"post_ca": true,               # numbers are data/look/<map>.json `post`, the web profile's _web.json
 	"graphics_preset": "high",
+	"graphics_custom": false,
+	"gfx_fps": -1,   # inherit the existing frame cap until the player chooses a mode-specific one
 	"gfx_max_lines": 0,            # T-264: the 3D picture is at most this many lines high (0 = no limit); MAX_LINES_STEPS
 	"ui_text_floor": 0,            # T-264 Small text: 0 (as designed) / 15 / 18: no menu or HUD text below this size (MenuKit.text_floor)
 	"zombie_smooth": true,         # T-162: the zombies' meshes interpolated between physics ticks (above 60 Hz), within the full-rate animation distance
@@ -178,7 +192,10 @@ func _ready() -> void:
 		if picked == HANDHELD_PRESET:
 			values["ui_text_floor"] = HANDHELD_TEXT_FLOOR      # T-264: a 7 inch screen: no text under 10 real pixels
 		print("[GLSettings] first launch: graphics preset %s, 3D limit %d lines (%s)" % [picked, int(values["gfx_max_lines"]), adapter])
+		var keep_custom := bool(values.get("graphics_custom", false))
 		set_preset(picked)
+		if keep_custom:
+			set_preset("custom")
 		if picked == HANDHELD_PRESET and has_node("/root/Settings") and not FileAccess.file_exists(str(get_node("/root/Settings").get("path"))):
 			# T-264: a frame cap that divides the panel's refresh (60 Hz -> 60, 90 Hz -> 45) with V-Sync on: the
 			# frame is CPU-bound in late rounds on four Zen 2 cores, and an even 45 reads better than a 60 that dips
@@ -242,12 +259,15 @@ func load_settings() -> void:
 	_had_preset = cfg.has_section_key("settings", "graphics_preset")
 	for key: String in values.keys():
 		values[key] = cfg.get_value("settings", key, values[key])
-	# T-258: the individual graphics settings (gfx_shadows, gfx_ao, ...) live outside the defaults (gfx() falls back
-	# to the preset), so the loop above never read them back: every launch played the whole preset again, whatever
-	# the player had turned down in the last session.
-	for k: Variant in (PRESETS["high"] as Dictionary).keys():
-		if cfg.has_section_key("settings", str(k)):
-			values[str(k)] = cfg.get_value("settings", str(k))
+	# The launcher requests one application of the named preset in this same ConfigFile.
+	# The numeric settings live here in Godot, so a new preset cannot leave stale overrides.
+	var requested := bool(cfg.get_value("settings", "graphics_apply", false))
+	var base := preset()
+	for key: String in base:
+		values[key] = base[key] if requested else cfg.get_value("settings", key, base[key])
+	values["graphics_custom"] = bool(cfg.get_value("settings", "graphics_custom", false)) or matching_preset(values) == "custom"
+	if not FRAME_CAPS.has(int(values.get("gfx_fps", -1))):
+		values["gfx_fps"] = -1
 	overrides = cfg.get_value("bindings", "overrides", {})
 	MenuKit.text_floor = clampi(int(values.get("ui_text_floor", 0)), 0, 24)
 	if not cfg.has_section_key("settings", "bot_ee_help_rev"):
@@ -278,6 +298,9 @@ func set_value(key: String, v: Variant) -> void:
 	if key == "graphics_preset" and PRESETS.has(str(v)):
 		set_preset(str(v))   # T-133: a preset writes its individual settings
 		return
+	if (key.begins_with("gfx_") or key == "vfx_quality") and gfx(key) != v:
+		values["graphics_custom"] = true
+		graphics_edited.emit()
 	values[key] = v
 	save_settings()
 	apply_visuals()
@@ -533,8 +556,13 @@ func gfx(key: String) -> Variant:
 
 ## T-133: picks a preset and writes its individual settings (one save, one apply).
 func set_preset(name_: String) -> void:
+	if name_ == "custom":
+		values["graphics_custom"] = true
+		save_settings()
+		return
 	if not PRESETS.has(name_):
 		return
+	values["graphics_custom"] = false
 	values["graphics_preset"] = name_
 	for k: Variant in (PRESETS[name_] as Dictionary).keys():
 		values[str(k)] = PRESETS[name_][k]
@@ -671,7 +699,23 @@ static func on_steam_deck() -> bool:
 ## T-139: the preset for this machine (GLSettings._ready calls it on first launch, when no preset was saved).
 func auto_detect_preset() -> String:
 	var method: String = "gl_compatibility" if is_compat() else str(RenderingServer.get_current_rendering_method())
-	return detect_preset(RenderingServer.get_video_adapter_name(), int(RenderingServer.get_video_adapter_type()), method, on_steam_deck())
+	var gpu := detect_preset(RenderingServer.get_video_adapter_name(), int(RenderingServer.get_video_adapter_type()), method, on_steam_deck())
+	return memory_limit(gpu, int(OS.get_memory_info().get("physical", 0)))
+
+
+## Physical RAM is a conservative ceiling on the GPU choice, never a reason to raise it.
+## A missing report (including web) leaves the adapter decision intact.
+static func memory_limit(gpu: String, bytes: int) -> String:
+	if bytes <= 0 or gpu in [WEB_PRESET, HANDHELD_PRESET]:
+		return gpu
+	var gib := bytes / 1073741824.0
+	if gib < 6.0:
+		return "performance"
+	if gib < 10.0:
+		return "low"
+	if gib < 15.0 and gpu == "high":
+		return "medium"
+	return gpu
 
 
 const RENDER_THREAD_SETTING: String = "rendering/driver/threads/thread_model"
@@ -746,6 +790,10 @@ static func apply_aa(vp: Viewport, mode: String) -> void:
 			vp.use_taa = true
 
 
+static func animation_scale(distance_m: float) -> float:
+	return clampf(distance_m, 6.0, 36.0) / 12.0
+
+
 func apply_visuals() -> void:
 	MenuKit.text_floor = clampi(int(values.get("ui_text_floor", 0)), 0, 24)   # T-264: the Small text setting
 	if _cb_rect != null:
@@ -761,6 +809,12 @@ func apply_visuals() -> void:
 	_apply_scale()
 	vp.fsr_sharpness = clampf(float(values.get("gfx_sharpness", 0.4)), 0.0, 2.0)
 	vp.mesh_lod_threshold = float(LOD_Q.get(str(gfx("gfx_lod")), 1.0))
+	if active:
+		apply_frame_cap()
+		vp.texture_mipmap_bias = float(TEXTURE_BIAS.get(str(gfx("gfx_texture")), 0.0))
+		Zombie.anim_lod_scale = WebProfile.ANIM_LOD_SCALE if is_compat() else animation_scale(float(gfx("gfx_anim_distance")))
+		if has_node("/root/Effects"):
+			Effects.set_decal_budget(int(gfx("gfx_decals")))
 	if is_inside_tree():
 		DetailRange.refresh(get_tree(), str(gfx("gfx_lod")))   # T-223: the draw distance of small detail follows the setting
 	if is_inside_tree():
@@ -800,7 +854,8 @@ func _apply_scale() -> void:
 	if not is_equal_approx(vp.scaling_3d_scale, scale):
 		vp.scaling_3d_scale = scale
 	var mode: Viewport.Scaling3DMode = Viewport.SCALING_3D_MODE_BILINEAR
-	match str(gfx("gfx_upscaler")):
+	var upscaler := "bilinear" if is_compat() else str(gfx("gfx_upscaler"))
+	match upscaler:
 		"fsr1":
 			mode = Viewport.SCALING_3D_MODE_FSR if scale < 0.999 else Viewport.SCALING_3D_MODE_BILINEAR
 		"fsr2":
@@ -851,9 +906,19 @@ func _apply_env(we: WorldEnvironment) -> void:
 ## The shared game hosts several modes: Gravelight's bindings, screen overlays (colorblind, film grain) and
 ## environment presets apply only while Gravelight is active.
 var active: bool = false
+var _prior_bias := 0.0
+
+
+func apply_frame_cap() -> void:
+	if not active:
+		return
+	var limit := int(values.get("gfx_fps", -1))
+	Engine.max_fps = limit if limit >= 0 else int(Settings.values.get("maxFps", 0))
 
 
 func activate() -> void:
+	if not active:
+		_prior_bias = get_tree().root.texture_mipmap_bias
 	active = true
 	apply_bindings()
 	_overlay.visible = true
@@ -861,6 +926,12 @@ func activate() -> void:
 
 
 func deactivate() -> void:
+	if active:
+		Engine.max_fps = int(Settings.values.get("maxFps", 0))
+		get_tree().root.texture_mipmap_bias = _prior_bias
+		Zombie.anim_lod_scale = 1.0
+		if has_node("/root/Effects"):
+			Effects.set_decal_budget(Effects.HOLES_PER_SURFACE)
 	active = false
 	if get_tree() != null:   # T-100: the other modes keep the project's own aspect
 		get_tree().root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP

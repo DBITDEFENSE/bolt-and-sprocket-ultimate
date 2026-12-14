@@ -140,6 +140,30 @@
           <div class="group">
             <h3>Launch</h3>
             <label class="field">
+              <span>Graphics preset</span>
+              <select id="setGraphics" disabled>
+                <option value="auto" disabled>Automatic on first launch</option>
+                <option value="performance">Performance</option>
+                <option value="low">Low</option>
+                <option value="handheld">Handheld</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+                <option value="ultra">Ultra</option>
+                <option value="web" disabled>Browser</option>
+                <option value="custom">Custom</option>
+              </select>
+              <small id="graphicsHint">Adjust individual options in the game’s Video menu.</small>
+            </label>
+            <label class="field">
+              <span>Frame cap</span>
+              <select id="setFrameCap" disabled>
+                <option value="-1">Game default</option>
+                <option value="0">Off</option>
+                <option>30</option><option>40</option><option>45</option><option>60</option><option>90</option>
+                <option>120</option><option>144</option><option>165</option><option>240</option><option>360</option>
+              </select>
+            </label>
+            <label class="field">
               <span>Graphics API</span>
               <select id="setDriver">
                 <option value="auto">Automatic (recommended)</option>

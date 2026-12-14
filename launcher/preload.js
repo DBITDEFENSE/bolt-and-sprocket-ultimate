@@ -3,7 +3,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 const CALLS = ['boot', 'status', 'requirements', 'feed', 'patchNotes', 'check', 'install', 'update', 'repair', 'prepare', 'cancel',
-  'play', 'gameAction', 'uninstall', 'signOut', 'getSettings', 'setSettings', 'pickDir', 'openFolder', 'openExternal', 'win'];
+  'play', 'gameAction', 'uninstall', 'signOut', 'getSettings', 'setSettings', 'getGraphics', 'setGraphics',
+  'pickDir', 'openFolder', 'openExternal', 'win'];
 
 const api = {};
 for (const c of CALLS) api[c] = (...a) => ipcRenderer.invoke(c, ...a);

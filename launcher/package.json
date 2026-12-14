@@ -8,7 +8,7 @@
   "license": "UNLICENSED",
   "scripts": {
     "start": "electron .",
-    "check": "node tests/check.js",
+    "check": "node tests/check.js && node --test tests/graphics.js",
     "check:ui": "electron tests/ui.js",
     "shots": "node tests/shots.js",
     "dist": "electron-builder --win nsis portable",

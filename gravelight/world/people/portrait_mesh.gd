@@ -54,10 +54,13 @@ static func build(id: String, risen: bool, outfit: String, soldier: bool = false
 			var dest: Surface = skin if group[x] + group[y] + group[z] >= 2 else kit
 			dest.add_triangle(x, y, z)
 		if level != null:
-			for surf: Surface in [skin, kit]:
-				if not surf.indices.is_empty():
-					surf.lods[level] = surf.indices
-				surf.indices = []
+			# A very coarse importer level can collapse every triangle in
+			# the face. Stop both surfaces at the last complete silhouette.
+			if not skin.indices.is_empty() and not kit.indices.is_empty():
+				skin.lods[level] = skin.indices
+				kit.lods[level] = kit.indices
+			skin.indices = []
+			kit.indices = []
 	if skin.indices.is_empty() or kit.indices.is_empty():
 		return null
 	var shapes: PackedStringArray = PeopleBodies.shape_names()

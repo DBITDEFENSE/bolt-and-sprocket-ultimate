@@ -6,6 +6,7 @@ const fs = require('fs');
 const { pathToFileURL } = require('url');
 const { Readable } = require('stream');
 const { GameManager } = require('./src/manager');
+const graphics = require('./src/graphics');
 
 const ROOT = __dirname;
 const CONFIG = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
@@ -20,6 +21,8 @@ const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
 const argv = process.argv.slice(1);
 const CAPTURE = (argv.find((a) => a.startsWith('--capture=')) || '').slice(10);
 const DEMO = (argv.find((a) => a.startsWith('--demo=')) || '').slice(7);
+const GRAPHICS_FILE = CAPTURE || DEMO ? path.join(DATA_DIR, 'capture-profile', 'gravelight_settings.cfg')
+  : graphics.settingsFile(app.getPath('appData'));
 if (CAPTURE) {
   fs.mkdirSync(path.join(DATA_DIR, 'capture-profile'), { recursive: true });
   app.setPath('userData', path.join(DATA_DIR, 'capture-profile'));
@@ -189,6 +192,11 @@ handle('uninstall', async () => {
 });
 handle('signOut', () => mgr.signOut());
 handle('getSettings', () => settings);
+handle('getGraphics', () => graphics.load(GRAPHICS_FILE));
+handle('setGraphics', async (patch) => {
+  await mgr.assertGameClosed();
+  return graphics.save(GRAPHICS_FILE, patch);
+});
 handle('setSettings', async (patch) => {
   const allowed = Object.keys(DEFAULT_SETTINGS);
   mgr.assertSettingsChange(patch, settings);

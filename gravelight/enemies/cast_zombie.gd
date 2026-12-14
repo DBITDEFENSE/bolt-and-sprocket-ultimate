@@ -52,12 +52,23 @@ static func assemble(torso: String, head: String) -> ArrayMesh:
 	var m := ArrayMesh.new()
 	for surface: Dictionary in [face, cloth]:
 		var i := m.get_surface_count()
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface.arrays, [], surface.lods, PORTRAIT.FLAGS)
+		# Shared heads can have different edge errors. Pair levels by
+		# reduction rank so a retained face never outlives its coat.
+		var shared: Dictionary = {}
+		var a: Array = face.lods.keys()
+		var b: Array = cloth.lods.keys()
+		a.sort()
+		b.sort()
+		for rank in mini(a.size(), b.size()):
+			var error := maxf(float(a[rank]), float(b[rank]))
+			shared[error] = face.lods[a[rank]] if i == 0 else cloth.lods[b[rank]]
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface.arrays, [], shared, PORTRAIT.FLAGS)
 		m.surface_set_material(i, surface.mat)
 		m.surface_set_name(i, "skin" if i == 0 else "kit")
 	m.set_meta("cast_id", torso)
 	m.set_meta("cast_head", head)
-	m.set_meta("lod_counts", [face.lods.size(), cloth.lods.size()])
+	var count := mini(face.lods.size(), cloth.lods.size())
+	m.set_meta("lod_counts", [count, count])
 	_pairs[key] = m
 	return m
 

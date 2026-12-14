@@ -50,6 +50,8 @@ static func start(skel: Skeleton3D, impulse: Vector3 = Vector3.ZERO, recorded_ve
 	var c: Dictionary = cfg()
 	tick()
 	var live_cap: int = int(c.get("max_live", 6))
+	if GLSettings.active:
+		live_cap = mini(live_cap, int(GLSettings.gfx("gfx_ragdolls")))
 	if live_cap <= 0:
 		return null
 	# At the cap the oldest body gives up its simulation to the newest death, but only once it has had time to land

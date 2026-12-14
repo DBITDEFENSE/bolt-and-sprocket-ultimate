@@ -49,6 +49,12 @@ func test_head_swaps_keep_materials_lods_and_cut_geometry() -> void:
 	assert_same(a.surface_get_material(1), b.surface_get_material(1))
 	assert_ne(a.surface_get_material(0), b.surface_get_material(0))
 	assert_same(a, CAST.assemble("miner", "dockworker"))
+	if DisplayServer.get_name() == "headless":
+		var face: Array = RenderingServer.mesh_get_surface(a.get_rid(), 0).lods
+		var coat: Array = RenderingServer.mesh_get_surface(a.get_rid(), 1).lods
+		assert_eq(face.size(), coat.size())
+		for n in face.size():
+			assert_eq(face[n].edge_length, coat[n].edge_length)
 	for n: int in a.get_meta("lod_counts"):
 		assert_gte(n, 3)
 	for bone: String in ["Head", "RightLowerArm", "LeftLowerLeg"]:
