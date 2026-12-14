@@ -32,3 +32,9 @@ Branch `pass/immersion-overhaul` starts at `e9dc80cfd` in the standalone Graveli
 - Reuse the 31 shared prop families and upgraded variants across held, remote and world presentations. Refine the surface shader, silhouette details, chalk display, movement accents and idle inspection without modifying weapon data or simulation timings. The inspect gesture runs after an idle interval to avoid changing the input map.
 - The numeric tuning scan caught moved source ranges. The updated ranges include the original pose blocks and new interpolation, with inspection thresholds and smoke drift in the existing feel table. The failing scan and presentation tests were rerun after correction. The six runtime-built models keep the project geometry path. Existing effects, recoil, reload timings and moving pieces remain the underlying systems. These are presentation changes, without a new bespoke mocap take or new asset pack for every family.
 - GUT passed 3,883 tests.
+
+## Phase 4 · The Deep
+
+- Dress the 26 procedural bays with local wet and grime bands, work lights, fog lighting, dust, vent steam, water and occluders. Use the existing GI and shadow budgets. Ground the desk, dial and valve details that had small gaps. Preserve the collision layout, navigation, gates and spawn logic.
+- The full underground smoke returned PASS, including 34 facing checks in the live scene. Two Vulkan room captures exited during loading while the suite was running. The third run produced all 46 powered and unpowered views, including the Pump Hall and Brine Cistern reviewed here. Continue investigating native startup stability in phase 5. A facing check cannot certify every viewing angle, dark corner or texture seam.
+- GUT passed 3,889 tests.

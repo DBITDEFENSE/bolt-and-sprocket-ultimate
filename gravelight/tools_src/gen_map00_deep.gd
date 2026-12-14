@@ -2,6 +2,7 @@ extends RefCounted
 const Water := preload("res://gravelight/world/cistern.gd")
 const Detail := preload("res://gravelight/world/deep_detail.gd")
 const Shafts := preload("res://gravelight/world/deep_shafts.gd")
+const Atmosphere := preload("res://gravelight/world/deep_atmosphere.gd")
 ## Claude Zombies · The Deep. Each key is an authored 8 m bay, not a random seed.
 ## The walking surface is inset by agent clearance. Links join only real portals.
 const ROOMS := {
@@ -26,6 +27,7 @@ var groups := {}
 var hatches := {}
 var cuts := {}
 var rng := RandomNumberGenerator.new()
+var air := Atmosphere.new()
 
 func _init() -> void:
 	for z in range(-46,10,8):
@@ -83,6 +85,7 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 			wall_key = "rock_dark"
 		elif title in ["Switch House","Pump Hall"]:
 			wall_key = "m2_bunker_wet"
+		var shell := Atmosphere.Walls.new()
 		for direction in [Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
 			var side := Node3D.new()
 			art.add_child(side)
@@ -97,6 +100,7 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 			var span := 4.0 if d.x else width
 			var depth := width if d.x else 4.0
 			var hole := 1.52 if cut else 0.0
+			shell.side(side.transform, span, depth, hole, HEIGHT)
 			for sign_x in [-1,1]:
 				var offset: float = sign_x*(span+hole)*0.5
 				solid(side,Vector3(offset,HEIGHT/2,depth-0.12),Vector3(span-hole,HEIGHT,0.24),wall_key)
@@ -106,6 +110,7 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 			Props.obox(side, Vector3(0,2.99,depth-0.35),Vector3(span*2,0.28,0.3),"beam")
 			if cut and (d.x > 0 or d.z > 0):
 				connect_bays(root, centre, d)
+		shell.attach(cell)
 		nav(cell,width)
 		if centre in RISES:
 			var rise := ZombieSpawn.new()
@@ -117,6 +122,7 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 			if title != "Brine Cistern":
 				Props.cyl(art,Vector3(-2.3,0.012,2.35),0.73,0.03,"dirt")
 		dress(art,title,centre)
+		Atmosphere.dress(art, title)
 		var lamp := OmniLight3D.new()
 		lamp.position = Vector3(0.83,2.47,0.65)
 		if lamp.position.distance_to(Vector3(roof_cut.x, 2.47, roof_cut.z)) < 1.75 or lamp.position.distance_to(Vector3(floor_cut.x, 2.47, floor_cut.z)) < 1.75:
@@ -137,6 +143,8 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 		lamps.append(lamp)
 		Props.lantern(art,lamp.position,HEIGHT)
 		Props.bake(art)
+		air.finish_batches(art, centre.y)
+		air.install(cell, title, lamp)
 		cell.visible = false
 
 func solid(parent: Node3D, at: Vector3, size: Vector3, mat: String) -> StaticBody3D:
@@ -319,9 +327,10 @@ func dress(a: Node3D, title: String, centre: Vector3) -> void:
 		"Tally Room","Survey Office":
 			Props.crate(a,Vector3(2.86,0,-2.7),1.32,0.15,"17")
 			Props.crate(a,Vector3(2.81,1.32,-2.71),0.75,-0.28)
-			Props.obox(a,Vector3(-2.4,0.53,-3),Vector3(2,1,0.9),"beam")
+			# Keep the original top height and support the desk all the way to the floor.
+			Props.obox(a,Vector3(-2.4,0.515,-3),Vector3(2,1.03,0.9),"beam")
 			for i in 8:
-				Props.obox(a,Vector3(-2.5,1.043+i*0.012,-3),Vector3(0.49,0.012,0.33),"paper",Vector3(0,i*4,0))
+				Props.obox(a,Vector3(-2.61,1.036+i*0.012,-3),Vector3(0.49,0.012,0.33),"paper",Vector3(0,i*4,0))
 			Props.obox(a,Vector3(-2.4,1.98,-3.72),Vector3(1.73,1.12,0.045),"paper")
 			for i in 6:
 				Props.obox(a,Vector3(-2.5,1.65+i*0.127,-3.69),Vector3(1.09-i*0.09,0.014,0.02),"iron",Vector3(0,0,i*3))

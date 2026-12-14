@@ -480,12 +480,16 @@ func _process(delta: float) -> void:
 		if cell.visible != in_range:
 			cell.visible = in_range
 	var shaking := now < shock_until
+	var steady := Generator.Atmosphere.comfort()
 	var off_e := float(GLData.table("fear").lights.get("off_energy", 0.42))
 	for lamp in gen.lamps:
 		if lamp.is_visible_in_tree():
 			lamp.light_energy = 5.2 if lit or now < float(dying.get(lamp,0.0)) else maxf(off_e, 1.68)
 			if shaking and lamp.global_position.distance_to(shock_at) < 16:
 				lamp.light_energy *= randf_range(0.15,1.1)
+			elif lit and lamp.global_position.distance_squared_to(at) < 144.0:
+				lamp.light_energy *= Generator.Atmosphere.wobble(now, lamp.global_position, steady)
+	gen.air.refresh(at, lit, steady)
 	if at.y < -6:
 		if wet(at) and map.player.horizontal_speed() > 1 and not map.player.has_meta(&"deep_splash"):
 			AudioDirector.play_3d("water_splash",at)

@@ -77,3 +77,7 @@ The 88 fitted humanoids and Winder use the original art and license. Runtime der
 | [assets/materials/shaders/weapon.gdshader](assets/materials/shaders/weapon.gdshader) | In-house GRAVELIGHT material, [source](assets/materials/shaders/SOURCE.txt) and [license](assets/materials/shaders/LICENSE.txt) | Filtered surface finish, Nachtglas glazes and dust for static wall displays |
 
 The procedural bevels, chalk projection, material noise and hand animation accents are generated at runtime in `gravelight/weapons/`. They use the project's existing shapes, textures and prop IDs. No model or clip was imported or redistributed.
+
+## Immersion pass · The Deep
+
+The procedural bays reuse the existing CC0 material library, Props and PropsStory geometry, plus code-generated work lights, occluders and particles in gravelight/world/deep_atmosphere.gd. No new texture, decal image or imported model was added.
