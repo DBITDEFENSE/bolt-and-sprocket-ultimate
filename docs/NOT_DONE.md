@@ -61,7 +61,7 @@ Update this file when an item closes (or delete the line).
 17. Two unit tests fail on master (found 2026-12-11, the rest of the 4,022 pass): `test_npc_life` "warm hands meet under the chin" (idle_k 0.12, hands 0.41 m apart: the warm idle never blends in within 4 s) and `test_progression` "challenge progress and completion" (challenge XP 2100, expected 1500)
 18. `test_movement_perf` "a dressed body merged ahead is the body merged on the spot" fails on u36-deep (living false), with no change to ZombieBody since 11d3ebc5; likely the same timing flake; still red in the T-422 full suite on the merged code (4,094/4,096: this one alone fails too; its neighbour "a body asked for before its merge is in" erred only in the full run). UPDATE 36 touched neither zombie_body.gd nor the test nor any data it reads [T-418/T-419, T-422 suite]
 19. UPDATE 36 snatch: in one Fear-check probe run it dived and left without taking anyone, twice, right after a down and revive in the run before; the clean rerun took the player both times. Not reproduced; the probe (gravelight/tools_src/fear_check.gd) now logs each catch condition at the dive [T-422]
-20. UPDATE 36 snatch: "leave it alive" dropped the probe's player onto a roof 10.7 m up (round 1, the yard north of the Inn), downed there. Whether a squadmate can reach a downed player on that roof to revive them is not checked; the drop picks a point over the horde, not a reachable one [T-422]
+20. The planned drop now checks the ground and walking path, with a roof regression in test_snatch.gd. Still pending is a live co-op rescue on the north lawn. See GRAVELIGHT_AUDIT.md.
 
 ## C. Waiting on you
 1. **The GitHub repo is PUBLIC with the purchased mocap pack in it.** Make it private, or purge the pack from history
