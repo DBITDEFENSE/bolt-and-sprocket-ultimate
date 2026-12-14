@@ -1,0 +1,8 @@
+Title: GRAVELIGHT Winter sky dome
+Author: GRAVELIGHT project
+Source: Original Godot project art and code
+License: Ours (original project assets)
+Credit line: GRAVELIGHT
+Downloaded: No. Updated 2026-12-14.
+Files used: sky_dome.gdshader
+Game use: Project sky shader for Crossroads, Kaltenbrunn and Totenhafen. Uses assets/ours/weather/winter_deck.res with existing lighting and map colors.

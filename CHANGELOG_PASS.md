@@ -4,7 +4,7 @@ Branch `pass/immersion-overhaul` starts at `e9dc80cfd` in the standalone Graveli
 
 ## Final status
 
-All nine phases are on the pass branch. **3,930 GUT tests passed.** The debug sweep completed rounds 1–31 on all seven maps in solo and four-player loopback sessions. See the [scope and acceptance checks](#acceptance-checks-and-limits) for coverage, remaining art issues and review needs.
+All nine phases are on the pass branch. **3,934 GUT tests passed** including the [sky and rocket follow-up](#follow-up--winter-sky-and-rocket). The earlier debug sweep completed rounds 1–31 on all seven maps in solo and four-player loopback sessions. See the [scope and acceptance checks](#acceptance-checks-and-limits) for coverage, remaining art issues and review needs.
 
 **The performance target remains open.** The [last four-player comparison](docs/PERF_RESULTS.md#final-four-player-timing-check) met both targets on five host maps and six rendered-client maps on this RTX 5090. The host missed at Crossroads and Kaltenbrunn. Round 30 host figures compare the original game with the last graphics, sound and feedback revision.
 
@@ -113,7 +113,7 @@ The measured runs completed all 210 samples without a GDScript error or ENet MTU
 
 ## Acceptance checks and limits
 
-The nine phase commits run from `44786efff` through `cf65a976c`. The game started with 3,860 tests. After the follow-up fixes, the final GUT run passed **3,930 of 3,930** across 379 scripts. The compile check loaded 1,459 scripts with zero failures. The project asset manifest verified 117 folders. The Node configuration tests, existing launcher checks and hidden Electron test passed with an isolated profile.
+The nine phase commits run from `44786efff` through `cf65a976c`. The game started with 3,860 tests. After the Phase 8 QA fixes, GUT passed **3,930 of 3,930** across 379 scripts. The compile check loaded 1,459 scripts with zero failures. The project asset manifest verified 117 folders. The Node configuration tests, existing launcher checks and hidden Electron test passed with an isolated profile.
 
 The final cast check rendered 11 stills using the game constructors, with no automated failures. The running soldier's coat can intersect the raised knee. Some extreme poses still need cloth and hand contact review. The held-prop checks and the separate underground review sampled real scenes. The Deep smoke test passed 153 checks and the Groom Lake world smoke test passed 57. During earlier cast and underground checks some rendering processes exited unexpectedly, including while several test workers were running. Later isolated renders completed. The cause of the native exits remains uncertain. The final sweep still logged 44 engine errors about unpairing geometry from lights at scene changes. The same error appeared during baseline runs. The script and cast checks also logged cleanup warnings at exit.
 
@@ -143,3 +143,13 @@ The rig count is the sum of observations, including repeated actors. The checks 
 - No new licenses, asset packs or hosted conversions were required. Existing generated dialogue is temporary. Record the final dialogue against the existing cue IDs. The mix needs a listening pass for attenuation, indoor reflections, overlapping voices and peak levels. All automated runs used the silent driver.
 - The source rig, portrait atlas and kit system remain the character workflow. Authored clips still cover actions missing from the licensed local motion set. The presentation work uses existing procedural reload and handling systems. It does not include a new mocap session, fresh sculpt for every role or a new baked lighting solution.
 - The branch remains separate from the published build.
+
+## Follow-up · Winter sky and rocket
+
+[Crossroads from the inn](docs/captures/immersion_skyline/crossroads.png) · [Night preview](docs/captures/immersion_skyline/night.png) · [Paint close-up](docs/captures/immersion_skyline/enamel.png)
+
+- The shared winter dome covers Crossroads, Kaltenbrunn and Totenhafen. Keep the other four skies distinct. Per-pixel view rays and a precomputed weather texture remove the triangular cloud seams. The cloud banks, wind-driven lower wisps and thin high layer shade and scatter the existing moon and daylight. Small detail fades into haze before reaching the horizon. The Compatibility renderer converts the linear palette for its contrast pass.
+- The original rocket art had a wider middle panel where the expected paint split was missing. Restored the four bands, smoothed the curved silhouette and beveled the painted side panels. Shared mesh resources include three additional detail levels on the curved surfaces. Paint has edge wear, frost and fine panel relief. Its texture moves with the prop. No new insignia, collision, timing or network changes.
+- Two early sky previews exited with a Windows heap error. The first texture required a GPU format conversion. The new field uses RGBA8 to avoid that conversion. Another capture exited with the same error while five GUT workers were active. No native cause is confirmed. An isolated verbose Crossroads run subsequently completed all 12 captures. The live map still logs the previously observed renderer cleanup warnings at exit.
+- The Crossroads capture ran on Forward+. Separate daytime, night and material previews ran on both Forward+ and OpenGL Compatibility. The gameplay frame is from the campaign. The night and close views use the same runtime assets with isolated preview lights. Reproduce with `tools/audit/skyline_check.tscn`. Rebuild the texture with `tools/audit/bake_weather.gd`. The [asset ledger](ASSETS.md#winter-sky-and-crossroads-rocket-exterior) includes source and usage records.
+- The first full suite exposed an unrelated deferred HUD label callback running after the old HUD was freed. It now expires with that HUD. A regression test covers placement and immediate teardown. The other new tests cover the image mip chain, material bindings, shared meshes, UVs, band boundaries and LOD geometry. GUT passed **3,934 of 3,934** across 380 scripts. The performance tables and seven-map sweeps above predate this art follow-up.

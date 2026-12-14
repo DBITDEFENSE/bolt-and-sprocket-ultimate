@@ -1,0 +1,8 @@
+Title: GRAVELIGHT winter sky and rocket follow-up
+Author: GRAVELIGHT project
+Source: Unedited Godot 4.7.2 captures from the local project on 2026-12-14
+License: Ours (project documentation using credited game assets)
+Credit line: GRAVELIGHT
+Downloaded: No
+Files used: crossroads.png from gravelight/tools_src/v2_shots.tscn, night.png and enamel.png from tools/audit/skyline_check.tscn
+Game use: Documentation only. Excluded from project imports.

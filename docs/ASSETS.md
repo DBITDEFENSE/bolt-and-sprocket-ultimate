@@ -293,3 +293,12 @@ Sprint strain and remote Nachtglas use existing bank assets without altering the
 ## Combat feedback and switch dressing
 
 Combat feedback reuses the existing hitmarker, kill_confirm and headshot effects, GoreScreen and assets/ours/vfx/blast/blast_scorch.png. The round light is a runtime gradient. Groom Lake uses the same power switch model and labels on a corrected mount. No image, recording, model file or third-party attribution changed.
+
+## Winter sky and Crossroads rocket exterior
+
+| Asset | Source and terms | Use |
+| --- | --- | --- |
+| [Winter cloud field](../assets/ours/weather/winter_deck.res) | Original [bake script](../tools/audit/bake_weather.gd), [source](../assets/ours/weather/SOURCE.txt), [license](../assets/ours/weather/LICENSE.txt) | 1024 × 1024 mipmapped RGBA8 scalar data. One shared resource for clouds and surface weathering. |
+| [Winter sky shader](../gravelight/world/landscape/shaders/sky_dome.gdshader) | Project [source](../gravelight/world/landscape/shaders/SOURCE.txt) and [license](../gravelight/world/landscape/shaders/LICENSE.txt) | Crossroads, Kaltenbrunn and Totenhafen, including day cycle, flight haze and the existing sky cues. |
+| [Set piece mesh](../gravelight/world/rocket/v2_model.gd) and [enamel](../gravelight/world/rocket/enamel.gdshader) | Project [source](../gravelight/world/rocket/SOURCE.txt) and [license](../gravelight/world/rocket/LICENSE.txt) | Runtime geometry and four reusable weathered paint materials. Retains the original plain black and cream trial pattern. No text or insignia. |
+| [Crossroads and preview captures](../docs/captures/immersion_skyline/) | [Source](../docs/captures/immersion_skyline/SOURCE.txt) and [terms](../docs/captures/immersion_skyline/LICENSE.txt) | Three unedited Godot screenshots for visual review, excluded from game imports. |

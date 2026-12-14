@@ -1,0 +1,3 @@
+Original in-house work for GRAVELIGHT (Devin Blair / DBIT Defense).
+Same terms as the rest of the project's own code and assets.
+This entry covers the files listed in SOURCE.txt.

@@ -10,6 +10,7 @@ extends MeshInstance3D
 ## sky, so no room changes brightness. Presentation only.
 
 const SHADER: String = "res://gravelight/world/landscape/shaders/sky_dome.gdshader"
+const WEATHER: Texture2D = preload("res://assets/ours/weather/winter_deck.res")
 const NODE_NAME: String = "NightSkyDome"
 
 
@@ -38,6 +39,7 @@ func setup(map: Node, params: Dictionary) -> void:
 	scale = Vector3(370, 370, 370)
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = load(SHADER) as Shader
+	mat.set_shader_parameter("winter_deck", WEATHER)
 	var zero8: PackedVector4Array = PackedVector4Array()
 	zero8.resize(8)
 	mat.set_shader_parameter("flashes", zero8)
