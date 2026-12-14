@@ -14433,5 +14433,565 @@
     "speaker": "JAK",
     "category": "TAKEDOWN_CHAIN",
     "text": "Spokojnie (easy). Another, then."
+  },
+  "DUT_DEEP_GRABBED_01": {
+    "speaker": "DUT",
+    "category": "DEEP_GRABBED",
+    "text": "[shouting] Get it off! Get it OFF me!"
+  },
+  "DUT_DEEP_GRABBED_02": {
+    "speaker": "DUT",
+    "category": "DEEP_GRABBED",
+    "text": "[pained] It's got my arm! Somebody shoot it, I can't turn!"
+  },
+  "DUT_DEEP_FREED_01": {
+    "speaker": "DUT",
+    "category": "DEEP_FREED",
+    "text": "[breathing heavily] Okay. Okay. I'm out. I'm out."
+  },
+  "DUT_DEEP_FREED_02": {
+    "speaker": "DUT",
+    "category": "DEEP_FREED",
+    "text": "[breathing heavily] Don't ever touch me again. You hear me down there? Never."
+  },
+  "DUT_SNATCHED_01": {
+    "speaker": "DUT",
+    "category": "SNATCHED",
+    "text": "[shouting] No no no, put me down! Put me DOWN!"
+  },
+  "DUT_SNATCHED_02": {
+    "speaker": "DUT",
+    "category": "SNATCHED",
+    "text": "[shouting] It's got me! It's got me! Shoot it in the face!"
+  },
+  "DUT_FALLING_01": {
+    "speaker": "DUT",
+    "category": "FALLING",
+    "text": "[shouting] Oh God, oh God, where's the cord!"
+  },
+  "DUT_DEPLOY_01": {
+    "speaker": "DUT",
+    "category": "DEPLOY",
+    "text": "[shouting] Come on, open! Open!"
+  },
+  "DUT_LANDED_01": {
+    "speaker": "DUT",
+    "category": "LANDED",
+    "text": "[pained] Ground. Ground's good. Ground's my friend."
+  },
+  "DUT_LANDED_02": {
+    "speaker": "DUT",
+    "category": "LANDED",
+    "text": "[breathing heavily] Babcia, you would not believe where I just been."
+  },
+  "DUT_DEEP_FIRST_01": {
+    "speaker": "DUT",
+    "category": "DEEP_FIRST",
+    "text": "[quiet] Salt in the air. Smells like the mines back home. [a breath] I hate that I know that."
+  },
+  "DUT_LIGHTS_OUT_01": {
+    "speaker": "DUT",
+    "category": "LIGHTS_OUT",
+    "text": "[whisper] Lights. No. Come on."
+  },
+  "DUT_LIGHTS_OUT_02": {
+    "speaker": "DUT",
+    "category": "LIGHTS_OUT",
+    "text": "[quiet] Okay, it's dark. Everybody keep talking. Keep talking."
+  },
+  "DUT_SQ_MATE_GRABBED_01": {
+    "speaker": "DUT",
+    "category": "SQ_MATE_GRABBED",
+    "text": "[shouting] It's got one of us! Hit it! Hit it!"
+  },
+  "DUT_SQ_SHOOT_CEILING_01": {
+    "speaker": "DUT",
+    "category": "SQ_SHOOT_CEILING",
+    "text": "Ceiling! Shoot the ceiling!"
+  },
+  "DUT_SQ_ABOVE_01": {
+    "speaker": "DUT",
+    "category": "SQ_ABOVE",
+    "text": "[shouting] Up! Something big, right above us!"
+  },
+  "DUT_SQ_CALL_PEG_01": {
+    "speaker": "DUT",
+    "category": "SQ_CALL_PEG",
+    "text": "[distant] Peg! Peg, where are you? Sing out!"
+  },
+  "DUT_SQ_CALL_DEA_01": {
+    "speaker": "DUT",
+    "category": "SQ_CALL_DEA",
+    "text": "[distant] Deacon! Talk to me, Deacon!"
+  },
+  "DUT_SQ_CALL_WRN_01": {
+    "speaker": "DUT",
+    "category": "SQ_CALL_WRN",
+    "text": "[distant] Wren! Wren, where'd you go?"
+  },
+  "DUT_SQ_CALL_JAK_01": {
+    "speaker": "DUT",
+    "category": "SQ_CALL_JAK",
+    "text": "[distant] Jakub! Jakub, answer me!"
+  },
+  "PEG_DEEP_GRABBED_01": {
+    "speaker": "PEG",
+    "category": "DEEP_GRABBED",
+    "text": "[pained] Something has hold of me. [a breath] Shoot it. Now, please."
+  },
+  "PEG_DEEP_GRABBED_02": {
+    "speaker": "PEG",
+    "category": "DEEP_GRABBED",
+    "text": "[shouting] Off! Get it off me, damn you!"
+  },
+  "PEG_DEEP_FREED_01": {
+    "speaker": "PEG",
+    "category": "DEEP_FREED",
+    "text": "[breathing heavily] Thank you. [a breath] We shan't discuss my language."
+  },
+  "PEG_DEEP_FREED_02": {
+    "speaker": "PEG",
+    "category": "DEEP_FREED",
+    "text": "[breathing heavily] Right. Right. I am quite all right."
+  },
+  "PEG_SNATCHED_01": {
+    "speaker": "PEG",
+    "category": "SNATCHED",
+    "text": "[shouting] It has me! Shoot the thing, not me!"
+  },
+  "PEG_SNATCHED_02": {
+    "speaker": "PEG",
+    "category": "SNATCHED",
+    "text": "[shouting] Put me down, you filthy brute!"
+  },
+  "PEG_FALLING_01": {
+    "speaker": "PEG",
+    "category": "FALLING",
+    "text": "[shouting] Oh, hell's teeth!"
+  },
+  "PEG_DEPLOY_01": {
+    "speaker": "PEG",
+    "category": "DEPLOY",
+    "text": "[shouting] Pull. Pull, you fool!"
+  },
+  "PEG_LANDED_01": {
+    "speaker": "PEG",
+    "category": "LANDED",
+    "text": "[breathing heavily] Down. In one piece. Mostly."
+  },
+  "PEG_LANDED_02": {
+    "speaker": "PEG",
+    "category": "LANDED",
+    "text": "[pained] Training said roll. Training was right."
+  },
+  "PEG_DEEP_FIRST_01": {
+    "speaker": "PEG",
+    "category": "DEEP_FIRST",
+    "text": "[quiet] Smugglers' workings. Older than the inn, I'd wager. [a pause] Keep your lamps low."
+  },
+  "PEG_LIGHTS_OUT_01": {
+    "speaker": "PEG",
+    "category": "LIGHTS_OUT",
+    "text": "[whisper] Lights gone. Nobody move."
+  },
+  "PEG_LIGHTS_OUT_02": {
+    "speaker": "PEG",
+    "category": "LIGHTS_OUT",
+    "text": "[quiet] Steady. Your eyes will adjust. Give them a moment."
+  },
+  "PEG_SQ_MATE_GRABBED_01": {
+    "speaker": "PEG",
+    "category": "SQ_MATE_GRABBED",
+    "text": "It's got one of ours. Fire!"
+  },
+  "PEG_SQ_SHOOT_CEILING_01": {
+    "speaker": "PEG",
+    "category": "SQ_SHOOT_CEILING",
+    "text": "The ceiling! Put rounds into the ceiling!"
+  },
+  "PEG_SQ_ABOVE_01": {
+    "speaker": "PEG",
+    "category": "SQ_ABOVE",
+    "text": "Above us! Eyes up!"
+  },
+  "PEG_SQ_CALL_DUT_01": {
+    "speaker": "PEG",
+    "category": "SQ_CALL_DUT",
+    "text": "[distant] Dutch! Report!"
+  },
+  "PEG_SQ_CALL_DEA_01": {
+    "speaker": "PEG",
+    "category": "SQ_CALL_DEA",
+    "text": "[distant] Deacon! Where are you?"
+  },
+  "PEG_SQ_CALL_WRN_01": {
+    "speaker": "PEG",
+    "category": "SQ_CALL_WRN",
+    "text": "[distant] Wren! Answer me!"
+  },
+  "PEG_SQ_CALL_JAK_01": {
+    "speaker": "PEG",
+    "category": "SQ_CALL_JAK",
+    "text": "[distant] Jakub! Where are you?"
+  },
+  "DEA_DEEP_GRABBED_01": {
+    "speaker": "DEA",
+    "category": "DEEP_GRABBED",
+    "text": "[shouting] Lord! It's got me! Get it off!"
+  },
+  "DEA_DEEP_GRABBED_02": {
+    "speaker": "DEA",
+    "category": "DEEP_GRABBED",
+    "text": "[pained] Can't move, it's holding me! Somebody!"
+  },
+  "DEA_DEEP_FREED_01": {
+    "speaker": "DEA",
+    "category": "DEEP_FREED",
+    "text": "[breathing heavily] Thank you, Jesus. And thank you, whoever pulled that trigger."
+  },
+  "DEA_DEEP_FREED_02": {
+    "speaker": "DEA",
+    "category": "DEEP_FREED",
+    "text": "[breathing heavily] I'm loose. I'm loose. Don't you ever leave me down here alone."
+  },
+  "DEA_SNATCHED_01": {
+    "speaker": "DEA",
+    "category": "SNATCHED",
+    "text": "[shouting] No, no, no! I ain't ready to fly!"
+  },
+  "DEA_SNATCHED_02": {
+    "speaker": "DEA",
+    "category": "SNATCHED",
+    "text": "[shouting] It's lifting me! Shoot it! Shoot it!"
+  },
+  "DEA_FALLING_01": {
+    "speaker": "DEA",
+    "category": "FALLING",
+    "text": "[shouting] Lord, catch me!"
+  },
+  "DEA_DEPLOY_01": {
+    "speaker": "DEA",
+    "category": "DEPLOY",
+    "text": "[shouting] Open up, now! Open!"
+  },
+  "DEA_LANDED_01": {
+    "speaker": "DEA",
+    "category": "LANDED",
+    "text": "[breathing heavily] Still here. Ruthie, I'm still here."
+  },
+  "DEA_LANDED_02": {
+    "speaker": "DEA",
+    "category": "LANDED",
+    "text": "[pained] Oh, that's gonna hurt tomorrow."
+  },
+  "DEA_DEEP_FIRST_01": {
+    "speaker": "DEA",
+    "category": "DEEP_FIRST",
+    "text": "[quiet] Feels like a church down here. The wrong kind."
+  },
+  "DEA_LIGHTS_OUT_01": {
+    "speaker": "DEA",
+    "category": "LIGHTS_OUT",
+    "text": "[whisper] Lights went. Lord, keep my feet."
+  },
+  "DEA_LIGHTS_OUT_02": {
+    "speaker": "DEA",
+    "category": "LIGHTS_OUT",
+    "text": "[quiet] Dark as a coal sack. Stay close. Stay close now."
+  },
+  "DEA_SQ_MATE_GRABBED_01": {
+    "speaker": "DEA",
+    "category": "SQ_MATE_GRABBED",
+    "text": "[shouting] It's got one of ours! Light it up!"
+  },
+  "DEA_SQ_SHOOT_CEILING_01": {
+    "speaker": "DEA",
+    "category": "SQ_SHOOT_CEILING",
+    "text": "Up top! Shoot that ceiling!"
+  },
+  "DEA_SQ_ABOVE_01": {
+    "speaker": "DEA",
+    "category": "SQ_ABOVE",
+    "text": "[shouting] Something up there! Look up!"
+  },
+  "DEA_SQ_CALL_DUT_01": {
+    "speaker": "DEA",
+    "category": "SQ_CALL_DUT",
+    "text": "[distant] Dutch! Holler if you hear me!"
+  },
+  "DEA_SQ_CALL_PEG_01": {
+    "speaker": "DEA",
+    "category": "SQ_CALL_PEG",
+    "text": "[distant] Peg! Peg, where you at?"
+  },
+  "DEA_SQ_CALL_WRN_01": {
+    "speaker": "DEA",
+    "category": "SQ_CALL_WRN",
+    "text": "[distant] Wren! Wren, honey, sing out!"
+  },
+  "DEA_SQ_CALL_JAK_01": {
+    "speaker": "DEA",
+    "category": "SQ_CALL_JAK",
+    "text": "[distant] Jakub! Where you at?"
+  },
+  "WRN_DEEP_GRABBED_01": {
+    "speaker": "WRN",
+    "category": "DEEP_GRABBED",
+    "text": "[shouting] It holds me! Shoot! Shoot it!"
+  },
+  "WRN_DEEP_GRABBED_02": {
+    "speaker": "WRN",
+    "category": "DEEP_GRABBED",
+    "text": "[pained] Hands. In the wall. Help me!"
+  },
+  "WRN_DEEP_FREED_01": {
+    "speaker": "WRN",
+    "category": "DEEP_FREED",
+    "text": "[breathing heavily] Free. Write it down. I was free."
+  },
+  "WRN_DEEP_FREED_02": {
+    "speaker": "WRN",
+    "category": "DEEP_FREED",
+    "text": "[breathing heavily] Thank you. I owe you a page."
+  },
+  "WRN_SNATCHED_01": {
+    "speaker": "WRN",
+    "category": "SNATCHED",
+    "text": "[shouting] It takes me up! Shoot it! The face!"
+  },
+  "WRN_SNATCHED_02": {
+    "speaker": "WRN",
+    "category": "SNATCHED",
+    "text": "[shouting] No! Let go! Let me go!"
+  },
+  "WRN_FALLING_01": {
+    "speaker": "WRN",
+    "category": "FALLING",
+    "text": "[shouting] Matko Boska (Mother of God)!"
+  },
+  "WRN_DEPLOY_01": {
+    "speaker": "WRN",
+    "category": "DEPLOY",
+    "text": "[shouting] Open! Open, please!"
+  },
+  "WRN_LANDED_01": {
+    "speaker": "WRN",
+    "category": "LANDED",
+    "text": "[breathing heavily] Ground. I kiss it later."
+  },
+  "WRN_LANDED_02": {
+    "speaker": "WRN",
+    "category": "LANDED",
+    "text": "[pained] Still alive. This also goes in the notebook."
+  },
+  "WRN_DEEP_FIRST_01": {
+    "speaker": "WRN",
+    "category": "DEEP_FIRST",
+    "text": "[quiet] Salt on the walls. Like the mine. Like where they took him."
+  },
+  "WRN_LIGHTS_OUT_01": {
+    "speaker": "WRN",
+    "category": "LIGHTS_OUT",
+    "text": "[whisper] The light. It's gone."
+  },
+  "WRN_LIGHTS_OUT_02": {
+    "speaker": "WRN",
+    "category": "LIGHTS_OUT",
+    "text": "[quiet] Don't breathe so loud. It listens."
+  },
+  "WRN_SQ_MATE_GRABBED_01": {
+    "speaker": "WRN",
+    "category": "SQ_MATE_GRABBED",
+    "text": "It has one of us! Shoot it!"
+  },
+  "WRN_SQ_SHOOT_CEILING_01": {
+    "speaker": "WRN",
+    "category": "SQ_SHOOT_CEILING",
+    "text": "The ceiling! Shoot it!"
+  },
+  "WRN_SQ_ABOVE_01": {
+    "speaker": "WRN",
+    "category": "SQ_ABOVE",
+    "text": "Up! Up, above!"
+  },
+  "WRN_SQ_CALL_DUT_01": {
+    "speaker": "WRN",
+    "category": "SQ_CALL_DUT",
+    "text": "[distant] Dutch! Where are you?"
+  },
+  "WRN_SQ_CALL_PEG_01": {
+    "speaker": "WRN",
+    "category": "SQ_CALL_PEG",
+    "text": "[distant] Peg! Peg, answer!"
+  },
+  "WRN_SQ_CALL_DEA_01": {
+    "speaker": "WRN",
+    "category": "SQ_CALL_DEA",
+    "text": "[distant] Deacon! Say something!"
+  },
+  "WRN_SQ_CALL_JAK_01": {
+    "speaker": "WRN",
+    "category": "SQ_CALL_JAK",
+    "text": "[distant] Jakub! Gdzie jesteś? (Where are you?)"
+  },
+  "JAK_DEEP_GRABBED_01": {
+    "speaker": "JAK",
+    "category": "DEEP_GRABBED",
+    "text": "[pained] It has me. Don't hit me. Hit it."
+  },
+  "JAK_DEEP_GRABBED_02": {
+    "speaker": "JAK",
+    "category": "DEEP_GRABBED",
+    "text": "[shouting] Here! It holds me here!"
+  },
+  "JAK_DEEP_FREED_01": {
+    "speaker": "JAK",
+    "category": "DEEP_FREED",
+    "text": "[breathing heavily] Dziękuję (thank you). I am all right."
+  },
+  "JAK_DEEP_FREED_02": {
+    "speaker": "JAK",
+    "category": "DEEP_FREED",
+    "text": "[breathing heavily] Out of the dark again. Again."
+  },
+  "JAK_SNATCHED_01": {
+    "speaker": "JAK",
+    "category": "SNATCHED",
+    "text": "[shouting] It takes me! Shoot when it is low!"
+  },
+  "JAK_SNATCHED_02": {
+    "speaker": "JAK",
+    "category": "SNATCHED",
+    "text": "[shouting] Shoot it! I will hold on!"
+  },
+  "JAK_FALLING_01": {
+    "speaker": "JAK",
+    "category": "FALLING",
+    "text": "[shouting] Marta!"
+  },
+  "JAK_DEPLOY_01": {
+    "speaker": "JAK",
+    "category": "DEPLOY",
+    "text": "[shouting] Now. Pull now."
+  },
+  "JAK_LANDED_01": {
+    "speaker": "JAK",
+    "category": "LANDED",
+    "text": "[breathing heavily] Down. On my feet."
+  },
+  "JAK_LANDED_02": {
+    "speaker": "JAK",
+    "category": "LANDED",
+    "text": "[pained] The ground is hard. But it is ground."
+  },
+  "JAK_DEEP_FIRST_01": {
+    "speaker": "JAK",
+    "category": "DEEP_FIRST",
+    "text": "[quiet] I know this air. I promised myself never again. [a breath] Come. Stay close."
+  },
+  "JAK_LIGHTS_OUT_01": {
+    "speaker": "JAK",
+    "category": "LIGHTS_OUT",
+    "text": "[whisper] Lights out. Don't run. Listen."
+  },
+  "JAK_LIGHTS_OUT_02": {
+    "speaker": "JAK",
+    "category": "LIGHTS_OUT",
+    "text": "[quiet] In the dark, one hand on the wall. It is how we came up."
+  },
+  "JAK_SQ_MATE_GRABBED_01": {
+    "speaker": "JAK",
+    "category": "SQ_MATE_GRABBED",
+    "text": "It holds one of us! Shoot it, not them!"
+  },
+  "JAK_SQ_SHOOT_CEILING_01": {
+    "speaker": "JAK",
+    "category": "SQ_SHOOT_CEILING",
+    "text": "The ceiling! Shoot there!"
+  },
+  "JAK_SQ_ABOVE_01": {
+    "speaker": "JAK",
+    "category": "SQ_ABOVE",
+    "text": "Above! Look up!"
+  },
+  "JAK_SQ_CALL_DUT_01": {
+    "speaker": "JAK",
+    "category": "SQ_CALL_DUT",
+    "text": "[distant] Dutch! Answer!"
+  },
+  "JAK_SQ_CALL_PEG_01": {
+    "speaker": "JAK",
+    "category": "SQ_CALL_PEG",
+    "text": "[distant] Peg! Where are you?"
+  },
+  "JAK_SQ_CALL_DEA_01": {
+    "speaker": "JAK",
+    "category": "SQ_CALL_DEA",
+    "text": "[distant] Deacon! Call out!"
+  },
+  "JAK_SQ_CALL_WRN_01": {
+    "speaker": "JAK",
+    "category": "SQ_CALL_WRN",
+    "text": "[distant] Wren! Gdzie jesteś? (Where are you?)"
+  },
+  "qc_its_got_one_dutch": {
+    "speaker": "DUT",
+    "category": "QC",
+    "text": "It's got one of us!"
+  },
+  "qc_its_got_one_peg": {
+    "speaker": "PEG",
+    "category": "QC",
+    "text": "It's got one of us!"
+  },
+  "qc_its_got_one_deacon": {
+    "speaker": "DEA",
+    "category": "QC",
+    "text": "It's got one of us!"
+  },
+  "qc_its_got_one_wren": {
+    "speaker": "WRN",
+    "category": "QC",
+    "text": "It's got one of us!"
+  },
+  "qc_shoot_ceiling_dutch": {
+    "speaker": "DUT",
+    "category": "QC",
+    "text": "Shoot the ceiling!"
+  },
+  "qc_shoot_ceiling_peg": {
+    "speaker": "PEG",
+    "category": "QC",
+    "text": "Shoot the ceiling!"
+  },
+  "qc_shoot_ceiling_deacon": {
+    "speaker": "DEA",
+    "category": "QC",
+    "text": "Shoot the ceiling!"
+  },
+  "qc_shoot_ceiling_wren": {
+    "speaker": "WRN",
+    "category": "QC",
+    "text": "Shoot the ceiling!"
+  },
+  "qc_where_are_you_dutch": {
+    "speaker": "DUT",
+    "category": "QC",
+    "text": "Where are you?"
+  },
+  "qc_where_are_you_peg": {
+    "speaker": "PEG",
+    "category": "QC",
+    "text": "Where are you?"
+  },
+  "qc_where_are_you_deacon": {
+    "speaker": "DEA",
+    "category": "QC",
+    "text": "Where are you?"
+  },
+  "qc_where_are_you_wren": {
+    "speaker": "WRN",
+    "category": "QC",
+    "text": "Where are you?"
   }
 }

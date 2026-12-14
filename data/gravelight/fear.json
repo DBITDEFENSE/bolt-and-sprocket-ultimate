@@ -1,0 +1,92 @@
+{
+  "_doc": "T-419 (Claude Zombies UPDATE 36 §6; the owner: 'zombies will pop out of the roof and try to grab you... I don't ever want the player just to feel OP... I just want them to feel terrified'): the ambushes at the Deep's scare spots and the Fear Director above them (gravelight/enemies/fear_director.gd, gravelight/world/scare_spot.gd). The host runs the director for every player (arming an ambush, tripping the Deep's power, a cave-in) and sends the scares that are only sound (a voice, a silence) to the target's machine. The director keeps a calm score per player (0..1, the weights below over health, perks held, kills a minute, time unhurt, a squadmate near, the Deep's lights on) and while it stays over budget.calm_above the player's scare budget grows at budget.rate a second (to budget.max). It spends the budget on a scare it can afford: never on someone struggling (health under budget.struggling_hp, downed, held, reviving), never inside relief_s after a big scare, never the same scare twice in a row for the same player, never more than round_cap big scares a round, never inside min_gap_s of the last. Modes (the Fear setting, Gameplay; in co-op the host's decides the gameplay side): off keeps the map and a few of the scare spots' ambushes (max_armed) but drops the director's extras; normal; nightmare (budget faster, more spots armed, a failed grab can down you). Accessibility (camera motion, shake, flashes) scales every effect here.",
+  "modes": {
+    "off": {"director": false, "rate_mult": 0.0, "fail_lethal": false, "arm_chance": 0.35, "max_armed": 2},
+    "normal": {"director": true, "rate_mult": 1.0, "fail_lethal": false, "arm_chance": 0.45, "max_armed": 3},
+    "nightmare": {"director": true, "rate_mult": 1.6, "fail_lethal": true, "arm_chance": 0.65, "max_armed": 5}
+  },
+  "calm": {
+    "weights": {"health": 0.3, "perks": 0.1, "kpm": 0.15, "unhurt": 0.25, "squad": 0.1, "lights": 0.1},
+    "kpm_full": 8.0,
+    "unhurt_full_s": 30.0,
+    "squad_near_m": 6.0,
+    "squad_far_m": 20.0
+  },
+  "budget": {"calm_above": 0.55, "rate": 0.05, "max": 3.0, "struggling_hp": 0.5},
+  "relief_s": 40.0,
+  "min_gap_s": 20.0,
+  "small_gap_s": 35.0,
+  "_small_gap_doc": "T-422 (the Fear check): min_gap_s counts from the last big scare only, so while you stayed calm the small ones came every 10 to 12 s (a silence, a voice, a silence in 22 s), and a silence only works if it is rare. No scare of any kind on the same player inside small_gap_s of the last one.",
+  "round_cap": 4,
+  "scares": {
+    "_doc": "cost: budget spent; big: counts toward round_cap and starts relief_s; host: a gameplay scare (the host decides; else each peer for its own player).",
+    "ambush": {"cost": 1.5, "big": true, "host": true},
+    "lights": {"cost": 2.2, "big": true, "host": true},
+    "cave_in": {"cost": 1.8, "big": true, "host": true},
+    "sound": {"cost": 0.6, "big": false, "host": false},
+    "silence": {"cost": 0.5, "big": false, "host": false}
+  },
+  "ambush": {
+    "_doc": "The grab (ceiling and wall spots): the sprinter's clutch held hold_s (Player._catch_sprinter), grip_damage on contact, tick_damage every tick_s while held. Break free: a bullet in its head (anyone), a knife (the zombie lets go and staggers), mash_presses of Use (x Mole Rat Rum III's grab_break_mult; a held bot struggles at bot_mash_hz), or squadmates' fire totalling squad_break_damage. Running out of time: fail_damage and the throw (never a down unless the mode's fail_lethal). Fair rules: one grab at a time on the whole squad, never the same player inside same_player_gap_s, never a player who is downed, reviving, carried or riding, and the spot's tell (tell_m: its sound when it is armed) always comes first. Floor spots root you for rooted_s with the gun still up; the one that waits gets up on the waits_passes-th pass. A spot that fired sleeps rearm_rounds rounds. After a grab your hands shake for shaken_s.",
+    "hold_s": 3.0,
+    "grip_damage": 12.0,
+    "tick_damage": 4.0,
+    "tick_s": 0.5,
+    "fail_damage": 45.0,
+    "mash_presses": 9,
+    "bot_mash_hz": 2.6,
+    "squad_break_damage": 60.0,
+    "same_player_gap_s": 45.0,
+    "trigger_m": 2.4,
+    "tell_m": 9.0,
+    "tell_every_s": 4.5,
+    "drop_s": 0.45,
+    "rooted_s": 1.6,
+    "waits_passes": 3,
+    "waits_m": 3.0,
+    "rearm_rounds": 2,
+    "shaken_s": 5.0,
+    "tremor_every_s": 2.5,
+    "face_turn_rate": 9.0,
+    "face_pitch_deg": 6.0,
+    "breath_db": -4.0
+  },
+  "dark": {"_doc": "Inside the Deep only (below below_y on Map 0): an ordinary zombie swing deals damage_mult while the Deep's power is off (Zombie._hit_damage). Every mode; nothing outside the Deep changes.", "below_y": -6.0, "damage_mult": 1.15},
+  "lights": {"_doc": "The power trip: the Deep's lamps die one after another toward the player, step_s apart, and the Pump Hall's switch has to be thrown again.", "step_s": 0.32, "wave_m": 26.0, "lead_s": 0.6, "off_energy": 0.12, "_t422": "T-422 rework after the Fear check: the wave was every lamp in the Deep, farthest first, so for 5 s nothing you could see happened and the near ones died 5 to 8 s after the trip; now only the lamps within wave_m of you take part (the rest go at once, out of sight), the first lead_s after the trip's sound. A dead lamp kept 0.42 of 3.8 and the rooms read barely darker; off_energy 0.12 leaves your own lamp's pool and dark past it."},
+  "cave_in": {
+    "_doc": "A section of roof drops into a doorway near the player (within near_m, at least clear_m from them) whose loss still leaves the two sides joined another way; it crumbles after min_s..max_s.",
+    "near_m": 12.0,
+    "clear_m": 2.0,
+    "min_s": 10.0,
+    "max_s": 20.0
+  },
+  "sound": {"_doc": "Digging behind a wall, or a voice from the wrong direction (behind the player, dist_m away).", "dist_m": 9.0},
+  "silence": {"_doc": "Everything goes quiet for seconds: the ambience and the music dip by duck_db.", "seconds": 8.0, "duck_db": -18.0},
+  "_spots_doc": "A wall spot sits on the earth face with its local +Z (yaw) pointing into the room; none stands in a doorway lane, on a ladder or lift foot (the arch lands at (1,-10,10), the ossuary ladder at (26,-10,-46), the lift at (0,-19,20)), and none blocks the chapel machine.",
+  "spots": [
+    {"id": "root_hall", "kind": "ceiling", "pos": [10.8, -10, 10.6]},
+    {"id": "root_hall_w", "kind": "ceiling", "pos": [8.4, -10, 11.4]},
+    {"id": "crawl", "kind": "floor", "pos": [3.6, -10, 8.0]},
+    {"id": "brine", "kind": "floor", "pos": [11.2, -10, 18.6]},
+    {"id": "chapel", "kind": "waits", "pos": [16.1, -10, 13.0], "yaw": 90},
+    {"id": "tally", "kind": "wall", "pos": [4.3, -10, 14.2], "yaw": 0},
+    {"id": "collapse", "kind": "ceiling", "pos": [17.2, -10, 18.8]},
+    {"id": "salt_drift", "kind": "ceiling", "pos": [18.0, -10, -22.0]},
+    {"id": "ossuary", "kind": "wall", "pos": [29.8, -10, -44.0], "yaw": -90},
+    {"id": "lift_foot", "kind": "wall", "pos": [0.2, -19, 14.2], "yaw": 0},
+    {"id": "rail", "kind": "floor", "pos": [8.6, -19, 18.9]},
+    {"id": "survey", "kind": "wall", "pos": [18.8, -19, 6.2], "yaw": 0},
+    {"id": "pump", "kind": "ceiling", "pos": [3.0, -19, 11.2]}
+  ],
+  "body": {
+    "_doc": "T-421 (UPDATE 36 §8): the local player's own body in the Deep (gravelight/world/deep_body.gd), presentation only, per peer. Breath speeds up in the dark (below dark.below_y with the power off) and after a grab or a snatch (Player.shaken_t); the heartbeat comes in tight spots (a drift's narrow bay, a crouch in the Crawl) and on the rope ladder; the hands shake after a scare (the gun's sway, x the camera-motion setting); a sharp breath when a lamp dies within gasp.near_m. The deeper you are the quieter the score (music: [floor y, dB] pairs, eased; Level -4 almost silent) and the louder your body (depth_body_db per level below the Undercroft).",
+    "ease_s": 1.2,
+    "breath": {"key": "player_breath_fast", "off_db": -60.0, "dark_db": -15.0, "shaken_db": -9.0, "dark_pitch": 1.12},
+    "heart": {"key": "heartbeat", "off_db": -60.0, "tight_db": -13.0, "ladder_db": -11.0, "shaken_db": -10.0, "dark_db": -17.0, "tight_width_m": 2.5},
+    "hands": {"shaken_amp": 1.6, "dark_amp": 0.35, "hz": 11.0},
+    "gasp": {"key": "player_gasp", "near_m": 6.0, "db": -3.0, "cooldown_s": 5.0},
+    "depth_body_db": 1.5,
+    "music": [[-1.5, 0.0], [-3.2, -4.0], [-10.0, -9.0], [-19.0, -15.0], [-27.0, -32.0]],
+    "squad": {"first_deep_below_y": -2.0, "separated_m": 24.0, "separated_s": 18.0, "call_every_s": 25.0}
+  }
+}

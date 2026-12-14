@@ -34,6 +34,8 @@ extends Node3D
 ## for the dog tags, in the frame of the kill that first dropped them); the map's load takes them instead.
 const LATE_SCRIPTS: PackedStringArray = ["res://gravelight/world/scrip_tag.gd", "res://gravelight/ui/status_fx.gd"]
 
+## T-422: the FPS bench's "before" (hitch_probe --ab=no_deep): Map 0 is built without UPDATE 36's Deep. Never set in play.
+static var skip_deep: bool = false
 var player: Player
 var players: Dictionary = {}     # pid -> Player (solo: {1: player})
 var hud: Hud
@@ -112,7 +114,7 @@ func _ready() -> void:
 	WallBuy.spawn_all(self, map_id)   # T-412: chalks the map json lists that the saved scene lacks (the Bowie on Map 0)
 	Muster.begin_match(_online)   # each human's sidearm and Field Habits for this match (T-079), before they spawn
 	_spawn_players()
-	if map_id == &"map00_crossroads" and has_node("Gameplay/Door_Krypta"):
+	if map_id == &"map00_crossroads" and has_node("Gameplay/Door_Krypta") and not skip_deep:
 		var deep := preload("res://gravelight/world/inn_deep.gd").new()
 		deep.name = "TheDeep"
 		add_child(deep)

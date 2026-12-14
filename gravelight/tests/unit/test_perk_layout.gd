@@ -30,6 +30,9 @@ func before_all() -> void:
 		var f: Dictionary = sp[4]
 		spots.append({"id": str(sp[0]), "zone": str(sp[1]), "outdoor": bool(f.get("outdoor", false)), "start": bool(f.get("start", false)),
 			"near": bool(f.get("near", false))})
+	# T-418: the Deep (inn_deep.gd, built at match start, not in the saved scene) adds the Smugglers' Chapel's spot,
+	# where Mole Rat Rum is pinned
+	spots.append({"id": "chapel", "zone": "GALLERIES", "outdoor": false, "start": false, "near": false, "node": "PerkSpot_Chapel"})
 	for pk: Dictionary in perks:
 		if map.get_node_or_null("Gameplay/Perk_" + str(pk["id"])) == null:
 			runtime.append(str(pk["id"]))
@@ -118,7 +121,7 @@ func test_every_spot_keeps_its_floor_out_of_the_navmesh_and_its_front_on_it() ->
 func test_the_scene_holds_the_seed_zero_deal() -> void:
 	var deal: Dictionary = PerkShuffle.assign(0, spots, perks, rules)
 	assert_eq(deal.size(), perks.size(), "every tonic is dealt")
-	assert_true(runtime.size() <= 1 and (runtime.is_empty() or runtime[0] == "cutthroat_kirsch"), "only the church's tonic is built at match start (%s)" % str(runtime))
+	assert_true(runtime.all(func(id: String) -> bool: return id in ["cutthroat_kirsch", "mole_rat_rum"]), "only the church's and the chapel's tonics are built at match start (%s)" % str(runtime))
 	for pk: Dictionary in perks:
 		if runtime.has(str(pk["id"])):
 			continue   # (T-412: no node in the saved scene: PerkLayout builds it and the deal places it)
@@ -211,7 +214,7 @@ func test_the_rules_data() -> void:
 		assert_true(table.has(id2), "%s is a tonic" % id2)
 		if not runtime.has(id2):
 			assert_not_null(map.get_node_or_null("Gameplay/Perk_" + id2), "%s has its machine on Map 0" % id2)
-	assert_eq((rules["maps"]["map00"]["perks"] as Array).size(), 14, "T-412: Cutthroat Kirsch the fourteenth")
+	assert_eq((rules["maps"]["map00"]["perks"] as Array).size(), 15, "T-412: Cutthroat Kirsch the fourteenth; T-418: Mole Rat Rum the fifteenth")
 	assert_true(bool(table["second_wind"].get("solo_no_power", false)), "Second Wind pours without the power solo: why it never stands in the start room")
 	# an impossible rule set still deals every machine (the rules are dropped rather than a tonic left out)
 	var tight: Dictionary = rules.duplicate(true)

@@ -180,6 +180,8 @@ func test_every_training_route_sits_on_its_maps_navmesh() -> void:
 			continue
 		var polys: Array = _nav_polys(_state_nodes(str(SCENES[key])))
 		assert_gt(polys.size(), 50, "%s carries its baked navmeshes" % key)
+		if key == "map00":
+			polys.append_array(load("res://gravelight/tools_src/gen_map00_deep.gd").new().nav_rings())   # T-416: the Deep's runtime bays
 		var data: Dictionary = GLData.load_json(path)
 		for r: Dictionary in data.get("routes", []):
 			for pt: Array in r.get("points", []):

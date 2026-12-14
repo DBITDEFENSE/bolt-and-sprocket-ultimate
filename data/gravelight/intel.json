@@ -700,6 +700,22 @@
       "map": "4c",
       "placement": "fixed",
       "text": "The radar watch's log, clipped to the shack wall by the window, the pages curled by the heat. SET: search set, tower mast. WATCH: Pvt. Lindqvist.\n\n5 May, 2200. Set serviceable. Sweep clean to 40 miles. Two returns at 0220, bearing north, slow: Hale's trucks from the railhead.\n\n6 May, 2350. One return, east, fast and high, no flight plan. Lost it over the lake. Not ours. Not anybody's that I know of.\n\n7 May, 0300. The set is pinging on its own. Nothing on the scope and the scope is lit. Every sweep the lake bed shows marks, like men standing on the salt, and then they are nearer. Powered it down. It is still turning.\n\n0340. I can see them from the deck. I am going up to the deck. The ladder is the only thing they have not climbed. Yet."
+    },
+    {
+      "id": "INT_M0_DEEP_LETTER",
+      "title": "A Letter in the Tally Room",
+      "type": "DOC",
+      "map": "0",
+      "text": "A folded letter under the lowest nail of the tally board, the paper gone soft and brown with the damp. Never sent. The hand is careful and not used to writing. Translated.\n\nDear Grete,\nThey say the water is up in the low drift and we must wait for it to go down. Konrad has gone ahead to look. I have the salt counted, twenty-two sacks, and the rum is all there but one cask, which we drank, and I will not lie to you about it.\nIf the water is not down by Sunday I will come up the well like a bucket and you may laugh at me.\nThe lamp is low. I am writing by the last of it so I do not think about the dark.\nKiss the little one. Tell her the cellar mice are on my side.\nYour Matthias\n\nUnder the name, in pencil, in another hand: Found him the 9th. Carried him up the well. The water went down on the Monday.",
+      "placement": "fixed"
+    },
+    {
+      "id": "INT_M0_DEEP_DRAWING",
+      "title": "A Drawing by the Altar",
+      "type": "DOC",
+      "map": "0",
+      "text": "Pencil and red crayon on the back of a survey form, pinned to the chapel wall beside the altar with a horseshoe nail.\n\nA house with a smoking chimney sits at the top of the page. Under it the page is coloured brown all the way down, and in the brown there are tunnels like worm tracks, and one small man with a lamp walking in them. The lamp has red lines coming off it on every side. An arrow goes from the man up to the house.\n\nAcross the top, in capitals that run out of room at the edge: FOR OPA JOST SO HE CAN FIND THE WAY UP\n\nOn the back, in an old man's hand: I did.",
+      "placement": "fixed"
     }
   ]
 }

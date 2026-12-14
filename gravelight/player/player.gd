@@ -132,6 +132,9 @@ var _sprinter_hold: float = 0.0
 var _sprinter_lock: float = 0.0
 var _sprinter_flight: float = 0.0
 var _sprinter_ground: float = 0.0
+var ambush_held: bool = false           # T-419: the clutch is an ambusher's (long; struggle out with Use)
+var struggle_presses: int = 0           # T-419: Use presses during this clutch (the HUD bar; the host counts its own)
+var shaken_t: float = 0.0               # T-421: after a grab the hands shake for a few seconds
 var _lunge_vel: Vector3 = Vector3.ZERO
 var _status: Dictionary = {}      # effect -> seconds left (scream, shard_slow, whip_slow, knockdown)
 ## The AIR gauge (UPDATE 07 Map 4 Act IV, T-112): seconds of air left in a vacuum zone (GameState.vacuum_cfg), refilled
@@ -659,7 +662,7 @@ func _gather_intent() -> Dictionary:
 	var intent: Dictionary = {
 		"fire_pressed": Input.is_action_just_pressed(&"fire"),
 		"fire_held": Input.is_action_pressed(&"fire"),
-		"ads": Input.is_action_pressed(&"ads") and not _status_flag("no_ads"),
+		"ads": Input.is_action_pressed(&"ads") and not _status_flag("no_ads") and not _carry_no_ads(),   # T-420: snatched, from the hip
 		"reload": reload,
 		"melee": Input.is_action_just_pressed(&"melee"),
 		"lethal_held": Input.is_action_pressed(&"lethal"),
@@ -685,6 +688,11 @@ func _gather_intent() -> Dictionary:
 func _physics_process(delta: float) -> void:
 	_sprinter_lock = maxf(0.0, _sprinter_lock - delta)
 	_sprinter_hold = maxf(0.0, _sprinter_hold - delta)
+	if ambush_held and _sprinter_hold <= 0.0:
+		ambush_held = false
+	shaken_t = maxf(0.0, shaken_t - delta)
+	if ambush_held and is_local and not is_bot and not bot_driven and Input.is_action_just_pressed(&"interact"):
+		struggle()
 	if _push_t > 0.0:
 		_push_t -= delta   # every body, bots included (their adapter adds push_velocity())
 	if air_grace_t > 0.0:
@@ -868,8 +876,8 @@ func _update_movement(delta: float) -> void:
 		target_speed = float(_cfg["sprint_speed"])
 	elif crouching:
 		target_speed = float(_cfg["crouch_speed"])
-	if global_position.y < -6 and has_meta(&"deep") and get_meta(&"deep").wet(global_position):
-		target_speed *= 0.65
+	if has_meta(&"deep"):
+		target_speed *= float(get_meta(&"deep").speed_mult(self))   # T-416 wading the cistern, T-418 Mole Rat Rum's crawl
 	target_speed *= weapons.move_mult() * lerpf(1.0, weapons.ads_move_mult(), weapons.ads_t) * float(PerkManager.stat(player_id, "move_speed_mult", 1.0))
 	target_speed *= status_move_mult() * extra_move_mult()
 	var horizontal: Vector3 = Vector3(velocity.x, 0, velocity.z)
@@ -1137,7 +1145,7 @@ func sprint_held() -> bool:
 func _update_sprint(delta: float, input: Vector2, on_floor: bool) -> void:
 	var toggle_mode: bool = is_local and str(GLSettings.values.get("sprint_mode", "hold")) == "toggle"
 	var fire_in: bool = _mi.fire_held
-	var ads_in: bool = _mi.ads_held and not _status_flag("no_ads")
+	var ads_in: bool = _mi.ads_held and not _status_flag("no_ads") and not ambush_held   # T-419: held, you fire from the hip
 	if not fire_in and not ads_in:
 		_fire_override = false
 	if _mi.sprint_pressed:
@@ -3343,6 +3351,18 @@ func _mantle_air_catching() -> bool:
 
 ## Hold and release are separate reliable events. Only an accepted, nonlethal
 ## hit starts a hold. A missed release packet cannot lock movement indefinitely.
+## T-421 (UPDATE 36 §8): shaking hands: a nudge to the gun's look sway only (the view does not move).
+func shake_hands(v: Vector2) -> void:
+	_look_delta += v
+	if smooth_view:
+		_look_frame += v
+
+
+## T-420: a carry that allows no aiming down the sights (the snatching Nachtmahr: you fire from the hip at its face).
+func _carry_no_ads() -> bool:
+	return carry != null and is_instance_valid(carry) and carry.has_meta(&"no_ads")
+
+
 func can_be_caught() -> bool:
 	return _sprinter_lock <= 0.0 and is_alive() and not spectating and not noclip and carry == null \
 		and not mantling and not diving and not Takedowns.blocks_grab(self) \
@@ -3353,13 +3373,16 @@ func sprinter_held() -> bool:
 	return _sprinter_hold > 0.0 and is_alive() and not spectating and carry == null and not Takedowns.blocks_grab(self)
 
 
-func _catch_sprinter(at: Vector3) -> void:
+## `hold` > 0: an ambusher's longer clutch (T-419), with the struggle (`ambush_held`, `struggle()`).
+func _catch_sprinter(at: Vector3, hold: float = -1.0) -> void:
 	if not can_be_caught():
 		return
 	var g: Dictionary = GLData.table("anim")["attack"]["grab"]
 	_sprinter_anchor = at
-	_sprinter_hold = float(g.seconds) + 0.4
-	_sprinter_lock = float(g.regrab_s)
+	_sprinter_hold = (hold + 0.4) if hold > 0.0 else float(g.seconds) + 0.4
+	_sprinter_lock = maxf(float(g.regrab_s), _sprinter_hold + 1.0)
+	ambush_held = hold > 0.0
+	struggle_presses = 0
 	if not is_local and not is_bot:
 		return
 	_end_slide(false)
@@ -3382,6 +3405,9 @@ func sprinter_pull(delta: float, g: Dictionary) -> void:
 func release_sprinter(away: Vector3) -> void:
 	var toss: bool = sprinter_held() and not away.is_zero_approx()
 	_sprinter_hold = 0.0
+	if ambush_held and is_local:
+		shaken_t = float(GLData.table("fear").get("ambush", {}).get("shaken_s", 5.0))   # T-421: the hands after
+	ambush_held = false
 	if not is_local and not is_bot:
 		_forward(&"sprinter_release", [away if toss else Vector3.ZERO])
 		return
@@ -3396,8 +3422,21 @@ func release_sprinter(away: Vector3) -> void:
 		kick_camera(6.0 * camera_motion_scale(), 0.0, 0.0, 10.0, 0.0, 0.0)
 
 
+## T-419: one heave against an ambusher's grip (Use, mashed). The host counts it (FearDirector.struggle); a client
+## asks the host through the Deep's director. A held bot's brain calls it too.
+func struggle() -> void:
+	if not ambush_held:
+		return
+	struggle_presses += 1
+	if is_local and not is_bot:
+		AudioDirector.play_2d("ambush_struggle", -9.0, 0.08)
+		kick_camera(randf_range(-1.2, 1.2) * camera_motion_scale(), randf_range(-1.6, 1.6) * camera_motion_scale(), 0.0, 14.0, 0.06 * camera_motion_scale(), 0.0)
+	get_tree().call_group(&"fear_director", &"struggle", player_id)
+
+
 func _clear_sprinter() -> void:
 	_sprinter_hold = 0.0
+	ambush_held = false
 	_sprinter_flight = 0.0
 	_sprinter_ground = 0.0
 
@@ -3443,7 +3482,7 @@ func _sprinter_move(delta: float) -> void:
 	_was_on_floor = is_on_floor()
 
 
-func take_hit(amount: float, _source: Node, catch_from: Vector3 = Vector3.INF) -> void:
+func take_hit(amount: float, _source: Node, catch_from: Vector3 = Vector3.INF, hold: float = -1.0) -> void:
 	if downed or spectating or GameState.phase != GameState.Phase.PLAYING:
 		return
 	for c: Callable in hit_interceptors:   # UPDATE 25 (T-355): a held body takes the hit (the callable checks who decides)
@@ -3452,8 +3491,8 @@ func take_hit(amount: float, _source: Node, catch_from: Vector3 = Vector3.INF) -
 	if not is_local and not is_bot:
 		Economy.bonuses.note_hit(player_id)   # T-078: the host never sees this hit land; it still spoils a clean round
 		if catch_from.is_finite():
-			_catch_sprinter(catch_from)
-			_forward(&"sprinter_hit", [amount, catch_from])
+			_catch_sprinter(catch_from, hold)
+			_forward(&"sprinter_hit", [amount, catch_from, hold])
 		else:
 			_forward(&"hit", [amount])   # the owner applies it (their health is theirs, D-065)
 		return
@@ -3479,7 +3518,7 @@ func take_hit(amount: float, _source: Node, catch_from: Vector3 = Vector3.INF) -
 		hp = 0.0
 		down()
 	elif catch_from.is_finite():
-		_catch_sprinter(catch_from)
+		_catch_sprinter(catch_from, hold)
 
 
 func down() -> void:

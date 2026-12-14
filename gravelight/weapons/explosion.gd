@@ -44,6 +44,10 @@ static func detonate(ctx: Node3D, pos: Vector3, cfg: Dictionary, by_player: int,
 			p.take_hit(float(cfg.get("self_damage_near", 100)), null)
 		elif pd <= radius:
 			p.take_hit(float(cfg.get("self_damage_far", 50)), null)
+	if GameState.map_id == &"map00_crossroads" and pos.y < -1.4:
+		var deep := tree.get_first_node_in_group(&"inn_deep")
+		if deep != null:
+			deep.blast(by_player, pos, str(cfg.get("deep_source", weapon_id)), dmg, radius)
 	RocketLaunch.blast_at(tree, pos, radius, dmg, edge, by_player, weapon_id)   # T-367: the Wiederkehr rocket on its table
 	var look: String = fx_kind(cfg, weapon_id)   # T-280: the blast's look (presentation only)
 	Effects.explosion(pos, radius, look)

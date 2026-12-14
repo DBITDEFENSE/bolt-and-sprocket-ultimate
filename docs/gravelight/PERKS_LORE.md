@@ -329,6 +329,16 @@ HELVETIA AUTOMATEN AG · BASEL. Hygienic beverage dispenser, ecclesiastical patt
 
 The slaughterman who made it walked the wounded out of an overrun aid station through this church, and left his box with the priest when he went back for the last stretcher. The priest stood the cabinet where the poor box had been and told the village it was a gift from Basel. Behind the hatch, in pencil: "Quick, for once."
 
+### perk.mole_rat_rum
+**Plate:** Smugglers' Chapel, Level −2 · where the smugglers' altar stood · Hollerbach recipe · "so you are told first"
+**Archive:** Maker's Plate: Mole Rat Rum (the Smugglers' Chapel)
+
+A pump-box cabinet against the chapel's east wall beside an altar of planks and two candle stubs, its amber sign the only steady light on the gallery level.
+
+HELVETIA AUTOMATEN AG · BASEL. Hygienic beverage dispenser, mine pattern. Formula: J. Hollerbach, Brunnenbauer. One unit, delivered "unter Tage" (below ground), December 1944. The delivery note is signed by the survey's guide in place of the surveyor.
+
+The galleries were old when the Inn was built over them, and the chapel was cut by smugglers who ran salt north and rum south and wanted somewhere to bury their own. The survey that came down in 1944 used it as a store. When the survey left in a hurry, its guide stayed long enough to stand the cabinet where his grandfather's altar had been. Behind the hatch, in a careful hand: "Listen first."
+
 ### perk.skyhook_sekt
 **Plate:** Nachlieferung · Consignment W.T. · Cabinet 1 of 2 · ELEVATION · J. Maurer
 **Archive:** Maker's Plate: Skyhook Sekt (the late delivery)

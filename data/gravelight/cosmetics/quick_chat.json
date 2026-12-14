@@ -1,5 +1,5 @@
 {
-  "_doc": "UPDATE 22 section 7 (T-304): Quick Chat lines (preset only, no free text; the wheel has 8 slots, profile.quick_chat). A row: id (qc_*), text (the subtitle and the feed line), default (on the starting wheel), unlock. Voice: vo/lines.json keys <id>_<survivor> (qc_on_me_dutch ...; Kokoro TTS placeholders until the owner records them, see morning/NEEDS_DEVIN.md). The line is spoken by the sender's survivor.",
+  "_doc": "UPDATE 22 section 7 (T-304): Quick Chat lines (preset only, no free text; the wheel has 8 slots, profile.quick_chat). A row: id (qc_*), text (the subtitle and the feed line), default (on the starting wheel), unlock. Voice: vo/lines.json keys <id>_<survivor> (qc_on_me_dutch ...; Kokoro TTS placeholders until the owner records them, see morning/NEEDS_DEVIN.md). The line is spoken by the sender's survivor. UPDATE 36 (T-421): three Deep calls, free to pick, not on the starting wheel.",
   "quick_chat": [
     {
       "id": "qc_on_me",
@@ -104,6 +104,21 @@
       "unlock": {
         "prestige": 1
       }
+    },
+    {
+      "id": "qc_its_got_one",
+      "text": "It's got one of us!",
+      "free": true
+    },
+    {
+      "id": "qc_shoot_ceiling",
+      "text": "Shoot the ceiling!",
+      "free": true
+    },
+    {
+      "id": "qc_where_are_you",
+      "text": "Where are you?",
+      "free": true
     }
   ]
 }

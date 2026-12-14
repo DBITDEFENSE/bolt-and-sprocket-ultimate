@@ -148,6 +148,11 @@ func _gameplay() -> void:
 	content.add_child(MenuKit.row("Body shield (grab a staggered zombie)", MenuKit.options(BodyShield.MODE_LABELS, bs_cur,
 		func(i: int) -> void: GLSettings.set_value(BodyShield.SETTING, BodyShield.MODES[i]))))
 	content.add_child(MenuKit.help("Shove (Alt, or LT + R3 on a pad) a zombie to stagger it, then shove again to hold it in front of you: it takes the hits from the front, you fire a pistol one-handed, and shove or G throws it into the others. In co-op the host's setting decides."))
+	var fear_levels: PackedStringArray = ["off", "normal", "nightmare"]   # T-419
+	var fcur: int = maxi(0, fear_levels.find(str(v.get("fear", "normal"))))
+	content.add_child(MenuKit.row("Fear (the Deep)", MenuKit.options(PackedStringArray(["Off", "Normal", "Nightmare"]), fcur,
+		func(i: int) -> void: GLSettings.set_value("fear", fear_levels[i]))))
+	content.add_child(MenuKit.help("Below the Inn something decides when you have had it too easy. Off: a few ambushes, nothing more. Normal: the power trips, the roof comes in, and they wait for you. Nightmare: more of all of it, and a grab you don't break can put you down. Screen shake and camera motion still scale every jolt. In co-op the host's setting decides."))
 	var td_cur: int = maxi(0, Takedowns.MODES.find(Takedowns.mode_of(v)))   # T-361
 	content.add_child(MenuKit.row("Takedowns", MenuKit.options(Takedowns.MODE_LABELS, td_cur,
 		func(i: int) -> void: GLSettings.set_value(Takedowns.SETTING, Takedowns.MODES[i]))))

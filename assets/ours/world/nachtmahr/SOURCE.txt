@@ -4,6 +4,6 @@ Source: tools_src/blender/world/nachtmahr.py (headless Blender 5.1: blender -b -
 License: Ours (original work)
 Credit line: none required (original work)
 Format: GLB, metres, +Y up, front -Z; material slots named for MaterialLibrary / Mats keys (gravelight/world/world_art.gd)
-Downloaded: generated 2026-11-29 by Claude (T-094, UPDATE_05 section 5)
+Downloaded: generated 2026-12-13 by Claude (T-094, UPDATE_05 section 5)
 Files used: model.glb
-Notes: the T-295 flying demon in its flight pose: horned, long-armed, bat wings on finger bones, ember eyes; parts Body, WingL, WingR, Eyes
+Notes: the T-295 flying demon, redesigned in T-420: an emaciated man on bat wings, long arms ending in hooked hands, hooked talons, a gas mask fused into the skin (cracked and shattered eyepieces, eyes behind them), the jaw unhinged past the mask with the filter canister fused into the chin; parts Body, WingL, WingR, Eyes, EyeBallL, EyeBallR, Jaw, HandL, HandR

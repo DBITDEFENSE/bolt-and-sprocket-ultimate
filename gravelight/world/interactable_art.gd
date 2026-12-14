@@ -201,7 +201,7 @@ static func perk_layout(shape: String, fp: Vector3) -> Dictionary:
 		"barrel":
 			return {"sign": Vector3(0, 2.2, -0.42), "sign_size": Vector2(1.3, 0.36), "win": Vector3(0, 1.28, -0.63), "win_size": Vector2(0.46, 0.4),
 				"lamp": Vector3(0.38, 1.98, -0.05), "price": Vector3(0, 0.44, -0.62), "hatch": Vector3(0, 0.74, -0.62), "slot": Vector3(0.32, 1.02, -0.58)}
-		"cabinet":
+		"cabinet", "pumpbox":   # (pumpbox: Mole Rat Rum's pump box, T-418, the cabinet's footprint and sign)
 			return {"sign": Vector3(0, 2.62, -0.2), "sign_size": Vector2(1.15, 0.3), "win": Vector3(0, 1.36, fz - 0.02), "win_size": Vector2(0.5, 0.56),
 				"lamp": Vector3(0, 2.36, 0.0), "price": Vector3(0, 0.42, fz - 0.02), "hatch": Vector3(0, 0.8, fz - 0.02), "slot": Vector3(0.28, 1.0, fz - 0.01)}
 		"crate":

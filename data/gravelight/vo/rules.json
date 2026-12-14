@@ -611,6 +611,30 @@
   "slip_after_down_s": 10.0,
   "player_category_cooldown": {
     "_doc": "Overrides of category_cooldown for the squad (DUT/PEG/DEA/WRN) only: [cooldown s, chance].",
+    "DEEP_FREED": [
+      10,
+      0.8
+    ],
+    "LANDED": [
+      4,
+      1.0
+    ],
+    "LIGHTS_OUT": [
+      30,
+      1.0
+    ],
+    "SQ_MATE_GRABBED": [
+      8,
+      1.0
+    ],
+    "SQ_SHOOT_CEILING": [
+      25,
+      0.6
+    ],
+    "SQ_ABOVE": [
+      10,
+      1.0
+    ],
     "ROUND_START": [
       0,
       0.2
@@ -673,6 +697,22 @@
   ],
   "player_category_priority": {
     "_doc": "Squad categories above tier 1 (CHATTER): they skip the chatter gap and queue behind a story line instead of being dropped. Jakub's story lines (VO_SCRIPT section 16) are tier 2 too.",
+    "DEEP_GRABBED": 2,
+    "DEEP_FREED": 2,
+    "SNATCHED": 2,
+    "FALLING": 2,
+    "DEPLOY": 2,
+    "LANDED": 2,
+    "DEEP_FIRST": 2,
+    "LIGHTS_OUT": 2,
+    "SQ_MATE_GRABBED": 2,
+    "SQ_SHOOT_CEILING": 2,
+    "SQ_ABOVE": 2,
+    "SQ_CALL_DUT": 2,
+    "SQ_CALL_PEG": 2,
+    "SQ_CALL_DEA": 2,
+    "SQ_CALL_WRN": 2,
+    "SQ_CALL_JAK": 2,
     "DOWN": 2,
     "QC": 2,
     "TEAM_DOWN": 2,

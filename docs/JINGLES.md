@@ -128,7 +128,7 @@ The stencil format is `<PLAN ID> · <PLAN NAME>`, e.g. `DMS-VP-DUR-01 · DURABIL
 | **Machine, cap, ad, sounds** | As built: see `docs/gravelight/JINGLES.md` §2 (pale-blue apothecary cabinet, the hand-painted swallow over the factory angel, *"BREATHE AGAIN."*). |
 | **Prototype (Helvetia Works)** | Bare steel. The domed top is fitted, but the bottle doesn't turn. This is the laborers'-barracks pattern: behind the coin mechanism is Vendelin's **standby cell**, a brass-cased battery with a hand-wound coil. You can see it through the louvres, and it is the only lit component in an unpowered factory. |
 
-**The human: Sister Agnieszka Wróbel** *(expanded per §11.3)*. Agnieszka Wróbel was a Polish nurse deported to Kaltenbrunn as a forced laborer and put to work in the laborers' infirmary, where she counted pulses aloud so the guards would think she was praying. Abteilung III handed her a failed resuscitation compound that kept the dead twitching, not the living breathing, and ordered her to "stabilize it for staff use." With the Herr Ingenieur from Basel, at her little table while the guard dozed, she tuned it with juniper, honey and a reduction of her own until it brought back the *collapsed* instead of the dead: "revive, not reanimate." Then she began, quietly, to use it on laborers who would not otherwise have survived punishment shifts. Vendelin saw the dilutions in the cabinet's returns and, for two years, pretended not to. He had tried to take out the Plan's revival limit and could not: Darkmatter's free-trial rule of three returns sits in a **"non-severable" capsule**, and removing it locks the whole cabinet. What he *could* do, because the facility cut the power to punish, was build **two** cabinets: the staff cabinet Abteilung III ordered, and a "spare" for the laborers' barracks that holds his own **standby cell**, an independent battery behind the coin mechanism. That hidden battery is why Second Wind works without power in solo. Every Second Wind cabinet players meet in Gravelight follows the spare's pattern. He had chosen the factory decal himself, an angel with a trumpet, because he thought an angel announcing a second chance was kind. She painted a **swallow** over it, because angels come to that room too often and don't bring anyone back, and swallows come back every spring to the same roof. The Home Army knew the swallow from her smuggled notes, and Wren knows her name. Her fate is unknown; it is the Map 2 hook in `docs/gravelight/LORE.md`.
+**The human: Sister Agnieszka Wróbel** *(expanded per §11.3)*. Agnieszka Wróbel was a Polish nurse deported to Kaltenbrunn as a forced laborer and put to work in the laborers' infirmary, where she counted pulses aloud so the guards would think she was praying. Abteilung III handed her a failed resuscitation compound that kept the dead twitching, not the living breathing, and ordered her to "stabilize it for staff use." With the Herr Ingenieur from Basel, at her little table while the guard dozed, she tuned it with juniper, honey and a reduction of her own until it brought back the *collapsed* instead of the dead: "revive, not reanimate." Then she began, quietly, to use it on laborers who would not otherwise have survived punishment shifts. Vendelin saw the dilutions in the cabinet's returns and, for two years, pretended not to. He had tried to take out the Plan's revival limit and could not: Darkmatter's free-trial rule of three returns sits in a **"non-severable" capsule**, and removing it locks the whole cabinet. What he *could* do, because the facility cut the power to punish, was build **two** cabinets: the staff cabinet Abteilung III ordered, and a "spare" for the laborers' barracks that holds his own **standby cell**, an independent battery behind the coin mechanism. That hidden battery is why Second Wind works without power in solo. Every Second Wind cabinet in the field follows the spare's pattern. He had chosen the factory decal himself, an angel with a trumpet, because he thought an angel announcing a second chance was kind. She painted a **swallow** over it, because angels come to that room too often and don't bring anyone back, and swallows come back every spring to the same roof. The Home Army knew the swallow from her smuggled notes, and Wren knows her name. Her fate is unknown. (The Map 2 hook in `docs/gravelight/LORE.md`; not in the game text.)
 
 **Music direction.** As built: close-harmony barbershop lullaby, 72 BPM, 3/4 waltz, F major, four voices a cappella with a music-box line under the chorus.
 - **Pump-organ origin:** this is the one jingle Vendelin first played on the Harmonium's *Vox Humana* stop. It was the only time he used it. Darkmatter's note: *"Acceptable. Replace closing descent with repeat-purchase cue."* That cue is the rising "and one more time" figure.
@@ -1230,7 +1230,7 @@ The English is the singable adaptation; the German is canon. (*Dran sein* is "to
 > **HELVETIA AUTOMATEN AG · BASEL · CONDITIONS OF USE: ROCKET MAN**
 > **(PLAN ESCAPE VELOCITY · ISSUED 1944 · A FIRING SITE, NOT NAMED)**
 >
-> **§1. Benefit.** **What the Holder lights goes further and hits harder, and does not turn on the Holder.** A charge set off at the Holder's feet lifts the Holder clear of it instead. The Provider calls this "operator retention". The fitter called it "the least it could do".
+> **§1. Benefit.** **What the Holder lights goes further and hits harder, and does not turn on the Holder.** A charge set off at the Holder's feet lifts the Holder clear of it instead. The Holder may also set one off on purpose (the **Rocket Jump** key, X or the pad's left D-pad by default): up and away along the stick, once more in the air, and back in eight seconds. The dead standing under the take-off are not consulted. The Provider calls this "operator retention". The fitter called it "the least it could do".
 >
 > **§2. Range safety.** At the second tier, whatever the Holder's blast leaves standing is left reeling.
 >
@@ -1282,4 +1282,43 @@ The English is the singable adaptation; the German is canon. (*Dran sein* is "to
 > **§6. Cancellation.** The station moved on. The Plan stays where it was poured.
 >
 > *He told me he had spent thirty years making it quick for animals, and four months learning to make it slow for men so the surgeon had time. He wanted it quick again. I wrote the clause for him.*
+> *— V.*
+
+## 19. Mole Rat Rum (`mole_rat_rum`), 2000 (NEW, T-418, Map 0's Smugglers' Chapel)
+
+| | |
+|---|---|
+| **Plan** | **SOFT GROUND** · `DMS-VP-SOF-15` |
+| **Availability** | Map 0 only: the altar of the Smugglers' Chapel on Level −2 of the Deep (`perk_layout.json` "fixed": `PerkSpot_Chapel`, which the Deep builds at match start); on a map without that spot it is dealt with the others. Needs the power. Counts toward the perk cap (6). Effects and numbers in `data/gravelight/perks.json` (`mole_rat_rum`). Useful down there and nearly useless on the surface, on purpose. |
+| **Cost** | 2000 · tier II "Ear to the Ground" 3000 · tier III "Tunnel Rat" 6000 · tier IV "Burrow" 12000 (permanent, like every tier IV) |
+| **Colour** | wet-earth brown enamel `#75613d` between copper risers, a lamp-amber neon `#e8a04a`. Cap: a mole coming up out of its mound, snout to the right, a miner's lamp on its head. |
+
+**Machine.** A cabinet built into the casing of an old hand pump, 2.3 m: the earth-brown body between two copper risers studded with brass, an iron arch over the crown like a gallery's timbering, and on top a brass mole with cream eyes and three brass claws a side, nose down as if listening. The bottle comes out of a hatch at knee height, where a pump's spout would be.
+- **Idle:** the mains, the neon, a slow drip somewhere behind it, and now and then, far off, something scraping.
+- **Signature sound:** a pick counting four on stone, a squeezebox tune, a shovel, earth trickling.
+- **Bottle cap:** wet-earth brown with the cream mole.
+
+**The human: Jost Hollerbach.** A well-digger and dowser from the valley, sixty-two, whose grandfather's people ran salt north and rum south through the galleries under the crossroads before there was an inn on top of them. He had never been a soldier. In the autumn of 1944 a survey party came down to map the older workings for a purpose nobody explained to him, and he was hired as their guide because he could find the way in the dark by the draft on his face. He was down there when they stopped the pump, and he was the one who brought the labourers up, all but one. Asked to make the SOFT GROUND substrate drinkable, he made it so that a man goes through the earth as if it owed him passage, and is told by it, first, what is waiting. He stood the box where his grandfather's people had kept their altar and signed the delivery note himself, because the surveyor would not come back down to sign it.
+
+**Music direction.** A miner's work song in A minor at 104 BPM: a pick on stone counts four, a squeezebox plays two bars of the tune with a left-hand octave over a bowed-saw drone on A, a shovel scrapes on each bar's third beat, and it ends in a trickle of earth and one low pick.
+
+**Fine-print panel**
+
+`panel.mole_rat_rum`
+> **HELVETIA AUTOMATEN AG · BASEL · CONDITIONS OF USE: MOLE RAT RUM**
+> **(PLAN SOFT GROUND · ISSUED 1944 · A SURVEY, NOT NAMED)**
+>
+> **§1. Benefit.** **The Holder goes through low places quickly, is not blinded or thrown by falling earth, and may open soft ground with the hands.** The Provider calls this "subterranean mobility". The well-digger called it "knowing which way the earth wants to give".
+>
+> **§2. Ear to the ground.** At the second tier one charge does the work of two, a weak wall shows itself to the Holder through the earth, and the Holder feels in the soles of the feet what waits in the roof or the floor. The Provider undertakes to warn. It does not undertake to prevent.
+>
+> **§3. Tunnel rat.** At the third tier the Holder twists out of a grip with half the effort, and what the earth gives up is sometimes armed.
+>
+> **§4. Burrow.** At the fourth tier the Plan is permanent, and in the deep places the Holder may go under the floor and come up a little further on.
+>
+> **§5. Side effects.** Holders may sleep with an ear to the ground and wake at a spade three fields away. They do not like rooms with one door.
+>
+> **§6. Cancellation.** The survey moved on. The Plan stays where it was poured.
+>
+> *He said his grandfather never lost a man in the galleries because the galleries told him first. He wanted the soldiers to be told first. I could not put the galleries in a clause, so I put him in it.*
 > *— V.*

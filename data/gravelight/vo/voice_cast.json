@@ -154,7 +154,7 @@
  },
  "polish": {
   "_doc": "Words read with Polish phonemes. 'words' are always Polish; 'weak_words' (also English words or too short to be sure) only next to a sure Polish word.",
-  "words": ["zdrowie", "jestem", "głodna", "głodny", "siostra", "agnieszka", "diabła", "sześćdziesiąt", "jeden", "dziękuję", "dzienkuje", "wilcza", "góra", "duszę", "szczęść", "boże", "kto", "jezus", "maria", "precz", "mnie", "chodź", "draniu", "psiakrew", "dole", "tutaj", "dzięki", "bogu", "spokojnie", "jest", "hej", "wigilia", "wesołych", "świąt", "jeszcze", "nadsztygar", "uwaga", "tobą", "dobrze", "kraków", "babcia", "kowalczyk", "ostrowski", "nowak", "zosia", "zofia", "tomasz", "strzyżyk", "sowa", "jakub", "halina", "marta"],
+  "words": ["zdrowie", "jestem", "głodna", "głodny", "siostra", "agnieszka", "diabła", "sześćdziesiąt", "jeden", "dziękuję", "dzienkuje", "wilcza", "góra", "duszę", "szczęść", "boże", "kto", "jezus", "maria", "precz", "mnie", "chodź", "draniu", "psiakrew", "dole", "tutaj", "dzięki", "bogu", "spokojnie", "jest", "hej", "wigilia", "wesołych", "świąt", "jeszcze", "nadsztygar", "uwaga", "tobą", "dobrze", "kraków", "babcia", "kowalczyk", "ostrowski", "nowak", "zosia", "zofia", "tomasz", "strzyżyk", "sowa", "jakub", "halina", "marta", "gdzie", "jesteś", "matko", "boska"],
   "overrides": {"_doc": "Polish words eSpeak NG gets wrong: word -> phonemes (eSpeak-style, before the Kokoro mapping).", "szczęść": "ʂʧˈɛɲɕʨ"},
   "weak_words": ["na", "tu", "za", "do", "ty", "tam", "nie", "ode", "halo"]
  },
@@ -169,7 +169,7 @@
  },
  "categories": {
   "_doc": "Category prefix -> emotion. The longest matching prefix wins; anything unlisted is 'calm'.",
-  "QC": "brisk", "SPRINTER_BEHIND": "shout", "MARK_DANGER": "shout", "SCREAMER": "shout", "BOSS_INCOMING": "shout", "FOREMAN": "shout",
+  "DEEP_GRABBED": "shout", "DEEP_FREED": "hurt", "SNATCHED": "shout", "FALLING": "shout", "DEPLOY": "shout", "LANDED": "hurt", "DEEP_FIRST": "quiet", "LIGHTS_OUT": "quiet", "SQ_": "shout", "QC": "brisk", "SPRINTER_BEHIND": "shout", "MARK_DANGER": "shout", "SCREAMER": "shout", "BOSS_INCOMING": "shout", "FOREMAN": "shout",
   "GLASSHIDE": "shout", "TEAM_DOWN": "shout", "WINDOW_OPEN": "shout", "ALARM": "shout", "BREAKOUT": "shout",
   "CALL": "shout", "INN_SCREAM": "shout", "INN_WINDOW": "shout", "INN_FLEE": "shout", "INN_CAUGHT": "shout",
   "INN_SHUT": "shout", "INN_DOOR": "raised", "INN_BITTEN": "hurt", "INN_FALL": "hurt", "INN_SURV_TURN": "shout", "INN_CHAT": "calm", "SURV_REVEAL": "raised", "SURV_SCARED": "quiet", "SURV_FLINCH": "shout", "SURV_ARMED": "raised", "SURV_FIGHT": "shout", "SURV_HURT": "shout", "SURV_DOWNED": "hurt", "SURV_DEATH": "hurt", "M1_FOREMAN": "raised", "SKY_PLANE_DOWN": "raised", "JAKUB_FALLEN": "raised", "COVER": "brisk",

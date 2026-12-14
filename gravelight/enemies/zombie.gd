@@ -1843,7 +1843,7 @@ func _update_attack(delta: float) -> void:
 		if target != null and target.is_alive():
 			var d: float = global_position.distance_to(target.global_position)
 			if d <= _attack_range() + 0.5 and _clear_to(target):
-				target.take_hit(float(_cfg["damage"]), self)
+				target.take_hit(_hit_damage(), self)
 				if _cfg.has("hit_slow"):
 					target.apply_status(&"shard_slow", float(_cfg.get("hit_slow_seconds", 0.5)))
 				if enemy_id == &"bellringer":
@@ -1885,6 +1885,52 @@ func _update_pounce(delta: float, windup: float) -> void:
 	if _state_t >= _attack_end and state == State.ATTACK:
 		_attack_cd = float(g.recovery_s)
 		_enter(State.CHASE)
+
+
+## T-419 (UPDATE 36 §6, "inside the Deep only: zombies hit a little harder in the dark"): an ordinary swing in the
+## Deep with its power off (fear.json "dark"; the host deals it, so the host's table rules).
+func _hit_damage() -> float:
+	var d: float = float(_cfg["damage"])
+	var dark: Dictionary = GLData.table("fear").get("dark", {})
+	if global_position.y < float(dark.get("below_y", -6.0)) and not GameState.has_flag(&"deep_light") \
+			and is_inside_tree() and get_tree().get_first_node_in_group(&"fear_director") != null:
+		d *= float(dark.get("damage_mult", 1.0))
+	return d
+
+
+## T-419 (UPDATE 36 §6): an ambusher out of the roof, a wall or the floor takes the sprinter's clutch for `hold_s`
+## (the same player-side hold, Player._catch_sprinter, only longer). The pounce's grab branch runs as if it had
+## landed: the knife, its death or its arms coming off still let go, and running out the clock throws you. Host only.
+func ambush_grab(p: Player, hold_s: float, damage: float) -> bool:
+	if puppet or not is_active() or p == null or not p.can_be_caught() or arms_lost() > 0 or is_crawler:
+		return false
+	target = p
+	_enter(State.ATTACK, true)
+	_attack_hit_done = true
+	p.take_hit(damage, self, global_position, hold_s)
+	if not (is_instance_valid(p) and p.sprinter_held()):
+		_enter(State.CHASE)
+		return false
+	var g: Dictionary = _anim["attack"]["grab"]
+	_grab_target = p
+	_grab_t = hold_s
+	_attack_end = _grab_t + float(g.recovery_s)
+	_grab_sound()
+	if Net.replicating():
+		Net.session.zombie_event(self, &"fx", [&"sprinter_grab"])
+	return true
+
+
+## T-419: who this zombie holds (null when nobody), and letting go without the throw (a head shot, a squadmate's
+## fire, the struggle won). It staggers if it still stands.
+func grab_holding() -> Player:
+	return _grab_target if _grab_t > 0.0 and is_instance_valid(_grab_target) else null
+
+
+func ambush_let_go(stagger: bool = true) -> void:
+	_release_grab(false)
+	if stagger and is_active():
+		force_stagger()
 
 
 func _grip_clear(t: Player) -> bool:

@@ -1,5 +1,5 @@
 {
-  "deep": ["cellar_drip", "amb_m4c_wood_creak", "emerge_dig_earth", "amb_m4c_metal_creak"],
+  "deep": {"_doc": "T-416: the beds TheDeep plays under the Inn, in turn, every 4.2 s near you (gravelight/world/inn_deep.gd).", "beds": ["cellar_drip", "amb_m4c_wood_creak", "emerge_dig_earth", "amb_m4c_metal_creak"]},
  "_doc": "Map 0's living world (Update 02 section 7, DECISIONS T-052), read by gravelight/world/landscape/map_ambience.gd. Presentation only: nothing here touches gameplay. Ranges are [min, max] seconds; *_late is the range at full intensity. Intensity runs 0 -> 1 from intensity.start_round to intensity.full_round (the war getting closer). Bearings are compass degrees from the inn (0 north, 90 east). Distances to the war are virtual kilometres: they set the boom's delay (seconds_per_km) and how loud and bright it is.",
  "intensity": {"start_round": 1, "full_round": 15},
  "bombers": {

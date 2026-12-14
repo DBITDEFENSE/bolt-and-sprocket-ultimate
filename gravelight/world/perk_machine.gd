@@ -270,6 +270,7 @@ static func _shape_footprint(shape: String) -> Vector3:
 	match shape:
 		"barrel": return Vector3(1.2, 1.9, 1.2)
 		"cabinet": return Vector3(0.8, 2.3, 0.6)
+		"pumpbox": return Vector3(0.8, 2.3, 0.6)   # Mole Rat Rum (T-418): the tunnellers' pump box under its gallery arch
 		"crate": return Vector3(1.0, 2.0, 0.65)
 		"twin": return Vector3(1.2, 2.1, 0.6)
 		"teardrop": return Vector3(1.0, 2.4, 0.9)

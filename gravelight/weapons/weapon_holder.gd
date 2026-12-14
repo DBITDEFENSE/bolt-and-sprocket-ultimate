@@ -1179,7 +1179,7 @@ func _fire_underbarrel(w: WeaponInstance) -> void:
 	p.by_player = player.player_id
 	p.velocity = dir * float(rg.get("speed", 30.0))
 	p.exclude = [player.get_rid()]
-	p.cfg = {"damage": float(rg.get("damage", 300)), "radius": float(rg.get("radius", 3.5)), "edge_mult": float(rg.get("edge_mult", 0.3)),
+	p.cfg = {"deep_source": "rifle_grenade", "damage": float(rg.get("damage", 300)), "radius": float(rg.get("radius", 3.5)), "edge_mult": float(rg.get("edge_mult", 0.3)),
 		"self_damage_near": float(rg.get("self_damage", 50)), "self_near_m": float(rg.get("self_radius", 3.0)), "self_damage_far": 0,
 		"sound": "explosion_large"}
 	player.get_parent().add_child(p)

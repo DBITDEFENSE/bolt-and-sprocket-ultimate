@@ -34,10 +34,17 @@ func run() -> void:
 	var rid := map.get_world_3d().navigation_map
 	var route := NavigationServer3D.map_get_path(rid,Vector3(10,-10,42),Vector3(26,-10,-46),true)
 	check(route.size()>1 and route[-1].distance_to(Vector3(26,-10,-46))<1,"well to ossuary")
+	map.player.weapons.grenades = 0
+	for key in ["arch","winze"]:
+		var wall: Node = deep.walls[key]
+		map.player.global_position = wall.crate.global_position
+		var before := Economy.get_scrip(1)
+		wall.crate.interact(map.player)
+		check(Economy.get_scrip(1)<before and wall.opened and deep.available(key),"charge "+key)
+	check(map.player.weapons.grenades==0,"both seals without frags")
 	for path in ["well","ossuary"]:
 		await ride(path+"_down")
 		await ride("lift_down")
-		GameState.set_flag(&"deep_winze")
 		await ride("winze_down")
 		await ride("winze_up")
 		await ride("lift_up")

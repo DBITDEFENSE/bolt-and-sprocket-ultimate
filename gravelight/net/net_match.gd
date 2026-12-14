@@ -1221,7 +1221,7 @@ func _apply_op(op: StringName, args: Array) -> void:
 	Net.applying = true
 	match op:
 		&"sprinter_hit":
-			p.take_hit(float(args[0]), null, args[1] as Vector3)
+			p.take_hit(float(args[0]), null, args[1] as Vector3, float(args[2]) if args.size() > 2 else -1.0)   # T-419: an ambusher's longer hold
 		&"sprinter_release":
 			p.release_sprinter(args[0] as Vector3)
 		&"hit":
