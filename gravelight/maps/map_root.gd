@@ -111,6 +111,8 @@ func _ready() -> void:
 	ZipLine.spawn_all(self, map_id)
 	Horse.spawn_all(self, map_id)   # T-240: the rideable horse (the map json's "horses" rows)
 	Motorcycle.spawn_all(self, map_id)   # T-410: the rideable motorcycle (the map json's "motorcycles" rows)
+	if map_id == &"map00_crossroads":
+		preload("res://gravelight/world/ride_routes.gd").dress_roads(self)
 	WallBuy.spawn_all(self, map_id)   # T-412: chalks the map json lists that the saved scene lacks (the Bowie on Map 0)
 	Muster.begin_match(_online)   # each human's sidearm and Field Habits for this match (T-079), before they spawn
 	_spawn_players()
@@ -183,6 +185,16 @@ func _ready() -> void:
 	_spawn_intel.call_deferred()
 	if Campaign.active:
 		ExfilPoint.spawn(self)   # the campaign's exfil beacon, from this map's json "exfil" block (T-033)
+	if map_id==&"map00_crossroads" and has_node("Gameplay/RocketLaunch"):
+		preload("res://gravelight/world/field_case.gd").populate(self)
+		var evacuation := preload("res://gravelight/world/airfield/evac_bomber.gd").new()
+		evacuation.name = "EvacBomber"
+		add_child(evacuation)
+		var desk := preload("res://gravelight/world/rocket/launch_desk.gd").new()
+		desk.name = "LaunchDesk"
+		add_child(desk)
+	elif Campaign.active and map_id in [&"map01_kaltenbrunn",&"map02_totenhafen"]:
+		preload("res://gravelight/world/rocket/launch_desk.gd").restore_site.call_deferred(self)
 	if power_on_at_start:
 		GameState.power_on = true
 		GLBus.power_activated.emit.call_deferred()
@@ -378,8 +390,14 @@ func _spawn_intel() -> void:
 				continue
 			pool.append(row)
 	pool.shuffle()
-	await get_tree().physics_frame
-	await get_tree().physics_frame
+	# Switching scenes can detach this map during any navigation wait.
+	# Never query a released world or request another frame after detachment.
+	for frame: int in 2:
+		if not is_inside_tree():
+			return
+		await get_tree().physics_frame
+	if not is_inside_tree():
+		return
 	var rid: RID = get_world_3d().navigation_map
 	# T-255 (the owner's screenshot of Map 0's taproom: a violet light on the floor in the north-west corner): the
 	# navigation map takes its regions a few frames after the map enters the tree, and until it has them
@@ -390,6 +408,8 @@ func _spawn_intel() -> void:
 	var waited: int = 0
 	while waited < 600 and NavigationServer3D.map_get_random_point(rid, 0x7FFFFFFF, true) == Vector3.ZERO:
 		await get_tree().physics_frame
+		if not is_inside_tree():
+			return
 		waited += 1
 	if not is_inside_tree() or player == null or waited >= 600:
 		return
@@ -483,7 +503,10 @@ func show_game_over(stats: Dictionary, elapsed: float) -> void:
 	ProfileSave.squad_apply(stats.get("squad_orders", {}))   # a client takes the host's final totals before the match is committed
 	RoundManager.stop()
 	AudioDirector.stop_all_music()
-	AudioDirector.play_stinger("game_over", 0.0)
+	if bool(stats.get("evacuated",false)) and has_node("EvacBomber"):
+		get_node("EvacBomber").release_controls()
+	else:
+		AudioDirector.play_stinger("game_over", 0.0)
 	GLBus.game_over.emit(stats)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var go: AfterAction = AfterAction.new()   # UPDATE 22 (T-305): the squad report replaces the game-over summary

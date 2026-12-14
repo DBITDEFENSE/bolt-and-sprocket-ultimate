@@ -93,6 +93,7 @@ const GLASS_TOP: float = 6.0
 ## The crypt flight: its well in the nave's north aisle, head at x 13 (floor), foot at x 19 (the crypt's floor).
 const STAIR: Rect2 = Rect2(13.0, -51.6, 6.0, 2.0)
 ## The crypt (inner), its columns, the founder's tomb under the altar.
+const Shafts := preload("res://gravelight/world/deep_shafts.gd")
 const CRYPT: Rect2 = Rect2(19.0, -51.6, 11.4, 9.6)
 const CRYPT_COLS: Array = [Vector2(23.4, -49.0), Vector2(23.4, -44.6), Vector2(26.6, -49.0), Vector2(26.6, -44.6)]
 const TOMB: Rect2 = Rect2(28.9, -48.0, 1.4, 2.4)
@@ -489,7 +490,10 @@ static func _pew_listed(list: Array, px: float, blk: int) -> bool:
 static func _crypt_shell(g: Object) -> void:
 	var c: Rect2 = CRYPT
 	var k: String = "cellar_stone"
-	_box(g, "KryptaFloor", Vector3(c.position.x - W, CY - 0.5, c.position.y - W), Vector3(c.end.x + W, CY, c.end.y + W), "cellar_floor").set_meta("surface", "stone")
+	var lower := Vector3(c.position.x - W, CY - 0.5, c.position.y - W)
+	var upper := Vector3(c.end.x + W, CY, c.end.y + W)
+	_box(g,"KryptaFloor",lower,upper,"cellar_floor",false).set_meta("surface","stone")
+	Shafts.surround(g.get("geo"),lower,upper,Shafts.OSSUARY,"cellar_floor")
 	_wall_x(g, "KryptaN", c.position.y - W, c.position.y, c.position.x, c.end.x + W, CY, VAULT_Y, [], k)
 	_wall_x(g, "KryptaS", c.end.y, c.end.y + W, c.position.x - W, c.end.x + W, CY, VAULT_Y, [[TUN_X.x, TUN_X.y, CY, CY + 2.4]], k)
 	_wall_z(g, "KryptaE", c.end.x, c.end.x + W, c.position.y, c.end.y, CY, VAULT_Y, [], k)

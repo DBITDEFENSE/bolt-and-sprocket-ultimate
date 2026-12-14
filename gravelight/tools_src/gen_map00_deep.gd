@@ -1,4 +1,6 @@
 extends RefCounted
+const Detail := preload("res://gravelight/world/deep_detail.gd")
+const Shafts := preload("res://gravelight/world/deep_shafts.gd")
 ## Claude Zombies · The Deep. Each key is an authored 8 m bay, not a random seed.
 ## The walking surface is inset by agent clearance. Links join only real portals.
 const ROOMS := {
@@ -57,7 +59,9 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 		zone_box.size = Vector3(8, HEIGHT, 8)
 		cell.add_child(zone_box)
 		var width := bay_width(centre)
-		var floor_key := "dirt" if centre.y == -10 else "cellar_floor"
+		var floor_key := "rock_floor" if centre.y == -10 else "cellar_floor"
+		if title in ["Pump Hall","Switch House","The Bottom"]:
+			floor_key = "wet_concrete" if centre.y == -19 else "rock_floor"
 		var floor_cut := Vector3.INF
 		var roof_cut := Vector3.INF
 		for at: Vector3 in cuts:
@@ -71,12 +75,21 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 		slab(art, width, -0.15, 0.3, floor_key, floor_cut)
 		slab(art, width, HEIGHT+0.12, 0.24, "dirt", roof_cut)
 		var wall_key := "cellar_stone" if centre.y < -10 or title == "Brine Cistern" else "brick_cellar"
+		if title.ends_with("Drift") or title in ["The Collapse","The Bottom","Root Hall","The Crawl"]:
+			wall_key = "rock_dark"
+		elif title in ["Switch House","Pump Hall"]:
+			wall_key = "m2_bunker_wet"
 		for direction in [Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
 			var side := Node3D.new()
 			art.add_child(side)
 			var d: Vector3 = direction
 			side.rotation.y = atan2(d.x,d.z)
 			var cut := bays.has(centre+d*8)
+			if cut and d.z != 0 and width==2.0 and bay_width(centre+d*8)==2.0:
+				# Adjacent drift sections share a continuous bore, no paired end walls.
+				if d.z > 0:
+					connect_bays(root,centre,d)
+				continue
 			var span := 4.0 if d.x else width
 			var depth := width if d.x else 4.0
 			var hole := 1.52 if cut else 0.0
@@ -141,13 +154,9 @@ func slab(a: Node3D, w: float, y: float, thick: float, mat: String, cut: Vector3
 	solid(a, Vector3(0,y,0), Vector3(2*w,thick,8), mat if not cut.is_finite() else "")
 	if not cut.is_finite():
 		return
-	var r := 0.8
 	var lo := y - thick * 0.5
 	var hi := y + thick * 0.5
-	Props.block(a, Vector3(-w,lo,-4), Vector3(cut.x-r,hi,4), mat)
-	Props.block(a, Vector3(cut.x+r,lo,-4), Vector3(w,hi,4), mat)
-	Props.block(a, Vector3(cut.x-r,lo,-4), Vector3(cut.x+r,hi,cut.z-r), mat)
-	Props.block(a, Vector3(cut.x-r,lo,cut.z+r), Vector3(cut.x+r,hi,4), mat)
+	Shafts.surround(a,Vector3(-w,lo,-4),Vector3(w,hi,4),cut,mat)
 	for side: float in [-1,1]:
 		Props.obox(a, cut + Vector3(side*0.86,y,0), Vector3(0.15,thick+0.08,1.86), "beam")
 		Props.obox(a, cut + Vector3(0,y,side*0.86), Vector3(1.58,thick+0.07,0.15), "beam")
@@ -203,11 +212,14 @@ func connect_bays(root: Node3D, centre: Vector3, d: Vector3) -> void:
 
 func dress(a: Node3D, title: String, centre: Vector3) -> void:
 	# Leave the shaft mouths and the centre of each doorway clear.
-	if not cuts.has(centre):
+	if not title.ends_with("Drift") and not cuts.has(centre) and title not in ["The Crawl","Ossuary","Lift Shaft","Tally Room"]:
 		Props.cable(a,Vector3(-1.3,2.95,-3.7),Vector3(1.25,2.98,3.7),0.39)
 	if title.ends_with("Drift"):
+		Detail.drift(a,centre,bay_width(centre),title=="Salt Drift",rng)
 		var edge := bay_width(centre)-0.33
 		for side: float in [-1.0,1.0]:
+			if side>0 and bays.has(centre+Vector3.RIGHT*8):
+				continue
 			Props.pipe(a,Vector3(side*edge,0.42,-4),Vector3(side*edge,0.42,4),0.078,"iron")
 			for j in 11:
 				var z := rng.randf_range(-3.38,3.38)
@@ -222,18 +234,36 @@ func dress(a: Node3D, title: String, centre: Vector3) -> void:
 			var angle := rng.randf_range(-25,25)
 			Props.obox(a,Vector3(3.2-rng.randf()*1.1,0.06,2.05+rng.randf()*1.25),Vector3(0.32,0.2,0.46),"stone",Vector3(angle,angle*3,angle))
 	match title:
+		"Ossuary":
+			Detail.niches(a,Vector3(0,0,-3.74),0,5)
+			Detail.niches(a,Vector3(0,0,3.74),180,4)
+			Props.cobweb(a,Vector3(-3.42,3,-3.53),0,1.45)
+		"Rope Well":
+			for z: float in [-2.5,2.5]:
+				Props.rope_coil(a,Vector3(-2.68,0.04,z),0.57)
+				Props.barrel(a,Vector3(3,0,z),0)
+			Props.puddle(a,Vector3(0,0,0),2.45,1.98)
+			Props.ladder_stowed(a,Vector3(-3.58,1.61,0),-90,3.96)
 		"Root Hall","The Bottom":
 			var bottom := centre.y < -23
+			if bottom:
+				Detail.candles(a,Vector3(0,1.16,-2.53),6)
+				Detail.niches(a,Vector3(0,0,-3.73),0,3)
+			else:
+				for k in 12:
+					var t := TAU*k/12
+					Props.obox(a,Vector3(1.46*sin(t),0.026,1.46*cos(t)),Vector3(0.71,0.052,0.26),"stone",Vector3(0,rad_to_deg(t),0))
+				Props.puddle(a,Vector3.ZERO,2.58,2.58)
 			for i in 26:
 				var radial := Vector3.RIGHT.rotated(Vector3.UP,i*2.4)
 				var elbow := radial*rng.randf_range(0.8,2.8)+Vector3.UP*rng.randf_range(2.15,2.91)
 				var radius := 1.42 if bottom else 0.0
 				if bottom:
 					elbow = radial * 2.18 + Vector3.UP * 2.63
-				Props.pipe(a,radial*radius + Vector3.UP*3.18,elbow,0.17 if bottom else 0.108,"beam")
+				Props.pipe(a,radial*radius + Vector3.UP*3.18,elbow,0.17 if bottom else 0.108,"bark")
 				var across_door := not bottom and minf(absf(radial.x),absf(radial.z)) < 0.51
 				var tip := 2.76 if across_door else rng.randf_range(0.3,2.6)
-				Props.pipe(a,elbow,radial*3.5+Vector3.UP*tip,0.063,"beam")
+				Props.pipe(a,elbow,radial*3.5+Vector3.UP*tip,0.063,"bark")
 				if bottom:
 					# Let the roots disappear into broken rock. Keep the survey
 					# page and the dig spot on the east wall unobstructed.
@@ -304,6 +334,11 @@ func dress(a: Node3D, title: String, centre: Vector3) -> void:
 			# A low side passage with an open route along the posts for standing bodies.
 			solid(a,Vector3(2.37,1.92,0),Vector3(1.84,2.04,4.9),"dirt")
 		"The Collapse","Cache":
+			if title=="Cache":
+				Props.shelves(a,Vector3(3.42,0,0.64),90,2.42,2.19,0.49,4,216)
+				Props.crate(a,Vector3(1.42,0,2.94),0.91,0,"07")
+			else:
+				Props.strut(a,Vector3(-3.3,0,-2.2),Vector3(-2.13,3,-3.02),0.34,"beam")
 			for i in 20:
 				Props.obox(a,Vector3(2.94,0.32+i*0.044,-2.8)+Vector3(rng.randf()-0.5,0,rng.randf()-0.5),Vector3(0.74,0.46,0.63),"stone",Vector3(i*8,i*13,33))
 			Props.obox(a,Vector3(2.3,1.21,-2.54),Vector3(0.24,3.53,0.24),"beam",Vector3(0,0,39))
@@ -312,6 +347,11 @@ func dress(a: Node3D, title: String, centre: Vector3) -> void:
 				Props.obox(a,Vector3(-3.63+i*0.66,0.025,0),Vector3(0.22,0.05,2.06),"beam")
 			for z in [-0.64,0.64]:
 				Props.obox(a,Vector3(0,0.08,z),Vector3(8,0.08,0.1),"iron")
+			for i in 12:
+				for z: float in [-0.76,0.76]:
+					Props.obox(a,Vector3(-3.63+i*0.66,0.062,z),Vector3(0.092,0.045,0.106),"rust")
+			for side: float in [-1,1]:
+				Props.cable(a,Vector3(-3.7,2.9,side*2.79),Vector3(3.7,2.9,side*2.79),0.47,0.046)
 			if title == "Rail Gallery":
 				# A cable tray with offset hangers leads toward the sidings.
 				for y: float in [2.08, 2.39]:
@@ -320,11 +360,12 @@ func dress(a: Node3D, title: String, centre: Vector3) -> void:
 					Props.obox(a,Vector3(x,2.24,3.57),Vector3(0.12,0.72,0.32),"iron")
 					Props.obox(a,Vector3(x,2.24,3.29),Vector3(0.06,0.57,0.07),"brass")
 			if title == "Sidings":
-				Props.obox(a,Vector3(2.2,0.85,0),Vector3(1.96,0.85,1.44),"iron")
-				for x in [1.6,2.8]:
-					for z in [-0.65,0.65]:
-						Props.cyl(a,Vector3(x,0.32,z),0.27,0.17,"iron",Vector3(90,0,0))
+				Props.ore_cart(a,Vector3(2.2,0.09,0),90,"ore_salt")
+
 		"Pump Hall","Switch House":
+			for x: float in [-3,-2]:
+				Props.gauge(a,Vector3(x,1.63,-2.34),180,0.139)
+				Props.valve_wheel(a,Vector3(x,0.95,-2.21),180,0.25)
 			if title == "Pump Hall":
 				solid(a,Vector3(-2.86,1.49,0.43),Vector3(1.78,0.14,4.33),"planks")
 				Props.railing(a,Vector3(-2,1.55,-1.7),Vector3(-2,1.55,1.84),0.83)

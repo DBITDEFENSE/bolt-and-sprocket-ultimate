@@ -666,16 +666,15 @@ class GameManager {
     const userArgs = dd >= 0 ? extra.slice(dd) : [];
     const safeMode = !!(safe || s.safeMode);
     if (safeMode) engineExtra = dropOption(engineExtra, '--render-thread');
-    const ownThread = engineExtra.some((a) => a === '--render-thread' || a.startsWith('--render-thread='));
     const args = ['--path', this.gameDir, '--log-file', path.join(this.gameLogDir(), 'game_last.log')];
-    // T-289 (the lead's decision): the renderer on its own thread like Play.bat (T-258: 66 -> 92 FPS), Windows only;
-    // Settings > Safe mode, or "Start in safe mode" after a crash, leaves it out.
-    if (this.platform === 'win32' && !safeMode && !ownThread) args.push('--render-thread', 'separate');
+    // Leave Godot on its safe renderer. Only an explicit engine option may
+    // opt into experimental threading. Safe mode strips that override too.
     if (s.renderingDriver && s.renderingDriver !== 'auto' && !engineExtra.includes('--rendering-driver')) args.push('--rendering-driver', s.renderingDriver);
     if (s.fullscreen && !engineExtra.includes('--fullscreen')) args.push('--fullscreen');
     args.push(...engineExtra, this.mainScene(), ...userArgs);
-    const i = args.indexOf('--render-thread');
-    const renderThread = (i >= 0 && !['safe', 'single'].includes(args[i + 1])) || args.some((a) => /^--render-thread=(separate|unsafe)/.test(a));
+    const i = engineExtra.indexOf('--render-thread');
+    const renderThread = (i >= 0 && ['separate', 'unsafe'].includes(engineExtra[i + 1])) ||
+      engineExtra.some((a) => /^--render-thread=(separate|unsafe)$/.test(a));
     return { args, renderThread, safeMode };
   }
 
@@ -761,11 +760,14 @@ class GameManager {
     this.log(`game pid ${g.pid} exit ${code == null ? signal : code} after ${secs.toFixed(1)} s`);
     if (this.game === g) this.game = null;
     const early = secs * 1000 < this.earlyExitMs;
-    if (early && !g.endedByLauncher && (code !== 0 || !g.windowSeen)) {
+    // Loading into a match can outlast the startup watch. Keep surfacing
+    // native crashes while the launcher is open, even after a window appeared.
+    const crashed = code != null && (code >>> 0) >= 0xC0000000 && (code >>> 0) !== 0xC000013A;
+    if (!g.endedByLauncher && (crashed || (early && (code !== 0 || !g.windowSeen)))) {
       const output = tailLines(readFrom(g.playLog, g.startOffset), 12).filter((l) => !/^===== exit/.test(l));
       const gameLines = tailLines(readFrom(g.gameLog, 0), 20);
       this.emit('game', {
-        state: 'failed', pid: g.pid, code, seconds: Math.round(secs * 10) / 10, reason: exitWords(code),
+        state: 'failed', pid: g.pid, code, early, seconds: Math.round(secs * 10) / 10, reason: exitWords(code),
         lines: gameLines.length ? gameLines : output, output, offerSafe: !!g.renderThread,
         logFile: g.gameLog, playLog: g.playLog,
       });

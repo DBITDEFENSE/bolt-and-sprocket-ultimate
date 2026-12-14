@@ -267,7 +267,9 @@ func _ready() -> void:
 	col.add_child(MenuKit.button("Quit", func() -> void: get_tree().quit(), 22, "ui_back"))
 	_status = MenuKit.para("", 16, MenuKit.VIOLET)
 	col.add_child(_status)
-	first.grab_focus.call_deferred()
+	(func() -> void:
+		if is_instance_valid(first) and first.is_inside_tree():
+			first.grab_focus()).call_deferred()
 
 
 ## One hint label under each button, so the launcher says what a button does without opening it.

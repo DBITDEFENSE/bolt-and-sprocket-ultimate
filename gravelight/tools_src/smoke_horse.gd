@@ -265,16 +265,17 @@ func _run() -> void:
 	_check(absf(wrapf(_p.rotation.y - h.rotation.y, -PI, PI) - view0) < 0.3, "the rider's view turns with the horse")
 	_check(h.global_position.y < 0.3, "it stayed on the ground")
 
-	# ---- it will not go where a horse cannot: the stable's door (open), a fence, the tower
+	# ---- open stable door, solid fence and tower
 	var door: Node = _map.get_node_or_null("Gameplay/Door_Yard")
 	if door != null and door.has_method("open"):
 		door.call("open", 0)
 	await _secs(1.5)
 	_place_horse(h, Vector3(8.0, 0, 37.5), 0.0)   # nose to the stable's south door
-	var ref0: int = h.refusals
-	var b: Array = await _ride(h, 0.0, 1.0, false, 4.0, "the stable door")
-	_check(h.global_position.z >= 34.2 and ZoneVolume.zone_at(get_tree(), h.global_position + Vector3.UP) == &"YARD", "it does not go in at the open stable door (z %.2f)" % h.global_position.z)
-	_check(h.refusals > ref0, "it refused the door (%d refusals)" % (h.refusals - ref0))
+	h.input_override = Vector3(0, 1, 0)
+	await _secs(2.3)
+	h.input_override = Vector3.ZERO
+	_check(h.global_position.z < 33.7 and ZoneVolume.zone_at(get_tree(), h.global_position + Vector3.UP) == &"STABLE", "through the open stable door (z %.2f)" % h.global_position.z)
+	var b: Array
 	_place_horse(h, Vector3(30.0, 0, 42.0), -90.0)   # at the east fence
 	h.pace = 3.0
 	h.speed = 9.0

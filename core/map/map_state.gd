@@ -371,6 +371,20 @@ func refresh_live_pois(types: Array) -> int:
 	return moved
 
 
+## A permanently removed fixture must disappear from both the map and
+## lookups by ID. Keep the shared baked floor plan intact for the next match.
+func retire_poi(id: String) -> void:
+	if data == null or data.poi(id).is_empty():
+		return
+	if not _own_data:
+		data = MapData.from_dict(data.to_dict())
+		_own_data = true
+	data.pois.erase(data.poi(id))
+	data._poi_index.erase(id)
+	_node_cache.erase(id)
+	forget(id)
+
+
 ## Where the POI is now (its node's position when it has one, else the baked one).
 func poi_world_pos(p: Dictionary) -> Vector3:
 	var n: Node = poi_node(p)

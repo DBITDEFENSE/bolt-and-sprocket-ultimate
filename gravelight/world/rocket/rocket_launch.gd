@@ -35,6 +35,10 @@ const FLAG_STRIKE: StringName = &"v2_strike"       # the zone the strike lies on
 const FLAG_STRIKE_ON: StringName = &"v2_strike_on"   # 1 while its cloud lies over the zone
 
 var cfg: Dictionary = {}
+signal directed_arrival(at: Vector2, pid: int)
+signal directed_cancelled
+var destination := Vector2.INF
+var operator_id := 0
 var phase: int = Phase.READY
 var t: float = 0.0
 var puppet: bool = false
@@ -283,7 +287,16 @@ func net_warn() -> void:
 	GLVO.squad_say("V2_WARN", 1.0)
 
 
-## Host: start the sequence now (mirrored). `consume` false: the dev console's launch, which is not the schedule's.
+## A player request cannot interrupt a pending or active scheduled flight.
+func direct(at: Vector2, pid: int) -> bool:
+	if puppet or phase!=Phase.READY or due or armed or not at.is_finite():
+		return false
+	destination = at
+	operator_id = pid
+	begin_launch(false)
+	return true
+
+
 func begin_launch(consume: bool = true) -> void:
 	if puppet or phase == Phase.SEQUENCE:
 		return
@@ -348,6 +361,7 @@ func net_rearm() -> void:
 ## Every peer: a rocket standing on the table, the arm up (the end of an erection; a console launch on an empty table).
 func net_ready() -> void:
 	phase = Phase.READY
+	armed = false
 	shot_down = false
 	if target != null:
 		target.reset()
@@ -458,6 +472,8 @@ func _tick_sequence(delta: float) -> void:
 			_danger_t = 0.5
 			_post_danger(site)
 	if t >= lift + float(cfg.get("gone_after", 34.0)):
+		if not puppet and destination.is_finite() and not shot_down:
+			_host_missed()
 		_vanish()
 		phase = Phase.GONE
 		if not puppet:
@@ -748,6 +764,9 @@ func net_callable() -> Array:
 
 ## Host: V2Target's health ran out (`m` the mode it was in). `damagers`: player id -> damage dealt.
 func host_rocket_destroyed(m: StringName, killer: int, damagers: Dictionary) -> void:
+	if destination.is_finite():
+		destination = Vector2.INF
+		directed_cancelled.emit()
 	if m == &"pad":
 		_host_pad_destroyed(damagers)
 	else:
@@ -888,6 +907,11 @@ func net_pad_destroyed(at: Vector3) -> void:
 
 ## Host: the rocket got away. A few seconds on it comes down at the map's edge: a zone is picked and announced.
 func _host_missed() -> void:
+	if destination.is_finite():
+		var at := destination
+		destination = Vector2.INF
+		directed_arrival.emit(at,operator_id)
+		return
 	misses += 1
 	if V2Schedule.sec("strike").is_empty():
 		return

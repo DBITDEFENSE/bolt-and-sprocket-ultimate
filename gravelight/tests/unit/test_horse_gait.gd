@@ -362,7 +362,12 @@ func test_map_rows() -> void:
 		assert_true(row.has(k), "the row has %s" % k)
 	var pos: Vector3 = ClimbLink._v3(row["pos"])
 	assert_true(pos.x > 2.5 and pos.x < 33.5 and pos.z > 34.5 and pos.z < 47.5 and pos.y == 0.0, "it stands in the Carters' Yard (%s)" % str(pos))
-	assert_true((row["zones"] as Array).has("YARD") and not (row["zones"] as Array).has("STABLE") and not (row["zones"] as Array).has("TAPROOM"), "its zones are outdoors")
+	assert_true(row.get("crossroads_routes", false))
+	var area: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/map00_crossroads/mapdata.json"))
+	for zone: Dictionary in area["zones"]:
+		assert_has(row["zones"], zone["id"])
+	for zone: String in ["GALLERIES", "WORKINGS", "BOTTOM"]:
+		assert_has(row["zones"], zone)
 	assert_gt(pos.distance_to(Vector3(18.6, 0, 36.2)), 4.0, "clear of the zip line's landing post")
 	assert_gt(pos.distance_to(Vector3(5.4, 0, 42.6)), 8.0, "clear of the tower's ladder")
 	assert_gt(absf(pos.x - 22.0), 1.6, "clear of the wall-buy chalked on the stable wall")

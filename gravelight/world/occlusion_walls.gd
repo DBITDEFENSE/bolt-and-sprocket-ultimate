@@ -125,7 +125,13 @@ static func big_triangles(faces: PackedVector3Array, min_area: float) -> PackedV
 
 func _on_node_added(n: Node) -> void:
 	if want and n is GeometryInstance3D:
-		_see_through.call_deferred(n)
+		# Procedural scenery may merge and free its primitives this frame.
+		_check_new_instance.call_deferred(n.get_instance_id())
+
+
+func _check_new_instance(id: int) -> void:
+	if is_instance_id_valid(id):
+		_see_through(instance_from_id(id) as Node)
 
 
 ## A visual meant to be seen through walls (no depth test) is never culled by them.

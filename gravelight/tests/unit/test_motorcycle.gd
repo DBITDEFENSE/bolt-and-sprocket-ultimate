@@ -154,7 +154,12 @@ func test_map00_row() -> void:
 	var row: Dictionary = rows[0]
 	assert_eq(str(row.get("name")), "Krad")
 	assert_eq((row.get("pos") as Array).size(), 3, "pos [x, y, z]")
-	assert_eq(row.get("zones"), ["GROUNDS"], "ridden on the grounds only")
+	assert_true(row.get("crossroads_routes", false))
+	var area: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/map00_crossroads/mapdata.json"))
+	for zone: Dictionary in area["zones"]:
+		assert_has(row["zones"], zone["id"])
+	for zone: String in ["GALLERIES", "WORKINGS", "BOTTOM"]:
+		assert_has(row["zones"], zone)
 	var at: Vector2 = Vector2(float(row["pos"][0]), float(row["pos"][2]))
 	# clear of the bots' patrol routes (its body stops them), the front steps and the yard's gate
 	var jr: Dictionary = GLData.load_json("res://data/gravelight/ai/routes_map00.json")

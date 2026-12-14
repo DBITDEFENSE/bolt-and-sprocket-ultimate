@@ -360,7 +360,7 @@ func show_stats(stats: Dictionary, map_name: String, seconds: float) -> void:
 	center.add_child(box)
 	_content = box
 	var title: Label = Label.new()
-	title.text = "AFTER-ACTION REPORT"
+	title.text = "SQUAD EVACUATED" if bool(stats.get("evacuated",false)) else "AFTER-ACTION REPORT"
 	title.add_theme_font_override("font", stamp)
 	title.add_theme_font_size_override("font_size", MenuKit.size("display"))
 	title.add_theme_color_override("font_color", Color(0.65, 0.1, 0.09))

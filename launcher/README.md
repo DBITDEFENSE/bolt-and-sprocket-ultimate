@@ -7,7 +7,7 @@ button. It installs everything a new player needs and keeps them on the newest b
 1. Run `ClaudeZombiesLauncher-Setup-<version>.exe` (installs per user, no admin) or the `-portable.exe`.
 2. Press **Install**. The game downloads from the public Gravelight repository on GitHub.
 
-Launcher 1.3.0 includes the Crossroads Inn trailer. Select **Watch trailer** during setup or open **Trailers** to browse all films. The rest play from the installed game. Use **Settings** to opt into muted previews on Home. Pause the slideshow to stop moving backgrounds.
+Launcher 1.3.1 includes the Crossroads Inn trailer. Select **Watch trailer** during setup or open **Trailers** to browse all films. The rest play from the installed game. Use **Settings** to opt into muted previews on Home. Pause the slideshow to stop moving backgrounds.
 
 **Check for updates** works even when startup checks are disabled. **Builds** shows the recent changes on Home. Older launcher-managed installs automatically switch from the original GitHub URL to Gravelight on the next check or update. Custom remotes stay unchanged.
 
@@ -21,13 +21,13 @@ What INSTALL does, in order:
 | Engine | Godot 4.7.2 win64 from the official GitHub release, checked against its `SHA512-SUMS.txt` | `%LOCALAPPDATA%\ClaudeZombies\launcher\godot\4.7.2` |
 | Prepare | `godot --headless --import` builds the `.godot` import cache (not in git). Slow the first time, quick after updates | game folder |
 
-PLAY runs `godot --path <game> --render-thread separate res://gravelight/ui/main_menu.tscn` (the same as Play.bat)
-and writes `<game>\logs\game_last.log` (the previous four starts are kept as `game_<time>.log`). Since launcher 1.2.0
-(T-289):
+PLAY runs `godot --path <game> res://gravelight/ui/main_menu.tscn` (the same as Play.bat)
+and writes `<game>\logs\game_last.log` (the previous four starts are kept as `game_<time>.log`). Launcher 1.3.1 leaves Godot on the default render thread. This avoids the experimental separate thread that was active during two Windows heap corruption crashes at startup. Safe mode also removes explicit render thread overrides from Extra launch arguments.
+
 - The engine's own output and its exit code go to `logs\launcher_play.log` in the launcher's folder (rotates at 2 MB).
 - The launcher stays in front until the game window is up, then minimizes (or closes, once the game has run 20 s).
-- If the game ends within 20 s, the launcher comes back with the reason, the last lines of the game log and the fixes:
-  **Start in safe mode** (without the separate render thread), **Repair files**, **Open the game log**.
+- The launcher reports early failures and Windows native crashes throughout the session while it stays open. It shows the reason and the last log lines, and offers recovery actions.
+  **Start in safe mode** (when an experimental thread was requested), **Repair files**, **Open the game log**.
 - PLAY waits while an update, repair or setup runs, and says so when the game is already running (**Switch to it** /
   **End it and start again**). The update check when the launcher opens no longer blocks PLAY.
 - A version whose LFS files or asset import did not finish shows **PREPARE** (downloads the missing files and runs the
@@ -65,7 +65,7 @@ launcher shows it on its next start. No launcher rebuild.
   is the poster. The video files live in **`launcher/media/`** (Git LFS: `.gitattributes` sends `launcher/media/**/*.mp4`
   and `*.webm` there), 720p H.264 + AAC, under 80 MB each (`tests/check.js` checks). They reach players with the game
   files, so a trailer plays once the game is installed (before that the poster shows and the button reads "Trailer:
-  after install"). On the carousel a trailer slide plays muted behind the text and stays up 20 s; **Watch trailer**
+  after install"). When enabled, muted previews play behind the text for 25 seconds. **Watch trailer**
   (on the slide, in the article, and under the tagline for the newest trailer) opens a player with sound and controls.
   `media/<file>` instead of `repo:` plays a clip bundled in the launcher (`launcher/assets/media`, short clips only).
   Example:

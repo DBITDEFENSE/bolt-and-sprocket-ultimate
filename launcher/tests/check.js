@@ -252,24 +252,25 @@ const m = new GameManager({ dataDir: path.join(tmp, 'data'), config, getSettings
   };
   const waitFor = async (fn, ms = 3000) => { const t0 = Date.now(); while (!fn()) { if (Date.now() - t0 > ms) throw new Error('timed out waiting'); await new Promise((r) => setTimeout(r, 20)); } };
 
-  await t('play args: the separate render thread by default on Windows, not in safe mode, not off Windows', () => {
+  await t('play args: no experimental renderer unless explicitly requested', () => {
     const { pm, st } = fakeGame();
-    let a = pm.playArgs().args;
-    const i = a.indexOf('--render-thread');
-    assert.ok(i > 0 && a[i + 1] === 'separate', a.join(' '));
-    assert.ok(i < a.indexOf(config.mainScene), 'engine options before the scene');
-    assert.strictEqual(a[a.length - 1], config.mainScene);
-    assert.ok(pm.playArgs().renderThread);
-    assert.ok(!pm.playArgs({ safe: true }).args.includes('--render-thread'), 'one-shot safe start');
-    st.safeMode = true;
-    assert.ok(!pm.playArgs().args.includes('--render-thread'), 'Settings > Safe mode');
-    assert.strictEqual(pm.playArgs().renderThread, false);
-    st.safeMode = false;
-    pm.platform = 'linux';
-    assert.ok(!pm.playArgs().args.includes('--render-thread'), 'Windows only');
+    for (const platform of ['win32', 'linux']) {
+      pm.platform = platform;
+      const { args, renderThread } = pm.playArgs();
+      assert.ok(!args.includes('--render-thread'));
+      assert.strictEqual(renderThread, false);
+      assert.strictEqual(args.at(-1), config.mainScene);
+      assert.strictEqual(args[args.indexOf('--path') + 1], st.installDir);
+    }
     pm.platform = 'win32';
-    a = pm.playArgs().args;
-    assert.strictEqual(a[a.indexOf('--path') + 1], st.installDir, 'a path with spaces stays one argument');
+    st.extraArgs = '-- --render-thread separate';
+    assert.strictEqual(pm.playArgs().renderThread, false, 'game arguments are separate');
+    st.extraArgs = '--render-thread separate';
+    assert.strictEqual(pm.playArgs().renderThread, true);
+    assert.ok(!pm.playArgs({safe: true}).args.includes('--render-thread'));
+    st.safeMode = true;
+    assert.ok(!pm.playArgs().args.includes('--render-thread'));
+    assert.strictEqual(pm.playArgs().renderThread, false);
   });
   await t('play args: extra arguments keep quoted values whole, user args after "--" follow the scene, no doubled render thread', () => {
     const { pm, st } = fakeGame();
@@ -303,12 +304,13 @@ const m = new GameManager({ dataDir: path.join(tmp, 'data'), config, getSettings
     assert.strictEqual(typeof c.opts.stdio[1], 'number', 'stdout goes to a file handle (survives the launcher closing)');
     assert.ok(ev.some((e) => e[0] === 'game' && e[1].state === 'starting'));
     const log = fs.readFileSync(pm.playLogPath(), 'utf8');
-    assert.match(log, /PLAY/); assert.match(log, /--render-thread/);
+    assert.match(log, /PLAY/); assert.doesNotMatch(log, /--render-thread/);
     assert.deepStrictEqual((await pm.status()).game.pid, 4243);
     await assert.rejects(pm.play(), (e) => e.code === 'running', 'a second PLAY while the first game runs is refused');
   });
   await t('play: an exit within seconds reports failed with the exit reason, the log lines and the safe-mode offer', async () => {
-    const { pm, ev, setBehave } = fakeGame();
+    const { pm, ev, setBehave, st } = fakeGame();
+    st.extraArgs = '--render-thread separate';
     setBehave((child, opts) => setImmediate(() => {
       child.emit('spawn');
       fs.writeSync(opts.stdio[1], 'Godot Engine v4.7.2\nERROR: Condition "!rd" is true.\n');
@@ -329,6 +331,18 @@ const m = new GameManager({ dataDir: path.join(tmp, 'data'), config, getSettings
     await pm.play({ safe: true });
     await waitFor(() => ev.some((e) => e[0] === 'game' && e[1].state === 'failed'));
     assert.strictEqual(ev.find((e) => e[0] === 'game' && e[1].state === 'failed')[1].offerSafe, false);
+  });
+  await t('play: heap corruption after loading is reported even outside the startup window', async () => {
+    const { pm, ev, calls } = fakeGame();
+    await pm.play();
+    pm.game.started -= 49900;
+    pm.game.windowSeen = true;
+    pm.onGameExit(pm.game, 3221226356, null);
+    const failure = ev.find(([name, g]) => name === 'game' && g.state === 'failed')?.[1];
+    assert.ok(failure);
+    assert.match(failure.reason, /heap corruption/);
+    assert.strictEqual(failure.early, false);
+    assert.strictEqual(failure.offerSafe, false);
   });
   await t('play: a game that keeps running past the start window, then quits, is a normal exit (no error)', async () => {
     const { pm, ev, setBehave } = fakeGame();

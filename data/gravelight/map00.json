@@ -2,7 +2,7 @@
   "_doc": "Map 0 (Crossroads Inn) settings not in the generic tables. power: the cellar lever (T&C M2, T-027). exfil: the campaign beacon (T-033): lights when round `round` starts, stays open window_seconds, then again every retry_rounds rounds; a vote at the beacon leaves for `target` through cutscene `cutscene` (data/gravelight/campaign.json). position/yaw in the map frame (yaw 0 = the beacon's front faces -Z). opens_zone: that zone's doors open for free when the beacon lights, so the exfil is always reachable.",
   "_blast_walls_doc": "T-417 (Claude Zombies UPDATE 36): packed-earth seals in the Deep that only explosives open (gravelight/world/blast_wall.gd). id: also the GameState flag deep_<id> once open (the host decides; flags ride the state snapshot, so a late joiner sees it open) and, for arch / winze, the Deep route it unlocks; hp: blast damage it takes (frag 1 or 2, launchers 1); explosives: the weapon ids Explosion.detonate passes (listed from the code: frag, the launchers, the rifle grenade, the Siren Gramophone, the rocket jump) plus charge; main: on a main route, so it has a demolition-charge crate selling one charge for price (the zero-grenade test proves every main route opens without a grenade); front: the side players meet it from (+1 / -1 on its local z: the chalk mark and the crate); buried: something was sealed in behind it (one risen comes out of the dust during a round).",
   "blast_walls": [
-    {"id": "arch", "front": 1, "opens": "west ladder", "pos": [0.27, -2, 10], "yaw": 90, "hp": 850, "main": true, "price": 350, "look": "brick_cellar", "buried": false, "explosives": ["frag", "panzerschreck", "panzerschreck_up", "rifle_grenade", "ashlight", "ashlight_up", "elmsfeuer", "elmsfeuer_up", "gramophone", "rocket_jump", "charge"]},
+    {"id": "arch", "front": 1, "opens": "west ladder", "pos": [1.92, -2, 10], "yaw": 90, "hp": 850, "main": true, "price": 350, "look": "brick_cellar", "buried": false, "explosives": ["frag", "panzerschreck", "panzerschreck_up", "rifle_grenade", "ashlight", "ashlight_up", "elmsfeuer", "elmsfeuer_up", "gramophone", "rocket_jump", "charge"]},
     {"id": "cache", "front": -1, "opens": "dig cache", "pos": [22, -8.8, 18], "yaw": 90, "hp": 1150, "main": false, "price": 0, "look": "dirt", "buried": true, "explosives": ["frag", "panzerschreck", "panzerschreck_up", "rifle_grenade", "ashlight", "ashlight_up", "elmsfeuer", "elmsfeuer_up", "gramophone", "rocket_jump", "charge"]},
     {"id": "rail", "front": -1, "opens": "return drift", "pos": [10, -17.8, 14], "yaw": 0, "hp": 1350, "main": false, "price": 0, "look": "dirt", "buried": false, "explosives": ["frag", "panzerschreck", "panzerschreck_up", "rifle_grenade", "ashlight", "ashlight_up", "elmsfeuer", "elmsfeuer_up", "gramophone", "rocket_jump", "charge"]},
     {"id": "winze", "front": -1, "opens": "bottom shaft", "pos": [22, -17.8, 10], "yaw": 90, "hp": 1600, "main": true, "price": 350, "look": "dirt", "buried": true, "explosives": ["frag", "panzerschreck", "panzerschreck_up", "rifle_grenade", "ashlight", "ashlight_up", "elmsfeuer", "elmsfeuer_up", "gramophone", "rocket_jump", "charge"]}
@@ -344,12 +344,33 @@
         35.95
       ],
       "rail_yaw": 0.0,
+      "crossroads_routes": true,
       "zones": [
         "YARD",
-        "GROUNDS"
+        "GROUNDS",
+        "CELLAR",
+        "LAGERKELLER",
+        "MASCHINENRAUM",
+        "OLD_CELLAR",
+        "TAPROOM",
+        "UPSTAIRS",
+        "STABLE",
+        "FORSTWEG",
+        "STELLUNG",
+        "HALLE_EINS",
+        "HALLE_ZWEI",
+        "SCHNEISE",
+        "FLUGFELD",
+        "FRIEDHOF",
+        "KIRCHE",
+        "KRYPTA",
+        "SCHMUGGLERGANG",
+        "GALLERIES",
+        "WORKINGS",
+        "BOTTOM"
       ],
       "look": "noriker",
-      "_doc": "T-240 the carters' Noriker, tied at a hitching rail under the hoist ledge by the stable's south wall (east of the Thompson chalk at x 22, 7.5 m from the yard zip line's landing post (T-268: it moved east of the cart), across the yard from the tower's ladder). yaw 0 = it faces north, toward the rail and the wall. zones: where it may stand (the yard; the grounds once the gate is open): it refuses the stable's door, the inn and the tower. The rail's collider is on the map-edge layer (players are stopped, zombies and shots pass), so the baked navmesh is untouched. Tuning: data/gravelight/horse.json"
+      "_doc": "T-240 the carters' Noriker, tied at a hitching rail under the hoist ledge by the stable's south wall (east of the Thompson chalk at x 22, 7.5 m from the yard zip line's landing post (T-268: it moved east of the cart), across the yard from the tower's ladder). yaw 0 = it faces north, toward the rail and the wall. Rides through open Crossroads zones, including the Deep. The rail's collider is on the map-edge layer (players are stopped, zombies and shots pass), so the baked navmesh is untouched. Tuning: data/gravelight/horse.json"
     }
   ],
   "motorcycles": [
@@ -361,10 +382,32 @@
         -3.6
       ],
       "yaw": 25.0,
+      "crossroads_routes": true,
       "zones": [
-        "GROUNDS"
+        "GROUNDS",
+        "CELLAR",
+        "LAGERKELLER",
+        "MASCHINENRAUM",
+        "OLD_CELLAR",
+        "TAPROOM",
+        "UPSTAIRS",
+        "STABLE",
+        "YARD",
+        "FORSTWEG",
+        "STELLUNG",
+        "HALLE_EINS",
+        "HALLE_ZWEI",
+        "SCHNEISE",
+        "FLUGFELD",
+        "FRIEDHOF",
+        "KIRCHE",
+        "KRYPTA",
+        "SCHMUGGLERGANG",
+        "GALLERIES",
+        "WORKINGS",
+        "BOTTOM"
       ],
-      "_doc": "T-410 the dispatch rider's Krad, on its side stand on the crossroads road in front of the inn, 7.5 m east of the front steps (Door_Front, 'Out Front', at x 20): seen side-on from the door, its nose toward the road out. yaw 25 = it faces north-north-west. zones: it is ridden only on the GROUNDS (the ring of open snow round the inn, the stable and the yard: the crossroads, the crash field, the carters' road), never into the yard, a house or off the map. Clear of the bots' grounds ring (z -7, 2.4 m from its front tyre) and the wreck loop (x 31, 3.5 m), of the round 1 opening's runners (the fence gaps at x 8..11.5 and 19..22) and of the Sherman's route and park (south). Its body is on the map-edge layer (players are stopped, zombies and shots pass), so the baked navmesh is untouched. Tuning: data/gravelight/motorcycle.json"
+      "_doc": "T-410 the dispatch rider's Krad, on its side stand on the crossroads road in front of the inn, 7.5 m east of the front steps (Door_Front, 'Out Front', at x 20): seen side-on from the door, its nose toward the road out. yaw 25 = it faces north-north-west. Rides through open Crossroads zones, including the Deep. Clear of the bots' grounds ring (z -7, 2.4 m from its front tyre) and the wreck loop (x 31, 3.5 m), of the round 1 opening's runners (the fence gaps at x 8..11.5 and 19..22) and of the Sherman's route and park (south). Its body is on the map-edge layer (players are stopped, zombies and shots pass), so the baked navmesh is untouched. Tuning: data/gravelight/motorcycle.json"
     }
   ],
   "wall_buy_spawns": [

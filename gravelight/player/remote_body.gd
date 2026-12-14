@@ -1699,3 +1699,10 @@ static func _place(m: MeshInstance3D, a: Vector3, b: Vector3) -> void:
 	x = x.normalized()
 	var z: Vector3 = x.cross(y).normalized()
 	m.transform = Transform3D(Basis(x, y * seg_len, z), (a + b) * 0.5)
+
+
+func _notification(what: int) -> void:
+	# An empty-handed actor can leave a detached visual in its cache during
+	# a scene change. Free only the detached node, never an owned child.
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_flash) and _flash.get_parent() == null:
+		_flash.free()

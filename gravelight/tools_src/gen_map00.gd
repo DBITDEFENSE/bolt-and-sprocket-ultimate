@@ -224,6 +224,7 @@ func _process(_delta: float) -> bool:
 		map_root.free()
 		return true
 	_bake_breach_open()
+	_bake_ruins()
 	for n2: Node in _bake_only:
 		if is_instance_valid(n2):
 			n2.get_parent().remove_child(n2)
@@ -231,7 +232,9 @@ func _process(_delta: float) -> bool:
 	_bake_only.clear()
 	get_root().remove_child(map_root)
 	# The pitched roof is solid, but has no playable outdoor surface.
+	var roof_start := geo.get_child_count()
 	Inn.build_roof(self)
+	_mark_inn(roof_start)
 	build_dressing()
 	if _audit_wall_buys() > 0:   # T-227: never save a scene with a chalk hidden behind the dressing
 		push_error("gen_map00: a wall-buy is blocked; the scene was NOT saved")
@@ -479,6 +482,7 @@ func build_geometry() -> void:
 	# the grounds' ring and the Wreck Loop cross it
 	box(geo, "GroundAnnexN", Vector3(28.0, -0.5, 10.0), Vector3(36.0, 0.0, 19.0), "snow")
 
+	var inn_start := geo.get_child_count()
 	# ---------------- TAPROOM (ground floor)
 	var win: Array = [WIN_SILL, WIN_TOP]
 	wall_x("TapN", 0.0, -T * 0.5, 24 + T * 0.5, 0, TAP_H, [[6.2, 7.8] + win, [16.2, 17.8] + win, [FRONT_DOOR_X - FRONT_DOOR_W * 0.5, FRONT_DOOR_X + FRONT_DOOR_W * 0.5, 0.0, DOOR_H]], "wall", 1)
@@ -568,6 +572,7 @@ func build_geometry() -> void:
 	for x: float in [1.7, 6.3, 17.7, 22.3]:
 		box(geo, "LedgePost", Vector3(x - 0.1, 0, -2.3), Vector3(x + 0.1, TAP_H, -2.1), "beam")
 
+	_mark_inn(inn_start)
 	# ---------------- YARD PASSAGE (x 18..22, z 16..22)
 	wall_z("PassW", 18.0, 16, 22, 0, 3.0, [], "stable")
 	wall_z("PassE", 22.0, 16, 22, 0, 3.0, [], "stable")
@@ -1942,6 +1947,7 @@ const OC_WIN_H: float = 0.85
 const OC_ANNEX_X: float = -3.0         # the stair lean-to's west wall
 ## Ground-slab holes [x, z, w, d]: under the taproom, the wine cellar's south bay, the lean-to, the Helvetia breach,
 ## the coal-chute light well (north) and the vault's light well (east).
+const Shafts := preload("res://gravelight/world/deep_shafts.gd")
 const OC_HOLES: Array = [Rect2(-0.15, -0.15, 24.15, 16.15), Rect2(-0.15, 16.0, 11.2, 2.65), Rect2(-3.15, 7.85, 3.0, 10.8),
 	Rect2(20.7, 16.0, 3.3, 5.45), Rect2(1.85, -4.65, 3.2, 4.5), Rect2(24.0, -2.1, 2.35, 5.45)]
 ## The holding cell: the cage's door gap (z) on its east face (x 2.55); 1.5 m so the navmesh runs through it.
@@ -1987,7 +1993,12 @@ func _slab_with_holes(name_: String, x0: float, x1: float, z0: float, z1: float,
 					run0 = xs[i]
 				run1 = xs[i + 1]
 			elif run0 != INF:
-				box(geo, name_, Vector3(run0, -0.5, zs[j]), Vector3(run1, 0.0, zs[j + 1]), "snow")
+				var lo := Vector3(run0, -0.5, zs[j])
+				var hi := Vector3(run1, 0.0, zs[j + 1])
+				var well := Rect2(run0,zs[j],run1-run0,zs[j+1]-zs[j]).has_point(Vector2(Shafts.WELL.x,Shafts.WELL.z))
+				box(geo, name_, lo, hi, "snow", true, not well)
+				if well:
+					Shafts.surround(geo,lo,hi,Shafts.WELL,"snow")
 				run0 = INF
 
 
@@ -2018,7 +2029,13 @@ func build_old_cellar() -> void:
 	# ---- floors and ceilings
 	for f: Array in [[Vector3(-0.15, cy - 0.5, -0.15), Vector3(24.15, cy, 16.15)], [Vector3(-0.15, cy - 0.5, 16.0), Vector3(11.05, cy, 18.65)],
 			[Vector3(20.7, cy - 0.5, 16.0), Vector3(24.0, cy, 21.45)]]:
-		box(geo, "OCFloor", f[0], f[1], "cellar_floor").set_meta("surface", "stone")
+		var west: bool = f[0].z < 0.0
+		box(geo, "OCFloor", f[0], f[1], "cellar_floor", true, not west).set_meta("surface", "stone")
+		if west:
+			Shafts.surround(geo,f[0],f[1],Shafts.ARCH,"cellar_floor")
+	# Return walls either side of the buried landing. The seal spans their open end.
+	for jamb: float in [8.35,11.67]:
+		box(geo, "WestReturn",Vector3(0.15,cy,jamb-0.09),Vector3(2.03,cy+2.65,jamb+0.09),"cellar_stone")
 	# the taproom's floor, cut round the cellar hatch behind the bar (T-229: HATCH_*; the Trapdoor leaf fills the hole until the Old Cellar opens)
 	for seg: Array in [[Vector3(-T * 0.5, top, -T * 0.5), Vector3(HATCH_X0, 0.0, 16.0)], [Vector3(HATCH_X1, top, -T * 0.5), Vector3(24 + T * 0.5, 0.0, 16.0)],
 			[Vector3(HATCH_X0, top, -T * 0.5), Vector3(HATCH_X1, 0.0, HATCH_Z0)], [Vector3(HATCH_X0, top, HATCH_Z1), Vector3(HATCH_X1, 0.0, 16.0)]]:
@@ -2076,6 +2093,44 @@ func build_old_cellar() -> void:
 
 ## The second navmesh (T-051): the whole map baked again without the breach's bake-only cut, in a disabled region
 ## that CellarBreach swaps in for "Navigation" when it opens.
+func _mark_inn(first: int) -> void:
+	for i in range(first,geo.get_child_count()):
+		var piece := geo.get_child(i) as StaticBody3D
+		if piece != null:
+			piece.add_to_group(&"inn_shell",true)
+
+
+## Same cellar, fence and airfield links in both states. Rebuild only once:
+## the evacuation opens both cellars, so use the breach-open floor.
+func _bake_ruins() -> void:
+	var removed: Array[StaticBody3D] = []
+	for child in geo.get_children():
+		var piece := child as StaticBody3D
+		if piece != null and (piece.is_in_group(&"inn_shell") or (str(piece.name).begins_with("NavBlock") and _in_inn(piece.position))):
+			piece.add_to_group(&"inn_shell",true)
+			removed.append(piece)
+			piece.collision_layer = 0
+	var rubble := preload("res://gravelight/world/rocket/inn_ruins.gd")
+	for block: Array in rubble.BLOCKS:
+		var half: Vector3 = block[1]*0.5
+		var centre: Vector3 = block[0] + Vector3.UP*half.y
+		var chunk := box(geo,"Ruin",centre-half,centre+half,"stone",true,false)
+		_bake_only.append(chunk)
+	var nm: NavigationMesh = nav.navigation_mesh.duplicate() as NavigationMesh
+	nm.clear_polygons()
+	var src := NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(nm,src,nav)
+	NavigationServer3D.bake_from_source_geometry_data(nm,src)
+	nav.set_meta("ruins_mesh",nm)
+	print("navmesh (inn ruins) polygons: %d" % nm.get_polygon_count())
+	for piece in removed:
+		piece.collision_layer = 1
+
+
+func _in_inn(at: Vector3) -> bool:
+	return at.y > 0.001 and at.x >= -2.86 and at.x <= 26.86 and at.z >= -4.2 and at.z < 16.75
+
+
 func _bake_breach_open() -> void:
 	var nm: NavigationMesh = nav.navigation_mesh.duplicate() as NavigationMesh
 	nm.clear_polygons()
@@ -2689,17 +2744,16 @@ func _dress_old_cellar() -> void:
 			[OC_PIERS[2].x + 0.35, 10.75]]:
 		_arch(g, Vector3(float(seg[0]), spring, 13.2), Vector3(float(seg[1]), spring, 13.2), crown - spring, 6)
 	Props.block(g, Vector3(0.15, top - 0.03, 8.15), Vector3(10.75, top, 18.35), "brick_cellar")   # a brick soffit
-	_wine_rack(g, Vector3(1.375, cy, 8.15), 180.0, 2.4, 6, 51)
 	_wine_rack(g, Vector3(6.65, cy, 8.15), 180.0, 3.6, 6, 52)
 	_wine_rack(g, Vector3(6.3, cy, 18.35), 0.0, 6.5, 6, 53)
 	# The runtime west seal spans z=8.445..11.555. Leave its whole face,
 	# the charge crate and the ladder behind it clear of the bottle racks.
 	for jamb: float in [8.35, 11.67]:
-		Props.block(g, Vector3(0.15,cy,jamb-0.09), Vector3(0.51,cy+2.64,jamb+0.09), "beam")
+		Props.block(g, Vector3(1.84,cy,jamb-0.09), Vector3(2.15,cy+2.64,jamb+0.09), "beam")
 		for y: float in [0.35, 2.26]:
-			Props.block(g, Vector3(0.14,cy+y,jamb-0.105), Vector3(0.52,cy+y+0.11,jamb+0.105), "iron")
-	Props.block(g,Vector3(0.15,cy+2.64,8.19),Vector3(0.54,cy+2.86,11.89),"beam")
-	_cellar_sign(g, Vector3(0.55,cy+2.72,10.0), -90.0, "STOLLEN", "red_paint")
+			Props.block(g, Vector3(1.82,cy+y,jamb-0.105), Vector3(2.17,cy+y+0.11,jamb+0.105), "iron")
+	Props.block(g,Vector3(0.15,cy+2.64,8.19),Vector3(2.15,cy+2.86,11.89),"beam")
+	_cellar_sign(g, Vector3(2.16,cy+2.72,10.0), -90.0, "STOLLEN", "red_paint")
 	# Pair the arches with iron ties and inset brass bosses facing the stair.
 	for pier: Vector2 in OC_PIERS:
 		_cellar_trim(g, pier, 1.55)
@@ -4336,15 +4390,7 @@ func _dress_yard() -> void:
 		Props.block(g, Vector3(minf(lo.x, hi.x) - 0.08, WIN_TOP, minf(lo.z, hi.z) - 0.08), Vector3(maxf(lo.x, hi.x) + 0.08, 2.3, maxf(lo.z, hi.z) + 0.08), "beam")
 	# (the gate's two leaves and their chain are Door_Gate's own since T-080: GateDoor draws and swings them)
 	# the well: a stone ring, two posts, a windlass and a bucket; the crate spot's lantern stake stands beside it
-	Props.cyl(g, Vector3(10.0, 0.5, 42.0), 1.05, 1.0, "stone")
-	Props.cyl(g, Vector3(10.0, 1.02, 42.0), 1.1, 0.06, "snow")
-	Props._noshadow(Props.cyl(g, Vector3(10.0, 0.6, 42.0), 0.78, 0.9, "char"))
-	for px: float in [9.1, 10.9]:
-		Props.block(g, Vector3(px - 0.08, 1.0, 41.92), Vector3(px + 0.08, 2.3, 42.08), "beam")
-	Props.block(g, Vector3(8.9, 2.3, 41.6), Vector3(11.1, 2.42, 42.4), "planks")
-	Props.cyl(g, Vector3(10.0, 2.0, 42.0), 0.09, 1.9, "beam", Vector3(0, 0, 90))
-	Props.cable(g, Vector3(10.0, 2.0, 42.0), Vector3(10.0, 1.1, 42.0), 0.0, 0.015, 2, "rope")
-	Props.cyl(g, Vector3(10.0, 1.2, 42.0), 0.16, 0.24, "tin")
+	Shafts.draw_well(g)
 	# the woodpile: stacked split logs against the stable wall, an axe in the block
 	var wr: RandomNumberGenerator = RandomNumberGenerator.new()
 	wr.seed = 44
@@ -5282,11 +5328,12 @@ func merge_static_meshes() -> int:
 			var c: Vector3 = xf.origin
 			var cell: Vector3i = Vector3i(floori(c.x / 12.0), floori(c.y / 6.0), floori(c.z / 12.0))
 			var shadow: int = mi.cast_shadow
-			var key: String = "%d|%d|%s" % [mi.material_override.get_instance_id(), shadow, cell]
+			var lost := _in_inn(c)
+			var key: String = "%d|%d|%s|%s" % [mi.material_override.get_instance_id(), shadow, cell, lost]
 			if not groups.has(key):
 				var st: SurfaceTool = SurfaceTool.new()
 				st.begin(Mesh.PRIMITIVE_TRIANGLES)
-				groups[key] = {"mat": mi.material_override, "shadow": shadow, "st": st}
+				groups[key] = {"mat": mi.material_override, "shadow": shadow, "st": st, "lost": lost}
 			(groups[key]["st"] as SurfaceTool).append_from(mi.mesh, 0, xf)
 			victims.append(mi)
 	var batch_root: Node3D = Node3D.new()
@@ -5302,6 +5349,8 @@ func merge_static_meshes() -> int:
 		out.material_override = g["mat"]
 		out.cast_shadow = g["shadow"]
 		batch_root.add_child(out)
+		if g.lost:
+			out.add_to_group(&"inn_shell",true)
 		i += 1
 	for mi: MeshInstance3D in victims:
 		mi.get_parent().remove_child(mi)

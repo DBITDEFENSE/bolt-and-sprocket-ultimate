@@ -7,6 +7,11 @@ var body: StaticBody3D
 var crate: Interactable
 var mark: Label3D
 var opened := false
+const HALF := Vector3(1.555,1.475,0.22)
+var face: Node3D
+var broken_edge: Node3D
+var stage := 0
+var chips: Array[Array] = []
 var waiting := 0.0
 var hint := false
 var dust: GPUParticles3D
@@ -31,21 +36,47 @@ func setup(deep: Node, spec: Dictionary) -> void:
 	position = Vector3(row.pos[0],row.pos[1],row.pos[2])
 	rotation_degrees.y = row.yaw
 	deep.add_child(self)
-	body = deep.gen.solid(self,Vector3.ZERO,Vector3(3.11,2.95,0.44),row.look)
-	for i in 15:
-		var p := Vector3(1.26*sin(4*i),-1.08+(i%4)*0.086,0.24*front)
-		Props.obox(body,p,Vector3(0.51,0.34,0.41),"stone" if i%3 else "beam",Vector3(i*14,11,i*37))
-	for side in [-1,1]:
-		var prev := Vector3(0.2,1.46,0.235*side)
-		for i in 9:
-			var tip := Vector3(0.15*cos(4*i)+i*0.07,1.2-i*0.26,0.24*side)
-			Props.pipe(body,prev,tip,0.027,"iron")
+	body = deep.gen.solid(self,Vector3.ZERO,HALF*2,"")
+	face = Props.group(body,"Facing",Vector3.ZERO)
+	broken_edge = Props.group(self,"Break",Vector3.ZERO)
+	broken_edge.visible = false
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2128
+	var mat := "brick_cellar" if row.id=="arch" else "rock_dark"
+	Props.obox(body,Vector3.ZERO,Vector3(3.08,2.94,0.24),row.look)
+	for j in 7:
+		var n := 5 + j%2
+		var w := 3.11/n
+		for i in n:
+			var at := Vector3(-1.555+w*(i+0.5),-1.03+j*0.412,0)
+			var size := Vector3(w-0.016,0.402,rng.randf_range(0.38,0.56))
+			var key: String = mat if rng.randf()>0.28 else row.look
+			var angle := Vector3(rng.randf_range(-8,8),rng.randf_range(-7,7),rng.randf_range(-4,4))
+			Props.obox(face,at,size,key,angle)
+			if (i+j)%2==0 and j<6:
+				chips.append([at,size,key,angle])
+	for side: float in [-1,1]:
+		var prev := Vector3(0.36,1.43,0.306*side)
+		for i in 10:
+			var tip := Vector3(0.19*cos(4*i)+i*0.07,1.19-i*0.25,0.31*side)
+			Props.strut(face,prev,tip,0.042,"char")
 			prev = tip
-		var label := Interactable.add_label(body,"✕   BLAST",Vector3(-0.39,0.24,0.26*side),55)
+		Props.obox(body,Vector3(-0.24,0.24,0.33*side),Vector3(1.25,0.48,0.065),"beam")
+		var label := Interactable.add_label(body,"BREAK",Vector3(-0.24,0.24,0.373*side),50,Color("ffcf85"))
 		label.rotation.y = PI if side < 0 else 0
-		if side==int(front):
+		if side==front:
 			mark = label
-	var pos := Vector3(-1.86,-1.2,1.24*front)
+		for j in 9:
+			var at := Vector3(side*(1.47+rng.randf_range(-0.07,0.07)),-1.13+j*0.31,0)
+			Props.obox(broken_edge,at,Vector3(0.25,0.39,0.46),mat,Vector3(j*6,j*12,side*j))
+		for i in 15:
+			var at := Vector3(side*rng.randf_range(1.07,1.53),-1.18,rng.randf_range(-0.68,0.68))
+			Props.obox(broken_edge,at,Vector3(0.24,0.23,0.28),mat,Vector3(i*17,i*9,i*23))
+		Props.obox(broken_edge,Vector3(side*1.32,1.16,0.2),Vector3(0.12,0.86,0.16),"beam",Vector3(4,0,-side*31))
+	Props.bake(face)
+	Props.bake(broken_edge)
+	# Leave the hatch itself clear of the supply box.
+	var pos := Vector3(-1.89,-1.2,1.24*front)
 	if row.main:
 		# Place the arch crate on the free (south) jamb of the west face.
 		crate = deep.device("charge_"+str(row.id),"Use demolition charge · %d" % int(row.price),to_global(pos))
@@ -89,6 +120,60 @@ func setup(deep: Node, spec: Dictionary) -> void:
 		rain.draw_pass_1 = grit
 		add_child(rain)
 
+## Distance and line of sight use the same point on the oriented face.
+func nearest_point(at: Vector3) -> Vector3:
+	return to_global(to_local(at).clamp(-HALF,HALF))
+
+
+func _wound(level: int, fx: bool) -> void:
+	if opened or level <= stage:
+		return
+	stage = level
+	face.visible = false
+	mark.text = "CRACKED" if level == 1 else "CRUMBLING"
+	var skin := Props.group(body,"Fracture",Vector3.ZERO)
+	for side: float in [-1,1]:
+		for i in 9:
+			var axis := Vector3.RIGHT.rotated(Vector3.BACK,i*TAU/9)
+			var p := Vector3(0.16,0.19,0.129*side)
+			for j in 4:
+				var tip := p+axis.rotated(Vector3.BACK,0.48*cos(i+j*13))*0.32
+				Props.strut(skin,p,tip,0.07 if level==2 else 0.042,"char")
+				p = tip
+	Props.bake(skin)
+	if fx:
+		_shed(4)
+		AudioDirector.play_3d("timber_fall",global_position,1)
+		get_parent().shock(global_position,0.6)
+
+
+func _shed(count: int) -> void:
+	if DisplayServer.get_name()=="headless":
+		return
+	for i in mini(count,chips.size()):
+		var row_piece := chips[chips.size()-1-i]
+		var chip := RigidBody3D.new()
+		chip.collision_layer = 0
+		chip.collision_mask = 1
+		chip.position = row_piece[0]
+		var dir := front if i%3 else -front
+		chip.position.z = dir*0.43
+		chip.rotation_degrees = row_piece[3]
+		var cs := CollisionShape3D.new()
+		var piece := BoxShape3D.new()
+		piece.size = row_piece[1] * (0.43 if count==4 else 0.86)
+		cs.shape = piece
+		chip.add_child(cs)
+		Props.obox(chip,Vector3.ZERO,piece.size,row_piece[2])
+		add_child(chip)
+		chip.linear_velocity = global_basis*Vector3(sin(i*7)*1.7,0.6+absf(sin(i*3))*2.1,dir*(1.5+absf(cos(i))*2.1))
+		chip.angular_velocity = Vector3(i%6,4,-3)
+		var settle := chip.create_tween()
+		settle.tween_interval(3.2+0.06*i)
+		settle.tween_property(chip.get_child(1),"scale",Vector3.ONE*0.005,0.42)
+		settle.tween_callback(chip.queue_free)
+
+
 func buy(p: Player) -> void:
 	if opened or not row.main or not Net.is_authority() or not p.is_alive():
 		return
@@ -98,7 +183,15 @@ func buy(p: Player) -> void:
 func hit(kind: String, amount: float, pid: int) -> void:
 	if opened or not Net.is_authority():
 		return
+	var before := hp
 	hp = remaining(row,hp,kind,amount,bool(PerkManager.stat(pid,"one_frag",false)))
+	if hp == before:
+		return
+	if hp>0:
+		var level := 2 if hp < float(row.hp)*0.42 else 1
+		GameState.set_flag(StringName("fracture_"+str(row.id)),level)
+		_wound(level,true)
+		return
 	if hp<=0:
 		GameState.set_flag(StringName("deep_"+str(row.id)))
 		unseal(true)
@@ -123,6 +216,7 @@ func unseal(burst: bool) -> void:
 	opened = true
 	body.collision_layer = 0
 	body.visible = false
+	broken_edge.visible = true
 	if crate != null:
 		crate.area.collision_layer = 0
 		crate.visible = false
@@ -132,6 +226,7 @@ func unseal(burst: bool) -> void:
 		dust.emitting = false
 	if not burst:
 		return
+	_shed(chips.size())
 	AudioDirector.play_3d("blast_debris",global_position,4)
 	AudioDirector.play_3d("timber_fall",global_position+Vector3.UP,1)
 	AudioDirector.play_3d("blast_rumble_far",global_position,0)
@@ -153,21 +248,6 @@ func unseal(burst: bool) -> void:
 		dust.amount = 180
 		dust.emitting = true
 		get_tree().create_timer(3).timeout.connect(stop_dust)
-		for i in 13:
-			var chip := RigidBody3D.new()
-			chip.collision_layer = 0
-			chip.collision_mask = 1
-			add_child(chip)
-			chip.position = Vector3(sin(i*2.4),cos(i*4),0)
-			var cs := CollisionShape3D.new()
-			var piece := BoxShape3D.new()
-			piece.size = Vector3(0.14,0.18,0.45 if i%2 else 0.17)
-			cs.shape = piece
-			chip.add_child(cs)
-			Props.obox(chip,Vector3.ZERO,piece.size,"beam" if i%2 else "dirt")
-			chip.linear_velocity = global_basis*Vector3(sin(i),1.8,2.2*cos(i))
-			chip.angular_velocity = Vector3(i,5,-2)
-			get_tree().create_timer(3.4).timeout.connect(chip.queue_free)
 
 func stop_dust() -> void:
 	if dust != null:
@@ -181,6 +261,7 @@ func update(p: Player,dt: float) -> void:
 	if GameState.has_flag(StringName("deep_"+str(row.id))):
 		unseal(false)
 		return
+	_wound(int(GameState.flags.get(StringName("fracture_"+str(row.id)),0)),false)
 	var d := p.global_position.distance_to(global_position)
 	draft -= dt
 	if draft <= 0 and d < 9:

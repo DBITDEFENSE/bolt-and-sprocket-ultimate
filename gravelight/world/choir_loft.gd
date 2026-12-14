@@ -55,11 +55,11 @@ func _physics_process(delta: float) -> void:
 			continue
 		var at := p.global_position
 		if not awake:
-			if p.is_bot or p.is_companion or p.carry != null or p.noclip:
+			if p.carry is Horse or p.carry is Motorcycle:
+				at = p.carry.global_position
+			elif p.carry != null:
 				continue
-			# Ignore a body still on the rungs or passing beneath the deck.
-			if at.x < 10.1 and absf(at.y - LANDING.y) < 0.16 and at.distance_squared_to(LANDING) < 1.0:
-				_awaken(p)
+			if arrived(p, at):
 				return
 		elif at.y > 3.4 and at.x >= 7.4 and at.x < 11.7 and at.z < -41.7 and at.z > -52.0:
 			away = 0.0
@@ -77,6 +77,18 @@ func _physics_process(delta: float) -> void:
 			AudioDirector.play_3d("boss_stomp", AISLE)
 			Net.sfx_all("boss_stomp", AISLE)
 		set_physics_process(false)
+
+
+func arrived(p: Player, at: Vector3) -> bool:
+	if not Net.is_authority() or GameState.has_flag(FLAG) or not GameState.is_zone_open(&"KIRCHE"):
+		return false
+	if p.is_bot or p.is_companion or p.noclip or not p.is_alive() or p.spectating:
+		return false
+	# Ignore a body still on the rungs or passing beneath the deck.
+	if at.x >= 10.1 or absf(at.y - LANDING.y) >= 0.16 or at.distance_squared_to(LANDING) >= 1.0:
+		return false
+	_awaken(p)
+	return true
 
 
 func _awaken(p: Player) -> void:

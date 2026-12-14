@@ -1420,3 +1420,13 @@ on foot. Every number is in `data/gravelight/vehicle_bots.json`.
 ## 2026-12-13 | Standalone Gravelight and the Drowned Bell
 
 Use Gravelight for the repository, project and launcher subtitle. Keep the established CLAUDE ZOMBIES menu wordmark and user directory. Bolt & Sprocket has a separate Godot project and a read-only fallback for the original profile. Keep the choir scare once per match and let each survivor claim the underground reward independently. The Cache offers an alternate route during quiet rounds. See GRAVELIGHT_AUDIT.md.
+
+## 2026-12-13 | Crossroads evacuation
+
+The host accepts one destination per flight from a player at the bunker desk. Only a confirmed player-directed hit within the Inn footprint changes the building. A scheduled event keeps its original rules. A later chapter stores its latest impact point until that map loads. The Inn resets with the match.
+
+Keep permanent collision and navigation in sync by baking the ruin layout alongside the intact map. Loose timbers and bricks use temporary local physics. Open the airfield route even without power. All standing human survivors must board together so one player cannot end the run for everyone. Use the existing campaign transfer or the standalone squad report. Each field case pays out separately per survivor. See [Crossroads](crossroads/README.md).
+
+## 2026-12-14 | Crossroads riding
+
+Map 00 opts its existing two mounts into Crossroads traversal. Normal character physics handles stairs and ramps. Named vertical links use fixed, checked landing pads. The host checks the current rider, nearby link, open route, destination and available space before charging for a new shaft. A mounted trip uses the same shared unlock, zone and companion logic as a trip on foot. Keep the other maps' authored limits and the separate vehicle rules intact.

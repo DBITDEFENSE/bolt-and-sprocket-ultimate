@@ -95,6 +95,7 @@ const LAMPS: Array = [
 	["OutRktNetLampS", Vector3(97.5, 3.1, 51.5), Color(0.95, 0.78, 0.55), 2.6, 11.0, 0.0],
 	["OutRktGenLamp", Vector3(116.5, 2.6, 52.6), Color(0.95, 0.85, 0.65), 2.2, 9.0, 0.0],
 	["OutRktMoonFill", Vector3(105.0, 7.0, 40.0), Color(0.5, 0.6, 0.85), 0.3, 30.0, 0.0],
+	["RktWatchLamp", Vector3(87.08,1.25,27.3), Color(1.0,0.68,0.34),2.0,4.5,0.08],
 	["RktBunkerBulb", Vector3(117.5, 2.35, 26.0), Color(1.0, 0.84, 0.62), 1.2, 6.0, 0.0],
 ]
 const FLOOD_POS: Vector3 = Vector3(100.2, 7.4, 33.6)
@@ -283,8 +284,12 @@ static func build_geometry(g: Object) -> void:
 	# the floodlight's mast and the track's lamp post
 	for mp: Vector3 in [Vector3(FLOOD_POS.x, 0, FLOOD_POS.z), Vector3(68.0, 0, 43.0)]:
 		g.call("box", geo, "RktPost", mp + Vector3(-0.1, 0, -0.1), mp + Vector3(0.1, NAV_SOLID_H, 0.1), "beam", true, false).set_meta("no_mantle", true)
-	# the guard hut (solid: its door is drawn shut)
-	_solid(g, "RktHut", Vector3(HUT.get_center().x, 0, HUT.get_center().y), Vector3(HUT.size.x, HUT_H + 0.6, HUT.size.y), 0.0)
+	# The watch office opens onto the track. Leave a 1.8 m clear entrance.
+	for panel: Array in hut_panels():
+		var at: Vector3 = panel[0] + Vector3(HUT.get_center().x,0,HUT.get_center().y)
+		var half: Vector3 = panel[1] * 0.5
+		g.call("box",geo,"RktOffice",at-half,at+half,panel[2],true,false)
+	g.call("box",geo,"RktArchive",Vector3(117.06,0,24.27),Vector3(118.34,1,24.82),"beam",true,false)
 	# crates, stumps, the barrier post
 	for cs: Array in CRATE_STACKS:
 		_solid(g, "RktCrates", cs[0], cs[1], float(cs[2]))
@@ -677,6 +682,19 @@ static func _dress_bunker(d: Node3D) -> void:
 	Props.cyl(g, Vector3(dx0 + 1.0, 1.75, i.end.y - 0.85), 0.06, 1.1, "olive_steel")
 	Props.block(g, Vector3(dx0 + 0.92, 1.2, i.end.y - 0.95), Vector3(dx0 + 1.08, 1.32, i.end.y - 0.75), "olive_steel")
 	Props.cyl(g, Vector3(dx0 + 1.0, h + 0.75, i.end.y - 0.85), 0.07, 0.5, "olive_steel")
+	# Archive table under a lit route board opposite the existing console.
+	Props.obox(g,Vector3(117.7,0.5,24.545),Vector3(1.28,1,0.55),"furniture")
+	Props.obox(g,Vector3(117.7,1.02,24.545),Vector3(1.4,0.06,0.63),"fl_planks")
+	for slot in 4:
+		var x := 117.25+slot*0.30
+		Props.obox(g,Vector3(x,0.53,24.84),Vector3(0.27,0.8,0.035),"machine_green")
+		for j in 3:
+			Props.obox(g,Vector3(x,0.28+0.23*j,24.87),Vector3(0.13,0.032,0.046),"brass")
+	Props.obox(g,Vector3(117.7,1.94,24.33),Vector3(1.48,0.55,0.08),"red_paint")
+	Props.stencil(g,Vector3(117.7,1.94,24.38),180,"EVAC   /   HANGAR  02",31)
+	Props.stencil(g,Vector3(114.30,1.48,27.55),90,"LAUNCH\nCONTROL",39)
+	for slot in 10:
+		Props.obox(g,Vector3(113.75-slot*0.99,0.022,26.0),Vector3(0.8,0.027,1.32),"fl_planks",Vector3(0,4*sin(slot),0))
 	# the bench on the north wall (west of the rifle's chalk) and the bulb under a tin shade
 	Props.bench(g, Vector3(i.position.x + 0.65, 0, i.position.y + 0.3), 90.0, 0.9)
 	Props.cyl(g, Vector3(117.5, h - 0.15, 26.0), 0.16, 0.08, "tin")
@@ -687,21 +705,55 @@ static func _dress_bunker(d: Node3D) -> void:
 
 
 ## The guard hut: plank walls on a sill, a pent roof with snow, a shut door and a window, a stove pipe, a lantern.
+static func hut_panels() -> Array:
+	return [
+		[Vector3(0,1.15,-1.61),Vector3(4,2.3,0.18),"fl_planks"],
+		[Vector3(-1.91,1.15,0),Vector3(0.18,2.3,3.05),"fl_planks"],
+		[Vector3(1.91,1.15,0),Vector3(0.18,2.3,3.05),"fl_planks"],
+		[Vector3(-1.83,1.15,1.61),Vector3(0.34,2.3,0.18),"planks"],
+		[Vector3(1.07,1.15,1.61),Vector3(1.86,2.3,0.18),"planks"],
+		[Vector3(-0.76,2.23,1.61),Vector3(1.8,0.14,0.18),"beam"],
+		[Vector3(0,2.35,0),Vector3(4,0.13,3.4),"planks"],
+		[Vector3(-0.23,0.43,-1.2),Vector3(2.74,0.86,0.61),"furniture"],
+		[Vector3(1.53,0.51,0.32),Vector3(0.55,1.02,1.27),"beam"]
+	]
+
+
 static func _dress_hut(d: Node3D) -> void:
 	var r: Rect2 = HUT
 	var g: Node3D = Props.group(d, "GuardHut", Vector3(r.get_center().x, 0, r.get_center().y))
 	var hx: float = r.size.x * 0.5
 	var hz: float = r.size.y * 0.5
-	Props.block(g, Vector3(-hx, 0, -hz), Vector3(hx, HUT_H, hz), "planks")
+	for panel: Array in hut_panels():
+		Props.obox(g,panel[0],panel[1],panel[2])
+	Props.obox(g,Vector3(0,0.012,0),Vector3(3.7,0.024,3.17),"floorboards")
+	for x: float in [-1.67,0.16]:
+		Props.obox(g,Vector3(x,1.08,hz),Vector3(0.09,2.16,0.22),"beam")
+	for i in 6:
+		var x := -1.42+i*0.471
+		Props.obox(g,Vector3(x,0.46,-0.88),Vector3(0.43,0.65,0.04),"planks")
+		Props.obox(g,Vector3(x,0.64,-0.84),Vector3(0.15,0.035,0.07),"brass")
+	Props.obox(g,Vector3(-0.15,1.56,-1.49),Vector3(2.6,1.15,0.06),"beam")
+	Props.obox(g,Vector3(-0.15,1.56,-1.45),Vector3(2.48,1.06,0.035),"enamel_green")
+	Props.stencil(g,Vector3(-0.16,1.86,-1.41),180,"CROSSROADS   /   NIGHT WATCH",32)
+	for i in 6:
+		var at := Vector3(-1.13+i*0.39,1.43,-1.417)
+		Props.obox(g,at,Vector3(0.294,0.38,0.016),"paper_old",Vector3(0,0,sin(i)*8))
+		for j in 4:
+			Props.obox(g,at+Vector3(0,0.08-j*0.055,0.014),Vector3(0.17-0.019*j,0.01,0.01),"char")
+		Props.ball(g,at+Vector3(0,0.166,0.013),Vector3.ONE*0.032,"red_paint")
+	Props.lantern(g,Vector3(-1.32,1.18,-1.13),2.29)
+	for z: float in [-0.2,0.32,0.84]:
+		Props.obox(g,Vector3(1.25,0.52,z),Vector3(0.06,0.88,0.45),"machine_green")
+		Props.obox(g,Vector3(1.21,0.5,z),Vector3(0.03,0.17,0.04),"brass")
+	Props.cable(g,Vector3(-1.8,2.25,0.8),Vector3(1.8,2.25,-0.95),0.14)
+	Props.stencil(g,Vector3(1.18,1.28,1.72),180,"SUPPLIES\nCONTROL   >   30 m",35)
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
 			Props.block(g, Vector3(sx * hx - 0.08, 0, sz * hz - 0.08), Vector3(sx * hx + 0.08, HUT_H + 0.1, sz * hz + 0.08), "beam")
-	Props.block(g, Vector3(-hx - 0.05, 0, -hz - 0.05), Vector3(hx + 0.05, 0.18, hz + 0.05), "beam")
 	Props.obox(g, Vector3(0, HUT_H + 0.25, 0), Vector3(r.size.x + 0.7, 0.12, r.size.y + 0.7), "roof", Vector3(-8.0, 0, 0))
 	Props._noshadow(Props.obox(g, Vector3(0, HUT_H + 0.34, 0), Vector3(r.size.x + 0.6, 0.12, r.size.y + 0.6), "snow", Vector3(-8.0, 0, 0)))
-	# the door on the south face (toward the track) and the window on the east face
-	Props.block(g, Vector3(-1.4, 0.0, hz), Vector3(-0.5, 2.0, hz + 0.05), "board_wood")
-	Props.block(g, Vector3(-0.75, 0.95, hz + 0.05), Vector3(-0.65, 1.05, hz + 0.1), "iron")
+	# The frosted east window faces the clearing.
 	Props.block(g, Vector3(hx, 1.1, -1.3), Vector3(hx + 0.03, 1.7, -0.5), "bulb_warm")
 	Props.block(g, Vector3(hx, 1.07, -1.33), Vector3(hx + 0.05, 1.1, -0.47), "beam")
 	Props.block(g, Vector3(hx, 1.7, -1.33), Vector3(hx + 0.05, 1.73, -0.47), "beam")
