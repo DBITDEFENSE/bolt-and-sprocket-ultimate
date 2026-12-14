@@ -62,3 +62,11 @@ addons/webrtc/lib/**/*.dylib filter=lfs diff=lfs merge=lfs -text
 # T-289: launcher trailers (720p, played by the launcher from the installed game)
 launcher/media/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
 launcher/media/**/*.webm filter=lfs diff=lfs merge=lfs -text
+# Winder reference art, editable scene and motion preview
+tools_src/blender/characters/winder/*.png filter=lfs diff=lfs merge=lfs -text
+tools_src/blender/characters/winder/*.blend filter=lfs diff=lfs merge=lfs -text
+tools_src/blender/characters/winder/*.mp4 filter=lfs diff=lfs merge=lfs -text
+tools_src/blender/characters/cast/**/*.png filter=lfs diff=lfs merge=lfs -text
+tools_src/blender/characters/cast/blends/*.blend filter=lfs diff=lfs merge=lfs -text
+tools_src/blender/characters/cast/*.mp4 filter=lfs diff=lfs merge=lfs -text
+tools_src/blender/characters/cast/*.jpg filter=lfs diff=lfs merge=lfs -text

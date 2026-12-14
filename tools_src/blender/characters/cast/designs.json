@@ -1,0 +1,402 @@
+{
+  "front_prompt": "Use case: stylized-concept\nFour original game characters for Gravelight, winter 1944. Make an EXACT MODELING SHEET on plain pure white, aspect 3:2 wide, very high detail, no lines or labels, nothing cropped. Strictly 4 equal width columns. Each column contains two vertically stacked views of ONE person. \nTOP TWO THIRDS: four full length people standing front-on in a relaxed symmetrical modeling A pose with arms out and down 30 degrees clear of their coat and hips, hands open, straight legs slightly apart, feet forward on the same baseline. Whole body from top of hair or cap to bottom of soles. Keep WHITE SPACE between the entire silhouettes. No touching. All face DIRECTLY forward. Each body centered horizontally in its column.\nBOTTOM THIRD: four matching large tightly framed front-facing HEADS only seen straight on, each with identical headwear, hairstyle and same face matching the corresponding person above. Show entire crown, both ears and chin, end at neck, no shoulders or background details. White gap above heads so clear of boots.\nStyle: a grim hand-painted war-film game, natural adult anatomy, beautifully modeled dimensional forms and textured painterly realism, crisp edges, tired individual faces, weathered wool with tactile seams, cracked leather, muted slate / khaki / russet, cool colors, diffused studio light. No cast shadows, text, borders, flags, real insignia, weapons or props. All characters fully clothed with long sleeves and period boots.\nFour columns from LEFT to RIGHT:\n",
+  "back_prompt": "Use case: precise-object-edit\nCreate an accurate REAR ELEVATION texture reference sheet OF THE EIGHT supplied people, four from each input image. Exactly two rows of FOUR full-body BACK views, first reference figures 1 2 3 4 from left to right across the top row, second reference figures 1 2 3 4 across the bottom row. Show ONLY the back of each figure, no faces, no head closeups. Each column exactly one quarter width. 4:3 landscape. Clean white background without shadows. No text, no lines, no logos, no inset images or props. \nKeep each person's exact clothes, colors, proportions, hair and headwear, clean clear seams and authentic wear on the BACK of each garment. Every person faces perfectly straight away from the camera with heels on same line within row, upright, legs apart and parallel, arms symmetrically out and down 30 degrees clear of hips, hands clear of neighboring figures. Neutral orthographic projection. White space around every silhouette. No cropping of shoes or hair. Same game style and lighting as supplied front views.",
+  "sheets": {
+    "squad": [
+      [
+        "dutch",
+        "Broad, rugged Polish-American man mid 30s, square jaw with dark stubble, olive steel helmet, olive drab field jacket, tan webbing suspenders, utility belt pouches, canvas gaiters and brown boots."
+      ],
+      [
+        "peg",
+        "British woman early 30s with pale freckled face, swept auburn hair in low bun, maroon beret, muted earth camouflage smock, brown diagonal shoulder strap and satchel, khaki trousers."
+      ],
+      [
+        "deacon",
+        "Black American man about 30, dark brown skin, strong broad face with short mustache and dark knit watch cap, grease-stained slate-blue mechanic coveralls, light undershirt, tool pouch."
+      ],
+      [
+        "wren",
+        "Slim Polish woman in her twenties with brown eyes and dark hair, charcoal knit cap, brick red scarf, bone-white hood-down tied snow smock, crossbody strap, charcoal trousers and black boots."
+      ]
+    ],
+    "inn": [
+      [
+        "jakub",
+        "Heroic Polish salt miner aged 43, gaunt and resolute, greying hair, soot at his temples, grey flat cap, unbuttoned long field-grey coat with high collar over a patched cream shirt, worn brown trousers."
+      ],
+      [
+        "rother",
+        "Stocky elderly inn regular with ruddy cheeks, grey walrus mustache, brown tweed flat cap and hip length camel coat, chunky green scarf and charcoal trousers."
+      ],
+      [
+        "kubiak",
+        "Wiry middle-aged man with dark side-parted hair, pencil behind one ear, brown corduroy jacket and a wool sweater vest over blue shirt, dark work trousers."
+      ],
+      [
+        "pohl",
+        "Thin stern older woman in grey tied head kerchief, black-blue calf-length winter coat, grey scarf and dark stockings."
+      ]
+    ],
+    "upstairs": [
+      [
+        "trudi",
+        "Young adult innkeeper with a honey blonde braided bun, high collar long sleeve ivory blouse, brown bodice, white work apron over dark green long A-line skirt, sturdy brown ankle boots."
+      ],
+      [
+        "sobotta",
+        "Young male soldier with short sandy hair, round face, plain field-grey side cap, field-grey wool tunic with pockets, leather belt and jackboots."
+      ],
+      [
+        "wiesner",
+        "Railway signalman aged 55 with grey brush mustache, navy peaked railway cap, double breasted navy wool jacket with plain brass buttons, wool trousers."
+      ],
+      [
+        "brandt",
+        "Schoolteacher aged 35 with chestnut hair in a bun and small round spectacles, short burgundy coat over an ankle length brown skirt, knitted scarf."
+      ]
+    ],
+    "crew": [
+      [
+        "kroll",
+        "Blonde woman of 25 with ochre kerchief over a low bun, blue postal jacket, brown leather post satchel diagonally slung over a charcoal calf length skirt."
+      ],
+      [
+        "ammer",
+        "Stocky man aged 54, thick brown moustache, grey sidecap, grey storekeeper dust coat knee length, brass keys on a belt, black work boots."
+      ],
+      [
+        "petersen",
+        "Older male harbour pilot with weatherbeaten face, white brush moustache, navy peaked cap and navy double breasted pea coat with horn buttons, white knit rollneck."
+      ],
+      [
+        "jette",
+        "Lean young woman wearing a faded red knotted head scarf over brown hair, soiled ochre mechanic coveralls, sewn knee patches, leather belt."
+      ]
+    ],
+    "bank": [
+      [
+        "teller",
+        "Narrow-faced anxious male bank clerk aged 27, neatly combed dark hair, ivory collar shirt with garters, charcoal pinstripe vest and dark tie, chain watch."
+      ],
+      [
+        "teller_jessen",
+        "Paymaster aged 54 with a large bald forehead, grey side hair and rimless glasses, navy waistcoat, light blue shirt and black wool trousers."
+      ],
+      [
+        "teller_ruhland",
+        "Polite blonde woman clerk aged 26, victory rolls tied in low bun, high collar white blouse, slate fitted waistcoat and matching long skirt, dark brooch."
+      ],
+      [
+        "teller_pruitt",
+        "Young American private aged 22 with blond cropped hair, olive drab collared shirt and khaki necktie, belt and tan trousers, leather ankle boots."
+      ]
+    ],
+    "hangar": [
+      [
+        "ogpohl",
+        "22-year-old German radio operator with nervous light brown eyes, soft side cap, slate blue wool flight tunic, small headset at neck, dark blue trousers and jackboots."
+      ],
+      [
+        "selwyn",
+        "Squadron pilot with dark hair, mature lean male in brown leather flying helmet with goggles above his forehead, shearling collared brown leather flight jacket, khaki trousers."
+      ],
+      [
+        "riedl",
+        "Worried mid-forties air mechanic, dark receding hair greying at the temples, strong arched brows, midnight-blue one-piece overalls under an open brown leather work vest."
+      ],
+      [
+        "medic",
+        "Male German medical orderly aged 40 with cropped red hair, pale green field tunic, small canvas first aid satchel and white band on left upper arm with no mark."
+      ]
+    ],
+    "salt": [
+      [
+        "miners",
+        "Salt shift boss, stout broad Polish man aged 53 with mutton chops, old brass carbide lamp on black hard hat, indigo mine jacket and chalk-stained tan trousers."
+      ],
+      [
+        "miner_b",
+        "A living coal-dusted Polish man of 32, black curls under grey knit beanie, faded burgundy collarless shirt, brown suspender trousers, craggy features."
+      ],
+      [
+        "miner_c",
+        "Burly middle-aged salt hewer, shaved head, thick dark beard, fastened clay-brown canvas jacket with rope belt, lamp hook and grey trousers."
+      ],
+      [
+        "radio",
+        "Woman switchboard operator aged 30, wavy copper bob, earphones with narrow headband, grey cardigan over green collared blouse and long charcoal skirt."
+      ]
+    ],
+    "village": [
+      [
+        "deserter",
+        "Exhausted 19 year old adult man with short tousled blond hair, oversized plain field grey coat extending halfway down his thighs, rumpled collar, loose belt."
+      ],
+      [
+        "widow",
+        "Woman of 60 dressed in black high-neck calf-length wool dress and buttoned black coat, black head scarf framing lined features."
+      ],
+      [
+        "courier",
+        "Vibrant woman aged 25 with dark brown bob, wine-red knitted cap, olive post jacket, cross strap mail satchel, brown cycling breeches and long boots."
+      ],
+      [
+        "dee",
+        "Italian-American woman aged 31, curled black hair tucked beneath olive garrison cap, khaki blouse and tie under buttoned olive flying jacket, khaki trousers."
+      ]
+    ],
+    "works": [
+      [
+        "hale",
+        "Crisp civilian man in his fifties, neatly slicked silver hair, dark horn rim spectacles, immaculate grey 1940s three piece suit with black tie."
+      ],
+      [
+        "siedlung_father",
+        "44-year-old father, worried, close brown hair side parted, bushy brows, striped blue work shirt with sleeves to wrists under dark overalls with a steel buckle."
+      ],
+      [
+        "railwayman",
+        "Experienced rail yard signalman of 61 with gaunt white whiskered face and deep burgundy peaked cap, heavy dark petrol-blue reefer jacket, brass buttons, dark trousers."
+      ],
+      [
+        "harms",
+        "Woman cannery worker aged 34 with short light brown curls tucked under pale green hair wrap, worn navy sweater under stained ivory rubber apron, grey trousers and wellington boots."
+      ]
+    ],
+    "coast": [
+      [
+        "bartsch",
+        "Retired soldier now a night watchman, man of sixty, thick grey mustache, black watch cap, thick olive green mid-thigh coat with fur collar, leather gloves."
+      ],
+      [
+        "lenz",
+        "Female wages clerk aged 46 with neat chestnut hair brushed back into a bun, thin spectacles, rust brown wool blazer over prim cream blouse, long matching skirt."
+      ],
+      [
+        "schramm",
+        "Woman relief typist aged 19, adult with short strawberry blonde curled bob in period pin waves, oatmeal knit cardigan, white collar, calf length burgundy skirt."
+      ],
+      [
+        "kahlke",
+        "Forty year old chief diesel mechanic at sea, stout man with short brown beard and bushy eyebrows, navy wool watch cap, dark brown oilskin jacket, striped knit collar, navy trousers."
+      ]
+    ],
+    "allies": [
+      [
+        "pietsch",
+        "19-year-old adult signalman aboard a submarine, short sandy hair under navy sailor cap, wide blue sailor collar with white piping and black neckerchief, navy sailor trousers."
+      ],
+      [
+        "partisan",
+        "Polish woman partisan age 28, black knit cap over dark braid, short grey civilian wool coat, white over red two-tone armband and dark brown breeches, leather satchel."
+      ],
+      [
+        "soviet_scout",
+        "Young man with cropped dark hair, slender face and khaki sidecap, dust-colored high-collar pullover tunic with plain brass buttons, riding trousers, canvas belt."
+      ],
+      [
+        "volkssturm",
+        "Elderly German male deserter, dignified white mustache, grey field cap and worn walnut brown wool overcoat over a high-collar sweater, grey trousers, no insignia."
+      ]
+    ],
+    "relief": [
+      [
+        "commando",
+        "Strong British soldier aged 30, neatly trimmed russet beard, dark green beret and khaki battledress with sturdy webbing."
+      ],
+      [
+        "shore_party",
+        "German harbour sailor, square jaw, rugged, dark stubble, navy peaked cap and dark blue naval wool jacket with brass buttons, ivory turtleneck and navy trousers."
+      ],
+      [
+        "paratrooper",
+        "Young Black American paratrooper with dark skin wearing a netted grey-green steel helmet, tan jump suit, khaki cross straps and boots."
+      ],
+      [
+        "mp",
+        "US range guard with clean shaven serious jaw and white steel helmet, olive drab field jacket, plain black armband and white crossbelt, pressed olive trousers."
+      ]
+    ],
+    "fallen": [
+      [
+        "soldier",
+        "Male soldier zombie with pallid sunken face, crooked jaw and purple pinprick eyes, dented plain steel helmet, field grey double breasted greatcoat to the knee, weathered brown belt and black boots."
+      ],
+      [
+        "villager",
+        "Female villager zombie in torn ochre checked blouse, dark brown long work skirt and faded red kerchief. Gaunt grey cheekbones, disheveled greying hair, violet eyes."
+      ],
+      [
+        "miner",
+        "Male mine zombie with coal streaks darkening his ash-grey undead face, tiny violet eyes, battered steel mine helmet with lamp, sooty brown jacket with suspenders and work boots."
+      ],
+      [
+        "labstaff",
+        "Male laboratory zombie, balding grey hair, pale blue lifeless skin with specks of dried blood, violet eyes, cracked round spectacles, soiled ivory knee length lab coat with pens, blue trousers."
+      ]
+    ],
+    "port": [
+      [
+        "technician",
+        "Emaciated male mechanic zombie, cold pale grey skin, mad violet eyes, faded blue overalls with dark elbow patches, rolled wool cap and brown gloves."
+      ],
+      [
+        "sailor",
+        "Young male undead sailor, jagged yellow teeth, purple eyes, blackened swollen lips, black flat naval cap and striped sailor shirt under dark navy pea jacket."
+      ],
+      [
+        "dockworker",
+        "Heavy-set bearded male harbour zombie, drowned grey-blue skin, violet eyes and ochre fisherman's sou'wester with ochre oilskin coat, striped sweater and rubber boots."
+      ],
+      [
+        "nurse",
+        "Undead adult woman with violet eyes, ash face, sunken cheeks, 1940s white folded paper nurse cap, stained grey-blue calf-length nurse dress and ivory work apron, dotted with dried blood."
+      ]
+    ],
+    "returned": [
+      [
+        "soviet",
+        "Frostbitten adult male zombie with hollow grey face and ragged teeth, fur hat with ear flaps, heavy grey brown wool double-breasted greatcoat belted at waist to mid calf, white cloth footwraps."
+      ],
+      [
+        "soviet_tunic",
+        "Male zombie with frost in his dark eyebrows, bluish skin, dark eye circles, dusty tan side cap, olive pullover field tunic, plain frame belt, khaki breeches and wrapped puttees."
+      ],
+      [
+        "soviet_burial",
+        "Male zombie with exposed icy face in shadow of a ragged taupe canvas hood, tan canvas burial cape tied with cord across chest, wrapped sleeves with hands clear, dark wool trousers."
+      ],
+      [
+        "fire_zombie",
+        "Male zombie with charred charcoal skin and a few glowing ember cracks, no flames. Slightly scorched torn grey tunic and boots with remnants of leather straps. Wispy burnt hair."
+      ]
+    ],
+    "flood": [
+      [
+        "drowned",
+        "Male drowned ratings zombie. Bloated blue-grey undead face, stringy wet hair, violet eyes, barnacles on torn dark navy submariner uniform, striped vest and salt stained boots."
+      ],
+      [
+        "drowned_diver",
+        "Male drowned corpse in faded mustard canvas harbourside diving suit, corroded closed brass diving helmet with round glass port showing pale violet eyes, heavy weighted boots, thick gloves."
+      ],
+      [
+        "bellringer",
+        "Gaunt man zombie with collapsing aquiline face, bald head and tiny violet irises, ripped brown thigh length sackcloth tunic with three dark horizontal chest straps and a rope belt, dark cotton trousers."
+      ],
+      [
+        "glasshide",
+        "Male cadaver in torn blue-grey miner jacket. Shattered violet crystalline veins on the skin like crazed kiln glass, glassy bald scalp, luminous pinpoint violet eyes, frosted iron boots."
+      ]
+    ],
+    "flight": [
+      [
+        "airship_crew",
+        "Dead male airship crewman, thin with gaunt grey skin, tiny violet irises, black leather aviator cap with goggles above forehead, black padded leather jacket, charcoal trousers."
+      ],
+      [
+        "bordschuetze",
+        "Male phantom gunner zombie with severe gaunt features, milky violet eyes, ribbed leather flying cap with headset, brown shearling flight suit with ochre life vest, wool-lined gloves."
+      ],
+      [
+        "jumpjockey",
+        "Undead male test flier with dusty pale skin, blackened lips and purple eyes. Pale grey open pilot helmet with chin strap, faded orange flight suit with dark cross harness and small boxy steel backpack."
+      ],
+      [
+        "duesenlaeufer",
+        "Undead male pilot with exposed ashen face and violet eyes, dark blue flight suit with brass buckles and thick leather harness, compact twin cylindrical jump pack on back, tinted goggles on brow."
+      ]
+    ],
+    "range": [
+      [
+        "suited",
+        "Pale male zombie in heavy ivory 1940s retrofuturist pressure suit, round glass helmet showing hollow face inside, thick rubber joints and chest gauges, pale boots."
+      ],
+      [
+        "burrower",
+        "Worker zombie with white salt caked skin and violet irises, dented sulphur yellow hard hat, dry dusty ochre jumpsuit with torn elbows. Ash pale boots."
+      ],
+      [
+        "canary",
+        "Undead woman with gaunt discolored violet eyed face visible in a round glass hood, mustard yellow rubber hazmat coverall with black seals and small canisters, heavy black gloves."
+      ],
+      [
+        "backorder",
+        "Retrofuturist humanoid automaton of black oxidized steel and chrome, no human skin. Oval mask with thin luminous violet horizontal slit, narrow waist, tapered black coat with ledgers embossed in brass, jointed dark boots."
+      ]
+    ],
+    "pit": [
+      [
+        "foreman",
+        "Imposing male undead mine foreman with craggy grey half-decayed face, peak cap welded into iron helmet with large lamp, riveted shoulder guards and distressed leather apron over dark mine jacket."
+      ],
+      [
+        "screamer",
+        "Female undead adult nurse, ash-pale contorted face with mouth wide open screaming, winged ivory nursing headpiece, burgundy cape over pale floor-length nursing uniform, violet eyes."
+      ],
+      [
+        "der_kielholer",
+        "Huge undead male salvage captain in ornate verdigris and brass deep sea diving helmet with large round port revealing violet light, lead chest plates over dark green canvas, enormous brown gloves."
+      ],
+      [
+        "der_koloss",
+        "Towering broad undead man with grey-violet dead skin, torn military tunic straining over a massive muscular body, balding brutal grim face, heavy iron cuffs at wrists, damaged boots."
+      ]
+    ],
+    "homage": [
+      [
+        "cousin_hammer",
+        "Haunted porcelain doll in the form of a young adult woman, glass eyes and pale fine cracked glaze on cheeks, long blonde braid, oversized ankle length buttoned brown wool winter coat, red mittens."
+      ],
+      [
+        "cousin_reach",
+        "Long-armed haunted porcelain doll in the form of an adult woman, glass eyes, cracked porcelain face, short brown bob with bangs, high-neck long ivory nightgown below knees with a long sleeved grey cardigan."
+      ],
+      [
+        "cousin_alix",
+        "Haunted porcelain doll in the form of an adult woman, dark hair in twin buns, cracked porcelain face, oversized modest long-sleeve navy blue Sunday dress below knee, high white collar, large red ribbon on chest and dark stockings."
+      ],
+      [
+        "paul",
+        "Heroic male strongman with a kind face, huge dark brown beard, dark crimson skin with iron plated shoulders, torn green knit cap, rolled sleeves and dog tags, olive heavy work trousers."
+      ]
+    ],
+    "finale": [
+      [
+        "kranfuehrer",
+        "Male zombified crane operator with bony face, faded red hard hat, cracked face streaked with grease, battered yellow industrial harness, dark brown coveralls, steel fittings on belt."
+      ],
+      [
+        "bordwart",
+        "Middle aged undead aircraft mechanic with slick greying hair, half dead face with tiny violet eyes, metal headset, navy blue work suit with violet electrical tendrils embedded in his collar."
+      ],
+      [
+        "account_manager",
+        "Tall elegant female-shaped retro-futurist executive automaton, black sculpted mechanical face patterned with brass ledger lines, narrow violet optical slit, high collared aubergine tailored long coat over black metal legs and gloved hands."
+      ],
+      [
+        "testpilot",
+        "Male 1940s experimental astronaut zombie in scuffed silver pressure suit with circular helmet, dark smoked bronze opaque visor with dim amber reflection, strapped harness and twin compact jet pack."
+      ]
+    ],
+    "watch": [
+      [
+        "the_slender",
+        "Very tall, thin, calm male harbour watchman zombie with kind pale human face and complete features, slick dark hair under a black peaked cap, high collared long charcoal wool greatcoat with brass buttons, faded scarf and a ring of keys at the belt."
+      ],
+      [
+        "fuhrmann",
+        "Deceased male coachman, pale gaunt face and tattered beard, black flat-brimmed carter hat, rope at shoulder, long weatherworn brown waxed coat with cracked leather straps and mud-stained boots."
+      ],
+      [
+        "villager_f",
+        "Older female farm zombie with cracked grey undead face, violet eyes, grey headscarf, faded green long-sleeve blouse and stained ochre work apron over long brown skirt."
+      ],
+      [
+        "ganger",
+        "Gaunt male village zombie in his sixties, thinning hair, violent violet pinprick irises, ashen skin, crooked snarl with missing teeth, faded red plaid shirt under coal grey waistcoat, muddy trousers."
+      ]
+    ]
+  }
+}

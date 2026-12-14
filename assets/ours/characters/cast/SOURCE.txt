@@ -1,0 +1,9 @@
+Title: GRAVELIGHT character gallery
+Authors: GRAVELIGHT project, generated with OpenAI image generation and Codex
+Source: tools_src/blender/characters/cast/build_cast.py, designs.json, fits.json and refs/*.png. Shared geometry and export code in tools_src/blender/characters/winder/build.py.
+License: Ours (original project assets)
+Credit line: GRAVELIGHT
+Format: glTF binary, 19-bone skinned meshes with embedded 1024 x 1024 colour atlases
+Files used: char_*.glb
+Game use: tools/cast_catalog.gd and tools/winder_gallery.tscn
+Notes: Motion is supplied separately at preview time. The source artwork, editable scenes and review movie stay outside the runtime asset folder.

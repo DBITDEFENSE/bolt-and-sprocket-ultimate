@@ -1,5 +1,10 @@
 # CHARACTER_PIPELINE: making a skinned human for GRAVELIGHT (T-091)
 
+For the **Crossroads winder operator**, see the [reference art, Blender build and Godot gallery](../tools_src/blender/characters/winder/README.md).
+This standalone character uses the same skeleton and animation library with one baked material.
+The [cast gallery](../tools_src/blender/characters/cast/README.md) extends that workflow to the squad, survivors, relief kits, enemy archetypes and bosses.
+Run [PreviewCast.bat](../PreviewCast.bat) to review these models separately from the modular gameplay characters below.
+
 Every humanoid in the game (the Gänger hordes now; the squad, Jakub, the patrons and the Cousins next) is built by
 script in headless Blender, skinned to the one shared skeleton (`ZombieRig`, 19 bones named after Godot's
 `SkeletonProfileHumanoid`), and merged in Godot into a two-surface mesh that every MZ clip, posture layer, IK

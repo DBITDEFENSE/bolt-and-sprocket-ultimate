@@ -1,5 +1,13 @@
 # Zombie overhaul asset usage
 
+The [Crossroads winder operator](tools_src/blender/characters/winder/README.md) uses five original AI-generated
+reference views and a Blender mesh fitted to ZombieRig. Its [source record](assets/ours/characters/winder/SOURCE.txt)
+lists the build inputs. The Godot gallery loads the existing animation library separately.
+
+The [cast gallery](tools_src/blender/characters/cast/README.md) adds 88 fitted characters
+with 22 front and portrait sheets and 11 rear sheets. See the
+[source record](assets/ours/characters/cast/SOURCE.txt) for the Blender inputs.
+
 The project's canonical ledger remains [docs/ASSETS.md](docs/ASSETS.md).
 The owner supplied MoCap Online Zombie Starter 2.7 on 2026-11-09. Original FBXs are
 kept under `assets/user_supplied/mocap_online/zombie_starter_2_7/` (ignored); derived
@@ -55,5 +63,5 @@ free-asset intake rule. The Motus demonstration body/textures are not used in th
 `tools/zombie_mocap_build.ps1` repeats conversion and import. Config/source hashes, measured
 speeds and contacts are in `docs/captures/after/mocap/conversion.json`; those measurements
 are not animation files. Runtime promotion is recorded separately in the overhaul plan.
-There are 28 converted clips from 26 distinct source FBXs; the two swipe trims are not new
-performances. Timing maps sample the licensed recording; they do not author replacement poses.
+The current manifest has 30 clips from 26 distinct source FBXs. Two swipe trims and two
+turns with extracted yaw reuse recordings. Timing maps sample the licensed recordings.
