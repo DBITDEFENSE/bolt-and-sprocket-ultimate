@@ -31,7 +31,7 @@
   - Three older launcher trailers still end on a GRAVELIGHT card.
   - Co-op details: the canopy isn't mirrored to clients, tracers are host-only.
   - Full list: `docs/NOT_DONE.md` A32, A33, D13.
-- **What ran:** script check 1,419 scripts, 0 failed; 168 unit tests on the areas touched since T-421 (fear director, snatch, Deep body, story props, lobby, player card, profile, perks, Mole Rat Rum), all green; the Fear check probe (exit 0, no script errors); the stills and the clip (exit 0). The full unit suite was still running at the merge: its result follows in the next commit, and any red gets fixed on master.
+- **What ran:** script check 1,419 scripts, 0 failed; 168 unit tests on the areas touched since T-421 (fear director, snatch, Deep body, story props, lobby, player card, profile, perks, Mole Rat Rum), all green; the Fear check probe (exit 0, no script errors); the stills and the clip (exit 0). The full unit suite on the merged code: 4,094 of 4,096 pass. Both reds are in `test_movement_perf` (UPDATE 34's zombie body merge, untouched by UPDATE 36): one fails alone too (NOT_DONE B18, already listed), the other passes when its file runs alone.
 
 ---
 
