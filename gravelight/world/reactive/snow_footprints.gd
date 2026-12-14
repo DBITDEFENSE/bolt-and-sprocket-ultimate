@@ -10,6 +10,8 @@ extends Node3D
 const SCAN_SECONDS: float = 0.1
 const KIND_BOOT: float = 0.0
 const KIND_DRAG: float = 1.0
+const KIND_HOOF := 2.0
+const KIND_TIRE := 3.0
 const SHADER: String = """
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled, specular_disabled;
@@ -24,7 +26,7 @@ void vertex() {
 	v_kind = INSTANCE_CUSTOM.y;
 }
 void fragment() {
-	vec4 t = texture(atlas, vec2(UV.x * 0.5 + v_kind * 0.5, UV.y));
+	vec4 t = texture(atlas, vec2((UV.x + v_kind) * 0.25, UV.y));
 	ALBEDO = t.rgb;
 	ALPHA = t.a * v_alpha;
 	ROUGHNESS = 0.95;
@@ -101,12 +103,41 @@ func _process(delta: float) -> void:
 	_scan = SCAN_SECONDS
 	for n: Node in get_tree().get_nodes_in_group(&"players"):
 		var p: Node3D = n as Node3D
-		if p != null and p.visible:
+		if p is Player and p.carry != null:
+			_last.erase(p.get_instance_id())
+		elif p != null and p.visible:
 			step(p.get_instance_id(), p.global_position, KIND_BOOT)
+	for bike: Node3D in get_tree().get_nodes_in_group(&"motorcycles"):
+		var id := bike.get_instance_id()
+		if bike.seated():
+			tread(id, bike.global_transform * Vector3(0, 0, 0.76))
+		else:
+			_last.erase(id)
 	var d: Object = get_parent().get("director") if get_parent() != null else null
 	if d != null and d.has_method("active_zombies"):
 		for z: Node3D in d.call("active_zombies"):
 			step(z.get_instance_id(), z.global_position, KIND_DRAG)
+
+
+## Sample the back wheel along the travelled segment so fast bikes don't skip
+## prints. A hoist or respawn breaks the trail. Never stamp on a light well.
+func tread(id: int, at: Vector3) -> void:
+	if not on_snow(at):
+		_last.erase(id)
+		return
+	var previous: Vector3 = _last.get(id, at)
+	var run := at - previous
+	var length := run.length()
+	if length > 4.0 or length < 0.001:
+		_last[id] = at
+		return
+	var dir := run / length
+	while length >= 0.4:
+		previous += dir * 0.4
+		if on_snow(previous):
+			place(previous, atan2(dir.x, dir.z), KIND_TIRE)
+		length -= 0.4
+	_last[id] = previous
 
 
 ## One walker's position this scan: a print every `stride` metres on snow.
@@ -134,27 +165,31 @@ func place(at: Vector3, yaw: float, kind: float, left: bool = true) -> void:
 	var i: int = _next
 	_next = (_next + 1) % max_prints
 	var sz: Vector3 = Vector3(0.15, 1.0, 0.31) if kind == KIND_BOOT else Vector3(0.2, 1.0, 0.5)
+	if kind == KIND_HOOF:
+		sz = Vector3(0.215, 1, 0.24)
+	elif kind == KIND_TIRE:
+		sz = Vector3(0.17, 1, 0.43)
 	if not left:
 		sz.x = -sz.x   # the right foot: the same print mirrored
-	var b: Basis = Basis(Vector3.UP, yaw + randf_range(-0.12, 0.12)) * Basis.from_scale(sz)
+	var b: Basis = Basis(Vector3.UP, yaw + (0.0 if kind == KIND_TIRE else randf_range(-0.12, 0.12))) * Basis.from_scale(sz)
 	_mm.set_instance_transform(i, Transform3D(b, Vector3(at.x, ground_y + 0.021 + 0.00001 * float(i), at.z)))
 	_mm.set_instance_custom_data(i, Color(_t, kind, 0, 0))
 	made += 1
 
 
-## Two prints side by side in a 128 x 64 atlas: a hobnailed boot (left) and a dragged, shuffling foot (right).
+## Boot, dragged foot, horseshoe and chevron tread in a single 256 x 64 atlas.
 ## Pressed snow: a cold blue-grey hollow with a bright crushed rim.
 static func atlas() -> ImageTexture:
 	if _atlas != null:
 		return _atlas
-	var img: Image = Image.create(128, 64, false, Image.FORMAT_RGBA8)
+	var img: Image = Image.create(256, 64, false, Image.FORMAT_RGBA8)
 	var hollow: Color = Color(0.26, 0.31, 0.43)   # pressed snow in shadow: it reads at night
 	var rim: Color = Color(0.93, 0.95, 1.0)
 	var noise: FastNoiseLite = FastNoiseLite.new()
 	noise.seed = 1944
 	noise.frequency = 0.15
 	for y: int in 64:
-		for x: int in 128:
+		for x: int in 256:
 			var c: Color = Color(0, 0, 0, 0)
 			var u: float = (float(x % 64) + 0.5) / 64.0 * 2.0 - 1.0    # -1..1 across
 			var v: float = (float(y) + 0.5) / 64.0 * 2.0 - 1.0         # -1..1 along (heel at -1)
@@ -164,6 +199,18 @@ static func atlas() -> ImageTexture:
 				var sole: float = Vector2(u / 0.62, (v - 0.32) / 0.62).length()
 				var heel: float = Vector2(u / 0.5, (v + 0.6) / 0.36).length()
 				d = minf(sole, heel)
+			elif x >= 192:
+				# Interrupted chevrons cut across the tyre's two compressed shoulders.
+				var lug := absf(fposmod(v * 4.0 - absf(u) * 0.74, 1.0) - 0.5)
+				d = maxf(absf(u) / 0.85, 0.05 if lug < 0.26 or absf(u) > 0.58 else 0.89)
+			elif x >= 128:
+				# Rounded toe, open heel and individual nail holes.
+				var radius := Vector2(u, v * 0.84).length()
+				d = absf(radius - 0.61) / 0.24
+				if v < -0.41:
+					d = maxf(absf(absf(u) - 0.51) / 0.23, absf(v) / 0.86)
+				if absf(absf(u) - 0.57) < 0.06 and absf(v) < 0.39 and (y % 8) < 3:
+					d += 0.7
 			else:
 				# a drag: a long smeared trough, scuffed at the toe
 				d = Vector2(u / (0.55 - 0.15 * v), v / 0.95).length()

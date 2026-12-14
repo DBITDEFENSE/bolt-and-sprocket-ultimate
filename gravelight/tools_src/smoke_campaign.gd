@@ -179,7 +179,12 @@ func _run() -> void:
 	RoundManager.break_left = 1.0
 	var r11: bool = await _until(func() -> bool: return RoundManager.current_round == 11 and RoundManager.state == RoundManager.State.ROUND, 10.0)
 	_check(r11, "round 11 began on Map 1")
-	_check(RoundManager.round_total == RoundManager.zombie_count(11, RoundManager.players, GLData.table("rounds")), "round 11 has round-11 zombie count (%d for %d players)" % [RoundManager.round_total, RoundManager.players])
+	# Der Koloss takes a share of the wave when his visit falls on the arrival round.
+	var expected := RoundManager.zombie_count(11, RoundManager.players, GLData.table("rounds"))
+	var koloss := map.get_node_or_null("KolossRound") as KolossRound
+	if koloss != null and koloss.phase != HomageEncounter.Phase.IDLE and koloss.event_round == 11:
+		expected = HomageEncounter.horde_count(expected, koloss.cfg)
+	_check(RoundManager.round_total == expected, "round 11 has round-11 zombie count (%d for %d players)" % [RoundManager.round_total, RoundManager.players])
 	await _secs(6.0)
 	var near: int = 0
 	for n: Node in get_tree().get_nodes_in_group(&"bots"):
@@ -214,6 +219,9 @@ func _run() -> void:
 			var m: MapRoot = _map()
 			return m != null and m.map_id == &"map02_totenhafen" and m.is_node_ready(), 60.0)
 		_check(to2, "Map 2 loaded after the cutscene")
+		if not to2:
+			_finish()
+			return
 		await _secs(2.0)
 		_check(RoundManager.current_round == 33 and RoundManager.state == RoundManager.State.BREAK, "Map 2 starts after round 33")
 		_verify_restored(_map())

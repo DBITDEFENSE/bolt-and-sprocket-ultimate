@@ -3,7 +3,7 @@ extends Node
 ## is carried into the saddle), opens it up along the crossroads road (faster than the horse's gallop, faster still
 ## with the boost; at speed the hands are on the bars until the weapon is wanted, then the gun comes up with a wider
 ## cone), brakes and rolls back, turns a tight loop in the west field (leaning into it, the view turning with it),
-## will not go into the yard through the open gate, stops dead with a knock against the drums, rides down one of the
+## enters the yard through the open gate, stops dead with a knock against the drums, rides down one of the
 ## dead on the road, gets off on a free spot, follows a remote rider's body, goes back to its stand when left alone
 ## with nobody near, and puts a downed rider off. A bot never gets on, zombies and shots pass it. Headless, silent.
 ##   godot --headless --audio-driver Dummy --path . res://gravelight/tools_src/smoke_motorcycle.tscn
@@ -228,16 +228,14 @@ func _run() -> void:
 	_check(absf(wrapf(_p.rotation.y - m.rotation.y, -PI, PI) - view0) < 0.3, "the rider's view turns with it")
 	_check(m.refusals == 0 and m.crashes == 0, "nothing refused or hit on the way (%d, %d)" % [m.refusals, m.crashes])
 
-	# ---- it will not go into the yard, even through the open gate
+	# ---- the open gate admits a rider
 	var gate: Node = _map.get_node_or_null("Gameplay/Door_Gate")
 	if gate != null and gate.has_method("open"):
 		gate.call("open", 0)
 	await _secs(1.5)
 	_place(m, Vector3(18.0, 0, 55.0), 0.0)
-	var ref0: int = m.refusals + m.crashes
-	var b: Array = await _ride(m, 0.0, 0.6, false, 3.0)
-	_check(m.global_position.z > 48.0 and _zone(m.global_position) == &"GROUNDS", "it does not go through the open gate into the yard (z %.2f, %s)" % [m.global_position.z, str(_zone(m.global_position))])
-	_check(m.refusals + m.crashes > ref0, "it refused the yard (%d refusals, %d crashes)" % [m.refusals, m.crashes])
+	var b: Array = await _ride(m, 0.0, 0.6, false, 2.15)
+	_check(m.global_position.z < 47.8 and _zone(m.global_position) == &"YARD", "through the open gate into the yard (z %.2f)" % m.global_position.z)
 	# ---- a crash: the drums in the east field at speed
 	var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(47.0, 0.5, 56.0), Vector3(47.0, 0.5, 40.0), 1))
 	_check(not hit.is_empty(), "the drums stand in the east field (%s)" % str(hit.get("position", "nothing")))

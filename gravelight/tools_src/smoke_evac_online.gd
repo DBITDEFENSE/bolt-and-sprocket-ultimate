@@ -1,5 +1,5 @@
 extends Node
-## Loopback: a client directs the flight, sees the host change the scene, then boards first.
+## Loopback: a client rides the well hoist, directs the flight, sees the host change the scene, then boards first.
 ## Keep the test driver on the root across the network loading screen.
 const FAST := {"arm_down_at":0.2,"arm_down_seconds":0.5,"count_at":0.3,"ignite_at":1.1,"main_at":1.4,"liftoff_at":1.6,"gone_after":1.9}
 const MAP: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
@@ -101,10 +101,21 @@ func _host_tick(_delta: float) -> void:
 				RoundManager.stop()
 				map.get_node("Gameplay/InnOpening").cancel()
 				map.get_node("Gameplay/Door_Rocket").open()
+				GameState.open_zone(&"YARD")
+				GameState.open_zone(&"GROUNDS")
+				GameState.set_flag(&"deep_well")
 				var desk = map.get_node("LaunchDesk")
 				desk.launch.cfg = desk.launch.cfg.duplicate(true)
 				desk.launch.cfg.merge(FAST,true)
+				_goto("well")
+		"well":
+			var bike: Motorcycle = map.get_node("Motorcycles/Krad")
+			if bike.seated() and bike.global_position.y < -9 and GameState.is_zone_open(&"GALLERIES"):
+				_log("client and bike descended on host")
 				_goto("impact")
+			elif _step_t > 28:
+				_fail("client never reached galleries " + str(bike.global_position))
+				_finish()
 		"impact":
 			if map.get_node("LaunchDesk").destroyed:
 				_log("client selected, ruins present on host")
@@ -169,6 +180,31 @@ func _client_tick(_delta: float) -> void:
 				var desk = map.get_node("LaunchDesk")
 				desk.launch.cfg = desk.launch.cfg.duplicate(true)
 				desk.launch.cfg.merge(FAST,true)
+				_goto("bike")
+		"bike":
+			var bike: Motorcycle = map.get_node("Motorcycles/Krad")
+			me.global_position = bike.global_position + Vector3.RIGHT
+			if _step_t > 1.0:
+				bike.input_override = Vector3.ZERO
+				map.session.request_interact(bike.use)
+				_goto("mount")
+		"mount":
+			var bike: Motorcycle = map.get_node("Motorcycles/Krad")
+			if bike.seated() and me.carry == bike:
+				bike.routes._relocate(Vector3(10,0,39.7),0)
+				_goto("hoist")
+		"hoist":
+			var bike: Motorcycle = map.get_node("Motorcycles/Krad")
+			if _step_t > 1.0 and bike.routes.try_hoist(me):
+				_goto("landing")
+		"landing":
+			var bike: Motorcycle = map.get_node("Motorcycles/Krad")
+			if bike.global_position.y < -9 and me.global_position.y < -8 and GameState.is_zone_open(&"GALLERIES") and _step_t > 1.0:
+				_log("client arrived in the galleries")
+				bike.dismount_wanted = true
+				_goto("dismount")
+		"dismount":
+			if me.carry == null:
 				_goto("select")
 		"select":
 			var desk = map.get_node("LaunchDesk")

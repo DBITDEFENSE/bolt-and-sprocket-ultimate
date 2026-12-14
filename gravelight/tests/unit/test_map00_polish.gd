@@ -140,6 +140,20 @@ func test_footprints_only_on_open_snow() -> void:
 	assert_eq(fp.made, before, "no prints in a hole")
 
 
+func test_tire_tracks_follow_wheel_spacing_and_stop_at_shaft_transfers() -> void:
+	var fp := SnowFootprints.new()
+	fp.areas = [AABB(Vector3(-10,-1,-10), Vector3(20,3,20))] as Array[AABB]
+	add_child_autofree(fp)
+	fp.tread(42, Vector3.ZERO)
+	fp.tread(42, Vector3(0,0,1.3))
+	assert_eq(fp.made, 3, "fill between scans at speed")
+	fp.tread(42, Vector3(0,0,9.0))
+	fp.tread(42, Vector3(0,-10,9))
+	fp.tread(42, Vector3(0,0,8))
+	assert_eq(fp.made, 3, "no streak on relocation or underground")
+	assert_eq(SnowFootprints.atlas().get_width(), 256)
+
+
 func test_audio_zone_round_gates() -> void:
 	var z: AudioZone = AudioZone.new()
 	z.max_round = 2

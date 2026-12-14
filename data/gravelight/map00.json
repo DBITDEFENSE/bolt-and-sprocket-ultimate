@@ -344,12 +344,33 @@
         35.95
       ],
       "rail_yaw": 0.0,
+      "crossroads_routes": true,
       "zones": [
         "YARD",
-        "GROUNDS"
+        "GROUNDS",
+        "CELLAR",
+        "LAGERKELLER",
+        "MASCHINENRAUM",
+        "OLD_CELLAR",
+        "TAPROOM",
+        "UPSTAIRS",
+        "STABLE",
+        "FORSTWEG",
+        "STELLUNG",
+        "HALLE_EINS",
+        "HALLE_ZWEI",
+        "SCHNEISE",
+        "FLUGFELD",
+        "FRIEDHOF",
+        "KIRCHE",
+        "KRYPTA",
+        "SCHMUGGLERGANG",
+        "GALLERIES",
+        "WORKINGS",
+        "BOTTOM"
       ],
       "look": "noriker",
-      "_doc": "T-240 the carters' Noriker, tied at a hitching rail under the hoist ledge by the stable's south wall (east of the Thompson chalk at x 22, 7.5 m from the yard zip line's landing post (T-268: it moved east of the cart), across the yard from the tower's ladder). yaw 0 = it faces north, toward the rail and the wall. zones: where it may stand (the yard; the grounds once the gate is open): it refuses the stable's door, the inn and the tower. The rail's collider is on the map-edge layer (players are stopped, zombies and shots pass), so the baked navmesh is untouched. Tuning: data/gravelight/horse.json"
+      "_doc": "T-240 the carters' Noriker, tied at a hitching rail under the hoist ledge by the stable's south wall (east of the Thompson chalk at x 22, 7.5 m from the yard zip line's landing post (T-268: it moved east of the cart), across the yard from the tower's ladder). yaw 0 = it faces north, toward the rail and the wall. Rides through open Crossroads zones, including the Deep. The rail's collider is on the map-edge layer (players are stopped, zombies and shots pass), so the baked navmesh is untouched. Tuning: data/gravelight/horse.json"
     }
   ],
   "motorcycles": [
@@ -361,10 +382,32 @@
         -3.6
       ],
       "yaw": 25.0,
+      "crossroads_routes": true,
       "zones": [
-        "GROUNDS"
+        "GROUNDS",
+        "CELLAR",
+        "LAGERKELLER",
+        "MASCHINENRAUM",
+        "OLD_CELLAR",
+        "TAPROOM",
+        "UPSTAIRS",
+        "STABLE",
+        "YARD",
+        "FORSTWEG",
+        "STELLUNG",
+        "HALLE_EINS",
+        "HALLE_ZWEI",
+        "SCHNEISE",
+        "FLUGFELD",
+        "FRIEDHOF",
+        "KIRCHE",
+        "KRYPTA",
+        "SCHMUGGLERGANG",
+        "GALLERIES",
+        "WORKINGS",
+        "BOTTOM"
       ],
-      "_doc": "T-410 the dispatch rider's Krad, on its side stand on the crossroads road in front of the inn, 7.5 m east of the front steps (Door_Front, 'Out Front', at x 20): seen side-on from the door, its nose toward the road out. yaw 25 = it faces north-north-west. zones: it is ridden only on the GROUNDS (the ring of open snow round the inn, the stable and the yard: the crossroads, the crash field, the carters' road), never into the yard, a house or off the map. Clear of the bots' grounds ring (z -7, 2.4 m from its front tyre) and the wreck loop (x 31, 3.5 m), of the round 1 opening's runners (the fence gaps at x 8..11.5 and 19..22) and of the Sherman's route and park (south). Its body is on the map-edge layer (players are stopped, zombies and shots pass), so the baked navmesh is untouched. Tuning: data/gravelight/motorcycle.json"
+      "_doc": "T-410 the dispatch rider's Krad, on its side stand on the crossroads road in front of the inn, 7.5 m east of the front steps (Door_Front, 'Out Front', at x 20): seen side-on from the door, its nose toward the road out. yaw 25 = it faces north-north-west. Rides through open Crossroads zones, including the Deep. Clear of the bots' grounds ring (z -7, 2.4 m from its front tyre) and the wreck loop (x 31, 3.5 m), of the round 1 opening's runners (the fence gaps at x 8..11.5 and 19..22) and of the Sherman's route and park (south). Its body is on the map-edge layer (players are stopped, zombies and shots pass), so the baked navmesh is untouched. Tuning: data/gravelight/motorcycle.json"
     }
   ],
   "wall_buy_spawns": [

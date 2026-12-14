@@ -13,9 +13,8 @@ extends CharacterBody3D
 ## In a zombie game: zombies ignore it and cannot hurt it (its body is on the map-edge layer: players and bots are
 ## stopped by it, zombies and shots pass); it shies and slows when they crowd it, will not go near a homage boss, and
 ## flings aside a zombie it gallops through (damage on landing, a cooldown, its own speed lost); a rider can be hit
-## and is put down beside it when downed (or knocked down by a boss). Left alone it walks back to its rail. It only
-## stands on open ground in its zones (never through a house door, onto the tower or off the map): a step outside is
-## refused.
+## and is put down beside it when downed (or knocked down by a boss). On the grounds it walks home.
+## On Crossroads it can also follow open interior routes and ride hoists between levels.
 ## Co-op: one rider. The host decides who mounts (HorseUse.interact runs there) and mirrors it (the tack the same:
 ## HorseTack.interact runs on the host, which takes the buyer's Scrip and mirrors net_upgrades); the rider's own
 ## machine moves the horse (as a ladder or a zip line moves its user), every other peer puts it under the rider's
@@ -90,6 +89,10 @@ var _prev_yaw: float = 0.0
 var _hands_on: bool = false
 var _rope: MeshInstance3D = null
 var _puppet_yaw: float = 0.0
+const Routes := preload("res://gravelight/world/ride_routes.gd")
+var crossroads_routes := false
+var routes: Routes
+var _prints: SnowFootprints
 var _has_zones: bool = false
 var _demo_after: Variant = null        # captures: the input the horse is ridden with once the rider is up (ride)
 
@@ -109,7 +112,7 @@ func _ready() -> void:
 	var bd: Dictionary = _blk("body")
 	var cs: CollisionShape3D = CollisionShape3D.new()
 	var cap: CapsuleShape3D = CapsuleShape3D.new()
-	cap.radius = float(bd.get("radius", 0.55))
+	cap.radius = 0.44 if crossroads_routes else float(bd.get("radius", 0.55))
 	cap.height = float(bd.get("height", 1.7))
 	cs.shape = cap
 	cs.position = Vector3(0, cap.height * 0.5, 0)
@@ -129,6 +132,10 @@ func _ready() -> void:
 	_prev_pos = global_position
 	_prev_yaw = rotation.y
 	_puppet_yaw = rotation.y
+	if crossroads_routes:
+		routes = Routes.new()
+		routes.name = "Routes"
+		add_child(routes)
 	_has_zones = get_tree().get_first_node_in_group(&"zone_volumes") != null
 	_build_rope()
 	_show_tack()
@@ -463,7 +470,7 @@ func _physics_process(delta: float) -> void:
 			_stand(delta)
 			_idle += delta
 			_home_wait = maxf(0.0, _home_wait - delta)
-			if _home_wait <= 0.0 and HorseRules.home_due(_idle, _flat(global_position, home_pos), rider != null, _blk("home")):
+			if _home_wait <= 0.0 and (routes == null or routes.home_range()) and HorseRules.home_due(_idle, _flat(global_position, home_pos), rider != null, _blk("home")):
 				_start_home()
 		Mode.HOMING:
 			_tick_home(delta)
@@ -490,7 +497,7 @@ func _process(delta: float) -> void:
 	var f: float = Engine.get_physics_interpolation_fraction()
 	if _prev_pos.distance_to(global_position) < 2.0:
 		rig.global_position = _prev_pos.lerp(global_position, f)
-		rig.global_rotation = Vector3(0, lerp_angle(_prev_yaw, rotation.y, f), 0)
+		rig.global_rotation = Vector3(routes.grade if routes != null else 0.0, lerp_angle(_prev_yaw, rotation.y, f), 0)
 	else:
 		rig.position = Vector3.ZERO
 		rig.rotation = Vector3.ZERO
@@ -593,6 +600,8 @@ func _move(delta: float) -> void:
 		velocity.y -= GameState.g_player() * delta
 	var before: Vector3 = global_position
 	move_and_slide()
+	if routes != null:
+		routes.climb_lip(before, fwd * speed * delta)
 	var moved: float = _flat(global_position, before)
 	# a wall, a fence, a cart: it stops rather than grind along it
 	if absf(speed) > 0.6 and moved < absf(speed) * delta * 0.35:
@@ -605,10 +614,12 @@ func _move(delta: float) -> void:
 	if absf(speed) > 0.05 or not is_on_floor():
 		# its place, and the end of it that leads (the nose going forward, the quarters backing): a horse is long
 		if _may_stand(global_position) and _may_stand(global_position + fwd * (1.3 if speed >= 0.0 else -1.0)):
-			_last_ok = global_position
+			if routes == null or is_on_floor():
+				_last_ok = global_position
 		else:
-			# a house door, the tower, the map's edge: it will not go
+			# Locked territory or the edge of the map.
 			global_position = _last_ok
+			velocity.y = 0.0
 			if absf(speed) > 0.5:
 				refusals += 1
 				_sound("snort", -3.0)
@@ -621,9 +632,11 @@ func _move(delta: float) -> void:
 		rig.turn = steer if absf(speed) > 0.2 or absf(steer) > 0.2 else 0.0
 
 
-## True when the horse may stand at `at` (HorseRules.may_stand): one of its zones, open, near its rail's height. A
+## True when the horse may stand at `at` (HorseRules.may_stand): a reachable open zone. A
 ## map with no zone volumes (a test scene) has no such rule.
 func _may_stand(at: Vector3) -> bool:
+	if routes != null:
+		return routes.can_stand(at)
 	if not _has_zones or zones.is_empty():
 		return true
 	var z: StringName = ZoneVolume.zone_at(get_tree(), at + Vector3.UP * 0.6)
@@ -764,7 +777,11 @@ func _tick_ridden(delta: float) -> void:
 		elif _use_released:
 			_hold_t += delta
 			if _hold_t >= float(_r.get("hold_s", 0.4)):
-				want_off = true
+				if routes != null and routes.try_hoist(p):
+					_use_released = false
+					_hold_t = 0.0
+				else:
+					want_off = true
 		if Input.is_action_just_pressed(&"jump"):
 			want_off = true
 	var yaw_before: float = rotation.y
@@ -776,7 +793,10 @@ func _tick_ridden(delta: float) -> void:
 	if absf(d) > free:
 		p.rotation.y = rotation.y + clampf(d, -free, free)
 	_seat_rider(p, delta)
+	if routes != null:
+		routes.hud(p, delta)
 	if want_off:
+		p.interact_progress = 0.0
 		dismount_wanted = false
 		_use_released = false     # one request: a client waits a round trip for the host's answer, and a request
 		_hold_t = 0.0             # every tick was denied (with its sound) once the first had been taken
@@ -879,6 +899,8 @@ func _tick_dismount(delta: float) -> void:
 
 ## A peer that does not move this horse: it goes under the rider's replicated body, heading where the rider goes.
 func _follow_rider(delta: float) -> void:
+	if routes != null and routes.cooldown > 0.35:
+		return
 	var p: Player = rider
 	var seat_local: Vector3 = rig.point("Body", HorseMesh.SEAT) + Vector3.UP * (float(_r.get("eye", 0.8)) - Player.EYE_STAND)
 	_puppet_yaw = HorseRules.puppet_yaw(_puppet_yaw, p.velocity, delta)
@@ -1024,6 +1046,11 @@ func _sound(key: String, db: float = 0.0) -> void:
 ## A hoof lands: the sound of what it lands on (snow in the open, boards under a roof, stone on the roads), louder
 ## with the gait; a puff of snow at a trot and a gallop.
 func _on_hoof(leg: int, at: Vector3, gait: int) -> void:
+	if routes != null and absf(speed) > 0.35:
+		if not is_instance_valid(_prints):
+			_prints = get_node_or_null("../../SnowFootprints") as SnowFootprints
+		if _prints != null and _prints.on_snow(at):
+			_prints.place(at, rotation.y + PI, SnowFootprints.KIND_HOOF)
 	var now: int = Time.get_ticks_msec()
 	if now - _hoof_ms < 45:
 		return
@@ -1158,6 +1185,7 @@ static func spawn_all(root: Node3D, map_id: StringName) -> Array[Horse]:
 		h.look = str(row.get("look", "noriker"))
 		h.home_pos = ClimbLink._v3(row.get("pos", [0, 0, 0]))
 		h.home_yaw = deg_to_rad(float(row.get("yaw", 0.0)))
+		h.crossroads_routes = row.get("crossroads_routes", false)
 		h.zones = (row.get("zones", []) as Array).duplicate()
 		if row.has("rail"):
 			h.rail_pos = ClimbLink._v3(row["rail"])

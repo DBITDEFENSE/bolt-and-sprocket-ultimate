@@ -3,7 +3,7 @@ extends CharacterBody3D
 ## The Krad (T-410, the owner: "add a motor cycle to the map and game"): a dispatch rider's solo motorcycle left on
 ## its side stand in front of the Inn. Hold Use at it to get on (the body is carried into the saddle:
 ## Player.begin_carry); forward opens the throttle, back brakes and (stopped) rolls it back, left / right steer it
-## (a wheel's turn: it cannot turn standing, it leans into a turn and a hard turn at full speed takes some off),
+## (on Crossroads you can pivot at a stop, it leans into a turn and a hard turn at full speed takes some off),
 ## sprint is the boost; hold Use again, or jump, to get off on a free spot beside it. Much faster than the horse's
 ## gallop (14.5 m/s, 19 boosted, against 9.5). The rider shoots from the saddle at any speed (the horse's gallop
 ## rule: at speed the hands rest on the bars until the weapon is wanted, the speed opens the cone and shakes the
@@ -12,7 +12,7 @@ extends CharacterBody3D
 ## stopped by it, zombies and shots pass); ridden at speed into one of the dead it flings it aside (damage on landing,
 ## more the faster, a cooldown, some of its speed lost; bosses are not shoved); running into a wall at speed stops it
 ## dead with a knock. A rider can be hit and is put off beside it when downed (or knocked down). It is only ridden on
-## open ground in its zones (Map 0: the GROUNDS round the inn, never the yard, a house door or off the map): a move
+## open ground in its zones, including Crossroads interiors, stairs and hoists. A move
 ## outside is refused. Left alone it stays where it was left; after a while with nobody near (or at once if the
 ## round-30 Sherman parks over it) the host puts it back on its stand.
 ## Co-op: one rider, the horse's model. The host decides who gets on (MotorcycleUse.interact runs there) and mirrors
@@ -69,6 +69,9 @@ var _hands_on: bool = false
 var _prev_pos: Vector3 = Vector3.ZERO
 var _prev_yaw: float = 0.0
 var _puppet_yaw: float = 0.0
+const Routes := preload("res://gravelight/world/ride_routes.gd")
+var crossroads_routes := false
+var routes: Routes
 var _has_zones: bool = false
 var _demo_after: Variant = null
 var _shake_t: float = 0.0
@@ -108,6 +111,13 @@ func _ready() -> void:
 	box.size = Vector3(float(sz[0]), float(sz[1]), float(sz[2]))
 	cs.shape = box
 	cs.position = Vector3(0, box.size.y * 0.5, -0.03)
+	if crossroads_routes:
+		# A rounded contact patch can turn and roll over the break in a stair ramp.
+		var tire := CapsuleShape3D.new()
+		tire.radius = float(sz[0]) * 0.5
+		tire.height = float(sz[1])
+		cs.shape = tire
+		cs.position.z = 0.0
 	add_child(cs)
 	_build_picture()
 	use = MotorcycleUse.new()
@@ -122,6 +132,10 @@ func _ready() -> void:
 	_prev_yaw = rotation.y
 	_puppet_yaw = rotation.y
 	_lean_vis = _stand_lean()
+	if crossroads_routes:
+		routes = Routes.new()
+		routes.name = "Routes"
+		add_child(routes)
 	_has_zones = get_tree().get_first_node_in_group(&"zone_volumes") != null
 	_engine = AudioDirector.make_loop_3d(str(_blk("sounds").get("engine", "")), self, float(_blk("sounds").get("volume_db", -3.0)))
 	if _engine != null:
@@ -451,7 +465,8 @@ func _place_picture(delta: float) -> void:
 	if _prev_pos.distance_to(global_position) < 3.0:
 		pos = _prev_pos.lerp(global_position, f)
 		yaw = lerp_angle(_prev_yaw, rotation.y, f)
-	vis.global_transform = Transform3D(Basis(Vector3.UP, yaw) * _lean_basis(_lean_vis), pos)
+	var slope := Basis(Vector3.RIGHT, routes.grade) if routes != null else Basis.IDENTITY
+	vis.global_transform = Transform3D(Basis(Vector3.UP, yaw) * slope * _lean_basis(_lean_vis), pos)
 	if steer_node != null:
 		steer_node.transform = Transform3D(MotorcycleMesh.steer_frame().basis * Basis(Vector3.UP, -MotorcycleRules.fork_angle(steer, speed, _r)), MotorcycleMesh.STEER_HEAD)
 	var turn: float = MotorcycleRules.wheel_turn(speed, MotorcycleMesh.WHEEL_R, delta)
@@ -489,6 +504,8 @@ func drive(throttle: float, steer_in: float, boost: bool, delta: float) -> void:
 	if speed > cap:
 		speed = move_toward(speed, cap, float(_r.get("coast", 2.6)) * 2.5 * delta)
 	yaw_rate = steer * MotorcycleRules.turn_rate(speed, _r) * (1.0 if speed >= 0.0 else -1.0)
+	if routes != null and absf(speed) < 0.35 and absf(throttle) < 0.1:
+		yaw_rate = steer * 1.9 # Walk it around on the spot in narrow rooms.
 	rotation.y -= yaw_rate * delta
 	lean = MotorcycleRules.lean_for(speed, yaw_rate, _r)
 	_move(delta)
@@ -509,6 +526,8 @@ func _move(delta: float) -> void:
 	var before: Vector3 = global_position
 	var was: float = speed
 	move_and_slide()
+	if routes != null:
+		routes.climb_lip(before, fwd * speed * delta)
 	var moved: float = Horse._flat(global_position, before)
 	# a wall, a fence, a wreck: fast, it stops dead with a knock; slow, it is held
 	if absf(speed) > 0.6 and moved < absf(speed) * delta * 0.35:
@@ -523,9 +542,11 @@ func _move(delta: float) -> void:
 		# its place, its front wheel and its back wheel: all three on its ground
 		var ahead: Vector3 = fwd * (0.95 if speed >= 0.0 else -0.85)
 		if _may_stand(global_position) and _may_stand(global_position + ahead):
-			_last_ok = global_position
+			if routes == null or is_on_floor():
+				_last_ok = global_position
 		else:
 			global_position = _last_ok
+			velocity.y = 0.0
 			if absf(speed) > 0.5:
 				refusals += 1
 				if absf(speed) >= float(_blk("crash").get("crash_speed", 7.0)):
@@ -545,6 +566,8 @@ func _crash(was: float) -> void:
 ## True when it may stand at `at` (MotorcycleRules.may_stand): one of its zones, open, near its stand's height. A
 ## map with no zone volumes (a test scene) has no such rule.
 func _may_stand(at: Vector3) -> bool:
+	if routes != null:
+		return routes.can_stand(at)
 	if not _has_zones or zones.is_empty():
 		return true
 	var z: StringName = ZoneVolume.zone_at(get_tree(), at + Vector3.UP * 0.6)
@@ -694,7 +717,11 @@ func _tick_ridden(delta: float) -> void:
 		elif _use_released:
 			_hold_t += delta
 			if _hold_t >= float(_r.get("hold_s", 0.4)):
-				want_off = true
+				if routes != null and routes.try_hoist(p):
+					_use_released = false
+					_hold_t = 0.0
+				else:
+					want_off = true
 		if Input.is_action_just_pressed(&"jump"):
 			want_off = true
 	var yaw_before: float = rotation.y
@@ -706,7 +733,10 @@ func _tick_ridden(delta: float) -> void:
 	if absf(d) > free:
 		p.rotation.y = rotation.y + clampf(d, -free, free)
 	_seat_rider(p, delta)
+	if routes != null:
+		routes.hud(p, delta)
 	if want_off:
+		p.interact_progress = 0.0
 		dismount_wanted = false
 		_use_released = false
 		_hold_t = 0.0
@@ -813,6 +843,8 @@ func _tick_dismount(_delta: float) -> void:
 
 ## A peer that does not move this machine: it goes under the rider's replicated body, heading where the rider goes.
 func _follow_rider(delta: float) -> void:
+	if routes != null and routes.cooldown > 0.35:
+		return
 	var p: Player = rider
 	var was_yaw: float = _puppet_yaw
 	_puppet_yaw = MotorcycleRules.puppet_yaw(_puppet_yaw, p.velocity, delta)
@@ -950,6 +982,7 @@ static func spawn_all(root: Node3D, map_id: StringName) -> Array[Motorcycle]:
 		m.name = str(row.get("name", "Motorcycle_%d" % i))
 		m.home_pos = ClimbLink._v3(row.get("pos", [0, 0, 0]))
 		m.home_yaw = deg_to_rad(float(row.get("yaw", 0.0)))
+		m.crossroads_routes = row.get("crossroads_routes", false)
 		m.zones = (row.get("zones", []) as Array).duplicate()
 		m.position = m.home_pos
 		m.rotation.y = m.home_yaw
