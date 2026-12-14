@@ -63,14 +63,14 @@ const FIDGETS: Dictionary = {
 	&"ammer": [&"stretch", &"hug", &"look"], &"petersen": [&"warm", &"look", &"hug"], &"jette": [&"tap", &"hug", &"look"],
 }
 ## Timed actions (seconds).
-const ACTION_SECONDS: Dictionary = {&"drink": 1.7, &"buy": 0.9, &"repair": 0.75, &"revive": 0.5}
+const ACTION_SECONDS: Dictionary = {&"drink": 1.7, &"crate": 1.15, &"buy": 0.9, &"repair": 0.75, &"revive": 0.5}
 
 ## UPDATE 22 (T-304): the gesture poses (cosmetics/gestures.json rows name one in `pose`). One-hand poses lower the gun
 ## into the left hand (like a drink or a knock); `clap` takes both hands (the gun goes on the sling).
 const GESTURE_ONE_HAND: PackedStringArray = ["salute", "thumbs", "point", "wave", "cap", "beckon", "halt"]
 const GESTURE_BOTH: PackedStringArray = ["clap"]
 
-const BLEND_NAMES: Array[StringName] = [&"revive", &"repair", &"drink", &"buy", &"stretch", &"watch", &"tap", &"write", &"warm", &"hug", &"look",
+const BLEND_NAMES: Array[StringName] = [&"revive", &"repair", &"drink", &"crate", &"buy", &"stretch", &"watch", &"tap", &"write", &"warm", &"hug", &"look",
 	&"g_salute", &"g_thumbs", &"g_point", &"g_wave", &"g_cap", &"g_beckon", &"g_halt", &"g_clap"]
 var pid: int = 0
 var character: StringName = &"dutch"
@@ -176,7 +176,9 @@ func setup(character_id: StringName, player_id: int) -> void:
 			play_action(&"drink"))
 	GLBus.weapon_acquired.connect(func(p: int, _w: StringName, source: StringName) -> void:
 		if p == pid and source == &"wall":
-			play_action(&"buy"))
+			play_action(&"buy")
+		elif p == pid and source == &"crate":
+			play_action(&"crate"))
 	GLBus.ammo_bought.connect(func(p: int, _w: StringName) -> void:
 		if p == pid:
 			play_action(&"buy"))
@@ -929,6 +931,15 @@ static func fire_key(weapon_id: StringName, kind: int) -> String:
 	return str(k)
 
 
+## Reach into the open crate, lift, draw back to the chest, then return to the
+## normal grip. The acquisition event already travels on the shared match bus.
+static func crate_pull(k: float) -> Vector3:
+	var reach: float = smoothstep(0.0, 0.34, k)
+	var lift: float = smoothstep(0.35, 0.69, k)
+	var retract: float = smoothstep(0.55, 0.94, k)
+	return Vector3(0.16 - 0.07 * reach + 0.05 * retract, 0.24 - 0.16 * reach + 0.32 * lift, -0.21 - 0.29 * reach + 0.3 * retract)
+
+
 ## A one-shot action: &"drink" (a perk), &"buy" (a wall gun, ammo, a door), &"repair" (one board).
 func play_action(kind: StringName) -> void:
 	_act = kind
@@ -1051,8 +1062,8 @@ func _active_pose(downed: bool, moving: bool) -> StringName:
 	for k: StringName in [&"revive", &"repair"]:
 		if float(_hold.get(k, 0.0)) > 0.0 or (_act == k and _act_t > 0.0):
 			return k
-	if _act == &"drink" and _act_t > 0.0:
-		return &"drink"
+	if _act in [&"drink", &"crate"] and _act_t > 0.0:
+		return _act
 	if _gesture_t > 0.0 and _gesture_pose != &"":
 		return StringName("g_" + String(_gesture_pose))   # T-304
 	if float(_hold.get(&"buy", 0.0)) > 0.0 or (_act == &"buy" and _act_t > 0.0):
@@ -1234,6 +1245,8 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 	var b_rep: float = float(_blend[&"repair"])
 	var b_drink: float = float(_blend[&"drink"])
 	var b_buy: float = float(_blend[&"buy"])
+	var b_crate: float = float(_blend[&"crate"])
+	var pull: float = 1.0 - _act_t / maxf(0.001, _act_len)
 	var b_stretch: float = float(_blend[&"stretch"])
 	var b_watch: float = float(_blend[&"watch"])
 	var b_tap: float = float(_blend[&"tap"])
@@ -1254,7 +1267,7 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 	var sling: float = maxf(maxf(maxf(kneel, b_rep), maxf(maxf(b_write, b_stretch), maxf(b_warm, b_hug))), b_clap)
 	if _td_sling:
 		sling = maxf(sling, _td_b)   # T-362: a knife / hands / world takedown: the gun on the back
-	var low: float = maxf(maxf(maxf(b_drink, b_buy), maxf(b_watch, b_tap)), b_g1)
+	var low: float = maxf(maxf(maxf(b_drink, b_buy), maxf(b_watch, b_tap)), maxf(b_g1, b_crate))
 	# --- body
 	_pivot.rotation.x = lerpf(0.0, -1.47, _down_b)
 	_tag.position.y = lerpf(2.15, 1.0, _down_b)
@@ -1274,6 +1287,7 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 	if _td_b > 0.0:   # T-362: leaning into the takedown as the hands reach the body, and the kind's own lean
 		chest_x -= float((TakedownAnim.cfg().get("third_person", {}) as Dictionary).get("lean_deg", 18.0)) * (PI / 180.0) * _td_b * maxf(_td_ra, _td_la)
 		chest_x -= deg_to_rad(float(td_pose["lean"])) * _td_b
+	chest_x -= 0.19 * b_crate * sin(PI * clampf(pull * 1.25, 0.0, 1.0))
 	_chest.rotation.x = chest_x
 	_chest.rotation.y = sin(p) * 0.08 * swing + 0.25 * b_stretch * sin(t_now * 1.3) + (0.22 * life.look_yaw * lw if life != null else 0.0)
 	if _td_b > 0.0:
@@ -1285,6 +1299,7 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 	var long_gun: bool = str(_gun_hold.get("kind", "long")) == "long"
 	head_x += (0.3 if long_gun else 0.12) * _ads_b   # cheek down onto the stock (behind a pistol the head stays up)
 	head_x += -0.1 * b_hug + (life.look_pitch * lw if life != null else 0.0)
+	head_x -= 0.22 * b_crate * (1.0 - smoothstep(0.44, 0.8, pull))
 	_head.rotation.x = head_x
 	# T-099: behind a long gun the body turns side-on (the feet and hips with it), left shoulder forward, so the
 	# support hand reaches the handguard; the head and the gun turn back to the front
@@ -1409,6 +1424,8 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 		if b_drink > 0.0:
 			var lift: float = clampf((_act_len - _act_t) / 0.45, 0.0, 1.0) * clampf(_act_t / 0.3, 0.0, 1.0)
 			r_job = (cp * Vector3(0.18, 0.2, -0.22)).lerp(_head.global_transform * Vector3(0.02, 0.1, -0.16), lift)
+		elif b_crate > 0.0:
+			r_job = cp * crate_pull(pull)
 		elif b_buy > 0.0:
 			var reach: float = 0.5 + 0.5 * sin(t_now * 7.0)
 			r_job = cp * Vector3(0.14, 0.42 + 0.03 * reach, -0.5 - 0.06 * reach)
@@ -1510,6 +1527,8 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 		var pt: int = BotProf.t()
 		person.drive({"hips": _hips.position, "chest": _chest.basis, "head": _head.basis, "legs": _legs_d,
 			"hands": _hand_t, "poles": _poles, "plant": _down_b < 0.05, "hand_basis": _hand_b, "hand_w": _hand_w})
+		if get_parent() is Player or get_parent() is Soldier:
+			person.terrain_contact((flags & NetMatch.PF_FLOOR) != 0 and not downed and not lying and kneel < 0.05)
 		person.face.set_expression(_face_state(downed, pose))
 		BotProf.add(&"pose.rig", pt)
 	# footsteps for nearby teammates

@@ -23,7 +23,7 @@ def cases():
                    for path in Path(d.removeprefix("res://")).glob(pattern)})
 
 
-def run(tag, count):
+def run(tag, count, reuse):
     directory = ROOT / ".smoke_logs" / tag
     directory.mkdir(parents=True, exist_ok=True)
     history = directory.parent / "test_seconds.json"
@@ -32,7 +32,20 @@ def run(tag, count):
     jobs = [[] for _ in range(count)]
     loads = [0.] * count
     estimates = {f: weights.get(f, 12 if "jet" in f or "u27" in f else 1) for f in files}
+    # Reuse a previous distribution to keep suite order stable across phases.
+    assigned = set()
+    if reuse:
+        for idx in range(count):
+            old = (directory.parent / reuse / f"gut{idx}.log").read_text("utf8",errors="replace")
+            for name in re.findall(r"^res://[^\r\n]+?\.gd\s*$",ANSI.sub("",old),re.M):
+                path = name.strip()
+                if path in estimates and path not in assigned:
+                    jobs[idx].append(path)
+                    loads[idx] += estimates[path]
+                    assigned.add(path)
     for path in sorted(files, key=estimates.get, reverse=True):
+        if path in assigned:
+            continue
         idx = loads.index(min(loads))
         jobs[idx].append(path)
         loads[idx] += estimates[path]
@@ -92,5 +105,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("tag")
     p.add_argument("--workers",type=int,default=4)
+    p.add_argument("--reuse",help="Reuse worker assignments in an earlier log directory")
     args=p.parse_args()
-    sys.exit(run(args.tag,args.workers))
+    sys.exit(run(args.tag,args.workers,args.reuse))

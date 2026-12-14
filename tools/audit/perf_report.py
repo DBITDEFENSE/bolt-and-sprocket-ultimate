@@ -73,7 +73,7 @@ def report(tag, comparison=None):
         lines.append(('| {map} | {round} | {zombies} | {seconds:.2f} | {frames} | {fps:.1f} | {low:.1f} | {ms:.2f} | '
                       '{process_ms:.2f} | {gfx} | {physics_ms:.2f} | {calls} | {ram:.0f} | {video} | {ticks:.1f} | '
                       '{rx:.2f} | {tx:.2f} | {rpc[players]}/{rpc[state]}/{rpc[zombies]} |').format(**x))
-    (ROOT/'docs'/('PERF_'+title.upper()+'.md')).write_text('\n'.join(lines)+'\n',encoding='utf8')
+    (ROOT/'docs'/('PERF_'+title.upper()+'.md')).write_text('\n'.join(lines)+'\n',encoding='utf8',newline='\n')
 
 
 if __name__ == '__main__':

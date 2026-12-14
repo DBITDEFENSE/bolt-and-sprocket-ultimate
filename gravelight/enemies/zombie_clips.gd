@@ -18,6 +18,7 @@ const ATTACK_WINDUP: float = 0.45     # the baked attack timing; Zombie rescales
 const ATTACK_SWING: float = 0.35
 const TEAR_CYCLE: float = 1.2         # baked tear cycle; rescaled to the tear interval
 const DEATH_SECONDS: float = 1.3
+const PERFORMANCE := preload("res://gravelight/enemies/zombie_performance.gd")
 const MocapBank: GDScript = preload("res://gravelight/enemies/zombie_mocap.gd")
 
 static var _lib: AnimationLibrary = null
@@ -60,6 +61,8 @@ static func library() -> AnimationLibrary:
 		var clip: Animation = _mocap.animations[name]
 		_lib.add_animation(name, clip)
 		_lengths[name] = clip.length
+	if mocap_enabled() and not recorded_movement():
+		PERFORMANCE.compose(_lib, _mocap, loco)
 	return _lib
 
 
@@ -95,7 +98,7 @@ static func locomotion_clips(tier: String) -> Array:
 
 static func idle_clips() -> Array:
 	library()
-	var candidates: Array = _mocap.config.get("idle", []) if recorded_movement() else []
+	var candidates: Array = _mocap.config.get("idle", []) if mocap_enabled() else []
 	var ready: Array = candidates.filter(func(n: String) -> bool: return _mocap.animations.has(n))
 	return ready if not ready.is_empty() else [cfg()["clips"]["idle"]]
 

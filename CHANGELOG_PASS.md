@@ -20,3 +20,9 @@ Branch `pass/immersion-overhaul` starts at `e9dc80cfd` in the standalone Graveli
 - Early Vulkan preview processes exited unexpectedly during portrait assembly. After removing the GPU geometry readback path, three cold starts completed all 11 captures. The original native fault has not been isolated further. The headless bake now records 89 compressed CPU geometry resources, 25.4 MiB in all, while live bodies keep their source atlas. The progression fixture now saves and restores campaign flags to remove a dependency on test order.
 - No external model purchases. Check projected seams and long clothing in extreme poses during the art review.
 - GUT passed 3,869 tests.
+
+## Phase 2 · Movement and reactions
+
+- The licensed Starter 2.7 recordings now contribute upper-body movement aligned to gait contact windows. Existing foot tracks and root speeds drive the stride. Directional reactions, head tracking, terrain contact, speech and remote interaction poses use the same rig.
+- Retain authored motion where the installed takes lack a matching action, including barrier work and vaulting. The original pose library is the fallback on machines missing the licensed files. No new mocap files are distributed. The full run passed 3,872 of 3,874 on the first attempt. Two failed fixtures then passed on rerun after normalizing ledger line endings and pruning freed ragdolls before test setup.
+- GUT passed 3,874 tests.

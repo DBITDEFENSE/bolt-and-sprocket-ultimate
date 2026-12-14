@@ -70,6 +70,7 @@ var _held_gun: Node3D = null
 ## null = off (enable_life: the extra people, the survivors, the patrons, the tellers).
 var life: NpcLife = null
 var _life_st: float = 0.0
+var _talk_gesture: float = 0.0
 
 
 ## Builds the body from a patron row (map00_opening.json patrons[]).
@@ -418,6 +419,10 @@ func _pose_body(delta: float) -> void:
 		var fk0: float = _fall_k * _fall_k * (3.0 - 2.0 * _fall_k)
 		lookw = (1.0 - fk0) * (1.0 - b_run) * (1.0 - b_push) * (1.0 - b_strug) * (1.0 - 0.5 * b_clutch) * (0.0 if pose == &"dead" else 1.0)
 		st = lookw * (1.0 - b_clutch) * (1.0 - b_sit) * (1.0 - b_lean) * (1.0 - b_work) * (1.0 - b_panic) * (1.0 - b_cower) * (1.0 - b_aim) * (0.0 if moving else 1.0)
+	# Modest emphasis on actual speech, only when both hands are otherwise free.
+	var speaking: bool = person != null and person.face.talking and pose == &"stand" and not moving
+	_talk_gesture = move_toward(_talk_gesture, st if speaking else 0.0, delta * 5.0)
+	var stress: float = person.face._jaw if person != null and _talk_gesture > 0.0 else 0.0
 	var tremble: float = sin(_t * 31.0) * 0.012 * b_cower
 	var swing: float = (0.5 + 0.35 * b_run) * clampf(_speed / 3.0, 0.0, 1.0) if moving else 0.0
 	# --- the fall: backwards about the feet, onto the back (as a knocked-down zombie lies)
@@ -453,6 +458,7 @@ func _pose_body(delta: float) -> void:
 		1.4 * look_back + 0.25 * b_panic * sin(_t * 7.0) + 0.3 * b_cower * sin(_t * 0.7) * (1.0 - _flinch) + (-0.2 + aim_yaw * 0.2) * b_aim, 0.0)
 	if life != null:
 		# T-246: the head follows the life's look (in a cower they watch the zombie); warming the hands it bows to them
+		_head.rotation.x -= (0.035 + 0.045 * stress) * _talk_gesture
 		_head.rotation.y += 0.78 * life.look_yaw * lookw * (1.0 - 0.6 * b_cower * (1.0 - _flinch))
 		_head.rotation.x += life.look_pitch * lookw - 0.18 * life.idle_k * float(life.idle == &"warm") * st
 	# --- legs (hip -> knee -> ankle in pivot space)
@@ -549,6 +555,9 @@ func _pose_body(delta: float) -> void:
 				pole_out = ik
 			elif life.idle == &"warm":
 				pole_down = ik
+		if _talk_gesture > 0.0:
+			var beat: float = 0.5 + 0.5 * sin(_t * 4.0)
+			tr = tr.lerp(Vector3(0.17 + 0.055 * beat, 0.09 + 0.08 * stress, -0.27 - 0.075 * beat), _talk_gesture)
 		var sk: float = life.startle * st
 		tl = tl.lerp(Vector3(-0.1, 0.25, -0.2), sk * 0.7)
 		tr = tr.lerp(Vector3(0.1, 0.25, -0.2), sk * 0.7)
@@ -574,6 +583,8 @@ func _pose_body(delta: float) -> void:
 	if person != null:
 		person.drive({"hips": _hips.position, "chest": _chest.basis, "head": _head.basis, "legs": _legs_d,
 			"hands": _hand_t, "poles": _poles, "plant": _fall_k <= 0.0 and pose != &"dead"})
+		if life != null:
+			person.terrain_contact(pose in [&"stand", &"walk", &"run"] and _fall_k <= 0.0)
 		person.face.set_expression(_face_state())
 		if pose == &"dead" and _pose_t > 1.0:
 			person.face.force_blink(0.5)   # the eyes stay shut
