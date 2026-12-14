@@ -8,6 +8,8 @@
       "date": "2026-12-13",
       "tag": "GAMEPLAY TRAILER",
       "title": "Claude Zombies at the Crossroads Inn",
+      "headline": "Crossroads Inn",
+      "backdrop": "repo:launcher/assets/news/crossroads_yard.jpg",
       "summary": "Follow the signs to the dynamo, find the missing engine in Hangar 2 and dodge a horde in the wine cellar.",
       "body": "The west mine entrance is clear of the wine racks. Look for the red sign over the seal. In the lager cellar, follow the floor arrows around the barrels to the dynamo.\n\nAt the airfield, the numbered hangars have new lighting and marked service lanes. The overhead hoist in Hangar 2 marks the engine stand.\n\nWatch the shoulders when a zombie winds up. Once it commits to a rush, you can step out of its path. The new blood effects follow the Full gore setting.",
       "image": "repo:launcher/assets/news/crossroads_gameplay.jpg",
@@ -19,6 +21,7 @@
     },
     {
       "id": "u36-deep",
+      "headline": "The Deep beneath the inn",
       "type": "video",
       "hero": true,
       "date": "2026-12-13",
@@ -65,6 +68,7 @@
     },
     {
       "id": "u35-church",
+      "headline": "The church and the crypt",
       "type": "video",
       "hero": true,
       "date": "2026-12-13",
@@ -81,6 +85,7 @@
     },
     {
       "id": "u34-dead",
+      "headline": "How the dead move",
       "type": "video",
       "hero": true,
       "date": "2026-12-12",
@@ -97,6 +102,7 @@
     },
     {
       "id": "u33-anime-trailer",
+      "headline": "Der Koloss rides again",
       "type": "video",
       "date": "2026-12-10",
       "tag": "UPDATE 33",
@@ -112,6 +118,7 @@
     },
     {
       "id": "u32-moments",
+      "headline": "Your best moments on film",
       "type": "video",
       "date": "2026-12-09",
       "tag": "UPDATE 32",
@@ -205,6 +212,7 @@
     },
     {
       "id": "u27-takedowns",
+      "headline": "Takedowns and chains",
       "type": "video",
       "date": "2026-12-02",
       "tag": "UPDATE 27",
@@ -221,6 +229,7 @@
     },
     {
       "id": "u27-jet",
+      "headline": "Take off from the airfield",
       "type": "video",
       "date": "2026-12-02",
       "tag": "UPDATE 27",
@@ -237,6 +246,7 @@
     },
     {
       "id": "u27-totenvogel",
+      "headline": "The Totenvogel airship",
       "type": "video",
       "date": "2026-12-02",
       "tag": "UPDATE 27",
@@ -253,6 +263,7 @@
     },
     {
       "id": "trailer-teaser",
+      "headline": "The Fence Will Not Hold",
       "type": "video",
       "date": "2026-11-26",
       "tag": "TRAILER",
@@ -342,6 +353,7 @@
     },
     {
       "id": "u18",
+      "headline": "A tank at the gate",
       "date": "2026-11-14",
       "tag": "UPDATE 18",
       "title": "Companions drink, new guns, a tank at the gate",

@@ -17,7 +17,7 @@
       "id": "preview",
       "name": "Preview",
       "branch": "claude/boss-rework",
-      "description": "Newest work before it is merged. Can break."
+      "description": "Older experimental build. Switching replaces your installed version."
     }
   ],
   "godot": {

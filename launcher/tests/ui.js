@@ -1,0 +1,48 @@
+'use strict';
+// Run the real home screen and sandbox preload without showing a window or starting the game.
+const { app, BrowserWindow, ipcMain } = require('electron');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const fs = require('node:fs');
+const os = require('node:os');
+const config = require('../config.json');
+const feed = require('../feed.json');
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'czl-ui-'));
+app.setPath('userData', dir);
+app.commandLine.appendSwitch('mute-audio');
+const status = { installed: true, engineReady: true, onChannel: true, channels: config.channels, channel: config.channels[0], head: '1234567' };
+const ok = value => ({ ok: true, value });
+ipcMain.handle('boot', () => ok({ config, feed, status, settings: { autoCheck: false }, version: 'test' }));
+ipcMain.handle('status', () => ok(status));
+ipcMain.handle('patchNotes', () => ok({ incoming: [], recent: [] }));
+let launch;
+ipcMain.handle('play', (_, opts) => { launch = opts; return { ok: false, error: 'test response' }; });
+ipcMain.handle('check', () => { status.updateAvailable = true; return ok({ feed }); });
+async function test() {
+  const w = new BrowserWindow({ width: 1080, height: 660, show: false,
+    webPreferences: { preload: path.join(__dirname, '../preload.js'), sandbox: true, contextIsolation: true } });
+  const run = code => w.webContents.executeJavaScript(code);
+  await w.loadFile(path.join(__dirname, '../renderer/index.html'));
+  const wait = async condition => {
+    for (let i = 0; i < 100; i++) {
+      if (await run(condition)) return;
+      await new Promise(resolve => setTimeout(resolve, 40));
+    }
+    throw Error(condition);
+  };
+  await wait("document.querySelectorAll('.film').length > 0");
+  assert.equal(await run("$('heroTitle').textContent"), 'Crossroads Inn');
+  assert.equal(await run("$('heroPause').getBoundingClientRect().right < document.querySelector('.home-right').getBoundingClientRect().left"), true);
+  await run("$('heroNext').click()");
+  assert.equal(await run("$('heroCount').textContent.startsWith('02')"), true);
+  await run("$('buildsTab').click()");
+  assert.equal(await run("$('recentBuilds').hidden"), false);
+  await run("$('playBtn').click()");
+  await wait("!$('playBtn').disabled");
+  assert.deepEqual(launch, { safe: false });
+  await run("$('checkBtn').click()");
+  await wait("$('playText').textContent === 'UPDATE'");
+  console.log('Home, carousel, build history, Play IPC and update detection passed.');
+  w.destroy();
+}
+app.whenReady().then(test).then(() => app.exit(0)).catch(e => { console.error(e); app.exit(1); });

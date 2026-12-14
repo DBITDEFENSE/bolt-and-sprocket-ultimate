@@ -502,6 +502,38 @@ const m = new GameManager({ dataDir: path.join(tmp, 'data'), config, getSettings
     const pre = fs.readFileSync(path.join(__dirname, '..', 'preload.js'), 'utf8');
     for (const c of ["'prepare'", "'gameAction'", "'game'"]) assert.ok(pre.includes(c), 'preload lacks ' + c);
   });
+  await t('the bundled Crossroads trailer works without a game install', () => {
+    const pkg = require('../package.json');
+    const pathInRepo = 'launcher/' + pkg.build.extraResources[0].from;
+    const feature = Feed.trailers(require('../feed.json'), 'stable')[0];
+    const source = Feed.video(feature).src;
+    assert.strictEqual(source, 'repo:' + pathInRepo);
+    assert.deepStrictEqual(Feed.videoCandidates(source, false, pathInRepo), ['game://media/' + pathInRepo]);
+    assert.deepStrictEqual(Feed.videoCandidates('repo:launcher/media/other.mp4', false, pathInRepo), []);
+    assert.ok(Feed.safePath(feature.backdrop.slice(5)));
+    assert.ok(fs.existsSync(path.join(__dirname, '../..', feature.backdrop.slice(5))));
+  });
+  await t('only the former official remote on managed installs migrates', async () => {
+    const dir = path.join(tmp, 'legacy');
+    fs.mkdirSync(path.join(dir, '.git'), { recursive: true });
+    const old = 'https://github.com/DBITDEFENSE/bolt-and-sprocket-ultimate.git';
+    const test = new GameManager({ dataDir: tmp, config, getSettings: () => ({ installDir: dir }), emit: () => {} });
+    let origin = old;
+    test.gitRun = async (args) => {
+      if (args[0] === 'config') return { code: 0, stdout: origin };
+      assert.deepStrictEqual(args.slice(0, 3), ['remote', 'set-url', 'origin']);
+      origin = args[3];
+      return { code: 0 };
+    };
+    await test.migrateOrigin();
+    assert.strictEqual(origin, old);
+    test.writeState({ managedBy: 'launcher' });
+    await test.migrateOrigin();
+    assert.strictEqual(origin, config.repoUrl);
+    origin = 'https://example.org/fork.git';
+    await test.migrateOrigin();
+    assert.strictEqual(origin, 'https://example.org/fork.git');
+  });
   await t('status before install', async () => {
     const s = await m.status();
     assert.strictEqual(s.installed, false);

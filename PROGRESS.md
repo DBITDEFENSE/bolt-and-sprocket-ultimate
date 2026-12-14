@@ -1,6 +1,6 @@
 # PROGRESS
 
-RESUME HERE: 2026-12-13, local branch codex/gravelight. The Crossroads cellars and hangars, zombie movement and attacks, Full gore effects and new gameplay video are complete locally. Play launcher/media/crossroads_gameplay_720p.mp4 directly. See docs/CROSSROADS_REEL.md for the staged capture and edit, and docs/GRAVELIGHT_AUDIT.md for the earlier split and Deep quest. Remaining checks include live Forward+ play and co-op on two machines. The earlier checkout owns the shared Git directory. The launcher news and gameplay changes have not been pushed.
+RESUME HERE: 2026-12-13. Gravelight now includes the Crossroads update and launcher 1.3.0. The installer and portable exe are built with npm run dist in launcher. Stable tracks master. Use Check for updates to refresh an existing installation. The launcher includes the new trailer before game setup. See docs/CROSSROADS_REEL.md and docs/GRAVELIGHT_AUDIT.md. Remaining checks include live Forward+ gameplay and two-machine co-op. The earlier checkout owns the shared Git directory.
 
 Previous checkpoint: 2026-12-13, local branch codex/gravelight. The standalone split, choir loft ambush, Drowned Bell quest, mine visuals and audit are complete locally. Read docs/GRAVELIGHT_AUDIT.md for verification and remaining hardware checks. Keep the previous checkout because it owns the Git worktrees. No gameplay changes have been pushed. Earlier combined-project notes follow.
 

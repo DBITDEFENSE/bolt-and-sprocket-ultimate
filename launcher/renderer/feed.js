@@ -100,10 +100,10 @@
   }
 
   /** The URLs a trailer can play from, best first; empty when it cannot play yet (a repo trailer before install). */
-  function videoCandidates(src, installed) {
+  function videoCandidates(src, installed, bundledVideo) {
     if (typeof src !== 'string') return [];
     if (src.startsWith('media/') && safeVideoPath(src)) return ['../assets/' + src];
-    if (src.startsWith('repo:launcher/media/') && safeVideoPath(src.slice(5)) && installed) {
+    if (src.startsWith('repo:launcher/media/') && safeVideoPath(src.slice(5)) && (installed || src.slice(5) === bundledVideo)) {
       return ['game://media/' + src.slice(5).split('/').map(encodeURIComponent).join('/')];
     }
     return [];

@@ -260,7 +260,7 @@ class GameManager {
   // ---------- GitHub access ----------
   /** ls-remote the channel branch: triggers the GCM sign-in window on first use; maps failures to plain words. */
   async checkAccess() {
-    this.progress('auth', null, 'If a GitHub sign-in window opens, sign in with the account that was invited');
+    this.progress('auth', null, 'Checking the game download on GitHub');
     const r = await this.gitRun(['ls-remote', '--heads', this.config.repoUrl, this.channel.branch]);
     if (r.code !== 0) throw new Error(explainGitError(r.stderr));
     const line = r.stdout.trim().split(/\r?\n/)[0] || '';
@@ -303,10 +303,26 @@ class GameManager {
 
   cancel() { if (this.tracker) { this.log('cancel requested'); this.tracker.cancel(); } }
 
+  // Older launcher-managed clones still use the repository name from before the split.
+  // Leave player-selected mirrors and developer checkouts untouched.
+  async migrateOrigin() {
+    if (!this.isInstalled() || this.readState()?.managedBy !== 'launcher') return;
+    const from = 'https://github.com/DBITDEFENSE/bolt-and-sprocket-ultimate.git';
+    const to = 'https://github.com/DBITDEFENSE/gravelight.git';
+    if (this.config.repoUrl !== to) return;
+    const opts = { cwd: this.gameDir, check: true };
+    const r = await this.gitRun(['config', '--local', '--get-all', 'remote.origin.url'], { cwd: this.gameDir });
+    if (r.code === 0 && r.stdout.trim().toLowerCase() === from.toLowerCase()) {
+      await this.gitRun(['remote', 'set-url', 'origin', to], opts);
+      this.log('Updated the game download address to Gravelight');
+    }
+  }
+
   async ensureDeps() {
     this.progress('deps', null, 'Looking for Git, Git LFS and the engine');
     let g = await this.detectGit();
     if (!g) { await this.installGit(); g = await this.detectGit(); }
+    await this.migrateOrigin();
     if (!g.lfs) throw new Error('Git is installed but Git LFS is missing. Reinstall Git for Windows (it includes LFS) and try again.');
     this.tracker.check();
   }
@@ -407,6 +423,7 @@ class GameManager {
       { cwd: dir, env: { GIT_LFS_SKIP_SMUDGE: '1' }, onLine: (l) => this.gitProgress('checkout', l) });
     if (r.code !== 0) throw new Error(explainGitError(r.stderr));
     const after = await this.headSha();
+    this.remoteSha = after;
     this.log(`checkout ${before || '(none)'} -> ${after} (${ch.branch})`);
     // lfsSha / importedSha say which checkout finished each step: PLAY refuses a half-finished one (LFS pointer
     // files instead of models and sounds, or no import cache) and the button offers PREPARE instead.
@@ -533,12 +550,13 @@ class GameManager {
   /** Fetches the channel quietly and reports whether an update is waiting (and the commits it brings). */
   checkForUpdate() {
     return this.op('check', async () => {
-      if (!(await this.detectGit())) return { available: false };
+      if (!(await this.detectGit())) throw new Error('Git for Windows is required to check for updates.');
       if (!this.isInstalled()) {
         this.remoteSha = await this.checkAccess().catch((e) => { this.log('access: ' + e.message); return null; });
         return { available: false };
       }
       const ch = this.channel;
+      await this.migrateOrigin();
       this.progress('fetch', null, `Channel: ${ch.name}`);
       const r = await this.gitRun(['fetch', 'origin', `+refs/heads/${ch.branch}:refs/remotes/origin/${ch.branch}`],
         { cwd: this.gameDir, env: { GIT_LFS_SKIP_SMUDGE: '1' } });
@@ -959,7 +977,7 @@ async function hasWinget() {
 function explainGitError(stderr) {
   const s = String(stderr || '');
   if (/Repository not found|HTTP 40[13]|error: 40[13]|returned error: 40[13]|Permission denied|could not read Username|Authentication failed|terminal prompts disabled/i.test(s)) {
-    return 'GitHub refused access. Sign in with the GitHub account the owner invited (Settings > Switch GitHub account), and accept the invitation e-mail first.';
+    return 'GitHub refused access. Check that the repository is available and try again.';
   }
   if (/Could not resolve host|unable to access|timed out|Failed to connect|SSL/i.test(s)) {
     return 'Could not reach GitHub. Check your internet connection and try again.';

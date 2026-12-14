@@ -10,13 +10,21 @@ const { GameManager } = require('./src/manager');
 const ROOT = __dirname;
 const CONFIG = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
 const BUNDLED_FEED = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'feed.json'), 'utf8')); } catch (_) { return null; } })();
+// One feature is available even on a fresh machine. An LFS pointer is not playable.
+const FEATURE = 'launcher/media/crossroads_gameplay_720p.mp4';
+const featureFile = path.join(app.isPackaged ? process.resourcesPath : ROOT, 'media', path.basename(FEATURE));
+const bundledVideo = fs.statSync(featureFile, { throwIfNoEntry: false })?.size > 1024 ? FEATURE : null;
 const LOCAL = process.env.LOCALAPPDATA || app.getPath('userData');
 const DATA_DIR = process.env.CZ_LAUNCHER_DATA || path.join(LOCAL, 'ClaudeZombies', 'launcher');
 const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
 const argv = process.argv.slice(1);
 const CAPTURE = (argv.find((a) => a.startsWith('--capture=')) || '').slice(10);
 const DEMO = (argv.find((a) => a.startsWith('--demo=')) || '').slice(7);
-if (CAPTURE) app.commandLine.appendSwitch('mute-audio'); // screenshot runs never make a sound (the trailer player has it on)
+if (CAPTURE) {
+  fs.mkdirSync(path.join(DATA_DIR, 'capture-profile'), { recursive: true });
+  app.setPath('userData', path.join(DATA_DIR, 'capture-profile'));
+  app.commandLine.appendSwitch('mute-audio');
+}
 
 const DEFAULT_SETTINGS = {
   installDir: path.join(LOCAL, 'ClaudeZombies', 'game'),
@@ -26,9 +34,12 @@ const DEFAULT_SETTINGS = {
   extraArgs: '',
   afterLaunch: 'minimize', // minimize | close | keep
   autoCheck: true,
+  livePreviews: false,
   safeMode: false, // T-289: leaves out --render-thread separate (the renderer back on the main thread)
 };
 let settings = loadSettings();
+// Demo captures use the bundled news, never the player's own installation.
+if (CAPTURE && DEMO) settings.installDir = app.isPackaged ? path.join(DATA_DIR, 'demo-game') : path.dirname(ROOT);
 function loadSettings() {
   try { return { ...DEFAULT_SETTINGS, ...JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8')) }; } catch (_) { return { ...DEFAULT_SETTINGS }; }
 }
@@ -104,6 +115,7 @@ app.whenReady().then(async () => {
   protocol.handle('game', (req) => {
     const u = new URL(req.url);
     const rel = decodeURIComponent(u.pathname).replace(/^\/+/, '');
+    if (u.host === 'media' && rel === bundledVideo) return serveVideo(featureFile, req.headers.get('range'));
     const base = path.resolve(settings.installDir);
     const file = path.resolve(base, rel);
     const inside = file.startsWith(base + path.sep);
@@ -115,6 +127,8 @@ app.whenReady().then(async () => {
     }
     return net.fetch(pathToFileURL(file).toString());
   });
+  // Local build information and notes should work with auto-check disabled.
+  if (!CAPTURE && mgr.isInstalled()) await mgr.detectGit().catch(() => null);
   await mgr.loadFeed(BUNDLED_FEED).catch(() => {});
   createWindow();
 });
@@ -130,6 +144,7 @@ const handle = (ch, fn) => ipcMain.handle(ch, async (_e, ...a) => {
 handle('boot', async () => ({
   config: { productName: CONFIG.productName, subtitle: CONFIG.subtitle, tagline: CONFIG.tagline, repoWeb: CONFIG.repoWeb, installSizeGB: CONFIG.installSizeGB },
   version: app.getVersion(),
+  bundledVideo,
   settings,
   status: await mgr.status(),
   feed: mgr.feed,
@@ -182,7 +197,10 @@ handle('setSettings', async (patch) => {
   }
   for (const k of allowed) if (patch && k in patch) settings[k] = patch[k];
   saveSettings();
-  await mgr.loadFeed().catch(() => {});
+  if ('channel' in patch || 'installDir' in patch) {
+    mgr.remoteSha = null;
+    await mgr.loadFeed().catch(() => {});
+  }
   return { settings, status: await mgr.status() };
 });
 handle('pickDir', async () => {
