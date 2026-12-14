@@ -1,6 +1,6 @@
 # UPDATE 36 (T-421): voice script for ElevenLabs
 
-`ELEVENLABS_API_KEY` was not set during the run, so these 112 lines are baked with the local Kokoro voices (the existing fallback). To replace them with the cast's ElevenLabs voices, set the key and run:
+**Baked with ElevenLabs on 2026-12-14** (eleven_v4, the cast's voices, 112 takes, 4,609 characters; Rhubarb mouth cues for every take). The Kokoro placeholders are gone. To re-bake one line:
 
 ```
 python gravelight/tools_src/gen_vo.py --only=<the ids below, comma-separated>
