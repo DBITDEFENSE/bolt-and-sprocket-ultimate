@@ -563,8 +563,12 @@ class GameManager {
       if (r.code !== 0) { this.lastError = explainGitError(r.stderr); throw new Error(this.lastError); }
       await this.loadFeed();
       const rs = await this.gitRun(['rev-parse', `origin/${ch.branch}`], { cwd: this.gameDir });
-      this.remoteSha = rs.code === 0 ? rs.stdout.trim() : null;
-      return { available: this.remoteSha && this.remoteSha !== (await this.headSha()) };
+      const tip = rs.code === 0 ? rs.stdout.trim() : '';
+      const head = await this.headSha();
+      if (!tip || !head) throw new Error('Could not verify both builds. Check for updates again.');
+      if (ch.branch !== this.channel.branch) throw new Error('Channel changed during the check. Check the new channel again.');
+      this.remoteSha = tip;
+      return { available: tip !== head };
     });
   }
 

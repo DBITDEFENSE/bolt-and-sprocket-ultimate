@@ -7,7 +7,9 @@ button. It installs everything a new player needs and keeps them on the newest b
 1. Run `ClaudeZombiesLauncher-Setup-<version>.exe` (installs per user, no admin) or the `-portable.exe`.
 2. Press **Install**. The game downloads from the public Gravelight repository on GitHub.
 
-Launcher 1.3.1 includes the Crossroads Inn trailer. Select **Watch trailer** during setup or open **Trailers** to browse all films. The rest play from the installed game. Use **Settings** to opt into muted previews on Home. Pause the slideshow to stop moving backgrounds.
+Launcher 1.3.2 refreshes the selected game channel on startup and again when the launcher is visible and idle after five minutes. You can disable automatic checks in Settings. The progress panel shows the installed and incoming build IDs when a new build is available.
+
+The launcher includes the Crossroads Inn trailer. Select **Watch trailer** during setup or open **Trailers** to browse all films. The rest play from the installed game. Use **Settings** to opt into muted previews on Home. Pause the slideshow to stop moving backgrounds.
 
 **Check for updates** works even when startup checks are disabled. **Builds** shows the recent changes on Home. Older launcher-managed installs automatically switch from the original GitHub URL to Gravelight on the next check or update. Custom remotes stay unchanged.
 
@@ -22,7 +24,7 @@ What INSTALL does, in order:
 | Prepare | `godot --headless --import` builds the `.godot` import cache (not in git). Slow the first time, quick after updates | game folder |
 
 PLAY runs `godot --path <game> res://gravelight/ui/main_menu.tscn` (the same as Play.bat)
-and writes `<game>\logs\game_last.log` (the previous four starts are kept as `game_<time>.log`). Launcher 1.3.1 leaves Godot on the default render thread. This avoids the experimental separate thread that was active during two Windows heap corruption crashes at startup. Safe mode also removes explicit render thread overrides from Extra launch arguments.
+and writes `<game>\logs\game_last.log` (the previous four starts are kept as `game_<time>.log`). Launcher 1.3.2 leaves Godot on the default render thread. This avoids the experimental separate thread that was active during two Windows heap corruption crashes at startup. Safe mode also removes explicit render thread overrides from Extra launch arguments.
 
 - The engine's own output and its exit code go to `logs\launcher_play.log` in the launcher's folder (rotates at 2 MB).
 - The launcher stays in front until the game window is up, then minimizes (or closes, once the game has run 20 s).

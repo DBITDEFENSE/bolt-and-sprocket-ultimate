@@ -395,7 +395,7 @@ function renderNotes() {
     li.append(el('span', null, shortSubject(c.subject).head), el('span', 'when', ago(c.date)));
     mini.append(li);
   }
-  if (!top.length) mini.append(el('li', 'empty', S.status.installed ? 'You are up to date.' : 'Install to see the latest changes.'));
+  if (!top.length) mini.append(el('li', 'empty', S.status.installed ? 'No build history available.' : 'Install to see the latest changes.'));
 }
 
 // ---------- status, progress, the big button ----------
@@ -459,7 +459,9 @@ function renderProgress() {
       $('progDetail').textContent = st.lastError;
     }
     else if (!st.installed) { bar.classList.add('idle'); $('progLabel').textContent = 'Ready to install'; $('progDetail').textContent = 'Git, the engine and the game are set up for you.'; }
-    else if (st.updateAvailable || !st.onChannel) { bar.classList.add('idle'); $('progLabel').textContent = 'Update available'; $('progDetail').textContent = 'Press UPDATE to download the newest build.'; }
+    else if (st.updateAvailable || !st.onChannel) { bar.classList.add('idle'); $('progLabel').textContent = 'Update available'; $('progDetail').textContent = st.head && st.remote && st.head !== st.remote
+      ? 'Installed ' + st.head.slice(0, 7) + '  \u2192  ' + (st.channel?.name || 'New build') + ' ' + st.remote.slice(0, 7)
+      : 'Press UPDATE to download the newest build.'; }
     else if (st.needsFiles || st.needsImport || !st.engineReady) { bar.classList.add('idle'); $('progLabel').textContent = 'Setup not finished'; $('progDetail').textContent = st.needsFiles ? 'Some game files did not finish downloading. Press PREPARE.' : 'The assets for this version are not prepared yet. Press PREPARE (a progress bar, a minute or two).'; }
     else if (S.game) { bar.classList.add('full'); $('barFill').style.width = '100%'; $('progLabel').textContent = S.game.state === 'running' ? 'The game is running' : 'Starting the game'; $('progDetail').textContent = S.game.state === 'running' ? 'Close it to update or repair.' : 'Waiting for the game window.'; }
     else { bar.classList.add('full'); $('barFill').style.width = '100%'; $('progLabel').textContent = 'Ready to play'; $('progDetail').textContent = st.remote && st.head === st.remote ? 'Up to date' : 'Installed locally'; }
@@ -578,9 +580,17 @@ function syncGame() {
   else if (!g && S.game && S.game.state !== 'launching') S.game = null;
 }
 async function refreshFeed() { const r = await api.feed(); if (r.ok && r.value) { S.feed = r.value; renderNews(); } }
+// A launcher can stay open for days. Refresh on return and periodically while
+// visible, without interrupting a match or competing with a download.
+let lastCheck = 0;
+function checkIfDue() {
+  if (document.hidden || S.settings.autoCheck === false || !S.status.installed || S.status.updateAvailable) return;
+  if (Date.now() - lastCheck >= 5 * 60 * 1000) return checkUpdates(true);
+}
 async function checkUpdates(quiet) {
   if (S.demo || S.checking || S.status.busy || S.game) return;
   S.checking = true;
+  lastCheck = Date.now();
   renderButton();
   try {
     const r = await api.check();
@@ -684,7 +694,7 @@ function wire() {
     if (g.state === 'starting') S.game = { state: 'starting', pid: g.pid, safe: g.safeMode };
     else if (g.state === 'running') S.game = { ...(S.game || {}), state: 'running', pid: g.pid };
     else if (g.state === 'failed') { S.game = null; gameFailed(g); }
-    else if (g.state === 'exited') S.game = null;
+    else if (g.state === 'exited') { S.game = null; checkIfDue(); }
     renderAll();
   });
 }
@@ -799,6 +809,9 @@ function applyDemo(kind) {
   setPaused(reducedMotion.matches);
   renderAll(); renderNews(); requestAnimationFrame(heroTick);
   if (S.demo) { applyDemo(S.demo); return; }
+  window.addEventListener('focus', checkIfDue);
+  document.addEventListener('visibilitychange', checkIfDue);
+  setInterval(checkIfDue, 60 * 1000);
   if (!S.status.installed) { showWelcome(); renderNotes(); }
   else { refreshNotes(); if (S.settings.autoCheck !== false) checkUpdates(true); }
 })();

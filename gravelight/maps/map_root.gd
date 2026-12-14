@@ -113,6 +113,11 @@ func _ready() -> void:
 	Motorcycle.spawn_all(self, map_id)   # T-410: the rideable motorcycle (the map json's "motorcycles" rows)
 	if map_id == &"map00_crossroads":
 		preload("res://gravelight/world/ride_routes.gd").dress_roads(self)
+		preload("res://gravelight/world/c47/impact_detail.gd").break_field_tree(self)
+		preload("res://gravelight/world/fence_detail.gd").dress(self)
+		var boot_tracks := get_node_or_null("SnowFootprints") as SnowFootprints
+		if boot_tracks != null:
+			boot_tracks.crash_scar = true
 	WallBuy.spawn_all(self, map_id)   # T-412: chalks the map json lists that the saved scene lacks (the Bowie on Map 0)
 	Muster.begin_match(_online)   # each human's sidearm and Field Habits for this match (T-079), before they spawn
 	_spawn_players()

@@ -440,6 +440,8 @@ func _build_forests() -> void:
 		mid_by.append([] as Array[Transform3D])
 		card_by.append([] as Array[Transform3D])
 	for xf: Transform3D in tr["mesh"]:
+		if preload("res://gravelight/world/c47/impact_detail.gd").in_cut(xf.origin):
+			continue
 		var sec: int = int(LandscapeTerrain.bearing(xf.origin.x, xf.origin.z) / (360.0 / sectors)) % sectors
 		if LandscapeTerrain.radius(xf.origin.x, xf.origin.z) < LandscapeTerrain.NEAR_R:
 			(near_by[sec] as Array[Transform3D]).append(xf)
@@ -447,6 +449,8 @@ func _build_forests() -> void:
 			(mid_by[sec] as Array[Transform3D]).append(xf)
 	var cards: Array[Transform3D] = []
 	for xf2: Transform3D in tr["cards"]:
+		if preload("res://gravelight/world/c47/impact_detail.gd").in_cut(xf2.origin):
+			continue
 		var hgt: float = xf2.basis.get_scale().y
 		cards.append(Transform3D(Basis.from_scale(Vector3(hgt * 0.42, hgt, 1.0)), xf2.origin))
 	cards.append_array(LandscapeTerrain.ridge_tree_transforms(2600, 17))
@@ -794,11 +798,32 @@ func _build_crash_site() -> void:
 	for i: int in 4:   # small fires in the snow among the debris
 		var p: Vector3 = WRECK_POS + Vector3(rng.randf_range(-10, 10), 0.05, rng.randf_range(-9, 10))
 		Props.flames(self, p, 0.5, 0.5, 8)
-		Props._noshadow(Props.cyl(_static, p + Vector3(0, -0.04, 0), 0.9, 0.02, "char"))
+		var scorch := MeshInstance3D.new()
+		var patch := PlaneMesh.new()
+		patch.size = Vector2(2.6, 2.6)
+		scorch.mesh = patch
+		var ash := ShaderMaterial.new()
+		ash.shader = preload("res://gravelight/world/c47/drag_scar.gdshader")
+		ash.set_shader_parameter("ember_patch", true)
+		scorch.material_override = ash
+		scorch.position = Vector3(p.x, 0.023, p.z)
+		scorch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(scorch)
 	for lp: Vector3 in [Vector3(0, 2.95, -2.5), Vector3(-2.3, 1.0, 3.0), Vector3(-3.2, 1.0, -1.0), Vector3(2.0, 0.6, 0.3), Vector3(-2.4, 1.0, 4.6)]:
 		cookoff_points.append(w.transform * lp)
 	# a dark melt around the hull, the fire's warm pool on the snow
-	Props._noshadow(Props.cyl(_static, WRECK_POS + Vector3(0, 0.005, 0), 9.0, 0.012, "dirt"))
+	var scar := MeshInstance3D.new()
+	scar.name = "DragScar"
+	var strip := PlaneMesh.new()
+	strip.size = Vector2(21, 42)
+	scar.mesh = strip
+	scar.rotation.y = deg_to_rad(WRECK_YAW)
+	scar.position = WRECK_POS + scar.basis.z * 9.0 + Vector3.UP * 0.013
+	var mud := ShaderMaterial.new()
+	mud.shader = preload("res://gravelight/world/c47/drag_scar.gdshader")
+	scar.material_override = mud
+	scar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(scar)
 	var pool: MeshInstance3D = MeshInstance3D.new()
 	pool.name = "FirePool"
 	var pl: PlaneMesh = PlaneMesh.new()

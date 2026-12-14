@@ -29,6 +29,8 @@ func build() -> void:
 	built = true
 	for list: String in MODELS.keys():
 		var xfs: Array[Transform3D] = get(list)
+		if name == &"EdgeTrees" and get_parent().name == &"Grounds" and list in ["spruces", "birches"]:
+			xfs = preload("res://gravelight/world/c47/impact_detail.gd").break_trees(self, xfs, list)
 		if xfs.is_empty():
 			continue
 		var mesh: Mesh = Landscape.tree_mesh(str(MODELS[list]), true)

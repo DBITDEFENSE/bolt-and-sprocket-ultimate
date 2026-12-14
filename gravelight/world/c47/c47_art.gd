@@ -103,6 +103,7 @@ static func _lod(mi: MeshInstance3D, kind: String) -> void:
 	var nm: String = String(mi.name)
 	mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 	if nm.ends_with("_LOD0"):
+		mi.set_meta("linked_lod", true)
 		mi.visibility_range_end = l1
 		mi.visibility_range_end_margin = m
 	elif nm.ends_with("_LOD1"):
@@ -271,6 +272,8 @@ static func mat(slot: String, cur: Material = null, kind: String = "") -> Materi
 	if night and out is ShaderMaterial:
 		out = (out as ShaderMaterial).duplicate() as ShaderMaterial
 		apply_night(out as ShaderMaterial, slot)
+		if slot in ["c47_od", "c47_ng"]:
+			out.set_shader_parameter("panelled", true)
 	_mats[key] = out
 	return out
 

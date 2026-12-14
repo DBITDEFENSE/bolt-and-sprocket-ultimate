@@ -1,5 +1,9 @@
 # Crossroads | 14 December 2026
 
+Follow the splintered trees from the east fence to the detached wing. The snow gives way to churned soil along the wreck. The cockpit has new metal frames and the cargo doorway has yellow edging. Look up inside the cabin for the paired lamps. Both doors are still open. The church approach and yard have reinforced fences with the same gates.
+
+Squad labels now stack and count excess perks. Launcher 1.3.2 checks for updates when you return to it after five minutes and shows the installed and available builds. Manual checks still work when you turn automatic checks off.
+
 Ride the motorcycle outside the front steps or the horse at the stable through every open Crossroads zone. Stop at a ladder or shaft and hold Use to take your ride along. Jump gets off. Look for gold parking markers, striped road signs, hoofprints and tire tread.
 
 [Gallery](../docs/crossroads/index.html#part4) and [route audit](../docs/crossroads/README.md). The riding checks, campaign and local co-op evacuation passed. This is a local source update. The installed launcher is unchanged.
