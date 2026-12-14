@@ -422,7 +422,7 @@ func _zombie(kit: String, build: String, female: bool, clip: String, net_id: int
 	root.add_child(skel)
 	var body: MeshInstance3D = MeshInstance3D.new()
 	body.name = "Body"
-	body.mesh = ZombieBody.build_skinned(kit, build, female)
+	body.mesh = preload("res://gravelight/enemies/cast_zombie.gd").fit(kit, build, female, "ganger", hash([kit, build, female]))
 	skel.add_child(body)
 	body.skeleton = NodePath("..")
 	body.skin = skel.create_skin_from_rest_transforms()

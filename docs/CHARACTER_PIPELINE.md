@@ -243,3 +243,9 @@ Cousins' round), both with `-- --legacy-people` for the before set.
   `collar_points`, `cuffs`, `back_seams`, `boots_finish`, `grime`, `scuff`) lay pieces on a garment by ray and skin
   them to the vertex under them; grime and scuffs go into the kit's `.g` AO channel. Buckles and patches stay plain
   (no badges or emblems).
+
+## Runtime portraits and fitted enemy kits
+
+Run `godot --headless --audio-driver Dummy --path . res://tools/audit/bake_cast.tscn` after GLB import, then commit changed compressed geometry companions. This keeps vertex and LOD readback off the live Vulkan path. The source meshes and licenses in the cast and Winder directories are unchanged. Gameplay reuses the colour atlas from each imported GLB. `cast_mesh.gd` checks every named bind and preserves the generated edge-error index buffers. `portrait_mesh.gd` rebuilds the face and clothing surfaces and forms the expressions for FaceDriver. `cast_zombie.gd` combines heads and torsos using the Winder UV islands. A new kit must preserve that layout and the arms-down rest pose. Retain the inherited LODs when splitting a material and verify at least three reduced levels. Never attach gameplay collision to a new render mesh.
+
+Run `test_fitted_horde.gd`, `test_living_cast.gd` and `tools/audit/cast_check.tscn` after changing a portrait. Verify the original bone-local hitboxes, expression deltas, head and sleeve cuts, deployed accessories and the lowest LOD. The reference geometry, tolerances and source links are in [the audit](AUDIT_MODELS.md).

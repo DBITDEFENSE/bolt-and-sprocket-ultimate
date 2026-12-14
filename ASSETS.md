@@ -65,3 +65,7 @@ speeds and contacts are in `docs/captures/after/mocap/conversion.json`; those me
 are not animation files. Runtime promotion is recorded separately in the overhaul plan.
 The current manifest has 30 clips from 26 distinct source FBXs. Two swipe trims and two
 turns with extracted yaw reuse recordings. Timing maps sample the licensed recordings.
+
+## Immersion pass · runtime character assemblies
+
+The 88 fitted humanoids and Winder use the original art and license. Runtime derivatives include fitted heads and clothes, face shapes, cut geometry, shader dyes and LOD indices. The 89 compressed CPU geometry companions have an adjoining [source record](assets/ours/characters/cast/geometry/SOURCE.txt) and [license](assets/ours/characters/cast/geometry/LICENSE.txt). No hosted assets were imported. See the [cast source](assets/ours/characters/cast/SOURCE.txt), [cast license](assets/ours/characters/cast/LICENSE.txt), [Winder source](assets/ours/characters/winder/SOURCE.txt) and [Winder license](assets/ours/characters/winder/LICENSE.txt).

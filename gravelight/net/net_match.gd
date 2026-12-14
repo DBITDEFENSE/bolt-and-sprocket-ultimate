@@ -1061,7 +1061,8 @@ func _send_zombies() -> void:
 func _send_spawn(z: Zombie) -> void:
 	var kind_class: int = 1 if z is Foreman else (2 if z is Screamer else 0)
 	Net._rpc_zev.rpc(z.net_id, &"spawn", [String(z.enemy_id), String(z.tier), z.variant_name(), z.max_hp, z.global_position,
-		z.rotation.y, int(z.state), kind_class, z.net_sub_state(), str(z.get_meta("person", "")), z.held_by_pid()])   # [9] T-099: a risen person; [10] T-355: its holder
+		z.rotation.y, int(z.state), kind_class, z.net_sub_state(), str(z.get_meta("person", "")), z.held_by_pid(),
+		z._body != null and z._body.mesh != null and z._body.mesh.get_meta("cast_id", "") == "bordschuetze"])   # [9] T-099: a risen person; [10] T-355: its holder
 	JetpackZombies.resync(z)   # T-295: its rocket pack, after the spawn
 	Takedowns.resync(z)   # T-361: a body in someone's takedown (a late joiner sees the move)
 
@@ -1490,6 +1491,8 @@ func on_zombie_event(net_id: int, ev: StringName, args: Array) -> void:
 			if z != null:
 				z.puppet_activate(StringName(str(args[0])), StringName(str(args[1])), str(args[2]), float(args[3]),
 					args[4] as Vector3, float(args[5]), int(args[6]), int(args[8]), local_player)
+				if args.size() > 11 and args[11] == true:
+					z.dress_special("bordschuetze")
 				if args.size() > 9 and str(args[9]) != "":
 					if SoldierKits.is_tag(str(args[9])):
 						SoldierKits.dress_risen(z, str(args[9]))   # T-142: a risen relief-squad soldier

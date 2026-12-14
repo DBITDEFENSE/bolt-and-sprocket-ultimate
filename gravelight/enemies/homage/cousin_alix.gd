@@ -674,7 +674,7 @@ func _doll_pass() -> void:
 	glaze.metallic = 0.15
 	glaze.metallic_specular = 0.9
 	var head: Node3D = bone_attachment("Head")
-	if head != null:
+	if head != null and not _body.mesh.has_meta("cast_id"):
 		var sp: SphereMesh = SphereMesh.new()
 		sp.radius = 0.132
 		sp.height = 0.264

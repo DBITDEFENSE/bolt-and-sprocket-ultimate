@@ -3964,7 +3964,7 @@ func _build_body() -> void:
 	_modifier.setup(_anim["foot_ik"], _anim["flinch"]["spring"])
 	_skel.add_child(_modifier)
 	_build_kind_parts()
-	_apply_variant("soldier")
+	_apply_variant("soldier", false)
 
 
 # ---- the public body API ZombieGore / tools use
@@ -4116,7 +4116,21 @@ func _reset_presentation() -> void:
 		g.hide()
 
 
-func _apply_variant(variant: String) -> void:
+const FITTED := preload("res://gravelight/enemies/cast_zombie.gd")
+
+
+func dress_special(id: String) -> void:
+	if _body == null or id not in ["bordschuetze", "fire_zombie"]:
+		return
+	_body.mesh = _fitted_body(_variant, _build, _female, id)
+
+
+func _fitted_body(kit: String, build: String, female: bool, kind: String) -> ArrayMesh:
+	var roll: int = ZombieWardrobe.look_seed(net_id, max_hp) if Net.session != null and net_id >= 0 else hash([_height, kit, build])
+	return FITTED.fit(kit, build, female, kind, roll)
+
+
+func _apply_variant(variant: String, fit: bool = true) -> void:
 	var kits: Dictionary = _anim["kits"]
 	if not kits.has(variant):
 		variant = "soldier"
@@ -4134,7 +4148,8 @@ func _apply_variant(variant: String) -> void:
 	_female = _vr() < float(kit.get("female", 0.0)) if _force_female < 0 else _force_female == 1
 	var heights: Array = _anim["builds"].get("heights", [0.95, 1.04])
 	_height = _vrr(float(heights[0]), float(heights[1]))
-	_body.mesh = ZombieBody.build_skinned(_variant, _build, _female)
+	if fit:
+		_body.mesh = _fitted_body(_variant, _build, _female, str(enemy_id))
 	_body.set_surface_override_material(0, null)
 	_pivot.scale = Vector3.ONE * _height
 	for d: MeshInstance3D in _decals:
@@ -4159,6 +4174,10 @@ func _apply_variant(variant: String) -> void:
 			pieces.append(piece1)
 			break
 	for piece: String in pieces:
+		# These close-fitting costume pieces are painted into the new portraits.
+		# Keep the rolls so the rest of the seeded wardrobe stays identical.
+		if _body.mesh.has_meta("cast_id") and piece in ["apron", "oilskin", "collar", "wimple", "hood", "lamp_cap", "diver_helmet"]:
+			continue
 		var spec: Array = ZombieBody.zombie_gear_mesh(piece, _female)   # T-269: one surface on the kit material
 		var at: BoneAttachment3D = bone_attachment(str(spec[0]))
 		if at == null:
@@ -4310,14 +4329,15 @@ func _apply_kind() -> void:
 			_pivot.scale = Vector3.ONE * 1.05
 			set_posture("none", 0.0)
 		&"bellringer":
-			_body.mesh = ZombieBody.build_skinned("bellringer", "thin", false)
+			_body.mesh = _fitted_body("bellringer", "thin", false, "bellringer")
 			_variant = "bellringer"
 			_build = "thin"
 			_female = false
 			_pivot.scale = Vector3.ONE * 1.04
 			set_posture("hunch", 0.9)
 		&"glasshide":
-			_body.set_surface_override_material(0, ZombieBody.skin_material("glass"))
+			if not _body.mesh.has_meta("cast_id"):
+				_body.set_surface_override_material(0, ZombieBody.skin_material("glass"))
 			_pivot.scale = Vector3.ONE * 1.1
 	_mats["skin"] = ZombieBody.material(_variant, "skin")
 	_mats["coat"] = ZombieBody.material(_variant, "cloth")

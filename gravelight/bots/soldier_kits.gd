@@ -1,8 +1,8 @@
 class_name SoldierKits
 extends RefCounted
-## T-142 (UPDATE 09 section 4): the relief squads' looks (data/gravelight/squads.json "kits"). No new Blender work: a
-## soldier is a human_base body in an existing zombie kit's clothes (ZombieBody.build_dressed: soldier, villager or
-## sailor) recoloured by the faction's palette, with a headgear piece from ZombieBody.gear_mesh in the faction colour
+## T-142 (UPDATE 09 section 4): the relief squads' looks (data/gravelight/squads.json "kits"). Each
+## fitted portrait shares its rig with the original dressed-body fallback. The soldier keeps the
+## faction's palette, headgear (as painted on a portrait or attached on a bare head)
 ## and an optional plain armband (the Home Army's white and red; the MPs' black brassard, no lettering). No insignia.
 ## A look is rolled from (kit, seed) so the host and co-op clients build the same body; the tag "sq:<kit>:<seed>:<m|u>"
 ## travels with a risen soldier's spawn (the zombie's "person" meta, NetMatch._send_spawn) so its puppet is dressed
@@ -110,9 +110,55 @@ static func zombie_variant(tag: String) -> String:
 	return str(roll_look(str(t["kit"]), int(t["seed"])).get("base", "soldier"))
 
 
+## Two factions recruit both men and women. Use the matching civilian conscript and
+## side-capped operator for the other recruit. All roles keep their own height and palette.
+static func portrait_id(look: Dictionary) -> String:
+	var id: String = str(look.get("kit", ""))
+	if id == "partisan" and not bool(look.get("female", false)):
+		return "deserter"
+	if id == "soviet_scout" and bool(look.get("female", false)):
+		return "dee"
+	if id in ["partisan", "soviet_scout", "volkssturm", "commando", "shore_party", "paratrooper", "mp"]:
+		return id
+	return ""
+
+
+static func _portrait(look: Dictionary, living: bool) -> ArrayMesh:
+	var id: String = portrait_id(look)
+	return PeopleBodies.soldier_mesh(id, not living) if id != "" and not PeopleBodies.legacy else null
+
+
+## At map load only, before the horde and the relief event.
+static func warm_portraits(kit_id: String, k: Dictionary) -> void:
+	for female: bool in [false, true]:
+		if female and float(k.get("female", 0.0)) <= 0.0:
+			continue
+		for living: bool in [true, false]:
+			_portrait({"kit": kit_id, "female": female}, living)
+
+
+## Apply this soldier?s rolled colours. Never write to the shared materials or the original look.
+static func dress_portrait(body: MeshInstance3D, look: Dictionary) -> Dictionary:
+	if body == null or body.mesh == null or not body.mesh.has_meta("cast_id"):
+		return look
+	var pal: Dictionary = look.get("palette", {})
+	for slot: String in ["cloth", "cloth2", "accent"]:
+		var tint: Color = pal.get(slot, pal.get("cloth", Color(0.18, 0.18, 0.18)))
+		body.set_instance_shader_parameter("inst_" + slot, Vector4(tint.r, tint.g, tint.b, 1))
+	var c: Color = look.get("tone", Color(0.34, 0.21, 0.16))
+	var skin: Vector3 = Vector3(c.r / 0.34, c.g / 0.21, c.b / 0.16).clampf(0.75, 1.25)
+	body.set_instance_shader_parameter("inst_skin", Vector4(skin.x, skin.y, skin.z, 0))
+	var gear: Dictionary = look.duplicate()
+	if body.mesh.get_meta("cast_id") != "deserter":
+		gear["headgear"] = ""
+	return gear
+
+
 ## Has worker threads merge this look's two bodies (living, and risen for when it dies) and warms the zombie body
 ## its rise is activated on and its severed pieces are cut from; bodies_ready says when the living one is in.
 static func request_bodies(look: Dictionary) -> void:
+	if _portrait(look, true) != null and _portrait(look, false) != null:
+		return
 	var base: String = str(look.get("base", "soldier"))
 	var build: String = str(look.get("build", "medium"))
 	var female: bool = bool(look.get("female", false))
@@ -123,6 +169,8 @@ static func request_bodies(look: Dictionary) -> void:
 static func bodies_ready(looks: Array) -> bool:
 	for l: Variant in looks:
 		var look: Dictionary = l
+		if _portrait(look, true) != null:
+			continue
 		if not ZombieBody.dressed_ready(str(look.get("base", "soldier")), str(look.get("build", "medium")), bool(look.get("female", false)),
 				look.get("tone", Color(0.62, 0.5, 0.44)), look.get("palette", {}), true):
 			return false
@@ -130,6 +178,9 @@ static func bodies_ready(looks: Array) -> bool:
 
 
 static func body_mesh(look: Dictionary, living: bool) -> ArrayMesh:
+	var m: ArrayMesh = _portrait(look, living)
+	if m != null:
+		return m
 	return ZombieBody.build_dressed(str(look.get("base", "soldier")), str(look.get("build", "medium")), bool(look.get("female", false)),
 		look.get("tone", Color(0.62, 0.5, 0.44)), look.get("palette", {}), living)
 
@@ -193,11 +244,12 @@ static func dress_risen(z: Zombie, tag: String) -> void:
 		if m != null:
 			mi.mesh = m
 			mi.set_surface_override_material(0, null)
+			PeopleBodies.apply_cast(mi)
 	for g: Variant in (z.get("_gear") as Array):
 		(g as Node3D).hide()
 	z.set("_build", str(look.get("build", "medium")))
 	z.set("_female", bool(look.get("female", false)))
 	z.set_meta("person", tag)
-	z.dress_squad_gear(look)
+	z.dress_squad_gear(dress_portrait(mi, look))
 	if not bool(t["marked"]):
 		z.clear_marke()

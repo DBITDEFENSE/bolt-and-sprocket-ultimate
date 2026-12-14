@@ -261,6 +261,13 @@ func eye_glow(c: Color, energy: float = 1.2, blink_s: float = 0.0, sockets: Arra
 	eg.name = "EyeGlow"
 	at.add_child(eg)
 	eg.build(c, energy, blink_s, sockets)
+	# The fitted doll portraits already carry their own porcelain highlights.
+	if boss_key in ["hammer", "reach", "alix"] and _body.mesh.has_meta("cast_id") and eg._light != null:
+		eg._light.visible = false
+		var origin := ZombieRig.rest_global("Head").origin
+		for bead: MeshInstance3D in eg._beads:
+			bead.position = Vector3(signf(bead.position.x) * 0.0345, 1.7213, -0.078) - origin
+			bead.scale = Vector3.ONE * 0.53
 	return eg
 
 
@@ -350,6 +357,7 @@ func spawn_homage(at: Vector3, health: float) -> void:
 	_build = "thin"
 	if modelled():
 		_body.mesh = PeopleBodies.mesh(person_id())
+		PeopleBodies.apply_cast(_body)
 		if face == null:
 			face = FaceDriver.attach(_body, person_id())
 			var slot: String = {"hammer": "cousin_1", "reach": "cousin_2", "alix": "cousin_3"}.get(boss_key, "")

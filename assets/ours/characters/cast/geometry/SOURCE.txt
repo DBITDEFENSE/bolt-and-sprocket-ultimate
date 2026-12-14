@@ -1,0 +1,9 @@
+Title: GRAVELIGHT fitted character geometry
+Authors: GRAVELIGHT project
+Source: tools/audit/bake_cast.gd in Godot 4.7.2, derived from ../char_*.glb and ../../winder/char_zombie_winder.glb. See the source documents in those directories for original reference and Blender credits.
+License: Ours (original project assets)
+Credit line: GRAVELIGHT
+Format: Compressed Godot Resources with indexed vertex data, named rig remapping and imported LOD streams.
+Files used: All 89 .res files in this directory. Winder is winder.res and every cast filename is the unprefixed gallery ID.
+Game use: gravelight/world/people/cast_mesh.gd loads the arrays for CPU assembly. Colour comes from the original embedded atlas.
+Rebuild: After GLB import, launch tools/audit/bake_cast.tscn headlessly with the dummy audio driver.

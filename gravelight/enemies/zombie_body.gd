@@ -497,6 +497,8 @@ uniform sampler2D orm_tex : filter_linear_mipmap, hint_default_white;
 uniform float use_maps = 0.0;
 uniform float normal_depth = 0.6;
 uniform float origin_bias = 0.09;
+// A portrait atlas supplies the finished skin colour. The infection mask is stored in COLOR.a.
+uniform bool cast_atlas = false;
 // one instance, two surfaces, one per-instance buffer: the slots are fixed so the skin and the kit shader agree
 instance uniform vec4 inst_tint : source_color, instance_index(0) = vec4(1.0);
 instance uniform float inst_dirt : instance_index(1) = 0.3;
@@ -537,8 +539,12 @@ void fragment() {
 	vec3 nz = tri(noise_tex, v_pos, v_nrm, 3.0);
 	float n = nz.r;
 	vec4 alb = texture(albedo_tex, UV);
-	vec3 orm = texture(orm_tex, UV).rgb;
+	vec3 orm = cast_atlas ? vec3(1.0, roughness, 0.0) : texture(orm_tex, UV).rgb;
 	vec3 painted = alb.rgb * 1.5 * mix(0.9, 1.06, n);
+	if (cast_atlas) {
+		painted = alb.rgb;
+		alb.a = v_col.a;
+	}
 	vec3 base = v_col.rgb * skin_mul * inst_tint.rgb * mix(vec3(mix(0.62, 1.1, n)), painted, use_maps);
 	// T-269: dead skin. The tone, bruise-coloured blotches, dark veins under the skin (the same cells the Nachtglas
 	// veins glow along), sunken sockets and mouth, blood on the mouth and the hands (the painted map's alpha).
@@ -560,7 +566,8 @@ void fragment() {
 	// the eyes: a small disc round each socket's centre in the rig's rest space (both builds and sexes share it)
 	vec3 ec = vec3(abs(v_pos.x), v_pos.y, v_pos.z);
 	float eye_d = length(ec - vec3(abs(eye_centre.x), eye_centre.y, eye_centre.z));
-	float eye = (1.0 - smoothstep(eye_radius * 0.45, eye_radius, eye_d)) * step(0.001, inst_terror.x);
+	float radius = cast_atlas ? eye_radius * 0.66 : eye_radius;
+	float eye = (1.0 - smoothstep(radius * 0.45, radius, eye_d)) * step(0.001, inst_terror.x);
 	float orbit = 1.0 - smoothstep(0.013, 0.039, eye_d);
 	float muzzle = 1.0 - smoothstep(0.016, 0.045, length((ec - vec3(0.012, 1.64, -0.085)) * vec3(0.9, 1.3, 1.0)));
 	base = mix(base, socket_color, max(orbit, muzzle) * 0.82 * step(0.001, inst_terror.x));
@@ -573,7 +580,7 @@ void fragment() {
 	float wet = clamp(inst_terror.y * (bloody + mouth_hands * 0.6 + sore * 0.8) + eye, 0.0, 1.0);
 	ROUGHNESS = mix(roughness, 0.2, max(inst_fuel, frost * 0.6)) * mix(1.0, orm.g / max(roughness, 0.05), use_maps) * mix(1.0, 0.5, bloody) * mix(1.0, 0.22, wet);
 	METALLIC = metallic;
-	if (use_maps > 0.5) {
+	if (use_maps > 0.5 && !cast_atlas) {
 		NORMAL_MAP = texture(normal_tex, UV).rgb;
 		NORMAL_MAP_DEPTH = normal_depth;
 		AO = orm.r;
@@ -633,6 +640,8 @@ uniform float knit_scale = 4.0;
 uniform float leather_scale = 5.0;
 uniform float detail_amount = 0.0;
 uniform bool zombie_pbr = false;
+uniform bool cast_atlas = false;
+uniform sampler2D cast_tex : source_color, filter_linear_mipmap_anisotropic, hint_default_white;
 uniform sampler2D fabric_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D fabric_orm : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D leather_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -698,6 +707,7 @@ void fragment() {
 	float code = floor(v_cus.a + 0.5);
 	code -= 64.0 * step(63.5, code);
 	float slot = floor(code / 8.0);
+	if (cast_atlas && slot > 0.5 && v_pos.y < 1.0) { slot = 2.0; }
 	vec3 colour = v_col.rgb;
 	if (slot > 0.5) {
 		vec4 sc = slot < 1.5 ? inst_cloth : (slot < 2.5 ? inst_cloth2 : inst_accent);
@@ -723,6 +733,17 @@ void fragment() {
 		colour = mix(colour, c * v_col.a, sc.a);
 	}
 	vec3 base = colour * mix(0.7, 1.08, n);
+	if (cast_atlas) {
+		// Keep the painted seams, folds and wear under an outfit dye. Plain kit keeps its atlas colours.
+		vec3 paint = texture(cast_tex, UV).rgb;
+		float value = clamp(dot(paint, vec3(0.2126, 0.7152, 0.0722)) / 0.18, 0.1, 3.5);
+		base = mix(paint, colour * value, v_col.a);
+		// Portrait eyes use a broad socket vertex mask with a small luminous core.
+		if (emit > 0.0 && v_pos.y > 1.68) {
+			vec2 eye = vec2(abs(v_pos.x) - 0.034, (v_pos.y - 1.724) * 1.45);
+			emit *= 1.0 - smoothstep(0.006, 0.016, length(eye));
+		}
+	}
 	// T-091: tiling detail by class: 1 wool, 2 knit, 5 canvas -> the fabric weave; 3 leather, 4 rubber
 	// -> the leather grain (rubber flattened); triplanar on the rest position, centred on its mean so the vertex
 	// colour stays the colour

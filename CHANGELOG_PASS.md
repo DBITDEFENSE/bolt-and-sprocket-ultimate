@@ -11,3 +11,12 @@ Branch `pass/immersion-overhaul` starts at `e9dc80cfd` in the standalone Graveli
 - A preliminary loopback run exposed client flag conversion errors on Groom Lake and oversized unreliable world snapshots. Investigate during phase 5. Script and engine warnings are recorded separately from GUT assertion outcomes.
 
 - The unmodified suite reports 3,860 passing tests in 368 scripts. The first three-seat cold start lost a peer. The benchmark now grants ENet a longer loading timeout, and can repeat the client's ready signal before play. This does not alter game settings. Renderer teardown warnings and the Groom Lake client errors were visible on the original revision.
+
+## Phase 1 · Fitted cast and horde
+
+- Fitted gallery art now feeds the runtime rigs, including the squad, story portraits, relief, the horde and specialist encounters. The fitted Cousins use emissive eyes without the old overlapping facial shell. The Foreman's existing hierarchy still drives its effects and collision. The ridden carter and presentation crowds use the fitted source too.
+- Keep atlas seams, skin binds by joint name, import-generated LOD index buffers, the head and coat shader slots, six speech and expression shapes, existing gear sockets, wounds, colour wear and cut parts. A deterministic pool supplies heads without consuming gameplay randomness. A climber sends one optional visual flag with spawn.
+- Unnamed cinematic stand-ins retain their authored costumes with derived LODs and facial poses. The three nonhumanoid animals retain their dedicated rigs. An intercom voice stays off camera.
+- Early Vulkan preview processes exited unexpectedly during portrait assembly. After removing the GPU geometry readback path, three cold starts completed all 11 captures. The original native fault has not been isolated further. The headless bake now records 89 compressed CPU geometry resources, 25.4 MiB in all, while live bodies keep their source atlas. The progression fixture now saves and restores campaign flags to remove a dependency on test order.
+- No external model purchases. Check projected seams and long clothing in extreme poses during the art review.
+- GUT passed 3,869 tests.

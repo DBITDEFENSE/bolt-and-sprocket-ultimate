@@ -243,7 +243,7 @@ func _on_spawned() -> void:
 	enemy_id = &"paul"
 	_female = false
 	_build = "heavy"
-	_body.mesh = ZombieBody.build_skinned("soldier", "heavy", false)
+	_body.mesh = _fitted_body("soldier", "heavy", false, "paul")
 	_set_inst("inst_tint", IRON_RED)
 	_set_inst("inst_dirt", 0.35)
 	_look.primary_limit_angle = deg_to_rad(80.0)

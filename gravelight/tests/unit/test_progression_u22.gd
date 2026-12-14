@@ -9,6 +9,7 @@ var _saved_egg: Variant = null
 var _saved_stats: Dictionary = {}
 var _saved_map: StringName = &""
 var _saved_game_egg: String = "off"
+var _saved_flags: Dictionary
 
 
 func before_all() -> void:
@@ -21,6 +22,9 @@ func before_all() -> void:
 
 
 func before_each() -> void:
+	# A previously loaded campaign scene may still have a set-piece flag.
+	_saved_flags = GameState.flags
+	GameState.flags = {}
 	ProfileSave.profile = ProfileSave.new_profile()
 	ProfileSave.cur_match = {}
 	ProfileSave.practice = false
@@ -29,6 +33,10 @@ func before_each() -> void:
 	ProfileSave.reset_unlock_context()
 	GLSettings.values[EggMode.SETTING] = "off"
 	GameState.egg_mode = "off"
+
+
+func after_each() -> void:
+	GameState.flags = _saved_flags
 
 
 func after_all() -> void:

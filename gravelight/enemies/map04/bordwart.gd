@@ -128,7 +128,7 @@ func rcfg() -> Dictionary:
 func _on_spawned() -> void:
 	_female = false
 	_build = "thin"
-	_body.mesh = ZombieBody.build_skinned("technician", "thin", false)
+	_body.mesh = _fitted_body("technician", "thin", false, "bordwart")
 	_set_inst("inst_tint", Color(0.9, 0.9, 0.95, 1.0))
 
 

@@ -41,6 +41,7 @@ static func make(z: Zombie, fire_cfg: Dictionary, the_tank: ShermanTank, is_host
 	var f: FireZombie = FireZombie.new()
 	f.name = "FireZombie"
 	f.zombie = z
+	z.dress_special("fire_zombie")
 	f.cfg = fire_cfg
 	f.tank = the_tank
 	f.host = is_host

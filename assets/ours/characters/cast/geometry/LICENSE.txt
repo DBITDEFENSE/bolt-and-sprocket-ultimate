@@ -1,0 +1,6 @@
+Original character assets produced for GRAVELIGHT. The project generated
+the concept references with OpenAI image generation and built the geometry,
+UVs and rig in Blender. Use these assets under the same terms as the game.
+
+The separately installed MoCap Online library has its own terms.
+See assets/zombies/anims/LICENSE.txt.

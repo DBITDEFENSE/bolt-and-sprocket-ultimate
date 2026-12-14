@@ -615,6 +615,7 @@ func spawn_climber(at: Vector3) -> Zombie:
 		RoundManager.requeue()
 		return null
 	z.set_meta("bordschuetze", true)
+	z.dress_special("bordschuetze")
 	climbers_spawned += 1
 	return z
 

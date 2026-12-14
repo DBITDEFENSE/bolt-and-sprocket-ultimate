@@ -56,6 +56,7 @@ func set_outfit(outfit_id: String) -> bool:
 	if m == null or m == body.mesh:
 		return false
 	body.mesh = m
+	PeopleBodies.apply_cast(body)
 	outfit = str(m.get_meta("outfit", "default"))
 	return true
 
@@ -74,6 +75,7 @@ func setup_mesh(m: ArrayMesh, height: float, tag: String) -> bool:
 	body = MeshInstance3D.new()
 	body.name = "Body"
 	body.mesh = m
+	PeopleBodies.apply_cast(body)
 	body.layers = CHAR_LAYER
 	skeleton.add_child(body)
 	body.skeleton = NodePath("..")

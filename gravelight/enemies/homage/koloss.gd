@@ -208,7 +208,7 @@ func spawn_homage(at: Vector3, health: float) -> void:
 		g.hide()   # no helmet, no sling: it outgrew them
 	_female = false
 	_build = "heavy"
-	_body.mesh = ZombieBody.build_skinned("soldier", "heavy", false)
+	_body.mesh = _fitted_body("soldier", "heavy", false, "der_koloss")
 	set_posture("none", 0.0)
 	_pivot.scale = Vector3.ONE * float(kc.get("height", 1.5))
 	_set_inst("inst_tint", Color(0.9, 0.86, 0.97, 1.0))   # grey-violet, never green

@@ -68,7 +68,10 @@ func _ready() -> void:
 		set_physics_process(false)
 		return
 	_rng.seed = 7700
-	for r: Dictionary in cfg.get("survivors", []):
+	for authored: Dictionary in cfg.get("survivors", []):
+		var r: Dictionary = authored.duplicate()
+		if r.has("person"):
+			r["person"] = PeopleBodies.portrait_id(str(r["id"]), str(r["person"]))
 		var s: InnSurvivor = InnSurvivor.new()
 		s.setup(r, self)
 		add_child(s)

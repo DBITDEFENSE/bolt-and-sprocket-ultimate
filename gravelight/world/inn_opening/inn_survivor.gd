@@ -58,6 +58,8 @@ func _ready() -> void:
 	var look_row: Dictionary = row.duplicate(true)
 	look_row["pose"] = "cower"
 	body.setup(look_row)
+	if body.person != null and row.has("speaker"):
+		body.person.face.speakers = PackedStringArray([str(row["speaker"])])
 	body.name = "Body"
 	body.enable_life()   # T-246
 	position = _v3(row.get("hide", [0, 0, 0]))

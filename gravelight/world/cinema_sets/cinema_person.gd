@@ -57,11 +57,14 @@ func _build_person(person_id: String = "") -> void:
 		var tone: Color = _srgb(look_row.get("tone", [0.86, 0.72, 0.62]), Color(0.62, 0.5, 0.44))
 		var m: ArrayMesh = ZombieBody.build_dressed(str(look_row["base"]), str(look_row.get("build", "medium")), bool(look_row.get("female", false)),
 			tone, palette, true)
+		m = PeopleBodies.PORTRAIT.costumed(m)
 		var p: PersonRig = PersonRig.new()
 		if m == null or not p.setup_mesh(m, float(look_row.get("height", 1.0)), "cin_" + patron_id):
 			p.free()
 			return
 		person = p
+		if look_row.has("speaker"):
+			p.face.speakers = PackedStringArray([str(look_row["speaker"])])
 		_pivot.add_child(p)
 		_head.position = Vector3(0, 0.5, 0)
 		for n: Node in _pivot.find_children("*", "MeshInstance3D", true, false):

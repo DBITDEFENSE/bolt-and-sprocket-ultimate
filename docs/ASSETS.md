@@ -265,3 +265,7 @@ Nothing is built yet. Rules for when it is:
 - All original procedural greybox-plus (LevelKit / EnemyFx primitives): the boardwalk hub, the silo-barn, the root ridges and giant mushroom caps (four glow colours), the Mega-Harvester shell with its cab and guts, the lagoon's root walls and reactor collar, glow-vines, picket signs, frog-bots, firefly fields. Palette: dark teal fog (35–150 m), bioluminescent emissives (`#5affc8`, `#ff6ad5`, `#4fc3ff`, `#ffd23e`, coolant `#39ff88`).
 - Enemies and the King are greybox meshes with emissive eyes/bulb/core; the Glide's sail is a husk-silk box with two ribs and lines.
 - For the M10 pass: cap and stalk textures, murk shader, coolant jet particles, the sail cloth, corn husks, the King's moss and junk crown; voiced lines for `bs.verdant.*`, `bs.boss.compost.*`, `bs.gadget.glide.*` (none baked yet).
+
+## Immersion pass · runtime character assemblies
+
+The 88 fitted humanoids and Winder use the original art and license. Runtime derivatives include fitted heads and clothes, face shapes, cut geometry, shader dyes and LOD indices. The 89 compressed CPU geometry companions have an adjoining [source record](../assets/ours/characters/cast/geometry/SOURCE.txt) and [license](../assets/ours/characters/cast/geometry/LICENSE.txt). No hosted assets were imported. See the [cast source](../assets/ours/characters/cast/SOURCE.txt), [cast license](../assets/ours/characters/cast/LICENSE.txt), [Winder source](../assets/ours/characters/winder/SOURCE.txt) and [Winder license](../assets/ours/characters/winder/LICENSE.txt).

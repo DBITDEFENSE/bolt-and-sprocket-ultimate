@@ -183,6 +183,7 @@ func setup(map_root: MapRoot) -> void:
 func _warm_bodies() -> void:
 	for fac: Dictionary in map_factions():
 		var k: Dictionary = SoldierKits.kit(str(fac.get("kit", "partisan")))
+		SoldierKits.warm_portraits(str(fac.get("kit", "partisan")), k)
 		for base: Variant in (k.get("bases", {"soldier": 1.0}) as Dictionary).keys():
 			for b: Variant in k.get("builds", ["medium"]):
 				for female: bool in ([false, true] if float(k.get("female", 0.0)) > 0.0 else [false]):
