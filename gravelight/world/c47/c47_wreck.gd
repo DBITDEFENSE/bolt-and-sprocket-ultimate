@@ -10,6 +10,7 @@ extends Node3D
 const HAZE: Shader = preload("res://gravelight/world/c47/heat_haze.gdshader")
 
 var model: Node3D
+var _haze: Array[MeshInstance3D] = []
 var _creak_t: float = 0.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _creaks: Array = []
@@ -21,6 +22,8 @@ func _ready() -> void:
 	model = C47Art.instance("crashed")
 	if model != null:
 		add_child(model)
+		if C47Art.source_id() == "standin":
+			preload("res://gravelight/world/c47/impact_detail.gd").dress(self)
 	var fx: Dictionary = C47Art.layout().get("fx", {})
 	for f: Variant in fx.get("fires", []):
 		var a: Array = f
@@ -33,7 +36,9 @@ func _ready() -> void:
 		Props.smoke(self, _v(a3[0]), float(a3[1]), float(a3[2]), int(a3[3]))
 	for h: Variant in fx.get("haze", []):
 		var a4: Array = h
-		add_child(haze_card(_v(a4[0]), Vector2(float(a4[1][0]), float(a4[1][1]))))
+		var card := haze_card(_v(a4[0]), Vector2(float(a4[1][0]), float(a4[1][1])))
+		_haze.append(card)
+		add_child(card)
 	_creaks = fx.get("creaks", [])
 	var g: Array = fx.get("creak_gap_s", [5.0, 13.0])
 	_gap = Vector2(float(g[0]), float(g[1]))
@@ -61,7 +66,19 @@ static func haze_card(pos: Vector3, size: Vector2) -> MeshInstance3D:
 	return mi
 
 
+static func inside_cabin(local_eye: Vector3) -> bool:
+	var p := local_eye.rotated(Vector3.BACK, deg_to_rad(8))
+	return absf(p.x) < 1.65 and p.y < 2.9 and p.y > -.3 and p.z > -8.5 and p.z < 6.35
+
+
 func _process(delta: float) -> void:
+	# No screen-copy quads from within the hold, even looking out along a wing.
+	var cam := get_viewport().get_camera_3d()
+	if cam != null and not _haze.is_empty():
+		var outside := not inside_cabin(to_local(cam.global_position))
+		if _haze[0].visible != outside:
+			for card in _haze:
+				card.visible = outside
 	if _creaks.is_empty():
 		return
 	_creak_t -= delta

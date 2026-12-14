@@ -96,6 +96,24 @@ func refresh_now() -> void:
 	_canvas.queue_redraw()
 
 
+## Keep labels attached to their owners. On a crowded sight line stack
+## upwards, never across faces or off the edge of the viewport.
+static func place_plate(anchor: Vector2, screen: Rect2, taken: Array[Rect2]) -> Rect2:
+	if not screen.has_point(anchor) or screen.size.x < PLATE_W:
+		return Rect2()
+	var x := clampf(anchor.x - PLATE_W * 0.5, screen.position.x, screen.end.x - PLATE_W)
+	var rect := Rect2(x, anchor.y - 44.0, PLATE_W, 44.0)
+	for attempt in 3:
+		var bottom := rect.end.y
+		for other in taken:
+			if other.grow(2.0).intersects(rect):
+				bottom = minf(bottom, other.position.y - 3.0)
+		if bottom == rect.end.y:
+			return rect if screen.encloses(rect) else Rect2()
+		rect.position.y = bottom - rect.size.y
+	return Rect2()
+
+
 class Plates extends Control:
 	var owner_layer: BotPlates
 	var font: Font
@@ -108,6 +126,7 @@ class Plates extends Control:
 		var cam: Camera3D = get_viewport().get_camera_3d()
 		if cam == null or owner_layer == null or owner_layer.squad == null:
 			return
+		var taken: Array[Rect2] = []
 		for b: BotBrain in owner_layer.squad.brains:
 			if not is_instance_valid(b) or not is_instance_valid(b.player):
 				continue
@@ -123,9 +142,10 @@ class Plates extends Control:
 			if a <= 0.01:
 				continue
 			var sp: Vector2 = cam.unproject_position(world)
-			if not get_viewport_rect().grow(150.0).has_point(sp):
-				continue   # off screen (and points near the camera plane project to huge coordinates)
-			_plate(p, sp, a)
+			var rect := BotPlates.place_plate(sp, get_viewport_rect(), taken)
+			if rect.has_area():
+				taken.append(rect)
+				_plate(p, Vector2(rect.get_center().x, rect.end.y), a)
 
 	func _plate(p: Player, at: Vector2, a: float) -> void:
 		var pid: int = p.player_id
@@ -153,11 +173,14 @@ class Plates extends Control:
 			if StringName(pk) != bonus:
 				order.append(StringName(pk))
 		var n: int = order.size()
-		var gap: float = cap_r * 2.0 + 3.0
-		if n > 1:
-			gap = minf(gap, (w - 8.0 - cap_r * 2.0) / float(n - 1))   # T-081: six tonics + the bonus overlap a little to stay on the plate
-		var x0: float = at.x - (float(n - 1) * gap) * 0.5
-		for i: int in n:
+		var shown := n if n <= 5 else 4
+		var gap := 22.0
+		var extra := 32.0 if shown < n else 0.0
+		var x0 := at.x - ((shown - 1) * gap + extra) * 0.5
+		if extra > 0.0 and font != null:
+			draw_string(font, Vector2(x0 + shown * gap - 6.0, top + 31.0), "+%d" % (n - shown),
+				HORIZONTAL_ALIGNMENT_LEFT, 32, 13, Color(1.0, 0.91, 0.75, a))
+		for i: int in shown:
 			PerkCap.draw_cap(self, Vector2(x0 + float(i) * gap, top + 26.0), cap_r, order[i], order[i] == bonus, cap_font, a,
 				PerkManager.tier_of(pid, order[i]))
 		# health / bleed-out bar

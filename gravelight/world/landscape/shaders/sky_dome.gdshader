@@ -94,12 +94,12 @@ vec2 star_grid(vec3 dir, float scale, float density) {
 	float mag = h.x / density;                       // 0..1, uniform among the stars that exist
 	float size = 0.12 + (1.0 - mag) * (1.0 - mag) * 0.18;   // a few big ones, many small (the disc stays inside its cell)
 	float tw = 0.82 + 0.18 * sin(TIME * (1.2 + h.y * 2.6) + h.z * 60.0);
-	return vec2(smoothstep(size, size * 0.3, d) * (0.25 + (1.0 - mag) * (1.0 - mag) * 0.9) * tw, h.z);
+	return vec2((1.0 - smoothstep(size * 0.3, size, d)) * (0.25 + (1.0 - mag) * (1.0 - mag) * 0.9) * tw, h.z);
 }
 
 void fragment() {
-	vec3 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	vec3 dir = normalize(wp - CAMERA_POSITION_WORLD);
+	// Trace the view ray directly. Do not subtract two distant world positions on the low-poly dome.
+	vec3 dir = normalize(mat3(INV_VIEW_MATRIX) * -VIEW);
 	float up = max(dir.y, 0.0);
 	float horiz = pow(1.0 - up, 4.0);
 	vec3 col = mix(zenith, horizon, horiz);
@@ -112,7 +112,7 @@ void fragment() {
 	float lo = 1.0 - cloud_cover - 0.12;
 	float hi = 1.0 - cloud_cover + 0.22;
 	float c = smoothstep(lo, hi, n);
-	float band = smoothstep(0.25, 0.0, up) * 0.7;
+	float band = (1.0 - smoothstep(0.0, 0.25, up)) * 0.7;
 	c = mix(c, 1.0, band);
 	float shade = fbm3(cp * 2.3 + 4.0);
 	// depth: the deck sampled a step toward the moon; thinner there = this side faces the moon
@@ -163,7 +163,7 @@ void fragment() {
 	vec3 mt = normalize(cross(mdir, vec3(0.0, 1.0, 0.0)));
 	vec3 mb = cross(mt, mdir);
 	vec2 q = vec2(dot(dir, mt), dot(dir, mb)) / moon_size;
-	float disc = smoothstep(1.0, 0.9, length(q)) * step(0.0, dot(dir, mdir));
+	float disc = (1.0 - smoothstep(0.9, 1.0, length(q))) * step(0.0, dot(dir, mdir));
 	float lit_side = smoothstep(-0.08, 0.08, q.x * 0.9 + 0.62 * sqrt(max(0.0, 1.0 - q.y * q.y)));   // waning gibbous
 	float maria = 0.72 + 0.28 * smoothstep(0.35, 0.7, fbm3(q * 1.3 + 11.0));
 	float limb = 0.75 + 0.25 * sqrt(max(0.0, 1.0 - dot(q, q)));
@@ -179,7 +179,7 @@ void fragment() {
 	col += vec3(0.75, 0.78, 0.85) * spots * (0.25 + 0.75 * c);
 	// T-334: from the air (FlightView) the dome under the horizon is the flight fog's haze, not the cloud deck's
 	// band smeared below it: past the far country the land fades into exactly this colour
-	col = mix(col, haze_color, ground_haze * smoothstep(0.05, -0.06, dir.y));
+	col = mix(col, haze_color, ground_haze * (1.0 - smoothstep(-0.06, 0.05, dir.y)));
 	col += (hash(FRAGCOORD.xy + fract(TIME) * 61.0) - 0.5) * 0.0009;   // half a display bit: no banding in the near-black
 	ALBEDO = max(col, vec3(0.0)) * exposure;
 }

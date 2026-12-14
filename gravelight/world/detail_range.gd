@@ -36,7 +36,7 @@ static func apply(map_root: Node, f: float) -> int:
 			continue
 		for c: Node in holder.find_children("*", "GeometryInstance3D", true, false):
 			var gi: GeometryInstance3D = c as GeometryInstance3D
-			if gi.visibility_range_begin > 0.0:
+			if gi.visibility_range_begin > 0.0 or gi.has_meta("linked_lod"):
 				continue   # one end of an LOD chain
 			var base: Vector2
 			if gi.has_meta("range_base"):

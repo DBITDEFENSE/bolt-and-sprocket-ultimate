@@ -17,7 +17,8 @@ ipcMain.handle('status', () => ok(status));
 ipcMain.handle('patchNotes', () => ok({ incoming: [], recent: [] }));
 let launch;
 ipcMain.handle('play', (_, opts) => { launch = opts; return { ok: false, error: 'test response' }; });
-ipcMain.handle('check', () => { status.updateAvailable = true; return ok({ feed }); });
+let checks = 0;
+ipcMain.handle('check', () => { checks++; status.remote = '7654321'; status.updateAvailable = true; return ok({ feed }); });
 async function test() {
   const w = new BrowserWindow({ width: 1080, height: 660, show: false,
     webPreferences: { preload: path.join(__dirname, '../preload.js'), sandbox: true, contextIsolation: true } });
@@ -31,7 +32,7 @@ async function test() {
     throw Error(condition);
   };
   await wait("document.querySelectorAll('.film').length > 0");
-  assert.equal(await run("$('heroTitle').textContent"), 'Crossroads Inn');
+  assert.equal(await run("$('heroTitle').textContent"), 'The Crash Trail');
   assert.equal(await run("$('heroPause').getBoundingClientRect().right < document.querySelector('.home-right').getBoundingClientRect().left"), true);
   await run("$('heroNext').click()");
   assert.equal(await run("$('heroCount').textContent.startsWith('02')"), true);
@@ -40,7 +41,17 @@ async function test() {
   await run("$('playBtn').click()");
   await wait("!$('playBtn').disabled");
   assert.deepEqual(launch, { safe: false });
+  await run("Object.defineProperty(document, 'hidden', { configurable: true, value: false }); checkIfDue()");
+  assert.equal(checks, 0, 'respects manual-only checks');
+  await run("S.settings.autoCheck = true; lastCheck = Date.now(); checkIfDue()");
+  assert.equal(checks, 0, 'no repeated fetch on focus');
+  await run("lastCheck = 0; checkIfDue()");
+  assert.equal(checks, 1, 'refreshes a stale launcher');
+  await wait("!$('checkBtn').disabled && $('playText').textContent === 'UPDATE'");
+  assert.match(await run("$('progDetail').textContent"), /1234567.*7654321/);
   await run("$('checkBtn').click()");
+  await wait("!$('checkBtn').disabled");
+  assert.equal(checks, 2, 'manual refresh always available');
   await wait("$('playText').textContent === 'UPDATE'");
   console.log('Home, carousel, build history, Play IPC and update detection passed.');
   w.destroy();

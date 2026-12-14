@@ -97,6 +97,21 @@ const m = new GameManager({ dataDir: path.join(tmp, 'data'), config, getSettings
     assert.strictEqual(m.channel.id, 'x');
     m.feed = null; settings.channel = 'stable';
   });
+  await t('channel checks report new builds and fail clearly on an unreadable revision', async () => {
+    const mgr = new GameManager({ dataDir: tmp, config, getSettings: () => settings });
+    mgr.detectGit = async () => true;
+    mgr.isInstalled = () => true;
+    mgr.migrateOrigin = mgr.loadFeed = async () => {};
+    mgr.headSha = async () => '1'.repeat(40);
+    mgr.gitRun = async () => ({ code: 0, stdout: '2'.repeat(40) });
+    assert.equal((await mgr.checkForUpdate()).available, true);
+    assert.equal(mgr.remoteSha, '2'.repeat(40));
+    mgr.gitRun = async () => ({ code: 0, stdout: '1'.repeat(40) });
+    assert.equal((await mgr.checkForUpdate()).available, false);
+    mgr.gitRun = async () => ({ code: 0, stdout: '' });
+    await assert.rejects(mgr.checkForUpdate(), /verify both builds/);
+    assert.match(mgr.lastError, /verify both builds/);
+  });
   await t('feed.json parses and every image resolves', () => {
     const feed = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'feed.json'), 'utf8'));
     assert.ok(feed.news.length > 0);
@@ -184,7 +199,7 @@ const m = new GameManager({ dataDir: path.join(tmp, 'data'), config, getSettings
     assert.deepStrictEqual(Feed.visibleNews({ news: 'x' }, 'stable'), []);
     // the real feed leads with today's work on the stable channel
     const real = Feed.visibleNews(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'feed.json'), 'utf8')), 'stable');
-    assert.deepStrictEqual(real.slice(0, 6).map((n) => n.id), ['crossroads-gameplay', 'u36-deep', 'u35-church', 'u34-dead', 'u33-anime-trailer', 'u32-moments']);
+    assert.deepStrictEqual(real.slice(0, 7).map((n) => n.id), ['crossroads-crash-trail', 'crossroads-gameplay', 'u36-deep', 'u35-church', 'u34-dead', 'u33-anime-trailer', 'u32-moments']);
     assert.ok(real.filter((n) => n.hero).length >= 3, 'a carousel of three or more');
   });
   await t('renderer: the page loads feed.js before app.js and its picture policy allows only bundled and game:// pictures', () => {

@@ -33,6 +33,7 @@ void fragment() {
 }
 """
 
+var crash_scar := false
 @export var areas: Array[AABB] = []
 @export var holes: Array[AABB] = []
 @export var ground_y: float = 0.0
@@ -83,6 +84,8 @@ func _ready() -> void:
 ## True when a foot at `p` is on open snow.
 func on_snow(p: Vector3) -> bool:
 	if absf(p.y - ground_y) > tolerance:
+		return false
+	if crash_scar and preload("res://gravelight/world/c47/impact_detail.gd").bare_ground(p):
 		return false
 	var flat: Vector3 = Vector3(p.x, ground_y + 0.01, p.z)
 	for h: AABB in holes:

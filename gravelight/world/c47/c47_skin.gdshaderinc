@@ -37,10 +37,13 @@ uniform float night_sheen : hint_range(0.0, 2.0) = 0.0;
 uniform float snow_reach : hint_range(0.0, 0.6) = 0.0;
 uniform float night_fill : hint_range(0.0, 4.0) = 0.0;   // the sky's faint fill on the faces the moon misses (x the paint)
 
+uniform bool panelled = false;
+varying vec3 airframe;
 varying vec3 wpos;
 varying vec3 wnrm;
 
 void vertex() {
+	airframe = vec3(VERTEX.x * .99027 - VERTEX.y * .13917, VERTEX.x * .13917 + VERTEX.y * .99027, VERTEX.z);
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnrm = normalize(mat3(MODEL_MATRIX) * NORMAL);
 }
@@ -82,6 +85,19 @@ void fragment() {
 	col = mix(col, fade_color.rgb * (0.8 + 0.4 * wl), paint_fade * (0.55 + 0.45 * vnoise(wpos * 0.8 + 3.0)));   // T-387
 	col = mix(col, wear * 0.75, chip * 0.6);
 	// soot and dirt
+	// Skin courses, rolled edges and paired rows of flush fasteners under the soot and snow.
+	if (panelled) {
+		vec2 p = vec2(airframe.z + 0.37, airframe.y + airframe.x * 0.38);
+		vec2 pitch = vec2(1.36, 0.71);
+		vec2 seam = abs(fract(p / pitch + .5) - .5) * pitch;
+		float aa = max(.001, max(fwidth(p.x), fwidth(p.y)));
+		float line = min(seam.x, seam.y);
+		float head = length(vec2(seam.x - .036, mod(p.y + .045, .09) - .045));
+		float near_skin = 1.0 - smoothstep(.015, .068, aa);
+		col *= 1.0 + near_skin * (.1 * fract(dot(floor(p / pitch), vec2(.368, .718))) - .06);
+		col *= 1.0 - .52 * (1.0 - smoothstep(.002, .008 + aa, line)) * near_skin;
+		col += vec3(.07) * (1.0 - smoothstep(.006, .012 + aa, head)) * near_skin;
+	}
 	col *= 1.0 - 0.55 * clamp(COLOR.g, 0.0, 1.0);
 	// the fire: a brown heat ring, then charred and blistered
 	float n = vnoise(wpos * 4.7) * 0.6 + vnoise(wpos * 13.0) * 0.4;

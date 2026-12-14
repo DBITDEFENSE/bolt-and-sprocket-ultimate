@@ -2,6 +2,32 @@
   "_comment": "The launcher reads this file from the branch of the channel the player is on (origin/<branch>:launcher/feed.json), so news goes live with a push, no launcher rebuild. Images: 'art/<file>' = bundled with the launcher (launcher/assets/art); 'repo:<path>' = a file in the game repo (shown once installed); 'repo:launcher/assets/news/<file>' = both (a launcher built after the picture shows it at once, an older one after UPDATE). 'images' adds a gallery to the article ({src, caption} or a plain path). Items with 'channels' only show on those channels. 'hero': true puts it in the big carousel. 'upcoming' is the Upcoming tab: proposals, no dates. How to add things: launcher/README.md.",
   "news": [
     {
+      "id": "crossroads-crash-trail",
+      "type": "update",
+      "hero": true,
+      "date": "2026-12-14",
+      "tag": "CROSSROADS UPDATE",
+      "title": "Follow the crash trail to Gravelight One",
+      "headline": "The Crash Trail",
+      "summary": "Follow the broken trees across the snow to a rebuilt cabin. The east fence took the first hit.",
+      "body": "Start at the detached wing in the east field. Splintered trunks, torn rails and a dark track through the snow mark the path of the crash. The aircraft has new cockpit and window frames, panel seams and a reinforced cargo entrance. Inside, caged lights run along the cabin roof. Heat shimmer stays outside.\n\nThe field and yard fences have new timber rails, braces and iron straps. The gates still open in the same places. Take the motorcycle or horse along the road and follow the signs to the church or the airfield.\n\nWhen the squad crowds a doorway, teammate names stack and extra perks appear as a count. Launcher 1.3.2 also checks for new builds while it is open and shows which revision is waiting.",
+      "image": "repo:launcher/assets/news/trail_approach.jpg",
+      "images": [
+        {
+          "src": "repo:launcher/assets/news/trail_treeline.jpg",
+          "caption": "The broken treeline behind the wing."
+        },
+        {
+          "src": "repo:launcher/assets/news/trail_cabin.jpg",
+          "caption": "Inside the hold, looking toward the cockpit."
+        },
+        {
+          "src": "repo:launcher/assets/news/trail_church.jpg",
+          "caption": "The field gate below the church."
+        }
+      ]
+    },
+    {
       "id": "crossroads-gameplay",
       "type": "video",
       "hero": true,
