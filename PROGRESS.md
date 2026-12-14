@@ -1,5 +1,7 @@
 # PROGRESS
 
+RESUME HERE: 2026-12-14 (merge pass, the owner: "make sure all work was done and merged"). **ON MASTER:** codex/gravelight (the Deep reworked, launch control, Inn ruins, bomber evacuation, riding routes), u37-ui-a (UPDATE 37 Phase A: the icon set and maps; Mole Rat Rum got its SVG glyph), claude/u38-voices (the ElevenLabs bake) and UPDATE 36's 112 lines baked with ElevenLabs + Rhubarb lip sync. Script check 1,425 scripts 0 failed; GUT 3,849/3,850 (the one red: test_movement_perf, NOT_DONE B18). Not started: UPDATE 37 Phase B (menus restyle + logo; waits for Grok picks).
+
 RESUME HERE: 2026-12-14. Local codex/gravelight now includes Crossroads riding through all 22 zones. Hold Use at an open ladder or shaft to bring the ride. Jump gets off. Added road signs, tracks, parking markers, slope poses, low-ceiling ducking, mounted choir ambush and collapse recovery. See docs/crossroads/README.md and smoke_ride_routes.tscn (262 checks). Solo, campaign, seven entry paths and two-player loopback passed. Windows GPU crash still unverified. No release or launcher update.
 
 Previous checkpoint: 2026-12-13. The local codex/gravelight checkout now includes the launch desk, destructible Inn, Hangar 02 evacuation, deeper shafts, crypt, tunnels and eight loot cases. See docs/crossroads/README.md for play instructions, checks and limits. Open docs/crossroads/index.html for the game captures. The launcher release still points at master. Check Windows GPU stability and off-machine co-op before calling those verified.
