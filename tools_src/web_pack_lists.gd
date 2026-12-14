@@ -49,7 +49,7 @@ const MENU_SOUND_KEYS: PackedStringArray = ["music_menu", "ui_click", "ui_tick",
 ## The fallback bed (AudioDirector.start_ambient) doesn't count as match-wide use of a map's bed.
 const FALLBACK_KEYS: PackedStringArray = ["ambient_wind"]
 ## What the start-up and the menus load as scene dependencies: never deferred (plus every autoload's preloads).
-const STARTUP_SCENES: PackedStringArray = ["res://ui/main_menu.tscn", "res://gravelight/ui/main_menu.tscn",
+const STARTUP_SCENES: PackedStringArray = ["res://gravelight/ui/main_menu.tscn",
 	"res://gravelight/ui/menu_inn.tscn", "res://gravelight/ui/menu_scene.tscn"]
 ## Chunks are sized by an estimate of the exported pack: textures shrink (VRAM compression, the 1024 px cap), audio and
 ## models do not. Each exported game pack must stay <= 70 MB (static hosts); T-150 calibrated this on the real build.

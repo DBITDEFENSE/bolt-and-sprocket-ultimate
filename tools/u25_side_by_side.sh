@@ -6,7 +6,7 @@
 # 1280x720 under a 44 px label bar: "BEFORE" left, "AFTER (Heavy)" right), the shorter clip padded with its last frame.
 # Needs ffmpeg and ffprobe on PATH; the label font is the game's own Stardos Stencil (OFL, assets/third_party).
 cd "$(dirname "$0")/.."
-dir="${1:-C:/Users/Devin/PROJECTS/bolt-and-sprocket-ultimate/morning/screenshots/u25}"
+dir="${1:-C:/Users/Devin/PROJECTS/gravelight/morning/screenshots/u25}"
 [ $# -gt 0 ] && shift
 pairs="$*"
 [ -z "$pairs" ] && pairs="thompson:30 thompson:60 thompson:144 m1_garand:60 kar98k:60 m1911:60 mg42:60"

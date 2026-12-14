@@ -1,10 +1,10 @@
 {
   "_comment": "Built into the launcher. launcher/feed.json in the repo (read from the installed channel's branch) can override channels, godot and mainScene without rebuilding the launcher.",
   "productName": "CLAUDE ZOMBIES",
-  "subtitle": "TERMS & CONDITIONS",
+  "subtitle": "GRAVELIGHT",
   "tagline": "Silesia, winter 1944. The dead are keeping count.",
-  "repoUrl": "https://github.com/DBITDEFENSE/bolt-and-sprocket-ultimate.git",
-  "repoWeb": "https://github.com/DBITDEFENSE/bolt-and-sprocket-ultimate",
+  "repoUrl": "https://github.com/DBITDEFENSE/gravelight.git",
+  "repoWeb": "https://github.com/DBITDEFENSE/gravelight",
   "defaultChannel": "stable",
   "channels": [
     {

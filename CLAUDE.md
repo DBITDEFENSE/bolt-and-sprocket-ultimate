@@ -1,4 +1,6 @@
-# CLAUDE.md — TERMS & CONDITIONS (GRAVELIGHT + Bolt & Sprocket), Godot 4.7.2
+# GRAVELIGHT | Godot 4.7.2
+
+This project now boots directly into CLAUDE ZOMBIES. See README.md for both standalone projects and docs/GRAVELIGHT_AUDIT.md for current checks. Older work orders describe the former shared repository.
 
 ## First thing in every session
 1. **Read `PROGRESS.md`.** If it has a `RESUME HERE:` line, continue exactly from it. Keep that line current after every commit (a fresh session must be able to continue from it alone).

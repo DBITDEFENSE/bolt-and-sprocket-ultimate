@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 # Morning screenshots: tools_src/capture.gd in an off-screen, silent window.
-# Usage: tools/capture.sh [milestone] [only=map00,scrapheap]  -> morning/screenshots/<milestone>/*.png
+# Usage: tools/capture.sh [milestone] [only=map00,map01]  -> morning/screenshots/<milestone>/*.png
 cd "$(dirname "$0")/.."
 . tools/env.sh   # GODOT / GODOT_W / BLENDER / PYTHON per OS (tools/local_paths.env overrides)
 M="${1:-overnight}"

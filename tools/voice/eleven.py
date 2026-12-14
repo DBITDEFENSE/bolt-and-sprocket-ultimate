@@ -1290,7 +1290,7 @@ def clone(actor: str, client=None) -> str:
         raise Refused("no recorded takes of %s to clone from" % actor)
     client = client or make_client()
     v = client.voices.ivc.create(name="tc-%s" % actor, files=samples,
-                                 description="Terms & Conditions cast clone (consent %s)" % c.date)
+                                 description="GRAVELIGHT cast clone (consent %s)" % c.date)
     return getattr(v, "voice_id", "")
 
 

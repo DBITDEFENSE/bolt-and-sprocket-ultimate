@@ -8,19 +8,17 @@ func _json(path: String) -> Variant:
 func test_constants() -> void:
 	assert_eq(Game.GAME_MODE_NAME, "CLAUDE ZOMBIES")
 	assert_eq(Game.GAME_MODE_NAME_TITLE, "Claude Zombies")
-	assert_eq(Game.GAME_TITLE, "TERMS & CONDITIONS", "the umbrella title stays")
+	assert_eq(Game.GAME_TITLE, "GRAVELIGHT")
+	assert_eq(ProjectSettings.get_setting("application/config/name"), Game.GAME_TITLE)
+	assert_eq(ProjectSettings.get_setting("application/run/main_scene"), "res://gravelight/ui/main_menu.tscn")
+	assert_false(ProjectSettings.has_setting("autoload/BS"))
 
 
-func test_hub_door_title() -> void:
-	var hub: Dictionary = _json("res://data/hub.json")
-	var found: bool = false
-	for d: Dictionary in hub["doors"]:
-		if d["id"] == "gl":
-			found = true
-			assert_eq(d["title"], Game.GAME_MODE_NAME)
-	assert_true(found, "the gl door exists (id unchanged)")
-	for d: Dictionary in hub["doors"]:
-		assert_ne(str(d["title"]).to_upper(), "GRAVELIGHT")
+func test_saves_stay_in_the_legacy_directory() -> void:
+	var legacy := "CLAUDE ZOMBIES" if OS.get_name() == "macOS" else "TERMS & CONDITIONS"
+	if OS.get_name() in ["Windows", "macOS", "Linux"]:
+		assert_true(OS.get_user_data_dir().replace("\\", "/").ends_with("Godot/app_userdata/" + legacy))
+
 
 
 func test_ui_json_titles() -> void:

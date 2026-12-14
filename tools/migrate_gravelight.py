@@ -1,4 +1,4 @@
-"""Brings the built GRAVELIGHT project (C:\\Users\\Devin\\PROJECTS\\New folder) into TERMS & CONDITIONS as the
+"""Brings the built GRAVELIGHT project (C:\\Users\\Devin\\PROJECTS\\New folder) into GRAVELIGHT as the
 Gravelight module (DECISIONS T-007, T-024). Re-runnable: it wipes and recopies /gravelight and /data/gravelight.
 
 What it does:
@@ -83,7 +83,7 @@ PATCHES = [
     # Gravelight is one mode of the merged game: its Quit returns to the hub instead of closing everything.
     ("gravelight/ui/main_menu.gd",
      'MenuKit.button("Quit", func() -> void: get_tree().quit(), 26)',
-     'MenuKit.button("Back to Terms & Conditions", func() -> void: get_tree().change_scene_to_file("res://ui/main_menu.tscn"), 26)'),
+     'MenuKit.button("Back to GRAVELIGHT", func() -> void: get_tree().change_scene_to_file("res://ui/main_menu.tscn"), 26)'),
     # A click carried over from the hub (double-click) must not land on a menu button.
     ("gravelight/ui/main_menu.gd",
      T + "add_child(_menu)" + N + T + "_build()" + N,

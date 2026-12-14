@@ -167,7 +167,7 @@ func _ready() -> void:
 
 # ================================================================== the set
 
-## Starts loading the set on a thread (the Terms & Conditions hub calls it, so the menu opens on a cached set).
+## Starts loading the set on a thread (the GRAVELIGHT hub calls it, so the menu opens on a cached set).
 static func preload_set() -> void:
 	if ResourceLoader.has_cached(INN_SCENE) or not ResourceLoader.exists(INN_SCENE):
 		return

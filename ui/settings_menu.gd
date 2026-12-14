@@ -1,6 +1,6 @@
 class_name SettingsMenu
 extends Control
-## The shared Settings screen (hub and the Bolt & Sprocket pause menu). Built entirely from
+## The shared Settings screen. Built entirely from
 ## data/settings_page.json; reads and writes the core Settings autoload, which applies each change at once and
 ## mirrors Gravelight's copies. Tabs: Q/E or LB/RB (or click). Back: Esc / B / the BACK button (saves).
 ## Works while the tree is paused (process_mode ALWAYS).

@@ -1,17 +1,26 @@
-# TERMS & CONDITIONS
+# Gravelight
 
-One Godot 4 game with three connected stories:
-- **Bolt & Sprocket**, remade from the web game
-- **CLAUDE ZOMBIES** (code name GRAVELIGHT), WW2 zombies
-- **THE FINE PRINT**, the origin story that bridges them
+Gravelight is the Godot project for **CLAUDE ZOMBIES**. [Project history](https://github.com/DBITDEFENSE/gravelight) includes the earlier combined game.
 
-Theme: *nobody reads the fine print.*
+## Play locally
 
-- Start here: `docs/GDD.md`, `docs/CANON.md`, `docs/ROADMAP.md`.
-- Run the unit tests (headless, silent): `./run_tests.sh`
-- Re-extract the original data: `node tools/extract_bs.mjs && node tools/port_story.mjs` (first run `npm install` in `tools/`)
-- The original web game lives at `C:\Users\Devin\PROJECTS\bolt-and-sprocket\` and is **read-only**. The project works from the copies in `reference/bs_web/`.
+On this Windows setup, run `Play.bat`. Choose **Play / Solo** or **Play / Co-op** and select **Crossroads Inn**.
 
-## CLAUDE ZOMBIES
+For a new checkout, install Git LFS, run `git lfs pull`, import `project.godot` in Godot 4.7.2 and press F5. The Windows launcher expects the engine in `tools/dl_godot`.
 
-The zombies mode's player-facing name is **CLAUDE ZOMBIES** (code name GRAVELIGHT; `Game.GAME_MODE_NAME`). The folder `gravelight/`, class names and save keys keep the old name. "Operation Gravelight" is still the squad's mission in the story. Its wordmark: `gravelight/ui/wordmark/claude_zombies.svg`/`.png` (rebuild: `python tools/gen_wordmark_svg.py`, then `"$GODOT" --headless --audio-driver Dummy --path . --script res://gravelight/tools_src/render_wordmark.gd`). See `docs/DECISIONS.md` T-140.
+The application and launcher use Gravelight. The menu keeps the CLAUDE ZOMBIES wordmark. Profiles and settings still use the original Godot user directory.
+
+## Explore Crossroads Inn
+
+* Open the church and look for the lantern and ladder at the organ loft. Both ends use the normal Interact control.
+* The yard well and the ossuary under the church lead to the same underground network. Follow the overhead signs to the chapel. The Drowned Bell quest spans three depths and awards a wonder weapon to each survivor who completes the final interaction.
+* The bell quest is optional. The lift, blast walls, Mole Rat Rum, digging and exit routes work independently.
+
+## Project layout
+
+* `gravelight/` holds gameplay, maps, UI and the generators for the inn and mines. `data/gravelight/` holds the gameplay tables.
+* `core/` holds the engine services and map code. `data/maps/` holds baked minimaps.
+* `assets/` and `audio/` contain art and sound. Keep source and licence notes beside assets.
+* `tests/unit/` and `gravelight/tests/unit/` contain GUT tests. Run `./run_tests.sh` or use the commands in [the audit](docs/GRAVELIGHT_AUDIT.md).
+
+Bolt & Sprocket now has its own Godot project in the sibling `bolt-and-sprocket-godot` folder. It includes the four planets, source extraction tools and original web reference copy. The games can run independently. Older design documents refer to their shared history.

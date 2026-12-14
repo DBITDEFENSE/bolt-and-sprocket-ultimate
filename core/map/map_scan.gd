@@ -6,8 +6,6 @@ extends RefCounted
 ##
 ## GRAVELIGHT maps are scanned as a packed scene that is instantiated but never added to the tree (no _ready runs:
 ## no players, no rounds), so positions come from composing the local transforms up to the root (global_xform).
-## B&S planets build their geometry at runtime from data/bs/levels/<id>.json, so their POIs and zones are read
-## from that file: the same rows the LevelDirector turns into nodes.
 
 ## Stairs and ramps that join floors are StaticBody3D nodes whose name ends in "Stair", "Stairs", "Ramp" or
 ## "Ramp" + one letter ("Stairs", "CellarStairs", "AdminStairs", "RampF", "TowerRamp", "PumpStair").
@@ -260,64 +258,6 @@ static func gl_zone_names(map_id: StringName) -> Dictionary:
 	return out
 
 
-# ================================================================== Bolt & Sprocket
-
-## POIs, zones and bounds of a B&S planet from its level data (data/bs/levels/<id>.json).
-static func scan_bs(level_id: String) -> Dictionary:
-	var d: Dictionary = _json("res://data/bs/levels/%s.json" % level_id)
-	var pois: Array[Dictionary] = []
-	var zones: Array[Dictionary] = []
-	var bounds: Rect2 = Rect2()
-	var have: bool = false
-	for z: Variant in d.get("zones", []):
-		var zd: Dictionary = z as Dictionary
-		var c: Array = zd.get("center", [0, 0])
-		var s: Array = zd.get("size", [10, 10])
-		var r: Rect2 = Rect2(float(c[0]) - float(s[0]) * 0.5, float(c[1]) - float(s[1]) * 0.5, float(s[0]), float(s[1]))
-		zones.append({"id": str(zd.get("id", "")), "name": str(zd.get("name", zd.get("id", ""))), "rect": r,
-			"floor_y": float(zd.get("floor", 0.0))})
-		bounds = r if not have else bounds.merge(r)
-		have = true
-	var add: Callable = func(t: String, key: String, p: Variant, label: String, path: String = "") -> void:
-		if p == null:
-			return
-		var pos: Vector3 = _v3(p)
-		pois.append({"id": "%s:%s" % [t, key], "type": t, "pos": pos, "floor": 0, "label": label, "price": 0, "node_path": path, "key": key})
-	var kiosk: Variant = d.get("kiosk")
-	if kiosk is Dictionary:
-		add.call("vendor", "kiosk", (kiosk as Dictionary).get("p"), "Gadgetron Vendor")
-	var tele: Variant = d.get("teleporter")
-	if tele is Dictionary:
-		add.call("exit", "teleporter", (tele as Dictionary).get("p"), "Teleporter")
-	var beacon: Variant = d.get("beacon")
-	if beacon is Dictionary:
-		add.call("save", "beacon", (beacon as Dictionary).get("p"), "Save beacon")
-	for r2: Variant in d.get("relays", []):
-		var rd: Dictionary = r2 as Dictionary
-		add.call("checkpoint", str(rd.get("id", "")), rd.get("p"), "Relay: %s" % str(rd.get("id", "")).capitalize())
-	for n: Variant in d.get("npcs", []):
-		var nd: Dictionary = n as Dictionary
-		if (nd.get("quests", []) as Array).is_empty():
-			continue
-		add.call("npc", str(nd.get("id", "")), nd.get("p"), str(nd.get("name", nd.get("id", ""))))
-	for it: Variant in d.get("interacts", []):
-		var id: Dictionary = it as Dictionary
-		if str(id.get("id", "")) == "ship":
-			add.call("ship", "ship", id.get("p"), "Your ship")
-	for g: Variant in d.get("gates", []):
-		var gd: Dictionary = g as Dictionary
-		add.call("gate", str(gd.get("id", "")), gd.get("p"), str(gd.get("id", "")).capitalize())
-	var lifts: Array[Dictionary] = []
-	for l: Variant in (d.get("lifts") if d.get("lifts") is Array else []):
-		var ld: Dictionary = l as Dictionary
-		add.call("lift", str(ld.get("id", "")), ld.get("top"), "Lift")
-		lifts.append({"a": _v3(ld.get("bottom", [0, 0, 0])), "b": _v3(ld.get("top", [0, 0, 0])), "path": ""})
-	for p2: Dictionary in pois:
-		var pp: Vector3 = p2["pos"]
-		bounds = bounds.expand(Vector2(pp.x, pp.z)) if have else Rect2(pp.x, pp.z, 0, 0)
-		have = true
-	pois.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a["id"]) < str(b["id"]))
-	return {"pois": pois, "zones": zones, "lifts": lifts, "bounds": bounds, "name": str(d.get("name", level_id))}
 
 
 # ================================================================== shared

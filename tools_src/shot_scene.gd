@@ -1,6 +1,6 @@
 extends Node
 ## Dev tool: screenshot any scene. Silent (every bus muted) and off-screen; never captures the mouse.
-##   godot --position -4000,-4000 --resolution 1600x900 --path . res://tools_src/shot_scene.tscn -- --scene=res://x.tscn --out=C:/dir/name.png [--wait=1.5] [--flags=cleared.scrapheap,core.x]
+##   godot --position -4000,-4000 --resolution 1600x900 --path . res://tools_src/shot_scene.tscn -- --scene=res://x.tscn --out=C:/dir/name.png [--wait=1.5]
 var _scene: String = ""
 var _out: String = "user://shot.png"
 var _wait: float = 1.5
@@ -22,9 +22,6 @@ func _ready() -> void:
 			_out = a.substr(6)
 		elif a.begins_with("--wait="):
 			_wait = float(a.substr(7))
-		elif a.begins_with("--flags="):
-			for f: String in a.substr(8).split(",", false):
-				BS.set_flag(f)
 	_run.call_deferred()
 
 

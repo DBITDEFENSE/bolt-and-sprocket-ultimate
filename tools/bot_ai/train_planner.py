@@ -15,7 +15,7 @@ only when they agree with the model more often than the plain planner does on th
 Usage:
   python -I tools/bot_ai/train_planner.py [decisions.jsonl ...] [--out data/gravelight/bot_planner_learned.json]
                                           [--min-rows 60] [--force] [--dry-run]
-With no files it reads the game's own log in the Godot user folder (TERMS & CONDITIONS / GRAVELIGHT).
+With no files it reads the game's own log in the Godot user folder (GRAVELIGHT / GRAVELIGHT).
 """
 import argparse
 import datetime
@@ -37,7 +37,7 @@ def user_logs():
         roots.append(os.path.join(os.path.expanduser("~"), ".local", "share", "godot", "app_userdata"))
     out = []
     for r in roots:
-        for app in ("TERMS & CONDITIONS", "GRAVELIGHT", "ClaudeZombies"):
+        for app in ("GRAVELIGHT", "GRAVELIGHT", "ClaudeZombies"):
             p = os.path.join(r, app, "bot_ai", "decisions.jsonl")
             if os.path.isfile(p):
                 out.append(p)

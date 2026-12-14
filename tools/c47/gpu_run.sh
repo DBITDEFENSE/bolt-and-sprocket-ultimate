@@ -6,7 +6,7 @@
 cd "$(dirname "$0")/../.."
 . tools/env.sh
 WHO="$1"; TO="$2"; LOG="$3"; shift 3
-L="${GPU_LOCK:-/c/Users/Devin/PROJECTS/bolt-and-sprocket-ultimate/.claude/gpu.lock}"
+L="${GPU_LOCK:-/c/Users/Devin/PROJECTS/gravelight/.claude/gpu.lock}"
 [ -d "$(dirname "$L")" ] || L=".gpu.lock"
 until mkdir "$L" 2>/dev/null; do sleep 20; done
 echo "$$ $(date +%T) $WHO" > "$L/owner"

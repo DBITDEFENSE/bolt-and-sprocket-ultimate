@@ -2,7 +2,7 @@ extends Node
 ## Global identity, mode switching, input registration, and global time effects (hitstop / slow-motion).
 ## GAME_TITLE is the single place the working title lives.
 
-const GAME_TITLE: String = "TERMS & CONDITIONS"
+const GAME_TITLE: String = "GRAVELIGHT"
 ## The zombies mode's player-facing name (UPDATE 09 section 6, T-140). Code folders, classes and save keys keep "gravelight".
 const GAME_MODE_NAME: String = "CLAUDE ZOMBIES"
 const GAME_MODE_NAME_TITLE: String = "Claude Zombies"
@@ -47,14 +47,13 @@ func _process(_delta: float) -> void:
 	var scale: float = 1.0
 	if hitstop_t <= 0.0 and slowmo_t <= 0.0 and not wheel_open:
 		Engine.time_scale = scale
-		return   # T-265: the tuning table is only asked for while an effect runs (has_table asks the file system)
-	var L: Dictionary = (Data.table("bs/tuning") as Dictionary).get("loop", {}) if Data.has_table("bs/tuning") else {}
+		return
 	if hitstop_t > 0.0:
 		hitstop_t -= real
-		scale = float(L.get("hitstop_scale", 0.07))
+		scale = 0.07
 	elif slowmo_t > 0.0:
 		slowmo_t -= real
-		scale = float(L.get("slowmo_scale", 0.3))
+		scale = 0.3
 	elif wheel_open:
-		scale = float(L.get("wheel_scale", 0.15))
+		scale = 0.15
 	Engine.time_scale = scale

@@ -4,7 +4,7 @@ extends Node
 ## screen, and a boss when the scene has one. GRAVELIGHT maps run with two bots and god mode.
 ## Silent, off-screen, no mouse capture:
 ##   godot --audio-driver Dummy --position -4000,-4000 --resolution 1280x720 --path . res://tools_src/capture.tscn \
-##     [-- --milestone=overnight --only=map00,scrapheap]
+##     [-- --milestone=overnight --only=map00,map01]
 ## (tools/capture.sh does exactly that.)
 
 ## [key, scene, kind, boss id ("" = none)]
@@ -13,8 +13,6 @@ const TARGETS: Array = [
 	["map01", "res://gravelight/maps/map01_kaltenbrunn/map01.tscn", "gl", "foreman"],
 	["map02", "res://gravelight/maps/map02_totenhafen/map02.tscn", "gl", ""],
 	["cousins", "res://gravelight/maps/map00_crossroads/map00.tscn", "cousins", ""],
-	["scrapheap", "res://bs/planets/scrapheap/scrapheap.tscn", "bs", ""],
-	["verdant", "res://bs/planets/verdant/verdant.tscn", "bs", ""],
 ]
 
 ## Same-camera before/after sets (UPDATE_05 section 1, T-088): `--set=u05 [--label=before] [--only=cam,cam]` reads the
@@ -177,8 +175,6 @@ func _run() -> void:
 			await _gl(key, str(t[1]), str(t[3]))
 		elif str(t[2]) == "cousins":
 			await _cousins(key, str(t[1]))
-		else:
-			await _bs(key, str(t[1]))
 		if _scene != null and is_instance_valid(_scene):
 			_scene.queue_free()
 			_scene = null
@@ -682,14 +678,3 @@ func _cousins(key: String, path: String) -> void:
 		await _secs(4.0)
 		await _shot("%s_4_hammer_and_bars" % key)
 	GameState.god_mode = false
-
-
-func _bs(key: String, path: String) -> void:
-	BSLevel.pending_cutscene = ""
-	BS.god_mode = true
-	_load(path)
-	await _secs(5.0)
-	await _shot("%s_1_spawn" % key)
-	await _secs(6.0)
-	await _shot("%s_2_play" % key)
-	BS.god_mode = false

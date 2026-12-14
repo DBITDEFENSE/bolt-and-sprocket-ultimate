@@ -3,7 +3,7 @@
 # off-screen, silent window (the render needs the GPU): data/maps/<map_id>/mapdata.json + one PNG per floor, then
 # imports the new PNGs so the game can load them. One Godot run per map, retried up to 3 times (a rendering run
 # now and then exits early without a word; the retry is cheap, a map bakes in ~3 s).
-# Usage: tools/bake_minimap.sh [all | map00_crossroads[,scrapheap,...]]
+# Usage: tools/bake_minimap.sh [all | map00_crossroads[,map01_kaltenbrunn,...]]
 cd "$(dirname "$0")/.."
 . tools/env.sh   # GODOT / GODOT_W / BLENDER / PYTHON per OS (tools/local_paths.env overrides)
 M="${1:-all}"

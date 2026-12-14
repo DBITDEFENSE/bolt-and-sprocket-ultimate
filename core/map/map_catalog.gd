@@ -3,16 +3,13 @@ extends RefCounted
 ## The list of playable levels that must ship with map data (Update 04 section 1, DECISIONS T-065). It is read
 ## from tables the project already keeps, so a new level is required automatically the moment it is added:
 ##   - GRAVELIGHT: the campaign chain (data/gravelight/campaign.json "chain" + "scenes" + "display_names");
-##   - Bolt & Sprocket: every planet on the star map with a built scene (data/bs/planets.json "campaign" rows whose
-##     "scene" is not empty).
 ## A future table (Helvetia Works, the Colosseum, side-mode arenas) only needs a row in one of those, or a new
 ## source added to playable_levels(); the bake config (data/maps/bake_config.json) is optional per map.
 
 const CAMPAIGN: String = "res://data/gravelight/campaign.json"
-const PLANETS: String = "res://data/bs/planets.json"
 
 
-## [{map_id, game ("gravelight" | "bs"), scene, display_name}] in campaign / star-map order.
+## [{map_id, game ("gravelight"), scene, display_name}] in campaign order.
 static func playable_levels() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var camp: Dictionary = _json(CAMPAIGN)
@@ -31,14 +28,6 @@ static func playable_levels() -> Array[Dictionary]:
 		if scene3 == "" or (camp.get("chain", []) as Array).has(sid2):
 			continue
 		out.append({"map_id": StringName(sid2), "game": "gravelight", "scene": scene3, "display_name": str(names.get(sid2, sid2))})
-	var planets: Dictionary = _json(PLANETS)
-	for row: Variant in planets.get("campaign", []):
-		var r: Dictionary = row as Dictionary
-		var scene2: String = str(r.get("scene", ""))
-		if scene2 == "":
-			continue
-		var lid: String = str(r.get("level_id", ""))
-		out.append({"map_id": StringName(lid), "game": "bs", "scene": scene2, "display_name": lid.capitalize()})
 	return out
 
 

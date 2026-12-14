@@ -31,7 +31,7 @@ import voicelib as V  # noqa: E402
 
 FONT_DIR = os.path.join(V.ROOT, "assets", "third_party", "google_fonts", "ibm-plex-mono")
 
-GUIDE_TXT = """VOICE RECORDING GUIDE (Terms & Conditions / Claude Zombies / Bolt & Sprocket)
+GUIDE_TXT = """VOICE RECORDING GUIDE (GRAVELIGHT / Claude Zombies / Bolt & Sprocket)
 
 Thank you! Here is everything on one page.
 
@@ -73,7 +73,7 @@ CONSENT
 - No AI voice cloning of you, ever, unless you separately opt in.
 """
 
-RELEASE_TXT = """VOICE RELEASE (version 1) - Terms & Conditions (Claude Zombies / Bolt & Sprocket)
+RELEASE_TXT = """VOICE RELEASE (version 1) - GRAVELIGHT (Claude Zombies / Bolt & Sprocket)
 
 Please read this, then reply "I agree" with today's date.
 
@@ -242,7 +242,7 @@ def build_pdf(path: str, story: list, title: str) -> None:
     rl_config.invariant = 1
     os.makedirs(os.path.dirname(path), exist_ok=True)
     doc = SimpleDocTemplate(path, pagesize=letter, leftMargin=36, rightMargin=36, topMargin=36, bottomMargin=36,
-                            title=title, author="Terms & Conditions voice pipeline", subject="voice script",
+                            title=title, author="GRAVELIGHT voice pipeline", subject="voice script",
                             creator="tools/voice/make_scripts.py")
     doc.build(story, onFirstPage=_page, onLaterPages=_page)
 

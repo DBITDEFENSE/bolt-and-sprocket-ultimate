@@ -102,47 +102,6 @@ static func _exfil_active(tree: SceneTree) -> bool:
 	return false
 
 
-# ================================================================== Bolt & Sprocket
-
-## A B&S planet (the BSLevel the pause menu sits in).
-static func bs(level: Node) -> Dictionary:
-	var level_id: String = str(level.get("level_id")) if level != null and level.get("level_id") != null else ""
-	var dir: LevelDirector = level.get("director") as LevelDirector if level != null and level.get("director") is LevelDirector else null
-	var D: Dictionary = dir.D if dir != null else {}
-	if D.is_empty() and level_id != "" and Data.has_table("bs/levels/" + level_id):
-		var t: Variant = Data.table("bs/levels/" + level_id)
-		D = t if t is Dictionary else {}
-	var planet: String = str(D.get("name", level.get("level_name") if level != null else ""))
-	var mission: String = ""
-	var hud: Node = level.get("hud") as Node if level != null else null
-	if hud != null and hud.get("objective_text") != null:
-		mission = str(hud.get("objective_text"))
-	var quests: Array = []
-	var qb: QuestBook = QuestBook.current
-	if qb != null:
-		for qid: String in qb.defs.keys():
-			var q: Dictionary = qb.defs[qid]
-			quests.append({"id": qid, "name": str(q.get("name", qid)), "state": qb.state(qid), "k": qb.count(qid), "n": qb.need(qid),
-				"npc": str(q.get("npcName", "")), "npc_pos": q.get("npcPos", null), "reward": int(q.get("reward", 0))})
-	var gold: Array = []
-	for g: Variant in D.get("gold_bolts", []):
-		var gd: Dictionary = g
-		gold.append({"id": str(gd.get("id", "")), "found": GoldBolt.is_found(str(gd.get("id", ""))), "how": str(gd.get("how", "")), "p": gd.get("p", null)})
-	var titles: Dictionary = {}
-	var mt: Variant = Data.table("bs/story/memos") if Data.has_table("bs/story/memos") else null
-	if mt is Dictionary:
-		for m: Variant in (mt as Dictionary).get("memos", []):
-			titles[str((m as Dictionary).get("id", ""))] = str((m as Dictionary).get("title", ""))
-	var memos: Array = []
-	for md: Variant in D.get("memos", []):
-		var r: Dictionary = md
-		var id: String = str(r.get("id", ""))
-		var found: bool = MemoPickup.is_found(id)
-		memos.append({"id": id, "found": found, "title": str(titles.get(id, "")) if found else "", "where": str(r.get("where", "")), "p": r.get("p", null)})
-	var ch: Array = ((ObjectiveLog.load_data().get("bs", {}) as Dictionary).get("challenges", {}) as Dictionary).get(level_id, [])
-	return {"game": "bs", "planet": planet.capitalize() if planet == planet.to_upper() else planet, "mission": mission,
-		"quests": quests, "gold": gold, "memos": memos, "challenges": ch}
-
 
 # ================================================================== where is it
 
