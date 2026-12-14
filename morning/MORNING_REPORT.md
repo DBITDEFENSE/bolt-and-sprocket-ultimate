@@ -1,3 +1,11 @@
+# Crossroads | The inn road and the airfield
+
+Watch the road between rounds 10 and 20. The IS-2 crosses once and attacks survivors and the dead. Step out of the closing ring or get behind solid cover.
+
+The jet bay has a new crane and overhead service galleries. Look for green chevrons outside Hangar 02 when the inn falls. The launch monitor stays on the wreckage longer so you can see the plume and debris settle.
+
+In the cistern, take the planks to keep your speed or wade through the middle. The grate under the water still hides an ambush.
+
 # Crossroads | 14 December 2026
 
 Follow the splintered trees from the east fence to the detached wing. The snow gives way to churned soil along the wreck. The cockpit has new metal frames and the cargo doorway has yellow edging. Look up inside the cabin for the paired lamps. Both doors are still open. The church approach and yard have reinforced fences with the same gates.

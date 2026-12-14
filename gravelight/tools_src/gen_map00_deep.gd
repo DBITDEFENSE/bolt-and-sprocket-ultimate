@@ -1,4 +1,5 @@
 extends RefCounted
+const Water := preload("res://gravelight/world/cistern.gd")
 const Detail := preload("res://gravelight/world/deep_detail.gd")
 const Shafts := preload("res://gravelight/world/deep_shafts.gd")
 ## Claude Zombies · The Deep. Each key is an authored 8 m bay, not a random seed.
@@ -72,7 +73,10 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 			else:
 				floor_cut = at - centre
 				hatches[cuts[at]] = hatch(cell, floor_cut)
-		slab(art, width, -0.15, 0.3, floor_key, floor_cut)
+		if title == "Brine Cistern":
+			Water.floor_pan(art)
+		else:
+			slab(art, width, -0.15, 0.3, floor_key, floor_cut)
 		slab(art, width, HEIGHT+0.12, 0.24, "dirt", roof_cut)
 		var wall_key := "cellar_stone" if centre.y < -10 or title == "Brine Cistern" else "brick_cellar"
 		if title.ends_with("Drift") or title in ["The Collapse","The Bottom","Root Hall","The Crawl"]:
@@ -108,9 +112,10 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 			rise.zone_id = zone_box.zone_id
 			rise.kind = &"ground"
 			rise.player_zone_only = true
-			rise.position = Vector3(-2.3,0,2.35)
+			rise.position = Vector3(-3.03,.052,2.35) if title == "Brine Cistern" else Vector3(-2.3,0,2.35)
 			cell.add_child(rise)
-			Props.cyl(art,Vector3(-2.3,0.012,2.35),0.73,0.03,"dirt")
+			if title != "Brine Cistern":
+				Props.cyl(art,Vector3(-2.3,0.012,2.35),0.73,0.03,"dirt")
 		dress(art,title,centre)
 		var lamp := OmniLight3D.new()
 		lamp.position = Vector3(0.83,2.47,0.65)
@@ -242,7 +247,7 @@ func dress(a: Node3D, title: String, centre: Vector3) -> void:
 			for z: float in [-2.5,2.5]:
 				Props.rope_coil(a,Vector3(-2.68,0.04,z),0.57)
 				Props.barrel(a,Vector3(3,0,z),0)
-			Props.puddle(a,Vector3(0,0,0),2.45,1.98)
+			Water.grate(a,Vector3.ZERO,1.2,.78)
 			Props.ladder_stowed(a,Vector3(-3.58,1.61,0),-90,3.96)
 		"Root Hall","The Bottom":
 			var bottom := centre.y < -23
@@ -253,7 +258,7 @@ func dress(a: Node3D, title: String, centre: Vector3) -> void:
 				for k in 12:
 					var t := TAU*k/12
 					Props.obox(a,Vector3(1.46*sin(t),0.026,1.46*cos(t)),Vector3(0.71,0.052,0.26),"stone",Vector3(0,rad_to_deg(t),0))
-				Props.puddle(a,Vector3.ZERO,2.58,2.58)
+				Props.cyl(a,Vector3.ZERO,1.34,.024,"dirt")
 			for i in 26:
 				var radial := Vector3.RIGHT.rotated(Vector3.UP,i*2.4)
 				var elbow := radial*rng.randf_range(0.8,2.8)+Vector3.UP*rng.randf_range(2.15,2.91)
@@ -277,18 +282,8 @@ func dress(a: Node3D, title: String, centre: Vector3) -> void:
 			if bottom:
 				Props.cyl(a,Vector3(0,0.58,-2),0.89,1.16,"stone")
 		"Brine Cistern":
-			var water := ShaderMaterial.new()
-			water.shader = preload("res://gravelight/world/deep_brine.gdshader")
-			var pool := MeshInstance3D.new()
-			var surface := PlaneMesh.new()
-			surface.size = Vector2(6.11, 7.48)
-			pool.mesh = surface
-			pool.position = Vector3(0.68,0.25,0)
-			pool.material_override = water
-			pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			a.add_child(pool)
 			for i in 19:
-				Props.obox(a,Vector3(-3.04,0.15,-3.6+i*0.4),Vector3(1.31,0.24,0.38),"planks")
+				Props.obox(a,Vector3(-3.04,0.026,-3.6+i*0.4),Vector3(1.31,0.052,0.38),"planks")
 			# Keep the eastern passage clear. Previously six tipped casks
 			# overlapped one another and partly blocked the doorway.
 			Props.barrel(a,Vector3(3.02,0,-3.08),0.34,0.31,0.92)
@@ -302,8 +297,8 @@ func dress(a: Node3D, title: String, centre: Vector3) -> void:
 			Props.obox(a,Vector3(-2.89,1.15,-3.714),Vector3(0.19,1.8,0.06),"iron")
 			for i in 16:
 				Props.obox(a,Vector3(-2.89,0.35+i*0.1,-3.675),Vector3(0.15 if i%4==0 else 0.08,0.025,0.03),"brass")
-			Props.railing(a,Vector3(-2.49,0.26,-3.12),Vector3(-2.49,0.26,-1.42),0.82)
-			Props.railing(a,Vector3(-2.49,0.26,1.42),Vector3(-2.49,0.26,3.12),0.82)
+			Props.railing(a,Vector3(-2.49,0.052,-3.12),Vector3(-2.49,0.052,-1.42),0.82)
+			Props.railing(a,Vector3(-2.49,0.052,1.42),Vector3(-2.49,0.052,3.12),0.82)
 		"Smugglers' Chapel":
 			# T-418: the altar on the solid east wall (the north wall is the Salt Drift's doorway); Mole Rat Rum stands
 			# flush beside it on the north (inn_deep.gd chapel_spot). A plank table, two candles, a cut cross over it.

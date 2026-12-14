@@ -112,6 +112,9 @@ func _ready() -> void:
 	Horse.spawn_all(self, map_id)   # T-240: the rideable horse (the map json's "horses" rows)
 	Motorcycle.spawn_all(self, map_id)   # T-410: the rideable motorcycle (the map json's "motorcycles" rows)
 	if map_id == &"map00_crossroads":
+		var hangars := preload("res://gravelight/world/airfield/hangar_refit.gd").new()
+		hangars.name = "HangarRefit"
+		add_child(hangars)
 		preload("res://gravelight/world/ride_routes.gd").dress_roads(self)
 		preload("res://gravelight/world/c47/impact_detail.gd").break_field_tree(self)
 		preload("res://gravelight/world/fence_detail.gd").dress(self)
@@ -180,6 +183,10 @@ func _ready() -> void:
 	TotenvogelEncounter.attach(self)   # T-369: the airship boss (bosses/totenvogel.json "map")
 	FlakLine.attach(self)   # T-394: the flak emplacements to buy (flak_line.json "emplacements"; every peer, the host sells)
 	JetpackZombies.attach(self)   # T-295: the Duesenlaeufer (enemies.json "duesenlaeufer": tagged Gangers in rocket packs; every peer, the host decides)
+	if map_id == &"map00_crossroads":
+		var convoy := preload("res://gravelight/world/is2_pass.gd").new()
+		convoy.name = "IS2Pass"
+		add_child(convoy)
 	ShermanEvent.attach(self)   # T-249: the Sherman, rounds 30..40 (the map json's "sherman_event" block; every peer, the host decides)
 	LazarusCinema.attach(self)   # T-194: the LAZARUS cutscenes at a match start (every peer; the host decides)
 	MatchMoments.attach(self)   # T-402: the match's best moments, this player's own stills (every peer; nothing on the wire)

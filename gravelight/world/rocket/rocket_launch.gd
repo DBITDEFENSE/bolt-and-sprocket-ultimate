@@ -823,6 +823,7 @@ func net_intercepted(pid: int, pname: String, text: String, at: Vector3, _assist
 	if rocket != null and is_instance_valid(rocket):
 		rocket.visible = false
 	Effects.explosion(at, 24.0, "bomb")
+	preload("res://gravelight/world/rocket/impact_plume.gd").spawn(self,at,.92,false)
 	BossFx.burst("smoke", at, get_tree(), 4.0, 5.0)
 	var snd: Dictionary = V2Schedule.sec("sounds")
 	AudioDirector.play_3d(str(snd.get("explosion", "explosion_large")), at, 10.0)
@@ -896,6 +897,7 @@ func net_pad_destroyed(at: Vector3) -> void:
 	phase = Phase.GONE
 	arm_pivot.rotation.z = PI * 0.5
 	Effects.explosion(at, 24.0, "bomb")
+	preload("res://gravelight/world/rocket/impact_plume.gd").spawn(self,global_position,.97)
 	BossFx.burst("smoke", at, get_tree(), 4.0, 5.0)
 	AudioDirector.play_3d(str(V2Schedule.sec("sounds").get("explosion", "explosion_large")), at, 10.0)
 	ShermanEvent.shake_players(get_tree(), global_position, float(cfg.get("shake", 1.2)), float(cfg.get("shake_radius", 70.0)))
@@ -997,6 +999,7 @@ func net_strike_begin(zone: String) -> void:
 	var tx: Dictionary = V2Schedule.sec("text")
 	var label: String = str(((V2Schedule.sec("strike").get("zones", {}) as Dictionary).get(zone, {}) as Dictionary).get("label", zone))
 	if strike != null and strike.begin(StringName(zone)):
+		preload("res://gravelight/world/rocket/impact_plume.gd").spawn(self,strike.global_position,.81)
 		_banner(str(tx.get("strike_banner", "%s")) % label, str(tx.get("strike_small", "")))
 		AudioDirector.play_2d(str(V2Schedule.sec("sounds").get("strike_boom", "explosion_large")), float(V2Schedule.sec("sounds").get("strike_boom_db", 6.0)) - 6.0)
 

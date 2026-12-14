@@ -1,4 +1,5 @@
 extends RefCounted
+const Water := preload("res://gravelight/world/cistern.gd")
 ## Detail is merged with each bay. Nothing here crosses a doorway's walking lane.
 static func drift(a: Node3D, centre: Vector3, width: float, salt: bool, rng: RandomNumberGenerator) -> void:
 	var edge := width-0.28
@@ -26,7 +27,7 @@ static func drift(a: Node3D, centre: Vector3, width: float, salt: bool, rng: Ran
 		Props.obox(a,Vector3(0,2.68,z),Vector3(0.28,0.26,0.26),"iron")
 	Props.cable(a,Vector3(0.73,2.83,-4),Vector3(0.73,2.83,4),0.44,0.029,12,"rope")
 	# A continuous narrow drain and loose duckboards across the muddy centre.
-	Props.obox(a,Vector3(0.92,0.009,0),Vector3(0.24,0.012,8),"puddle")
+	Water.channel(a,.92,-4,4)
 	for i in 16:
 		var z := -3.75+i*0.50
 		if i%7 != 4:
@@ -34,7 +35,7 @@ static func drift(a: Node3D, centre: Vector3, width: float, salt: bool, rng: Ran
 			for x: float in [-0.70,0.37]:
 				Props.obox(a,Vector3(x,0.04,z),Vector3(0.033,0.01,0.032),"iron")
 		else:
-			Props.puddle(a,Vector3(-0.18,0,z),0.8,0.42)
+			Water.grate(a,Vector3(.04,0,z),1.46,.42)
 	if salt and int(centre.z+46)%16==0:
 		Props.stencil(a,Vector3(0,2.66,-1.96),180,"+   %02d   /   OSSUARY" % int(centre.z+46),21)
 
@@ -80,6 +81,21 @@ static func niches(a: Node3D, pos: Vector3, yaw: float, n: int) -> void:
 
 static func crypt(root: Node3D) -> void:
 	var g := Props.group(root,"Memorial",Vector3(0,-3.2,0))
+	# The saved church batches the old opaque-looking ellipses with the gutter.
+	# Match the water footprint so a future rebake cannot hide another surface.
+	var church := root.get_parent().get_node_or_null("Dressing/ChurchSite")
+	if church:
+		for child in church.get_children():
+			if child is MeshInstance3D and child.mesh != null:
+				var box: AABB = child.global_transform * child.get_aabb()
+				if absf(box.position.y+3.2)<.02 and box.size.y<.02 and box.size.z>42 and box.position.x>20.8 and box.end.x<22.81:
+					child.visible = false
+	# Three active drips overhead. Each has a matching floor intake.
+	for p: Vector3 in [Vector3(21.9,0,-33),Vector3(21.4,0,-6.4),Vector3(22.3,0,-43.4)]:
+		Water.grate(g,p,.65,.44)
+		if p.z > -42:
+			var span := 22.42-p.x
+			Props.obox(g,p+Vector3.RIGHT*span*.5+Vector3.UP*.009,Vector3(span,.016,.13),"iron")
 	niches(g,Vector3(27.43,0,-51.59),0,4)
 	niches(g,Vector3(19.02,0,-45.55),90,1)
 	for x: float in [23.4,26.6]:
@@ -108,6 +124,7 @@ static func crypt(root: Node3D) -> void:
 		Props.obox(g,Vector3(23.41,0.008,z),Vector3(1.3,0.016,0.077),"brass")
 	# Follow the continuous pipe from the vault mouth to the store chamber.
 	for span: Vector2 in [Vector2(-41.69,-20.0),Vector2(-14.0,-0.23)]:
+		Water.channel(g,22.53,span.x,span.y)
 		for y: float in [0.26,0.45]:
 			Props.pipe(g,Vector3(22.58,y,span.x),Vector3(22.58,y,span.y),0.051,"rust")
 		for i in int(span.y-span.x):
