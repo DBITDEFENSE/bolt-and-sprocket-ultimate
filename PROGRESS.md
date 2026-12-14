@@ -1,6 +1,8 @@
 # PROGRESS
 
-RESUME HERE 2026-12-14. Run PreviewCast.bat for the standalone 92-entry character gallery. The [cast index](tools_src/blender/characters/cast/README.md) links the review reel, references, editable Blender files and rebuild instructions. The Winder and 88 new humanoids share ZombieRig. The Noriker, Totenross and Nachtmahr use existing rigs. Gameplay models remain unchanged. Before promoting any of the previews, review projected seams, long garments in extreme poses, facial animation and boss attachments. The gallery, Winder, asset manifest and license suites passed all 13 tests.
+RESUME HERE 2026-12-14. Immersion pass phase 0 completed on pass/immersion-overhaul. Inventory and performance baseline. GUT passed 3,860 tests. See [the pass log](CHANGELOG_PASS.md) and [the model inventory](docs/AUDIT_MODELS.md).
+
+Previous checkpoint 2026-12-14. Run PreviewCast.bat for the standalone 92-entry character gallery. The [cast index](tools_src/blender/characters/cast/README.md) links the review reel, references, editable Blender files and rebuild instructions. The Winder and 88 new humanoids share ZombieRig. The Noriker, Totenross and Nachtmahr use existing rigs. Gameplay models remain unchanged. Before promoting any of the previews, review projected seams, long garments in extreme poses, facial animation and boss attachments. The gallery, Winder, asset manifest and license suites passed all 13 tests.
 
 RESUME HERE 2026-12-14. Crossroads IS-2 patrol, rocket plume, hangars and drainage are on codex/gravelight. The host chooses one round from 10 through 20. The later Sherman keeps its own schedule. The saved map remains unchanged. Start with gravelight/tools_src/smoke_is2.tscn for patrol, cover, basin and boarding checks, then smoke_evac_online.tscn for host and client. Launcher 1.3.2 remains on the previous release.
 
