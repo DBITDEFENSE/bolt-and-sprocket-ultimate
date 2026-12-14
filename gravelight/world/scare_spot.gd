@@ -24,6 +24,8 @@ var _sack: Node3D
 var heard_at: Dictionary = {}   # host: pid -> when they came inside the tell's range while armed (the tell comes first)
 var _dust: GPUParticles3D
 var _trickle: GPUParticles3D   # the visible tell: earth trickling from the crack while it is armed
+var _shot_area: Area3D         # T-421: an armed roof or wall can be shot ("Shoot the ceiling!"): it springs early, no clutch
+var _called: bool = false      # host: the squad has called this arming's tell
 
 
 func setup(owner_deep: Node, row: Dictionary) -> void:
@@ -38,6 +40,19 @@ func setup(owner_deep: Node, row: Dictionary) -> void:
 	owner_deep.add_child(self)
 	add_to_group(&"scare_spots")
 	_build()
+	if kind == &"ceiling" or kind == &"wall":
+		_shot_area = (load("res://gravelight/world/scare_shot.gd") as GDScript).new() as Area3D
+		_shot_area.name = "ShotArea"
+		_shot_area.collision_layer = 0
+		_shot_area.collision_mask = 0
+		_shot_area.monitoring = false
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(1.3, 0.5, 1.0) if kind == &"ceiling" else Vector3(1.0, 1.6, 0.5)
+		cs.shape = box
+		_shot_area.add_child(cs)
+		_shot_area.position = Vector3(0, 2.85, 0) if kind == &"ceiling" else Vector3(0, 1.1, 0.1)
+		add_child(_shot_area)
 
 
 func flag() -> StringName:
@@ -149,6 +164,8 @@ func update_local(p: Player, dt: float) -> void:
 		_sack.visible = true   # it has slept its rounds: the body is back under the sack
 	if _trickle != null:
 		_trickle.emitting = armed() and d < float(A.tell_m)
+	if _shot_area != null:
+		_shot_area.collision_layer = Hitbox.LAYER_HITBOX if armed() else 0
 	if armed():
 		_tell_t -= dt
 		if d < float(A.tell_m) and _tell_t <= 0.0:
@@ -182,6 +199,12 @@ func update_host(players: Array) -> void:
 			continue
 		if not heard_at.has(p.player_id):
 			heard_at[p.player_id] = now
+			if not _called and (kind == &"ceiling" or kind == &"wall"):
+				_called = true
+				var caller: int = GLVO.pick_squad_pid("SQ_SHOOT_CEILING", -1)
+				if caller > 0:
+					Net.mirror(self, &"_net_call", [caller])
+					_net_call(caller)
 		if near == null and d < reach and tell_heard(float(heard_at[p.player_id]), now):
 			near = p
 	if kind == &"waits":
@@ -204,6 +227,7 @@ func spring(p: Player) -> void:
 		return
 	GameState.set_flag(flag(), false)
 	heard_at.clear()
+	_called = false
 	asleep_until_round = RoundManager.current_round + int(GLData.table("fear")["ambush"].rearm_rounds)
 	passes = 0
 	Net.mirror(self, &"_net_burst", [p.player_id])
@@ -242,6 +266,42 @@ func spring(p: Player) -> void:
 	z._enter(Zombie.State.CHASE)
 
 
+## Every peer: a squadmate calls the tell ("Shoot the ceiling!").
+func _net_call(caller: int) -> void:
+	GLVO.say_as(caller, "SQ_SHOOT_CEILING")
+
+
+## Host: shot while armed (ScareShot.on_shot; a client's shot reaches here through the shootable path). It springs
+## now, on nobody: the ambusher drops or bursts out where it was and comes for the nearest, with no clutch.
+func shot_early(by_player: int) -> void:
+	if not Net.is_authority() or not armed():
+		return
+	GameState.set_flag(flag(), false)
+	heard_at.clear()
+	_called = false
+	asleep_until_round = RoundManager.current_round + int(GLData.table("fear")["ambush"].rearm_rounds)
+	Net.mirror(self, &"_net_burst", [0])
+	_net_burst(0)
+	var map: Node = deep.get(&"map") if deep != null else null
+	var director: Node = map.director if map != null else null
+	if director == null:
+		return
+	var floor_at: Vector3 = global_position + (global_basis.z * 0.8 if kind == &"wall" else Vector3.ZERO)
+	var before: Array = director.active_zombies()
+	if director.spawn_burst([floor_at], 1) <= 0:
+		return
+	for c: Zombie in director.active_zombies():
+		if not before.has(c):
+			c.global_position = floor_at
+			var who: Player = map.players.get(by_player) as Player
+			if who != null:
+				c.target = who
+			c._enter(Zombie.State.CHASE)
+			break
+	if deep.get(&"fear") != null:
+		deep.fear.note("%s shot early by %d" % [spot_id, by_player])
+
+
 ## Every peer: the burst you see and hear (the roof giving way, the wall bursting, the floor opening, the sack).
 func _net_burst(pid: int) -> void:
 	if _dust != null:
@@ -252,7 +312,7 @@ func _net_burst(pid: int) -> void:
 	AudioDirector.play_3d(key, global_position + Vector3.UP * (2.5 if kind == &"ceiling" else 0.6), -2.0)
 	if _sack != null:
 		_sack.visible = false
-	var map: Node = deep.map if deep != null else null
+	var map: Node = deep.get(&"map") if deep != null else null
 	var me: Player = map.player if map != null else null
 	if me != null and me.player_id == pid:
 		AudioDirector.play_2d("player_gasp", -4.0)

@@ -215,7 +215,17 @@ func ambush_grab(z: Zombie, p: Player, spot: Node) -> bool:
 		z.damaged.connect(cb)
 	_mind(p.player_id).last_grab = now_s()
 	note_scare(p, &"ambush")
+	var caller: int = GLVO.pick_squad_pid("SQ_MATE_GRABBED", p.player_id)
+	Net.mirror(self, &"_net_grabbed", [p.player_id, caller])
+	_net_grabbed(p.player_id, caller)
 	return true
+
+
+## Every peer (T-421): the held one cries out, a squadmate calls it.
+func _net_grabbed(pid: int, caller: int) -> void:
+	GLVO.say_as(pid, "DEEP_GRABBED", 1.0)
+	if caller > 0:
+		GLVO.say_as(caller, "SQ_MATE_GRABBED", 1.0)
 
 
 ## Host (or a client's request): one heave against the grip.
@@ -275,6 +285,7 @@ func _unhook(z: Zombie, h: Dictionary) -> void:
 
 
 func _net_freed(pid: int, why: String) -> void:
+	GLVO.say_as(pid, "DEEP_FREED", 0.8)   # T-421
 	var me: Player = deep.map.player if deep != null else null
 	if me != null and me.player_id == pid:
 		AudioDirector.play_2d("player_gasp", -6.0)

@@ -36,6 +36,8 @@ Update this file when an item closes (or delete the line).
 29. No first-person arms for Bolt or Vendelin; the squad mocap was never filmed (stand-in animation) [T-089; UPDATE 12]
 30. Bots never finished the Fernflug egg without dev skips [T-181]
 31. Unclear: bots alone reaching round 20-25 (only roughly met); bots never ride the Kaltenbrunn lift [QA_REPORT_U07; T-056]
+32. UPDATE 36 (the Deep, branch u36-deep): other players don't see your snatch canopy (the body falls and lands through the position sync); the bots' fire at the Nachtmahr draws tracers on the host only; the ambusher has no dedicated "half out of the ceiling" clip (the sprinter's grab); "lamps draw them" is left to hearing [T-419, T-420]
+33. UPDATE 36 voices are Kokoro placeholders: ELEVENLABS_API_KEY was not set (the script is in NEEDS_DEVIN) [T-421]
 
 ## B. Known bugs still open
 1. **T-380: crash getting into the Ho 229** (heap corruption), cause not found; four boardings since without a crash [T-380]
@@ -55,6 +57,7 @@ Update this file when an item closes (or delete the line).
 15. A player joining during a cutscene skips it; Act II's hangings don't swing on online clients [T-194; T-147]
 16. Unclear: a zombie's fall speed has no limit off a floor; explosions cost 9-35 ms in a pack
 17. Two unit tests fail on master (found 2026-12-11, the rest of the 4,022 pass): `test_npc_life` "warm hands meet under the chin" (idle_k 0.12, hands 0.41 m apart: the warm idle never blends in within 4 s) and `test_progression` "challenge progress and completion" (challenge XP 2100, expected 1500)
+18. `test_movement_perf` "a dressed body merged ahead is the body merged on the spot" fails on u36-deep (living false), with no change to ZombieBody since 11d3ebc5; likely the same timing flake [T-418/T-419 suite]
 
 ## C. Waiting on you
 1. **The GitHub repo is PUBLIC with the purchased mocap pack in it.** Make it private, or purge the pack from history
@@ -101,6 +104,7 @@ Update this file when an item closes (or delete the line).
 10. Never with a real pad (U30/U32 menus); the web build never opened in a browser
 11. Nobody has listened to the 2,349 ElevenLabs takes or the room acoustics [T-260, T-205]
 12. Unproven: whether the daily Supabase keep-alive stops the pauses; what the bench rule costs in bot survival
+13. UPDATE 36: the Deep never played by hand: the ambushes, the Fear Director's pacing, the snatch and the freefall, the body sounds, the new Nachtmahr in flight; co-op only in headless tests [T-415..T-421]
 
 ## E. Placeholders and stand-ins in shipped content
 1. **The Bowie has no weapon-bar icon** (`bake_weapon_icons` needs a render) [T-412]

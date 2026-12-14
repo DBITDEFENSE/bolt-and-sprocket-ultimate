@@ -21,6 +21,7 @@ const MUSIC_DIRS: PackedStringArray = ["res://gravelight/audio/music/final/", "r
 const SILENT_DB: float = -80.0
 
 var intensity: float = 0.0
+var depth_db: float = 0.0            # T-421: the Deep's depth on the score (set_depth_db)
 ## Parsed audio.json (tests read it too).
 var bank: Dictionary = {}
 
@@ -539,7 +540,16 @@ func _ambient_db() -> float:
 func _score_db() -> float:
 	if RoundManager.current_round < int(_music_cfg().get("score_from_round", 2)):
 		return SILENT_DB
-	return _range_db("score_db", [-30.0, -13.0], intensity)
+	return _range_db("score_db", [-30.0, -13.0], intensity) + depth_db
+
+
+## T-421 (UPDATE 36 §8): the Deep quiets the score the deeper the local player is (DeepBody sets it each frame,
+## eased; fear.json body.music); 0 everywhere else. The score sits there between ducks.
+func set_depth_db(db: float) -> void:
+	depth_db = db
+	var ducking: bool = (_duck_tween != null and _duck_tween.is_running()) or (_vo_duck_tween != null and _vo_duck_tween.is_running())
+	if _score.playing and not ducking:
+		_score.volume_db = maxf(SILENT_DB, _score_db() + _vo_duck_db)
 
 
 ## Give the close scream a brief gap in the music, without cutting off a

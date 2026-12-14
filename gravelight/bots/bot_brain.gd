@@ -631,6 +631,7 @@ func context(now: float) -> Dictionary:
 		c["revive_path"] = clampf(_revive_path_m / 30.0, 0.0, 1.0) if _revive_path_m != INF else 1.0
 		if blocked and cover_pid == 0:
 			cover_pid = revive_pid
+	_rush_held_mate()   # T-421 (UPDATE 36 §8): a squadmate in a grip or a snatch: rush them, shoot what holds them
 	c["cover_need"] = 1.0 if cover_pid != 0 else 0.0
 	# the squad
 	var leader: Player = squad.leader_for(self)
@@ -684,6 +685,33 @@ func context(now: float) -> Dictionary:
 	_sticky = not task.is_empty() and (crucible_sticky() or str(task.get("kind", "")) == "hold" or bool(task.get("paid", false)) or str(task.get("kind", "")) == "shoot_moving"
 		or (str(task.get("kind", "")) == "perk" and _order_id == &"buy_tonic"))   # T-127: Jakub sent for a tonic: escorting doesn't pull him back
 	return c
+
+
+## T-421 (UPDATE 36 §8): a squadmate held by an ambusher (or carried off by the snatching Nachtmahr) within 30 m
+## becomes the one this bot covers (the cover action runs to them and fights beside them), and the holder its focus.
+func _rush_held_mate() -> void:
+	if cover_pid != 0:
+		return
+	var best: Player = null
+	var best_d: float = 30.0
+	for n: Node in player.get_tree().get_nodes_in_group(&"players"):
+		var o: Player = n as Player
+		if o == null or o == player or o.downed or o.spectating:
+			continue
+		var held: bool = o.ambush_held or (o.carry != null and is_instance_valid(o.carry) and o.carry.is_in_group(&"snatchers"))
+		if not held:
+			continue
+		var d: float = o.global_position.distance_to(player.global_position)
+		if d < best_d:
+			best_d = d
+			best = o
+	if best == null:
+		return
+	cover_pid = best.player_id
+	for z: Variant in perception.known:
+		if z is Zombie and is_instance_valid(z) and (z as Zombie).grab_holding() == best:
+			aim.focus_target = z as Zombie
+			break
 
 
 ## Revive / cover claims from the blackboard (BotSquad.update_shared hands them out).

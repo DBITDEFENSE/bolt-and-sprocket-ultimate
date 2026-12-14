@@ -42,7 +42,11 @@ var burrow_ready := 0.0
 var was_sliding := false
 ## T-419: the Fear Director (ambushes, power trips, cave-ins) and the power trip's wave (lamp -> the time it dies).
 const Fear := preload("res://gravelight/enemies/fear_director.gd")
+const SnatchDir := preload("res://gravelight/enemies/snatch_director.gd")
+const Body := preload("res://gravelight/world/deep_body.gd")
 var fear: Node
+var snatch: Node = null
+var body: Node = null
 var was_lit := false
 var dying := {}
 
@@ -101,6 +105,7 @@ func _ready() -> void:
 	inscription("Lower survey  ↓   Break the east seal.",Vector3(16,-17.55,6.64))
 	inscription("WELL   ↓",Vector3(10,1.25,40.95)).rotation.y = PI
 	inscription("OSSUARY   ↓",Vector3(28,-1.66,-46.8)).rotation.y = -PI/2
+	small_moments()
 	local_lamp = OmniLight3D.new()
 	local_lamp.light_color = Color("9db4c4")
 	local_lamp.omni_range = 6.7
@@ -113,6 +118,12 @@ func _ready() -> void:
 	add_to_group(&"inn_deep")
 	fear = Fear.new()
 	fear.setup(self)
+	snatch = SnatchDir.new()   # T-420: the Nachtmahr's on-foot form, on the surface
+	add_child(snatch)
+	snatch.setup(map)
+	body = Body.new()   # T-421: your own body in the Deep (breath, heart, hands, the score's depth, the squad's calls)
+	add_child(body)
+	body.setup(self)
 
 ## T-418: the Smugglers' Chapel's perk spot, flush on its solid east wall beside the altar (perk_layout.json "fixed"
 ## pins Mole Rat Rum here). Built before the map deals its machines (MapRoot adds the Deep before PerkLayout.attach).
@@ -168,6 +179,29 @@ func burrow(p: Player) -> bool:
 	p.reset_physics_interpolation()
 	burrow_ready = now + float(PerkManager.stat(p.player_id,"burrow_cooldown_s",20.0))
 	return true
+
+## T-421 (UPDATE 36 §8, small moments): a dead smuggler's letter on the Tally Room's desk, a child's drawing by the
+## chapel altar (StoryProps: intel.json rows, placement fixed, read and filed like the inn's), and the names
+## scratched low in the Crawl's wall, where someone lying in it would have scratched them.
+const STORY := [
+	{"id": "INT_M0_DEEP_LETTER", "style": "letter", "at": Vector3(0.25,-8.97,15.15), "yaw": 180.0},
+	{"id": "INT_M0_DEEP_DRAWING", "style": "drawing", "at": Vector3(21.74,-8.7,12.4), "yaw": 90.0},
+]
+const CRAWL_NAMES := "PAWEŁ  II\nANDRIJ  II\nJEAN-LUC  II\nSTEFAN  II\nMIKOŁAJ  II\nBOHDAN  I\n\nwe called and called"
+
+func small_moments() -> void:
+	for e: Dictionary in STORY:
+		var sp := StoryProp.new()
+		sp.intel_id = StringName(e.id)
+		sp.style = str(e.style)
+		sp.name = "Story_" + str(e.id)
+		sp.position = e.at
+		sp.rotation.y = deg_to_rad(float(e.yaw))
+		sp.add_to_group(&"story_props")
+		add_child(sp)
+	var names := Interactable.add_label(self, CRAWL_NAMES, Vector3(5.74,-9.42,8.3), 15, Color(0.82,0.78,0.7,0.85), SurfaceText.CHALK)
+	names.name = "CrawlNames"
+	names.rotation.y = -PI/2
 
 func inscription(words: String, at: Vector3) -> Label3D:
 	var l := Interactable.add_label(self,words,at,35)

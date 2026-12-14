@@ -75,5 +75,16 @@
     {"id": "rail", "kind": "floor", "pos": [8.6, -19, 18.9]},
     {"id": "survey", "kind": "wall", "pos": [18.8, -19, 6.2], "yaw": 0},
     {"id": "pump", "kind": "ceiling", "pos": [3.0, -19, 11.2]}
-  ]
+  ],
+  "body": {
+    "_doc": "T-421 (UPDATE 36 §8): the local player's own body in the Deep (gravelight/world/deep_body.gd), presentation only, per peer. Breath speeds up in the dark (below dark.below_y with the power off) and after a grab or a snatch (Player.shaken_t); the heartbeat comes in tight spots (a drift's narrow bay, a crouch in the Crawl) and on the rope ladder; the hands shake after a scare (the gun's sway, x the camera-motion setting); a sharp breath when a lamp dies within gasp.near_m. The deeper you are the quieter the score (music: [floor y, dB] pairs, eased; Level -4 almost silent) and the louder your body (depth_body_db per level below the Undercroft).",
+    "ease_s": 1.2,
+    "breath": {"key": "player_breath_fast", "off_db": -60.0, "dark_db": -15.0, "shaken_db": -9.0, "dark_pitch": 1.12},
+    "heart": {"key": "heartbeat", "off_db": -60.0, "tight_db": -13.0, "ladder_db": -11.0, "shaken_db": -10.0, "dark_db": -17.0, "tight_width_m": 2.5},
+    "hands": {"shaken_amp": 1.6, "dark_amp": 0.35, "hz": 11.0},
+    "gasp": {"key": "player_gasp", "near_m": 6.0, "db": -3.0, "cooldown_s": 5.0},
+    "depth_body_db": 1.5,
+    "music": [[-1.5, 0.0], [-3.2, -4.0], [-10.0, -9.0], [-19.0, -15.0], [-27.0, -32.0]],
+    "squad": {"first_deep_below_y": -2.0, "separated_m": 24.0, "separated_s": 18.0, "call_every_s": 25.0}
+  }
 }

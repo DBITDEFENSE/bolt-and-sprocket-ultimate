@@ -662,7 +662,7 @@ func _gather_intent() -> Dictionary:
 	var intent: Dictionary = {
 		"fire_pressed": Input.is_action_just_pressed(&"fire"),
 		"fire_held": Input.is_action_pressed(&"fire"),
-		"ads": Input.is_action_pressed(&"ads") and not _status_flag("no_ads"),
+		"ads": Input.is_action_pressed(&"ads") and not _status_flag("no_ads") and not _carry_no_ads(),   # T-420: snatched, from the hip
 		"reload": reload,
 		"melee": Input.is_action_just_pressed(&"melee"),
 		"lethal_held": Input.is_action_pressed(&"lethal"),
@@ -3351,6 +3351,18 @@ func _mantle_air_catching() -> bool:
 
 ## Hold and release are separate reliable events. Only an accepted, nonlethal
 ## hit starts a hold. A missed release packet cannot lock movement indefinitely.
+## T-421 (UPDATE 36 §8): shaking hands: a nudge to the gun's look sway only (the view does not move).
+func shake_hands(v: Vector2) -> void:
+	_look_delta += v
+	if smooth_view:
+		_look_frame += v
+
+
+## T-420: a carry that allows no aiming down the sights (the snatching Nachtmahr: you fire from the hip at its face).
+func _carry_no_ads() -> bool:
+	return carry != null and is_instance_valid(carry) and carry.has_meta(&"no_ads")
+
+
 func can_be_caught() -> bool:
 	return _sprinter_lock <= 0.0 and is_alive() and not spectating and not noclip and carry == null \
 		and not mantling and not diving and not Takedowns.blocks_grab(self) \

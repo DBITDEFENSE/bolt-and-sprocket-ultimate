@@ -18,6 +18,9 @@ const MAP4B_IDS: PackedStringArray = ["INT_M4B_BORDBUCH", "INT_M4B_CREWPHOTO", "
 const MAP4A_IDS: PackedStringArray = ["INT_M4A_WORKSPASS", "INT_M4A_RIVETLOG", "INT_M4A_WINDOWLETTER", "INT_M4A_LOADSHEET"]   # (T-155)
 ## Map 1 (LORE.md section 13.5, T-137): Jakub's refusal on the Maintenance Stairs' second landing.
 const MAP1_IDS: PackedStringArray = ["INT_MARKE_JAKUB", "INT_M1_FENSKE_LEDGER"]   # (T-141: Fenske's second ledger)
+## UPDATE 36 (T-421): the Deep's two documents, placed by TheDeep (inn_deep.gd STORY), not story_props.json (the Deep
+## is built at runtime, so the baked scene's mount survey does not see its walls).
+const DEEP_IDS: PackedStringArray = ["INT_M0_DEEP_LETTER", "INT_M0_DEEP_DRAWING"]
 
 
 const Mount: GDScript = preload("res://gravelight/tools_src/story_prop_mount.gd")
@@ -78,6 +81,7 @@ func test_only_these_rows_are_fixed() -> void:
 	want.append_array(MAP4B_IDS)
 	want.append_array(MAP1_IDS)
 	want.append_array(MAP4A_IDS)
+	want.append_array(DEEP_IDS)
 	want.sort()
 	assert_eq(fixed, want, "exactly the section 13.1, 13.2, 13.5 and Mondlicht rows are fixed")
 
@@ -104,10 +108,22 @@ func test_placements_point_at_fixed_rows() -> void:
 		assert_eq(str((rows[id2] as Dictionary).get("map", "")), "2", "%s is on Map 2" % id2)
 
 
+func test_the_deeps_documents_are_placed_by_the_deep() -> void:
+	var rows: Dictionary = _by_id()
+	var placed: Dictionary = {}
+	for e: Dictionary in load("res://gravelight/world/inn_deep.gd").STORY:
+		placed[str(e.id)] = true
+		assert_true(StoryProp.STYLES.has(str(e.style)), "%s has a known prop style" % e.id)
+	for id: String in DEEP_IDS:
+		assert_true(rows.has(id) and str((rows[id] as Dictionary).get("map", "")) == "0", "%s is a Map 0 row" % id)
+		assert_true(placed.has(id), "%s is placed by the Deep" % id)
+
+
 func test_text_is_subtitle_safe() -> void:
 	var rows: Dictionary = _by_id()
 	var ids: PackedStringArray = FIXED_IDS.duplicate()
 	ids.append_array(MAP2_IDS)
+	ids.append_array(DEEP_IDS)
 	for id: String in ids:
 		if not rows.has(id):
 			continue
