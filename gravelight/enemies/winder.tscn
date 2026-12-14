@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/ours/characters/winder/char_zombie_winder.glb" id="1_body"]
+[ext_resource type="Script" path="res://gravelight/enemies/winder.gd" id="2_actor"]
+
+[node name="WinderOperator" type="Node3D"]
+script = ExtResource("2_actor")
+
+[node name="Model" parent="." instance=ExtResource("1_body")]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
