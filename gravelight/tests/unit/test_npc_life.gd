@@ -147,7 +147,8 @@ func test_warm_hands_meet_under_the_chin() -> void:
 		return
 	var l: NpcLife = pb.enable_life([&"warm"] as Array[StringName])
 	l.set("_idle_t", 0.0)
-	_run(pb, 4.0)
+	# Check mid-gesture. The shortest idle is already easing out at four seconds.
+	_run(pb, 2.0)
 	assert_eq(l.idle, &"warm")
 	assert_gt(l.idle_k, 0.9)
 	var head: Vector3 = pb.person.bone_world("Head")

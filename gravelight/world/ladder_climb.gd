@@ -43,6 +43,7 @@ const REACH_S: float = 0.22        # a hand's move from one rung to the next
 @export var target: String = "the ladder"       # "Hold [E] to climb up <target>"
 @export var locked_text: String = "Locked"
 @export var line: Vector2 = Vector2(INF, INF)   # the body's x, z on the ladder (default: this node's)
+@export var exit_face: float = INF  # optional yaw as the climber steps onto a side landing
 @export var face_deg: float = INF               # world yaw the climber faces on the rungs (default: this node's yaw + 180)
 @export var surface: String = "wood"            # "wood" / "metal": the rung sounds
 @export var rung0: float = INF                  # world y of the lowest rung (default: the foot's y + 0.15, Props.ladder)
@@ -258,6 +259,10 @@ func _tick(pid: Variant, st: Dictionary, delta: float) -> void:
 		pos = Vector3(l2.x, to_pos.y, l2.y).lerp(to_pos, c)
 		if not down:
 			pos.y += 0.3 * sin(c * PI)
+		if is_finite(exit_face) and p.camera_motion_scale() > 0.0:
+			if not st.has("exit_start"):
+				st["exit_start"] = p.rotation.y
+			p.rotation.y = lerp_angle(float(st.exit_start), deg_to_rad(exit_face), c)
 		pitch = pk * (1.0 - c)
 		head.y = -0.05 * sin(c * PI)
 		p.global_position = pos
@@ -314,6 +319,7 @@ static func spawn_all(root: Node3D, map_id: StringName) -> Array[LadderClimb]:
 			l.line = Vector2(float(ln[0]), float(ln[1]))
 		if row.has("face"):
 			l.face_deg = float(row["face"])
+		l.exit_face = float(row.get("exit_face", INF))
 		l.position = ClimbLink._v3(row.get("pos", [0, 0, 0]))
 		l.rotation.y = deg_to_rad(float(row.get("yaw", 0.0)))
 		holder.add_child(l)

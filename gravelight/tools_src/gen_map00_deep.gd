@@ -20,6 +20,8 @@ var bays := ROOMS.duplicate()
 var lamps: Array[OmniLight3D] = []
 var links := {}
 var groups := {}
+var hatches := {}
+var cuts := {}
 var rng := RandomNumberGenerator.new()
 
 func _init() -> void:
@@ -32,7 +34,15 @@ func _init() -> void:
 static func zone(y: float) -> StringName:
 	return &"BOTTOM" if y < -23 else (&"WORKINGS" if y < -14 else &"GALLERIES")
 
-func generate(root: Node3D) -> void:
+func generate(root: Node3D, routes: Dictionary = {}) -> void:
+	for k: String in routes:
+		var ends: Array = routes[k]
+		var bottom: Vector3 = ends[1]
+		# The climb follows the lower end's vertical line. The player's
+		# starting spot on the inn floor can be a step away from that line.
+		cuts[bottom] = k
+		if ends[0].y < -6:
+			cuts[Vector3(bottom.x, ends[0].y, bottom.z)] = k
 	for centre: Vector3 in bays:
 		var cell := Node3D.new()
 		cell.name = "Bay_%s_%s_%s" % [centre.x, -centre.y, centre.z]
@@ -48,8 +58,18 @@ func generate(root: Node3D) -> void:
 		cell.add_child(zone_box)
 		var width := bay_width(centre)
 		var floor_key := "dirt" if centre.y == -10 else "cellar_floor"
-		solid(art, Vector3(0,-0.15,0), Vector3(2*width,0.3,8),floor_key)
-		solid(art, Vector3(0,HEIGHT+0.12,0), Vector3(2*width,0.24,8),"dirt")
+		var floor_cut := Vector3.INF
+		var roof_cut := Vector3.INF
+		for at: Vector3 in cuts:
+			if at.y != centre.y or absf(at.x-centre.x) >= width or absf(at.z-centre.z) >= 4.0:
+				continue
+			if at == routes[cuts[at]][1]:
+				roof_cut = at - centre
+			else:
+				floor_cut = at - centre
+				hatches[cuts[at]] = hatch(cell, floor_cut)
+		slab(art, width, -0.15, 0.3, floor_key, floor_cut)
+		slab(art, width, HEIGHT+0.12, 0.24, "dirt", roof_cut)
 		var wall_key := "cellar_stone" if centre.y < -10 or title == "Brine Cistern" else "brick_cellar"
 		for direction in [Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
 			var side := Node3D.new()
@@ -81,8 +101,19 @@ func generate(root: Node3D) -> void:
 		dress(art,title,centre)
 		var lamp := OmniLight3D.new()
 		lamp.position = Vector3(0.83,2.47,0.65)
+		if lamp.position.distance_to(Vector3(roof_cut.x, 2.47, roof_cut.z)) < 1.75 or lamp.position.distance_to(Vector3(floor_cut.x, 2.47, floor_cut.z)) < 1.75:
+			lamp.position = Vector3(-1.62,2.55,-1.15)
 		lamp.light_color = Color("ffbb78") if centre.y >= -10 else Color("a9c5d7")
-		lamp.omni_range = 8.0
+		if title == "Brine Cistern":
+			lamp.light_color = Color("76bbc6")
+		elif title == "The Bottom":
+			lamp.light_color = Color("d29c86")
+		elif title.ends_with("Drift"):
+			lamp.position = Vector3(-1.18 if int(centre.z + 46) % 16 == 0 else 1.18, 2.44, -0.7)
+		lamp.omni_range = 6.4 if width == 4 else 5.1
+		lamp.distance_fade_enabled = true
+		lamp.distance_fade_begin = 13
+		lamp.distance_fade_length = 7
 		lamp.shadow_enabled = false
 		cell.add_child(lamp)
 		lamps.append(lamp)
@@ -99,8 +130,39 @@ func solid(parent: Node3D, at: Vector3, size: Vector3, mat: String) -> StaticBod
 	box.size = size
 	shape.shape = box
 	body.add_child(shape)
-	Props.obox(body, Vector3.ZERO, size, mat)
+	if not mat.is_empty():
+		Props.obox(body, Vector3.ZERO, size, mat)
 	return body
+
+
+## Keep solid walkable covers for ordinary movement. Split only the visible
+## slab so the climbing camera sees the next room through a real opening.
+func slab(a: Node3D, w: float, y: float, thick: float, mat: String, cut: Vector3) -> void:
+	solid(a, Vector3(0,y,0), Vector3(2*w,thick,8), mat if not cut.is_finite() else "")
+	if not cut.is_finite():
+		return
+	var r := 0.8
+	var lo := y - thick * 0.5
+	var hi := y + thick * 0.5
+	Props.block(a, Vector3(-w,lo,-4), Vector3(cut.x-r,hi,4), mat)
+	Props.block(a, Vector3(cut.x+r,lo,-4), Vector3(w,hi,4), mat)
+	Props.block(a, Vector3(cut.x-r,lo,-4), Vector3(cut.x+r,hi,cut.z-r), mat)
+	Props.block(a, Vector3(cut.x-r,lo,cut.z+r), Vector3(cut.x+r,hi,4), mat)
+	for side: float in [-1,1]:
+		Props.obox(a, cut + Vector3(side*0.86,y,0), Vector3(0.15,thick+0.08,1.86), "beam")
+		Props.obox(a, cut + Vector3(0,y,side*0.86), Vector3(1.58,thick+0.07,0.15), "beam")
+
+
+func hatch(cell: Node3D, cut: Vector3) -> Node3D:
+	var lid := Node3D.new()
+	cell.add_child(lid)
+	lid.position = cut
+	for i in 8:
+		Props.obox(lid, Vector3(-0.7 + 0.2*i,-0.05,0), Vector3(0.197,0.1,1.58), "planks")
+	for side: float in [-1,1]:
+		Props.obox(lid, Vector3(0,0.012,side*0.57), Vector3(1.55,0.024,0.09), "iron")
+	Props.bake(lid)
+	return lid
 
 ## A bay's half-width across x: the drifts are narrow (but the Salt Drift's last bay opens into the ossuary).
 func bay_width(centre: Vector3) -> float:
@@ -140,7 +202,21 @@ func connect_bays(root: Node3D, centre: Vector3, d: Vector3) -> void:
 	root.add_child(portal)
 
 func dress(a: Node3D, title: String, centre: Vector3) -> void:
-	Props.cable(a,Vector3(-1.3,2.95,-3.7),Vector3(1.25,2.98,3.7),0.39)
+	# Leave the shaft mouths and the centre of each doorway clear.
+	if not cuts.has(centre):
+		Props.cable(a,Vector3(-1.3,2.95,-3.7),Vector3(1.25,2.98,3.7),0.39)
+	if title.ends_with("Drift"):
+		var edge := bay_width(centre)-0.33
+		for side: float in [-1.0,1.0]:
+			Props.pipe(a,Vector3(side*edge,0.42,-4),Vector3(side*edge,0.42,4),0.078,"iron")
+			for j in 11:
+				var z := rng.randf_range(-3.38,3.38)
+				var h := rng.randf_range(0.28,0.84)
+				var x := side * (edge - 0.08)
+				Props.obox(a, Vector3(x,h*0.32,z),Vector3(0.55,h,0.73),"stone",Vector3(j*23,j*12,side*14))
+				if title == "Salt Drift" and j % 3 == 0:
+					Props.hexcol(a,Vector3(x-side*0.23,h*0.67,z),0.105,h,"salt_crystal",Vector3(j*2,0,side*22))
+		return
 	if not title.ends_with("Drift"):
 		for i in 9:
 			var angle := rng.randf_range(-25,25)
@@ -151,21 +227,53 @@ func dress(a: Node3D, title: String, centre: Vector3) -> void:
 			for i in 26:
 				var radial := Vector3.RIGHT.rotated(Vector3.UP,i*2.4)
 				var elbow := radial*rng.randf_range(0.8,2.8)+Vector3.UP*rng.randf_range(2.15,2.91)
-				Props.pipe(a,Vector3(0,3.18,0),elbow,0.17 if bottom else 0.108,"beam")
-				Props.pipe(a,elbow,radial*3.5+Vector3.UP*rng.randf_range(0.1,2.6),0.063,"beam")
+				var radius := 1.42 if bottom else 0.0
 				if bottom:
-					Props.obox(a,radial*3.8+Vector3.UP*1.4,Vector3(1.1,3.5,1.2),"stone",radial*26)
+					elbow = radial * 2.18 + Vector3.UP * 2.63
+				Props.pipe(a,radial*radius + Vector3.UP*3.18,elbow,0.17 if bottom else 0.108,"beam")
+				var across_door := not bottom and minf(absf(radial.x),absf(radial.z)) < 0.51
+				var tip := 2.76 if across_door else rng.randf_range(0.3,2.6)
+				Props.pipe(a,elbow,radial*3.5+Vector3.UP*tip,0.063,"beam")
+				if bottom:
+					# Let the roots disappear into broken rock. Keep the survey
+					# page and the dig spot on the east wall unobstructed.
+					var east := radial.x > 0.74
+					var edge := 4.23 if east else rng.randf_range(3.76,4.16)
+					Props.obox(a, radial*edge + Vector3.UP*1.35, Vector3(0.94,3.52,1.03), "stone", radial*16)
+					if not east and i%3 == 0:
+						for j in 3:
+							var h := rng.randf_range(0.3,0.88)
+							Props.hexcol(a,radial*(2.69+j*0.17)+Vector3.UP*h*0.42,0.12,h,"salt_crystal_lit",Vector3(i,0,j*12-9))
 			if bottom:
 				Props.cyl(a,Vector3(0,0.58,-2),0.89,1.16,"stone")
 		"Brine Cistern":
-			var water := Interactable.greybox_mat(Color(0.08,0.22,0.23,0.63))
-			water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			water.roughness = 0.12
-			Interactable.add_box(a, Vector3(6.4,0.04,7.6),Vector3(0.59,0.37,0),water)
+			var water := ShaderMaterial.new()
+			water.shader = preload("res://gravelight/world/deep_brine.gdshader")
+			var pool := MeshInstance3D.new()
+			var surface := PlaneMesh.new()
+			surface.size = Vector2(6.11, 7.48)
+			pool.mesh = surface
+			pool.position = Vector3(0.68,0.25,0)
+			pool.material_override = water
+			pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			a.add_child(pool)
 			for i in 19:
 				Props.obox(a,Vector3(-3.04,0.15,-3.6+i*0.4),Vector3(1.31,0.24,0.38),"planks")
-			for i in 6:
-				Props.barrel(a,Vector3(3,0.02,-3+i*0.31),0.34*i,0.21,0.51,true)
+			# Keep the eastern passage clear. Previously six tipped casks
+			# overlapped one another and partly blocked the doorway.
+			Props.barrel(a,Vector3(3.02,0,-3.08),0.34,0.31,0.92)
+			Props.barrel(a,Vector3(2.37,0,-2.84),-0.44,0.28,0.79)
+			Props.barrel(a,Vector3(3.0,0.02,2.65),1.2,0.29,0.85,true)
+			# Pump riser and a brass depth gauge beside the dry planks.
+			Props.pipe(a, Vector3(-2.32,0,-3.44), Vector3(-2.32,3.12,-3.44), 0.16)
+			for y: float in [0.38, 1.11, 2.23, 2.8]:
+				Props.cyl(a, Vector3(-2.32,y,-3.44), 0.2, 0.075, "rust")
+			Props.valve_wheel(a,Vector3(-2.32,1.47,-3.2),PI,0.28)
+			Props.obox(a,Vector3(-2.89,1.15,-3.714),Vector3(0.19,1.8,0.06),"iron")
+			for i in 16:
+				Props.obox(a,Vector3(-2.89,0.35+i*0.1,-3.675),Vector3(0.15 if i%4==0 else 0.08,0.025,0.03),"brass")
+			Props.railing(a,Vector3(-2.49,0.26,-3.12),Vector3(-2.49,0.26,-1.42),0.82)
+			Props.railing(a,Vector3(-2.49,0.26,1.42),Vector3(-2.49,0.26,3.12),0.82)
 		"Smugglers' Chapel":
 			# T-418: the altar on the solid east wall (the north wall is the Salt Drift's doorway); Mole Rat Rum stands
 			# flush beside it on the north (inn_deep.gd chapel_spot). A plank table, two candles, a cut cross over it.
@@ -175,6 +283,7 @@ func dress(a: Node3D, title: String, centre: Vector3) -> void:
 			for z in [0.25,1.55]:
 				Props.obox(a,Vector3(3.3,0.41,z),Vector3(0.5,0.82,0.1),"beam")
 				Props.cyl(a,Vector3(3.36,0.99,z+0.05),0.035,0.18,"paper")
+				Props.ball(a,Vector3(3.36,1.12,z+0.05),Vector3(0.042,0.095,0.042),"candle")
 			# Pews facing the altar, clear of the three doorways' lanes (west, north and south: x or z within 0.8).
 			for x in [-2.3,1.5]:
 				for z in [-1.55,1.55]:
@@ -200,9 +309,16 @@ func dress(a: Node3D, title: String, centre: Vector3) -> void:
 			Props.obox(a,Vector3(2.3,1.21,-2.54),Vector3(0.24,3.53,0.24),"beam",Vector3(0,0,39))
 		"Rail Gallery","Lift Shaft","Sidings":
 			for i in 12:
-				Props.obox(a,Vector3(-3.7+i*0.66,0.025,0),Vector3(0.22,0.05,2.06),"beam")
+				Props.obox(a,Vector3(-3.63+i*0.66,0.025,0),Vector3(0.22,0.05,2.06),"beam")
 			for z in [-0.64,0.64]:
 				Props.obox(a,Vector3(0,0.08,z),Vector3(8,0.08,0.1),"iron")
+			if title == "Rail Gallery":
+				# A cable tray with offset hangers leads toward the sidings.
+				for y: float in [2.08, 2.39]:
+					Props.pipe(a,Vector3(-3.74,y,3.42),Vector3(3.74,y,3.42),0.094,"rust")
+				for x: float in [-3.1, -1.5, 0.1, 1.7, 3.3]:
+					Props.obox(a,Vector3(x,2.24,3.57),Vector3(0.12,0.72,0.32),"iron")
+					Props.obox(a,Vector3(x,2.24,3.29),Vector3(0.06,0.57,0.07),"brass")
 			if title == "Sidings":
 				Props.obox(a,Vector3(2.2,0.85,0),Vector3(1.96,0.85,1.44),"iron")
 				for x in [1.6,2.8]:
@@ -217,7 +333,7 @@ func dress(a: Node3D, title: String, centre: Vector3) -> void:
 			for x in [-3,-2]:
 				Props.cyl(a,Vector3(x,1.28,-2.83),0.46,2.56,"iron")
 				for y in [0.22,1.83,2.47]:
-					Props.cyl(a,Vector3(x,y,-2.83),0.53,0.11,"metal")
+					Props.cyl(a,Vector3(x,y,-2.83),0.53,0.11,"iron")
 				Props.pipe(a,Vector3(x,2.66,-2.83),Vector3(x,2.66,3.4),0.125)
 		_:
 			Props.rope_coil(a,Vector3(-1.1,0.04,-2.66))

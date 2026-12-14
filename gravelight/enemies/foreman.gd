@@ -127,6 +127,13 @@ func spawn_boss(at: Vector3, health: float) -> void:
 		_headlamp.light_energy = 1.1
 
 
+## The choir encounter starts on the last beat of EMERGE. Keep the normal
+## burst, stagger, network state and round accounting, skipping the long warning.
+func ambush(toward: Vector3) -> void:
+	rotation.y = atan2(global_position.x - toward.x, global_position.z - toward.z)
+	_ft = float(_fc.get("spawn_delay", 4.0)) + 1.24
+
+
 ## BossFx reads this for the dread meter (the kit's line of sight).
 func has_los(p: Node3D) -> bool:
 	return _has_los(p)

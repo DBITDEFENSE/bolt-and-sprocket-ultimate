@@ -1177,8 +1177,9 @@ static func _merge_glb(base: Dictionary, kit: String, female: bool, living: bool
 	var b: Array = base["Body"]
 	var sv: PackedVector3Array = b[Mesh.ARRAY_VERTEX]
 	if not living:
-		# Copy on write. Sculpt cheeks and temples on the textured skin,
-		# keeping the imported eyelids, mouth seam and shared UV layout.
+		# Packed arrays are shared by reference. Sculpt a private copy so
+		# another wardrobe or a worker never deforms the cached base again.
+		sv = sv.duplicate()
 		for i: int in sv.size():
 			var p: Vector3 = sv[i]
 			if p.y < 1.61 or p.z > -0.02:

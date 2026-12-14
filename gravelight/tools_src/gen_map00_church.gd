@@ -120,6 +120,8 @@ const BARRICADE: Rect2 = Rect2(22.2, -44.85, 1.2, 1.8)
 const LOFT_COLS: Array = [Vector2(10.5, -48.25), Vector2(10.5, -45.35)]
 const LOFT_X: float = 10.75
 const LOFT_Y: float = 4.2
+const LADDER_Z := -43.1
+const LOFT_GAP := 0.62
 const FONT: Vector2 = Vector2(8.7, -50.6)
 const PULPIT: Vector2 = Vector2(23.2, -50.75)
 const ALTAR: Rect2 = Rect2(30.0, -48.0, 1.2, 2.4)
@@ -457,6 +459,14 @@ static func _church_inside(g: Object) -> void:
 			var h: float = 0.55 if _pew_listed(PEW_BROKEN, px, blk) else 0.95
 			_box(g, "Pew", Vector3(px, 0, zr.x), Vector3(px + 0.5, h, zr.y), "furniture", false)
 	g.call("_solid", "KirBarricade", Vector3(BARRICADE.get_center().x, 0, BARRICADE.get_center().y), Vector3(BARRICADE.size.x, 1.15, BARRICADE.size.y), 0.0)
+	# Walkable choir gallery. Keep the south aisle and the rungs clear of the pews.
+	_box(g, "KirLoftDeck", Vector3(NAVE.position.x + W, LOFT_Y - 0.2, NAVE.position.y + W),
+			Vector3(LOFT_X, LOFT_Y, NAVE.end.y - W), "floorboards", false).set_meta("surface", "wood")
+	_box(g, "KirOrganCase", Vector3(7.6, LOFT_Y, AXIS_Z - 2.0), Vector3(8.6, LOFT_Y + 3.0, AXIS_Z + 2.0),
+			"furniture", false).set_meta("no_mantle", true)
+	for span: Vector2 in _loft_rails():
+		_box(g, "KirBalustrade", Vector3(LOFT_X - 0.08, LOFT_Y, span.x),
+				Vector3(LOFT_X + 0.1, LOFT_Y + 1.05, span.y), "furniture", false).set_meta("no_mantle", true)
 	for lc: Vector2 in LOFT_COLS:
 		_box(g, "KirLoftColumn", Vector3(lc.x - 0.2, 0, lc.y - 0.2), Vector3(lc.x + 0.2, LOFT_Y, lc.y + 0.2), "stucco_trim", false).set_meta("no_mantle", true)
 	_box(g, "KirFont", Vector3(FONT.x - 0.42, 0, FONT.y - 0.42), Vector3(FONT.x + 0.42, 1.0, FONT.y + 0.42), "stone", false)
@@ -1133,6 +1143,10 @@ static func _octagon() -> CylinderMesh:
 ## The nave inside: flagstones, the barrel vault with its ribs and stucco frames, pilasters, the pews (the broken
 ## ones tipped, the barricade at the chancel step), the organ loft and its pipes, the font, the pulpit with its sounding
 ## board, the stations along the walls, the hanging lamps, the crypt flight's steps and parapet, the tower base.
+static func _loft_rails() -> Array[Vector2]:
+	return [Vector2(NAVE.position.y + W, LADDER_Z - LOFT_GAP), Vector2(LADDER_Z + LOFT_GAP, NAVE.end.y - W)]
+
+
 static func _dress_nave(d: Node3D) -> void:
 	var g: Node3D = Props.group(d, "ChurchNave", Vector3.ZERO)
 	var x0: float = NAVE.position.x + W
@@ -1180,12 +1194,21 @@ static func _dress_nave(d: Node3D) -> void:
 	var lx1: float = LOFT_X
 	Props.block(g, Vector3(lx0, LOFT_Y - 0.2, z0), Vector3(lx1, LOFT_Y, z1), "floorboards")
 	Props.block(g, Vector3(lx1 - 0.15, LOFT_Y - 0.5, z0), Vector3(lx1 + 0.05, LOFT_Y - 0.2, z1), "beam")
-	Props.block(g, Vector3(lx1 - 0.05, LOFT_Y, z0), Vector3(lx1 + 0.06, LOFT_Y + 0.12, z1), "furniture")
-	Props.block(g, Vector3(lx1 - 0.08, LOFT_Y + 0.95, z0), Vector3(lx1 + 0.1, LOFT_Y + 1.05, z1), "furniture")
-	var bz: float = z0 + 0.15
-	while bz < z1:
-		Props.block(g, Vector3(lx1 - 0.03, LOFT_Y + 0.12, bz - 0.04), Vector3(lx1 + 0.04, LOFT_Y + 0.95, bz + 0.04), "furniture")
-		bz += 0.2
+	for span: Vector2 in _loft_rails():
+		Props.block(g, Vector3(lx1 - 0.05, LOFT_Y, span.x), Vector3(lx1 + 0.06, LOFT_Y + 0.12, span.y), "furniture")
+		Props.block(g, Vector3(lx1 - 0.08, LOFT_Y + 0.95, span.x), Vector3(lx1 + 0.1, LOFT_Y + 1.05, span.y), "furniture")
+		var bz: float = span.x + 0.12
+		while bz < span.y:
+			Props.block(g, Vector3(lx1 - 0.03, LOFT_Y + 0.12, bz - 0.04), Vector3(lx1 + 0.04, LOFT_Y + 0.95, bz + 0.04), "furniture")
+			bz += 0.2
+	Props.ladder(g, Vector3(lx1, 0, LADDER_Z), -90, LOFT_Y, "beam")
+	for side: float in [-1.0, 1.0]:
+		var z := LADDER_Z + side * LOFT_GAP
+		Props.block(g, Vector3(lx1 - 0.08, LOFT_Y, z - 0.06), Vector3(lx1 + 0.08, LOFT_Y + 1.16, z + 0.06), "beam")
+		Props.cyl(g, Vector3(lx1, LOFT_Y + 1.18, z), 0.105, 0.07, "gilt")
+		for h: float in [0.55, 1.45, 3.55, 4.14]:
+			Props.cyl(g, Vector3(lx1 + 0.115, h, LADDER_Z + side * 0.2), 0.046, 0.09, "gilt")
+	Props.lantern(g, Vector3(10.26, 5.98, -44.02), 7.0)
 	for lc: Vector2 in LOFT_COLS:
 		Props.cyl(g, Vector3(lc.x, LOFT_Y * 0.5, lc.y), 0.17, LOFT_Y - 0.5, "stucco_trim")
 		Props.block(g, Vector3(lc.x - 0.24, 0, lc.y - 0.24), Vector3(lc.x + 0.24, 0.3, lc.y + 0.24), "stone")

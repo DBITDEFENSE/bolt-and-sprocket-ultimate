@@ -5976,6 +5976,10 @@ func build_perk_gameplay() -> void:
 	var rules: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/gravelight/perk_layout.json"))
 	var perks: Array = []
 	for pid: String in (rules.get("maps", {}) as Dictionary).get("map00", {}).get("perks", []):
+		# The chapel and its tonic are added together by InnDeep at match start.
+		# Including the tonic without its pinned spot bakes a duplicate in the vault.
+		if pid == "mole_rat_rum":
+			continue
 		perks.append({"id": pid, "cost": int((pdata[pid] as Dictionary).get("cost", 0)), "shape": str((pdata[pid] as Dictionary).get("shape", "cabinet"))})
 	var deal: Dictionary = PerkShuffleScript.call("assign", 0, spots, perks, rules)
 	for pk: Dictionary in perks:

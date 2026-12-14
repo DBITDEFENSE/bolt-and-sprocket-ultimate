@@ -24,6 +24,8 @@ func get_prompt(p: Player) -> String:
 			return "Loose earth · an explosion would open it"
 		if not down:
 			return "Bolted from above"
+		if route in ["well", "ossuary", "lift"]:
+			return "Hold [%s]   %s   /   %s   \u2022   Totenglocke quest" % [prompt_key(&"interact"), target, price_str(p,price)]
 		return "Hold [%s] to open %s · %s" % [prompt_key(&"interact"), target, price_str(p,price)]
 	return "Hold [%s] to %s %s" % [prompt_key(&"interact"),"descend" if down else "ascend",target]
 
@@ -50,8 +52,12 @@ func _net_ride(pid: int) -> void:
 
 func _tick(pid: Variant, st: Dictionary, delta: float) -> void:
 	var p: Player = st.p
-	if is_instance_valid(p) and (p.downed or not p.is_alive()) and p.carry == self:
+	# A down can clear the carry before the ladder receives its next tick.
+	# Resolve onto a landing in either order, never into solid rock.
+	if is_instance_valid(p) and p.downed and (p.carry == self or p.carry == null):
 		p.global_position = to_pos if float(st.t) > ride_seconds(st.from.y)/2 else st.from
+		p.velocity = Vector3.ZERO
+		p.reset_physics_interpolation()
 	super._tick(pid,st,delta)
 	if is_instance_valid(p) and p.carry == self and p.is_local:
 		p.carry_roll *= p.camera_motion_scale()

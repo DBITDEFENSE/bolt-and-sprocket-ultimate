@@ -26,13 +26,8 @@ static func config_for(map_id: StringName, game: String) -> Dictionary:
 
 
 ## Scans a catalog row's level. GRAVELIGHT: instantiates the packed scene (never added to the tree) and frees it.
-## B&S: reads the level json. Returns MapScan's dictionary plus "game".
 static func scan_level(row: Dictionary, keep_root: bool = false) -> Dictionary:
 	var game: String = str(row.get("game", "gravelight"))
-	if game == "bs":
-		var s: Dictionary = MapScan.scan_bs(String(row["map_id"]))
-		s["game"] = game
-		return s
 	var ps: PackedScene = load(str(row["scene"])) as PackedScene
 	if ps == null:
 		return {"error": "scene %s does not load" % row["scene"]}
@@ -76,6 +71,10 @@ static func build(row: Dictionary, scan: Dictionary) -> MapData:
 				if str(b["id"]) == str(zid):
 					var ab: AABB = b["aabb"]
 					rects.append(Rect2(ab.position.x, ab.position.z, ab.size.x, ab.size.z))
+		# A gallery can share its zone with the nave beneath it.
+		for area: Array in fd.get("extra_rects", []):
+			rects.append(Rect2(area[0], area[1], area[2], area[3]))
+		fd.erase("extra_rects")
 		fd.erase("zones")
 		fd["rects"] = rects
 		fd["index"] = i

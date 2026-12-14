@@ -5,6 +5,7 @@ extends GutTest
 ## nature models keep ART_BIBLE's budgets, and the props near each fixed capture camera stay inside a triangle budget.
 
 const MAP: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
+## Both navigation meshes now include the playable church gallery and its organ case.
 ## SHA-1 over the navigation mesh's vertices and polygons (var_to_bytes), from master ab098f8, the bake T-093 began
 ## with. A change here means gameplay geometry moved: the art pass must never do that (UPDATE_05 section 0.4).
 ## Re-baked by T-120: the stair-rail panel no longer reaches the taproom floor beside the bar.
@@ -37,8 +38,8 @@ const MAP: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
 ## T-414 (2026-12-13, a gameplay fix, not an art pass): a parapet and screen at the crypt well's east end
 ## (KryptaWellE/KryptaScreenE) close the drop past Door_Krypta; the new colliders change both bakes.
 const NAV_FP: Dictionary = {
-	"Navigation": "4e832916f3b25220b2c60852f357c4d1b1816e3d",
-	"NavigationBreachOpen": "52a217230b703dd06b8e1ffc3f6e36e145fd7315",
+	"Navigation": "0cc0529350cab015c10370e2eac84d9345bc9ed1",
+	"NavigationBreachOpen": "44de713883fd90b502fbf0fefd55cf41c5d19622",
 }
 ## Library-prop triangles within CAM_RADIUS of any capture camera (data/gravelight/capture_cams.json).
 const CAM_RADIUS: float = 12.0

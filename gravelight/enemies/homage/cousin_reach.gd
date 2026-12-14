@@ -457,9 +457,7 @@ func _shoot_arms() -> void:
 func giggle_short(db: float = -2.0) -> void:
 	var p: AudioStreamPlayer3D = sfx("boss_doll_giggle", db, _hum_pitch())
 	if p != null:
-		get_tree().create_timer(randf_range(0.32, 0.5)).timeout.connect(func() -> void:
-			if is_instance_valid(p) and p.playing:
-				p.stop())
+		get_tree().create_timer(randf_range(0.32, 0.5)).timeout.connect(p.stop)
 
 
 func _tick_arms(delta: float) -> void:
@@ -618,9 +616,7 @@ func _flicker_room(seconds: float, depth: float, radius: float = 16.0) -> void:
 	fx.lights_dim(global_position, radius, 1.0, 0.05)
 	fx.lights_flicker(seconds, depth)
 	var k: BossFx = fx
-	get_tree().create_timer(seconds + 0.1).timeout.connect(func() -> void:
-		if is_instance_valid(k):
-			k.lights_restore(0.2))
+	get_tree().create_timer(seconds + 0.1).timeout.connect(k.lights_restore.bind(0.2))
 	sfx("boss_bone_crack", -2.0, 0.8)
 
 

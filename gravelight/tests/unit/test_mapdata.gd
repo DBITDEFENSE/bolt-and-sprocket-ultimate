@@ -1,6 +1,6 @@
 extends GutTest
 ## Update 04 section 1 (DECISIONS T-065): every playable level has map data whose images exist and whose POIs match
-## the scene (the bake check), the playable list comes from the campaign chain and the star map, and MapData's
+## the scene (the bake check), the playable list comes from the campaign chain and the standalone maps, and MapData's
 ## geometry helpers (world <-> uv, floors by height, zones) hold on the real maps.
 
 
@@ -13,19 +13,11 @@ func test_bake_check_passes_for_every_playable_level() -> void:
 	assert_eq(problems.size(), 0, "map data up to date: %s" % "; ".join(problems))
 
 
-func test_playable_levels_come_from_campaign_and_star_map() -> void:
+func test_playable_levels_come_from_campaign() -> void:
 	var ids: Array[StringName] = MapCatalog.ids()
 	var camp: Dictionary = GLData.load_json("res://data/gravelight/campaign.json")
 	for id: Variant in camp["chain"]:
 		assert_has(ids, StringName(str(id)), "campaign map %s is a playable level" % id)
-	var planets: Dictionary = GLData.load_json("res://data/bs/planets.json")
-	for row: Variant in planets["campaign"]:
-		var r: Dictionary = row as Dictionary
-		if str(r["scene"]) != "":
-			assert_has(ids, StringName(str(r["level_id"])), "built planet %s is a playable level" % r["level_id"])
-		else:
-			assert_does_not_have(ids, StringName(str(r["level_id"])), "unbuilt planet %s is not required yet" % r["level_id"])
-
 
 func test_a_level_without_map_data_fails_the_check() -> void:
 	var fake: Dictionary = {"map_id": &"map99_nowhere", "game": "gravelight", "scene": "res://nowhere.tscn", "display_name": "Nowhere"}
@@ -91,6 +83,10 @@ func test_floor_for_y_and_floor_at() -> void:
 	assert_eq(inn.floor_for_y(7.1), 3, "the attic (T-224)")
 	assert_eq(inn.floor_for_y(99.0), 3, "above everything: the top floor")
 	assert_eq(inn.floor_at(Vector3(12, 3.9, 4)), 2, "the guest rooms")
+	assert_eq(inn.floor_at(Vector3(9.75, 4.2, -43.1)), 2, "organ loft")
+	assert_eq(inn.floor_at(Vector3(11.265, 0.0, -43.1)), 1, "south aisle")
+	assert_true(inn.connectors.any(func(c: Dictionary) -> bool:
+		return c.kind == "ladder" and c.floor_a == 1 and c.floor_b == 2 and c.a.distance_to(Vector3(11.265,0,-43.1)) < 0.1))
 	assert_eq(inn.floor_at(Vector3(18, 7.2, 5)), 3, "the attic")
 	assert_eq(inn.floor_at(Vector3(40, 3.9, 40)), 1, "up on something outside the inn: still the ground floor")
 	var kb: MapData = MapData.for_map(&"map01_kaltenbrunn")
@@ -111,8 +107,6 @@ func test_zone_at() -> void:
 	var kb: MapData = MapData.for_map(&"map01_kaltenbrunn")
 	assert_eq(kb.zone_at(Vector3(12, -12, 74)), "F_CHAPEL")
 	assert_eq(kb.zone_label_at(Vector3(12, -12, 74)), "Salt Chapel")
-	var sh: MapData = MapData.for_map(&"scrapheap")
-	assert_eq(sh.zone_at(Vector3(-2, 0, 8)), "junction_yard", "B&S zones come from the level data")
 
 
 func test_pois_carry_what_the_runtime_needs() -> void:

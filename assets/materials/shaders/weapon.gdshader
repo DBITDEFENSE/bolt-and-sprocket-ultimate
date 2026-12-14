@@ -122,15 +122,23 @@ void fragment() {
 	float up_face = clamp(dot(nl, u), -1.0, 1.0);
 	float n_big = fbm(q * 4.0);
 	float n_mid = fbm(q * 18.0 + 11.0);
-	float n_fine = fbm(q * 90.0 + 5.0);
+	// Fade microdetail before it becomes a crawling highlight on distant
+	// models. Positions are in metres so this also works at low render scale.
+	float footprint = max(length(dFdx(q)), length(dFdy(q)));
+	float micro = 1.0 - smoothstep(0.0014, 0.0055, footprint);
+	float n_fine = mix(0.4375, fbm(q * 90.0 + 5.0), micro);
 
 	// ---- wood: grain bands stretched along the barrel, flecks, polished high spots
 	float ring = fbm(vec3(q.x, q.y, q.z * 0.12) * 28.0 * grain_scale + 3.0);
-	float band = 0.5 + 0.5 * sin(ring * 22.0 + q.z * 9.0);
-	band = pow(band, 2.2);
+	float grain_phase = ring * 22.0 + q.z * 9.0;
+	float bands_visible = 1.0 - smoothstep(0.8, 3.1, fwidth(grain_phase));
+	float band = mix(0.36, pow(0.5 + 0.5 * sin(grain_phase), 2.2), bands_visible);
+	float fibre = vnoise(q * vec3(510.0, 510.0, 12.0) + ring * 4.0);
+	float pore = smoothstep(0.62, 0.91, fibre) * micro;
 	vec3 wood_col = col * mix(0.72, 1.14, band) * mix(0.9, 1.08, n_fine);
 	wood_col *= mix(1.0, 1.18, smoothstep(0.55, 0.85, n_mid) * 0.5);
-	float wood_rough = mix(0.68, 0.5, band) + (n_fine - 0.5) * 0.1;
+	wood_col *= mix(vec3(1.03, 1.0, 0.94), vec3(0.72, 0.64, 0.57), pore);
+	float wood_rough = mix(0.64, 0.39, band) + (n_fine - 0.5) * 0.1 + pore * 0.13;
 	if (camo_tint.a > 0.0 && whitewash > 0.5) {
 		// winter (a tint above 1): a field whitewash, not paint from a tin. Dirty off-white capped well below snow
 		// (T-098: it read as a glowing white stock), streaked along the grain, thin and chipped so the wood shows
@@ -153,9 +161,11 @@ void fragment() {
 	// the whole gun in bright-steel facets and the mottle read as a broken texture. On a palette gun the facet term is
 	// a faint hint and the scratches half as strong; the PBR guns (smooth normals) keep the full wear.
 	float pal_k = palette > 0.5 ? 0.18 : 1.0;
-	float edge = clamp(length(fwidth(NORMAL)) * 2.2, 0.0, 1.0) * pal_k;
-	float scr = smoothstep(0.66, 0.72, fbm(vec3(q.x * 160.0, q.y * 160.0, q.z * 9.0) + 17.0));
-	float scr2 = smoothstep(0.7, 0.75, fbm(vec3(q.x * 14.0, q.y * 220.0, q.z * 220.0) + 29.0));
+	float curvature = length(fwidth(NORMAL));
+	float edge = clamp(curvature * 2.2, 0.0, 1.0) * pal_k * mix(0.28, 1.0, micro);
+	float brush = fbm(vec3(q.x * 160.0, q.y * 160.0, q.z * 9.0) + 17.0);
+	float scr = smoothstep(0.66, 0.72, brush) * micro;
+	float scr2 = smoothstep(0.7, 0.75, fbm(vec3(q.x * 14.0, q.y * 220.0, q.z * 220.0) + 29.0)) * micro;
 	float patch = smoothstep(0.42, 0.72, n_mid * 0.7 + n_big * 0.3);
 	float worn = clamp(edge * wear * 1.2 * (0.4 + patch) + (scr + scr2 * 0.5) * scratches * mix(0.3, 0.6, pal_k) + patch * wear * 0.05, 0.0, 1.0);
 	vec3 metal_col = col * bluing;
@@ -165,12 +175,15 @@ void fragment() {
 	}
 	vec3 steel = vec3(0.58, 0.59, 0.61);
 	metal_col = mix(metal_col, steel * mix(0.85, 1.05, n_fine), worn);
-	float metal_m = max(metal, 0.75);
+	float metal_m = has_orm > 0.5 ? metal : max(metal, 0.75);
 	if (metal_metallic >= 0.0) metal_m = metal_metallic;
 	float metal_rough = rough * mix(0.85, 1.15, n_mid);
 	if (metal_roughness >= 0.0) metal_rough = metal_roughness;
 	metal_m = mix(metal_m, 0.95, worn);
 	metal_rough = mix(metal_rough, 0.28, worn);
+	metal_rough += (brush - 0.44) * 0.18 * micro;
+	// Broaden highlights along subpixel bevels instead of letting them sparkle.
+	metal_rough = sqrt(max(0.0, metal_rough * metal_rough + min(0.07, curvature * curvature * 0.22)));
 	if (camo_metal > 0.0) {
 		wood_col = mix(wood_col, min(camo_tint.rgb * mix(0.8, 1.05, band), vec3(0.95)), camo_tint.a);
 	}
@@ -196,17 +209,31 @@ void fragment() {
 	m_out *= 1.0 - rime;
 
 	// ---- Nachtglas (the Crucible version): dark violet glass, veins of violet and amber light
-	vec3 emis = vec3(0.0);
+	// A broad, cool reflected sky strip keeps the silhouette legible
+	// in a lantern-lit room, even without a reflection probe. Restrict
+	// it to near-camera metal and retain occlusion in the crevices.
+	float near_camera = 1.0 - smoothstep(1.2, 3.0, length(VERTEX));
+	float grazing = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float strip = smoothstep(0.15, 0.85, reflect(-VIEW, NORMAL).y);
+	float sky = 0.16 + 0.39 * strip + 0.45 * grazing * grazing;
+	float sheen = mix(0.76, 1.2, brush) * (1.0 - dirt * 0.6) * (1.0 - rime);
+	vec3 cool = OUTPUT_IS_SRGB ? vec3(0.16, 0.19, 0.23) : vec3(0.022, 0.031, 0.045);
+	vec3 emis = cool * near_camera * sky * sheen * ao * m_out * (1.0 - wood);
 	if (nachtglas > 0.0) {
 		float v1 = 1.0 - abs(2.0 * fbm(q * 38.0 + 41.0) - 1.0);
 		float v2 = 1.0 - abs(2.0 * fbm(q * 52.0 + 97.0) - 1.0);
-		float vein = smoothstep(0.9, 0.97, v1);
-		float amber = smoothstep(0.94, 0.99, v2);
+		// Soften subpixel veins in third person. Reserve the bright amber
+		// accents for junctions and keep enough of the underlying glass visible.
+		float width = clamp(footprint * 31.0, 0.015, 0.18);
+		float vein = smoothstep(0.95 - width, 0.99 + width, v1);
+		float amber = smoothstep(0.91 - width, 0.99 + width, v2) * smoothstep(0.62, 0.88, v1);
+		float halo = smoothstep(0.67, 0.97, v1) * 0.13;
 		vec3 glass = base * vec3(0.3, 0.16, 0.45) + vec3(0.035, 0.012, 0.07);
 		base = mix(base, glass, nachtglas * 0.85);
 		r_out = mix(r_out, 0.16, nachtglas);
 		m_out = mix(m_out, 0.45, nachtglas);
-		emis = nachtglas * (vein * vec3(0.55, 0.2, 1.0) * 2.6 + amber * vec3(1.0, 0.55, 0.15) * 2.4);
+		vec3 glow = mix(vec3(0.36, 0.075, 0.95) * (vein + halo), vec3(1.0, 0.42, 0.07), amber);
+		emis = nachtglas * glow * mix(0.68, 1.22, micro);
 	}
 
 	bool plain_normal = false;
@@ -242,22 +269,20 @@ void fragment() {
 	AO = ao;
 	AO_LIGHT_AFFECT = 0.6;
 	EMISSION = emis;
-	// normal: a procedural bump (grain on wood, pitting on metal) perturbed in object space, so it needs no
-	// tangents (the palette meshes' per-face UVs are degenerate and their generated tangents are garbage), then
-	// the pack's normal map on top where there is one
-	vec3 t_obj = normalize(cross(nl, abs(dot(nl, u)) < 0.9 ? u : s));
-	vec3 b_obj = cross(nl, t_obj);
-	vec3 tq = vec3(dot(t_obj, s), dot(t_obj, u), dot(t_obj, f));
-	vec3 bq = vec3(dot(b_obj, s), dot(b_obj, u), dot(b_obj, f));
-	float e = 0.0025;
-	float bump_k = mix(0.9, 1.6, wood) * (palette > 0.5 ? 0.55 : 0.45) * (1.0 - rime);   // (palette 1.0 until 2026-11-12: the pitting read as noise)
-	float h0 = fbm(q * 70.0 + 2.0);
-	float ht = fbm((q + e * tq) * 70.0 + 2.0);
-	float hb = fbm((q + e * bq) * 70.0 + 2.0);
-	vec3 n_obj = normalize(nl - (t_obj * (ht - h0) + b_obj * (hb - h0)) * (bump_k * 0.0035 / e));
-	if (plain_normal) n_obj = nl;
-	NORMAL = normalize(mat3(VIEW_MATRIX) * (MODEL_NORMAL_MATRIX * n_obj));
-	if (has_normal > 0.5) {
+	// Reuse the filtered height field. A screen-space surface gradient
+	// needs no mesh tangents and avoids three extra fractal noise calls.
+	float relief = mix(n_fine * 0.7 + brush * 0.3, band * 0.42 - pore * 0.35, wood);
+	float height_m = relief * micro * (1.0 - rime) * mix(0.00013, 0.00027, palette);
+	vec3 dx = dFdx(VERTEX);
+	vec3 dy = dFdy(VERTEX);
+	vec3 du = cross(dy, NORMAL);
+	vec3 dv = cross(NORMAL, dx);
+	float det = dot(dx, du);
+	vec3 grad = (du * dFdx(height_m) + dv * dFdy(height_m)) * sign(det) / max(abs(det), 1e-10);
+	if (!plain_normal) {
+		NORMAL = normalize(NORMAL - grad / max(1.0, length(grad) * 4.0));
+	}
+	if (has_normal > 0.5 && !plain_normal) {
 		NORMAL_MAP = texture(normal_tex, UV).rgb;
 		NORMAL_MAP_DEPTH = normal_depth;
 	}
