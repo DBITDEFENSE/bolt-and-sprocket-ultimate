@@ -378,8 +378,14 @@ func _spawn_intel() -> void:
 				continue
 			pool.append(row)
 	pool.shuffle()
-	await get_tree().physics_frame
-	await get_tree().physics_frame
+	# Switching scenes can detach this map during any navigation wait.
+	# Never query a released world or request another frame after detachment.
+	for frame: int in 2:
+		if not is_inside_tree():
+			return
+		await get_tree().physics_frame
+	if not is_inside_tree():
+		return
 	var rid: RID = get_world_3d().navigation_map
 	# T-255 (the owner's screenshot of Map 0's taproom: a violet light on the floor in the north-west corner): the
 	# navigation map takes its regions a few frames after the map enters the tree, and until it has them
@@ -390,6 +396,8 @@ func _spawn_intel() -> void:
 	var waited: int = 0
 	while waited < 600 and NavigationServer3D.map_get_random_point(rid, 0x7FFFFFFF, true) == Vector3.ZERO:
 		await get_tree().physics_frame
+		if not is_inside_tree():
+			return
 		waited += 1
 	if not is_inside_tree() or player == null or waited >= 600:
 		return

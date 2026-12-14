@@ -568,7 +568,7 @@ function gameFailed(p) {
   const note = p.offerSafe
     ? 'Safe mode starts it without the separate render thread (slower, steadier). If that works, keep it on in Settings > Launch > Safe mode. Repair re-downloads and re-checks every file.'
     : 'Repair re-downloads and re-checks every file and prepares the assets again.';
-  errDialog('The game closed right after starting', msg, p.lines, note, actions);
+  errDialog(p.early === false ? 'The game stopped unexpectedly' : 'The game closed right after starting', msg, p.lines, note, actions);
 }
 async function refreshStatus() { const r = await api.status(); if (r.ok) { S.status = r.value; syncGame(); } renderAll(); }
 /** The main process knows whether the game it started still runs (status.game). */

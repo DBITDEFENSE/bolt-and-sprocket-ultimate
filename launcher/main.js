@@ -35,7 +35,7 @@ const DEFAULT_SETTINGS = {
   afterLaunch: 'minimize', // minimize | close | keep
   autoCheck: true,
   livePreviews: false,
-  safeMode: false, // T-289: leaves out --render-thread separate (the renderer back on the main thread)
+  safeMode: false, // Ignore custom render-thread arguments when enabled.
 };
 let settings = loadSettings();
 // Demo captures use the bundled news, never the player's own installation.
