@@ -48,6 +48,7 @@ var _mm: MultiMesh
 var _mat: ShaderMaterial
 var _next: int = 0
 var _t: float = 0.0
+var _last_birth: float = 0.0
 var _scan: float = 0.0
 var _last: Dictionary = {}   # walker instance id -> [last print position, next foot is left]
 
@@ -63,9 +64,7 @@ func _ready() -> void:
 	_mm.use_custom_data = true
 	_mm.mesh = q
 	_mm.instance_count = max_prints
-	for i: int in max_prints:
-		_mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
-		_mm.set_instance_custom_data(i, Color(-1000.0, 0, 0, 0))
+	_mm.visible_instance_count = 0
 	var sh: Shader = Shader.new()
 	sh.code = SHADER
 	_mat = ShaderMaterial.new()
@@ -99,7 +98,14 @@ func on_snow(p: Vector3) -> bool:
 
 func _process(delta: float) -> void:
 	_t += delta
-	_mat.set_shader_parameter("now", _t)
+	if _mm.visible_instance_count > 0:
+		if _t - _last_birth >= life:
+			# Even the newest print has completely faded. Restart the visible prefix
+			# on the next stamp, without clearing transforms or forgetting the walkers.
+			_mm.visible_instance_count = 0
+			_next = 0
+		else:
+			_mat.set_shader_parameter("now", _t)
 	_scan -= delta
 	if _scan > 0.0:
 		return
@@ -177,6 +183,11 @@ func place(at: Vector3, yaw: float, kind: float, left: bool = true) -> void:
 	var b: Basis = Basis(Vector3.UP, yaw + (0.0 if kind == KIND_TIRE else randf_range(-0.12, 0.12))) * Basis.from_scale(sz)
 	_mm.set_instance_transform(i, Transform3D(b, Vector3(at.x, ground_y + 0.021 + 0.00001 * float(i), at.z)))
 	_mm.set_instance_custom_data(i, Color(_t, kind, 0, 0))
+	if _mm.visible_instance_count == 0:
+		_mat.set_shader_parameter("now", _t)
+	if i >= _mm.visible_instance_count:
+		_mm.visible_instance_count = i + 1
+	_last_birth = _t
 	made += 1
 
 

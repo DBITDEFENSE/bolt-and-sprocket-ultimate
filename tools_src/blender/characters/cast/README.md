@@ -45,7 +45,7 @@ Each group link opens the front A-poses and matching portraits. Each rear sheet 
 * The other 40 designs cover the humanoid enemy kits and bosses, including the risen airship crew, the Cousins and the dismounted Fuhrmann. They use the existing zombie clip library. The [MoCap Online recordings](../../../../assets/zombies/anims/SOURCE.txt) stay separate from all models.
 * [The catalog](../../../../tools/cast_catalog.gd) resolves the two Pohl identities separately. Ruhland and Jessen share their named teller entries. Kielholer and its diver use the drowned types. The shield cell is an orb. The gallery covers distinct bodies and archetypes, with a representative outfit per kit. Voice-only roles, vehicles and randomized outfit permutations are outside this set.
 
-The gallery is a visual review scene. Gameplay still uses the original character systems. The new models have a weighted jaw but no facial blend shapes, dialogue driver, detachable damage parts, gameplay-specific props or boss effects such as Alix’s extra hand. Long coats and skirts use bone weights. Deep crouches and extreme poses can produce clipping. Check the sides of headwear, fingers and torn hems in particular when polishing the projected textures.
+The gallery previews the original GLBs. Gameplay builds its own surfaces from those fitted portraits, with facial poses, wardrobe, damage and boss attachments supplied by the live character systems. After a GLB update, run the [runtime geometry bake](../../../../docs/CHARACTER_PIPELINE.md#runtime-portraits-and-fitted-enemy-kits) before testing in-game. Long coats and skirts use bone weights. Deep crouches and extreme poses can produce clipping. Check the sides of headwear, fingers and torn hems in particular when polishing the projected textures.
 
 ## Build process
 
@@ -58,6 +58,7 @@ From the repository root with Blender 5.1 and Godot 4.7.2 on the path, rebuild o
 ```sh
 blender -b --factory-startup --python-exit-code 1 -P tools_src/blender/characters/cast/build_cast.py -- dutch
 godot --headless --audio-driver Dummy --path . --import
+godot --headless --audio-driver Dummy --path . res://tools/audit/bake_cast.tscn
 godot --headless --audio-driver Dummy --path . -s addons/gut/gut_cmdln.gd -gconfig= -gtest=res://gravelight/tests/unit/test_cast.gd,res://gravelight/tests/unit/test_winder.gd -gexit
 python -I tools/assets_manifest.py --check
 ```

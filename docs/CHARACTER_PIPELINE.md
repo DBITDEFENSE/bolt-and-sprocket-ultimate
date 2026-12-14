@@ -3,7 +3,7 @@
 For the **Crossroads winder operator**, see the [reference art, Blender build and Godot gallery](../tools_src/blender/characters/winder/README.md).
 This standalone character uses the same skeleton and animation library with one baked material.
 The [cast gallery](../tools_src/blender/characters/cast/README.md) extends that workflow to the squad, survivors, relief kits, enemy archetypes and bosses.
-Run [PreviewCast.bat](../PreviewCast.bat) to review these models separately from the modular gameplay characters below.
+Run [PreviewCast.bat](../PreviewCast.bat) to inspect the unsplit GLBs. Review the live [runtime portraits](#runtime-portraits-and-fitted-enemy-kits) with the cast check scene, including their material splits and facial motion.
 
 Every humanoid in the game (the Gänger hordes now; the squad, Jakub, the patrons and the Cousins next) is built by
 script in headless Blender, skinned to the one shared skeleton (`ZombieRig`, 19 bones named after Godot's

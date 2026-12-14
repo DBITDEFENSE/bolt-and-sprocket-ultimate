@@ -38,3 +38,44 @@ Branch `pass/immersion-overhaul` starts at `e9dc80cfd` in the standalone Graveli
 - Dress the 26 procedural bays with local wet and grime bands, work lights, fog lighting, dust, vent steam, water and occluders. Use the existing GI and shadow budgets. Ground the desk, dial and valve details that had small gaps. Preserve the collision layout, navigation, gates and spawn logic.
 - The full underground smoke returned PASS, including 34 facing checks in the live scene. Two Vulkan room captures exited during loading while the suite was running. The third run produced all 46 powered and unpowered views, including the Pump Hall and Brine Cistern reviewed here. Continue investigating native startup stability in phase 5. A facing check cannot certify every viewing angle, dark corner or texture seam.
 - GUT passed 3,889 tests.
+
+## Phase 5 · Frame time and co-op replication
+
+- Baseline evidence points to CPU and draw submission pressure in Crossroads. In round 30, going from solo to three seats increased the host frame from 15.77 to 20.87 ms. GPU time only rose from 2.14 to 2.41 ms. Around 2,780 draws and 3.7 million primitives remained visible at the spawn. The same machine running several processes adds contention. This does not isolate the cause of a particular internet session.
+- The host broadcast all zombie poses at 20 Hz. World packets exceeded the ENet MTU, and fast clients could report ready before the host had a session, causing a wait for the 45-second load timeout. Structured metadata triggered boolean callbacks on Groom Lake.
+- Cap sends, send only changed records per peer with a periodic refresh, preserve a final stop sample for interpolation, favour nearby and forward actors and bypass throttling on state changes. Each pose is independently decodable. Keep reliable events and the host authority model. Bound world snapshot decompression and keep metadata separate from quest signals. Retry initial readiness until acknowledged.
+- Reduce Crossroads Medium shadow work. Stagger animation evaluation across the horde. Submit live instances from the casing, gore and snow pools and put idle flashes to sleep. Keep the existing pathfinding budget, staggered updates, object pools, instancing, LOD and occlusion systems. Reducing every gameplay tick rate would change simulation timing.
+- GUT passed 3,903 tests.
+
+## Performance comparison
+
+These are Phase 5 results at round 30 with four processes on the 5090. Numbers show before → after. The [complete results](docs/PERF_RESULTS.md) include the CPU and GPU timings, all seats and methodology.
+
+| Seat | Scene | Average FPS | 1% low FPS | TX KiB/s |
+| --- | --- | ---: | ---: | ---: |
+| Host | map00_crossroads | 44.1 → 44.4 | 30.7 → 33.1 | 65.0 → 46.9 |
+| Host | map01_kaltenbrunn | 95.2 → 89.7 | 63.8 → 53.3 | 63.7 → 48.0 |
+| Host | map02_totenhafen | 141.2 → 131.0 | 71.1 → 64.4 | 62.9 → 40.7 |
+| Host | map04a_thalbach | 180.7 → 189.4 | 90.1 → 91.2 | 60.3 → 45.2 |
+| Host | map04b_kranich | 233.7 → 208.9 | 128.1 → 115.6 | 58.4 → 43.3 |
+| Host | map04c_groomlake | 172.4 → 176.8 | 96.1 → 96.2 | 61.2 → 40.4 |
+| Host | map04d_mondlicht | 270.1 → 259.7 | 147.1 → 125.6 | 57.9 → 41.2 |
+| First client | map00_crossroads | 48.0 → 49.4 | 29.2 → 35.7 | 1.2 → 1.2 |
+| First client | map01_kaltenbrunn | 111.0 → 102.8 | 67.1 → 68.9 | 1.2 → 1.2 |
+| First client | map02_totenhafen | 159.7 → 154.3 | 79.8 → 70.7 | 1.2 → 1.2 |
+| First client | map04a_thalbach | 180.9 → 195.4 | 94.4 → 88.6 | 1.2 → 1.2 |
+| First client | map04b_kranich | 254.3 → 230.9 | 135.9 → 143.0 | 1.2 → 1.2 |
+| First client | map04c_groomlake | 214.0 → 213.5 | 120.4 → 129.5 | 1.2 → 1.2 |
+| First client | map04d_mondlicht | 260.8 → 262.9 | 161.0 → 136.5 | 1.2 → 1.2 |
+
+The host met both thresholds in 6 of 7 samples. Misses were map00_crossroads.
+
+The rendered client met both thresholds in 6 of 7 samples. Misses were map00_crossroads.
+
+## Additional checks
+
+The original two-seat Crossroads host averaged 54.1 FPS and the new one averaged 47.1. At three seats it averaged 47.9 then 33.4. At one seat it improved from 63.4 to 80.6. The load was variable, and the repeated multi-process runs competed for physical RAM. Windows reported just 395 MiB available and 6,556 pages read per second during the three-seat group. A four-second counter sample between the second and third four-seat Crossroads results showed 284 MiB available. The memory numbers in the tables are engine counters and exclude other applications, drivers and some per-process memory.
+
+A separate five-second round 30 Crossroads check rendered only the host with three headless peers. It recorded **63.2 FPS with a 36.9 low**, 2241 draws and 49.0 KiB/s outbound. Reproduce with \`python -I tools/audit/pass_bench.py --run hostview --seconds 5 --seats 4 --render 0 --maps map00_crossroads\`. The original two-renderer measurements remain the basis for comparison.
+
+The measured runs completed all 210 samples without a GDScript error or ENet MTU warning. The engine still logged light unpairing errors on scene teardown, also seen at baseline. The short samples do not certify sustained play. A separate physical client PC and a mid-range host with free RAM are needed for a representative hardware check.

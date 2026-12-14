@@ -25,15 +25,17 @@ static var last_stats: Dictionary = {}
 
 
 ## The map-load warm-up (RenderWarm._ready calls it, after the players and the squad are in).
-static func run(_map_root: Node, warm: Node = null) -> void:
+static func run(map_root: Node, warm: Node = null) -> void:
 	last_stats = {}
 	if not on:
 		return
 	if warm is RenderWarm:
 		last_stats["draws"] = warm_draws(warm as RenderWarm)
+		last_stats["pool_draws"] = warm_pools(map_root, warm as RenderWarm)
 	var t0: int = Time.get_ticks_usec()
 	var n: int = warm_cards()
-	last_stats = {"cards": n, "cards_ms": snappedf((Time.get_ticks_usec() - t0) / 1000.0, 0.1)}
+	last_stats["cards"] = n
+	last_stats["cards_ms"] = snappedf((Time.get_ticks_usec() - t0) / 1000.0, 0.1)
 	if (GLData.table("jet").get("maps", []) as Array).has(String(GameState.map_id)):
 		t0 = Time.get_ticks_usec()
 		FarCountry.prepare_long_jobs()
@@ -57,8 +59,49 @@ static func warm_cards() -> int:
 
 
 
-## The first bot shot's visuals, drawn with RenderWarm for its frames. Returns how many were added. (The brass needs
-## nothing: every family's MultiMesh is drawn all the time, its instances zero-sized until a case is thrown.)
+## A pool with zero visible instances no longer warms its draw pipeline by accident.
+## Draw one temporary sub-pixel instance per layout during the normal map warm-up.
+static func warm_pools(map_root: Node, warm: RenderWarm) -> int:
+	var count: int = 0
+	if Effects.gore != null and Effects.gore._mm != null:
+		_warm_multimesh(warm, Effects.gore._mm)
+		count += 1
+	if map_root != null:
+		var snow: SnowFootprints = map_root.get_node_or_null("SnowFootprints") as SnowFootprints
+		if snow != null and snow._mm != null:
+			_warm_multimesh(warm, snow._mm, snow._mat)
+			count += 1
+	if Effects.casings != null:
+		var seen: Dictionary = {}
+		for family: Dictionary in Effects.casings._fams:
+			var kind: String = str(family["kind"])
+			if seen.has(kind):
+				continue
+			seen[kind] = true
+			_warm_multimesh(warm, family["mm"])
+			count += 1
+	return count
+
+
+static func _warm_multimesh(warm: RenderWarm, source: MultiMesh, material: Material = null) -> void:
+	var sample: MultiMesh = MultiMesh.new()
+	sample.transform_format = MultiMesh.TRANSFORM_3D
+	sample.use_custom_data = source.use_custom_data
+	sample.mesh = source.mesh
+	sample.instance_count = 1
+	sample.set_instance_transform(0, Transform3D.IDENTITY)
+	if sample.use_custom_data:
+		sample.set_instance_custom_data(0, Color(-1000.0, 1, 0, 0))
+	var view: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	view.multimesh = sample
+	view.material_override = material
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	view.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	view.scale = Vector3.ONE * RenderWarm.SCALE
+	warm.add_child(view)
+
+
+## The first bot shot's visuals, drawn with RenderWarm for its frames. Returns how many were added.
 static func warm_draws(w: RenderWarm) -> int:
 	var n: int = 0
 	w.add_mesh(WeaponModels.muzzle_flash_mesh())   # the remote body's flash (its material is in the mesh)

@@ -30,7 +30,6 @@ const SHADER: String = "res://gravelight/world/vfx/blood_decal.gdshader"
 const PENDING: int = 12
 const HANDS_GLOBAL: StringName = &"gl_hand_blood"
 const WALKERS: int = 10
-const HIDDEN: Transform3D = Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)
 # a class profile row (PackedFloat32Array), see _profile()
 enum { P_MIST, P_DROPS, P_CHUNKS, P_EXIT, P_REACH, P_SIZE_MIN, P_SIZE_MAX, P_FLOOR, P_DRIP, P_SCREEN, P_COUNT }
 
@@ -43,6 +42,9 @@ var stats: Dictionary = {"marks": 0, "evicted": 0, "rejected": 0, "rays": 0, "po
 	"wood": 0, "footfalls": 0, "snow_prints": 0}
 
 var _mm: MultiMesh
+# Logical ring offsets stay fixed, but only allocated marks enter the renderer's visible prefix.
+var _draw_index: PackedInt32Array = PackedInt32Array()
+var _latest_pool_birth: float = -1.0e6
 ## The newest mark as it went into the MultiMesh (tests, the dev overlay): its transform and custom data.
 var last_xf: Transform3D = Transform3D()
 var last_custom: Color = Color()
@@ -197,9 +199,9 @@ func setup(c: Dictionary) -> void:
 	_mm.use_custom_data = true
 	_mm.mesh = quad
 	_mm.instance_count = total
-	for i: int in total:
-		_mm.set_instance_transform(i, HIDDEN)
-		_mm.set_instance_custom_data(i, Color(0, 1, 0, 0))
+	_mm.visible_instance_count = 0
+	_draw_index.resize(total)
+	_draw_index.fill(-1)
 	_mmi = MultiMeshInstance3D.new()
 	_mmi.name = "Blood"
 	_mmi.multimesh = _mm
@@ -309,8 +311,10 @@ func horde_k() -> float:
 
 
 func clear() -> void:
-	for i: int in _mm.instance_count:
-		_mm.set_instance_transform(i, HIDDEN)
+	# Slots are fully overwritten before they become visible again.
+	_mm.visible_instance_count = 0
+	_draw_index.fill(-1)
+	_latest_pool_birth = -1.0e6
 	for k: int in KINDS:
 		_next[k] = 0
 		_live[k] = 0
@@ -625,16 +629,24 @@ func _mark(kind: int, at: Vector3, n: Vector3, t: Vector3, sx: float, sy: float,
 		stats["snow"] = int(stats["snow"]) + 1
 	elif ground == G_WOOD:
 		stats["wood"] = int(stats["wood"]) + 1
-	var i: int = _start[kind] + slot
+	var logical: int = _start[kind] + slot
+	var i: int = _draw_index[logical]
+	var first_use: bool = i < 0
+	if first_use:
+		i = _mm.visible_instance_count
+		_draw_index[logical] = i
 	# a hair further out for each newer mark, so two of a kind that overlap never fight
 	last_xf = Transform3D(Basis(t * sx, b * sy, n), at + n * (LIFT[kind] + 0.000004 * float(slot)))
 	last_custom = Color(_clock, maxf(0.01, grow), float(kind) + _rng.randf() * 0.99, encode_w(strength, ground))
 	_mm.set_instance_transform(i, last_xf)
 	_mm.set_instance_custom_data(i, last_custom)
+	if first_use:
+		_mm.visible_instance_count = i + 1
 	if kind == POOL:
 		_pool_pos[slot] = at
 		_pool_r[slot] = maxf(sx, sy) * 0.42
 		_pool_born[slot] = _clock
+		_latest_pool_birth = _pool_born[slot]
 	if not is_processing():
 		set_process(true)
 	return true
@@ -1061,6 +1073,10 @@ func _tick_walkers() -> void:
 
 ## Who stands in a wet pool (players, teammates and squad bots always; zombies only while there are few of them).
 func _scan_pools() -> void:
+	# A dry mark may remain visible for the whole match. Preserve the scan cadence,
+	# but skip group snapshots and actor comparisons once even the newest is dry.
+	if _clock - _latest_pool_birth > _wet_seconds:
+		return
 	var tree: SceneTree = get_tree()
 	for p: Node in tree.get_nodes_in_group(&"players"):
 		var p3: Node3D = p as Node3D
@@ -1077,7 +1093,7 @@ func _scan_pools() -> void:
 
 
 func _in_wet_pool(at: Vector3) -> bool:
-	for i: int in _pool_pos.size():
+	for i: int in _live[POOL]:
 		if _clock - _pool_born[i] > _wet_seconds:
 			continue
 		var d: Vector3 = at - _pool_pos[i]

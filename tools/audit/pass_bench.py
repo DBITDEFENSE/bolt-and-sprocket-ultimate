@@ -16,6 +16,7 @@ def trial(args, seats):
         port = sock.getsockname()[1]
     directory = ROOT / ".smoke_logs" / args.run
     directory.mkdir(parents=True,exist_ok=True)
+    marker = "WAVE_CHECK " if args.sweep else "BENCH_ROW "
     children = []
     try:
         for slot in range(seats):
@@ -26,6 +27,8 @@ def trial(args, seats):
             cmd = [args.godot,*flags,"--audio-driver","Dummy","--path",str(ROOT),
                    "res://tools/audit/pass_bench.tscn","--","--offscreen",f"--slot={slot}",f"--seats={seats}",
                    f"--port={port}",f"--maps={args.maps}",f"--secs={args.seconds}"]
+            if args.sweep:
+                cmd.append("--sweep")
             with path.open("wb") as log:
                 proc = subprocess.Popen(cmd,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,
                                         creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
@@ -45,7 +48,7 @@ def trial(args, seats):
                 data = path.read_text("utf8",errors="replace")
                 if p.poll() not in (None,0) or ("SCRIPT ERROR" in data and "at: " in data and "pass_bench.gd:" in data):
                     raise RuntimeError(f"{path} failed, status {p.poll()}")
-                n += data.count("BENCH_ROW ")
+                n += data.count(marker)
             if progress < n:
                 progress,last = n,time.monotonic()
                 print("samples",n,flush=True)
@@ -53,12 +56,12 @@ def trial(args, seats):
                 raise TimeoutError("No benchmark progress for 220 seconds")
             time.sleep(1)
         for p,path in children:
-            rows = [json.loads(line.split("BENCH_ROW ",1)[1]) for line in path.read_text("utf8",errors="replace").splitlines() if line.startswith("BENCH_ROW ")]
+            rows = [json.loads(line.split(marker,1)[1]) for line in path.read_text("utf8",errors="replace").splitlines() if line.startswith(marker)]
             path.with_suffix(".json").write_text(json.dumps(rows,indent=2)+"\n","utf8")
             errors=path.read_text("utf8",errors="replace").count("SCRIPT ERROR")
             if errors:
                 print(path,errors,"script errors during measurement",flush=True)
-            if len(rows)!=len(args.maps.split(","))*3 or p.returncode:
+            if len(rows)!=len(args.maps.split(","))*(31 if args.sweep else 3) or p.returncode:
                 raise RuntimeError(f"Incomplete measurements in {path}")
     finally:
         for proc,_ in children:
@@ -75,6 +78,7 @@ if __name__ == "__main__":
     parser.add_argument("--seats",nargs="+",type=int,choices=range(1,5),default=[1,2,3,4])
     parser.add_argument("--render",nargs="*",type=int,default=[0],help="Rendered process slots, host is zero. Omit values to run all headless.")
     parser.add_argument("--seconds",type=float,default=4)
+    parser.add_argument("--sweep",action="store_true",help="Exercise rounds 1 to 31 without measuring performance")
     parser.add_argument("--run",required=True)
     options = parser.parse_args()
     for size in options.seats:

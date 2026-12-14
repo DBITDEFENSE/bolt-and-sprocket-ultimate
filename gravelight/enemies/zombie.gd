@@ -4076,6 +4076,9 @@ func _set_inst(key: String, v: Variant) -> void:
 
 
 func _reset_presentation() -> void:
+	# A horde activated in one frame should not all evaluate its distant
+	# skeletons on the same frame. Keep the actual accumulated time unchanged.
+	_anim_skip = maxi(net_id, 0) % 4
 	_anim_elapsed = 0.0
 	_rm_time = 0.0
 	_rm_dist = 0.0

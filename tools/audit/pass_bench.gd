@@ -7,6 +7,7 @@ var slot := 0
 var port := 0
 var seconds := 4.0
 var maps := PackedStringArray()
+var sweep := false
 var sampling := false
 var started := 0
 var last := 0
@@ -43,6 +44,7 @@ func _ready() -> void:
 			"--slot": slot = int(val)
 			"--port": port = int(val)
 			"--secs": seconds = float(val)
+			"--sweep": sweep = true
 	var tag := "%d_%d" % [port,slot]
 	ProfileSave.path = "user://_pass_%s.json" % tag
 	ProfileSave.profile = ProfileSave.new_profile()
@@ -102,6 +104,9 @@ func _run() -> void:
 		await get_tree().create_timer(1.6).timeout
 		if seats > 1:
 			print("BENCH_READY ",Net.roster.size()," ",multiplayer.get_peers())
+		if sweep:
+			await _sweep(map, key)
+			continue
 		for i in ROUNDS.size():
 			if seats > 1 and multiplayer.get_peers().size() != seats - 1:
 				get_tree().quit(4)
@@ -126,6 +131,78 @@ func _run() -> void:
 		await get_tree().create_timer(0.4).timeout
 		Net.leave("")
 	get_tree().quit()
+
+
+# Separate from timing. Exercise every round transition on the same map.
+# Leave one network interval between retiring a pool and its next activation.
+func _sweep(map: MapRoot, key: String) -> void:
+	for number in range(1, 32):
+		if seats > 1 and multiplayer.get_peers().size() != seats - 1:
+			get_tree().quit(4)
+			return
+		for z in map.director.active_zombies():
+			if not (z is HomageBoss or z is Foreman):
+				z.recycle()
+		for tick in 5:
+			await get_tree().physics_frame
+		RoundManager.debug_set_round(number)
+		RoundManager.advance_round()
+		RoundManager.stop()
+		var desired := mini(24, 5 + number)
+		map.director.debug_spawn(maxi(0, desired - map.director.active_zombies().size()))
+		for z in map.director.active_zombies():
+			z.hp = 1e9
+		for tick in 20:
+			await get_tree().physics_frame
+		done.clear()
+		if seats > 1:
+			_check_wave.rpc(key, number)
+		_check_wave(key, number)
+		while done.size() != seats - 1:
+			await get_tree().process_frame
+
+
+@rpc("authority","call_remote","reliable")
+func _check_wave(key: String, number: int) -> void:
+	var map := get_tree().current_scene as MapRoot
+	var issues: Array[String] = []
+	var checked := 0
+	var poses := 0
+	for z: Zombie in map.director.active_zombies():
+		if z is Foreman or z is HorseBoss or not z.has_rig():
+			continue
+		var sk := z.skeleton()
+		if z._body == null or z._body.mesh == null or z._body.skin == null:
+			issues.append("Missing skin on " + str(z.enemy_id))
+			continue
+		var body := z._body
+		for i in body.mesh.get_surface_count():
+			if body.get_active_material(i) == null:
+				issues.append("No material on " + str(z.enemy_id))
+			elif body.mesh.has_meta("cast_id") and body.get_active_material(i) is ShaderMaterial:
+				var mat := body.get_active_material(i) as ShaderMaterial
+				if mat.get_shader_parameter("cast_atlas") == true:
+					var atlas := mat.get_shader_parameter("albedo_tex" if i == 0 else "cast_tex") as Texture2D
+					if atlas == null or atlas.get_width() < 1:
+						issues.append("Empty atlas on " + str(z.enemy_id))
+		if z._hitboxes.size() < ZombieBody.HITBOXES.size():
+			issues.append("Missing limb boxes on " + str(z.enemy_id))
+		else:
+			for site in ZombieBody.HITBOXES.size():
+				var hb := z._hitboxes[site]
+				var shape := (hb.get_child(0) as CollisionShape3D).shape as BoxShape3D
+				if not hb.position.is_equal_approx(ZombieBody.HITBOXES[site][3]) or not shape.size.is_equal_approx(ZombieBody.HITBOXES[site][2]):
+					issues.append("Changed hitbox on " + str(z.enemy_id))
+		for arm in ["LeftUpperArm", "RightUpperArm"]:
+			var idx := sk.find_bone(arm)
+			if idx < 0:
+				issues.append("Missing upper arm")
+			elif not sk.get_bone_pose_rotation(idx).is_equal_approx(Quaternion.IDENTITY):
+				poses += 1
+		checked += 1
+	print("WAVE_CHECK ", JSON.stringify({"map":key, "round":number, "slot":slot, "checked":checked, "arm_poses":poses, "issues":issues}))
+	if slot != 0:
+		_finished.rpc_id(1)
 
 
 func _bench_link(id: int) -> void:
