@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+ <defs>
+  <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+  <rect x="0" y="0" width="24" height="24" fill="#ffffff"/>
+   <circle cx="10.74" cy="11.37" r="0.68" fill="#000000"/>
+   <circle cx="13.26" cy="11.37" r="0.68" fill="#000000"/>
+  </mask>
+ </defs>
+ <g mask="url(#cut)">
+  <polygon points="8.85,8.64 15.15,8.64 14.52,15.15 12,18.09 9.48,15.15" fill="#ffffff"/>
+  <path d="M8.08 6.79 A3.15 3.15 0 1 1 4.48 10.39" fill="none" stroke="#ffffff" stroke-width="1.79" stroke-linecap="butt" stroke-linejoin="round"/>
+  <path d="M19.52 10.39 A3.15 3.15 0 1 1 15.92 6.79" fill="none" stroke="#ffffff" stroke-width="1.79" stroke-linecap="butt" stroke-linejoin="round"/>
+ </g>
+</svg>

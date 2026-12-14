@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+ <defs>
+  <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+  <rect x="0" y="0" width="24" height="24" fill="#ffffff"/>
+   <line x1="15.25" y1="5.35" x2="18.65" y2="8.75" stroke="#000000" stroke-width="1.1" stroke-linecap="butt"/>
+  </mask>
+ </defs>
+ <g mask="url(#cut)">
+  <polygon points="17.8,3.37 20.63,6.2 10.16,16.67 7.33,13.84" fill="#ffffff"/>
+  <polygon points="6.91,14.26 9.74,17.09 4.93,19.07" fill="#ffffff"/>
+ </g>
+</svg>

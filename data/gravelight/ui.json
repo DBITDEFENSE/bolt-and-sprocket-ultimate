@@ -119,7 +119,24 @@
     "glint_alpha": 0.13
   },
   "pause_map": {
+    "_doc": "The pause MAP tab (T-433). Sizes are in the 1080p layout (a 4K screen doubles them; text sizes snap to the type scale and keep the Small text floor). icon_scale: the map icons x 16 px (data/gravelight/icons.json 'map' sets their shapes). zone_label_px / tab_px / legend_px / tip_px / side_px / side_title_px / help_px: text. legend_icon_px, legend_cols: the key. glide_rate: zoom / pan easing (1/s; 0 = jump). wheel_step / key_step: one zoom notch. snap_px / snap_rate: the controller cursor settles on an icon this close. hover_px: how near the cursor picks an icon. badge: the bought / no-power badge on a place.",
     "fit_zone_max_frac": 0.4,
-    "fit_margin_px": 24
+    "fit_margin_px": 24,
+    "icon_scale": 1.4,
+    "zone_label_px": 15,
+    "tab_px": 18,
+    "legend_px": 15,
+    "legend_icon_px": 22,
+    "legend_cols": 3,
+    "tip_px": 18,
+    "side_px": 15,
+    "side_title_px": 20,
+    "help_px": 15,
+    "glide_rate": 14.0,
+    "wheel_step": 1.2,
+    "key_step": 1.3,
+    "snap_px": 26,
+    "snap_rate": 12.0,
+    "hover_px": 18
   }
 }

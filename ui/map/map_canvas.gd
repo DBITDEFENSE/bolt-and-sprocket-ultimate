@@ -231,7 +231,8 @@ func _rebuild_static() -> void:
 			var dim: bool = not bool(st["powered"]) or (kind == "trap" and not bool(st["ready"]))
 			col.a = 0.5 if dim else 1.0
 			_static.append({"kind": kind, "wpos": state.poi_world_pos(p), "size": s * (0.8 if kind == "door" else 1.0), "color": col,
-				"opts": {"open": bool(st["open"]), "locked": bool(st["locked"]), "cb": cb_shapes}, "ref_key": "poi", "ref": p, "state": st})
+				"opts": {"open": bool(st["open"]), "locked": bool(st["locked"]), "cb": cb_shapes,
+					"sub": str((p.get("data", {}) as Dictionary).get("perk_id", ""))}, "ref_key": "poi", "ref": p, "state": st})
 	if show_objectives:
 		var oc: Color = icon_color("objective")
 		for o: Dictionary in state.objectives():

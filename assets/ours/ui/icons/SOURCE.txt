@@ -1,0 +1,8 @@
+Title: GRAVELIGHT icon set (UPDATE 37, T-432): 14 tonics, map places, buyables, vehicles, people, mark types, state badges
+Author: GRAVELIGHT project (drawn by tools/gen_icons_u37.py)
+Source: this repository. Each SVG is generated from hand-written shapes on a 24 px grid (one stroke weight, solid silhouettes, cut-outs as SVG masks). The tonic glyphs port the shapes PerkCap used to draw in code (T-082). No artwork was traced or downloaded; assets/user_supplied/ui_concepts/grok/ had no picks when the set was drawn.
+License: Ours (original work, in-house)
+Credit line: none needed
+Format: SVG 1.1, 24 x 24 viewBox, single colour (#ffffff, tinted at draw time); <id>_accent.svg is the optional second-colour layer of a few tonics
+Downloaded: n/a (generated 2026-12-13 by Claude for Devin Blair)
+Game use: data/gravelight/icons.json lists every id; gravelight/ui/gl_icons.gd (GLIcons) rasterizes them at the pixel size asked for (perk caps, HUD, pause map and minimap markers, map legend, world map)

@@ -77,6 +77,23 @@ var _fit_stable: int = 0
 var _hover: Dictionary = {}
 var _nav_hold_t: float = 0.0
 var _last_floor_auto: int = -1
+## T-433: the eased view. A zoom / "centre on me" sets a target the canvas glides to (glide_rate in ui.json); a zoom
+## keeps the world point under the cursor (or the stick's crosshair) where it is. Anything that sets canvas.center /
+## zoom directly (a drag, the tools) simply isn't gliding.
+var _gliding: bool = false
+var _zoom_to: float = 1.0
+var _center_to: Vector2 = Vector2.ZERO
+var _anchor_px: Vector2 = Vector2.ZERO
+var _anchor_w: Vector2 = Vector2.ZERO
+var _anchored: bool = false
+var _tools_bar: HBoxContainer
+var _legend_button: Button
+var _zone_layer: Control = null
+## T-433: the zone names on the shown floor, placed by the Overlay ({text, w (world XZ), area}); rebuilt per floor.
+var _zone_names: Array[Dictionary] = []
+var _zone_names_floor: int = -1
+## The key stays as you left it for the rest of the session (L / pad X / its button).
+static var legend_shown: bool = true
 
 
 func _init() -> void:
@@ -94,6 +111,21 @@ func _ready() -> void:
 ## PauseMenu calls this once after making the view.
 func bind_pause_menu(pm: Node) -> void:
 	pause_menu = pm
+
+
+## T-433: a number of ui.json "pause_map", with a default.
+static func pm(key: String, default: float) -> float:
+	return float((MenuKit.cfg().get("pause_map", {}) as Dictionary).get(key, default))
+
+
+## T-433: a text size of the map (ui.json "pause_map", snapped to the type scale, never under the Small text floor).
+static func pm_px(key: String, default: int) -> int:
+	return MenuKit.px(int(pm(key, float(default))))
+
+
+## GRAVELIGHT's ledger map (the icon set, placed labels, badges); B&S's holo skin keeps its own drawing.
+func _gl() -> bool:
+	return skin == "ledger"
 
 
 func _ink() -> Color:
@@ -184,9 +216,15 @@ func _build() -> void:
 	canvas = MapCanvas.new()
 	canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
 	canvas.record_hits = true
-	canvas.show_zone_labels = true
-	canvas.icon_scale = 1.25
+	canvas.show_zone_labels = not _gl()   # T-433: GRAVELIGHT's zone names are placed by the Overlay, clear of icons
+	canvas.icon_scale = pm("icon_scale", 1.4) if _gl() else 1.25
 	_area.add_child(canvas)
+	if _gl():
+		_zone_layer = ZoneNames.new()
+		_zone_layer.view = self
+		_zone_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+		canvas.add_child(_zone_layer)
+		canvas.move_child(_zone_layer, 1)   # over the floor layer, under the icons
 	_overlay = Overlay.new()
 	_overlay.view = self
 	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -202,6 +240,13 @@ func _build() -> void:
 	_corner.position = Vector2(-360, 8)
 	_corner.size = Vector2(350, 50)
 	_area.add_child(_corner)
+	# T-433: "centre on me" and the key as buttons (top right), with their keys on them
+	_tools_bar = HBoxContainer.new()
+	_tools_bar.add_theme_constant_override("separation", 6)
+	_area.add_child(_tools_bar)
+	_tools_bar.add_child(_small_button("CENTRE ON ME  (C / Y)", center_on_me, pm_px("side_px", 15)))
+	_legend_button = _small_button("KEY  (L / X)", toggle_legend, pm_px("side_px", 15))
+	_tools_bar.add_child(_legend_button)
 	_legend = Legend.new()
 	_legend.view = self
 	_legend.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -218,7 +263,7 @@ func _build() -> void:
 	_tip.add_theme_stylebox_override("panel", _paper_box(0.97))
 	_tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tip.visible = false
-	_tip_label = _label("", 15, _ink())
+	_tip_label = _label("", pm_px("tip_px", 18), _ink())
 	_tip.add_child(_tip_label)
 	_area.add_child(_tip)
 	radial = Radial.new()
@@ -239,22 +284,22 @@ func _build() -> void:
 	_side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_side.add_theme_constant_override("separation", 6)
 	scroll.add_child(_side)
-	_side.add_child(_label("SQUAD ORDERS" if skin == "ledger" else "CREW", 20, _red(), true))
+	_side.add_child(_label("SQUAD ORDERS" if skin == "ledger" else "CREW", pm_px("side_title_px", 20), _red(), true))
 	_squad_box = VBoxContainer.new()
 	_squad_box.add_theme_constant_override("separation", 6)
 	_side.add_child(_squad_box)
 	_side.add_child(HSeparator.new())
-	_marks_title = _label("YOUR MARKS", 18, _red(), true)
+	_marks_title = _label("YOUR MARKS", pm_px("side_title_px", 20) - 2, _red(), true)
 	_side.add_child(_marks_title)
 	_marks_box = VBoxContainer.new()
 	_side.add_child(_marks_box)
 	_side.add_child(HSeparator.new())
-	_help = _label("", 13, _faint())
+	_help = _label("", pm_px("help_px", 15), _ink() if _gl() else _faint())
 	_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_help.custom_minimum_size = Vector2(300, 0)
 	_side.add_child(_help)
-	_help.text = "Click: mark  ·  Right-click: remove a mark\nDrag: pan  ·  Wheel: zoom  ·  Shift+wheel / PgUp PgDn: floor  ·  C: you\n" \
-		+ "Pad: L-stick cursor · R-stick pan · LT/RT zoom · D-pad floors · A mark · B remove · Y you"
+	_help.text = "Click: mark  ·  Right-click: remove a mark\nDrag: pan  ·  Wheel: zoom at the cursor\nShift+wheel / PgUp PgDn: floor\nC: centre on you  ·  L: the key\n" \
+		+ "Pad: L-stick cursor (it settles on icons) · R-stick pan · LT/RT zoom · D-pad floors · A mark · B remove · Y you · X the key"
 
 
 # ================================================================== the PauseMenu hooks
@@ -266,6 +311,7 @@ func refresh() -> void:
 		state = ms
 		canvas.set_state(ms)
 		_fitted = false
+		_zone_names_floor = -1
 		_build_floor_tabs()
 	marks = MapMarks.of(state)
 	if state == null:
@@ -286,9 +332,10 @@ func _fit_now() -> void:
 		if is_inside_tree() and not get_tree().process_frame.is_connected(_fit_now):
 			get_tree().process_frame.connect(_fit_now, CONNECT_ONE_SHOT)   # laid out next frame
 		return
+	stop_glide()
 	var keep_zoom: float = canvas.zoom
-	var pm: Dictionary = MenuKit.cfg().get("pause_map", {})
-	var margin: float = float(pm.get("fit_margin_px", 24.0))
+	var pmc: Dictionary = MenuKit.cfg().get("pause_map", {})
+	var margin: float = float(pmc.get("fit_margin_px", 24.0))
 	canvas.fit_floor(margin)
 	_fit_zoom = canvas.zoom   # the whole rect (the Grounds too): the floor of the zoom range
 	var f: int = state.local_floor()
@@ -299,7 +346,7 @@ func _fit_now() -> void:
 	else:
 		# T-096: the first view fits the built zones (Map 0: the inn, stable and yard), not the whole 104 x 118 m
 		# rect that left the inn a thumbnail in the middle; the Grounds stay reachable by zoom and pan.
-		canvas.fit_rect(built_rect(state.data, float(pm.get("fit_zone_max_frac", 0.4))), margin)
+		canvas.fit_rect(built_rect(state.data, float(pmc.get("fit_zone_max_frac", 0.4))), margin)
 		canvas.zoom = clampf(canvas.zoom, _fit_zoom * 0.8, ZOOM_MAX)
 	_fitted = true
 	_fit_size = canvas.size
@@ -360,6 +407,7 @@ func highlight_locations(points: Array, floor_id: StringName = &"", label: Strin
 	if fi < 0:
 		fi = state.data.floor_at((points[0] as Vector3) + Vector3.UP * 0.2)
 	set_floor(fi)
+	stop_glide()
 	var c: Vector2 = Vector2.ZERO
 	for p2: Variant in points:
 		c += Vector2((p2 as Vector3).x, (p2 as Vector3).z)
@@ -376,9 +424,24 @@ func _build_floor_tabs() -> void:
 	_floor_buttons.clear()
 	if state == null:
 		return
+	var fs: int = pm_px("tab_px", 18) if _gl() else 15
 	for i: int in state.data.floors.size():
-		var b: Button = _small_button(state.data.floor_name(i).to_upper(), set_floor.bind(i), 15)
+		var b: Button = _small_button(state.data.floor_name(i).to_upper(), set_floor.bind(i), fs)
 		b.toggle_mode = true
+		if _gl():   # T-433: roomier tabs; the floor you are on carries your arrow (set_floor)
+			for st: String in ["normal", "hover", "pressed"]:
+				var sb: StyleBox = b.get_theme_stylebox(st) if b.has_theme_stylebox_override(st) else null
+				if sb is StyleBoxFlat:
+					(sb as StyleBoxFlat).content_margin_left = 10
+					(sb as StyleBoxFlat).content_margin_right = 10
+					(sb as StyleBoxFlat).content_margin_top = 5
+					(sb as StyleBoxFlat).content_margin_bottom = 5
+			b.add_theme_constant_override("icon_max_width", fs)   # the arrow is rasterized at the screen's size, shown fs wide
+			b.add_theme_constant_override("h_separation", 6)
+			b.add_theme_color_override("icon_normal_color", _red())
+			b.add_theme_color_override("icon_hover_color", _red())
+			b.add_theme_color_override("icon_pressed_color", Color(0.98, 0.95, 0.88))
+			b.add_theme_color_override("icon_hover_pressed_color", Color(0.98, 0.95, 0.88))
 		_floor_bar.add_child(b)
 		_floor_buttons.append(b)
 
@@ -389,8 +452,14 @@ func set_floor(i: int) -> void:
 	canvas.floor_index = clampi(i, 0, state.data.floors.size() - 1)
 	var here: int = state.local_floor()
 	for k: int in _floor_buttons.size():
-		_floor_buttons[k].set_pressed_no_signal(k == canvas.floor_index)
-		_floor_buttons[k].text = ("● " if k == here else "") + state.data.floor_name(k).to_upper()
+		var b: Button = _floor_buttons[k]
+		b.set_pressed_no_signal(k == canvas.floor_index)
+		if _gl():
+			b.text = state.data.floor_name(k).to_upper()
+			b.icon = GLIcons.texture("player", float(pm_px("tab_px", 18)) * GLIcons.screen_scale(b)) if k == here else null
+			b.tooltip_text = "You are on this floor" if k == here else ""
+		else:
+			b.text = ("● " if k == here else "") + state.data.floor_name(k).to_upper()
 	canvas.refresh_now()
 
 
@@ -398,11 +467,62 @@ func step_floor(d: int) -> void:
 	set_floor(canvas.floor_index + d)
 
 
-func zoom_at(pt: Vector2, factor: float) -> void:
-	var before: Vector3 = canvas.canvas_to_world(pt)
-	canvas.zoom = clampf(canvas.zoom * factor, _fit_zoom * 0.8, ZOOM_MAX)
-	var after: Vector3 = canvas.canvas_to_world(pt)
-	canvas.center += Vector2(before.x - after.x, before.z - after.z)
+## Zooms by `factor` keeping the world point under `pt` (canvas px) where it is. T-433: eased (glide_rate) on the
+## ledger map; `instant` (or glide_rate 0, or B&S) jumps.
+func zoom_at(pt: Vector2, factor: float, instant: bool = false) -> void:
+	var w3: Vector3 = canvas.canvas_to_world(pt)
+	var w: Vector2 = Vector2(w3.x, w3.z)
+	var z1: float = clampf((_zoom_to if _gliding else canvas.zoom) * factor, _fit_zoom * 0.8, ZOOM_MAX)
+	if instant or not _gl() or pm("glide_rate", 14.0) <= 0.0 or not is_visible_in_tree():
+		_gliding = false
+		canvas.zoom = z1
+		var after: Vector3 = canvas.canvas_to_world(pt)
+		canvas.center += Vector2(w.x - after.x, w.y - after.z)
+		return
+	_zoom_to = z1
+	_anchor_px = pt
+	_anchor_w = w
+	_anchored = true
+	_center_to = _center_for(w, pt, z1)
+	_gliding = true
+
+
+## The view centre that puts world point `w` at canvas px `pt` at zoom `z` (the pause map is north up).
+func _center_for(w: Vector2, pt: Vector2, z: float) -> Vector2:
+	return w - (pt - canvas.size * 0.5) / maxf(z, 0.001)
+
+
+## Glides (or jumps) the view to `c` at zoom `z`.
+func glide_to(c: Vector2, z: float) -> void:
+	if not _gl() or pm("glide_rate", 14.0) <= 0.0 or not is_visible_in_tree():
+		_gliding = false
+		canvas.center = c
+		canvas.zoom = z
+		return
+	_center_to = c
+	_zoom_to = z
+	_anchored = false
+	_gliding = true
+
+
+## Stops a glide where it is (a drag or the right stick takes over).
+func stop_glide() -> void:
+	_gliding = false
+
+
+func _glide(delta: float) -> void:
+	if not _gliding:
+		return
+	var k: float = 1.0 - exp(-pm("glide_rate", 14.0) * delta)
+	canvas.zoom = exp(lerpf(log(maxf(canvas.zoom, 0.001)), log(maxf(_zoom_to, 0.001)), k))
+	if _anchored:
+		canvas.center = _center_for(_anchor_w, _anchor_px, canvas.zoom)
+	else:
+		canvas.center = canvas.center.lerp(_center_to, k)
+	if absf(canvas.zoom / _zoom_to - 1.0) < 0.002 and canvas.center.distance_to(_center_to) < 0.02:
+		canvas.zoom = _zoom_to
+		canvas.center = _center_to
+		_gliding = false
 
 
 func center_on_me() -> void:
@@ -411,8 +531,25 @@ func center_on_me() -> void:
 	var me: Node3D = state.local_body()
 	if me != null:
 		set_floor(state.local_floor())
-		canvas.center = Vector2(me.global_position.x, me.global_position.z)
-		canvas.zoom = maxf(canvas.zoom, minf(ZOOM_MAX, _fit_zoom * 2.0))
+		glide_to(Vector2(me.global_position.x, me.global_position.z), maxf(canvas.zoom, minf(ZOOM_MAX, _fit_zoom * 2.0)))
+
+
+func toggle_legend() -> void:
+	legend_shown = not legend_shown
+
+
+## Where a key zoom aims: the cursor when it is on the map, else the middle.
+func _zoom_point() -> Vector2:
+	return cursor if Rect2(Vector2.ZERO, _area.size).has_point(cursor) else _area.size * 0.5
+
+
+## T-433: the controller's crosshair settles on the nearest icon within snap_px once the stick is let go (the pad
+## no longer has to aim at an 18 px target).
+func _settle_cursor(delta: float) -> void:
+	var h: Dictionary = canvas.icon_at(cursor, pm("snap_px", 26.0))
+	if h.is_empty():
+		return
+	cursor = cursor.lerp(h["pos"] as Vector2, 1.0 - exp(-pm("snap_rate", 12.0) * delta))
 
 
 # ================================================================== input
@@ -439,6 +576,7 @@ func _area_input(event: InputEvent) -> void:
 			if mm.position.distance_to(_press_at) > 6.0:
 				_drag_moved = true
 			if _drag_moved:
+				stop_glide()
 				canvas.center -= mm.relative / canvas.zoom
 		return
 	if event is InputEventMouseButton:
@@ -452,7 +590,8 @@ func _area_input(event: InputEvent) -> void:
 			if mb.shift_pressed:
 				step_floor(1 if up else -1)
 			else:
-				zoom_at(mb.position, 1.18 if up else 1.0 / 1.18)
+				var ws: float = pm("wheel_step", 1.2)
+				zoom_at(mb.position, ws if up else 1.0 / ws)
 			accept_event()
 			return
 		if mb.button_index == MOUSE_BUTTON_LEFT:
@@ -509,9 +648,11 @@ func _input(event: InputEvent) -> void:
 			KEY_C:
 				center_on_me()
 			KEY_EQUAL, KEY_KP_ADD:
-				zoom_at(_area.size * 0.5, 1.25)
+				zoom_at(_zoom_point(), pm("key_step", 1.3))
 			KEY_MINUS, KEY_KP_SUBTRACT:
-				zoom_at(_area.size * 0.5, 0.8)
+				zoom_at(_zoom_point(), 1.0 / pm("key_step", 1.3))
+			KEY_L:
+				toggle_legend()
 			_:
 				return
 		get_viewport().set_input_as_handled()
@@ -538,6 +679,8 @@ func _input(event: InputEvent) -> void:
 					return   # nothing to remove: B goes on to the page (B&S: back)
 			JOY_BUTTON_Y:
 				center_on_me()
+			JOY_BUTTON_X:
+				toggle_legend()
 			JOY_BUTTON_DPAD_UP:
 				step_floor(1)
 			JOY_BUTTON_DPAD_DOWN:
@@ -577,11 +720,16 @@ func _process(delta: float) -> void:
 				_nav_hold_t = 0.25
 				_picker_move(1 if lv.x > 0.0 else -1)
 		elif _dialog == null:
-			cursor = (cursor + lv * lv.length() * PAD_CURSOR_PX_S * delta).clamp(Vector2.ZERO, _area.size)
+			var slow: float = 0.5 if _gl() and not _hover.is_empty() else 1.0   # T-433: a little friction over an icon
+			cursor = (cursor + lv * lv.length() * PAD_CURSOR_PX_S * slow * delta).clamp(Vector2.ZERO, _area.size)
 	if rv.length() > 0.2 and not _popup_open():
+		stop_glide()
 		canvas.center += rv * rv.length() * PAD_PAN_M_S * delta * (6.0 / maxf(1.0, canvas.zoom))
 	if (lt > 0.2 or rt > 0.2) and not _popup_open():
-		zoom_at(cursor, pow(1.8, (rt - lt) * delta))
+		zoom_at(cursor, pow(1.8, (rt - lt) * delta), true)   # already smooth: the triggers zoom at the crosshair
+	_glide(delta)
+	if _gl() and pad_cursor and lv.length() <= 0.2 and not _popup_open():
+		_settle_cursor(delta)
 	_hover_update()
 	_side_t -= delta
 	if _side_t <= 0.0:
@@ -591,8 +739,12 @@ func _process(delta: float) -> void:
 	if _toast_t > 0.0:
 		_toast_t -= delta
 		_toast.modulate.a = clampf(_toast_t, 0.0, 1.0)
+	_legend.visible = legend_shown
 	_legend.position = Vector2(8, _area.size.y - _legend.size.y - 8)
+	_tools_bar.position = Vector2(_area.size.x - _tools_bar.size.x - 10, 40)
 	_overlay.queue_redraw()
+	if _zone_layer != null:
+		_zone_layer.queue_redraw()
 
 
 # ================================================================== hover
@@ -602,7 +754,7 @@ func _hover_update() -> void:
 		_tip.visible = false
 		_hover = {}
 		return
-	_hover = canvas.icon_at(cursor, 16.0)
+	_hover = canvas.icon_at(cursor, pm("hover_px", 18.0) if _gl() else 16.0)
 	if _hover.is_empty():
 		_tip.visible = false
 		return
@@ -1204,6 +1356,7 @@ func _refresh_side() -> void:
 		var row: HBoxContainer = HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		var por: Portrait = Portrait.new()
+		por.ring = _gl()
 		por.color = d.get("color", Color.WHITE)
 		por.initial = str(d.get("name", "?")).substr(0, 1)
 		por.jakub = bool(d.get("jakub", false))
@@ -1215,8 +1368,8 @@ func _refresh_side() -> void:
 		var head: String = str(d.get("name", ""))
 		if not bool(d.get("jakub", false)):
 			head += "   %s Scrip" % MarkTargets.money(int(d.get("scrip", 0)))
-		col.add_child(_label(head, 16, _ink(), true))
-		var st: Label = _label(marks.status_of(int(d["pid"])), 14, _red())
+		col.add_child(_label(head, pm_px("side_px", 15) + 3 if _gl() else 16, _ink(), true))
+		var st: Label = _label(marks.status_of(int(d["pid"])), pm_px("side_px", 15) if _gl() else 14, _red())
 		st.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		st.custom_minimum_size = Vector2(250, 0)
 		col.add_child(st)
@@ -1227,16 +1380,29 @@ func _refresh_side() -> void:
 		c2.queue_free()
 	var me: int = Net.local_player_id()
 	var mine: Array[Dictionary] = marks.personal(me)
-	_marks_title.text = "YOUR MARKS  %d / %d" % [mine.size(), MapMarks.limit("personal", 3)]
-	for m: Dictionary in marks.marks():
+	var all_marks: Array[Dictionary] = marks.marks()
+	if _gl():   # T-433: the list holds the squad's marks too; the cap counts only your own waypoints
+		_marks_title.text = "MARKS  %d   ·   YOURS %d / %d" % [all_marks.size(), mine.size(), MapMarks.limit("personal", 3)]
+	else:
+		_marks_title.text = "YOUR MARKS  %d / %d" % [mine.size(), MapMarks.limit("personal", 3)]
+	for m: Dictionary in all_marks:
 		var line: HBoxContainer = HBoxContainer.new()
+		line.add_theme_constant_override("separation", 6)
 		var who: String = ""
 		if bool(m.get("order", false)):
 			var pid: int = int(m.get("pid", -1))
 			who = " → %s" % ("Jakub" if pid == 9 else Net.label_name(pid))
 		elif str(m.get("target", "")) == "squad":
 			who = " → squad"
-		var l: Label = _label("%s %s%s" % [str(MapIcons.MARK_LETTERS.get(str(m.get("kind", "")), "•")), str(m.get("label", "")), who], 14, _ink())
+		var head: String = str(MapIcons.MARK_LETTERS.get(str(m.get("kind", "")), "•")) + " "
+		if _gl():
+			var pin: MarkIcon = MarkIcon.new()
+			pin.kind = str(m.get("kind", ""))
+			pin.color = m.get("color", MapMarks.kind_color(pin.kind))
+			pin.custom_minimum_size = Vector2.ONE * float(pm_px("side_px", 15) + 9)
+			line.add_child(pin)
+			head = ""
+		var l: Label = _label("%s%s%s" % [head, str(m.get("label", "")), who], pm_px("side_px", 15) if _gl() else 14, _ink())
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.clip_text = true
 		line.add_child(l)
@@ -1249,6 +1415,164 @@ func _refresh_side() -> void:
 
 # ================================================================== drawing helpers
 
+## T-433: the bought / no-power badge on each place in view (from the canvas's hit list, so they sit on the icons).
+## Locked doors carry their lock in the icon itself (the minimap shows it too).
+func _draw_badges(ci: CanvasItem) -> void:
+	var pid: int = Net.local_player_id()
+	var tk: float = GLIcons.map_style("token", 1.3)
+	for h: Dictionary in canvas.hits:
+		var ty: String = str(h.get("kind", ""))
+		if not h.has("poi") or not ty in ["perk", "wall_buy", "crucible"]:
+			continue
+		var txt: String = state_text(ty, h.get("state", {}), h["poi"], pid, state)
+		if txt.begins_with("Bought"):
+			GLIcons.badge(ci, "check", h["pos"], float(h.get("r", 16.0)) * tk, GLIcons.tint("check"))
+		elif txt == "No power":
+			GLIcons.badge(ci, "no_power", h["pos"], float(h.get("r", 16.0)) * tk, GLIcons.dark())
+
+
+## T-433: the zone names of the shown floor ({text, w: world XZ, area}), biggest first; rebuilt when the floor changes.
+func zone_names() -> Array[Dictionary]:
+	if state == null:
+		return []
+	if _zone_names_floor == canvas.floor_index:
+		return _zone_names
+	_zone_names.clear()
+	_zone_names_floor = canvas.floor_index
+	var md: MapData = state.data
+	var fl: Dictionary = md.floors[canvas.floor_index] if canvas.floor_index < md.floors.size() else {}
+	for z: Dictionary in md.zones:
+		var best: PackedVector2Array = PackedVector2Array()
+		var ba: float = 0.0
+		var polys: Array = z.get("polys", [])
+		for pi: int in polys.size():
+			var poly: PackedVector2Array = polys[pi]
+			if poly.is_empty() or (not fl.is_empty() and not MapCanvas.MapLayer._label_on_floor(z, pi, fl)):
+				continue
+			var rr: Rect2 = Rect2(poly[0], Vector2.ZERO)
+			for q: Vector2 in poly:
+				rr = rr.expand(q)
+			if rr.get_area() > ba:
+				ba = rr.get_area()
+				best = poly
+		if best.is_empty():
+			continue
+		var cen: Vector2 = Vector2.ZERO
+		for q2: Vector2 in best:
+			cen += q2
+		_zone_names.append({"text": str(z.get("name", z.get("id", ""))).to_upper(), "w": cen / float(best.size()), "area": ba})
+	_zone_names.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["area"]) > float(b["area"]))
+	return _zone_names
+
+
+## T-433: where each zone name goes: [{text, rect (canvas px)}]. Biggest zones first; a name moves up / down / sideways
+## off the icons, never onto another name or under the key, the tools or the floor tabs; when every spot is on icons it
+## takes the one with the fewest (one icon at most) and is otherwise left out (zoom in to read it).
+func zone_label_layout(fs: int, f: Font) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var placed: Array[Rect2] = []
+	for c: Control in [_legend, _tools_bar, _floor_bar]:
+		if c != null and c.visible and c.is_inside_tree():
+			placed.append(Rect2(c.global_position - canvas.global_position, c.size).grow(4.0))
+	var icons: Array[Rect2] = []
+	for h: Dictionary in canvas.hits:
+		var r: float = float(h.get("r", 16.0)) * 0.6
+		icons.append(Rect2((h["pos"] as Vector2) - Vector2(r, r), Vector2(r, r) * 2.0))
+	var me: Node3D = state.local_body()
+	if me != null:   # your arrow and the near half of its cone are not in the hits; a name never touches them
+		var pp: Vector2 = canvas.world_to_canvas(me.global_position)
+		var ahead: Vector2 = canvas.world_to_canvas(me.global_position - me.global_transform.basis.z) - pp
+		var s: float = 16.0 * canvas.icon_scale * 1.15   # MapCanvas's player size
+		var ar: float = s * GLIcons.map_style("player", 1.5) / 1.15 * 0.7
+		placed.append(Rect2(pp - Vector2(ar, ar), Vector2(ar, ar) * 2.0))
+		if ahead.length() > 0.001:
+			var cl: float = s * GLIcons.map_style("cone_len", 3.4)
+			var cr: float = cl * 0.25
+			var cc: Vector2 = pp + ahead.normalized() * cl * 0.4
+			placed.append(Rect2(cc - Vector2(cr, cr), Vector2(cr, cr) * 2.0))
+	var view_r: Rect2 = Rect2(Vector2.ZERO, canvas.size).grow(-4.0)
+	var lh: float = f.get_height(fs)
+	for z: Dictionary in zone_names():
+		var w2: Vector2 = z["w"]
+		var p: Vector2 = canvas.world_to_canvas(Vector3(w2.x, 0.0, w2.y))
+		if not view_r.has_point(p):
+			continue
+		var tw: float = f.get_string_size(str(z["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var spot: Rect2 = Rect2()
+		var second: Rect2 = Rect2()   # clear of names but on one icon: drawn under it, used when nothing else fits
+		var second_n: int = 2
+		for off: Vector2 in [Vector2.ZERO, Vector2(0, -lh), Vector2(0, lh), Vector2(0, -lh * 2.0), Vector2(0, lh * 2.0),
+				Vector2(-tw * 0.4, 0), Vector2(tw * 0.4, 0), Vector2(-tw * 0.4, -lh), Vector2(tw * 0.4, -lh),
+				Vector2(-tw * 0.4, lh), Vector2(tw * 0.4, lh), Vector2(0, -lh * 3.0), Vector2(0, lh * 3.0)]:
+			var r2: Rect2 = Rect2(p + off - Vector2(tw * 0.5, lh * 0.5), Vector2(tw, lh)).grow(2.0)
+			if not view_r.encloses(r2) or _overlaps(r2, placed):
+				continue
+			var n: int = _count_overlaps(r2, icons)
+			if n == 0:
+				spot = r2
+				break
+			if n < second_n:
+				second = r2
+				second_n = n
+		if spot.size.x <= 0.0:
+			spot = second
+		if spot.size.x <= 0.0:
+			continue
+		placed.append(spot)
+		out.append({"text": z["text"], "rect": spot})
+	return out
+
+
+static func _overlaps(r: Rect2, list: Array[Rect2]) -> bool:
+	for o: Rect2 in list:
+		if r.intersects(o):
+			return true
+	return false
+
+
+static func _count_overlaps(r: Rect2, list: Array[Rect2]) -> int:
+	var n: int = 0
+	for o: Rect2 in list:
+		if r.intersects(o):
+			n += 1
+	return n
+
+
+## T-433: the zone names, drawn between the floor image and the icons (a child of the canvas just above its floor
+## layer), so an icon is never hidden under a name.
+class ZoneNames extends Control:
+	var view: PauseMapView
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		if view == null or view.state == null or view.canvas == null:
+			return
+		var f: Font = MenuKit.font("body_bold")
+		var fs: int = PauseMapView.pm_px("zone_label_px", 15)
+		var asc: float = f.get_ascent(fs)
+		var ink: Color = view.canvas.ink
+		var paper: Color = view.canvas.paper
+		for e: Dictionary in view.zone_label_layout(fs, f):
+			var r: Rect2 = e["rect"]
+			var at: Vector2 = r.position + Vector2(2.0, 2.0 + asc)
+			draw_string_outline(f, at, str(e["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(paper, 0.9))
+			draw_string(f, at, str(e["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(ink, 0.92))
+
+
+## A mark's pin in the side list (its colour, its glyph).
+class MarkIcon extends Control:
+	var kind: String = ""
+	var color: Color = Color.WHITE
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		GLIcons.pin(self, size * 0.5, size.y, color, kind)
+
+
 ## Highlights, the hover ring, the pending spot, the controller's crosshair.
 class Overlay extends Control:
 	var view: PauseMapView
@@ -1259,6 +1583,8 @@ class Overlay extends Control:
 	func _draw() -> void:
 		if view == null or view.canvas == null or view.state == null:
 			return
+		if view._gl():
+			view._draw_badges(self)
 		var t: float = Time.get_ticks_msec() / 1000.0
 		var red: Color = view._red()
 		var now: int = Time.get_ticks_msec()
@@ -1298,6 +1624,9 @@ class Legend extends Control:
 	func _draw() -> void:
 		if view == null:
 			return
+		if view._gl():
+			_draw_set()
+			return
 		var rows: Array = PauseMapView.LEGEND_BS if view.skin == "holo" else PauseMapView.LEGEND
 		var n: int = int(ceil(rows.size() / 2.0))
 		size = Vector2(250, 20.0 * n + 12.0)
@@ -1319,6 +1648,56 @@ class Legend extends Control:
 				MapIcons.draw(self, kind, p, 13.0, c, {"initial": "D" if kind == "bot" else ""})
 			draw_string(f, p + Vector2(14, 5), str(rows[i][1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, view._ink())
 
+	## T-433: the key from icons.json "legend", every entry drawn exactly as the map draws it (the same hook), in
+	## ui.json legend_cols columns; L / pad X / the KEY button hide it.
+	func _draw_set() -> void:
+		var rows: Array = GLIcons.legend()
+		if rows.is_empty():
+			return
+		var cols: int = maxi(1, int(PauseMapView.pm("legend_cols", 3)))
+		var fs: int = PauseMapView.pm_px("legend_px", 15)
+		var ip: float = PauseMapView.pm("legend_icon_px", 22.0)
+		var f: Font = MenuKit.type_font()
+		var n: int = int(ceil(rows.size() / float(cols)))
+		var ww: float = 0.0
+		for r: Variant in rows:
+			ww = maxf(ww, f.get_string_size(str((r as Array)[2]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+		var cw: float = ip + 10.0 + ww + 16.0
+		var rh: float = maxf(ip, float(fs)) + 7.0
+		var head: float = float(fs) + 14.0
+		size = Vector2(cw * float(cols) + 14.0, head + rh * float(n) + 8.0)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.93, 0.89, 0.79, 0.93))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(view._ink(), 0.55), false, 1.5)
+		var sf: Font = MenuKit.stamp_font()
+		draw_string(sf, Vector2(10, 6.0 + sf.get_ascent(fs)), "KEY", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, view._red())
+		var hint: String = "L / X hides it"
+		draw_string(f, Vector2(size.x - 10.0 - f.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, fs - 2).x, 6.0 + f.get_ascent(fs - 2)),
+			hint, HORIZONTAL_ALIGNMENT_LEFT, -1, fs - 2, Color(view._ink(), 0.6))
+		for i: int in rows.size():
+			var row: Array = rows[i]
+			var c: Vector2 = Vector2(8.0 + float(i / n) * cw + ip * 0.5, head + float(i % n) * rh + rh * 0.5)
+			_entry(str(row[0]), str(row[1]), c, ip)
+			draw_string(f, c + Vector2(ip * 0.5 + 10.0, f.get_ascent(fs) * 0.38), str(row[2]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, view._ink())
+
+	func _entry(id: String, kind: String, c: Vector2, ip: float) -> void:
+		var s: float = ip / GLIcons.map_style("token", 1.3)   # the map icon size whose disc is ip across
+		match kind:
+			"":   # a state badge: its disc alone
+				GLIcons.token(self, id, c, ip * 0.8, GLIcons.tint(id) if id == "check" else GLIcons.dark())
+			"player":
+				GLIcons.draw_halo(self, "player", c, ip * 0.95, GLIcons.paper(), 1.5)
+				GLIcons.draw(self, "player", c, ip * 0.95, view.canvas.icon_color("player"))
+			"bot":
+				GLIcons.person(self, "bot", c, ip, Color("#3f7fbf"), "D")
+			"marker":
+				GLIcons.pin(self, c + Vector2(0, -ip * 0.05), ip * 1.15, MapMarks.kind_color("go"), "go")
+			"perk":   # the map shows each machine as its tonic's cap
+				PerkCap.draw_cap(self, c, ip * 0.5, &"ironhide_stout", false, null, 1.0)
+			"door_open":
+				MapIcons.draw(self, "door", c, s, view.canvas.icon_color("door_open"), {"open": true})
+			_:
+				GLIcons.token(self, id, c, ip, view.canvas.icon_color(kind))
+
 
 ## A bot's portrait: its body icon in its colour with the initial (Jakub his shield), greyed when down.
 class Portrait extends Control:
@@ -1326,6 +1705,8 @@ class Portrait extends Control:
 	var initial: String = "?"
 	var jakub: bool = false
 	var down: bool = false
+	## T-433: the same portrait ring as the bot's marker on the map.
+	var ring: bool = false
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(40, 40)
@@ -1333,7 +1714,10 @@ class Portrait extends Control:
 
 	func _draw() -> void:
 		var c: Color = color if not down else color.lerp(Color(0.4, 0.4, 0.4), 0.6)
-		MapIcons.draw(self, "jakub" if jakub else "bot", size * 0.5, 32.0, c, {"initial": "J" if jakub else initial.to_upper()})
+		if ring:
+			GLIcons.person(self, "jakub" if jakub else "bot", size * 0.5, minf(size.x, size.y) * 0.92, c, initial)
+		else:
+			MapIcons.draw(self, "jakub" if jakub else "bot", size * 0.5, 32.0, c, {"initial": "J" if jakub else initial.to_upper()})
 		if down:
 			draw_line(Vector2(6, 6), size - Vector2(6, 6), Color(0.7, 0.1, 0.08), 3.0)
 
@@ -1362,7 +1746,10 @@ class WhoChip extends Button:
 		var f: Font = MenuKit.stamp_font()
 		var y: float = 16.0
 		if portrait:
-			MapIcons.draw(self, "jakub" if jakub else "bot", Vector2(size.x * 0.5, 24.0), 30.0, color, {"initial": label_text.substr(0, 1)})
+			if view != null and view._gl():
+				GLIcons.person(self, "jakub" if jakub else "bot", Vector2(size.x * 0.5, 24.0), 36.0, color, label_text.substr(0, 1))
+			else:
+				MapIcons.draw(self, "jakub" if jakub else "bot", Vector2(size.x * 0.5, 24.0), 30.0, color, {"initial": label_text.substr(0, 1)})
 			y = 52.0
 		var lines: PackedStringArray = label_text.split("\n")
 		for i: int in lines.size():

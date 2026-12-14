@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+ <defs>
+  <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+  <rect x="0" y="0" width="24" height="24" fill="#ffffff"/>
+   <circle cx="4.65" cy="3.81" r="1.05" fill="#000000"/>
+   <circle cx="19.35" cy="3.81" r="1.05" fill="#000000"/>
+  </mask>
+ </defs>
+ <g mask="url(#cut)">
+  <line x1="4.65" y1="3.81" x2="18.51" y2="15.15" stroke="#ffffff" stroke-width="3.36" stroke-linecap="round"/>
+  <line x1="19.35" y1="3.81" x2="5.49" y2="15.15" stroke="#ffffff" stroke-width="3.36" stroke-linecap="round"/>
+  <circle cx="4.65" cy="3.81" r="2.52" fill="#ffffff"/>
+  <circle cx="19.35" cy="3.81" r="2.52" fill="#ffffff"/>
+  <line x1="12" y1="18.09" x2="7.59" y2="17.25" stroke="#ffffff" stroke-width="2.73" stroke-linecap="round"/>
+  <line x1="7.59" y1="17.25" x2="4.23" y2="19.77" stroke="#ffffff" stroke-width="1.89" stroke-linecap="round"/>
+  <line x1="12" y1="18.09" x2="16.41" y2="17.25" stroke="#ffffff" stroke-width="2.73" stroke-linecap="round"/>
+  <line x1="16.41" y1="17.25" x2="19.77" y2="19.77" stroke="#ffffff" stroke-width="1.89" stroke-linecap="round"/>
+ </g>
+</svg>

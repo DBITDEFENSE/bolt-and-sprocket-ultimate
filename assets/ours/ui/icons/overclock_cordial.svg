@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+ <defs>
+  <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+  <rect x="0" y="0" width="24" height="24" fill="#ffffff"/>
+   <circle cx="12" cy="12" r="5.46" fill="#000000"/>
+  </mask>
+ </defs>
+ <g mask="url(#cut)">
+  <circle cx="12" cy="12" r="7.77" fill="#ffffff"/>
+  <polygon points="22.37,10.36 22.37,13.64 19.19,13.55 19.19,10.45" fill="#ffffff"/>
+  <polygon points="20.49,18.17 18.17,20.49 15.99,18.17 18.17,15.99" fill="#ffffff"/>
+  <polygon points="13.64,22.37 10.36,22.37 10.45,19.19 13.55,19.19" fill="#ffffff"/>
+  <polygon points="5.83,20.49 3.51,18.17 5.83,15.99 8.01,18.17" fill="#ffffff"/>
+  <polygon points="1.63,13.64 1.63,10.36 4.81,10.45 4.81,13.55" fill="#ffffff"/>
+  <polygon points="3.51,5.83 5.83,3.51 8.01,5.83 5.83,8.01" fill="#ffffff"/>
+  <polygon points="10.36,1.63 13.64,1.63 13.55,4.81 10.45,4.81" fill="#ffffff"/>
+  <polygon points="18.17,3.51 20.49,5.83 18.17,8.01 15.99,5.83" fill="#ffffff"/>
+ </g>
+</svg>
