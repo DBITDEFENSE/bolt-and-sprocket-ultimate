@@ -2,6 +2,19 @@
 
 Branch `pass/immersion-overhaul` starts at `e9dc80cfd` in the standalone Gravelight worktree. The pass stays on this branch. Existing campaign changes in the starting revision remain in place.
 
+## Final status
+
+All nine phases are on the pass branch. **3,930 GUT tests passed.** The debug sweep completed rounds 1–31 on all seven maps in solo and four-player loopback sessions. See the [scope and acceptance checks](#acceptance-checks-and-limits) for coverage, remaining art issues and review needs.
+
+**The performance target remains open.** The [last four-player comparison](docs/PERF_RESULTS.md#final-four-player-timing-check) met both targets on five host maps and six rendered-client maps on this RTX 5090. The host missed at Crossroads and Kaltenbrunn. Round 30 host figures compare the original game with the last graphics, sound and feedback revision.
+
+| Host | Mean FPS | 1% low | Sent KiB/s |
+| --- | ---: | ---: | ---: |
+| Crossroads | 44.1 → 38.2 | 30.7 → 30.3 | 65.0 → 47.2 |
+| Kaltenbrunn | 95.2 → 64.5 | 63.8 → 41.7 | 63.7 → 48.4 |
+
+The second Crossroads check with three headless peers reached 53.3 FPS with a 32.3 low. These measurements include contention between processes and do not establish the result on separate PCs. The declining frame rates in the final comparison warrant further profiling.
+
 ## Phase 0 · Inventory and baseline
 
 - [Model audit](docs/AUDIT_MODELS.md) separates live and gallery models and links the three detailed inventories. The existing art source is the project-owned fitted Winder and cast pipeline. It requires no hosted conversion, license purchase or external installer.
@@ -97,3 +110,36 @@ The measured runs completed all 210 samples without a GDScript error or ENet MTU
 - Resolve the local hit, headshot and kill confirmation once per event with the existing cues. Add a bounded headshot accent, pooled points labels, close blast grime and a round lighting cue timed with the existing score. Retain comfort and accessibility controls and gate new feedback. No change to the points or damage rules. The source ranges for the numeric tuning guard moved by six lines with the old duplicate audio block. The guarded pose code is unchanged.
 - The [facing review](docs/audit/FACING_FOLLOWUP.md) confirmed one reversed panel in the 13 flagged approaches. Face the Groom Lake cabinet into the strip without moving its use volume. Keep the navigation gap and three existing clearance or overlap problems documented.
 - GUT passed 3,928 tests.
+
+## Acceptance checks and limits
+
+The nine phase commits run from `44786efff` through `cf65a976c`. The game started with 3,860 tests. After the follow-up fixes, the final GUT run passed **3,930 of 3,930** across 379 scripts. The compile check loaded 1,459 scripts with zero failures. The project asset manifest verified 117 folders. The Node configuration tests, existing launcher checks and hidden Electron test passed with an isolated profile.
+
+The final cast check rendered 11 stills using the game constructors, with no automated failures. The running soldier's coat can intersect the raised knee. Some extreme poses still need cloth and hand contact review. The held-prop checks and the separate underground review sampled real scenes. The Deep smoke test passed 153 checks and the Groom Lake world smoke test passed 57. During earlier cast and underground checks some rendering processes exited unexpectedly, including while several test workers were running. Later isolated renders completed. The cause of the native exits remains uncertain. The final sweep still logged 44 engine errors about unpairing geometry from lights at scene changes. The same error appeared during baseline runs. The script and cast checks also logged cleanup warnings at exit.
+
+The final timing logs exposed a projected HUD marker that could lose polygon precision and console input arriving before the mode installed its bindings. Skip wholly offscreen or invalid marker projections, preserve partially visible ones and ignore console input until its binding exists. Added two regression tests. The post-fix sweep did not log either error. The timing comparison predates those two guards.
+
+### Debug horde sweep
+
+Run `python -I tools/audit/pass_bench.py --run finalwaves --sweep --seats 1 4 --render 0 1`. The host and first client render offscreen. The other two clients are headless. The multiplayer run uses the actual game with loopback networking. The host uses the debug director to advance and reseed each wave, up to 24 requested actors. Waves use twenty physics ticks before inspection and five ticks for recycling. A second pose sample covers another full animation update for suspected bind or T-poses. This measures short debug waves through round 31. It cannot establish the result of an uninterrupted human playthrough, all possible camera views, internet latency, or stability on mid-range hardware.
+
+All 1,085 expected round and process records were present. The 217 solo and 868 network samples covered 20,063 rig observations. Pose rechecks cleared 5 initial candidates. The checks found no missing material or atlas on the inspected surfaces, incorrect limb box or persistent T-pose. No sweep process crashed or logged a script, shader or oversized packet error.
+
+| Campaign scene | Solo rigs | Four-player rigs across all four processes | Second pose samples |
+| --- | ---: | ---: | ---: |
+| map00_crossroads | 578 | 2298 | 4 |
+| map01_kaltenbrunn | 574 | 2278 | 1 |
+| map02_totenhafen | 575 | 2300 | 0 |
+| map04a_thalbach | 573 | 2292 | 0 |
+| map04b_kranich | 573 | 2292 | 0 |
+| map04c_groomlake | 573 | 2292 | 0 |
+| map04d_mondlicht | 573 | 2292 | 0 |
+
+The rig count is the sum of observations, including repeated actors. The checks cover spawned humanoid zombie bodies with live rigs, arm rotations, material and atlas references, bone-local hitbox positions and dimensions. The Foreman, horses and actors without the standard zombie rig are outside that automated scan. Use the separate model inventory, cast renders and unit tests for other actors. The [interaction review](docs/audit/FACING_FOLLOWUP.md) covers the uncertain approach tests. The three existing placement conflicts and the Groom Lake navigation gap need a future layout decision.
+
+### What remains
+
+- Check [the final timing rows](docs/PERF_RESULTS.md#final-four-player-timing-check) on separate PCs. Crossroads had the highest draw submission cost and missed the Phase 5 target. These short local samples do not establish a stable 60 FPS with lows above 45 on mid-range hardware.
+- No new licenses, asset packs or hosted conversions were required. Existing generated dialogue is temporary. Record the final dialogue against the existing cue IDs. The mix needs a listening pass for attenuation, indoor reflections, overlapping voices and peak levels. All automated runs used the silent driver.
+- The source rig, portrait atlas and kit system remain the character workflow. Authored clips still cover actions missing from the licensed local motion set. The presentation work uses existing procedural reload and handling systems. It does not include a new mocap session, fresh sculpt for every role or a new baked lighting solution.
+- The branch remains separate from the published build.

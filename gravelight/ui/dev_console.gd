@@ -66,7 +66,8 @@ func print_line(text: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"dev_console"):
+	# The autoload can receive events before this mode installs its bindings.
+	if InputMap.has_action(&"dev_console") and event.is_action_pressed(&"dev_console"):
 		toggle()
 		get_viewport().set_input_as_handled()
 

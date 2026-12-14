@@ -271,6 +271,12 @@ func _draw_brackets(cam: Camera3D, z: Zombie, HL: Dictionary) -> void:
 			draw_line(corner, corner + Vector2(0.0, ln * sy), c, w)
 
 
+## A target crossing the camera plane can project far enough away for
+## neighbouring corners to collapse to the same screen coordinate.
+static func diamond_visible(c: Vector2, radius: float, viewport: Rect2) -> bool:
+	return c.is_finite() and is_finite(radius) and radius > 0.0 and viewport.grow(radius).has_point(c)
+
+
 ## The small diamond over another open body.
 func _draw_diamond(cam: Camera3D, z: Zombie, HL: Dictionary) -> void:
 	var top: Vector3 = z.global_position + Vector3.UP * float(HL.get("diamond_h_m", 1.95))
@@ -278,8 +284,10 @@ func _draw_diamond(cam: Camera3D, z: Zombie, HL: Dictionary) -> void:
 		return
 	var c: Vector2 = cam.unproject_position(top)
 	var s: float = float(HL.get("diamond_px", 7.0))
-	var pts: PackedVector2Array = PackedVector2Array([c + Vector2(0, -s), c + Vector2(s, 0), c + Vector2(0, s), c + Vector2(-s, 0)])
 	var o: float = float(HL.get("outline_px", 4.0)) * 0.5
+	if s <= 0.0 or not diamond_visible(c, s + o, get_viewport_rect()):
+		return
+	var pts: PackedVector2Array = PackedVector2Array([c + Vector2(0, -s), c + Vector2(s, 0), c + Vector2(0, s), c + Vector2(-s, 0)])
 	var big: PackedVector2Array = PackedVector2Array([c + Vector2(0, -s - o), c + Vector2(s + o, 0), c + Vector2(0, s + o), c + Vector2(-s - o, 0)])
 	draw_colored_polygon(big, Color(str(HL.get("outline", "#000000c0"))))
 	draw_colored_polygon(pts, Color(str(HL.get("color", "#fff4d6"))))

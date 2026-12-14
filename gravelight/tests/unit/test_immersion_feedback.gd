@@ -3,6 +3,35 @@ extends GutTest
 const Feedback := preload("res://gravelight/ui/combat_feedback.gd")
 
 
+func test_highlight_keeps_the_visible_edge_and_skips_invalid_projections() -> void:
+	var viewport := Rect2(0, 0, 1920, 1080)
+	assert_true(TakedownHud.diamond_visible(Vector2(960, 540), 9.0, viewport))
+	assert_true(TakedownHud.diamond_visible(Vector2(-8, 540), 9.0, viewport))
+	assert_false(TakedownHud.diamond_visible(Vector2(-10, 540), 9.0, viewport))
+	assert_false(TakedownHud.diamond_visible(Vector2(1e12, 0), 9.0, viewport))
+	assert_false(TakedownHud.diamond_visible(Vector2(NAN, INF), 9.0, viewport))
+	assert_false(TakedownHud.diamond_visible(Vector2.ONE, 0.0, viewport))
+
+
+func test_console_ignores_events_before_the_mode_installs_its_bindings() -> void:
+	var key := &"dev_console"
+	var bound := InputMap.has_action(key)
+	var bindings: Array = InputMap.action_get_events(key) if bound else []
+	var deadzone := InputMap.action_get_deadzone(key) if bound else 0.0
+	if bound:
+		InputMap.erase_action(key)
+	var was_open := GLConsole.is_open()
+	var press := InputEventKey.new()
+	press.pressed = true
+	press.keycode = KEY_QUOTELEFT
+	GLConsole._unhandled_input(press)
+	if bound:
+		InputMap.add_action(key, deadzone)
+		for binding: InputEvent in bindings:
+			InputMap.action_add_event(key, binding)
+	assert_eq(GLConsole.is_open(), was_open)
+
+
 func test_enabled_hit_cues_are_distinct_and_available() -> void:
 	var expected := {
 		Feedback.HIT: ["hitmarker"],

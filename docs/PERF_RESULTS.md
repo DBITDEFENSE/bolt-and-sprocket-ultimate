@@ -1,5 +1,7 @@
 # Claude Zombies · Results
 
+[Final four-player results](#final-four-player-timing-check) cover the later graphics, audio and combat feedback changes. The original comparison and complete Phase 5 matrix follow.
+
 Godot 4.7.2 Forward+, Windows, Ryzen 7 7800X3D and RTX 5090. Medium, 1920×1080 offscreen, 90% internal scale, uncapped with VSync disabled, silent audio driver. The host and first client render. Additional processes run headlessly and exercise networking and simulation only. All share one PC with other workloads. Loopback does not simulate internet latency, loss or a mid-range GPU.
 
 Each campaign scene loads normally. The driver selects rounds 1, 15 and 30 in order and requests 6, 24 and 24 actors from the debug director. Z is the resulting live count, which can change during the sample. A stationary spawn view and short windows of at least 3 seconds and 100 frames test horde load. They do not certify an uninterrupted playthrough or a frame-rate guarantee.
@@ -313,3 +315,140 @@ The original two-seat Crossroads host averaged 54.1 FPS and the new one averaged
 A separate five-second round 30 Crossroads check rendered only the host with three headless peers. It recorded **63.2 FPS with a 36.9 low**, 2241 draws and 49.0 KiB/s outbound. Reproduce with `python -I tools/audit/pass_bench.py --run hostview --seconds 5 --seats 4 --render 0 --maps map00_crossroads`. The original two-renderer measurements remain the basis for comparison.
 
 The measured runs completed all 210 samples without a GDScript error or ENet MTU warning. The engine still logged light unpairing errors on scene teardown, also seen at baseline. The short samples do not certify sustained play. A separate physical client PC and a mid-range host with free RAM are needed for a representative hardware check.
+
+## Final four-player timing check
+
+After the graphics, sound and comfort commits I repeated the four-player matrix on the same PC. Only the host and first client render. The benchmark explicitly disables the new in-game FPS cap in its temporary config. The main tables above remain the Phase 5 comparison. Each column below shows original → Phase 5 → final at round 30. The outbound rate is per process, so host traffic covers all three clients. Repeat with `python -I tools/audit/pass_bench.py --run lasttiming --seconds 3 --seats 4 --render 0 1`.
+
+| Process | Scene | Average FPS | 1% low | Draws | Sent KiB/s |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Host | map00_crossroads | 44.1 → 44.4 → 38.2 | 30.7 → 33.1 → 30.3 | 2792 → 2264 → 2257 | 65.0 → 46.9 → 47.2 |
+| Host | map01_kaltenbrunn | 95.2 → 89.7 → 64.5 | 63.8 → 53.3 → 41.7 | 1077 → 1042 → 1073 | 63.7 → 48.0 → 48.4 |
+| Host | map02_totenhafen | 141.2 → 131.0 → 124.3 | 71.1 → 64.4 → 66.0 | 937 → 929 → 939 | 62.9 → 40.7 → 41.2 |
+| Host | map04a_thalbach | 180.7 → 189.4 → 182.9 | 90.1 → 91.2 → 87.5 | 495 → 470 → 463 | 60.3 → 45.2 → 43.4 |
+| Host | map04b_kranich | 233.7 → 208.9 → 210.4 | 128.1 → 115.6 → 114.2 | 105 → 102 → 101 | 58.4 → 43.3 → 43.3 |
+| Host | map04c_groomlake | 172.4 → 176.8 → 154.3 | 96.1 → 96.2 → 92.4 | 489 → 478 → 499 | 61.2 → 40.4 → 39.6 |
+| Host | map04d_mondlicht | 270.1 → 259.7 → 236.7 | 147.1 → 125.6 → 120.2 | 310 → 306 → 307 | 57.9 → 41.2 → 41.1 |
+| First client | map00_crossroads | 48.0 → 49.4 → 40.6 | 29.2 → 35.7 → 26.9 | 2985 → 2308 → 2303 | 1.2 → 1.2 → 1.2 |
+| First client | map01_kaltenbrunn | 111.0 → 102.8 → 75.9 | 67.1 → 68.9 → 53.5 | 1015 → 1007 → 993 | 1.2 → 1.2 → 1.2 |
+| First client | map02_totenhafen | 159.7 → 154.3 → 147.1 | 79.8 → 70.7 → 76.0 | 893 → 888 → 904 | 1.2 → 1.2 → 1.2 |
+| First client | map04a_thalbach | 180.9 → 195.4 → 187.8 | 94.4 → 88.6 → 94.6 | 528 → 497 → 493 | 1.2 → 1.2 → 1.2 |
+| First client | map04b_kranich | 254.3 → 230.9 → 229.0 | 135.9 → 143.0 → 131.7 | 241 → 255 → 239 | 1.2 → 1.2 → 1.2 |
+| First client | map04c_groomlake | 214.0 → 213.5 → 202.0 | 120.4 → 129.5 → 121.3 | 334 → 325 → 333 | 1.2 → 1.2 → 1.2 |
+| First client | map04d_mondlicht | 260.8 → 262.9 → 236.6 | 161.0 → 136.5 → 138.5 | 324 → 332 → 324 | 1.2 → 1.2 → 1.2 |
+
+The host cleared both targets on **5 of 7 maps** and the rendered client on **6 of 7**. The host missed both targets at Crossroads. Kaltenbrunn averaged 64.5 FPS with a low of 41.7, under the 45 FPS threshold.
+
+The host median over the seven maps was 172.4 FPS at baseline, 176.8 in Phase 5 and 154.3 here. Crossroads submitted 19% fewer draws and sent 27% fewer bytes per second, but its measured mean frame took 26.16 ms, including 6.96 ms in process, 6.71 ms in physics, 6.39 ms render CPU and 2.35 ms viewport GPU. On this sample the host averaged 38.2 FPS, down from 44.1. Pressure on memory during Phase 5 cannot fully explain these misses. Windows still showed about 19 GiB available around the end of this Crossroads sample. The runs were on a single shared PC without isolation of competing workloads. They cannot assign the regression to any particular new setting, audio change or other process.
+
+The separate five-second single-view repeat measured 89.3 FPS solo with a 43.5 FPS low. With a rendered host and three headless peers, the host reached 53.3 FPS with a 32.3 low. Its physics tick was 59.94 Hz and outgoing traffic was 51.1 KiB/s. The additional renderer matters and does not explain the entire shortfall. Reproduce with `python -I tools/audit/pass_bench.py --run finalsingleview --seconds 5 --seats 1 4 --render 0 --maps map00_crossroads`.
+
+All 84 process samples completed, with no script or shader errors and no oversized packet warnings. The logs contained 28 renderer light cleanup errors, four invalid HUD diamond polygons and two early console binding lookups. The HUD projection and console guards were added in the QA follow-up after these measurements.
+
+### Four-player samples after Phase 8
+
+Same field definitions as the Phase 5 matrix. Host and client 1 are the rendered views.
+
+#### Host
+
+| Map | R | Z | s | Frames | FPS | Low | Frame | Process | Render CPU | GPU | Phys | Draws | RAM | VRAM | Tick | RX | TX | RPC P/W/Z |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| map00_crossroads | 1 | 6 | 3.01 | 149 | 49.8 | 15.5 | 20.07 | 4.51 | 5.23 | 2.21 | 3.02 | 2126 | 1432 | 1326 | 59.9 | 3.49 | 28.96 | 90/14/60 |
+| map00_crossroads | 15 | 26 | 3.01 | 140 | 46.9 | 32.6 | 21.30 | 5.68 | 6.01 | 2.22 | 4.51 | 2182 | 1446 | 1363 | 60.2 | 3.57 | 42.99 | 91/14/60 |
+| map00_crossroads | 30 | 26 | 3.00 | 114 | 38.2 | 30.3 | 26.16 | 6.96 | 6.39 | 2.35 | 6.71 | 2257 | 1485 | 1373 | 59.6 | 3.62 | 47.21 | 90/13/59 |
+| map01_kaltenbrunn | 1 | 6 | 3.00 | 448 | 149.6 | 80.5 | 6.69 | 2.50 | 1.80 | 1.34 | 0.74 | 960 | 1443 | 1399 | 60.0 | 3.53 | 25.39 | 90/14/58 |
+| map01_kaltenbrunn | 15 | 26 | 3.01 | 276 | 92.1 | 57.9 | 10.86 | 3.70 | 2.34 | 1.30 | 2.03 | 1044 | 1445 | 1400 | 60.1 | 3.54 | 41.90 | 90/14/61 |
+| map01_kaltenbrunn | 30 | 25 | 3.01 | 193 | 64.5 | 41.7 | 15.51 | 4.42 | 3.18 | 1.29 | 4.06 | 1073 | 1449 | 1407 | 60.2 | 3.60 | 48.42 | 91/14/60 |
+| map02_totenhafen | 1 | 6 | 3.00 | 671 | 224.1 | 120.4 | 4.46 | 1.51 | 1.38 | 1.34 | 0.46 | 882 | 1474 | 1518 | 60.0 | 3.56 | 24.75 | 90/13/41 |
+| map02_totenhafen | 15 | 19 | 3.00 | 475 | 158.6 | 99.5 | 6.30 | 2.10 | 1.60 | 1.32 | 0.99 | 923 | 1475 | 1519 | 60.3 | 3.57 | 35.28 | 90/14/60 |
+| map02_totenhafen | 30 | 25 | 3.01 | 373 | 124.3 | 66.0 | 8.04 | 2.60 | 1.82 | 1.35 | 1.55 | 939 | 1476 | 1519 | 59.9 | 3.48 | 41.25 | 90/14/60 |
+| map04a_thalbach | 1 | 4 | 3.00 | 820 | 273.3 | 149.4 | 3.66 | 1.26 | 1.10 | 0.96 | 0.34 | 519 | 1446 | 1493 | 59.9 | 3.54 | 25.05 | 90/13/50 |
+| map04a_thalbach | 15 | 24 | 3.01 | 444 | 148.2 | 80.4 | 6.75 | 2.36 | 1.38 | 0.96 | 1.17 | 530 | 1447 | 1492 | 59.9 | 3.51 | 41.76 | 90/14/60 |
+| map04a_thalbach | 30 | 24 | 3.00 | 548 | 182.9 | 87.5 | 5.47 | 1.97 | 1.15 | 0.96 | 0.90 | 463 | 1447 | 1492 | 60.3 | 3.46 | 43.41 | 91/14/61 |
+| map04b_kranich | 1 | 3 | 3.00 | 750 | 250.3 | 137.8 | 4.00 | 1.40 | 1.30 | 0.92 | 0.30 | 753 | 1497 | 1445 | 60.0 | 3.54 | 21.66 | 90/13/46 |
+| map04b_kranich | 15 | 17 | 3.00 | 682 | 227.5 | 98.9 | 4.40 | 1.91 | 0.92 | 0.91 | 0.47 | 105 | 1503 | 1449 | 60.0 | 3.53 | 36.65 | 90/14/60 |
+| map04b_kranich | 30 | 24 | 3.00 | 630 | 210.4 | 114.2 | 4.75 | 2.03 | 0.92 | 0.91 | 0.61 | 101 | 1503 | 1449 | 60.0 | 3.51 | 43.35 | 90/14/60 |
+| map04c_groomlake | 1 | 4 | 3.00 | 952 | 317.3 | 100.6 | 3.15 | 1.08 | 0.98 | 0.95 | 0.21 | 388 | 1509 | 1496 | 59.9 | 3.54 | 22.93 | 90/13/60 |
+| map04c_groomlake | 15 | 21 | 3.00 | 536 | 178.7 | 94.6 | 5.60 | 1.96 | 1.25 | 0.96 | 0.82 | 434 | 1511 | 1497 | 59.9 | 3.48 | 36.52 | 90/14/60 |
+| map04c_groomlake | 30 | 24 | 3.00 | 462 | 154.3 | 92.4 | 6.48 | 2.24 | 1.33 | 1.00 | 1.03 | 499 | 1512 | 1497 | 59.9 | 3.54 | 39.60 | 90/14/60 |
+| map04d_mondlicht | 1 | 2 | 3.00 | 1022 | 340.7 | 184.2 | 2.93 | 1.07 | 0.91 | 0.76 | 0.20 | 314 | 1518 | 1479 | 60.0 | 3.54 | 23.73 | 90/13/46 |
+| map04d_mondlicht | 15 | 13 | 3.00 | 774 | 258.4 | 126.6 | 3.87 | 1.50 | 0.94 | 0.75 | 0.41 | 308 | 1520 | 1478 | 60.3 | 3.57 | 37.89 | 91/14/61 |
+| map04d_mondlicht | 30 | 22 | 3.00 | 710 | 236.7 | 120.2 | 4.22 | 1.63 | 1.00 | 0.79 | 0.46 | 307 | 1521 | 1478 | 60.0 | 3.52 | 41.10 | 90/14/60 |
+
+#### Client 1
+
+| Map | R | Z | s | Frames | FPS | Low | Frame | Process | Render CPU | GPU | Phys | Draws | RAM | VRAM | Tick | RX | TX | RPC P/W/Z |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| map00_crossroads | 1 | 6 | 3.00 | 161 | 53.7 | 15.1 | 18.62 | 4.58 | 5.23 | 2.16 | 2.05 | 2169 | 1430 | 1298 | 59.3 | 9.67 | 1.14 | 89/0/0 |
+| map00_crossroads | 15 | 26 | 3.00 | 153 | 51.0 | 33.8 | 19.59 | 5.40 | 5.90 | 2.22 | 3.10 | 2238 | 1443 | 1333 | 59.9 | 14.55 | 1.19 | 90/0/0 |
+| map00_crossroads | 30 | 26 | 3.01 | 122 | 40.6 | 26.9 | 24.64 | 6.74 | 6.75 | 2.33 | 5.14 | 2303 | 1480 | 1347 | 59.4 | 16.15 | 1.19 | 89/0/0 |
+| map01_kaltenbrunn | 1 | 6 | 3.00 | 486 | 161.9 | 92.3 | 6.18 | 2.41 | 1.67 | 1.32 | 0.57 | 889 | 1438 | 1366 | 59.9 | 8.45 | 1.17 | 90/0/0 |
+| map01_kaltenbrunn | 15 | 26 | 3.01 | 336 | 111.9 | 64.1 | 8.94 | 3.35 | 2.05 | 1.28 | 1.12 | 984 | 1442 | 1370 | 59.8 | 13.97 | 1.16 | 90/0/0 |
+| map01_kaltenbrunn | 30 | 25 | 3.01 | 228 | 75.9 | 53.5 | 13.17 | 4.21 | 2.86 | 1.27 | 2.65 | 993 | 1445 | 1377 | 59.8 | 16.21 | 1.19 | 90/0/0 |
+| map02_totenhafen | 1 | 6 | 3.00 | 708 | 235.8 | 139.0 | 4.24 | 1.47 | 1.34 | 1.27 | 0.36 | 849 | 1471 | 1482 | 59.9 | 8.24 | 1.18 | 90/0/0 |
+| map02_totenhafen | 15 | 19 | 3.00 | 535 | 178.3 | 109.7 | 5.61 | 2.03 | 1.48 | 1.27 | 0.60 | 885 | 1473 | 1483 | 60.3 | 11.62 | 1.18 | 90/0/0 |
+| map02_totenhafen | 30 | 25 | 3.00 | 441 | 147.1 | 76.0 | 6.80 | 2.48 | 1.65 | 1.28 | 0.79 | 904 | 1473 | 1484 | 60.3 | 13.60 | 1.16 | 90/0/0 |
+| map04a_thalbach | 1 | 4 | 3.01 | 826 | 274.9 | 164.2 | 3.64 | 1.28 | 1.12 | 0.97 | 0.28 | 545 | 1441 | 1455 | 59.9 | 8.33 | 1.17 | 90/0/0 |
+| map04a_thalbach | 15 | 24 | 3.00 | 453 | 150.9 | 77.1 | 6.63 | 2.69 | 1.37 | 0.95 | 0.77 | 560 | 1490 | 1455 | 59.6 | 13.94 | 1.16 | 89/0/0 |
+| map04a_thalbach | 30 | 24 | 3.00 | 564 | 187.8 | 94.6 | 5.32 | 2.04 | 1.20 | 0.96 | 0.59 | 493 | 1504 | 1455 | 60.2 | 14.57 | 1.17 | 91/0/0 |
+| map04b_kranich | 1 | 3 | 3.00 | 745 | 248.3 | 154.2 | 4.03 | 1.42 | 1.34 | 0.93 | 0.26 | 787 | 1499 | 1408 | 60.3 | 7.17 | 1.19 | 91/0/0 |
+| map04b_kranich | 15 | 17 | 3.00 | 740 | 246.8 | 108.1 | 4.05 | 1.75 | 0.97 | 0.92 | 0.28 | 267 | 1504 | 1411 | 59.7 | 12.48 | 1.18 | 90/0/0 |
+| map04b_kranich | 30 | 24 | 3.00 | 687 | 229.0 | 131.7 | 4.37 | 1.90 | 0.96 | 0.92 | 0.36 | 239 | 1504 | 1411 | 60.0 | 14.25 | 1.17 | 90/0/0 |
+| map04c_groomlake | 1 | 4 | 3.00 | 1027 | 342.3 | 118.5 | 2.92 | 1.04 | 0.90 | 0.90 | 0.16 | 313 | 1510 | 1455 | 60.0 | 7.65 | 1.18 | 90/0/0 |
+| map04c_groomlake | 15 | 21 | 3.00 | 652 | 217.4 | 125.9 | 4.60 | 1.77 | 1.09 | 0.90 | 0.39 | 333 | 1512 | 1456 | 59.6 | 12.15 | 1.14 | 89/0/0 |
+| map04c_groomlake | 30 | 24 | 3.00 | 606 | 202.0 | 121.3 | 4.95 | 1.91 | 1.12 | 0.93 | 0.44 | 333 | 1512 | 1456 | 59.6 | 13.20 | 1.18 | 89/0/0 |
+| map04d_mondlicht | 1 | 2 | 3.00 | 1036 | 345.3 | 203.1 | 2.90 | 1.07 | 0.92 | 0.74 | 0.15 | 334 | 1520 | 1438 | 60.0 | 7.92 | 1.18 | 90/0/0 |
+| map04d_mondlicht | 15 | 13 | 3.00 | 773 | 257.8 | 137.7 | 3.88 | 1.55 | 0.99 | 0.74 | 0.29 | 334 | 1521 | 1437 | 59.7 | 12.79 | 1.17 | 89/0/0 |
+| map04d_mondlicht | 30 | 22 | 3.00 | 710 | 236.6 | 138.5 | 4.23 | 1.70 | 1.00 | 0.74 | 0.34 | 324 | 1521 | 1437 | 59.6 | 13.73 | 1.16 | 89/0/0 |
+
+#### Client 2
+
+| Map | R | Z | s | Frames | FPS | Low | Frame | Process | Render CPU | GPU | Phys | Draws | RAM | VRAM | Tick | RX | TX | RPC P/W/Z |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| map00_crossroads | 1 | 6 | 3.00 | 431 | 143.8 | 58.1 | 6.96 | 2.46 | – | – | 0.80 | – | 1722 | – | 60.0 | 9.68 | 1.16 | 90/0/0 |
+| map00_crossroads | 15 | 26 | 3.00 | 434 | 144.8 | 77.5 | 6.91 | 3.02 | – | – | 1.03 | – | 1761 | – | 60.0 | 14.20 | 1.19 | 90/0/0 |
+| map00_crossroads | 30 | 26 | 3.00 | 433 | 144.4 | 68.9 | 6.93 | 3.18 | – | – | 1.36 | – | 1808 | – | 60.0 | 15.58 | 1.21 | 90/0/0 |
+| map01_kaltenbrunn | 1 | 6 | 3.00 | 435 | 145.0 | 84.4 | 6.90 | 1.82 | – | – | 0.73 | – | 1805 | – | 59.9 | 8.46 | 1.17 | 90/0/0 |
+| map01_kaltenbrunn | 15 | 26 | 3.00 | 435 | 145.0 | 80.7 | 6.90 | 2.46 | – | – | 0.94 | – | 1814 | – | 59.9 | 13.86 | 1.17 | 90/0/0 |
+| map01_kaltenbrunn | 30 | 25 | 3.01 | 435 | 144.7 | 71.9 | 6.91 | 2.73 | – | – | 1.30 | – | 1822 | – | 60.1 | 15.88 | 1.21 | 91/0/0 |
+| map02_totenhafen | 1 | 6 | 3.00 | 435 | 144.9 | 86.7 | 6.90 | 1.19 | – | – | 0.72 | – | 1997 | – | 59.9 | 8.24 | 1.18 | 90/0/0 |
+| map02_totenhafen | 15 | 19 | 3.00 | 435 | 145.0 | 75.1 | 6.89 | 1.64 | – | – | 0.87 | – | 2000 | – | 60.0 | 11.74 | 1.18 | 90/0/0 |
+| map02_totenhafen | 30 | 25 | 3.01 | 435 | 144.7 | 74.3 | 6.91 | 1.91 | – | – | 0.90 | – | 2001 | – | 60.2 | 13.62 | 1.18 | 91/0/0 |
+| map04a_thalbach | 1 | 4 | 3.00 | 435 | 144.9 | 95.1 | 6.90 | 1.00 | – | – | 0.67 | – | 1946 | – | 59.9 | 8.35 | 1.17 | 90/0/0 |
+| map04a_thalbach | 15 | 24 | 3.01 | 435 | 144.8 | 74.3 | 6.91 | 1.79 | – | – | 0.95 | – | 1948 | – | 60.2 | 13.90 | 1.18 | 91/0/0 |
+| map04a_thalbach | 30 | 24 | 3.00 | 435 | 144.9 | 88.8 | 6.90 | 1.56 | – | – | 0.84 | – | 1948 | – | 59.9 | 14.34 | 1.15 | 90/0/0 |
+| map04b_kranich | 1 | 3 | 3.00 | 435 | 144.9 | 102.3 | 6.90 | 1.11 | – | – | 0.55 | – | 1960 | – | 60.0 | 7.32 | 1.18 | 90/0/0 |
+| map04b_kranich | 15 | 17 | 3.00 | 434 | 144.8 | 83.6 | 6.91 | 1.53 | – | – | 0.46 | – | 1964 | – | 60.0 | 11.76 | 1.18 | 90/0/0 |
+| map04b_kranich | 30 | 24 | 3.00 | 435 | 144.9 | 98.6 | 6.90 | 1.63 | – | – | 0.54 | – | 1964 | – | 59.9 | 14.35 | 1.17 | 90/0/0 |
+| map04c_groomlake | 1 | 4 | 3.00 | 435 | 145.0 | 107.1 | 6.90 | 0.90 | – | – | 0.36 | – | 2009 | – | 59.7 | 7.65 | 1.16 | 89/0/0 |
+| map04c_groomlake | 15 | 21 | 3.00 | 435 | 145.0 | 98.0 | 6.90 | 1.52 | – | – | 0.53 | – | 2011 | – | 60.0 | 12.21 | 1.17 | 90/0/0 |
+| map04c_groomlake | 30 | 24 | 3.00 | 435 | 144.9 | 93.4 | 6.90 | 1.57 | – | – | 0.57 | – | 2011 | – | 59.9 | 13.25 | 1.20 | 90/0/0 |
+| map04d_mondlicht | 1 | 2 | 3.00 | 435 | 144.9 | 110.0 | 6.90 | 0.88 | – | – | 0.35 | – | 2011 | – | 60.0 | 7.90 | 1.18 | 90/0/0 |
+| map04d_mondlicht | 15 | 13 | 3.00 | 435 | 145.0 | 96.0 | 6.90 | 1.32 | – | – | 0.52 | – | 2012 | – | 60.0 | 12.51 | 1.18 | 90/0/0 |
+| map04d_mondlicht | 30 | 22 | 3.00 | 435 | 144.9 | 97.9 | 6.90 | 1.38 | – | – | 0.55 | – | 2012 | – | 59.9 | 13.75 | 1.17 | 90/0/0 |
+
+#### Client 3
+
+| Map | R | Z | s | Frames | FPS | Low | Frame | Process | Render CPU | GPU | Phys | Draws | RAM | VRAM | Tick | RX | TX | RPC P/W/Z |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| map00_crossroads | 1 | 6 | 3.00 | 430 | 143.4 | 50.0 | 6.97 | 2.45 | – | – | 0.85 | – | 1721 | – | 60.0 | 9.61 | 1.16 | 90/0/0 |
+| map00_crossroads | 15 | 26 | 3.00 | 434 | 144.8 | 76.6 | 6.90 | 3.05 | – | – | 1.05 | – | 1761 | – | 60.0 | 14.22 | 1.19 | 90/0/0 |
+| map00_crossroads | 30 | 26 | 3.00 | 433 | 144.4 | 65.6 | 6.92 | 3.24 | – | – | 1.33 | – | 1807 | – | 60.0 | 15.81 | 1.21 | 90/0/0 |
+| map01_kaltenbrunn | 1 | 6 | 3.00 | 434 | 144.6 | 68.6 | 6.91 | 1.95 | – | – | 0.73 | – | 1773 | – | 59.9 | 8.46 | 1.17 | 90/0/0 |
+| map01_kaltenbrunn | 15 | 26 | 3.00 | 435 | 144.9 | 77.9 | 6.90 | 2.51 | – | – | 0.93 | – | 1813 | – | 59.9 | 13.98 | 1.17 | 90/0/0 |
+| map01_kaltenbrunn | 30 | 25 | 3.00 | 435 | 145.0 | 72.2 | 6.90 | 3.11 | – | – | 1.31 | – | 1881 | – | 59.9 | 16.31 | 1.20 | 90/0/0 |
+| map02_totenhafen | 1 | 6 | 3.00 | 435 | 144.9 | 92.4 | 6.90 | 1.18 | – | – | 0.73 | – | 2057 | – | 59.9 | 8.24 | 1.18 | 90/0/0 |
+| map02_totenhafen | 15 | 19 | 3.00 | 435 | 144.9 | 77.9 | 6.90 | 1.66 | – | – | 0.86 | – | 2060 | – | 59.9 | 11.93 | 1.18 | 90/0/0 |
+| map02_totenhafen | 30 | 25 | 3.00 | 435 | 144.9 | 69.2 | 6.90 | 1.88 | – | – | 0.91 | – | 2061 | – | 59.9 | 14.04 | 1.16 | 90/0/0 |
+| map04a_thalbach | 1 | 4 | 3.00 | 434 | 144.7 | 74.8 | 6.91 | 1.04 | – | – | 0.66 | – | 2006 | – | 59.6 | 8.36 | 1.18 | 90/0/0 |
+| map04a_thalbach | 15 | 24 | 3.00 | 435 | 145.0 | 77.8 | 6.90 | 2.03 | – | – | 0.93 | – | 2055 | – | 59.9 | 13.93 | 1.17 | 90/0/0 |
+| map04a_thalbach | 30 | 24 | 3.00 | 435 | 145.0 | 79.4 | 6.90 | 1.56 | – | – | 0.86 | – | 2055 | – | 59.9 | 14.45 | 1.15 | 90/0/0 |
+| map04b_kranich | 1 | 3 | 3.00 | 435 | 145.0 | 102.6 | 6.90 | 1.06 | – | – | 0.54 | – | 2020 | – | 60.0 | 7.15 | 1.18 | 90/0/0 |
+| map04b_kranich | 15 | 17 | 3.01 | 435 | 144.7 | 87.1 | 6.91 | 1.55 | – | – | 0.46 | – | 2023 | – | 59.9 | 12.40 | 1.18 | 90/0/0 |
+| map04b_kranich | 30 | 24 | 3.00 | 435 | 144.9 | 94.8 | 6.90 | 1.67 | – | – | 0.52 | – | 2023 | – | 59.9 | 14.42 | 1.18 | 90/0/0 |
+| map04c_groomlake | 1 | 4 | 3.00 | 435 | 144.9 | 105.2 | 6.90 | 0.89 | – | – | 0.35 | – | 2069 | – | 59.9 | 7.65 | 1.18 | 90/0/0 |
+| map04c_groomlake | 15 | 21 | 3.00 | 435 | 145.0 | 99.4 | 6.90 | 1.45 | – | – | 0.53 | – | 2071 | – | 60.0 | 12.18 | 1.16 | 90/0/0 |
+| map04c_groomlake | 30 | 24 | 3.00 | 435 | 144.9 | 92.5 | 6.90 | 1.65 | – | – | 0.56 | – | 2071 | – | 59.9 | 13.18 | 1.17 | 90/0/0 |
+| map04d_mondlicht | 1 | 2 | 3.00 | 435 | 145.0 | 108.3 | 6.90 | 0.90 | – | – | 0.35 | – | 2071 | – | 60.0 | 7.92 | 1.18 | 90/0/0 |
+| map04d_mondlicht | 15 | 13 | 3.00 | 435 | 145.0 | 95.8 | 6.90 | 1.33 | – | – | 0.50 | – | 2072 | – | 60.0 | 12.34 | 1.18 | 90/0/0 |
+| map04d_mondlicht | 30 | 22 | 3.00 | 435 | 144.9 | 90.8 | 6.90 | 1.36 | – | – | 0.56 | – | 2072 | – | 59.9 | 13.61 | 1.17 | 90/0/0 |
