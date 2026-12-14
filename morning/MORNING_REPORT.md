@@ -1,6 +1,6 @@
 # Morning report: UPDATE 36, The Deep
 
-**State: on branch `u36-deep`, NOT on master** (the order said don't merge). Master was merged into it, the suite ran on the result, it's pushed. Merging is one step for you: `morning/NEEDS_DEVIN.md`. Codex did T-415 to T-417 and ran out; I did T-418 to T-422.
+**State: merged to master on your word ("ok merge", 2026-12-13) and pushed: press UPDATE.** Master was merged into the branch first, so the merge was clean. Codex did T-415 to T-417 and ran out; I did T-418 to T-422.
 
 - **What's new:** three levels under the Crossroads Inn.
   - The Smugglers' Galleries (−2): Root Hall, the Chapel, the Tally Room, the Brine Cistern, the Crawl, the Collapse.
@@ -31,7 +31,7 @@
   - Three older launcher trailers still end on a GRAVELIGHT card.
   - Co-op details: the canopy isn't mirrored to clients, tracers are host-only.
   - Full list: `docs/NOT_DONE.md` A32, A33, D13.
-- **What ran:** RANSUMMARY
+- **What ran:** script check 1,419 scripts, 0 failed; 168 unit tests on the areas touched since T-421 (fear director, snatch, Deep body, story props, lobby, player card, profile, perks, Mole Rat Rum), all green; the Fear check probe (exit 0, no script errors); the stills and the clip (exit 0). The full unit suite was still running at the merge: its result follows in the next commit, and any red gets fixed on master.
 
 ---
 
