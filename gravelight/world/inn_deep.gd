@@ -334,9 +334,10 @@ func _process(delta: float) -> void:
 		var cell: Node3D = gen.groups[centre]
 		cell.visible = absf(centre.y-at.y)<5 and centre.distance_squared_to(at)<625
 	var shaking := Time.get_ticks_msec()*0.001 < shock_until
+	var off_e := float(GLData.table("fear").lights.get("off_energy", 0.42))
 	for lamp in gen.lamps:
 		if lamp.is_visible_in_tree():
-			lamp.light_energy = 3.8 if lit or now < float(dying.get(lamp,0.0)) else 0.42
+			lamp.light_energy = 3.8 if lit or now < float(dying.get(lamp,0.0)) else off_e
 			if shaking and lamp.global_position.distance_to(shock_at) < 16:
 				lamp.light_energy *= randf_range(0.15,1.1)
 	if at.y < -6:
@@ -407,16 +408,21 @@ func say(words: String) -> void:
 	hide_toast.tween_property(toast,"modulate:a",0.0,0.6)
 
 ## T-419: the power trips. The lamps die one after another from the far end toward you (fear.json lights.step_s).
+## T-422: only the ones you can see (within lights.wave_m), the first lights.lead_s after the trip's sound; the rest
+## go at once, out of sight.
 func trip_wave(at: Vector3) -> void:
-	var order: Array = gen.lamps.duplicate()
+	var L: Dictionary = GLData.table("fear").lights
+	var reach := float(L.get("wave_m", 1000.0))
+	var order: Array = gen.lamps.filter(func(l: OmniLight3D) -> bool: return l.global_position.distance_to(at) < reach)
 	order.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool:
 		return a.global_position.distance_squared_to(at) > b.global_position.distance_squared_to(at))
-	var step := float(GLData.table("fear").lights.step_s)
+	var step := float(L.step_s)
+	var lead := float(L.get("lead_s", 0.0))
 	var now := Time.get_ticks_msec()*0.001
 	dying.clear()
 	for i: int in order.size():
-		dying[order[i]] = now + step*i
-	shock(at,step*order.size())
+		dying[order[i]] = now + lead + step*i
+	shock(at,lead + step*order.size())
 
 ## A blast or a cave-in: the lamps near it gutter for `seconds`.
 func shock(at: Vector3, seconds: float) -> void:

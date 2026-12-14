@@ -38,6 +38,8 @@ Update this file when an item closes (or delete the line).
 31. Unclear: bots alone reaching round 20-25 (only roughly met); bots never ride the Kaltenbrunn lift [QA_REPORT_U07; T-056]
 32. UPDATE 36 (the Deep, branch u36-deep): other players don't see your snatch canopy (the body falls and lands through the position sync); the bots' fire at the Nachtmahr draws tracers on the host only; the ambusher has no dedicated "half out of the ceiling" clip (the sprinter's grab); "lamps draw them" is left to hearing [T-419, T-420]
 33. UPDATE 36 voices are Kokoro placeholders: ELEVENLABS_API_KEY was not set (the script is in NEEDS_DEVIN) [T-421]
+34. UPDATE 36 §1: three launcher trailers still end on a GRAVELIGHT card (the teaser, the gameplay trailer, the anime trailer); re-cutting them was outside the order. The full list of where the old name is left: docs/u36/GRAVELIGHT_LEFTOVERS.md [T-422]
+35. UPDATE 36 FPS: with the Deep built, Map 0's surface ran about 1.1 ms a frame slower (70.2 vs 76.3 FPS mean, one 90 s bench each); not profiled, may be partly run-to-run noise; repeat the before/after pair (`GPU_BENCH_OK=1 tools/gpu_bench.sh <tag> --ab=no_deep`) or profile TheDeep's per-frame work on the surface [T-422]
 
 ## B. Known bugs still open
 1. **T-380: crash getting into the Ho 229** (heap corruption), cause not found; four boardings since without a crash [T-380]
@@ -58,6 +60,8 @@ Update this file when an item closes (or delete the line).
 16. Unclear: a zombie's fall speed has no limit off a floor; explosions cost 9-35 ms in a pack
 17. Two unit tests fail on master (found 2026-12-11, the rest of the 4,022 pass): `test_npc_life` "warm hands meet under the chin" (idle_k 0.12, hands 0.41 m apart: the warm idle never blends in within 4 s) and `test_progression` "challenge progress and completion" (challenge XP 2100, expected 1500)
 18. `test_movement_perf` "a dressed body merged ahead is the body merged on the spot" fails on u36-deep (living false), with no change to ZombieBody since 11d3ebc5; likely the same timing flake [T-418/T-419 suite]
+19. UPDATE 36 snatch: in one Fear-check probe run it dived and left without taking anyone, twice, right after a down and revive in the run before; the clean rerun took the player both times. Not reproduced; the probe (gravelight/tools_src/fear_check.gd) now logs each catch condition at the dive [T-422]
+20. UPDATE 36 snatch: "leave it alive" dropped the probe's player onto a roof 10.7 m up (round 1, the yard north of the Inn), downed there. Whether a squadmate can reach a downed player on that roof to revive them is not checked; the drop picks a point over the horde, not a reachable one [T-422]
 
 ## C. Waiting on you
 1. **The GitHub repo is PUBLIC with the purchased mocap pack in it.** Make it private, or purge the pack from history
@@ -104,7 +108,7 @@ Update this file when an item closes (or delete the line).
 10. Never with a real pad (U30/U32 menus); the web build never opened in a browser
 11. Nobody has listened to the 2,349 ElevenLabs takes or the room acoustics [T-260, T-205]
 12. Unproven: whether the daily Supabase keep-alive stops the pauses; what the bench rule costs in bot survival
-13. UPDATE 36: the Deep never played by hand: the ambushes, the Fear Director's pacing, the snatch and the freefall, the body sounds, the new Nachtmahr in flight; co-op only in headless tests [T-415..T-421]
+13. UPDATE 36: the Deep never played by hand: the ambushes, the Fear Director's pacing, the snatch and the freefall, the body sounds, the new Nachtmahr in flight; co-op only in headless tests. The Fear check (docs/u36/FEAR_CHECK.md) is twelve scripted real-time runs: timelines and pictures, not a player's fright [T-415..T-422]
 
 ## E. Placeholders and stand-ins in shipped content
 1. **The Bowie has no weapon-bar icon** (`bake_weapon_icons` needs a render) [T-412]

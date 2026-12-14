@@ -55,6 +55,12 @@ func test_the_director_never_piles_on() -> void:
 	assert_false(Fear.may_scare(after, "sound", now, 0, cfg, false), "nothing inside the gap")
 	assert_false(Fear.may_scare(rich, "ambush", now, int(cfg.round_cap), cfg, false), "the round's cap")
 	assert_true(Fear.may_scare(rich, "silence", now, int(cfg.round_cap), cfg, false), "the cap counts big scares only")
+	var small := rich.duplicate()   # T-422: the small ones keep their own gap
+	small.last_kind = "silence"
+	small.last_any = now - 12.0
+	assert_false(Fear.may_scare(small, "sound", now, 0, cfg, false), "no voice 12 s after a silence")
+	small.last_any = now - float(cfg.small_gap_s) - 1.0
+	assert_true(Fear.may_scare(small, "sound", now, 0, cfg, false), "after the small gap it may")
 
 
 func test_grabs_are_fair() -> void:
@@ -242,3 +248,29 @@ func test_online_the_owner_gets_the_long_hold() -> void:
 	assert_false(victim.sprinter_held())
 	assert_false(victim.ambush_held)
 	_teardown_world()
+
+
+## T-422 (the Fear check): the power trip is a wave you can see. Only the lamps within lights.wave_m take part, the
+## farthest first, the first lights.lead_s after the trip; the rest go at once; a dead lamp keeps off_energy.
+func test_the_power_trip_is_a_wave_you_can_see() -> void:
+	var L: Dictionary = GLData.table("fear").lights
+	assert_lt(float(L.off_energy), 0.2, "a dead lamp leaves the room dark, not dimmed")
+	assert_between(float(L.lead_s), 0.2, 1.5, "the trip's sound first, then the first lamp")
+	var deep: Node3D = (load("res://gravelight/world/inn_deep.gd") as GDScript).new()
+	var root: Node3D = Node3D.new()
+	add_child_autofree(root)
+	for x: float in [2.0, 10.0, 20.0, 60.0]:
+		var l: OmniLight3D = OmniLight3D.new()
+		root.add_child(l)
+		l.global_position = Vector3(x, -8, 0)
+		deep.gen.lamps.append(l)
+	var t0: float = Time.get_ticks_msec() * 0.001
+	deep.trip_wave(Vector3.ZERO)
+	var dying: Dictionary = deep.dying
+	assert_false(dying.has(deep.gen.lamps[3]), "the lamp 60 m off is out of sight: no part in the wave")
+	assert_eq(dying.size(), 3)
+	var t20: float = float(dying[deep.gen.lamps[2]]) - t0
+	assert_almost_eq(t20, float(L.lead_s), 0.05, "the farthest seen lamp goes first, lead_s after the trip")
+	assert_gt(float(dying[deep.gen.lamps[0]]), float(dying[deep.gen.lamps[1]]), "toward you: the nearest goes last")
+	assert_lt(float(dying[deep.gen.lamps[0]]) - t0, 2.0, "the whole wave you see is over inside 2 s")
+	deep.free()

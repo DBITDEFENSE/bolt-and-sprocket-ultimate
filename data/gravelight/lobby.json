@@ -12,7 +12,7 @@
   "play_again_s": 45,
   "recent_squad_max": 20,
   "start_rounds": {},
-  "invite_line": "Join my squad in GRAVELIGHT: open Co-op > Join with a Code and type %s",
+  "invite_line": "Join my squad in Claude Zombies: open Co-op > Join with a Code and type %s",
   "lineup": {
     "view": [720, 430],
     "fov": 30.0,

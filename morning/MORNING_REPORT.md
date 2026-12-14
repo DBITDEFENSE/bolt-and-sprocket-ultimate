@@ -1,3 +1,40 @@
+# Morning report: UPDATE 36, The Deep
+
+**State: on branch `u36-deep`, NOT on master** (the order said don't merge). Master was merged into it, the suite ran on the result, it's pushed. Merging is one step for you: `morning/NEEDS_DEVIN.md`. Codex did T-415 to T-417 and ran out; I did T-418 to T-422.
+
+- **What's new:** three levels under the Crossroads Inn.
+  - The Smugglers' Galleries (−2): Root Hall, the Chapel, the Tally Room, the Brine Cistern, the Crawl, the Collapse.
+  - The Workings (−3): the Pump Hall's power switch, the lift, the rail.
+  - The Bottom (−4).
+  - Four packed-earth seals that only a blast opens.
+  - Mole Rat Rum at the chapel altar (the 15th tonic).
+- **Things in the walls:** 13 ambush spots (roof, wall, floor, one body under a sack) and a Fear Director that picks scares when you are doing well: the power trips, cave-ins, a voice behind you, silence.
+  - Each spot warns you first (a scrape, a breath, trickling earth); shooting it on the warning makes it drop early with no grab.
+  - Settings > Gameplay > Fear (the Deep): Off / Normal / Nightmare.
+- **The Nachtmahr:** redrawn (a starved man as a bat, in a gas mask fused into the face). On the surface it now dives on someone in the open and carries them up.
+  - Kill it low and it crashes with you. Kill it high and you fall: DEPLOY for a chute or you're downed. Never an instant death.
+- **The body:** breath and a heartbeat in the dark and in tight spots, hands that shake after a grab, music that thins out with depth. 100 new lines for the squad, 3 new quick-chat lines, a letter and a child's drawing to find.
+- **How to try it:** Crossroads Inn.
+  - Throw a frag at the packed earth in the Old Cellar's west arch, or pay 1,000 at the yard well or the crypt's ossuary.
+  - The lift is in the Tally Room (1,250).
+  - For the snatch: stand alone in the open yard.
+- **Pictures:** 68 in `docs/u36/shots/` (every room, lamps on and off, a blast, a grab, the snatch from both sides, the Nachtmahr old and new), a 28 s clip, and the launcher news entry with seven pictures and the clip.
+- **Fear check** (`docs/u36/FEAR_CHECK.md`, 12 scripted runs): 9 of 12 landed on paper, the cave-in half. Two failed and were reworked, then landed on the rerun: the power trip (nothing you could see for 5 s, rooms barely darker) and the director's pacing (small scares every 10 s; now 35 s apart). Open: the snatch once missed after a revive, and once dropped someone on a roof.
+- **Fixed on the way:**
+  - The snatch's carry view showed its belly; now you look up into the mask.
+  - A snatcher removed mid-carry now lets go of its victim. Before, it left the victim held by a freed node, which flooded the log with errors.
+  - Four player-visible "Gravelight"s: the player card, the co-op invite, the profile import error, a perk story.
+- **Frame time:** on your 5090, one 90 s bench each: Map 0 without the Deep 76.3 FPS mean (1% low 37.9); with it, on the surface, 70.2 (33.1), about 1 ms a frame more, maybe partly noise; in the Deep 82.9 (39.8), the cheapest place on the map. The mean holds 60 everywhere; the 1% lows miss it everywhere, as before.
+- **Not done / not seen:**
+  - Nobody has played the Deep by hand. Every scare was checked on paper and in pictures only.
+  - The new voices are placeholders; ElevenLabs wasn't set up here.
+  - Three older launcher trailers still end on a GRAVELIGHT card.
+  - Co-op details: the canopy isn't mirrored to clients, tracers are host-only.
+  - Full list: `docs/NOT_DONE.md` A32, A33, D13.
+- **What ran:** RANSUMMARY
+
+---
+
 # Morning report: UPDATE 32 (your follow-ups after UPDATE 30)
 
 **State: all on master, 2026-12-09. Press UPDATE.** No work order file; your sentences are quoted in `docs/DECISIONS.md` T-401 to T-406.

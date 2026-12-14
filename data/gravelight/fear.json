@@ -15,6 +15,8 @@
   "budget": {"calm_above": 0.55, "rate": 0.05, "max": 3.0, "struggling_hp": 0.5},
   "relief_s": 40.0,
   "min_gap_s": 20.0,
+  "small_gap_s": 35.0,
+  "_small_gap_doc": "T-422 (the Fear check): min_gap_s counts from the last big scare only, so while you stayed calm the small ones came every 10 to 12 s (a silence, a voice, a silence in 22 s), and a silence only works if it is rare. No scare of any kind on the same player inside small_gap_s of the last one.",
   "round_cap": 4,
   "scares": {
     "_doc": "cost: budget spent; big: counts toward round_cap and starts relief_s; host: a gameplay scare (the host decides; else each peer for its own player).",
@@ -50,7 +52,7 @@
     "breath_db": -4.0
   },
   "dark": {"_doc": "Inside the Deep only (below below_y on Map 0): an ordinary zombie swing deals damage_mult while the Deep's power is off (Zombie._hit_damage). Every mode; nothing outside the Deep changes.", "below_y": -6.0, "damage_mult": 1.15},
-  "lights": {"_doc": "The power trip: the Deep's lamps die one after another toward the player, step_s apart, and the Pump Hall's switch has to be thrown again.", "step_s": 0.32},
+  "lights": {"_doc": "The power trip: the Deep's lamps die one after another toward the player, step_s apart, and the Pump Hall's switch has to be thrown again.", "step_s": 0.32, "wave_m": 26.0, "lead_s": 0.6, "off_energy": 0.12, "_t422": "T-422 rework after the Fear check: the wave was every lamp in the Deep, farthest first, so for 5 s nothing you could see happened and the near ones died 5 to 8 s after the trip; now only the lamps within wave_m of you take part (the rest go at once, out of sight), the first lead_s after the trip's sound. A dead lamp kept 0.42 of 3.8 and the rooms read barely darker; off_energy 0.12 leaves your own lamp's pool and dark past it."},
   "cave_in": {
     "_doc": "A section of roof drops into a doorway near the player (within near_m, at least clear_m from them) whose loss still leaves the two sides joined another way; it crumbles after min_s..max_s.",
     "near_m": 12.0,

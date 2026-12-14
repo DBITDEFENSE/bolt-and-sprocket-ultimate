@@ -546,7 +546,7 @@ static func export_image(identity: Dictionary, display_name: String, size: Vecto
 		var y: int = (size.y - w / 5) / 2
 		back.blit_rect(card_img, Rect2i(Vector2i.ZERO, card_img.get_size()), Vector2i(80, y))
 		ImageText.draw(back, stamp, "PLAYER CARD", Vector2(80, y - 36), 44, MenuKit.GOLD)
-		ImageText.draw(back, mono, "GRAVELIGHT  ·  Player Card", Vector2(80, y + w / 5 + 64), 26, MenuKit.DIM)
+		ImageText.draw(back, mono, "CLAUDE ZOMBIES  ·  Player Card", Vector2(80, y + w / 5 + 64), 26, MenuKit.DIM)
 	else:
 		var em: Image = _emblem_art(str(f["emblem"]), Vector2i(440, 440))
 		if em != null:
@@ -577,7 +577,7 @@ static func export_image(identity: Dictionary, display_name: String, size: Vecto
 		if pic != null and sy + 320.0 < size.y:
 			back.blit_rect(pic, Rect2i(0, 0, 300, 300), Vector2i((size.x - 300) / 2, int(sy)))
 			_frame(back, Rect2i((size.x - 300) / 2, int(sy), 300, 300), 4, BORDER)
-		_centre_line(back, mono, "GRAVELIGHT  ·  Player Card", size.y - 70.0, 26, MenuKit.DIM)
+		_centre_line(back, mono, "CLAUDE ZOMBIES  ·  Player Card", size.y - 70.0, 26, MenuKit.DIM)
 	_frame(back, Rect2i(Vector2i.ZERO, size), 6, BORDER)
 	return back
 

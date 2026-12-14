@@ -36,7 +36,10 @@
     "climb_mps": 7.0,
     "drift_mps": 3.0,
     "carry_s": 7.5,
-    "hang_m": 1.7,
+    "hang_m": 2.0,
+    "hang_forward_m": 1.35,
+    "carry_pitch_deg": 25.0,
+    "_doc": "T-422 retune after the first rendered look: you hang hang_m below it and hang_forward_m ahead of its centre, in front of its hands, and it carries you nose up only carry_pitch_deg, so looking up you see the cracked eyepieces and the unhinged jaw, not its belly (at 55 degrees and 0.35 m its face pointed at the sky).",
     "drop_over_horde_m": 30.0
   },
   "health": {

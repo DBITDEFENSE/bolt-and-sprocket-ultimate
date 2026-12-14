@@ -248,6 +248,15 @@ func _enter(s: int) -> void:
 			_net_cue("shot_down")
 
 
+## Freed while it still holds someone (the map going away, a peer's copy dropped, a tool): let go, so the body is
+## never left holding a freed carrier.
+func _exit_tree() -> void:
+	var p: Player = _carrying
+	_carrying = null
+	if p != null and is_instance_valid(p) and p.carry == self:
+		p.end_carry(self)
+
+
 func begin() -> void:
 	_enter(St.CIRCLE)
 
@@ -465,7 +474,7 @@ func _pose(delta: float) -> void:
 	if _wing_r != null:
 		_wing_r.rotation.z = a
 	# carrying, it rears up (nose high) so the one it holds hangs under its hands, facing its face
-	var pitch: float = deg_to_rad(55.0) if state == St.CARRY else (deg_to_rad(-30.0) if state == St.DIVE else 0.0)
+	var pitch: float = deg_to_rad(float(cfg().carry.get("carry_pitch_deg", 25.0))) if state == St.CARRY else (deg_to_rad(-30.0) if state == St.DIVE else 0.0)
 	_model.rotation.x = lerp_angle(_model.rotation.x, pitch, 1.0 - exp(-6.0 * delta))
 	# the jaw: shut on the circle, wide on the dive, unhinged and working while it holds you
 	if _jaw != null:
@@ -517,7 +526,8 @@ func _carry_tick(delta: float) -> void:
 	var p: Player = _carrying
 	if p == null or not is_instance_valid(p) or p.carry != self:
 		return
-	var hang: Vector3 = global_transform * Vector3(0, -float(cfg().carry.hang_m), -0.35)
+	var C: Dictionary = cfg().carry
+	var hang: Vector3 = global_transform * Vector3(0, -float(C.hang_m), -float(C.get("hang_forward_m", 0.35)))
 	p.global_position = hang
 	p.velocity = vel
 	if p.is_local and not p.is_bot:

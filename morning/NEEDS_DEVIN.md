@@ -1,5 +1,13 @@
 # NEEDS DEVIN
 
+## 2026-12-13 (UPDATE 36, The Deep: on branch `u36-deep`, NOT on master)
+- [ ] **Merge it when you're happy** (the work order said: don't merge into master yourself). In the main folder: `git fetch`, `git checkout master`, `git merge --no-ff origin/u36-deep`, `git push`. Master was already merged into `u36-deep` and the suite ran on the result, so this should go through clean. Keep the word GRAVELIGHT out of the merge message: the launcher's Patch notes show master's commit subjects. After the push, players see it with UPDATE.
+- [ ] **Play the Deep once by hand** (Crossroads Inn: the west arch in the Old Cellar, the rope well in the yard, or the crypt's ossuary). Nobody has played it with hands: the ambushes, the power trip, the snatch and the fall were checked in scripted runs and still pictures only (`docs/u36/FEAR_CHECK.md` says which scares landed on paper and which I doubt).
+- [ ] **The new voices are local placeholders** (Kokoro): `ELEVENLABS_API_KEY` wasn't set. 112 lines in `docs/u36/VOICE_SCRIPT_T421.md`: being grabbed, freed, snatched, falling, deploying, landing, the first time in the Deep, the lights going out, the squad's calls, and three new quick-chat lines. Set the key and run the command at the top of that file, or record them.
+- [ ] **Your call on the Fear setting's default** (Gameplay > Fear (the Deep): Off / Normal / Nightmare; Normal now). The snatch stays on at Off, because the order calls it gameplay.
+- [ ] **Two branches both have a T-417.** `u36-deep` (blast walls) and the unmerged `claude/u38-voices` (more takes, conversations, bots). I kept UPDATE 36's numbers; the voices branch should take the next free number when it merges.
+- [ ] **Three launcher trailers still end on a GRAVELIGHT card** (the teaser, the gameplay trailer, the anime trailer). Re-cutting them was not in this order. Say so and I swap the end cards the way T-414 did for UPDATE 34/35. The full list of where the old name is left: `docs/u36/GRAVELIGHT_LEFTOVERS.md`.
+
 ## 2026-12-09, night (UPDATE 32: best moments, films, cards, bot mode, the review's fixes)
 - [ ] **Say what you clicked in the Store when it crashed**, and play one session with **Safe mode** on (launcher > Settings). If the Store and the jet stop crashing there, the cause is the renderer on its own thread.
 - [ ] **Play one match and look at Best moments** on the After-Action Report. Does the HUD blink when a moment is taken? Is there HUD in the pictures (Open folder)? If it blinks: `data/gravelight/moments.json` `hide_hud: false`.

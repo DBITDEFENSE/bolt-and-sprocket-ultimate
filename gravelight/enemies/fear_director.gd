@@ -88,6 +88,8 @@ static func may_scare(mind: Dictionary, kind: String, now: float, round_big_coun
 	var since: float = now - float(mind.get("last_big", -1e9))
 	if since < float(cfg.min_gap_s):
 		return false
+	if now - float(mind.get("last_any", -1e9)) < float(cfg.get("small_gap_s", 0.0)):
+		return false   # T-422: no scare of any kind right after another (the small ones came every 10 s)
 	if bool(scare.big) and (since < float(cfg.relief_s) or round_big_count >= int(cfg.round_cap)):
 		return false
 	return true
@@ -443,6 +445,7 @@ func note_scare(p: Player, kind: StringName) -> void:
 	note("%s on %d (calm %.2f)" % [kind, p.player_id, float(_mind(p.player_id).calm)])
 	var mind: Dictionary = _mind(p.player_id)
 	mind.last_kind = String(kind)
+	mind.last_any = now_s()
 	var scare: Dictionary = GLData.table("fear").scares.get(String(kind), {})
 	if bool(scare.get("big", false)):
 		mind.last_big = now_s()

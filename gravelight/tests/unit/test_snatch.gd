@@ -139,6 +139,16 @@ func _fall_node() -> Node3D:
 	return null
 
 
+func test_freed_while_carrying_it_lets_go() -> void:
+	await _setup_world()
+	var s: Node3D = _snatcher()
+	s.call(&"_take", victim)
+	assert_eq(victim.carry, s, "carried")
+	s.free()
+	assert_null(victim.carry, "the body is not left holding a freed carrier")
+	_teardown_world()
+
+
 func test_it_takes_you_up_and_you_face_it() -> void:
 	await _setup_world()
 	var s: Node3D = _snatcher()

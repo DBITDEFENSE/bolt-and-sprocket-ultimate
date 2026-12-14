@@ -2,6 +2,52 @@
   "_comment": "The launcher reads this file from the branch of the channel the player is on (origin/<branch>:launcher/feed.json), so news goes live with a push, no launcher rebuild. Images: 'art/<file>' = bundled with the launcher (launcher/assets/art); 'repo:<path>' = a file in the game repo (shown once installed); 'repo:launcher/assets/news/<file>' = both (a launcher built after the picture shows it at once, an older one after UPDATE). 'images' adds a gallery to the article ({src, caption} or a plain path). Items with 'channels' only show on those channels. 'hero': true puts it in the big carousel. 'upcoming' is the Upcoming tab: proposals, no dates. How to add things: launcher/README.md.",
   "news": [
     {
+      "id": "u36-deep",
+      "type": "video",
+      "hero": true,
+      "date": "2026-12-13",
+      "tag": "UPDATE 36",
+      "title": "The Deep: three levels under the Crossroads Inn, things in the walls, and the Nachtmahr takes people",
+      "summary": "Below the Inn's cellars are the smugglers' galleries, the old mine workings and one chamber at the bottom. Blow the packed-earth seals with a grenade, drink Mole Rat Rum at the chapel altar and watch the ceiling. The Nachtmahr was redrawn, and now it carries people off.",
+      "body": "Getting down. On the Crossroads Inn the cellars now go on. Pay 1,000 for the rope in the yard's well or the one in the crypt's ossuary, or blow the packed earth at the Old Cellar's west arch with a grenade for a free ladder. Level −2 is the Smugglers' Galleries: Root Hall, the Smugglers' Chapel, the Tally Room (ammo), the Brine Cistern (you wade), the Crawl (prone only) and the Collapse, with a cache behind another seal. The lift cage (1,250) goes down to the Workings: throw the power in the Pump Hall, blow the rail's seal for a short way back, and blow the last shaft to reach the Bottom. What is down there is a witness's account, not an answer.\n\nBlast walls. Four seals of packed earth. A frag, a launcher round, a rifle grenade, the gramophone's blast or a Rocket Man take-off opens them; bullets don't.\n\nThings in the walls. Some ceilings, walls and floors hold a zombie. Each one warns you first: a scrape, a breath and trickling earth about a second before it moves. A ceiling or a wall grabs and holds you: mash Use, knife it, or let a squadmate shoot it off. A floor takes your ankle. One body under a sack doesn't move the first times you pass. If you shoot the ceiling when you hear it, it drops early and doesn't get you. The lamps can trip, dying one after another toward you, until someone throws the switch in the Pump Hall again. Settings, Gameplay, Fear (the Deep): Off, Normal or Nightmare.\n\nThe Nachtmahr. Redrawn as a starved man turned bat, in a gas mask fused into its face, one eye bulging through a broken eyepiece and the jaw hanging open. On the surface (never in the Deep) it circles screeching, then dives on someone in the open, lifts them 34 m and carries them off. Kill it low and it crashes with you. Kill it high and it lets go: press DEPLOY before the last 4 m for a parachute, or the landing downs you. Leave it alive and it drops you over the horde. It is never instant death, and squadmates call it out when it circles.\n\nSmaller things. Mole Rat Rum, the fifteenth tonic, at the chapel altar: below ground you move faster crouched or prone, blasts and cave-ins can't stagger you, and you can dig the soft earth piles; its upgrades let you feel what waits in the roof or floor and break a grip sooner. Your character breathes harder in the dark and in tight places, the music thins out the deeper you go, and 100 new lines for the squad (placeholder voices for now). Three new quick-chat lines. A letter and a child's drawing to find.\n\nThe update is on its own branch while it is being checked, so it is not in the stable game yet.",
+      "image": "repo:launcher/assets/news/u36_deep_snatch.jpg",
+      "video": {
+        "src": "repo:launcher/media/u36_deep_walkthrough_720p.mp4",
+        "label": "Watch the walk-through (no sound)",
+        "duration": "0:28"
+      },
+      "images": [
+        {
+          "src": "repo:launcher/assets/news/u36_deep_snatch.jpg",
+          "caption": "Carried off: the Nachtmahr's face from below."
+        },
+        {
+          "src": "repo:launcher/assets/news/u36_deep_grab.jpg",
+          "caption": "The Root Hall ceiling lets go of one."
+        },
+        {
+          "src": "repo:launcher/assets/news/u36_deep_root_hall.jpg",
+          "caption": "Root Hall, Level −2, lamps on."
+        },
+        {
+          "src": "repo:launcher/assets/news/u36_deep_lights_out.jpg",
+          "caption": "The Brine Cistern after the lamps trip."
+        },
+        {
+          "src": "repo:launcher/assets/news/u36_deep_chapel.jpg",
+          "caption": "The Smugglers' Chapel: Mole Rat Rum at the altar."
+        },
+        {
+          "src": "repo:launcher/assets/news/u36_deep_blast.jpg",
+          "caption": "A frag against the west arch's packed earth."
+        },
+        {
+          "src": "repo:launcher/assets/news/u36_deep_deploy.jpg",
+          "caption": "Dropped high: press the key for the parachute."
+        }
+      ]
+    },
+    {
       "id": "u35-church",
       "type": "video",
       "hero": true,

@@ -17,7 +17,8 @@ extends Node
 ## Flags: --secs=N (the measured window, 300), --seed=N (385), --bots=N (3), --map=<map id> (map00_crossroads),
 ## --preset=low|medium|high (high), --downs=a,b (window seconds at which bot 1, bot 2 .. are put down; 60,180),
 ## --player-down=s (the player is put down then, a bot gets them up; 120; -1 = never), --ab=t385_off (T-385's
-## changes off: the "before" from the same build), --render (a real window: the GPU bench, see gpu_bench.sh; frame
+## changes off: the "before" from the same build; no_deep: Map 0 without UPDATE 36's Deep; at_deep: the window spent in
+## the Deep's Root Hall, the squad with you), --render (a real window: the GPU bench, see gpu_bench.sh; frame
 ## times then include the renderer and the report adds the engine's render times), --csv=<path> (every frame's row).
 ## The profile and settings it writes are its own `_qa_` files, never the owner's.
 
@@ -142,6 +143,8 @@ func _ready() -> void:
 	GLSettings.values["bot_local_ai"] = false   # no Ollama
 	if "t385_off" in _ab:
 		HitchWarm.on = false
+	if "no_deep" in _ab:   # T-422: Map 0 without the Deep (UPDATE 36): the "before" from the same build
+		MapRoot.skip_deep = true
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_priority = 100000   # last in the process pass: the frame is measured from here to here
 	for i: int in AudioServer.bus_count:
@@ -387,6 +390,11 @@ func _process(_delta: float) -> void:
 func _begin_window() -> void:
 	_in_window = true
 	_win_t0 = _t
+	if "at_deep" in _ab and _map.has_node("TheDeep"):   # T-422: the window spent in the Deep's Galleries (Root Hall)
+		_map.player.global_position = Vector3(10.0, -9.9, 11.0)
+		for v: Variant in _map.players.values():
+			if v != _map.player and v is Player:
+				(v as Player).global_position = Vector3(9.0 + randf() * 2.0, -9.9, 12.5)
 	var s0: int = Time.get_ticks_usec()
 	var stack: PackedStringArray = ["res://gravelight", "res://core", "res://assets", "res://data", "res://addons"]
 	while not stack.is_empty():

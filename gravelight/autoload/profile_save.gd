@@ -403,7 +403,7 @@ static func read_import(file: String) -> Dictionary:
 	if int(v) > CURRENT_VERSION:
 		return {"ok": false, "error": "That profile is from a newer version of the game (v%d, this one reads up to v%d)." % [int(v), CURRENT_VERSION]}
 	if not data.has("xp") and not data.has("stats") and not data.has("rank"):
-		return {"ok": false, "error": "That file doesn't look like a GRAVELIGHT profile."}
+		return {"ok": false, "error": "That file doesn't look like a Claude Zombies profile."}
 	var bad: String = shape_error(data)
 	if bad != "":
 		return {"ok": false, "error": bad}
