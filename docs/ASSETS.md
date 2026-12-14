@@ -269,3 +269,11 @@ Nothing is built yet. Rules for when it is:
 ## Immersion pass · runtime character assemblies
 
 The 88 fitted humanoids and Winder use the original art and license. Runtime derivatives include fitted heads and clothes, face shapes, cut geometry, shader dyes and LOD indices. The 89 compressed CPU geometry companions have an adjoining [source record](../assets/ours/characters/cast/geometry/SOURCE.txt) and [license](../assets/ours/characters/cast/geometry/LICENSE.txt). No hosted assets were imported. See the [cast source](../assets/ours/characters/cast/SOURCE.txt), [cast license](../assets/ours/characters/cast/LICENSE.txt), [Winder source](../assets/ours/characters/winder/SOURCE.txt) and [Winder license](../assets/ours/characters/winder/LICENSE.txt).
+
+## Claude Zombies held and mounted props
+
+| Changed asset | Source and terms | Use |
+|---|---|---|
+| [../assets/materials/shaders/weapon.gdshader](../assets/materials/shaders/weapon.gdshader) | In-house GRAVELIGHT material, [source](../assets/materials/shaders/SOURCE.txt) and [license](../assets/materials/shaders/LICENSE.txt) | Filtered surface finish, Nachtglas glazes and dust for static wall displays |
+
+The procedural bevels, chalk projection, material noise and hand animation accents are generated at runtime in `gravelight/weapons/`. They use the project's existing shapes, textures and prop IDs. No model or clip was imported or redistributed.

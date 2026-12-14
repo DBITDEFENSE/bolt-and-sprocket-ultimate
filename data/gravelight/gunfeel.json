@@ -1,4 +1,8 @@
 {
+  "inspect_max_move": 0.01,
+  "inspect_max_turn_squared": 0.01,
+  "inspect_quiet_s": 0.5,
+  "wisp_drift": 0.25,
   "_doc": "UPDATE 25 (T-350..T-357): the numbers of the first-person feel that are not per weapon: the camera's motion, the gun's spring layers, the off-hand, the watch, brass, movement sounds, the pad. These are the CLASSIC values (what the game did before UPDATE 25, lifted out of the scripts); the Heavy preset is an overlay in data/gravelight/feel/*.json (GLFeel). Speeds and how they are reached stay in player.json / movement.json; per-weapon numbers in weapons.json (each row's `feel` and `recoil`). Each section below has one owner (docs/u25/CONTRACT.md); add keys in your own section only.",
   "layers": {
     "_doc": "The panel's layer switches (GLFeel.layer_on / layer_k): each layer of the gun's and the camera's motion can be felt alone. A layer multiplies its own output by layer_k(name); off = that term is zero, nothing else changes.",

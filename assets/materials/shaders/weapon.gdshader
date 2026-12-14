@@ -35,6 +35,7 @@ uniform vec3 fwd_axis = vec3(0.0, 0.0, -1.0);
 uniform vec3 up_axis = vec3(0.0, 1.0, 0.0);
 uniform float wear = 0.5;
 uniform float grime = 0.5;
+uniform float display_dust = 0.0;
 uniform float scratches = 0.5;
 uniform float frost = 0.0;
 uniform float nachtglas = 0.0;
@@ -200,6 +201,17 @@ void fragment() {
 	base = mix(base, base * vec3(0.4, 0.36, 0.3) + vec3(0.02, 0.018, 0.012), dirt);
 	r_out = mix(r_out, 0.9, dirt * 0.7);
 	m_out *= 1.0 - dirt * 0.5;
+	// A rubbed finish catches light on the ridges of the grain. Wear takes polish off
+	// high spots first. Reuse the filtered fields above to avoid extra texture reads.
+	float polish = micro * ao * (1.0 - dirt) * (1.0 - worn) * smoothstep(0.34, 0.67, n_mid);
+	base *= mix(vec3(1.0), mix(vec3(0.93, 1.01, 1.09), vec3(1.07, 1.03, 0.95), wood), polish);
+	r_out -= polish * mix(0.056, 0.09 * band, wood);
+	// A mounted display gathers dust predominantly on its upper faces. It uses the same
+	// opaque draw as the source material, with no extra transparent film.
+	float dust = display_dust * smoothstep(-0.22, 0.84, up_face) * (0.20 + 0.35 * n_mid);
+	base = mix(base, vec3(0.31, 0.275, 0.21), dust);
+	r_out = mix(r_out, 0.88, dust);
+	m_out *= 1.0 - dust;
 	vec3 dbg8 = base;
 
 	// ---- frost on the up faces (cold maps)
@@ -230,7 +242,10 @@ void fragment() {
 		float halo = smoothstep(0.67, 0.97, v1) * 0.13;
 		vec3 glass = base * vec3(0.3, 0.16, 0.45) + vec3(0.035, 0.012, 0.07);
 		base = mix(base, glass, nachtglas * 0.85);
-		r_out = mix(r_out, 0.16, nachtglas);
+		// Violet facets glaze over the quieter glass. Only the near view resolves the bevel.
+		float glaze = smoothstep(0.76, 0.96, v1) * (1.0 - vein) * micro;
+		base += vec3(0.038, 0.016, 0.07) * glaze * nachtglas;
+		r_out = mix(r_out, 0.39 - 0.11 * glaze, nachtglas);
 		m_out = mix(m_out, 0.45, nachtglas);
 		vec3 glow = mix(vec3(0.36, 0.075, 0.95) * (vein + halo), vec3(1.0, 0.42, 0.07), amber);
 		emis = nachtglas * glow * mix(0.68, 1.22, micro);
@@ -265,7 +280,7 @@ void fragment() {
 	}
 	ALBEDO = base;
 	METALLIC = clamp(m_out, 0.0, 1.0);
-	ROUGHNESS = clamp(r_out, 0.04, 1.0);
+	ROUGHNESS = clamp(r_out, mix(0.35, 0.25, near_camera), 1.0);
 	AO = ao;
 	AO_LIGHT_AFFECT = 0.6;
 	EMISSION = emis;

@@ -49,6 +49,17 @@ static func _tick_frost() -> void:
 		set_frost(frost_for_map(mid))
 
 
+## The mounted prop uses its own copy so the held item stays clean. Keeping it in the same
+## cache means live map frost updates both copies together.
+static func display_material(src: ShaderMaterial) -> ShaderMaterial:
+	var key: String = "display|%d" % src.get_instance_id()
+	if not _cache.has(key):
+		var display: ShaderMaterial = src.duplicate(false) as ShaderMaterial
+		display.set_shader_parameter("display_dust", 1.0)
+		_cache[key] = display
+	return _cache[key]
+
+
 ## Wraps the GLB surfaces under `root` (meshes tagged meta "glb"). opts: upgraded, camo, finish, palette, scale,
 ## fit (model_fit "shader": wear, grime, scratches, bluing [r,g,b], wood {material: share}).
 static func apply(root: Node3D, opts: Dictionary) -> void:

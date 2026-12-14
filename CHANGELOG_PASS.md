@@ -26,3 +26,9 @@ Branch `pass/immersion-overhaul` starts at `e9dc80cfd` in the standalone Graveli
 - The licensed Starter 2.7 recordings now contribute upper-body movement aligned to gait contact windows. Existing foot tracks and root speeds drive the stride. Directional reactions, head tracking, terrain contact, speech and remote interaction poses use the same rig.
 - Retain authored motion where the installed takes lack a matching action, including barrier work and vaulting. The original pose library is the fallback on machines missing the licensed files. No new mocap files are distributed. The full run passed 3,872 of 3,874 on the first attempt. Two failed fixtures then passed on rerun after normalizing ledger line endings and pruning freed ragdolls before test setup.
 - GUT passed 3,874 tests.
+
+## Phase 3 · Held props and world displays
+
+- Reuse the 31 shared prop families and upgraded variants across held, remote and world presentations. Refine the surface shader, silhouette details, chalk display, movement accents and idle inspection without modifying weapon data or simulation timings. The inspect gesture runs after an idle interval to avoid changing the input map.
+- The numeric tuning scan caught moved source ranges. The updated ranges include the original pose blocks and new interpolation, with inspection thresholds and smoke drift in the existing feel table. The failing scan and presentation tests were rerun after correction. The six runtime-built models keep the project geometry path. Existing effects, recoil, reload timings and moving pieces remain the underlying systems. These are presentation changes, without a new bespoke mocap take or new asset pack for every family.
+- GUT passed 3,883 tests.

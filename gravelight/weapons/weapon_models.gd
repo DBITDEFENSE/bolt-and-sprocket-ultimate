@@ -253,8 +253,9 @@ static func base_mat(kind: String) -> StandardMaterial3D:
 				"fieldgray": Color(0.24, 0.26, 0.22), "olive": Color(0.22, 0.24, 0.14), "steel": Color(0.55, 0.56, 0.58)}[kind]
 			m.albedo_color = col
 			m.metallic = 0.85 if kind in ["blued", "steel"] else 0.45
-			m.roughness = 0.42 if kind == "blued" else (0.3 if kind == "steel" else 0.7)
-			m.roughness_texture = _noise_tex("metal_rough", 7, 0.05, _gradient([[0.0, Color(0.35, 0.35, 0.35)], [1.0, Color(0.85, 0.85, 0.85)]]), false)
+			# Restrict polished highlights so the low end of the noise never reads as chrome.
+			m.roughness = 0.51 if kind == "blued" else (0.44 if kind == "steel" else 0.77)
+			m.roughness_texture = _noise_tex("brushed_finish", 7, 0.05, _gradient([[0.0, Color(0.6, 0.6, 0.6)], [1.0, Color.WHITE]]), false)
 			m.uv1_scale = Vector3(6, 6, 6)
 			m.normal_enabled = true
 			m.normal_texture = _noise_tex("metal_normal", 11, 0.12, null, true)
@@ -281,7 +282,10 @@ static func base_mat(kind: String) -> StandardMaterial3D:
 			m.albedo_texture = _noise_tex("grain_" + kind, 3 + kind.length(), 0.012, _gradient(stops), false)
 			# Stretched along Z (the stock's length) for grain.
 			m.uv1_scale = Vector3(9, 9, 0.6)
-			m.roughness = 0.62
+			m.roughness = 0.68
+			# Follow the same stretched grain field as the base colour.
+			m.roughness_texture = _noise_tex("grain_polish_" + kind, 3 + kind.length(), 0.012,
+					_gradient([[0.0, Color.WHITE], [1.0, Color(0.62, 0.62, 0.62)]]), false)
 			m.normal_enabled = true
 			m.normal_texture = _noise_tex("wood_normal", 5, 0.06, null, true)
 			m.normal_scale = 0.25
@@ -331,6 +335,10 @@ static func base_mat(kind: String) -> StandardMaterial3D:
 				m.normal_texture = _noise_tex("leather_normal", 49, 0.9, null, true)
 				m.normal_scale = 0.35
 			if kind == "chalk":
+				m.cull_mode = BaseMaterial3D.CULL_DISABLED
+				m.albedo_texture = _noise_tex("chalk_grain", 89, 0.36,
+						_gradient([[0.0, Color(0.46, 0.42, 0.38)], [0.53, Color(0.86, 0.84, 0.8)], [1.0, Color.WHITE]]), false)
+				m.uv1_scale = Vector3(2.0, 8.0, 1.0)
 				m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 				m.emission_enabled = true
 				m.emission = Color(0.8, 0.85, 0.8)
@@ -345,7 +353,9 @@ static func base_mat(kind: String) -> StandardMaterial3D:
 		"nachtglas", "nachtglas_wood":
 			m.albedo_color = Color(0.08, 0.03, 0.13) if kind == "nachtglas" else Color(0.14, 0.05, 0.18)
 			m.metallic = 0.4
-			m.roughness = 0.12
+			m.roughness = 0.41
+			m.roughness_texture = _noise_tex("vein_polish", 61, 0.045,
+					_gradient([[0.0, Color.WHITE], [1.0, Color(0.68, 0.68, 0.68)]]), false, FastNoiseLite.FRACTAL_RIDGED)
 			m.emission_enabled = true
 			m.emission_texture = _noise_tex("veins", 61, 0.045, _gradient([[0.0, Color(0, 0, 0)], [0.78, Color(0, 0, 0)], [0.84, Color(0.55, 0.2, 1.0)],
 				[0.88, Color(0.05, 0.0, 0.08)], [0.93, Color(0, 0, 0)], [0.96, Color(1.0, 0.55, 0.15)], [1.0, Color(0.1, 0.02, 0.0)]]), false, FastNoiseLite.FRACTAL_RIDGED)
@@ -490,6 +500,14 @@ func _mesh(parent: Node3D, mesh: Mesh, pos: Vector3, kind: String, rot_deg: Vect
 
 
 func box(size: Vector3, pos: Vector3, kind: String, rot_deg: Vector3 = Vector3.ZERO, parent: Node3D = null) -> MeshInstance3D:
+	# Use the existing chamfer profile for broad flat pieces. Small trim keeps its twelve
+	# triangles. The new edge facets stay inside the old extents and share the profile materials.
+	if size.x >= 0.014 and size.y >= 0.018 and size.z >= 0.035 and (kind in METAL_KINDS or kind.begins_with("wood")):
+		var h: Vector2 = Vector2(size.z, size.y) * 0.5
+		var face: MeshInstance3D = prof([Vector2(-h.x, -h.y), Vector2(h.x, -h.y), h, Vector2(-h.x, h.y)], size.x, kind, 0.0, parent)
+		face.position = pos
+		face.rotation_degrees = rot_deg
+		return face
 	var bm: BoxMesh = BoxMesh.new()
 	bm.size = size
 	return _mesh(parent, bm, pos, kind, rot_deg)
@@ -2541,20 +2559,27 @@ static func _flash_texture() -> ImageTexture:
 
 ## Flattened chalk silhouette of a weapon for wall-buys (side view, along the wall's X axis).
 static func build_chalk(weapon_id: StringName, max_len: float = 1.2) -> Node3D:
-	var model: Node3D = build(weapon_id, false, &"")
-	var chalk: Material = base_mat("chalk")
-	_set_material_recursive(model, chalk)
-	for c: Node in model.get_children():
-		if c is Light3D:
-			c.queue_free()
+	# Project only the visible art. Repeated boards share one unlit surface per model,
+	# invalidated alongside the regular templates by WeaponGLB.reload().
+	var key: String = "chalk|%s|%s" % [weapon_id, WeaponGLB.wants(weapon_id)]
+	if not _templates.has(key):
+		var model: Node3D = build(weapon_id, false, &"")
+		var print_node: MeshInstance3D = MeshInstance3D.new()
+		print_node.name = "Imprint"
+		print_node.set_meta("length", model.get_meta("length", 0.6))
+		print_node.mesh = _chalk_mesh(model)
+		print_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_templates[key] = print_node
+		model.free()
+	var imprint: MeshInstance3D = _templates[key]
+	var length: float = float(imprint.get_meta("length"))
 	var flat: Node3D = Node3D.new()
 	flat.name = "Chalk"
-	var length: float = float(model.get_meta("length", 0.6))
 	var k: float = minf(1.0, max_len / maxf(0.1, length))
-	flat.scale = Vector3(k, k, 0.06)
-	model.rotation_degrees = Vector3(0, 90, 0)          # barrel (-Z) points toward +X along the wall
-	model.position = Vector3(length * 0.4, 0, 0)
-	flat.add_child(model)
+	flat.scale = Vector3(k, k, 1.0)
+	var copy: MeshInstance3D = imprint.duplicate() as MeshInstance3D
+	copy.position.x = length * 0.4
+	flat.add_child(copy)
 	return flat
 
 
@@ -2578,8 +2603,32 @@ static func model_bounds(n: Node3D) -> AABB:
 	return out
 
 
-static func _set_material_recursive(n: Node, mat: Material) -> void:
-	if n is MeshInstance3D:
-		(n as MeshInstance3D).material_override = mat
-	for c: Node in n.get_children():
-		_set_material_recursive(c, mat)
+## Bake the side projection directly in the plank plane. Packed transforms run in native code.
+## A common normal keeps the chalk grain continuous across the former part boundaries.
+static func _chalk_mesh(model: Node3D) -> ArrayMesh:
+	var vertices: PackedVector3Array = PackedVector3Array()
+	var project: Transform3D = Transform3D(Basis(Vector3.ZERO, Vector3.UP, Vector3.RIGHT), Vector3.ZERO)
+	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node as MeshInstance3D
+		if mi.mesh == null or not mi.visible:
+			continue
+		var xf: Transform3D = mi.transform
+		var parent: Node3D = mi.get_parent() as Node3D
+		while parent != null and parent != model and parent.visible:
+			xf = parent.transform * xf
+			parent = parent.get_parent() as Node3D
+		if parent == model:
+			vertices.append_array((project * xf) * mi.mesh.get_faces())
+	if vertices.is_empty():
+		return null
+	var normals: PackedVector3Array = PackedVector3Array()
+	normals.resize(vertices.size())
+	normals.fill(Vector3.FORWARD)
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, base_mat("chalk"))
+	return mesh
