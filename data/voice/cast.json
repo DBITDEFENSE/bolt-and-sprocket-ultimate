@@ -492,14 +492,14 @@
     "voice_notes": "A real person speaking English as a careful second language: a light German accent, played straight, never comic.",
     "actor": "[ACTOR]",
     "eleven": {
-     "voice_id": "RFtyfejD6QOP3xM6HxT7",
-     "voice_name": "Hannelore - Casual",
+     "voice_id": "bIoCL0WawJqLkKp9VM8G",
+     "voice_name": "Lucy - Warm, Swiss English",
      "source": "library",
      "design_prompt": "",
      "language": "en",
      "stability": 0.45,
      "similarity_boost": 0.75,
-     "why": "Hannelore - Casual (standard, young, female, casual, de): a young native-German woman, casual and clear: the talkative postwoman, bright when scared."
+     "why": "Lucy - Warm, Swiss English (german, young, female, pleasant, en): a young, bright Alemannic-accented woman: the talkative postwoman. (T-417: Hannelore was disabled by her owner in the Voice Library.)"
     }
    },
    "SOB": {
@@ -1084,14 +1084,14 @@
     "voice_notes": "",
     "actor": "[ACTOR]",
     "eleven": {
-     "voice_id": "RFtyfejD6QOP3xM6HxT7",
-     "voice_name": "Hannelore - Casual",
+     "voice_id": "BIvP0GN1cAtSRTxNHnWS",
+     "voice_name": "Ellen - Serious, Direct",
      "source": "library",
      "design_prompt": "",
      "language": "en",
      "stability": 0.5,
      "similarity_boost": 0.75,
-     "why": "Hannelore - Casual (standard, young, female, casual, de): a young native-German woman, clear and casual: the practical wages clerk."
+     "why": "Ellen - Serious, Direct (german, young, female, casual, en): a young German woman, practical and direct: the wages clerk. (T-417: Hannelore was disabled by her owner in the Voice Library.)"
     }
    },
    "HRM": {
