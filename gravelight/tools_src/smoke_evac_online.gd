@@ -1,0 +1,274 @@
+extends Node
+## Loopback: a client directs the flight, sees the host change the scene, then boards first.
+## Keep the test driver on the root across the network loading screen.
+const FAST := {"arm_down_at":0.2,"arm_down_seconds":0.5,"count_at":0.3,"ignite_at":1.1,"main_at":1.4,"liftoff_at":1.6,"gone_after":1.9}
+const MAP: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
+const HOST_TIMEOUT: float = 300.0
+const CLIENT_TIMEOUT: float = 280.0
+
+var _role: String = "host"
+var _port: int = 0
+var _child_pid: int = -1
+var _t: float = 0.0
+var _step: String = "lobby"
+var _step_t: float = 0.0
+var _fails: PackedStringArray = []
+var _client_result: Dictionary = {}
+var _done: bool = false
+var _log_path: String = ""
+
+
+func _ready() -> void:
+	if get_parent() != get_tree().root or name != "EvacOnlineSmoke":
+		var d: Node = (load("res://gravelight/tools_src/smoke_evac_online.gd") as GDScript).new() as Node
+		d.name = "EvacOnlineSmoke"
+		get_tree().root.add_child.call_deferred(d)
+		queue_free.call_deferred()
+		set_physics_process(false)
+		return
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--role="):
+			_role = a.get_slice("=", 1)
+		elif a.begins_with("--port="):
+			_port = int(a.get_slice("=", 1))
+	ProfileSave.path = "user://_qa_crossonline_%s.json" % _role
+	ProfileSave.profile = ProfileSave.new_profile()
+	_log_path = "user://_qa_crossonline_%s.log" % _role
+	var f: FileAccess = FileAccess.open(_log_path, FileAccess.WRITE)
+	if f != null:
+		f.close()
+	if _role == "host":
+		_start_host()
+	else:
+		_start_client()
+
+
+func _log(msg: String) -> void:
+	var line: String = "[evac_online:%s] %s" % [_role, msg]
+	print(line)
+	var f: FileAccess = FileAccess.open(_log_path, FileAccess.READ_WRITE)
+	if f != null:
+		f.seek_end()
+		f.store_line(line)
+		f.close()
+
+
+func _fail(msg: String) -> void:
+	_fails.append(msg)
+	_log("FAIL: " + msg)
+
+
+func _goto(step: String) -> void:
+	_log("step -> " + step)
+	_step = step
+	_step_t = 0.0
+
+
+func _start_host() -> void:
+	if _port <= 0:
+		var r: RandomNumberGenerator = RandomNumberGenerator.new()
+		r.randomize()
+		_port = r.randi_range(27100, 27900)
+	GameState.character_id = &"dutch"
+	if Net.host_game(_port, "127.0.0.1") != OK:
+		_fail("couldn't host on 127.0.0.1:%d (%s)" % [_port, Net.last_error])
+		_finish()
+		return
+	var args: PackedStringArray = ["--headless", "--audio-driver", "Dummy", "--path", ProjectSettings.globalize_path("res://"),
+		"res://gravelight/tools_src/smoke_evac_online.tscn", "--", "--role=client", "--port=%d" % _port]
+	_child_pid = OS.create_process(OS.get_executable_path(), args)
+	if _child_pid <= 0:
+		_fail("couldn't start the client process")
+		_finish()
+		return
+	_log("hosting on 127.0.0.1:%d, client process %d" % [_port, _child_pid])
+
+
+func _host_tick(_delta: float) -> void:
+	var map: MapRoot = get_tree().current_scene as MapRoot
+	match _step:
+		"lobby":
+			if Net.roster.size() >= 2 and Net.all_ready():
+				Net.start_match(MAP)
+				_goto("loading")
+			elif _step_t > 60.0:
+				_fail("the client never joined (roster %d)" % Net.roster.size())
+				_finish()
+		"loading":
+			if map != null and map.session != null and map.session.begun:
+				GameState.god_mode = true
+				map.director.set_physics_process(false)
+				RoundManager.stop()
+				map.get_node("Gameplay/InnOpening").cancel()
+				map.get_node("Gameplay/Door_Rocket").open()
+				var desk = map.get_node("LaunchDesk")
+				desk.launch.cfg = desk.launch.cfg.duplicate(true)
+				desk.launch.cfg.merge(FAST,true)
+				_goto("impact")
+		"impact":
+			if map.get_node("LaunchDesk").destroyed:
+				_log("client selected, ruins present on host")
+				_goto("vote")
+			elif _step_t>40:
+				_fail("host no impact "+str(map.players[2].global_position))
+				_finish()
+		"vote":
+			if not _client_result.is_empty():
+				_host_report()
+			elif GameState.flags.get("evac_count",0)==1:
+				var plane = map.get_node("EvacBomber")
+				if plane.departing:
+					_fail("solo vote took off")
+				map.player.global_position = plane.BOARD+Vector3.BACK*1.2
+				plane.interact(map.player)
+				_log("host voted "+str(plane.votes))
+				_goto("departure")
+			elif _step_t>20:
+				_fail("client failed to board")
+				_finish()
+		"departure":
+			if not _client_result.is_empty():
+				_host_report()
+			elif _step_t>25:
+				_fail("client failed to depart")
+				_finish()
+
+
+func _host_report() -> void:
+	for f: Variant in _client_result.get("fails", []):
+		_fails.append("client: " + str(f))
+	if not bool(_client_result.get("pass", false)) and (_client_result.get("fails", []) as Array).is_empty():
+		_fails.append("client reported FAIL")
+	_finish()
+
+
+# ================================================================== client
+
+func _start_client() -> void:
+	GameState.character_id = &"peg"
+	Net.joined.connect(func() -> void: Net.set_ready(true))
+	Net.join_failed.connect(func(reason: String) -> void:
+		_fail("join failed: " + reason)
+		_finish())
+	if Net.join_game("127.0.0.1", _port) != OK:
+		_fail("couldn't start connecting: " + Net.last_error)
+		_finish()
+
+
+func _client_tick(_delta: float) -> void:
+	var map: MapRoot = get_tree().current_scene as MapRoot
+	if _step != "lobby" and not Net.is_online():
+		_fail("lost the connection during '%s'" % _step)
+		_finish()
+		return
+	var me: Player = map.player if map != null else null
+	match _step:
+		"lobby":
+			if map!=null and map.session!=null and map.session.begun and me!=null and GameState.is_zone_open(&"STELLUNG"):
+				map.get_node("Gameplay/InnOpening").cancel()
+				var desk = map.get_node("LaunchDesk")
+				desk.launch.cfg = desk.launch.cfg.duplicate(true)
+				desk.launch.cfg.merge(FAST,true)
+				_goto("select")
+		"select":
+			var desk = map.get_node("LaunchDesk")
+			me.global_position = Vector3(116.85,0,25.93)
+			if _step_t>1 and desk.can_interact(me):
+				desk.submit(Vector2(12,8))
+				_goto("impact")
+		"impact":
+			var plane = map.get_node("EvacBomber")
+			if plane.ready_to_leave and map.has_node("BurnScar") and GameState.is_zone_open(&"HALLE_ZWEI"):
+				_log("client sees ruins and open hangar")
+				_goto("vote")
+		"vote":
+			me.global_position = Vector3(-106.24,0,25.3)
+			if _step_t>0.6:
+				map.session.request_interact(map.get_node("EvacBomber"))
+				_goto("departure")
+		"departure":
+			if map.get_node("EvacBomber").departing:
+				_log("client sees departure")
+				_goto("report")
+		"report":
+			if GameState.phase==GameState.Phase.GAME_OVER:
+				_log("client received results")
+				_client_finish()
+
+
+func _client_finish() -> void:
+	if _done:
+		return
+	_qa_send("result", {"pass": _fails.is_empty(), "fails": Array(_fails)})
+	_log("RESULT: %s" % ("PASS" if _fails.is_empty() else "FAIL"))
+	_done = true
+	get_tree().create_timer(1.5).timeout.connect(func() -> void:
+		Net.leave("")
+		get_tree().quit(0 if _fails.is_empty() else 1))
+
+
+# ================================================================== shared
+
+func _qa_send(what: String, data: Dictionary) -> void:
+	if Net.is_online():
+		rpc("_qa", what, data)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _qa(what: String, data: Dictionary) -> void:
+	if _role=="host" and what=="result":
+		_client_result = data
+
+
+func _physics_process(delta: float) -> void:
+	if _done:
+		return
+	_t += delta
+	_step_t += delta
+	if _role == "host":
+		if _t > HOST_TIMEOUT:
+			_fail("host timeout in step '%s'" % _step)
+			_finish()
+			return
+		_host_tick(delta)
+		if _client_result.is_empty() and _child_pid > 0 and _t > 5.0 and not OS.is_process_running(_child_pid) and _step != "lobby":
+			_fail("the client process exited early")
+			_finish()
+	else:
+		if _t > CLIENT_TIMEOUT:
+			_fail("client timeout in step '%s'" % _step)
+			_client_finish()
+			return
+		_client_tick(delta)
+
+
+func _kill_child() -> void:
+	if _child_pid > 0 and OS.is_process_running(_child_pid):
+		OS.kill(_child_pid)
+	_child_pid = -1
+
+
+func _finish() -> void:
+	if _done:
+		return
+	if _role != "host":
+		_client_finish()
+		return
+	_done = true
+	get_tree().create_timer(1.0).timeout.connect(_finish_host)
+
+
+func _finish_host() -> void:
+	_kill_child()
+	var ok: bool = _fails.is_empty()
+	if not ok:
+		var f: FileAccess = FileAccess.open("user://_qa_crossonline_client.log", FileAccess.READ)
+		if f != null:
+			print("[evac_online] --- client log ---")
+			print(f.get_as_text())
+			f.close()
+	for f2: String in _fails:
+		print("[evac_online] FAIL: " + f2)
+	print("[evac_online] RESULT: %s" % ("PASS" if ok else "FAIL"))
+	Net.leave("")
+	get_tree().quit(0 if ok else 1)

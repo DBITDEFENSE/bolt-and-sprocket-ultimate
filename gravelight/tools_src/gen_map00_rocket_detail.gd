@@ -531,7 +531,7 @@ static func _hut_detail(root: Node3D) -> void:
 	Props.block(fr, Vector3(-0.6, 1.3, -0.04), Vector3(0.6, 1.36, 0.04), "beam")
 	for k: int in 3:
 		Props.cyl(fr, Vector3(-0.4 + k * 0.4, 1.1, 0.05), 0.11, 0.24, "red_paint")
-	Props._noshadow(Props.block(gr, Vector3(r.position.x, 0.18, r.end.y + 0.005), Vector3(r.end.x, 0.9, r.end.y + 0.01), "grime"))
+	Props._noshadow(Props.block(gr, Vector3(r.position.x + 2.22, 0.18, r.end.y + 0.005), Vector3(r.end.x, 0.9, r.end.y + 0.01), "grime"))
 
 
 static func _tool_rack(tr: Node3D, w: float) -> void:
@@ -617,7 +617,7 @@ static func _signs(root: Node3D) -> void:
 		[lox + Vector3(-4.6, 1.5, 2.8), 180.0, "VORSICHT!\nFLÜSSIGER SAUERSTOFF", 0.8, "paint_cream"],
 		[Vector3(MapRocketGen.FLOOD_POS.x - 0.12, 2.0, MapRocketGen.FLOOD_POS.z), 90.0, "LEBENSGEFAHR!\nABSTAND HALTEN", 0.8, "paint_cream"],
 		[Vector3(o.position.x - 0.18, 2.3, (MapRocketGen.BUNKER_DOOR.x + MapRocketGen.BUNKER_DOOR.y) * 0.5), 90.0, "FEUERLEITSTAND", 1.1, "board_wood"],
-		[Vector3(MapRocketGen.HUT.position.x + 2.0, 2.0, MapRocketGen.HUT.end.y + 0.02), 180.0, "WACHE", 0.6, "board_wood"],
+		[Vector3(MapRocketGen.HUT.position.x + 3.0, 2.0, MapRocketGen.HUT.end.y + 0.02), 180.0, "WACHE", 0.6, "board_wood"],
 		[MapRocketGen.GEN_TRAILER + Vector3(0.6, 1.25, -0.86), 0.0, "VORSICHT!\nSTARKSTROM", 0.55, "paint_cream"],
 	]
 	for r: Array in rows:

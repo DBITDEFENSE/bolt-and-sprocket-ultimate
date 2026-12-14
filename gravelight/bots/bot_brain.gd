@@ -1577,7 +1577,10 @@ func los_point(from: Vector3, to: Vector3) -> bool:
 
 
 func snap(p: Vector3) -> Vector3:
-	return NavigationServer3D.map_get_closest_point(player.get_world_3d().navigation_map, p)
+	var nav_map := player.get_world_3d().navigation_map
+	if NavigationServer3D.map_get_iteration_id(nav_map)==0:
+		return p
+	return NavigationServer3D.map_get_closest_point(nav_map,p)
 
 
 func _snap(p: Vector3) -> Vector3:

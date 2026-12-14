@@ -183,6 +183,16 @@ func _ready() -> void:
 	_spawn_intel.call_deferred()
 	if Campaign.active:
 		ExfilPoint.spawn(self)   # the campaign's exfil beacon, from this map's json "exfil" block (T-033)
+	if map_id==&"map00_crossroads" and has_node("Gameplay/RocketLaunch"):
+		preload("res://gravelight/world/field_case.gd").populate(self)
+		var evacuation := preload("res://gravelight/world/airfield/evac_bomber.gd").new()
+		evacuation.name = "EvacBomber"
+		add_child(evacuation)
+		var desk := preload("res://gravelight/world/rocket/launch_desk.gd").new()
+		desk.name = "LaunchDesk"
+		add_child(desk)
+	elif Campaign.active and map_id in [&"map01_kaltenbrunn",&"map02_totenhafen"]:
+		preload("res://gravelight/world/rocket/launch_desk.gd").restore_site.call_deferred(self)
 	if power_on_at_start:
 		GameState.power_on = true
 		GLBus.power_activated.emit.call_deferred()
@@ -491,7 +501,10 @@ func show_game_over(stats: Dictionary, elapsed: float) -> void:
 	ProfileSave.squad_apply(stats.get("squad_orders", {}))   # a client takes the host's final totals before the match is committed
 	RoundManager.stop()
 	AudioDirector.stop_all_music()
-	AudioDirector.play_stinger("game_over", 0.0)
+	if bool(stats.get("evacuated",false)) and has_node("EvacBomber"):
+		get_node("EvacBomber").release_controls()
+	else:
+		AudioDirector.play_stinger("game_over", 0.0)
 	GLBus.game_over.emit(stats)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var go: AfterAction = AfterAction.new()   # UPDATE 22 (T-305): the squad report replaces the game-over summary

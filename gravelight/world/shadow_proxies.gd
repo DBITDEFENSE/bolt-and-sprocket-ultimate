@@ -84,8 +84,11 @@ static func build(map_root: Node, batch_root_name: String = "StaticBatches") -> 
 		var cell: Vector3i = Vector3i(floori(c.x / CELL.x), floori(c.y / CELL.y), floori(c.z / CELL.z))
 		var vis: String = str(mi.get_meta("vis_group", "")) if RenderTune.on("proxies") else ""
 		var key: String = "%d|%d|%s|%s|%s" % [cull, mi.layers, cell, vis, "r" if mi.visibility_range_end > 0.0 else ""]
+		var inn := mi.is_in_group(&"inn_shell")
+		if inn:
+			key += "|inn"
 		if not groups.has(key):
-			groups[key] = {"parts": [], "cull": cull, "layers": mi.layers, "vis": vis, "end": 0.0, "margin": 0.0}
+			groups[key] = {"inn": inn, "parts": [], "cull": cull, "layers": mi.layers, "vis": vis, "end": 0.0, "margin": 0.0}
 		(groups[key]["parts"] as Array).append([mi.mesh, xf])
 		if mi.visibility_range_end > 0.0:
 			# the batch's cut-off counts from its own centre, the proxy's from its cell: as far as the farthest of them
@@ -120,6 +123,8 @@ static func build(map_root: Node, batch_root_name: String = "StaticBatches") -> 
 			proxy.set_meta("vis_group", str(g["vis"]))
 			proxy.add_to_group(&"view_cell_member")
 		root.add_child(proxy)
+		if g.inn:
+			proxy.add_to_group(&"inn_shell")
 		out["proxies"] = int(out["proxies"]) + 1
 	for mi: MeshInstance3D in victims:
 		mi.set_meta("shadow_proxied", mi.cast_shadow)

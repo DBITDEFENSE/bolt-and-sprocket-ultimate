@@ -37,9 +37,10 @@ const MAP: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
 ## extends the stair landing and removes the old flat roof from both bakes.
 ## T-414 (2026-12-13, a gameplay fix, not an art pass): a parapet and screen at the crypt well's east end
 ## (KryptaWellE/KryptaScreenE) close the drop past Door_Krypta; the new colliders change both bakes.
+## The recessed west landing, watch office and control archive change both cellar bakes.
 const NAV_FP: Dictionary = {
-	"Navigation": "9c6aa5c90ebdd057db081793e158fb739a7f1cf0",
-	"NavigationBreachOpen": "86de07618d58020fda51be51b7d675bf074c6bd1",
+	"Navigation": "5616d58134ba9dcfd88ebe95456a54054cf8b255",
+	"NavigationBreachOpen": "031775310fcd0181a3685337ec39a34244c24b62",
 }
 ## Library-prop triangles within CAM_RADIUS of any capture camera (data/gravelight/capture_cams.json).
 const CAM_RADIUS: float = 12.0

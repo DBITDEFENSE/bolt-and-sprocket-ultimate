@@ -1,3 +1,9 @@
+# Crossroads | Hangar 02
+
+Follow the east forest road to Launch Control. Pick a point on the map or choose **Inn** and confirm the collapse. The ruins stay walkable and the cellar remains open. Follow the green marker to Hangar 02. Hold Use at the stairs on any round, even with the power off. Each standing human player must board.
+
+[In-game pictures](../docs/crossroads/index.html) and [test notes](../docs/crossroads/README.md). Local build only. Solo, campaign and two-player loopback passed. The earlier Windows crash still needs a native graphics run.
+
 # Gravelight | 13 December 2026
 
 The Deep has a three-floor Totenglocke quest. Start at the chapel altar. New mine openings, signs and lighting make the way through easier to read. The organ loft has a working ladder and a surprise on arrival. The game and Bolt & Sprocket launch separately.

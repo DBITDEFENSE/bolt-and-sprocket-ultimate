@@ -150,6 +150,7 @@ const H1_KEEP: Rect2 = Rect2(-80.9, 15.0, 17.8, 15.0)
 ## Hangar furniture that touches walkable space: [name, centre on the floor, size, yaw]. Each is a hidden solid under
 ## NavigationAirfield (the field's own bake; the map's region never sees it) and the dressing draws it there.
 const H1_SOLIDS: Array = [
+	["AfH1Crew", Vector3(-83.23,0,18.19),Vector3(0.60,2.1,3.24),0.0],
 	["AfH1BenchA", Vector3(-80.2, 0, 11.75), Vector3(2.4, 1.0, 0.7), 0.0],
 	["AfH1BenchB", Vector3(-77.6, 0, 11.75), Vector3(2.4, 1.0, 0.7), 0.0],
 	["AfH1Stove", Vector3(-82.8, 0, 14.4), Vector3(0.8, 1.0, 0.8), 0.0],
@@ -165,6 +166,13 @@ const H1_SOLIDS: Array = [
 	["AfH1FillStand", Vector3(-61.4, 0, 16.4), Vector3(0.7, 1.6, 0.7), 0.0],
 ]
 const H2_SOLIDS: Array = [
+	["AfH2OfficeN",Vector3(-118.7,0,24.84),Vector3(5.7,2.8,0.14),0.0],
+	["AfH2OfficeDoor",Vector3(-115.92,0,25.27),Vector3(0.14,2.8,0.72),0.0],
+	["AfH2OfficeS",Vector3(-115.92,0,28.08),Vector3(0.14,2.8,1.0),0.0],
+	["AfH2OfficeDesk",Vector3(-119.39,0,25.26),Vector3(2.86,0.89,0.66),0.0],
+	["AfH2PortGear",Vector3(-109.05,0,21.78),Vector3(0.42,2.42,0.94),0.0],
+	["AfH2StarboardGear",Vector3(-105.15,0,21.78),Vector3(0.42,2.42,0.94),0.0],
+	["AfH2Tailwheel",Vector3(-107.1,0,15.05),Vector3(0.32,2.15,0.48),0.0],
 	# Two freight pallets flank the engine. The long dimension leaves a cross-aisle
 	# at each end, with an unobstructed diagonal from the little door to the stand.
 	["AfH2FreightWest", Vector3(-116.45, 0, 19.3), Vector3(1.12, 1.96, 3.32), 0.0],
@@ -172,7 +180,7 @@ const H2_SOLIDS: Array = [
 	["AfH2Bench", Vector3(-119.0, 0, 11.75), Vector3(2.4, 1.0, 0.7), 0.0],
 	["AfH2Stove", Vector3(-121.2, 0, 14.6), Vector3(0.8, 1.0, 0.8), 0.0],
 	["AfH2Rack", Vector3(-120.6, 0, 22.0), Vector3(1.6, 1.6, 3.4), 0.0],
-	["AfH2WorkStand", Vector3(-108.2, 0, 25.6), Vector3(0.7, 1.6, 0.7), 0.0],
+	["AfH2WorkStand", Vector3(-111.6, 0, 25.6), Vector3(0.7, 1.6, 0.7), 0.0],
 	["AfH2Drums", Vector3(-99.95, 0, 27.4), Vector3(2.4, 0.9, 0.8), 0.0],
 	["AfH2Shelves", Vector3(-102.5, 0, 11.6), Vector3(5.0, 2.2, 0.5), 0.0],
 ]
@@ -184,7 +192,7 @@ const H2_SHADES: Array = [Vector3(-114.0, 5.0, 15.5), Vector3(-106.0, 5.0, 15.5)
 	Vector3(-118.0, 5.0, 19.5), Vector3(-102.0, 5.0, 19.5)]
 const H1_KEY: Array = [Vector3(-81.3, 0, 26.0), 2.7, Vector3(-72.0, 1.2, 19.0)]
 const H1_FILL: Array = [Vector3(-61.4, 0, 16.4), 2.5, Vector3(-71.0, 1.0, 18.5)]
-const H2_WORK: Array = [Vector3(-108.2, 0, 25.6), 2.5, Vector3(-112.0, 0.8, 19.0)]
+const H2_WORK: Array = [Vector3(-111.6, 0, 25.6), 2.5, Vector3(-112.0, 0.8, 19.0)]
 ## The runway's lights: edge lamps every EDGE_STEP m along both sides (amber within AMBER_M of either end). The jet
 ## lands heading west, in from the east (the country west of the strip stands about 16 m high: the lead, T-336): a
 ## green threshold bar 1 m beyond the east end, the approach lights down the lane east of it (a centre row of single
@@ -717,6 +725,7 @@ static func _dress_hangar(d: Node3D, h: Rect2, open_front: bool) -> void:
 	Props.snow_drift(g, Vector3(cx, 0, z0 - 0.7), Vector3(h.size.x - 1.0, 0.6, 1.2))
 	_dress_walls_inside(g, h, open_front)
 	_service_bay(g, h, open_front)
+	_crew_room(g,open_front)
 	if open_front:
 		_dress_h1_floor(g)
 	else:
@@ -1784,3 +1793,51 @@ static func _chalk(parent: Node3D, txt: String, pos: Vector3, size_px: int) -> L
 	SurfaceText.apply(l, SurfaceText.CHALK)
 	parent.add_child(l)
 	return l
+
+## A row of pressed-steel crew lockers in 01. In 02 a glazed dispatch
+## office looks across the flight line. Both are lit by the search cases.
+static func _crew_room(g: Node3D, first: bool) -> void:
+	if first:
+		var end := Props.group(g, "Crew",Vector3(-83.23,0,18.19),90)
+		Props.obox(end,Vector3(0,1.03,0),Vector3(3.24,2.06,0.59),"iron")
+		for i in 6:
+			var x := -1.34+i*0.536
+			Props.obox(end,Vector3(x,1.06,0.303),Vector3(0.512,1.92,0.04),"enamel_green" if i%2 else "machine_green")
+			Props.obox(end,Vector3(x,1.54,0.33),Vector3(0.27,0.1,0.02),"paint_cream")
+			Props.stencil(end,Vector3(x,1.54,0.35),180,"%02d" % (11+i),20,Color("302622"),0.003)
+			for j in 5:
+				Props.obox(end,Vector3(x,1.69+j*0.049,0.33),Vector3(0.29,0.024,0.024),"char")
+			Props.obox(end,Vector3(x+0.17,1.1,0.35),Vector3(0.05,0.22,0.06),"brass")
+		Props.stencil(end,Vector3(0,2.47,-0.23),180,"CREW   /   01",54)
+		Props.obox(end,Vector3(0,2.47,-0.32),Vector3(3.15,0.43,0.16),"beam")
+		for i in 2:
+			Props.sack(end,Vector3(-1.21+i*0.56,2.06,0),17*i,0.74)
+		for x in [-82.5,-81.54]:
+			_stripe(g,x,18.1,0.068,3.95,"paint_cream")
+		return
+	for row: Array in H2_SOLIDS:
+		if not str(row[0]).begins_with("AfH2Office"):
+			continue
+		var size: Vector3 = row[2]
+		var c: Vector3 = row[1]
+		if row[0]=="AfH2OfficeN":
+			Props.obox(g,c+Vector3.UP*0.61,Vector3(5.7,1.22,0.14),"fl_planks")
+			Props.obox(g,c+Vector3.UP*2.56,Vector3(5.7,0.48,0.14),"machine_green")
+			Props.obox(g,c+Vector3.UP*1.77,Vector3(5.67,1.10,0.025),"glass")
+			for k in 9:
+				Props.obox(g,c+Vector3(-2.8+0.70*k,1.77,0),Vector3(0.065,1.14,0.11),"iron")
+			for y: float in [1.22,1.83,2.319]:
+				Props.obox(g,c+Vector3.UP*y,Vector3(5.7,0.052,0.17),"iron")
+		else:
+			Props.obox(g,c+Vector3.UP*size.y/2,size,"furniture" if size.y<1 else "fl_planks")
+	Props.obox(g,Vector3(-118.75,2.87,26.72),Vector3(5.92,0.14,3.83),"fl_corrugated")
+	Props.obox(g,Vector3(-115.92,2.54,26.60),Vector3(0.16,0.52,2.03),"enamel_green")
+	Props.stencil(g,Vector3(-115.82,2.54,26.60),-90,"DISPATCH",46)
+	Props.stencil(g,Vector3(-118.70,2.55,24.75),0,"FLIGHT  DESK    /    02",45)
+	for i in 5:
+		Props.obox(g,Vector3(-120.4,0.91+i*0.029,25.26),Vector3(0.41,0.028,0.36),"paper_old",Vector3(0,i*8,0))
+	_chart(g,Vector3(-119.3,1.62,28.57),0,1.82,1.03,1)
+	Props.lantern(g,Vector3(-118.25,1.24,25.32),2.8)
+	for x: float in [-114.95,-112.8,-110.65,-108.5]:
+		_stripe(g,x,26.62,1.36,0.089,"paint_cream")
+	Props.stencil(g,Vector3(-113.3,2.6,28.42),0,"EVAC   /   02",84)

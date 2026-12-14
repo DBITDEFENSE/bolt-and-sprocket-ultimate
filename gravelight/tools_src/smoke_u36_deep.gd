@@ -42,7 +42,7 @@ func run() -> void:
 		wall.crate.interact(map.player)
 		check(Economy.get_scrip(1)<before and wall.opened and deep.available(key),"charge "+key)
 	check(map.player.weapons.grenades==0,"both seals without frags")
-	for path in ["well","ossuary"]:
+	for path in ["well","ossuary","arch"]:
 		await ride(path+"_down")
 		await ride("lift_down")
 		await ride("winze_down")
@@ -80,7 +80,7 @@ func ride(key: String) -> void:
 	var seen_open := false
 	for i in 540:
 		await get_tree().physics_frame
-		if covered and map.player.carry == passage and not deep.gen.hatches[shaft_id].visible and deep.shaft_mask.color.a == 0.0:
+		if covered and map.player.carry == passage and not deep.gen.hatches[shaft_id].visible and deep.riding_route == shaft_id:
 			seen_open = true
 		if i>12 and map.player.carry == null and map.players[2].carry == null:
 			break

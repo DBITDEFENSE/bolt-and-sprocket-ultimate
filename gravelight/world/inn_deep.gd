@@ -4,10 +4,11 @@ const Generator = preload("res://gravelight/tools_src/gen_map00_deep.gd")
 const Passage = preload("res://gravelight/world/deep_passage.gd")
 const Device = preload("res://gravelight/world/deep_device.gd")
 # Upper and lower landings, Scrip, target, seconds on the line.
+const Shafts := preload("res://gravelight/world/deep_shafts.gd")
 const ROUTES := {
-	"well": [Vector3(10,0,40.35),Vector3(10,-10,42),1000,"the rope well",6.5],
-	"ossuary": [Vector3(28,-3.2,-46.8),Vector3(26,-10,-46),1000,"the ossuary",4.0],
-	"arch": [Vector3(1.1,-3.2,10),Vector3(1,-10,10),0,"the west arch",3.4],
+	"well": [Vector3(10,0,40.35),Vector3(Shafts.WELL.x,-10,Shafts.WELL.z),1000,"the rope well",6.5],
+	"ossuary": [Vector3(28,-3.2,-46.8),Vector3(Shafts.OSSUARY.x,-10,Shafts.OSSUARY.z),1000,"the ossuary",4.0],
+	"arch": [Vector3(1.1,-3.2,10),Vector3(Shafts.ARCH.x,-10,Shafts.ARCH.z),0,"the west arch",3.4],
 	"lift": [Vector3(0,-10,20),Vector3(0,-19,20),1250,"the lift cage",5.5],
 	"winze": [Vector3(26,-19,10),Vector3(26,-27,10),0,"the last shaft",4.0]
 }
@@ -22,7 +23,7 @@ var pulse := 0.0
 var ambience := 0.0
 var bed := 0
 var local_lamp: OmniLight3D
-var shaft_mask: ColorRect
+var riding_route := ""
 var below := false
 const Bell := preload("res://gravelight/world/deep_bell.gd")
 var bells: Array[Node3D] = []
@@ -60,16 +61,10 @@ func _ready() -> void:
 	map = get_parent() as MapRoot
 	gate = map.get_node("Gameplay/Door_Krypta") as BuyDoor
 	gen.generate(self, ROUTES)
+	Generator.Detail.crypt(self)
 	var layer := CanvasLayer.new()
 	layer.layer = 7
 	add_child(layer)
-	# The mine shafts pass through the baked inn and the rock separating
-	# two floors. Fade only the local view as the eye crosses a solid slab.
-	shaft_mask = ColorRect.new()
-	shaft_mask.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	shaft_mask.color = Color(0.012, 0.009, 0.008, 0.0)
-	layer.add_child(shaft_mask)
-	shaft_mask.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	veil = ColorRect.new()
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	veil.color = Color(0.3,0.2,0.14,0)
@@ -136,15 +131,17 @@ func _ready() -> void:
 	inscription("PUMP  /  POWER",Vector3(2,-16.76,6.89))
 	inscription("19 XII   We stopped the pump.\nI still heard it breathing.\nI cut a root. It bled salt.",Vector3(29.08,-25.55,11.55)).rotation.y = -PI/2
 	inscription("Lower survey  ↓   Break the east seal.",Vector3(16,-17.55,6.64))
-	inscription("WELL   ↓",Vector3(10,1.25,40.95)).rotation.y = PI
-	inscription("OSSUARY   ↓",Vector3(28,-1.66,-46.8)).rotation.y = -PI/2
+	Props.obox(self,Vector3(10,0.78,40.899),Vector3(1.05,0.31,0.087),"beam")
+	Props.stencil(self,Vector3(10,0.78,40.85),0,"WELL   /   I",29,Color("f6d099"))
+	Props.obox(self,Vector3(29.39,-2.44,-46.8),Vector3(0.092,0.21,1.41),"beam")
+	Props.stencil(self,Vector3(29.33,-2.44,-46.8),90,"OSSUARY   /   I",29,Color("ffcf83"))
 	small_moments()
 	wayfinding()
 	local_lamp = OmniLight3D.new()
 	local_lamp.light_color = Color("9db4c4")
 	local_lamp.omni_range = 7.2
 	local_lamp.omni_attenuation = 0.78
-	local_lamp.light_energy = 2.1
+	local_lamp.light_energy = 2.9
 	local_lamp.visible = false
 	add_child(local_lamp)
 	map.player.set_meta(&"deep",self)
@@ -304,20 +301,43 @@ func build_route(k: String, row: Array) -> void:
 	ladder.position = lo
 	add_child(ladder)
 	var height := hi.y-lo.y
+	if hi.y > -6:
+		var rim := Vector3(lo.x,hi.y,lo.z)
+		var lid_y := 1.0 if k=="well" else 0.0
+		gen.hatches[k] = gen.hatch(self,rim+Vector3.UP*lid_y)
+		if k != "well":
+			for side: float in [-1.0,1.0]:
+				Props.obox(ladder,Vector3(0,height,side*0.835),Vector3(1.72,0.06,0.09),"brass")
+				Props.obox(ladder,Vector3(side*0.835,height,0),Vector3(0.09,0.06,1.58),"iron")
+	var top := height + (1.0 if k == "well" else 0.0)
 	for x in [-0.36,0.36]:
-		Props.pipe(ladder,Vector3(x,0,0.47),Vector3(x,height,0.47),0.038,"beam")
-	for i in int(height/0.31):
-		Props.obox(ladder,Vector3(0,0.2+i*0.31,0.47),Vector3(0.87,0.07,0.08),"planks")
+		Props.pipe(ladder,Vector3(x,0,0.47),Vector3(x,top,0.47),0.038,"beam")
+	for i in int(top/0.3):
+		Props.obox(ladder,Vector3(0,0.15+i*0.30,0.47),Vector3(0.87,0.07,0.08),"planks")
 	# Timber cribbing between chambers keeps the player inside the shaft
 	# even when looking sideways into the gap between floor meshes.
-	var start := Generator.HEIGHT + 0.24
-	var end := height-0.3 if hi.y < -6 else height
+	var start := Generator.HEIGHT + 0.17
+	var end := height-0.22 if hi.y < -6 else height-0.01
 	var span := end - start
 	for side: float in [-1.0, 1.0]:
-		Props.obox(ladder,Vector3(side*0.87,start+span/2,0),Vector3(0.14,span,1.86),"beam")
-		Props.obox(ladder,Vector3(0,start+span/2,side*0.86),Vector3(1.6,span,0.12),"planks")
+		Props.obox(ladder,Vector3(side*0.87,start+span/2,0),Vector3(0.14,span,1.86),"rock_dark")
+		Props.obox(ladder,Vector3(0,start+span/2,side*0.842),Vector3(1.6,span,0.12),"cellar_stone" if k in ["well","ossuary"] else "fl_planks")
 		for j in floori(span):
 			Props.obox(ladder,Vector3(side*0.76,start+j+0.45,0),Vector3(0.09,0.15,1.6),"iron")
+		Props.pipe(ladder,Vector3(side*0.64,0.12,0.64),Vector3(side*0.64,height,0.64),0.032,"rope")
+		for j in int(span/0.6):
+			var y := start+0.32+j*0.6
+			Props.obox(ladder,Vector3(side*0.36,y,0.63),Vector3(0.084,0.08,0.34),"iron")
+			Props.cyl(ladder,Vector3(side*0.36,y,0.425),0.024,0.038,"brass",Vector3(90,0,0))
+	for j in ceili(span/1.65):
+		var y := start+0.34+j*1.65
+		if y > end-0.25:
+			break
+		Props.obox(ladder,Vector3(-0.57,y,0.73),Vector3(0.2,0.36,0.11),"iron")
+		Props.obox(ladder,Vector3(-0.57,y,0.66),Vector3(0.103,0.25,0.042),"bulb_warm")
+		for dy: float in [-0.078,0.0,0.078]:
+			Props.obox(ladder,Vector3(-0.57,y+dy,0.63),Vector3(0.14,0.012,0.018),"iron")
+		Props.obox(ladder,Vector3(0.56,y,0.731),Vector3(0.21,0.133,0.053),"yellow_paint")
 	# Iron bands give a visible cadence to the descent.
 	for j in floori(span/1.4):
 		Props.obox(ladder,Vector3(0,start+j*1.4+0.5,0.783),Vector3(1.58,0.1,0.055),"iron")
@@ -396,14 +416,12 @@ func _process(delta: float) -> void:
 	if map.player.sliding and not was_sliding and at.y < -6:
 		burrow(map.player)
 	was_sliding = map.player.sliding
-	if map.player.carry is Passage:
-		var route: Array = ROUTES[map.player.carry.route]
-		var eye := at.y + 1.62
-		# Only the baked surface entrances still need a short transition.
-		var slab := absf(eye - route[0].y + 0.14)
-		shaft_mask.color.a = (1.0 - smoothstep(0.42, 1.12, slab)) if route[0].y > -6 else 0.0
-	elif shaft_mask.color.a > 0.0:
-		shaft_mask.color.a = 0.0
+	var current := str(map.player.carry.route) if map.player.carry is Passage else ""
+	if current != riding_route:
+		riding_route = current
+		pulse = 0.0
+		for key: String in gen.hatches:
+			gen.hatches[key].visible = key != current
 	if local_lamp.visible:
 		local_lamp.position = at + Vector3.UP*1.52
 	if pulse > 0:
@@ -442,8 +460,6 @@ func _process(delta: float) -> void:
 	var now := Time.get_ticks_msec()*0.001
 	local_lamp.visible = below
 	local_lamp.position = at + Vector3.UP*1.52
-	for key: String in gen.hatches:
-		gen.hatches[key].visible = not riding or map.player.carry.route != key
 	for centre: Vector3 in gen.groups:
 		var cell: Node3D = gen.groups[centre]
 		# Long drifts have an uninterrupted sight line. Keep the active floor
@@ -458,7 +474,7 @@ func _process(delta: float) -> void:
 	var off_e := float(GLData.table("fear").lights.get("off_energy", 0.42))
 	for lamp in gen.lamps:
 		if lamp.is_visible_in_tree():
-			lamp.light_energy = 4.35 if lit or now < float(dying.get(lamp,0.0)) else maxf(off_e, 0.85)
+			lamp.light_energy = 5.2 if lit or now < float(dying.get(lamp,0.0)) else maxf(off_e, 1.68)
 			if shaking and lamp.global_position.distance_to(shock_at) < 16:
 				lamp.light_energy *= randf_range(0.15,1.1)
 	if at.y < -6:
@@ -589,12 +605,13 @@ func blast(pid: int,pos: Vector3,kind: String,damage: float,radius: float) -> vo
 			Net.session.request_call(self,&"net_by_deep_blast",[pos,kind])
 		return
 	for wall: Node3D in walls.values():
-		var dist := pos.distance_to(wall.global_position)
+		var contact: Vector3 = wall.nearest_point(pos)
+		var dist := pos.distance_to(contact)
 		if not wall.opened and dist < minf(radius,4.8):
-			var q := PhysicsRayQueryParameters3D.create(pos,wall.global_position,1)
+			var q := PhysicsRayQueryParameters3D.create(pos,contact.lerp(wall.global_position,0.02),1)
 			var result := get_world_3d().direct_space_state.intersect_ray(q)
 			if result.is_empty() or result.collider==wall.body:
-				wall.hit(kind,damage*lerpf(1.0,0.3,dist/radius),pid)
+				wall.hit(kind,damage*lerpf(1.0,0.3,maxf(0.0,dist-0.55)/radius),pid)
 
 func net_callable() -> Array:
 	return ["net_by_deep_blast"]
