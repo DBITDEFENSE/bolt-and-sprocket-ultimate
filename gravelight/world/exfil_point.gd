@@ -187,7 +187,7 @@ func _process(delta: float) -> void:
 				Net.mirror(self, &"_hud_banner", ["EXFIL closes in %d seconds" % int(window_left), 2.5])
 			if _wait_t <= 0.0 and not votes.is_empty() and votes.size() < _needed():
 				_wait_t = 25.0
-				GLVO.play(StringName(str(cfg.get("vo_wait", ""))))
+				GLVO.play(GLVO.variant(StringName(str(cfg.get("vo_wait", "")))))
 			if window_left <= 0.0:
 				_miss()
 				Net.mirror(self, &"_miss")

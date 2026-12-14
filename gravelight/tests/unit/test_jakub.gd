@@ -240,10 +240,10 @@ func test_his_lines_exist() -> void:
 			"COUSINS", "COUSINS_AFTER", "MIDNIGHT", "RETURN_WOUNDED", "M1_ARRIVE", "M1_SHORTCUT", "M2_ARRIVE", "M2_FLOOD", "M2_SAIL", "DOWN", "REVIVED",
 			"REVIVE", "TEAM_DOWN", "SPRINTER_BEHIND", "CRATE_MOVED", "POWERUP_SEEN", "CHATTER", "CMD_FOLLOW", "CMD_HOLD"]:
 		assert_true(cats.has(c), "JAK:%s has lines" % c)
-	assert_eq(str(lines["JAK_PERK_REFUSE_01"]["text"]), "I've seen what they put in those.")
-	assert_eq(str(lines["JAK_RETURN_WOUNDED_01"]["text"]), "Not yet. Not tonight.")
-	assert_eq(str(lines["JAK_GUN_AUTO_01"]["text"]), "Bolt-actions, please. I don't trust things that fire by themselves.")
-	assert_eq(str(lines["JAK_COUSINS_01"]["text"]), "I know that song. Everyone in this valley knows that song.")
+	assert_eq(GLVO.strip_tags(str(lines["JAK_PERK_REFUSE_01"]["text"])), "I've seen what they put in those.")
+	assert_eq(GLVO.strip_tags(str(lines["JAK_RETURN_WOUNDED_01"]["text"])), "Not yet. Not tonight.")
+	assert_eq(GLVO.strip_tags(str(lines["JAK_GUN_AUTO_01"]["text"])), "Bolt-actions, please. I don't trust things that fire by themselves.")
+	assert_eq(GLVO.strip_tags(str(lines["JAK_COUSINS_01"]["text"])), "I know that song. Everyone in this valley knows that song.")
 	for id2: String in ["JAK_BREAKOUT_01", "JAK_CALL_01", "JAK_CAGE_HELLO_01"]:
 		assert_string_contains(str(lines[id2]["text"]), "(", "%s: Polish with its translation" % id2)
 		assert_true((lines[id2] as Dictionary).has("tts"), "%s: a respelling for the voice bake" % id2)

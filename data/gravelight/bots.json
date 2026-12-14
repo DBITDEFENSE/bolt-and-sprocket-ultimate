@@ -191,6 +191,25 @@
     "los_checks_per_think": 3,
     "eye_height": 1.55
   },
+  "loose": {
+    "_doc": "T-417 (the owner: 'dont have the bots stick on the player so much unless they ask for it'): with the human leading and no Follow me / Train with me order in force (BotSquad.close_follow, set by those two orders and cleared by Hold here / Spread out), a bot keeps loose company (BotBrain.loose): a post of its own post_min_m..post_max_m from the human in its sector (sector_deg by bot index, round the human's facing), the human's room first, spread_m from the other bots' posts, same floor (same_floor_dy_m). It re-picks when the human is beyond leash_m or floor_dy_m up or down, or the post is in danger; between waves every drift_s it may move on. It fights where it stands until the human is beyond fight_leash_m. Regroup counts only past regroup_from_m. Jakub's escort keeps escort_back_m / escort_side_m and stays put within escort_slack_m.",
+    "enabled": true,
+    "post_min_m": 5.0,
+    "post_max_m": 11.0,
+    "leash_m": 15.0,
+    "fight_leash_m": 18.0,
+    "floor_dy_m": 2.2,
+    "same_floor_dy_m": 1.6,
+    "spread_m": 4.0,
+    "sector_deg": [125, -125, 165, -70, 70],
+    "tries": 6,
+    "detour": 2.5,
+    "drift_s": 45.0,
+    "regroup_from_m": 12.0,
+    "escort_back_m": 3.8,
+    "escort_side_m": 1.6,
+    "escort_slack_m": 6.5
+  },
   "follow": {
     "near_m": 2.5,
     "far_m": 6.5,
@@ -402,6 +421,10 @@
       {
         "id": "fetch_part",
         "label": "Fetch that part"
+      },
+      {
+        "id": "free",
+        "label": "Spread out"
       }
     ]
   }

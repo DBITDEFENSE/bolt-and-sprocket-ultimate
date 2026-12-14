@@ -112,9 +112,12 @@ def eleven(sandbox, monkeypatch, tmp_path):
 
 
 def dut_ids(n):
-    """n of Dutch's short barks (one priority group, so the bake order is the lines.json order)."""
+    """n of Dutch's short barks (one priority group, so the bake order is the lines.json order) that had a TTS take
+    (the sandbox swaps those back to it; T-417's variants never had one, so they stay baked there)."""
+    rows = V.load_manifest("gl").get("files", {})
     ids = [ln.file_id for ln in V.collect_gl() if ln.char == "DUT" and E.group_of(ln) == 6
-           and not ln.file_id.endswith(("_p0", "_p1"))][:n]
+           and not ln.file_id.endswith(("_p0", "_p1"))
+           and (rows.get(ln.file_id) or {}).get("source", "tts") != "ai_eleven"][:n]
     assert len(ids) == n
     return ids
 

@@ -215,7 +215,8 @@ func load_data() -> void:
 
 func reset_match() -> void:
 	stop_all()
-	_bags.clear()
+	# T-417 (the owner: "tired of hearing the same things"): the shuffle bags and the last line drawn are kept across
+	# matches in a session, so a new match carries on through the takes not yet heard instead of starting over.
 	_cooldown_until.clear()
 	_played_once.clear()
 	fired.clear()
@@ -238,7 +239,7 @@ func reset_match() -> void:
 	_slip_pending_at = INF
 	_last_down_at = -INF
 	_echo.clear()
-	_last_drawn.clear()
+	_calm_check_t = 0.0
 
 
 func stop_all() -> void:
@@ -251,6 +252,20 @@ func stop_all() -> void:
 	_stop_audio(GROUP_COMPANION)
 	_revive_line_t.clear()
 	_set_duck(false)
+
+
+## Another take of the same line (T-417): a draw from the speaker's bag for that category, so a line a script or a
+## map file names by id (the exfil wait, the crucible steal, the power switch, a boss bark) is not the same take every
+## time. The id itself when it is the only take, an exchange, or nothing in the bag may play.
+func variant(line_id: StringName) -> StringName:
+	var rec: Dictionary = lines.get(String(line_id), {})
+	if rec.is_empty() or rec.has("exchange"):
+		return line_id
+	var key: String = "%s:%s" % [rec["speaker"], rec["category"]]
+	if (_index.get(key, []) as Array).size() < 2:
+		return line_id
+	var id: StringName = _draw(key)
+	return id if id != &"" else line_id
 
 
 ## Plays one specific line (no chance/cooldown roll). Returns true if it started or was queued.
@@ -760,7 +775,7 @@ func map_ok(id: StringName) -> bool:
 ## "round 2 start" are matched by their own handlers, so they're ignored here. A line for another map never
 ## passes (map_ok).
 func _condition_ok(id: StringName) -> bool:
-	if not map_ok(id):
+	if not map_ok(id) or not _place_ok(id):
 		return false
 	var cond: String = str((lines.get(String(id), {}) as Dictionary).get("condition", "")).to_lower()
 	if cond == "":
@@ -1627,11 +1642,24 @@ func _on_radio_tuned(freq_index: int) -> void:
 		play_local(&"FAS_M0_FREQ_DONE_PEG")
 
 
-# ================================================================== round-break banter (CHARACTERS.md Banter)
+# ================================================================== conversations (CHARACTERS.md Banter; T-417 rooms)
+
+## T-417 (the owner: "have conversations when they are in the same room"): an exchange is between two or three
+## survivors standing in the same map zone (ZoneVolume) within banter.max_distance_m of each other, close enough for
+## the local player to hear (banter.hear_m). Two triggers: after a round ends (banter.chance, as before) and in a calm
+## moment mid-round (banter.calm: no zombie within enemy_clear_m of any of them, nothing else being said). Exchanges
+## that carry "zones" (map zone ids) or "rooms" (vo_rooms presets) play only there and are tried first; the rest play
+## anywhere. Every exchange is once per match, and one already heard this session waits until the others have played.
+const BANTER_SPEAKERS: Array[StringName] = [&"DUT", &"PEG", &"DEA", &"WRN", &"JAK"]
+var _banter_place: Dictionary = {}   # while an exchange is drawn: {"zone", "room", "tagged", "fresh"}
+var _heard_session: Dictionary = {}  # exchange id -> true once it played (kept across matches; T-417)
+var _calm_check_t: float = 0.0
+
 
 ## The exchange starts once the Operator (and the radio) are quiet; it may run into the first seconds of the next
 ## round (the zombies are still walking in), but gives up 20 s after it was due.
 func _tick_banter() -> void:
+	_tick_calm_banter()
 	if _now < _banter_at:
 		return
 	if not _current[GROUP_STORY].is_empty():
@@ -1642,62 +1670,192 @@ func _tick_banter() -> void:
 	try_banter()
 
 
-## Rolls a pair exchange between two standing survivors with different characters, once per exchange per
-## match, with the chance / cooldown / distance from rules.json "banter". Returns true when one started.
-func try_banter(force: bool = false) -> bool:
+## A calm moment mid-round (T-417): checked every calm.check_s; calm.cooldown_s after the last exchange.
+func _tick_calm_banter() -> void:
+	var calm: Dictionary = (rules.get("banter", {}) as Dictionary).get("calm", {})
+	if calm.is_empty() or _now < _calm_check_t:
+		return
+	_calm_check_t = _now + float(calm.get("check_s", 8.0))
+	if GameState.phase != GameState.Phase.PLAYING or RoundManager.current_round < int(calm.get("min_round", 1)):
+		return
+	if not _current[GROUP_STORY].is_empty() or not _current[GROUP_PLAYER].is_empty():
+		return
+	if _now - _banter_last < float(calm.get("cooldown_s", 75.0)):
+		return
+	if not always_pass_chance and rng.randf() > float(calm.get("chance", 0.35)):
+		return
+	try_banter(false, true)
+
+
+## Rolls an exchange between two or three standing survivors (different characters) in the same room, once per
+## exchange per match, with the chance / cooldown / distance from rules.json "banter". `calm`: the mid-round trigger
+## (its own roll was made; no zombie may be near them). Returns true when one started.
+func try_banter(force: bool = false, calm: bool = false) -> bool:
 	var b: Dictionary = rules.get("banter", {})
 	if GameState.phase != GameState.Phase.PLAYING:
 		return false
 	if not force:
-		if _now - _banter_last < float(b.get("cooldown_s", 180.0)):
-			return false
 		if RoundManager.state == RoundManager.State.BREAK and RoundManager.break_left < 1.5:
 			return false   # the round stinger is about to play over it
-		if not always_pass_chance and rng.randf() > float(b.get("chance", 0.3)):
+		if not calm:
+			if _now - _banter_last < float(b.get("cooldown_s", 180.0)):
+				return false
+			if not always_pass_chance and rng.randf() > float(b.get("chance", 0.3)):
+				return false
+		if _now - _last_ambient < float(rules.get("ambient_gap", 45.0)):
 			return false
-	var pids: Array[int] = standing_pids()
-	var nodes: Dictionary = {}
-	for pid: int in pids:
-		nodes[pid] = _player_node(pid)
+		var cur: Dictionary = _current[GROUP_PLAYER]
+		if not cur.is_empty() and int(cur["priority"]) > Priority.CHATTER:
+			return false
+	var groups: Array = banter_groups(calm and not force)
+	if groups.is_empty():
+		return false
+	groups.shuffle()
+	if rng.randf() < float(b.get("trio_chance", 0.35)):
+		groups.sort_custom(func(x: Variant, y: Variant) -> bool: return (x as Dictionary)["pids"].size() > (y as Dictionary)["pids"].size())
+	var room_first: bool = always_pass_chance or rng.randf() < float(b.get("room_first", 0.75))
+	for g: Variant in groups:
+		var id: StringName = draw_exchange(g as Dictionary, room_first)
+		if id == &"":
+			continue
+		var by_spk: Dictionary = {}
+		for pid: int in (g as Dictionary)["pids"]:
+			by_spk[speaker_of(pid)] = pid
+		var cat: String = str((lines[String(id)] as Dictionary)["category"])
+		var item: Dictionary = {"id": id, "priority": _priority_for(&"BNT", cat), "speaker": &"BNT", "pid": -1,
+			"pid_by_speaker": by_spk}
+		_start(GROUP_PLAYER, item)
+		_heard_session[String(id)] = true
+		_banter_last = _now
+		var rk: String = _rule_key(&"BNT", cat)
+		_cooldown_until[rk] = _now + float(_cooldown_rule(rk)[0])
+		return true
+	return false
+
+
+## The groups who could talk now: pairs and trios of different survivors, all in one zone (or all in none, on a map
+## without zones) and within max_distance_m of each other, the group within hear_m of the local player; `calm` adds
+## no zombie within calm.enemy_clear_m of any of them. Each: {"pids": [pid, ...] in canonical speaker order, "zone"}.
+func banter_groups(calm: bool = false) -> Array:
+	var b: Dictionary = rules.get("banter", {})
 	var max_d: float = float(b.get("max_distance_m", 15.0))
-	var pairs: Array = []
-	for i: int in pids.size():
-		for j: int in range(i + 1, pids.size()):
-			var a: int = pids[i]
-			var c: int = pids[j]
-			if speaker_of(a) == speaker_of(c):
-				continue
-			var na: Node3D = nodes[a]
-			var nc: Node3D = nodes[c]
-			if max_d > 0.0 and na != null and nc != null and na.global_position.distance_to(nc.global_position) > max_d:
-				continue
-			pairs.append([a, c])
-	pairs.shuffle()
-	for pair: Variant in pairs:
-		var a: int = (pair as Array)[0]
-		var c: int = (pair as Array)[1]
-		var sa: StringName = speaker_of(a)
-		var sc: StringName = speaker_of(c)
-		for cat: String in ["%s_%s" % [sa, sc], "%s_%s" % [sc, sa]]:
-			var key: String = "BNT:%s" % cat
+	var hear: float = float(b.get("hear_m", 0.0))
+	var same_zone: bool = bool(b.get("same_zone", true))
+	var people: Array[Dictionary] = []
+	var seen: Dictionary = {}
+	for pid: int in standing_pids():
+		var spk: StringName = speaker_of(pid)
+		if not BANTER_SPEAKERS.has(spk) or seen.has(spk):
+			continue
+		var ch: StringName = Net.character_of(pid) if pid > 0 else GameState.character_id
+		if not CHARACTER_SPEAKERS.has(ch):
+			continue   # Bolt, Vendelin: no lines in the squad's conversations
+		var n: Node3D = _player_node(pid)
+		seen[spk] = true
+		people.append({"pid": pid, "spk": spk, "node": n,
+			"zone": ZoneVolume.zone_at(get_tree(), n.global_position) if n != null and is_inside_tree() else &""})
+	people.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return BANTER_SPEAKERS.find(x["spk"]) < BANTER_SPEAKERS.find(y["spk"]))
+	var zs: Array[Node3D] = _zombies_near_list() if calm else []
+	var clear: float = float((b.get("calm", {}) as Dictionary).get("enemy_clear_m", 14.0))
+	var listener: Node3D = _player_node(_local_player())
+	var out: Array = []
+	var combos: Array = []
+	for i: int in people.size():
+		for j: int in range(i + 1, people.size()):
+			combos.append([people[i], people[j]])
+			for k: int in range(j + 1, people.size()):
+				combos.append([people[i], people[j], people[k]])
+	for c: Variant in combos:
+		var ok: bool = true
+		var zone: StringName = ((c as Array)[0] as Dictionary)["zone"]
+		var center: Vector3 = Vector3.ZERO
+		var n_pos: int = 0
+		for p: Variant in c:
+			var pd: Dictionary = p
+			if same_zone and pd["zone"] != zone:
+				ok = false
+			var pn: Node3D = pd["node"]
+			if pn != null:
+				center += pn.global_position
+				n_pos += 1
+				for q: Variant in c:
+					var qn: Node3D = (q as Dictionary)["node"]
+					if max_d > 0.0 and qn != null and pn.global_position.distance_to(qn.global_position) > max_d:
+						ok = false
+				for z: Node3D in zs:
+					if z.global_position.distance_to(pn.global_position) < clear:
+						ok = false
+		if not ok:
+			continue
+		if hear > 0.0 and n_pos > 0 and listener != null and listener.is_inside_tree() \
+				and (center / float(n_pos)).distance_to(listener.global_position) > hear:
+			continue
+		var pids: Array[int] = []
+		for p2: Variant in c:
+			pids.append(int((p2 as Dictionary)["pid"]))
+		out.append({"pids": pids, "zone": zone})
+	return out
+
+
+## An exchange for a group: one written for their zone or room first (when `room_first`), then one not heard this
+## session, then any left this match. "" when they have nothing left to say to each other.
+func draw_exchange(group: Dictionary, room_first: bool = true) -> StringName:
+	var spks: Array[String] = []
+	for pid: int in group["pids"]:
+		spks.append(String(speaker_of(pid)))
+	var keys: Array[String] = ["BNT:" + "_".join(spks)]
+	if spks.size() == 2:
+		keys.append("BNT:%s_%s" % [spks[1], spks[0]])
+	var zone: String = String(group.get("zone", &""))
+	var room: String = String(rooms.preset_for_map(GameState.map_id, StringName(zone))) if rooms != null and zone != "" else ""
+	var passes: Array[Dictionary] = []
+	if room_first:
+		passes.append({"zone": zone, "room": room, "tagged": true, "fresh": false})
+	passes.append({"tagged": false, "fresh": true})
+	passes.append({"tagged": false, "fresh": false})
+	for ps: Dictionary in passes:
+		for key: String in keys:
 			if not _index.has(key):
 				continue
+			_banter_place = ps
 			var id: StringName = _draw(key)
-			if id == &"":
-				continue
-			var item: Dictionary = {"id": id, "priority": _priority_for(&"BNT", cat), "speaker": &"BNT", "pid": -1,
-				"pid_by_speaker": {sa: a, sc: c}}
-			if _now - _last_ambient < float(rules.get("ambient_gap", 45.0)) and not force:
-				return false
-			var cur: Dictionary = _current[GROUP_PLAYER]
-			if not cur.is_empty() and int(cur["priority"]) > Priority.CHATTER:
-				return false
-			_start(GROUP_PLAYER, item)
-			_banter_last = _now
-			var rk: String = _rule_key(&"BNT", cat)
-			_cooldown_until[rk] = _now + float(_cooldown_rule(rk)[0])
-			return true
-	return false
+			_banter_place = {}
+			if id != &"":
+				return id
+	return &""
+
+
+## T-417: a conversation's place filter (only while draw_exchange draws): an exchange written for a zone or room
+## plays only there, and only in the tagged pass; "fresh" leaves out what was heard this session.
+func _place_ok(id: StringName) -> bool:
+	if _banter_place.is_empty():
+		var r0: Dictionary = lines.get(String(id), {})
+		return not (r0.has("zones") or r0.has("rooms"))
+	var rec: Dictionary = lines.get(String(id), {})
+	var tagged: bool = rec.has("zones") or rec.has("rooms")
+	if bool(_banter_place.get("tagged", false)):
+		if not tagged:
+			return false
+		if not ((rec.get("zones", []) as Array).has(str(_banter_place.get("zone", ""))) \
+				or (rec.get("rooms", []) as Array).has(str(_banter_place.get("room", "")))):
+			return false
+	elif tagged:
+		return false
+	if bool(_banter_place.get("fresh", false)) and _heard_session.has(String(id)):
+		return false
+	return true
+
+
+func _zombies_near_list() -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	if not is_inside_tree():
+		return out
+	var d: Node = get_tree().get_first_node_in_group(&"director")
+	if d != null and d.has_method("active_zombies"):
+		for z: Variant in d.call("active_zombies"):
+			if z is Node3D and is_instance_valid(z):
+				out.append(z as Node3D)
+	return out
 
 
 # ================================================================== the Operator's musings and slips

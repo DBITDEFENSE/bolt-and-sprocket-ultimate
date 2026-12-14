@@ -513,7 +513,7 @@ func _take(player: Player) -> void:
 	GLBus.weapon_upgraded.emit(player.player_id, id)
 	GLBus.weapon_acquired.emit(player.player_id, id, &"crucible")
 	if player.player_id != _fed_by and not GameState.is_solo():
-		GLVO.play(StringName("OPR_CRUCIBLE_STEAL_0%d" % randi_range(1, 2)))   # co-op steal (relayed to everyone)
+		GLVO.play(GLVO.variant(&"OPR_CRUCIBLE_STEAL_01"))   # co-op steal (relayed to everyone)
 	_reset()
 	Net.mirror(self, &"_reset")
 

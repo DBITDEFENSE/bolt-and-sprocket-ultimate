@@ -36,6 +36,10 @@ signal order_given(order_id: StringName, at: Vector3)
 
 ## The legacy squad order (one of BotConfig.COMMANDS) and, for "hold", the spot.
 var command: StringName = &"follow"
+## T-417 (the owner: "dont have the bots stick on the player so much unless they ask for it"): true after a "Follow
+## me" or "Train with me" order until a "Hold here" or "Spread out" order. While false the bots keep loose company
+## (BotBrain.loose, bots.json "loose") instead of a formation slot round the human.
+var close_follow: bool = false
 var hold_point: Vector3 = Vector3.INF
 ## The node the last open_door / fetch_part order pointed at.
 var order_target: Node = null
@@ -1215,6 +1219,12 @@ func set_command(cmd: StringName, at: Vector3 = Vector3.INF, target: Node = null
 		hold_point = at if at != Vector3.INF else (h.global_position if h != null else Vector3.INF)
 	if BotConfig.COMMANDS.has(cmd):
 		command = cmd
+	if cmd == &"follow" or cmd == &"train":
+		close_follow = true
+	elif cmd == &"hold" or cmd == &"free":
+		close_follow = false
+		for b0: BotBrain in brains:
+			b0.clear_post()   # "Spread out": each picks a fresh spot of its own
 	order_target = null
 	if cmd == &"open_door" or cmd == &"fetch_part":
 		order_target = target if target != null else looked_at(cmd)

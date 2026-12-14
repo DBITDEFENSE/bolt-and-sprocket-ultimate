@@ -17,6 +17,7 @@ import hashlib
 import io
 import json
 import os
+import time
 import re
 import sys
 from dataclasses import dataclass, field
@@ -129,11 +130,18 @@ def gdignore(folder: str) -> None:
 
 def save_json(path: str, data, sort: bool = True) -> None:
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tmp"
+    tmp = "%s.%d.tmp" % (path, os.getpid())
     with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, indent=1, ensure_ascii=False, sort_keys=sort)
         f.write("\n")
-    os.replace(tmp, path)
+    for i in range(20):   # two bakes saving at once (T-417): Windows refuses a replace while the other one's is open
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if i == 19:
+                raise
+            time.sleep(0.25)
 
 
 def sha16(s: str | bytes) -> str:

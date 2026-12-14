@@ -330,7 +330,7 @@ func _tick(delta: float) -> void:
 				if _whip != null:
 					_whip.visible = true
 					_whip.scale = Vector3(1.0, 0.3, 1.0)   # taut and low: the tell
-				say("BWT_PHASE_02" if lashes_done == 0 else "BWT_BARK_02")
+				say("BWT_PHASE_02" if lashes_done == 0 else String(GLVO.variant(&"BWT_BARK_02")))
 			elif cd_ready("pull"):
 				wstate = W.PULL
 				_wt = float(wcfg.get("pull", {}).get("seconds", 5.0))
@@ -339,7 +339,7 @@ func _tick(delta: float) -> void:
 				fx.tele(Color(0.8, 0.7, 1.0), 2.0, 0.8)
 				for st: GPUParticles3D in _vent_steam:
 					st.amount_ratio = 1.0
-				say("BWT_PHASE_01" if pulls_done == 1 else "BWT_BARK_03")
+				say("BWT_PHASE_01" if pulls_done == 1 else String(GLVO.variant(&"BWT_BARK_03")))
 			else:
 				_wt = 0.4
 		W.PULL:

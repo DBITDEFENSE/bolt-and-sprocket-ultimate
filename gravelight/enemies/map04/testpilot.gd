@@ -464,7 +464,7 @@ func _launch() -> void:
 		_lake_pending = false
 		on_lake = true
 		GameState.set_flag(&"pilot_on_lake")
-	say("RRK_BARK_02" if leaps_done % 3 == 2 else "")
+	say(String(GLVO.variant(&"RRK_BARK_02")) if leaps_done % 3 == 2 else "")
 	BossFx.burst("dust", _a, get_tree(), 1.5, 1.4)
 	BossFx.burst("embers", _a + Vector3.UP * 0.6, get_tree(), 1.5, 1.0)
 	sfx("boss_roar_low", -8.0, 1.3)
@@ -516,7 +516,7 @@ func _land() -> void:
 		pstate = P.DRAG
 		_pt = float(dcfg.get("seconds", 3.0))
 		bstate = B.ACTIVE
-		say("RRK_BARK_03")
+		say(String(GLVO.variant(&"RRK_BARK_03")))
 
 
 ## T-234: the Stall: the rig misfires, the lights near him die, the Burrowers come up on the lakebed.

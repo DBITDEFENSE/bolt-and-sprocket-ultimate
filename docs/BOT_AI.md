@@ -1309,3 +1309,28 @@ in the bots' own code:
 - **Measuring.** `BotProf` (sections of the tick, off unless a tool turns it on; `BotProf.opt = false` or the
   environment variable `CZ_T237_OFF=1` switches the optimisations above off for a before / after from one build),
   `tools/bot_perf.sh`, `perf_marks --hitch`.
+
+## 18. Loose company unless asked (T-417, 2026-12-13)
+
+The owner: "don't have the bots stick on the player so much unless they ask for it". Before, Follow was every bot's
+fallback with a human leading: a wedge slot 3.2 m round the human, kept on the move (moving slots) and re-taken in a
+fight whenever the human moved or got 8 m away. Now that is what the **Follow me** and **Train with me** orders ask
+for, and it lasts until **Hold here** or the new **Spread out** order (`BotSquad.close_follow`; the other orders leave
+it as it is). Otherwise a bot keeps loose company (`BotBrain.loose`, bots.json `loose`):
+
+- **A post of its own** (`BotBrain.loose_post` / `pick_post`): where it stands when that is 3..11 m from the human on
+  the same floor, else a spot 5..11 m from the human in its own sector round the human's facing (sector_deg by bot
+  index: behind left, behind right, behind, the flanks), the human's room first, 4 m from the other bots' posts, off
+  danger zones, on the navmesh and walkable from here. It stays there, watching (idle_look) and fighting, until the
+  human is beyond 15 m (`leash_m`) or a floor away, or the post turns dangerous; between waves it may move on every
+  45 s. No post found (a corridor, a ladder): the old slot.
+- **Fight** stands its ground (backs off, takes high ground) until the human is beyond 18 m (`fight_leash_m`), then
+  walks back to a post near them; it no longer chases a human who is merely moving. **Train** with the human training:
+  a post near them, not the moving formation. **Reload safely** steps to its post.
+- **Regroup** counts only past 12 m (`regroup_from_m`): the squad is meant to be apart.
+- **Jakub** keeps 3.8 m back and 1.6 m aside instead of 2.3 / 0.9 and stands still while he is within 6.5 m of the
+  player he escorts (`escort_*`); Follow me brings the old step-behind back.
+- Unchanged: revives, cover, holds, window holds in the early rounds, errands, the stand-fast rule (special rounds:
+  back to back), bots alone (no human: a bot leads as before), the player bot.
+- The acknowledgement is VO category `CMD_FREE` (six takes per survivor and Jakub).
+

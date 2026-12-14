@@ -41,6 +41,7 @@
      "design_prompt": "An American man of thirty-four from Pittsburgh, Pennsylvania, in the 1940s: a low, gravelly baritone with a working-class Western Pennsylvania accent, unhurried and dry, a tired army sergeant who grumbles to keep his men going. Close, natural, warm.",
      "language": "en",
      "stability": 0.45,
+     "emotive_stability": 0.35,
      "similarity_boost": 0.75,
      "why": "Damian - Steady Grounded Baritone, Warm (american, middle_aged, male, casual, en): a warm, grounded baritone with a slight gravel: the Pittsburgh steelworker who grumbles to keep the men going; stability low enough to let the fear through on Lazarus.",
      "candidates": [
@@ -94,6 +95,7 @@
      "design_prompt": "A British woman of twenty-nine, a 1940s Special Operations officer: crisp upper-class Received Pronunciation, clipped and precise, cool, dry and controlled, never raising her voice.",
      "language": "en",
      "stability": 0.5,
+     "emotive_stability": 0.4,
      "similarity_boost": 0.8,
      "why": "Sophia - British (british, young, female, calm, en): a polished young English RP voice, crisp and never raised: the SOE officer who gets more polite as it gets worse.",
      "candidates": [
@@ -147,6 +149,7 @@
      "design_prompt": "A young African-American man of twenty-six from rural Louisiana in the 1940s: a warm, soft-spoken tenor with a gentle Southern accent and the measured rhythm of a preacher's son; calm, kind, steady under fear.",
      "language": "en",
      "stability": 0.5,
+     "emotive_stability": 0.38,
      "similarity_boost": 0.75,
      "why": "Wesley – Southern, Warm, Conversational (american, young, male, casual, en): a young man with a light Southern accent and a relaxed, steady delivery: the quiet theology, a line at a time.",
      "candidates": [
@@ -200,6 +203,7 @@
      "design_prompt": "A young Polish woman of twenty-four, a 1940s resistance fighter, speaking fluent English with a clear Polish accent learned from British radio: low, economical, deadpan, watchful and controlled.",
      "language": "en",
      "stability": 0.55,
+     "emotive_stability": 0.42,
      "similarity_boost": 0.75,
      "why": "Marta - Calm and Sophisticated Narrator (polish, young, female, classy, en): a young Polish-accented woman, calm and classy, low and economical: the Home Army fighter who learned English from the BBC.",
      "candidates": [
@@ -253,6 +257,7 @@
      "design_prompt": "A 1940s American radio announcer, a man in his forties with a bright, brassy mid-Atlantic voice and a warm salesman's charm: too cheerful, a little too quick, smiling through every word.",
      "language": "en",
      "stability": 0.4,
+     "emotive_stability": 0.32,
      "similarity_boost": 0.75,
      "why": "Clyde - Vintage and Warm Radio Announcer (american, middle_aged, male, confident, en): a vintage, warm old-time radio announcer: bright and a little too quick, the salesman warmth; the tannoy is added afterwards.",
      "candidates": [
@@ -285,6 +290,7 @@
      "design_prompt": "A Polish miner of forty-four from Silesia in the 1940s speaking careful, slow English with a Polish accent: a deep, warm, calm voice, wry and polite, dignified.",
      "language": "en",
      "stability": 0.55,
+     "emotive_stability": 0.42,
      "similarity_boost": 0.8,
      "why": "Andrew - Deep & Narrative (polish, middle_aged, male, calm, en): a deep, clean, middle-aged Polish-accented voice: careful English, calm and wry; a person and a hero, played straight.",
      "candidates": [
@@ -486,14 +492,14 @@
     "voice_notes": "A real person speaking English as a careful second language: a light German accent, played straight, never comic.",
     "actor": "[ACTOR]",
     "eleven": {
-     "voice_id": "RFtyfejD6QOP3xM6HxT7",
-     "voice_name": "Hannelore - Casual",
+     "voice_id": "bIoCL0WawJqLkKp9VM8G",
+     "voice_name": "Lucy - Warm, Swiss English",
      "source": "library",
      "design_prompt": "",
      "language": "en",
      "stability": 0.45,
      "similarity_boost": 0.75,
-     "why": "Hannelore - Casual (standard, young, female, casual, de): a young native-German woman, casual and clear: the talkative postwoman, bright when scared."
+     "why": "Lucy - Warm, Swiss English (german, young, female, pleasant, en): a young, bright Alemannic-accented woman: the talkative postwoman. (T-417: Hannelore was disabled by her owner in the Voice Library.)"
     }
    },
    "SOB": {
@@ -1078,14 +1084,14 @@
     "voice_notes": "",
     "actor": "[ACTOR]",
     "eleven": {
-     "voice_id": "RFtyfejD6QOP3xM6HxT7",
-     "voice_name": "Hannelore - Casual",
+     "voice_id": "BIvP0GN1cAtSRTxNHnWS",
+     "voice_name": "Ellen - Serious, Direct",
      "source": "library",
      "design_prompt": "",
      "language": "en",
      "stability": 0.5,
      "similarity_boost": 0.75,
-     "why": "Hannelore - Casual (standard, young, female, casual, de): a young native-German woman, clear and casual: the practical wages clerk."
+     "why": "Ellen - Serious, Direct (german, young, female, casual, en): a young German woman, practical and direct: the wages clerk. (T-417: Hannelore was disabled by her owner in the Voice Library.)"
     }
    },
    "HRM": {
@@ -1485,6 +1491,91 @@
      "similarity_boost": 0.75,
      "why": "Prefer silent cards.",
      "none": "no lines (cards without a voice are preferred)"
+    }
+   },
+   "BAR": {
+    "name": "Paul Bartsch",
+    "who": "Paul Bartsch, the Administration's night watchman at Kaltenbrunn (60s, T-272): stubborn, proud of his gate, a deep worn voice, a German accent (T-417)",
+    "voice_notes": "A real person speaking English as a careful second language: a light German accent, played straight, never comic.",
+    "actor": "[ACTOR]",
+    "eleven": {
+     "voice_id": "A9evEp8yGjv4c3WsIKuY",
+     "voice_name": "Ralf Eisend - Deep and Grave",
+     "source": "library",
+     "design_prompt": "",
+     "language": "en",
+     "stability": 0.5,
+     "emotive_stability": 0.4,
+     "similarity_boost": 0.75,
+     "why": "Ralf Eisend - Deep and Grave (german, old, male, calm, en): an old German man, deep and grave: the night watchman."
+    }
+   },
+   "LNZ": {
+    "name": "Martha Lenz",
+    "who": "Martha Lenz, the pay office's senior clerk (40s, T-272): precise, frightened, holding herself together, a German accent (T-417)",
+    "voice_notes": "A real person speaking English as a careful second language: a light German accent, played straight, never comic.",
+    "actor": "[ACTOR]",
+    "eleven": {
+     "voice_id": "VSy05caiuOBJdp42Y45T",
+     "voice_name": "Petra - Warm & Deep",
+     "source": "library",
+     "design_prompt": "",
+     "language": "en",
+     "stability": 0.5,
+     "emotive_stability": 0.4,
+     "similarity_boost": 0.75,
+     "why": "Petra - Warm & Deep (german, middle_aged, female, deep, en): a middle-aged German woman, low and steady: the senior clerk."
+    }
+   },
+   "SHR": {
+    "name": "Hedda Schramm",
+    "who": "Hedda Schramm, the switchboard's relief typist (19, T-272): young, terrified, quick, a German accent (T-417)",
+    "voice_notes": "A real person speaking English as a careful second language: a light German accent, played straight, never comic.",
+    "actor": "[ACTOR]",
+    "eleven": {
+     "voice_id": "EZIG6fWVvDXZX9Q14WHN",
+     "voice_name": "Natalie - Warm & Natural",
+     "source": "library",
+     "design_prompt": "",
+     "language": "en",
+     "stability": 0.45,
+     "emotive_stability": 0.35,
+     "similarity_boost": 0.75,
+     "why": "Natalie - Warm & Natural (german, young, female, pleasant, en): a young German woman, natural and unforced: the teenage typist."
+    }
+   },
+   "KAH": {
+    "name": "Hinrich Kahlke",
+    "who": "Obermaschinist Hinrich Kahlke of U-1047 (40s, T-273): a chief machinist, gruff and steady, a German accent (T-417)",
+    "voice_notes": "A real person speaking English as a careful second language: a light German accent, played straight, never comic.",
+    "actor": "[ACTOR]",
+    "eleven": {
+     "voice_id": "oylComjHJMHCmqidJk2u",
+     "voice_name": "George - Seasoned, Calm",
+     "source": "library",
+     "design_prompt": "",
+     "language": "en",
+     "stability": 0.5,
+     "emotive_stability": 0.4,
+     "similarity_boost": 0.75,
+     "why": "George - Seasoned, Calm (german, middle_aged, male, deep, en): a seasoned German man, deep and calm: the boat's chief machinist."
+    }
+   },
+   "JPT": {
+    "name": "Jonas Pietsch",
+    "who": "Matrosengefreiter Jonas Pietsch of U-1047 (early 20s, T-273): a young seaman, scared and trying not to show it, a German accent (T-417)",
+    "voice_notes": "A real person speaking English as a careful second language: a light German accent, played straight, never comic.",
+    "actor": "[ACTOR]",
+    "eleven": {
+     "voice_id": "boTe2PwQ8zz2uGcDargt",
+     "voice_name": "Hosi - Casual",
+     "source": "library",
+     "design_prompt": "",
+     "language": "en",
+     "stability": 0.45,
+     "emotive_stability": 0.35,
+     "similarity_boost": 0.75,
+     "why": "Hosi - Casual (german, young, male, casual, en): a young German man, plain and conversational: the young sailor."
     }
    }
   },
