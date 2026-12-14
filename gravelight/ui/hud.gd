@@ -450,6 +450,11 @@ func _on_round_ended(_round_number: int) -> void:
 	_round_light.pulse(false, 0.0, Feedback.strength(GLSettings.values))
 
 
+func _place_act_label() -> void:
+	if is_instance_valid(_act_label) and is_instance_valid(_stamp_panel):
+		_act_label.position = _stamp_panel.position + Vector2(2.0, _stamp_panel.size.y + 4.0)
+
+
 func _on_round_started(round_number: int, special: bool) -> void:
 	_stamp_panel.visible = true
 	_stamp_label.text = str(round_number)
@@ -457,9 +462,9 @@ func _on_round_started(round_number: int, special: bool) -> void:
 	if _act_label != null:
 		_act_label.text = RoundManager.act_label(round_number)
 		_act_label.visible = _act_label.text != ""
-		(func() -> void:
-			if is_instance_valid(_act_label) and is_instance_valid(_stamp_panel):
-				_act_label.position = _stamp_panel.position + Vector2(2.0, _stamp_panel.size.y + 4.0)).call_deferred()
+		# A method belongs to this HUD and expires if a map transition removes it
+		# before the deferred layout pass.
+		_place_act_label.call_deferred()
 	_stamp_panel.pivot_offset = _stamp_panel.size * 0.5
 	var strength := Feedback.strength(GLSettings.values)
 	_stamp_panel.scale = Vector2.ONE * (1.0 + 0.9 * strength)
