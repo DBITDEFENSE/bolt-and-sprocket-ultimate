@@ -43,6 +43,8 @@ func test_neural_lines_are_loudness_normalised() -> void:
 		var want: float = target + float(emo.get("lufs", 0.0)) * float((cast["cast"][row["speaker"]] as Dictionary).get("emotion_scale", 1.0))
 		assert_almost_eq(float(row.get("lufs", 0.0)), want, 1.0, "%s at its delivery's loudness" % fid)
 	gut.p("%d neural lines checked" % n)
+	if n == 0:
+		pass_test("no Kokoro take left: T-417 re-recorded the last ones with ElevenLabs")
 
 
 func test_squad_echo_keeps_a_second_bot_quiet() -> void:
