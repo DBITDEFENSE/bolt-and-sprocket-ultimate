@@ -279,6 +279,8 @@ func _setup_fx() -> void:
 			"fog":
 				var fv: FogVolume = n as FogVolume
 				fv.visible = not compat
+				if compat:
+					continue   # the light cards replace unsupported fog volumes
 				var fm: FogMaterial = FogMaterial.new()
 				fm.density = float(fx.get("fog_density", 0.05))
 				fm.albedo = Color(str(fx.get("fog_albedo", "#c8c0b0")))

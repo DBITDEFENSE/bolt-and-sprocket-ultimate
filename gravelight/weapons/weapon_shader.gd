@@ -94,6 +94,9 @@ static func material_for(src: BaseMaterial3D, opts: Dictionary, fwd: Vector3, up
 	var fit: Dictionary = opts.get("fit", {})
 	var key: String = "%d|%s|%s|%s|%s|%.3f|%s|%.1f" % [src.get_instance_id() if src != null else 0, opts.get("upgraded", false), opts.get("camo", ""),
 		opts.get("finish", ""), opts.get("palette", false), scale, JSON.stringify(fit), force]
+	# Different mesh transforms can share the same source material. Include
+	# their local axes so frost and grain do not inherit the first part's rotation.
+	key += "|%s|%s" % [str(fwd.snapped(Vector3.ONE * 0.001)), str(up.snapped(Vector3.ONE * 0.001))]
 	if _cache.has(key):
 		return _cache[key]
 	var m: ShaderMaterial = ShaderMaterial.new()

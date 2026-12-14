@@ -19,7 +19,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont  # noqa: E402
 
 OUT = os.path.join(ROOT, "morning", "screenshots", "u27", "trailer")
 FPS = 60
-WORD = "CLAUDE ZOMBIES"          # the game's wordmark in its menus (Game.GAME_MODE_NAME), TERMS & CONDITIONS under it
+WORD = "CLAUDE ZOMBIES"          # the game's wordmark in its menus (Game.GAME_MODE_NAME), GRAVELIGHT under it
 UPDATE = "FINISH HIM, THEN FLY"
 # per trailer: the title card's line, then [beat, caption, max seconds (0 = the beat's own length), seconds to skip at its start]
 TRAILERS: dict = {
@@ -119,7 +119,7 @@ def cut(name: str, take: str) -> None:
     mk = marks(take + ".log")
     os.makedirs(OUT, exist_ok=True)
     card(os.path.join(OUT, f"{name}_title.png"), WORD, UPDATE, spec["line"])
-    card(os.path.join(OUT, f"{name}_end.png"), WORD, UPDATE, "TERMS & CONDITIONS")
+    card(os.path.join(OUT, f"{name}_end.png"), WORD, UPDATE, "GRAVELIGHT")
     inputs: list[str] = ["-loop", "1", "-t", str(TITLE_S), "-i", os.path.join(OUT, f"{name}_title.png"),
                          "-f", "lavfi", "-t", str(TITLE_S), "-i", "anullsrc=r=48000:cl=stereo"]
     fc: list[str] = [f"[0:v]format=yuv420p,setsar=1,fps={FPS},fade=t=in:st=0:d=0.5,fade=t=out:st={TITLE_S - 0.5}:d=0.5[v0]",

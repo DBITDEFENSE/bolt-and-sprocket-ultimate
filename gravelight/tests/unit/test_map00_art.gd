@@ -5,6 +5,7 @@ extends GutTest
 ## nature models keep ART_BIBLE's budgets, and the props near each fixed capture camera stay inside a triangle budget.
 
 const MAP: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
+## Both navigation meshes now include the playable church gallery and its organ case.
 ## SHA-1 over the navigation mesh's vertices and polygons (var_to_bytes), from master ab098f8, the bake T-093 began
 ## with. A change here means gameplay geometry moved: the art pass must never do that (UPDATE_05 section 0.4).
 ## Re-baked by T-120: the stair-rail panel no longer reaches the taproom floor beside the bar.
@@ -37,8 +38,8 @@ const MAP: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
 ## T-414 (2026-12-13, a gameplay fix, not an art pass): a parapet and screen at the crypt well's east end
 ## (KryptaWellE/KryptaScreenE) close the drop past Door_Krypta; the new colliders change both bakes.
 const NAV_FP: Dictionary = {
-	"Navigation": "4e832916f3b25220b2c60852f357c4d1b1816e3d",
-	"NavigationBreachOpen": "52a217230b703dd06b8e1ffc3f6e36e145fd7315",
+	"Navigation": "9c6aa5c90ebdd057db081793e158fb739a7f1cf0",
+	"NavigationBreachOpen": "86de07618d58020fda51be51b7d675bf074c6bd1",
 }
 ## Library-prop triangles within CAM_RADIUS of any capture camera (data/gravelight/capture_cams.json).
 const CAM_RADIUS: float = 12.0
@@ -72,6 +73,31 @@ func test_navmesh_unchanged_by_the_art_pass() -> void:
 		if r == null:
 			continue
 		assert_eq(nav_fingerprint(r.navigation_mesh), str(NAV_FP[rn]), "%s matches the latest gameplay bake" % rn)
+
+
+# Drifts are full ellipsoids. A clear collision shell can still have a
+# white patch hanging through the bricks, so inspect the final render mesh.
+func test_yard_snow_stays_above_cellar_ceilings() -> void:
+	var snow := PackedVector3Array()
+	for batch: MeshInstance3D in map.get_node("StaticBatches").get_children():
+		if batch.material_override != null and batch.material_override.resource_name == "lib_snow":
+			snow.append_array(batch.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
+	assert_gt(snow.size(), 0, "found the batched snow geometry")
+	for room: String in ["CellarRoof", "BayRoof", "LagerRoof", "DynRoof", "OCRoofOut"]:
+		var roof := map.get_node("Navigation/Geometry/" + room) as StaticBody3D
+		var collider := roof.get_child(0) as CollisionShape3D
+		var half_size := (collider.shape as BoxShape3D).size * 0.5
+		var center := roof.transform * collider.position
+		var bottom := center.y - half_size.y
+		# The field slab ends at the wall centreline. The main roof
+		# overhangs both ends of that slab by half a wall (15 cm).
+		var x_margin := 0.152 if room == "CellarRoof" else 0.002
+		for vertex: Vector3 in snow:
+			if vertex.y >= bottom - 0.001:
+				continue
+			if absf(vertex.x - center.x) < half_size.x - x_margin and absf(vertex.z - center.z) < half_size.z - 0.002:
+				fail_test("%s has snow below the ceiling at %s" % [room, vertex])
+				return
 
 
 func test_inn_doors_match_the_wider_openings() -> void:

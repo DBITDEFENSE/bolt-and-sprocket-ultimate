@@ -459,6 +459,8 @@ func test_15_map00s_breach_open_navmesh_is_the_first_one_with_the_breach_open() 
 		rids.append(m)
 	for f: int in 120:   # (a new map answers once the server has built its regions, which it does over some frames)
 		await get_tree().process_frame
+		if NavigationServer3D.map_get_iteration_id(rids[1]) == 0 or NavigationServer3D.map_get_iteration_id(rids[3]) == 0:
+			continue
 		if NavigationServer3D.map_get_closest_point(rids[1], Vector3(22.4, -3.2, 19.0)).y < -1.0 and NavigationServer3D.map_get_closest_point(rids[3], Vector3(22.4, -3.2, 19.0)).y < -1.0:
 			break
 	for mi: int in [1, 3]:
@@ -487,6 +489,7 @@ func test_16_the_shut_navmesh_leaves_the_map_when_the_breach_opens() -> void:
 	var m: RID = NavigationServer3D.map_create()
 	NavigationServer3D.map_set_cell_size(m, 0.25)
 	NavigationServer3D.map_set_cell_height(m, 0.25)
+	NavigationServer3D.map_set_use_async_iterations(m, false)
 	NavigationServer3D.map_set_active(m, true)
 	var names: Dictionary = {"Navigation": "Shut", "NavigationBreachOpen": "Open", "NavigationAirfield": "Field"}
 	for rn: String in names.keys():
@@ -523,8 +526,18 @@ func test_16_the_shut_navmesh_leaves_the_map_when_the_breach_opens() -> void:
 	for phase: int in 2:
 		if phase == 1:
 			s.open()
-		for f: int in 120:   # (the server builds a changed map over some frames)
+		# Synchronize regions and links together before querying. The server
+		# can publish the cellar mesh a frame before it binds the ladder links.
+		await get_tree().physics_frame
+		NavigationServer3D.map_force_update(m)
+		for f: int in 120:
 			await get_tree().process_frame
+			if NavigationServer3D.map_get_iteration_id(m) == 0:
+				continue
+			# A completed region bake may predate the four climb links.
+			# Wait for the complete map, then test both masks below.
+			if NavigationServer3D.map_get_links(m).size() != 7:
+				continue
 			var across: float = float(tool.call("path_len", NavigationServer3D.map_get_path(m, Vector3(22.4, -3.2, 19.0), Vector3(25.6, -3.2, 20.25), true)))
 			if (phase == 0 and across > 20.0) or (phase == 1 and across > 2.0 and across < 6.0):
 				break
@@ -554,12 +567,12 @@ func test_16_the_shut_navmesh_leaves_the_map_when_the_breach_opens() -> void:
 
 
 func test_17_a_map_without_zone_layers_keeps_its_ladders_off_the_bots_walk_layer() -> void:
-	# Map 0 has no zone layers: its three climb links (the watchtower's two ladders, the cellar hatch) were on layer 1,
+	# Map 0 has no zone layers: its original climb links were on layer 1,
 	# the layer a bot walks, and a bot cannot climb. They stay in the director's mask (every layer on such a map).
 	var holder: Node3D = Node3D.new()
 	add_child_autofree(holder)
 	var links: Array[NavigationLink3D] = ClimbLink.spawn_all(holder, &"map00_crossroads", {})
-	assert_eq(links.size(), 3, "Map 0's climb links")
+	assert_eq(links.size(), 4, "two tower climbs, cellar and choir loft")
 	var director: ZombieDirector = ZombieDirector.new()
 	director.recompute_nav_mask()
 	for l: NavigationLink3D in links:

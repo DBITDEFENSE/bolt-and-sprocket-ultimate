@@ -870,4 +870,13 @@ func deactivate() -> void:
 
 func _on_node_added(n: Node) -> void:
 	if n is WorldEnvironment and active:
-		_apply_env.call_deferred(n as WorldEnvironment)
+		_apply_env_if_present.call_deferred(n.get_instance_id())
+
+
+# A menu preview or level can close again before the deferred call runs.
+func _apply_env_if_present(id: int) -> void:
+	if not active or not is_instance_id_valid(id):
+		return
+	var we := instance_from_id(id) as WorldEnvironment
+	if we != null and we.is_inside_tree():
+		_apply_env(we)

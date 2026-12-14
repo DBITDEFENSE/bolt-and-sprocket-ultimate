@@ -13,7 +13,7 @@ const MENU: String = "res://gravelight/ui/main_menu.tscn"
 var _fails: PackedStringArray = []
 var _menu: Control
 var _done: bool = false
-var _t0: int = 0
+var _elapsed: float = 0.0
 var _opened: PackedStringArray = []
 
 
@@ -136,8 +136,12 @@ func _walk_world() -> void:
 	_check(_screen() == null, "and ui_cancel again closes the page")
 
 
+func _process(delta: float) -> void:
+	_elapsed += delta
+
+
 func _run() -> void:
-	_t0 = Time.get_ticks_msec()
+	_elapsed = 0.0
 	_menu = (load(MENU) as PackedScene).instantiate() as Control
 	get_tree().root.add_child(_menu)
 	get_tree().current_scene = _menu
@@ -182,7 +186,7 @@ func _run() -> void:
 	await _secs(0.3)
 	_check(str(_menu.get("column")) == "main", "and Esc comes back")
 	# the rest of the RUN_S seconds: the scene keeps living
-	while float(Time.get_ticks_msec() - _t0) / 1000.0 < RUN_S:
+	while _elapsed < RUN_S:
 		await _frames(10)
 	if sc != null:
 		_check(sc.loops > 0, "the walkers looped round the lane (%d loops)" % sc.loops)
@@ -196,7 +200,7 @@ func _finish() -> void:
 	if _done:
 		return
 	_done = true
-	var secs: float = float(Time.get_ticks_msec() - _t0) / 1000.0
+	var secs: float = _elapsed
 	var verdict: String = "PASS" if _fails.is_empty() else "FAIL (%d): %s" % [_fails.size(), ", ".join(_fails)]
 	print("[menus] RESULT: %s (%.0f s, %d screens)" % [verdict, secs, _opened.size()])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(ProfileSave.path))

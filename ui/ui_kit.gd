@@ -1,6 +1,6 @@
 class_name UIKit
 extends RefCounted
-## Front-end look for TERMS & CONDITIONS itself (hub, settings): dark contract-paper ink, a signature red,
+## Front-end look for GRAVELIGHT itself (hub, settings): dark contract-paper ink, a signature red,
 ## condensed headings. The modes keep their own looks (BSStyle, Gravelight's MenuKit).
 ## Fonts are the OS's (SystemFont with fallbacks): nothing bundled, nothing to license.
 

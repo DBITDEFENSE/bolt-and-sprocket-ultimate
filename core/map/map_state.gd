@@ -85,6 +85,9 @@ static func attach(root: Node, map_id: StringName, game_id: String = "") -> MapS
 		md = annex.call(&"floor_plan",md)
 	var ms: MapState = MapState.new()
 	ms.name = "MapState"
+	# floor_plan already copied this match's data. Copying it again for
+	# moving POIs would discard the generated underground floor textures.
+	ms._own_data = annex != null and annex.has_method(&"floor_plan")
 	ms.setup(md, root, game_id if game_id != "" else md.game)
 	root.add_child(ms)
 	return ms

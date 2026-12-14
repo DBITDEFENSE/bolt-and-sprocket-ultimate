@@ -82,6 +82,10 @@ func test_every_map_and_cutscene_set_has_a_room() -> void:
 	# every zone named in the table is a real ZoneVolume id in the map scenes
 	var ids: Dictionary = {}
 	_scan_zone_ids("res://gravelight/maps/", ids)
+	# The Deep creates its ZoneVolumes at run time, outside the baked scene.
+	var mine := preload("res://gravelight/tools_src/gen_map00_deep.gd").new()
+	for centre: Vector3 in mine.bays:
+		ids[String(mine.zone(centre.y))] = true
 	for m: Variant in maps.keys():
 		for z: Variant in ((maps[m] as Dictionary).get("zones", {}) as Dictionary).keys():
 			assert_true(ids.has(str(z)), "%s: zone %s exists in the map scenes" % [m, z])
@@ -100,6 +104,7 @@ func _scan_zone_ids(dir: String, into: Dictionary) -> void:
 func test_the_preset_per_map_zone_and_shot() -> void:
 	var r: VORoomAcoustics = _rooms()
 	assert_eq(r.preset_for_map(&"map00_crossroads", &"TAPROOM"), &"room_wood", "the inn's taproom: a small wooden room")
+	assert_eq(r.preset_for_map(&"map00_crossroads", &"GALLERIES"), &"mine_tunnel")
 	assert_eq(r.preset_for_map(&"map00_crossroads", &"CELLAR"), &"cellar_stone", "the cellar: stone")
 	assert_eq(r.preset_for_map(&"map00_crossroads", &"GROUNDS"), &"outdoor", "the grounds: outdoors")
 	assert_eq(r.preset_for_map(&"map00_crossroads"), &"outdoor", "the map's default")

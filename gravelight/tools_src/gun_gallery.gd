@@ -41,24 +41,31 @@ func _ready() -> void:
 	sun.light_energy = 1.3
 	add_child(sun)
 	var ids: PackedStringArray = WeaponModels.known_ids()
-	var row: int = 0
-	var col: int = 0
 	for i: int in ids.size():
 		var m: Node3D = WeaponModels.build(StringName(ids[i]), _all_up or i % 7 == 6, &"")
 		m.rotation_degrees = Vector3(0, -90, 0)
 		add_child(m)
 		var page: int = i / 9
 		var slot: int = i % 9
-		m.position = Vector3(page * 20.0 + float(slot % 3) * 1.6 + 0.55, -float(slot / 3) * 0.55, 0)
+		# Imported models have different origins. Centre the visible bounds
+		# in each tile while preserving a common scale across the gallery.
+		var centre := Vector3(page * 20.0 + float(slot % 3) * 1.6 + 0.8, -float(slot / 3) * 0.55, 0)
+		var bounds := AABB()
+		for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
+			if mi.mesh == null or not mi.is_visible_in_tree():
+				continue
+			var box := mi.global_transform * mi.get_aabb()
+			bounds = box if bounds.size == Vector3.ZERO else bounds.merge(box)
+		m.position = centre - bounds.get_center()
 		var l: Label3D = Label3D.new()
 		l.text = ids[i] + (" (up)" if _all_up or i % 7 == 6 else "")
 		l.font_size = 20
 		l.pixel_size = 0.002
-		l.position = m.position + Vector3(0.3, 0.2, 0.2)
+		l.position = centre + Vector3(0.0, 0.2, 0.2)
 		add_child(l)
 	_cam = Camera3D.new()
 	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	_cam.size = 2.7
+	_cam.size = 2.85
 	add_child(_cam)
 
 
@@ -66,7 +73,7 @@ func _process(_d: float) -> void:
 	_frame += 1
 	var page: int = (_frame - 20) / 20
 	if _frame >= 20 and (_frame - 20) % 20 == 0:
-		_cam.position = Vector3(page * 20.0 + 2.75, -0.55, 3.0)
+		_cam.position = Vector3(page * 20.0 + 2.4, -0.55, 3.0)
 	if _frame >= 30 and (_frame - 30) % 20 == 0:
 		var p: int = (_frame - 30) / 20
 		get_viewport().get_texture().get_image().save_png(_out.path_join("guns_%d.png" % p))

@@ -23,6 +23,9 @@ func test_floors_and_landings() -> void:
 		assert_ne(md.floor_at(path[0]),md.floor_at(path[1]),key)
 		assert_true(deep.gen.bays.keys().any(func(c: Vector3) -> bool: return c.distance_to(path[1])<3.0),key)
 	assert_eq(md.floor_count(),base.floor_count()+3)
+	for centre: Vector3 in deep.gen.bays:
+		assert_eq(md.zone_label_at(centre), deep.gen.bays[centre], "the map names this chamber")
+	assert_eq(base.zone_label_at(Vector3(10,-10,10)), "", "no match data leaked into the original map")
 	assert_true(Deep.wet(Vector3(10,-10,18)))
 	assert_false(Deep.wet(Vector3(7,-10,18)))
 	assert_false(Deep.wet(Vector3(10,-19,18)))

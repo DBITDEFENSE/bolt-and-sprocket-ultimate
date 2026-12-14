@@ -524,9 +524,7 @@ func _flicker_room(seconds: float, depth: float, radius: float = 16.0) -> void:
 	fx.lights_dim(global_position, radius, 1.0, 0.05)
 	fx.lights_flicker(seconds, depth)
 	var k: BossFx = fx
-	get_tree().create_timer(seconds + 0.1).timeout.connect(func() -> void:
-		if is_instance_valid(k):
-			k.lights_restore(0.2))
+	get_tree().create_timer(seconds + 0.1).timeout.connect(k.lights_restore.bind(0.2))
 
 
 ## fx.tele owns the telegraph light.

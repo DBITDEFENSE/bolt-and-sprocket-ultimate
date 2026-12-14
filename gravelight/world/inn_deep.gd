@@ -22,6 +22,12 @@ var pulse := 0.0
 var ambience := 0.0
 var bed := 0
 var local_lamp: OmniLight3D
+var shaft_mask: ColorRect
+var below := false
+const Bell := preload("res://gravelight/world/deep_bell.gd")
+var bells: Array[Node3D] = []
+var last_task := ""
+var quest_hint: Label
 var gate: BuyDoor
 const Wall := preload("res://gravelight/world/blast_wall.gd")
 const Dig := preload("res://gravelight/world/dig_spot.gd")
@@ -53,10 +59,17 @@ var dying := {}
 func _ready() -> void:
 	map = get_parent() as MapRoot
 	gate = map.get_node("Gameplay/Door_Krypta") as BuyDoor
-	gen.generate(self)
+	gen.generate(self, ROUTES)
 	var layer := CanvasLayer.new()
 	layer.layer = 7
 	add_child(layer)
+	# The mine shafts pass through the baked inn and the rock separating
+	# two floors. Fade only the local view as the eye crosses a solid slab.
+	shaft_mask = ColorRect.new()
+	shaft_mask.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shaft_mask.color = Color(0.012, 0.009, 0.008, 0.0)
+	layer.add_child(shaft_mask)
+	shaft_mask.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	veil = ColorRect.new()
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	veil.color = Color(0.3,0.2,0.14,0)
@@ -97,19 +110,41 @@ func _ready() -> void:
 	ammo.position = Vector3(1.8,-10,21.2)
 	add_child(ammo)
 	device("deep_light","Restore mine power",Vector3(2,-19,6.6))
-	device("deep_record","Read the surveyor's last page",Vector3(26,-27,8))
+	device("deep_record","Read the surveyor's last page",Vector3(29.04,-27,11.55))
+	for i in Bell.PLACES.size():
+		var bell := Bell.new()
+		bell.name = "Bell_%d" % i
+		bell.stage = i
+		bell.position = Bell.PLACES[i][0]
+		bell.rotation_degrees.y = Bell.PLACES[i][2]
+		bell.visible = false
+		add_child(bell)
+		bells.append(bell)
+	quest_hint = Label.new()
+	quest_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	quest_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	quest_hint.add_theme_font_size_override("font_size", 18)
+	quest_hint.add_theme_color_override("font_color", Color("ffdf9b"))
+	quest_hint.add_theme_constant_override("outline_size", 6)
+	quest_hint.visible = false
+	layer.add_child(quest_hint)
+	quest_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	quest_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	quest_hint.position.y = 82
 	Props.obox(self,Vector3(2,-17.7,6.53),Vector3(0.81,1.12,0.41),"iron")
 	Props.obox(self,Vector3(2,-17.5,6.92),Vector3(0.14,0.62,0.18),"beam",Vector3(33,0,0))
 	inscription("PUMP  /  POWER",Vector3(2,-16.76,6.89))
-	inscription("19 XII   We stopped the pump.\nI still heard it breathing.\nI cut a root. It bled salt.",Vector3(26,-25.55,8.5))
+	inscription("19 XII   We stopped the pump.\nI still heard it breathing.\nI cut a root. It bled salt.",Vector3(29.08,-25.55,11.55)).rotation.y = -PI/2
 	inscription("Lower survey  ↓   Break the east seal.",Vector3(16,-17.55,6.64))
 	inscription("WELL   ↓",Vector3(10,1.25,40.95)).rotation.y = PI
 	inscription("OSSUARY   ↓",Vector3(28,-1.66,-46.8)).rotation.y = -PI/2
 	small_moments()
+	wayfinding()
 	local_lamp = OmniLight3D.new()
 	local_lamp.light_color = Color("9db4c4")
-	local_lamp.omni_range = 6.7
-	local_lamp.light_energy = 1.3
+	local_lamp.omni_range = 7.2
+	local_lamp.omni_attenuation = 0.78
+	local_lamp.light_energy = 2.1
 	local_lamp.visible = false
 	add_child(local_lamp)
 	map.player.set_meta(&"deep",self)
@@ -203,6 +238,33 @@ func small_moments() -> void:
 	names.name = "CrawlNames"
 	names.rotation.y = -PI/2
 
+## Signs are attached to the bay that owns the lintel so they never
+## hang in empty space when the local player changes levels.
+func wayfinding() -> void:
+	for row: Array in [
+		[Vector3(10,-10,18), 0, "ROOT HALL"],
+		[Vector3(10,-10,18), 90, "LIFT  /  TALLY"],
+		[Vector3(10,-10,18), 180, "WELL  /  EXIT"],
+		[Vector3(10,-10,10), -90, "I   CHAPEL"],
+		[Vector3(18,-10,10), 0, "OSSUARY  /  EXIT"],
+		[Vector3(18,-10,10), 180, "CACHE"],
+		[Vector3(2,-10,18), -90, "CISTERN"],
+		[Vector3(2,-19,18), 0, "PUMP HALL"],
+		[Vector3(2,-19,18), -90, "II   SIDINGS"],
+		[Vector3(2,-19,10), -90, "SURVEY  /  WINZE"],
+		[Vector3(18,-19,18), 0, "SURVEY"],
+		[Vector3(18,-19,10), -90, "III   LAST SHAFT"],
+		[Vector3(18,-19,10), 90, "PUMP HALL"],
+	]:
+		var anchor := Node3D.new()
+		gen.groups[row[0]].add_child(anchor)
+		anchor.rotation_degrees.y = row[1]
+		Props.obox(anchor, Vector3(0,2.73,-3.44), Vector3(2.0,0.32,0.075), "beam")
+		var sign_text := Interactable.add_label(anchor, row[2], Vector3(0,2.73,-3.392), 39, Color("f4dca6"))
+		sign_text.rotation.y = 0.0
+		sign_text.visibility_range_end = 16.0
+
+
 func inscription(words: String, at: Vector3) -> Label3D:
 	var l := Interactable.add_label(self,words,at,35)
 	l.rotation.y = 0
@@ -238,6 +300,7 @@ func build_route(k: String, row: Array) -> void:
 	add_child(link)
 	climbs[k] = link
 	var ladder := Node3D.new()
+	ladder.name = "Shaft_" + k
 	ladder.position = lo
 	add_child(ladder)
 	var height := hi.y-lo.y
@@ -245,12 +308,30 @@ func build_route(k: String, row: Array) -> void:
 		Props.pipe(ladder,Vector3(x,0,0.47),Vector3(x,height,0.47),0.038,"beam")
 	for i in int(height/0.31):
 		Props.obox(ladder,Vector3(0,0.2+i*0.31,0.47),Vector3(0.87,0.07,0.08),"planks")
+	# Timber cribbing between chambers keeps the player inside the shaft
+	# even when looking sideways into the gap between floor meshes.
+	var start := Generator.HEIGHT + 0.24
+	var end := height-0.3 if hi.y < -6 else height
+	var span := end - start
+	for side: float in [-1.0, 1.0]:
+		Props.obox(ladder,Vector3(side*0.87,start+span/2,0),Vector3(0.14,span,1.86),"beam")
+		Props.obox(ladder,Vector3(0,start+span/2,side*0.86),Vector3(1.6,span,0.12),"planks")
+		for j in floori(span):
+			Props.obox(ladder,Vector3(side*0.76,start+j+0.45,0),Vector3(0.09,0.15,1.6),"iron")
+	# Iron bands give a visible cadence to the descent.
+	for j in floori(span/1.4):
+		Props.obox(ladder,Vector3(0,start+j*1.4+0.5,0.783),Vector3(1.58,0.1,0.055),"iron")
+	# Extend the rungs to the upper landing at the two open hatches.
+	if hi.y < -6:
+		for side: float in [-1.0, 1.0]:
+			Props.pipe(ladder,Vector3(side*0.36,height,0.47),Vector3(side*0.36,height+0.86,0.47),0.038,"iron")
 	if k=="lift":
 		for x in [-0.82,0.82]:
 			for z in [-0.83,0.83]:
 				Props.pipe(ladder,Vector3(x,0,z),Vector3(x,height+2.7,z),0.066)
 		for y in [0.0,height]:
-			Props.obox(ladder,Vector3(0,y+2.54,0),Vector3(1.83,0.13,1.83),"iron")
+			for side: float in [-1,1]:
+				Props.obox(ladder,Vector3(side*0.82,y+2.54,0),Vector3(0.13,0.13,1.83),"iron")
 			Props.cyl(ladder,Vector3(-0.86,y+1.2,-0.4),0.31,0.43,"iron",Vector3(0,0,90))
 	Props.bake(ladder)
 	for down: bool in [true,false]:
@@ -263,6 +344,8 @@ func build_route(k: String, row: Array) -> void:
 		passage.down = down
 		passage.line = Vector2(lo.x,lo.z)
 		passage.face_deg = 180
+		if down and k == "winze":
+			passage.exit_face = 0.0   # face the bell, away from the last ladder
 		passage.position = hi if down else lo
 		passage.to_pos = lo if down else hi
 		passage.name = k + ("_down" if down else "_up")
@@ -313,6 +396,14 @@ func _process(delta: float) -> void:
 	if map.player.sliding and not was_sliding and at.y < -6:
 		burrow(map.player)
 	was_sliding = map.player.sliding
+	if map.player.carry is Passage:
+		var route: Array = ROUTES[map.player.carry.route]
+		var eye := at.y + 1.62
+		# Only the baked surface entrances still need a short transition.
+		var slab := absf(eye - route[0].y + 0.14)
+		shaft_mask.color.a = (1.0 - smoothstep(0.42, 1.12, slab)) if route[0].y > -6 else 0.0
+	elif shaft_mask.color.a > 0.0:
+		shaft_mask.color.a = 0.0
 	if local_lamp.visible:
 		local_lamp.position = at + Vector3.UP*1.52
 	if pulse > 0:
@@ -328,16 +419,46 @@ func _process(delta: float) -> void:
 	if was_lit and not lit:
 		trip_wave(at)
 	was_lit = lit
+	# Keep gates and squad links live above ground, but only cull and light
+	# the mine while below, or once on the frame that hides the last cells.
+	var riding := map.player.carry is Passage
+	var entering := at.y < -5.2 or riding
+	if not entering and not below:
+		return
+	below = entering
+	var pid := map.player.player_id
+	var task := Bell.task(pid) if below else ""
+	if task != last_task:
+		if task.is_empty() and below:
+			say("The Drowned Bell  /  Totenglocke claimed")
+		last_task = task
+		quest_hint.text = "THE DROWNED BELL    /    " + task
+		quest_hint.reset_size()
+	quest_hint.visible = below and not task.is_empty() and map.player.carry == null and not map.player.downed and not GameState.input_blocked
+	for bell: Node3D in bells:
+		bell.visible = below and absf(bell.position.y - at.y) < 5.0
+		if bell.visible:
+			bell.refresh(pid)
 	var now := Time.get_ticks_msec()*0.001
-	local_lamp.visible = at.y < -5.2
+	local_lamp.visible = below
+	local_lamp.position = at + Vector3.UP*1.52
+	for key: String in gen.hatches:
+		gen.hatches[key].visible = not riding or map.player.carry.route != key
 	for centre: Vector3 in gen.groups:
 		var cell: Node3D = gen.groups[centre]
-		cell.visible = absf(centre.y-at.y)<5 and centre.distance_squared_to(at)<625
-	var shaking := Time.get_ticks_msec()*0.001 < shock_until
+		# Long drifts have an uninterrupted sight line. Keep the active floor
+		# closed at its far end and reveal both landings during a ride.
+		var in_range := below and absf(centre.y-at.y)<5
+		if riding:
+			var ends: Array = ROUTES[map.player.carry.route]
+			in_range = centre.y == ends[0].y or centre.y == ends[1].y
+		if cell.visible != in_range:
+			cell.visible = in_range
+	var shaking := now < shock_until
 	var off_e := float(GLData.table("fear").lights.get("off_energy", 0.42))
 	for lamp in gen.lamps:
 		if lamp.is_visible_in_tree():
-			lamp.light_energy = 3.8 if lit or now < float(dying.get(lamp,0.0)) else off_e
+			lamp.light_energy = 4.35 if lit or now < float(dying.get(lamp,0.0)) else maxf(off_e, 0.85)
 			if shaking and lamp.global_position.distance_to(shock_at) < 16:
 				lamp.light_energy *= randf_range(0.15,1.1)
 	if at.y < -6:
@@ -348,7 +469,7 @@ func _process(delta: float) -> void:
 				for z: Zombie in map.director.active_zombies():
 					if z.global_position.distance_to(at)<11:
 						z.target = map.player
-		elif not wet(at):
+		elif not wet(at) and map.player.has_meta(&"deep_splash"):
 			map.player.remove_meta(&"deep_splash")
 		ambience -= pulse
 		if ambience<=0:
@@ -383,17 +504,46 @@ func floor_plan(base: MapData) -> MapData:
 		for centre: Vector3 in gen.bays:
 			if centre.y != row[1]:
 				continue
+			var width := gen.bay_width(centre)
+			var poly := PackedVector2Array()
+			var centre2 := Vector2(centre.x, centre.z)
+			var half := Vector2(width, 4.0)
+			for corner: Vector2 in [Vector2(-1,-1), Vector2(1,-1), Vector2(1,1), Vector2(-1,1)]:
+				poly.append(centre2 + half * corner)
+			# Merge neighbouring sections of a drift into one label.
+			var title: String = gen.bays[centre]
+			var id := title.to_snake_case().to_upper()
+			var existing := md.zones.find_custom(func(z: Dictionary) -> bool: return z.id == id)
+			if existing < 0:
+				var parts: Array[PackedVector2Array] = [poly]
+				md.zones.append({"id": id, "name": title, "polys": parts, "y_min": centre.y - 0.5, "y_max": centre.y + Generator.HEIGHT})
+			else:
+				md.zones[existing].polys.append(poly)
 			var px := Vector2i(md.world_to_pixel(centre))
 			for dir in [Vector3.RIGHT,Vector3.BACK]:
 				if gen.bays.has(centre+dir*8):
 					var end := Vector2i(md.world_to_pixel(centre+dir*8))
 					img.fill_rect(Rect2i(px-Vector2i(5,5),end-px+Vector2i(10,10)),Color("ac966e"))
-			img.fill_rect(Rect2i(px-Vector2i(12,12),Vector2i(24,24)),Color("c9b590"))
+			var room := Vector2i(maxi(4,roundi((width-0.65)*md.px_per_m)),12)
+			img.fill_rect(Rect2i(px-room,room*2),Color("c9b590"))
+			if title == "Brine Cistern":
+				img.fill_rect(Rect2i(px-Vector2i(7,10),Vector2i(17,20)),Color("688b92"))
+			if title in ["Well Drift","Salt Drift"]:
+				img.fill_rect(Rect2i(px-Vector2i(1,12),Vector2i(2,24)),Color("ac966e"))
 		md._textures[idx] = ImageTexture.create_from_image(img)
 	for k: String in ROUTES:
 		var a: Vector3 = ROUTES[k][1]
 		var b: Vector3 = ROUTES[k][0]
 		md.connectors.append({"kind":"lift" if k=="lift" else "ladder","a":a,"b":b,"floor_a":md.floor_at(a),"floor_b":md.floor_at(b)})
+	# This machine is spawned after the bake. Include its live node path so
+	# MapState can refresh the marker when the match deals its machines.
+	var spot := get_node_or_null("PerkSpot_Chapel") as PerkSpot
+	if spot != null:
+		var tonic: Dictionary = GLData.table("perks")["perks"]["mole_rat_rum"]
+		var path := "Gameplay/Perk_mole_rat_rum"
+		md.pois.append({"id":"perk:"+path,"type":"perk","node_path":path,"key":path,
+			"pos":spot.global_position,"floor":md.floor_at(spot.global_position),
+			"label":tonic["name"],"price":tonic["cost"],"data":{"perk_id":"mole_rat_rum"}})
 	return md
 
 func say(words: String) -> void:

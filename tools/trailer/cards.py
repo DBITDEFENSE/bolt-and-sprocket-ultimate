@@ -30,7 +30,7 @@ def _spaced(draw, xy_center, text, font, fill, spacing: int):
         x += w + spacing
 
 
-def title(path: str, word: str = "GRAVELIGHT", sub: str = "TERMS & CONDITIONS", line: str = "", glow=BLOOD, bg=(0, 0, 0, 255)):
+def title(path: str, word: str = "GRAVELIGHT", sub: str = "GRAVELIGHT", line: str = "", glow=BLOOD, bg=(0, 0, 0, 255)):
     """The title card: the word large in the stencil face with a dark-red glow, a thin rule, a small line under it."""
     img = Image.new("RGBA", (W, H), bg)
     glow_l = Image.new("RGBA", (W, H), (0, 0, 0, 0))

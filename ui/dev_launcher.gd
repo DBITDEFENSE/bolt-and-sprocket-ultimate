@@ -19,12 +19,6 @@ const BOSS_TESTS: Array = [
 	["Boss test — The Screamer (Crossroads Inn, round 8)", "res://gravelight/maps/map00_crossroads/map00.tscn", 8, "screamer"],
 	["Boss test — The Cousins (Crossroads Inn, round 10)", "res://gravelight/maps/map00_crossroads/map00.tscn", 10, "cousins"],
 ]
-const BS_LEVELS: Array = [
-	["Bolt & Sprocket — Scrapheap Junction", "res://bs/planets/scrapheap/scrapheap.tscn"],
-	["Bolt & Sprocket — Rustvane Canyon", "res://bs/planets/rustvane/rustvane.tscn"],
-	["Bolt & Sprocket — Nova Plaza", "res://bs/planets/nova_plaza/nova_plaza.tscn"],
-	["Bolt & Sprocket — Verdant Sink", "res://bs/planets/verdant/verdant.tscn"],
-]
 const CHARACTERS: Array = ["dutch", "peg", "deacon", "wren"]
 
 ## T-357: this process started on the dev launcher scene: a dev run (GLFeel.dev_run opens the tuning panel).
@@ -268,12 +262,7 @@ func _ready() -> void:
 	col.add_child(MenuKit.button("Bot mode — Map 0 (bots from the field above)", func() -> void:
 		GameState.bot_count = BotConfig.clamp_bots(BotConfig.cfg(), _bots.selected)
 		_start_tool_scene("res://gravelight/tools_src/play_botmode.tscn"), 22, "ui_confirm"))
-	col.add_child(_header("Bolt & Sprocket"))
-	for l: Array in BS_LEVELS:
-		var lscene: String = str(l[1])
-		col.add_child(MenuKit.button(str(l[0]), func() -> void: _start_bs(lscene), 22, "ui_confirm"))
 	col.add_child(_header("Menus"))
-	col.add_child(MenuKit.button("The full game menu (Terms & Conditions hub)", func() -> void: get_tree().change_scene_to_file("res://ui/main_menu.tscn"), 22))
 	col.add_child(MenuKit.button(Game.GAME_MODE_NAME + " menu (characters, campaign, archive)", func() -> void: get_tree().change_scene_to_file("res://gravelight/ui/main_menu.tscn"), 22))
 	col.add_child(MenuKit.button("Quit", func() -> void: get_tree().quit(), 22, "ui_back"))
 	_status = MenuKit.para("", 16, MenuKit.VIOLET)
@@ -625,17 +614,6 @@ func _start_act(map_id: String, start_round: int) -> void:
 	get_tree().change_scene_to_file(scene)
 
 
-func _start_bs(scene: String) -> void:
-	if not ResourceLoader.exists(scene):
-		_status.text = "Missing scene: %s" % scene
-		return
-	BS.god_mode = _god.button_pressed
-	BSLevel.pending_cutscene = ""
-	get_tree().change_scene_to_file(scene)
-
-
-## Map 0 with the Old Cellar open, round 4 next (Jakub's breakout is round 5): the survivor, bots and god mode
-## from the fields above (gravelight/tools_src/play_jakub.gd reads them from GameState).
 func _start_jakub() -> void:
 	var bots: int = _bots.selected
 	GLSettings.set_value("bots", bots)

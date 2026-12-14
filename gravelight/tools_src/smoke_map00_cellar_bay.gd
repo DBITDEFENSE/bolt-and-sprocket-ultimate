@@ -14,7 +14,7 @@ extends Node
 const CY: float = -3.2
 const SEED: int = 251
 ## T-276: the twelve dealt machines and Rocket Man (pinned at the V2 site; it pours without the power)
-const MACHINES: int = 13
+const MACHINES: int = 15   # includes Church and the runtime Chapel
 
 var _map: Node3D
 var _p: Player
@@ -118,6 +118,10 @@ func _run() -> void:
 		return
 	print("[cellar] deal %d: %s" % [pl.seed_value, pl.describe()])
 	var spots: Array[Node] = tree.get_nodes_in_group(&"perk_spots")
+	var by_id := {}
+	for spot: PerkSpot in spots:
+		by_id[String(spot.spot_id)] = spot
+	_check(by_id.size() == 20 and by_id.has("chapel"), "19 baked spots and the runtime Smugglers' Chapel")
 	var machines: Array[Node] = tree.get_nodes_in_group(&"perk_machines")
 	_check(spots.size() >= 14 and machines.size() == MACHINES, "%d perk spots, %d machines" % [spots.size(), machines.size()])
 	_check(pl.deal.size() == MACHINES and PerkShuffle.valid(pl.deal, pl.spot_rows(), pl.perk_rows(), PerkLayout.rules()), "the deal keeps perk_layout.json's rules")
@@ -126,7 +130,7 @@ func _run() -> void:
 	var zones_used: Dictionary = {}
 	for n: Node in machines:
 		var pm: PerkMachine = n as PerkMachine
-		var sp: PerkSpot = _map.get_node_or_null("Gameplay/PerkSpot_" + pl.spot_of(pm.perk_id)) as PerkSpot
+		var sp: PerkSpot = by_id.get(pl.spot_of(pm.perk_id)) as PerkSpot
 		if sp != null and pm.global_position.distance_to(sp.stand_transform(pm.depth()).origin) < 0.01 and absf(angle_difference(pm.global_rotation.y, sp.global_rotation.y)) < 0.01 and sp.machine == pm:
 			on_spot += 1
 		if sp != null and ZoneVolume.zone_at(tree, BotBrain._front_of(pm) + Vector3.UP * 0.5) == sp.zone_id:
@@ -155,7 +159,7 @@ func _run() -> void:
 	for b: Node in blocks:
 		if (b as StaticBody3D).collision_layer == 0:
 			blocks_off += 1
-	_check(blocks.size() == spots.size() and blocks_off == blocks.size(), "the spots' bake boxes stop nobody at runtime (%d / %d off)" % [blocks_off, blocks.size()])
+	_check(blocks.size() == 19 and blocks_off == blocks.size(), "the spots' bake boxes stop nobody at runtime (%d / %d off)" % [blocks_off, blocks.size()])
 
 	# ---- the same seed deals the same, another seed another; the map's POIs follow the machines
 	var at_seed: Dictionary = _where()
@@ -191,11 +195,14 @@ func _run() -> void:
 	for s2: Node in spots:
 		var ps2: PerkSpot = s2 as PerkSpot
 		var front: Vector3 = ps2.global_position + ps2.global_basis * Vector3(0, 0, -1.4)
-		var r: Array = _path(start, front)
+		# A ladder transfers players between the inn and the Deep. Check the
+		# underground segment from the west ladder's lower landing.
+		var origin := Vector3(1,-10,10) if ps2.spot_id == &"chapel" else start
+		var r: Array = _path(origin, front)
 		if bool(r[0]):
 			reach += 1
 		else:
-			_check(false, "navmesh: the taproom -> %s's front" % ps2.name)
+			_check(false, "navmesh: %s -> %s's front" % [origin, ps2.name])
 	_check(reach == spots.size(), "the navmesh reaches the front of every perk spot (%d / %d)" % [reach, spots.size()])
 
 	# ---- three doors deep: the way from the taproom to the lever crosses Door_Cellar, Door_Lager, Door_Dynamo
@@ -314,7 +321,7 @@ func _run() -> void:
 			var hit: PerkMachine = null
 			for n5: Node in machines:
 				var pm5: PerkMachine = n5 as PerkMachine
-				var sp5: PerkSpot = _map.get_node_or_null("Gameplay/PerkSpot_" + pl.spot_of(pm5.perk_id)) as PerkSpot
+				var sp5: PerkSpot = by_id.get(pl.spot_of(pm5.perk_id)) as PerkSpot
 				if sp5 != null and String(sp5.zone_id) == z and not picks.has(pm5):
 					hit = pm5
 					break

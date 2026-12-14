@@ -61,7 +61,8 @@ static func mark(key: String) -> void:
 
 ## Does this hint belong to `map_id`? (the hint's `map` is a prefix: map04b matches map04b_kranich.)
 static func on_map(row: Dictionary, map_id: String) -> bool:
-	return map_id.begins_with(str(row.get("map", "\u0000")))
+	var prefix := str(row.get("map", ""))
+	return not prefix.is_empty() and map_id.begins_with(prefix)
 
 
 ## Is the condition `when` met, given the nodes the caller found (`node`, may be null) and the player's distance to the

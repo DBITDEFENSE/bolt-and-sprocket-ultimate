@@ -2,7 +2,7 @@ extends SceneTree
 ## Loads every .gd under the project dirs and reports scripts that fail to compile.
 ## Usage: godot --headless --path . --script res://tools_src/check_scripts.gd
 
-const DIRS: PackedStringArray = ["res://core", "res://bs", "res://gravelight", "res://fineprint",
+const DIRS: PackedStringArray = ["res://core", "res://gravelight", "res://fineprint",
 	"res://ui", "res://tests", "res://tools_src"]
 
 

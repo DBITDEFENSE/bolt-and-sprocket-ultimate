@@ -1,3 +1,9 @@
+# Gravelight | 13 December 2026
+
+The Deep has a three-floor Totenglocke quest. Start at the chapel altar. New mine openings, signs and lighting make the way through easier to read. The organ loft has a working ladder and a surprise on arrival. The game and Bolt & Sprocket launch separately.
+
+All 3,824 Gravelight unit tests passed in four batches, and all 277 Bolt & Sprocket tests passed. [Audit and manual checks](../docs/GRAVELIGHT_AUDIT.md). Local branch only.
+
 # Morning report: UPDATE 36, The Deep
 
 **State: merged to master on your word ("ok merge", 2026-12-13) and pushed: press UPDATE.** Master was merged into the branch first, so the merge was clean. Codex did T-415 to T-417 and ran out; I did T-418 to T-422.

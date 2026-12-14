@@ -1,5 +1,5 @@
 {
-  "_doc": "Settings screen layout (ui/settings_menu.gd). Rows from the web build's SETTINGS_DEF (labels, ranges, steps kept; data/bs_source/SETTINGS_DEF.json) plus TERMS & CONDITIONS additions marked 'new': true. type: range (min/max/step/fmt: pct|x2|deg|int), toggle, cycle (options + optional labels). The web build's 'Fullscreen' action became the Display Mode cycle; its debug rows (collider wireframes, assist view) and 'Voice Test' moved to the dev console. Keys live in data/settings_defaults.json.",
+  "_doc": "Settings screen layout (ui/settings_menu.gd). Rows from the web build's SETTINGS_DEF (labels, ranges, steps kept; data/bs_source/SETTINGS_DEF.json) plus GRAVELIGHT additions marked 'new': true. type: range (min/max/step/fmt: pct|x2|deg|int), toggle, cycle (options + optional labels). The web build's 'Fullscreen' action became the Display Mode cycle; its debug rows (collider wireframes, assist view) and 'Voice Test' moved to the dev console. Keys live in data/settings_defaults.json.",
   "title": "SETTINGS",
   "back": "BACK",
   "reset": "RESTORE DEFAULTS",

@@ -1,7 +1,6 @@
 extends Node
 ## UPDATE 30 (T-397), the menus' looking pass: one frame of every screen and state a player passes on the way into a
 ## co-op lobby, so the menus are judged from pictures and the same cameras are shot again after each change.
-##   00_hub                                  the Terms & Conditions hub (the first screen)
 ##   01_main 02_play 03_extras 04_quit       the CLAUDE ZOMBIES column and its sub-columns
 ##   10_coop_name 11_coop_home 12_coop_home_error 14_coop_create 15/16/17_coop_browse_0/3/30 18_coop_join
 ##   19_coop_lan 20_coop_busy                Co-op's pages (the mock lobby service; nothing leaves the machine)
@@ -14,13 +13,12 @@ extends Node
 ## Rendered runs only through WSL + Xvfb, one at a time under the render lock:
 ##   sh tools/wsl_godot.sh --res=1920x1080 --path . res://gravelight/tools_src/shots_front_door.tscn -- --out=morning/screenshots/u30/menus/before
 ##   sh tools/wsl_godot.sh --res=1280x720 --path . res://gravelight/tools_src/shots_front_door.tscn -- --out=... --suffix=_720
-## `--only=hub,main,coop,room,pages` picks groups; `--slots` shows the labelled places kept for Friends and the Store;
+## `--only=main,coop,room,pages` picks groups; `--slots` shows the labelled places kept for Friends and the Store;
 ## `--safe` leaves out the four-player room (23, 24): for the frames of the menus as they were before T-397, where
 ## that page came out wider than the screen and MenuKit.keep_centred recursed without end (a stack overflow a frame).
 ## Headless it builds every screen and saves nothing (a quick check that each one still builds).
 
 const MENU: String = "res://gravelight/ui/main_menu.tscn"
-const HUB: String = "res://ui/main_menu.tscn"
 const MOCK_PORT: int = 47397
 const LONG_NAME: String = "Maximilian Wolfeschlegel"      # 24 characters: the longest a lobby name may be
 const LONG_MAP: String = "map04a_thalbach"                # "Fernflug — Act I: Werk Thalbach": the longest map name
@@ -150,8 +148,6 @@ func _open_page(kind: GDScript, name_: String, secs: float = 1.4) -> MenuScreen:
 
 
 func _run() -> void:
-	if _want("hub"):
-		await _hub()
 	_menu = (load(MENU) as PackedScene).instantiate() as Control
 	get_tree().root.add_child(_menu)
 	get_tree().current_scene = _menu
@@ -180,22 +176,6 @@ func _run() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 	get_tree().quit(0)
 
-
-## The Terms & Conditions hub with the CLAUDE ZOMBIES door under the focus.
-func _hub() -> void:
-	var hub: Control = (load(HUB) as PackedScene).instantiate() as Control
-	get_tree().root.add_child(hub)
-	get_tree().current_scene = hub
-	await _settle(1.5, 6)
-	var doors: Array = hub.get("doors")
-	var buttons: Array = hub.get("_buttons")
-	for i: int in doors.size():
-		if str((doors[i] as Dictionary).get("id", "")) == "gl" and i < buttons.size():
-			(buttons[i] as Button).grab_focus()
-	await _settle(1.0, 6)
-	await _shot("00_hub")
-	hub.queue_free()
-	await _frames(3)
 
 
 # ================================================================== Co-op

@@ -101,8 +101,6 @@ function renderNews() {
   S.hero = items.filter((n) => n.hero);
   if (!S.hero.length) S.hero = items.slice(0, 3);
   if (S.heroIdx >= S.hero.length) S.heroIdx = 0;
-  const dots = $('heroDots');
-  dots.replaceChildren(...S.hero.map((n, i) => { const b = el('button'); b.title = n.title; b.setAttribute('aria-label', n.title); b.onclick = () => showHero(i, true); return b; }));
   showHero(S.heroIdx, false);
   const list = $('newsList');
   list.replaceChildren();
@@ -114,8 +112,9 @@ function renderNews() {
     else if (pics > 1) th.append(el('span', 'pics', `${pics} pictures`));
     const right = el('div');
     const m = el('div', 'm'); m.append(el('b', null, n.tag || 'NEWS'), el('span', null, fmtDate(n.date)));
-    right.append(m, el('div', 't', n.title));
+    right.append(m, el('div', 't', n.headline || n.title));
     b.append(th, right);
+    b.title = n.title;
     b.onclick = () => openArticle(n);
     list.append(b);
   }
@@ -124,9 +123,10 @@ function renderNews() {
   links.replaceChildren(...((S.feed && S.feed.links) || []).map((l) => { const b = el('button', null, l.label); b.onclick = () => api.openExternal(l.url); return b; }));
   renderUpcoming();
   renderTrailerButton();
+  renderFilms();
 }
 // ---------- trailers (feed.json items with "type": "video") ----------
-function trailerUrl(n) { const v = Feed.video(n); return v ? Feed.videoCandidates(v.src, !!S.status.installed)[0] || null : null; }
+function trailerUrl(n) { const v = Feed.video(n); return v ? Feed.videoCandidates(v.src, !!S.status.installed, S.bundledVideo)[0] || null : null; }
 function renderTrailerButton() {
   const list = Feed.trailers(S.feed, (S.status.channel || {}).id);
   const b = $('trailerBtn');
@@ -140,33 +140,93 @@ function renderTrailerButton() {
   b.title = url ? n.title : 'The trailer comes with the game files: it plays once the game is installed.';
   b.onclick = () => openPlayer(n);
 }
+function renderFilms() {
+  const items = Feed.trailers(S.feed, (S.status.channel || {}).id);
+  const grid = $('films');
+  grid.replaceChildren();
+  const available = items.filter(trailerUrl);
+  $('trailerStatus').textContent = !items.length ? 'No trailers on this channel.' :
+    available.length < items.length ? 'Install the game to watch the full collection.' :
+    items.length + (items.length === 1 ? ' film' : ' films') + '  /  ' + S.status.channel.name;
+  for (const n of items) {
+    const v = Feed.video(n);
+    const playNow = !!trailerUrl(n);
+    const film = el('button', 'film');
+    const still = el('div', 'still');
+    setBg(still, v.poster);
+    still.append(el('span', 'runtime', playNow ? v.duration || 'Play' : 'After install'));
+    if (playNow) still.append(el('span', 'play-badge'));
+    film.append(still, el('small', null, (n.tag || 'Trailer') + '  /  ' + fmtDate(n.date)), el('strong', null, n.headline || n.title));
+    film.title = playNow ? v.label : 'Read about this film';
+    film.onclick = () => playNow ? openPlayer(n) : openArticle(n);
+    grid.append(film);
+  }
+  $('welcomeTrailer').hidden = !available.length;
+  $('welcomeTrailer').onclick = () => openPlayer(available[0]);
+}
+let returnTo = null;
 function openPlayer(n) {
   const url = trailerUrl(n);
   if (!url) return;
-  const bgv = $('bgVideo'); if (!bgv.paused) bgv.pause();
-  const v = $('playerVideo');
-  v.src = url; v.muted = false; v.currentTime = 0;
-  const p = v.play(); if (p && p.catch) p.catch(() => {});
+  returnTo = document.activeElement;
   $('playerTitle').textContent = n.title;
+  $('playerError').hidden = true;
   $('player').hidden = false;
+  $('player').querySelector('.modal-x').focus();
+  syncPreview();
+  const v = $('playerVideo');
+  v.onerror = () => {
+    $('playerError').textContent = 'This film could not load. Check for updates or repair the game files in Settings.';
+    $('playerError').hidden = false;
+  };
+  v.src = url;
+  v.muted = false;
+  v.play().catch(() => {}); // native controls remain available when autoplay is blocked
 }
 function closePlayer() {
-  const v = $('playerVideo'); v.pause(); v.removeAttribute('src'); v.load();
-  const bgv = $('bgVideo'); if (bgv.getAttribute('src') && $('bgVideo').classList.contains('show')) { const p = bgv.play(); if (p && p.catch) p.catch(() => {}); }
+  const v = $('playerVideo');
+  v.onerror = null;
+  v.pause();
+  v.removeAttribute('src');
+  v.load();
+  const previous = returnTo;
+  requestAnimationFrame(() => { if (previous?.isConnected) previous.focus(); });
+  returnTo = null;
+  syncPreview();
 }
-/** The hero background plays the slide's trailer muted (when it can play); other slides stop it. */
-function heroVideo(n) {
-  const bgv = $('bgVideo');
-  const url = n && trailerUrl(n);
-  if (!url || !$('player').hidden) {
-    bgv.classList.remove('show'); bgv.pause();
-    if (!url && bgv.getAttribute('src')) { bgv.removeAttribute('src'); bgv.load(); }
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let paused = reducedMotion.matches;
+function homeVisible() {
+  return !document.hidden && $('view-home').classList.contains('active') &&
+    !document.querySelector('.modal:not([hidden])') && !S.game;
+}
+function syncPreview() {
+  const bg = $('bgVideo');
+  const slide = S.hero[S.heroIdx];
+  const url = slide && S.settings.livePreviews && !paused && homeVisible() && trailerUrl(slide);
+  if (!url) {
+    bg.classList.remove('show');
+    bg.pause();
+    if (bg.hasAttribute('src')) { bg.removeAttribute('src'); bg.load(); }
     return;
   }
-  if (bgv.getAttribute('src') !== url) { bgv.src = url; }
-  bgv.muted = true;
-  const p = bgv.play();
-  if (p && p.then) p.then(() => bgv.classList.add('show')).catch(() => bgv.classList.remove('show'));
+  if (bg.getAttribute('src') === url && !bg.paused) return;
+  bg.classList.remove('show');
+  bg.src = url;
+  bg.muted = true;
+  bg.play().then(() => {
+    if (!bg.paused && bg.getAttribute('src') === url) bg.classList.add('show');
+  }).catch(() => {}); // keep the poster if the installed build lacks the latest film
+}
+function setPaused(value) {
+  paused = value;
+  const b = $('heroPause');
+  b.setAttribute('aria-pressed', String(value));
+  b.title = value ? 'Resume slideshow' : 'Pause slideshow';
+  b.setAttribute('aria-label', b.title);
+  b.querySelector('path').setAttribute('d', value ? 'M2 1l7 5-7 5z' : 'M3 1v10M7 1v10');
+  document.body.classList.toggle('paused', paused);
+  syncPreview();
 }
 // ---------- upcoming (feed.json "upcoming": proposals, no dates) ----------
 function renderUpcoming() {
@@ -190,30 +250,33 @@ function renderUpcoming() {
   $('upTeaserText').textContent = up.items.length ? `${up.items.length} proposed change${up.items.length === 1 ? '' : 's'}: ${up.items[0].title}` : '';
   document.querySelector('.tab[data-view="upcoming"]').hidden = !up.items.length;
 }
-let heroTimer = null; let heroT0 = 0; const HERO_MS = 8000; let bgFlip = false;
+let heroElapsed = 0; let lastTick = 0; const HERO_MS = 10000; let bgFlip = false;
 function showHero(i, user) {
-  if (!S.hero.length) return;
+  $('hero').hidden = !S.hero.length;
+  if (!S.hero.length) { syncPreview(); return; }
   S.heroIdx = (i + S.hero.length) % S.hero.length;
   const n = S.hero[S.heroIdx];
   const hero = $('hero');
   hero.classList.remove('swap'); void hero.offsetWidth; hero.classList.add('swap');
   $('heroTag').textContent = n.tag || 'NEWS';
   $('heroDate').textContent = fmtDate(n.date);
-  $('heroTitle').textContent = n.title;
+  $('heroTitle').textContent = n.headline || n.title;
   $('heroSummary').textContent = n.summary || '';
+  $('heroSummary').title = n.summary || '';
   $('heroMore').onclick = () => openArticle(n);
   const vid = Feed.video(n);
   const vurl = vid && trailerUrl(n);
   $('heroWatch').hidden = !vid;
   if (vid) {
-    $('heroWatchText').textContent = vurl ? vid.label : 'Trailer: after install';
+    $('heroWatchText').textContent = vurl ? 'Watch trailer' + (vid.duration ? '  ·  ' + vid.duration : '') : 'Watch after install';
     $('heroWatch').title = vid.duration ? `${n.title} (${vid.duration})` : n.title;
     $('heroWatch').disabled = !vurl;
     $('heroWatch').onclick = () => openPlayer(n);
   }
-  heroVideo(n);
+  syncPreview();
   $('trailerBtn').classList.toggle('dup', !!vid); // the slide has its own button
-  [...$('heroDots').children].forEach((d, k) => d.classList.toggle('on', k === S.heroIdx));
+  $('heroCount').textContent = [S.heroIdx + 1, S.hero.length].map(x => String(x).padStart(2, '0')).join(' / ');
+  document.querySelector('.hero-nav').hidden = S.hero.length < 2;
   // the item's pictures as a strip (fixed-size boxes; hidden when the item has one picture or none)
   const strip = $('heroStrip');
   const pics = Feed.gallery(n);
@@ -229,18 +292,21 @@ function showHero(i, user) {
   // crossfade the background
   bgFlip = !bgFlip;
   const a = $(bgFlip ? 'bgA' : 'bgB'); const b = $(bgFlip ? 'bgB' : 'bgA');
-  setBg(a, n.image);
+  setBg(a, n.backdrop || n.image);
   a.classList.add('show'); b.classList.remove('show');
-  heroT0 = performance.now();
-  if (user) heroT0 += 4000; // linger a little after a click
+  heroElapsed = user ? -3000 : 0;
+  $('heroTimer').style.height = '0%';
 }
 function heroTick(now) {
-  if (S.hero.length > 1 && !document.hidden && $('article').hidden && $('player').hidden) {
-    const t = (now - heroT0) / (Feed.video(S.hero[S.heroIdx]) ? HERO_MS * 2.5 : HERO_MS);
+  const dt = Math.min(200, now - (lastTick || now));
+  lastTick = now;
+  if (S.hero.length > 1 && !paused && homeVisible() && !$('hero').matches(':hover, :has(:focus-visible)')) {
+    heroElapsed += dt;
+    const t = heroElapsed / ($('bgVideo').classList.contains('show') ? 25000 : HERO_MS);
     $('heroTimer').style.height = `${Math.max(0, Math.min(1, t)) * 100}%`;
     if (t >= 1) showHero(S.heroIdx + 1, false);
   }
-  requestAnimationFrame(heroTick);
+  setTimeout(() => requestAnimationFrame(heroTick), 80);
 }
 const ART = { pics: [], idx: 0 };
 function showArticlePic(i) {
@@ -365,7 +431,12 @@ function renderButton() {
   b.disabled = !!a.disabled;
   $('playText').textContent = a.text;
   $('playSub').textContent = a.sub || '';
-  b.onclick = a.run || null;
+  // A DOM click event cannot be cloned through Electron IPC.
+  b.onclick = a.run ? () => a.run() : null;
+  const check = $('checkBtn');
+  check.hidden = !S.status.installed || !!S.game || (!!S.status.busy && S.status.busy !== 'check');
+  check.disabled = !!S.status.busy || S.checking;
+  check.querySelector('span').textContent = check.disabled ? 'Checking…' : 'Check for updates';
   $('cancelBtn').hidden = !(S.status.busy && S.status.busy !== 'check');
 }
 function renderBuild() {
@@ -377,16 +448,22 @@ function renderBuild() {
 }
 function renderProgress() {
   const p = S.progress;
+  $('prog').classList.toggle('active', !!p);
   const bar = $('bar');
   bar.className = 'bar';
   if (!p) {
     const st = S.status;
-    if (st.lastError) { bar.classList.add('err'); $('progLabel').textContent = 'Stopped'; $('progDetail').textContent = st.lastError; }
+    if (st.lastError) {
+      bar.classList.add('err');
+      $('progLabel').textContent = readyToPlay(st) ? 'Local build ready' : 'Setup stopped';
+      $('progDetail').textContent = st.lastError;
+    }
     else if (!st.installed) { bar.classList.add('idle'); $('progLabel').textContent = 'Ready to install'; $('progDetail').textContent = 'Git, the engine and the game are set up for you.'; }
     else if (st.updateAvailable || !st.onChannel) { bar.classList.add('idle'); $('progLabel').textContent = 'Update available'; $('progDetail').textContent = 'Press UPDATE to download the newest build.'; }
     else if (st.needsFiles || st.needsImport || !st.engineReady) { bar.classList.add('idle'); $('progLabel').textContent = 'Setup not finished'; $('progDetail').textContent = st.needsFiles ? 'Some game files did not finish downloading. Press PREPARE.' : 'The assets for this version are not prepared yet. Press PREPARE (a progress bar, a minute or two).'; }
     else if (S.game) { bar.classList.add('full'); $('barFill').style.width = '100%'; $('progLabel').textContent = S.game.state === 'running' ? 'The game is running' : 'Starting the game'; $('progDetail').textContent = S.game.state === 'running' ? 'Close it to update or repair.' : 'Waiting for the game window.'; }
-    else { bar.classList.add('full'); $('barFill').style.width = '100%'; $('progLabel').textContent = 'Ready to play'; $('progDetail').textContent = 'You have the newest build.'; }
+    else { bar.classList.add('full'); $('barFill').style.width = '100%'; $('progLabel').textContent = 'Ready to play'; $('progDetail').textContent = st.remote && st.head === st.remote ? 'Up to date' : 'Installed locally'; }
+    $('progDetail').title = $('progDetail').textContent;
     $('progPct').textContent = ''; $('progSpeed').textContent = '';
     if (!bar.classList.contains('full')) $('barFill').style.width = '0';
     return;
@@ -402,7 +479,7 @@ function renderProgress() {
 }
 function renderSettings() {
   const s = S.settings;
-  $('setDir').value = s.installDir || ''; $('welcomeDir').value = s.installDir || '';
+  $('setDir').title = $('setDir').value = s.installDir || ''; $('welcomeDir').value = s.installDir || '';
   $('setDirNote').textContent = S.status.installed ? 'To move the game, uninstall first.' : 'Needs about ' + (S.config.installSizeGB || 5) + ' GB free.';
   $('setDirPick').disabled = !!S.status.installed;
   $('setDriver').value = s.renderingDriver || 'auto';
@@ -411,11 +488,12 @@ function renderSettings() {
   $('setArgs').value = s.extraArgs || '';
   $('setSafe').checked = !!s.safeMode;
   $('setAuto').checked = s.autoCheck !== false;
+  $('setPreviews').checked = !!s.livePreviews;
   const inst = !!S.status.installed;
   for (const id of ['actRepair', 'actFolder', 'actGameLogs', 'actUninstall']) $(id).disabled = !inst || !!S.status.busy;
   $('about').textContent = `Launcher ${S.version || ''}\nGame folder: ${s.installDir}\n`;
 }
-function renderAll() { renderChannels(); renderBuild(); renderProgress(); renderButton(); renderSettings(); }
+function renderAll() { renderChannels(); renderBuild(); renderProgress(); renderButton(); renderSettings(); syncPreview(); }
 
 // ---------- actions ----------
 async function runOp(name) {
@@ -426,18 +504,18 @@ async function runOp(name) {
   } else if (r.code === 'running') showProblem({ code: 'running', message: r.error, pids: r.pids });
   else if (!r.cancelled) toast('Could not finish', r.error, 'err');
   else toast('Cancelled', 'Press the button again to resume where it stopped.');
-  await refreshStatus(); refreshNotes();
+  await refreshStatus(); await refreshFeed(); refreshNotes();
 }
 async function startInstall() {
   $('welcome').hidden = true;
   await runOp('install');
-  refreshFeed();
 }
 // ---------- play (T-289) ----------
 async function play(opts) {
   if (S.game) return;
   S.game = { state: 'launching' }; renderButton();
-  const r = await api.play(opts || {});
+  syncPreview();
+  const r = await api.play({ safe: !!opts?.safe }).catch((e) => ({ ok: false, error: e.message }));
   if (!r.ok) { S.game = null; renderAll(); showProblem({ code: r.code, message: r.error, action: r.action, pids: r.pids }); return; }
   if (S.game && S.game.state === 'launching') S.game = { state: 'starting', pid: r.value.pid, safe: r.value.safeMode };
   renderAll();
@@ -501,11 +579,24 @@ function syncGame() {
 }
 async function refreshFeed() { const r = await api.feed(); if (r.ok && r.value) { S.feed = r.value; renderNews(); } }
 async function checkUpdates(quiet) {
-  if (S.demo) return;
-  const r = await api.check();
-  if (r.ok) { if (r.value.feed) { S.feed = r.value.feed; renderNews(); } }
-  else if (!quiet && !r.cancelled) toast('Update check failed', r.error, 'err');
-  await refreshStatus(); refreshNotes();
+  if (S.demo || S.checking || S.status.busy || S.game) return;
+  S.checking = true;
+  renderButton();
+  try {
+    const r = await api.check();
+    if (r.ok && r.value.feed) S.feed = r.value.feed;
+    await refreshStatus();
+    renderNews();
+    refreshNotes();
+    if (!quiet && !r.cancelled) {
+      if (!r.ok) toast('Update check failed', r.error, 'err');
+      else if (S.status.updateAvailable) toast('Update available', 'Select Update to download the new build.', 'ok');
+      else toast('Up to date', 'No new build on this channel.', 'ok');
+    }
+  } finally {
+    S.checking = false;
+    renderButton();
+  }
 }
 async function showWelcome() {
   $('welcome').hidden = false;
@@ -517,7 +608,7 @@ async function showWelcome() {
     row(q.git ? 'ok' : 'todo', q.git ? 'Git for Windows' : 'Install Git for Windows', q.git ? (q.gitVersion || '').replace('git version ', '') : (q.winget ? 'via winget' : 'official installer')),
     row(q.git ? (q.lfs ? 'ok' : 'bad') : 'todo', 'Git LFS (game assets)', q.git ? (q.lfs ? 'found' : 'missing: reinstall Git') : 'comes with Git'),
     row(q.godot ? 'ok' : 'todo', `Godot ${q.godotVersion} engine`, q.godot ? 'found' : 'download, ~70 MB'),
-    row('todo', 'Download the game from GitHub', 'sign-in window on first use'),
+    row('todo', 'Claude Zombies', 'GitHub download'),
     row(q.freeGB == null ? 'todo' : q.freeGB >= q.needGB ? 'ok' : 'bad', `Disk space (needs ~${q.needGB} GB)`, q.freeGB == null ? 'unknown' : `${q.freeGB.toFixed(0)} GB free`),
   );
 }
@@ -527,11 +618,36 @@ function wire() {
   document.querySelectorAll('.tab').forEach((t) => t.onclick = () => go(t.dataset.view));
   document.querySelectorAll('[data-goto]').forEach((t) => t.onclick = () => go(t.dataset.goto));
   document.querySelectorAll('[data-win]').forEach((b) => b.onclick = () => api.win(b.dataset.win));
+  $('checkBtn').onclick = () => checkUpdates(false);
+  $('heroPause').onclick = () => setPaused(!paused);
+  reducedMotion.onchange = () => setPaused(reducedMotion.matches);
+  document.addEventListener('visibilitychange', syncPreview);
+  const selectPanel = (builds) => {
+    $('newsTab').setAttribute('aria-pressed', String(!builds));
+    $('buildsTab').setAttribute('aria-pressed', String(builds));
+    $('newsList').hidden = builds;
+    $('recentBuilds').hidden = !builds;
+  };
+  $('newsTab').onclick = () => selectPanel(false);
+  $('buildsTab').onclick = () => selectPanel(true);
+  const modals = [...document.querySelectorAll('.modal')];
+  const watch = new MutationObserver(() => {
+    const top = modals.filter(m => !m.hidden).at(-1);
+    for (const m of modals) m.inert = !!top && top !== m;
+    $('views').inert = $('bottombar').inert = !!top;
+    if (top && !top.contains(document.activeElement)) top.querySelector('button:not([hidden]), video')?.focus();
+    syncPreview();
+  });
+  for (const m of modals) watch.observe(m, { attributes: true, attributeFilter: ['hidden'] });
   const hideModal = (m) => { if (m.hidden) return; m.hidden = true; if (m.id === 'player') closePlayer(); };
   document.querySelectorAll('[data-close]').forEach((b) => b.onclick = () => hideModal(b.closest('.modal')));
   document.querySelectorAll('.modal').forEach((m) => m.addEventListener('mousedown', (e) => { if (e.target === m) hideModal(m); }));
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') document.querySelectorAll('.modal').forEach(hideModal);
+    if (e.key === 'Escape') {
+      $('channelMenu').classList.remove('open');
+      const top = modals.filter(m => !m.hidden).at(-1);
+      if (top && !document.fullscreenElement) hideModal(top);
+    }
     if (!$('article').hidden && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) showArticlePic(ART.idx + (e.key === 'ArrowLeft' ? -1 : 1));
   });
   $('articlePrev').onclick = () => showArticlePic(ART.idx - 1);
@@ -550,6 +666,7 @@ function wire() {
   $('setFull').onchange = (e) => save({ fullscreen: e.target.checked });
   $('setAfter').onchange = (e) => save({ afterLaunch: e.target.value });
   $('setArgs').onchange = (e) => save({ extraArgs: e.target.value.trim() });
+  $('setPreviews').onchange = async (e) => { await save({ livePreviews: e.target.checked }); syncPreview(); };
   $('setAuto').onchange = (e) => save({ autoCheck: e.target.checked });
   $('setSafe').onchange = (e) => save({ safeMode: e.target.checked });
   $('actPlayLog').onclick = () => api.openFolder('playLog');
@@ -558,7 +675,7 @@ function wire() {
   $('actGameLogs').onclick = () => api.openFolder('gameLogs');
   $('actLogs').onclick = () => api.openFolder('logs');
   $('actSignOut').onclick = async () => { const r = await api.signOut(); toast(r.ok ? 'Signed out of GitHub' : 'Could not sign out', r.ok ? 'The next download asks you to sign in again.' : r.error, r.ok ? 'ok' : 'err'); };
-  $('actUninstall').onclick = async () => { const r = await call('uninstall'); if (r) { toast('Uninstalled', 'The game files are gone.', 'ok'); S.notes = { incoming: [], recent: [] }; await refreshStatus(); renderNotes(); } };
+  $('actUninstall').onclick = async () => { const r = await call('uninstall'); if (r) { toast('Uninstalled', 'The game files are gone.', 'ok'); S.notes = { incoming: [], recent: [] }; await refreshStatus(); renderNotes(); renderNews(); } };
 
   api.on('progress', (p) => { S.progress = p; renderProgress(); renderButton(); });
   api.on('state', (st) => { if (st && st.channel) { S.status = st; syncGame(); renderAll(); } });
@@ -576,6 +693,7 @@ function go(view) {
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === view));
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + view));
   if (view === 'notes') refreshNotes();
+  syncPreview();
 }
 
 // ---------- snow ----------
@@ -589,7 +707,15 @@ function snow() {
   resize(); addEventListener('resize', resize);
   let last = performance.now();
   const frame = (now) => {
+    if (now - last < 32) { requestAnimationFrame(frame); return; }
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (paused || !homeVisible()) {
+      if (!c.hidden) c.hidden = true;
+      setTimeout(() => requestAnimationFrame(frame), 300);
+      return;
+    }
+    c.hidden = false;
+
     ctx.clearRect(0, 0, w, h);
     for (const f of flakes) {
       const sp = (18 + f.z * 50) * devicePixelRatio;
@@ -602,7 +728,7 @@ function snow() {
       ctx.fillStyle = '#e9e4ff';
       ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, 6.283); ctx.fill();
     }
-    if (!document.hidden) requestAnimationFrame(frame); else setTimeout(() => requestAnimationFrame(frame), 500);
+    requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
 }
@@ -622,11 +748,15 @@ function applyDemo(kind) {
   ];
   S.notes = { incoming: kind === 'update' ? subjects.slice(0, 4).map((s, i) => fake(i, s)) : [], recent: subjects.map((s, i) => fake(i + 4, s)) };
   if (kind === 'fresh') S.status = { ...S.status, installed: false, busy: null, lastError: null, channel: ch };
-  if (kind === 'play' || kind === 'update' || kind === 'download') S.status = { ...S.status, installed: true, onChannel: true, engineReady: true, needsImport: false, updateAvailable: kind === 'update', busy: kind === 'download' ? 'update' : null, head: 'a83f7441c0ffee', updated: new Date().toISOString(), lastError: null, channel: ch };
+  if (['play','update','download','films','crossroads','builds'].includes(kind)) S.status = { ...S.status, installed: true, onChannel: true, engineReady: true, needsImport: false, updateAvailable: kind === 'update', busy: kind === 'download' ? 'update' : null, head: 'a83f7441c0ffee', updated: new Date().toISOString(), lastError: null, channel: ch };
   if (kind === 'download') S.progress = { step: 'lfs', label: 'Downloading game assets', pct: 63.4, detail: '5,041 / 7,952 files · 942.7 MB', speed: 14.2 * 1048576, eta: 214 };
   if (kind === 'notes') { S.status = { ...S.status, installed: true, onChannel: true, engineReady: true, head: 'a83f7441c0ffee', channel: ch, updateAvailable: true }; S.notes.incoming = subjects.slice(0, 3).map((s, i) => fake(i, s)); }
   renderAll(); renderNotes(); renderNews(); // the news too: trailer buttons depend on "installed"
   if (kind === 'notes') go('notes');
+  if (kind === 'films') go('trailers');
+  if (kind === 'crossroads') openPlayer(Feed.trailers(S.feed, ch.id)[0]);
+  if (kind === 'firstfilm') { showWelcome(); $('welcomeTrailer').click(); }
+  if (kind === 'builds') $('buildsTab').click();
   if (kind === 'settings') go('settings');
   if (kind === 'upcoming') go('upcoming');
   if (kind.startsWith('article')) { // article, article:<news id>, article:<news id>:<picture>
@@ -665,7 +795,8 @@ function applyDemo(kind) {
   Object.assign(S, { config: b.config, settings: b.settings, status: b.status, feed: b.feed, version: b.version, demo: b.demo });
   syncGame();
   $('tagline').textContent = b.config.tagline || '';
-  $('subtitle').textContent = b.config.subtitle || '';
+  S.bundledVideo = b.bundledVideo;
+  setPaused(reducedMotion.matches);
   renderAll(); renderNews(); requestAnimationFrame(heroTick);
   if (S.demo) { applyDemo(S.demo); return; }
   if (!S.status.installed) { showWelcome(); renderNotes(); }

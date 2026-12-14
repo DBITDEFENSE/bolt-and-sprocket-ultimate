@@ -138,6 +138,7 @@ var _groan_t: float = 3.0
 var _stuck_t: float = 0.0
 var _stuck_origin: Vector3 = Vector3.ZERO
 var _anim_skip: int = 0
+var _anim_elapsed := 0.0
 var _mats: Dictionary = {}
 var _flinch: float = 0.0
 var _burn_t: float = 0.0
@@ -553,7 +554,7 @@ func _pay_marke_bonus(by_player: int) -> void:
 	GLBus.bonus_awarded.emit(by_player, &"wound" if wound else &"marke", bonus * Economy.multiplier, "THE WOUND" if wound else "THE MARK")
 
 
-func _enter(s: State, pounce: bool = false) -> void:
+func _enter(s: State, pounce: bool = false, host_attack: String = "") -> void:
 	if state == State.ATTACK:
 		_release_grab()
 	if state == State.VAULT:
@@ -578,7 +579,9 @@ func _enter(s: State, pounce: bool = false) -> void:
 			_attack_hit_done = false
 			_pouncing = pounce
 			_attack_end = float(_cfg["attack_windup"]) + 0.35
-			_attack_clip = str(_anim["clips"]["attack"]["grab"]) if pounce else _pick_attack()
+			_attack_clip = host_attack if not host_attack.is_empty() else (str(_anim["clips"]["attack"]["grab"]) if pounce else _pick_attack())
+			_attack_locked = false
+			_attack_sub = 4 if pounce else ATTACK_SUB_BASE + int(ZombieClips.attack_index(_attack_clip))
 			if pounce and not puppet:
 				_lunge_dir = target.global_position - global_position
 				_lunge_dir.y = 0.0
@@ -840,6 +843,7 @@ func _process(delta: float) -> void:
 		drain_death_fx()
 		BotProf.add(&"z.fx.drain", pt)
 	_anim_skip += 1
+	_anim_elapsed += delta
 	active_frames += 1
 	var d2: float = global_position.distance_squared_to(target.global_position) if target != null else 0.0
 	_out_of_view = false
@@ -862,12 +866,16 @@ func _process(delta: float) -> void:
 	_skel_mode_sync()
 	if _anim_skip % div != 0:
 		return
+	# Use the time actually skipped. Multiplying the last frame by the
+	# current divisor loses or duplicates strides at a distance boundary.
+	var elapsed := _anim_elapsed
+	_anim_elapsed = 0.0
 	if state == State.DEAD:
 		var pt: int = BotProf.t()
-		_animate(delta * float(div))
+		_animate(elapsed)
 		BotProf.add(&"z.dead.anim", pt)
 		return
-	_animate(delta * float(div))
+	_animate(elapsed)
 
 
 ## T-283: how many frames went at each animation rate (all zombies, a run): full, half, a quarter by distance, a
@@ -1818,31 +1826,49 @@ func go_to_window(b: Barricade) -> void:
 		_enter(State.TO_WINDOW)
 
 
+static func _in_strike_arc(offset: Vector3, heading: Vector3, rushing: bool) -> bool:
+	offset.y = 0.0
+	return offset.length_squared() < 0.04 or offset.normalized().dot(heading) >= (0.58 if rushing else 0.18)
+
+
 func _update_attack(delta: float) -> void:
 	var windup: float = float(_cfg["attack_windup"])
 	if _pouncing:
 		_update_pounce(delta, windup)
 		return
 	var lunging: bool = enemy_id == &"bellringer" or _attack_clip == str(_anim["clips"]["attack"]["lunge"])
-	if lunging and _state_t >= windup * 0.5 and _state_t < windup + 0.15 and target != null:
-		# Lunge: a short leap at the target during the windup.
-		var to_t: Vector3 = target.global_position - global_position
+	# Commit ordinary attacks to the approach direction before contact. A
+	# sidestep can escape a rush, and the recovery no longer spins in place.
+	var commit := windup * (0.5 if lunging else 0.7)
+	var moving := false
+	if is_instance_valid(target):
+		var to_t := target.global_position - global_position
 		to_t.y = 0.0
-		var leap: float = float(_cfg.get("lunge_distance", 2.0 if enemy_id == &"bellringer" else 1.2)) / maxf(0.05, windup * 0.5 + 0.15)
-		if to_t.length() > 0.9:
-			velocity.x = to_t.normalized().x * leap
-			velocity.z = to_t.normalized().z * leap
-			_apply_gravity(delta)
-			move_and_slide()
-	else:
+		if not _attack_locked:
+			_lunge_dir = to_t.normalized() if to_t.length_squared() > 0.0001 else -global_basis.z
+			_attack_locked = _state_t >= commit
+		if _state_t <= windup:
+			_face(global_position + _lunge_dir)
+		if lunging and _attack_locked and _state_t < windup + 0.15:
+			var gap := to_t.dot(_lunge_dir) - 0.9
+			if gap > 0.001:
+				var travel := float(_cfg.get("lunge_distance", 2.0 if enemy_id == &"bellringer" else 1.2))
+				var leap := minf(gap / maxf(delta,0.001), travel / (windup * 0.5 + 0.15))
+				velocity.x = _lunge_dir.x * leap
+				velocity.z = _lunge_dir.z * leap
+				_apply_gravity(delta)
+				move_and_slide()
+				moving = true
+	if not moving:
+		if lunging and _attack_locked:
+			velocity.x = 0.0
+			velocity.z = 0.0
 		_halt(delta)
-	if target != null:
-		_face(target.global_position)
 	if not _attack_hit_done and _state_t >= windup:
 		_attack_hit_done = true
 		if target != null and target.is_alive():
 			var d: float = global_position.distance_to(target.global_position)
-			if d <= _attack_range() + 0.5 and _clear_to(target):
+			if d <= _attack_range() + 0.5 and _in_strike_arc(target.global_position-global_position, _lunge_dir, lunging) and _clear_to(target):
 				target.take_hit(_hit_damage(), self)
 				if _cfg.has("hit_slow"):
 					target.apply_status(&"shard_slow", float(_cfg.get("hit_slow_seconds", 0.5)))
@@ -3769,7 +3795,11 @@ var _step_phase_valid: bool = false
 var _cycle_len: float = 1.0
 var _contact_lock: RefCounted = preload("res://gravelight/enemies/zombie_contact_lock.gd").new()
 var _turn_motion: RefCounted = preload("res://gravelight/enemies/zombie_turn_motion.gd").new()
-var _attack_clip: String = "swipe_l"
+# 0..6 are legacy snapshot substates, 4 is still the sprinter grab.
+const ATTACK_SUB_BASE := 7
+var _attack_sub := 0
+var _attack_locked := false
+var _attack_clip: String = ""
 var _tear_clip: String = "tear_rip"
 var _climb_clip: String = "vault_a"
 var _react_clip: String = ""
@@ -4042,6 +4072,15 @@ func _set_inst(key: String, v: Variant) -> void:
 
 
 func _reset_presentation() -> void:
+	_anim_elapsed = 0.0
+	_rm_time = 0.0
+	_rm_dist = 0.0
+	_body_dist = 0.0
+	_rm_speed = 0.0
+	_body_speed = 0.0
+	_attack_clip = ""
+	_attack_sub = 0
+	_attack_locked = false
 	_turn_motion.reset()
 	if has_meta("person"):
 		remove_meta("person")   # T-099: a pooled zombie that was a risen person goes back to its kit
@@ -5133,13 +5172,16 @@ func _pick_attack() -> String:
 	var lost: int = arms_lost()
 	if lost >= 2:
 		return str(at["headbutt"])
-	if lost == 0 and (_anim["attack"]["lunge_tiers"] as Array).has(String(tier)) and randf() < 0.3 and enemy_id == &"ganger":
+	if lost == 0 and _attack_clip != str(at["lunge"]) and (_anim["attack"]["lunge_tiers"] as Array).has(String(tier)) and randf() < 0.3 and enemy_id == &"ganger":
 		return str(at["lunge"])
 	var swipes: Array = (at["swipe"] as Array).duplicate()
+	swipes.append_array(at["cross"])
 	if _severed_logic.has("LeftUpperArm") or _severed_logic.has("LeftLowerArm"):
-		swipes = swipes.filter(func(s: String) -> bool: return s == "swipe_r")
+		swipes = swipes.filter(func(s: String) -> bool: return s.ends_with("_r"))
 	elif _severed_logic.has("RightUpperArm") or _severed_logic.has("RightLowerArm"):
-		swipes = swipes.filter(func(s: String) -> bool: return s == "swipe_l")
+		swipes = swipes.filter(func(s: String) -> bool: return s.ends_with("_l"))
+	if swipes.size() > 1:
+		swipes.erase(_attack_clip)
 	return str(_pick(swipes))
 
 
@@ -5527,8 +5569,8 @@ func variant_name() -> String:
 
 ## Sub-state for the snapshot (the bosses' own state machines); 0 for the shared one.
 func net_sub_state() -> int:
-	if state == State.ATTACK and _pouncing:
-		return 4
+	if state == State.ATTACK:
+		return 4 if _pouncing else _attack_sub
 	if state == State.VAULT:
 		return 5 if _climb_clip == "vault_a" else 6
 	if state == State.CLIMB_LINK and not _dormant:
@@ -5609,7 +5651,12 @@ func _puppet_enter(st: int, _sub: int) -> void:
 		_climb_clip = "vault_a" if _sub == 5 else "vault_b"
 	if state == State.VAULT and s == State.CHASE:
 		AudioDirector.play_3d("dive_thud", global_position, -5.0)
-	_enter(s, s == State.ATTACK and _sub == 4)
+	var clip := ""
+	if s == State.ATTACK and _sub >= ATTACK_SUB_BASE:
+		var names := ZombieClips.attack_names()
+		if _sub-ATTACK_SUB_BASE < names.size():
+			clip = str(names[_sub-ATTACK_SUB_BASE])
+	_enter(s, s == State.ATTACK and _sub == 4, clip)
 
 
 func _puppet_tick(delta: float) -> void:

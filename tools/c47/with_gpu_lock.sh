@@ -4,7 +4,7 @@
 # Usage: tools/c47/with_gpu_lock.sh <who> <command...>     e.g. tools/c47/with_gpu_lock.sh u12-5-c47 sh tools/bake_minimap.sh map00_crossroads
 cd "$(dirname "$0")/../.."
 WHO="$1"; shift
-L="${GPU_LOCK:-/c/Users/Devin/PROJECTS/bolt-and-sprocket-ultimate/.claude/gpu.lock}"
+L="${GPU_LOCK:-/c/Users/Devin/PROJECTS/gravelight/.claude/gpu.lock}"
 [ -d "$(dirname "$L")" ] || L=".gpu.lock"
 until mkdir "$L" 2>/dev/null; do sleep 20; done
 echo "$$ $(date +%T) $WHO" > "$L/owner"

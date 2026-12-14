@@ -180,6 +180,17 @@ func _run() -> void:
 	await _place(hdp + Vector3(0, 0, 1.8), hdp + Vector3(0, 1.2, 0))
 	var opened: bool = await _hold_use(func() -> bool: return GameState.is_zone_open(&"HALLE_ZWEI"), 4.0)
 	_check(opened, "holding Use at hangar two's door buys it: hangar two opens")
+	# Reach the engine, both sides of each pallet and the window. Check the
+	# matching solids too, so missing collision cannot yield a false pass.
+	var inside_door := Vector3(-106,0,27.8)
+	for goal: Vector3 in [Vector3(-112,0,21.1), Vector3(-118.1,0,19.3), Vector3(-114.7,0,19.3),
+			Vector3(-105.3,0,18), Vector3(-102,0,18), Vector3(MapAirfieldGen.H2_WINDOW_X,0,12.8)]:
+		_check(_path_end_gap(inside_door,goal) < 0.6, "hangar two aisle reaches %s" % str(goal))
+	for row: Array in MapAirfieldGen.H2_SOLIDS:
+		if str(row[0]).begins_with("AfH2Freight"):
+			var c: Vector3 = row[1]
+			var hit := _ray(c+Vector3.UP*2.6,c)
+			_check(not hit.is_empty() and absf((hit["position"] as Vector3).y-(row[2] as Vector3).y)<0.05, "%s stack has collision" % row[0])
 	# ---- the parts through the real Use, then fitted
 	_check(not jet.is_flyable() and jet.fitted_count() == 0 and jet.get_prompt(_p).begins_with("Ho 229: missing"), "the jet starts stripped (%s)" % jet.get_prompt(_p))
 	for ps2: Array in MapAirfieldGen.PART_SPOTS:

@@ -15,7 +15,7 @@ if [ -n "$FEEL" ]; then FEEL_ARGS="-- --feel=$FEEL"; fi
 echo "run_smokes: feel preset ${FEEL:-(the shipped default)}"
 mkdir -p "$LOGS"
 fails=0
-for scene in gravelight/tools_src/smoke_*.tscn tools_src/smoke_*.tscn; do
+for scene in gravelight/tools_src/smoke_*.tscn; do
 	name=$(basename "$scene" .tscn)
 	case "$name" in *"$FILTER"*) ;; *) continue ;; esac
 	start=$(date +%s)

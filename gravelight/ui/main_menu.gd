@@ -1,14 +1,10 @@
 extends Control
-## The CLAUDE ZOMBIES main menu (UPDATE 09 section 7, DECISIONS T-144) over the live 3D scene (MenuScene: the
-## Crossroads Inn at night, our zombies at the fence, the squad by the fire). The Terms & Conditions hub
-## (ui/main_menu.tscn) stays the first screen; its CLAUDE ZOMBIES door opens this one.
-##   wordmark (MenuKit.wordmark, 140 px) with TERMS & CONDITIONS under it, top left;
+## The CLAUDE ZOMBIES main menu (UPDATE 09 section 7, DECISIONS T-144) over the live Crossroads Inn scene.
 ##   a column of large letter-spaced buttons behind a thin violet rule:
 ##     PLAY      > SOLO (character, then the map cards), CO-OP (the lobby screens, menu_lobby.gd), CAMPAIGN
 ##     LOADOUT (MenuMuster), CUSTOMIZE (MenuCustomize: the Player Card, UPDATE 22 T-301), COLLECTION (MenuArchive)
 ##     EXTRAS    > CUTSCENES, CHARACTERS (MenuDossiers), STATS (MenuStats), CHALLENGES, CREDITS, SHOOTING RANGE
-##     SETTINGS
-##     QUIT      > GAME SELECT (the Terms & Conditions hub), QUIT TO DESKTOP (not in a browser)
+##     SETTINGS, QUIT (desktop only)
 ## T-267 (the owner: "what the heck is muster?"): the links carry the names every shooter uses, and the line under
 ## the column (LINK_HINTS) says in plain words what the focused one opens.
 ## Columns change with a short cross-fade and slide (MenuMotion); every page (MenuScreen) opens over the scene with a
@@ -25,7 +21,6 @@ extends Control
 ## friends strip: MenuKit.slot_store() / slot_friends()); the keys for the device in hand are MenuKit.key_hints.
 
 const TEST_RANGE: String = "res://gravelight/maps/test_range/test_range.tscn"
-const HUB: String = "res://ui/main_menu.tscn"
 const COL_X: float = 112.0
 const COL_Y: float = 372.0
 const WORDMARK_H: float = 184.0     # T-218: was 140; the lockup now starts on the column's rule
@@ -67,7 +62,6 @@ const LINK_HINTS: Dictionary = {
 	"Challenges": "Goals that pay XP and unlock calling cards and emblems.",
 	"Credits": "Who made this, and whose work it stands on.",
 	"Shooting Range": "Try every weapon with no zombies about.",
-	"Game Select": "Back to the Terms & Conditions title screen.",
 	"Quit to Desktop": "Close the game.",
 	"Back": "",
 }
@@ -355,16 +349,19 @@ func column_rows(which: String) -> Array:
 				["Challenges", open_screen.bind(MenuChallenges)], ["Credits", open_screen.bind(MenuCredits)],
 				["Shooting Range", func() -> void: get_tree().change_scene_to_file(TEST_RANGE)], ["Back", show_column.bind("main", true)]]
 		"quit":
-			var rows: Array = [["Game Select", func() -> void: get_tree().change_scene_to_file(HUB)]]
+			var rows: Array = []
 			if not OS.has_feature("web"):
 				rows.append(["Quit to Desktop", func() -> void: get_tree().quit()])
 			rows.append(["Back", show_column.bind("main", true)])
 			return rows
 	# T-396 (UPDATE 30): Friends (T-398) under Play, the Store (T-399) beside Customize, where a player looks for each.
-	return [["Play", show_column.bind("play", true)], ["Friends", open_screen.bind(MenuFriends)], ["Loadout", open_screen.bind(MenuMuster)],
+	var main_rows: Array = [["Play", show_column.bind("play", true)], ["Friends", open_screen.bind(MenuFriends)], ["Loadout", open_screen.bind(MenuMuster)],
 		["Customize", open_screen.bind(MenuCustomize)], ["Store", open_screen.bind(MenuStore)], ["Collection", open_screen.bind(MenuArchive)],
 		["Extras", show_column.bind("extras", true)],
-		["Settings", open_screen.bind(MenuSettings)], ["Quit", show_column.bind("quit", true)]]
+		["Settings", open_screen.bind(MenuSettings)]]
+	if not OS.has_feature("web"):
+		main_rows.append(["Quit", show_column.bind("quit", true)])
+	return main_rows
 
 
 func show_column(which: String, animate: bool = true) -> void:
@@ -534,7 +531,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		AudioDirector.play_2d("ui_back", 0.0, 0.0)
-		show_column("quit" if column == "main" else "main", true)
+		if column != "main" or not OS.has_feature("web"):
+			show_column("quit" if column == "main" else "main", true)
 
 
 ## T-398: a join by way of a friend has started (Friends.join_started): show the Co-op screen, whatever page is open.

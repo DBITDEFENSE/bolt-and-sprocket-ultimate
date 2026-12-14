@@ -118,6 +118,10 @@ func _ready() -> void:
 		var deep := preload("res://gravelight/world/inn_deep.gd").new()
 		deep.name = "TheDeep"
 		add_child(deep)
+	if map_id == &"map00_crossroads" and has_node("Ladders/ChoirFoot"):
+		var loft := preload("res://gravelight/world/choir_loft.gd").new()
+		loft.name = "ChoirLoft"
+		add_child(loft)
 	MapState.attach(self, map_id)   # what the minimap / pause map know this match (Update 04, T-065)
 	hud = Hud.new()
 	add_child(hud)

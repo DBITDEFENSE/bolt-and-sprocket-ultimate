@@ -1,17 +1,18 @@
 ; Engine configuration file.
-; TERMS & CONDITIONS — Godot 4.7.x stable, Forward+. See docs/DECISIONS.md.
+; GRAVELIGHT — Godot 4.7.x stable, Forward+. See docs/DECISIONS.md.
 
 config_version=5
 
 [application]
 
-config/name="TERMS & CONDITIONS"
-; T-264: the macOS export writes the name into Info.plist unescaped: the "&" made the plist invalid XML (an app that
-; cannot start). On macOS the app, its window and its user folder are named like the Windows product.
-config/name.macos="CLAUDE ZOMBIES"
-config/description="Bolt & Sprocket (remade) + GRAVELIGHT + THE FINE PRINT."
+config/name="GRAVELIGHT"
+; Keep profiles, settings and logs in the original per-platform user directory.
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Godot/app_userdata/TERMS & CONDITIONS"
+config/custom_user_dir_name.macos="Godot/app_userdata/CLAUDE ZOMBIES"
+config/description="Claude Zombies. Survive the winter at the Crossroads Inn."
 config/version="0.0.1-m0"
-run/main_scene="res://ui/main_menu.tscn"
+run/main_scene="res://gravelight/ui/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 run/flush_stdout_on_print=true
@@ -23,9 +24,6 @@ EventBus="*res://core/event_bus.gd"
 Data="*res://core/data.gd"
 Settings="*res://core/settings.gd"
 SaveProfile="*res://core/save_profile.gd"
-VOManager="*res://core/vo_manager.gd"
-BS="*res://bs/bs_state.gd"
-AimAssist="*res://core/aim_assist.gd"
 GLBus="*res://gravelight/autoload/event_bus.gd"
 GLData="*res://gravelight/autoload/data.gd"
 GLSettings="*res://gravelight/autoload/settings.gd"

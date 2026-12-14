@@ -1,7 +1,7 @@
 extends Node
 ## Loads JSON data under res://data on demand and caches it. Logic reads every number and line from
 ## here and never hardcodes them. Paths are relative to res://data without ".json",
-## e.g. Data.table("bs/story/speakers") or Data.table("bs_source/CONFIG").
+## e.g. Data.table("maps/bake_config").
 
 const DATA_DIR: String = "res://data/"
 

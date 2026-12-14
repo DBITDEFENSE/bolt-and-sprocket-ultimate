@@ -5,7 +5,6 @@ extends GutTest
 ## work without any recording present.
 
 const GL_MANIFEST: String = "res://data/gravelight/vo/audio_manifest.json"
-const BS_MANIFEST: String = "res://data/bs/vo/audio_manifest.json"
 
 
 func after_each() -> void:
@@ -30,16 +29,6 @@ func test_every_gravelight_row_names_its_source_and_its_file_exists() -> void:
 	assert_eq(bad, [] as Array[String], "every line's audio is where the manifest says (no missing-audio lines)")
 
 
-func test_bs_manifest_lists_every_voiced_line() -> void:
-	var files: Dictionary = GLData.load_json(BS_MANIFEST).get("files", {})
-	assert_gt(files.size(), 500, "data/bs/vo/audio_manifest.json lists the B&S voiced lines")
-	for fid: Variant in files.keys():
-		var row: Dictionary = files[fid]
-		if str(row.get("source", "")) == "tts":
-			continue
-		assert_true(ResourceLoader.exists(str(row["path"])) or FileAccess.file_exists(str(row["path"])), str(fid))
-
-
 func test_tts_fallback_for_lines_without_a_take() -> void:
 	# a line nobody recorded still resolves to its baked TTS file
 	assert_ne(GLVO.audio_path(&"DUT_RELOAD_01"), "", "DUT_RELOAD_01 has audio")
@@ -58,7 +47,3 @@ func test_voice_test_logs_the_source() -> void:
 	assert_eq(str(GLVO.voice_log[0]["source"]), "none")
 	assert_true(GLVO.source_of("DUT_RELOAD_01").begins_with("tts") or GLVO.source_of("DUT_RELOAD_01").begins_with("human") or GLVO.source_of("DUT_RELOAD_01").begins_with("ai"))
 	assert_string_contains(GLVO.voice_test_report(), "Voice test: 1 lines")
-
-
-func test_bs_recorded_length_is_zero_without_a_take() -> void:
-	assert_eq(VOManager.recorded_length("cs.lrSignal.01_nope"), 0.0)

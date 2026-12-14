@@ -229,3 +229,13 @@ func test_raw_sketchfab_glbs_are_opaque_and_dark() -> void:
 				assert_eq(sm.transparency, BaseMaterial3D.TRANSPARENCY_DISABLED, "%s %s is opaque" % [path.get_file(), sm.resource_name])
 				assert_false(sm.emission_enabled and sm.emission_texture == null and sm.emission.get_luminance() > 0.01, "%s %s does not glow" % [path.get_base_dir().get_file(), sm.resource_name])
 		inst.free()
+
+
+func test_material_detail_follows_each_mesh_orientation() -> void:
+	var source := StandardMaterial3D.new()
+	var straight := WeaponShader.material_for(source, {}, Vector3.FORWARD, Vector3.UP, 1.0)
+	var turned := WeaponShader.material_for(source, {}, Vector3.RIGHT, Vector3.UP, 1.0)
+	assert_ne(turned, straight)
+	assert_eq(turned.get_shader_parameter("fwd_axis"), Vector3.RIGHT)
+	assert_eq(straight.get_shader_parameter("fwd_axis"), Vector3.FORWARD)
+	assert_eq(straight, WeaponShader.material_for(source, {}, Vector3.FORWARD, Vector3.UP, 1.0))

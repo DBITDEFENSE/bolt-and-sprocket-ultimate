@@ -20,10 +20,11 @@
   <header id="titlebar">
     <div class="brand">
       <img src="../assets/art/claude_zombies_icon.png" alt="">
-      <span>CLAUDE ZOMBIES</span>
+      <span>GRAVELIGHT</span>
     </div>
     <nav id="tabs">
-      <button class="tab active" data-view="home">News</button>
+      <button class="tab active" data-view="home">Home</button>
+      <button class="tab" data-view="trailers">Trailers</button>
       <button class="tab" data-view="upcoming">Upcoming</button>
       <button class="tab" data-view="notes">Patch notes</button>
       <button class="tab" data-view="settings">Settings</button>
@@ -46,7 +47,6 @@
       <div class="home-left">
         <div class="logo-block">
           <img class="wordmark" src="../assets/art/claude_zombies.png" alt="Claude Zombies">
-          <div class="subtitle" id="subtitle">TERMS &amp; CONDITIONS</div>
           <div class="tagline" id="tagline"></div>
           <button class="trailer-btn" id="trailerBtn" hidden><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M1 1l8 5-8 5z"/></svg><span id="trailerBtnText">Watch trailer</span></button>
         </div>
@@ -60,8 +60,9 @@
             <button class="ghost watch" id="heroWatch" hidden><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M1 1l8 5-8 5z"/></svg><span id="heroWatchText">Watch trailer</span></button>
             <div class="hero-nav">
               <button class="arrow" id="heroPrev" title="Previous"><svg viewBox="0 0 8 12"><path d="M6.5 1L1.5 6l5 5"/></svg></button>
-              <div class="dots" id="heroDots"></div>
+              <span id="heroCount"></span>
               <button class="arrow" id="heroNext" title="Next"><svg viewBox="0 0 8 12"><path d="M1.5 1l5 5-5 5"/></svg></button>
+              <button class="arrow" id="heroPause" aria-pressed="false" aria-label="Pause slideshow" title="Pause slideshow"><svg viewBox="0 0 10 12"><path d="M3 1v10M7 1v10"/></svg></button>
             </div>
           </div>
           <div class="hero-timer"><i id="heroTimer"></i></div>
@@ -69,16 +70,29 @@
       </div>
       <aside class="home-right">
         <div class="panel">
-          <div class="panel-head"><h2>Latest news</h2></div>
+          <div class="panel-head">
+            <button id="newsTab" aria-pressed="true">Latest news</button>
+            <button id="buildsTab" aria-pressed="false">Builds</button>
+          </div>
           <div class="news-list" id="newsList"></div>
-        </div>
-        <div class="panel">
-          <div class="panel-head"><h2 id="miniNotesTitle">Patch notes</h2><button class="link" data-goto="notes">All</button></div>
-          <ul class="mini-notes" id="miniNotes"></ul>
+          <div class="builds" id="recentBuilds" hidden>
+            <div class="panel-head"><h2 id="miniNotesTitle">Patch notes</h2><button class="link" data-goto="notes">View all</button></div>
+            <ul class="mini-notes" id="miniNotes"></ul>
+          </div>
         </div>
         <button class="up-teaser" id="upTeaser" data-goto="upcoming"><b>Upcoming</b><span id="upTeaserText"></span><svg viewBox="0 0 8 12" aria-hidden="true"><path d="M1.5 1l5 5-5 5"/></svg></button>
         <div class="links" id="links"></div>
       </aside>
+    </section>
+
+    <section class="view" id="view-trailers">
+      <div class="sheet">
+        <div class="sheet-head">
+          <h1>Trailers</h1>
+          <div class="sheet-sub" id="trailerStatus"></div>
+        </div>
+        <div class="films" id="films"></div>
+      </div>
     </section>
 
     <!-- UPCOMING: proposals from feed.json "upcoming" -->
@@ -121,6 +135,7 @@
               <small id="setChannelNote"></small>
             </label>
             <label class="check"><input type="checkbox" id="setAuto"><span>Check for updates when the launcher opens</span></label>
+            <label class="check"><input type="checkbox" id="setPreviews"><span>Play muted trailer previews on Home</span></label>
           </div>
           <div class="group">
             <h3>Launch</h3>
@@ -142,7 +157,7 @@
                 <option value="keep">Keep the launcher open</option>
               </select>
             </label>
-            <label class="check"><input type="checkbox" id="setSafe"><span>Safe mode: the renderer on the main thread (slower; for a game that closes at start)</span></label>
+            <label class="check"><input type="checkbox" id="setSafe"><span>Safe mode for startup crashes (slower rendering)</span></label>
             <label class="field">
               <span>Extra launch arguments</span>
               <input id="setArgs" placeholder="for example --windowed --resolution 1920x1080" spellcheck="false">
@@ -171,12 +186,13 @@
       <div class="build-line1" id="build1">Not installed</div>
       <div class="build-line2" id="build2"></div>
     </div>
-    <div class="prog" id="prog">
+    <div class="prog" id="prog" role="status">
       <div class="prog-top"><span class="prog-label" id="progLabel">Ready</span><span class="prog-pct" id="progPct"></span></div>
       <div class="bar" id="bar"><i id="barFill"></i><b id="barShine"></b></div>
       <div class="prog-bottom"><span id="progDetail"></span><span id="progSpeed"></span></div>
     </div>
     <div class="actions">
+      <button id="checkBtn" class="check-btn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6v6h-6M4 18v-6h6M5 8a8 8 0 0 1 14-1l1 5M4 12l1 5a8 8 0 0 0 14-1"/></svg><span>Check for updates</span></button>
       <button class="cancel" id="cancelBtn" hidden>Cancel</button>
       <button class="play" id="playBtn"><span id="playText">PLAY</span><small id="playSub"></small></button>
     </div>
@@ -203,15 +219,16 @@
   <!-- first run -->
   <div class="modal" id="welcome" hidden>
     <div class="modal-card welcome-card">
-      <h1>Welcome, recruit</h1>
-      <p class="lede">The launcher sets everything up. Here is what it will do:</p>
+      <h1>Install Claude Zombies</h1>
+      <p class="lede">Choose a folder. Gravelight will download the game and prepare it for play.</p>
       <ul class="checklist" id="reqList"></ul>
       <label class="field">
         <span>Install folder</span>
         <div class="row"><input id="welcomeDir" readonly><button class="ghost" id="welcomeDirPick">Change</button></div>
       </label>
-      <p class="fineprint">The game lives in a private GitHub repository. When a GitHub window opens, sign in with the account the owner invited (accept the invitation e-mail first).</p>
+      <p class="fineprint">The game downloads from the public Gravelight repository on GitHub. Windows may ask for permission to install Git.</p>
       <div class="welcome-actions">
+        <button class="ghost watch" id="welcomeTrailer" hidden>Watch trailer</button>
         <button class="ghost" data-close>Later</button>
         <button class="play small" id="welcomeInstall"><span>INSTALL</span></button>
       </div>
@@ -232,9 +249,10 @@
 
   <!-- trailer player: sound on, controls -->
   <div class="modal" id="player" hidden>
-    <div class="modal-card player-card">
+    <div class="modal-card player-card" role="dialog" aria-modal="true" aria-labelledby="playerTitle">
       <video id="playerVideo" controls playsinline preload="auto"></video>
       <div class="player-title" id="playerTitle"></div>
+      <p id="playerError" role="alert" hidden></p>
       <button class="modal-x" data-close aria-label="Close">&times;</button>
     </div>
   </div>

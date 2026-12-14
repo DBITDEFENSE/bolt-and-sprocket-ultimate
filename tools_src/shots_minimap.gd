@@ -15,8 +15,6 @@ const SHOTS: Array = [
 	["map01_rotate_chapel_square", "res://gravelight/maps/map01_kaltenbrunn/map01.tscn", Vector3(12.0, -11.9, 74.0), -90.0, 0, {"minimap_shape": "square"}],
 	["map02_northup", "res://gravelight/maps/map02_totenhafen/map02.tscn", Vector3(16.0, 0.1, 16.0), 180.0, 2, {"minimap_rotate": false, "minimap_zoom": 2}],
 	["map02_rotate_south", "res://gravelight/maps/map02_totenhafen/map02.tscn", Vector3(16.0, 0.1, 16.0), 180.0, 2, {}],
-	["scrapheap_northup", "res://bs/planets/scrapheap/scrapheap.tscn", Vector3.INF, 0.0, 0, {"minimap_rotate": false}],
-	["scrapheap_rotate_east", "res://bs/planets/scrapheap/scrapheap.tscn", Vector3.INF, -90.0, 0, {}],
 ]
 
 

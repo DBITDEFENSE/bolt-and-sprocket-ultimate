@@ -4,17 +4,18 @@ A Windows launcher in the style of the big game launchers: news carousel, patch 
 button. It installs everything a new player needs and keeps them on the newest build from GitHub.
 
 ## For players
-1. Accept the GitHub invitation to the repository (the e-mail from GitHub). The repository is private.
-2. Run `ClaudeZombiesLauncher-Setup-<version>.exe` (installs per user, no admin) or the `-portable.exe`.
-3. Press **INSTALL**. When a GitHub window opens, sign in with the invited account. That's all.
+1. Run `ClaudeZombiesLauncher-Setup-<version>.exe` (installs per user, no admin) or the `-portable.exe`.
+2. Press **Install**. The game downloads from the public Gravelight repository on GitHub.
 
-After that, the launcher checks for updates every time it opens. The big button reads INSTALL, UPDATE or PLAY.
+Launcher 1.3.0 includes the Crossroads Inn trailer. Select **Watch trailer** during setup or open **Trailers** to browse all films. The rest play from the installed game. Use **Settings** to opt into muted previews on Home. Pause the slideshow to stop moving backgrounds.
+
+**Check for updates** works even when startup checks are disabled. **Builds** shows the recent changes on Home. Older launcher-managed installs automatically switch from the original GitHub URL to Gravelight on the next check or update. Custom remotes stay unchanged.
 
 What INSTALL does, in order:
 | Step | What | Where |
 |---|---|---|
 | Requirements | Git for Windows (brings Git LFS and the GitHub sign-in helper, Git Credential Manager). Installed with `winget`, or the official installer if winget is missing. Windows asks for admin approval once. | Program Files |
-| GitHub | `git ls-remote` checks access and opens the GitHub sign-in on first use | — |
+| GitHub | `git ls-remote` checks access to the selected channel | — |
 | Game data | `git clone --filter=blob:none --no-checkout` of the channel's branch, then checkout (files from the current version only, full commit history for the patch notes) | `%LOCALAPPDATA%\ClaudeZombies\game` |
 | Game assets | `git lfs pull` (about 1.5 GB of models, textures, sound) | same |
 | Engine | Godot 4.7.2 win64 from the official GitHub release, checked against its `SHA512-SUMS.txt` | `%LOCALAPPDATA%\ClaudeZombies\launcher\godot\4.7.2` |
@@ -86,6 +87,7 @@ changes, put a `channels` list in master's `feed.json`.
 cd launcher
 npm install
 npm start                       # run it
+npm run check:ui                # hidden-window interaction tests with simulated game operations
 npm run check                   # offline unit checks (progress parsing, errors, install-folder safety, feed)
 npm run shots -- <out dir>      # screenshots of every state, no window shown
 npm run shots -- <out dir> upcoming article:u19:2 hero:u18   # chosen states: an article at a picture, a carousel slide
@@ -111,7 +113,7 @@ npm run dist                    # dist/ClaudeZombiesLauncher-Setup-<v>.exe and -
 ## Known limits
 - The exe is not code-signed, so Windows SmartScreen warns on first run ("More info" > "Run anyway"). An antivirus
   that blocks or quarantines the engine now shows as "Windows refused to start the game engine" with Repair.
-- Players get the whole repository, the purchased mocap pack included (personal project, private repo).
+- Players download the selected branch of the public game repository.
 - Disk: 3.6 GB after the first import (measured 2026-11-12: game files, the LFS cache in `.git\lfs`, the import
   cache). The launcher asks for 5 GB free. A full install took 5.6 minutes on the owner's PC and connection.
 - Windows only (Godot win64, winget, the Git for Windows installer).

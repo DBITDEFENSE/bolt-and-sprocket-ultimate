@@ -331,3 +331,30 @@ func test_online_only_the_owner_moves_the_body() -> void:
 	assert_null(victim.carry, "and lets go on the host's word")
 	s.queue_free()
 	_teardown_world()
+
+
+func test_planned_drop_avoids_a_rooftop() -> void:
+	await _setup_world()
+	var roof := StaticBody3D.new()
+	var col := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(10, 1, 10)
+	col.shape = box
+	roof.add_child(col)
+	world.add_child(roof)
+	roof.position = Vector3(0, 10, -24)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var s := _snatcher()
+	s.call(&"_take", victim)
+	s.set(&"_drop_dir", Vector3.FORWARD)
+	s.call(&"_plan_drop", victim)
+	_carry(s, 8.0)
+	var fall := _fall_node()
+	assert_not_null(fall)
+	if fall != null:
+		var v: Vector3 = fall.get("vel")
+		assert_almost_eq(Vector2(v.x, v.z).length(), 0.0, 0.01)
+		var at := fall.global_position
+		assert_true(absf(at.x) > 5.0 or absf(at.z + 24.0) > 5.0, "a squadmate can reach the ground below")
+	_teardown_world()

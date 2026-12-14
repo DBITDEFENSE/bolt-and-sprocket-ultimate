@@ -47,6 +47,7 @@ var _carrying: Player = null      # the body this machine moves (its owner's mac
 var _wind: AudioStreamPlayer
 var _beat_prev: float = 0.0
 var _drop_dir: Vector3 = Vector3.FORWARD
+var _drift: Vector3 = Vector3.ZERO
 var vel: Vector3 = Vector3.ZERO
 
 
@@ -206,7 +207,7 @@ func _host_step(delta: float) -> void:
 		St.CARRY:
 			var K: Dictionary = c.carry
 			var up: float = lift_ground + float(K.carry_alt_m) + float(K.hang_m) - global_position.y
-			vel = Vector3(_drop_dir.x * float(K.drift_mps), clampf(up, -2.0, float(K.climb_mps)), _drop_dir.z * float(K.drift_mps))
+			vel = _drift + Vector3.UP * clampf(up, -2.0, float(K.climb_mps))
 			global_position += vel * delta
 			_face_dir(_drop_dir)
 			if p == null or not is_instance_valid(p) or p.downed:
@@ -277,11 +278,43 @@ func _take(p: Player) -> void:
 				var to: Vector3 = z.global_position - p.global_position
 				to.y = 0.0
 				_drop_dir = to.normalized()
+	_plan_drop(p)
 	state = St.CARRY
 	_t = 0.0
 	Net.mirror(self, &"_net_carry", [p.player_id, lift_ground])
 	_net_carry(p.player_id, lift_ground)
 	SnatchRules.note_snatched(p.player_id)
+
+
+## Once per grab, prefer the horde, then a shorter flight or an open flank.
+## Test the victim's landing under the hands, not the creature's centre.
+func _plan_drop(p: Player) -> void:
+	var k: Dictionary = cfg().carry
+	var reach := float(k.drift_mps) * float(k.carry_s)
+	var hang := float(k.get("hang_forward_m", 0.35))
+	var origin := Vector3(global_position.x, lift_ground, global_position.z)
+	var nav := get_world_3d().navigation_map
+	var check_path := NavigationServer3D.map_get_iteration_id(nav) > 0 and not NavigationServer3D.map_get_regions(nav).is_empty()
+	for fraction: float in [1.0, 0.7, 0.4, 0.2]:
+		for angle: float in [0.0, 0.65, -0.65, PI]:
+			var direction := _drop_dir.rotated(Vector3.UP, angle)
+			var target := origin + direction * (reach * fraction + hang)
+			var ray := PhysicsRayQueryParameters3D.create(target + Vector3.UP * float(k.carry_alt_m), target + Vector3.DOWN * 1.5, 1, [p.get_rid()])
+			var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+			if hit.is_empty() or hit.normal.y < 0.8 or absf(hit.position.y - lift_ground) > 1.2:
+				continue
+			if check_path:
+				var path := NavigationServer3D.map_get_path(nav, p.global_position, hit.position, true, ClimbLink.WALK_MASK)
+				if path.is_empty() or path[-1].distance_to(hit.position) > 0.7:
+					continue
+			_drop_dir = direction
+			_drift = direction * float(k.drift_mps) * fraction
+			return
+	# The grab required open sky. If every direction is obstructed, hover
+	# with the victim over their original patch of ground.
+	var behind := p.global_position - _drop_dir * hang - origin
+	behind.y = 0.0
+	_drift = behind / float(k.carry_s)
 
 
 func _map() -> MapRoot:
@@ -318,8 +351,11 @@ func take(amount: float, by_player: int) -> void:
 
 func _release(kind: String) -> void:
 	outcome = kind
-	Net.mirror(self, &"_net_release", [victim_pid, kind, vel])
-	_net_release(victim_pid, kind, vel)
+	# A deliberate drop falls straight onto the checked spot. A mid-flight
+	# rescue still inherits the creature's momentum.
+	var release_velocity := Vector3.UP * vel.y if kind == "drop" else vel
+	Net.mirror(self, &"_net_release", [victim_pid, kind, release_velocity])
+	_net_release(victim_pid, kind, release_velocity)
 	if state == St.CARRY:
 		_enter(St.LEAVE if kind == "drop" or kind == "gone" else St.FALLING)
 

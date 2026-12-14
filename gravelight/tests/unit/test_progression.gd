@@ -98,6 +98,9 @@ func test_challenge_filters() -> void:
 
 
 func test_challenge_progress_and_completion() -> void:
+	# Hold the daily rotation still so a repair order cannot add its own XP here.
+	var prior_clock := ProfileSave.clock_override
+	ProfileSave.clock_override = {"year": 2026, "month": 11, "day": 28, "hour": 12, "minute": 0, "second": 0}
 	GameState.map_id = &"map00_crossroads"
 	ProfileSave._on_match_started(&"map00_crossroads")
 	assert_eq(ProfileSave.active_challenges(&"map00_crossroads").size(), 3)
@@ -115,6 +118,7 @@ func test_challenge_progress_and_completion() -> void:
 	assert_true(ProfileSave.is_unlocked("card_carpenters"))
 	assert_eq(int(ProfileSave.cur_match["xp"]), 1500, "challenge XP joins the match XP")
 	ProfileSave.finish_match()
+	ProfileSave.clock_override = prior_clock
 	assert_eq(int(ProfileSave.last_summary["xp"]), 1500)
 	assert_eq((ProfileSave.last_summary["challenges"] as Array).size(), 1)
 

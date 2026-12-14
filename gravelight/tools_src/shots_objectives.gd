@@ -8,7 +8,6 @@ extends Node
 ## and a gold bolt found: the holo OBJECTIVES at Hints and Full Guide.
 
 const MAPS: Dictionary = {"map00": "res://gravelight/maps/map00_crossroads/map00.tscn", "map01": "res://gravelight/maps/map01_kaltenbrunn/map01.tscn"}
-const BS_LEVEL: String = "res://bs/planets/scrapheap/scrapheap.tscn"
 
 var _out: String = "user://shots"
 var _which: String = "map00"
@@ -51,10 +50,7 @@ func _spoiler(lv: String) -> void:
 
 
 func _run() -> void:
-	if _which == "bs":
-		await _run_bs()
-	else:
-		await _run_gl()
+	await _run_gl()
 	GLSettings.values["objective_spoilers"] = _spoiler_saved
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(ProfileSave.path))
 	print("[shots] done -> ", _out)
@@ -126,38 +122,3 @@ func _select_current_step(view: ObjectivesView, log: Dictionary) -> void:
 		for e: Variant in (sec as Dictionary)["entries"]:
 			if str(e["kind"]) == "step" and str(e["status"]) == "current" and view.select_id(str(e["id"])):
 				return
-
-
-func _run_bs() -> void:
-	SaveProfile.path = "user://_shots_objectives_bs.json"
-	SaveProfile.doc = SaveProfile.blank()
-	BS.load_from_profile()
-	BS.flags.clear()
-	BSLevel.pending_cutscene = ""
-	_map = (load(BS_LEVEL) as PackedScene).instantiate()
-	_map.set("play_arrival", false)
-	get_tree().root.add_child(_map)
-	await _frames(40)
-	var qb: QuestBook = QuestBook.current
-	if qb != null and not qb.defs.is_empty():
-		var ids: Array = qb.defs.keys()
-		qb.start(str(ids[0]))
-		qb.add_progress(str(ids[0]), 2)
-	var D: Dictionary = Data.table("bs/levels/scrapheap")
-	if not (D.get("gold_bolts", []) as Array).is_empty():
-		BS.set_flag("gold." + str(D["gold_bolts"][0]["id"]))
-	var pm: BSPauseMenu = _map.get("pause_menu") as BSPauseMenu
-	pm.open()
-	await _frames(6)
-	for lv: String in ["hints", "full"]:
-		_spoiler(lv)
-		pm.close_objectives()
-		pm.open_objectives()
-		await _frames(10)
-		var view: ObjectivesView = pm.get("_obj_view") as ObjectivesView
-		if view != null:
-			view.select_id("side/" + str(QuestBook.current.defs.keys()[0]) if QuestBook.current != null and not QuestBook.current.defs.is_empty() else "")
-		await _frames(4)
-		await _shot("objectives_%s" % lv)
-	pm.close()
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveProfile.path))

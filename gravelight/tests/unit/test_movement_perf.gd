@@ -393,6 +393,8 @@ func test_a_dressed_body_merged_ahead_is_the_body_merged_on_the_spot() -> void:
 	var tone: Color = Color(0.61, 0.52, 0.43)
 	var pal: Dictionary = {"cloth": Color(0.21, 0.33, 0.27), "hair": Color(0.2, 0.1, 0.05)}
 	for living: bool in [true, false]:
+		var base_vertices: PackedVector3Array = ZombieBody.base_parts("medium", false, living)["Body"][Mesh.ARRAY_VERTEX]
+		var original := base_vertices.duplicate()
 		var key: String = ZombieBody._dressed_key("soldier", "medium", false, tone, pal, living)
 		ZombieBody._meshes.erase(key)
 		assert_false(ZombieBody.dressed_ready("soldier", "medium", false, tone, pal, living), "not there yet")
@@ -407,6 +409,7 @@ func test_a_dressed_body_merged_ahead_is_the_body_merged_on_the_spot() -> void:
 		assert_false(ZombieBody._dressed_tasks.has(key), "the task is waited for and forgotten")
 		ZombieBody._meshes.erase(key)
 		var spot: ArrayMesh = ZombieBody.build_dressed("soldier", "medium", false, tone, pal, living)   # merged here
+		assert_true(base_vertices == original, "wardrobe builds leave the cached face intact")
 		assert_true(_mesh_arrays_equal(ahead, spot), "living %s: the body merged ahead is the body merged on the spot" % str(living))
 		for si: int in ahead.get_surface_count():
 			assert_true((ahead.surface_get_arrays(si)[Mesh.ARRAY_COLOR] as PackedColorArray) == (spot.surface_get_arrays(si)[Mesh.ARRAY_COLOR] as PackedColorArray), "the same colours")

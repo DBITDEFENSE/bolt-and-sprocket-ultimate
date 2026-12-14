@@ -168,9 +168,17 @@ func _process(_delta: float) -> void:
 		return
 	var eye: Vector3 = cam.global_position
 	var rows: Array = []
+	var md := marks.state.data
+	var inn := md != null and md.map_id == &"map00_crossroads"
+	var eye_floor := md.floor_at(eye) if inn else 0
 	for k: Variant in _items.keys():
 		var it: Dictionary = _items[k]
 		var p: Vector3 = (it["root"] as Node3D).global_position
+		# Surface labels have depth testing disabled. Do not show them
+		# through the mine ceiling, or an underground mark through the yard.
+		if inn and minf(eye.y, p.y) < -6.5 and md.floor_at(p) != eye_floor:
+			(it["root"] as Node3D).visible = false
+			continue
 		rows.append([eye.distance_to(p), it])
 	rows.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 	var shown: int = 0

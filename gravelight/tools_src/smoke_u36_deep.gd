@@ -49,6 +49,22 @@ func run() -> void:
 		await ride("winze_up")
 		await ride("lift_up")
 		await ride(path+"_up")
+	await ritual()
+	# Losing the carry on down must leave a reachable body on a landing.
+	var shaft: LadderClimb = deep.paths["well_down"]
+	var p := map.player
+	p.global_position = shaft.global_position
+	p.velocity = Vector3.ZERO
+	shaft.interact(p)
+	var start := p.global_position
+	for i in int(shaft.ride_seconds(start.y) * 0.7 * Engine.physics_ticks_per_second):
+		await get_tree().physics_frame
+	check(p.carry == shaft and p.global_position.y < start.y - 1.0, "in shaft")
+	p.downed = true
+	p.end_carry(shaft)
+	for i in 3:
+		await get_tree().physics_frame
+	check(p.global_position.distance_to(shaft.to_pos) < 0.5 and not shaft.is_climbing(p), "downed player on nearest landing")
 	print("RESULT smoke_u36_deep ", "PASS" if fails==0 else "FAIL %s" % fails)
 	get_tree().quit(0 if fails==0 else 1)
 
@@ -59,9 +75,56 @@ func ride(key: String) -> void:
 		p.velocity = Vector3.ZERO
 	passage.interact(map.player)
 	check(map.player.carry == passage,key+" entered")
+	var shaft_id := key.get_slice("_", 0)
+	var covered: bool = deep.gen.hatches.has(shaft_id)
+	var seen_open := false
 	for i in 540:
 		await get_tree().physics_frame
+		if covered and map.player.carry == passage and not deep.gen.hatches[shaft_id].visible and deep.shaft_mask.color.a == 0.0:
+			seen_open = true
 		if i>12 and map.player.carry == null and map.players[2].carry == null:
 			break
+	if covered:
+		check(seen_open, key+" open hatch without blackout")
+		for i in 14:
+			await get_tree().physics_frame
+		check(deep.gen.hatches[shaft_id].visible, key+" cover restored")
 	for p: Player in map.players.values():
 		check(absf(p.global_position.y-passage.to_pos.y)<0.6,key+" player "+str(p.player_id))
+
+
+func ritual() -> void:
+	var p := map.player
+	var chapel: Interactable = deep.bells[0]
+	var siding: Interactable = deep.bells[1]
+	var altar: Interactable = deep.bells[2]
+	var pump: Interactable = deep.get_node("deep_light")
+	check(not altar.can_interact(p) and not siding.can_interact(p), "no sequence skip")
+	chapel.interact(p)
+	check(not GameState.has_flag(&"deep_bell_chapel"), "no distant activation")
+	for station: Interactable in [chapel,pump,siding]:
+		p.global_position = station.global_position + station.global_basis.z * 1.15
+		p.velocity = Vector3.ZERO
+		for i in 12:
+			await get_tree().physics_frame
+		check(station.can_interact(p), "ready " + station.name)
+		station.interact(p)
+		check(not station.can_interact(p), "used " + station.name)
+	GameState.set_flag(&"deep_light", false)
+	GLBus.enemy_killed_at.emit(&"walker", Vector3.ZERO, 1)
+	check(not GameState.has_flag(&"deep_bell_echoes"), "surface kills excluded")
+	GameState.set_flag(&"deep_cache")
+	check(altar.can_interact(p), "cache bypass after power trip")
+	GameState.set_flag(&"deep_cache", false)
+	for i in 5:
+		check(not altar.can_interact(p), "echo gate %d" % i)
+		GLBus.enemy_killed_at.emit(&"walker", p.global_position, 1)
+	check(altar.can_interact(p), "all echoes")
+	p.global_position = altar.global_position + Vector3.BACK * 1.3
+	p.velocity = Vector3.ZERO
+	for i in 12:
+		await get_tree().physics_frame
+	check(altar.visible and deep.quest_hint.visible, "visible reward and objective")
+	altar.interact(p)
+	check(p.weapons.find_weapon_base(&"totenglocke") != null, "won Totenglocke")
+	check(not altar.can_interact(p) and not GameState.has_flag(&"deep_bell_claim_2"), "claim once per survivor")
