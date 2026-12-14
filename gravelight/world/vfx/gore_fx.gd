@@ -77,6 +77,7 @@ var _pend_n: int = 0
 # arterial spurts: emitters that follow a neck
 var _spurts: Array[CPUParticles3D] = []
 var _spurt_id: PackedInt64Array = PackedInt64Array()
+var _limb_spurt := PackedByteArray()
 var _spurt_t: PackedFloat32Array = PackedFloat32Array()
 var _spurt_len: PackedFloat32Array = PackedFloat32Array()
 var _spurt_drop: PackedFloat32Array = PackedFloat32Array()
@@ -772,6 +773,7 @@ func _build_spurts(n: int) -> void:
 		add_child(p)
 		_spurts.append(p)
 	_spurt_id.resize(n)
+	_limb_spurt.resize(n)
 	_spurt_t.resize(n)
 	_spurt_len.resize(n)
 	_spurt_drop.resize(n)
@@ -792,7 +794,7 @@ static func blood_material() -> StandardMaterial3D:
 
 ## An artery opened at `at` (a neck after the head went): pulses of blood that follow it for a few seconds and
 ## spatter the floor around it. At most gore.spurt.slots at once (the oldest is taken over).
-func spurt(at: Node3D) -> void:
+func spurt(at: Node3D, limb: bool = false) -> void:
 	if not enabled() or at == null or _spurts.is_empty():
 		return
 	var i: int = _nspurt
@@ -802,9 +804,12 @@ func spurt(at: Node3D) -> void:
 	var sc: Dictionary = cfg.get("spurt", {})
 	var secs: Array = sc.get("seconds", [2.2, 3.4])
 	_spurt_id[i] = at.get_instance_id()
+	_limb_spurt[i] = int(limb)
 	_spurt_t[i] = 0.0
 	_spurt_len[i] = _rng.randf_range(float(secs[0]), float(secs[1])) * lerpf(1.0, 0.6, 1.0 - horde_k())
-	_spurt_drop[i] = 0.25
+	if limb:
+		_spurt_len[i] *= 0.4
+	_spurt_drop[i] = 0.16 if limb else 0.25
 	stats["spurts"] = int(stats["spurts"]) + 1
 	AudioDirector.play_3d("gore_bone", at.global_position, 0.0)
 	AudioDirector.play_3d("gore_spurt", at.global_position, -2.0)
@@ -818,7 +823,7 @@ func _tick_spurts(delta: float) -> void:
 		var at: Node3D = instance_from_id(_spurt_id[i]) as Node3D
 		_spurt_t[i] += delta
 		var t: float = _spurt_t[i]
-		if at == null or not at.is_inside_tree() or t >= _spurt_len[i]:
+		if at == null or not at.is_inside_tree() or not at.is_visible_in_tree() or not enabled() or t >= _spurt_len[i]:
 			p.emitting = false
 			_spurt_len[i] = 0.0
 			_spurt_n -= 1
@@ -826,7 +831,7 @@ func _tick_spurts(delta: float) -> void:
 		var up: Vector3 = at.global_basis.y.normalized()
 		p.global_position = at.global_position + up * 0.04
 		p.global_basis = Basis.looking_at(-up, Vector3.RIGHT if absf(up.dot(Vector3.UP)) > 0.98 else Vector3.UP)
-		var fade: float = sqrt(1.0 - t / _spurt_len[i])
+		var fade: float = sqrt(1.0 - t / _spurt_len[i]) * (0.54 if _limb_spurt[i] else 1.0)
 		p.initial_velocity_max = 1.2 + 2.6 * fade
 		p.initial_velocity_min = 0.6 + 1.6 * fade
 		p.emitting = fmod(t, 0.44) < 0.27      # the heart still pumping

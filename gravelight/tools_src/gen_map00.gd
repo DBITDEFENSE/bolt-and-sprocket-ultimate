@@ -1693,9 +1693,9 @@ const LAG_X1: float = 34.0
 const LAG_Z0: float = 31.0   # (the vault's south wall)
 const LAG_Z1: float = 37.0
 const LAG_DOOR: Vector2 = Vector2(25.0, 27.0)   # Door_Lager's x span in the vault's south wall
-const LAG_TUNS: Array = [28.75, 30.05, 31.35]   # the three tuns' centres (x); they lie along z
+const LAG_TUNS: Array = [28.25, 29.55, 30.85]   # the three tuns' centres (x); they lie along z
 const LAG_TUN_R: float = 0.62
-const LAG_TUN_Z: Vector2 = Vector2(33.3, 34.7)
+const LAG_TUN_Z: Vector2 = Vector2(32.95, 34.35)
 const LAG_BULBS: Array = [Vector3(25.9, CELLAR_Y + 2.55, 33.2), Vector3(30.05, CELLAR_Y + 2.55, 32.2), Vector3(32.7, CELLAR_Y + 2.55, 35.7)]
 const DYN_X0: float = 34.0
 const DYN_X1: float = 44.0
@@ -2058,7 +2058,7 @@ func build_old_cellar() -> void:
 	box(geo, "OCBarrelStack", Vector3(st.position.x, cy, st.position.y), Vector3(st.end.x, cy + NAV_SOLID_H, st.end.y), "furniture", true, false)
 	# racks, casks and shelves against the walls (drawn by _dress_old_cellar)
 	for rk: Array in [[Vector3(0.15, cy, 8.15), Vector3(2.6, cy + 2.0, 8.6)], [Vector3(4.8, cy, 8.15), Vector3(8.5, cy + 2.0, 8.6)],
-			[Vector3(3.0, cy, 17.95), Vector3(9.6, cy + 2.0, 18.35)], [Vector3(0.15, cy, 9.0), Vector3(0.6, cy + 2.0, 15.4)],
+			[Vector3(3.0, cy, 17.95), Vector3(9.6, cy + 2.0, 18.35)], [Vector3(0.15, cy, 12.5), Vector3(0.6, cy + 2.0, 15.4)],
 			[Vector3(9.85, cy, 13.9), Vector3(10.75, cy + 1.7, 17.9)],   # the big casks
 			[Vector3(5.4, cy, 0.15), Vector3(10.5, cy + 2.1, 0.55)], [Vector3(5.15, cy, 0.8), Vector3(5.5, cy + 1.9, 4.5)],   # root shelves
 			[Vector3(5.3, cy, 4.25), Vector3(8.1, cy + 0.8, 4.85)],   # sacks against the ice cellar's wall
@@ -2385,6 +2385,34 @@ func _dress_staircase() -> void:
 	Props.cobweb(g, Vector3(0.15, UP_TOP - 0.01, 15.85), 90.0, 0.7)
 
 
+## Small repeated fittings, baked with the room. Props.stencil faces local -Z.
+func _cellar_sign(g: Node3D, pos: Vector3, yaw: float, title: String, enamel: String) -> void:
+	var plate := Props.group(g, "CellarPlate", pos, yaw)
+	Props.block(plate,Vector3(-0.88,-0.16,-0.048),Vector3(0.88,0.16,0.025),enamel)
+	for edge: float in [-1.0,1.0]:
+		Props.block(plate,Vector3(-0.84,edge*0.135-0.007,-0.057),Vector3(0.84,edge*0.135+0.007,-0.048),"brass")
+		Props.cyl(plate,Vector3(0.8*edge,0,-0.057),0.023,0.018,"brass",Vector3(90,0,0))
+	Props.stencil(plate,Vector3(0,0,-0.05),0.0,title,60,Color(1.0,0.92,0.71),0.0033)
+
+
+func _cellar_trim(g: Node3D, point: Vector2, height: float) -> void:
+	var base := Vector3(point.x, CELLAR_Y, point.y)
+	for y: float in [0.55, height]:
+		Props.block(g,base+Vector3(-0.368,y,-0.368),base+Vector3(0.368,y+0.065,0.368),"iron")
+		for dz: float in [-0.374,0.374]:
+			Props.cyl(g,base+Vector3(0,y+0.033,dz),0.044,0.022,"brass",Vector3(90,0,0))
+
+
+func _cellar_grate(g: Node3D, x: float, start: float, end: float) -> void:
+	var y := CELLAR_Y
+	Props._noshadow(Props.block(g,Vector3(x-0.11,y+0.002,start),Vector3(x+0.11,y+0.007,end),"char"))
+	for side: float in [-1.0,1.0]:
+		Props._noshadow(Props.block(g,Vector3(x+side*0.12-0.01,y+0.002,start),Vector3(x+side*0.12+0.01,y+0.012,end),"iron"))
+	for i: int in int((end-start)/0.14):
+		var z := start+i*0.14
+		Props._noshadow(Props.block(g,Vector3(x-0.109,y+0.007,z),Vector3(x+0.109,y+0.011,z+0.054),"zinc"))
+
+
 ## The Helvetia cellar: stone ribs and corbels under the brick soffit, pillar plinths, puddles, a drain, the
 ## installers' workbench and crates with the fuse box and conduit to the lever and the bulbs, barrels, sacks,
 ## shelves of preserves between the machines, a wine rack, the coal chute and heap, pipes, cobwebs, lanterns.
@@ -2432,6 +2460,10 @@ func _dress_cellar() -> void:
 	Props.cable(g, Vector3(33.5, cl, 27.5), Vector3(30.35, cl, 28.7), 0.05, 0.015, 7)   # to the ninth machine's bulb
 	for bp: Vector3 in CELLAR_BULBS:
 		Props.pendant(g, bp, top - 0.02, _cellar_lit, "tin")
+	for pillar: Vector2 in [Vector2(30,23), Vector2(30,27)]:
+		_cellar_trim(g, pillar, 1.7)
+	_cellar_grate(g, 28.85, 22.2, 28.8)
+	_cellar_grate(g, 31.15, 22.2, 28.8)
 	_dress_cellar_bay(g)
 	_dress_deep_cellar(g)
 	Props.bake(_cellar_lit)
@@ -2660,7 +2692,19 @@ func _dress_old_cellar() -> void:
 	_wine_rack(g, Vector3(1.375, cy, 8.15), 180.0, 2.4, 6, 51)
 	_wine_rack(g, Vector3(6.65, cy, 8.15), 180.0, 3.6, 6, 52)
 	_wine_rack(g, Vector3(6.3, cy, 18.35), 0.0, 6.5, 6, 53)
-	_wine_rack(g, Vector3(0.15, cy, 10.6), -90.0, 3.1, 6, 54)
+	# The runtime west seal spans z=8.445..11.555. Leave its whole face,
+	# the charge crate and the ladder behind it clear of the bottle racks.
+	for jamb: float in [8.35, 11.67]:
+		Props.block(g, Vector3(0.15,cy,jamb-0.09), Vector3(0.51,cy+2.64,jamb+0.09), "beam")
+		for y: float in [0.35, 2.26]:
+			Props.block(g, Vector3(0.14,cy+y,jamb-0.105), Vector3(0.52,cy+y+0.11,jamb+0.105), "iron")
+	Props.block(g,Vector3(0.15,cy+2.64,8.19),Vector3(0.54,cy+2.86,11.89),"beam")
+	_cellar_sign(g, Vector3(0.55,cy+2.72,10.0), -90.0, "STOLLEN", "red_paint")
+	# Pair the arches with iron ties and inset brass bosses facing the stair.
+	for pier: Vector2 in OC_PIERS:
+		_cellar_trim(g, pier, 1.55)
+	for x: float in [1.12, 9.47]:
+		_cellar_grate(g, x, 12.95, 15.9)
 	_wine_rack(g, Vector3(0.15, cy, 13.95), -90.0, 2.8, 6, 55)
 	for i: int in 3:   # the big casks on their cradles, heads to the room (T-247: the chalked vintages are gone)
 		var cz: float = 14.6 + i * 1.3
@@ -2912,7 +2956,6 @@ func _dress_deep_cellar(parent: Node3D) -> void:
 	var cy: float = CELLAR_Y
 	var top: float = CELLAR_TOP
 	var t2: float = T * 0.5
-	var cream: Color = Color(0.92, 0.9, 0.82, 0.8)
 	var g: Node3D = Props.group(parent, "DeepCellar", Vector3.ZERO)
 	_lager_lit = Node3D.new()
 	_lager_lit.name = "LagerLit"
@@ -2936,9 +2979,21 @@ func _dress_deep_cellar(parent: Node3D) -> void:
 	Props.block(g, Vector3(lx1 - 0.02, cy + DOOR_H + 0.18, DYN_DOOR.x - 0.14), Vector3(lx1, top, DYN_DOOR.y + 0.14), "brick_cellar")
 	_door_frame(Vector3((LAG_DOOR.x + LAG_DOOR.y) * 0.5, cy, LAG_Z0), 0.0, LAG_DOOR.y - LAG_DOOR.x, DOOR_H)
 	_door_frame(Vector3(DYN_X0, cy, (DYN_DOOR.x + DYN_DOOR.y) * 0.5), 90.0, DYN_DOOR.y - DYN_DOOR.x, DOOR_H)
-	# the rooms' names over their doors, small (the side you come from)
-	Props.stencil(g, Vector3((LAG_DOOR.x + LAG_DOOR.y) * 0.5, cy + DOOR_H + 0.36, LAG_Z0 - t2), 0.0, "LAGERKELLER", 24, Color(cream, 0.55), 0.003)
-	Props.stencil(g, Vector3(lx1 - 0.02, cy + DOOR_H + 0.36, (DYN_DOOR.x + DYN_DOOR.y) * 0.5), 90.0, "MASCHINENRAUM", 24, Color(cream, 0.55), 0.003)
+	# Glazed signs and matching bands follow the power route.
+	_cellar_sign(g, Vector3(26, cy+2.76, lz0-T-0.015), 0.0, "LAGERKELLER", "enamel_green")
+	_cellar_sign(g, Vector3(lx1-0.04, cy+2.76, 35.4), 90.0, "DYNAMO", "red_paint")
+	_cellar_sign(g, Vector3(DYN_LEVER.x, cy+2.55, DYN_Z0+t2+0.01), 180.0, "STROM", "red_paint")
+	for side: float in [-1.0,1.0]:
+		for z: float in [32.4,33.1,33.8,34.5]:
+			Props._noshadow(Props.obox(g, Vector3(26.0+side*0.14,cy+0.014,z),Vector3(0.34,0.008,0.065),"paint_cream",Vector3(0,side*29,0)))
+		for x: float in [27.0,28.5,30.0,31.5,33.0]:
+			Props._noshadow(Props.obox(g, Vector3(x,cy+0.014,35.4+side*0.14),Vector3(0.065,0.008,0.34),"paint_cream",Vector3(0,-side*29,0)))
+	# A worn safety perimeter around the raised generator plinth.
+	var set_c := DYN_SET.get_center()
+	for side: float in [-1.0,1.0]:
+		for i: int in 10:
+			Props._noshadow(Props.obox(g,Vector3(set_c.x-1.35+i*0.30,cy+0.018,set_c.y+side*0.79),Vector3(0.13,0.006,0.26),"yellow_paint",Vector3(0,side*36,0)))
+		Props._noshadow(Props.obox(g,Vector3(set_c.x+side*1.53,cy+0.018,set_c.y),Vector3(0.085,0.006,1.44),"yellow_paint",Vector3.ZERO))
 	# the ribs (clear of the bulbs), the tuns
 	for rx: float in [27.5, 32.55]:
 		_arch(g, Vector3(rx, spring, lz0), Vector3(rx, spring, lz1), (top - 0.1) - spring)
@@ -2968,8 +3023,18 @@ func _dress_deep_cellar(parent: Node3D) -> void:
 	Props.shelves(g, Vector3(30.0, cy + 1.0, lz1), 0.0, 1.8, 0.9, 0.22, 2, 251)
 	Props.obox(g, Vector3(31.35, cy + 1.3, lz1 - 0.04), Vector3(0.05, 0.6, 0.05), "beam", Vector3(0, 0, 12))
 	Props.obox(g, Vector3(31.42, cy + 1.6, lz1 - 0.05), Vector3(0.22, 0.14, 0.1), "beam", Vector3(0, 0, 12))
-	Props.cyl(g, Vector3(28.2, cy + 1.45, lz1 - 0.06), 0.24, 0.07, "rubber", Vector3(90, 0, 0))
-	Props.cyl(g, Vector3(28.2, cy + 1.45, lz1 - 0.04), 0.035, 0.08, "iron", Vector3(90, 0, 0))
+	# Open coils with a loose end and a brass coupling on the wall hook.
+	var hub := Vector3(28.2, cy + 1.45, lz1 - 0.05)
+	Props.cyl(g, hub + Vector3(0, 0.21, -0.02), 0.035, 0.16, "iron", Vector3(90, 0, 0))
+	var prev := hub + Vector3(0.24, 0, 0)
+	for j: int in range(1, 33):
+		var angle := TAU * float(j) / 16.0
+		var point := hub + Vector3(0.24 * cos(angle), 0.28 * sin(angle), -0.002 * j)
+		Props.strut(g, prev, point, 0.038, "rubber", true)
+		prev = point
+	var end := prev + Vector3(0.06, -0.54, 0)
+	Props.strut(g, prev, end, 0.038, "rubber", true)
+	Props.cyl(g, end, 0.031, 0.1, "brass")
 	# the installers' cable on the soffit: in over Door_Lager, across to the bulbs, out over Door_Dynamo
 	Props.cable(g, Vector3(26.0, cl, lz0), Vector3((LAG_BULBS[0] as Vector3).x, cl, (LAG_BULBS[0] as Vector3).z), 0.04, 0.015, 5)
 	Props.cable(g, Vector3((LAG_BULBS[0] as Vector3).x, cl, (LAG_BULBS[0] as Vector3).z), Vector3((LAG_BULBS[1] as Vector3).x, cl, (LAG_BULBS[1] as Vector3).z), 0.06, 0.015, 8)
@@ -4229,7 +4294,8 @@ func _dress_carters_road() -> void:
 	# (T-238: the wall's drift lay under the Thompson's chalk, where you stand to buy it, and the yard's lay across its
 	# open south-east quarter; they are against the wall east of the chalk and against the fence now. The wheel stood
 	# on its rim in the open, leaning on nothing; it leans on the woodpile.)
-	Props.snow_drift(g, Vector3(24.35, 0, 35.0), Vector3(2.5, 0.8, 1.5))
+	# Both yard drifts sit directly on the vault. Keep their lower poles above its ceiling.
+	Props.snow_drift(g, Vector3(24.35, 0.12, 35.0), Vector3(2.5, 0.58, 1.5))
 	Props.snow_drift(g, Vector3(8, 0, 49.2), Vector3(10, 0.8, 2.4))
 	Props.snow_drift(g, Vector3(29, 0, 49.0), Vector3(8, 0.9, 2.2))
 	Props.snow_drift(g, Vector3(25.0, 0, 47.35), Vector3(4.6, 0.6, 1.5))
@@ -4298,7 +4364,7 @@ func _dress_yard() -> void:
 	Props.block(g, Vector3(7.2, 0.0, 34.2), Vector3(9.0, 0.015, 48.0), "snow_trodden", false)
 	Props.block(g, Vector3(7.2, 0.0, 41.3), Vector3(16.0, 0.015, 42.7), "snow_trodden", false)
 	Props.snow_drift(g, Vector3(3.2, 0, 36.5), Vector3(2.4, 0.9, 4.0))
-	Props.snow_drift(g, Vector3(32.6, 0, 36.0), Vector3(2.6, 0.8, 3.0))
+	Props.snow_drift(g, Vector3(32.6, 0.12, 36.0), Vector3(2.6, 0.58, 3.0))
 	Props.snow_drift(g, Vector3(4.6, 0, 46.2), Vector3(3.6, 0.7, 2.6))
 	# the sledge, pulled up along the south fence east of the gate (T-238: it lay across the yard's open middle, where
 	# the horse rides now)

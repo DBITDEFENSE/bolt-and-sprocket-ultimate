@@ -213,3 +213,42 @@ func test_custom_gait_loops_and_contacts() -> void:
 
 func test_gore_setting_default() -> void:
 	assert_eq(str(GLSettings.values.get("gore", "")), "full")
+
+
+func test_rakes_contact_and_network_selection() -> void:
+	var z := Zombie.new()
+	add_child_autofree(z)
+	var sp := ZombieSpawn.new()
+	add_child_autofree(sp)
+	z.activate({"tier":"walk","health":200,"variant":"miner"},sp,null)
+	var names := ZombieClips.attack_names()
+	assert_eq(names.size(),11)
+	for clip: String in ["swipe_rake_l","swipe_rake_r","swipe_double","swipe_over"]:
+		z._enter(Zombie.State.ATTACK,false,clip)
+		var sub := z.net_sub_state()
+		assert_eq(names[sub-Zombie.ATTACK_SUB_BASE],clip)
+		z._enter(Zombie.State.CHASE)
+		z._puppet_enter(Zombie.State.ATTACK,sub)
+		assert_eq(z._attack_clip,clip)
+		assert_ne(z._pick_attack(),clip)
+		var side := "Left" if clip.ends_with("_l") else "Right"
+		var early := ZombieClips._attack_pose(clip,ZombieClips.ATTACK_WINDUP*0.5)
+		var strike := ZombieClips._attack_pose(clip,ZombieClips.ATTACK_WINDUP)
+		assert_gt((early[side+"UpperArm"] as Vector3).distance_to(strike[side+"UpperArm"]),0.45)
+	z.sever_limb("LeftLowerArm")
+	for i: int in 6:
+		z._enter(Zombie.State.ATTACK)
+		assert_true(z._attack_clip.ends_with("_r"), "uses the surviving arm")
+	z.sever_limb("RightUpperArm")
+	assert_eq(z._pick_attack(),"headbutt")
+	z.deactivate()
+
+
+func test_committed_rush_and_swipe_arcs() -> void:
+	for rushing: bool in [true,false]:
+		assert_true(Zombie._in_strike_arc(Vector3.FORWARD,Vector3.FORWARD,rushing))
+		assert_false(Zombie._in_strike_arc(Vector3.BACK,Vector3.FORWARD,rushing))
+		assert_false(Zombie._in_strike_arc(Vector3.RIGHT,Vector3.FORWARD,rushing))
+	var edge := Vector3(0.9,0,-0.4)
+	assert_true(Zombie._in_strike_arc(edge,Vector3.FORWARD,false))
+	assert_false(Zombie._in_strike_arc(edge,Vector3.FORWARD,true))

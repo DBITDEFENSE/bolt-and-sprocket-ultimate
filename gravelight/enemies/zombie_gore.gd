@@ -66,7 +66,13 @@ static func sever(z: Zombie, bone: String, impulse: Vector3, with_piece: bool = 
 		var at: Node3D = z.bone_attachment(ZombieRig.parent_of(bone))
 		var p: Vector3 = at.to_global(ZombieRig.rest_offset(bone)) if at != null else z.global_position + Vector3.UP
 		if with_piece:   # (a zombie that spawns legless bled out long ago)
-			Effects.gore_burst(p, impulse.normalized() if impulse.length_squared() > 0.01 else Vector3.UP, true)
+			var burst := impulse.normalized() if impulse.length_squared() > 0.01 else Vector3.UP
+			Effects.gore_burst(p, burst, true)
+			# Head wounds have their own neck effect. A fresh limb wound
+			# follows the cap until the short pulse expires or the body pools.
+			if bone != "Head" and at != null and Effects.gore != null:
+				Effects.gore.spurt(z.stump_cap(bone), true)
+				Effects.gore.chunks(p, burst, 3)
 	return true
 
 

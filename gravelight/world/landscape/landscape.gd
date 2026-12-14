@@ -131,7 +131,9 @@ func _sync_env(force: bool) -> void:
 		return
 	var env: Environment = we.environment
 	var fog_now: Color = env.fog_light_color
-	var dc: DayCycle = DayCycle.of(get_parent())
+	# The standalone map generator also loads this class before the
+	# gameplay autoloads used by DayCycle exist. Resolve the child at runtime.
+	var dc: Node = get_parent().get_node_or_null("DayCycle") if get_parent() != null else null
 	if dc != null and dc.env == env:   # T-259: the haze out of doors, not the copy dimmed for a camera under a roof
 		fog_now = dc.outdoor_fog(dc.night_value("fog_light_color") as Color)
 	var fog: Color = fog_now * env.fog_light_energy * HAZE_GAIN

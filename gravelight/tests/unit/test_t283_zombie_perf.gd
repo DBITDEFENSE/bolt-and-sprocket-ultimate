@@ -71,6 +71,7 @@ func _zombie(rng_seed: int) -> Zombie:
 func _place_camera(dist: float) -> void:
 	_cam.global_position = Vector3(0.4, 1.5, dist)
 	_cam.look_at(Vector3(0, 1.1, 0))
+	Zombie._vl_frame = -1  # both manual walks start with this camera, even on the same render frame
 
 
 ## One frame: the zombie's _process (it animates or skips by its rate), then the engine's frame (the skeleton's

@@ -21,7 +21,17 @@ The local Gravelight checkout is a linked Git worktree. Keep the earlier checkou
 * The model material uses filtered grain, brushed highlights, a cool reflection in dim rooms and narrower violet and amber upgrade veins. Local axes are part of the material cache key. Cached character vertices are copied before fitting outfits.
 * Other fixes cover deferred lighting and audio callbacks, unsupported fog in Compatibility, challenge timing, test navigation synchronization, hint parsing and the launcher news check.
 
-## Verification
+## Crossroads follow-up
+
+The west mine seal no longer shares a collision box with a wine rack. The lager barrels and their collider moved together to make space on the way to the dynamo. A pair of yard drifts used to extend through the ceiling over this route. The map art test now checks the baked snow vertices against five cellar ceilings. The ground map and cellar map reflect the new layout. The underground map keeps its generated floor images when perk locations change and includes the chapel machine.
+
+Hangar 1 has a service lane behind the aircraft. The hoist and painted lane in Hangar 2 mark the engine pickup. The airfield smoke check tests the aisles, retrieves all five parts and verifies that an enemy can reach the field from the woods.
+
+Zombie gait, flinch, idle and death animation changes share the existing skeleton. The host sends its attack choice to clients and commits to the strike direction during windup. A sidestep can now avoid a rush. Full gore reuses the particle pool for short limb effects. The other gore settings keep their existing limits.
+
+All 3,826 tests in the full run passed across 363 scripts. The focused run passed all 198 tests. After the final ceiling and hose changes, 31 map tests passed including the new snow check. Cellar, airfield, Deep and zombie animation smoke scenes passed. The headless engine still reports resource cleanup warnings at shutdown. The [gameplay trailer](CROSSROADS_REEL.md) uses staged in-engine scenes on a virtual display in Compatibility mode. Forward+ performance and two-machine co-op remain unverified.
+
+## Earlier split and Deep verification
 
 Godot 4.7.2 on Windows. The last single-process run passed 3,822 of 3,824 tests. The lobby callback and tower path checks passed in focused reruns. After fixes all 363 files ran in four batches, with 753, 1,087, 1,221 and 763 passes. The four batches cover the same 3,824 tests. The headless renderer still reports resource cleanup warnings on exit.
 

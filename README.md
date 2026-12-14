@@ -2,6 +2,8 @@
 
 Gravelight is the Godot project for **CLAUDE ZOMBIES**. [Project history](https://github.com/DBITDEFENSE/gravelight) includes the earlier combined game.
 
+[Watch the Crossroads Inn gameplay trailer](launcher/media/crossroads_gameplay_720p.mp4) (25 seconds). [Capture and editing notes](docs/CROSSROADS_REEL.md) explain how to rebuild it.
+
 ## Play locally
 
 On this Windows setup, run `Play.bat`. Choose **Play / Solo** or **Play / Co-op** and select **Crossroads Inn**.

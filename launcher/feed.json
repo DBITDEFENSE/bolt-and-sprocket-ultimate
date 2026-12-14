@@ -2,6 +2,22 @@
   "_comment": "The launcher reads this file from the branch of the channel the player is on (origin/<branch>:launcher/feed.json), so news goes live with a push, no launcher rebuild. Images: 'art/<file>' = bundled with the launcher (launcher/assets/art); 'repo:<path>' = a file in the game repo (shown once installed); 'repo:launcher/assets/news/<file>' = both (a launcher built after the picture shows it at once, an older one after UPDATE). 'images' adds a gallery to the article ({src, caption} or a plain path). Items with 'channels' only show on those channels. 'hero': true puts it in the big carousel. 'upcoming' is the Upcoming tab: proposals, no dates. How to add things: launcher/README.md.",
   "news": [
     {
+      "id": "crossroads-gameplay",
+      "type": "video",
+      "hero": true,
+      "date": "2026-12-13",
+      "tag": "GAMEPLAY TRAILER",
+      "title": "Claude Zombies at the Crossroads Inn",
+      "summary": "Follow the signs to the dynamo, find the missing engine in Hangar 2 and dodge a horde in the wine cellar.",
+      "body": "The west mine entrance is clear of the wine racks. Look for the red sign over the seal. In the lager cellar, follow the floor arrows around the barrels to the dynamo.\n\nAt the airfield, the numbered hangars have new lighting and marked service lanes. The overhead hoist in Hangar 2 marks the engine stand.\n\nWatch the shoulders when a zombie winds up. Once it commits to a rush, you can step out of its path. The new blood effects follow the Full gore setting.",
+      "image": "repo:launcher/assets/news/crossroads_gameplay.jpg",
+      "video": {
+        "src": "repo:launcher/media/crossroads_gameplay_720p.mp4",
+        "label": "Watch the gameplay trailer",
+        "duration": "0:25"
+      }
+    },
+    {
       "id": "u36-deep",
       "type": "video",
       "hero": true,

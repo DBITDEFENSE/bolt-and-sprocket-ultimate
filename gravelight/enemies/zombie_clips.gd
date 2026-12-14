@@ -308,10 +308,7 @@ static func _state_tree(state: String) -> AnimationNodeBlendTree:
 			anim = bs1
 		"Attack":
 			var bsa: AnimationNodeBlendSpace1D = AnimationNodeBlendSpace1D.new()
-			var names: Array = (cfg()["clips"]["attack"]["swipe"] as Array).duplicate()
-			var ad: Dictionary = cfg()["clips"]["attack"]
-			for k: String in ["lunge", "grab", "bite", "headbutt", "window"]:
-				names.append(str(ad[k]))
+			var names := attack_names()
 			bsa.min_space = 0.0
 			bsa.max_space = float(names.size() - 1)
 			bsa.blend_mode = AnimationNodeBlendSpace1D.BLEND_MODE_DISCRETE
@@ -338,13 +335,18 @@ static func _anim_node(clip: String) -> AnimationNodeAnimation:
 	return n
 
 
-## Index of an attack clip in the Attack blend space (its blend position).
-static func attack_index(clip: String) -> float:
+## Also used for the snapshot substate. Keep existing indices stable.
+static func attack_names() -> Array:
 	var names: Array = (cfg()["clips"]["attack"]["swipe"] as Array).duplicate()
 	var ad: Dictionary = cfg()["clips"]["attack"]
 	for k: String in ["lunge", "grab", "bite", "headbutt", "window"]:
 		names.append(str(ad[k]))
-	return float(maxi(0, names.find(clip)))
+	names.append_array(ad["cross"])
+	return names
+
+
+static func attack_index(clip: String) -> float:
+	return float(maxi(0, attack_names().find(clip)))
 
 
 # ================================================================== baking
@@ -539,7 +541,10 @@ static func _gait_pose(g: Dictionary, v: Dictionary, phase: float) -> Dictionary
 	var sway: float = float(v["sway"]) * load
 	var lean: float = float(g["lean"]) + float(v.get("stoop", 0.0))
 	var reach: float = float(v.get("arms_up", 0.0))
-	var swing: float = float(v["arm_swing"]) * cos(p - 0.32)
+	# Let the trailing shoulder lag the planted foot. The drag gait catches
+	# its weight on the good leg, then releases it over the remaining stride.
+	var catch_weight := pow(maxf(0.0, sin(p-0.3)), 4.0) if drag else 0.0
+	var swing: float = float(v["arm_swing"]) * cos(p - 0.32 - 0.28*float(v.get("stoop",0.0)))
 	var flail: float = float(v.get("flail", 0.0))
 	var sink: float = float(g["sink"]) + float(g["bob"]) * (0.5 + 0.5 * recoil)
 	r["hips_pos"] = Vector3(-sway * 0.29, -sink, 0)
@@ -549,8 +554,8 @@ static func _gait_pose(g: Dictionary, v: Dictionary, phase: float) -> Dictionary
 	# reaches while the other trails with a slack elbow and wrist.
 	var twist: float = (0.1 + rush * 0.18) * cos(p) * float(v["hip"])
 	r["Spine"] = Vector3(-lean * 0.42, twist * 0.35, sway * 0.7)
-	r["Chest"] = Vector3(-lean * 0.58 - recoil * 0.05, twist, sway * 0.55)
-	r["Neck"] = Vector3(lean * 0.52, -twist * 0.7, -sway * 0.4)
+	r["Chest"] = Vector3(-lean * 0.58 - recoil * 0.05 - 0.18*catch_weight, twist, sway * 0.55 + 0.11*catch_weight)
+	r["Neck"] = Vector3(lean * 0.52 + 0.13*catch_weight, -twist * 0.7, -sway * 0.4)
 	r["Head"] = Vector3(lean * 0.32 + float(v.get("head", 0.0)) + 0.07 * sin(2.0 * p - 1.4), -twist * 0.5, -0.12 + 0.08 * sin(p - 0.6))
 	r["Jaw"] = Vector3(0.16 + rush * 0.22 + 0.1 * sin(2.0 * p - 2.1), 0, 0)
 	r["LeftUpperArm"] = Vector3(0.86 + rush * 0.42 + reach - swing, -0.1, -0.19 - 0.12 * load)
@@ -559,6 +564,19 @@ static func _gait_pose(g: Dictionary, v: Dictionary, phase: float) -> Dictionary
 	r["RightLowerArm"] = Vector3(0.29 + rush * 0.59 + 0.22 * load, 0, -0.09)
 	r["LeftHand"] = Vector3(-0.46 + 0.17 * recoil, 0.17, 0.14)
 	r["RightHand"] = Vector3(-0.3 - 0.16 * load, -0.22, -0.19)
+	# Opposite leading arm on some takes. Preserve the original leg phase
+	# and root travel while changing the silhouette at every speed.
+	if bool(v.get("right_lead", false)):
+		for joint: String in ["UpperArm", "LowerArm", "Hand"]:
+			var l: Vector3 = r["Left"+joint]
+			var rt: Vector3 = r["Right"+joint]
+			r["Left"+joint] = Vector3(rt.x-2.0*swing,-rt.y,-rt.z)
+			r["Right"+joint] = Vector3(l.x+2.0*swing,-l.y,-l.z)
+		r["Head"] += Vector3(0,0.07,0.23)
+	var snap := sin(p-0.94) * (0.08 + rush*0.11)
+	r["LeftLowerArm"] += Vector3(snap,0,-0.14*catch_weight)
+	r["RightLowerArm"] += Vector3(-snap,0,0.08*load)
+	r["RightHand"] += Vector3(0.16*sin(p-1.4),0,0.22*catch_weight)
 	return r
 
 
@@ -575,7 +593,10 @@ static func _idle_pose(t: float, phase: float = 0.0) -> Dictionary:
 	r["LeftLowerArm"] = Vector3(0.58, 0, 0.14)
 	r["LeftHand"] = Vector3(-0.43, 0, 0.13)
 	r["RightUpperArm"] = Vector3(0.22 + cos(p) * 0.06, 0, 0.12)
-	r["RightLowerArm"] = Vector3(0.19, 0, -0.1)
+	r["RightLowerArm"] = Vector3(0.19 + 0.09*sin(p-0.6), 0, -0.1)
+	r["RightHand"] = Vector3(-0.29+0.12*sin(p-1.3),-0.12,-0.19)
+	r["LeftHand"] += Vector3(-0.22*pow(maxf(0.0,sin(p-0.34)),6.0),0,0)
+	r["Jaw"] += Vector3(0.17*pow(maxf(0.0,sin(p-0.48)),6.0),0,0)
 	return r
 
 
@@ -665,24 +686,29 @@ static func _posture_pose(posture: String) -> Dictionary:
 
 ## Additive directional flinch (0..1 normalized time; a snap at 0.3 then settles back).
 static func _flinch_pose(zone: String, k: float) -> Dictionary:
-	var w: float = sin(clampf(k, 0.0, 1.0) * PI)
-	w = w * w if k > 0.3 else w
+	# A continuous impulse. The previous switch from sine to sine squared
+	# jumped backwards before the peak. Hands and jaw settle a beat later.
+	var w := smoothstep(0.0,0.27,k)*(1.0-smoothstep(0.27,1.0,k))
+	var lag := smoothstep(0.1,0.44,k)*(1.0-smoothstep(0.44,1.0,k))
 	var r: Dictionary = {}
 	match zone:
 		"head":
 			r["Head"] = Vector3(-0.55 * w, 0.25 * w, 0.2 * w)
-			r["Neck"] = Vector3(-0.2 * w, 0, 0)
+			r["Neck"] = Vector3(-0.2 * lag, 0, 0)
+			r["Jaw"] = Vector3(0.21 * lag, 0, 0)
 		"torso":
 			r["Chest"] = Vector3(0.3 * w, 0.2 * w, 0)
 			r["Spine"] = Vector3(0.15 * w, 0, 0)
 			r["Head"] = Vector3(-0.25 * w, 0, 0)
 		"arm_l":
 			r["LeftUpperArm"] = Vector3(0.5 * w, 0, -0.6 * w)
-			r["LeftLowerArm"] = Vector3(0.4 * w, 0, 0)
+			r["LeftLowerArm"] = Vector3(0.4 * lag, 0, 0)
+			r["LeftHand"] = Vector3(-0.28*lag,0,-0.19*lag)
 			r["Chest"] = Vector3(0, 0.2 * w, 0.12 * w)
 		"arm_r":
 			r["RightUpperArm"] = Vector3(0.5 * w, 0, 0.6 * w)
-			r["RightLowerArm"] = Vector3(0.4 * w, 0, 0)
+			r["RightLowerArm"] = Vector3(0.4 * lag, 0, 0)
+			r["RightHand"] = Vector3(-0.28*lag,0,0.19*lag)
 			r["Chest"] = Vector3(0, -0.2 * w, -0.12 * w)
 		"leg_l":
 			r["LeftUpperLeg"] = Vector3(0.3 * w, 0, 0.1 * w)
@@ -766,9 +792,39 @@ static func _attack_pose(clip: String, t: float) -> Dictionary:
 	var r: Dictionary = _idle_pose(0.0)
 	var w: float = ATTACK_WINDUP
 	var k: float = clampf(t / w, 0.0, 1.0)
-	var k2: float = clampf((t - w) / 0.16, 0.0, 1.0)
+	var k2: float = smoothstep(w, w+0.16, t)
+	# The two-handed blows used to hold both arms overhead until damage
+	# had already happened. Put the downswing across the contact frame.
+	if clip in ["swipe_over", "swipe_double"]:
+		k = smoothstep(0.0,0.7,k)
+		k2 = smoothstep(w-0.115,w+0.115,t)
 	var set: float = clampf((t - w - 0.16) / 0.19, 0.0, 1.0)
 	match clip:
+		"swipe_rake_l", "swipe_rake_r":
+			# Low backswing, shoulder first, wrist last. At the damage key
+			# the elbow opens toward -Z and the hand crosses the centreline.
+			var side := -1.0 if clip.ends_with("_l") else 1.0
+			var hand := "Left" if side < 0.0 else "Right"
+			var coil := smoothstep(0.0,0.56,k)
+			var drive := smoothstep(0.49,1.0,k)
+			var wrist := smoothstep(0.68,1.0,k)
+			var through := smoothstep(0.0,1.0,k2)
+			var load := coil-drive
+			var release := 1.0-smoothstep(0.0,1.0,set)
+			var twist := side*(0.56*load-0.26*drive-0.4*through)
+			r["Spine"] = Vector3(-0.13-0.14*load-0.22*drive,twist*0.34,side*0.16*load)
+			r["Chest"] = Vector3(-0.1-0.16*drive+0.14*through,twist*0.66,-side*0.2*through)
+			r["Head"] = Vector3(0.15+0.13*drive,-twist*0.76,side*(0.19*load-0.09*drive))
+			r["Jaw"] = Vector3(0.16+0.51*drive-0.34*through,0,0)
+			r[hand+"UpperArm"] = Vector3(0.48-0.7*coil+2.0*drive-0.62*through,side*0.18*load,side*(0.16+0.91*load-0.29*drive-0.53*through))
+			r[hand+"LowerArm"] = Vector3(0.38+0.57*coil-0.76*wrist+0.53*through,0,-side*0.1)
+			r[hand+"Hand"] = Vector3(-0.4-0.31*load+0.6*wrist-0.52*through,0,-side*0.13)
+			for leg: String in ["Left","Right"]:
+				var bend := (0.23*load+0.13*drive)*release
+				r[leg+"UpperLeg"] = Vector3(bend,0,0)
+				r[leg+"LowerLeg"] = Vector3(-2.0*bend,0,0)
+				r[leg+"Foot"] = Vector3(bend,0,0)
+			r["hips_pos"] = Vector3(0,-0.84*(1.0-cos((0.23*load+0.13*drive)*release)),0)
 		"swipe_l", "swipe_r":
 			var sgn: float = -1.0 if clip == "swipe_l" else 1.0
 			var arm: String = "LeftUpperArm" if sgn < 0.0 else "RightUpperArm"
@@ -1178,5 +1234,10 @@ static func _death_pose(clip: String, t: float, _k: float) -> Dictionary:
 			r["LeftUpperArm"] = Vector3(2.2 * e + 2.5 * (1.0 - e), 0, -0.6 * e - 0.35 * (1.0 - e))
 			r["RightUpperArm"] = Vector3(1.8 * e + 2.5 * (1.0 - e), 0, 0.7 * e + 0.35 * (1.0 - e))
 			r["Neck"] = Vector3(-0.2 * e + 0.9 * (1.0 - e), 0, 0.4 * e)
-	r["Jaw"] = Vector3(0.5, 0, 0)
+	# Release the hands at different times as the shoulders lose tension.
+	# Leave hips and root travel untouched for the hand-off to physics.
+	var slack := smoothstep(0.08,0.57,t)
+	r["LeftHand"] = Vector3(-0.43+0.68*slack,0,0.19*slack)
+	r["RightHand"] = Vector3(-0.34+0.46*smoothstep(0.21,0.69,t),0,-0.27*slack)
+	r["Jaw"] = Vector3(0.26+0.37*fast-0.18*slack,0,0)
 	return r

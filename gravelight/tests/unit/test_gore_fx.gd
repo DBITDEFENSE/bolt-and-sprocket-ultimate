@@ -353,3 +353,23 @@ func test_gore_changes_no_damage_number() -> void:
 	assert_almost_eq(float(left["off"]), float(left["full"]), 0.0001, "the same damage with gore off and full")
 	assert_gt(float(left["full"]), 0.0)
 	assert_true(bool(killed["off"]) and bool(killed["full"]))
+
+
+func test_limb_pulse_follows_the_cap_and_ends_on_reuse() -> void:
+	var gore: GoreFx = Effects.gore
+	var cap := Node3D.new()
+	_world.add_child(cap)
+	var initial := gore._nspurt
+	gore.spurt(cap,true)
+	assert_eq(gore._spurt_n,1)
+	assert_lt(gore._spurt_len[initial],1.5)
+	cap.position = Vector3(1,101,2)
+	gore._tick_spurts(0.04)
+	assert_lt(gore._spurts[initial].global_position.distance_to(cap.position),0.1)
+	cap.hide()
+	gore._tick_spurts(0.04)
+	assert_eq(gore._spurt_n,0)
+	cap.show()
+	GLSettings.values["gore"] = "low"
+	gore.spurt(cap,true)
+	assert_eq(gore._spurt_n,0)

@@ -535,6 +535,15 @@ func floor_plan(base: MapData) -> MapData:
 		var a: Vector3 = ROUTES[k][1]
 		var b: Vector3 = ROUTES[k][0]
 		md.connectors.append({"kind":"lift" if k=="lift" else "ladder","a":a,"b":b,"floor_a":md.floor_at(a),"floor_b":md.floor_at(b)})
+	# This machine is spawned after the bake. Include its live node path so
+	# MapState can refresh the marker when the match deals its machines.
+	var spot := get_node_or_null("PerkSpot_Chapel") as PerkSpot
+	if spot != null:
+		var tonic: Dictionary = GLData.table("perks")["perks"]["mole_rat_rum"]
+		var path := "Gameplay/Perk_mole_rat_rum"
+		md.pois.append({"id":"perk:"+path,"type":"perk","node_path":path,"key":path,
+			"pos":spot.global_position,"floor":md.floor_at(spot.global_position),
+			"label":tonic["name"],"price":tonic["cost"],"data":{"perk_id":"mole_rat_rum"}})
 	return md
 
 func say(words: String) -> void:
