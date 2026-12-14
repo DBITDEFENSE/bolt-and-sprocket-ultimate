@@ -85,3 +85,9 @@ The measured runs completed all 210 samples without a GDScript error or ENet MTU
 - The Electron launcher and Video menu share the game's config and expose Performance, Low, Medium, High, Ultra, Custom and the existing Handheld mode. Resolve defaults using hardware information, preserve manual overrides and expose frame caps. Keep head and clothing LODs paired when a very coarse imported level drops the face. Texture quality adjusts mip bias. The project still relies on its existing resource loader.
 - Preserve the launcher safeguard against editing a running game's config. It refreshes on focus and game exit. The renderer uses the project's available upscaler and quality fallbacks. Five launcher config tests and the launcher check script passed. The hidden Electron test also changed the preset and FPS cap in a temporary profile and verified the display refreshed on focus. The old animation timing fixture now pins Medium explicitly. Its original assertions remain, with an added cadence check for Performance, Medium and Ultra.
 - GUT passed 3,909 tests.
+
+## Phase 7 · Sound and spatial mix
+
+- Twelve project-generated sound layers augment the current bank. Use the existing room routing, positional attenuation, surface footsteps, voices, ambience, music and stingers. Rank pooled one-shots, preserve the ray budget and filter the downed mix. Source, license and regeneration script accompany the new WAVs.
+- The existing synthesized dialogue remains placeholder VO for the owner's recording sessions. No final voice performances were recorded or purchased. The generated effects reproduce byte for byte and the license manifest is current. The first run caught tuning literals for sprint strain. Those values now live in the shared movement audio table. All runs used silent audio. Speaker balance and audible clipping are unverified.
+- GUT passed 3,917 tests.

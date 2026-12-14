@@ -7,8 +7,8 @@ extends Node
 ## back to res://gravelight/audio/sfx|music/{final,placeholder}/<key>[_1.._5].wav. Missing sounds are silent, so gameplay
 ## never depends on audio existing.
 ##
-## Voice limiting: each key may sound at most `max_voices` times at once (per 2D / 3D pool); the oldest voice of
-## that key is stolen. Buses come from default_bus_layout.tres (Master, Music, SFX, VO, Jingles, Ambience) and
+## Voice limiting: each key may sound at most `max_voices` times at once in each pool. The lowest priority
+## yields first, oldest on ties within a key. Buses come from default_bus_layout.tres (Master, Music, SFX, VO, Jingles, Ambience) and
 ## are re-created here if missing (T-205: + VODry). Round stingers, ambience and a few one-shots are driven by EventBus signals,
 ## with the key mapping in audio.json "music" / "events" so it stays data-driven.
 
@@ -39,6 +39,9 @@ var _next2d: int = 0
 var _voices: Dictionary = {}       # "key|3d" / "key|2d" -> Array of players, oldest first
 var _owner: Dictionary = {}        # player instance id -> voice-list id
 const BEHIND_WALL: StringName = &"MuffledCreatures"
+const ImmersionMix = preload("res://gravelight/autoload/immersion_mix.gd")
+var stage_mix: ImmersionMix = ImmersionMix.new()
+var _pending_occlusion: Dictionary = {}  # short stationary sounds, one probe each
 var _mouths: Dictionary = {}       # one moving vocal per creature, keyed by pooled player
 var _music: AudioStreamPlayer      # stingers
 var _music_loop: AudioStreamPlayer # menu theme and other looping cues
@@ -67,6 +70,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_bank()
 	_ensure_buses()
+	stage_mix.prepare()
 	_ensure_occlusion_bus()
 	for i: int in int(bank.get("pool_3d", 48)):
 		var p: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
@@ -274,29 +278,43 @@ func _heal_pools() -> void:
 			_pool2d[i] = p2
 
 
-func _claim(sound_name: String, e: Dictionary, three_d: bool) -> Node:
-	_heal_pools()
+func _claim(sound_name: String, e: Dictionary, three_d: bool, distance_sq: float = 0.0) -> Node:
 	var vid: String = sound_name + ("|3d" if three_d else "|2d")
 	var active: Array = _voice_list(vid)
-	var limit: int = maxi(1, int(_opt(e, "max_voices", 6)))
-	var p: Node = null
-	if active.size() >= limit:
-		p = active.pop_front() as Node    # steal the oldest voice of this key
-	else:
-		var size: int = _pool3d.size() if three_d else _pool2d.size()
-		for k: int in size:
-			var idx: int = ((_next3d if three_d else _next2d) + k) % size
-			var cand: Node = _pool3d[idx] if three_d else _pool2d[idx]
-			if not _is_playing(cand):
-				p = cand
-				break
-		if p == null:
-			p = _pool3d[_next3d] if three_d else _pool2d[_next2d]
+	var capped: bool = active.size() >= maxi(1, int(_opt(e, "max_voices", 6)))
+	var pool: Array = _pool2d
+	if three_d:
+		pool = _pool3d
+	var choices: Array = active if capped else pool
+	var first: int = 0 if capped else (_next3d if three_d else _next2d)
+	var score: int = ImmersionMix.priority(sound_name, e, distance_sq)
+	var lowest: int = score + 1
+	var chosen: int = -1
+	for k: int in choices.size():
+		var idx: int = (first + k) % choices.size()
+		# A caller may have freed this slot. Repair on demand to bound the scan in a horde.
+		if not is_instance_valid(choices[idx]):
+			_heal_pools()
+		var cand: Node = choices[idx]
+		if not _is_playing(cand):
+			chosen = idx
+			break
+		var cost: int = int(cand.get_meta(ImmersionMix.PRIORITY, 0))
+		if cost < lowest:
+			lowest = cost
+			chosen = idx
+	if chosen < 0:
+		return null
+	var p: Node = choices[chosen]
+	if not capped:
 		if three_d:
-			_next3d = (_pool3d.find(p as AudioStreamPlayer3D) + 1) % _pool3d.size()
+			_next3d = (chosen + 1) % pool.size()
 		else:
-			_next2d = (_pool2d.find(p as AudioStreamPlayer) + 1) % _pool2d.size()
-	_mouths.erase(p)   # a stolen slot no longer follows its old emitter
+			_next2d = (chosen + 1) % pool.size()
+	_mouths.erase(p)
+	_pending_occlusion.erase(p)
+	p.set_meta(ImmersionMix.PRIORITY, score)
+	active.erase(p)
 	active.append(p)
 	_voices[vid] = active
 	_owner[p.get_instance_id()] = vid
@@ -320,15 +338,36 @@ func play_3d(sound_name: String, at: Vector3, volume_db: float = 0.0, pitch_jitt
 	if stream == null or _pool3d.is_empty():
 		return null
 	var e: Dictionary = _entry(sound_name)
-	var p: AudioStreamPlayer3D = _claim(sound_name, e, true) as AudioStreamPlayer3D
+	var camera: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	var distance_sq: float = camera.global_position.distance_squared_to(at) if camera != null else 0.0
+	var p: AudioStreamPlayer3D = _claim(sound_name, e, true, distance_sq) as AudioStreamPlayer3D
+	if p == null:
+		return null
+	var report: bool = ImmersionMix.is_report(sound_name, e)
 	p.stop()
 	p.stream = stream
-	p.bus = _bus(e)
+	p.bus = ImmersionMix.routed_bus(sound_name, _bus(e), report)
 	_apply_attenuation(p, e)
 	p.global_position = at
 	p.volume_db = _volume(e, volume_db)
 	p.pitch_scale = _pitch(e, pitch_jitter)
+	var far: float = ImmersionMix.distance_blend(sqrt(distance_sq)) if report else 0.0
+	if report:
+		p.volume_db -= 6.0 * far
+		p.attenuation_filter_cutoff_hz = lerpf(p.attenuation_filter_cutoff_hz, 2200.0, far)
 	p.play()
+	if distance_sq <= 28.0 * 28.0 and ImmersionMix.probe_needed(sound_name) and _pending_occlusion.size() < ImmersionMix.MAX_PROBES:
+		_pending_occlusion[p] = true
+	# The layer keys never pass is_report. All copies still use the same voice limits.
+	if report and distance_sq < p.max_distance * p.max_distance:
+		if distance_sq < 81.0:
+			play_3d("stage_contact", at, volume_db)
+		if far < 0.98:
+			play_3d("stage_body", at, volume_db + linear_to_db(1.0 - far))
+		if far > 0.02:
+			play_3d("stage_horizon", at, volume_db + linear_to_db(far))
+	elif sound_name == "board_break" and distance_sq < 24.0 * 24.0:
+		play_3d("stage_tear", at, volume_db)
 	return p
 
 
@@ -374,7 +413,7 @@ func end_creature_voice(body: Node3D) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _mouths.is_empty() or get_tree().paused:
+	if (_mouths.is_empty() and _pending_occlusion.is_empty()) or get_tree().paused:
 		return
 	var budget: int = 4
 	for slot: Variant in _mouths.keys():
@@ -399,6 +438,28 @@ func _physics_process(delta: float) -> void:
 		var ray := PhysicsRayQueryParameters3D.create(camera.global_position, p.global_position, 1 | (1 << 8))
 		var clear: bool = camera.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 		p.bus = &"SFX" if clear else BEHIND_WALL
+	# Give moving voices first call on the four existing rays. Spend at most two remaining
+	# probes on nearby footfalls and board sounds. Stolen voices drop out in _claim().
+	if budget > 0 and not _pending_occlusion.is_empty():
+		_probe_oneshots(mini(2, budget))
+
+
+func _probe_oneshots(budget: int) -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera == null:
+		_pending_occlusion.clear()
+		return
+	for slot: Variant in _pending_occlusion.keys():
+		_pending_occlusion.erase(slot)
+		if not is_instance_valid(slot) or not slot.playing:
+			continue
+		var player: AudioStreamPlayer3D = slot
+		var ray := PhysicsRayQueryParameters3D.create(camera.global_position, player.global_position + Vector3.UP * 0.10, 1 | (1 << 8))
+		if not camera.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+			player.bus = BEHIND_WALL
+		budget -= 1
+		if budget <= 0:
+			break
 
 
 ## Non-positional sound (UI, the player's own gun).
@@ -408,12 +469,18 @@ func play_2d(sound_name: String, volume_db: float = 0.0, pitch_jitter: float = 0
 		return null
 	var e: Dictionary = _entry(sound_name)
 	var p: AudioStreamPlayer = _claim(sound_name, e, false) as AudioStreamPlayer
+	if p == null:
+		return null
+	var report: bool = ImmersionMix.is_report(sound_name, e)
 	p.stop()
 	p.stream = stream
-	p.bus = _bus(e)
+	p.bus = ImmersionMix.routed_bus(sound_name, _bus(e), report)
 	p.volume_db = _volume(e, volume_db)
 	p.pitch_scale = _pitch(e, pitch_jitter)
 	p.play()
+	if report:
+		play_2d("stage_contact", volume_db)
+		play_2d("stage_body", volume_db)
 	return p
 
 
@@ -784,6 +851,7 @@ func hum_level() -> float:
 # ================================================================== perk-machine hums
 
 func _process(delta: float) -> void:
+	stage_mix.poll_room(delta, GLVO.rooms.reverb() if GLVO.rooms != null else null)
 	if warm.busy():
 		warm.tick()
 	_update_hum_envelope(delta)

@@ -77,12 +77,14 @@ func _set_lowpass(on: bool) -> void:
 		return
 	if _lp_idx < 0:
 		for i: int in AudioServer.get_bus_effect_count(bus):
-			if AudioServer.get_bus_effect(bus, i) is AudioEffectLowPassFilter:
+			# Vacuum and the local downed mix have their own filters on this bus.
+			if AudioServer.get_bus_effect(bus, i).resource_name == "GravelightScream":
 				_lp_idx = i
 		if _lp_idx < 0:
 			if not on:
 				return
 			var lp: AudioEffectLowPassFilter = AudioEffectLowPassFilter.new()
+			lp.resource_name = "GravelightScream"
 			lp.cutoff_hz = 700.0
 			AudioServer.add_bus_effect(bus, lp)
 			_lp_idx = AudioServer.get_bus_effect_count(bus) - 1

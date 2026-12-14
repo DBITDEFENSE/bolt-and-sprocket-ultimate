@@ -1,6 +1,6 @@
 # PROGRESS
 
-RESUME HERE 2026-12-14. Immersion pass phase 6 completed on pass/immersion-overhaul. Launcher and graphics settings. GUT passed 3,909 tests. See [the pass log](CHANGELOG_PASS.md) and [the model inventory](docs/AUDIT_MODELS.md).
+RESUME HERE 2026-12-14. Immersion pass phase 7 completed on pass/immersion-overhaul. Sound and spatial mix. GUT passed 3,917 tests. See [the pass log](CHANGELOG_PASS.md) and [the model inventory](docs/AUDIT_MODELS.md).
 
 Previous checkpoint 2026-12-14. Run PreviewCast.bat for the standalone 92-entry character gallery. The [cast index](tools_src/blender/characters/cast/README.md) links the review reel, references, editable Blender files and rebuild instructions. The Winder and 88 new humanoids share ZombieRig. The Noriker, Totenross and Nachtmahr use existing rigs. Gameplay models remain unchanged. Before promoting any of the previews, review projected seams, long garments in extreme poses, facial animation and boss attachments. The gallery, Winder, asset manifest and license suites passed all 13 tests.
 

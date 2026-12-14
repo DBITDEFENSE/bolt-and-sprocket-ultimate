@@ -1347,6 +1347,14 @@
     }
   },
   "move_sound": {
+    "winded": {
+      "start_s": 1.8,
+      "peak_s": 4.0,
+      "attack_per_s": 0.7,
+      "release_per_s": 0.48,
+      "min_health": 0.42,
+      "trim_db": -8.0
+    },
     "_doc": "T-354 (UPDATE 25 section 5): movement sound. `surfaces`: the ONE floor-surface table of the footsteps and the brass (SurfaceTable): declared surfaces, aliases, ordered name rules, what open and roofed Ground is per map, the map default, the key prefixes of the landing sounds. `rattle`: gear rattle on every footfall of the local player (a one-shot, not a loop), louder with speed, quieter crouched, silent prone, sliding and crouch-walking slowly. `cloth`: the sound of sprint start / stop and of the aim edges (read from Player.sprinting and WeaponHolder.ads_t by MoveSound). `dive`: the dive's whoosh, thud, grunt and the get-up cloth (they play when Player.diving exists and flips; MoveSound.dive_cue(kind) is the explicit call). Levels of the sounds themselves are volume_db in audio.json, measured against the footsteps (-33.0 LUFS momentary) with gravelight/tools_src/u25_sound_levels.py.",
     "surfaces": {
       "declared": [

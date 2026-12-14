@@ -871,6 +871,10 @@ func fire(kind: int, weapon_id: StringName, origin: Vector3, end: Vector3) -> vo
 	else:
 		_flash.scale = Vector3.ONE * 2.2
 	AudioDirector.play_3d(key, mz, 0.0, 0.08)
+	# Echo the local Crucible colour on the remote presentation without a new network event.
+	if String(weapon_id).ends_with("_up"):
+		var layer: Dictionary = GLData.table("weapons").get("sound_layer", {})
+		AudioDirector.play_3d(str(layer.get("name", "nachtglas_layer")), mz, float(layer.get("db", -10.0)), 0.0)
 	if kind == 0 and origin.distance_squared_to(end) > 1.0:
 		var wd: Dictionary = GLData.table("weapons")["weapons"].get(String(weapon_id).trim_suffix("_up"), {})
 		Effects.tracer(mz, end, String(weapon_id).ends_with("_up"), StringName(str(wd.get("class", ""))))
