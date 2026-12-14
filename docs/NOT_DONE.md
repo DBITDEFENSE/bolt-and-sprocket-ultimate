@@ -85,6 +85,7 @@ Update this file when an item closes (or delete the line).
     - `docs/captures/` 724 MB of tracked debug captures (27 exact t276/t279 duplicates = 38 MB)
     - `gravelight/audio/vo_tts/` 102 MB of TTS backups (each has a recorded twin)
     - 39 placeholder WAVs shadowed by real bank files (6.9 MB); 16 unused textures/HDRs/font (17 MB)
+    - T-417: four Map 1 speakers have no voice and no cast entry (Gorny GOR, Kania KAN, Mrozek MRO, PIE: 9 one-off lines, silent; `tests/voice` fails on them on master too); six wordless cue lines ([screams], [hums], [giggles]: REI_HEART_END, LSL_REC_DRUMMER_01, CSN_HUM/WHISPER/DARK_01, HAM_CATCH_01) are refused by ElevenLabs as empty text; the Polish and German phrases in the new lines were never checked by a native speaker
     - `voice_scripts/` PDFs are stale (lines.json changed after 2026-11-08); root `ASSETS.md` is stale
     - `menu_backdrop.gd`, the three `ui/bs/*.tscn` wrappers, `legacy_zombie_*.gd` + `shots_zombie_anim` look unused
 
@@ -99,7 +100,7 @@ Update this file when an item closes (or delete the line).
 8. November features: day cycle, tank, horse tack and gallop shooting, locker, tower ladders, rocket site, flamethrower, jetpack zombies, nights per map, photoreal cutscenes
 9. Never on two real PCs: Friends (request, join, invite), the pay fixes in live co-op, co-op flight, flak tracers, airship boarding, a teammate's takedown, Sherman / Krad / Kirsch / Bowie in co-op, a late join with a body shield, a browser peer against a desktop host
 10. Never with a real pad (U30/U32 menus); the web build never opened in a browser
-11. Nobody has listened to the 2,349 ElevenLabs takes or the room acoustics [T-260, T-205]
+11. Nobody has listened to the ElevenLabs takes (about 7,700 after T-417) or the room acoustics [T-260, T-205]; T-417's room conversations, calm-moment banter and the bots' loose company never ran in a real match
 12. Unproven: whether the daily Supabase keep-alive stops the pauses; what the bench rule costs in bot survival
 
 ## E. Placeholders and stand-ins in shipped content
