@@ -99,3 +99,16 @@ func test_appearance_is_repeatable_and_varies() -> void:
 		heads[pair[1]] = true
 	assert_gte(heads.size(), 3)
 	assert_gte(kits.size(), 3)
+
+
+func test_round_sweep_distinguishes_rest_t_pose_and_bent_elbows() -> void:
+	var probe := preload("res://tools/audit/pass_bench.gd").new()
+	autofree(probe)
+	var sk := ZombieRig.build_skeleton()
+	autofree(sk)
+	assert_eq(probe._pose_candidate(sk), "Both arms in bind pose")
+	sk.set_bone_pose_rotation(sk.find_bone("LeftUpperArm"), Quaternion(Vector3.BACK, -PI / 2.0))
+	sk.set_bone_pose_rotation(sk.find_bone("RightUpperArm"), Quaternion(Vector3.BACK, PI / 2.0))
+	assert_eq(probe._pose_candidate(sk), "T-pose")
+	sk.set_bone_pose_rotation(sk.find_bone("LeftLowerArm"), Quaternion(Vector3.UP, PI / 2.0) * Quaternion(Vector3.RIGHT, 0.8))
+	assert_eq(probe._pose_candidate(sk), "")

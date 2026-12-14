@@ -41,17 +41,27 @@ func _ready() -> void:
 
 
 func build_greybox() -> void:
+	# In Groom Lake the switch root and its use volume point into the north wall.
+	# Rotate only the cabinet, handle, lettering, bulbs and their light. Keep the
+	# authored interaction area, network path and coordinates untouched.
+	var mount: Node3D = self
+	if config_table == "map04c" and name == &"Generator":
+		mount = Node3D.new()
+		mount.name = "GeneratorFace"
+		mount.rotation.y = PI
+		mount.position.z = -0.12
+		add_child(mount)
 	# a main breaker cabinet (cached): gauges, fuses, a name board, and the big lever on its quadrant (right flank)
 	# our cabinet and lever (UPDATE_05 section 5, T-094); the procedural ones when the model is absent
 	var art: Node3D = WorldArt.instance("power_lever", "Model")
 	if art != null:
-		add_child(art)
+		mount.add_child(art)
 	else:
-		InteractableArt.place(self, "power_switch_body", func(r: Node3D) -> void: InteractableArt.power_switch_body(r))
-	add_label(self, "HAUPTSCHALTER", Vector3(0, 1.76, -0.226), 26, Color(1, 0.85, 0.5))
+		InteractableArt.place(mount, "power_switch_body", func(r: Node3D) -> void: InteractableArt.power_switch_body(r))
+	add_label(mount, "HAUPTSCHALTER", Vector3(0, 1.76, -0.226), 26, Color(1, 0.85, 0.5))
 	_lever = Node3D.new()
 	_lever.position = Vector3(0.69, 1.0, -0.02)
-	add_child(_lever)
+	mount.add_child(_lever)
 	var lever_art: Node3D = WorldArt.detach(art, "Lever", _lever) if art != null else null
 	if lever_art != null:
 		lever_art.transform = Transform3D.IDENTITY   # its pivot is the quadrant hub, where _lever stands
@@ -68,14 +78,14 @@ func build_greybox() -> void:
 		lamp.rotation.x = PI * 0.5
 		lamp.position = Vector3(-0.14 + i * 0.28, 0.88, -0.255)
 		lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(lamp)
+		mount.add_child(lamp)
 		_lamps.append(lamp)
-		var l: Label3D = add_label(self, "AUS" if i == 0 else "EIN", Vector3(-0.14 + i * 0.28, 0.77, -0.232), 14, Color(0.95, 0.9, 0.8, 0.9))
+		var l: Label3D = add_label(mount, "AUS" if i == 0 else "EIN", Vector3(-0.14 + i * 0.28, 0.77, -0.232), 14, Color(0.95, 0.9, 0.8, 0.9))
 	_beacon = OmniLight3D.new()
 	_beacon.position = Vector3(0, 1.1, -0.7)
 	_beacon.omni_range = 4.5
 	_beacon.light_energy = 0.7
-	add_child(_beacon)
+	mount.add_child(_beacon)
 	GLBus.power_activated.connect(_refresh_lamps)
 	_refresh_lamps()
 

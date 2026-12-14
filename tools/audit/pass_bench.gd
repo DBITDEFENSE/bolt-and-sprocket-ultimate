@@ -50,6 +50,8 @@ func _ready() -> void:
 	ProfileSave.profile = ProfileSave.new_profile()
 	GLSettings.path = "user://_pass_%s.cfg" % tag
 	GLSettings.values["graphics_preset"] = "medium"
+	# Activation reapplies the saved frame cap when each map loads.
+	GLSettings.values["gfx_fps"] = 0
 	GLSettings.values.merge(GLSettings.PRESETS["medium"], true)
 	GLSettings.values["bot_local_ai"] = false
 	GLSettings.values["gfx_max_lines"] = 1080
@@ -157,9 +159,34 @@ func _sweep(map: MapRoot, key: String) -> void:
 		done.clear()
 		if seats > 1:
 			_check_wave.rpc(key, number)
-		_check_wave(key, number)
+		await _check_wave(key, number)
 		while done.size() != seats - 1:
 			await get_tree().process_frame
+
+
+# ZombieRig's neutral arms point down. A T-pose instead extends both arms
+# sideways relative to the chest. Use local rotations so a turned or leaning
+# torso cannot trigger the check. Avoid forcing a full skeleton evaluation.
+func _pose_candidate(sk: Skeleton3D) -> String:
+	var at_rest := true
+	var straight_out := true
+	for side: String in ["Left", "Right"]:
+		var shoulder := sk.find_bone(side + "UpperArm")
+		var elbow := sk.find_bone(side + "LowerArm")
+		if shoulder < 0 or elbow < 0:
+			return "Missing arm bone"
+		var upper := sk.get_bone_pose_rotation(shoulder)
+		var lower := sk.get_bone_pose_rotation(elbow)
+		if not upper.is_finite() or not lower.is_finite():
+			return "Nonfinite arm rotation"
+		var outward := Vector3.LEFT if side == "Left" else Vector3.RIGHT
+		if (upper * Vector3.DOWN).dot(outward) < 0.996 or (upper * lower * Vector3.DOWN).dot(outward) < 0.996:
+			straight_out = false
+		if absf(upper.w) < 0.9999999 or absf(lower.w) < 0.9999999:
+			at_rest = false
+	if straight_out:
+		return "T-pose"
+	return "Both arms in bind pose" if at_rest else ""
 
 
 @rpc("authority","call_remote","reliable")
@@ -168,6 +195,7 @@ func _check_wave(key: String, number: int) -> void:
 	var issues: Array[String] = []
 	var checked := 0
 	var poses := 0
+	var retry := {}
 	for z: Zombie in map.director.active_zombies():
 		if z is Foreman or z is HorseBoss or not z.has_rig():
 			continue
@@ -195,12 +223,27 @@ func _check_wave(key: String, number: int) -> void:
 					issues.append("Changed hitbox on " + str(z.enemy_id))
 		for arm in ["LeftUpperArm", "RightUpperArm"]:
 			var idx := sk.find_bone(arm)
-			if idx < 0:
-				issues.append("Missing upper arm")
-			elif not sk.get_bone_pose_rotation(idx).is_equal_approx(Quaternion.IDENTITY):
+			if idx >= 0 and not sk.get_bone_pose_rotation(idx).is_equal_approx(Quaternion.IDENTITY):
 				poses += 1
+		if z.is_active() and z._ragdoll == null:
+			var candidate := _pose_candidate(sk)
+			if candidate == "Missing arm bone" or candidate == "Nonfinite arm rotation":
+				issues.append(candidate + " on " + str(z.enemy_id))
+			elif not candidate.is_empty():
+				retry[z] = z.net_id
 		checked += 1
-	print("WAVE_CHECK ", JSON.stringify({"map":key, "round":number, "slot":slot, "checked":checked, "arm_poses":poses, "issues":issues}))
+	# Distant puppets may arrive a frame before this RPC. Only suspicious
+	# actors need a second sample. process_frame fires before _process.
+	if not retry.is_empty():
+		for tick in maxi(4, Zombie.VIEW_OUT_DIV) + 1:
+			await get_tree().process_frame
+		for z: Zombie in retry:
+			if not is_instance_valid(z) or not z.is_active() or z.net_id != retry[z] or z._ragdoll != null:
+				continue
+			var second := _pose_candidate(z.skeleton())
+			if not second.is_empty():
+				issues.append("%s on %s id=%d tree=%s state=%d" % [second, z.enemy_id, z.net_id, z._tree_state, z.state])
+	print("WAVE_CHECK ", JSON.stringify({"map":key, "round":number, "slot":slot, "checked":checked, "arm_poses":poses, "pose_rechecks":retry.size(), "issues":issues}))
 	if slot != 0:
 		_finished.rpc_id(1)
 

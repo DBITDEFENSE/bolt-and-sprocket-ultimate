@@ -585,9 +585,13 @@ func _access() -> void:
 	content.add_child(MenuKit.row("Subtitle background", MenuKit.options(PackedStringArray(["Off", "Light", "Dark"]),
 		maxi(0, backs.find(str(GLSettings.values.get("subtitle_back", "off")))), func(i: int) -> void: GLSettings.set_value("subtitle_back", backs[i]))))
 	content.add_child(MenuKit.help("A dark band behind the words keeps them readable on snow and in bright rooms. Both apply from the next line."))
+	content.add_child(MenuKit.section("Combat feedback"))
+	content.add_child(MenuKit.switch_row("Hit and kill sounds", bool(GLSettings.values.get("hit_sounds", true)), _setter("hit_sounds")))
+	content.add_child(MenuKit.switch_row("Impact effects", bool(GLSettings.values.get("impact_effects", true)), _setter("impact_effects")))
+	content.add_child(MenuKit.help("Adds motion to hit markers and Scrip, a soft light change between rounds and dirt near explosions. Blood requires full gore."))
 	content.add_child(MenuKit.section("Motion"))   # T-267
 	content.add_child(MenuKit.switch_row("Reduce motion", bool(GLSettings.values.get("reduce_motion", false)), _setter("reduce_motion")))
-	content.add_child(MenuKit.help("Menus fade instead of sliding, lists appear at once, and the 3D previews of your pistol and character stand still. It does not change anything in a match."))
+	content.add_child(MenuKit.help("Menus fade, previews hold still and combat feedback stays steady."))
 	content.add_child(MenuKit.switch_row("Reduce camera motion", bool(GLSettings.values.get("reduce_camera_motion", false)), _setter("reduce_camera_motion")))   # T-352
 	content.add_child(MenuKit.help("In a match: no head bob, no camera roll when you strafe, slide, mantle, wall-run or get hit, and no dip when you land. Screen shake has its own slider."))
 

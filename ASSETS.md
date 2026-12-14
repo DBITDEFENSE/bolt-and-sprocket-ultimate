@@ -89,3 +89,7 @@ The procedural bays reuse the existing CC0 material library, Props and PropsStor
 | Twelve mono PCM WAVs in [gravelight/audio/sfx/immersion](gravelight/audio/sfx/immersion/) with three variations each of `stage_contact`, `stage_body`, `stage_horizon` and `stage_tear` | Original in-house [Python synthesis](tools_src/audio/render_immersion.py), [source record](gravelight/audio/sfx/immersion/SOURCE.txt) and [license](gravelight/audio/sfx/immersion/LICENSE.txt) | Close detail, low impact, distant reflections and tearing timber on the existing SFX bus |
 
 Sprint strain and remote Nachtglas use existing bank assets without altering their recordings. No new spoken lines are included. Existing `gravelight/audio/vo_tts/` takes are placeholders for human voice recordings.
+
+## Combat feedback and switch dressing
+
+Combat feedback reuses the existing hitmarker, kill_confirm and headshot effects, GoreScreen and assets/ours/vfx/blast/blast_scorch.png. The round light is a runtime gradient. Groom Lake uses the same power switch model and labels on a corrected mount. No image, recording, model file or third-party attribution changed.

@@ -985,12 +985,6 @@ func _fire(w: WeaponInstance) -> void:
 		if killed:
 			PerkManager.on_bullet_kill(pid, w, head, pos)   # Hawkeye II refunds a round, IV chains a shot on
 		GLBus.enemy_hit_feedback.emit(pid, killed, head)
-		if killed:   # T-128: a kill has its own confirm (a headshot kill layers the headshot's crack on it)
-			AudioDirector.play_2d("kill_confirm", -3.0, 0.03)
-			if head:
-				AudioDirector.play_2d("headshot", -6.0)
-		else:
-			AudioDirector.play_2d("headshot" if head else "hitmarker", -3.0 if head else -4.0)
 		_on_hit_effects(w, zz, limb, killed, pos)
 	if w.has_property("ricochet"):
 		_ricochet(w, hits)
@@ -3647,7 +3641,7 @@ func bot_shot_fx(w: WeaponInstance, origin: Vector3, end: Vector3, hit: bool) ->
 	AudioDirector.play_2d(_fire_key(w), float(_feel.get("fire_db", -2.0)))
 	if w.mag == 0 and w.mag_size() > 1:
 		AudioDirector.play_2d("last_round_click", -3.0, 0.0)
-	if hit:
+	if hit and bool(GLSettings.values.get("hit_sounds", true)):
 		AudioDirector.play_2d("hitmarker", -6.0)
 	_after_shot_anim(w)
 	_last_impact = end

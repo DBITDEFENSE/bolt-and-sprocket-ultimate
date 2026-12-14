@@ -9,8 +9,11 @@ extends CanvasLayer
 const FLASH_MAX: float = 0.32
 const FLASH_S: float = 0.16
 const BLUR_S: float = 0.38
+const Feedback := preload("res://gravelight/ui/combat_feedback.gd")
 
 var _rect: ColorRect
+var _dust: EdgeDust
+var _dust_start := 0.0
 var _mat: ShaderMaterial
 var _flash: float = 0.0
 var _blur: float = 0.0
@@ -34,6 +37,9 @@ func setup(shader: Shader) -> void:
 	_rect.material = _mat
 	_rect.hide()
 	add_child(_rect)
+	_dust = EdgeDust.new()
+	_dust.hide()
+	add_child(_dust)
 	set_process(false)
 
 
@@ -63,6 +69,16 @@ func pulse(k: float, uv: Vector2, warm: bool = false) -> void:
 		return
 	_flash0 = maxf(_flash, f)
 	_blur0 = maxf(_blur, b)
+	# The same camera-space falloff already used for the flash keeps distant blasts clean.
+	var splat := Feedback.spatter(k, GLSettings.values)
+	if splat.y > 0.0 and Effects.gore != null and Effects.gore.screen != null:
+		Effects.gore.screen.add(splat.y)
+	if splat.x > 0.0:
+		_dust_start = splat.x
+		_dust.place(uv)
+	else:
+		_dust_start = 0.0
+		_dust.hide()
 	last_flash = f
 	last_blur = b
 	_t = 0.0
@@ -77,6 +93,8 @@ func _apply() -> void:
 	_blur = _blur0 * clampf(1.0 - _t / BLUR_S, 0.0, 1.0)
 	_mat.set_shader_parameter("flash", _flash)
 	_mat.set_shader_parameter("blur", _blur * _blur)
+	if _dust.visible:
+		_dust.modulate.a = _dust_start * (1.0 - smoothstep(0.07, BLUR_S, _t))
 
 
 func _process(delta: float) -> void:
@@ -104,4 +122,33 @@ func clear() -> void:
 	_warm = 0
 	if _rect != null:
 		_rect.hide()
+	if _dust != null:
+		_dust.hide()
 	set_process(false)
+
+
+## A few soft marks in the outer quarter, using the project's existing scorch mask.
+## Draw once per blast. Canvas modulation handles the fade under the HUD.
+class EdgeDust extends Control:
+	const MASK := preload("res://assets/ours/vfx/blast/blast_scorch.png")
+	var _uv := Vector2.ZERO
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	func place(uv: Vector2) -> void:
+		_uv = uv.clamp(Vector2.ZERO, Vector2.ONE)
+		show()
+		queue_redraw()
+
+	func _draw() -> void:
+		var short := minf(size.x, size.y)
+		var side := 1.0 if _uv.x > 0.5 else 0.0
+		var y := lerpf(0.12, 0.88, _uv.y)
+		var tint := Color("60432d")
+		for stamp: Vector3 in [Vector3(side, y, 0.42), Vector3(side, y - 0.16, 0.24),
+				Vector3(1.0 - side, 1.0 - y, 0.32), Vector3(0.31 + side * 0.38, 1.0, 0.31)]:
+			var extent := Vector2.ONE * short * stamp.z
+			var center := size * Vector2(stamp.x, stamp.y)
+			draw_texture_rect(MASK, Rect2(center - extent * 0.5, extent), false, tint)

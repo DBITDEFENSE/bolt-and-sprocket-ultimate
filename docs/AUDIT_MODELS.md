@@ -22,3 +22,5 @@ The Winder and the cast work through `af5960fc6` were available in the preview g
 6. Regenerate with `tools_src/blender/characters/cast/build_cast.py` and selected IDs in background Blender. Use `--save-blend` only to intentionally replace editable sources. Import headlessly, check `test_cast.gd` and `test_winder.gd`, then inspect the gallery and the game separately.
 
 Model-specific limits and placement exceptions are recorded in each inventory. The three nonhumanoid creatures retain their own movement systems. The setting uses fictional markings throughout.
+
+See the [review of 13 uncertain or unreachable approach probes](audit/FACING_FOLLOWUP.md) for the later visual correction on Groom Lake and remaining clearance issues.

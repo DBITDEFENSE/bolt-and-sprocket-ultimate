@@ -91,3 +91,9 @@ The measured runs completed all 210 samples without a GDScript error or ENet MTU
 - Twelve project-generated sound layers augment the current bank. Use the existing room routing, positional attenuation, surface footsteps, voices, ambience, music and stingers. Rank pooled one-shots, preserve the ray budget and filter the downed mix. Source, license and regeneration script accompany the new WAVs.
 - The existing synthesized dialogue remains placeholder VO for the owner's recording sessions. No final voice performances were recorded or purchased. The generated effects reproduce byte for byte and the license manifest is current. The first run caught tuning literals for sprint strain. Those values now live in the shared movement audio table. All runs used silent audio. Speaker balance and audible clipping are unverified.
 - GUT passed 3,917 tests.
+
+## Phase 8 · Combat feedback
+
+- Resolve the local hit, headshot and kill confirmation once per event with the existing cues. Add a bounded headshot accent, pooled points labels, close blast grime and a round lighting cue timed with the existing score. Retain comfort and accessibility controls and gate new feedback. No change to the points or damage rules. The source ranges for the numeric tuning guard moved by six lines with the old duplicate audio block. The guarded pose code is unchanged.
+- The [facing review](docs/audit/FACING_FOLLOWUP.md) confirmed one reversed panel in the 13 flagged approaches. Face the Groom Lake cabinet into the strip without moving its use volume. Keep the navigation gap and three existing clearance or overlap problems documented.
+- GUT passed 3,928 tests.
