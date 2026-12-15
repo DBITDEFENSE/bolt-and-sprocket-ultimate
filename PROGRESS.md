@@ -1,6 +1,6 @@
 # PROGRESS
 
-RESUME HERE 2026-12-14. *After the Fall* is on the local pass/immersion-overhaul branch. Crossroads now has an inn cleanup, random impacts every eight rounds, updated aircraft, Direct mouse aim, a horse update and five new tunnel shops. GUT passed 3,956/3,956, plus loopback evacuation and launcher tests. [The follow-up notes](CHANGELOG_PASS.md#follow-up--after-the-fall-on-crossroads) include the captures and limitations. The matching News article is prepared locally. Stable still has *Winter Skies* from PR #4. No publication of this follow-up yet.
+RESUME HERE 2026-12-14. The owner approved *After the Fall* for Stable through a pull request from pass/immersion-overhaul to master. Crossroads now has an inn cleanup, random impacts every eight rounds, updated aircraft, Direct mouse aim, a horse update and five new tunnel shops. GUT passed 3,956/3,956, plus loopback evacuation and launcher tests. [The follow-up notes](CHANGELOG_PASS.md#follow-up--after-the-fall-on-crossroads) include the captures and limitations. The matching News article ships with the game update. A separate-machine rejoin check and the earlier four-player performance work remain open.
 
 Previous checkpoint 2026-12-14. The owner approved the immersion pass and Winter Skies for Stable through a pull request from pass/immersion-overhaul to master. Launcher checks and the hidden UI test passed. The next launcher build should include the graphics settings, carousel and image cache fixes. See the [pass log](CHANGELOG_PASS.md) for remaining work.
 
