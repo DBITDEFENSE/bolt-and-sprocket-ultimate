@@ -1,6 +1,6 @@
 # Claude Zombies immersion pass
 
-Branch `pass/immersion-overhaul` starts at `e9dc80cfd` in the standalone Gravelight worktree. The pass stays on this branch. Existing campaign changes in the starting revision remain in place.
+The pass started at `e9dc80cfd` on `pass/immersion-overhaul` in the standalone Gravelight worktree. The owner approved the game and *Winter Skies* News post for Stable through a pull request into `master`. The release includes the existing Crossroads work in the starting revision.
 
 ## Final status
 
@@ -142,7 +142,7 @@ The rig count is the sum of observations, including repeated actors. The checks 
 - Check [the final timing rows](docs/PERF_RESULTS.md#final-four-player-timing-check) on separate PCs. Crossroads had the highest draw submission cost and missed the Phase 5 target. These short local samples do not establish a stable 60 FPS with lows above 45 on mid-range hardware.
 - No new licenses, asset packs or hosted conversions were required. Existing generated dialogue is temporary. Record the final dialogue against the existing cue IDs. The mix needs a listening pass for attenuation, indoor reflections, overlapping voices and peak levels. All automated runs used the silent driver.
 - The source rig, portrait atlas and kit system remain the character workflow. Authored clips still cover actions missing from the licensed local motion set. The presentation work uses existing procedural reload and handling systems. It does not include a new mocap session, fresh sculpt for every role or a new baked lighting solution.
-- The branch remains separate from the published build.
+- The game update delivers the News post and in-game settings. The Electron settings panel and carousel fixes require a separate launcher build.
 
 ## Follow-up · Winter sky and rocket
 

@@ -1,6 +1,6 @@
 # Claude Zombies · 14 December
 
-The playable branch is pass/immersion-overhaul. See the [pass log](../CHANGELOG_PASS.md) for test results, fitted character art, movement, The Deep, multiplayer changes, graphics presets, sound and comfort controls. The performance check used an RTX 5090. The final four-player host missed the targets at Crossroads and Kaltenbrunn. All 3,930 unit tests passed, as did the automated rig checks in the solo and four-player debug waves. The branch remains separate from the published build.
+The owner approved *Winter Skies* for Stable. See the [pass log](../CHANGELOG_PASS.md) for the new sky, Crossroads artwork, cast, movement, The Deep, multiplayer changes, graphics presets, sound and comfort controls. All 3,934 unit tests passed. The earlier solo and four-player debug waves passed the automated rig checks. On an RTX 5090, the four-player host missed the performance targets at Crossroads and Kaltenbrunn. Launcher 1.3.2 can read the News post. Changes to the launcher interface require a separate build.
 
 ## Crossroads | The inn road and the airfield
 
