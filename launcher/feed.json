@@ -2,6 +2,28 @@
   "_comment": "The launcher reads this file from the branch of the channel the player is on (origin/<branch>:launcher/feed.json), so news goes live with a push, no launcher rebuild. Images: 'art/<file>' = bundled with the launcher (launcher/assets/art); 'repo:<path>' = a file in the game repo (shown once installed); 'repo:launcher/assets/news/<file>' = both (a launcher built after the picture shows it at once, an older one after UPDATE). 'images' adds a gallery to the article ({src, caption} or a plain path). Items with 'channels' only show on those channels. 'hero': true puts it in the big carousel. 'upcoming' is the Upcoming tab: proposals, no dates. How to add things: launcher/README.md.",
   "news": [
     {
+      "id": "winter-skies",
+      "type": "update",
+      "hero": true,
+      "date": "2026-12-14",
+      "tag": "IMMERSION UPDATE",
+      "title": "Winter skies over Crossroads",
+      "headline": "Winter Skies",
+      "summary": "Watch the clouds cross the moon above the V2. Beneath the inn, work lights catch steam rising from the pipes.",
+      "body": "Look up from the Crossroads Inn. Low clouds drift past the rocket, and moonlight picks out frost on its worn black and cream paint. The same winter sky stretches over Kaltenbrunn and Totenhafen.\n\nDown in the Deep, follow the work lights through the mist. Water stains mark the walls and steam escapes from the pipes. Listen for footsteps beyond the next bend.\n\nThe squad and the dead have new faces. Watch how the horde turns to track you and recoils from a hit. In co-op, teammates now show more of what they’re doing, and the host sends fewer repeated movement updates.\n\nOpen Video in the game to choose a graphics preset and frame cap. The comfort settings control the new hit feedback and blast effects.",
+      "image": "repo:launcher/assets/news/winter_night.png",
+      "images": [
+        {
+          "src": "repo:launcher/assets/news/winter_night.png",
+          "caption": "The Crossroads V2 under the winter sky, shown in the night preview."
+        },
+        {
+          "src": "repo:launcher/assets/news/winter_enamel.png",
+          "caption": "A close look at frost and wear on the painted panels."
+        }
+      ]
+    },
+    {
       "id": "crossroads-crash-trail",
       "type": "update",
       "hero": true,

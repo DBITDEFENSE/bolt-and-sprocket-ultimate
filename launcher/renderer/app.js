@@ -24,9 +24,10 @@ function fmtBytes(n) { if (!n) return '0 B'; const u = ['B', 'KB', 'MB', 'GB']; 
 function fmtEta(s) { if (!isFinite(s) || s <= 0) return ''; if (s < 60) return `${Math.ceil(s)} s left`; if (s < 3600) return `${Math.ceil(s / 60)} min left`; return `${(s / 3600).toFixed(1)} h left`; }
 // A picture from the feed, with fallbacks: each candidate is probed off-screen and the first that loads is shown, so a
 // missing file never leaves a hole (the boxes have fixed sizes; nothing moves when a picture arrives).
-const imgOk = new Map(); // src|installed -> url that loaded
+// A new post can arrive before its pictures. Retry fallbacks on the next installed build.
+const imgOk = new Map();
 function setBg(node, src) {
-  const key = `${src}|${S.status.installed ? 1 : 0}`;
+  const key = `${src}|${S.status.installed ? S.status.head || 'installed' : 'bundle'}`;
   const ticket = (node._bg = (node._bg || 0) + 1);
   const show = (url) => { if (node._bg === ticket) node.style.backgroundImage = `url("${url}")`; };
   if (imgOk.has(key)) return show(imgOk.get(key));
@@ -98,9 +99,10 @@ async function setChannel(id) {
 function visibleNews() { return Feed.visibleNews(S.feed, (S.status.channel || {}).id); }
 function renderNews() {
   const items = visibleNews();
+  const previousLead = S.hero[0]?.id;
   S.hero = items.filter((n) => n.hero);
   if (!S.hero.length) S.hero = items.slice(0, 3);
-  if (S.heroIdx >= S.hero.length) S.heroIdx = 0;
+  if (previousLead !== S.hero[0]?.id || S.heroIdx >= S.hero.length) S.heroIdx = 0;
   showHero(S.heroIdx, false);
   const list = $('newsList');
   list.replaceChildren();

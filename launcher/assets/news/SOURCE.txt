@@ -22,3 +22,13 @@ u28_crucible_wall.jpg    docs/captures/u28_crucible/after_map04c_front.png (T-38
 u28_blood_on_snow.jpg    docs/captures/u28_gore/floor_snow_day_wet.png (T-386, a WSL software render)   whole frame
 u32_moment_film.jpg      launcher/media/u32_moment_film_720p.mp4 (T-402), frame at 9.0 s      scaled to 960 wide
 u33_anime_trailer.jpg    launcher/media/u33_anime_trailer_720p.mp4 (anime trailer), frame at 21.0 s   scaled to 960x540
+
+Title: Winter Skies
+Author: GRAVELIGHT project
+Source: Godot 4.7.2 renders from tools/audit/skyline_check.tscn, 2026-12-14
+License: Ours, subject to the asset credits in ASSETS.md
+Credit line: GRAVELIGHT
+Downloaded: No
+Files used: winter_night.png and winter_enamel.png are unchanged 1280x720 copies of
+docs/captures/immersion_skyline/night.png and docs/captures/immersion_skyline/enamel.png.
+Game use: Launcher News gallery and carousel only.
