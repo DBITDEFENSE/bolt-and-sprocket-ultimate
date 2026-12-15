@@ -3,6 +3,9 @@ extends Interactable
 ## and evacuation rules. Interceptable launches keep their dust sequence.
 const Chart := preload("res://gravelight/world/rocket/strike_chart.gd")
 const Cycle := preload("res://gravelight/world/rocket/impact_cycle.gd")
+const Feedback := preload("res://gravelight/world/rocket/impact_feedback.gd")
+const Plume := preload("res://gravelight/world/rocket/impact_plume.gd")
+const Comfort := preload("res://gravelight/ui/combat_feedback.gd")
 const Damage := preload("res://gravelight/world/rocket/surface_damage.gd")
 const Ruins := preload("res://gravelight/world/rocket/inn_ruins.gd")
 const Bomber := preload("res://gravelight/world/airfield/evac_bomber.gd")
@@ -15,6 +18,7 @@ var chart: Chart
 var status: Label3D
 var feed: SubViewport
 var refresh := 0.0
+var closeup := 0.0
 var destroyed := false
 var _live_collapse := false
 var bunker_marker := -1
@@ -170,22 +174,18 @@ func _report(level: StringName) -> void:
 	map.hud.show_banner("IMPACT   /   "+Campaign.display_name(level).to_upper(),4.0)
 
 
-func _descend(at: Vector3, duration := 3.0) -> void:
+func _descend(at: Vector3, duration := Cycle.DESCENT) -> void:
 	if remaining >= 0.0 and landing.is_equal_approx(at):
 		remaining = duration
 		return
 	landing = at
 	remaining = duration
 	if DisplayServer.get_name()!="headless":
-		falling = V2Model.rocket()
-		map.add_child(falling)
-		falling.global_rotation.z = PI
-		falling.global_position = at+Vector3.UP*(13.9+remaining*39)
-		Props.smoke(falling,Vector3(0,-0.2,0),0.94,4.5,23)
+		falling = Cycle.incoming_visual(map, at, remaining)
 		if map.player.global_position.distance_to(SEAT)<6.5:
 			_monitor(at)
 	AudioDirector.play_3d("war_plane_down",at,3)
-	map.hud.show_banner("IMPACT   /   %d" % ceili(remaining),minf(remaining,2.1))
+	map.hud.show_banner("IMPACT   /   NOW",remaining)
 
 
 ## A short low-resolution camera insert lets the crew see the strike without
@@ -236,17 +236,22 @@ func _monitor(at: Vector3) -> void:
 
 func _process(delta: float) -> void:
 	if is_instance_valid(feed):
+		closeup = maxf(0.0, closeup-delta)
 		refresh -= delta
 		if refresh<=0:
-			refresh = 1.0/15.0
+			# Keep the short approach and first burst legible in the live inset.
+			refresh = 1.0/45.0 if remaining > 0 or closeup > 0 else 1.0/15.0
 			feed.render_target_update_mode = SubViewport.UPDATE_ONCE
 	if remaining<0:
 		return
 	remaining = maxf(remaining-delta,0)
 	if is_instance_valid(falling):
-		falling.global_position = landing+Vector3.UP*(13.9+remaining*39)
+		falling.global_position = Cycle.approach(landing, remaining)
 	if remaining==0:
 		remaining = -1.0
+		if is_instance_valid(falling):
+			falling.queue_free()
+			falling = null
 		if Net.is_authority() and GameState.phase==GameState.Phase.PLAYING and not bomber.departing:
 			_impact()
 
@@ -277,20 +282,24 @@ func _burst(at: Vector3, inn: bool, automatic: bool, sequence: int, collapse: bo
 		cycle.finish()
 	else:
 		_clear_marker()
+		if is_instance_valid(feed):
+			feed.render_target_update_mode = SubViewport.UPDATE_ONCE
+			refresh = 0.0
+			closeup = 0.65
 		if is_instance_valid(falling):
 			falling.queue_free()
+			falling = null
 		remaining = -1.0
 	# Reliable world events can reach a joining client before its snapshot.
 	# A gap belongs to that pending replay. Never append a suffix as a prefix.
 	if not inn and sequence != history.size():
 		return
-	AudioDirector.play_3d("explosion_large",at,9)
-	AudioDirector.play_2d("blast_rumble_far",-3)
-	ShermanEvent.shake_players(get_tree(),at,1.35,140)
+	Feedback.hit(get_tree(),at)
 	if DisplayServer.get_name()!="headless":
-		Effects.explosion(at,24,"bomb")
+		var punch := Comfort.strength(GLSettings.values)
+		Effects.explosion(at,24,"crossroads" if punch > 0.0 else "crossroads_quiet")
 		var origin := Vector3(at.x,0,at.z) if collapse else at
-		preload("res://gravelight/world/rocket/impact_plume.gd").spawn(map,origin,1.46 if collapse else 1.0)
+		Plume.strike(map,origin,1.46 if collapse else 1.0,punch)
 		BossFx.burst("smoke",at,get_tree(),3,5)
 	if inn:
 		if not collapse:
@@ -300,7 +309,7 @@ func _burst(at: Vector3, inn: bool, automatic: bool, sequence: int, collapse: bo
 		if DisplayServer.get_name()!="headless":
 			for i in 6:
 				var p := Vector3(4+i%3*8,1.6,3+int(i/3.0)*10)
-				get_tree().create_timer(0.08*(i+1)).timeout.connect(_collapse_at.bind(p))
+				get_tree().create_timer(0.045*(i+1)).timeout.connect(_collapse_at.bind(p))
 		return
 	_record_impact(at, true)
 	map.hud.show_banner("IMPACT   /   CROSSROADS",2.0)
@@ -366,7 +375,9 @@ static func build_scar(root: MapRoot, at: Vector3, fresh := true) -> Node3D:
 
 
 func _collapse_at(p: Vector3) -> void:
-	Effects.explosion(p,14,"bomb")
+	# One flash and one audio mix for the whole hit. The building comes
+	# apart in a short ripple of dust, sparks and masonry underneath it.
+	Effects.explosion(p,14,"crossroads_rubble")
 	BossFx.burst("smoke",p,get_tree(),4,6)
 
 

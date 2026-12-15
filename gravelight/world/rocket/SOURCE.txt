@@ -15,3 +15,15 @@ Credit line: GRAVELIGHT
 Downloaded: No. Updated 2026-12-14.
 Files used: inn_ruins.gd, launch_desk.gd, impact_cycle.gd, impact_ground.gd, surface_damage.gd, scorched_earth.gdshader
 Game use: Broken masonry, stair remnants, salvage shelf, fractured roofs, exposed beams and a raised ring of scorched earth. Existing sound and effect resources keep their original credits.
+
+Title: Crossroads landing effects
+Author: GRAVELIGHT project
+Source: Original Godot shader, procedural geometry and sound mix, 2026-12-14
+License: Project code and original art. Existing samples retain the licenses in ASSETS.md.
+Credit line: GRAVELIGHT
+Downloaded: No
+Files used: impact_cloud.gdshader, impact_spray.gdshader, impact_plume.gd,
+impact_feedback.gd, impact_cycle.gd, launch_desk.gd and data/gravelight/vfx.json.
+Game use: Crossroads landing animation, fire, debris, smoke and shock front.
+The audio director reuses blast_crack, explosion_large, blast_rumble_far and
+blast_debris from the current bank. No new recordings or exported audio.

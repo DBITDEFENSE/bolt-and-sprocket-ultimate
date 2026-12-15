@@ -1,18 +1,21 @@
 extends Node
 ## Real Crossroads scene. Exercise a normal and a special wave, manual impact,
 ## replay, roof colliders and the walkable surfaces below. Optional -- --shots.
+## -- --burst alone follows a single real descent through cleanup. For repeatable
+## rendered sampling, run with --fixed-fps 60 and a non-headless display driver.
 const Desk := preload("res://gravelight/world/rocket/launch_desk.gd")
 var map: MapRoot
 var desk: Desk
 var fails := 0
 var shots := OS.get_cmdline_user_args().has("--shots")
+var burst := OS.get_cmdline_user_args().has("--burst")
 var cam: Camera3D
 
 
 func _ready() -> void:
 	ProfileSave.path = "user://_qa_impact.json"
 	GLSettings.path = "user://_qa_impact.cfg"
-	if shots:
+	if shots or burst:
 		GLSettings.values["subtitles"] = false
 	Campaign.reset()
 	ProfileSave.profile = ProfileSave.new_profile()
@@ -51,26 +54,108 @@ func photo(label: String, eye: Vector3, focus: Vector3) -> void:
 		image.save_jpg("res://.smoke_logs/impact_" + label + ".jpg",0.84)
 
 
+## Keep the scene's grading and blast response. Read back the rendered frames
+## immediately, but defer PNG compression until after the effect has finished.
+func yard_burst() -> void:
+	var site := Desk.Cycle.surface(map, Vector2(16, 37.8))
+	cam.global_position = Vector3(31.8, 1.72, 46.6)
+	map.player.global_position = cam.global_position - Vector3.UP * 1.55
+	cam.look_at(site + Vector3.UP * 5.4)
+	cam.reset_physics_interpolation()
+	for ui: CanvasLayer in get_tree().root.find_children("*","CanvasLayer",true,false):
+		if not (ui is LookPost or ui is BlastScreen):
+			ui.hide()
+	for i in 12:
+		await RenderingServer.frame_post_draw
+	var labels: Array[String] = ["approach", "hit", "010", "030", "070", "140"]
+	var targets: Array[float] = [0.0, 0.10, 0.30, 0.70, 1.40]
+	var images: Array[Image] = []
+	var samples: Array[float] = []
+	images.resize(labels.size())
+	samples.resize(labels.size())
+	var timeout := get_tree().create_timer(Desk.Cycle.DESCENT + 12.0)
+	desk._descend(site)
+	var incoming := desk.falling
+	check(is_instance_valid(incoming) and is_equal_approx(desk.remaining, Desk.Cycle.DESCENT), "directed approach begins")
+	var elapsed := -desk.remaining
+	var saw_plume := false
+	var plume: Desk.Plume
+	var next_sample := 1
+	var index := 1
+	while timeout.time_left > 0.0:
+		await RenderingServer.frame_post_draw
+		if desk.history.is_empty():
+			elapsed = -desk.remaining
+			# Keep an earlier frame at low rates if a long tick skips the last 40ms.
+			if desk.remaining > 0.0 and desk.remaining <= maxf(0.04, 1.5 * get_process_delta_time()):
+				if images[0] == null or samples[0] < -0.04:
+					images[0] = get_viewport().get_texture().get_image()
+					samples[0] = elapsed
+			continue
+		if index == 1:
+			elapsed = 0.0
+			print("[impact] contact frame ", Engine.get_frames_drawn())
+			plume = map.get_node_or_null("ImpactPlume") as Desk.Plume
+			saw_plume = is_instance_valid(plume)
+			check(saw_plume, "live impact spawned plume")
+		else:
+			elapsed += get_process_delta_time()
+		if index < images.size() and elapsed >= targets[index - 1] - 0.00001:
+			images[index] = get_viewport().get_texture().get_image()
+			samples[index] = elapsed
+			index += 1
+		if not is_instance_valid(plume):
+			break
+		if elapsed >= next_sample:
+			print("[impact] elapsed %.2f age %.2f active %s paused %s" % [elapsed, plume.age, plume.can_process(), get_tree().paused])
+			next_sample += 1
+	check(desk.history.size() == 1 and desk.history[0].is_equal_approx(site), "one yard impact")
+	check(saw_plume and not is_instance_valid(plume) and not is_instance_valid(incoming)
+		and desk.remaining < 0.0, "approach and plume cleaned up at %.3fs" % elapsed)
+	check(samples[0] < 0.0 and is_zero_approx(samples[1]), "captured approach and first impact frame")
+	for i in images.size():
+		var path := "res://.smoke_logs/impact_burst_%s.png" % labels[i]
+		check(images[i] != null and images[i].save_png(path) == OK, "%s  t=%.3fs" % [path, samples[i]])
+
+
 func run() -> void:
+	if DisplayServer.get_name() == "headless":
+		if burst:
+			check(false, "--burst requires a renderer")
+			get_tree().quit(1)
+			return
+		shots = false
+	if shots or burst:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://.smoke_logs"))
 	map = (load("res://gravelight/maps/map00_crossroads/map00.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child(map)
 	get_tree().current_scene = map
+	if burst:
+		# This off-screen camera runs on its own clock. A stray Esc or
+		# controller Start must not pause gameplay while its timeout runs.
+		map.pause_menu.set_process_unhandled_input(false)
 	GameState.god_mode = true
 	await frames(20)
 	RoundManager.stop()
 	map.get_node("Gameplay/InnOpening").cancel()
 	map.player.process_mode = Node.PROCESS_MODE_DISABLED
 	desk = map.get_node("LaunchDesk")
-	if shots:
+	if shots or burst:
 		cam = Camera3D.new()
 		cam.fov = 72
-		cam.add_to_group(&"flight_camera")
+		if not burst:
+			cam.add_to_group(&"flight_camera")
 		add_child(cam)
 		cam.make_current()
 		var daylight := DayCycle.of(map)
 		if daylight:
 			daylight.hold_hour(15.0)
 		await get_tree().create_timer(2.5).timeout
+		if burst:
+			await yard_burst()
+			print("RESULT impact_burst ", "PASS" if not fails else "FAIL", " failures=",fails)
+			get_tree().quit(1 if fails else 0)
+			return
 		var horse := map.get_node("Horses/YardHorse") as Horse
 		horse.stand_at(16.0,41.5,180.0)
 		await photo("horse",Vector3(19.2,1.4,43.5),Vector3(16,1.17,41.5))
@@ -86,13 +171,16 @@ func run() -> void:
 		await photo("gallery",Vector3(9.7,-17.5,19.5),Vector3(9.25,-17.68,21.72))
 		map.player.global_position = before
 	var cycle := desk.cycle
+	check(is_equal_approx(Desk.Cycle.NOTICE, 5.0) and is_equal_approx(Desk.Cycle.DESCENT, 0.90), "five-second warning and 0.90s descent")
 	# A world event can arrive while the client's initial resync is in flight.
 	desk._burst(Vector3(-80,0,14), false, true, 2, false)
 	check(desk.history.is_empty(), "out-of-order event waits for the history snapshot")
-	desk._restore_impacts(PackedVector3Array(), Vector3(-210,0,20), 6.1)
-	desk._restore_descent(Vector3(-68,9,20), 1.25)
+	var warning_left := Desk.Cycle.NOTICE - 1.0
+	var descent_left := Desk.Cycle.DESCENT * 0.5
+	desk._restore_impacts(PackedVector3Array(), Vector3(-210,0,20), warning_left)
+	desk._restore_descent(Vector3(-68,9,20), descent_left)
 	check(desk.marker >= 0 and cycle._marker >= 0 and desk.marker != cycle._marker, "rejoin restores both warnings")
-	check(is_equal_approx(desk.remaining,1.25) and is_equal_approx(cycle.seconds,6.1), "rejoin keeps time remaining")
+	check(is_equal_approx(desk.remaining,descent_left) and is_equal_approx(cycle.seconds,warning_left), "rejoin keeps time remaining")
 	desk._clear_marker()
 	desk.remaining = -1.0
 	if is_instance_valid(desk.falling):
@@ -104,12 +192,16 @@ func run() -> void:
 	for r in [8,16,24]:
 		cycle._round(r,r==16)
 		var chosen := cycle.point
-		check(cycle.seconds > 0 and chosen.is_finite(), "warning on round " + str(r))
+		check(is_equal_approx(cycle.seconds, Desk.Cycle.NOTICE) and chosen.is_finite(), "warning on round " + str(r))
 		cycle._round(r,false)
 		check(cycle.point == chosen,"duplicate event ignored")
-		cycle._process(6.0)
-		check(cycle.seconds > 0 and map.player.hp > 0,"descent before damage")
-		cycle._process(2.1)
+		cycle._process(Desk.Cycle.NOTICE - Desk.Cycle.DESCENT - 0.05)
+		check(not cycle._descending and cycle.seconds > Desk.Cycle.DESCENT, "warning before descent")
+		cycle._process(0.10)
+		check(cycle._descending and is_equal_approx(cycle.seconds, Desk.Cycle.DESCENT - 0.05), "descent begins on time")
+		cycle._process(Desk.Cycle.DESCENT - 0.10)
+		check(is_equal_approx(cycle.seconds, 0.05) and map.player.hp > 0,"descent before damage")
+		cycle._process(0.06)
 		check(cycle.seconds < 0 and cycle.last_round == r,"impact consumed")
 		await frames(2)
 	check(desk.history.size() + int(desk.destroyed) >= 3, "each wave changed the map")

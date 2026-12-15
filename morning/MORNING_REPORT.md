@@ -1,8 +1,12 @@
 # Claude Zombies · 14 December
 
-## After the Fall | Approved for Stable
+## Faster Crossroads impacts | Local follow-up
 
-The widow, radio and supplies stay reachable when the inn falls. Every eighth round brings an eight-second warning at a random spot on the surface of Crossroads. Most hits damage roofs, props and snow. An inn hit opens the bomber evacuation.
+The siren now gives five seconds of warning, including a final 0.90-second dive. Check the sound, ground wave and debris in the yard. The inn now collapses in one sharp burst. Damage and evacuation rules stay the same. The previous *After the Fall* release is on Stable through PR #5.
+
+## After the Fall | Stable
+
+The widow, radio and supplies stay reachable when the inn falls. Every eighth round brings a warning at a random spot on the surface of Crossroads. Most hits damage roofs, props and snow. An inn hit opens the bomber evacuation.
 
 Check the two hangars and try Direct with mouse aim. The horse has new tack and gait details. Five new tunnel boards include Lamplighter south of the church and Bellwether in Salt Drift. [Pictures and test notes](../CHANGELOG_PASS.md#follow-up--after-the-fall-on-crossroads) are in the pass log.
 
