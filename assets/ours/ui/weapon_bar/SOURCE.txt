@@ -1,4 +1,4 @@
-Title: Weapon bar silhouettes (31 guns, 3 melee weapons, 2 grenades)
+Title: Weapon bar silhouettes (33 guns, 3 melee weapons, 2 grenades)
 Author: GRAVELIGHT project (drawn by gravelight/tools_src/bake_weapon_icons.gd, T-356)
 Source: this repository (silhouettes drawn from the game's weapon models by tools_src/bake_weapon_icons.gd: WeaponModels.build(id), triangles projected side-on, filled white on transparent, 256 x 96)
 License: Ours (original work, in-house)
@@ -6,3 +6,4 @@ Credit line: none needed for our own models. Three pictures (kar98k, m1_garand, 
 Format: PNG, white RGBA, 256 x 96
 Downloaded: n/a (generated 2026-11-30 by Claude for Devin Blair; bowie.png added 2026-12-13, T-432)
 Game use: the weapon bar across the top of the HUD (gravelight/ui/weapon_bar.gd); upgraded guns use their base picture
+Tunnel variants: lamplighter.png and bellwether.png reuse the existing in-house m1_carbine.png and ppsh41.png silhouettes, respectively. Same geometry, separate item IDs. No additional downloads.

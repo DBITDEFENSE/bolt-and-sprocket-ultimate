@@ -23,8 +23,8 @@ extends Node3D
 ## (input_defaults.json, Settings > Controls): **mouse-aim** by default on mouse and keys: the mouse moves an aim point,
 ## the camera looks along it, and JetInstructor works the stick to put the nose there (inside the G limit, under the
 ## critical angle of attack, never into the ground below its floor with the gear up); W/S add pitch and A/D take the
-## roll over while held; jet_free_look (held) looks round without moving the aim. **Direct** (Settings): the mouse is
-## the stick. A pad: the left stick is the stick, the right stick looks round. jet_yaw_left / right (the drag
+## roll over while held; jet_free_look (held) looks round without moving the aim. Direct keeps the manual axes until
+## the mouse steers again. Raw mouse stick is optional. A pad steers on the left and looks on the right. jet_yaw_left / right (the drag
 ## rudders, the nosewheel on the ground); jet_throttle_up / down and the wheel (down at idle on the ground: the wheel
 ## brakes); jet_gear, jet_flaps (up / take-off / landing), jet_airbrake (held), jet_engine; fire; jet_bomb; jet_camera
 ## (chase / cockpit); jet_bail (hold). Numbers: data/gravelight/jet.json.
@@ -82,6 +82,7 @@ var assist_level: StringName = &""       # UPDATE 27 (T-363): easy / assisted / 
 var easy: JetAssist.Easy = null          # T-363: the Easy pilot's state (JetAssist.apply makes it on Easy; null on the other levels)
 var assist: bool = true                  # Settings: the stability assist (the stick stops under the critical angle, small banks level)
 var control_mode: String = "mouse_aim"   # Settings: mouse_aim / direct
+var direct_manual := false              # Direct: keep the bank left by the keys until the mouse points again.
 var auto_gear: bool = true               # Settings: the gear comes up by itself after take-off
 var aim_dir: Vector3 = Vector3.FORWARD   # mouse-aim: where the pilot wants the nose (world)
 var look: Vector2 = Vector2.ZERO         # free look: (yaw, pitch) off the aim, radians (the camera's)
@@ -387,7 +388,7 @@ func _process(_delta: float) -> void:
 		if _model.has_method(&"set_instruments"):
 			_model.call(&"set_instruments", instruments())
 	if cam != null and is_instance_valid(cam):
-		cam.aim = aim_dir if (instructor_on or control_mode == "mouse_aim") else Vector3.ZERO
+		cam.aim = aim_dir if showing_aim() else Vector3.ZERO
 		cam.look = look
 		# T-333: what the camera's feel reads (the G squeeze, the shake, the ground rush, the gunsight's line, a cloud)
 		cam.gunsight = gunsight_held()
@@ -578,6 +579,10 @@ func _step_rollout(inp: Dictionary, delta: float) -> void:
 
 # ================================================================== input
 
+func showing_aim() -> bool:
+	return instructor_on or (control_mode == "mouse_aim" and not direct_manual)
+
+
 func _read_input(delta: float) -> Dictionary:
 	var inp: Dictionary = {"pitch": 0.0, "roll": 0.0, "yaw": 0.0, "throttle": 0.0, "brake": 0.0, "fire": false, "bomb": false, "bail": false, "use": false, "camera": false}
 	instructor_on = false
@@ -615,6 +620,7 @@ func _read_input(delta: float) -> Dictionary:
 		return inp
 	var pad: bool = GLSettings.using_pad
 	var mv: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back", 0.15)
+	var manual_axis := mv != Vector2.ZERO or absf(_axis(&"jet_yaw_left", &"jet_yaw_right")) > 0.001
 	if not pad:
 		mv = JetControlsMod.keys(self, mv, delta)   # T-374: the keys: W/S swapped by the setting, ramped in and out
 	var mv_raw: Vector2 = mv
@@ -641,6 +647,15 @@ func _read_input(delta: float) -> Dictionary:
 			look = look.lerp(Vector2.ZERO, 1.0 - exp(-2.5 * delta))
 	else:
 		look = look.lerp(Vector2.ZERO, 1.0 - exp(-10.0 * delta))
+	# Direct keeps the original manual key ramps, including bank hold on release. The
+	# next actual mouse delta takes over from the current nose, never a stale aim.
+	if assist_level == &"direct" and control_mode == "mouse_aim":
+		if pad or manual_axis:
+			direct_manual = true
+		elif direct_manual and not free and absf(dy) + absf(dp) > 0.000001:
+			aim_dir = s.fwd()
+			direct_manual = false
+		mouse_aim = not direct_manual
 	if easy != null:
 		# T-363 Easy: the mouse moves the aim, the keys / the pad's left stick point (back climbs, sideways turns), still =
 		# hands off; the rudders, the gear and the flaps are the assist's (their keys do nothing here)
@@ -650,7 +665,7 @@ func _read_input(delta: float) -> Dictionary:
 			var a: Vector2 = JetInstructor.angles_of(aim_dir)
 			var lim: float = deg_to_rad(float(_ic.get("aim_pitch_limit_deg", 80.0)))
 			aim_dir = JetInstructor.dir_of(a.x + dy, clampf(a.y + dp, -lim, lim))
-		var keyed: bool = JetControlsMod.aim_keys(self, mv, delta)   # T-374: a key steers by moving the aim off the nose (the turn is kept)
+		var keyed: bool = assist_level == &"direct" or JetControlsMod.aim_keys(self, mv, delta)
 		JetAssist.aim_pull(self, delta)   # T-363: the soft pull toward a hostile's lead point (Assisted; Direct pulls nothing)
 		_instruct(inp)
 		# (without T-374's module: the keys on top, W/S add to the pitch, A/D take the roll over while held)
@@ -661,7 +676,7 @@ func _read_input(delta: float) -> Dictionary:
 	else:
 		inp["pitch"] = mv.y           # back (S, the stick pulled) = nose up
 		inp["roll"] = mv.x
-		if not pad and not free:
+		if control_mode == "direct" and not pad and not free:
 			# direct: the mouse is the stick (its speed is the deflection)
 			inp["pitch"] = clampf(float(inp["pitch"]) + dp / maxf(delta, 0.001) / 3.0 * float(_ic.get("mouse_stick", 1.6)), -1.0, 1.0)
 			inp["roll"] = clampf(float(inp["roll"]) - dy / maxf(delta, 0.001) / 3.0 * float(_ic.get("mouse_stick_roll", 2.4)), -1.0, 1.0)
@@ -730,7 +745,10 @@ func _instruct(inp: Dictionary) -> void:
 	for k: int in maxi(1, int(_ic.get("floor_look_s", 3))):
 		var ahead: Vector3 = s.pos + Vector3(s.vel.x, 0.0, s.vel.z) * float(k + 1)
 		low = minf(low, s.pos.y - _ground_y(Vector3(ahead.x, s.pos.y, ahead.z), s.pos.y - 2000.0))
-	var o: Dictionary = {"agl": low, "floor": s.gear_pos < 0.5 and phase == Phase.AIR}
+	# With Warn or Off, omit the floor calculation entirely. Passing the disabled
+	# sentinel as a height wraps its angle to PI and clamps a downward mouse aim flat.
+	var use_floor := s.gear_pos < 0.5 and phase == Phase.AIR and float(_ic.get("floor_m", 25.0)) != JetControlsMod.FLOOR_OFF
+	var o: Dictionary = {"agl": low, "floor": use_floor}
 	var ic: Dictionary = _ic
 	if easy != null:
 		ic = JetAssist.easy_floor(self, o)   # (Easy: the glide floor on the approach, none while the auto-land flies)
@@ -1513,7 +1531,7 @@ func hud_readout() -> Dictionary:
 		"speed": s.speed, "speed_kmh": shown_kmh(), "alt": maxf(0.0, s.pos.y - gy), "throttle": s.throttle,
 		"spool_l": s.spool(0), "spool_r": s.spool(1), "g": s.g_load, "aoa": s.aoa, "buffet": s.buffet, "stall": s.stall,
 		"gear": s.gear_pos, "gear_down": s.gear_down, "gear_broken": s.gear_broken, "flaps": s.flap_detent, "airbrake": s.brake_pos,
-		"mouse_aim": instructor_on or control_mode == "mouse_aim", "floor": instructor_floor, "chocked": chocked and phase == Phase.ROLL,
+		"mouse_aim": showing_aim(), "floor": instructor_floor, "chocked": chocked and phase == Phase.ROLL,
 		"fuel_pct": 100.0 * s.fuel / maxf(1.0, float(_fc.get("max", 100.0))),
 		"fuel_low": float(_fc.get("low", 25.0)), "fuel_crit": float(_fc.get("critical", 10.0)),
 		"ammo": ammo, "bombs": bombs, "hp_pct": 100.0 * health / maxf(1.0, float((GLData.table("jet").get("health", {}) as Dictionary).get("max", 100.0))),

@@ -29,6 +29,7 @@ func before_each() -> void:
 	for k: String in ["jet_assist_level", "jet_aim_pull", "jet_assist", "jet_controls", "jet_auto_gear", "jet_keys_w_climbs", "jet_ground_avoid", "jet_key_hints"]:
 		_keep[k] = GLSettings.values.get(k)
 	GLSettings.values["jet_aim_pull"] = false
+	GLSettings.values["jet_controls"] = "mouse_aim"
 	GLSettings.values["jet_keys_w_climbs"] = false
 	GLSettings.values["gore"] = "off"
 	_keep_phase = GameState.phase
@@ -239,6 +240,56 @@ func test_a_key_turn_is_the_same_at_30_60_and_144_hz() -> void:
 		gut.p("MEASURE key_turn_hz %s: %s" % [level, str(g)])
 		assert_almost_eq(float(g[0]), float(g[1]), maxf(1.0, absf(float(g[1])) * 0.05), "%s: 30 Hz vs 60 Hz (%s)" % [level, str(g)])
 		assert_almost_eq(float(g[2]), float(g[1]), maxf(1.0, absf(float(g[1])) * 0.05), "%s: 144 Hz vs 60 Hz" % level)
+
+
+func test_direct_mouse_points_and_holds_direction_with_free_look_and_pad() -> void:
+	var f := _fly("direct")
+	_airborne(f, MID, Vector3.FORWARD, 90.0)
+	f.agl = MID.y
+	f._read_input(DT)
+	_p.rotation.y -= 0.21
+	_p.set_look_pitch(0.12)
+	var inp := f._read_input(DT)
+	var target := JetInstructor.dir_of(-0.21, 0.12)
+	assert_true(f.instructor_on and f.showing_aim())
+	assert_almost_eq(f.aim_dir, target, Vector3.ONE * 0.001)
+	assert_gt(float(inp.roll), 0.01, "pointing right banks towards the ring")
+	f._read_input(DT)
+	assert_almost_eq(f.aim_dir, target, Vector3.ONE * 0.001, "no drift with the mouse still")
+	Input.action_press(&"jet_free_look")
+	_p.rotation.y += 0.37
+	f._read_input(DT)
+	Input.action_release(&"jet_free_look")
+	assert_almost_eq(f.aim_dir, target, Vector3.ONE * 0.001)
+	assert_gt(f.look.x, 0.3, "free look moves the camera only")
+	GLSettings.using_pad = true
+	_p.rotation.y += 0.11
+	f._read_input(DT)
+	assert_false(f.instructor_on or f.showing_aim(), "the pad retains manual steering and camera")
+	GLSettings.using_pad = false
+	_p.rotation.y += 0.07
+	f._read_input(DT)
+	assert_almost_eq(f.aim_dir, f.s.fwd().rotated(Vector3.UP, 0.07), Vector3.ONE * 0.001, "resume at the nose")
+
+
+func test_direct_optional_mouse_stick_and_keyboard_handoff() -> void:
+	var f := _fly("direct")
+	_airborne(f, MID, Vector3.FORWARD, 90.0)
+	f._read_input(DT)
+	Input.action_press(&"move_right")
+	f._read_input(DT)
+	Input.action_release(&"move_right")
+	assert_false(f.instructor_on, "manual keys take over")
+	_p.rotation.y -= 0.2
+	f._read_input(DT)
+	assert_true(f.instructor_on, "the first mouse motion wins over the key release")
+	GLSettings.values["jet_controls"] = "direct"
+	JetAssist.apply(f, &"direct")
+	_p.rotation.y -= 0.2
+	var inp := f._read_input(DT)
+	assert_false(f.instructor_on or f.showing_aim())
+	assert_gt(float(inp.roll), 0.5, "the original mouse stick is still available")
+	assert_almost_eq(f.aim_dir, f.s.fwd(), Vector3.ONE * 0.001)
 
 
 func test_direct_keys_roll_and_hold_the_bank() -> void:

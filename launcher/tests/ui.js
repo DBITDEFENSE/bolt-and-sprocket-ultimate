@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const config = require('../config.json');
 const feed = require('../feed.json');
+const Feed = require('../renderer/feed');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'czl-ui-'));
 const graphics = require('../src/graphics');
 const videoFile = path.join(dir, 'test-video.cfg');
@@ -15,7 +16,15 @@ app.commandLine.appendSwitch('mute-audio');
 const status = { installed: true, engineReady: true, onChannel: true, channels: config.channels, channel: config.channels[0], head: '1234567' };
 const ok = value => ({ ok: true, value });
 // Simulate a player on the previous build receiving a newer feed before checkout.
-const previousFeed = { ...feed, news: feed.news.filter(n => n.id !== 'winter-skies') };
+const [latest, previous] = Feed.visibleNews(feed, status.channel.id).filter(n => n.hero);
+assert.ok(latest && previous, 'the channel needs two featured stories for the update simulation');
+const headline = item => item.headline || item.title;
+const gallery = Feed.gallery(latest);
+assert.ok(gallery.length >= 2 && gallery[1].caption, 'the new story has a second photo with a caption');
+const coverFile = path.posix.basename(gallery[0].src);
+const fallbackFile = path.posix.basename(Feed.DEFAULT_IMAGE);
+assert.notEqual(coverFile, fallbackFile, 'the new cover must be distinguishable from fallback artwork');
+const previousFeed = { ...feed, news: feed.news.filter(n => n.id !== latest.id) };
 ipcMain.handle('boot', () => ok({ config, feed: previousFeed, status, settings: { autoCheck: false }, version: 'test' }));
 ipcMain.handle('status', () => ok(status));
 ipcMain.handle('getGraphics', () => ok(graphics.load(videoFile)));
@@ -35,9 +44,10 @@ async function test() {
   const w = new BrowserWindow({ width: 1080, height: 660, show: false,
     webPreferences: { preload: path.join(__dirname, '../preload.js'), sandbox: true, contextIsolation: true } });
   const run = code => w.webContents.executeJavaScript(code);
+  const thumbShows = file => "$('newsList').querySelector('.thumb').style.backgroundImage.includes(" + JSON.stringify('/' + file) + ")";
   // Model a launcher built before the new art. The file becomes readable on update.
   w.webContents.session.webRequest.onBeforeRequest((req, done) => {
-    done({ cancel: req.url.endsWith('/winter_night.png') && status.head === '1234567' });
+    done({ cancel: req.url.endsWith('/' + coverFile) && status.head === '1234567' });
   });
   await w.loadFile(path.join(__dirname, '../renderer/index.html'));
   const wait = async condition => {
@@ -48,7 +58,7 @@ async function test() {
     throw Error(condition);
   };
   await wait("document.querySelectorAll('.film').length > 0");
-  assert.equal(await run("$('heroTitle').textContent"), 'The Crash Trail');
+  assert.equal(await run("$('heroTitle').textContent"), headline(previous));
   assert.equal(await run("$('heroPause').getBoundingClientRect().right < document.querySelector('.home-right').getBoundingClientRect().left"), true);
   await run("$('heroNext').click()");
   assert.equal(await run("$('heroCount').textContent.startsWith('02')"), true);
@@ -66,23 +76,23 @@ async function test() {
   await wait("!$('checkBtn').disabled && $('playText').textContent === 'UPDATE'");
   assert.match(await run("$('progDetail').textContent"), /1234567.*7654321/);
   await run("$('newsTab').click()");
-  assert.equal(await run("$('newsList').firstElementChild.querySelector('.t').textContent"), 'Winter Skies');
-  assert.equal(await run("$('heroTitle').textContent"), 'Winter Skies');
-  await wait("$('newsList').querySelector('.thumb').style.backgroundImage.includes('map00_crossroads.png')");
+  assert.equal(await run("$('newsList').firstElementChild.querySelector('.t').textContent"), headline(latest));
+  assert.equal(await run("$('heroTitle').textContent"), headline(latest));
+  await wait(thumbShows(fallbackFile));
   await run("$('newsList').firstElementChild.click()");
-  await wait("!$('article').hidden && $('articleStrip').children.length === 2");
-  assert.equal(await run("$('articleTitle').textContent"), 'Winter skies over Crossroads');
+  await wait("!$('article').hidden && $('articleStrip').children.length === " + gallery.length);
+  assert.equal(await run("$('articleTitle').textContent"), latest.title);
   await run("$('articleNext').click()");
-  assert.match(await run("$('articleCaption').textContent"), /frost and wear/);
+  assert.equal(await run("$('articleCaption').textContent"), `2 / ${gallery.length}  ·  ${gallery[1].caption}`);
   await run("$('article').querySelector('.modal-x').click(); $('heroNext').click()");
-  assert.equal(await run("$('heroTitle').textContent"), 'The Crash Trail');
+  assert.equal(await run("$('heroTitle').textContent"), headline(previous));
   await run("$('checkBtn').click()");
   await wait("!$('checkBtn').disabled");
   assert.equal(checks, 2, 'manual refresh always available');
-  assert.equal(await run("$('heroTitle').textContent"), 'The Crash Trail', 'same feed preserves the selected slide');
+  assert.equal(await run("$('heroTitle').textContent"), headline(previous), 'same feed preserves the selected slide');
   await wait("$('playText').textContent === 'UPDATE'");
   await run("$('playBtn').click()");
-  await wait("$('playText').textContent === 'PLAY' && $('newsList').querySelector('.thumb').style.backgroundImage.includes('winter_night.png')");
+  await wait("$('playText').textContent === 'PLAY' && " + thumbShows(coverFile));
   await run("go('settings')");
   await wait("!$('setGraphics').disabled && $('setGraphics').value === 'auto'");
   await run("$('setGraphics').value = 'performance'; $('setGraphics').dispatchEvent(new Event('change'))");

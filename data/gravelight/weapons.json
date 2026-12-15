@@ -696,6 +696,47 @@
    "wall_price": 600,
    "upgraded": "m1_carbine_up"
   },
+  "lamplighter": {
+   "feel": {
+    "cam_pitch": 1.3,
+    "vm_back": 0.035,
+    "vm_climb": 5.0,
+    "shake": 0.08,
+    "fov_punch": 0.8,
+    "casing": "pistol",
+    "eye_relief": 0.24,
+    "ads_zoom": 0.82,
+    "vm_lift": 0.12,
+    "vm_side": 0.15,
+    "vm_roll": 3.0,
+    "vm_spring": 24.0,
+    "vm_damp": 0.68,
+    "vm_recover": 0.0
+   },
+   "name": "Lamplighter",
+   "class": "rifle",
+   "damage": 70,
+   "pellets": 1,
+   "rpm": 450,
+   "mode": "semi",
+   "mag": 15,
+   "reserve": 150,
+   "reload_partial": 1.9,
+   "reload_empty": 2.4,
+   "per_round_reload": false,
+   "ads_time": 0.21,
+   "sway": 0.27,
+   "penetration": 0,
+   "move_mult": 0.98,
+   "falloff_start": 30,
+   "falloff_end": 80,
+   "falloff_min": 0.7,
+   "spread_hip": 3.0,
+   "spread_ads": 0.3,
+   "limb_mults": {},
+   "wall_price": 700,
+   "upgraded": "lamplighter_up"
+  },
   "mp40": {
    "feel": {
     "eye_relief": 0.3,
@@ -942,6 +983,45 @@
    "limb_mults": {},
    "wall_price": 0,
    "upgraded": "ppsh41_up"
+  },
+  "bellwether": {
+   "feel": {
+    "cam_pitch": 0.42,
+    "cam_yaw": 0.45,
+    "vm_spring": 19.0,
+    "vm_back": 0.014,
+    "eye_relief": 0.28,
+    "ads_zoom": 0.88,
+    "vm_lift": 0.12,
+    "vm_climb": 2.0,
+    "vm_side": 0.15,
+    "vm_roll": 1.6,
+    "vm_damp": 0.72,
+    "vm_recover": 0.0
+   },
+   "name": "Bellwether",
+   "class": "smg",
+   "damage": 45,
+   "pellets": 1,
+   "rpm": 1000,
+   "mode": "auto",
+   "mag": 71,
+   "reserve": 284,
+   "reload_partial": 3.0,
+   "reload_empty": 3.6,
+   "per_round_reload": false,
+   "ads_time": 0.23,
+   "sway": 0.25,
+   "penetration": 0,
+   "move_mult": 0.97,
+   "falloff_start": 10,
+   "falloff_end": 30,
+   "falloff_min": 0.5,
+   "spread_hip": 4.0,
+   "spread_ads": 1.3,
+   "limb_mults": {},
+   "wall_price": 1800,
+   "upgraded": "bellwether_up"
   },
   "mg42": {
    "feel": {
@@ -2135,6 +2215,37 @@
    },
    "base": "m1_carbine"
   },
+  "lamplighter_up": {
+   "name": "Last Light",
+   "class": "rifle",
+   "damage": 150,
+   "pellets": 1,
+   "rpm": 750,
+   "mode": "semi",
+   "mag": 30,
+   "reserve": 300,
+   "reload_partial": 1.7,
+   "reload_empty": 2.2,
+   "per_round_reload": false,
+   "ads_time": 0.21,
+   "sway": 0.27,
+   "penetration": 1,
+   "move_mult": 0.98,
+   "falloff_start": 30,
+   "falloff_end": 80,
+   "falloff_min": 0.7,
+   "spread_hip": 3.0,
+   "spread_ads": 0.3,
+   "limb_mults": {},
+   "wall_price": 700,
+   "properties": {
+    "fire_modes": [
+     "semi",
+     "auto"
+    ]
+   },
+   "base": "lamplighter"
+  },
   "mp40_up": {
    "name": "Grabesgesang",
    "class": "smg",
@@ -2314,6 +2425,37 @@
     }
    },
    "base": "ppsh41"
+  },
+  "bellwether_up": {
+   "name": "The Ninth Toll",
+   "class": "smg",
+   "damage": 100,
+   "pellets": 1,
+   "rpm": 1000,
+   "mode": "auto",
+   "mag": 115,
+   "reserve": 460,
+   "reload_partial": 2.8,
+   "reload_empty": 3.4,
+   "per_round_reload": false,
+   "ads_time": 0.23,
+   "sway": 0.25,
+   "penetration": 0,
+   "move_mult": 0.97,
+   "falloff_start": 10,
+   "falloff_end": 30,
+   "falloff_min": 0.5,
+   "spread_hip": 4.0,
+   "spread_ads": 1.3,
+   "limb_mults": {},
+   "wall_price": 1800,
+   "properties": {
+    "frost": {
+     "slow": 0.3,
+     "dur": 2.0
+    }
+   },
+   "base": "bellwether"
   },
   "mg42_up": {
    "name": "Bone Saw",
@@ -3215,6 +3357,14 @@
     "h_swing": 0.24,
     "h_freq": 0.8
    },
+   "bellwether": {
+    "v": 0.34,
+    "v_growth": 0.07,
+    "v_max_mult": 1.7,
+    "h": 0.18,
+    "h_swing": 0.24,
+    "h_freq": 0.8
+   },
    "type100": {
     "v": 0.3,
     "v_growth": 0.045,
@@ -3270,6 +3420,10 @@
     "keep": 0.4
    },
    "m1_carbine": {
+    "v": 0.9,
+    "h": 0.2
+   },
+   "lamplighter": {
     "v": 0.9,
     "h": 0.2
    },

@@ -1,7 +1,9 @@
 extends Interactable
-## One authoritative destination per flight. Scheduled launches retain their
-## normal interception and dust rules. Only a directed flight can change the inn.
+## Player choices and the independent round-eight event share the same damage
+## and evacuation rules. Interceptable launches keep their dust sequence.
 const Chart := preload("res://gravelight/world/rocket/strike_chart.gd")
+const Cycle := preload("res://gravelight/world/rocket/impact_cycle.gd")
+const Damage := preload("res://gravelight/world/rocket/surface_damage.gd")
 const Ruins := preload("res://gravelight/world/rocket/inn_ruins.gd")
 const Bomber := preload("res://gravelight/world/airfield/evac_bomber.gd")
 const SEAT := Vector3(116.62,0,27.04)
@@ -14,6 +16,7 @@ var status: Label3D
 var feed: SubViewport
 var refresh := 0.0
 var destroyed := false
+var _live_collapse := false
 var bunker_marker := -1
 var marker := -1
 var falling: Node3D
@@ -22,6 +25,8 @@ var landing := Vector3.ZERO
 var who := 0
 var destination_map := Chart.HOME
 var scars: Array[Node3D] = []
+var history := PackedVector3Array()
+var cycle := Cycle.new()
 
 
 func _ready() -> void:
@@ -32,6 +37,9 @@ func _ready() -> void:
 	interact_size = Vector3(1.42,1.06,0.54)
 	interact_offset = Vector3(0,1.13,0)
 	super._ready()
+	cycle.name = "Incoming"
+	cycle.arrived.connect(_impact_at.bind(0, true))
+	add_child(cycle)
 	launch.directed_arrival.connect(_incoming)
 	launch.directed_cancelled.connect(_cancelled)
 	GLBus.flag_changed.connect(_flag)
@@ -152,12 +160,7 @@ func _incoming(at: Vector2,pid: int) -> void:
 		Net.mirror(self,&"_report",[destination_map])
 		destination_map = Chart.HOME
 		return
-	# Anchor to the topmost surface under the selected map point.
-	var p := Vector3(at.x,0,at.y)
-	var query := PhysicsRayQueryParameters3D.create(p+Vector3.UP*72,p-Vector3.UP*0.4,1)
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if not hit.is_empty():
-		p = hit.position
+	var p := Cycle.surface(map, at)
 	_descend(p)
 	Net.mirror(self,&"_descend",[p])
 
@@ -167,19 +170,22 @@ func _report(level: StringName) -> void:
 	map.hud.show_banner("IMPACT   /   "+Campaign.display_name(level).to_upper(),4.0)
 
 
-func _descend(at: Vector3) -> void:
+func _descend(at: Vector3, duration := 3.0) -> void:
+	if remaining >= 0.0 and landing.is_equal_approx(at):
+		remaining = duration
+		return
 	landing = at
-	remaining = 3.0
+	remaining = duration
 	if DisplayServer.get_name()!="headless":
 		falling = V2Model.rocket()
 		map.add_child(falling)
 		falling.global_rotation.z = PI
-		falling.global_position = at+Vector3.UP*132
+		falling.global_position = at+Vector3.UP*(13.9+remaining*39)
 		Props.smoke(falling,Vector3(0,-0.2,0),0.94,4.5,23)
 		if map.player.global_position.distance_to(SEAT)<6.5:
 			_monitor(at)
 	AudioDirector.play_3d("war_plane_down",at,3)
-	map.hud.show_banner("IMPACT   /   3",2.1)
+	map.hud.show_banner("IMPACT   /   %d" % ceili(remaining),minf(remaining,2.1))
 
 
 ## A short low-resolution camera insert lets the crew see the strike without
@@ -246,47 +252,99 @@ func _process(delta: float) -> void:
 
 
 func _impact() -> void:
-	var inn := Chart.INN.has_point(Vector2(landing.x,landing.z))
-	_burst(landing,inn)
-	Net.mirror(self,&"_burst",[landing,inn])
-	if inn and not destroyed:
-		for id: String in ROUTE:
-			var door := map.get_node_or_null("Gameplay/"+id) as BuyDoor
-			if door!=null:
-				door.open()
+	_impact_at(landing, who, false)
+
+
+func _impact_at(at: Vector3, pid: int, automatic: bool) -> void:
+	if not Net.is_authority() or bomber.departing or GameState.phase != GameState.Phase.PLAYING:
+		return
+	var inn := Chart.INN.has_point(Vector2(at.x, at.z))
+	var collapse := inn and not destroyed
+	var sequence := history.size()
+	_burst(at, inn, automatic, sequence, collapse)
+	Net.mirror(self, &"_burst", [at, inn, automatic, sequence, collapse])
+	if collapse:
 		GameState.set_flag(Bomber.RUIN)
 	for z: Zombie in map.director.active_zombies():
 		if not is_instance_valid(z) or not z.is_active() or z.global_position.y < -0.4:
 			continue
-		if (inn and _inside(z.global_position)) or z.global_position.distance_to(landing)<14:
-			z.take_damage(maxf(RoundManager.current_health()*4,5000),&"torso",&"v2_launch",who,&"explosive")
+		if (inn and _inside(z.global_position)) or z.global_position.distance_to(at)<14:
+			z.take_damage(maxf(RoundManager.current_health()*4,5000),&"torso",&"v2_launch",pid,&"explosive")
 
 
-func _burst(at: Vector3,inn: bool) -> void:
-	_clear_marker()
-	if is_instance_valid(falling):
-		falling.queue_free()
-	remaining = -1.0
+func _burst(at: Vector3, inn: bool, automatic: bool, sequence: int, collapse: bool) -> void:
+	if automatic:
+		cycle.finish()
+	else:
+		_clear_marker()
+		if is_instance_valid(falling):
+			falling.queue_free()
+		remaining = -1.0
+	# Reliable world events can reach a joining client before its snapshot.
+	# A gap belongs to that pending replay. Never append a suffix as a prefix.
+	if not inn and sequence != history.size():
+		return
 	AudioDirector.play_3d("explosion_large",at,9)
 	AudioDirector.play_2d("blast_rumble_far",-3)
 	ShermanEvent.shake_players(get_tree(),at,1.35,140)
 	if DisplayServer.get_name()!="headless":
 		Effects.explosion(at,24,"bomb")
-		var origin := Vector3(at.x,0,at.z) if inn else at
-		preload("res://gravelight/world/rocket/impact_plume.gd").spawn(map,origin,1.46 if inn else 1.0)
+		var origin := Vector3(at.x,0,at.z) if collapse else at
+		preload("res://gravelight/world/rocket/impact_plume.gd").spawn(map,origin,1.46 if collapse else 1.0)
 		BossFx.burst("smoke",at,get_tree(),3,5)
 	if inn:
+		if not collapse:
+			return
+		_live_collapse = not destroyed
 		AudioDirector.play_3d("a1_collapse",Vector3(12,4,8),6)
 		if DisplayServer.get_name()!="headless":
 			for i in 6:
 				var p := Vector3(4+i%3*8,1.6,3+int(i/3.0)*10)
 				get_tree().create_timer(0.08*(i+1)).timeout.connect(_collapse_at.bind(p))
 		return
-	var scar := build_scar(map,at)
-	scars.append(scar)
-	if scars.size()>4:
-		scars.pop_front().queue_free()
+	_record_impact(at, true)
 	map.hud.show_banner("IMPACT   /   CROSSROADS",2.0)
+
+
+func _record_impact(at: Vector3, recent: bool, fresh := true) -> void:
+	history.append(at)
+	Damage.break_surface(map, at)
+	if recent:
+		scars.append(build_scar(map, at, fresh))
+		if scars.size() > 8:
+			scars.pop_front().queue_free()
+
+
+## On reconnect send positions once, outside the repeated world snapshots.
+## Apply old geometry cuts in order without repeating the boom or awards.
+func resync_impacts(peer: int) -> void:
+	if not history.is_empty() or cycle.seconds > 0.0:
+		Net._rpc_world.rpc_id(peer, String(map.get_path_to(self)), &"_restore_impacts",
+			[history, cycle.point, cycle.seconds])
+	# The desk can be active during the round warning. Restore both markers
+	# independently, without starting a new launch or resetting its timer.
+	if remaining > 0.0:
+		Net._rpc_world.rpc_id(peer, String(map.get_path_to(self)), &"_restore_descent", [landing, remaining])
+	elif launch.destination.is_finite():
+		Net._rpc_world.rpc_id(peer, String(map.get_path_to(self)), &"_mark", [launch.destination, destination_map])
+	# The quest snapshot carries counts. A returning player also needs the
+	# physical note and its prompt gone, before or after the shelf moves.
+	for id: String in ["NoteA", "NoteB", "NoteC"]:
+		var note := map.get_node("Gameplay/" + id) as QuestNote
+		if note._taken:
+			Net._rpc_world.rpc_id(peer, String(map.get_path_to(note)), &"_net_taken", [])
+
+
+func _restore_impacts(points: PackedVector3Array, pending: Vector3, seconds: float) -> void:
+	for i in range(history.size(), points.size()):
+		_record_impact(points[i], i >= points.size() - 8, false)
+	if seconds > 0.0:
+		cycle.net_warning(pending, seconds)
+
+
+func _restore_descent(at: Vector3, seconds: float) -> void:
+	_mark(Vector2(at.x, at.z), Chart.HOME)
+	_descend(at, seconds)
 
 
 static func restore_site(root: MapRoot) -> void:
@@ -298,36 +356,13 @@ static func restore_site(root: MapRoot) -> void:
 	var hit := root.get_world_3d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty():
 		at = hit.position
-	build_scar(root,at)
+	Damage.break_surface(root,at)
+	build_scar(root,at,false)
 	Minimap.add_marker({"pos":at,"kind":"note","label":"Impact site","color":Color("ffad71"),"owner":0,"target":"any"})
 
 
-static func build_scar(root: MapRoot,at: Vector3) -> Node3D:
-	var scar := Node3D.new()
-	scar.name = "Impact"
-	scar.position = at
-	var ash := MeshInstance3D.new()
-	var sheet := PlaneMesh.new()
-	sheet.size = Vector2(14.8,14.8)
-	ash.mesh = sheet
-	var burn := ShaderMaterial.new()
-	burn.shader = preload("res://gravelight/world/c47/drag_scar.gdshader")
-	burn.set_shader_parameter("ember_patch",true)
-	ash.material_override = burn
-	ash.position.y = .043
-	ash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for i in 47:
-		var radial := Vector3.RIGHT.rotated(Vector3.UP,i*2.4)
-		var radius := 2.72+absf(sin(i*7.32))*2.86
-		var size := (6.2-radius)*(.17+.19*absf(cos(i*11)))
-		var shape := Vector3(.63,.41,1.27)*size
-		Props.obox(scar,radial*radius,shape,"rock_dark" if i%3 else "char",Vector3(18*sin(i),rad_to_deg(i*2.4),-21))
-	Props.bake(scar)
-	scar.add_child(ash)
-	root.add_child(scar)
-	if DisplayServer.get_name()!="headless":
-		Props.smoke(scar,Vector3.UP*0.2,1.2,3.5,23)
-	return scar
+static func build_scar(root: MapRoot, at: Vector3, fresh := true) -> Node3D:
+	return preload("res://gravelight/world/rocket/impact_ground.gd").build(root, at, fresh)
 
 
 func _collapse_at(p: Vector3) -> void:
@@ -346,36 +381,60 @@ static func _inside(p: Vector3) -> bool:
 
 func _silence(piece: Node3D) -> void:
 	piece.hide()
+	if piece is Interactable or piece is PerkSpot:
+		# Group lookups feed both bot errands and co-op use validation.
+		# Keep the node itself alive for mirrors already in flight.
+		for group: StringName in [&"interactables", &"ammo_boxes", &"perk_machines", &"perk_spots",
+				&"wall_buys", &"barricades", &"doors", &"lore_plaques", &"quest_radios"]:
+			if piece.is_in_group(group):
+				piece.remove_from_group(group)
+		piece.process_mode = Node.PROCESS_MODE_DISABLED
 	if piece is CollisionObject3D:
 		piece.collision_layer = 0
+		piece.collision_mask = 0
 	if piece is ZombieSpawn:
 		piece.enabled = false
 	for n: CollisionObject3D in piece.find_children("*","CollisionObject3D",true,false):
 		n.collision_layer = 0
+		n.collision_mask = 0
 
 
 ## Window glows, frost and the hanging sign live outside the baked shell.
 ## Keep the stair annex and its solid roof, and rescue readable story pages.
 func _clear_interior() -> void:
+	var opening := map.get_node_or_null("Gameplay/InnOpening") as InnOpening
+	if opening != null:
+		opening.cancel()
+	var room := map.get_node_or_null("Gameplay/InnSurvivors") as InnSurvivors
+	if room != null:
+		room.retire_room()
+	# Glassware is a set of zero-origin batches. Retire the actual placement
+	# slots, even if an earlier explosion already broke part of the shelf.
+	for shelf: Node in map.get_node("Reactive").get_children():
+		if shelf is ShatterSet:
+			for i: int in shelf.items.size():
+				if _inside(shelf.to_global(shelf.items[i][0])):
+					shelf.retire_item(i)
+			if shelf.broken_count() == shelf.items.size():
+				shelf.hide()
 	var papers := 0
 	for child: Node in map.get_children():
-		if child is SpotLight3D and _inside(child.global_position):
+		if (child is SpotLight3D or child is OmniLight3D) and _inside(child.global_position):
+			if child.name in [&"OCStairLamp", &"CellarHallLamp"]:
+				continue
 			child.hide()
 		elif child is ExtraPerson and _inside(child.spot()):
-			child.global_position += Vector3(22.63,0.03,4.26)-child.spot()
-			if MapState.current()!=null:
-				MapState.current().update_marker(child.marker_id,{"pos":child.spot(),"floor":MapState.current().data.floor_at(child.spot())})
+			child.relocate(Vector3(21.68, Ruins.FLOOR_Y, 5.45))
 		elif child is StoryProp and _inside(child.global_position):
-			child.global_position = Vector3(5.1+papers*1.14,0.082,0.91)
-			child.rotation = Vector3(-PI/2 if StoryProp.is_wall_style(child.style) else 0,PI,0)
+			child.global_position = Ruins.page_position(papers)
+			child.rotation = Vector3(PI/2 if StoryProp.is_wall_style(child.style) else 0, PI + 0.22 * sin(papers * 4.0), 0)
+			child.reset_physics_interpolation()
 			papers += 1
 	var land := map.get_node_or_null("Landscape")
 	if land!=null:
 		for piece in land.get_children():
-			if piece is MultiMeshInstance3D and piece.multimesh!=null and piece.multimesh.mesh is CylinderMesh:
-				# The multimesh bounds may not be available in a headless run.
-				if piece.multimesh.instance_count>0 and _inside(piece.multimesh.get_instance_transform(0).origin):
-					piece.hide()
+			if piece.has_meta(&"eave") and _inside(piece.to_global(piece.get_meta(&"eave"))):
+				piece.hide()
 	for branch in ["MapAmbience","DustMotes","Landscape/Batches","Landscape/InnSign"]:
 		var holder := map.get_node_or_null(branch)
 		if holder==null:
@@ -388,15 +447,38 @@ func _clear_interior() -> void:
 		for hit: Area3D in map.get_node(area).find_children("*","Area3D",true,false):
 			if _inside(hit.global_position) and (str(hit.name).begins_with("DecorHit") or area=="Reactive"):
 				hit.collision_layer = 0
+				hit.collision_mask = 0
 
 
 ## Keep the original spot indices, active reward and any ongoing transaction.
 ## Both crates face the open lane along the edge of the rubble.
 func _salvage() -> void:
+	# Reuse the same quest nodes, including any note already collected.
+	# The map, the dial and co-op still refer to the original node paths.
+	var radio := map.get_node("Gameplay/FieldRadio") as FieldRadio
+	radio.global_position = Ruins.RADIO_SHELF
+	radio.rotation.y = 0.0
+	radio.reset_physics_interpolation()
+	for id: String in ["NoteA", "NoteB"]:
+		var note := map.get_node("Gameplay/" + id) as QuestNote
+		note.global_position = Ruins.RADIO_SHELF + Vector3(-1.0 if id == "NoteA" else 1.0, 0.003, -0.07)
+		note.reset_physics_interpolation()
+	# A squad can leave a refill or parcel on a table or upstairs before
+	# the impact. Keep its transaction, counts, timer and replicated path.
+	var slot := 0
+	for child: Node in map.get_children():
+		if not (child is SquadCrate or child is SquadPouch or child is WeaponParcel):
+			continue
+		if (child is WeaponParcel and child.carried) or not _inside(child.global_position):
+			continue
+		var lift := 0.12 if child is WeaponParcel else 0.0
+		child.global_position = Ruins.loot_position(slot) + Vector3.UP * lift
+		child.reset_physics_interpolation()
+		slot += 1
 	for crate: MysteryCrate in get_tree().get_nodes_in_group(&"crate_spots"):
 		if map.is_ancestor_of(crate) and _inside(crate.global_position):
 			var upstairs := crate.global_position.y > 2.0
-			crate.global_position = Vector3(20.3,0.04,0.97) if upstairs else Vector3(23.05,0.04,12.15)
+			crate.global_position = Ruins.CRATE_UP if upstairs else Ruins.CRATE_HEARTH
 			crate.reset_physics_interpolation()
 			crate.set_sky(-1.0)
 	var ms := MapState.current()
@@ -409,27 +491,43 @@ func _salvage() -> void:
 	Minimap.add_marker({"pos":Vector3(12,0,8),"kind":"note","label":"Inn ruins","color":Color("ffad71"),"owner":0,"target":"any"})
 
 
+## Keep the whole subtree, including child models, prompts and lights.
+func _salvaged(piece: Node) -> bool:
+	var n := piece
+	while n != null and n != map:
+		if n is FieldRadio or n is QuestNote or n is MysteryCrate or n is LadderClimb or n is RocketLaunch or n.name == &"CellarTrapdoor":
+			return true
+		n = n.get_parent()
+	return false
+
+
 func _ruin() -> void:
 	if destroyed:
 		return
 	destroyed = true
 	_clear_interior()
+	# A joining client may have missed all open-door mirrors. The persistent
+	# flag restores the cleared path without broadcasting a second purchase.
+	for id: String in ROUTE:
+		var door := map.get_node_or_null("Gameplay/" + id) as BuyDoor
+		if door == null:
+			continue
+		if not door.is_open:
+			if Net.is_authority():
+				door.open()
+			else:
+				door._net_open()
+		if _inside(door.global_position):
+			_silence(door)
 	# Retire the door locally without activating the lost upstairs spawn zone.
 	var old_stairs := map.get_node("Gameplay/Door_Upstairs") as BuyDoor
 	old_stairs.is_open = true
-	old_stairs.remove_from_group(&"doors")
 	_silence(old_stairs)
 	for piece: Node3D in get_tree().get_nodes_in_group(&"inn_shell"):
 		if map.is_ancestor_of(piece):
 			_silence(piece)
 	# Hide individual placements in mixed library batches, keeping the cellar and yard.
-	for item: MultiMeshInstance3D in map.get_node("LibraryProps").find_children("*","MultiMeshInstance3D",true,false):
-		var mm := item.multimesh
-		for i in mm.instance_count:
-			var xf := mm.get_instance_transform(i)
-			if _inside(item.global_transform*xf.origin):
-				xf.origin.y = -160
-				mm.set_instance_transform(i,xf)
+	(map.get_node("LibraryProps") as PropScatter).retire_where(_inside)
 	for area: String in ["Gameplay","Reactive","Dressing","Lights"]:
 		var holder := map.get_node_or_null(area)
 		if holder==null:
@@ -437,12 +535,8 @@ func _ruin() -> void:
 		for piece: Node in holder.find_children("*","Node3D",true,false):
 			if not (piece is Interactable or piece is ZombieSpawn or piece is GeometryInstance3D or piece is Light3D or piece is PerkSpot):
 				continue
-			if piece is MysteryCrate or piece.get_parent() is MysteryCrate or piece.find_parent("Crate_*") is MysteryCrate:
-				continue
-			if piece is LadderClimb or piece is BuyDoor or piece is RocketLaunch or piece.name==&"CellarTrapdoor":
-				continue
 			var p: Vector3 = piece.global_position
-			if _inside(p) and (p!=Vector3.ZERO or piece is Interactable):
+			if _inside(p) and (p!=Vector3.ZERO or piece is Interactable) and not piece is BuyDoor and not _salvaged(piece):
 				_silence(piece)
 	for sp: ZombieSpawn in get_tree().get_nodes_in_group(&"zombie_spawns"):
 		var w := sp.window()
@@ -458,9 +552,17 @@ func _ruin() -> void:
 	var flak := map.get_node_or_null("FlakLine") as FlakLine
 	if flak!=null:
 		flak.cut_navmesh()
-	Ruins.build(map)
+	Ruins.build(map, _live_collapse)
+	_live_collapse = false
 	_salvage()
 	for p: Player in map.players.values():
+		if (is_instance_valid(p.interact_target) and not p.interact_target.is_in_group(&"interactables")) or \
+				(is_instance_valid(p._hold_node) and not p._hold_node.is_in_group(&"interactables")):
+			p.interact_target = null
+			p.prompt_text = ""
+			p.interact_progress = 0.0
+			p._hold_t = 0.0
+			p._set_hold_node(null)
 		if _inside(p.global_position) and (p.is_local or p.is_bot) and p.carry==null:
 			p.global_position = Vector3(12.0+p.player_id*0.81,0.2,7.83)
 			p.velocity = Vector3.ZERO

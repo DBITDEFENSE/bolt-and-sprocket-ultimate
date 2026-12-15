@@ -1,0 +1,3 @@
+GRAVELIGHT project documentation. The project retains its rights in the
+original scene, game art and code. Third-party materials visible in these
+gameplay captures remain under their existing licenses in ASSETS.md.

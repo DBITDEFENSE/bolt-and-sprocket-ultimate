@@ -122,6 +122,18 @@
     },
     "chalk.bowie": {
      "plate": "A frontier pattern knife, clip point, brass guard, a grip of stacked leather · a cattle dealer's, left on the nail when he went west"
+    },
+    "chalk.bren": {
+     "plate": "Night shift only. Return the key to the weighman."
+    },
+    "chalk.fg42": {
+     "plate": "The old well crew drew lots for this one."
+    },
+    "chalk.bellwether": {
+     "plate": "Count the bells. If you hear nine, leave the cart."
+    },
+    "chalk.lamplighter": {
+     "plate": "A wick tied to the chalk. The last man up shuts the door."
     }
    }
   },

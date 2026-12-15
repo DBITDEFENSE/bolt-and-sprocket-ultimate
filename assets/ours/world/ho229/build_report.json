@@ -121,7 +121,7 @@
  "nodes": {
   "Airbrake_L": 96,
   "Airbrake_R": 96,
-  "Airframe": 10562,
+  "Airframe": 11522,
   "Airframe_LOD1": 1616,
   "Airframe_LOD2": 344,
   "Ball_slip": 64,
@@ -131,7 +131,7 @@
   "Canopy_Hood_LOD1": 98,
   "Canopy_Hood_LOD2": 24,
   "Canopy_Inner": 612,
-  "Cockpit": 2606,
+  "Cockpit": 3810,
   "Dmg_L_1": 184,
   "Dmg_L_1_LOD1": 8,
   "Dmg_L_2": 184,
@@ -188,10 +188,10 @@
   "Stick": 136,
   "Throttle_L": 144,
   "Throttle_R": 144,
-  "WingOuter_L": 1920,
+  "WingOuter_L": 2052,
   "WingOuter_L_LOD1": 284,
   "WingOuter_L_LOD2": 58,
-  "WingOuter_R": 1912,
+  "WingOuter_R": 2044,
   "WingOuter_R_LOD1": 284,
   "WingOuter_R_LOD2": 58,
   "engine_l": 1908,
@@ -203,7 +203,7 @@
  },
  "tris": {
   "jacks": 840,
-  "lod0": 32446,
+  "lod0": 34874,
   "lod1": 3090,
   "lod2": 612
  }

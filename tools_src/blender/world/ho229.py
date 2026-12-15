@@ -846,6 +846,40 @@ def _panel_rot():
     return (90.0 - math.degrees(PANEL_TILT), 0.0, 0.0)
 
 
+def cabin_trim(ck, top):
+    """Close-up leather piping, worn dial bezels, trim screws and stitched harness fittings."""
+    for _, _, x, u, radius, _ in DIAL_LAYOUT:
+        # A raised machined lip beside each rubber seal. Keep the glass clear for the moving hands.
+        lip = bmesh.new()
+        rings = []
+        for r, h in ((radius + .008, .006), (radius + .006, .012), (radius + .004, .011)):
+            rings.append([lip.verts.new(panel_point(x + r * math.cos(a), u + r * math.sin(a), h))
+                          for a in (i * math.tau / 20 for i in range(20))])
+        for outside, inside in zip(rings, rings[1:]):
+            for i in range(len(outside)):
+                lip.faces.new([outside[i-1], outside[i], inside[i], inside[i-1]])
+        ck.add(lip, STEEL, True)
+    for x in (-.335, -.10, .10, .335):
+        for u in (-.097, .108):
+            W.cyl(ck, panel_point(x, u, .003), .007, .007, STEEL, rot=_panel_rot(), segs=6)
+    W.tube(ck, [(-.37, top.y + .021, top.z + .029), (-.33, top.y + .037, top.z + .033),
+                (.33, top.y + .037, top.z + .033), (.37, top.y + .021, top.z + .029)], .006, LEATHER, segs=6)
+    for s in (-1, 1):
+        # A row of shallow slats catches the sky between the main dials.
+        for i in range(5):
+            W.obox(ck, panel_point(.10 * s, .035 + .013 * i, .005), (.055, .006, .01),
+                   INTERIOR, rot=(-14, 0, 0), bevel=0)
+        # Harness buckles follow the seat back. Padded bolsters are visible through the open hood.
+        W.obox(ck, (s * .09, 2.09, -.803), (.067, .066, .013), STEEL, rot=(-10, 0, 0), bevel=0)
+        W.obox(ck, (s * .09, 2.09, -.813), (.046, .04, .008), "lib_canvas", rot=(-10, 0, 0), bevel=0)
+        W.obox(ck, (s * .158, 1.939, -.836), (.047, .485, .054), LEATHER, rot=(-10, 0, 0), bevel=.012)
+        # Saddle leather around the upper side of the cockpit. Keep the eye and canopy path clear.
+        W.tube(ck, [(s * .29, 2.12, -1.73), (s * .385, 2.13, -1.40), (s * .39, 2.13, -1.04),
+                    (s * .353, 2.115, -.77)], .019, LEATHER, segs=6)
+        for i in range(4):
+            W.obox(ck, (s * .296, 1.36 + i * .061, -1.2), (.065, .017, .25), BLACK, bevel=0)
+
+
 def cockpit(air):
     ck = Node("Cockpit", PANEL_C, parent=air)
     tub(ck)
@@ -884,6 +918,7 @@ def cockpit(air):
     bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
     ck.add(tmp, BLACK, False)
     top = panel_point(0.0, h1, 0.0)
+    cabin_trim(ck, top)
     W.box(ck, (-0.38, top.y - 0.005, top.z - 0.17), (0.38, top.y + 0.045, top.z + 0.035), "lib_leather__3b3129", 0.02)
     for (nm, cell, x, du, R, needles) in DIAL_LAYOUT:
         c = panel_point(x, du, 0.002)
@@ -1187,6 +1222,36 @@ def _on_top(x, z, lift):
     return Vector((x, S.upper_y(x, z) + lift, z))
 
 
+def skin_trim(air, outer):
+    """Raised inspection panels, dark seals and worn metal trim on the near skin only."""
+    for s in (-1.0, 1.0):
+        # A series of inset covers along the wing. The outside pair travel with the wreck's wing tips.
+        for node, x, z, rx, rz in [(air, 2.22, .72, .27, .34), (air, 4.50, .09, .23, .16),
+                                   (outer[s], 6.36, 1.94, .17, .14)]:
+            for scale, lift, mat in [(1.0, .013, COVE), (.87, .016, FRAME)]:
+                bm = bmesh.new()
+                ring = [bm.verts.new(_on_top(s*x + rx*scale*math.cos(a), z - rz*scale*math.sin(a), lift))
+                        for a in (i*math.tau/14 for i in range(14))]
+                centre = bm.verts.new(_on_top(s*x, z, lift))
+                for i in range(len(ring)):
+                    bm.faces.new((centre, ring[i-1], ring[i]))
+                if mat == COVE:
+                    base = [bm.verts.new(v.co - Vector((0, .036, 0))) for v in ring]
+                    for i in range(len(ring)):
+                        bm.faces.new((ring[i], ring[i-1], base[i-1], base[i]))
+                node.add(bm, mat, True)
+            W.obox(node, _on_top(s*x, z, .024), (.097, .018, .026), STEEL, bevel=0)
+            for a in range(4):
+                angle = math.tau * (a + .5) / 4
+                W.cyl(node, _on_top(s*x + rx*.68*math.cos(angle), z + rz*.68*math.sin(angle), .026),
+                      .013, .015, STEEL, segs=5)
+        # Segmented non-slip strips at the cockpit. Follow its curvature so edges never hover above the wing.
+        for n in range(6):
+            z = .15 + n * .21
+            pts = [_on_top(s * (.20 + .09*k), z, .012) for k in range(5)]
+            W.tube(air, pts, .016, COVE, segs=4)
+
+
 def damage_patch(node, cx, cz, R, seed, level=0):
     """A shot-away section of the top skin: the dark hole, its splintered plywood rim, the ribs and the spar across it,
     a few torn flaps of skin bent up round the edge (LOD1: a dark patch)."""
@@ -1383,6 +1448,7 @@ def build():
     guns(air)
     racks(air)
     cockpit_surround(air)
+    skin_trim(air, outer_nodes)
     cockpit(air)
     # battle damage (shown by Ho229Model from dmg.wing_l / wing_r) and the pilot (shown in flight)
     damage(air, outer_nodes)
@@ -1486,7 +1552,10 @@ def export():
                  "control surfaces, bays and doors cut out of the skin, the cockpit with working instruments, the engines, "
                  "canopy and gear as separate nodes (gravelight/world/airfield/ho229.gd, ho229_model.gd), LOD1/LOD2, the "
                  "flight anchors. Textures: our own (gen_ho229_textures.py: numerals from Pillow's bundled Aileron font, "
-                 "CC0). No markings.", "ho229.py")
+                 "CC0). Close trim uses our steel, canvas and leather for raised panels, dial bezels, buckles, "
+                 "vent slats and piping. No markings.", "ho229.py")
+    with open(os.path.join(OUT_DIR, "LICENSE.txt"), "a", encoding="utf-8", newline="\n") as f:
+        f.write("\nThis also covers the original cockpit trim and raised panels. The existing dial numerals use CC0 Aileron.\n")
     # the counts per LOD (the budget the unit test holds) and the anchors
     lod = {"lod0": 0, "lod1": 0, "lod2": 0, "jacks": 0}
     for nm, t in STATS.items():

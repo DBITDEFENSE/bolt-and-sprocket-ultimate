@@ -74,6 +74,41 @@ func test_glass_breaks_once() -> void:
 	assert_eq(ss.broken_count(), 2, "a blast breaks what is in reach and no more")
 
 
+func test_collapse_removes_only_the_targeted_stein_without_shatter_fx() -> void:
+	var shelf := ShatterSet.new()
+	shelf.items = [[Vector3(4, 1, 4), "stein", 1.0], [Vector3(4, -2, 4), "stein", 1.0]]
+	add_child_autofree(shelf)
+	assert_true(shelf.retire_item(0))
+	assert_eq(shelf._areas[0].collision_layer, 0)
+	assert_eq(shelf._areas[1].collision_layer, DecorHit.LAYER, "the cellar shares this mesh")
+	assert_false(shelf.break_item(0), "a later blast cannot shatter an absent mug")
+	assert_eq(shelf._sound_cd, 0.0)
+
+
+func test_ruin_visuals_use_authored_materials_and_preserve_the_baked_blocks() -> void:
+	const Ruins := preload("res://gravelight/world/rocket/inn_ruins.gd")
+	var root := Node3D.new()
+	add_child_autofree(root)
+	Ruins.build(root)
+	var scar := root.get_node("BurnScar")
+	var bodies := scar.find_children("*", "StaticBody3D", false, false)
+	assert_eq(bodies.size(), Ruins.BLOCKS.size())
+	for i in bodies.size():
+		var shape := bodies[i].get_child(0) as CollisionShape3D
+		var box := shape.shape as BoxShape3D
+		assert_eq(box.size, Ruins.BLOCKS[i][1])
+		assert_eq(bodies[i].position - Vector3.UP * box.size.y * 0.5, Ruins.BLOCKS[i][0])
+	var allowed := []
+	for key: String in ["rock_floor", "rock_dark", "brick_cellar", "beam", "char", "roof", "ember"]:
+		allowed.append(Mats.get_mat(key))
+	for mesh: MeshInstance3D in scar.find_children("*", "MeshInstance3D", false, false):
+		assert_true(allowed.has(mesh.material_override), "no fallback stones or white candle cores")
+	assert_false(Ruins._clear(Ruins.HATCH, 0.1))
+	assert_false(Ruins._clear(Ruins.CRATE_UP, 0.1))
+	for i in 6:
+		assert_false(Ruins._clear(Ruins.page_position(i), 0.1), "salvage is clear of loose timbers")
+
+
 func test_debris_contacts_world_and_leaves_repairs_intact() -> void:
 	var window := Barricade.new()
 	add_child_autofree(window)

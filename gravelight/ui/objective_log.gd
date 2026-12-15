@@ -142,6 +142,11 @@ static func quest_entries(qid: String, snap: Dictionary, qtext: Dictionary, lv: 
 		var sid: String = str(st.get("id", ""))
 		var status: String = {"complete": "done", "active": "current"}.get(str(st.get("status", "locked")), "future")
 		var t: Dictionary = texts.get(sid, {})
+		# Only the directions change after a permanent world event. Keep
+		# the original step, progress, node names and spoiler filtering.
+		var alternate: Dictionary = t.get("alternate", {})
+		if not alternate.is_empty() and eval(alternate.get("when", false), snap):
+			t = t.merged(alternate.get("text", {}), true)
 		var vars: Dictionary = step_vars(st, t, snap, qs.get("random", {}))
 		var v: Dictionary = step_view(t, status, lv, vars)
 		if v.is_empty():

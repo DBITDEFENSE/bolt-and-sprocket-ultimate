@@ -306,6 +306,29 @@ func test_pause_tabs_and_map_hook() -> void:
 
 # ---------------------------------------------------------------- T-086: the tab tells the step's story
 
+func test_inn_ruin_directions_keep_objective_ids_and_spoiler_rules() -> void:
+	var quest: Dictionary = data["quests"]["map00_radio"]
+	var steps := [{"id": "s1_notes", "status": "active", "n": 1, "target": 3},
+			{"id": "s2_tune", "status": "locked", "n": 0, "target": 3}]
+	var snap := {"flags": {"inn_destroyed": true}, "quests": {"map00_radio": {"steps": steps}}}
+	var rows := ObjectiveLog.quest_entries("map00_radio", snap, quest, "full", "ee", true)
+	assert_string_contains(rows[1].where, "Inn ruins")
+	assert_string_contains(rows[1].text, "1/3")
+	assert_eq(rows[1].nodes, PackedStringArray(["NoteA", "NoteB", "NoteC"]))
+	assert_false(rows[2].locatable)
+	steps[0].status = "complete"
+	steps[1].status = "active"
+	rows = ObjectiveLog.quest_entries("map00_radio", snap, quest, "hints", "ee", true)
+	assert_false(rows[2].locatable)
+	assert_false(rows[2].text.contains("3.120"))
+	rows = ObjectiveLog.quest_entries("map00_radio", snap, quest, "full", "ee", true)
+	assert_string_contains(rows[2].where, "Inn ruins")
+	assert_eq(rows[2].nodes, PackedStringArray(["FieldRadio"]))
+	snap.flags.clear()
+	rows = ObjectiveLog.quest_entries("map00_radio", snap, quest, "full", "ee", true)
+	assert_string_contains(rows[2].where, "Taproom", "intact match keeps the original cached directions")
+
+
 func test_map00_steps_have_a_story_and_a_setup_line() -> void:
 	var lines: Dictionary = GLData.load_json("res://data/gravelight/vo/lines.json")
 	for sid: String in ["s1_notes", "s2_tune"]:

@@ -773,7 +773,7 @@ func _drop_loot(s: Soldier) -> void:
 	if rng.randf() < float(l.get("weapon_chance", 0.6)):
 		var wp: WeaponParcel = WeaponParcel.make(s.weapon_id, 0, 0)
 		map.add_child(wp)
-		wp.global_position = at + Vector3(-0.6, 0.12, 0.3)
+		wp.global_position = SquadCrate.ground_point(map.get_world_3d(), at + Vector3(-0.6, 0.0, 0.3)) + Vector3.UP * 0.12
 		wp.rotation = Vector3(0.0, rng.randf() * TAU, PI * 0.5)
 		wp.build_greybox()
 		_loot_spawned(wp, "res://gravelight/world/weapon_parcel.gd", {"weapon_id": s.weapon_id, "for_pid": 0, "from_pid": 0})
@@ -785,7 +785,7 @@ func _drop_loot(s: Soldier) -> void:
 		gp.grenades = int(l.get("grenades", 2))
 		gp.seconds_left = float(l.get("loot_seconds", 90.0))
 		map.add_child(gp)
-		gp.global_position = at + Vector3(0.3, 0.0, -0.7)
+		gp.global_position = SquadCrate.ground_point(map.get_world_3d(), at + Vector3(0.3, 0.0, -0.7))
 		_loot_spawned(gp, "res://gravelight/world/squad_pouch.gd", {"grenades": gp.grenades})
 
 
@@ -794,10 +794,8 @@ func _drop_crate(at: Vector3) -> void:
 	var c: SquadCrate = SquadCrate.new()
 	c.uses_left = int(l.get("crate_uses", 4))
 	c.seconds_left = float(l.get("loot_seconds", 90.0))
+	c.position = map.to_local(SquadCrate.ground_point(map.get_world_3d(), at))
 	map.add_child(c)
-	var nav: RID = map.get_world_3d().navigation_map
-	var p: Vector3 = NavigationServer3D.map_get_closest_point(nav, at)
-	c.global_position = p if p.distance_to(at) < 3.0 else at
 	_loot_spawned(c, "res://gravelight/world/squad_crate.gd", {"uses_left": c.uses_left})
 
 

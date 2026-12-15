@@ -129,7 +129,7 @@ const m = new GameManager({ dataDir: path.join(tmp, 'data'), config, getSettings
     assert.match(calls[0], /^fetch origin /);
     assert.equal(calls[1], 'show origin/master:launcher/feed.json');
     assert.equal(mgr.feed._source, 'origin/master');
-    assert.equal(Feed.visibleNews(mgr.feed, 'stable')[0].id, 'winter-skies');
+    assert.equal(Feed.visibleNews(mgr.feed, 'stable')[0].id, 'crossroads-aftershock');
     assert.ok(calls.every(command => /^(fetch|show|rev-parse) /.test(command)));
   });
   await t('feed.json parses and every image resolves', () => {
@@ -219,7 +219,7 @@ const m = new GameManager({ dataDir: path.join(tmp, 'data'), config, getSettings
     assert.deepStrictEqual(Feed.visibleNews({ news: 'x' }, 'stable'), []);
     // the real feed leads with today's work on the stable channel
     const real = Feed.visibleNews(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'feed.json'), 'utf8')), 'stable');
-    assert.deepStrictEqual(real.slice(0, 8).map((n) => n.id), ['winter-skies', 'crossroads-crash-trail', 'crossroads-gameplay', 'u36-deep', 'u35-church', 'u34-dead', 'u33-anime-trailer', 'u32-moments']);
+    assert.deepStrictEqual(real.slice(0, 9).map((n) => n.id), ['crossroads-aftershock', 'winter-skies', 'crossroads-crash-trail', 'crossroads-gameplay', 'u36-deep', 'u35-church', 'u34-dead', 'u33-anime-trailer', 'u32-moments']);
     assert.equal(real[0].hero, true);
     assert.equal(Feed.gallery(real[0]).length, 2);
     assert.ok(real.filter((n) => n.hero).length >= 3, 'a carousel of three or more');

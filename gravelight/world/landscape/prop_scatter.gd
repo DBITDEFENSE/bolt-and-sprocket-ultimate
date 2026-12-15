@@ -57,8 +57,25 @@ func build() -> void:
 					mmi.material_override = mi.material_override
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				mmi.set_meta("prop_key", key)
+				mmi.set_meta(&"placements", xfs)
 				add_child(mmi)
 		proto.free()
+
+
+## Filter by the prop's original floor pivot, shared by every mesh of a
+## chair or shelf. A submesh origin can be outside the room or underground.
+func retire_where(contains: Callable) -> void:
+	for batch: Node in get_children():
+		if not batch is MultiMeshInstance3D or not batch.has_meta(&"placements"):
+			continue
+		var placements: Array = batch.get_meta(&"placements")
+		var removed := 0
+		for i: int in placements.size():
+			if contains.call(to_global((placements[i] as Transform3D).origin)):
+				batch.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+				removed += 1
+		if removed == placements.size():
+			batch.hide()
 
 
 ## How many props of `key` are placed (tests).

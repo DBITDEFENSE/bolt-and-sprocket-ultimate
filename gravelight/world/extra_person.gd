@@ -100,6 +100,23 @@ func spot() -> Vector3:
 	return talk.global_position if talk != null else global_position
 
 
+## A permanent move (the inn's upper floor is gone). The old home and the
+## current leg are both absolute positions, as is the separate favour item.
+func relocate(at: Vector3) -> void:
+	var shift := at - spot()
+	for body: PatronBody in bodies:
+		body.global_position += shift
+		body.reset_physics_interpolation()
+	talk.global_position = at
+	talk.reset_physics_interpolation()
+	_w_goal = Vector3.INF
+	_w_home = bodies[0].global_position if not bodies.is_empty() else at
+	_w_pause = float(_wander_cfg().get("first_pause_s", 4.0))
+	var ms := MapState.current()
+	if ms != null and marker_id >= 0:
+		ms.update_marker(marker_id, {"pos": at, "floor": ms.data.floor_at(at)})
+
+
 # ================================================================== talking
 
 func can_talk(p: Player) -> bool:

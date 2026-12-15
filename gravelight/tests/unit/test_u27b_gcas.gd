@@ -28,7 +28,7 @@ var _keep_phase: int = 0
 func before_each() -> void:
 	GLSettings.apply_bindings()   # (the actions the player and the jet poll exist only once applied)
 	_keep = {}
-	for k: String in ["jet_assist_level", "jet_aim_pull", "jet_ground_avoid", "jet_key_hints", "jet_assist"]:
+	for k: String in ["jet_assist_level", "jet_controls", "jet_aim_pull", "jet_ground_avoid", "jet_key_hints", "jet_assist"]:
 		_keep[k] = GLSettings.values.get(k)
 	GLSettings.values["jet_aim_pull"] = false
 	GLSettings.values["gore"] = "off"
@@ -215,6 +215,7 @@ func test_auto_saves_every_dive_of_the_matrix_on_each_level() -> void:
 ## The last moment a full pull still recovers (binary search on the pull's start, the same dive), and when the
 ## warning came: the warning leads it by at least warn_react_s.
 func test_warn_leads_the_last_possible_pull_by_a_second() -> void:
+	GLSettings.values["jet_controls"] = "direct"   # This fixture measures a sustained raw stick input.
 	for row: Array in [[30.0, 83.3, 380.0], [45.0, 118.0, 390.0], [20.0, 55.6, 300.0]]:
 		var dive: float = row[0]
 		var fwd: Vector3 = Vector3(0, 0, -1)
@@ -242,6 +243,7 @@ func test_warn_leads_the_last_possible_pull_by_a_second() -> void:
 
 
 func test_off_does_nothing() -> void:
+	GLSettings.values["jet_controls"] = "direct"   # Hold the original raw stick input all the way down.
 	var fwd: Vector3 = Vector3(0, 0, -1)
 	var f: JetFlight = _fly("direct", "off")   # (Direct: no instructor in the way of the dive)
 	_airborne(f, CENTER + Vector3(0, 300, 500), fwd, 83.3, -30.0)
@@ -254,7 +256,25 @@ func test_off_does_nothing() -> void:
 	assert_false(bool(r["warned"]), "no PULL UP on the HUD")
 	assert_true(bool(r["crashed"]), "(the dive held to the ground ends there: off means off)")
 	await _done(f)
-	# and off (or warn) takes the instructor's floor away too
+
+
+func test_direct_mouse_respects_the_selected_ground_mode() -> void:
+	GLSettings.values["jet_controls"] = "mouse_aim"
+	for mode in ["warn", "off"]:
+		var f := _fly("direct", mode)
+		_airborne(f, CENTER + Vector3.UP * 300, Vector3.FORWARD, 83.3)
+		var point := JetInstructor.dir_of(0, -0.37)
+		f.input_override = {"aim": point}
+		f.step(DT)
+		f.step(DT)
+		assert_true(f.instructor_on)
+		assert_false(f.instructor_floor, "mouse steering respects %s" % mode)
+		assert_lt(f.stick.x, 0.0, "a downward point pitches down in %s" % mode)
+		await _done(f)
+
+
+func test_assisted_floor_returns_after_switching_back_to_auto() -> void:
+	var fwd := Vector3.FORWARD
 	for gm: String in ["off", "warn"]:
 		var g: JetFlight = _fly("assisted", gm)
 		_airborne(g, CENTER + Vector3(0, 300, 500), fwd, 83.3)

@@ -331,6 +331,46 @@
    "alt": [],
    "notes": ""
   },
+  "lamplighter": {
+   "source": "opengameart",
+   "asset": "opengameart/tt-m1-carbine",
+   "glb": "res://assets/third_party/opengameart/tt-m1-carbine/model.glb",
+   "parts": {
+    "mag": "Mag",
+    "bolt": "Bolt",
+    "body": "Body"
+   },
+   "native": {
+    "forward": "+X",
+    "up": "+Y",
+    "origin": "bbox centre (the pack's own origin; not the grip)",
+    "length_m": 0.9159,
+    "real_length_m": 0.9,
+    "scale": 0.9826,
+    "size": [
+     0.9159,
+     0.1763,
+     0.047
+    ],
+    "bbox_min": [
+     -0.4852,
+     -0.0998,
+     -0.0158
+    ],
+    "bbox_max": [
+     0.4307,
+     0.0765,
+     0.0312
+    ],
+    "tris": 2632,
+    "materials": [
+     "UltimateLowPolyGuns"
+    ],
+    "textures": 1
+   },
+   "alt": [],
+   "notes": ""
+  },
   "mp40": {
    "source": "opengameart",
    "asset": "opengameart/tt-mp40",
@@ -551,6 +591,52 @@
    "notes": ""
   },
   "ppsh41": {
+   "source": "opengameart",
+   "asset": "opengameart/tt-ppsh41",
+   "glb": "res://assets/third_party/opengameart/tt-ppsh41/model.glb",
+   "parts": {
+    "mag": "Mag",
+    "bolt": "Bolt",
+    "body": "Body",
+    "trigger": "Trigger"
+   },
+   "native": {
+    "forward": "+X",
+    "up": "+Y",
+    "origin": "bbox centre (the pack's own origin; not the grip)",
+    "length_m": 0.8446,
+    "real_length_m": 0.84,
+    "scale": 0.9946,
+    "size": [
+     0.8446,
+     0.2019,
+     0.1512
+    ],
+    "bbox_min": [
+     -0.414,
+     -0.0935,
+     -0.0756
+    ],
+    "bbox_max": [
+     0.4306,
+     0.1084,
+     0.0756
+    ],
+    "tris": 4891,
+    "materials": [
+     "UltimateLowPolyGuns"
+    ],
+    "textures": 1,
+    "trigger_center": [
+     -0.0731,
+     0.0072,
+     0.0
+    ]
+   },
+   "alt": [],
+   "notes": "71-round drum as the Mag part."
+  },
+  "bellwether": {
    "source": "opengameart",
    "asset": "opengameart/tt-ppsh41",
    "glb": "res://assets/third_party/opengameart/tt-ppsh41/model.glb",
@@ -3979,6 +4065,7 @@
     "mp40": "9x19mm",
     "type100": "9x19mm",
     "ppsh41": "9x19mm",
+    "bellwether": "9x19mm",
     "webley": "44_Magnum",
     "kar98k": "7_62x54mmR",
     "gewehr43": "7_62x54mmR",
@@ -3989,6 +4076,7 @@
     "m1919": "7_62x51mm",
     "springfield": "7_62x51mm",
     "m1_carbine": "7_62x39mm",
+    "lamplighter": "7_62x39mm",
     "trench_gun": "12_Gauge",
     "sawed_off": "12_Gauge",
     "ptrs41": "50_BMG",

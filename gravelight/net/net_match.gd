@@ -302,6 +302,9 @@ func resync_peer(pid: int) -> void:
 	if p != null:
 		d = {"xf": p.global_transform, "inv": p.weapons.to_net(), "hp": p.hp, "downed": p.downed, "spec": p.spectating}
 	Net._rpc_resync.rpc_id(peer, d)
+	var desk := map.get_node_or_null("LaunchDesk")
+	if desk != null and desk.has_method("resync_impacts"):
+		desk.resync_impacts(peer)
 	for id: Variant in _zknown.keys():
 		var z: Zombie = _zknown[id] as Zombie
 		if z != null and is_instance_valid(z) and z.is_active() and not z.net_died:
@@ -591,11 +594,11 @@ func on_interact(pid: int, path: String, inv: Dictionary) -> void:
 	var p: Player = players.get(pid) as Player
 	if p == null or p.is_local or p.downed or p.spectating:
 		return
-	_apply_inventory(p, inv)
 	var n: Interactable = map.get_node_or_null(NodePath(path)) as Interactable
-	if n == null or n.global_position.distance_to(p.global_position) > 12.0:
-		push_warning("co-op: ignored a use of %s by player %d (%s)" % [path, pid, "no such node" if n == null else "too far"])
+	if n == null or not n.is_in_group(&"interactables") or n.global_position.distance_to(p.global_position) > 12.0:
+		push_warning("co-op: ignored a missing, retired or distant interaction at %s by player %d" % [path, pid])
 		return
+	_apply_inventory(p, inv)
 	if n.can_interact(p):
 		n.interact(p)
 	else:
@@ -604,7 +607,7 @@ func on_interact(pid: int, path: String, inv: Dictionary) -> void:
 
 func on_hold(pid: int, path: String, active: bool) -> void:
 	var n: Node = map.get_node_or_null(NodePath(path))
-	if n is Interactable and players.has(pid):
+	if n is Interactable and n.is_in_group(&"interactables") and players.has(pid):
 		(n as Interactable).hold_changed(players[pid] as Player, active)
 
 
@@ -1374,6 +1377,13 @@ func on_state(envelope: Dictionary) -> void:
 		GLBus.power_activated.emit()
 	for z: Variant in d.get("z", []):
 		GameState.open_zone(StringName(str(z)))
+	# A reconnecting client can have a different local perk seed. Resolve the
+	# host's layout before a collapse flag retires the machines inside the inn.
+	var pl_seed: int = int(d.get("pl", -1))
+	if pl_seed >= 0:
+		var pl: PerkLayout = PerkLayout.current(get_tree())
+		if pl != null and pl.seed_value != pl_seed:
+			pl._net_apply(pl_seed)
 	var flags: Dictionary = d.get("f", {})
 	for k: Variant in flags.keys():
 		if GameState.flags.get(k) != flags[k]:
@@ -1387,11 +1397,6 @@ func on_state(envelope: Dictionary) -> void:
 		for n: Node in get_tree().get_nodes_in_group(&"crate_spots"):
 			n.call("refresh")
 	PowerupManager._timers = (d.get("pu", {}) as Dictionary).duplicate()
-	var pl_seed: int = int(d.get("pl", -1))
-	if pl_seed >= 0:
-		var pl: PerkLayout = PerkLayout.current(get_tree())
-		if pl != null and pl.seed_value != pl_seed:
-			pl._net_apply(pl_seed)   # T-251: the host dealt from another seed than ours (a pinned one, a re-deal)
 	if d.has("wl"):
 		WeaponLocker.from_net(d["wl"] as Dictionary)   # T-263
 	coop.from_net(d.get("co", {}))

@@ -120,6 +120,18 @@ func _net_reveal() -> void:
 	revealed = true
 
 
+## The room and its posts no longer exist. Keep the node paths intact for
+## queued co-op messages, but retire their targets and any pending walks.
+func retire_room() -> void:
+	revealed = false
+	for s: InnSurvivor in survivors.values():
+		s.apply_state(InnSurvivor.State.HIDDEN, s.global_position, s.rotation.y)
+		s.target = null
+	survivors.clear()
+	hide()
+	process_mode = Node.PROCESS_MODE_DISABLED
+
+
 # ================================================================== state changes (host -> everyone)
 
 func set_state(s: InnSurvivor, st: InnSurvivor.State) -> void:

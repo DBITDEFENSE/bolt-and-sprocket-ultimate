@@ -137,6 +137,8 @@ var _cos_sig: String = ""
 ## T-092: the modelled body (null: the primitives are drawn) and the pose handed to it each frame.
 var person: PersonRig = null
 var _legs_d: Array = [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]
+var riding_rig: HorseRig
+var seated_weight := 0.0
 var _hand_t: Array = [null, null]
 var _poles: Array = [Vector3(-0.6, -1.0, 0.3), Vector3(0.6, -1.0, 0.3)]
 ## T-099: how the held gun sits (set_weapon, hold_of): "long" (the butt in the shoulder) or "pistol" (two hands, arms
@@ -1196,7 +1198,8 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 	var reloading: bool = (flags & NetMatch.PF_RELOAD) != 0 and not downed
 	var cooking: bool = (flags & NetMatch.PF_COOK) != 0 and not downed and WeaponHolder.throw_anim and not (get_parent() is Soldier)   # T-288 (a Soldier uses 128 for NF_REVIVE)
 	var ads_on: bool = (flags & NetMatch.PF_ADS) != 0 and not downed and not sprint and not reloading
-	var moving: bool = speed > 0.3
+	var riding := not downed and seated_weight > 0.0 and is_instance_valid(riding_rig)
+	var moving: bool = speed > 0.3 and not riding
 	_since_shot += delta
 	_act_t = maxf(0.0, _act_t - delta)
 	_gesture_t = maxf(0.0, _gesture_t - delta)
@@ -1204,7 +1207,7 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 		_hold[k] = maxf(0.0, float(_hold[k]) - delta)
 	_co_op_revive_hint()
 	# idle fidgets: calm (or, for a remote human, still and not shooting) for a while
-	var calm_now: bool = (calm if _ai() else _since_shot > 5.0) and not moving and not downed and not reloading
+	var calm_now: bool = (calm if _ai() else _since_shot > 5.0) and not moving and not downed and not reloading and not riding
 	if calm_now:
 		_still_t += delta
 		if _still_t > 2.5:
@@ -1279,6 +1282,8 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 	var lie_tilt: float = _lie_pose()   # T-351: the body tipped forward onto its belly / into the dive
 	var hip_y: float = 0.95 - 0.32 * _crouch_b - (absf(sin(p)) * 0.03 if moving else 0.0)
 	hip_y = lerpf(hip_y, 0.63, kneel)
+	if riding:
+		hip_y = lerpf(hip_y, 0.90, seated_weight)
 	_hips.position.y = hip_y
 	_hips.position.x = 0.022 * (life.shift if life != null else 0.0) * lw   # T-246: the weight on one hip
 	var lean: float = float(_build.get("lean", 0.0))
@@ -1292,6 +1297,8 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 		chest_x -= float((TakedownAnim.cfg().get("third_person", {}) as Dictionary).get("lean_deg", 18.0)) * (PI / 180.0) * _td_b * maxf(_td_ra, _td_la)
 		chest_x -= deg_to_rad(float(td_pose["lean"])) * _td_b
 	chest_x -= 0.19 * b_crate * sin(PI * clampf(pull * 1.25, 0.0, 1.0))
+	if riding:
+		chest_x -= (0.13 * smoothstep(1.0, 9.0, absf(riding_rig.speed)) + 0.48 * riding_rig.saddle_motion.y) * seated_weight
 	_chest.rotation.x = chest_x
 	_chest.rotation.y = sin(p) * 0.08 * swing + 0.25 * b_stretch * sin(t_now * 1.3) + (0.22 * life.look_yaw * lw if life != null else 0.0)
 	if _td_b > 0.0:
@@ -1530,9 +1537,11 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 	if person != null:
 		var pt: int = BotProf.t()
 		person.drive({"hips": _hips.position, "chest": _chest.basis, "head": _head.basis, "legs": _legs_d,
-			"hands": _hand_t, "poles": _poles, "plant": _down_b < 0.05, "hand_basis": _hand_b, "hand_w": _hand_w})
+			"hands": _hand_t, "poles": _poles, "plant": _down_b < 0.05 and not riding, "hand_basis": _hand_b, "hand_w": _hand_w})
+		if riding:
+			riding_rig.seat_rider(person.skeleton, seated_weight)
 		if get_parent() is Player or get_parent() is Soldier:
-			person.terrain_contact((flags & NetMatch.PF_FLOOR) != 0 and not downed and not lying and kneel < 0.05)
+			person.terrain_contact(not riding and (flags & NetMatch.PF_FLOOR) != 0 and not downed and not lying and kneel < 0.05)
 		person.face.set_expression(_face_state(downed, pose))
 		BotProf.add(&"pose.rig", pt)
 	# footsteps for nearby teammates

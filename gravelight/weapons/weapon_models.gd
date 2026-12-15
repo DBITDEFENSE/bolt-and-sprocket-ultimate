@@ -157,7 +157,16 @@ static func merge_static(n: Node3D) -> void:
 static func known_ids() -> PackedStringArray:
 	return PackedStringArray(["m1911", "walther_p38", "luger_p08", "webley", "kar98k", "m1_garand", "gewehr43", "m1_carbine", "mp40", "thompson", "stg44",
 		"trench_gun", "bar", "ppsh41", "mg42", "m1919", "sawed_off", "type100", "ptrs41", "springfield", "panzerschreck",
-		"fg42", "mosin_nagant", "bren", "sten", "flamethrower", "ashlight", "totenglocke", "elmsfeuer", "lodestone", "undertow", "gramophone", "trench_knife", "bowie", "etool", "frag"])
+		"fg42", "mosin_nagant", "bren", "sten", "lamplighter", "bellwether", "flamethrower", "ashlight", "totenglocke", "elmsfeuer", "lodestone", "undertow", "gramophone", "trench_knife", "bowie", "etool", "frag"])
+
+
+## The tunnel variants reuse their donor silhouettes in the procedural fallback too.
+func _w_lamplighter() -> void:
+	_w_m1_carbine()
+
+
+func _w_bellwether() -> void:
+	_w_ppsh41()
 
 
 # ================================================================== materials

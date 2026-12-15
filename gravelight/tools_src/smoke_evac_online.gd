@@ -3,6 +3,7 @@ extends Node
 ## Keep the test driver on the root across the network loading screen.
 const FAST := {"arm_down_at":0.2,"arm_down_seconds":0.5,"count_at":0.3,"ignite_at":1.1,"main_at":1.4,"liftoff_at":1.6,"gone_after":1.9}
 const MAP: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
+const Cycle := preload("res://gravelight/world/rocket/impact_cycle.gd")
 const HOST_TIMEOUT: float = 300.0
 const CLIENT_TIMEOUT: float = 280.0
 
@@ -16,6 +17,7 @@ var _fails: PackedStringArray = []
 var _client_result: Dictionary = {}
 var _done: bool = false
 var _log_path: String = ""
+var _resent_descent := false
 
 
 func _ready() -> void:
@@ -107,6 +109,17 @@ func _host_tick(_delta: float) -> void:
 				var desk = map.get_node("LaunchDesk")
 				desk.launch.cfg = desk.launch.cfg.duplicate(true)
 				desk.launch.cfg.merge(FAST,true)
+				# Force a non-inn district for this run so the client's later
+				# manual selection is still required to unlock the aircraft.
+				var data := MapData.for_map(&"map00_crossroads")
+				var rng := RandomNumberGenerator.new()
+				for sample in 500:
+					rng.seed = sample
+					var site := Cycle.pick(data, rng)
+					if site.distance_to(Vector2(-72,20)) < 6.0:
+						desk.cycle._rng.seed = sample
+						break
+				desk.cycle._round(8, true)
 				var patrol = map.get_node("IS2Pass")
 				patrol._round(patrol.arrival,false)
 				_goto("well")
@@ -119,7 +132,17 @@ func _host_tick(_delta: float) -> void:
 				_fail("client never reached galleries " + str(bike.global_position))
 				_finish()
 		"impact":
+			var desk = map.get_node("LaunchDesk")
+			if desk.remaining > 0.0 and desk.remaining < 2.0 and not _resent_descent:
+				# Replay the join packet over the wire during a live countdown.
+				desk.resync_impacts(Net.peer_of(2))
+				_resent_descent = true
+				_log("sent mid-flight history and descent")
 			if map.get_node("LaunchDesk").destroyed:
+				if not _resent_descent:
+					_fail("missed the mid-flight restore")
+				if map.get_node("LaunchDesk").history.size()!=1:
+					_fail("missing or repeated environmental impact on host")
 				_log("client selected, ruins present on host")
 				_goto("vote")
 			elif _step_t>40:
@@ -222,6 +245,11 @@ func _client_tick(_delta: float) -> void:
 		"impact":
 			var plane = map.get_node("EvacBomber")
 			if plane.ready_to_leave and map.has_node("BurnScar") and GameState.is_zone_open(&"HALLE_ZWEI"):
+				var history: PackedVector3Array = map.get_node("LaunchDesk").history
+				if history.size()!=1 or Vector2(history[0].x,history[0].z).distance_to(Vector2(-72,20)) >= 6.0:
+					_fail("client missed the host's Hangar 01 impact")
+				else:
+					_log("client sees one shared Hangar 01 impact")
 				_log("client sees ruins and open hangar")
 				_goto("vote")
 		"vote":

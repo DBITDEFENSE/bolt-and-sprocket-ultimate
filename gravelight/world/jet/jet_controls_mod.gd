@@ -376,7 +376,11 @@ func _key_roll(f: JetFlight, inp: Dictionary) -> void:
 	var p_max: float = maxf(0.05, FlightModel.roll_rate_max(maxf(1.0, s.vel.length()), f.fm))
 	var rg: float = float(f._ic.get("roll_gain", 4.0))
 	var rd: float = float(f._ic.get("roll_damp", 0.25))
-	if f.control_mode == "mouse_aim":
+	if f.control_mode == "mouse_aim" and not f.direct_manual:
+		if f.assist_level == &"direct":
+			# A fresh mouse input takes priority over the keyboard's settle timer.
+			bank_hold = INF
+			return
 		if not steering and (settle_t > 0.0 or absf(kyaw) > 0.0001):
 			# (damped harder than the instructor's turn law: the wings come level without rolling past)
 			inp["roll"] = clampf((rg * -bank - float(kc.get("settle_roll_damp", 0.8)) * s.p) / p_max, -1.0, 1.0)

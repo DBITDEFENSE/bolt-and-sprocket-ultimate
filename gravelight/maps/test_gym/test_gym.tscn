@@ -1916,6 +1916,11 @@ transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 55.9
 script = ExtResource("7_f1xm0")
 weapon_id = &"stg44"
 
+[node name="WallBuy_lamplighter" type="Node3D" parent="Gameplay" unique_id=1665722037]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 55.98, 1.5, 30.9)
+script = ExtResource("7_f1xm0")
+weapon_id = &"lamplighter"
+
 [node name="WallBuy_trench_gun" type="Node3D" parent="Gameplay" unique_id=2021544811]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 55.98, 2.45, 2.3)
 script = ExtResource("7_f1xm0")
@@ -1970,6 +1975,11 @@ weapon_id = &"bren"
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 55.98, 2.45, 28.3)
 script = ExtResource("7_f1xm0")
 weapon_id = &"sten"
+
+[node name="WallBuy_bellwether" type="Node3D" parent="Gameplay" unique_id=1665722038]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 55.98, 2.45, 30.9)
+script = ExtResource("7_f1xm0")
+weapon_id = &"bellwether"
 
 [node name="WallBuy_ptrs41" type="Node3D" parent="Gameplay" unique_id=253614274]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 55.98, 3.4, 2.3)

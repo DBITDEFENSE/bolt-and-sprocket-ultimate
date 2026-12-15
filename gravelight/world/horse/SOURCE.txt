@@ -1,0 +1,8 @@
+Title: Crossroads Noriker and tack
+Author: GRAVELIGHT project
+Source: Original runtime geometry, rig and movement in the existing horse system
+License: Ours (original project assets)
+Credit line: GRAVELIGHT
+Downloaded: No. Updated 2026-12-14.
+Files used: horse.gd, horse_mesh.gd, horse_rig.gd and the mounted pose in ../../player/remote_body.gd
+Game use: Procedural coat, face, bridle, saddle blanket, shoes, panniers, new rider poses and gait detail. The existing sound bank and material library retain their credits.

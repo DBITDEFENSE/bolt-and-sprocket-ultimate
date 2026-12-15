@@ -32,3 +32,13 @@ Downloaded: No
 Files used: winter_night.png and winter_enamel.png are unchanged 1280x720 copies of
 docs/captures/immersion_skyline/night.png and docs/captures/immersion_skyline/enamel.png.
 Game use: Launcher News gallery and carousel only.
+
+Title: After the Fall
+Author: GRAVELIGHT project
+Source: Godot 4.7.2, gravelight/tools_src/smoke_impact_cycle.tscn, 2026-12-14
+License: Ours, subject to the asset credits in ASSETS.md
+Credit line: GRAVELIGHT
+Downloaded: No
+Files used: crossroads_bomber.jpg and crossroads_wing.jpg, unedited in-game
+960x540 captures from the --shots --news run, with the aircraft assembled.
+Game use: Launcher News gallery and carousel only.

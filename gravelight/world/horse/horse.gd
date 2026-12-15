@@ -273,44 +273,24 @@ func _show_tack() -> void:
 		return
 	if upgrades.has("shoes"):
 		for leg: int in 4:
-			var j: Array = HorseMesh.leg_joints(leg)
-			var foot: Vector3 = j[5]
-			var g: Node3D = Node3D.new()
-			g.name = "Shoe_" + HorseGait.LEG_NAMES[leg]
-			Props.cyl(g, Vector3(0, 0.009, 0.0), 0.082, 0.018, "steel")
-			for sx: float in [-0.05, 0.05]:   # the studs at the heels
-				Props.cyl(g, Vector3(sx, 0.0, 0.05), 0.012, 0.022, "iron")
-			_tack_nodes.append(rig.attach("%s_D" % HorseGait.LEG_NAMES[leg], g, foot))
+			var shoe := _gear("shoes", "Shoe_" + HorseGait.LEG_NAMES[leg])
+			_tack_nodes.append(rig.attach("%s_D" % HorseGait.LEG_NAMES[leg], shoe, HorseMesh.leg_joints(leg)[5]))
 	if upgrades.has("saddle"):
-		var sg: Node3D = _model_group("SaddleKit")
-		for sx: float in [-1.0, 1.0]:
-			Props.block(sg, Vector3(sx * 0.37, 1.10, 0.16), Vector3(sx * 0.5, 1.42, 0.46), "leather", false)       # a saddlebag
-			Props.block(sg, Vector3(sx * 0.365, 1.38, 0.15), Vector3(sx * 0.51, 1.44, 0.47), "leather", false)      # its flap
-			Props.block(sg, Vector3(sx * 0.505, 1.24, 0.29), Vector3(sx * 0.515, 1.4, 0.33), "brass", false)        # the buckle strap
-			Props.block(sg, Vector3(sx * 0.33, 1.42, -0.5), Vector3(sx * 0.43, 1.56, -0.36), "leather", false)      # a knee roll
-		Props.block(sg, Vector3(-0.4, 1.555, 0.27), Vector3(0.4, 1.575, 0.35), "leather", false)                  # the strap over the back
-		Props.cyl(sg, Vector3(0.0, 1.645, 0.2), 0.075, 0.64, "cloth_green", Vector3(0, 0, 90))                    # the rolled blanket
-		for sx2: float in [-0.2, 0.2]:
-			Props.cyl(sg, Vector3(sx2, 1.645, 0.2), 0.079, 0.03, "leather", Vector3(0, 0, 90))
-		_tack_nodes.append(rig.attach("Body", sg, Vector3.ZERO))
+		_tack_nodes.append(rig.attach("Body", _gear("saddle", "SaddleKit"), Vector3.ZERO))
 	if upgrades.has("barding"):
-		var bg: Node3D = _model_group("Barding")
-		Props.block(bg, Vector3(-0.2, 1.0, -0.94), Vector3(0.2, 1.42, -0.86), "leather", false)                   # the breast pad
-		for row: int in 3:
-			for sx3: float in [-0.12, 0.0, 0.12]:
-				Props.cyl(bg, Vector3(sx3, 1.1 + 0.12 * float(row), -0.945), 0.016, 0.012, "iron", Vector3(90, 0, 0))   # its rivets
-		for sx4: float in [-1.0, 1.0]:
-			Props.block(bg, Vector3(sx4 * 0.2, 0.98, -0.9), Vector3(sx4 * 0.33, 1.44, -0.76), "leather", false)       # round the shoulder
-			Props.block(bg, Vector3(sx4 * 0.3, 1.02, -0.8), Vector3(sx4 * 0.39, 1.46, -0.56), "leather", false)
-		Props.block(bg, Vector3(-0.31, 1.59, -0.68), Vector3(0.31, 1.615, -0.6), "leather", false)                # the strap over the withers
-		_tack_nodes.append(rig.attach("Body", bg, Vector3.ZERO))
+		_tack_nodes.append(rig.attach("Body", _gear("barding", "Barding"), Vector3.ZERO))
 
 
-## A holder whose children are placed in the model's rest axes (attach it to a bone with rest_point ZERO).
-func _model_group(n: String) -> Node3D:
-	var g: Node3D = Node3D.new()
-	g.name = n
-	return g
+func _gear(item: String, label: String) -> Node3D:
+	var group := Node3D.new()
+	group.name = label
+	var model := MeshInstance3D.new()
+	model.name = "Tack"
+	model.mesh = HorseMesh.tack_mesh(item)
+	model.visibility_range_end = 38.0
+	model.visibility_range_end_margin = 3.0
+	group.add_child(model)
+	return group
 
 
 # ================================================================== mount / dismount
@@ -361,6 +341,7 @@ func _begin_dismount() -> void:
 
 func _finish_dismount() -> void:
 	var p: Player = rider
+	_remote_seat(p, 0.0)
 	rider = null
 	mode = Mode.LOOSE
 	_t = 0.0
@@ -680,12 +661,19 @@ func _trample() -> void:
 
 # ================================================================== riding
 
+func _remote_seat(p: Player, weight: float) -> void:
+	if is_instance_valid(p) and not p.is_local and is_instance_valid(p.remote_body):
+		p.remote_body.riding_rig = rig if weight > 0.0 else null
+		p.remote_body.seated_weight = weight
+
+
 func _tick_mount(delta: float) -> void:
 	var p: Player = rider
 	if p == null:
 		return
 	var dur: float = float(_r.get("mount_s", 1.0))
 	var k: float = clampf(_t / dur, 0.0, 1.0)
+	_remote_seat(p, smoothstep(0.35, 1.0, k))
 	if _host_unseats(p):
 		return
 	if p.is_local:
@@ -710,9 +698,10 @@ func _tick_mount(delta: float) -> void:
 		p.rotation.y = lerp_angle(_yaw0, rotation.y, smoothstep(0.0, 1.0, k))
 		p.global_position = pos
 		p.velocity = Vector3.ZERO
-		p.carry_head = head
-		p.carry_roll = roll
-		p.carry_pitch = 0.1 * sin(k * PI)
+		var scale_motion := _ride_motion()
+		p.carry_head = head * scale_motion
+		p.carry_roll = roll * scale_motion
+		p.carry_pitch = 0.1 * sin(k * PI) * scale_motion
 		_place_hands(clampf(k * 2.0, 0.0, 1.0))
 	if k >= 1.0:
 		mode = Mode.RIDDEN
@@ -728,6 +717,7 @@ func _tick_mount(delta: float) -> void:
 
 func _abort_mount() -> void:
 	var p: Player = rider
+	_remote_seat(p, 0.0)
 	rider = null
 	mode = Mode.LOOSE
 	_hands_on = false
@@ -746,6 +736,7 @@ func _tick_ridden(delta: float) -> void:
 	if _host_unseats(p):
 		return
 	if not p.is_local:
+		_remote_seat(p, 1.0)
 		_follow_rider(delta)
 		return
 	if not p.is_alive() or p.downed or p.carry != self or p.has_status(&"knockdown"):
@@ -803,6 +794,12 @@ func _tick_ridden(delta: float) -> void:
 		p.use_interactable(use)   # the host decides (and mirrors it); solo runs it here
 
 
+static func _ride_motion() -> float:
+	if bool(GLSettings.values.get("reduce_camera_motion", false)):
+		return 0.0
+	return clampf(float(GLSettings.values.get("screen_shake", 1.0)), 0.0, 1.0)
+
+
 ## The rider in the saddle: the body under the seat, the view riding the gait, the hands on the gun or the reins.
 func _seat_rider(p: Player, delta: float) -> void:
 	p.global_position = seat_feet()
@@ -811,11 +808,18 @@ func _seat_rider(p: Player, delta: float) -> void:
 	var fc: Dictionary = _blk("fire")
 	var sway: float = HorseRules.fire_sway(g, fc)
 	var rock: float = HorseRules.view_rock(p.weapons.ads_t if p.weapons != null and p.carry_fire else 0.0, fc)
-	var sm: Vector3 = HorseGait.saddle_motion(g, rig.phase)
-	p.carry_pitch = sm.y * 0.6 * rock + 0.01 * sway * sin(TAU * 2.0 * rig.phase)
-	p.carry_roll = -sm.z * 0.8 * rock - steer * 0.03 * clampf(absf(speed) / 5.0, 0.0, 1.0) + 0.008 * sway * sin(TAU * rig.phase)
-	p.carry_head = Vector3(0.012 * sway * sin(TAU * rig.phase), 0.0, 0.0)
-	p.carry_fov = 6.0 * clampf((absf(speed) - 5.0) / 4.5, 0.0, 1.0)
+	var sm := rig.saddle_motion
+	var scale_motion := _ride_motion()
+	var follow := 1.0 - exp(-15.0 * delta) if scale_motion > 0.0 else 1.0
+	var wave := sin(TAU * rig.phase)
+	var bank := steer * 0.03 * clampf(absf(speed) / 5.0, 0.0, 1.0)
+	# The seat already lifts the player. Knees take part of the vertical
+	# motion, and the rider settles through changes of gait and turns.
+	var head_offset := Vector3(0.012 * sway * wave, -0.4 * sm.x, 0.115 * sm.y)
+	p.carry_pitch = lerpf(p.carry_pitch, (sm.y * 0.56 * rock + 0.009 * sway * sin(TAU * 2.0 * rig.phase)) * scale_motion, follow)
+	p.carry_roll = lerpf(p.carry_roll, (-sm.z * 0.8 * rock - bank + 0.008 * sway * wave) * scale_motion, follow)
+	p.carry_head = p.carry_head.lerp(head_offset * scale_motion, follow)
+	p.carry_fov = lerpf(p.carry_fov, 6.0 * smoothstep(5.0, 9.5, absf(speed)) * scale_motion, follow)
 	# the way down is said once, for the first seconds in the saddle (the Player shows no prompt while carried)
 	p.prompt_text = "Hold [%s] or press [%s] to get down" % [Interactable.prompt_key(&"interact"), Interactable.prompt_key(&"jump")] if _t < 5.0 and rides <= 3 else ""
 	# T-262: the gun is up at every gait; at a gallop the hands rest on the reins until the weapon is wanted
@@ -884,12 +888,14 @@ func _tick_dismount(delta: float) -> void:
 		return
 	var dur: float = float(_r.get("dismount_s", 0.7))
 	var k: float = clampf(_t / dur, 0.0, 1.0)
+	_remote_seat(p, 1.0 - smoothstep(0.0, 0.74, k))
 	if p.is_local and p.carry == self:
 		var a: float = smoothstep(0.0, 1.0, k)
 		p.global_position = _from.lerp(_to, a) + Vector3.UP * (0.22 * sin(a * PI))
 		p.velocity = Vector3.ZERO
-		p.carry_roll = -0.12 * sin(a * PI)
-		p.carry_head = Vector3(0, -0.04 * sin(a * PI), 0)
+		var scale_motion := _ride_motion()
+		p.carry_roll = -0.12 * sin(a * PI) * scale_motion
+		p.carry_head = Vector3(0, -0.04 * sin(a * PI) * scale_motion, 0)
 		p.carry_pitch = 0.0
 		p.carry_fov = 0.0
 		_place_hands(1.0 - a)

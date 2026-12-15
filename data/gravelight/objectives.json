@@ -880,6 +880,15 @@
           "hint": "Glasmacher's technician wrote his frequencies down and left them about the inn: three scraps, numbered like chapters. ({n}/3)",
           "guide": "Pick up the three notes: Note I (3.120) under the beer stein on the taproom mantel; Note II (5.785) in the technician's trunk in Upstairs Room 2 (Door 1, 750); Note III (7.440) nailed to the hayloft beam in the stable (Door 2, 1,000). ({n}/3)",
           "where": "Taproom mantel · Upstairs Room 2 · Stable hayloft",
+          "alternate": {
+            "when": { "flag": "inn_destroyed" },
+            "text": {
+              "story": "The blast tore the bar and the guest rooms apart. The field set survived. Two of the innkeeper’s numbered scraps turned up near the old stairs. The third was kept outside the inn.",
+              "hint": "Look near the old stairs for the radio and the scraps that survived the blast. The stable is still standing. ({n}/3)",
+              "guide": "Find the shelf on the north face of the rubble in the southwest corner of the inn. Notes I (3.120) and II (5.785) flank the radio. Note III (7.440) is still on the stable hayloft beam. ({n}/3)",
+              "where": "Inn ruins · Stable hayloft"
+            }
+          },
           "nodes": [
             "NoteA",
             "NoteB",
@@ -893,6 +902,15 @@
           "hint": "The radio behind the bar keeps calling for Gravelight. Read the notes in their order and the dial will answer. ({n}/{target})",
           "guide": "At the field radio behind the taproom bar, hold USE and turn the dial: lock 3.120, then 5.785, then 7.440. A wrong frequency bursts static (and draws zombies) and starts the order again. ({n}/{target} locked)",
           "where": "Taproom, behind the bar",
+          "alternate": {
+            "when": { "flag": "inn_destroyed" },
+            "text": {
+              "story": "The field set still crackles among the ruins. Tune each frequency from lowest to highest. A wrong lock will draw the dead and reset the sequence.",
+              "hint": "The radio survived the blast. Follow the static to the old stairs and tune the frequencies in order. ({n}/{target})",
+              "guide": "Hold USE at the radio on the shelf in the southwest corner of the ruined inn. Lock 3.120, then 5.785, then 7.440. ({n}/{target} locked)",
+              "where": "Inn ruins · Shelf by the old stairs"
+            }
+          },
           "nodes": [
             "FieldRadio"
           ]

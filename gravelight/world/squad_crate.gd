@@ -8,6 +8,21 @@ extends AmmoBox
 @export var seconds_left: float = 90.0
 
 
+## The navigation mesh is raised above the real floor. Use its horizontal
+## position, then find support before creating the crate's own solid body.
+## The host sends this final position to every peer.
+static func ground_point(world: World3D, at: Vector3) -> Vector3:
+	var nav := world.navigation_map
+	var point := at
+	if NavigationServer3D.map_get_iteration_id(nav) > 0:
+		var near := NavigationServer3D.map_get_closest_point(nav, at)
+		if near.is_finite() and near.distance_to(at) < 3.0:
+			point = near
+	var query := PhysicsRayQueryParameters3D.create(point + Vector3.UP * 0.45, point + Vector3.DOWN * 1.5, 1)
+	var hit := world.direct_space_state.intersect_ray(query)
+	return point if hit.is_empty() else hit.position
+
+
 func _ready() -> void:
 	box_name = "relief squad crate"
 	super._ready()
