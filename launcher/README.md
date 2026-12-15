@@ -44,8 +44,13 @@ fullscreen, **Safe mode** (leaves out `--render-thread separate`), extra argumen
 
 ## For the owner: posting news
 News, the hero carousel and the channel list come from **`launcher/feed.json` on the branch of the channel the
-player is on** (read with `git show origin/<branch>:launcher/feed.json` after each fetch). Edit it, push, and every
-launcher shows it on its next start. No launcher rebuild.
+player is on** (read with `git show origin/<branch>:launcher/feed.json` after each fetch). Stable follows
+`master`. Include the post in the game pull request. Commits on a separate branch do not reach Stable.
+After the merge, **Check for updates** refreshes **Latest News** before the game downloads. **Builds**
+lists commits automatically. **Latest News** shows only the posts in the feed.
+
+Posts work in launcher 1.3.2. New pictures may show the default art until the player updates the game and
+reopens the launcher. Changes to the Electron interface itself require a new launcher build.
 
 - `news[]`: `id`, `date` (YYYY-MM-DD), `tag`, `title`, `summary`, optional `body` (paragraphs split by a blank line),
   `image`, `hero: true` for the big carousel, `channels: ["preview"]` to show an item on one channel only. Newest

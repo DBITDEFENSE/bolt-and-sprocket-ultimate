@@ -56,8 +56,9 @@ static func apply(map_root: Node, f: float) -> int:
 ## The current scene's map, re-applied from the setting (GLSettings.apply_visuals calls it).
 static func refresh(tree: SceneTree, lod: String) -> void:
 	var cs: Node = tree.current_scene if tree != null else null
+	var distance := str(GLSettings.gfx("gfx_view"))
 	if cs is MapRoot:
-		apply(cs, factor(lod))
-	LightRange.refresh(tree, lod)   # T-266: the lamps' draw distance follows the same setting
+		apply(cs, factor(distance))
+	LightRange.refresh(tree, distance)
 	if cs is MapRoot:
 		OcclusionWalls.refresh(cs, lod)   # T-266: and whether rooms behind walls are culled

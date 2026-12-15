@@ -22,6 +22,18 @@ func test_round_stamp_fits_high_rounds() -> void:
 	assert_lt(holder.custom_minimum_size.x, font.get_string_size("44", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, "one digit again: the box shrinks back")
 
 
+func test_queued_round_layout_expires_with_the_old_hud() -> void:
+	var hud := Hud.new()
+	add_child(hud)
+	hud._on_round_started(17, false)
+	await get_tree().process_frame
+	assert_eq(hud._act_label.position, hud._stamp_panel.position + Vector2(2.0, hud._stamp_panel.size.y + 4.0))
+	hud._on_round_started(18, false)
+	hud.free()
+	await get_tree().process_frame
+	assert_false(is_instance_valid(hud))
+
+
 func test_perk_row_comes_back_after_a_transition() -> void:
 	GLBus.match_started.emit(&"map00")
 	var ph: CanvasLayer = PerkManager.get("_hud") as CanvasLayer

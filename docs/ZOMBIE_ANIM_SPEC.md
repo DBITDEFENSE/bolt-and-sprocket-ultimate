@@ -74,3 +74,7 @@
 6. LOD and the acceptance capture; retrofit every map; perf sign-off.
 
 Each step keeps the game playable (the old body is the fallback until step 2 lands).
+
+## Fitted cast motion
+
+Keep ZombieRig rest transforms and append gameplay-specific attachment nodes to the original skeleton. Use the Starter take lookup for upper body motion in `zombie_performance.gd`. Reuse the original clip duration and foot contact spacing. Preserve hand contacts on crawlers. Mark composed resources with their motion source and span and leave the installed bank untouched. Authored clips must still play without the optional bank. Directional reactions, gaze and terrain corrections are presentation layers. Never let a pose move the actor capsule. Test with `test_immersion_motion.gd`, the existing animation tests and the cast check scene.

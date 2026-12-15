@@ -31,6 +31,7 @@ const QUAD_FLIP: PackedInt32Array = [0, 2, 1, 1, 2, 3]
 const FREE: int = 0
 const FLY: int = 1
 const LAY: int = 2
+const HIDDEN: Transform3D = Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)
 
 class Case:
 	var fam: int = -1
@@ -52,6 +53,10 @@ class Case:
 	var wake_t: float = 0.0
 	var remote: bool = false
 	var dirty: bool = false
+	# Simulation slots keep their stable indices and update order. The render index belongs
+	# only to the live prefix of this family's MultiMesh.
+	var draw_index: int = -1
+	var last_draw: Transform3D = HIDDEN
 
 var cfg: Dictionary = {}
 var slots: int = 0
@@ -69,6 +74,7 @@ var _fam_index: Dictionary = {}
 var _next: int = 0
 var _seq: int = 0
 var _live: int = 0
+var _scan_end: int = 0  # one past the highest simulation slot still in use
 var _remote_live: int = 0
 var _clock: float = 0.0
 var _last_tink: float = -100.0
@@ -245,10 +251,19 @@ func eject(family: String, from: Vector3, vel: Vector3, basis: Basis, opts: Dict
 	c.remote = remote
 	c.dirty = true
 	_live += 1
+	_scan_end = maxi(_scan_end, slot + 1)
 	if remote:
 		_remote_live += 1
-	f["live"] = int(f["live"]) + 1
-	(f["mmi"] as MultiMeshInstance3D).visible = true
+	var owners: Array = f["owners"]
+	var mm: MultiMesh = f["mm"]
+	c.draw_index = int(f["live"])
+	owners[c.draw_index] = slot
+	c.last_draw = HIDDEN
+	mm.set_instance_transform(c.draw_index, HIDDEN)
+	f["live"] = c.draw_index + 1
+	mm.visible_instance_count = c.draw_index + 1
+	if c.draw_index == 0:
+		(f["mmi"] as MultiMeshInstance3D).show()
 	return slot
 
 
@@ -257,14 +272,30 @@ func _free(slot: int) -> void:
 	if c.state == FREE:
 		return
 	var f: Dictionary = _fams[c.fam]
-	f["live"] = int(f["live"]) - 1
-	(f["mmi"] as MultiMeshInstance3D).visible = int(f["live"]) > 0
-	(f["mm"] as MultiMesh).set_instance_transform(slot, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+	# Fill a hole with the last visible pose. Use the cached interpolated transform so
+	# sleeping instances never flash back to their last physics step or need GPU readback.
+	var last: int = int(f["live"]) - 1
+	var owners: Array = f["owners"]
+	var mm: MultiMesh = f["mm"]
+	if c.draw_index != last:
+		var moved_slot: int = int(owners[last])
+		var moved: Case = _cases[moved_slot]
+		moved.draw_index = c.draw_index
+		owners[c.draw_index] = moved_slot
+		mm.set_instance_transform(moved.draw_index, moved.last_draw)
+	owners[last] = -1
+	f["live"] = last
+	mm.visible_instance_count = last
+	if last == 0:
+		(f["mmi"] as MultiMeshInstance3D).hide()
+	c.draw_index = -1
 	_live -= 1
 	if c.remote:
 		_remote_live -= 1
 	c.state = FREE
 	c.fam = -1
+	while _scan_end > 0 and _cases[_scan_end - 1].state == FREE:
+		_scan_end -= 1
 
 
 func _process(delta: float) -> void:
@@ -283,7 +314,7 @@ func advance(delta: float) -> void:
 	var fade: float = float(cfg["fade_s"])
 	var size_k: float = float(cfg["size_k"])
 	var max_steps: int = int(cfg["max_steps"])
-	for slot: int in slots:
+	for slot: int in _scan_end:
 		var c: Case = _cases[slot]
 		if c.state == FREE:
 			continue
@@ -314,12 +345,13 @@ func advance(delta: float) -> void:
 				_draw(slot, c, f, c.p, c.q, size_k, life, fade)
 
 
-func _draw(slot: int, c: Case, f: Dictionary, pos: Vector3, rot: Quaternion, size_k: float, life: float, fade: float) -> void:
+func _draw(_slot: int, c: Case, f: Dictionary, pos: Vector3, rot: Quaternion, size_k: float, life: float, fade: float) -> void:
 	var k: float = size_k
 	var left: float = life - c.age
 	if left < fade:
 		k *= maxf(0.0, left / fade)
-	(f["mm"] as MultiMesh).set_instance_transform(slot, Transform3D(Basis(rot).scaled(Vector3.ONE * k), pos))
+	c.last_draw = Transform3D(Basis(rot).scaled(Vector3.ONE * k), pos)
+	(f["mm"] as MultiMesh).set_instance_transform(c.draw_index, c.last_draw)
 
 
 func _update_listener() -> void:
@@ -608,8 +640,11 @@ func _add_family(fname: String, d: Dictionary) -> void:
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
 	mm.instance_count = slots
-	for i: int in slots:
-		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+	mm.visible_instance_count = 0
+	var owners: Array[int] = []
+	owners.resize(slots)
+	owners.fill(-1)
+	f["owners"] = owners
 	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	mmi.name = "Casings_" + fname
 	mmi.multimesh = mm

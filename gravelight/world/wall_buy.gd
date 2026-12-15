@@ -233,8 +233,13 @@ func _mount_gun(chalk: Node3D) -> void:
 	var want: Vector3 = Vector3(cb.get_center().x, cb.get_center().y, -0.022 - depth * 0.5)
 	gun.position += want - gb.get_center()
 	for mi: MeshInstance3D in WorldArt.meshes(gun):
-		_sanitize(mi)
-		mi.material_overlay = _dust_mat()
+		# Keep the readable chalk silhouette at distance. Hysteresis stops the relief
+		# flickering on and off when the camera hovers near the cutoff.
+		mi.visibility_range_end = 16.0
+		mi.visibility_range_end_margin = 1.5
+		if not _display_finish(mi):
+			_sanitize(mi)
+			mi.material_overlay = _dust_mat()
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# two forged nails under it, a quarter in from each end
 	var nail: Mesh = WorldArt.part_mesh("wall_mount", "Nail")
@@ -244,6 +249,8 @@ func _mount_gun(chalk: Node3D) -> void:
 			var n: MeshInstance3D = MeshInstance3D.new()
 			n.mesh = nail
 			n.position = Vector3(cb.get_center().x + f * gb.size.x, bottom, 0.0)
+			n.visibility_range_end = 16.0
+			n.visibility_range_end_margin = 1.5
 			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(n)
 
@@ -271,6 +278,21 @@ static func _strip_lights(n: Node) -> void:
 			c.free()
 		else:
 			_strip_lights(c)
+
+
+## Preserve every active shader override installed by the imported material pass. Only the
+## fallback art still needs the transparent dust overlay.
+static func _display_finish(mi: MeshInstance3D) -> bool:
+	if mi.mesh == null or mi.material_override != null or mi.mesh.get_surface_count() == 0:
+		return false
+	for i: int in mi.mesh.get_surface_count():
+		var material: ShaderMaterial = mi.get_active_material(i) as ShaderMaterial
+		if material == null or material.shader != WeaponShader.shader():
+			return false
+	for i: int in mi.mesh.get_surface_count():
+		var src: ShaderMaterial = mi.get_active_material(i) as ShaderMaterial
+		mi.set_surface_override_material(i, WeaponShader.display_material(src))
+	return true
 
 
 ## A thin film of dust over the mounted guns (a material overlay: their own textures stay).

@@ -1,5 +1,11 @@
 # NEEDS DEVIN
 
+## Claude Zombies · 14 December
+- No purchases are required for this pass. The existing synthesized dialogue is temporary. The group can record final performances against the current cue IDs.
+- Listen to the new layers on speakers and headphones in a crowded room and outdoors. Automated tests ran silently.
+- Validate the four-player target using separate PCs with a mid-range host. Prioritize Crossroads and Kaltenbrunn.
+- The [approach review](../docs/audit/FACING_FOLLOWUP.md) lists physical clearance problems. A later layout pass would be needed to change those colliders or navigation.
+
 ## 2026-12-13 (UPDATE 36, The Deep: merged to master)
 - [x] **Merged** on your word, 2026-12-13 (master, pushed). Press UPDATE.
 - [ ] **Play the Deep once by hand** (Crossroads Inn: the west arch in the Old Cellar, the rope well in the yard, or the crypt's ossuary). Nobody has played it with hands: the ambushes, the power trip, the snatch and the fall were checked in scripted runs and still pictures only (`docs/u36/FEAR_CHECK.md` says which scares landed on paper and which I doubt).

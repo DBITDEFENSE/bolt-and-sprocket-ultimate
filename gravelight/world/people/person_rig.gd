@@ -12,6 +12,8 @@ extends Node3D
 ## height (people.json, visual only: the capsule, hitboxes and every gameplay shape stay where they were).
 ## `person_id` "" = nothing built (no GLB: the owner keeps its primitives).
 
+const TERRAIN_FEET := preload("res://gravelight/world/people/terrain_feet.gd")
+var _terrain_feet: SkeletonModifier3D
 var person_id: String = ""
 var skeleton: Skeleton3D = null
 var body: MeshInstance3D = null
@@ -56,6 +58,7 @@ func set_outfit(outfit_id: String) -> bool:
 	if m == null or m == body.mesh:
 		return false
 	body.mesh = m
+	PeopleBodies.apply_cast(body)
 	outfit = str(m.get_meta("outfit", "default"))
 	return true
 
@@ -74,6 +77,7 @@ func setup_mesh(m: ArrayMesh, height: float, tag: String) -> bool:
 	body = MeshInstance3D.new()
 	body.name = "Body"
 	body.mesh = m
+	PeopleBodies.apply_cast(body)
 	body.layers = CHAR_LAYER
 	skeleton.add_child(body)
 	body.skeleton = NodePath("..")
@@ -95,6 +99,20 @@ func attachment(bone: String) -> BoneAttachment3D:
 	skeleton.add_child(at)
 	_attach[bone] = at
 	return at
+
+
+## Only world actors request ground probes. The lobby, previews and cutscene
+## stand-ins retain their authored foot placement.
+func terrain_contact(grounded: bool) -> void:
+	if skeleton == null or not is_inside_tree():
+		return
+	if _terrain_feet == null:
+		if not grounded:
+			return
+		_terrain_feet = TERRAIN_FEET.new()
+		_terrain_feet.name = "TerrainFeet"
+		skeleton.add_child(_terrain_feet)
+	_terrain_feet.call("request", grounded)
 
 
 ## One frame of pose, everything in this node's parent space (the puppet pivot):

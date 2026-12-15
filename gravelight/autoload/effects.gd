@@ -95,6 +95,7 @@ var _hole_next: Dictionary = {}        # surface -> next slot
 var _hole_used: Dictionary = {}        # surface -> Array of 0/1, 1 where a slot shows a hole (CPU-side count)
 var _snow_life: PackedFloat32Array = PackedFloat32Array()
 var _snow_alive: int = 0
+var _decal_budget := HOLES_PER_SURFACE
 var _scorches: Array[Decal] = []
 var _nsc: int = 0
 # ---- T-095
@@ -663,10 +664,29 @@ func _build_holes(quad: QuadMesh) -> void:
 	_snow_life.fill(0.0)
 
 
+## Change the number of visible slots without reallocating the MultiMeshes.
+## Clear retired transforms and snow timers so raising the limit cannot resurrect marks.
+func set_decal_budget(requested: int) -> void:
+	var cap := clampi(requested, 1, HOLES_PER_SURFACE)
+	if _holes.is_empty() or cap == _decal_budget:
+		return
+	for surface: String in _holes:
+		var mm: MultiMesh = _holes[surface]
+		for j in range(cap, _decal_budget):
+			mm.set_instance_transform(j, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+			(_hole_used[surface] as Array)[j] = 0
+			if surface == "snow" and _snow_life[j] > 0.0:
+				_snow_life[j] = 0.0
+				_snow_alive -= 1
+		mm.visible_instance_count = cap
+		_hole_next[surface] = int(_hole_next[surface]) % cap
+	_decal_budget = cap
+
+
 func _persistent_hole(pos: Vector3, normal: Vector3, surface: String) -> void:
 	var mm: MultiMesh = _holes[surface]
 	var i: int = int(_hole_next[surface])
-	_hole_next[surface] = (i + 1) % HOLES_PER_SURFACE
+	_hole_next[surface] = (i + 1) % _decal_budget
 	var size: float = float((DECALS.get(surface, {}) as Dictionary).get("size", 0.07))
 	var up: Vector3 = Vector3.FORWARD if absf(normal.dot(Vector3.UP)) > 0.99 else Vector3.UP
 	var b: Basis = Basis.looking_at(normal, up) * Basis(Vector3.UP, PI) * Basis(Vector3.BACK, randf() * TAU)

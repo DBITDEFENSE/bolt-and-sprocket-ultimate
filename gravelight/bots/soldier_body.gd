@@ -50,7 +50,7 @@ func _make_person_rig() -> PersonRig:
 	if not p.setup_mesh(m, float(look.get("height", 1.0)), "squad_" + str(look.get("kit", ""))):
 		p.free()
 		return null
-	SoldierKits.add_gear(look, func(bone: String) -> Node3D: return p.attachment(bone))
+	SoldierKits.add_gear(SoldierKits.dress_portrait(p.body, look), func(bone: String) -> Node3D: return p.attachment(bone))
 	return p
 
 

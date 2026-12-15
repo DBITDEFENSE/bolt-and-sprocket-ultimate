@@ -216,16 +216,16 @@ func _monitor(at: Vector3) -> void:
 	overlay.add_child(feed)
 	screen.texture = feed.get_texture()
 	var cam := Camera3D.new()
-	cam.fov = 54
+	cam.fov = 61
 	cam.cull_mask = 1
 	feed.add_child(cam)
 	var ruin := Chart.INN.has_point(Vector2(at.x,at.z))
-	var focus := Vector3(12,4.5,8) if ruin else at+Vector3.UP*2
+	var focus := Vector3(12,6,8) if ruin else at+Vector3.UP*5
 	cam.global_position = focus+Vector3(15,15,-23)
 	cam.look_at(focus)
 	cam.make_current()
 	refresh = 0.0
-	get_tree().create_timer(7.0).timeout.connect(overlay.queue_free)
+	get_tree().create_timer(10.0).timeout.connect(overlay.queue_free)
 
 
 func _process(delta: float) -> void:
@@ -272,6 +272,8 @@ func _burst(at: Vector3,inn: bool) -> void:
 	ShermanEvent.shake_players(get_tree(),at,1.35,140)
 	if DisplayServer.get_name()!="headless":
 		Effects.explosion(at,24,"bomb")
+		var origin := Vector3(at.x,0,at.z) if inn else at
+		preload("res://gravelight/world/rocket/impact_plume.gd").spawn(map,origin,1.46 if inn else 1.0)
 		BossFx.burst("smoke",at,get_tree(),3,5)
 	if inn:
 		AudioDirector.play_3d("a1_collapse",Vector3(12,4,8),6)
@@ -304,11 +306,24 @@ static func build_scar(root: MapRoot,at: Vector3) -> Node3D:
 	var scar := Node3D.new()
 	scar.name = "Impact"
 	scar.position = at
-	Props.ball(scar,Vector3.ZERO,Vector3(8.5,0.091,8.5),"char")
-	for i in 18:
-		var radial := Vector3.RIGHT.rotated(Vector3.UP,i*TAU/18)
-		Props.obox(scar,radial*(3.61+0.39*sin(i)),Vector3(0.65,0.28,1.34),"rock_dark",Vector3(9,i*20,12))
+	var ash := MeshInstance3D.new()
+	var sheet := PlaneMesh.new()
+	sheet.size = Vector2(14.8,14.8)
+	ash.mesh = sheet
+	var burn := ShaderMaterial.new()
+	burn.shader = preload("res://gravelight/world/c47/drag_scar.gdshader")
+	burn.set_shader_parameter("ember_patch",true)
+	ash.material_override = burn
+	ash.position.y = .043
+	ash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in 47:
+		var radial := Vector3.RIGHT.rotated(Vector3.UP,i*2.4)
+		var radius := 2.72+absf(sin(i*7.32))*2.86
+		var size := (6.2-radius)*(.17+.19*absf(cos(i*11)))
+		var shape := Vector3(.63,.41,1.27)*size
+		Props.obox(scar,radial*radius,shape,"rock_dark" if i%3 else "char",Vector3(18*sin(i),rad_to_deg(i*2.4),-21))
 	Props.bake(scar)
+	scar.add_child(ash)
 	root.add_child(scar)
 	if DisplayServer.get_name()!="headless":
 		Props.smoke(scar,Vector3.UP*0.2,1.2,3.5,23)

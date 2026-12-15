@@ -24,9 +24,10 @@ function fmtBytes(n) { if (!n) return '0 B'; const u = ['B', 'KB', 'MB', 'GB']; 
 function fmtEta(s) { if (!isFinite(s) || s <= 0) return ''; if (s < 60) return `${Math.ceil(s)} s left`; if (s < 3600) return `${Math.ceil(s / 60)} min left`; return `${(s / 3600).toFixed(1)} h left`; }
 // A picture from the feed, with fallbacks: each candidate is probed off-screen and the first that loads is shown, so a
 // missing file never leaves a hole (the boxes have fixed sizes; nothing moves when a picture arrives).
-const imgOk = new Map(); // src|installed -> url that loaded
+// A new post can arrive before its pictures. Retry fallbacks on the next installed build.
+const imgOk = new Map();
 function setBg(node, src) {
-  const key = `${src}|${S.status.installed ? 1 : 0}`;
+  const key = `${src}|${S.status.installed ? S.status.head || 'installed' : 'bundle'}`;
   const ticket = (node._bg = (node._bg || 0) + 1);
   const show = (url) => { if (node._bg === ticket) node.style.backgroundImage = `url("${url}")`; };
   if (imgOk.has(key)) return show(imgOk.get(key));
@@ -98,9 +99,10 @@ async function setChannel(id) {
 function visibleNews() { return Feed.visibleNews(S.feed, (S.status.channel || {}).id); }
 function renderNews() {
   const items = visibleNews();
+  const previousLead = S.hero[0]?.id;
   S.hero = items.filter((n) => n.hero);
   if (!S.hero.length) S.hero = items.slice(0, 3);
-  if (S.heroIdx >= S.hero.length) S.heroIdx = 0;
+  if (previousLead !== S.hero[0]?.id || S.heroIdx >= S.hero.length) S.heroIdx = 0;
   showHero(S.heroIdx, false);
   const list = $('newsList');
   list.replaceChildren();
@@ -479,6 +481,22 @@ function renderProgress() {
   const sp = p.speedText ? p.speedText : p.speed ? `${fmtBytes(p.speed)}/s` : '';
   $('progSpeed').textContent = [sp, p.eta ? fmtEta(p.eta) : ''].filter(Boolean).join(' · ');
 }
+let graphicsRevision = 0;
+async function syncGraphics(patch) {
+  const revision = ++graphicsRevision;
+  const preset = $('setGraphics');
+  const cap = $('setFrameCap');
+  preset.disabled = cap.disabled = true;
+  const next = patch ? await call('setGraphics', patch) : await call('getGraphics');
+  const current = next || await call('getGraphics');
+  if (revision !== graphicsRevision || !current) return;
+  preset.value = current.preset;
+  cap.value = String(current.fps);
+  preset.disabled = cap.disabled = !!S.game;
+  $('graphicsHint').textContent = S.game ? 'Change video settings in the running game.' :
+    'Shared with the game’s Video menu. Adjust individual options there.';
+}
+
 function renderSettings() {
   const s = S.settings;
   $('setDir').title = $('setDir').value = s.installDir || ''; $('welcomeDir').value = s.installDir || '';
@@ -679,6 +697,8 @@ function wire() {
   $('setPreviews').onchange = async (e) => { await save({ livePreviews: e.target.checked }); syncPreview(); };
   $('setAuto').onchange = (e) => save({ autoCheck: e.target.checked });
   $('setSafe').onchange = (e) => save({ safeMode: e.target.checked });
+  $('setGraphics').onchange = (e) => syncGraphics({ preset: e.target.value });
+  $('setFrameCap').onchange = (e) => syncGraphics({ fps: Number(e.target.value) });
   $('actPlayLog').onclick = () => api.openFolder('playLog');
   $('actRepair').onclick = () => { go('home'); runOp('repair'); };
   $('actFolder').onclick = () => api.openFolder('game');
@@ -695,6 +715,7 @@ function wire() {
     else if (g.state === 'running') S.game = { ...(S.game || {}), state: 'running', pid: g.pid };
     else if (g.state === 'failed') { S.game = null; gameFailed(g); }
     else if (g.state === 'exited') { S.game = null; checkIfDue(); }
+    if ($('view-settings').classList.contains('active')) syncGraphics();
     renderAll();
   });
 }
@@ -703,6 +724,7 @@ function go(view) {
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === view));
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + view));
   if (view === 'notes') refreshNotes();
+  if (view === 'settings') syncGraphics();
   syncPreview();
 }
 
@@ -810,6 +832,9 @@ function applyDemo(kind) {
   renderAll(); renderNews(); requestAnimationFrame(heroTick);
   if (S.demo) { applyDemo(S.demo); return; }
   window.addEventListener('focus', checkIfDue);
+  window.addEventListener('focus', () => {
+    if ($('view-settings').classList.contains('active')) syncGraphics();
+  });
   document.addEventListener('visibilitychange', checkIfDue);
   setInterval(checkIfDue, 60 * 1000);
   if (!S.status.installed) { showWelcome(); renderNotes(); }

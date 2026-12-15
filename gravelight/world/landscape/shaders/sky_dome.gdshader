@@ -4,23 +4,16 @@
 // w = intensity, with `flash_cols` rgb + w = spread) and searchlight spots where the beams hit the deck (`beams`).
 // MapAmbience writes those arrays every frame; Landscape keeps the base colours in step with the environment.
 //
-// UPDATE 19 (T-252), the same sky drawn better; nothing here lights the scene (unshaded, the Environment's own
-// background and ambient are untouched, so no interior changes brightness):
-//   - the moon is a disc (a waning gibbous with maria and a soft limb) where a break shows it, and a corona that
-//     spreads through thin cloud where the deck covers it;
-//   - the deck has depth: its edges silver toward the moon, the side away from it is shaded (one more noise sample
-//     toward the moon), and a thin high veil drifts across the breaks at its own speed;
-//   - the stars are round points of several sizes and colours on two grids, twinkling a little, instead of one
-//     grid of square cells;
-//   - on Forward+ the deck's mean brightness is the old one (deck_light), with more contrast inside it; on the
-//     Compatibility renderer (the web build) the grade's contrast is applied in linear space and takes everything
-//     under about 0.08 to black, so there the sky is black but for the moon and its corona, as it was before;
-//   - a half-bit of screen noise breaks the banding of the near-black gradient.
+// The cold front is drawn once on the existing dome. It samples a seamless, mipmapped
+// density field rather than evaluating gradient noise at every pixel. Two wind speeds,
+// erosion and short self-shadow probes give the low banks depth. The high ice veil
+// crosses the breaks independently. The dome does not contribute to ambient light.
 shader_type spatial;
 // DayCycle (T-259): 0 = the authored night, 1 = full day (the stars and the town's glow fade with it).
 global uniform float gl_daylight;
 render_mode unshaded, fog_disabled, cull_front, shadows_disabled;
 
+uniform sampler2D winter_deck : repeat_enable, filter_linear_mipmap;
 uniform vec3 zenith : source_color = vec3(0.004, 0.006, 0.013);
 uniform vec3 horizon : source_color = vec3(0.05, 0.062, 0.1);
 uniform vec3 cloud_tint : source_color = vec3(0.07, 0.08, 0.115);
@@ -45,40 +38,17 @@ uniform vec4 flashes[8];
 uniform vec4 flash_cols[8];
 uniform vec4 beams[4];
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+
 vec3 hash33(vec3 p) {
 	p = fract(p * vec3(443.897, 441.423, 437.195));
 	p += dot(p, p.yxz + 19.19);
 	return fract((p.xxy + p.yxx) * p.zyx);
 }
-// gradient noise with a quintic fade (value noise thresholded shows its grid as straight creases)
-vec2 grad(vec2 p) {
-	float a = hash(p) * 6.2831853;
-	return vec2(cos(a), sin(a));
-}
-float gnoise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-	float a = dot(grad(i), f);
-	float b = dot(grad(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0));
-	float c = dot(grad(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0));
-	float d = dot(grad(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0));
-	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y) * 0.75 + 0.5;
-}
-float fbm(vec2 p) {
-	float a = 0.5;
-	float s = 0.0;
-	mat2 r = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8));
-	for (int i = 0; i < 5; i++) { s += a * gnoise(p); p = r * p * 2.03 + vec2(1.7, 9.2); a *= 0.5; }
-	return s;
-}
-float fbm3(vec2 p) {
-	float a = 0.5;
-	float s = 0.0;
-	mat2 r = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8));
-	for (int i = 0; i < 3; i++) { s += a * gnoise(p); p = r * p * 2.03 + vec2(1.7, 9.2); a *= 0.5; }
-	return s / 0.875;
+// R is the mass of the bank, G breaks up the leading edge, B carries small curls.
+// Read all three together. The tighter octaves fade into their mips at grazing angles.
+float bank(vec2 uv) {
+	vec3 t = texture(winter_deck, uv).rgb;
+	return t.r + (t.g - 0.5) * 0.37 + (t.b - 0.5) * 0.15;
 }
 
 // One grid of stars: a candidate per cell, most cells empty; x = brightness, y = a 0..1 colour pick.
@@ -98,36 +68,57 @@ vec2 star_grid(vec3 dir, float scale, float density) {
 }
 
 void fragment() {
-	// Trace the view ray directly. Do not subtract two distant world positions on the low-poly dome.
-	vec3 dir = normalize(mat3(INV_VIEW_MATRIX) * -VIEW);
+	// Reconstruct one ray per pixel. This stays continuous across dome triangles,
+	// including near the pole, regardless of the tessellation of the sphere.
+	vec4 ray = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, 1.0, 1.0);
+	vec3 dir = normalize(mat3(INV_VIEW_MATRIX) * ray.xyz);
 	float up = max(dir.y, 0.0);
 	float horiz = pow(1.0 - up, 4.0);
 	vec3 col = mix(zenith, horizon, horiz);
 	vec3 mdir = normalize(moon_dir);
 	float md = max(dot(dir, mdir), 0.0);
-	// the cloud deck: a plane projection, thickening into a solid band at the horizon
-	vec2 cp = dir.xz / (up + 0.08) * cloud_scale + TIME * wind;
-	cp += vec2(fbm3(cp * 0.7 + 3.1), fbm3(cp * 0.7 - 5.3)) * 0.8;   // a little domain warp: billows, not blobs
-	float n = fbm(cp);
-	float lo = 1.0 - cloud_cover - 0.12;
-	float hi = 1.0 - cloud_cover + 0.22;
-	float c = smoothstep(lo, hi, n);
-	float band = (1.0 - smoothstep(0.0, 0.25, up)) * 0.7;
+	// A flattened vault softens the planar stretch at the horizon.
+	float altitude = sqrt(up * up + 0.030);
+	vec2 plane = dir.xz * (cloud_scale / altitude);
+	vec2 drift = TIME * wind;
+	vec2 uv = plane * 0.54 + drift * 0.27;
+	vec3 flow = texture(winter_deck, uv * 0.68 + vec2(0.42, 0.07) - 0.085 * drift).rgb;
+	uv += (flow.rg - 0.5) * vec2(0.076, 0.052);
+	vec3 lace = texture(winter_deck, uv * 2.83 + 0.23 * drift + vec2(0.19, 0.74)).rgb;
+	float detail = dot(lace - 0.5, vec3(0.16, 0.11, 0.06));
+	float base = bank(uv);
+	float shade = clamp(0.55 * base + 0.45 * flow.g, 0.0, 1.0);
+	float cover = clamp(cloud_cover, 0.0, 1.0);
+	float threshold = 0.84 - cover * 0.68;
+	float horizon_bank = 1.0 - smoothstep(0.01, 0.39, up);
+	float density = base + detail - threshold + 0.075 * horizon_bank;
+	float depth = smoothstep(-0.115, 0.24, density);
+	float c = smoothstep(-0.079, 0.135, density) * smoothstep(0.0, 0.19, cover);
+	float band = horizon_bank * 0.78;
 	c = mix(c, 1.0, band);
-	float shade = fbm3(cp * 2.3 + 4.0);
-	// depth: the deck sampled a step toward the moon; thinner there = this side faces the moon
-	vec2 toward = normalize(mdir.xz + vec2(0.0001)) * 0.16;
-	float c_m = smoothstep(lo, hi, fbm(cp + toward));
-	float facing = clamp((c - c_m) * 1.6 + 0.5, 0.0, 1.0);          // 1 = lit flank, 0 = the far side
-	float edge = c * (1.0 - c) * 4.0;                                 // 1 on a cloud's thin rim
-	// light on the cloud base: the moon (silvered edges near it), the burning town, the war
-	vec3 lit = cloud_tint * (0.62 + 0.5 * shade + 0.26 * (facing - 0.5));
-	lit += moon_color * (deck_light + 0.11 * pow(md, 6.0)) * (0.35 + 0.65 * facing) * (0.6 + 0.8 * shade);
-	lit += moon_color * edge * (0.035 + 0.5 * pow(md, 24.0)) * (1.0 - band);
-	vec2 th = normalize(town_dir.xz);
+	// Sample toward the light, not across the screen. The lit edge follows the
+	// same direction as the disc during the whole day cycle.
+	vec2 toward = (mdir.xz - dir.xz * mdir.y) * 0.049;
+	float near_mass = bank(uv + toward * 0.36);
+	float far_mass = bank(uv + toward);
+	float facing = clamp(0.50 + 3.7 * (base - near_mass) + 1.7 * (base - far_mass), 0.0, 1.0);
+	float through = 1.0 - smoothstep(-0.09, 0.24, near_mass * 0.64 + far_mass * 0.36 - threshold);
+	float edge = smoothstep(-0.11, 0.055, density) * (1.0 - smoothstep(0.055, 0.19, density));
+	float scatter = pow(md, 7.0);
+	float high_light = 0.38 + 0.66 * facing + 0.46 * through;
+	vec3 lit = cloud_tint * (0.46 + 0.29 * shade + 0.31 * facing + 0.24 * through);
+	lit += moon_color * (deck_light + 0.074 * scatter) * high_light * (1.0 - 0.50 * depth);
+	lit += moon_color * edge * (0.012 + 0.23 * pow(md, 20.0)) * (0.15 + 0.85 * through) * (1.0 - band);
+	// Separate low ragged wisps. Their shadows also cross open breaks.
+	vec2 scud_uv = mat2(vec2(0.76, -0.65), vec2(0.65, 0.76)) * plane * vec2(0.53, 0.99);
+	float scud = smoothstep(0.59, 0.87, bank(scud_uv + 0.66 * drift + 0.4)) * cover;
+	c = mix(c, 1.0, scud * 0.84);
+	lit *= 1.0 - 0.41 * scud;
+	vec2 th = normalize(town_dir.xz + vec2(0.0001));
 	vec2 dh = normalize(dir.xz + vec2(0.0001));
 	float tb = max(dot(dh, th), 0.0);
-	vec3 town = town_color * town_strength * pow(tb, 26.0) * exp(-up * 7.0) * (0.85 + 0.15 * sin(TIME * 1.7 + shade * 6.0));
+	float glow = 0.85 + 0.15 * sin(TIME * 1.7 + mix(0.5, shade, smoothstep(0.0, 0.17, up)) * 6.0);
+	vec3 town = town_color * town_strength * pow(tb, 26.0) * exp(-up * 7.0) * glow;
 	vec3 war = vec3(0.0);
 	for (int i = 0; i < 8; i++) {
 		if (flashes[i].w > 0.001) {
@@ -146,7 +137,7 @@ void fragment() {
 	float veil = 0.0;
 	if (high_veil > 0.001) {
 		vec2 hp = dir.xz / (up + 0.22) * cloud_scale * 2.1 - TIME * wind * 0.6 + vec2(31.0, 17.0);
-		veil = smoothstep(0.42, 0.85, fbm3(vec2(hp.x * 0.6, hp.y * 1.7))) * high_veil * smoothstep(0.03, 0.25, up);
+		veil = smoothstep(0.42, 0.85, bank(vec2(hp.x * 0.24, hp.y * 0.91))) * high_veil * smoothstep(0.03, 0.25, up);
 		col = mix(col, cloud_tint * 0.55 + moon_color * (0.012 + 0.09 * pow(md, 10.0)), veil);
 	}
 	float gap = (1.0 - c) * (1.0 - c);
@@ -160,26 +151,39 @@ void fragment() {
 	}
 	// the moon: a disc with maria where the sky is open, a corona that spreads where cloud covers it
 	float ang = acos(clamp(dot(dir, mdir), -1.0, 1.0));
-	vec3 mt = normalize(cross(mdir, vec3(0.0, 1.0, 0.0)));
+	vec3 mt = normalize(cross(mdir, abs(mdir.y) < 0.9999 ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, 1.0)));
 	vec3 mb = cross(mt, mdir);
-	vec2 q = vec2(dot(dir, mt), dot(dir, mb)) / moon_size;
+	vec2 q = vec2(dot(dir, mt), dot(dir, mb)) / max(moon_size, 0.0001);
 	float disc = (1.0 - smoothstep(0.9, 1.0, length(q))) * step(0.0, dot(dir, mdir));
 	float lit_side = smoothstep(-0.08, 0.08, q.x * 0.9 + 0.62 * sqrt(max(0.0, 1.0 - q.y * q.y)));   // waning gibbous
-	float maria = 0.72 + 0.28 * smoothstep(0.35, 0.7, fbm3(q * 1.3 + 11.0));
+	float maria = 0.66 + 0.34 * smoothstep(0.33, 0.67, bank(q * 0.24 + 0.63));
 	float limb = 0.75 + 0.25 * sqrt(max(0.0, 1.0 - dot(q, q)));
 	lit_side = mix(lit_side, 1.0, sun_k);
 	maria = mix(maria, 1.0, sun_k);
 	float open = (1.0 - c * 0.93) * (1.0 - veil * 0.5);
-	col = mix(col, lit, c * 0.85);
+	col += moon_color * (0.019 * pow(md, 9.0) + 0.018 * pow(md, 65.0)) * (1.0 - gl_daylight);
+	col = mix(col, lit, c * 0.93);
 	col += moon_color * disc * lit_side * maria * limb * moon_gain * open;
 	float corona = exp(-ang * ang / (moon_size * moon_size * 9.0)) * 0.55 + exp(-ang / (moon_size * 7.0)) * 0.1;
 	col += moon_color * corona * (0.18 + 0.5 * c * (1.0 - c * 0.6) + 0.35 * veil) * (1.0 - disc * open);
-	col += town * (0.45 + 1.3 * c) * (1.0 - 0.9 * gl_daylight);
+	// At eye level the observer looks through haze. Fade the small-scale
+	// density before the ray reaches the bottom of the projected plane.
+	float horizon_detail = smoothstep(0.0, 0.22, up);
+	col = mix(horizon, col, horizon_detail);
+	col += town * mix(0.86, (0.27 + 1.08 * c) * (0.72 + 0.48 * shade - 0.31 * scud), horizon_detail) * (1.0 - 0.9 * gl_daylight);
 	col += war * (0.35 + 0.9 * c);
 	col += vec3(0.75, 0.78, 0.85) * spots * (0.25 + 0.75 * c);
 	// T-334: from the air (FlightView) the dome under the horizon is the flight fog's haze, not the cloud deck's
 	// band smeared below it: past the far country the land fades into exactly this colour
+	col = mix(horizon, col, smoothstep(-0.11, 0.04, dir.y));
 	col = mix(col, haze_color, ground_haze * (1.0 - smoothstep(-0.06, 0.05, dir.y)));
-	col += (hash(FRAGCOORD.xy + fract(TIME) * 61.0) - 0.5) * 0.0009;   // half a display bit: no banding in the near-black
-	ALBEDO = max(col, vec3(0.0)) * exposure;
+	col += (fract(52.982 * fract(dot(FRAGCOORD.xy, vec2(0.06711, 0.00584)))) - 0.5) * 0.0009;   // half a display bit: no banding in the near-black
+	// The Compatibility renderer applies contrast in display space. Convert
+	// our linear winter colors before that step to retain the low cloud detail.
+	vec3 radiance = max(col, vec3(0.0)) * exposure;
+	if (OUTPUT_IS_SRGB) {
+		vec3 encoded = max(1.055 * pow(radiance, vec3(1.0 / 2.4)) - 0.055, vec3(0.0));
+		radiance = mix(12.92 * radiance, encoded, step(vec3(0.0031308), radiance));
+	}
+	ALBEDO = radiance;
 }

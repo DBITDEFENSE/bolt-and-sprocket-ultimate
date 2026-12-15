@@ -1,0 +1,8 @@
+Title: GRAVELIGHT Winter cloud field
+Author: GRAVELIGHT project
+Source: Original Godot project art and code
+License: Ours (original project assets)
+Credit line: GRAVELIGHT
+Downloaded: No. Updated 2026-12-14.
+Files used: winter_deck.res
+Game use: A four-channel 1024 × 1024 texture with mipmaps. The RGB channels store three independent noise fields. Rebuild offline with Godot 4.7.2 and tools/audit/bake_weather.gd. Used for the winter skies and the set piece paint.

@@ -1,6 +1,8 @@
 extends RefCounted
+const Water := preload("res://gravelight/world/cistern.gd")
 const Detail := preload("res://gravelight/world/deep_detail.gd")
 const Shafts := preload("res://gravelight/world/deep_shafts.gd")
+const Atmosphere := preload("res://gravelight/world/deep_atmosphere.gd")
 ## Claude Zombies · The Deep. Each key is an authored 8 m bay, not a random seed.
 ## The walking surface is inset by agent clearance. Links join only real portals.
 const ROOMS := {
@@ -25,6 +27,7 @@ var groups := {}
 var hatches := {}
 var cuts := {}
 var rng := RandomNumberGenerator.new()
+var air := Atmosphere.new()
 
 func _init() -> void:
 	for z in range(-46,10,8):
@@ -72,13 +75,17 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 			else:
 				floor_cut = at - centre
 				hatches[cuts[at]] = hatch(cell, floor_cut)
-		slab(art, width, -0.15, 0.3, floor_key, floor_cut)
+		if title == "Brine Cistern":
+			Water.floor_pan(art)
+		else:
+			slab(art, width, -0.15, 0.3, floor_key, floor_cut)
 		slab(art, width, HEIGHT+0.12, 0.24, "dirt", roof_cut)
 		var wall_key := "cellar_stone" if centre.y < -10 or title == "Brine Cistern" else "brick_cellar"
 		if title.ends_with("Drift") or title in ["The Collapse","The Bottom","Root Hall","The Crawl"]:
 			wall_key = "rock_dark"
 		elif title in ["Switch House","Pump Hall"]:
 			wall_key = "m2_bunker_wet"
+		var shell := Atmosphere.Walls.new()
 		for direction in [Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
 			var side := Node3D.new()
 			art.add_child(side)
@@ -93,6 +100,7 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 			var span := 4.0 if d.x else width
 			var depth := width if d.x else 4.0
 			var hole := 1.52 if cut else 0.0
+			shell.side(side.transform, span, depth, hole, HEIGHT)
 			for sign_x in [-1,1]:
 				var offset: float = sign_x*(span+hole)*0.5
 				solid(side,Vector3(offset,HEIGHT/2,depth-0.12),Vector3(span-hole,HEIGHT,0.24),wall_key)
@@ -102,16 +110,19 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 			Props.obox(side, Vector3(0,2.99,depth-0.35),Vector3(span*2,0.28,0.3),"beam")
 			if cut and (d.x > 0 or d.z > 0):
 				connect_bays(root, centre, d)
+		shell.attach(cell)
 		nav(cell,width)
 		if centre in RISES:
 			var rise := ZombieSpawn.new()
 			rise.zone_id = zone_box.zone_id
 			rise.kind = &"ground"
 			rise.player_zone_only = true
-			rise.position = Vector3(-2.3,0,2.35)
+			rise.position = Vector3(-3.03,.052,2.35) if title == "Brine Cistern" else Vector3(-2.3,0,2.35)
 			cell.add_child(rise)
-			Props.cyl(art,Vector3(-2.3,0.012,2.35),0.73,0.03,"dirt")
+			if title != "Brine Cistern":
+				Props.cyl(art,Vector3(-2.3,0.012,2.35),0.73,0.03,"dirt")
 		dress(art,title,centre)
+		Atmosphere.dress(art, title)
 		var lamp := OmniLight3D.new()
 		lamp.position = Vector3(0.83,2.47,0.65)
 		if lamp.position.distance_to(Vector3(roof_cut.x, 2.47, roof_cut.z)) < 1.75 or lamp.position.distance_to(Vector3(floor_cut.x, 2.47, floor_cut.z)) < 1.75:
@@ -132,6 +143,8 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 		lamps.append(lamp)
 		Props.lantern(art,lamp.position,HEIGHT)
 		Props.bake(art)
+		air.finish_batches(art, centre.y)
+		air.install(cell, title, lamp)
 		cell.visible = false
 
 func solid(parent: Node3D, at: Vector3, size: Vector3, mat: String) -> StaticBody3D:
@@ -242,7 +255,7 @@ func dress(a: Node3D, title: String, centre: Vector3) -> void:
 			for z: float in [-2.5,2.5]:
 				Props.rope_coil(a,Vector3(-2.68,0.04,z),0.57)
 				Props.barrel(a,Vector3(3,0,z),0)
-			Props.puddle(a,Vector3(0,0,0),2.45,1.98)
+			Water.grate(a,Vector3.ZERO,1.2,.78)
 			Props.ladder_stowed(a,Vector3(-3.58,1.61,0),-90,3.96)
 		"Root Hall","The Bottom":
 			var bottom := centre.y < -23
@@ -253,7 +266,7 @@ func dress(a: Node3D, title: String, centre: Vector3) -> void:
 				for k in 12:
 					var t := TAU*k/12
 					Props.obox(a,Vector3(1.46*sin(t),0.026,1.46*cos(t)),Vector3(0.71,0.052,0.26),"stone",Vector3(0,rad_to_deg(t),0))
-				Props.puddle(a,Vector3.ZERO,2.58,2.58)
+				Props.cyl(a,Vector3.ZERO,1.34,.024,"dirt")
 			for i in 26:
 				var radial := Vector3.RIGHT.rotated(Vector3.UP,i*2.4)
 				var elbow := radial*rng.randf_range(0.8,2.8)+Vector3.UP*rng.randf_range(2.15,2.91)
@@ -277,18 +290,8 @@ func dress(a: Node3D, title: String, centre: Vector3) -> void:
 			if bottom:
 				Props.cyl(a,Vector3(0,0.58,-2),0.89,1.16,"stone")
 		"Brine Cistern":
-			var water := ShaderMaterial.new()
-			water.shader = preload("res://gravelight/world/deep_brine.gdshader")
-			var pool := MeshInstance3D.new()
-			var surface := PlaneMesh.new()
-			surface.size = Vector2(6.11, 7.48)
-			pool.mesh = surface
-			pool.position = Vector3(0.68,0.25,0)
-			pool.material_override = water
-			pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			a.add_child(pool)
 			for i in 19:
-				Props.obox(a,Vector3(-3.04,0.15,-3.6+i*0.4),Vector3(1.31,0.24,0.38),"planks")
+				Props.obox(a,Vector3(-3.04,0.026,-3.6+i*0.4),Vector3(1.31,0.052,0.38),"planks")
 			# Keep the eastern passage clear. Previously six tipped casks
 			# overlapped one another and partly blocked the doorway.
 			Props.barrel(a,Vector3(3.02,0,-3.08),0.34,0.31,0.92)
@@ -302,8 +305,8 @@ func dress(a: Node3D, title: String, centre: Vector3) -> void:
 			Props.obox(a,Vector3(-2.89,1.15,-3.714),Vector3(0.19,1.8,0.06),"iron")
 			for i in 16:
 				Props.obox(a,Vector3(-2.89,0.35+i*0.1,-3.675),Vector3(0.15 if i%4==0 else 0.08,0.025,0.03),"brass")
-			Props.railing(a,Vector3(-2.49,0.26,-3.12),Vector3(-2.49,0.26,-1.42),0.82)
-			Props.railing(a,Vector3(-2.49,0.26,1.42),Vector3(-2.49,0.26,3.12),0.82)
+			Props.railing(a,Vector3(-2.49,0.052,-3.12),Vector3(-2.49,0.052,-1.42),0.82)
+			Props.railing(a,Vector3(-2.49,0.052,1.42),Vector3(-2.49,0.052,3.12),0.82)
 		"Smugglers' Chapel":
 			# T-418: the altar on the solid east wall (the north wall is the Salt Drift's doorway); Mole Rat Rum stands
 			# flush beside it on the north (inn_deep.gd chapel_spot). A plank table, two candles, a cut cross over it.
@@ -324,9 +327,10 @@ func dress(a: Node3D, title: String, centre: Vector3) -> void:
 		"Tally Room","Survey Office":
 			Props.crate(a,Vector3(2.86,0,-2.7),1.32,0.15,"17")
 			Props.crate(a,Vector3(2.81,1.32,-2.71),0.75,-0.28)
-			Props.obox(a,Vector3(-2.4,0.53,-3),Vector3(2,1,0.9),"beam")
+			# Keep the original top height and support the desk all the way to the floor.
+			Props.obox(a,Vector3(-2.4,0.515,-3),Vector3(2,1.03,0.9),"beam")
 			for i in 8:
-				Props.obox(a,Vector3(-2.5,1.043+i*0.012,-3),Vector3(0.49,0.012,0.33),"paper",Vector3(0,i*4,0))
+				Props.obox(a,Vector3(-2.61,1.036+i*0.012,-3),Vector3(0.49,0.012,0.33),"paper",Vector3(0,i*4,0))
 			Props.obox(a,Vector3(-2.4,1.98,-3.72),Vector3(1.73,1.12,0.045),"paper")
 			for i in 6:
 				Props.obox(a,Vector3(-2.5,1.65+i*0.127,-3.69),Vector3(1.09-i*0.09,0.014,0.02),"iron",Vector3(0,0,i*3))

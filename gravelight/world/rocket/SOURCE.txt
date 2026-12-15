@@ -1,0 +1,8 @@
+Title: GRAVELIGHT Crossroads rocket exterior
+Author: GRAVELIGHT project
+Source: Original Godot project art and code
+License: Ours (original project assets)
+Credit line: GRAVELIGHT
+Downloaded: No. Updated 2026-12-14.
+Files used: v2_model.gd, enamel.gdshader
+Game use: Project-owned procedural render mesh and PBR enamel. Alternating charcoal and cream paint, weather masks and edge detail use assets/ours/weather/winter_deck.res. No logos or insignia.

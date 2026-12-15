@@ -7,3 +7,5 @@ Format: glTF binary, 19-bone skinned meshes with embedded 1024 x 1024 colour atl
 Files used: char_*.glb
 Game use: tools/cast_catalog.gd and tools/winder_gallery.tscn
 Notes: Motion is supplied separately at preview time. The source artwork, editable scenes and review movie stay outside the runtime asset folder.
+
+Runtime use: gravelight/world/people/cast_mesh.gd loads the original GLB and generated LODs. Runtime surface splits and fitted assemblies are project code. The source GLBs are unchanged.

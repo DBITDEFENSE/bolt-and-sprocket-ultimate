@@ -9,7 +9,8 @@ var _sims: Array[PhysicalBoneSimulator3D] = []
 
 func before_each() -> void:
 	# bodies another test left simulating would count against the budget
-	for e: Array in ZombieRagdoll._live:
+	ZombieRagdoll._prune()
+	for e: Array in ZombieRagdoll._live.duplicate():
 		ZombieRagdoll.freeze(e[0] as PhysicalBoneSimulator3D)
 	_host = Node3D.new()
 	add_child_autofree(_host)

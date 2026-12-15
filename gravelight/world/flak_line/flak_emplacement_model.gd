@@ -292,7 +292,7 @@ func _build_crew() -> void:
 		holder.rotation.y = deg_to_rad(float(posts[i][1]))
 		_crew.add_child(holder)
 		holder.add_child(rig)
-		SoldierKits.add_gear(look, func(bone: String) -> Node3D: return rig.attachment(bone))
+		SoldierKits.add_gear(SoldierKits.dress_portrait(rig.body, look), func(bone: String) -> Node3D: return rig.attachment(bone))
 		rig.drive({"hips": Vector3(0.0, 0.95, 0.0), "chest": Basis(Vector3.RIGHT, -deg_to_rad(float(posts[i][3]))), "head": Basis(Vector3.RIGHT, deg_to_rad(14.0)),
 			"legs": [[0.06, -0.1, 0.0], [-0.05, -0.08, 0.0]], "hands": posts[i][2], "plant": true})
 		if rig.body != null:

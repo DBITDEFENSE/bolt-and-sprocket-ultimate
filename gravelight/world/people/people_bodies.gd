@@ -1,7 +1,8 @@
 class_name PeopleBodies
 extends RefCounted
 ## The named people's bodies (T-092, UPDATE_05 section 4; docs/CHARACTER_PIPELINE.md section 9): the squad, Jakub,
-## the Map 0 patrons and survivors, the Cousins. Each person is one Blender-built GLB
+## the inn's patrons, survivors, story extras and the Cousins. PortraitMesh installs the fitted cast
+## atlas on the original two-material rig. Its fallback uses the individual parts from the original GLB
 ## (assets/ours/characters/people/char_person_<id>.glb, tools/build_people.sh) skinned to the ZombieRig bone names;
 ## `mesh(id)` merges it into the same two-surface layout as a zombie (surface 0 skin with the shared skin shader,
 ## surface 1 the face parts, hair and clothes with the shared kit shader: two draw calls) and keeps the face's blend
@@ -11,6 +12,15 @@ extends RefCounted
 ## texture set times the person's tone times the painted skin (lips, cheeks, stubble, doll paint).
 ## `legacy` (`-- --legacy-people`) keeps the old primitive bodies for before / after shots.
 
+const PORTRAIT := preload("res://gravelight/world/people/portrait_mesh.gd")
+## The second column still supplies the established scale, build, expressions and fallback GLB.
+## The authored portrait key is also sent to clients when that survivor rises.
+const PORTRAITS: Dictionary = {
+	"bartsch": "wiesner", "lenz": "pohl", "schramm": "trudi", "kahlke": "ammer", "pietsch": "ogpohl",
+	"riedl": "wiesner", "miners": "rother", "miner_b": "sobotta", "miner_c": "petersen",
+	"medic": "wiesner", "radio": "brandt", "deserter": "kubiak", "widow": "pohl", "courier": "kroll",
+	"dee": "jette", "hale": "selwyn", "siedlung_father": "kubiak", "railwayman": "rother", "harms": "brandt",
+}
 const PEOPLE_JSON: String = "res://data/gravelight/art/people.json"
 ## Part keys the kit shader treats as fabric (1 wool, 2 knit, 3 leather, 4 rubber, 5 canvas / linen).
 const DETAIL: Dictionary = {"cloth": 1, "cloth2": 1, "cloth3": 1, "navy": 1, "hat": 1, "armband": 1, "accent": 1,
@@ -50,7 +60,15 @@ static func ids() -> PackedStringArray:
 
 
 static func row(id: String) -> Dictionary:
-	return (cfg().get("people", {}) as Dictionary).get(id, {})
+	return (cfg().get("people", {}) as Dictionary).get(PORTRAITS.get(id, id), {})
+
+
+## Extras can use the same names as unrelated patrons. Match both the actor and the
+## old model so a new script role never silently replaces someone else's costume.
+static func portrait_id(id: String, fallback: String, index: int = 0) -> String:
+	if id == "miners" and index > 0:
+		id = "miner_b" if index == 1 else "miner_c"
+	return id if PORTRAITS.get(id, "") == fallback else fallback
 
 
 static func shape_names() -> PackedStringArray:
@@ -58,7 +76,7 @@ static func shape_names() -> PackedStringArray:
 
 
 static func path_of(id: String) -> String:
-	return str(cfg().get("dir", "res://assets/ours/characters/people")).path_join(str(cfg().get("file", "char_person_%s.glb")) % id)
+	return str(cfg().get("dir", "res://assets/ours/characters/people")).path_join(str(cfg().get("file", "char_person_%s.glb")) % str(PORTRAITS.get(id, id)))
 
 
 ## True when this person has a built GLB and the modelled bodies are on (not the legacy primitives).
@@ -197,6 +215,10 @@ static func mesh(id: String, risen: bool = false, outfit: String = "") -> ArrayM
 	var key: String = id + (":risen" if risen else "") + ((":" + outfit) if outfit != "" else "")
 	if _meshes.has(key):
 		return _meshes[key]
+	var portrait: ArrayMesh = PORTRAIT.build(id, risen, outfit)
+	if portrait != null:
+		_meshes[key] = portrait
+		return portrait
 	var parts: Dictionary = glb_parts(id)
 	if not parts.has("Body"):
 		return null
@@ -328,6 +350,22 @@ static func mesh(id: String, risen: bool = false, outfit: String = "") -> ArrayM
 	return m
 
 
+## A live rig uses the portrait's dyed kit material over the shared compatibility surface.
+## A risen person's material lives on the mesh itself so a severed sleeve keeps its atlas.
+static func apply_cast(body: MeshInstance3D) -> void:
+	if body.mesh != null and body.mesh.get_surface_count() >= 2:
+		var cloth: Material = body.mesh.get_meta("cast_fabric") as Material if body.mesh.has_meta("cast_fabric") else null
+		body.set_surface_override_material(1, cloth)
+
+
+## Soldier cast members are shared by kit. The rolled palette is applied to the instance.
+static func soldier_mesh(id: String, risen: bool) -> ArrayMesh:
+	var key: String = "squad:" + id + (":risen" if risen else "")
+	if not _meshes.has(key):
+		_meshes[key] = PORTRAIT.build(id, risen, "", true)
+	return _meshes[key]
+
+
 ## Blend shape arrays (VERTEX / NORMAL / TANGENT, absolute: BLEND_SHAPE_MODE_NORMALIZED) of one GLB object in the
 ## order of `shapes`; an object without that shape gets its base arrays (it doesn't move).
 static func _shape_arrays(obj: Array, shapes: PackedStringArray) -> Array:
@@ -365,6 +403,7 @@ static func dress_risen(z: Node, id: String) -> void:
 	if mi == null:
 		return
 	mi.mesh = mesh(id, true)
+	apply_cast(mi)
 	mi.set_surface_override_material(0, null)
 	for g: Variant in (z.get("_gear") as Array):
 		(g as Node3D).hide()

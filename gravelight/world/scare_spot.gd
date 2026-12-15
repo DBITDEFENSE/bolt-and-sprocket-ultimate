@@ -91,7 +91,15 @@ func _build() -> void:
 			Props.obox(self, Vector3(0, 1.1, 0.06), Vector3(0.9, 1.5, 0.22), "dirt")
 			Props.cyl(self, Vector3(0, 0.05, 0.45), 0.45, 0.1, "dirt")
 		&"floor":
-			Props.cyl(self, Vector3.ZERO + Vector3.UP * 0.015, 0.6, 0.03, "dirt")
+			if spot_id == "brine":
+				# Keep the ambush, but seat its broken intake under the water.
+				var bed := -preload("res://gravelight/world/cistern.gd").DROP
+				for s: float in [-1,1]:
+					Props.obox(self,Vector3(.39*s,bed+.025,0),Vector3(.06,.05,.84),"rust")
+				for i in 8:
+					Props.obox(self,Vector3(0,bed+.025,(i-3.5)*.108),Vector3(.73,.04,.039),"iron",Vector3(0,0,8 if i==4 else 0))
+			else:
+				Props.cyl(self, Vector3.UP * 0.015, 0.6, 0.03, "dirt")
 		&"waits":
 			# a body under sacking, as the dead are left down here
 			_sack = Node3D.new()
@@ -109,7 +117,7 @@ func _build() -> void:
 	pm.gravity = Vector3(0, -6.0, 0)
 	pm.scale_min = 0.5
 	pm.scale_max = 1.6
-	pm.color = Color(0.36, 0.29, 0.22, 0.85)
+	pm.color = Color(.57,.78,.81,.63) if spot_id == "brine" else Color(0.36, 0.29, 0.22, 0.85)
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	pm.emission_box_extents = Vector3(0.5, 0.1, 0.4)
 	_dust.process_material = pm

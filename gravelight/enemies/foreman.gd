@@ -685,6 +685,11 @@ func _process(delta: float) -> void:
 	(_parts["shin_r"] as Node3D).rotation.x = (-maxf(0.0, -cos(_phase)) * 0.6 - 0.1) if moving else -0.1
 	if fstate != F.SLAM and fstate != F.VENT:
 		_arm_r.rotation.x = lerpf(_arm_r.rotation.x, 1.2 if fstate == F.JAB or fstate == F.CHARGE else 0.5, 0.2)
+	if _cast_rig != null:
+		for joint: String in ["hip_l", "hip_r", "shin_l", "shin_r"]:
+			var name3 := joint.replace("hip", "thigh")
+			_cast_rig.set_bone_pose_rotation(ZombieRig.bone_index(ZombieRig.legacy_name(name3)), (_parts[joint] as Node3D).quaternion)
+		_cast_rig.set_bone_pose_rotation(ZombieRig.bone_index("RightUpperArm"), _arm_r.quaternion)
 	_core_flash = maxf(0.0, _core_flash - delta * 2.5)
 	var core_e: float
 	if fstate == F.STUNNED:
@@ -779,6 +784,28 @@ func _shape(parent: Node3D, parts: Array, m: Material) -> MeshInstance3D:
 	mi.mesh = mesh
 	parent.add_child(mi)
 	return mi
+
+
+var _cast_rig: Skeleton3D
+var _shell: Array[MeshInstance3D] = []
+
+
+func _fit_foreman() -> void:
+	var mesh := FITTED.assemble("foreman", "foreman")
+	if mesh == null:
+		return
+	# The old hierarchy continues to carry armour, visible machinery, lights and hitboxes.
+	for part in _shell:
+		part.hide()
+	_cast_rig = ZombieRig.build_skeleton()
+	_cast_rig.name = "ForemanRig"
+	_cast_rig.scale = Vector3(2.42, 1.72, 2.1)
+	_pivot.add_child(_cast_rig)
+	var portrait := MeshInstance3D.new()
+	portrait.mesh = mesh
+	portrait.skeleton = NodePath("..")
+	_cast_rig.add_child(portrait)
+	portrait.skin = _cast_rig.create_skin_from_rest_transforms()
 
 
 func _build_foreman() -> void:
@@ -968,12 +995,15 @@ func _build_foreman() -> void:
 		add_child(link)
 		_chain.append(link)
 	_chain_sparks = BossFx.emitter("sparks", _chain[_chain.size() - 1], Vector3.ZERO, 0.6)
+	_fit_foreman()
 	_foot_dust = BossFx.emitter("dust", _pivot, Vector3(0, 0.05, 0), 0.9)
 
 
 func _mesh(parent: Node3D, parts: Array, variant: String) -> MeshInstance3D:
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.mesh = ZombieBody.build_mesh(variant, parts)
+	if _drill == null and parent != _arm_r:
+		_shell.append(mi)
 	parent.add_child(mi)
 	return mi
 

@@ -112,6 +112,26 @@ const m = new GameManager({ dataDir: path.join(tmp, 'data'), config, getSettings
     await assert.rejects(mgr.checkForUpdate(), /verify both builds/);
     assert.match(mgr.lastError, /verify both builds/);
   });
+  await t('a channel check reads the fetched News before updating the installed tree', async () => {
+    const mgr = new GameManager({ dataDir: tmp, config, getSettings: () => settings });
+    mgr.detectGit = async () => true;
+    mgr.isInstalled = () => true;
+    mgr.git = 'git';
+    mgr.migrateOrigin = async () => {};
+    mgr.headSha = async () => '1'.repeat(40);
+    const calls = [];
+    mgr.gitRun = async args => {
+      calls.push(args.join(' '));
+      if (args[0] === 'show') return { code: 0, stdout: JSON.stringify(require('../feed.json')) };
+      return { code: 0, stdout: '2'.repeat(40) };
+    };
+    assert.equal((await mgr.checkForUpdate()).available, true);
+    assert.match(calls[0], /^fetch origin /);
+    assert.equal(calls[1], 'show origin/master:launcher/feed.json');
+    assert.equal(mgr.feed._source, 'origin/master');
+    assert.equal(Feed.visibleNews(mgr.feed, 'stable')[0].id, 'winter-skies');
+    assert.ok(calls.every(command => /^(fetch|show|rev-parse) /.test(command)));
+  });
   await t('feed.json parses and every image resolves', () => {
     const feed = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'feed.json'), 'utf8'));
     assert.ok(feed.news.length > 0);
@@ -199,7 +219,9 @@ const m = new GameManager({ dataDir: path.join(tmp, 'data'), config, getSettings
     assert.deepStrictEqual(Feed.visibleNews({ news: 'x' }, 'stable'), []);
     // the real feed leads with today's work on the stable channel
     const real = Feed.visibleNews(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'feed.json'), 'utf8')), 'stable');
-    assert.deepStrictEqual(real.slice(0, 7).map((n) => n.id), ['crossroads-crash-trail', 'crossroads-gameplay', 'u36-deep', 'u35-church', 'u34-dead', 'u33-anime-trailer', 'u32-moments']);
+    assert.deepStrictEqual(real.slice(0, 8).map((n) => n.id), ['winter-skies', 'crossroads-crash-trail', 'crossroads-gameplay', 'u36-deep', 'u35-church', 'u34-dead', 'u33-anime-trailer', 'u32-moments']);
+    assert.equal(real[0].hero, true);
+    assert.equal(Feed.gallery(real[0]).length, 2);
     assert.ok(real.filter((n) => n.hero).length >= 3, 'a carousel of three or more');
   });
   await t('renderer: the page loads feed.js before app.js and its picture policy allows only bundled and game:// pictures', () => {

@@ -112,6 +112,9 @@ func _ready() -> void:
 	Horse.spawn_all(self, map_id)   # T-240: the rideable horse (the map json's "horses" rows)
 	Motorcycle.spawn_all(self, map_id)   # T-410: the rideable motorcycle (the map json's "motorcycles" rows)
 	if map_id == &"map00_crossroads":
+		var hangars := preload("res://gravelight/world/airfield/hangar_refit.gd").new()
+		hangars.name = "HangarRefit"
+		add_child(hangars)
 		preload("res://gravelight/world/ride_routes.gd").dress_roads(self)
 		preload("res://gravelight/world/c47/impact_detail.gd").break_field_tree(self)
 		preload("res://gravelight/world/fence_detail.gd").dress(self)
@@ -180,6 +183,10 @@ func _ready() -> void:
 	TotenvogelEncounter.attach(self)   # T-369: the airship boss (bosses/totenvogel.json "map")
 	FlakLine.attach(self)   # T-394: the flak emplacements to buy (flak_line.json "emplacements"; every peer, the host sells)
 	JetpackZombies.attach(self)   # T-295: the Duesenlaeufer (enemies.json "duesenlaeufer": tagged Gangers in rocket packs; every peer, the host decides)
+	if map_id == &"map00_crossroads":
+		var convoy := preload("res://gravelight/world/is2_pass.gd").new()
+		convoy.name = "IS2Pass"
+		add_child(convoy)
 	ShermanEvent.attach(self)   # T-249: the Sherman, rounds 30..40 (the map json's "sherman_event" block; every peer, the host decides)
 	LazarusCinema.attach(self)   # T-194: the LAZARUS cutscenes at a match start (every peer; the host decides)
 	MatchMoments.attach(self)   # T-402: the match's best moments, this player's own stills (every peer; nothing on the wire)
@@ -213,14 +220,15 @@ func _ready() -> void:
 	(func() -> void: LampGlow.attach(self)).call_deferred()   # lamp glass dims with its light (T-057)
 	print("[ShadowProxies] %s: %s" % [map_id, str(ShadowProxies.build_all(self))])   # the batches' shadows drawn from a few merged depth meshes (T-070; T-266: every batch container)
 	ShadowBudget.attach(self)   # T-258: only the lamps nearest the camera draw shadows, within the Shadows setting's budget
-	print("[DetailRange] %s: %d cut-offs x%.2f (gfx_lod %s)" % [map_id, DetailRange.apply(self, DetailRange.factor(str(GLSettings.gfx("gfx_lod")))),
-		DetailRange.factor(str(GLSettings.gfx("gfx_lod"))), str(GLSettings.gfx("gfx_lod"))])   # T-223: no ring of missing detail
+	var view_tier := str(GLSettings.gfx("gfx_view"))
+	var view_factor := DetailRange.factor(view_tier)
+	print("[DetailRange] %s: %d cut-offs x%.2f (gfx_view %s)" % [map_id, DetailRange.apply(self, view_factor), view_factor, view_tier])
 	(func() -> void:
 		print("[PropShadows] %s: %s" % [map_id, str(PropShadows.build(self))])   # T-266: one shadow draw per static prop mesh (deferred: after the loaders' props)
 		var ow: OcclusionWalls = OcclusionWalls.attach(self)   # T-266: on Low / Medium rooms behind walls are not drawn
 		print("[OcclusionWalls] %s: wanted %s, %s" % [map_id, str(ow.want), str(ow.stats)])).call_deferred()
-	(func() -> void: print("[LightRange] %s: %d lamps fade with distance (gfx_lod %s)" % [map_id, LightRange.apply(self, LightRange.end_for(str(GLSettings.gfx("gfx_lod")))),
-		str(GLSettings.gfx("gfx_lod"))])).call_deferred()   # T-266: on Low / Medium the lamps have a draw distance (deferred: after the loaders' lamps)
+	(func() -> void: print("[LightRange] %s: %d lamps fade with distance (gfx_view %s)" % [map_id,
+		LightRange.apply(self, LightRange.end_for(view_tier)), view_tier])).call_deferred()
 	if GLSettings.is_compat():   # T-139: the browser / Compatibility profile (no SDFGI / SSIL / SSR / volumetrics, capped shadows)
 		print("[WebProfile] %s: %s" % [map_id, str(WebProfile.apply(self))])
 		(func() -> void: WebProfile.apply(self)).call_deferred()   # again for what spawns deferred (intel, lamp glow)

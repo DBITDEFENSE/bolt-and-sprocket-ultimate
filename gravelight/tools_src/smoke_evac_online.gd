@@ -107,6 +107,8 @@ func _host_tick(_delta: float) -> void:
 				var desk = map.get_node("LaunchDesk")
 				desk.launch.cfg = desk.launch.cfg.duplicate(true)
 				desk.launch.cfg.merge(FAST,true)
+				var patrol = map.get_node("IS2Pass")
+				patrol._round(patrol.arrival,false)
 				_goto("well")
 		"well":
 			var bike: Motorcycle = map.get_node("Motorcycles/Krad")
@@ -200,6 +202,11 @@ func _client_tick(_delta: float) -> void:
 		"landing":
 			var bike: Motorcycle = map.get_node("Motorcycles/Krad")
 			if bike.global_position.y < -9 and me.global_position.y < -8 and GameState.is_zone_open(&"GALLERIES") and _step_t > 1.0:
+				var patrol = map.get_node("IS2Pass")
+				if patrol.body == null or patrol.elapsed <= 0.0 or patrol.arrival != -1:
+					_fail("client did not receive host IS-2 pass")
+				else:
+					_log("client received host IS-2 pass")
 				_log("client arrived in the galleries")
 				bike.dismount_wanted = true
 				_goto("dismount")

@@ -74,6 +74,8 @@ var begun: bool = false
 var _cfg: Dictionary = {}
 var _delay_ms: float = 100.0
 var _p_acc: float = 0.0
+const NET_BUDGET := preload("res://gravelight/net/snapshot_budget.gd")
+var _budget := NET_BUDGET.new()
 var _z_acc: float = 0.0
 var _s_acc: float = 0.0
 var _sq_acc: float = 0.0              # T-142: relief-squad soldier snapshots
@@ -181,7 +183,7 @@ func _host_tick(delta: float) -> void:
 		_p_acc = 0.0
 		_send_players()
 	_z_acc += delta
-	if _z_acc >= 1.0 / float(_cfg.get("zombie_send_hz", 20)):
+	if _z_acc >= 1.0 / clampf(float(_cfg.get("zombie_send_hz", 20)), 1.0, 20.0):
 		_z_acc = 0.0
 		_send_zombies()
 	_s_acc += delta
@@ -217,6 +219,8 @@ func _begin() -> void:
 
 
 func on_client_loaded(pid: int) -> void:
+	if _loaded.has(pid):
+		return
 	_loaded[pid] = true
 	if begun:
 		resync_peer(pid)   # a rejoin (T-138): the match is already running
@@ -981,8 +985,9 @@ func _send_state(delta_since: float) -> void:
 		_quest_hash = qh
 		_quest_force = 2.0
 		d["q"] = QuestManager.net_state()
-	sent_bytes["state"] = int(sent_bytes["state"]) + var_to_bytes(d).size()
-	Net._rpc_state.rpc(d)
+	var envelope := NET_BUDGET.pack_world(d)
+	sent_bytes["state"] = int(sent_bytes["state"]) + var_to_bytes(envelope).size()
+	Net._rpc_state.rpc(envelope)
 
 
 # ---------------------------------------------------------------- zombies (host)
@@ -1016,23 +1021,26 @@ func _send_zombies() -> void:
 			continue
 		now_ids[z.net_id] = true
 		if not _zknown.has(z.net_id) or _zknown[z.net_id] != z:
+			_budget.forget(z.net_id)
 			_zknown[z.net_id] = z
 			_send_spawn(z)
 	for id: Variant in _zknown.keys():
 		if not now_ids.has(id):
 			var gone: Zombie = _zknown[id] as Zombie
 			_zknown.erase(id)
+			_budget.forget(int(id))
 			if gone != null and is_instance_valid(gone) and not gone.net_died:
 				Net._rpc_zev.rpc(int(id), &"gone", [])
-	var b: StreamPeerBuffer = StreamPeerBuffer.new()
-	b.put_u32(Time.get_ticks_msec())
-	var n: int = mini(255, now_ids.size())
-	b.put_u8(n)
-	var written: int = 0
+	var peers := multiplayer.get_peers()
+	_budget.begin(peers)
+	if peers.is_empty():
+		return
+	var stamp := Time.get_ticks_msec()
+	var rows: Array = []
 	for z2: Zombie in act:
-		if z2.net_id < 0 or written >= n:
+		if z2.net_id < 0 or z2.net_id > 255:
 			continue
-		written += 1
+		var b := StreamPeerBuffer.new()
 		b.put_u8(z2.net_id)
 		b.put_float(z2.global_position.x)
 		b.put_float(z2.global_position.y)
@@ -1054,14 +1062,26 @@ func _send_zombies() -> void:
 			f |= ZF_HELD
 		b.put_u8(f)
 		b.put_u8(clampi(int(ceil(255.0 * (z2.shield_frac() if held else z2.hp / maxf(1.0, z2.max_hp)))), 0, 255))
-	sent_bytes["zombies"] = int(sent_bytes["zombies"]) + b.data_array.size()
-	Net._rpc_zsnap.rpc(b.data_array)
+		var record := b.data_array
+		rows.append([z2.net_id, z2.global_position, record, record.decode_u32(15)])
+	for pid: Variant in players:
+		var remote := Net.peer_of(pid)
+		if remote <= 1 or not peers.has(remote):
+			continue
+		var viewer := players[pid] as Player
+		if not is_instance_valid(viewer):
+			continue
+		var facing := -viewer.global_basis.z
+		for message: PackedByteArray in _budget.select_for(remote, viewer.global_position, facing, rows, stamp):
+			sent_bytes["zombies"] = int(sent_bytes["zombies"]) + message.size()
+			Net._rpc_zsnap.rpc_id(remote, message)
 
 
 func _send_spawn(z: Zombie) -> void:
 	var kind_class: int = 1 if z is Foreman else (2 if z is Screamer else 0)
 	Net._rpc_zev.rpc(z.net_id, &"spawn", [String(z.enemy_id), String(z.tier), z.variant_name(), z.max_hp, z.global_position,
-		z.rotation.y, int(z.state), kind_class, z.net_sub_state(), str(z.get_meta("person", "")), z.held_by_pid()])   # [9] T-099: a risen person; [10] T-355: its holder
+		z.rotation.y, int(z.state), kind_class, z.net_sub_state(), str(z.get_meta("person", "")), z.held_by_pid(),
+		z._body != null and z._body.mesh != null and z._body.mesh.get_meta("cast_id", "") == "bordschuetze"])   # [9] T-099: a risen person; [10] T-355: its holder
 	JetpackZombies.resync(z)   # T-295: its rocket pack, after the spawn
 	Takedowns.resync(z)   # T-361: a body in someone's takedown (a late joiner sees the move)
 
@@ -1081,7 +1101,16 @@ func zombie_event(z: Zombie, ev: StringName, args: Array) -> void:
 
 # ================================================================== client
 
+var _loaded_retry: float = -1.0
+
+
 func _client_tick(delta: float) -> void:
+	# The client's first reliable report can reach Net while the host is
+	# between maps. Retry once a second only until begin acknowledges it.
+	if not begun and _loaded_retry >= 0.0:
+		_loaded_retry -= delta
+		if _loaded_retry <= 0.0:
+			report_loaded()
 	_p_acc += delta
 	if _p_acc >= 1.0 / float(_cfg.get("player_send_hz", 30)) and local_player != null:
 		_p_acc = 0.0
@@ -1093,10 +1122,12 @@ func _client_tick(delta: float) -> void:
 
 
 func report_loaded() -> void:
+	_loaded_retry = 1.0
 	Net._rpc_loaded.rpc_id(1)
 
 
 func on_begin() -> void:
+	_loaded_retry = -1.0
 	begun = true
 	map.on_net_begin()
 
@@ -1278,7 +1309,19 @@ func on_event(sn: StringName, args: Array) -> void:
 	Net.applying = false
 
 
-func on_state(d: Dictionary) -> void:
+static func apply_snapshot_flag(key: Variant, value: Variant) -> void:
+	# Maps keep structured metadata beside boolean quest flags. Their hosts
+	# assign metadata directly and do not fire the boolean flag signal.
+	if typeof(value) in [TYPE_BOOL, TYPE_INT, TYPE_FLOAT]:
+		GameState.set_flag(StringName(str(key)), value)
+	else:
+		GameState.flags[key] = value
+
+
+func on_state(envelope: Dictionary) -> void:
+	var d := NET_BUDGET.unpack_world(envelope)
+	if d.is_empty():
+		return
 	Net.applying = true
 	var r: Array = d.get("r", [])
 	if r.size() >= 7:
@@ -1334,7 +1377,7 @@ func on_state(d: Dictionary) -> void:
 	var flags: Dictionary = d.get("f", {})
 	for k: Variant in flags.keys():
 		if GameState.flags.get(k) != flags[k]:
-			GameState.set_flag(StringName(str(k)), flags[k])
+			apply_snapshot_flag(k, flags[k])
 	for k2: Variant in GameState.flags.keys():
 		if not flags.has(k2):
 			GameState.flags.erase(k2)
@@ -1465,7 +1508,7 @@ func on_zombie_snapshot(data: PackedByteArray) -> void:
 	var t: float = _to_local("h", float(b.get_u32()))
 	var n: int = b.get_u8()
 	for i: int in n:
-		if b.get_available_bytes() < 18:
+		if b.get_available_bytes() < NET_BUDGET.RECORD:
 			return
 		var id: int = b.get_u8()
 		var pos: Vector3 = Vector3(b.get_float(), b.get_float(), b.get_float())
@@ -1490,6 +1533,8 @@ func on_zombie_event(net_id: int, ev: StringName, args: Array) -> void:
 			if z != null:
 				z.puppet_activate(StringName(str(args[0])), StringName(str(args[1])), str(args[2]), float(args[3]),
 					args[4] as Vector3, float(args[5]), int(args[6]), int(args[8]), local_player)
+				if args.size() > 11 and args[11] == true:
+					z.dress_special("bordschuetze")
 				if args.size() > 9 and str(args[9]) != "":
 					if SoldierKits.is_tag(str(args[9])):
 						SoldierKits.dress_risen(z, str(args[9]))   # T-142: a risen relief-squad soldier

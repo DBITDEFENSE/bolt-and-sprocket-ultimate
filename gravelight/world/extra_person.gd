@@ -59,7 +59,11 @@ func setup(map_root: MapRoot, pid: String) -> void:
 		pb.rotation.y = deg_to_rad(float(b.get("yaw", 0.0)))
 		var row: Dictionary = {"id": str(b.get("person", "wiesner")), "person": str(b.get("person", "wiesner")),
 			"look": b.get("look", {}), "pose": str(b.get("pose", "stand"))}
+		row["person"] = PeopleBodies.portrait_id(pid, str(row["person"]), i)
 		pb.setup(row)
+		if pb.person != null and cfg.has("speaker"):
+			# Only Brzezina speaks for the miners.
+			pb.person.face.speakers = PackedStringArray([str(cfg["speaker"])]) if i == 0 else PackedStringArray()
 		pb.enable_life()   # T-246: they look at you, at the dead, at a shot; idles, breath in the cold
 		bodies.append(pb)
 	talk = ExtraTalk.new()

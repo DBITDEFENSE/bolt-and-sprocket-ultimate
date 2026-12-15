@@ -33,6 +33,10 @@ var _frame_i: int = 0
 var fired: int = 0
 
 
+func _ready() -> void:
+	set_process(live_count() > 0)
+
+
 func setup(flash_cfg: Dictionary, smoke_slots: int) -> void:
 	cfg = flash_cfg
 	var n: int = int(cfg.get("slots", 8))
@@ -148,6 +152,8 @@ func fire(pos: Vector3, dir: Vector3, weapon_class: String, upgraded: bool, scal
 	var c: Dictionary = class_cfg(weapon_class)
 	if c.is_empty() or bool(c.get("skip", false)) or _slots.is_empty():
 		return
+	if not is_processing():
+		set_process(true)
 	fired += 1
 	var i: int = _next
 	_next = (_next + 1) % _slots.size()
@@ -216,6 +222,7 @@ func fire(pos: Vector3, dir: Vector3, weapon_class: String, upgraded: bool, scal
 
 
 func _process(delta: float) -> void:
+	var any_live: bool = false
 	for i: int in _slots.size():
 		if _life[i] <= 0.0:
 			continue
@@ -226,6 +233,7 @@ func _process(delta: float) -> void:
 			_slots[i].hide()
 			_release_light(i)
 			continue
+		any_live = true
 		# shape: a hard bright first third, then the petals shrink and fade; the core holds a little longer
 		var a: float = clampf(k * 1.6, 0.0, 1.0)
 		_cross_mat[i].albedo_color.a = a
@@ -234,6 +242,9 @@ func _process(delta: float) -> void:
 		_slots[i].scale = Vector3(s.x, s.y, s.z * lerpf(0.75, 1.0, k)) if k < 0.7 else s
 		if li >= 0:
 			_lights[li].light_energy = _light_energy[i] * clampf(k * 1.4, 0.25, 1.0)
+	# The child smoke emitters have their own internal particle process.
+	if not any_live:
+		set_process(false)
 
 
 func _pick_light() -> int:

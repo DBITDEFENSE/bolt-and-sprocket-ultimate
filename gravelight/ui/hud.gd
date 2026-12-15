@@ -9,6 +9,14 @@ extends CanvasLayer
 const INK: Color = Color(0.62, 0.09, 0.08)
 const PAPER: Color = Color(0.93, 0.89, 0.8)
 const SCRIP_COL: Color = Color(0.95, 0.86, 0.55)
+const Feedback := preload("res://gravelight/ui/combat_feedback.gd")
+
+var _round_light: Feedback.RoundLight
+var _hit_rank := 0
+var _slips: Array[Label] = [null, null]
+var _slip_tweens: Array[Tween] = [null, null]
+var _slip_totals: Array[int] = [0, 0]
+var _slip_times: Array[int] = [-1000, -1000]
 
 var player: Player
 var _stamp_panel: PanelContainer
@@ -65,6 +73,8 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	MenuKit.apply_theme(root)
 	add_child(root)
+	_round_light = Feedback.RoundLight.new()
+	root.add_child(_round_light)
 	root.add_child(ShieldHud.new())   # UPDATE 25 (T-355): the body shield's health arc and the shove cooldown, round the crosshair
 	root.add_child(TakedownHud.new())   # UPDATE 27 (T-361): the combo meter and the takedown key prompt
 	# vignette
@@ -269,6 +279,7 @@ func _ready() -> void:
 	_debug_label = _label(root, "", MenuKit.size("hud_debug"), Color(0.7, 1.0, 0.7), MenuKit.mono_font())
 	_debug_label.position = Vector2(16, 12)
 	GLBus.round_started.connect(_on_round_started)
+	GLBus.round_ended.connect(_on_round_ended)
 	GLBus.scrip_changed.connect(_on_scrip_changed)
 	GLBus.bonus_awarded.connect(_on_bonus_awarded)
 	GLBus.enemy_hit_feedback.connect(_on_hit_feedback)
@@ -435,6 +446,15 @@ func show_banner(text: String, hold: float = 3.0) -> void:
 	tw.tween_property(_banner, "modulate:a", 0.0, 1.2)
 
 
+func _on_round_ended(_round_number: int) -> void:
+	_round_light.pulse(false, 0.0, Feedback.strength(GLSettings.values))
+
+
+func _place_act_label() -> void:
+	if is_instance_valid(_act_label) and is_instance_valid(_stamp_panel):
+		_act_label.position = _stamp_panel.position + Vector2(2.0, _stamp_panel.size.y + 4.0)
+
+
 func _on_round_started(round_number: int, special: bool) -> void:
 	_stamp_panel.visible = true
 	_stamp_label.text = str(round_number)
@@ -442,15 +462,17 @@ func _on_round_started(round_number: int, special: bool) -> void:
 	if _act_label != null:
 		_act_label.text = RoundManager.act_label(round_number)
 		_act_label.visible = _act_label.text != ""
-		(func() -> void:
-			if is_instance_valid(_act_label) and is_instance_valid(_stamp_panel):
-				_act_label.position = _stamp_panel.position + Vector2(2.0, _stamp_panel.size.y + 4.0)).call_deferred()
+		# A method belongs to this HUD and expires if a map transition removes it
+		# before the deferred layout pass.
+		_place_act_label.call_deferred()
 	_stamp_panel.pivot_offset = _stamp_panel.size * 0.5
-	_stamp_panel.scale = Vector2(1.9, 1.9)
+	var strength := Feedback.strength(GLSettings.values)
+	_stamp_panel.scale = Vector2.ONE * (1.0 + 0.9 * strength)
 	_stamp_panel.modulate.a = 0.0
 	var tw: Tween = create_tween()
 	# The stamp hits (0.22 s slam) on the stinger's downbeat.
 	var beat: float = AudioDirector.stinger_downbeat(AudioDirector.round_stinger_key(round_number, special))
+	_round_light.pulse(true, beat, strength)
 	if beat > 0.22:
 		tw.tween_interval(beat - 0.22)
 	tw.tween_property(_stamp_panel, "modulate:a", 1.0, 0.08)
@@ -489,13 +511,32 @@ func _flush_pops() -> void:
 
 
 func _scrip_pop(delta: int) -> void:
-	var pop: Label = _label(_scrip_anchor, ("+%d" % delta) if delta > 0 else str(delta), MenuKit.size("hud_pop"),
-		SCRIP_COL if delta > 0 else INK.lightened(0.3), MenuKit.font("mono_bold"))
-	pop.position = Vector2(-160 - randf_range(0, 60), -10)
+	# One reusable receipt per sign. A burst updates the same amount while purchases
+	# remain legible on their own line. The authoritative total above is untouched.
+	var lane := 0 if delta > 0 else 1
+	var now := Time.get_ticks_msec()
+	_slip_totals[lane] = Feedback.slip_amount(_slip_totals[lane], delta, now - _slip_times[lane])
+	_slip_times[lane] = now
+	if _slips[lane] == null:
+		var label := _label(_scrip_anchor, "", MenuKit.size("hud_pop"),
+			SCRIP_COL if delta > 0 else INK.lightened(0.3), MenuKit.font("mono_bold"))
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		label.size = Vector2(196, 28)
+		label.pivot_offset = Vector2(196, 14)
+		_slips[lane] = label
+	var pop := _slips[lane]
+	if _slip_tweens[lane] != null and _slip_tweens[lane].is_valid():
+		_slip_tweens[lane].kill()
+	pop.text = "%+d" % _slip_totals[lane]
+	pop.position = Vector2(-210, -7 + 34 * lane)
+	pop.modulate.a = 1.0
+	var strength := Feedback.strength(GLSettings.values)
+	pop.scale = Vector2.ONE * (1.0 + strength * 0.12)
 	var tw: Tween = pop.create_tween()
-	tw.tween_property(pop, "position:y", pop.position.y - 70.0, 0.9).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(pop, "modulate:a", 0.0, 0.9).set_delay(0.3)
-	tw.tween_callback(pop.queue_free)
+	_slip_tweens[lane] = tw
+	tw.tween_property(pop, "scale", Vector2.ONE, 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(pop, "position:y", pop.position.y - 11.0 * strength, 0.6)
+	tw.parallel().tween_property(pop, "modulate:a", 0.0, 0.28).set_delay(0.53)
 
 
 ## T-078: a named bonus. Scrip bonuses stack as typed slips above the Scrip ("+175  ROUND 5 PAY"); a tonic bottle's
@@ -526,6 +567,23 @@ func _on_bonus_awarded(p: int, kind: StringName, amount: int, text: String) -> v
 func _on_hit_feedback(p: int, killed: bool, headshot: bool) -> void:
 	if player != null and p == player.player_id:
 		_hitmarker.flash(killed, headshot)
+		# A burst shares a single cue. The marker still appears on the first hit.
+		if _hit_rank == 0:
+			_flush_hit_feedback.call_deferred()
+		_hit_rank = maxi(_hit_rank, Feedback.rank(killed, headshot))
+
+
+func _flush_hit_feedback() -> void:
+	var rank := _hit_rank
+	_hit_rank = 0
+	if not is_inside_tree() or not is_instance_valid(player):
+		return
+	for cue: Array in Feedback.cues(rank, GLSettings.values):
+		AudioDirector.play_2d(str(cue[0]), float(cue[1]), float(cue[2]))
+	if rank == Feedback.HEAD_KILL and Feedback.strength(GLSettings.values) > 0.0:
+		# Player applies Screen Shake once, to the visual camera offsets only.
+		var punch := 0.06 if str(GLSettings.values.get("camera_sway", "full")) == "reduced" else 0.12
+		player._shake = maxf(player._shake, punch)
 
 
 ## T-137: a hit on the Marke arrives from the zombie just before the weapon's hit feedback; the marker that
@@ -634,6 +692,7 @@ class HitMarker extends Control:
 	var _streak: int = 0
 	var _last_hit_ms: int = -100000
 	var _tilt: float = 0.0
+	var _motion: float = 1.0
 	var _ring_t: float = 0.0
 	var _ring_dur: float = 0.3
 	var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -661,8 +720,11 @@ class HitMarker extends Control:
 		else:
 			_streak = 0
 		_last_hit_ms = now
-		_tilt = deg_to_rad(_rng.randf_range(-1.0, 1.0) * float(_cfg.get("tilt_deg", 6.0)))
-		if killed:
+		_motion = Feedback.strength(GLSettings.values)
+		_tilt = deg_to_rad(_rng.randf_range(-1.0, 1.0) * float(_cfg.get("tilt_deg", 6.0))) * _motion
+		if _motion <= 0.0:
+			_ring_t = 0.0
+		elif killed:
 			var rc: Dictionary = _cfg.get("ring", {})
 			_ring_dur = float(rc.get("seconds", 0.3))
 			_ring_t = _ring_dur
@@ -704,6 +766,9 @@ class HitMarker extends Control:
 		var fade: float = clampf(_t / (_dur * 0.45), 0.0, 1.0)
 		var pop: float = 1.0 + float(st.get("pop", 0.45)) * (1.0 - clampf(age / 0.18, 0.0, 1.0))   # starts big, settles fast
 		pop *= streak_scale(_streak, float(_cfg.get("streak_step", 0.06)))
+		if _kill and _head:
+			pop *= 1.0 + 0.16 * (1.0 - smoothstep(0.0, 0.48, age))
+		pop = lerpf(1.0, pop, _motion)
 		var gap: float = float(st.get("gap", 8.0)) * pop
 		var length: float = float(st.get("len", 8.0)) * pop
 		var width: float = float(st.get("width", 2.0)) * (1.0 + 0.04 * float(_streak))

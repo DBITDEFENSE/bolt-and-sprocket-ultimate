@@ -1,6 +1,7 @@
 extends Node
 ## Stage the squad at each landing. Exercise the actual Use, purchases, carries and pathfinding.
 const MAP := "res://gravelight/maps/map00_crossroads/map00.tscn"
+const Facing := preload("res://gravelight/tools_src/interactable_facing.gd")
 var fails := 0
 var map: MapRoot
 var deep: Node
@@ -15,6 +16,26 @@ func check(ok: bool,desc: String) -> void:
 		fails += 1
 	print("[deep] ",desc," ", "PASS" if ok else "FAIL")
 
+
+## The normal Fernflug sweep reads saved scenes. The mine and its interaction
+## volumes are built at runtime, so run its geometry checks here as well.
+func check_facing() -> void:
+	var geo := Facing.index_geometry(map)
+	var count := 0
+	for n: Node in map.find_children("*", "Node3D", true, false):
+		if not n is Interactable:
+			continue
+		if not deep.is_ancestor_of(n) and n.global_position.y > -8.0:
+			continue
+		var path := str(map.get_path_to(n))
+		var rule := Facing.rule_for(n)
+		rule.isize = n.interact_size
+		rule.ioff = n.interact_offset
+		var row := Facing.check_one(geo, {"name": str(n.name), "path": path, "xf": n.global_transform, "rule": rule})
+		check(row.verdict == "OK", "facing %s (%s)" % [path, row.verdict])
+		count += 1
+	check(count >= 30, "includes generated landings, prompts and mine pickups")
+
 func run() -> void:
 	Campaign.reset()
 	GameState.bot_count = 1
@@ -26,6 +47,7 @@ func run() -> void:
 	GameState.god_mode = true
 	RoundManager.stop()
 	deep = map.get_node("TheDeep")
+	check_facing()
 	Economy.grant_raw(1,18000)
 	GameState.open_zone(&"KRYPTA")
 	check(not deep.permitted("ossuary"),"the tunnel cannot authorize the new exit")

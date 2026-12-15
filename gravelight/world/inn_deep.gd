@@ -14,6 +14,8 @@ const ROUTES := {
 }
 var map: MapRoot
 var gen := Generator.new()
+var _water: ShaderMaterial
+var _wake := Vector4(0,0,2,0)
 var paths := {}
 var climbs := {}
 var followers := {}
@@ -61,6 +63,7 @@ func _ready() -> void:
 	map = get_parent() as MapRoot
 	gate = map.get_node("Gameplay/Door_Krypta") as BuyDoor
 	gen.generate(self, ROUTES)
+	_water = gen.groups[Vector3(10,-10,18)].get_node("Brine").material_override
 	Generator.Detail.crypt(self)
 	var layer := CanvasLayer.new()
 	layer.layer = 7
@@ -413,6 +416,12 @@ func bot_step(p: Player,loco: BotLocomotion) -> bool:
 func _process(delta: float) -> void:
 	pulse -= delta
 	var at := map.player.global_position
+	if wet(at) and map.player.horizontal_speed() > 1 and _wake.z >= .46:
+		var offset := at - Generator.Water.CENTRE
+		_wake = Vector4(offset.x,offset.z,0,1)
+	if _wake.z < 1.7:
+		_wake.z += delta
+		_water.set_shader_parameter("wake",_wake)
 	if map.player.sliding and not was_sliding and at.y < -6:
 		burrow(map.player)
 	was_sliding = map.player.sliding
@@ -471,12 +480,16 @@ func _process(delta: float) -> void:
 		if cell.visible != in_range:
 			cell.visible = in_range
 	var shaking := now < shock_until
+	var steady := Generator.Atmosphere.comfort()
 	var off_e := float(GLData.table("fear").lights.get("off_energy", 0.42))
 	for lamp in gen.lamps:
 		if lamp.is_visible_in_tree():
 			lamp.light_energy = 5.2 if lit or now < float(dying.get(lamp,0.0)) else maxf(off_e, 1.68)
 			if shaking and lamp.global_position.distance_to(shock_at) < 16:
 				lamp.light_energy *= randf_range(0.15,1.1)
+			elif lit and lamp.global_position.distance_squared_to(at) < 144.0:
+				lamp.light_energy *= Generator.Atmosphere.wobble(now, lamp.global_position, steady)
+	gen.air.refresh(at, lit, steady)
 	if at.y < -6:
 		if wet(at) and map.player.horizontal_speed() > 1 and not map.player.has_meta(&"deep_splash"):
 			AudioDirector.play_3d("water_splash",at)
@@ -505,7 +518,7 @@ func speed_mult(p: Player) -> float:
 	return m
 
 static func wet(pos: Vector3) -> bool:
-	return absf(pos.y+10)<0.55 and pos.x>7.6 and pos.x<13.85 and absf(pos.z-18)<3.85
+	return Generator.Water.wet(pos)
 
 ## Extend only this match's map. Keep all legacy POI and connector indices intact.
 func floor_plan(base: MapData) -> MapData:
@@ -543,7 +556,8 @@ func floor_plan(base: MapData) -> MapData:
 			var room := Vector2i(maxi(4,roundi((width-0.65)*md.px_per_m)),12)
 			img.fill_rect(Rect2i(px-room,room*2),Color("c9b590"))
 			if title == "Brine Cistern":
-				img.fill_rect(Rect2i(px-Vector2i(7,10),Vector2i(17,20)),Color("688b92"))
+				var half_pan := Vector2i((Generator.Water.HALF*md.px_per_m).round())
+				img.fill_rect(Rect2i(Vector2i(md.world_to_pixel(Generator.Water.CENTRE))-half_pan,half_pan*2),Color("688b92"))
 			if title in ["Well Drift","Salt Drift"]:
 				img.fill_rect(Rect2i(px-Vector2i(1,12),Vector2i(2,24)),Color("ac966e"))
 		md._textures[idx] = ImageTexture.create_from_image(img)

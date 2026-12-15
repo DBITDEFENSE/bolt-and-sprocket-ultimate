@@ -38,6 +38,7 @@ func _ready() -> void:
 	var moon: Vector3 = Vector3(0.36, 0.64, 0.68).normalized()
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = load(shader_path) as Shader
+	mat.set_shader_parameter("winter_deck", NightSkyDome.WEATHER)
 	mat.set_shader_parameter("moon_dir", moon)
 	var bg: Color = env.background_color
 	var fog: Color = env.fog_light_color * env.fog_light_energy * Landscape.HAZE_GAIN

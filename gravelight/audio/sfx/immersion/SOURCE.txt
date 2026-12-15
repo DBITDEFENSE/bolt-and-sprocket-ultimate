@@ -1,0 +1,12 @@
+Title: GRAVELIGHT immersion pass, one-shot effects
+Author: GRAVELIGHT project (synthesized in-house for Devin Blair)
+Source: tools_src/audio/render_immersion.py in this repository
+License: In-house project work, see LICENSE.txt
+Credit line: None required
+Format: 24 kHz mono PCM WAV, 16 bit
+Downloaded: No. Authored 2026-12-14.
+Files used: stage_contact_01..03.wav, stage_body_01..03.wav, stage_horizon_01..03.wav, stage_tear_01..03.wav
+Game use: SFX one-shot layers for local and positional effects and barrier audio. The room mix
+and the existing voice caps are applied at playback. No recordings, samples, models, voices
+or external inputs were used to generate these twelve deterministic renders.
+Rebuild: python -I tools_src/audio/render_immersion.py from the repository root.

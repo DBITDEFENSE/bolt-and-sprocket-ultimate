@@ -20,6 +20,9 @@ var _find_t: float = 0.0
 var _clock: float = 0.0
 var _was_sprint: bool = false
 var _sprint_time: float = 0.0
+var _winded: AudioStreamPlayer
+var _winded_level: float = 0.0
+var _winded_db: float
 var _ads_prev: float = 0.0
 var _aim_armed: bool = false
 var _was_diving: bool = false
@@ -40,6 +43,8 @@ func _enter_tree() -> void:
 
 func _exit_tree() -> void:
 	if instance == self:
+		if is_instance_valid(AudioDirector):
+			AudioDirector.stage_mix.set_downed(false)
 		instance = null
 
 
@@ -91,6 +96,8 @@ func _process(delta: float) -> void:
 	_find_t -= delta
 	if _player == null or not is_instance_valid(_player) or not _player.is_inside_tree():
 		_player = null
+		_sprint_time = 0.0
+		_update_listener(null, delta)
 		if _find_t > 0.0:
 			return
 		_find_t = float(cfg()["cloth"]["min_gap_s"])
@@ -104,6 +111,36 @@ func _process(delta: float) -> void:
 	var ads: float = float(holder.get("ads_t")) if holder != null else 0.0
 	var keys: PackedStringArray = feed(delta, bool(_player.get("sprinting")), ads, bool(_player.get("diving")))
 	_play(keys)
+	_update_listener(_player as Player, delta)
+
+
+## Keep the local character's strain under the gear. Hurt breathing and fear sequences have their
+## own directors, so this loop gets out of their way. Stop immediately on map exit or spectating.
+func _update_listener(listener: Player, delta: float) -> void:
+	var live: bool = listener != null and not listener.spectating and GameState.phase == GameState.Phase.PLAYING
+	AudioDirector.stage_mix.set_downed(live and listener.downed)
+	var envelope: Dictionary = cfg()["winded"]
+	var allow: bool = live and not listener.downed and not listener.ambush_held and listener.shaken_t <= 0.0 and listener.health_fraction() >= float(envelope["min_health"])
+	var running: float = _sprint_time if allow and listener.sprinting else 0.0
+	_winded_level = winded_level(_winded_level, delta, running) if allow else 0.0
+	if _winded_level <= 0.0:
+		if _winded != null and _winded.playing:
+			_winded.stop()
+		return
+	if _winded == null:
+		_winded = AudioDirector.make_loop_2d("player_breath_fast", self, float(envelope["trim_db"]))
+		if _winded == null:
+			return
+		_winded_db = _winded.volume_db
+	_winded.volume_db = _winded_db + linear_to_db(maxf(EPS, _winded_level))
+	if not _winded.playing:
+		_winded.play()
+
+
+static func winded_level(previous: float, delta: float, sprint_seconds: float) -> float:
+	var envelope: Dictionary = cfg()["winded"]
+	var target: float = smoothstep(float(envelope["start_s"]), float(envelope["peak_s"]), sprint_seconds)
+	return move_toward(previous, target, delta * float(envelope["attack_per_s" if target > 0.0 else "release_per_s"]))
 
 
 ## One frame of the edge detector: what to play now (cue keys). Pure state in, keys out (tests drive it).

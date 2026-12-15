@@ -7,3 +7,5 @@ Credit line: GRAVELIGHT
 Format: glTF binary, skinned mesh with embedded 2048 x 2048 colour atlas
 Game use: gravelight/enemies/winder.tscn and tools/winder_gallery.tscn
 Notes: The Blender build uses the project's rig.json. No motion recordings are embedded. The gallery loads the project's MoCap Online library separately when available.
+
+Runtime use: gravelight/world/people/cast_mesh.gd loads the original GLB and generated LODs. Runtime surface splits and fitted assemblies are project code. The source GLBs are unchanged.

@@ -3391,7 +3391,7 @@ func take_damage(amount: float, limb: StringName, weapon_id: StringName, by_play
 	if by_player > 0 and kind != &"fire" and kind != &"shove" and kind != &"fall" and kind != &"bleed":   # T-355: a shove pays no Scrip per hit (call 14); T-412 nor a bleed's tick
 		Economy.award(by_player, int(GLData.table("economy")["hit_nonlethal"]))
 	if kind != &"fire" and kind != &"bleed":
-		_play_flinch(limb, side)
+		_react_to_hit(limb, side, by_player)
 	# Crawlers: a leg damage pool, or a chance from explosions.
 	if not is_crawler and bool(_cfg.get("can_crawl", true)):
 		if limb == &"legs":
@@ -3593,7 +3593,7 @@ func _die(limb: StringName, weapon_id: StringName, by_player: int, kind: StringN
 	RoundManager.on_zombie_died()
 	BotProf.add(&"z.die.round", pt)
 	pt = BotProf.t()
-	_death_kind = _pick_death(limb, kind)
+	_death_kind = _pick_death(limb, kind, _impact_from(by_player))
 	_death_side = -1.0 if randf() < 0.5 else 1.0
 	_death_explosive = kind == &"explosive"
 	var pop: bool = false
@@ -3629,7 +3629,7 @@ func _die(limb: StringName, weapon_id: StringName, by_player: int, kind: StringN
 
 
 ## The death clip for the cause: head kills snap or walk headless, sprinters tumble, blasts throw (anim.json).
-func _pick_death(limb: StringName, kind: StringName) -> int:
+func _pick_death(limb: StringName, kind: StringName, source: Vector3 = Vector3.ZERO) -> int:
 	var deaths: Array = _anim["clips"]["death"]
 	var by: Dictionary = _anim["clips"].get("death_by_cause", {})
 	var pool: Array = []
@@ -3642,8 +3642,12 @@ func _pick_death(limb: StringName, kind: StringName) -> int:
 			pool.erase("death_headless")
 	elif kind == &"explosive":
 		pool = (by.get("explosive", []) as Array).duplicate()
+	elif kind == &"melee":
+		pool = by.get("melee", [])
 	elif tier == &"sprint":
 		pool = (by.get("sprint", []) as Array).duplicate()
+	elif kind == &"bullet":
+		pool = by.get(ZombieClips.PERFORMANCE.death_group(kind, source), [])
 	if pool.is_empty():
 		pool = deaths.duplicate()
 		pool.erase("death_headless")
@@ -3964,7 +3968,7 @@ func _build_body() -> void:
 	_modifier.setup(_anim["foot_ik"], _anim["flinch"]["spring"])
 	_skel.add_child(_modifier)
 	_build_kind_parts()
-	_apply_variant("soldier")
+	_apply_variant("soldier", false)
 
 
 # ---- the public body API ZombieGore / tools use
@@ -4072,6 +4076,9 @@ func _set_inst(key: String, v: Variant) -> void:
 
 
 func _reset_presentation() -> void:
+	# A horde activated in one frame should not all evaluate its distant
+	# skeletons on the same frame. Keep the actual accumulated time unchanged.
+	_anim_skip = maxi(net_id, 0) % 4
 	_anim_elapsed = 0.0
 	_rm_time = 0.0
 	_rm_dist = 0.0
@@ -4116,7 +4123,21 @@ func _reset_presentation() -> void:
 		g.hide()
 
 
-func _apply_variant(variant: String) -> void:
+const FITTED := preload("res://gravelight/enemies/cast_zombie.gd")
+
+
+func dress_special(id: String) -> void:
+	if _body == null or id not in ["bordschuetze", "fire_zombie"]:
+		return
+	_body.mesh = _fitted_body(_variant, _build, _female, id)
+
+
+func _fitted_body(kit: String, build: String, female: bool, kind: String) -> ArrayMesh:
+	var roll: int = ZombieWardrobe.look_seed(net_id, max_hp) if Net.session != null and net_id >= 0 else hash([_height, kit, build])
+	return FITTED.fit(kit, build, female, kind, roll)
+
+
+func _apply_variant(variant: String, fit: bool = true) -> void:
 	var kits: Dictionary = _anim["kits"]
 	if not kits.has(variant):
 		variant = "soldier"
@@ -4134,7 +4155,8 @@ func _apply_variant(variant: String) -> void:
 	_female = _vr() < float(kit.get("female", 0.0)) if _force_female < 0 else _force_female == 1
 	var heights: Array = _anim["builds"].get("heights", [0.95, 1.04])
 	_height = _vrr(float(heights[0]), float(heights[1]))
-	_body.mesh = ZombieBody.build_skinned(_variant, _build, _female)
+	if fit:
+		_body.mesh = _fitted_body(_variant, _build, _female, str(enemy_id))
 	_body.set_surface_override_material(0, null)
 	_pivot.scale = Vector3.ONE * _height
 	for d: MeshInstance3D in _decals:
@@ -4159,6 +4181,10 @@ func _apply_variant(variant: String) -> void:
 			pieces.append(piece1)
 			break
 	for piece: String in pieces:
+		# These close-fitting costume pieces are painted into the new portraits.
+		# Keep the rolls so the rest of the seeded wardrobe stays identical.
+		if _body.mesh.has_meta("cast_id") and piece in ["apron", "oilskin", "collar", "wimple", "hood", "lamp_cap", "diver_helmet"]:
+			continue
 		var spec: Array = ZombieBody.zombie_gear_mesh(piece, _female)   # T-269: one surface on the kit material
 		var at: BoneAttachment3D = bone_attachment(str(spec[0]))
 		if at == null:
@@ -4310,14 +4336,15 @@ func _apply_kind() -> void:
 			_pivot.scale = Vector3.ONE * 1.05
 			set_posture("none", 0.0)
 		&"bellringer":
-			_body.mesh = ZombieBody.build_skinned("bellringer", "thin", false)
+			_body.mesh = _fitted_body("bellringer", "thin", false, "bellringer")
 			_variant = "bellringer"
 			_build = "thin"
 			_female = false
 			_pivot.scale = Vector3.ONE * 1.04
 			set_posture("hunch", 0.9)
 		&"glasshide":
-			_body.set_surface_override_material(0, ZombieBody.skin_material("glass"))
+			if not _body.mesh.has_meta("cast_id"):
+				_body.set_surface_override_material(0, ZombieBody.skin_material("glass"))
 			_pivot.scale = Vector3.ONE * 1.1
 	_mats["skin"] = ZombieBody.material(_variant, "skin")
 	_mats["coat"] = ZombieBody.material(_variant, "cloth")
@@ -5185,6 +5212,33 @@ func _pick_attack() -> String:
 	return str(_pick(swipes))
 
 
+## The damaged body can be chasing someone other than the source of a hit.
+## Resolve the attacker only on impact, without touching the AI target or the wire format.
+func _impact_from(pid: int) -> Vector3:
+	if pid <= 0 or not is_inside_tree():
+		return Vector3.ZERO
+	var attacker: Player = target if is_instance_valid(target) and target.player_id == pid else null
+	if attacker == null:
+		for candidate: Node in get_tree().get_nodes_in_group(&"players"):
+			if candidate is Player and (candidate as Player).player_id == pid:
+				attacker = candidate as Player
+				break
+	if attacker == null or not attacker.is_inside_tree():
+		return Vector3.ZERO
+	var source: Vector3 = global_basis.inverse() * (attacker.global_position - global_position)
+	source.y = 0.0
+	return source.normalized()
+
+
+var _impact_direction: Vector3 = Vector3.ZERO
+
+
+func _react_to_hit(limb: StringName, side: String, pid: int) -> void:
+	_impact_direction = _impact_from(pid)
+	_play_flinch(limb, side)   # specialty bosses retain their own overrides
+	_impact_direction = Vector3.ZERO
+
+
 func _play_flinch(limb: StringName, side: String) -> void:
 	if not has_rig():
 		return
@@ -5210,7 +5264,9 @@ func _play_flinch(limb: StringName, side: String) -> void:
 	_flinch_node.animation = StringName(str(_anim["clips"]["flinch"].get(zone, "flinch_torso")))
 	_tree.set("parameters/Flinch/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 	if chain >= 0:
-		_modifier.kick(chain, kick)
+		_modifier.kick(chain, ZombieClips.PERFORMANCE.spring_impulse(kick, _impact_direction))
+	elif not _impact_direction.is_zero_approx():
+		_modifier.kick(2, ZombieClips.PERFORMANCE.spring_impulse(Vector3(imp, 0, 0), _impact_direction) * 0.35)
 	_flinch = float(_anim["flinch"].get("seconds", 0.25))
 	_flinch_dir = -1.0 if side == "l" else 1.0
 
@@ -5442,7 +5498,8 @@ func _update_senses(delta: float) -> void:
 		_modifier.ik_weight = move_toward(_modifier.ik_weight, 0.0, delta * 4.0)
 	var look_on: bool = target != null and d <= float(la["range_m"]) and (state in _LOOK_STATES or _emerge_head_out()) and not is_severed("Head")
 	if look_on:
-		_look_target.global_position = target.global_position + Vector3.UP * 1.6
+		var head: Node3D = target.head
+		_look_target.global_position = head.global_position if is_instance_valid(head) and head.is_inside_tree() else target.global_position + Vector3.UP * 1.6
 	_look.active = look_on
 	# damage-state materials: burn char builds while burning, frost crust while frosted
 	_set_inst("inst_char", snappedf(_char, 0.05))
@@ -5750,7 +5807,7 @@ func _puppet_damage(amount: float, limb: StringName, weapon_id: StringName, by_p
 	if kind == &"bullet":
 		AudioDirector.play_3d("impact_flesh", global_position + Vector3.UP * 1.2, 0.0, 0.0)
 	if kind != &"fire" and kind != &"bleed":
-		_play_flinch(limb, side)
+		_react_to_hit(limb, side, by_player)
 	return hp - _pred_dmg <= 0.0
 
 

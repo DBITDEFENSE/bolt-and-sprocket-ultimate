@@ -1110,7 +1110,7 @@ func _build_rider() -> void:
 	_rider.add_child(_rider_skel)
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.name = "RiderBody"
-	mi.mesh = ZombieBody.build_skinned("villager", "medium", false)
+	mi.mesh = _fitted_body("villager", "medium", false, "fuhrmann")
 	_rider_skel.add_child(mi)
 	mi.skeleton = NodePath("..")
 	mi.skin = _rider_skel.create_skin_from_rest_transforms()

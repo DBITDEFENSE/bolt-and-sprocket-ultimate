@@ -7,3 +7,4 @@ Format: Godot 4 .gdshader
 Downloaded: n/a (authored 2026-10-25 by Claude for Devin Blair)
 Files used: weapon.gdshader
 Game use: every downloaded gun's surfaces (WeaponShader)
+Modification: 2026-12-14, in-house polish, mounted display dust and Nachtglas facets using existing filtered fields. No external inputs.

@@ -12,9 +12,13 @@ var _spawn: ZombieSpawn
 var _cam: Camera3D
 var _round_before: int
 var _saved: Array = []
+var _prior_lod_scale: float
 
 
 func before_each() -> void:
+	# Pin the reference 12/30 m ranges independently of the machine's initial preset.
+	_prior_lod_scale = Zombie.anim_lod_scale
+	Zombie.anim_lod_scale = 1.0
 	_saved = [Zombie.t283_opt, Zombie.t283_skel, Zombie.t283_rays, Zombie.t283_lod, Zombie.view_lod, RoundManager.current_round, Zombie.t283_death, GLSettings.values.get("gore", "full")]
 	Zombie.t283_opt = true
 	Zombie.t283_skel = true
@@ -37,6 +41,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	Zombie.anim_lod_scale = _prior_lod_scale
 	Zombie.t283_opt = _saved[0]
 	Zombie.t283_skel = _saved[1]
 	Zombie.t283_rays = _saved[2]
@@ -250,6 +255,17 @@ func test_foot_rays_are_cast_only_before_a_frame_that_steps_the_animation() -> v
 	assert_true(Zombie.anim_steps_within(2, 4, 2))
 	assert_false(Zombie.anim_steps_within(1, 4, 2))
 	assert_false(Zombie.anim_steps_within(0, 4, 2))
+
+
+func test_the_preset_changes_animation_cadence_at_twenty_metres() -> void:
+	_place_camera(20.0)
+	var z: Zombie = _zombie(5)
+	Zombie._vl_frame = -1
+	for preset: String in ["performance", "medium", "ultra"]:
+		Zombie.anim_lod_scale = GLSettings.animation_scale(float(GLSettings.PRESETS[preset].gfx_anim_distance))
+		z._process(DT)
+		assert_eq(int(z.get("_anim_div")), int({"performance": 4, "medium": 2, "ultra": 1}[preset]), preset)
+	z.queue_free()
 
 
 func test_the_distance_lod_is_the_owners_12_and_30_metres_and_the_old_one_switched_off() -> void:

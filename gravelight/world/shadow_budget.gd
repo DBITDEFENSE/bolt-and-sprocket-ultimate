@@ -191,7 +191,16 @@ func _set_small(e: Array, under: float) -> void:
 
 ## The SUN row in force: the setting's, or High's (the map as authored) when T-266's passes are switched off.
 func _tune_row() -> Array:
-	return sun_row(level if RenderTune.on("sun") else "high")
+	var quality := level if RenderTune.on("sun") else "high"
+	return map_limit(GameState.map_id, quality, true)
+
+
+## Crossroads draws the inn, forest and town at once. Keep both cascades,
+## but limit their reach and the redraws of local lights on Medium.
+static func map_limit(map_id: StringName, quality: String, sun: bool) -> Array:
+	if map_id == &"map00_crossroads" and quality == "medium":
+		return [2, 42.0, 0.38] if sun else [5, 22.0, false]
+	return sun_row(quality) if sun else row(quality)
 
 
 func _apply_small() -> void:
@@ -274,7 +283,7 @@ func _rerank() -> void:
 		var reach: float = (l as OmniLight3D).omni_range if l is OmniLight3D else (l as SpotLight3D).spot_range
 		entries.append({"d": maxf(0.0, eye.distance_to(l.global_position) - reach), "cost": cost(l, cube), "on": l.shadow_enabled})
 	_lamps = live
-	var r: Array = row(level)
+	var r := map_limit(GameState.map_id, level, false)
 	var keep: Array[bool] = pick(entries, int(r[0]), float(r[1]))
 	var on: int = 0
 	var views: int = 0

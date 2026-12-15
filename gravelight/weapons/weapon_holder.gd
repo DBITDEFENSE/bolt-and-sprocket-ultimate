@@ -255,6 +255,8 @@ static func carry_allows(w: WeaponInstance) -> bool:
 
 ## The Searchlight station: holster (hide the gun, block fire / melee / swap) or draw again.
 func set_holstered(on: bool) -> void:
+	if on != holstered:
+		_presentation.reset()
 	holstered = on
 	ads_t = 0.0
 	visible = not on
@@ -801,6 +803,9 @@ func tick(delta: float, intent: Dictionary) -> void:
 		_sprint_out_t = maxf(0.0, _sprint_out_t - delta)
 	var action_block: bool = bool(intent.get("action_block", false))   # UPDATE 25: a dive, a shove: no aim, melee, grenade, reload, swap, fire
 	var fire_block: bool = bool(intent.get("fire_block", false)) or action_block or holstered or (carry_limited and not carry_allows(w))
+	# A held action can be blocked or on cooldown. Either way, it interrupts the idle pose.
+	_presentation_busy = fire_block or bool(intent.get("fire_held", false)) or bool(intent.get("fire_pressed", false)) \
+			or bool(intent.get("ads", false)) or bool(intent.get("reload", false)) or bool(intent.get("mantle", false))
 	# ADS
 	var want_ads: bool = bool(intent.get("ads", false)) and not sprinting and _melee_t <= 0.0 and not bool(intent.get("mantle", false)) and not action_block
 	_tick_ads(delta, want_ads, w)
@@ -980,12 +985,6 @@ func _fire(w: WeaponInstance) -> void:
 		if killed:
 			PerkManager.on_bullet_kill(pid, w, head, pos)   # Hawkeye II refunds a round, IV chains a shot on
 		GLBus.enemy_hit_feedback.emit(pid, killed, head)
-		if killed:   # T-128: a kill has its own confirm (a headshot kill layers the headshot's crack on it)
-			AudioDirector.play_2d("kill_confirm", -3.0, 0.03)
-			if head:
-				AudioDirector.play_2d("headshot", -6.0)
-		else:
-			AudioDirector.play_2d("headshot" if head else "hitmarker", -3.0 if head else -4.0)
 		_on_hit_effects(w, zz, limb, killed, pos)
 	if w.has_property("ricochet"):
 		_ricochet(w, hits)
@@ -1800,6 +1799,10 @@ func _throw_hand(delta: float) -> Transform3D:
 # shoulders). Reloads, bolt/pump cycling and slide blowback are procedural part animations driven by
 # the gameplay timers above, which stay authoritative.
 
+const HeldPresentation = preload("res://gravelight/weapons/held_presentation.gd")
+var _presentation: HeldPresentation = HeldPresentation.new()
+var _presentation_busy: bool = false
+
 const SHOULDER_R: Vector3 = Vector3(0.24, -0.4, 0.16)
 const SHOULDER_L: Vector3 = Vector3(-0.27, -0.48, 0.1)
 const UPPER_ARM: float = 0.34
@@ -1964,6 +1967,7 @@ func _rebuild_gun() -> void:
 
 
 func _rebuild_gun_now() -> void:
+	_presentation.reset()
 	if mirror or _vm == null:
 		return
 	_flush_cycle_casing()
@@ -2683,11 +2687,29 @@ func _animate(delta: float, sprinting: bool) -> void:
 	var st: Array = _strafe_tilt(delta, gf.get("tilt", {}), ads_e)
 	var tilt_roll: float = st[0]
 	var tilt_lag: float = st[1]
+	# Layer small wrist motions before the two arm solvers read the pose. No aim, camera or action
+	# state takes a value from here. Suppress all extras in pose tools, on puppets and in comfort mode.
+	var dressing: float = cms * _lk(&"move_poses")
+	if steady or mirror or w == null or holstered or hands_mode != &"" or td_item != &"" \
+			or not player.is_local or player.bot_driven or bool(GLSettings.values.get("reduce_motion", false)) \
+			or bool(GLSettings.values.get("reduce_camera_motion", false)):
+		dressing = 0.0
+	if dressing > 0.0:
+		var quiet: bool = not _presentation_busy and not GameState.input_blocked and not _watch_wanted \
+				and not _reloading and not sprinting and on_floor and moving < float(gf["inspect_max_move"]) and rate.length_squared() < float(gf["inspect_max_turn_squared"]) \
+				and ads_t <= 0.0 and _melee_t <= 0.0 and _cook_b <= 0.0 and _swap_t <= 0.0 and _since_shot > float(gf["inspect_quiet_s"]) \
+				and not offhand_busy() and player.interact_progress <= 0.0
+		_presentation.begin_frame(delta, quiet)
+		dressing *= hip_k
+	else:
+		_presentation.reset()
 	# ---- swap: the new gun rises from below the frame
 	if _swap_t > 0.0:
 		var k: float = smoothstep(0.0, 1.0, clampf(_swap_t / SWAP_TIME, 0.0, 1.0))
 		pos += _gv(PO, "swap_pos") * k
 		rot += _gv(PO, "swap_rot_rad") * k
+		if dressing > 0.0:
+			_presentation.draw_pose(k)
 	_reset_parts()
 	if _bell != null:
 		_bell.pose_parts(_bell_crank, _model)   # wind-up crank spin, the bell's ring-out vibration
@@ -2702,6 +2724,8 @@ func _animate(delta: float, sprinting: bool) -> void:
 	if _reloading and w != null:
 		var p: float = 1.0 - _reload_t / maxf(0.05, _reload_total)
 		lh_override = _animate_reload(p)
+		if dressing > 0.0:
+			_presentation.reload_pose(p, _reload_started_empty, _reload_per_round)
 		tilt = _seg(p, 0.0, 0.14) * (1.0 - _seg(p, 0.84, 1.0))
 		if _reload_per_round:
 			tilt = 1.0
@@ -2721,8 +2745,10 @@ func _animate(delta: float, sprinting: bool) -> void:
 		var ck: float = lerpf(1.0, 0.45, ads_e)
 		rot += Vector3(-0.05, 0.06, 0.24) * cyc * ck
 		pos += Vector3(-0.008, -0.014, 0.012) * cyc * ck
-	pos += _gv(PO, "cook_pos") * _cook_b
-	rot += _gv(PO, "cook_rot_rad") * _cook_b
+	# Ease the existing stow and return without extending either end of the action.
+	var stow: float = lerpf(_cook_b, smoothstep(0.0, 1.0, _cook_b), dressing)
+	pos += _gv(PO, "cook_pos") * stow + _presentation.offset * dressing
+	rot += _gv(PO, "cook_rot_rad") * stow + _presentation.angles * dressing
 	# facing a wall: ease the gun back and tip the muzzle up. Aiming only draws it back a little along the
 	# sight line, so the sight picture stays lined up.
 	var WL: Dictionary = gf.get("wall", {})
@@ -2764,6 +2790,10 @@ func _animate(delta: float, sprinting: bool) -> void:
 		TakedownAnim.vm_pose(self)   # T-362: the takedown's hands for this rendered frame (td_xf, the off-hand)
 		if td_item == &"gun":
 			_vm.transform = td_xf * _vm.transform
+	var wisp: float = _presentation.tick_wisp(delta)
+	if wisp > 0.0 and _muzzle != null and not scoped() and is_inside_tree():
+		var tip: Transform3D = _muzzle_world()
+		Effects.muzzle_smoke(tip.origin, Vector3.UP - tip.basis.z * float(gf["wisp_drift"]), wisp)
 	_tick_offhand_requests(delta)
 	# ---- arms
 	if hands_mode != &"":
@@ -3061,6 +3091,8 @@ func _shot_feedback(w: WeaponInstance) -> void:
 	_apply_recoil_pattern(w, ads_k)
 	_vm_kick(1.0)
 	_on_shot_fx(float(f.get("flash_time", 0.05)))
+	if _muzzle != null and _model != null and not _model.has_meta("wonder") and not bool(f.get("smoke", false)):
+		_presentation.note_flash()
 	if bool(f.get("smoke", false)) and _muzzle != null and is_inside_tree():
 		var fx: GunFx = GunFx.get_for(self)
 		if fx != null:
@@ -3609,7 +3641,7 @@ func bot_shot_fx(w: WeaponInstance, origin: Vector3, end: Vector3, hit: bool) ->
 	AudioDirector.play_2d(_fire_key(w), float(_feel.get("fire_db", -2.0)))
 	if w.mag == 0 and w.mag_size() > 1:
 		AudioDirector.play_2d("last_round_click", -3.0, 0.0)
-	if hit:
+	if hit and bool(GLSettings.values.get("hit_sounds", true)):
 		AudioDirector.play_2d("hitmarker", -6.0)
 	_after_shot_anim(w)
 	_last_impact = end

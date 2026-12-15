@@ -265,3 +265,41 @@ Nothing is built yet. Rules for when it is:
 - All original procedural greybox-plus (LevelKit / EnemyFx primitives): the boardwalk hub, the silo-barn, the root ridges and giant mushroom caps (four glow colours), the Mega-Harvester shell with its cab and guts, the lagoon's root walls and reactor collar, glow-vines, picket signs, frog-bots, firefly fields. Palette: dark teal fog (35–150 m), bioluminescent emissives (`#5affc8`, `#ff6ad5`, `#4fc3ff`, `#ffd23e`, coolant `#39ff88`).
 - Enemies and the King are greybox meshes with emissive eyes/bulb/core; the Glide's sail is a husk-silk box with two ribs and lines.
 - For the M10 pass: cap and stalk textures, murk shader, coolant jet particles, the sail cloth, corn husks, the King's moss and junk crown; voiced lines for `bs.verdant.*`, `bs.boss.compost.*`, `bs.gadget.glide.*` (none baked yet).
+
+## Immersion pass · runtime character assemblies
+
+The 88 fitted humanoids and Winder use the original art and license. Runtime derivatives include fitted heads and clothes, face shapes, cut geometry, shader dyes and LOD indices. The 89 compressed CPU geometry companions have an adjoining [source record](../assets/ours/characters/cast/geometry/SOURCE.txt) and [license](../assets/ours/characters/cast/geometry/LICENSE.txt). No hosted assets were imported. See the [cast source](../assets/ours/characters/cast/SOURCE.txt), [cast license](../assets/ours/characters/cast/LICENSE.txt), [Winder source](../assets/ours/characters/winder/SOURCE.txt) and [Winder license](../assets/ours/characters/winder/LICENSE.txt).
+
+## Claude Zombies held and mounted props
+
+| Changed asset | Source and terms | Use |
+|---|---|---|
+| [../assets/materials/shaders/weapon.gdshader](../assets/materials/shaders/weapon.gdshader) | In-house GRAVELIGHT material, [source](../assets/materials/shaders/SOURCE.txt) and [license](../assets/materials/shaders/LICENSE.txt) | Filtered surface finish, Nachtglas glazes and dust for static wall displays |
+
+The procedural bevels, chalk projection, material noise and hand animation accents are generated at runtime in `gravelight/weapons/`. They use the project's existing shapes, textures and prop IDs. No model or clip was imported or redistributed.
+
+## Immersion pass · The Deep
+
+The procedural bays reuse the existing CC0 material library, Props and PropsStory geometry, plus code-generated work lights, occluders and particles in gravelight/world/deep_atmosphere.gd. No new texture, decal image or imported model was added.
+
+## Claude Zombies immersion audio
+
+| Asset | Provenance | Playback |
+|---|---|---|
+| Twelve mono PCM WAVs in [gravelight/audio/sfx/immersion](../gravelight/audio/sfx/immersion/) with three variations each of `stage_contact`, `stage_body`, `stage_horizon` and `stage_tear` | Original in-house [Python synthesis](../tools_src/audio/render_immersion.py), [source record](../gravelight/audio/sfx/immersion/SOURCE.txt) and [license](../gravelight/audio/sfx/immersion/LICENSE.txt) | Close detail, low impact, distant reflections and tearing timber on the existing SFX bus |
+
+Sprint strain and remote Nachtglas use existing bank assets without altering their recordings. No new spoken lines are included. Existing `gravelight/audio/vo_tts/` takes are placeholders for human voice recordings.
+
+## Combat feedback and switch dressing
+
+Combat feedback reuses the existing hitmarker, kill_confirm and headshot effects, GoreScreen and assets/ours/vfx/blast/blast_scorch.png. The round light is a runtime gradient. Groom Lake uses the same power switch model and labels on a corrected mount. No image, recording, model file or third-party attribution changed.
+
+## Winter sky and Crossroads rocket exterior
+
+| Asset | Source and terms | Use |
+| --- | --- | --- |
+| [Winter cloud field](../assets/ours/weather/winter_deck.res) | Original [bake script](../tools/audit/bake_weather.gd), [source](../assets/ours/weather/SOURCE.txt), [license](../assets/ours/weather/LICENSE.txt) | 1024 × 1024 mipmapped RGBA8 scalar data. One shared resource for clouds and surface weathering. |
+| [Winter sky shader](../gravelight/world/landscape/shaders/sky_dome.gdshader) | Project [source](../gravelight/world/landscape/shaders/SOURCE.txt) and [license](../gravelight/world/landscape/shaders/LICENSE.txt) | Crossroads, Kaltenbrunn and Totenhafen, including day cycle, flight haze and the existing sky cues. |
+| [Set piece mesh](../gravelight/world/rocket/v2_model.gd) and [enamel](../gravelight/world/rocket/enamel.gdshader) | Project [source](../gravelight/world/rocket/SOURCE.txt) and [license](../gravelight/world/rocket/LICENSE.txt) | Runtime geometry and four reusable weathered paint materials. Retains the original plain black and cream trial pattern. No text or insignia. |
+| [Crossroads and preview captures](../docs/captures/immersion_skyline/) | [Source](../docs/captures/immersion_skyline/SOURCE.txt) and [terms](../docs/captures/immersion_skyline/LICENSE.txt) | Three unedited Godot screenshots for visual review, excluded from game imports. |
+| [Winter Skies gallery](../launcher/assets/news/) | [Source](../launcher/assets/news/SOURCE.txt) and [terms](../launcher/assets/news/LICENSE.txt) | The launcher reuses the night and paint previews as `winter_night.png` and `winter_enamel.png`. |

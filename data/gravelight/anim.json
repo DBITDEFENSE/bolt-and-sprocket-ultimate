@@ -75,7 +75,9 @@
     },
     "death": ["death_head_snap", "death_gut", "death_spin", "death_knee", "death_back", "death_faceplant", "death_sit", "death_tumble", "death_headless"],
     "death_crawler": "death_crawl",
-    "death_by_cause": {"head": ["death_head_snap", "death_headless", "death_back"], "sprint": ["death_tumble", "death_faceplant"], "explosive": ["death_back", "death_spin"]},
+    "death_by_cause": {"head": ["death_head_snap", "death_headless", "death_back"], "sprint": ["death_tumble", "death_faceplant"], "explosive": ["death_back", "death_spin"],
+      "front": ["death_back", "death_sit", "death_knee"], "rear": ["death_faceplant", "death_gut"],
+      "side": ["death_spin", "death_knee"], "melee": ["death_gut", "death_knee", "death_spin"]},
     "postures": ["limp_l", "limp_r", "hunch", "hang_arm_l", "hang_arm_r", "broken_neck", "drag_foot_l", "drag_foot_r"],
     "flinch": {"head": "flinch_head", "neck": "flinch_head", "torso": "flinch_torso", "arm_l": "flinch_arm_l", "arm_r": "flinch_arm_r", "leg_l": "flinch_leg_l", "leg_r": "flinch_leg_r"}
   },

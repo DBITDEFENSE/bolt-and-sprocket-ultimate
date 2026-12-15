@@ -1755,7 +1755,9 @@ func banter_groups(calm: bool = false) -> Array:
 		people.append({"pid": pid, "spk": spk, "node": n,
 			"zone": ZoneVolume.zone_at(get_tree(), n.global_position) if n != null and is_inside_tree() else &""})
 	people.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return BANTER_SPEAKERS.find(x["spk"]) < BANTER_SPEAKERS.find(y["spk"]))
-	var zs: Array[Node3D] = _zombies_near_list() if calm else []
+	var zs: Array[Node3D] = []
+	if calm:
+		zs = _zombies_near_list()
 	var clear: float = float((b.get("calm", {}) as Dictionary).get("enemy_clear_m", 14.0))
 	var listener: Node3D = _player_node(_local_player())
 	var out: Array = []

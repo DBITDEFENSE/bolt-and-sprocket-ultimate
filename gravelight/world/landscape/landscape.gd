@@ -188,6 +188,7 @@ func _build_sky() -> void:
 	sky.extra_cull_margin = 16384.0
 	sky_mat = ShaderMaterial.new()
 	sky_mat.shader = _shader("sky_dome.gdshader")
+	sky_mat.set_shader_parameter("winter_deck", NightSkyDome.WEATHER)
 	sky_mat.set_shader_parameter("town_dir", LandscapeTerrain.dir_of(TOWN_BEARING))
 	var moon: DirectionalLight3D = get_parent().find_child("Moon", false, false) as DirectionalLight3D if get_parent() != null else null
 	if moon != null:

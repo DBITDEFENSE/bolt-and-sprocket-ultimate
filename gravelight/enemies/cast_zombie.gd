@@ -1,0 +1,171 @@
+extends RefCounted
+## A stable appearance key never consumes gameplay RNG. Only ordinary human
+## kits share heads. A diver, a named boss or a specialist keeps its silhouette.
+const CAST := preload("res://gravelight/world/people/cast_mesh.gd")
+const PORTRAIT := preload("res://gravelight/world/people/portrait_mesh.gd")
+const SPECIAL := ["screamer", "bordschuetze", "fuhrmann", "winder", "suited", "bellringer", "glasshide", "fire_zombie",
+	"duesenlaeufer", "burrower", "canary", "backorder", "jumpjockey", "soviet_scout",
+	"der_kielholer", "der_koloss", "kranfuehrer", "bordwart", "testpilot", "paul", "the_slender"]
+const CIVIL := ["villager", "dockworker", "labstaff", "technician", "miner", "miner_b", "miner_c", "sailor"]
+const MILITARY := ["soldier", "ganger", "paratrooper", "mp"]
+static var _slices: Dictionary = {}
+static var _pairs: Dictionary = {}
+
+
+static func choose(kind: String, kit: String, female: bool, roll: int) -> Array:
+	if kind in SPECIAL:
+		return [kind, kind]
+	if kind == "ganger" and kit == "miner" and GameState.map_id == &"map00_crossroads" and posmod(roll, 5) == 0:
+		return ["winder", "winder"]
+	if kind == "kielholer":
+		return ["drowned", "drowned"]
+	if kind == "kielholer_diver":
+		return ["drowned_diver", "drowned_diver"]
+	if kit == "villager" and female:
+		return ["villager_f", "villager_f"]
+	var torso := kit
+	if kit == "soldier":
+		torso = MILITARY[posmod(roll, MILITARY.size())]
+	elif kit == "miner":
+		torso = ["miner", "miner_b", "miner_c"][posmod(roll, 3)]
+	var pool: Array = MILITARY if torso in MILITARY else CIVIL
+	var head := torso
+	if torso in pool:
+		head = "nurse" if female else str(pool[posmod(pool.find(torso) + posmod(roll >> 4, 3), pool.size())])
+	return [torso, head]
+
+
+static func fit(kit: String, build: String, female: bool, kind: String, roll: int) -> ArrayMesh:
+	var pair := choose(kind, kit, female, roll)
+	var model := assemble(pair[0], pair[1])
+	return model if model != null else ZombieBody.build_skinned(kit, build, female)
+
+
+static func assemble(torso: String, head: String) -> ArrayMesh:
+	var key := torso + "/" + head
+	if _pairs.has(key):
+		return _pairs[key]
+	var face := _slice(head, true)
+	var cloth := _slice(torso, false)
+	if face.is_empty() or cloth.is_empty():
+		return null
+	var m := ArrayMesh.new()
+	for surface: Dictionary in [face, cloth]:
+		var i := m.get_surface_count()
+		# Shared heads can have different edge errors. Pair levels by
+		# reduction rank so a retained face never outlives its coat.
+		var shared: Dictionary = {}
+		var a: Array = face.lods.keys()
+		var b: Array = cloth.lods.keys()
+		a.sort()
+		b.sort()
+		for rank in mini(a.size(), b.size()):
+			var error := maxf(float(a[rank]), float(b[rank]))
+			shared[error] = face.lods[a[rank]] if i == 0 else cloth.lods[b[rank]]
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface.arrays, [], shared, PORTRAIT.FLAGS)
+		m.surface_set_material(i, surface.mat)
+		m.surface_set_name(i, "skin" if i == 0 else "kit")
+	m.set_meta("cast_id", torso)
+	m.set_meta("cast_head", head)
+	var count := mini(face.lods.size(), cloth.lods.size())
+	m.set_meta("lod_counts", [count, count])
+	_pairs[key] = m
+	return m
+
+
+static func _slice(id: String, face: bool) -> Dictionary:
+	var key := id + ("/face" if face else "/kit")
+	if _slices.has(key):
+		return _slices[key]
+	var src := CAST.parts(id)
+	if src.is_empty():
+		return {}
+	var orig: Array = src.arrays
+	var coords: PackedVector2Array = orig[Mesh.ARRAY_TEX_UV]
+	var count := coords.size()
+	var mask := PackedByteArray()
+	mask.resize(count)
+	for i in count:
+		var u := coords[i]
+		# The cap and ears travel with the portrait, while the throat belongs to the coat.
+		var skull := (u.x < 0.64 and u.y < 0.319) or (u.x > 0.883 and u.y > 0.635 and u.y < 0.815)
+		mask[i] = int(skull == face)
+	var cut := PORTRAIT.Surface.new(count)
+	var levels: Dictionary = src.lods
+	for level: Variant in levels.keys() + [null]:
+		var idx: PackedInt32Array = orig[Mesh.ARRAY_INDEX] if level == null else levels[level]
+		for t in range(0, idx.size(), 3):
+			var a := idx[t]
+			var b := idx[t + 1]
+			var c := idx[t + 2]
+			if mask[a] + mask[b] + mask[c] >= 2:
+				cut.add_triangle(a, b, c)
+		if level != null:
+			if not cut.indices.is_empty():
+				cut.lods[level] = cut.indices
+			cut.indices = []
+	if cut.indices.is_empty():
+		return {}
+	var mat: ShaderMaterial
+	if face:
+		mat = ZombieBody.skin_material("glass" if id == "glasshide" else "base").duplicate() as ShaderMaterial
+		mat.set_shader_parameter("albedo_tex", src.texture)
+		mat.set_shader_parameter("use_maps", 1.0)
+	else:
+		mat = ZombieBody.kit_material(true).duplicate() as ShaderMaterial
+		mat.set_shader_parameter("cast_tex", src.texture)
+	mat.set_shader_parameter("cast_atlas", true)
+	var arrays := _attributes(orig, cut, face, id in CIVIL or id in MILITARY)
+	var result := {"arrays":arrays, "mat":mat, "lods":cut.lods}
+	_slices[key] = result
+	return result
+
+
+static func _attributes(src: Array, cut: PORTRAIT.Surface, face: bool, dye: bool) -> Array:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	var rest := PackedFloat32Array()
+	var param := PackedFloat32Array()
+	var colors := PackedColorArray()
+	var tangents := PackedFloat32Array()
+	var has_tangent: bool = src[Mesh.ARRAY_TANGENT] != null
+	for i: int in cut.source:
+		var p: Vector3 = src[Mesh.ARRAY_VERTEX][i]
+		var normal: Vector3 = src[Mesh.ARRAY_NORMAL][i]
+		v.append(p)
+		n.append(normal)
+		uv.append(src[Mesh.ARRAY_TEX_UV][i])
+		for j in range(4 * i, 4 * i + 4):
+			bones.append(src[Mesh.ARRAY_BONES][j])
+			weights.append(src[Mesh.ARRAY_WEIGHTS][j])
+			if has_tangent:
+				tangents.append(src[Mesh.ARRAY_TANGENT][j])
+		rest.append_array(PackedFloat32Array([p.x, p.y, p.z, ZombieBody.pack_rest_normal(normal)]))
+		if face:
+			var lip := 1.0 - smoothstep(0.01, 0.054, p.distance_to(Vector3(0, 1.65, -0.099)))
+			colors.append(Color(1, 1, 1, lip))
+		else:
+			var cloth := dye and p.y > 0.2 and p.y < 1.49 and (absf(p.x) < 0.23 or p.y > 0.925)
+			# Keep the texture class constant within a primitive. Interpolating
+			# packed class bits produces narrow bands and undefined derivatives.
+			var code := 9 if dye else 1
+			param.append_array(PackedFloat32Array([0.76, 0, 0, code]))
+			colors.append(Color(0.18, 0.18, 0.18, 0.45 if cloth else 0.0))
+	var out: Array = []
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_VERTEX] = v
+	out[Mesh.ARRAY_NORMAL] = n
+	out[Mesh.ARRAY_TEX_UV] = uv
+	out[Mesh.ARRAY_COLOR] = colors
+	out[Mesh.ARRAY_BONES] = bones
+	out[Mesh.ARRAY_WEIGHTS] = weights
+	if has_tangent:
+		out[Mesh.ARRAY_TANGENT] = tangents
+	if not face:
+		out[Mesh.ARRAY_CUSTOM0] = param
+	out[Mesh.ARRAY_CUSTOM1] = rest
+	out[Mesh.ARRAY_INDEX] = cut.indices
+	return out

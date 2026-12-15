@@ -1,0 +1,114 @@
+extends GutTest
+
+const CAST := preload("res://gravelight/enemies/cast_zombie.gd")
+# Frozen e9dc80cfd measurements, independent of the live builder.
+const ORIGINAL := [
+	["head", &"head", Vector3(0.24, 0.27, 0.25), Vector3(0, 0.11, -0.01)],
+	["neck", &"neck", Vector3(0.12, 0.11, 0.12), Vector3(0, 0.05, 0)],
+	["chest", &"torso", Vector3(0.44, 0.34, 0.26), Vector3(0, 0.15, 0)],
+	["abdomen", &"torso", Vector3(0.36, 0.26, 0.24), Vector3(0, 0.1, 0)],
+	["sh_l", &"arms", Vector3(0.13, 0.32, 0.13), Vector3(0, -0.15, 0)],
+	["sh_r", &"arms", Vector3(0.13, 0.32, 0.13), Vector3(0, -0.15, 0)],
+	["el_l", &"arms", Vector3(0.11, 0.42, 0.11), Vector3(0, -0.2, -0.01)],
+	["el_r", &"arms", Vector3(0.11, 0.42, 0.11), Vector3(0, -0.2, -0.01)],
+	["thigh_l", &"legs", Vector3(0.17, 0.46, 0.17), Vector3(0, -0.22, 0)],
+	["thigh_r", &"legs", Vector3(0.17, 0.46, 0.17), Vector3(0, -0.22, 0)],
+	["shin_l", &"legs", Vector3(0.14, 0.52, 0.17), Vector3(0, -0.25, -0.02)],
+	["shin_r", &"legs", Vector3(0.14, 0.52, 0.17), Vector3(0, -0.25, -0.02)],
+]
+
+
+func test_spawned_hitboxes_within_five_percent_of_original() -> void:
+	var z := Zombie.new()
+	add_child_autofree(z)
+	var sp := ZombieSpawn.new()
+	sp.kind = &"ground"
+	add_child_autofree(sp)
+	z.activate({"enemy_id":"ganger", "tier":"run", "variant":"miner", "health":300}, sp, null)
+	assert_true(z._body.mesh.has_meta("cast_id"))
+	assert_gte(z._hitboxes.size(), ORIGINAL.size())
+	for i in ORIGINAL.size():
+		var old: Array = ORIGINAL[i]
+		var hb: Hitbox = z._hitboxes[i]
+		var orig: Vector3 = old[2]
+		var offset: Vector3 = old[3]
+		var size := ((hb.get_child(0) as CollisionShape3D).shape as BoxShape3D).size
+		assert_eq(hb.limb, old[1])
+		assert_eq(hb.bone, ZombieRig.legacy_name(old[0]))
+		for axis in 3:
+			assert_lte(absf(size[axis] - orig[axis]), 0.05 * orig[axis])
+			assert_lte(absf(hb.position[axis] - offset[axis]), 0.05 * absf(offset[axis]) + 0.000001)
+
+
+func test_head_swaps_keep_materials_lods_and_cut_geometry() -> void:
+	var a := CAST.assemble("miner", "dockworker")
+	var b := CAST.assemble("miner", "villager")
+	assert_not_null(a)
+	if a == null or b == null:
+		return
+	assert_same(a.surface_get_material(1), b.surface_get_material(1))
+	assert_ne(a.surface_get_material(0), b.surface_get_material(0))
+	assert_same(a, CAST.assemble("miner", "dockworker"))
+	if DisplayServer.get_name() == "headless":
+		var face: Array = RenderingServer.mesh_get_surface(a.get_rid(), 0).lods
+		var coat: Array = RenderingServer.mesh_get_surface(a.get_rid(), 1).lods
+		assert_eq(face.size(), coat.size())
+		for n in face.size():
+			assert_eq(face[n].edge_length, coat[n].edge_length)
+	for n: int in a.get_meta("lod_counts"):
+		assert_gte(n, 3)
+	for bone: String in ["Head", "RightLowerArm", "LeftLowerLeg"]:
+		var piece := ZombieBody._cut_piece(a, bone)
+		assert_not_null(piece, bone)
+		if piece != null:
+			assert_gt(piece.get_surface_count(), 0)
+
+
+func test_baked_indices_and_weights_match_the_headless_import() -> void:
+	if DisplayServer.get_name() != "headless":
+		pass_test("Readback is confined to the offline bake")
+		return
+	for id: String in ["dutch", "winder", "soldier", "foreman"]:
+		var expected := CAST.CAST._read(id)
+		var actual := CAST.CAST.parts(id)
+		assert_eq(actual["lods"], expected["lods"], id)
+		for column in [Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS, Mesh.ARRAY_INDEX, Mesh.ARRAY_TEX_UV]:
+			assert_eq(actual["arrays"][column], expected["arrays"][column], id)
+
+
+func test_specials_and_all_base_kits_have_portraits() -> void:
+	var kits: Dictionary = GLData.load_json("res://data/gravelight/anim.json")["kits"]
+	for id: String in CAST.SPECIAL + kits.keys() + CAST.MILITARY + CAST.CIVIL + ["villager_f", "foreman"]:
+		if id.begins_with("_"):
+			continue
+		var m := CAST.assemble(id, id)
+		assert_not_null(m, id)
+		if m != null:
+			assert_eq(m.get_surface_count(), 2)
+			for n: int in m.get_meta("lod_counts"):
+				assert_gte(n, 3, id)
+
+
+func test_appearance_is_repeatable_and_varies() -> void:
+	var heads := {}
+	var kits := {}
+	for i in 64:
+		var pair := CAST.choose("ganger", "soldier", false, i)
+		assert_eq(pair, CAST.choose("ganger", "soldier", false, i))
+		kits[pair[0]] = true
+		heads[pair[1]] = true
+	assert_gte(heads.size(), 3)
+	assert_gte(kits.size(), 3)
+
+
+func test_round_sweep_distinguishes_rest_t_pose_and_bent_elbows() -> void:
+	var probe := preload("res://tools/audit/pass_bench.gd").new()
+	autofree(probe)
+	var sk := ZombieRig.build_skeleton()
+	autofree(sk)
+	assert_eq(probe._pose_candidate(sk), "Both arms in bind pose")
+	sk.set_bone_pose_rotation(sk.find_bone("LeftUpperArm"), Quaternion(Vector3.BACK, -PI / 2.0))
+	sk.set_bone_pose_rotation(sk.find_bone("RightUpperArm"), Quaternion(Vector3.BACK, PI / 2.0))
+	assert_eq(probe._pose_candidate(sk), "T-pose")
+	sk.set_bone_pose_rotation(sk.find_bone("LeftLowerArm"), Quaternion(Vector3.UP, PI / 2.0) * Quaternion(Vector3.RIGHT, 0.8))
+	assert_eq(probe._pose_candidate(sk), "")
