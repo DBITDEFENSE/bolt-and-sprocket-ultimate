@@ -478,19 +478,34 @@ func _perks() -> void:
 			Vector3(float(pk["x0"]) + float(pk["pitch"]) * float(i), 0, float(pk["z"])), 180.0, gameplay)
 
 
-## A wall-buy for every gun (and the grenade and the E-Tool) on the east wall: a grid of 3 rows, filled column by column.
+## A wall-buy for every gun (and the grenade and the E-Tool) on the east wall, filled row by row.
 func _wall_buys() -> void:
-	var wb: Dictionary = cfg["wall_buys"]
-	var weps: Array = (JSON.parse_string(FileAccess.get_file_as_string("res://data/gravelight/weapons.json")) as Dictionary)["weapons"].keys()
+	var ids: Array = (JSON.parse_string(FileAccess.get_file_as_string("res://data/gravelight/weapons.json")) as Dictionary)["weapons"].keys()
+	var spots := wall_plan(cfg["wall_buys"], ids)
+	for id: String in spots:
+		_node("res://gravelight/world/wall_buy.gd", "WallBuy_" + id, {"weapon_id": StringName(id)}, spots[id], 90.0, gameplay)
+
+
+static func wall_plan(wb: Dictionary, ids: Array) -> Dictionary:
+	var weps := ids.duplicate()
 	for e: Variant in wb["extra"]:
 		weps.append(str(e))
 	var rows_y: Array = wb["rows_y"]
 	var per_row: int = int(wb["per_row"])
+	# The new end column leaves the original eleven columns in their saved spots.
+	var end_column: Array = wb.get("end_column", [])
+	for id: String in end_column:
+		assert(weps.has(id), "Unknown end column item " + id)
+		weps.erase(id)
+	for row: int in end_column.size():
+		weps.insert((row + 1) * per_row - 1, end_column[row])
+	assert(weps.size() <= rows_y.size() * per_row, "Gun Feel Gym wall needs more room")
+	var spots := {}
 	for i: int in weps.size():
 		var r: int = floori(float(i) / float(per_row))
 		var c: int = i % per_row
-		_node("res://gravelight/world/wall_buy.gd", "WallBuy_" + str(weps[i]), {"weapon_id": StringName(str(weps[i]))},
-			Vector3(float(wb["x"]), float(rows_y[mini(r, rows_y.size() - 1)]), float(wb["z0"]) + float(wb["pitch"]) * float(c)), 90.0, gameplay)
+		spots[weps[i]] = Vector3(float(wb["x"]), float(rows_y[r]), float(wb["z0"]) + float(wb["pitch"]) * float(c))
+	return spots
 
 
 func _dummies() -> void:

@@ -1,0 +1,168 @@
+extends GutTest
+const Cycle := preload("res://gravelight/world/rocket/impact_cycle.gd")
+const Chart := preload("res://gravelight/world/rocket/strike_chart.gd")
+const Damage := preload("res://gravelight/world/rocket/surface_damage.gd")
+
+
+func test_exactly_once_every_eighth_round() -> void:
+	var last := 0
+	var seen := []
+	for round_id in range(0, 42):
+		if Cycle.due(round_id,last):
+			last = round_id
+			seen.append(round_id)
+			assert_false(Cycle.due(round_id,last))
+	assert_eq(seen,[8,16,24,32,40])
+	assert_false(Cycle.due(8,16))
+
+
+func test_random_points_cover_the_surface_and_never_land_in_blank_margins() -> void:
+	var data := MapData.for_map(Chart.HOME)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 22
+	var previous := Vector2.INF
+	var districts := {}
+	var valid := true
+	for i in 512:
+		var point := Cycle.pick(data, rng, previous)
+		valid = valid and Chart.on_chart(data,point) and point.distance_to(previous) >= 11.99
+		previous = point
+		districts[data.zone_at(Vector3(point.x,0.35,point.y))] = true
+	assert_true(valid)
+	for name_ in ["TAPROOM","YARD","STABLE","GROUNDS","HALLE_EINS","HALLE_ZWEI","FLUGFELD","STELLUNG","KIRCHE","FRIEDHOF"]:
+		assert_true(districts.has(name_),name_)
+	assert_false(districts.has("KRYPTA"))
+	assert_false(Cycle.pick(MapData.new(),rng).is_finite())
+
+
+func test_cut_keeps_texture_coordinates_and_intact_surface_area() -> void:
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2(8,8)
+	var source := mesh.get_mesh_arrays()
+	var hole := AABB(Vector3(9,1,-1),Vector3(2,2,2))
+	assert_true(Damage.cut_triangles(source,Transform3D(Basis.IDENTITY,Vector3(10,2,0)),hole))
+	var indices: PackedInt32Array = source[Mesh.ARRAY_INDEX]
+	var coords: PackedVector3Array = source[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = source[Mesh.ARRAY_TEX_UV]
+	assert_eq(coords.size(),uv.size())
+	assert_eq(coords.size()*4,source[Mesh.ARRAY_TANGENT].size())
+	var area := 0.0
+	for i in range(0,indices.size(),3):
+		var a := coords[indices[i]]
+		var b := coords[indices[i+1]]
+		var c := coords[indices[i+2]]
+		var p := (a+b+c)/3.0
+		assert_false(absf(p.x) < 0.999 and absf(p.z) < 0.999,"empty centre")
+		area += (b-a).cross(c-a).length()*0.5
+	assert_almost_eq(area,60.0,0.0002,"only the damaged square is removed")
+	assert_eq(mesh.get_mesh_arrays()[Mesh.ARRAY_VERTEX].size(),4,"source mesh unchanged")
+
+
+func test_roof_cut_does_not_remove_an_adjacent_building_or_leave_invisible_collision() -> void:
+	var body := StaticBody3D.new()
+	add_child_autofree(body)
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(24,0.25,18)
+	cs.shape = shape
+	body.position = Vector3(-110,7,20)
+	body.add_child(cs)
+	assert_false(Damage.split_roof(cs,Rect2(0,0,4,4)))
+	assert_false(cs.disabled)
+	assert_true(Damage.split_roof(cs,Rect2(-113,17,6,6)))
+	assert_true(cs.disabled)
+	var area := 0.0
+	for n: CollisionShape3D in body.get_children():
+		if n.disabled:
+			continue
+		var size: Vector3 = n.shape.size
+		area += size.x*size.z
+		assert_false(AABB(n.position-size/2.0,size).has_point(Vector3.ZERO))
+	assert_almost_eq(area,396.0,0.001)
+	assert_eq(shape.size,Vector3(24,0.25,18),"no shared resources were mutated")
+
+
+func _surface_fixture() -> Node3D:
+	var root := Node3D.new()
+	add_child_autofree(root)
+	var nav := Node3D.new()
+	nav.name = "Navigation"
+	root.add_child(nav)
+	var geometry := Node3D.new()
+	geometry.name = "Geometry"
+	nav.add_child(geometry)
+	return root
+
+
+func _roof(root: Node3D, id: String, centre: Vector3, size: Vector3) -> CollisionShape3D:
+	var body := StaticBody3D.new()
+	body.name = id
+	body.position = centre
+	root.get_node("Navigation/Geometry").add_child(body)
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	cs.shape = box
+	body.add_child(cs)
+	return cs
+
+
+func test_stair_annex_roofs_survive_nearby_impacts() -> void:
+	var root := _surface_fixture()
+	var west := _roof(root, "OCAnnRoof", Vector3(-1.575, 2.9, 13.25), Vector3(3.15, 0.2, 10.8))
+	var east := _roof(root, "HallRoof", Vector3(26.075, 3.1, 14.425), Vector3(4.15, 0.2, 9.15))
+	Damage.break_surface(root, west.global_position)
+	Damage.break_surface(root, east.global_position)
+	assert_false(west.disabled)
+	assert_false(east.disabled)
+	assert_false(root.has_node("SurfaceDamage"), "neither stair roof contributes a visual cut")
+
+
+func test_second_strike_cuts_the_narrow_remainder_of_an_earlier_hit() -> void:
+	var root := _surface_fixture()
+	var original := _roof(root, "StbRoof", Vector3(0, 7, 0), Vector3(20, 0.2, 16))
+	Damage.break_surface(root, Vector3(-5.65, 7, 0))
+	assert_true(original.disabled)
+	var body := original.get_parent()
+	var strip := body.get_child(1) as CollisionShape3D
+	assert_almost_eq(strip.shape.size.x, 0.7, 0.001, "first hit leaves a thin outer strip")
+	Damage.break_surface(root, Vector3(-9.6, 7, 2.25))
+	assert_true(strip.disabled)
+	var far_end := false
+	for cs: CollisionShape3D in body.get_children():
+		if cs.disabled:
+			continue
+		var size: Vector3 = cs.shape.size
+		var bounds := AABB(cs.position - size * 0.5, size)
+		assert_false(bounds.has_point(Vector3(-9.6, 0, 2.25)), "no collision in the second hole")
+		far_end = far_end or bounds.has_point(Vector3(-9.6, 0, -7))
+	assert_true(far_end, "the unaffected end is still solid")
+
+
+func test_near_miss_keeps_the_inn_furniture_and_thins_the_yard_only() -> void:
+	var root := _surface_fixture()
+	var props := PropScatter.new()
+	props.name = "LibraryProps"
+	root.add_child(props)
+	var batches: Array[MultiMeshInstance3D] = []
+	for pos: Vector3 in [Vector3(1, 0, 3), Vector3(-1, 0, 3)]:
+		var batch := MultiMeshInstance3D.new()
+		batch.multimesh = MultiMesh.new()
+		batch.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		batch.multimesh.mesh = BoxMesh.new()
+		batch.multimesh.instance_count = 1
+		batch.set_meta(&"placements", [Transform3D(Basis.IDENTITY, pos)])
+		props.add_child(batch)
+		batches.append(batch)
+	var reactive := Node3D.new()
+	reactive.name = "Reactive"
+	root.add_child(reactive)
+	var glass := ShatterSet.new()
+	glass.items = [[Vector3(1, 1, 3), "stein"], [Vector3(-1, 1, 3), "stein"]]
+	reactive.add_child(glass)
+	Damage._thin_dressing(root, Vector2(-0.5, 3), true)
+	assert_true(batches[0].visible, "a table with an intact blocker keeps its mesh")
+	assert_false(batches[1].visible)
+	assert_eq(glass.broken, PackedByteArray([0, 1]))
+	Damage._thin_dressing(root, Vector2(-0.5, 3), false)
+	assert_false(batches[0].visible, "the same coordinates on other maps receive no special treatment")

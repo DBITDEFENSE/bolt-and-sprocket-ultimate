@@ -5,12 +5,19 @@ static func drift(a: Node3D, centre: Vector3, width: float, salt: bool, rng: Ran
 	var edge := width-0.28
 	# Repeating ribs follow the entire run. Eroded strata wrap the ceiling.
 	for side: float in [-1,1]:
+		# Keep the chalks against the actual wall collider. Both are opposite a
+		# lantern, midway between the timber sets. Still consume the random
+		# rotations here so dressing in every subsequent bay stays identical.
+		var board := (centre == Vector3(18, -10, -22) and side < 0) or (centre == Vector3(10, -10, 34) and side > 0)
 		Props.obox(a,Vector3(side*(edge-0.05),2.84,0),Vector3(0.73,0.49,8),"rock_dark",Vector3(0,0,side*38))
 		for i in 8:
 			if side>0 and width>2 and i in [2,3,4,5]:
 				continue # East opening into the Ossuary.
 			var p := Vector3(side*edge,1.46,-3.5+i)
-			Props.hexcol(a,p,0.51,2.68,"rock_dark" if i%3 else "rock",Vector3(rng.randf_range(-7,7),i*13,side*rng.randf_range(-5,6))).scale.x *= 0.57
+			var angle := Vector3(rng.randf_range(-7,7),i*13,side*rng.randf_range(-5,6))
+			if board and i in [3,4]:
+				continue
+			Props.hexcol(a,p,0.51,2.68,"rock_dark" if i%3 else "rock",angle).scale.x *= 0.57
 			if salt and (i+int(centre.z))%4==0:
 				Props.crystal_cluster(a,p+Vector3(-side*0.2,0.24,0),112+i,0.44,"salt_crystal",Vector3.LEFT*side)
 			if not salt and i%2==0:

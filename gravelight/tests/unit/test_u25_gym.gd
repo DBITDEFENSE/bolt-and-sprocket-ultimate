@@ -59,15 +59,19 @@ func test_the_map_id_is_wired_everywhere_it_must_be_known() -> void:
 func test_a_wall_buy_for_every_gun_and_a_machine_for_every_perk() -> void:
 	var weapons: Dictionary = GLData.table("weapons")["weapons"]
 	assert_gt(weapons.size(), 30)
+	var plan: Dictionary = preload("res://gravelight/tools_src/gen_test_gym.gd").wall_plan(_cfg["wall_buys"], weapons.keys())
+	var ids := weapons.keys()
+	ids.append_array(_cfg["wall_buys"]["extra"])
+	assert_eq(plan.size(), ids.size())
 	var spots: Array[Vector3] = []
-	for id: String in weapons.keys():
+	for id: String in ids:
 		var wb: Node3D = _map.find_child("WallBuy_" + id, true, false) as Node3D
 		assert_not_null(wb, "a wall-buy for " + id)
 		if wb != null:
 			assert_eq(str(wb.get("weapon_id")), id)
+			assert_almost_eq(wb.position, plan[id], Vector3.ONE * 0.001, id + " survives regeneration in place")
+			assert_gt((-wb.basis.z).dot(Vector3.LEFT), 0.999, id + " faces the hall")
 			spots.append(wb.position)
-	for extra: String in _cfg["wall_buys"]["extra"]:
-		assert_not_null(_map.find_child("WallBuy_" + extra, true, false), "a wall-buy for " + extra)
 	# the grid fits: no two boards closer than 0.9 m (a board is 1.3 m wide, 0.95 m apart in a column), all on the east wall, inside the hall
 	for i: int in spots.size():
 		assert_lt(spots[i].z, 32.0)

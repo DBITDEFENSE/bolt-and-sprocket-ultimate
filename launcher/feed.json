@@ -2,6 +2,28 @@
   "_comment": "The launcher reads this file from the branch of the channel the player is on (origin/<branch>:launcher/feed.json), so news goes live with a push, no launcher rebuild. Images: 'art/<file>' = bundled with the launcher (launcher/assets/art); 'repo:<path>' = a file in the game repo (shown once installed); 'repo:launcher/assets/news/<file>' = both (a launcher built after the picture shows it at once, an older one after UPDATE). 'images' adds a gallery to the article ({src, caption} or a plain path). Items with 'channels' only show on those channels. 'hero': true puts it in the big carousel. 'upcoming' is the Upcoming tab: proposals, no dates. How to add things: launcher/README.md.",
   "news": [
     {
+      "id": "crossroads-aftershock",
+      "type": "update",
+      "hero": true,
+      "date": "2026-12-14",
+      "tag": "CROSSROADS UPDATE",
+      "title": "After the inn falls",
+      "headline": "After the Fall",
+      "summary": "On round eight, listen for the siren. The next rocket could hit anywhere on the surface of Crossroads.",
+      "body": "Check the warning on your map. Every eight rounds a new spot gets hit. Look up through the broken rafters or follow the scorched snow back to the blast. If the inn falls, you can still find the widow and recover supplies among the ruins. The evacuation bomber will be waiting in Hangar 02.\n\nBoth aircraft have new details inside and out. Direct flight now follows your mouse. You can switch back to stick controls in Settings.\n\nLook for fresh hoofprints by the stable. Underground, five new wall buys line the tunnels. Try Lamplighter in the south church passage and Bellwether in Salt Drift.",
+      "image": "repo:launcher/assets/news/crossroads_bomber.jpg",
+      "images": [
+        {
+          "src": "repo:launcher/assets/news/crossroads_bomber.jpg",
+          "caption": "The evacuation bomber waits beside the dispatch office in Hangar 02."
+        },
+        {
+          "src": "repo:launcher/assets/news/crossroads_wing.jpg",
+          "caption": "The rebuilt Ho 229 with its canopy raised in Hangar 01."
+        }
+      ]
+    },
+    {
       "id": "winter-skies",
       "type": "update",
       "hero": true,

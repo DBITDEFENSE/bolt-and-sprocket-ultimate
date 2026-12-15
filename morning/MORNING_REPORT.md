@@ -1,5 +1,15 @@
 # Claude Zombies · 14 December
 
+## After the Fall | Local branch
+
+The widow, radio and supplies stay reachable when the inn falls. Every eighth round brings an eight-second warning at a random spot on the surface of Crossroads. Most hits damage roofs, props and snow. An inn hit opens the bomber evacuation.
+
+Check the two hangars and try Direct with mouse aim. The horse has new tack and gait details. Five new tunnel boards include Lamplighter south of the church and Bellwether in Salt Drift. [Pictures and test notes](../CHANGELOG_PASS.md#follow-up--after-the-fall-on-crossroads) are in the pass log.
+
+All 3,956 tests passed. A host and local client shared the damage and evacuated. Launcher News is prepared for the next release. This follow-up is still local.
+
+## Winter Skies | Stable
+
 The owner approved *Winter Skies* for Stable. See the [pass log](../CHANGELOG_PASS.md) for the new sky, Crossroads artwork, cast, movement, The Deep, multiplayer changes, graphics presets, sound and comfort controls. All 3,934 unit tests passed. The earlier solo and four-player debug waves passed the automated rig checks. On an RTX 5090, the four-player host missed the performance targets at Crossroads and Kaltenbrunn. Launcher 1.3.2 can read the News post. Changes to the launcher interface require a separate build.
 
 ## Crossroads | The inn road and the airfield

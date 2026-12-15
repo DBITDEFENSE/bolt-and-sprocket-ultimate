@@ -23,6 +23,7 @@ func before_each() -> void:
 	for k: String in ["jet_assist_level", "jet_aim_pull", "jet_assist", "jet_controls", "jet_auto_gear"]:
 		_keep[k] = GLSettings.values.get(k)
 	GLSettings.values["jet_assist_level"] = "easy"
+	GLSettings.values["jet_controls"] = "mouse_aim"
 	GLSettings.values["jet_aim_pull"] = true
 	GLSettings.values["gore"] = "off"
 	GameState.gravity_scale = 1.0
@@ -126,6 +127,7 @@ func test_the_setting_defaults_to_easy_and_an_old_file_gets_easy_once() -> void:
 	var fresh: Node = (load("res://gravelight/autoload/settings.gd") as GDScript).new()
 	var dv: Dictionary = fresh.get("values")
 	assert_eq(str(dv["jet_assist_level"]), "easy", "Easy is the default")
+	assert_eq(str(dv["jet_controls"]), "mouse_aim", "Direct defaults to aim point")
 	assert_true(bool(dv["jet_aim_pull"]), "the aim help is on by default")
 	fresh.free()
 	var keep_path: String = GLSettings.path
@@ -141,9 +143,20 @@ func test_the_setting_defaults_to_easy_and_an_old_file_gets_easy_once() -> void:
 	assert_eq(int(GLSettings.values["jet_assist_rev"]), 1)
 	cfg.set_value("settings", "jet_assist_level", "direct")
 	cfg.set_value("settings", "jet_assist_rev", 1)
+	cfg.set_value("settings", "jet_controls", "direct")
 	cfg.save(tmp)
 	GLSettings.load_settings()
 	assert_eq(str(GLSettings.values["jet_assist_level"]), "direct", "chosen after the migration: kept")
+	assert_eq(str(GLSettings.values["jet_controls"]), "mouse_aim", "old Direct automatically wrote the stick")
+	GLSettings.values["jet_controls"] = "direct"
+	GLSettings.save_settings()
+	GLSettings.values["jet_controls"] = "mouse_aim"
+	GLSettings.load_settings()
+	assert_eq(str(GLSettings.values["jet_controls"]), "direct", "a new explicit stick choice survives reload")
+	cfg.set_value("settings", "jet_assist_level", "assisted")
+	cfg.save(tmp)
+	GLSettings.load_settings()
+	assert_eq(str(GLSettings.values["jet_controls"]), "direct", "legacy stick opt-in on another level is unambiguous")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp))
 	GLSettings.path = keep_path
 	GLSettings.values = keep_values
@@ -153,7 +166,7 @@ func test_the_setting_defaults_to_easy_and_an_old_file_gets_easy_once() -> void:
 func test_the_settings_row_drives_jet_controls_and_jet_assist() -> void:
 	MenuSettings.set_jet_level("direct")
 	assert_eq(str(GLSettings.values["jet_assist_level"]), "direct")
-	assert_eq(str(GLSettings.values["jet_controls"]), "direct")
+	assert_eq(str(GLSettings.values["jet_controls"]), "mouse_aim")
 	MenuSettings.set_jet_level("assisted")
 	assert_eq(str(GLSettings.values["jet_controls"]), "mouse_aim")
 	assert_true(bool(GLSettings.values["jet_assist"]))
@@ -182,8 +195,13 @@ func test_each_level_sets_the_flight_up() -> void:
 	assert_same(f.fm, base, "Assisted flies UPDATE 23's Cfg itself")
 	assert_true(f.fm.hurt_overstress and f.fm.hurt_overspeed and f.fm.hurt_gear, "the damage switches default to today's")
 	JetAssist.apply(f, &"direct")
-	assert_eq(f.control_mode, "direct")
+	assert_eq(f.control_mode, "mouse_aim")
 	assert_same(f.fm, base, "Direct too")
+	GLSettings.values["jet_controls"] = "direct"
+	JetAssist.apply(f, &"assisted")
+	assert_eq(f.control_mode, "mouse_aim")
+	JetAssist.cycle(f)
+	assert_eq(f.control_mode, "direct", "the Direct stick option survives a level cycle")
 
 
 func test_the_cockpit_key_cycles_the_level_in_flight() -> void:

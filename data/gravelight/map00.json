@@ -411,7 +411,12 @@
     }
   ],
   "wall_buy_spawns": [
-    {"name": "WallBuy_bowie", "weapon": "bowie", "pos": [24.66, -1.7, -17.0], "yaw": 90.0, "_doc": "T-412 the Bowie knife's chalk (3000 Scrip; WallBuy.spawn_all builds the chalks listed here that the saved scene lacks). In the T-411 smugglers' tunnel: the store chamber's east wall at chest height (MapChurchGen.WALL_SPOT, already 0.04 m off the wall face; the dressing keeps z -18.2 .. -15.8 bare), yaw 90 = it faces west (-X) into the chamber. Zone SCHMUGGLERGANG."}
+    {"name": "WallBuy_bowie", "weapon": "bowie", "pos": [24.66, -1.7, -17.0], "yaw": 90.0, "_doc": "T-412 the Bowie knife's chalk (3000 Scrip; WallBuy.spawn_all builds the chalks listed here that the saved scene lacks). In the T-411 smugglers' tunnel: the store chamber's east wall at chest height (MapChurchGen.WALL_SPOT, already 0.04 m off the wall face; the dressing keeps z -18.2 .. -15.8 bare), yaw 90 = it faces west (-X) into the chamber. Zone SCHMUGGLERGANG."},
+    {"name": "WallBuy_Lamplighter", "weapon": "lamplighter", "pos": [20.64, -1.88, -7.6], "yaw": -90.0, "_doc": "Church tunnel, south run. Between the timber sets on the west wall."},
+    {"name": "WallBuy_NorthRun", "weapon": "sten", "pos": [22.76, -1.88, -29], "yaw": 90.0, "_doc": "Church tunnel, north run. East wall between the sets beneath the lamp."},
+    {"name": "WallBuy_Bellwether", "weapon": "bellwether", "pos": [16.28, -8.52, -22], "yaw": -90.0, "_doc": "Salt Drift, west wall of the bare brick recess opposite the lantern."},
+    {"name": "WallBuy_WellDrift", "weapon": "fg42", "pos": [11.72, -8.52, 34], "yaw": 90.0, "_doc": "Well Drift, east wall of the recess opposite the lantern."},
+    {"name": "WallBuy_RailGallery", "weapon": "bren", "pos": [9.25, -17.68, 21.72], "yaw": 0.0, "_doc": "Rail Gallery. On the south wall below the suspended pipe run."}
   ],
   "round_bosses": [
     {

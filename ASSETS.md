@@ -103,3 +103,16 @@ Combat feedback reuses the existing hitmarker, kill_confirm and headshot effects
 | [Set piece mesh](gravelight/world/rocket/v2_model.gd) and [enamel](gravelight/world/rocket/enamel.gdshader) | Project [source](gravelight/world/rocket/SOURCE.txt) and [license](gravelight/world/rocket/LICENSE.txt) | Runtime geometry and four reusable weathered paint materials. Retains the original plain black and cream trial pattern. No text or insignia. |
 | [Crossroads and preview captures](docs/captures/immersion_skyline/) | [Source](docs/captures/immersion_skyline/SOURCE.txt) and [terms](docs/captures/immersion_skyline/LICENSE.txt) | Three unedited Godot screenshots for visual review, excluded from game imports. |
 | [Winter Skies gallery](launcher/assets/news/) | [Source](launcher/assets/news/SOURCE.txt) and [terms](launcher/assets/news/LICENSE.txt) | The launcher reuses the night and paint previews as `winter_night.png` and `winter_enamel.png`. |
+
+## Crossroads · After the inn falls
+
+| Art | Credit and terms | Where it appears |
+| --- | --- | --- |
+| [Inn ruins and impact sites](gravelight/world/rocket/SOURCE.txt) | Original project [geometry and shader](gravelight/world/rocket/LICENSE.txt) | Broken brickwork, wood, exposed roof edges, a radio shelf, earth and embers. |
+| [Evacuation courier](assets/ours/world/evac_bomber/SOURCE.txt) | Original [project model](assets/ours/world/evac_bomber/LICENSE.txt) from [Blender](tools_src/blender/world/evac_bomber.py) | Hangar 02, boarding and departure. The cabin, hatch, trim and propellers are separate. |
+| [Flying wing](assets/ours/world/ho229/SOURCE.txt) | Updated [project model](assets/ours/world/ho229/LICENSE.txt) from [Blender](tools_src/blender/world/ho229.py) | Cockpit trim, panels, seat and instruments. Mesh counts are in the [build report](assets/ours/world/ho229/build_report.json). |
+| [Noriker](gravelight/world/horse/SOURCE.txt) | Original [project mesh and rig](gravelight/world/horse/LICENSE.txt) | Rideable horse, tack, hoof contacts and mounted player pose. |
+| Lamplighter and Bellwether | Existing [first model](assets/third_party/opengameart/tt-m1-carbine/SOURCE.txt) and [second model](assets/third_party/opengameart/tt-ppsh41/SOURCE.txt) by TastyTony and Pichuliru, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Two game variants with distinct finishes and sound selections from the current library. [HUD sources](assets/ours/ui/weapon_bar/SOURCE.txt) and [terms](assets/ours/ui/weapon_bar/LICENSE.txt) cover both new icons. |
+| Tunnel wall displays | Existing project [wall board](assets/ours/world/wall_mount/SOURCE.txt) and game inventory art | Both church passages, Salt Drift, Well Drift and Rail Gallery. No new sound recordings. |
+| [After the Fall gallery](launcher/assets/news/SOURCE.txt) | Original game captures under the [launcher terms](launcher/assets/news/LICENSE.txt) | `crossroads_bomber.jpg` and `crossroads_wing.jpg` show the two aircraft in their hangars. |
+| [Crossroads test captures](docs/captures/crossroads_aftermath/SOURCE.txt) | Project screenshots under the [documentation terms](docs/captures/crossroads_aftermath/LICENSE.txt) | Inn, widow, radio, damaged stable, horse and two underground shop displays. |

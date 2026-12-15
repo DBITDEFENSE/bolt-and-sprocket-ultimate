@@ -263,6 +263,45 @@
     "grime": 0.45
    }
   },
+  "lamplighter": {
+   "extra_offset": [
+    0,
+    -0.012,
+    -0.023
+   ],
+   "sight_rear": [
+    0,
+    0.06,
+    0.114
+   ],
+   "sight_front": [
+    0,
+    0.0523,
+    -0.425
+   ],
+   "grip_r": [
+    0,
+    -0.012,
+    0.085
+   ],
+   "grip_lean": 38,
+   "left_hand": [
+    0,
+    0.0,
+    -0.2
+   ],
+   "shader": {
+    "wear": 0.32,
+    "grime": 0.25,
+    "bluing": [
+     1.0,
+     0.84,
+     0.62
+    ],
+    "scratches": 0.66,
+    "seed": 3.1
+   }
+  },
   "mp40": {
    "extra_offset": [
     0,
@@ -473,6 +512,40 @@
    "shader": {
     "wear": 0.55,
     "grime": 0.55
+   },
+   "sight_rear": [
+    0,
+    0.0819,
+    -0.0663
+   ],
+   "sight_front": [
+    0,
+    0.0843,
+    -0.4492
+   ]
+  },
+  "bellwether": {
+   "left_hand": [
+    0,
+    0.03,
+    -0.2
+   ],
+   "grip_r": [
+    0,
+    -0.03,
+    0.08
+   ],
+   "grip_lean": 36,
+   "shader": {
+    "wear": 0.57,
+    "grime": 0.52,
+    "bluing": [
+     0.58,
+     0.85,
+     0.89
+    ],
+    "scratches": 0.42,
+    "seed": 6.4
    },
    "sight_rear": [
     0,

@@ -1,0 +1,13 @@
+Title: Crossroads after the inn falls
+Author: GRAVELIGHT project
+Source: gravelight/tools_src/smoke_impact_cycle.tscn, Godot 4.7.2, 2026-12-14
+License: Project captures with the original underlying asset terms in ASSETS.md
+Credit line: GRAVELIGHT. Tunnel display art by TastyTony and Pichuliru, CC BY 4.0.
+Downloaded: No
+Files used: inn_yard.jpg, shelf.jpg, stable.jpg, horse.jpg, tunnel.jpg and drift.jpg.
+Unedited 960x540 in-game camera views from the --shots --news run, daylight
+held at 15:00. The test places the horse at the well, assembles the wing,
+strikes four roofs in sequence and triggers the inn collapse.
+widow.png is the unedited 1280x720 view from the final --shots run on the
+default Forward+ renderer. It shows the relocated NPC in the ruined inn.
+Game use: Visual QA and project documentation. Excluded from game imports.

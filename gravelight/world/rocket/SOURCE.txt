@@ -6,3 +6,12 @@ Credit line: GRAVELIGHT
 Downloaded: No. Updated 2026-12-14.
 Files used: v2_model.gd, enamel.gdshader
 Game use: Project-owned procedural render mesh and PBR enamel. Alternating charcoal and cream paint, weather masks and edge detail use assets/ours/weather/winter_deck.res. No logos or insignia.
+
+Title: Crossroads collapse, roof damage and frozen earth
+Author: GRAVELIGHT project
+Source: Original Godot geometry and shader code using the project material library
+License: Ours (original project assets)
+Credit line: GRAVELIGHT
+Downloaded: No. Updated 2026-12-14.
+Files used: inn_ruins.gd, launch_desk.gd, impact_cycle.gd, impact_ground.gd, surface_damage.gd, scorched_earth.gdshader
+Game use: Broken masonry, stair remnants, salvage shelf, fractured roofs, exposed beams and a raised ring of scorched earth. Existing sound and effect resources keep their original credits.

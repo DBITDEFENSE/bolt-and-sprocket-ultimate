@@ -22,11 +22,21 @@ func check(ok: bool,desc: String) -> void:
 func check_facing() -> void:
 	var geo := Facing.index_geometry(map)
 	var count := 0
+	var boards := 0
 	for n: Node in map.find_children("*", "Node3D", true, false):
 		if not n is Interactable:
 			continue
-		if not deep.is_ancestor_of(n) and n.global_position.y > -8.0:
+		var chalk := n is WallBuy and n.get_parent().name == &"WallBuys"
+		if not chalk and not deep.is_ancestor_of(n) and n.global_position.y > -8.0:
 			continue
+		if chalk:
+			boards += 1
+			var behind: Vector3 = n.global_basis.z
+			var centre: Vector3 = n.global_position
+			var space := map.get_world_3d().direct_space_state
+			var back := space.intersect_ray(PhysicsRayQueryParameters3D.create(centre, centre + behind * 0.12, 1))
+			var front := space.intersect_ray(PhysicsRayQueryParameters3D.create(centre, centre - behind * 1.16, 1))
+			check(not back.is_empty() and front.is_empty(), "wall and approach " + str(n.name))
 		var path := str(map.get_path_to(n))
 		var rule := Facing.rule_for(n)
 		rule.isize = n.interact_size
@@ -35,6 +45,7 @@ func check_facing() -> void:
 		check(row.verdict == "OK", "facing %s (%s)" % [path, row.verdict])
 		count += 1
 	check(count >= 30, "includes generated landings, prompts and mine pickups")
+	check(boards == 6, "both smugglers' runs, the store, two drifts and the rail gallery")
 
 func run() -> void:
 	Campaign.reset()

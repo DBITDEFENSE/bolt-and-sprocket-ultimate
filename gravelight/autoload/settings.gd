@@ -108,7 +108,8 @@ var values: Dictionary = {
 	"night_visibility": "low",     # T-337: off / low / high: the post's toe lift of the darkest values at night (LookPost, day_cycle.json night_visibility)
 	"gfx_sharpness": 0.4,          # T-133: the FSR sharpening (0 = sharpest, 2 = softest)
 	"lean_enabled": true,
-	"jet_controls": "mouse_aim",   # T-332 the Ho 229: mouse_aim (the mouse moves an aim point, the instructor flies to it) / direct (the mouse is the stick)
+	"jet_controls": "mouse_aim",   # Direct's mouse preference: aim point or the original raw stick ("direct").
+	"jet_controls_rev": 1,
 	"jet_assist": true,            # T-331 stability assist: the stick stops under the stall, small banks level by themselves, the crew sets take-off flap
 	"jet_auto_gear": true,         # T-331 the gear comes up by itself after take-off
 	"jet_pad_curve": 1.6,          # T-332 controller: the stick's response curve in the jet (1 = linear, higher = finer round the centre)
@@ -281,6 +282,10 @@ func load_settings() -> void:
 	if not cfg.has_section_key("settings", "jet_assist_rev"):
 		values["jet_assist_level"] = "easy"   # T-363: Easy became the jet's default (UPDATE 27); an older file never chose a level
 		values["jet_assist_rev"] = 1
+	# The old level selector always saved "direct" for Direct, even without a mouse choice.
+	# A stick choice saved on either other level could only have been set by the player.
+	if not cfg.has_section_key("settings", "jet_controls_rev") and values["jet_assist_level"] == "direct":
+		values["jet_controls"] = "mouse_aim"
 
 
 func save_settings() -> void:

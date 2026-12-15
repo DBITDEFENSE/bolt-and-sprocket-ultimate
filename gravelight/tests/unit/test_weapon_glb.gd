@@ -47,8 +47,12 @@ func _root_pos(root: Node3D, n: Node3D) -> Vector3:
 	return xf.origin
 
 
-func test_sixteen_guns_are_mapped() -> void:
-	assert_eq(_glb_ids().size(), 21, "21 conventional guns have a model (16 downloaded, T-248: 4 more downloaded and the Type 100 of ours)")
+func test_conventional_roster_and_tunnel_variants_are_mapped() -> void:
+	var ids := _glb_ids()
+	for variant: String in ["bellwether", "lamplighter"]:
+		assert_true(ids.has(variant), variant + " has a fitted model")
+		ids.erase(variant)
+	assert_eq(ids.size(), 21, "the original 21 conventional models are still mapped")
 
 
 func test_every_glb_gun_builds_with_the_contract() -> void:

@@ -273,6 +273,7 @@ static func icicles(parent: Node3D, a: Vector3, b: Vector3, seed_v: int, spacing
 		mm.set_instance_transform(i, xf[i])
 	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	mmi.name = "Icicles"
+	mmi.set_meta(&"eave", (a + b) * 0.5)
 	mmi.multimesh = mm
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var m: StandardMaterial3D = StandardMaterial3D.new()

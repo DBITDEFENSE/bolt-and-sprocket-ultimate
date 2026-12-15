@@ -1612,6 +1612,22 @@
       "attenuation": "weapon",
       "vol_jitter_db": 0.8
     },
+    "fire_lamplighter": {
+      "files": [
+        "res://gravelight/audio/sfx/weapons/fire_m1_garand_01.wav",
+        "res://gravelight/audio/sfx/weapons/fire_m1_garand_02.wav",
+        "res://gravelight/audio/sfx/weapons/fire_m1_garand_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": -0.9,
+      "pitch": [
+        1.06,
+        1.1
+      ],
+      "max_voices": 6,
+      "attenuation": "weapon",
+      "vol_jitter_db": 0.8
+    },
     "fire_m1_garand": {
       "files": [
         "res://gravelight/audio/sfx/weapons/fire_m1_garand_01.wav",
@@ -1686,6 +1702,22 @@
       "pitch": [
         0.97,
         1.03
+      ],
+      "max_voices": 6,
+      "attenuation": "weapon",
+      "vol_jitter_db": 0.8
+    },
+    "fire_bellwether": {
+      "files": [
+        "res://gravelight/audio/sfx/weapons/fire_thompson_01.wav",
+        "res://gravelight/audio/sfx/weapons/fire_thompson_02.wav",
+        "res://gravelight/audio/sfx/weapons/fire_thompson_03.wav"
+      ],
+      "bus": "SFX",
+      "volume_db": 0.3,
+      "pitch": [
+        0.85,
+        0.91
       ],
       "max_voices": 6,
       "attenuation": "weapon",

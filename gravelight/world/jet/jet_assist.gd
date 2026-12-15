@@ -3,7 +3,7 @@ extends RefCounted
 ## UPDATE 27 (T-360 contract; T-363 owns and grows this file): the Ho 229's three assist levels.
 ##   easy      the new default: point and it flies there, cannot stall, will not hit the ground, manages the throttle
 ##   assisted  UPDATE 23's instructor (mouse-aim) as it was, plus the soft aim pull
-##   direct    UPDATE 23's direct mode
+##   direct    mouse aim without target pull, manual keyboard and pad, optional raw mouse stick
 ## The level is the setting `jet_assist_level`; a flight may carry its own (JetFlight.assist_level: the cockpit key,
 ## the flight school, tests). Every section keeps its per-level numbers in its own table as either a plain value (the
 ## same on every level) or a dictionary {"easy": .., "assisted": .., "direct": ..} and reads them with pick().
@@ -117,7 +117,10 @@ static func apply(flight: JetFlight, level: StringName) -> void:
 	var t: Dictionary = GLData.table("jet")
 	flight.assist_level = level
 	var direct: bool = level == &"direct"
-	flight.control_mode = "direct" if direct else "mouse_aim"
+	flight.control_mode = "direct" if direct and GLSettings.values.get("jet_controls", "mouse_aim") == "direct" else "mouse_aim"
+	flight.direct_manual = false
+	if direct:
+		flight.aim_dir = flight.s.fwd()
 	flight.assist = bool(GLSettings.values.get("jet_assist", true)) if direct else true
 	flight.s.assist = flight.assist
 	flight.fm = cfg_for(level, t)

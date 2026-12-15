@@ -7,6 +7,8 @@ const RUIN := &"inn_destroyed"
 var map: MapRoot
 var plane: Node3D
 var hatch: Node3D
+var hatch_closed := Vector3.ZERO
+var cabin: MeshInstance3D
 var staircase: Node3D
 var sign_text: Label3D
 var props: Array[Node3D] = []
@@ -31,7 +33,6 @@ func _ready() -> void:
 
 func build_greybox() -> void:
 	plane = Props.group(self,"Visual",LOCATION-BOARD)
-	var shell := Props.group(plane,"Airframe",Vector3.ZERO)
 	# Warm maintenance lamps above the service lane are independent of the
 	# main circuit. They stay in the hangar when the plane leaves.
 	for pos: Vector3 in [Vector3(-110.5,4.85,26.4),Vector3(-104.2,4.86,25.86),Vector3(-115.3,2.24,26.8)]:
@@ -45,6 +46,37 @@ func build_greybox() -> void:
 		work.distance_fade_begin = 22
 		work.distance_fade_length = 8
 		add_child(work)
+	if not _fit_model():
+		_fallback_model()
+	_build_stairs()
+
+
+func _fit_model() -> bool:
+	var model := WorldArt.instance("evac_bomber", "Courier")
+	if model == null:
+		return false
+	for part in ["Airframe", "Cabin", "Door", "PropL", "PropR", "CloseTrim"]:
+		if not WorldArt.part(model, part) is MeshInstance3D:
+			model.free()
+			return false
+	plane.add_child(model)
+	hatch = WorldArt.part(model, "Door")
+	hatch_closed = hatch.position
+	props.append(WorldArt.part(model, "PropL"))
+	props.append(WorldArt.part(model, "PropR"))
+	cabin = WorldArt.part(model, "Cabin") as MeshInstance3D
+	cabin.visibility_range_end = 16
+	cabin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cabin.hide()
+	var trim := WorldArt.part(model, "CloseTrim") as MeshInstance3D
+	trim.visibility_range_end = 32
+	trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Props.stencil(plane, Vector3(-.921, 3.18, 2.77), 90, "07", 52)
+	return true
+
+
+func _fallback_model() -> void:
+	var shell := Props.group(plane,"Airframe",Vector3.ZERO)
 	# Elliptical cabin, armoured cowling, greenhouse and paired fins.
 	Props.ball(shell,Vector3(0,3.15,-0.25),Vector3(1.94,2.08,12.52),"olive_steel")
 	Props.ball(shell,Vector3(0,2.79,0.14),Vector3(1.84,1.41,11.19),"machine_grey")
@@ -100,10 +132,18 @@ func build_greybox() -> void:
 	Props.obox(hatch,Vector3(0,-0.66,0),Vector3(0.12,1.32,0.98),"olive_steel")
 	Props.obox(hatch,Vector3(0.09,-0.82,0.27),Vector3(0.09,0.069,0.24),"brass")
 	Props.bake(hatch)
+
+
+func _build_stairs() -> void:
 	staircase = Props.group(plane,"Boarding",Vector3.ZERO)
-	Props.obox(staircase,Vector3(0.747,3.14,3.65),Vector3(0.08,1.32,0.98),"char")
+	if cabin == null:
+		Props.obox(staircase,Vector3(0.747,3.14,3.65),Vector3(0.08,1.32,0.98),"char")
+	else:
+		Props.obox(staircase,Vector3(.99,2.414,3.54),Vector3(.76,.096,.68),"steel_grate")
+		Props.obox(staircase,Vector3(1.356,2.462,3.54),Vector3(.037,.014,.68),"yellow_paint")
 	for i in 10:
 		Props.obox(staircase,Vector3(0.88,0.10+i*0.255,5.84-i*0.228),Vector3(0.87,0.094,0.23),"fl_grate")
+		Props.obox(staircase,Vector3(.88,.143+i*.255,5.944-i*.228),Vector3(.86,.015,.042),"yellow_paint")
 	for x: float in [0.46,1.3]:
 		Props.strut(staircase,Vector3(x,0.05,5.99),Vector3(x,2.43,3.69),0.078,"iron")
 		Props.strut(staircase,Vector3(x,0.86,5.99),Vector3(x,3.24,3.69),0.054,"yellow_paint")
@@ -112,10 +152,13 @@ func build_greybox() -> void:
 			Props.strut(staircase,p,p+Vector3.UP*0.78,0.042,"iron")
 	Props.bake(staircase)
 	var lamp := OmniLight3D.new()
-	lamp.position = Vector3(0.88,2.33,4.97)
-	lamp.light_color = Color("7fffb4")
-	lamp.light_energy = 3.0
-	lamp.omni_range = 4.7
+	lamp.position = Vector3(.12,3.81,3.14) if cabin != null else Vector3(.88,2.33,4.97)
+	lamp.light_color = Color("ffd2a1")
+	lamp.light_energy = 2.65
+	lamp.omni_range = 3.8
+	lamp.distance_fade_enabled = true
+	lamp.distance_fade_begin = 12.0
+	lamp.distance_fade_length = 4.0
 	staircase.add_child(lamp)
 	staircase.visible = false
 	sign_text = Interactable.add_label(self,"EVAC   /   ON STANDBY",Vector3(0,1.86,0.52),32,Color("ffce88"))
@@ -123,12 +166,21 @@ func build_greybox() -> void:
 	sign_text.visibility_range_end = 14
 
 
+func _boarding_pose(open: bool) -> void:
+	staircase.visible = open
+	if cabin != null:
+		# Slide the curved panel aft to keep the boarding camera clear.
+		hatch.position = hatch_closed + Vector3(.15, 0, -1.255) if open else hatch_closed
+		cabin.visible = open
+	else:
+		hatch.rotation.z = PI*0.57 if open else 0.0
+
+
 func unlock() -> void:
 	if ready_to_leave:
 		return
 	ready_to_leave = true
-	hatch.rotation.z = PI*0.57
-	staircase.visible = true
+	_boarding_pose(true)
 	sign_text.text = "BOARD   /   EVAC"
 	sign_text.modulate = Color("b9ffd5")
 	Minimap.add_marker({"pos":BOARD,"kind":"exfil","label":"Bomber  /  Hangar 02","color":Color("86ecaf"),"owner":0,"target":"any"})
@@ -225,20 +277,30 @@ func _takeoff(payload: Dictionary) -> void:
 		engines.play()
 	var camera := Camera3D.new()
 	map.add_child(camera)
-	camera.global_position = BOARD+Vector3(0.05,1.5,2.8)
-	camera.look_at(BOARD+Vector3(0.01,3.12,-0.24))
+	_boarding_view(0.0, camera)
 	camera.make_current()
 	var t := create_tween()
-	t.tween_property(camera,"global_position",BOARD+Vector3(0.05,3.15,0.2),1.85).set_trans(Tween.TRANS_SINE)
+	t.tween_method(_boarding_view.bind(camera),0.0,1.0,1.85).set_trans(Tween.TRANS_SINE)
 	t.tween_callback(_runway.bind(camera))
 	t.tween_method(_fly.bind(camera),0.0,1.0,5.2)
 	t.tween_callback(_finish.bind(payload))
 
 
+func _boarding_view(k: float, camera: Camera3D) -> void:
+	# At the head of the stairs the camera turns through the cutout, ending
+	# inside the open hatch before the cut to the exterior. Same travel time.
+	if cabin != null:
+		var finish := smoothstep(.56, 1.0, k)
+		camera.global_position = BOARD + Vector3(.195 - .46 * smoothstep(.82, 1.0, k), 1.5 + 1.65 * k, 2.8 - 2.99 * k)
+		camera.look_at(BOARD + Vector3(lerpf(.085, -.97, finish), 3.12, lerpf(-.24, -1.72, finish)))
+	else:
+		camera.global_position = BOARD + Vector3(.05, 1.5 + 1.65*k, 2.8 - 2.6*k)
+		camera.look_at(BOARD + Vector3(.01, 3.12, -.24))
+
+
 func _runway(camera: Camera3D) -> void:
 	sign_text.hide()
-	staircase.hide()
-	hatch.rotation.z = 0.0
+	_boarding_pose(false)
 	plane.global_rotation.y = -PI/2
 	# Reflected runway lights pick out the cabin against the dark tree line.
 	var fill := OmniLight3D.new()

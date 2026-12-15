@@ -305,7 +305,11 @@
     "x": 55.98,
     "z0": 2.3,
     "pitch": 2.6,
-    "per_row": 11,
+    "per_row": 12,
+    "end_column": [
+      "lamplighter",
+      "bellwether"
+    ],
     "rows_y": [
       1.5,
       2.45,

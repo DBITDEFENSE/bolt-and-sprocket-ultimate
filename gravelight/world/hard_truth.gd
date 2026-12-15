@@ -172,10 +172,8 @@ func drop_crate(at: Vector3, owner: String) -> FallenCrate:
 	c.owner_name = owner
 	c.uses_left = int(cfg().get("crate_uses", 4))
 	c.seconds_left = float(cfg().get("crate_seconds", 90.0))
+	c.position = w.to_local(SquadCrate.ground_point(w.get_world_3d(), at))
 	w.add_child(c)
-	var nav: RID = w.get_world_3d().navigation_map
-	var p: Vector3 = NavigationServer3D.map_get_closest_point(nav, at)
-	c.global_position = p if p.is_finite() and p != Vector3.ZERO and p.distance_to(at) < 3.0 else at
 	stats["crates"] = int(stats["crates"]) + 1
 	events.append("crate:" + owner)
 	last_crate = c

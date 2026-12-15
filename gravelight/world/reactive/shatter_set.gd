@@ -79,8 +79,9 @@ func on_decor_shot(col: Area3D, at: Vector3, dir: Vector3) -> void:
 		break_item(int(col.get_meta("i")), dir, at)
 
 
-## Breaks piece `i` (no-op if it already is). `dir` is the way the force came from; `at` where (default: the piece).
-func break_item(i: int, dir: Vector3 = Vector3.ZERO, at: Vector3 = Vector3.INF) -> bool:
+## Structural collapse can take out a whole shelf without playing dozens
+## of individual break sounds. The decor hit and the mesh share a slot.
+func retire_item(i: int) -> bool:
 	if i < 0 or i >= items.size() or broken[i] != 0:
 		return false
 	broken[i] = 1
@@ -89,6 +90,14 @@ func break_item(i: int, dir: Vector3 = Vector3.ZERO, at: Vector3 = Vector3.INF) 
 	var mm: MultiMesh = _mm[str(k[2])]
 	mm.set_instance_transform(_slot[i], Transform3D(Basis.from_scale(Vector3.ZERO), _xf[i].origin))
 	_areas[i].collision_layer = 0
+	return true
+
+
+## Breaks piece `i` (no-op if it already is). `dir` is the way the force came from; `at` where (default: the piece).
+func break_item(i: int, dir: Vector3 = Vector3.ZERO, at: Vector3 = Vector3.INF) -> bool:
+	if not retire_item(i):
+		return false
+	var k: Array = KINDS.get(str(items[i][1]), KINDS["glass"])
 	var where: Vector3 = to_global(_xf[i].origin) if at == Vector3.INF else at
 	var fx: ReactiveFx = ReactiveFx.get_for(self)
 	if fx != null:

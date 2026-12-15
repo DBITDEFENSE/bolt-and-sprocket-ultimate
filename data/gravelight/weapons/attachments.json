@@ -2509,6 +2509,38 @@
     }
    }
   },
+  "bellwether": {
+   "options": {
+    "mag": {
+     "drum": null,
+     "extended": {
+      "name": "Sectional Box Magazine",
+      "price": 750,
+      "desc": "The 35-round curved box in place of the drum. Fewer rounds, but quick to change, quick to aim, light on the move.",
+      "set": {
+       "mag": 35,
+       "reserve": 245
+      },
+      "scale": {},
+      "stats": {
+       "reload_partial": 0.7,
+       "reload_empty": 0.7,
+       "ads_time": 0.88,
+       "move_mult": 1.03
+      },
+      "model": "",
+      "upgraded": {
+       "name": "Red Winter Box",
+       "desc": "Fifty-five in the box. Still lighter than the drum.",
+       "set": {
+        "mag": 55,
+        "reserve": 385
+       }
+      }
+     }
+    }
+   }
+  },
   "type100": {
    "options": {
     "mag": {
@@ -2645,6 +2677,26 @@
    }
   },
   "m1_carbine": {
+   "options": {
+    "mag": {
+     "extended": {
+      "name": "30-Round Banana Mag",
+      "desc": "The new curved thirty-round magazine. Double the rounds.",
+      "scale": {
+       "mag": 2.0,
+       "reserve": 1.4
+      }
+     }
+    },
+    "sights": {
+     "scope": {
+      "name": "Weaver 330 Scope",
+      "desc": "A small 2.5x Weaver scope on a side mount. Tight aimed fire; slower to come up."
+     }
+    }
+   }
+  },
+  "lamplighter": {
    "options": {
     "mag": {
      "extended": {

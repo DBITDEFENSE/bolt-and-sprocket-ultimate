@@ -33,6 +33,9 @@ var look_yaw: float = 0.0            # radians the head turns toward something (
 var gait: int = HorseGait.Gait.STAND
 var phase: float = 0.0
 var t: float = 0.0
+var saddle_motion := Vector3.ZERO
+var _last_pace := 0.0
+var _surge := 0.0
 
 var skel: Skeleton3D
 var body: MeshInstance3D
@@ -101,9 +104,10 @@ func tick(delta: float) -> void:
 	_blend = minf(1.0, _blend + delta / 0.3)
 	var before: float = phase
 	phase = fposmod(phase + HorseGait.stride_hz(gait, anim_speed) * delta, 1.0)
-	if gait != HorseGait.Gait.STAND and phase != before:
-		for leg: int in HorseGait.landings(gait, before, phase):
-			hoof.emit(leg, to_global(_joints[leg][5] as Vector3), gait)
+	var pace := absf(speed)
+	var accel := clampf((pace - _last_pace) / maxf(0.001, delta), -8.0, 8.0)
+	_last_pace = pace
+	_surge = lerpf(_surge, accel / 8.0, 1.0 - exp(-8.0 * delta))
 	_bend = lerpf(_bend, clampf(turn, -1.0, 1.0), 1.0 - exp(-delta * 5.0))
 	_lat = lerpf(_lat, turn * clampf(absf(speed) / 6.0, 0.0, 1.5), 1.0 - exp(-delta * 3.0))
 	# the tail: a spring that lags the turn, and a swish now and then
@@ -111,8 +115,14 @@ func tick(delta: float) -> void:
 	if _swish_t <= 0.0:
 		_swish_t = _rng.randf_range(2.5, 7.0) if gait <= HorseGait.Gait.WALK else _rng.randf_range(1.0, 3.0)
 		_tail_vel += _rng.randf_range(2.5, 5.0) * (1.0 if _rng.randf() < 0.5 else -1.0)
-	_tail_vel += (-(_tail_ang + _lat * 0.5) * 30.0 - _tail_vel * 3.2) * delta
-	_tail_ang += _tail_vel * delta
+	# Invisible riders' mounts can advance several display frames together.
+	# Keep a hitch from injecting a large impulse into the loose tail.
+	var remaining := minf(delta, 0.25)
+	while remaining > 0.0:
+		var step := minf(remaining, 1.0 / 45.0)
+		_tail_vel += (-(_tail_ang + _lat * 0.5) * 30.0 - _tail_vel * 3.2) * step
+		_tail_ang += _tail_vel * step
+		remaining -= step
 	# the ears: a flick each, at their own times
 	_ear_t -= delta
 	if _ear_t <= 0.0:
@@ -129,6 +139,16 @@ func tick(delta: float) -> void:
 	var resting: bool = gait == HorseGait.Gait.STAND and absf(turn) < 0.2 and rear <= 0.0 and kick <= 0.0 and paw <= 0.0 and collapse <= 0.0 and look != "dead"
 	_rest_k = move_toward(_rest_k, 1.0 if resting else 0.0, delta * (0.6 if resting else 4.0))
 	pose()
+	if gait != HorseGait.Gait.STAND and phase != before:
+		for leg: int in HorseGait.landings(gait, before, phase):
+			var at: Vector3 = _joints[leg][5]
+			# Place tracks and sound at the posed toe. The old rest point was
+			# behind the landing by as much as half a stance at speed.
+			if look == "noriker":
+				var i: int = _ix[HorseGait.LEG_NAMES[leg] + "_D"]
+				at = skel.get_bone_pose_position(i) + skel.get_bone_pose_rotation(i) * (at - _rest[i])
+				at.y = 0.0
+			hoof.emit(leg, to_global(at), gait)
 
 
 static func _about(pivot: Vector3, b: Basis) -> Transform3D:
@@ -194,6 +214,7 @@ func pose() -> void:
 		anim_speed = 0.7
 	var k: float = _blend * _blend * (3.0 - 2.0 * _blend)
 	var sm: Vector3 = HorseGait.saddle_motion(_prev_gait, phase).lerp(HorseGait.saddle_motion(gait, phase), k)
+	saddle_motion = sm
 	var nod: float = lerpf(HorseGait.head_nod(_prev_gait, phase), HorseGait.head_nod(gait, phase), k)
 	var gallop: float = (k if gait == HorseGait.Gait.GALLOP else 0.0) + ((1.0 - k) if _prev_gait == HorseGait.Gait.GALLOP else 0.0)
 	var standing: float = (k if gait == HorseGait.Gait.STAND else 0.0) + ((1.0 - k) if _prev_gait == HorseGait.Gait.STAND else 0.0)
@@ -224,6 +245,12 @@ func pose() -> void:
 	if dead:
 		neck_pitch -= 0.28 * (1.0 - low) * wrong   # carried low and crooked
 	var yaw_total: float = clampf(-_bend * 0.5 + look_yaw - 0.5 * shy, -1.1, 1.1) + (0.3 * wrong + 0.12 * wrong * sin(t * 0.7) if dead else 0.0)
+	if look == "noriker":
+		# Reach a little on acceleration, collect on braking. Ease the nose
+		# sideways at rest and yield to the authored alert, kick and rear.
+		var calm := standing * (1.0 - clampf(alert + shy + rear + kick + low, 0.0, 1.0))
+		yaw_total += calm * (0.084 * sin(0.83 * t) + 0.041 * sin(1.45 * t))
+		neck_pitch -= 0.069 * _surge + 0.032 * calm * (1.0 - cos(t * 0.73))
 	var twist: float = (0.42 * wrong + 0.1 * wrong * sin(t * 1.9 + 1.0)) if dead else 0.0
 	var a_prev: Transform3D = a_body
 	var shares: Array = [0.4, 0.35, 0.25]
@@ -351,6 +378,37 @@ func bone_basis(bone: String) -> Basis:
 func seat_global() -> Transform3D:
 	var a: Transform3D = _a.get("Body", Transform3D.IDENTITY)
 	return global_transform * Transform3D(a.basis, a * HorseMesh.SEAT)
+
+
+## The replicated body supplies the rider's upper-body pose. Align only the
+## pelvis with the saddle, cancelling its rotation at the spine so the hands,
+## head and facing remain in the player's frame. The knees bend outwards
+## around the barrel, with both soles on the irons.
+func seat_rider(sk: Skeleton3D, weight: float) -> void:
+	var hips := sk.find_bone("Hips")
+	var spine := sk.find_bone("Spine")
+	var seat := seat_global()
+	var relative := sk.global_basis.orthonormalized().inverse() * seat.basis.orthonormalized()
+	var pelvis := Quaternion.IDENTITY.slerp(relative.get_rotation_quaternion(), weight)
+	sk.set_bone_pose_rotation(hips, pelvis)
+	sk.set_bone_pose_rotation(spine, pelvis.inverse() * sk.get_bone_pose_rotation(spine))
+	var scale_y := maxf(0.01, sk.global_basis.y.length())
+	for side: String in ["Left", "Right"]:
+		var sx := -1.0 if side == "Left" else 1.0
+		var upper := sk.find_bone(side + "UpperLeg")
+		var lower := sk.find_bone(side + "LowerLeg")
+		var foot := sk.find_bone(side + "Foot")
+		var start := sk.get_bone_rest(upper).origin
+		# Work relative to the pelvis. A packet arriving between consecutive
+		# updates of horse and rider must never stretch a leg across the map.
+		var goal := Vector3(0.413 * sx, -0.717, 0.028) / scale_y
+		var knee := _two_bone(start, goal, sk.get_bone_rest(lower).origin.length(),
+			sk.get_bone_rest(foot).origin.length(), Vector3(0.92 * sx, 0.0, -1.0))
+		var thigh := Quaternion(Vector3.DOWN, (knee - start).normalized())
+		var shin := Quaternion(Vector3.DOWN, (goal - knee).normalized())
+		sk.set_bone_pose_rotation(upper, sk.get_bone_pose_rotation(upper).slerp(thigh, weight))
+		sk.set_bone_pose_rotation(lower, sk.get_bone_pose_rotation(lower).slerp(thigh.inverse() * shin, weight))
+		sk.set_bone_pose_rotation(foot, sk.get_bone_pose_rotation(foot).slerp(shin.inverse(), weight))
 
 
 ## Where the rein hands rest (world): [right, left], either side of the pommel.
