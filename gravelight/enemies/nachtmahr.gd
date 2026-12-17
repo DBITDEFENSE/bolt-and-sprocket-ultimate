@@ -101,7 +101,7 @@ var glow_mult: float = 1.0             # the glow's and the trail's opacity (the
 func setup(f: Node3D, c: Dictionary, round_n: int) -> void:
 	flight = f
 	cfg = c
-	max_hp = float(_lv("health", 260.0)) + float(c.get("health_per_round", 18.0)) * maxi(0, round_n - 1)
+	max_hp = float(_lv("health", 260.0)) + float(_lv("health_per_round", 12.0)) * maxi(0, round_n - 1)
 	hp = max_hp
 	_bolt_cd = randf_range(0.5, 1.5)
 	_claw_cd = 0.5
@@ -161,9 +161,9 @@ func is_alive() -> bool:
 
 
 ## UPDATE 27 (T-365, JetTargets; T-368): what the jet's weapons, lock and marks know of it. `radius` is the hit volume
-## (jet.json demons.hit_radius, per level: 6.5 / 5.5 / 4.5 m, up from 2.4); a mirror says "remote" and its hits go to its owner's machine.
+## (jet.json demons.hit_radius, per level: 8.0 / 6.5 / 4.5 m, up from 2.4); a mirror says "remote" and its hits go to its owner's machine.
 func jet_target_info() -> Dictionary:
-	var hr: float = float(_lv("hit_radius", 4.5))   # (T-368b: per level, Easy 6.5 / Assisted 5.5 / Direct 4.5)
+	var hr: float = float(_lv("hit_radius", 4.5))   # (T-368b: per level, Easy 8.0 / Assisted 6.5 / Direct 4.5)
 	return {"pos": global_position, "vel": _net_vel if remote else vel, "radius": hr, "kind": &"demon", "hostile": true,
 		"lock": true, "lock_mult": 1.0, "air": true, "label": "", "remote": remote}
 

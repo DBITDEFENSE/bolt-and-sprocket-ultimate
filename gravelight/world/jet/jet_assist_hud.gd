@@ -71,17 +71,36 @@ func _on_draw() -> void:
 	var hc: Dictionary = JetAssist.table().get("hud", {})
 	if owns_reticles(flight):
 		var ap: Vector3 = flight.aim_point()
-		if not cam.is_position_behind(ap) and (flight.instructor_on or flight.control_mode == "mouse_aim"):
-			aim_marker(_draw, cam.unproject_position(ap), hc)
 		var gun: Vector3 = flight.gun_point_drawn()
-		if not cam.is_position_behind(gun):
-			gun_marker(_draw, cam.unproject_position(gun), hc)
+		var show_gun := not cam.is_position_behind(gun)
+		var at_gun := cam.unproject_position(gun) if show_gun else Vector2.ZERO
+		if not cam.is_position_behind(ap) and (flight.instructor_on or flight.control_mode == "mouse_aim"):
+			var at_aim := cam.unproject_position(ap)
+			var gap := at_gun.distance_to(at_aim)
+			# When the pointers coincide the gun alone reads cleanly.
+			if not show_gun or gap > 35.0:
+				aim_marker(_draw, at_aim, hc)
+			if show_gun and gap > 92.0 and gap < 460.0:
+				var dir := at_gun.direction_to(at_aim)
+				_draw.draw_dashed_line(at_gun + dir * 35.0, at_aim - dir * 34.0, Color(JetHud.PAPER, 0.52), 1.5, 6.0)
+		if show_gun:
+			gun_marker(_draw, at_gun, hc)
+			# Bank reference stays visible even in the level chase camera.
+			var bank := JetRules.bank_angle(flight.s.basis)
+			if flight.phase == JetFlight.Phase.AIR and absf(bank) > deg_to_rad(8.0):
+				var axis := Vector2.RIGHT.rotated(bank)
+				for side: float in [-1.0, 1.0]:
+					var arm := axis * side
+					_draw.draw_line(at_gun + arm * 42.0, at_gun + arm * 64.0, JetHud.DARK, 5.0, true)
+					_draw.draw_line(at_gun + arm * 42.0, at_gun + arm * 64.0, JetHud.PAPER, 2.0, true)
 	var e: JetAssist.Easy = flight.easy
 	if e != null and flight.phase == JetFlight.Phase.AIR:
 		var vp: Vector2 = _draw.get_viewport_rect().size
 		var m: Vector2 = MenuKit.hud_margin(vp)
 		var at: Vector2 = Vector2(m.x + 76.0, vp.y - m.y - 132.0)
 		var txt: String = "AUTO-LAND" if e.autoland else ("APPROACH" if e.approach else "SET %d km/h" % int(e.set_speed * 3.6 * float((GLData.table("jet").get("hud", {}) as Dictionary).get("speed_scale", 2.0))))
+		if e.holding and not e.approach and not e.autoland:
+			txt += "   ALT HOLD"
 		var px: int = JetHud.sz(18)
 		_draw.draw_string_outline(_mono, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 5, JetHud.DARK)
 		_draw.draw_string(_mono, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, px, JetHud.GOLD if e.approach or e.autoland else JetHud.PAPER)
@@ -106,7 +125,7 @@ static func gun_marker(ci: CanvasItem, c: Vector2, hc: Dictionary) -> void:
 	var ln: float = float(hc.get("gun_len", 12.0))
 	for pass_i: int in 2:
 		var col: Color = JetHud.DARK if pass_i == 0 else JetHud.GOLD
-		var lw: float = 4.5 if pass_i == 0 else 2.5
+		var lw: float = 6.0 if pass_i == 0 else 3.0
 		for d: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
 			ci.draw_line(c + d * gap, c + d * (gap + ln), col, lw)
 	# (no dot in the middle: T-365's lead marker is a small gold ring with a dot, and it fits inside the cross's gap:
