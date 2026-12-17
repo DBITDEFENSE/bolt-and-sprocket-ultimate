@@ -80,7 +80,7 @@ func _ready() -> void:
 	toast.add_theme_color_override("font_outline_color",Color.BLACK)
 	layer.add_child(toast)
 	toast.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	toast.position.y = 116
+	toast.position.y = 188
 	var map_cfg: Dictionary = GLData.load_json("res://data/gravelight/map00.json")
 	for spec: Dictionary in map_cfg.blast_walls:
 		var wall := Wall.new()
@@ -121,14 +121,21 @@ func _ready() -> void:
 	quest_hint = Label.new()
 	quest_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	quest_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	quest_hint.add_theme_font_size_override("font_size", 18)
+	quest_hint.add_theme_font_override("font", MenuKit.font("mono_bold"))
+	quest_hint.add_theme_font_size_override("font_size", 21)
+	var strip := StyleBoxFlat.new()
+	strip.bg_color = Color(0.045,0.033,0.025,0.68)
+	strip.set_content_margin_all(9.0)
+	strip.border_width_bottom = 2
+	strip.border_color = Color("a88b54")
+	quest_hint.add_theme_stylebox_override("normal", strip)
 	quest_hint.add_theme_color_override("font_color", Color("ffdf9b"))
 	quest_hint.add_theme_constant_override("outline_size", 6)
 	quest_hint.visible = false
 	layer.add_child(quest_hint)
 	quest_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	quest_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	quest_hint.position.y = 82
+	quest_hint.position.y = 123
 	# Mount the switch and its sign on the north wall (z = 6.24).
 	Props.obox(self,Vector3(2,-17.7,6.48),Vector3(0.81,1.12,0.52),"iron")
 	Props.obox(self,Vector3(2,-17.5,6.92),Vector3(0.14,0.62,0.18),"beam",Vector3(33,0,0))
@@ -153,7 +160,11 @@ func _ready() -> void:
 	local_lamp.light_color = Color("9db4c4")
 	local_lamp.omni_range = 7.2
 	local_lamp.omni_attenuation = 0.78
-	local_lamp.light_energy = 2.9
+	# The old light sat inside the compressed weapon rig, blowing out both
+	# hands. Let the room lights fall on the gun and use a soft sky bounce.
+	local_lamp.light_cull_mask = 0xFFFFF & ~WeaponHolder.VM_LAYER
+	local_lamp.light_energy = 1.48
+	local_lamp.light_specular = 0.14
 	local_lamp.visible = false
 	add_child(local_lamp)
 	map.player.set_meta(&"deep",self)
@@ -442,7 +453,7 @@ func _process(delta: float) -> void:
 		for key: String in gen.hatches:
 			gen.hatches[key].visible = key != current
 	if local_lamp.visible:
-		local_lamp.position = at + Vector3.UP*1.52
+		local_lamp.position = map.player.camera.global_position + Vector3.UP*0.51
 	if pulse > 0:
 		return
 	pulse = 0.15
@@ -470,7 +481,8 @@ func _process(delta: float) -> void:
 			say("The Drowned Bell  /  Totenglocke claimed")
 		last_task = task
 		quest_hint.text = "THE DROWNED BELL    /    " + task
-		quest_hint.reset_size()
+		quest_hint.size = quest_hint.get_minimum_size()
+		quest_hint.position.x = roundf((get_viewport().get_visible_rect().size.x - quest_hint.size.x) * 0.5)
 	quest_hint.visible = below and not task.is_empty() and map.player.carry == null and not map.player.downed and not GameState.input_blocked
 	for bell: Node3D in bells:
 		bell.visible = below and absf(bell.position.y - at.y) < 5.0
@@ -478,7 +490,7 @@ func _process(delta: float) -> void:
 			bell.refresh(pid)
 	var now := Time.get_ticks_msec()*0.001
 	local_lamp.visible = below
-	local_lamp.position = at + Vector3.UP*1.52
+	local_lamp.position = map.player.camera.global_position + Vector3.UP*0.51
 	for centre: Vector3 in gen.groups:
 		var cell: Node3D = gen.groups[centre]
 		# Long drifts have an uninterrupted sight line. Keep the active floor
@@ -494,7 +506,7 @@ func _process(delta: float) -> void:
 	var off_e := float(GLData.table("fear").lights.get("off_energy", 0.42))
 	for lamp in gen.lamps:
 		if lamp.is_visible_in_tree():
-			lamp.light_energy = 5.2 if lit or now < float(dying.get(lamp,0.0)) else maxf(off_e, 1.68)
+			lamp.light_energy = 4.35 if lit or now < float(dying.get(lamp,0.0)) else maxf(off_e, 1.68)
 			if shaking and lamp.global_position.distance_to(shock_at) < 16:
 				lamp.light_energy *= randf_range(0.15,1.1)
 			elif lit and lamp.global_position.distance_squared_to(at) < 144.0:

@@ -137,6 +137,7 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 		lamp.distance_fade_enabled = true
 		lamp.distance_fade_begin = 13
 		lamp.distance_fade_length = 7
+		lamp.light_specular = 0.38
 		lamp.shadow_enabled = false
 		cell.add_child(lamp)
 		lamps.append(lamp)
