@@ -2,12 +2,14 @@ extends Node
 ## --headless --audio-driver Dummy --fixed-fps 60 --path . res://gravelight/tools_src/smoke_bot_crossroads.tscn
 ## No switches: F6 from spawn. --team: human-led squad. --deep: start at the well.
 ## --team --deep: two trailing teammates catch a human on all three levels.
+## --shops: check wall-buy path queries from the airfield and the mines.
 var map: MapRoot
 var p: Player
 var deep: Node
 var jet: Ho229Airframe
 var agent: PlayerBot
-var team := "--team" in OS.get_cmdline_user_args()
+var shops := "--shops" in OS.get_cmdline_user_args()
+var team := shops or "--team" in OS.get_cmdline_user_args()
 var mine := "--deep" in OS.get_cmdline_user_args()
 var fails := 0
 var pickups := {}
@@ -58,6 +60,11 @@ func _run() -> void:
 	await _frames(24)
 	for pid: int in map.players:
 		Economy.grant_raw(pid, 15000)
+	if shops:
+		_shops(map.squad.brains[0])
+		print("[bot-crossroads] RESULT ", "PASS" if fails == 0 else "FAIL")
+		get_tree().quit(fails)
+		return
 	GLBus.item_picked_up.connect(_on_pickup)
 	if mine:
 		map.get_node("Gameplay/Door_Stable").open()
@@ -95,6 +102,31 @@ func _run() -> void:
 
 func _brains() -> Array:
 	return map.squad.brains if team else [agent.brain]
+
+
+func _shops(b: BotBrain) -> void:
+	var board := map.get_node("WallBuys/WallBuy_WellDrift") as WallBuy
+	var deeper := map.get_node("WallBuys/WallBuy_RailGallery") as WallBuy
+	BotProf.on = true
+	BotProf.reset()
+	# Reproduce a broad search from the hangars with a leader still at the
+	# inn. The bot should never query a path across the field for a rifle.
+	b.player.global_position = Vector3(-73, 0, 24)
+	b.forget_reach()
+	var offer := b.economy._wall_gun(p.global_position, 360.0, [], 4, 15000, 300, true)
+	_check(offer.is_empty() and BotProf._n.get(&"nav.path", 0) == 0, "no distant wall-buy paths from hangar")
+	b.player.global_position = Vector3(10, 0, 34)
+	_check(b.shop_stand(board) == Vector3.INF and b.shop_stand(deeper) == Vector3.INF, "reject shops on other walking islands")
+	b.economy._wall_gun(b.player.global_position, 360.0, [], 4, 0, 300, true)
+	_check(BotProf._n.get(&"nav.path", 0) == 0, "no path queries for disconnected or unaffordable boards")
+	b.player.global_position = Vector3(10, -10, 34)
+	b.forget_reach()
+	offer = b.economy._wall_gun(b.player.global_position, 5.0, [], 4, 15000, 300, true)
+	_check(offer.get("node") == board and BotProf._n.get(&"nav.path", 0) > 0, "local FG 42 can still be bought from the drift")
+	_check(b.shop_stand(deeper) == Vector3.INF, "next shaft required to reach the Bren")
+	b.player.global_position = Vector3(10, 0, 34)
+	_check(b.shop_stand(board) == Vector3.INF, "cached stand does not cross levels")
+	BotProf.on = false
 
 
 func _trace(i: int) -> void:

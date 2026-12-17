@@ -1496,11 +1496,19 @@ static func _front_of(node: Interactable) -> Vector3:
 	return p
 
 
+## Each mine floor is a separate walking island. The squad has to board a
+## shaft before asking for a walking path to a shop on another level.
+func same_walk_level(pos: Vector3) -> bool:
+	return not player.has_meta(&"deep") or Crossroads.floor_id(pos.y) == Crossroads.floor_id(player.global_position.y)
+
+
 ## T-237: the answer is kept per half-metre cell for REACH_TTL_S. Whether a spot can be reached changes when a
 ## door opens or a zone unlocks (the answers are dropped then: the stamp below, and BotSquad._on_door_opened) or
 ## the bot ends up on another island of the navmesh, not from one think to the next; the errand list asked for every machine, wall gun, door and window in range
 ## again each second (a path query each, 2 to 9 ms a list on Map 0).
 func _reachable(p: Vector3) -> bool:
+	if not same_walk_level(p):
+		return false
 	if not BotProf.opt:
 		return _reachable_now(p)
 	# the world as the answers knew it: the open zones' layers and how many doors stand open (a door opened by a
@@ -1801,6 +1809,8 @@ func use_height_ok(node: Node3D, feet: Vector3) -> bool:
 ## for a machine over a stairwell or the cellar's ceiling was the floor below: the bot walked there and stood under
 ## it. Cached for a few seconds, like stand_point.
 func shop_stand(node: Node3D) -> Vector3:
+	if not same_walk_level(node.global_position):
+		return Vector3.INF
 	var key: int = node.get_instance_id()
 	var cached: Variant = _shop_stand_cache.get(key)
 	if cached is Array and squad.time() - float((cached as Array)[0]) < 4.0:
