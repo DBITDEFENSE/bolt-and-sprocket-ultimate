@@ -848,6 +848,8 @@ func _process(delta: float) -> void:
 	var full_m: float = float(lod["full_m"]) * anim_lod_scale
 	if smooth_motion or _smooth_off != Vector3.ZERO:
 		_smooth_visual(d2 <= full_m * full_m)
+	if _corpse_still:
+		return # Keep distance LOD and dissolve, but the final pose is already on the skeleton.
 	if _out_of_view:
 		out_frames += 1
 	var div: int = anim_div(d2, full_m, half_m, _out_of_view)
@@ -880,11 +882,12 @@ var _anim_div: int = 1   # the rate of the last frame (the foot rays of the next
 ## Skeleton3D.advance with the step's time) instead of in every frame. In a frame the animation skips, nothing in
 ## the skeleton changes, so the IK, the springs, the look-at and the 14 bone attachments (the hitboxes with them)
 ## stay as they were drawn in the last step: the pose on screen and the pose the hitboxes hold are the same, as
-## before. A ragdoll writes the bones itself every tick: the skeleton runs every frame then, as before.
+## before. A moving ragdoll writes the bones every tick. A settled corpse keeps its final pose.
 func _skel_mode_sync() -> void:
 	if _skel == null:
 		return
-	var want: Skeleton3D.ModifierCallbackModeProcess = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL if (t283_opt and t283_skel and _ragdoll == null and _tree != null) else Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_IDLE
+	var manual := _corpse_still or (t283_opt and t283_skel and _ragdoll == null and _tree != null)
+	var want: Skeleton3D.ModifierCallbackModeProcess = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL if manual else Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_IDLE
 	if _skel.modifier_callback_mode_process != want:
 		_skel.modifier_callback_mode_process = want
 
@@ -2008,12 +2011,19 @@ func _update_dead(delta: float) -> void:
 				director.call("on_zombie_returned", self)
 		return
 	var rd: Dictionary = _anim["ragdoll"]
-	if not _ragdoll_started and (_state_t >= ZombieClips.death_key_pose_time(_death_clip) or _fall_ragdoll) and _ragdoll_slot():
+	if not _ragdoll_started and (_state_t >= _death_handoff or _fall_ragdoll) and _ragdoll_slot():
 		_ragdoll_started = true
 		_begin_ragdoll()
-	if _ragdoll != null:
+		_death_previous_pose.clear()
+		_death_velocity.clear()
+	if _ragdoll != null and not _corpse_still:
 		ZombieRagdoll.tick()
-		ZombieRagdoll.sync(_ragdoll, _skel)
+		if _ragdoll.is_simulating_physics():
+			ZombieRagdoll.sync(_ragdoll, _skel)
+		else:
+			_corpse_still = true
+			_skel_mode_sync()
+			_skel.advance(0.0) # Refresh attachments once from the frozen bones.
 	var corpse: float = _corpse_seconds
 	if director != null and director.has_method("free_count") and int(director.call("free_count")) < int(rd.get("pool_pressure_free", 4)):
 		corpse = minf(corpse, float(rd.get("pool_pressure_corpse_seconds", 1.6)))
@@ -3748,6 +3758,9 @@ func _start_death() -> void:
 	state = State.DEAD
 	_state_t = 0.0
 	_ragdoll_started = false
+	_corpse_still = false
+	_death_handoff = ZombieClips.death_key_pose_time(_death_clip)
+	_record_launch = not _death_sink and ZombieRagdoll.live_cap() > 0
 	_death_previous_pose.clear()
 	_death_velocity.clear()
 	var rd: Array = _anim["ragdoll"].get("corpse_seconds", [8.0, 12.0])
@@ -3766,6 +3779,9 @@ func _start_death() -> void:
 
 var _death_previous_pose: Dictionary = {}
 var _death_velocity: Dictionary = {}
+var _death_handoff := 0.0
+var _record_launch := false
+var _corpse_still := false
 
 
 ## Velocity of the evaluated recorded fall, including its presentation root displacement.
@@ -4188,6 +4204,7 @@ func _set_inst(key: String, v: Variant) -> void:
 
 
 func _reset_presentation() -> void:
+	_corpse_still = false
 	death_direction = Vector3.ZERO
 	blast_direction = Vector3.ZERO
 	# A horde activated in one frame should not all evaluate its distant
@@ -5502,7 +5519,7 @@ func _can_recorded_turn() -> bool:
 
 ## Per visual tick: tree parameters from the state and velocity, LOD-rated advance, animation events.
 func _animate(dt: float) -> void:
-	if state == State.INACTIVE or _tree == null or _ragdoll != null:
+	if state == State.INACTIVE or _tree == null or _ragdoll != null or _corpse_still:
 		return   # a ragdolling corpse: the physics bodies drive the bones (ZombieRagdoll.sync)
 	anim_steps += 1
 	if RoundManager.current_round != ZombieBody._crack_round:   # (T-281: the table is read only when the round changed)
@@ -5569,8 +5586,16 @@ func _animate(dt: float) -> void:
 		# The corpse presentation follows the recorded fall before physics takes over. The pooled
 		# body's nav position/hit timings are unchanged; activate()/make_puppet() reset the pivot.
 		_pivot.position += _tree.get_root_motion_position() * _pivot.scale
-	if state == State.DEAD and _tree_state == "Death" and not _fall_ragdoll:
-		_record_death_velocity(dt)
+	if state == State.DEAD and _tree_state == "Death":
+		# A full or disabled simulation pool leaves this body on its one-shot
+		# clip. Velocity matters only up to the single handoff attempt.
+		if _record_launch and not _ragdoll_started and not _fall_ragdoll:
+			_record_death_velocity(dt)
+		if _ragdoll_started and _playback.get_current_node() == &"Death":
+			var length := _playback.get_current_length()
+			if length > 0.0 and _playback.get_current_play_position() >= length - 0.0001:
+				_corpse_still = true
+				_skel_mode_sync()
 	var contact_cfg: Dictionary = ZombieClips.contact_lock_config()
 	# Idle contributes only up to the first gait. A runner slowed to a
 	# walk still has full foot contacts and audible steps at that pace.

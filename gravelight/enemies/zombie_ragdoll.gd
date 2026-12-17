@@ -7,6 +7,7 @@ extends RefCounted
 ## evict_after_seconds, else the new death keeps its clip). Explosive deaths launch the trunk.
 
 static var _live: Array = []   # [PhysicalBoneSimulator3D, start msec]
+static var _sweep_frame := -1
 ## T-281: rigs handed back by stop() are kept, out of the tree, for the next death (Zombie.t281_opt): a death took
 ## 23 new nodes (11 physical bones, their shapes and the simulator) built on the spot, 0.4-1 ms each and several in one
 ## frame when a grenade lands in a pack. A kept rig goes onto the next skeleton with its bodies' speeds zeroed and
@@ -34,32 +35,38 @@ static func live_count() -> int:
 
 
 static func _prune() -> void:
-	var keep: Array = []
-	for e: Array in _live:
-		if is_instance_valid(e[0]) and (e[0] as Node).is_inside_tree() and (e[0] as PhysicalBoneSimulator3D).is_simulating_physics():
-			keep.append(e)
-	_live = keep
+	for i: int in range(_live.size() - 1, -1, -1):
+		var e: Array = _live[i]
+		if not is_instance_valid(e[0]) or not (e[0] as Node).is_inside_tree() or not (e[0] as PhysicalBoneSimulator3D).is_simulating_physics():
+			_live.remove_at(i)
+
+
+static func live_cap() -> int:
+	var c := cfg()
+	if not bool(c.get("enabled", true)):
+		return 0
+	var cap := int(c.get("max_live", 6))
+	return mini(cap, int(GLSettings.gfx("gfx_ragdolls"))) if GLSettings.active else cap
 
 
 ## Builds the physical bones under `skel` and starts simulating, launched by `impulse` (m/s on every bone).
 ## Returns the simulator (null when ragdolls are off).
 static func start(skel: Skeleton3D, impulse: Vector3 = Vector3.ZERO, recorded_velocity: Dictionary = {}) -> PhysicalBoneSimulator3D:
-	if not enabled() or skel == null:
+	if skel == null:
 		return null
-	_prune()
+	var limit := live_cap()
+	if limit <= 0:
+		return null
 	var c: Dictionary = cfg()
 	tick()
-	var live_cap: int = int(c.get("max_live", 6))
-	if GLSettings.active:
-		live_cap = mini(live_cap, int(GLSettings.gfx("gfx_ragdolls")))
-	if live_cap <= 0:
-		return null
+	if _live.size() >= limit:
+		_prune() # A rig can also be frozen explicitly between two starts this tick.
 	# At the cap the oldest body gives up its simulation to the newest death, but only once it has had time to land
 	# (evict_after_seconds): settled bodies are frozen and pruned anyway, so a full budget means a burst of deaths
 	# (a grenade into a horde) and freezing a body a moment into its fall left it standing or hanging in the air.
 	# When every live body is that fresh, the new death plays its clip to the floor instead, as before.
 	var evict_ms: int = int(float(c.get("evict_after_seconds", 1.5)) * 1000.0)
-	while _live.size() >= live_cap:
+	while _live.size() >= limit:
 		if Time.get_ticks_msec() - int(_live[0][1]) < evict_ms:
 			return null
 		var oldest: Array = _live.pop_front()
@@ -190,7 +197,7 @@ static func _unpark(bones: Dictionary) -> PhysicalBoneSimulator3D:
 ## simulator's own modifier pass does not reach a skeleton whose AnimationTree was switched off, so the corpse
 ## owner calls this every physics step while the rig is live.
 static func sync(sim: PhysicalBoneSimulator3D, skel: Skeleton3D) -> void:
-	if sim == null or skel == null or not is_instance_valid(sim):
+	if sim == null or skel == null or not is_instance_valid(sim) or not sim.is_simulating_physics():
 		return
 	var inv: Transform3D = skel.global_transform.affine_inverse()
 	for ch: Node in sim.get_children():
@@ -216,6 +223,9 @@ static func freeze(sim: PhysicalBoneSimulator3D) -> void:
 	if sim == null or not is_instance_valid(sim):
 		return
 	if sim.is_simulating_physics():
+		# Eviction can happen before this corpse's own tick. Copy its last
+		# physical pose once, before stopping the bones resets their transforms.
+		sync(sim, sim.get_parent() as Skeleton3D)
 		sim.physical_bones_stop_simulation()
 	for ch: Node in sim.get_children():
 		var pb: PhysicalBone3D = ch as PhysicalBone3D
@@ -251,11 +261,17 @@ static func clear_parked() -> void:
 
 ## Simulations older than settle_freeze_seconds freeze (their pose is final; cheaper than a sleeping rig).
 static func tick() -> void:
+	if _live.is_empty():
+		return
+	var frame := Engine.get_physics_frames()
+	if _sweep_frame == frame:
+		return
+	_sweep_frame = frame
 	_prune()
 	var now: int = Time.get_ticks_msec()
 	var settle: int = int(float(cfg().get("settle_freeze_seconds", 3.0)) * 1000.0)
-	for e: Array in _live:
+	for i: int in range(_live.size() - 1, -1, -1):
+		var e: Array = _live[i]
 		if now - int(e[1]) > settle:
-			var sim: PhysicalBoneSimulator3D = e[0]
-			if sim.is_simulating_physics():
-				freeze(sim)
+			freeze(e[0] as PhysicalBoneSimulator3D)
+			_live.remove_at(i)
