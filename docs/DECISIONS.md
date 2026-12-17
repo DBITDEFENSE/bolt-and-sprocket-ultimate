@@ -1506,3 +1506,25 @@ The Direct flight level defaults to mouse aim. An earlier build wrote the stick 
 - **2.1 follow-up** Add an opt-in live replay of straight-line contacts. Pause the director to isolate each chaser and renew its normal navigation request budget so pooled actors can acquire the new goal.
 - **4.7 follow-up** Warm only the aircraft and fragment spans used on this map. Reuse distance-fade materials by source so low-altitude passes on other maps retain their original paint.
 - **4.1 and 4.3 regression** Keep the original support-hand angles, reach margins and flash variation in gunfeel.json under viewmodel_fit across all maps. Expand the literal check to include the intervening animation code. Let the mine decide its own vertical limits.
+
+## Crossroads Inn playtest, 2026-12-17
+
+The test evidence, lesser adjustments and file lists for these calls are in [Ethan's playtest report](ETHAN_PLAYTEST.md).
+
+**T-434** Limit cold Windows shader workers in project settings. Both launcher and direct Godot starts need the limit before scripts run. Retain the existing renderer and safe retry.
+
+**T-435** Reuse fire fields, drop distant shadows and shorten corpses at peak density. Preserve the live enemy count. Reserve sparse smoke for readable warnings. Resolve the airship hull to its current objective and let the free gun cover an airborne solo pilot after four seconds. Paid guns still need hiring.
+
+**T-436** Keep Direct manual and ease Easy and Assisted turns, glancing contacts and demon aiming. Scale airship HP by humans and stagger stage assistance to leave time for an unaided first missile pass.
+
+**T-437** Use the three Inn altars and confirm guardian kills on the host. Reserve the gun to its first human seat through bleed-out and reconnection. Preserve the separate Requiem puzzle. Use existing replicated enemy actors until the bespoke guardian pass.
+
+**T-438** Open a reusable, labeled two-way hatch at each of thirteen strike districts. A shared first-use reward encourages discovery. Require legal landings so the shortcut cannot skip a locked door.
+
+**T-439** Use a timed, unanimous ballot of standing humans for the round-30 convoy so one player cannot end a friend's run. Use a common departure lock and a non-colliding truck to protect the other extraction routes.
+
+**T-440** Share effect cooldowns across a player's weapons, limit boss damage and control, and share the visual pool. Wild selects eligible elements instead of stacking five rolls. Keep forged tiers authoritative on the host.
+
+**T-441** Keep the sandbox offline and local to the range. Separate appearance from passive. Block all profile progression, limit to nine compatible enemy choices and retain real combat and weapon systems.
+
+**T-442** Count unpaused, tracked match time locally, with two-minute checkpoints. Do not estimate hours from older saves. Show whole hours and minutes in the launcher with seconds for short first runs.

@@ -1,5 +1,7 @@
 # Run from a locally imported checkout. Use a new Godot user directory each time.
-param([string]$Engine = 'tools/dl_godot/Godot_v4.7.2-stable_win64_console.exe')
+param([string]$Engine = 'tools/dl_godot/Godot_v4.7.2-stable_win64_console.exe', [switch]$FullMap)
+$target = if ($FullMap) { '--quit-after 900 res://gravelight/tools_src/smoke_playtime.tscn' } else { '--quit-after 160 res://gravelight/ui/main_menu.tscn' }
+$expected = if ($FullMap) { '\[playtime\] RESULT PASS' } else { '\[menu_scene\] first frame' }
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $tag = 'cold-menu-' + [Guid]::NewGuid().ToString('N')
@@ -18,15 +20,15 @@ try {
     if (!$cfg.Contains("Godot/app_userdata/$tag")) { throw 'Could not isolate user directory' }
     [IO.File]::WriteAllText("$probe/project.godot",$cfg,[Text.UTF8Encoding]::new($false))
     $out = "$probe/boot.out"
-    $p = Start-Process -FilePath $Engine -PassThru -WindowStyle Hidden -RedirectStandardOutput $out -RedirectStandardError "$probe/boot.err" -ArgumentList "--verbose --audio-driver Dummy --resolution 1280x720 --position -4000,-4000 --path .smoke_logs/$tag --quit-after 160 res://gravelight/ui/main_menu.tscn"
+    $p = Start-Process -FilePath $Engine -PassThru -WindowStyle Hidden -RedirectStandardOutput $out -RedirectStandardError "$probe/boot.err" -ArgumentList "--verbose --audio-driver Dummy --resolution 1280x720 --position -4000,-4000 --path .smoke_logs/$tag $target"
     $null = $p.Handle
     $p.WaitForExit()
     Write-Output "Exit $($p.ExitCode) | $probe"
-    foreach ($marker in 'WorkerThreadPool: 2 threads','Startup PSO cache \(0\.0 MiB\)','\[menu_scene\] first frame','\[GLSettings\] exit') {
+    foreach ($marker in 'WorkerThreadPool: 2 threads','Startup PSO cache \(0\.0 MiB\)',$expected,'\[GLSettings\] exit') {
         if (!(Select-String -Path $out -Pattern $marker -Quiet)) { throw "Missing $marker" }
     }
     if ($p.ExitCode -ne 0 -or (Select-String -Path "$probe/boot.err" -Pattern 'SCRIPT ERROR|Parse Error' -Quiet)) { throw 'Game boot failed' }
-    Write-Output 'Cold menu PASS'
+    if ($FullMap) { Write-Output 'Cold Crossroads PASS' } else { Write-Output 'Cold menu PASS' }
 } finally {
     foreach ($link in $links) {
         if ((Get-Item -LiteralPath $link.FullName).LinkType -eq 'Junction') {

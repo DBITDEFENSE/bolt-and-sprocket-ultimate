@@ -23,6 +23,17 @@ func run() -> void:
 	get_tree().current_scene = map
 	GameState.god_mode = true
 	map.get_node("Gameplay/InnOpening").cancel()
+	var cover := map.get_node_or_null("ArrivalFade")
+	if cover == null:
+		cover = CanvasLayer.new()
+		cover.name = "ArrivalFade"
+		map.add_child(cover)
+		for i in 5:
+			await get_tree().process_frame
+		cover.queue_free()
+	while map.has_node("ArrivalFade"):
+		await get_tree().process_frame
+	check(is_zero_approx(ProfileSave.profile.playtime_seconds),"loading excluded")
 	for i in 16:
 		await get_tree().process_frame
 	var first := float(ProfileSave.profile.playtime_seconds)

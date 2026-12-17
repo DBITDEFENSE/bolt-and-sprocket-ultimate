@@ -147,7 +147,8 @@ func _advance_playtime(now_ms: int, playing: bool) -> void:
 
 func _process(_delta: float) -> void:
 	var playing := GameState.phase == GameState.Phase.PLAYING and not practice and _tracked() \
-			and path != HEADLESS_PATH and get_tree().current_scene is MapRoot
+			and path != HEADLESS_PATH and get_tree().current_scene is MapRoot \
+			and not get_tree().current_scene.has_node(^"ArrivalFade")
 	_advance_playtime(Time.get_ticks_msec(), playing)
 	# Quitting to the menu ends the match without a game-over: commit what was earned.
 	if not cur_match.is_empty() and GameState.phase == GameState.Phase.MENU and (practice or _tracked()):

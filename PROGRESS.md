@@ -1,7 +1,6 @@
 # PROGRESS
 
-RESUME HERE: 2026-12-17. Ethan's playtest pass through phase 9 on playtest/ethan-crossroads. Next: Update 39 section 0. See docs/ETHAN_PLAYTEST.md for verification, decisions and remaining manual checks.
-
+RESUME HERE: 2026-12-17. Playtest phases 1-9 on playtest/ethan-crossroads. Package the T-442 launcher trailer. Full GUT logs .smoke_logs/ethanFinalSuite.* and isolated smoke results .smoke_logs/preflight_ethan209/summary.json on 79828d553. Check both before merging. One Front plan in .wt/u39-00, based on this branch while verification and trailer work run. See docs/ETHAN_PLAYTEST.md.\n
 Previous checkpoint 2026-12-17. All 23 items across Parts 1-4 are on pass/immersion-overhaul. See [the playtest guide](docs/grave_light_playtest.md) for results, limitations and controls. Each numbered item has its own commit. Follow-ups cover co-op bike state, reload tuning and Ashlight clearance. No new character assets were acquired. Final GUT run passed 3,966/3,966 tests across 385 scripts. Exit cleanup diagnostics are recorded in the guide. The 17 December morning report links the final playtest route.
 
 Previous checkpoint 2026-12-14. Faster Crossroads impacts are on local pass/immersion-overhaul. Stable has *After the Fall* from PR #5. The local follow-up reduces the random warning from eight to five seconds and both final approaches from three seconds to 0.90. The impact has its own debris, smoke, sound and camera feedback. GUT passed 3,962/3,962 across 385 scripts. The real-map checks and a two-player loopback evacuation passed. See the [pass log](CHANGELOG_PASS.md#follow-up--faster-crossroads-impacts). The separate-machine rejoin check and earlier four-player performance work remain open.

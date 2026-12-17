@@ -69,3 +69,203 @@ The first rendered check exposed stale SpinBox text overwriting slider edits. Af
 ProfileSave tracks fractional playtime_seconds with the monotonic clock. Start older profiles at zero because the game has no reliable historical total. Count time in active, tracked matches including online matches. Omit paused gameplay, practice, loading and menus. A campaign time credit does not count twice. Save every two active minutes and on match end or clean exit. Closing the process forcibly may lose the interval since the last save. The Electron launcher's build panel reads only the total across IPC, updates on focus and at exit, and shows seconds for a first minute. No installed binaries were overwritten.
 
 77 focused Godot tests passed. smoke_playtime verified an actual Crossroads clock, pause, resume, campaign carry, menu return, disk reload and no menu credit. The launcher passed 44 checks, seven Node tests and the hidden Electron UI tests. See [small window](ethan/launcher_hours.png) with synthetic 25 h 28 min. Ethan should play a short game with a long pause, exit normally and relaunch to verify the increase in a rebuilt launcher.
+
+### Full-map follow-up
+
+A direct, fresh-profile Vulkan launch captured for the trailer exited after graphics setup (0xC0000374). A separate D3D12 recording failed after map setup too. Isolated cold Vulkan entry into Crossroads passed with one worker and again with two. The cold loading cover had been accruing 122 and 64 seconds respectively on these busy runs before the first playable frames. Start the clock only once ArrivalFade is gone. The repeat rendered check credited 0.438 s for the sampled gameplay, with no load or pause credit. Retain two workers because reducing to one roughly doubled this wait and native heap corruption has not been isolated to one API or thread count. A cold launch is still a retest priority. Use tools_src/verify_cold_menu.ps1 -FullMap to repeat the deeper test.
+
+## Commit and file index
+
+Every phase updates this report and PROGRESS.md. Companion Godot UID files are omitted.
+
+### Phase 1 (c4a459c3a)
+
+- `launcher/README.md`
+- `launcher/renderer/app.js`
+- `project.godot`
+- `tools_src/verify_cold_menu.ps1`
+
+### Phase 2 (498f06a28)
+
+- `assets/ours/vfx/blast/blast_puff.gdshader`
+- `data/gravelight/airfield_lights.json`
+- `data/gravelight/anim.json`
+- `data/gravelight/bosses/totenvogel.json`
+- `data/gravelight/crossroads.json`
+- `data/gravelight/rounds.json`
+- `data/gravelight/v2_intercept.json`
+- `data/gravelight/vfx.json`
+- `data/gravelight/zombie_terror.json`
+- `data/look/map00_crossroads.json`
+- `gravelight/autoload/effects.gd`
+- `gravelight/autoload/round_manager.gd`
+- `gravelight/enemies/homage/boss_fx.gd`
+- `gravelight/enemies/totenvogel/totenvogel_model.gd`
+- `gravelight/enemies/totenvogel/totenvogel_part.gd`
+- `gravelight/enemies/totenvogel/totenvogel_ship.gd`
+- `gravelight/enemies/totenvogel/totenvogel_station.gd`
+- `gravelight/enemies/zombie.gd`
+- `gravelight/enemies/zombie_director.gd`
+- `gravelight/enemies/zombie_fire.gd`
+- `gravelight/enemies/zombie_terror.gd`
+- `gravelight/tests/unit/test_combat_smoke.gd`
+- `gravelight/tests/unit/test_gore_craters.gd`
+- `gravelight/tools_src/smoke_jet_weapons.gd`
+- `gravelight/world/airfield/ho229_model.gd`
+- `gravelight/world/hitch_warm.gd`
+- `gravelight/world/jet/jet_missiles.gd`
+- `gravelight/world/jet/jet_targets.gd`
+- `gravelight/world/landscape/lamp_sway.gd`
+- `gravelight/world/landscape/landscape.gd`
+- `gravelight/world/landscape/map_ambience.gd`
+- `gravelight/world/look/combat_fog.gd`
+- `gravelight/world/look/look_zones.gd`
+- `gravelight/world/props.gd`
+- `gravelight/world/rocket/impact_cloud.gdshader`
+- `gravelight/world/rocket/impact_ground.gd`
+- `gravelight/world/rocket/impact_plume.gd`
+- `gravelight/world/rocket/impact_stage.gd`
+- `gravelight/world/rocket/inn_ruins.gd`
+- `gravelight/world/rocket/v2_strike.gd`
+- `gravelight/world/shadow_budget.gd`
+- `gravelight/world/sherman/fire_patch.gd`
+- `gravelight/world/vfx/blast_fx.gd`
+- `gravelight/world/vfx/flash_pool.gd`
+- `gravelight/world/vfx/smoke_budget.gd`
+
+### Phase 3 (7aee8d520, bff1860fb)
+
+- `data/gravelight/bosses/totenvogel.json`
+- `data/gravelight/jet.json`
+- `data/gravelight/jet_assist.json`
+- `data/gravelight/jet_controls.json`
+- `gravelight/enemies/nachtmahr.gd`
+- `gravelight/enemies/totenvogel/totenvogel_rules.gd`
+- `gravelight/tests/unit/test_u27_demons.gd`
+- `gravelight/tests/unit/test_u27_totenvogel.gd`
+- `gravelight/tests/unit/test_u29_flak_line.gd`
+- `gravelight/tools_src/smoke_jet_flight.gd`
+- `gravelight/tools_src/smoke_totenvogel.gd`
+- `gravelight/world/jet/jet_assist_hud.gd`
+- `gravelight/world/jet/jet_controls_mod.gd`
+- `gravelight/world/jet/jet_flight.gd`
+- `gravelight/world/jet/jet_target_hud.gd`
+
+### Phase 4 (f47189af1, c0ceb7730)
+
+- `data/gravelight/bell_guardians.json`
+- `gravelight/bots/bot_crossroads.gd`
+- `gravelight/tests/unit/test_bell_claim.gd`
+- `gravelight/tools_src/smoke_bot_crossroads.gd`
+- `gravelight/tools_src/smoke_claim_online.gd`
+- `gravelight/tools_src/smoke_claim_online.tscn`
+- `gravelight/tools_src/smoke_evac_online.gd`
+- `gravelight/tools_src/smoke_u36_deep.gd`
+- `gravelight/weapons/weapon_holder.gd`
+- `gravelight/weapons/weapon_kit.gd`
+- `gravelight/world/bell_claim.gd`
+- `gravelight/world/bell_guardian.gd`
+- `gravelight/world/crucible.gd`
+- `gravelight/world/deep_bell.gd`
+- `gravelight/world/weapon_parcel.gd`
+
+### Phase 5 (2777f9113)
+
+- `data/gravelight/strike_passage.json`
+- `data/gravelight/strike_routes.json`
+- `gravelight/tools_src/smoke_evac_online.gd`
+- `gravelight/tools_src/smoke_rocket_launch.gd`
+- `gravelight/tools_src/smoke_strike_routes.gd`
+- `gravelight/tools_src/smoke_strike_routes.tscn`
+- `gravelight/world/rocket/launch_desk.gd`
+- `gravelight/world/rocket/strike_passage.gd`
+- `gravelight/world/rocket/strike_routes.gd`
+
+### Phase 6 (a5a05f649)
+
+- `data/gravelight/army_transport.json`
+- `data/gravelight/extractions.json`
+- `docs/ethan/.gdignore`
+- `docs/ethan/army_convoy.jpg`
+- `docs/ethan/army_offer.jpg`
+- `docs/ethan/army_results.jpg`
+- `gravelight/maps/map_root.gd`
+- `gravelight/net/net_match.gd`
+- `gravelight/tools_src/smoke_army_exfil.gd`
+- `gravelight/tools_src/smoke_army_exfil.tscn`
+- `gravelight/tools_src/smoke_army_online.gd`
+- `gravelight/tools_src/smoke_army_online.tscn`
+- `gravelight/ui/extraction_ballot.gd`
+- `gravelight/world/airfield/evac_bomber.gd`
+- `gravelight/world/exfil_point.gd`
+- `gravelight/world/extraction/army_lorry.gd`
+- `gravelight/world/extraction/army_transport.gd`
+- `gravelight/world/extraction/extraction.gd`
+
+### Phase 7 (f7621c1e2)
+
+- `data/gravelight/crucible_effects.json`
+- `docs/ethan/rounds_blast.jpg`
+- `docs/ethan/rounds_burn.jpg`
+- `docs/ethan/rounds_freeze.jpg`
+- `docs/ethan/rounds_shock.jpg`
+- `docs/ethan/rounds_turn.jpg`
+- `gravelight/bots/bot_aim.gd`
+- `gravelight/enemies/turned_ally.gd`
+- `gravelight/enemies/zombie.gd`
+- `gravelight/net/net_match.gd`
+- `gravelight/tests/unit/test_crucible_control.gd`
+- `gravelight/tests/unit/test_crucible_effects.gd`
+- `gravelight/tests/unit/test_crucible_fx.gd`
+- `gravelight/tools_src/smoke_crucible_online.gd`
+- `gravelight/tools_src/smoke_crucible_online.tscn`
+- `gravelight/tools_src/smoke_crucible_rounds.gd`
+- `gravelight/tools_src/smoke_crucible_rounds.tscn`
+- `gravelight/weapons/crucible_effects.gd`
+- `gravelight/weapons/crucible_fx.gd`
+- `gravelight/weapons/crucible_hit.gd`
+- `gravelight/weapons/explosion.gd`
+- `gravelight/weapons/projectile.gd`
+- `gravelight/weapons/totenglocke.gd`
+- `gravelight/weapons/undertow.gd`
+- `gravelight/weapons/weapon_holder.gd`
+- `gravelight/world/crucible.gd`
+
+### Phase 8 (a02ae6105)
+
+- `data/gravelight/range_sandbox.json`
+- `docs/ethan/sandbox.jpg`
+- `gravelight/autoload/game_state.gd`
+- `gravelight/autoload/profile_save.gd`
+- `gravelight/enemies/foreman.gd`
+- `gravelight/enemies/zombie.gd`
+- `gravelight/enemies/zombie_director.gd`
+- `gravelight/maps/test_range/range_controls.gd`
+- `gravelight/player/player.gd`
+- `gravelight/tests/unit/test_progression.gd`
+- `gravelight/tests/unit/test_range_character.gd`
+- `gravelight/tools_src/smoke_range_sandbox.gd`
+- `gravelight/tools_src/smoke_range_sandbox.tscn`
+- `gravelight/ui/main_menu.gd`
+- `gravelight/ui/pause_menu.gd`
+- `gravelight/ui/range_sandbox.gd`
+- `gravelight/weapons/weapon_holder.gd`
+
+### Phase 9 (79828d553)
+
+- `data/gravelight/progression.json`
+- `docs/ethan/launcher_hours.png`
+- `gravelight/autoload/profile_save.gd`
+- `gravelight/tests/unit/test_playtime.gd`
+- `gravelight/tools_src/smoke_playtime.gd`
+- `gravelight/tools_src/smoke_playtime.tscn`
+- `launcher/README.md`
+- `launcher/main.js`
+- `launcher/package.json`
+- `launcher/preload.js`
+- `launcher/renderer/app.js`
+- `launcher/renderer/index.html`
+- `launcher/renderer/styles.css`
+- `launcher/src/playtime.js`
+- `launcher/tests/playtime.js`
+- `launcher/tests/ui.js`
