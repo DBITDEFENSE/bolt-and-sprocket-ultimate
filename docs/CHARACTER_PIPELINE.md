@@ -1,5 +1,19 @@
 # CHARACTER_PIPELINE: making a skinned human for GRAVELIGHT (T-091)
 
+## Replacing a single cast member
+
+See the [model inventory and asset requirements](character_audit.md). Keep the source Blender file outside the game asset folder. Fit or transfer its weights to the reference armature in **tools_src/blender/characters/rig.json** and use the UV layout of the matching cast source. Export a GLB with the same cast ID. Existing clips target ZombieRig by bone name. Preserve identity bone rest rotation and scale, the metre-based rest positions, four weights, UV0 and one indexed skin with a color atlas. Generate tangents and LODs in Godot. Optional adjacent **char_ID_normal.png** and **char_ID_orm.png** use the same UVs with OpenGL +Y normals and linear occlusion, roughness and metalness in RGB. Replacing a mixed head or outfit requires the correct region of its own atlas.
+
+After Godot reimports, run these commands from the project root. Set $Godot to your console executable. Replace dutch with the cast ID.
+
+```powershell
+& $Godot --headless --audio-driver Dummy --path . res://tools/audit/bake_cast.tscn -- --check --only=dutch
+& $Godot --headless --audio-driver Dummy --path . res://tools/audit/bake_cast.tscn -- --only=dutch
+& $Godot --headless --audio-driver Dummy --path . res://tools/zombie_mocap_check.tscn
+```
+
+The first command checks compatibility without touching caches. Omit --only to check the entire cast. The second replaces only the selected geometry cache after validation. Review the cast gallery for seams, eyes, jaw movement, grips and foot contact. Automatic UV checks detect missing regions but cannot verify the placement of painted details. For new motion clips, the existing **tools/zombie_mocap_build.ps1** runs the Blender retargeter, applies import settings and validates the clip set against the shared rig. An arbitrary third-party skeleton still needs fitting in Blender before a body can share these clips.
+
 For the **Crossroads winder operator**, see the [reference art, Blender build and Godot gallery](../tools_src/blender/characters/winder/README.md).
 This standalone character uses the same skeleton and animation library with one baked material.
 The [cast gallery](../tools_src/blender/characters/cast/README.md) extends that workflow to the squad, survivors, relief kits, enemy archetypes and bosses.
