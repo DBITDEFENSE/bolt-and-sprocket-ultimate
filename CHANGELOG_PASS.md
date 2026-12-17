@@ -194,3 +194,13 @@ The rig count is the sum of observations, including repeated actors. The checks 
 - [Watch the yard impact](docs/captures/crossroads_aftermath/impact.mp4) at normal speed with game audio. The fixed camera shows the effect without the first-person shake. The [asset ledger](ASSETS.md) records the capture, shader, new effects and reused sound layers. No purchases, downloads or new audio samples.
 - GUT passed **3,962 of 3,962** across 385 scripts. The real map passed 37 timing and damage checks and 69 evacuation checks. A loopback host and client saw one shared hit and completed evacuation after replaying a live countdown. The audio check measured a peak of −4.7 dBFS on the encoded preview, with no listening pass.
 - The pause menu opened after the preview interval during the first 60 fps movie recording. The test timed out while the game was paused. The capture tool now ignores pause input for this off-screen test only and tracks the specific plume until it is freed. The 30 fps recording and final 60 fps rendered check completed cleanup at 7.63 and 7.62 seconds respectively. Godot continued to log two light cleanup errors at shutdown.
+
+## Crossroads playtest update | 17 December
+
+- End waves from the living roster, recover stranded zombies, connect airfield routes and clear ladder landings.
+- Restore flak gun operation and both Totenvogel endings. Improve mine collision, the west runway approach and mobile boss spawns.
+- Restore ammo to the lower right. Show health, the remaining wave and quest hints. Clarify digging and queue opening dialogue.
+- Reframe 13 weapon families, improve grips and movement, show the first-person uniform and tune horde detail by distance.
+- Add speed-based road kills, collision damage, field repairs and four upgrade tracks at the Krad garage.
+
+See the [playtest guide](docs/grave_light_playtest.md) for controls, test results and the remaining art and performance limits.

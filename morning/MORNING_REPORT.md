@@ -1,3 +1,11 @@
+# Grave Light playtest update | 17 December
+
+[Playtest guide](../docs/grave_light_playtest.md) covers all 23 items. Start at the inn, look for the garage beside the motorcycle, then check the mines and airfield. Enter `zombies` in the console for living enemy markers.
+
+All 3,966 GUT tests passed. The final map checks covered full airfield rounds 2 and 20, ladder exits, the mine cart detour, flak hits and both Totenvogel victories. The controlled 24-zombie benchmark measured 231.33 FPS before the character work and 214.59 afterward. Godot still reports cleanup diagnostics on exit.
+
+## Earlier reports
+
 # Claude Zombies · 14 December
 
 ## Faster Crossroads impacts | Local follow-up

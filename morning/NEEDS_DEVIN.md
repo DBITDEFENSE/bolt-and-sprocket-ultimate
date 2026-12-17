@@ -1,5 +1,11 @@
 # NEEDS DEVIN
 
+## Grave Light playtest | 17 December
+
+- Try the [Crossroads route](../docs/grave_light_playtest.md) and check the new reloads and first-person body at your preferred FOV.
+- Listen for the Krad crash cue and try a garage purchase and reconnect with a teammate on another machine. Local checks used silent audio and simulated host requests.
+- The [character inventory and shopping list](../docs/character_audit.md) explain what closer facial detail and articulated hands would require. No purchases have been made.
+
 ## Claude Zombies · 14 December
 - No purchases are required for this pass. The existing synthesized dialogue is temporary. The group can record final performances against the current cue IDs.
 - Listen to the new layers on speakers and headphones in a crowded room and outdoors. Automated tests ran silently.
