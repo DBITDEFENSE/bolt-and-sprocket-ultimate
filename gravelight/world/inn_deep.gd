@@ -68,6 +68,8 @@ var dying := {}
 func _ready() -> void:
 	map = get_parent() as MapRoot
 	gate = map.get_node("Gameplay/Door_Krypta") as BuyDoor
+	var rail := Line.config()
+	gen.rail = rail.enabled
 	gen.generate(self, ROUTES)
 	_water = gen.groups[Vector3(10,-10,18)].get_node("Brine").material_override
 	Generator.Detail.crypt(self)
@@ -108,7 +110,6 @@ func _ready() -> void:
 	beds = GLData.load_json("res://data/gravelight/map00_ambience.json").deep.beds
 	for k: String in ROUTES:
 		build_route(k,ROUTES[k])
-	var rail := Line.config()
 	if rail.enabled:
 		line = Line.new()
 		line.name = "TwinGalleries"

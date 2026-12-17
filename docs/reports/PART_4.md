@@ -29,3 +29,9 @@ smoke_score_pressure checked the actual player levels for round three. They rose
 hud.gd turns the existing number and border gold on clear and returns to red on the next stinger. A new group of positive receipts gets one quiet register tick. Kept the existing signed popups and local and peer purchase/deny sounds in Interactable, the wall-buy ammo cue and the machine hums.
 
 smoke_hud_playtest exercised an actual door purchase in the same tick as a gain, checked both receipts and debit, and cleared the wave by freeing the last enemy. Verified the gold and red states. Economy and feedback tests passed 15/15.
+
+## 4.6 Prove the rail, shuttle and lift switches are safe to disable
+
+The generator and the entrances now read the same rail setting. With the extension disabled a ray on the Rope Well seam at z=38 returned a horizontal side normal. Overlap the slabs by 3 cm on each side just like the drifts. Without rides, the signs now direct people to the winch hall and south drift.
+
+smoke_rail_line with --no-rail tested the restored wall with bullets, capsule and actual walking, the five original exits and z=38. With --no-rides the player crossed the threshold, the closed lift rail held and all five crossings and both ramps remained intact. Both modes passed and are part of verify_crossroads.ps1 -Deep. The normal map tour retained all 14,688 connections.

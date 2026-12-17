@@ -1,5 +1,6 @@
 extends Node
 ## --headless --audio-driver Dummy --fixed-fps 60 --path . res://gravelight/tools_src/smoke_rail_line.tscn
+## Append -- --no-rail or -- --no-rides to check either optional layout.
 ## Probe the real mine, then let four groups chase a stationary player.
 ## Clear each attacker after its first strike so the rear ranks must reach the bridge too.
 
@@ -8,6 +9,7 @@ const CROSSINGS := [-65.0, -34.0, 10.0, 67.0, 96.0]
 const LANES := [50.0, 72.0]
 const HORDE := 24
 const SEED := 3302
+const Line := preload("res://gravelight/world/crossroads_line.gd")
 var map: MapRoot
 var director: ZombieDirector
 var player: Player
@@ -39,6 +41,12 @@ func _run() -> void:
 	Campaign.reset()
 	GameState.bot_count = 0
 	seed(SEED)
+	var no_rail := "--no-rail" in OS.get_cmdline_user_args()
+	var no_rides := "--no-rides" in OS.get_cmdline_user_args()
+	if no_rail:
+		Line.test_override = {"enabled":false}
+	elif no_rides:
+		Line.test_override = {"enabled":true,"cart":false,"lift":false}
 	map = (load("res://gravelight/maps/map00_crossroads/map00.tscn") as PackedScene).instantiate() as MapRoot
 	map.auto_rounds = false
 	map.intro_text = ""
@@ -54,6 +62,11 @@ func _run() -> void:
 		await get_tree().physics_frame
 	map.get_node("Gameplay/InnOpening").cancel()
 	RoundManager.stop()
+	if no_rail or no_rides:
+		await _switches(no_rail)
+		Line.test_override = {}
+		_finish()
+		return
 	_geometry()
 	var line := map.get_node("TheDeep/TwinGalleries")
 	_check(line.acoustic_zone(DECK) == &"TWIN_GALLERIES" and line.acoustic_zone(Vector3(10,-13.85,60)) == &"TWIN_GALLERIES" and line.acoustic_zone(Vector3(10,0,60)) == &"", "acoustic boundary on both decks and surface")
@@ -71,8 +84,56 @@ func _run() -> void:
 			await _pursuit()
 	else:
 		_check(false, "missing or blocked bridge deck")
+	_finish()
+
+
+func _finish() -> void:
 	print("[rail] RESULT ", "PASS" if failures == 0 else "FAIL", " failures=", failures)
 	get_tree().quit(failures)
+
+
+func _switches(disabled: bool) -> void:
+	var deep := map.get_node("TheDeep")
+	var line := deep.get_node_or_null("TwinGalleries") as Line
+	_check((line == null) == disabled, "rail extension enabled = %s" % (not disabled))
+	_check(get_tree().get_nodes_in_group(&"rail_carts").is_empty(), "no ride controllers")
+	for key in ["arch","well","ossuary","lift","winze"]:
+		_check(deep._routes.has(key), "original passage " + key)
+	_passage("original Well Drift to Rope Well", Vector3(10,-10,26), Vector3(10,-10,40))
+	if disabled:
+		_check(deep.gallery == null and get_tree().get_first_node_in_group(&"gallery_surfaces") == null,
+			"no new hatches or floor overrides")
+		_check(not _path(Vector3(10,-10,44),Vector3(10,-10,50)), "no path through the old south wall")
+		for x: float in [8.8,10.25,11.2]:
+			var at := Vector3(x,-10,44)
+			var start := at+Vector3.UP*1.25
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(start,start+Vector3.BACK*3,Zombie.LAYER_WORLD))
+			_check(not hit.is_empty() and absf(hit.position.z-46)<0.35 and not _clear(at,at+Vector3.BACK*3),
+				"Rope Well wall blocks shots and player capsule at x=%.2f" % x)
+	else:
+		if line == null:
+			return
+		_check(not line.has_node("Shuttle") and not line.has_node("Winder") and deep.gallery != null,
+			"new mine stays open without cart or lift")
+		_check(not _clear(Vector3(3.5,-10,52),Vector3(3.5,-10,55)), "upper landing guard stays closed")
+		_check(_clear(Vector3(-67,-10,72),Vector3(-63,-10,72)), "empty shuttle berth is walkable")
+		_geometry()
+	# Drive the local player through the seam or into the restored stone wall.
+	player.global_position = Vector3(10.25,-9.95,44)
+	player.rotation.y = 0.0
+	player.velocity = Vector3.ZERO
+	player.reset_physics_interpolation()
+	for i in 9:
+		await get_tree().physics_frame
+	Input.action_press(&"move_back")
+	for i in 2 * Engine.physics_ticks_per_second:
+		await get_tree().physics_frame
+		if player.global_position.z > 48.5:
+			break
+	Input.action_release(&"move_back")
+	var z := player.global_position.z
+	var reached := z > 45.0 and z < 45.8 if disabled else z > 48.0
+	_check(reached and player.is_on_floor(), "Rope Well south walk stopped at %s" % player.global_position)
 
 
 func _clear(start: Vector3, end: Vector3) -> bool:

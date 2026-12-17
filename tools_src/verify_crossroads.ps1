@@ -27,7 +27,8 @@ try {
     $suite = @("smoke_field_rounds") + $Extra
     if ($Deep) {
         $suite += @("smoke_u36_deep","smoke_mine_solids","smoke_rail_exits",
-                    "smoke_rail_cart","smoke_haul_lift","smoke_rail_line")
+                    "smoke_rail_cart","smoke_haul_lift","smoke_rail_line",
+                    "smoke_rail_line_no_rail","smoke_rail_line_no_rides")
     }
     $suite += "crossroads_flythrough"
     if ($Endurance) { $suite += "bench_late_rounds" }
@@ -37,7 +38,13 @@ try {
         $render = $tour -or $scene -eq "bench_late_rounds"
         $graphics = if ($render) { "--rendering-driver $Driver --resolution 1280x720 --position -4000,-4000 --disable-vsync" } else { "--headless" }
         $log = Join-Path $output.FullName $scene
-        $arguments = "$graphics --audio-driver Dummy --fixed-fps 60 --quit-after 60000 --path . res://gravelight/tools_src/$scene.tscn"
+        $source = $scene
+        $options = ""
+        if ($scene -match '^smoke_rail_line_no_(rail|rides)$') {
+            $source = "smoke_rail_line"
+            $options = " -- --no-$($Matches[1])"
+        }
+        $arguments = "$graphics --audio-driver Dummy --fixed-fps 60 --quit-after 60000 --path . res://gravelight/tools_src/$source.tscn$options"
         if ($tour) {
             $arguments += " -- --audit"
             if ($Quick -or $WarmShaders) { $arguments += " --quick" }

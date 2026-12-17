@@ -81,8 +81,8 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 		if title == "Brine Cistern":
 			Water.floor_pan(art)
 		else:
-			slab(art, width, -0.15, 0.3, floor_key, floor_cut, rail and title == "Rope Well")
-		slab(art, width, HEIGHT+0.12, 0.24, "dirt", roof_cut, rail and title == "Rope Well")
+			slab(art, width, -0.15, 0.3, floor_key, floor_cut, title == "Rope Well")
+		slab(art, width, HEIGHT+0.12, 0.24, "dirt", roof_cut, title == "Rope Well")
 		var wall_key := "cellar_stone" if centre.y < -10 or title == "Brine Cistern" else "brick_cellar"
 		if title.ends_with("Drift") or title in ["The Collapse","The Bottom","Root Hall","The Crawl"]:
 			wall_key = "rock_dark"
@@ -199,9 +199,10 @@ func solid(parent: Node3D, at: Vector3, size: Vector3, mat: String) -> StaticBod
 
 ## Keep solid walkable covers for ordinary movement. Split only the visible
 ## slab so the climbing camera sees the next room through a real opening.
-func slab(a: Node3D, w: float, y: float, thick: float, mat: String, cut: Vector3, extend := false) -> void:
+func slab(a: Node3D, w: float, y: float, thick: float, mat: String, cut: Vector3, well := false) -> void:
 	var slab_body := solid(a, Vector3(0,y,0), Vector3(2*w,thick,8), mat if not cut.is_finite() else "")
-	if extend or w == DRIFT_HALF:
+	if well or w == DRIFT_HALF:
+		var extend := rail and well
 		# Cover the Well threshold and shared drift vertices. A vertical ray
 		# exactly at a shared box edge can otherwise miss both floor faces.
 		var hit := slab_body.get_child(0) as CollisionShape3D

@@ -14,17 +14,18 @@ const SITE := {
 static func build(line: Node3D) -> void:
 	var g := Props.group(line.shell,"EnamelArrows",Vector3.ZERO)
 	# Double-faced drop boards mark the long run from either side.
+	var hall := "III   LIFT HALL" if line.cfg.lift else "III   WINCH HALL"
 	for z: float in [50,72]:
 		for x: float in [-58,-29,-9,29,59,89]:
-			var east := "03   LAUNCH" if x > 45 else ("02   GATE" if x>10 else "III   LIFT HALL")
-			var west := "01   AIRFIELD" if x < 10 else "III   LIFT HALL"
+			var east := "03   LAUNCH" if x > 45 else ("02   GATE" if x>10 else hall)
+			var west := "01   AIRFIELD" if x < 10 else hall
 			if z > 60:
 				east = "03   ROCKET WORKS"
 				west = "01   AIRFIELD"
 			board(g,Vector3(x,-7.19,z),90,3.74,east,west,RUST if x > 10 else PETROL)
 	for x: float in [-65,-34,67,96]:
 		var up := "01   AIRFIELD" if x<0 else "03   LAUNCH"
-		var down := "RAIL   07"
+		var down := "RAIL   07" if line.cfg.cart else "SOUTH DRIFT"
 		if x == -34 or x == 67:
 			var chamber := "PUMP  /  SUMP" if x<0 else "BUNKER   07"
 			board(g,Vector3(x,-6.78,54.8),0,5.6 if x>0 else 6.6,chamber,up,PETROL if x<0 else RUST)

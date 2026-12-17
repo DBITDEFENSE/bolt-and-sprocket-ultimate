@@ -30,8 +30,15 @@ var fixtures: Array[OmniLight3D] = []
 var levels := PackedFloat32Array()
 var shafts: Array[SpotLight3D] = []
 
+# Test scenes exercise opt-outs without changing a developer's saved config.
+static var test_override: Dictionary = {}
+
+
 static func config() -> Dictionary:
-	return GLData.load_json("res://data/gravelight/crossroads.json").rail
+	var settings: Dictionary = GLData.load_json("res://data/gravelight/crossroads.json").rail
+	if OS.is_debug_build() and not test_override.is_empty():
+		return settings.merged(test_override, true)
+	return settings
 
 func build(owner_deep: Node) -> void:
 	cfg = config()
