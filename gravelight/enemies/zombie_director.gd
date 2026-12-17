@@ -971,12 +971,41 @@ static func spawn_fallback_due(no_spawn_s: float, to_spawn: int) -> bool:
 	return to_spawn > 0 and no_spawn_s >= NO_SPAWN_FALLBACK_S
 
 
+var _watched_marker := false
+
+func _spawn_seen(at: Vector3, observers: Array[Player]) -> bool:
+	if GameState.map_id != &"map00_crossroads":
+		return false
+	var space := get_world_3d().direct_space_state
+	for player in observers:
+		if player.is_bot or player.camera == null or not player.is_alive():
+			continue
+		for y in [1.62,0.86]:
+			var point := at + Vector3.UP * float(y)
+			if not player.camera.is_position_in_frustum(point):
+				continue
+			var ray := PhysicsRayQueryParameters3D.create(player.camera.global_position,point,NearSpawn.SOLIDS)
+			if space.intersect_ray(ray).is_empty():
+				return true
+	return false
+
+
 func _spawn_one() -> bool:
 	var want_glass: bool = _roll_glasshide()
 	var sp: ZombieSpawn = _choose_spawn(want_glass)
 	if sp == null and want_glass:
 		want_glass = false
 		sp = _choose_spawn()
+	# A watched local entry needs another approach immediately. A locked
+	# zone still uses the ordinary timeout. Reserve only after validation.
+	if sp == null and _watched_marker:
+		var safe := NearSpawn.find(self,6.0,16.0)
+		if safe.is_finite() and not _spawn_seen(safe,_alive_players()):
+			var nearby := RoundManager.take_spawn()
+			nearby["variant"] = _pick_variant()
+			no_spawn_t = 0.0
+			return _activate_at(nearby, safe) != null
+		sp = _choose_spawn(false, true)
 	if sp == null and spawn_fallback_due(no_spawn_t, RoundManager.to_spawn):
 		sp = _choose_spawn(false, true)
 		if sp != null:
@@ -991,9 +1020,10 @@ func _spawn_one() -> bool:
 	var at := sp.global_position
 	if sp.kind == &"ground":
 		at = _scatter(at, 0, true)
-		if at == Vector3.INF or not spawn_spot_ok(at):
+		var observers := _alive_players()
+		if at == Vector3.INF or not spawn_spot_ok(at) or _spawn_seen(at, observers):
 			at = NearSpawn.find(self, 6.0, 16.0)
-			if at == Vector3.INF:
+			if at == Vector3.INF or _spawn_seen(at, observers):
 				return false
 	no_spawn_t = 0.0
 	var spec: Dictionary = RoundManager.take_spawn()
@@ -1063,8 +1093,9 @@ func _roll_glasshide() -> bool:
 	return _rng.randf() < RoundManager.glasshide_chance(RoundManager.current_round, e)
 
 
-## `any_active`: the fallback above: every active spawn, whatever zone the players are in and whoever sees it.
+## `any_active`: the fallback above: every active spawn, irrespective of zone, still outside the player's view.
 func _choose_spawn(ground_only: bool = false, any_active: bool = false) -> ZombieSpawn:
+	_watched_marker = false
 	var round_number: int = maxi(1, RoundManager.current_round)
 	var player_zones: Dictionary = _player_zones()
 	var roamers: Array[Vector3] = _roaming_players()
@@ -1104,12 +1135,22 @@ func _choose_spawn(ground_only: bool = false, any_active: bool = false) -> Zombi
 		total += w
 	if candidates.is_empty():
 		return null
-	var roll: float = _rng.randf() * total
-	for i: int in candidates.size():
-		roll -= weights[i]
-		if roll <= 0.0:
-			return candidates[i]
-	return candidates.back()
+	# Draw without replacement. The normal case tests one candidate,
+	# instead of raycasting each active marker for every player.
+	while not candidates.is_empty():
+		var roll := _rng.randf() * total
+		var idx := 0
+		while idx < candidates.size()-1 and roll > weights[idx]:
+			roll -= weights[idx]
+			idx += 1
+		var picked := candidates[idx]
+		if not _spawn_seen(picked.global_position,living_players):
+			return picked
+		_watched_marker = true
+		total -= weights[idx]
+		candidates.remove_at(idx)
+		weights.remove_at(idx)
+	return null
 
 
 ## The Gänger outfit kits this map spawns: enemies.json ganger.variants_by_map[map] over the default variants

@@ -7,6 +7,14 @@ const CONFIG := "res://data/gravelight/crossroads.json"
 
 static func install(map: Node3D) -> void:
 	var cfg: Dictionary = GLData.load_json(CONFIG)
+	var rise := ZombieSpawn.new()
+	rise.name = "HangarServicePit"
+	rise.zone_id = &"HALLE_EINS"
+	rise.position = Vector3(-80.0,0.04,14.2)
+	rise.player_zone_only = true
+	rise.kind = &"ground"
+	rise.hide_from_m = 4.0
+	map.add_child(rise)
 	var skyline := Props.group(map, "SignalTowers", Vector3.ZERO)
 	var limits: Dictionary = cfg.landmarks
 	_rescue_line(skyline, limits)

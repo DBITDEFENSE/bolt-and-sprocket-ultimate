@@ -33,3 +33,9 @@ Added distance-culled timber posts, wire and snow strips along the north, south 
 DayCycle now eases through late evening and into predawn from round 1 through 30. The map profile controls moon angle and scattering, slightly stronger outdoor fill, colour grading and cooler cellar shadows. The existing weather, light flashes and quality-controlled volumetrics remain live. Pass -- --day-cycle to restore round-based daytime. The tour tested rounds 1, 7, 12, 19, 30 and 99 and the full route sweep. Inspect [the inn](watch_inn.jpg), [cistern](watch_tunnels.jpg) and [runway horde](watch_horde.jpg) at night.
 
 [Timed Vulkan samples](watch_frames.json) include 74.3 FPS at the inn and 132.1 FPS with 24 live pursuers. The inn 95th percentile was 21.41 ms, above the target of 16.67 ms. The initial samples were Direct3D 12 so the two sets cannot establish a speedup.
+
+## 2.7 Check human sightlines before spending a wave spawn
+
+zombie_director.gd now draws from the weighted pool without replacement. It checks head and torso against each living human camera and sightline, including the widened fallback pool and final scatter position. When only a watched marker is left, it tries a nearby hidden approach before spending the spawn. Added a Hangar One service pit entry.
+
+smoke_hidden_spawns passed 28 checks including 192 hidden selections in six views, a second observer, a downed observer, exposed scatter, and 13 of 13 hidden replacements. First replacement at 1.5 seconds. Round 4 ended at zero. The rendered audit connected 94 markers to 121 samples. Both field rounds also passed. Watch a window, then turn to face the other approach. Scripted encounters keep their own entrances.
