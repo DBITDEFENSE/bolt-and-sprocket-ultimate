@@ -112,7 +112,7 @@ func give(p: Player, got: String) -> String:
 			return "Dug up a Webley Mk VI"
 		"ammo":
 			var held: WeaponInstance = p.weapons.current()
-			if held != null:
+			if held != null and not held.is_full():
 				p.weapons.refill_weapon(held.base_id())
 				return "Dug up ammunition  |  %s refilled" % held.display_name()
 		"grenade":

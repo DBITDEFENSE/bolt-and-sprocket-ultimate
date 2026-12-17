@@ -39,3 +39,9 @@ DayCycle now eases through late evening and into predawn from round 1 through 30
 zombie_director.gd now draws from the weighted pool without replacement. It checks head and torso against each living human camera and sightline, including the widened fallback pool and final scatter position. When only a watched marker is left, it tries a nearby hidden approach before spending the spawn. Added a Hangar One service pit entry.
 
 smoke_hidden_spawns passed 28 checks including 192 hidden selections in six views, a second observer, a downed observer, exposed scatter, and 13 of 13 hidden replacements. First replacement at 1.5 seconds. Round 4 ended at zero. The rendered audit connected 94 markers to 121 samples. Both field rounds also passed. Watch a window, then turn to face the other approach. Scripted encounters keep their own entrances.
+
+## 2.8 Point the way to local destinations and prevent wasted digs
+
+Mounted double-sided painted directions on existing road posts. [Yard sign](directions.jpg). The existing Mole Rat Rum prompt explains digging. Nine mounds renew every third round. The draw is 40% Scrip, 25% ammunition, 25% frag, 10% power-up with an extra chance for a Webley at Tunnel Rat III. A full gun now pays coins just like a full frag pouch. Perk, refill, duplicate ammo, grenade and regrowth checks passed. Updated the Deep test to count the additional surface rifle board after all seven passed facing and access.
+
+Moved the shared depth-tested rim and fade settings into crossroads.json. smoke_objective_parts confirmed all five parts, the main gear from either wheel, a 2.5 m prompt, the apron hint, correct pickup and next objective. Route and fly-through checks passed. Try digging with full inventory, then collect the two wheel assemblies.

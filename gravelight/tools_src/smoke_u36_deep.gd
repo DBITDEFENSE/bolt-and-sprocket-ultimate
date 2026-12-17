@@ -45,7 +45,7 @@ func check_facing() -> void:
 		check(row.verdict == "OK", "facing %s (%s)" % [path, row.verdict])
 		count += 1
 	check(count >= 30, "includes generated landings, prompts and mine pickups")
-	check(boards == 6, "both smugglers' runs, the store, two drifts and the rail gallery")
+	check(boards == 7, "both smugglers' runs, the store, two drifts, the rail gallery and the control hut")
 
 func run() -> void:
 	Campaign.reset()
@@ -72,7 +72,12 @@ func run() -> void:
 	map.player.weapons.grenades = map.player.weapons.grenade_max()
 	pile.interact(map.player)
 	check("200 Scrip" in deep.toast.text and "Empty" in pile.get_prompt(map.player), "full pouch pays coins and reports empty pile")
-	check("refilled" in pile.give(map.player, "ammo"), "ammo result names weapon")
+	var gun: WeaponInstance = map.player.weapons.current()
+	gun.reserve -= 1
+	check("refilled" in pile.give(map.player, "ammo") and gun.is_full(), "ammo result names weapon")
+	var wallet := Economy.get_scrip(1)
+	check("coins" in pile.give(map.player, "ammo") and Economy.get_scrip(1) > wallet,
+		"full weapon pays a real coin reward instead of wasting the dig")
 	map.player.weapons.grenades = 0
 	check("frag" in pile.give(map.player, "grenade"), "grenade result")
 	pile.cfg = old_cfg

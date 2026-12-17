@@ -6,6 +6,7 @@ const VIEWS := {
 	"front":[Vector3(-5,4,-13),Vector3(12,4.2,7)],
 	"yard":[Vector3(13,1.7,31),Vector3(12,2.6,40)],
 	"church":[Vector3(10,1.7,-46),Vector3(19,2.8,-50)],
+	"directions":[Vector3(25.8,1.75,53.1),Vector3(22.9,2.8,49.6)],
 	"gate":[Vector3(44,2.3,34),Vector3(58,2,27)],
 	"gantry":[Vector3(99,2,40),Vector3(110,8,15)],
 	"rocket":[Vector3(89,2.7,34),Vector3(108,6,40)],

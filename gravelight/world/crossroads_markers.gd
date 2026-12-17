@@ -19,6 +19,14 @@ static func install(map: Node3D) -> void:
 	var limits: Dictionary = cfg.landmarks
 	_rescue_line(skyline, limits)
 	_field_edge(skyline, cfg.edge)
+	_routes(skyline,Vector3(-8.2,0,-10.6),[
+		["CHURCH",Vector3(15,0,-30),"enamel_white"],
+		["AIRFIELD",Vector3(-20,0,30),"bulb_cold"],
+		["INN",Vector3(20,0,0),"bulb_warm"]])
+	_routes(skyline,Vector3(22.9,0,49.6),[
+		["LAUNCH",Vector3(60,0,40),"lamp_red_lit"],
+		["AIRFIELD",Vector3(-20,0,30),"bulb_cold"],
+		["MINE",Vector3(10,0,42),"bulb_warm"]])
 	# A narrow aerial on the glazed control room and a service gantry behind
 	# the north wall. The existing rotating beacon sits on the south end.
 	_tower(skyline, Vector3(-55.5,4.19,38.65), limits.apron_mast_m, false, limits.range_m)
@@ -198,3 +206,28 @@ static func _field_edge(parent: Node3D, edge: Dictionary) -> void:
 				b = Batch.new()
 				section += 1
 		b.emit(Props.group(parent,"WireEnd%d" % face,Vector3.ZERO),edge.detail_m)
+
+
+## Double-sided, destination-oriented boards on the two existing municipal
+## posts. Paint remains depth-tested, so no marker can reveal a pickup.
+static func _routes(root: Node3D, at: Vector3, entries: Array) -> void:
+	var post := Props.group(root,"LocalDirections",at)
+	var b := Batch.new()
+	b.pole(Vector3.UP*2.63,Vector3.UP*4.42,0.133,"beam")
+	b.box(Vector3.UP*4.4,Vector3(0.26,0.14,0.26),"snow")
+	for i in entries.size():
+		var entry: Array = entries[i]
+		var along := at.direction_to(entry[1])
+		var basis := Basis(along,Vector3.UP,along.cross(Vector3.UP))
+		var centre := Vector3.UP*(4.04-i*0.445)+along*0.96
+		b.box(centre,Vector3(1.88,0.38,0.092),"olive_steel",basis)
+		b.box(centre+Vector3.UP*0.201,Vector3(1.89,0.042,0.114),"snow",basis)
+		b.box(centre+along*0.91,Vector3(0.27,0.27,0.085),"olive_steel",basis.rotated(basis.z,PI/4))
+		b.box(centre-along*0.76,Vector3(0.09,0.29,0.11),entry[2],basis)
+		for side in [-1,1]:
+			var face: Vector3 = centre+basis.z*0.053*side
+			var text := Interactable.add_label(post,entry[0],face,52,Color("fff2cb"))
+			text.basis = Basis(basis.x*side,Vector3.UP,basis.z*side)
+			for up in [-1,1]:
+				b.span(face+along*0.98,face+along*0.80+Vector3.UP*up*0.127,0.045,0.019,"enamel_white")
+	b.emit(post,95.0)
