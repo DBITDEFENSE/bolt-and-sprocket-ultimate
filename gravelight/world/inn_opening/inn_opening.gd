@@ -286,6 +286,7 @@ func cancel() -> void:
 
 
 func _reserve() -> void:
+	RoundManager.stage(self, true)
 	var ids: PackedStringArray = riser_ids(cfg)
 	var att: Array = cfg.get("attackers", [])
 	var plan: Dictionary = plan_slots(RoundManager.to_spawn, ids.size(), att.size())
@@ -309,6 +310,7 @@ func _finish() -> void:
 			RoundManager.requeue()
 			slots_returned += 1
 	attacker_specs.clear()
+	RoundManager.stage(self, false)
 
 
 # ================================================================== the script

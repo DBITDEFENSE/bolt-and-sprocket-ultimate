@@ -135,8 +135,6 @@ var _queue_index: int = 0
 var _leg_damage: float = 0.0
 var _phase: float = 0.0           # the Foreman's own walk cycle (foreman.gd); the shared body uses the tree
 var _groan_t: float = 3.0
-var _stuck_t: float = 0.0
-var _stuck_origin: Vector3 = Vector3.ZERO
 var _anim_skip: int = 0
 var _anim_elapsed := 0.0
 var _mats: Dictionary = {}
@@ -323,13 +321,7 @@ func activate(spec: Dictionary, spawn: ZombieSpawn, at_target: Player) -> void:
 	is_last = false
 	_leg_damage = 0.0
 	_attack_cd = 0.0
-	_stuck_t = 0.0
-	_progress_target = null
-	_progress_best = INF
-	_progress_t = 0.0
-	_win_progress_window = null
-	_win_progress_best = INF
-	_win_progress_t = 0.0
+	reset_progress()
 	_burn_t = 0.0
 	_burn_spread = 0
 	_fire_off()
@@ -368,7 +360,6 @@ func activate(spec: Dictionary, spawn: ZombieSpawn, at_target: Player) -> void:
 	velocity = Vector3.ZERO
 	window = spawn.window()
 	global_position = spawn.global_position
-	_stuck_origin = global_position
 	_agent.max_speed = speed
 	_agent.avoidance_enabled = true
 	_repath_t = randf_range(0.0, 0.2)
@@ -710,8 +701,6 @@ func _physics_process(delta: float) -> void:
 			var pt: int = BotProf.t()
 			_update_dead(delta)
 			BotProf.add(&"z.dead.tick", pt)
-	if state != State.DEAD and global_position.y < -30.0:
-		_recycle_for(&"fell")
 	_update_burn(delta)
 	_tick_fire_fx()
 	if _frost_t > 0.0:
@@ -944,25 +933,6 @@ func _update_to_window(delta: float) -> void:
 			_enter(State.WAIT_WINDOW)
 		return
 	_nav_move(goal, speed, delta, 0.5)
-	# No progress on the way to the window: a zombie outside that can't reach its window (blocked path, navmesh
-	# island) never enters CHASE, so the chase-state checks never see it and the round can't end. Recycle it.
-	var wnp: float = float(_cfg.get("window_no_progress_seconds", 0.0))
-	if wnp > 0.0:
-		var gd: float = _flat_dist(goal)
-		if window != _win_progress_window or gd < _win_progress_best - 1.0:
-			_win_progress_window = window
-			_win_progress_best = gd
-			_win_progress_t = 0.0
-		else:
-			_win_progress_t += delta
-			if _win_progress_t > wnp:
-				_win_progress_t = 0.0
-				_recycle_for(&"window_no_progress")
-
-
-var _win_progress_window: Node = null
-var _win_progress_best: float = INF
-var _win_progress_t: float = 0.0
 
 
 func _update_wait_window(delta: float) -> void:
@@ -1100,7 +1070,6 @@ func _update_climb(_delta: float) -> void:
 		if window != null:
 			window.release(self)
 		window = null
-		_stuck_origin = global_position
 		_enter(State.CHASE)
 
 
@@ -1150,7 +1119,6 @@ func _update_link_climb(_delta: float) -> void:
 		_mantling = false
 		collision_mask = LAYER_WORLD | LAYER_PLAYER | LAYER_ZBODY | LAYER_DOOR
 		_agent.avoidance_enabled = true
-		_stuck_origin = global_position
 		_enter(State.CHASE)
 
 
@@ -1330,7 +1298,6 @@ func _ladder_end(arrived: bool) -> void:
 	collision_mask = LAYER_WORLD | LAYER_PLAYER | LAYER_ZBODY | LAYER_DOOR
 	_agent.avoidance_enabled = true
 	velocity = Vector3.ZERO
-	_stuck_origin = global_position
 	force_repath()
 	if arrived and dropped:
 		_react_clip = ""
@@ -1498,40 +1465,8 @@ func _update_chase(delta: float) -> void:
 	if is_last and not is_crawler:
 		spd = maxf(spd, float(GLData.table("enemies")["tiers"]["jog"]))
 	_nav_move(target.global_position, spd, delta, interval)
-	# Wedged well above the walkable floor (pushed out of an overlap into a ceiling, etc.): recycle it now.
 	if _wedged(delta):
-		_recycle_for(&"wedged")
-		return
-	# Stuck check: barely moved for a long time while far from the player -> recycle into the queue.
-	_stuck_t += delta
-	if _stuck_t > float(_cfg["stuck_respawn_seconds"]):
-		# ...or stuck anywhere it isn't within reach of its target: snagged on a stair corner, a stall, or with a
-		# closed door / wall in between (T-026). A recycled zombie re-enters through a window.
-		if global_position.distance_to(_stuck_origin) < 1.0 and (dist > float(_cfg["attack_range"]) + 1.0 or not _clear_to(target)) and not is_crawler:
-			_recycle_for(&"stuck")
-			return
-		_stuck_t = 0.0
-		_stuck_origin = global_position
-	# No progress (T-057): a zombie that hasn't got 1 m closer to its target in no_progress_respawn_seconds while
-	# still well out of reach is on ground it can't leave (a navmesh island, the far side of something) or going
-	# round in circles; the stuck check above misses those when it keeps moving. Recycled, it re-enters through a
-	# window. (Map 1 soak: a scripted player alone looped for 140 minutes and the round never ended.)
-	var np: float = float(_cfg.get("no_progress_respawn_seconds", 0.0))
-	if np > 0.0 and not is_crawler:
-		if target != _progress_target or dist < _progress_best - 1.0:
-			_progress_target = target
-			_progress_best = dist
-			_progress_t = 0.0
-		else:
-			_progress_t += delta
-			if _progress_t > np and dist > float(_cfg.get("no_progress_min_m", 8.0)):
-				_progress_t = 0.0
-				_recycle_for(&"no_progress")
-
-
-var _progress_target: Player = null
-var _progress_best: float = INF
-var _progress_t: float = 0.0
+		force_repath()
 
 
 ## The storm's hunt (SoundHunter): true when this frame was spent walking to the last heard spot or waiting there
@@ -1590,9 +1525,6 @@ func _update_hop(delta: float, dist: float) -> bool:
 			_react_clip = ""
 			_enter(State.STAGGER)
 			_react_len = float(hop_cfg().get("land_stagger_seconds", 0.35))
-		elif global_position.y < kill_plane_y:
-			hopping = false
-			_recycle_for(&"hop_fell")
 		return true
 	if _hop_tele > 0.0:
 		_hop_tele -= delta
@@ -1679,7 +1611,6 @@ func _roam_divert(delta: float) -> bool:
 	target = best
 	collision_mask = LAYER_WORLD | LAYER_PLAYER | LAYER_ZBODY | LAYER_DOOR
 	_agent.avoidance_enabled = true
-	_stuck_origin = global_position
 	_enter(State.CHASE)
 	return true
 
@@ -2043,6 +1974,68 @@ func _crossing_link() -> bool:
 
 
 var _link_t: float = 0.0          # seconds spent on the current link point (the re-path hold has a limit)
+
+# Distance along the current route also rewards walking around a building.
+# With no route, track actual closing distance instead of mere displacement.
+var _best_route := INF
+var _best_distance := INF
+var _stalled_s := 0.0
+var _retried := false
+
+
+func reset_progress() -> void:
+	_best_route = INF
+	_best_distance = INF
+	_stalled_s = 0.0
+	_retried = false
+
+
+func needs_recovery(goal: Vector3, dt: float, cfg: Dictionary) -> bool:
+	var distance := global_position.distance_to(goal)
+	var route := INF
+	var path := _agent.get_current_navigation_path()
+	var idx := _agent.get_current_navigation_path_index()
+	if idx >= 0 and idx < path.size() and path[-1].distance_to(goal) < 2.0:
+		route = global_position.distance_to(path[idx])
+		for i: int in range(idx + 1, path.size()):
+			route += path[i - 1].distance_to(path[i])
+	if distance < _best_distance - 0.4 or route < _best_route - 0.4:
+		reset_progress()
+		_best_distance = distance
+		_best_route = route
+		return false
+	_stalled_s += dt
+	if not _retried and _stalled_s >= float(cfg.get("repath_s", 4.0)):
+		_retried = true
+		_corner_t = 0.0
+		_sidestep_t = 0.0
+		force_repath()
+		_agent.target_position = goal
+		return false
+	return _retried and _stalled_s >= float(cfg.get("recover_s", 8.0))
+
+
+func recover_at(at: Vector3) -> void:
+	if is_instance_valid(window):
+		window.release(self)
+	window = null
+	_ladder_clear()
+	_mantling = false
+	hopping = false
+	_sp_total = 0.0
+	_corner_t = 0.0
+	_sidestep_t = 0.0
+	_safe_vel = Vector3.ZERO
+	velocity = Vector3.ZERO
+	global_position = at
+	reset_physics_interpolation()
+	reset_progress()
+	force_repath()
+	if not (self is Foreman or self is HomageBoss or self is Screamer):
+		collision_mask = LAYER_WORLD | LAYER_PLAYER | LAYER_ZBODY | LAYER_DOOR
+		_agent.avoidance_enabled = true
+		_agent.set_velocity_forced(Vector3.ZERO)
+		_enter(State.CHASE)
 
 
 ## Where this zombie's current nav path ends (the agent's last computed path), or INF with no path yet.

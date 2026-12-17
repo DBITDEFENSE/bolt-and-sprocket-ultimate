@@ -38,7 +38,7 @@ var _banner: Label
 var _debug_label: Label
 var _br: VBoxContainer
 var _show_fps: bool = false
-var _show_zombies: bool = false
+var _zombie_markers: ZombieMarkers
 var _denied_t: float = 0.0
 var _minimap: Minimap   # Update 04 section 2 (T-065): top-left, the zone stamped under it
 var _toasts: int = 0     # T-078: bonus toasts on screen (they stack above the Scrip)
@@ -276,6 +276,11 @@ func _ready() -> void:
 	MenuKit.outline(_banner, "banner")
 	_banner.modulate.a = 0.0
 	# debug overlay
+	_zombie_markers = ZombieMarkers.new()
+	_zombie_markers.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_zombie_markers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_zombie_markers.hide()
+	root.add_child(_zombie_markers)
 	_debug_label = _label(root, "", MenuKit.size("hud_debug"), Color(0.7, 1.0, 0.7), MenuKit.mono_font())
 	_debug_label.position = Vector2(16, 12)
 	GLBus.round_started.connect(_on_round_started)
@@ -408,8 +413,9 @@ func _process(delta: float) -> void:
 	var lines: PackedStringArray = []
 	if _show_fps:
 		lines.append("FPS %d" % Engine.get_frames_per_second())
-	if _show_zombies:
-		lines.append("Zombies alive %d  queued %d  round %d" % [RoundManager.alive, RoundManager.to_spawn, RoundManager.current_round])
+	if _zombie_markers.visible:
+		var live: int = _zombie_markers.refresh(get_tree().get_first_node_in_group(&"director") as ZombieDirector)
+		lines.append("Zombies alive %d  queued %d  round %d" % [live, RoundManager.to_spawn, RoundManager.current_round])
 	if GameState.god_mode:
 		lines.append("GOD MODE")
 	_debug_label.text = "\n".join(lines)
@@ -598,7 +604,56 @@ func _on_overlay(overlay: StringName, enabled: bool) -> void:
 		&"fps":
 			_show_fps = enabled
 		&"zombies":
-			_show_zombies = enabled
+			_zombie_markers.visible = enabled
+
+
+## The console's zombies overlay. Snapshot positions once so the count and markers agree
+## even if an enemy is freed between the HUD update and the draw.
+class ZombieMarkers extends Control:
+	var points := PackedVector3Array()
+
+	func refresh(director: ZombieDirector) -> int:
+		points.clear()
+		if director != null:
+			for z: Zombie in director.active_zombies():
+				points.append(z.global_position + Vector3.UP)
+		queue_redraw()
+		return points.size()
+
+	func _draw() -> void:
+		var cam: Camera3D = get_viewport().get_camera_3d()
+		if cam == null or points.is_empty():
+			return
+		var center: Vector2 = size * 0.5
+		var limit: Vector2 = (center - Vector2(40, 36)).max(Vector2.ONE)
+		var font: Font = MenuKit.mono_font()
+		for world: Vector3 in points:
+			if not world.is_finite():
+				continue
+			var behind: bool = cam.is_position_behind(world)
+			var offset: Vector2
+			if behind:
+				# Rear targets point down, with left/right preserved even directly beside the camera.
+				var local: Vector3 = cam.to_local(world)
+				offset = Vector2(local.x, maxf(local.z, 0.01))
+			else:
+				offset = cam.unproject_position(world) - center
+			var edge: float = maxf(absf(offset.x) / limit.x, absf(offset.y) / limit.y)
+			var at: Vector2 = center + offset
+			if behind or edge > 1.0:
+				at = center + offset / edge
+				var tip: Vector2 = offset.normalized() * 10.0
+				var side: Vector2 = tip.orthogonal() * 0.7
+				draw_circle(at, 13.0, Color(0, 0, 0, 0.8))
+				draw_colored_polygon(PackedVector2Array([at + tip, at - tip + side, at - tip - side]), Hud.SCRIP_COL)
+			else:
+				draw_circle(at, 9.0, Color.BLACK, false, 5.0, true)
+				draw_circle(at, 9.0, Color(0.45, 1.0, 0.5), false, 3.0, true)
+			if points.size() <= 6 and font != null:
+				var dist: String = "%dm" % roundi(cam.global_position.distance_to(world))
+				var label: Vector2 = at + Vector2(-40, 29)
+				draw_string_outline(font, label, dist, HORIZONTAL_ALIGNMENT_CENTER, 80, 16, 4, Color.BLACK)
+				draw_string(font, label, dist, HORIZONTAL_ALIGNMENT_CENTER, 80, 16, Hud.PAPER)
 
 
 ## The scale of canvas px to physical px under a CanvasItem (window/stretch canvas_items), for pixel-crisp lines.

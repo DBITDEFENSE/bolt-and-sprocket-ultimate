@@ -9,7 +9,15 @@ const INTRO_SECONDS: float = 6.0
 var state: State = State.IDLE
 var current_round: int = 0
 var to_spawn: int = 0          # zombies still queued this round
-var alive: int = 0             # zombies currently active
+## Clients mirror the host. In a match the authoritative source is the actors themselves.
+## The backing value is only for snapshots and simulations without a map.
+var director: ZombieDirector
+var alive: int = 0:
+	get:
+		if is_instance_valid(director) and not director.puppet_mode:
+			return director.living_count()
+		return alive
+var _staging: Dictionary = {}
 var round_total: int = 0
 var break_left: float = 0.0
 var players: int = 1
@@ -135,6 +143,7 @@ func start_game(player_count: int) -> void:
 	_extra_next = {}
 	_cfg = GLData.table("rounds")
 	_holds.clear()
+	_staging.clear()
 	var sr: Dictionary = _cfg["special_round"]
 	next_special = rng.randi_range(int(sr["first_min"]), int(sr["first_max"]))
 	var fm: Dictionary = GLData.table("enemies")["enemies"]["foreman"]
@@ -154,6 +163,7 @@ func start_game(player_count: int) -> void:
 
 func stop() -> void:
 	state = State.IDLE
+	_staging.clear()
 	_reserved.clear()
 
 
@@ -178,8 +188,23 @@ func _skip_reserved() -> void:
 		next_boss += 1
 
 
-## Event bosses that are not out yet still hold the round open: they count as alive from now (each one's death
-## calls on_zombie_died like any zombie). release_alive gives back the ones that never died (they left).
+## A pending entrance, cutscene or non-Zombie encounter delays completion without
+## occupying the horde cap or starting a continuous-spawn hold. A freed owner cannot stall it.
+func stage(owner: Node, pending: bool) -> void:
+	if pending:
+		_staging[owner] = true
+	else:
+		_staging.erase(owner)
+
+
+func staging() -> bool:
+	for owner: Variant in _staging.keys():
+		if not is_instance_valid(owner) or not owner.is_inside_tree() or owner.is_queued_for_deletion():
+			_staging.erase(owner)
+	return not _staging.is_empty()
+
+
+## Legacy bookkeeping for simulations without a director.
 func reserve_alive(n: int) -> void:
 	alive += maxi(0, n)
 
@@ -199,6 +224,10 @@ func _process(delta: float) -> void:
 			GLBus.special_round_warning.emit(StringName(str(_cfg["special_round"].get("kind", "bellringer"))))
 		if break_left <= 0.0:
 			advance_round()
+	elif state == State.ROUND and not EggMode.on():
+		# Also runs when no death signal was emitted (despawn, queue_free, scene removal).
+		if is_instance_valid(director):
+			_try_end()
 	elif state == State.ROUND and EggMode.on():
 		egg_round_t += delta
 		_egg_feed_t -= delta
@@ -208,7 +237,7 @@ func _process(delta: float) -> void:
 			var fs: Dictionary = EggMode.feed_step()
 			_egg_feed_on = not fs.is_empty()
 			_egg_feed_pts = EggMode.feed_points(fs)
-		if EggMode.round_over(EggMode.current(), egg_round_t, 0 if _egg_topup else to_spawn, alive, not _holds.is_empty(), EggMode.cfg()):
+		if EggMode.round_over(EggMode.current(), egg_round_t, 0 if _egg_topup else to_spawn, alive, not _holds.is_empty() or staging(), EggMode.cfg()):
 			to_spawn = 0
 			_egg_topup = false
 			_end_round()
@@ -357,7 +386,7 @@ func set_hold(key: StringName, on: bool) -> void:
 		_holds[key] = true
 	else:
 		_holds.erase(key)
-		if state == State.ROUND and to_spawn <= 1 and alive <= 0 and _holds.is_empty():
+		if state == State.ROUND and to_spawn <= 1 and alive <= 0 and _holds.is_empty() and not staging():
 			to_spawn = 0
 			_end_round()
 
@@ -401,7 +430,11 @@ func requeue() -> void:
 
 func on_zombie_died() -> void:
 	alive = maxi(0, alive - 1)
-	if state == State.ROUND and to_spawn <= 0 and alive <= 0 and _holds.is_empty():
+	_try_end()
+
+
+func _try_end() -> void:
+	if state == State.ROUND and to_spawn <= 0 and _holds.is_empty() and not staging() and alive == 0:
 		_end_round()
 
 

@@ -275,6 +275,7 @@ func begin(r: int) -> void:
 	RoundManager.reserve_round(r)
 	RoundManager.round_total = horde_count(RoundManager.round_total, cfg)
 	RoundManager.to_spawn = mini(RoundManager.to_spawn, RoundManager.round_total)
+	RoundManager.stage(self, true)
 	RoundManager.reserve_alive(KEYS.size())
 	reserved_left = KEYS.size()
 	_tick_bots_alone(0.0, true)   # after the horde is set: a bots-alone start thins it
@@ -365,6 +366,8 @@ func _spawn(key: String, at: Vector3) -> HomageBoss:
 	for i: int in enrage_steps_now():
 		b.enrage_steps += 1   # a late arrival comes in already angry (no new-move line: she wasn't there)
 	bosses[key] = b
+	if bosses.size() == KEYS.size():
+		RoundManager.stage(self, false)
 	var slot: String = str(b.bcfg.get("slot", ""))
 	var tl: PackedStringArray = HomageBoss.title_for(slot, HomageBoss.names_real())
 	if hud != null:
@@ -626,6 +629,7 @@ func retreat() -> void:
 			b.retreat()
 			if hud != null:
 				hud.strike(str(k), false)
+	RoundManager.stage(self, false)
 	RoundManager.release_alive(reserved_left)
 	reserved_left = 0
 	RoundManager.unreserve_round(event_round)

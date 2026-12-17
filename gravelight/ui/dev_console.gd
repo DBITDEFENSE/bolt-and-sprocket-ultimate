@@ -178,7 +178,7 @@ func _register_builtins() -> void:
 	register("crate", _cmd_crate, "crate <weapon_id>: the next crate pull gives this weapon")
 	register("fps", _cmd_fps, "Toggle FPS counter")
 	register("tune", _cmd_tune, "Open / close the feel tuning panel (the same gate as F1: dev run or the setting; online only in a private cheats lobby)")
-	register("zombies", _cmd_zombies, "Toggle live zombie count")
+	register("zombies", _cmd_zombies, "Toggle live zombie count and location markers")
 	register("navdebug", _cmd_navdebug, "Toggle navmesh debug drawing")
 	register("timescale", _cmd_timescale, "timescale <x>")
 	register("hp", _cmd_hp, "Show player health")

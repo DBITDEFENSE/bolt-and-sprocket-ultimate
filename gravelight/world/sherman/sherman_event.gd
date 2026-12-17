@@ -659,6 +659,7 @@ func _on_tank_wrecked() -> void:
 ## The round cannot end while the tank comes and the assault is still rising (an alive slot held, as the homage
 ## bosses do).
 func _hold(on: bool) -> void:
+	RoundManager.stage(self, on)
 	if on and _reserved_alive == 0:
 		RoundManager.reserve_alive(1)
 		_reserved_alive = 1

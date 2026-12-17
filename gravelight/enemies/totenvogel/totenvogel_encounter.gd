@@ -358,6 +358,7 @@ func _finish(kind: StringName) -> void:
 	outcome = kind
 	outcomes.append(kind)
 	phase = Phase.CLEARED
+	RoundManager.stage(self, false)
 	RoundManager.release_alive(reserved_left)
 	reserved_left = 0
 	RoundManager.unreserve_round(event_round)
