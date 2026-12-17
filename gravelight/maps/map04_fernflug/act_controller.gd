@@ -127,7 +127,14 @@ func _spawn_boss() -> void:
 		return
 	RoundManager.round_total = maxi(2, int(round(float(RoundManager.round_total) * float(Kranfuehrer.table().get("horde_fraction", 0.5)))))
 	RoundManager.to_spawn = mini(RoundManager.to_spawn, RoundManager.round_total)
-	var n: Node3D = director.summon_boss(id, Vector3.ZERO)
+	if id == &"testpilot":
+		director.summon_mobile(id, self, _boss_arrived.bind(id))
+	else:
+		# The crane and the tethered engineer are part of their machinery.
+		_boss_arrived(director.summon_boss(id, Vector3.ZERO), id)
+
+
+func _boss_arrived(n: Node3D, id: StringName) -> void:
 	boss = n as HomageBoss
 	boss_spawned = boss != null
 	if boss != null:

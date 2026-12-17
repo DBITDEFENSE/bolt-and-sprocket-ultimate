@@ -95,14 +95,33 @@ func _begin() -> void:
 	else:
 		at(0.4, func() -> void: say("OPR_BOSS_PAUL_03"))
 		at(1.0, func() -> void: say("PAU_PA_01"))
-	at(float(a.get("leap_at", 3.6)), func() -> void: _spawn_paul())
+	at(float(a.get("leap_at", 3.6)), _spawn_paul)
+
+
+func _landing_point(ar: Dictionary) -> Vector3:
+	var land: Vector3 = director.boss_spawn_point(0.5, 2.5)
+	var v: Array = ar.get("vault_box", [])
+	if v.size() != 6:
+		return land
+	# Paul never enters the Core Vault. Ambush the squad at the generator
+	# ramp instead, where his existing guard behavior will keep him.
+	var vault := AABB(_v(v), _v(v.slice(3)) - _v(v))
+	if not vault.has_point(land):
+		return land
+	var limits: Dictionary = GLData.table("rounds")["boss_spawn"]
+	land = ZombieDirector.NearSpawn.find(director, float(limits["min_m"]), float(limits["max_m"]), 0.5, 2.5, true, true, _v(ar["wait_point"]))
+	return Vector3.INF if vault.has_point(land) else land
 
 
 func _spawn_paul() -> void:
-	var a: Dictionary = cfg.get("arrival", {})
+	# Pick the landing at takeoff, after the squad has heard the warning.
 	var ar: Dictionary = cfg.get("arena", {})
+	var land := _landing_point(ar)
+	if not land.is_finite():
+		at(t + 0.5, _spawn_paul)
+		return
+	var a: Dictionary = cfg.get("arrival", {})
 	var top: Vector3 = _v(ar.get("headframe", [20, 0, 15])) + Vector3.UP * float(ar.get("headframe_height", 27.4))
-	var land: Vector3 = _snap(_v(a.get("land_point", [20, 0, 26])))
 	var p: Paul = Paul.new()
 	p.name = "Paul"
 	adopt(p, HomageEncounter.visit_hp(cfg, RoundManager.players, visits), land)

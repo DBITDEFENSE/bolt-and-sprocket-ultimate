@@ -355,12 +355,13 @@ func _run() -> void:
 			t2 += 0.5
 		_check(bw.pulls_done + bw.vents_done + bw.lashes_done > 0, "he pulled, vented or lashed (%d/%d/%d in %.0f s)" % [bw.pulls_done, bw.vents_done, bw.lashes_done, t2])
 		# the failsafe's path: a retreat pays both of his alive counts, so the round can end without him
-		# (the round is live, so the count is compared against the director's: a boss is one body counted twice)
-		_check(RoundManager.alive - _dir.active_zombies().size() == 1, "while he stands the round counts him twice (alive %d, bodies %d)" % [RoundManager.alive, _dir.active_zombies().size()])
+		# (the round is live, so the count is compared against the director's: a boss contributes one living body)
+		_check(RoundManager.alive == _dir.active_zombies().size() and RoundManager.alive > 0, "while he stands the round counts him once (alive %d, bodies %d)" % [RoundManager.alive, _dir.active_zombies().size()])
 		bw.retreat()
-		var gone: bool = await _until(func() -> bool: return not is_instance_valid(bw) or bw.gone, 6.0)
+		var retiring: WeakRef = weakref(bw)
+		var gone: bool = await _until(func() -> bool: return retiring.get_ref() == null or retiring.get_ref().gone, 6.0)
 		await _secs(0.5)
-		_check(gone and RoundManager.alive == _dir.active_zombies().size(), "a retreat releases both counts (alive %d, bodies %d)" % [RoundManager.alive, _dir.active_zombies().size()])
+		_check(gone and RoundManager.alive == _dir.active_zombies().size(), "a retreat removes the boss from the living count (alive %d, bodies %d)" % [RoundManager.alive, _dir.active_zombies().size()])
 		# summoned again (by console) for the fight proper
 		bw = _dir.summon_boss(&"bordwart", Vector3.ZERO) as Bordwart
 		ac.boss = bw

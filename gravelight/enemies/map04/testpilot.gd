@@ -163,11 +163,11 @@ func _map() -> Node:
 	return n if n != null else get_parent()
 
 
-func spawn_testpilot(_at: Vector3, health: float) -> void:
+func spawn_testpilot(at: Vector3, health: float) -> void:
 	anchor_hall = _anchor("PilotAnchor_Hall", _v3(tcfg.get("anchor_hall", [-40.0, -6.0, 130.0])))
 	anchor_lake = _anchor("PilotAnchor_Lake", _v3(tcfg.get("anchor_lake", [0.0, 0.0, 30.0])))
 	anchor_lake2 = _anchor("PilotAnchor_Lake2", _v3(tcfg.get("anchor_lake2", [-30.0, 0.0, 20.0])))
-	spawn_homage(anchor_hall, health)
+	spawn_homage(at if at != Vector3.ZERO else anchor_hall, health)
 	enemy_id = &"testpilot"
 	pstate = P.IDLE
 	_pt = 2.0

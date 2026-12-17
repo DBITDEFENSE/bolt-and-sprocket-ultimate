@@ -9,7 +9,7 @@ extends HomageEncounter
 ##   - the horde keeps coming at `horde_fraction` of the round's count, and the horse holds the round open as a
 ##     reserved slot until it dies or leaves;
 ##   - it is announced by sound first: hooves far off down the road, then the scream; it comes in `spawn_at` seconds
-##     after the round starts, at a gallop from the map's arrival point (a closed gate on its way is broken open);
+##     after the round starts, from a clear point near the squad;
 ##   - bots alone: the same scaling switch as the other bosses' (the block's `bots_alone`);
 ##   - the fail-safe: `failsafe_seconds` after it came in it bolts back the way it came, and returns `return_after`
 ##     rounds later until it is killed;
@@ -25,7 +25,6 @@ var card_shown: bool = false
 var arrivals: int = 0
 var kills: int = 0
 var drops_spawned: Array = []
-var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 ## The map's rows: [{round, boss, count}] ([] when the map has none or the file is missing).
@@ -77,10 +76,6 @@ static func attach(map: Node) -> Array[HorseRound]:
 	return out
 
 
-func _init() -> void:
-	_rng.randomize()
-
-
 func first_round() -> int:
 	return int(row.get("round", cfg.get("round", 20)))
 
@@ -107,69 +102,26 @@ func _begin() -> void:
 	if count > 1:
 		RoundManager.reserve_alive(count - 1)
 		reserved_left = count
-	var from: Vector3 = arrival_point(0)
-	# heard before it is seen: hooves on the road, then the scream
+	# Keep the warning audible even far from the old entrance road.
 	at(float(a.get("hooves_at", 0.5)), func() -> void:
 		if AudioDirector.has_sound("horse_boss_gallop_far"):
-			AudioDirector.play_3d("horse_boss_gallop_far", from + Vector3.UP, 6.0, 0.0))
+			AudioDirector.play_2d("horse_boss_gallop_far", -4.0, 0.0))
 	at(float(a.get("scream_at", 3.5)), func() -> void:
 		if AudioDirector.has_sound("horse_boss_scream"):
-			AudioDirector.play_3d("horse_boss_scream", from + Vector3.UP * 1.5, 8.0, 0.0))
+			AudioDirector.play_2d("horse_boss_scream", -2.0, 0.0))
 	at(float(a.get("spawn_at", 6.0)), _spawn_all)
 
 
-## Where horse `i` comes in: the arena's own points, else the spot in its zones farthest from the squad.
-func arrival_point(i: int) -> Vector3:
-	var pts: Array = arena.get("arrive", [])
-	if not pts.is_empty():
-		var p: Array = pts[i % pts.size()]
-		return _snap(Vector3(float(p[0]), float(p[1]), float(p[2])))
-	return _far_point()
-
-
-func _far_point() -> Vector3:
-	var rid: RID = get_tree().root.get_world_3d().navigation_map if director == null else director.get_world_3d().navigation_map
-	var zones: Array = arena.get("zones", [])
-	var players: Array = []
-	for n: Node in get_tree().get_nodes_in_group(&"players"):
-		if n is Player and (n as Player).is_alive():
-			players.append((n as Player).global_position)
-	var best: Vector3 = Vector3.ZERO
-	var best_d: float = -1.0
-	# on the squad's own level (the arena's centre when it names one): never a deck, a ramp's head or a gallery
-	var level: float = float((arena.get("centre", [0, 0, 0]) as Array)[1]) if (arena.get("centre", []) as Array).size() >= 3 else (float((players[0] as Vector3).y) if not players.is_empty() else 0.0)
-	for k: int in 80:
-		var p: Vector3 = NavigationServer3D.map_get_random_point(rid, director.nav_mask if director != null else 0x7FFFFFFF, true)
-		if absf(p.y - level) > 1.0:
-			continue
-		if not zones.is_empty():
-			var z: StringName = ZoneVolume.zone_at(get_tree(), p + Vector3.UP * 0.6)
-			if not HorseBoss.may_chase(z, GameState.is_zone_open(z), 0.0, zones):
-				continue
-		var d: float = INF
-		for pp: Variant in players:
-			d = minf(d, (pp as Vector3).distance_to(p))
-		if players.is_empty():
-			d = 20.0
-		d = minf(d, 45.0)   # far, not the other end of the world
-		if d > best_d:
-			best_d = d
-			best = p
-	if best_d < 0.0 and not players.is_empty():
-		best = _snap((players[0] as Vector3) + Vector3(12, 0, 0))
-	return best
-
-
-func _snap(p: Vector3) -> Vector3:
-	if director == null:
-		return p
-	var c: Vector3 = NavigationServer3D.map_get_closest_point(director.get_world_3d().navigation_map, p)
-	return c if c.distance_to(p) < 3.0 else p
-
-
 func _spawn_all() -> void:
-	for i: int in count:
-		_spawn_one(arrival_point(i) + Vector3(2.2 * float(i), 0, 0))
+	while bosses.size() < count:
+		# Reserve room for the horse's head and haunches as well as its
+		# 0.5 m movement capsule. A mounted carter needs extra headroom.
+		var point := director.boss_spawn_point(1.12, 3.0 if cfg.has("rider") else 2.5)
+		if not point.is_finite():
+			RoundManager.stage(self, true)
+			at(t + 0.5, _spawn_all)
+			return
+		_spawn_one(point)
 	arrivals += 1
 
 
@@ -178,6 +130,12 @@ func _spawn_one(at_pos: Vector3) -> HorseBoss:
 	b.boss_key = boss_id
 	b.name = "HorseBoss_%s_%d" % [boss_id, bosses.size()]
 	b.zones = (arena.get("zones", []) as Array).duplicate()
+	# A horse entering indoors can engage there. Horses arriving outside
+	# still lay siege if the squad hides inside or climbs the watchtower.
+	if not b.zones.is_empty():
+		var here := ZoneVolume.zone_at(get_tree(), at_pos + Vector3.UP * 0.6)
+		if here != &"" and not b.zones.has(String(here)):
+			b.zones.append(String(here))
 	var ex: Array = arena.get("exit", [])
 	if ex.size() >= 3:
 		b.exit_point = Vector3(float(ex[0]), float(ex[1]), float(ex[2]))
@@ -191,11 +149,9 @@ func _spawn_one(at_pos: Vector3) -> HorseBoss:
 	if bots_alone:
 		var m: Array[float] = CousinsRound.squad_mults(true, CousinsRound.bots_alone_cfg(cfg))
 		b.set_squad_scale(m[0], m[1], m[2], m[3])
-	var to: Vector3 = Vector3.INF
-	var c: Array = arena.get("centre", [])
-	if c.size() >= 3:
-		to = Vector3(float(c[0]), float(c[1]), float(c[2]))
-	b.arrive_to(to)
+	b.arrive_to(Vector3.INF) # Follow the living target, never the old arena centre.
+	if card_shown and is_instance_valid(hud):
+		hud.add_bar("%s_%d" % [boss_id, bosses.size() - 1], b, str(cfg.get("name", "DAS TOTENROSS")), str(cfg.get("small", "")))
 	print("[%s] comes in at %s (hp %d, round %d)" % [boss_id, str(at_pos.snapped(Vector3.ONE * 0.1)), int(b.max_hp), RoundManager.current_round])
 	return b
 
@@ -255,7 +211,7 @@ func on_cousin_died(b: HomageBoss) -> void:
 				break
 	if hud != null and is_instance_valid(hud):
 		hud.strike("%s_%d" % [boss_id, bosses.find(hb)], true)
-	if dead < bosses.size():
+	if dead < count:
 		return
 	phase = Phase.CLEARED
 	RoundManager.unreserve_round(event_round)

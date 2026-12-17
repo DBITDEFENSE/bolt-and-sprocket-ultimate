@@ -44,8 +44,6 @@ func _run() -> void:
 	# Start just east of the gate to exercise both the purchased door and the
 	# region boundary. Keep the encounter's real zones, schedule and target AI.
 	var horses: HorseRound = _map.get_node("HorseRound_20") as HorseRound
-	horses.arena = horses.arena.duplicate(true)
-	horses.arena["arrive"] = [[APPROACH.x, APPROACH.y, APPROACH.z]]
 	await _wave(2)
 	if RoundManager.state == RoundManager.State.BREAK:
 		await _wave(20)
@@ -74,6 +72,11 @@ func _wave(number: int) -> void:
 			break
 		for z: Zombie in _map.director.active_zombies():
 			if z is HorseBoss or (not reached and z == lead):
+				if z is HorseBoss and not previous.is_finite():
+					# Exercise the complete route from outside the gate even though
+					# scheduled bosses now appear alongside the runway.
+					z.global_position = APPROACH
+					z.force_repath()
 				if previous.is_finite():
 					largest_step = maxf(largest_step, previous.distance_to(z.global_position))
 				previous = z.global_position

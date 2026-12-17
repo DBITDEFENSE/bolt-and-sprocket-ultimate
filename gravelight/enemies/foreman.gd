@@ -103,6 +103,7 @@ func spawn_boss(at: Vector3, health: float) -> void:
 	max_hp = health
 	hp = health
 	global_position = at
+	_check_lintel()
 	state = State.CHASE
 	fstate = F.EMERGE
 	_ft = 0.0

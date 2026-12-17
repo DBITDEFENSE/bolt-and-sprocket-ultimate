@@ -742,6 +742,9 @@ func summon_boss(enemy_id: StringName, at: Vector3) -> void:
 	var dir: Node = get_tree().get_first_node_in_group(&"director")
 	if dir == null:
 		return
+	if dir is ZombieDirector and enemy_id in [&"foreman", &"screamer", &"der_kielholer", &"testpilot"]:
+		(dir as ZombieDirector).summon_mobile(enemy_id, self)
+		return
 	if dir.has_method("summon_boss"):
 		dir.call("summon_boss", enemy_id, at)
 		return

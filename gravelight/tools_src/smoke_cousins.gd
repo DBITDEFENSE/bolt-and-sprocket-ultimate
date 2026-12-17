@@ -67,6 +67,12 @@ func _check(cond: bool, what: String) -> void:
 		_fails.append(what)
 
 
+func _check_arrival(b: HomageBoss) -> void:
+	var band: Dictionary = GLData.table("rounds")["boss_spawn"]
+	var d := b.global_position.distance_to(_player().global_position)
+	_check(d >= float(band.min_m) - 0.1 and d <= float(band.max_m) + 0.1, "%s arrived %.1f m from the player" % [b.boss_key, d])
+
+
 func _finish() -> void:
 	print("[cousins] RESULT: %s%s" % ["PASS" if _fails.is_empty() else "FAIL", "" if _fails.is_empty() else " (%d: %s)" % [_fails.size(), "; ".join(_fails)]])
 	get_tree().quit(0 if _fails.is_empty() else 1)
@@ -227,6 +233,7 @@ func _case_on() -> void:
 	var ham: CousinHammer = cr.boss("hammer") as CousinHammer
 	if ham == null:
 		return
+	_check_arrival(ham)
 	_check(is_equal_approx(ham.max_hp, 6000.0 * (1.0 + 0.75 * float(RoundManager.players - 1))), "the Hammer has %d HP (6000 x the player scaling)" % int(ham.max_hp))
 	_check(cr.hud != null and cr.hud.cards_shown.has("MARA"), "her title card is stamped (Real names: MARA, the default for the unfilled sheet)")
 	_check(cr._door_open("door_upstairs"), "Door 1 is split open on her way down")
@@ -241,6 +248,7 @@ func _case_on() -> void:
 	var rch: CousinReach = cr.boss("reach") as CousinReach
 	if rch == null:
 		return
+	_check_arrival(rch)
 	await _reach_moves(cr, rch)
 	# ---- Alix: a cousin under half
 	if cr.boss("alix") == null:
@@ -250,6 +258,7 @@ func _case_on() -> void:
 	var alx: CousinAlix = cr.boss("alix") as CousinAlix
 	if alx == null:
 		return
+	_check_arrival(alx)
 	_check(cr.hud.cards_shown.has("ALIX") and cr.hud.has_bar("alix"), "her title card and bar")
 	await _alix_moves(cr, alx)
 	await _deaths(cr, ham, rch, alx)
@@ -313,8 +322,11 @@ func _hammer_moves(cr: CousinsRound, ham: CousinHammer) -> void:
 
 
 func _reach_moves(cr: CousinsRound, rch: CousinReach) -> void:
+	# A nearby entrance can already put her in range of the boarded
+	# window. Isolate the regular grab until the window test below.
+	rch._cds["window"] = 99.0
 	var inside: bool = await _until_cull(func() -> bool: return rch.bstate == HomageBoss.B.MOVE, 6.0)
-	_check(inside, "the Reach is in (through the east window: the stable door is shut) at %s" % str(rch.global_position.snapped(Vector3.ONE * 0.1)))
+	_check(inside, "the Reach is ready to chase at %s" % str(rch.global_position.snapped(Vector3.ONE * 0.1)))
 	# keep the Hammer out of the way
 	var ham: HomageBoss = cr.boss("hammer")
 	if ham != null:
@@ -363,6 +375,7 @@ func _reach_moves(cr: CousinsRound, rch: CousinReach) -> void:
 		while w.boards < 2:
 			w.repair_board(_player())
 		var boards0: int = w.boards
+		var grabs0 := rch.window_grabs
 		rch._cds["window"] = 0.0
 		rch._cds["grab"] = 99.0
 		rch._cds["wall"] = 99.0
@@ -382,7 +395,7 @@ func _reach_moves(cr: CousinsRound, rch: CousinReach) -> void:
 			rch._begin("window", 1.0)
 			creaked = true
 		_check(creaked, "Through-the-Window: the boards creak and rattle for 1 s under a glow at the window")
-		var win_grab: bool = await _until(func() -> bool: return rch.window_grabs >= 1, 5.0)
+		var win_grab: bool = await _until(func() -> bool: return rch.window_grabs > grabs0, 5.0)
 		_check(win_grab, "her arm punches through the boards from outside and takes the player")
 		if win_grab:
 			_check(w.boards == boards0 - 1 and rch.window_boards_torn >= 1, "one board torn (%d -> %d)" % [boards0, w.boards])
@@ -398,7 +411,7 @@ func _reach_moves(cr: CousinsRound, rch: CousinReach) -> void:
 func _alix_moves(cr: CousinsRound, alx: CousinAlix) -> void:
 	var up: bool = await _until_cull(func() -> bool: return alx.bstate == HomageBoss.B.MOVE, 5.0)
 	_check(up, "Alix is up out of the trapdoor at %s" % str(alx.global_position.snapped(Vector3.ONE * 0.1)))
-	_check(cr.hatch_open(), "out of the trapdoor behind the bar (a runtime hatch, open)")
+	_check(cr.hatch_open() and cr._hatch.global_position.is_equal_approx(alx.trapdoor), "the open hatch follows Alix's new entrance")
 	var others: Array[HomageBoss] = [cr.boss("hammer"), cr.boss("reach")]
 	var park: Callable = func() -> void:
 		for o: HomageBoss in others:

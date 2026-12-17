@@ -248,7 +248,19 @@ func _run() -> void:
 	# --- 8. the fail-safe
 	GameState.set_flag(&"boat_key", false)
 	await _frames(3)
-	var boss2: Kielholer = _dir.summon_boss(&"der_kielholer", Vector3(float(d2[0]), float(d2[1]), float(d2[2]))) as Kielholer
+	_dir.summon_mobile(&"der_kielholer", self)
+	var boss2: Kielholer
+	for i: int in 240:
+		for z: Zombie in _dir.active_zombies():
+			if z is Kielholer:
+				boss2 = z as Kielholer
+		if boss2 != null:
+			break
+		await _frames(1)
+	if boss2 != null:
+		var separation := boss2.global_position.distance_to(_map.player.global_position)
+		var limits: Dictionary = GLData.table("rounds").boss_spawn
+		_check(separation >= float(limits.min_m) and separation <= float(limits.max_m), "Kielholer returned close (%.2f m)" % separation)
 	_check(boss2 != null and boss2 != boss, "a second summon (the standalone round after the egg's)")
 	if boss2 != null:
 		boss2.spawn_t = float(Kielholer.table()["failsafe_seconds"]) - 0.05
@@ -258,7 +270,8 @@ func _run() -> void:
 		_check(key2 != null and key2.floating, "the key floats up at the dock edge")
 		if key2 != null:
 			_check(KielholerController.edge_distance(key2.global_position) < 0.2, "on the edge (%s)" % str(key2.global_position))
-		var gone: bool = await _until(func() -> bool: return not is_instance_valid(boss2) or boss2.gone, 5.0)
+		var diving: WeakRef = weakref(boss2)
+		var gone: bool = await _until(func() -> bool: return diving.get_ref() == null or diving.get_ref().gone, 5.0)
 		_check(gone and GameState.has_flag(&"kielholer_dived"), "he is gone; the flag kielholer_dived")
 		if key2 != null:
 			await _tp(key2.global_position + Vector3(0.8, 0.2, 0.0))

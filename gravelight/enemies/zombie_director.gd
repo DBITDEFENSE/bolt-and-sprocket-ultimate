@@ -156,7 +156,6 @@ func _physics_process(delta: float) -> void:
 		_boss_pending -= delta
 		if _boss_pending < 0.0:
 			_spawn_scheduled_boss()
-			RoundManager.stage(self, false)
 	if RoundManager.is_special_round:
 		_update_special(delta)
 	else:
@@ -170,7 +169,7 @@ func _physics_process(delta: float) -> void:
 			else:
 				_spawn_t = 0.5
 				no_spawn_t += 0.5
-		_update_screamer()
+		_update_screamer(delta)
 	_update_last_zombie(delta)
 	_update_stranded(delta)
 
@@ -689,42 +688,69 @@ func _update_flicker(delta: float) -> void:
 
 # ---------------------------------------------------------------- bosses / screamer
 
+func boss_spawn_point(radius: float = 0.5, height: float = 2.3) -> Vector3:
+	var cfg: Dictionary = GLData.table("rounds").get("boss_spawn", {})
+	var near := maxf(radius + 1.0, float(cfg.get("min_m", 5.0)))
+	var far := maxf(near + 0.5, float(cfg.get("max_m", 11.0)))
+	return NearSpawn.find(self, near, far, radius, height, bool(cfg.get("prefer_hidden", true)), true)
+
+
+func _mobile_point(id: StringName) -> Vector3:
+	if id == &"screamer":
+		return boss_spawn_point(0.4, 1.9)
+	if id != &"foreman":
+		return boss_spawn_point()
+	var at := boss_spawn_point(0.48, 3.2)
+	if at == Vector3.INF:
+		# The Foreman can duck under lintels and low mine ceilings.
+		at = boss_spawn_point(0.48, 1.9)
+	return at
+
+
+# Quest and act triggers can fire before navigation has synced. Avoid
+# consuming an encounter or placing a boss inside a wall on that frame.
+func summon_mobile(id: StringName, owner_node: Node, spawned: Callable = Callable()) -> void:
+	var at := _mobile_point(id)
+	if at == Vector3.INF:
+		RoundManager.stage(owner_node, true)
+		while at == Vector3.INF:
+			await get_tree().create_timer(0.5, false, true).timeout
+			if not is_inside_tree() or not is_instance_valid(owner_node):
+				return
+			at = _mobile_point(id)
+		RoundManager.stage(owner_node, false)
+	var actor := summon_boss(id, at)
+	if spawned.is_valid():
+		spawned.call(actor)
+
+
 func _spawn_scheduled_boss() -> void:
-	var at: Vector3 = _boss_point()
-	if at != Vector3.INF:
-		summon_boss(&"foreman", at)
+	var at := _mobile_point(&"foreman")
+	if at == Vector3.INF:
+		_boss_pending = 0.5
+		return
+	summon_boss(&"foreman", at)
+	RoundManager.stage(self, false)
 
 
-## A ground spawn in a zone adjacent to (not inside) the players' zone; else any reachable point away from them.
-func _boss_point() -> Vector3:
-	var pz: Dictionary = _player_zones()
-	var best: Array[Vector3] = []
-	var ok: Array[Vector3] = []
-	for n: Node in get_tree().get_nodes_in_group(&"zombie_spawns"):
-		var sp: ZombieSpawn = n as ZombieSpawn
-		if sp == null or sp.kind != &"ground" or not GameState.is_zone_open(sp.zone_id):
-			continue
-		if pz.has(sp.zone_id):
-			ok.append(sp.global_position)
-		elif _zone_allowed(sp.zone_id, pz):
-			best.append(sp.global_position)
-	if not best.is_empty():
-		return best[_rng.randi_range(0, best.size() - 1)]
-	if not ok.is_empty():
-		return ok[_rng.randi_range(0, ok.size() - 1)]
-	return _portal_point()
+var _screamer_retry := 0.0
 
 
-func _update_screamer() -> void:
+func _update_screamer(delta: float) -> void:
 	if _screamer_at < 0.0 or RoundManager.round_total <= 0:
 		return
 	var spawned: float = 1.0 - float(RoundManager.to_spawn) / float(RoundManager.round_total)
 	if spawned < _screamer_at or _count(&"screamer") > 0:
 		return
+	_screamer_retry -= delta
+	if _screamer_retry > 0.0:
+		return
+	var at := boss_spawn_point(0.4, 1.9)
+	if at == Vector3.INF:
+		_screamer_retry = 0.5
+		return
 	_screamer_at = -1.0
-	var at: Vector3 = _boss_point()
-	if at != Vector3.INF:
-		summon_boss(&"screamer", at)
+	summon_boss(&"screamer", at)
 
 
 ## A boss made elsewhere (the homage bosses): joins the extras (not pooled; freed when it is returned).
@@ -857,7 +883,9 @@ func spawn_special(enemy_id: StringName, count: int, points: Array) -> int:
 		if at == Vector3.INF:
 			break
 		if enemy_id == &"foreman" or enemy_id == &"screamer":
-			if summon_boss(enemy_id, at) != null:
+			if points.is_empty():
+				at = _mobile_point(enemy_id)
+			if at.is_finite() and summon_boss(enemy_id, at) != null:
 				made += 1
 			continue
 		if _free.is_empty():

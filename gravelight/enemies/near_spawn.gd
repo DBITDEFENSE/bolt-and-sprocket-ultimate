@@ -6,7 +6,7 @@ const SOLIDS := Zombie.LAYER_WORLD | Zombie.LAYER_DOOR | Barricade.LAYER_BARRICA
 const ATTEMPTS := 24
 
 
-static func find(dir: ZombieDirector, min_m: float, max_m: float, radius: float = 0.4, height: float = 1.8, prefer_hidden: bool = true) -> Vector3:
+static func find(dir: ZombieDirector, min_m: float, max_m: float, radius: float = 0.4, height: float = 1.8, prefer_hidden: bool = true, boss: bool = false, anchor: Vector3 = Vector3.INF) -> Vector3:
 	if not is_instance_valid(dir) or not dir.is_inside_tree() or dir.nav_mask == 0:
 		return Vector3.INF
 	var world := dir.get_world_3d()
@@ -25,21 +25,29 @@ static func find(dir: ZombieDirector, min_m: float, max_m: float, radius: float 
 	var down := PhysicsRayQueryParameters3D.new()
 	down.collision_mask = Zombie.LAYER_WORLD
 	var fallback := Vector3.INF
-	var first := dir._rng.randi_range(0, players.size() - 1)
+	# Companions may have wandered to another zone. Check spacing against
+	# everyone, but put a boss near a human whenever one is still standing.
+	var targets := players
+	if boss:
+		var humans := players.filter(func(p: Player) -> bool: return not p.is_bot)
+		if not humans.is_empty():
+			targets = humans
+	var first := dir._rng.randi_range(0, targets.size() - 1)
 	var offset := dir._rng.randf_range(-0.8, 0.8)
 	for i: int in ATTEMPTS:
-		var p := players[(first + i) % players.size()]
+		var p := targets[(first + i) % targets.size()]
 		# Fan out from behind, interleaving players and varying the radius.
-		var angle := p.global_rotation.y + offset + floorf(float(i) / players.size()) * 2.39996
-		var want := p.global_position + Vector3(sin(angle), 0, cos(angle)) * dir._rng.randf_range(min_m, max_m)
+		var angle := p.global_rotation.y + offset + floorf(float(i) / targets.size()) * 2.39996
+		var goal := anchor if anchor.is_finite() else p.global_position
+		var want := goal + Vector3(sin(angle), 0, cos(angle)) * dir._rng.randf_range(min_m, max_m)
 		# The first point projects the candidate onto an enabled navigation
 		# layer. Search towards the player since links may be one-way. A
 		# disconnected island can return a non-empty but partial path.
-		var path := NavigationServer3D.map_get_path(nav, want, p.global_position, true, dir.nav_mask)
-		if path.is_empty() or path[-1].distance_to(p.global_position) > 1.5:
+		var path := NavigationServer3D.map_get_path(nav, want, goal, true, dir.nav_mask)
+		if path.is_empty() or path[-1].distance_to(goal) > 1.5:
 			continue
 		var pt := path[0]
-		if pt.distance_to(p.global_position) > max_m or not dir._in_open_zone(pt):
+		if pt.distance_to(goal) > max_m or not dir._in_open_zone(pt):
 			continue
 		down.from = pt + Vector3.UP * 0.35
 		down.to = pt + Vector3.DOWN * 0.8
@@ -47,12 +55,16 @@ static func find(dir: ZombieDirector, min_m: float, max_m: float, radius: float 
 		if hit.is_empty() or (hit["normal"] as Vector3).y < 0.85:
 			continue
 		var feet: Vector3 = hit["position"] + Vector3.UP * 0.04
-		if feet.distance_to(p.global_position) > max_m or not _spaced(feet, min_m, radius, players, occupants):
+		# Several bakes place polygons 0.5 m above the actual floor.
+		# The vertical ray already fixes x/z, so check the floor level here.
+		if boss and (absf(feet.y - pt.y) > 0.75 or dir.landing_near(feet).is_finite()):
+			continue
+		if feet.distance_to(goal) > max_m or not _spaced(feet, min_m, radius, players, occupants):
 			continue
 		query.transform = Transform3D(Basis.IDENTITY, feet + Vector3.UP * (height * 0.5))
 		if not space.intersect_shape(query, 1).is_empty():
 			continue
-		path.append(p.global_position)
+		path.append(goal)
 		if dir._crosses_closed_door(path) or dir._crosses_window(path) or not _short_route(path, max_m, space):
 			continue
 		if not prefer_hidden or not _visible(feet + Vector3.UP * (height * 0.7), players, space):

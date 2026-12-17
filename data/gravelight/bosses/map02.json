@@ -529,12 +529,7 @@
           ]
         ],
         "voice_at": 1.6,
-        "lantern_at": 3.4,
-        "spawn": [
-          -19.0,
-          4.0,
-          80.0
-        ]
+        "lantern_at": 3.4
       },
       "exit": {
         "_doc": "The fail-safe: he walks to the quay's east surf steps and off the edge into the storm (the rails don't stop him).",

@@ -1,7 +1,7 @@
 extends Node
 ## The undead horses (T-240; data/gravelight/bosses/horse.json, HorseBoss, HorseRound), headless, solo, silent.
 ##   The Inn (map00), round 20 forced: the round is reserved and its horde cut to 60%; DAS TOTENROSS is heard first and
-##     comes in up the carters' road `spawn_at` seconds in, breaks the chained gate open and reaches the yard; the title
+##     arrives near the player `spawn_at` seconds in, breaks the chained gate if it reaches it; the title
 ##     card and its bar; every attack telegraphs for half a second or more and can be dodged (the charge by a side-step
 ##     once the line is set, the stomp by backing out, the kick by leaving the cone, the trample broken off by a
 ##     teammate's fire) and lands when it is not (damage, the knockdown, the knockback); a wall staggers it (x1.5);
@@ -9,7 +9,7 @@ extends Node
 ##     scream sets the dead running instead); the living horse in the yard is left alone and shies; the fail-safe (it
 ##     bolts, the round can end, it is back two rounds later); the kill ends the encounter and pays out (Scrip, the
 ##     drops), and the round ends when the horde is dead.
-##   Round 30: DER FUHRMANN rides it: the whip (telegraph, dodge, the slow), the rider thrown at half health and up
+##   Round 30: DER FUHRMANN rides it: an indoor arrival, the whip (telegraph, dodge, the slow), the rider thrown at half health and up
 ##     again on foot with four rounds' health; the kill, the round's end.
 ##   Kaltenbrunn (map01), rounds 20 and 30: it comes in on the surface, paths to the squad in the Minehead Yard,
 ##     charges, dies, the round ends, the reward drops.
@@ -166,6 +166,10 @@ func _start_round(r: int) -> HorseBoss:
 	await _until(func() -> bool: return not enc.horses().is_empty(), spawn_at + 4.0)
 	var hs: Array[HorseBoss] = enc.horses()
 	_check(hs.size() == int(enc.row.get("count", 1)) and enc.t - t0 >= spawn_at - 1.0, "round %d: it comes in %.1f s into the round (%d of them)" % [r, enc.t, hs.size()])
+	var band: Dictionary = GLData.table("rounds")["boss_spawn"]
+	for horse: HorseBoss in hs:
+		var d := horse.global_position.distance_to(_p().global_position)
+		_check(d >= float(band.min_m) - 0.2 and d <= float(band.max_m) + 0.2, "round %d: horse appeared %.1f m from the player" % [r, d])
 	return hs[0] if not hs.is_empty() else null
 
 
@@ -183,7 +187,8 @@ func _round_ends(seconds: float = 30.0) -> bool:
 
 
 func _run() -> void:
-	await _inn()
+	if not OS.get_cmdline_user_args().has("--map01"):
+		await _inn()
 	await _kaltenbrunn()
 	_finish()
 
@@ -208,11 +213,13 @@ func _inn() -> void:
 	var want_hp: float = HomageBoss.scaled_hp(46000.0, RoundManager.players)
 	_check(absf(b.max_hp - want_hp) < 1.0 and b.boss_key == "totenross", "the Totenross: 46,000 health solo, x1.75 for the second (bot) player's scaling (%d, %d players)" % [int(b.max_hp), RoundManager.players])
 	_check(b.rig != null and b.rig.look == "dead" and not b._body.visible and b.hitbox_rids().size() >= 10, "it wears the horse's body and limb boxes (%d boxes)" % b._hitboxes.size())
-	_check(b.global_position.z > 50.0, "it comes up the carters' road (z %.1f)" % b.global_position.z)
-	var came: bool = await _until(func() -> bool: return b.global_position.distance_to(_p().global_position) < 12.0, 30.0)
+	var came: bool = await _until(func() -> bool: return b.target != null and b.global_position.distance_to(_p().global_position) < 12.0, 3.0)
 	_check(came, "it paths to the squad in the yard (%.1f m off)" % b.global_position.distance_to(_p().global_position))
-	await _until(func() -> bool: return b.global_position.z < 46.5, 20.0)
-	_check(b.doors_smashed.has(&"door_gate") and bool(gate.get("is_open")) and b.global_position.z < 46.5, "it broke the chained gate open and came into the yard (%s, z %.1f)" % [str(b.doors_smashed), b.global_position.z])
+	# The entrance no longer forces a crossing. Approach this gate separately.
+	if not bool(gate.get("is_open")):
+		_still(b, (gate as Node3D).global_position + Vector3.FORWARD * 1.6, 0.0)
+		b._smash_doors()
+	_check(b.doors_smashed.has(&"door_gate") and bool(gate.get("is_open")), "it broke the chained gate open")
 	await _until(func() -> bool: return enc.card_shown, 9.0)
 	_check(enc.card_shown and enc.hud != null and enc.hud.has_bar("totenross_0"), "the title card and its bar")
 	_check(yard_horse != null and yard_horse.mode == Horse.Mode.TIED, "the living horse stands where it was (the boss walked past it)")
@@ -371,14 +378,15 @@ func _inn() -> void:
 
 	# ---- round 30: the Fuhrmann
 	_drops.clear()
-	_place(Vector3(14.0, 0.05, 41.0))
+	_place(Vector3(14.0, 0.05, 8.0))
 	var f: HorseBoss = await _start_round(30)
 	if f == null:
 		_check(false, "map00 round 30: no horse came")
 		return
 	var enc30: HorseRound = _enc(30)
 	_check(f.boss_key == "totenross_fuhrmann" and absf(f.max_hp - HomageBoss.scaled_hp(72000.0, RoundManager.players)) < 1.0 and f.rider_on, "DER FUHRMANN: 72,000 health solo (x1.75 here), the carter in the saddle (%d, rider %s)" % [int(f.max_hp), str(f.rider_on)])
-	await _until(func() -> bool: return f.global_position.distance_to(_p().global_position) < 14.0, 30.0)
+	var engages := await _until(func() -> bool: return f._reachable(_p().global_position) and f.target != null, 3.0)
+	_check(engages and ZoneVolume.zone_at(get_tree(), _p().global_position + Vector3.UP) == &"TAPROOM", "an indoor arrival can engage the player in the taproom")
 	# the whip
 	_still(f, Vector3(12.0, 0, 44.0), -90.0)
 	_place_rel(f, 7.0, 0.0)
