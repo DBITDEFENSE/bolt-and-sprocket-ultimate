@@ -733,11 +733,14 @@ func _on_bonus_awarded(p: int, kind: StringName, amount: int, text: String) -> v
 
 func _on_hit_feedback(p: int, killed: bool, headshot: bool) -> void:
 	if player != null and p == player.player_id:
-		_hitmarker.flash(killed, headshot)
+		var rank := Feedback.rank(killed, headshot)
+		# A piercing shot may kill again behind a headshot in this same burst.
+		if rank >= _hit_rank:
+			_hitmarker.flash(killed, headshot)
 		# A burst shares a single cue. The marker still appears on the first hit.
 		if _hit_rank == 0:
 			_flush_hit_feedback.call_deferred()
-		_hit_rank = maxi(_hit_rank, Feedback.rank(killed, headshot))
+		_hit_rank = maxi(_hit_rank, rank)
 
 
 func _flush_hit_feedback() -> void:

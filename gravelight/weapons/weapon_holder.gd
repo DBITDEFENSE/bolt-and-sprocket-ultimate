@@ -981,7 +981,7 @@ func _fire(w: WeaponInstance) -> void:
 		var zz: Zombie = z as Zombie
 		var h: Dictionary = hits[z]
 		var limb: StringName = StringName(h["limb"])
-		var pos: Vector3 = zz.global_position + Vector3.UP * 1.6
+		var pos: Vector3 = h.get("point", zz.global_position + Vector3.UP * 1.6)
 		zz.last_hit_bone = str(h.get("bone", ""))
 		if limb == &"marke":
 			limb = zz.marke_host_limb()   # T-137: the feedback below is the host limb's; the zombie sees "marke"
@@ -1391,6 +1391,7 @@ func _trace(origin: Vector3, dir: Vector3, w: WeaponInstance, hits: Dictionary) 
 				cur["mult"] = mult
 				cur["limb"] = String(hb.limb)
 				cur["bone"] = hb.bone
+				cur["point"] = pos
 			hits[z] = cur
 			if z.enemy_id == &"glasshide" and (hb.limb == &"torso" or hb.limb == &"arms"):
 				if fx != null:

@@ -59,6 +59,7 @@ func _run() -> void:
 		var image := get_viewport().get_texture().get_image()
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://.smoke_logs"))
 		_check(image != null and image.save_png("res://.smoke_logs/hud_playtest.png") == OK, "saved HUD screenshot")
+	await _shot_feedback()
 	await _remaining()
 	print("[hud-playtest] RESULT %s (%d failed)" % ["PASS" if _failed == 0 else "FAIL", _failed])
 	get_tree().quit(_failed)
@@ -66,6 +67,66 @@ func _run() -> void:
 
 func _left_matches() -> bool:
 	return _hud._left_label.is_visible_in_tree() and _hud._left_label.text == "%d LEFT" % RoundManager.remaining()
+
+
+func _shot_feedback() -> void:
+	# Park a live rig on clear ground. Keep the MP40's real trace, damage and HUD signal path.
+	GLSettings.values["hit_sounds"] = true
+	var start := _p.global_transform
+	_p.global_position = Vector3(-315, 0.04, 66)
+	_p.rotation.y = 0.0
+	var spec := RoundManager.take_extra_spawn()
+	spec.merge({"health": 3000.0, "variant": "villager", "tier": "shamble"}, true)
+	var z := _map.director.activate_reserved(spec, _p.global_position + Vector3.FORWARD * 3.0)
+	_check(z != null and z.has_rig(), "live target for MP40 feedback")
+	if z == null:
+		return
+	z._enter(Zombie.State.CHASE)
+	z.look_at(Vector3(_p.global_position.x, z.global_position.y, _p.global_position.z))
+	z.set_physics_process(false)
+	var w := _p.weapons.current()
+	var original := w.data
+	w.data = original.duplicate(true)
+	w.data["spread_ads"] = 0.0
+	await _frames(5)
+	await _shot(z, &"arms", "hitmarker")
+	await _shot(z, &"torso", "hitmarker")
+	await _shot(z, &"head", "headshot")
+	z.hp = 1.0
+	await _shot(z, &"torso", "kill_confirm", true)
+	w.data = original
+	z.set_physics_process(true)
+	_p.global_transform = start
+
+
+func _shot(z: Zombie, limb: StringName, cue: String, lethal: bool = false) -> void:
+	# The arms can overlap the chest. Aim only at a visibly exposed hitbox.
+	for hb: Hitbox in z._hitboxes:
+		if hb.limb != limb:
+			continue
+		var ray := PhysicsRayQueryParameters3D.create(_p.camera.global_position, hb.global_position, Hitbox.LAYER_HITBOX)
+		ray.collide_with_areas = true
+		var hit := _p.get_world_3d().direct_space_state.intersect_ray(ray)
+		if hit.get("collider") != hb:
+			continue
+		var clip := "flinch_" + String(limb)
+		if limb == &"arms":
+			clip = "flinch_arm_l" if ZombieRig.legacy_name(hb.bone).begins_with("Left") else "flinch_arm_r"
+		var hp := z.hp
+		_p.camera.look_at(hb.global_position)
+		_p.weapons.ads_t = 1.0
+		_p.weapons.bloom = 0.0
+		_p.weapons._fire(_p.weapons.current())
+		var marker := _hud._hitmarker
+		_check(z.hp < hp and (z.hp <= 0) == lethal and marker._t > 0.0 and marker._kill == lethal
+			and marker._head == (limb == &"head"), "%s damage and %s marker" % [limb, cue])
+		if not lethal:
+			_check(z._flinch > 0.0 and z._flinch_node.animation == StringName(clip), "%s triggered" % clip)
+		await _frames(2)
+		_check(AudioDirector._owner.values().has(cue + "|2d"), "%s played" % cue)
+		await _frames(20)
+		return
+	_check(false, "exposed %s hitbox" % limb)
 
 
 func _remaining() -> void:
