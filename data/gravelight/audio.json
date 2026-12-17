@@ -116,6 +116,10 @@
       -30.0,
       -13.0
     ],
+    "pressure": {
+      "enabled": true, "full_round": 30, "full_horde": 18, "sample_s": 0.25,
+      "score_db": [-3.0, 3.0], "break_db": -7.0, "rise_db_s": 4.0, "fall_db_s": 3.0
+    },
     "score_from_round": 2
   },
   "perk_hum": {

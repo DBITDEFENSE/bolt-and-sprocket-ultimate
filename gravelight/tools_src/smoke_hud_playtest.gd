@@ -205,9 +205,11 @@ func _health() -> void:
 	_check(is_equal_approx(bar.value, 0.20) and bar.modulate != normal, "low health warning at 20%")
 	# Advance just the regen clock to check the real healing code without
 	# waiting through the delay or racing further healing on a slow frame.
+	_check(_p._heartbeat != null and _p._heartbeat.playing, "heartbeat loop starts at low health")
 	_p._since_hit = 99.0
 	_p._update_health(0.75)
 	_p._since_hit = 0.0
 	await _frames()
 	_check(_p.health_fraction() > 0.25 and absf(bar.value - _p.health_fraction()) < 0.005
 		and bar.modulate == normal, "regeneration updates the bar and clears warning")
+	_check(_p._heartbeat != null and not _p._heartbeat.playing, "regeneration stops the heartbeat")

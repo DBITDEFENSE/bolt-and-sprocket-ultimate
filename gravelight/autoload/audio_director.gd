@@ -48,6 +48,12 @@ var _music_loop: AudioStreamPlayer # menu theme and other looping cues
 var _ambient: AudioStreamPlayer
 var _vacuum: bool = false   # T-149: the listener is in a vacuum zone: the map's bed is silent, only the suit
 var _score: AudioStreamPlayer
+var _pressure_db := 0.0
+var _pressure_target := 0.0
+var _pressure_poll := 0.0
+var _stinger_db := 0.0
+var _bed_db := 0.0
+var _bed_tween: Tween
 var _duck_tween: Tween
 var _vo_duck_tween: Tween
 var _vo_duck_on: bool = false
@@ -578,7 +584,8 @@ func start_ambient() -> void:
 		return
 	_make_looping(stream)
 	_ambient.stream = stream
-	_ambient.volume_db = _ambient_db()
+	_bed_db = _ambient_db()
+	_ambient.volume_db = _bed_db
 	_ambient.play()
 	var score_stream: AudioStream = _pick(str(cfg.get("score", "")))
 	if score_stream != null:
@@ -595,7 +602,7 @@ func set_vacuum_bed(on: bool) -> void:
 		return
 	_vacuum = on
 	if _ambient != null and _ambient.is_inside_tree():
-		create_tween().tween_property(_ambient, "volume_db", _ambient_db(), 1.2)
+		_ease_bed(1.2)
 	_set_vacuum_muffle(on)   # UPDATE 10 (T-158): the world's sounds come through the suit, muffled
 
 
@@ -624,16 +631,51 @@ func _ambient_db() -> float:
 func _score_db() -> float:
 	if RoundManager.current_round < int(_music_cfg().get("score_from_round", 2)):
 		return SILENT_DB
-	return _range_db("score_db", [-30.0, -13.0], intensity) + depth_db
+	return _range_db("score_db", [-30.0, -13.0], intensity) + depth_db + _pressure_db
 
 
 ## T-421 (UPDATE 36 §8): the Deep quiets the score the deeper the local player is (DeepBody sets it each frame,
 ## eased; fear.json body.music); 0 everywhere else. The score sits there between ducks.
 func set_depth_db(db: float) -> void:
 	depth_db = db
-	var ducking: bool = (_duck_tween != null and _duck_tween.is_running()) or (_vo_duck_tween != null and _vo_duck_tween.is_running())
-	if _score.playing and not ducking:
-		_score.volume_db = maxf(SILENT_DB, _score_db() + _vo_duck_db)
+	_mix_score()
+
+
+func _ease_bed(seconds: float) -> void:
+	if _bed_tween != null and _bed_tween.is_valid():
+		_bed_tween.kill()
+	_bed_tween = create_tween()
+	_bed_tween.tween_property(self, "_bed_db", _ambient_db(), seconds)
+
+
+# Each envelope owns its own gain. A late stinger release must never undo
+# a fresh line of dialogue, a descent, or a change of wave intensity.
+func _mix_score() -> void:
+	if _score.playing:
+		_score.volume_db = maxf(SILENT_DB, _score_db() + _vo_duck_db + _stinger_db)
+
+
+func _mix_wave(delta: float) -> void:
+	if not _ambient.playing and not _score.playing:
+		return
+	if _ambient.playing:
+		_ambient.volume_db = maxf(SILENT_DB, _bed_db + _vo_duck_db + _stinger_db)
+	if not _score.playing:
+		return
+	var cfg: Dictionary = _music_cfg().get("pressure", {})
+	_pressure_poll -= delta
+	if _pressure_poll <= 0.0:
+		_pressure_poll = float(cfg.get("sample_s", 0.25))
+		_pressure_target = 0.0
+		if cfg.get("enabled", false):
+			if RoundManager.state == RoundManager.State.ROUND:
+				var crowd := clampf(float(RoundManager.alive) / maxf(1.0, cfg.full_horde), 0.0, 1.0)
+				_pressure_target = lerpf(cfg.score_db[0], cfg.score_db[1], crowd)
+			else:
+				_pressure_target = cfg.break_db
+	var rate := float(cfg.get("rise_db_s" if _pressure_target > _pressure_db else "fall_db_s", 3.0))
+	_pressure_db = move_toward(_pressure_db, _pressure_target, rate * delta)
+	_mix_score()
 
 
 ## Give the close scream a brief gap in the music, without cutting off a
@@ -648,14 +690,11 @@ func _duck(seconds: float) -> void:
 	if _duck_tween != null and _duck_tween.is_valid():
 		_duck_tween.kill()
 	var d: float = float(_music_cfg().get("duck_db", -7.0))
-	_duck_tween = create_tween().set_parallel(true)
-	_duck_tween.tween_property(_ambient, "volume_db", _ambient_db() + d, 0.3)
-	if _score.playing:
-		_duck_tween.tween_property(_score, "volume_db", maxf(SILENT_DB, _score_db() + d), 0.3)
-	_duck_tween.chain().tween_interval(maxf(0.0, seconds - 1.0))
-	_duck_tween.chain().tween_property(_ambient, "volume_db", _ambient_db(), 1.5)
-	if _score.playing:
-		_duck_tween.parallel().tween_property(_score, "volume_db", _score_db(), 1.5)
+	_duck_tween = create_tween()
+	_duck_tween.tween_property(self, "_stinger_db", d, 0.3)
+	_duck_tween.tween_interval(maxf(0.0, seconds - 1.0))
+	_duck_tween.tween_property(self, "_stinger_db", 0.0, 1.5)
+	_ease_bed(0.3)
 
 
 ## VOManager: the ambience bed and score sit `duck_db` lower while a story voice (the Operator, the radio)
@@ -664,13 +703,10 @@ func set_vo_duck(on: bool, duck_db: float = -5.0) -> void:
 	if _vo_duck_on == on:
 		return
 	_vo_duck_on = on
-	_vo_duck_db = duck_db if on else 0.0
 	if _vo_duck_tween != null and _vo_duck_tween.is_valid():
 		_vo_duck_tween.kill()
-	_vo_duck_tween = create_tween().set_parallel(true)
-	_vo_duck_tween.tween_property(_ambient, "volume_db", _ambient_db() + _vo_duck_db, 0.25 if on else 1.2)
-	if _score.playing:
-		_vo_duck_tween.tween_property(_score, "volume_db", maxf(SILENT_DB, _score_db() + _vo_duck_db), 0.25 if on else 1.2)
+	_vo_duck_tween = create_tween()
+	_vo_duck_tween.tween_property(self, "_vo_duck_db", duck_db if on else 0.0, 0.25 if on else 1.2)
 
 
 ## The stinger a round start plays (HUD uses it with stinger_downbeat to time the round stamp).
@@ -728,6 +764,8 @@ func _on_match_started(map_id: StringName) -> void:
 	_has_crate_pos = false
 	_last_round_special = false
 	intensity = 0.0
+	_pressure_db = 0.0
+	_pressure_poll = 0.0
 	_clear_hums()
 	warm_bank()
 
@@ -753,7 +791,9 @@ static func warm_wanted(bus: String, loop: bool) -> bool:
 
 
 func _on_round_started(round_number: int, is_special: bool) -> void:
-	intensity = clampf(float(round_number) / 30.0, 0.0, 1.0)
+	var pressure: Dictionary = _music_cfg().get("pressure", {})
+	intensity = clampf(float(round_number) / maxf(1.0, pressure.get("full_round", 30.0)), 0.0, 1.0)
+	_pressure_poll = 0.0
 	_last_round_special = is_special
 	play_stinger(round_stinger_key(round_number, is_special), -2.0)
 	if _score.stream != null and not _score.playing and _ambient.playing:
@@ -761,6 +801,7 @@ func _on_round_started(round_number: int, is_special: bool) -> void:
 
 
 func _on_round_ended(round_number: int) -> void:
+	_pressure_poll = 0.0
 	var cfg: Dictionary = _music_cfg()
 	if _last_round_special:
 		play_stinger(str(cfg.get("special_end", "round_end")), -2.0)
@@ -868,6 +909,7 @@ func hum_level() -> float:
 # ================================================================== perk-machine hums
 
 func _process(delta: float) -> void:
+	_mix_wave(delta)
 	stage_mix.poll_room(delta, GLVO.rooms.reverb() if GLVO.rooms != null else null)
 	if warm.busy():
 		warm.tick()

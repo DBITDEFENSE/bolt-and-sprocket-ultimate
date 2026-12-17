@@ -17,3 +17,9 @@ The live smoke_hud_playtest MP40 trace hit arm, torso and head hitboxes, checked
 Two 8.5 cm rail heads jerked the sprint camera 6.4 cm in one tick. rail_cart.gd now spans the sleepers with a single shallow convex bed. The measured maximum fell to 2.8 cm at a sprint and 1.4 cm walking. Kept the solid buffers. player.gd carries fractional stride across gait changes, ignores floor-snap taps and consumes a pending step on an audible landing. surface_table.gd and crossroads_line.gd identify the finish under a player, remote body or zombie on the shared mine collider.
 
 smoke_move_feel measured Heavy at six ticks to 95% speed and stop distances of 26 cm walking and 50 cm sprinting. Stairs and ramps passed in both presets. 56/56 GUT tests passed across footsteps, gallery surfaces, camera, VO rooms and movement. The existing footfall fixture reported 53 orphan nodes. The 24-attacker rail run, cart ride and [map sweep](track.json) passed.
+
+## 4.4 Build the score with crowd size and preserve dialogue ducking
+
+AudioDirector used only the round number. Stinger and VO tweens also wrote competing volume targets. Keep the music playing and add independently eased gains for the crowd, VO, stingers and the existing depth envelope. Positional enemy audio and the heartbeat use their existing buses.
+
+smoke_score_pressure checked the actual player levels for round three. They rose from −31.3 dB to −25.3 dB and eased back to −35.3 dB for the break. All 19 checks passed, including overlapping stinger and VO, restored user volume and continuous playback. smoke_hud_playtest verified the heartbeat started on damage and stopped on healing. Audio bank, mix, pool and immersion GUT passed 24/24. Listening on speakers and headphones remains a playtest task.
