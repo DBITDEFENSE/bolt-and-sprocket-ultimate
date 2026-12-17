@@ -8,6 +8,7 @@ param(
     [switch]$Quick,
     [switch]$Compare,
     [switch]$Endurance,
+    [switch]$Deep,
     [switch]$WarmShaders
 )
 $ErrorActionPreference = "Stop"
@@ -23,7 +24,12 @@ try {
         $previousAffinity = $shellProcess.ProcessorAffinity
         $shellProcess.ProcessorAffinity = [intptr]3
     }
-    $suite = @("smoke_field_rounds") + $Extra + @("crossroads_flythrough")
+    $suite = @("smoke_field_rounds") + $Extra
+    if ($Deep) {
+        $suite += @("smoke_u36_deep","smoke_mine_solids","smoke_rail_exits",
+                    "smoke_rail_cart","smoke_haul_lift","smoke_rail_line")
+    }
+    $suite += "crossroads_flythrough"
     if ($Endurance) { $suite += "bench_late_rounds" }
     foreach ($scene in $suite) {
         if ($scene -notmatch '^[a-zA-Z0-9_]+$') { throw "Invalid scene name." }
@@ -38,12 +44,19 @@ try {
             if ($Compare) { $arguments += " --compare" }
         }
         $proc = Start-Process -FilePath $Godot -WindowStyle Hidden -PassThru -Wait -ArgumentList $arguments -RedirectStandardOutput "$log.out" -RedirectStandardError "$log.err"
-        $result = Select-String -Path "$log.out" -Pattern 'RESULT.*PASS'
+        $marker = if ($tour) { '^\[tour\] RESULT PASS' } else { 'RESULT.*PASS' }
+        $result = Select-String -Path "$log.out" -Pattern $marker
         $errors = Select-String -Path "$log.err","$log.out" -Pattern 'SCRIPT ERROR|Parse Error|RESULT.*FAIL'
         if ($proc.ExitCode -ne 0 -or !$result -or $errors) { $failed += $scene }
         else {
             if ($tour) { Copy-Item -LiteralPath ".smoke_logs/tour" -Destination $output.FullName -Recurse -Force }
-            if ($tour) { Copy-Item -LiteralPath ".smoke_logs/world_routes.json" -Destination $output.FullName }
+            if ($tour) {
+                Copy-Item -LiteralPath ".smoke_logs/world_routes.json" -Destination $output.FullName
+                $audit = Get-Content -LiteralPath ".smoke_logs/world_routes.json" -Raw | ConvertFrom-Json
+                if ($audit.result -ne "PASS" -or $audit.polygons.occupied -or $audit.counts.routes -ne $audit.counts.connected) {
+                    $failed += "world_routes"
+                }
+            }
         }
         Write-Output "$scene $($proc.ExitCode) $($result.Line)"
     }

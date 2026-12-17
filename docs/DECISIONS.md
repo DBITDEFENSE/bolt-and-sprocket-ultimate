@@ -1481,3 +1481,4 @@ The Direct flight level defaults to mouse aim. An earlier build wrote the stick 
 - **3.2** The underground network uses 750 Scrip surface hatches and a free secret after Dynamo is paid. Preserve the surface economy. Use a 250 Scrip shared cart and a nine-second trip with a 20-second cooldown so trains stay risky. Use rail in crossroads.json as the new master switch.
 - **3.3** Use a free cage and two ramps. Keep a level alternative across the truss and leave space to turn in the sump and B07. Match existing metal and masonry via Props and InteractableArt.
 - **3.4** Join internal drift polygons edge to edge for a 4 m run. Keep the two blast-gated branches narrow. Use numbered hatch covers and bi-directional boards so players can match an exit to its surface landmark.
+- **3.5** Retain the plain blockout in Git for direct rollback. Trace the new rooms in a scaled drawing and expose the six underground game tests through the same runner.

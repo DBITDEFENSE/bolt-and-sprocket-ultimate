@@ -39,3 +39,9 @@ Widened the two drifts to 6 m structural width and a 4 m clear lane. Ends meet t
 Changed gen_map00_deep, deep_detail, gallery_signs, inn_deep, map00.json and associated fixtures. smoke_u36_deep checked both edges at ±1.95 m, the full walking volume and both gun boards. smoke_mine_solids found 309 clear polygon centers, 27 traversable joins and a real zombie walking around the ore cart. The co-op bot test descended, climbed out and returned both teammates to the surface with zero teleports. Follow them through the widened mouths, then look for the four access codes.
 
 The [final audit](route_audit.json) removed unsupported waypoint reports on the shared edges by extending collision skins 3 cm. All 14,688 route pairs connected. Both tunnel stock tests passed with 71 assertions.
+
+## 3.5 Record the as-built galleries and repeat the bridge wave and F6 run
+
+[As-built plan](../deep_built.svg). The three designs and scoring landed at e21bc75d3. 5e903f537 contains the collision blockout and the first passing 24-enemy wave. 221beb9a1 added the trestles, cage, machinery, sump and bunker after verification. 0bb6b2396 widened the original runs. The final 24-body chase reached all four approaches in 8.07 s without rescue or falls, dealt six hits and cleared the wave. The F6 bot collected all five parts, powered the field, completed the Ho 229, descended, earned five echoes, claimed Totenglocke and returned by all three shafts without teleporting.
+
+Use tools_src/verify_crossroads.ps1 -Deep to include the older mine, both vehicles and the new entries. The runner now requires the rendered result and rejects occupied floor probes. The last geometry check is [here](route_audit.json).
