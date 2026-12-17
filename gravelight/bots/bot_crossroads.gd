@@ -195,7 +195,16 @@ func _change_floor(here: int, there: int) -> bool:
 	var shaft: Passage = deep.paths[route + ("_down" if there > here else "_up")]
 	if not shaft.can_interact(p) or (not deep.available(route) and not _afford(shaft.price)):
 		return false
-	return _use(shaft, ("Descending " if shaft.down else "Ascending ") + shaft.target, shaft.global_position, deep.follow_range)
+	var stand := shaft.global_position
+	var distance: float = deep.follow_range
+	if route == "lift":
+		# The solid cage starts in front of its centre. Walk to the actual
+		# nav landing on this floor and use the lift within ordinary reach.
+		var link: NavigationLink3D = deep.climbs[route]
+		stand = link.to_global(link.end_position if shaft.down else link.start_position)
+		var use_range := float(GLData.table("player").interact.range)
+		distance = minf(use_range, stand.distance_to(shaft.global_position) + 0.45)
+	return _use(shaft, ("Descending " if shaft.down else "Ascending ") + shaft.target, stand, distance)
 
 
 func _mine(here: int) -> bool:
