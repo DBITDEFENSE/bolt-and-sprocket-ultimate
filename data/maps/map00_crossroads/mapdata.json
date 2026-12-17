@@ -15,8 +15,8 @@
     2400,
     633
   ],
-  "baked_at": "2026-12-17T03:07:01",
-  "poi_signature": "da9f1437dd088578c3b4eb01364911f3",
+  "baked_at": "2026-12-17T03:15:06",
+  "poi_signature": "3750cd9b59e723fb3cb1539dacfca077",
   "floors": [
     {
       "id": "cellar",
@@ -2892,6 +2892,25 @@
       "key": "Gameplay/Door_Hangar2",
       "data": {
         "door_id": "door_hangar2",
+        "opens_zone": "HALLE_ZWEI",
+        "requires_power": false
+      }
+    },
+    {
+      "id": "door:Gameplay/Door_Hangar2West",
+      "type": "door",
+      "pos": [
+        -113.6,
+        0.0,
+        28.83
+      ],
+      "floor": 1,
+      "label": "Hangar Two",
+      "price": 1000,
+      "node_path": "Gameplay/Door_Hangar2West",
+      "key": "Gameplay/Door_Hangar2West",
+      "data": {
+        "door_id": "door_hangar2_west",
         "opens_zone": "HALLE_ZWEI",
         "requires_power": false
       }
