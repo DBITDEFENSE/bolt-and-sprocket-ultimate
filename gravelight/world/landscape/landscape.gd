@@ -48,6 +48,7 @@ var hayloft_door: Node3D
 var parachute_load: Node3D
 var cookoff_points: Array[Vector3] = []
 var wreck_node: Node3D
+var _west_ground: MeshInstance3D
 var built: bool = false
 var _env_t: float = 0.0
 var _last_fog: Color = Color(-1, -1, -1)
@@ -99,6 +100,8 @@ func _process(delta: float) -> void:
 	var cam: Camera3D = get_viewport().get_camera_3d() if get_viewport() != null else null
 	if cam != null:
 		sky.global_position = cam.global_position
+		if _west_ground != null:
+			_west_ground.visible = not cam.is_in_group(&"flight_camera")
 		var r: float = cam.far * 0.97
 		sky.scale = Vector3(r, r, r)
 	_env_t -= delta
@@ -207,12 +210,30 @@ func _build_sky() -> void:
 
 # ================================================================== terrain
 
+# Low striped markers on the far side of the player-only perimeter.
+# Leave the spawn corridors and the aircraft approach clear.
+func _mark_west_edge() -> void:
+	for z: float in [7, 13, 19, 24, 30, 36, 42, 48, 56, 62, 70, 76]:
+		var base := Vector3(-466.2, 0, z)
+		Props.obox(_static, base + Vector3.UP * 0.36, Vector3(0.13, 0.72, 0.13), "red_paint")
+		for h: float in [0.39, 0.64]:
+			Props.obox(_static, base + Vector3.UP * h, Vector3(0.135, 0.12, 0.135), "enamel_white")
+
+
 func _build_terrain() -> void:
 	var mesh: ArrayMesh = LandscapeTerrain.build_grid()
 	var near: ShaderMaterial = ShaderMaterial.new()
 	near.shader = _shader("near_land.gdshader")
 	_near_land_textures(near)
 	mesh.surface_set_material(0, near)
+	if LandscapeTerrain.STRIP_ON and get_parent().has_node("NavigationAirfield"):
+		_west_ground = MeshInstance3D.new()
+		_west_ground.name = "WestApproach"
+		_west_ground.mesh = LandscapeTerrain.build_west_approach()
+		_west_ground.material_override = near
+		_west_ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_west_ground)
+		_mark_west_edge()
 	if mesh.get_surface_count() > 1:
 		mesh.surface_set_material(1, _far_mat("far_land.gdshader", {"fog_max": 0.84, "fog_k": 0.022}))
 	var mi: MeshInstance3D = MeshInstance3D.new()
@@ -540,7 +561,7 @@ func _build_mist() -> void:
 ## hangar two's doorway (smoke_map00_alive's doorway clearance).
 static func _mist_clear_radius(b: float, rr: float, w: float, d: float) -> float:
 	var out: float = rr
-	for step: int in 25:
+	for step: int in 128: # The extended airfield reaches well past the original 100 m search.
 		var c: Vector3 = LandscapeTerrain.at_bearing(b, out)
 		var side: Vector3 = LandscapeTerrain.dir_of(b + 90.0)
 		var radial: Vector3 = LandscapeTerrain.dir_of(b)
