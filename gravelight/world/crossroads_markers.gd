@@ -1,5 +1,6 @@
 extends RefCounted
 ## Long-distance silhouettes stay off the flight strip and the rocket's swept path.
+const Field := preload("res://gravelight/world/field_props.gd")
 const Batch := preload("res://gravelight/world/detail_batch.gd")
 const CONFIG := "res://data/gravelight/crossroads.json"
 
@@ -8,6 +9,7 @@ static func install(map: Node3D) -> void:
 	var cfg: Dictionary = GLData.load_json(CONFIG)
 	var skyline := Props.group(map, "SignalTowers", Vector3.ZERO)
 	var limits: Dictionary = cfg.landmarks
+	_rescue_line(skyline, limits)
 	# A narrow aerial on the glazed control room and a service gantry behind
 	# the north wall. The existing rotating beacon sits on the south end.
 	_tower(skyline, Vector3(-55.5,4.19,38.65), limits.apron_mast_m, false, limits.range_m)
@@ -71,3 +73,71 @@ static func _tower(parent: Node3D, at: Vector3, height: float, heavy: bool, reac
 	for y in [1.30,1.98]:
 		b.box(Vector3.UP*(height+y),Vector3(0.48,0.085,0.48),"iron")
 	b.emit(frame,reach)
+
+
+## Crashed fuel convoy north of the field. All three tableaux are on the snow
+## outside the fence, between the authored edge spawns. Keep the runway clean.
+static func _rescue_line(root: Node3D, profile: Dictionary) -> void:
+	var reach := float(profile.detail_m)
+	for i in 3:
+		var at := Vector3(profile.convoy_x[i],0.0,1.35)
+		var site := Props.group(root,"Convoy%d" % i,at)
+		var b := Batch.new()
+		# A kinked timber revetment with exposed end grain and a snow cap.
+		for n in 13:
+			var p := Vector3(n-6,0,-1.9+absf(n-6)*0.17)
+			var top := 1.7 if i!=1 else 1.75-maxf(0.0,1.2-absf(n-6)*0.36)
+			b.box(p+Vector3.UP*(top*0.5), Vector3(0.985,top,0.22),"char" if top < 1.58 else "beam")
+			b.box(p+Vector3.UP*(top+0.035), Vector3(1.0,0.085,0.29),"snow")
+			if n%2==0:
+				b.pole(p+Vector3.BACK*0.13,p+Vector3(0,top+0.18,0.13),0.2,"iron")
+		match i:
+			0:
+				Field.bowser(site,Vector3.ZERO)
+				site.get_node("Bowser").rotation.y = PI / 2.0
+				Props.oil_drum(site,Vector3(4.15,0,0.35))
+				Props.oil_drum(site,Vector3(3.65,0,1.12),"rust",true)
+				Props.crate(site,Vector3(-4.45,0,0.64),1.0,-12,"BENZIN")
+			1:
+				Field.scout_car(site,Vector3(0,0,0.26),65)
+				b.box(Vector3(0,0.016,0.6),Vector3(6.7,0.025,2.75),"char")
+				for n in 9:
+					var p := Vector3(-5.4+n*0.31,0.08,1.25+sin(n)*0.5)
+					b.box(p,Vector3(0.13,0.12,1.32),"char",Basis(Vector3.UP,n*1.54))
+				b.span(Vector3(-4,0,1.25),Vector3(-3,2.56,1.0),0.16,0.16,"beam")
+				b.box(Vector3(-3,2.37,1.0),Vector3(1.8,0.16,0.12),"beam",Basis(Vector3.BACK,-0.4))
+			2:
+				Field.bags(site,Vector3(-5,0,1.8),Vector3(3.6,0,1.8),3,0.19,0.45,true)
+				for n in 4:
+					var p := Vector3(-4.2+n*2.1,0,-0.15)
+					Props.crate(site,p,0.86,n*11,"HEER")
+				# A stretcher, two canvas slings, a white aid marker above the wall.
+				for side in [-1,1]:
+					b.pole(Vector3(3,0.52,side*0.34),Vector3(5.65,0.52,side*0.34),0.065,"beam")
+					b.span(Vector3(3.64,0,side*0.31),Vector3(5.01,0.5,side*0.31),0.07,0.07,"beam")
+					b.span(Vector3(5.01,0,side*0.31),Vector3(3.64,0.5,side*0.31),0.07,0.07,"beam")
+				b.box(Vector3(4.32,0.5,0),Vector3(1.94,0.06,0.7),"sandbag")
+				b.box(Vector3(0,1.6,0),Vector3(0.12,3.2,0.15),"beam")
+				b.box(Vector3(0,2.64,0.12),Vector3(1.0,1.0,0.12),"olive_steel")
+				b.box(Vector3(0,2.64,0.2),Vector3(0.23,0.82,0.045),"snow")
+				b.box(Vector3(0,2.64,0.2),Vector3(0.82,0.23,0.045),"snow")
+		# Shade a single amber socket instead of shadowing each prop.
+		var post := Vector3(-5.8,0,1.4)
+		b.pole(post,post+Vector3.UP*3.3,0.16,"beam")
+		b.box(post+Vector3(0.52,3.16,0),Vector3(1.35,0.13,0.13),"iron")
+		var glass := post+Vector3(1.0,2.87,0)
+		b.pole(glass,glass+Vector3.UP*0.31,0.21,"bulb_warm")
+		b.box(glass+Vector3.UP*0.2,Vector3(0.43,0.087,0.44),"olive_steel")
+		var light := OmniLight3D.new()
+		light.position = glass
+		light.light_color = Color("ffbd76")
+		light.light_energy = profile.socket_energy
+		light.omni_range = profile.socket_m
+		light.distance_fade_enabled = true
+		light.distance_fade_begin = profile.fade_m
+		light.distance_fade_length = profile.fade_length_m
+		site.add_child(light)
+		b.emit(site,reach)
+		for mesh in site.find_children("*","MeshInstance3D",true,false):
+			mesh.visibility_range_end = reach
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

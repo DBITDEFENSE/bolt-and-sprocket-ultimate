@@ -17,3 +17,9 @@ smoke_hangar_doors passed both player crossings and Ganger and Foreman pursuit t
 crossroads_markers.gd adds a cold signal mast to the existing control hut and red lifting gantry behind the launch clearing. Grouped geometry has no individual light or shadow cost. The inn retains its lit timber balconies, sweeping searchlights and chimney. ZoneAmbience reads nine local beds and intermittent wind, relay, timber and metal accents from crossroads.json, over the existing war events.
 
 The default Vulkan tour resolved all nine beds and completed 11,253 routes. Compare [before](../baseline/airfield.jpg) and [after](radio.jpg), then [look past the tanks](gantry.jpg). Walk through both gates, listen to the crossfades, then check each landmark from the track. The silent mixer verifies playback paths only.
+
+## 2.4 Dress three field clearings with a fuel convoy and casualty station
+
+Crossroads now has a fuel stop, a burnt scout car behind broken timbers and an abandoned stretcher station under shielded lamps. Earlier passes dressed the roadside, the rope well and the rocket trucks. The first [view](fuel_obscured.jpg) revealed the planted forest hiding the additions. nature_rows.gd filters only the three sightlines. The [bowser](fuel.jpg), [wreck](wreck.jpg) and [aid station](aid.jpg) are visible from the northern patrol route.
+
+The second Vulkan capture passed all 11,253 path queries, bounds and cover checks. Inspect north from x -175, -291 and -412 on the field, then check the convoy does not block edge entries.

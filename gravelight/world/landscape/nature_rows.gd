@@ -29,6 +29,16 @@ func build() -> void:
 	built = true
 	for list: String in MODELS.keys():
 		var xfs: Array[Transform3D] = get(list)
+		if name == &"AirfieldForest":
+			var cfg: Dictionary = GLData.load_json("res://data/gravelight/crossroads.json").landmarks
+			# Filter the drawn rows only. Do not reseed the forest or move the spawn pockets.
+			xfs = xfs.filter(func(item: Transform3D) -> bool:
+				if item.origin.z < -2.2 or item.origin.z > 5.0:
+					return true
+				for centre in cfg.convoy_x:
+					if absf(item.origin.x - float(centre)) < float(cfg.clearing_m):
+						return false
+				return true)
 		if name == &"EdgeTrees" and get_parent().name == &"Grounds" and list in ["spruces", "birches"]:
 			xfs = preload("res://gravelight/world/c47/impact_detail.gd").break_trees(self, xfs, list)
 		if xfs.is_empty():
