@@ -243,6 +243,8 @@ func reset_match() -> void:
 
 
 func stop_all() -> void:
+	if is_instance_valid(_subtitles):
+		_subtitles.call("clear_lines")
 	for g: Variant in _current.keys():
 		_current[g] = {}
 		_queue[g] = []
@@ -1240,6 +1242,8 @@ func _later_when_free(seconds: float, pid: int, category: String, window: float 
 ## True when a chatter line would start right now: nothing from the story channel, nothing playing or queued in the
 ## squad channel, the chatter gap passed, and (Map 0) the inn opening is not running.
 func _squad_channel_free() -> bool:
+	if is_instance_valid(_subtitles) and _subtitles.call("busy"):
+		return false
 	if not _current[GROUP_STORY].is_empty() or not _current[GROUP_PLAYER].is_empty() or not (_queue[GROUP_PLAYER] as Array).is_empty():
 		return false
 	if _now - _last_chatter < float(rules.get("player_chatter_gap", 3.5)):
@@ -1396,6 +1400,9 @@ func _on_round_started(round_number: int, is_special: bool) -> void:
 		_opr("ROUND_START", chance)
 	if _on_map0():
 		_play_radio_round(round_number, "start")
+		# The inn already has a scripted exchange and a spawn line per squad member.
+		if round_number == 1 and get_tree().has_group(&"inn_opening"):
+			return
 	if round_number >= 50:
 		_later(4.0, 0, "EXHAUST", 0.3)
 	else:

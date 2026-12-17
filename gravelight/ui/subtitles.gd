@@ -1,7 +1,5 @@
 extends CanvasLayer
-## Subtitles (VO_SCRIPT §1.5). Created by VOManager as its own child. Shows "SPEAKER: text" bottom-center (T-096: the
-## speaker in the typewriter, the words in the bold body face, the kit's subtitle outline + shadow),
-## story lines above player chatter, max 2 lines of ~42 chars per chunk; long lines are split into timed chunks.
+## One timed caption at a time, including voices outside the VO mixer (inn, radio, quest).
 
 const NAMES: Dictionary = {
 	&"OPR": "THE OPERATOR", &"FAS": "FASBENDER (RADIO)", &"REI": "REINHOLT", &"LSL": "LIESL",
@@ -17,11 +15,14 @@ const COLORS: Dictionary = {
 	&"SER": Color(0.93, 0.89, 0.8), &"VOL": Color(0.78, 0.74, 0.7), &"BRG": Color(0.8, 0.45, 0.4),
 	&"SVR": Color(0.7, 0.78, 0.7), &"RTN": Color(0.72, 0.8, 0.9),
 }
-const STORY: Array[StringName] = [&"OPR", &"FAS", &"REI", &"LSL"]
 const CHUNK_CHARS: int = 84
 const MIN_CHUNK_SECONDS: float = 1.2
 
-var _rows: Dictionary = {}   # "story" / "player" -> {label, chunks, times, t}
+var _label: RichTextLabel
+var _row: Dictionary = {}
+var _pending: Array[Dictionary] = []
+var _recent: Dictionary = {}
+var _clock := 0.0
 var _box: VBoxContainer
 
 
@@ -51,23 +52,22 @@ func _ready() -> void:
 	add_child(_box)
 	var font: Font = MenuKit.font("body_bold")   # the readable body face, bold, for the words
 	var name_font: Font = MenuKit.type_font()
-	for key: String in ["story", "player"]:
-		var l: RichTextLabel = RichTextLabel.new()
-		l.bbcode_enabled = true
-		l.fit_content = true
-		l.scroll_active = false
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size = Vector2(sw, 0)
-		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.add_theme_font_override("normal_font", font)
-		l.add_theme_font_override("bold_font", name_font)   # the speaker's name in the typewriter
-		l.add_theme_font_size_override("normal_font_size", MenuKit.size("hud_subtitle"))
-		l.add_theme_font_size_override("bold_font_size", MenuKit.size("hud_subtitle"))
-		MenuKit.outline(l, "subtitle")
-		l.visible = false
-		_box.add_child(l)
-		_rows[key] = {"label": l, "chunks": PackedStringArray(), "times": PackedFloat32Array(), "i": 0, "t": 0.0, "speaker": &""}
+	var l: RichTextLabel = RichTextLabel.new()
+	l.bbcode_enabled = true
+	l.fit_content = true
+	l.scroll_active = false
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(sw, 0)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_override("normal_font", font)
+	l.add_theme_font_override("bold_font", name_font)   # the speaker's name in the typewriter
+	l.add_theme_font_size_override("normal_font_size", MenuKit.size("hud_subtitle"))
+	l.add_theme_font_size_override("bold_font_size", MenuKit.size("hud_subtitle"))
+	MenuKit.outline(l, "subtitle")
+	l.visible = false
+	_box.add_child(l)
+	_label = l
 	GLBus.vo_line_started.connect(_on_line)
 
 
@@ -107,23 +107,52 @@ static func _clause_end(s: String, min_at: int) -> int:
 	return 0
 
 
-func _on_line(_id: StringName, speaker: StringName, text: String, duration: float) -> void:
+func busy() -> bool:
+	return not _row.is_empty()
+
+
+func clear_lines() -> void:
+	_pending.clear()
+	_recent.clear()
+	_clock = 0.0
+	_row.clear()
+	_label.hide()
+
+
+func _on_line(id: StringName, speaker: StringName, text: String, duration: float) -> void:
 	if not bool(GLSettings.values.get("subtitles", true)):
 		return
-	var key: String = "story" if STORY.has(speaker) else "player"
-	var row: Dictionary = _rows[key]
-	var chunks: PackedStringArray = chunk(text, CHUNK_CHARS)
+	var chunks := chunk(text, CHUNK_CHARS)
+	if chunks.is_empty():
+		return
+	# Exchange parts can share an id. Distinguish them by speaker and spoken words.
+	var key := str(speaker) + "\n" + text.strip_edges()
+	if _recent.has(key):
+		return
+	_recent[key] = INF
 	var times: PackedFloat32Array = []
 	var total: int = maxi(1, text.length())
 	for c: String in chunks:
 		times.append(maxf(MIN_CHUNK_SECONDS, duration * float(c.length()) / float(total)))
-	row["chunks"] = chunks
+	var row := {"key": key, "label": _label, "chunks": chunks}
 	row["times"] = times
 	row["i"] = 0
 	row["t"] = times[0] if times.size() > 0 else duration
 	row["speaker"] = speaker
-	row["slip"] = String(_id).begins_with("op.slip")
-	_show(row)
+	row["slip"] = String(id).begins_with("op.slip")
+	_pending.append(row)
+	if _row.is_empty():
+		_next()
+
+
+func _next() -> void:
+	if not _row.is_empty():
+		# During the opening, remember the whole sequence. Later combat calls may recur.
+		_recent[_row.key] = maxf(60.0, _clock + 3.0)
+	_row = {}
+	if not _pending.is_empty():
+		_row = _pending.pop_front()
+		_show(_row)
 
 
 func _show(row: Dictionary) -> void:
@@ -182,18 +211,25 @@ static func back_alpha(mode: String) -> float:
 
 
 func _process(delta: float) -> void:
-	for key: Variant in _rows.keys():
-		var row: Dictionary = _rows[key]
-		var l: RichTextLabel = row["label"]
-		if not l.visible:
-			continue
-		row["t"] = float(row["t"]) - delta
-		if float(row["t"]) <= 0.0:
-			row["i"] = int(row["i"]) + 1
-			var times: PackedFloat32Array = row["times"]
-			if int(row["i"]) < times.size():
-				row["t"] = times[int(row["i"])]
-			_show(row)
+	if not bool(GLSettings.values.get("subtitles", true)):
+		if not _row.is_empty():
+			clear_lines()
+		return
+	_clock += delta
+	for key: String in _recent.keys():
+		if float(_recent[key]) <= _clock:
+			_recent.erase(key)
+	if _row.is_empty():
+		return
+	_row.t -= delta
+	if _row.t <= 0.0:
+		_row.i += 1
+		if _row.i < _row.times.size():
+			_row.t = _row.times[_row.i]
+			_show(_row)
+		else:
+			_label.hide()
+			_next()
 
 
 ## T-184: during a cutscene the lines sit in the bottom letterbox bar (`bar_px` high), over the frame's black, and
