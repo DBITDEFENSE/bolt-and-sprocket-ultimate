@@ -297,11 +297,15 @@ func _impact_at(at: Vector3, pid: int, automatic: bool) -> void:
 	var inn := Chart.INN.has_point(Vector2(at.x, at.z))
 	var collapse := inn and not destroyed
 	var sequence := history.size()
+	var burst_time := BotProf.t()
 	_burst(at, inn, automatic, sequence, collapse)
+	BotProf.add(&"strike.burst", burst_time)
 	Net.mirror(self, &"_burst", [at, inn, automatic, sequence, collapse])
 	if collapse:
 		GameState.set_flag(Bomber.RUIN)
+	var force_time := BotProf.t()
 	Force.apply(map,at,pid,self,collapse)
+	BotProf.add(&"strike.force", force_time)
 
 
 func _burst(at: Vector3, inn: bool, automatic: bool, sequence: int, collapse: bool) -> void:
@@ -321,12 +325,16 @@ func _burst(at: Vector3, inn: bool, automatic: bool, sequence: int, collapse: bo
 	# A gap belongs to that pending replay. Never append a suffix as a prefix.
 	if not inn and sequence != history.size():
 		return
+	var feedback_time := BotProf.t()
 	Feedback.hit(get_tree(),at)
+	BotProf.add(&"strike.feedback", feedback_time)
 	if DisplayServer.get_name()!="headless":
 		var punch := Comfort.strength(GLSettings.values)
 		var stage := stages[stage_index]
 		stage_index = (stage_index+1)%stages.size()
+		var stage_time := BotProf.t()
 		stage.detonate(at,collapse)
+		BotProf.add(&"strike.stage", stage_time)
 		get_tree().create_timer(0.028).timeout.connect(_fireball.bind(at,punch))
 	if inn:
 		if not collapse:
@@ -345,9 +353,13 @@ func _burst(at: Vector3, inn: bool, automatic: bool, sequence: int, collapse: bo
 
 func _record_impact(at: Vector3, recent: bool, fresh := true) -> void:
 	history.append(at)
+	var geometry_time := BotProf.t()
 	Damage.break_surface(map, at)
+	BotProf.add(&"strike.geometry", geometry_time)
 	if recent:
+		var ground_time := BotProf.t()
 		scars.append(build_scar(map, at, fresh))
+		BotProf.add(&"strike.ground", ground_time)
 		if scars.size() > 8:
 			scars.pop_front().queue_free()
 

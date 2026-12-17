@@ -47,7 +47,7 @@ Read [the plan](MASTER_PLAN.md), [decisions](DECISIONS.md) and [open issues](BLO
 
 ## PART 5 - SET PIECES
 
-- [ ] 5.1 Rocket
+- [x] 5.1 Rocket
 - [ ] 5.2 Ho 229 canopy, outside and inside
 - [ ] 5.3 Pack-a-Punch area under the inn
 

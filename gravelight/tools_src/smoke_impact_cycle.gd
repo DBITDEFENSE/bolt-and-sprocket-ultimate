@@ -75,6 +75,8 @@ func yard_burst() -> void:
 			await RenderingServer.frame_post_draw
 		var times: Array[float] = []
 		var last := Time.get_ticks_usec()
+		BotProf.on = true
+		BotProf.reset()
 		var contact := -1
 		desk._descend(site)
 		for frame in 240:
@@ -84,6 +86,9 @@ func yard_burst() -> void:
 			last = stamp
 			if contact < 0 and not desk.history.is_empty():
 				contact = frame
+		for entry in BotProf.report():
+			if "strike." in entry:
+				print("[strike-perf] ",entry)
 		check(contact >= 0, "contact frame found")
 		if contact > 0:
 			for sample in [["incoming",times.slice(0,contact)],["blast",times.slice(contact,contact+120)]]:

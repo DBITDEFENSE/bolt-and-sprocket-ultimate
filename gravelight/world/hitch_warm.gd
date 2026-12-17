@@ -32,6 +32,8 @@ static func run(map_root: Node, warm: Node = null) -> void:
 	if warm is RenderWarm:
 		last_stats["draws"] = warm_draws(warm as RenderWarm)
 		last_stats["pool_draws"] = warm_pools(map_root, warm as RenderWarm)
+		if map_root != null and map_root.has_node("LaunchDesk"):
+			preload("res://gravelight/world/rocket/impact_ground.gd").warm(warm)
 	var t0: int = Time.get_ticks_usec()
 	var n: int = warm_cards()
 	last_stats["cards"] = n

@@ -5,6 +5,25 @@ const Damage := preload("res://gravelight/world/rocket/surface_damage.gd")
 const Plume := preload("res://gravelight/world/rocket/impact_plume.gd")
 
 
+func test_rock_cluster_keeps_every_transform_without_individual_mesh_nodes() -> void:
+	const Earth := preload("res://gravelight/world/rocket/impact_ground.gd")
+	var scar := Node3D.new()
+	add_child_autofree(scar)
+	var poses := [Transform3D.IDENTITY, Transform3D(Basis.from_scale(Vector3(0.5,0.2,0.1)), Vector3(3,0,-1))]
+	Earth._debris(scar, "char", [])
+	assert_eq(scar.get_child_count(), 0)
+	Earth._debris(scar, "rock_dark", poses)
+	assert_eq(scar.get_child_count(), 1)
+	var cluster := scar.get_child(0) as MultiMeshInstance3D
+	assert_eq(cluster.multimesh.instance_count, poses.size())
+	assert_eq(cluster.material_override, Mats.get_mat("rock_dark"))
+	# The dummy renderer returns identity for every transform read. Run this
+	# comparison in a real rendering backend as part of the Vulkan suite.
+	if DisplayServer.get_name() != "headless":
+		for i in poses.size():
+			assert_true(cluster.multimesh.get_instance_transform(i).is_equal_approx(poses[i]))
+
+
 func test_approach_accelerates_and_rejoins_on_the_same_frame() -> void:
 	assert_eq(Cycle.NOTICE, 5.0)
 	assert_eq(Cycle.DESCENT, 0.9)
