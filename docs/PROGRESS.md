@@ -5,7 +5,7 @@ Read [the plan](MASTER_PLAN.md), [decisions](DECISIONS.md) and [open issues](BLO
 
 ## PART 1 - GAME-BREAKING BUGS
 
-- [ ] 1.1 Zombies get stuck and the round won't end
+- [x] 1.1 Zombies get stuck and the round won't end
 - [ ] 1.2 Zombies and bosses can't reach the airfield
 - [ ] 1.3 End of the runway is bugged
 - [ ] 1.4 Insta-death at ladders

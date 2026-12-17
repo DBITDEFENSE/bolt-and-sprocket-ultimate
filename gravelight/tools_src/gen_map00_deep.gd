@@ -117,10 +117,16 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 			rise.zone_id = zone_box.zone_id
 			rise.kind = &"ground"
 			rise.player_zone_only = true
-			rise.position = Vector3(-2.8,.052,0.7) if title == "Brine Cistern" else Vector3(-2.3,0,2.35)
+			# The usual southwest patch is under the stair landing in Pump
+			# Hall and inside the rock surround at the foot of the last shaft.
+			match title:
+				"Brine Cistern": rise.position = Vector3(-2.8,0.052,0.7)
+				"Pump Hall": rise.position = Vector3(1.85,0,1.75)
+				"The Bottom": rise.position = Vector3(1.55,0,0.77)
+				_: rise.position = Vector3(-2.3,0,2.35)
 			cell.add_child(rise)
 			if title != "Brine Cistern":
-				Props.cyl(art,Vector3(-2.3,0.012,2.35),0.73,0.03,"dirt")
+				Props.cyl(art,rise.position + Vector3.UP * 0.012,0.73,0.03,"dirt")
 		dress(art,title,centre)
 		Workshop.dress(art,title)
 		Atmosphere.dress(art, title)
