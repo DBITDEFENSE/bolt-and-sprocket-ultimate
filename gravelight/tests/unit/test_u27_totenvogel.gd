@@ -93,8 +93,8 @@ func test_phase_ends() -> void:
 
 func test_failsafes() -> void:
 	for stage: int in [1, 2, 3]:
-		var first: float = [0, 42, 70, 80][stage]
-		var repeat: float = [0, 8, 9, 10][stage]
+		var first: float = [0, 55, 64, 90][stage]
+		var repeat: float = [0, 5, 6, 7][stage]
 		assert_false(R.failsafe_due(stage, first - 0.1, 0))
 		assert_true(R.failsafe_due(stage, first, 0))
 		assert_false(R.failsafe_due(stage, first + repeat - 0.1, 1))
