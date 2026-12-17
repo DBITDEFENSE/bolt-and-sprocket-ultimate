@@ -1,6 +1,6 @@
 # PROGRESS
 
-RESUME HERE 2026-12-17. Part 2 item 12 completed on pass/immersion-overhaul. Opening with three bots, duplicate and reset smoke, 58 VO and quest tests passed. Continue with item 13. Playtesting follows item 23.
+RESUME HERE 2026-12-17. Part 2 item 13 completed on pass/immersion-overhaul. Rendered arrival first frame black, map and camera revealed frame 27. Continue with item 14. Playtesting follows item 23.
 
 Previous checkpoint 2026-12-14. Faster Crossroads impacts are on local pass/immersion-overhaul. Stable has *After the Fall* from PR #5. The local follow-up reduces the random warning from eight to five seconds and both final approaches from three seconds to 0.90. The impact has its own debris, smoke, sound and camera feedback. GUT passed 3,962/3,962 across 385 scripts. The real-map checks and a two-player loopback evacuation passed. See the [pass log](CHANGELOG_PASS.md#follow-up--faster-crossroads-impacts). The separate-machine rejoin check and earlier four-player performance work remain open.
 
