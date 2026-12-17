@@ -38,9 +38,11 @@ const MAP: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
 ## T-414 (2026-12-13, a gameplay fix, not an art pass): a parapet and screen at the crypt well's east end
 ## (KryptaWellE/KryptaScreenE) close the drop past Door_Krypta; the new colliders change both bakes.
 ## The recessed west landing, watch office and control archive change both cellar bakes.
+## Burnt-car clearance (2026-12-17) moves the tree and its trunk collider.
+## Polygon changes are confined to x 29.25..59.25 and z -30.75..-13.
 const NAV_FP: Dictionary = {
-	"Navigation": "5616d58134ba9dcfd88ebe95456a54054cf8b255",
-	"NavigationBreachOpen": "031775310fcd0181a3685337ec39a34244c24b62",
+	"Navigation": "e2d37af8df85dbd6a171b252f0c1aeef75f21635",
+	"NavigationBreachOpen": "a2b6c6c27c5706dfc37747848316ebaa263d86c6",
 }
 ## Library-prop triangles within CAM_RADIUS of any capture camera (data/gravelight/capture_cams.json).
 const CAM_RADIUS: float = 12.0
