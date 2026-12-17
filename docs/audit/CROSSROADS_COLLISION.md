@@ -24,3 +24,17 @@ After rebaking, all 12 cover checks passed and the number of review candidates d
 ## Remaining diagnostics
 
 A clear navigation path does not guarantee that a moving body follows every corner. Direct sweeps can catch the nose of stairs, well rims and the C-47's detached wings. Of 63 distinct segments with walker contact, 34 cleared with a parallel shift of 40 cm or less. Verify the remaining contacts with live movement before changing ramps or enlarging collision. The walkability scan does not evaluate every quest state, every prop inside merged art, or continuous bullet coverage.
+
+## Final Crossroads review
+
+The [rendered Part 7 audit](../reports/part7_routes.json) inspected 18,066 meshes. Its 545 review entries comprise 157 merged batches, 131 hidden or conditional pieces, 101 interactions, 13 scenery items and 143 others. The last group includes vegetation and debris, library furniture, small fittings, Deep props, gantry pieces and large batches. Some furniture and edge trees are intentionally visual. A solid box spanning an entire batch would block the spaces between the parts. A hollow passage uses separate wall and floor solids. Review flags remain in the audit. The dummy renderer enumerates some batches differently.
+
+The [headless movement replay](../reports/walker_replay.json) used the open map and a live walker for every one of the 45 distinct straight sweeps reporting contact. Each case tests a short approach and exit from a real computed path, up to two metres either side. The actor uses navigation, sliding, stair and corner steering at 4 m/s with a fresh path budget each physics frame. Director rescue, attacking and other walkers are disabled. All 45 reached their local destination within 0.8 m, with a maximum of 149 ticks. Foreman-only contacts on a further 209 straight segments remain diagnostic. The Foreman normally rotates on other maps and the live Hangar Two test specifically covers him on Crossroads. These trials cannot establish every crowded, closed-gate or boss route.
+
+Run from the project root after import.
+
+~~~powershell
+& $Godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://gravelight/tools_src/smoke_world_routes.tscn -- --walk-clips
+~~~
+
+The optional check returns a failing exit status for any missed approach. Its standard output and .smoke_logs/world_routes.json contain the results.

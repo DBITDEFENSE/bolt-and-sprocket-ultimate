@@ -6,6 +6,8 @@ The player could pass through stable troughs, crates and loose drums. The bank c
 
 [Audit classification](../audit/CROSSROADS_COLLISION.md) and [measurements](part2_cover.json) cover 15,652 meshes. All 12 shot, player, zombie and navigation probes passed. All 2,879 sampled polygon centres had support, clear capsules and valid bounds. All 11,253 routes connected. smoke_tower_zip and the rendered tour with --audit passed. Try shooting past the mangers and climbing onto the tower. Sweep warnings at stair noses and scripted transitions are conservative. 430 visual candidates remain in the diagnostic output, including merged art, props conditionally hidden and interactions. No exhaustive guarantee for arbitrary movement or inaccessible scenery.
 
+The final [live replay](walker_replay.json) resolved all 45 ordinary walker sweep warnings by exercising movement across each flagged section. No rescue or target attack was available. See the [final breakdown](../audit/CROSSROADS_COLLISION.md) for limits and reproduction.
+
 ## 2.2 Open a second Hangar Two exit and supply the control hut
 
 Replaced a 1.6 m choke with two 2.6 m clear openings at x -113.6 and -106.0. One powered 1,000 purchase opens both. Updated the hangar shell and trim, lights, collision and bake. The runtime list in map00.json adds a rifle on the east approach to the hut. See [routes, prices and travel times](../audit/FLOW.md).

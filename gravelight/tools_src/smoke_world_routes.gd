@@ -15,6 +15,8 @@ const NO_PATH := 4
 const NO_SUPPORT := 8
 const LINK := 16
 
+var replay := "--walk-clips" in OS.get_cmdline_user_args()
+var approaches: Dictionary = {}
 var map: MapRoot
 var space: PhysicsDirectSpaceState3D
 var nav: RID
@@ -67,6 +69,7 @@ func _run() -> void:
 func inspect_map(existing: MapRoot) -> bool:
 	map = existing
 	started = Time.get_ticks_msec()
+	approaches.clear()
 	for key: String in counts:
 		counts[key] = 0
 	for collection: Array in [issues, samples, spawns]:
@@ -135,6 +138,8 @@ func inspect_map(existing: MapRoot) -> bool:
 	var ordered := blockers.values()
 	ordered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.count > b.count)
 	report.blocked_segments = ordered
+	if replay:
+		await _walk_clips(ordered)
 	report.duration_s = (Time.get_ticks_msec() - started) / 1000.0
 	var failed := int(counts.failures) > 0 or ("--strict" in OS.get_cmdline_user_args() and int(counts.routes) > int(counts.walker_clear))
 	report.result = "FAIL" if failed else "PASS"
@@ -448,7 +453,81 @@ func _route(a: Vector3, b: Vector3) -> int:
 		flags |= int(cached.flags)
 		if cached.flags != 0:
 			cached.count += 1
+		if replay and cached.flags & CLIP and not cached.has("approach"):
+			# Include the lead-in and exit. A tangent corner alone can be
+			# shorter than the stopping distance or inside a stair nosing.
+			var enter := _lead(path, types, i - 1, -1)
+			var exit := _lead(path, types, i, 1)
+			if enter.distance_to(exit) > 1.0:
+				cached.approach = approaches.size()
+				approaches[cached.approach] = [enter, exit]
 	return flags
+
+
+func _lead(path: PackedVector3Array, types: PackedInt32Array, at: int, step: int) -> Vector3:
+	var position := path[at]
+	var left := 2.0
+	while left > 0.0 and at + step >= 0 and at + step < path.size():
+		var link := mini(at, at + step)
+		if link < types.size() and types[link] == NavigationPathQueryResult3D.PATH_SEGMENT_TYPE_LINK:
+			break
+		at += step
+		var length := position.distance_to(path[at])
+		position = position.move_toward(path[at], left)
+		left -= length
+	return position
+
+
+## Replay only the questionable sections with an actual actor. Suppress
+## recovery, attacks and other bodies so a teleport cannot mask a blockage.
+func _walk_clips(ordered: Array) -> void:
+	var dir := map.director
+	var was_processing := dir.is_physics_processing()
+	var saved_budget := Zombie.repath_budget
+	var per_tick := int(GLData.table("enemies")["repath"]["budget_per_frame"])
+	dir.set_physics_process(false)
+	var tested := 0
+	var arrived := 0
+	for item: Dictionary in ordered:
+		if (int(item.flags) & CLIP) == 0:
+			continue
+		tested += 1
+		if not item.has("approach"):
+			continue
+		var pair: Array = approaches[item.approach]
+		var start := _feet(pair[0])
+		var end := _feet(pair[1])
+		if not start.is_finite() or not end.is_finite():
+			continue
+		var z := dir.activate_reserved(RoundManager.take_extra_spawn(), start + Vector3.UP * 0.04)
+		if z == null:
+			continue
+		z._enter(Zombie.State.CHASE)
+		z.set_physics_process(false)
+		z.force_repath()
+		var ticks := 0
+		while ticks < ceili((start.distance_to(end) / 4.0 + 3.0) * 60.0):
+			await get_tree().physics_frame
+			# The paused director normally renews this every physics tick.
+			Zombie.repath_budget = per_tick
+			z._nav_move(end, 4.0, 1.0 / 60.0, 0.4)
+			ticks += 1
+			if z.global_position.distance_to(end) < 0.8:
+				break
+		var reached := z.global_position.distance_to(end) < 0.8
+		item.walk = {"start":_xyz(start), "goal":_xyz(end), "end":_xyz(z.global_position), "ticks":ticks, "arrived":reached}
+		if reached:
+			arrived += 1
+		else:
+			print("[walk] stopped ", item.hit, " ", item.walk)
+		z.deactivate()
+		dir.on_zombie_returned(z)
+	Zombie.repath_budget = saved_budget
+	dir.set_physics_process(was_processing)
+	if arrived != tested:
+		_issue("walker_replay_failed", "%d of %d" % [tested - arrived, tested], Vector3.ZERO)
+	report.walk_clips = {"arrived":arrived, "tested":tested}
+	print("[walk] ", arrived, "/", tested, " approaches reached")
 
 
 func _segment(a: Vector3,b: Vector3) -> Dictionary:
