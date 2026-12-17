@@ -282,7 +282,9 @@ func arrived() -> bool:
 
 
 func is_stuck() -> bool:
-	return _no_prog_t >= float(_g("stuck", "repath_s", 2.0))
+	# A local nudge can improve the short progress window while leaving
+	# us at the very same wall. Keep reporting the outstanding recovery.
+	return maxf(_no_prog_t, stuck_s()) >= float(_g("stuck", "repath_s", 2.0))
 
 
 ## The goal can't be walked to as things stand: the last plan found no path, or one that ends short of it (behind

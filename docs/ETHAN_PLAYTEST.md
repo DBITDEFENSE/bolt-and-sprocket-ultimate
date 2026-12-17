@@ -269,3 +269,7 @@ Every phase updates this report and PROGRESS.md. Companion Godot UID files are o
 - `launcher/src/playtime.js`
 - `launcher/tests/playtime.js`
 - `launcher/tests/ui.js`
+
+## Traversal follow-up
+
+The Pump Hall training route crosses a deliberate break in the bake. Verified the live navigation link and the physical crossing in `gravelight/bots/training_route.gd`. A short nudge now preserves the long recovery timer in `gravelight/bots/bot_locomotion.gd`. The coverage in `gravelight/tests/unit/test_bot_locomotion.gd` passed 19 tests and the full locomotion smoke passed 63 checks on the last rerun. A previous run missed the randomized horde proximity threshold. Repeat this on a fresh seed.

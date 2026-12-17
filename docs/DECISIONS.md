@@ -1530,3 +1530,5 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-442** Count unpaused, tracked match time locally, with two-minute checkpoints. Do not estimate hours from older saves. Show whole hours and minutes in the launcher with seconds for short first runs.
 
 **T-451 | Playtest gate**. Move reload clip dimensions and Undertow movement constants to gunfeel.json with their original values. The file audit now covers those lines after the new hand refresh.
+
+**T-455 | Workings route and bot recovery**. Accept a gap only across a live, verified navigation link with clearance, support and a valid walk between endpoints. Keep a bot in recovery while its long stuck timer is active so a small nudge cannot reset it.
