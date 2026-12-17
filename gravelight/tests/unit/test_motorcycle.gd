@@ -259,3 +259,20 @@ func test_crashes_use_normal_speed_and_ignore_small_bumps() -> void:
 	assert_eq(MotorcycleRules.crash_damage(2.0, cfg), 0.0)
 	assert_gt(MotorcycleRules.crash_damage(6.0, cfg), 0.0)
 	assert_almost_eq(MotorcycleRules.crash_damage(12.0, cfg), 2.0 * MotorcycleRules.crash_damage(6.0, cfg), 0.001)
+
+
+func test_garage_levels_apply_to_riding_and_hits_without_mutating_defaults() -> void:
+	var base := MotorcycleRules.block("ride")
+	var initial := float(base.top_speed)
+	var tc := MotorcycleRules.block("trample")
+	var tuned := MotorcycleRules.tuned_ride({"ram": 3, "engine": 3, "brakes": 3})
+	var engine_only := MotorcycleRules.tuned_ride({"engine": 3})
+	assert_gt(float(tuned.boost_speed), float(base.boost_speed))
+	assert_gt(MotorcycleRules.speed_step(0.0, 1.0, false, 0.1, tuned), MotorcycleRules.speed_step(0.0, 1.0, false, 0.1, base))
+	assert_lt(MotorcycleRules.speed_step(12.0, -1.0, false, 0.1, tuned), MotorcycleRules.speed_step(12.0, -1.0, false, 0.1, base))
+	var hit := MotorcycleRules.trample(6.0, 0.0, tc, base)
+	assert_eq(hit, MotorcycleRules.trample(6.0, 0.0, tc, engine_only))
+	assert_almost_eq(float(MotorcycleRules.trample(6.0, 0.0, tc, tuned).damage), float(hit.damage) * 1.75, 0.001)
+	assert_true(MotorcycleRules.trample(9.0, 0.0, tc, tuned).lethal)
+	assert_false(MotorcycleRules.trample(9.0, 0.0, tc, base).lethal)
+	assert_eq(float(MotorcycleRules.block("ride").top_speed), initial)

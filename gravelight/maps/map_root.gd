@@ -214,6 +214,7 @@ func _ready() -> void:
 	FlakLine.attach(self)   # T-394: the flak emplacements to buy (flak_line.json "emplacements"; every peer, the host sells)
 	JetpackZombies.attach(self)   # T-295: the Duesenlaeufer (enemies.json "duesenlaeufer": tagged Gangers in rocket packs; every peer, the host decides)
 	if map_id == &"map00_crossroads":
+		preload("res://gravelight/world/motorcycle/krad_garage.gd").attach(self)
 		var convoy := preload("res://gravelight/world/is2_pass.gd").new()
 		convoy.name = "IS2Pass"
 		add_child(convoy)

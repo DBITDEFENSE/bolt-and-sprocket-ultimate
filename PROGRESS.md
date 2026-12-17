@@ -1,6 +1,6 @@
 # PROGRESS
 
-RESUME HERE 2026-12-17. Part 4 item 22 completed on pass/immersion-overhaul. 84 Krad checks, 15 unit tests and riding routes passed. Hold Use for three seconds to repair a disabled bike. Continue with item 23. Playtesting follows item 23.
+RESUME HERE 2026-12-17. Part 4 item 23 completed on pass/immersion-overhaul. Garage renders beside the Inn, all 12 purchases and 84 bike checks passed. See docs/part4_playtest.md. Parts 1-4 ready for playtesting.
 
 Previous checkpoint 2026-12-14. Faster Crossroads impacts are on local pass/immersion-overhaul. Stable has *After the Fall* from PR #5. The local follow-up reduces the random warning from eight to five seconds and both final approaches from three seconds to 0.90. The impact has its own debris, smoke, sound and camera feedback. GUT passed 3,962/3,962 across 385 scripts. The real-map checks and a two-player loopback evacuation passed. See the [pass log](CHANGELOG_PASS.md#follow-up--faster-crossroads-impacts). The separate-machine rejoin check and earlier four-player performance work remain open.
 

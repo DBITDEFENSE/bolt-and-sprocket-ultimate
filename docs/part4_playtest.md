@@ -7,3 +7,18 @@ Look for the motorcycle on its stand in front of the inn. Hold Use to mount. For
 * **Breakdown.** At zero the bike stops, releases the rider and stays disabled. Hold Use on foot beside it for three seconds to repair it for free. Mount separately. Parking, returning to the stand and changing rounds do not repair it.
 
 The Krad is the freely driven ground vehicle. The horse, scripted Sherman and jet retain their own mechanics. Tune speeds, damage and repair time in data/gravelight/motorcycle.json.
+
+## Garage
+
+The lit GARAGE counter stands roughly six meters east of the parked motorcycle, facing the road at (33.4, 0, -2.4). On foot, face the tools and hold Use. Select a row to purchase its next level. Damage, leaving the counter or cancelling closes the menu. The bike can be away from its stand. Purchases affect the team's Krad for the match, including after dismounting, repairs and returns to the stand.
+
+| Track | Level 1 | Level 2 | Level 3 | Scrip by level before discounts |
+| --- | --- | --- | --- | --- |
+| Ram | +25%, lethal at 11 m/s | +50%, 10 m/s | +75%, 9 m/s | 750 / 1,500 / 3,000 |
+| Engine speed and acceleration | +10% and +15% | +20% and +30% | +30% and +45% | 1,000 / 2,000 / 3,500 |
+| Armor | 135 HP | 170 HP | 205 HP | 750 / 1,500 / 2,500 |
+| Braking power | +25% | +50% | +75% | 500 / 1,000 / 1,750 |
+
+The host checks the buyer's distance, funds and expected level. If two players try to buy the same level, only the first pays. Armor adds capacity but a disabled bike still requires a field repair. The shop does not pause a wave.
+
+Automated checks live in smoke_motorcycle, smoke_ride_routes and smoke_krad_garage under gravelight/tools_src. Run the garage scene with a renderer and -- --capture for front and menu images.

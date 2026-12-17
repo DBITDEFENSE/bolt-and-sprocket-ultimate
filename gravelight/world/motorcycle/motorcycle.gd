@@ -158,6 +158,15 @@ func _ready() -> void:
 	_place_picture(1.0)
 
 
+func fit_upgrades(levels: Dictionary) -> void:
+	_r = MotorcycleRules.tuned_ride(levels)
+	var previous := max_health
+	max_health = float(_blk("crash").health) + int(levels.get("armor", 0)) * float(_blk("garage").armor.hp)
+	# Armor adds usable capacity. It cannot secretly repair a disabled bike.
+	if health > 0.0:
+		health = clampf(health + max_health - previous, 0.0, max_health)
+
+
 func _blk(key: String) -> Dictionary:
 	return MotorcycleRules.block(key)
 
