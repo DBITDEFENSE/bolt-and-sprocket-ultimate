@@ -217,7 +217,7 @@ func _run() -> void:
 	var way: Array = _path(start, BotBrain._front_of(sw))
 	var crossed: PackedStringArray = []
 	if bool(way[0]):
-		for id: StringName in [&"door_cellar", &"door_lager", &"door_dynamo", &"door_old_cellar", &"door_stable", &"door_upstairs", &"door_yard", &"door_front", &"door_gate"]:
+		for id: StringName in [&"door_cellar", &"door_lager", &"door_dynamo", &"door_dynamo_service", &"door_old_cellar", &"door_stable", &"door_upstairs", &"door_yard", &"door_front", &"door_gate"]:
 			var d: BuyDoor = _door(id)
 			if d != null and ZombieDirector.door_crossed(d, way[3] as PackedVector3Array):
 				crossed.append(String(id))
@@ -289,7 +289,7 @@ func _run() -> void:
 		_check(zs2 != null and zs2.is_active(4) and not zs2.is_active(3), "%s feeds its room from round 4" % sid2)
 	# the navmesh joins the rooms, the vault and the bay
 	for row2: Array in [["the stair foot", Vector3(26.0, CY, 20.6), "the lever", BotBrain._front_of(sw)], ["the bay", Vector3(38.2, CY, 25.95), "the Crucible", BotBrain._front_of(cru)],
-			["the dynamo sump", Vector3(35.2, CY, 37.9), "the breach", Vector3(24.9, CY, 20.3)], ["the tuns' south side", Vector3(30.0, CY, 35.8), "the coal chute", Vector3(34.2, CY, 29.4)]]:
+			["the dynamo sump", Vector3(35.2, -4.4, 37.9), "the breach", Vector3(24.9, CY, 20.3)], ["the tuns' south side", Vector3(30.0, CY, 35.8), "the coal chute", Vector3(34.2, CY, 29.4)]]:
 		var r2: Array = _path(row2[1], row2[3])
 		_check(bool(r2[0]) and float(r2[1]) < 70.0, "navmesh: %s -> %s (%.1f m)" % [row2[0], row2[2], float(r2[1])])
 

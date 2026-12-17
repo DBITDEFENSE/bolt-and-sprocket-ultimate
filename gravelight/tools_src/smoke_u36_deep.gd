@@ -45,7 +45,28 @@ func check_facing() -> void:
 		check(row.verdict == "OK", "facing %s (%s)" % [path, row.verdict])
 		count += 1
 	check(count >= 30, "includes generated landings, prompts and mine pickups")
-	check(boards == 6, "both smugglers' runs, the store, two drifts and the rail gallery")
+	check(boards == 7, "both smugglers' runs, the store, two drifts, the rail gallery and the control hut")
+
+func check_drift(x: float, north: float, south: float, label: String) -> void:
+	# Check both room mouths as well as the run itself. Ignore the low
+	# duckboards. A centre-line path alone would miss a pinched seam.
+	var space := map.get_world_3d().direct_space_state
+	var probe := PhysicsShapeQueryParameters3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(3.98,1.76,south-north+0.55)
+	probe.shape = box
+	probe.collision_mask = 1
+	probe.transform = Transform3D(Basis(),Vector3(x,-8.98,(north+south)/2))
+	check(space.intersect_shape(probe,1).is_empty(),label+" four metres clear, including both mouths")
+	var nav := map.get_world_3d().navigation_map
+	for side: float in [-1.95,1.95]:
+		var a := Vector3(x+side,-10,north+1.1)
+		var b := Vector3(x+side,-10,south-1.1)
+		var path := NavigationServer3D.map_get_path(nav,a,b,true,1)
+		var clear := path.size() >= 2 and path[0].distance_to(a)<0.02 and path[-1].distance_to(b)<0.02
+		for pt: Vector3 in path:
+			clear = clear and absf(pt.x-a.x)<0.02
+		check(clear,"%s straight navigation at x=%.2f" % [label,a.x])
 
 func run() -> void:
 	Campaign.reset()
@@ -59,6 +80,8 @@ func run() -> void:
 	RoundManager.stop()
 	deep = map.get_node("TheDeep")
 	check_facing()
+	check_drift(18,-42,6,"Salt Drift")
+	check_drift(10,22,38,"Well Drift")
 	var piles := get_tree().get_nodes_in_group(&"dig_spots")
 	check(piles.size() == 9, "nine dig spots")
 	var pile: Node = piles[0]
@@ -72,7 +95,12 @@ func run() -> void:
 	map.player.weapons.grenades = map.player.weapons.grenade_max()
 	pile.interact(map.player)
 	check("200 Scrip" in deep.toast.text and "Empty" in pile.get_prompt(map.player), "full pouch pays coins and reports empty pile")
-	check("refilled" in pile.give(map.player, "ammo"), "ammo result names weapon")
+	var gun: WeaponInstance = map.player.weapons.current()
+	gun.reserve -= 1
+	check("refilled" in pile.give(map.player, "ammo") and gun.is_full(), "ammo result names weapon")
+	var wallet := Economy.get_scrip(1)
+	check("coins" in pile.give(map.player, "ammo") and Economy.get_scrip(1) > wallet,
+		"full weapon pays a real coin reward instead of wasting the dig")
 	map.player.weapons.grenades = 0
 	check("frag" in pile.give(map.player, "grenade"), "grenade result")
 	pile.cfg = old_cfg

@@ -8,6 +8,8 @@ const SPECIAL := ["screamer", "bordschuetze", "fuhrmann", "winder", "suited", "b
 	"der_kielholer", "der_koloss", "kranfuehrer", "bordwart", "testpilot", "paul", "the_slender"]
 const CIVIL := ["villager", "dockworker", "labstaff", "technician", "miner", "miner_b", "miner_c", "sailor"]
 const MILITARY := ["soldier", "ganger", "paratrooper", "mp"]
+const HEAD_SHIFT := 4
+const HEAD_CHOICES := 3
 static var _slices: Dictionary = {}
 static var _pairs: Dictionary = {}
 
@@ -31,8 +33,42 @@ static func choose(kind: String, kit: String, female: bool, roll: int) -> Array:
 	var pool: Array = MILITARY if torso in MILITARY else CIVIL
 	var head := torso
 	if torso in pool:
-		head = "nurse" if female else str(pool[posmod(pool.find(torso) + posmod(roll >> 4, 3), pool.size())])
+		head = "nurse" if female else str(pool[posmod(pool.find(torso) + posmod(roll >> HEAD_SHIFT, HEAD_CHOICES), pool.size())])
 	return [torso, head]
+
+
+## Use the real appearance selector without rolling the match RNG. Each block
+## of 16 rolls covers all uniforms and the rarer winder for one head offset.
+## Only slice the surfaces the opening waves can use. Share a coat's rest-space
+## deformation across heads, leaving complete ArrayMeshes lazy until a spawn.
+static func warm_opening(variants: Dictionary) -> int:
+	var before := _slices.size()
+	var rows: Dictionary = GLData.table("anim")["kits"]
+	for kit: String in variants:
+		if not rows.has(kit) or float(variants[kit]) <= 0.0:
+			continue
+		var row: Dictionary = rows[kit]
+		var share := float(row.get("female",0.0))
+		var warmed: Dictionary = {}
+		for female: bool in [false,true]:
+			if (female and share <= 0.0) or (not female and share >= 1.0):
+				continue
+			for roll in (HEAD_CHOICES << HEAD_SHIFT):
+				var pair := choose("ganger",kit,female,roll)
+				if not warmed.has(pair[1] + "/face"):
+					_slice(pair[1],true)
+					warmed[pair[1] + "/face"] = true
+				if warmed.has(pair[0]):
+					continue
+				warmed[pair[0]] = true
+				var coat := _slice(pair[0],false)
+				if coat.is_empty():
+					continue
+				var shapes: Dictionary = coat.get_or_add("shapes",{})
+				for build: String in row.get("builds",["medium"]):
+					if build != "medium" and not shapes.has(build):
+						shapes[build] = _build_shape(coat.arrays,build)
+	return _slices.size() - before
 
 
 static func fit(kit: String, build: String, female: bool, kind: String, roll: int) -> ArrayMesh:
@@ -81,6 +117,7 @@ static func assemble(torso: String, head: String, build: String = "medium") -> A
 	if face.is_empty() or cloth.is_empty():
 		return null
 	var m := ArrayMesh.new()
+	var cuts: Array = []
 	for surface: Dictionary in [face, cloth]:
 		var i := m.get_surface_count()
 		# Shared heads can have different edge errors. Pair levels by
@@ -93,10 +130,19 @@ static func assemble(torso: String, head: String, build: String = "medium") -> A
 		for rank in mini(a.size(), b.size()):
 			var error := maxf(float(a[rank]), float(b[rank]))
 			shared[error] = face.lods[a[rank]] if i == 0 else cloth.lods[b[rank]]
-		var arrays: Array = surface.arrays if i == 0 else _build_shape(surface.arrays, build)
+		var arrays: Array = surface.arrays
+		if i == 1 and build != "medium":
+			var shapes: Dictionary = cloth.get_or_add("shapes", {})
+			if not shapes.has(build):
+				shapes[build] = _build_shape(arrays, build)
+			arrays = shapes[build]
+		# Body widths change positions, never weights. Share the lazy binding
+		# cache across builds but always cut the actual displayed vertices.
+		cuts.append([arrays, surface.get_or_add("cut_binding", {})])
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], shared, PORTRAIT.FLAGS)
 		m.surface_set_material(i, surface.mat)
 		m.surface_set_name(i, "skin" if i == 0 else "kit")
+	m.set_meta("cast_cut_sources", cuts)
 	m.set_meta("cast_id", torso)
 	m.set_meta("cast_head", head)
 	m.set_meta("cast_build", build)

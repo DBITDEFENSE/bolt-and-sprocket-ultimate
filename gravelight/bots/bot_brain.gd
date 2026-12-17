@@ -80,6 +80,8 @@ var bonus_said: bool = false
 ## Player bot mode (T-071, PlayerBot): this brain plays the local human's own survivor (BotSquad.player_bot, not
 ## in squad.brains), and its trainer (BotTrainer) runs the lead_train action.
 var is_player_bot: bool = false
+const Crossroads := preload("res://gravelight/bots/bot_crossroads.gd")
+var crossroads: Crossroads
 var trainer: BotTrainer = null
 ## T-071 pass 3: the player bot's crawler break (AgentCrawler; null for the bots).
 var crawler: AgentCrawler = null
@@ -407,11 +409,15 @@ func _physics_process(delta: float) -> void:
 		squad.think_seq += 1
 	loco.clear_look()   # a look lasts one frame: the aim layer (or the executor) asks again every frame
 	var pt: int = BotProf.t()
-	if player.has_meta(&"deep") and player.get_meta(&"deep").bot_step(player,loco):
+	if aim.break_free():
+		loco.stop()   # U10 (T-163): held by a boss's grab: knife it free (the action waits)
+	elif action == "crossroads":
+		crossroads.run(delta)
 		if player.carry != null:
 			return
-	elif aim.break_free():
-		loco.stop()   # U10 (T-163): held by a boss's grab: knife it free (the action waits)
+	elif player.has_meta(&"deep") and player.get_meta(&"deep").bot_step(player,loco):
+		if player.carry != null:
+			return
 	else:
 		actions.run(action, delta)
 	if BotProf.on:
@@ -557,6 +563,11 @@ func _think() -> void:
 			drop_task()
 	if setpieces != null and setpieces.wants_control() and best != "revive" 			and (setpieces.urgent() or not (["retreat", "cover"].has(best) and float(scores.get(best, 0.0)) > 0.8)):
 		best = "setpiece"   # U10 (T-163): a rail in a breach's pull, shelter from the meteors, the wing walk, the vent
+	if player.has_meta(&"deep") and not player.is_companion:
+		if crossroads == null:
+			crossroads = Crossroads.new(self, player.get_meta(&"deep"))
+		if not _sticky and my_cr == null and crossroads.choose(best, now):
+			best = "crossroads"
 	top3 = BotUtility.top(scores, 3)
 	BotProf.add(&"think.score", pt)
 	if best != action and (now - _action_t >= float(_acfg.get("min_action_s", 0.4)) or action == "idle" or best == "retreat" or best == "revive" or best == "setpiece"):
@@ -1485,11 +1496,19 @@ static func _front_of(node: Interactable) -> Vector3:
 	return p
 
 
+## Each mine floor is a separate walking island. The squad has to board a
+## shaft before asking for a walking path to a shop on another level.
+func same_walk_level(pos: Vector3) -> bool:
+	return not player.has_meta(&"deep") or Crossroads.floor_id(pos.y) == Crossroads.floor_id(player.global_position.y)
+
+
 ## T-237: the answer is kept per half-metre cell for REACH_TTL_S. Whether a spot can be reached changes when a
 ## door opens or a zone unlocks (the answers are dropped then: the stamp below, and BotSquad._on_door_opened) or
 ## the bot ends up on another island of the navmesh, not from one think to the next; the errand list asked for every machine, wall gun, door and window in range
 ## again each second (a path query each, 2 to 9 ms a list on Map 0).
 func _reachable(p: Vector3) -> bool:
+	if not same_walk_level(p):
+		return false
 	if not BotProf.opt:
 		return _reachable_now(p)
 	# the world as the answers knew it: the open zones' layers and how many doors stand open (a door opened by a
@@ -1790,6 +1809,8 @@ func use_height_ok(node: Node3D, feet: Vector3) -> bool:
 ## for a machine over a stairwell or the cellar's ceiling was the floor below: the bot walked there and stood under
 ## it. Cached for a few seconds, like stand_point.
 func shop_stand(node: Node3D) -> Vector3:
+	if not same_walk_level(node.global_position):
+		return Vector3.INF
 	var key: int = node.get_instance_id()
 	var cached: Variant = _shop_stand_cache.get(key)
 	if cached is Array and squad.time() - float((cached as Array)[0]) < 4.0:

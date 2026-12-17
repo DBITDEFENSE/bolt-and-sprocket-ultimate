@@ -394,6 +394,14 @@ static func _build_mine(key: String) -> Material:
 			sc.rim_enabled = true
 			sc.rim = 0.6
 			return sc
+		"deep_halite":
+			var vein := _flat(Color("548088"),0.285)
+			vein.emission_enabled = true
+			vein.emission = Color("69b6b5")
+			vein.emission_energy_multiplier = 0.37
+			vein.rim_enabled = true
+			vein.rim = 0.32
+			return vein
 		"salt_crystal_lit":   # chandelier drops with the power on
 			var scl: StandardMaterial3D = _glow(Color(1.0, 0.86, 0.72), 2.2)
 			scl.albedo_color = Color(0.9, 0.84, 0.82)

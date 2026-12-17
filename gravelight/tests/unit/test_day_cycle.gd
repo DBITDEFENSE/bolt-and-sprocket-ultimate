@@ -99,7 +99,7 @@ func _rig() -> Array:
 	return [m, we.environment, moon, d]
 
 
-func test_night_leaves_the_map_as_authored_and_noon_is_day() -> void:
+func test_night_uses_the_configured_moon_and_noon_is_day() -> void:
 	var rig: Array = _rig()
 	var env: Environment = rig[1]
 	var moon: DirectionalLight3D = rig[2]
@@ -116,7 +116,8 @@ func test_night_leaves_the_map_as_authored_and_noon_is_day() -> void:
 	assert_true(env.fog_light_color.is_equal_approx(DayCycle.night_air("fog_light_color", Color(0.07, 0.09, 0.15), n)))
 	assert_almost_eq(moon.light_energy, float(nk[0]), 0.0001)
 	assert_true(moon.light_color.is_equal_approx(nk[1]))
-	assert_true(moon.global_basis.is_equal_approx(basis0), "the moon stands where it was authored")
+	var midnight := DayCycle.night_moon_basis(basis0, n)
+	assert_true(moon.global_basis.is_equal_approx(midnight), "the configured rotation applies to the original moon")
 	d.hold_hour(12.0)
 	d._process(0.016)
 	assert_almost_eq(env.ambient_light_energy, float(d.cfg["ambient_energy_day"]), 0.001)
@@ -127,7 +128,7 @@ func test_night_leaves_the_map_as_authored_and_noon_is_day() -> void:
 	d.hold_hour(0.0)
 	d._process(0.016)
 	assert_almost_eq(env.ambient_light_energy, float(DayCycle.night_air("ambient_light_energy", 0.3, n)), 0.0001, "and the night comes back exactly")
-	assert_true(moon.global_basis.is_equal_approx(basis0))
+	assert_true(moon.global_basis.is_equal_approx(midnight), "the second night does not accumulate rotation")
 
 
 func test_the_day_is_blended_over_what_other_scripts_write() -> void:

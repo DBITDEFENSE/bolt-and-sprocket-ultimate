@@ -335,6 +335,7 @@ const m = new GameManager({ dataDir: path.join(tmp, 'data'), config, getSettings
     assert.strictEqual(c.exe, pm.godotExe());
     assert.strictEqual(c.opts.detached, true, 'the game outlives the launcher');
     assert.strictEqual(c.opts.windowsHide, false, 'windowsHide would start the game window hidden');
+    assert.strictEqual(c.opts.env, undefined, 'ordinary launches inherit the environment');
     assert.ok(!c.opts.shell, 'no shell: spaces and quotes cannot split arguments');
     assert.strictEqual(c.opts.cwd, pm.gameDir);
     assert.strictEqual(c.opts.stdio[0], 'ignore');
@@ -344,6 +345,42 @@ const m = new GameManager({ dataDir: path.join(tmp, 'data'), config, getSettings
     assert.match(log, /PLAY/); assert.doesNotMatch(log, /--render-thread/);
     assert.deepStrictEqual((await pm.status()).game.pid, 4243);
     await assert.rejects(pm.play(), (e) => e.code === 'running', 'a second PLAY while the first game runs is refused');
+  });
+  await t('play: safe workers are local to the Windows game and preserve inherited features', async () => {
+    const { pm, st, calls } = fakeGame();
+    const env = { GODOT_EDITOR_CUSTOM_FEATURES: 'qa,extra', Path: 'example' };
+    const limited = pm.playEnvironment(true, env);
+    assert.deepStrictEqual(limited, { GODOT_EDITOR_CUSTOM_FEATURES: 'qa,extra,gl_safe_workers', Path: 'example' });
+    assert.strictEqual(env.GODOT_EDITOR_CUSTOM_FEATURES, 'qa,extra');
+    assert.deepStrictEqual(pm.playEnvironment(true, limited), limited);
+    assert.strictEqual(pm.playEnvironment(false, env), undefined);
+    pm.platform = 'linux';
+    assert.strictEqual(pm.playEnvironment(true, env), undefined);
+    pm.platform = 'win32';
+    st.safeMode = true;
+    const before = process.env.GODOT_EDITOR_CUSTOM_FEATURES;
+    await pm.play();
+    assert.ok(calls[0].opts.env.GODOT_EDITOR_CUSTOM_FEATURES.split(',').includes('gl_safe_workers'));
+    assert.strictEqual(process.env.GODOT_EDITOR_CUSTOM_FEATURES, before);
+  });
+  await t('play: a native startup crash offers a one-time safe retry on default render settings', async () => {
+    const { pm, st, ev, calls } = fakeGame();
+    await pm.play();
+    assert.strictEqual(pm.game.renderThread, false);
+    pm.onGameExit(pm.game, -1073740940, null);
+    const failed = () => ev.find(([name, g]) => name === 'game' && g.state === 'failed')?.[1];
+    assert.strictEqual(failed().offerSafe, true);
+    ev.length = 0;
+    await pm.play({ safe: true });
+    assert.ok(calls[1].opts.env.GODOT_EDITOR_CUSTOM_FEATURES.split(',').includes('gl_safe_workers'));
+    assert.strictEqual(st.safeMode, false);
+    pm.onGameExit(pm.game, -1073740940, null);
+    assert.strictEqual(failed().offerSafe, false);
+    ev.length = 0;
+    await pm.play();
+    assert.strictEqual(calls[2].opts.env, undefined);
+    pm.onGameExit(pm.game, 1, null);
+    assert.strictEqual(failed().offerSafe, false);
   });
   await t('play: an exit within seconds reports failed with the exit reason, the log lines and the safe-mode offer', async () => {
     const { pm, ev, setBehave, st } = fakeGame();
@@ -379,7 +416,7 @@ const m = new GameManager({ dataDir: path.join(tmp, 'data'), config, getSettings
     assert.ok(failure);
     assert.match(failure.reason, /heap corruption/);
     assert.strictEqual(failure.early, false);
-    assert.strictEqual(failure.offerSafe, false);
+    assert.strictEqual(failure.offerSafe, true);
   });
   await t('play: a game that keeps running past the start window, then quits, is a normal exit (no error)', async () => {
     const { pm, ev, setBehave } = fakeGame();

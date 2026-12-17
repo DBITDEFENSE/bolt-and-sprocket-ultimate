@@ -15,8 +15,8 @@
     2400,
     633
   ],
-  "baked_at": "2026-12-13T23:05:21",
-  "poi_signature": "57a3446474b8ab3d4a7575c554448339",
+  "baked_at": "2026-12-17T03:15:06",
+  "poi_signature": "3750cd9b59e723fb3cb1539dacfca077",
   "floors": [
     {
       "id": "cellar",
@@ -173,6 +173,60 @@
       ]
     },
     {
+      "id": "MASCHINENRAUM",
+      "name": "The Dynamo Room",
+      "y_min": -4.90000009536743,
+      "y_max": -0.5,
+      "polys": [
+        [
+          [
+            29.5,
+            37.0
+          ],
+          [
+            34.0,
+            37.0
+          ],
+          [
+            34.0,
+            43.0
+          ],
+          [
+            29.5,
+            43.0
+          ]
+        ],
+        [
+          [
+            34.0,
+            31.0
+          ],
+          [
+            50.0,
+            31.0
+          ],
+          [
+            50.0,
+            43.0
+          ],
+          [
+            34.0,
+            43.0
+          ]
+        ]
+      ],
+      "ys": [
+        [
+          -4.9,
+          -0.5
+        ],
+        [
+          -4.9,
+          -0.5
+        ]
+      ]
+    },
+    {
       "id": "LAGERKELLER",
       "name": "The Lagering Vault",
       "y_min": -3.70000004768372,
@@ -194,38 +248,6 @@
           [
             24.0,
             37.0
-          ]
-        ]
-      ],
-      "ys": [
-        [
-          -3.7,
-          -0.5
-        ]
-      ]
-    },
-    {
-      "id": "MASCHINENRAUM",
-      "name": "The Dynamo Room",
-      "y_min": -3.70000004768372,
-      "y_max": -0.5,
-      "polys": [
-        [
-          [
-            34.0,
-            31.0
-          ],
-          [
-            44.0,
-            31.0
-          ],
-          [
-            44.0,
-            39.0
-          ],
-          [
-            34.0,
-            39.0
           ]
         ]
       ],
@@ -1389,11 +1411,11 @@
           ],
           [
             -60.35,
-            28.65
+            29.0
           ],
           [
             -83.65,
-            28.65
+            29.0
           ]
         ]
       ],
@@ -1421,11 +1443,11 @@
           ],
           [
             -98.35,
-            28.65
+            29.0
           ],
           [
             -121.65,
-            28.65
+            29.0
           ]
         ]
       ],
@@ -2728,8 +2750,8 @@
       "id": "crucible:Gameplay/Crucible",
       "type": "crucible",
       "pos": [
-        37.5,
-        -3.2,
+        42.0,
+        -4.1,
         31.95
       ],
       "floor": 0,
@@ -2799,6 +2821,25 @@
       }
     },
     {
+      "id": "door:Gameplay/Door_DynamoService",
+      "type": "door",
+      "pos": [
+        31.15,
+        -3.2,
+        37.0
+      ],
+      "floor": 0,
+      "label": "Dynamo Room",
+      "price": 1000,
+      "node_path": "Gameplay/Door_DynamoService",
+      "key": "Gameplay/Door_DynamoService",
+      "data": {
+        "door_id": "door_dynamo_service",
+        "opens_zone": "MASCHINENRAUM",
+        "requires_power": false
+      }
+    },
+    {
       "id": "door:Gameplay/Door_Front",
       "type": "door",
       "pos": [
@@ -2851,6 +2892,25 @@
       "key": "Gameplay/Door_Hangar2",
       "data": {
         "door_id": "door_hangar2",
+        "opens_zone": "HALLE_ZWEI",
+        "requires_power": false
+      }
+    },
+    {
+      "id": "door:Gameplay/Door_Hangar2West",
+      "type": "door",
+      "pos": [
+        -113.6,
+        0.0,
+        28.83
+      ],
+      "floor": 1,
+      "label": "Hangar Two",
+      "price": 1000,
+      "node_path": "Gameplay/Door_Hangar2West",
+      "key": "Gameplay/Door_Hangar2West",
+      "data": {
+        "door_id": "door_hangar2_west",
         "opens_zone": "HALLE_ZWEI",
         "requires_power": false
       }
@@ -3173,8 +3233,8 @@
       "type": "perk",
       "pos": [
         42.3,
-        -3.2,
-        38.42
+        -4.4,
+        42.42
       ],
       "floor": 0,
       "label": "Magpie Mead",
@@ -3325,8 +3385,8 @@
       "id": "power_switch:Gameplay/Kellerschalter",
       "type": "power_switch",
       "pos": [
-        40.5,
-        -2.9,
+        45.0,
+        -4.1,
         31.35
       ],
       "floor": 0,
@@ -3557,12 +3617,12 @@
     {
       "kind": "stairs",
       "a": [
-        26.08,
+        26.0,
         -3.38,
         15.95
       ],
       "b": [
-        26.08,
+        26.0,
         0.0,
         15.95
       ],

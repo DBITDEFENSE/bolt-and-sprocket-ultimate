@@ -53,6 +53,9 @@ const GLOW_CORE: Color = Color(0.5, 0.16, 0.95)     # what burns in the ribcage 
 const BRASS := Color(0.72, 0.49, 0.23)
 const HIDE := Color(0.275, 0.144, 0.069)
 const SELVEDGE := Color(0.73, 0.60, 0.37)
+const OXBLOOD := Color(0.57, 0.065, 0.045)
+const WOOL := Color(0.92, 0.77, 0.50)
+const STEEL := Color(0.36, 0.415, 0.46)
 
 static var _cache: Dictionary = {}
 static var _mat_cache: Dictionary = {}
@@ -118,6 +121,15 @@ static func tack_mesh(item: String) -> ArrayMesh:
 	var key := "tack:" + item
 	if not _cache.has(key):
 		_cache[key] = _Builder.new().accessory(item)
+	return _cache[key]
+
+
+## One shared skin for the moving tack, even on the fully dressed horse.
+## The host supplies a cleaned list in purchase order, including in replays.
+static func fitted_mesh(owned: Array) -> ArrayMesh:
+	var key := "fitted:" + ",".join(owned)
+	if not _cache.has(key):
+		_cache[key] = _Builder.new().fitted(owned)
 	return _cache[key]
 
 
@@ -927,6 +939,111 @@ class _Builder:
 		tube("metal", path, 0.004, HorseMesh.BRASS, [[bone, 1.0]], 5)
 		tube("metal", [p + Vector3.UP * 0.025, p + Vector3.DOWN * 0.009], 0.0035, HorseMesh.BRASS, [[bone, 1.0]], 4)
 
+	func fitted(owned: Array) -> ArrayMesh:
+		var bl := HorseMesh.bones()
+		for i: int in bl.size():
+			bone_ix[bl[i][0]] = i
+		if "shoes" in owned:
+			_gaiters()
+		if "saddle" in owned:
+			_saddlecloth()
+		if "barding" in owned:
+			_face_guard()
+		_crest(owned)
+		return _finish("noriker", true)
+
+	## Cloth gaiters sit between hock and fetlock. The iron remains on the
+	## rotating hoof, so it doesn't twist these wraps when the foot breaks over.
+	func _gaiters() -> void:
+		for leg: int in 4:
+			var joints := HorseMesh.leg_joints(leg)
+			var high: Vector3 = joints[2]
+			var low: Vector3 = joints[3]
+			var bind := [HorseGait.LEG_NAMES[leg] + "_C", 1.0]
+			var sections: Array = []
+			for k: float in [0.19, 0.22, 0.27, 0.31, 0.32, 0.5, 0.68, 0.70, 0.74, 0.79, 0.82]:
+				var color := HorseMesh.OXBLOOD
+				if k <= 0.22 or k >= 0.79:
+					color = HorseMesh.HIDE.darkened(0.4)
+				elif k <= 0.31 or k >= 0.7:
+					color = HorseMesh.WOOL
+				var radius := 0.056 + 0.014 * absf(k - 0.5) * 3.0
+				sections.append(ring(high.lerp(low, k), Vector3.RIGHT, Vector3.FORWARD, radius, radius + 0.013, 0.0, bind, color))
+			loft("cloth", sections, 12, [], [true, true], Callable(), 0.0, 0.04)
+			for i: int in [0, -2]:
+				var p := ring_point(sections[i], signf(high.x) * PI * 0.5)
+				blob("metal", p, Vector3(0.007, 0.011, 0.011), HorseMesh.BRASS, bind, 6)
+
+	## Shaped wool skirt with a double woven border and bound front edge.
+	func _saddlecloth() -> void:
+		var sections: Array = []
+		for z: float in [-0.51, -0.47, -0.45, -0.44, -0.25, 0.0, 0.25, 0.45, 0.55, 0.56, 0.59, 0.63]:
+			var st := _barrel_at(z)
+			var p := Vector3(0, (float(st[1]) + float(st[2])) * 0.5, z)
+			var high := (float(st[1]) - float(st[2])) * 0.5
+			var edge := (z > 0.55 and z < 0.6) or (z < -0.44 and z > -0.48)
+			var color := func(th: float) -> Color:
+				if edge or (absf(th) > 1.9 and absf(th) < 2.04):
+					return HorseMesh.WOOL
+				return HorseMesh.OXBLOOD.darkened(0.18 * absf(sin(7.0 * th)))
+			sections.append(ring(p, Vector3.RIGHT, Vector3.UP, st[3], high, st[4], ["Body", 1.0], color))
+		loft("cloth", sections, 34, [-0.34, 0.34], [false, false], Callable(), 0.023)
+		for sx: float in [-1.0, 1.0]:
+			var edge: Array = []
+			for section: Dictionary in sections:
+				edge.append(_barrel_point(_barrel_at(section.c.z), sx * TAU * 0.34, 0.024))
+			tube("leather", edge, 0.009, HorseMesh.HIDE, [["Body", 1.0]], 5)
+
+	## Keep the eyes and muzzle uncovered. Brass trim follows the nasal ridge.
+	func _face_guard() -> void:
+		var sections: Array = []
+		var bind := ["Head", 1.0]
+		for data: Array in [[0.005, 0.105, 0.149], [0.07, 0.132, 0.157], [0.14, 0.085, 0.158],
+				[0.22, 0.105, 0.151], [0.33, 0.104, 0.14], [0.43, 0.055, 0.124]]:
+			var p := HorseMesh.head_point(data[0], 0.0, -0.008)
+			sections.append(ring(p, Vector3.RIGHT, HorseMesh.HEAD_FRONT, data[1], data[2], 0, bind, HorseMesh.STEEL))
+		loft("metal", sections, 10, [-0.14, 0.14], [false, false])
+		for pos: float in [-0.14, 0.0, 0.14]:
+			var rib: Array = []
+			for r: Dictionary in sections:
+				rib.append(ring_point(r, TAU * pos))
+			tube("metal", rib, 0.007, HorseMesh.BRASS, [bind], 6)
+		for sx: float in [-1.0, 1.0]:
+			var boss := HorseMesh.head_point(0.025, sx * 0.12, 0.025)
+			blob("metal", boss, Vector3(0.022, 0.046, 0.047), HorseMesh.BRASS, bind, 12)
+			blob("leather", boss + Vector3.RIGHT * sx * 0.014, Vector3(0.016, 0.03, 0.032), HorseMesh.OXBLOOD, bind)
+
+	## Visible from the saddle. A bound poll strap, then a martingale at the
+	## withers, then overlapping steel neck plates. Reuse the neck's own blend
+	## weights and sections so the folds articulate with each stride.
+	func _crest(owned: Array) -> void:
+		var path := _neck_path()
+		for i: int in range(1, 6):
+			var plate := i in [2, 3, 4]
+			if (plate and "barding" not in owned) or (i == 1 and "saddle" not in owned) or (i == 5 and "shoes" not in owned):
+				continue
+			var rows: Array = []
+			for f: float in [-0.57, -0.45, 0.35, 0.51]:
+				var blend := absf(f) * (1.0 if plate else 0.46)
+				var j := i + (1 if f > 0 else -1)
+				var a := _neck_at(path, i)
+				var b := _neck_at(path, j)
+				var p := (a[0] as Vector3).lerp(b[0], blend)
+				var dorsal := (a[1] as Vector3).lerp(b[1], blend).normalized()
+				var extra := 0.066 + (0.015 if f < -0.4 else 0.0)
+				var tint := HorseMesh.STEEL if plate else HorseMesh.OXBLOOD
+				rows.append(ring(p, Vector3.RIGHT, dorsal, lerpf(a[2], b[2], blend) + 0.037,
+					lerpf(a[3], b[3], blend) + extra, 0.23, path[i][4], tint))
+			loft("metal" if plate else "leather", rows, 16, [-0.26, 0.26], [false, false])
+			for r: Dictionary in [rows.front(), rows.back()]:
+				var rim: Array = []
+				for n: int in 17:
+					rim.append(ring_point(r, TAU * lerpf(-0.26, 0.26, n / 16.0)))
+				tube("metal", rim, 0.006, HorseMesh.BRASS, [r.w], 5, Vector3.FORWARD)
+			for offset: float in [-0.18, -0.065, 0.065, 0.18]:
+				var stud := ring_point(rows[1], TAU * offset)
+				blob("metal", stud, Vector3.ONE * 0.012, HorseMesh.BRASS, rows[1].w, 6)
+
 	## Add-ons are rigid meshes in the local axes of their existing attachment.
 	func accessory(item: String) -> ArrayMesh:
 		bone_ix["Body"] = 0
@@ -946,7 +1063,7 @@ class _Builder:
 	func _panniers() -> void:
 		var bind := ["Body", 1.0]
 		var leather := HorseMesh.HIDE
-		var blanket := Color(0.25, 0.31, 0.23)
+		var blanket := Color(0.54, 0.46, 0.29)
 		var roll := Vector3(0, 1.652, 0.31)
 		tube("cloth", [roll - Vector3.RIGHT * 0.30, roll, roll + Vector3.RIGHT * 0.30], 0.092, blanket, [bind], 16)
 		for sx: float in [-1.0, 1.0]:
@@ -974,6 +1091,20 @@ class _Builder:
 			var k := (height - 1.0) / 0.45
 			padding.append(ring(Vector3(0, height, -0.56), Vector3.RIGHT, Vector3.FORWARD, 0.349 + k * 0.04, 0.382 - absf(k - 0.5) * 0.065, 0.0, bind, HorseMesh.HIDE.darkened(0.17)))
 		loft("leather", padding, 20, [-0.23, 0.23], [false, false])
+		for panel: int in range(-2, 3):
+			var plates: Array = []
+			for index: int in [1, 2, 3]:
+				var section: Dictionary = padding[index].duplicate()
+				section.col = HorseMesh.STEEL.lightened(0.06) if index == 2 else HorseMesh.STEEL
+				plates.append(section)
+			var center := 0.083 * panel
+			loft("metal", plates, 6, [center - 0.038, center + 0.038], [false, false], Callable(), 0.009)
+			for r: Dictionary in [plates.front(), plates.back()]:
+				var edge: Array = []
+				for i: int in 7:
+					var p := ring_point(r, TAU * (center + (i - 3) * 0.0127))
+					edge.append(p + (p - Vector3(r.c)).normalized() * 0.01)
+				tube("metal", edge, 0.008, HorseMesh.BRASS, [bind], 5, Vector3.UP)
 		for r: Dictionary in [padding.front(), padding.back()]:
 			var welt: Array = []
 			for j in 21:

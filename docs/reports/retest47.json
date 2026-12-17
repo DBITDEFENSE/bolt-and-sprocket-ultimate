@@ -1,0 +1,79 @@
+{
+  "frames": 3900,
+  "fps": 66.8,
+  "p95_ms": 20.263,
+  "max_ms": 200.409,
+  "over167": 906,
+  "slow": [
+    {
+      "t": "44.967",
+      "wall_us": "200409",
+      "res_delta": "0",
+      "nodes_added": "13",
+      "events": ""
+    },
+    {
+      "t": "15.100",
+      "wall_us": "145195",
+      "res_delta": "6",
+      "nodes_added": "6",
+      "events": ""
+    },
+    {
+      "t": "62.167",
+      "wall_us": "59213",
+      "res_delta": "5",
+      "nodes_added": "1",
+      "events": "spawn"
+    },
+    {
+      "t": "1.683",
+      "wall_us": "33572",
+      "res_delta": "6",
+      "nodes_added": "0",
+      "events": ""
+    },
+    {
+      "t": "40.417",
+      "wall_us": "31687",
+      "res_delta": "2",
+      "nodes_added": "4",
+      "events": "kill shot"
+    },
+    {
+      "t": "1.650",
+      "wall_us": "30400",
+      "res_delta": "6",
+      "nodes_added": "0",
+      "events": ""
+    },
+    {
+      "t": "1.667",
+      "wall_us": "29356",
+      "res_delta": "6",
+      "nodes_added": "0",
+      "events": ""
+    },
+    {
+      "t": "51.067",
+      "wall_us": "28333",
+      "res_delta": "4",
+      "nodes_added": "81",
+      "events": "round start"
+    },
+    {
+      "t": "1.767",
+      "wall_us": "28009",
+      "res_delta": "6",
+      "nodes_added": "0",
+      "events": ""
+    },
+    {
+      "t": "1.833",
+      "wall_us": "27432",
+      "res_delta": "6",
+      "nodes_added": "0",
+      "events": ""
+    }
+  ]
+}

@@ -4,7 +4,7 @@ extends RefCounted
 ## small omni / spot lamps and none of them had a draw distance: the census found 118 to 176 lamps in the camera's
 ## frustum on the Inn, Kaltenbrunn and Totenhafen, most of them behind walls or down a mine 60 m away, each one more
 ## light the clustered renderer bins and every pixel in its reach shades. On Low and Medium a lamp now fades out over
-## the last quarter of its draw distance (Light3D.distance_fade_*, its shadow with it); High and Ultra are the maps as
+## the last quarter of its draw distance (Light3D.distance_fade_*, its shadow with it); outside Crossroads, High and Ultra use maps as
 ## authored. Lamps a character carries (torches, muzzle flashes) and lamps that already fade are left alone.
 ## The authored state is kept in meta "light_range_base", so changing the setting in a match re-applies from it.
 
@@ -15,6 +15,13 @@ const BASE: StringName = &"light_range_base"
 
 static func end_for(lod: String) -> float:
 	return float(END_M.get(lod, 0.0))
+
+
+static func map_end(map: Node, lod: String) -> float:
+	if map is MapRoot and map.map_id == &"map00_crossroads":
+		var distances: Dictionary = GLData.load_json("res://data/gravelight/crossroads.json").render.light_end_m
+		return float(distances.get(lod,end_for(lod)))
+	return end_for(lod)
 
 
 ## [fade begin, fade length] for a lamp of `reach` metres under a draw distance `end_m` (pure, unit-tested): the
@@ -59,4 +66,4 @@ static func consider(l: Light3D, end_m: float) -> bool:
 static func refresh(tree: SceneTree, lod: String) -> void:
 	var cs: Node = tree.current_scene if tree != null else null
 	if cs is MapRoot:
-		apply(cs, end_for(lod))
+		apply(cs, map_end(cs,lod))

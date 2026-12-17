@@ -32,10 +32,34 @@ static func run(map_root: Node, warm: Node = null) -> void:
 	if warm is RenderWarm:
 		last_stats["draws"] = warm_draws(warm as RenderWarm)
 		last_stats["pool_draws"] = warm_pools(map_root, warm as RenderWarm)
+		if map_root != null:
+			if map_root.is_inside_tree():
+				var spans := {}
+				for node in map_root.get_tree().get_nodes_in_group(&"barricades"):
+					if node is Barricade and map_root.is_ancestor_of(node):
+						spans[node.plank_length()] = true
+				var start := Time.get_ticks_usec()
+				for length: float in spans:
+					ReactiveFx.warm_planks(warm, length)
+				last_stats["board_lengths"] = spans.size()
+				last_stats["board_ms"] = snappedf((Time.get_ticks_usec() - start) / 1000.0, 0.1)
+			var sky := map_root.get_node_or_null(^"MapAmbience") as MapAmbience
+			if sky != null:
+				var begin := Time.get_ticks_usec()
+				last_stats["aircraft"] = sky.warm_flights(warm as RenderWarm)
+				last_stats["aircraft_ms"] = snappedf((Time.get_ticks_usec() - begin) / 1000.0, 0.1)
+		if map_root != null and map_root.has_node("LaunchDesk"):
+			preload("res://gravelight/world/rocket/impact_ground.gd").warm(warm)
 	var t0: int = Time.get_ticks_usec()
 	var n: int = warm_cards()
 	last_stats["cards"] = n
 	last_stats["cards_ms"] = snappedf((Time.get_ticks_usec() - t0) / 1000.0, 0.1)
+	# First use of a cast portrait loads the GLB, textures and the baked
+	# geometry. Keep the compatibility renderer's smaller lazy working set.
+	if map_root != null and GameState.map_id == &"map00_crossroads" and not GLSettings.is_compat():
+		t0 = Time.get_ticks_usec()
+		last_stats["cast_slices"] = Zombie.FITTED.warm_opening(ZombieDirector.opening_variants())
+		last_stats["cast_ms"] = snappedf((Time.get_ticks_usec() - t0) / 1000.0, 0.1)
 	if (GLData.table("jet").get("maps", []) as Array).has(String(GameState.map_id)):
 		t0 = Time.get_ticks_usec()
 		FarCountry.prepare_long_jobs()

@@ -12,6 +12,8 @@ extends SceneTree
 
 const OUT: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
 const Inn = preload("res://gravelight/tools_src/gen_map00_inn.gd")
+const FieldArt = preload("res://gravelight/world/field_props.gd")
+const Dynamo = preload("res://gravelight/tools_src/gen_map00_dynamo.gd")
 const Hay: Script = preload("res://gravelight/world/props_hay.gd")   # T-238: bales, heaps, loose straw, the pitchfork
 const T: float = 0.3          # wall thickness
 const TAP_H: float = 3.5      # taproom ceiling
@@ -52,6 +54,11 @@ const TOWER_Z: float = 45.0
 ## 2 m over the top platform (ZIP_LINES).
 const TOWER_DECK: float = 6.2       # the landing's top (the first stage)
 const TOWER_TOP: float = 12.0       # the top platform's top (the second stage)
+# Keep the upper box along the west rail between the zip line landings.
+const TOWER_CRATES := [
+	["TowerTopCrate", Vector3(TOWER_X - 1.55, TOWER_TOP, TOWER_Z - 0.4), 0.5, 12.0],
+	["TowerDeckCrate", Vector3(TOWER_X - 1.55, TOWER_DECK, TOWER_Z + 1.5), 0.55, -8.0],
+]
 const TOWER_HALF: float = 2.4       # the decks' half width (4.8 m: room for the squad; inside the rail the walkable square is far over the 4 m2 the bake keeps, T-106)
 const TOWER_LEG: float = 2.1        # the legs' offset from the centre
 ## T-275 (the owner: "the guard tower looks good but it needs work on the ladder placement"): the lower ladder arrives
@@ -477,7 +484,8 @@ func build_geometry() -> void:
 		Rect2(36.0, LAG_Z0 + t2, DYN_X1 + t2 - 36.0, DYN_Z1 - LAG_Z0)])
 	_slab_with_holes("GroundN", 24.0, 36.0, -40.0, 10.0, OC_HOLES)
 	_slab_with_holes("GroundS", 24.0, 36.0, LAG_Z0 + t2, 75.0, [Rect2(24.0, LAG_Z0 + t2, LAG_X1 - t2 - 24.0, LAG_Z1 - LAG_Z0),
-		Rect2(LAG_X1 - t2, LAG_Z0 + t2, 36.0 - (LAG_X1 - t2), DYN_Z1 - LAG_Z0)])
+		Rect2(LAG_X1 - t2, LAG_Z0 + t2, 36.0 - (LAG_X1 - t2), DYN_Z1 - LAG_Z0),
+		Rect2(Dynamo.WING - t2, LAG_Z1 + t2, LAG_X1 - Dynamo.WING, DYN_Z1 - LAG_Z1)])
 	# T-080: the snow east of the cellar's stair hall (x 28..36, z 10..19) was a hole in the slab (nobody walked there);
 	# the grounds' ring and the Wreck Loop cross it
 	box(geo, "GroundAnnexN", Vector3(28.0, -0.5, 10.0), Vector3(36.0, 0.0, 19.0), "snow")
@@ -592,6 +600,12 @@ func build_geometry() -> void:
 	box(geo, "StbRoof", Vector3(STB_X0 - T * 0.5, STABLE_H, STB_Z0 - T * 0.5), Vector3(STB_X1 + T * 0.5, STABLE_H + 0.2, STB_Z1 + T * 0.5), "planks")
 	for x: float in [11.0, 16.0, 17.6]:
 		box(geo, "Stall", Vector3(x - 0.08, 0, 22.2), Vector3(x + 0.08, 1.3, 25.2), "planks")
+	# Troughs and mangers sit against the stable walls. The feed trough
+	# and mangers are raised, with room for low shots beneath the boards.
+	_solid("StableFeed", Vector3(6.6, 0.42, 22.4), Vector3(1.84, 0.26, 0.4), 0.0)
+	_solid("StableWater", Vector3(STB_X0 + 0.45, 0, 23.9), Vector3(0.56, 0.5, 1.32), 0.0)
+	for x: float in [12.0, 16.8]:
+		_solid("StableManger", Vector3(x, 0.5, 22.4), Vector3(1.2, 0.35, 0.4), 0.0)
 	build_hayloft()
 
 	build_yard()
@@ -980,6 +994,8 @@ func build_yard() -> void:
 	for lx: float in [TOWER_X - TOWER_LEG, TOWER_X + TOWER_LEG]:
 		for lz: float in [TOWER_Z - TOWER_LEG, TOWER_Z + TOWER_LEG]:
 			box(geo, "TowerLeg", Vector3(lx - 0.13, 0, lz - 0.13), Vector3(lx + 0.13, TOWER_TOP - 0.2, lz + 0.13), "beam")
+	for crate: Array in TOWER_CRATES:
+		_cover_crate(crate)
 	for deck_y: float in [TOWER_DECK, TOWER_TOP]:
 		for dr: Rect2 in _tower_floor_rects(deck_y):   # (T-275: the top's slab is cut round the hatch)
 			box(geo, "TowerDeck", Vector3(dr.position.x, deck_y - 0.2, dr.position.y), Vector3(dr.end.x, deck_y, dr.end.y), "planks")
@@ -1109,9 +1125,9 @@ func _dress_tower(g: Node3D) -> void:
 	Props.sandbags(g, Vector3(cx - h + 0.6, d2 + 1.14, cz - h + 0.2), Vector3(cx + h - 1.6, d2 + 1.14, cz - h + 0.2), 1)
 	Props.sandbags(g, Vector3(cx - h + 0.3, d1 + 1.14, cz + h - 0.2), Vector3(cx + h - 0.3, d1 + 1.14, cz + h - 0.2), 1)
 	Props.sandbags(g, Vector3(cx - h + 0.2, d1 + 1.14, cz - h + 0.5), Vector3(cx - h + 0.2, d1 + 1.14, cz + h - 0.5), 1)
-	Props.crate(g, Vector3(cx - 1.55, d2, cz + 1.55), 0.5, 12.0)
+	for crate: Array in TOWER_CRATES:
+		Props.crate(g, crate[1], crate[2], crate[3])
 	Props.cyl(g, Vector3(cx - 1.5, d2 + 0.16, cz + 0.6), 0.15, 0.32, "zinc")
-	Props.crate(g, Vector3(cx - 1.55, d1, cz + 1.5), 0.55, -8.0)
 	Props.rope_coil(g, Vector3(cx + 1.3, d1, cz + 1.5), 0.2)
 	# the searchlight: a drum on a yoke bracketed to the roof's east gable, over everyone's head (on the parapet's
 	# corner it stood in the face of whoever took the yard's zip line), aimed over the yard at the gate
@@ -1302,7 +1318,7 @@ const OUT_DEAD_TREES: Array = [
 	[Vector3(-24, 0, 50), 108, 10.0], [Vector3(60, 0, -10), 109, 6.0],
 	[Vector3(31, 0, 52), 131, 7.0], [Vector3(12, 0, 55), 132, 8.5], [Vector3(38, 0, 52), 133, 6.5], [Vector3(22, 0, 66), 134, 9.0], [Vector3(52, 0, 60), 135, 7.5],
 	# T-080: a few more in the bigger field
-	[Vector3(-3, 0, -24), 140, 7.5], [Vector3(47, 0, -16), 141, 6.5], [Vector3(-14, 0, 47), 142, 8.0], [Vector3(50, 0, 50), 143, 7.0],
+	[Vector3(-3, 0, -24), 140, 7.5], [Vector3(45.6, 0, -17.7), 141, 6.5], [Vector3(-14, 0, 47), 142, 8.0], [Vector3(50, 0, 50), 143, 7.0],
 ]
 ## Solid things out on the grounds (cover; nobody stands on them: no_mantle): [name, centre on the snow, size, yaw].
 ## Drawn by _dress_grounds.
@@ -1317,6 +1333,7 @@ const OUT_SOLIDS: Array = [
 	# pieces now, with their colliders from build_c47_debris)
 	["BurntCar", Vector3(49.0, 0, -14.5), Vector3(1.8, 1.5, 4.2), 100.0],
 	["Drums", Vector3(47.0, 0, 44.0), Vector3(1.4, 0.95, 1.4), 0.0],
+	["LooseDrum", Vector3(48.3, 0, 45.0), Vector3(0.9, 0.58, 0.58), 0.0],
 	# the road exits: a felled spruce across the north road, sawhorse barriers on the east road, the carters' road
 	# and the west road south; a barrier boom on the crossroads road west (all just inside the edge)
 	["FelledSpruce", Vector3(-10.75, 0, -29.0), Vector3(6.5, 0.8, 0.7), 4.0],
@@ -1642,7 +1659,7 @@ const PERK_SPOTS: Array = [
 	["old_vault_south", "OLD_CELLAR", Vector3(23.15, CELLAR_Y, 12.5), 90.0, {"near": true, "flush": -1}],
 	# the Lagering Vault, on its south wall opposite Door_Lager; the Dynamo Room's south wall east of the set
 	["lager", "LAGERKELLER", Vector3(25.95, CELLAR_Y, 36.15), 0.0, {"flush": -1}],
-	["dynamo", "MASCHINENRAUM", Vector3(42.3, CELLAR_Y, 38.15), 0.0, {"flush": -1}],
+	["dynamo", "MASCHINENRAUM", Vector3(42.3, Dynamo.FLOOR, 42.15), 0.0, {"flush": -1}],
 	MapChurchGen.PERK_SPOT,   # T-411: the church's chancel, beside the altar (PerkSpot_Church)
 	MapRocketGen.PERK_SPOT,   # T-276: the V2 site's dugout (Rocket Man is pinned there: perk_layout.json "fixed")
 ]
@@ -1687,12 +1704,9 @@ const BAY_BULB: Vector3 = Vector3(38.9, CELLAR_Y + 2.55, 25.95)
 ##   the vault -> Door_Lager (750) in its south wall -> THE LAGERING VAULT (zone LAGERKELLER; LAG_*: x 24..34,
 ##   z 31..37, 60 m2): the inn's own lager cellar, older than the fit-out, brick, three tuns on their cradles down
 ##   its middle (the island of its loop)
-##   -> Door_Dynamo (1000) in its east wall -> THE DYNAMO ROOM (zone MASCHINENRAUM; DYN_*: x 34..44, z 31..39,
-##   80 m2): the installers' plant room, whitewashed: the generator set on its plinth in the middle (the island of
-##   its loop), the cellar lever (Kellerschalter) and the Crucible in its alcove on the north wall.
-## 140 m2 on the cellar's 187.4 (the vault 144 + the bay 43.4): +74.7 %. From the taproom the lever and the Crucible
-## are three doors deep (Door_Cellar 1500, Door_Lager 750, Door_Dynamo 1000). Their roofs are the yard's east edge
-## and the field's snow (build_geometry cuts the ground slabs over them). Each has a ground spawn (a drain, the sump).
+##   -> either linked 1000-Scrip door opens both Dynamo Room stairs. The hall is 16 x 12 m,
+##   1.2 m below the lager cellar. The service stair loops back alongside the casks.
+##   The brick roof and the snow over it stay at the original levels.
 const LAG_X0: float = 24.0
 const LAG_X1: float = 34.0
 const LAG_Z0: float = 31.0   # (the vault's south wall)
@@ -1703,17 +1717,15 @@ const LAG_TUN_R: float = 0.62
 const LAG_TUN_Z: Vector2 = Vector2(32.95, 34.35)
 const LAG_BULBS: Array = [Vector3(25.9, CELLAR_Y + 2.55, 33.2), Vector3(30.05, CELLAR_Y + 2.55, 32.2), Vector3(32.7, CELLAR_Y + 2.55, 35.7)]
 const DYN_X0: float = 34.0
-const DYN_X1: float = 44.0
+const DYN_X1: float = 50.0
 const DYN_Z0: float = 31.0
-const DYN_Z1: float = 39.0
-const DYN_DOOR: Vector2 = Vector2(34.4, 36.4)   # Door_Dynamo's z span in the wall between the two rooms (x 34)
-const DYN_SET: Rect2 = Rect2(37.8, 34.7, 2.4, 1.2)   # the generator set's plinth (x, z)
-## The Crucible and the lever keep the places they had on the vault's north wall, measured from the room's north-east
-## corner (6.5 m and 3.5 m west of it, the bench and the two crates in the corner itself), so the Crucible's own
-## room dressing (CrucibleRoom, crucible_rooms.json "map00", all in the Crucible's frame) fits as it did.
-const DYN_CRUCIBLE: Vector3 = Vector3(DYN_X1 - 6.5, CELLAR_Y, DYN_Z0 + 0.95)
-const DYN_LEVER: Vector3 = Vector3(DYN_X1 - 3.5, CELLAR_Y + 0.3, DYN_Z0 + 0.35)
-const DYN_BULBS: Array = [Vector3(35.9, CELLAR_Y + 2.55, 37.0), Vector3(41.6, CELLAR_Y + 2.55, 33.3), Vector3(40.6, CELLAR_Y + 2.55, 37.4)]
+const DYN_Z1: float = 43.0
+const DYN_DOOR: Vector2 = Vector2(34.4, 36.4)
+const DYN_SET: Rect2 = Rect2(44.75, 37.3, 2.4, 1.2)
+const DYN_CRUCIBLE: Vector3 = Vector3(42.0, Dynamo.DAIS, DYN_Z0 + 0.95)
+const DYN_LEVER: Vector3 = Vector3(45.0, Dynamo.FLOOR + 0.3, DYN_Z0 + 0.35)
+const DYN_BULBS: Array = [Vector3(36.0, -1.0, 34.8), Vector3(43.8, -1.1, 32.8), Vector3(48.5, -1.36, 32.6),
+	Vector3(45.9, -1.3, 39.55), Vector3(40.85, -1.36, 41.05)]
 ## T-255 (the owner: "while the lights and powr are off the room in the cellar is too dark"): each room had one oil
 ## lantern inside its door (energy 0.9, range 6 m, flickering by 35 %) for a room 10 m long, so its far half was
 ## black before the lever (Forward+ frames: 87 to 98 % of the picture under 12/255; the Helvetia vault 42 to 49 %, the
@@ -1723,7 +1735,8 @@ const DYN_BULBS: Array = [Vector3(35.9, CELLAR_Y + 2.55, 37.0), Vector3(41.6, CE
 ## _dress_deep_cellar hangs the lanterns, build_deep_cellar_gameplay makes the lights 0.15 m under them.
 const DEEP_LAMPS: Array = [
 	["LagerLamp", Vector3(27.6, CELLAR_Y + 2.2, 31.75), 1.15, 9.0], ["LagerLamp2", Vector3(31.6, CELLAR_Y + 2.2, 36.05), 1.05, 9.0],
-	["DynamoLamp", Vector3(34.7, CELLAR_Y + 2.2, 33.6), 1.75, 10.0], ["DynamoLamp2", Vector3(41.9, CELLAR_Y + 2.2, 35.3), 1.75, 10.0],
+	["DynamoLamp", Vector3(38, -1.84, 36.9), 1.95, 10.0], ["DynamoLamp2", Vector3(46.45, -1.84, 36.9), 1.95, 10.0],
+	["DynamoServiceLamp", Vector3(32.3, -1.42, 40.2), 1.1, 6.5],
 ]
 ## T-255: the late-delivery bay had its one lantern at the arch (0.7 over 4.5 m): its dark stone walls took nothing
 ## from it and the far wall, where a perk spot is, was black before the lever (98 % of the frame under 12/255). The
@@ -1808,6 +1821,12 @@ func build_bank_shed() -> void:
 	box(geo, "BankWall", Vector3(BANK_X0, 0, BANK_Z0 + t), Vector3(BANK_X0 + t, BANK_H, BANK_Z1 - t), "planks").set_meta("no_mantle", true)
 	box(geo, "BankWall", Vector3(BANK_X1 - t, 0, BANK_Z0 + t), Vector3(BANK_X1, BANK_H, BANK_Z1 - t), "planks").set_meta("no_mantle", true)
 	box(geo, "BankFloor", Vector3(BANK_X0 + t, 0.0, BANK_Z0 + t), Vector3(BANK_X1 - t, 0.03, BANK_Z1 - t), "floor_wood", false)
+	# BankBranch adds the solid counter and safe only at runtime. Keep
+	# their side of the room out of both bakes, retaining the public floor.
+	var bank: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/gravelight/bank.json"))
+	var front := float(bank.branches.map00.at[2]) - 0.25
+	_bake_only.append(box(geo, "BankCounterCut", Vector3(BANK_X0 + t, 0, front),
+		Vector3(BANK_X1 - t, NAV_SOLID_H, BANK_Z1 - t), "furniture", true, false))
 
 
 func build_nav_blocks() -> void:
@@ -1839,7 +1858,8 @@ func build_cellar() -> void:
 	# stair hall: landing at ground level, then the ramp down (south)
 	# art pass: limewashed rubble in the stair hall, coursed stone and flagstones in the vault, a brick soffit
 	box(geo, "CellarLanding", Vector3(24.15, -0.5, 10.15), Vector3(28.0, 0.0, 13.0), "floor_wood")
-	ramp_z("CellarStairs", 24.3, 27.85, 19.0, 13.0, cy, 0.0)
+	ramp_z("CellarStairs", 24.15, 27.85, 19.0, 13.0, cy, 0.0)
+	_stair_dressing.pop_back()  # stone treads, brass edges and oak rails in Dynamo.inn_stairs
 	wall_x("HallN", 10.0, 24.0, 28.0 + T * 0.5, cy, 3.0, [], "limewash")
 	wall_z("HallE", 28.0, 10.0, 19.0, cy, 3.0, [], "limewash")
 	wall_z("HallW", 24.0, 16.0, 19.0, cy, 3.0, [], "limewash")
@@ -1891,19 +1911,26 @@ func build_deep_cellar() -> void:
 	box(geo, "LagerRoof", Vector3(LAG_X0, top, LAG_Z0 + t2), Vector3(LAG_X1 - t2, -0.04, LAG_Z1 + t2), "brick_cellar")
 	box(geo, "LagerRoofSnow", Vector3(LAG_X0, -0.04, LAG_Z0 + t2), Vector3(LAG_X1 - t2, 0.0, LAG_Z1 + t2), "snow").set_meta("surface", "snow")
 	wall_z("LagW", LAG_X0, LAG_Z0 + t2, LAG_Z1 + t2, cy, top, [], "brick_cellar")
-	wall_x("LagS", LAG_Z1, LAG_X0 + t2, LAG_X1 - t2, cy, top, [], "brick_cellar")
+	wall_x("LagS", LAG_Z1, LAG_X0 + t2, LAG_X1 - t2, cy, top, [[Dynamo.GATE.x, Dynamo.GATE.y, cy, cy + DOOR_H]], "brick_cellar")
 	box(geo, "LagerTuns", Vector3(float(LAG_TUNS[0]) - LAG_TUN_R, cy, LAG_TUN_Z.x), Vector3(float(LAG_TUNS[LAG_TUNS.size() - 1]) + LAG_TUN_R, cy + 1.52, LAG_TUN_Z.y),
 		"furniture", true, false).set_meta("no_mantle", true)
-	# ---- the Dynamo Room (whitewash)
-	box(geo, "DynFloor", Vector3(DYN_X0, cy - 0.5, DYN_Z0 + t2), Vector3(DYN_X1 + t2, cy, DYN_Z1 + t2), "cellar_floor").set_meta("surface", "stone")
+	# Keep the old voxel grid alignment for the other storeys. The foundation
+	# goes down 1.25 m, exactly five cells, while the floor drops 1.2 m.
+	Dynamo.service_wing(self)
+	cy = Dynamo.FLOOR
+	box(geo, "DynFloor", Vector3(DYN_X0, Dynamo.FOUNDATION, DYN_Z0 + t2), Vector3(DYN_X1 + t2, cy, DYN_Z1 + t2), "cellar_floor").set_meta("surface", "stone")
 	box(geo, "DynRoof", Vector3(DYN_X0 - t2, top, DYN_Z0 + t2), Vector3(DYN_X1 + t2, -0.04, DYN_Z1 + t2), "brick_cellar")
 	box(geo, "DynRoofSnow", Vector3(DYN_X0 - t2, -0.04, DYN_Z0 + t2), Vector3(DYN_X1 + t2, 0.0, DYN_Z1 + t2), "snow").set_meta("surface", "snow")
-	wall_x("DynN", DYN_Z0, 36.0 + t2, DYN_X1 + t2, cy, top, [], "limewash")
-	wall_z("DynE", DYN_X1, DYN_Z0 + t2, DYN_Z1 - t2, cy, top, [], "limewash")
-	wall_x("DynS", DYN_Z1, DYN_X0 + t2, DYN_X1 + t2, cy, top, [], "limewash")
-	wall_z("DynW", DYN_X0, DYN_Z0 + t2, DYN_Z1 + t2, cy, top, [[DYN_DOOR.x, DYN_DOOR.y, cy, cy + DOOR_H]], "limewash")   # Door_Dynamo
+	wall_x("DynN", DYN_Z0, 36.0 + t2, DYN_X1 + t2, cy, top, [], "brick_cellar")
+	box(geo, "DynFoundation", Vector3(34.15, cy, 30.85), Vector3(36.15, CELLAR_Y, 31.15), "cellar_stone")
+	wall_z("DynE", DYN_X1, DYN_Z0 + t2, DYN_Z1 - t2, cy, top, [], "cellar_stone")
+	wall_x("DynS", DYN_Z1, DYN_X0 + t2, DYN_X1 + t2, cy, top, [[35.55, 37.55, cy, cy + 2.45]], "brick_cellar")
+	Dynamo.panel(self)
+	wall_z("DynW", DYN_X0, DYN_Z0 + t2, DYN_Z1 + t2, cy, top,
+		[[DYN_DOOR.x, DYN_DOOR.y, CELLAR_Y, CELLAR_Y + DOOR_H], [40.4, 42.6, cy, cy + 2.85]], "cellar_stone")
+	Dynamo.solids(self)
 	var zf: float = DYN_Z0 + t2   # the north wall's face
-	box(geo, "NavBlock_Crucible", Vector3(DYN_CRUCIBLE.x - 1.0, cy, zf), Vector3(DYN_CRUCIBLE.x + 1.0, cy + NAV_SOLID_H, zf + 1.6), "metal", true, false)   # the Crucible's footprint (T-032)
+	box(geo, "NavBlock_Crucible", Vector3(DYN_CRUCIBLE.x - 1.0, cy, zf), Vector3(DYN_CRUCIBLE.x + 1.0, Dynamo.DAIS + NAV_SOLID_H, zf + 1.6), "metal", true, false)   # the Crucible's footprint (T-032)
 	box(geo, "DynCrateCol", Vector3(DYN_X1 - 2.38, cy, zf), Vector3(DYN_X1 - 1.7, cy + 1.1, zf + 0.7), "metal", true, false)
 	box(geo, "DynBenchCol", Vector3(DYN_X1 - 1.62, cy, zf), Vector3(DYN_X1 - 0.05, cy + 0.9, zf + 0.73), "metal", true, false)
 	box(geo, "DynamoSet", Vector3(DYN_SET.position.x, cy, DYN_SET.position.y), Vector3(DYN_SET.end.x, cy + 1.5, DYN_SET.end.y), "metal", true, false).set_meta("no_mantle", true)
@@ -2002,6 +2029,19 @@ func _slab_with_holes(name_: String, x0: float, x1: float, z0: float, z1: float,
 				run0 = INF
 
 
+# Position, size and yaw are also the source for the drawing pass.
+const OC_CRATES := [
+	["AnnexCrate", Vector3(-2.4, CELLAR_Y, 18.0), 0.55, 12.0],
+	["CageCrate", Vector3(4.5, CELLAR_Y, 3.8), 0.55, -84.0],
+	["PantryCrate", Vector3(6.4, CELLAR_Y, 0.95), 0.45, 4.0],
+]
+
+
+func _cover_crate(row: Array) -> void:
+	var size := float(row[2])
+	_solid(row[0], row[1], Vector3(size * 1.04, size, size * 1.04), row[3])
+
+
 ## The Old Cellar's collision shell (see the OC_ constants above). Floors and walls are stone, the taproom's floor
 ## is the vault's plank ceiling, the outdoor parts of the roof carry snow.
 func build_old_cellar() -> void:
@@ -2065,7 +2105,9 @@ func build_old_cellar() -> void:
 	box(geo, "WellSideE", Vector3(23.9, wy - 0.3, -2.1), Vector3(24.15, 0.0, 0.0), "cellar_stone")
 	ramp_z("WellStepsE", 24.15, 26.2, 0.4, -2.1, wy, 0.0, -1e9, false)
 	_stair_dressing.pop_back()
-	# ---- solid things in the rooms (baked; all with a clear 2 m+ walk past them)
+	# ---- solid things in the rooms
+	for crate: Array in OC_CRATES:
+		_cover_crate(crate)
 	box(geo, "OCChimneyFoot", Vector3(11.05, cy, 0.15), Vector3(13.15, top, 1.35), "brick_cellar")   # the hearth's footing
 	for p: Vector2 in OC_PILLARS:
 		box(geo, "OCPillar", Vector3(p.x - 0.35, cy, p.y - 0.35), Vector3(p.x + 0.35, top, p.y + 0.35), "cellar_stone")
@@ -2579,12 +2621,7 @@ func _dress_cellar() -> void:
 	_lib_barrel(Vector3(27.55, 0.0, 10.55), 30.0, 0.25, 0.62)
 	_lib_barrel(Vector3(27.35, 0.0, 10.4), 90.0, 0.17, 0.5, true)
 	Props.sack(g, Vector3(27.3, 0.0, 10.85), 10.0, 0.7)
-	Props.strut(g, Vector3(24.24, 0.95, 13.0), Vector3(24.24, cy + 0.95, 19.0), 0.04, "iron", true)
-	for t3: float in [0.05, 0.5, 0.95]:
-		var hz: float = lerpf(13.0, 19.0, t3)
-		var hy: float = lerpf(0.0, cy, t3) + 0.9
-		Props.block(g, Vector3(24.15, hy - 0.02, hz - 0.02), Vector3(24.24, hy + 0.02, hz + 0.02), "iron")
-	Props.stencil(g, Vector3(27.85, 2.2, 12.2), 90.0, "KELLER", 44, Color(0.2, 0.18, 0.15, 0.85), 0.004)
+	Dynamo.inn_stairs(g)
 	_dress_old_cellar()
 
 
@@ -2726,7 +2763,8 @@ func _dress_old_cellar() -> void:
 	Props.lantern(g, Vector3(-1.5, 2.15, 12.6), 2.8)
 	Props.wall_lamp(g, Vector3(OC_ANNEX_X + 0.15, cy + 2.2, 17.0), -90.0)
 	# (T-247: VORSICHT STUFEN on the annex wall is gone)
-	Props.crate(g, Vector3(-2.4, cy, 18.0), 0.55, 12.0)
+	for crate: Array in OC_CRATES:
+		Props.crate(g, crate[1], crate[2], crate[3])
 	for i: int in 5:
 		Props.cyl(g, Vector3(-2.55 + i * 0.09, cy + 0.6, 18.0), 0.035, 0.28, "bottle_green")
 	Props.cobweb(g, Vector3(OC_ANNEX_X + 0.15, 2.78, 8.15), 0.0, 0.7)
@@ -2808,7 +2846,6 @@ func _dress_old_cellar() -> void:
 	# (T-238: against the east wall under his lamp, facing the cage. The stool stood in the middle of the walk and
 	# the crate half a metre inside the wine cellar's doorway, both without colliders)
 	_lib("stool_workshop", Vector3(4.5, cy, 4.75), 80.0, Vector3.ONE, false)
-	Props.crate(g, Vector3(4.5, cy, 3.8), 0.55, -84.0)
 	Props.cyl(g, Vector3(4.45, cy + 0.6, 3.75), 0.09, 0.05, "steel")
 	Props.block(g, Vector3(4.5, cy + 0.55, 3.92), Vector3(4.6, cy + 0.57, 3.99), "paper")
 	Props.stencil(g, Vector3(2.62, cy + 0.82, 5.45), -90.0, "Häftling (Pole)\nFlucht aus K.\n22.XII.", 20, Color(0.22, 0.2, 0.18, 0.9), 0.0028, SurfaceText.PRINT)   # the tag on his cage: kept (story)
@@ -2827,7 +2864,6 @@ func _dress_old_cellar() -> void:
 		Props.cyl(g, Vector3(jx, cy + 2.6, 0.29), 0.07, 0.22, "jar_red")
 		Props.cyl(g, Vector3(jx, cy + 2.72, 0.29), 0.085, 0.02, ["cloth_red", "linen", "cloth_green"][j])
 		Props.block(g, Vector3(jx - 0.05, cy + 2.55, 0.215), Vector3(jx + 0.05, cy + 2.63, 0.22), "paper")
-	Props.crate(g, Vector3(6.4, cy, 0.95), 0.45, 4.0)   # ...and the crate to stand on
 	for sk: Array in [[Vector3(5.6, cy, 4.55), 10.0], [Vector3(6.2, cy, 4.6), -20.0], [Vector3(6.8, cy, 4.5), 35.0], [Vector3(7.45, cy, 4.6), 0.0],
 			[Vector3(5.9, cy + 0.5, 4.6), 70.0], [Vector3(7.0, cy + 0.5, 4.55), -40.0]]:
 		Props.sack(g, sk[0], float(sk[1]), 0.95)
@@ -2942,7 +2978,7 @@ func _dress_old_cellar() -> void:
 ## flue runs along the soffit to the generator's exhaust instead of up through the roof (the chimney stack in the
 ## snow north of the stable is the wash copper's, as it was before the installers came: _wash_copper).
 func _crucible_setting(g: Node3D, cx: float, zf: float) -> void:
-	var cy: float = CELLAR_Y
+	var cy: float = Dynamo.DAIS
 	Props.block(g, Vector3(cx - 1.25, cy, zf), Vector3(cx + 1.25, cy + 2.85, zf + 0.05), "brick_cellar")
 	for sx: float in [-1.0, 1.0]:
 		Props.block(g, Vector3(cx + sx * 1.35 - 0.11, cy, zf), Vector3(cx + sx * 1.35 + 0.11, cy + 2.9, zf + 0.27), "iron")
@@ -3036,18 +3072,14 @@ func _dress_deep_cellar(parent: Node3D) -> void:
 	# Glazed signs and matching bands follow the power route.
 	_cellar_sign(g, Vector3(26, cy+2.76, lz0-T-0.015), 0.0, "LAGERKELLER", "enamel_green")
 	_cellar_sign(g, Vector3(lx1-0.04, cy+2.76, 35.4), 90.0, "DYNAMO", "red_paint")
-	_cellar_sign(g, Vector3(DYN_LEVER.x, cy+2.55, DYN_Z0+t2+0.01), 180.0, "STROM", "red_paint")
+	_cellar_sign(g, Vector3(DYN_LEVER.x, Dynamo.FLOOR+2.58, DYN_Z0+t2+0.01), 180.0, "STROM", "red_paint")
+	_door_frame(Vector3(Dynamo.MID, cy, LAG_Z1), 0.0, Dynamo.GATE.y - Dynamo.GATE.x, DOOR_H)
+	_cellar_sign(g, Vector3(Dynamo.MID, cy+2.76, lz1-0.03), 0.0, "DYNAMO II", "red_paint")
 	for side: float in [-1.0,1.0]:
 		for z: float in [32.4,33.1,33.8,34.5]:
 			Props._noshadow(Props.obox(g, Vector3(26.0+side*0.14,cy+0.014,z),Vector3(0.34,0.008,0.065),"paint_cream",Vector3(0,side*29,0)))
 		for x: float in [27.0,28.5,30.0,31.5,33.0]:
 			Props._noshadow(Props.obox(g, Vector3(x,cy+0.014,35.4+side*0.14),Vector3(0.065,0.008,0.34),"paint_cream",Vector3(0,-side*29,0)))
-	# A worn safety perimeter around the raised generator plinth.
-	var set_c := DYN_SET.get_center()
-	for side: float in [-1.0,1.0]:
-		for i: int in 10:
-			Props._noshadow(Props.obox(g,Vector3(set_c.x-1.35+i*0.30,cy+0.018,set_c.y+side*0.79),Vector3(0.13,0.006,0.26),"yellow_paint",Vector3(0,side*36,0)))
-		Props._noshadow(Props.obox(g,Vector3(set_c.x+side*1.53,cy+0.018,set_c.y),Vector3(0.085,0.006,1.44),"yellow_paint",Vector3.ZERO))
 	# the ribs (clear of the bulbs), the tuns
 	for rx: float in [27.5, 32.55]:
 		_arch(g, Vector3(rx, spring, lz0), Vector3(rx, spring, lz1), (top - 0.1) - spring)
@@ -3074,11 +3106,11 @@ func _dress_deep_cellar(parent: Node3D) -> void:
 	Props.puddle(g, Vector3(31.6, cy, 32.5), 1.2, 0.7, 15.0)
 	Props.puddle(g, Vector3(29.4, cy, 35.6), 0.9, 0.6, 70.0)
 	# the south wall: a rack of bungs and taps, the cooper's mallet hung beside it; a hose on its hook
-	Props.shelves(g, Vector3(30.0, cy + 1.0, lz1), 0.0, 1.8, 0.9, 0.22, 2, 251)
-	Props.obox(g, Vector3(31.35, cy + 1.3, lz1 - 0.04), Vector3(0.05, 0.6, 0.05), "beam", Vector3(0, 0, 12))
-	Props.obox(g, Vector3(31.42, cy + 1.6, lz1 - 0.05), Vector3(0.22, 0.14, 0.1), "beam", Vector3(0, 0, 12))
+	Props.shelves(g, Vector3(29.0, cy + 1.0, lz1), 0.0, 1.5, 0.9, 0.22, 2, 251)
+	Props.obox(g, Vector3(32.85, cy + 1.3, lz1 - 0.04), Vector3(0.05, 0.6, 0.05), "beam", Vector3(0, 0, 12))
+	Props.obox(g, Vector3(32.92, cy + 1.6, lz1 - 0.05), Vector3(0.22, 0.14, 0.1), "beam", Vector3(0, 0, 12))
 	# Open coils with a loose end and a brass coupling on the wall hook.
-	var hub := Vector3(28.2, cy + 1.45, lz1 - 0.05)
+	var hub := Vector3(27.88, cy + 1.45, lz1 - 0.05)
 	Props.cyl(g, hub + Vector3(0, 0.21, -0.02), 0.035, 0.16, "iron", Vector3(90, 0, 0))
 	var prev := hub + Vector3(0.24, 0, 0)
 	for j: int in range(1, 33):
@@ -3103,11 +3135,13 @@ func _dress_deep_cellar(parent: Node3D) -> void:
 	Props.cobweb(g, Vector3(lx1, top - 0.02, lz0), -90.0, 0.8)
 	PropsStory.stain(g, Vector3(lx0 + 0.3, cy + 0.0125, lz0 + 0.1), Vector3(27.6, cy + 0.0135, 33.4), "floor_worn")
 	# ================= the Dynamo Room
+	cy = Dynamo.FLOOR
+	Dynamo.dress(self, g, DYN_SET)
 	var dx0: float = DYN_X0 + t2
 	var dx1: float = DYN_X1 - t2
 	var dz0: float = DYN_Z0 + t2
 	var dz1: float = DYN_Z1 - t2
-	Props.block(g, Vector3(dx0, cy, dz0), Vector3(36.0 + t2, top, dz0 + 0.02), "limewash")   # whitewash over the vault's stone
+	Props.block(g, Vector3(dx0, cy, dz0), Vector3(36.0 + t2, top, dz0 + 0.02), "brick_cellar")
 	_crucible_setting(g, DYN_CRUCIBLE.x, dz0)
 	# the fuse board by the lever, its conduit to the lever and up to the soffit
 	var fx: float = DYN_LEVER.x - 1.3
@@ -4070,7 +4104,7 @@ func _dress_exterior() -> void:
 		if int(t[1]) < 131 or int(t[1]) > 135:
 			Props.dead_tree(g, t[0], int(t[1]), float(t[2]))
 	# a dead horse cart by the road and a field telephone pole line
-	Props.cart(g, Vector3(-17, 0, -3), 20.0)
+	FieldArt.cart(g, Vector3(-17, 0, -3), 20.0)
 	for i: int in 6:
 		var pp: Vector3 = Vector3(-30 + i * 14.0, 0, -15.5)
 		Props.cyl(g, pp + Vector3(0, 3.5, 0), 0.12, 7.0, "beam", Vector3(0, 0, (i % 2) * 4.0 - 2.0))
@@ -4088,7 +4122,8 @@ func _dress_exterior() -> void:
 	motes.set_script(load("res://gravelight/world/snowfall.gd"))
 	motes.name = "DustMotes"
 	motes.set("areas", [AABB(Vector3(1, 0.3, 1), Vector3(22, 3.0, 14)), AABB(Vector3(STB_X0 + 0.5, 0.3, 23), Vector3(STB_X1 - STB_X0 - 1.0, 6, 10)),
-		AABB(Vector3(0.5, ATT_Y + 0.2, 0.5), Vector3(23, 2.5, 9))] as Array[AABB])   # (the attic's dust, T-224)
+		AABB(Vector3(0.5, ATT_Y + 0.2, 0.5), Vector3(23, 2.5, 9)),
+		AABB(Vector3(34.5, Dynamo.FLOOR + 0.2, 31.5), Vector3(15, 3.75, 11))] as Array[AABB])   # (the attic's dust, T-224)
 	motes.set("motes", true)
 	map_root.add_child(motes)
 
@@ -4171,11 +4206,7 @@ func _dress_grounds() -> void:
 		for k: int in 5:
 			Props.cyl(sh, Vector3(2.75, 0.17 + row * 0.3, -1.2 + k * 0.6), 0.15, 0.9, "pine" if (row + k) % 2 == 0 else "beam", Vector3(0, 0, 90))
 	Props.wall_lamp(sh, Vector3(1.5, 2.05, -1.75), 0.0)
-	# the hay rick in the north field: a round stack, its thatched cap, snow on top
-	Props.cyl(g, Vector3(22.0, 1.0, -23.5), 1.7, 2.0, "hay")
-	Props.cone(g, Vector3(22.0, 2.55, -23.5), 1.85, 1.1, "hay")
-	Props._noshadow(Props.ball(g, Vector3(22.0, 2.75, -23.5), Vector3(2.4, 0.7, 2.4), "snow"))
-	Props.cyl(g, Vector3(22.0, 3.3, -23.5), 0.05, 1.0, "beam")
+	FieldArt.rick(g, Vector3(22.0, 0, -23.5))
 	# the wayside shrine at the crossroads: a crucifix under a little roof on a post, a wreath, snow on the roof
 	var wr: Node3D = Props.group(g, "Shrine", Vector3(-15.4, 0, -11.4), 35.0)
 	Props.block(wr, Vector3(-0.1, 0, -0.1), Vector3(0.1, 2.0, 0.1), "beam")
@@ -4187,21 +4218,19 @@ func _dress_grounds() -> void:
 		Props.obox(wr, Vector3(sx * 0.2, 2.17, -0.05), Vector3(0.44, 0.04, 0.58), "snow", Vector3(0, 0, -32 * sx))
 	Props.cyl(wr, Vector3(0, 1.2, -0.13), 0.13, 0.04, "pine", Vector3(90, 0, 0))
 	# the hay wagon left on the west road's verge
-	Props.cart(g, Vector3(-15.6, 0, 22.0), 8.0)
-	Props._noshadow(Props.ball(g, Vector3(-15.6, 1.15, 22.0), Vector3(1.6, 0.4, 2.4), "snow"))
+	FieldArt.cart(g, Vector3(-15.6, 0, 22.0), 8.0)
 	# the abandoned machine-gun nest in the north field: an L of sandbags, an upturned helmet, ammunition tins
-	Props.sandbags(g, Vector3(30.0, 0, -22.0), Vector3(34.5, 0, -22.0), 3)
-	Props.sandbags(g, Vector3(34.5, 0, -22.0), Vector3(34.5, 0, -18.5), 3)
+	FieldArt.bags(g, Vector3(30.0, 0, -22.0), Vector3(34.25, 0, -22.0), 4, 0.214, 0.7, true)
+	FieldArt.bags(g, Vector3(34.5, 0, -22.0), Vector3(34.5, 0, -18.5), 4, 0.214, 0.7, true)
 	PropsStory.helmet(g, Vector3(32.0, 0.0, -21.2), 40.0, true)
 	for ap: Vector3 in [Vector3(33.4, 0.0, -21.1), Vector3(33.7, 0.0, -20.7)]:
 		Props.block(g, ap + Vector3(-0.14, 0, -0.08), ap + Vector3(0.14, 0.18, 0.08), "olive_steel")
-	Props._noshadow(Props.ball(g, Vector3(32.2, 0.85, -22.0), Vector3(4.0, 0.25, 0.8), "snow"))
 	# GRAVELIGHT ONE's port engine, torn off its mount and thrown into the north field (T-211: the C-47's own piece,
 	# C47Wreck draws it): the scorched snow round it and its smoke; a burnt-out car on the east road's verge
 	Props._noshadow(Props.cyl(g, Vector3(34.5, 0.01, -13.2), 2.2, 0.02, "char"))
 	var en: Node3D = Props.group(g, "EngineSmoke", Vector3(34.5, 0, -13.2), 30.0)
 	Props.smoke(en, Vector3(0, 1.3, 0.2), 0.3, 1.2, 8)
-	LandscapeProps.burnt_car(g, Vector3(49.0, -0.1, -14.5), 100.0, -6.0)
+	FieldArt.scout_car(g, Vector3(49.0, 0, -14.5), 100.0)
 	for dp: Vector3 in [Vector3(46.6, 0, 44.3), Vector3(47.4, 0, 44.25), Vector3(47.0, 0, 43.6)]:
 		Props.oil_drum(g, dp, "rust")
 	Props.oil_drum(g, Vector3(48.3, 0, 45.0), "rust", true)
@@ -4402,8 +4431,7 @@ func _dress_yard() -> void:
 	_lib("stump_chopping", Vector3(5.6, 0.0, 34.85), 30.0, Vector3(0.45, 1.0, 0.42))
 	_lib("axe_wood", Vector3(5.62, 0.5, 34.85), 20.0, Vector3.ONE, false, Vector3(0, 0, -28))
 	# the snowed cart and the trough
-	Props.cart(g, Vector3(28.3, 0, 38.1), 100.0)
-	Props._noshadow(Props.ball(g, Vector3(28.3, 1.2, 38.1), Vector3(2.4, 0.5, 1.6), "snow"))
+	FieldArt.cart(g, Vector3(28.3, 0, 38.1), 90.0, true)
 	Props.block(g, Vector3(30.5, 0, 44.0), Vector3(33.5, 0.7, 45.0), "planks")
 	Props.block(g, Vector3(30.6, 0.55, 44.1), Vector3(33.4, 0.62, 44.9), "snow")
 	# paths, drifts, a dropped sledge
@@ -5038,6 +5066,7 @@ func _spot_grid_build() -> void:
 	for d: Array in [["Door_Upstairs", Vector3(STAIR_X1, 0, STAIR_DOOR_Z)], ["Door_Stable", Vector3(20.0, 0, 16.0)], ["Door_Yard", Vector3(8.0, 0, 34.0)],
 			["Door_Front", Vector3(FRONT_DOOR_X, 0, 0)], ["Door_Gate", Vector3(18.0, 0, 48.0)], ["Door_Cellar", Vector3(24.0, 0, 11.5)],
 			["Door_OldCellar", Vector3(0.0, 0, 9.05)], ["Door_Lager", Vector3(26.0, CELLAR_Y, LAG_Z0)], ["Door_Dynamo", Vector3(DYN_X0, CELLAR_Y, 35.4)],
+			["Door_DynamoService", Vector3(Dynamo.MID, CELLAR_Y, LAG_Z1)],
 			["StableNorthDoor", Vector3(20.0, 0, 22.0)], ["BayArch", Vector3(BAY_X0, CELLAR_Y, (BAY_ARCH.x + BAY_ARCH.y) * 0.5)],
 			["CellarBreach", Vector3(24.0, CELLAR_Y, 20.25)], ["CellarStairFoot", Vector3(26.1, CELLAR_Y, 19.0)], ["StairFoot", Vector3(1.9, 0, STAIR_Z0)],
 			["StairHead", Vector3(1.9, UP_Y, STAIR_Z1)], ["AtticStairFoot", Vector3(ASTAIR_X0, UP_Y, 8.8)], ["AtticStairHead", Vector3(ASTAIR_X1, ATT_Y, 8.8)],
@@ -5064,7 +5093,7 @@ func _spot_grid_build() -> void:
 	for ps: Vector3 in [Vector3(14.5, 0, 13.4), Vector3(16.6, 0, 14.3), Vector3(12.4, 0, 14.3), Vector3(14.5, 0, 15.1)]:
 		_spot_keep.append(["PlayerSpawn", ps, 2.0])
 	for gs: Array in [["Spawn_HayPile", Vector3(22.5, 0, 23.7)], ["Spawn_YardMound", Vector3(5.0, 0, 44.5)], ["Spawn_CoalChute", Vector3(34.2, CELLAR_Y, 29.6)],
-			["Spawn_LagerDrain", Vector3(32.9, CELLAR_Y, 32.1)], ["Spawn_DynamoSump", Vector3(35.2, CELLAR_Y, 37.9)], ["Kellerschalter", DYN_LEVER - Vector3(0, 0.3, 0)],
+			["Spawn_LagerDrain", Vector3(32.9, CELLAR_Y, 32.1)], ["Spawn_DynamoSump", Vector3(35.2, Dynamo.FLOOR, 37.9)], ["Kellerschalter", DYN_LEVER - Vector3(0, 0.3, 0)],
 			["Crucible", DYN_CRUCIBLE], ["FieldRadio", Vector3(SHELF_X1 - 0.2, 0, 4.9)], ["ZipPost", ZIP_LINES[0][2]], ["ZipPost", ZIP_LINES[1][2]], ["ZipPost", ZIP_LINES[2][2]],
 			["Tower", Vector3(TOWER_X, 0, TOWER_Z - TOWER_HALF - 0.5)]]:
 		_spot_keep.append([str(gs[0]), gs[1], 2.2])
@@ -5282,7 +5311,7 @@ func _survey_perk_spots() -> void:
 		["YARD", 0.0, Rect2(2.0, 34.0, 32.0, 14.0), 0.25], ["GROUNDS_N", 0.0, Rect2(-8.0, -12.0, 44.0, 12.0), 0.5], ["GROUNDS_E", 0.0, Rect2(24.0, 0.0, 22.0, 34.0), 0.5],
 		["GROUNDS_W", 0.0, Rect2(-12.0, 0.0, 16.5, 34.0), 0.5], ["GROUNDS_S", 0.0, Rect2(-10.0, 48.0, 50.0, 14.0), 0.5],
 		["CELLAR", CELLAR_Y, Rect2(24.0, 19.0, 18.2, 12.0), 0.25], ["OLD_CELLAR", CELLAR_Y, Rect2(-3.0, 0.0, 27.0, 18.5), 0.25],
-		["LAGER", CELLAR_Y, Rect2(LAG_X0, LAG_Z0, LAG_X1 - LAG_X0, LAG_Z1 - LAG_Z0), 0.25], ["DYNAMO", CELLAR_Y, Rect2(DYN_X0, DYN_Z0, DYN_X1 - DYN_X0, DYN_Z1 - DYN_Z0), 0.25],
+		["LAGER", CELLAR_Y, Rect2(LAG_X0, LAG_Z0, LAG_X1 - LAG_X0, LAG_Z1 - LAG_Z0), 0.25], ["DYNAMO", Dynamo.FLOOR, Rect2(DYN_X0, DYN_Z0, DYN_X1 - DYN_X0, DYN_Z1 - DYN_Z0), 0.25],
 	]
 	for r: Array in regions:
 		var rect: Rect2 = r[2]
@@ -5623,7 +5652,7 @@ func _follow_lights() -> void:
 	wg.light_color = Color(1.0, 0.58, 0.26)
 	wg.omni_range = 22.0
 	wg.omni_attenuation = 0.9
-	wg.light_volumetric_fog_energy = 2.0
+	wg.light_volumetric_fog_energy = 0.34
 	# the candles on the taproom tables and the guest rooms' nightstands
 	for c: Array in [[Vector3(12.75, 0.95, 11.3), "TapLamp1"], [Vector3(16.75, 0.95, 11.3), "TapLamp3"], [Vector3(20.25, 0.95, 4.3), "TapLamp2"],
 			[Vector3(SMALL_TABLE.x + 0.19, 0.95, SMALL_TABLE.y - 0.1425), "TapLamp2"], [Vector3(19.24, 0.95, 8.82), "TapLamp3"], [Vector3(8.18, 0.95, 11.44), "TapLamp1"],   # the added tables (T-072)
@@ -5696,6 +5725,8 @@ func _lamp(name_: String, pos: Vector3, color: Color, energy: float, range_: flo
 		l.light_indirect_energy = 2.0
 	# Only the big fires feed the volumetric fog; lanterns light surfaces (much cheaper).
 	l.light_volumetric_fog_energy = 1.4 if (name_.begins_with("Hearth") or name_.begins_with("Wreck")) else float(LAMP_HALOS.get(name_, 0.0))
+	if name_.begins_with("Wreck"):
+		l.light_volumetric_fog_energy = 0.45
 	l.shadow_enabled = shadows
 	map_root.add_child(l)
 
@@ -5964,6 +5995,8 @@ func build_cellar_gameplay() -> void:
 		gameplay.add_child(zv)
 	build_deep_cellar_gameplay()
 	# lights: one oil lamp at the foot of the stairs always lit; the vault's bulbs wait for the lever
+	_lamp("CellarDescent", Vector3(26.0, 1.38, 14.75), Color(1.0, 0.73, 0.45), 1.82, 7.2, false, true, 0.09)
+	_lamp("CellarLintel", Vector3(26.0, 0.1, 18.15), Color(1.0, 0.7, 0.41), 1.42, 5.2, false, true, 0.11)
 	_lamp("CellarHallLamp", Vector3(26.0, 2.5, 10.8), Color(1.0, 0.72, 0.45), 1.0, 7.0, false, true)
 	_lamp("CellarStairLamp", Vector3(26.0, cy + 2.3, 19.6), Color(1.0, 0.7, 0.4), 1.0, 6.5, false, true)
 	# T-179: the late-delivery bay's oil lantern by the arch, always lit, so its two machines read before the lever
@@ -6016,9 +6049,22 @@ func build_deep_cellar_gameplay() -> void:
 		"door_id": &"door_dynamo", "opens_zone": &"MASCHINENRAUM", "cost": 1000, "size": Vector3(DYN_DOOR.y - DYN_DOOR.x, DOOR_H, 0.25), "label": "Dynamo Room"})
 	db.position = Vector3(DYN_X0, cy, (DYN_DOOR.x + DYN_DOOR.y) * 0.5)
 	db.rotation.y = deg_to_rad(90)
+	db.set("link_group", &"dynamo_pair")
 	gameplay.add_child(db)
+	var service := _scripted(Node3D.new(), "res://gravelight/world/door.gd", "Door_DynamoService", {
+		"door_id": &"door_dynamo_service", "opens_zone": &"MASCHINENRAUM", "cost": 1000,
+		"size": Vector3(Dynamo.GATE.y - Dynamo.GATE.x, DOOR_H, 0.25), "label": "Dynamo Room", "link_group": &"dynamo_pair"})
+	service.position = Vector3(Dynamo.MID, cy, LAG_Z1)
+	gameplay.add_child(service)
+	var engine := _scripted(Node3D.new(), "res://gravelight/world/dynamo_terminals.gd", "DynamoTerminals", {})
+	engine.position = Vector3(DYN_SET.position.x + 1.92, Dynamo.FLOOR + 1.08, DYN_SET.get_center().y)
+	gameplay.add_child(engine)
+	var wing := _scripted(Node3D.new(), "res://gravelight/world/zone_volume.gd", "DynamoServiceZone", {
+		"zone_id": &"MASCHINENRAUM", "size": Vector3(DYN_X0 - Dynamo.WING, 3.9, DYN_Z1 - LAG_Z1)})
+	wing.position = Vector3((Dynamo.WING + DYN_X0) * 0.5, Dynamo.FLOOR, (LAG_Z1 + DYN_Z1) * 0.5)
+	gameplay.add_child(wing)
 	for z: Array in [[&"LAGERKELLER", Vector3((LAG_X0 + LAG_X1) * 0.5, cy, (LAG_Z0 + LAG_Z1) * 0.5), Vector3(LAG_X1 - LAG_X0, 2.7, LAG_Z1 - LAG_Z0)],   # tops under the ceiling: the yard above is not "cellar"
-			[&"MASCHINENRAUM", Vector3((DYN_X0 + DYN_X1) * 0.5, cy, (DYN_Z0 + DYN_Z1) * 0.5), Vector3(DYN_X1 - DYN_X0, 2.7, DYN_Z1 - DYN_Z0)]]:
+			[&"MASCHINENRAUM", Vector3((DYN_X0 + DYN_X1) * 0.5, Dynamo.FLOOR, (DYN_Z0 + DYN_Z1) * 0.5), Vector3(DYN_X1 - DYN_X0, 3.9, DYN_Z1 - DYN_Z0)]]:
 		var zv: Node3D = _scripted(Node3D.new(), "res://gravelight/world/zone_volume.gd", "Zone_%s" % z[0], {"zone_id": z[0], "size": z[2]})
 		zv.position = z[1]
 		gameplay.add_child(zv)
@@ -6056,7 +6102,7 @@ func build_deep_cellar_gameplay() -> void:
 			lit.get_parent().remove_child(lit)
 			first.add_child(lit)
 			lit.position = -first.position
-	var spawns: Array = [["Spawn_LagerDrain", &"LAGERKELLER", Vector3(32.9, cy, 32.1)], ["Spawn_DynamoSump", &"MASCHINENRAUM", Vector3(35.2, cy, 37.9)]]
+	var spawns: Array = [["Spawn_LagerDrain", &"LAGERKELLER", Vector3(32.9, cy, 32.1)], ["Spawn_DynamoSump", &"MASCHINENRAUM", Vector3(35.2, Dynamo.FLOOR, 37.9)]]
 	for s: Array in spawns:
 		var gs: Marker3D = _scripted(Marker3D.new(), "res://gravelight/enemies/zombie_spawn.gd", str(s[0]), {
 			"zone_id": s[1], "kind": &"ground", "min_round": 4}) as Marker3D
@@ -6068,7 +6114,7 @@ func build_deep_cellar_gameplay() -> void:
 		mk.add_to_group(&"power_burst_points", true)
 		gameplay.add_child(mk)
 	for dp: Vector3 in [Vector3(30.05, CELLAR_TOP - 0.02, 32.6), Vector3(36.1, CELLAR_TOP - 0.02, 38.0)]:
-		var drip: Node3D = _scripted(Node3D.new(), "res://gravelight/world/drip_point.gd", "Drip", {"height": CELLAR_TOP - 0.02 - cy})
+		var drip: Node3D = _scripted(Node3D.new(), "res://gravelight/world/drip_point.gd", "Drip", {"height": CELLAR_TOP - 0.02 - (Dynamo.FLOOR if dp.x > DYN_X0 else cy)})
 		drip.position = dp
 		gameplay.add_child(drip)
 

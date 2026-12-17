@@ -38,7 +38,7 @@ const DEFAULT_SETTINGS = {
   afterLaunch: 'minimize', // minimize | close | keep
   autoCheck: true,
   livePreviews: false,
-  safeMode: false, // Ignore custom render-thread arguments when enabled.
+  safeMode: false, // Ignore custom render-thread arguments and limit the Windows game's worker pool.
 };
 let settings = loadSettings();
 // Demo captures use the bundled news, never the player's own installation.

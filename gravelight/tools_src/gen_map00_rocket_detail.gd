@@ -506,7 +506,29 @@ static func _bunker_detail(root: Node3D) -> void:
 			Props.block(gr, Vector3(o.position.x - 0.16, 0, z), Vector3(o.position.x - 0.12, h - 0.45 - (k % 3) * 0.04, z1 - 0.01), "planks")
 			z = z1
 			k += 1
-	Props._noshadow(Props.block(gr, Vector3(o.position.x - 0.17, 0, dz0 - 0.5), Vector3(o.position.x - 0.165, 2.0, dz1 + 0.5), "grime"))
+	# Tie the log courses to the posts and keep the full doorway free of decals.
+	var x := o.position.x
+	var mid := (dz0 + dz1) * 0.5
+	Props.obox(gr, Vector3(x - 0.059, 2.337, mid), Vector3(0.225, 0.524, 2.063), "beam")
+	for side: float in [-1, 1]:
+		var z := mid + side * 1.72
+		for edge: float in [1.003, 2.49]:
+			var post := mid + edge * side
+			Props.obox(gr, Vector3(x - 0.119, 1.302, post), Vector3(0.204, 2.604, 0.195), "beam")
+			for y: float in [0.25, 1.92, 2.465]:
+				Props.obox(gr, Vector3(x - 0.228, y, post), Vector3(0.024, 0.151, 0.209), "iron")
+				Props.cyl(gr, Vector3(x - 0.25, y, post), 0.031, 0.026, "steel", Vector3(0, 0, 90))
+		for y: float in [0.285, 1.94]:
+			Props.obox(gr, Vector3(x - 0.187, y, z), Vector3(0.068, 0.165, 1.39), "beam")
+		Props.strut(gr, Vector3(x - 0.19, 0.36, z + side * 0.65), Vector3(x - 0.19, 1.86, z - side * 0.64), 0.105, "pine")
+	Props.obox(gr, Vector3(x - 0.196, 2.336, mid), Vector3(0.066, 0.365, 1.658), "enamel_green")
+	for y: float in [2.18, 2.493]:
+		Props.obox(gr, Vector3(x - 0.23, y, mid), Vector3(0.01, 0.013, 1.59), "brass")
+	Props.stencil(gr, Vector3(x - 0.233, 2.328, mid), 90, "LAUNCH CONTROL", 44, Color("fff0cd"), 0.0034)
+	Props.pipe(gr, Vector3(x - 0.154, 2.53, dz0 - 0.28), Vector3(x - 0.558, 2.53, dz0 - 0.28), 0.025)
+	Props.cyl(gr, Vector3(x - 0.556, 2.43, dz0 - 0.28), 0.038, 0.21, "iron")
+	Props.cone(gr, Vector3(x - 0.556, 2.344, dz0 - 0.28), 0.192, 0.139, "machine_green")
+	Props.ball(gr, Vector3(x - 0.556, 2.243, dz0 - 0.28), Vector3(0.108, 0.142, 0.108), "bulb_warm")
 	Props.cyl(gr, Vector3(o.end.x - 1.1, h + 1.1, o.position.y + 1.2), 0.09, 1.2, "rust")
 	Props.cyl(gr, Vector3(o.end.x - 1.1, h + 1.72, o.position.y + 1.2), 0.15, 0.06, "rust")
 	Props._noshadow(Props.cyl(gr, Vector3(o.end.x - 1.1, h + 0.53, o.position.y + 1.2), 0.5, 0.012, "soot"))
@@ -610,13 +632,11 @@ static func _signs(root: Node3D) -> void:
 	var gr: Node3D = Props.group(root, "Signs", Vector3.ZERO)
 	var fuel: Vector3 = MapRocketGen.FUEL_TRAILER
 	var lox: Vector3 = MapRocketGen.LOX_TRAILER
-	var o: Rect2 = MapRocketGen.BUNKER_OUT
 	# [position, yaw (the face looks along -Z after the yaw), text, width, colour]
 	var rows: Array = [
 		[fuel + Vector3(-4.6, 1.5, -2.8), 0.0, "FEUERGEFÄHRLICH!\nRAUCHEN VERBOTEN", 0.8, "paint_cream"],
 		[lox + Vector3(-4.6, 1.5, 2.8), 180.0, "VORSICHT!\nFLÜSSIGER SAUERSTOFF", 0.8, "paint_cream"],
 		[Vector3(MapRocketGen.FLOOD_POS.x - 0.12, 2.0, MapRocketGen.FLOOD_POS.z), 90.0, "LEBENSGEFAHR!\nABSTAND HALTEN", 0.8, "paint_cream"],
-		[Vector3(o.position.x - 0.18, 2.3, (MapRocketGen.BUNKER_DOOR.x + MapRocketGen.BUNKER_DOOR.y) * 0.5), 90.0, "FEUERLEITSTAND", 1.1, "board_wood"],
 		[Vector3(MapRocketGen.HUT.position.x + 3.0, 2.0, MapRocketGen.HUT.end.y + 0.02), 180.0, "WACHE", 0.6, "board_wood"],
 		[MapRocketGen.GEN_TRAILER + Vector3(0.6, 1.25, -0.86), 0.0, "VORSICHT!\nSTARKSTROM", 0.55, "paint_cream"],
 	]

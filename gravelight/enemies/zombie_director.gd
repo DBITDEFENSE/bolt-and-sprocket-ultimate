@@ -121,6 +121,36 @@ func recompute_nav_mask() -> void:
 # Shared once per tick, including dynamically generated mine passages.
 var _exit_frame: int = -1
 var _exits := PackedVector3Array()
+var _blockers_frame := -1
+var _doors: Array[Node] = []
+var _windows: Array[Node] = []
+var _roam_frame := -1
+
+
+## Reserve one optional outdoor route search per tick. A search can cost
+## a route to the target plus four different window approaches. This is
+## independent of the normal agent budget so a missed turn can't block pursuit.
+func take_roam_turn() -> bool:
+	var frame := Engine.get_physics_frames()
+	if frame == _roam_frame:
+		return false
+	_roam_frame = frame
+	return true
+
+
+## Share the group lists across agents and spawn attempts. Door state is
+## still checked live so a purchase immediately unblocks its path.
+func _refresh_blockers() -> void:
+	var frame := Engine.get_physics_frames()
+	if _blockers_frame != frame:
+		_blockers_frame = frame
+		_doors = get_tree().get_nodes_in_group(&"doors")
+		_windows = get_tree().get_nodes_in_group(&"barricades")
+
+
+func nav_windows() -> Array[Node]:
+	_refresh_blockers()
+	return _windows
 
 
 func landing_near(feet: Vector3) -> Vector3:
@@ -179,6 +209,7 @@ func _physics_process(delta: float) -> void:
 var _quiet_s := 0.0
 var _stranded_check_t: float = 0.0
 var stranded_relocations: int = 0    # this match (the soak's STALL report and the tests read it)
+var _pending_stalls: Array[Zombie] = []
 
 
 ## Last group, no combat contact since the queue ran dry.
@@ -207,6 +238,7 @@ func _on_enemy_damage(_id: StringName, _limb: StringName, amount: float, pid: in
 func _update_stranded(delta: float) -> void:
 	_stranded_check_t -= delta
 	if _stranded_check_t > 0.0:
+		_resume_stalls()
 		return
 	var cfg: Dictionary = GLData.table("rounds").get("stranded", {})
 	var every := maxf(0.25, float(cfg.get("check_every_s", 1.0)))
@@ -249,13 +281,35 @@ func _update_stranded(delta: float) -> void:
 		if z.state == Zombie.State.TO_WINDOW and is_instance_valid(z.window):
 			goal = z.window.outside_point()
 		if z.needs_recovery(goal, every, cfg):
-			if _relocate_stranded(z):
-				candidates.pop_back()
+			if not _pending_stalls.has(z):
+				_pending_stalls.append(z)
+			candidates.pop_back()
+	_resume_stalls()
 	_quiet_s = _quiet_s + every if quiet else 0.0
 	if stranded_due(_quiet_s, RoundManager.to_spawn, cfg) and not candidates.is_empty():
 		for z: Zombie in candidates:
 			_relocate_stranded(z)
 		_quiet_s = 0.0
+
+
+## A blocked wave can hit the timeout together. Search for one new spawn
+## per tick, skipping anyone killed, reused or engaged since the check.
+## Bounds and last-group recoveries stay immediate.
+func _resume_stalls() -> void:
+	while not _pending_stalls.is_empty():
+		var pending: Variant = _pending_stalls.pop_front()
+		if not is_instance_valid(pending):
+			continue
+		var z := pending as Zombie
+		if not _living(z) or not z._retried or z.state not in [Zombie.State.CHASE, Zombie.State.TO_WINDOW]:
+			continue
+		if z._ladder_wait != null or z._active_lure() != null or is_instance_valid(z.prey):
+			continue
+		if is_instance_valid(z.target) and z.global_position.distance_to(z.target.global_position) < 2.0 and z._clear_to(z.target):
+			z.reset_progress()
+			continue
+		_relocate_stranded(z)
+		return
 
 
 func _relocate_stranded(z: Zombie) -> bool:
@@ -273,6 +327,7 @@ func _relocate_stranded(z: Zombie) -> bool:
 
 
 func _on_round_started(round_number: int, special: bool) -> void:
+	_pending_stalls.clear()
 	if puppet_mode:
 		if special:
 			_set_special_fx(true)
@@ -448,7 +503,9 @@ func spawn_spot_ok(pt: Vector3) -> bool:
 ## True when a nav path runs through a window (zombies only come in by tearing the boards: a chasing one can't
 ## climb through, T-057). Windows are planes like doors: a segment that crosses one between its jambs.
 func _crosses_window(path: PackedVector3Array) -> bool:
-	for n: Node in get_tree().get_nodes_in_group(&"barricades"):
+	for n: Variant in nav_windows():
+		if not is_instance_valid(n):
+			continue
 		var b: Barricade = n as Barricade
 		if b != null and window_crossed(b, path):
 			return true
@@ -492,7 +549,10 @@ func _in_open_zone(pt: Vector3) -> bool:
 ## True when a nav path runs through a door that's still shut (doors are colliders, not navmesh cuts): some
 ## segment crosses the door's plane between its jambs.
 func _crosses_closed_door(path: PackedVector3Array) -> bool:
-	for n: Node in get_tree().get_nodes_in_group(&"doors"):
+	_refresh_blockers()
+	for n: Variant in _doors:
+		if not is_instance_valid(n):
+			continue
 		var d: BuyDoor = n as BuyDoor
 		if d != null and not d.is_open and door_crossed(d, path):
 			return true
@@ -911,12 +971,41 @@ static func spawn_fallback_due(no_spawn_s: float, to_spawn: int) -> bool:
 	return to_spawn > 0 and no_spawn_s >= NO_SPAWN_FALLBACK_S
 
 
+var _watched_marker := false
+
+func _spawn_seen(at: Vector3, observers: Array[Player]) -> bool:
+	if GameState.map_id != &"map00_crossroads":
+		return false
+	var space := get_world_3d().direct_space_state
+	for player in observers:
+		if player.is_bot or player.camera == null or not player.is_alive():
+			continue
+		for y in [1.62,0.86]:
+			var point := at + Vector3.UP * float(y)
+			if not player.camera.is_position_in_frustum(point):
+				continue
+			var ray := PhysicsRayQueryParameters3D.create(player.camera.global_position,point,NearSpawn.SOLIDS)
+			if space.intersect_ray(ray).is_empty():
+				return true
+	return false
+
+
 func _spawn_one() -> bool:
 	var want_glass: bool = _roll_glasshide()
 	var sp: ZombieSpawn = _choose_spawn(want_glass)
 	if sp == null and want_glass:
 		want_glass = false
 		sp = _choose_spawn()
+	# A watched local entry needs another approach immediately. A locked
+	# zone still uses the ordinary timeout. Reserve only after validation.
+	if sp == null and _watched_marker:
+		var safe := NearSpawn.find(self,6.0,16.0)
+		if safe.is_finite() and not _spawn_seen(safe,_alive_players()):
+			var nearby := RoundManager.take_spawn()
+			nearby["variant"] = _pick_variant()
+			no_spawn_t = 0.0
+			return _activate_at(nearby, safe) != null
+		sp = _choose_spawn(false, true)
 	if sp == null and spawn_fallback_due(no_spawn_t, RoundManager.to_spawn):
 		sp = _choose_spawn(false, true)
 		if sp != null:
@@ -931,9 +1020,10 @@ func _spawn_one() -> bool:
 	var at := sp.global_position
 	if sp.kind == &"ground":
 		at = _scatter(at, 0, true)
-		if at == Vector3.INF or not spawn_spot_ok(at):
+		var observers := _alive_players()
+		if at == Vector3.INF or not spawn_spot_ok(at) or _spawn_seen(at, observers):
 			at = NearSpawn.find(self, 6.0, 16.0)
-			if at == Vector3.INF:
+			if at == Vector3.INF or _spawn_seen(at, observers):
 				return false
 	no_spawn_t = 0.0
 	var spec: Dictionary = RoundManager.take_spawn()
@@ -1003,8 +1093,9 @@ func _roll_glasshide() -> bool:
 	return _rng.randf() < RoundManager.glasshide_chance(RoundManager.current_round, e)
 
 
-## `any_active`: the fallback above: every active spawn, whatever zone the players are in and whoever sees it.
+## `any_active`: the fallback above: every active spawn, irrespective of zone, still outside the player's view.
 func _choose_spawn(ground_only: bool = false, any_active: bool = false) -> ZombieSpawn:
+	_watched_marker = false
 	var round_number: int = maxi(1, RoundManager.current_round)
 	var player_zones: Dictionary = _player_zones()
 	var roamers: Array[Vector3] = _roaming_players()
@@ -1030,9 +1121,11 @@ func _choose_spawn(ground_only: bool = false, any_active: bool = false) -> Zombi
 		var apron := field_only and sp.zone_id == &"FLUGFELD"
 		if sp.player_zone_only and not player_zones.has(sp.zone_id) and not any_active and not apron:
 			continue
-		if sp.hide_from_m > 0.0 and not any_active and _seen_from(sp.global_position, sp.hide_from_m, roamers, get_world_3d().direct_space_state):
-			continue
 		if ground_only and sp.kind != &"ground":
+			continue
+		if sp.hide_from_m > 0.0 and not any_active and _seen_from(sp.global_position, sp.hide_from_m, roamers, get_world_3d().direct_space_state):
+			if GameState.map_id == &"map00_crossroads":
+				_watched_marker = true
 			continue
 		var w: float = 4.0 if player_zones.has(sp.zone_id) else 1.0
 		w *= float(_boost.get(sp.zone_id, 1.0))
@@ -1044,12 +1137,32 @@ func _choose_spawn(ground_only: bool = false, any_active: bool = false) -> Zombi
 		total += w
 	if candidates.is_empty():
 		return null
-	var roll: float = _rng.randf() * total
-	for i: int in candidates.size():
-		roll -= weights[i]
-		if roll <= 0.0:
-			return candidates[i]
-	return candidates.back()
+	# Draw without replacement. The normal case tests one candidate,
+	# instead of raycasting each active marker for every player.
+	while not candidates.is_empty():
+		var roll := _rng.randf() * total
+		var idx := 0
+		while idx < candidates.size()-1 and roll > weights[idx]:
+			roll -= weights[idx]
+			idx += 1
+		var picked := candidates[idx]
+		if not _spawn_seen(picked.global_position,living_players):
+			return picked
+		_watched_marker = true
+		total -= weights[idx]
+		candidates.remove_at(idx)
+		weights.remove_at(idx)
+	return null
+
+
+static func opening_variants() -> Dictionary:
+	var early := variant_table().duplicate()
+	# The second wave can draw from the Returned independently of the
+	# ordinary Ganger kit weights. Never merge into the live spawn table.
+	if soviet_share(String(GameState.map_id), 2, 0.0) > 0.0:
+		var risen: Dictionary = GLData.table("enemies").get("soviet_risen", {})
+		early.merge(risen.get("kits", RisenColumn.DEFAULT_KITS))
+	return early
 
 
 ## The Gänger outfit kits this map spawns: enemies.json ganger.variants_by_map[map] over the default variants

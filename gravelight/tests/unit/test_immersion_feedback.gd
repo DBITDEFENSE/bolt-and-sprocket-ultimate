@@ -74,6 +74,7 @@ func test_local_burst_flushes_once_and_reduced_motion_suppresses_the_punch() -> 
 	assert_eq(hud._hit_rank, 0)
 	GLBus.enemy_hit_feedback.emit(1, false, false)
 	GLBus.enemy_hit_feedback.emit(1, true, true)
+	GLBus.enemy_hit_feedback.emit(1, true, false)
 	GLBus.enemy_hit_feedback.emit(1, false, false)
 	assert_eq(hud._hit_rank, Feedback.HEAD_KILL)
 	assert_true(hud._hitmarker._kill and hud._hitmarker._head)
@@ -81,6 +82,8 @@ func test_local_burst_flushes_once_and_reduced_motion_suppresses_the_punch() -> 
 	await get_tree().process_frame
 	assert_eq(hud._hit_rank, 0)
 	assert_gt(player._shake, 0.0)
+	GLBus.enemy_hit_feedback.emit(1, true, false)
+	assert_true(hud._hitmarker._kill and not hud._hitmarker._head)
 	player._shake = 0.0
 	GLSettings.values.reduce_motion = true
 	GLBus.enemy_hit_feedback.emit(1, true, true)

@@ -1,3 +1,11 @@
+# Crossroads and Shaft III | 17 December
+
+The [seven-part playtest report](../docs/FINAL_REPORT.md) has the new tour, screenshots, benchmarks and two-player checklist. Start a fresh match. The cart, lift and Dynamo passage are live, along with the rocket, cockpit and garage changes. The F6 bot can build the aircraft and return from the Deep.
+
+The open-map audit passed all 14,688 route pairs. The two-process co-op check reached round two. The sustained 60 FPS target is still open. See [remaining checks](../docs/BLOCKED.md).
+
+## Previous build
+
 # Grave Light playtest update | 17 December
 
 [Playtest guide](../docs/grave_light_playtest.md) covers all 23 items. Start at the inn, look for the garage beside the motorcycle, then check the mines and airfield. Enter `zombies` in the console for living enemy markers.

@@ -613,6 +613,7 @@ func show_banner(text: String, hold: float = 3.0) -> void:
 
 func _on_round_ended(_round_number: int) -> void:
 	_left_label.text = "0 LEFT"
+	_stamp_ink(SCRIP_COL)
 	_round_light.pulse(false, 0.0, Feedback.strength(GLSettings.values))
 
 
@@ -621,7 +622,15 @@ func _place_act_label() -> void:
 		_act_label.position = _stamp_panel.position + Vector2(2.0, _stamp_panel.size.y + 4.0)
 
 
+func _stamp_ink(color: Color) -> void:
+	_stamp_label.add_theme_color_override("font_color", color)
+	var frame := _stamp_panel.get_theme_stylebox("panel") as StyleBoxFlat
+	if frame != null:
+		frame.border_color = color
+
+
 func _on_round_started(round_number: int, special: bool) -> void:
+	_stamp_ink(INK)
 	_stamp_panel.visible = true
 	_stamp_label.text = str(round_number)
 	_update_remaining()
@@ -682,7 +691,12 @@ func _scrip_pop(delta: int) -> void:
 	# remain legible on their own line. The authoritative total above is untouched.
 	var lane := 0 if delta > 0 else 1
 	var now := Time.get_ticks_msec()
-	_slip_totals[lane] = Feedback.slip_amount(_slip_totals[lane], delta, now - _slip_times[lane])
+	var elapsed := now - _slip_times[lane]
+	if delta > 0 and elapsed > Feedback.SLIP_MERGE_MS and GLSettings.values.get("hit_sounds", true):
+		var cfg: Dictionary = MenuKit.cfg().receipts
+		if cfg.enabled:
+			AudioDirector.play_2d("scrip_tick", cfg.gain_db)
+	_slip_totals[lane] = Feedback.slip_amount(_slip_totals[lane], delta, elapsed)
 	_slip_times[lane] = now
 	if _slips[lane] == null:
 		var label := _label(_scrip_anchor, "", MenuKit.size("hud_pop"),
@@ -733,11 +747,14 @@ func _on_bonus_awarded(p: int, kind: StringName, amount: int, text: String) -> v
 
 func _on_hit_feedback(p: int, killed: bool, headshot: bool) -> void:
 	if player != null and p == player.player_id:
-		_hitmarker.flash(killed, headshot)
+		var rank := Feedback.rank(killed, headshot)
+		# A piercing shot may kill again behind a headshot in this same burst.
+		if rank >= _hit_rank:
+			_hitmarker.flash(killed, headshot)
 		# A burst shares a single cue. The marker still appears on the first hit.
 		if _hit_rank == 0:
 			_flush_hit_feedback.call_deferred()
-		_hit_rank = maxi(_hit_rank, Feedback.rank(killed, headshot))
+		_hit_rank = maxi(_hit_rank, rank)
 
 
 func _flush_hit_feedback() -> void:

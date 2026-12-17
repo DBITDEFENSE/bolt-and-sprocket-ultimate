@@ -363,6 +363,7 @@ func activate(spec: Dictionary, spawn: ZombieSpawn, at_target: Player) -> void:
 	_agent.max_speed = speed
 	_agent.avoidance_enabled = true
 	_repath_t = randf_range(0.0, 0.2)
+	_roam_t = _repath_t + 0.15   # let the agent obtain a pursuit path before looking for a fallback
 	_groan_t = randf_range(0.5, 3.0)
 	_spawn_surface = str(spawn.get_meta("surface", ""))
 	_emerge_kind = _emerge_kind_for(spawn)
@@ -848,6 +849,8 @@ func _process(delta: float) -> void:
 	var full_m: float = float(lod["full_m"]) * anim_lod_scale
 	if smooth_motion or _smooth_off != Vector3.ZERO:
 		_smooth_visual(d2 <= full_m * full_m)
+	if _corpse_still:
+		return # Keep distance LOD and dissolve, but the final pose is already on the skeleton.
 	if _out_of_view:
 		out_frames += 1
 	var div: int = anim_div(d2, full_m, half_m, _out_of_view)
@@ -880,11 +883,12 @@ var _anim_div: int = 1   # the rate of the last frame (the foot rays of the next
 ## Skeleton3D.advance with the step's time) instead of in every frame. In a frame the animation skips, nothing in
 ## the skeleton changes, so the IK, the springs, the look-at and the 14 bone attachments (the hitboxes with them)
 ## stay as they were drawn in the last step: the pose on screen and the pose the hitboxes hold are the same, as
-## before. A ragdoll writes the bones itself every tick: the skeleton runs every frame then, as before.
+## before. A moving ragdoll writes the bones every tick. A settled corpse keeps its final pose.
 func _skel_mode_sync() -> void:
 	if _skel == null:
 		return
-	var want: Skeleton3D.ModifierCallbackModeProcess = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL if (t283_opt and t283_skel and _ragdoll == null and _tree != null) else Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_IDLE
+	var manual := _corpse_still or (t283_opt and t283_skel and _ragdoll == null and _tree != null)
+	var want: Skeleton3D.ModifierCallbackModeProcess = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL if manual else Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_IDLE
 	if _skel.modifier_callback_mode_process != want:
 		_skel.modifier_callback_mode_process = want
 
@@ -1646,6 +1650,13 @@ static func roam_cfg() -> Dictionary:
 	return GLData.table("enemies").get("roam", {})
 
 
+func _roam_turn() -> bool:
+	if director is ZombieDirector and not (director as ZombieDirector).take_roam_turn():
+		_roam_t = 0.0   # try next tick while still moving on the existing path
+		return false
+	return true
+
+
 ## On the way to (or at) its window, out on open ground: a player standing on the open ground within roam.aggro_m
 ## whom it can walk to (no shut door or window on the way) is a better target than the boards. It lets go of the
 ## window and chases. Returns true when it did.
@@ -1668,7 +1679,7 @@ func _roam_divert(delta: float) -> bool:
 		if d < aggro and d < best_d and ZoneVolume.roam_at(get_tree(), p.global_position):
 			best = p
 			best_d = d
-	if best == null or not can_walk_to(best.global_position):
+	if best == null or not _roam_turn() or not can_walk_to(best.global_position):
 		return false
 	if window != null:
 		window.release(self)
@@ -1691,10 +1702,13 @@ func _roam_fallback(delta: float) -> bool:
 	_roam_t = float(rc.get("recheck_s", 0.8)) * randf_range(0.8, 1.2)
 	if rc.is_empty() or not ZoneVolume.roam_at(get_tree(), global_position):
 		return false
-	if can_walk_to(target.global_position):
+	if _following_open_route(target.global_position) or not _roam_turn() or can_walk_to(target.global_position):
 		return false
 	var ranked: Array = []   # [score, Barricade], nearest (with the target in mind) first
-	for n: Node in get_tree().get_nodes_in_group(&"barricades"):
+	var windows := (director as ZombieDirector).nav_windows() if director is ZombieDirector else get_tree().get_nodes_in_group(&"barricades")
+	for n: Variant in windows:
+		if not is_instance_valid(n):
+			continue
 		var b: Barricade = n as Barricade
 		if b == null or not GameState.is_zone_open(b.zone_id):
 			continue
@@ -1709,17 +1723,44 @@ func _roam_fallback(delta: float) -> bool:
 	return false
 
 
+## A chase path to this same target already answers most outdoor probes.
+## Recheck doors and boards on the unwalked portion. On any doubt, do
+## the full search before deciding the target needs a window approach.
+func _following_open_route(goal: Vector3) -> bool:
+	if not director is ZombieDirector or _agent.navigation_layers != (director as ZombieDirector).nav_mask:
+		return false
+	if _agent.target_position.distance_squared_to(goal) > 1.0:
+		return false
+	var path := _agent.get_current_navigation_path()
+	var i := _agent.get_current_navigation_path_index()
+	if i < 0 or i >= path.size() or path[-1].distance_squared_to(goal) > 1.0:
+		return false
+	var rest := path.slice(i)
+	rest.insert(0, global_position)
+	rest.append(goal)
+	return _walk_route_open(rest)
+
+
 ## True when the navmesh takes this zombie to within roam.reach_m of `goal` without crossing a shut BuyDoor or a
 ## window (doors aren't baked into the navmesh; windows are only crossed by tearing the boards and climbing).
 func can_walk_to(goal: Vector3) -> bool:
 	# the open zones' layers (T-107): the default mask is layer 1 only, which on a per-zone-region map is one zone
 	var mask: int = (director as ZombieDirector).nav_mask if director != null else 0x7FFFFFFF
+	var started := BotProf.t()
 	var path: PackedVector3Array = NavigationServer3D.map_get_path(get_world_3d().navigation_map, global_position, goal, true, mask)
+	BotProf.add(&"z.roam.path", started)
 	if path.is_empty():
 		return false
 	var end: Vector3 = path[path.size() - 1]
 	if Vector2(end.x - goal.x, end.z - goal.z).length() > float(roam_cfg().get("reach_m", 1.5)) or absf(end.y - goal.y) > 1.5:
 		return false
+	return _walk_route_open(path)
+
+
+func _walk_route_open(path: PackedVector3Array) -> bool:
+	if director is ZombieDirector:
+		var dir := director as ZombieDirector
+		return not dir._crosses_closed_door(path) and not dir._crosses_window(path)
 	for n: Node in get_tree().get_nodes_in_group(&"doors"):
 		var d: BuyDoor = n as BuyDoor
 		if d != null and not d.is_open and ZombieDirector.door_crossed(d, path):
@@ -2008,12 +2049,19 @@ func _update_dead(delta: float) -> void:
 				director.call("on_zombie_returned", self)
 		return
 	var rd: Dictionary = _anim["ragdoll"]
-	if not _ragdoll_started and (_state_t >= ZombieClips.death_key_pose_time(_death_clip) or _fall_ragdoll) and _ragdoll_slot():
+	if not _ragdoll_started and (_state_t >= _death_handoff or _fall_ragdoll) and _ragdoll_slot():
 		_ragdoll_started = true
 		_begin_ragdoll()
-	if _ragdoll != null:
+		_death_previous_pose.clear()
+		_death_velocity.clear()
+	if _ragdoll != null and not _corpse_still:
 		ZombieRagdoll.tick()
-		ZombieRagdoll.sync(_ragdoll, _skel)
+		if _ragdoll.is_simulating_physics():
+			ZombieRagdoll.sync(_ragdoll, _skel)
+		else:
+			_corpse_still = true
+			_skel_mode_sync()
+			_skel.advance(0.0) # Refresh attachments once from the frozen bones.
 	var corpse: float = _corpse_seconds
 	if director != null and director.has_method("free_count") and int(director.call("free_count")) < int(rd.get("pool_pressure_free", 4)):
 		corpse = minf(corpse, float(rd.get("pool_pressure_corpse_seconds", 1.6)))
@@ -2050,6 +2098,7 @@ var _best_route := INF
 var _best_distance := INF
 var _stalled_s := 0.0
 var _retried := false
+var _stall_repath := false
 
 
 func reset_progress() -> void:
@@ -2057,6 +2106,7 @@ func reset_progress() -> void:
 	_best_distance = INF
 	_stalled_s = 0.0
 	_retried = false
+	_stall_repath = false
 
 
 func needs_recovery(goal: Vector3, dt: float, cfg: Dictionary) -> bool:
@@ -2079,7 +2129,9 @@ func needs_recovery(goal: Vector3, dt: float, cfg: Dictionary) -> bool:
 		_corner_t = 0.0
 		_sidestep_t = 0.0
 		force_repath()
-		_agent.target_position = goal
+		# Go through the shared budget on the next movement tick. A broken
+		# traversal link must not keep deferring this particular retry.
+		_stall_repath = true
 		return false
 	return _retried and _stalled_s >= float(cfg.get("recover_s", 8.0))
 
@@ -2127,8 +2179,9 @@ func _nav_move(goal: Vector3, spd: float, delta: float, repath_interval: float) 
 	_repath_t -= delta
 	var on_link: bool = _crossing_link()
 	_link_t = _link_t + delta if on_link else 0.0
-	if _repath_t <= 0.0 and Zombie.repath_budget > 0 and not (on_link and _link_t < maxf(3.0, 8.0 / maxf(spd, 0.4))):
+	if _repath_t <= 0.0 and Zombie.repath_budget > 0 and (_stall_repath or not on_link or _link_t >= maxf(3.0, 8.0 / maxf(spd, 0.4))):
 		Zombie.repath_budget -= 1
+		_stall_repath = false
 		if director != null:
 			_agent.navigation_layers = (director as ZombieDirector).nav_mask
 		_agent.target_position = goal
@@ -3748,6 +3801,9 @@ func _start_death() -> void:
 	state = State.DEAD
 	_state_t = 0.0
 	_ragdoll_started = false
+	_corpse_still = false
+	_death_handoff = ZombieClips.death_key_pose_time(_death_clip)
+	_record_launch = not _death_sink and ZombieRagdoll.live_cap() > 0
 	_death_previous_pose.clear()
 	_death_velocity.clear()
 	var rd: Array = _anim["ragdoll"].get("corpse_seconds", [8.0, 12.0])
@@ -3766,6 +3822,9 @@ func _start_death() -> void:
 
 var _death_previous_pose: Dictionary = {}
 var _death_velocity: Dictionary = {}
+var _death_handoff := 0.0
+var _record_launch := false
+var _corpse_still := false
 
 
 ## Velocity of the evaluated recorded fall, including its presentation root displacement.
@@ -4188,6 +4247,7 @@ func _set_inst(key: String, v: Variant) -> void:
 
 
 func _reset_presentation() -> void:
+	_corpse_still = false
 	death_direction = Vector3.ZERO
 	blast_direction = Vector3.ZERO
 	# A horde activated in one frame should not all evaluate its distant
@@ -5502,7 +5562,7 @@ func _can_recorded_turn() -> bool:
 
 ## Per visual tick: tree parameters from the state and velocity, LOD-rated advance, animation events.
 func _animate(dt: float) -> void:
-	if state == State.INACTIVE or _tree == null or _ragdoll != null:
+	if state == State.INACTIVE or _tree == null or _ragdoll != null or _corpse_still:
 		return   # a ragdolling corpse: the physics bodies drive the bones (ZombieRagdoll.sync)
 	anim_steps += 1
 	if RoundManager.current_round != ZombieBody._crack_round:   # (T-281: the table is read only when the round changed)
@@ -5569,8 +5629,16 @@ func _animate(dt: float) -> void:
 		# The corpse presentation follows the recorded fall before physics takes over. The pooled
 		# body's nav position/hit timings are unchanged; activate()/make_puppet() reset the pivot.
 		_pivot.position += _tree.get_root_motion_position() * _pivot.scale
-	if state == State.DEAD and _tree_state == "Death" and not _fall_ragdoll:
-		_record_death_velocity(dt)
+	if state == State.DEAD and _tree_state == "Death":
+		# A full or disabled simulation pool leaves this body on its one-shot
+		# clip. Velocity matters only up to the single handoff attempt.
+		if _record_launch and not _ragdoll_started and not _fall_ragdoll:
+			_record_death_velocity(dt)
+		if _ragdoll_started and _playback.get_current_node() == &"Death":
+			var length := _playback.get_current_length()
+			if length > 0.0 and _playback.get_current_play_position() >= length - 0.0001:
+				_corpse_still = true
+				_skel_mode_sync()
 	var contact_cfg: Dictionary = ZombieClips.contact_lock_config()
 	# Idle contributes only up to the first gait. A runner slowed to a
 	# walk still has full foot contacts and audible steps at that pace.
@@ -5762,6 +5830,9 @@ func _footstep(_left: bool) -> void:
 
 ## What the zombie stands on, from the floor collider's "surface" metadata or name hints (anim.json footsteps).
 func _floor_surface() -> String:
+	var material := SurfaceTable.gallery_under(self)
+	if material != "":
+		return material
 	var col: Object = get_last_slide_collision().get_collider() if get_slide_collision_count() > 0 else null
 	var found: String = _surface_of_collider(col)
 	if found != "":

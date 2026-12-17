@@ -12,6 +12,8 @@ func _ready() -> void:
 	ProfileSave.profile = ProfileSave.new_profile()
 	GLSettings.path = "user://_qa_body_view_settings.cfg"
 	GLSettings.values["bot_local_ai"] = false
+	# Use a known reference even when the local profile already uses the maximum.
+	GLSettings.values["fov"] = 80.0
 	Campaign.reset()
 	GameState.bot_count = 0
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://.smoke_logs"))
@@ -53,7 +55,7 @@ func _capture(label: String) -> void:
 		soles.append(minf(heel.y, toe.y) - p.global_position.y)
 		if label == "stand":
 			_check(p.camera.is_position_in_frustum(toe), side + " toe in view")
-	print("[body] %s pitch=%.1f sole offsets=%s" % [label, p.head.rotation_degrees.x, str(soles)])
+	print("[body] %s pitch=%.1f fov=%.1f sole offsets=%s" % [label, p.head.rotation_degrees.x, p.camera.fov, str(soles)])
 	if label in ["stand", "crouch"]:
 		_check(absf(minf(soles[0], soles[1])) < 0.05, label + " feet planted")
 
@@ -89,10 +91,17 @@ func _run() -> void:
 	p.set_look_pitch(deg_to_rad(-88.0))
 	await _ticks(12)
 	await _capture("stand")
-	var standard := p.camera.fov
-	p.camera.fov = 110.0
+	_check(absf(p.camera.fov - 80.0) < 0.1, "rendered standard view at 80 degrees")
+	# The movement tick rewrites camera.fov. Exercise the real settings path
+	# and check the value that actually reached the renderer.
+	var standard := GLSettings.get_f("fov")
+	GLSettings.values["fov"] = 110.0
+	await _ticks(42)
 	await _capture("wide")
-	p.camera.fov = standard
+	_check(absf(p.camera.fov - 110.0) < 0.1, "rendered wide view at 110 degrees")
+	GLSettings.values["fov"] = standard
+	await _ticks(42)
+	_check(absf(p.camera.fov - standard) < 0.1, "returned to original field of view")
 	await _tap(&"crouch")
 	await _ticks(18)
 	_check(p.crouching, "crouched")

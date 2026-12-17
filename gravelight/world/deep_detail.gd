@@ -11,25 +11,27 @@ static func drift(a: Node3D, centre: Vector3, width: float, salt: bool, rng: Ran
 		var board := (centre == Vector3(18, -10, -22) and side < 0) or (centre == Vector3(10, -10, 34) and side > 0)
 		Props.obox(a,Vector3(side*(edge-0.05),2.84,0),Vector3(0.73,0.49,8),"rock_dark",Vector3(0,0,side*38))
 		for i in 8:
-			if side>0 and width>2 and i in [2,3,4,5]:
+			if side>0 and width==4 and i in [2,3,4,5]:
 				continue # East opening into the Ossuary.
 			var p := Vector3(side*edge,1.46,-3.5+i)
-			var angle := Vector3(rng.randf_range(-7,7),i*13,side*rng.randf_range(-5,6))
+			var angle := Vector3(rng.randf_range(-4,4),(i%3-1)*8,side*rng.randf_range(-1.2,1.2))
 			if board and i in [3,4]:
 				continue
 			# Sink each tilted rib into the floor without moving its salt or planks.
-			Props.hexcol(a,p-Vector3.UP*0.1,0.51,2.95,"rock_dark" if i%3 else "rock",angle).scale.x *= 0.57
+			# Keep the relief and timber within the lining. Leave 0.4 m of
+			# shoulder clearance outside the four-metre navigation strip.
+			Props.hexcol(a,p-Vector3.UP*0.1,0.38,2.95,"rock_dark" if i%3 else "rock",angle).scale.x *= 0.5
 			if salt and (i+int(centre.z))%4==0:
-				Props.crystal_cluster(a,p+Vector3(-side*0.2,0.24,0),112+i,0.44,"salt_crystal",Vector3.LEFT*side)
+				Props.crystal_cluster(a,p+Vector3(0,0.24,0),112+i,0.18,"salt_crystal",Vector3.LEFT*side)
 			if not salt and i%2==0:
-				Props.obox(a,p+Vector3(-side*0.24,0,0),Vector3(0.12,1.76,0.94),"planks",Vector3(0,side*7,0))
+				Props.obox(a,p+Vector3(-side*0.16,0,0),Vector3(0.12,1.76,0.94),"planks",Vector3(0,side*7,0))
 		for z: float in [-2.1,1.9]:
-			var foot := Vector3(side*(edge-0.36),0,z)
+			var foot := Vector3(side*(edge-0.16),0,z)
 			Props.obox(a,foot+Vector3.UP*1.31,Vector3(0.16,2.62,0.22),"beam")
 			for y: float in [0.24,2.29]:
 				Props.obox(a,foot+Vector3.UP*y,Vector3(0.19,0.12,0.245),"rust")
 			Props.strut(a,foot+Vector3.UP*1.89,foot+Vector3(-0.65*side,2.73,0),0.13,"beam")
-		Props.pipe(a,Vector3(side*1.16,2.55,-4),Vector3(side*1.16,2.55,4),0.048,"rust")
+		Props.pipe(a,Vector3(side*2.14,2.55,-4),Vector3(side*2.14,2.55,4),0.048,"rust")
 	for z: float in [-2.1,1.9]:
 		Props.obox(a,Vector3(0,2.7,z),Vector3(edge*2,0.19,0.24),"beam")
 		Props.obox(a,Vector3(0,2.68,z),Vector3(0.28,0.26,0.26),"iron")

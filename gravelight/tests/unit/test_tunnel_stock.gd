@@ -42,7 +42,8 @@ func test_each_tunnel_board_has_one_stable_path_and_mounted_art() -> void:
 			assert_between(approach.x, 21.4, 22.0, key + " faces into the church passage")
 		elif wb.position.y > -12.0:
 			var axis := 18.0 if wb.position.z < 0.0 else 10.0
-			assert_lt(absf(approach.x - axis), 0.9, key + " faces into the drift")
+			assert_almost_eq(absf(wb.position.x - axis), 2.72, 0.01, key + " sits 4 cm off the wall")
+			assert_almost_eq(absf(approach.x - axis), 1.72, 0.01, key + " faces the four-metre lane")
 		else:
 			assert_lt(approach.z, 21.0, "below the Rail Gallery pipe tray")
 

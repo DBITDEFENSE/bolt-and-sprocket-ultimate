@@ -93,12 +93,15 @@ func _ready() -> void:
 	_collect()
 	apply_lod_ranges(self, cfg)
 	_reticle_mat()
-	_glass_mat()
+	_glass_mat(self)
+	_cabin_finish()
 	show_pilot = bool((cfg["pilot"] as Dictionary).get("show", true))
 	_ready_done = true
 	_apply()
 	set_state(state)
 	set_process(false)
+	if state == &"flying" and get_parent().is_in_group(&"jet_flights"):
+		cycle_hood(false)
 
 
 ## jet.json's "model" over the defaults (one level of merging per section).
@@ -131,7 +134,7 @@ func _collect() -> void:
 		"DragRudder_D_R", "Door_N_L", "Door_N_R", "Door_M_LO", "Door_M_LI", "Door_M_RI", "Door_M_RO", "NoseLeg", "NoseSteer",
 		"NoseWheel", "MainLeg_L", "MainLeg_R", "MainWheel_L", "MainWheel_R", "Canopy_Hood", "Stick", "Throttle_L",
 		"Throttle_R", "Fan_L", "Fan_R", "Airframe", "WingOuter_R", "WingOuter_L", "engine_l", "engine_r", "canopy",
-		"Break_R_stub", "Break_R_tip", "Reticle", "Cockpit", "Pilot", "Canopy_Inner", "Eye",
+		"Break_R_stub", "Break_R_tip", "Reticle", "Cockpit", "Pilot", "Windscreen", "HoodGlass", "Eye",
 		"Dmg_L_1", "Dmg_L_2", "Dmg_L_3", "Dmg_R_1", "Dmg_R_2", "Dmg_R_3"])
 	for nm: String in names:
 		var n: Node3D = find_child(nm, true, false) as Node3D
@@ -245,7 +248,7 @@ func _apply_overlays() -> void:
 		use = _overlay_dmg
 	for mi: MeshInstance3D in WorldArt.meshes(air):
 		var nm: String = String(mi.name)
-		if nm.begins_with("Break_") or nm.begins_with("Dmg_") or nm == "Canopy_Inner" or _under(mi, "Cockpit") or _under(mi, "Pilot"):
+		if nm.begins_with("Break_") or nm.begins_with("Dmg_") or _under(mi, "Cockpit") or _under(mi, "Pilot"):
 			continue
 		mi.material_overlay = use
 
@@ -310,6 +313,14 @@ func settle() -> void:
 	_apply()
 
 
+## Fitting and returning open the parked hood. Boarding closes it on the flight copy.
+func cycle_hood(open: bool) -> void:
+	_cur["canopy"] = 0.0 if open else 1.0
+	_tgt["canopy"] = 1.0 if open else 0.0
+	_apply()
+	set_process(true)
+
+
 ## One step of the easing (the frame's _process; tests and the shots tool call it directly).
 func advance(dt: float) -> void:
 	var rates: Dictionary = cfg["rates"]
@@ -319,6 +330,13 @@ func advance(dt: float) -> void:
 		var t: float = float(_tgt[k])
 		if not is_equal_approx(c, t):
 			_cur[k] = move_toward(c, t, float(rates.get(k, 2.0)) * dt)
+			if k == "canopy" and dt > 0.0 and not frozen and is_visible_in_tree():
+				var hinge: Node3D = _n.get("Canopy_Hood")
+				if hinge != null and hinge.is_visible_in_tree():
+					if c == 0.0 or c == 1.0:
+						AudioDirector.play_3d("reload_bolt_back", hinge.global_position, -9.0, 0.04)
+					if _cur[k] == t:
+						AudioDirector.play_3d("jet_gear_thunk", hinge.global_position, -8.0, 0.04)
 			moving = true
 	var kn: float = 1.0 - exp(-float(rates.get("needles", 6.0)) * dt)
 	for k2: String in _ins_tgt.keys():
@@ -393,7 +411,7 @@ func _apply() -> void:
 		_rot("DragRudder_D_" + sd, open)
 		_rot("Flap_" + sd, float(_cur["flaps"]) * deg_to_rad(float(a["flap"])))
 		_rot("Airbrake_" + sd, float(_cur["airbrake"]) * deg_to_rad(float(a["airbrake"])))
-	_rot("Canopy_Hood", float(_cur["canopy"]) * deg_to_rad(float(a["canopy"])))
+	_rot("Canopy_Hood", smoothstep(0.0, 1.0, float(_cur["canopy"])) * deg_to_rad(float(a["canopy"])))
 	# the gear: the doors open, the legs swing, the doors close (forward retraction, about each leg's local X)
 	var ph: Vector2 = gear_phase(float(_cur["gear"]))
 	var door: float = ph.x * deg_to_rad(float(a["gear_door"]))
@@ -491,13 +509,10 @@ static func apply_lod_ranges(root: Node, c: Dictionary = {}, forced: int = -1) -
 		mi.visibility_range_end_margin = em
 
 
-## A part node shown on its own (Ho229Part's pickup, no Ho229Model on it): its LOD ranges, the canopy's inner sheen
-## shell hidden (it needs this script's shader).
+## Standalone pickups use the same glazing and range limits as the assembled aircraft.
 static func prepare_part(p: Node3D) -> void:
 	apply_lod_ranges(p)
-	var g: Node3D = p.find_child("Canopy_Inner", true, false) as Node3D
-	if g != null:
-		g.visible = false
+	_glass_mat(p)
 
 
 static func _under(n: Node, ancestor: String) -> bool:
@@ -885,9 +900,7 @@ void fragment() {
 }
 """
 
-const GLASS_SHADER: String = """shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_back, shadows_disabled;
-uniform vec3 tint = vec3(0.6, 0.66, 0.72);
+const CABIN_NOISE: String = """
 varying vec3 lpos;
 float h21(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float vnoise(vec2 p) {
@@ -895,14 +908,44 @@ float vnoise(vec2 p) {
 	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y);
 }
 void vertex() { lpos = VERTEX; }
+"""
+
+const CABIN_SHADER: String = """shader_type spatial;
+uniform vec3 enamel = vec3(0.021, 0.025, 0.026);
+""" + CABIN_NOISE + """
 void fragment() {
-	float fr = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 4.0);
-	float lines = smoothstep(0.488, 0.497, abs(fract(dot(lpos, vec3(37.0, 11.0, 23.0))) - 0.5));
-	float lines2 = smoothstep(0.49, 0.498, abs(fract(dot(lpos, vec3(-19.0, 29.0, 31.0))) - 0.5));
-	float patchy = smoothstep(0.66, 0.85, vnoise(lpos.xz * 7.0 + lpos.y * 3.0));
-	float smear = smoothstep(0.5, 1.0, vnoise(lpos.xz * 2.2)) * 0.5;
-	float near = 1.0 - smoothstep(0.6, 1.6, length(VERTEX));   // scratches and smears only up close (the pilot's view)
-	ALBEDO = tint * (fr * (0.05 + 0.15 * near) + ((lines + lines2) * patchy * 0.04 + smear * 0.01) * near + 0.003 * near);
+	// The panel's origin is the instrument datum. The lip rubs through before the centre does.
+	vec2 p = vec2(lpos.x, dot(lpos.yz, vec2(0.9703, -0.2419)));
+	float border = min(0.302 - abs(p.x), 0.125 - abs(p.y - 0.01));
+	float edge = (1.0 - smoothstep(0.0, 0.012, abs(border))) * (1.0 - smoothstep(0.04, 0.08, abs(lpos.z)));
+	float grain = vnoise(UV * 216.0);
+	float chips = smoothstep(0.74, 0.86, grain * 0.52 + vnoise(UV * 55.0) * 0.36 + edge * 0.33);
+	float patina = vnoise(UV * 15.0);
+	ALBEDO = mix(enamel * (0.69 + 0.45 * patina + 0.32 * grain), vec3(0.31, 0.29, 0.25), chips);
+	ROUGHNESS = 0.5 + 0.23 * patina - 0.27 * chips;
+	METALLIC = 0.18 + 0.65 * chips;
+}
+"""
+
+const GLASS_SHADER: String = """shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+uniform vec3 tint = vec3(0.079, 0.17, 0.20);
+""" + CABIN_NOISE + """
+void fragment() {
+	float fr = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 2.7);
+	// Object-space marks follow both panes in flight. Keep the pilot's sight line clear.
+	vec2 p = vec2(lpos.x + lpos.z * 0.63, lpos.y - lpos.z * 0.27);
+	float dust = 1.0 - smoothstep(-0.035, 0.21, lpos.y);
+	float flecks = vnoise(p * 130.0);
+	float film = vnoise(p * 8.0) * (0.4 + 0.6 * flecks);
+	float hair = abs(fract(dot(p, vec2(17.1, 8.8)) + film * 0.016) - 0.5);
+	float scratch = (1.0 - smoothstep(0.003, 0.018, hair)) * smoothstep(0.49, 0.79, film) * 0.42;
+	float wear = (dust * film + scratch) * (1.0 - smoothstep(4.0, 9.0, length(VERTEX)));
+	ALBEDO = mix(tint, vec3(0.54, 0.51, 0.4), 0.45 * wear);
+	ROUGHNESS = 0.105 + film * 0.08 + wear * 0.22;
+	SPECULAR = FRONT_FACING ? 0.64 : 0.28;
+	EMISSION = vec3(0.20, 0.36, 0.44) * fr + vec3(0.22) * scratch;
+	ALPHA = FRONT_FACING ? 0.125 + 0.46 * fr + 0.22 * wear : 0.024 + 0.07 * fr + 0.06 * wear;
 }
 """
 
@@ -930,7 +973,7 @@ void fragment() {
 """
 
 
-func _overlay(code: String) -> ShaderMaterial:
+static func _overlay(code: String) -> ShaderMaterial:
 	var sh: Shader = Shader.new()
 	sh.code = code
 	var m: ShaderMaterial = ShaderMaterial.new()
@@ -1018,13 +1061,33 @@ func _reticle_mat() -> void:
 	r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-## The canopy's inner shell: a faint fresnel sheen and a few scratches (additive): the pilot sees the glass.
-func _glass_mat() -> void:
-	var g: MeshInstance3D = _n.get("Canopy_Inner") as MeshInstance3D
-	if g == null:
+## Change only the paint slots on this cockpit. The dial atlas and moving needles remain untouched.
+func _cabin_finish() -> void:
+	var cabin := _n.get("Cockpit") as MeshInstance3D
+	if cabin == null or cabin.mesh == null:
 		return
-	g.material_override = _overlay(GLASS_SHADER)
-	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var panel := WorldArt.mat("mats_black_paint@local")
+	var shell := WorldArt.mat("paint_3a3c39")
+	for i: int in cabin.mesh.get_surface_count():
+		var base := cabin.mesh.surface_get_material(i)
+		if base == panel or base == shell:
+			var finish := _overlay(CABIN_SHADER)
+			if base == shell:
+				finish.set_shader_parameter(&"enamel", Vector3(0.046, 0.051, 0.042))
+			cabin.set_surface_override_material(i, finish)
+
+
+## Both pane origins coincide at rest so finish and dirt match on either side of the bow.
+static func _glass_mat(root: Node3D) -> void:
+	var glass: ShaderMaterial
+	for nm: String in ["Windscreen", "HoodGlass"]:
+		var g := root.find_child(nm, true, false) as MeshInstance3D
+		if g == null:
+			continue
+		if glass == null:
+			glass = _overlay(GLASS_SHADER)
+		g.material_override = glass
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _reticle_vis() -> void:

@@ -1,0 +1,5 @@
+# Reference capture
+
+The 16 frames and frames.json come from the pre-rebake Crossroads scene at ba103a527 with the in-progress work on canopy and impact effects. The tour used the map backup, 1280 x 720 Ultra, RTX 5090, Direct3D 12 Forward+, VSync off, 60 Hz fixed physics and 120 actual draw intervals at each timing point. The last view has 24 live enemies. Airfield and tunnel samples measure empty scenes. First compilation, concurrent headless tests, and a restricted camera layer affect these numbers. Do not use the first numbers as a hardware comparison. The repeat tour keeps actor layers enabled and improves two sightlines.
+
+Run gravelight/tools_src/crossroads_flythrough.tscn in a rendered build with these options. Output defaults to .smoke_logs/tour. The optional --baseline argument after -- refuses to replace the reference timings. Separately run smoke_world_routes.tscn headless for all-pairs routes, sampled bounds and collision candidates. Use smoke_field_rounds.tscn to exercise actual chasers, scheduled kills and wave completion.

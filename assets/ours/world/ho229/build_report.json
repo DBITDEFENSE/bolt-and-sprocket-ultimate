@@ -28,7 +28,7 @@
   "Gunsight": [
    0.0,
    2.421,
-   -1.943
+   -1.863
   ],
   "Hardpoint_L": [
    -3.2,
@@ -85,53 +85,50 @@
   "alt": [
    0.2,
    2.1883,
-   -1.8462
+   -1.7662
   ],
   "clock": [
    0.085,
    2.0864,
-   -1.8208
+   -1.7408
   ],
   "fuel": [
    -0.085,
    2.0864,
-   -1.8208
+   -1.7408
   ],
   "ias": [
    -0.2,
    2.1883,
-   -1.8462
+   -1.7662
   ],
   "rpm_l": [
-   -0.25,
+   -0.235,
    2.0864,
-   -1.8208
+   -1.7408
   ],
   "rpm_r": [
-   0.25,
+   0.235,
    2.0864,
-   -1.8208
+   -1.7408
   ],
   "turn": [
    0.0,
    2.1883,
-   -1.8462
+   -1.7662
   ]
  },
  "nodes": {
   "Airbrake_L": 96,
   "Airbrake_R": 96,
-  "Airframe": 11522,
+  "Airframe": 11650,
   "Airframe_LOD1": 1616,
   "Airframe_LOD2": 344,
   "Ball_slip": 64,
   "Break_R_stub": 224,
   "Break_R_tip": 224,
-  "Canopy_Hood": 1728,
-  "Canopy_Hood_LOD1": 98,
-  "Canopy_Hood_LOD2": 24,
-  "Canopy_Inner": 612,
-  "Cockpit": 3810,
+  "Canopy_Hood": 1222,
+  "Cockpit": 3598,
   "Dmg_L_1": 184,
   "Dmg_L_1_LOD1": 8,
   "Dmg_L_2": 184,
@@ -162,6 +159,9 @@
   "Fan_R": 288,
   "Flap_L": 220,
   "Flap_R": 220,
+  "HoodGlass": 744,
+  "HoodGlass_LOD1": 88,
+  "HoodGlass_LOD2": 20,
   "Jacks": 840,
   "MainLeg_L": 348,
   "MainLeg_L_LOD1": 56,
@@ -185,26 +185,30 @@
   "NoseWheel": 688,
   "Pilot": 840,
   "Reticle": 2,
-  "Stick": 136,
-  "Throttle_L": 144,
-  "Throttle_R": 144,
+  "ScreenFrame": 1196,
+  "Stick": 212,
+  "Throttle_L": 152,
+  "Throttle_R": 152,
+  "Windscreen": 408,
+  "Windscreen_LOD1": 56,
+  "Windscreen_LOD2": 12,
   "WingOuter_L": 2052,
   "WingOuter_L_LOD1": 284,
   "WingOuter_L_LOD2": 58,
   "WingOuter_R": 2044,
   "WingOuter_R_LOD1": 284,
   "WingOuter_R_LOD2": 58,
-  "engine_l": 1908,
+  "engine_l": 1260,
   "engine_l_LOD1": 296,
   "engine_l_LOD2": 28,
-  "engine_r": 1908,
+  "engine_r": 1260,
   "engine_r_LOD1": 296,
   "engine_r_LOD2": 28
  },
  "tris": {
   "jacks": 840,
-  "lod0": 34874,
-  "lod1": 3090,
-  "lod2": 612
+  "lod0": 34816,
+  "lod1": 3136,
+  "lod2": 620
  }
 }

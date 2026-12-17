@@ -38,9 +38,15 @@ const MAP: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
 ## T-414 (2026-12-13, a gameplay fix, not an art pass): a parapet and screen at the crypt well's east end
 ## (KryptaWellE/KryptaScreenE) close the drop past Door_Krypta; the new colliders change both bakes.
 ## The recessed west landing, watch office and control archive change both cellar bakes.
+## Burnt-car clearance (2026-12-17) moves the tree and its trunk collider.
+## Polygon changes are confined to x 29.25..59.25 and z -30.75..-13.
+## The larger Dynamo Room adds two descending flights and a raised forge.
+## Cover in the stable, tower, Old Cellar, east field and guard hut plus the bank counter cut change both bakes.
+## Hangar Two's two powered entrances change only the airfield bake.
 const NAV_FP: Dictionary = {
-	"Navigation": "5616d58134ba9dcfd88ebe95456a54054cf8b255",
-	"NavigationBreachOpen": "031775310fcd0181a3685337ec39a34244c24b62",
+	"Navigation": "77acf21393d957dedc02ddd7fa38173c3be45b29",
+	"NavigationBreachOpen": "a7cac492a5db2d849e1fc4a691e06bcd2e58187e",
+	"NavigationAirfield": "277b160eaf1c6a6becbd1ee9f34d131a4975463c",
 }
 ## Library-prop triangles within CAM_RADIUS of any capture camera (data/gravelight/capture_cams.json).
 const CAM_RADIUS: float = 12.0
@@ -84,7 +90,7 @@ func test_yard_snow_stays_above_cellar_ceilings() -> void:
 		if batch.material_override != null and batch.material_override.resource_name == "lib_snow":
 			snow.append_array(batch.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
 	assert_gt(snow.size(), 0, "found the batched snow geometry")
-	for room: String in ["CellarRoof", "BayRoof", "LagerRoof", "DynRoof", "OCRoofOut"]:
+	for room: String in ["CellarRoof", "BayRoof", "LagerRoof", "DynRoof", "ServiceRoof", "OCRoofOut"]:
 		var roof := map.get_node("Navigation/Geometry/" + room) as StaticBody3D
 		var collider := roof.get_child(0) as CollisionShape3D
 		var half_size := (collider.shape as BoxShape3D).size * 0.5

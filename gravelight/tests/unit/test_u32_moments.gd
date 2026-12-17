@@ -327,3 +327,27 @@ func test_after_action_unchanged_without_stills_and_strip_with_one() -> void:
 		assert_eq((stills.get_child(0) as Control).tooltip_text, "A close-quarters takedown, round 3")
 	assert_eq(strip.find_children("*", "Button", true, false).size() if strip != null else -1, 0, "no Open folder in a headless run")
 	ProfileSave.last_summary = saved_last
+
+
+class Visit extends Node:
+	var ship: Variant
+
+
+func test_tracker_tolerates_retired_airship_and_hooks_the_next_visit() -> void:
+	var tracker := _tracker()
+	var enc := Visit.new()
+	add_child_autofree(enc)
+	enc.add_to_group(&"totenvogel_encounter")
+	enc.ship = TotenvogelShip.new()
+	tracker.tick()
+	assert_same(tracker._ship, enc.ship)
+	enc.ship.free()
+	for i in 8:
+		tracker.tick()
+	assert_null(tracker._ship)
+	enc.ship = TotenvogelShip.new()
+	tracker.tick()
+	tracker.tick()
+	assert_same(tracker._ship, enc.ship)
+	assert_eq(enc.ship.came_down.get_connections().size(), 1)
+	enc.ship.free()

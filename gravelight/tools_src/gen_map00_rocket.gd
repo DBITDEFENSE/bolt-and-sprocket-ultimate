@@ -97,6 +97,7 @@ const LAMPS: Array = [
 	["OutRktMoonFill", Vector3(105.0, 7.0, 40.0), Color(0.5, 0.6, 0.85), 0.3, 30.0, 0.0],
 	["RktWatchLamp", Vector3(87.08,1.25,27.3), Color(1.0,0.68,0.34),2.0,4.5,0.08],
 	["RktBunkerBulb", Vector3(117.5, 2.35, 26.0), Color(1.0, 0.84, 0.62), 1.2, 6.0, 0.0],
+	["OutRktBunkerDoor", Vector3(113.72, 2.17, 24.82), Color(1.0, 0.72, 0.42), 1.6, 5.6, 0.08],
 ]
 const FLOOD_POS: Vector3 = Vector3(100.2, 7.4, 33.6)
 const FLOOD_AIM: Vector3 = Vector3(108.0, 6.5, 40.0)
@@ -290,6 +291,8 @@ static func build_geometry(g: Object) -> void:
 		var half: Vector3 = panel[1] * 0.5
 		g.call("box",geo,"RktOffice",at-half,at+half,panel[2],true,false)
 	g.call("box",geo,"RktArchive",Vector3(117.06,0,24.27),Vector3(118.34,1,24.82),"beam",true,false)
+	# The water butt against the west wall, drawn by MapRocketDetail._hut_detail.
+	_solid(g, "RktWaterButt", Vector3(HUT.position.x - 0.32, 0, HUT.end.y - 0.45), Vector3(0.56, 0.85, 0.56), 0.0)
 	# crates, stumps, the barrier post
 	for cs: Array in CRATE_STACKS:
 		_solid(g, "RktCrates", cs[0], cs[1], float(cs[2]))
@@ -640,7 +643,8 @@ static func _dress_bunker(d: Node3D) -> void:
 	for side: Array in [[Vector3(o.position.x, 0, o.position.y), Vector3(o.end.x, 0, o.position.y)], [Vector3(o.position.x, 0, o.end.y), Vector3(o.end.x, 0, o.end.y)],
 			[Vector3(o.end.x, 0, o.position.y), Vector3(o.end.x, 0, o.end.y)],
 			[Vector3(o.position.x, 0, o.position.y), Vector3(o.position.x, 0, BUNKER_DOOR.x - 0.1)], [Vector3(o.position.x, 0, BUNKER_DOOR.y + 0.1), Vector3(o.position.x, 0, o.end.y)]]:
-		Props.sandbags(g, (side[0] as Vector3) + Vector3(0, h - 0.45, 0), (side[1] as Vector3) + Vector3(0, h - 0.45, 0), 2)
+		preload("res://gravelight/world/field_props.gd").bags(g, (side[0] as Vector3) + Vector3(0, h - 0.45, 0),
+			(side[1] as Vector3) + Vector3(0, h - 0.45, 0), 2, 0.224, 0.438, false)
 	# a slit in the south face: leave its bags out by drawing a dark board in the slit and a timber frame over it
 	Props.block(g, Vector3(116.0, 1.35, o.end.y - 0.05), Vector3(118.4, 1.7, o.end.y + 0.06), "window_dark")
 	Props.block(g, Vector3(115.9, 1.7, o.end.y - 0.1), Vector3(118.5, 1.82, o.end.y + 0.12), "beam")
@@ -655,9 +659,11 @@ static func _dress_bunker(d: Node3D) -> void:
 	Props.block(g, Vector3(i.position.x, 0.0, i.position.y), Vector3(i.end.x, 0.03, i.end.y), "floorboards")
 	# the roof: a timber ceiling inside, logs across outside, earth and snow over them
 	Props.block(g, Vector3(i.position.x, h - 0.08, i.position.y), Vector3(i.end.x, h, i.end.y), "planks")
-	for k: int in 8:
-		var lx: float = o.position.x - 0.1 + (k + 0.5) * (o.size.x + 0.2) / 8.0
-		Props.cyl(g, Vector3(lx, h + 0.17, o.get_center().y), 0.17, o.size.y + 0.4, "beam", Vector3(90, 0, 0))
+	for k: int in 19:
+		var lx: float = o.position.x - 0.15 + (k + 0.5) * (o.size.x + 0.3) / 19.0
+		Props.cyl(g, Vector3(lx, h + 0.16, o.get_center().y), 0.173, o.size.y + 0.4, "beam", Vector3(90, 0, 0))
+		for z: float in [o.position.y - 0.202, o.end.y + 0.202]:
+			Props.cyl(g, Vector3(lx, h + 0.16, z), 0.141, 0.012, "pine", Vector3(90, 0, 0))
 	Props.block(g, Vector3(o.position.x - 0.2, h + 0.32, o.position.y - 0.2), Vector3(o.end.x + 0.2, h + 0.5, o.end.y + 0.2), "dirt")
 	Props._noshadow(Props.ball(g, Vector3(o.get_center().x, h + 0.52, o.get_center().y), Vector3(o.size.x + 0.6, 0.35, o.size.y + 0.6), "snow"))
 	# the doorway's frame and a blanket hung back on a nail
@@ -692,7 +698,6 @@ static func _dress_bunker(d: Node3D) -> void:
 			Props.obox(g,Vector3(x,0.28+0.23*j,24.87),Vector3(0.13,0.032,0.046),"brass")
 	Props.obox(g,Vector3(117.7,1.94,24.33),Vector3(1.48,0.55,0.08),"red_paint")
 	Props.stencil(g,Vector3(117.7,1.94,24.38),180,"EVAC   /   HANGAR  02",31)
-	Props.stencil(g,Vector3(114.30,1.48,27.55),90,"LAUNCH\nCONTROL",39)
 	for slot in 10:
 		Props.obox(g,Vector3(113.75-slot*0.99,0.022,26.0),Vector3(0.8,0.027,1.32),"fl_planks",Vector3(0,4*sin(slot),0))
 	# the bench on the north wall (west of the rifle's chalk) and the bulb under a tin shade

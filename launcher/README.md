@@ -24,12 +24,17 @@ What INSTALL does, in order:
 | Prepare | `godot --headless --import` builds the `.godot` import cache (not in git). Slow the first time, quick after updates | game folder |
 
 PLAY runs `godot --path <game> res://gravelight/ui/main_menu.tscn` (the same as Play.bat)
-and writes `<game>\logs\game_last.log` (the previous four starts are kept as `game_<time>.log`). Launcher 1.3.2 leaves Godot on the default render thread. This avoids the experimental separate thread that was active during two Windows heap corruption crashes at startup. Safe mode also removes explicit render thread overrides from Extra launch arguments.
+and writes `<game>\logs\game_last.log` (the previous four starts are kept as `game_<time>.log`). By default Godot chooses its worker count and uses its normal render thread.
+
+On Windows, **Safe mode** ignores custom render thread options and limits the game to two worker threads.
+This reduces simultaneous shader compilation and may slow loading and gameplay. The launcher appends
+`gl_safe_workers` to the child process's `GODOT_EDITOR_CUSTOM_FEATURES`. The bundled Godot editor binary
+reads this project override before starting the game. A one-time retry leaves Settings unchanged.
 
 - The engine's own output and its exit code go to `logs\launcher_play.log` in the launcher's folder (rotates at 2 MB).
 - The launcher stays in front until the game window is up, then minimizes (or closes, once the game has run 20 s).
 - The launcher reports early failures and Windows native crashes throughout the session while it stays open. It shows the reason and the last log lines, and offers recovery actions.
-  **Start in safe mode** (when an experimental thread was requested), **Repair files**, **Open the game log**.
+  **Start in safe mode** (after a native crash or a failed launch with the experimental render thread), **Repair files**, **Open the game log**.
 - PLAY waits while an update, repair or setup runs, and says so when the game is already running (**Switch to it** /
   **End it and start again**). The update check when the launcher opens no longer blocks PLAY.
 - A version whose LFS files or asset import did not finish shows **PREPARE** (downloads the missing files and runs the
@@ -38,7 +43,7 @@ and writes `<game>\logs\game_last.log` (the previous four starts are kept as `ga
 UPDATE fetches the channel's branch, checks it out, pulls only the new LFS files and re-imports. **Repair** resets
 the tracked files, pulls every LFS file again and re-imports. UPDATE, Repair and PREPARE refuse to run while the game
 is open. **Settings** has the install folder, channel, graphics API (Vulkan / D3D12 / OpenGL for older GPUs),
-fullscreen, **Safe mode** (leaves out `--render-thread separate`), extra arguments (engine options; anything after
+fullscreen, **Safe mode**, extra arguments (engine options; anything after
 `--` goes to the game after the scene), what the launcher does when the game starts, "Show the start log",
 "Switch GitHub account" and Uninstall. The channel and the install folder cannot change while files are being written.
 

@@ -14,6 +14,7 @@ var _poll := 0.0
 var _message_time := 0.0
 var _was_blocked := false
 var _mouse_mode: Input.MouseMode
+var _preview
 
 
 func _ready() -> void:
@@ -69,12 +70,26 @@ func _build() -> void:
 	header.add_child(_balance)
 	stack.add_child(MenuKit.rule(2, 0, MenuKit.BRASS))
 
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override("separation", MenuKit.gap("l"))
+	stack.add_child(body)
+	var offers := VBoxContainer.new()
+	offers.custom_minimum_size.x = 1004
+	offers.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	offers.add_theme_constant_override("separation", MenuKit.gap("m"))
+	body.add_child(offers)
 	var first: Button
 	for row: Dictionary in garage.rows(player):
 		var button := _make_row(row)
-		stack.add_child(button)
+		offers.add_child(button)
 		if first == null:
 			first = button
+
+	if DisplayServer.get_name() != "headless":
+		_preview = preload("res://gravelight/ui/krad_preview.gd").new()
+		body.add_child(_preview)
+		get_viewport().size_changed.connect(_layout_preview)
+		_layout_preview()
 
 	stack.add_child(MenuKit.rule(1, 0, MenuKit.BRASS_DARK))
 	var footer := HBoxContainer.new()
@@ -91,6 +106,11 @@ func _build() -> void:
 		first.grab_focus()
 	else:
 		leave.grab_focus()
+
+
+func _layout_preview() -> void:
+	var area := get_viewport().get_visible_rect().size
+	_preview.visible = area.x >= 1720 and area.y >= 730
 
 
 func _make_row(row: Dictionary) -> Button:
@@ -155,6 +175,8 @@ func _refresh() -> void:
 			AudioDirector.play_2d("ui_confirm")
 		_shown[id] = row.duplicate()
 	_funds = funds
+	if _preview != null and _preview.visible:
+		_preview.show_fitted(garage.bike.vis, garage.levels)
 
 
 func buy(id: String) -> void:
@@ -185,7 +207,7 @@ func _message(text: String, color: Color) -> void:
 
 func _in_range() -> bool:
 	return is_instance_valid(player) and is_instance_valid(garage) and not player.downed \
-		and not player.spectating and GameState.phase != GameState.Phase.GAME_OVER and garage.can_interact(player)
+		and not player.spectating and GameState.phase != GameState.Phase.GAME_OVER and garage.bike.health > 0.0 and garage.can_interact(player)
 
 
 func _process(delta: float) -> void:

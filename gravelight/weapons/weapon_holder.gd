@@ -65,6 +65,10 @@ var tactical_count: int = 0
 var ads_t: float = 0.0
 var bloom: float = 0.0
 var _fire_cd: float = 0.0
+var _cycle_delay := 0.0
+var _cycle_sound := ""
+var _empty_delay := 0.0
+var _pending_weapon: WeaponInstance
 var _reload_t: float = 0.0
 var _reloading: bool = false
 var _reload_per_round: bool = false
@@ -821,6 +825,9 @@ func tick(delta: float, intent: Dictionary) -> void:
 	var slot_req: int = int(intent.get("slot", -1))
 	if slot_req >= 0 and slot_req < slots.size() and slot_req != current_index and not holstered and not action_block and (not carry_limited or carry_allows(slots[slot_req])):
 		_select(slot_req)
+	w = current()
+	if _pending_weapon != null:
+		_tick_pending_shot(delta,w,action_block or holstered or hands_mode != &"")
 	# Melee
 	_tick_melee(delta, bool(intent.get("melee", false)) and not holstered and hands_mode == &"" and not action_block)
 	# Grenades / tactical
@@ -955,7 +962,7 @@ func _fire(w: WeaponInstance) -> void:
 		_shot_feedback(w)
 		AudioDirector.play_2d(_fire_key(w), -2.0, 0.1)
 		if w.mag <= 0 and w.reserve > 0:
-			get_tree().create_timer(0.3).timeout.connect(start_reload)
+			_defer_empty(w,true)
 		_ammo_warnings(w)
 		return
 	var pellets: int = maxi(1, int(w.data.get("pellets", 1)))
@@ -974,7 +981,7 @@ func _fire(w: WeaponInstance) -> void:
 		var zz: Zombie = z as Zombie
 		var h: Dictionary = hits[z]
 		var limb: StringName = StringName(h["limb"])
-		var pos: Vector3 = zz.global_position + Vector3.UP * 1.6
+		var pos: Vector3 = h.get("point", zz.global_position + Vector3.UP * 1.6)
 		zz.last_hit_bone = str(h.get("bone", ""))
 		if limb == &"marke":
 			limb = zz.marke_host_limb()   # T-137: the feedback below is the host limb's; the zombie sees "marke"
@@ -992,23 +999,63 @@ func _fire(w: WeaponInstance) -> void:
 	_report_fire(0, w.id, cam.global_position, _last_impact)
 	var rc: Dictionary = recoil_cfg(w)
 	bloom = minf(bloom + float(rc.get("bloom", 1.0)) * (1.0 if pellets == 1 else 0.35), float(rc.get("bloom_max", 6.0)))
-	AudioDirector.play_2d(_fire_key(w), float(_feel.get("fire_db", -2.0)))
+	_play_report(w)
 	if not w.kit.is_empty():
 		_kit_fire_layer(w)
 	_glassy_layer(w)
 	_shot_feedback(w)
 	var cyc_mode: String = str(w.data.get("mode", ""))
-	if cyc_mode == "bolt":
-		get_tree().create_timer(0.25).timeout.connect(func() -> void: AudioDirector.play_2d("bolt_cycle", -6.0))
-	elif cyc_mode == "pump":
-		get_tree().create_timer(0.25).timeout.connect(func() -> void: AudioDirector.play_2d("reload_pump", -6.0))
+	if cyc_mode == "bolt" or cyc_mode == "pump":
+		_pending_weapon = w
+		_cycle_delay = GLData.table("gunfeel").report.cycle_s
+		_cycle_sound = "bolt_cycle" if cyc_mode == "bolt" else "reload_pump"
 	_after_shot_anim(w)
 	if w.mag <= 0 and w.reserve > 0:
-		get_tree().create_timer(0.2).timeout.connect(start_reload)
+		_defer_empty(w,false)
 	_ammo_warnings(w)
 
 
 var _warned_low: Dictionary = {}
+
+
+func _play_report(w: WeaponInstance) -> void:
+	var db := float(_feel.get("fire_db", -2.0))
+	var accent: Dictionary = {} if w.is_suppressed() else GLData.table("gunfeel").report.sidearms.get(String(w.base_id()),{})
+	var main := AudioDirector.play_2d(_fire_key(w),db+float(accent.get("gain_db",0)))
+	if not accent.is_empty() and main != null:
+		main.pitch_scale *= float(accent.pitch)
+		AudioDirector.play_2d(accent.tail,accent.tail_db)
+
+
+func _defer_empty(w: WeaponInstance, launcher: bool) -> void:
+	var timing: Dictionary = GLData.table("gunfeel").report
+	_pending_weapon = w
+	_empty_delay = timing.launcher_empty_s if launcher else timing.empty_s
+
+
+func _cancel_pending_shot() -> void:
+	_pending_weapon = null
+	_empty_delay = 0
+	_cycle_delay = 0
+	_cycle_sound = ""
+
+
+# Timed actions belong to a held gun. Swapping away and immediately back
+# must cancel these too, which an identity check alone cannot guarantee.
+func _tick_pending_shot(delta: float,w: WeaponInstance, blocked: bool) -> void:
+	if w == null or w != _pending_weapon:
+		_cancel_pending_shot()
+		return
+	if _cycle_delay > 0:
+		_cycle_delay -= delta
+		if _cycle_delay <= 0 and not blocked:
+			AudioDirector.play_2d(_cycle_sound, GLData.table("gunfeel").report.cycle_db)
+	if _empty_delay > 0 and not blocked:
+		_empty_delay -= delta
+		if _empty_delay <= 0 and w.mag <= 0 and w.reserve > 0:
+			start_reload()
+	if _cycle_delay <= 0 and _empty_delay <= 0:
+		_cancel_pending_shot()
 
 
 ## "fire_<base id>" when the bank has it, else the class sound. Cached per weapon so firing builds no strings.
@@ -1344,6 +1391,7 @@ func _trace(origin: Vector3, dir: Vector3, w: WeaponInstance, hits: Dictionary) 
 				cur["mult"] = mult
 				cur["limb"] = String(hb.limb)
 				cur["bone"] = hb.bone
+				cur["point"] = pos
 			hits[z] = cur
 			if z.enemy_id == &"glasshide" and (hb.limb == &"torso" or hb.limb == &"arms"):
 				if fx != null:
@@ -1973,6 +2021,11 @@ func _rebuild_gun() -> void:
 
 
 func _rebuild_gun_now() -> void:
+	_cancel_pending_shot()
+	_burst_left = 0
+	_fire_buffer = 0.0
+	_move_fire_buffer = 0.0
+	_reload_queued = false
 	_presentation.reset()
 	if mirror or _vm == null:
 		return
@@ -2527,8 +2580,13 @@ func _on_shot_fx(seconds: float) -> void:
 	_flash_t = seconds
 	if _flash_mesh == null or not is_instance_valid(_flash_mesh):
 		return
-	var k: float = float(_flash_mesh.get_meta("size", 1.0)) * randf_range(0.8, 1.15)
-	_flash_mesh.transform = Transform3D(Basis(Vector3.BACK, randf() * TAU).scaled(Vector3(k, k, k * randf_range(0.75, 1.3))), Vector3(0, 0, -0.015))
+	var fit: Dictionary = GLData.table("gunfeel")["viewmodel_fit"]
+	var width := _g2(fit, "flash_width")
+	var depth := _g2(fit, "flash_depth")
+	var k := float(_flash_mesh.get_meta("size", 1.0)) * randf_range(width.x, width.y)
+	var turn := Basis(Vector3.BACK, randf() * TAU)
+	var scale := Vector3(k, k, k * randf_range(depth.x, depth.y))
+	_flash_mesh.transform = Transform3D(turn.scaled(scale), Vector3.BACK * _gn(fit, "flash_offset_m"))
 	# T-095: Effects draws the first-person flash when vfx.json flash.first_person is "effects"; the holder's own star only otherwise
 	if str((Effects.vfx.get("flash", {}) as Dictionary).get("first_person", "effects")) != "effects":
 		_flash_mesh.show()
@@ -2539,21 +2597,24 @@ func _on_shot_fx(seconds: float) -> void:
 ## Support-hand orientation for the held part: along the barrel (palm under, fingers up the right side)
 ## or an upright grip (palm on the left/back, fingers around the front).
 func _lh_basis() -> Basis:
+	var fit: Dictionary = GLData.table("gunfeel")["viewmodel_fit"]
 	if _lh_axis == "y":
-		return Basis(Vector3.UP, 0.25)
+		return Basis(Vector3.UP, _gn(fit, "support_yaw_rad"))
 	var b: Basis = Basis(Vector3(0, 1, 0), Vector3(0, 0, -1), Vector3(-1, 0, 0))
-	return Basis(Vector3.BACK, -0.45) * b
+	return Basis(Vector3.BACK, _gn(fit, "support_roll_rad")) * b
 
 
 ## Two-bone IK: returns the elbow position for a shoulder->hand chain with a pole direction.
 static func _solve_elbow(shoulder: Vector3, hand: Vector3, l1: float, l2: float, pole: Vector3) -> Vector3:
 	var d: Vector3 = hand - shoulder
-	var dist: float = clampf(d.length(), 0.05, l1 + l2 - 0.001)
+	var fit: Dictionary = GLData.table("gunfeel")["viewmodel_fit"]
+	var dist := clampf(d.length(), _gn(fit, "min_reach_m"), l1 + l2 - _gn(fit, "extend_margin_m"))
 	var dir: Vector3 = d.normalized()
 	var a: float = (l1 * l1 + dist * dist - l2 * l2) / (2.0 * dist)
 	var h: float = sqrt(maxf(l1 * l1 - a * a, 0.0))
 	var p: Vector3 = (pole - dir * pole.dot(dir))
-	p = p.normalized() if p.length_squared() > 0.0001 else Vector3.DOWN
+	const POLE_EPSILON_SQUARED := 0.0001 # Near-parallel vectors have no reliable bend plane.
+	p = p.normalized() if p.length_squared() > POLE_EPSILON_SQUARED else Vector3.DOWN
 	return shoulder + dir * a + p * h
 
 
@@ -2680,7 +2741,7 @@ func _animate(delta: float, sprinting: bool) -> void:
 	_sway_show = sway
 	# ---- shot kick: spring-damper offsets (position and rotation)
 	var kw: float = kick_w()
-	var kz: float = float(_feel.get("vm_damp", 0.55))
+	var kz: float = float(_feel.get("vm_damp", _gn(gf["viewmodel_fit"], "default_damping")))
 	var r1: Array = TickSpring.advance(_vk_p, _vk_pv, Vector3.ZERO, kw, kz, _vk_p_acc, delta)
 	_vk_p = r1[0]
 	_vk_pv = r1[1]
@@ -3690,7 +3751,7 @@ func bot_shot_fx(w: WeaponInstance, origin: Vector3, end: Vector3, hit: bool) ->
 	_camera_punch(w, _shot_ads_k())   # the same punch as a shot of your own; no aim pattern (the brain aims)
 	_vm_kick(1.0)
 	_on_shot_fx(float(_feel.get("flash_time", 0.05)))
-	AudioDirector.play_2d(_fire_key(w), float(_feel.get("fire_db", -2.0)))
+	_play_report(w)
 	if w.mag == 0 and w.mag_size() > 1:
 		AudioDirector.play_2d("last_round_click", -3.0, 0.0)
 	if hit and bool(GLSettings.values.get("hit_sounds", true)):

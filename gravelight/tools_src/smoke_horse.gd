@@ -320,6 +320,23 @@ func _run() -> void:
 			waited += 0.25
 		if victim.state != Zombie.State.CHASE:
 			victim.call("_enter", Zombie.State.CHASE)   # (one sent to a window: for this case it stands in the open)
+		# A thin wall sits between the horse and an otherwise valid target
+		# in the forward hit radius. Riding in the open below is the control.
+		var screen := StaticBody3D.new()
+		var slab := BoxShape3D.new()
+		slab.size = Vector3(0.08, 2.0, 2.0)
+		var shape := CollisionShape3D.new()
+		shape.shape = slab
+		screen.add_child(shape)
+		add_child(screen)
+		screen.global_position = Vector3(8.85, 1.0, 44.0)
+		await _frames(2)
+		_place_horse(h, Vector3(8.0, 0, 44.0), -90.0)
+		victim.global_position = Vector3(9.7, 0.0, 44.0)
+		h.speed = 9.0
+		h._trample()
+		_check(h.tramples == 0 and not victim.is_pushed(), "thin wall blocks a galloping trample")
+		screen.free()
 		victim.global_position = Vector3(20.0, 0.0, 44.0)
 		print("[horse]   (the victim: state %d after %.1f s more)" % [victim.state, waited])
 		var hp0: float = victim.hp

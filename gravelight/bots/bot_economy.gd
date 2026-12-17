@@ -142,13 +142,13 @@ static func gun_wanted(e: Dictionary, held: Array, walls: Dictionary, classes: D
 	for h: Variant in held:
 		best_held = maxf(best_held, float((h as Dictionary)["tier"]))
 		best_q = maxi(best_q, int((h as Dictionary).get("q", 0)))
+	var held_ids: Array = held.map(func(h: Variant) -> String: return str((h as Dictionary)["id"]))
 	var pick: StringName = &""
 	var pick_v: float = 0.0
 	for wid: Variant in walls.keys():
 		var id: String = str(wid)
 		if not gun_allowed(id, round_n, e):
 			continue
-		var held_ids: Array = held.map(func(h: Variant) -> String: return str((h as Dictionary)["id"]))
 		if held_ids.has(id):
 			continue
 		var t: float = tier_of(id, false, e)
@@ -491,23 +491,7 @@ func candidates(anc: Vector3, range_mult: float) -> Array[Dictionary]:
 	if perks_only or not shopping:   # (T-245: a companion's calm mid-round errand is the tonic only)
 		return out
 	# ---- a wall gun good for the round
-	var walls: Dictionary = {}
-	var nodes: Dictionary = {}
-	var classes: Dictionary = {}
-	var wstands: Dictionary = {}
 	var wtable: Dictionary = GLData.table("weapons")["weapons"]
-	for wb: WallBuy in squad.wall_buys():
-		if not is_instance_valid(wb) or not wb.is_visible_in_tree() or _flat(wb.global_position, anc) > rng:
-			continue
-		if not squad.can_claim(wb, pid):
-			continue
-		var wst: Vector3 = _shop_spot(wb)
-		if wst == Vector3.INF:
-			continue   # T-382: not from its own floor
-		walls[String(wb.weapon_id)] = wb.price()
-		nodes[String(wb.weapon_id)] = wb
-		wstands[String(wb.weapon_id)] = wst
-		classes[String(wb.weapon_id)] = str((wtable.get(String(wb.weapon_id), {}) as Dictionary).get("class", ""))
 	var held: Array = []
 	for w: WeaponInstance in player.weapons.slots:
 		var wrow: Dictionary = wtable.get(String(w.base_id()), {})
@@ -522,11 +506,9 @@ func candidates(anc: Vector3, range_mult: float) -> Array[Dictionary]:
 		save_up = reteach_save(eco, tier_of(String(rw.base_id()), false, eco), rw.upgraded, rw.tier, WeaponInstance.max_tier(), rnd,
 			_powered_crucible(), Crucible.price_for(&"upgrade", econ, rw.tier))
 	save_up = maxi(save_up, egg_save)
-	var gun: StringName = gun_wanted(eco, held, walls, classes, (brain.personality.get("aim", {}) as Dictionary).get("class_pref", {}), rnd, scrip, reserve + save_up, free_slot)
-	if gun != &"" and nodes.has(String(gun)):
-		var wb2: WallBuy = nodes[String(gun)]
-		out.append({"node": wb2, "kind": "gun", "value": _pv("gun", _flat(wb2.global_position, me)), "cost": wb2.price(), "stand": wstands[String(gun)],
-			"label": "buy the %s wall gun (%d Scrip)" % [BotBrain.weapon_name(gun), wb2.price()]})
+	var offer := _wall_gun(anc, rng, held, rnd, scrip, reserve + save_up, free_slot)
+	if not offer.is_empty():
+		out.append(offer)
 	# ---- U10 (T-163): a built wonder on a bench (Kaltenbrunn's Totenglocke, Totenhafen's Undertow) is free for each
 	# player: taken when its tier beats the worst gun held (or a slot is free). Bots only ever took one for an egg
 	# step (s8b's kill_with_weapon); a squad with four bells from round 8 lives longer.
@@ -892,6 +874,47 @@ func _near_enough(p: Vector3) -> bool:
 		var trip: float = _flat(player.global_position, p) + _flat(p, home)
 		return trip / float(eco.get("self_led_trip_mps", 4.0)) + float(eco.get("self_led_trip_margin_s", 5.0)) <= RoundManager.break_left
 	return near
+
+
+## Rank upgrades before doing any pathfinding. A carried gun, an unaffordable
+## upgrade or an item on a different mine floor should cost no path queries.
+## A gun may have several boards (e.g. the Sten in the cellar and tunnel).
+func _wall_gun(anc: Vector3, rng: float, held: Array, rnd: int, scrip: int, keep: int, free_slot: bool) -> Dictionary:
+	var me := player.global_position
+	var max_trip := float(eco.get("bot_led_range_m", 60.0)) if player.has_meta(&"deep") else INF
+	var weapons: Dictionary = GLData.table("weapons")["weapons"]
+	var prices := {}
+	var boards := {}
+	var classes := {}
+	for wb: WallBuy in brain.squad.wall_buys():
+		if not is_instance_valid(wb) or not wb.is_visible_in_tree() or _flat(wb.global_position, anc) > rng:
+			continue
+		var id := String(wb.weapon_id)
+		if not weapons.has(id) or not brain.same_walk_level(wb.global_position) or _flat(wb.global_position, me) > max_trip:
+			continue
+		if brain.shop_skipped(wb) or not brain.squad.can_claim(wb, player.player_id):
+			continue
+		if not boards.has(id):
+			boards[id] = []
+			prices[id] = wb.price()
+			classes[id] = weapons[id].get("class", "")
+		boards[id].append(wb)
+	var prefer: Dictionary = (brain.personality.get("aim", {}) as Dictionary).get("class_pref", {})
+	while not prices.is_empty():
+		var gun := gun_wanted(eco, held, prices, classes, prefer, rnd, scrip, keep, free_slot)
+		if gun == &"":
+			break
+		var options: Array = boards[String(gun)]
+		if options.size() > 1:
+			options.sort_custom(func(a: WallBuy, b: WallBuy) -> bool:
+				return me.distance_squared_to(a.global_position) < me.distance_squared_to(b.global_position))
+		for wb: WallBuy in options:
+			var stand := brain.shop_stand(wb)
+			if stand != Vector3.INF:
+				return {"node": wb, "kind": "gun", "value": _pv("gun", _flat(wb.global_position, me)), "cost": wb.price(),
+					"stand": stand, "label": "buy the %s wall gun (%d Scrip)" % [BotBrain.weapon_name(gun), wb.price()]}
+		prices.erase(String(gun))
+	return {}
 
 
 ## T-382: where to stand to use a shop, on its own floor (BotBrain.shop_stand); INF when there is none or this bot

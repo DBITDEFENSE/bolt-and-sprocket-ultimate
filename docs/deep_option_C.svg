@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 460" width="900" height="460" font-family="Segoe UI, sans-serif">
+<title>Crossroads concept C / Twin galleries</title><rect width="900" height="460" fill="#11202a" rx="12"/>
+<text x="34" y="37" fill="#99bdca" font-size="13" letter-spacing="3">KREUZWEG    /    MINE SURVEY     +     C</text>
+<text x="34" y="75" font-weight="bold" font-size="29" fill="#f9e5be">Twin galleries</text>
+<path d="M108 203 H792 V349 H108 Z M436 120 V349 M556 120 V203 M645 120 V203 M237 203 V349 M677 203 V349" stroke="#76949a" stroke-width="19" fill="none" stroke-linejoin="round"/>
+<path d="M108 349 H792" stroke="#ffb253" stroke-width="5" stroke-dasharray="14 4" fill="none"/>
+<rect x="380" y="251" width="112" height="65" rx="10" fill="#253d45" stroke="#efce91" stroke-width="3"/>
+<text x="436" y="290" text-anchor="middle" fill="#ffeecc" font-size="16">Lift hall</text>
+<circle cx="108" cy="203" r="11" fill="#ffdd97"/><text x="108" y="181" text-anchor="middle" font-size="16" fill="#ffffff">Airfield</text>
+<circle cx="792" cy="203" r="11" fill="#ffdd97"/><text x="792" y="181" text-anchor="middle" font-size="16" fill="#ffffff">Launch</text>
+<circle cx="436" cy="120" r="11" fill="#ffdd97"/><text x="436" y="98" text-anchor="middle" font-size="16" fill="#ffffff">Well / inn</text>
+<circle cx="556" cy="120" r="11" fill="#ffdd97"/><text x="556" y="98" text-anchor="middle" font-size="16" fill="#ffffff">Dynamo</text>
+<circle cx="645" cy="120" r="11" fill="#ffdd97"/><text x="645" y="98" text-anchor="middle" font-size="16" fill="#ffffff">Gate</text>
+<rect x="190" y="254" width="94" height="43" rx="5" fill="#41818a"/><text x="237" y="281" fill="white" font-size="15" text-anchor="middle">Sump</text><rect x="630" y="254" width="94" height="43" rx="5" fill="#41818a"/><text x="677" y="281" fill="white" font-size="15" text-anchor="middle">Shelter</text><text x="34" y="405" fill="#e2ede9" font-size="16">Frequent turns break pursuit. The lower bridge deck connects two shorter loops.</text>
+<text x="34" y="435" fill="#ffbf68" font-size="13">DASHED   /   ORE LINE</text><text x="870" y="435" fill="#99bdca" text-anchor="end" font-size="13">ROUTING STUDY    /    NOT TO SCALE</text></svg>

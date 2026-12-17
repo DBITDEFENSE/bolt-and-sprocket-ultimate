@@ -26,41 +26,7 @@ func _ready() -> void:
 
 
 func build_greybox() -> void:
-	# a skid-mounted petrol generator: the engine block, the dynamo drum, the fuel tank, a crank, an exhaust stack
-	_b(Vector3(0, 0.08, 0), Vector3(2.0, 0.16, 1.1), Color(0.25, 0.22, 0.18))
-	_b(Vector3(-0.35, 0.55, 0), Vector3(0.9, 0.8, 0.8), Color(0.28, 0.33, 0.27))
-	var drum: MeshInstance3D = MeshInstance3D.new()
-	var cm: CylinderMesh = CylinderMesh.new()
-	cm.top_radius = 0.32
-	cm.bottom_radius = 0.32
-	cm.height = 0.8
-	drum.mesh = cm
-	drum.rotation_degrees = Vector3(0, 0, 90)
-	drum.position = Vector3(0.55, 0.5, 0)
-	drum.material_override = Interactable.greybox_mat(Color(0.3, 0.32, 0.3))
-	add_child(drum)
-	_b(Vector3(-0.35, 1.08, 0), Vector3(0.7, 0.25, 0.5), Color(0.5, 0.12, 0.08))
-	_b(Vector3(-0.92, 0.6, 0.0), Vector3(0.06, 0.06, 0.4), Color(0.2, 0.2, 0.2))
-	_b(Vector3(-0.2, 1.25, -0.3), Vector3(0.08, 0.6, 0.08), Color(0.12, 0.1, 0.09))
-	_running_vis = Node3D.new()
-	add_child(_running_vis)
-	var glow: OmniLight3D = OmniLight3D.new()
-	glow.light_color = Color(1.0, 0.7, 0.4)
-	glow.light_energy = 0.8
-	glow.omni_range = 3.0
-	glow.position = Vector3(0, 1.4, 0.6)
-	_running_vis.add_child(glow)
-	add_label(self, "FELDSTROM", Vector3(-0.35, 0.6, 0.41), 16, Color(0.9, 0.85, 0.7))
-
-
-func _b(c: Vector3, s: Vector3, col: Color) -> void:
-	var mi: MeshInstance3D = MeshInstance3D.new()
-	var bm: BoxMesh = BoxMesh.new()
-	bm.size = s
-	mi.mesh = bm
-	mi.position = c
-	mi.material_override = Interactable.greybox_mat(col)
-	add_child(mi)
+	_running_vis = preload("res://gravelight/world/field_props.gd").dynamo(self)
 
 
 static func is_running() -> bool:

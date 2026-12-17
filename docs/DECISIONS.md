@@ -1454,3 +1454,55 @@ The Direct flight level defaults to mouse aim. An earlier build wrote the stick 
 **2026-12-14 | Crossroads landing timing.** The request concerns the impact. Reduce the random event’s warning to five seconds including the final 0.90 seconds of descent. Use the same accelerating animation for a desk selection and a returning player. Leave the launch sequence, interception, round interval and host damage decisions alone. A five-second total still gives players a siren and marked location before the descent. Give the landing a distinct visual preset so the pad, air and dust sequences keep their original appearance. A collapse has one close sound, shake and flash sequence. Its six secondary bursts carry rubble instead of six repetitions of that mix.
 
 **2026-12-17 | Crossroads playtest follow-up.** Keep the living roster authoritative and store queued spawns separately. Rescue stranded enemies without awarding a kill. Allow 0.4 seconds between enemy hits and 1.25 seconds of protection when dismounting. Use the existing Krad for vehicle combat. Upgrade levels belong to the shared bike until the match ends. Free three-second field repairs keep the garage reachable without a Scrip balance. Preserve the existing survivor and enemy rigs and use the fitted meshes for the local body and shadow. See the [playtest guide](grave_light_playtest.md) for limits and checks.
+
+## Crossroads master pass, 17 December 2026
+
+- The master checklist supersedes the earlier order. Use the existing item commits and repeat their live checks to avoid duplicating working implementations. Finish tests on set pieces already in progress.
+- The reference map is ba103a527, with the previously requested canopy and rocket work in flight. Keep matched component captures for those changes. Capture before the next scene bake.
+- Benchmark a fixed physics timestep with actual elapsed render time between completed frames. Use the same viewport, seed and actors for repeats. An offscreen window and muted mixer protect the desktop during automated runs.
+- Keep existing public tuning tables compatible with the game and its network clients. New map and feel tunables live together in data/gravelight/crossroads.json. Existing rocket effects use the shared impact section of v2_intercept.json.
+- **1.1** Use live bodies plus outstanding spawn work for wave completion. At four seconds retry navigation, at eight recover the same body. Relocation grants no kill credit.
+- **1.2** Keep the parked wing footprint blocked. Remove the six disconnected top polygons only, preserving clearance around it.
+- **1.3** Keep the solid perimeter and extend the scenery outside it. The visual break was beyond the walkable strip.
+- **1.4** Retain two-handed climbing with Jump to drop back. Dismount protection lasts 1.25 s and excludes environmental damage.
+- **1.5** Retain air victory and crew-supported ground victory. Test the short timeout separately from the endurance pilot.
+- **1.6** Pick a covered approach at 5 to 11 m before allowing a visible arrival. Retry if every position is obstructed.
+- **2.1** Use fitted cover for shootable solid props and a bake-only exclusion for the runtime bank. Decorative trim shares backing bodies to keep routes clear.
+- **2.2** Keep one paid unlock at Hangar Two and leave its window live. Offer a paid FG 42 near the gate and cheaper ammo inside Hangar One.
+- **2.3** Keep tall landmarks on a solid roof or beyond the site fence. Cold glass marks the radio, red markers identify the launch service crane. Reuse owned ambience at low levels.
+- **2.4** Use existing vehicle, revetment and supply models beyond the running surface. Keep the lanes and edge spawns open.
+- **2.5** Extend the physical boundary visually. Leave the flight approach, gate lanes and every edge pocket clear.
+- **2.6** Use 22:45 through 03:30 for regular Crossroads matches. Preserve time previews and the original 24-hour option for other sessions.
+- **2.7** Human sightlines determine routine spawns. Bot look directions do not veto entrances. Avoid paying the cost of a ray to every marker when the first weighted candidate is hidden.
+- **2.8** Preserve reward odds and convert unusable supplies to coins. Place readable local boards above the original town signs.
+- **2.9** Enable wall culling and fade distant fixed lamps on all Crossroads tiers based on a four-view paired trial. Leave Windows startup recovery opt-in because it caps the worker pool for a match.
+- **2.10** Preserve existing HUD. Enforce the quarter-screen weapon limit and center clearance automatically in the mask test.
+- **3.1** Do 3.5's design and blockout gates before dressing 3.3. [Headframe](deep_option_A.svg) scored 12/20, [Perimeter](deep_option_B.svg) 15, [Twin galleries](deep_option_C.svg) 18. Choose C for cross-passages and separate chases on two levels. Keep the Bottom and Cache as guarded rewards.
+- **3.2** The underground network uses 750 Scrip surface hatches and a free secret after Dynamo is paid. Preserve the surface economy. Use a 250 Scrip shared cart and a nine-second trip with a 20-second cooldown so trains stay risky. Use rail in crossroads.json as the new master switch.
+- **3.3** Use a free cage and two ramps. Keep a level alternative across the truss and leave space to turn in the sump and B07. Match existing metal and masonry via Props and InteractableArt.
+- **3.4** Join internal drift polygons edge to edge for a 4 m run. Keep the two blast-gated branches narrow. Use numbered hatch covers and bi-directional boards so players can match an exit to its surface landmark.
+- **3.5** Retain the plain blockout in Git for direct rollback. Trace the new rooms in a scaled drawing and expose the six underground game tests through the same runner.
+- **3.6** Use a separate acoustic tag for the galleries while retaining their gameplay zone. Share the existing reflections bus, probe limit and comfort controls. New settings are in crossroads.json under rail.audio and rail.air.
+- **3.7** Move AI staging to the open lift pad. Keep the paid climb and player control points unchanged. Restrict occluders to sealed full walls.
+- **4.1** Cancel unfinished actions when a gun leaves the hands. Suppressed variants retain their own reports. Adjust cycle timing and pistol layers under gunfeel.json → report.
+- **4.2** Keep the highest confirmed hit of a simultaneous burst on screen. The next separate kill can immediately replace it.
+- **4.3** Use the existing landing dip threshold for impact sounds. One hull covers the running rails and sleepers. The surface lookup uses the floor height so the winch room can sound different from the deck above it.
+- **4.4** audio.json → music.pressure samples the live count four times a second, peaks at 18 and releases at 3 dB/s. Use the existing music and leave user volume untouched.
+- **4.5** Keep the existing 0 LEFT label even with reduced motion. Receipt sounds follow hit sounds, the existing merge period and ui.json → receipts.
+- **4.6** Keep supplemental travel optional. In data/gravelight/crossroads.json, rail.enabled controls the extension, rail.cart the paid shuttle and rail.lift the cage. Load a fresh match after edits. Both shortcuts leave foot routes available.
+- **4.7** Warm only the first two waves’ reachable surfaces. Keep bounded history by the existing fear.json calm.kpm_full saturation. Leave default worker count and visual effects intact. Measurements do not justify reducing either.
+- **5.1** Keep the existing intercept window, inn objective and buried-room cover. Use a swept accelerating final dive, staged pressure effects and two rubble batches. Tune v2_intercept.json → impact. Contact still exceeds 16.7 ms in some runs.
+- **5.2** Retain the aircraft’s anchors and budget. Split the forward screen from the hood and move the posts outside the gunsight. Keep the original under Git LFS and the separate local backup.
+- **5.3** Keep two independent stairs sharing one fee and let the paid hall reveal the hidden mine connection. Leave weapon cost, power and claim timers unchanged.
+- **6.1** Retain the shared 19-joint rig and optional normal and ORM sidecars. Non-humanoid bosses keep their own pivots or horse skeleton. Validate with bake_cast --check before replacing any cache.
+- **6.2** Preserve class-specific death sequences and silhouettes. Use skin relief and existing fabric maps in zombie_body.gd and zombie_materials.json until matching portrait maps are available.
+- **6.3** Keep the independent head bob switch in Accessibility. Preserve per-character arm assets and existing grip choreography. Finger articulation requires new art.
+- **6.4** Test real settings movement from 80° to 110°. Retain separate view arms, cropped uniform and full-body shadow with no external camera mode.
+- **6.5** Leave visual quality intact. Reuse fitted mesh CPU data on hits and share skin bindings by slice. Measure distant detail separately from timed formation.
+- **7.1** Retain the existing speed thresholds and 9% speed cost under trample in motorcycle.json. Check the exact reward and the round ending with the last road kill.
+- **7.2** At zero HP require the inn garage on Crossroads. Three seconds of exposure pays for the free tow so zero Scrip never strands the team. Retain field repairs only where no garage exists.
+- **7.3** Keep team-wide equipment for a match. Brakes give the bike a stopping upgrade. Use authoritative rider assignments to prevent a second vehicle or garage interaction while seated.
+- **1.5 endurance follow-up** Keep the game and timing assertions unchanged. The test pilot now avoids leaving to rearm during the finishing window when it still has useful weapons.
+- **2.1 follow-up** Add an opt-in live replay of straight-line contacts. Pause the director to isolate each chaser and renew its normal navigation request budget so pooled actors can acquire the new goal.
+- **4.7 follow-up** Warm only the aircraft and fragment spans used on this map. Reuse distance-fade materials by source so low-altitude passes on other maps retain their original paint.
+- **4.1 and 4.3 regression** Keep the original support-hand angles, reach margins and flash variation in gunfeel.json under viewmodel_fit across all maps. Expand the literal check to include the intervening animation code. Let the mine decide its own vertical limits.

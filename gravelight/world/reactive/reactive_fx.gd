@@ -9,6 +9,7 @@ const POOL: int = 6
 
 # Only the large pieces need contacts. Small shards stay in the particle pool.
 const MAX_DEBRIS: int = 32
+const BREAKS := [-0.12, -0.055, 0.07, 0.135]
 var _debris: Array[RigidBody3D] = []
 var _scatter := RandomNumberGenerator.new()
 var _wood: PhysicsMaterial
@@ -128,6 +129,17 @@ func warm(at: Vector3) -> void:
 		get_tree().create_timer(p.lifetime + 0.5).timeout.connect(p.queue_free)
 
 
+## Intact boards use imported planks. Torn pieces need a separate procedural
+## wood material, so drawing the window itself does not prepare a first tear.
+static func warm_planks(warm: RenderWarm, length: float) -> void:
+	for fraction: float in BREAKS:
+		var split := length * fraction
+		for side: float in [-1.0, 1.0]:
+			var span := length * 0.5 - side * split
+			for variant in 2:
+				warm.add_mesh(InteractableArt.board_mesh(span, variant))
+
+
 ## A glass vessel bursting at `at`, the shot travelling along `dir`; `liquid` tints the splash (alpha 0 = empty).
 func glass(at: Vector3, dir: Vector3, glass_tint: Color, liquid: Color, source: Node3D = null) -> void:
 	var away: Vector3 = (dir.normalized() * 0.6 + Vector3.UP * 0.8).normalized()
@@ -152,8 +164,9 @@ func glass(at: Vector3, dir: Vector3, glass_tint: Color, liquid: Color, source: 
 ## The fracture is off-centre. Each half turns around its own centre of mass,
 ## with the splintered ends facing each other at the break.
 func split_board(source: Node3D, pose: Transform3D, length: float, index: int) -> void:
+	var started := BotProf.t()
 	var frame: Basis = pose.basis.orthonormalized()
-	var split: float = length * [-0.12, -0.055, 0.07, 0.135][_scatter.randi_range(0, 3)]
+	var split: float = length * BREAKS[_scatter.randi_range(0, BREAKS.size() - 1)]
 	for side: float in [-1.0, 1.0]:
 		var span: float = length * 0.5 - side * split
 		var mesh: ArrayMesh = InteractableArt.board_mesh(span, index % 2)
@@ -162,6 +175,7 @@ func split_board(source: Node3D, pose: Transform3D, length: float, index: int) -
 		var velocity: Vector3 = frame * Vector3(side * 0.83, _scatter.randf_range(-0.6, 0.6), 1.65 / span)
 		var spin: Vector3 = frame * Vector3(_scatter.randf_range(-4.0, 4.0), side * 3.7 / span, side * 2.2)
 		_fragment(source, mesh, Vector3(span, 0.16, 0.045), Transform3D(basis, origin), span * 2.8, velocity, spin, _wood, 5.0)
+	BotProf.add(&"board.split", started)
 
 
 func _fragment(source: Node3D, mesh: Mesh, size: Vector3, pose: Transform3D, mass: float, velocity: Vector3, spin: Vector3, surface: PhysicsMaterial, life: float) -> void:

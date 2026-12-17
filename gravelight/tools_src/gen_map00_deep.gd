@@ -1,4 +1,5 @@
 extends RefCounted
+const Workshop := preload("res://gravelight/world/deep_workshop.gd")
 const Water := preload("res://gravelight/world/cistern.gd")
 const Detail := preload("res://gravelight/world/deep_detail.gd")
 const Shafts := preload("res://gravelight/world/deep_shafts.gd")
@@ -20,6 +21,7 @@ const RISES := [Vector3(10,-10,10),Vector3(10,-10,18),Vector3(18,-10,18),
 	Vector3(2,-19,10),Vector3(10,-19,18),Vector3(26,-27,10)]
 const SEALS := {Vector3(22,-10,18): "cache", Vector3(10,-19,14): "rail", Vector3(22,-19,10): "winze"}
 const HEIGHT := 3.15
+const DRIFT_HALF := 3.0
 var bays := ROOMS.duplicate()
 var lamps: Array[OmniLight3D] = []
 var links := {}
@@ -28,6 +30,7 @@ var hatches := {}
 var cuts := {}
 var rng := RandomNumberGenerator.new()
 var air := Atmosphere.new()
+var rail := bool(GLData.load_json("res://data/gravelight/crossroads.json").rail.enabled)
 
 func _init() -> void:
 	for z in range(-46,10,8):
@@ -57,11 +60,11 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 		var art := Node3D.new()
 		cell.add_child(art)
 		var title: String = bays[centre]
+		var width := bay_width(centre)
 		var zone_box := ZoneVolume.new()
 		zone_box.zone_id = zone(centre.y)
-		zone_box.size = Vector3(8, HEIGHT, 8)
+		zone_box.size = Vector3(2*width, HEIGHT, 8)
 		cell.add_child(zone_box)
-		var width := bay_width(centre)
 		var floor_key := "rock_floor" if centre.y == -10 else "cellar_floor"
 		if title in ["Pump Hall","Switch House","The Bottom"]:
 			floor_key = "wet_concrete" if centre.y == -19 else "rock_floor"
@@ -78,8 +81,8 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 		if title == "Brine Cistern":
 			Water.floor_pan(art)
 		else:
-			slab(art, width, -0.15, 0.3, floor_key, floor_cut)
-		slab(art, width, HEIGHT+0.12, 0.24, "dirt", roof_cut)
+			slab(art, width, -0.15, 0.3, floor_key, floor_cut, title == "Rope Well")
+		slab(art, width, HEIGHT+0.12, 0.24, "dirt", roof_cut, title == "Rope Well")
 		var wall_key := "cellar_stone" if centre.y < -10 or title == "Brine Cistern" else "brick_cellar"
 		if title.ends_with("Drift") or title in ["The Collapse","The Bottom","Root Hall","The Crawl"]:
 			wall_key = "rock_dark"
@@ -92,14 +95,16 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 			var d: Vector3 = direction
 			side.rotation.y = atan2(d.x,d.z)
 			var cut := bays.has(centre+d*8)
-			if cut and d.z != 0 and width==2.0 and bay_width(centre+d*8)==2.0:
-				# Adjacent drift sections share a continuous bore, no paired end walls.
-				if d.z > 0:
-					connect_bays(root,centre,d)
+			if rail and title == "Rope Well" and d.z > 0:
+				# The south wall opens onto the headframe, which owns this seam.
+				continue
+			var drift_end := cut and d.z != 0 and (width == DRIFT_HALF or bay_width(centre+d*8) == DRIFT_HALF)
+			if drift_end and width == DRIFT_HALF and bay_width(centre+d*8) == DRIFT_HALF:
+				# One continuous bore. The navigation edges meet at this seam.
 				continue
 			var span := 4.0 if d.x else width
 			var depth := width if d.x else 4.0
-			var hole := 1.52 if cut else 0.0
+			var hole := 2.0 if drift_end else (1.52 if cut else 0.0)
 			shell.side(side.transform, span, depth, hole, HEIGHT)
 			for sign_x in [-1,1]:
 				var offset: float = sign_x*(span+hole)*0.5
@@ -116,11 +121,18 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 			rise.zone_id = zone_box.zone_id
 			rise.kind = &"ground"
 			rise.player_zone_only = true
-			rise.position = Vector3(-2.8,.052,0.7) if title == "Brine Cistern" else Vector3(-2.3,0,2.35)
+			# The usual southwest patch is under the stair landing in Pump
+			# Hall and inside the rock surround at the foot of the last shaft.
+			match title:
+				"Brine Cistern": rise.position = Vector3(-2.8,0.052,0.7)
+				"Pump Hall": rise.position = Vector3(1.85,0,1.75)
+				"The Bottom": rise.position = Vector3(1.55,0,0.77)
+				_: rise.position = Vector3(-2.3,0,2.35)
 			cell.add_child(rise)
 			if title != "Brine Cistern":
-				Props.cyl(art,Vector3(-2.3,0.012,2.35),0.73,0.03,"dirt")
+				Props.cyl(art,rise.position + Vector3.UP * 0.012,0.73,0.03,"dirt")
 		dress(art,title,centre)
+		Workshop.dress(art,title)
 		Atmosphere.dress(art, title)
 		var lamp := OmniLight3D.new()
 		lamp.position = Vector3(0.83,2.47,0.65)
@@ -132,11 +144,12 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 		elif title == "The Bottom":
 			lamp.light_color = Color("d29c86")
 		elif title.ends_with("Drift"):
-			lamp.position = Vector3(-1.18 if int(centre.z + 46) % 16 == 0 else 1.18, 2.44, -0.7)
-		lamp.omni_range = 6.4 if width == 4 else 5.1
+			lamp.position = Vector3(-1.78 if int(centre.z + 46) % 16 == 0 else 1.78, 2.44, -0.7)
+		lamp.omni_range = 6.4 if width == 4 else 5.9
 		lamp.distance_fade_enabled = true
 		lamp.distance_fade_begin = 13
 		lamp.distance_fade_length = 7
+		lamp.light_specular = 0.38
 		lamp.shadow_enabled = false
 		cell.add_child(lamp)
 		lamps.append(lamp)
@@ -153,10 +166,18 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 			solids.append(AABB(Vector3(-0.72, 0, 2.9), AmmoBox.FOOTPRINT))
 		if title == "Pump Hall":
 			solids.append(AABB(Vector3(-0.41, 0.74, -3.68), Vector3(0.82, 1.12, 0.64)))
+		if title in ["Tally Room","Lift Shaft"]:
+			# Keep both reinforced landing frames off the through route.
+			solids.append(AABB(Vector3(-3.17,0,1.02),Vector3(2.17,2.7,2.04)))
 		for shaft: Vector3 in cuts:
 			if shaft.y == centre.y and (shaft - centre).length() < 4 and routes[cuts[shaft]][1] == shaft:
 				solids.append(AABB(shaft - centre + Vector3(-0.68, 0, 0.43), Vector3(1.36, 2, 0.25)))
 		preload("res://gravelight/world/deep_nav.gd").build(cell, width, solids)
+		if width == DRIFT_HALF:
+			for node: Node in cell.get_children():
+				if node is NavigationRegion3D:
+					var mesh: NavigationMesh = node.navigation_mesh
+					mesh.vertices = _join_drift(centre, mesh.vertices)
 		Props.bake(art)
 		air.finish_batches(art, centre.y)
 		air.install(cell, title, lamp)
@@ -178,8 +199,15 @@ func solid(parent: Node3D, at: Vector3, size: Vector3, mat: String) -> StaticBod
 
 ## Keep solid walkable covers for ordinary movement. Split only the visible
 ## slab so the climbing camera sees the next room through a real opening.
-func slab(a: Node3D, w: float, y: float, thick: float, mat: String, cut: Vector3) -> void:
-	solid(a, Vector3(0,y,0), Vector3(2*w,thick,8), mat if not cut.is_finite() else "")
+func slab(a: Node3D, w: float, y: float, thick: float, mat: String, cut: Vector3, well := false) -> void:
+	var slab_body := solid(a, Vector3(0,y,0), Vector3(2*w,thick,8), mat if not cut.is_finite() else "")
+	if well or w == DRIFT_HALF:
+		var extend := rail and well
+		# Cover the Well threshold and shared drift vertices. A vertical ray
+		# exactly at a shared box edge can otherwise miss both floor faces.
+		var hit := slab_body.get_child(0) as CollisionShape3D
+		hit.position.z = 0.5 if extend else 0.0
+		(hit.shape as BoxShape3D).size = Vector3(2*w,thick,9.06 if extend else 8.06)
 	if not cut.is_finite():
 		return
 	var lo := y - thick * 0.5
@@ -198,12 +226,25 @@ func hatch(cell: Node3D, cut: Vector3) -> Node3D:
 		Props.obox(lid, Vector3(-0.7 + 0.2*i,-0.05,0), Vector3(0.197,0.1,1.58), "planks")
 	for side: float in [-1,1]:
 		Props.obox(lid, Vector3(0,0.012,side*0.57), Vector3(1.55,0.024,0.09), "iron")
+	Workshop.hatch_detail(lid)
 	Props.bake(lid)
 	return lid
 
-## A bay's half-width across x: the drifts are narrow (but the Salt Drift's last bay opens into the ossuary).
+## Six metres at the shell, four clear for passing. Keep the full-width
+## elbow in the north, where the Salt Drift turns east into the Ossuary.
 func bay_width(centre: Vector3) -> float:
-	return 2.0 if str(bays[centre]).ends_with("Drift") and centre.z != -46 else 4.0
+	return DRIFT_HALF if str(bays[centre]).ends_with("Drift") and centre.z != -46 else 4.0
+
+## Extend only internal drift ends to their shared boundary. Room mouths
+## and blast seals retain their explicit navigation links.
+func _join_drift(centre: Vector3, verts: PackedVector3Array) -> PackedVector3Array:
+	for side: float in [-1,1]:
+		var other := centre + Vector3.BACK * side * 8
+		if bays.has(other) and bay_width(other) == DRIFT_HALF:
+			for i in verts.size():
+				if verts[i].z == side*3:
+					verts[i].z = side*4
+	return verts
 
 static func nav_quad(width: float) -> PackedVector3Array:
 	var x := width - 1.0
@@ -214,7 +255,11 @@ func nav_rings() -> Array:
 	var out: Array = []
 	for centre: Vector3 in bays:
 		var ring := PackedVector3Array()
-		for v: Vector3 in nav_quad(bay_width(centre)):
+		var width := bay_width(centre)
+		var quad := nav_quad(width)
+		if width == DRIFT_HALF:
+			quad = _join_drift(centre,quad)
+		for v: Vector3 in quad:
 			ring.append(v + centre)
 		out.append(ring)
 	return out
@@ -244,10 +289,10 @@ func dress(a: Node3D, title: String, centre: Vector3) -> void:
 			for j in 11:
 				var z := rng.randf_range(-3.38,3.38)
 				var h := rng.randf_range(0.28,0.84)
-				var x := side * (edge - 0.08)
-				Props.obox(a, Vector3(x,h*0.32,z),Vector3(0.55,h,0.73),"stone",Vector3(j*23,j*12,side*14))
+				var x := side * edge
+				Props.obox(a, Vector3(x,h*0.32,z),Vector3(0.32,h,0.53),"stone",Vector3(j*23,(j%3-1)*4,side*6))
 				if title == "Salt Drift" and j % 3 == 0:
-					Props.hexcol(a,Vector3(x-side*0.23,h*0.67,z),0.105,h,"salt_crystal",Vector3(j*2,0,side*22))
+					Props.hexcol(a,Vector3(x-side*0.045,h*0.67,z),0.08,h,"salt_crystal",Vector3(j*2,0,side*10))
 		return
 	if not title.ends_with("Drift"):
 		for i in 9:
@@ -293,7 +338,7 @@ func dress(a: Node3D, title: String, centre: Vector3) -> void:
 					if not east and i%3 == 0:
 						for j in 3:
 							var h := rng.randf_range(0.3,0.88)
-							Props.hexcol(a,radial*(2.69+j*0.17)+Vector3.UP*h*0.42,0.12,h,"salt_crystal_lit",Vector3(i,0,j*12-9))
+							Props.hexcol(a,radial*(2.69+j*0.17)+Vector3.UP*h*0.42,0.12,h,"deep_halite",Vector3(i,0,j*12-9))
 			if bottom:
 				Props.cyl(a,Vector3(0,0.58,-2),0.89,1.16,"stone")
 		"Brine Cistern":
@@ -325,10 +370,9 @@ func dress(a: Node3D, title: String, centre: Vector3) -> void:
 				Props.cyl(a,Vector3(3.36,0.99,z+0.05),0.035,0.18,"paper")
 				Props.ball(a,Vector3(3.36,1.12,z+0.05),Vector3(0.042,0.095,0.042),"candle")
 			# Pews facing the altar, clear of the three doorways' lanes (west, north and south: x or z within 0.8).
-			for x in [-2.3,1.5]:
-				for z in [-1.55,1.55]:
-					if x > 0 and z < 0:
-						continue # Leave the approach to the chapel perk machine open.
+			# Leave an aisle in front of the altar for both the player and escort.
+			for x: float in [-2.3,0.98]:
+				for z: float in ([-1.55,1.55] if x < 0 else [1.55]): # Leave the approach to the chapel perk machine open.
 					Props.obox(a,Vector3(x,0.54,z),Vector3(0.44,0.14,1.5),"planks")
 					Props.obox(a,Vector3(x-0.2,0.86,z),Vector3(0.06,0.5,1.5),"planks")
 					for leg in [-0.6,0.6]:

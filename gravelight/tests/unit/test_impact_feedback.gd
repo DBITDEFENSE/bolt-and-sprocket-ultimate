@@ -52,7 +52,7 @@ func test_shake_falls_off_for_local_humans_and_never_stacks() -> void:
 	add_child_autofree(listener)
 	var origin := listener.global_position
 	Feedback._shake(get_tree(), origin)
-	assert_almost_eq(listener._shake, 1.65, .001)
+	assert_almost_eq(listener._shake, Feedback.PUNCH, .001)
 	listener._shake = 0.0
 	Feedback._shake(get_tree(), origin + Vector3.RIGHT * Feedback.RADIUS)
 	assert_eq(listener._shake, 0.0)
@@ -78,8 +78,10 @@ func test_bounded_mix_and_tail_cleanup_on_scene_change() -> void:
 	Feedback._play(scene, point, 1.0)
 	var group := scene.get_node(GROUP) as Feedback.Stage
 	assert_eq(group.global_position, point)
-	assert_eq(group.voices.size(), 1, "the transient has space before the rumble enters")
-	await get_tree().create_timer(Feedback.TAIL_DELAY + .12).timeout
+	assert_eq(group.voices.size(), 0, "flash precedes sound")
+	assert_almost_eq(Feedback.delay(343)-Feedback.delay(0),1.0,0.001)
+	await get_tree().create_timer(Feedback.delay(1.0) + Feedback.TAIL_DELAY + .19).timeout
+	assert_not_null(group.filter)
 	assert_eq(group.voices.size(), 3)
 	var tail: AudioStreamPlayer
 	var positions := 0

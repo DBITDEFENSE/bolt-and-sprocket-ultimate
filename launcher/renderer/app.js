@@ -586,7 +586,7 @@ function gameFailed(p) {
   actions.push({ label: 'Open the game log', run: () => api.openFolder('gameLogs') });
   actions.push(closeAction);
   const note = p.offerSafe
-    ? 'Safe mode starts it without the separate render thread (slower, steadier). If that works, keep it on in Settings > Launch > Safe mode. Repair re-downloads and re-checks every file.'
+    ? 'Safe mode uses the default render thread and limits Godot to two worker threads. This can help during shader compilation, but loading and gameplay may slow down. This retry leaves your settings unchanged.'
     : 'Repair re-downloads and re-checks every file and prepares the assets again.';
   errDialog(p.early === false ? 'The game stopped unexpectedly' : 'The game closed right after starting', msg, p.lines, note, actions);
 }

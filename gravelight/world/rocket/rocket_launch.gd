@@ -30,6 +30,9 @@ extends Node3D
 
 enum Phase { READY, SEQUENCE, GONE, ERECTING }
 
+signal lift_flash
+signal strike_warning(target: Vector2)
+
 const FLAG: StringName = &"v2_state"
 const FLAG_STRIKE: StringName = &"v2_strike"       # the zone the strike lies on, 1 + its place in strike_zone_ids() (0 none): a late joiner reads it
 const FLAG_STRIKE_ON: StringName = &"v2_strike_on"   # 1 while its cloud lies over the zone
@@ -447,6 +450,7 @@ func _tick_sequence(delta: float) -> void:
 		if not puppet:
 			_blast(site)
 	if _crossed(lift, prev):
+		lift_flash.emit()
 		_lift_t = 0.0
 		rocket.top_level = true
 		rocket.global_transform = Transform3D(Basis.IDENTITY, site + Vector3(0, RocketSite.TABLE_TOP, 0))
@@ -961,13 +965,15 @@ func _strike_announce() -> void:
 	if Net.replicating():
 		Net.mirror(self, &"net_strike_warn", [pick, label])
 	net_strike_warn(pick, label)
+	var area := V2Strike.zone_rect(get_tree(),strike_zone)
+	if area.has_area():
+		strike_warning.emit(area.get_center())
 
 
 ## Every peer: STAUB comes down on a zone next round: the far boom, the banner, a squad line, a mark on the minimap.
 func net_strike_warn(zone: String, label: String) -> void:
 	var tx: Dictionary = V2Schedule.sec("text")
 	var sc: Dictionary = V2Schedule.sec("strike")
-	AudioDirector.play_2d(str(V2Schedule.sec("sounds").get("strike_boom", "explosion_large")), float(V2Schedule.sec("sounds").get("strike_boom_db", 6.0)) - 14.0)
 	_banner(str(tx.get("away_banner", "")), str(tx.get("away_small", "%s")) % label)
 	GLVO.squad_say("V2_MISS", 1.0)
 	_clear_marker()
@@ -999,9 +1005,7 @@ func net_strike_begin(zone: String) -> void:
 	var tx: Dictionary = V2Schedule.sec("text")
 	var label: String = str(((V2Schedule.sec("strike").get("zones", {}) as Dictionary).get(zone, {}) as Dictionary).get("label", zone))
 	if strike != null and strike.begin(StringName(zone)):
-		preload("res://gravelight/world/rocket/impact_plume.gd").spawn(self,strike.global_position,.81)
 		_banner(str(tx.get("strike_banner", "%s")) % label, str(tx.get("strike_small", "")))
-		AudioDirector.play_2d(str(V2Schedule.sec("sounds").get("strike_boom", "explosion_large")), float(V2Schedule.sec("sounds").get("strike_boom_db", 6.0)) - 6.0)
 
 
 ## Host: the round is over: the cloud lifts (mirrored) and the strike is spent.

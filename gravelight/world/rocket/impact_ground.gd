@@ -6,6 +6,43 @@ const RADII := [0.01, 1.12, 2.10, 2.68, 3.32, 4.16, 5.57, 6.72]
 const HEIGHT := [0.0, 0.023, 0.12, 0.31, 0.16, 0.055, 0.02, 0.0]
 
 
+static var _earth: ShaderMaterial
+
+
+static func _material() -> ShaderMaterial:
+	if _earth == null:
+		_earth = ShaderMaterial.new()
+		_earth.shader = preload("res://gravelight/world/rocket/scorched_earth.gdshader")
+	return _earth
+
+
+static func warm(w: RenderWarm) -> void:
+	# Use the exact vertex format of the final terrain-conforming scar.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for p: Vector3 in [Vector3.LEFT, Vector3.UP, Vector3.RIGHT]:
+		st.set_color(Color.RED)
+		st.add_vertex(p)
+	st.generate_normals()
+	w.add_mesh(st.commit(), _material())
+
+
+static func _debris(scar: Node3D, material: String, poses: Array) -> void:
+	if poses.is_empty():
+		return
+	var rocks := MultiMesh.new()
+	rocks.transform_format = MultiMesh.TRANSFORM_3D
+	rocks.mesh = Props.unit_box()
+	rocks.instance_count = poses.size()
+	for i in poses.size():
+		rocks.set_instance_transform(i, poses[i])
+	var cluster := MultiMeshInstance3D.new()
+	cluster.multimesh = rocks
+	cluster.material_override = Mats.get_mat(material)
+	cluster.visibility_range_end = 155.0
+	scar.add_child(cluster)
+
+
 static func build(root: MapRoot, site: Vector3, fresh := true) -> Node3D:
 	var scar := Node3D.new()
 	scar.name = "Impact"
@@ -18,6 +55,8 @@ static func build(root: MapRoot, site: Vector3, fresh := true) -> Node3D:
 	var points := PackedVector3Array()
 	var colors := PackedColorArray()
 	var supported := PackedByteArray()
+	var debris := {"rock_dark": [], "char": []}
+	var probe := BotProf.t()
 	var start := rng.randf_range(0.0, TAU)
 	for i in SEGMENTS:
 		var radial := Vector3.RIGHT.rotated(Vector3.UP, start + TAU * i / SEGMENTS)
@@ -38,9 +77,15 @@ static func build(root: MapRoot, site: Vector3, fresh := true) -> Node3D:
 			if solid and ((j == 3 and i % 3 != 1) or (j == 5 and i % 2 == 0)):
 				var length := rng.randf_range(0.24,0.82)
 				var scale := Vector3(length, rng.randf_range(0.13,0.31), length * 0.67)
-				Props.obox(scar, p - Vector3.UP * 0.035, scale, "rock_dark" if i%3 else "char",
-					Vector3(rng.randf_range(-23,23), i * 47.0, rng.randf_range(-26,26)))
-	Props.bake(scar)
+				var angles := Vector3(rng.randf_range(-23,23), i * 47.0, rng.randf_range(-26,26))
+				var basis := Basis.from_euler(angles * (PI / 180.0)) * Basis.from_scale(scale)
+				debris["rock_dark" if i%3 else "char"].append(Transform3D(basis, p - Vector3.UP * 0.035))
+	BotProf.add(&"strike.sample", probe)
+	probe = BotProf.t()
+	for key: String in debris:
+		_debris(scar, key, debris[key])
+	BotProf.add(&"strike.rubble", probe)
+	probe = BotProf.t()
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var faces := 0
@@ -59,14 +104,13 @@ static func build(root: MapRoot, site: Vector3, fresh := true) -> Node3D:
 		var soil := MeshInstance3D.new()
 		soil.name = "FrozenRim"
 		soil.mesh = st.commit()
-		var mat := ShaderMaterial.new()
-		mat.shader = preload("res://gravelight/world/rocket/scorched_earth.gdshader")
-		soil.material_override = mat
+		soil.material_override = _material()
 		soil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		soil.visibility_range_end = 155.0
 		scar.add_child(soil)
 	root.add_child(scar)
-	if fresh and DisplayServer.get_name() != "headless":
+	BotProf.add(&"strike.rim", probe)
+	if fresh and root.map_id != &"map00_crossroads" and DisplayServer.get_name() != "headless":
 		Props.smoke(scar, Vector3.UP * 0.2, 1.2, 3.5, 23)
 		var smoke := scar.get_node("Smoke")
 		root.get_tree().create_timer(23.0).timeout.connect(smoke.queue_free)

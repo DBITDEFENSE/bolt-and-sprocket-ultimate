@@ -137,3 +137,24 @@ func test_vo_categories_have_lines_for_the_squad() -> void:
 	for cat: String in ["SKY_PLANE_DOWN", "WRECK_PILOT", "MIDNIGHT"]:
 		for spk: String in ["DUT", "PEG", "DEA", "WRN"]:
 			assert_true(lines.has("%s_%s_01" % [spk, cat]), "%s has a %s line" % [spk, cat])
+
+
+func test_flyovers_reuse_the_loading_draws_without_changing_low_passes() -> void:
+	var sky: MapAmbience = autofree(MapAmbience.new())
+	var warm: RenderWarm = autofree(RenderWarm.new())
+	assert_eq(sky.warm_flights(warm), 0)
+	sky.cfg = cfg
+	var state := sky._rng.state
+	assert_eq(sky.warm_flights(warm), 3)
+	assert_eq(sky._rng.state, state)
+	assert_eq(sky.get_child_count(), 0)
+	var sample := warm.get_child(0) as MeshInstance3D
+	var flight: SkyFlight = autofree(SkyFlight.new())
+	flight.setup_bombers(cfg["bombers"], Vector3.ZERO, Vector3.RIGHT, 700.0, 3, 7)
+	sky._fade_far(flight)
+	for s: int in sample.mesh.get_surface_count():
+		var mat := sample.get_surface_override_material(s) as StandardMaterial3D
+		assert_eq(mat.distance_fade_mode, BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER)
+		assert_eq((sample.mesh.surface_get_material(s) as StandardMaterial3D).distance_fade_mode, BaseMaterial3D.DISTANCE_FADE_DISABLED)
+		for plane in flight.planes:
+			assert_same((plane as MeshInstance3D).get_surface_override_material(s), mat)

@@ -43,6 +43,32 @@ func _shot(label: String) -> void:
 	_check(get_tree().root.get_texture().get_image().save_png(path) == OK, "saved " + path)
 
 
+func _krad_shot(label: String) -> void:
+	if not _capture:
+		return
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.fov = 42.0
+	cam.look_at_from_position(_bike.to_global(Vector3(2.51,1.13,-1.58)), _bike.to_global(Vector3(0,0.55,0)))
+	cam.current = true
+	var map := get_tree().current_scene as MapRoot
+	map.hud.hide()
+	_p.weapons.hide()
+	await _shot(label)
+	_p.weapons.show()
+	map.hud.show()
+	_p.camera.current = true
+	cam.queue_free()
+
+
+func _vertices() -> int:
+	var count := 0
+	for part in _bike.fittings.parts:
+		for i in part.mesh.get_surface_count():
+			count += part.mesh.surface_get_array_len(i)
+	return count
+
+
 func _row(id: String) -> Dictionary:
 	for row: Dictionary in _garage.call("rows", _p):
 		if str(row.id) == id:
@@ -114,6 +140,8 @@ func _shop() -> void:
 	_deny("ram", 0, "out of range")
 	_p.global_position = start
 	_p.reset_physics_interpolation()
+	await _krad_shot("stock")
+	_check(_vertices() == 0, "stock bike has no fitted parts")
 	_garage.interact(_p)
 	await _frames(3)
 	var ui := _garage.get("ui") as Node
@@ -132,6 +160,7 @@ func _shop() -> void:
 			_check(valid, "%s level %d offers %s for %d" % [id, level, row.get("effect", ""), price])
 			if not valid:
 				break
+			var before := _vertices()
 			var cells: Dictionary = controls[id]
 			_check(cells.price.text.contains(str(price)) and cells.level.text.contains(str(level))
 				and cells.effect.text.contains(str(row.effect)), id + " shows the quoted cost, current level and effect")
@@ -144,6 +173,8 @@ func _shop() -> void:
 				await _frames(2)
 			_check(int(_row(id).get("level", -1)) == level + 1 and cash - Economy.get_scrip(pid) == price,
 				"%s upgrade %d debited exactly once" % [id, level + 1])
+			_check(_vertices() > before and _bike.fittings.installed[id] == level + 1,
+				"%s level %d adds visible fittings" % [id,level + 1])
 			previous_price = price
 			if level == 0:
 				_deny(id, 0, "stale level for " + id)
@@ -156,6 +187,12 @@ func _shop() -> void:
 	var upgraded_hit := MotorcycleRules.trample(test_speed, 0.0, trample, _bike._r)
 	_check(upgraded_hit.damage > base_hit.damage and upgraded_hit.lethal and not base_hit.lethal,
 		"the upgraded ram deals more damage and kills at a lower speed")
+	await _shot("complete")
+	var parts := _bike.fittings.parts.duplicate()
+	_garage.call("_apply_upgrades")
+	_check(parts == _bike.fittings.parts and parts.size() == 4, "repeated snapshots keep just four assemblies")
+	_check(parts[0].get_parent() == _bike.front_wheel and parts[1].get_parent() == _bike.rear_wheel and
+		parts[2].get_parent() == _bike.vis and parts[3].get_parent() == _bike.steer_node, "moving hardware follows rotors and fork")
 	ui.call("close")
 	await _frames(3)
 	_check(not GameState.input_blocked, "closing the shop restores control")
@@ -164,6 +201,7 @@ func _shop() -> void:
 	for id: String in TRACKS:
 		_check(int(_row(id).get("level", -1)) == 3, id + " stays at maximum after parking")
 	_check(_bike.max_health > base_hp and float(_bike._r["top_speed"]) > base_speed, "parking preserves live upgrades")
+	await _krad_shot("fitted")
 	_bike.net_health(0.0)
 	var session := NetMatch.new()
 	session.map = get_tree().current_scene as MapRoot
@@ -173,8 +211,65 @@ func _shop() -> void:
 	_bike.health = base_hp
 	session.on_resync({"krad": snapshot})
 	_garage.call("_apply_upgrades")
-	_check(_bike.health == 0.0 and _bike.max_health == snapshot.cap and _bike.prompt_for(_p).contains("repair"),
+	_check(_bike.health == 0.0 and _bike.max_health == snapshot.cap,
 		"rejoin restores disabled armored bike before the upgrade flags refresh")
+	var prompt := _bike.prompt_for(_p).to_lower()
+	_check(prompt.contains("repair") and prompt.contains("garage") and not _bike.can_use(_p),
+		"disabled Krad directs riders to the garage and blocks roadside use")
+	_check(not _garage.net_local() and _garage.can_interact(_p) and _garage.get_prompt(_p).to_lower().contains("repair")
+		and is_equal_approx(_garage.hold_time(_p), float(MotorcycleRules.block("crash").repair_s)),
+		"disabled garage offers the timed host repair")
+	var balance := Economy.get_scrip(pid)
+	var roadside := _bike.home_pos + Vector3.RIGHT * 8.0
+	_bike._park_at(roadside, _bike.home_yaw + 1.0)
+	_bike.velocity = Vector3.RIGHT * 2.0 # Residual motion from the crash.
+	_p.use_interactable(_garage)
+	_check(_bike.health == snapshot.cap and _bike.max_health == snapshot.cap and _bike.max_health > base_hp,
+		"counter repairs to the armored maximum")
+	_check(_bike.global_position.is_equal_approx(_bike.home_pos) and is_zero_approx(angle_difference(_bike.rotation.y, _bike.home_yaw))
+		and _bike.mode == Motorcycle.Mode.PARKED and _bike.rider == null and is_zero_approx(_bike.speed) and _bike.velocity.is_zero_approx(),
+		"tow returns the empty, stationary Krad to its stand")
+	_check(_garage.net_local() and _bike.can_use(_p) and not is_instance_valid(_garage.get("ui")),
+		"repair restores riding and local shop access without opening the menu")
+
+	# A second rider's request can arrive after the first tow completes.
+	var peer := Player.new()
+	peer.player_id = 2
+	peer.is_local = false
+	session.map.add_child(peer)
+	peer.global_position = start + Vector3.RIGHT * 0.9
+	session.players[peer.player_id] = peer
+	Economy.grant_raw(peer.player_id, 2000)
+	var peer_cash := Economy.get_scrip(peer.player_id)
+	# A remote carry update can lag behind the host's seat assignment.
+	var horse := session.map.get_node_or_null("Horses/YardHorse") as Horse
+	_check(horse != null and peer.carry == null and _garage.can_interact(peer)
+		and _bike.can_use(peer) and horse.can_use(peer), "remote buyer on foot can access the counter and either mount")
+	if horse != null:
+		var old_horse_rider := horse.rider
+		var old_bike_rider := _bike.rider
+		horse.rider = peer
+		_check(not _garage.can_interact(peer) and not _bike.can_use(peer),
+			"host horse seat blocks garage and Krad before remote carry updates")
+		horse.rider = old_horse_rider
+		_bike.rider = peer
+		_check(not _garage.can_interact(peer) and not horse.can_use(peer),
+			"host Krad seat blocks garage and horse before remote carry updates")
+		_bike.rider = old_bike_rider
+	var tows := _bike.parked_back
+	session.on_interact(peer.player_id, "Motorcycles/Garage", peer.weapons.to_net())
+	_check(_bike.parked_back == tows and not is_instance_valid(_garage.get("ui")),
+		"stale remote repair neither tows twice nor opens the host menu")
+	_bike._park_at(roadside, _bike.home_yaw)
+	_bike.net_health(0.0)
+	session.on_interact(peer.player_id, "Motorcycles/Garage", peer.weapons.to_net())
+	_check(_bike.global_position.is_equal_approx(_bike.home_pos) and _bike.health == snapshot.cap,
+		"remote counter request reaches host and repairs the next breakdown")
+	_check(Economy.get_scrip(peer.player_id) == peer_cash and Economy.get_scrip(pid) == balance,
+		"local and remote tows leave both wallets unchanged")
+	for id: String in TRACKS:
+		_check(int(_row(id).get("level", -1)) == 3 and _bike.fittings.installed[id] == 3, id + " stays fitted after repairs")
+	peer.queue_free()
 	session.free()
 
 

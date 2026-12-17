@@ -278,6 +278,7 @@ func _run() -> void:
 	_release_all()
 
 	await _heavy()
+	await _cycles()
 	print("[feel-qa] RESULT %s (%d failed)" % ["PASS" if _fails.is_empty() else "FAIL", _fails.size()])
 	get_tree().quit(0 if _fails.is_empty() else 1)
 
@@ -337,3 +338,85 @@ func _heavy() -> void:
 	_check(h.one_handed() and h.offhand_source == &"one_handed", "heavy: the M1911 is fired one-handed (%s, kit %s, source %s)" % [String(h.current().id), str(h.current().kit), String(h.offhand_source)])
 	_release_all()
 	GLFeel.reset()
+
+
+## Test the actual fire and swap inputs. A full second weapon would hide a
+## stale reload request, so always leave room in the replacement magazine.
+func _cycles() -> void:
+	await _place(Vector3(20, 0.05, 28), 0.0)
+	GLFeel.apply_preset("heavy")
+	for id: StringName in [&"walther_p38", &"webley", &"luger_p08"]:
+		await _cycle_case(id, 3, 0)
+	await _cycle_case(&"kar98k", 2, 1, "bolt_cycle")
+	await _cycle_case(&"trench_gun", 2, 1, "reload_pump")
+	await _cycle_case(&"kar98k", 1, 2, "bolt_cycle")
+	await _cycle_case(&"trench_gun", 1, 1, "reload_pump")
+	await _cycle_case(&"panzerschreck", 1, 1)
+	await _cycle_case(&"stg44_up", 8, 1)
+	# Controls catch an overbroad fix that silences the gun or drops every
+	# automatic reload. Exercise both hitscan and projectile firing.
+	await _cycle_case(&"kar98k", 2, 0, "bolt_cycle")
+	await _cycle_case(&"trench_gun", 2, 0, "reload_pump")
+	await _cycle_case(&"m1911", 1, 0)
+	await _cycle_case(&"panzerschreck", 1, 0)
+	_p.weapons._cancel_reload()
+	GLFeel.reset()
+
+
+func _cycle_case(id: StringName, rounds: int, swaps: int, cue := "") -> void:
+	var h := _p.weapons
+	var first := WeaponInstance.create(id)
+	var spare := WeaponInstance.create(&"m1911" if id != &"m1911" else &"thompson")
+	first.mag = rounds
+	if id == &"stg44_up":
+		first.fire_mode = "burst3"
+	spare.mag -= 1
+	var spare_before := spare.mag
+	h._cancel_reload()
+	h.slots = [first, spare]
+	h.current_index = 0
+	h._rebuild_gun()
+	h._swap_t = 0.0
+	h._fire_cd = 0.0
+	await _frames(3)
+	var tag := "%s / mag %d / swaps %d" % [id, rounds, swaps]
+	var shot_count := _shots
+	# Dummy may finish a very short sample between frames. Pool ownership
+	# records which cue actually acquired a voice, even after it stops.
+	var voices := AudioDirector._owner.duplicate()
+	Input.action_press(&"fire")
+	await _frames(1)
+	Input.action_release(&"fire")
+	# SceneTree.physics_frame precedes Player._physics_process. Let it
+	# consume the just-pressed edge before reading the resulting state.
+	await _frames(1)
+	_check(_shots == shot_count + 1 and first.mag == rounds - 1, tag + " fired")
+	if id in [&"walther_p38", &"webley", &"luger_p08"]:
+		var profile: Dictionary = GLData.table("gunfeel").report.sidearms.get(String(id), {})
+		var main := h._fire_key(first)
+		var tail := str(profile.get("tail", ""))
+		_check(not first.is_suppressed() and not tail.is_empty() and main != tail
+			and AudioDirector.has_sound(main) and AudioDirector.has_sound(tail)
+			and _heard(voices, main) and _heard(voices, tail), "%s layers %s + %s" % [id, main, tail])
+	for i in swaps:
+		Input.action_press(&"swap_weapon")
+		await _frames(1)
+		Input.action_release(&"swap_weapon")
+		await _frames(1)
+		_check(h.current() == (spare if i == 0 else first), tag + " changed hands")
+	await _frames(46)
+	if swaps > 0:
+		_check(not h.is_reloading() and not h._reload_queued and spare.mag == spare_before
+			and _shots == shot_count + 1, tag + " no stray reload or shot")
+	elif rounds == 1:
+		_check(h.is_reloading(), tag + " empty weapon reloads")
+	if not cue.is_empty():
+		_check(_heard(voices, cue) == (swaps == 0), tag + " " + cue + (" heard" if swaps == 0 else " cancelled"))
+
+
+func _heard(previous: Dictionary, key: String) -> bool:
+	var expected := key + "|2d"
+	for voice in AudioDirector._owner:
+		if AudioDirector._owner[voice] == expected and previous.get(voice, "") != expected:
+			return true
+	return false

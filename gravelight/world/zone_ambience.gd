@@ -33,6 +33,8 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 ## The ambience file for a map id: `<map_id>.json`, else `<prefix before the first underscore>.json`; "" if none.
 static func config_path(map_id: StringName) -> String:
+	if map_id == &"map00_crossroads":
+		return "res://data/gravelight/crossroads.json"
 	var full: String = DIR + String(map_id) + ".json"
 	if FileAccess.file_exists(full):
 		return full

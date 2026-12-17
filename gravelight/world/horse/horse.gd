@@ -62,6 +62,7 @@ var bought: int = 0
 var _tab: Dictionary = {}              # the table it rides by: horse.json with its tack applied (HorseRules.upgraded)
 var _since_weapon: float = 99.0        # seconds since the rider last wanted the weapon (the reins at a gallop)
 var _tack_nodes: Array[Node] = []      # what the tack looks like on the model
+var _fitted: MeshInstance3D
 var _r: Dictionary = {}
 var _t: float = 0.0                    # seconds in the current mode
 var _from: Vector3 = Vector3.ZERO      # the rider's place when a mount / dismount began
@@ -154,13 +155,27 @@ func prompt_for(p: Player) -> String:
 	return "Hold [%s] to ride the horse" % Interactable.prompt_key(&"interact")
 
 
+## Only the local rider sets carry. The host owns both kinds of seat from
+## mount start until dismount finishes, even for a remote rider.
+static func riding_or_carried(p: Player) -> bool:
+	if p.carry != null:
+		return true
+	if p.is_local or not p.is_inside_tree():
+		return false
+	for group: StringName in [&"horses", &"motorcycles"]:
+		for mount: Node in p.get_tree().get_nodes_in_group(group):
+			if mount.get(&"rider") == p:
+				return true
+	return false
+
+
 func can_use(p: Player) -> bool:
 	if p == null:
 		return false
 	if rider == p:
 		return mode == Mode.RIDDEN
 	return (mode == Mode.TIED or mode == Mode.LOOSE or mode == Mode.HOMING) \
-		and HorseRules.may_mount(rider != null, p.is_alive(), p.downed, p.is_bot or p.bot_driven or p.is_companion, p.carry != null)
+		and HorseRules.may_mount(rider != null, p.is_alive(), p.downed, p.is_bot or p.bot_driven or p.is_companion, riding_or_carried(p))
 
 
 ## The host's (or solo's) decision: mount, or the rider gets down. Mirrored to every client.
@@ -228,7 +243,7 @@ func tack_prompt(p: Player) -> String:
 	var row: Dictionary = HorseRules.upgrade(id)
 	if mode != Mode.TIED:
 		return "%s: the horse must stand tied at its rail" % str(row.get("name", id))
-	return "Hold [%s] to fit %s [%s]\n%s" % [Interactable.prompt_key(&"interact"), str(row.get("name", id)),
+	return "Tack %d/%d   Hold [%s] to fit %s [%s Scrip]\n%s" % [upgrades.size() + 1, HorseRules.upgrade_rows().size(), Interactable.prompt_key(&"interact"), str(row.get("name", id)),
 		tack.price_str(p, int(row.get("cost", 0))) if tack != null else str(int(row.get("cost", 0))), str(row.get("desc", ""))]
 
 
@@ -247,6 +262,7 @@ func on_buy(p: Player) -> void:
 	bought += 1
 	net_upgrades(upgrades + [id])
 	Net.mirror(self, &"net_upgrades", [upgrades])
+	GLBus.bonus_awarded.emit(p.player_id, &"horse_tack", 0, "%s fitted" % HorseRules.upgrade(id).name)
 
 
 ## The tack it wears from now on (the host's word on a client; the dev console and the smokes call it too).
@@ -271,6 +287,21 @@ func _show_tack() -> void:
 	_tack_nodes.clear()
 	if rig == null or rig.skel == null:
 		return
+	if is_instance_valid(tack):
+		tack.show_progress(upgrades.size())
+	if not upgrades.is_empty():
+		if _fitted == null:
+			_fitted = MeshInstance3D.new()
+			_fitted.name = "FittedTack"
+			_fitted.visibility_range_end = 38.0
+			_fitted.visibility_range_end_margin = 3.0
+			rig.skel.add_child(_fitted)
+			_fitted.skeleton = NodePath("..")
+			_fitted.skin = rig.body.skin
+		_fitted.mesh = HorseMesh.fitted_mesh(upgrades)
+		_fitted.show()
+	elif _fitted != null:
+		_fitted.hide()
 	if upgrades.has("shoes"):
 		for leg: int in 4:
 			var shoe := _gear("shoes", "Shoe_" + HorseGait.LEG_NAMES[leg])
@@ -297,6 +328,10 @@ func _gear(item: String, label: String) -> Node3D:
 
 func _begin_mount(p: Player) -> void:
 	rider = p
+	# A proxy follows the rider's body. Sample it after the player's movement
+	# tick so the saddle doesn't trail by one frame at a gallop.
+	if not p.is_local:
+		process_physics_priority = p.process_physics_priority + 1
 	mode = Mode.MOUNTING
 	_t = 0.0
 	_from = p.global_position
@@ -343,6 +378,7 @@ func _finish_dismount() -> void:
 	var p: Player = rider
 	_remote_seat(p, 0.0)
 	rider = null
+	process_physics_priority = 0
 	mode = Mode.LOOSE
 	_t = 0.0
 	_idle = 0.0
@@ -441,6 +477,7 @@ func _physics_process(delta: float) -> void:
 	_prev_yaw = rotation.y
 	if rider != null and (not is_instance_valid(rider) or not rider.is_inside_tree()):
 		rider = null
+		process_physics_priority = 0
 		mode = Mode.LOOSE
 		_idle = 0.0
 	_sense(delta)
@@ -642,6 +679,11 @@ func _trample() -> void:
 			continue
 		if _flat(zn.global_position, chest) > float(tc.get("radius", 1.25)) or absf(zn.global_position.y - global_position.y) > 1.2:
 			continue
+		# Start at the body, since the forward hit radius can extend past a thin door.
+		var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.85,
+			zn.global_position + Vector3.UP * 0.85, Zombie.LAYER_WORLD | Zombie.LAYER_DOOR)
+		if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+			continue
 		var side: Vector3 = zn.global_position - global_position
 		side.y = 0.0
 		side = side - fwd * side.dot(fwd)
@@ -651,12 +693,24 @@ func _trample() -> void:
 		zn.external_push(push, float(hit["push_s"]), rider.player_id if rider != null else 0, &"", float(hit["damage"]))
 		if not zn.is_pushed():
 			continue   # still rising, at a window, on a ladder: it cannot be flung (and costs the horse nothing)
-		speed *= 1.0 - float(hit["slow"])
-		pace = minf(pace, 2.2)
+		var keep := 1.0 - float(hit["slow"])
+		_slow_after_trample(keep)
+		if rider != null and not rider.is_local:
+			Net.mirror(self, &"net_ram", [rider.player_id, keep])
 		_trample_cd = float(tc.get("cooldown", 0.7))
 		tramples += 1
 		AudioDirector.play_3d("impact_flesh", zn.global_position + Vector3.UP, 2.0)
 		return
+
+
+func _slow_after_trample(keep: float) -> void:
+	speed *= clampf(keep, 0.0, 1.0)
+	pace = minf(pace, 2.2)
+
+
+func net_ram(pid: int, keep: float) -> void:
+	if seated() and rider != null and rider.is_local and rider.player_id == pid:
+		_slow_after_trample(keep)
 
 
 # ================================================================== riding
@@ -719,6 +773,7 @@ func _abort_mount() -> void:
 	var p: Player = rider
 	_remote_seat(p, 0.0)
 	rider = null
+	process_physics_priority = 0
 	mode = Mode.LOOSE
 	_hands_on = false
 	if p != null and is_instance_valid(p):
@@ -1229,6 +1284,7 @@ class HorseUse extends Interactable:
 ## host runs the sale (not net_local); it draws no collider, like the rail's bucket (nothing baked changes).
 class HorseTack extends Interactable:
 	var horse: Horse = null
+	var badges: Array[MeshInstance3D] = []
 
 	static func at_rail(holder: Node3D, h: Horse) -> HorseTack:
 		var tc: Dictionary = HorseRules.block("tack")
@@ -1244,15 +1300,11 @@ class HorseTack extends Interactable:
 		return t
 
 	func build_greybox() -> void:
-		# a carter's chest with its lid back: a breast strap, shoes on a wire, a tin of nails
-		Props.block(self, Vector3(-0.3, 0.0, -0.21), Vector3(0.3, 0.36, 0.21), "furniture")
-		Props.block(self, Vector3(-0.31, 0.3, -0.22), Vector3(0.31, 0.33, 0.22), "iron", false)
-		Props.block(self, Vector3(-0.3, 0.36, 0.19), Vector3(0.3, 0.74, 0.23), "furniture")                 # the lid, standing open
-		Props.block(self, Vector3(-0.27, 0.36, -0.18), Vector3(0.27, 0.4, 0.18), "leather", false)             # folded tack
-		Props.cyl(self, Vector3(-0.12, 0.44, 0.0), 0.07, 0.014, "steel", Vector3(0, 0, 0))                    # horseshoes
-		Props.cyl(self, Vector3(-0.1, 0.455, 0.03), 0.07, 0.014, "steel", Vector3(0, 0, 0))
-		Props.cyl(self, Vector3(0.15, 0.44, -0.06), 0.045, 0.08, "tin")                                        # the nails
-		Props.block(self, Vector3(-0.05, 0.4, 0.1), Vector3(0.24, 0.47, 0.17), "cloth_green", false)           # a rolled blanket
+		badges = preload("res://gravelight/world/horse/tack_chest.gd").build(self)
+
+	func show_progress(count: int) -> void:
+		for i: int in badges.size():
+			badges[i].material_override = Mats.get_mat("bulb_warm" if i < count else "iron")
 
 	func get_prompt(player: Player) -> String:
 		return horse.tack_prompt(player) if horse != null and is_instance_valid(horse) else ""

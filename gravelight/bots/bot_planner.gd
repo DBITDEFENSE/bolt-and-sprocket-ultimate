@@ -65,6 +65,8 @@ func setup(b: BotBrain, s: BotSquad, llm: bool) -> void:
 func _physics_process(delta: float) -> void:
 	if brain == null or GameState.phase != GameState.Phase.PLAYING:
 		return
+	if brain.action == "crossroads" or brain.player.carry is LadderClimb:
+		return # No competing shop searches across the map or between disconnected levels.
 	if brain.player.downed or brain.player.spectating:
 		directive = {}   # nothing to plan from the floor; a fresh pick once it is up again
 		_t = 0.5
@@ -393,7 +395,10 @@ func gather() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	_power_option(out)
 	var me: Vector3 = brain.player.global_position
-	for c: Dictionary in brain.errand_candidates(me, 6.0):
+	# Crossroads spans nearly 500 m. Use the configured squad shopping
+	# radius there. The power, marked tasks and missions plan separately.
+	var radius_mult := 1.0 if brain.player.has_meta(&"deep") else 6.0
+	for c: Dictionary in brain.errand_candidates(me, radius_mult):
 		var o: Dictionary = c.duplicate()
 		o["id"] = "%s:%s" % [str(c["kind"]), String((c["node"] as Node).name)]
 		out.append(o)

@@ -18,6 +18,30 @@ const ORIGINAL := [
 ]
 
 
+func test_opening_warmup_covers_reachable_surfaces_without_allocating_every_pair() -> void:
+	var previous := GameState.map_id
+	GameState.map_id = &"map00_crossroads"
+	var weights := ZombieDirector.variant_table().duplicate()
+	var variants := ZombieDirector.opening_variants()
+	assert_eq(ZombieDirector.variant_table(), weights)
+	var pairs := CAST._pairs.size()
+	CAST.warm_opening(variants)
+	assert_eq(CAST._pairs.size(),pairs)
+	assert_eq(CAST.warm_opening(variants),0,"second load reuses the same slices")
+	var slices := CAST._slices.size()
+	for sample: Array in [["villager",false,32,"heavy"],["villager",true,1,"thin"],
+			["soldier",false,18,"heavy"],["labstaff",true,0,"thin"],["miner",false,5,"heavy"],
+			["soviet_tunic",false,1,"thin"],["soviet_burial",false,1,"thin"],["soviet",false,1,"heavy"]]:
+		var pair := CAST.choose("ganger",sample[0],sample[1],sample[2])
+		assert_true(CAST._slices.has(pair[1]+"/face"),pair[1])
+		var coat: Dictionary = CAST._slices.get(pair[0]+"/kit",{})
+		assert_true(coat.get("shapes",{}).has(sample[3]),pair[0])
+		var mesh := CAST.fit(sample[0],sample[3],sample[1],"ganger",sample[2])
+		assert_true(mesh != null and mesh.get_meta("cast_id","") == pair[0])
+	assert_eq(CAST._slices.size(),slices,"no cold cuts on first spawn")
+	GameState.map_id = previous
+
+
 func test_spawned_hitboxes_within_five_percent_of_original() -> void:
 	var z := Zombie.new()
 	add_child_autofree(z)
@@ -62,6 +86,30 @@ func test_head_swaps_keep_materials_lods_and_cut_geometry() -> void:
 		assert_not_null(piece, bone)
 		if piece != null:
 			assert_gt(piece.get_surface_count(), 0)
+
+
+func test_fitted_cuts_match_readback_for_each_build_and_partial_cuts() -> void:
+	for build in ["thin", "medium", "heavy"]:
+		var live := CAST.assemble("miner", "dockworker", build)
+		var slices: Array = live.get_meta("cast_cut_sources", [])
+		assert_eq(slices.size(), 2)
+		if slices.size() != 2:
+			return
+		var plain := live.duplicate() as ArrayMesh
+		plain.remove_meta("cast_cut_sources")
+		for bone in ["Head", "RightUpperArm", "LeftUpperLeg"]:
+			var omitted := PackedStringArray(["Jaw"]) if bone == "Head" else PackedStringArray()
+			var piece := ZombieBody._cut_piece(live, bone, omitted)
+			var ref := ZombieBody._cut_piece(plain, bone, omitted)
+			assert_gt(piece.get_surface_count(), 0)
+			assert_eq(piece.get_surface_count(), ref.get_surface_count())
+			for i in mini(piece.get_surface_count(), ref.get_surface_count()):
+				var a := piece.surface_get_arrays(i)
+				var b := ref.surface_get_arrays(i)
+				assert_eq(a[Mesh.ARRAY_VERTEX], b[Mesh.ARRAY_VERTEX], build + "/" + bone)
+				assert_eq(a[Mesh.ARRAY_INDEX], b[Mesh.ARRAY_INDEX])
+		for slice: Array in slices:
+			assert_true(slice[1].has("bones"))
 
 
 func test_baked_indices_and_weights_match_the_headless_import() -> void:

@@ -5,11 +5,14 @@ var deep: Node
 
 func _ready() -> void:
 	interact_offset = Vector3(0,0.96,0)
+	if key == "deep_light":
+		interact_offset = Vector3(0,1.32,0)
+		interact_size = Vector3(1,1.34,1.1)
 	super._ready()
 
 func get_prompt(_p: Player) -> String:
 	if GameState.has_flag(StringName(key)):
-		return "Power on" if key=="deep_light" else title
+		return "Pump online · Mine lighting restored" if key=="deep_light" else title
 	return "Hold [%s] · %s" % [prompt_key(&"interact"),title]
 
 func can_interact(p: Player) -> bool:

@@ -235,6 +235,63 @@ func test_a_ragdoll_runs_the_skeleton_every_frame_as_before() -> void:
 	z.queue_free()
 
 
+func test_frozen_ragdoll_holds_its_last_physical_pose_until_pool_return() -> void:
+	var z := _zombie(4)
+	z._start_death()
+	z._ragdoll = ZombieRagdoll.start(z._skel)
+	if z._ragdoll == null:
+		pending("ragdolls disabled or budget in use")
+		z.deactivate()
+		return
+	z._ragdoll_started = true
+	var hips := z._ragdoll.get_node("PB_Hips") as PhysicalBone3D
+	hips.global_position += Vector3(0.16, -0.24, 0.13)
+	var expected := z._skel.to_local(hips.global_position)
+	ZombieRagdoll.freeze(z._ragdoll)
+	z._update_dead(DT)
+	assert_true(z._corpse_still)
+	assert_eq(z._skel.modifier_callback_mode_process, Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL)
+	var index := z._skel.find_bone("Hips")
+	assert_lt(z._skel.get_bone_global_pose(index).origin.distance_to(expected), 0.001)
+	# Even if a disabled physical bone moves, the final pose belongs to the skeleton.
+	hips.global_position += Vector3.RIGHT
+	z._update_dead(DT)
+	z._process(DT)
+	assert_lt(z._skel.get_bone_global_pose(index).origin.distance_to(expected), 0.001)
+	z.deactivate()
+	assert_null(z._ragdoll)
+	z.activate({"enemy_id": "ganger", "variant": "soldier"}, _spawn, null)
+	assert_false(z._corpse_still, "the pool's next life can animate")
+	z.deactivate()
+
+
+func test_death_without_a_simulator_stops_at_the_end_of_the_clip() -> void:
+	var z := _zombie(5)
+	z._skel_mode_sync()
+	z._enter(Zombie.State.CHASE)
+	z._animate(0.1)
+	Zombie.t283_death = false # Drive one handoff independently of the per-tick throttle.
+	var cfg := ZombieRagdoll.cfg()
+	var was_enabled: bool = cfg.enabled
+	cfg.enabled = false
+	z._start_death()
+	z._state_t = z._death_handoff
+	z._update_dead(DT)
+	cfg.enabled = was_enabled
+	assert_true(z._ragdoll_started)
+	assert_null(z._ragdoll)
+	for i: int in 240:
+		z._animate(DT)
+	assert_true(z._corpse_still, "one-shot clip reaches and keeps its last frame")
+	assert_true(z._death_velocity.is_empty(), "no pose sampling after handoff")
+	var steps := Zombie.anim_steps
+	z._animate(DT)
+	assert_eq(Zombie.anim_steps, steps)
+	z._state_t = z._corpse_seconds + float(cfg.dissolve_seconds) + DT
+	z._update_dead(DT)
+	assert_eq(z.state, Zombie.State.INACTIVE, "dissolve and pool return still run")
+
+
 func test_foot_rays_are_cast_only_before_a_frame_that_steps_the_animation() -> void:
 	# full rate: always
 	for skip: int in 6:

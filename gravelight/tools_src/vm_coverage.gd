@@ -130,6 +130,10 @@ func _measure(img: Image, feel: String, id: String) -> void:
 	if count == 0 or count == W * H:
 		push_error("Invalid alpha mask for %s %s" % [feel, id])
 		_errors += 1
+	elif count * 4 > W * H or d2 < 8.0 * 8.0:
+		# At 640 x 360 reserve the center reticle, including its arms.
+		push_error("%s %s covers %.2f%%, %.2f px to reticle" % [feel,id,100.0*count/(W*H),sqrt(d2)])
+		_errors += 1
 	var pos := _holder._vm.position
 	var rot := _holder._vm.rotation_degrees
 	var scale := _holder._rig.scale

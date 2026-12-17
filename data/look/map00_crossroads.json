@@ -112,6 +112,10 @@
   }
  ],
  "zones": {
+  "ore_line": {
+   "boxes": [[-70,-15,45,101,-5,76], [-70,-15,41,-61,-5,45], [92,-15,41,101,-5,45]],
+   "fog": {"density":0.005,"volumetric":0.006}
+  },
   "inn": {
    "_doc": "T-214: inside the inn (taproom, stairs and rooms, the passage, the stable, the cellar) the haze thins: the fireplace and the far wall read. T-224: up through the attic (y 10.2).",
    "boxes": [
