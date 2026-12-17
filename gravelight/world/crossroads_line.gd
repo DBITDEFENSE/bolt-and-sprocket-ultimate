@@ -25,6 +25,8 @@ var upper: Array[Rect2] = []
 var lower: Array[Rect2] = []
 var cfg: Dictionary
 var art: Node3D
+var lift_gate: StaticBody3D
+var fixtures: Array[OmniLight3D] = []
 
 static func config() -> Dictionary:
 	return GLData.load_json("res://data/gravelight/crossroads.json").rail
@@ -52,13 +54,6 @@ func build(owner_deep: Node) -> void:
 				_slab(r,Y-0.3,Y,"rock_floor" if h < 5 else "cellar_floor")
 			if id != 15:
 				_zone(r,Y,h)
-		# Temporary neutral work light for blockout inspection.
-		if id < PITS:
-			var lamp := OmniLight3D.new()
-			lamp.position = Vector3(r.get_center().x,Y+minf(2.75,h-0.35),r.get_center().y)
-			lamp.omni_range = 15
-			lamp.light_energy = 2.6
-			shell.add_child(lamp)
 		if id != 15:
 			_roof(r,h,id)
 		for axis in 2:
@@ -76,11 +71,18 @@ func build(owner_deep: Node) -> void:
 		sp.position = Vector3(p.x,Y,p.y)
 		add_child(sp)
 	Props.bake(art)
+	preload("res://gravelight/world/headframe.gd").build(self)
+	preload("res://gravelight/world/gallery_branches.gd").build(self)
 	if cfg.cart:
 		var cart := preload("res://gravelight/world/rail_cart.gd").new()
 		cart.name = "Shuttle"
 		add_child(cart)
 		cart.build(deep)
+	if cfg.lift:
+		var cage := preload("res://gravelight/world/haul_lift.gd").new()
+		cage.name = "Winder"
+		add_child(cage)
+		cage.build(self)
 	visible = false
 
 func _process(_delta: float) -> void:
@@ -182,8 +184,22 @@ func _basement() -> void:
 		_box(Vector3(side,Y-depth/2-0.52,58.5),Vector3(0.16,1.0,length),"iron",tilt)
 	for x: float in [7.1,12.9]:
 		_box(Vector3(x,Y+0.54,61),Vector3(0.2,1.08,14),"beam")
-	for x: float in [3.5,16.5]:
-		_box(Vector3(x,Y+0.54,53.9),Vector3(7,1.08,0.2),"beam")
+	_box(Vector3(16.5,Y+0.54,53.9),Vector3(7,1.08,0.2),"beam")
+	for x: float in [1,6]:
+		_box(Vector3(x,Y+0.54,53.9),Vector3(2,1.08,0.2),"beam")
+	lift_gate = StaticBody3D.new()
+	lift_gate.name = "LandingRail"
+	lift_gate.position = Vector3(3.5,Y+0.54,53.9)
+	shell.add_child(lift_gate)
+	var gate := CollisionShape3D.new()
+	var plate := BoxShape3D.new()
+	plate.size = Vector3(3,1.08,0.2)
+	gate.shape = plate
+	lift_gate.add_child(gate)
+	Props.obox(lift_gate,Vector3.ZERO,plate.size,"iron")
+	for i in range(-5,6):
+		Props.obox(lift_gate,Vector3(i*0.25,0.21,-0.104),Vector3(0.13,0.52,0.01),"yellow_paint",Vector3(0,0,-32))
+	Props.bake(lift_gate)
 	for x: float in [0.5,19.5]:
 		_box(Vector3(x,Y+0.54,68.1),Vector3(13,1.08,0.2),"beam")
 	lower.assign([Rect2(0,54,20,9), Rect2(-6,63,32,5)])
@@ -207,6 +223,13 @@ func _walk_surface(rects: Array[Rect2],level: float,label: String) -> void:
 		# Continue across the open north threshold of the Rope Well.
 		for x in range(6,14):
 			floor_cells[Vector2i(x,45)] = true
+	else:
+		# Caged lift, winch room and the two pairs of trestle piles.
+		for cell: Vector2i in floor_cells.keys():
+			if (cfg.lift and cell.x >= 2 and cell.x < 5 and cell.y < 58) or (cell.x >= 14 and cell.x < 19 and cell.y < 59):
+				floor_cells.erase(cell)
+			elif cell.x in [7,12] and cell.y in [57,61]:
+				floor_cells.erase(cell)
 	var open := {}
 	for at: Vector2i in floor_cells:
 		var ok := true
@@ -215,7 +238,7 @@ func _walk_surface(rects: Array[Rect2],level: float,label: String) -> void:
 				if not floor_cells.has(at+Vector2i(dx,dz)):
 					ok = false
 		if level == Y:
-			if cfg.cart and at.y in [71,72] and (at.x in range(-67,-63) or at.x in range(94,98)):
+			if cfg.cart and at.y in [71,72] and (at.x <= -64 or at.x >= 94):
 				ok = false
 			for c: Vector2 in HOLES.values():
 				var check := Vector2(at)+Vector2(0.5,0.5)-c

@@ -19,6 +19,7 @@ var _elapsed := 0.0
 var _passenger := EMPTY
 var _rider: Player
 var _rumble: AudioStreamPlayer3D
+var _art := preload("res://gravelight/world/rail_cart_art.gd").new()
 
 
 class Terminal extends Interactable:
@@ -49,12 +50,11 @@ func build(deep: Node) -> void:
 	cooldown_s = maxf(0.0, float(cfg.cooldown_s))
 	add_to_group(&"rail_carts")
 	process_physics_priority = -1
-	_blockout()
+	_build_line()
 	_rumble = AudioDirector.make_loop_3d("ore_cart_rumble", car)
 
 
-func _box(parent: Node3D, size: Vector3, at: Vector3, mat: Material) -> void:
-	Interactable.add_box(parent, size, at, mat)
+func _box(parent: Node3D, size: Vector3, at: Vector3) -> void:
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = size
@@ -63,36 +63,45 @@ func _box(parent: Node3D, size: Vector3, at: Vector3, mat: Material) -> void:
 	parent.add_child(collision)
 
 
-func _blockout() -> void:
-	var iron := Interactable.greybox_mat(Color("484548"))
-	var ochre := Interactable.greybox_mat(Color("c18137"))
+func _build_line() -> void:
 	var track := StaticBody3D.new()
 	track.name = "Track"
+	track.position = (STOPS[0] + STOPS[1]) * 0.5
+	track.set_meta("surface", "metal")
 	add_child(track)
+	_art.track(track)
 	for z: float in [-0.48, 0.48]:
-		_box(track, Vector3(164, 0.045, 0.075), Vector3(15.5, -9.98, 72 + z), iron)
+		_box(track, Vector3(167, 0.085, 0.075), Vector3(0, 0.0425, z))
+	for x: float in [-83.1, 83.1]:
+		_box(track, Vector3(0.6, 0.79, 1.64), Vector3(x, 0.395, 0))
 	for i: int in 2:
 		var terminal := Terminal.new()
 		terminal.shuttle = self
 		terminal.side = i
 		terminal.name = "West" if i == 0 else "East"
 		terminal.position = STOPS[i] + Vector3.FORWARD * 0.8
-		var sign_x := -1.5 if i == 0 else 1.5
-		terminal.interact_size = Vector3(2.9, 1.9, 1.4)
-		terminal.interact_offset = Vector3(sign_x * 0.4, 0.95, 0)
+		var sign_x := -1.67 if i == 0 else 1.67
+		terminal.interact_size = Vector3(3.15, 2.2, 1.4)
+		terminal.interact_offset = Vector3(sign_x * 0.4, 1.1, 0)
 		add_child(terminal)
 		var post := StaticBody3D.new()
+		post.position.x = sign_x
 		terminal.add_child(post)
-		_box(post, Vector3(0.3, 1.35, 0.3), Vector3(sign_x, 0.675, 0), ochre)
+		_box(post, Vector3(0.34, 0.85, 0.31), Vector3(0, 0.425, 0))
+		_box(post, Vector3(0.49, 0.84, 0.42), Vector3(0, 1.27, -0.04))
+		_box(post, Vector3(1.12, 0.35, 0.09), Vector3(0, 1.88, 0))
+		_art.station(post, i)
+	_art.signals(dock, false)
 	car = AnimatableBody3D.new()
 	car.name = "Car"
 	car.collision_mask = 0
 	car.position = STOPS[0]
 	add_child(car)
-	_box(car, Vector3(2.0, 0.33, 1.3), Vector3(0, DECK - 0.165, 0), iron)
+	_art.carriage(car)
+	_box(car, Vector3(2.0, 0.29, 1.22), Vector3(0, DECK - 0.145, 0))
 	for side: float in [-1.0, 1.0]:
-		_box(car, Vector3(2.0, 0.68, 0.08), Vector3(0, DECK + 0.34, side * 0.61), ochre)
-		_box(car, Vector3(0.08, 0.68, 1.14), Vector3(side * 0.96, DECK + 0.34, 0), iron)
+		_box(car, Vector3(2.0, 0.68, 0.08), Vector3(0, DECK + 0.34, side * 0.61))
+		_box(car, Vector3(0.08, 0.68, 1.14), Vector3(side * 0.96, DECK + 0.34, 0))
 	var obstacle := NavigationObstacle3D.new()
 	obstacle.radius = 1.1
 	obstacle.height = 1.1
@@ -107,7 +116,7 @@ func prompt(terminal: Terminal, p: Player) -> String:
 	var key := Interactable.prompt_key(&"interact")
 	if terminal.side != dock:
 		return "Hold [%s] to call the ore cart  /  Free" % key
-	return "Hold [%s] to ride to %s  /  %s Scrip" % [key, DESTINATIONS[1 - dock], terminal.price_str(p, fare)]
+	return "Hold [%s] for ore cart to %s  /  %s Scrip" % [key, DESTINATIONS[1 - dock], terminal.price_str(p, fare)]
 
 
 func request(terminal: Terminal, p: Player) -> void:
@@ -135,6 +144,7 @@ func _depart(from: int, passenger: int, elapsed: float) -> void:
 	moving = true
 	cooldown_left = 0.0
 	car.global_position = _position()
+	_art.signals(dock, true)
 	_rider = _map.players.get(passenger) as Player
 	if _rider != null and _rider.is_local and _rider.can_be_caught() and not _rider.downed:
 		_rider.begin_carry(self)
@@ -147,6 +157,7 @@ func _depart(from: int, passenger: int, elapsed: float) -> void:
 		_rider = null
 	if elapsed == 0.0:
 		AudioDirector.play_3d("cart_bell", STOPS[dock] + Vector3.UP)
+		_art.throw_lever(1 - dock if passenger == EMPTY else dock)
 	if _rumble != null:
 		_rumble.play()
 	set_physics_process(true)
@@ -160,11 +171,13 @@ func _physics_process(delta: float) -> void:
 	if not moving:
 		cooldown_left = maxf(0, cooldown_left - delta)
 		if cooldown_left == 0.0:
+			_art.signals(dock, false)
 			set_physics_process(false)
 		return
 	_elapsed = minf(ride_s, _elapsed + delta)
 	var at := _position()
 	car.global_position = at
+	_art.roll(at.x - STOPS[0].x)
 	if is_instance_valid(_rider):
 		if _rider.downed or not _rider.is_alive() or _rider.carry != self:
 			_release(at)
@@ -177,6 +190,7 @@ func _physics_process(delta: float) -> void:
 func _park(side: int, remaining: float) -> void:
 	dock = side
 	car.global_position = STOPS[side]
+	_art.signals(dock, remaining > 0.0)
 	if moving:
 		_release(STOPS[side])
 		AudioDirector.play_3d("cart_bell", STOPS[side] + Vector3.UP)
