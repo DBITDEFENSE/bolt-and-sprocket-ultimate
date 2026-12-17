@@ -1497,3 +1497,4 @@ The Direct flight level defaults to mouse aim. An earlier build wrote the stick 
 - **6.1** Retain the shared 19-joint rig and optional normal and ORM sidecars. Non-humanoid bosses keep their own pivots or horse skeleton. Validate with bake_cast --check before replacing any cache.
 - **6.2** Preserve class-specific death sequences and silhouettes. Use skin relief and existing fabric maps in zombie_body.gd and zombie_materials.json until matching portrait maps are available.
 - **6.3** Keep the independent head bob switch in Accessibility. Preserve per-character arm assets and existing grip choreography. Finger articulation requires new art.
+- **6.4** Test real settings movement from 80° to 110°. Retain separate view arms, cropped uniform and full-body shadow with no external camera mode.

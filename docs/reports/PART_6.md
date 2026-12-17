@@ -17,3 +17,11 @@ The rendered smoke_zombie_anim run checked ten movers from shamble to sprint in 
 The project already has sleeve and glove dyes linked to the outfit, cloth and leather shading, weapon sway, articulated forearms and a head bob switch in Accessibility. See arms.gd, arms.gdshader, weapon_holder.gd and portrait_mesh.gd in 3b1c0ed24.
 
 smoke_weapon_grips sampled 101 stages on each of 66 weapons. All 6,666 kept the firing hand seated and the support hand finite. It checked both ends of the reload, pump travel and the detachable magazine phases where applicable. All 49 camera, reload, body and people tests passed. [Rendered hip poses](part2_viewmodels.csv) also clear the central reticle. The three fixed grip radii cannot reproduce individual finger movement.
+
+## 6.4 Test the local body at measured 80 and 110 degree camera settings
+
+The smoke used to change Camera3D.fov for a single frame. Movement could overwrite it with the profile setting. smoke_body_view now starts at a known setting, waits for the real FOV transition, asserts both rendered angles and verifies the return to normal.
+
+The live run found all four local uniforms and a complete shadow caster. Standing and crouched sole offsets were under 1 mm. The first-person suit in first_person_body.gd and local_stride.gd stayed visible during walk, sprint, jump and ladder movement. The collar stayed below the camera. Jacket texture stretches at extreme downward pitch. The suit is intentionally hidden while prone, sliding, downed or riding. All 19 ADS and takedown tests passed.
+
+[80°](body_stand.png) · [110°](body_wide.png) · [Crouch](body_crouch.png) · [Jump](body_jump.png) · [Sprint](body_sprint.png) · [Ladder](body_ladder.png)
