@@ -21,6 +21,9 @@ var _slip_times: Array[int] = [-1000, -1000]
 var player: Player
 var _stamp_panel: PanelContainer
 var _stamp_label: Label
+var _vitals: VBoxContainer
+var _health_bar: ProgressBar
+var _health_value: Label
 var _act_label: Label = null
 var _scrip_label: Label
 var _scrip_anchor: Control
@@ -211,6 +214,7 @@ func _ready() -> void:
 	_act_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_act_label.rotation = deg_to_rad(-5.0)
 	root.add_child(_act_label)
+	_build_vitals(root)
 	# bottom-right column: Scrip, the gun, ammo, grenades (counters in the mono face so digits line up)
 	_br = VBoxContainer.new()
 	_br.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -326,6 +330,42 @@ static func _font_color(l: Label, c: Color) -> void:
 
 ## T-122: the digit box was one numeral wide with clipping on, so round 10 and up lost digits. It now fits the
 ## number (one numeral's width at least), and the panel shrinks back to it.
+func _build_vitals(root: Control) -> void:
+	_vitals = VBoxContainer.new()
+	_vitals.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vitals.add_theme_constant_override("separation", 5)
+	root.add_child(_vitals)
+	_health_value = _label(_vitals, "", 24, PAPER, MenuKit.font("mono_bold"))
+	_health_bar = ProgressBar.new()
+	_health_bar.name = "Health"
+	_health_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_health_bar.show_percentage = false
+	_health_bar.max_value = 1.0
+	_health_bar.step = 0.0
+	_health_bar.custom_minimum_size = Vector2(208, 15)
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(0.07, 0.045, 0.035, 0.85)
+	track.set_border_width_all(2)
+	track.border_color = PAPER.darkened(0.34)
+	track.set_content_margin_all(3)
+	_health_bar.add_theme_stylebox_override("background", track)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = PAPER
+	_health_bar.add_theme_stylebox_override("fill", fill)
+	_vitals.add_child(_health_bar)
+
+
+func _update_vitals(m: Vector2, vp: Vector2) -> void:
+	var fraction := clampf(player.health_fraction(), 0.0, 1.0)
+	_health_bar.value = fraction
+	var low := fraction < 0.25
+	_health_bar.modulate = Color(1.0, 0.28, 0.22) if low else Color.WHITE
+	_font_color(_health_value, Color(1, 0.42, 0.32) if low else PAPER)
+	_health_value.text = "HP  %d / %d" % [ceili(maxf(0, player.hp)), ceili(player.max_hp)]
+	var left := _stamp_panel.size.x + 28.0 if _stamp_panel.visible else 0.0
+	_vitals.position = Vector2(m.x + left, vp.y - m.y - _vitals.size.y - 10.0)
+
+
 func _fit_stamp() -> void:
 	var holder: Control = _stamp_label.get_parent() as Control
 	if holder == null:
@@ -366,6 +406,7 @@ func _process(delta: float) -> void:
 		_layout()
 	var m: Vector2 = MenuKit.hud_margin(vp)
 	_stamp_panel.position = Vector2(m.x, vp.y - _stamp_panel.size.y - m.y - 8.0)
+	_update_vitals(m, vp)
 	var w: WeaponInstance = player.weapons.current()
 	if WeaponBar.mode() != _bar_mode:   # T-356: the corner readout only in "corner" mode (live switch)
 		_bar_mode = WeaponBar.mode()

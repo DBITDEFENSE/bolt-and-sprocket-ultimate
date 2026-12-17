@@ -1,6 +1,6 @@
 # PROGRESS
 
-RESUME HERE 2026-12-16. Part 1 item 7 completed on pass/immersion-overhaul. See docs/part1_playtest.md. Mobile bosses use rounds.json boss_spawn. Placement, encounter, co-op and normal-speed Act II to III tests passed. GUT full run through item 5 passed 3962 cases and focused rerun passed 248. Wait for playtest approval before Part 2.
+RESUME HERE 2026-12-17. Part 2 item 8 completed on pass/immersion-overhaul. Rendered Crossroads HUD health, damage and healing checks passed. Continue with item 9. Playtesting follows item 23.
 
 Previous checkpoint 2026-12-14. Faster Crossroads impacts are on local pass/immersion-overhaul. Stable has *After the Fall* from PR #5. The local follow-up reduces the random warning from eight to five seconds and both final approaches from three seconds to 0.90. The impact has its own debris, smoke, sound and camera feedback. GUT passed 3,962/3,962 across 385 scripts. The real-map checks and a two-player loopback evacuation passed. See the [pass log](CHANGELOG_PASS.md#follow-up--faster-crossroads-impacts). The separate-machine rejoin check and earlier four-player performance work remain open.
 

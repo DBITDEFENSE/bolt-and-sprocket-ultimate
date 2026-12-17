@@ -1,0 +1,87 @@
+extends Node
+## godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://gravelight/tools_src/smoke_hud_playtest.tscn
+## For a screenshot, omit --headless and append -- --capture.
+
+var _map: MapRoot
+var _p: Player
+var _hud: Hud
+var _failed := 0
+
+
+func _ready() -> void:
+	ProfileSave.path = "user://_qa_hud_playtest_profile.json"
+	ProfileSave.profile = ProfileSave.new_profile()
+	GLSettings.path = "user://_qa_hud_playtest_settings.cfg"
+	GLSettings.values["subtitles"] = false
+	GLSettings.values["egg_mode"] = "off"
+	_run.call_deferred()
+
+
+func _check(ok: bool, label: String) -> void:
+	print("[hud-playtest] %s %s" % ["ok" if ok else "FAIL", label])
+	if not ok:
+		_failed += 1
+
+
+func _frames(count: int = 1) -> void:
+	for i: int in count:
+		await get_tree().process_frame
+
+
+func _run() -> void:
+	Campaign.reset()
+	GameState.bot_count = 0
+	_map = (load("res://gravelight/maps/map00_crossroads/map00.tscn") as PackedScene).instantiate() as MapRoot
+	_map.intro_text = ""
+	_map.auto_rounds = false
+	get_tree().root.add_child(_map)
+	GameState.god_mode = false
+	_map.director.set_physics_process(false)
+	_p = _map.player
+	_hud = _map.hud
+	await _frames(3)
+	RoundManager.debug_set_round(2)
+	# Skip the 2.4 s musical lead-in so the real stamp tween has settled
+	# before checking its footprint alongside the counters.
+	var beats: Dictionary = AudioDirector._music_cfg().get("stinger_downbeat", {})
+	var cue := AudioDirector.round_stinger_key(2, false)
+	var delay := AudioDirector.stinger_downbeat(cue)
+	beats[cue] = 0.0
+	RoundManager.advance_round()
+	beats[cue] = delay
+	_hud._banner.hide()
+	await _frames(22)
+	await _health()
+	if "--capture" in OS.get_cmdline_user_args():
+		await RenderingServer.frame_post_draw
+		var image := get_viewport().get_texture().get_image()
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://.smoke_logs"))
+		_check(image != null and image.save_png("res://.smoke_logs/hud_playtest.png") == OK, "saved HUD screenshot")
+	print("[hud-playtest] RESULT %s (%d failed)" % ["PASS" if _failed == 0 else "FAIL", _failed])
+	get_tree().quit(_failed)
+
+
+func _health() -> void:
+	var bar := _hud._health_bar
+	var rect := bar.get_global_rect()
+	var vp := get_viewport().get_visible_rect()
+	_check(bar.is_visible_in_tree() and rect.has_area() and vp.encloses(rect)
+		and rect.end.x < vp.size.x * 0.5 and rect.position.y > vp.size.y * 0.5,
+		"health visible at bottom left %s" % rect)
+	_check(not rect.intersects(_hud._stamp_panel.get_global_rect()), "health clear of round stamp")
+	var normal := bar.modulate
+	_check(is_equal_approx(bar.value, 1.0), "full HP on spawn")
+	_p.take_hit(_p.max_hp * 0.35, null)
+	await _frames()
+	_check(is_equal_approx(bar.value, 0.65), "damage visible on next HUD update")
+	_p.take_hit(_p.max_hp * 0.45, null)
+	await _frames()
+	_check(is_equal_approx(bar.value, 0.20) and bar.modulate != normal, "low health warning at 20%")
+	# Advance just the regen clock to check the real healing code without
+	# waiting through the delay or racing further healing on a slow frame.
+	_p._since_hit = 99.0
+	_p._update_health(0.75)
+	_p._since_hit = 0.0
+	await _frames()
+	_check(_p.health_fraction() > 0.25 and absf(bar.value - _p.health_fraction()) < 0.005
+		and bar.modulate == normal, "regeneration updates the bar and clears warning")
