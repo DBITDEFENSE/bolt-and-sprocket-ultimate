@@ -57,6 +57,7 @@ var _tracks: Dictionary = {}          # property -> {"base": Variant, "wrote": V
 var _amb_mult: float = 1.0
 var _expo_mult: float = 1.0
 var _skies: Array = []                # {mat, night: {name: value}, dome: bool, synced: bool}
+var watch: Dictionary = {}
 var _applied_hour: float = -99.0
 var _roof_t: float = 0.0
 var _roofed: bool = false
@@ -335,6 +336,15 @@ static func attach(map_root: Node) -> DayCycle:
 	d.map = map_root
 	d.env = we.environment
 	d.key = light
+	if id == "map00_crossroads" and not nights_off():
+		var style: Dictionary = GLData.load_json("res://data/gravelight/crossroads.json").lighting
+		if style.night_watch and not "--day-cycle" in OS.get_cmdline_user_args():
+			d.watch = style
+			d.cfg.night = (c.night as Dictionary).merged(style.night, true)
+			d.env.adjustment_enabled = true
+			d.env.adjustment_brightness = style.grade.brightness
+			d.env.adjustment_contrast = style.grade.contrast
+			d.env.adjustment_saturation = style.grade.saturation
 	map_root.add_child(d)
 	return d
 
@@ -358,7 +368,7 @@ func _ready() -> void:
 	_amb_mult = float(cfg.get("ambient_energy_day", 0.9)) / maxf(0.01, env.ambient_light_energy)
 	_expo_mult = float(cfg.get("exposure_day", 1.0)) / maxf(0.01, env.tonemap_exposure)
 	_find_skies.call_deferred()
-	hour = hour_for_round(_round(), cfg)
+	hour = _match_hour()
 
 
 func _exit_tree() -> void:
@@ -398,8 +408,17 @@ func _physics_process(delta: float) -> void:
 	_roofed = not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
+# Gradually move from late evening to pre-dawn. A held preview still wins.
+func _match_hour() -> float:
+	if watch.is_empty():
+		return hour_for_round(_round(), cfg)
+	var u := clampf(float(_round()-1)/maxf(float(watch.rounds)-1.0,1.0),0.0,1.0)
+	var span := fposmod(float(watch.end)-float(watch.start),24.0)
+	return fposmod(float(watch.start)+span*u,24.0)
+
+
 func _process(delta: float) -> void:
-	var target: float = held_hour if held_hour >= 0.0 else hour_for_round(_round(), cfg)
+	var target: float = held_hour if held_hour >= 0.0 else _match_hour()
 	var step: float = delta / maxf(1.0, float(cfg.get("seconds_per_hour", 80.0)))
 	hour = target if _snap else step_hour(hour, target, step)
 	_at_target = hour == target

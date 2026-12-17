@@ -69,6 +69,15 @@ func _run() -> void:
 	map.player.set_physics_process(false)
 	map.player.set_process_unhandled_input(false)
 	map.player.weapons.hide()
+	var day := DayCycle.of(map)
+	if day != null and not day.watch.is_empty():
+		var saved := RoundManager.current_round
+		for wave in [1,7,12,19,30,99]:
+			RoundManager.current_round = wave
+			var hour := day._match_hour()
+			print("[watch] ",wave," hour ",hour)
+			failed = failed or (hour > 4.0 and hour < 21.0)
+		RoundManager.current_round = saved
 	var bed := ZoneAmbience.load_config(ZoneAmbience.config_path(map.map_id))
 	failed = failed or not ZoneAmbience.validate(bed).is_empty() or not map.has_node("SignalTowers/Radio")
 	for row: Dictionary in bed.zones.values():

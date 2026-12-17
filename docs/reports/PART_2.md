@@ -27,3 +27,9 @@ The second Vulkan capture passed all 11,253 path queries, bounds and cover check
 ## 2.5 Mark field limits without obstructing the runway or zombie entries
 
 Added distance-culled timber posts, wire and snow strips along the north, south and western field limits. The openings use the actual spawn coordinates. The final approach keeps low breakaway markers. The existing layered hills, clouds and mist hide the back of the playable terrain. The Vulkan tour checked 11,253 connected routes with no bounds violations. Compare [before](fuel.jpg) and [after](field_wire.jpg). Run the edge near the medical post and inspect the west approach from a low landing.
+
+## 2.6 Keep the winter watch dark with readable entrances and pursuit lighting
+
+DayCycle now eases through late evening and into predawn from round 1 through 30. The map profile controls moon angle and scattering, slightly stronger outdoor fill, colour grading and cooler cellar shadows. The existing weather, light flashes and quality-controlled volumetrics remain live. Pass -- --day-cycle to restore round-based daytime. The tour tested rounds 1, 7, 12, 19, 30 and 99 and the full route sweep. Inspect [the inn](watch_inn.jpg), [cistern](watch_tunnels.jpg) and [runway horde](watch_horde.jpg) at night.
+
+[Timed Vulkan samples](watch_frames.json) include 74.3 FPS at the inn and 132.1 FPS with 24 live pursuers. The inn 95th percentile was 21.41 ms, above the target of 16.67 ms. The initial samples were Direct3D 12 so the two sets cannot establish a speedup.

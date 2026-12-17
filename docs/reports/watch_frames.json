@@ -1,0 +1,32 @@
+{
+  "driver": "vulkan",
+  "gpu": "NVIDIA GeForce RTX 5090",
+  "preset": "ultra",
+  "resolution": "(1280, 720)",
+  "samples": {
+    "airfield": {
+      "fps": 270.2,
+      "living": 0,
+      "max_ms": 6.117,
+      "p95_ms": 4.5
+    },
+    "horde": {
+      "fps": 132.1,
+      "living": 24,
+      "max_ms": 26.232,
+      "p95_ms": 8.89
+    },
+    "inn": {
+      "fps": 74.3,
+      "living": 0,
+      "max_ms": 28.08,
+      "p95_ms": 21.41
+    },
+    "tunnels": {
+      "fps": 102.0,
+      "living": 0,
+      "max_ms": 13.156,
+      "p95_ms": 11.81
+    }
+  }
+}

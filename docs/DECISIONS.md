@@ -1472,3 +1472,4 @@ The Direct flight level defaults to mouse aim. An earlier build wrote the stick 
 - **2.3** Keep tall landmarks on a solid roof or beyond the site fence. Cold glass marks the radio, red markers identify the launch service crane. Reuse owned ambience at low levels.
 - **2.4** Use existing vehicle, revetment and supply models beyond the running surface. Keep the lanes and edge spawns open.
 - **2.5** Extend the physical boundary visually. Leave the flight approach, gate lanes and every edge pocket clear.
+- **2.6** Use 22:45 through 03:30 for regular Crossroads matches. Preserve time previews and the original 24-hour option for other sessions.

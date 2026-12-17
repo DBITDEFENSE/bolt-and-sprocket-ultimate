@@ -1,6 +1,19 @@
 {
   "landmarks": {"convoy_x": [-175, -291, -412], "clearing_m": 8.3, "socket_energy": 1.7, "socket_m": 8.7, "fade_m": 38, "fade_length_m": 14, "detail_m": 133, "range_m": 360, "apron_mast_m": 8.0, "launch_tower_m": 19.0},
   "edge": {"spacing_m": 4.2, "detail_m": 105, "pocket_clearance_m": 2.35},
+  "lighting": {
+    "night_watch": true, "start": 22.75, "end": 3.5, "rounds": 30,
+    "grade": {"brightness":1.035,"contrast":1.025,"saturation":0.91},
+    "night": {
+      "moon_energy": 2.28, "moon_turn": 16, "moon_elevation": 33,
+      "moon_tint": [0.53,0.68,0.98], "moon_tint_amount": 0.29, "moon_fog": 1.19,
+      "ambient_scale": 2.12, "ambient_floor": 0.47, "ambient_floor_indoor": 0.56,
+      "ambient_floor_below": 5.4, "ambient_tint_below": [0.32,0.33,0.36],
+      "ambient_tint_amount_below": 0.54, "exposure_scale": 1.26,
+      "exposure_scale_indoor": 1.17, "exposure_scale_below": 2.43,
+      "fog_scale": 1.28, "fog_add": [0.009,0.014,0.021]
+    }
+  },
   "crossfade_s": 1.8,
   "zones": {
     "TAPROOM": {"bed":"ambient_map04a_kantine","db":-35,"oneshots":[{"key":"amb_m4c_wood_creak","every_s":[16,36],"db":-20}]},
