@@ -1465,3 +1465,4 @@ The Direct flight level defaults to mouse aim. An earlier build wrote the stick 
 - **1.2** Keep the parked wing footprint blocked. Remove the six disconnected top polygons only, preserving clearance around it.
 - **1.3** Keep the solid perimeter and extend the scenery outside it. The visual break was beyond the walkable strip.
 - **1.4** Retain two-handed climbing with Jump to drop back. Dismount protection lasts 1.25 s and excludes environmental damage.
+- **1.5** Retain air victory and crew-supported ground victory. Test the short timeout separately from the endurance pilot.

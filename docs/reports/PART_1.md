@@ -19,3 +19,11 @@ The approach snow used to end at x = -475, exposing scenery below the horizon. d
 ## 1.4 Verify exit clearance, climb cancellation and damage grace
 
 The shared ladder and zipline code in bd8a6381e protects exits from overlapping attacks. Each enemy retains its attack timer. The player has 0.4 seconds between enemy hits. smoke_ladder_safety cleared two campers to 1.12 m, checked Jump, and verified immunity at 1.20 s and vulnerability at 1.30 s. In a group, try cancelling a climb and immediately climbing again.
+
+## 1.5 Separate the air endurance test from the forced landing scenario
+
+The old guns relied on paid crews and the open-air fight had no reliable limit. 0e9516d0e added manned stations and kept the landed gondola vulnerable. At round 14 after a flight, Hold Use takes over the hut gun. Track the lead cue, fire, then jump out. Four turrets, four engines and five gas cells lead to descent. Shoot the gondola in the air or finish it on the grass with its crew. The fallback begins descent at 240 seconds.
+
+smoke_tv_station recorded 150 damage, one hit confirmation, correct host fire rate and restored camera. smoke_tv_landing shortened the trigger for testing, reached the ground at (-300, 2.5, 14), took 78 pistol hits and released round 14 exactly once. smoke_totenvogel --quick also passed an air kill and round release. The longer scripted pilot was still circling a landed ship when the original test hit its frame cutoff. Only the endurance scenario now gets the longer limit to exercise the old five-to-ten-minute airborne route. That long run still needs a repeat.
+
+[Gun position and sight](flak_manual.png)

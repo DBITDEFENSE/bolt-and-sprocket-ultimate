@@ -9,7 +9,7 @@ Read [the plan](MASTER_PLAN.md), [decisions](DECISIONS.md) and [open issues](BLO
 - [x] 1.2 Zombies and bosses can't reach the airfield
 - [x] 1.3 End of the runway is bugged
 - [x] 1.4 Insta-death at ladders
-- [ ] 1.5 Totenvogel fight
+- [x] 1.5 Totenvogel fight
 - [ ] 1.6 Boss spawn location
 
 ## PART 2 - MAP FIXES AND A BETTER MAP

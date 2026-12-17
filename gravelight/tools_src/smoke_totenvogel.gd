@@ -213,6 +213,12 @@ func _run() -> void:
 	if _ship() == null:
 		_finish()
 		return
+	# The endurance scenario times an unaided five-to-ten minute air kill.
+	# The normal four-minute descent has its own real ammunition and crew
+	# test in smoke_tv_landing. Keep this longer timing local to this run.
+	if not _quick and not _rearm_test and not _ground:
+		_enc.cfg = _enc.cfg.duplicate(true)
+		_enc.cfg.max_airborne_s = _enc.cfg.failsafe_seconds
 	if _rearm_test:
 		await _rearm_only()
 		_finish()
