@@ -138,9 +138,11 @@ func _ready() -> void:
 	quest_hint.position.y = 123
 	# Mount the switch and its sign on the north wall (z = 6.24).
 	Props.obox(self,Vector3(2,-17.7,6.48),Vector3(0.81,1.12,0.52),"iron")
-	Props.obox(self,Vector3(2,-17.5,6.92),Vector3(0.14,0.62,0.18),"beam",Vector3(33,0,0))
-	Props.obox(self,Vector3(2,-16.76,6.28),Vector3(1.38,0.27,0.12),"beam")
-	inscription("PUMP  /  POWER",Vector3(2,-16.76,6.348))
+	var breaker := preload("res://gravelight/world/pump_breaker.gd").new()
+	breaker.name = "PumpBreaker"
+	breaker.position = Vector3(2,-17.7,6.48)
+	add_child(breaker)
+
 	# A survey stake carries the last entry clear of the uneven rock face.
 	Props.obox(self,Vector3(29.23,-26.1,10.0),Vector3(0.12,1.8,0.13),"beam")
 	Props.obox(self,Vector3(29.14,-25.55,10.0),Vector3(0.11,0.48,1.03),"planks")
