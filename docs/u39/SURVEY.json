@@ -1,0 +1,5079 @@
+{
+  "notes": "Static measurements in metres. World XYZ is local XYZ plus origin_world with zero rotation. X east and Z south. Rectangles x0,z0,x1,z1 unless labelled xzwh. Baked navigation includes enemy edge pockets, closed gates, roofs and alternate states. The proposed route polylines and ride durations require prototype checks. No running-game measurement.",
+  "walk_mps": 4.5,
+  "sprint_mps": 6.8,
+  "maps": [
+    {
+      "origin_world": [
+        0,
+        0,
+        0
+      ],
+      "map_id": "map00_crossroads",
+      "packed_scene_sha256": "cd5e8a4eb0dd79892d09c7aad31ecf6e921f2e9b2f4f5782456f85d73e55e1a1",
+      "nav_local": {
+        "min": [
+          -472.8,
+          -3.95,
+          -57.25
+        ],
+        "max": [
+          132.75,
+          12.299999,
+          83.7
+        ]
+      },
+      "nav_world": {
+        "min": [
+          -472.8,
+          -3.95,
+          -57.25
+        ],
+        "max": [
+          132.75,
+          12.299999,
+          83.7
+        ]
+      },
+      "regions": [
+        {
+          "name": "Navigation",
+          "mask": 1,
+          "enabled": true,
+          "vertices": 1917,
+          "local_bounds": {
+            "min": [
+              -44.0,
+              -3.95,
+              -57.25
+            ],
+            "max": [
+              132.75,
+              12.299999,
+              71.0
+            ]
+          }
+        },
+        {
+          "name": "NavigationAirfield",
+          "mask": 1,
+          "enabled": true,
+          "vertices": 416,
+          "local_bounds": {
+            "min": [
+              -472.8,
+              0.5,
+              -1.8
+            ],
+            "max": [
+              -43.799988,
+              3.5,
+              83.7
+            ]
+          }
+        },
+        {
+          "name": "NavigationBreachOpen",
+          "mask": 1,
+          "enabled": false,
+          "vertices": 1920,
+          "local_bounds": {
+            "min": [
+              -44.0,
+              -3.95,
+              -57.25
+            ],
+            "max": [
+              132.75,
+              12.299999,
+              71.0
+            ]
+          }
+        }
+      ],
+      "links_local": [
+        {
+          "name": "AfMouthLink0",
+          "a": [
+            -41.0,
+            0.0,
+            28.0
+          ],
+          "b": [
+            -47.0,
+            0.0,
+            28.0
+          ],
+          "mask": 1
+        },
+        {
+          "name": "AfMouthLink1",
+          "a": [
+            -41.0,
+            0.0,
+            30.0
+          ],
+          "b": [
+            -47.0,
+            0.0,
+            30.0
+          ],
+          "mask": 1
+        },
+        {
+          "name": "AfMouthLink2",
+          "a": [
+            -41.0,
+            0.0,
+            32.0
+          ],
+          "b": [
+            -47.0,
+            0.0,
+            32.0
+          ],
+          "mask": 1
+        }
+      ],
+      "zones": [
+        {
+          "id": "CELLAR",
+          "name": "Helvetia Cellar",
+          "local_xz": [
+            24.0,
+            10.0,
+            42.2,
+            31.0
+          ],
+          "y": [
+            -3.7,
+            3.3
+          ]
+        },
+        {
+          "id": "MASCHINENRAUM",
+          "name": "The Dynamo Room",
+          "local_xz": [
+            29.5,
+            31.0,
+            50.0,
+            43.0
+          ],
+          "y": [
+            -4.9,
+            -0.5
+          ]
+        },
+        {
+          "id": "LAGERKELLER",
+          "name": "The Lagering Vault",
+          "local_xz": [
+            24.0,
+            31.0,
+            34.0,
+            37.0
+          ],
+          "y": [
+            -3.7,
+            -0.5
+          ]
+        },
+        {
+          "id": "OLD_CELLAR",
+          "name": "The Old Cellar",
+          "local_xz": [
+            -3.0,
+            0.0,
+            24.0,
+            21.3
+          ],
+          "y": [
+            -3.7,
+            2.8
+          ]
+        },
+        {
+          "id": "TAPROOM",
+          "name": "Taproom",
+          "local_xz": [
+            0.0,
+            0.0,
+            24.0,
+            16.0
+          ],
+          "y": [
+            -0.5,
+            3.5
+          ]
+        },
+        {
+          "id": "UPSTAIRS",
+          "name": "Guest Rooms",
+          "local_xz": [
+            0.0,
+            0.0,
+            24.0,
+            16.0
+          ],
+          "y": [
+            -0.5,
+            10.299999
+          ]
+        },
+        {
+          "id": "STABLE",
+          "name": "Stable",
+          "local_xz": [
+            4.5,
+            16.0,
+            25.5,
+            34.0
+          ],
+          "y": [
+            -0.5,
+            7.0
+          ]
+        },
+        {
+          "id": "YARD",
+          "name": "The Carters' Yard",
+          "local_xz": [
+            2.0,
+            34.0,
+            34.0,
+            48.0
+          ],
+          "y": [
+            -0.5,
+            17.0
+          ]
+        },
+        {
+          "id": "GROUNDS",
+          "name": "The Crossroads",
+          "local_xz": [
+            -27.0,
+            -37.0,
+            67.0,
+            71.0
+          ],
+          "y": [
+            -1.8,
+            3.0
+          ]
+        },
+        {
+          "id": "FORSTWEG",
+          "name": "The Forest Track",
+          "local_xz": [
+            60.0,
+            29.5,
+            84.0,
+            43.5
+          ],
+          "y": [
+            -0.5,
+            3.0
+          ]
+        },
+        {
+          "id": "STELLUNG",
+          "name": "The Launch Site",
+          "local_xz": [
+            77.0,
+            11.0,
+            133.0,
+            69.0
+          ],
+          "y": [
+            -0.5,
+            3.4
+          ]
+        },
+        {
+          "id": "HALLE_EINS",
+          "name": "Hangar One",
+          "local_xz": [
+            -83.65,
+            11.35,
+            -60.35,
+            29.0
+          ],
+          "y": [
+            -0.5,
+            6.7
+          ]
+        },
+        {
+          "id": "HALLE_ZWEI",
+          "name": "Hangar Two",
+          "local_xz": [
+            -121.65,
+            11.35,
+            -98.35,
+            29.0
+          ],
+          "y": [
+            -0.5,
+            6.7
+          ]
+        },
+        {
+          "id": "SCHNEISE",
+          "name": "The Firebreak",
+          "local_xz": [
+            -44.0,
+            19.5,
+            -20.0,
+            33.5
+          ],
+          "y": [
+            -0.5,
+            3.0
+          ]
+        },
+        {
+          "id": "FLUGFELD",
+          "name": "The Airfield",
+          "local_xz": [
+            -473.0,
+            -2.0,
+            -44.0,
+            84.0
+          ],
+          "y": [
+            -0.5,
+            3.4
+          ]
+        },
+        {
+          "id": "FRIEDHOF",
+          "name": "The Churchyard",
+          "local_xz": [
+            -13.0,
+            -58.0,
+            53.0,
+            -30.0
+          ],
+          "y": [
+            -0.5,
+            3.4
+          ]
+        },
+        {
+          "id": "KIRCHE",
+          "name": "The Church",
+          "local_xz": [
+            2.4,
+            -51.6,
+            31.6,
+            -42.0
+          ],
+          "y": [
+            -0.5,
+            9.0
+          ]
+        },
+        {
+          "id": "KRYPTA",
+          "name": "The Crypt",
+          "local_xz": [
+            13.0,
+            -51.6,
+            30.4,
+            -42.0
+          ],
+          "y": [
+            -3.7,
+            -0.5
+          ]
+        },
+        {
+          "id": "SCHMUGGLERGANG",
+          "name": "The Smugglers' Tunnel",
+          "local_xz": [
+            16.3,
+            -42.0,
+            24.7,
+            0.0
+          ],
+          "y": [
+            -3.7,
+            -0.5
+          ]
+        }
+      ],
+      "zone_bbox_local_xz": [
+        -473.0,
+        -58.0,
+        133.0,
+        84.0
+      ],
+      "minimap_local_rect_xzwh": [
+        -485.0,
+        -70.081,
+        630.0,
+        166.163
+      ],
+      "minimap_pixels": [
+        2400,
+        633
+      ],
+      "minimap_world_rect_xzwh": [
+        -485.0,
+        -70.081,
+        630.0,
+        166.163
+      ],
+      "minimap_connectors_local": [
+        {
+          "kind": "stairs",
+          "a": [
+            1.9,
+            -0.16,
+            11.39
+          ],
+          "b": [
+            1.9,
+            3.8,
+            11.39
+          ],
+          "floor_a": 1,
+          "floor_b": 2
+        },
+        {
+          "kind": "stairs",
+          "a": [
+            9.25,
+            3.62,
+            8.8
+          ],
+          "b": [
+            9.25,
+            7.1,
+            8.8
+          ],
+          "floor_a": 2,
+          "floor_b": 3
+        },
+        {
+          "kind": "stairs",
+          "a": [
+            26.0,
+            -3.38,
+            15.95
+          ],
+          "b": [
+            26.0,
+            0.0,
+            15.95
+          ],
+          "floor_a": 0,
+          "floor_b": 1
+        },
+        {
+          "kind": "stairs",
+          "a": [
+            -1.5,
+            -3.37,
+            12.68
+          ],
+          "b": [
+            -1.5,
+            0.0,
+            12.68
+          ],
+          "floor_a": 0,
+          "floor_b": 1
+        },
+        {
+          "kind": "stairs",
+          "a": [
+            15.95,
+            -3.38,
+            -50.6
+          ],
+          "b": [
+            15.95,
+            0.0,
+            -50.6
+          ],
+          "floor_a": 0,
+          "floor_b": 1
+        },
+        {
+          "kind": "ladder",
+          "a": [
+            11.27,
+            0.0,
+            -43.1
+          ],
+          "b": [
+            9.75,
+            4.2,
+            -43.1
+          ],
+          "floor_a": 1,
+          "floor_b": 2
+        },
+        {
+          "kind": "ladder",
+          "a": [
+            6.6,
+            -3.2,
+            5.95
+          ],
+          "b": [
+            5.45,
+            0.0,
+            5.6
+          ],
+          "floor_a": 0,
+          "floor_b": 1
+        }
+      ],
+      "door_count": 20,
+      "doors": [
+        {
+          "name": "Door_Upstairs",
+          "kind": "door",
+          "local": [
+            6.0,
+            0.0,
+            14.9
+          ],
+          "world": [
+            6.0,
+            0.0,
+            14.9
+          ],
+          "door_id": "door_upstairs",
+          "opens_zone": "UPSTAIRS",
+          "requires_power": false,
+          "scrip": 750,
+          "label": "Upstairs",
+          "also_opens": [],
+          "size": [
+            2.0,
+            2.4,
+            0.25
+          ],
+          "zone_pair": "TAPROOM-UPSTAIRS"
+        },
+        {
+          "name": "Door_Stable",
+          "kind": "door",
+          "local": [
+            20.0,
+            0.0,
+            16.0
+          ],
+          "world": [
+            20.0,
+            0.0,
+            16.0
+          ],
+          "door_id": "door_stable",
+          "opens_zone": "STABLE",
+          "requires_power": false,
+          "scrip": 1000,
+          "label": "Stable",
+          "also_opens": [],
+          "size": [
+            2.0,
+            2.4,
+            0.25
+          ],
+          "zone_pair": "TAPROOM-STABLE"
+        },
+        {
+          "name": "Door_Yard",
+          "kind": "door",
+          "local": [
+            8.0,
+            0.0,
+            34.0
+          ],
+          "world": [
+            8.0,
+            0.0,
+            34.0
+          ],
+          "door_id": "door_yard",
+          "opens_zone": "YARD",
+          "requires_power": false,
+          "scrip": 1250,
+          "label": "The Yard",
+          "also_opens": [
+            "STABLE"
+          ],
+          "size": [
+            2.0,
+            2.4,
+            0.25
+          ],
+          "zone_pair": "STABLE-YARD"
+        },
+        {
+          "name": "Door_Front",
+          "kind": "gate_door",
+          "local": [
+            20.0,
+            0.0,
+            0.0
+          ],
+          "world": [
+            20.0,
+            0.0,
+            0.0
+          ],
+          "door_id": "door_front",
+          "opens_zone": "GROUNDS",
+          "requires_power": false,
+          "scrip": 1250,
+          "label": "Out Front",
+          "also_opens": [],
+          "zone_pair": "TAPROOM-GROUNDS"
+        },
+        {
+          "name": "Door_Gate",
+          "kind": "gate_door",
+          "local": [
+            18.0,
+            0.0,
+            48.0
+          ],
+          "world": [
+            18.0,
+            0.0,
+            48.0
+          ],
+          "door_id": "door_gate",
+          "opens_zone": "GROUNDS",
+          "requires_power": false,
+          "scrip": 750,
+          "label": "The Gate",
+          "also_opens": [
+            "YARD"
+          ],
+          "size": [
+            4.0,
+            2.3,
+            0.25
+          ],
+          "zone_pair": "YARD-GROUNDS"
+        },
+        {
+          "name": "Door_Cellar",
+          "kind": "door",
+          "local": [
+            24.0,
+            0.0,
+            11.5
+          ],
+          "world": [
+            24.0,
+            0.0,
+            11.5
+          ],
+          "door_id": "door_cellar",
+          "opens_zone": "CELLAR",
+          "requires_power": false,
+          "scrip": 1500,
+          "label": "Cellar",
+          "also_opens": [],
+          "size": [
+            1.6,
+            2.4,
+            0.25
+          ],
+          "zone_pair": "TAPROOM-CELLAR"
+        },
+        {
+          "name": "Door_Lager",
+          "kind": "door",
+          "local": [
+            26.0,
+            -3.2,
+            31.0
+          ],
+          "world": [
+            26.0,
+            -3.2,
+            31.0
+          ],
+          "door_id": "door_lager",
+          "opens_zone": "LAGERKELLER",
+          "requires_power": false,
+          "scrip": 750,
+          "label": "Lagering Vault",
+          "also_opens": [],
+          "size": [
+            2.0,
+            2.4,
+            0.25
+          ],
+          "zone_pair": "CELLAR-LAGERKELLER"
+        },
+        {
+          "name": "Door_Dynamo",
+          "kind": "door",
+          "local": [
+            34.0,
+            -3.2,
+            35.4
+          ],
+          "world": [
+            34.0,
+            -3.2,
+            35.4
+          ],
+          "door_id": "door_dynamo",
+          "opens_zone": "MASCHINENRAUM",
+          "requires_power": false,
+          "scrip": 1000,
+          "label": "Dynamo Room",
+          "link_group": "dynamo_pair",
+          "also_opens": [],
+          "size": [
+            2.0,
+            2.4,
+            0.25
+          ],
+          "zone_pair": "LAGERKELLER-MASCHINENRAUM"
+        },
+        {
+          "name": "Door_DynamoService",
+          "kind": "door",
+          "local": [
+            31.15,
+            -3.2,
+            37.0
+          ],
+          "world": [
+            31.15,
+            -3.2,
+            37.0
+          ],
+          "door_id": "door_dynamo_service",
+          "opens_zone": "MASCHINENRAUM",
+          "requires_power": false,
+          "scrip": 1000,
+          "label": "Dynamo Room",
+          "link_group": "dynamo_pair",
+          "also_opens": [],
+          "size": [
+            2.200001,
+            2.4,
+            0.25
+          ],
+          "zone_pair": "LAGERKELLER-MASCHINENRAUM"
+        },
+        {
+          "name": "Door_OldCellar",
+          "kind": "door",
+          "local": [
+            0.0,
+            0.0,
+            9.05
+          ],
+          "world": [
+            0.0,
+            0.0,
+            9.05
+          ],
+          "door_id": "door_old_cellar",
+          "opens_zone": "OLD_CELLAR",
+          "requires_power": false,
+          "scrip": 1250,
+          "label": "Old Cellar",
+          "also_opens": [],
+          "size": [
+            1.6,
+            2.4,
+            0.25
+          ],
+          "zone_pair": "TAPROOM-OLD_CELLAR"
+        },
+        {
+          "name": "Door_Rocket",
+          "kind": "gate_door",
+          "local": [
+            60.0,
+            0.0,
+            40.0
+          ],
+          "world": [
+            60.0,
+            0.0,
+            40.0
+          ],
+          "door_id": "door_rocket",
+          "opens_zone": "FORSTWEG",
+          "requires_power": false,
+          "scrip": 1500,
+          "label": "The Forest Track",
+          "also_opens": [
+            "STELLUNG"
+          ],
+          "size": [
+            4.0,
+            2.3,
+            0.25
+          ],
+          "zone_pair": "GROUNDS-FORSTWEG"
+        },
+        {
+          "name": "Door_Airfield",
+          "kind": "gate_door",
+          "local": [
+            -20.0,
+            0.0,
+            30.0
+          ],
+          "world": [
+            -20.0,
+            0.0,
+            30.0
+          ],
+          "door_id": "door_airfield",
+          "opens_zone": "SCHNEISE",
+          "requires_power": false,
+          "scrip": 1500,
+          "label": "The Airfield",
+          "also_opens": [
+            "FLUGFELD",
+            "HALLE_EINS"
+          ],
+          "size": [
+            4.0,
+            2.3,
+            0.25
+          ],
+          "zone_pair": "GROUNDS-SCHNEISE"
+        },
+        {
+          "name": "Door_Hangar2West",
+          "kind": "door",
+          "local": [
+            -113.600006,
+            0.0,
+            28.825
+          ],
+          "world": [
+            -113.600006,
+            0.0,
+            28.825
+          ],
+          "door_id": "door_hangar2_west",
+          "opens_zone": "HALLE_ZWEI",
+          "requires_power": false,
+          "scrip": 1000,
+          "label": "Hangar Two",
+          "link_group": "hangar2_doors",
+          "requires_flag": "airfield_power",
+          "requires_text": "Locked: no power. Crank the field generator",
+          "also_opens": [],
+          "size": [
+            2.599998,
+            2.35,
+            0.2
+          ],
+          "zone_pair": "FLUGFELD-HALLE_ZWEI"
+        },
+        {
+          "name": "Door_Hangar2",
+          "kind": "door",
+          "local": [
+            -106.0,
+            0.0,
+            28.825
+          ],
+          "world": [
+            -106.0,
+            0.0,
+            28.825
+          ],
+          "door_id": "door_hangar2",
+          "opens_zone": "HALLE_ZWEI",
+          "requires_power": false,
+          "scrip": 1000,
+          "label": "Hangar Two",
+          "link_group": "hangar2_doors",
+          "requires_flag": "airfield_power",
+          "requires_text": "Locked: no power. Crank the field generator",
+          "also_opens": [],
+          "size": [
+            2.600006,
+            2.35,
+            0.2
+          ],
+          "zone_pair": "FLUGFELD-HALLE_ZWEI"
+        },
+        {
+          "name": "Door_Kirchhof",
+          "kind": "gate_door",
+          "local": [
+            15.0,
+            0.0,
+            -30.0
+          ],
+          "world": [
+            15.0,
+            0.0,
+            -30.0
+          ],
+          "door_id": "door_kirchhof",
+          "opens_zone": "FRIEDHOF",
+          "requires_power": false,
+          "scrip": 1250,
+          "label": "The Churchyard",
+          "link_group": "kirchhof_gates",
+          "also_opens": [
+            "GROUNDS"
+          ],
+          "size": [
+            4.0,
+            2.3,
+            0.25
+          ],
+          "zone_pair": "GROUNDS-FRIEDHOF"
+        },
+        {
+          "name": "Door_KirchhofEast",
+          "kind": "gate_door",
+          "local": [
+            40.0,
+            0.0,
+            -30.0
+          ],
+          "world": [
+            40.0,
+            0.0,
+            -30.0
+          ],
+          "door_id": "door_kirchhof_east",
+          "opens_zone": "FRIEDHOF",
+          "requires_power": false,
+          "scrip": 1250,
+          "label": "The Churchyard",
+          "link_group": "kirchhof_gates",
+          "also_opens": [
+            "GROUNDS"
+          ],
+          "size": [
+            4.0,
+            2.3,
+            0.25
+          ],
+          "zone_pair": "GROUNDS-FRIEDHOF"
+        },
+        {
+          "name": "Door_Kirche",
+          "kind": "gate_door",
+          "local": [
+            15.0,
+            0.0,
+            -41.7
+          ],
+          "world": [
+            15.0,
+            0.0,
+            -41.7
+          ],
+          "door_id": "door_kirche",
+          "opens_zone": "KIRCHE",
+          "requires_power": false,
+          "scrip": 1000,
+          "label": "The Church",
+          "link_group": "kirche_doors",
+          "also_opens": [
+            "FRIEDHOF"
+          ],
+          "size": [
+            2.400001,
+            2.6,
+            0.6
+          ],
+          "zone_pair": "FRIEDHOF-KIRCHE"
+        },
+        {
+          "name": "Door_KircheTower",
+          "kind": "gate_door",
+          "local": [
+            4.7,
+            0.0,
+            -49.4
+          ],
+          "world": [
+            4.7,
+            0.0,
+            -49.4
+          ],
+          "door_id": "door_kirche_tower",
+          "opens_zone": "KIRCHE",
+          "requires_power": false,
+          "scrip": 1000,
+          "label": "The Church",
+          "link_group": "kirche_doors",
+          "also_opens": [
+            "FRIEDHOF"
+          ],
+          "size": [
+            2.4,
+            2.6,
+            0.6
+          ],
+          "zone_pair": "FRIEDHOF-KIRCHE"
+        },
+        {
+          "name": "Door_Krypta",
+          "kind": "gate_door",
+          "local": [
+            13.0,
+            0.0,
+            -50.6
+          ],
+          "world": [
+            13.0,
+            0.0,
+            -50.6
+          ],
+          "door_id": "door_krypta",
+          "opens_zone": "KRYPTA",
+          "requires_power": false,
+          "scrip": 1250,
+          "label": "The Crypt",
+          "also_opens": [
+            "SCHMUGGLERGANG",
+            "KIRCHE"
+          ],
+          "size": [
+            2.0,
+            2.35,
+            0.2
+          ],
+          "zone_pair": "KIRCHE-KRYPTA"
+        },
+        {
+          "name": "Door_Tunnel",
+          "kind": "door",
+          "local": [
+            21.7,
+            -3.2,
+            0.0
+          ],
+          "world": [
+            21.7,
+            -3.2,
+            0.0
+          ],
+          "door_id": "door_tunnel",
+          "opens_zone": "SCHMUGGLERGANG",
+          "requires_power": false,
+          "scrip": 1500,
+          "label": "Smugglers' Tunnel",
+          "also_opens": [
+            "KRYPTA",
+            "OLD_CELLAR"
+          ],
+          "size": [
+            2.0,
+            2.4,
+            0.25
+          ],
+          "zone_pair": "OLD_CELLAR-SCHMUGGLERGANG"
+        }
+      ],
+      "other_portals_and_landmarks": [
+        {
+          "name": "PlayerSpawn1",
+          "kind": "player_spawn",
+          "local": [
+            14.5,
+            0.0,
+            13.4
+          ],
+          "world": [
+            14.5,
+            0.0,
+            13.4
+          ]
+        },
+        {
+          "name": "PlayerSpawn2",
+          "kind": "player_spawn",
+          "local": [
+            16.6,
+            0.0,
+            14.3
+          ],
+          "world": [
+            16.6,
+            0.0,
+            14.3
+          ]
+        },
+        {
+          "name": "PlayerSpawn3",
+          "kind": "player_spawn",
+          "local": [
+            12.4,
+            0.0,
+            14.3
+          ],
+          "world": [
+            12.4,
+            0.0,
+            14.3
+          ]
+        },
+        {
+          "name": "PlayerSpawn4",
+          "kind": "player_spawn",
+          "local": [
+            14.5,
+            0.0,
+            15.1
+          ],
+          "world": [
+            14.5,
+            0.0,
+            15.1
+          ]
+        },
+        {
+          "name": "Kellerschalter",
+          "kind": "power_switch",
+          "local": [
+            45.0,
+            -4.1,
+            31.35
+          ],
+          "world": [
+            45.0,
+            -4.1,
+            31.35
+          ]
+        },
+        {
+          "name": "CellarTrapdoor",
+          "kind": "trapdoor",
+          "local": [
+            6.6,
+            0.0,
+            5.6
+          ],
+          "world": [
+            6.6,
+            0.0,
+            5.6
+          ]
+        },
+        {
+          "name": "CellarBreach",
+          "kind": "sealed_passage",
+          "local": [
+            24.0,
+            -3.2,
+            20.25
+          ],
+          "world": [
+            24.0,
+            -3.2,
+            20.25
+          ],
+          "open_when_zones": "PackedStringArray(\"CELLAR\", \"OLD_CELLAR\")",
+          "passage_id": "cellar_breach"
+        },
+        {
+          "name": "JakubCage",
+          "kind": "holding_cage",
+          "local": [
+            2.55,
+            -3.2,
+            4.15
+          ],
+          "world": [
+            2.55,
+            -3.2,
+            4.15
+          ]
+        },
+        {
+          "name": "IceCellarSeal",
+          "kind": "sealed_passage",
+          "local": [
+            5.0,
+            -3.2,
+            6.7
+          ],
+          "world": [
+            5.0,
+            -3.2,
+            6.7
+          ],
+          "open_on_intel": "INT_HB_01",
+          "open_when_zones": "PackedStringArray()",
+          "passage_id": "ice_cellar"
+        },
+        {
+          "name": "TrappedPilot",
+          "kind": "trapped_pilot",
+          "local": [
+            43.019093,
+            0.246764,
+            1.072699
+          ],
+          "world": [
+            43.019093,
+            0.246764,
+            1.072699
+          ]
+        },
+        {
+          "name": "AirfieldGenerator",
+          "kind": "airfield_generator",
+          "local": [
+            -97.0,
+            0.0,
+            32.0
+          ],
+          "world": [
+            -97.0,
+            0.0,
+            32.0
+          ]
+        },
+        {
+          "name": "Ho229",
+          "kind": "ho229",
+          "local": [
+            -72.0,
+            0.0,
+            19.0
+          ],
+          "world": [
+            -72.0,
+            0.0,
+            19.0
+          ],
+          "taxi_points": "PackedVector3Array(-72, 0, 19, -72, 0, 35, -72, 0, 66, -66, 0, 66)",
+          "takeoff_pos": "Vector3(-66, 0, 66)",
+          "takeoff_yaw_deg": "90.0"
+        },
+        {
+          "name": "RoomDoor1",
+          "kind": "swing_door",
+          "local": [
+            6.5,
+            3.8,
+            4.85
+          ],
+          "world": [
+            6.5,
+            3.8,
+            4.85
+          ]
+        },
+        {
+          "name": "RoomDoor2",
+          "kind": "swing_door",
+          "local": [
+            11.0,
+            3.8,
+            4.85
+          ],
+          "world": [
+            11.0,
+            3.8,
+            4.85
+          ]
+        },
+        {
+          "name": "RoomDoor3",
+          "kind": "swing_door",
+          "local": [
+            19.5,
+            3.8,
+            4.85
+          ],
+          "world": [
+            19.5,
+            3.8,
+            4.85
+          ]
+        }
+      ],
+      "spawn_markers_by_zone": {
+        "TAPROOM": 4,
+        "UPSTAIRS": 4,
+        "STABLE": 5,
+        "YARD": 5,
+        "GROUNDS": 17,
+        "LAGERKELLER": 1,
+        "MASCHINENRAUM": 1,
+        "CELLAR": 1,
+        "OLD_CELLAR": 2,
+        "FORSTWEG": 1,
+        "STELLUNG": 8,
+        "SCHNEISE": 1,
+        "FLUGFELD": 23,
+        "HALLE_ZWEI": 1,
+        "KIRCHE": 3,
+        "FRIEDHOF": 6,
+        "KRYPTA": 2,
+        "SCHMUGGLERGANG": 2
+      },
+      "travel_local": {
+        "ladders": [
+          {
+            "name": "ChoirFoot",
+            "pos": [
+              11.265,
+              0.0,
+              -43.1
+            ],
+            "to": [
+              9.75,
+              4.2,
+              -43.1
+            ],
+            "yaw": -90.0,
+            "target": "to the organ loft",
+            "exit_face": 0.0,
+            "zone": "KIRCHE",
+            "line": [
+              11.265,
+              -43.1
+            ],
+            "face": 90.0,
+            "surface": "wood"
+          },
+          {
+            "name": "ChoirHead",
+            "pos": [
+              9.75,
+              4.2,
+              -43.1
+            ],
+            "to": [
+              11.265,
+              0.0,
+              -43.1
+            ],
+            "yaw": 90.0,
+            "target": "to the nave",
+            "down": true,
+            "zone": "KIRCHE",
+            "line": [
+              11.265,
+              -43.1
+            ],
+            "face": 90.0,
+            "surface": "wood"
+          },
+          {
+            "name": "TowerLadder_Foot",
+            "pos": [
+              5.4,
+              0.0,
+              42.1
+            ],
+            "yaw": 0.0,
+            "to": [
+              5.4,
+              6.2,
+              43.05
+            ],
+            "target": "the watchtower",
+            "line": [
+              5.4,
+              42.065
+            ],
+            "surface": "wood"
+          },
+          {
+            "name": "TowerLadder_Top",
+            "pos": [
+              5.4,
+              6.2,
+              43.05
+            ],
+            "yaw": 180.0,
+            "down": true,
+            "to": [
+              5.4,
+              0.0,
+              41.9
+            ],
+            "target": "the watchtower",
+            "line": [
+              5.4,
+              42.065
+            ],
+            "surface": "wood",
+            "face": 180.0
+          },
+          {
+            "name": "TowerLadder_Upper",
+            "pos": [
+              6.875,
+              6.2,
+              44.7
+            ],
+            "yaw": 0.0,
+            "to": [
+              6.8,
+              12.0,
+              46.4
+            ],
+            "target": "to the top platform",
+            "line": [
+              6.875,
+              45.085
+            ],
+            "surface": "wood",
+            "face": 180.0
+          },
+          {
+            "name": "TowerLadder_Head",
+            "pos": [
+              6.8,
+              12.0,
+              46.4
+            ],
+            "yaw": 180.0,
+            "down": true,
+            "to": [
+              6.875,
+              6.2,
+              44.7
+            ],
+            "target": "to the landing",
+            "line": [
+              6.875,
+              45.085
+            ],
+            "surface": "wood",
+            "face": 180.0
+          },
+          {
+            "name": "CellarHatch_Up",
+            "pos": [
+              6.6,
+              -3.2,
+              5.95
+            ],
+            "yaw": 180.0,
+            "to": [
+              5.45,
+              0.0,
+              5.6
+            ],
+            "zone": "OLD_CELLAR",
+            "target": "to the bar",
+            "locked_text": "The hatch is bolted from above",
+            "line": [
+              6.6,
+              5.68
+            ],
+            "surface": "wood"
+          },
+          {
+            "name": "CellarHatch_Down",
+            "pos": [
+              5.45,
+              0.0,
+              5.6
+            ],
+            "yaw": 180.0,
+            "down": true,
+            "to": [
+              6.6,
+              -3.2,
+              6.1
+            ],
+            "zone": "OLD_CELLAR",
+            "target": "into the Old Cellar",
+            "locked_text": "A bolted trapdoor",
+            "line": [
+              6.6,
+              5.68
+            ],
+            "surface": "wood"
+          }
+        ],
+        "ziplines": [
+          {
+            "name": "YardZip",
+            "pos": [
+              7.95,
+              14.0,
+              42.85
+            ],
+            "end": [
+              29.8,
+              2.75,
+              42.1
+            ],
+            "to": [
+              28.9,
+              0.0,
+              42.13
+            ],
+            "yaw": 135.0,
+            "speed": 9.0,
+            "hang": 2.7,
+            "sag": 0.45,
+            "target": "down to the hitching rail in the yard",
+            "up_target": "up to the watchtower",
+            "top_locked_text": "The winch is locked: the Carters' Yard is not open",
+            "straight_line_seconds": 2.73
+          },
+          {
+            "name": "InnZip",
+            "pos": [
+              3.25,
+              14.0,
+              42.45
+            ],
+            "end": [
+              1.6,
+              2.75,
+              19.6
+            ],
+            "to": [
+              1.66,
+              0.0,
+              20.5
+            ],
+            "yaw": 225.0,
+            "speed": 9.0,
+            "hang": 2.7,
+            "sag": 0.45,
+            "target": "down to the passage behind the inn",
+            "up_target": "up to the watchtower",
+            "top_locked_text": "The winch is locked: the Carters' Yard is not open",
+            "zone": "GROUNDS",
+            "locked_text": "The trolley is chained: the grounds are not open",
+            "straight_line_seconds": 2.84
+          },
+          {
+            "name": "BankZip",
+            "pos": [
+              2.9,
+              14.0,
+              47.35
+            ],
+            "end": [
+              -15.2,
+              2.75,
+              59.6
+            ],
+            "to": [
+              -14.45,
+              0.0,
+              59.1
+            ],
+            "yaw": -45.0,
+            "speed": 9.0,
+            "hang": 2.7,
+            "sag": 0.45,
+            "target": "down over the fence to the bank road",
+            "up_target": "up to the watchtower",
+            "top_locked_text": "The winch is locked: the Carters' Yard is not open",
+            "zone": "GROUNDS",
+            "locked_text": "The trolley is chained: the grounds are not open",
+            "straight_line_seconds": 2.73
+          }
+        ],
+        "climb_links": [
+          {
+            "name": "Climb_Choir",
+            "zone": "KIRCHE",
+            "line": [
+              11.265,
+              -43.1
+            ],
+            "bidirectional": true,
+            "drop": true,
+            "perch": 8.8,
+            "from": [
+              11.265,
+              0.0,
+              -43.1
+            ],
+            "to": [
+              9.75,
+              4.2,
+              -43.1
+            ]
+          },
+          {
+            "name": "Climb_Tower",
+            "zone": "YARD",
+            "from": [
+              5.4,
+              0.0,
+              42.1
+            ],
+            "to": [
+              5.4,
+              6.2,
+              43.35
+            ],
+            "bidirectional": true,
+            "line": [
+              5.4,
+              42.065
+            ],
+            "drop": true,
+            "perch": 5.3
+          },
+          {
+            "name": "Climb_TowerUpper",
+            "zone": "YARD",
+            "from": [
+              6.875,
+              6.2,
+              44.75
+            ],
+            "to": [
+              6.6,
+              12.0,
+              46.5
+            ],
+            "bidirectional": true,
+            "line": [
+              6.875,
+              45.085
+            ],
+            "drop": true,
+            "perch": 5.3
+          },
+          {
+            "name": "Climb_CellarHatch",
+            "zone": "OLD_CELLAR",
+            "from": [
+              6.6,
+              -3.2,
+              5.95
+            ],
+            "to": [
+              5.45,
+              0.0,
+              5.6
+            ],
+            "bidirectional": true
+          }
+        ],
+        "blast_walls": [
+          {
+            "id": "arch",
+            "front": 1,
+            "opens": "west ladder",
+            "pos": [
+              1.92,
+              -2,
+              10
+            ],
+            "yaw": 90,
+            "hp": 850,
+            "main": true,
+            "price": 350,
+            "look": "brick_cellar",
+            "buried": false,
+            "explosives": [
+              "frag",
+              "panzerschreck",
+              "panzerschreck_up",
+              "rifle_grenade",
+              "ashlight",
+              "ashlight_up",
+              "elmsfeuer",
+              "elmsfeuer_up",
+              "gramophone",
+              "rocket_jump",
+              "charge"
+            ]
+          },
+          {
+            "id": "cache",
+            "front": -1,
+            "opens": "dig cache",
+            "pos": [
+              22,
+              -8.8,
+              18
+            ],
+            "yaw": 90,
+            "hp": 1150,
+            "main": false,
+            "price": 0,
+            "look": "dirt",
+            "buried": true,
+            "explosives": [
+              "frag",
+              "panzerschreck",
+              "panzerschreck_up",
+              "rifle_grenade",
+              "ashlight",
+              "ashlight_up",
+              "elmsfeuer",
+              "elmsfeuer_up",
+              "gramophone",
+              "rocket_jump",
+              "charge"
+            ]
+          },
+          {
+            "id": "rail",
+            "front": -1,
+            "opens": "return drift",
+            "pos": [
+              10,
+              -17.8,
+              14
+            ],
+            "yaw": 0,
+            "hp": 1350,
+            "main": false,
+            "price": 0,
+            "look": "dirt",
+            "buried": false,
+            "explosives": [
+              "frag",
+              "panzerschreck",
+              "panzerschreck_up",
+              "rifle_grenade",
+              "ashlight",
+              "ashlight_up",
+              "elmsfeuer",
+              "elmsfeuer_up",
+              "gramophone",
+              "rocket_jump",
+              "charge"
+            ]
+          },
+          {
+            "id": "winze",
+            "front": -1,
+            "opens": "bottom shaft",
+            "pos": [
+              22,
+              -17.8,
+              10
+            ],
+            "yaw": 90,
+            "hp": 1600,
+            "main": true,
+            "price": 350,
+            "look": "dirt",
+            "buried": true,
+            "explosives": [
+              "frag",
+              "panzerschreck",
+              "panzerschreck_up",
+              "rifle_grenade",
+              "ashlight",
+              "ashlight_up",
+              "elmsfeuer",
+              "elmsfeuer_up",
+              "gramophone",
+              "rocket_jump",
+              "charge"
+            ]
+          }
+        ],
+        "exfil": {
+          "round": 10,
+          "target": "map01_kaltenbrunn",
+          "position": [
+            18.0,
+            0.0,
+            32.0
+          ],
+          "yaw": 0.0,
+          "zone": "STABLE",
+          "opens_zone": true,
+          "window_seconds": 90.0,
+          "retry_rounds": 3,
+          "cutscene": "exfil_m0_m1",
+          "label": "THE CARTERS' ROAD",
+          "vo_open": "OPR_EXFIL_OPEN_M0_01",
+          "vo_wait": "OPR_EXFIL_WAIT_01",
+          "vo_missed": "OPR_EXFIL_MISSED_M0_01"
+        },
+        "horses": [
+          {
+            "name": "YardHorse",
+            "pos": [
+              24.15,
+              0.0,
+              37.2
+            ],
+            "yaw": 0.0,
+            "rail": [
+              24.15,
+              0.0,
+              35.95
+            ],
+            "rail_yaw": 0.0,
+            "crossroads_routes": true,
+            "zones": [
+              "YARD",
+              "GROUNDS",
+              "CELLAR",
+              "LAGERKELLER",
+              "MASCHINENRAUM",
+              "OLD_CELLAR",
+              "TAPROOM",
+              "UPSTAIRS",
+              "STABLE",
+              "FORSTWEG",
+              "STELLUNG",
+              "HALLE_EINS",
+              "HALLE_ZWEI",
+              "SCHNEISE",
+              "FLUGFELD",
+              "FRIEDHOF",
+              "KIRCHE",
+              "KRYPTA",
+              "SCHMUGGLERGANG",
+              "GALLERIES",
+              "WORKINGS",
+              "BOTTOM"
+            ],
+            "look": "noriker"
+          }
+        ],
+        "motorcycles": [
+          {
+            "name": "Krad",
+            "pos": [
+              27.5,
+              0.0,
+              -3.6
+            ],
+            "yaw": 25.0,
+            "crossroads_routes": true,
+            "zones": [
+              "GROUNDS",
+              "CELLAR",
+              "LAGERKELLER",
+              "MASCHINENRAUM",
+              "OLD_CELLAR",
+              "TAPROOM",
+              "UPSTAIRS",
+              "STABLE",
+              "YARD",
+              "FORSTWEG",
+              "STELLUNG",
+              "HALLE_EINS",
+              "HALLE_ZWEI",
+              "SCHNEISE",
+              "FLUGFELD",
+              "FRIEDHOF",
+              "KIRCHE",
+              "KRYPTA",
+              "SCHMUGGLERGANG",
+              "GALLERIES",
+              "WORKINGS",
+              "BOTTOM"
+            ]
+          }
+        ],
+        "round_bosses": [
+          {
+            "round": 20,
+            "boss": "totenross",
+            "count": 1
+          },
+          {
+            "round": 30,
+            "boss": "totenross_fuhrmann",
+            "count": 1,
+            "arrival": {
+              "hooves_at": 16.0,
+              "scream_at": 19.0,
+              "spawn_at": 21.0
+            }
+          }
+        ],
+        "round_boss_arena": {
+          "zones": [
+            "YARD",
+            "GROUNDS",
+            "STABLE",
+            "SCHNEISE",
+            "FLUGFELD",
+            "HALLE_EINS",
+            "HALLE_ZWEI"
+          ],
+          "arrive": [
+            [
+              18.0,
+              0.0,
+              57.0
+            ]
+          ],
+          "exit": [
+            18.0,
+            0.0,
+            60.0
+          ],
+          "centre": [
+            18.0,
+            0.0,
+            42.0
+          ]
+        },
+        "strike_hatches": {
+          "CHURCH": {
+            "a": [
+              15.0,
+              0.0,
+              -46.0
+            ],
+            "b": [
+              39.8,
+              0.0,
+              -54.8
+            ],
+            "zones": [
+              "KIRCHE",
+              "FRIEDHOF"
+            ],
+            "exit": "Churchyard"
+          },
+          "YARD": {
+            "a": [
+              14.0,
+              0.0,
+              41.0
+            ],
+            "b": [
+              19.0,
+              0.0,
+              30.0
+            ],
+            "zones": [
+              "YARD",
+              "STABLE"
+            ],
+            "exit": "Stable"
+          },
+          "AIRFIELD": {
+            "a": [
+              -92.0,
+              0.0,
+              40.0
+            ],
+            "b": [
+              -60.29289,
+              0.0,
+              43.29289
+            ],
+            "zones": [
+              "FLUGFELD",
+              "FLUGFELD"
+            ],
+            "exit": "Eastern apron"
+          },
+          "RUNWAY": {
+            "a": [
+              -216.0,
+              0.0,
+              56.0
+            ],
+            "b": [
+              -390.0,
+              0.0,
+              56.0
+            ],
+            "zones": [
+              "FLUGFELD",
+              "FLUGFELD"
+            ],
+            "exit": "Runway threshold"
+          },
+          "CLEARING": {
+            "a": [
+              101.0,
+              0.0,
+              42.0
+            ],
+            "b": [
+              114.0,
+              0.0,
+              31.0
+            ],
+            "zones": [
+              "STELLUNG",
+              "STELLUNG"
+            ],
+            "exit": "Launch bunker"
+          }
+        },
+        "sherman": {
+          "route": [
+            [
+              56.0,
+              0.0,
+              74.3
+            ],
+            [
+              45.0,
+              0.0,
+              68.0
+            ],
+            [
+              32.0,
+              0.0,
+              60.5
+            ],
+            [
+              22.8,
+              0.0,
+              52.8
+            ]
+          ],
+          "arrive_round": 30,
+          "stuka_round": 40,
+          "drive_zones": [
+            "GROUNDS"
+          ]
+        },
+        "quests": [
+          {
+            "id": "map00_radio",
+            "source_sha256": "e2b4c5658aa44e7846dc127dfa172b98cffacbde10d463a95064c7aa58e11f73",
+            "steps": [
+              "s1_notes",
+              "s2_tune"
+            ]
+          }
+        ]
+      },
+      "baked_perks": [
+        "blastproof_bock",
+        "cutthroat_kirsch",
+        "hawkeye_brandy",
+        "ironhide_stout",
+        "ledger_lager",
+        "magpie_mead",
+        "marathon_malt",
+        "overclock_cordial",
+        "packmule_porter",
+        "rocket_man",
+        "second_wind",
+        "skyhook_sekt",
+        "trigger_tonic",
+        "twin_barrel"
+      ],
+      "layout": {
+        "perks": [
+          "ironhide_stout",
+          "second_wind",
+          "trigger_tonic",
+          "twin_barrel",
+          "marathon_malt",
+          "hawkeye_brandy",
+          "ledger_lager",
+          "packmule_porter",
+          "blastproof_bock",
+          "overclock_cordial",
+          "skyhook_sekt",
+          "magpie_mead",
+          "rocket_man",
+          "cutthroat_kirsch",
+          "mole_rat_rum"
+        ]
+      },
+      "deep": {
+        "bays": [
+          {
+            "centre": [
+              2,
+              -10,
+              10
+            ],
+            "name": "The Crawl",
+            "xz_size": [
+              8,
+              8
+            ]
+          },
+          {
+            "centre": [
+              10,
+              -10,
+              10
+            ],
+            "name": "Root Hall",
+            "xz_size": [
+              8,
+              8
+            ]
+          },
+          {
+            "centre": [
+              18,
+              -10,
+              10
+            ],
+            "name": "Smugglers' Chapel",
+            "xz_size": [
+              8,
+              8
+            ]
+          },
+          {
+            "centre": [
+              2,
+              -10,
+              18
+            ],
+            "name": "Tally Room",
+            "xz_size": [
+              8,
+              8
+            ]
+          },
+          {
+            "centre": [
+              10,
+              -10,
+              18
+            ],
+            "name": "Brine Cistern",
+            "xz_size": [
+              8,
+              8
+            ]
+          },
+          {
+            "centre": [
+              18,
+              -10,
+              18
+            ],
+            "name": "The Collapse",
+            "xz_size": [
+              8,
+              8
+            ]
+          },
+          {
+            "centre": [
+              26,
+              -10,
+              18
+            ],
+            "name": "Cache",
+            "xz_size": [
+              8,
+              8
+            ]
+          },
+          {
+            "centre": [
+              10,
+              -10,
+              42
+            ],
+            "name": "Rope Well",
+            "xz_size": [
+              8,
+              8
+            ]
+          },
+          {
+            "centre": [
+              26,
+              -10,
+              -46
+            ],
+            "name": "Ossuary",
+            "xz_size": [
+              8,
+              8
+            ]
+          },
+          {
+            "centre": [
+              2,
+              -19,
+              18
+            ],
+            "name": "Lift Shaft",
+            "xz_size": [
+              8,
+              8
+            ]
+          },
+          {
+            "centre": [
+              10,
+              -19,
+              18
+            ],
+            "name": "Rail Gallery",
+            "xz_size": [
+              8,
+              8
+            ]
+          },
+          {
+            "centre": [
+              18,
+              -19,
+              18
+            ],
+            "name": "Sidings",
+            "xz_size": [
+              8,
+              8
+            ]
+          },
+          {
+            "centre": [
+              2,
+              -19,
+              10
+            ],
+            "name": "Pump Hall",
+            "xz_size": [
+              8,
+              8
+            ]
+          },
+          {
+            "centre": [
+              10,
+              -19,
+              10
+            ],
+            "name": "Switch House",
+            "xz_size": [
+              8,
+              8
+            ]
+          },
+          {
+            "centre": [
+              18,
+              -19,
+              10
+            ],
+            "name": "Survey Office",
+            "xz_size": [
+              8,
+              8
+            ]
+          },
+          {
+            "centre": [
+              26,
+              -19,
+              10
+            ],
+            "name": "Winze",
+            "xz_size": [
+              8,
+              8
+            ]
+          },
+          {
+            "centre": [
+              26,
+              -27,
+              10
+            ],
+            "name": "The Bottom",
+            "xz_size": [
+              8,
+              8
+            ]
+          },
+          {
+            "centre": [
+              18,
+              -10,
+              -46
+            ],
+            "name": "Salt Drift",
+            "xz_size": [
+              8,
+              8
+            ]
+          },
+          {
+            "centre": [
+              18,
+              -10,
+              -38
+            ],
+            "name": "Salt Drift",
+            "xz_size": [
+              6,
+              8
+            ]
+          },
+          {
+            "centre": [
+              18,
+              -10,
+              -30
+            ],
+            "name": "Salt Drift",
+            "xz_size": [
+              6,
+              8
+            ]
+          },
+          {
+            "centre": [
+              18,
+              -10,
+              -22
+            ],
+            "name": "Salt Drift",
+            "xz_size": [
+              6,
+              8
+            ]
+          },
+          {
+            "centre": [
+              18,
+              -10,
+              -14
+            ],
+            "name": "Salt Drift",
+            "xz_size": [
+              6,
+              8
+            ]
+          },
+          {
+            "centre": [
+              18,
+              -10,
+              -6
+            ],
+            "name": "Salt Drift",
+            "xz_size": [
+              6,
+              8
+            ]
+          },
+          {
+            "centre": [
+              18,
+              -10,
+              2
+            ],
+            "name": "Salt Drift",
+            "xz_size": [
+              6,
+              8
+            ]
+          },
+          {
+            "centre": [
+              10,
+              -10,
+              26
+            ],
+            "name": "Well Drift",
+            "xz_size": [
+              6,
+              8
+            ]
+          },
+          {
+            "centre": [
+              10,
+              -10,
+              34
+            ],
+            "name": "Well Drift",
+            "xz_size": [
+              6,
+              8
+            ]
+          }
+        ],
+        "horizontal_bay_links": [
+          {
+            "a": [
+              2,
+              -10,
+              10
+            ],
+            "b": [
+              10,
+              -10,
+              10
+            ],
+            "seal": null
+          },
+          {
+            "a": [
+              2,
+              -10,
+              10
+            ],
+            "b": [
+              2,
+              -10,
+              18
+            ],
+            "seal": null
+          },
+          {
+            "a": [
+              10,
+              -10,
+              10
+            ],
+            "b": [
+              18,
+              -10,
+              10
+            ],
+            "seal": null
+          },
+          {
+            "a": [
+              10,
+              -10,
+              10
+            ],
+            "b": [
+              10,
+              -10,
+              18
+            ],
+            "seal": null
+          },
+          {
+            "a": [
+              18,
+              -10,
+              10
+            ],
+            "b": [
+              18,
+              -10,
+              18
+            ],
+            "seal": null
+          },
+          {
+            "a": [
+              2,
+              -10,
+              18
+            ],
+            "b": [
+              10,
+              -10,
+              18
+            ],
+            "seal": null
+          },
+          {
+            "a": [
+              10,
+              -10,
+              18
+            ],
+            "b": [
+              18,
+              -10,
+              18
+            ],
+            "seal": null
+          },
+          {
+            "a": [
+              10,
+              -10,
+              18
+            ],
+            "b": [
+              10,
+              -10,
+              26
+            ],
+            "seal": null
+          },
+          {
+            "a": [
+              18,
+              -10,
+              18
+            ],
+            "b": [
+              26,
+              -10,
+              18
+            ],
+            "seal": "cache"
+          },
+          {
+            "a": [
+              2,
+              -19,
+              18
+            ],
+            "b": [
+              10,
+              -19,
+              18
+            ],
+            "seal": null
+          },
+          {
+            "a": [
+              10,
+              -19,
+              18
+            ],
+            "b": [
+              18,
+              -19,
+              18
+            ],
+            "seal": null
+          },
+          {
+            "a": [
+              2,
+              -19,
+              10
+            ],
+            "b": [
+              10,
+              -19,
+              10
+            ],
+            "seal": null
+          },
+          {
+            "a": [
+              2,
+              -19,
+              10
+            ],
+            "b": [
+              2,
+              -19,
+              18
+            ],
+            "seal": null
+          },
+          {
+            "a": [
+              10,
+              -19,
+              10
+            ],
+            "b": [
+              18,
+              -19,
+              10
+            ],
+            "seal": null
+          },
+          {
+            "a": [
+              10,
+              -19,
+              10
+            ],
+            "b": [
+              10,
+              -19,
+              18
+            ],
+            "seal": "rail"
+          },
+          {
+            "a": [
+              18,
+              -19,
+              10
+            ],
+            "b": [
+              26,
+              -19,
+              10
+            ],
+            "seal": "winze"
+          },
+          {
+            "a": [
+              18,
+              -19,
+              10
+            ],
+            "b": [
+              18,
+              -19,
+              18
+            ],
+            "seal": null
+          },
+          {
+            "a": [
+              18,
+              -10,
+              -46
+            ],
+            "b": [
+              26,
+              -10,
+              -46
+            ],
+            "seal": null
+          },
+          {
+            "a": [
+              18,
+              -10,
+              -46
+            ],
+            "b": [
+              18,
+              -10,
+              -38
+            ],
+            "seal": null
+          },
+          {
+            "a": [
+              18,
+              -10,
+              -38
+            ],
+            "b": [
+              18,
+              -10,
+              -30
+            ],
+            "seal": null
+          },
+          {
+            "a": [
+              18,
+              -10,
+              -30
+            ],
+            "b": [
+              18,
+              -10,
+              -22
+            ],
+            "seal": null
+          },
+          {
+            "a": [
+              18,
+              -10,
+              -22
+            ],
+            "b": [
+              18,
+              -10,
+              -14
+            ],
+            "seal": null
+          },
+          {
+            "a": [
+              18,
+              -10,
+              -14
+            ],
+            "b": [
+              18,
+              -10,
+              -6
+            ],
+            "seal": null
+          },
+          {
+            "a": [
+              18,
+              -10,
+              -6
+            ],
+            "b": [
+              18,
+              -10,
+              2
+            ],
+            "seal": null
+          },
+          {
+            "a": [
+              18,
+              -10,
+              2
+            ],
+            "b": [
+              18,
+              -10,
+              10
+            ],
+            "seal": null
+          },
+          {
+            "a": [
+              10,
+              -10,
+              26
+            ],
+            "b": [
+              10,
+              -10,
+              34
+            ],
+            "seal": null
+          },
+          {
+            "a": [
+              10,
+              -10,
+              34
+            ],
+            "b": [
+              10,
+              -10,
+              42
+            ],
+            "seal": null
+          }
+        ],
+        "shafts": [
+          {
+            "name": "well",
+            "upper": [
+              10,
+              0,
+              40.35
+            ],
+            "lower": [
+              10,
+              -10,
+              42
+            ],
+            "scrip": 1000,
+            "seconds": 6.5,
+            "requirement": "YARD",
+            "open_flag": "deep_well"
+          },
+          {
+            "name": "ossuary",
+            "upper": [
+              28,
+              -3.2,
+              -46.8
+            ],
+            "lower": [
+              27.47,
+              -10,
+              -46.8
+            ],
+            "scrip": 1000,
+            "seconds": 4,
+            "requirement": "Door_Krypta physically open",
+            "open_flag": "deep_ossuary"
+          },
+          {
+            "name": "arch",
+            "upper": [
+              1.1,
+              -3.2,
+              10
+            ],
+            "lower": [
+              1.04,
+              -10,
+              10
+            ],
+            "scrip": 0,
+            "seconds": 3.4,
+            "requirement": "blast arch from Old Cellar",
+            "open_flag": "deep_arch"
+          },
+          {
+            "name": "lift",
+            "upper": [
+              0,
+              -10,
+              20
+            ],
+            "lower": [
+              0,
+              -19,
+              20
+            ],
+            "scrip": 1250,
+            "seconds": 5.5,
+            "requirement": "Tally",
+            "open_flag": "deep_lift"
+          },
+          {
+            "name": "winze",
+            "upper": [
+              26,
+              -19,
+              10
+            ],
+            "lower": [
+              26,
+              -27,
+              10
+            ],
+            "scrip": 0,
+            "seconds": 4,
+            "requirement": "blast winze",
+            "open_flag": "deep_winze"
+          },
+          {
+            "name": "dynamo",
+            "upper": [
+              36.55,
+              -4.4,
+              44.35
+            ],
+            "lower": [
+              36.55,
+              -10,
+              46
+            ],
+            "scrip": 0,
+            "seconds": 3.0,
+            "requirement": "Dynamo pair and panel",
+            "open_flag": "deep_dynamo"
+          },
+          {
+            "name": "airfield",
+            "upper": [
+              -65,
+              0,
+              44.35
+            ],
+            "lower": [
+              -65,
+              -10,
+              46
+            ],
+            "scrip": 750,
+            "seconds": 4.5,
+            "requirement": "Door_Airfield",
+            "open_flag": "deep_airfield"
+          },
+          {
+            "name": "rocket",
+            "upper": [
+              96,
+              0,
+              44.35
+            ],
+            "lower": [
+              96,
+              -10,
+              46
+            ],
+            "scrip": 750,
+            "seconds": 4.5,
+            "requirement": "Door_Rocket",
+            "open_flag": "deep_rocket"
+          },
+          {
+            "name": "grounds",
+            "upper": [
+              45,
+              0,
+              48.35
+            ],
+            "lower": [
+              45,
+              -10,
+              50
+            ],
+            "scrip": 750,
+            "seconds": 4.5,
+            "requirement": "Door_Gate or Door_Front",
+            "open_flag": "deep_grounds"
+          }
+        ],
+        "twin_gallery": {
+          "y": -10,
+          "xz_minmax_height": [
+            [
+              -69.0,
+              42.0,
+              -61.0,
+              53.0,
+              3.15
+            ],
+            [
+              -61.0,
+              47.0,
+              -6.0,
+              53.0,
+              3.75
+            ],
+            [
+              -6.0,
+              47.0,
+              26.0,
+              54.0,
+              8.4
+            ],
+            [
+              26.0,
+              47.0,
+              33.0,
+              53.0,
+              3.75
+            ],
+            [
+              33.0,
+              44.0,
+              40.0,
+              53.0,
+              3.15
+            ],
+            [
+              40.0,
+              47.0,
+              50.0,
+              53.0,
+              3.15
+            ],
+            [
+              50.0,
+              47.0,
+              92.0,
+              53.0,
+              3.75
+            ],
+            [
+              92.0,
+              42.0,
+              100.0,
+              53.0,
+              3.15
+            ],
+            [
+              -69.0,
+              53.0,
+              -61.0,
+              69.0,
+              4.5
+            ],
+            [
+              -39.0,
+              53.0,
+              -29.0,
+              69.0,
+              6.6
+            ],
+            [
+              62.0,
+              53.0,
+              72.0,
+              69.0,
+              5.6
+            ],
+            [
+              92.0,
+              53.0,
+              100.0,
+              69.0,
+              4.5
+            ],
+            [
+              -69.0,
+              69.0,
+              -6.0,
+              75.0,
+              3.75
+            ],
+            [
+              -6.0,
+              68.0,
+              26.0,
+              75.0,
+              8.4
+            ],
+            [
+              26.0,
+              69.0,
+              100.0,
+              75.0,
+              3.75
+            ],
+            [
+              6.0,
+              46.0,
+              14.0,
+              47.0,
+              3.15
+            ],
+            [
+              7.0,
+              54.0,
+              13.0,
+              68.0,
+              8.4
+            ]
+          ],
+          "pits": [
+            [
+              -6.0,
+              54.0,
+              7.0,
+              68.0,
+              8.4
+            ],
+            [
+              13.0,
+              54.0,
+              26.0,
+              68.0,
+              8.4
+            ]
+          ],
+          "well_link": [
+            [
+              10,
+              -10,
+              44.85
+            ],
+            [
+              10,
+              -10,
+              47.25
+            ]
+          ],
+          "pit_floor_xzy": [
+            -6,
+            54,
+            26,
+            68,
+            -13.85
+          ],
+          "ramps": [
+            [
+              [
+                -3,
+                -10,
+                54
+              ],
+              [
+                -3,
+                -13.85,
+                63
+              ]
+            ],
+            [
+              [
+                23,
+                -10,
+                54
+              ],
+              [
+                23,
+                -13.85,
+                63
+              ]
+            ]
+          ],
+          "lift_pads": [
+            [
+              3.5,
+              -10,
+              52.7
+            ],
+            [
+              3.5,
+              -13.85,
+              58.5
+            ]
+          ],
+          "lift_s": 3.4,
+          "shuttle": {
+            "stops": [
+              [
+                -65,
+                -10,
+                72
+              ],
+              [
+                96,
+                -10,
+                72
+              ]
+            ],
+            "end_buffers": [
+              -67.6,
+              98.6
+            ],
+            "scrip": 250,
+            "seconds": 9.0,
+            "cooldown_s": 20.0,
+            "max_players": 1,
+            "bot_ride": false
+          }
+        }
+      },
+      "surface_slabs_local_xz": [
+        [
+          -45,
+          -40,
+          70,
+          75
+        ],
+        [
+          70,
+          10,
+          135,
+          70
+        ],
+        [
+          -475,
+          -5,
+          -45,
+          85
+        ],
+        [
+          -10,
+          -60,
+          50,
+          -40
+        ]
+      ],
+      "carters_road_painted_xz": [
+        [
+          18,
+          32
+        ],
+        [
+          18,
+          48
+        ],
+        [
+          23.5,
+          54
+        ],
+        [
+          32,
+          60.5
+        ],
+        [
+          45,
+          68
+        ],
+        [
+          50,
+          70
+        ],
+        [
+          120,
+          98
+        ],
+        [
+          210,
+          150
+        ],
+        [
+          300,
+          190
+        ]
+      ],
+      "army_truck_xz": [
+        [
+          -14.8,
+          -7.75
+        ],
+        [
+          14.5,
+          -7.75
+        ],
+        [
+          54.6,
+          -7.75
+        ]
+      ]
+    },
+    {
+      "origin_world": [
+        190,
+        0,
+        150
+      ],
+      "map_id": "map01_kaltenbrunn",
+      "packed_scene_sha256": "73f306b56ffaef3d68830268777891c04c8e92d74e67e46cebd50d44faf45db7",
+      "nav_local": {
+        "min": [
+          -15.5,
+          -17.5,
+          0.5
+        ],
+        "max": [
+          101.5,
+          7.75,
+          138.5
+        ]
+      },
+      "nav_world": {
+        "min": [
+          174.5,
+          -17.5,
+          150.5
+        ],
+        "max": [
+          291.5,
+          7.75,
+          288.5
+        ]
+      },
+      "regions": [
+        {
+          "name": "Nav_A_MINEHEAD_0",
+          "mask": 1,
+          "enabled": true,
+          "vertices": 175,
+          "local_bounds": {
+            "min": [
+              0.75,
+              0.5,
+              0.5
+            ],
+            "max": [
+              39.25,
+              7.0,
+              31.25
+            ]
+          }
+        },
+        {
+          "name": "Nav_B_RAILYARD_1",
+          "mask": 2,
+          "enabled": true,
+          "vertices": 72,
+          "local_bounds": {
+            "min": [
+              40.75,
+              0.5,
+              14.75
+            ],
+            "max": [
+              59.25,
+              4.25,
+              47.25
+            ]
+          }
+        },
+        {
+          "name": "Nav_C_ADMIN_2",
+          "mask": 4,
+          "enabled": true,
+          "vertices": 123,
+          "local_bounds": {
+            "min": [
+              -15.5,
+              0.5,
+              8.5
+            ],
+            "max": [
+              -0.5,
+              7.75,
+              31.5
+            ]
+          }
+        },
+        {
+          "name": "Nav_D_BARRACKS_3",
+          "mask": 8,
+          "enabled": true,
+          "vertices": 132,
+          "local_bounds": {
+            "min": [
+              -15.5,
+              0.5,
+              32.5
+            ],
+            "max": [
+              39.5,
+              4.75,
+              45.5
+            ]
+          }
+        },
+        {
+          "name": "Nav_E_LIFT_4",
+          "mask": 16,
+          "enabled": true,
+          "vertices": 46,
+          "local_bounds": {
+            "min": [
+              20.5,
+              -12.5,
+              46.5
+            ],
+            "max": [
+              29.5,
+              6.75,
+              59.25
+            ]
+          }
+        },
+        {
+          "name": "Nav_M_STAIRS_5",
+          "mask": 32,
+          "enabled": true,
+          "vertices": 40,
+          "local_bounds": {
+            "min": [
+              -15.5,
+              -11.5,
+              46.5
+            ],
+            "max": [
+              -4.5,
+              4.75,
+              59.5
+            ]
+          }
+        },
+        {
+          "name": "Nav_F_CHAPEL_6",
+          "mask": 64,
+          "enabled": true,
+          "vertices": 141,
+          "local_bounds": {
+            "min": [
+              -15.5,
+              -11.5,
+              60.5
+            ],
+            "max": [
+              39.5,
+              2.75,
+              89.5
+            ]
+          }
+        },
+        {
+          "name": "Nav_G_GENERATOR_7",
+          "mask": 128,
+          "enabled": true,
+          "vertices": 96,
+          "local_bounds": {
+            "min": [
+              40.5,
+              -11.5,
+              60.5
+            ],
+            "max": [
+              83.5,
+              -1.25,
+              81.5
+            ]
+          }
+        },
+        {
+          "name": "Nav_H_LAB_8",
+          "mask": 256,
+          "enabled": true,
+          "vertices": 180,
+          "local_bounds": {
+            "min": [
+              52.5,
+              -11.5,
+              82.5
+            ],
+            "max": [
+              101.5,
+              -7.75,
+              97.5
+            ]
+          }
+        },
+        {
+          "name": "Nav_I_CORE_9",
+          "mask": 512,
+          "enabled": true,
+          "vertices": 143,
+          "local_bounds": {
+            "min": [
+              18.5,
+              -17.5,
+              83.75
+            ],
+            "max": [
+              75.75,
+              -12.0,
+              138.5
+            ]
+          }
+        }
+      ],
+      "links_local": [
+        {
+          "name": "Link_0_B_RAILYARD",
+          "a": [
+            38.8,
+            0.0,
+            25.0
+          ],
+          "b": [
+            41.2,
+            0.0,
+            25.0
+          ],
+          "mask": 2
+        },
+        {
+          "name": "Link_1_C_ADMIN",
+          "a": [
+            1.2,
+            0.0,
+            25.0
+          ],
+          "b": [
+            -1.2,
+            0.0,
+            25.0
+          ],
+          "mask": 4
+        },
+        {
+          "name": "Link_2_D_BARRACKS",
+          "a": [
+            -8.0,
+            0.0,
+            30.6
+          ],
+          "b": [
+            -8.0,
+            0.0,
+            33.4
+          ],
+          "mask": 8
+        },
+        {
+          "name": "Link_3_D_BARRACKS",
+          "a": [
+            41.2,
+            0.0,
+            40.0
+          ],
+          "b": [
+            38.8,
+            0.0,
+            40.0
+          ],
+          "mask": 8
+        },
+        {
+          "name": "Link_4_E_LIFT",
+          "a": [
+            25.0,
+            0.0,
+            44.6
+          ],
+          "b": [
+            25.0,
+            0.0,
+            47.4
+          ],
+          "mask": 16
+        },
+        {
+          "name": "Link_5_M_STAIRS",
+          "a": [
+            -10.0,
+            0.0,
+            44.6
+          ],
+          "b": [
+            -10.0,
+            0.0,
+            47.2
+          ],
+          "mask": 32
+        },
+        {
+          "name": "Link_6_M_STAIRS",
+          "a": [
+            -12.0,
+            -12.0,
+            58.6
+          ],
+          "b": [
+            -12.0,
+            -12.0,
+            61.4
+          ],
+          "mask": 32
+        },
+        {
+          "name": "Link_7_E_LIFT",
+          "a": [
+            25.0,
+            -12.0,
+            58.6
+          ],
+          "b": [
+            25.0,
+            -12.0,
+            61.4
+          ],
+          "mask": 16
+        },
+        {
+          "name": "Link_8_G_GENERATOR",
+          "a": [
+            38.6,
+            -12.0,
+            72.0
+          ],
+          "b": [
+            41.4,
+            -12.0,
+            72.0
+          ],
+          "mask": 128
+        },
+        {
+          "name": "Link_9_H_LAB",
+          "a": [
+            60.0,
+            -12.0,
+            80.6
+          ],
+          "b": [
+            60.0,
+            -12.0,
+            83.4
+          ],
+          "mask": 256
+        },
+        {
+          "name": "Link_10_I_CORE",
+          "a": [
+            20.0,
+            -12.0,
+            88.6
+          ],
+          "b": [
+            20.0,
+            -12.7,
+            91.4
+          ],
+          "mask": 512
+        },
+        {
+          "name": "Link_11_I_CORE",
+          "a": [
+            44.5,
+            -12.0,
+            80.6
+          ],
+          "b": [
+            44.5,
+            -12.7,
+            84.2
+          ],
+          "mask": 512
+        },
+        {
+          "name": "Link_12_I_CORE",
+          "a": [
+            74.0,
+            -12.0,
+            96.6
+          ],
+          "b": [
+            74.0,
+            -12.7,
+            99.8
+          ],
+          "mask": 512
+        }
+      ],
+      "zones": [
+        {
+          "id": "A_MINEHEAD",
+          "name": "Minehead Yard",
+          "local_xz": [
+            0.0,
+            0.0,
+            40.0,
+            32.0
+          ],
+          "y": [
+            -1.5,
+            9.0
+          ]
+        },
+        {
+          "id": "B_RAILYARD",
+          "name": "Rail Yard",
+          "local_xz": [
+            40.0,
+            14.0,
+            60.0,
+            48.0
+          ],
+          "y": [
+            -1.5,
+            9.0
+          ]
+        },
+        {
+          "id": "C_ADMIN",
+          "name": "Administration Block",
+          "local_xz": [
+            -16.0,
+            8.0,
+            0.0,
+            32.0
+          ],
+          "y": [
+            -1.5,
+            9.0
+          ]
+        },
+        {
+          "id": "D_BARRACKS",
+          "name": "Barracks & Mess Hall",
+          "local_xz": [
+            -16.0,
+            32.0,
+            40.0,
+            46.0
+          ],
+          "y": [
+            -1.5,
+            9.0
+          ]
+        },
+        {
+          "id": "E_LIFT",
+          "name": "Lift Shaft",
+          "local_xz": [
+            20.0,
+            46.0,
+            30.0,
+            60.0
+          ],
+          "y": [
+            -13.5,
+            9.0
+          ]
+        },
+        {
+          "id": "M_STAIRS",
+          "name": "Maintenance Stairs",
+          "local_xz": [
+            -16.0,
+            46.0,
+            -4.0,
+            60.0
+          ],
+          "y": [
+            -13.5,
+            5.0
+          ]
+        },
+        {
+          "id": "F_CHAPEL",
+          "name": "Salt Chapel",
+          "local_xz": [
+            -16.0,
+            60.0,
+            40.0,
+            90.0
+          ],
+          "y": [
+            -13.5,
+            3.0
+          ]
+        },
+        {
+          "id": "G_GENERATOR",
+          "name": "Generator Hall",
+          "local_xz": [
+            40.0,
+            60.0,
+            84.0,
+            82.0
+          ],
+          "y": [
+            -13.5,
+            -1.0
+          ]
+        },
+        {
+          "id": "H_LAB",
+          "name": "Laboratory Wing",
+          "local_xz": [
+            52.0,
+            82.0,
+            102.0,
+            98.0
+          ],
+          "y": [
+            -13.5,
+            -7.0
+          ]
+        },
+        {
+          "id": "I_CORE",
+          "name": "Core Vault",
+          "local_xz": [
+            17.0,
+            82.0,
+            77.0,
+            139.0
+          ],
+          "y": [
+            -19.5,
+            -12.4
+          ]
+        }
+      ],
+      "zone_bbox_local_xz": [
+        -16.0,
+        0.0,
+        102.0,
+        139.0
+      ],
+      "minimap_local_rect_xzwh": [
+        -28.0,
+        -12.0,
+        142.0,
+        163.0
+      ],
+      "minimap_pixels": [
+        1136,
+        1304
+      ],
+      "minimap_world_rect_xzwh": [
+        162.0,
+        138.0,
+        142.0,
+        163.0
+      ],
+      "minimap_connectors_local": [
+        {
+          "kind": "stairs",
+          "a": [
+            -13.7,
+            -0.18,
+            24.45
+          ],
+          "b": [
+            -13.7,
+            3.8,
+            24.45
+          ],
+          "floor_a": 2,
+          "floor_b": 3
+        },
+        {
+          "kind": "stairs",
+          "a": [
+            20.0,
+            -18.18,
+            95.45
+          ],
+          "b": [
+            20.0,
+            -12.0,
+            95.45
+          ],
+          "floor_a": 0,
+          "floor_b": 1
+        },
+        {
+          "kind": "stairs",
+          "a": [
+            44.5,
+            -18.19,
+            91.47
+          ],
+          "b": [
+            44.5,
+            -12.0,
+            91.47
+          ],
+          "floor_a": 0,
+          "floor_b": 1
+        },
+        {
+          "kind": "stairs",
+          "a": [
+            74.0,
+            -18.18,
+            104.96
+          ],
+          "b": [
+            74.0,
+            -12.0,
+            104.96
+          ],
+          "floor_a": 0,
+          "floor_b": 1
+        },
+        {
+          "kind": "lift",
+          "a": [
+            25.0,
+            -12.0,
+            51.0
+          ],
+          "b": [
+            25.0,
+            0.0,
+            51.0
+          ],
+          "floor_a": 1,
+          "floor_b": 2
+        }
+      ],
+      "door_count": 11,
+      "doors": [
+        {
+          "name": "Door_RailYard",
+          "kind": "door",
+          "local": [
+            40.0,
+            0.0,
+            25.0
+          ],
+          "world": [
+            230.0,
+            0.0,
+            175.0
+          ],
+          "door_id": "door_a_b",
+          "opens_zone": "B_RAILYARD",
+          "requires_power": false,
+          "scrip": 750,
+          "label": "Rail Yard",
+          "also_opens": [],
+          "size": [
+            2.6,
+            2.4,
+            0.25
+          ],
+          "zone_pair": "A_MINEHEAD-B_RAILYARD"
+        },
+        {
+          "name": "Door_Admin",
+          "kind": "door",
+          "local": [
+            0.0,
+            0.0,
+            25.0
+          ],
+          "world": [
+            190.0,
+            0.0,
+            175.0
+          ],
+          "door_id": "door_a_c",
+          "opens_zone": "C_ADMIN",
+          "requires_power": false,
+          "scrip": 1000,
+          "label": "Administration",
+          "also_opens": [],
+          "size": [
+            2.6,
+            2.4,
+            0.25
+          ],
+          "zone_pair": "A_MINEHEAD-C_ADMIN"
+        },
+        {
+          "name": "Door_Barracks_C",
+          "kind": "door",
+          "local": [
+            -8.0,
+            0.0,
+            32.0
+          ],
+          "world": [
+            182.0,
+            0.0,
+            182.0
+          ],
+          "door_id": "door_barracks",
+          "opens_zone": "D_BARRACKS",
+          "requires_power": false,
+          "scrip": 1250,
+          "label": "Barracks",
+          "link_group": "barracks",
+          "also_opens": [],
+          "size": [
+            2.6,
+            2.4,
+            0.25
+          ],
+          "zone_pair": "C_ADMIN-D_BARRACKS"
+        },
+        {
+          "name": "Door_Barracks_B",
+          "kind": "door",
+          "local": [
+            40.0,
+            0.0,
+            40.0
+          ],
+          "world": [
+            230.0,
+            0.0,
+            190.0
+          ],
+          "door_id": "door_barracks",
+          "opens_zone": "D_BARRACKS",
+          "requires_power": false,
+          "scrip": 1250,
+          "label": "Barracks",
+          "link_group": "barracks",
+          "also_opens": [],
+          "size": [
+            2.6,
+            2.4,
+            0.25
+          ],
+          "zone_pair": "B_RAILYARD-D_BARRACKS"
+        },
+        {
+          "name": "Door_Lift",
+          "kind": "door",
+          "local": [
+            25.0,
+            0.0,
+            46.0
+          ],
+          "world": [
+            215.0,
+            0.0,
+            196.0
+          ],
+          "door_id": "door_lift",
+          "opens_zone": "E_LIFT",
+          "requires_power": false,
+          "scrip": 1250,
+          "label": "Lift",
+          "also_opens": [
+            "F_CHAPEL"
+          ],
+          "size": [
+            2.6,
+            2.4,
+            0.25
+          ],
+          "zone_pair": "D_BARRACKS-E_LIFT"
+        },
+        {
+          "name": "Door_Stairs",
+          "kind": "door",
+          "local": [
+            -10.0,
+            0.0,
+            46.0
+          ],
+          "world": [
+            180.0,
+            0.0,
+            196.0
+          ],
+          "door_id": "door_stairs",
+          "opens_zone": "M_STAIRS",
+          "requires_power": false,
+          "scrip": 1500,
+          "label": "Maintenance Stairs",
+          "also_opens": [
+            "F_CHAPEL"
+          ],
+          "size": [
+            2.6,
+            2.4,
+            0.25
+          ],
+          "zone_pair": "D_BARRACKS-M_STAIRS"
+        },
+        {
+          "name": "Door_Generator",
+          "kind": "door",
+          "local": [
+            40.0,
+            -12.0,
+            72.0
+          ],
+          "world": [
+            230.0,
+            -12.0,
+            222.0
+          ],
+          "door_id": "door_gen",
+          "opens_zone": "G_GENERATOR",
+          "requires_power": false,
+          "scrip": 1500,
+          "label": "Generator Hall",
+          "also_opens": [],
+          "size": [
+            2.6,
+            2.4,
+            0.25
+          ],
+          "zone_pair": "F_CHAPEL-G_GENERATOR"
+        },
+        {
+          "name": "Door_Lab",
+          "kind": "door",
+          "local": [
+            60.0,
+            -12.0,
+            82.0
+          ],
+          "world": [
+            250.0,
+            -12.0,
+            232.0
+          ],
+          "door_id": "door_lab",
+          "opens_zone": "H_LAB",
+          "requires_power": true,
+          "scrip": 2000,
+          "label": "Laboratory Wing",
+          "also_opens": [],
+          "size": [
+            2.6,
+            2.4,
+            0.25
+          ],
+          "zone_pair": "G_GENERATOR-H_LAB"
+        },
+        {
+          "name": "BlastDoor_F",
+          "kind": "blast_door",
+          "local": [
+            20.0,
+            -12.0,
+            90.0
+          ],
+          "world": [
+            210.0,
+            -12.0,
+            240.0
+          ],
+          "flag": "core_vault_open",
+          "locked": true,
+          "scrip": 0,
+          "label": "Blast door",
+          "also_opens": [],
+          "size": [
+            4.0,
+            3.0,
+            0.4
+          ],
+          "zone_pair": "F_CHAPEL-I_CORE"
+        },
+        {
+          "name": "BlastDoor_G",
+          "kind": "blast_door",
+          "local": [
+            44.5,
+            -12.0,
+            82.0
+          ],
+          "world": [
+            234.5,
+            -12.0,
+            232.0
+          ],
+          "flag": "core_vault_open",
+          "locked": true,
+          "scrip": 0,
+          "label": "Blast door",
+          "also_opens": [],
+          "size": [
+            5.0,
+            3.0,
+            0.4
+          ],
+          "zone_pair": "G_GENERATOR-I_CORE"
+        },
+        {
+          "name": "BlastDoor_H",
+          "kind": "blast_door",
+          "local": [
+            74.0,
+            -12.0,
+            98.0
+          ],
+          "world": [
+            264.0,
+            -12.0,
+            248.0
+          ],
+          "flag": "core_vault_open",
+          "locked": true,
+          "scrip": 0,
+          "label": "Blast door",
+          "also_opens": [],
+          "size": [
+            4.0,
+            3.0,
+            0.4
+          ],
+          "zone_pair": "H_LAB-I_CORE"
+        }
+      ],
+      "other_portals_and_landmarks": [
+        {
+          "name": "PlayerSpawn1",
+          "kind": "player_spawn",
+          "local": [
+            7.0,
+            0.0,
+            28.3
+          ],
+          "world": [
+            197.0,
+            0.0,
+            178.3
+          ]
+        },
+        {
+          "name": "PlayerSpawn2",
+          "kind": "player_spawn",
+          "local": [
+            13.0,
+            0.0,
+            28.3
+          ],
+          "world": [
+            203.0,
+            0.0,
+            178.3
+          ]
+        },
+        {
+          "name": "PlayerSpawn3",
+          "kind": "player_spawn",
+          "local": [
+            7.0,
+            0.0,
+            29.7
+          ],
+          "world": [
+            197.0,
+            0.0,
+            179.7
+          ]
+        },
+        {
+          "name": "PlayerSpawn4",
+          "kind": "player_spawn",
+          "local": [
+            13.0,
+            0.0,
+            29.7
+          ],
+          "world": [
+            203.0,
+            0.0,
+            179.7
+          ]
+        },
+        {
+          "name": "Hauptschalter",
+          "kind": "power_switch",
+          "local": [
+            46.5,
+            -11.7,
+            61.2
+          ],
+          "world": [
+            236.5,
+            -11.7,
+            211.2
+          ]
+        },
+        {
+          "name": "Lift",
+          "kind": "lift",
+          "local": [
+            25.0,
+            0.0,
+            51.0
+          ],
+          "world": [
+            215.0,
+            0.0,
+            201.0
+          ]
+        },
+        {
+          "name": "YardGate",
+          "kind": "yard_gate",
+          "local": [
+            20.0,
+            0.0,
+            -0.45
+          ],
+          "world": [
+            210.0,
+            0.0,
+            149.55
+          ]
+        },
+        {
+          "name": "Altar",
+          "kind": "altar_reliquary",
+          "local": [
+            12.0,
+            -12.0,
+            81.8
+          ],
+          "world": [
+            202.0,
+            -12.0,
+            231.8
+          ]
+        },
+        {
+          "name": "PartitionDoor",
+          "kind": "swing_door",
+          "local": [
+            -9.8,
+            3.8,
+            15.85
+          ],
+          "world": [
+            180.2,
+            3.8,
+            165.85
+          ]
+        }
+      ],
+      "spawn_markers_by_zone": {
+        "A_MINEHEAD": 6,
+        "B_RAILYARD": 4,
+        "C_ADMIN": 3,
+        "D_BARRACKS": 4,
+        "E_LIFT": 1,
+        "F_CHAPEL": 6,
+        "G_GENERATOR": 4,
+        "H_LAB": 6,
+        "I_CORE": 3
+      },
+      "travel_local": {
+        "ladders": [
+          {
+            "name": "HeadframeLadder_Foot",
+            "pos": [
+              14.3,
+              0.0,
+              15.0
+            ],
+            "yaw": 90.0,
+            "to": [
+              15.95,
+              6.0,
+              15.0
+            ],
+            "target": "the headframe",
+            "line": [
+              14.345,
+              15.0
+            ],
+            "surface": "metal"
+          },
+          {
+            "name": "HeadframeLadder_Top",
+            "pos": [
+              15.75,
+              6.0,
+              15.0
+            ],
+            "yaw": -90.0,
+            "down": true,
+            "to": [
+              14.1,
+              0.0,
+              15.0
+            ],
+            "target": "the headframe",
+            "line": [
+              14.345,
+              15.0
+            ],
+            "surface": "metal",
+            "face": -90.0
+          }
+        ],
+        "ziplines": [
+          {
+            "name": "EastZip",
+            "pos": [
+              25.25,
+              8.0,
+              18.3
+            ],
+            "end": [
+              36.4,
+              2.75,
+              26.8
+            ],
+            "to": [
+              35.68,
+              0.0,
+              26.25
+            ],
+            "yaw": 90.0,
+            "speed": 9.0,
+            "hang": 2.7,
+            "sag": 0.45,
+            "target": "down the east lane to the Rail Yard door",
+            "straight_line_seconds": 1.66
+          },
+          {
+            "name": "WestZip",
+            "pos": [
+              14.75,
+              8.0,
+              18.3
+            ],
+            "end": [
+              3.6,
+              2.75,
+              22.6
+            ],
+            "to": [
+              4.44,
+              0.0,
+              22.28
+            ],
+            "yaw": -90.0,
+            "speed": 9.0,
+            "hang": 2.7,
+            "sag": 0.45,
+            "target": "down the west lane to the Administration door",
+            "straight_line_seconds": 1.45
+          }
+        ],
+        "climb_links": [
+          {
+            "name": "Climb_Headframe",
+            "zone": "A_MINEHEAD",
+            "from": [
+              14.3,
+              0.0,
+              15.0
+            ],
+            "to": [
+              15.95,
+              6.0,
+              15.0
+            ],
+            "bidirectional": true,
+            "line": [
+              14.345,
+              15.0
+            ],
+            "drop": true,
+            "perch": 10.0
+          }
+        ],
+        "lift": {
+          "ride_seconds": 25.0,
+          "cooldown_seconds": 60.0
+        },
+        "blast_door": {
+          "open_seconds": 3.0
+        },
+        "exfil": {
+          "round": 30,
+          "target": "map02_totenhafen",
+          "position": [
+            24.4,
+            0.0,
+            2.4
+          ],
+          "yaw": 180.0,
+          "zone": "A_MINEHEAD",
+          "opens_zone": false,
+          "window_seconds": 90.0,
+          "retry_rounds": 3,
+          "cutscene": "exfil_m1_m2",
+          "label": "THE NORTH GATE",
+          "vo_open": "OPR_EXFIL_OPEN_01",
+          "vo_wait": "OPR_EXFIL_WAIT_01",
+          "vo_missed": "OPR_EXFIL_MISSED_01"
+        },
+        "horses": [
+          {
+            "name": "YardHorse",
+            "pos": [
+              37.65,
+              0.0,
+              19.0
+            ],
+            "yaw": -90.0,
+            "rail": [
+              38.9,
+              0.0,
+              19.0
+            ],
+            "rail_yaw": -90.0,
+            "zones": [
+              "A_MINEHEAD",
+              "B_RAILYARD"
+            ],
+            "look": "noriker"
+          }
+        ],
+        "round_bosses": [
+          {
+            "round": 20,
+            "boss": "totenross",
+            "count": 1
+          },
+          {
+            "round": 30,
+            "boss": "totenross_fuhrmann",
+            "count": 1,
+            "arrival": {
+              "hooves_at": 20.0,
+              "scream_at": 23.0,
+              "spawn_at": 25.0
+            }
+          }
+        ],
+        "round_boss_arena": {
+          "zones": [
+            "A_MINEHEAD",
+            "B_RAILYARD"
+          ],
+          "arrive": [
+            [
+              33.0,
+              0.0,
+              1.8
+            ]
+          ],
+          "centre": [
+            20.0,
+            0.0,
+            26.0
+          ]
+        },
+        "strike_hatches": {
+          "MINEHEAD": {
+            "a": [
+              21.54509,
+              0.0,
+              20.75528
+            ],
+            "b": [
+              36.0,
+              0.0,
+              25.0
+            ],
+            "zones": [
+              "A_MINEHEAD",
+              "A_MINEHEAD"
+            ],
+            "exit": "Eastern shaft"
+          },
+          "RAIL YARD": {
+            "a": [
+              49.29289,
+              0.0,
+              30.29289
+            ],
+            "b": [
+              44.0,
+              0.0,
+              42.0
+            ],
+            "zones": [
+              "B_RAILYARD",
+              "B_RAILYARD"
+            ],
+            "exit": "South sidings"
+          },
+          "BARRACKS": {
+            "a": [
+              12.0,
+              0.0,
+              40.0
+            ],
+            "b": [
+              24.0,
+              0.0,
+              43.0
+            ],
+            "zones": [
+              "D_BARRACKS",
+              "D_BARRACKS"
+            ],
+            "exit": "East bunks"
+          },
+          "ADMIN": {
+            "a": [
+              -8.0,
+              0.0,
+              20.0
+            ],
+            "b": [
+              -4.0,
+              0.0,
+              28.0
+            ],
+            "zones": [
+              "C_ADMIN",
+              "C_ADMIN"
+            ],
+            "exit": "South office"
+          }
+        },
+        "sherman": {
+          "route": [
+            [
+              48.0,
+              0.0,
+              -24.0
+            ],
+            [
+              46.0,
+              0.0,
+              -17.0
+            ],
+            [
+              32.0,
+              0.0,
+              -14.0
+            ],
+            [
+              21.0,
+              0.0,
+              -12.0
+            ],
+            [
+              20.0,
+              0.0,
+              4.4
+            ]
+          ],
+          "arrive_round": 30,
+          "stuka_round": 40,
+          "drive_zones": [
+            "A_MINEHEAD"
+          ],
+          "stuka_target": [
+            52.5,
+            3.0,
+            33.0
+          ]
+        },
+        "quests": [
+          {
+            "id": "map01_requiem",
+            "source_sha256": "5d30bec051153135b50fcd8bb86e5e970cd73169d48439c9066caf390dac37e0",
+            "steps": [
+              "s0_power",
+              "s1_vault",
+              "s2a_radios",
+              "s2b_switchboard",
+              "s3_build",
+              "s4_key",
+              "s5_reliquary",
+              "s6_bells",
+              "s7_drummer",
+              "s8a_place",
+              "s8b_charge",
+              "s9_heartstorm",
+              "s10_ending"
+            ]
+          },
+          {
+            "id": "map01_song",
+            "source_sha256": "ac03d97de3131e95cadd15395d4e7758220131dea53551ff4935294337583feb",
+            "steps": [
+              "s1_cylinders",
+              "s2_phonograph"
+            ]
+          },
+          {
+            "id": "map01_wren_tag",
+            "source_sha256": "b146a7514ef680e4e2540fc904bee6328606bd7c2343efa54f0d665fc32ebc41",
+            "steps": [
+              "s1_tag"
+            ]
+          }
+        ]
+      },
+      "baked_perks": [
+        "blastproof_bock",
+        "hawkeye_brandy",
+        "ironhide_stout",
+        "ledger_lager",
+        "marathon_malt",
+        "overclock_cordial",
+        "packmule_porter",
+        "second_wind",
+        "skyhook_sekt",
+        "trigger_tonic",
+        "twin_barrel"
+      ],
+      "layout": {
+        "perks": [
+          "second_wind",
+          "ironhide_stout",
+          "marathon_malt",
+          "twin_barrel",
+          "trigger_tonic",
+          "hawkeye_brandy",
+          "packmule_porter",
+          "blastproof_bock"
+        ]
+      },
+      "terrain_shelf_local_xz": [
+        -40,
+        -25,
+        100,
+        58
+      ],
+      "scenic_rail_local_xyz": [
+        [
+          48,
+          -0.05,
+          13
+        ],
+        [
+          48,
+          -0.05,
+          -30
+        ],
+        [
+          70,
+          -4,
+          -52
+        ],
+        [
+          112,
+          -9,
+          -62
+        ],
+        [
+          158,
+          -14,
+          -64
+        ],
+        [
+          206,
+          -19,
+          -92
+        ],
+        [
+          252,
+          -23,
+          -140
+        ]
+      ],
+      "track_centres_local_x": [
+        44,
+        52,
+        57
+      ],
+      "track_span_z": [
+        14.2,
+        47.8
+      ],
+      "stair_flights_local": [
+        [
+          [
+            -14,
+            0,
+            48
+          ],
+          [
+            -14,
+            -4,
+            54
+          ]
+        ],
+        [
+          [
+            -7,
+            -4,
+            54
+          ],
+          [
+            -7,
+            -8,
+            48
+          ]
+        ],
+        [
+          [
+            -14,
+            -8,
+            48
+          ],
+          [
+            -14,
+            -12,
+            54
+          ]
+        ]
+      ]
+    }
+  ],
+  "proposal": {
+    "seam_to_north_gate": {
+      "points": [
+        [
+          37,
+          0,
+          63
+        ],
+        [
+          50,
+          0,
+          70
+        ],
+        [
+          120,
+          0,
+          98
+        ],
+        [
+          181,
+          0,
+          133.244
+        ],
+        [
+          199,
+          0,
+          139
+        ],
+        [
+          210,
+          0,
+          145
+        ],
+        [
+          210,
+          0,
+          150
+        ]
+      ],
+      "metres": 197.03,
+      "walk_s": 43.79,
+      "sprint_s": 28.98
+    },
+    "old_exfil_to_north_gate": {
+      "points": [
+        [
+          18,
+          0,
+          32
+        ],
+        [
+          18,
+          0,
+          48
+        ],
+        [
+          23.5,
+          0,
+          54
+        ],
+        [
+          32,
+          0,
+          60.5
+        ],
+        [
+          37,
+          0,
+          63
+        ],
+        [
+          50,
+          0,
+          70
+        ],
+        [
+          120,
+          0,
+          98
+        ],
+        [
+          181,
+          0,
+          133.244
+        ],
+        [
+          199,
+          0,
+          139
+        ],
+        [
+          210,
+          0,
+          145
+        ],
+        [
+          210,
+          0,
+          150
+        ]
+      ],
+      "metres": 237.46,
+      "walk_s": 52.77,
+      "sprint_s": 34.92
+    },
+    "surface_rail": {
+      "points": [
+        [
+          63,
+          0,
+          77
+        ],
+        [
+          84,
+          0,
+          78
+        ],
+        [
+          120,
+          0,
+          88
+        ],
+        [
+          172,
+          0,
+          106
+        ],
+        [
+          219,
+          0,
+          111
+        ],
+        [
+          232,
+          0,
+          115
+        ],
+        [
+          238,
+          0,
+          120
+        ],
+        [
+          238,
+          0,
+          163
+        ]
+      ],
+      "metres": 225.09
+    },
+    "underground": {
+      "points": [
+        [
+          100,
+          -10,
+          66
+        ],
+        [
+          116,
+          -10,
+          66
+        ],
+        [
+          132,
+          -10.25,
+          76
+        ],
+        [
+          142,
+          -10.5,
+          98
+        ],
+        [
+          146,
+          -11.5,
+          198
+        ],
+        [
+          153,
+          -11.9,
+          217
+        ],
+        [
+          164,
+          -12,
+          227
+        ],
+        [
+          174,
+          -12,
+          227
+        ]
+      ],
+      "metres": 204.24,
+      "nominal_s": 22,
+      "departure_requires": [
+        "shared power on",
+        "F_CHAPEL open"
+      ],
+      "car_clear_width_m": 4.0,
+      "entrance_link": [
+        [
+          98,
+          -10,
+          66
+        ],
+        [
+          100,
+          -10,
+          66
+        ]
+      ],
+      "exit_link": [
+        [
+          174,
+          -12,
+          227
+        ],
+        [
+          177,
+          -12,
+          227
+        ]
+      ]
+    },
+    "strip": {
+      "new_xz": [
+        270,
+        173,
+        610,
+        189
+      ],
+      "new_centre": [
+        440,
+        0,
+        181
+      ],
+      "existing": {
+        "center": [
+          -230.0,
+          0.0,
+          66.0
+        ],
+        "dir": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "length": 340.0,
+        "width": 16.0
+      },
+      "old_bounds": {
+        "center": [
+          12.0,
+          20.0
+        ],
+        "warn_m": 800.0,
+        "turn_m": 900.0,
+        "ceiling": 700.0,
+        "ceiling_soft": 600.0
+      },
+      "centres_distance_m": 679.8,
+      "proposed_flight_centre_xz": [
+        105,
+        123.5
+      ],
+      "proposed_warning_m": 1250,
+      "proposed_turn_m": 1400,
+      "bomber_block_s": 32,
+      "fighter_cruise_reference_mps": 85.0
+    },
+    "world_zone_rect_xz_excluding_new_strip": [
+      -473,
+      -58,
+      292,
+      289
+    ],
+    "minimap_existing_maps_union_xz": [
+      -485,
+      -70.081,
+      304,
+      301
+    ],
+    "minimap_candidate_incl_apron_xz": [
+      -485,
+      -71,
+      630,
+      301
+    ],
+    "drawing_plan": "Half-local floor atlas with separate route and airfield sheets. Keep each original POI and each door ID in its own district namespace."
+  },
+  "input_bytes": {
+    "docs/PERFORMANCE.md": 14752,
+    "docs/BOT_AI.md": 123628,
+    "docs/ONLINE.md": 24344,
+    "docs/MINIMAP.md": 5433,
+    "docs/u36/DEEP_LAYOUT.md": 2930,
+    "data/gravelight/map00.json": 23471,
+    "data/gravelight/map01.json": 13571,
+    "data/gravelight/perks.json": 31115,
+    "data/gravelight/perk_layout.json": 4906,
+    "data/gravelight/sherman.json": 11382,
+    "data/gravelight/vehicle_bots.json": 14379,
+    "data/gravelight/rail_stock.json": 1672,
+    "data/gravelight/crossroads.json": 2897,
+    "data/gravelight/player.json": 2280,
+    "data/gravelight/strike_routes.json": 2256,
+    "data/gravelight/army_transport.json": 124,
+    "data/gravelight/jet.json": 26881,
+    "data/gravelight/jet_assist.json": 8399,
+    "data/gravelight/jet_bailout.json": 8488,
+    "data/gravelight/jet_controls.json": 7903,
+    "data/gravelight/jet_flak.json": 10069,
+    "data/gravelight/jet_landing.json": 3737,
+    "data/gravelight/jet_perf.json": 2392,
+    "data/gravelight/jet_weapons.json": 9091,
+    "data/gravelight/quests/map00_radio.json": 3900,
+    "data/gravelight/quests/map01_requiem.json": 15176,
+    "data/gravelight/quests/map01_song.json": 2640,
+    "data/gravelight/quests/map01_wren_tag.json": 698,
+    "data/gravelight/quests/map02_letzte_fahrt.json": 9405,
+    "data/gravelight/quests/map04a_jette.json": 1602,
+    "data/gravelight/quests/map04b_crew_tags.json": 2625,
+    "data/gravelight/quests/map04c_cage.json": 1418,
+    "data/gravelight/quests/map04d_smile.json": 1397,
+    "data/gravelight/quests/map04_kuendigung.json": 17963
+  }
+}

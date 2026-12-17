@@ -1528,3 +1528,17 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-441** Keep the sandbox offline and local to the range. Separate appearance from passive. Block all profile progression, limit to nine compatible enemy choices and retain real combat and weapon systems.
 
 **T-442** Count unpaused, tracked match time locally, with two-minute checkpoints. Do not estimate hours from older saves. Show whole hours and minutes in the launcher with seconds for short first runs.
+
+## One Front
+
+**T-443 | Section 0**. Branch from playtest/ethan-crossroads during trailer work and the 209-scene gate. Preserve the separate local master edits. Require the full base checks before any master merge.
+
+**T-444 | Placement**. Translate Kaltenbrunn by (190,0,150) so the Minehead gate meets the existing southeast road. Retain its local coordinates inside a transformed district. Add a spur and strip instead of relying on an unwalkable scenic rail bed.
+
+**T-445 | Campaign**. Share one grid so either starting side can enable it. Keep the local pump and locked Chapel. Play a first-crossing radio story instead of the obsolete transfer. Keep the onward campaign exit and the optional army vote exclusive.
+
+**T-446 | Routes**. The route table in docs/u39/PLAN.md sets fares and times to keep the free manual fighter, paid squad rides and permanent foot connections distinct. Only passengers opt in. Reassign idle enemies by occupancy and preserve authoritative transactions for reconnects.
+
+**T-447 | Encounters**. Use the three Inn altars and the original workers behind them. Leave all ten frozen JSON quest digests and the separate Requiem punishment untouched. The staged fight designs and counterplay targets are in PLAN.md. Do not promote the joined map before a measured score of at least 78/84.
+
+**T-448 | War**. Preserve the ten-round Sherman arc at 25-35 and army decision at 30. The proposed heavy encounter from 16 uses a 14% roll, four-round lockout and telegraphed weak rear to avoid competing with set pieces. Keep war effects within the combat visibility budget.
