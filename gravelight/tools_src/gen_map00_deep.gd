@@ -1,4 +1,5 @@
 extends RefCounted
+const Workshop := preload("res://gravelight/world/deep_workshop.gd")
 const Water := preload("res://gravelight/world/cistern.gd")
 const Detail := preload("res://gravelight/world/deep_detail.gd")
 const Shafts := preload("res://gravelight/world/deep_shafts.gd")
@@ -121,6 +122,7 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 			if title != "Brine Cistern":
 				Props.cyl(art,Vector3(-2.3,0.012,2.35),0.73,0.03,"dirt")
 		dress(art,title,centre)
+		Workshop.dress(art,title)
 		Atmosphere.dress(art, title)
 		var lamp := OmniLight3D.new()
 		lamp.position = Vector3(0.83,2.47,0.65)
@@ -199,6 +201,7 @@ func hatch(cell: Node3D, cut: Vector3) -> Node3D:
 		Props.obox(lid, Vector3(-0.7 + 0.2*i,-0.05,0), Vector3(0.197,0.1,1.58), "planks")
 	for side: float in [-1,1]:
 		Props.obox(lid, Vector3(0,0.012,side*0.57), Vector3(1.55,0.024,0.09), "iron")
+	Workshop.hatch_detail(lid)
 	Props.bake(lid)
 	return lid
 
@@ -294,7 +297,7 @@ func dress(a: Node3D, title: String, centre: Vector3) -> void:
 					if not east and i%3 == 0:
 						for j in 3:
 							var h := rng.randf_range(0.3,0.88)
-							Props.hexcol(a,radial*(2.69+j*0.17)+Vector3.UP*h*0.42,0.12,h,"salt_crystal_lit",Vector3(i,0,j*12-9))
+							Props.hexcol(a,radial*(2.69+j*0.17)+Vector3.UP*h*0.42,0.12,h,"deep_halite",Vector3(i,0,j*12-9))
 			if bottom:
 				Props.cyl(a,Vector3(0,0.58,-2),0.89,1.16,"stone")
 		"Brine Cistern":
@@ -326,10 +329,9 @@ func dress(a: Node3D, title: String, centre: Vector3) -> void:
 				Props.cyl(a,Vector3(3.36,0.99,z+0.05),0.035,0.18,"paper")
 				Props.ball(a,Vector3(3.36,1.12,z+0.05),Vector3(0.042,0.095,0.042),"candle")
 			# Pews facing the altar, clear of the three doorways' lanes (west, north and south: x or z within 0.8).
-			for x in [-2.3,1.5]:
-				for z in [-1.55,1.55]:
-					if x > 0 and z < 0:
-						continue # Leave the approach to the chapel perk machine open.
+			# Leave an aisle in front of the altar for both the player and escort.
+			for x: float in [-2.3,0.98]:
+				for z: float in ([-1.55,1.55] if x < 0 else [1.55]): # Leave the approach to the chapel perk machine open.
 					Props.obox(a,Vector3(x,0.54,z),Vector3(0.44,0.14,1.5),"planks")
 					Props.obox(a,Vector3(x-0.2,0.86,z),Vector3(0.06,0.5,1.5),"planks")
 					for leg in [-0.6,0.6]:

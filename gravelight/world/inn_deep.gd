@@ -281,10 +281,12 @@ func wayfinding() -> void:
 		var anchor := Node3D.new()
 		gen.groups[row[0]].add_child(anchor)
 		anchor.rotation_degrees.y = row[1]
-		Props.obox(anchor, Vector3(0,2.73,-3.48), Vector3(2.0,0.32,0.075), "beam")
-		var sign_text := Interactable.add_label(anchor, row[2], Vector3(0,2.73,-3.432), 39, Color("f4dca6"))
-		sign_text.rotation.y = 0.0
-		sign_text.visibility_range_end = 16.0
+		var paint := Generator.Workshop.TEAL if row[0].y < -14 else Generator.Workshop.OXIDE
+		Generator.Workshop.plate(anchor, Vector3(0,2.64,-3.42), 180, row[2], paint)
+		for x: float in [-0.83,0.83]:
+			Props.obox(anchor, Vector3(x,2.876,-3.451), Vector3(0.066,0.39,0.078), "iron")
+			Props.cyl(anchor, Vector3(x,2.896,-3.399), 0.02,0.04,"brass",Vector3(90,0,0))
+		Props.bake(anchor)
 
 
 func inscription(words: String, at: Vector3) -> Label3D:

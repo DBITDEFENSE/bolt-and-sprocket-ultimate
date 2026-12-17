@@ -6,6 +6,7 @@ var hp: float
 var body: StaticBody3D
 var crate: Interactable
 var mark: Label3D
+var placards: Array[Label3D] = []
 var opened := false
 const HALF := Vector3(1.555,1.475,0.22)
 var face: Node3D
@@ -61,9 +62,18 @@ func setup(deep: Node, spec: Dictionary) -> void:
 			var tip := Vector3(0.19*cos(4*i)+i*0.07,1.19-i*0.25,0.31*side)
 			Props.strut(face,prev,tip,0.042,"char")
 			prev = tip
-		Props.obox(body,Vector3(-0.24,0.24,0.33*side),Vector3(1.25,0.48,0.065),"beam")
-		var label := Interactable.add_label(body,"BREAK",Vector3(-0.24,0.24,0.373*side),50,Color("ffcf85"))
-		label.rotation.y = PI if side < 0 else 0
+		var board := Props.group(body,"Warning",Vector3(-0.16,0.23,0.329*side),0 if side < 0 else 180)
+		Props.obox(board,Vector3.ZERO,Vector3(1.63,0.55,0.091),"beam")
+		Props.obox(board,Vector3(0,0,-0.06),Vector3(1.57,0.49,0.04),"enamel:#6b2116")
+		for end: float in [-1,1]:
+			Props.obox(board,Vector3(0,end*0.216,-0.084),Vector3(1.57,0.059,0.012),"char")
+			for i in 17:
+				Props.obox(board,Vector3(0.09*(i-8),end*0.216,-0.092),Vector3(0.043,0.06,0.008),"yellow_paint",Vector3(0,0,28))
+			Props.cyl(board,Vector3(end*0.723,0,-0.086),0.027,0.022,"brass",Vector3(90,0,0))
+		var label := Props.stencil(board,Vector3(0,0.069,-0.082),0,"BLAST",40,Color("fff2ca"))
+		Props.stencil(board,Vector3(0,-0.087,-0.082),0,str(row.opens).to_upper(),26,Color("ffca7b"))
+		Props.bake(board)
+		placards.append(label)
 		if side==front:
 			mark = label
 		for j in 9:
@@ -81,8 +91,16 @@ func setup(deep: Node, spec: Dictionary) -> void:
 		# Place the arch crate on the free (south) jamb of the west face.
 		crate = deep.device("charge_"+str(row.id),"Use demolition charge · %d" % int(row.price),to_global(pos))
 		crate.set_meta(&"wall",self)
-		Props.crate(crate,Vector3.ZERO,0.83,0.04,"X")
-		var l := Interactable.add_label(crate,"CHARGE",Vector3(0,0.98,0),29)
+		var kit := Props.group(crate,"Plunger",Vector3.ZERO)
+		Props.crate(kit,Vector3.ZERO,0.83,0.04,"X")
+		Props.obox(kit,Vector3(0,0.907,0),Vector3(0.466,0.155,0.346),"red_paint")
+		Props.cyl(kit,Vector3(0,1.067,0),0.043,0.206,"brass")
+		Props.cyl(kit,Vector3(0,1.17,0),0.047,0.383,"beam",Vector3(0,0,90))
+		for x: float in [-0.183,0.183]:
+			Props.cyl(kit,Vector3(x,0.998,0.085),0.026,0.063,"brass")
+			Props.cable(kit,Vector3(x,1.022,0.085),Vector3(2.22*x,0.851,0.293),-0.128,0.01,7,"rubber")
+		Props.bake(kit)
+		var l := Interactable.add_label(crate,"CHARGE",Vector3(0,1.366,0),29)
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	if DisplayServer.get_name()!="headless":
 		dust = GPUParticles3D.new()
@@ -130,7 +148,8 @@ func _wound(level: int, fx: bool) -> void:
 		return
 	stage = level
 	face.visible = false
-	mark.text = "CRACKED" if level == 1 else "CRUMBLING"
+	for board in placards:
+		board.text = "CRACKED" if level == 1 else "CRUMBLING"
 	var skin := Props.group(body,"Fracture",Vector3.ZERO)
 	for side: float in [-1,1]:
 		for i in 9:
@@ -271,12 +290,12 @@ func update(p: Player,dt: float) -> void:
 	var sense := d < float(PerkManager.stat(p.player_id,"crack_m",0))
 	if sense != mark.no_depth_test:
 		mark.no_depth_test = sense
-	if d<3.6 and not hint:
+	if d < 4.3 and not hint and -p.camera.global_basis.z.dot(p.camera.global_position.direction_to(global_position)) > 0.56:
 		hint = true
 		AudioDirector.play_3d("amb_m4c_wood_creak",global_position,-7)
 		if not get_parent().taught:
 			get_parent().taught = true
-			get_parent().say("Loose earth · an explosion would open it")
+			get_parent().say("Use grenades or buy the charge to open this wall" if crate else "Use grenades to breach the marked wall")
 	if not Net.is_authority() or d>4 or p.downed or p.carry!=null:
 		waiting = 0
 		return

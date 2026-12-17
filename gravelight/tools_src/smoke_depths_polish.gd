@@ -31,10 +31,13 @@ func look(label: String, at: Vector3, target: Vector3, weapon := false) -> void:
 	p.rotation.y = atan2(at.x - target.x, at.z - target.z)
 	var dir := (target - at - Vector3.UP * Player.EYE_STAND).normalized()
 	p.set_look_pitch(asin(dir.y))
+	p.head.rotation.x = asin(dir.y)
 	p.weapons.visible = weapon
 	map.hud.visible = weapon
 	p.reset_physics_interpolation()
-	await wait_frames(24)
+	await wait_frames(4)
+	p._update_interaction(0.016)
+	await wait_frames(20)
 	if capture:
 		await RenderingServer.frame_post_draw
 		var file := "res://.smoke_logs/" + prefix + label + ".png"
@@ -82,7 +85,11 @@ func run() -> void:
 	await look("winze",Vector3(24,-19,10),Vector3(26,-18.47,10),true)
 	await look("wide",Vector3(23.6,-19,12.6),Vector3(26,-17.8,9.5))
 	await look("altar",Vector3(18,-10,10),Vector3(21.3,-8.6,10.9),true)
-	await look("chapel",Vector3(10,-10,39.4),Vector3(10,-8.6,43.0),true)
+	await look("well_base",Vector3(10,-10,39.4),Vector3(10,-8.6,43.0),true)
+	await look("survey",Vector3(15.7,-19,9.2),Vector3(15.6,-17,6.4))
+	await look("shrine",Vector3(24.84,-27,10.71),Vector3(26,-25.5,7.8))
+	await look("seal",Vector3(19,-19,10.13),Vector3(22,-17.68,10))
+	await look("yard",Vector3(10,0,37.68),Vector3(10,1.64,42),true)
 	await look("well",Vector3(11,0,37.9),Vector3(10,1.64,42))
 	await look("belfry",Vector3(5.7,0,-47),Vector3(2.4,1.85,-48.22))
 	await look("choir",Vector3(14.4,0,-44.5),Vector3(11,1.93,-43.1))

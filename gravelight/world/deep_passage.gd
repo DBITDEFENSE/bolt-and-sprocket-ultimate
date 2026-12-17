@@ -21,7 +21,7 @@ func get_prompt(p: Player) -> String:
 		return "Open the church crypt gate first"
 	if not _open():
 		if price == 0:
-			return "Loose earth · an explosion would open it"
+			return "Blast the marked wall with grenades or a demolition charge"
 		if not down:
 			return "Bolted from above"
 		if route in ["well", "ossuary", "lift"]:
