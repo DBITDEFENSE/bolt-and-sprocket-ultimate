@@ -9,6 +9,8 @@ button. It installs everything a new player needs and keeps them on the newest b
 
 Launcher 1.3.2 refreshes the selected game channel on startup and again when the launcher is visible and idle after five minutes. You can disable automatic checks in Settings. The progress panel shows the installed and incoming build IDs when a new build is available.
 
+**Hours played** below the build number shows the time your local profile has saved in matches. It refreshes when the game saves, when you return to the launcher and when the game exits. A profile without a recorded total starts at zero.
+
 The launcher includes the Crossroads Inn trailer. Select **Watch trailer** during setup or open **Trailers** to browse all films. The rest play from the installed game. Use **Settings** to opt into muted previews on Home. Pause the slideshow to stop moving backgrounds.
 
 **Check for updates** works even when startup checks are disabled. **Builds** shows the recent changes on Home. Older launcher-managed installs automatically switch from the original GitHub URL to Gravelight on the next check or update. Custom remotes stay unchanged.

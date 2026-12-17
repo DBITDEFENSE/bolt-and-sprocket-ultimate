@@ -7,6 +7,7 @@ const { pathToFileURL } = require('url');
 const { Readable } = require('stream');
 const { GameManager } = require('./src/manager');
 const graphics = require('./src/graphics');
+const playtime = require('./src/playtime');
 
 const ROOT = __dirname;
 const CONFIG = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
@@ -23,6 +24,7 @@ const CAPTURE = (argv.find((a) => a.startsWith('--capture=')) || '').slice(10);
 const DEMO = (argv.find((a) => a.startsWith('--demo=')) || '').slice(7);
 const GRAPHICS_FILE = CAPTURE || DEMO ? path.join(DATA_DIR, 'capture-profile', 'gravelight_settings.cfg')
   : graphics.settingsFile(app.getPath('appData'));
+const PROFILE_FILE = playtime.profileFile(GRAPHICS_FILE);
 if (CAPTURE) {
   fs.mkdirSync(path.join(DATA_DIR, 'capture-profile'), { recursive: true });
   app.setPath('userData', path.join(DATA_DIR, 'capture-profile'));
@@ -81,6 +83,13 @@ function createWindow() {
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.on('maximize', () => send('window', { maximized: true }));
   win.on('unmaximize', () => send('window', { maximized: false }));
+  if (!CAPTURE && !DEMO) {
+    // Watch the path rather than an individual file handle. This also
+    // catches the first profile creation and Godot's atomic replacements.
+    const changed = () => send('playtimeChanged');
+    fs.watchFile(PROFILE_FILE, { persistent: false, interval: 4000 }, changed);
+    win.once('closed', () => fs.unwatchFile(PROFILE_FILE, changed));
+  }
   win.loadFile(path.join(ROOT, 'renderer', 'index.html'), { query: DEMO ? { demo: DEMO } : {} });
   if (CAPTURE) {
     win.webContents.once('did-finish-load', () => setTimeout(async () => {
@@ -192,6 +201,7 @@ handle('uninstall', async () => {
 });
 handle('signOut', () => mgr.signOut());
 handle('getSettings', () => settings);
+handle('getPlaytime', () => playtime.load(PROFILE_FILE));
 handle('getGraphics', () => graphics.load(GRAPHICS_FILE));
 handle('setGraphics', async (patch) => {
   await mgr.assertGameClosed();

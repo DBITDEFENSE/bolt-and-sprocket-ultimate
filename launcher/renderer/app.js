@@ -441,6 +441,16 @@ function renderButton() {
   check.querySelector('span').textContent = check.disabled ? 'Checking…' : 'Check for updates';
   $('cancelBtn').hidden = !(S.status.busy && S.status.busy !== 'check');
 }
+let playtimeRevision = 0;
+async function syncPlaytime() {
+  const revision = ++playtimeRevision;
+  const result = await api.getPlaytime();
+  if (!result.ok || revision !== playtimeRevision) return;
+  const seconds = result.value;
+  const hours = Math.floor(seconds / 3600).toLocaleString('en-US');
+  const minutes = String(Math.floor(seconds / 60) % 60).padStart(2, '0');
+  $('playtime').textContent = seconds > 0 && seconds < 60 ? `0 h ${seconds} s` : `${hours} h ${minutes} min`;
+}
 function renderBuild() {
   const st = S.status;
   const ch = st.channel || {};
@@ -709,12 +719,14 @@ function wire() {
 
   api.on('progress', (p) => { S.progress = p; renderProgress(); renderButton(); });
   api.on('state', (st) => { if (st && st.channel) { S.status = st; syncGame(); renderAll(); } });
+  api.on('playtimeChanged', syncPlaytime);
   api.on('game', (g) => {
     if (!g) return;
     if (g.state === 'starting') S.game = { state: 'starting', pid: g.pid, safe: g.safeMode };
     else if (g.state === 'running') S.game = { ...(S.game || {}), state: 'running', pid: g.pid };
     else if (g.state === 'failed') { S.game = null; gameFailed(g); }
     else if (g.state === 'exited') { S.game = null; checkIfDue(); }
+    if (g.state === 'exited' || g.state === 'failed') syncPlaytime();
     if ($('view-settings').classList.contains('active')) syncGraphics();
     renderAll();
   });
@@ -829,10 +841,12 @@ function applyDemo(kind) {
   $('tagline').textContent = b.config.tagline || '';
   S.bundledVideo = b.bundledVideo;
   setPaused(reducedMotion.matches);
+  syncPlaytime();
   renderAll(); renderNews(); requestAnimationFrame(heroTick);
   if (S.demo) { applyDemo(S.demo); return; }
   window.addEventListener('focus', checkIfDue);
   window.addEventListener('focus', () => {
+    syncPlaytime();
     if ($('view-settings').classList.contains('active')) syncGraphics();
   });
   document.addEventListener('visibilitychange', checkIfDue);

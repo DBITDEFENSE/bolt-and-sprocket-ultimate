@@ -10,7 +10,10 @@ const feed = require('../feed.json');
 const Feed = require('../renderer/feed');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'czl-ui-'));
 const graphics = require('../src/graphics');
+const playtime = require('../src/playtime');
 const videoFile = path.join(dir, 'test-video.cfg');
+const profile = playtime.profileFile(videoFile);
+const saveTime = seconds => fs.writeFileSync(profile, JSON.stringify({ playtime_seconds: seconds }));
 app.setPath('userData', dir);
 app.commandLine.appendSwitch('mute-audio');
 const status = { installed: true, engineReady: true, onChannel: true, channels: config.channels, channel: config.channels[0], head: '1234567' };
@@ -28,6 +31,7 @@ const previousFeed = { ...feed, news: feed.news.filter(n => n.id !== latest.id) 
 ipcMain.handle('boot', () => ok({ config, feed: previousFeed, status, settings: { autoCheck: false }, version: 'test' }));
 ipcMain.handle('status', () => ok(status));
 ipcMain.handle('getGraphics', () => ok(graphics.load(videoFile)));
+ipcMain.handle('getPlaytime', async () => ok(await playtime.load(profile)));
 ipcMain.handle('setGraphics', (_, patch) => ok(graphics.save(videoFile, patch)));
 ipcMain.handle('patchNotes', () => ok({ incoming: [], recent: [] }));
 let launch;
@@ -49,6 +53,7 @@ async function test() {
   w.webContents.session.webRequest.onBeforeRequest((req, done) => {
     done({ cancel: req.url.endsWith('/' + coverFile) && status.head === '1234567' });
   });
+  saveTime(28.5);
   await w.loadFile(path.join(__dirname, '../renderer/index.html'));
   const wait = async condition => {
     for (let i = 0; i < 100; i++) {
@@ -58,6 +63,15 @@ async function test() {
     throw Error(condition);
   };
   await wait("document.querySelectorAll('.film').length > 0");
+  await wait("$('playtime').textContent === '0 h 28 s'");
+  saveTime(480);
+  w.webContents.send('playtimeChanged');
+  await wait("$('playtime').textContent === '0 h 08 min'");
+  saveTime(3600 * 12345 + 31 * 60);
+  w.webContents.send('game', { state: 'exited' });
+  await wait("$('playtime').textContent === '12,345 h 31 min'");
+  assert.ok(await run("$('playtime').scrollWidth <= $('playtime').clientWidth && $('playtime').getBoundingClientRect().bottom <= innerHeight"),
+    'five-digit playtime fits the smallest launcher');
   assert.equal(await run("$('heroTitle').textContent"), headline(previous));
   assert.equal(await run("$('heroPause').getBoundingClientRect().right < document.querySelector('.home-right').getBoundingClientRect().left"), true);
   await run("$('heroNext').click()");
@@ -102,9 +116,11 @@ async function test() {
   await wait("!$('setFrameCap').disabled && $('setGraphics').value === 'custom'");
   assert.equal(graphics.load(videoFile).fps, 60);
   graphics.save(videoFile, { preset: 'ultra' });
+  saveTime(3600);
   await run("window.dispatchEvent(new Event('focus'))");
+  await wait("$('playtime').textContent === '1 h 00 min'");
   await wait("$('setGraphics').value === 'ultra' && $('setFrameCap').value === '60'");
-  console.log('Home, carousel, build history, Play IPC, video sync and update detection passed.');
+  console.log('Home, playtime, carousel, build history, Play IPC, video sync and update detection passed.');
   w.destroy();
 }
 app.whenReady().then(test).then(() => app.exit(0)).catch(e => { console.error(e); app.exit(1); });
