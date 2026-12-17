@@ -520,8 +520,8 @@ func _near_demon(r: float) -> Node3D:
 	return best
 
 
-## When the pilot goes home to rearm (a player's plain sense: out of missiles and low on rounds, low on fuel, out
-## of bombs on the spine; and before the last gas cell, a fresh load for the gondola's fall).
+## Keep enough fuel and health for a safe return. The last cell volley can start
+## the descent before the pilot even reaches the strip.
 func _need_rearm(w: JetWeapons) -> bool:
 	if _f.s.fuel < 32.0:
 		return true
@@ -534,15 +534,18 @@ func _need_rearm(w: JetWeapons) -> bool:
 	if _f.health < (45.0 if falling else 85.0):
 		return true
 	var miss: int = w.missiles if w != null else 0
-	# (in the fall, out of Irrlicht with time for the round trip (about 100 s): home for more)
-	if falling and miss == 0 and s.phase_t < R.f("fall", "seconds", 120.0) - 100.0:
-		return true
+	var rk: int = w.rockets if w != null else 0
+	var low := rk < 6 and _f.ammo < 110
+	# A round trip takes about 100 s out of the 120 s fall. Stay for the
+	# gondola with the cannon and Hagel if all surviving cells already have
+	# missiles inbound. _pick() makes a missed cell eligible again after 6 s.
+	if miss == 0 and not low and s != null and s.phase == R.SPINE and _pick() == null:
+		return false
+	if falling:
+		return miss == 0 and low and s.phase_t < R.f("fall", "seconds", 120.0) - 100.0
 	if s == null or s.phase >= R.FALL:
 		return false
-	var rk: int = w.rockets if w != null else 0
-	# (a new player goes home for more Irrlicht as soon as they are gone, in phases 1 to 3: the fall comes while the
-	# ship is up there and the jet should meet it loaded; in the fall it stays and uses what it has)
-	return miss == 0 or (rk < 6 and _f.ammo < 110)
+	return miss == 0 or low
 
 
 func _sortie_start() -> bool:
