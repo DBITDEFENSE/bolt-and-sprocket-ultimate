@@ -2428,7 +2428,9 @@ func end_carry(by: Node) -> void:
 		head.position.z = 0.0
 	velocity = Vector3.ZERO
 	_was_on_floor = false
-	_floor_y = global_position.y
+	# Scene teardown can release a pilot after the player has left the tree.
+	if is_inside_tree():
+		_floor_y = global_position.y
 	if weapons != null:
 		weapons.set_hands(&"")
 
