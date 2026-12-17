@@ -15,3 +15,17 @@ An initial 126.19 ms frame prompted a separate instrumented run. Of 104.16 ms, 8
 [Approach](impact_burst_approach.png) · [Flash](impact_burst_hit.png) · [0.1 seconds](impact_burst_010.png) · [0.3 seconds](impact_burst_030.png) · [0.7 seconds](impact_burst_070.png) · [1.4 seconds](impact_burst_140.png) · [5 seconds](impact_burst_500.png)
 
 The headless and Vulkan impact suites both passed 14/14. Vulkan also checked transform readback. A separate timed flyby captured the frames above and verified effect cleanup.
+
+## 5.2 Record the rebuilt flying wing and verify the canopy hinge and pilot view
+
+The former pale bubble and paired bars moved as a unit. In ae75228a6 the project’s Blender generator tools_src/blender/world/ho229.py lofts a sealed hood and separate fixed windscreen. Rebuilt in Blender 5.1.2 and reimported as assets/ours/world/ho229/model.glb. The original GLB backup's SHA-256 matches the LFS object at ae75228a6^ (cdab4e21…0bcef7b). No new third-party model.
+
+ho229_model.gd uses angle-dependent reflections, wear and scratches. The frame opens progressively through 52° and reuses the mechanical sound bank. Geometry includes seals, fasteners, straps, pedals, sight, instrument faces, throttle, stick and wiring. The cockpit is a game model with simplified fittings. The glass uses a shader approximation and the moving gear sound stands in for a recorded canopy latch.
+
+| Camera | Before | After |
+|---|---|---|
+| Exterior | [Original](ho229_before_exterior.png) | [Closed](ho229_after_exterior.png) · [Lifting](ho229_after_lifting.png) · [Open](ho229_after_open.png) |
+| Pilot seat | [Original](ho229_before_cockpit.png) | [Sightline](ho229_after_cockpit.png) |
+| Panel | [Original](ho229_before_controls.png) | [Pedals and controls](ho229_after_controls.png) |
+
+Matched 1600×900 runtime captures. smoke_ho229_canopy passed hinge travel, fixed screen, reseating and hiding the pilot at the eye. Model and camera GUT passed 26/26. The near model remains inside the 35,000 triangle budget.
