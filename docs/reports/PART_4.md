@@ -53,7 +53,13 @@ The 65-second hitch_probe replay ran three bots at 720p High, seed 385, with 3,9
 | Average appearance setup | 17.22 ms | 3.59 ms |
 | Worst frame | 201.45 ms | 200.41 ms |
 
-The second trace caught a separate 41 ms cold load of char_soviet_tunic on round two. The final build includes the three Returned outfits in the warm pass too. The paired timings precede this last addition. No gameplay event in the trace explained the worst frame. Keep that hitch open.
+The second trace caught a separate 41 ms cold load of char_soviet_tunic on round two. The final build includes the three Returned outfits in the warm pass too. The paired timings precede this last addition. The initial trace did not identify the worst frame.
+
+### Separate flight and barricade investigation
+
+[Frame samples and event timings](first_use.md) identified a 206.92 ms map ambience call and a separate 140 ms frame on a first barricade break. The first formation was building aircraft and duplicating haze materials for every plane. The first broken plank switched from imported wood to procedural fragments with their own material. HitchWarm now draws three aircraft and both halves of all four cuts in two finishes during loading. The new work took 27 and 41 ms respectively. No event spawns early or advances the random sequence.
+
+With both changes the 65-second replay reached round two, with a 0.277 ms bomber spawn and 19 board tears taking at most 0.216 ms each. The worst frame was 40.0 ms, down from 200.41 ms. Mean throughput was 64.6 FPS with a 37.8 FPS 1% low. There were 1,199 frames over budget and four over 33.3 ms. This run improved the extremes while missing the steady-frame target. Some of the test suite ran concurrently. Recheck on the target machines with longer sessions.
 
 The [fixed-night diagnostic](marks47.json) cycled 88 deaths, retired all 32 pooled actors and reused 40 ragdolls. The first and last full groups measured 120.9 and 78.9 FPS. After cleanup a still view measured 142.6 FPS before hiding the 24 active decal projectors and 142.7 and 143.4 during the two hidden intervals. The rate jumped to 263.8 when restored despite identical draws and triangles. GPU time stayed near 2 ms. Rendering CPU time changed from 4.03 to 1.31 ms. This did not establish decals as the cause. Keep them enabled.
 
@@ -61,7 +67,7 @@ The [two-worker test](limited47.json) ran the 24-enemy group at 127.3, 85.4, 73.
 
 ### Round and map verification
 
-Both smoke_field_rounds waves cleared. The [route and floor report](part4_routes.json) counts paths with all doors open. It records possible collision issues separately. Compare the [previous runway](part3_horde.jpg) and [occupied bridge](part3_hub_horde.jpg) with the [runway](part4_horde.jpg) and [bridge](part4_hub_horde.jpg) from this run.
+Both smoke_field_rounds waves cleared. The [route and floor report](part4_routes.json) counts paths with all doors open. It records possible collision issues separately. Compare the [Part 2 runway](part2_horde.jpg) and [occupied bridge](part3_hub_horde.jpg) with the [runway](part4_horde.jpg) and [bridge](part4_hub_horde.jpg) from this run.
 
 [Frame log](part4_frames.json) from NVIDIA GeForce RTX 5090 at 1280×720 Ultra on vulkan. Rates are throughput at fixed simulation ticks with VSync off. The longest frame includes transient stalls.
 

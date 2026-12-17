@@ -52,6 +52,10 @@ func _ready() -> void:
 const PLANK_MODEL_LEN: float = 1.85
 
 
+func plank_length() -> float:
+	return width + 0.25
+
+
 func build_greybox() -> void:
 	# nailed planks: our six board models, one per slot with its own splinters (UPDATE_05 section 5, T-094), offset
 	# per window so neighbours differ; InteractableArt.board_mesh's three procedural variants when absent
@@ -63,9 +67,9 @@ func build_greybox() -> void:
 		var stretch: float = 1.0
 		if plank != null:
 			mi.mesh = plank
-			stretch = (width + 0.25) / PLANK_MODEL_LEN
+			stretch = plank_length() / PLANK_MODEL_LEN
 		else:
-			mi.mesh = InteractableArt.board_mesh(width + 0.25, (i * 2 + int(absf(position.x))) % 3)
+			mi.mesh = InteractableArt.board_mesh(plank_length(), (i * 2 + int(absf(position.x))) % 3)
 		var y: float = sill_height + span * (float(i) + 0.5) / float(max_boards)
 		var tilt: float = deg_to_rad([-9.0, 7.0, -4.0, 11.0, -7.0, 5.0][i % 6])
 		var t: Transform3D = Transform3D(Basis(Vector3.FORWARD, tilt) * Basis.from_scale(Vector3(stretch, 1.0, 1.0)), Vector3(0, y, 0.12))
@@ -120,7 +124,7 @@ func _tear_visual(index: int) -> void:
 		mi.hide()
 		var fx: ReactiveFx = ReactiveFx.get_for(self)
 		if fx != null:
-			fx.split_board(self, global_transform * _board_home[index], width + 0.25, index)
+			fx.split_board(self, global_transform * _board_home[index], plank_length(), index)
 	AudioDirector.play_3d("board_break", global_position + Vector3(0, 1.4, 0), -2.0)
 
 

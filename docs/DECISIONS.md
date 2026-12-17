@@ -1504,3 +1504,4 @@ The Direct flight level defaults to mouse aim. An earlier build wrote the stick 
 - **7.3** Keep team-wide equipment for a match. Brakes give the bike a stopping upgrade. Use authoritative rider assignments to prevent a second vehicle or garage interaction while seated.
 - **1.5 endurance follow-up** Keep the game and timing assertions unchanged. The test pilot now avoids leaving to rearm during the finishing window when it still has useful weapons.
 - **2.1 follow-up** Add an opt-in live replay of straight-line contacts. Pause the director to isolate each chaser and renew its normal navigation request budget so pooled actors can acquire the new goal.
+- **4.7 follow-up** Warm only the aircraft and fragment spans used on this map. Reuse distance-fade materials by source so low-altitude passes on other maps retain their original paint.

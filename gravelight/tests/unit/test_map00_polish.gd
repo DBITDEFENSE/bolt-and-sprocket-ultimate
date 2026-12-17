@@ -136,6 +136,26 @@ func test_debris_contacts_world_and_leaves_repairs_intact() -> void:
 	fx._blast_debris(Vector3.ZERO, 2.0)
 
 
+func test_loading_draws_include_both_halves_of_a_torn_plank() -> void:
+	var room := Node3D.new()
+	add_child_autofree(room)
+	var fx := ReactiveFx.get_for(room)
+	var warm: RenderWarm = autofree(RenderWarm.new())
+	var window: Barricade = autofree(Barricade.new())
+	var state := fx._scatter.state
+	ReactiveFx.warm_planks(warm, window.plank_length())
+	assert_eq(fx._scatter.state, state)
+	assert_eq(warm.get_child_count(), 16)
+	var prepared := {}
+	for sample in warm.get_children():
+		prepared[sample.mesh] = true
+	for i in 2:
+		fx.split_board(room, Transform3D.IDENTITY, window.plank_length(), i)
+		for half in [-1, -2]:
+			var fragment := fx._debris[half].get_child(1) as MeshInstance3D
+			assert_true(prepared.has(fragment.mesh))
+
+
 func test_broken_plank_lands_on_world_geometry() -> void:
 	var room := Node3D.new()
 	add_child_autofree(room)

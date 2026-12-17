@@ -410,9 +410,13 @@ func _on_flag_changed(flag: StringName, value: Variant) -> void:
 func _fire_event(key: String) -> void:
 	match key:
 		"bombers":
+			var started := BotProf.t()
 			spawn_bombers()
+			BotProf.add(&"sky.bombers", started)
 		"fighters":
+			var started := BotProf.t()
 			spawn_fighters()
+			BotProf.add(&"sky.fighters", started)
 		"artillery":
 			_artillery()
 		"tracers":
@@ -890,19 +894,51 @@ func spawn_fighters(center_bearing: float = -1.0) -> SkyFlight:
 	return f
 
 
-## Planes fade into the haze at the edge of the dome rather than popping in.
-func _fade_far(f: SkyFlight) -> void:
-	for p: Node3D in f.planes:
-		var mi: MeshInstance3D = p as MeshInstance3D
-		if mi == null:
+# Keep the base planes intact for low passes on other maps. Only the distant
+# flights share these overrides, for the lifetime of this ambience director.
+var _haze: Dictionary[StandardMaterial3D, StandardMaterial3D] = {}
+
+
+func _apply_haze(mi: MeshInstance3D) -> void:
+	for s: int in mi.mesh.get_surface_count():
+		var base := mi.mesh.surface_get_material(s) as StandardMaterial3D
+		if base == null:
 			continue
-		var m: ArrayMesh = mi.mesh as ArrayMesh
-		for s: int in m.get_surface_count():
-			var mat: StandardMaterial3D = (m.surface_get_material(s) as StandardMaterial3D).duplicate() as StandardMaterial3D
+		if not _haze.has(base):
+			var mat := base.duplicate() as StandardMaterial3D
 			mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
 			mat.distance_fade_min_distance = 372.0
 			mat.distance_fade_max_distance = 300.0
-			mi.set_surface_override_material(s, mat)
+			_haze[base] = mat
+		mi.set_surface_override_material(s, _haze[base])
+
+
+## Build each silhouette and draw its actual surfaces under the loading cover.
+## Do not spawn a SkyFlight, play a loop or draw from the event RNG here.
+func warm_flights(warm: RenderWarm) -> int:
+	var models: Array[ArrayMesh] = []
+	if cfg.has("bombers"):
+		models.append(PlaneModels.by_name(str(cfg["bombers"].get("model", "bomber"))))
+	if cfg.has("fighters"):
+		for i: int in 2:
+			var fighter := SkyFlight._fighter_mesh(str(cfg["fighters"].get("model", "")), i)
+			if not models.has(fighter):
+				models.append(fighter)
+	for model in models:
+		var sample := MeshInstance3D.new()
+		sample.mesh = model
+		sample.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sample.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		sample.scale = Vector3.ONE * RenderWarm.SCALE
+		_apply_haze(sample)
+		warm.add_child(sample)
+	return models.size()
+
+
+func _fade_far(f: SkyFlight) -> void:
+	for p: Node3D in f.planes:
+		if p is MeshInstance3D:
+			_apply_haze(p as MeshInstance3D)
 
 
 ## Sets plane `index` of `f` on fire and sends it down behind the hills; the crash, the boom and the squad follow.
