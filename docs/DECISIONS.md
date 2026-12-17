@@ -1463,3 +1463,4 @@ The Direct flight level defaults to mouse aim. An earlier build wrote the stick 
 - Keep existing public tuning tables compatible with the game and its network clients. New map and feel tunables live together in data/gravelight/crossroads.json. Existing rocket effects use the shared impact section of v2_intercept.json.
 - **1.1** Use live bodies plus outstanding spawn work for wave completion. At four seconds retry navigation, at eight recover the same body. Relocation grants no kill credit.
 - **1.2** Keep the parked wing footprint blocked. Remove the six disconnected top polygons only, preserving clearance around it.
+- **1.3** Keep the solid perimeter and extend the scenery outside it. The visual break was beyond the walkable strip.

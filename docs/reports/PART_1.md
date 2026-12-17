@@ -11,3 +11,7 @@ The roster repair in 65a4f13da handles pooled bodies freed without a death event
 The temporary jet obstacle created a walkable roof with no physical support. gen_map00_airfield.gd filters only those raised footprint polygons. The baked map changes one polygon array. The [all-pairs run](part1_routes.json) rose from 10,948 of 11,160 to 11,067 of 11,067 across the two repairs. Removing the unsupported destination accounts for 93 fewer pairs. The audit checks path connectivity with doors open. Capsule sweep warnings are a separate diagnostic for corners and climbs.
 
 465c05ba6 previously fixed approach links and boss clearance. smoke_field_rounds completed rounds 2 and 20 with 9 and 52 kills including extras, one completion each and Totenross killed. Test both hangar entries and hold the jet pad with a pursuing horde.
+
+## 1.3 Verify runway supports, perimeter stops and reversing
+
+The approach snow used to end at x = -475, exposing scenery below the horizon. d216a1f92 extended the snow and marked the west edge. smoke_runway_end returned no holes, zero boundary gaps, worst navigation offset 0.5 m, and a stop near x = -465.65 followed by a clean retreat on all five approaches. Inspect from the tarmac, then try walking backwards against the striped west barrier.
