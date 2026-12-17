@@ -301,6 +301,9 @@ func resync_peer(pid: int) -> void:
 	var d: Dictionary = {}
 	if p != null:
 		d = {"xf": p.global_transform, "inv": p.weapons.to_net(), "hp": p.hp, "downed": p.downed, "spec": p.spectating}
+	var bike := map.get_node_or_null("Motorcycles/Krad") as Motorcycle
+	if bike != null:
+		d["krad"] = bike.ride_snapshot()
 	Net._rpc_resync.rpc_id(peer, d)
 	var desk := map.get_node_or_null("LaunchDesk")
 	if desk != null and desk.has_method("resync_impacts"):
@@ -340,6 +343,10 @@ func on_resync(d: Dictionary) -> void:
 		local_player.weapons.apply_carry(d["inv"] as Dictionary)
 	if d.has("hp"):
 		local_player.hp = clampf(float(d["hp"]), 1.0, local_player.max_hp)
+	if d.has("krad"):
+		var bike := map.get_node_or_null("Motorcycles/Krad") as Motorcycle
+		if bike != null:
+			bike.restore_ride(d["krad"])
 	Net.applying = false
 
 

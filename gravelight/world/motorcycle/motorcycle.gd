@@ -624,18 +624,18 @@ func _crash(impact: float) -> void:
 	if rider.is_local and rider.carry == self:
 		rider.land_dip(clampf(impact * 0.6, 4.0, 9.0))
 	if Net.is_authority():
-		net_crash(rider.player_id, impact)
+		net_by_crash(rider.player_id, impact)
 	elif Net.session != null:
 		_crash_cd = 0.3
-		Net.session.request_call(self, &"net_crash", [impact])
+		Net.session.request_call(self, &"net_by_crash", [impact])
 
 
 func net_callable() -> Array:
-	return ["net_crash"]
+	return ["net_by_crash"]
 
 
 # As with movement, the local rider detects contact. Only the host changes HP.
-func net_crash(pid: int, impact: float) -> void:
+func net_by_crash(pid: int, impact: float) -> void:
 	if not Net.is_authority() or not seated() or rider == null or rider.player_id != pid or _crash_cd > 0.0:
 		return
 	var damage := MotorcycleRules.crash_damage(minf(impact, float(_r["boost_speed"])), _blk("crash"))
@@ -648,6 +648,23 @@ func net_crash(pid: int, impact: float) -> void:
 func _set_health(value: float) -> void:
 	net_health(value)
 	Net.mirror(self, &"net_health", [health])
+
+
+# Rejoining can miss both a previous damage event and an off-site dismount.
+# Send capacity too, so the next upgrade snapshot cannot grant armor twice.
+func ride_snapshot() -> Dictionary:
+	return {"at": global_position, "yaw": rotation.y, "hp": health, "cap": max_health,
+		"rider": rider.player_id if rider != null and mode != Mode.DISMOUNTING else 0}
+
+
+func restore_ride(data: Dictionary) -> void:
+	max_health = data.cap
+	net_health(data.hp)
+	if rider == null:
+		if data.rider > 0 and health > 0.0:
+			net_mount(data.rider, data.at, data.yaw)
+		else:
+			net_park(data.at, data.yaw)
 
 
 func net_health(value: float) -> void:

@@ -108,7 +108,7 @@ func net_local() -> bool:
 
 
 func net_callable() -> Array:
-	return ["buy_for"]
+	return ["net_by_upgrade"]
 
 
 func interact(p: Player) -> void:
@@ -148,12 +148,12 @@ func purchase(p: Player, id: String, level: int) -> void:
 	if not can_interact(p) or not p.is_local:
 		return
 	if Net.is_authority():
-		buy_for(p.player_id, id, level)
+		net_by_upgrade(p.player_id, id, level)
 	elif Net.session != null:
-		Net.session.request_call(self, &"buy_for", [id, level])
+		Net.session.request_call(self, &"net_by_upgrade", [id, level])
 
 
-func buy_for(pid: int, id: String, expected_level: int) -> void:
+func net_by_upgrade(pid: int, id: String, expected_level: int) -> void:
 	if not Net.is_authority() or GameState.phase != GameState.Phase.PLAYING or not levels.has(id):
 		return
 	var p := bike._player(pid)

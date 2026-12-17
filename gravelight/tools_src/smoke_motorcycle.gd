@@ -152,7 +152,10 @@ func _check_repair(m: Motorcycle, fast_damage: float) -> void:
 	var hud := (_map as MapRoot).hud
 	_check(hud._bike_bar.is_visible_in_tree() and is_equal_approx(hud._bike_bar.value, m.health / m.max_health), "rider sees current frame health")
 	var before := m.health
-	m._crash(8.5)
+	var request := ["Motorcycles/Krad", "net_by_crash", [8.5]]
+	Net.session.on_quest_request(999, &"call", request)
+	_check(m.health == before, "unrelated player cannot damage the bike")
+	Net.session.on_quest_request(_p.player_id, &"call", request)
 	var slow_damage := before - m.health
 	_check(slow_damage > 0.0 and slow_damage < fast_damage,
 		"gentler impact costs less health (%.1f vs %.1f)" % [slow_damage, fast_damage])

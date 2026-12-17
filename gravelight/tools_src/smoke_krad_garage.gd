@@ -81,10 +81,18 @@ func _approach(map: MapRoot) -> bool:
 	return false
 
 
+func _host_buy(id: String, expected: int) -> void:
+	var session := NetMatch.new()
+	session.map = get_tree().current_scene as MapRoot
+	session.players[_p.player_id] = _p
+	session.on_quest_request(_p.player_id, &"call", ["Motorcycles/Garage", "net_by_upgrade", [id, expected]])
+	session.free()
+
+
 func _deny(id: String, expected: int, why: String) -> void:
 	var cash := Economy.get_scrip(_p.player_id)
 	var level := int(_row(id).get("level", -1))
-	_garage.call("buy_for", _p.player_id, id, expected)
+	_host_buy(id, expected)
 	_check(Economy.get_scrip(_p.player_id) == cash and int(_row(id).get("level", -1)) == level,
 		"denied without charging: " + why)
 
@@ -128,8 +136,12 @@ func _shop() -> void:
 			_check(cells.price.text.contains(str(price)) and cells.level.text.contains(str(level))
 				and cells.effect.text.contains(str(row.effect)), id + " shows the quoted cost, current level and effect")
 			var cash := Economy.get_scrip(pid)
-			ui.call("buy", id)
-			await _frames(2)
+			if id == "ram" and level == 1:
+				_host_buy(id, level)
+				await _frames(10)
+			else:
+				ui.call("buy", id)
+				await _frames(2)
 			_check(int(_row(id).get("level", -1)) == level + 1 and cash - Economy.get_scrip(pid) == price,
 				"%s upgrade %d debited exactly once" % [id, level + 1])
 			previous_price = price
@@ -152,6 +164,18 @@ func _shop() -> void:
 	for id: String in TRACKS:
 		_check(int(_row(id).get("level", -1)) == 3, id + " stays at maximum after parking")
 	_check(_bike.max_health > base_hp and float(_bike._r["top_speed"]) > base_speed, "parking preserves live upgrades")
+	_bike.net_health(0.0)
+	var session := NetMatch.new()
+	session.map = get_tree().current_scene as MapRoot
+	session.local_player = _p
+	var snapshot := _bike.ride_snapshot()
+	_bike.max_health = base_hp
+	_bike.health = base_hp
+	session.on_resync({"krad": snapshot})
+	_garage.call("_apply_upgrades")
+	_check(_bike.health == 0.0 and _bike.max_health == snapshot.cap and _bike.prompt_for(_p).contains("repair"),
+		"rejoin restores disabled armored bike before the upgrade flags refresh")
+	session.free()
 
 
 func _run() -> void:
