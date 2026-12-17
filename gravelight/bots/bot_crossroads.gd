@@ -40,6 +40,19 @@ static func floor_id(y: float) -> int:
 	return 0 if y > -6.0 else (1 if y > -14.5 else (2 if y > -23.0 else 3))
 
 
+## Pick up the Cantor's resupply before F6 leaves for the lower galleries.
+## Use the usual reachable pickup and timeout, never award ammunition here.
+func needs_bell_ammo(best: String) -> bool:
+	if brain._powerup_key == null or p.carry != null or best in ["revive", "retreat", "cover", "order", "mark_order", "setpiece"]:
+		return false
+	if floor_id(p.global_position.y) != 1 or brain.perception.nearest_d < 4.0 or brain.actions.reviving():
+		return false
+	if not GameState.has_flag(&"deep_bell_chapel") or GameState.has_flag(&"deep_bell_sidings"):
+		return false
+	var drop: Dictionary = brain.squad.blackboard.powerups.get(brain._powerup_key, {})
+	return drop.get("id", &"") == &"resupply" and p.global_position.distance_to(brain.powerup_pos()) < 14.0
+
+
 func choose(best: String, now: float) -> bool:
 	if brain.action != "crossroads":
 		hold = 0.0
@@ -63,6 +76,10 @@ func choose(best: String, now: float) -> bool:
 		deep.followers.erase(p.player_id)
 		if here != 0:
 			return _guard_chapel(leader)
+	# Stay to hear the threat arrive. Falling back to an idle surface post
+	# here can carry the entire duel out of the bell chamber.
+	if here > 0 and brain.is_player_bot and Bell.Guardian.current() == here - 1 and brain.perception.boss_near == null and brain.perception.nearest_d > 4.0:
+		return _guard(p.global_position, "Listening for the guardian")
 	if brain.order_id() != &"" or brain.perception.nearest_d < 5.0 or brain.perception.boss_near != null or brain.stand_fast():
 		return false
 	if best in ["reload", "resupply", "powerup"] or p.hp < p.max_hp * 0.6 or brain.perception.n10 >= 3:
@@ -238,7 +255,7 @@ func _mine(here: int) -> bool:
 
 
 func _guard_chapel(leader: Player) -> bool:
-	if brain.order_id() != &"" or leader.downed or brain.perception.nearest_d < 3.0:
+	if Bell.Guardian.current() >= 0 or brain.order_id() != &"" or leader.downed or brain.perception.nearest_d < 3.0:
 		return false
 	var altar: Node3D = deep.bells[0]
 	if leader.global_position.distance_to(altar.global_position) > 6.0 or deep.errands.has(p.player_id):

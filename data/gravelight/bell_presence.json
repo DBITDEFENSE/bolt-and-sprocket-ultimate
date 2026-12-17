@@ -1,0 +1,29 @@
+{
+  "glass": "c682ff",
+  "danger": "fa9851",
+  "safe": "7ff5d5",
+  "dim": 0.35,
+  "bright": 2.3,
+  "fill": 0.18,
+  "shock_s": 0.68,
+  "death_s": 1.3,
+  "floor_lift": 0.085,
+  "fog_count": 7,
+  "voices": [
+    {
+      "stand_in": "bellringer", "build": "thin", "light": "c8a7eb", "pitch": 0.84,
+      "arrival": "bellringer_wheeze", "echo": "ambush_tell", "tell": "boss_breath",
+      "strike": "totenglocke_wind", "open": "bellringer_lantern", "death": "horror_bell_far"
+    },
+    {
+      "stand_in": "miner", "build": "heavy", "light": "c6daee", "pitch": 0.87,
+      "arrival": "amb_m1_cable_creak", "echo": "ambush_burst_wall", "tell": "paul_plate_grind",
+      "strike": "foreman_chain_whip", "open": "kielholer_helmet_knock", "death": "chain_sweep"
+    },
+    {
+      "stand_in": "foreman", "build": "heavy", "light": "e8a25f", "pitch": 0.71,
+      "arrival": "kielholer_helmet_knock", "echo": "ambush_burst_floor", "tell": "boss_doll_crack",
+      "strike": "bell_crack", "open": "glasshide_shatter", "death": "boss_death_toll"
+    }
+  ]
+}

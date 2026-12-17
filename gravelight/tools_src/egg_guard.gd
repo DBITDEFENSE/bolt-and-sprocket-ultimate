@@ -48,4 +48,13 @@ static func digest_all() -> Dictionary:
 				if st is Dictionary:
 					parts["step:" + str((st as Dictionary).get("id", "?"))] = _h(st)
 		out[f] = parts
+	# The Inn ritual is scripted outside quests/. It is separate from Requiem.
+	var bell: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/gravelight/bell_ritual.json"))
+	# Freeze progression, the order, and the reward. Keep art, timing
+	# and combat balance adjustable independently of the quest.
+	var steps := []
+	for b: Dictionary in bell.bells:
+		steps.append([b.id, b.reward])
+	out["bell_ritual.json"] = {"_file": _h([int(bell.echoes), bell.claim,
+		bell.require_power_before_sidings, bell.cache_substitutes_for_echoes, steps])}
 	return out

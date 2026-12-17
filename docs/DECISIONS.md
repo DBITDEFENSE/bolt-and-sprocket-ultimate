@@ -1546,3 +1546,9 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-449 | Organic art**. Use internal original A-poses. No stock image-to-mesh output ships while gated, noncommercial, research-only or territory restrictions remain unresolved. Use the existing licensed performers as explicit stand-ins. Validate the fitted MZ mesh, weights and baked textures with Blender and separate review LODs. Preserve the animation library.
 
 **T-450 | Metal art**. Reuse the game's UV, pivot and material convention. Export matching named GLB hierarchies at three levels so moving turrets and perk hardware keep their pivots. Fail an oversized export before import.
+
+**T-452 | Guardian identity**. Use the existing replicated Screamer and Foreman actors as stand-ins. Separate rigs for rope, ratchet and mould attach to their actual animated targets. Keep bespoke neck pulses, winding charge and sector wave logic on the host. Mirror the fight cue and actor ID in the match snapshot.
+
+**T-453 | Bells and prizes**. Replace the planned demolition charge, which is bound to a specific blast wall, with Double Scrip. Give Resupply first to sustain the long descent, then Fortify at the Bottom. Bind progress to lethal damage from a player on this actor and floor. Silent cleanup and a second ring pay no progress.
+
+**T-454 | The egg guard**. The Inn ritual was outside the ten frozen JSON quests. Append one fingerprint for its order, power and echo gates, reward and claim. Keep all prior keys, including Kaltenbrunn's separate melody, byte for byte. Leave timing and gear fitting tunable.

@@ -1,0 +1,38 @@
+{
+  "echoes": 5,
+  "claim": "totenglocke",
+  "require_power_before_sidings": true,
+  "cache_substitutes_for_echoes": true,
+  "sync_period_s": 0.2,
+  "max_floor_gap": 3.0,
+  "weak_ray_slack_m": 0.7,
+  "bells": [
+    {
+      "id": "cantor",
+      "intro_s": 2.2,
+      "reward": "resupply",
+      "opening": "Break the throat knot on the intake"
+    },
+    {
+      "id": "rail_warden",
+      "intro_s": 2.7,
+      "reward": "double_scrip",
+      "opening": "Dodge the rush and shoot the winding pawl"
+    },
+    {
+      "id": "last_toll",
+      "intro_s": 3.0,
+      "reward": "fortify",
+      "opening": "Find the dry gap and shoot the clapper"
+    }
+  ],
+  "iron_fit": {
+    "scale": [
+      0.86,
+      0.8,
+      0.86
+    ],
+    "stun_rad": -0.16,
+    "duck_rad": -0.18
+  }
+}

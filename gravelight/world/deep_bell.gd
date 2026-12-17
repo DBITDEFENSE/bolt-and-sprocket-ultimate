@@ -6,7 +6,13 @@ const Claim := preload("res://gravelight/world/bell_claim.gd")
 const CHAPEL := &"deep_bell_chapel"
 const SIDINGS := &"deep_bell_sidings"
 const ECHOES := &"deep_bell_echoes"
-const GOAL := 5
+static var GOAL: int:
+	get: return int(Guardian.rules().echoes)
+
+
+var _remote_fx: Node
+var _remote_actor: Zombie
+var _remote_serial := -1
 const BOTTOM := &"deep_bell_bottom"
 const PLACES := [
 	[Vector3(21.23, -10, 10.91), 0.92, -90.0, "I   •   CHAPEL"],
@@ -30,11 +36,11 @@ static func echoes() -> int:
 static func step() -> int:
 	if not GameState.has_flag(CHAPEL):
 		return 0
-	if not GameState.has_flag(&"deep_lit_once"):
+	if Guardian.rules().require_power_before_sidings and not GameState.has_flag(&"deep_lit_once"):
 		return 1
 	if not GameState.has_flag(SIDINGS):
 		return 2
-	if echoes() < GOAL and not GameState.has_flag(&"deep_cache"):
+	if echoes() < GOAL and not (Guardian.rules().cache_substitutes_for_echoes and GameState.has_flag(&"deep_cache")):
 		return 3
 	return 5 if GameState.has_flag(BOTTOM) else 4
 
@@ -64,6 +70,40 @@ func _ready() -> void:
 		GLBus.enemy_killed_at.connect(_on_kill)
 
 
+## The existing world snapshot carries the latest cue for spectators and
+## late arrivals. Wait for the matching puppet before consuming its serial.
+func _physics_process(_delta: float) -> void:
+	if not Net.is_client() or Net.session == null:
+		return
+	var cue: Dictionary = GameState.flags.get(Guardian.DUEL, {})
+	if int(cue.get("stage", -1)) != stage:
+		if is_instance_valid(_remote_fx):
+			_remote_fx.end(GameState.has_flag(Guardian.CLEARED[stage]))
+		_remote_fx = null
+		_remote_actor = null
+		_remote_serial = -1
+		return
+	var net_id := int(cue.get("actor", -1))
+	if net_id < 0:
+		return
+	var actor: Zombie = Net.session.zombie_by_net_id(net_id)
+	if not is_instance_valid(actor):
+		return
+	var arriving: bool = cue.get("state") == &"arriving"
+	if _remote_actor != actor or not is_instance_valid(_remote_fx):
+		_remote_actor = actor
+		_remote_serial = -1
+		actor.set_meta(&"bell_stage", stage)
+		_remote_fx = Guardian.attach_presence(actor, stage, float(cue.remaining) if arriving else 0.0)
+		if arriving:
+			_toll()
+	if int(cue.serial) != _remote_serial:
+		_remote_serial = int(cue.serial)
+		actor.visible = not arriving
+		if not arriving:
+			_remote_fx.apply_snapshot(cue)
+
+
 func _on_kill(_enemy: StringName, at: Vector3, pid: int) -> void:
 	if not Net.is_authority() or pid <= 0 or at.y >= -6.5 or not GameState.has_flag(CHAPEL):
 		return
@@ -72,7 +112,7 @@ func _on_kill(_enemy: StringName, at: Vector3, pid: int) -> void:
 		var boss: Zombie = station.encounter.actor if is_instance_valid(station.encounter) else null
 		if is_instance_valid(boss) and boss.hp <= 0 and boss.global_position == at:
 			return # The toll itself doesn't pay an echo.
-	if echoes() < GOAL and not GameState.has_flag(&"deep_cache"):
+	if echoes() < GOAL and not (Guardian.rules().cache_substitutes_for_echoes and GameState.has_flag(&"deep_cache")):
 		GameState.set_flag(ECHOES, echoes() + 1)
 
 

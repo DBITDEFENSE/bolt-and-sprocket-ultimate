@@ -32,6 +32,8 @@ var _chatter_done: bool = false
 var _powerup_t: float = 0.0
 var _powerup_empty_t: float = 0.0   # T-382: seconds on the power-up's spot with nothing taken
 var _task_retry: float = 0.0
+var _bell_goal := Vector3.INF
+var _bell_replan := 0.0
 
 
 func setup(b: BotBrain) -> void:
@@ -94,6 +96,8 @@ func exit(id: String) -> void:
 
 
 func run(id: String, delta: float) -> void:
+	if brain.perception.bell_near != null and _bell_move(id, delta):
+		return
 	match id:
 		"fight":
 			_fight(delta)
@@ -146,6 +150,75 @@ func run(id: String, delta: float) -> void:
 
 
 # ================================================================== combat
+
+## Use the same floor warning as the player. Keep shooting through a dodge,
+## and do not backpedal straight back into the sweep once clear of it.
+func _bell_move(id: String, delta: float) -> bool:
+	if id not in ["fight", "train", "lead_train", "idle", "hold", "follow", "escort", "regroup", "retreat", "reload", "cover"]:
+		return false
+	var z := brain.perception.bell_near
+	var combat := BotAim.bell_combat(z)
+	if combat == null or not BotPerception.targetable(z) or Takedowns.state_of(player).active:
+		return false
+	var at := player.global_position
+	if id == "idle" and brain.aim.target == null and not combat.hazard(at):
+		brain.loco.stop()
+		brain.idle_look(delta)
+		return true
+	if combat.state not in [&"tell", &"strike"]:
+		_bell_replan = 0.0
+		if id != "fight" or brain.aim.target != z or brain.perception.nearest != z:
+			return false
+		# The surface keep-away rule can kite a guardian beyond its attack
+		# range, where it never exposes the socket. Close to a firing lane.
+		if _flat(at, z.global_position) > 4.8:
+			brain.loco.move_to(z.global_position, 0.55, 3.8)
+		elif _flat(at, z.global_position) < 1.5:
+			_back_off(z, 1.8, 0.5)
+		else:
+			brain.loco.stop()
+	elif combat.hazard(at):
+		_bell_replan -= delta
+		if _bell_replan <= 0.0:
+			_bell_replan = 0.18
+			_bell_goal = _bell_step(combat, at, combat.dodge_from(at))
+		if not _bell_goal.is_finite():
+			return false
+		brain.loco.move_to(_bell_goal, 1.0, 0.2)
+	else:
+		_bell_replan = 0.0
+		if brain.aim.target != z or (brain.perception.nearest != z and brain.perception.nearest_d < 2.0):
+			return false
+		brain.loco.stop()
+	if id == "reload" and brain.aim.needs_reload():
+		brain.aim.reload_now()
+	if not brain.aim.update(delta, true):
+		brain.idle_look(delta)
+	return true
+
+
+## Test straight, reachable exits. If the full arc is too wide for one step,
+## make progress in the indicated direction and re-evaluate during the tell.
+func _bell_step(combat: Node, at: Vector3, preferred: Vector3) -> Vector3:
+	if preferred.is_zero_approx():
+		return Vector3.INF
+	var fallback := Vector3.INF
+	# The Bottom's narrow gap starts a sidestep from the player. An exit
+	# as long as the Warden's sweep can put every candidate outside the bay.
+	var stride := 1.25 if combat.stage == 2 else 2.8
+	for turn: float in [0.0, 0.72, -0.72, 1.45, -1.45, PI]:
+		var direction := preferred.rotated(Vector3.UP, turn)
+		var dest := brain.step_spot(at + direction * stride, minf(2.0, stride * 0.75))
+		if not dest.is_finite() or _flat(dest, at) < 0.45 or brain.in_danger(dest):
+			continue
+		if BotLocomotion.blocked_between(player, at, dest):
+			continue
+		if not combat.hazard(dest):
+			return dest
+		if not fallback.is_finite() and preferred.dot(dest - at) > 0.35:
+			fallback = dest
+	return fallback
+
 
 ## Stands its ground and shoots: keeps up with a leader on the move (shooting on the move), backs off what gets
 ## inside the backpedal radius (unless it means to knife it), keeps its personality's distance.

@@ -11,6 +11,7 @@ extends Zombie
 enum S { EMERGE, REPOSITION, WINDUP, CLAW }
 
 var sstate: S = S.EMERGE
+var bell_combat: Node
 var _sc: Dictionary = {}
 var _st: float = 0.0
 var _scream_cd: float = 4.0
@@ -79,8 +80,13 @@ func _physics_process(delta: float) -> void:
 	_update_burn(delta)
 	if _frost_t > 0.0:
 		_frost_t -= delta
-	target = _nearest_player()
 	_tick_throat(delta)
+	if bell_combat != null:
+		if state != State.DEAD:
+			bell_combat.tick(delta)
+			_update_audio(delta)
+		return
+	target = _nearest_player()
 	match sstate:
 		S.EMERGE:
 			_halt(delta)
@@ -221,6 +227,15 @@ func recycle() -> void:
 
 func become_crawler() -> void:
 	pass
+
+
+func take_damage(amount: float, limb: StringName, weapon_id: StringName, by_player: int, kind: StringName = &"bullet", armor_piercing: bool = false) -> bool:
+	if bell_combat != null and not puppet:
+		amount *= float(bell_combat.damage_mult(limb))
+		if amount <= 0.0:
+			last_hit_bone = ""
+			return false
+	return super.take_damage(amount, limb, weapon_id, by_player, kind, armor_piercing)
 
 
 func _die(limb: StringName, weapon_id: StringName, by_player: int, kind: StringName) -> void:

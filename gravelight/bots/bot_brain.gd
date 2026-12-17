@@ -566,8 +566,14 @@ func _think() -> void:
 	if player.has_meta(&"deep") and not player.is_companion:
 		if crossroads == null:
 			crossroads = Crossroads.new(self, player.get_meta(&"deep"))
-		if not _sticky and my_cr == null and crossroads.choose(best, now):
-			best = "crossroads"
+		if not _sticky and my_cr == null:
+			if is_player_bot and crossroads.needs_bell_ammo(best):
+				best = "powerup"
+			elif crossroads.choose(best, now):
+				best = "crossroads"
+			elif perception.bell_near != null and aim.target == perception.bell_near and best in ["idle", "follow", "train", "lead_train", "hold", "chatter", "objective"]:
+				# Stay for the duel even when F6 normally owns a surface training loop.
+				best = "fight"
 	top3 = BotUtility.top(scores, 3)
 	BotProf.add(&"think.score", pt)
 	if best != action and (now - _action_t >= float(_acfg.get("min_action_s", 0.4)) or action == "idle" or best == "retreat" or best == "revive" or best == "setpiece"):

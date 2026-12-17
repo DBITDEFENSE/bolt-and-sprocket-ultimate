@@ -3588,7 +3588,7 @@ func take_damage(amount: float, limb: StringName, weapon_id: StringName, by_play
 	if has_meta(&"limb_mults"):
 		amount *= float((get_meta(&"limb_mults") as Dictionary).get(String(limb), 1.0))   # T-153: a tagged kind's own table (the diver's helmet)
 	amount *= vulnerability()
-	if GameState.has_flag(&"deaths_door") and kind != &"world":
+	if GameState.has_flag(&"deaths_door") and kind != &"world" and not has_meta(&"bell_stage"):
 		amount = hp + 1.0
 	hp -= amount
 	var pt: int = BotProf.t()   # (T-283: the damage path's sections, for the measuring tools; off: one bool read)

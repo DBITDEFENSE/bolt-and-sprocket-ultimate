@@ -201,17 +201,21 @@ func fight(station: Bell) -> void:
 	station.interact(p)
 	check(station.encounter.actor == guard and map.director.living_count() == before + 1, "no duplicate on simultaneous use")
 	GLBus.enemy_killed_at.emit(guard.enemy_id, guard.global_position + Vector3.RIGHT, 0)
+	check(not guard.visible and station.encounter.intro_left > 0.0,"sound precedes appearance")
+	guard.take_damage(guard.hp * 0.2, &"torso", &"thompson", 1)
+	check(guard.hp == guard.max_hp,"arrival protected")
+	for i in ceili(float(Bell.Guardian.rules().bells[index].intro_s)*Engine.physics_ticks_per_second)+5:
+		await get_tree().physics_frame
+	check(guard.visible and station.encounter.combat != null, "live actor and encounter")
 	guard.take_damage(guard.hp * 0.2, &"torso", &"thompson", 1)
 	for i in 20:
 		await get_tree().physics_frame
 	check(not GameState.has_flag(Bell.Guardian.CLEARED[index]) and cfg.name in Bell.task(1), "no credit for another enemy")
 	check(int(GameState.flags.get(Bell.Guardian.HEALTH, 100)) < 100, "health feedback on quest line")
 	if index == 2:
-		var final := guard as Foreman
-		var stock: Dictionary = GLData.table("enemies").enemies.foreman.vent
-		check(final.enraged and final._fc.vent.cooldown < stock.cooldown and final._fc.vent.core_mult > stock.core_mult, "distinct Last Toll vent and weak point")
+		check(station.encounter.combat.weak_limb == &"torso" and cfg.combat.phases.size() == 3, "three stages and exposed Last Toll clapper")
 		check(p.weapons.find_weapon_base(&"totenglocke") == null, "no reward until final guardian is defeated")
-	guard.take_damage(guard.hp + 1, &"torso", &"thompson", 1)
+	guard.take_damage(guard.max_hp * 10, &"torso", &"thompson", 1)
 	for i in 3:
 		await get_tree().physics_frame
 	check(GameState.has_flag(Bell.Guardian.CLEARED[index]) and Bell.Guardian.current() < 0, "cleared " + station.name)
@@ -234,6 +238,12 @@ func ritual() -> void:
 			await get_tree().physics_frame
 		check(station.can_interact(p), "ready " + station.name)
 		if station == chapel:
+			chapel.interact(p)
+			if is_instance_valid(chapel.encounter):
+				chapel.encounter.actor.kill_silently()
+				for i in 4:
+					await get_tree().physics_frame
+				check(chapel.can_interact(p) and not GameState.has_flag(Bell.CHAPEL), "silent removal does not count")
 			chapel.interact(p)
 			if is_instance_valid(chapel.encounter):
 				var lost: Zombie = chapel.encounter.actor

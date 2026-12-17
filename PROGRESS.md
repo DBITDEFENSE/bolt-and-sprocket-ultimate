@@ -1,6 +1,8 @@
 # PROGRESS
 
-RESUME HERE: 2026-12-17. One Front section 1 commercial fallback on u39-01. Next u39-02 in .wt/u39-02, build and smoke the three guardians using docs/u39/PLAN.md, the existing Drowned Bell authority and original performers. Keep Requiem and all ten existing quest digests unchanged. Full playtest preflight still gates merges. Check .smoke_logs/preflight_ethan209/summary.json in the gravelight checkout.
+RESUME HERE: 2026-12-17. One Front section 2 on u39-02. Continue section 3 in .wt/u39-03 from docs/u39/PLAN.md. Attach Kaltenbrunn once, cut both gates, connect road and train, test a split host and peer. Reconcile playtest validation fixes before release. Check .smoke_logs/preflight_ethan209/summary.json in the gravelight checkout before merging.
+
+Section 2 T-452 through T-454. Three duel smokes, Deep ritual, targeted guard and claim tests, bot descent with gunfire through all three and loopback arrival, warning and clear checks passed. See docs/u39/wiki.md. The cast still uses the licensed bodies in morning/NEEDS_DEVIN.md. Four-person duration and performance are unverified.
 
 Section 1 has three concept fronts, Blender character and metal checks, plus the exact model exceptions in morning/NEEDS_DEVIN.md. T-449 and T-450. No generator weights installed.
 

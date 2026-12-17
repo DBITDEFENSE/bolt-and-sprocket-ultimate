@@ -492,6 +492,14 @@ func on_hit(pid: int, net_id: int, dmg: float, limb: StringName, weapon_id: Stri
 		return
 	var hv: Dictionary = _cfg.get("hit_validate", {})
 	dmg = clampf(dmg, 0.0, float(hv.get("max_damage_per_hit", 200000.0)))
+	if kind == &"bullet" and z.has_meta(&"bell_stage"):
+		var combat := z.get_node_or_null("BellCombat")
+		if combat != null and limb == combat.weak_limb and combat.weak_open():
+			var target: Vector3 = combat.weak_position() - origin
+			var ray := dir.normalized()
+			var off_axis := target - ray * maxf(0.0, target.dot(ray))
+			if off_axis.length() > float(preload("res://gravelight/world/bell_guardian.gd").rules().weak_ray_slack_m):
+				return
 	var before_hit := z.hp
 	if kind == &"explosive":
 		z.take_blast(dmg, limb, weapon_id, pid, dir, piercing)

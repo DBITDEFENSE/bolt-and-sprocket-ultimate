@@ -31,6 +31,8 @@ var n5: int = 0
 var n10: int = 0
 var sprinter_close: bool = false
 var boss_near: Zombie = null
+## Independent of boss_near so a round boss cannot mask a bell telegraph.
+var bell_near: Zombie = null
 ## Gunfire / a boss cue heard: look that way for a moment (the idle look reads it).
 var attention: Vector3 = Vector3.INF
 var attention_until: float = 0.0
@@ -120,6 +122,7 @@ func _rebuild(now: float) -> void:
 	n10 = 0
 	sprinter_close = false
 	boss_near = null
+	bell_near = null
 	raw_pressure = 0.0
 	var me: Vector3 = player.global_position
 	var fwd: Vector3 = facing_flat()
@@ -149,6 +152,8 @@ func _rebuild(now: float) -> void:
 			sprinter_close = true
 		if is_boss(z) and (boss_near == null or d < _flat(boss_near.global_position, me)):
 			boss_near = z
+		if z.has_meta(&"bell_stage"):
+			bell_near = z
 		var to: Vector3 = Vector3(zp.x - me.x, 0.0, zp.z - me.z)
 		var behind: bool = d > 0.5 and fwd.angle_to(to.normalized()) > half_fov
 		var t: Player = z.target
@@ -198,7 +203,8 @@ static func is_boss(z: Zombie) -> bool:
 
 
 static func targetable(z: Zombie) -> bool:
-	return z != null and is_instance_valid(z) and z.is_active() and z.state != Zombie.State.DEAD and z.state != Zombie.State.EMERGE and not z.is_dormant() \
+	return z != null and is_instance_valid(z) and z.is_active() and (z.visible or not z.has_meta(&"bell_stage")) \
+		and z.state != Zombie.State.DEAD and z.state != Zombie.State.EMERGE and not z.is_dormant() \
 		and z.state != Zombie.State.INACTIVE and z.state != Zombie.State.HELD and not (z is HomageBoss and ((z as HomageBoss).gone or (z as HomageBoss).retreating)) 		and not (z.taken_by != null and is_instance_valid(z.taken_by))   # T-362: a body being taken down is no one else's target
 
 
