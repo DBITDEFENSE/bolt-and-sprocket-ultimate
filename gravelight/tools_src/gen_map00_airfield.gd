@@ -6,7 +6,7 @@ extends RefCounted
 ## grounds' west fence a firebreak (zone SCHNEISE) runs 24 m through the trees onto a forest airfield (zone FLUGFELD,
 ## 122 x 72 m): a concrete runway 110 m long along its south side, a taxiway, two timber hangars on the north side
 ## (each its own indoor zone under a roof: HALLE_EINS open-fronted with the stripped Ho 229 in it, HALLE_ZWEI shut, its
-## small door powered by the field generator), a control hut, a windsock, a fuel bowser, a dispersal pen under a net,
+## two doors powered by the field generator), a control hut, a windsock, a fuel bowser, a dispersal pen under a net,
 ## crates and drums, a bomb crater; the forest round it all. The Ho 229's five parts lie round the field, in hangar two
 ## and one on the grounds (PART_SPOTS; Ho229Part, Ho229Airframe in gravelight/world/airfield/).
 ##
@@ -75,9 +75,11 @@ const ROOF_RISE: float = 2.2
 ## Hangar one's open front (south wall): the opening's x span and height (the sliding doors stand pushed aside).
 const H1_DOOR: Vector2 = Vector2(-82.0, -62.0)
 const H1_DOOR_H: float = 5.6
-## Hangar two's small door in its shut sliding doors (south wall), x span; its window in the north wall (centre x).
-const H2_DOOR: Vector2 = Vector2(-106.8, -105.2)
-const H2_DOOR_H: float = 2.2
+## The two passages through the closed south leaves, ordered west to east.
+## The original east door faces the boarding steps and keeps its ID.
+const H2_DOOR := Vector2(-107.3, -104.7)
+const H2_DOORS: Array[Vector2] = [Vector2(-114.9, -112.3), H2_DOOR]
+const H2_DOOR_H: float = 2.35
 const H2_DOOR_COST: int = 1000
 const H2_WINDOW_X: float = -110.0
 const WIN_SILL: float = 0.9
@@ -476,7 +478,7 @@ static func _remove_jet_top(nm: NavigationMesh) -> void:
 			nm.add_polygon(polygon)
 
 
-## A hangar: four walls (hangar one's south wall open over H1_DOOR, hangar two's with its small door and a window in
+## A hangar: four walls (hangar one's south wall open over H1_DOOR, hangar two's with two doors and a window in
 ## its north wall), the roof (a collider, so a body under it knows it is indoors; a bake-only carve keeps its top off
 ## the navmesh). Collision only; the drawing is _dress_hangar's.
 static func _hangar_shell(g: Object, geo: Node3D, h: Rect2, open_front: bool) -> void:
@@ -506,9 +508,12 @@ static func _hangar_shell(g: Object, geo: Node3D, h: Rect2, open_front: bool) ->
 		g.call("box", geo, nm + "S", Vector3(H1_DOOR.y, 0, z1 - t), Vector3(x1 - t, top, z1), "planks", true, false)
 		g.call("box", geo, nm + "SHead", Vector3(H1_DOOR.x, H1_DOOR_H, z1 - t), Vector3(H1_DOOR.y, top, z1), "planks", true, false)
 	else:
-		g.call("box", geo, nm + "S", Vector3(x0 + t, 0, z1 - t), Vector3(H2_DOOR.x, top, z1), "planks", true, false)
-		g.call("box", geo, nm + "S", Vector3(H2_DOOR.y, 0, z1 - t), Vector3(x1 - t, top, z1), "planks", true, false)
-		g.call("box", geo, nm + "SHead", Vector3(H2_DOOR.x, H2_DOOR_H, z1 - t), Vector3(H2_DOOR.y, top, z1), "planks", true, false)
+		var left := x0 + t
+		for opening in H2_DOORS:
+			g.call("box", geo, nm + "S", Vector3(left, 0, z1 - t), Vector3(opening.x, top, z1), "planks", true, false)
+			g.call("box", geo, nm + "SHead", Vector3(opening.x, H2_DOOR_H, z1 - t), Vector3(opening.y, top, z1), "planks", true, false)
+			left = opening.y
+		g.call("box", geo, nm + "S", Vector3(left, 0, z1 - t), Vector3(x1 - t, top, z1), "planks", true, false)
 	# the roof: a slab over the walls (the drawn roof rises ROOF_RISE above it)
 	var roof: Node3D = g.call("box", geo, nm + "Roof", Vector3(x0 - 0.3, top, z0 - 0.3), Vector3(x1 + 0.3, top + 0.25, z1 + 0.3), "roof", true, false)
 	roof.set_meta("no_mantle", true)
@@ -659,7 +664,7 @@ static func _number(parent: Node3D, txt: String, at: Vector3, yaw: float) -> voi
 
 
 ## A timber hangar: plank walls on posts, a pitched roof on trusses, the sliding doors (hangar one's pushed open to
-## both sides, hangar two's shut with a small door in them), a window in hangar two's north wall, work benches and
+## both sides, hangar two's shut with two doors cut in them), a window in hangar two's north wall, work benches and
 ## shelves inside.
 static func _dress_hangar(d: Node3D, h: Rect2, open_front: bool) -> void:
 	var g: Node3D = Props.group(d, "Hangar1" if open_front else "Hangar2", Vector3.ZERO)
@@ -698,22 +703,25 @@ static func _dress_hangar(d: Node3D, h: Rect2, open_front: bool) -> void:
 				Props.block(g, Vector3(lx, 0.0, z1 + rz - 0.03), Vector3(lx + 5.05, 0.06, z1 + rz + 0.21), "iron")   # the floor rail
 		Props.block(g, Vector3(x0 - 5.3, H1_DOOR_H, z1), Vector3(x1 + 5.3, H1_DOOR_H + 0.18, z1 + 0.65), "olive_steel")
 	else:
-		# the shut sliding doors across the whole south face, the small door's frame cut into them
-		Props.block(g, Vector3(x0 + t, 0.05, z1 + 0.02), Vector3(H2_DOOR.x, 5.5, z1 + 0.18), "board_wood")
-		Props.block(g, Vector3(H2_DOOR.y, 0.05, z1 + 0.02), Vector3(x1 - t, 5.5, z1 + 0.18), "board_wood")
-		Props.block(g, Vector3(H2_DOOR.x, H2_DOOR_H, z1 + 0.02), Vector3(H2_DOOR.y, 5.5, z1 + 0.18), "board_wood")
+		# Run each jamb the full depth of the wall so the reveals match the collision.
+		var left := x0 + t
+		for opening in H2_DOORS:
+			Props.block(g, Vector3(left, 0, z1 - t), Vector3(opening.x, 5.5, z1 + 0.18), "board_wood")
+			Props.block(g, Vector3(opening.x, H2_DOOR_H, z1 - t), Vector3(opening.y, 5.5, z1 + 0.18), "board_wood")
+			Props.block(g, Vector3(opening.x - 0.1, 0, z1 + 0.02), Vector3(opening.x, H2_DOOR_H + 0.1, z1 + 0.24), "beam")
+			Props.block(g, Vector3(opening.y, 0, z1 + 0.02), Vector3(opening.y + 0.1, H2_DOOR_H + 0.1, z1 + 0.24), "beam")
+			Props.block(g, Vector3(opening.x - 0.1, H2_DOOR_H, z1 + 0.02), Vector3(opening.y + 0.1, H2_DOOR_H + 0.1, z1 + 0.24), "beam")
+			left = opening.y
+		Props.block(g, Vector3(left, 0, z1 - t), Vector3(x1 - t, 5.5, z1 + 0.18), "board_wood")
+		Props.block(g, Vector3(x0 + t, 5.5, z1 - t), Vector3(x1 - t, top, z1), "planks")
 		Props.block(g, Vector3(x0 - 0.2, 5.5, z1), Vector3(x1 + 0.2, 5.68, z1 + 0.3), "olive_steel")
-		# the small door's frame: two jambs and a lintel round the opening (the door itself is Door_Hangar2)
-		Props.block(g, Vector3(H2_DOOR.x - 0.1, 0, z1 + 0.02), Vector3(H2_DOOR.x, H2_DOOR_H + 0.1, z1 + 0.24), "beam")
-		Props.block(g, Vector3(H2_DOOR.y, 0, z1 + 0.02), Vector3(H2_DOOR.y + 0.1, H2_DOOR_H + 0.1, z1 + 0.24), "beam")
-		Props.block(g, Vector3(H2_DOOR.x - 0.1, H2_DOOR_H, z1 + 0.02), Vector3(H2_DOOR.y + 0.1, H2_DOOR_H + 0.1, z1 + 0.24), "beam")
 	for pxi: int in range(int(x0), int(x1) + 1, 4):
 		var px: float = float(pxi)
 		for pz: float in [z0 - 0.08, z1 + 0.08]:
 			if open_front and pz > z0 and px > H1_DOOR.x - 0.1 and px < H1_DOOR.y + 0.1:
 				continue
-			if not open_front and pz > z0 and px > H2_DOOR.x - 0.4 and px < H2_DOOR.y + 0.4:
-				continue   # (no post in front of hangar two's small door)
+			if not open_front and pz > z0 and H2_DOORS.any(func(d: Vector2) -> bool: return px > d.x - 0.4 and px < d.y + 0.4):
+				continue
 			Props.block(g, Vector3(px - 0.12, 0, pz - 0.12), Vector3(px + 0.12, top, pz + 0.12), "beam")
 	# the pitched roof (two slopes over the eaves), its ridge and snow on it; trusses inside every 4 m
 	var w: float = h.size.y + 0.8
@@ -951,12 +959,15 @@ static func build_gameplay(g: Object) -> void:
 	dg.position = GATE
 	dg.rotation.y = deg_to_rad(-90.0)
 	gameplay.add_child(dg)
-	# hangar two's small door: powered by the field generator, then bought
-	var hd: Node3D = g.call("_scripted", Node3D.new(), "res://gravelight/world/door.gd", "Door_Hangar2", {
-		"door_id": &"door_hangar2", "opens_zone": &"HALLE_ZWEI", "cost": H2_DOOR_COST, "size": Vector3(H2_DOOR.y - H2_DOOR.x, H2_DOOR_H, 0.2),
-		"label": "Hangar Two", "requires_flag": POWER_FLAG, "requires_text": "Locked: no power. Crank the field generator"})
-	hd.position = Vector3((H2_DOOR.x + H2_DOOR.y) * 0.5, 0, HANGAR_2.end.y - HANGAR_T * 0.5)
-	gameplay.add_child(hd)
+	# Both entrances share a single generator requirement and purchase.
+	for opening in H2_DOORS:
+		var west := opening != H2_DOOR
+		var hd: Node3D = g.call("_scripted", Node3D.new(), "res://gravelight/world/door.gd", "Door_Hangar2West" if west else "Door_Hangar2", {
+			"door_id": &"door_hangar2_west" if west else &"door_hangar2", "link_group": &"hangar2_doors",
+			"opens_zone": &"HALLE_ZWEI", "cost": H2_DOOR_COST, "size": Vector3(opening.y - opening.x, H2_DOOR_H, 0.2),
+			"label": "Hangar Two", "requires_flag": POWER_FLAG, "requires_text": "Locked: no power. Crank the field generator"})
+		hd.position = Vector3((opening.x + opening.y) * 0.5, 0, HANGAR_2.end.y - HANGAR_T * 0.5)
+		gameplay.add_child(hd)
 	# zones: hangars first (indoor, no roam), then the open ground (roam)
 	var zones: Array = []
 	for hz: Array in [[&"HALLE_EINS", HANGAR_1], [&"HALLE_ZWEI", HANGAR_2]]:
@@ -1483,7 +1494,7 @@ static func _service_bay(g: Node3D, h: Rect2, first: bool) -> void:
 
 
 ## Hangar two's floor: a bench, a cold stove, a rack of spare wing panels under a tarp, a stowed ladder, charts, oil,
-## the shade lamps, the work light's stand, the lamp over the small door.
+## the shade lamps, the work light's stand and the lamps over the doors.
 static func _dress_h2_floor(g: Node3D) -> void:
 	var zw: float = HANGAR_2.position.y + HANGAR_T
 	var xw: float = HANGAR_2.position.x + HANGAR_T
@@ -1504,9 +1515,10 @@ static func _dress_h2_floor(g: Node3D) -> void:
 		_shade(g, sp)
 	_tripod(g, H2_WORK[0], float(H2_WORK[1]))
 	var hz: float = HANGAR_2.end.y
-	var dx: float = (H2_DOOR.x + H2_DOOR.y) * 0.5
-	Props.strut(g, Vector3(dx, 2.75, hz + 0.18), Vector3(dx, 2.78, hz + 0.6), 0.04, "iron", true)
-	Props.cone(g, Vector3(dx, 2.66, hz + 0.6), 0.2, 0.14, "enamel_green")
+	for opening in H2_DOORS:
+		var dx := (opening.x + opening.y) * 0.5
+		Props.strut(g, Vector3(dx, 3.25, hz + 1.4), Vector3(dx, 3.12, hz + 1.4), 0.04, "iron", true)
+		Props.cone(g, Vector3(dx, 3.06, hz + 1.4), 0.2, 0.14, "enamel_green")
 
 
 # ------------------------------------------------------------------ AirfieldLights (runtime: airfield_lights.gd)
@@ -1664,9 +1676,11 @@ static func build_lights(g: Object) -> void:
 	# The high north window still casts light with the generator off.
 	_spot(h2, "AfH2Moon", Vector3(H2_WINDOW_X,4.1,11.6), Vector3(-111.5,0.2,21.7), "h2_window")
 	_work_head(h2, "AfH2Work", H2_WORK, "h2_work", "h2_bulb", false)
-	var dx: float = (H2_DOOR.x + H2_DOOR.y) * 0.5
-	_spot(h2, "AfH2Spill", Vector3(dx, 2.6, HANGAR_2.end.y + 0.6), Vector3(dx, 0.0, HANGAR_2.end.y + 3.5), "h2_spill")
-	_glow_ball(h2, Vector3(dx, 2.62, HANGAR_2.end.y + 0.6), Vector3(0.09, 0.09, 0.09), "h2_bulb")
+	for opening in H2_DOORS:
+		var dx := (opening.x + opening.y) * 0.5
+		var lamp := Vector3(dx, 3.0, HANGAR_2.end.y + 1.4)
+		_spot(h2, "AfH2Spill" if opening == H2_DOOR else "AfH2SpillWest", lamp, Vector3(dx, 0.0, HANGAR_2.end.y + 3.5), "h2_spill")
+		_glow_ball(h2, lamp, Vector3(0.09, 0.09, 0.09), "h2_bulb")
 	var hum: Node3D = Node3D.new()
 	hum.name = "H2Hum"
 	hum.position = Vector3(HANGAR_2.get_center().x, 5.0, HANGAR_2.get_center().y)

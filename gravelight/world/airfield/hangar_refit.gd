@@ -1,12 +1,16 @@
 extends Node3D
 ## Assembly and evacuation bays. Everything sits against the baked walls,
-## outside the aircraft sweep and clear of the paid door and rear window.
+## outside the aircraft sweep and clear of the paid doors and rear window.
 var indicator: StandardMaterial3D
 var legend: Label3D
 var guides: Node3D
+var _entrances: Array[BuyDoor] = []
 
 
 func _ready() -> void:
+	for door in get_parent().get_node("Gameplay").get_children():
+		if door is BuyDoor and door.opens_zone == &"HALLE_ZWEI":
+			_entrances.append(door)
 	for evac in [false,true]:
 		var bay := Props.group(self,"Rescue" if evac else "Assembly",Vector3(-110 if evac else -72,0,0))
 		_roof(bay,evac)
@@ -71,13 +75,18 @@ func _front(g: Node3D, evac: bool) -> void:
 	if evac:
 		for i in 6:
 			_panel(g,-9.5+i*3.8,29.32,3.75,enamel)
-		# The paid entrance is at local +4. No horizontal bar across it.
-		for x: float in [3.04,4.96]:
-			Props.obox(g,Vector3(x,1.27,29.52),Vector3(.23,2.54,.41),"crane_yellow")
-		Props.obox(g,Vector3(4,2.85,29.52),Vector3(3.91,.76,.45),"iron")
-		Props.obox(g,Vector3(4,3.31,29.87),Vector3(4.31,.13,1.71),"red_paint")
-		Props.obox(g,Vector3(4,3.41,29.87),Vector3(4.27,.073,1.67),"snow")
-		for x: float in [-7.8,-3.8,8.2]:
+		# Keep the amber guide posts just outside the clear openings.
+		for door in _entrances:
+			var dx := door.position.x - g.position.x
+			for side: float in [-1,1]:
+				var x := dx + side * (door.size.x * .5 + .14)
+				Props.obox(g,Vector3(x,1.27,29.52),Vector3(.23,2.54,.41),"crane_yellow")
+			Props.obox(g,Vector3(dx,2.85,29.52),Vector3(3.91,.76,.45),"iron")
+			Props.obox(g,Vector3(dx,3.31,29.87),Vector3(4.31,.13,1.71),"red_paint")
+			Props.obox(g,Vector3(dx,3.41,29.87),Vector3(4.27,.073,1.67),"snow")
+			if door.door_id == &"door_hangar2_west":
+				Props.stencil(g,Vector3(dx,2.85,29.78),180,"SERVICE   /   02",38,Color("efe6be"),.007)
+		for x: float in [-7.8,0.2,8.2]:
 			Props.strut(g,Vector3(x-1.7,.4,29.34),Vector3(x+1.52,3.43,29.34),.14,"steel")
 	else:
 		for s: float in [-1,1]:
@@ -110,8 +119,12 @@ func _inside(g: Node3D,evac: bool) -> void:
 			Props.obox(g,Vector3(x,4.03,z),Vector3(.41,.14,.28),"iron")
 			Props.obox(g,Vector3(x,3.94,z),Vector3(.31,.076,.19),"bulb_warm")
 		for i in 12:
-			var t := Vector3(4+.93*s,.025,24.3+i*.56) if evac else Vector3(8.58*s,.025,13+i*1.35)
-			Props.obox(g,t,Vector3(.114,.013,.4 if evac else .95),"paint_cream")
+			if evac:
+				for door in _entrances:
+					var dx := door.position.x - g.position.x
+					Props.obox(g,Vector3(dx+1.14*s,.025,24.3+i*.56),Vector3(.114,.013,.4),"paint_cream")
+			else:
+				Props.obox(g,Vector3(8.58*s,.025,13+i*1.35),Vector3(.114,.013,.95),"paint_cream")
 	# A travelling bridge over the aircraft, clear of both tails.
 	var rail := 25.92 if evac else 15.15
 	for z: float in [rail-.46,rail+.46]:
@@ -134,9 +147,10 @@ func _boarding() -> void:
 	indicator.albedo_color = Color("121516")
 	indicator.emission_enabled = true
 	indicator.emission_energy_multiplier = 1.48
-	for x: float in [-107.65,-104.35]:
-		var lens := Props.cyl(self,Vector3(x,2.86,29.79),.141,.09,"iron",Vector3(90,0,0))
-		lens.material_override = indicator
+	for door in _entrances:
+		for side: float in [-1,1]:
+			var lens := Props.cyl(self,Vector3(door.position.x+side*1.65,2.86,29.79),.141,.09,"iron",Vector3(90,0,0))
+			lens.material_override = indicator
 	guides = Props.group(self,"BoardingLights",Vector3(-106,0,0))
 	for z: float in [24.94,26.38,27.82,30.33,31.77,33.21]:
 		for s: float in [-1,1]:

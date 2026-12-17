@@ -8,6 +8,8 @@ const VIEWS := {
 	"church":[Vector3(10,1.7,-46),Vector3(19,2.8,-50)],
 	"gate":[Vector3(44,2.3,34),Vector3(58,2,27)],
 	"rocket":[Vector3(89,2.7,34),Vector3(108,6,40)],
+	"supply":[Vector3(-49.5,1.58,38.75),Vector3(-53,1.5,39)],
+	"hangars":[Vector3(-109,2.0,38.2),Vector3(-110,2.3,28)],
 	"airfield":[Vector3(-43,2.5,39),Vector3(-92,3.5,26)],
 	"runway":[Vector3(-380,2,66),Vector3(-451,1.6,66)],
 	"cellar":[Vector3(12,-1.6,11),Vector3(20,-1.5,6)],
@@ -78,6 +80,8 @@ func _run() -> void:
 			failed = true
 		print("[tour] geometry complete")
 		audit.queue_free()
+	if "--flow" in OS.get_cmdline_user_args():
+		await _flow()
 	for key: String in VIEWS:
 		await _visit(key,VIEWS[key][0],VIEWS[key][1],key in ["inn","airfield","tunnels"])
 	_form(RoundManager.max_active(),30)
@@ -119,3 +123,41 @@ func _visit(label: String, eye: Vector3, aim: Vector3, measure: bool) -> void:
 	var ok := get_viewport().get_texture().get_image().save_jpg(folder+label+".jpg",0.91) == OK
 	failed = failed or not ok
 	print("[tour] ",label," ",timings.get(label,{})," saved=",ok)
+
+
+func _flow() -> void:
+	var p := map.player
+	var rack := map.get_node("WallBuys/WallBuy_Airfield") as WallBuy
+	var stand := rack.global_position - rack.global_basis.z * 1.35
+	stand.y = 0.05
+	p.global_position = stand
+	await get_tree().physics_frame
+	var nav := map.get_world_3d().navigation_map
+	var foot := NavigationServer3D.map_get_closest_point(nav, stand)
+	var q := PhysicsRayQueryParameters3D.create(stand + Vector3.UP * 1.52, rack.global_position, 1)
+	var clear := map.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+	Economy.grant_raw(p.player_id, 5000)
+	var money := Economy.get_scrip(p.player_id)
+	var cost := rack.price()
+	rack.interact(p)
+	var weapon := p.weapons.find_weapon_base(rack.weapon_id)
+	# The airfield Recast surface is one 0.5 m step above the floor.
+	var horizontal := Vector2(foot.x,foot.z).distance_to(Vector2(stand.x,stand.z))
+	var floor_ray := PhysicsRayQueryParameters3D.create(stand + Vector3.UP, stand - Vector3.UP, 1)
+	var floor_hit := map.get_world_3d().direct_space_state.intersect_ray(floor_ray)
+	var ok := clear and horizontal < 0.15 and absf(foot.y-stand.y) <= 0.5 and not floor_hit.is_empty()
+	ok = ok and absf(floor_hit.position.y) < 0.05 and weapon != null and Economy.get_scrip(p.player_id) == money - cost
+	if ok:
+		weapon.reserve -= 2
+		cost += rack.ammo_price(p)
+		rack.interact(p)
+		ok = weapon.is_full() and Economy.get_scrip(p.player_id) == money - cost
+	print("[flow] field shop ", stand, " nav ", foot, " clear ", clear, " price plus refill ",cost, " ",ok)
+	failed = failed or not ok
+	for pair: Array in [[Vector3(-21,0,30),Vector3(-69,0,26)], [Vector3(61,0,40),Vector3(104,0,39)], [Vector3(-21,0,30),Vector3(-452,0,66)]]:
+		var route := NavigationServer3D.map_get_path(nav,pair[0],pair[1],true)
+		var metres := 0.0
+		for i in range(1,route.size()):
+			metres += route[i].distance_to(route[i-1])
+		print("[flow] ",pair[0]," to ",pair[1], " length ",snappedf(metres,0.1))
+		failed = failed or route.is_empty() or route[-1].distance_to(pair[1]) > 1.5
