@@ -11,3 +11,9 @@ Godot smoke_feel passed Heavy fire and actual input swaps, including swap-back, 
 hud.gd used a different priority rule from combat_feedback.gd. A piercing shot with a second body kill could lose its headshot color. Keep matching priority through this burst only. weapon_holder.gd now carries the contact point from the winning pellet to kill splatter and pop effects. Existing GunFx surface sparks, stone puffs, wood chips, blood and directional flinches remain active.
 
 The live smoke_hud_playtest MP40 trace hit arm, torso and head hitboxes, checked flinch clips, HUD states and audio allocation through the fatal shot. Gun feel, gore, VFX and feedback suites passed 37/37. [Staged kill frame](part4_marker.png) shows HUD readability with the boss bar and forced notifications. Compare [the previous HUD](part2_hud.png).
+
+## 4.3 Smooth rail crossings and match footsteps to the actual deck
+
+Two 8.5 cm rail heads jerked the sprint camera 6.4 cm in one tick. rail_cart.gd now spans the sleepers with a single shallow convex bed. The measured maximum fell to 2.8 cm at a sprint and 1.4 cm walking. Kept the solid buffers. player.gd carries fractional stride across gait changes, ignores floor-snap taps and consumes a pending step on an audible landing. surface_table.gd and crossroads_line.gd identify the finish under a player, remote body or zombie on the shared mine collider.
+
+smoke_move_feel measured Heavy at six ticks to 95% speed and stop distances of 26 cm walking and 50 cm sprinting. Stairs and ramps passed in both presets. 56/56 GUT tests passed across footsteps, gallery surfaces, camera, VO rooms and movement. The existing footfall fixture reported 53 orphan nodes. The 24-attacker rail run, cart ride and [map sweep](track.json) passed.

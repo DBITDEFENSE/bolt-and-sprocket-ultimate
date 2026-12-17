@@ -38,6 +38,7 @@ func build(owner_deep: Node) -> void:
 	if not cfg.enabled:
 		return
 	deep = owner_deep
+	add_to_group(&"gallery_surfaces")
 	shell = StaticBody3D.new()
 	shell.name = "Headframe"
 	add_child(shell)
@@ -315,17 +316,48 @@ func paint(md: MapData) -> void:
 
 ## The private acoustic tag leaves the gameplay zone and objective checks intact.
 func acoustic_zone(pos: Vector3) -> StringName:
+	return &"TWIN_GALLERIES" if _inside_line(pos) else &""
+
+
+func _inside_line(pos: Vector3) -> bool:
 	if pos.y > -5 or pos.y < LOW-0.5 or pos.z < 42 or pos.z > 75:
-		return &""
+		return false
 	var p := Vector2(pos.x,pos.z)
 	for r in lower:
 		if r.has_point(p):
-			return &"TWIN_GALLERIES"
+			return true
 	if pos.y >= Y-0.5:
 		for r in upper:
 			if r.has_point(p):
-				return &"TWIN_GALLERIES"
-	return &""
+				return true
+	return false
+
+
+## The shared Headframe collider carries several finishes. Use the foot
+## position, including height where the bridge crosses the winch floor.
+func surface_at(pos: Vector3) -> String:
+	if not _inside_line(pos):
+		return ""
+	var p := Vector2(pos.x,pos.z)
+	if cfg.lift and Rect2(2.08,54,2.84,3.3).has_point(p):
+		return "metal" if pos.z < 54.7 else "wood"
+	if Rect2(7,54,6,14).has_point(p) and pos.y >= Y-0.5:
+		return "wood"
+	if pos.z >= 54 and pos.z < 63 and (absf(pos.x+3) <= 3 or absf(pos.x-23) <= 3):
+		var ramp_y := lerpf(Y,LOW,(pos.z-54)/9.0)
+		if absf(pos.y-ramp_y) < 0.45:
+			return "wood"
+	if Rect2(-39,53,10,16).has_point(p):
+		return "metal" if absf(pos.x+34) <= 1.33 else "water"
+	if absf(absf(pos.x-67)-2.91) <= 0.325 and absf(absf(pos.z-61)-5.3) <= 1.525:
+		return "metal"  # Bunker floor grilles
+	if cfg.cart and pos.x >= -68 and pos.x <= 99:
+		# The tread plate is higher than the rail heads. Count the clamps
+		# with the steel, the rest of the sleeper strip as timber.
+		var offset := absf(pos.z-72)
+		if offset <= 0.825:
+			return "metal" if absf(offset-0.48) <= 0.155 or pos.y > Y+0.2 else "wood"
+	return "stone"
 
 func _air() -> void:
 	var settings: Dictionary = cfg.air

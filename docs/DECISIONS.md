@@ -1486,3 +1486,4 @@ The Direct flight level defaults to mouse aim. An earlier build wrote the stick 
 - **3.7** Move AI staging to the open lift pad. Keep the paid climb and player control points unchanged. Restrict occluders to sealed full walls.
 - **4.1** Cancel unfinished actions when a gun leaves the hands. Suppressed variants retain their own reports. Adjust cycle timing and pistol layers under gunfeel.json → report.
 - **4.2** Keep the highest confirmed hit of a simultaneous burst on screen. The next separate kill can immediately replace it.
+- **4.3** Use the existing landing dip threshold for impact sounds. One hull covers the running rails and sleepers. The surface lookup uses the floor height so the winch room can sound different from the deck above it.

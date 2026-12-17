@@ -1555,7 +1555,9 @@ func update_pose(delta: float, speed: float, pitch: float, flags: int) -> void:
 			if cam != null and cam.global_position.distance_squared_to(global_position) < 400.0:
 				if Effects.gore != null:
 					Effects.gore.footfall(get_parent() as Node3D, global_position, -global_basis.z)   # T-386: prints at this step
-				AudioDirector.play_3d("footstep_stone", global_position, -10.0, 0.1)
+				var surface := SurfaceTable.gallery_under(self)
+				var sound := SurfaceTable.footstep_key(surface) if surface != "" else "footstep_stone"
+				AudioDirector.play_3d(sound, global_position, -10.0, 0.1)
 
 
 ## T-246: a point in the chest node's space on the body actually drawn (scaled with a modelled person).

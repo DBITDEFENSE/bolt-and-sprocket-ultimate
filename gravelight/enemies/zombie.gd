@@ -5830,6 +5830,9 @@ func _footstep(_left: bool) -> void:
 
 ## What the zombie stands on, from the floor collider's "surface" metadata or name hints (anim.json footsteps).
 func _floor_surface() -> String:
+	var material := SurfaceTable.gallery_under(self)
+	if material != "":
+		return material
 	var col: Object = get_last_slide_collision().get_collider() if get_slide_collision_count() > 0 else null
 	var found: String = _surface_of_collider(col)
 	if found != "":

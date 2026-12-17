@@ -160,6 +160,7 @@ var _capsule: CapsuleShape3D
 var _collider: CollisionShape3D
 var _was_on_floor: bool = true
 var _step_dist: float = 0.0
+var _step_length: float = STRIDE
 var _surface_cache: Dictionary = {}   # collider instance id -> "snow"/"wood"/"stone"/"metal", or "ground" (roof probe)
 var _heartbeat: AudioStreamPlayer
 var _hold_node: Interactable = null   # the interactable a hold is in progress on (Interactable.hold_changed)
@@ -1045,14 +1046,18 @@ func _update_movement(delta: float) -> void:
 		_fall_top_y = maxf(_fall_top_y, global_position.y)
 	_was_on_floor = is_on_floor()
 	if is_on_floor() and not sliding and not lying:
-		_step_dist += Vector2(velocity.x, velocity.z).length() * delta
-		var stride: float = _stride()
+		# Preserve progress through a stride when sprint/crouch changes its length.
+		var stride := _stride()
+		if _step_length != stride:
+			_step_dist *= stride / _step_length
+			_step_length = stride
+		_step_dist += horizontal_speed() * delta
 		if _step_dist >= stride:
-			_step_dist = 0.0
+			_step_dist = fmod(_step_dist, stride)
 			_step_count += 1
 			_footstep(_gait_db(), true)
 	else:
-		_step_dist = minf(_step_dist, STRIDE * float(_ctl().get("air_stride_keep", 0.7)))
+		_step_dist = minf(_step_dist, _step_length * float(_ctl().get("air_stride_keep", 0.7)))
 
 
 ## Crouch / prone / slide input. Crouch toggles; crouch while sprinting (or carrying sprint speed) drops into a
@@ -1195,7 +1200,11 @@ func _on_landed(fall_speed: float) -> void:
 	_shake = maxf(_shake, clampf((h - float(J.get("shake_from_m", 0.25))) * float(J.get("shake_per_m", 0.22)), 0.0, float(J.get("shake_max", 0.7))) * shake_mult)
 	if not safe:
 		_land_dip_v -= land_dip_impulse(fall_speed)
-	_footstep(-2.0 + clampf(h - 0.5, 0.0, 4.0) - (4.0 if safe else 0.0))   # literal-ok: the landing footstep's loudness shape in dB (T-354's sound, unchanged)
+	# A contact restored by floor snap is not an audible landing. A genuine
+	# landing plants both feet and starts a fresh stride without a second cue.
+	if fall_speed > float(_ctl().get("land_dip_from_mps", 1.5)):
+		_step_dist = 0.0
+		_footstep(-2.0 + clampf(h - 0.5, 0.0, 4.0) - (4.0 if safe else 0.0))   # literal-ok: the landing footstep's loudness shape in dB (T-354's sound, unchanged)
 	weapons.on_landed(fall_speed * (float(_ctl().get("safe_land_gun_mult", 0.4)) if safe else 1.0))
 	if not sliding and not safe:
 		var hv: Vector2 = Vector2(velocity.x, velocity.z)
@@ -2494,6 +2503,9 @@ func _floor_surface(col: Object) -> String:
 	var n: Node = col as Node
 	if n == null:
 		return str(SurfaceTable.cfg()["no_floor"])
+	var material := SurfaceTable.gallery_under(self)
+	if material != "":
+		return material
 	var id: int = n.get_instance_id()
 	var s: String = str(_surface_cache.get(id, ""))
 	if s == "":
@@ -3229,7 +3241,7 @@ func step_phase() -> float:
 
 
 func _raw_step_phase() -> float:
-	return float(_step_count) + clampf(_step_dist / _stride(), 0.0, 1.0)
+	return float(_step_count) + clampf(_step_dist / _step_length, 0.0, 1.0)
 
 
 func reload_mult() -> float:

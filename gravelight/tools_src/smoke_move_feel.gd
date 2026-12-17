@@ -123,6 +123,10 @@ func _build() -> void:
 	ramp.global_position = Vector3(130, 1.5, -3.0) - Vector3(0, 0.894427, 0.447214) * 0.2
 	_box("RampTop", Vector3(128, 0, -18), Vector3(132, 3, -6))
 	# a low crate grazed by its corner (a prop): 0.3 m high
+	var track := StaticBody3D.new()
+	track.position.x = 150.0
+	add_child(track)
+	preload("res://gravelight/world/rail_cart.gd").fit_track_bed(track, 4.0)
 	_box("LowCrate", Vector3(140.25, 0, -6), Vector3(142, 0.3, -5))
 
 
@@ -163,7 +167,22 @@ func _run() -> void:
 	_check(int(_classic.get("heavy_walk_95", 99)) <= 6, "a fast start: 95 % walk speed within 0.1 s")
 	_check(float(_classic.get("heavy_walk_stop_m", 9.0)) < float(_classic.get("walk_stop_m", 0.0)), "a quicker walk stop than Classic")
 	_check(float(_classic.get("heavy_sprint_stop_m", 9.0)) < float(_classic.get("sprint_stop_m", 0.0)), "a quicker sprint stop than Classic")
+	await _stairs()
+	await _ramp()
+	for sprint: bool in [false, true]:
+		var rail := await _walk_kerb(150, 0.0, sprint)
+		_m("rail crossing, peak eye change (m)", rail[2])
+		_check(rail[0] and float(rail[2]) < 0.06, "clears both rails without an eye jolt")
 	await _dive()
+	await _place(Vector3(0, 0.02, 30))
+	_p._step_dist = 0.65 * _p._step_length
+	var phase := _p._raw_step_phase()
+	_p.sprinting = true
+	_check(is_equal_approx(_p._raw_step_phase(), phase), "starting a sprint keeps the gait phase")
+	_p._on_landed(0.2)
+	_check(is_equal_approx(_p._raw_step_phase(), phase), "floor snap preserves the current stride")
+	_p._on_landed(6.0)
+	_check(_p._step_dist == 0 and _p._land_dip_v < 0, "a real landing consumes the stride and dips the view")
 	_tag = ""
 	GLFeel.reset()
 

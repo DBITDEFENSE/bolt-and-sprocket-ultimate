@@ -63,6 +63,21 @@ func _box(parent: Node3D, size: Vector3, at: Vector3) -> void:
 	parent.add_child(collision)
 
 
+## Span both steel heads and ease down over the ends of the sleepers.
+## Keep a single hull so capsules never catch on an internal edge.
+static func fit_track_bed(track: StaticBody3D, length_m: float) -> void:
+	var corners := PackedVector3Array()
+	for x: float in [-length_m * 0.5, length_m * 0.5]:
+		for side: float in [-1.0, 1.0]:
+			corners.append(Vector3(x, 0.085, side * 0.52))
+			corners.append(Vector3(x, -0.01, side * 1.04))
+	var bed := ConvexPolygonShape3D.new()
+	bed.points = corners
+	var collision := CollisionShape3D.new()
+	collision.shape = bed
+	track.add_child(collision)
+
+
 func _build_line() -> void:
 	var track := StaticBody3D.new()
 	track.name = "Track"
@@ -70,8 +85,7 @@ func _build_line() -> void:
 	track.set_meta("surface", "metal")
 	add_child(track)
 	_art.track(track)
-	for z: float in [-0.48, 0.48]:
-		_box(track, Vector3(167, 0.085, 0.075), Vector3(0, 0.0425, z))
+	fit_track_bed(track, 167.0)
 	for x: float in [-83.1, 83.1]:
 		_box(track, Vector3(0.6, 0.79, 1.64), Vector3(x, 0.395, 0))
 	for i: int in 2:
