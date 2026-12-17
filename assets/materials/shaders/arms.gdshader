@@ -14,6 +14,7 @@ uniform int kind = 0;
 uniform sampler2D detail_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform sampler2D detail_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D detail_orm : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
+uniform sampler2D skin_grain : filter_linear_mipmap, repeat_enable;
 // repeats per metre, the detail texture's mean luminance (so the colour stays the character's), its weights
 uniform float detail_scale = 9.0;
 uniform float detail_mean = 0.5;
@@ -59,15 +60,38 @@ void fragment() {
 	vec2 uvx = v_p.zy * sc;
 	vec2 uvy = v_p.xz * sc;
 	vec2 uvz = v_p.xy * sc;
-	vec3 alb = texture(detail_albedo, uvx).rgb * w.x + texture(detail_albedo, uvy).rgb * w.y + texture(detail_albedo, uvz).rgb * w.z;
-	vec3 orm = texture(detail_orm, uvx).rgb * w.x + texture(detail_orm, uvy).rgb * w.y + texture(detail_orm, uvz).rgb * w.z;
-	float lum = dot(alb, vec3(0.333)) / max(detail_mean, 0.05);
-	vec3 col = base_color.rgb * clamp(mix(1.0, lum, albedo_amount), 0.45, 1.6);
-	float r = mix(roughness, clamp(orm.g, 0.3, 1.0), orm_amount);
+	vec3 col = base_color.rgb;
+	float r = roughness;
+	float ao = 1.0;
 	if (kind == 2) {
-		// skin: the detail is only a grain; a little warmth in the creases
-		col = base_color.rgb * mix(0.94, 1.04, lum * 0.5);
-		r = roughness;
+		// Same seamless pore grain as the face. Estimate a small height gradient
+		// in view space so it stays attached to the hands through reload poses.
+		float grain = texture(skin_grain, uvx).r * w.x + texture(skin_grain, uvy).r * w.y + texture(skin_grain, uvz).r * w.z - 0.85;
+		col *= vec3(1.0) + vec3(0.19, 0.30, 0.34) * grain;
+		r = clamp(roughness + grain * 0.32, 0.20, 0.90);
+		vec3 dx = dFdx(VERTEX);
+		vec3 dy = dFdy(VERTEX);
+		vec3 u = cross(dy, NORMAL);
+		vec3 v = cross(NORMAL, dx);
+		float det = dot(dx, u);
+		vec3 slope = (dFdx(grain) * u + dFdy(grain) * v) * (0.00028 * sign(det) / max(abs(det), 1e-10));
+		NORMAL = normalize(NORMAL - slope);
+	} else {
+		vec3 alb = texture(detail_albedo, uvx).rgb * w.x + texture(detail_albedo, uvy).rgb * w.y + texture(detail_albedo, uvz).rgb * w.z;
+		vec3 orm = texture(detail_orm, uvx).rgb * w.x + texture(detail_orm, uvy).rgb * w.y + texture(detail_orm, uvz).rgb * w.z;
+		float lum = dot(alb, vec3(0.333)) / max(detail_mean, 0.05);
+		col *= mix(1.0, clamp(lum, 0.3, 1.8), albedo_amount);
+		r = mix(roughness, clamp(orm.g, kind == 0 ? 0.70 : 0.40, 1.0), orm_amount);
+		ao = mix(1.0, orm.r, orm_amount);
+		// Whiteout-blended triplanar normal in object space.
+		vec3 tx = unpack_n(texture(detail_normal, uvx), normal_strength);
+		vec3 ty = unpack_n(texture(detail_normal, uvy), normal_strength);
+		vec3 tz = unpack_n(texture(detail_normal, uvz), normal_strength);
+		vec3 nx = vec3(tx.xy + n.zy, abs(tx.z) * n.x);
+		vec3 ny = vec3(ty.xy + n.xz, abs(ty.z) * n.y);
+		vec3 nz = vec3(tz.xy + n.xy, abs(tz.z) * n.z);
+		vec3 n_obj = normalize(nx.zyx * w.x + ny.xzy * w.y + nz.xyz * w.z);
+		NORMAL = normalize(mat3(VIEW_MATRIX) * (MODEL_NORMAL_MATRIX * n_obj));
 	}
 	if (gl_hand_blood > 0.001) {
 		float bn = blood_noise(v_p * 34.0) * 0.65 + blood_noise(v_p * 90.0) * 0.35;
@@ -79,15 +103,6 @@ void fragment() {
 	ALBEDO = col;
 	ROUGHNESS = r;
 	METALLIC = metallic;
-	AO = mix(1.0, orm.r, orm_amount * (kind == 2 ? 0.0 : 1.0));
+	AO = ao;
 	AO_LIGHT_AFFECT = 0.4;
-	// whiteout-blended triplanar normal in object space
-	vec3 tx = unpack_n(texture(detail_normal, uvx), normal_strength);
-	vec3 ty = unpack_n(texture(detail_normal, uvy), normal_strength);
-	vec3 tz = unpack_n(texture(detail_normal, uvz), normal_strength);
-	vec3 nx = vec3(tx.xy + n.zy, abs(tx.z) * n.x);
-	vec3 ny = vec3(ty.xy + n.xz, abs(ty.z) * n.y);
-	vec3 nz = vec3(tz.xy + n.xy, abs(tz.z) * n.z);
-	vec3 n_obj = normalize(nx.zyx * w.x + ny.xzy * w.y + nz.xyz * w.z);
-	NORMAL = normalize(mat3(VIEW_MATRIX) * (MODEL_NORMAL_MATRIX * n_obj));
 }

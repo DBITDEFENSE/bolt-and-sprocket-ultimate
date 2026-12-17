@@ -71,13 +71,26 @@ static func build(id: String, risen: bool, outfit: String, soldier: bool = false
 	var colors: Dictionary = {}
 	for key: String in OutfitLook.look_of(outfit):
 		colors[key] = PeopleBodies.look_of(id, key, false, outfit)
+	# Keep the default uniform's painted folds and strapwork under the same
+	# sleeve and glove dyes the first-person meshes use.
+	if not risen and PeopleBodies.row(id).get("group") == "squad":
+		for key: String in ["cloth", "glove"]:
+			if not colors.has(key) and (PeopleBodies.row(id).get("palette", {}) as Dictionary).has(key):
+				var tint := PeopleBodies.look_of(id, key)
+				tint[0] = Color(tint[0], 0.38)
+				colors[key] = tint
 	var face: ShaderMaterial = PeopleBodies.skin_material(id, risen).duplicate() as ShaderMaterial
 	face.set_shader_parameter("albedo_tex", portrait["texture"])
 	face.set_shader_parameter("cast_atlas", true)
 	face.set_shader_parameter("use_maps", 1.0)
+	ZombieBody.bind_cast_pbr(face, portrait, risen)
+	if PeopleBodies.row(id).get("look") == "porcelain":
+		face.set_shader_parameter("surface_detail", 0.12)
 	var fabric: ShaderMaterial = ZombieBody.kit_material().duplicate() as ShaderMaterial
 	fabric.set_shader_parameter("cast_tex", portrait["texture"])
 	fabric.set_shader_parameter("cast_atlas", true)
+	ZombieBody.bind_fabric_pbr(fabric)
+	ZombieBody.bind_cast_pbr(fabric, portrait, risen)
 	_add_surface(m, skin, a, true, colors, risen, soldier)
 	_add_surface(m, kit, a, false, colors, risen, soldier)
 	m.surface_set_name(0, "skin")
@@ -170,7 +183,6 @@ static func _add_surface(m: ArrayMesh, surf: Surface, src: Array, skin: bool, co
 		if colors.has(key):
 			var lk: Array = colors[key]
 			dye = lk[0]
-			dye.a = 1.0
 			rough = float(lk[1])
 			metal = float(lk[2])
 		elif soldier and key in ["cloth", "cloth2", "accent"]:
@@ -182,6 +194,11 @@ static func _add_surface(m: ArrayMesh, surf: Surface, src: Array, skin: bool, co
 			if orbit.length() < 0.029:
 				dye = Color(0.62, 0.28, 0.95, 0)
 				glow = 1.4
+		elif key == "eye" and p.z < -0.05:
+			# This island also contains the brow and forehead. Restrict the
+			# corneal glint to a small ellipse around each iris.
+			var delta := Vector2(absf(p.x) - 0.034, (p.y - 1.724) * 1.7)
+			rough = lerpf(0.15, 0.55, smoothstep(0.007, 0.021, delta.length()))
 		col.append(dye)
 		params.append_array(PackedFloat32Array([rough, metal, glow, float(detail)]))
 	var a: Array = []

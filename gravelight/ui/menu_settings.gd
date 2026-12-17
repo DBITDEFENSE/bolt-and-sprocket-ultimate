@@ -586,6 +586,8 @@ func _access() -> void:
 	content.add_child(MenuKit.section("Motion"))   # T-267
 	content.add_child(MenuKit.switch_row("Reduce motion", bool(GLSettings.values.get("reduce_motion", false)), _setter("reduce_motion")))
 	content.add_child(MenuKit.help("Menus fade, previews hold still and combat feedback stays steady."))
+	content.add_child(MenuKit.switch_row("Head bob", bool(GLSettings.values.get("head_bob", true)), _setter("head_bob")))
+	content.add_child(MenuKit.help("Follow your footsteps while moving. Reduce camera motion also turns this off."))
 	content.add_child(MenuKit.switch_row("Reduce camera motion", bool(GLSettings.values.get("reduce_camera_motion", false)), _setter("reduce_camera_motion")))   # T-352
 	content.add_child(MenuKit.help("In a match: no head bob, no camera roll when you strafe, slide, mantle, wall-run or get hit, and no dip when you land. Screen shake has its own slider."))
 

@@ -120,6 +120,7 @@ var values: Dictionary = {
 	"prone_rev": 1,            # T-351: a settings file saved before this revision gets the new prone default once (it pinned false)
 	# UPDATE 25 (T-350 contract; each key is read by the section named):
 	"feel_preset": "",         # GLFeel: "" = the shipped default (data/gravelight/feel/index.json), or classic / heavy / a saved preset's name
+	"head_bob": true,
 	"reduce_camera_motion": false,   # T-352 (Accessibility): head bob, strafe roll and the landing dip scaled to zero
 	"weapon_bar": "top",       # T-356 the HUD's weapon bar: top (the bar across the top) / corner (the classic corner readout) / off
 	"body_shield": "auto",     # T-355: auto (on in Story, off under Classic Rules) / on / off; online the host's

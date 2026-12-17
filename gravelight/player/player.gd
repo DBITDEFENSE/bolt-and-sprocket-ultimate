@@ -3027,7 +3027,7 @@ func _update_camera(delta: float) -> void:
 	# _ease60 ease, an exact exponential or a decay60: the same at every frame rate.
 	var CC: Dictionary = _gf("camera")
 	var cms: float = camera_motion_scale()
-	var k_bob: float = GLFeel.layer_k("cam_bob") * cms
+	var k_bob: float = GLFeel.layer_k("cam_bob") * cms if bool(GLSettings.values.get("head_bob", true)) else 0.0
 	var k_roll: float = GLFeel.layer_k("cam_roll") * cms
 	var k_dip: float = GLFeel.layer_k("cam_dip") * cms
 	var k_rc: float = GLFeel.layer_k("cam_recoil")
