@@ -80,6 +80,8 @@ var bonus_said: bool = false
 ## Player bot mode (T-071, PlayerBot): this brain plays the local human's own survivor (BotSquad.player_bot, not
 ## in squad.brains), and its trainer (BotTrainer) runs the lead_train action.
 var is_player_bot: bool = false
+const Crossroads := preload("res://gravelight/bots/bot_crossroads.gd")
+var crossroads: Crossroads
 var trainer: BotTrainer = null
 ## T-071 pass 3: the player bot's crawler break (AgentCrawler; null for the bots).
 var crawler: AgentCrawler = null
@@ -407,11 +409,15 @@ func _physics_process(delta: float) -> void:
 		squad.think_seq += 1
 	loco.clear_look()   # a look lasts one frame: the aim layer (or the executor) asks again every frame
 	var pt: int = BotProf.t()
-	if player.has_meta(&"deep") and player.get_meta(&"deep").bot_step(player,loco):
+	if aim.break_free():
+		loco.stop()   # U10 (T-163): held by a boss's grab: knife it free (the action waits)
+	elif action == "crossroads":
+		crossroads.run(delta)
 		if player.carry != null:
 			return
-	elif aim.break_free():
-		loco.stop()   # U10 (T-163): held by a boss's grab: knife it free (the action waits)
+	elif player.has_meta(&"deep") and player.get_meta(&"deep").bot_step(player,loco):
+		if player.carry != null:
+			return
 	else:
 		actions.run(action, delta)
 	if BotProf.on:
@@ -557,6 +563,11 @@ func _think() -> void:
 			drop_task()
 	if setpieces != null and setpieces.wants_control() and best != "revive" 			and (setpieces.urgent() or not (["retreat", "cover"].has(best) and float(scores.get(best, 0.0)) > 0.8)):
 		best = "setpiece"   # U10 (T-163): a rail in a breach's pull, shelter from the meteors, the wing walk, the vent
+	if player.has_meta(&"deep") and not player.is_companion:
+		if crossroads == null:
+			crossroads = Crossroads.new(self, player.get_meta(&"deep"))
+		if not _sticky and my_cr == null and crossroads.choose(best, now):
+			best = "crossroads"
 	top3 = BotUtility.top(scores, 3)
 	BotProf.add(&"think.score", pt)
 	if best != action and (now - _action_t >= float(_acfg.get("min_action_s", 0.4)) or action == "idle" or best == "retreat" or best == "revive" or best == "setpiece"):

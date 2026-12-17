@@ -529,6 +529,8 @@ func status_text() -> String:
 		return "defending the fall"
 	if _board != null:
 		return "going for the Sherman"
+	if brain.action == "crossroads" and brain.crossroads != null:
+		return brain.crossroads.label
 	var s: String = brain.action
 	if brain.action == "lead_train" and trainer != null:
 		s = "training: %s" % trainer.phase_name()

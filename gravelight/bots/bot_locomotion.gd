@@ -605,7 +605,27 @@ static func edge_stop(from: Vector3, hit: Vector3, back_m: float = 0.7) -> Vecto
 ## A navmesh path that never crosses a closed BuyDoor (doors are baked open on some maps); empty if it would. It
 ## ends short of the map's edge when the navmesh runs on through it (cut_at_edge).
 func _raw_path(from: Vector3, to: Vector3) -> PackedVector3Array:
-	var path: PackedVector3Array = BotProf.nav_path(_nav(), from, to, true, squad.nav_mask() if squad != null else 0x7FFFFFFF)
+	var mask: int = squad.nav_mask() if squad != null else 0x7FFFFFFF
+	var path: PackedVector3Array = BotProf.nav_path(_nav(), from, to, true, mask)
+	# The Crossroads surface bake bridges the north cellar stairs at snow
+	# height. Crossing the sunken steps sideways catches the player body on
+	# the stone rim. Keep through traffic on the road beyond the top step.
+	if player.has_meta(&"deep") and minf(from.x,to.x) < 1.85 and maxf(from.x,to.x) > 5.05:
+		var pit := AABB(Vector3(1.55,-0.45,-4.95), Vector3(3.8,1.1,4.8))
+		for i in range(1,path.size()):
+			if pit.intersects_segment(path[i-1], path[i]) == null:
+				continue
+			var a := Vector3(5.9,0,-5.7)
+			var b := Vector3(1,0,-5.7)
+			if from.x < to.x:
+				a.x = 1.0
+				b.x = 5.9
+			var first := BotProf.nav_path(_nav(), from, a, true, mask)
+			var last := BotProf.nav_path(_nav(), b, to, true, mask)
+			if path_reaches(first, a) and path_reaches(last, to):
+				first.append_array(last)
+				path = first
+			break
 	for n: Node in player.get_tree().get_nodes_in_group(&"doors"):
 		var d: BuyDoor = n as BuyDoor
 		if d != null and not d.is_open and path_crosses_door(path, d.global_position, d.global_basis.z, d.global_basis.x, d.size.x * 0.5 + 0.3):

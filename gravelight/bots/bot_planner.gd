@@ -65,6 +65,8 @@ func setup(b: BotBrain, s: BotSquad, llm: bool) -> void:
 func _physics_process(delta: float) -> void:
 	if brain == null or GameState.phase != GameState.Phase.PLAYING:
 		return
+	if brain.action == "crossroads" or brain.player.carry is LadderClimb:
+		return # No competing shop searches across the map or between disconnected levels.
 	if brain.player.downed or brain.player.spectating:
 		directive = {}   # nothing to plan from the floor; a fresh pick once it is up again
 		_t = 0.5
