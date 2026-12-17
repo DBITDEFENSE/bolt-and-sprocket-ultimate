@@ -61,6 +61,6 @@ Read [the plan](MASTER_PLAN.md), [decisions](DECISIONS.md) and [open issues](BLO
 
 ## PART 7 - VEHICLE COMBAT AND GARAGE
 
-- [ ] 7.1 Running over zombies
+- [x] 7.1 Running over zombies
 - [ ] 7.2 Crashes
 - [ ] 7.3 Garage

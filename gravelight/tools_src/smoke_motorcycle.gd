@@ -133,11 +133,25 @@ func _road_hits(m: Motorcycle, dir: ZombieDirector) -> void:
 		var earned := Economy.get_scrip(_p.player_id) - score
 		_check(before_speed >= 14.0 and m.tramples == hits + 2 and not targets[1].is_active() and not targets[2].is_active(),
 			"one fast pass kills both 5000 HP targets on contact (%d hits)" % (m.tramples - hits))
-		_check(earned >= 2 * reward, "rider gets both normal kill rewards (+%d Scrip)" % earned)
+		_check(earned == 2 * reward, "rider gets both normal kill rewards (+%d Scrip)" % earned)
 		_check(dir.living_count() == 1 and RoundManager.alive == alive - 2 and RoundManager.remaining() == left - 2,
 			"road kills remove two real actors from the wave and HUD count")
 		var keep := 1.0 - float(MotorcycleRules.block("trample")["slow"])
 		_check(absf(m.speed - before_speed * keep * keep) < 0.2, "each impact costs speed (%.2f -> %.2f m/s)" % [before_speed, m.speed])
+		# Leave and return after the contact cooldown. The last hit must end
+		# this real wave without a cleanup kill, including the HUD source.
+		_place(m, Vector3(-10, 0, -7), -90.0)
+		await _secs(float(MotorcycleRules.block("trample")["cooldown"]) + 0.1)
+		var endings := [0]
+		var on_end := func(_round: int) -> void: endings[0] += 1
+		GLBus.round_ended.connect(on_end)
+		m.speed = 15.5
+		await _frames(16)
+		GLBus.round_ended.disconnect(on_end)
+		_check(not victim.is_active() and dir.living_count() == 0 and RoundManager.remaining() == 0,
+			"return pass kills the staggered survivor and clears the HUD count")
+		_check(endings[0] == 1 and RoundManager.state == RoundManager.State.BREAK,
+			"final road kill ends the wave exactly once")
 	for z: Zombie in targets:
 		z.set_physics_process(true)
 	dir.kill_all(true)
