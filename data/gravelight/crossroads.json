@@ -1,0 +1,15 @@
+{
+  "landmarks": {"range_m": 360, "apron_mast_m": 8.0, "launch_tower_m": 19.0},
+  "crossfade_s": 1.8,
+  "zones": {
+    "TAPROOM": {"bed":"ambient_map04a_kantine","db":-35,"oneshots":[{"key":"amb_m4c_wood_creak","every_s":[16,36],"db":-20}]},
+    "SCHNEISE": {"bed":"ambient_map04c_radar","db":-34,"oneshots":[{"key":"amb_wind_gust","every_s":[9,24],"db":-17}]},
+    "FORSTWEG": {"bed":"ambient_map04c_motorpool","db":-35,"oneshots":[{"key":"amb_m4c_relay_click","every_s":[10,27],"db":-16}]},
+    "FLUGFELD": {"bed":"ambient_wind","db":-32,"oneshots":[{"key":"amb_wind_gust","every_s":[14,31],"db":-16}]},
+    "HALLE_EINS": {"bed":"ambient_map04c_hangar","db":-30,"oneshots":[{"key":"amb_m4c_metal_creak","every_s":[15,32],"db":-17}]},
+    "HALLE_ZWEI": {"bed":"ambient_map04c_hangar","db":-30,"oneshots":[{"key":"amb_m4c_tin_bang","every_s":[16,35],"db":-22}]},
+    "STELLUNG": {"bed":"ambient_map04c_silo","db":-30,"oneshots":[{"key":"amb_m4c_relay_click","every_s":[8,23],"db":-17}]},
+    "GALLERIES": {"bed":"ambient_map04a_tunnel","db":-34},
+    "WORKINGS": {"bed":"ambient_map04a_pits","db":-34}
+  }
+}

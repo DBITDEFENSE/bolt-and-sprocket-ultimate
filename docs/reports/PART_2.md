@@ -11,3 +11,9 @@ The player could pass through stable troughs, crates and loose drums. The bank c
 Replaced a 1.6 m choke with two 2.6 m clear openings at x -113.6 and -106.0. One powered 1,000 purchase opens both. Updated the hangar shell and trim, lights, collision and bake. The runtime list in map00.json adds a rifle on the east approach to the hut. See [routes, prices and travel times](../audit/FLOW.md).
 
 smoke_hangar_doors passed both player crossings and Ganger and Foreman pursuit through each opening. The --flow tour bought and refilled the FG 42 for 2,250, and --audit connected 11,253 pairs. [Hangar](hangar_pair.jpg) and [hut](hut_rack.jpg) show the changes during the forced-open sweep. The alternate surface returns depend on the Part 3 extension.
+
+## 2.3 Give the apron and launch clearing distinct night silhouettes and sound
+
+crossroads_markers.gd adds a cold signal mast to the existing control hut and red lifting gantry behind the launch clearing. Grouped geometry has no individual light or shadow cost. The inn retains its lit timber balconies, sweeping searchlights and chimney. ZoneAmbience reads nine local beds and intermittent wind, relay, timber and metal accents from crossroads.json, over the existing war events.
+
+The default Vulkan tour resolved all nine beds and completed 11,253 routes. Compare [before](../baseline/airfield.jpg) and [after](radio.jpg), then [look past the tanks](gantry.jpg). Walk through both gates, listen to the crossfades, then check each landmark from the track. The silent mixer verifies playback paths only.

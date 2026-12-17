@@ -7,6 +7,7 @@ const VIEWS := {
 	"yard":[Vector3(13,1.7,31),Vector3(12,2.6,40)],
 	"church":[Vector3(10,1.7,-46),Vector3(19,2.8,-50)],
 	"gate":[Vector3(44,2.3,34),Vector3(58,2,27)],
+	"gantry":[Vector3(99,2,40),Vector3(110,8,15)],
 	"rocket":[Vector3(89,2.7,34),Vector3(108,6,40)],
 	"supply":[Vector3(-49.5,1.58,38.75),Vector3(-53,1.5,39)],
 	"hangars":[Vector3(-109,2.0,38.2),Vector3(-110,2.3,28)],
@@ -63,6 +64,12 @@ func _run() -> void:
 	map.player.set_physics_process(false)
 	map.player.set_process_unhandled_input(false)
 	map.player.weapons.hide()
+	var bed := ZoneAmbience.load_config(ZoneAmbience.config_path(map.map_id))
+	failed = failed or not ZoneAmbience.validate(bed).is_empty() or not map.has_node("SignalTowers/Radio")
+	for row: Dictionary in bed.zones.values():
+		if not ZoneAmbience.resolvable(row.bed):
+			print("[tour] missing ambience ",row.bed)
+			failed = true
 	cam = map.player.camera
 	cam.top_level = true
 	cam.fov = 78

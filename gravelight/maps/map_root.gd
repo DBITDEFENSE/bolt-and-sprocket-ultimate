@@ -148,6 +148,7 @@ func _ready() -> void:
 		preload("res://gravelight/world/ride_routes.gd").dress_roads(self)
 		preload("res://gravelight/world/c47/impact_detail.gd").break_field_tree(self)
 		preload("res://gravelight/world/fence_detail.gd").dress(self)
+		preload("res://gravelight/world/crossroads_markers.gd").install(self)
 		var boot_tracks := get_node_or_null("SnowFootprints") as SnowFootprints
 		if boot_tracks != null:
 			boot_tracks.crash_scar = true
