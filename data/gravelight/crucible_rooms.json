@@ -3,9 +3,9 @@
   "maps": {
     "map00": {
       "zone": "MASCHINENRAUM",
-      "note": "T-251: the Dynamo Room two doors past the Helvetia vault (gen_map00 DYN_*), the brick alcove on its north wall west of the lever, built to the measure the alcove had in the vault (T-032): feed pipes down from the vault into the machine's shoulders, a Ledger rack and form by the installers' bench, the crate the drawings came in, a key lamp, the Marke arc round the feed grate",
+      "note": "Helvetia Dynamo Room. A brick breast stands on a two-step stone dais under the centre arch. Feed and return lines run to the alternator. Local heights start at the upper step, 0.30 m above the workbench floor.",
       "marke_energy": 2.2,
-      "room": {"back": 0.8, "ceil": 3.0, "left": 5.0, "right": 2.2},
+      "room": {"back": 0.8, "ceil": 3.9, "left": 7.85, "right": 7.85},
       "surround": {"style": "brick", "w": 1.55, "fiction": "a company machine bricked into the old vault: a chimney breast of cellar brick with dressed-stone quoins and a relieving arch, the drum strapped to it, the flue through the vault"},
       "pieces": [
         {"kind": "pipe", "mat": "copper", "r": 0.055, "glass": true, "valve": 1, "points": [[0.85, "ceil-0.04", 0.2], [0.85, "ceil-0.48", 0.2], [0.55, 2.32, 0.2]]},
@@ -14,15 +14,15 @@
         {"kind": "cable", "mat": "rubber", "a": ["w+0.05", "ceil-0.06", 0.0], "b": [0.3, "ceil-0.1", -1.9], "sag": 0.12, "r": 0.016},
         {"kind": "lamp", "at": [0.0, "ceil-0.01", -2.05], "drop": 0.12, "shade": true},
         {"kind": "ring", "at": [0.0, 0.0, -1.4], "r": 1.08, "segments": 14, "from": 100, "to": 260, "w": 0.05},
-        {"kind": "rack", "at": ["-w-1.35", 1.55, "back-0.01"], "w": 1.0, "h": 0.5, "mat": "beam"},
-        {"kind": "notice", "at": ["-w-1.35", 2.18, "back-0.015"], "w": 0.36, "h": 0.42, "title": "LEDGER · FORM R-E 7", "body": "UMSCHULUNG / RE-EDUCATION\nItem fed: ________\nTeaching: I · II · III\nNot taken in 15 s: returned to stock.", "stripe": "red_paint"},
-        {"kind": "notice", "at": [-1.7, 0.78, 0.185], "w": 0.34, "h": 0.26, "paper": "paper", "title": "KÜHLANLAGE", "body": "Lieferung 1944 · Zeichnungen anbei\nNicht öffnen. Gez. Fasbender", "title_px": 34, "body_px": 20},
-        {"kind": "ledger", "at": [-5.8, 0.0, 0.45], "yaw": 8, "h": 0.9, "stacks": 2, "loose": false}
+        {"kind": "rack", "at": [-6.89, 1.43, "back-0.01"], "w": 1.0, "h": 0.5, "mat": "beam"},
+        {"kind": "notice", "at": [-6.89, 2.02, "back-0.015"], "w": 0.36, "h": 0.42, "title": "LEDGER · FORM R-E 7", "body": "UMSCHULUNG / RE-EDUCATION\nItem fed: ________\nTeaching: I · II · III\nNot taken in 15 s: returned to stock.", "stripe": "red_paint"},
+        {"kind": "notice", "at": [-5.85, 1.4, "back-0.01"], "w": 0.34, "h": 0.26, "paper": "paper", "title": "KÜHLANLAGE", "body": "Lieferung 1944 · Zeichnungen anbei\nNicht öffnen. Gez. Fasbender", "title_px": 34, "body_px": 20},
+        {"kind": "ledger", "at": [-7.12, 0.0, 0.45], "yaw": 8, "h": 0.60, "stacks": 2, "loose": false}
       ],
       "lights": [
-        {"kind": "spot", "role": "key", "at": [0.0, "ceil-0.28", -2.05], "aim": [0.0, 1.05, 0.0], "color": "#ffe0bd", "energy": 3.2, "range": 6.5, "angle": 34, "shadow": true},
-        {"kind": "omni", "role": "marke", "at": [0.0, 0.35, -1.5], "energy": 0.8, "range": 3.2},
-        {"kind": "omni", "role": "work", "at": [-4.6, 2.3, 0.2], "color": "#ffb36b", "energy": 0.7, "range": 3.5}
+        {"kind": "spot", "role": "key", "at": [0.0, "ceil-0.28", -2.05], "aim": [0.0, 1.05, 0.0], "color": "#ffe0bd", "energy": 4.9, "range": 6.5, "angle": 31, "shadow": true},
+        {"kind": "omni", "role": "marke", "at": [0.0, 0.35, -1.5], "energy": 1.2, "range": 4.8},
+        {"kind": "omni", "role": "work", "at": [-6.8, 2.3, -0.12], "color": "#ffb36b", "energy": 0.7, "range": 3.5}
       ],
       "sound": {"key": "crucible_hum", "db": -4.0, "at": [0.0, 1.2, 0.0], "unit_size": 2.0, "max_distance": 16.0},
       "fx": [

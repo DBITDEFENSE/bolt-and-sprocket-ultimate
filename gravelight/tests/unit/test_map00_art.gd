@@ -40,9 +40,10 @@ const MAP: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
 ## The recessed west landing, watch office and control archive change both cellar bakes.
 ## Burnt-car clearance (2026-12-17) moves the tree and its trunk collider.
 ## Polygon changes are confined to x 29.25..59.25 and z -30.75..-13.
+## The larger Dynamo Room adds two descending flights and a raised forge.
 const NAV_FP: Dictionary = {
-	"Navigation": "e2d37af8df85dbd6a171b252f0c1aeef75f21635",
-	"NavigationBreachOpen": "a2b6c6c27c5706dfc37747848316ebaa263d86c6",
+	"Navigation": "c25b5e8009581a1a071623809944c6daaaa7828d",
+	"NavigationBreachOpen": "400b73ffe7eae3b685c89b510df3e53b61917be7",
 }
 ## Library-prop triangles within CAM_RADIUS of any capture camera (data/gravelight/capture_cams.json).
 const CAM_RADIUS: float = 12.0
@@ -86,7 +87,7 @@ func test_yard_snow_stays_above_cellar_ceilings() -> void:
 		if batch.material_override != null and batch.material_override.resource_name == "lib_snow":
 			snow.append_array(batch.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
 	assert_gt(snow.size(), 0, "found the batched snow geometry")
-	for room: String in ["CellarRoof", "BayRoof", "LagerRoof", "DynRoof", "OCRoofOut"]:
+	for room: String in ["CellarRoof", "BayRoof", "LagerRoof", "DynRoof", "ServiceRoof", "OCRoofOut"]:
 		var roof := map.get_node("Navigation/Geometry/" + room) as StaticBody3D
 		var collider := roof.get_child(0) as CollisionShape3D
 		var half_size := (collider.shape as BoxShape3D).size * 0.5

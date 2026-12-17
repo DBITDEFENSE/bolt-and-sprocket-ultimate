@@ -143,9 +143,9 @@ func _check_paths() -> void:
 		["vault well -> vault (must NOT connect)", Vector3(25, -1.3, 1.8), Vector3(22, -3.2, 1.8), false],
 		# T-251: the Lagering Vault and the Dynamo Room past the Helvetia vault (the paths run through their shut doors)
 		["taproom -> the Lagering Vault, round the tuns", Vector3(14, 0, 8), Vector3(30.0, -3.2, 35.8), true],
-		["taproom -> the cellar lever in the Dynamo Room", Vector3(14, 0, 8), Vector3(40.5, -3.2, 32.6), true],
-		["the Dynamo Room -> round the generator set", Vector3(36.0, -3.2, 33.6), Vector3(41.2, -3.2, 35.3), true],
-		["the Dynamo Room -> the bay (back through both doors)", Vector3(39.0, -3.2, 37.4), Vector3(38.2, -3.2, 25.95), true],
+		["taproom -> the cellar lever in the Dynamo Room", Vector3(14, 0, 8), Vector3(45.0, -4.4, 32.9), true],
+		["the Dynamo Room -> round the generator set", Vector3(43.0, -4.4, 37.9), Vector3(48.3, -4.4, 37.9), true],
+		["the Dynamo Room -> the bay (back through both doors)", Vector3(39.0, -4.4, 37.4), Vector3(38.2, -3.2, 25.95), true],
 	]
 	_check_loop(map_rid)
 	_check_breach(map_rid)

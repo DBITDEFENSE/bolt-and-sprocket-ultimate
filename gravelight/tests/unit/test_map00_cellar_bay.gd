@@ -128,13 +128,14 @@ func test_the_plates_and_the_bots() -> void:
 
 # ================================================================== T-251: the Lagering Vault and the Dynamo Room
 
-func test_the_cellar_grew_by_three_quarters() -> void:
-	var before: float = 12.0 * 12.0 + (GEN.BAY_X1 - GEN.BAY_X0) * (GEN.BAY_Z1 - GEN.BAY_Z0)
+func test_the_dynamo_hall_is_larger_and_taller() -> void:
 	var lager: float = (GEN.LAG_X1 - GEN.LAG_X0) * (GEN.LAG_Z1 - GEN.LAG_Z0)
 	var dynamo: float = (GEN.DYN_X1 - GEN.DYN_X0) * (GEN.DYN_Z1 - GEN.DYN_Z0)
-	assert_almost_eq((lager + dynamo) / before, 0.75, 0.02, "the two new rooms add 75 %% (%.1f on %.1f m2)" % [lager + dynamo, before])
-	assert_gt(lager, 50.0)
-	assert_gt(dynamo, 50.0)
+	assert_eq(lager, 60.0)
+	assert_almost_eq(dynamo / (10.0 * 8.0), 2.4, 0.01, "2.4 times the previous floor area, excluding the service wing")
+	assert_almost_eq(GEN.CELLAR_TOP - GEN.Dynamo.FLOOR, 4.2, 0.01)
+	assert_almost_eq(GEN.DYN_CRUCIBLE.y - GEN.Dynamo.FLOOR, 0.3, 0.01, "raised machine")
+	assert_eq(_zone_at(Vector3(GEN.Dynamo.MID, GEN.Dynamo.FLOOR, 41.5)), "MASCHINENRAUM")
 
 
 func test_two_more_doors_in_a_chain() -> void:
@@ -142,7 +143,7 @@ func test_two_more_doors_in_a_chain() -> void:
 	for c: Node in map.get_node("Gameplay").get_children():
 		if c.get_script() == preload("res://gravelight/world/door.gd"):
 			doors[str(c.get("door_id"))] = c
-	for row: Array in [["door_cellar", "CELLAR", 1500], ["door_lager", "LAGERKELLER", 750], ["door_dynamo", "MASCHINENRAUM", 1000]]:
+	for row: Array in [["door_cellar", "CELLAR", 1500], ["door_lager", "LAGERKELLER", 750], ["door_dynamo", "MASCHINENRAUM", 1000], ["door_dynamo_service", "MASCHINENRAUM", 1000]]:
 		assert_true(doors.has(row[0]), "%s is on the map" % row[0])
 		if not doors.has(row[0]):
 			continue
@@ -160,12 +161,19 @@ func test_two_more_doors_in_a_chain() -> void:
 	assert_almost_eq(db.position.z, (GEN.DYN_DOOR.x + GEN.DYN_DOOR.y) * 0.5, 0.01)
 	assert_almost_eq(da.position.y, CY, 0.01)
 	assert_almost_eq(db.position.y, CY, 0.01)
-	# the only ways in: the walls round the two rooms have no other opening (the navmesh proves it: the rooms' floors
-	# join the vault's only through the two doorways)
+	var ds := doors.get("door_dynamo_service") as BuyDoor
+	assert_not_null(ds)
+	if ds == null:
+		return
+	assert_eq(ds.link_group, &"dynamo_pair")
+	assert_eq(ds.link_group, db.get("link_group"))
+	assert_almost_eq(ds.position.z, GEN.LAG_Z1, 0.01)
 	for rn: String in ["Navigation", "NavigationBreachOpen"]:
 		var nm: NavigationMesh = (map.get_node(rn) as NavigationRegion3D).navigation_mesh
 		assert_true(_on_navmesh(nm, Vector3(da.position.x, CY, GEN.LAG_Z0)), "%s: the navmesh runs through Door_Lager" % rn)
 		assert_true(_on_navmesh(nm, Vector3(GEN.DYN_X0, CY, db.position.z)), "%s: the navmesh runs through Door_Dynamo" % rn)
+		assert_true(_on_navmesh(nm, Vector3(ds.position.x, CY, GEN.LAG_Z1)), "%s: service gate" % rn)
+		assert_true(_on_navmesh(nm, Vector3(GEN.DYN_X0, GEN.Dynamo.FLOOR, 41.5)), "%s: service return" % rn)
 		for x: float in [28.0, 30.0, 32.0, 33.2, 35.0]:
 			assert_false(_on_navmesh(nm, Vector3(x, CY, GEN.LAG_Z0)), "%s: the vault's south wall is shut at x %.1f" % [rn, x])
 		for z: float in [31.8, 33.0, 33.9, 36.8]:
@@ -185,14 +193,16 @@ func test_the_rooms_have_floor_zones_and_a_loop() -> void:
 		assert_false(_on_navmesh(nm, Vector3(30.05, CY, tz)), "%s: the tuns are solid" % rn)
 		# the Dynamo Room: all the way round the set
 		var c: Vector2 = GEN.DYN_SET.get_center()
-		for p2: Vector3 in [Vector3(c.x, CY, GEN.DYN_SET.position.y - 1.0), Vector3(c.x, CY, GEN.DYN_SET.end.y + 1.2), Vector3(GEN.DYN_SET.position.x - 1.2, CY, c.y),
-				Vector3(GEN.DYN_SET.end.x + 0.8, CY, c.y)]:
+		for p2: Vector3 in [Vector3(c.x, GEN.Dynamo.FLOOR, GEN.DYN_SET.position.y - 1.0), Vector3(c.x, GEN.Dynamo.FLOOR, GEN.DYN_SET.end.y + 1.2), Vector3(GEN.DYN_SET.position.x - 1.2, GEN.Dynamo.FLOOR, c.y),
+				Vector3(GEN.DYN_SET.end.x + 0.8, GEN.Dynamo.FLOOR, c.y)]:
 			assert_true(_on_navmesh(nm, p2), "%s: the Dynamo Room's loop at %s" % [rn, str(p2)])
-		assert_false(_on_navmesh(nm, Vector3(c.x, CY, c.y)), "%s: the generator set is solid" % rn)
+		assert_false(_on_navmesh(nm, Vector3(c.x, GEN.Dynamo.FLOOR, c.y)), "%s: the generator set is solid" % rn)
+		for col: Vector2 in GEN.Dynamo.PIERS:
+			assert_false(_on_navmesh(nm, Vector3(col.x, GEN.Dynamo.FLOOR, col.y)), "%s: solid post at %s" % [rn, col])
 	assert_eq(_zone_at(Vector3(30.0, CY + 0.3, 34.0)), "LAGERKELLER")
 	assert_eq(_zone_at(Vector3(24.4, CY + 0.3, 36.6)), "LAGERKELLER")
-	assert_eq(_zone_at(Vector3(39.0, CY + 0.3, 35.0)), "MASCHINENRAUM")
-	assert_eq(_zone_at(Vector3(43.6, CY + 0.3, 38.6)), "MASCHINENRAUM")
+	assert_eq(_zone_at(Vector3(39.0, GEN.Dynamo.FLOOR + 0.3, 35.0)), "MASCHINENRAUM")
+	assert_eq(_zone_at(Vector3(43.6, GEN.Dynamo.FLOOR + 0.3, 38.6)), "MASCHINENRAUM")
 	assert_false(_zone_at(Vector3(30.0, 0.3, 35.0)) in ["LAGERKELLER", "MASCHINENRAUM", "CELLAR"], "the yard over the Lagering Vault is not cellar")
 	assert_false(_zone_at(Vector3(40.0, 0.3, 35.0)) in ["LAGERKELLER", "MASCHINENRAUM", "CELLAR"], "the field over the Dynamo Room is not cellar")
 	var names: Dictionary = GLData.load_json("res://data/maps/bake_config.json")["maps"]["map00_crossroads"]["zone_names"]
@@ -224,7 +234,7 @@ func test_the_lever_and_the_crucible_are_three_doors_deep() -> void:
 	for rn: String in ["Navigation", "NavigationBreachOpen"]:
 		var nm: NavigationMesh = (map.get_node(rn) as NavigationRegion3D).navigation_mesh
 		assert_true(_on_navmesh(nm, cru.position + Vector3(0, 0, 1.6)), "%s: floor in front of the Crucible" % rn)
-		assert_true(_on_navmesh(nm, Vector3(lever.position.x, CY, lever.position.z + 1.1)), "%s: floor in front of the lever" % rn)
+		assert_true(_on_navmesh(nm, lever.position + Vector3(0, 0, 1.1)), "%s: floor in front of the lever" % rn)
 		assert_false(_on_navmesh(nm, cru.position), "%s: nothing walks through the Crucible" % rn)
 	assert_eq(str(CrucibleRoom.config_for("map00").get("zone", "")), "MASCHINENRAUM", "the Crucible's room lights sweep with the Dynamo Room")
 	# nothing of either is left in the vault
