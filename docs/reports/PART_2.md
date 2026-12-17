@@ -45,3 +45,20 @@ smoke_hidden_spawns passed 28 checks including 192 hidden selections in six view
 Mounted double-sided painted directions on existing road posts. [Yard sign](directions.jpg). The existing Mole Rat Rum prompt explains digging. Nine mounds renew every third round. The draw is 40% Scrip, 25% ammunition, 25% frag, 10% power-up with an extra chance for a Webley at Tunnel Rat III. A full gun now pays coins just like a full frag pouch. Perk, refill, duplicate ammo, grenade and regrowth checks passed. Updated the Deep test to count the additional surface rifle board after all seven passed facing and access.
 
 Moved the shared depth-tested rim and fade settings into crossroads.json. smoke_objective_parts confirmed all five parts, the main gear from either wheel, a 2.5 m prompt, the apron hint, correct pickup and next objective. Route and fly-through checks passed. Try digging with full inventory, then collect the two wheel assemblies.
+
+## 2.9 Cull Crossroads rooms and lamps and measure repeated horde replacement
+
+Crossroads uses the existing shadow proxy geometry at every LOD. This run built 105 occluders from 4,592 triangles. 332 local lights now fade with distance on Ultra. Artist-specified fades and moving lamps keep their settings. The player camera still sees objectives. Other cameras keep their original behavior. Changes in world/occlusion_walls.gd, light_range.gd, maps/map_root.gd and crossroads.json.
+
+[Alternating comparison](culling.json) held the view constant, switched both features off, on, on, off, and counted 120 frames per sample. At 1280×720 on the RTX 5090 using Vulkan Ultra, mean FPS went from 99 to 124 in the inn, 277 to 282 at the airfield, 122 to 150 in Dynamo and 118 to 119 in the tunnels. The tunnel draw count fell from 4,504 to 3,610. [Final map audit](part2_after.json) passed all 11,374 connections and 2,885 polygon probes. Repeat with tools_src/verify_crossroads.ps1 -Compare -Endurance.
+
+| View | [Original FPS](../baseline/frames.json) | [Current FPS](part2_frames.json) | Current p95 frame |
+|---|---:|---:|---:|
+| [Inn](../baseline/inn.jpg) → [after](part2_inn.jpg) |47.1|89.8|18.41 ms|
+| [Airfield](../baseline/airfield.jpg) → [after](part2_airfield.jpg) |91.5|287.2|4.28 ms|
+| [Tunnels](../baseline/tunnels.jpg) → [after](part2_tunnels.jpg) |51.6|120.2|9.59 ms|
+| [Horde](../baseline/horde.jpg) → [after](part2_horde.jpg) |57.3|131.7|8.57 ms|
+
+The original capture used Direct3D 12 with concurrent work. Renderer, cache state and load changed. Only use the alternating figures to estimate the benefit. The Windows launcher now offers a single Safe mode retry for native startup crashes. It limits Godot to two workers until exit. All 49 launcher checks passed and the two worker counts were verified. Ordinary launches inherit their original environment.
+
+In the [controlled endurance test](late29.json), the same 24 attackers averaged 120.5, 127.5, then 79 FPS after 88 kills. After a further 40 simulated seconds the next 24 averaged 82.7 FPS. All 32 returned between groups, with zero live ragdolls. Eight detached rigs account for the extra 184 nodes. Pickups, corpses and target count do not explain the full slowdown. Replacement spikes reached 41.5 ms. Test uses real pickups with a fixed bag because Blackout can wipe the reference group. Revisit under 4.7. Test by killing several waves on the apron and returning to the same view.

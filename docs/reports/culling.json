@@ -1,0 +1,144 @@
+{
+  "driver": "vulkan",
+  "gpu": "NVIDIA GeForce RTX 5090",
+  "preset": "ultra",
+  "resolution": "(1280, 720)",
+  "samples": {
+    "airfield": {
+      "fps": 280.6,
+      "living": 0,
+      "max_ms": 5.508,
+      "p95_ms": 4.4
+    },
+    "airfield_ab0": {
+      "draws": 916,
+      "fps": 270.1,
+      "occlusion": false,
+      "p95_ms": 4.72,
+      "triangles": 769126
+    },
+    "airfield_ab1": {
+      "draws": 714,
+      "fps": 279.4,
+      "occlusion": true,
+      "p95_ms": 4.42,
+      "triangles": 740508
+    },
+    "airfield_ab2": {
+      "draws": 714,
+      "fps": 285.0,
+      "occlusion": true,
+      "p95_ms": 4.4,
+      "triangles": 740508
+    },
+    "airfield_ab3": {
+      "draws": 915,
+      "fps": 283.5,
+      "occlusion": false,
+      "p95_ms": 4.24,
+      "triangles": 769062
+    },
+    "forge_ab0": {
+      "draws": 3390,
+      "fps": 115.2,
+      "occlusion": false,
+      "p95_ms": 10.13,
+      "triangles": 5354885
+    },
+    "forge_ab1": {
+      "draws": 2269,
+      "fps": 152.2,
+      "occlusion": true,
+      "p95_ms": 7.95,
+      "triangles": 4769902
+    },
+    "forge_ab2": {
+      "draws": 2272,
+      "fps": 148.2,
+      "occlusion": true,
+      "p95_ms": 8.7,
+      "triangles": 4774738
+    },
+    "forge_ab3": {
+      "draws": 3389,
+      "fps": 128.5,
+      "occlusion": false,
+      "p95_ms": 9.07,
+      "triangles": 5356977
+    },
+    "horde": {
+      "fps": 128.3,
+      "living": 24,
+      "max_ms": 26.03,
+      "p95_ms": 9.13
+    },
+    "inn": {
+      "fps": 111.3,
+      "living": 0,
+      "max_ms": 12.976,
+      "p95_ms": 10.61
+    },
+    "inn_ab0": {
+      "draws": 3651,
+      "fps": 88.4,
+      "occlusion": false,
+      "p95_ms": 13.65,
+      "triangles": 5897345
+    },
+    "inn_ab1": {
+      "draws": 2593,
+      "fps": 119.1,
+      "occlusion": true,
+      "p95_ms": 10.68,
+      "triangles": 5528389
+    },
+    "inn_ab2": {
+      "draws": 2593,
+      "fps": 129.8,
+      "occlusion": true,
+      "p95_ms": 8.7,
+      "triangles": 5528359
+    },
+    "inn_ab3": {
+      "draws": 3651,
+      "fps": 109.6,
+      "occlusion": false,
+      "p95_ms": 11.08,
+      "triangles": 5902359
+    },
+    "tunnels": {
+      "fps": 103.1,
+      "living": 0,
+      "max_ms": 15.864,
+      "p95_ms": 12.59
+    },
+    "tunnels_ab0": {
+      "draws": 4507,
+      "fps": 120.1,
+      "occlusion": false,
+      "p95_ms": 9.41,
+      "triangles": 5917359
+    },
+    "tunnels_ab1": {
+      "draws": 3607,
+      "fps": 131.9,
+      "occlusion": true,
+      "p95_ms": 8.66,
+      "triangles": 5591694
+    },
+    "tunnels_ab2": {
+      "draws": 3613,
+      "fps": 105.6,
+      "occlusion": true,
+      "p95_ms": 8.86,
+      "triangles": 5592654
+    },
+    "tunnels_ab3": {
+      "draws": 4501,
+      "fps": 116.4,
+      "occlusion": false,
+      "p95_ms": 10.58,
+      "triangles": 5917275
+    }
+  }
+}

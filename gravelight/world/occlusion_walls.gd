@@ -64,6 +64,8 @@ func _exit_tree() -> void:
 
 func set_level(lod: String) -> void:
 	want = wanted(lod)
+	if not want and RenderTune.on("occlusion") and map_root is MapRoot and map_root.map_id == &"map00_crossroads":
+		want = bool(GLData.load_json("res://data/gravelight/crossroads.json").render.wall_culling)
 	if want and not built:
 		build()
 	_apply()

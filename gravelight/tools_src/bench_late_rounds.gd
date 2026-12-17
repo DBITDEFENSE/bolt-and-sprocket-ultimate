@@ -59,7 +59,10 @@ func _run() -> void:
 	dir = map.director
 	RoundManager.rng.seed = SEED
 	RoundManager.start_game(PLAYERS)
-	RoundManager.stop() # fixed formations instead of the scheduled queue
+	RoundManager.stop()
+	# Keep real pickup processing. A random Blackout kills the comparison group.
+	PowerupManager.rng.seed = SEED
+	PowerupManager._bag.assign([&"resupply", &"double_scrip", &"resupply", &"fortify"]) # fixed formations instead of the scheduled queue
 	var rounds := GLData.table("rounds")
 	cap = RoundManager.max_active()
 	var early := mini(cap, RoundManager.zombie_count(1, PLAYERS, rounds))
@@ -112,6 +115,15 @@ func _run() -> void:
 		await _measure("idle_%d" % (cycle + 1), SAMPLES)
 		if failed:
 			break
+	# Wait out tags and drops before comparing the empty scene to idle_0.
+	_release_reference()
+	await _wait_frames(40 * 60)
+	await _measure("clean", SAMPLES)
+	if not failed:
+		_form(cap,LATE_ROUND)
+		await _wait_frames(20)
+		await _measure("full_clean", SAMPLES)
+		_release_reference()
 	print("[late] RESULT ", "FAIL" if failed else "PASS", " deaths=", deaths, " new_rigs=", ZombieRagdoll.built,
 		" reused_rigs=", ZombieRagdoll.reused)
 	get_tree().quit(1 if failed else 0)
@@ -210,7 +222,7 @@ func _measure(label: String, frames: int, replace: bool = false) -> void:
 		"video_mib":snappedf(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, 0.1),
 		"draws":roundi(draws / frames), "render_objects":roundi(objects / frames), "primitives":roundi(primitives / frames),
 		"living":dir.living_count(), "in_view":visible, "free":dir.free_count(),
-		"ragdolls":ZombieRagdoll.live_count(), "deaths":deaths,
+		"drops":PowerupManager._pickups.size(), "ragdolls":ZombieRagdoll.live_count(), "deaths":deaths,
 	}
 	print("[late] ", JSON.stringify(record))
 

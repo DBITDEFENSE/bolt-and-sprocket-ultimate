@@ -19,6 +19,7 @@ const VIEWS := {
 	"threshold":[Vector3(-454,1.56,47),Vector3(-466,1.2,40)],
 	"wire":[Vector3(-196,1.56,8),Vector3(-178,1.3,5)],
 	"runway":[Vector3(-380,2,66),Vector3(-451,1.6,66)],
+	"forge":[Vector3(39,-2.78,40),Vector3(42,-2.7,32)],
 	"cellar":[Vector3(12,-1.6,11),Vector3(20,-1.5,6)],
 	"tunnels":[Vector3(10,-8.38,21.2),Vector3(10,-8.7,14)],
 	"chapel":[Vector3(17.21,-8.44,9.46),Vector3(21.4,-8.5,10.9)],
@@ -123,6 +124,8 @@ func _visit(label: String, eye: Vector3, aim: Vector3, measure: bool) -> void:
 	cam.look_at_from_position(eye,aim)
 	cam.reset_physics_interpolation()
 	await _wait_frames(12 if fast else 45)
+	if "--compare" in OS.get_cmdline_user_args() and label in ["inn","forge","tunnels","airfield"]:
+		await _compare(label)
 	if measure and not fast:
 		var times: Array[float] = []
 		var start := Time.get_ticks_usec()
@@ -183,3 +186,34 @@ func _flow() -> void:
 			metres += route[i].distance_to(route[i-1])
 		print("[flow] ",pair[0]," to ",pair[1], " length ",snappedf(metres,0.1))
 		failed = failed or route.is_empty() or route[-1].distance_to(pair[1]) > 1.5
+
+
+func _compare(label: String) -> void:
+	var walls := map.get_node("OcclusionWalls") as OcclusionWalls
+	var previous := walls.want
+	var cutoff := LightRange.map_end(map,str(GLSettings.gfx("gfx_view")))
+	if not walls.built:
+		walls.build()
+	for trial in [0,1,2,3]:
+		# ABBA order limits bias from one-time uploads and game time.
+		var enable: bool = trial in [1,2]
+		walls.want = enable
+		LightRange.apply(map, cutoff if enable else 0.0)
+		await _wait_frames(24)
+		var intervals: Array[float] = []
+		var begin := Time.get_ticks_usec()
+		var prev := begin
+		for frame in 120:
+			await RenderingServer.frame_post_draw
+			var now := Time.get_ticks_usec()
+			intervals.append((now-prev)/1000.0)
+			prev = now
+		intervals.sort()
+		var result := {"occlusion":get_viewport().use_occlusion_culling,"fps":snappedf(120000000.0/(prev-begin),0.1),
+			"p95_ms":snappedf(intervals[113],0.01),"draws":RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			"triangles":RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)}
+		timings[label+"_ab"+str(trial)] = result
+		print("[compare] ",label," ",result)
+		failed = failed or result.occlusion != enable
+	walls.want = previous
+	LightRange.apply(map,cutoff)

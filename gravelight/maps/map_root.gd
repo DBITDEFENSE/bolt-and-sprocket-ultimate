@@ -260,7 +260,7 @@ func _ready() -> void:
 		var ow: OcclusionWalls = OcclusionWalls.attach(self)   # T-266: on Low / Medium rooms behind walls are not drawn
 		print("[OcclusionWalls] %s: wanted %s, %s" % [map_id, str(ow.want), str(ow.stats)])).call_deferred()
 	(func() -> void: print("[LightRange] %s: %d lamps fade with distance (gfx_view %s)" % [map_id,
-		LightRange.apply(self, LightRange.end_for(view_tier)), view_tier])).call_deferred()
+		LightRange.apply(self, LightRange.map_end(self,view_tier)), view_tier])).call_deferred()
 	if GLSettings.is_compat():   # T-139: the browser / Compatibility profile (no SDFGI / SSIL / SSR / volumetrics, capped shadows)
 		print("[WebProfile] %s: %s" % [map_id, str(WebProfile.apply(self))])
 		(func() -> void: WebProfile.apply(self)).call_deferred()   # again for what spawns deferred (intel, lamp glow)

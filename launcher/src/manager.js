@@ -682,6 +682,17 @@ class GameManager {
     return { args, renderThread, safeMode };
   }
 
+  // The Windows launcher runs the Godot editor binary in game mode. It reads feature
+  // overrides before initializing the worker pool shared by shader compilation and gameplay.
+  playEnvironment(safeMode, env = process.env) {
+    if (!safeMode || this.platform !== 'win32') return undefined; // ordinary spawn inheritance
+    const featureKey = 'GODOT_EDITOR_CUSTOM_FEATURES';
+    const key = Object.keys(env).find(k => k.toUpperCase() === featureKey) || featureKey;
+    const features = new Set((env[key] || '').split(',').filter(Boolean));
+    features.add('gl_safe_workers');
+    return { ...env, [key]: [...features].join(',') };
+  }
+
   /** Why PLAY cannot start right now, as { code, message, action, pids? } (null: it can). */
   async playProblem() {
     if (this.busy && this.busy !== 'check') {
@@ -733,7 +744,10 @@ class GameManager {
     const fd = fs.openSync(playLog, 'a');
     let child;
     try {
-      child = this.spawn(exe, args, { cwd: this.gameDir, detached: true, stdio: ['ignore', fd, fd], windowsHide: false });
+      child = this.spawn(exe, args, {
+        cwd: this.gameDir, detached: true, stdio: ['ignore', fd, fd], windowsHide: false,
+        env: this.playEnvironment(safeMode),
+      });
       await new Promise((resolve, reject) => {
         child.once('spawn', resolve);
         child.once('error', reject);
@@ -772,7 +786,8 @@ class GameManager {
       const gameLines = tailLines(readFrom(g.gameLog, 0), 20);
       this.emit('game', {
         state: 'failed', pid: g.pid, code, early, seconds: Math.round(secs * 10) / 10, reason: exitWords(code),
-        lines: gameLines.length ? gameLines : output, output, offerSafe: !!g.renderThread,
+        lines: gameLines.length ? gameLines : output, output,
+        offerSafe: !g.safeMode && (g.renderThread || (this.platform === 'win32' && crashed)),
         logFile: g.gameLog, playLog: g.playLog,
       });
     } else {

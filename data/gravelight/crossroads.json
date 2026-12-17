@@ -1,4 +1,5 @@
 {
+  "render": {"wall_culling":true,"light_end_m":{"ultra":95,"high":74}},
   "landmarks": {"convoy_x": [-175, -291, -412], "clearing_m": 8.3, "socket_energy": 1.7, "socket_m": 8.7, "fade_m": 38, "fade_length_m": 14, "detail_m": 133, "range_m": 360, "apron_mast_m": 8.0, "launch_tower_m": 19.0},
   "quest": {"strength": 0.55, "fade_from_m": 7.0, "fade_end_m": 22.0},
   "edge": {"spacing_m": 4.2, "detail_m": 105, "pocket_clearance_m": 2.35},

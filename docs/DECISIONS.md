@@ -1475,3 +1475,4 @@ The Direct flight level defaults to mouse aim. An earlier build wrote the stick 
 - **2.6** Use 22:45 through 03:30 for regular Crossroads matches. Preserve time previews and the original 24-hour option for other sessions.
 - **2.7** Human sightlines determine routine spawns. Bot look directions do not veto entrances. Avoid paying the cost of a ray to every marker when the first weighted candidate is hidden.
 - **2.8** Preserve reward odds and convert unusable supplies to coins. Place readable local boards above the original town signs.
+- **2.9** Enable wall culling and fade distant fixed lamps on all Crossroads tiers based on a four-view paired trial. Leave Windows startup recovery opt-in because it caps the worker pool for a match.
