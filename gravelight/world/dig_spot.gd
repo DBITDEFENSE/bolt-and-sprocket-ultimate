@@ -56,10 +56,10 @@ static func can_dig(pid: int) -> bool:
 
 func get_prompt(p: Player) -> String:
 	if dug():
-		return ""
+		return "Already dug  |  Empty for now"
 	if not can_dig(p.player_id):
-		return "Soft earth · a Mole Rat could dig here"
-	return "Hold [%s] to dig" % prompt_key(&"interact")
+		return "Dig for supplies  |  Requires Mole Rat Rum"
+	return "Hold [%s] to dig for Scrip or supplies" % prompt_key(&"interact")
 
 
 func can_interact(p: Player) -> bool:
@@ -79,10 +79,10 @@ func interact(p: Player) -> void:
 	if not Net.is_authority() or not can_interact(p) or p.global_position.distance_to(global_position) > 3.2:
 		return
 	GameState.set_flag(flag())
-	var got := roll(p, randf())
-	give(p, got)
-	Net.mirror(self, &"_net_dug", [got])
-	_net_dug(got)
+	# Send the actual payout. A full grenade pouch changes the outcome.
+	var result := give(p, roll(p, randf()))
+	Net.mirror(self, &"_net_dug", [result])
+	_net_dug(result)
 
 
 ## What comes up for `p` from a roll `r` in [0, 1): pure, so the test can walk the table.
@@ -105,23 +105,25 @@ func roll(p: Player, r: float) -> String:
 	return "scrip"
 
 
-func give(p: Player, got: String) -> void:
+func give(p: Player, got: String) -> String:
 	match got:
 		"webley":
 			p.weapons.give_weapon(&"webley")
+			return "Dug up a Webley Mk VI"
 		"ammo":
 			var held: WeaponInstance = p.weapons.current()
 			if held != null:
 				p.weapons.refill_weapon(held.base_id())
-			else:
-				Economy.award(p.player_id, int(cfg.get("scrip", 200)))
+				return "Dug up ammunition  |  %s refilled" % held.display_name()
 		"grenade":
-			if not p.weapons.gift_grenade():
-				Economy.award(p.player_id, int(cfg.get("scrip", 200)))
+			if p.weapons.gift_grenade():
+				return "Dug up a frag grenade  |  +1"
 		"powerup":
-			PowerupManager.spawn(PowerupManager._next_type(), global_position + Vector3.UP * 0.2)
-		_:
-			Economy.award(p.player_id, int(cfg.get("scrip", 200)))
+			var id := PowerupManager._next_type()
+			if PowerupManager.spawn(id, global_position + Vector3.UP * 0.2) != null:
+				return "Dug up %s  |  Walk over it to collect" % PowerupManager.display_name(id)
+	var earned := Economy.award(p.player_id, int(cfg.get("scrip", 200)))
+	return "Dug up coins  |  +%d Scrip" % earned
 
 
 func _net_dug(got: String) -> void:
@@ -130,6 +132,4 @@ func _net_dug(got: String) -> void:
 	if deep == null or deep.map == null or deep.map.player == null:
 		return
 	if deep.map.player.global_position.distance_to(global_position) < 4.0:
-		var words := {"webley": "A tunnel rat's revolver", "ammo": "Somebody's ammunition, still dry",
-			"grenade": "A frag, wrapped in oilcloth", "powerup": "Something glints in the earth"}
-		deep.say(str(words.get(got, "A purse of old coins")))
+		deep.say(got)
