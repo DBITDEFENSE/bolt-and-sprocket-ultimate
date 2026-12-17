@@ -2065,6 +2065,7 @@ func _update_dead(delta: float) -> void:
 	var corpse: float = _corpse_seconds
 	if director != null and director.has_method("free_count") and int(director.call("free_count")) < int(rd.get("pool_pressure_free", 4)):
 		corpse = minf(corpse, float(rd.get("pool_pressure_corpse_seconds", 1.6)))
+		_corpse_seconds = corpse # Do not reverse an in-progress dissolve when another slot opens.
 	var dissolve: float = float(rd.get("dissolve_seconds", 1.4))
 	if _state_t > corpse:
 		_set_inst("inst_dissolve", clampf((_state_t - corpse) / dissolve, 0.0, 1.0))
@@ -3808,6 +3809,9 @@ func _start_death() -> void:
 	_death_velocity.clear()
 	var rd: Array = _anim["ragdoll"].get("corpse_seconds", [8.0, 12.0])
 	_corpse_seconds = randf_range(float(rd[0]), float(rd[1]))
+	var policy: Dictionary = _anim["ragdoll"]
+	if RoundManager.alive >= int(policy["crowd_bodies"]):
+		_corpse_seconds = minf(_corpse_seconds, float(policy["crowd_corpse_seconds"]))
 	var pt: int = BotProf.t()
 	if not _death_sink and enemy_id != &"glasshide":
 		Effects.gore.death(self, 1.3 if _death_explosive else 1.0)   # the pool under the body (gore rework)
@@ -4336,6 +4340,7 @@ func _apply_variant(variant: String, fit: bool = true) -> void:
 	_pivot.scale = Vector3.ONE * _height
 	for d: MeshInstance3D in _decals:
 		d.hide()
+	_crater_i = 0
 	for d: MeshInstance3D in _craters:
 		d.hide()
 	# gear pieces
@@ -5024,8 +5029,14 @@ func _gore_crater(at: Node3D, pos: Vector3, out: Vector3, r: float, exit: bool, 
 		return
 	var most: int = maxi(maxi(1, int(ZombieGore.crater_cfg().get("min_per_body", 6))),
 		int(round(float(ZombieGore.crater_cfg().get("per_body", 16)) * Effects.gore.horde_k())))
+	# A pooled body may own more slots than the current crowd permits.
+	for i in range(most, _craters.size()):
+		if _craters[i].visible:
+			_craters[i].hide()
+	var slot := _crater_i % most
+	_crater_i = (slot + 1) % most
 	var d: MeshInstance3D
-	if _craters.size() < most:
+	if slot >= _craters.size():
 		d = MeshInstance3D.new()
 		d.name = "Crater%d" % _craters.size()
 		d.material_override = ZombieBody.crater_material()
@@ -5034,8 +5045,7 @@ func _gore_crater(at: Node3D, pos: Vector3, out: Vector3, r: float, exit: bool, 
 		d.visibility_range_end_margin = 2.0
 		_craters.append(d)
 	else:
-		d = _craters[_crater_i % _craters.size()]
-		_crater_i += 1
+		d = _craters[slot]
 	d.mesh = ZombieBody.crater_mesh(exit, Effects.gore._rng.randi())
 	if d.get_parent() != at:
 		if d.get_parent() != null:

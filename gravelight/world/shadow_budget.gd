@@ -43,6 +43,8 @@ const MODE: StringName = &"shadow_budget_mode"
 const SUN_BASE: StringName = &"shadow_budget_sun"
 const CAST_BASE: StringName = &"shadow_budget_cast"
 
+var _crowd_cfg: Dictionary = {}
+var _crowded := false
 var map_root: Node
 var level: String = "high"
 var stats: Dictionary = {"lamps": 0, "on": 0, "views": 0}
@@ -61,6 +63,8 @@ static func attach(map: Node) -> ShadowBudget:
 	var sb: ShadowBudget = ShadowBudget.new()
 	sb.name = "ShadowBudget"
 	sb.map_root = map
+	if map is MapRoot and map.map_id == &"map00_crossroads":
+		sb._crowd_cfg = GLData.load_json("res://data/gravelight/crossroads.json").render
 	sb.level = str(GLSettings.gfx("gfx_shadows"))
 	map.add_child(sb)
 	return sb
@@ -284,7 +288,14 @@ func _rerank() -> void:
 		entries.append({"d": maxf(0.0, eye.distance_to(l.global_position) - reach), "cost": cost(l, cube), "on": l.shadow_enabled})
 	_lamps = live
 	var r := map_limit(GameState.map_id, level, false)
-	var keep: Array[bool] = pick(entries, int(r[0]), float(r[1]))
+	var views_allowed := int(r[0])
+	if not _crowd_cfg.is_empty():
+		# Hysteresis keeps transient deaths from toggling whole shadow maps.
+		var count := RoundManager.alive
+		_crowded = count > int(_crowd_cfg.crowd_end) if _crowded else count >= int(_crowd_cfg.crowd_start)
+		if _crowded:
+			views_allowed = mini(views_allowed, int(_crowd_cfg.crowd_shadow_views))
+	var keep: Array[bool] = pick(entries, views_allowed, float(r[1]))
 	var on: int = 0
 	var views: int = 0
 	for i: int in live.size():

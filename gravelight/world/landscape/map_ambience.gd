@@ -782,8 +782,9 @@ func spawn_flare(bearing: float = -1.0, r: float = -1.0) -> Node3D:
 
 func _flare_smoke() -> GPUParticles3D:
 	var p: GPUParticles3D = GPUParticles3D.new()
-	p.amount = 24
-	p.lifetime = 6.0
+	Props.register_smoke(p)
+	p.amount = 12
+	p.lifetime = 3.0
 	p.local_coords = false
 	p.visibility_aabb = AABB(Vector3(-30, -10, -30), Vector3(60, 60, 60))
 	var pm: ParticleProcessMaterial = ParticleProcessMaterial.new()
@@ -992,7 +993,7 @@ func _on_crash(pos: Vector3) -> void:
 	tw.tween_callback(g.queue_free)
 	var smoke: GPUParticles3D = _flare_smoke()
 	smoke.amount = 14
-	smoke.lifetime = 20.0
+	smoke.lifetime = 8.0
 	(smoke.draw_pass_1 as QuadMesh).size = Vector2(22, 22)
 	(smoke.process_material as ParticleProcessMaterial).initial_velocity_min = 3.0
 	(smoke.process_material as ParticleProcessMaterial).initial_velocity_max = 4.5
@@ -1002,7 +1003,7 @@ func _on_crash(pos: Vector3) -> void:
 	add_child(smoke)
 	_after(life, func() -> void:
 		if is_instance_valid(smoke):
-			smoke.emitting = false)
+			Effects.smoke_budget.stop(smoke))
 	var km: float = float(pd.get("crash_km", 2.4))
 	_after(boom_delay(km, cfg), func() -> void:
 		far_sound(str(pd.get("crash_sound", "")), pos, 2.0)
@@ -1093,7 +1094,10 @@ func _update_fire() -> void:
 	if out != fire_out:
 		fire_out = out
 		if _chimney != null and is_instance_valid(_chimney):
-			_chimney.emitting = not fire_out
+			if fire_out:
+				Effects.smoke_budget.stop(_chimney)
+			else:
+				Effects.smoke_budget.start(_chimney)
 		_count("fire_out" if fire_out else "fire_lit")
 	if breath != null:
 		breath.fire_out = fire_out

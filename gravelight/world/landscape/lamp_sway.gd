@@ -90,7 +90,9 @@ func _process(delta: float) -> void:
 		e[4] = v
 		pivot.rotation = Vector3(a.x, 0.0, a.y)
 		var light: Light3D = e[1]
-		if light != null and is_instance_valid(light):
+		# Sway the lantern mesh. Keep shadow maps anchored instead of rebuilding
+		# two views for sub-pixel motion throughout a blast's long decay.
+		if is_instance_valid(light) and not light.has_meta(ShadowBudget.WANT) and not light.shadow_enabled:
 			light.global_position = pivot.global_transform * (e[2] as Vector3)
 		if a.length() > 0.0015 or v.length() > 0.0015:
 			moving = true

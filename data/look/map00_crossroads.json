@@ -39,9 +39,9 @@
   "energy_scale": 0.62
  },
  "fog": {
-  "density": 0.022,
+  "density": 0.013,
   "color": "#10161f",
-  "volumetric": 0.03,
+  "volumetric": 0.016,
   "sky_affect": 1.0
  },
  "post": {

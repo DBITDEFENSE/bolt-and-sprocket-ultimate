@@ -25,7 +25,7 @@ const DEFAULTS: Dictionary = {
 ## Emitter kinds: [color, size, lifetime, speed, gravity y, spread deg, amount, additive, shaded]
 const KINDS: Dictionary = {
 	"dust": [Color(0.55, 0.5, 0.42, 0.55), 0.35, 1.4, 1.2, 0.3, 40.0, 24, false, true],
-	"smoke": [Color(0.25, 0.24, 0.24, 0.5), 0.6, 2.4, 0.8, 0.5, 25.0, 18, false, true],
+	"smoke": [Color(0.25, 0.24, 0.24, 0.24), 0.55, 1.25, 0.8, 0.5, 25.0, 8, false, true],
 	"embers": [Color(1.0, 0.45, 0.12, 1.0), 0.05, 1.6, 1.5, 0.8, 50.0, 30, true, false],
 	"motes": [Color(0.72, 0.42, 1.0, 1.0), 0.04, 2.2, 0.5, 0.25, 70.0, 36, true, false],
 	"drips": [Color(0.25, 0.3, 0.33, 0.9), 0.03, 0.9, 0.4, -6.0, 8.0, 14, false, true],
@@ -449,7 +449,10 @@ static func burst(kind: String, at: Vector3, tree: SceneTree, amount_scale: floa
 	e.amount = maxi(2, int(roundf(float(e.amount) * amount_scale)))
 	e.one_shot = true
 	e.explosiveness = 0.9
-	e.emitting = true
+	if kind == "smoke":
+		Effects.smoke_budget.start(e)
+	else:
+		e.emitting = true
 	tree.create_timer(e.lifetime + 0.3).timeout.connect(holder.queue_free)
 
 

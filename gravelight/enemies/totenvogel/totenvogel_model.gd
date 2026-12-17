@@ -525,7 +525,7 @@ func _build_pool() -> void:
 	_smoke_proc.scale_min = 4.0
 	_smoke_proc.scale_max = 9.0
 	var sg: Gradient = Gradient.new()
-	sg.set_color(0, Color(0.12, 0.11, 0.1, 0.8))
+	sg.set_color(0, Color(0.12, 0.11, 0.1, 0.34))
 	sg.set_color(1, Color(0.2, 0.19, 0.18, 0.0))
 	var sgt: GradientTexture1D = GradientTexture1D.new()
 	sgt.gradient = sg
@@ -538,7 +538,7 @@ func _build_pool() -> void:
 	_heavy_proc.initial_velocity_max = 3.0
 	_heavy_proc.emission_sphere_radius = 4.0
 	var hg: Gradient = Gradient.new()
-	hg.set_color(0, Color(0.05, 0.045, 0.04, 0.92))
+	hg.set_color(0, Color(0.05, 0.045, 0.04, 0.42))
 	hg.set_color(1, Color(0.16, 0.15, 0.14, 0.0))
 	var hgt: GradientTexture1D = GradientTexture1D.new()
 	hgt.gradient = hg
@@ -590,8 +590,11 @@ func burn(at: Vector3, heavy: bool = false, smoke_only: bool = false) -> bool:
 		n.position = at + (Vector3(0, 2.0, 0) if not want_fire else Vector3.ZERO)
 		if not want_fire:
 			n.process_material = _heavy_proc if heavy else _smoke_proc
-			n.lifetime = 7.0 if heavy else 6.0
-		n.emitting = true
+			n.lifetime = 3.4 if heavy else 2.6
+			n.amount_ratio = 0.5
+			Effects.smoke_budget.start(n)
+		else:
+			n.emitting = true
 		e["used"] = true
 		e["at"] = _t
 		got += 1

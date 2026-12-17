@@ -766,6 +766,7 @@ func _build_town() -> void:
 		town_fires.append(s)
 	var smoke: GPUParticles3D = GPUParticles3D.new()
 	smoke.name = "TownSmoke"
+	Props.register_smoke(smoke)
 	smoke.amount = 16
 	smoke.lifetime = 26.0
 	smoke.preprocess = 26.0
@@ -1045,7 +1046,7 @@ func _build_field_fog() -> void:
 	fn.frequency = 0.05
 	fn.seed = 12
 	noise.noise = fn
-	for f: Array in [[Vector3(52, 1.2, 8), Vector3(44, 3.0, 64), 0.09], [Vector3(18, 0.9, 52), Vector3(52, 2.2, 16), 0.05], [Vector3(10, 1.0, -9), Vector3(90, 2.4, 16), 0.05]]:
+	for f: Array in [[Vector3(52, 1.2, 8), Vector3(44, 3.0, 64), 0.035], [Vector3(18, 0.9, 52), Vector3(52, 2.2, 16), 0.022], [Vector3(10, 1.0, -9), Vector3(90, 2.4, 16), 0.022]]:
 		var fv: FogVolume = FogVolume.new()
 		fv.name = "GroundFog"
 		fv.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX

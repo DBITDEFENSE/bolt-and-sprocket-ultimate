@@ -105,7 +105,7 @@ func _process(delta: float) -> void:
 	age += delta
 	var k: float = thickness()
 	if _fog_mat != null:
-		_fog_mat.density = float(cfg.get("fog_density", 0.07)) * k
+		_fog_mat.density = clampf(float(cfg.get("fog_density", 0.02)), 0.0, 0.025) * k
 	if _dust != null:
 		_dust.amount_ratio = clampf(k, 0.01, 1.0)
 	_poll -= delta
@@ -148,7 +148,7 @@ func _tick_haze(delta: float, k: float) -> void:
 	var inside: bool = me != null and contains(me.global_position + Vector3.UP * 1.5)
 	haze_k = move_toward(haze_k, 1.0 if inside else 0.0, delta / 1.5)
 	var c: Color = _color("fog_color")
-	_haze.color = Color(c.r, c.g, c.b, float(cfg.get("haze_alpha", 0.5)) * haze_k * k)
+	_haze.color = Color(c.r, c.g, c.b, clampf(float(cfg.get("haze_alpha", 0.12)), 0.0, 0.15) * haze_k * k)
 
 
 func _color(key: String) -> Color:
@@ -177,7 +177,7 @@ func _build_visuals() -> void:
 	if _dust != null:
 		add_child(_dust)
 		_dust.position = Vector3(0, h * 0.35, 0)
-		_dust.emitting = true
+		Effects.smoke_budget.start(_dust)
 	_layer = CanvasLayer.new()
 	_layer.layer = 11
 	_haze = ColorRect.new()
@@ -188,12 +188,12 @@ func _build_visuals() -> void:
 	add_child(_layer)
 
 
-## Slow billows over the whole footprint (a few dozen big soft quads; the count follows the area, never past 160).
+## Slow billows over the whole footprint (the count follows the area).
 func _make_dust(h: float) -> GPUParticles3D:
 	var p: GPUParticles3D = GPUParticles3D.new()
 	p.name = "Billows"
-	p.amount = clampi(int(rect.get_area() / 60.0), 24, 160)
-	p.lifetime = 14.0
+	p.amount = clampi(int(rect.get_area() / 100.0), 8, 36)
+	p.lifetime = 6.0
 	p.local_coords = true
 	p.visibility_aabb = AABB(Vector3(-rect.size.x, -4.0, -rect.size.y), Vector3(rect.size.x * 2.0, h * 2.0, rect.size.y * 2.0))
 	var pm: ParticleProcessMaterial = ParticleProcessMaterial.new()
@@ -210,10 +210,10 @@ func _make_dust(h: float) -> GPUParticles3D:
 	pm.scale_max = 1.4
 	pm.scale_curve = Props._curve_tex([[0.0, 0.2], [0.3, 1.0], [1.0, 1.2]])
 	var c: Color = _color("fog_color")
-	pm.color_ramp = Props._ramp_tex([[0.0, Color(c.r, c.g, c.b, 0.0)], [0.2, Color(c.r, c.g, c.b, 0.35)], [0.8, Color(c.r, c.g, c.b, 0.3)], [1.0, Color(c.r, c.g, c.b, 0.0)]])
+	pm.color_ramp = Props._ramp_tex([[0.0, Color(c.r, c.g, c.b, 0.0)], [0.2, Color(c.r, c.g, c.b, 0.13)], [0.8, Color(c.r, c.g, c.b, 0.1)], [1.0, Color(c.r, c.g, c.b, 0.0)]])
 	p.process_material = pm
 	var q: QuadMesh = QuadMesh.new()
-	q.size = Vector2(18, 18)
+	q.size = Vector2(10, 10)
 	q.material = Props._particle_mat(Color(0, 0, 0), Color(0, 0, 0), 0.0, false)
 	p.draw_pass_1 = q
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

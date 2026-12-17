@@ -38,7 +38,7 @@ func _ready() -> void:
 	_flames.append(Props.flames(self, Vector3(0, 0.45, 0), 0.5, 0.7, 16))
 	_flames.append(Props.flames(self, Vector3(0, 1.55, 0), 0.35, 0.8, 12))
 	Props.embers(self, Vector3(0, 1.4, 0), 0.35, 14)
-	Props.smoke(self, Vector3(0, 1.9, 0), 0.18, 1.0, 6)
+	Props.smoke(self, Vector3(0, 1.9, 0), 0.18, 1.0, 6, false)
 	for c: Node in get_children():
 		if c is GPUParticles3D:
 			(c as GPUParticles3D).emitting = false
@@ -59,7 +59,12 @@ func set_on(on: bool, low: bool = false) -> void:
 		return
 	_on = on
 	for c: Node in get_children():
-		if c is GPUParticles3D:
+		if c is GPUParticles3D and c.name == &"Smoke":
+			if on:
+				Effects.smoke_budget.start(c)
+			else:
+				Effects.smoke_budget.stop(c)
+		elif c is GPUParticles3D:
 			(c as GPUParticles3D).emitting = on
 	if on:
 		catches += 1

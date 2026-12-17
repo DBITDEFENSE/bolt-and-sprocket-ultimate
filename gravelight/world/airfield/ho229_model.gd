@@ -691,7 +691,7 @@ func _fx_off(names: Array) -> void:
 	for nm: Variant in names:
 		var p: Node = _fx.get(str(nm))
 		if p is GPUParticles3D:
-			(p as GPUParticles3D).emitting = false
+			Effects.smoke_budget.stop(p)
 
 
 func _anchor_pos(an: String) -> Vector3:
@@ -710,21 +710,29 @@ func _emit(nm: String, an: String, kind: String, on: bool, amount: float = 1.0, 
 		p.position = at if at.is_finite() else _anchor_pos(an)
 		add_child(p)
 		_fx[nm] = p
-	if p.emitting != on:
+	if kind in ["start", "smoke", "smoke_dark", "smoke_column", "vapour"]:
+		# A displaced loop is still requested. Don't evict another emitter
+		# every frame while waiting for a slot. Stop cancels queued loops too.
+		if on != (p.emitting or Effects.smoke_budget.waiting.has(p)):
+			if on:
+				Effects.smoke_budget.start(p)
+			else:
+				Effects.smoke_budget.stop(p)
+	elif p.emitting != on:
 		p.emitting = on
 	p.amount_ratio = clampf(amount, 0.05, 1.0)
 
 
 # ---- the emitters: [colour, size m, lifetime s, speed m/s, gravity y, spread deg, amount, additive, world space, grow]
 const KINDS: Dictionary = {
-	"start": [Color(0.32, 0.3, 0.28, 0.55), 0.9, 1.6, 3.0, 0.6, 25.0, 40, false, true, 2.6],
-	"smoke": [Color(0.42, 0.42, 0.42, 0.5), 1.0, 2.6, 1.5, 0.4, 12.0, 60, false, true, 3.0],
-	"smoke_dark": [Color(0.12, 0.11, 0.1, 0.65), 1.2, 3.0, 1.5, 0.6, 14.0, 60, false, true, 3.2],
+	"start": [Color(0.32, 0.3, 0.28, 0.22), 0.9, 0.85, 3.0, 0.6, 25.0, 14, false, true, 2.6],
+	"smoke": [Color(0.42, 0.42, 0.42, 0.3), 1.0, 1.7, 1.5, 0.4, 12.0, 26, false, true, 3.0],
+	"smoke_dark": [Color(0.12, 0.11, 0.1, 0.4), 1.2, 2.0, 1.5, 0.6, 14.0, 26, false, true, 3.2],
 	"fire": [Color(1.0, 0.5, 0.15, 0.9), 0.7, 0.55, 2.0, 1.5, 18.0, 50, true, true, 0.5],
 	"fire_big": [Color(1.0, 0.45, 0.12, 0.9), 1.6, 0.9, 2.2, 2.5, 30.0, 70, true, true, 0.6],
-	"smoke_column": [Color(0.1, 0.095, 0.09, 0.6), 2.4, 7.0, 2.6, 1.4, 14.0, 70, false, true, 3.5],
+	"smoke_column": [Color(0.1, 0.095, 0.09, 0.26), 2.4, 3.0, 2.6, 1.4, 14.0, 24, false, true, 3.5],
 	"leak": [Color(0.85, 0.88, 0.9, 0.28), 0.35, 1.4, 0.6, 0.0, 6.0, 50, false, true, 4.0],
-	"vapour": [Color(0.95, 0.97, 1.0, 0.4), 0.22, 0.6, 7.0, 0.0, 2.0, 120, false, true, 2.2],
+	"vapour": [Color(0.95, 0.97, 1.0, 0.2), 0.22, 0.45, 7.0, 0.0, 2.0, 48, false, true, 2.2],
 	"dust": [Color(0.6, 0.56, 0.5, 0.45), 0.8, 1.4, 1.8, -0.5, 60.0, 30, false, true, 2.2],
 }
 
@@ -773,6 +781,13 @@ func _particles(kind: String) -> GPUParticles3D:
 	var q: QuadMesh = QuadMesh.new()
 	q.size = Vector2(float(k[1]), float(k[1]))
 	q.material = _puff_mat(k[0], bool(k[7]))
+	if kind in ["smoke", "smoke_dark"]:
+		# The chase camera needs to see the damaged engine at close range.
+		p.set_meta(&"damage_smoke", true)
+		var mat := q.material as StandardMaterial3D
+		mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+		mat.distance_fade_min_distance = 1.5
+		mat.distance_fade_max_distance = 5.0
 	p.draw_pass_1 = q
 	return p
 

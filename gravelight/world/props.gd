@@ -626,12 +626,25 @@ static func embers(parent: Node3D, pos: Vector3, extent: float, amount: int = 16
 	parent.add_child(p)
 
 
-static func smoke(parent: Node3D, pos: Vector3, extent: float, rise: float, amount: int = 30) -> void:
+## Some props are built off-tree, including by the offline map generator.
+static func register_smoke(p: GPUParticles3D) -> void:
+	p.tree_entered.connect(_start_smoke.bind(p))
+
+
+static func _start_smoke(p: GPUParticles3D) -> void:
+	var effects := p.get_node_or_null("/root/Effects")
+	if effects != null and p.emitting:
+		effects.smoke_budget.start(p)
+
+
+static func smoke(parent: Node3D, pos: Vector3, extent: float, rise: float, amount: int = 30, start := true) -> GPUParticles3D:
 	var p: GPUParticles3D = GPUParticles3D.new()
 	p.name = "Smoke"
 	p.position = pos
-	p.amount = amount
-	p.lifetime = 7.0
+	p.amount = clampi(ceili(amount * 0.5), 2, 24)
+	p.lifetime = 3.0
+	p.emitting = start
+	register_smoke(p)
 	p.visibility_aabb = AABB(Vector3(-15, -2, -15), Vector3(30, 40, 30))
 	var pm: ParticleProcessMaterial = ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
@@ -644,14 +657,15 @@ static func smoke(parent: Node3D, pos: Vector3, extent: float, rise: float, amou
 	pm.scale_min = 1.5
 	pm.scale_max = 3.0
 	pm.scale_curve = _curve_tex([[0.0, 0.3], [1.0, 1.0]])
-	pm.color_ramp = _ramp_tex([[0.0, Color(0.15, 0.13, 0.12, 0.0)], [0.15, Color(0.12, 0.11, 0.10, 0.55)], [1.0, Color(0.20, 0.21, 0.24, 0.0)]])
+	pm.color_ramp = _ramp_tex([[0.0, Color(0.15, 0.13, 0.12, 0.0)], [0.15, Color(0.12, 0.11, 0.10, 0.21)], [1.0, Color(0.20, 0.21, 0.24, 0.0)]])
 	p.process_material = pm
 	var q: QuadMesh = QuadMesh.new()
-	q.size = Vector2(2.4, 2.4)
+	q.size = Vector2(1.7, 1.7)
 	q.material = _particle_mat(Color(0, 0, 0), Color(0, 0, 0), 0.0, false)
 	p.draw_pass_1 = q
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(p)
+	return p
 
 
 static func _curve_tex(points: Array) -> CurveTexture:

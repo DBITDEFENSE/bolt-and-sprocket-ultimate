@@ -42,6 +42,7 @@ var _feedback_s := 0.0
 var _feedback := ""
 var _cool: float = 0.0
 var _free_t: float = 0.0                 # host: seconds nobody has been on it
+var _air_cover_t := 0.0
 var _net_t: float = 0.0
 var _swept: bool = false
 
@@ -213,6 +214,10 @@ func net_man(pid: int) -> void:
 
 
 func _apply_man(pid: int) -> void:
+	if _air_cover_t > 0.0:
+		# Taking the controls should not inherit the field crew's long pause.
+		_cool = 0.0
+		_air_cover_t = 0.0
 	operator_id = pid
 	set_physics_process(true)
 	_free_t = 0.0
@@ -418,13 +423,59 @@ func _aim_part() -> TotenvogelPart:
 
 ## Keep pilot-designated targets for squad bots.
 func _bot_part() -> TotenvogelPart:
+	var ship := _ship()
+	if ship == null:
+		return null
+	var goal := StringName(str(R.phase_cfg(ship.phase, _c)["end_kind"]))
 	for n: Node in get_tree().get_nodes_in_group(&"jet_flights"):
 		var w: Object = JetMods.find(n, &"JetWeapons")
 		if w != null:
 			var s: Node = w.call(&"selected")
-			if s is TotenvogelPart and (s as TotenvogelPart).is_alive():
+			if s is TotenvogelPart and s.ship == ship and s.kind == goal and s.is_alive():
 				return s as TotenvogelPart
 	return _aim_part()
+
+
+## A solo pilot cannot also sit at the hut. If a squad bot hasn't taken
+## over, the field crew offers occasional support, never a second stream.
+func _air_cover(delta: float) -> void:
+	var airborne := false
+	if operator_id == 0 and _ship() != null:
+		var hub := JetHub.find(get_tree())
+		if hub != null:
+			for flight: Variant in hub.flights.values():
+				if not is_instance_valid(flight):
+					continue
+				if (flight is JetFlight and flight.phase == JetFlight.Phase.AIR) or (flight is JetHub.JetFollower and flight.global_position.y > global_position.y + 6.0):
+					airborne = true
+					break
+	if not airborne:
+		_air_cover_t = 0.0
+		return
+	_air_cover_t += delta
+	if _air_cover_t < float(_sc.get("bot_after_s", 4.0)):
+		return
+	var part := _bot_part()
+	if part == null:
+		return
+	var lead := _lead(part)
+	var want := aim_of(aim_origin(), lead)
+	var rate := deg_to_rad(75.0) * delta
+	yaw += clampf(wrapf(want.x - yaw, -PI, PI), -rate, rate)
+	pitch = move_toward(pitch, want.y, rate)
+	_send_aim(delta)
+	if _cool > 0.0 or aim_origin().distance_to(lead) > float(_sc["range_m"]) or aim_forward().angle_to(lead - aim_origin()) > deg_to_rad(0.25):
+		return
+	_cool = 60.0 / maxf(1.0, float(_sc.get("cover_rpm", 30.0)))
+	_fire(0, true)
+	if Net.replicating():
+		Net.mirror(self, &"net_cover_shot", [yaw, pitch])
+
+
+func net_cover_shot(y: float, p: float) -> void:
+	if Net.is_client() and operator_id == 0:
+		net_aim(y, p)
+		_report_shot()
 
 
 func _physics_process(delta: float) -> void:
@@ -439,6 +490,8 @@ func _physics_process(delta: float) -> void:
 			return
 		if not embedded:
 			_seat_bot(delta, op)
+			if kind == &"flak":
+				_air_cover(delta)
 		elif operator_id == 0 and _shells.is_empty():
 			set_physics_process(false)
 	if op == null or not _drives(op):

@@ -138,7 +138,7 @@ static func build(root: Node3D, live_collapse := false) -> void:
 			Props.obox(g, point, Vector3(0.15, 0.12, 0.09), "ember", Vector3(i * 7, i * 13, 0))
 		if DisplayServer.get_name() != "headless":
 			Props.flames(g, at, 0.75, 1.0, 20)
-			Props.smoke(g, at + Vector3.UP, 1.04, 4.2, 24)
+			Props.smoke(g, at + Vector3.UP, 1.04, 4.2, 8)
 			Props.embers(g, at, 0.7, 8)
 			var light := OmniLight3D.new()
 			g.add_child(light)

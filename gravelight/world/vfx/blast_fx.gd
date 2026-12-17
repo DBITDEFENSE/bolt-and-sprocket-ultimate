@@ -479,8 +479,11 @@ func blast(pos: Vector3, radius: float, kind: String, quality: Dictionary, parti
 		else:
 			p.position = Vector3.ZERO
 		p.show()
-		p.restart()
-		p.emitting = true
+		if nm == "Smoke":
+			Effects.smoke_budget.start(p, true)
+		else:
+			p.restart()
+			p.emitting = true
 	# the flash, the ground ring
 	var fl: MeshInstance3D = _flash[i]
 	fl.position = Vector3(0, 0.25, 0)

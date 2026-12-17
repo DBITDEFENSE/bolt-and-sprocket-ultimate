@@ -185,7 +185,7 @@ func _process(delta: float) -> void:
 	for i in lobes.size():
 		var mi := lobes[i]
 		var t := age - (0.027 if pooled else 0.0) - i * lerpf(.059,.011,punch)
-		mi.visible = t >= 0 and t < 6.75
+		mi.visible = t >= 0 and t < 3.4
 		if not mi.visible:
 			continue
 		var burst := 1.0-exp(-t*(5+10*punch))

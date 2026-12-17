@@ -323,10 +323,24 @@ func _step_one(i: int, dt: float) -> bool:
 			world_at = p0.lerp(p1, kk)
 			world_a = p0.distance_to(world_at)
 	if best_k >= 0 and best_a <= world_a:
-		_burst(i, p0 + sdir * best_a, _tg[best_k], age)
+		var at := p0 + sdir * best_a
+		var struck: Node = _tg[best_k]
+		if kind == MISSILE and struck is TotenvogelPart:
+			var ship := (struck as TotenvogelPart).ship as TotenvogelShip
+			if is_instance_valid(ship) and ship.phase < TotenvogelRules.DOWN:
+				struck = ship.missile_recipient(at, guided)
+		_burst(i, at, struck, age)
 		return true
 	if world_at.is_finite():
-		_burst(i, world_at, null, age)
+		# Solid for aircraft, parachutes and bombs, but also part of the
+		# airship. Only the first world contact can deliver this hit.
+		var struck: Node = null
+		if kind == MISSILE:
+			var body := hit.get("collider") as AnimatableBody3D
+			var ship := body.get_parent() as TotenvogelShip if body != null else null
+			if ship != null and body == ship.hull:
+				struck = ship.missile_recipient(world_at, guided)
+		_burst(i, world_at, struck, age)
 		return true
 	var life: float = float(c.get("life_s", 6.0)) if kind == MISSILE else float(c.get("range_m", 1300.0)) / maxf(1.0, float(c.get("speed_mps", 300.0)))
 	if age >= life:

@@ -39,7 +39,7 @@ var _screamer_at: float = -1.0     # fraction of the round spawned at which a Sc
 var _special_fx: bool = false
 var terror: ZombieTerror = null
 var _env: Environment = null
-var _env_base: Dictionary = {}
+var _fog := preload("res://gravelight/world/look/combat_fog.gd").new()
 var _lights: Array = []            # [OmniLight3D, base energy, uses_base_energy_prop]
 var _flicker_t: float = 0.0
 ## The homage-boss encounter on its map (HB1: the Cousins Round on Map 0); null elsewhere and on co-op clients.
@@ -91,6 +91,8 @@ func _ready() -> void:
 
 ## T-281: the ragdoll rigs kept for the next death are freed with the map.
 func _exit_tree() -> void:
+	if _env != null:
+		_fog.transition(self, _env, Vector2.ONE, 0.0)
 	if RoundManager.director == self:
 		RoundManager.director = null
 	ZombieRagdoll.clear_parked()
@@ -328,9 +330,9 @@ func _relocate_stranded(z: Zombie) -> bool:
 
 func _on_round_started(round_number: int, special: bool) -> void:
 	_pending_stalls.clear()
+	# A warning can be cancelled before the actual round starts.
+	_set_special_fx(special)
 	if puppet_mode:
-		if special:
-			_set_special_fx(true)
 		return
 	_quiet_s = 0.0
 	_spawn_t = 1.5
@@ -340,7 +342,6 @@ func _on_round_started(round_number: int, special: bool) -> void:
 	_last_bell_pos = Vector3.INF
 	_screamer_at = -1.0
 	if special:
-		_set_special_fx(true)
 		return
 	if EggMode.on():
 		return   # T-181 Easter Egg Mode: no scheduled Foreman (boss_due is false too) and no Screamer
@@ -356,14 +357,9 @@ func _on_round_started(round_number: int, special: bool) -> void:
 
 
 func _on_round_ended(_round: int) -> void:
-	if puppet_mode:
-		if RoundManager.is_special_round:
-			_set_special_fx(false)
-		return
-	if RoundManager.is_special_round:
-		if _last_bell_pos != Vector3.INF:
-			PowerupManager.spawn(&"resupply", _last_bell_pos + Vector3.UP * 0.3)
-		_set_special_fx(false)
+	if not puppet_mode and RoundManager.is_special_round and _last_bell_pos != Vector3.INF:
+		PowerupManager.spawn(&"resupply", _last_bell_pos + Vector3.UP * 0.3)
+	_set_special_fx(false)
 
 
 func _on_enemy_killed_at(enemy_id: StringName, pos: Vector3, _by: int) -> void:
@@ -599,7 +595,9 @@ static func door_crossed(d: BuyDoor, path: PackedVector3Array) -> bool:
 ## is Vector3.INF instead of the point itself (a pack never rises inside itself).
 func _scatter(p: Vector3, i: int, strict: bool = false) -> Vector3:
 	# the first free slot on a golden-angle ring: at least 0.9 m from every active zombie
-	var base: Vector3 = _snap(p)   # the navmesh floats a little above the floor: compare like with like
+	var base: Vector3 = _snap(p)
+	var occupied := active_zombies()
+	var zone := ZoneVolume.zone_at(get_tree(), p) if strict else &""   # the navmesh floats a little above the floor: compare like with like
 	for k: int in (12 if strict else 8):
 		var slot: int = i + k
 		var q: Vector3 = p
@@ -609,12 +607,12 @@ func _scatter(p: Vector3, i: int, strict: bool = false) -> Vector3:
 			q = _snap(p + Vector3(cos(a) * r, 0, sin(a) * r))
 			if absf(q.y - base.y) > 0.4 or not _same_room(p, q):
 				continue   # a different level (furniture, a step) or the far side of a wall: not here
-			if strict and (not spawn_spot_ok(q) or ZoneVolume.zone_at(get_tree(), q) != ZoneVolume.zone_at(get_tree(), p)):
+			if strict and (not spawn_spot_ok(q) or ZoneVolume.zone_at(get_tree(), q) != zone):
 				continue   # in a shut zone, outside (through a window), or with no room for a body
 			q.y = p.y
 		var free: bool = true
-		for z: Zombie in active_zombies():
-			if Vector2(z.global_position.x - q.x, z.global_position.z - q.z).length() < 0.9 and absf(z.global_position.y - q.y) < 2.0:
+		for z: Zombie in occupied:
+			if Vector2(z.global_position.x - q.x, z.global_position.z - q.z).length_squared() < 0.81 and absf(z.global_position.y - q.y) < 2.0:
 				free = false
 				break
 		if free:
@@ -673,20 +671,28 @@ func _find_env() -> Environment:
 	return null
 
 
+func update_combat_fog(seconds: float) -> void:
+	if _env == null:
+		_env = _find_env()
+		if _env == null:
+			return
+		var zones := get_parent().get_node_or_null("LookZones") as LookZones
+		if zones != null and zones.env == _env:
+			_fog = zones.combat
+	var scale := Vector2.ONE
+	if _special_fx:
+		scale *= float(GLData.table("rounds")["special_round"].get("fog_mult", 1.25))
+	elif terror != null and terror.in_horde():
+		scale.x = float(ZombieTerror.sec("horde").get("fog_mult", 1.1))
+	_fog.transition(self, _env, scale, seconds)
+
+
 func _set_special_fx(on: bool) -> void:
 	if on == _special_fx:
 		return
-	if on and terror != null:
-		terror.release_fog()   # T-284: the special round's fog starts from the map's own, not a horde moment's
 	_special_fx = on
-	var mult: float = float(GLData.table("rounds")["special_round"].get("fog_mult", 3.0))
+	update_combat_fog(2.0 if on else 1.0)
 	if on:
-		_env = _find_env()
-		if _env != null:
-			_env_base = {"fog": _env.fog_density, "vol": _env.volumetric_fog_density}
-			var tw: Tween = create_tween()
-			tw.tween_property(_env, "fog_density", _env.fog_density * mult, 4.0)
-			tw.parallel().tween_property(_env, "volumetric_fog_density", maxf(0.02, _env.volumetric_fog_density * mult), 4.0)
 		_lights.clear()
 		var root: Node = get_parent()
 		if root != null:
@@ -697,10 +703,6 @@ func _set_special_fx(on: bool) -> void:
 				var has_base: bool = l.get("base_energy") != null
 				_lights.append([l, float(l.get("base_energy")) if has_base else l.light_energy, has_base])
 	else:
-		if _env != null and not _env_base.is_empty():
-			var tw2: Tween = create_tween()
-			tw2.tween_property(_env, "fog_density", float(_env_base["fog"]), 3.0)
-			tw2.parallel().tween_property(_env, "volumetric_fog_density", float(_env_base["vol"]), 3.0)
 		for e: Array in _lights:
 			if not is_instance_valid(e[0]):
 				continue   # freed during the round (a muzzle flash, a dropped prop): a typed read of it would error

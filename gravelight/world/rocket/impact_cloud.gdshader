@@ -54,6 +54,7 @@ void fragment() {
 		flame *= mix(vec3(1.),vec3(.89,.47,.5),decay);
 		flame += vec3(3.5,3.1,1.4)*smoothstep(.71,1.0,heat)*(1.-.86*decay);
 		ALBEDO = mix(smoke,flame,smoothstep(.04,.42,heat));
-		ALPHA = (1.0-smoothstep(.47,.99,edge))*(1.0-smoothstep(1.42,6.75,age));
+		ALPHA = (1.0-smoothstep(.47,.99,edge))*(1.0-smoothstep(.9,3.4,age));
+		ALPHA *= max(smoothstep(.15,.75,heat), smoothstep(16.,30.,-VERTEX.z));
 	}
 }
