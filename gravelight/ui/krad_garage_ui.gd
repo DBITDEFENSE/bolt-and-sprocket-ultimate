@@ -207,7 +207,7 @@ func _message(text: String, color: Color) -> void:
 
 func _in_range() -> bool:
 	return is_instance_valid(player) and is_instance_valid(garage) and not player.downed \
-		and not player.spectating and GameState.phase != GameState.Phase.GAME_OVER and garage.can_interact(player)
+		and not player.spectating and GameState.phase != GameState.Phase.GAME_OVER and garage.bike.health > 0.0 and garage.can_interact(player)
 
 
 func _process(delta: float) -> void:

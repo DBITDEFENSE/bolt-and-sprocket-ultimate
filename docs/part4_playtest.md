@@ -4,7 +4,7 @@ Look for the motorcycle on its stand in front of the inn. Hold Use to mount. For
 
 * **Road kills.** Roll into an ordinary zombie at walking speed. Look for a stagger, small damage and a drop in speed. At 12 m/s or faster an ordinary zombie should die immediately. Bosses are protected. Try a pair side by side. Check Scrip and the number left. In the automated pass two 5,000 HP victims paid 100 Scrip total, the wave count dropped by two and speed dropped from 15.37 to 12.69 m/s.
 * **Collisions.** The frame starts at 100 HP. Hit a solid wall at an angle, then head on. The component of speed directed into the wall controls the cost, with impacts below 2.5 m/s ignored. The HUD shows the frame beside player health. A hard hit on the east field drums took 29.9 HP. Listen for the clang and watch for a short camera jolt.
-* **Breakdown.** At zero the bike stops, releases the rider and stays disabled. Hold Use on foot beside it for three seconds to repair it for free. Mount separately. Parking, returning to the stand and changing rounds do not repair it.
+* **Breakdown.** At zero the bike stops, releases the rider and stays disabled. Walk back to the garage counter by the inn. Hold Use for three seconds to tow the disabled bike back to its stand and repair it for free. Mount separately. On maps without a garage the fallback repair stays on the bike. Parking, returning to the stand and changing rounds do not repair it.
 
 The Krad is the freely driven ground vehicle. The horse, scripted Sherman and jet retain their own mechanics. Tune speeds, damage and repair time in data/gravelight/motorcycle.json.
 
@@ -19,6 +19,6 @@ The lit GARAGE counter stands roughly six meters east of the parked motorcycle, 
 | Armor | 135 HP | 170 HP | 205 HP | 750 / 1,500 / 2,500 |
 | Braking power | +25% | +50% | +75% | 500 / 1,000 / 1,750 |
 
-The host checks the buyer's distance, funds and expected level. If two players try to buy the same level, only the first pays. Armor adds capacity but a disabled bike still requires a field repair. The shop does not pause a wave.
+The host checks the buyer's distance, funds and expected level. If two players try to buy the same level, only the first pays. Armor adds capacity but a disabled bike still requires a garage repair. The shop does not pause a wave.
 
 Automated checks live in smoke_motorcycle, smoke_ride_routes and smoke_krad_garage under gravelight/tools_src. Run the garage scene with a renderer and -- --capture for front and menu images.

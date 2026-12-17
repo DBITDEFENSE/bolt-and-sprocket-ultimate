@@ -185,13 +185,52 @@ func _check_repair(m: Motorcycle, fast_damage: float) -> void:
 	_check(not hud._bike_bar.is_visible_in_tree(), "frame meter hides on foot")
 	_check(not m.engine_running() and not m.lamp_on(), "disabled bike has no engine or lamp")
 	var prompt := m.use.get_prompt(_p)
-	_check(m.use.can_interact(_p) and prompt.to_lower().contains("repair") and is_equal_approx(m.use.hold_time(_p), 3.0),
-		"on foot the disabled bike offers a three-second repair (%s)" % prompt)
+	_check(not m.use.can_interact(_p) and prompt.to_lower().contains("garage"),
+		"disabled motorcycle directs the rider to the garage (%s)" % prompt)
 	var scrip := Economy.get_scrip(_p.player_id)
+	var wreck := m.global_position
 	_p.use_interactable(m.use)
+	await _frames(2)
+	_check(is_zero_approx(m.health) and m.global_position.distance_to(wreck) < 0.2 and _p.carry == null,
+		"direct field use cannot repair or mount a disabled bike")
+	var garage := _map.get_node("Motorcycles/Garage") as Interactable
+	_check(not garage.can_interact(_p), "garage unavailable from the crash site")
+	_p.use_interactable(garage)
+	await _frames(2)
+	_check(is_zero_approx(m.health) and m.global_position.distance_to(wreck) < 0.2,
+		"a distant garage request cannot recover the bike")
+	_p.global_position = garage.to_global(Vector3(0, 0.08, 1.9))
+	_p.velocity = Vector3.ZERO
+	_p.rotation.y = garage.global_rotation.y
+	_p.reset_physics_interpolation()
+	await _frames(8)
+	var repair_s := float(MotorcycleRules.block("crash")["repair_s"])
+	prompt = garage.get_prompt(_p)
+	_check(_p.carry == null and _p.global_position.distance_to(garage.global_position) <= 2.0 and garage.can_interact(_p)
+		and prompt.to_lower().contains("repair") and is_equal_approx(garage.hold_time(_p), repair_s)
+		and prompt.contains("[%s]" % Interactable.prompt_key(&"interact"))
+		and prompt.contains("%.1fs" % repair_s),
+		"garage offers the configured %.1f s repair on foot (%s)" % [repair_s, prompt])
+	_p.set_look_pitch(0.0)
+	Input.action_press(&"interact")
+	await _secs(repair_s * 0.5)
+	_check(_p.interact_target == garage and _p.interact_progress > 0.0 and is_zero_approx(m.health),
+		"half a hold is insufficient for a tow")
+	Input.action_release(&"interact")
+	await _frames(2)
+	_check(is_zero_approx(_p.interact_progress) and is_zero_approx(m.health), "letting go cancels the tow")
+	Input.action_press(&"interact")
+	await _secs(repair_s + 0.15)
+	Input.action_release(&"interact")
 	await _frames(2)
 	_check(is_equal_approx(m.health, m.max_health) and Economy.get_scrip(_p.player_id) == scrip,
 		"repair restores all vehicle health for free")
+	_check(m.global_position.distance_to(m.home_pos) < 0.2 and m.rider == null and _p.carry == null,
+		"garage returns the repaired bike to its original stand without mounting")
+	_p.global_position = Transform3D(Basis(Vector3.UP, m.home_yaw), m.home_pos) * Vector3(-1.2, 0.05, 0.1)
+	_p.velocity = Vector3.ZERO
+	_p.reset_physics_interpolation()
+	await _frames(4)
 	_check(m.mode == Motorcycle.Mode.PARKED and _p.carry == null and m.use.get_prompt(_p).contains("ride the Krad"),
 		"repair leaves the bike parked and restores the ride prompt")
 	_p.use_interactable(m.use)
@@ -427,11 +466,11 @@ func _run() -> void:
 	if bot != null:
 		bot.global_position = Vector3(30.0, 0.05, 42.0)
 	await _secs(1.2)
-	_check(m.parked_back == 0 and m.global_position.distance_to(Vector3(-12.0, 0, 10.0)) < 0.3, "with a player beside it, it stays where it was left")
+	_check(m.parked_back == 1 and m.global_position.distance_to(Vector3(-12.0, 0, 10.0)) < 0.3, "with a player beside it, it stays where it was left")
 	_p.global_position = Vector3(18.0, 0.05, 40.0)   # (the yard, far off)
 	_p.velocity = Vector3.ZERO
 	await _secs(1.2)
-	_check(m.parked_back == 1 and m.global_position.distance_to(m.home_pos) < 0.2 and absf(wrapf(m.rotation.y - m.home_yaw, -PI, PI)) < 0.01, "with nobody near, it is back on its stand (%s)" % str(m.global_position.snapped(Vector3.ONE * 0.1)))
+	_check(m.parked_back == 2 and m.global_position.distance_to(m.home_pos) < 0.2 and absf(wrapf(m.rotation.y - m.home_yaw, -PI, PI)) < 0.01, "with nobody near, it is back on its stand (%s)" % str(m.global_position.snapped(Vector3.ONE * 0.1)))
 
 	# ---- a rider can be hit, and is put off when downed (last: the squad's bleed-out starts)
 	_p.global_position = Transform3D(Basis(Vector3.UP, m.rotation.y), m.global_position) * Vector3(-1.2, 0.05, 0.1)

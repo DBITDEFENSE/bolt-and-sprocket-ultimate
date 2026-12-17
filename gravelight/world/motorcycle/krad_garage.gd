@@ -18,6 +18,7 @@ static func attach(map: Node3D) -> void:
 	var stall := new()
 	stall.name = "Garage"
 	stall.bike = krad
+	krad.service_station = stall
 	stall.position = Vector3(33.4, 0.0, -2.4)
 	stall.rotation.y = PI
 	krad.get_parent().add_child(stall)
@@ -95,16 +96,38 @@ func _apply_upgrades() -> void:
 
 
 func get_prompt(p: Player) -> String:
-	return "Hold [%s] for Krad garage upgrades" % prompt_key(&"interact") if can_interact(p) else ""
+	if not can_interact(p):
+		return ""
+	if bike.health <= 0.0:
+		return "Hold [%s] to tow and repair the Krad at its stand (%.1fs, free)" % [prompt_key(&"interact"), hold_time(p)]
+	return "Hold [%s] for Krad garage upgrades" % prompt_key(&"interact")
+
+
+func hold_time(p: Player) -> float:
+	if bike.health <= 0.0:
+		return float(MotorcycleRules.block("crash").repair_s)
+	return super.hold_time(p)
 
 
 func can_interact(p: Player) -> bool:
-	return is_instance_valid(p) and p.is_alive() and not p.downed and not p.spectating and not p.is_bot \
-		and p.carry == null and p.global_position.distance_squared_to(global_position) <= 3.5 * 3.5
+	if not is_instance_valid(p) or not p.is_alive() or p.downed or p.spectating or p.is_bot or p.carry != null:
+		return false
+	if p.global_position.distance_squared_to(global_position) > 3.5 * 3.5 or to_local(p.global_position).z <= 0.0:
+		return false
+	# Remote riders update their own carry state. The host owns the seats.
+	if not p.is_local:
+		if bike.rider == p:
+			return false
+		for horse in get_tree().get_nodes_in_group(&"horses"):
+			if horse is Horse and horse.rider == p:
+				return false
+	return true
 
 
 func net_local() -> bool:
-	return true
+	# Open the shop locally. Only the host can complete a disabled-bike tow
+	# via the normal interaction request, with the same distance check.
+	return bike.health > 0.0
 
 
 func net_callable() -> Array:
@@ -112,7 +135,12 @@ func net_callable() -> Array:
 
 
 func interact(p: Player) -> void:
-	if not can_interact(p) or not p.is_local or is_instance_valid(ui):
+	if not can_interact(p) or GameState.phase != GameState.Phase.PLAYING:
+		return
+	if bike.health <= 0.0:
+		bike.recover_at_garage()
+		return
+	if not p.is_local or is_instance_valid(ui):
 		return
 	ui = MENU.new()
 	ui.garage = self
@@ -154,7 +182,7 @@ func purchase(p: Player, id: String, level: int) -> void:
 
 
 func net_by_upgrade(pid: int, id: String, expected_level: int) -> void:
-	if not Net.is_authority() or GameState.phase != GameState.Phase.PLAYING or not levels.has(id):
+	if not Net.is_authority() or GameState.phase != GameState.Phase.PLAYING or bike.health <= 0.0 or not levels.has(id):
 		return
 	var p := bike._player(pid)
 	var level := int(levels[id])

@@ -211,8 +211,50 @@ func _shop() -> void:
 	_bike.health = base_hp
 	session.on_resync({"krad": snapshot})
 	_garage.call("_apply_upgrades")
-	_check(_bike.health == 0.0 and _bike.max_health == snapshot.cap and _bike.prompt_for(_p).contains("repair"),
+	_check(_bike.health == 0.0 and _bike.max_health == snapshot.cap,
 		"rejoin restores disabled armored bike before the upgrade flags refresh")
+	var prompt := _bike.prompt_for(_p).to_lower()
+	_check(prompt.contains("repair") and prompt.contains("garage") and not _bike.can_use(_p),
+		"disabled Krad directs riders to the garage and blocks roadside use")
+	_check(not _garage.net_local() and _garage.can_interact(_p) and _garage.get_prompt(_p).to_lower().contains("repair")
+		and is_equal_approx(_garage.hold_time(_p), float(MotorcycleRules.block("crash").repair_s)),
+		"disabled garage offers the timed host repair")
+	var balance := Economy.get_scrip(pid)
+	var roadside := _bike.home_pos + Vector3.RIGHT * 8.0
+	_bike._park_at(roadside, _bike.home_yaw + 1.0)
+	_bike.velocity = Vector3.RIGHT * 2.0 # Residual motion from the crash.
+	_p.use_interactable(_garage)
+	_check(_bike.health == snapshot.cap and _bike.max_health == snapshot.cap and _bike.max_health > base_hp,
+		"counter repairs to the armored maximum")
+	_check(_bike.global_position.is_equal_approx(_bike.home_pos) and is_zero_approx(angle_difference(_bike.rotation.y, _bike.home_yaw))
+		and _bike.mode == Motorcycle.Mode.PARKED and _bike.rider == null and is_zero_approx(_bike.speed) and _bike.velocity.is_zero_approx(),
+		"tow returns the empty, stationary Krad to its stand")
+	_check(_garage.net_local() and _bike.can_use(_p) and not is_instance_valid(_garage.get("ui")),
+		"repair restores riding and local shop access without opening the menu")
+
+	# A second rider's request can arrive after the first tow completes.
+	var peer := Player.new()
+	peer.player_id = 2
+	peer.is_local = false
+	session.map.add_child(peer)
+	peer.global_position = start + Vector3.RIGHT * 0.9
+	session.players[peer.player_id] = peer
+	Economy.grant_raw(peer.player_id, 2000)
+	var peer_cash := Economy.get_scrip(peer.player_id)
+	var tows := _bike.parked_back
+	session.on_interact(peer.player_id, "Motorcycles/Garage", peer.weapons.to_net())
+	_check(_bike.parked_back == tows and not is_instance_valid(_garage.get("ui")),
+		"stale remote repair neither tows twice nor opens the host menu")
+	_bike._park_at(roadside, _bike.home_yaw)
+	_bike.net_health(0.0)
+	session.on_interact(peer.player_id, "Motorcycles/Garage", peer.weapons.to_net())
+	_check(_bike.global_position.is_equal_approx(_bike.home_pos) and _bike.health == snapshot.cap,
+		"remote counter request reaches host and repairs the next breakdown")
+	_check(Economy.get_scrip(peer.player_id) == peer_cash and Economy.get_scrip(pid) == balance,
+		"local and remote tows leave both wallets unchanged")
+	for id: String in TRACKS:
+		_check(int(_row(id).get("level", -1)) == 3 and _bike.fittings.installed[id] == 3, id + " stays fitted after repairs")
+	peer.queue_free()
 	session.free()
 
 

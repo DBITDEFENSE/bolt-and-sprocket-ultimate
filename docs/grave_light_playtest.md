@@ -5,7 +5,7 @@ Use Crossroads in a fresh match. The default Use key is F. The on-screen prompts
 | Where to go | What to try | What to watch |
 | --- | --- | --- |
 | Inn | Start with bots, then fire, reload, swap, heal and take a hit | Black until the map is ready, one voice line at a time, health and wave count on the left, ammo on the right |
-| [Inn grounds](part4_playtest.md) | Mount the Krad, ride through two zombies and hit a solid obstacle | Two kill awards and a matching wave count change. Crash damage and a separate bike meter. At zero HP use the three-second field repair |
+| [Inn grounds](part4_playtest.md) | Mount the Krad, ride through two zombies and hit a solid obstacle | Two kill awards and a matching wave count change. Crash damage and a separate bike meter. At zero HP use the three-second tow and repair at the garage counter |
 | Garage | Face the lit counter six meters east of the parked bike, hold Use, buy an upgrade and remount | Three levels each of ram damage, engine, armor and brakes. The levels last through parking and round changes |
 | [Mines](part1_playtest.md) | Climb with a group nearby, shoot a cart or support and lure the group around it | Clear landing, brief damage protection and solid cover. Jump during a climb returns to the starting end |
 | [Chapel and shafts](part2_playtest.md) | Get Mole Rat Rum and hold Use over a mound | The prompt explains the dig and the payout names the actual reward |

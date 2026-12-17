@@ -38,6 +38,7 @@ var yaw_rate: float = 0.0              # rad/s, right positive
 var lean: float = 0.0                  # radians it leans into the turn (right positive)
 var throttle_in: float = 0.0
 var use: MotorcycleUse = null
+var service_station: Interactable
 var input_override: Variant = null     # smokes: Vector3(steer, throttle, boost) instead of the rider's keys
 var weapon_override: Variant = null    # smokes: true / false = the rider wants the weapon now
 var dismount_wanted: bool = false      # smokes: get off now
@@ -240,12 +241,14 @@ func prompt_for(p: Player) -> String:
 	if p == null or rider != null:
 		return ""
 	if health <= 0.0:
+		if is_instance_valid(service_station):
+			return "Krad disabled   Tow and repair at the inn garage"
 		return "Krad disabled   Hold [%s] to repair (%ds)" % [Interactable.prompt_key(&"interact"), int(_blk("crash")["repair_s"])]
 	return "Hold [%s] to ride the Krad" % Interactable.prompt_key(&"interact")
 
 
 func can_use(p: Player) -> bool:
-	if p == null:
+	if p == null or (health <= 0.0 and is_instance_valid(service_station)):
 		return false
 	if rider == p:
 		return mode == Mode.RIDDEN
@@ -269,7 +272,20 @@ func on_use(p: Player) -> void:
 		Net.mirror(self, &"net_dismount", [global_position, rotation.y])
 
 
+func recover_at_garage() -> void:
+	if not Net.is_authority() or health > 0.0 or mode != Mode.PARKED or rider != null:
+		return
+	# Tow before publishing the repaired frame. Peers can only mount it back
+	# at the stand. Keep all four upgrade tracks and the current armor cap.
+	_park_at(home_pos, home_yaw)
+	Net.mirror(self, &"net_park", [home_pos, home_yaw])
+	_set_health(max_health)
+	_sound("start", -5.0)
+
+
 func net_mount(pid: int, at: Vector3, yaw: float) -> void:
+	if health <= 0.0:
+		return
 	var p: Player = _player(pid)
 	if p == null:
 		return
@@ -1040,6 +1056,8 @@ func _nearest_player() -> float:
 
 func _park_at(at: Vector3, yaw: float) -> void:
 	global_position = at
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()
 	rotation.y = yaw
 	speed = 0.0
 	steer = 0.0
