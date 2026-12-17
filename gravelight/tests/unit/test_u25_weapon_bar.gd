@@ -95,20 +95,19 @@ func test_active_highlight_follows_the_swap() -> void:
 	assert_false(bool(g[1]["active"]))
 
 
-func test_ammo_follows_fire_and_reload() -> void:
+func test_top_bar_has_no_duplicate_ammo() -> void:
 	var p: Player = _player()
 	var w: WeaponInstance = p.weapons.current()
 	var b: WeaponBar = _bar(p)
 	b._process(0.0)
-	assert_eq(str(_gun_cells(b)[0]["ammo"]), "%d | %d" % [w.mag, w.reserve])
+	assert_eq(str(_gun_cells(b)[0]["ammo"]), "")
 	w.mag -= 3
 	b._process(0.0)
-	assert_eq(str(_gun_cells(b)[0]["ammo"]), "%d | %d" % [w.mag, w.reserve], "a shot shows")
-	var before: int = w.reserve
+	assert_eq(str(_gun_cells(b)[0]["ammo"]), "", "no duplicate after firing")
 	w.reserve -= 3
 	w.mag += 3
 	b._process(0.0)
-	assert_eq(str(_gun_cells(b)[0]["ammo"]), "%d | %d" % [w.mag, before - 3], "a reload shows")
+	assert_eq(str(_gun_cells(b)[0]["ammo"]), "", "no duplicate after reloading")
 	w.mag = 1
 	b._process(0.0)
 	assert_true(bool(_gun_cells(b)[0]["low"]), "low ammo is flagged (and drawn red)")
@@ -209,7 +208,8 @@ func test_setting_values_show_and_hide_the_right_things() -> void:
 		await get_tree().process_frame
 		await get_tree().process_frame
 		assert_eq(bar.visible, mode == "top", "%s: the bar" % mode)
-		for l: Label in [wl, al, nl]:
+		assert_eq(al.visible, mode != "off", "magazine and reserve stay in the corner")
+		for l: Label in [wl, nl]:
 			assert_eq(l.visible, mode == "corner", "%s: the corner readout" % mode)
 		assert_true(sl.visible, "%s: Scrip stays" % mode)
 		assert_eq(WeaponBar.layout_bottom > 0.0, mode == "top", "%s: the bottom edge is published only while shown" % mode)

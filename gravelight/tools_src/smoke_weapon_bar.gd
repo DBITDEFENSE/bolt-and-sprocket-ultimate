@@ -110,11 +110,11 @@ func _run() -> void:
 	p.weapons.set("_fire_cd", 0.0)
 	p.weapons.call("_fire", w)   # the holder's own shot (the input path needs a window)
 	await _frames(3)
-	_check(w.mag < mag0 and str(_guns(bar)[0]["ammo"]) == "%d | %d" % [w.mag, w.reserve], "firing: ammo reads %s" % _guns(bar)[0]["ammo"])
+	_check(w.mag < mag0 and hud._ammo_label.text == "%d / %d" % [w.mag, w.reserve], "firing: ammo reads %s" % hud._ammo_label.text)
 	p.weapons.start_reload()
 	await get_tree().create_timer(3.5).timeout
 	await _frames(3)
-	_check(str(_guns(bar)[0]["ammo"]) == "%d | %d" % [w.mag, w.reserve] and w.mag > 0, "after the reload: %s" % _guns(bar)[0]["ammo"])
+	_check(hud._ammo_label.text == "%d / %d" % [w.mag, w.reserve] and w.mag > 0, "after the reload: %s" % hud._ammo_label.text)
 	# Packmule and a third gun
 	PerkManager.grant(p.player_id, &"packmule_porter")
 	await _frames(3)

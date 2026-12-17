@@ -14,6 +14,7 @@ func _ready() -> void:
 	GLSettings.path = "user://_qa_hud_playtest_settings.cfg"
 	GLSettings.values["subtitles"] = false
 	GLSettings.values["egg_mode"] = "off"
+	GLSettings.values["weapon_bar"] = "top"
 	_run.call_deferred()
 
 
@@ -52,6 +53,7 @@ func _run() -> void:
 	_hud._banner.hide()
 	await _frames(22)
 	await _health()
+	await _ammo()
 	if "--capture" in OS.get_cmdline_user_args():
 		await RenderingServer.frame_post_draw
 		var image := get_viewport().get_texture().get_image()
@@ -59,6 +61,40 @@ func _run() -> void:
 		_check(image != null and image.save_png("res://.smoke_logs/hud_playtest.png") == OK, "saved HUD screenshot")
 	print("[hud-playtest] RESULT %s (%d failed)" % ["PASS" if _failed == 0 else "FAIL", _failed])
 	get_tree().quit(_failed)
+
+
+func _ammo_matches() -> bool:
+	var w := _p.weapons.current()
+	return _hud._ammo_label.is_visible_in_tree() and _hud._ammo_label.text == "%d / %d" % [w.mag, w.reserve]
+
+
+func _ammo() -> void:
+	var rect := _hud._ammo_label.get_global_rect()
+	var vp := get_viewport().get_visible_rect()
+	_check(_ammo_matches() and vp.encloses(rect) and rect.position.x > vp.size.x * 0.5
+		and rect.position.y > vp.size.y * 0.5, "ammo shown at bottom right")
+	var wh := _p.weapons
+	var pistol := wh.current()
+	var mag := pistol.mag
+	var reserve := pistol.reserve
+	wh._fire(pistol)
+	await _frames()
+	_check(pistol.mag == mag - 1 and _ammo_matches(), "ammo after firing")
+	wh.start_reload()
+	wh._tick_reload(10.0, false)
+	await _frames()
+	_check(pistol.mag == mag and pistol.reserve == reserve - 1 and _ammo_matches(), "ammo after reload")
+	wh.refill_weapon(pistol.id)
+	await _frames()
+	_check(pistol.reserve == reserve and _ammo_matches(), "ammo after pickup")
+	wh.give_weapon(&"mp40")
+	await _frames(2)
+	_check(wh.current().id == &"mp40" and _ammo_matches(), "ammo after weapon switch")
+	var guns := 0
+	for cell: Dictionary in _hud._bar.cells:
+		if cell.kind == "gun" and cell.ammo == "":
+			guns += 1
+	_check(guns == wh.slots.size(), "top gun slots have no duplicate ammo")
 
 
 func _health() -> void:

@@ -328,8 +328,6 @@ static func _font_color(l: Label, c: Color) -> void:
 		l.add_theme_color_override("font_color", c)
 
 
-## T-122: the digit box was one numeral wide with clipping on, so round 10 and up lost digits. It now fits the
-## number (one numeral's width at least), and the panel shrinks back to it.
 func _build_vitals(root: Control) -> void:
 	_vitals = VBoxContainer.new()
 	_vitals.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -366,6 +364,8 @@ func _update_vitals(m: Vector2, vp: Vector2) -> void:
 	_vitals.position = Vector2(m.x + left, vp.y - m.y - _vitals.size.y - 10.0)
 
 
+## T-122: the digit box was one numeral wide with clipping on, so round 10 and up lost digits. It now fits the
+## number (one numeral's width at least), and the panel shrinks back to it.
 func _fit_stamp() -> void:
 	var holder: Control = _stamp_label.get_parent() as Control
 	if holder == null:
@@ -407,15 +407,17 @@ func _process(delta: float) -> void:
 	var m: Vector2 = MenuKit.hud_margin(vp)
 	_stamp_panel.position = Vector2(m.x, vp.y - _stamp_panel.size.y - m.y - 8.0)
 	_update_vitals(m, vp)
-	var w: WeaponInstance = player.weapons.current()
+	var source := _bar.source()
+	var w: WeaponInstance = source.weapons.current() if source != null else null
 	if WeaponBar.mode() != _bar_mode:   # T-356: the corner readout only in "corner" mode (live switch)
 		_bar_mode = WeaponBar.mode()
-		for cl: Label in [_weapon_label, _ammo_label, _nade_label]:
+		for cl: Label in [_weapon_label, _nade_label]:
 			cl.visible = _bar_mode == "corner"
 		_layout()
+	_ammo_label.visible = _bar_mode != "off" and w != null
 	if w != null:
 		_weapon_label.text = w.display_name()
-		_ammo_label.text = "%d | %d" % [w.mag, w.reserve]
+		_ammo_label.text = "%d / %d" % [w.mag, w.reserve]
 		var low: bool = w.mag <= int(ceil(w.mag_size() * 0.25))
 		_font_color(_ammo_label, INK.lightened(0.25) if low else PAPER)
 	var cook: float = player.weapons.cook_left()
