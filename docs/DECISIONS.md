@@ -1488,3 +1488,4 @@ The Direct flight level defaults to mouse aim. An earlier build wrote the stick 
 - **4.2** Keep the highest confirmed hit of a simultaneous burst on screen. The next separate kill can immediately replace it.
 - **4.3** Use the existing landing dip threshold for impact sounds. One hull covers the running rails and sleepers. The surface lookup uses the floor height so the winch room can sound different from the deck above it.
 - **4.4** audio.json → music.pressure samples the live count four times a second, peaks at 18 and releases at 3 dB/s. Use the existing music and leave user volume untouched.
+- **4.5** Keep the existing 0 LEFT label even with reduced motion. Receipt sounds follow hit sounds, the existing merge period and ui.json → receipts.

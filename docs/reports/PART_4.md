@@ -23,3 +23,9 @@ smoke_move_feel measured Heavy at six ticks to 95% speed and stop distances of 2
 AudioDirector used only the round number. Stinger and VO tweens also wrote competing volume targets. Keep the music playing and add independently eased gains for the crowd, VO, stingers and the existing depth envelope. Positional enemy audio and the heartbeat use their existing buses.
 
 smoke_score_pressure checked the actual player levels for round three. They rose from −31.3 dB to −25.3 dB and eased back to −35.3 dB for the break. All 19 checks passed, including overlapping stinger and VO, restored user volume and continuous playback. smoke_hud_playtest verified the heartbeat started on damage and stopped on healing. Audio bank, mix, pool and immersion GUT passed 24/24. Listening on speakers and headphones remains a playtest task.
+
+## 4.5 Mark cleared rounds and punctuate grouped Scrip rewards
+
+hud.gd turns the existing number and border gold on clear and returns to red on the next stinger. A new group of positive receipts gets one quiet register tick. Kept the existing signed popups and local and peer purchase/deny sounds in Interactable, the wall-buy ammo cue and the machine hums.
+
+smoke_hud_playtest exercised an actual door purchase in the same tick as a gain, checked both receipts and debit, and cleared the wave by freeing the last enemy. Verified the gold and red states. Economy and feedback tests passed 15/15.

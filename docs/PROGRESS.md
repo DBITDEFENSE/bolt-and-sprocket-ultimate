@@ -41,7 +41,7 @@ Read [the plan](MASTER_PLAN.md), [decisions](DECISIONS.md) and [open issues](BLO
 - [x] 4.2 Hit feedback
 - [x] 4.3 Movement and camera
 - [x] 4.4 Audio and music
-- [ ] 4.5 Round flow and rewards
+- [x] 4.5 Round flow and rewards
 - [ ] 4.6 You may add new mechanics that clearly improve the game. Put each behind an on/off toggle in the config and log it in DECISIONS.md.
 - [ ] 4.7 Performance
 

@@ -60,6 +60,7 @@ func _run() -> void:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://.smoke_logs"))
 		_check(image != null and image.save_png("res://.smoke_logs/hud_playtest.png") == OK, "saved HUD screenshot")
 	await _shot_feedback()
+	await _receipts()
 	await _remaining()
 	print("[hud-playtest] RESULT %s (%d failed)" % ["PASS" if _failed == 0 else "FAIL", _failed])
 	get_tree().quit(_failed)
@@ -129,6 +130,19 @@ func _shot(z: Zombie, limb: StringName, cue: String, lethal: bool = false) -> vo
 	_check(false, "exposed %s hitbox" % limb)
 
 
+func _receipts() -> void:
+	var door := _map.get_node("Gameplay/Door_Front") as BuyDoor
+	var start := Economy.get_scrip(1)
+	var gain := Economy.award(1, door.cost)
+	door.interact(_p)
+	await _frames(2)
+	_check(door.is_open and Economy.get_scrip(1) == start + gain - door.cost, "door takes its price once")
+	_check(_hud._slips[0] != null and _hud._slips[0].text.begins_with("+")
+		and _hud._slips[1] != null and _hud._slips[1].text == "-%d" % door.cost,
+		"simultaneous earnings and purchase have separate receipts")
+	_check(AudioDirector._owner.values().has("scrip_tick|2d"), "reward tick claimed a voice")
+
+
 func _remaining() -> void:
 	var stamp := _hud._stamp_panel.get_global_rect()
 	var rect := _hud._left_label.get_global_rect()
@@ -151,6 +165,9 @@ func _remaining() -> void:
 	await _frames(2)
 	_check(RoundManager.state == RoundManager.State.BREAK and RoundManager.remaining() == 0
 		and _left_matches(), "0 LEFT as the round ends after a missing death signal")
+	_check(_hud._stamp_label.get_theme_color("font_color") == Hud.SCRIP_COL, "cleared round has a gold stamp")
+	_hud._on_round_started(3, false)
+	_check(_hud._stamp_label.get_theme_color("font_color") == Hud.INK, "new round restores red ink")
 
 
 func _ammo_matches() -> bool:
