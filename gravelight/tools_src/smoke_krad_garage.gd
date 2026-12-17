@@ -241,6 +241,21 @@ func _shop() -> void:
 	session.players[peer.player_id] = peer
 	Economy.grant_raw(peer.player_id, 2000)
 	var peer_cash := Economy.get_scrip(peer.player_id)
+	# A remote carry update can lag behind the host's seat assignment.
+	var horse := session.map.get_node_or_null("Horses/YardHorse") as Horse
+	_check(horse != null and peer.carry == null and _garage.can_interact(peer)
+		and _bike.can_use(peer) and horse.can_use(peer), "remote buyer on foot can access the counter and either mount")
+	if horse != null:
+		var old_horse_rider := horse.rider
+		var old_bike_rider := _bike.rider
+		horse.rider = peer
+		_check(not _garage.can_interact(peer) and not _bike.can_use(peer),
+			"host horse seat blocks garage and Krad before remote carry updates")
+		horse.rider = old_horse_rider
+		_bike.rider = peer
+		_check(not _garage.can_interact(peer) and not horse.can_use(peer),
+			"host Krad seat blocks garage and horse before remote carry updates")
+		_bike.rider = old_bike_rider
 	var tows := _bike.parked_back
 	session.on_interact(peer.player_id, "Motorcycles/Garage", peer.weapons.to_net())
 	_check(_bike.parked_back == tows and not is_instance_valid(_garage.get("ui")),

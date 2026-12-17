@@ -63,4 +63,4 @@ Read [the plan](MASTER_PLAN.md), [decisions](DECISIONS.md) and [open issues](BLO
 
 - [x] 7.1 Running over zombies
 - [x] 7.2 Crashes
-- [ ] 7.3 Garage
+- [x] 7.3 Garage

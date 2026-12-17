@@ -155,13 +155,27 @@ func prompt_for(p: Player) -> String:
 	return "Hold [%s] to ride the horse" % Interactable.prompt_key(&"interact")
 
 
+## Only the local rider sets carry. The host owns both kinds of seat from
+## mount start until dismount finishes, even for a remote rider.
+static func riding_or_carried(p: Player) -> bool:
+	if p.carry != null:
+		return true
+	if p.is_local or not p.is_inside_tree():
+		return false
+	for group: StringName in [&"horses", &"motorcycles"]:
+		for mount: Node in p.get_tree().get_nodes_in_group(group):
+			if mount.get(&"rider") == p:
+				return true
+	return false
+
+
 func can_use(p: Player) -> bool:
 	if p == null:
 		return false
 	if rider == p:
 		return mode == Mode.RIDDEN
 	return (mode == Mode.TIED or mode == Mode.LOOSE or mode == Mode.HOMING) \
-		and HorseRules.may_mount(rider != null, p.is_alive(), p.downed, p.is_bot or p.bot_driven or p.is_companion, p.carry != null)
+		and HorseRules.may_mount(rider != null, p.is_alive(), p.downed, p.is_bot or p.bot_driven or p.is_companion, riding_or_carried(p))
 
 
 ## The host's (or solo's) decision: mount, or the rider gets down. Mirrored to every client.
@@ -665,6 +679,11 @@ func _trample() -> void:
 			continue
 		if _flat(zn.global_position, chest) > float(tc.get("radius", 1.25)) or absf(zn.global_position.y - global_position.y) > 1.2:
 			continue
+		# Start at the body, since the forward hit radius can extend past a thin door.
+		var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.85,
+			zn.global_position + Vector3.UP * 0.85, Zombie.LAYER_WORLD | Zombie.LAYER_DOOR)
+		if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+			continue
 		var side: Vector3 = zn.global_position - global_position
 		side.y = 0.0
 		side = side - fwd * side.dot(fwd)
@@ -674,12 +693,24 @@ func _trample() -> void:
 		zn.external_push(push, float(hit["push_s"]), rider.player_id if rider != null else 0, &"", float(hit["damage"]))
 		if not zn.is_pushed():
 			continue   # still rising, at a window, on a ladder: it cannot be flung (and costs the horse nothing)
-		speed *= 1.0 - float(hit["slow"])
-		pace = minf(pace, 2.2)
+		var keep := 1.0 - float(hit["slow"])
+		_slow_after_trample(keep)
+		if rider != null and not rider.is_local:
+			Net.mirror(self, &"net_ram", [rider.player_id, keep])
 		_trample_cd = float(tc.get("cooldown", 0.7))
 		tramples += 1
 		AudioDirector.play_3d("impact_flesh", zn.global_position + Vector3.UP, 2.0)
 		return
+
+
+func _slow_after_trample(keep: float) -> void:
+	speed *= clampf(keep, 0.0, 1.0)
+	pace = minf(pace, 2.2)
+
+
+func net_ram(pid: int, keep: float) -> void:
+	if seated() and rider != null and rider.is_local and rider.player_id == pid:
+		_slow_after_trample(keep)
 
 
 # ================================================================== riding

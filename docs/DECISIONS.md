@@ -1501,3 +1501,4 @@ The Direct flight level defaults to mouse aim. An earlier build wrote the stick 
 - **6.5** Leave visual quality intact. Reuse fitted mesh CPU data on hits and share skin bindings by slice. Measure distant detail separately from timed formation.
 - **7.1** Retain the existing speed thresholds and 9% speed cost under trample in motorcycle.json. Check the exact reward and the round ending with the last road kill.
 - **7.2** At zero HP require the inn garage on Crossroads. Three seconds of exposure pays for the free tow so zero Scrip never strands the team. Retain field repairs only where no garage exists.
+- **7.3** Keep team-wide equipment for a match. Brakes give the bike a stopping upgrade. Use authoritative rider assignments to prevent a second vehicle or garage interaction while seated.

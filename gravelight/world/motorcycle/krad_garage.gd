@@ -110,18 +110,11 @@ func hold_time(p: Player) -> float:
 
 
 func can_interact(p: Player) -> bool:
-	if not is_instance_valid(p) or not p.is_alive() or p.downed or p.spectating or p.is_bot or p.carry != null:
+	if not is_instance_valid(p) or not p.is_alive() or p.downed or p.spectating or p.is_bot:
 		return false
 	if p.global_position.distance_squared_to(global_position) > 3.5 * 3.5 or to_local(p.global_position).z <= 0.0:
 		return false
-	# Remote riders update their own carry state. The host owns the seats.
-	if not p.is_local:
-		if bike.rider == p:
-			return false
-		for horse in get_tree().get_nodes_in_group(&"horses"):
-			if horse is Horse and horse.rider == p:
-				return false
-	return true
+	return not Horse.riding_or_carried(p)
 
 
 func net_local() -> bool:

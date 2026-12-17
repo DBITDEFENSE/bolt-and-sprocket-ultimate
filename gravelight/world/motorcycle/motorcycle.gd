@@ -252,7 +252,7 @@ func can_use(p: Player) -> bool:
 		return false
 	if rider == p:
 		return mode == Mode.RIDDEN
-	return mode == Mode.PARKED and MotorcycleRules.may_mount(rider != null, p.is_alive(), p.downed, p.is_bot or p.bot_driven or p.is_companion, p.carry != null)
+	return mode == Mode.PARKED and MotorcycleRules.may_mount(rider != null, p.is_alive(), p.downed, p.is_bot or p.bot_driven or p.is_companion, Horse.riding_or_carried(p))
 
 
 ## The host's (or solo's) decision: get on, or the rider gets off. Mirrored to every client.
