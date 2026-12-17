@@ -442,8 +442,38 @@ static func bake_region(region: NavigationRegion3D, main_nm: NavigationMesh) -> 
 	var src: NavigationMeshSourceGeometryData3D = NavigationMeshSourceGeometryData3D.new()
 	NavigationServer3D.parse_source_geometry_data(nm, src, region)
 	NavigationServer3D.bake_from_source_geometry_data(nm, src)
+	_remove_jet_top(nm)
 	region.navigation_mesh = nm
 	print("navmesh (airfield) polygons: %d" % nm.get_polygon_count())
+
+
+## The temporary footprint keeps walkers out of the aircraft. Its broad,
+## flat top also produces a disconnected deck, even where the stripped jet
+## has no floor. Remove only those upper faces and retain the aisle contours.
+static func _remove_jet_top(nm: NavigationMesh) -> void:
+	var vertices := nm.get_vertices()
+	var keep: Array[PackedInt32Array] = []
+	var inverse := Basis(Vector3.UP, deg_to_rad(-JET_YAW))
+	for i in nm.get_polygon_count():
+		var polygon := nm.get_polygon(i)
+		var centre := Vector3.ZERO
+		for index in polygon:
+			centre += vertices[index]
+		var local := inverse * (centre / polygon.size() - JET_POS)
+		var on_jet := false
+		if local.y > 1.0 and local.y < NAV_SOLID_H + 1.0:
+			for box: Array in JET_BOXES:
+				var offset := (local - (box[0] as Vector3)).abs()
+				var half := (box[1] as Vector3) * 0.5
+				if offset.x <= half.x + nm.cell_size and offset.z <= half.z + nm.cell_size:
+					on_jet = true
+					break
+		if not on_jet:
+			keep.append(polygon)
+	if keep.size() != nm.get_polygon_count():
+		nm.clear_polygons()
+		for polygon in keep:
+			nm.add_polygon(polygon)
 
 
 ## A hangar: four walls (hangar one's south wall open over H1_DOOR, hangar two's with its small door and a window in

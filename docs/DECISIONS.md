@@ -1462,3 +1462,4 @@ The Direct flight level defaults to mouse aim. An earlier build wrote the stick 
 - Benchmark a fixed physics timestep with actual elapsed render time between completed frames. Use the same viewport, seed and actors for repeats. An offscreen window and muted mixer protect the desktop during automated runs.
 - Keep existing public tuning tables compatible with the game and its network clients. New map and feel tunables live together in data/gravelight/crossroads.json. Existing rocket effects use the shared impact section of v2_intercept.json.
 - **1.1** Use live bodies plus outstanding spawn work for wave completion. At four seconds retry navigation, at eight recover the same body. Relocation grants no kill credit.
+- **1.2** Keep the parked wing footprint blocked. Remove the six disconnected top polygons only, preserving clearance around it.
