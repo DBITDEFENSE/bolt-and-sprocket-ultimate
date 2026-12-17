@@ -15,3 +15,7 @@ The temporary jet obstacle created a walkable roof with no physical support. gen
 ## 1.3 Verify runway supports, perimeter stops and reversing
 
 The approach snow used to end at x = -475, exposing scenery below the horizon. d216a1f92 extended the snow and marked the west edge. smoke_runway_end returned no holes, zero boundary gaps, worst navigation offset 0.5 m, and a stop near x = -465.65 followed by a clean retreat on all five approaches. Inspect from the tarmac, then try walking backwards against the striped west barrier.
+
+## 1.4 Verify exit clearance, climb cancellation and damage grace
+
+The shared ladder and zipline code in bd8a6381e protects exits from overlapping attacks. Each enemy retains its attack timer. The player has 0.4 seconds between enemy hits. smoke_ladder_safety cleared two campers to 1.12 m, checked Jump, and verified immunity at 1.20 s and vulnerability at 1.30 s. In a group, try cancelling a climb and immediately climbing again.
