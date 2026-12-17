@@ -1807,6 +1807,12 @@ const SHOULDER_R: Vector3 = Vector3(0.24, -0.4, 0.16)
 const SHOULDER_L: Vector3 = Vector3(-0.27, -0.48, 0.1)
 const UPPER_ARM: float = 0.34
 const FOREARM: float = 0.34
+# Arm geometry in rig metres. The small overlaps close the sleeve seams at full flexion.
+const ELBOW_POLE := Vector3(0.8, -1.0, 0.3)
+const CUFF_OVERLAP := 0.01
+const ELBOW_OVERLAP := 0.018
+const MIN_LIMB_LENGTH := 0.01
+const LIMB_AXIS_EPSILON_SQ := 0.001
 
 var _model: Node3D
 var _parts: Dictionary = {}          # name -> Node3D (moving parts)
@@ -2553,10 +2559,10 @@ static func _solve_elbow(shoulder: Vector3, hand: Vector3, l1: float, l2: float,
 
 static func _place_limb(m: MeshInstance3D, a: Vector3, b: Vector3) -> void:
 	var v: Vector3 = b - a
-	var seg_len: float = maxf(0.01, v.length())
+	var seg_len: float = maxf(MIN_LIMB_LENGTH, v.length())
 	var y: Vector3 = v / seg_len
 	var x: Vector3 = y.cross(Vector3.FORWARD)
-	if x.length_squared() < 0.001:
+	if x.length_squared() < LIMB_AXIS_EPSILON_SQ:
 		x = y.cross(Vector3.RIGHT)
 	x = x.normalized()
 	var z: Vector3 = x.cross(y).normalized()
@@ -2569,13 +2575,13 @@ func _pose_arm(hand_node: Node3D, limbs: Array[MeshInstance3D], forearm: MeshIns
 		shoulder: Vector3, side: float, grip_radius: float) -> void:
 	hand_node.transform = hand_xf
 	var wrist: Vector3 = hand_xf * WeaponModels.hand_wrist(side < 0.0, grip_radius)
-	var elbow: Vector3 = _solve_elbow(shoulder, wrist, UPPER_ARM, FOREARM, Vector3(side * 0.8, -1.0, 0.3))
+	var elbow: Vector3 = _solve_elbow(shoulder, wrist, UPPER_ARM, FOREARM, ELBOW_POLE * Vector3(side, 1, 1))
 	var dir: Vector3 = (elbow - wrist).normalized()
 	var fx: Transform3D = WeaponModels._seg_xf(wrist, wrist + dir)
 	forearm.transform = Transform3D(fx.basis, wrist)
 	# Tuck the open sleeve rim over the cuff and overlap the two tubes at the bent elbow.
-	_place_limb(limbs[0], wrist + dir * (WeaponModels.FOREARM_BARE - 0.01), elbow + dir * 0.018)
-	_place_limb(limbs[1], elbow + shoulder.direction_to(elbow) * 0.018, shoulder)
+	_place_limb(limbs[0], wrist + dir * (WeaponModels.FOREARM_BARE - CUFF_OVERLAP), elbow + dir * ELBOW_OVERLAP)
+	_place_limb(limbs[1], elbow + shoulder.direction_to(elbow) * ELBOW_OVERLAP, shoulder)
 
 
 func _animate(delta: float, sprinting: bool) -> void:
@@ -2755,7 +2761,7 @@ func _animate(delta: float, sprinting: bool) -> void:
 	var lh_basis: Basis = _lh_basis()
 	var tilt: float = 0.0
 	if _reloading and w != null:
-		var p: float = 1.0 - _reload_t / maxf(0.05, _reload_total)
+		var p: float = 1.0 - _reload_t / maxf(_gn(PO, "reload_min_s"), _reload_total)
 		lh_override = _animate_reload(p)
 		if lh_override != null and _reload_kind in ["mag", "pistol", "drum", "belt"]:
 			# Turn the palm away from the handguard to wrap the magazine. Side feeds
@@ -2763,30 +2769,32 @@ func _animate(delta: float, sprinting: bool) -> void:
 			var axis: Vector3 = _model.get_meta("mag_dir", Vector3.DOWN)
 			if axis.y < 0.0:
 				axis = -axis
-			var grasp := Basis(Quaternion(Vector3.UP, axis.normalized())) * Basis(Vector3.UP, 0.25)
-			var start := 0.18 if _reload_kind == "belt" else 0.08
-			lh_basis = lh_basis.slerp(grasp, _seg(p, 0.0, start) * (1.0 - _seg(p, 0.8, 0.95)))
+			var grasp := Basis(Quaternion(Vector3.UP, axis.normalized())) * Basis(Vector3.UP, _gn(PO, "reload_grasp_yaw_rad"))
+			var start := _gn(PO, "reload_belt_grip_at" if _reload_kind == "belt" else "reload_mag_grip_at")
+			var release := _g2(PO, "reload_release")
+			lh_basis = lh_basis.slerp(grasp, _seg(p, 0.0, start) * (1.0 - _seg(p, release.x, release.y)))
 		if dressing > 0.0:
 			_presentation.reload_pose(p, _reload_started_empty, _reload_per_round)
-		tilt = _seg(p, 0.0, 0.14) * (1.0 - _seg(p, 0.84, 1.0))
+		var window := _g2(PO, "reload_tilt_window")
+		tilt = _seg(p, 0.0, window.x) * (1.0 - _seg(p, window.y, 1.0))
 		if _reload_per_round:
 			tilt = 1.0
 	else:
 		_clear_prop()
 		if _bolt_open > 0.0:
-			_bolt_open = maxf(0.0, _bolt_open - delta * 4.0)
-	_tilt_s = move_toward(_tilt_s, tilt, delta * 5.0) if tilt < _tilt_s else tilt
+			_bolt_open = maxf(0.0, _bolt_open - delta * _gn(PO, "reload_bolt_close_rate"))
+	_tilt_s = move_toward(_tilt_s, tilt, delta * _gn(PO, "reload_settle_rate")) if tilt < _tilt_s else tilt
 	# Reload: the gun rolls toward the face and comes up and in a little, so the mag well / port reads,
 	# with the muzzle kept pointing up-forward rather than at the sky.
-	var rl: Vector3 = _v3(_feel.get("reload_rot", [-4, 16, 30])) * (PI / 180.0)
+	var rl: Vector3 = _v3(_feel.get("reload_rot", PO["reload_default_rot_deg"])) * (PI / 180.0)
 	rot += rl * _tilt_s * _reload_tilt
-	pos += _v3(_feel.get("reload_pos", [-0.035, 0.03, 0.02])) * _tilt_s * _reload_tilt
+	pos += _v3(_feel.get("reload_pos", PO["reload_default_pos"])) * _tilt_s * _reload_tilt
 	var cyc: float = _animate_cycle(delta)
 	if cyc > 0.0:
 		# working a bolt / pump: the gun cants and dips while the hand works it
-		var ck: float = lerpf(1.0, 0.45, ads_e)
-		rot += Vector3(-0.05, 0.06, 0.24) * cyc * ck
-		pos += Vector3(-0.008, -0.014, 0.012) * cyc * ck
+		var ck: float = lerpf(1.0, _gn(PO, "cycle_ads_mult"), ads_e)
+		rot += _gv(PO, "cycle_rot_rad") * cyc * ck
+		pos += _gv(PO, "cycle_pos") * cyc * ck
 	# Ease the existing stow and return without extending either end of the action.
 	var stow: float = lerpf(_cook_b, smoothstep(0.0, 1.0, _cook_b), dressing)
 	pos += _gv(PO, "cook_pos") * stow + _presentation.offset * dressing
@@ -3448,8 +3456,10 @@ func _animate_reload(p: float) -> Variant:
 			# carries it down: a capsule pulled 12 cm back toward the eye, and a fresh one fed in from 25 cm behind, swung
 			# past the camera's near plane in the tilted reload pose)
 			var capsule: bool = _reload_kind == "capsule"
+			if capsule:
+				pouch.z = 0.10 # keep the long replacement cartridge below and forward of the eye
 			var o: float = _seg(p, 0.06, 0.22)
-			mag.position = mrest + out_dir * (0.12 if not capsule else 0.06) * o
+			mag.position = mrest + out_dir * (0.12 if not capsule else 0.04) * o
 			if capsule:
 				mag.position += Vector3(-0.01, -0.07, 0.0) * _seg(p, 0.14, 0.24)
 			if p >= 0.24:
@@ -3469,7 +3479,7 @@ func _animate_reload(p: float) -> Variant:
 			if capsule:
 				# the fresh capsule comes up from below the grip to the chamber's open back, then slides in
 				mag_from = mrest + Vector3(-0.015, -0.13, 0.03)
-				mag_near = mrest + out_dir * 0.055
+				mag_near = mrest + out_dir * 0.035
 			var mag_pos: Vector3 = (pouch - hold).lerp(mag_from.lerp(mag_near, ins), _seg(p, 0.5, 0.6)).lerp(mrest, seat)
 			var hand: Vector3 = mag_pos + hold
 			if p < 0.8:
