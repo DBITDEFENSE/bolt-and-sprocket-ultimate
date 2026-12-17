@@ -1,6 +1,6 @@
 # PROGRESS
 
-RESUME HERE 2026-12-17. Part 3 item 19 completed on pass/immersion-overhaul. Rendered body smoke passed for movement, crouching, jumping, sprinting and ladder climbing. Four playable uniforms found. Continue with item 20. Playtesting follows item 23.
+RESUME HERE 2026-12-17. Part 3 item 20 completed on pass/immersion-overhaul. Rendered 24/24 Ultra 231.33 to 214.59 FPS, 7.2% cost. See docs/part3_playtest.md. Continue with item 21. Playtesting follows item 23.
 
 Previous checkpoint 2026-12-14. Faster Crossroads impacts are on local pass/immersion-overhaul. Stable has *After the Fall* from PR #5. The local follow-up reduces the random warning from eight to five seconds and both final approaches from three seconds to 0.90. The impact has its own debris, smoke, sound and camera feedback. GUT passed 3,962/3,962 across 385 scripts. The real-map checks and a two-player loopback evacuation passed. See the [pass log](CHANGELOG_PASS.md#follow-up--faster-crossroads-impacts). The separate-machine rejoin check and earlier four-player performance work remain open.
 

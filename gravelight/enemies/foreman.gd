@@ -833,6 +833,7 @@ func _fit_foreman() -> void:
 	_pivot.add_child(_cast_rig)
 	var portrait := MeshInstance3D.new()
 	portrait.mesh = mesh
+	portrait.layers = PersonRig.CHAR_LAYER
 	portrait.skeleton = NodePath("..")
 	_cast_rig.add_child(portrait)
 	portrait.skin = _cast_rig.create_skin_from_rest_transforms()

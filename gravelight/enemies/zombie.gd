@@ -840,6 +840,7 @@ func _process(delta: float) -> void:
 		var to: Vector3 = global_position + Vector3.UP - vl_pos
 		d2 = to.length_squared()
 		_out_of_view = out_of_view(to, vl_fwd, vl_cos)
+	_update_mesh_lod(d2)
 	var lod: Dictionary = _anim["lod"]
 	if t283_opt and t283_lod and lod.has("t283"):
 		lod = lod["t283"]
@@ -3841,6 +3842,25 @@ func kill_silently() -> void:
 
 var _skel: Skeleton3D
 var _body: MeshInstance3D
+var _mesh_tier := -1
+
+
+## Keep head and coat on the same fitted LOD. The small dead bands prevent swaps
+## every frame as a moving camera bobs across a threshold.
+func _update_mesh_lod(d2: float) -> void:
+	if _body == null:
+		return
+	var far := 26.0 if _mesh_tier == 2 else 30.0
+	var middle := 12.0 if _mesh_tier > 0 else 14.0
+	var tier := 2 if d2 > far * far else (1 if d2 > middle * middle else 0)
+	if tier == _mesh_tier:
+		return
+	_mesh_tier = tier
+	_body.lod_bias = 1.0 if tier == 0 else (0.65 if tier == 1 else 0.38)
+	for g in _gear:
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tier == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 var _ap: AnimationPlayer
 var _tree: AnimationTree
 var _sm: AnimationNodeStateMachine
@@ -3947,6 +3967,7 @@ func _build_body() -> void:
 	_pivot.add_child(_skel)
 	_body = MeshInstance3D.new()
 	_body.name = "Body"
+	_body.layers = PersonRig.CHAR_LAYER
 	_body.mesh = ZombieBody.build_skinned("soldier", "medium", false)
 	_skel.add_child(_body)
 	_body.skeleton = NodePath("..")   # explicit: the default path does not survive the skin being set first
@@ -4250,6 +4271,7 @@ func _apply_variant(variant: String, fit: bool = true) -> void:
 	_height = _vrr(float(heights[0]), float(heights[1]))
 	if fit:
 		_body.mesh = _fitted_body(_variant, _build, _female, str(enemy_id))
+	_mesh_tier = -1
 	_body.set_surface_override_material(0, null)
 	_pivot.scale = Vector3.ONE * _height
 	for d: MeshInstance3D in _decals:
@@ -4288,6 +4310,7 @@ func _apply_variant(variant: String, fit: bool = true) -> void:
 		else:
 			mi = MeshInstance3D.new()
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.layers = PersonRig.CHAR_LAYER
 			_gear.append(mi)
 		gi += 1
 		if mi.get_parent() != at:
@@ -4831,6 +4854,8 @@ func _wound(limb: StringName, side: String = "") -> void:
 		d.mesh = q
 		d.material_override = ZombieBody.blood_material()
 		d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		d.visibility_range_end = 24.0
+		d.visibility_range_end_margin = 2.0
 		_decals.append(d)
 	else:
 		d = _decals[_decal_i % _decals.size()]
@@ -4945,6 +4970,8 @@ func _gore_crater(at: Node3D, pos: Vector3, out: Vector3, r: float, exit: bool, 
 		d.name = "Crater%d" % _craters.size()
 		d.material_override = ZombieBody.crater_material()
 		d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		d.visibility_range_end = 24.0
+		d.visibility_range_end_margin = 2.0
 		_craters.append(d)
 	else:
 		d = _craters[_crater_i % _craters.size()]

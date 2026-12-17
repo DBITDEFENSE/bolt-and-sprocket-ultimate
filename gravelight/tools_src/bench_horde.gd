@@ -91,10 +91,18 @@ func _run() -> void:
 		" preset=", GLSettings.values["graphics_preset"], " vsync=", DisplayServer.window_get_vsync_mode())
 	print("[bench_horde] visible=%d/%d animation_steps=%d frames=%d seconds=%.3f FPS=%.2f" %
 		[visible, count, animated, frames, seconds, frames / seconds])
+	var shadows := 0
+	var bands := [0, 0, 0]
+	for z in _actors:
+		if z._body.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON and z._body.layers == PersonRig.CHAR_LAYER:
+			shadows += 1
+		if z._mesh_tier >= 0:
+			bands[z._mesh_tier] += 1
+	print("[bench_horde] shadow casters=", shadows, " mesh tiers=", bands)
 	if "--capture" in OS.get_cmdline_user_args():
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://.smoke_logs"))
 		tree.root.get_texture().get_image().save_png("res://.smoke_logs/bench_horde.png")
-	tree.quit(0 if visible == count and animated >= count else 1)
+	tree.quit(0 if shadows == count and bands[0] > 0 and bands[1] > 0 and visible == count and animated >= count else 1)
 
 
 func _visible_count(cam: Camera3D) -> int:
