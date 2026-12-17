@@ -121,6 +121,36 @@ func recompute_nav_mask() -> void:
 # Shared once per tick, including dynamically generated mine passages.
 var _exit_frame: int = -1
 var _exits := PackedVector3Array()
+var _blockers_frame := -1
+var _doors: Array[Node] = []
+var _windows: Array[Node] = []
+var _roam_frame := -1
+
+
+## Reserve one optional outdoor route search per tick. A search can cost
+## a route to the target plus four different window approaches. This is
+## independent of the normal agent budget so a missed turn can't block pursuit.
+func take_roam_turn() -> bool:
+	var frame := Engine.get_physics_frames()
+	if frame == _roam_frame:
+		return false
+	_roam_frame = frame
+	return true
+
+
+## Share the group lists across agents and spawn attempts. Door state is
+## still checked live so a purchase immediately unblocks its path.
+func _refresh_blockers() -> void:
+	var frame := Engine.get_physics_frames()
+	if _blockers_frame != frame:
+		_blockers_frame = frame
+		_doors = get_tree().get_nodes_in_group(&"doors")
+		_windows = get_tree().get_nodes_in_group(&"barricades")
+
+
+func nav_windows() -> Array[Node]:
+	_refresh_blockers()
+	return _windows
 
 
 func landing_near(feet: Vector3) -> Vector3:
@@ -179,6 +209,7 @@ func _physics_process(delta: float) -> void:
 var _quiet_s := 0.0
 var _stranded_check_t: float = 0.0
 var stranded_relocations: int = 0    # this match (the soak's STALL report and the tests read it)
+var _pending_stalls: Array[Zombie] = []
 
 
 ## Last group, no combat contact since the queue ran dry.
@@ -207,6 +238,7 @@ func _on_enemy_damage(_id: StringName, _limb: StringName, amount: float, pid: in
 func _update_stranded(delta: float) -> void:
 	_stranded_check_t -= delta
 	if _stranded_check_t > 0.0:
+		_resume_stalls()
 		return
 	var cfg: Dictionary = GLData.table("rounds").get("stranded", {})
 	var every := maxf(0.25, float(cfg.get("check_every_s", 1.0)))
@@ -249,13 +281,35 @@ func _update_stranded(delta: float) -> void:
 		if z.state == Zombie.State.TO_WINDOW and is_instance_valid(z.window):
 			goal = z.window.outside_point()
 		if z.needs_recovery(goal, every, cfg):
-			if _relocate_stranded(z):
-				candidates.pop_back()
+			if not _pending_stalls.has(z):
+				_pending_stalls.append(z)
+			candidates.pop_back()
+	_resume_stalls()
 	_quiet_s = _quiet_s + every if quiet else 0.0
 	if stranded_due(_quiet_s, RoundManager.to_spawn, cfg) and not candidates.is_empty():
 		for z: Zombie in candidates:
 			_relocate_stranded(z)
 		_quiet_s = 0.0
+
+
+## A blocked wave can hit the timeout together. Search for one new spawn
+## per tick, skipping anyone killed, reused or engaged since the check.
+## Bounds and last-group recoveries stay immediate.
+func _resume_stalls() -> void:
+	while not _pending_stalls.is_empty():
+		var pending: Variant = _pending_stalls.pop_front()
+		if not is_instance_valid(pending):
+			continue
+		var z := pending as Zombie
+		if not _living(z) or not z._retried or z.state not in [Zombie.State.CHASE, Zombie.State.TO_WINDOW]:
+			continue
+		if z._ladder_wait != null or z._active_lure() != null or is_instance_valid(z.prey):
+			continue
+		if is_instance_valid(z.target) and z.global_position.distance_to(z.target.global_position) < 2.0 and z._clear_to(z.target):
+			z.reset_progress()
+			continue
+		_relocate_stranded(z)
+		return
 
 
 func _relocate_stranded(z: Zombie) -> bool:
@@ -273,6 +327,7 @@ func _relocate_stranded(z: Zombie) -> bool:
 
 
 func _on_round_started(round_number: int, special: bool) -> void:
+	_pending_stalls.clear()
 	if puppet_mode:
 		if special:
 			_set_special_fx(true)
@@ -448,7 +503,9 @@ func spawn_spot_ok(pt: Vector3) -> bool:
 ## True when a nav path runs through a window (zombies only come in by tearing the boards: a chasing one can't
 ## climb through, T-057). Windows are planes like doors: a segment that crosses one between its jambs.
 func _crosses_window(path: PackedVector3Array) -> bool:
-	for n: Node in get_tree().get_nodes_in_group(&"barricades"):
+	for n: Variant in nav_windows():
+		if not is_instance_valid(n):
+			continue
 		var b: Barricade = n as Barricade
 		if b != null and window_crossed(b, path):
 			return true
@@ -492,7 +549,10 @@ func _in_open_zone(pt: Vector3) -> bool:
 ## True when a nav path runs through a door that's still shut (doors are colliders, not navmesh cuts): some
 ## segment crosses the door's plane between its jambs.
 func _crosses_closed_door(path: PackedVector3Array) -> bool:
-	for n: Node in get_tree().get_nodes_in_group(&"doors"):
+	_refresh_blockers()
+	for n: Variant in _doors:
+		if not is_instance_valid(n):
+			continue
 		var d: BuyDoor = n as BuyDoor
 		if d != null and not d.is_open and door_crossed(d, path):
 			return true

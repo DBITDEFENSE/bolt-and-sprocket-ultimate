@@ -363,6 +363,7 @@ func activate(spec: Dictionary, spawn: ZombieSpawn, at_target: Player) -> void:
 	_agent.max_speed = speed
 	_agent.avoidance_enabled = true
 	_repath_t = randf_range(0.0, 0.2)
+	_roam_t = _repath_t + 0.15   # let the agent obtain a pursuit path before looking for a fallback
 	_groan_t = randf_range(0.5, 3.0)
 	_spawn_surface = str(spawn.get_meta("surface", ""))
 	_emerge_kind = _emerge_kind_for(spawn)
@@ -1649,6 +1650,13 @@ static func roam_cfg() -> Dictionary:
 	return GLData.table("enemies").get("roam", {})
 
 
+func _roam_turn() -> bool:
+	if director is ZombieDirector and not (director as ZombieDirector).take_roam_turn():
+		_roam_t = 0.0   # try next tick while still moving on the existing path
+		return false
+	return true
+
+
 ## On the way to (or at) its window, out on open ground: a player standing on the open ground within roam.aggro_m
 ## whom it can walk to (no shut door or window on the way) is a better target than the boards. It lets go of the
 ## window and chases. Returns true when it did.
@@ -1671,7 +1679,7 @@ func _roam_divert(delta: float) -> bool:
 		if d < aggro and d < best_d and ZoneVolume.roam_at(get_tree(), p.global_position):
 			best = p
 			best_d = d
-	if best == null or not can_walk_to(best.global_position):
+	if best == null or not _roam_turn() or not can_walk_to(best.global_position):
 		return false
 	if window != null:
 		window.release(self)
@@ -1694,10 +1702,13 @@ func _roam_fallback(delta: float) -> bool:
 	_roam_t = float(rc.get("recheck_s", 0.8)) * randf_range(0.8, 1.2)
 	if rc.is_empty() or not ZoneVolume.roam_at(get_tree(), global_position):
 		return false
-	if can_walk_to(target.global_position):
+	if _following_open_route(target.global_position) or not _roam_turn() or can_walk_to(target.global_position):
 		return false
 	var ranked: Array = []   # [score, Barricade], nearest (with the target in mind) first
-	for n: Node in get_tree().get_nodes_in_group(&"barricades"):
+	var windows := (director as ZombieDirector).nav_windows() if director is ZombieDirector else get_tree().get_nodes_in_group(&"barricades")
+	for n: Variant in windows:
+		if not is_instance_valid(n):
+			continue
 		var b: Barricade = n as Barricade
 		if b == null or not GameState.is_zone_open(b.zone_id):
 			continue
@@ -1712,17 +1723,44 @@ func _roam_fallback(delta: float) -> bool:
 	return false
 
 
+## A chase path to this same target already answers most outdoor probes.
+## Recheck doors and boards on the unwalked portion. On any doubt, do
+## the full search before deciding the target needs a window approach.
+func _following_open_route(goal: Vector3) -> bool:
+	if not director is ZombieDirector or _agent.navigation_layers != (director as ZombieDirector).nav_mask:
+		return false
+	if _agent.target_position.distance_squared_to(goal) > 1.0:
+		return false
+	var path := _agent.get_current_navigation_path()
+	var i := _agent.get_current_navigation_path_index()
+	if i < 0 or i >= path.size() or path[-1].distance_squared_to(goal) > 1.0:
+		return false
+	var rest := path.slice(i)
+	rest.insert(0, global_position)
+	rest.append(goal)
+	return _walk_route_open(rest)
+
+
 ## True when the navmesh takes this zombie to within roam.reach_m of `goal` without crossing a shut BuyDoor or a
 ## window (doors aren't baked into the navmesh; windows are only crossed by tearing the boards and climbing).
 func can_walk_to(goal: Vector3) -> bool:
 	# the open zones' layers (T-107): the default mask is layer 1 only, which on a per-zone-region map is one zone
 	var mask: int = (director as ZombieDirector).nav_mask if director != null else 0x7FFFFFFF
+	var started := BotProf.t()
 	var path: PackedVector3Array = NavigationServer3D.map_get_path(get_world_3d().navigation_map, global_position, goal, true, mask)
+	BotProf.add(&"z.roam.path", started)
 	if path.is_empty():
 		return false
 	var end: Vector3 = path[path.size() - 1]
 	if Vector2(end.x - goal.x, end.z - goal.z).length() > float(roam_cfg().get("reach_m", 1.5)) or absf(end.y - goal.y) > 1.5:
 		return false
+	return _walk_route_open(path)
+
+
+func _walk_route_open(path: PackedVector3Array) -> bool:
+	if director is ZombieDirector:
+		var dir := director as ZombieDirector
+		return not dir._crosses_closed_door(path) and not dir._crosses_window(path)
 	for n: Node in get_tree().get_nodes_in_group(&"doors"):
 		var d: BuyDoor = n as BuyDoor
 		if d != null and not d.is_open and ZombieDirector.door_crossed(d, path):
@@ -2060,6 +2098,7 @@ var _best_route := INF
 var _best_distance := INF
 var _stalled_s := 0.0
 var _retried := false
+var _stall_repath := false
 
 
 func reset_progress() -> void:
@@ -2067,6 +2106,7 @@ func reset_progress() -> void:
 	_best_distance = INF
 	_stalled_s = 0.0
 	_retried = false
+	_stall_repath = false
 
 
 func needs_recovery(goal: Vector3, dt: float, cfg: Dictionary) -> bool:
@@ -2089,7 +2129,9 @@ func needs_recovery(goal: Vector3, dt: float, cfg: Dictionary) -> bool:
 		_corner_t = 0.0
 		_sidestep_t = 0.0
 		force_repath()
-		_agent.target_position = goal
+		# Go through the shared budget on the next movement tick. A broken
+		# traversal link must not keep deferring this particular retry.
+		_stall_repath = true
 		return false
 	return _retried and _stalled_s >= float(cfg.get("recover_s", 8.0))
 
@@ -2137,8 +2179,9 @@ func _nav_move(goal: Vector3, spd: float, delta: float, repath_interval: float) 
 	_repath_t -= delta
 	var on_link: bool = _crossing_link()
 	_link_t = _link_t + delta if on_link else 0.0
-	if _repath_t <= 0.0 and Zombie.repath_budget > 0 and not (on_link and _link_t < maxf(3.0, 8.0 / maxf(spd, 0.4))):
+	if _repath_t <= 0.0 and Zombie.repath_budget > 0 and (_stall_repath or not on_link or _link_t >= maxf(3.0, 8.0 / maxf(spd, 0.4))):
 		Zombie.repath_budget -= 1
+		_stall_repath = false
 		if director != null:
 			_agent.navigation_layers = (director as ZombieDirector).nav_mask
 		_agent.target_position = goal
