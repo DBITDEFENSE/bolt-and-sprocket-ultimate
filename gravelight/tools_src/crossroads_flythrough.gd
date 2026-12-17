@@ -1,0 +1,101 @@
+extends "res://gravelight/tools_src/bench_late_rounds.gd"
+## Use -- --baseline only for the untouched starting layout. All later runs
+## default to .smoke_logs, leaving the reference images and timings intact.
+const VIEWS := {
+	"inn":[Vector3(9,1.58,5),Vector3(16,1.55,6)],
+	"front":[Vector3(-5,4,-13),Vector3(12,4.2,7)],
+	"yard":[Vector3(13,1.7,31),Vector3(12,2.6,40)],
+	"church":[Vector3(10,1.7,-46),Vector3(19,2.8,-50)],
+	"gate":[Vector3(44,2.3,34),Vector3(58,2,27)],
+	"rocket":[Vector3(89,2.7,34),Vector3(108,6,40)],
+	"airfield":[Vector3(-43,2.5,39),Vector3(-92,3.5,26)],
+	"runway":[Vector3(-380,2,66),Vector3(-451,1.6,66)],
+	"cellar":[Vector3(12,-1.6,11),Vector3(20,-1.5,6)],
+	"tunnels":[Vector3(10,-8.38,21.2),Vector3(10,-8.7,14)],
+	"chapel":[Vector3(17.21,-8.44,9.46),Vector3(21.4,-8.5,10.9)],
+	"pump":[Vector3(2.24,-17.38,10.4),Vector3(1.86,-17.45,6.4)],
+	"sidings":[Vector3(16.4,-17.4,15.5),Vector3(19.49,-18,18.8)],
+	"winze":[Vector3(23.74,-17.37,12.36),Vector3(26.3,-17.64,9.5)],
+	"bottom":[Vector3(24.49,-25.4,10.76),Vector3(26,-25.5,8)],
+}
+var cam: Camera3D
+var folder := "res://.smoke_logs/tour/"
+var timings := {}
+
+func _run() -> void:
+	if "--baseline" in OS.get_cmdline_user_args():
+		folder = "res://docs/baseline/"
+		if FileAccess.file_exists(folder+"frames.json"):
+			push_error("Baseline already exists")
+			get_tree().quit(1)
+			return
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
+	seed(SEED)
+	var map_path := "res://gravelight/maps/map00_crossroads/map00.tscn"
+	if "--backup" in OS.get_cmdline_user_args():
+		map_path = "res://.smoke_logs/dynamoOriginal.tscn"
+	map = (load(map_path) as PackedScene).instantiate() as MapRoot
+	map.auto_rounds = false
+	map.intro_text = ""
+	get_tree().root.add_child(map)
+	get_tree().current_scene = map
+	GameState.god_mode = true
+	GameState.open_zone(&"GROUNDS")
+	map.get_node("Gameplay/Door_Airfield").open(1)
+	dir = map.director
+	RoundManager.start_game(PLAYERS)
+	RoundManager.stop()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	print("[tour] warming")
+	await _wait_frames(85)
+	print("[tour] ready")
+	map.get_node("Gameplay/InnOpening").cancel()
+	map.player.set_smooth_view(false)
+	map.player.set_physics_process(false)
+	map.player.set_process_unhandled_input(false)
+	map.player.weapons.hide()
+	cam = map.player.camera
+	cam.top_level = true
+	cam.fov = 78
+	cam.cull_mask |= 1
+	cam.make_current()
+	for layer: CanvasLayer in get_tree().root.find_children("*","CanvasLayer",true,false):
+		if not layer is LookPost:
+			layer.hide()
+	GameState.set_flag(&"deep_light")
+	for key: String in VIEWS:
+		await _visit(key,VIEWS[key][0],VIEWS[key][1],key in ["inn","airfield","tunnels"])
+	_form(RoundManager.max_active(),30)
+	await _visit("horde",ORIGIN+Vector3.UP*1.56,ORIGIN+Vector3(-14,1.13,0),true)
+	_release_reference()
+	var file := FileAccess.open(folder+"frames.json",FileAccess.WRITE)
+	file.store_string(JSON.stringify({"driver":RenderingServer.get_current_rendering_driver_name(),"gpu":RenderingServer.get_video_adapter_name(),"resolution":str(get_viewport().size),
+		"preset":GLSettings.values.get("graphics_preset"),"samples":timings},"  "))
+	file.close()
+	print("[tour] RESULT ", "FAIL" if failed else "PASS")
+	get_tree().quit(1 if failed else 0)
+
+func _visit(label: String, eye: Vector3, aim: Vector3, measure: bool) -> void:
+	print("[tour] entering ",label)
+	map.player.global_position = eye - Vector3.UP*1.56
+	map.player.reset_physics_interpolation()
+	cam.look_at_from_position(eye,aim)
+	cam.reset_physics_interpolation()
+	await _wait_frames(45)
+	if measure:
+		var times: Array[float] = []
+		var start := Time.get_ticks_usec()
+		var prev := start
+		for i in 120:
+			await RenderingServer.frame_post_draw
+			var now := Time.get_ticks_usec()
+			times.append(float(now-prev)/1000.0)
+			prev = now
+		times.sort()
+		timings[label] = {"fps":snappedf(120000000.0/(prev-start),0.1),"p95_ms":snappedf(times[113],0.01),
+			"max_ms":times.back(),"living":dir.living_count()}
+	var ok := get_viewport().get_texture().get_image().save_jpg(folder+label+".jpg",0.91) == OK
+	failed = failed or not ok
+	print("[tour] ",label," ",timings.get(label,{})," saved=",ok)
