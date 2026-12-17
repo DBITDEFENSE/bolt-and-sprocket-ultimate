@@ -53,7 +53,7 @@ Read [the plan](MASTER_PLAN.md), [decisions](DECISIONS.md) and [open issues](BLO
 
 ## PART 6 - MORE REALISTIC CHARACTERS
 
-- [ ] 6.1 Audit every zombie, boss, and player model, then make every improvement possible with what's in the project. If the models are too stylized to reach realism, log a shopping list in BLOCKED.md (model type, format, rig requirements) and set up the import and retargeting pipeline so new models drop in easily. No primitive placeholders, and don't download third-party assets, since this game is headed for Steam and licensing matters.
+- [x] 6.1 Audit every zombie, boss, and player model, then make every improvement possible with what's in the project. If the models are too stylized to reach realism, log a shopping list in BLOCKED.md (model type, format, rig requirements) and set up the import and retargeting pipeline so new models drop in easily. No primitive placeholders, and don't download third-party assets, since this game is headed for Steam and licensing matters.
 - [ ] 6.2 Zombies
 - [ ] 6.3 Player
 - [ ] 6.4 First-person body

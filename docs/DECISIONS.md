@@ -1494,3 +1494,4 @@ The Direct flight level defaults to mouse aim. An earlier build wrote the stick 
 - **5.1** Keep the existing intercept window, inn objective and buried-room cover. Use a swept accelerating final dive, staged pressure effects and two rubble batches. Tune v2_intercept.json → impact. Contact still exceeds 16.7 ms in some runs.
 - **5.2** Retain the aircraft’s anchors and budget. Split the forward screen from the hood and move the posts outside the gunsight. Keep the original under Git LFS and the separate local backup.
 - **5.3** Keep two independent stairs sharing one fee and let the paid hall reveal the hidden mine connection. Leave weapon cost, power and claim timers unchanged.
+- **6.1** Retain the shared 19-joint rig and optional normal and ORM sidecars. Non-humanoid bosses keep their own pivots or horse skeleton. Validate with bake_cast --check before replacing any cache.
