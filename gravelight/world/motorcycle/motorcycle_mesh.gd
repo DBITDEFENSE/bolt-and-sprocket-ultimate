@@ -61,6 +61,10 @@ static func material(key: String) -> Material:
 	var m: Material = null
 	var p: Dictionary = {}
 	match key:
+		"ochre","oxblood":
+			p = {"tint": Color("cd8b37" if key == "ochre" else "a33628"), "rough": 0.47, "metal": 0.37,
+				"chips": 0.32, "chip_color": Color("373839"), "grime": 0.37, "snow": 0.13,
+				"mud": 0.42, "mud_y": Vector2(0.2,0.53), "tex_scale": 2.8}
 		"paint":
 			p = {"tint": Color(0.21, 0.225, 0.215), "rough": 0.66, "metal": 0.18, "chips": 0.32, "chip_color": Color(0.13, 0.11, 0.1),
 				"grime": 0.55, "streaks": 0.25, "snow": 0.35, "mud": 0.8, "mud_y": Vector2(0.28, 0.7), "tex_scale": 1.6}

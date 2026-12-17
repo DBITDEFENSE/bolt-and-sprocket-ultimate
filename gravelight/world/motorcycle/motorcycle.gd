@@ -85,6 +85,7 @@ var _spin_f: float = 0.0
 var _spin_r: float = 0.0
 
 # the picture
+var fittings := preload("res://gravelight/world/motorcycle/krad_fittings.gd").new()
 var vis: Node3D = null                 # leans; placed between physics steps
 var steer_node: Node3D = null          # the front, turning about the steering axis
 var front_mesh: MeshInstance3D = null
@@ -159,6 +160,7 @@ func _ready() -> void:
 
 
 func fit_upgrades(levels: Dictionary) -> void:
+	fittings.fit(levels,vis,steer_node,front_wheel,rear_wheel)
 	_r = MotorcycleRules.tuned_ride(levels)
 	var previous := max_health
 	max_health = float(_blk("crash").health) + int(levels.get("armor", 0)) * float(_blk("garage").armor.hp)
