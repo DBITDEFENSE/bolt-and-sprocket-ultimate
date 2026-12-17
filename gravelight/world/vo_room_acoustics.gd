@@ -51,6 +51,8 @@ var _to: Dictionary = {}       # the values it goes to
 var _t: float = 1.0            # crossfade progress 0..1
 var _poll: float = 0.0
 var _map_ref: WeakRef = null
+var _rail: Node3D
+var _carry_sq := 0.0
 var _warned: Dictionary = {}
 
 
@@ -244,6 +246,8 @@ func _track_map() -> void:
 	if m == null or not m.is_inside_tree():
 		m = null
 		_map_ref = null
+		_rail = null
+		_carry_sq = 0.0
 		var cs: Node = get_tree().current_scene if is_inside_tree() else null
 		if cs is MapRoot:
 			m = cs
@@ -255,14 +259,38 @@ func _track_map() -> void:
 
 
 func _track_zone() -> void:
+	_carry_sq = 0.0
 	if map_id == &"" or not is_inside_tree():
 		return
 	var l: Node3D = _listener()
 	if l == null or not l.is_inside_tree():
 		return
+	# Both mines share the gameplay zone. Only the listener in the long
+	# haulage halls should get that room's larger, later reflections.
+	if map_id == &"map00_crossroads":
+		if not is_instance_valid(_rail) and _map_ref != null:
+			var map := _map_ref.get_ref() as Node
+			if map != null:
+				_rail = map.get_node_or_null("TheDeep/TwinGalleries") as Node3D
+		if is_instance_valid(_rail) and _rail.is_inside_tree():
+			var audio: Dictionary = _rail.cfg.get("audio", {})
+			if audio.get("enabled", false) and _rail.acoustic_zone(l.global_position) == &"TWIN_GALLERIES":
+				zone = &"TWIN_GALLERIES"
+				var carry := maxf(0.0, float(audio.get("carry_m", 0.0)))
+				_carry_sq = carry * carry
+				return
 	var z: StringName = ZoneVolume.zone_at(get_tree(), l.global_position)
 	if z != &"":
 		zone = z
+	elif zone == &"TWIN_GALLERIES":
+		zone = &"GALLERIES"
+
+
+## Recheck the source against the cached rail geometry, without scene lookups
+## or additional occlusion rays. A surface enemy can be only ten metres away.
+func creature_carries(at: Vector3, distance_sq: float) -> bool:
+	return preset_id == &"twin_galleries" and _carry_sq > 0.0 and distance_sq <= _carry_sq \
+			and is_instance_valid(_rail) and _rail.is_inside_tree() and _rail.acoustic_zone(at) == &"TWIN_GALLERIES"
 
 
 func _listener() -> Node3D:

@@ -55,6 +55,11 @@ func _run() -> void:
 	map.get_node("Gameplay/InnOpening").cancel()
 	RoundManager.stop()
 	_geometry()
+	var line := map.get_node("TheDeep/TwinGalleries")
+	_check(line.acoustic_zone(DECK) == &"TWIN_GALLERIES" and line.acoustic_zone(Vector3(10,-13.85,60)) == &"TWIN_GALLERIES" and line.acoustic_zone(Vector3(10,0,60)) == &"", "acoustic boundary on both decks and surface")
+	_check(line.shafts.size()==2 and line.fixtures.size()>12 and line.levels.size()==line.fixtures.size(), "lamp banks and shaft lights")
+	for fx: String in line.cfg.audio.samples:
+		_check(ZoneAmbience.resolvable(fx), "resolved ambience " + fx)
 	if _column(DECK):
 		player.global_position = DECK + Vector3.UP * 0.06
 		player.velocity = Vector3.ZERO

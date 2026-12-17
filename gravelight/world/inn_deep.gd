@@ -554,6 +554,8 @@ func _process(delta: float) -> void:
 			elif lit and lamp.global_position.distance_squared_to(at) < 144.0:
 				lamp.light_energy *= Generator.Atmosphere.wobble(now, lamp.global_position, steady)
 	gen.air.refresh(at, lit, steady)
+	if gallery != null:
+		line.refresh_air(at,now,lit,steady)
 	if at.y < -6:
 		if wet(at) and map.player.horizontal_speed() > 1 and not map.player.has_meta(&"deep_splash"):
 			AudioDirector.play_3d("water_splash",at)
@@ -566,8 +568,11 @@ func _process(delta: float) -> void:
 			map.player.remove_meta(&"deep_splash")
 		ambience -= pulse
 		if ambience<=0:
-			AudioDirector.play_3d(beds[bed%beds.size()],at+Vector3(2.4,1,-2),-6)
-			ambience = 4.2
+			if gallery != null and line.sound_at(at,bed):
+				ambience = float(line.cfg.audio.interval_s)
+			else:
+				AudioDirector.play_3d(beds[bed%beds.size()],at+Vector3(2.4,1,-2),-6)
+				ambience = 4.2
 			bed += 1
 
 ## The ground under a player's feet (map00.json "deep_ground"): wading the cistern slows you; Mole Rat Rum quickens a

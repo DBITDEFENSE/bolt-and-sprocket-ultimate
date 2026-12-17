@@ -32,7 +32,7 @@ Read [the plan](MASTER_PLAN.md), [decisions](DECISIONS.md) and [open issues](BLO
 - [x] 3.3 Make them grand
 - [x] 3.4 Layout rules
 - [x] 3.5 Process
-- [ ] 3.6 Atmosphere
+- [x] 3.6 Atmosphere
 - [ ] 3.7 Technical
 
 ## PART 4 - WHOLE-GAME FEEL PASS

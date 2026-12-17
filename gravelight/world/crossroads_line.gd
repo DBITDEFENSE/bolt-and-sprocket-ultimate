@@ -27,6 +27,8 @@ var cfg: Dictionary
 var art: Node3D
 var lift_gate: StaticBody3D
 var fixtures: Array[OmniLight3D] = []
+var levels := PackedFloat32Array()
+var shafts: Array[SpotLight3D] = []
 
 static func config() -> Dictionary:
 	return GLData.load_json("res://data/gravelight/crossroads.json").rail
@@ -83,6 +85,7 @@ func build(owner_deep: Node) -> void:
 		cage.name = "Winder"
 		add_child(cage)
 		cage.build(self)
+	_air()
 	visible = false
 
 func _process(_delta: float) -> void:
@@ -300,3 +303,75 @@ func paint(md: MapData) -> void:
 			var polys: Array[PackedVector2Array] = [poly]
 			md.zones.append({"id":"TWIN_GALLERIES","name":"Twin Galleries","polys":polys,"y_min":LOW-0.3,"y_max":Y+3.15})
 	md._textures[idx] = ImageTexture.create_from_image(img)
+
+## The private acoustic tag leaves the gameplay zone and objective checks intact.
+func acoustic_zone(pos: Vector3) -> StringName:
+	if pos.y > -5 or pos.y < LOW-0.5 or pos.z < 42 or pos.z > 75:
+		return &""
+	var p := Vector2(pos.x,pos.z)
+	for r in lower:
+		if r.has_point(p):
+			return &"TWIN_GALLERIES"
+	if pos.y >= Y-0.5:
+		for r in upper:
+			if r.has_point(p):
+				return &"TWIN_GALLERIES"
+	return &""
+
+func _air() -> void:
+	var settings: Dictionary = cfg.air
+	for lamp in fixtures:
+		levels.append(lamp.light_energy)
+	# The old bay controller handles quality, photosensitivity and distance.
+	for site: Vector3 in [Vector3(10,-8,54),Vector3(10,-8,66),Vector3(4,-11,63),Vector3(14,-11,64),
+			Vector3(-34,-8,60), Vector3(67,-8,64), Vector3(-65,-8,71),Vector3(96,-8,71)]:
+		var vent := Props.group(shell,"Air",site)
+		deep.gen.air._emitter(vent,&"LampDust",Vector3.ZERO,int(settings.motes),float(settings.dust_life_s),Vector2(0.022,0.022))
+	for site: Vector3 in [Vector3(-37,-7.4,61),Vector3(-31,-7.35,58),Vector3(9,-11,60),Vector3(4,-11,65)]:
+		var pipe := Props.group(shell,"Condensation",site)
+		deep.gen.air._emitter(pipe,&"PipeDrips",Vector3.ZERO,2,float(settings.drip_s),Vector2(0.018,0.08))
+	for x: float in [-2.8,22.8]:
+		var shaft := SpotLight3D.new()
+		shaft.position = Vector3(x,-2.12,60)
+		shaft.rotation_degrees = Vector3(-90,0,-14 if x<0 else 14)
+		shaft.spot_range = 11.2
+		shaft.spot_angle = settings.shaft_angle
+		shaft.light_energy = settings.shaft_energy
+		shaft.light_color = Color(cfg.cold)
+		shaft.light_volumetric_fog_energy = settings.scatter
+		shaft.distance_fade_enabled = true
+		shaft.distance_fade_begin = cfg.lamp_fade_m
+		shaft.distance_fade_length = float(cfg.lamp_end_m)-float(cfg.lamp_fade_m)
+		shell.add_child(shaft)
+		shafts.append(shaft)
+
+func refresh_air(eye: Vector3, clock: float, powered: bool, steady: bool) -> void:
+	if not visible:
+		return
+	var radius := float(cfg.air.flutter_m)
+	var gain := float(cfg.air.power_boost) if powered else 1.0
+	for i in fixtures.size():
+		var lamp := fixtures[i]
+		var target := levels[i] * gain
+		if not steady and lamp.position.distance_squared_to(eye) < radius*radius:
+			target *= preload("res://gravelight/world/deep_atmosphere.gd").wobble(clock,lamp.position,false)
+		if not is_equal_approx(lamp.light_energy,target):
+			lamp.light_energy = target
+	for s in shafts:
+		s.visible = not GLSettings.is_compat() and eye.distance_squared_to(s.position)<radius*radius*4
+
+func sound_at(at: Vector3,index: int) -> bool:
+	if not cfg.audio.enabled or acoustic_zone(at) == &"":
+		return false
+	var bank: Array = cfg.audio.samples
+	var key := str(bank[index%bank.size()])
+	var origin := Vector3(at.x,-7.5,at.z)
+	if key == "cellar_drip" and absf(at.x+34) < 8:
+		origin = Vector3(-37,-8.8,61)
+	else:
+		# Timber above, a distant collapse along the seam, and the return pulleys.
+		origin.y = minf(-6,at.y+2.6)
+		var side := -1.0 if index%2 else 1.0
+		origin.x += side*(12.0 if key=="blast_rumble_far" else 3.7)
+	AudioDirector.play_3d(key,origin,float(cfg.audio.db))
+	return true

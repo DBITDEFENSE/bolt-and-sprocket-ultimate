@@ -347,6 +347,11 @@ func play_3d(sound_name: String, at: Vector3, volume_db: float = 0.0, pitch_jitt
 	p.stop()
 	p.stream = stream
 	p.bus = ImmersionMix.routed_bus(sound_name, _bus(e), report)
+	var probe := ImmersionMix.probe_needed(sound_name)
+	if p.bus == &"SFX" and camera != null and (sound_name.begins_with("zombie_") \
+			or sound_name.begins_with("sprinter_") or sound_name == "bellringer_wheeze"):
+		p.bus = _creature_bus(at, distance_sq, true)
+		probe = probe or p.bus == ImmersionMix.ROOM_BUS
 	_apply_attenuation(p, e)
 	p.global_position = at
 	p.volume_db = _volume(e, volume_db)
@@ -356,7 +361,7 @@ func play_3d(sound_name: String, at: Vector3, volume_db: float = 0.0, pitch_jitt
 		p.volume_db -= 6.0 * far
 		p.attenuation_filter_cutoff_hz = lerpf(p.attenuation_filter_cutoff_hz, 2200.0, far)
 	p.play()
-	if distance_sq <= 28.0 * 28.0 and ImmersionMix.probe_needed(sound_name) and _pending_occlusion.size() < ImmersionMix.MAX_PROBES:
+	if distance_sq <= 28.0 * 28.0 and probe and _pending_occlusion.size() < ImmersionMix.MAX_PROBES:
 		_pending_occlusion[p] = true
 	# The layer keys never pass is_report. All copies still use the same voice limits.
 	if report and distance_sq < p.max_distance * p.max_distance:
@@ -386,6 +391,14 @@ func _ensure_occlusion_bus() -> void:
 	AudioServer.add_bus_effect(idx, low)
 
 
+func _creature_bus(at: Vector3, distance_sq: float, clear: bool) -> StringName:
+	if not clear:
+		return BEHIND_WALL
+	if GLVO.rooms != null and GLVO.rooms.creature_carries(at, distance_sq):
+		return ImmersionMix.ROOM_BUS
+	return &"SFX"
+
+
 ## Keep breaths and idle calls from talking over an attack or a grab.
 func creature_voice(body: Node3D, key: String, db: float, priority: int = 0, height: float = 1.55) -> void:
 	for slot: Variant in _mouths:
@@ -400,6 +413,7 @@ func creature_voice(body: Node3D, key: String, db: float, priority: int = 0, hei
 	var offset: Vector3 = Vector3.UP * height
 	var p: AudioStreamPlayer3D = play_3d(key, body.global_position + offset, db, 0.0)
 	if p != null:
+		_pending_occlusion.erase(p)  # Moving voices have their own probe below.
 		_mouths[p] = {"body": body, "offset": offset, "priority": priority, "timer": 0.0}
 
 
@@ -432,12 +446,15 @@ func _physics_process(delta: float) -> void:
 			continue
 		v.timer = 0.16
 		var camera: Camera3D = v.body.get_viewport().get_camera_3d()
-		if camera == null or camera.global_position.distance_squared_to(p.global_position) > p.max_distance * p.max_distance:
+		if camera == null:
+			continue
+		var distance_sq := camera.global_position.distance_squared_to(p.global_position)
+		if distance_sq > p.max_distance * p.max_distance:
 			continue
 		budget -= 1
 		var ray := PhysicsRayQueryParameters3D.create(camera.global_position, p.global_position, 1 | (1 << 8))
 		var clear: bool = camera.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
-		p.bus = &"SFX" if clear else BEHIND_WALL
+		p.bus = _creature_bus(p.global_position, distance_sq, clear)
 	# Give moving voices first call on the four existing rays. Spend at most two remaining
 	# probes on nearby footfalls and board sounds. Stolen voices drop out in _claim().
 	if budget > 0 and not _pending_occlusion.is_empty():

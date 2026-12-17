@@ -4,6 +4,8 @@ extends GutTest
 ## off. Headless: the effects' parameters are checked, nothing is listened to.
 
 const FX_PATH: String = "res://data/voice/fx.json"
+const Rail := preload("res://gravelight/world/crossroads_line.gd")
+const Mix := preload("res://gravelight/autoload/immersion_mix.gd")
 const MAX_WET: float = 0.18   # "you notice it when it is gone, not when it is on"
 
 var _setting_was: Variant = true
@@ -20,8 +22,12 @@ func after_each() -> void:
 	r.map_id = &""
 	r.zone = &""
 	r.listener = null
+	r._rail = null
+	r._carry_sq = 0.0
+	r._map_ref = null
 	r.cinema_preset = &""
 	r.refresh(true)
+	AudioDirector.stage_mix.poll_room(1.0, r.reverb())
 
 
 func _rooms() -> VORoomAcoustics:
@@ -86,6 +92,9 @@ func test_every_map_and_cutscene_set_has_a_room() -> void:
 	var mine := preload("res://gravelight/tools_src/gen_map00_deep.gd").new()
 	for centre: Vector3 in mine.bays:
 		ids[String(mine.zone(centre.y))] = true
+	# The Twin Galleries have a private room inside the GALLERIES game zone.
+	var line := _rail_fixture()
+	ids[String(line.acoustic_zone(Vector3(10,-10,61)))] = true
 	for m: Variant in maps.keys():
 		for z: Variant in ((maps[m] as Dictionary).get("zones", {}) as Dictionary).keys():
 			assert_true(ids.has(str(z)), "%s: zone %s exists in the map scenes" % [m, z])
@@ -99,6 +108,99 @@ func _scan_zone_ids(dir: String, into: Dictionary) -> void:
 				into[mt.get_string(1)] = true
 	for d: String in DirAccess.get_directories_at(dir):
 		_scan_zone_ids(dir + d + "/", into)
+
+
+func _rail_fixture() -> Rail:
+	var line := Rail.new()
+	line.name = "TwinGalleries"
+	line.cfg = Rail.config().duplicate(true)
+	for i in Rail.PITS:
+		var b: Array = Rail.BAYS[i]
+		line.upper.append(Rect2(b[0],b[1],b[2]-b[0],b[3]-b[1]))
+	line.lower.append(Rect2(-6,54,32,14))
+	var deep := Node3D.new()
+	deep.name = "TheDeep"
+	var map := Node3D.new()
+	map.add_child(deep)
+	deep.add_child(line)
+	add_child_autofree(map)
+	var volume := ZoneVolume.new()
+	volume.zone_id = &"GALLERIES"
+	volume.position = Vector3(10,-10,43)
+	volume.size = Vector3(30,5,20)
+	map.add_child(volume)
+	var r := _rooms()
+	GLSettings.values["vo_room_acoustics"] = true
+	r.map_override = &"map00_crossroads"
+	r._map_ref = weakref(map)
+	r._track_map()
+	r.listener = Camera3D.new()
+	map.add_child(r.listener)
+	(r.listener as Camera3D).make_current()
+	return line
+
+
+func _listen(at: Vector3) -> void:
+	var r := _rooms()
+	r.listener.global_position = at
+	r._track_zone()
+	r.refresh(true)
+	AudioDirector.stage_mix.poll_room(1.0, r.reverb())
+
+
+func test_rail_room_only_in_new_halls_and_on_winch_floor() -> void:
+	var line := _rail_fixture()
+	var r := _rooms()
+	_listen(Vector3(10,-9,41))
+	assert_eq(r.preset_id, &"mine_tunnel")
+	var tunnel_delay := r.reverb().predelay_msec
+	for p: Vector3 in [Vector3(-34,-9,61),Vector3(67,-9,61),Vector3(2,-13.85,60),Vector3(10,-9,50)]:
+		_listen(p)
+		assert_eq(r.preset_id, &"twin_galleries", str(p))
+		assert_gt(AudioDirector.stage_mix._room.predelay_msec, tunnel_delay)
+		assert_almost_eq(AudioDirector.stage_mix._room.wet, 0.22, 0.001)
+	assert_eq(ZoneVolume.zone_at(get_tree(), r.listener.global_position), &"GALLERIES")
+	r.set_cinema(&"room_wood")
+	assert_eq(r.preset_id, &"room_wood")
+	r.clear_cinema()
+	GLSettings.values["vo_room_acoustics"] = false
+	_listen(Vector3(10,-9,50))
+	assert_eq(r.preset_id, &"dry")
+	assert_eq(AudioDirector.stage_mix._room.wet, 0.0)
+	GLSettings.values["vo_room_acoustics"] = true
+	line.cfg.audio.enabled = false
+	_listen(Vector3(10,-9,50))
+	assert_eq(r.preset_id, &"mine_tunnel")
+
+
+func test_rail_gun_steps_and_nearby_creature_routes() -> void:
+	var line := _rail_fixture()
+	_listen(Vector3(10,-8.4,50))
+	var near := Vector3(15,-8.4,50)
+	var gun := AudioDirector.play_2d("gun_rifle")
+	var step := AudioDirector.play_3d("footstep_metal", Vector3(10,-10,50))
+	var call_near := AudioDirector.play_3d("zombie_groan", near)
+	var call_far := AudioDirector.play_3d("zombie_groan", Vector3(38,-8.4,50))
+	var above := AudioDirector.play_3d("zombie_groan", Vector3(10,1,50))
+	for voice in [gun,step,call_near]:
+		assert_not_null(voice)
+		if voice != null:
+			assert_eq(voice.bus, Mix.ROOM_BUS)
+	for voice in [call_far,above]:
+		assert_not_null(voice)
+		if voice != null:
+			assert_eq(voice.bus, &"SFX")
+	assert_eq(AudioDirector._creature_bus(near,25.0,false), AudioDirector.BEHIND_WALL)
+	assert_eq(AudioDirector._creature_bus(near,25.0,true), Mix.ROOM_BUS)
+	line.cfg.audio.carry_m = 4
+	_listen(Vector3(10,-8.4,50))
+	assert_eq(AudioDirector._creature_bus(near,25.0,true), &"SFX")
+	for voice in [gun,step,call_near,call_far,above]:
+		if voice != null:
+			voice.stop()
+	for layer in ["stage_contact|2d","stage_body|2d"]:
+		for voice in AudioDirector._voice_list(layer):
+			voice.stop()
 
 
 func test_the_preset_per_map_zone_and_shot() -> void:

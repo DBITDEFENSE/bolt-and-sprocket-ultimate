@@ -45,3 +45,9 @@ The [final audit](route_audit.json) removed unsupported waypoint reports on the 
 [As-built plan](../deep_built.svg). The three designs and scoring landed at e21bc75d3. 5e903f537 contains the collision blockout and the first passing 24-enemy wave. 221beb9a1 added the trestles, cage, machinery, sump and bunker after verification. 0bb6b2396 widened the original runs. The final 24-body chase reached all four approaches in 8.07 s without rescue or falls, dealt six hits and cleared the wave. The F6 bot collected all five parts, powered the field, completed the Ho 229, descended, earned five echoes, claimed Totenglocke and returned by all three shafts without teleporting.
 
 Use tools_src/verify_crossroads.ps1 -Deep to include the older mine, both vehicles and the new entries. The runner now requires the rendered result and rejects occupied floor probes. The last geometry check is [here](route_audit.json).
+
+## 3.6 Give the large galleries distinct acoustics and lit air
+
+Added a private acoustic zone to crossroads_line.gd, vo_room_acoustics.gd and vo_rooms.json. The working floor and both crossings have later reflections than the old mine. Nearby unobstructed creatures reach the reflection bus up to 18 m away. Closed stone still muffles them. The game still scores these as GALLERIES. inn_deep.gd and crossroads.json control the mine ambience, [overhead shafts](air_trestle.jpg), dust, steam and [drips](air_sump.jpg). Low effects and motion preferences suppress particle and lamp motion.
+
+The bridge and rendered 14,688-route tests passed. 24 audio tests passed 763 assertions including real cues, bus routing, distance and off switches. Muted automated runs cannot judge the final mix. Fire by the pump, then on the bridge. Listen for a longer tail and compare the footsteps of a zombie behind stone with one approaching directly.
