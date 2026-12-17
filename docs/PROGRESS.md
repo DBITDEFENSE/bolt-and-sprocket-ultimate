@@ -10,7 +10,7 @@ Read [the plan](MASTER_PLAN.md), [decisions](DECISIONS.md) and [open issues](BLO
 - [x] 1.3 End of the runway is bugged
 - [x] 1.4 Insta-death at ladders
 - [x] 1.5 Totenvogel fight
-- [ ] 1.6 Boss spawn location
+- [x] 1.6 Boss spawn location
 
 ## PART 2 - MAP FIXES AND A BETTER MAP
 

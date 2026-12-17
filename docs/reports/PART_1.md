@@ -27,3 +27,11 @@ The old guns relied on paid crews and the open-air fight had no reliable limit. 
 smoke_tv_station recorded 150 damage, one hit confirmation, correct host fire rate and restored camera. smoke_tv_landing shortened the trigger for testing, reached the ground at (-300, 2.5, 14), took 78 pistol hits and released round 14 exactly once. smoke_totenvogel --quick also passed an air kill and round release. The longer scripted pilot was still circling a landed ship when the original test hit its frame cutoff. Only the endurance scenario now gets the longer limit to exercise the old five-to-ten-minute airborne route. That long run still needs a repeat.
 
 [Gun position and sight](flak_manual.png)
+
+## 1.6 Verify nearby boss arrivals on both sides of the airfield gate
+
+smoke_near_boss demonstrated clear, connected, out-of-view placements for Koloss (9.18 m in the taproom), Foreman (5.62 m) and Totenross (8.30 m). Disabling navigation rejected spawning. Try turning toward the approach and holding a ladder landing. Scripted and stationary bosses retain their authored starts. See 922371546 and enemies/near_spawn.gd.
+
+### End-of-part checks
+
+The second map audit with the expanded cellar reached all 11,160 pairs, and smoke_field_rounds finished both waves again. [Before airfield](../baseline/airfield.jpg) and [runway](../baseline/runway.jpg) are reference shots from the [initial four frame samples](../baseline/frames.json). The changed jet navigation is invisible. Repeat with tools_src/verify_crossroads.ps1. See [detailed player checks](../part1_playtest.md).
