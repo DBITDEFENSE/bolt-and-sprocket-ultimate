@@ -3551,6 +3551,8 @@ func take_blast(amount: float, limb: StringName, weapon_id: StringName, by_playe
 func take_damage(amount: float, limb: StringName, weapon_id: StringName, by_player: int, kind: StringName = &"bullet", armor_piercing: bool = false) -> bool:
 	if puppet:
 		return _puppet_damage(amount, limb, weapon_id, by_player, kind, armor_piercing)
+	if GameState.map_id == &"test_range" and by_player == Net.local_player_id():
+		amount *= GameState.range_damage
 	if _dormant:
 		last_hit_bone = ""
 		return false   # T-192: a bled-out teammate's body that has not got up yet takes nothing

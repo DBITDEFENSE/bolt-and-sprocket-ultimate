@@ -3800,6 +3800,8 @@ func _on_explosion(pos: Vector3, radius: float) -> void:
 
 func _exit_tree() -> void:
 	if is_local and not is_bot:
+		if GameState.map_id == &"test_range" and get_parent() is MapRoot:
+			GameState.range_end()
 		RocketJump.local_armed = false   # T-294
 	if _vac_fx:
 		_set_vacuum_mix(false)

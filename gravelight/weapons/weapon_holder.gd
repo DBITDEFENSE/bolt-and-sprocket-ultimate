@@ -290,13 +290,11 @@ func set_hands(mode: StringName) -> void:
 	var was: StringName = hands_mode
 	hands_mode = mode
 	if mode != &"":
-		(_hand_r.get_node("Mesh") as MeshInstance3D).mesh = _hand_mesh(false, HANDS_GRIP, "fist")
-		(_hand_l.get_node("Mesh") as MeshInstance3D).mesh = _hand_mesh(true, HANDS_GRIP, "fist")
+		_refresh_grips()
 		ads_t = 0.0
 	elif was != &"":
 		if _model != null:
-			(_hand_r.get_node("Mesh") as MeshInstance3D).mesh = _hand_mesh(false, _grip_r_radius, "trigger")
-			(_hand_l.get_node("Mesh") as MeshInstance3D).mesh = _hand_mesh(true, _lh_radius, "open" if _lh_axis == "z" else "fist")
+			_refresh_grips()
 		_swap_t = maxf(_swap_t, SWAP_TIME * 0.7)
 
 
@@ -2105,8 +2103,7 @@ func _rebuild_gun_now() -> void:
 	_grip_r_radius = float(_model.get_meta("grip_r_radius", WeaponModels.HAND_R0))
 	_lh_axis = str(_model.get_meta("lh_axis", "z"))
 	_lh_radius = float(_model.get_meta("lh_radius", 0.024))
-	(_hand_r.get_node("Mesh") as MeshInstance3D).mesh = _hand_mesh(false, _grip_r_radius, "trigger")
-	(_hand_l.get_node("Mesh") as MeshInstance3D).mesh = _hand_mesh(true, _lh_radius, "open" if _lh_axis == "z" else "fist")
+	_refresh_grips()
 	_muzzle = _model.get_node("Muzzle") as Node3D
 	# One flash mesh per gun, reused for every shot (re-aimed and re-scaled per shot in _on_shot_fx).
 	_flash_t = 0.0
@@ -2187,6 +2184,23 @@ func cosmetic_entry(base: StringName) -> Dictionary:
 var _arms_char: StringName = &""
 ## T-302: the outfit the arms' sleeves and gloves follow (Arms.outfit_for: the player's equipped outfit).
 var _arms_outfit: String = ""
+
+
+## Swap the sleeves and both grips in place. Preserve the current weapon, reload and aim.
+func refresh_survivor() -> void:
+	if _hand_r == null or _hand_l == null:
+		return
+	_apply_arms()
+	_refresh_grips()
+
+
+func _refresh_grips() -> void:
+	if hands_mode == &"":
+		(_hand_r.get_node("Mesh") as MeshInstance3D).mesh = _hand_mesh(false, _grip_r_radius, "trigger")
+		(_hand_l.get_node("Mesh") as MeshInstance3D).mesh = _hand_mesh(true, _lh_radius, "open" if _lh_axis == "z" else "fist")
+	else:
+		(_hand_r.get_node("Mesh") as MeshInstance3D).mesh = _hand_mesh(false, HANDS_GRIP, "fist")
+		(_hand_l.get_node("Mesh") as MeshInstance3D).mesh = _hand_mesh(true, HANDS_GRIP, "fist")
 
 
 func _apply_arms() -> void:

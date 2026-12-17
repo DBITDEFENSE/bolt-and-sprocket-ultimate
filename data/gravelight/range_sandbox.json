@@ -1,0 +1,21 @@
+{
+  "min_damage": 0.1,
+  "max_damage": 100.0,
+  "max_money": 999999,
+  "max_count": 24,
+  "boss_cap": 3,
+  "clearance_m": 3.0,
+  "lanes_x": [22, 14, 30, 6, 38, 24, 16, 32, 8, 40],
+  "rows_z": [21, 24, 27],
+  "enemies": {
+    "ganger": {"label": "Gänger", "tier": "walk"},
+    "runner": {"label": "Running Gänger", "kind": "ganger", "tier": "run"},
+    "sprinter": {"label": "Sprinting Gänger", "kind": "ganger", "tier": "sprint"},
+    "crawler": {"label": "Crawler", "kind": "ganger", "crawler": true},
+    "glasshide": {"label": "Glasshide"},
+    "bellringer": {"label": "Bellringer"},
+    "suited": {"label": "Pressure Suit"},
+    "screamer": {"label": "Screamer"},
+    "foreman": {"label": "Foreman"}
+  }
+}

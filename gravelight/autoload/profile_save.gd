@@ -116,7 +116,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	# Quitting to the menu ends the match without a game-over: commit what was earned.
-	if not cur_match.is_empty() and bool(cur_match.get("active", false)) and GameState.phase == GameState.Phase.MENU:
+	if not cur_match.is_empty() and GameState.phase == GameState.Phase.MENU and (practice or _tracked()):
 		finish_match()
 
 
@@ -1445,9 +1445,10 @@ func _on_match_started(map_id: StringName) -> void:
 	_ensure_shape()
 	last_summary = {}
 	var no_prog: Array = _prog.get("no_progress_maps", [])
-	practice = EggMode.on() or GLFeel.deviates() or (Net.is_online() and bool(Net.lobby.get("cheats", false)))   # T-357: a saved feel preset, a hand-tuned value or a Cheats lobby is a practice match too
+	# Practice maps must block direct XP and record writes as well as match tracking.
+	practice = no_prog.has(String(map_id)) or EggMode.on() or GLFeel.deviates() or (Net.is_online() and bool(Net.lobby.get("cheats", false)))   # T-357: a saved feel preset, a hand-tuned value or a Cheats lobby is a practice match too
 	cur_match = {
-		"active": not no_prog.has(String(map_id)) and not practice,
+		"active": not practice,
 		"map": String(map_id), "character": String(GameState.character_id),
 		"xp": 0, "kills": 0, "headshots": 0, "revives": 0, "weapon_kills": {},
 		"perks": false, "doors": false, "special": false, "special_damage": false,
@@ -1687,7 +1688,8 @@ func finish_match() -> void:
 	var snap_before: Dictionary = {}
 	if tracked:
 		snap_before = cur_match["snap"] if cur_match.get("snap", null) is Dictionary else cosmetic_snapshot()
-	if map_key != "" and r > int(profile["best_round"].get(map_key, 0)) and not practice:
+	if map_key != "" and r > int(profile["best_round"].get(map_key, 0)) and not practice \
+			and not _prog.get("no_progress_maps", []).has(map_key):
 		profile["best_round"][map_key] = r
 	medal_judge = null
 	if not tracked:
@@ -1695,7 +1697,8 @@ func finish_match() -> void:
 			last_summary = {"practice": true}
 		practice = false
 		cur_match = {}
-		save_profile()
+		if not _prog.get("no_progress_maps", []).has(map_key):
+			save_profile()
 		return
 	var squad_rows: Array = _credit_squad_orders()   # before the match closes: their XP and rewards join this match
 	var progress_rows: Array = _progress_rows()

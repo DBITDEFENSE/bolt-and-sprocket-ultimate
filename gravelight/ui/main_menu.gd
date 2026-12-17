@@ -61,7 +61,7 @@ const LINK_HINTS: Dictionary = {
 	"Stats": "Your rank, career numbers, achievements and weapon camos.",
 	"Challenges": "Goals that pay XP and unlock calling cards and emblems.",
 	"Credits": "Who made this, and whose work it stands on.",
-	"Shooting Range": "Try every weapon with no zombies about.",
+	"Shooting Range": "Pause and open Settings to try weapons, change abilities and spawn zombies. No progress is saved.",
 	"Quit to Desktop": "Close the game.",
 	"Back": "",
 }

@@ -936,6 +936,49 @@ func summon_boss(enemy_id: StringName, at: Vector3) -> Node3D:
 	return z
 
 
+## Offline practice uses the flat firing lanes. Recheck each point against
+## live occupants, including bodies that were added in this same frame.
+func spawn_range(id: StringName, count: int, cfg: Dictionary) -> int:
+	if puppet_mode or Net.is_online() or not Net.is_authority() or GameState.map_id != &"test_range":
+		return 0
+	if get_parent().scene_file_path != "res://gravelight/maps/test_range/test_range.tscn" or not cfg.enemies.has(id):
+		return 0
+	var players := _alive_players()
+	if players.is_empty():
+		return 0
+	var row: Dictionary = cfg.enemies[id]
+	var kind := StringName(row.get("kind", id))
+	var boss := kind in [&"foreman", &"screamer"]
+	var occupied := active_zombies()
+	var limit := mini(count, int(cfg.max_count) - occupied.size())
+	if boss:
+		limit = mini(limit, int(cfg.boss_cap) - _count(&"foreman") - _count(&"screamer"))
+	else:
+		limit = mini(limit, _free.size())
+	var made := 0
+	for lane_z: float in cfg.rows_z:
+		for lane_x: float in cfg.lanes_x:
+			if made >= limit:
+				return made
+			var at := Vector3(lane_x, 0.04, lane_z)
+			if not NearSpawn._spaced(at, float(cfg.clearance_m), 0.5, players, occupied) or not spawn_spot_ok(at):
+				continue
+			var z: Zombie
+			if boss:
+				z = summon_boss(kind, at) as Zombie
+			else:
+				var spec := _spec_for(kind, RoundManager.take_extra_spawn())
+				spec.variant = _pick_variant()
+				spec.crawler = bool(row.get("crawler", false))
+				if row.has("tier"):
+					spec.tier = StringName(row.tier)
+				z = _activate_at(spec, at)
+			if z != null and z.is_active():
+				occupied.append(z)
+				made += 1
+	return made
+
+
 ## Extra waves (Heartstorm etc.) that don't count toward the round total but must die before it ends.
 ## enemy_id: ganger | glasshide | bellringer | foreman | screamer. Returns how many spawned.
 func spawn_special(enemy_id: StringName, count: int, points: Array) -> int:
