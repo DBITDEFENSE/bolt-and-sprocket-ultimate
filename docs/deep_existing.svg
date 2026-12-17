@@ -1,0 +1,271 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1680" height="1880" viewBox="0 0 1680 1880" role="img" aria-labelledby="title desc">
+  <title id="title">The Deep • Existing mine workings beneath Crossroads Inn</title>
+  <desc id="desc">North is up. All three plans use the same scale. The Galleries include a long Salt Drift north to the Ossuary and a Well Drift south to the Rope Well. From the Tally Room a lift descends to the Workings. Blasting the east seal in the Survey Office gives access to the last shaft and the Bottom. Shaft letters match the access table.</desc>
+  <defs>
+    <style>
+      text { font-family: "Segoe UI",Arial,sans-serif; fill:#e2ede9 }
+      .eyebrow { font-size:18px; font-weight:600; letter-spacing:3px; fill:#99bdca }
+      .heading { font-size:32px; font-weight:700; fill:#f9e5be }
+      .sub { font-size:21px; fill:#abc7cf }
+      .small { font-size:18px; fill:#abc7cf }
+      .room { font-size:18px; font-weight:600; text-anchor:middle; fill:#f6f6e8 }
+      .num { font-family:Consolas,monospace; font-size:17px; text-anchor:middle; fill:#99bdca }
+      .key { font-size:20px; font-weight:700; text-anchor:middle; fill:#11202a }
+      .name { font-size:21px; font-weight:600; fill:#f9e5be }
+      .gold { fill:#ffbf68 }
+      .entry { font-size:20px }
+      .walls { stroke:#a2c4c6; stroke-width:4; fill:#25434d }
+      .rule { fill:none; stroke:#3f5f69; stroke-width:2 }
+      .trace { fill:none; stroke:#82abae; stroke-width:2 }
+      .drift { font-size:17px; letter-spacing:3px; font-weight:700; fill:#e2ede9; text-anchor:middle }
+    </style>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M0 32V0H32" fill="none" stroke="#6c939e" opacity=".15"/>
+    </pattern>
+    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#682e28"/>
+      <path d="M2 0V8" stroke="#ff9078" stroke-width="4"/>
+    </pattern>
+    <rect id="bay" class="walls" x="-64" y="-64" width="128" height="128"/>
+    <!-- World scale 16 px/m. Each opening is 3.04 m between wall ends. -->
+    <g id="pass">
+      <rect x="-7" y="-24.32" width="14" height="48.64" fill="#25434d"/>
+      <path d="M-6 -24.32H6M-6 24.32H6" stroke="#a2c4c6" stroke-width="4"/>
+      <path d="M-14 0H14" stroke="#8fe2cf" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g id="seal">
+      <rect x="-7" y="-24.32" width="14" height="48.64" rx="2" fill="url(#hatch)" stroke="#ff9078" stroke-width="2"/>
+    </g>
+    <g id="shaft">
+      <circle r="17" stroke="#132731" stroke-width="4" fill="#ffbf68"/>
+    </g>
+    <g id="a"><use xlink:href="#shaft"/><text class="key" y="7">A</text></g>
+    <g id="b"><use xlink:href="#shaft"/><text class="key" y="7">B</text></g>
+    <g id="c"><use xlink:href="#shaft"/><text class="key" y="7">C</text></g>
+    <g id="d"><use xlink:href="#shaft"/><text class="key" y="7">D</text></g>
+    <g id="e"><use xlink:href="#shaft"/><text class="key" y="7">E</text></g>
+  </defs>
+
+  <rect width="1680" height="1880" rx="18" fill="#11202a"/>
+  <text class="eyebrow" x="56" y="48">KREUZWEG   /   MINE SURVEY     +     EXISTING LAYOUT</text>
+  <text x="54" y="111" class="heading" style="font-size:56px">The Deep</text>
+  <text x="346" y="107" class="sub">Crossroads Inn   /   26 bays   /   3 levels   /   5 shafts</text>
+  <g transform="translate(1240 77)">
+    <path d="M0 0H256" stroke="#f9e5be" stroke-width="6"/>
+    <path d="M128 0H256" stroke="#76949a" stroke-width="6"/>
+    <path d="M0 -8V8M128 -8V8M256 -8V8" stroke="#f9e5be" stroke-width="2"/>
+    <text class="num" y="32">0</text><text class="num" x="128" y="32">8</text><text class="num" x="256" y="32">16 m</text>
+  </g>
+  <g transform="translate(1594 77)">
+    <path d="M0 -16L-15 26L0 15L15 26Z" fill="#ffbf68"/>
+    <text class="room" y="-24">N</text>
+  </g>
+  <path class="rule" d="M56 135H1624M822 166V1798"/>
+
+  <!-- Galleries. World x,z maps to 210 + 16x, 1040 + 16z. -->
+  <text x="56" y="183" class="heading">I   Galleries</text>
+  <text x="768" y="181" text-anchor="end" class="sub">−10 m   /   18 bays   /   32 × 96 m</text>
+  <rect x="178" y="240" width="512" height="1536" fill="url(#grid)"/>
+  <g class="num">
+    <text x="113" y="222">Z / X</text>
+    <text x="242" y="222">2</text><text x="370" y="222">10</text>
+    <text x="498" y="222">18</text><text x="626" y="222">26</text>
+    <text x="113" y="310">−46</text><text x="113" y="438">−38</text>
+    <text x="113" y="566">−30</text><text x="113" y="694">−22</text>
+    <text x="113" y="822">−14</text><text x="113" y="950">−6</text>
+    <text x="113" y="1078">2</text><text x="113" y="1206">10</text>
+    <text x="113" y="1334">18</text><text x="113" y="1462">26</text>
+    <text x="113" y="1590">34</text><text x="113" y="1718">42</text>
+  </g>
+  <path class="rule" d="M150 304H178M150 432H178M150 560H178M150 688H178M150 816H178M150 944H178M150 1072H178M150 1200H178M150 1328H178M150 1456H178M150 1584H178M150 1712H178"/>
+  <g id="galleries">
+    <use xlink:href="#bay" x="498" y="304"/>
+    <use xlink:href="#bay" x="626" y="304"/>
+    <rect class="walls" x="466" y="368" width="64" height="768"/>
+    <path class="trace" stroke-dasharray="5 6" d="M466 496H530M466 624H530M466 752H530M466 880H530M466 1008H530"/>
+    <use xlink:href="#bay" x="242" y="1200"/>
+    <use xlink:href="#bay" x="370" y="1200"/>
+    <use xlink:href="#bay" x="498" y="1200"/>
+    <use xlink:href="#bay" x="242" y="1328"/>
+    <use xlink:href="#bay" x="370" y="1328"/>
+    <use xlink:href="#bay" x="498" y="1328"/>
+    <use xlink:href="#bay" x="626" y="1328"/>
+    <rect class="walls" x="338" y="1392" width="64" height="256"/>
+    <path class="trace" stroke-dasharray="5 6" d="M338 1520H402"/>
+    <use xlink:href="#bay" x="370" y="1712"/>
+    <g id="galleries-openings">
+      <use xlink:href="#pass" x="562" y="304"/>
+      <use xlink:href="#pass" transform="translate(498 368) rotate(90)"/>
+      <use xlink:href="#pass" transform="translate(498 1136) rotate(90)"/>
+      <use xlink:href="#pass" x="306" y="1200"/>
+      <use xlink:href="#pass" x="434" y="1200"/>
+      <use xlink:href="#pass" transform="translate(242 1264) rotate(90)"/>
+      <use xlink:href="#pass" transform="translate(370 1264) rotate(90)"/>
+      <use xlink:href="#pass" transform="translate(498 1264) rotate(90)"/>
+      <use xlink:href="#pass" x="306" y="1328"/>
+      <use xlink:href="#pass" x="434" y="1328"/>
+      <use xlink:href="#seal" x="562" y="1328"/>
+      <use xlink:href="#pass" transform="translate(370 1392) rotate(90)"/>
+      <use xlink:href="#pass" transform="translate(370 1648) rotate(90)"/>
+    </g>
+    <text class="room" x="498" y="298">Salt Drift<tspan x="498" dy="24" class="small">8 × 8 m</tspan></text>
+    <text class="room" x="626" y="343">Ossuary</text>
+    <use xlink:href="#c" x="649.52" y="291.2"/>
+    <rect x="474" y="661" width="48" height="182" fill="#25434d"/>
+    <text class="drift" transform="translate(505 752) rotate(-90)">SALT DRIFT</text>
+    <text class="room" x="242" y="1169">The Crawl</text>
+    <use xlink:href="#a" x="226.64" y="1200"/>
+    <text class="room" x="370" y="1194">Root<tspan x="370" dy="23">Hall</tspan></text>
+    <text class="room" x="498" y="1194" style="font-size:16px">Smugglers’<tspan x="498" dy="22">Chapel</tspan></text>
+    <text class="room" x="242" y="1308">Tally<tspan x="242" dy="22">Room</tspan></text>
+    <use xlink:href="#d" x="210" y="1360"/>
+    <text class="room" x="370" y="1322">Brine<tspan x="370" dy="23">Cistern</tspan></text>
+    <text class="room" x="498" y="1322">The<tspan x="498" dy="23">Collapse</tspan></text>
+    <text class="room" x="626" y="1334">Cache</text>
+    <rect x="347" y="1435" width="46" height="170" fill="#25434d"/>
+    <text class="drift" transform="translate(377 1520) rotate(-90)">WELL DRIFT</text>
+    <text class="room" x="370" y="1752">Rope Well</text>
+    <use xlink:href="#b" x="370" y="1712"/>
+  </g>
+  <g id="dimensions">
+    <path class="trace" d="M537 368H565M551 368V1136M537 1136H565M323 1392H296M309 1392V1648M296 1648H323"/>
+    <text x="571" y="744" class="name">4 × 48 m</text>
+    <text x="571" y="773" class="small">6 narrow bays</text>
+    <text x="286" y="1512" class="name" text-anchor="end">4 × 16 m</text>
+    <text x="286" y="1541" class="small" text-anchor="end">2 bays</text>
+    <text x="195" y="454" class="eyebrow">DIMENSIONS</text>
+    <path class="rule" d="M195 473H410"/>
+    <text x="195" y="514" class="heading">8 × 8 m</text>
+    <text x="195" y="542" class="sub">Standard bay</text>
+    <text x="195" y="612" class="heading">3.15 m</text>
+    <text x="195" y="640" class="sub">Ceiling height</text>
+    <text x="195" y="710" class="heading">3.04 m</text>
+    <text x="195" y="738" class="sub">Portal width</text>
+    <text x="195" y="808" class="heading">0.24 m</text>
+    <text x="195" y="836" class="sub">Wall per bay</text>
+    <path class="rule" d="M195 872H410"/>
+    <text x="195" y="909" class="small">Grid labels mark bay<tspan x="195" dy="25">centres in world metres.</tspan><tspan x="195" dy="34">East is +X.</tspan><tspan x="195" dy="25">North is −Z.</tspan></text>
+  </g>
+  <path class="trace" d="M187 1360H157V1418H167M397 1712H470"/>
+  <text class="small" x="175" y="1425">To level II</text>
+  <text class="sub" x="486" y="1706">To the surface</text>
+  <text class="small" x="486" y="1735">Well shaft at X 10, Z 42</text>
+
+  <!-- Workings. World x,z maps to 1040 + 16x, 144 + 16z. -->
+  <text x="870" y="183" class="heading">II   Workings</text>
+  <text x="1624" y="181" text-anchor="end" class="sub">−19 m   /   7 bays   /   32 × 16 m</text>
+  <g class="num">
+    <text x="943" y="222">Z / X</text>
+    <text x="1072" y="222">2</text><text x="1200" y="222">10</text>
+    <text x="1328" y="222">18</text><text x="1456" y="222">26</text>
+    <text x="943" y="310">10</text><text x="943" y="438">18</text>
+  </g>
+  <path class="rule" d="M980 304H1008M980 432H1008"/>
+  <g id="workings">
+    <use xlink:href="#bay" x="1072" y="304"/>
+    <use xlink:href="#bay" x="1200" y="304"/>
+    <use xlink:href="#bay" x="1328" y="304"/>
+    <use xlink:href="#bay" x="1456" y="304"/>
+    <use xlink:href="#bay" x="1072" y="432"/>
+    <use xlink:href="#bay" x="1200" y="432"/>
+    <use xlink:href="#bay" x="1328" y="432"/>
+    <use xlink:href="#pass" x="1136" y="304"/>
+    <use xlink:href="#pass" x="1264" y="304"/>
+    <use xlink:href="#seal" x="1392" y="304"/>
+    <use xlink:href="#pass" transform="translate(1072 368) rotate(90)"/>
+    <use xlink:href="#seal" transform="translate(1200 368) rotate(90)"/>
+    <use xlink:href="#pass" transform="translate(1328 368) rotate(90)"/>
+    <use xlink:href="#pass" x="1136" y="432"/>
+    <use xlink:href="#pass" x="1264" y="432"/>
+    <text class="room" x="1072" y="298">Pump<tspan x="1072" dy="23">Hall</tspan></text>
+    <text class="room" x="1200" y="298">Switch<tspan x="1200" dy="23">House</tspan></text>
+    <text class="room" x="1328" y="298">Survey<tspan x="1328" dy="23">Office</tspan></text>
+    <text class="room" x="1456" y="272">Winze</text>
+    <use xlink:href="#e" x="1456" y="304"/>
+    <text class="room" x="1072" y="412">Lift<tspan x="1072" dy="23">Shaft</tspan></text>
+    <use xlink:href="#d" x="1040" y="464"/>
+    <text class="room" x="1200" y="426">Rail<tspan x="1200" dy="23">Gallery</tspan></text>
+    <text class="room" x="1328" y="438">Sidings</text>
+  </g>
+  <path class="rule" d="M870 536H1624"/>
+  <text x="870" y="587" class="heading">III   The Bottom</text>
+  <text x="1624" y="585" text-anchor="end" class="sub">−27 m   /   1 bay   /   8 × 8 m</text>
+  <g id="bottom">
+    <use xlink:href="#bay" x="1456" y="692"/>
+    <use xlink:href="#e" x="1456" y="692"/>
+    <text class="room" x="1456" y="736">The Bottom</text>
+    <path class="trace" d="M1364 692H1392"/>
+    <text class="name" x="870" y="663">Last shaft</text>
+    <text class="sub" x="870" y="697">The ladder drops 8 m from the Winze.</text>
+    <text class="small" x="870" y="733">The ritual ends here at the Totenglocke altar.</text>
+    <text class="num" x="1456" y="782">X 26   Z 10</text>
+  </g>
+
+  <path class="rule" d="M870 812H1624"/>
+  <text x="870" y="865" class="heading">Shaft access</text>
+  <text x="1624" y="863" class="eyebrow" text-anchor="end">SQUAD UNLOCKS</text>
+  <text x="870" y="905" class="sub">Match letters across floors. Buy paid routes from the upper landing.</text>
+  <g transform="translate(892 962)">
+    <use xlink:href="#a"/>
+    <text class="name" x="39" y="-3">West Arch</text>
+    <text class="small" x="39" y="25">Undercroft → The Crawl</text>
+    <text class="entry" x="360" y="-3">Blast the upper seal or buy</text>
+    <text class="entry" x="360" y="25">a 350 Scrip charge.</text>
+    <path class="rule" d="M-22 45H732"/>
+  </g>
+  <g transform="translate(892 1049)">
+    <use xlink:href="#b"/>
+    <text class="name" x="39" y="-3">Rope Well</text>
+    <text class="small" x="39" y="25">Surface → Rope Well</text>
+    <text class="entry" x="360" y="7">1,000 Scrip</text>
+    <path class="rule" d="M-22 45H732"/>
+  </g>
+  <g transform="translate(892 1136)">
+    <use xlink:href="#c"/>
+    <text class="name" x="39" y="-3">Ossuary</text>
+    <text class="small" x="39" y="25">Church crypt → Ossuary</text>
+    <text class="entry" x="360" y="-3">1,000 Scrip. The crypt gate must</text>
+    <text class="entry" x="360" y="25">be open and free of a boss lock.</text>
+    <path class="rule" d="M-22 45H732"/>
+  </g>
+  <g transform="translate(892 1223)">
+    <use xlink:href="#d"/>
+    <text class="name" x="39" y="-3">Lift cage</text>
+    <text class="small" x="39" y="25">Tally Room → Lift Shaft</text>
+    <text class="entry" x="360" y="7">1,250 Scrip</text>
+    <path class="rule" d="M-22 45H732"/>
+  </g>
+  <g transform="translate(892 1310)">
+    <use xlink:href="#e"/>
+    <text class="name" x="39" y="-3">Last shaft</text>
+    <text class="small" x="39" y="25">Winze → The Bottom</text>
+    <text class="entry" x="360" y="-3">Blast the Winze seal or buy</text>
+    <text class="entry" x="360" y="25">a 350 Scrip charge.</text>
+  </g>
+  <path class="rule" d="M870 1375H1624"/>
+  <text x="870" y="1430" class="heading">Passages and gates</text>
+  <g transform="translate(892 1488)">
+    <use xlink:href="#pass"/>
+    <text class="entry" x="39" y="6">Open portal</text>
+    <use xlink:href="#seal" x="264"/>
+    <text class="entry" x="296" y="6">Blast seal</text>
+    <path d="M445 0H491" class="trace" stroke-dasharray="5 6"/>
+    <text class="entry" x="506" y="6">Open bay seam</text>
+  </g>
+  <g transform="translate(870 1560)">
+    <text class="name" y="0">Cache</text>
+    <text class="entry" x="146">The Collapse → Cache</text>
+    <text class="small" x="146" y="29">Optional. Blast for two dig sites and the echo shortcut.</text>
+    <text class="name" y="75">Rail</text>
+    <text class="entry" x="146" y="75">Switch House → Rail Gallery</text>
+    <text class="small" x="146" y="104">Optional. Blast for a direct return route.</text>
+    <text class="name" y="150">Winze</text>
+    <text class="entry" x="146" y="150">Survey Office → Winze</text>
+    <text class="small" x="146" y="179">Required for the last shaft. The charge crate is nearby.</text>
+    <text class="small gold" y="231">The Cache and Winze seals can release a buried enemy.</text>
+  </g>
+  <path class="rule" d="M56 1814H1624"/>
+  <text x="56" y="1852" class="small">Bay dimensions include walls. Interior fittings and surface structures are omitted.</text>
+  <text x="1624" y="1852" class="eyebrow" text-anchor="end">GRAVE LIGHT   /   PLAN  00</text>
+</svg>

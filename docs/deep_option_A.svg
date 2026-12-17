@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 460" width="900" height="460" font-family="Segoe UI, sans-serif">
+<title>Crossroads concept A / Headframe</title><rect width="900" height="460" fill="#11202a" rx="12"/>
+<text x="34" y="37" fill="#99bdca" font-size="13" letter-spacing="3">KREUZWEG    /    MINE SURVEY     +     A</text>
+<text x="34" y="75" font-weight="bold" font-size="29" fill="#f9e5be">Headframe</text>
+<path d="M108 295 H436 H792 M436 120 V295 M556 120 L436 295 M645 120 L436 295 " stroke="#76949a" stroke-width="19" fill="none" stroke-linejoin="round"/>
+<path d="M108 295 H436 H792" stroke="#ffb253" stroke-width="5" stroke-dasharray="14 4" fill="none"/>
+<rect x="380" y="251" width="112" height="65" rx="10" fill="#253d45" stroke="#efce91" stroke-width="3"/>
+<text x="436" y="290" text-anchor="middle" fill="#ffeecc" font-size="16">Lift hall</text>
+<circle cx="108" cy="295" r="11" fill="#ffdd97"/><text x="108" y="273" text-anchor="middle" font-size="16" fill="#ffffff">Airfield</text>
+<circle cx="792" cy="295" r="11" fill="#ffdd97"/><text x="792" y="273" text-anchor="middle" font-size="16" fill="#ffffff">Launch</text>
+<circle cx="436" cy="120" r="11" fill="#ffdd97"/><text x="436" y="98" text-anchor="middle" font-size="16" fill="#ffffff">Well / inn</text>
+<circle cx="556" cy="120" r="11" fill="#ffdd97"/><text x="556" y="98" text-anchor="middle" font-size="16" fill="#ffffff">Dynamo</text>
+<circle cx="645" cy="120" r="11" fill="#ffdd97"/><text x="645" y="98" text-anchor="middle" font-size="16" fill="#ffffff">Gate</text>
+<text x="34" y="405" fill="#e2ede9" font-size="16">Fastest to build. Every chase returns to the same junction.</text>
+<text x="34" y="435" fill="#ffbf68" font-size="13">DASHED   /   ORE LINE</text><text x="870" y="435" fill="#99bdca" text-anchor="end" font-size="13">ROUTING STUDY    /    NOT TO SCALE</text></svg>

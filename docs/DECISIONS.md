@@ -1477,3 +1477,4 @@ The Direct flight level defaults to mouse aim. An earlier build wrote the stick 
 - **2.8** Preserve reward odds and convert unusable supplies to coins. Place readable local boards above the original town signs.
 - **2.9** Enable wall culling and fade distant fixed lamps on all Crossroads tiers based on a four-view paired trial. Leave Windows startup recovery opt-in because it caps the worker pool for a match.
 - **2.10** Preserve existing HUD. Enforce the quarter-screen weapon limit and center clearance automatically in the mask test.
+- **3.1** Do 3.5's design and blockout gates before dressing 3.3. [Headframe](deep_option_A.svg) scored 12/20, [Perimeter](deep_option_B.svg) 15, [Twin galleries](deep_option_C.svg) 18. Choose C for cross-passages and separate chases on two levels. Keep the Bottom and Cache as guarded rewards.

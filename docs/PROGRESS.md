@@ -27,7 +27,7 @@ Read [the plan](MASTER_PLAN.md), [decisions](DECISIONS.md) and [open issues](BLO
 
 ## PART 3 - TUNNELS: FULL REDESIGN
 
-- [ ] 3.1 Audit
+- [x] 3.1 Audit
 - [ ] 3.2 Make them useful
 - [ ] 3.3 Make them grand
 - [ ] 3.4 Layout rules
