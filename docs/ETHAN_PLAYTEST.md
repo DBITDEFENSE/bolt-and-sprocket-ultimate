@@ -1,6 +1,6 @@
 # Crossroads Inn | Ethan's 24-round playtest
 
-See each phase commit for the complete file list. Tests use silent audio.
+See the commit and file index below. Tests use silent audio. [Last Call](../launcher/media/merge/T-442.mp4) is the 26 s launcher cut. The staged combat uses forced effect rolls. The launcher changes cover feed.json, main.js, package.json, tests/check.js, assets/news/merge_T-442.jpg and the film. Rebuild with tools/trailer/ethan_reel.py.
 
 ## 1 - Limit Windows shader workers before renderer startup
 
