@@ -193,7 +193,7 @@ func run() -> void:
 		await photo("courier",Vector3(-113,2.6,28.7),Vector3(-107.2,2.65,21.7))
 		var before := map.player.global_position
 		await photo("tunnel",Vector3(22.5,-1.68,-7),Vector3(20.64,-1.88,-7.6))
-		await photo("drift",Vector3(18.8,-8.4,-22.65),Vector3(16.28,-8.52,-22))
+		await photo("drift",Vector3(18.8,-8.4,-22.65),Vector3(15.28,-8.52,-22))
 		await photo("gallery",Vector3(9.7,-17.5,19.5),Vector3(9.25,-17.68,21.72))
 		map.player.global_position = before
 	var cycle := desk.cycle

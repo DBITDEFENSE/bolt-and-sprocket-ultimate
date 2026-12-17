@@ -31,3 +31,11 @@ The three new rooms replace a single repeated tunnel profile. The 32 × 28 m hea
 Code in headframe.gd, haul_lift.gd, gallery_branches.gd, rail_cart_art.gd, rail_cart.gd and crossroads_line.gd. All 24 cage checks and 26 cart checks with captures passed. Check the control lights, ride both ways, call the empty cage and down a rider near each landing. Ordinary travel remains available by ramp.
 
 All 24 runners reached attack windup in 8.48 s after dressing. [Repeated audit](hall_audit.json) passed 14,688 routes and 3,102 floor probes. The first pass found two polygons inside the buffers. Removed them from navigation. The second station capture confirmed overhead light on the lever. The first rendered startup after adding the geometry exited early. Both the two-worker recovery and subsequent normal Vulkan runs completed.
+
+## 3.4 Widen both drifts and mark shaft and rail destinations
+
+Widened the two drifts to 6 m structural width and a 4 m clear lane. Ends meet the room wall at 4 m and internal navigation now shares the full edge. The Bellwether and FG42 moved with the walls. The original charge seals retain their 3.04 m openings. The secret Dynamo hatch remains a short 2 m doorway in the existing paid room. All regular side routes in the new galleries are wider. See [Salt Drift](route_salt_bore.jpg), [Well Drift](route_well_bore.jpg), [enamel signs](route_markers.jpg) and [numbered airfield cover](route_air_hatch.jpg). Look for disturbed earth and boards at the eight new rises.
+
+Changed gen_map00_deep, deep_detail, gallery_signs, inn_deep, map00.json and associated fixtures. smoke_u36_deep checked both edges at ±1.95 m, the full walking volume and both gun boards. smoke_mine_solids found 309 clear polygon centers, 27 traversable joins and a real zombie walking around the ore cart. The co-op bot test descended, climbed out and returned both teammates to the surface with zero teleports. Follow them through the widened mouths, then look for the four access codes.
+
+The [final audit](route_audit.json) removed unsupported waypoint reports on the shared edges by extending collision skins 3 cm. All 14,688 route pairs connected. Both tunnel stock tests passed with 71 assertions.

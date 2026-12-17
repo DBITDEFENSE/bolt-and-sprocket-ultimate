@@ -116,6 +116,7 @@ func _ready() -> void:
 		line.build(self)
 		gallery = Hatches.new()
 		gallery.install(self, rail)
+		preload("res://gravelight/world/gallery_signs.gd").build(line)
 	var ammo := AmmoBox.new()
 	ammo.name = "TallyAmmo"
 	ammo.box_name = "Tally Room"
