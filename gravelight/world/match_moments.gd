@@ -640,8 +640,14 @@ func _hook_airship() -> void:
 	if not is_inside_tree():
 		return
 	var enc: Node = get_tree().get_first_node_in_group(&"totenvogel_encounter")
-	var ship: Object = enc.get("ship") if enc != null else null
-	if ship == null or not is_instance_valid(ship) or ship == _ship:
+	# A timer can outlive the last visit. Validate before assigning to an
+	# Object slot, since Godot rejects an already freed instance on assignment.
+	var current: Variant = enc.get("ship") if enc != null else null
+	if not is_instance_valid(current):
+		_ship = null
+		return
+	var ship: Object = current
+	if ship == _ship:
 		return
 	_ship = ship
 	if ship.has_signal(&"came_down") and not ship.is_connected(&"came_down", on_airship_down):

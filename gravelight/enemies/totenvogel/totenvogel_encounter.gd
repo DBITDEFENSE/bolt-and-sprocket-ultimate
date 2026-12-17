@@ -199,10 +199,18 @@ func net_begin(r: int, humans: int) -> void:
 	_build_visit(humans)
 
 
+# The hull retires itself after its flyover. An old visit can finish deletion
+# after the next ship has already been constructed.
+func _forget_ship(retiring: TotenvogelShip) -> void:
+	if retiring == ship:
+		ship = null
+
+
 func _build_visit(humans: int) -> void:
 	if ship != null and is_instance_valid(ship):
 		ship.queue_free()
 	ship = TotenvogelShip.new()
+	ship.tree_exiting.connect(_forget_ship.bind(ship), CONNECT_ONE_SHOT)
 	ship.setup(self, humans, puppet)
 	ship.lit_fn = _part_lit
 	add_child(ship)
