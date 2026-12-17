@@ -1,0 +1,46 @@
+{
+  "driver": "vulkan",
+  "gpu": "NVIDIA GeForce RTX 5090",
+  "preset": "ultra",
+  "resolution": "(1280, 720)",
+  "samples": {
+    "airfield": {
+      "fps": 272.4,
+      "living": 0,
+      "max_ms": 5.61,
+      "p95_ms": 4.42
+    },
+    "headframe": {
+      "fps": 256.6,
+      "living": 0,
+      "max_ms": 5.862,
+      "p95_ms": 4.81
+    },
+    "horde": {
+      "fps": 128.3,
+      "in_frustum": 24,
+      "living": 24,
+      "max_ms": 28.453,
+      "p95_ms": 9.22
+    },
+    "hub_horde": {
+      "fps": 109.5,
+      "in_frustum": 24,
+      "living": 24,
+      "max_ms": 13.13,
+      "p95_ms": 11.04
+    },
+    "inn": {
+      "fps": 91.2,
+      "living": 0,
+      "max_ms": 18.036,
+      "p95_ms": 16.95
+    },
+    "tunnels": {
+      "fps": 108.7,
+      "living": 0,
+      "max_ms": 13.514,
+      "p95_ms": 11.33
+    }
+  }
+}

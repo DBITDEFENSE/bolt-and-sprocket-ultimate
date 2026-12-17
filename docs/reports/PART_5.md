@@ -29,3 +29,42 @@ ho229_model.gd uses angle-dependent reflections, wear and scratches. The frame o
 | Panel | [Original](ho229_before_controls.png) | [Pedals and controls](ho229_after_controls.png) |
 
 Matched 1600×900 runtime captures. smoke_ho229_canopy passed hinge travel, fixed screen, reseating and hiding the pilot at the eye. Model and camera GUT passed 26/26. The near model remains inside the 35,000 triangle budget.
+
+## 5.3 Verify both Dynamo stairs, the service loop and the powered Crucible
+
+In b75fe3d3f, gen_map00.gd and gen_map00_dynamo.gd replaced a cramped 10 × 8 m bay with a 16 × 12 m hall. The ceiling rises from 3 to 4.2 m. The 192 m² footprint is 2.4 times the original. A raised Crucible and alternator anchor the room, with stone arches, barrels, work surfaces and wired lamps. dynamo_terminals.gd handles powered effects. The scene, minimaps, collision and navigation were rebuilt together.
+
+I kept a second stair so a player can draw a train around the machine and escape without retracing the entry. The shared Dynamo purchase opens both stairs. A breakable board panel adds a third route to Shaft 04 after paid access.
+
+| Camera | Before | After |
+|---|---|---|
+| Main room | [Old bay](dynamo_before_room.png) | [Hall](dynamo_after_room.png) · [Alternator](dynamo_after_generator.png) |
+| Entrance | [Stairs](dynamo_before_stairs.png) | [Stairs](dynamo_after_stairs.png) · [Service route](dynamo_after_service.png) · [Passage](dynamo_after_passage.png) |
+| Machine | [Original](dynamo_before_machine.png) | [Platform](dynamo_after_machine.png) |
+
+smoke_dynamo verified shared payment, switch, prompt, 5,000 Scrip, five-second forge, fifteen-second claim and upgraded gun return. Walkers followed both stairs up and down with recovery disabled. Physics rays sampled floor, ceiling and terrain.
+
+D3D12 Ultra 1920×1080 on RTX 5090, 300 frames per angle, wide / machine / wide repeat. Original 130.69 / 106.08 / 125.09 FPS, enlarged hall 95.08 / 80.60 / 103.78. Combined throughput fell about 23%. These early captures differ in viewing position and background load. With the later culling work, a fresh Vulkan run at the same resolution measured 163.78 / 157.33 / 160.98. Different drivers prevent assigning that gain to culling alone.
+
+All 22 GUT tests across four Crucible suites passed.
+
+### Round and map verification
+
+Both smoke_field_rounds waves cleared. The [route and floor report](part5_routes.json) counts paths with all doors open. It records possible collision issues separately. 14,688/14,688 connected, 3,088 floor probes supported. [Airfield](part5_horde.jpg) · [Bridge](part5_hub_horde.jpg).
+
+[Frame log](part5_frames.json) from NVIDIA GeForce RTX 5090 at 1280×720 Ultra on vulkan. Rates are throughput at fixed simulation ticks with VSync off. The longest frame includes transient stalls.
+
+| Station | Living | FPS | p95 ms | Max ms |
+|---|---:|---:|---:|---:|
+| Inn | 0 | 91.2 | 16.95 | 18.036 |
+| Airfield | 0 | 272.4 | 4.42 | 5.61 |
+| Mine | 0 | 108.7 | 11.33 | 13.514 |
+| Runway horde | 24 | 128.3 | 9.22 | 28.453 |
+| Shaft III | 0 | 256.6 | 4.81 | 5.862 |
+| Shaft III horde | 24 | 109.5 | 11.04 | 13.13 |
+
+### Playtest together
+
+- Compare a chart strike on a roof and on soil. Watch for the shock front and listen for the delayed report from different ranges. Repeat at the inn and check extraction.
+- Build the aircraft, inspect the closed seal and open it. Compare the gunsight during banking with the external view from the ground.
+- Take different stairs, pull the lever and lead a pack around the dais during the upgrade. Retrieve it before the timer and open the boarded service connection.

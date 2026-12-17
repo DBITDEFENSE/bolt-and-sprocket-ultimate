@@ -1493,3 +1493,4 @@ The Direct flight level defaults to mouse aim. An earlier build wrote the stick 
 - **4.7** Warm only the first two waves’ reachable surfaces. Keep bounded history by the existing fear.json calm.kpm_full saturation. Leave default worker count and visual effects intact. Measurements do not justify reducing either.
 - **5.1** Keep the existing intercept window, inn objective and buried-room cover. Use a swept accelerating final dive, staged pressure effects and two rubble batches. Tune v2_intercept.json → impact. Contact still exceeds 16.7 ms in some runs.
 - **5.2** Retain the aircraft’s anchors and budget. Split the forward screen from the hood and move the posts outside the gunsight. Keep the original under Git LFS and the separate local backup.
+- **5.3** Keep two independent stairs sharing one fee and let the paid hall reveal the hidden mine connection. Leave weapon cost, power and claim timers unchanged.
