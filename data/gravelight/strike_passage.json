@@ -1,0 +1,8 @@
+{
+  "hold_s": 0.48,
+  "reuse_s": 1.0,
+  "reward": 600,
+  "reach_m": 3.5,
+  "label_m": 46.0,
+  "light_m": 3.4
+}

@@ -143,6 +143,7 @@ func _host_tick(_delta: float) -> void:
 					_fail("missed the mid-flight restore")
 				if map.get_node("LaunchDesk").history.size()!=1:
 					_fail("missing or repeated environmental impact on host")
+				_check_passages(map)
 				_log("client selected, ruins present on host")
 				_goto("vote")
 			elif _step_t>40:
@@ -250,6 +251,7 @@ func _client_tick(_delta: float) -> void:
 					_fail("client missed the host's Hangar 01 impact")
 				else:
 					_log("client sees one shared Hangar 01 impact")
+				_check_passages(map)
 				_log("client sees ruins and open hangar")
 				_goto("vote")
 		"vote":
@@ -343,3 +345,8 @@ func _finish_host() -> void:
 	print("[evac_online] RESULT: %s" % ("PASS" if ok else "FAIL"))
 	Net.leave("")
 	get_tree().quit(0 if ok else 1)
+
+
+func _check_passages(map: MapRoot) -> void:
+	if not map.has_node("Strike_AIRFIELD/Entry") or not map.has_node("Strike_AIRFIELD/Return") or get_tree().get_nodes_in_group(&"strike_passages").size() != 2:
+		_fail("expected exactly one shared pair of Hangar 01 passage hatches")

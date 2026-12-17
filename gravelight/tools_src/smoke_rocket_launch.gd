@@ -130,6 +130,10 @@ func _run() -> void:
 	_p().velocity = Vector3.ZERO
 	RoundManager.debug_set_round(6)
 	await _until(func() -> bool: return RoundManager.current_round == 6 and RoundManager.state == RoundManager.State.ROUND, 30.0)
+	# Clearing the real horde ends the round immediately. Keep the test range
+	# live while we put exact blast targets in place, then release normally.
+	_root().director.set_physics_process(false) # holds otherwise feed reinforcements
+	RoundManager.set_hold(&"rocket_range", true)
 	RoundManager.to_spawn = 0
 	_root().director.kill_all(true)
 	var began: bool = await _until(func() -> bool: return rl.phase == RocketLaunch.Phase.SEQUENCE, 5.0)
@@ -179,6 +183,8 @@ func _run() -> void:
 	# the next round: a new rocket raised
 	RoundManager.to_spawn = 0
 	_root().director.kill_all(true)
+	RoundManager.set_hold(&"rocket_range", false)
+	_root().director.set_physics_process(true)
 	var next: bool = await _until(func() -> bool: return RoundManager.current_round == 7 and RoundManager.state == RoundManager.State.ROUND, 60.0)
 	_check(next, "round 7 begins")
 	var erecting: bool = await _until(func() -> bool: return rl.phase == RocketLaunch.Phase.ERECTING, 5.0)
