@@ -343,8 +343,12 @@ func build_route(k: String, row: Array) -> void:
 	if hi.y > -6:
 		_surface_routes.append(k)
 	var link := NavigationLink3D.new()
-	link.start_position = lo
-	link.end_position = hi
+	# Link the approach in front of the frame. A route into the middle of
+	# the old lift crosses a corner post, and large bodies clip the rungs.
+	var tuning: Dictionary = GLData.load_json("res://data/gravelight/crossroads.json").rail
+	var pad := float(tuning.lift_standoff_m if k == "lift" else tuning.climb_standoff_m)
+	link.start_position = lo + Vector3.FORWARD*pad
+	link.end_position = hi if hi.y > -6 else hi + Vector3.FORWARD*pad
 	link.bidirectional = true
 	link.enabled = false
 	link.navigation_layers = ClimbLink.climb_bit(1)

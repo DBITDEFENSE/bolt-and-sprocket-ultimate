@@ -51,3 +51,16 @@ Use tools_src/verify_crossroads.ps1 -Deep to include the older mine, both vehicl
 Added a private acoustic zone to crossroads_line.gd, vo_room_acoustics.gd and vo_rooms.json. The working floor and both crossings have later reflections than the old mine. Nearby unobstructed creatures reach the reflection bus up to 18 m away. Closed stone still muffles them. The game still scores these as GALLERIES. inn_deep.gd and crossroads.json control the mine ambience, [overhead shafts](air_trestle.jpg), dust, steam and [drips](air_sump.jpg). Low effects and motion preferences suppress particle and lamp motion.
 
 The bridge and rendered 14,688-route tests passed. 24 audio tests passed 763 assertions including real cues, bus routing, distance and off switches. Muted automated runs cannot judge the final mix. Fire by the pump, then on the bridge. Listen for a longer tail and compare the footsteps of a zombie behind stone with one approaching directly.
+
+## 3.7 Clear the mine lift approaches and benchmark the occupied hub
+
+Cut the old lift frame from the walking polygons. Moved the climb links forward of the rungs in inn_deep and put full-height wall occluders in crossroads_line. Config under rail in crossroads.json. The walk sweeps reported no remaining regular-zombie clips against TheDeep. The [map audit](part3_after.json) reached all 14,688 pairs with no unsupported, occupied or out-of-bounds polygon centers among 3,088. Large merged meshes, conditional geometry and interactables still appear among 545 manual-review candidates. A route connection does not prove every capsule can sweep every corner. The mine smoke passed the live cart detour and all 27 bay joins.
+
+[Final timings](part3_frames.json) at 720p Ultra, Vulkan on RTX 5090, were 84.6 FPS in the inn, 270.6 on the airfield, 116.9 in original tunnels, 100.8 for the surface horde, 261.2 in the [empty hub](part3_headframe.jpg) and 108.5 on the [bridge with 24 attackers](part3_hub_horde.jpg). The hub p95 was 10.32 ms and maximum 12.71 ms in the 120-frame sample. Both field waves passed.
+
+### Two-player checklist
+
+- Pay at a shaft, let the other player return and confirm the surface gate is still respected.
+- Run a figure eight with a horde using the Sump and B07. Call the lift from below. Check the regular exit, the winch stairs and a down mid-ride.
+- Open Dynamo normally, find its boards and retrace the service route. Check the original machine and the Bell quest.
+- Ride the shuttle in both directions, check both balances and try a reconnect mid-ride. Compare the echo on the bridge with the old Well Drift.

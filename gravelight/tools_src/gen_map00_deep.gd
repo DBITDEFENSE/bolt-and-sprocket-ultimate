@@ -166,6 +166,9 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 			solids.append(AABB(Vector3(-0.72, 0, 2.9), AmmoBox.FOOTPRINT))
 		if title == "Pump Hall":
 			solids.append(AABB(Vector3(-0.41, 0.74, -3.68), Vector3(0.82, 1.12, 0.64)))
+		if title in ["Tally Room","Lift Shaft"]:
+			# Keep both reinforced landing frames off the through route.
+			solids.append(AABB(Vector3(-3.17,0,1.02),Vector3(2.17,2.7,2.04)))
 		for shaft: Vector3 in cuts:
 			if shaft.y == centre.y and (shaft - centre).length() < 4 and routes[cuts[shaft]][1] == shaft:
 				solids.append(AABB(shaft - centre + Vector3(-0.68, 0, 0.43), Vector3(1.36, 2, 0.25)))

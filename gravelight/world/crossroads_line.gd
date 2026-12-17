@@ -163,6 +163,15 @@ func _edge(r: Rect2,h: float,axis: int,positive: bool) -> void:
 		var pos := Vector3(depth,Y+(sill+h)/2,mid) if axis == 0 else Vector3(mid,Y+(sill+h)/2,depth)
 		var size := Vector3(0.23,h-sill,length) if axis == 0 else Vector3(length,h-sill,0.23)
 		_box(pos,size,"m2_bunker_wet" if pos.x > 52 else "rock_dark")
+		# Only full-height, static walls can hide rooms. Never cap an
+		# opening, bridge, lift or cart lane with an occlusion volume.
+		if sill == 0 and length >= 4.0 and not GLSettings.is_compat():
+			var occluder := OccluderInstance3D.new()
+			var shape := BoxOccluder3D.new()
+			shape.size = size * 0.995
+			occluder.occluder = shape
+			occluder.position = pos
+			shell.add_child(occluder)
 
 func _basement() -> void:
 	var pit := Rect2(-6,54,32,14)

@@ -1,6 +1,6 @@
 {
   "rail": {
-    "enabled":true,"lift":true,"lift_s":3.4,"cart":true,"shaft_cost":750,"shaft_s":4.5,"secret_s":3.0,
+    "enabled":true,"lift":true,"lift_s":3.4,"cart":true,"climb_standoff_m":0.60,"lift_standoff_m":1.85,"shaft_cost":750,"shaft_s":4.5,"secret_s":3.0,
     "fare":250,"ride_s":9.0,"cooldown_s":20.0,
     "audio":{"enabled":true,"carry_m":18.0,"interval_s":5.6,"db":-9.0,"samples":["cellar_drip","amb_m4c_wood_creak","amb_m1_cable_creak","blast_rumble_far","amb_m4c_metal_creak"]},
     "air":{"motes":24,"dust_life_s":5.4,"drip_s":0.74,"power_boost":1.16,"flutter_m":15.0,"shaft_energy":4.9,"shaft_angle":19.0,"scatter":2.7},

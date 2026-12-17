@@ -119,10 +119,19 @@ func _run() -> void:
 	if "--flow" in OS.get_cmdline_user_args():
 		await _flow()
 	for key: String in VIEWS:
-		await _visit(key,VIEWS[key][0],VIEWS[key][1],key in ["inn","airfield","tunnels"])
+		await _visit(key,VIEWS[key][0],VIEWS[key][1],key in ["inn","airfield","tunnels","headframe"])
 	_form(RoundManager.max_active(),30)
 	await _visit("horde",ORIGIN+Vector3.UP*1.56,ORIGIN+Vector3(-14,1.13,0),true)
 	_release_reference()
+	if map.has_node("TheDeep/TwinGalleries"):
+		_form(RoundManager.max_active(),30)
+		for i in actors.size():
+			var z := actors[i]
+			z.global_position = Vector3(8.26 + (i%4)*1.16,-9.96,61.8+floori(i/4.0)*1.16)
+			z.look_at(Vector3(10,-9.96,47.5))
+			z.reset_physics_interpolation()
+		await _visit("hub_horde",Vector3(10,-8.44,47.5),Vector3(10,-8.81,60),true)
+		_release_reference()
 	var file := FileAccess.open(folder+"frames.json",FileAccess.WRITE)
 	file.store_string(JSON.stringify({"driver":RenderingServer.get_current_rendering_driver_name(),"gpu":RenderingServer.get_video_adapter_name(),"resolution":str(get_viewport().size),
 		"preset":GLSettings.values.get("graphics_preset"),"samples":timings},"  "))
@@ -151,12 +160,14 @@ func _visit(label: String, eye: Vector3, aim: Vector3, measure: bool) -> void:
 		times.sort()
 		timings[label] = {"fps":snappedf(120000000.0/(prev-start),0.1),"p95_ms":snappedf(times[113],0.01),
 			"max_ms":times.back(),"living":dir.living_count()}
-	if label == "horde":
+	if label == "horde" or label == "hub_horde":
 		var visible_enemies := 0
 		for actor in actors:
 			if actor.is_active() and cam.is_position_in_frustum(actor.global_position + Vector3.UP):
 				visible_enemies += 1
 		print("[tour] in frustum ",visible_enemies)
+		if timings.has(label):
+			timings[label]["in_frustum"] = visible_enemies
 		failed = failed or visible_enemies < RoundManager.max_active()
 	var ok := get_viewport().get_texture().get_image().save_jpg(folder+label+".jpg",0.91) == OK
 	failed = failed or not ok
