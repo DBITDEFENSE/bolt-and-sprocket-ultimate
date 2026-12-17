@@ -1,7 +1,6 @@
 # Master plan progress
 
-Read [the plan](MASTER_PLAN.md), [decisions](DECISIONS.md) and [open issues](BLOCKED.md) with this checklist before resuming. A checkbox requires a game run and relevant audits.
-
+Read [the plan](MASTER_PLAN.md), [decisions](DECISIONS.md) and [open issues](BLOCKED.md) with this checklist before resuming. A checkbox requires a game run and relevant audits. See the [final report and two-player checklist](FINAL_REPORT.md). The sustained frame-time target remains open.
 
 ## PART 1 - GAME-BREAKING BUGS
 

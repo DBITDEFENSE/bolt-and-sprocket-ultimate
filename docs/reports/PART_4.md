@@ -2,7 +2,7 @@
 
 ## 4.1 Keep firing sounds, cycling and reloads with the correct weapon
 
-In weapon_holder.gd, anonymous timers could reload a partially empty replacement gun. A buffered burst could follow a swap. Keep pending actions on the equipped instance, cancel on rebuild and reread the slot after selection. gunfeel.json gives the three pistols that shared a fallback distinct reports using the existing bank. Kept recoil, light, muzzle FX and brass responses.
+In weapon_holder.gd, anonymous timers could reload a partially empty replacement gun. A buffered burst could follow a swap. Keep pending actions on the equipped instance, cancel on rebuild and reread the slot after selection. gunfeel.json gives the three pistols that shared a fallback distinct reports using the existing bank. Kept recoil, light, muzzle FX and brass responses. The final tuning check exposed a fixed line-number range that had drifted. Widened the check through the entire cycle pose. Moved muzzle variation, support-hand angles, reach and damping defaults into gunfeel.json under viewmodel_fit. The gallery now owns the exact height test for footsteps. The 37-script rerun passed 373/373 along with the live weapon and field rounds scenes.
 
 Godot smoke_feel passed Heavy fire and actual input swaps, including swap-back, last shells, launcher, burst, reload controls and both sound layers. smoke_brass passed the surface cases. Audio ran on Dummy, so volume balance needs a listening pass.
 

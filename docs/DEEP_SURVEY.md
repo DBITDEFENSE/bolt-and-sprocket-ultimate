@@ -1,6 +1,6 @@
 # Crossroads | Underground survey
 
-[Measured floor plans](deep_existing.svg). North is decreasing Z. These plans use gen_map00_deep.gd bay centers. Floors sit at -10, -19 and -27 m. Interiors have 3.15 m of headroom throughout. Of 26 bays, 18 are nominally 8 by 8 m and eight drift sections are 4 by 8 m. Gross floor area is 1,408 m? before linings, shafts, pools and machinery. Ordinary room links are 3.04 m wide. Navigation loses a metre at each wall plus solid footprints. The first floor has 18 bays, the second seven and the last one.
+[Measured floor plans before the rebuild](deep_existing.svg). North is decreasing Z. These plans use gen_map00_deep.gd bay centers. Floors sit at -10, -19 and -27 m. Interiors have 3.15 m of headroom throughout. Of 26 bays, 18 are nominally 8 by 8 m and eight drift sections are 4 by 8 m. Gross floor area is 1,408 m² before linings, shafts, pools and machinery. Ordinary room links are 3.04 m wide. Navigation loses a metre at each wall plus solid footprints. The first floor has 18 bays, the second seven and the last one.
 
 | Deck | Use and access | Weak point |
 |---|---|---|
@@ -16,8 +16,8 @@ Scores run from 1 to 5. Pursuit, spread, access to rewards and build feasibility
 
 | Option | Pursuit | Spread | Rewards | Feasibility | Total |
 |---|---:|---:|---:|---:|---:|
-| [A ? Headframe](deep_option_A.svg) | 1 | 4 | 2 | 5 | 12 |
-| [B ? Perimeter](deep_option_B.svg) | 3 | 5 | 3 | 4 | 15 |
-| [C ? Twin galleries](deep_option_C.svg) | 5 | 5 | 5 | 3 | 18 |
+| [A - Headframe](deep_option_A.svg) | 1 | 4 | 2 | 5 | 12 |
+| [B - Perimeter](deep_option_B.svg) | 3 | 5 | 3 | 4 | 15 |
+| [C - Twin galleries](deep_option_C.svg) | 5 | 5 | 5 | 3 | 18 |
 
 Choose C. Put the cage and drop at the crossing, the narrow rail line in a broad southern aisle, flood works on the west and a wartime shelter on the east. Both return routes tie back into the Well. Place a separate access at each end. Preserve existing bell requirements and seals. The public galleries must be usable even if a squad has not opened Dynamo. Provide a separate route to the paid cellar. The bike has no surface ramp. Keep the ore line clear for the fast-travel carriage.

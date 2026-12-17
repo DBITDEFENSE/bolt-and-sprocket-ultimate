@@ -1,6 +1,10 @@
 # NEEDS DEVIN
 
-## Grave Light playtest | 17 December
+## Crossroads two-player playtest | 17 December
+
+Use the [new checklist](../docs/FINAL_REPORT.md#two-player-playtest). Watch for late-round slowdowns at normal resolution, especially on the bridge. Two physical machines, speakers and a controller are still needed to verify reconnects, mix and rumble. No new assets or purchases were made.
+
+## Earlier Grave Light playtest | 17 December
 
 - Try the [Crossroads route](../docs/grave_light_playtest.md) and check the new reloads and first-person body at your preferred FOV.
 - Listen for the Krad crash cue and try a garage purchase and reconnect with a teammate on another machine. Local checks used silent audio and simulated host requests.
