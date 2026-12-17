@@ -57,6 +57,10 @@ func _ready() -> void:
 	interact_offset = Vector3(0, 1.0, 0)
 	super._ready()
 	add_to_group(&"ladders")
+	add_to_group(&"ladder_exits")   # includes the Deep's paid passages, which leave "ladders"
+	# Let the player process Jump while still carried. Otherwise this same
+	# press can also jump off the landing after the climb is cancelled.
+	process_physics_priority = 1
 	set_physics_process(false)
 
 
@@ -151,6 +155,9 @@ func climb(player: Player) -> void:
 		"pitch_k": -0.26 if down else 0.14, "gun": false,
 		"held": [r0, r0 - RUNG], "prev": [r0, r0 - RUNG], "reach": [1.0, 1.0]}   # right hand a rung above the left
 	player.begin_carry(self)
+	if player.is_local and not player.is_bot and not player.bot_driven:
+		player.prompt_text = "[%s] %s" % [prompt_key(&"jump"), "Return to the top" if down else "Drop back down"]
+		_busy[player.player_id]["hint"] = player.prompt_text
 	if player.weapons != null:
 		player.weapons.set_hands(&"climb")
 		player.weapons.hands_shoulder = 0.1
@@ -164,9 +171,34 @@ func _rung_sound() -> String:
 
 func _physics_process(delta: float) -> void:
 	for pid: Variant in _busy.keys():
+		if not is_instance_valid(_busy[pid]["p"]):
+			_busy.erase(pid)
+			continue
 		_tick(pid, _busy[pid], delta)
 	if _busy.is_empty():
 		set_physics_process(false)
+
+
+## Both hands hold the rungs. Jump returns to the actual mount point,
+## since a scripted shaft may pass through solid slabs between landings.
+func abort_climb(p: Player) -> bool:
+	if not is_instance_valid(p) or p.carry != self or not is_climbing(p) or p.downed:
+		return false
+	var st: Dictionary = _busy[p.player_id]
+	p.global_position = st["from"]
+	p.rotation.y = st["yaw0"]
+	p.reset_physics_interpolation()
+	_release(p, st)
+	p.land_dip(1.6)
+	return true
+
+
+func _release(p: Player, st: Dictionary) -> void:
+	if st.has("hint") and p.prompt_text == st["hint"]:
+		p.prompt_text = ""
+	if p.carry == self:
+		p.end_carry(self)
+	_busy.erase(p.player_id)
 
 
 ## The hands on the real rungs: each holds its rung while the body moves past it, lets go once the rung has slid to
@@ -195,12 +227,13 @@ func _tick_hands(st: Dictionary, eye: float, delta: float) -> Array:
 	return out
 
 
-func _tick(pid: Variant, st: Dictionary, delta: float) -> void:
+func _tick(_pid: Variant, st: Dictionary, delta: float) -> void:
 	var p: Player = st["p"] as Player
-	if p == null or not is_instance_valid(p) or not p.is_alive() or p.carry != self:
-		if p != null and is_instance_valid(p) and p.carry == self:
-			p.end_carry(self)   # downed on the rungs: the body is left where it is, physics takes it
-		_busy.erase(pid)
+	if not p.is_alive() or p.carry != self:
+		_release(p, st)
+		return
+	if p.is_local and not p.is_bot and not p.bot_driven and not GameState.input_blocked and Input.is_action_just_pressed(&"jump"):
+		abort_climb(p)
 		return
 	st["t"] = float(st["t"]) + delta
 	var t: float = st["t"]
@@ -274,10 +307,8 @@ func _tick(pid: Variant, st: Dictionary, delta: float) -> void:
 			p.weapons.set_hands(&"")
 	else:
 		p.global_position = to_pos
-		p.velocity = Vector3.ZERO
-		p.end_carry(self)
+		_release(p, st)
 		p.land_dip(2.2 if down else 1.6)
-		_busy.erase(pid)
 		return
 	p.global_position = pos
 	p.velocity = Vector3.ZERO

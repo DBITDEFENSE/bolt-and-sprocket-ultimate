@@ -2,6 +2,8 @@
   "max_health": 100,
   "ironhide_max_health": 250,
   "zombie_hit_damage": 50,
+  "enemy_hit_grace_s": 0.4,
+  "dismount_grace_s": 1.25,
   "regen_delay": 4.0,
   "regen_per_second": 60.0,
   "walk_speed": 4.5,

@@ -692,7 +692,7 @@ func send_player_op(pid: int, op: StringName, args: Array) -> void:
 func _apply_bot_op(p: Player, op: StringName, args: Array) -> void:
 	match op:
 		&"hit":
-			p.take_hit(float(args[0]), null)
+			p.take_hit(float(args[0]), null, Vector3.INF, -1.0, args.size() > 1 and bool(args[1]))
 		&"status":
 			p.apply_status(StringName(str(args[0])), float(args[1]))
 		&"knock":
@@ -1259,7 +1259,7 @@ func _apply_op(op: StringName, args: Array) -> void:
 		&"sprinter_release":
 			p.release_sprinter(args[0] as Vector3)
 		&"hit":
-			p.take_hit(float(args[0]), null)
+			p.take_hit(float(args[0]), null, Vector3.INF, -1.0, args.size() > 1 and bool(args[1]))
 		&"status":
 			p.apply_status(StringName(str(args[0])), float(args[1]))
 		&"knock":

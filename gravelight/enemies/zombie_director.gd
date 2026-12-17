@@ -118,6 +118,31 @@ func recompute_nav_mask() -> void:
 	nav_mask = m
 
 
+# Shared once per tick, including dynamically generated mine passages.
+var _exit_frame: int = -1
+var _exits := PackedVector3Array()
+
+
+func landing_near(feet: Vector3) -> Vector3:
+	var frame := Engine.get_physics_frames()
+	if frame != _exit_frame:
+		_exit_frame = frame
+		_exits.clear()
+		for ladder: LadderClimb in get_tree().get_nodes_in_group(&"ladder_exits"):
+			_exits.append(ladder.to_pos)
+		for zip: ZipLine in get_tree().get_nodes_in_group(&"ziplines"):
+			_exits.append(zip.to_pos)
+			_exits.append(zip.top_landing())
+	var best := Vector3.INF
+	var distance := 1.65 * 1.65
+	for point: Vector3 in _exits:
+		var d := feet.distance_squared_to(point)
+		if d < distance and absf(point.y - feet.y) < 0.65:
+			best = point
+			distance = d
+	return best
+
+
 func _physics_process(delta: float) -> void:
 	Zombie.repath_budget = int(GLData.table("enemies")["repath"]["budget_per_frame"])
 	_update_flicker(delta)

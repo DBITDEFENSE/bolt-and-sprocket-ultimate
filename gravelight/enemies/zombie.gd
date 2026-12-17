@@ -1203,6 +1203,37 @@ func _ladder_reached(link: NavigationLink3D, start: Vector3, end: Vector3) -> vo
 		_ladder_begin(link, start, end, false)
 
 
+const EXIT_RADIUS := 1.12
+
+
+# Back up under normal collision, never over an edge. At the exact centre,
+# fan out by instance so arrivals don't all push in the same direction.
+func _step_off_exit(exit: Vector3, delta: float) -> bool:
+	var away := global_position - exit
+	away.y = 0
+	var gap := EXIT_RADIUS - away.length()
+	if gap <= 0.005:
+		return false
+	if away.length_squared() < 0.01:
+		away = Vector3.RIGHT.rotated(Vector3.UP, float(get_instance_id() % 13) * TAU / 13.0)
+	var space := get_world_3d().direct_space_state
+	for turn: float in [0.0, 0.78, -0.78, 1.48, -1.48]:
+		var dir := away.normalized().rotated(Vector3.UP, turn)
+		var step := dir * minf(gap + 0.15, 0.55)
+		var at := global_position + step
+		var floor_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(
+				at + Vector3.UP * 0.3, at + Vector3.DOWN * 0.45, LAYER_WORLD))
+		if floor_hit.is_empty() or test_move(global_transform, step):
+			continue
+		_safe_vel = Vector3.ZERO
+		velocity = dir * minf(2.3, gap / maxf(0.001, delta))
+		_apply_gravity(delta)
+		move_and_slide()
+		_face(exit)
+		return true
+	return false
+
+
 ## One chase tick at a ladder's foot. True while it owns the body (standing, waiting for room on the rungs).
 func _ladder_wait_tick(delta: float) -> bool:
 	var link: NavigationLink3D = _ladder_wait
@@ -1221,7 +1252,9 @@ func _ladder_wait_tick(delta: float) -> bool:
 		_ladder_wait = null
 		force_repath()
 		return false
-	if _flat_dist(_ladder_wait_from) > 0.9:
+	if _flat_dist(_ladder_wait_from) < EXIT_RADIUS:
+		_step_off_exit(_ladder_wait_from, delta)
+	elif _flat_dist(_ladder_wait_from) > EXIT_RADIUS + 0.25:
 		_nav_move(_ladder_wait_from, speed, delta, 0.5)   # shoved off the foot: back to it
 	else:
 		_halt(delta)
@@ -1451,13 +1484,33 @@ func _update_chase(delta: float) -> void:
 		return
 	var to_t: Vector3 = target.global_position - global_position
 	var dist: float = to_t.length()
+	# Leave room to dismount. Crossing a landing to reach another floor
+	# is still allowed, as are normal melee strikes from outside the ring.
+	var at_exit := false
+	if director is ZombieDirector and (dist < 3.0 or target.carry is LadderClimb or target.carry is ZipLine):
+		var landing := (director as ZombieDirector).landing_near(global_position)
+		if landing.is_finite():
+			var riding := false
+			if target.carry is LadderClimb:
+				var ladder := target.carry as LadderClimb
+				riding = minf(landing.distance_to(ladder.global_position), landing.distance_to(ladder.to_pos)) < 1.8
+			elif target.carry is ZipLine:
+				var zip := target.carry as ZipLine
+				riding = minf(landing.distance_to(zip.top_landing()), landing.distance_to(zip.to_pos)) < 1.8
+			at_exit = riding or landing.distance_to(target.global_position) < 0.65
+			if at_exit and _step_off_exit(landing, delta):
+				return
+			if at_exit and (riding or (_attack_cd > 0.0 and dist < _attack_range())):
+				_halt(delta)
+				_face(target.global_position)
+				return
 	if _update_hop(delta, dist):
 		return
 	if _sprinter():
 		if _try_vault(delta):
 			return
 		var g: Dictionary = _anim["attack"]["grab"]
-		if dist <= float(g.pounce_m) and absf(to_t.y) < 0.95 and _attack_cd <= 0.0 and _frost_t <= 0.0 \
+		if not at_exit and dist <= float(g.pounce_m) and absf(to_t.y) < 0.95 and _attack_cd <= 0.0 and _frost_t <= 0.0 \
 				and is_on_floor() and arms_lost() == 0 and target.can_be_caught() and _clear_to(target):
 			_enter(State.ATTACK, true)
 			return
@@ -1791,6 +1844,8 @@ func _update_attack(delta: float) -> void:
 			_face(global_position + _lunge_dir)
 		if lunging and _attack_locked and _state_t < windup + 0.15:
 			var gap := to_t.dot(_lunge_dir) - 0.9
+			if director is ZombieDirector and (director as ZombieDirector).landing_near(global_position).is_finite():
+				gap = 0.0
 			if gap > 0.001:
 				var travel := float(_cfg.get("lunge_distance", 2.0 if enemy_id == &"bellringer" else 1.2))
 				var leap := minf(gap / maxf(delta,0.001), travel / (windup * 0.5 + 0.15))
