@@ -1,5 +1,9 @@
 # Zombie overhaul asset usage
 
+## One Front concept references
+
+[Three original A-poses and prompts](docs/u39/concepts/) were generated with the built-in image tool. They are internal modelling references in a Godot-ignored directory, excluded from the game. See SOURCE.txt, LICENSE.txt and [the pipeline](docs/u39/MODELS.md) for provenance and the status of the mesh generators. The Blender proof uses the existing licensed Bellringer. No third-party model or generator output was added.
+
 The [Crossroads winder operator](tools_src/blender/characters/winder/README.md) uses five original AI-generated
 reference views and a Blender mesh fitted to ZombieRig. Its [source record](assets/ours/characters/winder/SOURCE.txt)
 lists the build inputs. The Godot gallery loads the existing animation library separately.

@@ -1,0 +1,1 @@
+Internal design references only. Exclude from game exports and marketing. No third-party artwork or texture license granted. Clear any derived mesh, weights, model toolchain and platform disclosure before commercial distribution.

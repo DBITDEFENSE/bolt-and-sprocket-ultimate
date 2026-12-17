@@ -1,6 +1,8 @@
 # PROGRESS
 
-RESUME HERE: 2026-12-17. One Front section 0 survey and plan on u39-00, based on playtest/ethan-crossroads during trailer and validation. Next section 1 in .wt/u39-01. Read docs/u39/PLAN.md and docs/work_orders/UPDATE_39.md. Check the 209-scene preflight and full GUT logs in the gravelight checkout, finish playtest trailer integration and merge only after green checks.
+RESUME HERE: 2026-12-17. One Front section 1 commercial fallback on u39-01. Next u39-02 in .wt/u39-02, build and smoke the three guardians using docs/u39/PLAN.md, the existing Drowned Bell authority and original performers. Keep Requiem and all ten existing quest digests unchanged. Full playtest preflight still gates merges. Check .smoke_logs/preflight_ethan209/summary.json in the gravelight checkout.
+
+Section 1 has three concept fronts, Blender character and metal checks, plus the exact model exceptions in morning/NEEDS_DEVIN.md. T-449 and T-450. No generator weights installed.
 
 Update 39 section 0 measured both packed maps, 31 doors and 16 navigation links. The original master worktree has local changes. The remote base is 88a45bae9. See docs/u39/SURVEY.json and T-443 to T-448.
 Previous checkpoint 2026-12-17. All 23 items across Parts 1-4 are on pass/immersion-overhaul. See [the playtest guide](docs/grave_light_playtest.md) for results, limitations and controls. Each numbered item has its own commit. Follow-ups cover co-op bike state, reload tuning and Ashlight clearance. No new character assets were acquired. Final GUT run passed 3,966/3,966 tests across 385 scripts. Exit cleanup diagnostics are recorded in the guide. The 17 December morning report links the final playtest route.

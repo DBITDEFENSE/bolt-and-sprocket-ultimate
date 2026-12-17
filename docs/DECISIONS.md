@@ -1542,3 +1542,7 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-447 | Encounters**. Use the three Inn altars and the original workers behind them. Leave all ten frozen JSON quest digests and the separate Requiem punishment untouched. The staged fight designs and counterplay targets are in PLAN.md. Do not promote the joined map before a measured score of at least 78/84.
 
 **T-448 | War**. Preserve the ten-round Sherman arc at 25-35 and army decision at 30. The proposed heavy encounter from 16 uses a 14% roll, four-round lockout and telegraphed weak rear to avoid competing with set pieces. Keep war effects within the combat visibility budget.
+
+**T-449 | Organic art**. Use internal original A-poses. No stock image-to-mesh output ships while gated, noncommercial, research-only or territory restrictions remain unresolved. Use the existing licensed performers as explicit stand-ins. Validate the fitted MZ mesh, weights and baked textures with Blender and separate review LODs. Preserve the animation library.
+
+**T-450 | Metal art**. Reuse the game's UV, pivot and material convention. Export matching named GLB hierarchies at three levels so moving turrets and perk hardware keep their pivots. Fail an oversized export before import.
