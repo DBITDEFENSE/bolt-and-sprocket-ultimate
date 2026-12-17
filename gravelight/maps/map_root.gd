@@ -44,6 +44,7 @@ var pause_menu: PauseMenu
 var session: NetMatch = null
 var squad: BotSquad = null
 var _online: bool = false
+var departure: Node
 
 
 ## `p` pulled inside drop_bounds by `margin` (unchanged when the map has no bounds or `p` is already inside).
@@ -229,6 +230,9 @@ func _ready() -> void:
 	_spawn_intel.call_deferred()
 	if Campaign.active:
 		ExfilPoint.spawn(self)   # the campaign's exfil beacon, from this map's json "exfil" block (T-033)
+	var extraction := preload("res://gravelight/world/extraction/extraction.gd").new()
+	extraction.name = "Extraction"
+	add_child(extraction)
 	if map_id==&"map00_crossroads" and has_node("Gameplay/RocketLaunch"):
 		preload("res://gravelight/world/field_case.gd").populate(self)
 		var evacuation := preload("res://gravelight/world/airfield/evac_bomber.gd").new()
@@ -529,7 +533,17 @@ func _on_player_downed(pid: int) -> void:
 	_game_over()
 
 
+## One departure can win, even if two ballots complete in one physics tick.
+func claim_departure(provider: Node) -> bool:
+	if departure != null or GameState.phase != GameState.Phase.PLAYING:
+		return false
+	departure = provider
+	return true
+
+
 func _game_over() -> void:
+	if departure != null and not GameState.stats.get("evacuated", false):
+		return
 	if GameState.phase == GameState.Phase.GAME_OVER:
 		return
 	var st: Dictionary = GameState.stats.duplicate()
@@ -548,8 +562,9 @@ func show_game_over(stats: Dictionary, elapsed: float) -> void:
 	ProfileSave.squad_apply(stats.get("squad_orders", {}))   # a client takes the host's final totals before the match is committed
 	RoundManager.stop()
 	AudioDirector.stop_all_music()
-	if bool(stats.get("evacuated",false)) and has_node("EvacBomber"):
-		get_node("EvacBomber").release_controls()
+	if bool(stats.get("evacuated",false)):
+		if is_instance_valid(departure) and departure.has_method("release_controls"):
+			departure.call("release_controls")
 	else:
 		AudioDirector.play_stinger("game_over", 0.0)
 	GLBus.game_over.emit(stats)
