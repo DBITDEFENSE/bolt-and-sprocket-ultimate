@@ -1,5 +1,7 @@
 extends Node
 ## Stage the squad at each landing. Exercise the actual Use, purchases, carries and pathfinding.
+const Bell := preload("res://gravelight/world/deep_bell.gd")
+const Claim := preload("res://gravelight/world/bell_claim.gd")
 const MAP := "res://gravelight/maps/map00_crossroads/map00.tscn"
 const Facing := preload("res://gravelight/tools_src/interactable_facing.gd")
 var fails := 0
@@ -79,6 +81,13 @@ func run() -> void:
 	GameState.god_mode = true
 	RoundManager.stop()
 	deep = map.get_node("TheDeep")
+	if "--ritual-only" in OS.get_cmdline_user_args():
+		for id in [&"GALLERIES", &"WORKINGS", &"BOTTOM"]:
+			GameState.open_zone(id)
+		await ritual()
+		print("RESULT smoke_u36_deep ritual ", "PASS" if fails == 0 else "FAIL %s" % fails)
+		get_tree().quit(0 if fails == 0 else 1)
+		return
 	check_facing()
 	check_drift(18,-42,6,"Salt Drift")
 	check_drift(10,22,38,"Well Drift")
@@ -174,11 +183,46 @@ func ride(key: String) -> void:
 		check(absf(p.global_position.y-passage.to_pos.y)<0.6,key+" player "+str(p.player_id))
 
 
+func fight(station: Bell) -> void:
+	var p := map.player
+	var before := map.director.living_count()
+	station.interact(p)
+	if not is_instance_valid(station.encounter):
+		print("[deep] failed guardian at ", p.global_position, " use ", station.can_interact(p), " distance ", station.global_position.distance_to(p.global_position), " zones ", GameState.open_zones)
+		check(false, "spawned " + station.name)
+		return
+	var guard := station.encounter.actor
+	var index := station.stage
+	var cfg := Bell.Guardian.spec(index)
+	check(Bell.Guardian.current() == index and guard.is_active() and guard.enemy_id == StringName(cfg.kind), "live " + str(cfg.name))
+	check(map.director.living_count() == before + 1, "guardian counts exactly once")
+	check(absf(guard.global_position.y - p.global_position.y) < 0.5 and guard.global_position.distance_to(p.global_position) > 2.0, "same floor and safe distance")
+	check(not station.can_interact(p) and not deep.bells[2].can_interact(p), "cannot claim or toll during duel")
+	station.interact(p)
+	check(station.encounter.actor == guard and map.director.living_count() == before + 1, "no duplicate on simultaneous use")
+	GLBus.enemy_killed_at.emit(guard.enemy_id, guard.global_position + Vector3.RIGHT, 0)
+	guard.take_damage(guard.hp * 0.2, &"torso", &"thompson", 1)
+	for i in 20:
+		await get_tree().physics_frame
+	check(not GameState.has_flag(Bell.Guardian.CLEARED[index]) and cfg.name in Bell.task(1), "no credit for another enemy")
+	check(int(GameState.flags.get(Bell.Guardian.HEALTH, 100)) < 100, "health feedback on quest line")
+	if index == 2:
+		var final := guard as Foreman
+		var stock: Dictionary = GLData.table("enemies").enemies.foreman.vent
+		check(final.enraged and final._fc.vent.cooldown < stock.cooldown and final._fc.vent.core_mult > stock.core_mult, "distinct Last Toll vent and weak point")
+		check(p.weapons.find_weapon_base(&"totenglocke") == null, "no reward until final guardian is defeated")
+	guard.take_damage(guard.hp + 1, &"torso", &"thompson", 1)
+	for i in 3:
+		await get_tree().physics_frame
+	check(GameState.has_flag(Bell.Guardian.CLEARED[index]) and Bell.Guardian.current() < 0, "cleared " + station.name)
+	check(not guard.is_active(), "real kill removed guardian")
+
+
 func ritual() -> void:
 	var p := map.player
-	var chapel: Interactable = deep.bells[0]
-	var siding: Interactable = deep.bells[1]
-	var altar: Interactable = deep.bells[2]
+	var chapel: Bell = deep.bells[0]
+	var siding: Bell = deep.bells[1]
+	var altar: Bell = deep.bells[2]
 	var pump: Interactable = deep.get_node("deep_light")
 	check(not altar.can_interact(p) and not siding.can_interact(p), "no sequence skip")
 	chapel.interact(p)
@@ -189,15 +233,27 @@ func ritual() -> void:
 		for i in 12:
 			await get_tree().physics_frame
 		check(station.can_interact(p), "ready " + station.name)
-		station.interact(p)
+		if station == chapel:
+			chapel.interact(p)
+			if is_instance_valid(chapel.encounter):
+				var lost: Zombie = chapel.encounter.actor
+				map.director.on_zombie_returned(lost)
+				for i in 3:
+					await get_tree().physics_frame
+				check(chapel.can_interact(p) and not GameState.has_flag(Bell.CHAPEL), "lost guardian reopens toll without progress")
+		if station is Bell:
+			await fight(station)
+		else:
+			station.interact(p)
 		check(not station.can_interact(p), "used " + station.name)
 	GameState.set_flag(&"deep_light", false)
+	var old_echoes := Bell.echoes()
 	GLBus.enemy_killed_at.emit(&"walker", Vector3.ZERO, 1)
-	check(not GameState.has_flag(&"deep_bell_echoes"), "surface kills excluded")
+	check(Bell.echoes() == old_echoes, "surface kills excluded")
 	GameState.set_flag(&"deep_cache")
 	check(altar.can_interact(p), "cache bypass after power trip")
 	GameState.set_flag(&"deep_cache", false)
-	for i in 5:
+	for i in range(old_echoes, Bell.GOAL):
 		check(not altar.can_interact(p), "echo gate %d" % i)
 		GLBus.enemy_killed_at.emit(&"walker", p.global_position, 1)
 	check(altar.can_interact(p), "all echoes")
@@ -206,6 +262,18 @@ func ritual() -> void:
 	for i in 12:
 		await get_tree().physics_frame
 	check(altar.visible and deep.quest_hint.visible, "visible reward and objective")
+	await fight(altar)
+	check(GameState.has_flag(Bell.BOTTOM) and altar.can_interact(p) and Claim.owner() == 0, "final fight opens a separate claim")
 	altar.interact(p)
 	check(p.weapons.find_weapon_base(&"totenglocke") != null, "won Totenglocke")
-	check(not altar.can_interact(p) and not GameState.has_flag(&"deep_bell_claim_2"), "claim once per survivor")
+	var other: Player = map.players[2]
+	other.global_position = p.global_position + Vector3.RIGHT
+	check(not altar.can_interact(other), "teammate bot cannot claim")
+	other.is_bot = false
+	altar.interact(other)
+	check(not altar.can_interact(p) and Claim.owner() == p.player_id and other.weapons.find_weapon_base(&"totenglocke") == null, "second human cannot take reward")
+	p.weapons.remove_current()
+	check(altar.can_interact(p) and not altar.can_interact(other), "owner alone may reclaim")
+	altar.interact(p)
+	check(p.weapons.find_weapon_base(&"totenglocke") != null and Claim.owner() == p.player_id, "reclaim after loss")
+	other.is_bot = true

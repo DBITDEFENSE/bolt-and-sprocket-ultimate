@@ -1,6 +1,7 @@
 extends RefCounted
 ## A walker uses each shaft as an Interactable. Climb layers are for the
 ## zombie traversal code, not for walking down a vertical path segment.
+const Claim := preload("res://gravelight/world/bell_claim.gd")
 const Bell := preload("res://gravelight/world/deep_bell.gd")
 const Passage := preload("res://gravelight/world/deep_passage.gd")
 const RESERVE := 500 # Don't spend the last ammunition money on optional gates.
@@ -79,7 +80,7 @@ func choose(best: String, now: float) -> bool:
 		if best == "ee_task" or (brain.is_player_bot and not _equipped()):
 			return false
 	if jet.is_flyable():
-		if brain.is_player_bot and not GameState.has_flag(Bell.claim_key(p.player_id)):
+		if brain.is_player_bot and Claim.owner() == 0:
 			return _start_mine()
 		return false
 	# A human-led squad helps when its leader goes for the wing. Leave the
@@ -198,8 +199,12 @@ func _change_floor(here: int, there: int) -> bool:
 
 
 func _mine(here: int) -> bool:
-	if GameState.has_flag(Bell.claim_key(p.player_id)):
+	if Claim.owner() != 0:
 		return _change_floor(here, 0)
+	# A rung bell only advances when its own guardian falls. Let the usual
+	# combat actions handle it instead of holding Use at the altar.
+	if Bell.Guardian.current() >= 0:
+		return false
 	var step := Bell.step()
 	var next := 1 if step == 0 else (2 if step < 4 else 3)
 	if next == 3 and here == 2 and not deep.available("winze"):
@@ -219,6 +224,7 @@ func _mine(here: int) -> bool:
 			# Gather echoes here, in sight of the east and west galleries.
 			# A trainer lap on the surface cannot be reached on foot.
 			return _guard(Vector3(18,-19,18), "Defending the Sidings  %d/5" % Bell.echoes())
+		4: return _use(deep.bells[2], "Ringing the last bell")
 		_: return _use(deep.bells[2], "Claiming Totenglocke")
 
 

@@ -3,6 +3,7 @@ extends Node
 ## No switches: F6 from spawn. --team: human-led squad. --deep: start at the well.
 ## --team --deep: two trailing teammates catch a human on all three levels.
 ## --shops: check wall-buy path queries from the airfield and the mines.
+const Bell := preload("res://gravelight/world/deep_bell.gd")
 var map: MapRoot
 var p: Player
 var deep: Node
@@ -13,6 +14,7 @@ var team := shops or "--team" in OS.get_cmdline_user_args()
 var mine := "--deep" in OS.get_cmdline_user_args()
 var fails := 0
 var pickups := {}
+var guardians := []
 var _last := ""
 
 
@@ -46,6 +48,12 @@ func _on_pickup(id: StringName, pid: int) -> void:
 		print("[bot-crossroads] picked up ", id, " by ", pid)
 
 
+func _on_toll(key: StringName, value: Variant) -> void:
+	if key == Bell.Guardian.ACTIVE and int(value) > 0:
+		guardians.append(int(value))
+		print("[bot-crossroads] toll ", value, " ", Bell.Guardian.objective())
+
+
 func _run() -> void:
 	map = (load("res://gravelight/maps/map00_crossroads/map00.tscn") as PackedScene).instantiate()
 	map.intro_text = ""
@@ -66,10 +74,13 @@ func _run() -> void:
 		get_tree().quit(fails)
 		return
 	GLBus.item_picked_up.connect(_on_pickup)
+	GLBus.flag_changed.connect(_on_toll)
 	if mine:
 		map.get_node("Gameplay/Door_Stable").open()
 		map.get_node("Gameplay/Door_Yard").open()
 		p.global_position = Vector3(10,0.05,39.5)
+		if not team:
+			p.weapons.give_weapon(&"thompson")
 	elif team:
 		map.get_node("Gameplay/Door_Front").open()
 		p.global_position = Vector3(-15.2,0.05,25.8)
@@ -130,6 +141,12 @@ func _shops(b: BotBrain) -> void:
 
 
 func _trace(i: int) -> void:
+	if i % 5 == 0 and Bell.Guardian.current() >= 0:
+		var station: Bell = deep.bells[Bell.Guardian.current()]
+		if is_instance_valid(station.encounter) and is_instance_valid(station.encounter.actor):
+			var boss := station.encounter.actor
+			print("[bot-crossroads] ", Bell.Guardian.objective(), " at ", boss.global_position,
+				"  ammo ", p.weapons.current().mag, "/", p.weapons.current().reserve)
 	for b: BotBrain in _brains():
 		var note := b.action if b.crossroads == null else b.action + " " + b.crossroads.label
 		if i % 5 == 0 or (not team and note != _last):
@@ -196,13 +213,13 @@ func _followers() -> void:
 
 
 func _underground() -> void:
-	for i in 95:
+	for i in 150:
 		await _frames(60)
 		_trace(i)
 		if GameState.has_flag(&"deep_bell_sidings"):
 			break
-	_check(GameState.has_flag(&"deep_bell_chapel"), "walk from the well to the Chapel and ring")
-	_check(GameState.has_flag(&"deep_bell_sidings"), "use lift, power and Sidings bell")
+	_check(GameState.has_flag(&"deep_bell_chapel"), "reach the Chapel and defeat the Cantor")
+	_check(GameState.has_flag(&"deep_bell_sidings"), "use lift, restore power and defeat the Rail Warden")
 	if not GameState.has_flag(&"deep_bell_sidings"):
 		return
 	# Exercise the real kill hook without granting quest flags. Feed a small
@@ -211,8 +228,6 @@ func _underground() -> void:
 	RoundManager.state = RoundManager.State.ROUND
 	RoundManager.round_total = 5
 	RoundManager.to_spawn = 5
-	if mine:
-		p.weapons.give_weapon(&"thompson")
 	for j in 5:
 		var spec := RoundManager.take_spawn()
 		spec.health = 45.0
@@ -220,11 +235,13 @@ func _underground() -> void:
 		if z != null:
 			z._enter(Zombie.State.CHASE)
 		await _frames(90)
-	for i in 85:
+	for i in 125:
 		await _frames(60)
 		_trace(i)
 		if p.weapons.find_weapon_base(&"totenglocke") != null and p.carry == null and p.global_position.y > -1:
 			break
 	_check(int(GameState.flags.get(&"deep_bell_echoes",0)) >= 5, "five echoes from real enemies")
+	_check(guardians == [1, 2, 3] and GameState.has_flag(Bell.BOTTOM), "all three guardians fought in order")
+	_check(Bell.Claim.owner() == p.player_id, "F6 claims as the local human")
 	_check(deep.available("winze") and p.weapons.find_weapon_base(&"totenglocke") != null, "breach seal, descend and claim Totenglocke")
 	_check(p.global_position.y > -1 and p.carry == null, "return to surface via all three ascents")

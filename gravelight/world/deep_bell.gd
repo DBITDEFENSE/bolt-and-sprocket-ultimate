@@ -1,11 +1,13 @@
 extends Interactable
-## The Drowned Bell. The squad shares the ritual, each survivor chooses when
-## to take their own prize. All durable state rides in the match flag snapshot.
+## Shared ritual. The host binds each toll to one living guardian. After
+## the third fight the altar can bind the weapon to one survivor's seat.
+const Guardian := preload("res://gravelight/world/bell_guardian.gd")
+const Claim := preload("res://gravelight/world/bell_claim.gd")
 const CHAPEL := &"deep_bell_chapel"
 const SIDINGS := &"deep_bell_sidings"
 const ECHOES := &"deep_bell_echoes"
 const GOAL := 5
-const REWARD := &"totenglocke"
+const BOTTOM := &"deep_bell_bottom"
 const PLACES := [
 	[Vector3(21.23, -10, 10.91), 0.92, -90.0, "I   •   CHAPEL"],
 	[Vector3(18, -19, 21.28), 0.8, 180.0, "II   •   SIDINGS"],
@@ -18,10 +20,7 @@ var crystal: MeshInstance3D
 var glow: StandardMaterial3D
 var last_active := false
 var light: OmniLight3D
-
-
-static func claim_key(pid: int) -> StringName:
-	return StringName("deep_bell_claim_%d" % pid)
+var encounter: Guardian
 
 
 static func echoes() -> int:
@@ -37,18 +36,21 @@ static func step() -> int:
 		return 2
 	if echoes() < GOAL and not GameState.has_flag(&"deep_cache"):
 		return 3
-	return 4
+	return 5 if GameState.has_flag(BOTTOM) else 4
 
 
-static func task(pid: int) -> String:
-	if GameState.has_flag(claim_key(pid)):
+static func task(_pid: int) -> String:
+	if Claim.owner() != 0:
 		return ""
+	if Guardian.current() >= 0:
+		return Guardian.objective()
 	match step():
 		0: return "Ring the bell at the Smugglers’ Chapel altar"
 		1: return "Take the lift down and restore power in Pump Hall"
 		2: return "Follow the rails east and ring the Sidings bell"
 		3: return "Echoes  %d / %d    •    Kill enemies below or break the Cache seal" % [echoes(), GOAL]
-	return "Take the last shaft down and claim Totenglocke at the Bottom"
+		4: return "Take the last shaft down and ring the bell at the Bottom"
+	return "Claim Totenglocke at the Bottom   •   One owner per match"
 
 
 func _ready() -> void:
@@ -56,12 +58,20 @@ func _ready() -> void:
 	interact_size = Vector3(1.05, 1.32, 1.05)
 	super._ready()
 	if stage == 0:
+		# A restored map has its cleared stages but no transient fight actor.
+		if Net.is_authority() and Guardian.current() >= 0:
+			Guardian.reset_active()
 		GLBus.enemy_killed_at.connect(_on_kill)
 
 
 func _on_kill(_enemy: StringName, at: Vector3, pid: int) -> void:
 	if not Net.is_authority() or pid <= 0 or at.y >= -6.5 or not GameState.has_flag(CHAPEL):
 		return
+	if Guardian.current() >= 0:
+		var station: Node = get_parent().bells[Guardian.current()]
+		var boss: Zombie = station.encounter.actor if is_instance_valid(station.encounter) else null
+		if is_instance_valid(boss) and boss.hp <= 0 and boss.global_position == at:
+			return # The toll itself doesn't pay an echo.
 	if echoes() < GOAL and not GameState.has_flag(&"deep_cache"):
 		GameState.set_flag(ECHOES, echoes() + 1)
 
@@ -113,46 +123,53 @@ func _set_glow(active: bool) -> void:
 	glow.emission_energy_multiplier = 1.7
 
 
-func refresh(pid: int) -> void:
-	var active := GameState.has_flag([CHAPEL, SIDINGS, claim_key(pid)][stage])
+func refresh(_pid: int) -> void:
+	var active := GameState.has_flag(Guardian.CLEARED[stage])
 	if active != last_active:
 		_set_glow(active)
 
 
 func can_interact(p: Player) -> bool:
-	if p == null or p.is_bot or p.spectating or not p.is_alive() or p.downed or p.carry != null:
+	if p == null or p.is_bot or p.is_companion or p.spectating or not p.is_alive() or p.downed or p.carry != null:
 		return false
-	if stage == 2 and (GameState.has_flag(claim_key(p.player_id)) or p.weapons == null):
+	if Guardian.current() >= 0:
 		return false
+	if stage == 2 and step() == 5:
+		return Claim.can_claim(p)
 	return step() == stage * 2
 
 
 func get_prompt(p: Player) -> String:
+	if p == null:
+		return ""
 	if not can_interact(p):
-		return task(p.player_id) if p != null else ""
-	var action := "Ring the Drowned Bell"
-	if stage == 2:
-		action = "Claim Totenglocke"
-		if p.weapons.find_weapon_base(REWARD) != null:
-			action = "Refill Totenglocke"
-		elif p.weapons.slots.size() >= p.weapons.max_slots():
-			action += "  •  Replaces held weapon"
+		if stage == 2 and Claim.owner() > 0:
+			return "Totenglocke is bound to you" if Claim.owner() == p.player_id else "Totenglocke claimed by another survivor"
+		return task(p.player_id)
+	var action := "Ring the bell   •   Face " + str(Guardian.spec(stage).name)
+	if stage == 2 and step() == 5:
+		action = "Reclaim Totenglocke" if Claim.owner() != 0 else "Claim Totenglocke   •   One owner per match"
+		if p.weapons.slots.size() >= p.weapons.max_slots():
+			action += "   •   Replaces held weapon"
 	return "Hold [%s]   %s" % [prompt_key(&"interact"), action]
 
 
 func hold_time(_p: Player) -> float:
-	return 1.1 if stage == 2 else 0.65
+	return 1.1 if stage == 2 and step() == 5 else 0.65
 
 
 func interact(p: Player) -> void:
 	if not Net.is_authority() or not can_interact(p) or p.global_position.distance_to(global_position) > 3.2:
 		return
-	if stage == 2:
-		var held := p.weapons.find_weapon_base(REWARD)
-		GameState.set_flag(claim_key(p.player_id))
-		p.weapons.give_weapon(held.id if held != null else REWARD)
+	if stage == 2 and step() == 5:
+		if not Claim.claim(p):
+			return
 	else:
-		GameState.set_flag(CHAPEL if stage == 0 else SIDINGS)
+		encounter = Guardian.new()
+		if not encounter.begin(stage, p, get_parent().map.director):
+			encounter.free()
+			return
+		add_child(encounter)
 	_toll()
 	Net.mirror(self, &"_toll")
 

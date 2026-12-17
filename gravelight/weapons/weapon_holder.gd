@@ -449,6 +449,8 @@ func fire_pending() -> bool:
 # ---------------------------------------------------------------- inventory
 
 func give_weapon(weapon_id: StringName) -> void:
+	if player != null and not preload("res://gravelight/world/bell_claim.gd").permits(player.player_id, weapon_id):
+		return
 	_forward_op(&"give_weapon", [weapon_id])
 	var have: WeaponInstance = find_weapon(weapon_id)
 	if have != null:
@@ -469,6 +471,8 @@ func give_weapon(weapon_id: StringName) -> void:
 ## current slot when the slots are full, like a wall-buy.
 func give_instance(w: WeaponInstance) -> void:
 	if w == null:
+		return
+	if player != null and not preload("res://gravelight/world/bell_claim.gd").permits(player.player_id, w.id):
 		return
 	_forward_op(&"give_net_entry", [net_entry(w)])   # online (T-138): a companion hands a teammate's gun back
 	if slots.size() < max_slots():
@@ -693,6 +697,8 @@ func apply_net(d: Dictionary) -> void:
 		var a: Array = e
 		var t: Dictionary = GLData.table("weapons")
 		var wid: String = str(a[0])
+		if player != null and not preload("res://gravelight/world/bell_claim.gd").permits(player.player_id, StringName(wid)):
+			continue
 		if not (t["weapons"] as Dictionary).has(wid) and not (t.get("upgraded", {}) as Dictionary).has(wid):
 			continue
 		var w: WeaponInstance = WeaponInstance.create(StringName(wid))

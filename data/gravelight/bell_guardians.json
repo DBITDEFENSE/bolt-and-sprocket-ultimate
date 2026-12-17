@@ -1,0 +1,36 @@
+{
+  "hp_per_player": 0.50,
+  "hp_per_round": 0.05,
+  "max_round_bonus": 1.0,
+  "abandon_s": 12.0,
+  "guardians": [
+    {
+      "name": "The Cantor",
+      "room": "Chapel",
+      "kind": "screamer",
+      "health": 1300,
+      "min_m": 3.8,
+      "max_m": 7.2,
+      "scream": {"keep_min": 3.4, "keep_max": 5.8, "flee_dist": 2.6, "cooldown_min": 6.0, "cooldown_max": 8.0}
+    },
+    {
+      "name": "The Rail Warden",
+      "room": "Sidings",
+      "kind": "foreman",
+      "health": 2300,
+      "min_m": 3.8,
+      "max_m": 7.2
+    },
+    {
+      "name": "The Last Toll",
+      "room": "The Bottom",
+      "kind": "foreman",
+      "health": 3400,
+      "min_m": 1.75,
+      "max_m": 5.0,
+      "pads": [[27.61, -27, 10.59], [24.39, -27, 10.59], [27.66, -27, 10.20], [24.34, -27, 10.20]],
+      "enraged": true,
+      "vent": {"radius": 3.7, "windup": 1.25, "cooldown": 7.0, "core_mult": 5.0, "slow_seconds": 0.85}
+    }
+  ]
+}

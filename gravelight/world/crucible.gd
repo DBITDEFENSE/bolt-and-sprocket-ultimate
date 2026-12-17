@@ -380,6 +380,8 @@ func get_prompt(player: Player) -> String:
 		Phase.FORGING:
 			return "" if player.player_id == _fed_by or GameState.is_solo() else "The Crucible is occupied."
 		Phase.OFFERED:
+			if not preload("res://gravelight/world/bell_claim.gd").permits(player.player_id, _result):
+				return "Totenglocke already claimed"
 			return "Hold [%s] to take %s" % [key, _display(_result, _result_tier)]
 	var w: WeaponInstance = player.weapons.current()
 	var econ: Dictionary = GLData.table("economy")
@@ -404,7 +406,7 @@ func can_interact(player: Player) -> bool:
 		Phase.FORGING:
 			return false
 		Phase.OFFERED:
-			return true
+			return preload("res://gravelight/world/bell_claim.gd").permits(player.player_id, _result)
 	return action_for(player.weapons.current()) == &"upgrade"
 
 
@@ -501,6 +503,8 @@ func _offer() -> void:
 
 
 func _take(player: Player) -> void:
+	if not preload("res://gravelight/world/bell_claim.gd").permits(player.player_id, _result):
+		return
 	var id: StringName = _result
 	player.weapons.give_weapon(id)
 	var got: WeaponInstance = player.weapons.find_weapon(id)

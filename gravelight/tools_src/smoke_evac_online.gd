@@ -22,7 +22,7 @@ var _resent_descent := false
 
 func _ready() -> void:
 	if get_parent() != get_tree().root or name != "EvacOnlineSmoke":
-		var d: Node = (load("res://gravelight/tools_src/smoke_evac_online.gd") as GDScript).new() as Node
+		var d: Node = (get_script() as GDScript).new() as Node
 		d.name = "EvacOnlineSmoke"
 		get_tree().root.add_child.call_deferred(d)
 		queue_free.call_deferred()
@@ -77,7 +77,7 @@ func _start_host() -> void:
 		_finish()
 		return
 	var args: PackedStringArray = ["--headless", "--audio-driver", "Dummy", "--path", ProjectSettings.globalize_path("res://"),
-		"res://gravelight/tools_src/smoke_evac_online.tscn", "--", "--role=client", "--port=%d" % _port]
+		(get_script() as Script).resource_path.get_basename() + ".tscn", "--", "--role=client", "--port=%d" % _port]
 	_child_pid = OS.create_process(OS.get_executable_path(), args)
 	if _child_pid <= 0:
 		_fail("couldn't start the client process")
