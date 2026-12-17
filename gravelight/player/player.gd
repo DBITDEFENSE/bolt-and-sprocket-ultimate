@@ -311,6 +311,10 @@ func _ready() -> void:
 	weapons.name = "Weapons"
 	camera.add_child(weapons)
 	weapons.setup(self)
+	if DisplayServer.get_name() != "headless" and get_parent() is MapRoot:
+		var body: Node3D = load("res://gravelight/player/first_person_body.gd").new()
+		body.name = "FirstPersonBody"
+		add_child(body)
 	set_smooth_view(bool(GLSettings.values.get("smooth_motion", true)) and DisplayServer.get_name() != "headless")
 	_heartbeat = AudioDirector.make_loop_2d("heartbeat", self)
 	GLBus.explosion.connect(_on_explosion)

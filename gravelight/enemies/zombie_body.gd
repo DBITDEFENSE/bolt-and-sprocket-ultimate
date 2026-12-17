@@ -743,6 +743,21 @@ void vertex() {
 	v_nrm = NORMAL;
 	v_col = COLOR;
 	v_cus = CUSTOM0;
+#ifdef LOCAL_SUIT
+	// Reserve the near field for the compressed hands and weapon, keeping
+	// perspective, lighting and the visible clothing silhouette unchanged.
+	vec4 eye = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	// Keep the open collar below the lower frustum plane even when a
+	// climbing knee drops the pelvis or a wide FOV exposes more torso.
+	float collar = smoothstep(1.06, 1.36, CUSTOM1.y);
+	eye.y = mix(eye.y, min(eye.y, -1.16 * abs(eye.z / PROJECTION_MATRIX[1][1])), collar);
+	POSITION = PROJECTION_MATRIX * eye;
+	if (-eye.z < 0.76 && eye.z < 0.0) {
+		// Preserve depth ordering between seams and the jacket underneath.
+		vec4 limit = PROJECTION_MATRIX * vec4(0.0, 0.0, -0.38 + eye.z * 0.5, 1.0);
+		POSITION.z = limit.z / limit.w * POSITION.w;
+	}
+#endif
 	// (a gear piece, CUSTOM0.a >= 64, hangs on a bone: its height on the body is its rest position's)
 	v_h = CUSTOM0.a > 63.5 ? CUSTOM1.y : VERTEX.y;
 	// the rest-pose normal packed in CUSTOM1.w (ZombieBody.pack_rest_normal: octahedral, 12 bits a component, +1;
@@ -759,6 +774,10 @@ void vertex() {
 	}
 }
 void fragment() {
+#ifdef LOCAL_SUIT
+	// Keep the eye clear through abrupt stance and animation changes.
+	if (-VERTEX.z < 0.06) { discard; }
+#endif
 	float n = tri(noise_tex, v_pos, v_nrm, 4.0).r;
 	float emit = v_cus.b;
 	// CUSTOM0.a = detail class + 8 x colour slot (+ 64 on a gear piece). T-269: a slotted vertex (1 the kit's main

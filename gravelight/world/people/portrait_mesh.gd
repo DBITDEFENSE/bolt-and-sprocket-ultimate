@@ -92,7 +92,8 @@ static func build(id: String, risen: bool, outfit: String, soldier: bool = false
 	ZombieBody.bind_fabric_pbr(fabric)
 	ZombieBody.bind_cast_pbr(fabric, portrait, risen)
 	_add_surface(m, skin, a, true, colors, risen, soldier)
-	_add_surface(m, kit, a, false, colors, risen, soldier)
+	var playable: bool = not risen and not soldier and (PeopleBodies.row(id).get("group") == "squad" or id in ["bolt", "vendelin"])
+	_add_surface(m, kit, a, false, colors, risen, soldier, playable)
 	m.surface_set_name(0, "skin")
 	m.surface_set_name(1, "kit")
 	m.surface_set_material(0, face)
@@ -143,7 +144,7 @@ static func _part(uv: Vector2, p: Vector3, colors: Dictionary) -> String:
 	return "cloth"
 
 
-static func _add_surface(m: ArrayMesh, surf: Surface, src: Array, skin: bool, colors: Dictionary, risen: bool, soldier: bool) -> void:
+static func _add_surface(m: ArrayMesh, surf: Surface, src: Array, skin: bool, colors: Dictionary, risen: bool, soldier: bool, playable: bool = false) -> void:
 	var p0: PackedVector3Array = src[Mesh.ARRAY_VERTEX]
 	var n0: PackedVector3Array = src[Mesh.ARRAY_NORMAL]
 	var uv0: PackedVector2Array = src[Mesh.ARRAY_TEX_UV]
@@ -216,6 +217,53 @@ static func _add_surface(m: ArrayMesh, surf: Surface, src: Array, skin: bool, co
 	a[Mesh.ARRAY_CUSTOM1] = rest
 	a[Mesh.ARRAY_INDEX] = surf.indices
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, _expressions(v, n, uv, tan), surf.lods, FLAGS)
+	if playable:
+		var body := _first_person(a)
+		if body != null:
+			m.set_meta("first_person_mesh", body)
+
+
+## Keep the torso, trousers and boots on the very same joint indices as the
+## shadow rig. Filter the CPU-side kit before releasing it. The camera never
+## needs the face shapes or reduced-distance index buffers on its own body.
+static func _first_person(kit: Array) -> ArrayMesh:
+	var v: PackedVector3Array = kit[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = kit[Mesh.ARRAY_TEX_UV]
+	var indices: PackedInt32Array = kit[Mesh.ARRAY_INDEX]
+	var cut := Surface.new(v.size())
+	var keep := PackedByteArray()
+	keep.resize(v.size())
+	for i: int in v.size():
+		# Fitted atlas islands. Sleeves, palms, fingers and neck live to the
+		# right of the coat and legs. Leave clearance above the chest ring.
+		keep[i] = int(uv[i].x < 0.64 and uv[i].y >= 0.319 and v[i].y <= 1.455)
+	for t: int in range(0, indices.size(), 3):
+		var x := indices[t]
+		var y := indices[t + 1]
+		var z := indices[t + 2]
+		if keep[x] and keep[y] and keep[z]:
+			cut.add_triangle(x, y, z)
+	if cut.indices.is_empty():
+		return null
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	for slot: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_COLOR,
+			Mesh.ARRAY_TANGENT, Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS, Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM1]:
+		if kit[slot] == null:
+			continue
+		var src: Variant = kit[slot]
+		var dst: Variant = src.slice(0, 0)
+		var stride: int = src.size() / v.size()
+		dst.resize(cut.source.size() * stride)
+		for i: int in cut.source.size():
+			for j: int in stride:
+				dst[i * stride + j] = src[cut.source[i] * stride + j]
+		arrays[slot] = dst
+	arrays[Mesh.ARRAY_INDEX] = cut.indices
+	var body := ArrayMesh.new()
+	body.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, FLAGS)
+	body.surface_set_name(0, "kit")
+	return body
 
 
 ## Change just the face, never the hat, neck or jaw attachment. Contiguous iris rows
