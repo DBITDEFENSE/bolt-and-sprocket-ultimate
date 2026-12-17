@@ -88,6 +88,30 @@ func test_head_swaps_keep_materials_lods_and_cut_geometry() -> void:
 			assert_gt(piece.get_surface_count(), 0)
 
 
+func test_fitted_cuts_match_readback_for_each_build_and_partial_cuts() -> void:
+	for build in ["thin", "medium", "heavy"]:
+		var live := CAST.assemble("miner", "dockworker", build)
+		var slices: Array = live.get_meta("cast_cut_sources", [])
+		assert_eq(slices.size(), 2)
+		if slices.size() != 2:
+			return
+		var plain := live.duplicate() as ArrayMesh
+		plain.remove_meta("cast_cut_sources")
+		for bone in ["Head", "RightUpperArm", "LeftUpperLeg"]:
+			var omitted := PackedStringArray(["Jaw"]) if bone == "Head" else PackedStringArray()
+			var piece := ZombieBody._cut_piece(live, bone, omitted)
+			var ref := ZombieBody._cut_piece(plain, bone, omitted)
+			assert_gt(piece.get_surface_count(), 0)
+			assert_eq(piece.get_surface_count(), ref.get_surface_count())
+			for i in mini(piece.get_surface_count(), ref.get_surface_count()):
+				var a := piece.surface_get_arrays(i)
+				var b := ref.surface_get_arrays(i)
+				assert_eq(a[Mesh.ARRAY_VERTEX], b[Mesh.ARRAY_VERTEX], build + "/" + bone)
+				assert_eq(a[Mesh.ARRAY_INDEX], b[Mesh.ARRAY_INDEX])
+		for slice: Array in slices:
+			assert_true(slice[1].has("bones"))
+
+
 func test_baked_indices_and_weights_match_the_headless_import() -> void:
 	if DisplayServer.get_name() != "headless":
 		pass_test("Readback is confined to the offline bake")

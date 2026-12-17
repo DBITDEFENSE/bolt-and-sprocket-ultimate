@@ -57,7 +57,7 @@ Read [the plan](MASTER_PLAN.md), [decisions](DECISIONS.md) and [open issues](BLO
 - [x] 6.2 Zombies
 - [x] 6.3 Player
 - [x] 6.4 First-person body
-- [ ] 6.5 Characters cast and receive shadows, have LODs, and the realism work costs no more than about 10% frame rate with a full horde. Add a quality setting if it does.
+- [x] 6.5 Characters cast and receive shadows, have LODs, and the realism work costs no more than about 10% frame rate with a full horde. Add a quality setting if it does.
 
 ## PART 7 - VEHICLE COMBAT AND GARAGE
 

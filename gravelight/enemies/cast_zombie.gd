@@ -117,6 +117,7 @@ static func assemble(torso: String, head: String, build: String = "medium") -> A
 	if face.is_empty() or cloth.is_empty():
 		return null
 	var m := ArrayMesh.new()
+	var cuts: Array = []
 	for surface: Dictionary in [face, cloth]:
 		var i := m.get_surface_count()
 		# Shared heads can have different edge errors. Pair levels by
@@ -131,11 +132,17 @@ static func assemble(torso: String, head: String, build: String = "medium") -> A
 			shared[error] = face.lods[a[rank]] if i == 0 else cloth.lods[b[rank]]
 		var arrays: Array = surface.arrays
 		if i == 1 and build != "medium":
-			var shapes: Dictionary = cloth.get("shapes",{})
-			arrays = shapes[build] if shapes.has(build) else _build_shape(arrays,build)
+			var shapes: Dictionary = cloth.get_or_add("shapes", {})
+			if not shapes.has(build):
+				shapes[build] = _build_shape(arrays, build)
+			arrays = shapes[build]
+		# Body widths change positions, never weights. Share the lazy binding
+		# cache across builds but always cut the actual displayed vertices.
+		cuts.append([arrays, surface.get_or_add("cut_binding", {})])
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], shared, PORTRAIT.FLAGS)
 		m.surface_set_material(i, surface.mat)
 		m.surface_set_name(i, "skin" if i == 0 else "kit")
+	m.set_meta("cast_cut_sources", cuts)
 	m.set_meta("cast_id", torso)
 	m.set_meta("cast_head", head)
 	m.set_meta("cast_build", build)

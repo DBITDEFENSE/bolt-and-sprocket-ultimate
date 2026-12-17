@@ -1492,9 +1492,18 @@ static func _ridge(acc: _SurfaceAcc, bone: String, a: Vector3, b: Vector3, width
 ## frame, keeping every vertex attribute and the surface materials.
 static func _cut_piece(body: ArrayMesh, root_bone: String, omitted: PackedStringArray = []) -> ArrayMesh:
 	var src: Array = []
+	# Fitted meshes still have their CPU-side slices. Avoid synchronising the
+	# renderer on the first cut of each bone and on repeated partial cuts.
+	var cached: Array = body.get_meta("cast_cut_sources", [])
 	for si: int in body.get_surface_count():
-		var a: Array = body.surface_get_arrays(si)
-		src.append([a, dominant_bones(a)])
+		if si < cached.size():
+			var binding: Dictionary = cached[si][1]
+			if not binding.has("bones"):
+				binding.bones = dominant_bones(cached[si][0])
+			src.append([cached[si][0], binding.bones])
+		else:
+			var a: Array = body.surface_get_arrays(si)
+			src.append([a, dominant_bones(a)])
 	var chain: Dictionary = _cut_chain(root_bone)
 	for bone: String in omitted:
 		chain.erase(ZombieRig.bone_index(bone))

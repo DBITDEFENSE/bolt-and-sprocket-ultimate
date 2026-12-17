@@ -1,0 +1,49 @@
+{
+  "scene": "bench_horde",
+  "driver": "Vulkan",
+  "resolution": [
+    1280,
+    720
+  ],
+  "gpu": "RTX 5090",
+  "preset": "ultra",
+  "physics": "real time",
+  "casualties": 0,
+  "living": 24,
+  "casters": 24,
+  "animation": "every frame",
+  "far_and_return": 8,
+  "samples": {
+    "A1": {
+      "legacy": true,
+      "frames": 1438,
+      "animation_steps": 34512,
+      "seconds": 8.003,
+      "fps": 179.67
+    },
+    "B1": {
+      "legacy": false,
+      "frames": 1421,
+      "animation_steps": 34104,
+      "seconds": 8.002,
+      "fps": 177.58
+    },
+    "B2": {
+      "legacy": false,
+      "frames": 1465,
+      "animation_steps": 35160,
+      "seconds": 8.002,
+      "fps": 183.08
+    },
+    "A2": {
+      "legacy": true,
+      "frames": 1448,
+      "animation_steps": 34752,
+      "seconds": 8.002,
+      "fps": 180.96
+    }
+  },
+  "legacy_fps": 180.32,
+  "standard_fps": 180.33,
+  "change_pct": 0.01
+}

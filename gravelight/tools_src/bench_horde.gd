@@ -102,7 +102,27 @@ func _run() -> void:
 	if "--capture" in OS.get_cmdline_user_args():
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://.smoke_logs"))
 		tree.root.get_texture().get_image().save_png("res://.smoke_logs/bench_horde.png")
-	tree.quit(0 if shadows == count and bands[0] > 0 and bands[1] > 0 and visible == count and animated >= count else 1)
+	# Exercise both distance transitions after the timed formation and screenshot.
+	var far_ok := await _check_rear_row(35.0, 2, 0.38)
+	var back_ok := await _check_rear_row(21.0, 1, 0.65)
+	var passed: bool = shadows == count and bands[0] > 0 and bands[1] > 0 and visible == count and animated >= count
+	tree.quit(0 if passed and far_ok and back_ok else 1)
+
+
+func _check_rear_row(distance: float, tier: int, bias: float) -> bool:
+	var rear := _actors.slice(-8)
+	for z: Zombie in rear:
+		z.global_position.x = ORIGIN.x - distance
+		z.reset_physics_interpolation()
+	# Let each real Zombie._process select its own tier from the camera distance.
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var matched := 0
+	for z: Zombie in rear:
+		if z._mesh_tier == tier and is_equal_approx(z._body.lod_bias, bias):
+			matched += 1
+	print("[bench_horde] rear row %.0f m tier=%d bias=%.2f matched=%d/8" % [distance, tier, bias, matched])
+	return matched == 8
 
 
 func _visible_count(cam: Camera3D) -> int:

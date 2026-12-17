@@ -126,23 +126,23 @@ static func _throw_piece(z: Zombie, bone: String, impulse: Vector3) -> void:
 	body.mass = maxf(mass, 0.1)
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	var who: String = str(z.get_meta("person", ""))   # T-099: a risen patron / survivor loses their own limb
-	var own: ArrayMesh = PeopleBodies.piece_mesh(who, bone) if who != "" else null
-	if own == null and z._body.mesh is ArrayMesh and z._body.mesh.has_meta("cast_id"):
-		var src := z._body.mesh as ArrayMesh
-		var key := "cast/%s/%s" % [src.get_meta("cast_id"), src.get_meta("cast_head", "self")]
-		var slot := "cut_" + bone
-		if not src.has_meta(slot):
-			own = ZombieBody.take_mesh_piece(key, bone, src)
-			if own == null:
+	# A partial cut must not duplicate a missing part. Skip preparing the
+	# complete piece entirely in this case.
+	var src := z._body.mesh as ArrayMesh
+	var own: ArrayMesh
+	if src != null and not omitted.is_empty():
+		own = ZombieBody._cut_piece(src, bone, omitted)
+	else:
+		if who != "":
+			own = PeopleBodies.piece_mesh(who, bone)
+		if own == null and src != null and src.has_meta("cast_id"):
+			var slot := "cut_" + bone
+			if src.has_meta(slot):
+				own = src.get_meta(slot)
+			else:
 				own = ZombieBody._cut_piece(src, bone)
-			if own != null:
 				src.set_meta(slot, own)
-		else:
-			own = src.get_meta(slot)
 	mi.mesh = own if own != null else ZombieBody.piece_mesh(z.kit_name(), z.build_name(), z.is_female(), bone)
-	# A second cut (e.g. head after jaw) must not duplicate the lost part.
-	if not omitted.is_empty() and z._body.mesh is ArrayMesh:
-		mi.mesh = ZombieBody._cut_piece(z._body.mesh as ArrayMesh, bone, omitted)
 	var joint: Transform3D = skel.global_transform * skel.get_bone_global_pose(skel.find_bone(bone))
 	mi.scale = joint.basis.get_scale()
 	var bounds: AABB = mi.mesh.get_aabb()
