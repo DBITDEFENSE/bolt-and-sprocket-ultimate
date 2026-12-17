@@ -135,7 +135,11 @@ func _apron() -> void:
 	await _place(WEST + Vector3.BACK * 14.0, PI)
 	_scatter()
 	await _place(WEST + Vector3.BACK * 14.0, 0)
+	var old_distance := west.hide_from_m
+	west.hide_from_m = 32.0
+	_check(d._choose_spawn() == null and d._watched_marker, "proximity rejection also tries an immediate alternative")
 	await _watched_round()
+	west.hide_from_m = old_distance
 
 
 func _scatter() -> void:

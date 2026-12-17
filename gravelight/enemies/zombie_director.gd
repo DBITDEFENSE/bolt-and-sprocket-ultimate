@@ -1121,9 +1121,11 @@ func _choose_spawn(ground_only: bool = false, any_active: bool = false) -> Zombi
 		var apron := field_only and sp.zone_id == &"FLUGFELD"
 		if sp.player_zone_only and not player_zones.has(sp.zone_id) and not any_active and not apron:
 			continue
-		if sp.hide_from_m > 0.0 and not any_active and _seen_from(sp.global_position, sp.hide_from_m, roamers, get_world_3d().direct_space_state):
-			continue
 		if ground_only and sp.kind != &"ground":
+			continue
+		if sp.hide_from_m > 0.0 and not any_active and _seen_from(sp.global_position, sp.hide_from_m, roamers, get_world_3d().direct_space_state):
+			if GameState.map_id == &"map00_crossroads":
+				_watched_marker = true
 			continue
 		var w: float = 4.0 if player_zones.has(sp.zone_id) else 1.0
 		w *= float(_boost.get(sp.zone_id, 1.0))
