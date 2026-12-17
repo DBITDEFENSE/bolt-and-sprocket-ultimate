@@ -23,7 +23,7 @@ Read [the plan](MASTER_PLAN.md), [decisions](DECISIONS.md) and [open issues](BLO
 - [x] 2.7 Zombie spawns and entry points
 - [x] 2.8 Wayfinding and clarity
 - [x] 2.9 Performance
-- [ ] 2.10 HUD check only
+- [x] 2.10 HUD check only
 
 ## PART 3 - TUNNELS: FULL REDESIGN
 

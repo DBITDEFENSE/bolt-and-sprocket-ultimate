@@ -62,3 +62,20 @@ Crossroads uses the existing shadow proxy geometry at every LOD. This run built 
 The original capture used Direct3D 12 with concurrent work. Renderer, cache state and load changed. Only use the alternating figures to estimate the benefit. The Windows launcher now offers a single Safe mode retry for native startup crashes. It limits Godot to two workers until exit. All 49 launcher checks passed and the two worker counts were verified. Ordinary launches inherit their original environment.
 
 In the [controlled endurance test](late29.json), the same 24 attackers averaged 120.5, 127.5, then 79 FPS after 88 kills. After a further 40 simulated seconds the next 24 averaged 82.7 FPS. All 32 returned between groups, with zero live ragdolls. Eight detached rigs account for the extra 184 nodes. Pickups, corpses and target count do not explain the full slowdown. Replacement spikes reached 41.5 ms. Test uses real pickups with a fixed bag because Blackout can wipe the reference group. Revisit under 4.7. Test by killing several waves on the apron and returning to the same view.
+
+## 2.10 Check captions, loading, ammunition, health and the center reticle
+
+[HUD in play](part2_hud.png). smoke_hud_playtest passed the bottom-left HP, damage, 20% warning, recovery, round stamp spacing, bottom-right ammo on fire/reload/refill/switch, top duplicate removal and final death checks. smoke_weapon_bar passed all 17 checks, including boss and minimap spacing. smoke_subtitle_queue confirmed suppression, order, duration and reset. No HUD design changes.
+
+[132 hip poses](part2_viewmodels.csv) included the arms on Heavy and Classic at 640×360. The highest coverage was 17.366% for the Heavy MG42. The nearest silhouette was the Heavy Mosin, 22.55 px from center. tools_src/vm_coverage.gd now fails on a mask over 25% or within 8 px of the center. See the [13 previously adjusted weapon families](../part2_playtest.md). Scopes, motion and attachments can change coverage.
+
+### Two-player playtest
+
+- Start a new run with subtitles. Watch the first frame, take one hit, heal, fire, reload and switch during the second line.
+- Have one player turn away from a window as the other covers it. Check the final kill, the change of round, the last HP segment and the boss bar.
+- Follow signs at night from the inn to the hangars, loop the new entries and check supplies along the runway. Revisit the landing gear and two dig spots. Confirm purchased gates stay open on both machines.
+- Compare the inn and runway at the beginning and after several waves. Record the preset, resolution, renderer and party size.
+
+### End-of-part checks
+
+smoke_arrival measured a black first frame (maximum luminance 0) and a ready camera at [reveal](part2_arrival.png) on frame 27. The field rounds passed again. Ganger reached the player at 9.63 s and Totenross at 10.83 s, then both waves cleared. The final geometry audit is recorded under 2.9. Average FPS is above 60 in all four views, with intermittent slower frames.

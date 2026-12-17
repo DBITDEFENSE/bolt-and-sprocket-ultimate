@@ -1,6 +1,6 @@
 # PROGRESS
 
-RESUME HERE 2026-12-17. On pass/crossroads-depths after PR #6. Follow docs/MASTER_PLAN.md, docs/PROGRESS.md, docs/DECISIONS.md and docs/BLOCKED.md. Part 1 complete. Paired hangar gates and adaptive midnight lighting verified, testing 2.7. The pre-plan rocket, Ho 229 and Dynamo changes are committed for later Part 5 checks. The local PowerShell runner is tools_src/verify_crossroads.ps1. A single Vulkan renderer passes the normal route tour after the two-core cold shader warmup. Keep renders serial.
+RESUME HERE 2026-12-17. On pass/crossroads-depths after PR #6. Follow docs/MASTER_PLAN.md, docs/PROGRESS.md, docs/DECISIONS.md and docs/BLOCKED.md. Parts 1 and 2 verified. Continue with underground reconstruction. Check the measured late-wave drop in 4.7. Rocket, Ho 229 and Dynamo have pre-plan commits to revisit for Part 5. Verify with tools_src/verify_crossroads.ps1. Keep Vulkan renders serial.
 
 Previous checkpoint 2026-12-17. All 23 items across Parts 1-4 are on pass/immersion-overhaul. See [the playtest guide](docs/grave_light_playtest.md) for results, limitations and controls. Each numbered item has its own commit. Follow-ups cover co-op bike state, reload tuning and Ashlight clearance. No new character assets were acquired. Final GUT run passed 3,966/3,966 tests across 385 scripts. Exit cleanup diagnostics are recorded in the guide. The 17 December morning report links the final playtest route.
 
