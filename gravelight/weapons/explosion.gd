@@ -24,7 +24,7 @@ static func detonate(ctx: Node3D, pos: Vector3, cfg: Dictionary, by_player: int,
 			if not space.intersect_ray(q).is_empty():
 				continue
 			var amount: float = dmg * lerpf(1.0, edge, d / radius)
-			z.take_damage(amount, &"torso", weapon_id, by_player, &"explosive")
+			z.take_blast(amount, &"torso", weapon_id, by_player, chest - pos)
 			PerkManager.explosive_after(by_player, z)   # Rocket Man II / III
 	if GameState.map_id == &"map01_kaltenbrunn":
 		QuestBell.splash(tree, space, pos, radius, weapon_id, by_player)   # T-181: a blast rings a bell near it

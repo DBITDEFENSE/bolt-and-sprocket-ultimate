@@ -90,7 +90,12 @@ func _run() -> void:
 		"kill plane returns the same body to navigable ground and stops its fall")
 	_check(is_equal_approx(stuck.hp, hp) and RoundManager.remaining() == 2, "recovery preserves health and the wave total")
 
-	Explosion.detonate(map, stuck.global_position + Vector3.UP, {"radius": 1.5, "damage": hp * 3.0}, _player.player_id)
+	# Blast behind the enemy relative to its target. The corpse should fall
+	# toward the player, even if the zombie was facing the opposite way.
+	var push := (_player.global_position - stuck.global_position).slide(Vector3.UP).normalized()
+	Explosion.detonate(map, stuck.global_position + Vector3.UP - push * 0.3, {"radius": 1.5, "damage": hp * 3.0}, _player.player_id)
+	_check(stuck.death_direction.dot(push) > 0.99 and stuck.blast_direction.is_zero_approx(),
+		"blast direction is captured from the detonation and cleared for the next hit")
 	await get_tree().process_frame
 	_check(not stuck.is_active() and RoundManager.remaining() == 1 and _ends == 0, "explosive kill leaves only the queued spawn")
 	var last: Zombie = _spawn(54.0)

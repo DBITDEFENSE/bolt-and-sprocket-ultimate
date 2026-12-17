@@ -480,6 +480,9 @@ func on_hit(pid: int, net_id: int, dmg: float, limb: StringName, weapon_id: Stri
 		return
 	var hv: Dictionary = _cfg.get("hit_validate", {})
 	dmg = clampf(dmg, 0.0, float(hv.get("max_damage_per_hit", 200000.0)))
+	if kind == &"explosive":
+		z.take_blast(dmg, limb, weapon_id, pid, dir, piercing)
+		return
 	z.take_damage(dmg, limb, weapon_id, pid, kind, piercing)
 
 
@@ -1094,7 +1097,7 @@ func zombie_died(z: Zombie, limb: StringName, kind: StringName, death_kind: int,
 	z.net_died = true
 	if z.net_id >= 0:
 		_zknown.erase(z.net_id)
-		Net._rpc_zev.rpc(z.net_id, &"die", [String(limb), String(kind), death_kind, side, head_pop, z.global_position])
+		Net._rpc_zev.rpc(z.net_id, &"die", [String(limb), String(kind), death_kind, side, head_pop, z.global_position, z.death_direction])
 
 
 func zombie_event(z: Zombie, ev: StringName, args: Array) -> void:
@@ -1158,6 +1161,10 @@ func send_hit(z: Zombie, dmg: float, limb: StringName, weapon_id: StringName, ki
 	if dir == Vector3.ZERO and local_player != null:
 		origin = local_player.camera.global_position
 		dir = ((z.global_position + Vector3.UP) - origin).normalized()
+	# Preserve the validated shooter origin. A blast's cosmetic push is
+	# radial from the detonation, independent of the shooter's position.
+	if kind == &"explosive" and not z.blast_direction.is_zero_approx():
+		dir = z.blast_direction
 	Net._rpc_hit.rpc_id(1, z.net_id, dmg, limb, weapon_id, kind, piercing, origin, dir)
 
 
@@ -1552,6 +1559,7 @@ func on_zombie_event(net_id: int, ev: StringName, args: Array) -> void:
 		&"die":
 			var zd: Zombie = zombie_by_net_id(net_id)
 			if zd != null and zd.puppet:
+				zd.death_direction = args[6] if args.size() > 6 else Vector3.ZERO
 				zd.puppet_die(StringName(str(args[0])), StringName(str(args[1])), int(args[2]), float(args[3]), bool(args[4]), args[5] as Vector3)
 		&"crawl":
 			var zc: Zombie = zombie_by_net_id(net_id)
