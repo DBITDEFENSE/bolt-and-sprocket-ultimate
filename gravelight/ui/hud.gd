@@ -28,6 +28,9 @@ var _suggested_part: Node3D
 var _left_label: Label
 var _health_bar: ProgressBar
 var _health_value: Label
+var _bike_meter: VBoxContainer
+var _bike_value: Label
+var _bike_bar: ProgressBar
 var _act_label: Label = null
 var _scrip_label: Label
 var _scrip_anchor: Control
@@ -393,23 +396,50 @@ func _build_vitals(root: Control) -> void:
 	root.add_child(_vitals)
 	_left_label = _label(_vitals, "", 28, SCRIP_COL, MenuKit.font("mono_bold"))
 	_health_value = _label(_vitals, "", 24, PAPER, MenuKit.font("mono_bold"))
-	_health_bar = ProgressBar.new()
-	_health_bar.name = "Health"
-	_health_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_health_bar.show_percentage = false
-	_health_bar.max_value = 1.0
-	_health_bar.step = 0.0
-	_health_bar.custom_minimum_size = Vector2(208, 15)
+	_health_bar = _meter_bar(_vitals, "Health")
+	_bike_meter = VBoxContainer.new()
+	_bike_meter.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_bike_meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bike_meter.add_theme_constant_override("separation", 5)
+	_bike_meter.hide()
+	root.add_child(_bike_meter)
+	_bike_value = _label(_bike_meter, "", 24, SCRIP_COL, MenuKit.font("mono_bold"))
+	_bike_bar = _meter_bar(_bike_meter, "KradHealth")
+
+
+static func _meter_bar(parent: Control, node_name: String) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.name = node_name
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.show_percentage = false
+	bar.max_value = 1.0
+	bar.step = 0.0
+	bar.custom_minimum_size = Vector2(208, 15)
 	var track := StyleBoxFlat.new()
 	track.bg_color = Color(0.07, 0.045, 0.035, 0.85)
 	track.set_border_width_all(2)
 	track.border_color = PAPER.darkened(0.34)
 	track.set_content_margin_all(3)
-	_health_bar.add_theme_stylebox_override("background", track)
+	bar.add_theme_stylebox_override("background", track)
 	var fill := StyleBoxFlat.new()
 	fill.bg_color = PAPER
-	_health_bar.add_theme_stylebox_override("fill", fill)
-	_vitals.add_child(_health_bar)
+	bar.add_theme_stylebox_override("fill", fill)
+	parent.add_child(bar)
+	return bar
+
+
+func _update_bike_meter() -> void:
+	var bike := player.carry as Motorcycle
+	_bike_meter.visible = is_instance_valid(bike) and not player.downed and not player.spectating
+	if not _bike_meter.visible:
+		return
+	var fraction := clampf(bike.health / maxf(bike.max_health, 1.0), 0.0, 1.0)
+	_bike_bar.value = fraction
+	_bike_bar.modulate = Color(1.0, 0.28, 0.22) if fraction < 0.25 else SCRIP_COL
+	_font_color(_bike_value, Color(1, 0.42, 0.32) if fraction < 0.25 else SCRIP_COL)
+	_bike_value.text = "KRAD %d / %d" % [ceili(maxf(0, bike.health)), ceili(bike.max_health)]
+	# Keep both tracks aligned along the bottom, clear of the perks above the stamp.
+	_bike_meter.position = _vitals.get_rect().end + Vector2(24, -_bike_meter.size.y)
 
 
 func _update_remaining() -> void:
@@ -437,6 +467,7 @@ func _update_vitals(m: Vector2, vp: Vector2) -> void:
 	_health_value.text = "HP  %d / %d" % [ceili(maxf(0, player.hp)), ceili(player.max_hp)]
 	var left := _stamp_panel.size.x + 28.0 if _stamp_panel.visible else 0.0
 	_vitals.position = Vector2(m.x + left, vp.y - m.y - _vitals.size.y - 10.0)
+	_update_bike_meter()
 
 
 ## T-122: the digit box was one numeral wide with clipping on, so round 10 and up lost digits. It now fits the

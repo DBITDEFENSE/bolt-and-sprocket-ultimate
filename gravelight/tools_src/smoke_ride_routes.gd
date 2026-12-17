@@ -72,8 +72,10 @@ func lane(label: String, start: Vector3, end: Vector3, locked := false) -> void:
 	var speed := 9.0 if dir.length() > 18 else 4.6
 	dir = dir.normalized()
 	var blocked := 0
+	var furthest := 0.0
 	var last: Vector3 = r.global_position
 	var before: int = r.refusals
+	var crashes: int = r.crashes if r is Motorcycle else 0
 	r.input_override = Vector3(0,1,0)
 	for i in 560:
 		r.speed = speed
@@ -84,8 +86,14 @@ func lane(label: String, start: Vector3, end: Vector3, locked := false) -> void:
 		var now: Vector3 = r.global_position
 		var zone := ZoneVolume.zone_at(get_tree(), now + Vector3.UP * 0.6)
 		visited[zone] = true
-		blocked = blocked + 1 if last.distance_to(now) < 0.01 else 0
+		# Sliding back and forth on a solid obstacle is not forward progress.
+		var progress := (now - start).dot(dir)
+		blocked = blocked + 1 if progress < furthest + 0.01 else 0
+		furthest = maxf(furthest, progress)
 		last = now
+		# Stop applying artificial throttle after the first closed-gate impact.
+		if locked and r is Motorcycle and r.crashes > crashes:
+			break
 		if (end - now).dot(dir) < 0.05 or blocked >= 9:
 			break
 	var arrived := last.distance_to(end) < 0.75
@@ -94,6 +102,10 @@ func lane(label: String, start: Vector3, end: Vector3, locked := false) -> void:
 		var body: Object = r.get_slide_collision(i).get_collider()
 		if body is Node:
 			collider += str(body.name) + " "
+	if r is Motorcycle and label == "inn stairs":
+		check(r.crashes == crashes, "climbing the inn stairs causes no crash")
+	if r is Motorcycle and (not r.seated() or r.crashes != crashes):
+		print("[ride] ", label, " HP ", r.health, " crashes ", r.crashes, " seated ", r.seated(), " forced off ", r.forced_off)
 	check((last.z > 48 if locked else arrived) and p.carry == r, "%s %s walls %s refused %d" % [label,last,collider,r.refusals-before])
 	r.input_override = Vector3.ZERO
 

@@ -208,7 +208,16 @@ func net_by_hoist(pid: int, key: String) -> void:
 		return
 	var pad: Vector3 = PADS[key]
 	var at := Vector3(pad.x, link.to_pos.y, pad.y)
-	if not clear_pad(at, p):
+	# Some tower platforms only have room for the wheelbase crosswise.
+	# Keep the centre fixed so an occupied landing still blocks the lift.
+	var yaw := deg_to_rad(pad.z)
+	if ride is Motorcycle:
+		for turn: float in [0.0, PI / 2.0, PI / 4.0, -PI / 4.0]:
+			var facing := deg_to_rad(pad.z) + turn
+			if ride.frame_clear(at, facing):
+				yaw = facing
+				break
+	if not clear_pad(at, p) or (ride is Motorcycle and not ride.frame_clear(at, yaw)):
 		_status("Hoist landing blocked")
 		Net.mirror(self, &"_status", ["Hoist landing blocked"])
 		return
@@ -219,8 +228,8 @@ func net_by_hoist(pid: int, key: String) -> void:
 				return
 			GameState.set_flag(flag)
 		link.deep.trip(link, p)
-	_land(at, deg_to_rad(pad.z))
-	Net.mirror(self, &"_land", [at, deg_to_rad(pad.z)])
+	_land(at, yaw)
+	Net.mirror(self, &"_land", [at, yaw])
 	# A remote player's replicated feet may still be at the foot of the
 	# ladder. Use the validated landing for the host's one-time ambush.
 	if key == "ChoirFoot":

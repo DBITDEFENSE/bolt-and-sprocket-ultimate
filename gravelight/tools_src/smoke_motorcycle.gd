@@ -4,7 +4,7 @@ extends Node
 ## with the boost; at speed the hands are on the bars until the weapon is wanted, then the gun comes up with a wider
 ## cone), brakes and rolls back, turns a tight loop in the west field (leaning into it, the view turning with it),
 ## enters the yard through the open gate, stops dead with a knock against the drums, bumps one zombie and rides
-## through two others on the road, gets off on a free spot, follows a remote rider's body, goes back to its stand when left alone
+## through two others on the road, crashes, repairs, remounts, gets off on a free spot, follows a remote rider's body, goes back to its stand when left alone
 ## with nobody near, and puts a downed rider off. A bot never gets on, zombies and shots pass it. Headless, silent.
 ##   godot --headless --audio-driver Dummy --path . res://gravelight/tools_src/smoke_motorcycle.tscn
 
@@ -145,6 +145,43 @@ func _road_hits(m: Motorcycle, dir: ZombieDirector) -> void:
 	dir.set_physics_process(true)
 
 
+func _check_repair(m: Motorcycle, fast_damage: float) -> void:
+	# Reuse the same open road for controlled impacts, away from the drums.
+	_place(m, Vector3(-4.0, 0, -7.0), -90.0)
+	await _frames(4)
+	var hud := (_map as MapRoot).hud
+	_check(hud._bike_bar.is_visible_in_tree() and is_equal_approx(hud._bike_bar.value, m.health / m.max_health), "rider sees current frame health")
+	var before := m.health
+	m._crash(8.5)
+	var slow_damage := before - m.health
+	_check(slow_damage > 0.0 and slow_damage < fast_damage,
+		"gentler impact costs less health (%.1f vs %.1f)" % [slow_damage, fast_damage])
+	await _secs(1.0)
+	var previous_ejections := m.forced_off
+	m.health = 1.0
+	m._crash(19.0)
+	await _frames(5)
+	_check(is_zero_approx(m.health) and is_zero_approx(m.speed) and m.mode == Motorcycle.Mode.PARKED,
+		"zero health disables the motorcycle and stops it")
+	_check(m.forced_off == previous_ejections + 1 and m.rider == null and _p.carry == null and _p.is_alive(),
+		"breakdown safely releases the rider")
+	_check(not hud._bike_bar.is_visible_in_tree(), "frame meter hides on foot")
+	_check(not m.engine_running() and not m.lamp_on(), "disabled bike has no engine or lamp")
+	var prompt := m.use.get_prompt(_p)
+	_check(m.use.can_interact(_p) and prompt.to_lower().contains("repair") and is_equal_approx(m.use.hold_time(_p), 3.0),
+		"on foot the disabled bike offers a three-second repair (%s)" % prompt)
+	var scrip := Economy.get_scrip(_p.player_id)
+	_p.use_interactable(m.use)
+	await _frames(2)
+	_check(is_equal_approx(m.health, m.max_health) and Economy.get_scrip(_p.player_id) == scrip,
+		"repair restores all vehicle health for free")
+	_check(m.mode == Motorcycle.Mode.PARKED and _p.carry == null and m.use.get_prompt(_p).contains("ride the Krad"),
+		"repair leaves the bike parked and restores the ride prompt")
+	_p.use_interactable(m.use)
+	await _secs(float(MotorcycleRules.block("ride")["mount_s"]) + 0.3)
+	_check(m.seated() and m.rider == _p and _p.carry == m and m.engine_running(), "the repaired bike mounts and runs normally")
+
+
 func _run() -> void:
 	GameState.character_id = &"dutch"
 	GameState.bot_count = 1
@@ -166,6 +203,7 @@ func _run() -> void:
 		_finish()
 		return
 	var m: Motorcycle = bikes[0] as Motorcycle
+	_check(is_equal_approx(m.max_health, 100.0) and is_equal_approx(m.health, m.max_health), "the motorcycle starts with 100 health")
 	_check(m.name == "Krad" and m.mode == Motorcycle.Mode.PARKED, "it stands parked (%s, mode %d)" % [m.name, m.mode])
 	_check(_zone(m.global_position) == &"GROUNDS", "it stands on the grounds (%s)" % str(_zone(m.global_position)))
 	_check(absf(m.global_position.y) < 0.15 and m.is_on_floor(), "its wheels are on the ground (y %.2f)" % m.global_position.y)
@@ -311,7 +349,10 @@ func _run() -> void:
 	_check(not hit.is_empty(), "the drums stand in the east field (%s)" % str(hit.get("position", "nothing")))
 	_place(m, Vector3(47.0, 0, 56.0), 0.0, 14.0)
 	var cr0: int = m.crashes + m.refusals
+	var health_before := m.health
 	b = await _ride(m, 0.0, 1.0, false, 1.5)
+	var fast_damage := health_before - m.health
+	_check(fast_damage > 0.0 and m.health > 0.0, "collision with drums damages the motorcycle (%.1f -> %.1f)" % [health_before, m.health])
 	_check(m.crashes + m.refusals > cr0 and absf(m.speed) < 1.0, "it stops dead against them (%d crashes, %.1f m/s)" % [m.crashes, m.speed])
 	_check(not hit.is_empty() and m.global_position.z > (hit["position"] as Vector3).z, "and does not pass through (z %.1f)" % m.global_position.z)
 	_check(BoundsGuard.rescues_total == rescues0, "the bounds guard never had to bring the rider back (%d)" % (BoundsGuard.rescues_total - rescues0))
@@ -320,6 +361,7 @@ func _run() -> void:
 	m.input_override = Vector3(0, -1, 0)
 	await _secs(1.5)
 	m.input_override = Vector3.ZERO
+	await _check_repair(m, fast_damage)
 
 	# ---- getting off
 	_place(m, Vector3(-4.0, 0, -7.0), -90.0)
@@ -382,13 +424,14 @@ func _run() -> void:
 	await _secs(float(r["mount_s"]) + 0.4)
 	_check(m.rider == _p and m.seated(), "on again")
 	GameState.god_mode = false
+	var forced_before := m.forced_off
 	var hp1: float = _p.hp
 	_p.take_hit(20.0, null)
 	_check(_p.hp < hp1, "a rider can be hit (%.0f -> %.0f)" % [hp1, _p.hp])
 	_p.take_hit(9999.0, null)
 	await _frames(6)
 	_check(_p.downed, "the rider goes down in the saddle")
-	_check(m.rider == null and _p.carry == null and m.forced_off == 1, "and is put off (rider %s, carry %s)" % [str(m.rider), str(_p.carry)])
+	_check(m.rider == null and _p.carry == null and m.forced_off == forced_before + 1, "and is put off (rider %s, carry %s)" % [str(m.rider), str(_p.carry)])
 	_check(_p.global_position.y < 0.6, "the body is left on the ground beside it (y %.2f)" % _p.global_position.y)
 	GameState.god_mode = true
 	_finish()

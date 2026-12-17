@@ -252,3 +252,10 @@ func test_spawn_all_reads_the_map_rows() -> void:
 	assert_eq(made[0].get_parent().name, &"Motorcycles", "under its holder")
 	assert_almost_eq(made[0].rotation.y, deg_to_rad(25.0), 0.001, "facing as its row says")
 	assert_true(Motorcycle.spawn_all(root, &"map_nothing").is_empty(), "a map without rows: none")
+
+
+func test_crashes_use_normal_speed_and_ignore_small_bumps() -> void:
+	var cfg := MotorcycleRules.block("crash")
+	assert_eq(MotorcycleRules.crash_damage(2.0, cfg), 0.0)
+	assert_gt(MotorcycleRules.crash_damage(6.0, cfg), 0.0)
+	assert_almost_eq(MotorcycleRules.crash_damage(12.0, cfg), 2.0 * MotorcycleRules.crash_damage(6.0, cfg), 0.001)

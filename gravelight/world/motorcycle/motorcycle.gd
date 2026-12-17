@@ -10,8 +10,8 @@ extends CharacterBody3D
 ## view). The headlamp is lit while it is ridden (a spot light without a shadow), the engine's note follows the speed.
 ## In a zombie game: zombies ignore it and cannot hurt it (its body is on the map-edge layer: players and bots are
 ## stopped by it, zombies and shots pass); ridden at speed into one of the dead it flings it aside (damage on contact,
-## more the faster, a cooldown, some of its speed lost; bosses are not shoved); running into a wall at speed stops it
-## dead with a knock. A rider can be hit and is put off beside it when downed (or knocked down). It is only ridden on
+## more the faster, a cooldown, some of its speed lost; bosses are not shoved); running into a wall damages it
+## and disables it at zero HP until repaired. A rider can be hit and is put off beside it when downed (or knocked down). It is only ridden on
 ## open ground in its zones, including Crossroads interiors, stairs and hoists. A move
 ## outside is refused. Left alone it stays where it was left; after a while with nobody near (or at once if the
 ## round-30 Sherman parks over it) the host puts it back on its stand.
@@ -61,7 +61,10 @@ var _last_ok: Vector3 = Vector3.ZERO
 var _idle: float = 0.0
 var _park_t: float = 0.0
 var _ram_cooldowns: Dictionary = {}
-var _blocked_t: float = 0.0
+var health := 100.0
+var max_health := 100.0
+var _crash_cd := 0.0
+var _rail: CollisionShape3D
 var _hold_t: float = 0.0
 var _use_released: bool = false
 var _since_weapon: float = 99.0
@@ -103,6 +106,8 @@ func _init() -> void:
 
 func _ready() -> void:
 	_r = _blk("ride")
+	max_health = float(_blk("crash")["health"])
+	health = max_health
 	add_to_group(&"motorcycles")
 	var bd: Dictionary = _blk("body")
 	var sz: Array = bd.get("size", [0.7, 1.05, 2.15])
@@ -118,6 +123,16 @@ func _ready() -> void:
 		tire.height = float(sz[1])
 		cs.shape = tire
 		cs.position.z = 0.0
+		# Keep the central tire for slopes. This high, narrow hull covers both
+		# ends while leaving the lower edge free to follow walkable ramps.
+		_rail = CollisionShape3D.new()
+		var rail_shape := CapsuleShape3D.new()
+		rail_shape.radius = 0.18
+		rail_shape.height = 2.20
+		_rail.shape = rail_shape
+		_rail.rotation.x = PI * 0.5
+		_rail.position.y = 0.96
+		add_child(_rail)
 	add_child(cs)
 	_build_picture()
 	use = MotorcycleUse.new()
@@ -213,6 +228,8 @@ func lamp_on() -> bool:
 func prompt_for(p: Player) -> String:
 	if p == null or rider != null:
 		return ""
+	if health <= 0.0:
+		return "Krad disabled   Hold [%s] to repair (%ds)" % [Interactable.prompt_key(&"interact"), int(_blk("crash")["repair_s"])]
 	return "Hold [%s] to ride the Krad" % Interactable.prompt_key(&"interact")
 
 
@@ -227,6 +244,11 @@ func can_use(p: Player) -> bool:
 ## The host's (or solo's) decision: get on, or the rider gets off. Mirrored to every client.
 func on_use(p: Player) -> void:
 	if not can_use(p):
+		return
+	if health <= 0.0:
+		if Net.is_authority():
+			_set_health(max_health)
+			_sound("start", -5.0)
 		return
 	if rider == null:
 		_begin_mount(p)
@@ -420,6 +442,7 @@ func dismount_spot() -> Vector3:
 
 func _physics_process(delta: float) -> void:
 	_t += delta
+	_crash_cd = maxf(0.0, _crash_cd - delta)
 	for id in _ram_cooldowns.keys():
 		_ram_cooldowns[id] -= delta
 		if _ram_cooldowns[id] <= 0.0:
@@ -509,6 +532,8 @@ func drive(throttle: float, steer_in: float, boost: bool, delta: float) -> void:
 	yaw_rate = steer * MotorcycleRules.turn_rate(speed, _r) * (1.0 if speed >= 0.0 else -1.0)
 	if routes != null and absf(speed) < 0.35 and absf(throttle) < 0.1:
 		yaw_rate = steer * 1.9 # Walk it around on the spot in narrow rooms.
+	if not is_zero_approx(yaw_rate) and not frame_clear(global_position, rotation.y - yaw_rate * delta):
+		yaw_rate = 0.0
 	rotation.y -= yaw_rate * delta
 	lean = MotorcycleRules.lean_for(speed, yaw_rate, _r)
 	_move(delta)
@@ -532,15 +557,25 @@ func _move(delta: float) -> void:
 	if routes != null:
 		routes.climb_lip(before, fwd * speed * delta)
 	var moved: float = Horse._flat(global_position, before)
-	# a wall, a fence, a wreck: fast, it stops dead with a knock; slow, it is held
-	if absf(speed) > 0.6 and moved < absf(speed) * delta * 0.35:
-		_blocked_t += delta
-		if absf(was) >= float(_blk("crash").get("crash_speed", 7.0)):
-			_crash(was)
-		elif _blocked_t > 0.15:
-			speed *= 0.4
-	else:
-		_blocked_t = 0.0
+	# Only the component travelling into a wall does damage. A ramp, a
+	# co-op player or a zone rejection must never count as a building.
+	var impact := 0.0
+	for i in get_slide_collision_count():
+		var contact := get_slide_collision(i)
+		for j in contact.get_collision_count():
+			var normal := contact.get_normal(j)
+			if absf(normal.y) < 0.6 and contact.get_collider(j) is StaticBody3D:
+				impact = maxf(impact, -normal.dot(fwd) * was)
+	# A stair lip can report a steep contact even after a successful step.
+	# Ignore it when the wheels have climbed and continued up the ramp.
+	var uphill := global_position.y > before.y + 0.002 and is_on_floor()
+	var advance := (global_position - before).dot(fwd) * signf(was)
+	if uphill and advance > absf(was) * delta * 0.25:
+		impact = 0.0
+	if impact >= float(_blk("crash")["crash_speed"]):
+		_crash(impact)
+	elif absf(speed) > 0.6 and moved < absf(speed) * delta * 0.35:
+		speed *= 0.4
 	if absf(speed) > 0.05 or not is_on_floor():
 		# its place, its front wheel and its back wheel: all three on its ground
 		var ahead: Vector3 = fwd * (0.95 if speed >= 0.0 else -0.85)
@@ -557,13 +592,61 @@ func _move(delta: float) -> void:
 			speed = 0.0
 
 
-func _crash(was: float) -> void:
+func frame_clear(at: Vector3, yaw: float) -> bool:
+	if _rail == null:
+		return true
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _rail.shape
+	q.transform = Transform3D(Basis(Vector3.UP, yaw), at) * _rail.transform
+	q.collision_mask = MASK
+	var omit: Array[RID] = [get_rid()]
+	if rider != null:
+		omit.append(rider.get_rid())
+	q.exclude = omit
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+func _crash(impact: float) -> void:
+	speed = 0.0 if impact >= absf(speed) * 0.8 else move_toward(speed, 0.0, impact)
+	if _crash_cd > 0.0 or rider == null:
+		return
 	crashes += 1
-	speed = 0.0
-	_blocked_t = 0.0
 	_sound("crash", -2.0)
-	if rider != null and rider.is_local and rider.carry == self:
-		rider.land_dip(clampf(absf(was) * 0.5, 3.0, 8.0))
+	if rider.is_local and rider.carry == self:
+		rider.land_dip(clampf(impact * 0.6, 4.0, 9.0))
+	if Net.is_authority():
+		net_crash(rider.player_id, impact)
+	elif Net.session != null:
+		_crash_cd = 0.3
+		Net.session.request_call(self, &"net_crash", [impact])
+
+
+func net_callable() -> Array:
+	return ["net_crash"]
+
+
+# As with movement, the local rider detects contact. Only the host changes HP.
+func net_crash(pid: int, impact: float) -> void:
+	if not Net.is_authority() or not seated() or rider == null or rider.player_id != pid or _crash_cd > 0.0:
+		return
+	var damage := MotorcycleRules.crash_damage(minf(impact, float(_r["boost_speed"])), _blk("crash"))
+	if damage <= 0.0:
+		return
+	_crash_cd = 0.3
+	_set_health(health - damage)
+
+
+func _set_health(value: float) -> void:
+	net_health(value)
+	Net.mirror(self, &"net_health", [health])
+
+
+func net_health(value: float) -> void:
+	health = clampf(value, 0.0, max_health)
+	if health <= 0.0:
+		speed = 0.0
+		_force_off()
+
 
 
 ## True when it may stand at `at` (MotorcycleRules.may_stand): one of its zones, open, near its stand's height. A
@@ -760,6 +843,8 @@ func _tick_ridden(delta: float) -> void:
 			want_off = true
 	var yaw_before: float = rotation.y
 	drive(throttle, st, boost, delta)
+	if not seated():
+		return
 	# the rider turns with the machine and may look round within look_free of its nose
 	p.rotation.y += wrapf(rotation.y - yaw_before, -PI, PI)
 	var free: float = float(_r.get("look_free", 2.2))
@@ -1037,6 +1122,8 @@ class MotorcycleUse extends Interactable:
 		return bike != null and bike.can_use(player)
 
 	func hold_time(_player: Player) -> float:
+		if bike != null and bike.health <= 0.0:
+			return float(MotorcycleRules.block("crash")["repair_s"])
 		return float(MotorcycleRules.block("ride").get("hold_s", 0.4))
 
 	func interact(player: Player) -> void:

@@ -128,6 +128,12 @@ static func trample(speed: float, cooldown_left: float, t: Dictionary, r: Dictio
 		"push_s": float(t.get("push_s", 0.5)), "slow": float(t.get("slow", 0.09))}
 
 
+static func crash_damage(impact: float, cfg: Dictionary) -> float:
+	if not is_finite(impact) or impact < float(cfg.get("crash_speed", 2.5)):
+		return 0.0
+	return impact * float(cfg.get("damage_per_mps", 2.15))
+
+
 ## True when it may stand at a spot in `zone` (one of its zones, open) at height `y` (near its stand's height).
 static func may_stand(zone: StringName, zone_open: bool, y: float, home_y: float, zones: Array, b: Dictionary) -> bool:
 	if zone == &"" or not zone_open:
