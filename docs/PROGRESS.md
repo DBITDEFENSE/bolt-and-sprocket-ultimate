@@ -18,7 +18,7 @@ Read [the plan](MASTER_PLAN.md), [decisions](DECISIONS.md) and [open issues](BLO
 - [x] 2.2 Layout and flow
 - [x] 2.3 Area identity and landmarks
 - [x] 2.4 Detail and world-building
-- [ ] 2.5 Map edges
+- [x] 2.5 Map edges
 - [ ] 2.6 Lighting and atmosphere
 - [ ] 2.7 Zombie spawns and entry points
 - [ ] 2.8 Wayfinding and clarity

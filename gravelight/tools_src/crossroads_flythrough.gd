@@ -15,6 +15,8 @@ const VIEWS := {
 	"fuel":[Vector3(-173,1.55,11),Vector3(-175,1,1.35)],
 	"wreck":[Vector3(-294,1.55,11),Vector3(-291,1,1.35)],
 	"aid":[Vector3(-409,1.55,11),Vector3(-412,1,1.35)],
+	"threshold":[Vector3(-454,1.56,47),Vector3(-466,1.2,40)],
+	"wire":[Vector3(-196,1.56,8),Vector3(-178,1.3,5)],
 	"runway":[Vector3(-380,2,66),Vector3(-451,1.6,66)],
 	"cellar":[Vector3(12,-1.6,11),Vector3(20,-1.5,6)],
 	"tunnels":[Vector3(10,-8.38,21.2),Vector3(10,-8.7,14)],

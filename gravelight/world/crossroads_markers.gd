@@ -10,6 +10,7 @@ static func install(map: Node3D) -> void:
 	var skyline := Props.group(map, "SignalTowers", Vector3.ZERO)
 	var limits: Dictionary = cfg.landmarks
 	_rescue_line(skyline, limits)
+	_field_edge(skyline, cfg.edge)
 	# A narrow aerial on the glazed control room and a service gantry behind
 	# the north wall. The existing rotating beacon sits on the south end.
 	_tower(skyline, Vector3(-55.5,4.19,38.65), limits.apron_mast_m, false, limits.range_m)
@@ -141,3 +142,51 @@ static func _rescue_line(root: Node3D, profile: Dictionary) -> void:
 		for mesh in site.find_children("*","MeshInstance3D",true,false):
 			mesh.visibility_range_end = reach
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Break the wire at each spawn lane and keep low breakaway markers on final
+## approach. Build short sections to cull the far side of the runway cheaply.
+static func _field_edge(parent: Node3D, edge: Dictionary) -> void:
+	var field := MapAirfieldGen.FIELD
+	for face in 3:
+		var length := field.size.x if face < 2 else field.size.y
+		var slots := ceili(length / float(edge.spacing_m))
+		var origin := Vector3(field.position.x,0,field.end.y if face==1 else field.position.y)
+		var forward := Vector3.RIGHT
+		var normal := Vector3.FORWARD if face==0 else Vector3.BACK
+		if face == 2:
+			forward = Vector3.BACK
+			normal = Vector3.LEFT
+		var b := Batch.new()
+		var previous := Vector3.INF
+		var section := 0
+		for i in slots+1:
+			var foot := origin + forward * (length * i / slots) + normal*0.15
+			var open := face==2 and foot.z > 55.0
+			if face==0 and foot.x > -133.0 or face==1 and foot.x > -142.0:
+				open = true
+			for spawn: Array in MapAirfieldGen.EDGE_SPAWNS:
+				if int(spawn[2])==face and absf(forward.dot((spawn[1] as Vector3)-foot)) < float(edge.pocket_clearance_m):
+					open = true
+			if open:
+				previous = Vector3.INF
+				continue
+			var height := 0.96 if face==1 else 1.21
+			b.pole(foot-Vector3.UP*0.09, foot+Vector3.UP*height,0.126,"beam")
+			b.box(foot+Vector3.UP*(height-0.1),Vector3(0.131,0.18,0.131),"red_paint" if i%3==0 else "olive_steel")
+			b.box(foot+Vector3.UP*(height+0.02),Vector3(0.147,0.055,0.147),"snow")
+			if previous != Vector3.INF:
+				for high in [0.36,0.78]:
+					var lift := Vector3.UP*height*float(high)
+					var mid := (previous+foot)*0.5+lift-Vector3.UP*0.095
+					b.pole(previous+lift,mid,0.033,"iron")
+					b.pole(mid,foot+lift,0.033,"iron")
+				if i%5==0:
+					b.span(previous+Vector3.UP*0.16,foot+Vector3.UP*height*0.92,0.087,0.092,"beam")
+					b.box(foot-normal*0.085+Vector3.UP*(height*0.76),Vector3(0.48,0.23,0.035) if face<2 else Vector3(0.035,0.23,0.48),"yellow_paint")
+			previous = foot
+			if i%12==11:
+				b.emit(Props.group(parent,"Wire%d_%d" % [face,section],Vector3.ZERO),edge.detail_m)
+				b = Batch.new()
+				section += 1
+		b.emit(Props.group(parent,"WireEnd%d" % face,Vector3.ZERO),edge.detail_m)

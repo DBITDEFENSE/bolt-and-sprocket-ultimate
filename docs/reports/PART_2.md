@@ -23,3 +23,7 @@ The default Vulkan tour resolved all nine beds and completed 11,253 routes. Comp
 Crossroads now has a fuel stop, a burnt scout car behind broken timbers and an abandoned stretcher station under shielded lamps. Earlier passes dressed the roadside, the rope well and the rocket trucks. The first [view](fuel_obscured.jpg) revealed the planted forest hiding the additions. nature_rows.gd filters only the three sightlines. The [bowser](fuel.jpg), [wreck](wreck.jpg) and [aid station](aid.jpg) are visible from the northern patrol route.
 
 The second Vulkan capture passed all 11,253 path queries, bounds and cover checks. Inspect north from x -175, -291 and -412 on the field, then check the convoy does not block edge entries.
+
+## 2.5 Mark field limits without obstructing the runway or zombie entries
+
+Added distance-culled timber posts, wire and snow strips along the north, south and western field limits. The openings use the actual spawn coordinates. The final approach keeps low breakaway markers. The existing layered hills, clouds and mist hide the back of the playable terrain. The Vulkan tour checked 11,253 connected routes with no bounds violations. Compare [before](fuel.jpg) and [after](field_wire.jpg). Run the edge near the medical post and inspect the west approach from a low landing.
