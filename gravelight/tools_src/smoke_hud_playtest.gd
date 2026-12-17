@@ -59,8 +59,37 @@ func _run() -> void:
 		var image := get_viewport().get_texture().get_image()
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://.smoke_logs"))
 		_check(image != null and image.save_png("res://.smoke_logs/hud_playtest.png") == OK, "saved HUD screenshot")
+	await _remaining()
 	print("[hud-playtest] RESULT %s (%d failed)" % ["PASS" if _failed == 0 else "FAIL", _failed])
 	get_tree().quit(_failed)
+
+
+func _left_matches() -> bool:
+	return _hud._left_label.is_visible_in_tree() and _hud._left_label.text == "%d LEFT" % RoundManager.remaining()
+
+
+func _remaining() -> void:
+	var stamp := _hud._stamp_panel.get_global_rect()
+	var rect := _hud._left_label.get_global_rect()
+	_check(rect.has_area() and stamp.grow(100.0).intersects(rect), "zombies left near the round stamp")
+	var queued := RoundManager.to_spawn
+	_check(queued > 1 and RoundManager.remaining() == queued and _left_matches(), "full spawn queue shown")
+	var spot := Vector3(14.5, 0.05, 5.0)
+	var last := _map.director.activate_reserved(RoundManager.take_spawn(), spot)
+	await _frames(2)
+	_check(is_instance_valid(last) and RoundManager.alive == 1 and RoundManager.to_spawn == queued - 1
+		and RoundManager.remaining() == queued and _left_matches(), "spawn transfers one queued to alive")
+	for i: int in queued - 1:
+		var z := _map.director.activate_reserved(RoundManager.take_spawn(), spot + Vector3.RIGHT * 2.0)
+		if z != null:
+			z.take_damage(z.max_hp * 5.0, &"torso", &"frag", 1, &"explosive")
+	await _frames(2)
+	_check(RoundManager.remaining() == 1 and _left_matches(), "one left after explosive kills")
+	if is_instance_valid(last):
+		last.queue_free()
+	await _frames(2)
+	_check(RoundManager.state == RoundManager.State.BREAK and RoundManager.remaining() == 0
+		and _left_matches(), "0 LEFT as the round ends after a missing death signal")
 
 
 func _ammo_matches() -> bool:

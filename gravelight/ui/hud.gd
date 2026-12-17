@@ -22,6 +22,7 @@ var player: Player
 var _stamp_panel: PanelContainer
 var _stamp_label: Label
 var _vitals: VBoxContainer
+var _left_label: Label
 var _health_bar: ProgressBar
 var _health_value: Label
 var _act_label: Label = null
@@ -333,6 +334,7 @@ func _build_vitals(root: Control) -> void:
 	_vitals.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_vitals.add_theme_constant_override("separation", 5)
 	root.add_child(_vitals)
+	_left_label = _label(_vitals, "", 28, SCRIP_COL, MenuKit.font("mono_bold"))
 	_health_value = _label(_vitals, "", 24, PAPER, MenuKit.font("mono_bold"))
 	_health_bar = ProgressBar.new()
 	_health_bar.name = "Health"
@@ -353,7 +355,23 @@ func _build_vitals(root: Control) -> void:
 	_vitals.add_child(_health_bar)
 
 
+func _update_remaining() -> void:
+	_left_label.visible = _stamp_panel.visible
+	if not _left_label.visible:
+		return
+	var remaining := RoundManager.remaining()
+	# A scripted arrival or an objective can keep a wave open with no
+	# live bodies. Don't invent a zombie or announce an early clear.
+	if RoundManager.state != RoundManager.State.ROUND:
+		_left_label.text = "0 LEFT"
+	elif remaining == 0:
+		_left_label.text = "HOLD" if RoundManager.is_held() else "INCOMING"
+	else:
+		_left_label.text = "%d LEFT" % remaining
+
+
 func _update_vitals(m: Vector2, vp: Vector2) -> void:
+	_update_remaining()
 	var fraction := clampf(player.health_fraction(), 0.0, 1.0)
 	_health_bar.value = fraction
 	var low := fraction < 0.25
@@ -496,6 +514,7 @@ func show_banner(text: String, hold: float = 3.0) -> void:
 
 
 func _on_round_ended(_round_number: int) -> void:
+	_left_label.text = "0 LEFT"
 	_round_light.pulse(false, 0.0, Feedback.strength(GLSettings.values))
 
 
@@ -507,6 +526,7 @@ func _place_act_label() -> void:
 func _on_round_started(round_number: int, special: bool) -> void:
 	_stamp_panel.visible = true
 	_stamp_label.text = str(round_number)
+	_update_remaining()
 	_fit_stamp()
 	if _act_label != null:
 		_act_label.text = RoundManager.act_label(round_number)

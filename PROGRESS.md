@@ -1,6 +1,6 @@
 # PROGRESS
 
-RESUME HERE 2026-12-17. Part 2 item 9 completed on pass/immersion-overhaul. HUD smoke, weapon bar smoke and 14 unit tests passed. The explicit Off setting is respected. Continue with item 10. Playtesting follows item 23.
+RESUME HERE 2026-12-17. Part 2 item 10 completed on pass/immersion-overhaul. Live queue, explosive deaths and missing signal passed in the Crossroads HUD smoke. Continue with item 11. Playtesting follows item 23.
 
 Previous checkpoint 2026-12-14. Faster Crossroads impacts are on local pass/immersion-overhaul. Stable has *After the Fall* from PR #5. The local follow-up reduces the random warning from eight to five seconds and both final approaches from three seconds to 0.90. The impact has its own debris, smoke, sound and camera feedback. GUT passed 3,962/3,962 across 385 scripts. The real-map checks and a two-player loopback evacuation passed. See the [pass log](CHANGELOG_PASS.md#follow-up--faster-crossroads-impacts). The separate-machine rejoin check and earlier four-player performance work remain open.
 
