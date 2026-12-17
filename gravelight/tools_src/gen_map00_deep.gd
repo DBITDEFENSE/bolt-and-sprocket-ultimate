@@ -111,13 +111,12 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 			if cut and (d.x > 0 or d.z > 0):
 				connect_bays(root, centre, d)
 		shell.attach(cell)
-		nav(cell,width)
 		if centre in RISES:
 			var rise := ZombieSpawn.new()
 			rise.zone_id = zone_box.zone_id
 			rise.kind = &"ground"
 			rise.player_zone_only = true
-			rise.position = Vector3(-3.03,.052,2.35) if title == "Brine Cistern" else Vector3(-2.3,0,2.35)
+			rise.position = Vector3(-2.8,.052,0.7) if title == "Brine Cistern" else Vector3(-2.3,0,2.35)
 			cell.add_child(rise)
 			if title != "Brine Cistern":
 				Props.cyl(art,Vector3(-2.3,0.012,2.35),0.73,0.03,"dirt")
@@ -142,6 +141,22 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 		cell.add_child(lamp)
 		lamps.append(lamp)
 		Props.lantern(art,lamp.position,HEIGHT)
+		var solids := preload("res://gravelight/world/deep_solids.gd").collect(cell, art)
+		# Interactables are added later by InnDeep. Include their bases in the walk mask.
+		if title == "The Bottom":
+			solids.append(AABB(Vector3(3.08, 0, -0.52), Vector3(0.21, 1.8, 1.04)))
+		if title == "Smugglers' Chapel":
+			solids.append(AABB(Vector3(2.6, 0, -2.45), Vector3(1.1, 2, 1.1)))
+		if title == "Sidings":
+			solids.append(AABB(Vector3(-0.5, 0, 2.97), Vector3(1.0, 0.8, 0.62)))
+		if title == "Tally Room":
+			solids.append(AABB(Vector3(-0.72, 0, 2.9), AmmoBox.FOOTPRINT))
+		if title == "Pump Hall":
+			solids.append(AABB(Vector3(-0.41, 0.74, -3.68), Vector3(0.82, 1.12, 0.64)))
+		for shaft: Vector3 in cuts:
+			if shaft.y == centre.y and (shaft - centre).length() < 4 and routes[cuts[shaft]][1] == shaft:
+				solids.append(AABB(shaft - centre + Vector3(-0.68, 0, 0.43), Vector3(1.36, 2, 0.25)))
+		preload("res://gravelight/world/deep_nav.gd").build(cell, width, solids)
 		Props.bake(art)
 		air.finish_batches(art, centre.y)
 		air.install(cell, title, lamp)
@@ -203,14 +218,6 @@ func nav_rings() -> Array:
 			ring.append(v + centre)
 		out.append(ring)
 	return out
-
-func nav(cell: Node3D, width: float) -> void:
-	var region := NavigationRegion3D.new()
-	var mesh := NavigationMesh.new()
-	mesh.vertices = nav_quad(width)
-	mesh.add_polygon(PackedInt32Array([0,1,2,3]))
-	region.navigation_mesh = mesh
-	cell.add_child(region)
 
 func connect_bays(root: Node3D, centre: Vector3, d: Vector3) -> void:
 	var mid := centre + d*4
@@ -320,6 +327,8 @@ func dress(a: Node3D, title: String, centre: Vector3) -> void:
 			# Pews facing the altar, clear of the three doorways' lanes (west, north and south: x or z within 0.8).
 			for x in [-2.3,1.5]:
 				for z in [-1.55,1.55]:
+					if x > 0 and z < 0:
+						continue # Leave the approach to the chapel perk machine open.
 					Props.obox(a,Vector3(x,0.54,z),Vector3(0.44,0.14,1.5),"planks")
 					Props.obox(a,Vector3(x-0.2,0.86,z),Vector3(0.06,0.5,1.5),"planks")
 					for leg in [-0.6,0.6]:
@@ -336,7 +345,8 @@ func dress(a: Node3D, title: String, centre: Vector3) -> void:
 				Props.obox(a,Vector3(-2.5,1.65+i*0.127,-3.69),Vector3(1.09-i*0.09,0.014,0.02),"iron",Vector3(0,0,i*3))
 		"The Crawl":
 			# A low side passage with an open route along the posts for standing bodies.
-			solid(a,Vector3(2.37,1.92,0),Vector3(1.84,2.04,4.9),"dirt")
+			for side: float in [-1, 1]:
+				solid(a,Vector3(2.37,1.92,side*1.89),Vector3(1.84,2.04,1.12),"dirt")
 		"The Collapse","Cache":
 			if title=="Cache":
 				Props.shelves(a,Vector3(3.42,0,0.64),90,2.42,2.19,0.49,4,216)

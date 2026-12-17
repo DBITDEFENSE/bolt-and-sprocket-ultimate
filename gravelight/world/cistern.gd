@@ -7,7 +7,8 @@ const DROP := 0.18
 const RAMP := 0.66
 const SURFACE := -0.014
 const INLET := Vector2(-1.92,-2.04)
-const DRAIN := Vector2(1.97,1.85)
+# Keep the entire drain on the flat bed, inside the two sloping edges.
+const DRAIN := Vector2(1.70,1.66)
 const WATER := preload("res://gravelight/world/deep_brine.gdshader")
 
 
@@ -80,9 +81,9 @@ static func floor_pan(art: Node3D) -> void:
 	flow.set_shader_parameter("trickle",true)
 	trickle.material_override = flow
 	art.get_parent().add_child(trickle)
-	Props.cyl(pan,Vector3(DRAIN.x,-.147,DRAIN.y),.285,.032,"iron")
+	Props.cyl(pan,Vector3(DRAIN.x,-DROP+.016,DRAIN.y),.285,.032,"iron")
 	for i in range(-3,4):
-		Props.obox(pan,Vector3(DRAIN.x+i*.062,-.12,DRAIN.y),Vector3(.029,.022,.42-absf(i)*.043),"steel")
+		Props.obox(pan,Vector3(DRAIN.x+i*.062,-DROP+.043,DRAIN.y),Vector3(.029,.022,.42-absf(i)*.043),"steel")
 	for s: float in [-1,1]:
 		for i in 12:
 			var t := (i-5.5)/6.0

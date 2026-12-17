@@ -1,6 +1,6 @@
 # PROGRESS
 
-RESUME HERE 2026-12-16. Part 1 item 3 completed on pass/immersion-overhaul. Runway floor, edge, movement and rendered terrain checks passed. Same renderer light teardown messages as before. Continue with item 4. Stop after item 7 for playtest approval.
+RESUME HERE 2026-12-16. Part 1 item 4 completed on pass/immersion-overhaul. Deep quest traversal and mine solids passed. All 26 bays, 27 connections and 316 polygon centres checked. Continue with item 5. Stop after item 7 for playtest approval.
 
 Previous checkpoint 2026-12-14. Faster Crossroads impacts are on local pass/immersion-overhaul. Stable has *After the Fall* from PR #5. The local follow-up reduces the random warning from eight to five seconds and both final approaches from three seconds to 0.90. The impact has its own debris, smoke, sound and camera feedback. GUT passed 3,962/3,962 across 385 scripts. The real-map checks and a two-player loopback evacuation passed. See the [pass log](CHANGELOG_PASS.md#follow-up--faster-crossroads-impacts). The separate-machine rejoin check and earlier four-player performance work remain open.
 

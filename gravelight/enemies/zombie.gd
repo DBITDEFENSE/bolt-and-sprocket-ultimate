@@ -1167,6 +1167,15 @@ func on_ladder() -> bool:
 	return state == State.CLIMB_LINK and _ladder != null
 
 
+# The lower mine floors are below the legacy shove/fling kill plane.
+func _fall_limit() -> float:
+	if is_inside_tree() and GameState.map_id == &"map00_crossroads":
+		var guard := get_tree().get_first_node_in_group(&"bounds_guard") as BoundsGuard
+		if guard != null and guard.ready_done:
+			return guard.kill_y
+	return kill_plane_y
+
+
 func _ladder_clear() -> void:
 	_ladder = null
 	_ladder_drop = false
@@ -1330,7 +1339,7 @@ func _ladder_fall_tick(delta: float) -> void:
 		return
 	velocity.y -= GameState.g_zombie() * delta
 	move_and_slide()
-	if is_on_floor() or global_position.y < kill_plane_y:
+	if is_on_floor() or global_position.y < _fall_limit():
 		_ladder_fall = false
 		velocity = Vector3.ZERO
 
@@ -2270,7 +2279,7 @@ func _update_push(delta: float) -> void:
 			if c.get_normal().y < 0.5 and Vector2(_push_v.x, _push_v.z).length() > 4.0:
 				_push_wall_hit = true
 				break
-	var gone: bool = global_position.y < kill_plane_y and _push_land_dmg > 0.0
+	var gone: bool = global_position.y < _fall_limit() and _push_land_dmg > 0.0
 	if gone:
 		_push_t = 0.0
 		_push_v = Vector3.ZERO
@@ -2550,7 +2559,7 @@ func _ledge_tick(delta: float) -> bool:
 		_ledge_clear()
 		return false
 	var L: Dictionary = CloseQuarters.ledge_cfg()
-	if global_position.y < _ledge_y0 - float(L.get("kill_drop_m", 2.5)) or global_position.y < kill_plane_y:
+	if global_position.y < _ledge_y0 - float(L.get("kill_drop_m", 2.5)) or global_position.y < _fall_limit():
 		var by: int = _ledge_by
 		var fall_v: Vector3 = velocity
 		_ledge_t = 0.0
