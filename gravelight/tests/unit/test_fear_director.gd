@@ -28,6 +28,22 @@ func test_the_table_has_every_mode_and_scare() -> void:
 	assert_eq(str(GLSettings.DEFAULTS.get("fear", "")) if "DEFAULTS" in GLSettings else "normal", "normal", "Normal is the default")
 
 
+func test_above_ground_history_keeps_only_the_latest_saturating_minute() -> void:
+	var fear := Fear.new()
+	autofree(fear)
+	var kills: Array = fear._mind(1).kills
+	var cap := ceili(float(GLData.table("fear").calm.kpm_full))
+	for i in cap:
+		kills.append(-100.0)
+	for i in 10000:
+		fear._on_killed(&"walker", &"torso", &"mp40", 1)
+	assert_eq(kills.size(), cap)
+	assert_true(kills.front() >= 0.0)
+	fear._on_killed(&"walker", &"torso", &"mp40", 2)
+	assert_eq(fear._mind(2).kills.size(), 1)
+	assert_eq(kills.size(), cap)
+
+
 func test_calm_score_is_the_weighted_mean() -> void:
 	var w: Dictionary = GLData.table("fear")["calm"]["weights"]
 	assert_almost_eq(Fear.calm_score({"health": 1, "perks": 1, "kpm": 1, "unhurt": 1, "squad": 1, "lights": 1}, w), 1.0, 0.001)

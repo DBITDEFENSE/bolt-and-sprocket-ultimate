@@ -36,6 +36,12 @@ static func run(map_root: Node, warm: Node = null) -> void:
 	var n: int = warm_cards()
 	last_stats["cards"] = n
 	last_stats["cards_ms"] = snappedf((Time.get_ticks_usec() - t0) / 1000.0, 0.1)
+	# First use of a cast portrait loads the GLB, textures and the baked
+	# geometry. Keep the compatibility renderer's smaller lazy working set.
+	if map_root != null and GameState.map_id == &"map00_crossroads" and not GLSettings.is_compat():
+		t0 = Time.get_ticks_usec()
+		last_stats["cast_slices"] = Zombie.FITTED.warm_opening(ZombieDirector.opening_variants())
+		last_stats["cast_ms"] = snappedf((Time.get_ticks_usec() - t0) / 1000.0, 0.1)
 	if (GLData.table("jet").get("maps", []) as Array).has(String(GameState.map_id)):
 		t0 = Time.get_ticks_usec()
 		FarCountry.prepare_long_jobs()

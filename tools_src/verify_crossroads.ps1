@@ -9,6 +9,8 @@ param(
     [switch]$Compare,
     [switch]$Endurance,
     [switch]$Deep,
+    [switch]$Feel,
+    [switch]$DiagnoseLate,
     [switch]$WarmShaders
 )
 $ErrorActionPreference = "Stop"
@@ -30,12 +32,16 @@ try {
                     "smoke_rail_cart","smoke_haul_lift","smoke_rail_line",
                     "smoke_rail_line_no_rail","smoke_rail_line_no_rides")
     }
+    if ($Feel) {
+        $suite += @("smoke_feel","smoke_brass","smoke_move_feel","smoke_score_pressure","smoke_hud_playtest")
+    }
     $suite += "crossroads_flythrough"
     if ($Endurance) { $suite += "bench_late_rounds" }
+    if ($DiagnoseLate) { $suite += "bench_late_rounds_abba" }
     foreach ($scene in $suite) {
         if ($scene -notmatch '^[a-zA-Z0-9_]+$') { throw "Invalid scene name." }
         $tour = $scene -eq "crossroads_flythrough"
-        $render = $tour -or $scene -eq "bench_late_rounds"
+        $render = $tour -or $scene -in @("bench_late_rounds","bench_late_rounds_abba")
         $graphics = if ($render) { "--rendering-driver $Driver --resolution 1280x720 --position -4000,-4000 --disable-vsync" } else { "--headless" }
         $log = Join-Path $output.FullName $scene
         $source = $scene
@@ -43,6 +49,10 @@ try {
         if ($scene -match '^smoke_rail_line_no_(rail|rides)$') {
             $source = "smoke_rail_line"
             $options = " -- --no-$($Matches[1])"
+        }
+        if ($scene -eq "bench_late_rounds_abba") {
+            $source = "bench_late_rounds"
+            $options = " -- --late-abba"
         }
         $arguments = "$graphics --audio-driver Dummy --fixed-fps 60 --quit-after 60000 --path . res://gravelight/tools_src/$source.tscn$options"
         if ($tour) {
@@ -56,8 +66,8 @@ try {
         $errors = Select-String -Path "$log.err","$log.out" -Pattern 'SCRIPT ERROR|Parse Error|RESULT.*FAIL'
         if ($proc.ExitCode -ne 0 -or !$result -or $errors) { $failed += $scene }
         else {
-            if ($tour) { Copy-Item -LiteralPath ".smoke_logs/tour" -Destination $output.FullName -Recurse -Force }
             if ($tour) {
+                Copy-Item -LiteralPath ".smoke_logs/tour" -Destination $output.FullName -Recurse -Force
                 Copy-Item -LiteralPath ".smoke_logs/world_routes.json" -Destination $output.FullName
                 $audit = Get-Content -LiteralPath ".smoke_logs/world_routes.json" -Raw | ConvertFrom-Json
                 if ($audit.result -ne "PASS" -or $audit.polygons.occupied -or $audit.counts.routes -ne $audit.counts.connected) {

@@ -1490,3 +1490,4 @@ The Direct flight level defaults to mouse aim. An earlier build wrote the stick 
 - **4.4** audio.json → music.pressure samples the live count four times a second, peaks at 18 and releases at 3 dB/s. Use the existing music and leave user volume untouched.
 - **4.5** Keep the existing 0 LEFT label even with reduced motion. Receipt sounds follow hit sounds, the existing merge period and ui.json → receipts.
 - **4.6** Keep supplemental travel optional. In data/gravelight/crossroads.json, rail.enabled controls the extension, rail.cart the paid shuttle and rail.lift the cage. Load a fresh match after edits. Both shortcuts leave foot routes available.
+- **4.7** Warm only the first two waves’ reachable surfaces. Keep bounded history by the existing fear.json calm.kpm_full saturation. Leave default worker count and visual effects intact. Measurements do not justify reducing either.

@@ -4,6 +4,9 @@ extends Node
 ## All samples use the same camera. The full-horde samples replay the same
 ## approach with physics, pathfinding and animation live. Only the intervening
 ## replacement and cleanup passes create corpses, drops and death effects.
+## Append -- --late-abba to measure the same clean runway with the surviving
+## decals and blood batch shown, hidden twice, then restored. GPU reads are
+## diagnostic only. Compare timings within this run, not against plain runs.
 
 const ORIGIN := Vector3(-315, 0.04, 66)
 const PLAYERS := 3
@@ -23,6 +26,10 @@ var pool_size: int
 var actors: Array[Zombie] = []
 var deaths := 0
 var failed := false
+var _abba := false
+var _horror: HorrorLayer
+var _vp: RID
+var _timings: Dictionary = {}
 
 
 func _ready() -> void:
@@ -39,6 +46,9 @@ func _ready() -> void:
 	GLSettings.values["homage_bosses"] = false
 	GLSettings.values["egg_mode"] = "off"
 	GLSettings.values["fov"] = 80.0
+	_abba = "--late-abba" in OS.get_cmdline_user_args()
+	if _abba:
+		GLSettings.values["gore"] = "full"
 	Campaign.reset()
 	GameState.bot_count = 0
 	GameState.bot_ai_mode = "off"
@@ -53,6 +63,13 @@ func _run() -> void:
 	map.intro_text = ""
 	get_tree().root.add_child(map)
 	get_tree().current_scene = map
+	if _abba:
+		# MapAmbience randomizes its own generator before deferred setup.
+		var ambience := get_tree().get_first_node_in_group(&"map_ambience") as MapAmbience
+		if ambience != null:
+			ambience._rng.seed = SEED
+		_vp = get_viewport().get_viewport_rid()
+		RenderingServer.viewport_set_measure_render_time(_vp, true)
 	GameState.god_mode = true
 	GameState.open_zone(&"GROUNDS")
 	(map.get_node("Gameplay/Door_Airfield") as BuyDoor).open(1)
@@ -82,6 +99,14 @@ func _run() -> void:
 	p.weapons.hide()
 	p.reset_physics_interpolation()
 	await _wait_frames(120)
+	if _abba:
+		_horror = get_tree().get_first_node_in_group(&"horror_layer") as HorrorLayer
+		var day := DayCycle.of(map)
+		if day != null:
+			day.hold_hour(day.hour)
+		var flight := FlightView.of(get_tree())
+		while flight != null and flight._builder != null and not flight._builder.done():
+			await RenderingServer.frame_post_draw
 	print("[late] GPU=", RenderingServer.get_video_adapter_name(), " resolution=", DisplayServer.window_get_size(),
 		" preset=", GLSettings.values.get("graphics_preset"), " seats_equivalent=", PLAYERS, " early=", early,
 		" late_total=", RoundManager.zombie_count(LATE_ROUND, PLAYERS, rounds), " cap=", cap, " pool=", pool_size)
@@ -119,6 +144,8 @@ func _run() -> void:
 	_release_reference()
 	await _wait_frames(40 * 60)
 	await _measure("clean", SAMPLES)
+	if _abba and not failed:
+		await _compare_marks()
 	if not failed:
 		_form(cap,LATE_ROUND)
 		await _wait_frames(20)
@@ -127,6 +154,38 @@ func _run() -> void:
 	print("[late] RESULT ", "FAIL" if failed else "PASS", " deaths=", deaths, " new_rigs=", ZombieRagdoll.built,
 		" reused_rigs=", ZombieRagdoll.reused)
 	get_tree().quit(1 if failed else 0)
+
+
+func _compare_marks() -> void:
+	# A1 is "clean". Hide the geometry only. Keep all pool slots and timers intact.
+	var marks: Array[Node3D] = []
+	if _horror != null:
+		for decal: Decal in _horror._decals:
+			if decal.is_visible_in_tree():
+				marks.append(decal)
+	var count := Effects.gore.live_total()
+	if count > 0 and Effects.gore._mmi.is_visible_in_tree():
+		marks.append(Effects.gore._mmi)
+	if marks.is_empty():
+		print("[late] FAIL no visible marks to compare")
+		failed = true
+		return
+	var camera := map.player.camera.global_transform
+	for label: String in ["hidden_1", "hidden_2", "restored"]:
+		var show_marks := label == "restored"
+		for mark: Node3D in marks:
+			mark.visible = show_marks
+		await _wait_frames(20)
+		await _measure(label, SAMPLES)
+		for mark: Node3D in marks:
+			if mark.is_visible_in_tree() != show_marks:
+				failed = true
+		if count != Effects.gore.live_total() or not map.player.camera.global_transform.is_equal_approx(camera):
+			print("[late] FAIL changed blood count or camera during ", label)
+			failed = true
+	var cost: float = (_timings["clean"] + _timings["restored"] - _timings["hidden_1"] - _timings["hidden_2"]) * 0.5
+	print("[late] ABBA visible minus hidden p50 = %.3f ms, restored minus clean = %.3f ms" %
+		[cost, _timings["restored"] - _timings["clean"]])
 
 
 func _wait_frames(n: int) -> void:
@@ -184,6 +243,11 @@ func _measure(label: String, frames: int, replace: bool = false) -> void:
 	var draws := 0.0
 	var objects := 0.0
 	var primitives := 0.0
+	var visible_calls := 0
+	var shadow_calls := 0
+	var gpu := 0.0
+	var cpu := 0.0
+	var reads := 0
 	var total_us := 0
 	var start := Time.get_ticks_usec()
 	for i: int in frames:
@@ -204,6 +268,12 @@ func _measure(label: String, frames: int, replace: bool = false) -> void:
 		draws += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 		objects += Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)
 		primitives += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+		if _abba and i % 10 == 0:
+			reads += 1
+			visible_calls += RenderingServer.viewport_get_render_info(_vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+			shadow_calls += RenderingServer.viewport_get_render_info(_vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+			gpu += RenderingServer.viewport_get_measured_render_time_gpu(_vp)
+			cpu += RenderingServer.viewport_get_measured_render_time_cpu(_vp) + RenderingServer.get_frame_setup_time_cpu()
 	sample.sort()
 	var visible := 0
 	for z: Zombie in actors:
@@ -224,6 +294,19 @@ func _measure(label: String, frames: int, replace: bool = false) -> void:
 		"living":dir.living_count(), "in_view":visible, "free":dir.free_count(),
 		"drops":PowerupManager._pickups.size(), "ragdolls":ZombieRagdoll.live_count(), "deaths":deaths,
 	}
+	if _abba:
+		_timings[label] = record.p50_ms
+		record.merge({
+			"visible_draws":roundi(float(visible_calls) / reads), "shadow_draws":roundi(float(shadow_calls) / reads),
+			"gpu_ms":snappedf(gpu / reads, 0.001), "render_cpu_ms":snappedf(cpu / reads, 0.001),
+			"decals":_horror.decal_count() if _horror != null else 0,
+			"blood":Effects.gore.live_total() if Effects.gore._mmi.is_visible_in_tree() else 0,
+			"physics_pairs":int(Performance.get_monitor(Performance.PHYSICS_3D_COLLISION_PAIRS)),
+		})
+		if label in ["clean", "hidden_1", "hidden_2", "restored"] and (record["free"] != pool_size \
+				or record.living != 0 or record.drops != 0 or record.ragdolls != 0):
+			print("[late] FAIL scene still active at ", label)
+			failed = true
 	print("[late] ", JSON.stringify(record))
 
 

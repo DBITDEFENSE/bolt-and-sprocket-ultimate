@@ -167,8 +167,13 @@ func _on_round_started(round_number: int, _special: bool) -> void:
 
 
 func _on_killed(_enemy: StringName, _limb: StringName, _weapon: StringName, by_player: int) -> void:
-	var mind: Dictionary = _mind(by_player)
-	(mind.kills as Array).append(now_s())
+	# The calm factor saturates at kpm_full. An older kill can never
+	# contribute again once that many newer kills are in the window.
+	var recent: Array = _mind(by_player).kills
+	var cap := maxi(1, ceili(float(GLData.table("fear").calm.kpm_full)))
+	while recent.size() >= cap:
+		recent.pop_front()
+	recent.append(now_s())
 
 
 func _on_hurt(pid: int, amount: float) -> void:

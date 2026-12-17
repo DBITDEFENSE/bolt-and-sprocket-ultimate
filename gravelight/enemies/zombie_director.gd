@@ -1155,6 +1155,16 @@ func _choose_spawn(ground_only: bool = false, any_active: bool = false) -> Zombi
 	return null
 
 
+static func opening_variants() -> Dictionary:
+	var early := variant_table().duplicate()
+	# The second wave can draw from the Returned independently of the
+	# ordinary Ganger kit weights. Never merge into the live spawn table.
+	if soviet_share(String(GameState.map_id), 2, 0.0) > 0.0:
+		var risen: Dictionary = GLData.table("enemies").get("soviet_risen", {})
+		early.merge(risen.get("kits", RisenColumn.DEFAULT_KITS))
+	return early
+
+
 ## The Gänger outfit kits this map spawns: enemies.json ganger.variants_by_map[map] over the default variants
 ## (MZ: Crossroads villagers and soldiers, Kaltenbrunn miners / lab staff / technicians, Totenhafen sailors and
 ## dockworkers; `laborer` is retired).

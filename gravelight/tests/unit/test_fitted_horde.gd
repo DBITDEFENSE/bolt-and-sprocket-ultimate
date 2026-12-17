@@ -18,6 +18,30 @@ const ORIGINAL := [
 ]
 
 
+func test_opening_warmup_covers_reachable_surfaces_without_allocating_every_pair() -> void:
+	var previous := GameState.map_id
+	GameState.map_id = &"map00_crossroads"
+	var weights := ZombieDirector.variant_table().duplicate()
+	var variants := ZombieDirector.opening_variants()
+	assert_eq(ZombieDirector.variant_table(), weights)
+	var pairs := CAST._pairs.size()
+	CAST.warm_opening(variants)
+	assert_eq(CAST._pairs.size(),pairs)
+	assert_eq(CAST.warm_opening(variants),0,"second load reuses the same slices")
+	var slices := CAST._slices.size()
+	for sample: Array in [["villager",false,32,"heavy"],["villager",true,1,"thin"],
+			["soldier",false,18,"heavy"],["labstaff",true,0,"thin"],["miner",false,5,"heavy"],
+			["soviet_tunic",false,1,"thin"],["soviet_burial",false,1,"thin"],["soviet",false,1,"heavy"]]:
+		var pair := CAST.choose("ganger",sample[0],sample[1],sample[2])
+		assert_true(CAST._slices.has(pair[1]+"/face"),pair[1])
+		var coat: Dictionary = CAST._slices.get(pair[0]+"/kit",{})
+		assert_true(coat.get("shapes",{}).has(sample[3]),pair[0])
+		var mesh := CAST.fit(sample[0],sample[3],sample[1],"ganger",sample[2])
+		assert_true(mesh != null and mesh.get_meta("cast_id","") == pair[0])
+	assert_eq(CAST._slices.size(),slices,"no cold cuts on first spawn")
+	GameState.map_id = previous
+
+
 func test_spawned_hitboxes_within_five_percent_of_original() -> void:
 	var z := Zombie.new()
 	add_child_autofree(z)
