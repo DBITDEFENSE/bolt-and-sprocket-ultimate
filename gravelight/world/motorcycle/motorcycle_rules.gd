@@ -119,12 +119,13 @@ static func shake(speed: float, ads_t: float, f: Dictionary, r: Dictionary) -> f
 ## damage grows with the speed past speed_min (damage at speed_min, damage_fast at boost speed).
 static func trample(speed: float, cooldown_left: float, t: Dictionary, r: Dictionary = {}) -> Dictionary:
 	var s: float = absf(speed)
-	var lo: float = float(t.get("speed_min", 7.0))
+	var lo: float = float(t.get("speed_min", 0.8))
 	if s < lo or cooldown_left > 0.0:
 		return {}
 	var k: float = clampf((s - lo) / maxf(0.1, float(r.get("boost_speed", 19.0)) - lo), 0.0, 1.0)
-	return {"damage": lerpf(float(t.get("damage", 110)), float(t.get("damage_fast", 220)), k), "push": float(t.get("push", 8.5)),
-		"push_s": float(t.get("push_s", 0.5)), "slow": float(t.get("slow", 0.25))}
+	return {"damage": lerpf(float(t.get("damage", 12)), float(t.get("damage_fast", 450)), k * k),
+		"lethal": s >= float(t.get("kill_speed", 12.0)), "push": lerpf(2.5, float(t.get("push", 8.5)), k),
+		"push_s": float(t.get("push_s", 0.5)), "slow": float(t.get("slow", 0.09))}
 
 
 ## True when it may stand at a spot in `zone` (one of its zones, open) at height `y` (near its stand's height).

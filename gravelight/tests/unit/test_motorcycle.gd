@@ -99,6 +99,9 @@ func test_riding_into_the_dead() -> void:
 	var hi: Dictionary = MotorcycleRules.trample(float(r["boost_speed"]), 0.0, t, r)
 	assert_almost_eq(float(lo["damage"]), float(t["damage"]), 0.01, "at speed_min: damage")
 	assert_almost_eq(float(hi["damage"]), float(t["damage_fast"]), 0.01, "flat out: damage_fast")
+	assert_false(bool(lo["lethal"]))
+	assert_true(bool(hi["lethal"]))
+	assert_true(float(MotorcycleRules.trample(3.0, 0.0, t, r)["damage"]) < 25.0)
 	assert_true(float(hi["slow"]) > 0.0 and float(hi["slow"]) < 0.5, "it costs some of its speed")
 	assert_false(MotorcycleRules.trample(-15.0, 0.0, t, r).is_empty(), "rolling back fast counts too (its speed, not its sign)")
 

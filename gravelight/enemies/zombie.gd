@@ -3623,7 +3623,7 @@ func _die(limb: StringName, weapon_id: StringName, by_player: int, kind: StringN
 	# Capture before kill callbacks switch targets or the attacker runs past.
 	var source := _impact_from(by_player)
 	death_direction = Vector3.ZERO
-	if kind in [&"bullet", &"melee", &"explosive"]:
+	if kind in [&"bullet", &"melee", &"explosive", &"ram"]:
 		death_direction = -(global_basis * source).normalized()
 		if kind == &"explosive" and not blast_direction.is_zero_approx():
 			death_direction = blast_direction

@@ -9,7 +9,7 @@ extends CharacterBody3D
 ## rule: at speed the hands rest on the bars until the weapon is wanted, the speed opens the cone and shakes the
 ## view). The headlamp is lit while it is ridden (a spot light without a shadow), the engine's note follows the speed.
 ## In a zombie game: zombies ignore it and cannot hurt it (its body is on the map-edge layer: players and bots are
-## stopped by it, zombies and shots pass); ridden at speed into one of the dead it flings it aside (damage on landing,
+## stopped by it, zombies and shots pass); ridden at speed into one of the dead it flings it aside (damage on contact,
 ## more the faster, a cooldown, some of its speed lost; bosses are not shoved); running into a wall at speed stops it
 ## dead with a knock. A rider can be hit and is put off beside it when downed (or knocked down). It is only ridden on
 ## open ground in its zones, including Crossroads interiors, stairs and hoists. A move
@@ -60,7 +60,7 @@ var _to: Vector3 = Vector3.ZERO
 var _last_ok: Vector3 = Vector3.ZERO
 var _idle: float = 0.0
 var _park_t: float = 0.0
-var _trample_cd: float = 0.0
+var _ram_cooldowns: Dictionary = {}
 var _blocked_t: float = 0.0
 var _hold_t: float = 0.0
 var _use_released: bool = false
@@ -420,7 +420,10 @@ func dismount_spot() -> Vector3:
 
 func _physics_process(delta: float) -> void:
 	_t += delta
-	_trample_cd = maxf(0.0, _trample_cd - delta)
+	for id in _ram_cooldowns.keys():
+		_ram_cooldowns[id] -= delta
+		if _ram_cooldowns[id] <= 0.0:
+			_ram_cooldowns.erase(id)
 	_prev_pos = global_position
 	_prev_yaw = rotation.y
 	if rider != null and (not is_instance_valid(rider) or not rider.is_inside_tree()):
@@ -574,40 +577,71 @@ func _may_stand(at: Vector3) -> bool:
 	return MotorcycleRules.may_stand(z, GameState.is_zone_open(z), at.y, home_pos.y, zones, _blk("bounds"))
 
 
-## Riding into the dead at speed: the first within reach of the front wheel is flung aside (hurt where it lands,
-## harder the faster), the machine loses some speed, and it does not happen again for a moment. Bosses are not shoved.
+## The host scores each victim through the regular damage path. Simultaneous
+## contacts share impact speed, then each takes momentum off the bike.
 func _trample() -> void:
-	var tc: Dictionary = _blk("trample")
-	var hit: Dictionary = MotorcycleRules.trample(speed, _trample_cd, tc, _r)
-	if hit.is_empty() or not Net.is_authority():
+	if not Net.is_authority() or rider == null:
 		return
-	var dir: Node = get_tree().get_first_node_in_group(&"director")
+	var tc := _blk("trample")
+	var hit := MotorcycleRules.trample(speed, 0.0, tc, _r)
+	if hit.is_empty():
+		return
+	var dir := get_tree().get_first_node_in_group(&"director")
 	if dir == null or not dir.has_method("active_zombies"):
 		return
-	var fwd: Vector3 = -global_basis.z
-	if speed < 0.0:
-		fwd = -fwd
-	var nose: Vector3 = global_position + fwd * 0.95
+	var fwd := -global_basis.z * signf(speed)
+	var nose := global_position + fwd * 0.84
+	var from := _prev_pos + fwd * 0.84
+	# Don't sweep through a lift ride or a replicated position correction.
+	if from.distance_squared_to(nose) > 2.25:
+		return
+	var keep := 1.0
 	for z: Variant in dir.call("active_zombies"):
-		var zn: Zombie = z as Zombie
-		if zn == null or zn is HomageBoss or zn is Foreman or zn is Screamer:
+		var zn := z as Zombie
+		if zn == null or zn is HomageBoss or zn is Foreman or zn is Screamer or not zn.is_active():
 			continue
-		if Horse._flat(zn.global_position, nose) > float(tc.get("radius", 1.15)) or absf(zn.global_position.y - global_position.y) > 1.2:
+		var id := zn.get_instance_id()
+		if _ram_cooldowns.has(id) or absf(zn.global_position.y - global_position.y) > 1.2:
 			continue
-		var side: Vector3 = zn.global_position - global_position
-		side.y = 0.0
-		side = side - fwd * side.dot(fwd)
+		var foot := zn.global_position
+		foot.y = nose.y
+		var nearest := Geometry3D.get_closest_point_to_segment(foot, from, nose) if from != nose else nose
+		if foot.distance_to(nearest) > float(tc["radius"]):
+			continue
+		var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.65,
+			foot + Vector3.UP * 0.65, Zombie.LAYER_WORLD | Zombie.LAYER_DOOR)
+		if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+			continue
+		var side := (foot - global_position).slide(fwd)
 		if side.length() < 0.05:
 			side = fwd.cross(Vector3.UP) * (1.0 if randf() < 0.5 else -1.0)
-		var push: Vector3 = (fwd * 0.45 + side.normalized()).normalized() * float(hit["push"])
-		zn.external_push(push, float(hit["push_s"]), rider.player_id if rider != null else 0, &"", float(hit["damage"]))
+		var push := (fwd * 0.45 + side.normalized()).normalized() * float(hit["push"])
+		zn.external_push(push, float(hit["push_s"]), rider.player_id)
 		if not zn.is_pushed():
-			continue   # still rising, at a window, on a ladder: it cannot be flung (and costs the machine nothing)
-		speed *= 1.0 - float(hit["slow"])
-		_trample_cd = float(tc.get("cooldown", 0.5))
+			continue
+		_ram_cooldowns[id] = float(tc["cooldown"])
+		var damage := float(hit["damage"])
+		if hit["lethal"]:
+			damage = maxf(damage, zn.hp + 1.0)
+		var hp_before := zn.hp
+		var killed := zn.take_damage(damage, &"torso", &"", rider.player_id, &"ram", true)
+		if not killed:
+			if zn.hp >= hp_before:
+				continue
+			zn.force_stagger()
+		keep *= 1.0 - float(hit["slow"])
 		tramples += 1
-		AudioDirector.play_3d("impact_flesh", zn.global_position + Vector3.UP, 2.0)
-		return
+		AudioDirector.play_3d("impact_flesh", foot + Vector3.UP, 2.0)
+	if keep < 1.0:
+		speed *= keep
+		if not rider.is_local:
+			Net.mirror(self, &"net_ram", [rider.player_id, keep])
+
+
+func net_ram(pid: int, keep: float) -> void:
+	if seated() and rider != null and rider.is_local and rider.player_id == pid:
+		speed *= clampf(keep, 0.0, 1.0)
+
 
 
 ## Snow (or grit) thrown up from the back wheel at speed.

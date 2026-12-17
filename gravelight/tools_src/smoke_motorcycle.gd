@@ -3,8 +3,8 @@ extends Node
 ## is carried into the saddle), opens it up along the crossroads road (faster than the horse's gallop, faster still
 ## with the boost; at speed the hands are on the bars until the weapon is wanted, then the gun comes up with a wider
 ## cone), brakes and rolls back, turns a tight loop in the west field (leaning into it, the view turning with it),
-## enters the yard through the open gate, stops dead with a knock against the drums, rides down one of the
-## dead on the road, gets off on a free spot, follows a remote rider's body, goes back to its stand when left alone
+## enters the yard through the open gate, stops dead with a knock against the drums, bumps one zombie and rides
+## through two others on the road, gets off on a free spot, follows a remote rider's body, goes back to its stand when left alone
 ## with nobody near, and puts a downed rider off. A bot never gets on, zombies and shots pass it. Headless, silent.
 ##   godot --headless --audio-driver Dummy --path . res://gravelight/tools_src/smoke_motorcycle.tscn
 
@@ -17,6 +17,8 @@ var _p: Player
 func _ready() -> void:
 	ProfileSave.path = "user://_qa_krad_profile.json"
 	ProfileSave.profile = ProfileSave.new_profile()
+	GLSettings.path = "user://_qa_krad_settings.cfg"
+	GLSettings.values["egg_mode"] = "off"
 	_run.call_deferred()
 
 
@@ -73,6 +75,74 @@ func _ride(m: Motorcycle, steer: float, throttle: float, boost: bool, seconds: f
 			off += 1
 	m.input_override = Vector3.ZERO
 	return [top, turned, off]
+
+
+## Pin the approach so that this tests wheel contact rather than chase pathfinding.
+## No artificial damage calls: every hit must come from the ridden motorcycle.
+func _road_hits(m: Motorcycle, dir: ZombieDirector) -> void:
+	dir.set_physics_process(false)
+	dir.kill_all(true)
+	RoundManager.state = RoundManager.State.ROUND
+	RoundManager.to_spawn = 3
+	RoundManager.round_total = 3
+	var targets: Array[Zombie] = []
+	for point: Vector3 in [Vector3(-7.6, 0, -7), Vector3(10, 0, -6.55), Vector3(10, 0, -7.45)]:
+		var spec := RoundManager.take_spawn()
+		spec["health"] = 500.0 if targets.is_empty() else 5000.0
+		var z := dir.activate_reserved(spec, point)
+		if z == null:
+			break
+		z._enter(Zombie.State.CHASE)
+		z.global_position = point
+		z.velocity = Vector3.ZERO
+		z.set_physics_process(false)
+		targets.append(z)
+	_check(targets.size() == 3 and RoundManager.remaining() == 3 and dir.living_count() == 3, "three live road targets, none queued")
+	if targets.size() == 3:
+		var victim := targets[0]
+		var initial_hits := m.tramples
+		var initial_hp := victim.hp
+		_place(m, Vector3(-10, 0, -7), -90.0, 3.0)
+		m.input_override = Vector3.ZERO
+		for i: int in 30:
+			m.speed = 3.0
+			await get_tree().physics_frame
+			if m.tramples > initial_hits:
+				break
+		var loss := initial_hp - victim.hp
+		_check(m.tramples == initial_hits + 1 and victim.is_active() and loss > 0.0 and loss < initial_hp * 0.2,
+			"slow contact deals minor damage immediately (%.1f of %.1f HP)" % [loss, initial_hp])
+		_check(victim.state == Zombie.State.STAGGER and victim.is_pushed(), "the bump staggers and pushes the zombie")
+		_check(m.speed < 2.9 and m.speed > 0.0, "bump slows the bike (3.0 -> %.2f m/s)" % m.speed)
+		await _frames(4)
+		_check(m.tramples == initial_hits + 1 and is_equal_approx(initial_hp - victim.hp, loss), "same contact cannot repeatedly deal damage")
+
+		# Keep the bumped zombie alive so end-of-round awards cannot mask a missing kill payout.
+		var alive := RoundManager.alive
+		var left := RoundManager.remaining()
+		var score := Economy.get_scrip(_p.player_id)
+		var reward := Economy.kill_value(&"torso", false, GLData.table("economy"))
+		var hits := m.tramples
+		_place(m, Vector3(7.5, 0, -7), -90.0, 15.5)
+		var before_speed := m.speed
+		for i: int in 16:
+			before_speed = m.speed
+			await get_tree().physics_frame
+			if m.tramples > hits:
+				break
+		var earned := Economy.get_scrip(_p.player_id) - score
+		_check(before_speed >= 14.0 and m.tramples == hits + 2 and not targets[1].is_active() and not targets[2].is_active(),
+			"one fast pass kills both 5000 HP targets on contact (%d hits)" % (m.tramples - hits))
+		_check(earned >= 2 * reward, "rider gets both normal kill rewards (+%d Scrip)" % earned)
+		_check(dir.living_count() == 1 and RoundManager.alive == alive - 2 and RoundManager.remaining() == left - 2,
+			"road kills remove two real actors from the wave and HUD count")
+		var keep := 1.0 - float(MotorcycleRules.block("trample")["slow"])
+		_check(absf(m.speed - before_speed * keep * keep) < 0.2, "each impact costs speed (%.2f -> %.2f m/s)" % [before_speed, m.speed])
+	for z: Zombie in targets:
+		z.set_physics_process(true)
+	dir.kill_all(true)
+	RoundManager.stop()
+	dir.set_physics_process(true)
 
 
 func _run() -> void:
@@ -246,47 +316,7 @@ func _run() -> void:
 	_check(not hit.is_empty() and m.global_position.z > (hit["position"] as Vector3).z, "and does not pass through (z %.1f)" % m.global_position.z)
 	_check(BoundsGuard.rescues_total == rescues0, "the bounds guard never had to bring the rider back (%d)" % (BoundsGuard.rescues_total - rescues0))
 
-	# ---- riding one of the dead down on the road
-	RoundManager.state = RoundManager.State.ROUND
-	var vpos: Vector3 = Vector3(10.0, 0, -7.0)
-	_place(m, Vector3(-10.0, 0, -7.0), -90.0)
-	var made: int = dir.spawn_burst([vpos], 1)
-	await _secs(4.0)
-	var victim: Zombie = null
-	for z: Zombie in dir.active_zombies():
-		if victim == null or z.global_position.distance_to(vpos) < victim.global_position.distance_to(vpos):
-			victim = z
-	_check(made == 1 and victim != null, "one of the dead stands on the road")
-	if victim != null:
-		var waited: float = 0.0
-		while victim.state == Zombie.State.EMERGE and waited < 8.0:
-			await _secs(0.25)
-			waited += 0.25
-		if victim.state != Zombie.State.CHASE:
-			victim.call("_enter", Zombie.State.CHASE)
-		victim.max_hp = 5000.0
-		victim.hp = 5000.0
-		victim.global_position = vpos
-		_place(m, Vector3(-10.0, 0, -7.0), -90.0, 14.0)
-		m.input_override = Vector3(0, 1, 0)
-		var before_sp: float = 0.0
-		var after_sp: float = 0.0
-		for i: int in 150:
-			var sp: float = m.speed
-			await get_tree().physics_frame
-			if m.tramples == 0:
-				victim.global_position = Vector3(vpos.x, victim.global_position.y, vpos.z)
-				victim.velocity = Vector3.ZERO
-				before_sp = sp
-			elif after_sp == 0.0:
-				after_sp = m.speed
-		m.input_override = Vector3.ZERO
-		_check(m.tramples == 1, "riding through it flings it aside, once (%d)" % m.tramples)
-		_check(after_sp < before_sp and after_sp > before_sp * 0.6, "it costs some speed (%.1f -> %.1f m/s)" % [before_sp, after_sp])
-		await _secs(1.2)
-		_check(victim.hp < 5000.0 or not victim.is_active(), "the flung one is hurt where it lands (%.0f taken)" % (5000.0 - victim.hp))
-	dir.kill_all(true)
-	RoundManager.stop()
+	await _road_hits(m, dir)
 	m.input_override = Vector3(0, -1, 0)
 	await _secs(1.5)
 	m.input_override = Vector3.ZERO
