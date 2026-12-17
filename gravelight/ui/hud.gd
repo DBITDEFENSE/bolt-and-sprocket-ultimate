@@ -22,6 +22,9 @@ var player: Player
 var _stamp_panel: PanelContainer
 var _stamp_label: Label
 var _vitals: VBoxContainer
+var _objective: Label
+var _objective_tick := 0.0
+var _suggested_part: Node3D
 var _left_label: Label
 var _health_bar: ProgressBar
 var _health_value: Label
@@ -329,7 +332,61 @@ static func _font_color(l: Label, c: Color) -> void:
 		l.add_theme_color_override("font_color", c)
 
 
+const JET_AREAS := {
+	&"ho_nose_gear": "Inn grounds", &"ho_main_gear": "Airfield apron",
+	&"ho_engine_l": "Hangars", &"ho_engine_r": "Runway", &"ho_canopy": "Control area"
+}
+
+
+func _objective_text() -> String:
+	var part: Node3D
+	var best := INF
+	for candidate: Node3D in get_tree().get_nodes_in_group(&"objective_parts"):
+		if not candidate.is_visible_in_tree() or candidate.is_queued_for_deletion():
+			continue
+		if candidate is BuildablePart and not candidate.is_live():
+			continue
+		if candidate is Interactable and not candidate.can_interact(player):
+			continue
+		if candidate is LfPage and candidate.read_by_anyone:
+			continue
+		if candidate is WingChest and (candidate.wonder_part == &"" or candidate.state != WingChest.State.OPEN):
+			continue
+		var score := player.global_position.distance_to(candidate.global_position)
+		# Keep a stable suggestion between neighboring areas. No bearing or range on screen.
+		if is_instance_valid(_suggested_part) and candidate == _suggested_part:
+			score -= 2.0
+		if score < best:
+			best = score
+			part = candidate
+	_suggested_part = part
+	if part == null:
+		return ""
+	var area := String(ZoneVolume.zone_at(get_tree(), part.global_position)).replace("_", " ").capitalize()
+	var title := ""
+	if part is BuildablePart:
+		title = BuildablePart.NAMES.get(part.part_id, "the part")
+		area = JET_AREAS.get(part.part_id, area)
+	elif part is QuestPickup:
+		title = part.label
+	elif part is QuestNote:
+		title = {"file": "the file", "tag": "the crew tag", "model": "the glider model"}.get(part.kind, "the radio note")
+	elif part is BoatKey:
+		title = "the ignition key"
+	elif part is LfPage:
+		title = "the logbook page"
+	elif part is WingChest:
+		title = "the wingtip part"
+	else:
+		return ""
+	if area.is_empty():
+		area = GameState.map_display_name
+	return "Find %s   /   %s" % [title, area]
+
+
 func _build_vitals(root: Control) -> void:
+	_objective = _label(root, "", 24, SCRIP_COL, MenuKit.type_font())
+	_objective.hide()
 	_vitals = VBoxContainer.new()
 	_vitals.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_vitals.add_theme_constant_override("separation", 5)
@@ -425,6 +482,16 @@ func _process(delta: float) -> void:
 	var m: Vector2 = MenuKit.hud_margin(vp)
 	_stamp_panel.position = Vector2(m.x, vp.y - _stamp_panel.size.y - m.y - 8.0)
 	_update_vitals(m, vp)
+	_objective_tick -= delta
+	if _objective_tick <= 0.0:
+		_objective_tick = 0.25
+		_objective.text = _objective_text()
+		_objective.reset_size()
+	var deep := GameState.map_id == &"map00_crossroads" and player.global_position.y < -6.0
+	_objective.visible = not _objective.text.is_empty() and not deep and not GameState.input_blocked \
+			and player.carry == null and not player.downed and is_instance_valid(_suggested_part) \
+			and _suggested_part.is_visible_in_tree()
+	_objective.position = Vector2(m.x, minf(_vitals.position.y, _stamp_panel.position.y) - _objective.size.y - 14)
 	var source := _bar.source()
 	var w: WeaponInstance = source.weapons.current() if source != null else null
 	if WeaponBar.mode() != _bar_mode:   # T-356: the corner readout only in "corner" mode (live switch)

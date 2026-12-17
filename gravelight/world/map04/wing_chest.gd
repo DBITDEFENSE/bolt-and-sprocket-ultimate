@@ -85,6 +85,8 @@ func _open() -> void:
 		create_tween().tween_property(_lid, "rotation:x", -1.9, 0.5).set_trans(Tween.TRANS_BACK)
 	if _token != null:
 		_token.visible = true
+		if wonder_part != &"":
+			preload("res://gravelight/world/objective_highlight.gd").set_live(self, true, _token)
 	if _glow != null:
 		_glow.light_energy = 1.2
 	AudioDirector.play_3d("door_open", global_position + Vector3.UP * 0.5, 0.0)
@@ -113,6 +115,7 @@ func take(player: Player) -> void:
 
 func _emptied() -> void:
 	state = State.EMPTY
+	preload("res://gravelight/world/objective_highlight.gd").set_live(self, false, _token)
 	if _token != null:
 		_token.visible = false
 	if _glow != null:

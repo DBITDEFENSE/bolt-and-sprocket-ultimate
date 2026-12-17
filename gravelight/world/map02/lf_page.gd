@@ -16,6 +16,7 @@ func _ready() -> void:
 	style = "logbook"
 	super._ready()
 	add_to_group(&"lf_log_pages")
+	preload("res://gravelight/world/objective_highlight.gd").set_live(self, not read_by_anyone)
 
 
 func net_local() -> bool:
@@ -36,6 +37,7 @@ func interact(player: Player) -> void:
 ## The reader opens for that player only where they are local (bots read in silence).
 func _open(pid: int) -> void:
 	read_by_anyone = true
+	preload("res://gravelight/world/objective_highlight.gd").set_live(self, false)
 	for n: Node in get_tree().get_nodes_in_group(&"players"):
 		var p: Player = n as Player
 		if p != null and p.player_id == pid and p.is_local and not p.is_bot:

@@ -21,6 +21,7 @@ var _glint: OmniLight3D
 func _ready() -> void:
 	interact_size = Vector3(0.7, 0.6, 0.7)
 	super._ready()
+	preload("res://gravelight/world/objective_highlight.gd").set_live(self, not taken)
 
 
 func build_greybox() -> void:
@@ -54,7 +55,7 @@ func can_interact(_player: Player) -> bool:
 func interact(player: Player) -> void:
 	if taken:
 		return
-	taken = true
+	_net_taken()
 	feedback_2d(player, "item_pickup")
 	Net.mirror(self, &"_net_taken")
 	if item_id != &"":
@@ -68,13 +69,12 @@ func interact(player: Player) -> void:
 	if exchange_line != &"":
 		play_exchange(self, exchange_line)
 		Net.mirror(self, &"_net_exchange", [String(exchange_line)])
-	hide()
-	area.collision_layer = 0
 
 
 ## Co-op client: taken by someone (anyone's pickup counts for the whole squad).
 func _net_taken() -> void:
 	taken = true
+	preload("res://gravelight/world/objective_highlight.gd").set_live(self, false)
 	hide()
 	area.collision_layer = 0
 
