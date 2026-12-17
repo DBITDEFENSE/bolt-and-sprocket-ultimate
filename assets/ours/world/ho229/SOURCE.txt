@@ -4,6 +4,6 @@ Source: tools_src/blender/world/ho229.py (headless Blender 5.1: blender -b -P <s
 License: Ours (original work)
 Credit line: none required (original work)
 Format: GLB, metres, +Y up, front -Z; material slots named for MaterialLibrary / Mats keys (gravelight/world/world_art.gd)
-Downloaded: generated 2026-12-14 by Claude (T-094, UPDATE_05 section 5)
+Generated: 2026-12-17 locally in Blender 5.1.2 from the project's existing model generator
 Files used: model.glb
-Notes: The flying-wing jet in Map 0's airfield hangar, rebuilt for UPDATE 23 (T-335): the lofted wing with its control surfaces, bays and doors cut out of the skin, the cockpit with working instruments, the engines, canopy and gear as separate nodes (gravelight/world/airfield/ho229.gd, ho229_model.gd), LOD1/LOD2, the flight anchors. Textures: our own (gen_ho229_textures.py: numerals from Pillow's bundled Aileron font, CC0). Close trim uses our steel, canvas and leather for raised panels, dial bezels, buckles, vent slats and piping. No markings.
+Notes: The flying-wing jet in Map 0's airfield hangar, rebuilt for UPDATE 23 (T-335): the lofted wing with its control surfaces, bays and doors cut out of the skin, the cockpit with working instruments, the engines, canopy and gear as separate nodes (gravelight/world/airfield/ho229.gd, ho229_model.gd), LOD1/LOD2, the flight anchors. Textures: our own (gen_ho229_textures.py: numerals from Pillow's bundled Aileron font, CC0). Close trim uses our steel, canvas and leather for raised panels, dial bezels, buckles, vent slats and piping. The fixed windscreen and hinged hood meet on a common seal. The rim shares the wing atlas. The seat, cockpit wiring, switches and controls are original mesh work.

@@ -21,7 +21,7 @@ Node tree (the names are a contract: gravelight/world/airfield/ho229.gd PART_NOD
     Elevon_I_L/_R, Flap_L/_R, Airbrake_L/_R, Door_N_L/_R, Door_M_LO/_LI/_RI/_RO, Break_R_stub
   Jacks                 the trestles of the stripped airframe
   engine_l / engine_r   each turbojet (casing, intake lip, nozzle), its LODs and Fan_L / Fan_R (spins about local Z)
-  canopy                the canopy part: Canopy_Hood (glass and frame; hinged at its rear, lifts about local X) + LODs
+  canopy                the canopy part: fixed windscreen + Canopy_Hood (hinged at its rear, lifts about local X) + LODs
   nose_gear             NoseLeg (retracts forward about local X) > NoseSteer (about local Y) > NoseWheel (spins, X)
   main_gear             MainLeg_L / MainLeg_R (forward about local X) > MainWheel_L / _R
 Every hinge node's local X is its hinge axis, signed so that a positive angle lifts a trailing edge, opens a door or
@@ -59,7 +59,6 @@ FRAME = W.paint("4a523f")     # the canopy frame (the top colour)
 COWL_TOP = W.paint("55604a")
 COWL_UNDER = W.paint("8b989f")
 DUCT = W.paint("1c1d1b")
-GLASS_INNER = "ho229_glass_inner"   # (Ho229Model's fresnel shader: the pilot sees they are behind glass)
 STEEL = "mats_steel"
 DARK = "mats_char"
 CHROME = "mats_chrome_worn"
@@ -737,16 +736,6 @@ def racks(node):
                 W.strut(node, (x + dx * 0.4, y - 0.1, z + dz), (x + dx, y - 0.2, z + dz), 0.025, STEEL)
 
 
-def cockpit_surround(node):
-    """The canopy's sill rail round the opening (on the skin)."""
-    pts = []
-    for (x, z) in COCKPIT_POLY + COCKPIT_POLY[:1]:
-        k = 1.06
-        xx, zz = x * k, S.COCKPIT["z"] + (z - S.COCKPIT["z"]) * k
-        pts.append((xx, S.upper_y(xx, zz) + 0.012, zz))
-    W.tube(node, pts, 0.032, FRAME, segs=6, caps=False)
-
-
 def tub(node):
     """The cockpit tub under the opening: its walls down to the floor, the floor; interior grey."""
     tmp = bmesh.new()
@@ -774,16 +763,16 @@ def tub(node):
 PANEL_TILT = math.radians(14.0)
 PANEL_N = Vector((0.0, math.sin(PANEL_TILT), math.cos(PANEL_TILT)))     # the face's normal (toward the pilot, up)
 PANEL_U = Vector((0.0, math.cos(PANEL_TILT), -math.sin(PANEL_TILT)))    # the face's "up"
-PANEL_C = Vector((0.0, 2.115, -1.83))
+PANEL_C = Vector((0.0, 2.115, -1.75))
 # [name, atlas cell, x, row offset up, radius, needles]
 DIAL_LAYOUT = [
     ("ias", 0, -0.2, 0.075, 0.043, ["Needle_ias"]),
     ("turn", 2, 0.0, 0.075, 0.043, ["Needle_turn", "Ball_slip"]),
     ("alt", 1, 0.2, 0.075, 0.043, ["Needle_alt", "Needle_alt_km"]),
-    ("rpm_l", 4, -0.25, -0.03, 0.036, ["Needle_rpm_l"]),
+    ("rpm_l", 4, -0.235, -0.03, 0.036, ["Needle_rpm_l"]),
     ("fuel", 3, -0.085, -0.03, 0.036, ["Needle_fuel"]),
     ("clock", 5, 0.085, -0.03, 0.036, []),
-    ("rpm_r", 4, 0.25, -0.03, 0.036, ["Needle_rpm_r"]),
+    ("rpm_r", 4, 0.235, -0.03, 0.036, ["Needle_rpm_r"]),
 ]
 DIALS_OUT = {}
 
@@ -849,22 +838,24 @@ def _panel_rot():
 def cabin_trim(ck, top):
     """Close-up leather piping, worn dial bezels, trim screws and stitched harness fittings."""
     for _, _, x, u, radius, _ in DIAL_LAYOUT:
-        # A raised machined lip beside each rubber seal. Keep the glass clear for the moving hands.
+        # A raised machined lip with a rolled inner edge. Keep the glass clear for the moving hands.
         lip = bmesh.new()
         rings = []
-        for r, h in ((radius + .008, .006), (radius + .006, .012), (radius + .004, .011)):
+        for r, h in ((radius + .008, .006), (radius + .006, .012), (radius + .001, .010)):
             rings.append([lip.verts.new(panel_point(x + r * math.cos(a), u + r * math.sin(a), h))
                           for a in (i * math.tau / 20 for i in range(20))])
         for outside, inside in zip(rings, rings[1:]):
             for i in range(len(outside)):
                 lip.faces.new([outside[i-1], outside[i], inside[i], inside[i-1]])
-        ck.add(lip, STEEL, True)
-    for x in (-.335, -.10, .10, .335):
+        ck.add(lip, CHROME, True)
+    for x in (-.28, -.10, .10, .28):
         for u in (-.097, .108):
             W.cyl(ck, panel_point(x, u, .003), .007, .007, STEEL, rot=_panel_rot(), segs=6)
-    W.tube(ck, [(-.37, top.y + .021, top.z + .029), (-.33, top.y + .037, top.z + .033),
-                (.33, top.y + .037, top.z + .033), (.37, top.y + .021, top.z + .029)], .006, LEATHER, segs=6)
+    W.tube(ck, [(-.279, top.y + .021, top.z + .029), (-.25, top.y + .037, top.z + .033),
+                (.25, top.y + .037, top.z + .033), (.279, top.y + .021, top.z + .029)], .006, LEATHER, segs=6)
     for s in (-1, 1):
+        # Brace the headrest armour to the chair, behind each harness guide.
+        W.obox(ck, (s*.095, 2.274, -.702), (.039, .185, .036), STEEL, rot=(-10, 0, 0), bevel=0)
         # A row of shallow slats catches the sky between the main dials.
         for i in range(5):
             W.obox(ck, panel_point(.10 * s, .035 + .013 * i, .005), (.055, .006, .01),
@@ -878,6 +869,27 @@ def cabin_trim(ck, top):
                     (s * .353, 2.115, -.77)], .019, LEATHER, segs=6)
         for i in range(4):
             W.obox(ck, (s * .296, 1.36 + i * .061, -1.2), (.065, .017, .25), BLACK, bevel=0)
+        # Feed insulated looms into the lower switch boxes and along the consoles.
+        W.obox(ck, (s * .239, 1.912, -1.715), (.106, .18, .113), BLACK, bevel=.01)
+        for k, wire in enumerate((RUBBER, "mats_copper", RUBBER)):
+            dx = .014 * k
+            W.tube(ck, [(s*(.135 + dx), 2.01, -1.745), (s*(.13 + dx), 1.91, -1.727),
+                        (s*(.151 + dx), 1.872 + dx, -1.705), (s*.205, 1.872 + dx, -1.705)],
+                   .0055, wire, segs=5, caps=False)
+            W.tube(ck, [(s*.267, 1.86, -1.731 + dx), (s*.31, 1.846, -1.623 + dx),
+                        (s*.351, 1.851 - dx, -1.434), (s*.379, 1.803 - dx, -1.241),
+                        (s*.343, 1.73, -1.121 + dx), (s*.32, 1.594, -1.115 + dx)],
+                   .007, wire, segs=5, caps=False)
+            W.cyl(ck, (s*(.208 + k*.031), 1.94, -1.654), .011, .017,
+                  ("mats_red_paint", "mats_brass", "mats_cream")[k], axis="z", segs=8)
+            W.cyl(ck, (s*(.208 + k*.031), 1.885, -1.645), .005, .032, CHROME,
+                  rot=(73 + k*13, 0, 0), segs=6)
+        # Lap strap, shoulder strap extending over the headrest stay, and its guide.
+        W.obox(ck, (s*.09, 2.224, -.776), (.05, .137, .009), "lib_canvas", rot=(-10, 0, 0), bevel=0)
+        W.obox(ck, (s*.09, 2.244, -.785), (.064, .011, .015), CHROME, bevel=0)
+        W.obox(ck, (s*.143, 1.736, -.974), (.053, .014, .206), "lib_canvas", rot=(0, s*25, 0), bevel=0)
+        W.obox(ck, (s*.108, 1.749, -1.048), (.068, .018, .037), STEEL, rot=(0, s*25, 0), bevel=0)
+    W.obox(ck, (0, 2.403, -.714), (.256, .225, .069), LEATHER, rot=(-8, 0, 0), bevel=.029)
 
 
 def cockpit(air):
@@ -902,11 +914,13 @@ def cockpit(air):
     W.box(ck, (-0.39, 1.6, -1.6), (-0.28, 1.66, -1.05), BLACK, 0.01)   # the throttle quadrant's box
     # the pedals (the drag rudders')
     for sx in (-0.13, 0.13):
-        W.obox(ck, (sx, 1.25, -2.08), (0.1, 0.18, 0.03), "mats_steel", rot=(-25.0, 0, 0), bevel=0.006)
-        W.strut(ck, (sx, 1.1, -2.0), (sx, 1.2, -2.06), 0.025, STEEL)
+        W.obox(ck, (sx, 1.3, -1.83), (.099, .18, .03), STEEL, rot=(-25, 0, 0), bevel=.006)
+        W.strut(ck, (sx, 1.085, -1.74), (sx, 1.26, -1.816), .025, STEEL)
+        for y in (-.054, -.018, .018, .054):
+            W.obox(ck, (sx, 1.308 + y, -1.813 - y*.466), (.094, .013, .01), RUBBER, rot=(-25, 0, 0), bevel=0)
     # the instrument panel: its slab, the coaming above it, the dials
     tmp = bmesh.new()
-    w2, h0, h1 = 0.36, -0.115, 0.135
+    w2, h0, h1 = 0.302, -0.115, 0.135
     corners = [(-w2, h0), (w2, h0), (w2, h1), (-w2, h1)]
     front = [tmp.verts.new(panel_point(x, u, 0.0)) for (x, u) in corners]
     back = [tmp.verts.new(panel_point(x, u, -0.03)) for (x, u) in corners]
@@ -919,11 +933,10 @@ def cockpit(air):
     ck.add(tmp, BLACK, False)
     top = panel_point(0.0, h1, 0.0)
     cabin_trim(ck, top)
-    W.box(ck, (-0.38, top.y - 0.005, top.z - 0.17), (0.38, top.y + 0.045, top.z + 0.035), "lib_leather__3b3129", 0.02)
+    W.box(ck, (-.275, top.y - .005, top.z - .116), (.275, top.y + .045, top.z + .046), "lib_leather__3b3129", 0.02)
     for (nm, cell, x, du, R, needles) in DIAL_LAYOUT:
         c = panel_point(x, du, 0.002)
         disc_uv(ck, c, R, cell)
-        W.torus(ck, c + PANEL_N * 0.004, R + 0.005, 0.006, BLACK, rot=_panel_rot(), segs=20, rsegs=5)
         DIALS_OUT[nm] = [round(v, 4) for v in c]
         for nn in needles:
             if nn == "Ball_slip":
@@ -937,7 +950,9 @@ def cockpit(air):
     sy = top.y + 0.045
     sz = top.z - 0.06
     W.box(ck, (-0.045, sy, sz - 0.08), (0.045, sy + 0.07, sz + 0.06), BLACK, 0.01)
-    W.cyl(ck, (0.0, sy + 0.035, sz + 0.065), 0.03, 0.03, "mats_chrome", axis="z", segs=12)
+    W.cyl(ck, (0, sy + .035, sz + .065), .023, .022, CHROME, axis="z", segs=14)
+    W.cyl(ck, (0, sy + .035, sz + .076), .02, .008, RUBBER, axis="z", segs=14)
+    W.obox(ck, (0, sy + .048, sz + .080), (.002, .014, .001), "mats_cream", bevel=0)
     gy, gz = sy + 0.13, sz - 0.02
     W.obox(ck, (0.0, gy, gz), (0.1, 0.11, 0.004), GLASS, rot=(38.0, 0, 0), bevel=0.0)
     for sx in (-0.052, 0.052):
@@ -961,81 +976,139 @@ def cockpit(air):
     W.cyl(st, (0.0, 1.16, -1.45), 0.06, 0.07, "lib_leather", r2=0.03, segs=12)
     W.cyl(st, (0.0, 1.45, -1.45), 0.014, 0.6, STEEL, segs=8)
     W.obox(st, (0.0, 1.77, -1.45), (0.045, 0.11, 0.04), BLACK, bevel=0.012)
-    W.cyl(st, (0.02, 1.83, -1.47), 0.008, 0.02, "mats_red_paint", axis="z", segs=6)
+    W.cyl(st, (.009, 1.827, -1.453), .009, .018, "mats_red_paint", segs=8)
+    W.cyl(st, (0, 1.792, -1.45), .024, .013, CHROME, segs=9)
+    W.tube(st, [(0, 1.8, -1.46), (0, 1.779, -1.50), (0, 1.744, -1.49), (0, 1.736, -1.463)], .006, STEEL, segs=5)
     for i, nm in enumerate(("Throttle_L", "Throttle_R")):
         x = -0.36 + i * 0.05
         th = Node(nm, (x, 1.66, -1.33), parent=ck)
         W.box(th, (x - 0.008, 1.66, -1.342), (x + 0.008, 1.8, -1.318), STEEL, 0.003)
-        W.sphere(th, (x, 1.81, -1.33), 0.026, BLACK, segs=10, rings=6)
+        W.sphere(th, (x, 1.81, -1.33), .024, BLACK if i == 0 else "mats_red_paint", segs=9, rings=6)
+        W.cyl(th, (x, 1.812, -1.33), .025, .009, CHROME, segs=9, caps=False)
     _ = zc
     return ck
 
 
 # ================================================================== the canopy
 
-def canopy_dome_pt(x_frac, z_frac, lift):
-    """A point on the canopy's bubble over the footprint ellipse (x_frac, z_frac on the unit disc)."""
-    c = S.COCKPIT
-    A, B = c["a"] + 0.05, c["b"] + 0.06
-    x = x_frac * A
-    z = c["z"] + z_frac * B
-    r2 = min(1.0, x_frac * x_frac + z_frac * z_frac)
-    base = S.upper_y(x, z) + 0.035
-    h = 0.6 * math.sqrt(max(0.0, 1.0 - r2)) * (1.0 - 0.18 * max(0.0, z_frac))
-    return Vector((x, base + h + lift, z))
+# The glazing and its landing surfaces share one longitudinal parameter t.
+# The crown is forward of centre, with a longer taper behind the pilot.
+def edge(t, side, expand=0.0, lift=0.0):
+    arc = math.sqrt(max(0.0, 1.0 - t * t))
+    x = side * (.493 + expand) * arc * (1.0 - .12 * t)
+    z = S.COCKPIT["z"] + (1.015 + expand) * t
+    return Vector((x, S.upper_y(x, z) + lift, z))
 
 
-def canopy(level, node):
-    segs = {0: 36, 1: 14, 2: 8}[level]
-    rings = {0: 9, 1: 4, 2: 2}[level]
-    tmp = bmesh.new()
-    top = tmp.verts.new(canopy_dome_pt(0.0, 0.0, 0.0))
-    grid = []
-    for i in range(1, rings + 1):
-        r = math.sin((i / rings) * math.pi * 0.5) if i < rings else 1.0
+def bubble(t, angle):
+    p = edge(t, math.cos(angle), lift=.041)
+    p.y += .623 * math.sqrt(max(0, 1 - t * t)) * (1 - .29 * t) * math.sin(angle)
+    return p
+
+
+def screen_seam(angle):
+    return -.55 + .28 * math.sin(angle)
+
+
+def sill(node):
+    """Flare a painted fairing into the wing, covering the polygonal tub edge."""
+    band = bmesh.new()
+    rows = []
+    for i in range(52):
+        a = math.tau * i / 52
+        t, s = math.cos(a), (1 if i < 26 else -1)
+        rows.append([band.verts.new(edge(t, s, ex, h)) for ex, h in
+                     ((.095, -.018), (.062, .008), (.011, .031), (-.035, .031), (-.060, -.014))])
+    for i, row in enumerate(rows):
+        for j in range(4):
+            f = band.faces.new((rows[i-1][j], row[j], row[j+1], rows[i-1][j+1]))
+            f.normal_update()
+            if f.normal.y < 0:
+                f.normal_flip()
+    # Project the original wing atlas across the join so every panel and paint mark continues onto the flare.
+    node.add(band, SKIN, True, uvmode=1)
+
+
+def rivet(node, p, normal, radius=.006):
+    """Low, domed fastener on a painted rail, with a flush back."""
+    normal = normal.normalized()
+    tangent = normal.cross(Vector((0, 0, 1))).normalized()
+    if tangent.length < .1:
+        tangent = Vector((1, 0, 0))
+    across = normal.cross(tangent)
+    cap = bmesh.new()
+    crown = cap.verts.new(p + normal * radius * .44)
+    ring = [cap.verts.new(p + radius * (math.cos(a) * tangent + math.sin(a) * across))
+            for a in [k * math.tau / 6 for k in range(6)]]
+    for i in range(6):
+        cap.faces.new((ring[i-1], ring[i], crown))
+    node.add(cap, CHROME, True)
+
+
+def pane(node, fixed, level):
+    """Matching cross sections, with one shared cut through the sloping windscreen bow."""
+    segs = (24, 8, 4)[level]
+    steps = ((9, 16), (4, 6), (2, 3))[level][0 if fixed else 1]
+    bm = bmesh.new()
+    end = -1 if fixed else 1
+    tip = bm.verts.new(bubble(end, 0))
+    prev = None
+    for i in range(steps):
         row = []
-        for k in range(segs):
-            a = math.tau * k / segs
-            row.append(tmp.verts.new(canopy_dome_pt(math.sin(a) * r, math.cos(a) * r, 0.0)))
-        grid.append(row)
+        for k in range(segs + 1):
+            a = k * math.pi / segs
+            angle = math.asin(screen_seam(a))
+            t = math.sin(angle + (end * math.pi * .5 - angle) * i / steps)
+            row.append(bm.verts.new(bubble(t, a)))
+        if prev:
+            for k in range(segs):
+                bm.faces.new((prev[k], prev[k+1], row[k+1], row[k]))
+        prev = row
     for k in range(segs):
-        tmp.faces.new((top, grid[0][(k + 1) % segs], grid[0][k]))
-    for i in range(rings - 1):
-        for k in range(segs):
-            k1 = (k + 1) % segs
-            tmp.faces.new((grid[i][k], grid[i][k1], grid[i + 1][k1], grid[i + 1][k]))
-    tmp.normal_update()
-    cen = Vector((0.0, S.SILL_Y, S.COCKPIT["z"]))
-    for f in tmp.faces:      # outward from the bubble's middle
-        if f.normal.dot(f.calc_center_median() - cen) < 0:
+        bm.faces.new((prev[k], prev[k+1], tip))
+    bm.normal_update()
+    for f in bm.faces:
+        if (f.calc_center_median() - Vector((0, S.SILL_Y, S.COCKPIT["z"]))).dot(f.normal) < 0:
             f.normal_flip()
-    if level == 0:
-        inner = Node("Canopy_Inner", tuple(node.xf.translation), (1.0, 0.0, 0.0), parent=node)
-        ib = tmp.copy()
-        for f in ib.faces:
-            f.normal_flip()
-        inner.add(ib, GLASS_INNER, True)
-    node.add(tmp, GLASS if level == 0 else W.glass("6d8290"), True)
-    if level != 0:
-        return
-    # the frame: the foot rail; the windscreen's front frame (two slim posts up the bubble from the front corners to a
-    # crossbar above the pilot's line of sight, so the middle of the view stays clear); the rear hoop and the spine
-    foot = [canopy_dome_pt(math.sin(a), math.cos(a), 0.0) for a in [math.tau * k / 40 for k in range(41)]]
-    W.tube(node, foot, 0.022, FRAME, segs=6, caps=False)
-    for sd in (-1.0, 1.0):
-        a = math.pi + sd * 0.62
-        post = [canopy_dome_pt(math.sin(a) * r, math.cos(a) * r, 0.006) for r in [1.0 - 0.58 * k / 8 for k in range(9)]]
-        W.tube(node, post, 0.011, FRAME, segs=6, caps=True)
-    bar = [canopy_dome_pt(math.sin(a) * 0.42, math.cos(a) * 0.42, 0.006) for a in [math.pi - 0.62 + 1.24 * k / 8 for k in range(9)]]
-    W.tube(node, bar, 0.011, FRAME, segs=6, caps=True)
-    zf = 0.35
-    xm = math.sqrt(max(0.0, 1.0 - zf * zf))
-    hoop = [canopy_dome_pt(xm * u, zf, 0.008) for u in [-1.0 + 2.0 * k / 16 for k in range(17)]]
-    W.tube(node, hoop, 0.013, FRAME, segs=6, caps=True)
-    spine = [canopy_dome_pt(0.0, zf, 0.008) for zf in [0.35 + 0.65 * k / 6 for k in range(7)]]
-    W.tube(node, spine, 0.014, FRAME, segs=6, caps=True)
-    # the handle and the hinge lugs at the back
-    W.box(node, (0.42, S.SILL_Y + 0.02, -1.4), (0.47, S.SILL_Y + 0.05, -1.2), BLACK, 0.008)
+    node.add(bm, GLASS if level == 0 else W.glass("6d8290"), True)
+
+
+def canopy(can, hood):
+    # The windscreen stays on the aircraft. The seal is fixed to it so that
+    # the moving pane clears the bow as soon as the latch is released.
+    for fixed, root, name in [(True, can, "Windscreen"), (False, hood, "HoodGlass")]:
+        for level, suffix in enumerate(("", "_LOD1", "_LOD2")):
+            pane(Node(name + suffix, (0, S.SILL_Y, S.COCKPIT["z"]), parent=root), fixed, level)
+    frame = Node("ScreenFrame", (0, S.SILL_Y, S.COCKPIT["z"]), parent=can)
+    angles = [i * math.pi / 24 for i in range(25)]
+    bow = [bubble(screen_seam(a), a) for a in angles]
+    W.tube(frame, bow, .016, RUBBER, segs=6, caps=False)
+    strip = []
+    for k, a in enumerate(angles):
+        out = Vector((math.cos(a), math.sin(a), -.22)).normalized()
+        strip.append(bow[k] + out * .011)
+        if k % 2:
+            rivet(frame, bow[k] + out * .020, out, .0055)
+            rivet(frame, bow[k] - out * .015, -out, .0045)
+    W.tube(frame, strip, .0105, FRAME, segs=6)
+    for side in (-1, 1):
+        for fixed, root, n in [(True, frame, 9), (False, hood, 17)]:
+            seam = math.asin(screen_seam(0.0))
+            end = -math.pi*.5 if fixed else math.pi*.5
+            ts = [math.sin(seam + (end - seam) * i/n) for i in range(n+1)]
+            W.tube(root, [edge(t, side, lift=.038) for t in ts], .022, RUBBER, segs=5, caps=False)
+            W.tube(root, [edge(t, side, .012, .042) for t in ts], .016, FRAME, segs=5, caps=False)
+            for t in ts[:-1]:
+                normal = Vector((side * math.sqrt(max(0, 1 - t*t)), .45, .56*t)).normalized()
+                rivet(root, edge(t, side, .012, .042) + normal * .014, normal, .0065)
+        # Aft roll bow and a polished pivot at the base of the rear spine.
+        W.cyl(hood, (side*.056, hood.xf.translation.y, hood.xf.translation.z), .022, .065, STEEL, axis="x", segs=8)
+    W.tube(hood, [bubble(.58, a) for a in angles[::2]], .016, FRAME, segs=6)
+    W.tube(hood, [bubble(math.sin(math.asin(.58) + (math.pi*.5 - math.asin(.58))*k/8), math.pi*.5)
+                   for k in range(9)], .014, FRAME, segs=5)
+    # Port-side release handle with two feet.
+    handle = [edge(t, -1, d, .046) for t, d in [(-.20, .02), (-.18, .06), (-.04, .06), (-.02, .02)]]
+    W.tube(hood, handle, .013, STEEL, segs=6)
 
 
 # ================================================================== engines
@@ -1064,7 +1137,7 @@ def engine(node, s, level):
     W.cyl(node, (x, y, (zl + 0.6 + ze - 0.4) * 0.5), 0.36, length, STEEL, axis="z", segs=18)
     for k in range(6):
         zz = zl + 0.75 + k * length / 5.0
-        W.torus(node, (x, y, zz), 0.37, 0.022, CHROME, axis="z", segs=18, rsegs=4)
+        W.cyl(node, (x, y, zz), .376, .04, CHROME, axis="z", segs=18, caps=False)
     W.obox(node, (x, y - 0.38, zl + 0.6 + length * 0.4), (0.3, 0.14, 0.9), STEEL, bevel=0.03)
     W.obox(node, (x + 0.3 * s, y + 0.1, zl + 0.6 + length * 0.55), (0.12, 0.16, 0.7), BLACK, bevel=0.02)
     W.tube(node, [(x - 0.25, y + 0.28, zl + 0.9), (x - 0.32, y + 0.2, zl + 1.6), (x - 0.3, y + 0.12, zl + 2.6)], 0.018, "mats_copper", segs=6)
@@ -1447,7 +1520,7 @@ def build():
         blister(air, s, False)
     guns(air)
     racks(air)
-    cockpit_surround(air)
+    sill(air)
     skin_trim(air, outer_nodes)
     cockpit(air)
     # battle damage (shown by Ho229Model from dmg.wing_l / wing_r) and the pilot (shown in flight)
@@ -1476,14 +1549,10 @@ def build():
         e2 = Node(name + "_LOD2", (x, y, 0.0), parent=e)
         engine(e2, s, 2)
     c = S.COCKPIT
-    hinge_z = c["z"] + c["b"] + 0.06
+    hinge_z = c["z"] + 1.015
     can = Node("canopy", (0.0, S.SILL_Y, c["z"]), empty=True)
     hood = Node("Canopy_Hood", (0.0, S.upper_y(0.0, hinge_z) + 0.04, hinge_z), (1.0, 0.0, 0.0), parent=can)
-    canopy(0, hood)
-    h1 = Node("Canopy_Hood_LOD1", (0.0, S.SILL_Y, c["z"]), parent=hood)
-    canopy(1, h1)
-    h2 = Node("Canopy_Hood_LOD2", (0.0, S.SILL_Y, c["z"]), parent=hood)
-    canopy(2, h2)
+    canopy(can, hood)
     g = S.NOSE_GEAR
     ng = Node("nose_gear", (g["x"], g["y_trunnion"], g["z"]), empty=True)
     nose_gear(ng)
@@ -1553,7 +1622,8 @@ def export():
                  "canopy and gear as separate nodes (gravelight/world/airfield/ho229.gd, ho229_model.gd), LOD1/LOD2, the "
                  "flight anchors. Textures: our own (gen_ho229_textures.py: numerals from Pillow's bundled Aileron font, "
                  "CC0). Close trim uses our steel, canvas and leather for raised panels, dial bezels, buckles, "
-                 "vent slats and piping. No markings.", "ho229.py")
+                 "vent slats and piping. The fixed windscreen and hinged hood meet on a common seal. The rim shares "
+                 "the wing atlas. The seat, cockpit wiring, switches and controls are original mesh work.", "ho229.py")
     with open(os.path.join(OUT_DIR, "LICENSE.txt"), "a", encoding="utf-8", newline="\n") as f:
         f.write("\nThis also covers the original cockpit trim and raised panels. The existing dial numerals use CC0 Aileron.\n")
     # the counts per LOD (the budget the unit test holds) and the anchors

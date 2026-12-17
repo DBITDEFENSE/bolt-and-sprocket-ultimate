@@ -187,6 +187,8 @@ func _refresh() -> void:
 ## Every peer: the sound and the banner for a part going in.
 func _fitted_fx(pid: String, n: int) -> void:
 	AudioDirector.play_3d("build_part", global_position + Vector3.UP * 1.5, 0.0)
+	if pid == "ho_canopy" and _model is Ho229Model:
+		(_model as Ho229Model).cycle_hood(true)
 	var hud: Node = get_tree().get_first_node_in_group(&"hud") if is_inside_tree() else null
 	if hud == null:
 		return
@@ -348,6 +350,8 @@ func build_flight_model() -> Node3D:
 ## turnaround timer is the wait before the next flight).
 func jet_returned(_xf: Transform3D) -> void:
 	visible = true
+	if _model is Ho229Model:
+		(_model as Ho229Model).cycle_hood(true)
 
 
 ## Shot down or crashed: the crew patches a spare airframe together over the same turnaround (no parts to find again).
