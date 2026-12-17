@@ -1206,6 +1206,13 @@ static func _dress_nave(d: Node3D) -> void:
 			Props.block(g, Vector3(lx1 - 0.03, LOFT_Y + 0.12, bz - 0.04), Vector3(lx1 + 0.04, LOFT_Y + 0.95, bz + 0.04), "furniture")
 			bz += 0.2
 	Props.ladder(g, Vector3(lx1, 0, LADDER_Z), -90, LOFT_Y, "beam")
+	for side: float in [-1,1]:
+		var rail_z := LADDER_Z + side*0.245
+		Props.obox(g, Vector3(lx1+0.06,LOFT_Y*0.5,rail_z),Vector3(0.105,LOFT_Y,0.085),"oak_stave")
+		Props.pipe(g,Vector3(lx1+0.06,LOFT_Y,rail_z),Vector3(lx1+0.06,LOFT_Y+0.71,rail_z),0.033,"brass")
+		for h: float in [0.13,1.47,3.15,4.12]:
+			Props.obox(g,Vector3(lx1+0.06,h,rail_z),Vector3(0.119,0.11,0.098),"iron")
+			Props.cyl(g,Vector3(lx1+0.129,h,rail_z),0.025,0.025,"brass",Vector3(0,0,90))
 	for side: float in [-1.0, 1.0]:
 		var z := LADDER_Z + side * LOFT_GAP
 		Props.block(g, Vector3(lx1 - 0.08, LOFT_Y, z - 0.06), Vector3(lx1 + 0.08, LOFT_Y + 1.16, z + 0.06), "beam")
@@ -1313,7 +1320,24 @@ static func _dress_nave(d: Node3D) -> void:
 	for rz: float in [-47.3, -46.2]:
 		Props.cyl(g, Vector3(tcx - 1.5, 3.4, rz), 0.02, 4.1, "rope")
 		Props.cyl(g, Vector3(tcx - 1.5, 1.3, rz), 0.045, 0.6, "cloth_red")
-	Props.ladder(g, Vector3(TOWER.position.x + W + 0.12, 0, -48.6), 90.0, 5.4, "beam")
+	# This corner has no landing above. A votive panel replaces the old
+	# decorative ladder to the closed ceiling. Direct players to the real loft.
+	var panel := Props.group(g, "BelfryRegister", Vector3(TOWER.position.x + W, 0, -48.48), 90)
+	Props.obox(panel, Vector3(0,1.73,0.06), Vector3(1.03,1.6,0.09), "walnut")
+	for side: float in [-1, 1]:
+		Props.obox(panel, Vector3(side*0.49,1.73,0.13), Vector3(0.12,1.75,0.13), "furniture")
+		Props.strut(panel, Vector3(0.55*side,2.55,0.12), Vector3(0,2.98,0.12),0.11,"oak_stave")
+		Props.cyl(panel, Vector3(0.48*side,1,0.204),0.037,0.018,"gilt",Vector3(90,0,0))
+	for h: float in [0.94,1.31,2.48]:
+		Props.obox(panel, Vector3(0,h,0.14),Vector3(1.15,0.072,0.18),"oak_stave")
+		Props.obox(panel, Vector3(0,h,0.235),Vector3(1.14,0.018,0.015),"brass")
+	Props.obox(panel, Vector3(0,2.68,0.11), Vector3(0.054,0.57,0.06), "brass")
+	Props.obox(panel, Vector3(0,2.75,0.11), Vector3(0.305,0.048,0.06), "brass")
+	Props.obox(panel, Vector3(0,1.93,0.119),Vector3(0.84,0.99,0.03),"char")
+	Props.stencil(panel,Vector3(0,2.26,0.144),180,"1914   +   1918",24,Color("d3b37e"))
+	for i in 4:
+		Props.stencil(panel,Vector3(0,2.065-0.135*i,0.144),180,["K. HELLER","G. WIRTH","E. KLEIN","J. HARTMANN"][i],20,Color("ead7af"))
+	Props.stencil(panel,Vector3(0,1.115,0.12),180,"LOFT IN NAVE",24,Color("ffdb97"))
 	for hb: int in 7:
 		Props.obox(g, Vector3(tcx - 0.9 + float(hb % 3) * 0.12, 0.05 + float(hb / 3) * 0.06, -45.0 + float(hb) * 0.05), Vector3(0.18, 0.05, 0.13), "leather", Vector3(0, hb * 23, 0))
 

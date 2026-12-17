@@ -191,7 +191,8 @@ func _build_sky() -> void:
 	sky.extra_cull_margin = 16384.0
 	sky_mat = ShaderMaterial.new()
 	sky_mat.shader = _shader("sky_dome.gdshader")
-	sky_mat.set_shader_parameter("winter_deck", NightSkyDome.WEATHER)
+	# The scene generator also loads this script before the runtime sky's autoloads exist.
+	sky_mat.set_shader_parameter("winter_deck", preload("res://assets/ours/weather/winter_deck.res"))
 	sky_mat.set_shader_parameter("town_dir", LandscapeTerrain.dir_of(TOWN_BEARING))
 	var moon: DirectionalLight3D = get_parent().find_child("Moon", false, false) as DirectionalLight3D if get_parent() != null else null
 	if moon != null:
@@ -814,7 +815,8 @@ func _build_crash_site() -> void:
 	Props.flames(w, Vector3(-6.0, 0.8, 0.3), 1.6, 1.0, 22)       # along the port wing
 	Props.flames(w, Vector3(-2.3, 0.7, 4.2), 1.2, 1.1, 18)       # the hold's cargo, burning in the snow off the port side
 	Props.embers(w, Vector3(-4.0, 1.2, 0.0), 3.5, 30)
-	Props.smoke(w, Vector3(-5.0, 2.0, 0.5), 0.8, 1.8, 18)
+	# Keep the wing fire plume over the flames and away from the cabin doors.
+	Props.smoke(w, Vector3(-5.9, 2.1, 0.3), 0.48, 2.2, 12)
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 2341
 	for i: int in 4:   # small fires in the snow among the debris
@@ -849,9 +851,9 @@ func _build_crash_site() -> void:
 	var pool: MeshInstance3D = MeshInstance3D.new()
 	pool.name = "FirePool"
 	var pl: PlaneMesh = PlaneMesh.new()
-	pl.size = Vector2(26, 26)
+	pl.size = Vector2(17, 15)
 	pool.mesh = pl
-	var pm: StandardMaterial3D = LandscapeProps.glow_material(Color(1.0, 0.4, 0.12), 0.22)
+	var pm: StandardMaterial3D = LandscapeProps.glow_material(Color(1.0, 0.4, 0.12), 0.12)
 	pm.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
 	pm.disable_fog = false
 	pool.material_override = pm

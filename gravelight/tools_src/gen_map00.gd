@@ -12,6 +12,7 @@ extends SceneTree
 
 const OUT: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
 const Inn = preload("res://gravelight/tools_src/gen_map00_inn.gd")
+const FieldArt = preload("res://gravelight/world/field_props.gd")
 const Hay: Script = preload("res://gravelight/world/props_hay.gd")   # T-238: bales, heaps, loose straw, the pitchfork
 const T: float = 0.3          # wall thickness
 const TAP_H: float = 3.5      # taproom ceiling
@@ -1302,7 +1303,7 @@ const OUT_DEAD_TREES: Array = [
 	[Vector3(-24, 0, 50), 108, 10.0], [Vector3(60, 0, -10), 109, 6.0],
 	[Vector3(31, 0, 52), 131, 7.0], [Vector3(12, 0, 55), 132, 8.5], [Vector3(38, 0, 52), 133, 6.5], [Vector3(22, 0, 66), 134, 9.0], [Vector3(52, 0, 60), 135, 7.5],
 	# T-080: a few more in the bigger field
-	[Vector3(-3, 0, -24), 140, 7.5], [Vector3(47, 0, -16), 141, 6.5], [Vector3(-14, 0, 47), 142, 8.0], [Vector3(50, 0, 50), 143, 7.0],
+	[Vector3(-3, 0, -24), 140, 7.5], [Vector3(45.6, 0, -17.7), 141, 6.5], [Vector3(-14, 0, 47), 142, 8.0], [Vector3(50, 0, 50), 143, 7.0],
 ]
 ## Solid things out on the grounds (cover; nobody stands on them: no_mantle): [name, centre on the snow, size, yaw].
 ## Drawn by _dress_grounds.
@@ -4070,7 +4071,7 @@ func _dress_exterior() -> void:
 		if int(t[1]) < 131 or int(t[1]) > 135:
 			Props.dead_tree(g, t[0], int(t[1]), float(t[2]))
 	# a dead horse cart by the road and a field telephone pole line
-	Props.cart(g, Vector3(-17, 0, -3), 20.0)
+	FieldArt.cart(g, Vector3(-17, 0, -3), 20.0)
 	for i: int in 6:
 		var pp: Vector3 = Vector3(-30 + i * 14.0, 0, -15.5)
 		Props.cyl(g, pp + Vector3(0, 3.5, 0), 0.12, 7.0, "beam", Vector3(0, 0, (i % 2) * 4.0 - 2.0))
@@ -4171,11 +4172,7 @@ func _dress_grounds() -> void:
 		for k: int in 5:
 			Props.cyl(sh, Vector3(2.75, 0.17 + row * 0.3, -1.2 + k * 0.6), 0.15, 0.9, "pine" if (row + k) % 2 == 0 else "beam", Vector3(0, 0, 90))
 	Props.wall_lamp(sh, Vector3(1.5, 2.05, -1.75), 0.0)
-	# the hay rick in the north field: a round stack, its thatched cap, snow on top
-	Props.cyl(g, Vector3(22.0, 1.0, -23.5), 1.7, 2.0, "hay")
-	Props.cone(g, Vector3(22.0, 2.55, -23.5), 1.85, 1.1, "hay")
-	Props._noshadow(Props.ball(g, Vector3(22.0, 2.75, -23.5), Vector3(2.4, 0.7, 2.4), "snow"))
-	Props.cyl(g, Vector3(22.0, 3.3, -23.5), 0.05, 1.0, "beam")
+	FieldArt.rick(g, Vector3(22.0, 0, -23.5))
 	# the wayside shrine at the crossroads: a crucifix under a little roof on a post, a wreath, snow on the roof
 	var wr: Node3D = Props.group(g, "Shrine", Vector3(-15.4, 0, -11.4), 35.0)
 	Props.block(wr, Vector3(-0.1, 0, -0.1), Vector3(0.1, 2.0, 0.1), "beam")
@@ -4187,21 +4184,19 @@ func _dress_grounds() -> void:
 		Props.obox(wr, Vector3(sx * 0.2, 2.17, -0.05), Vector3(0.44, 0.04, 0.58), "snow", Vector3(0, 0, -32 * sx))
 	Props.cyl(wr, Vector3(0, 1.2, -0.13), 0.13, 0.04, "pine", Vector3(90, 0, 0))
 	# the hay wagon left on the west road's verge
-	Props.cart(g, Vector3(-15.6, 0, 22.0), 8.0)
-	Props._noshadow(Props.ball(g, Vector3(-15.6, 1.15, 22.0), Vector3(1.6, 0.4, 2.4), "snow"))
+	FieldArt.cart(g, Vector3(-15.6, 0, 22.0), 8.0)
 	# the abandoned machine-gun nest in the north field: an L of sandbags, an upturned helmet, ammunition tins
-	Props.sandbags(g, Vector3(30.0, 0, -22.0), Vector3(34.5, 0, -22.0), 3)
-	Props.sandbags(g, Vector3(34.5, 0, -22.0), Vector3(34.5, 0, -18.5), 3)
+	FieldArt.bags(g, Vector3(30.0, 0, -22.0), Vector3(34.25, 0, -22.0), 4, 0.214, 0.7, true)
+	FieldArt.bags(g, Vector3(34.5, 0, -22.0), Vector3(34.5, 0, -18.5), 4, 0.214, 0.7, true)
 	PropsStory.helmet(g, Vector3(32.0, 0.0, -21.2), 40.0, true)
 	for ap: Vector3 in [Vector3(33.4, 0.0, -21.1), Vector3(33.7, 0.0, -20.7)]:
 		Props.block(g, ap + Vector3(-0.14, 0, -0.08), ap + Vector3(0.14, 0.18, 0.08), "olive_steel")
-	Props._noshadow(Props.ball(g, Vector3(32.2, 0.85, -22.0), Vector3(4.0, 0.25, 0.8), "snow"))
 	# GRAVELIGHT ONE's port engine, torn off its mount and thrown into the north field (T-211: the C-47's own piece,
 	# C47Wreck draws it): the scorched snow round it and its smoke; a burnt-out car on the east road's verge
 	Props._noshadow(Props.cyl(g, Vector3(34.5, 0.01, -13.2), 2.2, 0.02, "char"))
 	var en: Node3D = Props.group(g, "EngineSmoke", Vector3(34.5, 0, -13.2), 30.0)
 	Props.smoke(en, Vector3(0, 1.3, 0.2), 0.3, 1.2, 8)
-	LandscapeProps.burnt_car(g, Vector3(49.0, -0.1, -14.5), 100.0, -6.0)
+	FieldArt.scout_car(g, Vector3(49.0, 0, -14.5), 100.0)
 	for dp: Vector3 in [Vector3(46.6, 0, 44.3), Vector3(47.4, 0, 44.25), Vector3(47.0, 0, 43.6)]:
 		Props.oil_drum(g, dp, "rust")
 	Props.oil_drum(g, Vector3(48.3, 0, 45.0), "rust", true)
@@ -4402,8 +4397,7 @@ func _dress_yard() -> void:
 	_lib("stump_chopping", Vector3(5.6, 0.0, 34.85), 30.0, Vector3(0.45, 1.0, 0.42))
 	_lib("axe_wood", Vector3(5.62, 0.5, 34.85), 20.0, Vector3.ONE, false, Vector3(0, 0, -28))
 	# the snowed cart and the trough
-	Props.cart(g, Vector3(28.3, 0, 38.1), 100.0)
-	Props._noshadow(Props.ball(g, Vector3(28.3, 1.2, 38.1), Vector3(2.4, 0.5, 1.6), "snow"))
+	FieldArt.cart(g, Vector3(28.3, 0, 38.1), 90.0, true)
 	Props.block(g, Vector3(30.5, 0, 44.0), Vector3(33.5, 0.7, 45.0), "planks")
 	Props.block(g, Vector3(30.6, 0.55, 44.1), Vector3(33.4, 0.62, 44.9), "snow")
 	# paths, drifts, a dropped sledge
@@ -5623,7 +5617,7 @@ func _follow_lights() -> void:
 	wg.light_color = Color(1.0, 0.58, 0.26)
 	wg.omni_range = 22.0
 	wg.omni_attenuation = 0.9
-	wg.light_volumetric_fog_energy = 2.0
+	wg.light_volumetric_fog_energy = 0.34
 	# the candles on the taproom tables and the guest rooms' nightstands
 	for c: Array in [[Vector3(12.75, 0.95, 11.3), "TapLamp1"], [Vector3(16.75, 0.95, 11.3), "TapLamp3"], [Vector3(20.25, 0.95, 4.3), "TapLamp2"],
 			[Vector3(SMALL_TABLE.x + 0.19, 0.95, SMALL_TABLE.y - 0.1425), "TapLamp2"], [Vector3(19.24, 0.95, 8.82), "TapLamp3"], [Vector3(8.18, 0.95, 11.44), "TapLamp1"],   # the added tables (T-072)
@@ -5696,6 +5690,8 @@ func _lamp(name_: String, pos: Vector3, color: Color, energy: float, range_: flo
 		l.light_indirect_energy = 2.0
 	# Only the big fires feed the volumetric fog; lanterns light surfaces (much cheaper).
 	l.light_volumetric_fog_energy = 1.4 if (name_.begins_with("Hearth") or name_.begins_with("Wreck")) else float(LAMP_HALOS.get(name_, 0.0))
+	if name_.begins_with("Wreck"):
+		l.light_volumetric_fog_energy = 0.45
 	l.shadow_enabled = shadows
 	map_root.add_child(l)
 

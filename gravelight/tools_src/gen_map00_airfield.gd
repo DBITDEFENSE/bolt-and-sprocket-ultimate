@@ -764,15 +764,7 @@ static func _dress_yard(d: Node3D) -> void:
 	Props.cyl(sk, Vector3(0, 0, -0.9), 0.28, 1.8, "cloth_red", Vector3(90, 0, 0))
 	Props.cyl(sk, Vector3(0, -0.05, -2.4), 0.2, 1.2, "cloth_cream", Vector3(95, 0, 0))
 	# the fuel bowser: an olive tank on a two-axle chassis, a hose reel, a pump
-	var bw: Node3D = Props.group(g, "Bowser", BOWSER)
-	Props.block(bw, Vector3(-1.1, 0.5, -3.2), Vector3(1.1, 0.75, 3.2), "olive_steel")
-	Props.cyl(bw, Vector3(0, 1.55, 0.2), 1.0, 5.4, "olive_drab", Vector3(90, 0, 0))
-	for wz: float in [-2.3, 2.3]:
-		for wx: float in [-1.05, 1.05]:
-			Props.cyl(bw, Vector3(wx, 0.42, wz), 0.42, 0.25, "rubber", Vector3(0, 0, 90))
-	Props.cyl(bw, Vector3(0, 2.6, 0.2), 0.3, 0.12, "olive_steel")
-	Props.cyl(bw, Vector3(0.0, 1.3, -2.9), 0.35, 0.5, "steel", Vector3(0, 0, 90))
-	Props.cable(bw, Vector3(0, 1.2, -3.0), Vector3(0.4, 0.05, -4.6), 0.2, 0.04, 6, "rubber")
+	preload("res://gravelight/world/field_props.gd").bowser(g, BOWSER)
 	# drums of fuel by the bowser and the hut
 	for k: int in 4:
 		Props.barrel(g, BOWSER + Vector3(1.8, 0, -1.2 + k * 0.75), float(k) * 40.0)
