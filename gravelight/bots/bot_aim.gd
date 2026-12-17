@@ -681,7 +681,9 @@ func fire(w: WeaponInstance) -> void:
 		var h: Dictionary = hits[z]
 		var limb: StringName = StringName(h["limb"])
 		zz.last_hit_bone = str(h.get("bone", ""))
+		var before_hit := zz.hp
 		var killed: bool = zz.take_damage(float(h["dmg"]) * tier_mult, limb, w.id, pid, &"bullet", piercing)
+		preload("res://gravelight/weapons/crucible_hit.gd").confirmed(player, w, zz, before_hit, origin, zz.global_position + Vector3.UP)
 		if limb == &"marke":
 			limb = zz.marke_host_limb()   # T-137: the callouts below are the host limb's
 		if not killed and zz.is_active() and PerkManager.shot_is_shock(pid):

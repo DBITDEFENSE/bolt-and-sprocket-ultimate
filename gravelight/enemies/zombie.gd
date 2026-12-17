@@ -22,6 +22,7 @@ extends CharacterBody3D
 enum State { INACTIVE, EMERGE, TO_WINDOW, WAIT_WINDOW, TEAR, CLIMB, CHASE, ATTACK, STAGGER, DEAD, KNOCKDOWN, GETUP, CLIMB_LINK, LIFTED, HELD, TAKEDOWN, VAULT }   # Append only, the int goes over the wire.
 
 const SprinterVault := preload("res://gravelight/enemies/sprinter_vault.gd")
+const TurnedAlly := preload("res://gravelight/enemies/turned_ally.gd")
 var _vault_path := PackedVector3Array()
 var _vault_probe: float = 0.0
 var _attack_end: float = 0.0
@@ -150,6 +151,14 @@ var _flinch_dir: float = 1.0
 var armor_torso_mult: float = 1.0
 var _frost_t: float = 0.0
 var _frost_slow: float = 0.0
+## Life token for delayed weapon effects. A pooled actor can represent many enemies.
+var life_serial: int:
+	get: return _life
+var crucible_burn := false
+var _freeze_t := 0.0
+var _ally: TurnedAlly
+var _turned := false
+var _original_tint: Color
 var _vuln_mult: float = 1.0        # Bell Dome (Totenglocke, T-048): damage taken x this until _vuln_until_ms
 var _vuln_until_ms: int = 0
 var _kind_nodes: Dictionary = {}   # "glass" / "lantern" -> Node3D, shown per kind
@@ -299,6 +308,7 @@ static func kind_config(kind: StringName) -> Dictionary:
 
 
 func activate(spec: Dictionary, spawn: ZombieSpawn, at_target: Player) -> void:
+	_clear_round_effects()
 	_life += 1   # T-283: a death effect queued for this body's last life is dropped
 	_terror_reset()
 	_contact_lock.reset()
@@ -381,6 +391,7 @@ func activate(spec: Dictionary, spawn: ZombieSpawn, at_target: Player) -> void:
 
 
 func deactivate() -> void:
+	_clear_round_effects()
 	_release_grab()
 	AudioDirector.end_creature_voice(self)
 	_cq_reset()   # T-355
@@ -628,6 +639,14 @@ func _physics_process(delta: float) -> void:
 		return
 	_state_t += delta
 	_attack_cd = maxf(0.0, _attack_cd - delta)
+	if _freeze_t > 0.0:
+		_freeze_t -= delta
+		if _freeze_t <= 0.0:
+			stun(0.35)
+	if _ally != null and not _ally.tick(self, delta):
+		_set_turned(false)
+		force_repath()
+		stun(0.35) # Never redirect a pending swipe into a player.
 	_hop_cd = maxf(0.0, _hop_cd - delta)
 	if _visor_t > 0.0 and state != State.DEAD and state != State.INACTIVE:
 		_visor_t -= delta
@@ -669,12 +688,16 @@ func _physics_process(delta: float) -> void:
 		State.CLIMB_LINK:
 			_update_link_climb(delta)
 		State.CHASE:
-			if hold_still:
+			if _ally != null:
+				_ally.chase(self, delta)
+			elif hold_still:
 				_halt(delta)
 			else:
 				_update_chase(delta)
 		State.ATTACK:
-			if hold_still:
+			if _ally != null:
+				_ally.strike(self, delta)
+			elif hold_still:
 				_halt(delta)
 			elif _prey_attack:
 				_update_prey_attack(delta)
@@ -1967,7 +1990,7 @@ func _hit_damage() -> float:
 ## (the same player-side hold, Player._catch_sprinter, only longer). The pounce's grab branch runs as if it had
 ## landed: the knife, its death or its arms coming off still let go, and running out the clock throws you. Host only.
 func ambush_grab(p: Player, hold_s: float, damage: float) -> bool:
-	if puppet or not is_active() or p == null or not p.can_be_caught() or arms_lost() > 0 or is_crawler:
+	if puppet or _turned or not is_active() or p == null or not p.can_be_caught() or arms_lost() > 0 or is_crawler:
 		return false
 	target = p
 	_enter(State.ATTACK, true)
@@ -2111,6 +2134,8 @@ func reset_progress() -> void:
 
 
 func needs_recovery(goal: Vector3, dt: float, cfg: Dictionary) -> bool:
+	if _turned:
+		return false # A temporary ally isn't meant to approach the player.
 	var distance := global_position.distance_to(goal)
 	var route := INF
 	var path := _agent.get_current_navigation_path()
@@ -3292,7 +3317,7 @@ func ignite(dps: float, seconds: float, by_player: int, spread: int = 0) -> void
 
 ## T-320: the flames on the body (ZombieFire), on the host and on co-op clients: on while it burns and still walks.
 func _tick_fire_fx() -> void:
-	var on: bool = _burn_t > 0.0 and state != State.DEAD and state != State.INACTIVE
+	var on: bool = is_burning() and state != State.DEAD and state != State.INACTIVE
 	var f: ZombieFire = get_node_or_null("ZombieFire") as ZombieFire
 	if f == null:
 		if not on:
@@ -3311,6 +3336,76 @@ func _fire_off() -> void:
 func fire_shown() -> bool:
 	var f: ZombieFire = get_node_or_null("ZombieFire") as ZombieFire
 	return f != null and f.is_on()
+
+
+func _clear_round_effects() -> void:
+	crucible_burn = false
+	_freeze_t = 0.0
+	_frost_t = 0.0
+	if _turned:
+		_set_turned(false, false)
+
+
+func _set_turned(on: bool, mirror := true) -> void:
+	if on == _turned:
+		return
+	_turned = on
+	if on:
+		_original_tint = _inst.get("inst_tint", Color.WHITE)
+		_set_inst("inst_tint", Color(0.32, 1.85, 0.74))
+	else:
+		_ally = null
+		_set_inst("inst_tint", _original_tint)
+	if mirror and not puppet and Net.replicating():
+		Net.session.zombie_event(self, &"fx", [&"turned", on])
+
+
+func is_turned() -> bool:
+	return _turned
+
+
+func apply_turn(pid: int, weapon: StringName, cfg: Dictionary) -> bool:
+	if pid <= 0 or not Net.is_authority() or puppet or is_crawler or _turned or not is_instance_valid(director):
+		return false
+	var ally := TurnedAlly.new(pid, weapon, cfg)
+	if ally.seconds <= 0.0 or not ally.eligible(self) or not ally.acquire(self):
+		return false
+	_ally = ally
+	_set_turned(true)
+	_ladder_clear()
+	reset_progress()
+	_enter(State.CHASE) # Interrupt any pending player attack and release a grab.
+	target = null
+	return true
+
+
+func _can_interrupt() -> bool:
+	return Net.is_authority() and not puppet and hp > 0.0 and not CloseQuarters.is_boss(self) \
+			and not is_reserved() and not is_dormant() and forced_target == null and prey == null \
+			and state in [State.CHASE, State.ATTACK, State.STAGGER]
+
+
+func stun(seconds: float) -> bool:
+	if seconds <= 0.0 or not _can_interrupt():
+		return false
+	if state == State.STAGGER and _react_len - _state_t >= seconds:
+		return true
+	_react_clip = str(_anim.clips.react.stagger)
+	_react_len = seconds
+	_enter(State.STAGGER)
+	return true
+
+
+## The shatter hit belongs to the weapon effect. Keep motion, frost and
+## the stagger timer on this life so a recycled actor never inherits them.
+func apply_freeze(seconds: float) -> bool:
+	if seconds <= 0.0 or not _can_interrupt():
+		return false
+	apply_frost(0.85, seconds)
+	_freeze_t = maxf(_freeze_t, seconds)
+	if Net.replicating():
+		Net.session.zombie_event(self, &"fx", [&"freeze", seconds])
+	return true
 
 
 ## Red Winter frost: slows movement. Refreshes the timer; never stacks beyond one slow.
@@ -3380,7 +3475,7 @@ func force_stagger() -> void:
 
 
 func is_burning() -> bool:
-	return _burn_t > 0.0
+	return _burn_t > 0.0 or crucible_burn
 
 
 func _update_burn(delta: float) -> void:
@@ -3674,6 +3769,7 @@ func become_crawler() -> void:
 
 
 func _die(limb: StringName, weapon_id: StringName, by_player: int, kind: StringName) -> void:
+	_clear_round_effects()
 	# Capture before kill callbacks switch targets or the attacker runs past.
 	var source := _impact_from(by_player)
 	death_direction = Vector3.ZERO
@@ -5723,7 +5819,8 @@ static var foot_ray_reuses: int = 0   # feet whose rays were kept (perf_marks co
 func _update_senses(delta: float) -> void:
 	if state == State.INACTIVE or state == State.DEAD or not has_rig():
 		return
-	var d: float = global_position.distance_to(target.global_position) if target != null else 999.0
+	var subject: Node3D = _ally.focus if _ally != null and is_instance_valid(_ally.focus) else target
+	var d: float = global_position.distance_to(subject.global_position) if subject != null else 999.0
 	var fi: Dictionary = _anim["foot_ik"]
 	var la: Dictionary = _anim["look_at"]
 	# (T-265: no foot rays for a body the camera does not see: four rays a tick each, and the weight eases back in
@@ -5765,8 +5862,10 @@ func _update_senses(delta: float) -> void:
 		_modifier.ik_weight = move_toward(_modifier.ik_weight, 1.0, delta * 4.0)
 	else:
 		_modifier.ik_weight = move_toward(_modifier.ik_weight, 0.0, delta * 4.0)
-	var look_on: bool = target != null and d <= float(la["range_m"]) and (state in _LOOK_STATES or _emerge_head_out()) and not is_severed("Head")
-	if look_on:
+	var look_on: bool = subject != null and d <= float(la["range_m"]) and (state in _LOOK_STATES or _emerge_head_out()) and not is_severed("Head")
+	if look_on and _ally != null:
+		_look_target.global_position = subject.global_position + Vector3.UP * 1.4
+	elif look_on:
 		var head: Node3D = target.head
 		_look_target.global_position = head.global_position if is_instance_valid(head) and head.is_inside_tree() else target.global_position + Vector3.UP * 1.6
 	_look.active = look_on
@@ -5910,6 +6009,8 @@ func net_sub_state() -> int:
 ## The host spawned this zombie: dress it the same way and start following the snapshots.
 func puppet_activate(enemy: StringName, tier_v: StringName, variant: String, hp_max: float, pos: Vector3, yaw: float,
 		st: int, sub: int, local_p: Player) -> void:
+	_clear_round_effects()
+	_life += 1
 	enemy_id = enemy
 	_cfg = kind_config(enemy_id)
 	tier = tier_v
@@ -5989,6 +6090,8 @@ func _puppet_enter(st: int, _sub: int) -> void:
 
 
 func _puppet_tick(delta: float) -> void:
+	if _frost_t > 0.0:
+		_frost_t -= delta
 	if _burn_t > 0.0:
 		_burn_t = maxf(0.0, _burn_t - delta)
 		_char = minf(1.0, _char + delta * 0.25)
@@ -6085,6 +6188,7 @@ func _puppet_damage(amount: float, limb: StringName, weapon_id: StringName, by_p
 
 ## The host's death: the same fall, the same head pop, at the host's position.
 func puppet_die(_limb: StringName, kind: StringName, death_kind: int, side: float, pop: bool, pos: Vector3) -> void:
+	_clear_round_effects()
 	if state == State.DEAD or state == State.INACTIVE:
 		return
 	if pos.is_finite():
@@ -6130,6 +6234,12 @@ func puppet_gone() -> void:
 ## A one-off presentation event from the host (boss attacks; severs and knockdown sides for the shared body).
 func puppet_fx(what: StringName, args: Array) -> void:
 	match what:
+		&"turned":
+			if is_active():
+				_set_turned(bool(args[0]))
+		&"freeze":
+			if is_active():
+				_frost_t = maxf(_frost_t, float(args[0]))
 		&"sprinter_grab":
 			_grab_sound()
 		&"jetpack":

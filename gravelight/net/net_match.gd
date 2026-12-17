@@ -492,10 +492,14 @@ func on_hit(pid: int, net_id: int, dmg: float, limb: StringName, weapon_id: Stri
 		return
 	var hv: Dictionary = _cfg.get("hit_validate", {})
 	dmg = clampf(dmg, 0.0, float(hv.get("max_damage_per_hit", 200000.0)))
+	var before_hit := z.hp
 	if kind == &"explosive":
 		z.take_blast(dmg, limb, weapon_id, pid, dir, piercing)
-		return
-	z.take_damage(dmg, limb, weapon_id, pid, kind, piercing)
+	else:
+		z.take_damage(dmg, limb, weapon_id, pid, kind, piercing)
+	if kind in [&"bullet", &"wonder", &"explosive", &"fire"] and shooter.weapons != null:
+		var w := shooter.weapons.find_weapon(weapon_id)
+		preload("res://gravelight/weapons/crucible_hit.gd").confirmed(shooter, w, z, before_hit, origin, z.global_position + Vector3.UP)
 
 
 ## Pure (unit-tested): is this claimed hit plausible?
@@ -800,6 +804,9 @@ func local_explosion(pos: Vector3, radius: float, sound: String, db: float, kind
 
 
 func on_fx_of(kind: StringName, args: Array) -> void:
+	if kind == &"crucible" and args.size() == 4:
+		preload("res://gravelight/weapons/crucible_fx.gd").play(args[0], args[1], args[2], args[3])
+		return
 	_show_fx(kind, args)
 
 

@@ -506,12 +506,8 @@ func _take(player: Player) -> void:
 	if not preload("res://gravelight/world/bell_claim.gd").permits(player.player_id, _result):
 		return
 	var id: StringName = _result
-	player.weapons.give_weapon(id)
+	player.weapons.give_weapon(id, _result_tier)
 	var got: WeaponInstance = player.weapons.find_weapon(id)
-	if got != null and _result_tier >= 2:
-		got.tier = _result_tier
-		got.refill()
-		player.weapons.call("_rebuild_gun")
 	if got != null and (not _result_kit.is_empty() or _result_finish != ""):
 		player.weapons.set_kit(id, _result_kit, _result_finish)
 	GLBus.weapon_upgraded.emit(player.player_id, id)
@@ -549,4 +545,4 @@ static func _display(id: StringName, tier: int = 1) -> String:
 	for tc: Dictionary in t.get("crucible_tiers", []):
 		if int(tc.get("tier", 1)) == tier:
 			suffix = str(tc.get("suffix", ""))
-	return str(row.get("name", id)) + suffix
+	return str(row.get("name", id)) + suffix + "  /  " + preload("res://gravelight/weapons/crucible_effects.gd").tier_name(tier)

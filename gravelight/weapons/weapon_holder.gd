@@ -448,15 +448,21 @@ func fire_pending() -> bool:
 
 # ---------------------------------------------------------------- inventory
 
-func give_weapon(weapon_id: StringName) -> void:
+func give_weapon(weapon_id: StringName, tier: int = 0) -> void:
 	if player != null and not preload("res://gravelight/world/bell_claim.gd").permits(player.player_id, weapon_id):
 		return
-	_forward_op(&"give_weapon", [weapon_id])
+	_forward_op(&"give_weapon", [weapon_id, tier])
 	var have: WeaponInstance = find_weapon(weapon_id)
 	if have != null:
+		if have.upgraded and tier > have.tier:
+			have.tier = mini(tier, WeaponInstance.max_tier())
+			_rebuild_gun()
 		have.refill()
 		return
 	var w: WeaponInstance = WeaponInstance.create(weapon_id)
+	if w.upgraded and tier > 1:
+		w.tier = mini(tier, WeaponInstance.max_tier())
+		w.refill()
 	if slots.size() < max_slots():
 		slots.append(w)
 		current_index = slots.size() - 1
@@ -707,8 +713,8 @@ func apply_net(d: Dictionary) -> void:
 		w.fire_mode = str(a[3])
 		w.underbarrel_active = bool(a[4])
 		w.underbarrel_ammo = int(a[5])
-		if a.size() > 6:
-			w.tier = maxi(w.tier, int(a[6]))
+		if a.size() > 6 and w.upgraded:
+			w.tier = clampi(int(a[6]), 1, WeaponInstance.max_tier())
 		if a.size() > 7 and WeaponKit.accepts(w):
 			w.kit = WeaponKit.decode(a[7], w)
 			w.finish = StringName(str(a[8])) if a.size() > 8 else &""
@@ -746,7 +752,7 @@ func net_signature() -> Array:
 	var ids: PackedStringArray = []
 	var ammo: int = 0
 	for w: WeaponInstance in slots:
-		ids.append(String(w.id) + w.kit_sig())
+		ids.append(String(w.id) + str(w.tier) + w.kit_sig())
 		ammo = ammo * 31 + w.mag * 1000 + w.reserve
 	return ["%s|%d|%s|%d|%s|%d" % [",".join(ids), current_index, melee_id, grenades, tactical_id, tactical_count], ammo]
 
@@ -991,7 +997,9 @@ func _fire(w: WeaponInstance) -> void:
 		zz.last_hit_bone = str(h.get("bone", ""))
 		if limb == &"marke":
 			limb = zz.marke_host_limb()   # T-137: the feedback below is the host limb's; the zombie sees "marke"
+		var before_hit := zz.hp
 		var killed: bool = zz.take_damage(float(h["dmg"]) * tier_mult, StringName(h["limb"]), w.id, pid, &"bullet", piercing)
+		preload("res://gravelight/weapons/crucible_hit.gd").confirmed(player, w, zz, before_hit, cam.global_position, pos)
 		if not killed and zz.is_active() and PerkManager.shot_is_shock(pid):
 			zz.force_stagger()   # Trigger Tonic IV: a shock round knocks it off its feet
 		var head: bool = limb == &"head"
@@ -1167,7 +1175,9 @@ func _fire_stream(w: WeaponInstance) -> void:
 		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(cam.global_position, chest, 1 | (1 << 8))
 		if not space.intersect_ray(q).is_empty():
 			continue
+		var before_hit := z.hp
 		var killed: bool = z.take_damage(float(nums["tick"]), &"torso", w.id, player.player_id, &"fire")
+		preload("res://gravelight/weapons/crucible_hit.gd").confirmed(player, w, z, before_hit, cam.global_position, chest)
 		if not killed:
 			z.ignite(float(nums["burn_dps"]), float(nums["burn_s"]), player.player_id, int(nums["spread"]))
 		else:
@@ -1291,7 +1301,9 @@ func _ricochet(w: WeaponInstance, hits: Dictionary) -> void:
 			best = z
 	if best == null:
 		return
+	var before_hit := best.hp
 	var killed: bool = best.take_damage(w.f("damage", 120.0) * mult, &"torso", w.id, player.player_id, &"bullet")
+	preload("res://gravelight/weapons/crucible_hit.gd").confirmed(player, w, best, before_hit, origin, best.global_position + Vector3.UP)
 	GLBus.enemy_hit_feedback.emit(player.player_id, killed, false)
 	Effects.tracer(origin, best.global_position + Vector3.UP, true, w.weapon_class())
 	Effects.blood(best.global_position + Vector3.UP * 1.2, Vector3.UP)

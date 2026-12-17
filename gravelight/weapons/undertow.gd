@@ -186,10 +186,14 @@ static func resolve_shot(ctx: Node3D, origin: Vector3, fwd: Vector3, w: WeaponIn
 	for i2: int in picks:
 		var z2: Zombie = zs[i2]
 		if is_boss(z2):
+			var before_hit := z2.hp
 			z2.take_damage(float(h.get("boss_damage", 900.0)), &"torso", w.id, pid, &"wonder", true)
+			preload("res://gravelight/weapons/crucible_hit.gd").projectile(z2, before_hit, pid, w.id, origin)
 			out["bosses"] = int(out["bosses"]) + 1
 			continue
+		var before_hit := z2.hp
 		var killed: bool = z2.take_damage(dmg, &"torso", w.id, pid, &"wonder", true)
+		preload("res://gravelight/weapons/crucible_hit.gd").projectile(z2, before_hit, pid, w.id, origin)
 		if killed:
 			out["killed"] = int(out["killed"]) + 1
 			continue
