@@ -17,7 +17,8 @@ static func drift(a: Node3D, centre: Vector3, width: float, salt: bool, rng: Ran
 			var angle := Vector3(rng.randf_range(-7,7),i*13,side*rng.randf_range(-5,6))
 			if board and i in [3,4]:
 				continue
-			Props.hexcol(a,p,0.51,2.68,"rock_dark" if i%3 else "rock",angle).scale.x *= 0.57
+			# Sink each tilted rib into the floor without moving its salt or planks.
+			Props.hexcol(a,p-Vector3.UP*0.1,0.51,2.95,"rock_dark" if i%3 else "rock",angle).scale.x *= 0.57
 			if salt and (i+int(centre.z))%4==0:
 				Props.crystal_cluster(a,p+Vector3(-side*0.2,0.24,0),112+i,0.44,"salt_crystal",Vector3.LEFT*side)
 			if not salt and i%2==0:
@@ -62,7 +63,7 @@ static func niches(a: Node3D, pos: Vector3, yaw: float, n: int) -> void:
 		var x := (i-0.5*(n-1))*1.08
 		var p := Vector3(x,0,0)
 		Props.obox(g,p+Vector3(0,1.04,0.044),Vector3(0.96,1.55,0.09),"char")
-		Props.obox(g,p+Vector3(0,0.38,0.14),Vector3(1.05,0.48,0.28),"cellar_stone")
+		Props.obox(g,p+Vector3(0,0.31,0.14),Vector3(1.05,0.62,0.28),"cellar_stone")
 		for side: float in [-0.47,0.47]:
 			Props.cyl(g,p+Vector3(side,1.13,0.135),0.071,1.45,"stone")
 			Props.cyl(g,p+Vector3(side,1.78,0.135),0.098,0.12,"brass")

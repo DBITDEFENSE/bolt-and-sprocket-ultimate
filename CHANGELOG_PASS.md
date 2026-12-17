@@ -184,3 +184,23 @@ The rig count is the sum of observations, including repeated actors. The checks 
 - A two-process loopback host and client shared one round-eight event, a client-selected inn collapse, a mid-flight state replay, a vote, departure and results. This exercised the replay packet within a live connection. A separate-machine disconnect and rejoin was outside this check.
 - The initial full run caught a Heavy timing mismatch and two missing training room entries. Both fixes passed the focused tests and a 3,953-test rerun. Three additional tests cover an overlapping roof cut, solid stair covers and furniture just inside an intact wall. Launcher checks passed for the core, graphics and hidden Electron UI. This follow-up does not refresh the earlier four-player performance measurements.
 - Final GUT result **3,956 of 3,956** across 384 scripts. The asset manifest covers 117 folders. The default Forward+ run passed 31 checks, including a [ground-level view of the widow](docs/captures/crossroads_aftermath/widow.png). It exited with code 0. Godot logged two light cleanup errors after the pass. Some headless tests reported objects left at shutdown. An early rendered run exited with a native heap error while other tests were active. That did not recur on the isolated runs. The separate render thread logged empty-image updates that were absent from the final default run.
+
+## Follow-up · Faster Crossroads impacts
+
+- Random hits still start every eighth round. The siren now gives **five seconds** of warning, down from eight. The last **0.90 seconds** are the visible descent, down from three. Player-selected impacts share the faster approach. The launch sequence, interception opportunity, damage, affected area, scoring and evacuation rules are unchanged.
+- Both views follow the same accelerating animation even when a player reconnects. The launch desk refreshes its live picture more frequently through contact and the first burst. A client removes the incoming prop at the end of the animation while the host confirms the impact.
+- An immediate flash gives way to a fast ground wave, airborne earth, tumbling chunks and sparks, then fire and dark smoke. Roof hits skip the floating ground ring. The inn tears apart over 0.27 seconds with one main flash. Secondary impacts throw rubble without repeating the screen pulse or sound mix.
+- The close sound starts with a crack. A lower blast follows 75 ms later and the rumble enters at 245 ms. This mix borrows three voices from the existing pool. The close shake peaks higher and falls off sooner. Impact Effects, motion reduction, camera sway and the shake slider control the extra movement and light. The new particle batches scale with graphics quality.
+- [Watch the yard impact](docs/captures/crossroads_aftermath/impact.mp4) at normal speed with game audio. The fixed camera shows the effect without the first-person shake. The [asset ledger](ASSETS.md) records the capture, shader, new effects and reused sound layers. No purchases, downloads or new audio samples.
+- GUT passed **3,962 of 3,962** across 385 scripts. The real map passed 37 timing and damage checks and 69 evacuation checks. A loopback host and client saw one shared hit and completed evacuation after replaying a live countdown. The audio check measured a peak of −4.7 dBFS on the encoded preview, with no listening pass.
+- The pause menu opened after the preview interval during the first 60 fps movie recording. The test timed out while the game was paused. The capture tool now ignores pause input for this off-screen test only and tracks the specific plume until it is freed. The 30 fps recording and final 60 fps rendered check completed cleanup at 7.63 and 7.62 seconds respectively. Godot continued to log two light cleanup errors at shutdown.
+
+## Crossroads playtest update | 17 December
+
+- End waves from the living roster, recover stranded zombies, connect airfield routes and clear ladder landings.
+- Restore flak gun operation and both Totenvogel endings. Improve mine collision, the west runway approach and mobile boss spawns.
+- Restore ammo to the lower right. Show health, the remaining wave and quest hints. Clarify digging and queue opening dialogue.
+- Reframe 13 weapon families, improve grips and movement, show the first-person uniform and tune horde detail by distance.
+- Add speed-based road kills, collision damage, field repairs and four upgrade tracks at the Krad garage.
+
+See the [playtest guide](docs/grave_light_playtest.md) for controls, test results and the remaining art and performance limits.

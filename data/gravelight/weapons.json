@@ -477,7 +477,12 @@
     "vm_roll": 2.5,
     "vm_spring": 24.0,
     "vm_damp": 0.5,
-    "vm_recover": 0.0
+    "vm_recover": 0.0,
+    "hip": [
+     0.086,
+     -0.082,
+     -0.28
+    ]
    },
    "name": "Webley Mk VI",
    "class": "pistol",
@@ -629,7 +634,12 @@
     "vm_roll": 3.0,
     "vm_spring": 18.0,
     "vm_damp": 0.55,
-    "vm_recover": 0.0
+    "vm_recover": 0.0,
+    "hip": [
+     0.116,
+     -0.115,
+     -0.33
+    ]
    },
    "name": "Gewehr 43",
    "class": "rifle",
@@ -839,7 +849,12 @@
     "vm_roll": 1.8,
     "vm_spring": 26.0,
     "vm_damp": 0.6,
-    "vm_recover": 0.0
+    "vm_recover": 0.0,
+    "hip": [
+     0.154,
+     -0.151,
+     -0.398
+    ]
    },
    "name": "STG-44",
    "class": "assault",
@@ -958,7 +973,12 @@
     "vm_side": 0.15,
     "vm_roll": 1.6,
     "vm_damp": 0.62,
-    "vm_recover": 0.0
+    "vm_recover": 0.0,
+    "hip": [
+     0.121,
+     -0.116,
+     -0.34
+    ]
    },
    "name": "PPSh-41",
    "class": "smg",
@@ -997,7 +1017,12 @@
     "vm_side": 0.15,
     "vm_roll": 1.6,
     "vm_damp": 0.72,
-    "vm_recover": 0.0
+    "vm_recover": 0.0,
+    "hip": [
+     0.121,
+     -0.116,
+     -0.34
+    ]
    },
    "name": "Bellwether",
    "class": "smg",
@@ -1038,7 +1063,12 @@
     "vm_side": 0.15,
     "vm_roll": 3.0,
     "vm_damp": 0.42,
-    "vm_recover": 0.0
+    "vm_recover": 0.0,
+    "hip": [
+     0.148,
+     -0.152,
+     -0.38
+    ]
    },
    "name": "MG42",
    "class": "lmg",
@@ -1077,7 +1107,12 @@
     "vm_roll": 3.0,
     "vm_spring": 22.0,
     "vm_damp": 0.42,
-    "vm_recover": 0.0
+    "vm_recover": 0.0,
+    "hip": [
+     0.139,
+     -0.132,
+     -0.36
+    ]
    },
    "name": "Browning M1919",
    "class": "lmg",
@@ -1202,7 +1237,17 @@
     "vm_roll": 1.8,
     "vm_spring": 26.0,
     "vm_damp": 0.6,
-    "vm_recover": 0.0
+    "vm_recover": 0.0,
+    "hip": [
+     0.185,
+     -0.191,
+     -0.44
+    ],
+    "hip_rot": [
+     -5,
+     6,
+     -9
+    ]
    },
    "name": "FG 42",
    "class": "assault",
@@ -1280,7 +1325,17 @@
     "vm_roll": 3.0,
     "vm_spring": 22.0,
     "vm_damp": 0.42,
-    "vm_recover": 0.0
+    "vm_recover": 0.0,
+    "hip": [
+     0.178,
+     -0.207,
+     -0.435
+    ],
+    "hip_rot": [
+     -6,
+     7,
+     -22
+    ]
    },
    "name": "Bren Mk II",
    "class": "lmg",
@@ -1407,7 +1462,12 @@
     "vm_roll": 4.0,
     "vm_spring": 12.0,
     "vm_damp": 0.5,
-    "vm_recover": 0.0
+    "vm_recover": 0.0,
+    "hip": [
+     0.112,
+     -0.112,
+     -0.33
+    ]
    },
    "name": "Springfield M1903",
    "class": "sniper",
@@ -1628,9 +1688,9 @@
   "totenglocke": {
    "feel": {
     "hip": [
-     0.2,
-     -0.19,
-     -0.44
+     0.224,
+     -0.212,
+     -0.445
     ],
     "hip_rot": [
      -3,
@@ -1721,9 +1781,9 @@
   "elmsfeuer": {
    "feel": {
     "hip": [
-     0.11,
-     -0.1,
-     -0.34
+     0.154,
+     -0.145,
+     -0.387
     ],
     "hip_rot": [
      -4,
@@ -2951,11 +3011,6 @@
   },
   "elmsfeuer_up": {
    "feel": {
-    "hip": [
-     0.11,
-     -0.1,
-     -0.34
-    ],
     "hip_rot": [
      -4,
      10,

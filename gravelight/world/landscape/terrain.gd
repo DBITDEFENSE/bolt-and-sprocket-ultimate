@@ -704,3 +704,30 @@ static func highest_ground(r_max: float, step: float = 10.0) -> Vector3:
 			z += step
 		x += step
 	return best
+
+## The west strip reaches past both ridge rings. Continue the snow beneath
+## the trees and approach lamps while on foot. Flight supplies its own mesh.
+static func build_west_approach() -> ArrayMesh:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const COLS := 105
+	for j: int in 75:
+		for i: int in COLS:
+			var x := -800.0 + i * CELL
+			var z := -145.0 + j * CELL
+			var edge := slab_distance(x, z)
+			# Ease the steep flight-mesh cut into rounded snow banks. Keep
+			# the approach centreline aligned with the landing light bases.
+			var side := absf(z - 40.0) - 45.0
+			var slope := smoothstep(4.0, 62.0 + 12.0 * sin(x * 0.05), side)
+			var along := maxf(0.0, STRIP_END_X - x)
+			var h := minf(maxf(0.0, far_height(x, z)), along * STRIP_END_SLOPE + slope * (10.0 + 3.0 * cos(x * 0.042)))
+			h *= smoothstep(5.0, 30.0, edge)
+			surface.set_color(Color.BLACK)
+			surface.add_vertex(Vector3(x, h - 0.025, z))
+			if i > 0 and j > 0:
+				var k := j * COLS + i
+				for index: int in [k - COLS - 1, k - COLS, k, k - COLS - 1, k, k - 1]:
+					surface.add_index(index)
+	surface.generate_normals()
+	return surface.commit()

@@ -143,7 +143,9 @@ func _tick(delta: float) -> void:
 		fx.extra_dread = maxf(fx.extra_dread, 0.25)
 	match bstate:
 		B.ARRIVE:
-			_tick_arrive(delta)
+			stand(delta)
+			if _bt >= 0.4:
+				_go(B.MOVE)
 		B.MOVE:
 			_think(delta)
 		B.TELEGRAPH:
@@ -158,35 +160,6 @@ func _tick(delta: float) -> void:
 			stand(delta)
 			if _bt >= 0.4:
 				_go(B.MOVE)
-
-
-## The entrance: dropping from the hayloft (two points) or through a taproom window (outside, sill, inside).
-var arrive_path: PackedVector3Array = PackedVector3Array()
-
-
-func _tick_arrive(delta: float) -> void:
-	if arrive_path.size() < 2:
-		stand(delta)
-		if _bt >= 0.4:
-			_go(B.MOVE)
-		return
-	var secs: float = 0.6 if arrive_path.size() == 2 else 1.2
-	var k: float = clampf(_bt / secs, 0.0, 1.0)
-	var p: Vector3
-	if arrive_path.size() == 2:
-		p = arrive_path[0].lerp(arrive_path[1], k)
-		p.y = lerpf(arrive_path[0].y, arrive_path[1].y, k * k)   # she drops
-	else:
-		var a: Vector3 = arrive_path[0].lerp(arrive_path[1], k)
-		var b: Vector3 = arrive_path[1].lerp(arrive_path[2], k)
-		p = a.lerp(b, k)
-	collision_mask = 0
-	global_position = p
-	_face(arrive_path[arrive_path.size() - 1] + (arrive_path[arrive_path.size() - 1] - arrive_path[0]))
-	if k >= 1.0:
-		collision_mask = LAYER_WORLD | LAYER_PLAYER | LAYER_DOOR
-		arrive_path = PackedVector3Array()
-		_go(B.MOVE)
 
 
 func _think(delta: float) -> void:

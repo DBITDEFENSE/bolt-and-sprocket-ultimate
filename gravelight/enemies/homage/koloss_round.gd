@@ -11,8 +11,8 @@ extends HomageEncounter
 ## leaves, the bots-alone scaling, the fail-safe (failsafe_seconds after it came up it sinks back into the ground;
 ## then it is due return_after rounds later), the rewards (Scrip each, the drops where it fell).
 ## The arrival is felt before it is seen: the ground shakes and a far roar at rumble_at, the Operator's warning, a
-## closer roar at roar_at, then it tears up out of the ground at a spawn point in a zone next to the squad's
-## (ZombieDirector._boss_point, the Foreman's) at spawn_at, and the title card stamps as it rises.
+## closer roar at roar_at, then it tears up out of the ground near the squad at spawn_at, and the title card
+## stamps as it rises.
 
 var plan: Dictionary = {}       # this map's schedule row
 var fights: int = 0             # rounds it began on (the smoke, tests)
@@ -170,30 +170,18 @@ func _rumble(strength: float) -> void:
 			Effects.dust_puff(p.global_position + Vector3.UP * 0.05, "ground", 6)
 
 
-## Where it comes up: a ground spawn in a zone next to the squad's (the Foreman's rule), else a reachable point.
+## Check its walking capsule. Koloss stoops under ceilings lower than its full standing height.
 func arrival_point() -> Vector3:
-	var at_pos: Vector3 = Vector3.INF
-	if director != null:
-		at_pos = director._boss_point()
-		if at_pos != Vector3.INF:
-			at_pos = director._snap(at_pos)
-	if at_pos == Vector3.INF:
-		var lp: Player = null
-		for n: Node in get_tree().get_nodes_in_group(&"players"):
-			if n is Player and (n as Player).is_alive():
-				lp = n as Player
-				break
-		if lp != null:
-			var rid: RID = lp.get_world_3d().navigation_map
-			at_pos = NavigationServer3D.map_get_closest_point(rid, lp.global_position + lp.global_basis.z * 10.0)
-	return at_pos
+	if director == null:
+		return Vector3.INF
+	var col: Dictionary = cfg.get("collision", {})
+	return director.boss_spawn_point(float(col.get("agent_radius", 0.5)), float(col.get("height", 1.8)))
 
 
 func _spawn() -> void:
 	var at_pos: Vector3 = arrival_point()
-	if at_pos == Vector3.INF or director == null:
-		print("[der_koloss] nowhere to come up: the round plays on without it")
-		leave()
+	if not at_pos.is_finite():
+		at(t + 0.5, _spawn)
 		return
 	var b: Koloss = Koloss.new()
 	adopt(b, Koloss.health_for(event_round, RoundManager.players, cfg), at_pos)

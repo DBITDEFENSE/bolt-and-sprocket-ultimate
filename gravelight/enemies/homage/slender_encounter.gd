@@ -6,7 +6,7 @@ extends HomageEncounter
 ## never comes while the boat is sailing or another boss is up (the first round after); a Foreman or a special
 ## round on his round moves him +1. The horde at 50%.
 ## Arrival: keys jingle across the whole harbour, positional from everywhere at once; a calm voice from the catwalks
-## ("Evening. Don't mind me. I'm only on my rounds."); a lantern lights at the far end of the west catwalk; the title
+## ("Evening. Don't mind me. I'm only on my rounds."); a lantern lights near the squad; the title
 ## card and his bar with the lantern pip.
 ## The Watch Room (WatchRoom, built once below the map) takes a player at 100 LOGGED; teammates' lantern hits fill
 ## its release bar. End of Shift spawns the three fuse boxes (a 5 s hold relights their pools).
@@ -142,15 +142,18 @@ func _begin() -> void:
 		AudioDirector.play_3d("keys_jingle" if AudioDirector.has_sound("keys_jingle") else "shell_ping", v, 0.0, 0.1)
 		jingles += 1
 	at(float(a.get("voice_at", 1.6)), func() -> void: say("SLN_ARRIVE_01"))
-	at(float(a.get("lantern_at", 3.4)), func() -> void: _spawn_slender())
-	at(float(a.get("lantern_at", 3.4)) + 1.0, func() -> void: say("OPR_BOSS_SLENDER_01" if randf() < 0.5 else "OPR_BOSS_SLENDER_02"))
+	at(float(a.get("lantern_at", 3.4)), _spawn_slender)
 
 
 func _spawn_slender() -> void:
-	var a: Dictionary = cfg.get("arrival", {})
+	var point: Vector3 = director.boss_spawn_point(0.5, 2.55)
+	if not point.is_finite():
+		at(t + 0.5, _spawn_slender)
+		return
 	var s: Slender = Slender.new()
 	s.name = "TheSlender"
-	adopt(s, HomageEncounter.visit_hp(cfg, RoundManager.players, 0), _snap(_v(a.get("spawn", [-19, 4, 80]))))
+	adopt(s, HomageEncounter.visit_hp(cfg, RoundManager.players, 0), point)
+	at(t + 1.0, func() -> void: say("OPR_BOSS_SLENDER_01" if randf() < 0.5 else "OPR_BOSS_SLENDER_02"))
 	var tl: PackedStringArray = HomageEncounter.title_of("devin", HomageBoss.names_real(), str(cfg.get("fallback_name", "THE SLENDER")))
 	if hud != null and is_instance_valid(hud):
 		hud.title_card(tl[0], tl[1], "20.XII.1944  ·  U-BOOT-BUNKER TOTENHAFEN")
@@ -162,7 +165,7 @@ func _spawn_slender() -> void:
 	if first != "":
 		later(3.0, first)
 	_log("Night watch begins. All quiet. For now.")
-	print("[slender] a lantern lights at the end of the west catwalk (hp %d)" % int(s.max_hp))
+	print("[slender] a lantern lights at %s (hp %d)" % [str(point.snapped(Vector3.ONE * 0.1)), int(s.max_hp)])
 
 
 func boss_seconds() -> float:

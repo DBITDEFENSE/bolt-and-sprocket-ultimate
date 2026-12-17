@@ -52,6 +52,8 @@ var soldiers_alive: int = 0
 
 
 func _ready() -> void:
+	if not puppet_mode:
+		RoundManager.director = self
 	ZombieBody.warm_up(map_kits())
 	_rng.randomize()
 	var n: int = int(GLData.table("enemies")["pool_size"])
@@ -63,12 +65,14 @@ func _ready() -> void:
 		add_child(z)
 		if puppet_mode:
 			z.make_puppet()
+		z.tree_exiting.connect(_pool_exit.bind(z))
 		_pool.append(z)
 		_free.append(z)
 	GLBus.round_started.connect(_on_round_started)
 	GLBus.round_ended.connect(_on_round_ended)
 	GLBus.special_round_warning.connect(_on_special_warning)
 	GLBus.enemy_killed_at.connect(_on_enemy_killed_at)
+	GLBus.enemy_damaged.connect(_on_enemy_damage)
 	GLBus.zone_opened.connect(func(_z: StringName) -> void: recompute_nav_mask())
 	terror = ZombieTerror.new()   # T-284: the horde-level scare (presentation only, every peer its own)
 	terror.name = "ZombieTerror"
@@ -87,6 +91,8 @@ func _ready() -> void:
 
 ## T-281: the ragdoll rigs kept for the next death are freed with the map.
 func _exit_tree() -> void:
+	if RoundManager.director == self:
+		RoundManager.director = null
 	ZombieRagdoll.clear_parked()
 
 
@@ -112,12 +118,39 @@ func recompute_nav_mask() -> void:
 	nav_mask = m
 
 
+# Shared once per tick, including dynamically generated mine passages.
+var _exit_frame: int = -1
+var _exits := PackedVector3Array()
+
+
+func landing_near(feet: Vector3) -> Vector3:
+	var frame := Engine.get_physics_frames()
+	if frame != _exit_frame:
+		_exit_frame = frame
+		_exits.clear()
+		for ladder: LadderClimb in get_tree().get_nodes_in_group(&"ladder_exits"):
+			_exits.append(ladder.to_pos)
+		for zip: ZipLine in get_tree().get_nodes_in_group(&"ziplines"):
+			_exits.append(zip.to_pos)
+			_exits.append(zip.top_landing())
+	var best := Vector3.INF
+	var distance := 1.65 * 1.65
+	for point: Vector3 in _exits:
+		var d := feet.distance_squared_to(point)
+		if d < distance and absf(point.y - feet.y) < 0.65:
+			best = point
+			distance = d
+	return best
+
+
 func _physics_process(delta: float) -> void:
 	Zombie.repath_budget = int(GLData.table("enemies")["repath"]["budget_per_frame"])
 	_update_flicker(delta)
 	if puppet_mode:
 		return
 	if RoundManager.state != RoundManager.State.ROUND:
+		if RoundManager.state == RoundManager.State.BREAK and living_count() > 0:
+			_update_stranded(delta)
 		return
 	if _boss_pending >= 0.0:
 		_boss_pending -= delta
@@ -136,21 +169,21 @@ func _physics_process(delta: float) -> void:
 			else:
 				_spawn_t = 0.5
 				no_spawn_t += 0.5
-		_update_screamer()
+		_update_screamer(delta)
 	_update_last_zombie(delta)
 	_update_stranded(delta)
 
 
 # ---------------------------------------------------------------- stranded zombies (UPDATE 07 QA, T-107)
 
-var _stranded_t: Dictionary = {}     # zombie instance id -> seconds its path end has been far from every player
+var _quiet_s := 0.0
 var _stranded_check_t: float = 0.0
 var stranded_relocations: int = 0    # this match (the soak's STALL report and the tests read it)
 
 
-## Pure rule: a zombie is stranded when nothing is left to spawn and its path end has been far for `seconds`.
+## Last group, no combat contact since the queue ran dry.
 static func stranded_due(far_seconds: float, to_spawn: int, cfg: Dictionary) -> bool:
-	return to_spawn <= 0 and far_seconds >= float(cfg.get("seconds", 45.0))
+	return to_spawn <= 0 and far_seconds >= float(cfg.get("seconds", 30.0))
 
 
 ## Pure rule: the path end `end` is far from every living player position in `players` (flat distance, or more
@@ -163,70 +196,80 @@ static func far_from_all(end: Vector3, players: Array, far_m: float) -> bool:
 	return true
 
 
-## A chasing zombie whose path never gets near a living player (the players went somewhere its path can't reach:
-## a crawler jammed in a doorway, a stale route) is moved to an active ground spawn near the players once nothing
-## is left to spawn, so the round can end. Data: rounds.json "stranded".
+const NearSpawn = preload("res://gravelight/enemies/near_spawn.gd")
+
+
+func _on_enemy_damage(_id: StringName, _limb: StringName, amount: float, pid: int) -> void:
+	if pid > 0 and amount > 0.0:
+		_quiet_s = 0.0
+
+
 func _update_stranded(delta: float) -> void:
 	_stranded_check_t -= delta
 	if _stranded_check_t > 0.0:
 		return
 	var cfg: Dictionary = GLData.table("rounds").get("stranded", {})
-	var every: float = float(cfg.get("check_every_s", 1.0))
+	var every := maxf(0.25, float(cfg.get("check_every_s", 1.0)))
 	_stranded_check_t = every
-	if cfg.is_empty():
-		return
-	var players: Array = []
-	for n: Node in get_tree().get_nodes_in_group(&"players"):
-		var p: Player = n as Player
-		if p != null and p.is_alive():
-			players.append(p.global_position)
+	var players := _alive_players()
 	if players.is_empty():
 		return
-	var far_m: float = float(cfg.get("far_m", 6.0))
-	var seen: Dictionary = {}
-	for z: Zombie in active_zombies():
-		var id: int = z.get_instance_id()
-		seen[id] = true
-		if z.state != Zombie.State.CHASE or z.target == null or z is Foreman or z is HomageBoss:
-			_stranded_t[id] = 0.0
+	var living := active_zombies()
+	var bounds := get_tree().get_first_node_in_group(&"bounds_guard") as BoundsGuard
+	var last := RoundManager.to_spawn <= 0 and living.size() <= int(cfg.get("last_count", 3))
+	var quiet := last and not living.is_empty() and not RoundManager.is_held()
+	var candidates: Array[Zombie] = []
+	for z: Zombie in living:
+		if z is ShieldCell:
 			continue
-		var end: Vector3 = z.path_end()
-		if end == Vector3.INF or not far_from_all(end, players, far_m):
-			_stranded_t[id] = 0.0
-			continue
-		var t: float = float(_stranded_t.get(id, 0.0)) + every
-		_stranded_t[id] = t
-		if stranded_due(t, RoundManager.to_spawn, cfg):
+		var at := z.global_position
+		var outside := at.y < -30.0
+		if bounds != null and bounds.ready_done and bounds.has_nav:
+			outside = at.y < bounds.kill_y or at.y > bounds.ceiling_y or not bounds.rect.has_point(Vector2(at.x, at.z))
+		if outside:
 			_relocate_stranded(z)
-			_stranded_t[id] = 0.0
-	for k: Variant in _stranded_t.keys():
-		if not seen.has(k):
-			_stranded_t.erase(k)
+			continue
+		var nearest: Player = players[0]
+		for p: Player in players:
+			if at.distance_squared_to(p.global_position) < at.distance_squared_to(nearest.global_position):
+				nearest = p
+		if z.state == Zombie.State.ATTACK or (at.distance_to(nearest.global_position) < 2.0 and z._clear_to(nearest)):
+			quiet = false
+			z.reset_progress()
+			continue
+		# Scripted bosses have their own windups, retreats and ranged stances.
+		if z is HomageBoss or z is Foreman or z is Screamer or z.state not in [Zombie.State.CHASE, Zombie.State.TO_WINDOW, Zombie.State.WAIT_WINDOW]:
+			z.reset_progress()
+			continue
+		candidates.append(z)
+		if z.state == Zombie.State.WAIT_WINDOW or z._ladder_wait != null or z._active_lure() != null or is_instance_valid(z.prey):
+			z.reset_progress()
+			continue
+		var goal := nearest.global_position
+		if z.state == Zombie.State.TO_WINDOW and is_instance_valid(z.window):
+			goal = z.window.outside_point()
+		if z.needs_recovery(goal, every, cfg):
+			if _relocate_stranded(z):
+				candidates.pop_back()
+	_quiet_s = _quiet_s + every if quiet else 0.0
+	if stranded_due(_quiet_s, RoundManager.to_spawn, cfg) and not candidates.is_empty():
+		for z: Zombie in candidates:
+			_relocate_stranded(z)
+		_quiet_s = 0.0
 
 
-func _relocate_stranded(z: Zombie) -> void:
-	var sp: ZombieSpawn = _choose_spawn(true)
-	var at: Vector3 = Vector3.INF
-	if sp != null:
-		at = _scatter_excluding(z, sp.global_position)
-	else:
-		# no ground spawn near the players: the navmesh 6 m behind the nearest living player
-		var best: float = INF
-		for n: Node in get_tree().get_nodes_in_group(&"players"):
-			var p: Player = n as Player
-			if p == null or not p.is_alive():
-				continue
-			var d: float = p.global_position.distance_to(z.global_position)
-			if d < best:
-				best = d
-				at = NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, p.global_position - p.global_basis.z * -6.0)
+func _relocate_stranded(z: Zombie) -> bool:
+	var cap := z._collision.shape as CapsuleShape3D
+	var radius := cap.radius if cap != null else 0.5
+	var height := cap.height if cap != null else 2.0
+	var at: Vector3 = NearSpawn.find(self, 5.0, 14.0, radius, height)
 	if at == Vector3.INF:
-		return
-	z.global_position = at + Vector3.UP * 0.05
-	z.velocity = Vector3.ZERO
-	z.force_repath()
+		at = NearSpawn.find(self, 2.5, 8.0, radius, height, false)
+	if at == Vector3.INF:
+		return false # No valid ground yet, retry on the next check.
+	z.recover_at(at)
 	stranded_relocations += 1
-	print("[director] stranded %s%s relocated to %s (round %d, nothing left to spawn)" % [z.enemy_id, " (crawler)" if z.is_crawler else "", str(at.snapped(Vector3.ONE * 0.1)), RoundManager.current_round])
+	return true
 
 
 func _on_round_started(round_number: int, special: bool) -> void:
@@ -234,6 +277,7 @@ func _on_round_started(round_number: int, special: bool) -> void:
 		if special:
 			_set_special_fx(true)
 		return
+	_quiet_s = 0.0
 	_spawn_t = 1.5
 	no_spawn_t = 0.0
 	_last_t = 0.0
@@ -250,6 +294,7 @@ func _on_round_started(round_number: int, special: bool) -> void:
 	if RoundManager.boss_due() and _count(&"foreman") < int(_ecfg(&"foreman")["max_active"]):
 		RoundManager.consume_boss()
 		_boss_pending = 2.0
+		RoundManager.stage(self, true)
 	var sc: Dictionary = _ecfg(&"screamer")
 	if _rng.randf() < RoundManager.screamer_chance(round_number, sc):
 		_screamer_at = _rng.randf_range(float(sc["spawn_progress_min"]), float(sc["spawn_progress_max"]))
@@ -517,17 +562,7 @@ func _scatter(p: Vector3, i: int, strict: bool = false) -> Vector3:
 	return Vector3.INF if strict else p
 
 
-## _scatter for a zombie that's already active (it mustn't count itself as occupying the spot).
-func _scatter_excluding(z: Zombie, p: Vector3) -> Vector3:
-	var keep: Vector3 = z.global_position
-	z.global_position = Vector3(0, -200, 0)
-	var q: Vector3 = _scatter(p, 0)
-	z.global_position = keep
-	return q
 
-
-## True when nothing solid (wall, closed door) stands between a and b at waist height: a snapped point is in
-## the same room, not through the wall on the outside (T-028).
 func _same_room(a: Vector3, b: Vector3) -> bool:
 	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(a + Vector3.UP * 0.9, b + Vector3.UP * 0.9, 1 | (1 << 8))
 	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
@@ -653,42 +688,69 @@ func _update_flicker(delta: float) -> void:
 
 # ---------------------------------------------------------------- bosses / screamer
 
+func boss_spawn_point(radius: float = 0.5, height: float = 2.3) -> Vector3:
+	var cfg: Dictionary = GLData.table("rounds").get("boss_spawn", {})
+	var near := maxf(radius + 1.0, float(cfg.get("min_m", 5.0)))
+	var far := maxf(near + 0.5, float(cfg.get("max_m", 11.0)))
+	return NearSpawn.find(self, near, far, radius, height, bool(cfg.get("prefer_hidden", true)), true)
+
+
+func _mobile_point(id: StringName) -> Vector3:
+	if id == &"screamer":
+		return boss_spawn_point(0.4, 1.9)
+	if id != &"foreman":
+		return boss_spawn_point()
+	var at := boss_spawn_point(0.48, 3.2)
+	if at == Vector3.INF:
+		# The Foreman can duck under lintels and low mine ceilings.
+		at = boss_spawn_point(0.48, 1.9)
+	return at
+
+
+# Quest and act triggers can fire before navigation has synced. Avoid
+# consuming an encounter or placing a boss inside a wall on that frame.
+func summon_mobile(id: StringName, owner_node: Node, spawned: Callable = Callable()) -> void:
+	var at := _mobile_point(id)
+	if at == Vector3.INF:
+		RoundManager.stage(owner_node, true)
+		while at == Vector3.INF:
+			await get_tree().create_timer(0.5, false, true).timeout
+			if not is_inside_tree() or not is_instance_valid(owner_node):
+				return
+			at = _mobile_point(id)
+		RoundManager.stage(owner_node, false)
+	var actor := summon_boss(id, at)
+	if spawned.is_valid():
+		spawned.call(actor)
+
+
 func _spawn_scheduled_boss() -> void:
-	var at: Vector3 = _boss_point()
-	if at != Vector3.INF:
-		summon_boss(&"foreman", at)
+	var at := _mobile_point(&"foreman")
+	if at == Vector3.INF:
+		_boss_pending = 0.5
+		return
+	summon_boss(&"foreman", at)
+	RoundManager.stage(self, false)
 
 
-## A ground spawn in a zone adjacent to (not inside) the players' zone; else any reachable point away from them.
-func _boss_point() -> Vector3:
-	var pz: Dictionary = _player_zones()
-	var best: Array[Vector3] = []
-	var ok: Array[Vector3] = []
-	for n: Node in get_tree().get_nodes_in_group(&"zombie_spawns"):
-		var sp: ZombieSpawn = n as ZombieSpawn
-		if sp == null or sp.kind != &"ground" or not GameState.is_zone_open(sp.zone_id):
-			continue
-		if pz.has(sp.zone_id):
-			ok.append(sp.global_position)
-		elif _zone_allowed(sp.zone_id, pz):
-			best.append(sp.global_position)
-	if not best.is_empty():
-		return best[_rng.randi_range(0, best.size() - 1)]
-	if not ok.is_empty():
-		return ok[_rng.randi_range(0, ok.size() - 1)]
-	return _portal_point()
+var _screamer_retry := 0.0
 
 
-func _update_screamer() -> void:
+func _update_screamer(delta: float) -> void:
 	if _screamer_at < 0.0 or RoundManager.round_total <= 0:
 		return
 	var spawned: float = 1.0 - float(RoundManager.to_spawn) / float(RoundManager.round_total)
 	if spawned < _screamer_at or _count(&"screamer") > 0:
 		return
+	_screamer_retry -= delta
+	if _screamer_retry > 0.0:
+		return
+	var at := boss_spawn_point(0.4, 1.9)
+	if at == Vector3.INF:
+		_screamer_retry = 0.5
+		return
 	_screamer_at = -1.0
-	var at: Vector3 = _boss_point()
-	if at != Vector3.INF:
-		summon_boss(&"screamer", at)
+	summon_boss(&"screamer", at)
 
 
 ## A boss made elsewhere (the homage bosses): joins the extras (not pooled; freed when it is returned).
@@ -821,7 +883,9 @@ func spawn_special(enemy_id: StringName, count: int, points: Array) -> int:
 		if at == Vector3.INF:
 			break
 		if enemy_id == &"foreman" or enemy_id == &"screamer":
-			if summon_boss(enemy_id, at) != null:
+			if points.is_empty():
+				at = _mobile_point(enemy_id)
+			if at.is_finite() and summon_boss(enemy_id, at) != null:
 				made += 1
 			continue
 		if _free.is_empty():
@@ -862,6 +926,15 @@ func _spawn_one() -> bool:
 					no_spawn_t, RoundManager.current_round, str(_player_zones().keys()), sp.name, no_spawn_fallbacks])
 	if sp == null:
 		return false
+	# Check ground spawns BEFORE consuming the slot. Never use the old
+	# occupied-centre fallback, which pushed bodies up through ceilings.
+	var at := sp.global_position
+	if sp.kind == &"ground":
+		at = _scatter(at, 0, true)
+		if at == Vector3.INF or not spawn_spot_ok(at):
+			at = NearSpawn.find(self, 6.0, 16.0)
+			if at == Vector3.INF:
+				return false
 	no_spawn_t = 0.0
 	var spec: Dictionary = RoundManager.take_spawn()
 	spec["variant"] = _pick_variant()
@@ -874,8 +947,7 @@ func _spawn_one() -> bool:
 		spec["variant"] = _maybe_soviet(str(spec["variant"]), sp.global_position)   # T-192: the Returned
 	var z: Zombie = _free.pop_back()
 	z.activate(spec, sp, _any_player())
-	if sp.kind == &"ground":
-		z.global_position = _scatter_excluding(z, sp.global_position)
+	z.global_position = at
 	GLBus.enemy_spawned.emit(z.enemy_id, z.get_instance_id())
 	return true
 
@@ -936,6 +1008,12 @@ func _choose_spawn(ground_only: bool = false, any_active: bool = false) -> Zombi
 	var round_number: int = maxi(1, RoundManager.current_round)
 	var player_zones: Dictionary = _player_zones()
 	var roamers: Array[Vector3] = _roaming_players()
+	var field_players: Array[Vector3] = []
+	var living_players := _alive_players()
+	if GameState.map_id == &"map00_crossroads" and not any_active:
+		for p: Player in living_players:
+			if ZoneVolume.zone_at(get_tree(), p.global_position) in [&"FLUGFELD", &"SCHNEISE", &"HALLE_EINS", &"HALLE_ZWEI"]:
+				field_players.append(p.global_position)
 	var candidates: Array[ZombieSpawn] = []
 	var weights: Array[float] = []
 	var total: float = 0.0
@@ -943,7 +1021,14 @@ func _choose_spawn(ground_only: bool = false, any_active: bool = false) -> Zombi
 		var sp: ZombieSpawn = n as ZombieSpawn
 		if sp == null or not sp.is_active(round_number) or (not any_active and not _zone_allowed(sp.zone_id, player_zones)):
 			continue
-		if sp.player_zone_only and not player_zones.has(sp.zone_id) and not any_active:
+		# FLUGFELD stretches over 400 m. Its far pockets used to carry the
+		# same weight as the closest pocket, even for a slow shambler.
+		var field_only := not field_players.is_empty() and field_players.size() == living_players.size()
+		if field_only and far_from_all(sp.global_position, field_players, 65.0):
+			continue
+		# Both hangars can be approached across the apron.
+		var apron := field_only and sp.zone_id == &"FLUGFELD"
+		if sp.player_zone_only and not player_zones.has(sp.zone_id) and not any_active and not apron:
 			continue
 		if sp.hide_from_m > 0.0 and not any_active and _seen_from(sp.global_position, sp.hide_from_m, roamers, get_world_3d().direct_space_state):
 			continue
@@ -1091,13 +1176,49 @@ func on_zombie_returned(z: Zombie) -> void:
 		_free.append(z)
 
 
+func _pool_exit(z: Zombie) -> void:
+	_free.erase(z)
+	# Keep the net id (the index in _pool) stable even after unexpected deletion.
+	if is_inside_tree():
+		_replace_slot.call_deferred(z.net_id)
+
+
+func _replace_slot(index: int) -> void:
+	if not is_inside_tree() or index < 0 or index >= _pool.size():
+		return
+	var z := Zombie.new()
+	z.director = self
+	z.net_id = index
+	add_child(z)
+	if puppet_mode:
+		z.make_puppet()
+	z.tree_exiting.connect(_pool_exit.bind(z))
+	_pool[index] = z
+	_free.append(z)
+
+
+static func _living(z: Zombie) -> bool:
+	return is_instance_valid(z) and z.is_inside_tree() and not z.is_queued_for_deletion() and z.is_active() and z.hp > 0.0
+
+
+func living_count() -> int:
+	var n := 0
+	for z: Zombie in _pool:
+		if _living(z):
+			n += 1
+	for z: Zombie in _extras:
+		if _living(z):
+			n += 1
+	return n
+
+
 func active_zombies() -> Array[Zombie]:
 	var out: Array[Zombie] = []
 	for z: Zombie in _pool:
-		if z.is_active():
+		if _living(z):
 			out.append(z)
 	for x: Zombie in _extras:
-		if is_instance_valid(x) and x.is_active():
+		if _living(x):
 			out.append(x)
 	return out
 

@@ -72,7 +72,37 @@ func _enter_tree() -> void:
 	LookGrade.attach_scene(self)   # UPDATE 12 (T-208): the grade's `lights` block before any lamp script caches its energy
 
 
+# The previous loading scene (including its fade) is gone at this point.
+# Cover direct starts too. Deferred environment, light and shadow setup runs under
+# black, along with RenderWarm's tiny meshes. Removing this map removes its cover.
+func _cover_arrival() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "ArrivalFade"
+	layer.layer = 110
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(layer)
+	var cover := ColorRect.new()
+	cover.color = Color.BLACK
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(cover)
+	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for frame: int in RenderWarm.FRAMES + 1:
+		await RenderingServer.frame_post_draw
+		if not is_inside_tree():
+			return
+	while not is_instance_valid(player) or not is_instance_valid(player.camera) \
+			or get_viewport().get_camera_3d() == null or get_world_3d().environment == null:
+		await RenderingServer.frame_post_draw
+		if not is_inside_tree():
+			return
+	var tween := layer.create_tween().set_ignore_time_scale(true)
+	tween.tween_property(cover, "modulate:a", 0.0, 0.35).set_trans(Tween.TRANS_SINE)
+	tween.tween_callback(layer.queue_free)
+
+
 func _ready() -> void:
+	if DisplayServer.get_name() != "headless":
+		_cover_arrival()
 	GLSettings.activate()
 	Game.set_mode(Game.Mode.GRAVELIGHT)
 	LookMaterials.apply_library(self)   # UPDATE 19 (T-252): the baked library materials brought up to materials.json
@@ -184,6 +214,7 @@ func _ready() -> void:
 	FlakLine.attach(self)   # T-394: the flak emplacements to buy (flak_line.json "emplacements"; every peer, the host sells)
 	JetpackZombies.attach(self)   # T-295: the Duesenlaeufer (enemies.json "duesenlaeufer": tagged Gangers in rocket packs; every peer, the host decides)
 	if map_id == &"map00_crossroads":
+		preload("res://gravelight/world/motorcycle/krad_garage.gd").attach(self)
 		var convoy := preload("res://gravelight/world/is2_pass.gd").new()
 		convoy.name = "IS2Pass"
 		add_child(convoy)

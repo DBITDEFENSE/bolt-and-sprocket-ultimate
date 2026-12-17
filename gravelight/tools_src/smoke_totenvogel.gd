@@ -396,6 +396,11 @@ func _quick_ground() -> void:
 	_check(down and not s.air_kill, "it lands: down on the ground, no air kill")
 	var came: bool = await _until(func() -> bool: return _enc.crew_spawned > 0, 10.0)
 	_check(came and _enc.crew_total >= 24, "the ground wave: its crew come (%d of %d)" % [_enc.crew_spawned, _enc.crew_total])
+	var gondola := s.part_of(&"gondola", 0)
+	_check(gondola.is_alive(), "the grounded gondola can be shot")
+	gondola.on_shot(&"kar98k", false, _p().player_id)
+	_check(gondola.hp < gondola.max_hp, "rifle damage reaches the grounded gondola")
+	gondola.take_hit(gondola.hp, _p().player_id, &"bullet")
 	var t: float = 0.0
 	while t < 120.0 and _enc.outcome == &"":
 		for z: Variant in _enc.crew:

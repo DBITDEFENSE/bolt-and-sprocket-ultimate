@@ -1,5 +1,11 @@
 {
   "_doc": "Round scaling. Formulas implemented in autoload/round_manager.gd; tests in tests/unit/test_round_scaling.gd.",
+  "boss_spawn": {
+    "_doc": "Distance in metres to a living player for mobile ground bosses. Test for cover before accepting a visible approach. Retry when no legal footprint fits.",
+    "min_m": 5.0,
+    "max_m": 11.0,
+    "prefer_hidden": true
+  },
   "egg_mode": {
     "_doc": "T-181 Easter Egg Mode (EggMode, GLSettings egg_mode off / sparse / none; test_egg_mode.gd). sparse: count.base crawlers a round, +1 every count.per_rounds, at most count.max (never more than the normal count); the round ends when they die or after round_max_s. none: no queue, a round lasts round_s. Either: crawlers only, health of round min(round, health_round_cap); while a hold runs at most hold_active[mode] crawlers up; while a kill-count step is open (feed_step_types) at most feed_active, spawned every feed_interval_s. No Bellringer rounds, scheduled Foreman, Screamer, Glasshide or homage boss rounds. Normal mode never reads this block.",
     "count": {"base": 2, "per_rounds": 10, "max": 4},
@@ -190,8 +196,11 @@
     ]
   },
   "stranded": {
-    "_doc": "UPDATE 07 QA (T-107): a round that cannot end. When nothing is left to spawn and a chasing zombie's path end has stayed farther than far_m from every living player for `seconds` (the players went somewhere its path never reaches: a crawler jammed at a doorway on Kaltenbrunn held round 12 for 140 minutes), the director relocates it to an active ground spawn near the players. Checked every check_every_s. Any map, any act.",
-    "seconds": 45.0,
+    "_doc": "Retry a stalled route, then recover the same body. When only last_count remain with an empty queue, seconds without attack range or player damage triggers a group recovery.",
+    "repath_s": 4.0,
+    "recover_s": 8.0,
+    "last_count": 3,
+    "seconds": 30.0,
     "far_m": 6.0,
     "check_every_s": 1.0
   },

@@ -301,6 +301,9 @@ func resync_peer(pid: int) -> void:
 	var d: Dictionary = {}
 	if p != null:
 		d = {"xf": p.global_transform, "inv": p.weapons.to_net(), "hp": p.hp, "downed": p.downed, "spec": p.spectating}
+	var bike := map.get_node_or_null("Motorcycles/Krad") as Motorcycle
+	if bike != null:
+		d["krad"] = bike.ride_snapshot()
 	Net._rpc_resync.rpc_id(peer, d)
 	var desk := map.get_node_or_null("LaunchDesk")
 	if desk != null and desk.has_method("resync_impacts"):
@@ -340,6 +343,10 @@ func on_resync(d: Dictionary) -> void:
 		local_player.weapons.apply_carry(d["inv"] as Dictionary)
 	if d.has("hp"):
 		local_player.hp = clampf(float(d["hp"]), 1.0, local_player.max_hp)
+	if d.has("krad"):
+		var bike := map.get_node_or_null("Motorcycles/Krad") as Motorcycle
+		if bike != null:
+			bike.restore_ride(d["krad"])
 	Net.applying = false
 
 
@@ -480,6 +487,9 @@ func on_hit(pid: int, net_id: int, dmg: float, limb: StringName, weapon_id: Stri
 		return
 	var hv: Dictionary = _cfg.get("hit_validate", {})
 	dmg = clampf(dmg, 0.0, float(hv.get("max_damage_per_hit", 200000.0)))
+	if kind == &"explosive":
+		z.take_blast(dmg, limb, weapon_id, pid, dir, piercing)
+		return
 	z.take_damage(dmg, limb, weapon_id, pid, kind, piercing)
 
 
@@ -692,7 +702,7 @@ func send_player_op(pid: int, op: StringName, args: Array) -> void:
 func _apply_bot_op(p: Player, op: StringName, args: Array) -> void:
 	match op:
 		&"hit":
-			p.take_hit(float(args[0]), null)
+			p.take_hit(float(args[0]), null, Vector3.INF, -1.0, args.size() > 1 and bool(args[1]))
 		&"status":
 			p.apply_status(StringName(str(args[0])), float(args[1]))
 		&"knock":
@@ -1094,7 +1104,7 @@ func zombie_died(z: Zombie, limb: StringName, kind: StringName, death_kind: int,
 	z.net_died = true
 	if z.net_id >= 0:
 		_zknown.erase(z.net_id)
-		Net._rpc_zev.rpc(z.net_id, &"die", [String(limb), String(kind), death_kind, side, head_pop, z.global_position])
+		Net._rpc_zev.rpc(z.net_id, &"die", [String(limb), String(kind), death_kind, side, head_pop, z.global_position, z.death_direction])
 
 
 func zombie_event(z: Zombie, ev: StringName, args: Array) -> void:
@@ -1158,6 +1168,10 @@ func send_hit(z: Zombie, dmg: float, limb: StringName, weapon_id: StringName, ki
 	if dir == Vector3.ZERO and local_player != null:
 		origin = local_player.camera.global_position
 		dir = ((z.global_position + Vector3.UP) - origin).normalized()
+	# Preserve the validated shooter origin. A blast's cosmetic push is
+	# radial from the detonation, independent of the shooter's position.
+	if kind == &"explosive" and not z.blast_direction.is_zero_approx():
+		dir = z.blast_direction
 	Net._rpc_hit.rpc_id(1, z.net_id, dmg, limb, weapon_id, kind, piercing, origin, dir)
 
 
@@ -1259,7 +1273,7 @@ func _apply_op(op: StringName, args: Array) -> void:
 		&"sprinter_release":
 			p.release_sprinter(args[0] as Vector3)
 		&"hit":
-			p.take_hit(float(args[0]), null)
+			p.take_hit(float(args[0]), null, Vector3.INF, -1.0, args.size() > 1 and bool(args[1]))
 		&"status":
 			p.apply_status(StringName(str(args[0])), float(args[1]))
 		&"knock":
@@ -1552,6 +1566,7 @@ func on_zombie_event(net_id: int, ev: StringName, args: Array) -> void:
 		&"die":
 			var zd: Zombie = zombie_by_net_id(net_id)
 			if zd != null and zd.puppet:
+				zd.death_direction = args[6] if args.size() > 6 else Vector3.ZERO
 				zd.puppet_die(StringName(str(args[0])), StringName(str(args[1])), int(args[2]), float(args[3]), bool(args[4]), args[5] as Vector3)
 		&"crawl":
 			var zc: Zombie = zombie_by_net_id(net_id)

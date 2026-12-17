@@ -60,7 +60,7 @@ static func _mesh(ch: StringName, node_name: String, outfit: String = "") -> Mes
 	var n: MeshInstance3D = (_scenes[ch] as Node).find_child(node_name, true, false) as MeshInstance3D
 	var m: Mesh = n.mesh if n != null else null
 	if m != null and not bool(GLSettings.values.get("plain_arms", false)):
-		m = dress(m, outfit)
+		m = dress(m, outfit, ch)
 	_dressed[key] = m
 	return m
 
@@ -71,7 +71,7 @@ static func slot_of(sm: StandardMaterial3D) -> String:
 	var nm: String = String(sm.resource_name).to_lower()
 	if nm.begins_with("sleeve") or nm.begins_with("cuff"):
 		return "sleeve"
-	if nm.begins_with("glove") or nm.begins_with("palm"):
+	if nm.begins_with("glove") or nm.begins_with("palm") or nm.begins_with("strap"):
 		return "glove"
 	return ""
 
@@ -83,9 +83,9 @@ static func slot_of(sm: StandardMaterial3D) -> String:
 ## fabric or leather laid over it in object space, a pore grain on skin. GLSettings "plain_arms" keeps the GLB's own.
 const ARMS_SHADER: String = "res://assets/materials/shaders/arms.gdshader"
 const DETAIL: Dictionary = {
-	"fabric": ["res://assets/third_party/ambientcg/fabric-031/textures/Fabric031_", 11.0, 0.55, 0.75],    # [path prefix, repeats/m, albedo, normal]
-	"leather": ["res://assets/third_party/ambientcg/leather-014/textures/Leather014_", 9.0, 0.45, 0.8],
-	"skin": ["res://assets/third_party/ambientcg/leather-014/textures/Leather014_", 34.0, 0.0, 0.18],
+	"fabric": ["res://assets/third_party/ambientcg/fabric-031/textures/Fabric031_", 7.0, 0.55, 0.32],    # [path prefix, repeats/m, albedo, normal]
+	"leather": ["res://assets/third_party/ambientcg/leather-014/textures/Leather014_", 5.0, 0.55, 0.45],
+	"skin": ["", 34.0, 0.0, 0.18],
 	"metal": ["res://assets/third_party/ambientcg/leather-014/textures/Leather014_", 20.0, 0.0, 0.08],
 }
 static var _dressed: Dictionary = {}    # "<character>|<node>" -> Mesh
@@ -96,19 +96,35 @@ static var _means: Dictionary = {}
 ## A copy of `src` whose surfaces use the arms shader (the mesh data is shared, only the materials differ).
 ## T-302: `outfit` recolours the sleeve and glove surfaces with the outfit's colours (OutfitLook.arms_color), so the
 ## first-person arms match the outfit your squad sees; skin and buttons keep theirs.
-static func dress(src: Mesh, outfit: String = "") -> Mesh:
+static func dress(src: Mesh, outfit: String = "", character: StringName = &"") -> Mesh:
 	var m: Mesh = src.duplicate(false)
+	var person := PeopleBodies.row(String(character))
+	var palette: Dictionary = person.get("palette", {})
+	var overrides := OutfitLook.look_of(outfit)
 	for si: int in m.get_surface_count():
 		var sm: StandardMaterial3D = m.surface_get_material(si) as StandardMaterial3D
 		if sm != null:
 			var mat: Material = material_for(sm)
 			var slot: String = slot_of(sm)
+			var key := OutfitLook.arms_key(outfit, slot) if slot != "" else ""
 			var col: Variant = OutfitLook.arms_color(outfit, slot) if outfit != "" and slot != "" else null
-			if col == null and outfit != "" and slot != "" and OutfitLook.arms_wear(outfit, slot) > 0.0:
-				col = OutfitLook.worn(sm.albedo_color, OutfitLook.arms_wear(outfit, slot))   # worn, its own colour
+			var rough := sm.roughness
+			if palette.has(key):
+				var look := PeopleBodies.look_of(String(character), key, false, outfit)
+				if col == null:
+					col = (look[0] as Color).linear_to_srgb()
+				if overrides.has(key):
+					rough = float(look[1])
+			elif col == null and outfit != "" and slot != "" and OutfitLook.arms_wear(outfit, slot) > 0.0:
+				col = OutfitLook.worn(sm.albedo_color, OutfitLook.arms_wear(outfit, slot))
+			elif kind_of(sm) == "skin" and person.has("tone"):
+				var tone: Array = person.tone
+				col = sm.albedo_color.lerp(Color(tone[0], tone[1], tone[2]).linear_to_srgb(), 0.45)
+				rough = 0.55
 			if col is Color and mat is ShaderMaterial:
 				mat = (mat as ShaderMaterial).duplicate() as ShaderMaterial
 				(mat as ShaderMaterial).set_shader_parameter("base_color", col as Color)
+				(mat as ShaderMaterial).set_shader_parameter("roughness", rough)
 			elif col is Color and mat is StandardMaterial3D:
 				mat = (mat as StandardMaterial3D).duplicate() as StandardMaterial3D
 				(mat as StandardMaterial3D).albedo_color = col as Color
@@ -147,6 +163,11 @@ static func material_for(sm: StandardMaterial3D) -> Material:
 	m.set_shader_parameter("roughness", sm.roughness)
 	m.set_shader_parameter("metallic", sm.metallic)
 	m.set_shader_parameter("kind", ["fabric", "leather", "skin", "metal"].find(kind))
+	if kind == "skin":
+		m.set_shader_parameter("skin_grain", ZombieBody.skin_material("living").get_shader_parameter("noise_tex"))
+		m.set_shader_parameter("detail_scale", float(d[1]))
+		_shader_mats[sm] = m
+		return m
 	for slot: String in ["albedo", "normal", "orm"]:
 		var t: Texture2D = load(pre + slot + ".png") as Texture2D if ResourceLoader.exists(pre + slot + ".png") else null
 		if t != null:
@@ -175,7 +196,8 @@ static func _mean_of(path: String) -> float:
 		var step: int = maxi(1, img.get_width() / 32)
 		for y: int in range(0, img.get_height(), step):
 			for x: int in range(0, img.get_width(), step):
-				var c: Color = img.get_pixel(x, y)
+				# detail_albedo is sampled as source_color in the shader.
+				var c: Color = img.get_pixel(x, y).srgb_to_linear()
 				sum += (c.r + c.g + c.b) / 3.0
 				cnt += 1
 		if cnt > 0:

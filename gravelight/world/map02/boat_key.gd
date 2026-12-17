@@ -44,6 +44,7 @@ func _ready() -> void:
 	interact_offset = Vector3(0, 0.5, 0)
 	super._ready()
 	add_to_group(&"boat_keys")
+	preload("res://gravelight/world/objective_highlight.gd").set_live(self, not taken)
 	_light = OmniLight3D.new()
 	_light.light_color = Color(1.0, 0.82, 0.45)
 	_light.light_energy = 1.4
@@ -104,6 +105,7 @@ func take(pid: int) -> void:
 
 func _taken_fx(_pid: int) -> void:
 	taken = true
+	preload("res://gravelight/world/objective_highlight.gd").set_live(self, false)
 	AudioDirector.play_3d("ui_click", global_position + Vector3.UP * 0.6, 0.0, 0.0)
 	var n: Node = get_parent()
 	while n != null and not (n is MapRoot):

@@ -494,22 +494,14 @@ func _on_round_started(r: int, special: bool) -> void:
 
 
 ## Brings him in on the standalone round (the horde at horde_fraction), at dock 2.
-func summon_standalone() -> HomageBoss:
+func summon_standalone() -> void:
 	var dir: ZombieDirector = _director()
 	if dir == null:
-		return null
+		return
 	var tb: Dictionary = boss_table()
 	RoundManager.round_total = maxi(2, int(round(float(RoundManager.round_total) * float(tb.get("horde_fraction", 0.5)))))
 	RoundManager.to_spawn = mini(RoundManager.to_spawn, RoundManager.round_total)
-	var docks: Dictionary = _docks()
-	var a: Array = docks.get("dock2", [13.2, 0.0, 70.0])
-	var b: Node3D = dir.summon_boss(&"der_kielholer", Vector3(float(a[0]), float(a[1]), float(a[2])))
-	return b as HomageBoss
-
-
-func _docks() -> Dictionary:
-	var all: Dictionary = t.get("cfg") if t != null and t.get("cfg") is Dictionary else GLData.load_json("res://data/gravelight/map02.json")
-	return (all.get("letzte_fahrt", {}) as Dictionary).get("boss_docks", {})
+	dir.summon_mobile(&"der_kielholer", self)
 
 
 func _on_boss_spawned(enemy_id: StringName) -> void:

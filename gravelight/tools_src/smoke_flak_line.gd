@@ -394,6 +394,45 @@ func _on_the_map() -> void:
 	var fire_us: float = _tick_cost()
 	print("[flakline]   a gun's tick (headless, Time.get_ticks_usec): %.1f us with no ship, %.1f us tracking and firing (tracers, bursts and the flash on); three guns %.3f ms a frame" % [idle_us, fire_us, fire_us * 3.0 / 1000.0])   # literal-ok: us to ms
 	_check(fire_us * 3.0 < 500.0, "three firing guns cost under half a millisecond a frame (%.0f us)" % (fire_us * 3.0))   # literal-ok: the budget
+	for gun: FlakEmplacement in _fl.guns:
+		await _manual_gun(gun, s)
+
+
+## Use the same bought gun and the real input actions. No direct seating or damage calls.
+func _manual_gun(g: FlakEmplacement, ship: TotenvogelShip) -> void:
+	var at := g.stand_point()
+	if g.spot_id == "inn":
+		at = g.global_position + Vector3.RIGHT * at.distance_to(g.global_position)
+	await _place(at, g.global_position + Vector3.UP * 1.3)
+	var price_before := Economy.get_scrip(_p.player_id)
+	_check(g._manual_marker.visible and _p.interact_target == g and _p.prompt_text.contains("man the flak gun"), "%s offers manual control" % g.spot_id)
+	Input.action_press(&"interact")
+	var seated := await _until(func() -> bool: return _p.carry == g.manual, 2.0)
+	Input.action_release(&"interact")
+	_check(seated and Economy.get_scrip(_p.player_id) == price_before, "%s seats the player without a second charge" % g.spot_id)
+	if not seated:
+		return
+	var automatic := g.shots
+	var hp_taken := float(ship.hits_by_kind.get(&"flak", 0.0))
+	Input.action_press(&"fire")
+	for i in 180:
+		var part := FlakLine.pick(g.manual.aim_origin(), ship.parts, ship.phase) as TotenvogelPart
+		if part != null:
+			var aim := TotenvogelStation.aim_of(g.manual.aim_origin(), g.manual._lead(part))
+			_p.rotation.y = aim.x
+			_p.set_look_pitch(aim.y)
+		await get_tree().physics_frame
+		if g.manual.shell_hits > 0:
+			break
+	Input.action_release(&"fire")
+	_check(g.shots == automatic and g.manual.shots > 0, "%s pauses its crew while the player fires" % g.spot_id)
+	_check(g.manual.shell_hits > 0 and float(ship.hits_by_kind.get(&"flak", 0.0)) > hp_taken, "%s manual fire hits the airship" % g.spot_id)
+	_check(g.manual._feedback_s > 0 and not g._manual_marker.visible, "%s confirms the hit to its operator" % g.spot_id)
+	Input.action_press(&"jump")
+	await _frames(2)
+	Input.action_release(&"jump")
+	_check(_p.carry == null and _p.global_position.distance_to(at) < 0.5, "%s returns the player outside the ring" % g.spot_id)
+	_check(await _until(func() -> bool: return g.shots > automatic, 12.0), "%s crew resumes firing" % g.spot_id)
 
 
 ## Microseconds one emplacement's step takes (the mean over the three guns and 240 steps).

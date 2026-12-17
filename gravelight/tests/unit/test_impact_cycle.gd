@@ -2,6 +2,71 @@ extends GutTest
 const Cycle := preload("res://gravelight/world/rocket/impact_cycle.gd")
 const Chart := preload("res://gravelight/world/rocket/strike_chart.gd")
 const Damage := preload("res://gravelight/world/rocket/surface_damage.gd")
+const Plume := preload("res://gravelight/world/rocket/impact_plume.gd")
+
+
+func test_approach_accelerates_and_rejoins_on_the_same_frame() -> void:
+	assert_eq(Cycle.NOTICE, 5.0)
+	assert_eq(Cycle.DESCENT, 0.9)
+	var at := Vector3(15.0, 7.1, 10.0)
+	var start := Cycle.approach(at, Cycle.DESCENT)
+	var midway := Cycle.approach(at, Cycle.DESCENT / 2.0)
+	var finish := Cycle.approach(at, 0.0)
+	assert_eq(Cycle.approach(at, Cycle.NOTICE), start)
+	assert_gt(midway.y - finish.y, start.y - midway.y)
+	assert_eq(finish, at + Vector3.UP * 13.9)
+	assert_eq(Cycle.approach(at, -0.05), finish)
+	for fps in [30, 60, 120]:
+		var remaining: float = Cycle.DESCENT
+		for i in roundi(fps * Cycle.DESCENT):
+			remaining -= 1.0/fps
+		assert_lt(Cycle.approach(at, remaining).distance_to(finish), .001)
+
+
+func _strike(strength: float, density: float, ground := true) -> Plume:
+	var fx := Plume.new()
+	add_child_autofree(fx)
+	fx.strike_fx = true
+	fx.ground = ground
+	fx.punch = strength
+	fx.density = density
+	fx._build()
+	return fx
+
+
+func test_strike_fan_is_immediate_scales_down_and_clears() -> void:
+	var full := _strike(1.0, 1.0)
+	var low := _strike(1.0, 0.3, false)
+	assert_null(low.wave, "no hovering ring after cutting a roof")
+	assert_null(full.light, "shared blast pool owns the only light")
+	assert_gt(full.spray.multimesh.instance_count, low.spray.multimesh.instance_count)
+	assert_gt(full.flights[0].instance_count, low.flights[0].instance_count)
+	assert_gt(full.lobes.size(), low.lobes.size())
+	full._process(0.15)
+	assert_true(full.wave.visible and full.spray.visible)
+	assert_true(full.lobes.back().visible, "the last cloud is out within 150 ms")
+	full._process(1.0)
+	assert_false(full.wave.visible or full.spray.visible)
+	full._process(0.7)
+	for batch in full.flights:
+		assert_eq(batch.visible_instance_count, 0)
+
+
+func test_quiet_landing_and_secondary_debris_do_not_repeat_the_flash_or_audio() -> void:
+	var quiet := _strike(0.0, 1.0)
+	quiet._process(0.5)
+	assert_null(quiet.spray)
+	assert_null(quiet.light)
+	assert_null(quiet.wave)
+	assert_eq(quiet.flights.size(), 1, "no glowing streaks")
+	for kind in ["crossroads", "crossroads_quiet", "crossroads_rubble"]:
+		var row := Effects.blast.kind_row(kind, 24.0)
+		assert_eq(row.kind, kind)
+		assert_eq(int(row.shake), 0, "camera impulse belongs to the local mix")
+		assert_false(row.sound.has("crack") or row.sound.has("rumble"))
+		if kind != "crossroads":
+			assert_eq(int(row.screen), 0)
+			assert_eq(int(row.light), 0)
 
 
 func test_exactly_once_every_eighth_round() -> void:

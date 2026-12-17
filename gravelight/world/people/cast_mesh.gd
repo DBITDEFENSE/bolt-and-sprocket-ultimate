@@ -38,6 +38,11 @@ static func _read(id: String, use_bake: bool = false) -> Dictionary:
 			result = _decode(mi)
 		break
 	root.free()
+	if not result.is_empty():
+		for key: String in ["normal", "orm"]:
+			var sidecar := path.get_basename() + "_" + key + ".png"
+			if ResourceLoader.exists(sidecar):
+				result[key] = load(sidecar) as Texture2D
 	return result
 
 
@@ -89,6 +94,19 @@ static func build(id: String) -> ArrayMesh:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = src.texture
 	mat.roughness = 0.79
+	if src.has("normal"):
+		mat.normal_enabled = true
+		mat.normal_texture = src.normal
+	if src.has("orm"):
+		mat.ao_enabled = true
+		mat.ao_texture = src.orm
+		mat.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+		mat.roughness = 1.0
+		mat.roughness_texture = src.orm
+		mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+		mat.metallic = 1.0
+		mat.metallic_texture = src.orm
+		mat.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
 	mesh.surface_set_material(0, mat)
 	mesh.set_meta("cast_id", id)
 	mesh.set_meta("lod_counts", [src.lods.size()])

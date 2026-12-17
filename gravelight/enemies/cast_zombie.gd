@@ -37,12 +37,43 @@ static func choose(kind: String, kit: String, female: bool, roll: int) -> Array:
 
 static func fit(kit: String, build: String, female: bool, kind: String, roll: int) -> ArrayMesh:
 	var pair := choose(kind, kit, female, roll)
-	var model := assemble(pair[0], pair[1])
+	var model := assemble(pair[0], pair[1], build)
 	return model if model != null else ZombieBody.build_skinned(kit, build, female)
 
 
-static func assemble(torso: String, head: String) -> ArrayMesh:
-	var key := torso + "/" + head
+# Apply the build in rest space once per cache entry. Leave the head, shoes,
+# hand grips and skeleton alone so clips, gear sockets and hitboxes still line up.
+static func _build_shape(source: Array, build: String) -> Array:
+	if build == "medium":
+		return source
+	var cfg: Dictionary = GLData.table("anim")["builds"].get(build, {})
+	var width := float(cfg.get("w", 1.0)) - 1.0
+	var shoulder := float(cfg.get("shoulder", 1.0)) - 1.0
+	var out := source.duplicate()
+	var vertices: PackedVector3Array = source[Mesh.ARRAY_VERTEX].duplicate()
+	var normals: PackedVector3Array = source[Mesh.ARRAY_NORMAL].duplicate()
+	var rest: PackedFloat32Array = source[Mesh.ARRAY_CUSTOM1].duplicate()
+	for i: int in vertices.size():
+		var p := vertices[i]
+		var influence := smoothstep(0.48, 0.96, p.y) * (1.0 - smoothstep(1.39, 1.55, p.y))
+		if influence <= 0.0:
+			continue
+		var x := lerpf(width * 0.75, shoulder, smoothstep(1.12, 1.36, p.y))
+		var stretch := Vector3(1.0 + influence * x, 1.0, 1.0 + influence * width)
+		p *= stretch
+		vertices[i] = p
+		normals[i] = (normals[i] / stretch).normalized()
+		rest[i * 4] = p.x
+		rest[i * 4 + 2] = p.z
+		rest[i * 4 + 3] = ZombieBody.pack_rest_normal(normals[i])
+	out[Mesh.ARRAY_VERTEX] = vertices
+	out[Mesh.ARRAY_NORMAL] = normals
+	out[Mesh.ARRAY_CUSTOM1] = rest
+	return out
+
+
+static func assemble(torso: String, head: String, build: String = "medium") -> ArrayMesh:
+	var key := torso + "/" + head + "/" + build
 	if _pairs.has(key):
 		return _pairs[key]
 	var face := _slice(head, true)
@@ -62,11 +93,13 @@ static func assemble(torso: String, head: String) -> ArrayMesh:
 		for rank in mini(a.size(), b.size()):
 			var error := maxf(float(a[rank]), float(b[rank]))
 			shared[error] = face.lods[a[rank]] if i == 0 else cloth.lods[b[rank]]
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface.arrays, [], shared, PORTRAIT.FLAGS)
+		var arrays: Array = surface.arrays if i == 0 else _build_shape(surface.arrays, build)
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], shared, PORTRAIT.FLAGS)
 		m.surface_set_material(i, surface.mat)
 		m.surface_set_name(i, "skin" if i == 0 else "kit")
 	m.set_meta("cast_id", torso)
 	m.set_meta("cast_head", head)
+	m.set_meta("cast_build", build)
 	var count := mini(face.lods.size(), cloth.lods.size())
 	m.set_meta("lod_counts", [count, count])
 	_pairs[key] = m
@@ -115,6 +148,7 @@ static func _slice(id: String, face: bool) -> Dictionary:
 		mat = ZombieBody.kit_material(true).duplicate() as ShaderMaterial
 		mat.set_shader_parameter("cast_tex", src.texture)
 	mat.set_shader_parameter("cast_atlas", true)
+	ZombieBody.bind_cast_pbr(mat, src, true)
 	var arrays := _attributes(orig, cut, face, id in CIVIL or id in MILITARY)
 	var result := {"arrays":arrays, "mat":mat, "lods":cut.lods}
 	_slices[key] = result

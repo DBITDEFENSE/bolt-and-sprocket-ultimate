@@ -135,8 +135,6 @@ var _queue_index: int = 0
 var _leg_damage: float = 0.0
 var _phase: float = 0.0           # the Foreman's own walk cycle (foreman.gd); the shared body uses the tree
 var _groan_t: float = 3.0
-var _stuck_t: float = 0.0
-var _stuck_origin: Vector3 = Vector3.ZERO
 var _anim_skip: int = 0
 var _anim_elapsed := 0.0
 var _mats: Dictionary = {}
@@ -323,13 +321,7 @@ func activate(spec: Dictionary, spawn: ZombieSpawn, at_target: Player) -> void:
 	is_last = false
 	_leg_damage = 0.0
 	_attack_cd = 0.0
-	_stuck_t = 0.0
-	_progress_target = null
-	_progress_best = INF
-	_progress_t = 0.0
-	_win_progress_window = null
-	_win_progress_best = INF
-	_win_progress_t = 0.0
+	reset_progress()
 	_burn_t = 0.0
 	_burn_spread = 0
 	_fire_off()
@@ -368,7 +360,6 @@ func activate(spec: Dictionary, spawn: ZombieSpawn, at_target: Player) -> void:
 	velocity = Vector3.ZERO
 	window = spawn.window()
 	global_position = spawn.global_position
-	_stuck_origin = global_position
 	_agent.max_speed = speed
 	_agent.avoidance_enabled = true
 	_repath_t = randf_range(0.0, 0.2)
@@ -710,8 +701,6 @@ func _physics_process(delta: float) -> void:
 			var pt: int = BotProf.t()
 			_update_dead(delta)
 			BotProf.add(&"z.dead.tick", pt)
-	if state != State.DEAD and global_position.y < -30.0:
-		_recycle_for(&"fell")
 	_update_burn(delta)
 	_tick_fire_fx()
 	if _frost_t > 0.0:
@@ -851,6 +840,7 @@ func _process(delta: float) -> void:
 		var to: Vector3 = global_position + Vector3.UP - vl_pos
 		d2 = to.length_squared()
 		_out_of_view = out_of_view(to, vl_fwd, vl_cos)
+	_update_mesh_lod(d2)
 	var lod: Dictionary = _anim["lod"]
 	if t283_opt and t283_lod and lod.has("t283"):
 		lod = lod["t283"]
@@ -864,7 +854,9 @@ func _process(delta: float) -> void:
 	_anim_div = div
 	lod_frames[0 if div == 1 else (3 if _out_of_view else (1 if div == 2 else 2))] += 1
 	_skel_mode_sync()
-	if _anim_skip % div != 0:
+	# Even a distant attack should show its contact pose on the damage tick.
+	var strike := state == State.ATTACK and not _attack_visual_hit_done and _state_t >= float(_cfg["attack_windup"])
+	if _anim_skip % div != 0 and not strike:
 		return
 	# Use the time actually skipped. Multiplying the last frame by the
 	# current divisor loses or duplicates strides at a distance boundary.
@@ -944,25 +936,6 @@ func _update_to_window(delta: float) -> void:
 			_enter(State.WAIT_WINDOW)
 		return
 	_nav_move(goal, speed, delta, 0.5)
-	# No progress on the way to the window: a zombie outside that can't reach its window (blocked path, navmesh
-	# island) never enters CHASE, so the chase-state checks never see it and the round can't end. Recycle it.
-	var wnp: float = float(_cfg.get("window_no_progress_seconds", 0.0))
-	if wnp > 0.0:
-		var gd: float = _flat_dist(goal)
-		if window != _win_progress_window or gd < _win_progress_best - 1.0:
-			_win_progress_window = window
-			_win_progress_best = gd
-			_win_progress_t = 0.0
-		else:
-			_win_progress_t += delta
-			if _win_progress_t > wnp:
-				_win_progress_t = 0.0
-				_recycle_for(&"window_no_progress")
-
-
-var _win_progress_window: Node = null
-var _win_progress_best: float = INF
-var _win_progress_t: float = 0.0
 
 
 func _update_wait_window(delta: float) -> void:
@@ -1100,7 +1073,6 @@ func _update_climb(_delta: float) -> void:
 		if window != null:
 			window.release(self)
 		window = null
-		_stuck_origin = global_position
 		_enter(State.CHASE)
 
 
@@ -1150,7 +1122,6 @@ func _update_link_climb(_delta: float) -> void:
 		_mantling = false
 		collision_mask = LAYER_WORLD | LAYER_PLAYER | LAYER_ZBODY | LAYER_DOOR
 		_agent.avoidance_enabled = true
-		_stuck_origin = global_position
 		_enter(State.CHASE)
 
 
@@ -1199,6 +1170,15 @@ func on_ladder() -> bool:
 	return state == State.CLIMB_LINK and _ladder != null
 
 
+# The lower mine floors are below the legacy shove/fling kill plane.
+func _fall_limit() -> float:
+	if is_inside_tree() and GameState.map_id == &"map00_crossroads":
+		var guard := get_tree().get_first_node_in_group(&"bounds_guard") as BoundsGuard
+		if guard != null and guard.ready_done:
+			return guard.kill_y
+	return kill_plane_y
+
+
 func _ladder_clear() -> void:
 	_ladder = null
 	_ladder_drop = false
@@ -1226,6 +1206,37 @@ func _ladder_reached(link: NavigationLink3D, start: Vector3, end: Vector3) -> vo
 		_ladder_begin(link, start, end, false)
 
 
+const EXIT_RADIUS := 1.12
+
+
+# Back up under normal collision, never over an edge. At the exact centre,
+# fan out by instance so arrivals don't all push in the same direction.
+func _step_off_exit(exit: Vector3, delta: float) -> bool:
+	var away := global_position - exit
+	away.y = 0
+	var gap := EXIT_RADIUS - away.length()
+	if gap <= 0.005:
+		return false
+	if away.length_squared() < 0.01:
+		away = Vector3.RIGHT.rotated(Vector3.UP, float(get_instance_id() % 13) * TAU / 13.0)
+	var space := get_world_3d().direct_space_state
+	for turn: float in [0.0, 0.78, -0.78, 1.48, -1.48]:
+		var dir := away.normalized().rotated(Vector3.UP, turn)
+		var step := dir * minf(gap + 0.15, 0.55)
+		var at := global_position + step
+		var floor_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(
+				at + Vector3.UP * 0.3, at + Vector3.DOWN * 0.45, LAYER_WORLD))
+		if floor_hit.is_empty() or test_move(global_transform, step):
+			continue
+		_safe_vel = Vector3.ZERO
+		velocity = dir * minf(2.3, gap / maxf(0.001, delta))
+		_apply_gravity(delta)
+		move_and_slide()
+		_face(exit)
+		return true
+	return false
+
+
 ## One chase tick at a ladder's foot. True while it owns the body (standing, waiting for room on the rungs).
 func _ladder_wait_tick(delta: float) -> bool:
 	var link: NavigationLink3D = _ladder_wait
@@ -1244,7 +1255,9 @@ func _ladder_wait_tick(delta: float) -> bool:
 		_ladder_wait = null
 		force_repath()
 		return false
-	if _flat_dist(_ladder_wait_from) > 0.9:
+	if _flat_dist(_ladder_wait_from) < EXIT_RADIUS:
+		_step_off_exit(_ladder_wait_from, delta)
+	elif _flat_dist(_ladder_wait_from) > EXIT_RADIUS + 0.25:
 		_nav_move(_ladder_wait_from, speed, delta, 0.5)   # shoved off the foot: back to it
 	else:
 		_halt(delta)
@@ -1330,7 +1343,6 @@ func _ladder_end(arrived: bool) -> void:
 	collision_mask = LAYER_WORLD | LAYER_PLAYER | LAYER_ZBODY | LAYER_DOOR
 	_agent.avoidance_enabled = true
 	velocity = Vector3.ZERO
-	_stuck_origin = global_position
 	force_repath()
 	if arrived and dropped:
 		_react_clip = ""
@@ -1363,7 +1375,7 @@ func _ladder_fall_tick(delta: float) -> void:
 		return
 	velocity.y -= GameState.g_zombie() * delta
 	move_and_slide()
-	if is_on_floor() or global_position.y < kill_plane_y:
+	if is_on_floor() or global_position.y < _fall_limit():
 		_ladder_fall = false
 		velocity = Vector3.ZERO
 
@@ -1475,13 +1487,33 @@ func _update_chase(delta: float) -> void:
 		return
 	var to_t: Vector3 = target.global_position - global_position
 	var dist: float = to_t.length()
+	# Leave room to dismount. Crossing a landing to reach another floor
+	# is still allowed, as are normal melee strikes from outside the ring.
+	var at_exit := false
+	if director is ZombieDirector and (dist < 3.0 or target.carry is LadderClimb or target.carry is ZipLine):
+		var landing := (director as ZombieDirector).landing_near(global_position)
+		if landing.is_finite():
+			var riding := false
+			if target.carry is LadderClimb:
+				var ladder := target.carry as LadderClimb
+				riding = minf(landing.distance_to(ladder.global_position), landing.distance_to(ladder.to_pos)) < 1.8
+			elif target.carry is ZipLine:
+				var zip := target.carry as ZipLine
+				riding = minf(landing.distance_to(zip.top_landing()), landing.distance_to(zip.to_pos)) < 1.8
+			at_exit = riding or landing.distance_to(target.global_position) < 0.65
+			if at_exit and _step_off_exit(landing, delta):
+				return
+			if at_exit and (riding or (_attack_cd > 0.0 and dist < _attack_range())):
+				_halt(delta)
+				_face(target.global_position)
+				return
 	if _update_hop(delta, dist):
 		return
 	if _sprinter():
 		if _try_vault(delta):
 			return
 		var g: Dictionary = _anim["attack"]["grab"]
-		if dist <= float(g.pounce_m) and absf(to_t.y) < 0.95 and _attack_cd <= 0.0 and _frost_t <= 0.0 \
+		if not at_exit and dist <= float(g.pounce_m) and absf(to_t.y) < 0.95 and _attack_cd <= 0.0 and _frost_t <= 0.0 \
 				and is_on_floor() and arms_lost() == 0 and target.can_be_caught() and _clear_to(target):
 			_enter(State.ATTACK, true)
 			return
@@ -1498,40 +1530,8 @@ func _update_chase(delta: float) -> void:
 	if is_last and not is_crawler:
 		spd = maxf(spd, float(GLData.table("enemies")["tiers"]["jog"]))
 	_nav_move(target.global_position, spd, delta, interval)
-	# Wedged well above the walkable floor (pushed out of an overlap into a ceiling, etc.): recycle it now.
 	if _wedged(delta):
-		_recycle_for(&"wedged")
-		return
-	# Stuck check: barely moved for a long time while far from the player -> recycle into the queue.
-	_stuck_t += delta
-	if _stuck_t > float(_cfg["stuck_respawn_seconds"]):
-		# ...or stuck anywhere it isn't within reach of its target: snagged on a stair corner, a stall, or with a
-		# closed door / wall in between (T-026). A recycled zombie re-enters through a window.
-		if global_position.distance_to(_stuck_origin) < 1.0 and (dist > float(_cfg["attack_range"]) + 1.0 or not _clear_to(target)) and not is_crawler:
-			_recycle_for(&"stuck")
-			return
-		_stuck_t = 0.0
-		_stuck_origin = global_position
-	# No progress (T-057): a zombie that hasn't got 1 m closer to its target in no_progress_respawn_seconds while
-	# still well out of reach is on ground it can't leave (a navmesh island, the far side of something) or going
-	# round in circles; the stuck check above misses those when it keeps moving. Recycled, it re-enters through a
-	# window. (Map 1 soak: a scripted player alone looped for 140 minutes and the round never ended.)
-	var np: float = float(_cfg.get("no_progress_respawn_seconds", 0.0))
-	if np > 0.0 and not is_crawler:
-		if target != _progress_target or dist < _progress_best - 1.0:
-			_progress_target = target
-			_progress_best = dist
-			_progress_t = 0.0
-		else:
-			_progress_t += delta
-			if _progress_t > np and dist > float(_cfg.get("no_progress_min_m", 8.0)):
-				_progress_t = 0.0
-				_recycle_for(&"no_progress")
-
-
-var _progress_target: Player = null
-var _progress_best: float = INF
-var _progress_t: float = 0.0
+		force_repath()
 
 
 ## The storm's hunt (SoundHunter): true when this frame was spent walking to the last heard spot or waiting there
@@ -1590,9 +1590,6 @@ func _update_hop(delta: float, dist: float) -> bool:
 			_react_clip = ""
 			_enter(State.STAGGER)
 			_react_len = float(hop_cfg().get("land_stagger_seconds", 0.35))
-		elif global_position.y < kill_plane_y:
-			hopping = false
-			_recycle_for(&"hop_fell")
 		return true
 	if _hop_tele > 0.0:
 		_hop_tele -= delta
@@ -1679,7 +1676,6 @@ func _roam_divert(delta: float) -> bool:
 	target = best
 	collision_mask = LAYER_WORLD | LAYER_PLAYER | LAYER_ZBODY | LAYER_DOOR
 	_agent.avoidance_enabled = true
-	_stuck_origin = global_position
 	_enter(State.CHASE)
 	return true
 
@@ -1851,6 +1847,8 @@ func _update_attack(delta: float) -> void:
 			_face(global_position + _lunge_dir)
 		if lunging and _attack_locked and _state_t < windup + 0.15:
 			var gap := to_t.dot(_lunge_dir) - 0.9
+			if director is ZombieDirector and (director as ZombieDirector).landing_near(global_position).is_finite():
+				gap = 0.0
 			if gap > 0.001:
 				var travel := float(_cfg.get("lunge_distance", 2.0 if enemy_id == &"bellringer" else 1.2))
 				var leap := minf(gap / maxf(delta,0.001), travel / (windup * 0.5 + 0.15))
@@ -2039,10 +2037,74 @@ func _crossing_link() -> bool:
 		return false
 	var types: PackedInt32Array = res.get_path_types()
 	var i: int = _agent.get_current_navigation_path_index()
-	return i > 0 and i < types.size() and types[i] == NavigationPathQueryResult3D.PATH_SEGMENT_TYPE_LINK
+	# Godot tags the entry waypoint. While walking the span the *next*
+	# waypoint is already the exit, often tagged as the far region.
+	return i > 0 and i < types.size() and types[i - 1] == NavigationPathQueryResult3D.PATH_SEGMENT_TYPE_LINK
 
 
 var _link_t: float = 0.0          # seconds spent on the current link point (the re-path hold has a limit)
+
+# Distance along the current route also rewards walking around a building.
+# With no route, track actual closing distance instead of mere displacement.
+var _best_route := INF
+var _best_distance := INF
+var _stalled_s := 0.0
+var _retried := false
+
+
+func reset_progress() -> void:
+	_best_route = INF
+	_best_distance = INF
+	_stalled_s = 0.0
+	_retried = false
+
+
+func needs_recovery(goal: Vector3, dt: float, cfg: Dictionary) -> bool:
+	var distance := global_position.distance_to(goal)
+	var route := INF
+	var path := _agent.get_current_navigation_path()
+	var idx := _agent.get_current_navigation_path_index()
+	if idx >= 0 and idx < path.size() and path[-1].distance_to(goal) < 2.0:
+		route = global_position.distance_to(path[idx])
+		for i: int in range(idx + 1, path.size()):
+			route += path[i - 1].distance_to(path[i])
+	if distance < _best_distance - 0.4 or route < _best_route - 0.4:
+		reset_progress()
+		_best_distance = distance
+		_best_route = route
+		return false
+	_stalled_s += dt
+	if not _retried and _stalled_s >= float(cfg.get("repath_s", 4.0)):
+		_retried = true
+		_corner_t = 0.0
+		_sidestep_t = 0.0
+		force_repath()
+		_agent.target_position = goal
+		return false
+	return _retried and _stalled_s >= float(cfg.get("recover_s", 8.0))
+
+
+func recover_at(at: Vector3) -> void:
+	if is_instance_valid(window):
+		window.release(self)
+	window = null
+	_ladder_clear()
+	_mantling = false
+	hopping = false
+	_sp_total = 0.0
+	_corner_t = 0.0
+	_sidestep_t = 0.0
+	_safe_vel = Vector3.ZERO
+	velocity = Vector3.ZERO
+	global_position = at
+	reset_physics_interpolation()
+	reset_progress()
+	force_repath()
+	if not (self is Foreman or self is HomageBoss or self is Screamer):
+		collision_mask = LAYER_WORLD | LAYER_PLAYER | LAYER_ZBODY | LAYER_DOOR
+		_agent.avoidance_enabled = true
+		_agent.set_velocity_forced(Vector3.ZERO)
+		_enter(State.CHASE)
 
 
 ## Where this zombie's current nav path ends (the agent's last computed path), or INF with no path yet.
@@ -2065,7 +2127,7 @@ func _nav_move(goal: Vector3, spd: float, delta: float, repath_interval: float) 
 	_repath_t -= delta
 	var on_link: bool = _crossing_link()
 	_link_t = _link_t + delta if on_link else 0.0
-	if _repath_t <= 0.0 and Zombie.repath_budget > 0 and not (on_link and _link_t < 3.0):
+	if _repath_t <= 0.0 and Zombie.repath_budget > 0 and not (on_link and _link_t < maxf(3.0, 8.0 / maxf(spd, 0.4))):
 		Zombie.repath_budget -= 1
 		if director != null:
 			_agent.navigation_layers = (director as ZombieDirector).nav_mask
@@ -2275,7 +2337,7 @@ func _update_push(delta: float) -> void:
 			if c.get_normal().y < 0.5 and Vector2(_push_v.x, _push_v.z).length() > 4.0:
 				_push_wall_hit = true
 				break
-	var gone: bool = global_position.y < kill_plane_y and _push_land_dmg > 0.0
+	var gone: bool = global_position.y < _fall_limit() and _push_land_dmg > 0.0
 	if gone:
 		_push_t = 0.0
 		_push_v = Vector3.ZERO
@@ -2555,7 +2617,7 @@ func _ledge_tick(delta: float) -> bool:
 		_ledge_clear()
 		return false
 	var L: Dictionary = CloseQuarters.ledge_cfg()
-	if global_position.y < _ledge_y0 - float(L.get("kill_drop_m", 2.5)) or global_position.y < kill_plane_y:
+	if global_position.y < _ledge_y0 - float(L.get("kill_drop_m", 2.5)) or global_position.y < _fall_limit():
 		var by: int = _ledge_by
 		var fall_v: Vector3 = velocity
 		_ledge_t = 0.0
@@ -3321,6 +3383,20 @@ func _nearest_player() -> Player:
 
 # ---------------------------------------------------------------- damage
 
+## World-space blast direction for this hit only. Keep take_damage virtual so
+## specialty enemies still apply their own armour, phases and death sequences.
+var blast_direction := Vector3.ZERO
+var death_direction := Vector3.ZERO
+
+
+func take_blast(amount: float, limb: StringName, weapon_id: StringName, by_player: int, away: Vector3, piercing: bool = false) -> bool:
+	var prior := blast_direction
+	blast_direction = Vector3(away.x, 0.0, away.z).normalized()
+	var killed := take_damage(amount, limb, weapon_id, by_player, &"explosive", piercing)
+	blast_direction = prior
+	return killed
+
+
 ## Applies damage from one source in one shot. Returns true if this killed the zombie.
 ## kind: &"bullet", &"melee", &"explosive", &"world" (traps/blackout: no Scrip).
 func take_damage(amount: float, limb: StringName, weapon_id: StringName, by_player: int, kind: StringName = &"bullet", armor_piercing: bool = false) -> bool:
@@ -3497,7 +3573,9 @@ func _away_from_target() -> Vector3:
 func _knockdown() -> void:
 	# a blast from the front throws the zombie onto its back
 	var from_front: bool = true
-	if target != null:
+	if not blast_direction.is_zero_approx():
+		from_front = global_basis.z.dot(blast_direction) > 0.0
+	elif target != null:
 		var to_t: Vector3 = target.global_position - global_position
 		from_front = (-global_basis.z).dot(to_t) > 0.0
 	_down_front = not from_front
@@ -3542,6 +3620,14 @@ func become_crawler() -> void:
 
 
 func _die(limb: StringName, weapon_id: StringName, by_player: int, kind: StringName) -> void:
+	# Capture before kill callbacks switch targets or the attacker runs past.
+	var source := _impact_from(by_player)
+	death_direction = Vector3.ZERO
+	if kind in [&"bullet", &"melee", &"explosive", &"ram"]:
+		death_direction = -(global_basis * source).normalized()
+		if kind == &"explosive" and not blast_direction.is_zero_approx():
+			death_direction = blast_direction
+			source = global_basis.inverse() * -death_direction
 	_takedown_clear()   # T-361: killed in (or before) a takedown: nobody has the body any more
 	if _held_by != null:
 		_held_cleanup(true)   # T-355: killed in the arm (teammates' bullets, the break): the holder's hand is free
@@ -3593,8 +3679,8 @@ func _die(limb: StringName, weapon_id: StringName, by_player: int, kind: StringN
 	RoundManager.on_zombie_died()
 	BotProf.add(&"z.die.round", pt)
 	pt = BotProf.t()
-	_death_kind = _pick_death(limb, kind, _impact_from(by_player))
-	_death_side = -1.0 if randf() < 0.5 else 1.0
+	_death_kind = _pick_death(limb, kind, source)
+	_death_side = -signf(source.x) if absf(source.x) > 0.1 else (-1.0 if randf() < 0.5 else 1.0)
 	_death_explosive = kind == &"explosive"
 	var pop: bool = false
 	if limb == &"head" and kind != &"world" and _death_clip != "death_head_snap":
@@ -3619,10 +3705,11 @@ func _die(limb: StringName, weapon_id: StringName, by_player: int, kind: StringN
 			_terror_death_fx()
 	if kind == &"explosive" and ZombieGore.severs_allowed() and randf() < 0.5:
 		var loose: String = _pick(["LeftLowerLeg", "RightLowerLeg", "LeftLowerArm", "RightLowerArm"])
+		var launch := death_direction * 4.0 + Vector3.UP * 4.0
 		if defer:
-			_queue_death_fx(&"sever", [loose, _away_from_target() * 4.0 + Vector3.UP * 4.0])
+			_queue_death_fx(&"sever", [loose, launch])
 		else:
-			ZombieGore.sever(self, loose, _away_from_target() * 4.0 + Vector3.UP * 4.0)
+			ZombieGore.sever(self, loose, launch)
 	BotProf.add(&"z.die.gore", pt)
 	if Net.replicating():
 		Net.session.zombie_died(self, limb, kind, _death_kind, _death_side, _head_popped)
@@ -3700,9 +3787,11 @@ func _record_death_velocity(dt: float) -> void:
 
 
 func _begin_ragdoll() -> void:
-	var launch: Vector3 = Vector3.ZERO
+	# Add a small directional push to the recorded fall. Launch only the
+	# trunk, leaving articulated limbs to follow the joints.
+	var launch := death_direction * float(_anim["ragdoll"].get("impact_launch", 0.9))
 	if _death_explosive:
-		launch = _away_from_target() * float(_anim["ragdoll"].get("explosive_launch", 5.0)) + Vector3.UP * 3.0
+		launch = death_direction * float(_anim["ragdoll"].get("explosive_launch", 5.0)) + Vector3.UP * 3.0
 	if _fall_ragdoll:
 		launch = _fall_launch   # T-355: off a ledge, the body goes on falling the way it went
 	var vel: Dictionary = _death_velocity
@@ -3753,6 +3842,25 @@ func kill_silently() -> void:
 
 var _skel: Skeleton3D
 var _body: MeshInstance3D
+var _mesh_tier := -1
+
+
+## Keep head and coat on the same fitted LOD. The small dead bands prevent swaps
+## every frame as a moving camera bobs across a threshold.
+func _update_mesh_lod(d2: float) -> void:
+	if _body == null:
+		return
+	var far := 26.0 if _mesh_tier == 2 else 30.0
+	var middle := 12.0 if _mesh_tier > 0 else 14.0
+	var tier := 2 if d2 > far * far else (1 if d2 > middle * middle else 0)
+	if tier == _mesh_tier:
+		return
+	_mesh_tier = tier
+	_body.lod_bias = 1.0 if tier == 0 else (0.65 if tier == 1 else 0.38)
+	for g in _gear:
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tier == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 var _ap: AnimationPlayer
 var _tree: AnimationTree
 var _sm: AnimationNodeStateMachine
@@ -3791,6 +3899,9 @@ var _head_popped: bool = false
 var _tree_state: String = ""
 var _loco_clip: String = "walk_a"
 var _loco_speed: float = 2.0
+var _stride_samples := PackedVector2Array()  # blend position, metres per second at the shared cycle length
+var _stride_tick := -1
+var _stride_rate := 0.0
 var _loco_x: float = 0.0
 var _loco_turn: float = 0.0
 var _turn_rate: float = 0.0
@@ -3856,6 +3967,7 @@ func _build_body() -> void:
 	_pivot.add_child(_skel)
 	_body = MeshInstance3D.new()
 	_body.name = "Body"
+	_body.layers = PersonRig.CHAR_LAYER
 	_body.mesh = ZombieBody.build_skinned("soldier", "medium", false)
 	_skel.add_child(_body)
 	_body.skeleton = NodePath("..")   # explicit: the default path does not survive the skin being set first
@@ -4076,6 +4188,8 @@ func _set_inst(key: String, v: Variant) -> void:
 
 
 func _reset_presentation() -> void:
+	death_direction = Vector3.ZERO
+	blast_direction = Vector3.ZERO
 	# A horde activated in one frame should not all evaluate its distant
 	# skeletons on the same frame. Keep the actual accumulated time unchanged.
 	_anim_skip = maxi(net_id, 0) % 4
@@ -4157,6 +4271,7 @@ func _apply_variant(variant: String, fit: bool = true) -> void:
 	_height = _vrr(float(heights[0]), float(heights[1]))
 	if fit:
 		_body.mesh = _fitted_body(_variant, _build, _female, str(enemy_id))
+	_mesh_tier = -1
 	_body.set_surface_override_material(0, null)
 	_pivot.scale = Vector3.ONE * _height
 	for d: MeshInstance3D in _decals:
@@ -4195,6 +4310,7 @@ func _apply_variant(variant: String, fit: bool = true) -> void:
 		else:
 			mi = MeshInstance3D.new()
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.layers = PersonRig.CHAR_LAYER
 			_gear.append(mi)
 		gi += 1
 		if mi.get_parent() != at:
@@ -4297,6 +4413,7 @@ func set_posture(posture: String, amount: float) -> void:
 
 
 func _pick_locomotion() -> void:
+	_stride_tick = -1
 	var loco: Dictionary = _anim["clips"]["locomotion"]
 	var key: String = String(tier) if loco.has(String(tier)) else "walk"
 	_loco_clip = str(_pick(ZombieClips.locomotion_clips(key)))
@@ -4307,8 +4424,68 @@ func _pick_locomotion() -> void:
 		var clip: String = _loco_clip if i == 0 else _loco_clip + ("_lean_l" if i == 1 else "_lean_r")
 		# Imported performances have no fabricated lean versions. Preserve their original motion.
 		(_loco_bs.get_blend_point_node(1 + i) as AnimationNodeAnimation).animation = StringName(clip if ZombieClips.has_clip(clip) else _loco_clip)
+	_blend_slower_gaits(key, loco)
 	var crawl: String = str(_pick(loco["crawl"]))
 	(_crawl_bs.get_blend_point_node(1) as AnimationNodeAnimation).animation = StringName(crawl)
+
+
+## Keep the original six idle, turn and full-speed points. Intermediate
+## cycles use the same clock so a foot stays in phase through a speed change.
+func _blend_slower_gaits(key: String, loco: Dictionary) -> void:
+	while _loco_bs.get_blend_point_count() > 6:
+		_loco_bs.remove_blend_point(_loco_bs.get_blend_point_count() - 1)
+	_stride_samples = PackedVector2Array([Vector2.ZERO])
+	var variants: Dictionary = _anim["clip_variants"]
+	var right_lead := bool(variants.get(_loco_clip, {}).get("right_lead", false))
+	for gait: String in ["shamble", "walk", "jog", "run"]:
+		if gait == key or _loco_clip.begins_with("mco_"):
+			break
+		var clip := str(loco[gait][0])
+		for candidate: String in loco[gait]:
+			if bool(variants.get(candidate, {}).get("right_lead", false)) == right_lead:
+				clip = candidate
+				break
+		var pace := ZombieClips.stride_speed(clip, gait)
+		if pace >= _loco_speed:
+			break
+		var x := pace / _loco_speed
+		_stride_samples.append(Vector2(x, pace * ZombieClips.length_of(clip) / _cycle_len))
+		for side: int in [-1, 0, 1]:
+			var node := AnimationNodeAnimation.new()
+			node.animation = StringName(clip + ("_lean_l" if side < 0 else ("_lean_r" if side > 0 else "")))
+			node.use_custom_timeline = true
+			node.timeline_length = _cycle_len
+			node.stretch_time_scale = true
+			node.loop_mode = Animation.LOOP_LINEAR
+			_loco_bs.add_blend_point(node, Vector2(x, side), -1, node.animation)
+	_stride_samples.append(Vector2(1.0, _loco_speed))
+
+
+func _blended_stride_speed() -> float:
+	if _loco_x >= 1.0 or _stride_samples.size() < 2:
+		return _loco_speed
+	for i: int in range(1, _stride_samples.size()):
+		var b := _stride_samples[i]
+		if _loco_x <= b.x:
+			var a := _stride_samples[i - 1]
+			return remap(_loco_x, a.x, b.x, a.y, b.y)
+	return _loco_speed
+
+
+## Animation LOD can span several physics ticks. Measure the whole horizontal
+## move, including collision stops and corners, instead of extrapolating just
+## the last tick's velocity. Reuse that rate between ticks on fast displays.
+func _travel_rate(requested: float) -> float:
+	var tick := Engine.get_physics_frames()
+	if tick == _stride_tick:
+		return _stride_rate
+	var elapsed := (tick - _stride_tick) * get_physics_process_delta_time()
+	var travel := Vector3(global_position.x, 0.0, global_position.z).distance_to(_rm_pos_last)
+	_stride_rate = requested
+	if _stride_tick >= 0 and elapsed > 0.0 and travel < maxf(0.6, 2.0 * maxf(speed, requested) * elapsed):
+		_stride_rate = travel / elapsed
+	_stride_tick = tick
+	return _stride_rate
 
 
 func _pick(arr: Array) -> Variant:
@@ -4677,6 +4854,8 @@ func _wound(limb: StringName, side: String = "") -> void:
 		d.mesh = q
 		d.material_override = ZombieBody.blood_material()
 		d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		d.visibility_range_end = 24.0
+		d.visibility_range_end_margin = 2.0
 		_decals.append(d)
 	else:
 		d = _decals[_decal_i % _decals.size()]
@@ -4791,6 +4970,8 @@ func _gore_crater(at: Node3D, pos: Vector3, out: Vector3, r: float, exit: bool, 
 		d.name = "Crater%d" % _craters.size()
 		d.material_override = ZombieBody.crater_material()
 		d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		d.visibility_range_end = 24.0
+		d.visibility_range_end_margin = 2.0
 		_craters.append(d)
 	else:
 		d = _craters[_crater_i % _craters.size()]
@@ -4832,13 +5013,15 @@ func _tree_play(st: String, clip: String, time_scale: float) -> void:
 
 
 var _attack_visual_hit_done: bool = false
+var _attack_contact_s: float = ZombieClips.ATTACK_WINDUP
 
 
 func _tree_attack(clip: String) -> void:
 	_attack_visual_hit_done = false
 	_tree.set("parameters/SM/Attack/Anim/blend_position", ZombieClips.attack_index(clip))
 	var hit: float = ZombieClips.hit_event_time(clip)
-	_tree_play("Attack", clip, (hit if hit >= 0.0 else ZombieClips.ATTACK_WINDUP) / maxf(0.05, float(_cfg["attack_windup"])))
+	_attack_contact_s = hit if hit >= 0.0 else ZombieClips.ATTACK_WINDUP
+	_tree_play("Attack", clip, _attack_contact_s / maxf(0.05, float(_cfg["attack_windup"])))
 
 
 func _tree_emerge() -> void:
@@ -5326,6 +5509,10 @@ func _animate(dt: float) -> void:
 		ZombieBody.update_cracks(RoundManager.current_round, float(GLData.table("enemies").get("visual", {}).get("crack_energy", 2.6)))
 	var spd: float = Vector2(velocity.x, velocity.z).length()
 	var moving_state: bool = state in _MOVING_STATES
+	if moving_state and not puppet and is_physics_processing():
+		spd = _travel_rate(spd)
+	else:
+		_stride_tick = -1
 	var can_turn: bool = _can_recorded_turn()
 	if not can_turn: _turn_motion.cancel()
 	if _turn_motion.active:
@@ -5338,7 +5525,9 @@ func _animate(dt: float) -> void:
 			_tree_locomotion()
 	if _tree_state == "Locomotion":
 		var below: float = float(_anim["turn"].get("in_place_below_mps", 0.5))
-		var target_x: float = 1.0 if spd > below else 0.0
+		var target_x := clampf(spd / maxf(0.1, _loco_speed), 0.0, 1.0)
+		if spd < below:
+			target_x *= smoothstep(0.0, below, spd)
 		_loco_x = move_toward(_loco_x, target_x, dt * 6.0)
 		var lean_t: Dictionary = _anim["turn"]["lean_tiers"]
 		var lean: float = float(lean_t.get(String(tier), 0.0))
@@ -5348,7 +5537,8 @@ func _animate(dt: float) -> void:
 		_loco_turn = move_toward(_loco_turn, want_turn if absf(turn_norm) > 0.15 else 0.0, dt * 5.0)
 		_tree.set(&"parameters/SM/Locomotion/Anim/blend_position", Vector2(_loco_x, _loco_turn))
 		# the clip's root motion is in rig space: the height scale on the pivot stretches every stride by that much
-		var scale: float = maxf(spd, 0.15) / maxf(0.1, _loco_speed * _pivot.scale.y) if _loco_x > 0.01 else 1.0
+		# Bound cadence during the brief blend from a standstill.
+		var scale := clampf(spd / maxf(0.1, _blended_stride_speed() * _pivot.scale.y), 0.15, 1.65) if _loco_x > 0.01 else 1.0
 		_tree.set(&"parameters/SM/Locomotion/TimeScale/scale", scale)
 	elif _tree_state == "Crawl":
 		var cx: float = clampf(spd / float(_cfg["crawler_speed"]), 0.0, 1.0)
@@ -5360,12 +5550,10 @@ func _animate(dt: float) -> void:
 		_flinch = maxf(0.0, _flinch - dt)
 	if state == State.ATTACK and not _attack_visual_hit_done and _state_t >= float(_cfg["attack_windup"]):
 		_attack_visual_hit_done = true
-		var recorded_hit: float = ZombieClips.hit_event_time(_attack_clip)
-		if recorded_hit >= 0.0:
-			# Shared host/puppet presentation: strike at the existing windup, then retain the
-			# existing 0.35 s recovery. Gameplay damage remains in the physics state callback.
-			_tree.set("parameters/SM/Attack/TimeSeek/seek_request", recorded_hit)
-			_tree.set("parameters/SM/Attack/TimeScale/scale", 1.0)
+		# Recorded and authored strikes share the physics hit tick. The
+		# recovery plays at native speed regardless of the enemy's windup.
+		_tree.set("parameters/SM/Attack/TimeSeek/seek_request", _attack_contact_s)
+		_tree.set("parameters/SM/Attack/TimeScale/scale", 1.0)
 	_tree.advance(dt)
 	# AnimationTree writes complete transforms, including unit scale on
 	# rotation-only tracks. Reassert cuts before attachments and IK run.
@@ -5384,10 +5572,13 @@ func _animate(dt: float) -> void:
 	if state == State.DEAD and _tree_state == "Death" and not _fall_ragdoll:
 		_record_death_velocity(dt)
 	var contact_cfg: Dictionary = ZombieClips.contact_lock_config()
+	# Idle contributes only up to the first gait. A runner slowed to a
+	# walk still has full foot contacts and audible steps at that pace.
+	var gait_weight := minf(1.0, _loco_x / _stride_samples[1].x) if _stride_samples.size() > 1 else _loco_x
 	# A one-tick collision stop starts the idle blend. Keep established contacts through its gait-dominant
 	# part instead of dropping both pins and planting them elsewhere on the very next moving frame.
 	# Entry still requires the full recorded gait; sustained stops release as the idle blend takes over.
-	var retain_contacts: bool = _contact_lock.previous_clip == _loco_clip and _loco_x >= float(contact_cfg.get("retain_locomotion_blend", 0.5))
+	var retain_contacts: bool = _contact_lock.previous_clip == _loco_clip and gait_weight >= float(contact_cfg.get("retain_locomotion_blend", 0.5))
 	if _loco_clip.begins_with("mco_") and _tree_state == "Locomotion":
 		# Upper-body turn lean is additive to the recording and leaves planted leg motion intact.
 		var lean_angle: float = _loco_turn * float(_anim["turn"]["lean_tiers"].get(String(tier), 0.0))
@@ -5399,14 +5590,14 @@ func _animate(dt: float) -> void:
 		for event: Dictionary in ZombieClips.footstep_events(_turn_motion.clip):
 			var at: float = float(event["phase"]) * ZombieClips.length_of(_turn_motion.clip)
 			if at > _turn_motion.previous_clock and at <= _turn_motion.clock: _footstep(bool(event["left"]))
-	elif _tree_state == "Locomotion" and _playback.get_fading_from_node() == &"" and ((_loco_x >= 0.99 and spd > 0.4) or retain_contacts) and bool(contact_cfg.get("enabled", false)):
+	elif _tree_state == "Locomotion" and _playback.get_fading_from_node() == &"" and ((gait_weight >= 0.99 and spd > 0.4) or retain_contacts) and bool(contact_cfg.get("enabled", false)):
 		_lock_feet(_loco_clip, fposmod(_playback.get_current_play_position(), _cycle_len), dt, contact_cfg)
 	else:
 		_contact_lock.reset()
 		_modifier.lock_on = false
 	# Use the evaluated state's clock, including seeks, idle blends and resumes after
 	# attacks. A separate integrated clock drifts away from the feet on those paths.
-	if _tree_state == "Locomotion" and _playback.get_current_node() == &"Locomotion" and _loco_x > 0.5:
+	if _tree_state == "Locomotion" and _playback.get_current_node() == &"Locomotion" and gait_weight > 0.5:
 		var phase: float = fposmod(_playback.get_current_play_position() / _cycle_len, 1.0)
 		if _step_phase_valid:
 			for event: Dictionary in ZombieClips.footstep_events(_loco_clip):

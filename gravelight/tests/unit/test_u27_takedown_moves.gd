@@ -192,6 +192,9 @@ func test_front_hits_are_reduced_rear_hits_land_in_full() -> void:
 	assert_almost_eq(hp0 - p.hp, 50.0 * 0.2, 0.001, "x0.2 from the front")
 	hp0 = p.hp
 	p.take_hit(20.0, back)
+	assert_eq(p.hp, hp0, "a second attacker cannot stack a hit on the same frame")
+	p._enemy_grace_t = 0.0
+	p.take_hit(20.0, back)
 	assert_almost_eq(hp0 - p.hp, 20.0, 0.001, "in full from behind")
 	assert_true(Takedowns.blocks_grab(p), "no grab")
 

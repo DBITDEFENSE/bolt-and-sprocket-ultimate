@@ -112,3 +112,21 @@ func test_round_sweep_distinguishes_rest_t_pose_and_bent_elbows() -> void:
 	assert_eq(probe._pose_candidate(sk), "T-pose")
 	sk.set_bone_pose_rotation(sk.find_bone("LeftLowerArm"), Quaternion(Vector3.UP, PI / 2.0) * Quaternion(Vector3.RIGHT, 0.8))
 	assert_eq(probe._pose_candidate(sk), "")
+
+
+func test_fitted_builds_change_torso_without_rescaling_the_rig() -> void:
+	var slim := CAST.assemble("soldier", "soldier", "thin")
+	var heavy := CAST.assemble("soldier", "soldier", "heavy")
+	var a: Array = slim.surface_get_arrays(1)
+	var b: Array = heavy.surface_get_arrays(1)
+	assert_eq(a[Mesh.ARRAY_BONES], b[Mesh.ARRAY_BONES])
+	assert_eq(a[Mesh.ARRAY_WEIGHTS], b[Mesh.ARRAY_WEIGHTS])
+	assert_eq(slim.surface_get_arrays(0)[Mesh.ARRAY_VERTEX], heavy.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
+	var waist := 0
+	for i: int in a[Mesh.ARRAY_VERTEX].size():
+		var p: Vector3 = a[Mesh.ARRAY_VERTEX][i]
+		var q: Vector3 = b[Mesh.ARRAY_VERTEX][i]
+		if absf(p.y - 1.08) < 0.15 and absf(q.x) > absf(p.x) + 0.01:
+			waist += 1
+	assert_gt(waist, 20)
+	assert_same(heavy, CAST.assemble("soldier", "soldier", "heavy"))

@@ -108,6 +108,7 @@ var _look_delta: Vector2 = Vector2.ZERO
 var _look_frame: Vector2 = Vector2.ZERO  # the same look input, for the viewmodel's sway at the render rate (take_frame_look)
 var _pad_assist: bool = false            # the crosshair was on an enemy at the last tick (the pad's aim-assist slowdown)
 var _since_hit: float = 99.0
+var _enemy_grace_t: float = 0.0   # Enemy attacks only. Hazards, falls and self-damage still apply.
 var _stamina: float = 4.0
 var _stamina_wait: float = 0.0
 var _slide_t: float = 0.0
@@ -310,6 +311,10 @@ func _ready() -> void:
 	weapons.name = "Weapons"
 	camera.add_child(weapons)
 	weapons.setup(self)
+	if DisplayServer.get_name() != "headless" and get_parent() is MapRoot:
+		var body: Node3D = load("res://gravelight/player/first_person_body.gd").new()
+		body.name = "FirstPersonBody"
+		add_child(body)
 	set_smooth_view(bool(GLSettings.values.get("smooth_motion", true)) and DisplayServer.get_name() != "headless")
 	_heartbeat = AudioDirector.make_loop_2d("heartbeat", self)
 	GLBus.explosion.connect(_on_explosion)
@@ -686,6 +691,7 @@ func _gather_intent() -> Dictionary:
 # ---------------------------------------------------------------- update
 
 func _physics_process(delta: float) -> void:
+	_enemy_grace_t = maxf(0.0, _enemy_grace_t - delta)
 	_sprinter_lock = maxf(0.0, _sprinter_lock - delta)
 	_sprinter_hold = maxf(0.0, _sprinter_hold - delta)
 	if ambush_held and _sprinter_hold <= 0.0:
@@ -2405,6 +2411,8 @@ func begin_carry(by: Node) -> void:
 func end_carry(by: Node) -> void:
 	if carry != null and is_instance_valid(carry) and carry != by:
 		return
+	if is_instance_valid(carry) and (carry is LadderClimb or carry is ZipLine) and is_alive():
+		_enemy_grace_t = maxf(_enemy_grace_t, float(_cfg.get("dismount_grace_s", 1.25)))
 	carry = null
 	carry_no_weapons = false
 	if not has_status(&"knockdown"):
@@ -3023,7 +3031,7 @@ func _update_camera(delta: float) -> void:
 	# _ease60 ease, an exact exponential or a decay60: the same at every frame rate.
 	var CC: Dictionary = _gf("camera")
 	var cms: float = camera_motion_scale()
-	var k_bob: float = GLFeel.layer_k("cam_bob") * cms
+	var k_bob: float = GLFeel.layer_k("cam_bob") * cms if bool(GLSettings.values.get("head_bob", true)) else 0.0
 	var k_roll: float = GLFeel.layer_k("cam_roll") * cms
 	var k_dip: float = GLFeel.layer_k("cam_dip") * cms
 	var k_rc: float = GLFeel.layer_k("cam_recoil")
@@ -3482,19 +3490,26 @@ func _sprinter_move(delta: float) -> void:
 	_was_on_floor = is_on_floor()
 
 
-func take_hit(amount: float, _source: Node, catch_from: Vector3 = Vector3.INF, hold: float = -1.0) -> void:
+## The host simulates attackers. The owner resolves health and dismounts, so forward
+## the attack category too. Sprinter grabs already carry their origin over the wire.
+func take_hit(amount: float, _source: Node, catch_from: Vector3 = Vector3.INF, hold: float = -1.0, enemy_hit: bool = false) -> void:
 	if downed or spectating or GameState.phase != GameState.Phase.PLAYING:
+		return
+	enemy_hit = enemy_hit or _source is Zombie or catch_from.is_finite()
+	if enemy_hit and _enemy_grace_t > 0.0:
 		return
 	for c: Callable in hit_interceptors:   # UPDATE 25 (T-355): a held body takes the hit (the callable checks who decides)
 		if c.is_valid() and bool(c.call(self, amount, _source)):
 			return
 	if not is_local and not is_bot:
+		if enemy_hit and amount > 0.0:
+			_enemy_grace_t = float(_cfg.get("enemy_hit_grace_s", 0.4))
 		Economy.bonuses.note_hit(player_id)   # T-078: the host never sees this hit land; it still spoils a clean round
 		if catch_from.is_finite():
 			_catch_sprinter(catch_from, hold)
 			_forward(&"sprinter_hit", [amount, catch_from, hold])
 		else:
-			_forward(&"hit", [amount])   # the owner applies it (their health is theirs, D-065)
+			_forward(&"hit", [amount, enemy_hit])   # the owner applies it (their health is theirs, D-065)
 		return
 	if GameState.god_mode and is_local:
 		GLBus.player_damaged.emit(player_id, 0.0)
@@ -3504,6 +3519,8 @@ func take_hit(amount: float, _source: Node, catch_from: Vector3 = Vector3.INF, h
 	amount = PerkManager.filter_hit(self, amount)   # perk tiers: iron skin, revive window, sprint dodge (T-075)
 	if amount <= 0.0:
 		return
+	if enemy_hit:
+		_enemy_grace_t = float(_cfg.get("enemy_hit_grace_s", 0.4))
 	hp -= amount
 	_since_hit = 0.0
 	_shake = maxf(_shake, 0.35)
@@ -3629,6 +3646,7 @@ func _get_up_now() -> void:
 	downed = false
 	hp = max_hp
 	_since_hit = 99.0
+	_enemy_grace_t = 0.0
 	if last_stand:
 		last_stand = false
 		weapons.exit_last_stand()
@@ -3664,6 +3682,7 @@ func respawn_at(xf: Transform3D) -> void:
 	max_hp = float(PerkManager.stat(player_id, "max_health", float(_cfg["max_health"]))) * hp_scale
 	hp = max_hp
 	_since_hit = 99.0
+	_enemy_grace_t = 0.0
 	_status.clear()
 	_eye = EYE_STAND
 	crouching = false

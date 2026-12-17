@@ -466,11 +466,38 @@ vec3 tri(sampler2D t, vec3 p, vec3 n, float s) {
 }
 """
 
+const CAST_SURFACE: String = """
+uniform sampler2D cast_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D cast_orm : filter_linear_mipmap, hint_default_white;
+uniform bool cast_has_normal = false;
+uniform bool cast_has_orm = false;
+uniform float surface_detail : hint_range(0.0, 1.0) = 0.0;
+uniform float decay_strength : hint_range(0.0, 1.0) = 0.0;
+"""
+
+
+## Bind only maps authored for this portrait. A swapped head keeps its own maps.
+static func bind_cast_pbr(material: ShaderMaterial, src: Dictionary, undead: bool = false) -> void:
+	if legacy_bodies or (undead and "--legacy-zombie-materials" in OS.get_cmdline_user_args()):
+		return
+	for key: String in ["normal", "orm"]:
+		var tex := src.get(key) as Texture2D
+		material.set_shader_parameter("cast_has_" + key, tex != null)
+		if tex != null:
+			material.set_shader_parameter("cast_" + key, tex)
+	material.set_shader_parameter("surface_detail", 1.0)
+	material.set_shader_parameter("decay_strength", 1.0 if undead else 0.0)
+
+
 static func skin_shader() -> Shader:
 	if _skin_shader != null:
 		return _skin_shader
 	ensure_globals()
 	_skin_shader = Shader.new()
+	# Avoid requesting the full-screen scattering pass on low settings or on unsupported renderers.
+	var scatter := RenderingServer.get_current_rendering_method() == "forward_plus" and int(ProjectSettings.get_setting(
+		"rendering/environment/subsurface_scattering/subsurface_scattering_quality", 0)) > 0
+	var sss := "SSS_STRENGTH = surface_detail * mix(0.12, 0.055, decay_strength) * (1.0 - max(eye, wet)) * (1.0 - frost);" if scatter else ""
 	_skin_shader.code = """
 shader_type spatial;
 render_mode cull_back;
@@ -492,7 +519,7 @@ uniform float metallic = 0.0;
 // T-091: the base body's painted maps on its UVs (albedo: skin variation around linear 0.5 x the kit's skin tone,
 // alpha = where the Nachtglas starts: eyes, mouth, hands; normal OpenGL +Y; ORM). use_maps 0 = the procedural look.
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, hint_default_white;
-uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D orm_tex : filter_linear_mipmap, hint_default_white;
 uniform float use_maps = 0.0;
 uniform float normal_depth = 0.6;
@@ -528,7 +555,19 @@ varying vec3 v_pos;
 varying vec3 v_nrm;
 varying vec4 v_col;
 varying float v_h;
-""" + TRIPLANAR + """
+""" + TRIPLANAR + CAST_SURFACE + """
+#include "res://gravelight/enemies/zombie_kit_detail.gdshaderinc"
+// Perturb a skinned surface from a height field in metres. Rest-space noise follows
+// the pose, and the projection needs neither an atlas-specific UV nor a tangent.
+vec3 skin_relief(vec3 normal, vec3 pos, float height) {
+	vec3 dx = dFdx(pos);
+	vec3 dy = dFdy(pos);
+	vec3 u = cross(dy, normal);
+	vec3 v = cross(normal, dx);
+	float det = dot(dx, u);
+	vec3 slope = (dFdx(height) * u + dFdy(height) * v) * sign(det) / max(abs(det), 0.000000001);
+	return normalize(normal - slope * min(1.0, 0.35 * inversesqrt(max(dot(slope, slope), 0.00001))));
+}
 void vertex() {
 	v_pos = CUSTOM1.xyz;
 	v_nrm = NORMAL;
@@ -544,6 +583,7 @@ void fragment() {
 	if (cast_atlas) {
 		painted = alb.rgb;
 		alb.a = v_col.a;
+		if (cast_has_orm) { orm = texture(cast_orm, UV).rgb; }
 	}
 	vec3 base = v_col.rgb * skin_mul * inst_tint.rgb * mix(vec3(mix(0.62, 1.1, n)), painted, use_maps);
 	// T-269: dead skin. The tone, bruise-coloured blotches, dark veins under the skin (the same cells the Nachtglas
@@ -563,6 +603,15 @@ void fragment() {
 	// T-284: rot. Sores where the ridged noise and the cells agree: the skin goes green-black and wet there.
 	float sore = smoothstep(0.55, 0.8, ridge * 0.7 + (1.0 - smoothstep(0.0, 0.2, cell)) * 0.45 + n * 0.25) * inst_terror.z;
 	base = mix(base, rot_color * (0.6 + 0.8 * n), sore * 0.85);
+	// A shallow torn edge and darker wet centre. The same mask drives the
+	// indentation, ambient occlusion and gloss, even on a paint-only portrait.
+	float damage = decay_strength * clamp(0.28 + 0.55 * inst_wear.y + 0.4 * inst_terror.z, 0.0, 1.0);
+	float cut = (1.0 - smoothstep(0.012, 0.10, cell)) * smoothstep(0.47, 0.78, ridge + (n - 0.8) * 0.8);
+	float wound = damage * smoothstep(0.24, 0.77, cut);
+	float scab = damage * smoothstep(0.06, 0.33, cut) - wound;
+	base = mix(base, base * vec3(0.68, 0.41, 0.36), scab);
+	base = mix(base, stain_color * (0.38 + 0.72 * ridge), wound);
+	bloody = max(bloody, wound);
 	// the eyes: a small disc round each socket's centre in the rig's rest space (both builds and sexes share it)
 	vec3 ec = vec3(abs(v_pos.x), v_pos.y, v_pos.z);
 	float eye_d = length(ec - vec3(abs(eye_centre.x), eye_centre.y, eye_centre.z));
@@ -579,13 +628,23 @@ void fragment() {
 	ALBEDO = base;
 	float wet = clamp(inst_terror.y * (bloody + mouth_hands * 0.6 + sore * 0.8) + eye, 0.0, 1.0);
 	ROUGHNESS = mix(roughness, 0.2, max(inst_fuel, frost * 0.6)) * mix(1.0, orm.g / max(roughness, 0.05), use_maps) * mix(1.0, 0.5, bloody) * mix(1.0, 0.22, wet);
-	METALLIC = metallic;
-	if (use_maps > 0.5 && !cast_atlas) {
-		NORMAL_MAP = texture(normal_tex, UV).rgb;
-		NORMAL_MAP_DEPTH = normal_depth;
-		AO = orm.r;
-		AO_LIGHT_AFFECT = 0.6;
+	METALLIC = max(metallic, cast_has_orm ? orm.b : 0.0);
+	if (cast_has_normal) {
+		NORMAL = detail_normal(cast_normal, UV, NORMAL, VERTEX, normal_depth);
+	} else if (use_maps > 0.5 && !cast_atlas) {
+		NORMAL = detail_normal(normal_tex, UV, NORMAL, VERTEX, normal_depth);
 	}
+	if (surface_detail > 0.0) {
+		// One additional filtered noise sample. Its fine grain fades into the
+		// mip chain before it can sparkle on a distant face.
+		float grain = texture(noise_tex, UV * 18.0).r - 0.85;
+		float relief = grain * 0.00034 + ridge * 0.00038 + scab * 0.0008 - wound * 0.0016;
+		NORMAL = skin_relief(NORMAL, VERTEX, relief * surface_detail);
+		ROUGHNESS = clamp(ROUGHNESS + surface_detail * (grain * 0.32 + (ridge - 0.5) * 0.09 + dirt * 0.12 + scab * 0.15), 0.10, 0.98);
+	}
+	AO = mix(1.0, orm.r, use_maps) * (1.0 - 0.28 * wound);
+	AO_LIGHT_AFFECT = 0.6;
+	""" + sss + """
 	// where the Nachtglas starts (eyes, mouth, hands): cracks open there first and the veins run thicker
 	float origin = mouth_hands;
 	// cracks: the ridged noise thresholded by the round (more of the body crystallises as rounds climb)
@@ -677,13 +736,28 @@ varying vec4 v_col;
 varying vec4 v_cus;
 varying float v_h;
 varying vec3 v_rest_nrm;
-""" + TRIPLANAR + """
+""" + TRIPLANAR + CAST_SURFACE + """
 #include "res://gravelight/enemies/zombie_kit_detail.gdshaderinc"
 void vertex() {
 	v_pos = CUSTOM1.xyz;
 	v_nrm = NORMAL;
 	v_col = COLOR;
 	v_cus = CUSTOM0;
+#ifdef LOCAL_SUIT
+	// Reserve the near field for the compressed hands and weapon, keeping
+	// perspective, lighting and the visible clothing silhouette unchanged.
+	vec4 eye = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	// Keep the open collar below the lower frustum plane even when a
+	// climbing knee drops the pelvis or a wide FOV exposes more torso.
+	float collar = smoothstep(1.06, 1.36, CUSTOM1.y);
+	eye.y = mix(eye.y, min(eye.y, -1.16 * abs(eye.z / PROJECTION_MATRIX[1][1])), collar);
+	POSITION = PROJECTION_MATRIX * eye;
+	if (-eye.z < 0.76 && eye.z < 0.0) {
+		// Preserve depth ordering between seams and the jacket underneath.
+		vec4 limit = PROJECTION_MATRIX * vec4(0.0, 0.0, -0.38 + eye.z * 0.5, 1.0);
+		POSITION.z = limit.z / limit.w * POSITION.w;
+	}
+#endif
 	// (a gear piece, CUSTOM0.a >= 64, hangs on a bone: its height on the body is its rest position's)
 	v_h = CUSTOM0.a > 63.5 ? CUSTOM1.y : VERTEX.y;
 	// the rest-pose normal packed in CUSTOM1.w (ZombieBody.pack_rest_normal: octahedral, 12 bits a component, +1;
@@ -700,6 +774,10 @@ void vertex() {
 	}
 }
 void fragment() {
+#ifdef LOCAL_SUIT
+	// Keep the eye clear through abrupt stance and animation changes.
+	if (-VERTEX.z < 0.06) { discard; }
+#endif
 	float n = tri(noise_tex, v_pos, v_nrm, 4.0).r;
 	float emit = v_cus.b;
 	// CUSTOM0.a = detail class + 8 x colour slot (+ 64 on a gear piece). T-269: a slotted vertex (1 the kit's main
@@ -707,6 +785,7 @@ void fragment() {
 	float code = floor(v_cus.a + 0.5);
 	code -= 64.0 * step(63.5, code);
 	float slot = floor(code / 8.0);
+	float cls = code - slot * 8.0;
 	if (cast_atlas && slot > 0.5 && v_pos.y < 1.0) { slot = 2.0; }
 	vec3 colour = v_col.rgb;
 	if (slot > 0.5) {
@@ -747,8 +826,9 @@ void fragment() {
 	// T-091: tiling detail by class: 1 wool, 2 knit, 5 canvas -> the fabric weave; 3 leather, 4 rubber
 	// -> the leather grain (rubber flattened); triplanar on the rest position, centred on its mean so the vertex
 	// colour stays the colour
-	float cls = code - slot * 8.0;
 	float material_roughness = v_cus.r;
+	float cloth_ao = 1.0;
+	float material_metal = v_cus.g;
 	if (cls > 0.5) {
 		bool leathery = cls > 2.5 && cls < 4.5;
 		float sc = cls > 1.5 && cls < 2.5 ? knit_scale : (leathery ? leather_scale : fabric_scale);
@@ -774,14 +854,27 @@ void fragment() {
 			vec3 orm = leathery ? tri_detail_orm(leather_orm, v_pos, weights, sc) : tri_detail_orm(fabric_orm, v_pos, weights, sc);
 			float floor_r = leathery ? leather_roughness_floor : fabric_roughness_floor;
 			material_roughness = mix(material_roughness, clamp(orm.g, floor_r, 1.0), roughness_amount);
-			AO = mix(1.0, orm.r, ao_amount);
+			cloth_ao = mix(1.0, orm.r, ao_amount);
 			NORMAL = leathery ? tri_detail_normal(leather_normal, v_pos, weights, NORMAL, VERTEX, sc, leather_normal_strength)
 				: tri_detail_normal(fabric_normal, v_pos, weights, NORMAL, VERTEX, sc, fabric_normal_strength);
 		}
 	}
+	if (cast_has_normal) {
+		NORMAL = detail_normal(cast_normal, UV, NORMAL, VERTEX, 0.8);
+	}
+	if (cast_has_orm) {
+		vec3 map = texture(cast_orm, UV).rgb;
+		cloth_ao *= map.r;
+		material_roughness = mix(material_roughness, map.g, 0.85);
+		material_metal = map.b;
+	}
 	if (emit < 0.01) { base *= inst_tint.rgb; }
 	float dirt = inst_dirt * (1.0 - smoothstep(0.0, 1.3, v_h)) * (0.4 + 0.6 * n) * (1.0 - step(0.01, emit));
 	base = mix(base, base * vec3(0.5, 0.45, 0.4), dirt);
+	float wear = decay_strength * (1.0 - step(0.01, emit)) * (1.0 - material_metal);
+	float fray = wear * smoothstep(0.92, 1.0, n) * (0.20 + 0.45 * inst_wear.x);
+	base = mix(base, base * vec3(1.14, 1.10, 1.03) + vec3(0.012), fray);
+	material_roughness = clamp(material_roughness + fray * 0.17 + dirt * surface_detail * 0.11, 0.04, 1.0);
 	// T-269: dried blood on the clothes, thickest down the chest; the layout differs per zombie (inst_wear.z)
 	if (inst_wear.x > 0.0 && emit < 0.01) {
 		float ph = inst_wear.z * 6.2831;
@@ -799,7 +892,8 @@ void fragment() {
 	base = mix(base, vec3(0.03, 0.02, 0.02), clamp(inst_char * smoothstep(0.15, 0.75, n + inst_char * 0.4), 0.0, 1.0) * (1.0 - step(0.01, emit)));
 	ALBEDO = base;
 	ROUGHNESS = mix(material_roughness, 0.2, max(inst_fuel, frost * 0.6));
-	METALLIC = v_cus.g;
+	AO = cloth_ao;
+	METALLIC = material_metal;
 	vec3 em = v_col.rgb * emit * (1.0 + 0.35 * gl_hum * step(2.0, emit));
 	if (inst_dissolve > 0.0) {
 		if (n < inst_dissolve) { discard; }
@@ -872,6 +966,9 @@ static func skin_material(look: String = "base") -> ShaderMaterial:
 		m.set_shader_parameter("orm_tex", load(dir.path_join(str(tex.get("orm", "")))))
 		m.set_shader_parameter("use_maps", 1.0)
 	if look != "living":
+		if not legacy_bodies and not "--legacy-zombie-materials" in OS.get_cmdline_user_args():
+			m.set_shader_parameter("surface_detail", 1.0)
+			m.set_shader_parameter("decay_strength", 1.0)
 		_look_uniforms(m)
 		ZombieTerror.apply_material(m)   # T-284: the eye centres and colours (inst_terror 0 leaves the look as it was)
 	_mats[key] = m
@@ -920,21 +1017,31 @@ static func kit_material(zombie_detail: bool = false) -> ShaderMaterial:
 			m.set_shader_parameter(str(pair[0]) + "_mean", _linear_mean(t))
 			m.set_shader_parameter("detail_amount", 0.55)
 	if zombie_detail and not legacy_bodies and not "--legacy-zombie-materials" in OS.get_cmdline_user_args():
-		var detail: Dictionary = GLData.load_json("res://data/gravelight/zombie_materials.json")
-		if bool(detail.get("enabled", false)):
-			for kind: String in ["fabric", "leather"]:
-				var settings: Dictionary = detail[kind]
-				for map: String in ["normal", "orm"]:
-					m.set_shader_parameter(kind + "_" + map, load(str(settings[map])))
-				for value: String in ["normal_strength", "roughness_floor", "scale"]:
-					m.set_shader_parameter(kind + "_" + value, float(settings[value]))
-			m.set_shader_parameter("roughness_amount", float(detail["roughness_amount"]))
-			m.set_shader_parameter("ao_amount", float(detail["ao_amount"]))
-			m.set_shader_parameter("zombie_pbr", true)
+		bind_fabric_pbr(m)
+		m.set_shader_parameter("decay_strength", 1.0)
 	if zombie_detail:
 		_look_uniforms(m)
 	_mats[mkey] = m
 	return m
+
+
+## Also usable on a living portrait's private kit without applying undead effects.
+static func bind_fabric_pbr(m: ShaderMaterial) -> void:
+	if legacy_bodies:
+		return
+	var detail: Dictionary = GLData.load_json("res://data/gravelight/zombie_materials.json")
+	if not bool(detail.get("enabled", false)):
+		return
+	for kind: String in ["fabric", "leather"]:
+		var settings: Dictionary = detail[kind]
+		for map: String in ["normal", "orm"]:
+			m.set_shader_parameter(kind + "_" + map, load(str(settings[map])))
+		for value: String in ["normal_strength", "roughness_floor", "scale"]:
+			m.set_shader_parameter(kind + "_" + value, float(settings[value]))
+	m.set_shader_parameter("roughness_amount", float(detail["roughness_amount"]))
+	m.set_shader_parameter("ao_amount", float(detail["ao_amount"]))
+	m.set_shader_parameter("zombie_pbr", true)
+	m.set_shader_parameter("surface_detail", 1.0)
 
 
 ## Mean linear luminance of a texture (so a detail map multiplies around 1.0).

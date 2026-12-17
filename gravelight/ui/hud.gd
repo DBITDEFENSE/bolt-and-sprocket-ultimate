@@ -21,6 +21,16 @@ var _slip_times: Array[int] = [-1000, -1000]
 var player: Player
 var _stamp_panel: PanelContainer
 var _stamp_label: Label
+var _vitals: VBoxContainer
+var _objective: Label
+var _objective_tick := 0.0
+var _suggested_part: Node3D
+var _left_label: Label
+var _health_bar: ProgressBar
+var _health_value: Label
+var _bike_meter: VBoxContainer
+var _bike_value: Label
+var _bike_bar: ProgressBar
 var _act_label: Label = null
 var _scrip_label: Label
 var _scrip_anchor: Control
@@ -38,7 +48,7 @@ var _banner: Label
 var _debug_label: Label
 var _br: VBoxContainer
 var _show_fps: bool = false
-var _show_zombies: bool = false
+var _zombie_markers: ZombieMarkers
 var _denied_t: float = 0.0
 var _minimap: Minimap   # Update 04 section 2 (T-065): top-left, the zone stamped under it
 var _toasts: int = 0     # T-078: bonus toasts on screen (they stack above the Scrip)
@@ -211,6 +221,7 @@ func _ready() -> void:
 	_act_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_act_label.rotation = deg_to_rad(-5.0)
 	root.add_child(_act_label)
+	_build_vitals(root)
 	# bottom-right column: Scrip, the gun, ammo, grenades (counters in the mono face so digits line up)
 	_br = VBoxContainer.new()
 	_br.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -276,6 +287,11 @@ func _ready() -> void:
 	MenuKit.outline(_banner, "banner")
 	_banner.modulate.a = 0.0
 	# debug overlay
+	_zombie_markers = ZombieMarkers.new()
+	_zombie_markers.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_zombie_markers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_zombie_markers.hide()
+	root.add_child(_zombie_markers)
 	_debug_label = _label(root, "", MenuKit.size("hud_debug"), Color(0.7, 1.0, 0.7), MenuKit.mono_font())
 	_debug_label.position = Vector2(16, 12)
 	GLBus.round_started.connect(_on_round_started)
@@ -317,6 +333,141 @@ func _label(parent: Control, text: String, size: int, color: Color, font: Font) 
 static func _font_color(l: Label, c: Color) -> void:
 	if not l.has_theme_color_override("font_color") or l.get_theme_color("font_color") != c:
 		l.add_theme_color_override("font_color", c)
+
+
+const JET_AREAS := {
+	&"ho_nose_gear": "Inn grounds", &"ho_main_gear": "Airfield apron",
+	&"ho_engine_l": "Hangars", &"ho_engine_r": "Runway", &"ho_canopy": "Control area"
+}
+
+
+func _objective_text() -> String:
+	var part: Node3D
+	var best := INF
+	for candidate: Node3D in get_tree().get_nodes_in_group(&"objective_parts"):
+		if not candidate.is_visible_in_tree() or candidate.is_queued_for_deletion():
+			continue
+		if candidate is BuildablePart and not candidate.is_live():
+			continue
+		if candidate is Interactable and not candidate.can_interact(player):
+			continue
+		if candidate is LfPage and candidate.read_by_anyone:
+			continue
+		if candidate is WingChest and (candidate.wonder_part == &"" or candidate.state != WingChest.State.OPEN):
+			continue
+		var score := player.global_position.distance_to(candidate.global_position)
+		# Keep a stable suggestion between neighboring areas. No bearing or range on screen.
+		if is_instance_valid(_suggested_part) and candidate == _suggested_part:
+			score -= 2.0
+		if score < best:
+			best = score
+			part = candidate
+	_suggested_part = part
+	if part == null:
+		return ""
+	var area := String(ZoneVolume.zone_at(get_tree(), part.global_position)).replace("_", " ").capitalize()
+	var title := ""
+	if part is BuildablePart:
+		title = BuildablePart.NAMES.get(part.part_id, "the part")
+		area = JET_AREAS.get(part.part_id, area)
+	elif part is QuestPickup:
+		title = part.label
+	elif part is QuestNote:
+		title = {"file": "the file", "tag": "the crew tag", "model": "the glider model"}.get(part.kind, "the radio note")
+	elif part is BoatKey:
+		title = "the ignition key"
+	elif part is LfPage:
+		title = "the logbook page"
+	elif part is WingChest:
+		title = "the wingtip part"
+	else:
+		return ""
+	if area.is_empty():
+		area = GameState.map_display_name
+	return "Find %s   /   %s" % [title, area]
+
+
+func _build_vitals(root: Control) -> void:
+	_objective = _label(root, "", 24, SCRIP_COL, MenuKit.type_font())
+	_objective.hide()
+	_vitals = VBoxContainer.new()
+	_vitals.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vitals.add_theme_constant_override("separation", 5)
+	root.add_child(_vitals)
+	_left_label = _label(_vitals, "", 28, SCRIP_COL, MenuKit.font("mono_bold"))
+	_health_value = _label(_vitals, "", 24, PAPER, MenuKit.font("mono_bold"))
+	_health_bar = _meter_bar(_vitals, "Health")
+	_bike_meter = VBoxContainer.new()
+	_bike_meter.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_bike_meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bike_meter.add_theme_constant_override("separation", 5)
+	_bike_meter.hide()
+	root.add_child(_bike_meter)
+	_bike_value = _label(_bike_meter, "", 24, SCRIP_COL, MenuKit.font("mono_bold"))
+	_bike_bar = _meter_bar(_bike_meter, "KradHealth")
+
+
+static func _meter_bar(parent: Control, node_name: String) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.name = node_name
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.show_percentage = false
+	bar.max_value = 1.0
+	bar.step = 0.0
+	bar.custom_minimum_size = Vector2(208, 15)
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(0.07, 0.045, 0.035, 0.85)
+	track.set_border_width_all(2)
+	track.border_color = PAPER.darkened(0.34)
+	track.set_content_margin_all(3)
+	bar.add_theme_stylebox_override("background", track)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = PAPER
+	bar.add_theme_stylebox_override("fill", fill)
+	parent.add_child(bar)
+	return bar
+
+
+func _update_bike_meter() -> void:
+	var bike := player.carry as Motorcycle
+	_bike_meter.visible = is_instance_valid(bike) and not player.downed and not player.spectating
+	if not _bike_meter.visible:
+		return
+	var fraction := clampf(bike.health / maxf(bike.max_health, 1.0), 0.0, 1.0)
+	_bike_bar.value = fraction
+	_bike_bar.modulate = Color(1.0, 0.28, 0.22) if fraction < 0.25 else SCRIP_COL
+	_font_color(_bike_value, Color(1, 0.42, 0.32) if fraction < 0.25 else SCRIP_COL)
+	_bike_value.text = "KRAD %d / %d" % [ceili(maxf(0, bike.health)), ceili(bike.max_health)]
+	# Keep both tracks aligned along the bottom, clear of the perks above the stamp.
+	_bike_meter.position = _vitals.get_rect().end + Vector2(24, -_bike_meter.size.y)
+
+
+func _update_remaining() -> void:
+	_left_label.visible = _stamp_panel.visible
+	if not _left_label.visible:
+		return
+	var remaining := RoundManager.remaining()
+	# A scripted arrival or an objective can keep a wave open with no
+	# live bodies. Don't invent a zombie or announce an early clear.
+	if RoundManager.state != RoundManager.State.ROUND:
+		_left_label.text = "0 LEFT"
+	elif remaining == 0:
+		_left_label.text = "HOLD" if RoundManager.is_held() else "INCOMING"
+	else:
+		_left_label.text = "%d LEFT" % remaining
+
+
+func _update_vitals(m: Vector2, vp: Vector2) -> void:
+	_update_remaining()
+	var fraction := clampf(player.health_fraction(), 0.0, 1.0)
+	_health_bar.value = fraction
+	var low := fraction < 0.25
+	_health_bar.modulate = Color(1.0, 0.28, 0.22) if low else Color.WHITE
+	_font_color(_health_value, Color(1, 0.42, 0.32) if low else PAPER)
+	_health_value.text = "HP  %d / %d" % [ceili(maxf(0, player.hp)), ceili(player.max_hp)]
+	var left := _stamp_panel.size.x + 28.0 if _stamp_panel.visible else 0.0
+	_vitals.position = Vector2(m.x + left, vp.y - m.y - _vitals.size.y - 10.0)
+	_update_bike_meter()
 
 
 ## T-122: the digit box was one numeral wide with clipping on, so round 10 and up lost digits. It now fits the
@@ -361,15 +512,28 @@ func _process(delta: float) -> void:
 		_layout()
 	var m: Vector2 = MenuKit.hud_margin(vp)
 	_stamp_panel.position = Vector2(m.x, vp.y - _stamp_panel.size.y - m.y - 8.0)
-	var w: WeaponInstance = player.weapons.current()
+	_update_vitals(m, vp)
+	_objective_tick -= delta
+	if _objective_tick <= 0.0:
+		_objective_tick = 0.25
+		_objective.text = _objective_text()
+		_objective.reset_size()
+	var deep := GameState.map_id == &"map00_crossroads" and player.global_position.y < -6.0
+	_objective.visible = not _objective.text.is_empty() and not deep and not GameState.input_blocked \
+			and player.carry == null and not player.downed and is_instance_valid(_suggested_part) \
+			and _suggested_part.is_visible_in_tree()
+	_objective.position = Vector2(m.x, minf(_vitals.position.y, _stamp_panel.position.y) - _objective.size.y - 14)
+	var source := _bar.source()
+	var w: WeaponInstance = source.weapons.current() if source != null else null
 	if WeaponBar.mode() != _bar_mode:   # T-356: the corner readout only in "corner" mode (live switch)
 		_bar_mode = WeaponBar.mode()
-		for cl: Label in [_weapon_label, _ammo_label, _nade_label]:
+		for cl: Label in [_weapon_label, _nade_label]:
 			cl.visible = _bar_mode == "corner"
 		_layout()
+	_ammo_label.visible = _bar_mode != "off" and w != null
 	if w != null:
 		_weapon_label.text = w.display_name()
-		_ammo_label.text = "%d | %d" % [w.mag, w.reserve]
+		_ammo_label.text = "%d / %d" % [w.mag, w.reserve]
 		var low: bool = w.mag <= int(ceil(w.mag_size() * 0.25))
 		_font_color(_ammo_label, INK.lightened(0.25) if low else PAPER)
 	var cook: float = player.weapons.cook_left()
@@ -408,8 +572,9 @@ func _process(delta: float) -> void:
 	var lines: PackedStringArray = []
 	if _show_fps:
 		lines.append("FPS %d" % Engine.get_frames_per_second())
-	if _show_zombies:
-		lines.append("Zombies alive %d  queued %d  round %d" % [RoundManager.alive, RoundManager.to_spawn, RoundManager.current_round])
+	if _zombie_markers.visible:
+		var live: int = _zombie_markers.refresh(get_tree().get_first_node_in_group(&"director") as ZombieDirector)
+		lines.append("Zombies alive %d  queued %d  round %d" % [live, RoundManager.to_spawn, RoundManager.current_round])
 	if GameState.god_mode:
 		lines.append("GOD MODE")
 	_debug_label.text = "\n".join(lines)
@@ -447,6 +612,7 @@ func show_banner(text: String, hold: float = 3.0) -> void:
 
 
 func _on_round_ended(_round_number: int) -> void:
+	_left_label.text = "0 LEFT"
 	_round_light.pulse(false, 0.0, Feedback.strength(GLSettings.values))
 
 
@@ -458,6 +624,7 @@ func _place_act_label() -> void:
 func _on_round_started(round_number: int, special: bool) -> void:
 	_stamp_panel.visible = true
 	_stamp_label.text = str(round_number)
+	_update_remaining()
 	_fit_stamp()
 	if _act_label != null:
 		_act_label.text = RoundManager.act_label(round_number)
@@ -598,7 +765,56 @@ func _on_overlay(overlay: StringName, enabled: bool) -> void:
 		&"fps":
 			_show_fps = enabled
 		&"zombies":
-			_show_zombies = enabled
+			_zombie_markers.visible = enabled
+
+
+## The console's zombies overlay. Snapshot positions once so the count and markers agree
+## even if an enemy is freed between the HUD update and the draw.
+class ZombieMarkers extends Control:
+	var points := PackedVector3Array()
+
+	func refresh(director: ZombieDirector) -> int:
+		points.clear()
+		if director != null:
+			for z: Zombie in director.active_zombies():
+				points.append(z.global_position + Vector3.UP)
+		queue_redraw()
+		return points.size()
+
+	func _draw() -> void:
+		var cam: Camera3D = get_viewport().get_camera_3d()
+		if cam == null or points.is_empty():
+			return
+		var center: Vector2 = size * 0.5
+		var limit: Vector2 = (center - Vector2(40, 36)).max(Vector2.ONE)
+		var font: Font = MenuKit.mono_font()
+		for world: Vector3 in points:
+			if not world.is_finite():
+				continue
+			var behind: bool = cam.is_position_behind(world)
+			var offset: Vector2
+			if behind:
+				# Rear targets point down, with left/right preserved even directly beside the camera.
+				var local: Vector3 = cam.to_local(world)
+				offset = Vector2(local.x, maxf(local.z, 0.01))
+			else:
+				offset = cam.unproject_position(world) - center
+			var edge: float = maxf(absf(offset.x) / limit.x, absf(offset.y) / limit.y)
+			var at: Vector2 = center + offset
+			if behind or edge > 1.0:
+				at = center + offset / edge
+				var tip: Vector2 = offset.normalized() * 10.0
+				var side: Vector2 = tip.orthogonal() * 0.7
+				draw_circle(at, 13.0, Color(0, 0, 0, 0.8))
+				draw_colored_polygon(PackedVector2Array([at + tip, at - tip + side, at - tip - side]), Hud.SCRIP_COL)
+			else:
+				draw_circle(at, 9.0, Color.BLACK, false, 5.0, true)
+				draw_circle(at, 9.0, Color(0.45, 1.0, 0.5), false, 3.0, true)
+			if points.size() <= 6 and font != null:
+				var dist: String = "%dm" % roundi(cam.global_position.distance_to(world))
+				var label: Vector2 = at + Vector2(-40, 29)
+				draw_string_outline(font, label, dist, HORIZONTAL_ALIGNMENT_CENTER, 80, 16, 4, Color.BLACK)
+				draw_string(font, label, dist, HORIZONTAL_ALIGNMENT_CENTER, 80, 16, Hud.PAPER)
 
 
 ## The scale of canvas px to physical px under a CanvasItem (window/stretch canvas_items), for pixel-crisp lines.

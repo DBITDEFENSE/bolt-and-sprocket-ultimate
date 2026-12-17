@@ -4,6 +4,8 @@ render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 uniform float age;
 uniform float seed;
 uniform bool shock;
+uniform float strike = 0.;
+uniform bool soft = false;
 
 void vertex() {
 	if (!shock) {
@@ -36,13 +38,21 @@ void fragment() {
 		float crest = r + .17*n;
 		float band = smoothstep(.59,.89,crest)*(1.0-smoothstep(.92,1.06,crest));
 		ALBEDO = mix(vec3(1.9,.7,.22),vec3(.78,.79,.84),smoothstep(.0,.52,age));
+		ALBEDO += vec3(1.1,.88,.58)*strike*smoothstep(.8,.97,crest)*exp(-age*4.);
 		ALPHA = band * (.36+n) * (1.0-smoothstep(.19,1.42,age));
 	} else {
 		float edge = r + (.52-n)*.46;
-		float heat = clamp(1.33 - age*.94 - edge*.6 + (n-.5)*1.66,0.,1.);
+		// Break up the hot core after first contact so the airborne grit
+		// stays legible against the flame in the winter daylight grade.
+		float decay = strike*smoothstep(.0,.22,age);
+		float heat = clamp(1.33 - age*(.94+.64*strike) - edge*(.6+.36*decay)
+			+ (n-.5)*(1.66+decay) - .13*decay,0.,1.);
+		if (soft) heat *= .38;
 		vec3 smoke = mix(vec3(.019,.017,.018),vec3(.22,.19,.17),n*(1.0-.5*p.y));
+		smoke *= 1.0 - strike*.46*(1.0-smoothstep(.45,2.7,age));
 		vec3 flame = mix(vec3(.51,.041,.006),vec3(3.8,.78,.056),smoothstep(.1,.69,heat));
-		flame += vec3(3.5,3.1,1.4)*smoothstep(.71,1.0,heat);
+		flame *= mix(vec3(1.),vec3(.89,.47,.5),decay);
+		flame += vec3(3.5,3.1,1.4)*smoothstep(.71,1.0,heat)*(1.-.86*decay);
 		ALBEDO = mix(smoke,flame,smoothstep(.04,.42,heat));
 		ALPHA = (1.0-smoothstep(.47,.99,edge))*(1.0-smoothstep(1.42,6.75,age));
 	}

@@ -6,10 +6,8 @@ extends Node3D
 ## Setup (the end of round 9): the inn's lamps gutter out group by group (taproom, upstairs, stable), the fire dies
 ## to embers, a child's handprint smears across the north-west window, then clapping upstairs. (A skip straight to
 ## round 10, e.g. the dev launcher, plays the same beat compressed at the round start.)
-## Arrival: the Hammer's title card and her maul tumbling down the stairwell, the Hammer 1.5 s later at the stair
-## head (Door 1 splits open if it is still shut); 30 s in, the Reach's arms through two taproom windows, then the
-## Reach from the hayloft (or through the east window when the stable door is shut); Alix out of a trapdoor behind
-## the bar when either cousin is under 50% HP, a cousin dies, or 3:00 at the latest.
+## Arrival: keep the inn's maul, door and window beats. Each cousin enters near the squad when due, including
+## Alix and her trapdoor when either cousin is under 50% HP, a cousin dies, or 3:00 at the latest.
 ## Trio rules: the normal horde at 40% of round 10's count; each death strikes her bar, relights one lamp group,
 ## takes a voice out of the humming and enrages the survivors (+20% move and attack speed, stacking, plus each
 ## one's new move); Alix goes to hold the fallen cousin's hand. The round ends when all three are dead and the
@@ -62,6 +60,7 @@ var _hatch: Node3D
 var _hatch_lid: Node3D
 var _handprint: Node3D
 var _last_spawn_t: float = 0.0
+var _alix_pending := false
 var bots_alone: bool = false          # the squad scaling is on (no human on their feet)
 var bots_alone_switches: int = 0      # times it switched on (tests / the soak)
 var _no_human_t: float = 0.0
@@ -265,6 +264,7 @@ func begin(r: int) -> void:
 	t = 0.0
 	dead.clear()
 	bosses.clear()
+	_alix_pending = false
 	_fallen.clear()
 	rewards_given = false
 	bots_alone = false
@@ -275,6 +275,7 @@ func begin(r: int) -> void:
 	RoundManager.reserve_round(r)
 	RoundManager.round_total = horde_count(RoundManager.round_total, cfg)
 	RoundManager.to_spawn = mini(RoundManager.to_spawn, RoundManager.round_total)
+	RoundManager.stage(self, true)
 	RoundManager.reserve_alive(KEYS.size())
 	reserved_left = KEYS.size()
 	_tick_bots_alone(0.0, true)   # after the horde is set: a bots-alone start thins it
@@ -296,9 +297,9 @@ func begin(r: int) -> void:
 		var tl: PackedStringArray = HomageBoss.title_for("cousin_1", HomageBoss.names_real())
 		hud.title_card(tl[0], tl[1])
 		_maul_tumble())
-	_at(float(a["hammer_maul_lead"]), func() -> void: _spawn_hammer())
+	_at(float(a["hammer_maul_lead"]), _arrive.bind("hammer"))
 	_at(float(a["reach_after"]) - float(a["reach_arms_lead"]), func() -> void: _arms_through_windows())
-	_at(float(a["reach_after"]), func() -> void: _spawn_reach())
+	_at(float(a["reach_after"]), _arrive.bind("reach"))
 	print("[cousins] the Cousins Round begins on round %d (%s, %d players' scaling, horde %d)" % [r, "return" if returning else "first", RoundManager.players, RoundManager.round_total])
 
 
@@ -315,14 +316,15 @@ func _process(delta: float) -> void:
 		if t >= float(e[0]):
 			_sched.erase(e)
 			(e[1] as Callable).call()
-	if not bosses.has("alix") and bosses.has("hammer"):
+	if not _alix_pending and not bosses.has("alix") and bosses.has("hammer"):
 		var fr: Array = []
 		for k: String in ["hammer", "reach"]:
 			var b: HomageBoss = boss(k)
 			if b != null and b.is_active():
 				fr.append(b.hp_fraction())
 		if alix_due(t, fr, not dead.is_empty(), cfg):
-			_spawn_alix()
+			_alix_pending = true
+			_arrive("alix")
 	if should_retreat(t, cfg):
 		retreat()
 
@@ -359,12 +361,14 @@ func _spawn(key: String, at: Vector3) -> HomageBoss:
 	b.event = self
 	b.name = "Cousin_" + key
 	director.add_extra(b)
-	b.spawn_homage(_snap(at), boss_hp(key, RoundManager.players, cfg))
+	b.spawn_homage(at, boss_hp(key, RoundManager.players, cfg))
 	if bots_alone:
 		_apply_squad_scale(b)
 	for i: int in enrage_steps_now():
 		b.enrage_steps += 1   # a late arrival comes in already angry (no new-move line: she wasn't there)
 	bosses[key] = b
+	if bosses.size() == KEYS.size():
+		RoundManager.stage(self, false)
 	var slot: String = str(b.bcfg.get("slot", ""))
 	var tl: PackedStringArray = HomageBoss.title_for(slot, HomageBoss.names_real())
 	if hud != null:
@@ -378,45 +382,24 @@ func enrage_steps_now() -> int:
 	return dead.size()
 
 
-func _spawn_hammer() -> void:
-	var a: Dictionary = cfg["arrival"]
-	_open_door(str(a["hammer_door"]))   # she splits Door 1 open on her way through; it stays open, free
-	_spawn("hammer", _v(a["hammer_spawn"]))
-
-
-func _spawn_reach() -> void:
-	var a: Dictionary = cfg["arrival"]
-	var stable_open: bool = _door_open(str(a["reach_door"]))
-	var r: CousinReach
-	if stable_open:
-		r = _spawn("reach", _v(a["reach_loft"])) as CousinReach
-		r.arrive_path = PackedVector3Array([_v(a["reach_loft"]), _snap(_v(a["reach_drop_to"]))])
-		r.global_position = _v(a["reach_loft"])
-	else:
-		var w: Barricade = _window(str(a["reach_window"]))
-		if w == null:
-			r = _spawn("reach", _v(a["reach_drop_to"])) as CousinReach
-		else:
-			while w.boards > 0:
-				w.tear_board()
-			r = _spawn("reach", w.outside_point()) as CousinReach
-			r.arrive_path = PackedVector3Array([w.outside_point(), w.sill_point(), w.inside_point()])
-	var tl: PackedStringArray = HomageBoss.title_for("cousin_2", HomageBoss.names_real())
-	if hud != null:
+func _arrive(key: String) -> void:
+	var at := director.boss_spawn_point(0.45, 1.95)
+	if not at.is_finite():
+		_at(t + 0.5, _arrive.bind(key))
+		return
+	if key == "hammer":
+		_open_door(str(cfg["arrival"]["hammer_door"]))
+	var b := _spawn(key, at)
+	if key != "hammer" and hud != null:
+		var tl := HomageBoss.title_for(str(b.bcfg["slot"]), HomageBoss.names_real())
 		hud.title_card(tl[0], tl[1])
-
-
-func _spawn_alix() -> void:
-	var a: Dictionary = cfg["arrival"]
-	var at: Vector3 = _snap(_v(a["alix_trapdoor"]))
+	if key != "alix":
+		return
 	_open_hatch(at)
-	var al: CousinAlix = _spawn("alix", at) as CousinAlix
+	var al := b as CousinAlix
 	al.trapdoor = at
 	for body: Node3D in _fallen:
 		al.on_cousin_fell(body)
-	var tl: PackedStringArray = HomageBoss.title_for("cousin_3", HomageBoss.names_real())
-	if hud != null:
-		hud.title_card(tl[0], tl[1])
 	say("OPR_BOSS_COUSINS_M0_03")
 	get_tree().create_timer(1.2).timeout.connect(func() -> void: say("ALX_ARRIVE_01"))
 
@@ -626,6 +609,7 @@ func retreat() -> void:
 			b.retreat()
 			if hud != null:
 				hud.strike(str(k), false)
+	RoundManager.stage(self, false)
 	RoundManager.release_alive(reserved_left)
 	reserved_left = 0
 	RoundManager.unreserve_round(event_round)
@@ -653,11 +637,8 @@ func _round_over() -> void:
 					(b2 as HomageBoss).cleanup())
 	bosses.clear()
 	if hud != null and is_instance_valid(hud):
-		var h: BossHud = hud
+		get_tree().create_timer(3.0).timeout.connect(hud.queue_free)
 		hud = null
-		get_tree().create_timer(3.0).timeout.connect(func() -> void:
-			if is_instance_valid(h):
-				h.queue_free())
 	var was: Phase = phase
 	print("[cousins] round over (%s)" % Phase.keys()[was])
 	phase = Phase.IDLE
@@ -762,9 +743,8 @@ func _gutter_lamp(n: String, delay: float) -> void:
 		return
 	lamps_out += 1
 	_tween_energy(l, 0.0, 0.6, delay)
-	get_tree().create_timer(delay + 0.1).timeout.connect(func() -> void:
-		if is_instance_valid(l):
-			AudioDirector.play_3d("boss_breath", l.global_position, -16.0, 0.08))   # a breath-out
+	# A retry can end during this beat. Keep the sound tied to its lamp.
+	l.create_tween().tween_callback(AudioDirector.play_3d.bind("boss_breath", l.global_position, -16.0, 0.08)).set_delay(delay + 0.1)
 
 
 func _tween_energy(l: Light3D, to: float, secs: float, delay: float) -> void:
@@ -897,13 +877,12 @@ func _arms_through_windows() -> void:
 		AudioDirector.play_3d("boss_bone_crack", w.global_position + Vector3.UP * 1.2, -6.0)  # the arm's joints
 
 
-## The trapdoor behind the bar: a hatch the map never showed before (runtime; it stays open after the round).
+## Move the hatch with Alix on return visits.
 func _open_hatch(at: Vector3) -> void:
 	if _hatch == null or not is_instance_valid(_hatch):
 		_hatch = Node3D.new()
 		_hatch.name = "IceCellarTrapdoor"
 		_map().add_child(_hatch)
-		_hatch.global_position = at + Vector3.UP * 0.01
 		var hole: MeshInstance3D = MeshInstance3D.new()
 		var hb: BoxMesh = BoxMesh.new()
 		hb.size = Vector3(0.9, 0.01, 0.9)
@@ -936,6 +915,7 @@ func _open_hatch(at: Vector3) -> void:
 		dust.mesh = dm
 		_hatch.add_child(dust)
 		dust.emitting = true
+	_hatch.global_position = at
 	var tw: Tween = _hatch_lid.create_tween()
 	tw.tween_property(_hatch_lid, "rotation:x", deg_to_rad(105.0), 0.5).set_trans(Tween.TRANS_BACK)
 	AudioDirector.play_3d("door_creak", at + Vector3.UP * 0.3, 2.0)   # the hatch nobody has opened since the war began

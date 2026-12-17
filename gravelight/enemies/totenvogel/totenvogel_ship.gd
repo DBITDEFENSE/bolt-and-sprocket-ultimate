@@ -187,7 +187,7 @@ func step(delta: float) -> void:
 		_snap(delta)
 	if attacks != null and attacks.has_method(&"step"):
 		attacks.call(&"step", delta)
-	if (phase >= R.DOWN or departing) and not puppet and phase_t > linger_s():
+	if (phase >= R.DOWN or departing) and not puppet and phase_t > linger_s() and not _ground_fight():
 		queue_free()
 	if model != null and model.has_method(&"step"):
 		model.call(&"step", delta)
@@ -195,6 +195,10 @@ func step(delta: float) -> void:
 
 ## How long the wreck (or the departing ship) stays before it is gone: the pieces of an air kill fall, a landed wreck
 ## burns (ground_wave.burn_s), a departing ship flies out of sight.
+func _ground_fight() -> bool:
+	return phase == R.DOWN and not air_kill and is_instance_valid(encounter) and encounter.get("outcome") == &""
+
+
 func linger_s() -> float:
 	if departing:
 		return 60.0 if depart_t > 0.0 else INF
@@ -237,7 +241,7 @@ func _move(delta: float) -> void:
 			alt = (pp[0] as Vector3).y
 	elif phase == R.FALL:
 		fall_t += delta
-		var k: float = fall_t / maxf(1.0, R.f("fall", "seconds", 55.0, _c))
+		var k: float = fall_t / maxf(1.0, R.f("fall", "seconds", 120.0, _c))
 		var fp: Array = R.fall_point(fall_p0, R.crash_point(_c), land_h, k, _c)
 		flat = fp[0]
 		alt = (fp[0] as Vector3).y
@@ -245,6 +249,9 @@ func _move(delta: float) -> void:
 		tilt = deg_to_rad(R.f("fall", "tilt_deg", 7.0, _c)) * clampf(k * 4.0, 0.0, 1.0)
 		roll = deg_to_rad(R.f("fall", "list_deg", 0.0, _c)) * clampf(k * 3.0, 0.0, 1.0)
 	else:
+		if not air_kill:
+			vel = Vector3.ZERO
+			return
 		flat = global_position
 		if air_kill:
 			alt = maxf(land_h - 30.0, alt - R.f("path", "sink_mps", 4.0, _c) * 6.0 * delta)   # breaking up: it drops fast
@@ -255,6 +262,11 @@ func _move(delta: float) -> void:
 	if tf.length() > 0.001:
 		var k2: float = 1.0 - exp(-delta / maxf(0.05, R.f("path", "turn_s", 2.5, _c)))
 		heading = heading.slerp(tf.normalized(), k2).normalized() if heading.dot(tf.normalized()) > -0.99 else tf.normalized()
+	if phase == R.FALL and not departing:
+		var settle := smoothstep(0.75, 1.0, fall_t / maxf(1.0, R.f("fall", "seconds", 120.0, _c)))
+		tilt *= 1.0 - settle
+		roll *= 1.0 - settle
+		heading = heading.slerp(R.fall_heading(_c), settle).normalized()
 	_place(tilt, Vector3(flat.x, alt, flat.z), delta, roll)
 
 
@@ -286,7 +298,7 @@ func _rules(delta: float) -> void:
 		if R.failsafe_due(phase, phase_t, forced, _c) or R.stall_due(since_kill, _c):
 			_failsafe_one()
 	elif phase == R.FALL:
-		if fall_t >= R.f("fall", "seconds", 55.0, _c):
+		if fall_t >= R.f("fall", "seconds", 120.0, _c):
 			_landed()
 
 
@@ -300,7 +312,10 @@ func set_phase(p: int) -> void:
 		return
 	var land: float = land_h
 	if p == R.FALL:
-		land = _ground_y(R.crash_point(_c)) + R.f("fall", "land_y", 9.0, _c)
+		# The tail extends beyond the perimeter. Seat the gondola on the
+		# playable field, independent of the terrain under the hull centre.
+		var touchdown := R.crash_point(_c) - R.fall_heading(_c) * R.f("ship", "gondola_z", -48.0, _c)
+		land = _ground_y(touchdown) + R.f("fall", "land_y", 19.0, _c)
 	_apply_phase(p, global_position, alt, land, d)
 	if Net.replicating():
 		Net.mirror(self, &"net_phase", [p, global_position, alt, land, d])
@@ -370,7 +385,12 @@ func _apply_down(air: bool) -> void:
 	if model != null and model.has_method(&"on_down"):
 		model.call(&"on_down", air)
 	if not air and hull != null:
-		pass   # (the wreck keeps its collider where it lies)
+		heading = R.fall_heading(_c)
+		alt = land_h
+		_place(0.0, R.crash_point(_c) + Vector3.UP * land_h)
+		vel = Vector3.ZERO
+		var box := hull.get_node("GondolaBox") as CollisionShape3D
+		part_of(&"gondola", 0).enable_ground_target(box.shape as BoxShape3D)
 	elif hull != null:
 		hull.collision_layer = 0   # breaking up in the air: nothing solid is left to fly into
 	came_down.emit(air)
@@ -380,10 +400,14 @@ func _apply_down(air: bool) -> void:
 
 ## Host: a hit on `part`. Armour by phase, the weapon's multiplier, a searchlight's beam. True when it destroyed it.
 func host_hit(part: TotenvogelPart, amount: float, by_player: int, hit_kind: StringName) -> bool:
-	if puppet or part == null or part.dead or departing or phase >= R.DOWN:
+	if puppet or part == null or part.dead or departing or not part.exposed():
 		return false
 	var lit: bool = lit_fn.is_valid() and bool(lit_fn.call(part))
-	var dmg: float = R.damage(part.kind, phase, amount, hit_kind, lit, _c)
+	var dmg: float = R.damage(part.kind, mini(phase, R.FALL), amount, hit_kind, lit, _c)
+	# Preserve a final weak point even if boarding and repeated early
+	# impacts exhausted the armoured gondola before the fall.
+	if part.kind == &"gondola" and phase < R.FALL:
+		dmg = minf(dmg, part.hp - 1.0)
 	if dmg <= 0.0:
 		return false
 	part.hp -= dmg
@@ -476,23 +500,27 @@ func set_squad_scale(hp_mult: float, dmg_mult: float) -> void:
 
 ## The whole ship as one bar: a quarter per phase (the bar's quarter ticks), each quarter emptied by its parts.
 func hp_fraction() -> float:
-	if phase >= R.DOWN:
-		return 0.0
-	var q: float = 0.25
-	match phase:
-		R.ESCORT:
-			return 1.0 - q * clampf(float(dead[&"flak"]) / float(R.phase_cfg(1, _c).get("end_dead", 4)), 0.0, 1.0)
-		R.ENGINES:
-			return 0.75 - q * clampf(float(dead[&"engine"]) / 4.0, 0.0, 1.0)
-		R.SPINE:
-			return 0.5 - q * clampf(float(dead[&"gas_cell"]) / 5.0, 0.0, 1.0)
-		R.FALL:
-			var g: TotenvogelPart = part_of(&"gondola", 0)
-			return q * (g.hp_fraction() if g != null else 0.0)
-	return 1.0
+	if phase >= R.FALL:
+		var g := part_of(&"gondola", 0)
+		return 0.25 * g.hp_fraction() if g != null and not air_kill else 0.0
+	if phase < R.ESCORT:
+		return 1.0
+	# Count the most damaged required parts, including partial hits. Two
+	# spare escort turrets do not need to die to complete the phase.
+	var goal := R.phase_cfg(phase, _c)
+	var kind := StringName(str(goal["end_kind"]))
+	var need := maxi(1, int(goal["end_dead"]))
+	var fractions: Array[float] = []
+	for part: TotenvogelPart in parts:
+		if part.kind == kind:
+			fractions.append(part.hp_fraction())
+	fractions.sort()
+	var remaining := 0.0
+	for i: int in mini(need, fractions.size()):
+		remaining += fractions[i]
+	return (float(R.FALL - phase) + remaining / need) * 0.25
 
 
-## The phase's parts as pips for the boss bar: 0 destroyed, 1 a target, 2 armoured or hidden.
 func pips() -> PackedInt32Array:
 	var out: PackedInt32Array = PackedInt32Array()
 	if phase >= R.FALL:

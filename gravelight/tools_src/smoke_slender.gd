@@ -2,7 +2,7 @@ extends Node
 ## Headless smoke for HB3, THE SLENDER at Totenhafen, the Hafenwaechter (docs/HOMAGE_BOSSES.md section 6;
 ## docs/U10_TOTENHAFEN_DESIGN.md section 9; DECISIONS T-160). Solo, god mode, silent.
 ##   Case ON: the power on, the Pen Hall doors and the pump stair door bought; round 25 forced: the reserved round,
-##     the 50% horde, the arrival (keys from everywhere, "Evening.", the lantern at the end of the west catwalk, the
+##     the 50% horde, the arrival (keys from everywhere, "Evening.", the lantern near the player, the
 ##     title card and the lantern pip); he walks; he locks two doors as he passes (the Pen Hall door and the pump
 ##     stair); the beam hurts (a Lantern Sweep logs the player through the tiers); the lit rule (smoke in the
 ##     dark, damage in a lamp pool); break-free from the Watch Room twice (the page torn out; a teammate's lantern
@@ -177,11 +177,14 @@ func _case_on() -> void:
 	if s == null:
 		_fail("no Slender")
 		return
-	_check(s.global_position.distance_to(Vector3(-19, 4, 80)) < 3.0, "at the far end of the west catwalk (%s)" % str(s.global_position.snapped(Vector3.ONE * 0.1)))
+	var limits: Dictionary = GLData.table("rounds")["boss_spawn"]
+	var distance := s.global_position.distance_to(_player().global_position)
+	_check(distance >= float(limits["min_m"]) - 0.1 and distance <= float(limits["max_m"]) + 0.1, "his lantern lights near the player (%.1f m)" % distance)
 	_check(enc.hud.cards_shown.has("DEVIN") and enc.hud.has_bar("the_slender"), "the title card (Real names: DEVIN over THE SLENDER) and his bar")
 	_check(enc.hud.gauge_value("the_slender") >= 0.0, "the lantern pip on his bar")
 	_check(is_equal_approx(s.max_hp, 35000.0 * (1.0 + 0.75 * float(RoundManager.players - 1))), "%d HP (35000 x the player scaling)" % int(s.max_hp))
-	# ---- he walks
+	# ---- patrol from a distant catwalk (near a stationary target he mirrors)
+	s.debug_walk_to(Vector3(-19, 4, 80))
 	var p0: Vector3 = s.global_position
 	await _until(func() -> bool: return s.global_position.distance_to(p0) > 1.5, 8.0)
 	_check(s.global_position.distance_to(p0) > 1.5, "he walks his rounds (moved %.1f m)" % s.global_position.distance_to(p0))

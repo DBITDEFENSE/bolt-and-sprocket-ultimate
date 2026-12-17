@@ -23,6 +23,7 @@ var _taken: bool = false
 func _ready() -> void:
 	interact_size = Vector3(0.6, 0.5, 0.5)
 	super._ready()
+	preload("res://gravelight/world/objective_highlight.gd").set_live(self, not _taken)
 
 
 func build_greybox() -> void:
@@ -114,5 +115,6 @@ func interact(player: Player) -> void:
 
 func _net_taken() -> void:
 	_taken = true
+	preload("res://gravelight/world/objective_highlight.gd").set_live(self, false)
 	hide()
 	area.collision_layer = 0

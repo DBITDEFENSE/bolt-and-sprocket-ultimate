@@ -59,6 +59,26 @@ func run() -> void:
 	RoundManager.stop()
 	deep = map.get_node("TheDeep")
 	check_facing()
+	var piles := get_tree().get_nodes_in_group(&"dig_spots")
+	check(piles.size() == 9, "nine dig spots")
+	var pile: Node = piles[0]
+	var before_dig: Vector3 = map.player.global_position
+	map.player.global_position = pile.global_position
+	check("Mole Rat Rum" in pile.get_prompt(map.player), "dig prompt names perk")
+	PerkManager.grant(1, &"mole_rat_rum")
+	check("supplies" in pile.get_prompt(map.player), "dig prompt explains reward")
+	var old_cfg: Dictionary = pile.cfg
+	pile.cfg = {"weights": {"grenade": 1.0}}
+	map.player.weapons.grenades = map.player.weapons.grenade_max()
+	pile.interact(map.player)
+	check("200 Scrip" in deep.toast.text and "Empty" in pile.get_prompt(map.player), "full pouch pays coins and reports empty pile")
+	check("refilled" in pile.give(map.player, "ammo"), "ammo result names weapon")
+	map.player.weapons.grenades = 0
+	check("frag" in pile.give(map.player, "grenade"), "grenade result")
+	pile.cfg = old_cfg
+	deep._on_round_started(3, false)
+	check(pile.can_interact(map.player), "regrowth")
+	map.player.global_position = before_dig
 	Economy.grant_raw(1,18000)
 	GameState.open_zone(&"KRYPTA")
 	check(not deep.permitted("ossuary"),"the tunnel cannot authorize the new exit")

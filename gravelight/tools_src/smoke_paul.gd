@@ -156,12 +156,20 @@ func _case_on() -> void:
 	var full: int = RoundManager.zombie_count(15, RoundManager.players, GLData.table("rounds"))
 	_check(RoundManager.round_total == HomageEncounter.horde_count(full, enc.cfg), "the horde is 60%% of round 15 (%d of %d)" % [RoundManager.round_total, full])
 	_check(enc._shake_left > 0.0 and not enc._shaking.is_empty(), "the headframe shakes (%d pieces)" % enc._shaking.size())
-	var landed: bool = await _until(func() -> bool: return enc.arrival_done, 9.0)
-	_check(landed, "he leaps down from the headframe and lands")
+	await _until(func() -> bool: return enc.paul() != null, 9.0)
 	var p: Paul = enc.paul()
 	if p == null:
 		_fail("no PAUL")
 		return
+	var limits: Dictionary = GLData.table("rounds")["boss_spawn"]
+	var distance := p._leap_to.distance_to(_player().global_position)
+	_check(distance >= float(limits["min_m"]) and distance <= float(limits["max_m"]), "he targets a landing near the player (%.1f m)" % distance)
+	# Step into the warning shadow's blast radius even for a landing beyond 10 m.
+	var route := NavigationServer3D.map_get_path(p.get_world_3d().navigation_map, p._leap_to, _player().global_position, true, _dir().nav_mask)
+	if route.size() >= 2:
+		_place(route[0].move_toward(route[1], 4.0))
+	var landed: bool = await _until(func() -> bool: return enc.arrival_done, 3.0)
+	_check(landed and p.global_position.distance_to(p._leap_to) < 0.25, "he leaps down from the headframe and lands on his mark")
 	_check(enc.lines_said.has("PAU_PA_01"), "WHERE'S MY SQUAD?! over the PA")
 	_check(enc.craters.size() >= 1, "the crater decal stays")
 	_check(enc.knocked.has(_player().player_id), "the crater knocks the player down (within 10 m)")
@@ -288,6 +296,19 @@ func _case_on() -> void:
 	await _until(func() -> bool: return RoundManager.state == RoundManager.State.ROUND, 6.0)
 	await _secs(1.0)
 	_check(enc.paul() == null or not enc.paul().is_active(), "no PAUL on a later round (his death is never undone)")
+	# A player inside the Core Vault must still leave him a reachable ambush
+	# outside the entrance. His former wait point was inside a turbine.
+	GameState.open_zone(&"G_GENERATOR")
+	GameState.open_zone(&"I_CORE")
+	_dir().recompute_nav_mask()
+	_place(Vector3(28, -18, 106))
+	await get_tree().physics_frame
+	var ambush := Vector3.INF
+	for attempt: int in 5:
+		ambush = enc._landing_point(enc.cfg["arena"])
+		if ambush.is_finite():
+			break
+	_check(ambush.is_finite() and ZoneVolume.zone_at(get_tree(), ambush) == &"G_GENERATOR", "he can wait outside the vault at %s" % str(ambush))
 
 
 # ================================================================== case BOTS

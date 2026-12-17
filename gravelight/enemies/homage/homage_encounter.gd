@@ -233,6 +233,7 @@ func begin(r: int) -> void:
 	RoundManager.reserve_round(r)
 	RoundManager.round_total = horde_count(RoundManager.round_total, cfg)
 	RoundManager.to_spawn = mini(RoundManager.to_spawn, RoundManager.round_total)
+	RoundManager.stage(self, true)
 	RoundManager.reserve_alive(1)
 	reserved_left = 1
 	if director != null:
@@ -288,6 +289,7 @@ func adopt(b: HomageBoss, health: float, at_pos: Vector3) -> void:
 	director.add_extra(b)
 	b.spawn_homage(at_pos, health)
 	boss = b
+	RoundManager.stage(self, false)
 	spawn_t = t
 	visits += 1
 	if bots_alone:
@@ -322,6 +324,7 @@ func leave() -> void:
 		boss.retreat()
 	if hud != null and is_instance_valid(hud):
 		hud.strike(boss_id, false)
+	RoundManager.stage(self, false)
 	RoundManager.release_alive(reserved_left)
 	reserved_left = 0
 	RoundManager.unreserve_round(event_round)

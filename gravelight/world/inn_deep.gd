@@ -108,7 +108,7 @@ func _ready() -> void:
 	ammo.position = Vector3(1.8,-10,21.2)
 	add_child(ammo)
 	device("deep_light","Restore mine power",Vector3(2,-19,6.6))
-	device("deep_record","Read the surveyor's last page",Vector3(29.04,-27,11.55))
+	device("deep_record","Read the surveyor's last page",Vector3(28.75,-27,10.0))
 	for i in Bell.PLACES.size():
 		var bell := Bell.new()
 		bell.name = "Bell_%d" % i
@@ -129,17 +129,26 @@ func _ready() -> void:
 	quest_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	quest_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	quest_hint.position.y = 82
-	Props.obox(self,Vector3(2,-17.7,6.53),Vector3(0.81,1.12,0.41),"iron")
+	# Mount the switch and its sign on the north wall (z = 6.24).
+	Props.obox(self,Vector3(2,-17.7,6.48),Vector3(0.81,1.12,0.52),"iron")
 	Props.obox(self,Vector3(2,-17.5,6.92),Vector3(0.14,0.62,0.18),"beam",Vector3(33,0,0))
-	inscription("PUMP  /  POWER",Vector3(2,-16.76,6.89))
-	inscription("19 XII   We stopped the pump.\nI still heard it breathing.\nI cut a root. It bled salt.",Vector3(29.08,-25.55,11.55)).rotation.y = -PI/2
-	inscription("Lower survey  ↓   Break the east seal.",Vector3(16,-17.55,6.64))
+	Props.obox(self,Vector3(2,-16.76,6.28),Vector3(1.38,0.27,0.12),"beam")
+	inscription("PUMP  /  POWER",Vector3(2,-16.76,6.348))
+	# A survey stake carries the last entry clear of the uneven rock face.
+	Props.obox(self,Vector3(29.23,-26.1,10.0),Vector3(0.12,1.8,0.13),"beam")
+	Props.obox(self,Vector3(29.14,-25.55,10.0),Vector3(0.11,0.48,1.03),"planks")
+	var record := inscription("19 XII   We stopped the pump.\nI still heard it breathing.\nI cut a root. It bled salt.",Vector3(29.077,-25.55,10.0))
+	record.rotation.y = -PI/2
+	record.pixel_size = 0.00195
+	Props.obox(self,Vector3(16.23,-16.32,6.28),Vector3(2.44,0.23,0.12),"beam")
+	inscription("Lower survey  ↓   Break the east seal.",Vector3(16.23,-16.32,6.348)).pixel_size = 0.00345
 	Props.obox(self,Vector3(10,0.78,40.899),Vector3(1.05,0.31,0.087),"beam")
 	Props.stencil(self,Vector3(10,0.78,40.85),0,"WELL   /   I",29,Color("f6d099"))
 	Props.obox(self,Vector3(29.39,-2.44,-46.8),Vector3(0.092,0.21,1.41),"beam")
 	Props.stencil(self,Vector3(29.33,-2.44,-46.8),90,"OSSUARY   /   I",29,Color("ffcf83"))
 	small_moments()
 	wayfinding()
+	preload("res://gravelight/world/deep_solids.gd").collect(self, self, true, true)
 	local_lamp = OmniLight3D.new()
 	local_lamp.light_color = Color("9db4c4")
 	local_lamp.omni_range = 7.2
@@ -259,8 +268,8 @@ func wayfinding() -> void:
 		var anchor := Node3D.new()
 		gen.groups[row[0]].add_child(anchor)
 		anchor.rotation_degrees.y = row[1]
-		Props.obox(anchor, Vector3(0,2.73,-3.44), Vector3(2.0,0.32,0.075), "beam")
-		var sign_text := Interactable.add_label(anchor, row[2], Vector3(0,2.73,-3.392), 39, Color("f4dca6"))
+		Props.obox(anchor, Vector3(0,2.73,-3.48), Vector3(2.0,0.32,0.075), "beam")
+		var sign_text := Interactable.add_label(anchor, row[2], Vector3(0,2.73,-3.432), 39, Color("f4dca6"))
 		sign_text.rotation.y = 0.0
 		sign_text.visibility_range_end = 16.0
 
@@ -340,7 +349,7 @@ func build_route(k: String, row: Array) -> void:
 		Props.obox(ladder,Vector3(-0.57,y,0.66),Vector3(0.103,0.25,0.042),"bulb_warm")
 		for dy: float in [-0.078,0.0,0.078]:
 			Props.obox(ladder,Vector3(-0.57,y+dy,0.63),Vector3(0.14,0.012,0.018),"iron")
-		Props.obox(ladder,Vector3(0.56,y,0.731),Vector3(0.21,0.133,0.053),"yellow_paint")
+		Props.obox(ladder,Vector3(0.56,y,0.754),Vector3(0.21,0.133,0.066),"yellow_paint")
 	# Iron bands give a visible cadence to the descent.
 	for j in floori(span/1.4):
 		Props.obox(ladder,Vector3(0,start+j*1.4+0.5,0.783),Vector3(1.58,0.1,0.055),"iron")
@@ -356,6 +365,7 @@ func build_route(k: String, row: Array) -> void:
 			for side: float in [-1,1]:
 				Props.obox(ladder,Vector3(side*0.82,y+2.54,0),Vector3(0.13,0.13,1.83),"iron")
 			Props.cyl(ladder,Vector3(-0.86,y+1.2,-0.4),0.31,0.43,"iron",Vector3(0,0,90))
+	preload("res://gravelight/world/deep_solids.gd").collect(ladder, ladder, true)
 	Props.bake(ladder)
 	for down: bool in [true,false]:
 		var passage := Passage.new()

@@ -3,8 +3,8 @@ extends Node
 ## launch keep their own state, even during an incoming round-eight strike.
 const Chart := preload("res://gravelight/world/rocket/strike_chart.gd")
 const INTERVAL := 8
-const NOTICE := 8.0
-const DESCENT := 3.0
+const NOTICE := 5.0
+const DESCENT := 0.90
 signal arrived(point: Vector3)
 
 var last_round := 0
@@ -19,6 +19,23 @@ var _rng := RandomNumberGenerator.new()
 
 static func due(number: int, previous: int) -> bool:
 	return number > previous and number > 0 and number % INTERVAL == 0
+
+
+## The returning prop is inverted. Both views use the same accelerating
+## animation, sampled from the host countdown rather than accumulated speed.
+static func approach(at: Vector3, left: float) -> Vector3:
+	var u := clampf(left / DESCENT, 0.0, 1.0)
+	return at + Vector3.UP * (13.9 + 117.0 * u * (1.75 - 0.75 * u))
+
+
+static func incoming_visual(parent: Node, at: Vector3, left: float) -> Node3D:
+	var model := V2Model.rocket()
+	model.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	parent.add_child(model)
+	model.global_rotation.z = PI
+	model.global_position = approach(at, left)
+	Props.smoke(model, Vector3(0,-0.2,0), 0.94, 4.5, 23)
+	return model
 
 
 ## Pick a surface district first so the long runway does not absorb most hits.
@@ -96,7 +113,7 @@ func net_warning(site: Vector3, duration: float) -> void:
 	_marker = Minimap.add_marker({"pos":site, "kind":"danger", "label":"Incoming", "color":Color("ff8051"), "owner":0, "target":"any"})
 	var inn: bool = Chart.INN.has_point(Vector2(site.x, site.z)) and not get_parent().destroyed
 	var label := "INN COLLAPSE   /   GET OUTSIDE" if inn else "INCOMING   /   " + district.to_upper()
-	_map.hud.show_banner(label, minf(duration, 4.5))
+	_map.hud.show_banner(label, minf(duration, 3.0))
 	AudioDirector.play_2d("a1_siren", -6.0)
 	set_process(true)
 
@@ -109,13 +126,10 @@ func _process(delta: float) -> void:
 	if seconds <= DESCENT and not _descending:
 		_descending = true
 		AudioDirector.play_3d("war_plane_down", point, 3.0)
-		if DisplayServer.get_name() != "headless":
-			_visual = V2Model.rocket()
-			add_child(_visual)
-			_visual.rotation.z = PI
-			Props.smoke(_visual, Vector3(0,-0.2,0), 0.94, 4.5, 23)
+		if seconds > 0.0 and DisplayServer.get_name() != "headless":
+			_visual = incoming_visual(self, point, seconds)
 	if is_instance_valid(_visual):
-		_visual.global_position = point + Vector3.UP * (13.9 + seconds * 39.0)
+		_visual.global_position = approach(point, seconds)
 	if seconds <= 0.0:
 		finish()
 		if Net.is_authority():

@@ -238,9 +238,9 @@
         -0.37
       ],
       "weapons.weapons.ptrs41.feel.hip": [
-        0.11,
-        -0.11,
-        -0.29
+        0.126,
+        -0.119,
+        -0.31
       ],
       "weapons.weapons.flamethrower.feel.hip": [
         0.09,
@@ -253,14 +253,14 @@
         -0.28
       ],
       "weapons.weapons.elmsfeuer.feel.hip": [
-        0.1,
-        -0.085,
-        -0.32
+        0.145,
+        -0.135,
+        -0.374
       ],
       "weapons.weapons.totenglocke.feel.hip": [
-        0.18,
-        -0.16,
-        -0.42
+        0.216,
+        -0.203,
+        -0.432
       ],
       "weapons.weapons.lodestone.feel.hip": [
         0.14,
@@ -271,6 +271,56 @@
         0.135,
         -0.18,
         -0.4
+      ],
+      "weapons.weapons.webley.feel.hip": [
+        0.081,
+        -0.078,
+        -0.258
+      ],
+      "weapons.weapons.gewehr43.feel.hip": [
+        0.106,
+        -0.105,
+        -0.314
+      ],
+      "weapons.weapons.stg44.feel.hip": [
+        0.147,
+        -0.144,
+        -0.38
+      ],
+      "weapons.weapons.ppsh41.feel.hip": [
+        0.117,
+        -0.113,
+        -0.332
+      ],
+      "weapons.weapons.bellwether.feel.hip": [
+        0.117,
+        -0.113,
+        -0.332
+      ],
+      "weapons.weapons.mg42.feel.hip": [
+        0.138,
+        -0.142,
+        -0.365
+      ],
+      "weapons.weapons.m1919.feel.hip": [
+        0.132,
+        -0.13,
+        -0.35
+      ],
+      "weapons.weapons.fg42.feel.hip": [
+        0.172,
+        -0.181,
+        -0.42
+      ],
+      "weapons.weapons.bren.feel.hip": [
+        0.17,
+        -0.201,
+        -0.42
+      ],
+      "weapons.weapons.springfield.feel.hip": [
+        0.111,
+        -0.109,
+        -0.33
       ]
     }
   }

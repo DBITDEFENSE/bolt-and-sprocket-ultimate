@@ -382,7 +382,7 @@ func _run() -> void:
 	await _frames(2)
 	_check(tp != null and tp.is_active() and tp.global_position.distance_to(Vector3(-40, LAB_Y, 130)) < 3.0, "the Test Pilot is summoned at the hall anchor (%s)" % (str(tp.global_position) if tp != null else "none"))
 	_check(tp.max_hp >= 32000.0, "his health is 32,000 scaled (%d)" % int(tp.max_hp))
-	_check(RoundManager.alive - _dir.active_zombies().size() == 1, "while he stands the round counts him twice (alive %d, bodies %d)" % [RoundManager.alive, _dir.active_zombies().size()])
+	_check(RoundManager.alive == _dir.active_zombies().size() and RoundManager.alive > 0, "while he stands the round counts him once (alive %d, bodies %d)" % [RoundManager.alive, _dir.active_zombies().size()])
 	var leaped: bool = await _until(func() -> bool: return tp.landings >= 1, 15.0)
 	_check(leaped and tp.pstate in [TestPilot.P.LAND, TestPilot.P.VULN, TestPilot.P.IDLE, TestPilot.P.CROUCH, TestPilot.P.AIR], "he leaped and landed (leaps %d, landings %d)" % [tp.leaps_done, tp.landings])
 	_check(tp.global_position.distance_to(_p.global_position) < 8.0, "he landed on the player (%.1f m)" % tp.global_position.distance_to(_p.global_position))
@@ -400,11 +400,21 @@ func _run() -> void:
 	var lake: bool = await _until(func() -> bool: return tp.on_lake or GameState.has_flag(&"pilot_on_lake"), 20.0)
 	_check(lake, "he took the fight up to the lake bed (pilot_on_lake)")
 	tp.retreat()
-	var gone: bool = await _until(func() -> bool: return not is_instance_valid(tp) or tp.gone, 6.0)
+	var retiring: WeakRef = weakref(tp)
+	var gone: bool = await _until(func() -> bool: return retiring.get_ref() == null or retiring.get_ref().gone, 6.0)
 	await _secs(0.5)
-	_check(gone and RoundManager.alive == _dir.active_zombies().size(), "a retreat releases both counts (alive %d, bodies %d)" % [RoundManager.alive, _dir.active_zombies().size()])
-	tp = _dir.summon_boss(&"testpilot", Vector3.ZERO) as TestPilot
-	ac.boss = tp
+	_check(gone and RoundManager.alive == _dir.active_zombies().size(), "a retreat removes the boss from the living count (alive %d, bodies %d)" % [RoundManager.alive, _dir.active_zombies().size()])
+	ac.boss = null
+	ac._spawn_boss()
+	await _until(func() -> bool: return is_instance_valid(ac.boss), 4.0)
+	tp = ac.boss as TestPilot
+	if not is_instance_valid(tp):
+		_check(false, "scheduled Test Pilot arrived")
+		_finish()
+		return
+	var separation := tp.global_position.distance_to(_map.player.global_position)
+	var bounds: Dictionary = GLData.table("rounds").boss_spawn
+	_check(separation >= float(bounds.min_m) and separation <= float(bounds.max_m), "Test Pilot returned close (%.2f m)" % separation)
 	await _frames(2)
 	_powerups.clear()
 	tp.debug_kill(1)

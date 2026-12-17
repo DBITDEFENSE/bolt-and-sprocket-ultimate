@@ -14,12 +14,19 @@ extends BuildablePart
 const SIZES: Dictionary = {&"stand": Vector3(1.2, 1.4, 4.2), &"crate": Vector3(1.6, 1.4, 2.6), &"pallet": Vector3(1.4, 1.2, 1.4)}
 
 
+func _pickup_size() -> Vector3:
+	# The two main wheels are exported together with their in-flight spacing.
+	if part_id == &"ho_main_gear":
+		return Vector3(3.85, 1.55, 1.4)
+	return SIZES.get(base, Vector3(1.2, 1.2, 1.2))
+
+
 func _ready() -> void:
 	buildable_id = &"ho229"
 	super._ready()
 	add_to_group(&"ho229_parts")
 	# a bigger use box than a small bench part: these are big things on stands
-	var sz: Vector3 = SIZES.get(base, Vector3(1.2, 1.2, 1.2))
+	var sz := _pickup_size()
 	if area != null and area.get_child_count() > 0:
 		var cs: CollisionShape3D = area.get_child(0) as CollisionShape3D
 		(cs.shape as BoxShape3D).size = sz
@@ -72,7 +79,7 @@ func build_greybox() -> void:
 
 ## Draws what the part stands on; returns its top's height.
 func _base_look(holder: Node3D) -> float:
-	var sz: Vector3 = SIZES.get(base, Vector3(1.2, 1.2, 1.2))
+	var sz := _pickup_size()
 	match base:
 		&"stand":
 			for sx: float in [-0.4, 0.4]:
@@ -92,6 +99,7 @@ func _base_look(holder: Node3D) -> float:
 
 static func _blk(parent: Node3D, c: Vector3, s: Vector3, col: Color) -> void:
 	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.set_meta(&"objective_base", true)
 	var bm: BoxMesh = BoxMesh.new()
 	bm.size = s
 	mi.mesh = bm

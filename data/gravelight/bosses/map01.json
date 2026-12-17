@@ -124,16 +124,15 @@
     "lift_top": [25.0, 0.0, 50.0],
     "lift_bottom": [25.0, -12.0, 57.0],
     "vault_box": [17.0, -19.5, 82.0, 77.0, -12.4, 139.0],
-    "wait_point": [62.0, -12.0, 71.0]
+    "wait_point": [44.5, -12.0, 78.0]
    },
    "arrival": {
-    "_doc": "Section 5.2: the headframe shakes (shake_s), the PA roar at pa_at, the Operator at opr_at, the leap from the head platform at leap_at, flight leap_s, the crater at land_point knocks down every player within knockdown_radius for knockdown_s (no damage), then the title card. radio_room: where the torn-off door lies (cosmetic).",
+    "_doc": "The headframe shakes (shake_s), the PA roar at pa_at, the Operator at opr_at, the leap from the head platform at leap_at, flight leap_s. The landing uses rounds.boss_spawn near the squad. The crater knocks down every player within knockdown_radius for knockdown_s (no damage), then the title card. radio_room_door places the torn-off door (cosmetic).",
     "shake_s": 3.0,
     "pa_at": 0.6,
     "opr_at": 3.0,
     "leap_at": 3.6,
     "leap_s": 1.1,
-    "land_point": [20.0, 0.0, 26.0],
     "knockdown_radius": 10.0,
     "knockdown_s": 0.8,
     "radio_room_door": [-9.0, 3.8, 16.2]

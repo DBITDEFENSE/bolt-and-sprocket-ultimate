@@ -18,7 +18,7 @@ func before_all() -> void:
 
 
 func before_each() -> void:
-	_saved = {"rcm": GLSettings.values.get("reduce_camera_motion", false), "shake": GLSettings.values.get("screen_shake", 1.0)}
+	_saved = {"bob": GLSettings.values.get("head_bob", true), "rcm": GLSettings.values.get("reduce_camera_motion", false), "shake": GLSettings.values.get("screen_shake", 1.0)}
 	GameState.gravity_scale = 1.0
 	_host = Node3D.new()
 	add_child_autofree(_host)
@@ -29,6 +29,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	GLSettings.values["head_bob"] = _saved["bob"]
 	GLSettings.values["reduce_camera_motion"] = _saved["rcm"]
 	GLSettings.values["screen_shake"] = _saved["shake"]
 	GLFeel.reset()
@@ -194,6 +195,22 @@ func test_classic_keeps_the_old_sideways_recovery() -> void:
 	for i: int in 180:
 		_p.call("_update_camera", 1.0 / 60.0)
 	assert_almost_eq(rad_to_deg(_p.rotation.y), 2.0, 0.05, "Classic: the recovery still returns the whole drift (the game as it played before UPDATE 25)")
+
+
+func test_head_bob_can_be_disabled_independently() -> void:
+	GLSettings.values["reduce_camera_motion"] = false
+	GLSettings.values["head_bob"] = false
+	_zero_springs()
+	_p._bob_k = 0.02
+	_p._step_dist = 0.5
+	_p._update_camera(1.0 / 60.0)
+	assert_almost_eq(_p.head.position.x, 0.0, 0.0001)
+	assert_almost_eq(_p.head.position.y, _p._eye, 0.0001)
+	assert_eq(_p.camera_motion_scale(), 1.0)
+	_p.land_dip(9.0)
+	for frame: int in 6:
+		_p._update_camera(1.0 / 60.0)
+	assert_gt(absf(_p.head.position.y - _p._eye), 0.005)
 
 
 func test_reduce_camera_motion_takes_bob_roll_and_dip_to_zero() -> void:

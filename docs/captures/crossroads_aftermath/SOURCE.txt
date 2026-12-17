@@ -11,3 +11,16 @@ strikes four roofs in sequence and triggers the inn collapse.
 widow.png is the unedited 1280x720 view from the final --shots run on the
 default Forward+ renderer. It shows the relocated NPC in the ruined inn.
 Game use: Visual QA and project documentation. Excluded from game imports.
+
+Title: Crossroads yard impact preview
+Author: GRAVELIGHT project
+Source: gravelight/tools_src/smoke_impact_cycle.tscn -- --burst
+License: Project captures with the original underlying asset terms in ASSETS.md
+Credit line: GRAVELIGHT
+Downloaded: No
+Files used: impact.mp4 is a 5.3-second excerpt of the Godot 4.7.2 Forward+
+movie capture of the in-game effect, 1920x1080 at 60 fps and normal speed.
+The view is a fixed camera in the yard. The capture skips the desk and
+launch sequence. Audio is the live game mix, with a short fade at either
+end of the clip. Encoded locally with FFmpeg as H.264 and AAC.
+Game use: Visual and audio QA only, excluded from game imports.

@@ -9,9 +9,9 @@ extends CharacterBody3D
 ## rule: at speed the hands rest on the bars until the weapon is wanted, the speed opens the cone and shakes the
 ## view). The headlamp is lit while it is ridden (a spot light without a shadow), the engine's note follows the speed.
 ## In a zombie game: zombies ignore it and cannot hurt it (its body is on the map-edge layer: players and bots are
-## stopped by it, zombies and shots pass); ridden at speed into one of the dead it flings it aside (damage on landing,
-## more the faster, a cooldown, some of its speed lost; bosses are not shoved); running into a wall at speed stops it
-## dead with a knock. A rider can be hit and is put off beside it when downed (or knocked down). It is only ridden on
+## stopped by it, zombies and shots pass); ridden at speed into one of the dead it flings it aside (damage on contact,
+## more the faster, a cooldown, some of its speed lost; bosses are not shoved); running into a wall damages it
+## and disables it at zero HP until repaired. A rider can be hit and is put off beside it when downed (or knocked down). It is only ridden on
 ## open ground in its zones, including Crossroads interiors, stairs and hoists. A move
 ## outside is refused. Left alone it stays where it was left; after a while with nobody near (or at once if the
 ## round-30 Sherman parks over it) the host puts it back on its stand.
@@ -60,8 +60,11 @@ var _to: Vector3 = Vector3.ZERO
 var _last_ok: Vector3 = Vector3.ZERO
 var _idle: float = 0.0
 var _park_t: float = 0.0
-var _trample_cd: float = 0.0
-var _blocked_t: float = 0.0
+var _ram_cooldowns: Dictionary = {}
+var health := 100.0
+var max_health := 100.0
+var _crash_cd := 0.0
+var _rail: CollisionShape3D
 var _hold_t: float = 0.0
 var _use_released: bool = false
 var _since_weapon: float = 99.0
@@ -103,6 +106,8 @@ func _init() -> void:
 
 func _ready() -> void:
 	_r = _blk("ride")
+	max_health = float(_blk("crash")["health"])
+	health = max_health
 	add_to_group(&"motorcycles")
 	var bd: Dictionary = _blk("body")
 	var sz: Array = bd.get("size", [0.7, 1.05, 2.15])
@@ -118,6 +123,16 @@ func _ready() -> void:
 		tire.height = float(sz[1])
 		cs.shape = tire
 		cs.position.z = 0.0
+		# Keep the central tire for slopes. This high, narrow hull covers both
+		# ends while leaving the lower edge free to follow walkable ramps.
+		_rail = CollisionShape3D.new()
+		var rail_shape := CapsuleShape3D.new()
+		rail_shape.radius = 0.18
+		rail_shape.height = 2.20
+		_rail.shape = rail_shape
+		_rail.rotation.x = PI * 0.5
+		_rail.position.y = 0.96
+		add_child(_rail)
 	add_child(cs)
 	_build_picture()
 	use = MotorcycleUse.new()
@@ -141,6 +156,15 @@ func _ready() -> void:
 	if _engine != null:
 		_engine.position = Vector3(0, 0.45, 0.0)
 	_place_picture(1.0)
+
+
+func fit_upgrades(levels: Dictionary) -> void:
+	_r = MotorcycleRules.tuned_ride(levels)
+	var previous := max_health
+	max_health = float(_blk("crash").health) + int(levels.get("armor", 0)) * float(_blk("garage").armor.hp)
+	# Armor adds usable capacity. It cannot secretly repair a disabled bike.
+	if health > 0.0:
+		health = clampf(health + max_health - previous, 0.0, max_health)
 
 
 func _blk(key: String) -> Dictionary:
@@ -213,6 +237,8 @@ func lamp_on() -> bool:
 func prompt_for(p: Player) -> String:
 	if p == null or rider != null:
 		return ""
+	if health <= 0.0:
+		return "Krad disabled   Hold [%s] to repair (%ds)" % [Interactable.prompt_key(&"interact"), int(_blk("crash")["repair_s"])]
 	return "Hold [%s] to ride the Krad" % Interactable.prompt_key(&"interact")
 
 
@@ -227,6 +253,11 @@ func can_use(p: Player) -> bool:
 ## The host's (or solo's) decision: get on, or the rider gets off. Mirrored to every client.
 func on_use(p: Player) -> void:
 	if not can_use(p):
+		return
+	if health <= 0.0:
+		if Net.is_authority():
+			_set_health(max_health)
+			_sound("start", -5.0)
 		return
 	if rider == null:
 		_begin_mount(p)
@@ -420,7 +451,11 @@ func dismount_spot() -> Vector3:
 
 func _physics_process(delta: float) -> void:
 	_t += delta
-	_trample_cd = maxf(0.0, _trample_cd - delta)
+	_crash_cd = maxf(0.0, _crash_cd - delta)
+	for id in _ram_cooldowns.keys():
+		_ram_cooldowns[id] -= delta
+		if _ram_cooldowns[id] <= 0.0:
+			_ram_cooldowns.erase(id)
 	_prev_pos = global_position
 	_prev_yaw = rotation.y
 	if rider != null and (not is_instance_valid(rider) or not rider.is_inside_tree()):
@@ -506,6 +541,8 @@ func drive(throttle: float, steer_in: float, boost: bool, delta: float) -> void:
 	yaw_rate = steer * MotorcycleRules.turn_rate(speed, _r) * (1.0 if speed >= 0.0 else -1.0)
 	if routes != null and absf(speed) < 0.35 and absf(throttle) < 0.1:
 		yaw_rate = steer * 1.9 # Walk it around on the spot in narrow rooms.
+	if not is_zero_approx(yaw_rate) and not frame_clear(global_position, rotation.y - yaw_rate * delta):
+		yaw_rate = 0.0
 	rotation.y -= yaw_rate * delta
 	lean = MotorcycleRules.lean_for(speed, yaw_rate, _r)
 	_move(delta)
@@ -529,15 +566,25 @@ func _move(delta: float) -> void:
 	if routes != null:
 		routes.climb_lip(before, fwd * speed * delta)
 	var moved: float = Horse._flat(global_position, before)
-	# a wall, a fence, a wreck: fast, it stops dead with a knock; slow, it is held
-	if absf(speed) > 0.6 and moved < absf(speed) * delta * 0.35:
-		_blocked_t += delta
-		if absf(was) >= float(_blk("crash").get("crash_speed", 7.0)):
-			_crash(was)
-		elif _blocked_t > 0.15:
-			speed *= 0.4
-	else:
-		_blocked_t = 0.0
+	# Only the component travelling into a wall does damage. A ramp, a
+	# co-op player or a zone rejection must never count as a building.
+	var impact := 0.0
+	for i in get_slide_collision_count():
+		var contact := get_slide_collision(i)
+		for j in contact.get_collision_count():
+			var normal := contact.get_normal(j)
+			if absf(normal.y) < 0.6 and contact.get_collider(j) is StaticBody3D:
+				impact = maxf(impact, -normal.dot(fwd) * was)
+	# A stair lip can report a steep contact even after a successful step.
+	# Ignore it when the wheels have climbed and continued up the ramp.
+	var uphill := global_position.y > before.y + 0.002 and is_on_floor()
+	var advance := (global_position - before).dot(fwd) * signf(was)
+	if uphill and advance > absf(was) * delta * 0.25:
+		impact = 0.0
+	if impact >= float(_blk("crash")["crash_speed"]):
+		_crash(impact)
+	elif absf(speed) > 0.6 and moved < absf(speed) * delta * 0.35:
+		speed *= 0.4
 	if absf(speed) > 0.05 or not is_on_floor():
 		# its place, its front wheel and its back wheel: all three on its ground
 		var ahead: Vector3 = fwd * (0.95 if speed >= 0.0 else -0.85)
@@ -554,13 +601,78 @@ func _move(delta: float) -> void:
 			speed = 0.0
 
 
-func _crash(was: float) -> void:
+func frame_clear(at: Vector3, yaw: float) -> bool:
+	if _rail == null:
+		return true
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _rail.shape
+	q.transform = Transform3D(Basis(Vector3.UP, yaw), at) * _rail.transform
+	q.collision_mask = MASK
+	var omit: Array[RID] = [get_rid()]
+	if rider != null:
+		omit.append(rider.get_rid())
+	q.exclude = omit
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+func _crash(impact: float) -> void:
+	speed = 0.0 if impact >= absf(speed) * 0.8 else move_toward(speed, 0.0, impact)
+	if _crash_cd > 0.0 or rider == null:
+		return
 	crashes += 1
-	speed = 0.0
-	_blocked_t = 0.0
 	_sound("crash", -2.0)
-	if rider != null and rider.is_local and rider.carry == self:
-		rider.land_dip(clampf(absf(was) * 0.5, 3.0, 8.0))
+	if rider.is_local and rider.carry == self:
+		rider.land_dip(clampf(impact * 0.6, 4.0, 9.0))
+	if Net.is_authority():
+		net_by_crash(rider.player_id, impact)
+	elif Net.session != null:
+		_crash_cd = 0.3
+		Net.session.request_call(self, &"net_by_crash", [impact])
+
+
+func net_callable() -> Array:
+	return ["net_by_crash"]
+
+
+# As with movement, the local rider detects contact. Only the host changes HP.
+func net_by_crash(pid: int, impact: float) -> void:
+	if not Net.is_authority() or not seated() or rider == null or rider.player_id != pid or _crash_cd > 0.0:
+		return
+	var damage := MotorcycleRules.crash_damage(minf(impact, float(_r["boost_speed"])), _blk("crash"))
+	if damage <= 0.0:
+		return
+	_crash_cd = 0.3
+	_set_health(health - damage)
+
+
+func _set_health(value: float) -> void:
+	net_health(value)
+	Net.mirror(self, &"net_health", [health])
+
+
+# Rejoining can miss both a previous damage event and an off-site dismount.
+# Send capacity too, so the next upgrade snapshot cannot grant armor twice.
+func ride_snapshot() -> Dictionary:
+	return {"at": global_position, "yaw": rotation.y, "hp": health, "cap": max_health,
+		"rider": rider.player_id if rider != null and mode != Mode.DISMOUNTING else 0}
+
+
+func restore_ride(data: Dictionary) -> void:
+	max_health = data.cap
+	net_health(data.hp)
+	if rider == null:
+		if data.rider > 0 and health > 0.0:
+			net_mount(data.rider, data.at, data.yaw)
+		else:
+			net_park(data.at, data.yaw)
+
+
+func net_health(value: float) -> void:
+	health = clampf(value, 0.0, max_health)
+	if health <= 0.0:
+		speed = 0.0
+		_force_off()
+
 
 
 ## True when it may stand at `at` (MotorcycleRules.may_stand): one of its zones, open, near its stand's height. A
@@ -574,40 +686,71 @@ func _may_stand(at: Vector3) -> bool:
 	return MotorcycleRules.may_stand(z, GameState.is_zone_open(z), at.y, home_pos.y, zones, _blk("bounds"))
 
 
-## Riding into the dead at speed: the first within reach of the front wheel is flung aside (hurt where it lands,
-## harder the faster), the machine loses some speed, and it does not happen again for a moment. Bosses are not shoved.
+## The host scores each victim through the regular damage path. Simultaneous
+## contacts share impact speed, then each takes momentum off the bike.
 func _trample() -> void:
-	var tc: Dictionary = _blk("trample")
-	var hit: Dictionary = MotorcycleRules.trample(speed, _trample_cd, tc, _r)
-	if hit.is_empty() or not Net.is_authority():
+	if not Net.is_authority() or rider == null:
 		return
-	var dir: Node = get_tree().get_first_node_in_group(&"director")
+	var tc := _blk("trample")
+	var hit := MotorcycleRules.trample(speed, 0.0, tc, _r)
+	if hit.is_empty():
+		return
+	var dir := get_tree().get_first_node_in_group(&"director")
 	if dir == null or not dir.has_method("active_zombies"):
 		return
-	var fwd: Vector3 = -global_basis.z
-	if speed < 0.0:
-		fwd = -fwd
-	var nose: Vector3 = global_position + fwd * 0.95
+	var fwd := -global_basis.z * signf(speed)
+	var nose := global_position + fwd * 0.84
+	var from := _prev_pos + fwd * 0.84
+	# Don't sweep through a lift ride or a replicated position correction.
+	if from.distance_squared_to(nose) > 2.25:
+		return
+	var keep := 1.0
 	for z: Variant in dir.call("active_zombies"):
-		var zn: Zombie = z as Zombie
-		if zn == null or zn is HomageBoss or zn is Foreman or zn is Screamer:
+		var zn := z as Zombie
+		if zn == null or zn is HomageBoss or zn is Foreman or zn is Screamer or not zn.is_active():
 			continue
-		if Horse._flat(zn.global_position, nose) > float(tc.get("radius", 1.15)) or absf(zn.global_position.y - global_position.y) > 1.2:
+		var id := zn.get_instance_id()
+		if _ram_cooldowns.has(id) or absf(zn.global_position.y - global_position.y) > 1.2:
 			continue
-		var side: Vector3 = zn.global_position - global_position
-		side.y = 0.0
-		side = side - fwd * side.dot(fwd)
+		var foot := zn.global_position
+		foot.y = nose.y
+		var nearest := Geometry3D.get_closest_point_to_segment(foot, from, nose) if from != nose else nose
+		if foot.distance_to(nearest) > float(tc["radius"]):
+			continue
+		var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.65,
+			foot + Vector3.UP * 0.65, Zombie.LAYER_WORLD | Zombie.LAYER_DOOR)
+		if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+			continue
+		var side := (foot - global_position).slide(fwd)
 		if side.length() < 0.05:
 			side = fwd.cross(Vector3.UP) * (1.0 if randf() < 0.5 else -1.0)
-		var push: Vector3 = (fwd * 0.45 + side.normalized()).normalized() * float(hit["push"])
-		zn.external_push(push, float(hit["push_s"]), rider.player_id if rider != null else 0, &"", float(hit["damage"]))
+		var push := (fwd * 0.45 + side.normalized()).normalized() * float(hit["push"])
+		zn.external_push(push, float(hit["push_s"]), rider.player_id)
 		if not zn.is_pushed():
-			continue   # still rising, at a window, on a ladder: it cannot be flung (and costs the machine nothing)
-		speed *= 1.0 - float(hit["slow"])
-		_trample_cd = float(tc.get("cooldown", 0.5))
+			continue
+		_ram_cooldowns[id] = float(tc["cooldown"])
+		var damage := float(hit["damage"])
+		if hit["lethal"]:
+			damage = maxf(damage, zn.hp + 1.0)
+		var hp_before := zn.hp
+		var killed := zn.take_damage(damage, &"torso", &"", rider.player_id, &"ram", true)
+		if not killed:
+			if zn.hp >= hp_before:
+				continue
+			zn.force_stagger()
+		keep *= 1.0 - float(hit["slow"])
 		tramples += 1
-		AudioDirector.play_3d("impact_flesh", zn.global_position + Vector3.UP, 2.0)
-		return
+		AudioDirector.play_3d("impact_flesh", foot + Vector3.UP, 2.0)
+	if keep < 1.0:
+		speed *= keep
+		if not rider.is_local:
+			Net.mirror(self, &"net_ram", [rider.player_id, keep])
+
+
+func net_ram(pid: int, keep: float) -> void:
+	if seated() and rider != null and rider.is_local and rider.player_id == pid:
+		speed *= clampf(keep, 0.0, 1.0)
+
 
 
 ## Snow (or grit) thrown up from the back wheel at speed.
@@ -726,6 +869,8 @@ func _tick_ridden(delta: float) -> void:
 			want_off = true
 	var yaw_before: float = rotation.y
 	drive(throttle, st, boost, delta)
+	if not seated():
+		return
 	# the rider turns with the machine and may look round within look_free of its nose
 	p.rotation.y += wrapf(rotation.y - yaw_before, -PI, PI)
 	var free: float = float(_r.get("look_free", 2.2))
@@ -1003,6 +1148,8 @@ class MotorcycleUse extends Interactable:
 		return bike != null and bike.can_use(player)
 
 	func hold_time(_player: Player) -> float:
+		if bike != null and bike.health <= 0.0:
+			return float(MotorcycleRules.block("crash")["repair_s"])
 		return float(MotorcycleRules.block("ride").get("hold_s", 0.4))
 
 	func interact(player: Player) -> void:

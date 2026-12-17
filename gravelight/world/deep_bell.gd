@@ -79,6 +79,7 @@ func build_greybox() -> void:
 	Props.obox(frame,Vector3(0,0.09,0),Vector3(1.08,0.18,0.24),"iron")
 	var plate := Interactable.add_label(frame, PLACES[stage][3], Vector3(0,0.095,0.126), 19, Color("f3d593"))
 	plate.rotation.y = 0.0
+	preload("res://gravelight/world/deep_solids.gd").collect(self, frame)
 	Props.bake(frame)
 	bell = Node3D.new()
 	bell.position.y = 0.91

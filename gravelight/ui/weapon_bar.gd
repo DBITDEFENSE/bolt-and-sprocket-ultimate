@@ -1,9 +1,9 @@
 class_name WeaponBar
 extends Control
 ## UPDATE 25 section 7 (T-356): the weapon bar across the top of the HUD. Your weapon slots (two, three with Packmule
-## Porter) as side-on silhouettes with the active one framed, the magazine and reserve under each, the Crucible tier as
+## Porter) as side-on silhouettes with the active one framed, the Crucible tier as
 ## pips, then the knife and the grenades at the end. The HUD setting `weapon_bar` picks it: "top" (this bar; the
-## classic corner readout is hidden), "corner" (today's HUD, this bar hidden), "off" (neither).
+## active ammunition stays in the corner), "corner" (today's HUD, this bar hidden), "off" (neither).
 ##
 ## The bar polls the holder every frame and redraws only when what it shows changed, so a swap, a shot, a reload, a
 ## pick-up, a Crucible upgrade, a perk gained or lost (the third slot), the last stand's pistol, a carried body, a
@@ -110,7 +110,7 @@ func build_model(p: Player) -> Array:
 		if b >= 0 and active:
 			tag = nm.substr(b + 1).trim_suffix("]")
 		var grey: bool = p.carry_no_weapons or (wh.carry_limited and w.weapon_class() != &"pistol")
-		out.append({"kind": "gun", "id": String(w.id), "active": active, "ammo": "%d | %d" % [w.mag, w.reserve],
+		out.append({"kind": "gun", "id": String(w.id), "active": active, "ammo": "",
 			"pips": w.tier, "tag": tag, "low": w.mag <= int(ceil(w.mag_size() * _c("low_frac"))), "grey": grey, "w": _c("cell_w"),
 			"name": nm})
 	out.append({"kind": "melee", "id": String(wh.melee_id), "active": false, "ammo": "", "pips": 0, "tag": "", "low": false,
@@ -251,6 +251,8 @@ func _draw() -> void:
 		if isz.x > cap:
 			isz *= cap / isz.x
 		var ipos: Vector2 = Vector2(x + (w - isz.x) * 0.5, pad + (ih - isz.y) * 0.5)   # literal-ok: drawing detail (alphas, line widths) of the bar
+		if kind == "gun":
+			ipos.y = (h - isz.y) * 0.5
 		if kind == "gun" and int(c["pips"]) > 0:
 			ipos.x = minf(ipos.x, x + w - pad - isz.x - 2.0 * _c("pip") - 2.0)   # literal-ok: drawing detail (alphas, line widths) of the bar
 			ipos.x = maxf(ipos.x, x + pad)
@@ -261,6 +263,8 @@ func _draw() -> void:
 		else:
 			draw_string(font, Vector2(x, pad + ih * 0.7), str(c.get("name", c["id"])), HORIZONTAL_ALIGNMENT_CENTER, w, tfs, Color(PAPER, dim))   # literal-ok: drawing detail (alphas, line widths) of the bar
 		# Crucible tier: diamonds down the right side, filled for each tier held, hollow for the rest (shape, not colour)
+		if kind == "gun":
+			ipos.y = (h - isz.y) * 0.5
 		if kind == "gun" and int(c["pips"]) > 0:
 			var np: int = WeaponInstance.max_tier()
 			var ps: float = _c("pip")

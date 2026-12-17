@@ -108,6 +108,7 @@ func is_live() -> bool:
 func _set_live(on: bool) -> void:
 	_live = on
 	visible = on
+	preload("res://gravelight/world/objective_highlight.gd").set_live(self, on)
 	if area != null:
 		area.collision_layer = LAYER_INTERACTABLE if on else 0
 
