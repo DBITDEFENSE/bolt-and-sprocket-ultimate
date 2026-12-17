@@ -245,10 +245,11 @@ static func bot_fire(p: Player, w: WeaponInstance, origin: Vector3, fwd: Vector3
 
 func tick(w: WeaponInstance, delta: float, _held: bool, pressed: bool) -> void:
 	_cd = maxf(0.0, _cd - delta)
-	_shiver += delta * 23.0
+	var motion: Dictionary = GLData.table("gunfeel").viewmodel_fit.undertow
+	_shiver += delta * float(motion.shiver_radians_s)
 	if not holder.is_reloading():
-		_pressure = move_toward(_pressure, 1.0 if w.mag > 0 else 0.08, delta * 0.8)
-		_pump_k = move_toward(_pump_k, 0.0, delta * 4.0)
+		_pressure = move_toward(_pressure, 1.0 if w.mag > 0 else float(motion.empty_pressure), delta * float(motion.pressure_speed))
+		_pump_k = move_toward(_pump_k, 0.0, delta * float(motion.pump_return_speed))
 	_press_buf = maxf(0.0, _press_buf - delta)
 	if pressed and _cd > 0.0 and _cd <= WeaponHolder.FIRE_BUFFER:
 		_press_buf = WeaponHolder.FIRE_BUFFER

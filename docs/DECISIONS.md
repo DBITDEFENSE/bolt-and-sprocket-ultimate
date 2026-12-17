@@ -1528,3 +1528,5 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-441** Keep the sandbox offline and local to the range. Separate appearance from passive. Block all profile progression, limit to nine compatible enemy choices and retain real combat and weapon systems.
 
 **T-442** Count unpaused, tracked match time locally, with two-minute checkpoints. Do not estimate hours from older saves. Show whole hours and minutes in the launcher with seconds for short first runs.
+
+**T-451 | Playtest gate**. Move reload clip dimensions and Undertow movement constants to gunfeel.json with their original values. The file audit now covers those lines after the new hand refresh.
