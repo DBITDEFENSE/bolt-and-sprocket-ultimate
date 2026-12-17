@@ -37,7 +37,7 @@ Read [the plan](MASTER_PLAN.md), [decisions](DECISIONS.md) and [open issues](BLO
 
 ## PART 4 - WHOLE-GAME FEEL PASS
 
-- [ ] 4.1 Gun feel
+- [x] 4.1 Gun feel
 - [ ] 4.2 Hit feedback
 - [ ] 4.3 Movement and camera
 - [ ] 4.4 Audio and music

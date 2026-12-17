@@ -65,6 +65,10 @@ var tactical_count: int = 0
 var ads_t: float = 0.0
 var bloom: float = 0.0
 var _fire_cd: float = 0.0
+var _cycle_delay := 0.0
+var _cycle_sound := ""
+var _empty_delay := 0.0
+var _pending_weapon: WeaponInstance
 var _reload_t: float = 0.0
 var _reloading: bool = false
 var _reload_per_round: bool = false
@@ -821,6 +825,9 @@ func tick(delta: float, intent: Dictionary) -> void:
 	var slot_req: int = int(intent.get("slot", -1))
 	if slot_req >= 0 and slot_req < slots.size() and slot_req != current_index and not holstered and not action_block and (not carry_limited or carry_allows(slots[slot_req])):
 		_select(slot_req)
+	w = current()
+	if _pending_weapon != null:
+		_tick_pending_shot(delta,w,action_block or holstered or hands_mode != &"")
 	# Melee
 	_tick_melee(delta, bool(intent.get("melee", false)) and not holstered and hands_mode == &"" and not action_block)
 	# Grenades / tactical
@@ -955,7 +962,7 @@ func _fire(w: WeaponInstance) -> void:
 		_shot_feedback(w)
 		AudioDirector.play_2d(_fire_key(w), -2.0, 0.1)
 		if w.mag <= 0 and w.reserve > 0:
-			get_tree().create_timer(0.3).timeout.connect(start_reload)
+			_defer_empty(w,true)
 		_ammo_warnings(w)
 		return
 	var pellets: int = maxi(1, int(w.data.get("pellets", 1)))
@@ -992,23 +999,63 @@ func _fire(w: WeaponInstance) -> void:
 	_report_fire(0, w.id, cam.global_position, _last_impact)
 	var rc: Dictionary = recoil_cfg(w)
 	bloom = minf(bloom + float(rc.get("bloom", 1.0)) * (1.0 if pellets == 1 else 0.35), float(rc.get("bloom_max", 6.0)))
-	AudioDirector.play_2d(_fire_key(w), float(_feel.get("fire_db", -2.0)))
+	_play_report(w)
 	if not w.kit.is_empty():
 		_kit_fire_layer(w)
 	_glassy_layer(w)
 	_shot_feedback(w)
 	var cyc_mode: String = str(w.data.get("mode", ""))
-	if cyc_mode == "bolt":
-		get_tree().create_timer(0.25).timeout.connect(func() -> void: AudioDirector.play_2d("bolt_cycle", -6.0))
-	elif cyc_mode == "pump":
-		get_tree().create_timer(0.25).timeout.connect(func() -> void: AudioDirector.play_2d("reload_pump", -6.0))
+	if cyc_mode == "bolt" or cyc_mode == "pump":
+		_pending_weapon = w
+		_cycle_delay = GLData.table("gunfeel").report.cycle_s
+		_cycle_sound = "bolt_cycle" if cyc_mode == "bolt" else "reload_pump"
 	_after_shot_anim(w)
 	if w.mag <= 0 and w.reserve > 0:
-		get_tree().create_timer(0.2).timeout.connect(start_reload)
+		_defer_empty(w,false)
 	_ammo_warnings(w)
 
 
 var _warned_low: Dictionary = {}
+
+
+func _play_report(w: WeaponInstance) -> void:
+	var db := float(_feel.get("fire_db", -2.0))
+	var accent: Dictionary = {} if w.is_suppressed() else GLData.table("gunfeel").report.sidearms.get(String(w.base_id()),{})
+	var main := AudioDirector.play_2d(_fire_key(w),db+float(accent.get("gain_db",0)))
+	if not accent.is_empty() and main != null:
+		main.pitch_scale *= float(accent.pitch)
+		AudioDirector.play_2d(accent.tail,accent.tail_db)
+
+
+func _defer_empty(w: WeaponInstance, launcher: bool) -> void:
+	var timing: Dictionary = GLData.table("gunfeel").report
+	_pending_weapon = w
+	_empty_delay = timing.launcher_empty_s if launcher else timing.empty_s
+
+
+func _cancel_pending_shot() -> void:
+	_pending_weapon = null
+	_empty_delay = 0
+	_cycle_delay = 0
+	_cycle_sound = ""
+
+
+# Timed actions belong to a held gun. Swapping away and immediately back
+# must cancel these too, which an identity check alone cannot guarantee.
+func _tick_pending_shot(delta: float,w: WeaponInstance, blocked: bool) -> void:
+	if w == null or w != _pending_weapon:
+		_cancel_pending_shot()
+		return
+	if _cycle_delay > 0:
+		_cycle_delay -= delta
+		if _cycle_delay <= 0 and not blocked:
+			AudioDirector.play_2d(_cycle_sound, GLData.table("gunfeel").report.cycle_db)
+	if _empty_delay > 0 and not blocked:
+		_empty_delay -= delta
+		if _empty_delay <= 0 and w.mag <= 0 and w.reserve > 0:
+			start_reload()
+	if _cycle_delay <= 0 and _empty_delay <= 0:
+		_cancel_pending_shot()
 
 
 ## "fire_<base id>" when the bank has it, else the class sound. Cached per weapon so firing builds no strings.
@@ -1973,6 +2020,11 @@ func _rebuild_gun() -> void:
 
 
 func _rebuild_gun_now() -> void:
+	_cancel_pending_shot()
+	_burst_left = 0
+	_fire_buffer = 0.0
+	_move_fire_buffer = 0.0
+	_reload_queued = false
 	_presentation.reset()
 	if mirror or _vm == null:
 		return
@@ -3690,7 +3742,7 @@ func bot_shot_fx(w: WeaponInstance, origin: Vector3, end: Vector3, hit: bool) ->
 	_camera_punch(w, _shot_ads_k())   # the same punch as a shot of your own; no aim pattern (the brain aims)
 	_vm_kick(1.0)
 	_on_shot_fx(float(_feel.get("flash_time", 0.05)))
-	AudioDirector.play_2d(_fire_key(w), float(_feel.get("fire_db", -2.0)))
+	_play_report(w)
 	if w.mag == 0 and w.mag_size() > 1:
 		AudioDirector.play_2d("last_round_click", -3.0, 0.0)
 	if hit and bool(GLSettings.values.get("hit_sounds", true)):
