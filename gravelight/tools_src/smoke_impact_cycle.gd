@@ -8,6 +8,7 @@ var map: MapRoot
 var desk: Desk
 var fails := 0
 var shots := OS.get_cmdline_user_args().has("--shots")
+var profile := OS.get_cmdline_user_args().has("--profile")
 var burst := OS.get_cmdline_user_args().has("--burst")
 var cam: Camera3D
 
@@ -63,12 +64,37 @@ func yard_burst() -> void:
 	cam.look_at(site + Vector3.UP * 5.4)
 	cam.reset_physics_interpolation()
 	for ui: CanvasLayer in get_tree().root.find_children("*","CanvasLayer",true,false):
-		if not (ui is LookPost or ui is BlastScreen):
+		if not (ui is LookPost or ui is BlastScreen or ui.get_parent() is Desk.Stage):
 			ui.hide()
 	for i in 12:
 		await RenderingServer.frame_post_draw
-	var labels: Array[String] = ["approach", "hit", "010", "030", "070", "140"]
-	var targets: Array[float] = [0.0, 0.10, 0.30, 0.70, 1.40]
+	if profile:
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+		Engine.max_fps = 0
+		for i in 90:
+			await RenderingServer.frame_post_draw
+		var times: Array[float] = []
+		var last := Time.get_ticks_usec()
+		var contact := -1
+		desk._descend(site)
+		for frame in 240:
+			await RenderingServer.frame_post_draw
+			var stamp := Time.get_ticks_usec()
+			times.append(float(stamp-last)/1000.0)
+			last = stamp
+			if contact < 0 and not desk.history.is_empty():
+				contact = frame
+		check(contact >= 0, "contact frame found")
+		if contact > 0:
+			for sample in [["incoming",times.slice(0,contact)],["blast",times.slice(contact,contact+120)]]:
+				var ms: Array = sample[1]
+				var fps := 1000.0 * ms.size() / float(ms.reduce(func(a,b): return a+b))
+				ms.sort()
+				print("[strike-perf] %s fps=%.1f p95=%.2fms max=%.2fms" % [sample[0],fps,ms[floori(ms.size()*0.95)],ms.back()])
+			print("[strike-perf] contact %.2fms" % times[contact])
+		return
+	var labels: Array[String] = ["approach", "hit", "010", "030", "070", "140", "500"]
+	var targets: Array[float] = [0.0, 0.10, 0.30, 0.70, 1.40, 5.0]
 	var images: Array[Image] = []
 	var samples: Array[float] = []
 	images.resize(labels.size())
@@ -87,7 +113,7 @@ func yard_burst() -> void:
 		if desk.history.is_empty():
 			elapsed = -desk.remaining
 			# Keep an earlier frame at low rates if a long tick skips the last 40ms.
-			if desk.remaining > 0.0 and desk.remaining <= maxf(0.04, 1.5 * get_process_delta_time()):
+			if desk.remaining > 0.0 and desk.remaining <= maxf(0.01, 1.05 * get_process_delta_time()):
 				if images[0] == null or samples[0] < -0.04:
 					images[0] = get_viewport().get_texture().get_image()
 					samples[0] = elapsed
@@ -95,8 +121,8 @@ func yard_burst() -> void:
 		if index == 1:
 			elapsed = 0.0
 			print("[impact] contact frame ", Engine.get_frames_drawn())
-			plume = map.get_node_or_null("ImpactPlume") as Desk.Plume
-			saw_plume = is_instance_valid(plume)
+			plume = desk.stages[0].plume
+			saw_plume = is_instance_valid(plume) and plume.visible
 			check(saw_plume, "live impact spawned plume")
 		else:
 			elapsed += get_process_delta_time()
@@ -104,13 +130,13 @@ func yard_burst() -> void:
 			images[index] = get_viewport().get_texture().get_image()
 			samples[index] = elapsed
 			index += 1
-		if not is_instance_valid(plume):
+		if not is_instance_valid(plume) or not plume.visible:
 			break
 		if elapsed >= next_sample:
 			print("[impact] elapsed %.2f age %.2f active %s paused %s" % [elapsed, plume.age, plume.can_process(), get_tree().paused])
 			next_sample += 1
 	check(desk.history.size() == 1 and desk.history[0].is_equal_approx(site), "one yard impact")
-	check(saw_plume and not is_instance_valid(plume) and not is_instance_valid(incoming)
+	check(saw_plume and not plume.visible and not plume.is_processing() and not is_instance_valid(incoming)
 		and desk.remaining < 0.0, "approach and plume cleaned up at %.3fs" % elapsed)
 	check(samples[0] < 0.0 and is_zero_approx(samples[1]), "captured approach and first impact frame")
 	for i in images.size():

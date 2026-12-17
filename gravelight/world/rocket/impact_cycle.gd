@@ -13,6 +13,7 @@ var seconds := -1.0
 var _marker := -1
 var _visual: Node3D
 var _descending := false
+var _previous := Vector3.INF
 var _map: MapRoot
 var _rng := RandomNumberGenerator.new()
 
@@ -25,7 +26,50 @@ static func due(number: int, previous: int) -> bool:
 ## animation, sampled from the host countdown rather than accumulated speed.
 static func approach(at: Vector3, left: float) -> Vector3:
 	var u := clampf(left / DESCENT, 0.0, 1.0)
-	return at + Vector3.UP * (13.9 + 117.0 * u * (1.75 - 0.75 * u))
+	# Derivative at contact is the configured terminal velocity. Keep the
+	# same network countdown and exact chart x/z, even on the roof of the inn.
+	var speed := maxf(1.0,float(V2Schedule.sec("impact").get("terminal_speed_mps",1900.0)))
+	return at + Vector3.UP * (13.9 + speed * DESCENT * u * (1.0 - 0.38*u))
+
+
+static func nose(at: Vector3, left: float) -> Vector3:
+	return approach(at,left) - Vector3.UP*13.9
+
+
+static func sweep(root: Node3D, from: Vector3, to: Vector3, final: bool) -> Vector3:
+	# The surveyed roof can change during the warning. Test the entire
+	# travelled distance, including a one-frame dive after a hitch.
+	if final:
+		to.y = minf(to.y, -0.4)
+	if from.distance_squared_to(to) < 0.000001:
+		return Vector3.INF
+	var mask := Zombie.LAYER_WORLD | Zombie.LAYER_DOOR | Zombie.LAYER_ZBODY | Zombie.LAYER_PLAYER | Barricade.LAYER_BARRICADE
+	var ray := PhysicsRayQueryParameters3D.create(from, to, mask)
+	ray.hit_from_inside = true
+	var hit := root.get_world_3d().direct_space_state.intersect_ray(ray)
+	return hit.get("position", Vector3.INF)
+
+
+static func streak(parent: Node3D) -> void:
+	# Two coaxial, tapering emissive shells, aligned with the rocket tail.
+	for i in 2:
+		var mi := MeshInstance3D.new()
+		var mesh := CylinderMesh.new()
+		mesh.height = 114.0 if i == 0 else 72.0
+		mesh.top_radius = 0.74 if i == 0 else 1.93
+		mesh.bottom_radius = 0.025
+		mesh.radial_segments = 10
+		mesh.rings = 1
+		mi.mesh = mesh
+		mi.position.y = -mesh.height*0.5
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		mat.albedo_color = Color(4.7,2.2,0.7,0.93) if i == 0 else Color(2.6,0.39,0.06,0.44)
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(mi)
 
 
 static func incoming_visual(parent: Node, at: Vector3, left: float) -> Node3D:
@@ -34,7 +78,13 @@ static func incoming_visual(parent: Node, at: Vector3, left: float) -> Node3D:
 	parent.add_child(model)
 	model.global_rotation.z = PI
 	model.global_position = approach(at, left)
-	Props.smoke(model, Vector3(0,-0.2,0), 0.94, 4.5, 23)
+	streak(model)
+	Props.smoke(model, Vector3(0,-0.2,0), 2.5, 1.65, 124)
+	var vapour := model.get_node("Smoke") as GPUParticles3D
+	if vapour != null:
+		vapour.lifetime = 0.6
+		vapour.local_coords = false
+		vapour.visibility_aabb = AABB(Vector3(-32,-1600,-32),Vector3(64,1800,64))
 	return model
 
 
@@ -107,6 +157,7 @@ func _departing() -> bool:
 func net_warning(site: Vector3, duration: float) -> void:
 	finish()
 	point = site
+	_previous = nose(point,duration)
 	seconds = duration
 	var data := MapData.for_map(Chart.HOME)
 	var district := data.zone_label_at(Vector3(site.x, 0.35, site.z))
@@ -130,10 +181,15 @@ func _process(delta: float) -> void:
 			_visual = incoming_visual(self, point, seconds)
 	if is_instance_valid(_visual):
 		_visual.global_position = approach(point, seconds)
-	if seconds <= 0.0:
+	if not _descending:
+		return
+	var tip := nose(point,seconds)
+	var hit := sweep(_map,_previous,tip,seconds <= 0.0) if Net.is_authority() else Vector3.INF
+	_previous = tip
+	if hit.is_finite() or seconds <= 0.0:
 		finish()
 		if Net.is_authority():
-			arrived.emit(point)
+			arrived.emit(hit if hit.is_finite() else point)
 
 
 func finish() -> void:

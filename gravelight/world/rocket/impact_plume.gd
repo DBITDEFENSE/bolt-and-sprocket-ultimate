@@ -4,6 +4,7 @@ extends Node3D
 const CLOUD := preload("res://gravelight/world/rocket/impact_cloud.gdshader")
 const EJECTA := preload("res://gravelight/world/rocket/impact_spray.gdshader")
 const SPRAY_LIFE := 1.05
+var pooled := false
 var strike_fx := false
 var punch := 0.0
 var density := 1.0
@@ -42,6 +43,41 @@ static func _spawn(root: Node3D, at: Vector3, size: float, on_ground: bool, stre
 	fx.global_position = at
 	fx.scale = Vector3.ONE * size
 	fx._build()
+
+
+static func reserve(root: Node3D, label: String) -> Node3D:
+	var fx := new()
+	fx.name = label
+	fx.pooled = true
+	fx.strike_fx = true
+	fx.punch = 1.0
+	var preset := Effects.blast.preset_k() if Effects.blast != null else 1.0
+	fx.density = clampf(Effects.particles_k()*preset,0.16,1.0)
+	root.add_child(fx)
+	fx.top_level = true
+	fx._build()
+	fx.hide()
+	fx.set_process(false)
+	return fx
+
+
+func ignite(at: Vector3, size: float, strength: float) -> void:
+	global_position = at
+	scale = Vector3.ONE*size
+	age = 0
+	punch = strength
+	for mi in lobes:
+		mi.material_override.set_shader_parameter("strike",punch)
+		mi.material_override.set_shader_parameter("soft",punch <= 0.0)
+	wave.material_override.set_shader_parameter("strike",punch)
+	wave.position.y = (0.13 - at.y)/size
+	wave.visible = false
+	spray.visible = false
+	for batch in flights:
+		batch.visible_instance_count = 0
+	show()
+	set_process(true)
+	_process(0.0)
 
 
 func _cloud(geometry: PrimitiveMesh, seed: float, shock := false) -> MeshInstance3D:
@@ -124,23 +160,31 @@ func _build() -> void:
 func _process(delta: float) -> void:
 	age += delta
 	if age >= 7.6:
-		queue_free()
+		if pooled:
+			hide()
+			set_process(false)
+		else:
+			queue_free()
 		return
 	# The shared blast pool already owns the landing light and its quality cap.
 	if light != null and light.visible:
 		light.visible = age < 1.5
 		light.light_energy = 31*exp(-age*4.8) + maxf(0,1.5-age)*(1.2+.5*sin(age*33))
+	# Live strikes lead with the flash. Fire, ring and fan follow in order.
+	if pooled:
+		wave.visible = punch > 0 and age >= 0.075 and age < 0.8
+		spray.visible = punch > 0 and age >= 0.12 and age < SPRAY_LIFE+0.12
 	if spray != null and spray.visible:
-		spray.material_override.set_shader_parameter("life",minf(1.0,age / SPRAY_LIFE))
-		spray.visible = age < SPRAY_LIFE
+		spray.material_override.set_shader_parameter("life",minf(1.0,(age - (0.12 if pooled else 0.0)) / SPRAY_LIFE))
+		spray.visible = age < SPRAY_LIFE + (0.12 if pooled else 0.0)
 	if wave != null and wave.visible:
-		var sweep := age * (1.0 + punch * 1.4)
-		wave.scale = Vector3.ONE*(.3+(22+9*punch)*(1-exp(-sweep*2.2)))
+		var sweep := (age - (0.075 if pooled else 0.0)) * (1.0 + punch * 1.4)
+		wave.scale = Vector3.ONE*(.3+(51.0 if pooled else 22+9*punch)*(1-exp(-sweep*2.2)))
 		wave.material_override.set_shader_parameter("age",sweep)
 		wave.visible = sweep < 1.42
 	for i in lobes.size():
 		var mi := lobes[i]
-		var t := age - i * lerpf(.059,.011,punch)
+		var t := age - (0.027 if pooled else 0.0) - i * lerpf(.059,.011,punch)
 		mi.visible = t >= 0 and t < 6.75
 		if not mi.visible:
 			continue
@@ -153,13 +197,19 @@ func _process(delta: float) -> void:
 		mi.scale = Vector3.ONE * (1.1+burst*(14.4 if high else 9.8)*(1.0+.15*punch)+t*1.67)
 		mi.material_override.set_shader_parameter("age",t)
 	for batch in flights:
-		if batch.visible_instance_count == 0:
-			continue
 		var sparks := batch != flights[0]
+		if pooled:
+			if age < 0.12 or (sparks and punch <= 0.0):
+				batch.visible_instance_count = 0
+				continue
+			if age > 0.23 and batch.visible_instance_count == 0:
+				continue
+		elif batch.visible_instance_count == 0:
+			continue
 		var count := 0
 		for i in batch.instance_count:
 			var v := 5.4+11*absf(sin(i*43.1))
-			var t := age*(1.0+.73*punch)-(i%6)*lerpf(.027,.008,punch)
+			var t := (age-(0.12 if pooled else 0.0))*(1.0+.73*punch)-(i%6)*lerpf(.027,.008,punch)
 			if t < 0 or t > v/6.7:
 				continue
 			var y := v*t-9*t*t

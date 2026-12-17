@@ -30,6 +30,22 @@
     "pad_health": 4500.0,
     "pad_reach_m": 1.0
   },
+  "impact": {
+    "_doc": "Crossroads terminal dive and surface blast. The powered ascent remains interceptable. Distances in metres, times in seconds.",
+    "terminal_speed_mps": 1900.0,
+    "kill_radius_m": 18.0,
+    "blast_radius_m": 37.0,
+    "outer_damage": 1500.0,
+    "push_mps": 16.0,
+    "player_radius_m": 24.0,
+    "player_damage": 90.0,
+    "shake_strength": 2.4,
+    "shake_radius_m": 165.0,
+    "sound_mps": 343.0,
+    "minimum_delay_s": 0.065,
+    "muffle_radius_m": 39.0,
+    "muffle_s": 1.3
+  },
   "reward": {
     "_doc": "The pilot whose hit destroyed it in the air gets PerkManager.award_free (a free tonic, else a tier, else scrip_fallback Scrip), once per launch; every other player who dealt at least assist_min_frac of its health gets assist_scrip Scrip (Economy.grant). A rocket destroyed on the table pays pad_scrip Scrip split by damage share among those who dealt at least pad_min_frac of the pad health (no tonic). source names the award for the log.",
     "source": "v2_intercept",

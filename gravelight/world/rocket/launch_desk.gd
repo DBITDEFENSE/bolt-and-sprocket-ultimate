@@ -31,6 +31,11 @@ var destination_map := Chart.HOME
 var scars: Array[Node3D] = []
 var history := PackedVector3Array()
 var cycle := Cycle.new()
+const Stage := preload("res://gravelight/world/rocket/impact_stage.gd")
+const Force := preload("res://gravelight/world/rocket/impact_force.gd")
+var stages: Array[Stage] = []
+var stage_index := 0
+var _previous := Vector3.INF
 
 
 func _ready() -> void:
@@ -44,6 +49,13 @@ func _ready() -> void:
 	cycle.name = "Incoming"
 	cycle.arrived.connect(_impact_at.bind(0, true))
 	add_child(cycle)
+	if DisplayServer.get_name() != "headless":
+		for i in 2:
+			var stage := Stage.new()
+			add_child(stage)
+			stages.append(stage)
+	launch.lift_flash.connect(_flash)
+	launch.strike_warning.connect(_scheduled)
 	launch.directed_arrival.connect(_incoming)
 	launch.directed_cancelled.connect(_cancelled)
 	GLBus.flag_changed.connect(_flag)
@@ -52,6 +64,19 @@ func _ready() -> void:
 		_zone_opened(&"STELLUNG")
 	if GameState.has_flag(Bomber.RUIN):
 		_ruin.call_deferred()
+
+
+func _flash() -> void:
+	if not stages.is_empty():
+		stages[stage_index].flash(0.34)
+
+
+func _scheduled(target: Vector2) -> void:
+	if not Net.is_authority() or bomber.departing or not target.is_finite():
+		return
+	var site := Cycle.surface(map,target)
+	cycle.net_warning(site,Cycle.NOTICE)
+	Net.mirror(cycle,&"net_warning",[site,Cycle.NOTICE])
 
 
 func _zone_opened(id: StringName) -> void:
@@ -175,6 +200,7 @@ func _report(level: StringName) -> void:
 
 
 func _descend(at: Vector3, duration := Cycle.DESCENT) -> void:
+	_previous = Cycle.nose(at,duration)
 	if remaining >= 0.0 and landing.is_equal_approx(at):
 		remaining = duration
 		return
@@ -247,7 +273,12 @@ func _process(delta: float) -> void:
 	remaining = maxf(remaining-delta,0)
 	if is_instance_valid(falling):
 		falling.global_position = Cycle.approach(landing, remaining)
-	if remaining==0:
+	var tip := Cycle.nose(landing,remaining)
+	var hit := Cycle.sweep(map,_previous,tip,remaining <= 0.0) if Net.is_authority() else Vector3.INF
+	_previous = tip
+	if hit.is_finite() or remaining <= 0.0:
+		if hit.is_finite():
+			landing = hit
 		remaining = -1.0
 		if is_instance_valid(falling):
 			falling.queue_free()
@@ -270,11 +301,7 @@ func _impact_at(at: Vector3, pid: int, automatic: bool) -> void:
 	Net.mirror(self, &"_burst", [at, inn, automatic, sequence, collapse])
 	if collapse:
 		GameState.set_flag(Bomber.RUIN)
-	for z: Zombie in map.director.active_zombies():
-		if not is_instance_valid(z) or not z.is_active() or z.global_position.y < -0.4:
-			continue
-		if (inn and _inside(z.global_position)) or z.global_position.distance_to(at)<14:
-			z.take_damage(maxf(RoundManager.current_health()*4,5000),&"torso",&"v2_launch",pid,&"explosive")
+	Force.apply(map,at,pid,self,collapse)
 
 
 func _burst(at: Vector3, inn: bool, automatic: bool, sequence: int, collapse: bool) -> void:
@@ -297,15 +324,16 @@ func _burst(at: Vector3, inn: bool, automatic: bool, sequence: int, collapse: bo
 	Feedback.hit(get_tree(),at)
 	if DisplayServer.get_name()!="headless":
 		var punch := Comfort.strength(GLSettings.values)
-		Effects.explosion(at,24,"crossroads" if punch > 0.0 else "crossroads_quiet")
-		var origin := Vector3(at.x,0,at.z) if collapse else at
-		Plume.strike(map,origin,1.46 if collapse else 1.0,punch)
-		BossFx.burst("smoke",at,get_tree(),3,5)
+		var stage := stages[stage_index]
+		stage_index = (stage_index+1)%stages.size()
+		stage.detonate(at,collapse)
+		get_tree().create_timer(0.028).timeout.connect(_fireball.bind(at,punch))
 	if inn:
 		if not collapse:
 			return
 		_live_collapse = not destroyed
-		AudioDirector.play_3d("a1_collapse",Vector3(12,4,8),6)
+		var distance := map.player.global_position.distance_to(at)
+		get_tree().create_timer(Feedback.delay(distance)+0.15).timeout.connect(_collapse_sound)
 		if DisplayServer.get_name()!="headless":
 			for i in 6:
 				var p := Vector3(4+i%3*8,1.6,3+int(i/3.0)*10)
@@ -372,6 +400,14 @@ static func restore_site(root: MapRoot) -> void:
 
 static func build_scar(root: MapRoot, at: Vector3, fresh := true) -> Node3D:
 	return preload("res://gravelight/world/rocket/impact_ground.gd").build(root, at, fresh)
+
+
+func _fireball(at: Vector3,punch: float) -> void:
+	Effects.explosion(at,24,"crossroads" if punch > 0.0 else "crossroads_quiet")
+
+
+func _collapse_sound() -> void:
+	AudioDirector.play_3d("a1_collapse",Vector3(12,4,8),6)
 
 
 func _collapse_at(p: Vector3) -> void:
