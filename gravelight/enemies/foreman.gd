@@ -75,13 +75,13 @@ func _ready() -> void:
 	_cfg = Zombie.kind_config(&"ganger")
 	_collision = CollisionShape3D.new()
 	var cap: CapsuleShape3D = CapsuleShape3D.new()
-	cap.radius = 0.75
+	cap.radius = 0.48 # Keep the movement capsule inside the 0.5 m bake clearance.
 	cap.height = 3.2
 	_collision.shape = cap
 	_collision.position = Vector3(0, 1.6, 0)
 	add_child(_collision)
 	_agent = NavigationAgent3D.new()
-	_agent.path_desired_distance = 0.8
+	_agent.path_desired_distance = 0.55
 	_agent.target_desired_distance = 0.6
 	_agent.radius = 0.5
 	_agent.height = 3.2
@@ -147,7 +147,36 @@ func _cd_mult() -> float:
 	return float(_fc["enrage_cooldown_mult"]) if enraged else 1.0
 
 
+# The navmesh also serves normal walkers. Duck under low lintels instead of
+# wedging the standing capsule against them. Probe ahead and behind so the
+# body is down before entry and only stands once the whole capsule clears.
+var _duck := false
+var _clearance := PhysicsShapeQueryParameters3D.new()
+
+
+func _check_lintel() -> void:
+	if _clearance.shape == null:
+		var headroom := CylinderShape3D.new()
+		headroom.radius = 0.95
+		headroom.height = 1.25
+		_clearance.shape = headroom
+		_clearance.collision_mask = LAYER_WORLD
+	# A thin lintel can fall between successive rays. A swept head needs
+	# headroom around the whole capsule even when stopping or turning.
+	_clearance.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP * 2.6)
+	var low := not get_world_3d().direct_space_state.intersect_shape(_clearance, 1).is_empty()
+	if low == _duck:
+		return
+	_duck = low
+	var cap := _collision.shape as CapsuleShape3D
+	cap.height = 1.9 if low else 3.2
+	_collision.position.y = cap.height * 0.5
+	_agent.height = cap.height
+
+
 func _physics_process(delta: float) -> void:
+	if state == State.CHASE:
+		_check_lintel()
 	if puppet:
 		_puppet_tick(delta)
 		return
@@ -696,7 +725,7 @@ func _process(delta: float) -> void:
 		_pivot.rotation.x = lerpf(_pivot.rotation.x, -0.35, 0.1)
 		core_e = 6.0 + sin(_clock * 18.0) * 4.0
 	elif state != State.DEAD:
-		_pivot.rotation.x = lerpf(_pivot.rotation.x, -0.12 if fstate == F.CHARGE else 0.0, 0.1)
+		_pivot.rotation.x = lerpf(_pivot.rotation.x, -0.72 if _duck else (-0.12 if fstate == F.CHARGE else 0.0), 0.25 if _duck else 0.1)
 		core_e = (13.0 + sin(_clock * 6.0) * 3.0) if enraged else (4.0 + sin(_clock * 4.0))
 		if fstate == F.VENT:
 			core_e = lerpf(core_e, 24.0, _core_flash)

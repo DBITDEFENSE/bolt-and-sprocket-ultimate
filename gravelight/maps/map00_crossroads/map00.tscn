@@ -49953,16 +49953,16 @@ requires_flag = &"airfield_power"
 requires_text = "Locked: no power. Crank the field generator"
 
 [node name="Zone_HALLE_EINS_a0" type="Node3D" parent="Gameplay" unique_id=1608126438]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -72, 0, 20)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -72, 0, 20.175)
 script = ExtResource("114_4m31b")
 zone_id = &"HALLE_EINS"
-size = Vector3(23.3, 6.7, 17.3)
+size = Vector3(23.3, 6.7, 17.65)
 
 [node name="Zone_HALLE_ZWEI_a1" type="Node3D" parent="Gameplay" unique_id=1660206080]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -110, 0, 20)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -110, 0, 20.175)
 script = ExtResource("114_4m31b")
 zone_id = &"HALLE_ZWEI"
-size = Vector3(23.3, 6.7, 17.3)
+size = Vector3(23.3, 6.7, 17.65)
 
 [node name="Zone_SCHNEISE_a2" type="Node3D" parent="Gameplay" unique_id=397484418]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, 30)

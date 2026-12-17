@@ -939,6 +939,7 @@ static func build_gameplay(g: Object) -> void:
 	var zones: Array = []
 	for hz: Array in [[&"HALLE_EINS", HANGAR_1], [&"HALLE_ZWEI", HANGAR_2]]:
 		var inner: Rect2 = hangar_inner(hz[1])
+		inner.size.y += HANGAR_T # Include the open threshold up to the apron.
 		zones.append([hz[0], Vector3(inner.get_center().x, 0, inner.get_center().y), Vector3(inner.size.x, HANGAR_H - 0.3, inner.size.y), false])
 	zones.append([&"SCHNEISE", Vector3(TRACK.get_center().x, 0, TRACK.get_center().y), Vector3(TRACK.size.x, 3.0, TRACK.size.y), true])
 	for fr: Rect2 in field_rects():

@@ -955,6 +955,12 @@ func _choose_spawn(ground_only: bool = false, any_active: bool = false) -> Zombi
 	var round_number: int = maxi(1, RoundManager.current_round)
 	var player_zones: Dictionary = _player_zones()
 	var roamers: Array[Vector3] = _roaming_players()
+	var field_players: Array[Vector3] = []
+	var living_players := _alive_players()
+	if GameState.map_id == &"map00_crossroads" and not any_active:
+		for p: Player in living_players:
+			if ZoneVolume.zone_at(get_tree(), p.global_position) in [&"FLUGFELD", &"SCHNEISE", &"HALLE_EINS", &"HALLE_ZWEI"]:
+				field_players.append(p.global_position)
 	var candidates: Array[ZombieSpawn] = []
 	var weights: Array[float] = []
 	var total: float = 0.0
@@ -962,7 +968,14 @@ func _choose_spawn(ground_only: bool = false, any_active: bool = false) -> Zombi
 		var sp: ZombieSpawn = n as ZombieSpawn
 		if sp == null or not sp.is_active(round_number) or (not any_active and not _zone_allowed(sp.zone_id, player_zones)):
 			continue
-		if sp.player_zone_only and not player_zones.has(sp.zone_id) and not any_active:
+		# FLUGFELD stretches over 400 m. Its far pockets used to carry the
+		# same weight as the closest pocket, even for a slow shambler.
+		var field_only := not field_players.is_empty() and field_players.size() == living_players.size()
+		if field_only and far_from_all(sp.global_position, field_players, 65.0):
+			continue
+		# Both hangars can be approached across the apron.
+		var apron := field_only and sp.zone_id == &"FLUGFELD"
+		if sp.player_zone_only and not player_zones.has(sp.zone_id) and not any_active and not apron:
 			continue
 		if sp.hide_from_m > 0.0 and not any_active and _seen_from(sp.global_position, sp.hide_from_m, roamers, get_world_3d().direct_space_state):
 			continue

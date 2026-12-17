@@ -1970,7 +1970,9 @@ func _crossing_link() -> bool:
 		return false
 	var types: PackedInt32Array = res.get_path_types()
 	var i: int = _agent.get_current_navigation_path_index()
-	return i > 0 and i < types.size() and types[i] == NavigationPathQueryResult3D.PATH_SEGMENT_TYPE_LINK
+	# Godot tags the entry waypoint. While walking the span the *next*
+	# waypoint is already the exit, often tagged as the far region.
+	return i > 0 and i < types.size() and types[i - 1] == NavigationPathQueryResult3D.PATH_SEGMENT_TYPE_LINK
 
 
 var _link_t: float = 0.0          # seconds spent on the current link point (the re-path hold has a limit)
@@ -2058,7 +2060,7 @@ func _nav_move(goal: Vector3, spd: float, delta: float, repath_interval: float) 
 	_repath_t -= delta
 	var on_link: bool = _crossing_link()
 	_link_t = _link_t + delta if on_link else 0.0
-	if _repath_t <= 0.0 and Zombie.repath_budget > 0 and not (on_link and _link_t < 3.0):
+	if _repath_t <= 0.0 and Zombie.repath_budget > 0 and not (on_link and _link_t < maxf(3.0, 8.0 / maxf(spd, 0.4))):
 		Zombie.repath_budget -= 1
 		if director != null:
 			_agent.navigation_layers = (director as ZombieDirector).nav_mask
