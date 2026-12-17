@@ -1,0 +1,478 @@
+{
+  "counts": {
+    "connected": 11253,
+    "doors": 19,
+    "failures": 0,
+    "foreman_clear": 2822,
+    "routes": 11253,
+    "samples": 121,
+    "scripted_climb": 3481,
+    "segments": 19883,
+    "spawns": 93,
+    "walker_clear": 8182,
+    "window_approaches": 22
+  },
+  "bounds": {
+    "active": true,
+    "max_y": 23.1079992370605,
+    "min_y": -35.0,
+    "ready": true,
+    "rect": "[P: (-487.8, -72.25), S: (635.55, 170.95)]"
+  },
+  "cover": [
+    {
+      "at": [
+        -2.4,
+        -3.2,
+        18.0
+      ],
+      "bullet": true,
+      "label": "Old Cellar landing crate",
+      "nav_offset_m": 0.93,
+      "player": true,
+      "zombie": true
+    },
+    {
+      "at": [
+        4.5,
+        -3.2,
+        3.8
+      ],
+      "bullet": true,
+      "label": "Guard crate",
+      "nav_offset_m": 0.84,
+      "player": true,
+      "zombie": true
+    },
+    {
+      "at": [
+        6.4,
+        -3.2,
+        0.95
+      ],
+      "bullet": true,
+      "label": "Pantry crate",
+      "nav_offset_m": 0.3,
+      "player": true,
+      "zombie": true
+    },
+    {
+      "at": [
+        3.85,
+        6.2,
+        46.5
+      ],
+      "bullet": true,
+      "label": "Tower lower crate",
+      "nav_offset_m": 0.9,
+      "player": true,
+      "zombie": true
+    },
+    {
+      "at": [
+        3.85,
+        12.0,
+        44.6
+      ],
+      "bullet": true,
+      "label": "Tower upper crate",
+      "nav_offset_m": 0.8,
+      "player": true,
+      "zombie": true
+    },
+    {
+      "at": [
+        48.3,
+        0.0,
+        45.0
+      ],
+      "bullet": true,
+      "label": "East field loose drum",
+      "nav_offset_m": 1.0,
+      "player": true,
+      "zombie": true
+    },
+    {
+      "at": [
+        86.08,
+        0.0,
+        29.55
+      ],
+      "bullet": true,
+      "label": "Guard hut barrel",
+      "nav_offset_m": 0.7,
+      "player": true,
+      "zombie": true
+    },
+    {
+      "at": [
+        6.6,
+        0.0,
+        22.4
+      ],
+      "bullet": true,
+      "label": "Stable feed trough",
+      "nav_offset_m": 0.75,
+      "player": true,
+      "zombie": true
+    },
+    {
+      "at": [
+        4.95,
+        0.0,
+        23.9
+      ],
+      "bullet": true,
+      "label": "Stable water trough",
+      "nav_offset_m": 0.71,
+      "player": true,
+      "zombie": true
+    },
+    {
+      "at": [
+        12.0,
+        0.0,
+        22.4
+      ],
+      "bullet": true,
+      "label": "West manger",
+      "nav_offset_m": 0.85,
+      "player": true,
+      "zombie": true
+    },
+    {
+      "at": [
+        16.8,
+        0.0,
+        22.4
+      ],
+      "bullet": true,
+      "label": "East manger",
+      "nav_offset_m": 0.85,
+      "player": true,
+      "zombie": true
+    },
+    {
+      "at": [
+        -4.5,
+        0.0,
+        58.8
+      ],
+      "bullet": true,
+      "label": "Bank counter",
+      "nav_offset_m": 0.8,
+      "player": true,
+      "zombie": true
+    }
+  ],
+  "links": [
+    {
+      "connected": true,
+      "enabled": true,
+      "from": [
+        11.27,
+        0.0,
+        -43.1
+      ],
+      "name": "ClimbLinks/Climb_Choir",
+      "to": [
+        9.75,
+        4.2,
+        -43.1
+      ]
+    },
+    {
+      "connected": true,
+      "enabled": true,
+      "from": [
+        5.4,
+        0.0,
+        42.1
+      ],
+      "name": "ClimbLinks/Climb_Tower",
+      "to": [
+        5.4,
+        6.2,
+        43.35
+      ]
+    },
+    {
+      "connected": true,
+      "enabled": true,
+      "from": [
+        6.88,
+        6.2,
+        44.75
+      ],
+      "name": "ClimbLinks/Climb_TowerUpper",
+      "to": [
+        6.6,
+        12.0,
+        46.5
+      ]
+    },
+    {
+      "connected": true,
+      "enabled": true,
+      "from": [
+        6.6,
+        -3.2,
+        5.95
+      ],
+      "name": "ClimbLinks/Climb_CellarHatch",
+      "to": [
+        5.45,
+        0.0,
+        5.6
+      ]
+    },
+    {
+      "connected": true,
+      "enabled": true,
+      "from": [
+        10.0,
+        -10.0,
+        42.0
+      ],
+      "name": "TheDeep/@NavigationLink3D@19991",
+      "to": [
+        10.0,
+        0.0,
+        40.35
+      ]
+    },
+    {
+      "connected": true,
+      "enabled": true,
+      "from": [
+        27.47,
+        -10.0,
+        -46.8
+      ],
+      "name": "TheDeep/@NavigationLink3D@20281",
+      "to": [
+        28.0,
+        -3.2,
+        -46.8
+      ]
+    },
+    {
+      "connected": true,
+      "enabled": true,
+      "from": [
+        1.04,
+        -10.0,
+        10.0
+      ],
+      "name": "TheDeep/@NavigationLink3D@20483",
+      "to": [
+        1.1,
+        -3.2,
+        10.0
+      ]
+    },
+    {
+      "connected": true,
+      "enabled": true,
+      "from": [
+        0.0,
+        -19.0,
+        20.0
+      ],
+      "name": "TheDeep/@NavigationLink3D@20685",
+      "to": [
+        0.0,
+        -10.0,
+        20.0
+      ]
+    },
+    {
+      "connected": true,
+      "enabled": true,
+      "from": [
+        26.0,
+        -27.0,
+        10.0
+      ],
+      "name": "TheDeep/@NavigationLink3D@20929",
+      "to": [
+        26.0,
+        -19.0,
+        10.0
+      ]
+    }
+  ],
+  "issues": [],
+  "polygons": {
+    "occupied": 0,
+    "out_of_bounds": 0,
+    "tested": 2879,
+    "unsupported": 0
+  },
+  "zones": {
+    "BOTTOM": {
+      "connected": 93,
+      "foreman_clear": 0,
+      "routes": 93,
+      "samples": 1,
+      "walker_clear": 37
+    },
+    "CELLAR": {
+      "connected": 372,
+      "foreman_clear": 126,
+      "routes": 372,
+      "samples": 4,
+      "walker_clear": 300
+    },
+    "FLUGFELD": {
+      "connected": 2232,
+      "foreman_clear": 749,
+      "routes": 2232,
+      "samples": 24,
+      "walker_clear": 1800
+    },
+    "FORSTWEG": {
+      "connected": 93,
+      "foreman_clear": 44,
+      "routes": 93,
+      "samples": 1,
+      "walker_clear": 70
+    },
+    "FRIEDHOF": {
+      "connected": 1302,
+      "foreman_clear": 483,
+      "routes": 1302,
+      "samples": 14,
+      "walker_clear": 1164
+    },
+    "GALLERIES": {
+      "connected": 1674,
+      "foreman_clear": 162,
+      "routes": 1674,
+      "samples": 18,
+      "walker_clear": 1133
+    },
+    "GROUNDS": {
+      "connected": 1767,
+      "foreman_clear": 767,
+      "routes": 1767,
+      "samples": 19,
+      "walker_clear": 1292
+    },
+    "HALLE_EINS": {
+      "connected": 93,
+      "foreman_clear": 23,
+      "routes": 93,
+      "samples": 1,
+      "walker_clear": 75
+    },
+    "HALLE_ZWEI": {
+      "connected": 93,
+      "foreman_clear": 43,
+      "routes": 93,
+      "samples": 1,
+      "walker_clear": 75
+    },
+    "KIRCHE": {
+      "connected": 372,
+      "foreman_clear": 82,
+      "routes": 372,
+      "samples": 4,
+      "walker_clear": 352
+    },
+    "KRYPTA": {
+      "connected": 186,
+      "foreman_clear": 28,
+      "routes": 186,
+      "samples": 2,
+      "walker_clear": 175
+    },
+    "LAGERKELLER": {
+      "connected": 93,
+      "foreman_clear": 1,
+      "routes": 93,
+      "samples": 1,
+      "walker_clear": 75
+    },
+    "MASCHINENRAUM": {
+      "connected": 186,
+      "foreman_clear": 2,
+      "routes": 186,
+      "samples": 2,
+      "walker_clear": 150
+    },
+    "OLD_CELLAR": {
+      "connected": 465,
+      "foreman_clear": 22,
+      "routes": 465,
+      "samples": 5,
+      "walker_clear": 241
+    },
+    "SCHMUGGLERGANG": {
+      "connected": 372,
+      "foreman_clear": 44,
+      "routes": 372,
+      "samples": 4,
+      "walker_clear": 305
+    },
+    "SCHNEISE": {
+      "connected": 93,
+      "foreman_clear": 42,
+      "routes": 93,
+      "samples": 1,
+      "walker_clear": 75
+    },
+    "STABLE": {
+      "connected": 279,
+      "foreman_clear": 41,
+      "routes": 279,
+      "samples": 3,
+      "walker_clear": 213
+    },
+    "STELLUNG": {
+      "connected": 93,
+      "foreman_clear": 46,
+      "routes": 93,
+      "samples": 1,
+      "walker_clear": 71
+    },
+    "TAPROOM": {
+      "connected": 186,
+      "foreman_clear": 45,
+      "routes": 186,
+      "samples": 2,
+      "walker_clear": 150
+    },
+    "UPSTAIRS": {
+      "connected": 186,
+      "foreman_clear": 5,
+      "routes": 186,
+      "samples": 2,
+      "walker_clear": 8
+    },
+    "WORKINGS": {
+      "connected": 651,
+      "foreman_clear": 12,
+      "routes": 651,
+      "samples": 7,
+      "walker_clear": 190
+    },
+    "YARD": {
+      "connected": 372,
+      "foreman_clear": 55,
+      "routes": 372,
+      "samples": 4,
+      "walker_clear": 231
+    }
+  },
+  "no_sample": [],
+  "result": "PASS",
+  "review_counts": {
+    "actor_or_effect": 1953,
+    "art_only_trim": 7682,
+    "examined": 15652,
+    "outside_walk_space": 335,
+    "review": 430,
+    "world_overlap": 7205
+  }
+}

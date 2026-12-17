@@ -18,7 +18,9 @@ const VIEWS := {
 	"winze":[Vector3(23.74,-17.37,12.36),Vector3(26.3,-17.64,9.5)],
 	"bottom":[Vector3(24.49,-25.4,10.76),Vector3(26,-25.5,8)],
 }
+const Audit := preload("res://gravelight/tools_src/smoke_world_routes.gd")
 var cam: Camera3D
+var fast := false
 var folder := "res://.smoke_logs/tour/"
 var timings := {}
 
@@ -30,6 +32,9 @@ func _run() -> void:
 			get_tree().quit(1)
 			return
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
+	fast = "--quick" in OS.get_cmdline_user_args() and "--baseline" not in OS.get_cmdline_user_args()
+	QuestManager.pending_seed = 2624424084
+	GLSettings.values["subtitles"] = false
 	seed(SEED)
 	var map_path := "res://gravelight/maps/map00_crossroads/map00.tscn"
 	if "--backup" in OS.get_cmdline_user_args():
@@ -65,6 +70,14 @@ func _run() -> void:
 		if not layer is LookPost:
 			layer.hide()
 	GameState.set_flag(&"deep_light")
+	if "--audit" in OS.get_cmdline_user_args():
+		var audit := Audit.new()
+		audit.map = map
+		add_child(audit)
+		if not await audit.inspect_map(map):
+			failed = true
+		print("[tour] geometry complete")
+		audit.queue_free()
 	for key: String in VIEWS:
 		await _visit(key,VIEWS[key][0],VIEWS[key][1],key in ["inn","airfield","tunnels"])
 	_form(RoundManager.max_active(),30)
@@ -83,8 +96,8 @@ func _visit(label: String, eye: Vector3, aim: Vector3, measure: bool) -> void:
 	map.player.reset_physics_interpolation()
 	cam.look_at_from_position(eye,aim)
 	cam.reset_physics_interpolation()
-	await _wait_frames(45)
-	if measure:
+	await _wait_frames(12 if fast else 45)
+	if measure and not fast:
 		var times: Array[float] = []
 		var start := Time.get_ticks_usec()
 		var prev := start
@@ -96,6 +109,13 @@ func _visit(label: String, eye: Vector3, aim: Vector3, measure: bool) -> void:
 		times.sort()
 		timings[label] = {"fps":snappedf(120000000.0/(prev-start),0.1),"p95_ms":snappedf(times[113],0.01),
 			"max_ms":times.back(),"living":dir.living_count()}
+	if label == "horde":
+		var visible_enemies := 0
+		for actor in actors:
+			if actor.is_active() and cam.is_position_in_frustum(actor.global_position + Vector3.UP):
+				visible_enemies += 1
+		print("[tour] in frustum ",visible_enemies)
+		failed = failed or visible_enemies < RoundManager.max_active()
 	var ok := get_viewport().get_texture().get_image().save_jpg(folder+label+".jpg",0.91) == OK
 	failed = failed or not ok
 	print("[tour] ",label," ",timings.get(label,{})," saved=",ok)

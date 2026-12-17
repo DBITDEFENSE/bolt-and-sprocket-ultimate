@@ -291,6 +291,8 @@ static func build_geometry(g: Object) -> void:
 		var half: Vector3 = panel[1] * 0.5
 		g.call("box",geo,"RktOffice",at-half,at+half,panel[2],true,false)
 	g.call("box",geo,"RktArchive",Vector3(117.06,0,24.27),Vector3(118.34,1,24.82),"beam",true,false)
+	# The water butt against the west wall, drawn by MapRocketDetail._hut_detail.
+	_solid(g, "RktWaterButt", Vector3(HUT.position.x - 0.32, 0, HUT.end.y - 0.45), Vector3(0.56, 0.85, 0.56), 0.0)
 	# crates, stumps, the barrier post
 	for cs: Array in CRATE_STACKS:
 		_solid(g, "RktCrates", cs[0], cs[1], float(cs[2]))

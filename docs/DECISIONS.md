@@ -1467,3 +1467,4 @@ The Direct flight level defaults to mouse aim. An earlier build wrote the stick 
 - **1.4** Retain two-handed climbing with Jump to drop back. Dismount protection lasts 1.25 s and excludes environmental damage.
 - **1.5** Retain air victory and crew-supported ground victory. Test the short timeout separately from the endurance pilot.
 - **1.6** Pick a covered approach at 5 to 11 m before allowing a visible arrival. Retry if every position is obstructed.
+- **2.1** Use fitted cover for shootable solid props and a bake-only exclusion for the runtime bank. Decorative trim shares backing bodies to keep routes clear.

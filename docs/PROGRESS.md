@@ -14,7 +14,7 @@ Read [the plan](MASTER_PLAN.md), [decisions](DECISIONS.md) and [open issues](BLO
 
 ## PART 2 - MAP FIXES AND A BETTER MAP
 
-- [ ] 2.1 Full map audit and repair
+- [x] 2.1 Full map audit and repair
 - [ ] 2.2 Layout and flow
 - [ ] 2.3 Area identity and landmarks
 - [ ] 2.4 Detail and world-building

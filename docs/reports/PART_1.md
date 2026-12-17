@@ -35,3 +35,5 @@ smoke_near_boss demonstrated clear, connected, out-of-view placements for Koloss
 ### End-of-part checks
 
 The second map audit with the expanded cellar reached all 11,160 pairs, and smoke_field_rounds finished both waves again. [Before airfield](../baseline/airfield.jpg) and [runway](../baseline/runway.jpg) are reference shots from the [initial four frame samples](../baseline/frames.json). The changed jet navigation is invisible. Repeat with tools_src/verify_crossroads.ps1. See [detailed player checks](../part1_playtest.md).
+
+Repeat images from the next collision bake show [airfield](part1_airfield.jpg) and [24 active pursuers](part1_horde.jpg). This quick visual check skipped timing.

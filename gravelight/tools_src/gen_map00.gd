@@ -54,6 +54,11 @@ const TOWER_Z: float = 45.0
 ## 2 m over the top platform (ZIP_LINES).
 const TOWER_DECK: float = 6.2       # the landing's top (the first stage)
 const TOWER_TOP: float = 12.0       # the top platform's top (the second stage)
+# Keep the upper box along the west rail between the zip line landings.
+const TOWER_CRATES := [
+	["TowerTopCrate", Vector3(TOWER_X - 1.55, TOWER_TOP, TOWER_Z - 0.4), 0.5, 12.0],
+	["TowerDeckCrate", Vector3(TOWER_X - 1.55, TOWER_DECK, TOWER_Z + 1.5), 0.55, -8.0],
+]
 const TOWER_HALF: float = 2.4       # the decks' half width (4.8 m: room for the squad; inside the rail the walkable square is far over the 4 m2 the bake keeps, T-106)
 const TOWER_LEG: float = 2.1        # the legs' offset from the centre
 ## T-275 (the owner: "the guard tower looks good but it needs work on the ladder placement"): the lower ladder arrives
@@ -595,6 +600,12 @@ func build_geometry() -> void:
 	box(geo, "StbRoof", Vector3(STB_X0 - T * 0.5, STABLE_H, STB_Z0 - T * 0.5), Vector3(STB_X1 + T * 0.5, STABLE_H + 0.2, STB_Z1 + T * 0.5), "planks")
 	for x: float in [11.0, 16.0, 17.6]:
 		box(geo, "Stall", Vector3(x - 0.08, 0, 22.2), Vector3(x + 0.08, 1.3, 25.2), "planks")
+	# Troughs and mangers sit against the stable walls. The feed trough
+	# and mangers are raised, with room for low shots beneath the boards.
+	_solid("StableFeed", Vector3(6.6, 0.42, 22.4), Vector3(1.84, 0.26, 0.4), 0.0)
+	_solid("StableWater", Vector3(STB_X0 + 0.45, 0, 23.9), Vector3(0.56, 0.5, 1.32), 0.0)
+	for x: float in [12.0, 16.8]:
+		_solid("StableManger", Vector3(x, 0.5, 22.4), Vector3(1.2, 0.35, 0.4), 0.0)
 	build_hayloft()
 
 	build_yard()
@@ -983,6 +994,8 @@ func build_yard() -> void:
 	for lx: float in [TOWER_X - TOWER_LEG, TOWER_X + TOWER_LEG]:
 		for lz: float in [TOWER_Z - TOWER_LEG, TOWER_Z + TOWER_LEG]:
 			box(geo, "TowerLeg", Vector3(lx - 0.13, 0, lz - 0.13), Vector3(lx + 0.13, TOWER_TOP - 0.2, lz + 0.13), "beam")
+	for crate: Array in TOWER_CRATES:
+		_cover_crate(crate)
 	for deck_y: float in [TOWER_DECK, TOWER_TOP]:
 		for dr: Rect2 in _tower_floor_rects(deck_y):   # (T-275: the top's slab is cut round the hatch)
 			box(geo, "TowerDeck", Vector3(dr.position.x, deck_y - 0.2, dr.position.y), Vector3(dr.end.x, deck_y, dr.end.y), "planks")
@@ -1112,9 +1125,9 @@ func _dress_tower(g: Node3D) -> void:
 	Props.sandbags(g, Vector3(cx - h + 0.6, d2 + 1.14, cz - h + 0.2), Vector3(cx + h - 1.6, d2 + 1.14, cz - h + 0.2), 1)
 	Props.sandbags(g, Vector3(cx - h + 0.3, d1 + 1.14, cz + h - 0.2), Vector3(cx + h - 0.3, d1 + 1.14, cz + h - 0.2), 1)
 	Props.sandbags(g, Vector3(cx - h + 0.2, d1 + 1.14, cz - h + 0.5), Vector3(cx - h + 0.2, d1 + 1.14, cz + h - 0.5), 1)
-	Props.crate(g, Vector3(cx - 1.55, d2, cz + 1.55), 0.5, 12.0)
+	for crate: Array in TOWER_CRATES:
+		Props.crate(g, crate[1], crate[2], crate[3])
 	Props.cyl(g, Vector3(cx - 1.5, d2 + 0.16, cz + 0.6), 0.15, 0.32, "zinc")
-	Props.crate(g, Vector3(cx - 1.55, d1, cz + 1.5), 0.55, -8.0)
 	Props.rope_coil(g, Vector3(cx + 1.3, d1, cz + 1.5), 0.2)
 	# the searchlight: a drum on a yoke bracketed to the roof's east gable, over everyone's head (on the parapet's
 	# corner it stood in the face of whoever took the yard's zip line), aimed over the yard at the gate
@@ -1320,6 +1333,7 @@ const OUT_SOLIDS: Array = [
 	# pieces now, with their colliders from build_c47_debris)
 	["BurntCar", Vector3(49.0, 0, -14.5), Vector3(1.8, 1.5, 4.2), 100.0],
 	["Drums", Vector3(47.0, 0, 44.0), Vector3(1.4, 0.95, 1.4), 0.0],
+	["LooseDrum", Vector3(48.3, 0, 45.0), Vector3(0.9, 0.58, 0.58), 0.0],
 	# the road exits: a felled spruce across the north road, sawhorse barriers on the east road, the carters' road
 	# and the west road south; a barrier boom on the crossroads road west (all just inside the edge)
 	["FelledSpruce", Vector3(-10.75, 0, -29.0), Vector3(6.5, 0.8, 0.7), 4.0],
@@ -1807,6 +1821,12 @@ func build_bank_shed() -> void:
 	box(geo, "BankWall", Vector3(BANK_X0, 0, BANK_Z0 + t), Vector3(BANK_X0 + t, BANK_H, BANK_Z1 - t), "planks").set_meta("no_mantle", true)
 	box(geo, "BankWall", Vector3(BANK_X1 - t, 0, BANK_Z0 + t), Vector3(BANK_X1, BANK_H, BANK_Z1 - t), "planks").set_meta("no_mantle", true)
 	box(geo, "BankFloor", Vector3(BANK_X0 + t, 0.0, BANK_Z0 + t), Vector3(BANK_X1 - t, 0.03, BANK_Z1 - t), "floor_wood", false)
+	# BankBranch adds the solid counter and safe only at runtime. Keep
+	# their side of the room out of both bakes, retaining the public floor.
+	var bank: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/gravelight/bank.json"))
+	var front := float(bank.branches.map00.at[2]) - 0.25
+	_bake_only.append(box(geo, "BankCounterCut", Vector3(BANK_X0 + t, 0, front),
+		Vector3(BANK_X1 - t, NAV_SOLID_H, BANK_Z1 - t), "furniture", true, false))
 
 
 func build_nav_blocks() -> void:
@@ -2009,6 +2029,19 @@ func _slab_with_holes(name_: String, x0: float, x1: float, z0: float, z1: float,
 				run0 = INF
 
 
+# Position, size and yaw are also the source for the drawing pass.
+const OC_CRATES := [
+	["AnnexCrate", Vector3(-2.4, CELLAR_Y, 18.0), 0.55, 12.0],
+	["CageCrate", Vector3(4.5, CELLAR_Y, 3.8), 0.55, -84.0],
+	["PantryCrate", Vector3(6.4, CELLAR_Y, 0.95), 0.45, 4.0],
+]
+
+
+func _cover_crate(row: Array) -> void:
+	var size := float(row[2])
+	_solid(row[0], row[1], Vector3(size * 1.04, size, size * 1.04), row[3])
+
+
 ## The Old Cellar's collision shell (see the OC_ constants above). Floors and walls are stone, the taproom's floor
 ## is the vault's plank ceiling, the outdoor parts of the roof carry snow.
 func build_old_cellar() -> void:
@@ -2072,7 +2105,9 @@ func build_old_cellar() -> void:
 	box(geo, "WellSideE", Vector3(23.9, wy - 0.3, -2.1), Vector3(24.15, 0.0, 0.0), "cellar_stone")
 	ramp_z("WellStepsE", 24.15, 26.2, 0.4, -2.1, wy, 0.0, -1e9, false)
 	_stair_dressing.pop_back()
-	# ---- solid things in the rooms (baked; all with a clear 2 m+ walk past them)
+	# ---- solid things in the rooms
+	for crate: Array in OC_CRATES:
+		_cover_crate(crate)
 	box(geo, "OCChimneyFoot", Vector3(11.05, cy, 0.15), Vector3(13.15, top, 1.35), "brick_cellar")   # the hearth's footing
 	for p: Vector2 in OC_PILLARS:
 		box(geo, "OCPillar", Vector3(p.x - 0.35, cy, p.y - 0.35), Vector3(p.x + 0.35, top, p.y + 0.35), "cellar_stone")
@@ -2728,7 +2763,8 @@ func _dress_old_cellar() -> void:
 	Props.lantern(g, Vector3(-1.5, 2.15, 12.6), 2.8)
 	Props.wall_lamp(g, Vector3(OC_ANNEX_X + 0.15, cy + 2.2, 17.0), -90.0)
 	# (T-247: VORSICHT STUFEN on the annex wall is gone)
-	Props.crate(g, Vector3(-2.4, cy, 18.0), 0.55, 12.0)
+	for crate: Array in OC_CRATES:
+		Props.crate(g, crate[1], crate[2], crate[3])
 	for i: int in 5:
 		Props.cyl(g, Vector3(-2.55 + i * 0.09, cy + 0.6, 18.0), 0.035, 0.28, "bottle_green")
 	Props.cobweb(g, Vector3(OC_ANNEX_X + 0.15, 2.78, 8.15), 0.0, 0.7)
@@ -2810,7 +2846,6 @@ func _dress_old_cellar() -> void:
 	# (T-238: against the east wall under his lamp, facing the cage. The stool stood in the middle of the walk and
 	# the crate half a metre inside the wine cellar's doorway, both without colliders)
 	_lib("stool_workshop", Vector3(4.5, cy, 4.75), 80.0, Vector3.ONE, false)
-	Props.crate(g, Vector3(4.5, cy, 3.8), 0.55, -84.0)
 	Props.cyl(g, Vector3(4.45, cy + 0.6, 3.75), 0.09, 0.05, "steel")
 	Props.block(g, Vector3(4.5, cy + 0.55, 3.92), Vector3(4.6, cy + 0.57, 3.99), "paper")
 	Props.stencil(g, Vector3(2.62, cy + 0.82, 5.45), -90.0, "Häftling (Pole)\nFlucht aus K.\n22.XII.", 20, Color(0.22, 0.2, 0.18, 0.9), 0.0028, SurfaceText.PRINT)   # the tag on his cage: kept (story)
@@ -2829,7 +2864,6 @@ func _dress_old_cellar() -> void:
 		Props.cyl(g, Vector3(jx, cy + 2.6, 0.29), 0.07, 0.22, "jar_red")
 		Props.cyl(g, Vector3(jx, cy + 2.72, 0.29), 0.085, 0.02, ["cloth_red", "linen", "cloth_green"][j])
 		Props.block(g, Vector3(jx - 0.05, cy + 2.55, 0.215), Vector3(jx + 0.05, cy + 2.63, 0.22), "paper")
-	Props.crate(g, Vector3(6.4, cy, 0.95), 0.45, 4.0)   # ...and the crate to stand on
 	for sk: Array in [[Vector3(5.6, cy, 4.55), 10.0], [Vector3(6.2, cy, 4.6), -20.0], [Vector3(6.8, cy, 4.5), 35.0], [Vector3(7.45, cy, 4.6), 0.0],
 			[Vector3(5.9, cy + 0.5, 4.6), 70.0], [Vector3(7.0, cy + 0.5, 4.55), -40.0]]:
 		Props.sack(g, sk[0], float(sk[1]), 0.95)

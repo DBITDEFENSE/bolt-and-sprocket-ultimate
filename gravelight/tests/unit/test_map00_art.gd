@@ -41,9 +41,10 @@ const MAP: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
 ## Burnt-car clearance (2026-12-17) moves the tree and its trunk collider.
 ## Polygon changes are confined to x 29.25..59.25 and z -30.75..-13.
 ## The larger Dynamo Room adds two descending flights and a raised forge.
+## Cover in the stable, tower, Old Cellar, east field and guard hut plus the bank counter cut change both bakes.
 const NAV_FP: Dictionary = {
-	"Navigation": "c25b5e8009581a1a071623809944c6daaaa7828d",
-	"NavigationBreachOpen": "400b73ffe7eae3b685c89b510df3e53b61917be7",
+	"Navigation": "77acf21393d957dedc02ddd7fa38173c3be45b29",
+	"NavigationBreachOpen": "a7cac492a5db2d849e1fc4a691e06bcd2e58187e",
 }
 ## Library-prop triangles within CAM_RADIUS of any capture camera (data/gravelight/capture_cams.json).
 const CAM_RADIUS: float = 12.0

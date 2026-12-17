@@ -38,6 +38,8 @@ var started := 0
 
 
 func _ready() -> void:
+	if map != null:
+		return
 	ProfileSave.path = "user://_qa_world_routes_profile.json"
 	ProfileSave.profile = ProfileSave.new_profile()
 	GLSettings.path = "user://_qa_world_routes_settings.cfg"
@@ -47,7 +49,6 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	started = Time.get_ticks_msec()
 	Campaign.reset()
 	GameState.bot_count = 0
 	QuestManager.pending_seed = 2624424084
@@ -57,6 +58,21 @@ func _run() -> void:
 	map.auto_rounds = false
 	get_tree().root.add_child(map)
 	get_tree().current_scene = map
+	var ok := await inspect_map(map)
+	get_tree().quit(0 if ok else 1)
+
+
+## An existing tour can set map before adding this node and await this
+## directly. Run it last, since it opens the map for the route matrix.
+func inspect_map(existing: MapRoot) -> bool:
+	map = existing
+	started = Time.get_ticks_msec()
+	for key: String in counts:
+		counts[key] = 0
+	for collection: Array in [issues, samples, spawns]:
+		collection.clear()
+	for data: Dictionary in [segments, floors, blockers, zones]:
+		data.clear()
 	GameState.god_mode = true
 	for n in get_tree().get_nodes_in_group(&"doors"):
 		if n is BuyDoor:
@@ -64,6 +80,8 @@ func _run() -> void:
 			counts.doors += 1
 	for seal: SealedPassage in get_tree().get_nodes_in_group(&"sealed_passages"):
 		seal.open()
+	for cage: HoldingCage in get_tree().get_nodes_in_group(&"holding_cages"):
+		cage.burst_open()
 	var deep := map.get_node("TheDeep")
 	for k: String in deep.climbs:
 		GameState.set_flag(StringName("deep_" + k), true)
@@ -101,6 +119,7 @@ func _run() -> void:
 			spawns.append(n)
 	_destinations()
 	_check_navigation()
+	_check_cover(actual)
 	print("[world-routes] ", spawns.size(), " origins, ", samples.size(), " destinations in ", zones.size(), " zones")
 	for sp in spawns:
 		_origin(sp)
@@ -123,13 +142,12 @@ func _run() -> void:
 	var file := FileAccess.open(OUTPUT, FileAccess.WRITE)
 	if not file:
 		push_error("Cannot write " + OUTPUT)
-		get_tree().quit(2)
-		return
+		return false
 	file.store_string(JSON.stringify(report, "  "))
 	file.close()
 	print("[world-routes] ", counts, " collision ", report.collision.counts)
 	print("[world-routes] RESULT ", report.result, " ", OUTPUT)
-	get_tree().quit(1 if failed else 0)
+	return not failed
 
 
 func _xyz(at: Vector3) -> Array:
@@ -191,6 +209,10 @@ func _destinations() -> void:
 			var aim := v.global_position + Vector3.UP * 3.3 * level
 			if _add_sample(v, aim):
 				found = true
+		# The inn stairwell overlaps a higher-priority Taproom volume.
+		# Keep the destination in its actual gameplay zone when they overlap.
+		if not found:
+			found = _add_sample(v, v.global_position, true)
 		if not found:
 			report.no_sample.append({"zone":zone, "position":_xyz(v.global_position), "size":_xyz(v.size)})
 		# Cover the ends of large open areas instead of testing only the midpoint.
@@ -209,7 +231,7 @@ func _destinations() -> void:
 			_issue("unsampled_landmark", "runway or upper landing", pos)
 
 
-func _add_sample(v: ZoneVolume, aim: Vector3) -> bool:
+func _add_sample(v: ZoneVolume, aim: Vector3, allow_overlap := false) -> bool:
 	for f: Vector2 in [Vector2.ZERO, Vector2(0.2,0), Vector2(-0.2,0), Vector2(0,0.2), Vector2(0,-0.2),Vector2(0,-0.42),Vector2(0,0.42),
 			Vector2(0.32,0.32),Vector2(-0.32,0.32),Vector2(-0.32,-0.32),Vector2(0.32,-0.32)]:
 		var want := aim + Vector3(f.x * minf(v.size.x,12),0,f.y * minf(v.size.z,12))
@@ -217,20 +239,72 @@ func _add_sample(v: ZoneVolume, aim: Vector3) -> bool:
 		if at.distance_to(want) > 1.7 or not v.contains(at):
 			continue
 		var feet := _feet(at)
-		if not feet.is_finite() or not _in_bounds(feet) or ZoneVolume.zone_at(get_tree(),feet + Vector3.UP * 0.25) != v.zone_id:
+		if not feet.is_finite() or not _in_bounds(feet):
+			continue
+		var name_zone := String(ZoneVolume.zone_at(get_tree(), feet + Vector3.UP * 0.25))
+		if name_zone.is_empty() or (name_zone != String(v.zone_id) and not allow_overlap):
 			continue
 		if _occupied(feet, map.player._capsule, WORLD | EDGE):
 			continue
 		for pt in samples:
 			if at.distance_to(pt.pos) < 0.5:
 				return true
-		var name_zone := String(v.zone_id)
 		var key := name_zone + "_" + str(zones[name_zone].samples)
 		samples.append({"id":key, "zone":name_zone, "pos":at})
-		report.points.append({"id":key, "position":_xyz(feet)})
+		report.points.append({"id":key, "position":_xyz(feet), "volume":String(v.zone_id)})
 		zones[name_zone].samples += 1
 		counts.samples += 1
 		return true
+	return false
+
+
+# Independent of generator node names and dimensions. A ray must hit the
+# visible top, and both capsules must overlap that same solid on the floor.
+func _check_cover(zombie: CapsuleShape3D) -> void:
+	report.cover = []
+	for row: Array in [
+		["Old Cellar landing crate", Vector3(-2.4, -3.2, 18.0), 0.55],
+		["Guard crate", Vector3(4.5, -3.2, 3.8), 0.55],
+		["Pantry crate", Vector3(6.4, -3.2, 0.95), 0.45],
+		["Tower lower crate", Vector3(3.85, 6.2, 46.5), 0.55],
+		["Tower upper crate", Vector3(3.85, 12.0, 44.6), 0.5],
+		["East field loose drum", Vector3(48.3, 0, 45.0), 0.58],
+		["Guard hut barrel", Vector3(86.08, 0, 29.55), 0.85],
+		["Stable feed trough", Vector3(6.6, 0, 22.4), 0.68],
+		["Stable water trough", Vector3(4.95, 0, 23.9), 0.5],
+		["West manger", Vector3(12.0, 0, 22.4), 0.85],
+		["East manger", Vector3(16.8, 0, 22.4), 0.85],
+		["Bank counter", Vector3(-4.5, 0, 58.8), 1.05],
+	]:
+		var at: Vector3 = row[1]
+		var top := at + Vector3.UP * float(row[2])
+		var ray := PhysicsRayQueryParameters3D.create(top + Vector3.UP * 0.16, at, Zombie.LAYER_WORLD)
+		var hit := space.intersect_ray(ray)
+		var body := hit.get("collider") as StaticBody3D
+		var shot := body != null and (hit.position as Vector3).distance_to(top) < 0.05
+		var player_block := body != null and _capsule_hits(map.player._capsule, at, body)
+		var walker_block := body != null and _capsule_hits(zombie, at, body)
+		var offset := NavigationServer3D.map_get_closest_point(nav, at) - at
+		var gap := Vector2(offset.x, offset.z).length()
+		report.cover.append({"label":row[0], "at":_xyz(at), "bullet":shot,
+			"player":player_block, "zombie":walker_block, "nav_offset_m":snappedf(gap, 0.01)})
+		if not shot or not player_block or not walker_block:
+			_issue("missing_cover", row[0], at)
+		if gap < 0.15:
+			_issue("path_through_cover", row[0], at)
+	var customer := Vector3(-4.5, 0, 57.65)
+	if _occupied(customer, walker, WORLD) or not _connected(Vector3(-4.5, 0, 55), customer):
+		_issue("bank_approach", "Customer floor", customer)
+
+
+func _capsule_hits(shape: CapsuleShape3D, at: Vector3, body: StaticBody3D) -> bool:
+	probe.shape = shape
+	probe.collision_mask = WORLD
+	probe.transform = Transform3D(Basis.IDENTITY, at + Vector3.UP * (shape.height * 0.5 + 0.04))
+	probe.motion = Vector3.ZERO
+	for hit in space.intersect_shape(probe, 8):
+		if hit.collider == body:
+			return true
 	return false
 
 
