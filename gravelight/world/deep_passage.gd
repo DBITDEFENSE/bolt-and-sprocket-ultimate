@@ -3,11 +3,17 @@ extends LadderClimb
 var route: String
 var price: int
 var deep: Node
+var hatch_top := false
 
 func _ready() -> void:
 	super._ready()
 	remove_from_group(&"ladders") # available to bots through the Deep's gated routes
 	interact_size = Vector3(1.55,2.1,1.3)
+	if hatch_top:
+		# Aim at the cover, not the empty air over the adjacent exit pad.
+		interact_size = Vector3(1.8,0.84,1.8)
+		interact_offset = Vector3.UP * 0.4
+		area.get_child(0).position = interact_offset
 	(area.get_child(0).shape as BoxShape3D).size = interact_size
 
 func _open() -> bool:
@@ -18,8 +24,10 @@ func net_local() -> bool:
 
 func get_prompt(p: Player) -> String:
 	if not deep.permitted(route):
-		return "Open the church crypt gate first"
+		return deep.lock_prompt(route)
 	if not _open():
+		if route == "dynamo":
+			return "Sealed from the other side"
 		if price == 0:
 			return "Blast the marked wall with grenades or a demolition charge"
 		if not down:

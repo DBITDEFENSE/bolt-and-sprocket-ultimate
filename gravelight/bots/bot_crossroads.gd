@@ -55,7 +55,7 @@ func choose(best: String, now: float) -> bool:
 	if leader != null and leader != p:
 		var trip := leader.carry as Passage
 		var there := floor_id(trip.to_pos.y if trip != null else leader.global_position.y)
-		if trip != null and trip.route in ["arch", "ossuary", "well"]:
+		if trip != null and trip.route in deep.surface_routes():
 			_last_entrance = trip.route
 		if here != there:
 			return _change_floor(here, there)
@@ -182,7 +182,7 @@ func _change_floor(here: int, there: int) -> bool:
 		if route == "" or not deep.available(route):
 			route = "well"
 			var best := INF
-			for k: String in ["well", "arch", "ossuary"]:
+			for k: String in deep.surface_routes():
 				if not deep.available(k):
 					continue
 				var entry: Passage = deep.paths[k + ("_down" if here == 0 else "_up")]

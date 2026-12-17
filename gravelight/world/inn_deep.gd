@@ -5,6 +5,8 @@ const Passage = preload("res://gravelight/world/deep_passage.gd")
 const Device = preload("res://gravelight/world/deep_device.gd")
 # Upper and lower landings, Scrip, target, seconds on the line.
 const Shafts := preload("res://gravelight/world/deep_shafts.gd")
+const Hatches := preload("res://gravelight/world/gallery_hatches.gd")
+const Line := preload("res://gravelight/world/crossroads_line.gd")
 const ROUTES := {
 	"well": [Vector3(10,0,40.35),Vector3(Shafts.WELL.x,-10,Shafts.WELL.z),1000,"the rope well",6.5],
 	"ossuary": [Vector3(28,-3.2,-46.8),Vector3(Shafts.OSSUARY.x,-10,Shafts.OSSUARY.z),1000,"the ossuary",4.0],
@@ -14,6 +16,10 @@ const ROUTES := {
 }
 var map: MapRoot
 var gen := Generator.new()
+var line: Line
+var gallery: Hatches
+var _routes := {}
+var _surface_routes: Array[String] = []
 var _water: ShaderMaterial
 var _wake := Vector4(0,0,2,0)
 var paths := {}
@@ -102,6 +108,14 @@ func _ready() -> void:
 	beds = GLData.load_json("res://data/gravelight/map00_ambience.json").deep.beds
 	for k: String in ROUTES:
 		build_route(k,ROUTES[k])
+	var rail := Line.config()
+	if rail.enabled:
+		line = Line.new()
+		line.name = "TwinGalleries"
+		add_child(line)
+		line.build(self)
+		gallery = Hatches.new()
+		gallery.install(self, rail)
 	var ammo := AmmoBox.new()
 	ammo.name = "TallyAmmo"
 	ammo.box_name = "Tally Room"
@@ -306,7 +320,17 @@ func device(id: String, title: String, pos: Vector3) -> Node3D:
 	return use
 
 func permitted(k: String) -> bool:
-	return k != "ossuary" or (gate != null and gate.is_open and not gate.boss_locked)
+	if k == "ossuary":
+		return gate != null and not gate.blocks()
+	if ROUTES.has(k):
+		return true
+	return gallery != null and gallery.doors.has(k) and gallery.permitted(k)
+
+func lock_prompt(k: String) -> String:
+	return "Open the church crypt gate first" if k == "ossuary" else gallery.locked_text(k)
+
+func surface_routes() -> Array[String]:
+	return _surface_routes
 
 func available(k: String) -> bool:
 	return permitted(k) and GameState.has_flag(StringName("deep_"+k))
@@ -314,6 +338,9 @@ func available(k: String) -> bool:
 func build_route(k: String, row: Array) -> void:
 	var hi: Vector3 = row[0]
 	var lo: Vector3 = row[1]
+	_routes[k] = row
+	if hi.y > -6:
+		_surface_routes.append(k)
 	var link := NavigationLink3D.new()
 	link.start_position = lo
 	link.end_position = hi
@@ -395,6 +422,12 @@ func build_route(k: String, row: Array) -> void:
 		if down and k == "winze":
 			passage.exit_face = 0.0   # face the bell, away from the last ladder
 		passage.position = hi if down else lo
+		if not ROUTES.has(k):
+			if down:
+				passage.hatch_top = true
+				passage.position = Vector3(lo.x, hi.y, lo.z)
+			else:
+				passage.exit_face = 0.0  # step off toward the landing
 		passage.to_pos = lo if down else hi
 		passage.name = k + ("_down" if down else "_up")
 		paths[passage.name] = passage
@@ -456,6 +489,8 @@ func _process(delta: float) -> void:
 		pulse = 0.0
 		for key: String in gen.hatches:
 			gen.hatches[key].visible = key != current
+	if gallery != null and (not current.is_empty() or gallery.dust.visible):
+		gallery.mask_crossing(current, map.player.camera.global_position.y, gen.hatches)
 	if local_lamp.visible:
 		local_lamp.position = map.player.camera.global_position + Vector3.UP*0.51
 	if pulse > 0:
@@ -463,6 +498,8 @@ func _process(delta: float) -> void:
 	pulse = 0.15
 	for wall: Node in walls.values():
 		wall.update(map.player,pulse)
+	if gallery != null:
+		gallery.sync_panel()
 	for k: String in climbs:
 		var link: NavigationLink3D = climbs[k]
 		if link.enabled != available(k):
@@ -501,7 +538,7 @@ func _process(delta: float) -> void:
 		# closed at its far end and reveal both landings during a ride.
 		var in_range := below and absf(centre.y-at.y)<5
 		if riding:
-			var ends: Array = ROUTES[map.player.carry.route]
+			var ends: Array = _routes[map.player.carry.route]
 			in_range = centre.y == ends[0].y or centre.y == ends[1].y
 		if cell.visible != in_range:
 			cell.visible = in_range
@@ -587,9 +624,9 @@ func floor_plan(base: MapData) -> MapData:
 			if title in ["Well Drift","Salt Drift"]:
 				img.fill_rect(Rect2i(px-Vector2i(1,12),Vector2i(2,24)),Color("ac966e"))
 		md._textures[idx] = ImageTexture.create_from_image(img)
-	for k: String in ROUTES:
-		var a: Vector3 = ROUTES[k][1]
-		var b: Vector3 = ROUTES[k][0]
+	for k: String in _routes:
+		var a: Vector3 = _routes[k][1]
+		var b: Vector3 = _routes[k][0]
 		md.connectors.append({"kind":"lift" if k=="lift" else "ladder","a":a,"b":b,"floor_a":md.floor_at(a),"floor_b":md.floor_at(b)})
 	# This machine is spawned after the bake. Include its live node path so
 	# MapState can refresh the marker when the match deals its machines.
@@ -600,6 +637,8 @@ func floor_plan(base: MapData) -> MapData:
 		md.pois.append({"id":"perk:"+path,"type":"perk","node_path":path,"key":path,
 			"pos":spot.global_position,"floor":md.floor_at(spot.global_position),
 			"label":tonic["name"],"price":tonic["cost"],"data":{"perk_id":"mole_rat_rum"}})
+	if gallery != null:
+		line.paint(md)
 	return md
 
 func say(words: String) -> void:

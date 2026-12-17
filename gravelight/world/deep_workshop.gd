@@ -22,7 +22,7 @@ static func dress(g: Node3D, title: String) -> void:
 			shrine(g)
 		"Rope Well","Ossuary","The Crawl","Lift Shaft":
 			var plaques := {
-				"Rope Well": [Vector3(0,2.28,3.7),0,"I    /    ROPE WELL"],
+				"Rope Well": [Vector3(3.7,2.28,0),90,"I    /    ROPE WELL"],
 				"Ossuary": [Vector3(3.7,2.26,1.14),90,"I    /    OSSUARY"],
 				"The Crawl": [Vector3(-3.7,2.3,0),-90,"I    /    WEST ARCH"],
 				"Lift Shaft": [Vector3(-3.7,2.3,0),-90,"II    /    LIFT CAGE"],

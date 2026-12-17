@@ -26,6 +26,12 @@ const VIEWS := {
 	"pump":[Vector3(2.24,-17.38,10.4),Vector3(1.86,-17.45,6.4)],
 	"sidings":[Vector3(16.4,-17.4,15.5),Vector3(19.49,-18,18.8)],
 	"winze":[Vector3(23.74,-17.37,12.36),Vector3(26.3,-17.64,9.5)],
+	"headframe":[Vector3(10,-8.4,50.2),Vector3(10,-8,68)],
+	"trestle":[Vector3(-3.8,-6.5,65.4),Vector3(12,-9.25,58)],
+	"sump":[Vector3(-34,-8.42,51),Vector3(-34,-8,68)],
+	"shelter":[Vector3(67,-8.42,51),Vector3(67,-8,68)],
+	"ore_line":[Vector3(-60,-8.42,71),Vector3(0,-8,72)],
+	"undercroft":[Vector3(15,-12.1,65),Vector3(-1,-12.2,65)],
 	"bottom":[Vector3(24.49,-25.4,10.76),Vector3(26,-25.5,8)],
 }
 const Audit := preload("res://gravelight/tools_src/smoke_world_routes.gd")

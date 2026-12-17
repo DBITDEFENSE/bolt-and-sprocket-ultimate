@@ -305,6 +305,8 @@ func resync_peer(pid: int) -> void:
 	if bike != null:
 		d["krad"] = bike.ride_snapshot()
 	Net._rpc_resync.rpc_id(peer, d)
+	for shuttle: Node in get_tree().get_nodes_in_group(&"rail_carts"):
+		shuttle.resync_peer(peer)
 	var desk := map.get_node_or_null("LaunchDesk")
 	if desk != null and desk.has_method("resync_impacts"):
 		desk.resync_impacts(peer)

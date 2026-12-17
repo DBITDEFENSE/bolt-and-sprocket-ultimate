@@ -29,6 +29,7 @@ var hatches := {}
 var cuts := {}
 var rng := RandomNumberGenerator.new()
 var air := Atmosphere.new()
+var rail := bool(GLData.load_json("res://data/gravelight/crossroads.json").rail.enabled)
 
 func _init() -> void:
 	for z in range(-46,10,8):
@@ -79,8 +80,8 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 		if title == "Brine Cistern":
 			Water.floor_pan(art)
 		else:
-			slab(art, width, -0.15, 0.3, floor_key, floor_cut)
-		slab(art, width, HEIGHT+0.12, 0.24, "dirt", roof_cut)
+			slab(art, width, -0.15, 0.3, floor_key, floor_cut, rail and title == "Rope Well")
+		slab(art, width, HEIGHT+0.12, 0.24, "dirt", roof_cut, rail and title == "Rope Well")
 		var wall_key := "cellar_stone" if centre.y < -10 or title == "Brine Cistern" else "brick_cellar"
 		if title.ends_with("Drift") or title in ["The Collapse","The Bottom","Root Hall","The Crawl"]:
 			wall_key = "rock_dark"
@@ -93,6 +94,9 @@ func generate(root: Node3D, routes: Dictionary = {}) -> void:
 			var d: Vector3 = direction
 			side.rotation.y = atan2(d.x,d.z)
 			var cut := bays.has(centre+d*8)
+			if rail and title == "Rope Well" and d.z > 0:
+				# The south wall opens onto the headframe, which owns this seam.
+				continue
 			if cut and d.z != 0 and width==2.0 and bay_width(centre+d*8)==2.0:
 				# Adjacent drift sections share a continuous bore, no paired end walls.
 				if d.z > 0:
@@ -187,8 +191,13 @@ func solid(parent: Node3D, at: Vector3, size: Vector3, mat: String) -> StaticBod
 
 ## Keep solid walkable covers for ordinary movement. Split only the visible
 ## slab so the climbing camera sees the next room through a real opening.
-func slab(a: Node3D, w: float, y: float, thick: float, mat: String, cut: Vector3) -> void:
-	solid(a, Vector3(0,y,0), Vector3(2*w,thick,8), mat if not cut.is_finite() else "")
+func slab(a: Node3D, w: float, y: float, thick: float, mat: String, cut: Vector3, extend := false) -> void:
+	var slab_body := solid(a, Vector3(0,y,0), Vector3(2*w,thick,8), mat if not cut.is_finite() else "")
+	if extend:
+		# Continue the same collider through the metre-long threshold.
+		var hit := slab_body.get_child(0) as CollisionShape3D
+		hit.position.z = 0.5
+		(hit.shape as BoxShape3D).size = Vector3(2*w,thick,9.06)
 	if not cut.is_finite():
 		return
 	var lo := y - thick * 0.5
