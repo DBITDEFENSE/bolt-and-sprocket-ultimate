@@ -2580,8 +2580,13 @@ func _on_shot_fx(seconds: float) -> void:
 	_flash_t = seconds
 	if _flash_mesh == null or not is_instance_valid(_flash_mesh):
 		return
-	var k: float = float(_flash_mesh.get_meta("size", 1.0)) * randf_range(0.8, 1.15)
-	_flash_mesh.transform = Transform3D(Basis(Vector3.BACK, randf() * TAU).scaled(Vector3(k, k, k * randf_range(0.75, 1.3))), Vector3(0, 0, -0.015))
+	var fit: Dictionary = GLData.table("gunfeel")["viewmodel_fit"]
+	var width := _g2(fit, "flash_width")
+	var depth := _g2(fit, "flash_depth")
+	var k := float(_flash_mesh.get_meta("size", 1.0)) * randf_range(width.x, width.y)
+	var turn := Basis(Vector3.BACK, randf() * TAU)
+	var scale := Vector3(k, k, k * randf_range(depth.x, depth.y))
+	_flash_mesh.transform = Transform3D(turn.scaled(scale), Vector3.BACK * _gn(fit, "flash_offset_m"))
 	# T-095: Effects draws the first-person flash when vfx.json flash.first_person is "effects"; the holder's own star only otherwise
 	if str((Effects.vfx.get("flash", {}) as Dictionary).get("first_person", "effects")) != "effects":
 		_flash_mesh.show()
@@ -2592,21 +2597,24 @@ func _on_shot_fx(seconds: float) -> void:
 ## Support-hand orientation for the held part: along the barrel (palm under, fingers up the right side)
 ## or an upright grip (palm on the left/back, fingers around the front).
 func _lh_basis() -> Basis:
+	var fit: Dictionary = GLData.table("gunfeel")["viewmodel_fit"]
 	if _lh_axis == "y":
-		return Basis(Vector3.UP, 0.25)
+		return Basis(Vector3.UP, _gn(fit, "support_yaw_rad"))
 	var b: Basis = Basis(Vector3(0, 1, 0), Vector3(0, 0, -1), Vector3(-1, 0, 0))
-	return Basis(Vector3.BACK, -0.45) * b
+	return Basis(Vector3.BACK, _gn(fit, "support_roll_rad")) * b
 
 
 ## Two-bone IK: returns the elbow position for a shoulder->hand chain with a pole direction.
 static func _solve_elbow(shoulder: Vector3, hand: Vector3, l1: float, l2: float, pole: Vector3) -> Vector3:
 	var d: Vector3 = hand - shoulder
-	var dist: float = clampf(d.length(), 0.05, l1 + l2 - 0.001)
+	var fit: Dictionary = GLData.table("gunfeel")["viewmodel_fit"]
+	var dist := clampf(d.length(), _gn(fit, "min_reach_m"), l1 + l2 - _gn(fit, "extend_margin_m"))
 	var dir: Vector3 = d.normalized()
 	var a: float = (l1 * l1 + dist * dist - l2 * l2) / (2.0 * dist)
 	var h: float = sqrt(maxf(l1 * l1 - a * a, 0.0))
 	var p: Vector3 = (pole - dir * pole.dot(dir))
-	p = p.normalized() if p.length_squared() > 0.0001 else Vector3.DOWN
+	const POLE_EPSILON_SQUARED := 0.0001 # Near-parallel vectors have no reliable bend plane.
+	p = p.normalized() if p.length_squared() > POLE_EPSILON_SQUARED else Vector3.DOWN
 	return shoulder + dir * a + p * h
 
 
@@ -2733,7 +2741,7 @@ func _animate(delta: float, sprinting: bool) -> void:
 	_sway_show = sway
 	# ---- shot kick: spring-damper offsets (position and rotation)
 	var kw: float = kick_w()
-	var kz: float = float(_feel.get("vm_damp", 0.55))
+	var kz: float = float(_feel.get("vm_damp", _gn(gf["viewmodel_fit"], "default_damping")))
 	var r1: Array = TickSpring.advance(_vk_p, _vk_pv, Vector3.ZERO, kw, kz, _vk_p_acc, delta)
 	_vk_p = r1[0]
 	_vk_pv = r1[1]

@@ -1505,3 +1505,4 @@ The Direct flight level defaults to mouse aim. An earlier build wrote the stick 
 - **1.5 endurance follow-up** Keep the game and timing assertions unchanged. The test pilot now avoids leaving to rearm during the finishing window when it still has useful weapons.
 - **2.1 follow-up** Add an opt-in live replay of straight-line contacts. Pause the director to isolate each chaser and renew its normal navigation request budget so pooled actors can acquire the new goal.
 - **4.7 follow-up** Warm only the aircraft and fragment spans used on this map. Reuse distance-fade materials by source so low-altitude passes on other maps retain their original paint.
+- **4.1 and 4.3 regression** Keep the original support-hand angles, reach margins and flash variation in gunfeel.json under viewmodel_fit across all maps. Expand the literal check to include the intervening animation code. Let the mine decide its own vertical limits.

@@ -17,7 +17,8 @@ const GROUND: String = "ground"
 ## Position-dependent finishes for the shared mine floor. Remote actors
 ## can sample them without another physics ray or an extra network field.
 static func gallery_under(body: Node3D) -> String:
-	if not body.is_inside_tree() or body.global_position.y > -5:
+	# Skip surface actors cheaply. The gallery owns its exact vertical limits.
+	if not body.is_inside_tree() or body.global_position.y >= 0.0:
 		return ""
 	var line := body.get_tree().get_first_node_in_group(&"gallery_surfaces")
 	return line.surface_at(body.global_position) if line != null else ""
