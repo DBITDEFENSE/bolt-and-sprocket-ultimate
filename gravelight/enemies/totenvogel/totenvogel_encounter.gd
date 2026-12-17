@@ -3,11 +3,11 @@ extends HomageEncounter
 ## UPDATE 27 section 9 (T-369): the round director for the airship TOTENVOGEL on Map 0 (the design
 ## docs/u27/t369_totenvogel_design.md, the note docs/u27/t369_totenvogel.md, the numbers bosses/totenvogel.json).
 ## It is a HomageEncounter, so the special round works as the other bosses' do (the services of the shared
-## framework): the round is held open while the ship is up (a reserved alive slot), the horde keeps coming at
+## framework): the round is held open through the air and ground fights, the horde keeps coming at
 ## horde_fraction, bots alone scales it (the block's bots_alone: its attacks hurt less, its parts keep their
 ## fraction), the lines (say / squad_line), the title card and the boss bar (BossHud, with the phase's part pips and
-## its goal typed under the bar), a leave timer (failsafe_seconds after it came: it turns away north, back
-## schedule.return_after rounds later). What is its own: the ship is not a walking body (TotenvogelShip, a moving
+## its goal under the bar). At max_airborne_s the ship enters its final approach.
+## The ship is not a walking body (TotenvogelShip, a moving
 ## node whose parts are jet_targets), it comes once the jet has flown (schedule), the two endings (the air kill, or
 ## the landing and the ground wave), the rewards (TotenvogelRules.reward_plan: a perk tier for every player through
 ## PerkManager.award_tier, the jet upgrade, the Archive log, the medal and its calling card), the airfield's flak gun
@@ -292,11 +292,14 @@ func _on_phase(p: int) -> void:
 
 
 func _on_part_destroyed(_part: TotenvogelPart, _by: int) -> void:
+	if _part.kind == &"gondola":
+		_last_crew_left = -1
 	_crew_quiet_t = 0.0
 
 
 func _on_came_down(air: bool) -> void:
 	_update_sub()
+	_remove_stations()
 	if puppet:
 		return
 	if air:
@@ -313,8 +316,9 @@ func _tick(delta: float) -> void:
 		return
 	if ship.phase == R.DOWN and outcome == &"" and not ship.air_kill:
 		_tick_ground_wave(delta)
-	if ship.phase < R.FALL and boss_seconds() >= float(cfg.get("failsafe_seconds", 1020.0)):
-		leave()
+	var limit := minf(float(cfg.get("max_airborne_s", 240.0)), float(cfg.get("failsafe_seconds", 1020.0)))
+	if ship.phase < R.FALL and boss_seconds() >= limit:
+		ship.set_phase(R.FALL)
 
 
 ## The framework's bots-alone switch is the host's.
@@ -331,7 +335,7 @@ func _apply_squad_scale() -> void:
 	ship.set_squad_scale(m[0], m[1])
 
 
-## The fail-safe (leave timer): it turns away north; no reward; back return_after rounds later.
+## Explicit developer retreat: it turns away north; no reward; back return_after rounds later.
 func _on_leave() -> void:
 	outcome = &"left"
 	outcomes.append(outcome)
@@ -358,9 +362,7 @@ func _finish(kind: StringName) -> void:
 	outcome = kind
 	outcomes.append(kind)
 	phase = Phase.CLEARED
-	RoundManager.stage(self, false)
-	RoundManager.release_alive(reserved_left)
-	reserved_left = 0
+	# Releasing the hold may synchronously end the round and clear event_round.
 	RoundManager.unreserve_round(event_round)
 	next_round = R.after_visit(event_round, false, cfg)
 	HomageBoss.sync_fight_flag(get_tree(), null)
@@ -368,6 +370,9 @@ func _finish(kind: StringName) -> void:
 	if Net.replicating():
 		Net.mirror(self, &"net_finish", [String(kind)])
 	_show_finish()
+	RoundManager.stage(self, false)
+	RoundManager.release_alive(reserved_left)
+	reserved_left = 0
 	print("[totenvogel] down (%s) at t=%.1f; next visit round %d" % [kind, t, next_round])
 
 
@@ -405,7 +410,11 @@ func _set_turnaround(fight: bool) -> void:
 
 # ================================================================== the ground wave (host)
 
+var _last_crew_left := -1
+
+
 func _begin_ground_wave() -> void:
+	_last_crew_left = -1
 	var gw: Vector2i = R.ground_wave(maxi(1, RoundManager.players), cfg)
 	crew_total = gw.x + gw.y
 	elites_left = gw.y
@@ -421,8 +430,12 @@ func _begin_ground_wave() -> void:
 
 
 func net_ground(total: int) -> void:
-	if puppet and hud != null and is_instance_valid(hud) and hud.has_bar(KEY):
-		hud.set_sub(KEY, "THE CREW ARE OUT  ·  HOLD THE AIRFIELD (%d)" % total)
+	if hud == null or not is_instance_valid(hud) or not hud.has_bar(KEY):
+		return
+	var goal := "CLEAR THE CREW"
+	if ship.part_of(&"gondola", 0).is_alive():
+		goal = "SHOOT THE GONDOLA  /  NORTH OF THE RUNWAY"
+	hud.set_sub(KEY, "%s  /  %d CREW LEFT" % [goal, total])
 
 
 func _tick_ground_wave(delta: float) -> void:
@@ -440,9 +453,13 @@ func _tick_ground_wave(delta: float) -> void:
 			crew.append(z)
 			crew_spawned += 1
 			_crew_quiet_t = 0.0
-	if hud != null and is_instance_valid(hud) and hud.has_bar(KEY):
-		hud.set_sub(KEY, "THE CREW ARE OUT  ·  %d LEFT" % ((crew_total - crew_spawned) + crew.size()))
-	if crew_spawned >= crew_total and crew.is_empty():
+	var left := crew_total - crew_spawned + crew.size()
+	if left != _last_crew_left:
+		net_ground(left)
+		_last_crew_left = left
+		if Net.replicating():
+			Net.mirror(self, &"net_ground", [left])
+	if left == 0 and ship.part_of(&"gondola", 0).dead:
 		_finish(&"ground")
 	elif R.stall_due(_crew_quiet_t, cfg) and crew_spawned >= crew_total:
 		# nothing died for stall_s: the crew left are a straggler the round would wait on for ever

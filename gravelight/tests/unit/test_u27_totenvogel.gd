@@ -153,6 +153,11 @@ func test_path_inside_play_space() -> void:
 
 func test_fall_toward_the_field_never_the_runway() -> void:
 	var crash: Vector3 = R.crash_point()
+	var cabin := crash + R.fall_heading() * -float(R.sec("ship")["gondola_z"])
+	var field := Rect2(-466, 5, 422, 72)
+	assert_true(field.grow(-4.0).has_point(Vector2(cabin.x, cabin.z)), "gondola reachable inside perimeter")
+	var floor_y := float(R.sec("fall")["land_y"]) + float(R.sec("ship")["gondola_y"]) - float(R.sec("ship")["gondola_h_m"]) * 0.5
+	assert_almost_eq(floor_y, 0.0, 0.01, "gondola rests at ground level")
 	var runway: Rect2 = Rect2(-400.0, 58.0, 340.0, 16.0)   # gen_map00_airfield.gd RUNWAY
 	var hangars: Array[Rect2] = [Rect2(-84.0, 11.0, 24.0, 18.0), Rect2(-122.0, 11.0, 24.0, 18.0)]
 	var half: float = float(R.sec("ship")["length_m"]) * 0.5

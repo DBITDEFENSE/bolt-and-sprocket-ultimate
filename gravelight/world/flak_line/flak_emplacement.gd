@@ -10,6 +10,7 @@ extends Interactable
 ##                fires salvos of time-fused shells; a shell that bursts on its part does `damage` through
 ##                JetTargets.hit (kind flak) on the HOST, so the part's armour by phase, the beam's bonus and the
 ##                co-op rules all hold exactly as for the airfield's free gun
+##   manned       a human takes over the same mount and the crew resumes when the player leaves
 ## Every peer runs the same aim and draws its own tracers and bursts (pooled: nothing is allocated per shot); only
 ## the host's shells hurt. A bought emplacement is a GameState flag, so clients and late joiners see it bought.
 ## Solid: the ring and the gun are a StaticBody3D on the world layer (cover; bodies slide round it).
@@ -29,6 +30,9 @@ var shell_hits: int = 0                  # shells that burst on their part (this
 var damage_done: float = 0.0             # host: health its shells took off parts
 var fx_on: bool = true                   # tracers, bursts, the flash and the sound (a fast simulation turns them off)
 var model: FlakEmplacementModel = null
+var manual: TotenvogelStation
+var _manual_shots: int = 0
+var _manual_marker: Label3D
 var marker_id: int = -1
 var _c: Dictionary = {}
 var _g: Dictionary = {}
@@ -66,6 +70,14 @@ func _ready() -> void:
 	super._ready()
 	add_to_group(GROUP)
 	_build_solid(m)
+	# Identical node paths on all peers, even if the purchase flag arrives late.
+	# The emplacement already supplies the model, collision and interaction area.
+	manual = TotenvogelStation.new()
+	manual.name = "Manual"
+	manual.embedded = true
+	manual.rotation.y = PI
+	manual.custom_seat = Vector3(0, float(m.get("collider_h_m", 1.15)) + 0.02, float(m.get("pedestal_r_m", 1.1)) + 0.45)
+	add_child(manual)
 	set_physics_process(false)
 	GLBus.flag_changed.connect(_on_flag)
 	if bool(GameState.flags.get(FlakLine.flag_of(spot_id, _c), false)):
@@ -156,6 +168,10 @@ func needs_power() -> bool:
 
 func get_prompt(player: Player) -> String:
 	if bought:
+		if engaged_ship() != null:
+			if manual.operator_id != 0:
+				return "Flak gun in use"
+			return "Hold [%s] to man the flak gun" % prompt_key(&"interact")
 		return str(_c.get("prompt_bought", ""))
 	if needs_power():
 		return str(_c.get("prompt_power", ""))
@@ -163,16 +179,27 @@ func get_prompt(player: Player) -> String:
 		+ "\n" + str(_c.get("prompt_small", ""))
 
 
-func can_interact(_player: Player) -> bool:
-	return not bought and not needs_power()
+func can_interact(player: Player) -> bool:
+	if not bought:
+		return not needs_power()
+	if player == null or player.is_bot or engaged_ship() == null or not manual.can_interact(player):
+		return false
+	# The host validates the client's use at the rim, not the distant centre.
+	var reach := float(GLData.table("player").get("interact", {}).get("range", 2.8))
+	return player.global_position.distance_to(global_position) <= absf(interact_offset.z) + reach + interact_size.z * 0.5
 
 
 func hold_time(_player: Player) -> float:
+	if bought:
+		return manual.hold_time(_player)
 	return float(_c.get("hold_s", 1.0))
 
 
 func interact(player: Player) -> void:
 	if not Net.is_authority() or player == null or not can_interact(player):
+		return
+	if bought:
+		manual.interact(player)
 		return
 	if try_purchase(player, StringName(str(_c.get("item_id", "flak_emplacement"))), FlakLine.price(_c)):
 		buy(player.player_id)
@@ -211,6 +238,21 @@ func _apply_bought(pid: int, live: bool) -> void:
 		buyer_id = pid
 	if not bought:
 		bought = true
+		# The price board is on one side only. Once purchased, let the player
+		# reach the controls from any side of the sandbag ring.
+		var reach := BoxShape3D.new()
+		var diameter := 2.0 * absf(interact_offset.z)
+		reach.size = Vector3(diameter * tan(PI / 8.0), 2.0, diameter)
+		for i in 4:
+			var use := CollisionShape3D.new()
+			use.shape = reach
+			use.position.y = reach.size.y * 0.5
+			use.rotation.y = i * PI / 4.0
+			area.add_child(use)
+		_manual_marker = add_label(self, "[%s]  FLAK" % prompt_key(&"interact"), Vector3.UP * 3.5, 42, Hud.SCRIP_COL, SurfaceText.FLOAT)
+		_manual_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_manual_marker.visibility_range_end = 36.0
+		_manual_marker.hide()
 		pitch = deg_to_rad(float(_g.get("idle_elev_deg", 68.0)))
 		if model != null:
 			model.set_bought(true)
@@ -277,6 +319,29 @@ func step(delta: float) -> void:
 	var want_pitch: float = deg_to_rad(float(_g.get("idle_elev_deg", 68.0)))
 	var lead: Vector3 = Vector3.ZERO
 	var s: TotenvogelShip = engaged_ship()
+	var encounter: Node = s.encounter if s != null else null
+	if manual.encounter != encounter:
+		if encounter == null:
+			if Net.is_authority() and manual.operator_id != 0:
+				manual.leave()
+			manual.release_all()
+			manual.set_physics_process(false)
+		manual.encounter = encounter
+	_manual_marker.visible = encounter != null and manual.operator_id == 0
+	if manual.operator_id != 0:
+		# Let the crew's last shells finish, but never fire two streams.
+		target = null
+		_retarget_t = 0.0
+		yaw = manual.yaw
+		pitch = manual.pitch
+		if model != null:
+			model.set_aim(yaw - global_rotation.y, pitch)
+			if fx_on:
+				model.step_fx(delta)
+				if _manual_shots != manual.shots:
+					model.flash(manual.shots % 4)
+					_manual_shots = manual.shots
+		return
 	if s != null:
 		_retarget_t -= delta
 		if _retarget_t <= 0.0 or target == null or not is_instance_valid(target) or not bool(target.call(&"is_alive")):
@@ -348,7 +413,7 @@ func _step_shells(delta: float) -> void:
 		var p1: Vector3 = p0 + _s_vel[i] * step_s
 		_s_pos[i] = p1
 		_s_life[i] -= delta
-		var part: Node3D = _s_tgt[i] as Node3D
+		var part: Node3D = _s_tgt[i] as Node3D if is_instance_valid(_s_tgt[i]) else null
 		var on_part: bool = false
 		if part != null and is_instance_valid(part) and bool(part.call(&"is_alive")):
 			var pr: float = float(R.part_cfg(StringName(str(part.get(&"kind")))).get("radius", 4.0))

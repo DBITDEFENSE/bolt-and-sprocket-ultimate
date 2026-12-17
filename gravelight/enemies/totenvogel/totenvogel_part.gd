@@ -35,7 +35,38 @@ func _cfg() -> Dictionary:
 
 
 func exposed() -> bool:
-	return ship != null and is_instance_valid(ship) and TotenvogelRules.exposed(kind, int(ship.get(&"phase")))
+	if not is_instance_valid(ship):
+		return false
+	var phase := int(ship.get(&"phase"))
+	if phase == TotenvogelRules.DOWN:
+		return kind == &"gondola" and not bool(ship.get(&"air_kill"))
+	return TotenvogelRules.exposed(kind, phase)
+
+
+# The shot layer is only enabled on touchdown. Keep the hull as the solid
+# backstop and use the existing shootable protocol for remote survivors.
+func enable_ground_target(box: BoxShape3D) -> void:
+	var target := Area3D.new()
+	target.name = "GroundTarget"
+	target.collision_layer = 1 << 3
+	target.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var bounds := BoxShape3D.new()
+	bounds.size = box.size + Vector3.ONE * 0.12
+	shape.shape = bounds
+	target.add_child(shape)
+	add_child(target)
+
+
+func on_shot(weapon_id: StringName, _upgraded: bool, by_player: int) -> void:
+	if kind != &"gondola" or not is_alive() or int(ship.get(&"phase")) != TotenvogelRules.DOWN:
+		return
+	var table := GLData.table("weapons")
+	var weapon: Dictionary = table["weapons"].get(String(weapon_id), table["upgraded"].get(String(weapon_id), {}))
+	var before := hp
+	var killed := take_hit(float(weapon.get("damage", 50.0)), by_player, &"bullet")
+	if hp < before:
+		GLBus.enemy_hit_feedback.emit(by_player, killed, false)
 
 
 func jet_target_info() -> Dictionary:

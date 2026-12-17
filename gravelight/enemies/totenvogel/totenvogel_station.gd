@@ -7,20 +7,21 @@ extends Interactable
 ##   Use (hold) to man it: the body is held at the seat (Player.begin_carry), the guns put away, the view aims it;
 ##   the jump key (or Use again, or going down) leaves it.
 ##   flak     the fire key fires led shells (rpm, shell_mps) at the ship's parts: a shell bursts within burst_m of a
-##            part's volume and does `damage` (kind flak) through JetTargets.hit, so a client's shell goes to the host
-##            like a pilot's (JetHub.may_hit_targets is widened for a player on this gun: JetHub.set_gunner)
+##            part's volume and does `damage` (kind flak). Clients send only their aim on firing.
 ##   light    a part held inside the beam (half_angle_deg, range_m) takes beam.damage_mult more from every hit, and a
 ##            turret in it scatters its shells (attacks.flak.lit_spread_mult)
 ## A squad bot takes a free station after bot_after_s (host): on the gun it leads the part the pilot is after within
 ## bot_error_m; on a light it holds the beam on that part (bot_track_deg_s).
 ## Online: the host owns who is on it; the operator's own machine aims it (a human's view; the host's bots) and
-## sends the aim to the host at searchlight.net_hz, which mirrors it; the gun's shells fly on the operator's machine.
+## sends the aim to the host at searchlight.net_hz. The host flies every shell and confirms actual damage.
 
 const R = preload("res://gravelight/enemies/totenvogel/totenvogel_rules.gd")
 
 var kind: StringName = &"flak"
 var row: Dictionary = {}                 # the station's row (pos, yaw_deg)
 var encounter: Node = null               # TotenvogelEncounter
+var embedded := false                   # a purchased emplacement supplies its own model and interaction
+var custom_seat := Vector3.INF
 var operator_id: int = 0
 var yaw: float = 0.0                     # world yaw of the aim (radians, 0 = -Z)
 var pitch: float = 0.35
@@ -33,7 +34,12 @@ var _pivot: Node3D = null
 var _light: SpotLight3D = null
 var _shaft: MeshInstance3D = null
 var _shells: Array = []                  # {pos, vel, life}
-var _shell_pool: Array = []              # MeshInstance3D tracers
+var _return_pos := Vector3.INF
+var _camera_far := 0.0
+var _marker: Label3D
+var _ring: AimRing
+var _feedback_s := 0.0
+var _feedback := ""
 var _cool: float = 0.0
 var _free_t: float = 0.0                 # host: seconds nobody has been on it
 var _net_t: float = 0.0
@@ -44,7 +50,13 @@ func _ready() -> void:
 	_c = R.cfg()
 	var st: Dictionary = R.sec("stations", _c)
 	_sc = (st.get("flak_gun", {}) if kind == &"flak" else st.get("searchlight", {})) as Dictionary
-	interact_size = Vector3(2.2, 2.2, 2.2)
+	GLBus.player_downed.connect(func(pid: int) -> void:
+		if pid == operator_id and Net.is_authority():
+			leave())
+	if embedded:
+		set_physics_process(false)
+		return
+	interact_size = Vector3(4.2, 2.2, 4.2) if kind == &"flak" else Vector3(2.2, 2.2, 2.2)
 	interact_offset = Vector3(0, 1.1, 0)
 	var p2: Vector2 = R.v2(row.get("pos", [0.0, 0.0]))
 	var at: Vector3 = Vector3(p2.x, 0.0, p2.y)
@@ -54,9 +66,10 @@ func _ready() -> void:
 	yaw = rotation.y
 	super._ready()
 	add_to_group(&"totenvogel_stations")
-	GLBus.player_downed.connect(func(pid: int) -> void:
-		if pid == operator_id and Net.is_authority():
-			leave())
+	if kind == &"flak":
+		_marker = add_label(self, "[%s]  FLAK" % prompt_key(&"interact"), Vector3.UP * 2.7, 42, Hud.SCRIP_COL, SurfaceText.FLOAT)
+		_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_marker.visibility_range_end = 36.0
 
 
 func _ground(at: Vector3) -> float:
@@ -160,13 +173,14 @@ func build_greybox() -> void:
 # ================================================================== manning
 
 func get_prompt(player: Player) -> String:
-	if operator_id != 0:
+	if not can_interact(player):
 		return ""
 	return "Hold [%s] to %s" % [prompt_key(&"interact"), "man the flak gun" if kind == &"flak" else "take the searchlight"]
 
 
 func can_interact(player: Player) -> bool:
-	return operator_id == 0 and player != null and player.carry == null
+	return player != null and player.is_alive() and player.carry == null and _ship() != null \
+		and (operator_id == 0 or (not player.is_bot and GameState.bot_ids.has(operator_id)))
 
 
 func hold_time(_player: Player) -> float:
@@ -178,7 +192,10 @@ func interact(player: Player) -> void:
 		return
 	if operator_id == player.player_id:
 		leave()
-	elif operator_id == 0:
+	elif can_interact(player):
+		if operator_id != 0:
+			leave()   # a human may relieve a bot
+			_cool = 0.0
 		man(player.player_id)
 
 
@@ -197,22 +214,37 @@ func net_man(pid: int) -> void:
 
 func _apply_man(pid: int) -> void:
 	operator_id = pid
+	set_physics_process(true)
 	_free_t = 0.0
 	var p: Player = _player(pid)
+	if _marker != null:
+		_marker.visible = GameState.bot_ids.has(pid)
 	if kind == &"flak" and Net.is_authority():
 		var hub: JetHub = JetHub.find(get_tree())
 		if hub != null:
 			hub.set_gunner(pid, self)
-		if encounter != null and is_instance_valid(encounter) and not (encounter.get(&"lines_said") as Array).has("OPR_TV_FLAKGUN"):
+		if not embedded and encounter != null and is_instance_valid(encounter) and not (encounter.get(&"lines_said") as Array).has("OPR_TV_FLAKGUN"):
 			encounter.call(&"say", "OPR_TV_FLAKGUN")
 	if p != null and _drives(p):
+		_return_pos = p.global_position
 		p.begin_carry(self)
 		p.carry_no_weapons = true
 		if p.weapons != null:
 			p.weapons.set_holstered(true)
 		if p.camera != null and not p.is_bot:
-			var f: Vector3 = -p.camera.global_basis.z
-			yaw = atan2(-f.x, -f.z)
+			_camera_far = p.camera.far
+			p.camera.far = maxf(_camera_far, float(_sc["range_m"]) + 100.0)
+			p.carry_pitch_lim = Vector2(deg_to_rad(-5), deg_to_rad(88))
+			var part := _aim_part()
+			if part != null:
+				var a := aim_of(aim_origin(), _lead(part))
+				p.rotation.y = a.x
+				p.set_look_pitch(a.y)
+			if kind == &"flak":
+				_ring = AimRing.new()
+				_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				var hud := get_tree().get_first_node_in_group(&"hud")
+				(hud if hud != null else self).add_child(_ring)
 	_set_beam(true)
 
 
@@ -236,7 +268,7 @@ func net_by_leave(pid: int) -> void:
 
 ## A client operator's aim (yaw, pitch) at net_hz: the host keeps it (the beam's test) and mirrors it.
 func net_by_aim(pid: int, y: float, p: float) -> void:
-	if not Net.is_authority() or pid != operator_id:
+	if not Net.is_authority() or pid != operator_id or not is_finite(y) or not is_finite(p):
 		return
 	yaw = y
 	pitch = p
@@ -253,7 +285,7 @@ func net_aim(y: float, p: float) -> void:
 
 
 func net_callable() -> Array:
-	return ["net_by_leave", "net_by_aim"]
+	return ["net_by_leave", "net_by_aim", "net_by_fire"]
 
 
 func _apply_leave() -> void:
@@ -265,26 +297,31 @@ func _apply_leave() -> void:
 		var hub: JetHub = JetHub.find(get_tree())
 		if hub != null:
 			hub.set_gunner(was, null)
-	if p != null and p.carry == self:
-		p.end_carry(self)
+	if is_instance_valid(_ring):
+		_ring.queue_free()
+		_ring = null
+	if _marker != null:
+		_marker.show()
+	if p != null and _drives(p):
+		if _camera_far > 0.0 and p.camera != null:
+			p.camera.far = _camera_far
+		if p.carry == self:
+			if _return_pos.is_finite():
+				p.global_position = _return_pos
+				p.reset_physics_interpolation()
+			p.end_carry(self)
+		p.prompt_text = ""
 		if p.weapons != null:
 			p.weapons.set_holstered(false)
-		p.global_position = global_position + global_basis * Vector3(0, 0.2, 3.4)
+	_camera_far = 0.0
+	_feedback_s = 0.0
 	_set_beam(false)
 
 
 func release_all() -> void:
 	if operator_id != 0:
-		var p: Player = _player(operator_id)
-		if p != null and p.carry == self:
-			p.end_carry(self)
-			if p.weapons != null:
-				p.weapons.set_holstered(false)
-		if kind == &"flak" and Net.is_authority():
-			var hub: JetHub = JetHub.find(get_tree())
-			if hub != null:
-				hub.set_gunner(operator_id, null)
-	operator_id = 0
+		_apply_leave()
+	_shells.clear()
 
 
 ## Does this machine simulate `p` (its own human, or the host's bots)?
@@ -316,6 +353,8 @@ func _set_beam(on: bool) -> void:
 # ================================================================== the aim
 
 func aim_origin() -> Vector3:
+	if embedded:
+		return global_position + Vector3.UP * 2.2
 	return _pivot.global_position if _pivot != null else global_position + Vector3.UP * 1.4
 
 
@@ -339,37 +378,69 @@ func lights(part: Node3D) -> bool:
 	return R.in_beam(aim_origin(), aim_forward(), part.global_position, float(_sc.get("half_angle_deg", 4.0)), float(_sc.get("range_m", 1500.0)), r)
 
 
-## The part a bot (or the beam) goes for: the one the local pilot has marked, else the current phase's nearest.
-func _bot_part() -> Node3D:
-	var ship: Node3D = encounter.get(&"ship") as Node3D if encounter != null and is_instance_valid(encounter) else null
-	if ship == null or not is_instance_valid(ship):
+func _ship() -> TotenvogelShip:
+	var value: Variant = encounter.get(&"ship") if is_instance_valid(encounter) else null
+	if not is_instance_valid(value):
 		return null
+	var ship := value as TotenvogelShip
+	if ship == null or ship.departing or ship.phase >= R.DOWN:
+		return null
+	return ship
+
+
+func _lead(part: TotenvogelPart) -> Vector3:
+	if kind == &"light":
+		return part.global_position
+	var speed := float(_sc["shell_mps"])
+	var point := R.lead_point(aim_origin(), part.global_position, (part.ship as TotenvogelShip).vel, speed)
+	var flight_s := aim_origin().distance_to(point) / speed
+	return point + Vector3.UP * (4.9 * flight_s * flight_s)
+
+
+## Lead the active phase's part nearest the sights, including gravity. A
+## dormant engine or the armored gondola must not steal the aiming cue.
+func _aim_part() -> TotenvogelPart:
+	var ship := _ship()
+	if ship == null:
+		return null
+	var goal := StringName(str(R.phase_cfg(ship.phase, _c)["end_kind"]))
+	var best: TotenvogelPart
+	var score := -INF
+	var fwd := aim_forward()
+	for part: TotenvogelPart in ship.parts:
+		if part.kind == goal and part.is_alive():
+			var alignment := fwd.dot(aim_origin().direction_to(_lead(part)))
+			if alignment > score:
+				best = part
+				score = alignment
+	return best
+
+
+## Keep pilot-designated targets for squad bots.
+func _bot_part() -> TotenvogelPart:
 	for n: Node in get_tree().get_nodes_in_group(&"jet_flights"):
 		var w: Object = JetMods.find(n, &"JetWeapons")
 		if w != null:
 			var s: Node = w.call(&"selected")
 			if s is TotenvogelPart and (s as TotenvogelPart).is_alive():
-				return s as Node3D
-	var best: Node3D = null
-	var best_d: float = INF
-	for p: Variant in ship.get(&"parts"):
-		var tp: TotenvogelPart = p as TotenvogelPart
-		if tp == null or not tp.is_alive():
-			continue
-		var dd: float = tp.global_position.distance_to(global_position)
-		if dd < best_d:
-			best_d = dd
-			best = tp
-	return best
+				return s as TotenvogelPart
+	return _aim_part()
 
 
 func _physics_process(delta: float) -> void:
+	_cool = maxf(0.0, _cool - delta)
 	_step_shells(delta)
 	if _pivot != null:
 		_pivot.global_rotation = Vector3(pitch, yaw, 0.0)
 	var op: Player = _player(operator_id)
 	if Net.is_authority():
-		_seat_bot(delta, op)
+		if operator_id != 0 and (op == null or not op.is_alive() or _ship() == null or (_drives(op) and op.carry != self)):
+			leave()
+			return
+		if not embedded:
+			_seat_bot(delta, op)
+		elif operator_id == 0 and _shells.is_empty():
+			set_physics_process(false)
 	if op == null or not _drives(op):
 		return
 	if not op.is_alive() or op.downed:
@@ -377,16 +448,16 @@ func _physics_process(delta: float) -> void:
 			leave()
 		return
 	# hold the body at the seat
-	op.global_position = global_position + global_basis * R.v3(_sc.get("seat", [0.0, 0.0, 1.2]))
+	op.global_position = to_global(custom_seat if custom_seat.is_finite() else R.v3(_sc["seat"]))
 	op.velocity = Vector3.ZERO
 	var firing: bool = false
 	if op.is_bot:
-		var tgt: Node3D = _bot_part()
+		var tgt := _bot_part()
 		if tgt != null:
 			var want: Vector2
 			if kind == &"flak":
 				var err: float = float(_sc.get("bot_error_m", 9.0))
-				var lead: Vector3 = R.lead_point(aim_origin(), tgt.global_position, tgt.get(&"ship").get(&"vel") if tgt.get(&"ship") != null else Vector3.ZERO, float(_sc.get("shell_mps", 650.0)))
+				var lead := _lead(tgt)
 				lead += Vector3(sin(Time.get_ticks_msec() * 0.0011), cos(Time.get_ticks_msec() * 0.0013), sin(Time.get_ticks_msec() * 0.0007)) * err
 				want = aim_of(aim_origin(), lead)
 				firing = aim_origin().distance_to(tgt.global_position) < float(_sc.get("range_m", 1300.0))
@@ -401,6 +472,7 @@ func _physics_process(delta: float) -> void:
 			var a: Vector2 = aim_of(Vector3.ZERO, f)
 			yaw = a.x
 			pitch = a.y
+			_update_hint(op, delta)
 		if not GameState.input_blocked and GameState.phase == GameState.Phase.PLAYING:
 			firing = Input.is_action_pressed(&"fire")
 			if Input.is_action_just_pressed(&"jump") or Input.is_action_just_pressed(&"interact"):
@@ -409,13 +481,16 @@ func _physics_process(delta: float) -> void:
 				elif Net.session != null:
 					Net.session.request_call(self, &"net_by_leave", [])
 				return
-	pitch = clampf(pitch, deg_to_rad(-5.0), deg_to_rad(85.0))
+	pitch = clampf(pitch, deg_to_rad(-5.0), deg_to_rad(88.0))
 	_send_aim(delta)
-	_cool = maxf(0.0, _cool - delta)
 	if kind == &"flak" and firing and _cool <= 0.0:
 		var rpm: float = float(_sc.get("rpm", 100.0)) * (float(_sc.get("bot_rpm_mult", 0.8)) if op.is_bot else 1.0)
 		_cool = 60.0 / maxf(1.0, rpm)
-		_fire(op.player_id, op.is_bot)
+		if Net.is_authority():
+			_fire(op.player_id, op.is_bot)
+		elif Net.session != null:
+			Net.session.request_call(self, &"net_by_fire", [yaw, pitch])
+			_report_shot()
 	if kind == &"light" and Net.is_authority() and encounter != null:
 		var ship: Node3D = encounter.get(&"ship") as Node3D
 		if ship != null and is_instance_valid(ship):
@@ -465,20 +540,91 @@ func _seat_bot(delta: float, op: Player) -> void:
 		man(best.player_id)
 
 
-# ================================================================== the gun's shells (the operator's machine)
+# ================================================================== sights and host-simulated shells
 
-func _fire(pid: int, bot: bool = false) -> void:
+class AimRing extends Control:
+	func _draw() -> void:
+		draw_arc(Vector2.ZERO, 12, 0, TAU, 32, Color(0, 0, 0, 0.75), 4, true)
+		draw_arc(Vector2.ZERO, 12, 0, TAU, 32, Hud.SCRIP_COL, 2, true)
+
+
+func _update_hint(op: Player, delta: float) -> void:
+	var hint := "[%s] Leave" % prompt_key(&"interact")
+	if kind == &"flak":
+		var part := _aim_part()
+		_ring.visible = part != null and not GameState.input_blocked
+		if _ring.visible:
+			var aim := aim_origin().direction_to(_lead(part))
+			var cam := op.camera
+			var extent := cam.get_viewport().get_visible_rect().size
+			var px: Vector2
+			if cam.is_position_behind(cam.global_position + aim):
+				px = extent * 0.5 + Vector2(extent.x if aim.dot(cam.global_basis.x) >= 0.0 else -extent.x, 0)
+			else:
+				px = cam.unproject_position(cam.global_position + aim * 100.0)
+			_ring.position = px.clamp(Vector2(20, 20), extent - Vector2(20, 20))
+		_feedback_s = maxf(0, _feedback_s - delta)
+		hint = "[%s] Fire at the ring    %s" % [prompt_key(&"fire"), hint]
+		if _feedback_s > 0.0:
+			hint = _feedback + "    " + hint
+	op.prompt_text = hint
+
+
+## Only the seated human can request a shot. The host supplies the
+## origin, rate, trajectory and damage and simulates it after dismount.
+func net_by_fire(pid: int, y: float, p: float) -> void:
+	if not Net.is_authority() or pid != operator_id or kind != &"flak" or _ship() == null:
+		return
+	var op := _player(pid)
+	if op == null or op.is_bot or not op.is_alive() or not is_finite(y) or not is_finite(p):
+		return
+	if _cool > 0.08:   # tolerate jitter, carry the remaining time forward
+		return
+	_cool += 60.0 / maxf(1.0, float(_sc["rpm"]))
+	yaw = y
+	pitch = clampf(p, deg_to_rad(-5), deg_to_rad(88))
+	_fire(pid)
+
+
+func _report_shot() -> void:
 	shots += 1
-	var fwd: Vector3 = aim_forward()
-	_shells.append({"pos": aim_origin() + fwd * 2.8, "vel": fwd * float(_sc.get("shell_mps", 650.0)), "life": float(_sc.get("range_m", 1300.0)) / float(_sc.get("shell_mps", 650.0)), "pid": pid, "bot": bot})
 	if AudioDirector.has_sound("totenvogel_flak"):
 		AudioDirector.play_3d("totenvogel_flak", aim_origin(), -2.0)
+	Effects.tracer(aim_origin() + aim_forward() * 2.8, aim_origin() + aim_forward() * 110.0)
+
+
+func _fire(pid: int, bot: bool = false) -> void:
+	_report_shot()
+	var fwd: Vector3 = aim_forward()
+	# Aimed through overlapping volumes: fuse on the phase target, not
+	# an armored part in front of it. The shell still has to intersect.
+	var part := _aim_part()
+	if part != null:
+		var lead := _lead(part) - aim_origin()
+		var r := float(R.part_cfg(part.kind)["radius"]) + float(_sc["burst_m"])
+		if lead.dot(fwd) <= 0 or fwd.cross(lead).length() > r:
+			part = null
+	var speed := float(_sc["shell_mps"])
+	_shells.append({"pos": aim_origin() + fwd * 2.8, "vel": fwd * speed, "life": float(_sc["range_m"]) / speed,
+		"pid": pid, "bot": bot, "part": part})
+
+
+func net_flak_hit(pid: int, damage: int, killed: bool) -> void:
+	var p := _player(pid)
+	if p == null or not p.is_local:
+		return
+	GLBus.enemy_hit_feedback.emit(pid, killed, false)
+	_feedback = "DESTROYED" if killed else "HIT  %d" % damage
+	_feedback_s = 0.48
 
 
 func _step_shells(delta: float) -> void:
 	if _shells.is_empty():
 		return
-	var ship: Node3D = encounter.get(&"ship") as Node3D if encounter != null and is_instance_valid(encounter) else null
+	var ship := _ship()
+	if ship == null:
+		_shells.clear()
+		return
 	var burst_m: float = float(_sc.get("burst_m", 7.0))
 	for s: Dictionary in _shells.duplicate():
 		var p0: Vector3 = s["pos"]
@@ -488,19 +634,24 @@ func _step_shells(delta: float) -> void:
 		s["life"] = float(s["life"]) - delta
 		var burst: bool = float(s["life"]) <= 0.0
 		var hit_part: TotenvogelPart = null
-		if ship != null and is_instance_valid(ship):
-			for p: Variant in ship.get(&"parts"):
-				var tp: TotenvogelPart = p as TotenvogelPart
-				if tp == null or not tp.is_alive():
-					continue
-				var r: float = float(R.part_cfg(tp.kind).get("radius", 4.0)) + burst_m
-				if Geometry3D.get_closest_point_to_segment(tp.global_position, p0, p1).distance_to(tp.global_position) <= r:
-					hit_part = tp
-					break
+		var preferred: TotenvogelPart = s["part"]
+		for tp: TotenvogelPart in ship.parts:
+			if not tp.is_alive() or (preferred != null and preferred.is_alive() and preferred != tp):
+				continue
+			var r: float = float(R.part_cfg(tp.kind).get("radius", 4.0)) + burst_m
+			if Geometry3D.get_closest_point_to_segment(tp.global_position, p0, p1).distance_to(tp.global_position) <= r:
+				hit_part = tp
+				break
 		if hit_part != null:
-			shell_hits += 1
-			# (T-369 second round: a bot on the gun helps, it does not win the fight: bot_damage_mult of a shell)
-			JetTargets.hit(hit_part, float(_sc.get("damage", 150.0)) * (float(_sc.get("bot_damage_mult", 1.0)) if bool(s.get("bot", false)) else 1.0), int(s["pid"]), &"flak")
+			var before := hit_part.hp
+			var amount := float(_sc["damage"]) * (float(_sc["bot_damage_mult"]) if s["bot"] else 1.0)
+			var killed := ship.host_hit(hit_part, amount, int(s["pid"]), &"flak")
+			if hit_part.hp < before:
+				shell_hits += 1
+				var loss := roundi(before - hit_part.hp)
+				net_flak_hit(s["pid"], loss, killed)
+				if Net.replicating() and not s["bot"]:
+					Net.mirror(self, &"net_flak_hit", [s["pid"], loss, killed])
 			burst = true
 		if burst:
 			_shells.erase(s)

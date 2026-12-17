@@ -272,7 +272,7 @@ static func arriving(d: float, c: Dictionary = {}) -> bool:
 
 ## The crash point (flat; the ground's height is the ship's to find).
 static func crash_point(c: Dictionary = {}) -> Vector3:
-	var cr: Vector2 = v2(sec("fall", c).get("crash", [-300.0, -50.0]))
+	var cr: Vector2 = v2(sec("fall", c).get("crash", [-300.0, -34.0]))
 	return Vector3(cr.x, 0.0, cr.y)
 
 
