@@ -1,6 +1,8 @@
 # PROGRESS
 
-RESUME HERE: 2026-12-17. Section 7 verification. Monitor joinedSuite and live39, u39-03 beforeBot39 vs u39-07 afterBot39, u39-06 after39 and the base ethan209 sweep. Merge the playtest branch and finish u39-09 staging, media and final reporting. Do not publish master on a red or unfinished run.
+RESUME HERE: 2026-12-17. Section 7. Verify valley occlusion and cabinet shadows in compare.py and cabinetDraw, then reconcile suiteDelivery, live39, ethan209, afterBot39 and after39. Integrate into u39-09 after the baseline capture.
+
+T-497 now redistributes a surplus even when both districts remain occupied. frontLate passed the full-wave split fixture.
 
 T-494 fixed live zombie descent across all nine Deep routes. See docs/u39/SECTION_7.md and the 49-check mine audit.
 

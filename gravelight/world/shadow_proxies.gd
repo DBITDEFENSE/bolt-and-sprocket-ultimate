@@ -36,6 +36,13 @@ const RANGED_MIN_M: float = 35.0
 
 ## Every batch container of the map (MapRoot at load). Returns the summed counts.
 static func build_all(map_root: Node) -> Dictionary:
+	var out := _build_district(map_root)
+	if map_root is MapRoot and map_root.one_front and is_instance_valid(map_root.valley):
+		_sum(out, _build_district(map_root.valley))
+	return out
+
+
+static func _build_district(map_root: Node) -> Dictionary:
 	var out: Dictionary = {"batches": 0, "proxies": 0, "kept": 0}
 	var names: PackedStringArray = HOLDERS if RenderTune.on("proxies") else PackedStringArray(["StaticBatches"])
 	for arg: String in OS.get_cmdline_user_args():   # a tool's bisection: only these containers (`-- --t266-holders=StaticBatches`)
@@ -155,6 +162,8 @@ static func undo(map_root: Node, batch_root_name: String = "StaticBatches") -> v
 
 ## Every container's proxies removed (RenderTune.set_enabled, a tool's A/B).
 static func undo_all(map_root: Node) -> void:
+	if map_root is MapRoot and map_root.one_front and is_instance_valid(map_root.valley):
+		undo_all(map_root.valley)
 	for h: String in HOLDERS:
 		var holder: Node = map_root.get_node_or_null(NodePath(h))
 		if holder == null:

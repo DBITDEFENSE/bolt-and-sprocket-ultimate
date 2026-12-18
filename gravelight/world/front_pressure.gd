@@ -5,6 +5,7 @@ const Regions := preload("res://gravelight/world/front_stream.gd")
 var cursor := 0
 var anchor := Vector3.INF
 var target := -1
+var excess := [false,false,false]
 var quiet := [0.0,0.0,0.0]
 var timer := 0.0
 
@@ -54,6 +55,7 @@ func choose(players: Array[Player], walkers: Array[Zombie], links: Dictionary, r
 	for i in people.size():
 		var k := (cursor+i) % people.size()
 		var gap := need[k]-int(living[k])
+		excess[k] = gap < 0
 		if gap > best:
 			best = gap
 			target = k
@@ -75,14 +77,17 @@ func tick(dir: ZombieDirector, dt: float, pool: Array[Zombie], links: Dictionary
 	var actors := dir._alive_players()
 	var people := choose(actors,pool,links,0)
 	for i in people.size():
-		quiet[i] = 0.0 if people[i] else quiet[i]+timer
+		quiet[i] = quiet[i]+timer if excess[i] and target >= 0 else 0.0
 	if target < 0:
 		return
+	var positions := _positions(actors)
 	for z: Zombie in pool:
-		if not is_instance_valid(z) or not z.is_active() or z.state != Zombie.State.CHASE:
+		if not is_instance_valid(z) or not z.is_active() or z.state != Zombie.State.CHASE or z.is_queued_for_deletion() or z.is_turned():
 			continue
 		var origin := Regions.district(z.global_position,links)
-		if quiet[origin] < float(cfg.empty_s) or not ZombieDirector.far_from_all(z.global_position,_positions(actors),float(cfg.min_hidden_m)):
+		if not excess[origin] or quiet[origin] < float(cfg.empty_s):
+			continue
+		if not ZombieDirector.far_from_all(z.global_position,positions,float(cfg.min_hidden_m)) or z._active_lure() != null:
 			continue
 		if dir._spawn_seen(z.global_position,actors):
 			continue

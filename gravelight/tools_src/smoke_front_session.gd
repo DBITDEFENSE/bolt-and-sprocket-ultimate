@@ -70,9 +70,12 @@ func run() -> void:
 	var md := MapState.current().data
 	check(md.floor_at(Vector3(210,-18,252))==5 and md.floor_at(Vector3(174,-12,227))==4,"charted mine and train")
 	check(md.world_to_uv(Vector3(605,0,180)).x<1.0 and md.floor_texture(1)!=null and md.floor_texture(4)!=null,"whole chart")
+	check(map.valley.find_child("ShadowProxy_*",true,false) != null,"valley contributes merged depth geometry")
 	camera = Camera3D.new()
 	camera.cull_mask &= ~WeaponHolder.VM_LAYER
-	map.add_child(camera)
+	# Sample the same occlusion path as a player instead of spectator mode.
+	map.player.add_child(camera)
+	camera.top_level = true
 	camera.current = true
 	map.hud.hide()
 	map.hud.process_mode = Node.PROCESS_MODE_DISABLED
@@ -96,5 +99,28 @@ func run() -> void:
 		counts[Region.district(z.global_position,map.links)] += 1
 	check(counts==[12,12,0],"round 25 standing occupancy "+str(counts))
 	await show_view("split",Vector3(202,1.8,175),Vector3(206,1,170),120)
+	if rendered and not GLSettings.is_compat():
+		check(get_viewport().use_occlusion_culling and not map.valley.find_children("*","OccluderInstance3D",true,false).is_empty(),"valley occlusion on the player camera")
+	# Simulate a split after a full wave has spawned, with no further kills.
+	# Only the distant walkers may move. A close walker remains in combat.
+	var pool := map.director.active_zombies()
+	var here := map.players[3].global_position as Vector3
+	var staged := 0
+	var close: Zombie
+	for z: Zombie in pool:
+		if Region.district(z.global_position,map.links) == 0 and close == null:
+			close = z
+			z.recover_at(here + Vector3.RIGHT)
+		elif Region.district(z.global_position,map.links) == 1 and staged < 4:
+			z.recover_at(Vector3(-150,0.1,66+staged))
+			staged += 1
+	check(staged == 4 and close != null,"stage a 16/8 split")
+	for j in 30:
+		map.director._front.tick(map.director,float(map.links.horde.redistribute_s),pool,map.links)
+	counts = [0,0,0]
+	for z: Zombie in pool:
+		counts[Region.district(z.global_position,map.links)] += 1
+	check(counts == [12,12,0] and map.director.living_count()==24,"late split restored without kills "+str(counts))
+	check(close != null and close.global_position.is_equal_approx(here+Vector3.RIGHT),"no move within combat range")
 	get_tree().quit(1 if bad else 0)
 	print("RESULT front_session ", "FAIL" if bad else "PASS")
