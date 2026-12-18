@@ -97,6 +97,15 @@ func _run() -> void:
 		var exits: Dictionary = GameState.flags[Train.FLAG].x
 		_check(exits[p.player_id].distance_to(exits[b.player.player_id]) > 0.9, "host reserves distinct landings for both riders")
 		_check(b.player.global_position.distance_to(exits[b.player.player_id]) < 2.0, "escort arrives at assigned exit %s" % exits[b.player.player_id])
+		# Reproduce the first side quest after disembarking. The old snapped
+		# goals were disconnected, so the bot could not even find the first door.
+		var mine := map.valley.get_node("Gameplay")
+		for target: String in ["Cylinder1", "Cylinder3"]:
+			var item := mine.get_node(target) as QuestPickup
+			var goal := b.snap(item.global_position)
+			var door := b.ee._door_on_way(item.global_position)
+			var expected := "Door_Stairs" if target == "Cylinder1" else "Door_Generator"
+			_check(goal.distance_to(item.global_position) < 1.8 and door == mine.get_node(expected), "%s walks via %s from Chapel" % [target, expected])
 	_check(train.state == &"cooldown" and not west.can_interact(p), "return fare locked during cooldown")
 	p.rotation.y = PI * 0.5
 	p.set_look_pitch(-0.15)

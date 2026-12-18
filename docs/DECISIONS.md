@@ -1614,3 +1614,7 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-487 | Shared match, distinct finales**. Use the local switch when a bot shops for power. Keep all original Requiem code and data intact. Anchor the joined runner to the relocated Heart and rail yard. Scope its three synchronous lighting changes to valley lamps so the Inn spotlight cannot break the ending or skip.
 
 **T-486 | Escort final approach**. Grade the western arrival through the ridge too. Let escort pilots intercept the runway centreline, aim farther down the strip and damp their sink rate to clear the offices on the way in. Keep human controls and patrol protection unchanged.
+
+**T-492 | Regression checks**. Match the projectile tip to its existing brass casing subdivision count. Check both the unconditional entry-time reset and its implementation before the joined mount, since the shared world reset now owns the original match reset call. Preserve the real dark-on-restart test.
+
+**T-493 | Disconnected islands**. On private joined copies only, discard the two isolated gatehouse and shelf surfaces if the original geometry and adjacency still match. Neither contains walkable floor. Verify the actual intervening doors from the Salt Chapel after disembarking.

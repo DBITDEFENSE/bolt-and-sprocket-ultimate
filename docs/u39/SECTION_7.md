@@ -37,3 +37,9 @@ The repeat passed 20 checks and reported nine leaked objects at exit. Both radio
 ## Escort regression
 
 The original rendered flight hit a ridge on the western final. The bot also applied a patrol low-speed correction during landing and on a second trajectory it descended into the offices. After grading the approach and tuning escort descent independently, 13 flight and valley tests passed 174 assertions. Four replayed finals crossed the office at 15.3 m or higher and stopped between x=474 and x=485. The full joined sortie at 12 FPS in ridgeWingLowC touched down, stopped at (421.52, 0, 181.93) and returned to the apron. No crash, bailout, losses, bounds rescues or stderr.
+
+## Guard and arrival checks
+
+The first integrated GUT run exposed a duplicate mesh segment constant in the guarded viewmodel range and a source check still looking for a call inline in MapRoot. The mesh now uses its paired casing's segment count. The test requires the common reset before valley children mount and verifies its first instruction. Repeated the numeric guard, cold map power test and protected egg fixture together. All eight passed with 386 assertions.
+
+The first train repeat made both journeys and passed the dismount checks but printed two engine path errors when a bot evaluated the next errand from the Salt Chapel. Reproduced the same error without the train. The nearest surfaces for cylinders 1 and 3 were two disconnected quads inside the gatehouse and on a shelf. The corrected repeat passed 23 checks with empty stderr, including the two door routes. A separate Cylinder2 errand timed out despite a valid navigation path. A successful pickup by a bot has not been verified there.

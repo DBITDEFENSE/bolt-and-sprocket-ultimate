@@ -1,6 +1,8 @@
 # PROGRESS
 
-RESUME HERE: 2026-12-17. Section 7. Resolve the Deep descent stall in beforeBot39, repeat the approach and train checks and check joinedSuite and live39 status. Continue u39-09 packaging separately on the verified commits. Integrate latest playtest corrections before release.
+RESUME HERE: 2026-12-17. Section 7 on u39-07. Complete the Deep route and contact tests, monitor live39 and joinedSuite, then consolidate playtest dd3dff04a. afterBot39 is the protected four-bot run. In u39-09 finish the films and launcher verification. Master remains gated.
+
+T-492 to T-493. Eight guard tests and 23 train checks pass on repeat. See docs/u39/SECTION_7.md.
 
 T-486. Fixed the additional western ridge and low-speed escort descent errors, including clearance of the Minehead yard. Final 12 FPS full sortie passed. See docs/u39/SECTION_7.md.
 

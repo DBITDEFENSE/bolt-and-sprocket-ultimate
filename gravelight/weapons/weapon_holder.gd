@@ -2556,7 +2556,7 @@ func _set_prop(kind: String) -> void:
 				nm.top_radius = 0.0045
 				nm.bottom_radius = 0.0022
 				nm.height = 0.01
-				nm.radial_segments = 10
+				nm.radial_segments = bm.radial_segments
 				nose.mesh = nm
 				nose.rotation_degrees = Vector3(90, 0, 0)
 				nose.position = at + Vector3(0, 0, float(GLData.table("gunfeel").viewmodel_fit.round_nose_z_m))

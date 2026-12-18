@@ -53,6 +53,46 @@ static func _clear_road(root: Node3D, cfg: Dictionary) -> void:
 			trees.set(key, kept)
 
 
+## Two isolated quads in the valley bake win closest-point queries for the
+## cylinders. The first is inside the solid gatehouse and the second on top
+## of the nursery dresser. Coordinates are local to the authored district.
+const BLOCKED_SURFACES := {
+	&"Nav_A_MINEHEAD_0": AABB(Vector3(4, 0.45, 4), Vector3(8, 0.1, 6)),
+	&"Nav_H_LAB_8": AABB(Vector3(99, -10.55, 86), Vector3(2.5, 0.1, 1.6)),
+}
+
+
+static func _remove_island(region: NavigationRegion3D, box: AABB) -> void:
+	var mesh := region.navigation_mesh
+	var verts := mesh.get_vertices()
+	var keep: Array[PackedInt32Array] = []
+	var island := {}
+	for i in mesh.get_polygon_count():
+		var poly := mesh.get_polygon(i)
+		var inside := poly.size() == 3
+		for id in poly:
+			if not box.has_point(verts[id]):
+				inside = false
+				break
+		if inside:
+			for id in poly:
+				island[id] = true
+		else:
+			keep.append(poly)
+	# Refuse to cut a rebaked walkway or a connected platform.
+	if mesh.get_polygon_count() - keep.size() != 2 or island.size() != 4:
+		return
+	for poly in keep:
+		for id in poly:
+			if island.has(id):
+				return
+	var copy := mesh.duplicate() as NavigationMesh
+	copy.clear_polygons()
+	for poly in keep:
+		copy.add_polygon(poly)
+	region.navigation_mesh = copy
+
+
 static func _navigation(root: Node3D, valley: Node3D, bits: Dictionary, adj: Dictionary) -> void:
 	# The Inn uses layers 1 (walk) and 17 (climb). Move the ten valley pairs
 	# over one place including ALL door links, so a locked door stays locked.
@@ -60,6 +100,8 @@ static func _navigation(root: Node3D, valley: Node3D, bits: Dictionary, adj: Dic
 		bits[zone] = int(bits[zone]) + 1
 	for node: Node in valley.get_node("Navigation").get_children():
 		if node is NavigationRegion3D:
+			if BLOCKED_SURFACES.has(node.name):
+				_remove_island(node, BLOCKED_SURFACES[node.name])
 			(node as NavigationRegion3D).navigation_layers <<= 1
 		elif node is NavigationLink3D:
 			(node as NavigationLink3D).navigation_layers <<= 1
