@@ -24,3 +24,11 @@ the sheets and the 1080p master are in .smoke_logs/u33_anime_trailer/ on the own
 16:9 with the GRAVELIGHT title card (tools/trailer/cards.py, violet glow) added at the end.
 
 u33_anime_trailer_720p.mp4  gravelight_anime_trailer_1080p.mp4  48.5 s, 1280x720 H.264 High + AAC 192 kbit/s
+
+One Front (T-490) | 17 December 2026 | merge/T-490.mp4
+Source is the local Godot game and tools/trailer/one_front.py. Staged gameplay
+includes the Cantor, ore train, bomber, escort pilot and Tiger. The editor
+places the cameras and chooses the time of day. Score generated locally with
+a synthesizer. The sound mix uses existing jet, Sherman, world, cinema and
+zombie effects. See the script for individual file names. No offsite footage.
+Fonts from assets/third_party/google_fonts, with the original OFL records.

@@ -42,3 +42,7 @@ Downloaded: No
 Files used: crossroads_bomber.jpg and crossroads_wing.jpg, unedited in-game
 960x540 captures from the --shots --news run, with the aircraft assembled.
 Game use: Launcher News gallery and carousel only.
+
+One Front (T-490), 17 December 2026. merge_T-490.jpg is the in-game
+Cantor, filmed under the Inn by smoke_bell_cantor --film. Composed with
+the project's OFL typefaces in tools/trailer/one_front.py. No download.

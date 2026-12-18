@@ -177,18 +177,24 @@ func _weapons() -> void:
 
 
 func _film() -> void:
+	var cycle := DayCycle.of(map)
+	if cycle != null:
+		cycle.hold_hour(16.5)
 	var directory := ProjectSettings.globalize_path("res://.smoke_logs/film/bomber")
 	if DisplayServer.get_name() == "headless" or DirAccess.make_dir_recursive_absolute(directory) != OK:
 		check(false,"cinematic needs a renderer and writable film directory")
 		return
 	for layer: CanvasLayer in get_tree().root.find_children("*","CanvasLayer",true,false):
 		layer.hide()
+		# Some overlays re-enable themselves in _process during a flight.
+		layer.offset = Vector2(9000, 0)
 	var eye := Camera3D.new()
 	eye.name = "Touchdown"
 	eye.fov = 40.0
 	eye.cull_mask &= ~WeaponHolder.VM_LAYER
 	eye.far = maxf(600,p.camera.far)
 	map.add_child(eye)
+	eye.add_to_group(StringName(FlightView.config().get("camera_group","flight_camera")))
 	eye.make_current()
 	# Find the final descent on this configuration's flight path. Skip the
 	# cruise only in film mode, then let the real shuttle run at normal speed.

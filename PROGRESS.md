@@ -1,6 +1,8 @@
 # PROGRESS
 
-RESUME HERE: 2026-12-17. T-489 menu smoke passed. Finish five-shot film T-490, integrate the section 7 reruns and record soak evidence before release.
+RESUME HERE: 2026-12-17. Finish the two-peer and full-suite ledger and merge One Front. Keep the classic maps selectable pending a higher joined score.
+
+T-490. Both 24-second exports decoded successfully. Launcher tests passed 7/7 and the manifest matched 117 folders. See docs/u39/wiki.md for the joined start and lobby rules.
 
 T-489 added two district starts and three local practice menus. smoke_front_shortcuts exercised all five choices including the profile guard.
 

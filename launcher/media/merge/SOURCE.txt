@@ -1,0 +1,3 @@
+Game captures edited in tools/trailer/ethan_reel.py (T-442) and
+tools/trailer/one_front.py (T-490). Generated scores and project audio.
+Source project and asset credits in the repository. No downloaded footage.

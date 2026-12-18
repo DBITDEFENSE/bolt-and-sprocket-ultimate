@@ -37,7 +37,11 @@ func go() -> void:
 	p = map.player
 	tank = map.get_node("FrontArmour")
 	if film:
+		var cycle := DayCycle.of(map)
+		if cycle != null:
+			cycle.hold_hour(16.5)
 		camera = Camera3D.new()
+		camera.fov = 49.0
 		camera.cull_mask &= ~WeaponHolder.VM_LAYER
 		map.add_child(camera)
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://.smoke_logs/film/armour"))
@@ -145,5 +149,19 @@ func _run(kind: String) -> void:
 	JetTargets.hit(tank,4000,1,&"missile")
 	JetTargets.hit(tank,4000,1,&"missile")
 	check(not tank.is_alive() and tank.payouts==count+1 and Economy.get_scrip(1)==money+int(tank.cfg.scrip) and p.weapons.current().reserve>0,"one payout, full ammunition")
+	if film and kind == "tiger":
+		# Stay on the physical wreck as the impact light and fireball die out.
+		for i in 120:
+			await get_tree().physics_frame
+			if i % 5 in [0, 2]:
+				camera.global_position += tank.global_basis.x * 0.02
+				camera.look_at(tank.global_position + Vector3.UP * 1.3)
+				await RenderingServer.frame_post_draw
+				var img := get_viewport().get_texture().get_image()
+				var result := img.save_jpg("res://.smoke_logs/film/armour/%04d.jpg" % frame, 0.95)
+				if result != OK:
+					break
+				frame += 1
+		check(frame == 168, "captured hostile shot and wreck")
 	tank._physics_process(float(tank.cfg.wreck_s)+1)
 	check(tank.state==&"idle" and not tank._marker.visible,"clean teardown")

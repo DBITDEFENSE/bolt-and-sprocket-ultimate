@@ -89,15 +89,22 @@ func _arrival(landed: bool, f: JetFlight) -> void:
 			% [f.s.pos, f.s.vel, f.s.fuel, f.health, landed, f.crashed, f.bailed])
 
 func _film(wing) -> void:
+	var cycle := DayCycle.of(map)
+	if cycle != null:
+		cycle.hold_hour(16.5)
 	var dir := "res://.smoke_logs/film/wing"
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
 	while wing.joined==0:
 		await get_tree().physics_frame
 	var camera := Camera3D.new()
+	camera.fov = 57.0
 	camera.cull_mask &= ~WeaponHolder.VM_LAYER
 	map.add_child(camera)
+	camera.add_to_group(StringName(FlightView.config().get("camera_group","flight_camera")))
 	for layer: Node in get_tree().root.find_children("*","CanvasLayer",true,false):
 		layer.hide()
+		# Some overlays re-enable themselves in _process during a flight.
+		layer.offset = Vector2(9000, 0)
 	var frame := 0
 	for i in 300:
 		await get_tree().physics_frame
@@ -107,7 +114,7 @@ func _film(wing) -> void:
 		var target: Vector3 = escort.s.pos
 		var line: Vector3 = (p.global_position-target).normalized()
 		var right := line.cross(Vector3.UP).normalized()
-		camera.global_position = target-line*19.0+right*lerpf(14.0,-12.0,i/300.0)+Vector3.UP*5
+		camera.global_position = target-line*18.0+right*lerpf(15.0,-9.0,i/300.0)+Vector3.UP*3.3
 		camera.look_at(target.lerp(p.global_position,0.06))
 		camera.current = true
 		if i%5 in [0,2]:

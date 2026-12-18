@@ -1,4 +1,8 @@
-# The Drowned Bell
+# One Front
+
+Use **Play.bat** to choose the Inn or Kaltenbrunn. Both starts share the round, power grid and economy. To join a running game, enter its exact lobby code. The host needs Fill Bots enabled and a healthy unoccupied AI seat. Disconnected players keep their slots and reconnect with their existing token.
+
+## The Drowned Bell
 
 The ringing comes from below the Inn. Listen before you step up to the altar. Each bell calls one hunter, and the next toll stays locked until that hunter dies.
 

@@ -1081,3 +1081,7 @@ The re-score at FINISH (§1.3) and the blind review (§1.4) use the same sources
 ## One Front review, 17 December 2026
 
 [The joined scorecard](u39/BAR.md) records 53/84 with the same 28 criteria. Keep both classic starts available. Neither reference score has been exceeded.
+
+## One Front provisional review
+
+The [joined district scorecard](u39/BAR.md) records 53/84. The Inn (71) and Kaltenbrunn (77) keep their classic starts pending a blind run, a split performance pass and full quest playthroughs.

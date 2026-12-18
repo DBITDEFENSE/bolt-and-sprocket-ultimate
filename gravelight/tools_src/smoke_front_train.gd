@@ -132,6 +132,8 @@ func _capture_boarding() -> void:
 	map.add_child(camera)
 	for layer: Node in get_tree().root.find_children("*", "CanvasLayer", true, false):
 		layer.hide()
+		# Some overlays re-enable themselves in _process during a flight.
+		layer.offset = Vector2(9000, 0)
 	var car: Node3D = train.art.cars[0]
 	await _wait(float(train.link.duration) * float(train.cfg.attack_windows[0]) - 1.0)
 	var frame := 0

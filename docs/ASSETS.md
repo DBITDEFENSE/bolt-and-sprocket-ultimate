@@ -340,3 +340,7 @@ Combat feedback reuses the existing hitmarker, kill_confirm and headshot effects
 | Rocket Man | [Source](../assets/ours/world/front_perk_rocket_man/SOURCE.txt) and [project terms](../assets/ours/world/front_perk_rocket_man/LICENSE.txt) |
 | Cutthroat Kirsch | [Source](../assets/ours/world/front_perk_cutthroat_kirsch/SOURCE.txt) and [project terms](../assets/ours/world/front_perk_cutthroat_kirsch/LICENSE.txt) |
 | Mole Rat Rum | [Source](../assets/ours/world/front_perk_mole_rat_rum/SOURCE.txt) and [project terms](../assets/ours/world/front_perk_mole_rat_rum/LICENSE.txt) |
+
+### One Front launcher media
+
+- [T-490](../launcher/media/merge/T-490.mp4) and [poster](../launcher/assets/news/merge_T-490.jpg). In-engine footage with a synthesized original score, existing game sounds, and the existing OFL fonts. See [editor](../tools/trailer/one_front.py), [sources](../launcher/media/merge/SOURCE.txt) and [terms](../launcher/media/merge/LICENSE.txt). No new third-party models or sound packs.
