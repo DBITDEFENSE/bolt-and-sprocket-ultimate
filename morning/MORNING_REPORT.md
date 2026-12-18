@@ -1,3 +1,11 @@
+# Station Square | 18 December
+
+In **One Front**, walk south from Out Front and look for the illuminated clocks. The ticket board shows the next departure. At the Minehead, the return lever is beside the freight gate, clear of the ore cart.
+
+Ethan should try returning with the whole squad, circling the parcels office with a horde, then following the sign east to **Shaft 02**. Check the new underground return signs with the power off.
+
+[Station checks](../docs/u39/STATIONS.md) | [24-second film](../launcher/media/merge/T-552.mp4)
+
 # All Aboard | 18 December
 
 Open **Play.bat** and choose **Train & road test** then **Board the express**. Hold Use at the lever. For a regular run pick a **Joined map** start. Pause and open **Map** for **Train / Drive / Fly** directions.

@@ -41,7 +41,6 @@ class Service extends Train:
 			t.interact_offset = Vector3.UP * 1.2
 			t.interact_size = ClimbLink._v3(cfg.interaction_size)
 			art.station(t, cfg.names[1-i], "%d SCRIP / SQUAD" % int(cfg.cost))
-			Stock.station(t, cfg)
 			add_child(t)
 			terminals.append(t)
 			art.cars.append(Stock.coach(self, i, cfg))

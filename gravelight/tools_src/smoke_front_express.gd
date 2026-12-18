@@ -77,6 +77,8 @@ func _run() -> void:
 		_check(train.state==&"boarding" and Economy.get_scrip(p.player_id)==balance-fare,"one payment")
 		await _wait(float(train.cfg.boarding_s)+float(train.link.duration)*0.43)
 		_check(train.state==&"ride" and p.carry==train and p.global_position.distance_to(t.global_position)>30,"moving passenger")
+		var boards: Array = map.get_node("Stations").boards
+		_check(boards[side].text=="EN ROUTE" and boards[1-side].text.begins_with("ARRIVES"),"live departure and arrival times")
 		_check(GameState.flags[train.flag_key].p.has(1) and GameState.front_passenger(1),"host manifests the rider")
 		if bot != null:
 			_check(bot.carry == train, "nearby bot boards")

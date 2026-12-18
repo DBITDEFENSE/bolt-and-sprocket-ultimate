@@ -3,6 +3,23 @@ extends RefCounted
 ## Work on match-local copies. The cached classic sheets are always immutable.
 const Region := preload("res://gravelight/world/front_stream.gd")
 const FLOORS := [5,4,1,2] # Vault/Workings, Chapel/Galleries, surface, upper
+const STATIONS := "res://data/gravelight/station_square.json"
+# A front elevation printed in the same dark ink as the express railway.
+const TRAIN_STAMP := [
+	"....#####....",
+	"..#########..",
+	".###########.",
+	".#....#....#.",
+	".#....#....#.",
+	".#....#....#.",
+	".###########.",
+	".##..###..##.",
+	".###########.",
+	"..#########..",
+	"...##...##...",
+	"..#########..",
+	".##.......##.",
+]
 var inn: MapData
 var mine: MapData
 var cfg: Dictionary
@@ -10,6 +27,8 @@ var offset: Vector3
 var bounds: Rect2
 var ppm: float
 var size: Vector2i
+var station_rects: Array[Rect2] = []
+var shaft_tops: Array[Vector2] = []
 
 static func compose(base: MapData, links: Dictionary) -> MapData:
 	var chart = new()
@@ -58,12 +77,68 @@ func _build(base: MapData, links: Dictionary) -> MapData:
 		copy.floor_a = FLOORS[int(copy.floor_a)]
 		copy.floor_b = FLOORS[int(copy.floor_b)]
 		sheet.connectors.append(copy)
+	_surface_landmarks(sheet)
 	for key in ["road","train","bomber","fighter"]:
 		var route: Array = links[key].points
 		var a := ClimbLink._v3(route[0])
 		var b := ClimbLink._v3(route[-1])
 		sheet.connectors.append({"a":a,"b":b,"kind":key,"floor_a":floor_index(a),"floor_b":floor_index(b)})
 	return sheet
+
+
+func _surface_landmarks(sheet: MapData) -> void:
+	var floor_band: Dictionary = sheet.floors[FLOORS[2]]
+	var sites: Array = GLData.load_json(STATIONS).sites
+	for i in sites.size():
+		var site: Dictionary = sites[i]
+		var centre := ClimbLink._v3(site.center)
+		# Godot yaw rotates X toward -Z on a north-up plan.
+		var frame := Transform2D(-deg_to_rad(float(site.yaw)), Vector2(centre.x, centre.z))
+		var rect := Region.rect(site.bounds)
+		var outline := PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y),
+			rect.end, Vector2(rect.position.x, rect.end.y)])
+		var parts: Array[PackedVector2Array] = [frame * outline]
+		# First match wins over the larger Grounds / Minehead polygons. Chart
+		# names are deliberately independent of gameplay and spawn volumes.
+		sheet.zones.push_front({"id":"FRONT_STATION_%d" % i, "name":site.name,
+			"polys":parts, "y_min":floor_band.y_min, "y_max":floor_band.y_max})
+		station_rects.append(frame * rect)
+	# The Deep and the valley lift already supply interactive chevrons. Give
+	# those public landings a printed surround, without exposing hidden links.
+	for link: Dictionary in sheet.connectors:
+		if link.floor_a == FLOORS[1] and link.floor_b == FLOORS[2] and link.kind in ["ladder", "lift"]:
+			var top: Vector3 = link.b
+			shaft_tops.append(Vector2(top.x, top.z))
+
+
+func _print_landmarks(canvas: Image, platforms: Array) -> void:
+	var ink := Color("452e20")
+	var paper := Color("f6d690")
+	for i in station_rects.size():
+		var rect := station_rects[i]
+		var area := Rect2i(Vector2i(((rect.position-bounds.position)*ppm).round()), Vector2i((rect.size*ppm).round()))
+		canvas.fill_rect(area, ink)
+		canvas.fill_rect(area.grow(-1), paper)
+		canvas.fill_rect(area.grow(-2), Color("b88045"))
+		# Keep the stamp at the long end away from the ticket marker.
+		var side := mini(area.size.y-4, area.size.x/2)
+		var origin := area.position + Vector2i(2, (area.size.y-side)/2)
+		if rect.get_center().x > float(platforms[i][0]):
+			origin.x = area.end.x-side-2
+		canvas.fill_rect(Rect2i(origin, Vector2i.ONE*side), paper)
+		for y in side:
+			var row: String = TRAIN_STAMP[y * TRAIN_STAMP.size() / side]
+			for x in side:
+				if row[x * row.length() / side] == "#":
+					canvas.set_pixelv(origin + Vector2i(x,y), ink)
+	for top in shaft_tops:
+		var p := Vector2i(((top-bounds.position)*ppm).round())
+		var r := int(cfg.chart.stroke)
+		var well := Rect2i(p-Vector2i.ONE*r, Vector2i.ONE*(2*r+1))
+		canvas.fill_rect(well.grow(2), ink)
+		canvas.fill_rect(well.grow(1), Color("97c7bd"))
+		canvas.fill_rect(well.grow(-1), Color("263e43"))
+
 
 func floor_index(at: Vector3) -> int:
 	if Region.rect(cfg.valley_rect).has_point(Vector2(at.x,at.z)):
@@ -114,4 +189,5 @@ func texture(i: int) -> Texture2D:
 		_stroke(canvas,service.points,1,Color("593d2c"))
 		var strip := Region.rect(cfg.strip_rect)
 		canvas.fill_rect(Rect2i(Vector2i((strip.position-bounds.position)*ppm),Vector2i(strip.size*ppm)),Color("ac966e"))
+		_print_landmarks(canvas, service.platforms)
 	return ImageTexture.create_from_image(canvas)

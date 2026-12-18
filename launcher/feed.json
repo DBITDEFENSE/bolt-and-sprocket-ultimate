@@ -2,6 +2,25 @@
   "_comment": "The launcher reads this file from the branch of the channel the player is on (origin/<branch>:launcher/feed.json), so news goes live with a push, no launcher rebuild. Images: 'art/<file>' = bundled with the launcher (launcher/assets/art); 'repo:<path>' = a file in the game repo (shown once installed); 'repo:launcher/assets/news/<file>' = both (a launcher built after the picture shows it at once, an older one after UPDATE). 'images' adds a gallery to the article ({src, caption} or a plain path). Items with 'channels' only show on those channels. 'hero': true puts it in the big carousel. 'upcoming' is the Upcoming tab: proposals, no dates. How to add things: launcher/README.md.",
   "news": [
     {
+      "id": "station-square",
+      "type": "video",
+      "hero": true,
+      "channels": ["stable"],
+      "date": "2026-12-18",
+      "tag": "UPDATE",
+      "title": "Station Square",
+      "headline": "Station Square",
+      "backdrop": "repo:launcher/assets/news/merge_T-552.jpg",
+      "summary": "Explore the station square at Crossroads Inn, the return stop at Kaltenbrunn and the shafts beneath the snow.",
+      "body": "On One Front, leave the Inn through Out Front and head to the south fence. Find the ticket lever at the station, or choose Train on the pause map for directions. The 500 Scrip fare covers everyone who boards.\n\nTaking the lower route? Look for the marked shaft in the Grounds or climb down the old well to the Galleries. Keep an eye out for the other entrances near the airfield and rocket site.",
+      "image": "repo:launcher/assets/news/merge_T-552.jpg",
+      "video": {
+        "src": "repo:launcher/media/merge/T-552.mp4",
+        "label": "Watch Station Square",
+        "duration": "0:24"
+      }
+    },
+    {
       "id": "all-aboard",
       "type": "video",
       "hero": true,

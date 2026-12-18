@@ -1746,3 +1746,13 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-550 | Practice**. Place players at a funded lever or motorcycle for a quick check. Hide the squad intro in practice so it cannot cover the prompt. Keep standard matches and profile rewards separate.
 
 **T-551 | Travel preview**. Combine new rendered road and surface train footage with the original One Front flights and mine railway in a 24-second launcher feature. Re-encode both One Front posters to stay within the 6 MiB news budget.
+
+**T-552 | Station Square**. Give the Inn a clock tower, parcels office and open forecourt. A wall-mounted shelter fits the narrower Minehead lane. The 24-second release film uses the two stations and mine entrances.
+
+**T-553 | Clear the ore cart**. The original Minehead ticket gate overlapped a loaded ore cart. Move the gate and its coach centre 2.45 m toward the freight gate, and move the dismount clear of the rails. Keep the original mission props.
+
+**T-554 | Maps and departures**. Draw both stations on the surface chart and show live service status from the existing host clock. Put fares in map tooltips and keep floating markers to one line so they cannot cover the lever.
+
+**T-555 | Find the way underground**. Carry the existing 01, 02 and 03 gallery codes up to the surface, distinguish wood and steel entrances, and label the lower landings. Face both Gallery approaches at Gate because a single north-facing sign points into rock. Keep the concealed route hidden from the surface chart.
+
+**T-556 | Clear walking lanes**. Batch trim by finish. Use simple static shapes and match-local navigation cuts for solid furniture. Treat the attached benches as part of the office footprint to avoid narrow, broken paths.

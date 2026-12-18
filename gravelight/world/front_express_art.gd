@@ -83,18 +83,3 @@ static func coach(parent: Node3D, i: int, cfg: Dictionary) -> Node3D:
 	b.box(Vector3(0,top+2.54,0),Vector3(1.6,0.08,0.22),"bulb_warm")
 	b.emit(car,float(cfg.bridge_draw_m))
 	return car
-
-
-static func station(t: Interactable, cfg: Dictionary) -> void:
-	var b := Batch.new()
-	var height := float(cfg.points[0][1])
-	for side: float in [-1.0,1.0]:
-		b.box(Vector3(side*1.72,height*0.5,0.3),Vector3(0.2,height,0.2),"beam")
-		b.box(Vector3(side*1.72,2.75,-0.16),Vector3(0.18,0.4,0.18),"bulb_warm")
-		b.box(Vector3(side*1.72,height-1.25,0.3),Vector3(0.09,2.3,0.24),"iron")
-	b.box(Vector3(0,3.63,0.16),Vector3(5.4,0.97,0.25),"loco_black")
-	b.box(Vector3(0,4.17,0.1),Vector3(5.6,0.14,0.6),"red_paint")
-	b.box(Vector3(0,height-0.12,1.64),Vector3(9.6,0.28,3.1),"beam")
-	var board := SurfaceText.make(t,"EXPRESS   /   TRAIN",Vector3(0,3.66,0.017),72,Color("ffdf98"),0.006)
-	board.visibility_range_end = float(cfg.sign_distance_m)
-	b.emit(t,float(cfg.sign_distance_m))
