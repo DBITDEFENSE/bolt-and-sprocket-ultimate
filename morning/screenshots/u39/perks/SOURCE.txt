@@ -1,0 +1,7 @@
+Title: The Front tonic dispenser comparison
+Author: GRAVELIGHT
+Source: gravelight/tools_src/gallery_front_perks.tscn with Godot 4.7.2, project GLBs, WorldArt materials, existing labels and original procedural dispensers
+License: Ours (original work)
+Credit line: none required
+Files used: rows 1 through 5 with suffixes _classic.jpg, _front.jpg, _vend.jpg and _off.jpg
+Notes: The same angle and lighting for old and new cabinets. The selling frame invokes the in-game dispensing animation. Rocket Man is self-powered.

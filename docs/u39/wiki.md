@@ -35,3 +35,25 @@ Buy flak before departure. Between airship attacks, paid batteries cover the air
 Starting on round 16, an engine and a warning may announce a hostile Tiger or IS-2. It fires on the living, the dead and friendly armour. Move beyond the orange ring, put solid cover between yourself and the burst and watch which way the gun turns. The rear plate takes triple damage. Use the Panzerschreck, grenades, rockets, bombs or a friendly 75 mm gun. Destroying the tank pays 1,500 Scrip and refills squad ammunition.
 
 Defend the friendly Sherman on round 25. It covers the squad through 34 if it survives. Round 30 brings the evacuation vote. Decline to stay in the match. On round 35 watch the sky and get under cover. Passing artillery can thin a pursuing horde in open country.
+
+### Helvetia dispensers
+
+There is one of every tonic in each district. Your purchases follow you across the front. Check the brass strip for the price. When the power is out, the unlit cabinets need the switch. A second counter for a tonic you own offers the same upgrades.
+
+| Tonic | Inn site | Valley site |
+| --- | --- | --- |
+| Ironhide Stout | stable | mess_west |
+| Second Wind | guest_hall | pay_office |
+| Trigger Tonic | yard_west | gen_south |
+| Twin Barrel | taproom_nook | mess_east |
+| Marathon Malt | carters_road | railyard_west |
+| Hawkeye Brandy | behind_stable | admin_upper |
+| Packmule Porter | bay | lab_hall_east |
+| Blastproof Bock | old_vault_south | lift_house |
+| Overclock Cordial | dynamo | Perk_overclock_cordial |
+| Skyhook Sekt | hayloft | Perk_skyhook_sekt |
+| Magpie Mead | vault_south | lab_hall_west |
+| Ledger Lager | old_vault_north | Perk_ledger_lager |
+| Rocket Man | launch_bunker | stairs_foot |
+| Cutthroat Kirsch | Church | chapel_nw |
+| Mole Rat Rum | chapel | chapel_ne |

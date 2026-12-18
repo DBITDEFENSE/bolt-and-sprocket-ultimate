@@ -206,4 +206,36 @@ func test_map_packs_on_the_desktop() -> void:
 	var ok: bool = await MapPacks.ensure("map00_crossroads")
 	assert_true(ok, "desktop: the scene is there")
 	assert_true(Campaign.scene_exists(&"map02_totenhafen"))
-	assert_eq(MapPacks.SCENE_MAP.size(), 7, "every map in the menu has a pack entry")
+	assert_eq(MapPacks.SCENE_MAP.size(), 9, "every map in the menu has a pack entry")
+	for start: String in ["front_inn", "front_valley"]:
+		var scene := "res://gravelight/maps/%s.tscn" % start
+		assert_eq(MapPacks.scene_of(start), scene)
+		assert_eq(MapPacks.map_id_of(scene), start)
+		assert_true(await MapPacks.ensure(start))
+
+
+class LocalPacks:
+	extends "res://gravelight/autoload/map_packs.gd"
+	var requests: Array[String] = []
+
+	func _mount(pack: String, _visible: bool) -> bool:
+		requests.append(pack)
+		mounted[pack] = true
+		return true
+
+
+func test_both_front_starts_share_the_game_and_must_mount_both_maps() -> void:
+	for explicit: bool in [false, true]:
+		var split := LocalPacks.new()
+		var maps := {"map00_crossroads": ["game1", "map00"], "map01_kaltenbrunn": ["game1", "map01"]}
+		if explicit:
+			maps["front_valley"] = ["game1", "map00", "map01"]
+		split.manifest = {"maps": maps, "packs": {"game1": {}, "map00": {}, "map01": {}, "map02": {}}}
+		assert_true(split._split_build(), "a mounted Inn must not hide the rest of the manifest")
+		assert_true(await split.ensure("front_valley"))
+		assert_true(await split.ensure("res://gravelight/maps/front_inn.tscn"))
+		assert_true(await split.ensure("map00_crossroads"))
+		assert_eq(split.requests, ["game1", "map00", "map01"])
+		assert_true(split.pending())
+		assert_true(split.knows(&"map02_totenhafen"))
+		split.free()

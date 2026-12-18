@@ -1594,3 +1594,9 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-474 | Armour art**. Use original, unmarked scripted meshes with separate turrets and instanced running gear. One heavy at a time, with three detail levels. Budget each as a hero vehicle, with counts reported in the gallery.
 
 **T-475 | Front ambience**. Escalate air traffic and barrage proximity at rounds 6, 12, 19 and 25. Reserve lethal shell decisions for the host. Keep civilians and players safe from ambient crossfire. Give live tank warnings priority over ambient strikes.
+
+**T-477 | Two counters, one perk**. Pin one machine per district in the joined layout. Reuse the three integrated valley mounts and the same perk purchase and upgrade record. Use the nearest source for the hum and complete the joined chart after mounting to avoid phantom markers. Classic seeds keep their deals.
+
+**T-478 | Helvetia cabinet works**. Keep the price readable on a brass strip, cap sign brightness and hide the local lamp beyond 17 m. Three mesh budgets and a common vending cycle with moving levers, needles or blades give each tonic an identity without thirty shadow lights.
+
+**T-479 | Two district packs**. Detect the browser's split install before loading the first district and retain that fact. Otherwise a cached Inn can fool the pack loader into skipping the valley. Keep the shared cabinet files in one delayed game pack. Add a split occupancy option to the existing benchmark.

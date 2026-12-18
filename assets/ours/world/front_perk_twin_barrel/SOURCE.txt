@@ -1,0 +1,8 @@
+Title: Twin Barrel Bitters dispenser for The Front
+Author: GRAVELIGHT
+Source: tools_src/blender/world/front_perks.py with front_metal.py and world/wo_lib.py, using layout and bottle colours from world/perk_cabinets.py and data/gravelight/perks.json
+License: Ours (original work)
+Credit line: none required
+Downloaded: no, generated locally with Blender 5.1
+Format: rigid GLB, metres, front -Z and +Y up. WorldArt slots, no embedded textures.
+Files used: model.glb, model_lod1.glb, model_lod2.glb. Pivot and bounds report in front_metal.json.

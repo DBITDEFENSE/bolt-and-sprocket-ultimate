@@ -1,6 +1,8 @@
 # PROGRESS
 
-RESUME HERE: 2026-12-17. Next section 6 on u39-06 after fast-forwarding to u39-05. Build paired perk machines and run the facing audit. See docs/u39/PLAN.md. Master remains gated on the playtest sweep, then joined verification and media. Ethan GUT passed 3999 on the repeat. Check its .smoke_logs/ethan209.out and curtainFull.out.
+RESUME HERE: 2026-12-17. Section 7 in u39-07. Fast-forward from u39-06. Run joined GUT, smokes, media, score and soak evidence. Check .smoke_logs/after39.out in u39-06, beforeGod39 in u39-03 and ethan209.out in the playtest tree. Keep master gated.
+
+Section 6 T-477 through T-479. Both starts passed 30 route and facing checks and all 30 sales worked. Gallery, pack list and test evidence in docs/u39/SECTION_6.md.
 
 Section 5 T-471 to T-475. Both Sherman tests, hostile armour, artillery, licensing, models and unit gates passed on the feature branch. Evidence in docs/u39/SECTION_5.md. Keep the full horde measurements separate from the protected run.
 

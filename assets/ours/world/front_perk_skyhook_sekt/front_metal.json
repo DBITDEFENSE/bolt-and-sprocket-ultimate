@@ -1,0 +1,291 @@
+{
+  "config": {
+    "shape": "glider",
+    "paint": "9fc6e6",
+    "glass": "e8f4ff",
+    "size_m": [
+      1.32,
+      3.34,
+      1.23
+    ],
+    "lod_tris": [
+      3000,
+      1500,
+      600
+    ],
+    "lod_surfaces": [
+      24,
+      20,
+      17
+    ]
+  },
+  "lods": [
+    {
+      "nodes": {
+        "Body": {
+          "parent": null,
+          "pivot_m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": true
+        },
+        "Neon": {
+          "parent": null,
+          "pivot_m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": true
+        },
+        "Backlight": {
+          "parent": null,
+          "pivot_m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": true
+        },
+        "Prop": {
+          "parent": null,
+          "pivot_m": [
+            0.0,
+            2.1679999828338623,
+            -0.38999998569488525
+          ],
+          "mesh": true
+        },
+        "CapAnchor": {
+          "parent": null,
+          "pivot_m": [
+            0.33500000834465027,
+            2.680000066757202,
+            -0.37599998712539673
+          ],
+          "mesh": false
+        },
+        "LampAnchor": {
+          "parent": null,
+          "pivot_m": [
+            0.0,
+            2.5,
+            0.0
+          ],
+          "mesh": false
+        },
+        "Hatch": {
+          "parent": null,
+          "pivot_m": [
+            0.0,
+            0.9599999785423279,
+            -0.4359999895095825
+          ],
+          "mesh": true
+        },
+        "Dispense": {
+          "parent": null,
+          "pivot_m": [
+            0.0,
+            0.7549999952316284,
+            -0.4819999933242798
+          ],
+          "mesh": true
+        }
+      },
+      "triangles": 2468,
+      "surfaces": 19,
+      "min": [
+        -0.6200000047683716,
+        0.0,
+        -0.5509999990463257
+      ],
+      "max": [
+        0.6200000047683716,
+        2.830000162124634,
+        0.40342605113983154
+      ],
+      "file": "model.glb"
+    },
+    {
+      "nodes": {
+        "Body": {
+          "parent": null,
+          "pivot_m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": true
+        },
+        "Neon": {
+          "parent": null,
+          "pivot_m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": true
+        },
+        "Backlight": {
+          "parent": null,
+          "pivot_m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": true
+        },
+        "Prop": {
+          "parent": null,
+          "pivot_m": [
+            0.0,
+            2.1679999828338623,
+            -0.38999998569488525
+          ],
+          "mesh": true
+        },
+        "CapAnchor": {
+          "parent": null,
+          "pivot_m": [
+            0.33500000834465027,
+            2.680000066757202,
+            -0.37599998712539673
+          ],
+          "mesh": false
+        },
+        "LampAnchor": {
+          "parent": null,
+          "pivot_m": [
+            0.0,
+            2.5,
+            0.0
+          ],
+          "mesh": false
+        },
+        "Hatch": {
+          "parent": null,
+          "pivot_m": [
+            0.0,
+            0.9599999785423279,
+            -0.4359999895095825
+          ],
+          "mesh": true
+        },
+        "Dispense": {
+          "parent": null,
+          "pivot_m": [
+            0.0,
+            0.7549999952316284,
+            -0.4819999933242798
+          ],
+          "mesh": true
+        }
+      },
+      "triangles": 1124,
+      "surfaces": 17,
+      "min": [
+        -0.6200000047683716,
+        0.0,
+        -0.5385600328445435
+      ],
+      "max": [
+        0.6200000047683716,
+        2.830000162124634,
+        0.35899999737739563
+      ],
+      "file": "model_lod1.glb"
+    },
+    {
+      "nodes": {
+        "Body": {
+          "parent": null,
+          "pivot_m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": true
+        },
+        "Neon": {
+          "parent": null,
+          "pivot_m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": true
+        },
+        "Backlight": {
+          "parent": null,
+          "pivot_m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": true
+        },
+        "Prop": {
+          "parent": null,
+          "pivot_m": [
+            0.0,
+            2.1679999828338623,
+            -0.38999998569488525
+          ],
+          "mesh": true
+        },
+        "CapAnchor": {
+          "parent": null,
+          "pivot_m": [
+            0.33500000834465027,
+            2.680000066757202,
+            -0.37599998712539673
+          ],
+          "mesh": false
+        },
+        "LampAnchor": {
+          "parent": null,
+          "pivot_m": [
+            0.0,
+            2.5,
+            0.0
+          ],
+          "mesh": false
+        },
+        "Hatch": {
+          "parent": null,
+          "pivot_m": [
+            0.0,
+            0.9599999785423279,
+            -0.4359999895095825
+          ],
+          "mesh": true
+        },
+        "Dispense": {
+          "parent": null,
+          "pivot_m": [
+            0.0,
+            0.7549999952316284,
+            -0.4819999933242798
+          ],
+          "mesh": true
+        }
+      },
+      "triangles": 472,
+      "surfaces": 11,
+      "min": [
+        -0.6200000047683716,
+        0.0,
+        -0.5249999761581421
+      ],
+      "max": [
+        0.6200000047683716,
+        2.830000162124634,
+        0.3499999940395355
+      ],
+      "file": "model_lod2.glb"
+    }
+  ]
+}

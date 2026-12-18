@@ -146,7 +146,11 @@ func apply(seed_now: int) -> void:
 	if _spots.is_empty():
 		_collect()
 	seed_value = seed_now
-	deal = PerkShuffle.assign(seed_now, spot_rows(), perk_rows(), rules())
+	var joined := _map is MapRoot and (_map as MapRoot).one_front
+	if joined:
+		deal = preload("res://gravelight/world/front_perks.gd").mount(_map, rules().one_front, _stand)
+	else:
+		deal = PerkShuffle.assign(seed_now, spot_rows(), perk_rows(), rules())
 	for sid: String in _spots.keys():
 		(_spots[sid] as PerkSpot).set_machine(null)
 	for pid: String in deal.keys():
@@ -154,13 +158,11 @@ func apply(seed_now: int) -> void:
 		var s: PerkSpot = _spots.get(str(deal[pid])) as PerkSpot
 		if m == null or s == null or not is_instance_valid(m):
 			continue
-		m.global_transform = s.stand_transform(m.depth())   # (T-255: a flush spot stands it back on its wall)
-		m.set_panel_side(s.flush)
-		m.set_stand_back(s.stand_offset(m.depth()).z)
-		m.reset_physics_interpolation()
-		s.set_machine(m)
+		_stand(m, s)
 	var ms: MapState = MapState.current()
 	if ms != null:
+		if joined:
+			preload("res://gravelight/world/front_perks.gd").complete_chart(ms)
 		ms.refresh_live_pois(["perk"])
 	for sq: Node in get_tree().get_nodes_in_group(&"bot_squad"):   # where a bot stands to use a machine is cached for a few seconds
 		for b: Variant in (sq.get("brains") as Array):
@@ -168,6 +170,14 @@ func apply(seed_now: int) -> void:
 				(b as Object).call("invalidate_stand_cache")
 	print("[PerkLayout] seed %d: %s" % [seed_value, describe()])
 	applied.emit(seed_value)
+
+
+func _stand(m: PerkMachine, s: PerkSpot) -> void:
+	m.global_transform = s.stand_transform(m.depth())
+	m.set_panel_side(s.flush)
+	m.set_stand_back(s.stand_offset(m.depth()).z)
+	m.reset_physics_interpolation()
+	s.set_machine(m)
 
 
 ## Host / solo: a new deal now (the dev console), mirrored to every client.

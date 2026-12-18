@@ -22,6 +22,7 @@ const MAPS: Dictionary = {
 	"map04d_mondlicht": ["map04d", "res://gravelight/maps/map04_fernflug/map04d.tscn"],
 }
 const SHARED_GROUP: Dictionary = {"map04a": "map04", "map04b": "map04", "map04c": "map04", "map04d": "map04"}
+const FRONT_STARTS := ["front_inn", "front_valley"]
 ## Folders the web export drops anyway (export_presets.cfg "Web" exclude_filter) and never-exported places.
 const SKIP_DIRS: PackedStringArray = ["res://.godot", "res://tools_src", "res://gravelight/tools_src", "res://tests",
 	"res://gravelight/tests", "res://reference", "res://docs", "res://morning", "res://logs", "res://voice_inbox",
@@ -86,8 +87,13 @@ func _initialize() -> void:
 			map_files[f] = true
 	# 2. the closure of everything else in the project
 	var roots: PackedStringArray = []
+	var entries: PackedStringArray = []
+	for start: String in FRONT_STARTS:
+		entries.append("res://gravelight/maps/%s.tscn" % start)
 	for f: String in all:
-		if not map_files.has(f):
+		# The tiny One Front entry scenes stay in main, but their inherited
+		# Inn scene must not pull a whole map into the startup closure.
+		if not map_files.has(f) and not entries.has(f):
 			roots.append(f)
 	var shared: Dictionary = {}
 	for f: String in _closure(roots):
@@ -224,6 +230,12 @@ func _initialize() -> void:
 		if packs.has(own):
 			list.append(own)
 		maps[map_id] = list
+	var joined: Array = maps["map00_crossroads"].duplicate()
+	for pack: String in maps["map01_kaltenbrunn"]:
+		if not joined.has(pack):
+			joined.append(pack)
+	for start: String in FRONT_STARTS:
+		maps[start] = joined
 	for p: String in packs:
 		(packs[p] as Array).sort()
 	var doc: Dictionary = {"packs": packs, "maps": maps, "bytes": bytes, "files_scanned": all.size(), "kept_named": kept_named, "kept_shared": kept_shared, "kept_startup": kept_startup}
