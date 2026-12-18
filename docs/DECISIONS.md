@@ -1612,3 +1612,5 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-483 | Browser film ownership**. Web Main retains the existing cinema wildcard. Clear the inherited include filter on each delayed pack. A real isolated Godot export showed the raw reel being appended to a district pack even when the manifest assigned it no films.
 
 **T-487 | Shared match, distinct finales**. Use the local switch when a bot shops for power. Keep all original Requiem code and data intact. Anchor the joined runner to the relocated Heart and rail yard. Scope its three synchronous lighting changes to valley lamps so the Inn spotlight cannot break the ending or skip.
+
+**T-486 | Escort final approach**. Grade the western arrival through the ridge too. Let escort pilots intercept the runway centreline, aim farther down the strip and damp their sink rate to clear the offices on the way in. Keep human controls and patrol protection unchanged.

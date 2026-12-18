@@ -139,13 +139,15 @@ static func _u(n: FastNoiseLite, x: float, z: float) -> float:
 ## STRIP_RAMP_X + 20, or on a map with its own profile). `drop` lowers it (the far and ridge meshes lie 0.6 m under
 ## the airfield's floor, the near terrain 0.05 m like its annex hole).
 static func strip_cap(x: float, z: float, drop: float = 0.0) -> float:
-	if front != null and x > 0.0:
-		return front.cap(x, z) - drop
+	# Both approach corridors extend west of the origin in One Front.
+	# Apply the lower cap so neither field can obstruct the other.
+	var joined := front.cap(x, z) - drop if front != null else INF
 	if not STRIP_ON or x > STRIP_RAMP_X + 20.0:
-		return INF
+		return joined
 	var across: float = maxf(0.0, maxf(STRIP_Z.x - z, z - STRIP_Z.y))
 	var along: float = maxf(0.0, STRIP_END_X - x)
-	return -drop + across * STRIP_SIDE_SLOPE + along * STRIP_END_SLOPE + maxf(0.0, x - STRIP_RAMP_X) * 2.0
+	var inn := -drop + across * STRIP_SIDE_SLOPE + along * STRIP_END_SLOPE + maxf(0.0, x - STRIP_RAMP_X) * 2.0
+	return minf(inn, joined)
 
 
 ## Distance from (x, z) to the slab rectangle (0 inside it).

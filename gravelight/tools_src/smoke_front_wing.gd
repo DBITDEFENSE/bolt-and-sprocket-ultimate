@@ -68,9 +68,13 @@ func _run() -> void:
 	get_tree().quit(failures)
 
 func _watch(wing) -> void:
+	var watched := {}
 	while true:
 		for id: int in wing.pilots:
 			var pilot = wing.pilots[id]
+			if not watched.has(id):
+				watched[id] = true
+				pilot.f.ended.connect(_arrival.bind(pilot.f), CONNECT_ONE_SHOT)
 			if "--loss" in OS.get_cmdline_user_args() and pilot.joined and pilot.f.agl > 40 and not lost:
 				pilot.f.health = 0
 				pilot.f._airframe_end()
@@ -78,6 +82,11 @@ func _watch(wing) -> void:
 				break
 			print("[wing] ",id," state ",pilot.state," at ",pilot.f.s.pos," joined ",pilot.joined," returning ",pilot.returning)
 		await get_tree().create_timer(5.0).timeout
+
+
+func _arrival(landed: bool, f: JetFlight) -> void:
+	print("[wing] flight ended at %s, velocity %s, fuel %.1f, hp %.1f, landed %s, crashed %s, bailed %s"
+			% [f.s.pos, f.s.vel, f.s.fuel, f.health, landed, f.crashed, f.bailed])
 
 func _film(wing) -> void:
 	var dir := "res://.smoke_logs/film/wing"

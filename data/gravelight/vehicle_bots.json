@@ -7,7 +7,8 @@
     "lead_s": 1.2, "follow_gain": 0.20, "min_mps": 55.0, "max_mps": 144.0,
     "join_m": 90.0, "leash_m": 275.0, "support_m": 150.0,
     "max_run_s": 14.0, "reform_s": 6.0,
-    "air_clearance_m": 35.0, "approach_gap_s": 12.0,
+    "air_clearance_m": 35.0, "approach_gap_s": 12.0, "intercept_deg": 10.0,
+    "valley_approach": {"aim_in_m": 110.0, "height_gain": 0.5, "sink_damping": 0.8},
     "recovery_s": 132.0, "ground_wait_s": 30.0
   },
   "front_flak": {"range_m": 780.0, "clearance_m": 18.0, "min_height_m": 6.0},

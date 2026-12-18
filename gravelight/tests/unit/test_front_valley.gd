@@ -126,9 +126,9 @@ func test_joined_land_and_approach_clearance() -> void:
 	var strip: Array = config.strip_rect
 	var end: float = strip[0] + strip[2]
 	var obstruction := -INF
-	for x: int in range(int(strip[0]), int(end + 401), 4):
+	for x: int in range(int(strip[0]) - 720, int(end + 401), 4):
 		for z: float in [float(strip[1]), float(strip[1]) + 8.0, float(strip[1] + strip[3])]:
-			var glide := maxf(0.0, x - end) * tan(deg_to_rad(4.0))
+			var glide := maxf(0.0, maxf(strip[0] - x, x - end)) * tan(deg_to_rad(4.0))
 			obstruction = maxf(obstruction, LandscapeTerrain.ground_height(x, z) - glide)
 	assert_lt(obstruction, 0.0, "both ridges and the flight surface clear a four-degree approach")
 	assert_eq(LandscapeTerrain.forest_density(210,157), 0.0)

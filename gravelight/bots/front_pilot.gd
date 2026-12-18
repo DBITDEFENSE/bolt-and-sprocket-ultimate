@@ -13,6 +13,35 @@ var age := 0.0
 var returning := false
 var held := false
 
+# The final is flown at about 38 m/s. The patrol's 62 m/s low-speed
+# protection would hold the nose down through the entire intercept, below
+# the minimum height for the landing key. Keep the ordinary stall margin
+# for the landing configuration and allow for the glide controller's sink
+# while tracking a minimum height above terrain.
+func _pattern_setup() -> void:
+	if f.strip.get("side", 0) == 1:
+		# Aiming at the threshold lets the flare start on the roof of
+		# Kaltenbrunn's two-storey office. Aim beyond the rail yard,
+		# retaining enough concrete to brake. Never edit the shared table.
+		_al = _al.merged(order.valley_approach, true)
+		cfg.gate_head_deg = order.intercept_deg
+		var landing := JetMods.find(f, &"JetLandingMod") as JetLandingMod
+		if landing != null:
+			landing._al = _al
+	var approach := JetAutoland.approach_speed(f.fm, _al)
+	var sink := approach * tan(deg_to_rad(_al.glide_deg))
+	cfg.final_min_agl_m = maxf(cfg.final_min_agl_m, _al.min_agl_m + sink / cfg.final_h_gain + 3.0)
+	super._pattern_setup()
+
+func _safety(ov: Dictionary) -> void:
+	if state != St.HOME or leg != 2 or not f.s.gear_down:
+		super._safety(ov)
+		return
+	var patrol_speed: float = cfg.min_speed_mps
+	cfg.min_speed_mps = FlightModel.stall_speed(1.0, f.fm) * _al.flare_k
+	super._safety(ov)
+	cfg.min_speed_mps = patrol_speed
+
 static func formation(at: Vector3, velocity: Vector3, index: int, tuning: Dictionary) -> Vector3:
 	var forward := Vector3(velocity.x,0,velocity.z).normalized()
 	if forward.is_zero_approx():

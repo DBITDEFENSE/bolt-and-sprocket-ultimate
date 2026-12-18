@@ -53,8 +53,13 @@ func open_shaft(p: Vector2) -> bool:
 
 func cap(x: float, z: float) -> float:
 	var across := maxf(0.0, maxf(_strip.position.y - z, z - _strip.end.y))
-	var along := maxf(0.0, x - _strip.end.x)
-	var runway := (across + maxf(0.0, _strip.position.x - x)) * _bank_slope + along * _approach_slope
+	# The western final crosses the Inn's southwest ridge. Grade both
+	# approaches through the mountains, blending back into the distant
+	# range beyond the western circuit.
+	var west := maxf(0.0, _strip.position.x - x)
+	var along := maxf(west, x - _strip.end.x)
+	var distant := maxf(0.0, west - _strip.size.x * 2.0)
+	var runway := (across + distant) * _bank_slope + (along - distant) * _approach_slope
 	var dx := maxf(0.0, maxf(_shelf.position.x - x, x - _shelf.end.x))
 	var dz := maxf(0.0, maxf(_shelf.position.y - z, z - _shelf.end.y))
 	var h := minf(runway, (dx + dz) * _bank_slope)

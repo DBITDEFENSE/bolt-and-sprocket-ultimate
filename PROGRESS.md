@@ -1,6 +1,8 @@
 # PROGRESS
 
-RESUME HERE: 2026-12-17. Section 7. Check .smoke_logs/live39, joinedSuite, the two escort approaches and the train nav probe. Compare u39-06 after39 with u39-03 before39. Incorporate playtest through 4cd5016c3, review the pinned smoke sweep. Keep master gated. Section 9 packaging in u39-09.
+RESUME HERE: 2026-12-17. Section 7. Resolve the Deep descent stall in beforeBot39, repeat the approach and train checks and check joinedSuite and live39 status. Continue u39-09 packaging separately on the verified commits. Integrate latest playtest corrections before release.
+
+T-486. Fixed the additional western ridge and low-speed escort descent errors, including clearance of the Minehead yard. Final 12 FPS full sortie passed. See docs/u39/SECTION_7.md.
 
 T-487. Both quest completions passed a staged joint run with 20 checks, including translated cameras. Score now 53/84. Details in docs/u39/SECTION_7.md.
 

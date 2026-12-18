@@ -33,3 +33,7 @@ See the [run command](../WORLD_LINKS.md#regression-checks). Tables show team dow
 The first smoke_front_quests run uncovered two forms of cross-district interference. The camera looked under the Inn for the Heart and the original collapse code tried to cast an Inn spotlight to an OmniLight3D. The joined runner now uses the valley root, translates a private copy of the yard shot and isolates its grid just for each light operation. An independent shop decision also sent valley bots to the wrong breaker.
 
 The repeat passed 20 checks and reported nine leaked objects at exit. Both radio combinations, parts, distinct altars, real Core and translated coordinates, collapse, skip, restored grid and both completion flags were checked in one match. Travel, kill signals and the holdout timer were staged. A complete combat playthrough of both quests is still unverified. The other three bells in the Inn ritual are independent of the four valley bells in this test.
+
+## Escort regression
+
+The original rendered flight hit a ridge on the western final. The bot also applied a patrol low-speed correction during landing and on a second trajectory it descended into the offices. After grading the approach and tuning escort descent independently, 13 flight and valley tests passed 174 assertions. Four replayed finals crossed the office at 15.3 m or higher and stopped between x=474 and x=485. The full joined sortie at 12 FPS in ridgeWingLowC touched down, stopped at (421.52, 0, 181.93) and returned to the apron. No crash, bailout, losses, bounds rescues or stderr.
