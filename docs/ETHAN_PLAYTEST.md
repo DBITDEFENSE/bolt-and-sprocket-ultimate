@@ -281,3 +281,7 @@ Changed `data/gravelight/jet_assist.json` and `gravelight/world/jet/jet_instruct
 ## Storm formation
 
 A storm now supersedes loose defence spacing in `gravelight/bots/bot_brain.gd`. The regression and per-bot diagnostics are in `gravelight/tests/unit/test_bot_u10.gd` and `gravelight/tools_src/smoke_bots_u10.gd`. All 69 targeted tests and the smoke passed. The three escorts stood 2.50, 5.26 and 3.39 metres from their leader after four seconds.
+
+## Forge approach
+
+A bot trying to reach the raised machine stopped at X 39.015 against the west riser. The two 15 cm box lips now have sloping collision in gen_map00_dynamo.gd and map00.tscn. The isolated shopping rerun forged a Thompson and refilled it, the companion check passed and the full smoke_bots.gd scenario upgraded two guns and revived both a teammate and the player.
