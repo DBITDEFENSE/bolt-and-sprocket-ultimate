@@ -1548,3 +1548,5 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-470 | Curtain route**. Shift the Pier 2 link away from the post. Trail actual footprints so the simulated spectator cannot block the stairs for an entire act.
 
 **T-476 | Balloon timing regression**. Sample turret-only behavior at 40 seconds before the faster ship changes phases. Compare each crew count to the same solo battery and keep the manual stations under test.
+
+**T-480 | Mystery Crate projectile coverage**. Receiving a duplicate refills a holstered gun. Exercise the real slot input after a guaranteed Panzerschreck draw so a random roll cannot leave the wrong gun in hand. Keep duplicate handling unchanged in matches.

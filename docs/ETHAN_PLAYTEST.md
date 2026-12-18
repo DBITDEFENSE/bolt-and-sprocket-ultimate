@@ -305,3 +305,7 @@ The acceptance run stopped on the way to CurtainLever. The post blocked the navi
 ## Balloon timing regression
 
 smoke_flak_line.gd expected the former six-to-eight-minute raid. fixPhaseFlak passed. Three purchased guns finished at 200.4 seconds, the best pair at 287.6 and a single battery at 352.1 with parity across one to three humans. Live and simulated 60-second damage were 2,153 and 2,163. The full playtest GUT rerun passed 3,999 tests with dummy-renderer and teardown warnings. The separate scene sweep continues.
+
+## Mystery Crate projectile coverage
+
+smoke_m2.gd now checks the shot is from the selected slot after buying, forging and reviving. The M2 rerun passed with the rocket forced into the crate and all four equip assertions green. The previous failing run did not log which gun it drew.
