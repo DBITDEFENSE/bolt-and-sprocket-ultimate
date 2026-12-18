@@ -106,3 +106,7 @@ The [209-scene preflight](REGRESSIONS.md) had 180 direct passes. All 29 exceptio
 ## Mid-match entry and reconnect
 
 The host previously lost the returning guest shortly after restoring its body. Shortening ENet timeouts immediately after a blocking load was unsafe. The second visit now waits out the configurable six-second drain, then moves to another mine spawn. In seatVisitH the host saw seat 2 connect, drop and return. It received the new position (197, 0, 179.7) after the client checked round 14, the mine gate, Scrip, the drop flag and the assigned body. Seven ObjectDB instances remained at exit. Earlier native failures had no symbolized stack, so this test cannot rule out every driver or allocator issue.
+
+## Navigation baseline
+
+The first integrated unit run flagged the two old navigation fingerprints in test_map00_art. Comparing a643a16bc against its parent showed 5, 6 and 5 vertex moves across the well meshes. All 2,078, 1,923 and 2,083 polygon index lists are identical. No duplicate points or flipped polygon areas appeared in any of the three regions. The shop walk used all 42 targets. The updated map art and egg guard checks passed all 13 tests with 652 assertions. A separate integrated run passed all 100 tests covering locomotion, bots, the egg guard, online state and snapshots.

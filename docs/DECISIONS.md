@@ -1666,3 +1666,5 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-510 | Bot perception lifetime**. Validate stored target references before casting or using them in threat, count and melee queries. A freed enemy remained in the four-agent run's previous scan. Keep the live entries and let the normal scan refresh the list.
 
 **T-511 | Live ENet handoff**. Both ends retain the loading timeout for six real seconds after resync so reliable packets can clear after a long map load. Guard the timer against replacement peers. The host must observe player movement after the shorter timeout is back.
+
+**T-512 | East well gameplay bake**. Pin the new Navigation and NavigationBreachOpen fingerprints after checking T-508 against the prior scene. All 16 changed vertices are at the well lip. Keep the original airfield digest and egg data.

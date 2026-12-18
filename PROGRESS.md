@@ -259,3 +259,7 @@ Checkpoint: 2026-12-17. Check the new two-peer reserve smoke after the second ma
 ## Section 7 integration checkpoint
 
 Checkpoint: 2026-12-17. Merge the section 7 evidence and late-entry fix into u39-09. Confirm the full unit result, film and morning handoff before publication.
+
+## Section 7 integration checkpoint
+
+Checkpoint: 2026-12-17. Merge the validated navigation fingerprints into u39-09. Record the final unit and split timing results before handing off for Ethan's playtest.
