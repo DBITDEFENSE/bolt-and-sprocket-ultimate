@@ -269,6 +269,8 @@
     },
     "burrower": {
       "from_act_round": 1,
+      "max_bearings": 12,
+      "snap_limit_m": 1.5,
       "near_min_m": 6.0,
       "near_max_m": 12.0,
       "relocate_every": 3.0,

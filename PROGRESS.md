@@ -241,3 +241,7 @@ Checkpoint: 2026-12-17. Playtest through T-476. Check .smoke_logs/ethan209.out f
 ## Playtest checkpoint prior to integration
 
 Checkpoint: 2026-12-17. Playtest through T-491. Check .smoke_logs/ethan209.out for the 79828d553 sweep and the follow-up reruns in docs/ETHAN_PLAYTEST.md. Repeat the full GUT run with updated Easy flight. Reconcile playtest changes with u39 before release.
+
+## Section 7 integration checkpoint
+
+Checkpoint: 2026-12-17. Section 7. Record before and after from compare.py, check denseWorld and online datagram retest, record the long runs. Reconcile updated playtest work in both remaining branches.

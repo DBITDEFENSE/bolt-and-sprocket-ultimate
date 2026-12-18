@@ -566,6 +566,9 @@ func _tick_burrows(delta: float) -> void:
 			on_salt.append(p.global_position)
 	var box_min: Vector3 = Vector3(-60, 0, -4)
 	var box_max: Vector3 = Vector3(60, 0, 60)
+	var near_min := float(bc.get("near_min_m", 6.0))
+	var near_max := float(bc.get("near_max_m", 12.0))
+	var nav := get_world_3d().navigation_map
 	var i: int = 0
 	for sp: Variant in _burrow_home.keys():
 		var spn: Node3D = sp as Node3D
@@ -576,10 +579,19 @@ func _tick_burrows(delta: float) -> void:
 			spn.global_position = home
 		else:
 			var pp: Vector3 = on_salt[i % on_salt.size()]
-			var pt: Vector3 = burrow_point(pp, home, _rng, float(bc.get("near_min_m", 6.0)), float(bc.get("near_max_m", 12.0)), box_min, box_max)
-			var snapped: Vector3 = director._snap(pt)
-			if snapped.distance_to(pt) < 1.5 and ZoneVolume.zone_at(get_tree(), snapped) == &"B_LAKEBED":
+			# A berm clamp can shorten the radius and a crater can push a snap
+			# too far. Try another bearing for this player. The director's
+			# generic _snap returns the raw point when the mesh is too far away.
+			for attempt in int(bc.max_bearings):
+				var pt := burrow_point(pp, home, _rng, near_min, near_max, box_min, box_max)
+				var snapped := NavigationServer3D.map_get_closest_point(nav, pt)
+				var dist := Vector2(snapped.x - pp.x, snapped.z - pp.z).length()
+				if dist < near_min or dist > near_max or snapped.distance_to(pt) >= float(bc.snap_limit_m):
+					continue
+				if ZoneVolume.zone_at(get_tree(), snapped) != &"B_LAKEBED":
+					continue
 				spn.global_position = snapped
+				break
 		i += 1
 
 

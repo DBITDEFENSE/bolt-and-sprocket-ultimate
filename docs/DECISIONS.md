@@ -1630,3 +1630,13 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-491 | Flood and boarding isolation**. Disable the squad during isolated trap and wading measurements, then restore all teammates before the live waves. Verify that the threaded Act II resource is actually ready before exiting the Act I scene.
 
 **T-489 | Player shortcuts and clean practice saves**. Play.bat opens five One Front shortcuts inside the game. Both district starts retain character, kit and squad choices. Use local, unranked replicas for the gallery, heavy lanes and aircraft so an unlocked vehicle or pre-cleared bell cannot affect progression.
+
+**T-497 | Rebalance an occupied district**. A late split should affect a full living wave too. Let a surplus persist for the configured grace period, then move at most one hidden distant pursuer per interval. Exclude allies, lured zombies, attacks, climbs and all players' close ranges. Never issue a replacement kill or spawn.
+
+**T-498 | Valley draw budget**. Apply the existing reversible depth mesh pass to the nested valley before the room occluders are collected. Measure through a player camera. Set the actual depth-only child visible within each cabinet's existing shadow distance, keeping the colour mesh independent.
+
+**T-495 | Rail yard clearance**. Reverse just the rail yard's fine print mounting side. This keeps all eight outdoor machines outside the horse exclusion radius without moving the machine or rail.
+
+**T-496 | Lakebed burrow formation**. Validate actual navmesh snaps against the lake and the 6-12 m ring. Retry up to twelve bearings before retaining the previous burrow. Keep the real round-robin assignments and specify isolated and two-player cases.
+
+**T-500 | Room 2 hinge travel**. Require the real door and its visible leaf to reach the authored stop. With the widened opening the swing starts at 96 degrees and ends at 106, so the legacy 15-degree minimum could never pass.
