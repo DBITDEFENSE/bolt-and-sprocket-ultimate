@@ -233,10 +233,15 @@ static func map_perk_rows(map_key: String) -> Array:
 ## {perk id -> spot id}. -1 when none of `tries` seeds does.
 static func seed_where(scene_path: String, want: Callable, from: int = 0, tries: int = 3000) -> int:
 	var spots: Array = scene_spot_rows(scene_path)
+	var key := scene_path.get_file().get_basename().get_slice("_", 0)
+	# MapRoot adds InnDeep.chapel_spot() before attach(). Without this seat the
+	# preview puts Mole Rat Rum on a free surface spot and rejects valid seeds.
+	if key == "map00" and not MapRoot.skip_deep and PerkShuffle.fixed_spot("chapel", spots).is_empty():
+		spots.append({"id":"chapel", "zone":"GALLERIES", "node":"PerkSpot_Chapel"})
 	var zone_of: Dictionary = {}
 	for s: Dictionary in spots:
 		zone_of[s["id"]] = s["zone"]
-	var perks: Array = map_perk_rows(scene_path.get_file().get_basename().get_slice("_", 0))
+	var perks: Array = map_perk_rows(key)
 	var r: Dictionary = rules()
 	for seed_now: int in range(from, from + tries):
 		var d: Dictionary = PerkShuffle.assign(seed_now, spots, perks, r)

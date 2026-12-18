@@ -150,6 +150,7 @@ func _load(scene: String, character: StringName) -> void:
 		PerkLayout.forced_seed = PerkLayout.seed_where(MAP0, func(zones: Dictionary, _deal: Dictionary) -> bool:
 			var z: Array = zones.values()
 			return z.has("CELLAR") and not z.has("TAPROOM") and not z.has("OLD_CELLAR"))
+		_check(PerkLayout.forced_seed >= 0, "found a closed-cellar tonic deal before loading the Inn")
 	_map = (load(scene) as PackedScene).instantiate() as Node3D
 	get_tree().root.add_child(_map)
 	get_tree().current_scene = _map
@@ -423,6 +424,10 @@ func _case_not_yet() -> void:
 			if pl == 1:
 				paid[0] += cost
 		GLBus.purchase_made.connect(on_buy)
+		# Reproduce a negative stand cached during the cellar door's nav update.
+		# The order must re-evaluate the machine before dismissing it as shut.
+		var target: PerkMachine = ton["machine"]
+		jc.brain._shop_stand_cache[target.get_instance_id()] = [jc.brain.squad.time(), Vector3.INF]
 		_check(jc.choose_tonic(h), "he is sent for the %s" % str(ton["name"]))
 		var drank: bool = await _until(func() -> bool: return PerkManager.has_perk(jp.player_id, want), 60.0,
 			func() -> void:

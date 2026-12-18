@@ -309,3 +309,7 @@ smoke_flak_line.gd expected the former six-to-eight-minute raid. fixPhaseFlak pa
 ## Mystery Crate projectile coverage
 
 smoke_m2.gd now checks the shot is from the selected slot after buying, forging and reviving. The M2 rerun passed with the rocket forced into the crate and all four equip assertions green. The previous failing run did not log which gun it drew.
+
+## Jakub and the chapel
+
+The pinned sweep failed four tonic checks in smoke_jakub. Reproduced an invalid seed fallback plus a stale reachability rejection after opening the way. Seed 353 now puts both machines behind the cellar door. A deliberately primed failed route recovered, Jakub drank the tonic, charged the player 3,000 once and lost it on down. The notyet case passed all 26 checks. Four GUT scripts passed 40 tests and 922 assertions with 26 orphan nodes reported. Files in gravelight include bots/bot_brain.gd, world/perk_layout.gd, tests/unit/test_u28_jakub.gd and tools_src/smoke_jakub.gd.

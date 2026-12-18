@@ -60,3 +60,12 @@ func test_the_pinned_deal_reads_only_perk_spots() -> void:
 	for r: Dictionary in rows:
 		assert_false(str(r["id"]).begins_with("af_ho_"), "%s is a perk spot" % r["id"])
 		assert_ne(str(r["zone"]), "", "%s has its zone" % r["id"])
+
+
+func test_jakub_can_pin_a_closed_cellar_deal_with_the_runtime_chapel() -> void:
+	var seed_value := PerkLayout.seed_where("res://gravelight/maps/map00_crossroads/map00.tscn",
+		func(zones: Dictionary, deal: Dictionary) -> bool:
+			var z := zones.values()
+			return deal.get("mole_rat_rum") == "chapel" and zones.get("mole_rat_rum") == "GALLERIES" \
+				and z.has("CELLAR") and not z.has("TAPROOM") and not z.has("OLD_CELLAR"))
+	assert_gte(seed_value, 0, "missing fixture seeds silently fall back to the random match deal")
