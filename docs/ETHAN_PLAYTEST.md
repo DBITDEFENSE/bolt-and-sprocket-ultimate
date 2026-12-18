@@ -337,3 +337,7 @@ gravelight/tools_src/smoke_polish.gd. Verified the hinge and visible leaf both r
 ## Wait for navigation and companion readiness
 
 The first delivery GUT run sampled an empty map on test_bot_locomotion. Its 19 tests passed on repeat with 337 assertions including an explicit readiness assertion. smoke_map_companions now waits for round one as well as later arrivals and checks all four NPCs under a close-follow command. 68/68 checks, one kill each, two leaked objects at exit. Loose idle formation is still allowed to exceed six metres.
+
+## Dynamo landing
+
+gravelight/tools_src/smoke_ride_routes.gd. Krad and YardHorse drove down to y=-4.381 and back to -3.181 without refusal or rescue. Seed 3473712816 passed all 264 checks, with empty stderr.

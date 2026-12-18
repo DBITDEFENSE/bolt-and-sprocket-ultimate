@@ -1564,3 +1564,5 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-500 | Room 2 hinge travel**. Require the real door and its visible leaf to reach the authored stop. With the widened opening the swing starts at 96 degrees and ends at 106, so the legacy 15-degree minimum could never pass.
 
 **T-501 | Wait for navigation and companion readiness**. A new test viewport can expose an empty navigation iteration. Verify both floor samples within 60 physics ticks before testing the portals. Ask for Follow Me explicitly when measuring a companion's tight formation.
+
+**T-502 | Dynamo landing**. Move only the old flat power-lane check to the actual Dynamo landing. The authored slope now gives the test a meaningful reverse climb too.
