@@ -1080,4 +1080,4 @@ The re-score at FINISH (§1.3) and the blind review (§1.4) use the same sources
 
 ## One Front review, 17 December 2026
 
-[The joined scorecard](u39/BAR.md) records 50/84 with the same 28 criteria. Keep both classic starts available. Neither reference score has been exceeded.
+[The joined scorecard](u39/BAR.md) records 53/84 with the same 28 criteria. Keep both classic starts available. Neither reference score has been exceeded.

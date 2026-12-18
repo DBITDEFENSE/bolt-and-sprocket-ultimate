@@ -1610,3 +1610,5 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-482 | Endurance evidence**. Compare seeded veteran runs with a realistic scripted human. Keep protected diagnostic runs separate. After the protected scripted human was surrounded alone, switch to four active agents for the protected stress comparison. Score unproven joined features as 1 and keep the classic defaults.
 
 **T-483 | Browser film ownership**. Web Main retains the existing cinema wildcard. Clear the inherited include filter on each delayed pack. A real isolated Godot export showed the raw reel being appended to a district pack even when the manifest assigned it no films.
+
+**T-487 | Shared match, distinct finales**. Use the local switch when a bot shops for power. Keep all original Requiem code and data intact. Anchor the joined runner to the relocated Heart and rail yard. Scope its three synchronous lighting changes to valley lamps so the Inn spotlight cannot break the ending or skip.

@@ -184,6 +184,10 @@ static func quest(def: Dictionary, cfg: Dictionary) -> Dictionary:
 			if spec is Dictionary and spec.get("class") == "Crucible":
 				spec["where"] = {"requiem": true}
 		var params: Dictionary = step.get("params", {})
+		# The original ending expects a map-local Heart and a fixed rail yard.
+		# Swap just the presentation adapter in this private runtime copy.
+		if params.get("runner", "") == "res://gravelight/world/requiem_ending.gd":
+			params.runner = "res://gravelight/world/front_ending.gd"
 		for key: String in ["near", "center"]:
 			if params.has(key):
 				_shift(params[key], at)

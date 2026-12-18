@@ -1,6 +1,8 @@
 # PROGRESS
 
-RESUME HERE: 2026-12-17. Section 7 verification on u39-07. Check .smoke_logs/live39/summary.json and joinedSuite.out and continue the escort approach and valley quest regressions. Record after39 from u39-06 and the beforeBot39 stress run from u39-03. Check the Ethan sweep and merge latest playtest before release. No master promotion until green.
+RESUME HERE: 2026-12-17. Section 7. Check .smoke_logs/live39, joinedSuite, the two escort approaches and the train nav probe. Compare u39-06 after39 with u39-03 before39. Incorporate playtest through 4cd5016c3, review the pinned smoke sweep. Keep master gated. Section 9 packaging in u39-09.
+
+T-487. Both quest completions passed a staged joint run with 20 checks, including translated cameras. Score now 53/84. Details in docs/u39/SECTION_7.md.
 
 T-481 through T-483. The three guardian retests, hostile armour and isolated PCK ownership test passed. Initial score 50/84 in docs/u39/BAR.md. Keep both classic maps. See docs/u39/SECTION_7.md.
 

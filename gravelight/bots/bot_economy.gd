@@ -761,11 +761,7 @@ func power_plan(now: float) -> Dictionary:
 	_power = {}
 	if GameState.power_on:
 		return _power
-	var sw: PowerSwitch = null
-	for n: Node in brain.get_tree().get_nodes_in_group(&"power_switch"):
-		if n is PowerSwitch and (n as PowerSwitch).can_interact(player) and (n as PowerSwitch).is_visible_in_tree():
-			sw = n as PowerSwitch
-			break
+	var sw := _power_switch()
 	if sw == null:
 		return _power
 	var st: Vector3 = brain.stand_point(sw)
@@ -776,6 +772,22 @@ func power_plan(now: float) -> Dictionary:
 	if best != null:
 		_power = {"door": best}
 	return _power
+
+
+## In One Front the Inn lever always enters the tree first. Target the
+## nearest connected breaker instead of routing through closed road gates.
+func _power_switch() -> PowerSwitch:
+	var best: PowerSwitch
+	for n: PowerSwitch in brain.get_tree().get_nodes_in_group(&"power_switch"):
+		if not n.can_interact(player) or not n.is_visible_in_tree():
+			continue
+		if brain.front == null:
+			return n
+		if not brain.front.connected(n.global_position):
+			continue
+		if best == null or player.global_position.distance_squared_to(n.global_position) < player.global_position.distance_squared_to(best.global_position):
+			best = n
+	return best
 
 
 ## T-251: drop the cached way to the power (BotBrain.forget_reach: a door opened).

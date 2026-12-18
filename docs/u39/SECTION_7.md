@@ -27,3 +27,9 @@ See the [run command](../WORLD_LINKS.md#regression-checks). Tables show team dow
 - Initial joined [normal run](soak_before.csv) ended on 10. No invulnerability. The original build predates the cross-district errand guard.
 - Initial joined [protected diagnostic](soak_before_protected.csv) recorded rounds 1 through 18. On 19 the three bots had bled out. At the five-minute diagnostic the protected scripted player was surrounded at (21.1, 0, 23.9) with 26 active enemies and another 38 pending. The boss and attackers had paths to that exact location. Stopped that stalled synthetic run. This was neither a completed wave nor a drift in the alive count.
 - For a separate stress pair replace `--scenario=player3 --player-kit=realistic` with `--scenario=botmode --bots=3 --god --player-kit=bots`. The player bot buys, changes weapons and helps teammates. No skipped waves. Protection applies to the local slot. Do not count those results as ordinary survival.
+
+## Both quest paths
+
+The first smoke_front_quests run uncovered two forms of cross-district interference. The camera looked under the Inn for the Heart and the original collapse code tried to cast an Inn spotlight to an OmniLight3D. The joined runner now uses the valley root, translates a private copy of the yard shot and isolates its grid just for each light operation. An independent shop decision also sent valley bots to the wrong breaker.
+
+The repeat passed 20 checks and reported nine leaked objects at exit. Both radio combinations, parts, distinct altars, real Core and translated coordinates, collapse, skip, restored grid and both completion flags were checked in one match. Travel, kill signals and the holdout timer were staged. A complete combat playthrough of both quests is still unverified. The other three bells in the Inn ritual are independent of the four valley bells in this test.
