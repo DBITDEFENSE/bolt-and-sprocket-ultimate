@@ -1,6 +1,8 @@
 # PROGRESS
 
-RESUME HERE: 2026-12-17. Merge the section 7 evidence and late-entry fix into u39-09. Confirm the full unit result, film and morning handoff before publication.
+RESUME HERE: 2026-12-17. Merge the validated navigation fingerprints into u39-09. Record the final unit and split timing results before handing off for Ethan's playtest.
+
+T-512. Rechecked every polygon after the well lip correction and reran the map and egg checks. The airfield fingerprint is unchanged.
 
 T-511. Late entry, deliberate disconnect and rejoin passed in two Godot processes. The host received movement in Kaltenbrunn after live timeouts resumed.
 

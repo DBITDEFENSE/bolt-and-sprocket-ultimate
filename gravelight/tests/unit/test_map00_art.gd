@@ -43,9 +43,11 @@ const MAP: String = "res://gravelight/maps/map00_crossroads/map00.tscn"
 ## The larger Dynamo Room adds two descending flights and a raised forge.
 ## Cover in the stable, tower, Old Cellar, east field and guard hut plus the bank counter cut change both bakes.
 ## Hangar Two's two powered entrances change only the airfield bake.
+## T-508 realigns the east well lip with the snow and the descending flight.
+## The polygon indices and the separate airfield region stay identical.
 const NAV_FP: Dictionary = {
-	"Navigation": "77acf21393d957dedc02ddd7fa38173c3be45b29",
-	"NavigationBreachOpen": "a7cac492a5db2d849e1fc4a691e06bcd2e58187e",
+	"Navigation": "9e1e856f19fdc81066ff2a45a871491f37a48391",
+	"NavigationBreachOpen": "3b4c1f51eaaef9d468a952fa1515f78bee39355a",
 	"NavigationAirfield": "277b160eaf1c6a6becbd1ee9f34d131a4975463c",
 }
 ## Library-prop triangles within CAM_RADIUS of any capture camera (data/gravelight/capture_cams.json).
