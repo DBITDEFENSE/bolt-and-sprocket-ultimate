@@ -357,3 +357,7 @@ Updated bot actions, aim, economy and egg planning. The nine bot suites passed 1
 ## Walkable church thresholds and wreck
 
 Updated gen_map00, gen_map00_church and map00.tscn. Replayed the same 3944980728 shop walk seed. The result improved from 38 of 42 used to 42 of 42 across the 48-shop map with 40 stacked shops.
+
+## Test the Deep after opening the well
+
+Updated smoke_u28_tonic_places. The Inn passed all nine checks and the seven-map run passed all 57.
