@@ -171,6 +171,10 @@ func _run() -> void:
 	_p().velocity = Vector3.ZERO
 	RoundManager.debug_set_round(6)
 	await _until(func() -> bool: return RoundManager.current_round == 6 and RoundManager.state == RoundManager.State.ROUND, 30.0)
+	# The test empties the round before the one-second countdown has
+	# elapsed. Hold the launch round here rather than skipping to the next
+	# schedule and spawning a new wave on top of the stationary player.
+	RoundManager.stage(self,true)
 	RoundManager.to_spawn = 0
 	_root().director.kill_all(true)
 	var began: bool = await _until(func() -> bool: return rl.phase == RocketLaunch.Phase.SEQUENCE, 5.0)
@@ -186,7 +190,8 @@ func _run() -> void:
 	_p().global_position = site + Vector3(-12.0, 0.05, -14.0)   # out of the fire
 	_p().velocity = Vector3.ZERO
 	var gone: bool = await _until(func() -> bool: return rl.phase == RocketLaunch.Phase.GONE, 40.0)
-	_check(gone, "the rocket is gone")
+	_check(gone and RoundManager.current_round == 6, "the rocket is gone in the scheduled round")
+	RoundManager.stage(self,false)
 	RoundManager.stop()
 	_root().director.kill_all(true)
 	await _secs(0.5)

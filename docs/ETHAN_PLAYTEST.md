@@ -285,3 +285,7 @@ A storm now supersedes loose defence spacing in `gravelight/bots/bot_brain.gd`. 
 ## Forge approach
 
 A bot trying to reach the raised machine stopped at X 39.015 against the west riser. The two 15 cm box lips now have sloping collision in gen_map00_dynamo.gd and map00.tscn. The isolated shopping rerun forged a Thompson and refilled it, the companion check passed and the full smoke_bots.gd scenario upgraded two guns and revived both a teammate and the player.
+
+## Launch regression fixture
+
+The fixture emptied round 6 before its delayed launch could start. A later wave downed the stationary tester. smoke_after_launch.gd now holds only the required stage and asserts the rocket departs in round 6. Passed all 45 checks.
