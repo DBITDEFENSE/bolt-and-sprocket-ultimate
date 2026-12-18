@@ -1570,3 +1570,5 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-503 | Music envelope timing**. Measure the score and ducking against actual simulation time. Uncapped headless idle frames can be much shorter than a sixtieth of a second.
 
 **T-504 | Validate both sources of story props and quote the route result clearly**. Count the Tally Room letter and chapel drawing alongside nine JSON props. Preserve identifier uniqueness and archive assertions. Print unambiguous result tokens for both tests.
+
+**T-507 | Keep the crew together during Letzte Fahrt**. Keep armed cover during the diesel and boarding steps. Prioritize the rally over optional shopping and avoid using Undertow as a melee fallback in dry aisles.

@@ -317,7 +317,18 @@ func best(now: float) -> Dictionary:
 		if ok:
 			return _cache
 	_cache_t = now
-	var all: Array[Dictionary] = candidates(anchor(), 1.0)
+	var boarding: bool = brain.ee != null and brain.ee.boarding()
+	var all: Array[Dictionary] = []
+	if not boarding:
+		all = candidates(anchor(), 1.0)
+	elif not GameState.has_flag(&"sailing"):
+		# Refill or replace a lost gun on the way to the helm, using normal
+		# costs, reserve and reach checks. Save discretionary trips for shore.
+		var nearby: float = 16.0
+		for offer: Dictionary in candidates(player.global_position, minf(1.0, nearby / maxf(1.0, range_m()))):
+			var n: Node3D = offer.get("node") as Node3D
+			if str(offer["kind"]) in ["gun", "ammo", "ammo_box"] and n != null and player.global_position.distance_to(n.global_position) <= nearby:
+				all.append(offer)
 	var out: Dictionary = {"repair": {}, "buy": {}, "crate": {}, "resupply": {}, "all": all}
 	for c2: Dictionary in all:
 		var k: String = str(c2["kind"])
