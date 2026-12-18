@@ -834,6 +834,10 @@ func roaming() -> bool:
 ## preferring the human's room, spread_m from the other bots' posts) and stays there, watching and fighting, until the
 ## human is beyond leash_m, on another floor, or the post is in danger; every drift_s it may move on to a fresh spot.
 func loose() -> bool:
+	# Groom Lake's storm uses the tight formation. A loose post bypasses
+	# BotLocomotion.follow and its spacing multiplier until the storm clears.
+	if setpieces != null and setpieces.storm:
+		return false
 	if is_player_bot or squad.close_follow or not bool(loose_cfg().get("enabled", true)):
 		return false
 	var h: Player = squad.human()

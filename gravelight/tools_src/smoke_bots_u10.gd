@@ -182,7 +182,9 @@ func _storm() -> void:
 	_check(not sprinted, "catching up 22 m in the storm: nobody sprints")
 	var close: bool = true
 	for b2: BotBrain in _brains():
-		close = close and _flat(b2.player.global_position, _p.global_position) < 9.0
+		var distance: float = _flat(b2.player.global_position, _p.global_position)
+		print("[bots_u10]   %s %.2f m from leader, %s, loose %s" % [b2.player.character_id, distance, b2.action, str(b2.loose())])
+		close = close and distance < 9.0 and not b2.loose()
 	_check(close, "they keep close to the leader")
 	# a stalker 14 m off is let be
 	await _bots_to(Vector3(-22, 0, 33))

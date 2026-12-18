@@ -1534,3 +1534,5 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-455 | Workings route and bot recovery**. Accept a gap only across a live, verified navigation link with clearance, support and a valid walk between endpoints. Keep a bot in recovery while its long stuck timer is active so a small nudge cannot reset it.
 
 **T-456 | Easy flight**. Ease off upward load near the actual climb limit when energy is low, and give the instructor more turn lead near the perimeter. Leave gear-down flight, other difficulties and the existing flight envelope tests alone.
+
+**T-457 | Formation**. Temporarily suppress the loose defensive posts in a Groom Lake dust storm. Restore the normal spacing rules as soon as the storm clears.

@@ -277,3 +277,7 @@ The Pump Hall training route crosses a deliberate break in the bake. Verified th
 ## Flight regression follow-up
 
 Changed `data/gravelight/jet_assist.json` and `gravelight/world/jet/jet_instructor.gd`. Five five-minute seeded flights passed. The final 33 flight tests and 280 assertions covered lift, gear, throttle, pitch, authority and return turns. Seed 3635 originally stalled at 23.7 degrees. With the guard and return lead it stayed below 11.9 degrees and within 1,058 m of home against a 1,235 m limit. Retest Easy with a low-speed reversal near the outer warning, then land manually.
+
+## Storm formation
+
+A storm now supersedes loose defence spacing in `gravelight/bots/bot_brain.gd`. The regression and per-bot diagnostics are in `gravelight/tests/unit/test_bot_u10.gd` and `gravelight/tools_src/smoke_bots_u10.gd`. All 69 targeted tests and the smoke passed. The three escorts stood 2.50, 5.26 and 3.39 metres from their leader after four seconds.
