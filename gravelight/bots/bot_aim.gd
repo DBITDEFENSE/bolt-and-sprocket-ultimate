@@ -74,6 +74,7 @@ var melee_cd: float = 0.0
 var _grenade_cd: float = 3.0
 var _dome: Node = null
 var _low_ammo_said: bool = false
+var _last_shot: float = -INF
 
 
 func setup(b: BotBrain) -> void:
@@ -208,6 +209,10 @@ func target_value(z: Zombie) -> float:
 		s += 0.3
 	if cover_point != Vector3.INF and _flat(z.global_position, cover_point) < 7.0:
 		s *= 2.0
+	# In the engine aisle another defender often covers the nearest attacker.
+	# Prefer an open lane over tracking a shot we have to withhold every frame.
+	if brain.ee != null and brain.ee.running_defence() != null and teammate_in_the_way(aim_point(z)):
+		s *= 0.15
 	var esc: Player = brain.escort_target()
 	if esc != null and z.target == esc:
 		s *= float(_a.get("escort_bonus", 1.5))
@@ -248,7 +253,10 @@ func _acquire(z: Zombie, s: float) -> void:
 	# T-058: switching to a zombie right next to the one it was already shooting (within quick_switch_deg of the
 	# aim) is a flick, not a new reaction: a bot whose cover / revive actions re-weighted its targets every think
 	# used to re-roll the full reaction delay each time and never fired
-	if prev != null and is_instance_valid(prev) and _react_t > 0.0:
+	# A kill clears target before the next think. The gun is still trained on
+	# that lane when the next boarder immediately follows the one we just shot.
+	var same_lane: bool = brain.squad.time() - _last_shot <= 0.4 and brain.ee != null and brain.ee.running_defence() != null
+	if (is_instance_valid(prev) or same_lane) and _react_t > 0.0:
 		var to: Vector3 = z.global_position + Vector3.UP * 1.2 - eye()
 		if to.length() > 0.1 and brain.facing().angle_to(to.normalized()) < deg_to_rad(float(_a.get("quick_switch_deg", 20.0))):
 			_react_t = float(_a.get("quick_switch_s", 0.06))
@@ -663,6 +671,7 @@ func throw_gramophone(at: Vector3) -> bool:
 func fire(w: WeaponInstance) -> void:
 	if not PerkManager.round_saved(player.player_id, w):   # Twin Barrel III (T-075)
 		w.mag -= 1
+	_last_shot = brain.squad.time()
 	shots += 1
 	var rpm: float = maxf(1.0, w.f("rpm", 300.0) * float(PerkManager.stat(player.player_id, "fire_rate_mult", 1.0)))
 	if w.fire_mode != "auto":
@@ -943,7 +952,14 @@ func shoot_at(p: Vector3, tol_deg: float) -> bool:
 ## The value of holding slot `i` now (combat.json weapons, the personality's class_pref, the situation).
 func slot_value(i: int) -> float:
 	var w: WeaponInstance = player.weapons.slots[i]
-	return weapon_value(String(w.weapon_class()), w.mag, w.reserve, w.mag_size(), situation(), _w, (_pers.get("aim", {}) as Dictionary).get("class_pref", {}), w.upgraded)
+	var score: float = weapon_value(String(w.weapon_class()), w.mag, w.reserve, w.mag_size(), situation(), _w, (_pers.get("aim", {}) as Dictionary).get("class_pref", {}), w.upgraded)
+	# A basic harpoon on dry ground reels live attackers into the ring and
+	# leaves the shooter pumping an empty gun. Prefer covering fire there.
+	if score > 0.0 and w.data.has("harpoon") and not w.upgraded and brain.ee != null:
+		var n: Node3D = brain.ee.defence_station()
+		if n != null and brain.flat_distance(n.global_position) < 8.0 and not Undertow.is_wet(player, n.global_position):
+			score *= 0.2
+	return score
 
 
 ## The situation for weapon_value: {crowd: zombies within 10 m, boss: a boss near, close: nearest within close_m,
@@ -1035,6 +1051,10 @@ func _weapon_logic() -> void:
 		cancel_reload()
 	# the break: top every gun up
 	var quiet: bool = per.known.is_empty() and brain.in_break()
+	if not quiet and brain.ee != null and per.nearest_d > 10.0 and target == null:
+		var n: Node3D = brain.ee.defence_station()
+		if n != null and not n.call("is_holding") and player.global_position.distance_to(n.global_position) <= 5.5:
+			quiet = true   # top up with real reserves and reload time before committing
 	if quiet and bool(_r.get("top_up_in_break", true)):
 		if w.mag < w.mag_size() and w.reserve > 0:
 			if not reloading:

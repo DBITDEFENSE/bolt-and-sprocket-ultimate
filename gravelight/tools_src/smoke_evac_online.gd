@@ -33,9 +33,11 @@ func _ready() -> void:
 			_role = a.get_slice("=", 1)
 		elif a.begins_with("--port="):
 			_port = int(a.get_slice("=", 1))
-	ProfileSave.path = "user://_qa_crossonline_%s.json" % _role
+	if _role == "host" and _port == 0:
+		_port = randi_range(27100,27900)
+	ProfileSave.path = "user://_qa_crossonline_%d_%s.json" % [_port,_role]
 	ProfileSave.profile = ProfileSave.new_profile()
-	_log_path = "user://_qa_crossonline_%s.log" % _role
+	_log_path = "user://_qa_crossonline_%d_%s.log" % [_port,_role]
 	var f: FileAccess = FileAccess.open(_log_path, FileAccess.WRITE)
 	if f != null:
 		f.close()
@@ -335,7 +337,7 @@ func _finish_host() -> void:
 	_kill_child()
 	var ok: bool = _fails.is_empty()
 	if not ok:
-		var f: FileAccess = FileAccess.open("user://_qa_crossonline_client.log", FileAccess.READ)
+		var f: FileAccess = FileAccess.open("user://_qa_crossonline_%d_client.log"%_port, FileAccess.READ)
 		if f != null:
 			print("[evac_online] --- client log ---")
 			print(f.get_as_text())

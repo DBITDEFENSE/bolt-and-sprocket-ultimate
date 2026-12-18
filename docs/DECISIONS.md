@@ -1648,3 +1648,15 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-503 | Music envelope timing**. Measure the score and ducking against actual simulation time. Uncapped headless idle frames can be much shorter than a sixtieth of a second.
 
 **T-504 | Validate both sources of story props and quote the route result clearly**. Count the Tally Room letter and chapel drawing alongside nine JSON props. Preserve identifier uniqueness and archive assertions. Print unambiguous result tokens for both tests.
+
+**T-499 | District packet sizes**. Keep the classic FastLZ envelope. On a joined match try Zstandard if the fast encoding exceeds the existing datagram budget and use it only if smaller. Each snapshot decodes independently with the same size bound.
+
+**T-505 | Active match invitations**. Offer a fresh player a live AI body through an exact One Front code when Fill Bots is enabled. Never offer a dropped person's seat, passengers or incapacitated bots. Keep Quick Match and the classic maps closed after start. Reconnect still requires the same token.
+
+**T-506 | Restoration order**. Hold fast snapshots until the guest reports loaded. Do not replace the saved position or inventory with the client's initial spawn. Allow the joined scene extra ENet loading time in net.json and defer disconnect teardown until polling finishes. Restore ordinary timeouts after loading.
+
+**T-507 | Keep the crew together during Letzte Fahrt**. Keep armed cover during the diesel and boarding steps. Prioritize the rally over optional shopping and avoid using Undertow as a melee fallback in dry aisles.
+
+**T-508 | Walkable church thresholds and wreck**. Bridge the 15 cm church thresholds and bevel the wreck collision in the generator and checked-in Inn scene to keep bots from stalling at shops.
+
+**T-509 | Test the Deep after opening the well**. Use the purchased well state in the tonic route smoke so the navigation query includes the real route into the Deep.

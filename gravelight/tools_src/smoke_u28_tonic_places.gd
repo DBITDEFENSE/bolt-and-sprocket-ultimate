@@ -132,6 +132,17 @@ func _one(key: String, path: String) -> void:
 	var p1: Node3D = _map.get_node_or_null("Player1") as Node3D
 	if p1 != null:
 		spawn = p1.global_position
+	if key == "map00":
+		# All layers include the Inn's doors, but the chapel is in the Deep.
+		# Its shaft link only comes online after the shared well purchase.
+		var well: NavigationLink3D = _map.get_node("TheDeep").climbs["well"]
+		GameState.set_flag(&"deep_well")
+		for i in 60:
+			if well.enabled:
+				break
+			await get_tree().physics_frame
+		await _frames(2)
+		_check(well.enabled and well.bidirectional, "map00: the purchased rope well connects the surface and the galleries")
 	var nav: RID = _map.get_world_3d().navigation_map
 	var space: PhysicsDirectSpaceState3D = _map.get_world_3d().direct_space_state
 	var cap: CapsuleShape3D = CapsuleShape3D.new()
