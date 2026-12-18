@@ -333,3 +333,7 @@ gravelight/world/map04/groom_controller.gd, data/gravelight/map04c.json and grav
 ## Room 2 hinge travel
 
 gravelight/tools_src/smoke_polish.gd. Verified the hinge and visible leaf both reached 106 degrees from 96, using the original seed 2959010461. 29/29 checks, exit zero and empty stderr. No change to the door.
+
+## Wait for navigation and companion readiness
+
+The first delivery GUT run sampled an empty map on test_bot_locomotion. Its 19 tests passed on repeat with 337 assertions including an explicit readiness assertion. smoke_map_companions now waits for round one as well as later arrivals and checks all four NPCs under a close-follow command. 68/68 checks, one kill each, two leaked objects at exit. Loose idle formation is still allowed to exceed six metres.

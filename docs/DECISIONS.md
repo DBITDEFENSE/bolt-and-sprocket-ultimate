@@ -1562,3 +1562,5 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-496 | Lakebed burrow formation**. Validate actual navmesh snaps against the lake and the 6-12 m ring. Retry up to twelve bearings before retaining the previous burrow. Keep the real round-robin assignments and specify isolated and two-player cases.
 
 **T-500 | Room 2 hinge travel**. Require the real door and its visible leaf to reach the authored stop. With the widened opening the swing starts at 96 degrees and ends at 106, so the legacy 15-degree minimum could never pass.
+
+**T-501 | Wait for navigation and companion readiness**. A new test viewport can expose an empty navigation iteration. Verify both floor samples within 60 physics ticks before testing the portals. Ask for Follow Me explicitly when measuring a companion's tight formation.

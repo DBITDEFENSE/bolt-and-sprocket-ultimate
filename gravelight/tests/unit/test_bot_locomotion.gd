@@ -59,7 +59,19 @@ func test_training_route_requires_a_traversable_link_over_solid_ground() -> void
 		Vector3(-3, 0, -2), Vector3(3, 0, -2), Vector3(3, 0, 2), Vector3(-3, 0, 2)]), 2.7, 0)
 	await get_tree().physics_frame
 	NavigationServer3D.map_force_update(nav)
-	await get_tree().physics_frame
+	# A new SubViewport can publish its initial empty iteration before
+	# the regions enter the map. Require a real floor on each side.
+	var floors_ready := false
+	for i in 60:
+		await get_tree().physics_frame
+		if NavigationServer3D.map_get_iteration_id(nav) == 0:
+			continue
+		var west := Vector3(-3,0,-2)
+		var east := Vector3(3,0,2)
+		if NavigationServer3D.map_get_closest_point(nav,west).is_equal_approx(west) and NavigationServer3D.map_get_closest_point(nav,east).is_equal_approx(east):
+			floors_ready = true
+			break
+	assert_true(floors_ready, "both navigation floors published")
 	var report := loop.validate_on(world)
 	assert_true(report.ok, "two walkable portals: %s" % str(report.problems))
 	var mid := Vector3(0, 0, -2)

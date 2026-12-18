@@ -158,8 +158,11 @@ func _case(cid: String, scene: String) -> void:
 	await _load(scene)
 	var mc: MapCompanion = _comp(cid)
 	var appear: int = int(MapCompanion.entry(cid).get("appear_round", 1))
-	if appear > 1 and mc != null:
-		_check(mc.player == null, "%s: not there before round %d" % [cid, appear])
+	# A standalone --only run starts at round zero. Round-one companions
+	# also need their round_started signal before checking the waiting body.
+	if mc != null:
+		if appear > 1:
+			_check(mc.player == null, "%s: not there before round %d" % [cid, appear])
 		await _secs(3.0)
 		while RoundManager.current_round < appear:
 			RoundManager.advance_round()   # (the human here doesn't fight: skip ahead to the round it turns up)
@@ -212,6 +215,9 @@ func _case(cid: String, scene: String) -> void:
 	var pid: int = mc.player.player_id
 	h.global_position = _root().spawn_transform(1).origin
 	h.velocity = Vector3.ZERO
+	# T-417: an escort can intentionally take a wider post until asked to close up.
+	if mc.brain != null:
+		_root().squad.set_command(&"follow")
 	await _until(func() -> bool: return mc.player.global_position.distance_to(h.global_position) < 6.0, 40.0)
 	_check(mc.player.global_position.distance_to(h.global_position) < 6.0, "%s: follows you back to the start" % cid)
 	var r0: int = RoundManager.current_round
