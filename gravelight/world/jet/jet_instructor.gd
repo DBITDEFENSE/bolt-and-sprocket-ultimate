@@ -89,6 +89,15 @@ static func fly_to(s: JetRules.State, aim_in: Vector3, c: FlightModel.Cfg, ic: D
 		var lvl: Vector3 = up_perp.normalized() if up_perp.length() > 0.05 else bs.y
 		roll_err = atan2(lvl.dot(bs.x), lvl.dot(bs.y))
 		n_cmd = clampf(n_axis, n_min, n_cap)
+	# A reversal can pull the jet over the top even with the aim level.
+	# On Easy, unload as the actual climb reaches the aim's pitch limit
+	# with little speed in hand. Keep the roll and any pull towards earth.
+	var guard_speed := vs * float(ic.get("climb_guard_k", 0.0))
+	if v < guard_speed and bs.y.y > 0.0 and s.gear_pos < 0.5:
+		var limit := deg_to_rad(float(ic.get("aim_pitch_limit_deg", 55.0)))
+		var steep := smoothstep(sin(limit - deg_to_rad(float(ic["climb_blend_deg"]))), sin(limit), s.vel.y / v)
+		var unload := 1.0 - smoothstep(float(ic["climb_blend_ratio"]) * guard_speed, guard_speed, v)
+		n_cmd = minf(n_cmd, n_cap * (1.0 - steep * unload))
 	# ---- the stick
 	var a_need: float = minf(FlightModel.alpha_for_g(n_cmd, v, s.flap_pos, lm, c), crit - margin)
 	if slow_k < 1.0:

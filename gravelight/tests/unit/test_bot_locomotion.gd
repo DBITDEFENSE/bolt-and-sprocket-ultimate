@@ -16,6 +16,76 @@ func _square(side: float) -> TrainingRoute:
 
 # ---------------------------------------------------------------- TrainingRoute
 
+func _lane_box(host: Node, at: Vector3, size: Vector3) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.add_child(shape)
+	body.position = at
+	host.add_child(body)
+	return body
+
+
+func test_training_route_requires_a_traversable_link_over_solid_ground() -> void:
+	# The two banks have the same 2 m nav inset and 2.2 m portals as
+	# Pump Hall to Switch House. Cross the gap once in each direction.
+	var vp := SubViewport.new()
+	vp.own_world_3d = true
+	add_child_autofree(vp)
+	var world := vp.find_world_3d()
+	var nav := world.navigation_map
+	NavigationServer3D.map_set_use_async_iterations(nav, false)
+	for x: float in [-4.0, 1.0]:
+		var region := NavigationRegion3D.new()
+		var mesh := NavigationMesh.new()
+		mesh.vertices = PackedVector3Array([
+			Vector3(x, 0, -4), Vector3(x + 3, 0, -4), Vector3(x + 3, 0, 4), Vector3(x, 0, 4)])
+		mesh.add_polygon(PackedInt32Array([0, 1, 2, 3]))
+		region.navigation_mesh = mesh
+		vp.add_child(region)
+		_lane_box(vp, Vector3(x + 1.5, -0.1, 0), Vector3(3, 0.2, 8))
+	var bridge := _lane_box(vp, Vector3(0, -0.1, 0), Vector3(2, 0.2, 8))
+	var links: Array[NavigationLink3D] = []
+	for z: float in [-2.0, 2.0]:
+		var link := NavigationLink3D.new()
+		link.start_position = Vector3(-1.1, 0, z)
+		link.end_position = Vector3(1.1, 0, z)
+		link.bidirectional = true
+		vp.add_child(link)
+		links.append(link)
+	var loop := TrainingRoute.make("portal", PackedVector3Array([
+		Vector3(-3, 0, -2), Vector3(3, 0, -2), Vector3(3, 0, 2), Vector3(-3, 0, 2)]), 2.7, 0)
+	await get_tree().physics_frame
+	NavigationServer3D.map_force_update(nav)
+	await get_tree().physics_frame
+	var report := loop.validate_on(world)
+	assert_true(report.ok, "two walkable portals: %s" % str(report.problems))
+	var mid := Vector3(0, 0, -2)
+	var space := world.direct_space_state
+	assert_false(TrainingRoute._walk_link(nav, space, mid, Vector3.BACK), "a crossing link is not the path")
+	assert_false(TrainingRoute._walk_link(nav, space, mid + Vector3.BACK, Vector3.RIGHT), "a nearby lane is not this one")
+	links[0].bidirectional = false
+	NavigationServer3D.map_force_update(nav)
+	assert_false(TrainingRoute._walk_link(nav, space, mid, Vector3.RIGHT), "training can run either way")
+	links[0].bidirectional = true
+	links[0].enabled = false
+	NavigationServer3D.map_force_update(nav)
+	assert_false(TrainingRoute._walk_link(nav, space, mid, Vector3.RIGHT), "closed portal")
+	links[0].enabled = true
+	NavigationServer3D.map_force_update(nav)
+	var obstacle := _lane_box(vp, mid + Vector3(0.25, 1.0, 0.25), Vector3(0.06, 1.6, 0.06))
+	await get_tree().physics_frame
+	assert_false(loop.validate_on(world).ok, "thin post clips the player's shoulder between route samples")
+	obstacle.position.y = 5.0
+	await get_tree().physics_frame
+	assert_true(loop.validate_on(world).ok, "post cleared")
+	bridge.position.y -= 1.0
+	await get_tree().physics_frame
+	assert_false(loop.validate_on(world).ok, "a link over a missing floor cannot be walked")
+
+
 func test_route_length_and_wrap() -> void:
 	var r: TrainingRoute = _square(10.0)
 	assert_almost_eq(r.length(), 40.0, 0.01, "an unsmoothed 10 m square is 40 m round")
@@ -150,6 +220,27 @@ func test_stuck_ladder_timing() -> void:
 	assert_eq(BotLocomotion.stuck_stage(4.0, r, n, t), 2, "4 s: nudge")
 	assert_eq(BotLocomotion.stuck_stage(7.99, r, n, t), 2)
 	assert_eq(BotLocomotion.stuck_stage(8.0, r, n, t), 3, "8 s: teleport (when unseen)")
+
+
+func test_stuck_survives_a_local_nudge_but_clears_on_escape() -> void:
+	var loco := BotLocomotion.new()
+	loco._c = loco_cfg
+	loco._goal = Vector3(10, 0, 0)
+	loco._arrived = false
+	loco._time = 11.0
+	loco._stuck_t0 = 1.0
+	loco._stuck_at = Vector3.ZERO
+	loco._stuck_goal_d = 10.0
+	loco._best_rem = 10.0
+	loco._no_prog_t = 4.0
+	# A half metre gained after a nudge resets the short progress timer.
+	loco._tick_stuck_ladder(0.02, Vector3(0.5, 0, 0), 0.05, loco._goal, true, 9.5, 0)
+	assert_eq(loco._no_prog_t, 0.0)
+	assert_true(loco.is_stuck(), "still within the same recovery")
+	var escape := float(loco_cfg.stuck.escape_m)
+	loco._tick_stuck_ladder(0.02, Vector3(escape, 0, 0), 0.05, loco._goal, true, 10.0 - escape, 0)
+	assert_eq(loco.stuck_s(), 0.0, "moving past the wall ends recovery")
+	assert_false(loco.is_stuck())
 
 
 func test_mantle_landing_needs_navmesh_under_it() -> void:

@@ -23,8 +23,11 @@
     "slow_low": {"easy": 1.2},
     "slow_high": {"easy": 1.6},
     "slow_alpha_deg": {"easy": 3.0},
+    "climb_guard_k": {"easy": 2.5},
+    "climb_blend_deg": {"easy": 6.0},
+    "climb_blend_ratio": {"easy": 0.9},
     "aim_pitch_limit_deg": {"easy": 55.0},
-    "_doc": "Easy: at most 4.5 G asked (the model caps 5), 3.5 degrees under the critical angle, a 40 m floor looking 4 s ahead, the climb cut from 1.6 x the stall speed (down to a shallow descent at 1.2 x), the aim no steeper than 55 degrees"
+    "_doc": "Easy requests at most 4.5 G, keeps 3.5 degrees under the critical angle and looks 4 s ahead for the 40 m floor. It eases off the climb below 1.6 x stall speed and commands a shallow descent at 1.2 x. Below climb_guard_k times stall speed, unload near the 55 degree climb limit to avoid pulling vertical in a reversal."
   },
   "recovery": {
     "mouse_tau_s": {"easy": 0.062, "assisted": 0.043},
@@ -61,7 +64,7 @@
     "climb_to_m": 60.0,
     "flaps_up_agl": 25.0,
     "home_lead_deg": 9.0,
-    "home_max_k": 2.5,
+    "home_max_k": 3.0,
     "home_look_s": 5.0,
     "home_ok_deg": 25.0,
     "approach_dist_m": 1200.0,
