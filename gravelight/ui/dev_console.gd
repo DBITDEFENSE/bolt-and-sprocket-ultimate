@@ -14,7 +14,7 @@ var _ctx_pid: int = 1
 ## Co-op: these run on the client itself; everything else is sent to the host (quest skips included).
 ## T-403: the commands that would inflate what a match pays (Coupons, XP, best round): they jump or clear rounds, give
 ## money, or make the player unkillable. Running one makes the match a practice match (ProfileSave.mark_practice).
-## (`sherman 30|40` and the dev launcher's round skip go through RoundManager.debug_set_round, which marks the
+## (`sherman 25|35` and the dev launcher's round skip go through RoundManager.debug_set_round, which marks the
 ## match unpaid.)
 const PRACTICE_CMDS: PackedStringArray = ["round", "give_scrip", "god", "noclip", "kill_all"]
 const LOCAL_CMDS: PackedStringArray = ["help", "god", "noclip", "goto", "fps", "zombies", "navdebug", "hp", "traits", "timescale", "net", "hud", "flyspeed", "tod", "tune"]

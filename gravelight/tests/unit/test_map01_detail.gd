@@ -1,6 +1,6 @@
 extends GutTest
 ## T-272: Kaltenbrunn's map detail pass (docs/u21/t272_map01_detail.md), the data and the scene file.
-##   the Sherman: the full round-30 event through the yard's north gate (map01.json sherman_event, YardGate); the
+##   the Sherman: the full round-25 event through the yard's north gate (map01.json sherman_event, YardGate); the
 ##   running event is walked by smoke_map01_sherman.
 ##   the tower: the headframe deck, its ladder and two zip lines (gen_map01 HF_*, ZIP_LINES; map01.json ladders,
 ##   ziplines, climb_links); walked by smoke_map01_tower.
@@ -66,15 +66,15 @@ static func _route() -> PackedVector3Array:
 func test_the_full_event_is_on() -> void:
 	var b: Dictionary = _json()["sherman_event"]
 	assert_true(ShermanEvent.block_has_tank(b), "a tank (no more \"tank\": false)")
-	assert_eq(int(b["arrive_round"]), 30)
-	assert_eq(int(b["stuka_round"]), 40)
+	assert_eq(int(b["arrive_round"]), 25)
+	assert_eq(int(b["stuka_round"]), 35)
 	assert_eq(Array(b["assault_zones"]), ["A_MINEHEAD"], "the dead rise in the squad's own zone: open from round 1, so the fight is always reachable")
 	assert_eq(Array(b["drive_zones"]), ["A_MINEHEAD"])
 	assert_true(bool(b["shelter_roof"]), "the raid's shelters are still any roof")
 	assert_false(b.has("barrier"), "no crushed barrier: the gate swings (YardGate)")
 	for row: Dictionary in _json()["round_bosses"]:
-		if int(row["round"]) == 30:
-			assert_true(row.has("arrival"), "der Fuhrmann's round-30 row has the tank's beats")
+		if int(row["round"]) == 25:
+			assert_true(row.has("arrival"), "der Fuhrmann's round-25 row has the tank's beats")
 
 
 func test_the_route_comes_in_through_the_gateway() -> void:

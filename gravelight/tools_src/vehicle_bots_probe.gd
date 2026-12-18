@@ -1,6 +1,6 @@
 extends Node
 ## UPDATE 27b (T-377): the vehicle bot-mode probe. Bot mode (PlayerBot, F6) switched on with the player in the Ho 229 at
-## the strip, or in the Sherman once it is parked on round 30, on Map 0; it measures what the agent does there over a
+## the strip, or in the Sherman once it is parked on round 25, on Map 0; it measures what the agent does there over a
 ## fixed time and several seeds, and prints one `[vprobe]` line per run, then a table, then RESULT (always PASS: it
 ## measures, it does not judge; the smokes judge).
 ##   jet:  took off, demons killed, hit rate (rounds that hit a target / rounds fired), crashes (where, why), landed,
@@ -454,7 +454,7 @@ func _tank_run(seed_n: int) -> void:
 		return
 	ev.cfg = ev.cfg.duplicate(true)
 	ev.cfg["arrival"]["assault_after_park"] = 600.0
-	RoundManager.debug_set_round(30)
+	RoundManager.debug_set_round(25)
 	await _until(func() -> bool: return ev.tank != null, 8.0)
 	var tk: ShermanTank = ev.tank
 	if tk == null:

@@ -1,6 +1,8 @@
 # PROGRESS
 
-RESUME HERE: 2026-12-17. Section 4 on u39-04. Next fast-forward .wt/u39-05 to u39-04 and implement hostile armour, escalating artillery and the 25/35 Sherman. Keep extraction at 30. See docs/u39/PLAN.md. Run the full gates before advancing master. Check .smoke_logs/ethan209.out and ethanSuite3.out under gravelight.
+RESUME HERE: 2026-12-17. Next section 6 on u39-06 after fast-forwarding to u39-05. Build paired perk machines and run the facing audit. See docs/u39/PLAN.md. Master remains gated on the playtest sweep, then joined verification and media. Ethan GUT passed 3999 on the repeat. Check its .smoke_logs/ethan209.out and curtainFull.out.
+
+Section 5 T-471 to T-475. Both Sherman tests, hostile armour, artillery, licensing, models and unit gates passed on the feature branch. Evidence in docs/u39/SECTION_5.md. Keep the full horde measurements separate from the protected run.
 
 Section 4 T-466 to T-469. Fighter, escort, paid batteries, bomber, east airstrip, host validation and landing evidence in docs/u39/SECTION_4.md. The baseline without invulnerability ended at round 10. Protected beforeGod39 is separate.
 

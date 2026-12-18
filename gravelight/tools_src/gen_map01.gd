@@ -760,7 +760,7 @@ func build_surface() -> void:
 	box(geo, "GroundS2", Vector3(30, -0.5, 46), Vector3(46, 0, 58), "snow")
 	box(geo, "GroundS3", Vector3(46, -0.5, 46), Vector3(62, 0, 52), "snow")
 	# A_MINEHEAD yard walls (4 m brick, open sky)
-	# T-272: the north gate is a real gateway now (GATE_X0..GATE_X1, the pillars' inner faces), for the round-30 Sherman
+	# T-272: the north gate is a real gateway now (GATE_X0..GATE_X1, the pillars' inner faces), for the round-25 Sherman
 	# (map01.json sherman_event). Its collider (Gate) stays shut across it for ever, so nobody leaves the yard and the bake
 	# is the same with the leaves open or shut; the leaves are YardGate's drawing (_build_yard_gate, yard_gate.gd)
 	room("Yard", 0, 40, 0, 32, 0, 4.0, {

@@ -1,5 +1,5 @@
 extends Node
-## T-261: how often the Sherman fires. A headless measurement, not a pass/fail smoke: it plays the round-30 assault
+## T-261: how often the Sherman fires. A headless measurement, not a pass/fail smoke: it plays the round-25 assault
 ## and an assist round on the Inn with one human standing still in god mode (no bots), and prints what the tank did
 ## (75 mm shells, machine-gun rounds, kills, health). Run as fast as the machine goes with --fixed-fps 60:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://gravelight/tools_src/sherman_bench.tscn -- <case>
@@ -89,7 +89,7 @@ func _place(at: Vector3) -> void:
 func _assault(team: bool) -> void:
 	var ev: ShermanEvent = _ev()
 	_place(Vector3(14.0, 0.05, 41.0))
-	RoundManager.debug_set_round(30)
+	RoundManager.debug_set_round(25)
 	await _until(func() -> bool: return RoundManager.current_round == 30 and RoundManager.state == RoundManager.State.ROUND, 8.0)
 	await _until(func() -> bool: return ev.phase == ShermanEvent.Phase.ASSAULT, 60.0)
 	var tk: ShermanTank = ev.tank

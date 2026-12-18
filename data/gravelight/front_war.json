@@ -1,0 +1,30 @@
+{
+  "enabled": true,
+  "first_after_s": 16,
+  "retry_s": 5,
+  "stages": [
+    { "round": 1,  "planes": 1, "altitude": 112, "interval": [74, 96], "range": [44, 61], "db": -7.0 },
+    { "round": 6,  "planes": 2, "altitude": 94,  "interval": [55, 72], "range": [34, 49], "db": -5.0 },
+    { "round": 12, "planes": 3, "altitude": 81,  "interval": [40, 52], "range": [25, 37], "db": -3.0 },
+    { "round": 19, "planes": 4, "altitude": 73,  "interval": [31, 40], "range": [16, 28], "db": -1.0 },
+    { "round": 25, "planes": 5, "altitude": 64,  "interval": [24, 31], "range": [10, 21], "db": 0.0 }
+  ],
+  "warning_s": 2.4,
+  "radius_m": 4.4,
+  "safe_m": 8.0,
+  "max_lead_m": 5.5,
+  "flare_height": 23.0,
+  "flare_fall_s": 6.0,
+  "aircraft": {
+    "model": "bomber", "speed": 48.0, "wingspan": 12.0, "spacing": 22.0, "path_m": 730,
+    "sound": "war_bomber_drone", "unit_size": 53.0, "max_distance": 320.0
+  },
+  "wrecks": [
+    { "round": 6,  "x": -43,  "z": 89,  "yaw": 58,  "span": 10 },
+    { "round": 6,  "x": 271,  "z": 128, "yaw": -76, "span": 11 },
+    { "round": 12, "x": 110,  "z": 118, "yaw": 145, "span": 12 },
+    { "round": 15, "x": -223, "z": 98,  "yaw": 203, "span": 9 },
+    { "round": 19, "x": 367,  "z": 211, "yaw": 113, "span": 12 },
+    { "round": 23, "x": 159,  "z": 96,  "yaw": 17,  "span": 11 }
+  ]
+}

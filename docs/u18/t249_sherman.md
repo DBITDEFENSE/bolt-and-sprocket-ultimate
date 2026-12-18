@@ -1,35 +1,31 @@
-# T-249: the Sherman on the first map, rounds 30 to 40
+# The Sherman at the Inn and Kaltenbrunn, rounds 25 to 35
 
-The owner (2026-11-14): "ON THE FIRST MAP ON ROUND 30 CREATE A BOSS BATTLE ADD A SHERMAN TANK COMING TO ASSIST THE TEAM
-BUT IT GETS HIT WITH A MASSIVE HORDE AND EXPLOSIVE FIRE ZOMBIES. ADD THE ABILITY THOUGH FOR THE TEAM TO FIGHT OF THE HORDE
-AND THEN THE TANK WILL ASSIST FOR ANOTHER 10 ROUNDS WHERE IT GETS HIT BY A STUKA BOMBER. ON ROUND 40 I WANT TO MAKE THE
-USER GET BACK IN THE HOUSE FOR COVER BECAUSE THERE WILL BE AIRSTRIKES"
+## 1. Update 39 schedule
 
-"The first map" is Map 0, the Inn (`map00`; the owner calls it map 1). "The house" is the inn building. Branch
-`claude/u18-sherman`, based on `master` at 5e69edda.
+Both maps reserve rounds 25 and 35. The first Sherman arrives on 25. The crew starts helping as soon as
+the squad clears the assault. On a loss, the squad gets one more chance on round 27. The Stuka strikes
+on round 35 either way. The separate raid at Totenhafen still occurs on round 30 without a tank.
 
-## 1. Decision: der Fuhrmann and the Sherman share round 30
+Der Fuhrmann leads the attack on round 25. The round-20 horse remains unchanged. On the Inn map the
+hooves sound at 16 seconds, the scream at 19, and the mounted carter appears near the squad at 21.
+Kaltenbrunn uses 20, 23 and 25 seconds to match the longer drive. The rider and horse have 60,000
+combined mounted health solo, 96% of the same round's Foreman health. The fallen rider fights on foot.
 
-Round 30 already belonged to **der Fuhrmann** (T-240, the owner's horse boss on rounds 20 and 30). Both requests are
-kept: **der Fuhrmann leads the round-30 horde that hits the tank.** His round runs exactly as T-240 built it (the
-reserved round, the horde at 60%, his fight, his rewards, his fail-safe); on the Inn his map row gets its own arrival
-beats (`map00.json` `round_bosses[1].arrival`: hooves at 16 s, the scream at 19 s, in at 21 s instead of 0.5 / 3.5 / 6 s),
-so he is heard as the tank parks and comes in up the carters' road behind it, a few seconds before the dead rise round
-it. Das Totenross stays on round 20 untouched; Kaltenbrunn's round-30 Fuhrmann keeps the block's own beats (the override
-is per map row: `HorseRound.attach` merges a row's `arrival` into the block, two lines). The Sherman event is not a
-`HomageEncounter` (two of those cannot begin on one round, by the 2026-11-12 review rule), so it runs beside the horse
-without touching that rule.
+At Crossroads the Army offers evacuation on round 30. The convoy uses the road north of the tank.
+Declining the offer leaves the same Sherman covering the squad. Accepting it ends the match normally.
+Engine noise, hooves, the arrival banners and the air-raid cues follow the event. Existing announcer
+recordings speak the round numbers 25 and 30 and remain on those respective rounds.
 
 ## 2. How it plays, round by round
 
-**Round 30, arriving.** 0.5 s into the round the engine is heard from beyond the south-east edge, at 2 s the banner
+**Round 25, arriving.** 0.5 s into the round the engine is heard from beyond the south-east edge, at 2 s the banner
 ("ARMOUR ON THE CARTERS' ROAD / A SHERMAN IS COMING UP TO HELP"), at 2.5 s it drives: in along the road from
 (56, 74) past the trees, over the striped sawhorse barrier at the road's exit (the drawing goes flat with a crunch and
 splinters; its collider at the map's edge is left alone), up the bend and to a stop on the road outside the yard's
 gate at (22.8, 52.8), facing the gate (about 40 m in ~15 s). The turret swings onto the road behind it. Der Fuhrmann
-comes in behind it.
+appears near a player.
 
-**Round 30, the assault** (7 s after it parks). "THE DEAD ARE ON THE SHERMAN / KEEP THEM OFF IT". The tank's health is a
+**Round 25, the assault** (7 s after it parks). "THE DEAD ARE ON THE SHERMAN / KEEP THEM OFF IT". The tank's health is a
 boss bar (the boss kit's `BossHud`; the Fuhrmann's own bar when his is up, so there is one stack of bars); under the
 bars a counter: "THE DEAD ON THE SHERMAN: n". **24 of the dead solo, +8 per extra player** rise in packs of four every
 3.5 s (at most 12 on it at once) from points 10..16 m round the tank on the grounds, never within 6 m of a player, and
@@ -42,25 +38,25 @@ bosses do).
   bar is laid down, a Resupply is thrown into the yard, and it starts to help at once.
 - **It is lost** if its health runs out: it brews up (the blast, the turret knocked askew, fire, smoke, the ammunition
   cooking off). The rest of the wave turns on the players. The wreck is towed off at the round's end and **a second
-  Sherman comes two rounds later** (round 32), the same fight; once (`retries: 1`). Lost twice, there is no help.
+  Sherman comes two rounds later** (round 27), the same fight; once (`retries: 1`). Lost twice, there is no help.
 
-**Rounds 31..39, the assist.** From where it stands it covers the yard and the road (45 m, line of sight from the
+**Rounds 26..34, the assist.** From where it stands it covers the yard and the road (45 m, line of sight from the
 turret roof): the coaxial machine gun in bursts of 7 at 9 rounds a second every 2.2 s, 3% of the round's zombie health
 per hit at 80% hits (a burst takes about a sixth of one of the dead), with tracers, the flash and the M1919's sound;
-the 75 mm every 11 s on a pack (two within 4 m) or one farther than 18 m, never within 5 m of a player: 70% of the
+the 75 mm every 6.5 s on a pack (two within 4 m) or one farther than 14 m, never within 5 m of a player: 70% of the
 round's health within 2 m, falling to 15% at 6 m, with the flash, the smoke, the recoil, the hull rocking, the shell's
 burst. The dead hugging the hull (within ~2 m) are under its guns. It never damages players, pays no Scrip, cannot be
 hurt in these rounds. With targets everywhere it kills at most about ten a minute; in practice far fewer (the fight is
 mostly indoors, out of its sight).
 
-**Round 40, the dive bomber.** The drone high up at 1 s, "AIRCRAFT! / A DIVE BOMBER IS COMING DOWN ON THE SHERMAN" at
+**Round 35, the dive bomber.** The drone high up at 1 s, "AIRCRAFT! / A DIVE BOMBER IS COMING DOWN ON THE SHERMAN" at
 3 s; it comes in level from the north-west at 500 m, rolls into a 72-degree dive (its siren wailing up with the speed),
 lets the 500 kg bomb go at 80 m (about 11 s in), pulls out low over the yard (about 40 m up) and climbs away. The crew fires the machine
 gun up at it. The bomb lands on the tank: it brews up and **burns where it stands for the rest of the match** (fire out of
 the turret ring and the engine deck, a column of smoke, a flickering light, the crackle). Anyone outside near it takes
 the bomb (the raid's damage).
 
-**Round 40, the air raid** (2.5 s after the bomb). The air-raid siren (repeating every 9 s), the banner "AIR RAID / GET
+**Round 35, the air raid** (2.5 s after the bomb). The air-raid siren (repeating every 9 s), the banner "AIR RAID / GET
 INSIDE THE INN", the Operator's line OPR_M4A_RAID_01 ("An unscheduled delivery is arriving from above. Please proceed to
 the cellars."), and in the middle of the screen the warning with **a 20 s countdown** ("BOMBS IN 12") and a line that
 says whether you are under a roof ("YOU ARE UNDER A ROOF" in green, "GET INSIDE THE INN" in red). Then **60 s of bombs**
@@ -77,14 +73,14 @@ metre of it. Then the all clear (OPR_M4A_RAID_CLEAR_01, "The fires are a feature
 | Tank health | 8,000 solo, x(1 + 0.35 per extra player) (16,400 for four) |
 | A zombie's swipe on it | 30 (12 on it unopposed: 300 a second, ~27 s solo) |
 | The wave | 24 solo + 8 per extra player; 25% fire zombies (6 solo, 12 for four); packs of 4 every 3.5 s; 12 at once at most |
-| A fire zombie | 45% of the round's health (3,164 at round 30), jog; fuse 0.8 s within 2 m of a player or 1 m of the hull |
+| A fire zombie | 45% of the round's health (1,964 at round 25), jog; fuse 0.8 s within 2 m of a player or 1 m of the hull |
 | Its burst | 4 m: players 60 at the centre to 20 at the ring (Blastproof: nothing), the dead 35% of the round's health, the tank 600 if it was against the hull; a burning patch 2.2 m for 7 s: 16 a second to a player in it, the dead set alight |
 | Machine gun (assist) | bursts of 7 at 9/s every 2.2 s, 3% of the round's health per hit, 80% hits, 45 m |
 | 75 mm (assist) | every 11 s, 70% of the round's health within 2 m, 15% at 6 m; never within 5 m of a player |
 | Dive bomber | approach 500 m up, 500 m out; 72-degree dive at up to 95 m/s; release at 80 m, the pull-out about 40 m over the yard; the bomb 1.3 s down |
 | Air raid | warning + 20 s countdown; 60 s of bombs, one per 1.6 s (±0.5); 3 s telegraph; radius 6.5 m |
 | A bomb, outside | 110 at the centre to 30 at the ring (one bomb downs a full-health player only near its centre; two close ones down anyone; Blastproof halves it); inside the inn: nothing |
-| A bomb on the dead | 120% of the round's health at the centre, 50% at the ring (round 40: 18,234 health) |
+| A bomb on the dead | 120% of the round's health at the centre, 50% at the ring (round 35, 11,322 health) |
 
 "Inside" is the inn's zones (TAPROOM, UPSTAIRS, CELLAR, OLD_CELLAR), or, where no zone volume claims a point, the inn's
 box (x -0.2..24.2, z -0.2..16.2, y -4..10.5). The stable is not the house (a wooden barn): a bomb near it reaches you.
@@ -147,11 +143,14 @@ mirrored: a peer joining mid-event sees the next state update only.
   the meteor shower's): a bot outside during the warning or the bombing walks (shooting as it goes) to the nearest of
   three shelter points in the taproom, an urgent move the brain lets only a revive outrank; inside, it fights as usual.
 
-## 7. Dev hooks
+## 7. Developer commands
 
-- `round 30` / `round 40` (the existing console command) jump there; the event starts on the round's start.
-- `sherman 30|assist|40|raid|hold|kill|status` (new): start the arrival now, park it covering the yard, the dive bomber
-  now, the raid now, beat the assault off, brew it up, the state.
+- `round 25` starts the assault round. `round 30` tests the evacuation offer. `round 35` starts the dive.
+- `sherman 25` or `sherman arrive` calls the tank. `sherman assist` parks it in support mode.
+- `sherman 35` or `sherman stuka` starts the dive. `sherman raid` starts the bombing.
+- `sherman status` reports the event state. On raid-only maps use the configured raid number or `stuka`.
+
+The following sections record the original T-249 release and its test results.
 
 ## 8. Every edit outside the new files
 

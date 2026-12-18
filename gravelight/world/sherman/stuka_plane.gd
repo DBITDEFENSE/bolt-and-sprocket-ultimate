@@ -1,6 +1,6 @@
 class_name StukaPlane
 extends Node3D
-## The dive bomber of round 40 (T-249; our own work, built in code): a single-engined two-seat dive bomber of the
+## The dive bomber of the air raid (T-249; our own work, built in code): a single-engined two-seat dive bomber of the
 ## German air force, inverted gull wings, fixed trousered gear with the siren on each leg, a long glazed canopy, slatted
 ## dive brakes under the wings, a 500 kg bomb on the swing crutch under the belly. Two dark greens over pale blue, plain
 ## straight-armed crosses on the wings and the fuselage, a yellow band; no other marking (T-253).

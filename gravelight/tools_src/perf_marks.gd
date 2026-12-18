@@ -48,7 +48,7 @@ extends Node
 ## changing what is drawn: the 3D scale 0.25, no MSAA / TAA / FXAA, SDFGI / SSIL / SSAO / SSR / volumetric fog / glow
 ## off, the shadow atlases 256 px. Objects, draw calls, lights and shadow views are the same as without it (mesh LODs
 ## are picked for the smaller picture, so triangles read lower than at full size: compare like with like).
-## T-265 (the scripts' cost per tick): `--tank` parks the round-30 Sherman and lets it cover the yard (ShermanEvent
+## T-265 (the scripts' cost per tick): `--tank` parks the round-25 Sherman and lets it cover the yard (ShermanEvent
 ## .force_assist: the machine gun and the 75 mm on the dead it can see; a map without the event ignores it; with
 ## `--live --round=30` the round's own arrival and assault run instead and the flag is not needed), `--hour=H`
 ## holds the day at that hour (DayCycle.hold_hour: 12 is noon), `--boss` makes the set round a Foreman round (with

@@ -13,6 +13,9 @@ static func detonate(ctx: Node3D, pos: Vector3, cfg: Dictionary, by_player: int,
 	var dmg: float = float(cfg["damage"]) * mults.x
 	var edge: float = float(cfg.get("edge_mult", 0.2))
 	var space: PhysicsDirectSpaceState3D = ctx.get_world_3d().direct_space_state
+	var armour := tree.get_first_node_in_group(&"hostile_armour")
+	if armour != null and armour.near_plate(pos,radius):
+		armour.ground_hit(pos,dmg,by_player,radius,weapon_id)
 	var dir: ZombieDirector = tree.get_first_node_in_group(&"director") as ZombieDirector
 	if dir != null:
 		for z: Zombie in dir.active_zombies():

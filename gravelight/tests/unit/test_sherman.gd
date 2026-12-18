@@ -1,8 +1,8 @@
 extends GutTest
-## T-249: the Sherman on the Inn, rounds 30..40 (data/gravelight/sherman.json, map00.json "sherman_event",
+## T-249: the Sherman on the Inn, rounds 25..35 (data/gravelight/sherman.json, map00.json "sherman_event",
 ## ShermanEvent, ShermanTank, FireZombie, FirePatch, AirRaid, StukaPlane, ShermanMesh) as pure logic and data:
-## where it is on (the Inn only), the Fuhrmann resolution (round 30 has both the horse and the tank: the horse comes in
-## behind the tank), the assault's size and its fire zombies spread through the wave, the tank's health and its
+## where it is on (the Inn and Kaltenbrunn), the Fuhrmann resolution (round 25 has both the horse and the tank: the horse arrives
+## as the tank parks), the assault's size and its fire zombies spread through the wave, the tank's health and its
 ## attack points against the hull, a fire zombie's burst by distance, the assist's damage against the round's health,
 ## the raid's shelter rule (inside the inn zones or its box), its damage by distance (a full-health player survives
 ## one bomb that is not on top of them; nobody inside is touched), the route on the map (it parks outside the yard's
@@ -21,32 +21,52 @@ func _blk() -> Dictionary:
 	return ShermanEvent.block_for(&"map00_crossroads")
 
 
-func test_on_the_inn_only() -> void:
+func test_both_tank_maps_and_raid_only_map() -> void:
 	var b: Dictionary = _blk()
 	assert_false(b.is_empty(), "the Inn has the block")
-	assert_eq(int(b["arrive_round"]), 30, "the Sherman comes on round 30")
-	assert_eq(int(b["stuka_round"]), 40, "the dive bomber and the raid on round 40")
+	assert_eq(int(b["arrive_round"]), 25, "the Sherman comes on round 25")
+	assert_eq(int(b["stuka_round"]), 35, "the dive bomber and the raid on round 35")
 	for m: StringName in [&"map04a_thalbach", &"map04b_kranich", &"map04c_groomlake", &"map04d_mondlicht", &"test_range"]:
 		assert_true(ShermanEvent.block_for(m).is_empty(), "%s: no Sherman" % m)
 	for m2: StringName in [&"map02_totenhafen"]:   # T-271: the raid only (test_map_detail)
 		assert_false(ShermanEvent.block_has_tank(ShermanEvent.block_for(m2)), "%s: no Sherman (the raid only)" % m2)
 	# T-272: Kaltenbrunn has the whole event now (through the yard's north gate; test_map01_detail)
 	var k1: Dictionary = ShermanEvent.block_for(&"map01_kaltenbrunn")
-	assert_true(ShermanEvent.block_has_tank(k1) and int(k1["arrive_round"]) == 30 and int(k1["stuka_round"]) == 40, "Kaltenbrunn: the Sherman on 30, the dive bomber on 40")
+	assert_true(ShermanEvent.block_has_tank(k1) and int(k1["arrive_round"]) == 25 and int(k1["stuka_round"]) == 35, "Kaltenbrunn: the Sherman on 25, the dive bomber on 35")
 	var c: Dictionary = _cfg()
 	for k: String in ["tank", "arrival", "assault", "fire_zombie", "assist", "stuka", "raid"]:
 		assert_true(c.has(k), "sherman.json has %s" % k)
 
 
+func test_army_offer_does_not_restart_the_tank_event() -> void:
+	var army: Dictionary = GLData.load_json("res://data/gravelight/extractions.json")["army"]
+	assert_eq(int(army.round), 30)
+	assert_eq(str(army.map), "map00_crossroads")
+	var e := ShermanEvent.new()
+	e.map_cfg = _blk()
+	e.cfg = _cfg()
+	add_child_autofree(e)
+	assert_eq(e.stuka_round - e.arrive_round, 10)
+	assert_eq(e.assist_until, 34)
+	e.phase = ShermanEvent.Phase.LOST
+	e._on_round_ended(e.arrive_round)
+	assert_eq(e.retry_round, 27)
+	e.phase = ShermanEvent.Phase.ASSIST
+	e._on_round_started(int(army.round), false)
+	assert_eq(e.phase, ShermanEvent.Phase.ASSIST)
+	for r: int in [e.arrive_round, e.retry_round, e.stuka_round]:
+		RoundManager.unreserve_round(r)
+
+
 func test_fuhrmann_resolution() -> void:
-	# round 30 keeps der Fuhrmann (T-240) and gets the Sherman: the horse comes in behind the tank and leads the horde
+	# round 25 keeps der Fuhrmann (T-240) and gets the Sherman: the horse arrives as the tank parks and leads the horde
 	var rows: Array = HorseRound.rows_for(&"map00_crossroads")
-	var r30: Dictionary = {}
+	var r25: Dictionary = {}
 	for r: Dictionary in rows:
-		if int(r["round"]) == 30:
-			r30 = r
-	assert_eq(str(r30.get("boss", "")), "totenross_fuhrmann", "der Fuhrmann stays on round 30")
-	var arr: Dictionary = r30.get("arrival", {})
+		if int(r["round"]) == 25:
+			r25 = r
+	assert_eq(str(r25.get("boss", "")), "totenross_fuhrmann", "der Fuhrmann arrives on round 25")
+	var arr: Dictionary = r25.get("arrival", {})
 	var a: Dictionary = _cfg()["arrival"]
 	var route: PackedVector3Array = PackedVector3Array()
 	for p: Variant in _blk()["route"]:
@@ -61,7 +81,7 @@ func test_fuhrmann_resolution() -> void:
 		k_route.append(Vector3(float(p2[0]), float(p2[1]), float(p2[2])))
 	var k_parked: float = float(a["drive_at"]) + ShermanEvent.route_length(k_route) / float(_cfg()["tank"]["drive_speed"])
 	for r2: Dictionary in HorseRound.rows_for(&"map01_kaltenbrunn"):
-		if int(r2["round"]) == 30:
+		if int(r2["round"]) == 25:
 			var k_spawn: float = float((r2.get("arrival", {}) as Dictionary).get("spawn_at", 6.0))
 			assert_gt(k_spawn, k_parked - 3.0, "Kaltenbrunn: the horse comes in as the tank parks (%.1f s; parked by ~%.1f s)" % [k_spawn, k_parked])
 			assert_lt(k_spawn, k_parked + float(a["assault_after_park"]) + 2.0, "Kaltenbrunn: and before the assault is well on")
@@ -111,8 +131,8 @@ func test_fire_zombie_burst() -> void:
 	assert_gte(float(fz["fuse_seconds"]), 0.5, "the fuse is half a second or more (a telegraph)")
 	assert_true(FirePatch.inside(Vector3.ZERO, Vector3(1.5, 0.2, 1.0), 2.2))
 	assert_false(FirePatch.inside(Vector3.ZERO, Vector3(2.5, 0, 0), 2.2))
-	var h30: float = float(RoundManager.zombie_health(30, GLData.table("rounds")))
-	assert_almost_eq(h30 * float(fz["health_mult"]), 3163.5, 1.0, "a round-30 fire zombie has under half a zombie's health")
+	var h25: float = float(RoundManager.zombie_health(25, GLData.table("rounds")))
+	assert_almost_eq(h25 * float(fz["health_mult"]), 1964.25, 1.0, "a round-25 fire zombie has under half a zombie's health")
 
 
 func test_assist_damage() -> void:
@@ -124,7 +144,7 @@ func test_assist_damage() -> void:
 	var kills_per_min: float = 60.0 / cycle * per_burst + 60.0 / float(s["gun_reload_s"]) * 1.0
 	# (T-261: the 75 mm every 6.5 s, not every 11 s: the bound went from 12 to 14 with it)
 	assert_lt(kills_per_min, 14.0, "at most about a dozen a minute with targets everywhere (%.1f): it helps, it does not win the round" % kills_per_min)
-	assert_eq(int(_cfg()["assist"]["rounds"]), 9, "rounds 31..39")
+	assert_eq(int(_cfg()["assist"]["rounds"]), 9, "rounds 26..34")
 	assert_gt(float(s["gun_damage_frac"]), 0.5, "the 75 mm kills what is at its feet")
 	assert_gte(float(s["gun_player_clear_m"]), 4.0, "never near a player")
 	assert_eq(RoundManager.zombie_health(35, rounds), 11322)
@@ -148,7 +168,7 @@ func test_raid_shelter_and_damage() -> void:
 	assert_eq(AirRaid.bomb_damage(float(r["radius"]) + 0.1, r), 0.0)
 	assert_lt(AirRaid.bomb_damage(1.5, r), 100.0, "a full-health player survives one that is not on top of them")
 	assert_gt(AirRaid.bomb_damage(2.0, r) + AirRaid.bomb_damage(3.0, r), 100.0, "two down anyone outside")
-	assert_gt(AirRaid.bomb_zombie_damage(0.0, r, 18234.0), 18234.0, "the dead under a bomb are blown apart (round 40)")
+	assert_gt(AirRaid.bomb_zombie_damage(0.0, r, 11322.0), 11322.0, "the dead under a bomb are blown apart (round 35)")
 	assert_gte(float(r["countdown"]), 15.0, "time to get in before the first bomb")
 	assert_gte(float(r["telegraph"]), 2.0, "each bomb shows where it lands")
 	assert_true(AirRaid.in_box_grown(Vector3(24.8, 0, 8), box, 1.0), "never on the inn or a metre from it")

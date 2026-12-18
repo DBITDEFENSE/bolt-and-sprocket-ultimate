@@ -314,6 +314,9 @@ func resync_peer(pid: int) -> void:
 	var flight := map.get_node_or_null("JetHub") as JetHub
 	if flight != null and flight.front != null:
 		flight.front.resync(peer)
+	var armour := map.get_node_or_null("FrontArmour")
+	if armour != null:
+		armour.resync_peer(peer)
 	var extraction := map.get_node_or_null("Extraction")
 	if extraction != null:
 		extraction.resync_peer(peer)

@@ -1,0 +1,3 @@
+Ours (original work)
+
+Generated for GRAVELIGHT from the project scripts in SOURCE.txt. These models contain no external scans, meshes, decals or textures. They may be modified and shipped with the game under the same terms as the project code.

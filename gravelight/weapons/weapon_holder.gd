@@ -1376,6 +1376,8 @@ func _trace(origin: Vector3, dir: Vector3, w: WeaponInstance, hits: Dictionary) 
 		var pos: Vector3 = res["position"]
 		last_hit = pos
 		var col: Object = res["collider"]
+		if col is StaticBody3D and col.is_in_group(&"hostile_armour"):
+			col.ground_hit(pos,w.f("damage",50.0)*w.falloff(origin.distance_to(pos)),player.player_id,0.0,w.id)
 		if DecorHit.is_decor(col):
 			# set dressing that reacts (a bottle shatters, a lamp swings; T-053): local presentation, and the shot
 			# carries on through it without spending a penetration

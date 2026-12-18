@@ -1,28 +1,23 @@
 class_name ShermanEvent
 extends Node3D
-## The Sherman on the first map, rounds 30 to 40 (T-249; data/gravelight/sherman.json, the map's json
-## "sherman_event"; docs/u18/t249_sherman.md). The owner (2026-11-14): "on the first map on round 30 create a boss
-## battle, add a Sherman tank coming to assist the team but it gets hit with a massive horde and explosive fire zombies.
-## Add the ability though for the team to fight off the horde and then the tank will assist for another 10 rounds where
-## it gets hit by a Stuka bomber. On round 40 I want to make the user get back in the house for cover because there
-## will be airstrikes."
-##   Round 30  ARRIVING  the engine is heard, then the tank comes up the carters' road from beyond the south-east edge
+## T-249, Update 39. Full Sherman event at the Inn and Kaltenbrunn.
+## See data/gravelight/sherman.json, each map's sherman_event and docs/u18/t249_sherman.md.
+##   Round 25  ARRIVING  the engine is heard, then the tank comes up the carters' road from beyond the south-east edge
 ##                       (it rolls over the sawhorse barrier at the road's exit) and parks outside the yard's gate,
-##                       facing it; der Fuhrmann (T-240's round-30 horse, the map row's own arrival beats) comes in up the
-##                       road behind it, leading the horde.
+##                       facing it; der Fuhrmann (T-240) appears near the squad on the map's arrival cues.
 ##             ASSAULT   a massive horde rises round the tank and goes for it (Zombie.prey on its attack points; a share
 ##                       are FireZombies that burst against the hull). The tank's health is a boss bar; a counter says how
 ##                       many of the dead are on it. All of them dead with the tank still running: it HOLDS (a Resupply
 ##                       is thrown into the yard) and starts to help at once. The tank brewed up: it is LOST; the wreck
 ##                       is towed off at the round's end and a second Sherman comes `retry_after` rounds later
 ##                       (`retries` times), the same fight.
-##   31..39    ASSIST    from where it stands it covers the yard and the road: the machine gun and the 75 mm on the dead it
+##   26..34    ASSIST    from where it stands it covers the yard and the road: the machine gun and the 75 mm on the dead it
 ##                       can see (ShermanTank._assist_step), never on players; it cannot be hurt.
-##   Round 40  STUKA     the drone high up, "AIRCRAFT!", the dive with the siren's wail, the bomb: the Sherman brews up
+##   Round 35  STUKA     the drone high up, "AIRCRAFT!", the dive with the siren's wail, the bomb: the Sherman brews up
 ##                       and burns where it stands (the wreck stays); then RAID: the air raid (AirRaid) sends everyone
 ##                       into the inn.
 ## Host decides; a co-op client runs the same node as a puppet: the tank follows mirrored state, the dive bomber flies
-## the same pass, the markers and bursts come mirrored. Rounds 30 and 40 are reserved (no Bellringer round, no Foreman
+## the same pass, the markers and bursts come mirrored. Rounds 25 and 35 are reserved (no Bellringer round, no Foreman
 ## on them). A map without the block has no event.
 ## T-271 (the owner: "there's level design, there's things that happen throughout the rounds. That needs to be the case
 ## for the other maps"): a map's block may say `"tank": false`: no Sherman (no road for one), the RAID ONLY. On its
@@ -46,9 +41,9 @@ var raid: AirRaid = null
 var plane: StukaPlane = null
 var hud: ShermanHud = null
 var has_tank: bool = true              # T-271: false = the raid only (the map block's "tank": false)
-var arrive_round: int = 30
-var stuka_round: int = 40
-var assist_until: int = 39
+var arrive_round: int = 25
+var stuka_round: int = arrive_round + 10
+var assist_until: int = stuka_round - 1
 var retry_round: int = -1
 var retries_left: int = 1
 var t: float = 0.0
@@ -178,8 +173,8 @@ func _ready() -> void:
 	add_to_group(&"sherman_event")
 	cfg = with_map_rows(cfg, map_cfg)
 	has_tank = block_has_tank(map_cfg)
-	arrive_round = int(map_cfg.get("arrive_round", 30))
-	stuka_round = int(map_cfg.get("stuka_round", 40))
+	arrive_round = int(map_cfg.get("arrive_round", arrive_round))
+	stuka_round = int(map_cfg.get("stuka_round", arrive_round + 10))
 	assist_until = mini(stuka_round - 1, arrive_round + int((cfg.get("assist", {}) as Dictionary).get("rounds", 9)))
 	retries_left = int((cfg.get("assault", {}) as Dictionary).get("retries", 1))
 	hud = ShermanHud.new()
@@ -199,7 +194,10 @@ func _ready() -> void:
 		if has_tank:
 			RoundManager.reserve_round(arrive_round)
 		RoundManager.reserve_round(stuka_round)
-	GLConsole.register("sherman", _cmd, "sherman 30|assist|40|raid|hold|kill|drive|out|status: the Sherman event (T-249, T-261; T-271: 40 and raid on a raid-only map)")
+	var commands := "%d|stuka|raid|status" % stuka_round
+	if has_tank:
+		commands = "%d|arrive|assist|hold|kill|drive|out|" % arrive_round + commands
+	GLConsole.register("sherman", _cmd, "sherman " + commands)
 
 
 func _exit_tree() -> void:
@@ -261,7 +259,7 @@ func _on_round_ended(r: int) -> void:
 		print("[sherman] round %d over: the Sherman has covered the yard since round %d" % [r, arrive_round])
 
 
-## Round 30 (or the retry): the tank comes up the road.
+## Round 25 (or the retry): the tank comes up the road.
 func begin_arrival() -> void:
 	if phase == Phase.ARRIVING or phase == Phase.ASSAULT:
 		return
@@ -703,7 +701,7 @@ func net_bar(on: bool) -> void:
 		_bar_on(on)
 
 
-# ================================================================== round 40
+# ================================================================== round 35
 
 func begin_stuka() -> void:
 	var s: Dictionary = merged(cfg, map_cfg, "stuka")
@@ -855,10 +853,14 @@ func _post_dangers() -> void:
 
 func _cmd(a: PackedStringArray) -> String:
 	var what: String = a[0] if not a.is_empty() else "status"
-	if not has_tank and what in ["30", "arrive", "assist", "hold", "kill", "drive", "out"]:
-		return "No Sherman on this map (the raid only): sherman 40 | raid | status."
+	if what == str(arrive_round):
+		what = "arrive"
+	elif what == str(stuka_round):
+		what = "stuka"
+	if not has_tank and what in ["arrive", "assist", "hold", "kill", "drive", "out"]:
+		return "No Sherman on this map (the raid only): sherman %d | raid | status." % stuka_round
 	match what:
-		"30", "arrive":
+		"arrive":
 			if RoundManager.state == RoundManager.State.ROUND:
 				begin_arrival()
 				return "The Sherman is coming now (round %d)." % RoundManager.current_round
@@ -867,7 +869,7 @@ func _cmd(a: PackedStringArray) -> String:
 		"assist":
 			force_assist()
 			return "The Sherman is parked and covering the yard."
-		"40", "stuka":
+		"stuka":
 			if has_tank and (tank == null or not is_instance_valid(tank)):
 				force_assist()
 			if RoundManager.state == RoundManager.State.ROUND:

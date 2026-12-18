@@ -9,9 +9,9 @@ extends Node
 ##     scream sets the dead running instead); the living horse in the yard is left alone and shies; the fail-safe (it
 ##     bolts, the round can end, it is back two rounds later); the kill ends the encounter and pays out (Scrip, the
 ##     drops), and the round ends when the horde is dead.
-##   Round 30: DER FUHRMANN rides it: an indoor arrival, the whip (telegraph, dodge, the slow), the rider thrown at half health and up
+##   Round 25: DER FUHRMANN rides it: an indoor arrival, the whip (telegraph, dodge, the slow), the rider thrown at half health and up
 ##     again on foot with four rounds' health; the kill, the round's end.
-##   Kaltenbrunn (map01), rounds 20 and 30: it comes in on the surface, paths to the squad in the Minehead Yard,
+##   Kaltenbrunn (map01), rounds 20 and 25: it comes in on the surface, paths to the squad in the Minehead Yard,
 ##     charges, dies, the round ends, the reward drops.
 ##   Bots: a squad bot counts it a boss, and the charge's lane is on the squad's danger map while it winds up.
 ## Prints "[horse_boss] ..." lines and "[horse_boss] RESULT: PASS/FAIL"; exit code 0/1.
@@ -198,7 +198,7 @@ func _run() -> void:
 func _inn() -> void:
 	await _load_map(MAP0, 1)
 	var rows: Array = HorseRound.rows_for(&"map00_crossroads")
-	_check(rows.size() == 2 and _enc(20) != null and _enc(30) != null, "map00: two horse rounds in the data and in the scene (20, 30)")
+	_check(rows.size() == 2 and _enc(20) != null and _enc(25) != null, "map00: two horse rounds in the data and in the scene (20, 25)")
 	var yard_horse: Horse = get_tree().get_first_node_in_group(&"horses") as Horse
 	GameState.open_zone(&"STABLE")
 	GameState.open_zone(&"YARD")
@@ -376,15 +376,15 @@ func _inn() -> void:
 	var ended: bool = await _round_ends()
 	_check(ended, "with the horse gone and the horde dead the round ends (alive %d, queued %d)" % [RoundManager.alive, RoundManager.to_spawn])
 
-	# ---- round 30: the Fuhrmann
+	# ---- round 25: the Fuhrmann
 	_drops.clear()
 	_place(Vector3(14.0, 0.05, 8.0))
-	var f: HorseBoss = await _start_round(30)
+	var f: HorseBoss = await _start_round(25)
 	if f == null:
-		_check(false, "map00 round 30: no horse came")
+		_check(false, "map00 round 25: no horse came")
 		return
-	var enc30: HorseRound = _enc(30)
-	_check(f.boss_key == "totenross_fuhrmann" and absf(f.max_hp - HomageBoss.scaled_hp(72000.0, RoundManager.players)) < 1.0 and f.rider_on, "DER FUHRMANN: 72,000 health solo (x1.75 here), the carter in the saddle (%d, rider %s)" % [int(f.max_hp), str(f.rider_on)])
+	var enc25: HorseRound = _enc(25)
+	_check(f.boss_key == "totenross_fuhrmann" and absf(f.max_hp - HomageBoss.scaled_hp(60000.0, RoundManager.players)) < 1.0 and f.rider_on, "DER FUHRMANN: 60,000 health solo (x1.75 here), the carter in the saddle (%d, rider %s)" % [int(f.max_hp), str(f.rider_on)])
 	var engages := await _until(func() -> bool: return f._reachable(_p().global_position) and f.target != null, 3.0)
 	_check(engages and ZoneVolume.zone_at(get_tree(), _p().global_position + Vector3.UP) == &"TAPROOM", "an indoor arrival can engage the player in the taproom")
 	# the whip
@@ -416,7 +416,7 @@ func _inn() -> void:
 	var scrip0: int = Economy.scrip_of(1) if Economy.has_method("scrip_of") else 0
 	f.debug_kill(1)
 	await _secs(0.5)
-	_check(enc30.phase == HomageEncounter.Phase.CLEARED and enc30.rewards_given, "the kill clears the encounter and pays out")
+	_check(enc25.phase == HomageEncounter.Phase.CLEARED and enc25.rewards_given, "the kill clears the encounter and pays out")
 	_check(_drops.has("resupply") and _drops.has("deaths_door") and _drops.has("double_scrip"), "the drops fall where it fell (%s)" % str(_drops))
 	if Economy.has_method("scrip_of"):
 		_check(Economy.scrip_of(1) - scrip0 >= 3000, "3,000 Scrip each (+%d)" % (Economy.scrip_of(1) - scrip0))
@@ -424,7 +424,7 @@ func _inn() -> void:
 	await _secs(2.6)
 	_check(f.rig.collapse > 0.9, "it goes down on its side (no ragdoll)")
 	ended = await _round_ends()
-	_check(ended, "the horse and the carter dead, the horde dead: round 30 ends (alive %d, queued %d)" % [RoundManager.alive, RoundManager.to_spawn])
+	_check(ended, "the horse and the carter dead, the horde dead: round 25 ends (alive %d, queued %d)" % [RoundManager.alive, RoundManager.to_spawn])
 
 
 ## The charge on open ground: the telegraph (seconds, pose, light), the line set before it runs, a side-step, a hit.
@@ -526,10 +526,10 @@ func _kaltenbrunn() -> void:
 	_check(enc.phase == HomageEncounter.Phase.CLEARED and enc.rewards_given and _drops.has("resupply") and _drops.has("double_scrip"), "the kill pays out (drops %s)" % str(_drops))
 	var ended: bool = await _round_ends()
 	_check(ended, "map01: round 20 ends (alive %d, queued %d, holds %s)" % [RoundManager.alive, RoundManager.to_spawn, str(RoundManager.is_held())])
-	var f: HorseBoss = await _start_round(30)
-	_check(f != null and f.boss_key == "totenross_fuhrmann" and f.rider_on, "map01 round 30: DER FUHRMANN comes")
+	var f: HorseBoss = await _start_round(25)
+	_check(f != null and f.boss_key == "totenross_fuhrmann" and f.rider_on, "map01 round 25: DER FUHRMANN comes")
 	if f != null:
 		f.debug_kill(1)
 		await _secs(0.5)
 		ended = await _round_ends()
-		_check(ended, "map01: round 30 ends (alive %d, queued %d)" % [RoundManager.alive, RoundManager.to_spawn])
+		_check(ended, "map01: round 25 ends (alive %d, queued %d)" % [RoundManager.alive, RoundManager.to_spawn])

@@ -1,8 +1,8 @@
 extends Node
-## The Sherman on the Inn, rounds 30..40 (T-249; ShermanEvent, ShermanTank, FireZombie, FirePatch, StukaPlane, AirRaid),
+## The Sherman on the Inn, rounds 25..35 (T-249; ShermanEvent, ShermanTank, FireZombie, FirePatch, StukaPlane, AirRaid),
 ## headless, solo with one bot, silent:
-##   round 30  the round is reserved; der Fuhrmann's round begins too; the Sherman is heard, comes in from beyond the
-##             edge, rolls over the barrier, parks outside the yard's gate facing it; the horse comes in behind it;
+##   round 25  the round is reserved; der Fuhrmann's round begins too; the Sherman is heard, comes in from beyond the
+##             edge, rolls over the barrier, parks outside the yard's gate facing it; the horse comes in near the player;
 ##             the assault (the count by the squad, fire zombies among them), the tank's boss bar and the counter; the
 ##             dead reach the hull and beat on it; a fire zombie against the hull hisses, bursts, hurts the tank and
 ##             leaves a burning patch; the team kills the rest: the tank HOLDS (a Resupply in the yard), and helps;
@@ -13,7 +13,7 @@ extends Node
 ##             health outside the assault the driver is put out and the crew repairs; a bot against the moved hull;
 ##             then the assault runs round the tank where it now stands (the ring is laid there);
 ##   assist    the machine gun and the 75 mm on the dead in its sight (damage done, kills), nothing on the players;
-##   round 40  the dive bomber dives, the bomb lands on the tank: it brews up and stays a wreck; the air raid: the
+##   round 35  the dive bomber dives, the bomb lands on the tank: it brews up and stays a wreck; the air raid: the
 ##             warning and the countdown; a bot outside is sent inside; a bomb by the human outside hurts them, a bomb
 ##             by the inn's wall spares the bot inside; bombs land through the raid; the all clear.
 ##             (T-261) a player in the tank when the dive bomber comes is put out; a Sherman that brews up with a
@@ -148,31 +148,32 @@ func _load() -> void:
 func _run() -> void:
 	await _load()
 	var ev: ShermanEvent = _ev()
-	_check(ev != null and ev.arrive_round == 30 and ev.stuka_round == 40, "map00: the event is on (rounds 30 and 40)")
+	_check(ev != null and ev.arrive_round == 25 and ev.stuka_round == 35, "map00: the event is on (rounds 25 and 35)")
 	if ev == null:
 		_finish()
 		return
-	_check(RoundManager.is_reserved(30) and RoundManager.is_reserved(40), "rounds 30 and 40 are reserved (no Bellringer round, no Foreman)")
-	await _round30(ev)
+	_check(RoundManager.is_reserved(25) and RoundManager.is_reserved(35), "rounds 25 and 35 are reserved (no Bellringer round, no Foreman)")
+	await _round25(ev)
 	await _assist(ev)
-	await _round40(ev)
+	await _army_offer(ev)
+	await _round35(ev)
 	_finish()
 
 
-# ================================================================== round 30
+# ================================================================== round 25
 
-func _round30(ev: ShermanEvent) -> void:
+func _round25(ev: ShermanEvent) -> void:
 	_place(_p(), Vector3(14.0, 0.05, 41.0))
 	if _bot() != null:
 		_place(_bot(), Vector3(12.0, 0.05, 40.0))
 	# (T-261: the assault waits for the drive below; it is begun by hand once the tank has been moved)
 	ev.cfg = ev.cfg.duplicate(true)
 	ev.cfg["arrival"]["assault_after_park"] = 600.0
-	RoundManager.debug_set_round(30)
-	await _until(func() -> bool: return RoundManager.current_round == 30 and RoundManager.state == RoundManager.State.ROUND, 8.0)
-	var hr: HorseRound = _map.get_node_or_null("HorseRound_30") as HorseRound
-	_check(ev.phase == ShermanEvent.Phase.ARRIVING, "round 30: the Sherman is coming")
-	_check(hr != null and hr.phase == HomageEncounter.Phase.ACTIVE, "round 30: der Fuhrmann's round begins too (the Fuhrmann resolution)")
+	RoundManager.debug_set_round(25)
+	await _until(func() -> bool: return RoundManager.current_round == 25 and RoundManager.state == RoundManager.State.ROUND, 8.0)
+	var hr: HorseRound = _map.get_node_or_null("HorseRound_25") as HorseRound
+	_check(ev.phase == ShermanEvent.Phase.ARRIVING, "round 25: the Sherman is coming")
+	_check(hr != null and hr.phase == HomageEncounter.Phase.ACTIVE, "round 25: der Fuhrmann's round begins too (the Fuhrmann resolution)")
 	await _until(func() -> bool: return ev.tank != null, 3.0)
 	var tk: ShermanTank = ev.tank
 	_check(tk != null and tk.global_position.z > 64.0, "it is heard first, beyond the map's edge (z %.1f)" % (tk.global_position.z if tk != null else 0.0))
@@ -184,7 +185,10 @@ func _round30(ev: ShermanEvent) -> void:
 	var fwd: Vector3 = -tk.global_transform.basis.z
 	_check(fwd.dot((Vector3(18, 0, 48) - tk.global_position).normalized()) > 0.9, "facing the yard's gate")
 	var horse_in: bool = await _until(func() -> bool: return hr != null and not hr.horses().is_empty(), 12.0, _cull_horde)
-	_check(horse_in and hr.horses()[0].global_position.z > 48.0, "der Fuhrmann comes up the road behind it (t %.1f s)" % hr.t)
+	var band: Dictionary = GLData.table("rounds").boss_spawn
+	var distance := hr.horses()[0].global_position.distance_to(_p().global_position) if horse_in else INF
+	_check(horse_in and distance >= float(band.min_m) - 0.2 and distance <= float(band.max_m) + 0.2
+		and absf(hr.t - float(hr.cfg.arrival.spawn_at)) < 1.0, "der Fuhrmann arrives near the squad as the tank parks (%.1f m at %.1f s)" % [distance, hr.t if hr != null else 0.0])
 	_check(ev.phase == ShermanEvent.Phase.ARRIVING and not tk.attackable, "parked, the assault not yet on")
 	await _drive(ev, tk)
 	ev._sched.clear()
@@ -258,10 +262,6 @@ func _assist(ev: ShermanEvent) -> void:
 	if _bot() != null:
 		_place(_bot(), Vector3(-5.0, 0.05, 58.0))
 	_hurt.clear()
-	var hr: HorseRound = _map.get_node_or_null("HorseRound_30") as HorseRound
-	if hr != null:
-		for b: HorseBoss in hr.horses():
-			b.take_damage(b.hp + 1.0, &"torso", &"m1911", 1, &"bullet")
 	_cull_horde()
 	# the dead in its sight on the road. (T-261: one alone and close is the machine gun's, no shell; a pack is the 75 mm's)
 	var mg0: int = tk.shots_mg
@@ -290,7 +290,7 @@ func _assist(ev: ShermanEvent) -> void:
 	watch.call()
 	_check(made > 0 and main, "the 75 mm fires on a pack of them (%d shells, %d kills so far)" % [tk.shots_main - sh1, tk.kills])
 	_check(float(_hurt.get(1, 0.0)) == 0.0 and float(seen[1]) >= float(ev.cfg["assist"]["gun_player_clear_m"]) - 0.5, "nothing on the players: no shell burst within %.0f m of one (the nearest %.1f m)" % [float(ev.cfg["assist"]["gun_player_clear_m"]), float(seen[1])])
-	# the round ends; it helps on round 31 too
+	# the round ends; it helps on round 26 too
 	var t: float = 0.0
 	while t < 40.0 and RoundManager.state != RoundManager.State.BREAK:
 		RoundManager.to_spawn = 0
@@ -300,25 +300,44 @@ func _assist(ev: ShermanEvent) -> void:
 			RoundManager.on_zombie_died()
 		await get_tree().physics_frame
 		t += get_physics_process_delta_time()
-	_check(RoundManager.state == RoundManager.State.BREAK, "round 30 ends")
-	await _until(func() -> bool: return RoundManager.current_round == 31 and RoundManager.state == RoundManager.State.ROUND, 40.0)
-	_check(ev.phase == ShermanEvent.Phase.ASSIST and tk.assisting and is_instance_valid(tk), "round 31: still there, still covering the yard")
+	_check(RoundManager.state == RoundManager.State.BREAK, "round 25 ends")
+	await _until(func() -> bool: return RoundManager.current_round == 26 and RoundManager.state == RoundManager.State.ROUND, 40.0)
+	_check(ev.phase == ShermanEvent.Phase.ASSIST and tk.assisting and is_instance_valid(tk), "round 26: still there, still covering the yard")
 
 
-# ================================================================== round 40
+func _army_offer(ev: ShermanEvent) -> void:
+	var convoy = _map.get_node("Extraction")
+	var tank := ev.tank
+	_check(convoy.stage == &"idle", "no evacuation during the tank assault")
+	_dir().kill_all(true)
+	RoundManager.debug_set_round(30)
+	var offered := await _until(func() -> bool: return convoy.stage == &"offer", 9.0, _cull_horde)
+	_check(offered and RoundManager.current_round == 30, "army evacuation is offered on round 30")
+	convoy.request_vote(false)
+	var departed := await _until(func() -> bool: return convoy.stage == &"done", 7.0, _cull_horde)
+	_check(departed and ev.phase == ShermanEvent.Phase.ASSIST and is_instance_valid(tank) and tank == ev.tank
+		and tank.assisting and ev.assaults == 1, "declining evacuation leaves the same Sherman assisting")
+	_dir().kill_all(true)
+	RoundManager.debug_set_round(34)
+	var last := await _until(func() -> bool: return RoundManager.current_round == 34, 8.0, _cull_horde)
+	_check(last and ev.phase == ShermanEvent.Phase.ASSIST and is_instance_valid(tank) and tank.assisting,
+		"the Sherman is still providing cover on round 34")
 
-func _round40(ev: ShermanEvent) -> void:
+
+# ================================================================== round 35
+
+func _round35(ev: ShermanEvent) -> void:
 	var tk: ShermanTank = ev.tank
 	_dir().kill_all(true)
 	# (the bot is not in god mode: if the rounds so far put it down, it is stood up for the raid's checks)
 	if _bot() != null and _bot().downed:
 		_bot().revive(1)
-		print("[sherman] note: the bot was down before round 40 and was revived for the raid's checks")
+		print("[sherman] note: the bot was down before round 35 and was revived for the raid's checks")
 	await _stuka_puts_out(ev, tk)
 	var off0: int = tk.forced_off
-	RoundManager.debug_set_round(40)
-	await _until(func() -> bool: return RoundManager.current_round == 40 and RoundManager.state == RoundManager.State.ROUND, 8.0)
-	_check(ev.phase == ShermanEvent.Phase.STUKA, "round 40: the dive bomber")
+	RoundManager.debug_set_round(35)
+	await _until(func() -> bool: return RoundManager.current_round == 35 and RoundManager.state == RoundManager.State.ROUND, 8.0)
+	_check(ev.phase == ShermanEvent.Phase.STUKA, "round 35: the dive bomber")
 	_check(tk.driver == null and _p().carry == null and tk.forced_off == off0 + 1 and not tk.near_hull(_p().global_position, 0.2), "the driver is put out beside the tank as the dive bomber comes")
 	_check(_view_restored(_p(), ev, tk), "T-278: and their own view is back")
 	_check(not tk.drivable and not tk.can_use(_p()) and tk.prompt_for(_p()) == "", "and nobody climbs in after")
@@ -667,8 +686,20 @@ func _drive(ev: ShermanEvent, tk: ShermanTank) -> void:
 	_keep.clear()
 	_moved = tk.global_position.distance_to(park)
 	_check(_moved > 2.0, "the tank stands %.1f m from where it parked" % _moved)
+	# The mounted carter now spawns beside the squad. Finish his fight
+	# before testing the bot's movement in isolation against the hull.
+	var hr := _map.get_node_or_null("HorseRound_25") as HorseRound
+	if hr != null:
+		for b: HorseBoss in hr.horses():
+			b.take_damage(b.hp + 1.0, &"torso", &"m1911", 1, &"bullet")
+	_cull_horde()
 	# a bot against the moved hull, the human on the other side: it is not held by it
 	if bot != null:
+		if bot.spectating:
+			bot.respawn_at(bot.global_transform)
+		elif bot.downed:
+			bot.revive(1)
+		_check(bot.is_alive() and not bot.spectating and bot.carry == null, "the squad bot is on foot for the hull check")
 		var b0: Vector3 = tk.global_transform * Vector3(-2.0, 0.05, 0.0)
 		_place(bot, b0)
 		_place(p, tk.global_transform * Vector3(9.0, 0.05, 0.0))
@@ -682,14 +713,14 @@ func _drive(ev: ShermanEvent, tk: ShermanTank) -> void:
 		_place(bot, Vector3(12.0, 0.05, 40.0))
 
 
-## The driver is put out before the dive bomber (round 40), and nobody climbs in after.
+## The driver is put out before the dive bomber (round 35), and nobody climbs in after.
 func _stuka_puts_out(ev: ShermanEvent, tk: ShermanTank) -> void:
 	var p: Player = _p()
 	_place(p, tk.global_transform * Vector3(2.6, 0.05, 0.5))
 	await get_tree().physics_frame
 	tk.use.interact(p)
 	var seated: bool = await _until(func() -> bool: return tk.seat == ShermanTank.Seat.SEATED, 3.0)
-	_check(seated and tk.driver == p, "round 39: a player is in the Sherman")
+	_check(seated and tk.driver == p, "round 34: a player is in the Sherman")
 
 
 ## A spare tank in the meadow, in its assault, with a driver: it brews up, and the driver is out and unhurt.

@@ -3,7 +3,7 @@ extends HomageBoss
 ## The undead horses (T-240, the owner: "add boss zombie horses on round 20 and 30"; data/gravelight/bosses/horse.json).
 ## DAS TOTENROSS (round 20): a carters' dray horse long in the ground, the hide drawn tight over the ribs, the lower jaw
 ## bare, still in its collar and traces and dragging a broken shaft; Nachtglas burns in the sockets and through the
-## gaps between the ribs, and its breath steams. DER FUHRMANN (round 30): the same horse, worse, with its dead carter on
+## gaps between the ribs, and its breath steams. DER FUHRMANN (round 25): the same horse, worse, with its dead carter on
 ## its back; he lashes with the whip until the horse is at half its health, then he is thrown and fights on foot.
 ## It runs on the boss framework (HomageBoss: the move clock, the HUD bar, the squad scaling, the shared effects kit
 ## `fx`) but its body is the horse (HorseRig, the living horse's skeleton and gaits with the "dead" look): the framework's

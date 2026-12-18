@@ -29,3 +29,9 @@ The bomber costs 1,000 Scrip per squad departure. Use your own handle to board, 
 Assemble the Ho 229 for a free solo crossing. Check the airport name on final approach. Touch down on the opposite strip and brake through rollout. Ground crew will move the jet to the apron. Living bots launch their own aircraft once the runway is clear, then regroup after landing. A second human stays on the ground unless they choose their own transport.
 
 Buy flak before departure. Between airship attacks, paid batteries cover the aircraft against airborne demons. The airship takes priority when vulnerable.
+
+### The front closes in
+
+Starting on round 16, an engine and a warning may announce a hostile Tiger or IS-2. It fires on the living, the dead and friendly armour. Move beyond the orange ring, put solid cover between yourself and the burst and watch which way the gun turns. The rear plate takes triple damage. Use the Panzerschreck, grenades, rockets, bombs or a friendly 75 mm gun. Destroying the tank pays 1,500 Scrip and refills squad ammunition.
+
+Defend the friendly Sherman on round 25. It covers the squad through 34 if it survives. Round 30 brings the evacuation vote. Decline to stay in the match. On round 35 watch the sky and get under cover. Passing artillery can thin a pursuing horde in open country.

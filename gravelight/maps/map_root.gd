@@ -243,10 +243,14 @@ func _ready() -> void:
 	JetpackZombies.attach(self)   # T-295: the Duesenlaeufer (enemies.json "duesenlaeufer": tagged Gangers in rocket packs; every peer, the host decides)
 	if map_id == &"map00_crossroads":
 		preload("res://gravelight/world/motorcycle/krad_garage.gd").attach(self)
+	if one_front:
+		preload("res://gravelight/world/front_armour.gd").attach(self)
+		preload("res://gravelight/world/front_war.gd").attach(self)
+	elif map_id == &"map00_crossroads":
 		var convoy := preload("res://gravelight/world/is2_pass.gd").new()
 		convoy.name = "IS2Pass"
 		add_child(convoy)
-	ShermanEvent.attach(self)   # T-249: the Sherman, rounds 30..40 (the map json's "sherman_event" block; every peer, the host decides)
+	ShermanEvent.attach(self)   # T-249: the Sherman, rounds 25..35 (the map json's "sherman_event" block; every peer, the host decides)
 	LazarusCinema.attach(self)   # T-194: the LAZARUS cutscenes at a match start (every peer; the host decides)
 	MatchMoments.attach(self)   # T-402: the match's best moments, this player's own stills (every peer; nothing on the wire)
 	for q: String in quest_files:

@@ -1,5 +1,8 @@
 # T-261: the Sherman fights with judgement, uses its 75 mm, and a player can drive it
 
+> Update 39 moves the [Sherman assault](t249_sherman.md) to round 25 and the Stuka to round 35.
+> The original before-and-after measurements below used rounds 30 through 40.
+
 The owner (2026-11-22): "Make the tank on round 30 smarter and make it use its cannon. I want the player to be able to
 drive the tank around if needed."
 
@@ -62,7 +65,7 @@ Why:
   nobody about it turns between the gate ahead and the road behind every 7 s. It no longer sits wherever it last fired.
 - The turret traverses at 40 degrees a second (was 28).
 - Unchanged: damage is a share of the round's zombie health, to the dead only; no Scrip; the dead hugging the hull are
-  under its guns; it cannot be hurt in rounds 31..39 (unless a player drives it into the dead, section 3).
+  under its guns; it cannot be hurt in rounds 26..34 (unless a player drives it into the dead, section 3).
 
 ### Measured after (same bench, three runs a case)
 
@@ -90,7 +93,7 @@ Honest reading:
 
 ## 3. Driving it
 
-- **In.** Once it has parked (and until round 40's dive bomber) the hull is a Use point: "Hold [Use] to climb into the
+- **In.** Once it has parked (and until round 35's dive bomber) the hull is a Use point: "Hold [Use] to climb into the
   Sherman". One driver at a time; bots, the downed and anyone on a ladder or a horse cannot. 0.9 s to climb into the
   commander's hatch (the view is from the cupola, eye 0.5 m over its rim).
 - **Keys** (the horse's own actions, so a gamepad works exactly as far as it does on the horse): move forward / back =
@@ -119,7 +122,7 @@ Honest reading:
   more than 0.45 m off its level. It tries the whole move, then the run without the turn, then the turn alone; what
   it cannot do it does not (a clank). **The navmesh, the zombie paths and the hull's collision layer are unchanged.**
 - **Decision: why not the yard.** The hull stops players and bots (T-249's rule). A hull left in the gate, against the
-  taproom door or between the stable and the wall, or its wreck after round 40, could close the way for the rest of
+  taproom door or between the stable and the wall, or its wreck after round 35, could close the way for the rest of
   the match. The horseshoe is wide enough that a 6 m hull closes nothing, and the gate's mouth is kept clear.
 - **Decision: it stops for players and bots, it does not push them.** A moving hull cannot crush or shove a teammate.
   While it moves the bots are told about the ground ahead of it as well as the hull (a danger disc 5 m ahead).
@@ -130,14 +133,14 @@ Honest reading:
 - **Decision: the driver is protected from the dead's hands, and the hull pays for it.** The dead that come for the
   driver cannot reach the hatch; within 6 m of the hull they are given one of the tank's attack points (the assault's
   own hook) and beat on the hull instead, 30 a swipe. **In the assault** that is the boss bar as before: at 0 it
-  brews up and the round is lost as in T-249. **Outside the assault the dead cannot wreck it** (rounds 31..39 and
-  round 40's bomber need it): at 1 health the driver is put out ("THE DEAD ARE ALL OVER THE SHERMAN / ITS CREW IS
+  brews up and the round is lost as in T-249. **Outside the assault the dead cannot wreck it** (rounds 26..34 and
+  round 35's bomber need it): at 1 health the driver is put out ("THE DEAD ARE ALL OVER THE SHERMAN / ITS CREW IS
   MAKING REPAIRS"), the hatch stays shut for 30 s, and the crew repairs it (all of it back in 60 s with nobody
   driving). So driving into a horde is not a free invulnerable ride: about a dozen of the dead on the hull empty it
   in under half a minute. The driver is **not** protected from a fire zombie's burst, a burning patch, a boss or the
   bombs: someone downed in the hatch is put out beside the hull, where a teammate can reach them.
 - **Put out safely.** The driver is set down beside the hull, never inside it: (a) when it brews up, before the blast
-  (the wreck does no damage to players); (b) when round 40 begins, with "GET CLEAR OF THE SHERMAN", about eleven
+  (the wreck does no damage to players); (b) when round 35 begins, with "GET CLEAR OF THE SHERMAN", about eleven
   seconds before the bomb, and nobody can climb in from then on; (c) when the dead empty it outside the assault; (d)
   when the driver goes down. (If the tank itself is removed with someone in it, a lost tank towed off or a dev
   command, they are released where they are, which is then open ground.) The place is the first of eight beside the hull
@@ -146,7 +149,7 @@ Honest reading:
 - **The assault on a moved tank.** The attack points are children of the hull and move with it. The ring the dead
   rise from is laid round the tank where it stands when the assault begins and laid again whenever it has moved 3 m
   (the old ring is kept if the new place has none). The Resupply for holding is thrown where it always was, before
-  the gate. Round 40's bomber dives on the tank wherever it stands; the wreck stays there (always in the horseshoe).
+  the gate. Round 35's bomber dives on the tank wherever it stands; the wreck stays there (always in the horseshoe).
 
 ## 4. Co-op
 

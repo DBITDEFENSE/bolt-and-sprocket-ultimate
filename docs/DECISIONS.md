@@ -1584,3 +1584,13 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-464 | Bot flak priorities**. Let the pilot agent finish buying the selected air defence before it shops for optional wings or mine shafts. Keep costs and urgent sky defence unchanged.
 
 **T-465 | Ammo route and charge fixtures**. Probe both shoulders within use range and validate both sides of the arch trip. Give the Koloss a clear test lane after real pursuit and require a human hit.
+
+**T-471 | Sherman and evacuation**. Move both full Sherman encounters to 25, assist through 34 and air raid at 35. Der Fuhrmann remains at 96 percent of the corresponding Foreman. Keep evacuation on 30 and Totenhafen's independent raid on its existing schedule.
+
+**T-472 | Dead crews**. From wave 16 use a 14 percent roll, four full rest waves, at most one heavy. Keep the full-size Sherman on the squad's side. On One Front replace the decorative IS-2 pass with live encounters. Despawn the hostile if a competing fight or evacuation takes priority.
+
+**T-473 | Counterplay**. Rotate attention between squad, Sherman and walkers. Require nearby cover on foot, mark the shell for 2.6 seconds and check the safety zones again at impact. Reward the killing player with 1,500 Scrip plus an ammunition refill for everyone. Attacks from behind hurt three times as much.
+
+**T-474 | Armour art**. Use original, unmarked scripted meshes with separate turrets and instanced running gear. One heavy at a time, with three detail levels. Budget each as a hero vehicle, with counts reported in the gallery.
+
+**T-475 | Front ambience**. Escalate air traffic and barrage proximity at rounds 6, 12, 19 and 25. Reserve lethal shell decisions for the host. Keep civilians and players safe from ambient crossfire. Give live tank warnings priority over ambient strikes.

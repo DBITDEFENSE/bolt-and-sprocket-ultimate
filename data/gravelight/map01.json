@@ -69,7 +69,7 @@
       "_doc": "T-240 the undead horses on Kaltenbrunn: on the surface only"
     },
     {
-      "round": 30,
+      "round": 25,
       "boss": "totenross_fuhrmann",
       "count": 1,
       "arrival": {
@@ -77,7 +77,7 @@
         "scream_at": 23.0,
         "spawn_at": 25.0
       },
-      "_doc": "T-272: der Fuhrmann leads the round-30 horde that hits the Sherman (sherman_event): heard as the tank parks in the forecourt (about 19 s after the round starts), in by the north gate behind it as the dead go for it"
+      "_doc": "T-272: der Fuhrmann leads the round-25 horde that hits the Sherman (sherman_event): heard as the tank parks in the forecourt (about 19 s after the round starts), appearing near the squad as the dead go for it"
     }
   ],
   "round_boss_arena": {
@@ -242,9 +242,9 @@
     }
   ],
   "sherman_event": {
-    "_doc": "T-272 Kaltenbrunn's Sherman (sherman.json; ShermanEvent): THE FULL EVENT, as on the Inn. Round 30: it comes up out of the valley along the buried rail line's terrace, turns west along the north road and in through the yard's north gate (YardGate swings open for it and shuts behind it; the gateway's collider never moves) and parks in the forecourt between the gate and the headframe, facing the yard (route; park and park_yaw are its last point and leg). The dead rise round it in the Minehead yard (assault_zones: the squad's own zone, open from round 1, so the fight is always reachable) and go for it; der Fuhrmann comes in by the gate as it parks (round_bosses' arrival). If it holds it covers the yard for rounds 31..39. Round 40: the dive bomber comes down the valley on it (stuka_target is only for a match where both tanks were lost: the locomotive), then the raid: bombs on the open yards (bomb_zones), every roof a shelter (shelter_roof) and so is everything in shelter_zones. Before T-272 this block was the raid only (\"tank\": false): there was no way in.",
-    "arrive_round": 30,
-    "stuka_round": 40,
+    "_doc": "T-272 Kaltenbrunn's Sherman (sherman.json; ShermanEvent): THE FULL EVENT, as on the Inn. Round 25: it comes up out of the valley along the buried rail line's terrace, turns west along the north road and in through the yard's north gate (YardGate swings open for it and shuts behind it; the gateway's collider never moves) and parks in the forecourt between the gate and the headframe, facing the yard (route; park and park_yaw are its last point and leg). The dead rise round it in the Minehead yard (assault_zones: the squad's own zone, open from round 1, so the fight is always reachable) and go for it; der Fuhrmann appears near the squad as it parks (round_bosses' arrival). If it holds it covers the yard for rounds 26..34. Round 35: the dive bomber comes down the valley on it (stuka_target is only for a match where both tanks were lost: the locomotive), then the raid: bombs on the open yards (bomb_zones), every roof a shelter (shelter_roof) and so is everything in shelter_zones. Before T-272 this block was the raid only (\"tank\": false): there was no way in.",
+    "arrive_round": 25,
+    "stuka_round": 35,
     "route": [
       [
         48.0,
@@ -299,7 +299,7 @@
       ]
     ],
     "drive_no_go_hull": [[24.4, 2.4, 1.0]],
-    "_doc_drive": "T-272 where a player may drive it here: the forecourt in front of the hoist house only (x 15.2..24.8, the hoist house's own width, so a hull left anywhere in it, or its wreck after round 40, never stands in the 3 m lanes past the gatehouse and the winding house; z 0.4..9.7, between the north wall and the hoist house). Room to turn on the spot (a 6.5 m circle) and lay the gun on the yard; never the yard's lanes, the Kaue or the rail yard. The disc keeps the campaign's exfil beacon by the gate clear, and drive_no_go_hull keeps the hull's whole rectangle 1 m off it: the disc alone is tested on the footprint's sample points, about 3 m apart along the hull, and the merge review found a hull centred at (23.5, 3.4) covering the beacon; a larger disc (2.9 m) stopped the parked tank pivoting on the spot.",
+    "_doc_drive": "T-272 where a player may drive it here: the forecourt in front of the hoist house only (x 15.2..24.8, the hoist house's own width, so a hull left anywhere in it, or its wreck after round 35, never stands in the 3 m lanes past the gatehouse and the winding house; z 0.4..9.7, between the north wall and the hoist house). Room to turn on the spot (a 6.5 m circle) and lay the gun on the yard; never the yard's lanes, the Kaue or the rail yard. The disc keeps the campaign's exfil beacon by the gate clear, and drive_no_go_hull keeps the hull's whole rectangle 1 m off it: the disc alone is tested on the footprint's sample points, about 3 m apart along the hull, and the merge review found a hull centred at (23.5, 3.4) covering the beacon; a larger disc (2.9 m) stopped the parked tank pivoting on the spot.",
     "stuka_target": [
       52.5,
       3.0,

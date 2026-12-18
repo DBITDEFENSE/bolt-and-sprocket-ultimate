@@ -1,0 +1,40 @@
+{
+  "tiger": {
+    "size_m": [3.60, 3.16, 10.8],
+    "paint": "c1a071",
+    "edge_m": 0.014,
+    "lod_tris": [18000, 8000, 3000],
+    "lod_surfaces": [18, 14, 11],
+    "lod_m": [25, 60],
+    "turret": [0, 1.91, 0.07],
+    "mantlet": [0, 2.27, -0.92],
+    "muzzle_z": -5.35,
+    "rear_z": 3.08,
+    "track_x": 1.415,
+    "track_width": 0.69,
+    "track_end": 2.50,
+    "wheel_count": 8,
+    "road_end": 1.92,
+    "axle_offset": 0.112,
+    "link_count": 72
+  },
+  "is2": {
+    "size_m": [3.12, 2.98, 13.10],
+    "paint": "82915b",
+    "edge_m": 0.014,
+    "lod_tris": [18000, 8000, 3000],
+    "lod_surfaces": [18, 14, 11],
+    "lod_m": [25, 60],
+    "turret": [0, 1.76, -0.34],
+    "mantlet": [0, 2.13, -1.48],
+    "muzzle_z": -6.52,
+    "rear_z": 3.30,
+    "track_x": 1.24,
+    "track_width": 0.57,
+    "track_end": 2.72,
+    "wheel_count": 6,
+    "road_end": 1.96,
+    "axle_offset": 0,
+    "link_count": 76
+  }
+}
