@@ -15,6 +15,8 @@ var _events: PackedStringArray = []
 var _game_t: float = 0.0
 var _max_min: float = MAX_GAME_MIN
 var _skip_to: StringName = &""
+var _lead: Player
+var _trail: Array[Vector3] = []
 
 
 func _init() -> void:
@@ -142,7 +144,19 @@ func _active() -> PackedStringArray:
 	return out
 
 
-## The human keeps up with the squad: a few metres behind the nearest living bot (or aboard during the sail).
+## A fixed offset can put the passive human directly in front of the lead bot on
+## stairs. Sample actual footsteps, never an arbitrary point inside a railing.
+func _physics_process(_delta: float) -> void:
+	if not is_instance_valid(_lead) or not _lead.is_on_floor():
+		return
+	var at := _lead.global_position
+	if _trail.is_empty() or at.distance_to(_trail.back()) > 0.45:
+		_trail.push_back(at)
+		if _trail.size() > 24:
+			_trail.pop_front()
+
+
+## The human keeps up with the squad behind the first living bot (or aboard during the sail).
 func _follow_lead() -> void:
 	if _p == null or not _p.is_alive():
 		return
@@ -156,6 +170,14 @@ func _follow_lead() -> void:
 		var b: Player = n as Player
 		if b != null and b.is_alive() and (best == null or b.player_id < best.player_id):
 			best = b
-	if best != null and _p.global_position.distance_to(best.global_position) > 6.0:
-		_p.global_position = best.global_position + Vector3(1.5, 0.3, 1.5)
-		_p.velocity = Vector3.ZERO
+	if _lead != best:
+		_lead = best
+		_trail.clear()
+	if best == null or _p.global_position.distance_to(best.global_position) <= 6.0:
+		return
+	for i in range(_trail.size() - 1, -1, -1):
+		var distance := _trail[i].distance_to(best.global_position)
+		if distance >= 2.8 and distance <= 5.5:
+			_p.global_position = _trail[i] + Vector3.UP * 0.05
+			_p.velocity = Vector3.ZERO
+			break

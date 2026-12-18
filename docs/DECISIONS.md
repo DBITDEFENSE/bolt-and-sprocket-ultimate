@@ -1544,3 +1544,5 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-464 | Bot flak priorities**. Let the pilot agent finish buying the selected air defence before it shops for optional wings or mine shafts. Keep costs and urgent sky defence unchanged.
 
 **T-465 | Ammo route and charge fixtures**. Probe both shoulders within use range and validate both sides of the arch trip. Give the Koloss a clear test lane after real pursuit and require a human hit.
+
+**T-470 | Curtain route**. Shift the Pier 2 link away from the post. Trail actual footprints so the simulated spectator cannot block the stairs for an entire act.

@@ -297,3 +297,7 @@ Updated gravelight/bots/bot_crossroads.gd. All 34 focused tests passed along wit
 ## Ammo route and charge fixtures
 
 smoke_ammo_box.gd counted six before the Deep. ammoGateB passed seven boxes including the west arch approach and TallyAmmo plus both other maps. The restock test now measures wall time as the shop does. smoke_brute_boss.gd used a lane through the taproom wall. kolossLaneA passed 32 checks including 65 damage to player one, knockdown and a wall stagger.
+
+## Curtain route
+
+The acceptance run stopped on the way to CurtainLever. The post blocked the navigation link and the synthetic player parked across the staircase. Rebuilt only that link in gen_map02.gd and map02.tscn. Updated smoke_letzte_fahrt.gd to sample prior steps. smoke_curtain_route passed twice without a rescue or teleport. Full repeat started in curtainFull. No egg data changed.
