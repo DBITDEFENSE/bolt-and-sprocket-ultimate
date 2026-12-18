@@ -240,7 +240,7 @@ func center() -> Vector3:
 	return c / maxf(1.0, float(samples.size()))
 
 
-## Checks the route in a loaded map: every sample on the navmesh, room for a body on both sides (walls by
+## Checks the route in a loaded map: every sample on a polygon or a walkable portal, room on both sides (walls by
 ## physics rays at knee and chest height), the open width near ring_width along most of it, and the loop walkable
 ## from sample to sample on the navmesh (no detours through a wall). Returns {ok, problems: PackedStringArray,
 ## min_width, mean_width, length}.
@@ -257,10 +257,12 @@ func validate_on(world: World3D) -> Dictionary:
 	for i: int in n:
 		var s: Vector3 = samples[i]
 		var c: Vector3 = NavigationServer3D.map_get_closest_point(nav, s + Vector3.UP * 0.3)
-		if Vector2(c.x - s.x, c.z - s.z).length() > 0.35 or absf(c.y - s.y) > 0.6:
-			problems.append("sample %d (%.1f, %.1f, %.1f) is off the navmesh (closest %.1f, %.1f, %.1f)" % [i, s.x, s.y, s.z, c.x, c.y, c.z])
-			continue
 		var t: Vector3 = tangent_at(cum[i])
+		if Vector2(c.x - s.x, c.z - s.z).length() > 0.35 or absf(c.y - s.y) > 0.6:
+			if not _walk_link(nav, space, s, t):
+				problems.append("sample %d (%.1f, %.1f, %.1f) is off the navmesh (closest %.1f, %.1f, %.1f)" % [i, s.x, s.y, s.z, c.x, c.y, c.z])
+				continue
+			c = s   # still measure width and detour here, not on the bank
 		var side: Vector3 = Vector3(-t.z, 0.0, t.x)
 		var w: float = 0.0
 		for sgn: float in [1.0, -1.0]:
@@ -291,6 +293,61 @@ func validate_on(world: World3D) -> Dictionary:
 	if n > 0 and float(narrow) / float(n) > 0.2:
 		problems.append("%d of %d samples narrower than 85%% of ring_width %.1f" % [narrow, n, ring_width])
 	return {"ok": problems.is_empty(), "problems": problems, "min_width": min_w, "mean_width": sum_w / maxf(1.0, float(n)), "length": _len}
+
+
+## The Deep joins inset bay polygons with horizontal walking links. A link
+## crossing the route, an unbound endpoint or a ladder is not a walking lane.
+static func _walk_link(nav: RID, space: PhysicsDirectSpaceState3D, s: Vector3, tangent: Vector3) -> bool:
+	for link: RID in NavigationServer3D.map_get_links(nav):
+		if not NavigationServer3D.link_get_enabled(link) or not NavigationServer3D.link_is_bidirectional(link):
+			continue
+		var a := NavigationServer3D.link_get_start_position(link)
+		var b := NavigationServer3D.link_get_end_position(link)
+		if absf(a.y - b.y) > 0.05 or absf((b - a).normalized().dot(tangent)) < 0.99:
+			continue
+		if s.distance_to(Geometry3D.get_closest_point_to_segment(s, a, b)) > 0.05:
+			continue
+		var query := NavigationPathQueryParameters3D.new()
+		query.map = nav
+		query.navigation_layers = 0xFFFFFFFF
+		query.start_position = a
+		query.target_position = b
+		var result := NavigationPathQueryResult3D.new()
+		NavigationServer3D.query_path(query, result)
+		# Require this exact link on a complete path. A partial path or a
+		# nearby alternate route must never validate an unconnected link.
+		if result.path_rids.has(link) and result.path.size() >= 2 \
+				and result.path[0].distance_to(a) <= 0.15 and result.path[-1].distance_to(b) <= 0.15 \
+				and _walk_clear(space, a, b):
+			return true
+	return false
+
+
+static func _walk_clear(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3) -> bool:
+	var body := CapsuleShape3D.new()
+	body.radius = 0.35
+	body.height = Player.STAND_HEIGHT
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = body
+	q.collision_mask = Player.MASK_MOVE & ~Zombie.LAYER_ZBODY
+	q.transform = Transform3D(Basis.IDENTITY, a + Vector3.UP * (body.height * 0.5 + 0.02))
+	if not space.intersect_shape(q, 1).is_empty():
+		return false
+	q.motion = b - a
+	if space.cast_motion(q)[0] < 1.0:
+		return false
+	# Sweep alone would accept open air. Check support at both endpoints
+	# and every tenth of a metre, either side of a seam between floor slabs.
+	var count := ceili(a.distance_to(b) / 0.1)
+	var margin := (b - a).normalized() * 0.01
+	for i: int in count + 1:
+		var at := a.lerp(b, float(i) / count)
+		for foot: Vector3 in [at - margin, at + margin]:
+			var ray := PhysicsRayQueryParameters3D.create(foot + Vector3.UP * 0.1, foot - Vector3.UP * 0.1, Zombie.LAYER_WORLD)
+			var hit := space.intersect_ray(ray)
+			if hit.is_empty() or hit.normal.y < 0.9:
+				return false
+	return true
 
 
 func _seg_index(t: float) -> int:
