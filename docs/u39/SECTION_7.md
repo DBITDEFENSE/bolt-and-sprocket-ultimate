@@ -1,4 +1,4 @@
-# Verification in progress
+# One Front verification
 
 ## Reproducing the checks
 
@@ -26,6 +26,7 @@ See the [run command](../WORLD_LINKS.md#regression-checks). Tables show team dow
 
 - Initial joined [normal run](soak_before.csv) ended on 10. No invulnerability. The original build predates the cross-district errand guard.
 - Initial joined [protected diagnostic](soak_before_protected.csv) recorded rounds 1 through 18. On 19 the three bots had bled out. At the five-minute diagnostic the protected scripted player was surrounded at (21.1, 0, 23.9) with 26 active enemies and another 38 pending. The boss and attackers had paths to that exact location. Stopped that stalled synthetic run. This was neither a completed wave nor a drift in the alive count.
+- The [repeat ordinary run](soak_after.csv) reached 31 on the same seed with three veteran bots and the realistic scripted player. Rounds 1 through 30 totalled 89 transitions to downed and 757,397 gross Scrip. The end marker for 31 is excluded. The final wave recorded three downs, 10,465 gross Scrip and a 10.40 ms median tick (16.30 ms p95). This run predates the last networking changes. One successful seed does not predict general balance.
 - For a separate stress pair replace `--scenario=player3 --player-kit=realistic` with `--scenario=botmode --bots=3 --god --player-kit=bots`. The player bot buys, changes weapons and helps teammates. No skipped waves. Protection applies to the local slot. Do not count those results as ordinary survival.
 
 ## Both quest paths
@@ -93,3 +94,15 @@ The [earlier split view](SECTION_3.md) recorded 23.15 ms median, 37.82 ms p95 an
 ## Network follow-up
 
 The first repeat with the smaller state envelope passed the split match, fighter, passenger gunnery and underground rail between two local processes. None of the four host logs repeated the oversized packet warnings. Seven ObjectDB instances were left alive on each host exit. GUT passed 66/66 network, snapshot and lobby cases with 970 assertions. A separate late-entry test loads the map twice on the guest, with a deliberate drop between visits.
+
+## Late-round bot investigation
+
+The [protected four-agent repeat](soak_after_agents.csv) passed the previous round-seven blockage. By 660 seconds into round 24 all three teammates were out. The invulnerable lead was still moving with 24 active and 10 queued. Enemies could reach and attack it. This is a partial diagnostic, separate from the completed ordinary run. The engine reported one freed target in the melee scan and navigation polygon warnings. The regression now frees targets between perception and action and verifies that nearby counts, threat and melee exclude them. The focused bot and networking run passed 80/80 tests with 1,309 assertions.
+
+## Earlier smoke coverage
+
+The [209-scene preflight](REGRESSIONS.md) had 180 direct passes. All 29 exceptions returned passing results in follow-up runs, including a new full rocket intercept. The Jakub and map-detail repeats cover only the affected cases. The full list has not been rerun on a single final commit.
+
+## Mid-match entry and reconnect
+
+The host previously lost the returning guest shortly after restoring its body. Shortening ENet timeouts immediately after a blocking load was unsafe. The second visit now waits out the configurable six-second drain, then moves to another mine spawn. In seatVisitH the host saw seat 2 connect, drop and return. It received the new position (197, 0, 179.7) after the client checked round 14, the mine gate, Scrip, the drop flag and the assigned body. Seven ObjectDB instances remained at exit. Earlier native failures had no symbolized stack, so this test cannot rule out every driver or allocator issue.

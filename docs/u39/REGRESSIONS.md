@@ -1,7 +1,7 @@
 # Regression ledger
 
-First run pinned to 79828d553. 192 of 209 reported. Subsequent checks are separate launches on changed files. Original results are preserved. See the [repair notes](../ETHAN_PLAYTEST.md) for scope. This is not a fresh all-green run on a single build.
-The first run has 165 passes, 26 failures, 1 unparsed results and 0 timeouts. 25 focused follow-ups returned a passing result.
+First run pinned to 79828d553. 209 of 209 reported. Subsequent checks are separate launches on changed files. Original results are preserved. See the [repair notes](../ETHAN_PLAYTEST.md) for scope. This is not a fresh all-green run on a single build.
+The first run has 180 passes, 28 failures, 1 unparsed results and 0 timeouts. 29 focused follow-ups returned a passing result.
 
 | Scene | First result | Seconds | Follow-up log | Follow-up result |
 | --- | --- | ---: | --- | --- |
@@ -102,7 +102,7 @@ The first run has 165 passes, 26 failures, 1 unparsed results and 0 timeouts. 25
 | smoke_landscape | PASS | 102.07 |  |  |
 | smoke_late_kit | PASS | 71.25 |  |  |
 | smoke_launcher | PASS | 56.26 |  |  |
-| smoke_letzte_fahrt | FAIL | 3375.21 | curtainFullReviveD | FAIL |
+| smoke_letzte_fahrt | FAIL | 3375.21 | curtainFullReviveE | PASS |
 | smoke_lf_start | PASS | 61.89 |  |  |
 | smoke_lobby | PASS | 116.33 |  |  |
 | smoke_low_g | PASS | 72.36 |  |  |
@@ -172,7 +172,7 @@ The first run has 165 passes, 26 failures, 1 unparsed results and 0 timeouts. 25
 | smoke_sail | PASS | 123.41 |  |  |
 | smoke_score_pressure | FAIL | 51.23 | scoreVariable | PASS |
 | smoke_sherman | FAIL | 205.65 | shermanB | PASS (new round 25) |
-| smoke_shop_floors | FAIL | 477.82 |  |  |
+| smoke_shop_floors | FAIL | 477.82 | engine | PASS |
 | smoke_shove | PASS | 73.81 |  |  |
 | smoke_signal_door | PASS | 86.3 |  |  |
 | smoke_slender | PASS | 116.16 |  |  |
@@ -195,5 +195,22 @@ The first run has 165 passes, 26 failures, 1 unparsed results and 0 timeouts. 25
 | smoke_tv_landing | PASS | 64.14 |  |  |
 | smoke_tv_station | PASS | 64.62 |  |  |
 | smoke_u19_box | PASS | 79.51 |  |  |
+| smoke_u28_jakub_breakouts | PASS | 230.31 |  |  |
+| smoke_u28_power_carry | PASS | 150.44 |  |  |
+| smoke_u28_tonic_places | FAIL | 81.46 | tonicFixB | PASS |
+| smoke_u36_deep | PASS | 171.76 |  |  |
+| smoke_undertow | PASS | 59.69 |  |  |
+| smoke_v2_intercept | FAIL | 253.7 | interceptLatest | PASS |
 | smoke_v2_online | PASS | 163.48 |  |  |
+| smoke_v2_pressure | PASS | 58.48 |  |  |
+| smoke_vo | PASS | 257.81 |  |  |
+| smoke_weapon_bar | PASS | 66.16 |  |  |
+| smoke_weapon_grips | PASS | 44.4 |  |  |
+| smoke_weapon_locker | PASS | 112.94 |  |  |
 | smoke_webrtc | PASS | 316.43 |  |  |
+| smoke_wind_tunnel | PASS | 55.72 |  |  |
+| smoke_wing_walk | PASS | 68.98 |  |  |
+| smoke_world_routes | PASS | 65.37 |  |  |
+| smoke_wreck_collapse | PASS | 60.53 |  |  |
+| smoke_wreck_pilot | PASS | 67.36 |  |  |
+| smoke_zombie_anim | PASS | 79.85 |  |  |

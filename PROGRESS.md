@@ -255,3 +255,7 @@ Checkpoint: 2026-12-17. Section 7. Check seatVisitE, denseOnline and the new ful
 ## Section 7 integration checkpoint
 
 Checkpoint: 2026-12-17. Check the new two-peer reserve smoke after the second map load, integrate Ethan's shop and bot fixes, then refresh the joined run ledger.
+
+## Section 7 integration checkpoint
+
+Checkpoint: 2026-12-17. Merge the section 7 evidence and late-entry fix into u39-09. Confirm the full unit result, film and morning handoff before publication.
