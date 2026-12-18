@@ -14,7 +14,7 @@ def test_page_builds_with_coverage(sandbox, tmp_path, monkeypatch):
     data = review.gather()
     assert data["total"] == len(data["rows"]) > 2000
     assert data["cov_actor"]["testactor"]["total"] == len([r for r in data["rows"] if r["char"] == "DUT"])
-    assert "gl:DUT" in data["cov_char"] and "bs:sprocket" in data["cov_char"]
+    assert "gl:DUT" in data["cov_char"]
     html = open(review.build(), encoding="utf-8").read()
     assert "Coverage per actor" in html and "/*DATA*/null" not in html
     assert (tmp_path / "rv" / ".gdignore").exists()

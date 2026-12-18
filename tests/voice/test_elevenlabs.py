@@ -182,7 +182,7 @@ def test_language_codes():
     assert E.detect_lang("Der Hafen ist gesperrt.") == "de" and E.detect_lang("Get down") == ""
 
 
-def test_priority_groups():
+def test_priority_groups(bs_line):
     by = {ln.file_id: ln for ln in V.collect_gl()}
     assert E.group_of(by["OPR_ROUND_START_01"]) == 3
     assert E.group_of(by["DUT_RELOAD_01"]) == 6
@@ -190,14 +190,15 @@ def test_priority_groups():
     assert E.group_of(by["BNT_DUT_PEG_01_p0"]) == 2
     assert E.group_of(V.Line("VOL_FTD_03", "VOL_FTD_03", "gl", "VOL", "x", "FTD", "calm", "", "r")) == 1
     assert E.group_of(V.Line("DUT_GL1_03", "DUT_GL1_03", "gl", "DUT", "x", "GL1", "calm", "", "r")) == 1
-    assert E.group_of(V.collect_fp()[0]) == 7 and E.group_of(V.collect_bs()[0]) == 8
+    assert E.group_of(V.collect_fp()[0]) == 7 and E.group_of(bs_line) == 8
     assert E.parse_group("barks") == 6 and E.parse_group("2") == 2
 
 
 def test_every_line_has_a_voice_or_a_reason():
-    """Every line id in the three games maps to a cast entry with an ElevenLabs voice, or says why it has none."""
+    """Every line id in this project (the game and The Fine Print's script) maps to a cast entry with an ElevenLabs
+    voice, or says why it has none."""
     cast = V.load_cast()
-    lines = V.collect_gl() + V.collect_fp() + V.collect_bs()
+    lines = V.collect_gl() + V.collect_fp()
     assert len(lines) > 5000
     bad = []
     for ln in lines:

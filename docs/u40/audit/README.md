@@ -58,7 +58,7 @@ The owner pasted section 2 of UPDATE 41 during section 0 (T-519). These three no
 | `gap_consumable_runtime.md` | How a consumable and a chosen piece of equipment run inside a match |
 | `gap_host_ledger_exit_paths.md` | What the host records for each player, and what is saved on each way out of a match |
 | `gap_history_save_volume.md` | How big the match history and the grown profile get, and where the history lives |
-| `gap_unlock_attachment_table.md` | Every existing unlock, curve and cap, and every attachment option with its numbers (not written yet when this index was committed) |
+| `gap_unlock_attachment_table.md` | Every existing unlock, curve and cap, and every attachment option with its numbers |
 | `gap_boss_registry.md` | One list of boss ids, and who a hit and a kill on a boss belong to |
 | `gap_web_save_and_budget.md` | The web build's save and download cost, and a frame budget the first map can pass |
 | `gap_the_bar_a8_seams.md` | What the scorecard in docs/THE_BAR.md asks of the egg and of new features, the size of Part B, and what the ideas in A8 can stand on |
