@@ -78,7 +78,8 @@ const LINKS: Array = [
 	[Vector3(9.6, CATY, 34), Vector3(10.4, CATY, 34), "D_PENHALL"],
 	[Vector3(17, 0, 41.6), Vector3(17, 0, 42.4), "D_PENHALL"],
 	[Vector3(42, 0, 41.6), Vector3(42, 0, 42.4), "D_PENHALL"],
-	[Vector3(17, 0, 49.6), Vector3(17, 0, 50.4), "D_PENHALL"],
+	# Cross the two pier regions west of the light pole at (17,50).
+	[Vector3(16, 0, 49.6), Vector3(16, 0, 50.4), "D_PENHALL"],
 	[Vector3(42, 0, 49.6), Vector3(42, 0, 50.4), "D_PENHALL"],
 	[Vector3(51, CATY, 41.6), Vector3(51, CATY, 42.4), "D_PENHALL"],
 	[Vector3(51, CATY, 49.6), Vector3(51, CATY, 50.4), "D_PENHALL"],

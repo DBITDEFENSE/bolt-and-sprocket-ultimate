@@ -1600,3 +1600,7 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-478 | Helvetia cabinet works**. Keep the price readable on a brass strip, cap sign brightness and hide the local lamp beyond 17 m. Three mesh budgets and a common vending cycle with moving levers, needles or blades give each tonic an identity without thirty shadow lights.
 
 **T-479 | Two district packs**. Detect the browser's split install before loading the first district and retain that fact. Otherwise a cached Inn can fool the pack loader into skipping the valley. Keep the shared cabinet files in one delayed game pack. Add a split occupancy option to the existing benchmark.
+
+**T-470 | Curtain route**. Shift the Pier 2 link away from the post. Trail actual footprints so the simulated spectator cannot block the stairs for an entire act.
+
+**T-476 | Balloon timing regression**. Sample turret-only behavior at 40 seconds before the faster ship changes phases. Compare each crew count to the same solo battery and keep the manual stations under test.
