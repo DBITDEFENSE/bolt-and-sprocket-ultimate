@@ -451,8 +451,8 @@ static func _church_inside(g: Object) -> void:
 	_box(g, "KryptaWellE", Vector3(st.end.x, 0.0, st.position.y), Vector3(st.end.x + 0.3, 0.95, st.end.y + 0.3), "cellar_stone")
 	_box(g, "KryptaScreenE", Vector3(st.end.x + 0.1, 0.95, st.position.y), Vector3(st.end.x + 0.2, 2.6, st.end.y + 0.2), "iron", false).set_meta("no_mantle", true)
 	# the chancel: its raised floor through the arch, one step down into the nave
-	_box(g, "KirChorFloor", Vector3(NAVE.end.x - W, 0.0, CHANCEL.position.y + W), Vector3(CHANCEL.end.x - W, CHANCEL_Y, CHANCEL.end.y - W), "cellar_floor").set_meta("surface", "stone")
-	_box(g, "KirChorStep", Vector3(NAVE.end.x - W - 0.8, 0.0, -49.0), Vector3(NAVE.end.x - W, 0.15, -44.6), "cellar_floor").set_meta("surface", "stone")
+	_chancel_tread(g, "KirChorFloor", Vector3(NAVE.end.x - W, 0.0, CHANCEL.position.y + W), Vector3(CHANCEL.end.x - W, CHANCEL_Y, CHANCEL.end.y - W))
+	_chancel_tread(g, "KirChorStep", Vector3(NAVE.end.x - W - 0.8, 0.0, -49.0), Vector3(NAVE.end.x - W, CHANCEL_Y * 0.5, -44.6))
 	# pews: one collider per row and block (back and seat), the tipped ones low
 	for px: float in PEW_ROWS:
 		for blk: int in 2:
@@ -477,6 +477,26 @@ static func _church_inside(g: Object) -> void:
 	_box(g, "KirPulpitFoot", Vector3(PULPIT.x - 0.4, 0, PULPIT.y - 0.4), Vector3(PULPIT.x + 0.4, NAV_SOLID_H, PULPIT.y + 0.4), "stone", false).set_meta("no_mantle", true)
 	_box(g, "KirAltar", Vector3(ALTAR.position.x, CHANCEL_Y, ALTAR.position.y), Vector3(ALTAR.end.x, CHANCEL_Y + 1.0, ALTAR.end.y), "stone", false)
 	_box(g, "KirReredos", Vector3(ALTAR.end.x + 0.05, CHANCEL_Y, -48.6), Vector3(CHANCEL.end.x - W, 4.6, -45.0), "furniture", false).set_meta("no_mantle", true)
+
+
+## Both stone risers face west into the aisle. Keep the squared stone art,
+## but slope the approach so capsules can follow the existing walk uphill.
+static func _chancel_tread(g: Object, id: String, a: Vector3, b: Vector3) -> void:
+	var tread := _box(g, id, a, b, "cellar_floor")
+	tread.set_meta("surface", "stone")
+	var cs := tread.find_children("*", "CollisionShape3D", false, false)[0] as CollisionShape3D
+	var half := (cs.shape as BoxShape3D).size * 0.5
+	var hull := ConvexPolygonShape3D.new()
+	var points := PackedVector3Array()
+	# 0.38 m run per 0.15 m rise, including the part under the lower step.
+	var run := (b.y - a.y) * 0.38 / 0.15
+	for z: float in [-half.z, half.z]:
+		points.append(Vector3(-half.x - run, -half.y, z))
+		points.append(Vector3(half.x, -half.y, z))
+		points.append(Vector3(half.x, half.y, z))
+		points.append(Vector3(-half.x, half.y, z))
+	hull.points = points
+	cs.shape = hull
 
 
 static func _pew_listed(list: Array, px: float, blk: int) -> bool:

@@ -353,3 +353,7 @@ gravelight/tools_src/smoke_story_props.gd and smoke_strike_routes.gd. The first 
 ## Keep the crew together during Letzte Fahrt
 
 Updated bot actions, aim, economy and egg planning. The nine bot suites passed 159 tests with 1,491 assertions. After four wipes the full 16-step Letzte Fahrt smoke passed on curtainFullReviveE. This accelerated fixture uses a protected non-shooting human with limited revives and permits the captain key timeout.
+
+## Walkable church thresholds and wreck
+
+Updated gen_map00, gen_map00_church and map00.tscn. Replayed the same 3944980728 shop walk seed. The result improved from 38 of 42 used to 42 of 42 across the 48-shop map with 40 stacked shops.

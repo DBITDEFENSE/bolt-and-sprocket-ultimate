@@ -1572,3 +1572,5 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-504 | Validate both sources of story props and quote the route result clearly**. Count the Tally Room letter and chapel drawing alongside nine JSON props. Preserve identifier uniqueness and archive assertions. Print unambiguous result tokens for both tests.
 
 **T-507 | Keep the crew together during Letzte Fahrt**. Keep armed cover during the diesel and boarding steps. Prioritize the rally over optional shopping and avoid using Undertow as a melee fallback in dry aisles.
+
+**T-508 | Walkable church thresholds and wreck**. Bridge the 15 cm church thresholds and bevel the wreck collision in the generator and checked-in Inn scene to keep bots from stalling at shops.
