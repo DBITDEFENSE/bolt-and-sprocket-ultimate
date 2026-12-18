@@ -97,7 +97,7 @@ The first repeat with the smaller state envelope passed the split match, fighter
 
 ## Late-round bot investigation
 
-The [protected four-agent repeat](soak_after_agents.csv) passed the previous round-seven blockage. By 660 seconds into round 24 all three teammates were out. The invulnerable lead was still moving with 24 active and 10 queued. Enemies could reach and attack it. This is a partial diagnostic, separate from the completed ordinary run. The engine reported one freed target in the melee scan and navigation polygon warnings. The regression now frees targets between perception and action and verifies that nearby counts, threat and melee exclude them. The focused bot and networking run passed 80/80 tests with 1,309 assertions.
+The [protected four-agent repeat](soak_after_agents.csv) passed the previous round-seven blockage. By 660 seconds into round 24 all three teammates were out. The invulnerable lead was still moving with 24 active and 10 queued. Enemies could reach and attack it. The diagnostic hit its 150-game-minute limit on 24. The final sampled wave had 9 alive and 0 queued at 2,520 seconds. The last CSV row is partial. Across the run there were 46 downs and 449,776 gross Scrip. Round 24 alone took 154,465 ticks, with a median of 10.08 ms and a p95 of 16.19 ms. The runner's PASS confirms that it logged the run. Only the ordinary run completed the round-30 target. The engine reported one freed target in the melee scan and navigation polygon warnings. The regression now frees targets between perception and action and verifies that nearby counts, threat and melee exclude them. The focused bot and networking run passed 80/80 tests with 1,309 assertions.
 
 ## Earlier smoke coverage
 
@@ -121,7 +121,8 @@ These measurements used a single 1920 x 1080 Vulkan view from Kaltenbrunn on an 
 | --- | ---: | ---: | ---: | ---: |
 | 12 s fixed horde with breakdown | 41.4 | 16.9 | 69.1 ms | 12 / 12 |
 | 20 s live wave with the Sherman | 38.8 | 16.2 | 82.1 ms | 16 / 12 |
+| Same live command after the long soak and other smokes ended | 73.0 | 26.4 | 82.1 ms | 16 / 12 |
 
-The live run used the previous perf_marks command with --live --secs=20 and no --breakdown. Two light unpairing errors and one object leak appeared at shutdown. The frame budget remains unmet. Browser play, real min-spec hardware and an Internet lobby remain unmeasured.
+The live run used the previous perf_marks command with --live --secs=20 and no --breakdown. Two light unpairing errors and one object leak appeared at shutdown. The repeat on 10bc845ff had just the full unit process alongside it. It exceeded 60 on average and missed the frame pacing target. Do not attribute that difference to the idle guard. In the repeat Peg reported Cylinder2 and Cylinder3 unreachable in the forced split. Check the valley gramophone quest with gates opened during a normal playthrough. Browser play, real min-spec hardware and an Internet lobby remain unmeasured.
 
 A separate --probe --breakdown run advanced the dormant heavy before model selection. After T-513 the same input recorded 287 frames and 720 physics steps without script errors. The profile attributed 3.502 ms per physics tick to three bot brains and 1.645 ms to 32 zombie nodes. The latter also used 1.345 ms per rendered frame. The 238 flickering lights took 0.522 ms per rendered frame. These timings include profiler overhead. The two armour suites passed four tests with 104 assertions. The encounter smoke passed crossfire, movement, Sherman penetration, a single payout and teardown.
