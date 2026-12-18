@@ -101,7 +101,7 @@ The [protected four-agent repeat](soak_after_agents.csv) passed the previous rou
 
 ## Earlier smoke coverage
 
-The [209-scene preflight](REGRESSIONS.md) had 180 direct passes. All 29 exceptions returned passing results in follow-up runs, including a new full rocket intercept. The Jakub and map-detail repeats cover only the affected cases. The full list has not been rerun on a single final commit.
+The [209-scene preflight](REGRESSIONS.md) had 180 direct passes. All 29 exceptions returned passing results in follow-up runs, including a new full rocket intercept. The final Jakub repeat completed GIVE, NOT YET and CARRY. The full map-detail repeat passed 125 checks. The full list has not been rerun on a single final commit.
 
 ## Mid-match entry and reconnect
 
@@ -110,3 +110,18 @@ The host previously lost the returning guest shortly after restoring its body. S
 ## Navigation baseline
 
 The first integrated unit run flagged the two old navigation fingerprints in test_map00_art. Comparing a643a16bc against its parent showed 5, 6 and 5 vertex moves across the well meshes. All 2,078, 1,923 and 2,083 polygon index lists are identical. No duplicate points or flipped polygon areas appeared in any of the three regions. The shop walk used all 42 targets. The updated map art and egg guard checks passed all 13 tests with 652 assertions. A separate integrated run passed all 100 tests covering locomotion, bots, the egg guard, online state and snapshots.
+
+## Merged checkout and live pacing
+
+The off-screen launcher path on master f2ad7d82f drew its posed menu in 5.52 seconds from menu setup. Six ObjectDB instances remained at exit. The release-seat repeat also passed after a second connection and real inbound movement. The host reported seven leaked instances.
+
+These measurements used a single 1920 x 1080 Vulkan view from Kaltenbrunn on an RTX 5090, two players per district, the low preset, midnight, seed 39, three bots and round 25. Other headless tests were running. Different workloads prevent direct comparisons.
+
+| Workload | Mean FPS | 1% low | Worst frame | Zombies at end, Inn / valley |
+| --- | ---: | ---: | ---: | ---: |
+| 12 s fixed horde with breakdown | 41.4 | 16.9 | 69.1 ms | 12 / 12 |
+| 20 s live wave with the Sherman | 38.8 | 16.2 | 82.1 ms | 16 / 12 |
+
+The live run used the previous perf_marks command with --live --secs=20 and no --breakdown. Two light unpairing errors and one object leak appeared at shutdown. The frame budget remains unmet. Browser play, real min-spec hardware and an Internet lobby remain unmeasured.
+
+A separate --probe --breakdown run advanced the dormant heavy before model selection. After T-513 the same input recorded 287 frames and 720 physics steps without script errors. The profile attributed 3.502 ms per physics tick to three bot brains and 1.645 ms to 32 zombie nodes. The latter also used 1.345 ms per rendered frame. The 238 flickering lights took 0.522 ms per rendered frame. These timings include profiler overhead. The two armour suites passed four tests with 104 assertions. The encounter smoke passed crossfire, movement, Sherman penetration, a single payout and teardown.
