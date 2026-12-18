@@ -137,7 +137,12 @@ func _run() -> void:
 	if door != null:
 		var rest: float = door.angle
 		await _walk(Vector3(11.75, 3.85, 8.0), Vector3(11.75, 3.85, 4.5), 2.0)
-		_check(door.angle > rest + 15.0, "Room 2's door swung open as the player came through (%.0f -> %.0f deg)" % [rest, door.angle])
+		# The wider leaf rests at 96 degrees and opens to 106. Check real
+		# travel beyond the draught and the visible hinge at full swing.
+		var leaf := door.get_node("Leaf") as Node3D
+		_check(door.angle > rest + 5.0 and absf(door.angle - door.open_deg) < 1.0
+			and absf(rad_to_deg(leaf.rotation.y) - door.open_deg) < 1.0,
+			"Room 2's door swung open as the player came through (%.0f -> %.0f deg)" % [rest, door.angle])
 	# ---- footprints in the snow
 	var fp: SnowFootprints = map.get_node_or_null("SnowFootprints") as SnowFootprints
 	_check(fp != null, "SnowFootprints on the map")

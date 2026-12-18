@@ -321,3 +321,15 @@ In tools_src/smoke_letzte_fahrt.gd the first revised full run reached step 8 of 
 ## Flood and boarding isolation
 
 The pinned map02 smoke measured a x1.00 walker without checking whether it survived bot fire. The isolated repeat measured a living walker and human at x0.55 and finished the live waves with all three bots. The Act I scene printed PASS then hit a parse error in a pending threaded load on teardown. The new check confirmed the Act II PackedScene could instantiate, then exited cleanly. Files are gravelight/tools_src/smoke_map02.gd and smoke_map04a_world.gd.
+
+## Rail yard clearance
+
+gravelight/maps/map01_kaltenbrunn/map01.tscn and gravelight/tools_src/gen_map01.gd now face the yard plate north. Repeated smoke_map_detail for map01 at seed 297517881. Packmule clearance 3.0 m, 27/27 checks with three leaked objects at shutdown.
+
+## Lakebed burrow formation
+
+gravelight/world/map04/groom_controller.gd, data/gravelight/map04c.json and gravelight/tools_src/smoke_map04c.gd. The old test assumed one player while teammates moved onto the salt. Clamping a point by a berm could also violate the targeting radius. smoke_map04c passed twice through the Act IV transition, with 6/6 burrows around one player, then three for each person. The existing ObjectDB shutdown warning remained.
+
+## Room 2 hinge travel
+
+gravelight/tools_src/smoke_polish.gd. Verified the hinge and visible leaf both reached 106 degrees from 96, using the original seed 2959010461. 29/29 checks, exit zero and empty stderr. No change to the door.
