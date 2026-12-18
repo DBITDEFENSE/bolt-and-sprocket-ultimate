@@ -381,3 +381,15 @@ func test_dome_args_and_whitelist() -> void:
 func test_jakub_comes_online() -> void:
 	var c: Dictionary = GLData.load_json("res://data/gravelight/companion_jakub.json")
 	assert_true(bool(c.get("online", false)), "online co-op: he breaks out and joins (host-simulated)")
+
+func test_playing_reserves_require_explicit_host_and_joined_map() -> void:
+	var row := {"map_id":"front_inn","status":"playing","fill_bots":true,"players":[{"pid":1,"reserve":true}]}
+	assert_true(LobbyService.offers_reserve(row))
+	row.players[0].pid = 2
+	assert_false(LobbyService.offers_reserve(row))
+	row.players[0].pid = 1
+	row.map_id = "map01_kaltenbrunn"
+	assert_false(LobbyService.offers_reserve(row))
+	row.map_id = "front_valley"
+	row.fill_bots = false
+	assert_false(LobbyService.offers_reserve(row))

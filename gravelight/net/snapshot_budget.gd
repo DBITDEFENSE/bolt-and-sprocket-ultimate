@@ -10,11 +10,18 @@ var _history: Dictionary = {}
 var seq := 0
 
 
-static func pack_world(world: Dictionary) -> Dictionary:
+static func pack_world(world: Dictionary, joined := false) -> Dictionary:
 	var raw := var_to_bytes(world)
 	if raw.size() < 640 or raw.size() > WORLD_MAX:
 		return world
 	var zipped := raw.compress(FileAccess.COMPRESSION_FASTLZ)
+	# Both districts share the state packet. Try denser compression only
+	# when the fast path would exceed the datagram budget. Old maps keep
+	# their wire format. Each packet remains independently decodable.
+	if joined and zipped.size() + 80 > PAYLOAD:
+		var compact := raw.compress(FileAccess.COMPRESSION_ZSTD)
+		if not compact.is_empty() and compact.size() + 80 < mini(raw.size(), zipped.size()):
+			return {"packed":compact, "length":raw.size(), "z":true}
 	if zipped.is_empty() or zipped.size() + 80 >= raw.size():
 		return world
 	return {"packed":zipped, "length":raw.size()}
@@ -29,7 +36,7 @@ static func unpack_world(envelope: Dictionary) -> Dictionary:
 	var packed: PackedByteArray = envelope.packed
 	if n <= 0 or n > WORLD_MAX or packed.is_empty() or packed.size() >= n:
 		return {}
-	var raw := packed.decompress(n, FileAccess.COMPRESSION_FASTLZ)
+	var raw := packed.decompress(n, FileAccess.COMPRESSION_ZSTD if envelope.get("z",false) else FileAccess.COMPRESSION_FASTLZ)
 	if raw.size() != n:
 		return {}
 	var value: Variant = bytes_to_var(raw)

@@ -1646,3 +1646,9 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-503 | Music envelope timing**. Measure the score and ducking against actual simulation time. Uncapped headless idle frames can be much shorter than a sixtieth of a second.
 
 **T-504 | Validate both sources of story props and quote the route result clearly**. Count the Tally Room letter and chapel drawing alongside nine JSON props. Preserve identifier uniqueness and archive assertions. Print unambiguous result tokens for both tests.
+
+**T-499 | District packet sizes**. Keep the classic FastLZ envelope. On a joined match try Zstandard if the fast encoding exceeds the existing datagram budget and use it only if smaller. Each snapshot decodes independently with the same size bound.
+
+**T-505 | Active match invitations**. Offer a fresh player a live AI body through an exact One Front code when Fill Bots is enabled. Never offer a dropped person's seat, passengers or incapacitated bots. Keep Quick Match and the classic maps closed after start. Reconnect still requires the same token.
+
+**T-506 | Restoration order**. Hold fast snapshots until the guest reports loaded. Do not replace the saved position or inventory with the client's initial spawn. Allow the joined scene extra ENet loading time in net.json and defer disconnect teardown until polling finishes. Restore ordinary timeouts after loading.

@@ -221,7 +221,7 @@ withdrawals move Scrip through the host).
 - A rejoin restores your body, gear, the round, Scrip, perks, the doors, the boards, the zombies alive and the quest
   state; small effects that were already running when you dropped (a power-up glinting on the ground, a dynamic
   world object spawned while you were away) may be missing until they change again.
-- Joining a match that has already started is only possible as a rejoin (within 60 s of a drop).
+- Classic games only allow a returning player within 60 s of a drop. In One Front an exact lobby code can also claim an available original bot seat.
 - The desktop build needs the `addons/webrtc` extension (webrtc-native, MIT; Windows and Linux 64-bit are included);
   the browser build has WebRTC built in. Without the extension, online lobbies say so and LAN still works.
 - Up to 4 players (humans + bots).
@@ -297,3 +297,9 @@ always fetched fresh and an old one never sticks).
 **Running it yourself.** `tools/build_web.sh` builds `build/web/`; `tools/serve_web.sh` serves it on
 http://127.0.0.1:8060/; `tools/deploy_web.sh` puts it on Vercel (one-time `npx vercel login`; set `CZ_PASSWORD`
 in the Vercel project to put the site behind a password; without it the site is open).
+
+## Joining a running One Front match
+
+Enable Fill Bots before the match and share the exact code with a friend. After the host has loaded, a new player can take a standing bot's position, character, Scrip and equipment. If the bot is a passenger or down, try after the next lobby refresh. Browse and Quick Match skip matches in progress.
+
+The server accepts each original bot seat once. A disconnect does not advertise a new opening. Use Rejoin with the original session within the normal grace period. A new player cannot inherit a disconnected human's seat or their claim to the bell weapon.

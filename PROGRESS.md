@@ -1,6 +1,8 @@
 # PROGRESS
 
-RESUME HERE: 2026-12-17. Section 7. Check seatVisitE, denseOnline and the new full-squad regression. Rerun GUT on u39-09 after merging the navigation readiness fix. Finish the standard and protected runs and five-shot film.
+RESUME HERE: 2026-12-17. Check the new two-peer reserve smoke after the second map load, integrate Ethan's shop and bot fixes, then refresh the joined run ledger.
+
+T-499, T-505, T-506. Split, rail, fighter and bomber two-peer repeats passed. Joined lobbies admit exact-code guests into eligible AI seats. Live state waits for scene readiness. See docs/u39/SECTION_7.md.
 
 All original 19 joined scenes passed. See docs/u39/SECTION_7.md for real-time and fixed camera results and docs/u39/REGRESSIONS.md for the separate preflight and repeats.
 

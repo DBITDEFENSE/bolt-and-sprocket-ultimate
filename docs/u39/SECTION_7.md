@@ -89,3 +89,7 @@ The 1080p Low fixture frontSplitP confirmed that the camera is on the player occ
 | R25 split | 22.97 | 37.71 | 661 |
 
 The [earlier split view](SECTION_3.md) recorded 23.15 ms median, 37.82 ms p95 and 942 draws. The similar wall times show why draw calls alone cannot establish a frame rate gain. The two cameras have different occlusion policies. The live39 escort landed at (471.44, 0, 179.64) with 74 health, no bailout or lost aircraft.
+
+## Network follow-up
+
+The first repeat with the smaller state envelope passed the split match, fighter, passenger gunnery and underground rail between two local processes. None of the four host logs repeated the oversized packet warnings. Seven ObjectDB instances were left alive on each host exit. GUT passed 66/66 network, snapshot and lobby cases with 970 assertions. A separate late-entry test loads the map twice on the guest, with a deliberate drop between visits.

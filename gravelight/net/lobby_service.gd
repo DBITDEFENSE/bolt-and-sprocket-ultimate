@@ -411,9 +411,33 @@ func join(code: String) -> void:
 			if state != State.JOINING:
 				return
 			if not ok or not (result is Dictionary):
-				_fail(friendly(e if e != "" else MockLobbyBackend.ERR_NOT_FOUND))
+				if e in [MockLobbyBackend.ERR_CLOSED,MockLobbyBackend.ERR_FULL]:
+					_try_reserve(c,token,e)
+				else:
+					_fail(friendly(e if e != "" else MockLobbyBackend.ERR_NOT_FOUND))
 				return
 			_connect_client(result as Dictionary, token))
+
+
+# A playing lobby stays out of Quick Match. Only a host-advertised opening
+# can be requested via its exact code. Net rechecks the seat on arrival.
+static func offers_reserve(row: Dictionary) -> bool:
+	if row.get("status","") != "playing" or row.get("map_id","") not in ["front_inn","front_valley"] or not row.get("fill_bots",false):
+		return false
+	for entry: Variant in row.get("players",[]):
+		if entry is Dictionary and entry.get("pid",0) == 1 and entry.get("reserve",false):
+			return true
+	return false
+
+
+func _try_reserve(code: String, token: String, reason: String) -> void:
+	_call("get", {"code":code}, func(ok: bool, row: Variant, _e: String) -> void:
+		if state != State.JOINING:
+			return
+		if ok and row is Dictionary and offers_reserve(row):
+			_connect_client(row,token)
+		else:
+			_fail(friendly(reason)))
 
 
 ## Quick Match: the open public lobby (for `map_id`, if given) with the fewest players, else a new public one.
@@ -507,6 +531,8 @@ func roster_rows() -> Array:
 		out.append({"name": Net.player_name(pid), "character": str(r.get("character", "")), "ready": bool(r.get("ready", false)) or bool(r.get("bot", false)), "pid": pid,
 			"card": PlayerIdentity.lobby_card(Net.identity(pid))})
 		if pid == 1:
+			if Net.front_open_slot() != 0:
+				(out[out.size() - 1] as Dictionary)["reserve"] = true
 			(out[out.size() - 1] as Dictionary)["tags"] = LobbyRules.clean_tags(current.get("tags", []))   # T-303
 	return out
 

@@ -356,6 +356,7 @@ func on_resync(d: Dictionary) -> void:
 	Net.applying = true
 	local_player.global_transform = d.get("xf", local_player.global_transform) as Transform3D
 	local_player.velocity = Vector3.ZERO
+	local_player.reset_physics_interpolation()
 	if d.has("inv"):
 		local_player.weapons.apply_carry(d["inv"] as Dictionary)
 	if d.has("hp"):
@@ -400,7 +401,11 @@ func _send_players() -> void:
 		b.put_u8(int(r[0]))
 		_put_state(b, r[1], float(r[2]), float(r[3]), int(r[4]))
 	sent_bytes["players"] = int(sent_bytes["players"]) + b.data_array.size()
-	Net._rpc_players.rpc(b.data_array)
+	if GameState.world_links.is_empty():
+		Net._rpc_players.rpc(b.data_array)
+	else:
+		for peer: int in _ready_peers():
+			Net._rpc_players.rpc_id(peer,b.data_array)
 
 
 static func _put_state(b: StreamPeerBuffer, pos: Vector3, yaw: float, pitch: float, flags: int) -> void:
@@ -1030,9 +1035,21 @@ func _send_state(delta_since: float) -> void:
 		_quest_hash = qh
 		_quest_force = 2.0
 		d["q"] = QuestManager.net_state()
-	var envelope := NET_BUDGET.pack_world(d)
+	var envelope := NET_BUDGET.pack_world(d, not GameState.world_links.is_empty())
 	sent_bytes["state"] = int(sent_bytes["state"]) + var_to_bytes(envelope).size()
-	Net._rpc_state.rpc(envelope)
+	if GameState.world_links.is_empty():
+		Net._rpc_state.rpc(envelope)
+	else:
+		for peer: int in _ready_peers():
+			Net._rpc_state.rpc_id(peer,envelope)
+
+
+func _ready_peers() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for peer: int in multiplayer.get_peers():
+		if _loaded.has(Net.pid_of_peer(peer)):
+			out.append(peer)
+	return out
 
 
 # ---------------------------------------------------------------- zombies (host)
@@ -1076,7 +1093,7 @@ func _send_zombies() -> void:
 			_budget.forget(int(id))
 			if gone != null and is_instance_valid(gone) and not gone.net_died:
 				Net._rpc_zev.rpc(int(id), &"gone", [])
-	var peers := multiplayer.get_peers()
+	var peers := multiplayer.get_peers() if GameState.world_links.is_empty() else _ready_peers()
 	_budget.begin(peers)
 	if peers.is_empty():
 		return
@@ -1156,6 +1173,10 @@ func _client_tick(delta: float) -> void:
 		_loaded_retry -= delta
 		if _loaded_retry <= 0.0:
 			report_loaded()
+	# Do not transmit a fresh spawn or starter inventory over the actual
+	# body and weapons while the joiner's restore is in flight.
+	if Net.rejoining:
+		return
 	_p_acc += delta
 	if _p_acc >= 1.0 / float(_cfg.get("player_send_hz", 30)) and local_player != null:
 		_p_acc = 0.0
@@ -1494,7 +1515,11 @@ func _send_soldiers() -> void:
 		b.put_u16(int(roundf(wrapf(sd3.rotation.y, -PI, PI) / PI * 32767.0)) + 32768)
 		b.put_u8(sd3.anim_flags & 0xFF)
 		b.put_u8(int(sd3.state))
-	Net._rpc_ssnap.rpc(b.data_array)
+	if GameState.world_links.is_empty():
+		Net._rpc_ssnap.rpc(b.data_array)
+	else:
+		for peer: int in _ready_peers():
+			Net._rpc_ssnap.rpc_id(peer,b.data_array)
 
 
 func soldier_event(net_id: int, ev: StringName, args: Array) -> void:
