@@ -301,3 +301,7 @@ smoke_ammo_box.gd counted six before the Deep. ammoGateB passed seven boxes incl
 ## Curtain route
 
 The acceptance run stopped on the way to CurtainLever. The post blocked the navigation link and the synthetic player parked across the staircase. Rebuilt only that link in gen_map02.gd and map02.tscn. Updated smoke_letzte_fahrt.gd to sample prior steps. smoke_curtain_route passed twice without a rescue or teleport. Full repeat started in curtainFull. No egg data changed.
+
+## Balloon timing regression
+
+smoke_flak_line.gd expected the former six-to-eight-minute raid. fixPhaseFlak passed. Three purchased guns finished at 200.4 seconds, the best pair at 287.6 and a single battery at 352.1 with parity across one to three humans. Live and simulated 60-second damage were 2,153 and 2,163. The full playtest GUT rerun passed 3,999 tests with dummy-renderer and teardown warnings. The separate scene sweep continues.
