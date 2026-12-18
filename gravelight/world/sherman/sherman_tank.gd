@@ -42,8 +42,8 @@ var puppet: bool = false
 var mode: Mode = Mode.PARKED
 var max_hp: float = 8000.0
 var hp: float = 8000.0
-var attackable: bool = false           # the round-30 assault is on
-var assisting: bool = false            # rounds 31..39 (and the rest of round 30 once it holds)
+var attackable: bool = false           # the round-25 assault is on
+var assisting: bool = false            # rounds 26..34 (and the rest of round 25 once it holds)
 var defending: bool = false            # T-261: the assault: it fights for itself
 var drivable: bool = false             # T-261: parked and running: a player may climb in
 var driver: Player = null
@@ -602,7 +602,7 @@ func take_swipe(by: Node, at: Vector3) -> void:
 
 
 ## In the assault its health is the boss bar and it burns at 0. Driven outside the assault the dead cannot wreck
-## it (rounds 31..39 need it, and round 40's bomber): its health stops at 1, the driver is put out and the hatch
+## it (rounds 26..34 need it, and round 35's bomber): its health stops at 1, the driver is put out and the hatch
 ## stays shut while the crew makes it good (ShermanRules.driven_out).
 func take_damage(amount: float) -> void:
 	if puppet or mode == Mode.WRECK or amount <= 0.0:
@@ -636,7 +636,7 @@ func _upkeep(delta: float) -> void:
 
 # ================================================================== the gunner (host)
 
-## The assault and rounds 31..39: the machine gun and the 75 mm on the dead it can see, by ShermanRules (what is worth
+## The assault and rounds 26..34: the machine gun and the 75 mm on the dead it can see, by ShermanRules (what is worth
 ## a shell, what the machine gun takes first, where to watch). Damage is a fraction of the round's zombie health
 ## (less in the assault: the team still has to hold it); it never fires at, near or across a player, pays no Scrip.
 func _assist_step(delta: float) -> void:
@@ -661,7 +661,7 @@ func _assist_step(delta: float) -> void:
 				shots_held += 1
 				_gun_t = float(acfg.get("gun_hold_s", 1.0))
 				_gun_target = Vector3.INF
-			elif ShermanRules.shell_has_target(burst, _dead, acfg):   # (a pack still rising: it waits, laid on them)
+			elif _armour_at(burst) or ShermanRules.shell_has_target(burst, _dead, acfg):   # (a pack still rising: it waits, laid on them)
 				_gun_t = float(acfg.get("gun_reload_s", acfg.get("gun_interval", 6.5)))
 				fire_main(_gun_target, rh)
 				_gun_target = Vector3.INF
@@ -707,6 +707,11 @@ static func is_boss(z: Node) -> bool:
 
 ## The gunner's picture of the dead (every scan_s): the ones it may shoot (in range, in sight, up out of the ground,
 ## not under the guns) and the ones it only knows of (rising, behind a wall, out to watch_m), then its two targets.
+func _armour_at(at: Vector3) -> bool:
+	var heavy := get_tree().get_first_node_in_group(&"hostile_armour")
+	return heavy!=null and heavy.near_plate(at,float(acfg.gun_radius))
+
+
 func _choose_targets(dir: ZombieDirector) -> void:
 	var rng_m: float = float(acfg.get("range", 45.0))
 	var know_m: float = maxf(rng_m, float(acfg.get("watch_m", 60.0)))
@@ -741,6 +746,13 @@ func _choose_targets(dir: ZombieDirector) -> void:
 	if _gun_t > float(acfg.get("gun_lay_lead_s", 2.5)):
 		_gun_target = Vector3.INF
 		return
+	var heavy := get_tree().get_first_node_in_group(&"hostile_armour")
+	if heavy!=null and heavy.is_alive():
+		var plate: Vector3 = heavy._eye()
+		var strike := burst_point(muzzle(),plate)
+		if _armour_at(strike) and ShermanRules.shell_allowed(strike,_dead,players,xf,muzzle(),acfg):
+			_gun_target = plate
+			return
 	var pick: Dictionary = {}
 	if _gun_target != Vector3.INF:
 		pick = ShermanRules.pick_shell(_dead, players, xf, muzzle(), acfg, _gun_target, float(acfg.get("gun_follow_m", 5.0)))
@@ -784,6 +796,9 @@ func fire_main(at: Vector3, round_health: float) -> void:
 	var from: Vector3 = muzzle()
 	var to: Vector3 = burst_point(from, at)
 	last_burst = to
+	var heavy := get_tree().get_first_node_in_group(&"hostile_armour")
+	if heavy!=null:
+		heavy.main_gun(to,driver.player_id if driver!=null else 0)
 	fire_main_fx(from, to)
 	if Net.replicating():
 		Net.mirror(self, &"fire_main_fx", [from, to])

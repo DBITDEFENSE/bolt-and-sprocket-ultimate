@@ -2,6 +2,46 @@
   "_comment": "The launcher reads this file from the branch of the channel the player is on (origin/<branch>:launcher/feed.json), so news goes live with a push, no launcher rebuild. Images: 'art/<file>' = bundled with the launcher (launcher/assets/art); 'repo:<path>' = a file in the game repo (shown once installed); 'repo:launcher/assets/news/<file>' = both (a launcher built after the picture shows it at once, an older one after UPDATE). 'images' adds a gallery to the article ({src, caption} or a plain path). Items with 'channels' only show on those channels. 'hero': true puts it in the big carousel. 'upcoming' is the Upcoming tab: proposals, no dates. How to add things: launcher/README.md.",
   "news": [
     {
+      "id": "one-front",
+      "type": "video",
+      "hero": true,
+      "channels": [
+        "stable"
+      ],
+      "date": "2026-12-17",
+      "tag": "UPDATE",
+      "title": "One Front",
+      "headline": "One Front",
+      "backdrop": "repo:launcher/assets/news/merge_T-490.jpg",
+      "summary": "Fight from Crossroads Inn to Kaltenbrunn in one match. Keep your guns, tonics and Scrip as the rounds climb.",
+      "body": "• Choose either One Front start. Open the freight gates, power the ore train or take the squad across in the bomber. In the fighter, your bot pilots fly escort.\n\n• Each of the three bells calls a different hunter. Kill it before you ring the next. Only one survivor can claim the Totenglocke.\n\n• Listen for the tracks of a Tiger or IS-2. Attack the rear plate. The friendly Sherman arrives on round 25 and the evacuation vote still comes on 30.\n\n• Find every tonic on both sides of the line. The old maps remain under their original entries.",
+      "image": "repo:launcher/assets/news/merge_T-490.jpg",
+      "video": {
+        "src": "repo:launcher/media/merge/T-490.mp4",
+        "label": "Watch One Front",
+        "duration": "0:24"
+      }
+    },
+    {
+      "id": "last-call",
+      "type": "video",
+      "hero": true,
+      "channels": ["stable"],
+      "date": "2026-12-17",
+      "tag": "UPDATE",
+      "title": "Last Call at Crossroads Inn",
+      "headline": "Last Call",
+      "backdrop": "repo:launcher/assets/news/crossroads_yard.jpg",
+      "summary": "An Army truck pulls up on Inn Road at round 30. Get the squad out or stay for another round.",
+      "body": "• At Crossroads, press 5 to evacuate or 6 to keep fighting. Everyone still standing must agree within 45 seconds.\n\n• Upgrade at the Crucible to ignite zombies with Ember. Storm adds chain lightning. Wild can also freeze a target, trigger a blast or turn a zombie against the horde.\n\n• Pause in the shooting range and open Settings to try any weapon at any tier. Pick your survivor, ability and targets without affecting your stats.",
+      "image": "repo:launcher/assets/news/merge_T-442.jpg",
+      "video": {
+        "src": "repo:launcher/media/merge/T-442.mp4",
+        "label": "Watch Last Call",
+        "duration": "0:26"
+      }
+    },
+    {
       "id": "crossroads-aftershock",
       "type": "update",
       "hero": true,

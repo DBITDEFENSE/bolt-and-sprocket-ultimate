@@ -305,6 +305,32 @@ func _snap_to_ground() -> void:
 
 
 ## One tick of a bought emplacement: its shells, its target, its barrels, its fire.
+# The ship always owns the battery while it is attackable. Between raids,
+# paid guns screen a flight against real airborne hostiles only.
+func _screen_safe(at: Vector3) -> bool:
+	var cfg: Dictionary = GLData.table("vehicle_bots").front_flak
+	return preload("res://gravelight/bots/front_pilot.gd").clear_shot(muzzle(),at,JetBotPilot.friend_points(get_tree(),null),float(cfg.clearance_m)) and JetTargets.line_clear(self,muzzle(),at)
+
+func _screen_target() -> Node3D:
+	if not is_inside_tree():
+		return null
+	var h := JetHub.find(get_tree())
+	var transport := get_tree().get_first_node_in_group(&"front_bomber")
+	if (h == null or not h.any_flight()) and (transport == null or not transport.active_flight()):
+		return null
+	var cfg: Dictionary = GLData.table("vehicle_bots").front_flak
+	var best := float(cfg.range_m)
+	var chosen: Node3D
+	for d: Node3D in get_tree().get_nodes_in_group(&"nachtmahr"):
+		if not JetTargets.alive(d) or d.global_position.y < muzzle().y+float(cfg.min_height_m):
+			continue
+		var distance := muzzle().distance_to(d.global_position)
+		if distance < best and _screen_safe(d.global_position):
+			chosen = d
+			best = distance
+	return chosen
+
+
 func step(delta: float) -> void:
 	if not bought or delta <= 0.0:
 		return
@@ -342,15 +368,20 @@ func step(delta: float) -> void:
 					model.flash(manual.shots % 4)
 					_manual_shots = manual.shots
 		return
+	_retarget_t -= delta
 	if s != null:
-		_retarget_t -= delta
-		if _retarget_t <= 0.0 or target == null or not is_instance_valid(target) or not bool(target.call(&"is_alive")):
+		if _retarget_t <= 0.0 or not JetTargets.alive(target) or target is Nachtmahr:
 			_retarget_t = float(_g.get("retarget_s", 0.5))
 			target = FlakLine.pick(muzzle(), s.parts, s.phase, s.lit_fn, _c)
 	else:
-		target = null
+		if not JetTargets.alive(target) or not target is Nachtmahr:
+			target = null
+		if _retarget_t <= 0.0:
+			_retarget_t = float(_g.get("retarget_s", 0.5))
+			target = _screen_target()
 	if target != null:
-		lead = R.lead_point(muzzle(), target.global_position, s.vel, float(_g.get("shell_mps", 620.0)), float(_g.get("lead", 1.0)))
+		var vel: Vector3 = s.vel if s != null else JetTargets.info(target).vel
+		lead = R.lead_point(muzzle(), target.global_position, vel, float(_g.get("shell_mps", 620.0)), float(_g.get("lead", 1.0)))
 		var a: Vector2 = TotenvogelStation.aim_of(muzzle(), lead)
 		want_yaw = a.x
 		want_pitch = a.y
@@ -368,6 +399,9 @@ func step(delta: float) -> void:
 		return
 	if target == null or aim_forward().angle_to((lead - muzzle()).normalized()) > deg_to_rad(float(_g.get("fire_cone_deg", 2.5))):
 		_cool = 0.0
+		return
+	if target is Nachtmahr and not _screen_safe(lead):
+		_cool = float(_g.get("retarget_s", 0.5))
 		return
 	_fire(target, lead)
 	_salvo_i += 1
@@ -416,7 +450,7 @@ func _step_shells(delta: float) -> void:
 		var part: Node3D = _s_tgt[i] as Node3D if is_instance_valid(_s_tgt[i]) else null
 		var on_part: bool = false
 		if part != null and is_instance_valid(part) and bool(part.call(&"is_alive")):
-			var pr: float = float(R.part_cfg(StringName(str(part.get(&"kind")))).get("radius", 4.0))
+			var pr: float = float(JetTargets.info(part).radius) if part is Nachtmahr else float(R.part_cfg(StringName(str(part.get(&"kind")))).get("radius", 4.0))
 			on_part = FlakLine.bursts_on(p0, p1, part.global_position, pr, _c)
 		if on_part:
 			shell_hits += 1

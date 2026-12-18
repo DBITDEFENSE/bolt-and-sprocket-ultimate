@@ -44,7 +44,7 @@
   "beacon": {"rpm": 14.0, "tilt_deg": -3.0},
   "fx": {
     "_doc": "light shafts and dust motes in hangar one. Forward+: a FogVolume box (density) lit by the work lights and the moon, and GPU dust motes; Compatibility (the browser): plain additive cards instead, no motes.",
-    "fog_density": 0.018,
+    "fog_density": 0.009,
     "fog_albedo": "#c8c0b0",
     "card_alpha": 0.06,
     "motes": 70

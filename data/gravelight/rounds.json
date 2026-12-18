@@ -211,7 +211,7 @@
     "interval_max": 7,
     "kind": "bellringer",
     "warning_seconds": 6.0,
-    "fog_mult": 3.0,
+    "fog_mult": 1.25,
     "bell_tolls": 3,
     "bell_count": {
       "per_player": 6,

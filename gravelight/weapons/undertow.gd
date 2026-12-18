@@ -186,10 +186,14 @@ static func resolve_shot(ctx: Node3D, origin: Vector3, fwd: Vector3, w: WeaponIn
 	for i2: int in picks:
 		var z2: Zombie = zs[i2]
 		if is_boss(z2):
+			var before_hit := z2.hp
 			z2.take_damage(float(h.get("boss_damage", 900.0)), &"torso", w.id, pid, &"wonder", true)
+			preload("res://gravelight/weapons/crucible_hit.gd").projectile(z2, before_hit, pid, w.id, origin)
 			out["bosses"] = int(out["bosses"]) + 1
 			continue
+		var before_hit := z2.hp
 		var killed: bool = z2.take_damage(dmg, &"torso", w.id, pid, &"wonder", true)
+		preload("res://gravelight/weapons/crucible_hit.gd").projectile(z2, before_hit, pid, w.id, origin)
 		if killed:
 			out["killed"] = int(out["killed"]) + 1
 			continue
@@ -241,10 +245,11 @@ static func bot_fire(p: Player, w: WeaponInstance, origin: Vector3, fwd: Vector3
 
 func tick(w: WeaponInstance, delta: float, _held: bool, pressed: bool) -> void:
 	_cd = maxf(0.0, _cd - delta)
-	_shiver += delta * 23.0
+	var motion: Dictionary = GLData.table("gunfeel").viewmodel_fit.undertow
+	_shiver += delta * float(motion.shiver_radians_s)
 	if not holder.is_reloading():
-		_pressure = move_toward(_pressure, 1.0 if w.mag > 0 else 0.08, delta * 0.8)
-		_pump_k = move_toward(_pump_k, 0.0, delta * 4.0)
+		_pressure = move_toward(_pressure, 1.0 if w.mag > 0 else float(motion.empty_pressure), delta * float(motion.pressure_speed))
+		_pump_k = move_toward(_pump_k, 0.0, delta * float(motion.pump_return_speed))
 	_press_buf = maxf(0.0, _press_buf - delta)
 	if pressed and _cd > 0.0 and _cd <= WeaponHolder.FIRE_BUFFER:
 		_press_buf = WeaponHolder.FIRE_BUFFER

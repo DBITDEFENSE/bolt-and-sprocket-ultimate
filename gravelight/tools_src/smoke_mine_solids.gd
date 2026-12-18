@@ -96,6 +96,22 @@ func _check_polygons(groups: Dictionary, capsule: CapsuleShape3D) -> void:
 	_check(checked > 0 and blocked == 0, "zombie clearance at %d polygon centres (%d blocked)" % [checked, blocked])
 
 
+func _check_shafts(deep: Node, capsule: CapsuleShape3D) -> void:
+	# A complete navigation path alone is insufficient. The ordinary floor
+	# is still solid at both ends, so the AI must use its ladder drop.
+	_check(deep.climbs.size() == (9 if deep.line != null else 5), "all Deep shafts present")
+	for key: String in deep.climbs:
+		var link: NavigationLink3D = deep.climbs[key]
+		var down: LadderClimb = deep.paths[key + "_down"]
+		var up: LadderClimb = deep.paths[key + "_up"]
+		_check(link.bidirectional and link.has_meta(ClimbLink.META)
+				and link.get_meta(ClimbLink.LINE, Vector2.INF) == down.line and down.line == up.line
+				and link.get_meta(ClimbLink.DROP, false), key + " uses the same ladder for pursuit both ways")
+		for at: Vector3 in [link.to_global(link.start_position), link.to_global(link.end_position)]:
+			_check(_sweep(capsule, at, at) and _ray(at + Vector3.UP * 0.35, at + Vector3.DOWN * 0.5),
+					"%s enemy landing clear and supported at %s" % [key, at])
+
+
 func _run() -> void:
 	Campaign.reset()
 	GameState.bot_count = 0
@@ -146,6 +162,7 @@ func _run() -> void:
 	z.set_physics_process(false)
 	z._enter(Zombie.State.CHASE)
 	var shape := z._collision.shape as CapsuleShape3D
+	_check_shafts(deep, shape)
 	_check_polygons(deep.gen.groups, shape)
 	var connected := 0
 	var pairs := 0

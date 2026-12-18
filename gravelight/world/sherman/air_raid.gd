@@ -1,6 +1,6 @@
 class_name AirRaid
 extends Node3D
-## Round 40's air raid on the Inn (T-249; sherman.json "raid", map00.json "sherman_event": shelter_zones, inn_box,
+## Round 35's air raid on the Inn (T-249; sherman.json "raid", map00.json "sherman_event": shelter_zones, inn_box,
 ## shelter_points, bomb_zones). The owner: "on round 40 I want to make the user get back in the house for cover
 ## because there will be airstrikes".
 ##   WARN     the air-raid siren, the banner and the Operator's line ("please proceed to the cellars"), then a

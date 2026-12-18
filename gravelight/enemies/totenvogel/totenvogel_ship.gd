@@ -398,6 +398,34 @@ func _apply_down(air: bool) -> void:
 
 # ================================================================== hits
 
+## The solid hull also catches missiles aimed between parts. Keep the normal
+## per-part damage path, including JetHub forwarding on a client.
+func missile_recipient(at: Vector3, guided: Node = null) -> TotenvogelPart:
+	if departing or phase >= R.DOWN:
+		return null
+	var goal := StringName(str(R.phase_cfg(phase, _c).get("end_kind", "")))
+	var best: TotenvogelPart
+	var distance := INF
+	for p in parts:
+		if p.kind != goal or not p.is_alive():
+			continue
+		if p == guided:
+			return p
+		var score := p.global_position.distance_squared_to(at)
+		if score < distance:
+			best = p
+			distance = score
+	return best
+
+
+## Seeing our hull counts as seeing an aim point on this ship only.
+func jet_lock_point(at: Vector3) -> bool:
+	for p in parts:
+		if p.global_position.is_equal_approx(at):
+			return true
+	return false
+
+
 ## Host: a hit on `part`. Armour by phase, the weapon's multiplier, a searchlight's beam. True when it destroyed it.
 func host_hit(part: TotenvogelPart, amount: float, by_player: int, hit_kind: StringName) -> bool:
 	if puppet or part == null or part.dead or departing or not part.exposed():

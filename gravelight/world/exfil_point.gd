@@ -379,12 +379,12 @@ func force_depart() -> bool:
 func _depart() -> void:
 	if state != State.ACTIVE:
 		return
+	var map: MapRoot = get_parent() as MapRoot
+	if map == null or not map.claim_departure(self):
+		return
 	state = State.DEPARTING
 	if str(cfg.get("done_flag", "")) != "":   # UPDATE 07 (T-114): the egg's step for this transition (the autopilot ripped out)
 		GameState.set_flag(StringName(str(cfg["done_flag"])))
-	var map: MapRoot = get_tree().current_scene as MapRoot
-	if map == null:
-		map = get_parent() as MapRoot
 	var payload: Dictionary = Campaign.snapshot(map, target_id(), str(cfg.get("cutscene", "")))
 	var errors: PackedStringArray = Campaign.validate_payload(payload, GLData.table("weapons"))
 	if not errors.is_empty():
@@ -410,6 +410,8 @@ func _squad_all_alive() -> bool:
 ## Every peer: the round is over for this map; the transition plays (the host's copy decides when it ends).
 func _begin_cutscene(payload: Dictionary) -> void:
 	state = State.DEPARTING
+	if not Net.is_authority() and get_parent() is MapRoot:
+		(get_parent() as MapRoot).claim_departure(self)
 	Campaign.carry = payload
 	skip_votes.clear()
 	if Campaign.scene_exists(target_id()):   # UPDATE 10 (T-158): the next map loads while the cutscene plays

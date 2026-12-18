@@ -16,6 +16,8 @@ extends Node
 ## which scripts cost what, not for the headline numbers.
 ## T-139 (UPDATE 09 section 2d): `--map=<map id>` measures another map (map01_kaltenbrunn, map02_totenhafen,
 ## map04a_thalbach ... map04d_mondlicht; the default is Map 0); `--preset=web` the browser preset;
+## `--map=front_inn` (alias `front`) or `front_valley` loads One Front. `--split` moves bots 3 and 4
+## to the opposite district once and gives a hold order. `--live` keeps the actual wave and kills.
 ## `--no-webprofile` keeps WebProfile off on the Compatibility renderer (the before / after of the profile). The
 ## census then also lists the shadowed omni / spot lights per zone (contract C4 budget: 6 per zone).
 ## T-237 (the bots' frame cost and hitches): `--hitch` (run it with the engine flag `--fixed-fps 60` before the `--`,
@@ -48,9 +50,9 @@ extends Node
 ## changing what is drawn: the 3D scale 0.25, no MSAA / TAA / FXAA, SDFGI / SSIL / SSAO / SSR / volumetric fog / glow
 ## off, the shadow atlases 256 px. Objects, draw calls, lights and shadow views are the same as without it (mesh LODs
 ## are picked for the smaller picture, so triangles read lower than at full size: compare like with like).
-## T-265 (the scripts' cost per tick): `--tank` parks the round-30 Sherman and lets it cover the yard (ShermanEvent
+## T-265 (the scripts' cost per tick): `--tank` parks the round-25 Sherman and lets it cover the yard (ShermanEvent
 ## .force_assist: the machine gun and the 75 mm on the dead it can see; a map without the event ignores it; with
-## `--live --round=30` the round's own arrival and assault run instead and the flag is not needed), `--hour=H`
+## `--live --round=25` the round's own arrival and assault run instead and the flag is not needed), `--hour=H`
 ## holds the day at that hour (DayCycle.hold_hour: 12 is noon), `--boss` makes the set round a Foreman round (with
 ## `--live`), `--corpses` kills and respawns four of the kept 24 every second (bodies, ragdolls, gore and the
 ## director's refill all the time: what a late round's killing costs, at a fixed rate). `--probe-all` takes the
@@ -91,6 +93,7 @@ var _compiles: Vector4i = Vector4i.ZERO
 var _hitch: bool = "--hitch" in OS.get_cmdline_user_args()
 var _probe: bool = _hitch or "--probe" in OS.get_cmdline_user_args()
 var _live: bool = "--live" in OS.get_cmdline_user_args()
+var _split: bool = "--split" in OS.get_cmdline_user_args()
 var _companions: bool = not ("--no-companions" in OS.get_cmdline_user_args())
 var _round: int = 15   # `--round=N`: the round the scene is set to (what grows with the round)
 var _t_end: float = 24.0
@@ -174,7 +177,8 @@ func _ready() -> void:
 			for k: Variant in (GLSettings.PRESETS.get(a.substr(9), {}) as Dictionary).keys():   # T-139: the individual settings too
 				GLSettings.values[str(k)] = GLSettings.PRESETS[a.substr(9)][k]
 		elif a.begins_with("--map="):
-			_map_path = Campaign.scene_for(StringName(a.substr(6)))
+			var key := a.substr(6)
+			_map_path = MapPacks.scene_of("front_inn" if key == "front" else key)
 		elif a == "--no-plane":   # T-220: the A/B of der Kranich's plane pass (KranichExterior / KranichAir never build)
 			KranichExterior.disabled = true
 			KranichAir.disabled = true
@@ -259,10 +263,20 @@ func _ready() -> void:
 		elif a.begins_with("--brain="):
 			GLSettings.values["bot_ai_brain"] = a.substr(8)
 	GameState.god_mode = true
+	if _split:
+		if MapPacks.map_id_of(_map_path) not in ["front_inn", "front_valley"] or GameState.bot_count != 3 or _mix != "":
+			push_error("--split requires --map=front_inn or front_valley, three bots and no --mix")
+			get_tree().quit(1)
+			return
+		_companions = false
 	if _breakdown:
 		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 		get_tree().node_added.connect(_on_node_added)
 	print("[perf] map %s, renderer %s, adapter %s" % [_map_path, RenderingServer.get_current_rendering_method(), RenderingServer.get_video_adapter_name()])
+	if not await MapPacks.ensure(_map_path):
+		push_error("Missing map or map pack: " + _map_path)
+		get_tree().quit(1)
+		return
 	_map = (load(_map_path) as PackedScene).instantiate() as MapRoot
 	get_tree().root.add_child.call_deferred(_map)
 	get_tree().set_deferred("current_scene", _map)
@@ -283,6 +297,8 @@ func _process(delta: float) -> void:
 		0:
 			if _t > 3.0 and (_map.squad != null or GameState.bot_count == 0):
 				_phase = 1
+				if _split:
+					_split_squad()
 				RoundManager.debug_set_round(_round)
 				if "--boss" in OS.get_cmdline_user_args():
 					RoundManager.next_boss = _round
@@ -314,7 +330,7 @@ func _process(delta: float) -> void:
 					if _pos.size() >= 4:
 						_map.player.rotation.y = deg_to_rad(_pos[3])
 					print("[perf] the player stands at %s" % str(_map.player.global_position))
-				if not ("--no-marks" in OS.get_cmdline_user_args()) and _map.squad != null and not _map.squad.brains.is_empty():
+				if not _split and not ("--no-marks" in OS.get_cmdline_user_args()) and _map.squad != null and not _map.squad.brains.is_empty():
 					_place_marks()
 				print("[perf] round %d, bots %d, jakub %s, marks %d, brains %d, ai %s" % [RoundManager.current_round, GameState.bot_ids.size(),
 					str(JakubCompanion.instance(get_tree()) != null), MapMarks.current().marks().size(),
@@ -344,7 +360,7 @@ func _process(delta: float) -> void:
 			if not _live:
 				for z: Zombie in _map.director.active_zombies():
 					z.hp = maxf(z.hp, 1.0e9)
-				if _hitch:   # T-237: the squad stays up too (24 zombies nobody can kill put every bot down in 15 s)
+				if _hitch or _split:   # T-237: the squad stays up too (24 zombies nobody can kill put every bot down in 15 s)
 					for bp: Node in get_tree().get_nodes_in_group(&"bots"):
 						(bp as Player).bot_damage_mult = 0.0
 				if _kill_rate > 0.0 and _t > 9.0:
@@ -404,6 +420,10 @@ func _process(delta: float) -> void:
 					_skip_us = 0
 			if (_quick and _samples.size() >= QUICK_FRAMES) or (not _quick and _t >= _t_end):
 				_report("in play", _samples)
+				if _split and not _report_split("end"):
+					push_error("Squad left the requested 2+2 split during the sample")
+					get_tree().quit(1)
+					return
 				_report_breakdown()
 				if _probe:
 					_probe_release()
@@ -436,6 +456,32 @@ func _process(delta: float) -> void:
 				get_tree().paused = false
 				DirAccess.remove_absolute(ProjectSettings.globalize_path(ProfileSave.path))
 				get_tree().quit()
+
+
+func _split_squad() -> void:
+	_map.get_node("Gameplay/InnOpening").cancel()
+	var starts: Array = _map.links.valley_spawns
+	for brain: BotBrain in _map.squad.brains:
+		var p := brain.player
+		if p.player_id not in [3, 4]:
+			continue
+		var s: Array = starts[(p.player_id - 1) % starts.size()]
+		p.global_position = Vector3(6 + p.player_id, 0.05, 5) if _map.valley_start else _map.valley.to_global(Vector3(s[0], s[1], s[2]))
+		p.velocity = Vector3.ZERO
+		brain.on_order(&"hold", p.global_position)
+	_report_split("start")
+
+
+func _report_split(stage: String) -> bool:
+	const Region := preload("res://gravelight/world/front_stream.gd")
+	var people := [0, 0, 0]
+	var living := [0, 0, 0]
+	for p: Player in _map.players.values():
+		people[Region.district(p.global_position, _map.links)] += 1
+	for z: Zombie in _map.director.active_zombies():
+		living[Region.district(z.global_position, _map.links)] += 1
+	print("[perf] split %s (inn, valley, road) players %s, zombies %s, live wave %s" % [stage, people, living, _live])
+	return people == [2, 2, 0]
 
 
 func _place_marks() -> void:
@@ -1272,7 +1318,18 @@ func _spawn_horde(n: int) -> void:
 		free.append(z)
 	if _mix == "":
 		var before: int = _map.director.active_zombies().size()
-		dir.debug_spawn(n)
+		if _split:
+			# The debug spawner bypasses district allocation. Use the real
+			# allocator with bounded retries for watched/occupied entries.
+			var count := maxi(0, _zcount - before)
+			RoundManager.to_spawn = count
+			for i in count * 4:
+				if RoundManager.to_spawn <= 0 or free.is_empty():
+					break
+				dir._spawn_one()
+			RoundManager.to_spawn = 0
+		else:
+			dir.debug_spawn(n)
 		_spawned += n
 		print("[t283] spawned %d of %d asked (free bodies left %d)" % [_map.director.active_zombies().size() - before, n, free.size()])
 		return

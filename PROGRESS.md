@@ -1,6 +1,37 @@
 # PROGRESS
 
-RESUME HERE 2026-12-17. Crossroads through Part 7. See [the playtest report](docs/FINAL_REPORT.md), docs/MASTER_PLAN.md, docs/PROGRESS.md, docs/DECISIONS.md and docs/BLOCKED.md. Part 4.7 remains open for sustained late-round frame times. Repeat tools_src/verify_crossroads.ps1. Keep Vulkan renders serial.
+RESUME HERE: 2026-12-17. One Front and the nine Ethan phases are integrated. Confirm final GUT totals and the round-25 valley timing in docs/u39/SECTION_7.md, then prioritize split performance and the guardian art in morning/NEEDS_DEVIN.md.
+
+T-490 and T-499 through T-512. The release candidate passed repeat mid-match entry and movement after token rejoin, 100 targeted tests, the 13 map and egg checks, the 117-folder licence manifest and all seven launcher tests. See morning/MORNING_REPORT.md.
+
+T-490. Both 24-second exports decoded successfully. Launcher tests passed 7/7 and the manifest matched 117 folders. See docs/u39/wiki.md for the joined start and lobby rules.
+
+T-489 added two district starts and three local practice menus. smoke_front_shortcuts exercised all five choices including the profile guard.
+
+T-494 fixed live zombie descent across all nine Deep routes. See docs/u39/SECTION_7.md and the 49-check mine audit.
+
+T-492 to T-493. Eight guard tests and 23 train checks pass on repeat. See docs/u39/SECTION_7.md.
+
+T-486. Fixed the additional western ridge and low-speed escort descent errors, including clearance of the Minehead yard. Final 12 FPS full sortie passed. See docs/u39/SECTION_7.md.
+
+T-487. Both quest completions passed a staged joint run with 20 checks, including translated cameras. Score now 53/84. Details in docs/u39/SECTION_7.md.
+
+T-481 through T-483. The three guardian retests, hostile armour and isolated PCK ownership test passed. Initial score 50/84 in docs/u39/BAR.md. Keep both classic maps. See docs/u39/SECTION_7.md.
+
+Section 6 T-477 through T-479. Both starts passed 30 route and facing checks and all 30 sales worked. Gallery, pack list and test evidence in docs/u39/SECTION_6.md.
+
+Section 5 T-471 to T-475. Both Sherman tests, hostile armour, artillery, licensing, models and unit gates passed on the feature branch. Evidence in docs/u39/SECTION_5.md. Keep the full horde measurements separate from the protected run.
+
+Section 4 T-466 to T-469. Fighter, escort, paid batteries, bomber, east airstrip, host validation and landing evidence in docs/u39/SECTION_4.md. The baseline without invulnerability ended at round 10. Protected beforeGod39 is separate.
+
+Section 3 T-459 to T-462. Road, train, bot regroups, two-peer train and split horde, four slots and 10 targeted unit tests passed. Room for improvement remains in frame times and the scenery transition. Classics are the default. See docs/u39/SECTION_3.md.
+
+Section 2 T-452 through T-454. Three duel smokes, Deep ritual, targeted guard and claim tests, bot descent with gunfire through all three and loopback arrival, warning and clear checks passed. See docs/u39/wiki.md. The cast still uses the licensed bodies in morning/NEEDS_DEVIN.md. Four-person duration and performance are unverified.
+
+Section 1 has three concept fronts, Blender character and metal checks, plus the exact model exceptions in morning/NEEDS_DEVIN.md. T-449 and T-450. No generator weights installed.
+
+Update 39 section 0 measured both packed maps, 31 doors and 16 navigation links. The original master worktree has local changes. The remote base is 88a45bae9. See docs/u39/SURVEY.json and T-443 to T-448.
+2026-12-17. Ethan phases 1-9, T-455 and T-456. Check the full .smoke_logs/ethanSuite2.out against the later 33/33 Easy rerun easyGuard5, and .smoke_logs/preflight_ethan209/summary.json on 79828d553 against locoSmoke3. Resolve failures before integration. One Front in .wt/u39-03. See docs/ETHAN_PLAYTEST.md.
 
 Previous checkpoint 2026-12-17. All 23 items across Parts 1-4 are on pass/immersion-overhaul. See [the playtest guide](docs/grave_light_playtest.md) for results, limitations and controls. Each numbered item has its own commit. Follow-ups cover co-op bike state, reload tuning and Ashlight clearance. No new character assets were acquired. Final GUT run passed 3,966/3,966 tests across 385 scripts. Exit cleanup diagnostics are recorded in the guide. The 17 December morning report links the final playtest route.
 
@@ -202,3 +233,35 @@ brain rewrite (U03 §1–§8, T-055) → U02 §6.2 Jakub on the new brain.
   passed on rerun; handed to the U03 tuning pass.
 
 ## BLOCKED
+
+## Playtest checkpoint prior to integration
+
+Checkpoint: 2026-12-17. Playtest through T-465. Check .smoke_logs/ethan209.out for the 79828d553 sweep and the follow-up reruns in docs/ETHAN_PLAYTEST.md. Repeat the full GUT run with updated Easy flight. Reconcile playtest changes with u39 before release.
+
+## Playtest checkpoint prior to integration
+
+Checkpoint: 2026-12-17. Playtest through T-476. Check .smoke_logs/ethan209.out for the 79828d553 sweep and the follow-up reruns in docs/ETHAN_PLAYTEST.md. Repeat the full GUT run with updated Easy flight. Reconcile playtest changes with u39 before release.
+
+## Playtest checkpoint prior to integration
+
+Checkpoint: 2026-12-17. Playtest through T-491. Check .smoke_logs/ethan209.out for the 79828d553 sweep and the follow-up reruns in docs/ETHAN_PLAYTEST.md. Repeat the full GUT run with updated Easy flight. Reconcile playtest changes with u39 before release.
+
+## Section 7 integration checkpoint
+
+Checkpoint: 2026-12-17. Section 7. Record before and after from compare.py, check denseWorld and online datagram retest, record the long runs. Reconcile updated playtest work in both remaining branches.
+
+## Section 7 integration checkpoint
+
+Checkpoint: 2026-12-17. Section 7. Check seatVisitE, denseOnline and the new full-squad regression. Rerun GUT on u39-09 after merging the navigation readiness fix. Finish the standard and protected runs and five-shot film.
+
+## Section 7 integration checkpoint
+
+Checkpoint: 2026-12-17. Check the new two-peer reserve smoke after the second map load, integrate Ethan's shop and bot fixes, then refresh the joined run ledger.
+
+## Section 7 integration checkpoint
+
+Checkpoint: 2026-12-17. Merge the section 7 evidence and late-entry fix into u39-09. Confirm the full unit result, film and morning handoff before publication.
+
+## Section 7 integration checkpoint
+
+Checkpoint: 2026-12-17. Merge the validated navigation fingerprints into u39-09. Record the final unit and split timing results before handing off for Ethan's playtest.

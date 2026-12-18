@@ -82,6 +82,8 @@ var bonus_said: bool = false
 var is_player_bot: bool = false
 const Crossroads := preload("res://gravelight/bots/bot_crossroads.gd")
 var crossroads: Crossroads
+const Front := preload("res://gravelight/bots/front_bot.gd")
+var front: Front
 var trainer: BotTrainer = null
 ## T-071 pass 3: the player bot's crawler break (AgentCrawler; null for the bots).
 var crawler: AgentCrawler = null
@@ -194,6 +196,8 @@ func setup(bot_player: Player, bot_squad: BotSquad, i: int) -> void:
 		loco = BotMoveAdapter.new()
 		loco.index = i
 	loco.setup(player, squad)
+	if is_instance_valid(squad.map) and squad.map.one_front:
+		front = Front.new(self)
 	aim = BotAim.new()
 	aim.setup(self)
 	actions = BotActions.new()
@@ -247,6 +251,11 @@ func on_order(order_id: StringName, at: Vector3 = Vector3.INF, node: Node = null
 	_order_at = at
 	_order_reported = false
 	_order_done = false
+	if order_id == &"buy_tonic" and is_instance_valid(node):
+		# A companion can cache "no stand" during the first navigation update
+		# after a door opens. Recheck the ordered machine on the current floor.
+		_shop_stand_cache.erase(node.get_instance_id())
+		_reach_cache.clear()
 	if BotConfig.COMMANDS.has(order_id):
 		command = order_id
 	_think_t = 0.0
@@ -296,7 +305,7 @@ static func order_response(order_id: StringName) -> PackedStringArray:
 		&"hold":
 			return ["hold", "fight", "repair"]
 		&"follow":
-			return ["follow", "regroup", "fight", "train"]
+			return ["follow", "regroup", "front_regroup", "fight", "train"]
 		&"train":
 			return ["train", "follow"]
 		&"repair":
@@ -399,6 +408,29 @@ func _physics_process(delta: float) -> void:
 		_was_out = false
 		action = "idle"
 	player._update_health(delta)
+	if front != null and ee != null and ee.active() and not ee.task.get("ordered",false) and not front.local_quest(ee.task.qid):
+		ee.cancel("district change")
+	if player.carry != null and (player.carry.is_in_group(&"front_bomber") or player.carry is JetFlight or (front != null and player.carry is Parachute)):
+		_pose(delta)
+		_local_view(delta)
+		_account(t0)
+		return
+	if player.carry != null and player.carry.is_in_group(&"front_train"):
+		_ride_train(delta)
+		_pose(delta)
+		_local_view(delta)
+		_account(t0)
+		return
+	if player.has_meta(&"front_board"):
+		var train := player.get_meta(&"front_board") as Node
+		if is_instance_valid(train) and train.state == &"boarding" and player.carry == null:
+			loco.move_to(train.platforms[train.dock], 0.95, 1.2)
+			loco.tick(delta)
+			_pose(delta)
+			_local_view(delta)
+			_account(t0)
+			return
+		player.remove_meta(&"front_board")
 	_think_t -= delta
 	if _think_t <= 0.0 and think_slot():
 		_think_t = 1.0 / maxf(1.0, think_hz)
@@ -411,6 +443,10 @@ func _physics_process(delta: float) -> void:
 	var pt: int = BotProf.t()
 	if aim.break_free():
 		loco.stop()   # U10 (T-163): held by a boss's grab: knife it free (the action waits)
+	elif action == "front_regroup":
+		front.run(delta)
+		if player.carry != null:
+			return
 	elif action == "crossroads":
 		crossroads.run(delta)
 		if player.carry != null:
@@ -484,6 +520,30 @@ func _set_action(id: String) -> void:
 
 
 # ================================================================== think (~5 Hz)
+
+## The car supplies translation. Keep the real aim, reload, line of sight
+## and turn-rate limits while defending the passengers.
+func _ride_train(delta: float) -> void:
+	loco.stop()
+	loco.clear_look()
+	loco._sprint_out = 0.0
+	_think_t -= delta
+	if _think_t <= 0.0:
+		_think_t = 1.0 / maxf(1.0, think_hz)
+		perception.sense(squad.time())
+		aim.focus_target = null
+		var near := INF
+		for row: Dictionary in player.carry.raid.slots:
+			var z := row.actor as Zombie
+			if BotPerception.targetable(z) and player.global_position.distance_to(z.global_position) < near:
+				aim.focus_target = z
+				near = player.global_position.distance_to(z.global_position)
+		aim._pick_target(squad.time())
+		aim._weapon_logic()
+		aim.focus_target = null
+	aim.update(delta, true)
+	loco._face(delta, Vector3.ZERO, false)
+
 
 func _think() -> void:
 	var now: float = squad.time()
@@ -563,11 +623,19 @@ func _think() -> void:
 			drop_task()
 	if setpieces != null and setpieces.wants_control() and best != "revive" 			and (setpieces.urgent() or not (["retreat", "cover"].has(best) and float(scores.get(best, 0.0)) > 0.8)):
 		best = "setpiece"   # U10 (T-163): a rail in a breach's pull, shelter from the meteors, the wing walk, the vent
-	if player.has_meta(&"deep") and not player.is_companion:
+	if front != null and not _sticky and my_cr == null and front.choose(best, now):
+		best = "front_regroup"
+	elif player.has_meta(&"deep") and not player.is_companion and (front == null or front.on_inn_side()):
 		if crossroads == null:
 			crossroads = Crossroads.new(self, player.get_meta(&"deep"))
-		if not _sticky and my_cr == null and crossroads.choose(best, now):
-			best = "crossroads"
+		if not _sticky and my_cr == null:
+			if is_player_bot and crossroads.needs_bell_ammo(best):
+				best = "powerup"
+			elif crossroads.choose(best, now):
+				best = "crossroads"
+			elif perception.bell_near != null and aim.target == perception.bell_near and best in ["idle", "follow", "train", "lead_train", "hold", "chatter", "objective"]:
+				# Stay for the duel even when F6 normally owns a surface training loop.
+				best = "fight"
 	top3 = BotUtility.top(scores, 3)
 	BotProf.add(&"think.score", pt)
 	if best != action and (now - _action_t >= float(_acfg.get("min_action_s", 0.4)) or action == "idle" or best == "retreat" or best == "revive" or best == "setpiece"):
@@ -834,6 +902,10 @@ func roaming() -> bool:
 ## preferring the human's room, spread_m from the other bots' posts) and stays there, watching and fighting, until the
 ## human is beyond leash_m, on another floor, or the post is in danger; every drift_s it may move on to a fresh spot.
 func loose() -> bool:
+	# Groom Lake's storm uses the tight formation. A loose post bypasses
+	# BotLocomotion.follow and its spacing multiplier until the storm clears.
+	if setpieces != null and setpieces.storm:
+		return false
 	if is_player_bot or squad.close_follow or not bool(loose_cfg().get("enabled", true)):
 		return false
 	var h: Player = squad.human()

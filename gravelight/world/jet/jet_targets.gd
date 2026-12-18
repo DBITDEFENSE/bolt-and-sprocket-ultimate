@@ -147,4 +147,8 @@ static func line_clear(ctx: Node3D, from: Vector3, to: Vector3, near_m: float = 
 	JetPerf.rays += 1
 	if got.is_empty():
 		return true
-	return (got["position"] as Vector3).distance_to(to) <= near_m
+	if (got["position"] as Vector3).distance_to(to) <= near_m:
+		return true
+	var body := got.get("collider") as AnimatableBody3D
+	var owner_node := body.get_parent() if body != null else null
+	return owner_node != null and owner_node.has_method(&"jet_lock_point") and bool(owner_node.call(&"jet_lock_point", to))

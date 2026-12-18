@@ -32,6 +32,8 @@ var _chatter_done: bool = false
 var _powerup_t: float = 0.0
 var _powerup_empty_t: float = 0.0   # T-382: seconds on the power-up's spot with nothing taken
 var _task_retry: float = 0.0
+var _bell_goal := Vector3.INF
+var _bell_replan := 0.0
 
 
 func setup(b: BotBrain) -> void:
@@ -94,6 +96,8 @@ func exit(id: String) -> void:
 
 
 func run(id: String, delta: float) -> void:
+	if brain.perception.bell_near != null and _bell_move(id, delta):
+		return
 	match id:
 		"fight":
 			_fight(delta)
@@ -147,12 +151,85 @@ func run(id: String, delta: float) -> void:
 
 # ================================================================== combat
 
+## Use the same floor warning as the player. Keep shooting through a dodge,
+## and do not backpedal straight back into the sweep once clear of it.
+func _bell_move(id: String, delta: float) -> bool:
+	if id not in ["fight", "train", "lead_train", "idle", "hold", "follow", "escort", "regroup", "retreat", "reload", "cover"]:
+		return false
+	var z := brain.perception.bell_near
+	var combat := BotAim.bell_combat(z)
+	if combat == null or not BotPerception.targetable(z) or Takedowns.state_of(player).active:
+		return false
+	var at := player.global_position
+	if id == "idle" and brain.aim.target == null and not combat.hazard(at):
+		brain.loco.stop()
+		brain.idle_look(delta)
+		return true
+	if combat.state not in [&"tell", &"strike"]:
+		_bell_replan = 0.0
+		if id != "fight" or brain.aim.target != z or brain.perception.nearest != z:
+			return false
+		# The surface keep-away rule can kite a guardian beyond its attack
+		# range, where it never exposes the socket. Close to a firing lane.
+		if _flat(at, z.global_position) > 4.8:
+			brain.loco.move_to(z.global_position, 0.55, 3.8)
+		elif _flat(at, z.global_position) < 1.5:
+			_back_off(z, 1.8, 0.5)
+		else:
+			brain.loco.stop()
+	elif combat.hazard(at):
+		_bell_replan -= delta
+		if _bell_replan <= 0.0:
+			_bell_replan = 0.18
+			_bell_goal = _bell_step(combat, at, combat.dodge_from(at))
+		if not _bell_goal.is_finite():
+			return false
+		brain.loco.move_to(_bell_goal, 1.0, 0.2)
+	else:
+		_bell_replan = 0.0
+		if brain.aim.target != z or (brain.perception.nearest != z and brain.perception.nearest_d < 2.0):
+			return false
+		brain.loco.stop()
+	if id == "reload" and brain.aim.needs_reload():
+		brain.aim.reload_now()
+	if not brain.aim.update(delta, true):
+		brain.idle_look(delta)
+	return true
+
+
+## Test straight, reachable exits. If the full arc is too wide for one step,
+## make progress in the indicated direction and re-evaluate during the tell.
+func _bell_step(combat: Node, at: Vector3, preferred: Vector3) -> Vector3:
+	if preferred.is_zero_approx():
+		return Vector3.INF
+	var fallback := Vector3.INF
+	# The Bottom's narrow gap starts a sidestep from the player. An exit
+	# as long as the Warden's sweep can put every candidate outside the bay.
+	var stride := 1.25 if combat.stage == 2 else 2.8
+	for turn: float in [0.0, 0.72, -0.72, 1.45, -1.45, PI]:
+		var direction := preferred.rotated(Vector3.UP, turn)
+		var dest := brain.step_spot(at + direction * stride, minf(2.0, stride * 0.75))
+		if not dest.is_finite() or _flat(dest, at) < 0.45 or brain.in_danger(dest):
+			continue
+		if BotLocomotion.blocked_between(player, at, dest):
+			continue
+		if not combat.hazard(dest):
+			return dest
+		if not fallback.is_finite() and preferred.dot(dest - at) > 0.35:
+			fallback = dest
+	return fallback
+
+
 ## Stands its ground and shoots: keeps up with a leader on the move (shooting on the move), backs off what gets
 ## inside the backpedal radius (unless it means to knife it), keeps its personality's distance.
 func _fight(delta: float) -> void:
 	var per: BotPerception = brain.perception
 	if Takedowns.state_of(player).active:
 		brain.loco.stop()   # T-362: a takedown plays (the rules carry the bot to the body)
+		return
+	var station: Node3D = brain.ee.running_defence() if brain.ee != null else null
+	if station != null:
+		defend_hold(station, delta)
 		return
 	if may_takedown(player) and Takedowns.try_start(player):
 		brain.loco.stop()
@@ -362,13 +439,80 @@ static func backpedal_radius(speed: float, fc: Dictionary, fallback: float) -> f
 		float(fc.get("backpedal_min_m", 2.6)), float(fc.get("backpedal_max_m", 4.4)))
 
 
+## Stagger the defenders across the approaches instead of blocking each other's
+## shots at a single centre point. Watch an entrance when idle, then use the
+## usual perception, aim, friendly-fire checks and ammo when something appears.
+var _defence_id: int = 0
+var _post: Vector3
+var _watch: Vector3
+var _post_radius: float
+var _deck: AABB
+
+
+func _assign_post(station: Node3D) -> void:
+	_defence_id = station.get_instance_id()
+	_back_until = -1.0
+	var center: Vector3 = station.global_position
+	var slot: int = posmod(brain.index, 3)
+	if station is UboatSail:
+		# Leave the wheel free. One watches forward beside the tower, one
+		# covers the hatch aft, and one faces the gangway from across the deck.
+		var hull: AABB = station._aboard_box()
+		_deck = AABB(Vector3(hull.position.x + 0.7, center.y - 0.25, hull.position.z), Vector3(hull.size.x - 1.4, 1.4, hull.size.z))
+		_post_radius = 4.5
+		_post = brain.snap(center + [Vector3(-0.15, 0, -2.3), Vector3(-0.2, 0, 2.3), Vector3(-2.7, 0, 0)][slot])
+		_watch = [Vector3.FORWARD, Vector3.BACK, Vector3.RIGHT][slot]
+		if not _deck.has_point(_post):
+			_post = brain.snap(center)
+	elif station is DieselHoldout:
+		_post_radius = station.radius
+		var lanes: PackedVector3Array = station.spawn_points
+		var front: Vector3 = lanes[0] - center if not lanes.is_empty() else Vector3.FORWARD
+		front.y = 0.0
+		front = front.normalized()
+		var side: Vector3 = front.cross(Vector3.UP)
+		var offset: Vector3 = [side * -0.45, side * 0.45, -front * 0.43][slot]
+		if lanes.size() > 1 and front.dot(lanes[1] - center) < 0.0:
+			# Two approaches and only a narrow aisle between engines. Defend
+			# the ends facing out, with the third gun covering from the centre.
+			offset = [front * 0.48 - side * 0.2, -front * 0.48 + side * 0.2, Vector3.ZERO][slot]
+		_post = brain.snap(center + offset * station.radius)
+		if not station.in_ring(_post) or absf(_post.y - center.y) > 1.2:
+			_post = brain.snap(center)
+		_watch = (lanes[slot % lanes.size()] - _post) if not lanes.is_empty() else front
+		_watch.y = 0.0
+
+
+func _on_post(station: Node3D, p: Vector3, margin: float = 0.0) -> bool:
+	if _flat(p, station.global_position) > _post_radius - margin:
+		return false
+	return _deck.has_point(p) if station is UboatSail else absf(p.y - station.global_position.y) < 1.8
+
+
+func defend_hold(station: Node3D, delta: float) -> void:
+	if _defence_id != station.get_instance_id():
+		_assign_post(station)
+	var per: BotPerception = brain.perception
+	var guarding: bool = _on_post(station, player.global_position)
+	if not brain.aim.update(delta, true):
+		if guarding and per.nearest_d > _post_radius:
+			brain.loco.look_at_dir(_watch)
+		else:
+			brain.idle_look(delta)
+	var z: Zombie = per.nearest
+	if is_instance_valid(z) and guarding and per.nearest_d < backpedal_radius(z.speed, cfg("fight"), 2.6):
+		_back_off(z, 2.1, 0.55, station)
+	else:
+		brain.loco.hold(_post, _watch)
+
+
 ## Backs away from `z` by `dist` while it shoots: straight away, else (a wall, a trap behind it) the clearest of a
 ## few angles off that line, never toward another known zombie (T-058: the straight-back spot used to snap into
 ## the wall it stood against, so a bot in a corner "backed off" on the spot).
-func _back_off(z: Zombie, dist: float, urgency: float) -> void:
+func _back_off(z: Zombie, dist: float, urgency: float, station: Node3D = null) -> void:
 	var me: Vector3 = player.global_position
 	var now: float = brain.squad.time()
-	if now < _back_until and _back_p != Vector3.INF and _flat(_back_p, me) > 0.5:
+	if now < _back_until and _back_p != Vector3.INF and _flat(_back_p, me) > 0.5 and (station == null or _on_post(station, _back_p)):
 		brain.loco.move_to(_back_p, urgency, 0.4)   # re-planned 4x a second (navmesh snaps aren't free)
 		return
 	_back_until = now + 0.25
@@ -382,6 +526,10 @@ func _back_off(z: Zombie, dist: float, urgency: float) -> void:
 	for a: float in [0.0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8]:
 		var dir: Vector3 = away.rotated(Vector3.UP, a)
 		var p: Vector3 = brain.snap(me + dir * dist)
+		# Keep a margin for personal-space steering. Backpedalling off the circle
+		# together stops its timer but leaves the extra waves running.
+		if station != null and not _on_post(station, p, 0.45):
+			continue
 		var got: float = _flat(p, me)
 		if got < dist * 0.45 or absf(p.y - me.y) > 1.2 or brain.in_danger(p):
 			continue

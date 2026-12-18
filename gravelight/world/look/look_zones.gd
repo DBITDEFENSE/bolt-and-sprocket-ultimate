@@ -24,6 +24,7 @@ var _to: Dictionary = {}
 var _k: float = 1.0               # blend progress 0..1 (1: done, nothing written)
 var _last: Vector3 = Vector3.INF
 var _tick: float = 0.0
+var combat := preload("res://gravelight/world/look/combat_fog.gd").new()
 
 
 static func has_boxes(z: Dictionary) -> bool:
@@ -73,13 +74,14 @@ func zone_at(p: Vector3) -> String:
 
 ## The Environment values the zone keys touch, as they are now.
 func read_env() -> Dictionary:
+	var density := combat.baseline(env)
 	# T-259: with a DayCycle on the map these three hold the night's value plus the hour's daylight; the zones work
 	# on the night's value and the day is blended over what they write.
 	var dc: DayCycle = DayCycle.of(map)
 	if dc != null and dc.env == env:
-		return {"fog_density": env.fog_density, "vol_density": env.volumetric_fog_density, "fog_color": dc.night_value("fog_light_color"),
+		return {"fog_density": density.x, "vol_density": density.y, "fog_color": dc.night_value("fog_light_color"),
 			"ambient": dc.night_value("ambient_light_energy"), "exposure": dc.night_value("tonemap_exposure")}
-	return {"fog_density": env.fog_density, "vol_density": env.volumetric_fog_density, "fog_color": env.fog_light_color,
+	return {"fog_density": density.x, "vol_density": density.y, "fog_color": env.fog_light_color,
 		"ambient": env.ambient_light_energy, "exposure": env.tonemap_exposure}
 
 
@@ -105,10 +107,13 @@ func target(id: String, base: Dictionary) -> Dictionary:
 
 
 func _write(v: Dictionary) -> void:
-	if keys.has("fog_density"):
-		env.fog_density = v["fog_density"]
-	if keys.has("vol_density"):
-		env.volumetric_fog_density = v["vol_density"]
+	if keys.has("fog_density") or keys.has("vol_density"):
+		var base := combat.baseline(env)
+		if keys.has("fog_density"):
+			base.x = v["fog_density"]
+		if keys.has("vol_density"):
+			base.y = v["vol_density"]
+		combat.write(env, base)
 	if keys.has("fog_color"):
 		env.fog_light_color = v["fog_color"]
 	if keys.has("ambient"):
@@ -139,7 +144,7 @@ func _process(delta: float) -> void:
 	_last = p
 	if z == current:
 		return
-	if current == "":
+	if current == "" and _k >= 1.0:
 		_base = read_env()   # what the outside had
 	_from = read_env()
 	_to = target(z, _base)

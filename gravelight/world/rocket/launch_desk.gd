@@ -6,6 +6,7 @@ const Cycle := preload("res://gravelight/world/rocket/impact_cycle.gd")
 const Feedback := preload("res://gravelight/world/rocket/impact_feedback.gd")
 const Plume := preload("res://gravelight/world/rocket/impact_plume.gd")
 const Comfort := preload("res://gravelight/ui/combat_feedback.gd")
+const Routes := preload("res://gravelight/world/rocket/strike_routes.gd")
 const Damage := preload("res://gravelight/world/rocket/surface_damage.gd")
 const Ruins := preload("res://gravelight/world/rocket/inn_ruins.gd")
 const Bomber := preload("res://gravelight/world/airfield/evac_bomber.gd")
@@ -348,13 +349,15 @@ func _burst(at: Vector3, inn: bool, automatic: bool, sequence: int, collapse: bo
 				get_tree().create_timer(0.045*(i+1)).timeout.connect(_collapse_at.bind(p))
 		return
 	_record_impact(at, true)
-	map.hud.show_banner("IMPACT   /   CROSSROADS",2.0)
 
 
 func _record_impact(at: Vector3, recent: bool, fresh := true) -> void:
 	history.append(at)
 	var geometry_time := BotProf.t()
 	Damage.break_surface(map, at)
+	var site := Routes.reveal(map, at)
+	if fresh:
+		map.hud.show_banner("SECRET PASSAGE OPEN   /   " + site if site != "" else "IMPACT   /   CROSSROADS", 3.0)
 	BotProf.add(&"strike.geometry", geometry_time)
 	if recent:
 		var ground_time := BotProf.t()
@@ -406,6 +409,7 @@ static func restore_site(root: MapRoot) -> void:
 	if not hit.is_empty():
 		at = hit.position
 	Damage.break_surface(root,at)
+	Routes.reveal(root, at)
 	build_scar(root,at,false)
 	Minimap.add_marker({"pos":at,"kind":"note","label":"Impact site","color":Color("ffad71"),"owner":0,"target":"any"})
 

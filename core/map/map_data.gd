@@ -35,6 +35,8 @@ var pois: Array[Dictionary] = []
 var connectors: Array[Dictionary] = []
 var poi_signature: String = ""
 var baked_at: String = ""
+var floor_source: Callable
+var floor_lookup: Callable
 var _textures: Dictionary = {}
 var _poi_index: Dictionary = {}
 
@@ -193,6 +195,8 @@ func floor_for_y(y: float) -> int:
 ## The floor a position is on: a band that holds pos.y and (when the floor is limited to rects) a rect that holds
 ## pos.xz. When none matches (on a roof outside a limited floor's rects), the nearest unlimited floor by height.
 func floor_at(pos: Vector3) -> int:
+	if floor_lookup.is_valid():
+		return int(floor_lookup.call(pos))
 	if floors.is_empty():
 		return 0
 	var p2: Vector2 = Vector2(pos.x, pos.z)
@@ -236,6 +240,9 @@ func floor_image_path(i: int) -> String:
 ## The floor's baked image (imported texture when the import exists, else read from the PNG directly).
 func floor_texture(i: int) -> Texture2D:
 	if _textures.has(i):
+		return _textures[i]
+	if floor_source.is_valid():
+		_textures[i] = floor_source.call(i)
 		return _textures[i]
 	var path: String = floor_image_path(i)
 	var tex: Texture2D = null

@@ -21,6 +21,7 @@ extends Control
 ## friends strip: MenuKit.slot_store() / slot_friends()); the keys for the device in hand are MenuKit.key_hints.
 
 const TEST_RANGE: String = "res://gravelight/maps/test_range/test_range.tscn"
+const FrontPractice := preload("res://gravelight/ui/front_practice.gd")
 const COL_X: float = 112.0
 const COL_Y: float = 372.0
 const WORDMARK_H: float = 184.0     # T-218: was 140; the lockup now starts on the column's rule
@@ -45,6 +46,13 @@ const TAGLINES: PackedStringArray = [
 ## T-267: what each link opens, shown under the column while it has the focus (keyed by the link's label).
 const LINK_HINTS: Dictionary = {
 	"Play": "Start a match: on your own, with friends, or the story campaign.",
+	"One Front": "Choose your starting district or try an encounter.",
+	"Bell boss gallery": "Practice a single duel at its altar. No profile progress.",
+	"Joined map - start at the Inn": "Choose your survivor and squad. Begin a regular match at Crossroads Inn.",
+	"Joined map - start at Kaltenbrunn": "Choose your survivor and squad. Begin a regular match at the minehead.",
+	"Tank test": "Face a heavy tank with a Panzerschreck. Practice only.",
+	"Air travel test": "Take the controls or ride in a gunner seat. Practice only.",
+	"Main menu": "All game modes, your loadout, settings and extras.",
 	"Loadout": "Choose your starting pistol and your starting perks.",
 	"Customize": "Your Player Card: calling card, emblem, title, squad tag and showcase. What your squad sees.",
 	"Friends": "Your friend code, who is online and what they are playing. Join a friend's lobby or invite them to yours.",
@@ -61,13 +69,14 @@ const LINK_HINTS: Dictionary = {
 	"Stats": "Your rank, career numbers, achievements and weapon camos.",
 	"Challenges": "Goals that pay XP and unlock calling cards and emblems.",
 	"Credits": "Who made this, and whose work it stands on.",
-	"Shooting Range": "Try every weapon with no zombies about.",
+	"Shooting Range": "Pause and open Settings to try weapons, change abilities and spawn zombies. No progress is saved.",
 	"Quit to Desktop": "Close the game.",
 	"Back": "",
 }
 
 var scene: MenuScene = null
 var column: String = "main"
+var _shortcuts := not OS.has_feature("web") and "--one-front" in OS.get_cmdline_user_args()
 var _top: VBoxContainer
 var _col_holder: Control
 var _col: HBoxContainer = null
@@ -147,7 +156,7 @@ func _ready() -> void:
 	# · 1 request"), so it is placed again whenever that width changes (connected here, once: _layout adds nothing)
 	_strip.minimum_size_changed.connect(_layout)
 	_layout()
-	show_column("main", false)
+	show_column("One Front" if _shortcuts else "main", false)
 	var guard: Control = Control.new()   # swallow clicks for a moment (T-025)
 	guard.set_anchors_preset(Control.PRESET_FULL_RECT)
 	guard.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -341,9 +350,27 @@ func _open_cutscenes() -> void:
 ## [label, Callable] rows of a column.
 func column_rows(which: String) -> Array:
 	match which:
+		"One Front":
+			return [["Play", show_column.bind("play")],
+				["Bell boss gallery", show_column.bind("Bell boss gallery")],
+				["Joined map - start at the Inn", _open_front.bind("front_inn")],
+				["Joined map - start at Kaltenbrunn", _open_front.bind("front_valley")],
+				["Tank test", show_column.bind("Tank test")],
+				["Air travel test", show_column.bind("Air travel test")],
+				["Main menu", show_column.bind("main")],
+				["Quit", show_column.bind("quit")]]
+		"Bell boss gallery", "Tank test", "Air travel test":
+			var options := []
+			for entry: Array in FrontPractice.LESSONS[which]:
+				options.append([entry[0], FrontPractice.launch.bind(get_tree(), entry[1])])
+			options.append(["Back", show_column.bind("One Front")])
+			return options
 		"play":
-			return [["Solo", open_screen.bind(MenuCharacter)], ["Co-op", open_screen.bind(MenuLobby)],
+			var modes := [["Solo", open_screen.bind(MenuCharacter)], ["Co-op", open_screen.bind(MenuLobby)],
 				["Campaign", _open_campaign], ["Back", show_column.bind("main", true)]]
+			if _shortcuts:
+				modes.insert(3, ["One Front", show_column.bind("One Front")])
+			return modes
 		"extras":
 			return [["Cutscenes", _open_cutscenes], ["Characters", open_screen.bind(MenuDossiers)], ["Stats", open_screen.bind(MenuStats)],
 				["Challenges", open_screen.bind(MenuChallenges)], ["Credits", open_screen.bind(MenuCredits)],
@@ -435,6 +462,9 @@ func _show_hint(hint: Label, label_text: String) -> void:
 	if not is_instance_valid(hint):
 		return
 	hint.text = str(LINK_HINTS.get(label_text, ""))
+	for entry: Array in FrontPractice.LESSONS.get(column, []):
+		if entry[0] == label_text:
+			hint.text = str(entry[2]) + "   /   Practice only"
 	hint.modulate.a = 0.0
 	MenuMotion.fade(hint, 1.0, 0.12)
 
@@ -481,6 +511,15 @@ func open_screen(screen_script: GDScript) -> MenuScreen:
 		return null
 	_screen = screen_script.new() as MenuScreen
 	return _show_screen(_screen)
+
+
+func _open_front(map_id: String) -> void:
+	if is_instance_valid(_screen):
+		return
+	var page := MenuCharacter.new()
+	page.start_on_front = map_id
+	_screen = page
+	_show_screen(page)
 
 
 func _open_campaign() -> void:
@@ -531,7 +570,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		AudioDirector.play_2d("ui_back", 0.0, 0.0)
-		if column != "main" or not OS.has_feature("web"):
+		if FrontPractice.LESSONS.has(column):
+			show_column("One Front")
+		elif column != "main" or not OS.has_feature("web"):
 			show_column("quit" if column == "main" else "main", true)
 
 

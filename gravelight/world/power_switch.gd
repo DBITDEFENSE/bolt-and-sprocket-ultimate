@@ -28,6 +28,10 @@ func _ready() -> void:
 	interact_size = Vector3(1.8, 1.8, 0.9)
 	interact_offset = Vector3(0, 1.0, -0.3)
 	super._ready()
+	if config_table == "map00" and not GameState.world_links.is_empty() and Net.is_client():
+		# State snapshots include power, but a joining client did not see
+		# the original lever event. One breaker restores the whole circuit.
+		GLBus.power_activated.connect(_restore_grid, CONNECT_DEFERRED)
 	# Lights start dark until the switch is thrown (unless power is already on).
 	for n: Node in get_tree().get_nodes_in_group(&"power_lights"):
 		var l: Light3D = n as Light3D
@@ -38,6 +42,15 @@ func _ready() -> void:
 		if not GameState.power_on:
 			l.light_energy = 0.0
 			l.visible = false
+
+
+func _restore_grid() -> void:
+	for breaker: PowerSwitch in get_tree().get_nodes_in_group(&"power_switch"):
+		if breaker._thrown:
+			return  # A live lever event is already playing its own timed sweep.
+	for lamp: Light3D in get_tree().get_nodes_in_group(&"power_lights"):
+		lamp.light_energy = float(lamp.get_meta("energy", 1.0))
+		lamp.visible = true
 
 
 func build_greybox() -> void:
@@ -199,6 +212,10 @@ func _burst(count: int) -> void:
 		return
 	var points: Array = []
 	for n: Node in get_tree().get_nodes_in_group(&"power_burst_points"):
+		# Joined maps share power, but the emergency wave comes from the
+		# lever's room. Both scene generators put its burst markers beside it.
+		if not GameState.world_links.is_empty() and n.get_parent() != get_parent():
+			continue
 		points.append((n as Node3D).global_position)
 	if not points.is_empty():
 		dir.spawn_burst(points, count)

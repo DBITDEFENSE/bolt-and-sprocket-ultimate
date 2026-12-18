@@ -59,6 +59,10 @@ def presets(lists_path, cfg_path, out_path):
     for pack, files in sorted(lists["packs"].items()):
         h = _set(head, "name", '"Web Pack %s"' % pack)
         h = _set(h, "export_filter", '"customized"')
+        # Godot applies include_filter after customized_files. Inheriting
+        # Web's *.ogv here puts every cinema reel into every district pack.
+        # Explicitly listed resources still belong to their selected pack.
+        h = _set(h, "include_filter", '""')
         h = _set(h, "customized_files", _dict([("res://", "remove")] + [(f, "keep") for f in files]))
         extra.append((nxt, h, opts))
         nxt += 1

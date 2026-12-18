@@ -173,7 +173,12 @@ static func fly(s: JetRules.State, fm: FlightModel.Cfg, strip: Dictionary, e: Di
 		vy = float(fs[0]) if agl >= flare_h * 0.5 or sink_now > 4.0 else (float(fs[1]) if agl >= flare_h * 0.25 else float(fs[2]))
 	else:
 		var want_h: float = path_height(along - aim_in, al)
-		vy = clampf(-v * slope + (want_h - h) * 0.8, -9.0, 3.0)
+		# The escort can join with a high sink rate over a built-up approach.
+		# Damp the correction as the vertical speed catches up with the path.
+		# Standard flight profiles keep their original proportional command.
+		var descent := -v * slope
+		vy = clampf(descent + (want_h - h) * float(al.get("height_gain", 0.8))
+				+ (descent - s.vel.y) * float(al.get("sink_damping", 0.0)), -9.0, 3.0)
 	out["airbrake"] = v > speed + 7.0
 	# the centre line: the sideways speed that stops exactly on it (a constant braking sideways, lat_decel, and no more
 	# than lat_gain a second of the error near it), as the heading it needs; in the flare, wings level

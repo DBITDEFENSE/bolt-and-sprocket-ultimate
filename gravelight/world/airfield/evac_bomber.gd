@@ -231,6 +231,8 @@ func _check_boarding() -> void:
 	var beacon := map.get_node_or_null("ExfilPoint") as ExfilPoint
 	if beacon!=null and beacon.state>=ExfilPoint.State.DEPARTING:
 		return
+	if not map.claim_departure(self):
+		return
 	var carry := {}
 	if Campaign.active and beacon!=null:
 		beacon.state = ExfilPoint.State.DEPARTING
@@ -256,6 +258,8 @@ func _process(delta: float) -> void:
 func _takeoff(payload: Dictionary) -> void:
 	if departing:
 		return
+	if not Net.is_authority():
+		map.claim_departure(self)
 	departing = true
 	protected_before = GameState.god_mode
 	input_before = GameState.input_blocked

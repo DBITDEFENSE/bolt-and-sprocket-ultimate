@@ -32,6 +32,8 @@ const CLANKS: PackedFloat32Array = [0.17, 0.36, 0.53, 0.68, 0.8, 0.9, 0.97]
 @export var offer_seconds: float = 15.0
 ## Map 0 (T-032): the cellar Crucible waits for the cellar lever, like the Helvetia machines beside it.
 @export var needs_power: bool = false
+## Only the Core Vault furnace can accept Requiem's shard and start its holdout.
+var requiem := true
 
 var phase: Phase = Phase.IDLE
 var _t: float = 0.0
@@ -358,7 +360,7 @@ func _process(delta: float) -> void:
 
 ## Requiem quest targets: placing the Nachtglas shard (step 8) and starting the Heartstorm (step 9).
 func _quest_target() -> StringName:
-	if phase != Phase.IDLE:
+	if not requiem or phase != Phase.IDLE:
 		return &""
 	if QuestManager.interact_ready(&"crucible_shard"):
 		return &"crucible_shard"
@@ -380,6 +382,8 @@ func get_prompt(player: Player) -> String:
 		Phase.FORGING:
 			return "" if player.player_id == _fed_by or GameState.is_solo() else "The Crucible is occupied."
 		Phase.OFFERED:
+			if not preload("res://gravelight/world/bell_claim.gd").permits(player.player_id, _result):
+				return "Totenglocke already claimed"
 			return "Hold [%s] to take %s" % [key, _display(_result, _result_tier)]
 	var w: WeaponInstance = player.weapons.current()
 	var econ: Dictionary = GLData.table("economy")
@@ -404,7 +408,7 @@ func can_interact(player: Player) -> bool:
 		Phase.FORGING:
 			return false
 		Phase.OFFERED:
-			return true
+			return preload("res://gravelight/world/bell_claim.gd").permits(player.player_id, _result)
 	return action_for(player.weapons.current()) == &"upgrade"
 
 
@@ -461,7 +465,7 @@ func _forge(fed_by: int, result: String, tier: int = 1, kit: Array = [], finish:
 
 ## The shard glows brighter with every Totenglocke kill near the heart (10-stage ramp).
 func _quest_glow() -> void:
-	if phase != Phase.IDLE or _glow == null:
+	if not requiem or phase != Phase.IDLE or _glow == null:
 		return
 	var q: StringName = &"map01_requiem"
 	if QuestManager.is_active(q, &"s8b_charge"):
@@ -501,13 +505,11 @@ func _offer() -> void:
 
 
 func _take(player: Player) -> void:
+	if not preload("res://gravelight/world/bell_claim.gd").permits(player.player_id, _result):
+		return
 	var id: StringName = _result
-	player.weapons.give_weapon(id)
+	player.weapons.give_weapon(id, _result_tier)
 	var got: WeaponInstance = player.weapons.find_weapon(id)
-	if got != null and _result_tier >= 2:
-		got.tier = _result_tier
-		got.refill()
-		player.weapons.call("_rebuild_gun")
 	if got != null and (not _result_kit.is_empty() or _result_finish != ""):
 		player.weapons.set_kit(id, _result_kit, _result_finish)
 	GLBus.weapon_upgraded.emit(player.player_id, id)
@@ -545,4 +547,4 @@ static func _display(id: StringName, tier: int = 1) -> String:
 	for tc: Dictionary in t.get("crucible_tiers", []):
 		if int(tc.get("tier", 1)) == tier:
 			suffix = str(tc.get("suffix", ""))
-	return str(row.get("name", id)) + suffix
+	return str(row.get("name", id)) + suffix + "  /  " + preload("res://gravelight/weapons/crucible_effects.gd").tier_name(tier)

@@ -14,7 +14,7 @@ extends CharacterBody3D
 ## and disables it at zero HP until repaired. A rider can be hit and is put off beside it when downed (or knocked down). It is only ridden on
 ## open ground in its zones, including Crossroads interiors, stairs and hoists. A move
 ## outside is refused. Left alone it stays where it was left; after a while with nobody near (or at once if the
-## round-30 Sherman parks over it) the host puts it back on its stand.
+## round-25 Sherman parks over it) the host puts it back on its stand.
 ## Co-op: one rider, the horse's model. The host decides who gets on (MotorcycleUse.interact runs there) and mirrors
 ## it; the rider's own machine moves it, every other peer puts it under the rider's replicated body. Bots never ride
 ## (may_mount), and nothing in their brains looks for it.
@@ -1026,7 +1026,7 @@ func _follow_rider(delta: float) -> void:
 # ================================================================== left alone
 
 ## The host's: a machine left away from its stand with nobody near for a while goes back to it (it has nobody to
-## ride it back); at once if the round-30 Sherman stands over it.
+## ride it back); at once if the round-25 Sherman stands over it.
 func _park_check(delta: float) -> void:
 	_park_t -= delta
 	if _park_t > 0.0 or not Net.is_authority():

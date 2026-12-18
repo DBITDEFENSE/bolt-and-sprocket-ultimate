@@ -67,6 +67,14 @@ func _walk_forward(seconds: float) -> void:
 	await _frames(3)
 
 
+func _equip(id: StringName) -> void:
+	_p.weapons.give_weapon(id)
+	# Receiving a duplicate refills it without changing the active slot.
+	var slot := _p.weapons.slots.find(_p.weapons.find_weapon(id))
+	_p.weapons.tick(0.016, {"slot": slot})
+	_check(slot >= 0 and _p.weapons.current().id == id, "equipped %s" % id)
+
+
 func _run() -> void:
 	await _frames(10)
 	_p = _map.get_node("Player1") as Player
@@ -87,6 +95,8 @@ func _run() -> void:
 	_p.global_position = crate.global_position + crate.global_basis.z * -1.3
 	await _face(crate.global_position + Vector3.UP * 0.5)
 	var scrip0: int = Economy.get_scrip(1)
+	# Force the later projectile test to re-equip a weapon already in another slot.
+	CrateManager.debug_next = &"panzerschreck"
 	crate.interact(_p)
 	_check(Economy.get_scrip(1) == scrip0 - 950, "crate charged 950")
 	await _secs(4.8)
@@ -138,7 +148,7 @@ func _run() -> void:
 
 	# ---- the Crucible, powered: feed a Kar98k, wait out the forge, take the upgrade
 	if cru != null:
-		_p.weapons.give_weapon(&"kar98k")
+		_equip(&"kar98k")
 		await _frames(2)
 		var price: int = Crucible.price_for(&"upgrade", GLData.table("economy"))
 		Economy.grant(1, price)
@@ -180,7 +190,7 @@ func _run() -> void:
 	# ---- special weapons
 	_p.global_position = Vector3(14, 0, 13)
 	_p.rotation.y = 0.0
-	_p.weapons.give_weapon(&"panzerschreck")
+	_equip(&"panzerschreck")
 	await _secs(0.6)
 	var z: Zombie = await _spawn_zombie_at(Vector3(14, 0, 4))
 	await _face(z.global_position + Vector3.UP)
@@ -196,7 +206,7 @@ func _run() -> void:
 		if _explosions > ex0:
 			break
 	_check(_explosions > ex0, "Panzerschreck rocket exploded")
-	_p.weapons.give_weapon(&"ashlight")
+	_equip(&"ashlight")
 	await _secs(0.6)
 	z = await _spawn_zombie_at(Vector3(14, 0, 5))
 	await _face(z.global_position + Vector3.UP)
@@ -208,7 +218,7 @@ func _run() -> void:
 		if not z.is_active() or z.hp < hp0:
 			break
 	_check(not z.is_active() or z.hp < hp0, "Ashlight bolt hit (%.0f -> %.0f)" % [hp0, z.hp])
-	_p.weapons.give_weapon(&"flamethrower")
+	_equip(&"flamethrower")
 	await _secs(0.6)
 	z = await _spawn_zombie_at(Vector3(14, 0, 9.5))
 	z.hp = 99999.0

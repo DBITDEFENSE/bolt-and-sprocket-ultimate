@@ -10,22 +10,19 @@ Branch `claude/detail-map01`. The map is generated: `gravelight/tools_src/gen_ma
 
 Coordinates are map space, metres, `[x, y, z]` (+X east, +Z south, the yard's north wall at z 0).
 
-## 1. The Sherman: in through the north gate, the full round-30 event
+## 1. The Sherman through the north gate
 
-**Decision: the tank precedes the raid; the raid stays.** Kaltenbrunn now runs the Inn's whole event: round 30 the
-Sherman arrives and the dead go for it; it covers the yard for rounds 31..39; round 40 the dive bomber kills it and
-the air raid follows. The raid is the event's last act on the Inn too, and T-271's raid rows (any roof shelters, this
-map's banners, the bomb zones) were already right for this map, so the tank is put in front of it rather than
-replacing it. A tank instead of the raid would have dropped the round-40 beat that T-271 built and tested; a raid
-without a tank was only ever the fallback for "no way in".
+The [Update 39 schedule](../u18/t249_sherman.md) brings the Sherman to the forecourt on round 25.
+The squad can defend it for support through round 34. A Stuka attacks on round 35, followed by the raid.
+The campaign exfil remains at the north gate on round 30.
 
 **The way in: the yard's north gate, not the rail yard.** T-271 measured two places: the Rail Yard at (47, 0, 21),
 reached through a breach where the buried rail line meets the Rail Yard's north wall, and the forecourt between the
 north gate and the headframe. The forecourt wins on the one thing that decides the fight: the assault rises round the
 parked hull in its zone, and the Minehead yard is the squad's own zone, open from round 1. The Rail Yard sits behind a
-750 door that a squad going down by the Administration and the stairs never buys; a tank parked there on round 30
+750 door that a squad going down by the Administration and the stairs never buys; a tank parked there on round 25
 would be beaten to death by dead nobody can reach. The gate is also where the road arrives, the exfil already calls it
-"THE NORTH GATE", and der Fuhrmann already comes in by it (`round_boss_arena.arrive` (33, 0, 1.8)).
+"THE NORTH GATE", and der Fuhrmann enters near the squad once the tank parks.
 
 What was built:
 
@@ -39,10 +36,10 @@ What was built:
 | The park | (20, 0, 4.4) facing south (the yard); hull x 18.7..21.3, z 1.4..7.3; 2.7 m clear of the hoist house | the route's last point and leg |
 | The assault | ring points 10..16 m round the hull in `A_MINEHEAD` | `assault_zones: ["A_MINEHEAD"]` |
 | Driving (T-261) | the forecourt only: box x 15.2..24.8, z 0.4..9.7 (the hoist house's own width) | `drive_zones`, `drive_boxes`; a hull left anywhere in it, or its wreck, never stands in the 3 m lanes past the gatehouse and the winding house. A pivot needs the middle of the box (a 6.6 m circle) |
-| The exfil beacon (campaign) | moved from (20, 0, 2.2), the gateway's axis, to (24.4, 0, 2.4) beside it | `map01.json` `exfil.position`; the tank comes through the gateway on round 30, which is also the campaign's exfil round here; a `drive_no_go` disc (r 1.0) keeps a driver off it |
+| The exfil beacon (campaign) | moved from (20, 0, 2.2), the gateway's axis, to (24.4, 0, 2.4) beside it | `map01.json` `exfil.position`; the tank comes through the gateway on round 25, five rounds before the campaign exfil; a `drive_no_go` disc (r 1.0) keeps a driver off it |
 | Banners | "ARMOUR AT THE NORTH GATE" / "A SHERMAN IS COMING UP OUT OF THE VALLEY" | the block's own `arrival` row (see the script change) |
-| der Fuhrmann | hooves 20 s, scream 23 s, in at 25 s (the tank parks at about 21 s) | `round_bosses` round 30 `arrival` |
-| Round 40 | the dive bomber on the tank (the default banner names the Sherman); the raid as T-271 built it | `stuka_target` (the locomotive) is kept only for a match where both tanks were lost |
+| der Fuhrmann | hooves 20 s, scream 23 s, in at 25 s (the tank parks at about 21 s) | `round_bosses` round 25 `arrival` |
+| Round 35 | the dive bomber on the tank (the default banner names the Sherman); the raid as T-271 built it | `stuka_target` (the locomotive) is kept only for a match where both tanks were lost |
 
 **Script change (shared, data-driven, default unchanged):** `sherman_event.gd` `with_map_rows`: a map's block may
 carry its own `"arrival"` and `"assault"` rows, laid over `sherman.json`'s on a copy of the table (as T-271's `merged`

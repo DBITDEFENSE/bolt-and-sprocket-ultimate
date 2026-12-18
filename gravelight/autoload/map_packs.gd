@@ -16,6 +16,8 @@ signal pack_ready(pack: String, ok: bool)
 const MANIFEST: String = "packs/manifest.json"
 ## map id -> scene path, for callers that hold a scene (the map select, Net, Campaign.travel)
 const SCENE_MAP: Dictionary = {
+	"res://gravelight/maps/front_inn.tscn": "front_inn",
+	"res://gravelight/maps/front_valley.tscn": "front_valley",
 	"res://gravelight/maps/map00_crossroads/map00.tscn": "map00_crossroads",
 	"res://gravelight/maps/map01_kaltenbrunn/map01.tscn": "map01_kaltenbrunn",
 	"res://gravelight/maps/map02_totenhafen/map02.tscn": "map02_totenhafen",
@@ -68,7 +70,9 @@ func _selftest() -> void:
 
 ## True when this build's maps live in packs (the web build from tools/build_web.sh, or --packs-from).
 func _split_build() -> bool:
-	return _local_dir != "" or (GLSettings.is_web() and not ResourceLoader.exists("res://gravelight/maps/map00_crossroads/map00.tscn"))
+	# Mounting the Inn makes its scene visible. The manifest still owns the
+	# other districts, including the valley needed by the same match.
+	return not manifest.is_empty() or _local_dir != "" or (GLSettings.is_web() and not ResourceLoader.exists(scene_of("map00_crossroads")))
 
 
 ## True while a split build still has packs it hasn't mounted (caches of "this model is missing" must not stick).
@@ -107,16 +111,29 @@ func ensure(map_or_scene: String) -> bool:
 	var scene: String = scene_of(map_or_scene)
 	if not _split_build():
 		return ResourceLoader.exists(scene) or scene == ""
+	var key := map_id_of(map_or_scene)
+	var joined := key in ["front_inn", "front_valley"]
 	if not await _load_manifest():
-		return ResourceLoader.exists(scene)
-	var need: Array = (manifest.get("maps", {}) as Dictionary).get(map_id_of(map_or_scene), [])
+		return not joined and ResourceLoader.exists(scene)
+	# Accept older district-only manifests too. Mount each shared game
+	# chunk once and keep the same loading overlay across both districts.
+	var maps: Dictionary = manifest.get("maps", {})
+	var need: Array = maps.get(key, [])
+	if joined and need.is_empty():
+		need = []
+		for district: String in ["map00_crossroads", "map01_kaltenbrunn"]:
+			for item: String in maps.get(district, []):
+				if not need.has(item):
+					need.append(item)
 	for pack: Variant in need:
-		if not await _mount(str(pack), true):
+		if not mounted.has(pack) and not await _mount(str(pack), true):
 			_show("Couldn't load %s. Check the connection and try again." % str(pack), -1.0)
 			await get_tree().create_timer(2.5).timeout
 			_hide()
 			return false
 	_hide()
+	if joined and not (ResourceLoader.exists(scene_of("map00_crossroads")) and ResourceLoader.exists(scene_of("map01_kaltenbrunn"))):
+		return false
 	return ResourceLoader.exists(scene)
 
 

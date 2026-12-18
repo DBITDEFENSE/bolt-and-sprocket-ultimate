@@ -9,6 +9,8 @@ button. It installs everything a new player needs and keeps them on the newest b
 
 Launcher 1.3.2 refreshes the selected game channel on startup and again when the launcher is visible and idle after five minutes. You can disable automatic checks in Settings. The progress panel shows the installed and incoming build IDs when a new build is available.
 
+**Hours played** below the build number shows the time your local profile has saved in matches. It refreshes when the game saves, when you return to the launcher and when the game exits. A profile without a recorded total starts at zero.
+
 The launcher includes the Crossroads Inn trailer. Select **Watch trailer** during setup or open **Trailers** to browse all films. The rest play from the installed game. Use **Settings** to opt into muted previews on Home. Pause the slideshow to stop moving backgrounds.
 
 **Check for updates** works even when startup checks are disabled. **Builds** shows the recent changes on Home. Older launcher-managed installs automatically switch from the original GitHub URL to Gravelight on the next check or update. Custom remotes stay unchanged.
@@ -24,9 +26,9 @@ What INSTALL does, in order:
 | Prepare | `godot --headless --import` builds the `.godot` import cache (not in git). Slow the first time, quick after updates | game folder |
 
 PLAY runs `godot --path <game> res://gravelight/ui/main_menu.tscn` (the same as Play.bat)
-and writes `<game>\logs\game_last.log` (the previous four starts are kept as `game_<time>.log`). By default Godot chooses its worker count and uses its normal render thread.
+and writes `<game>\logs\game_last.log` (the previous four starts are kept as `game_<time>.log`). Windows builds use the normal render thread and two workers from the first launch, including Play.bat. Other platforms keep their default worker count.
 
-On Windows, **Safe mode** ignores custom render thread options and limits the game to two worker threads.
+On Windows, **Safe mode** additionally ignores custom render thread options and requests two workers even on older compatible builds.
 This reduces simultaneous shader compilation and may slow loading and gameplay. The launcher appends
 `gl_safe_workers` to the child process's `GODOT_EDITOR_CUSTOM_FEATURES`. The bundled Godot editor binary
 reads this project override before starting the game. A one-time retry leaves Settings unchanged.

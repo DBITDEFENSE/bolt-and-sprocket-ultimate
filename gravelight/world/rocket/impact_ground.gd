@@ -113,5 +113,5 @@ static func build(root: MapRoot, site: Vector3, fresh := true) -> Node3D:
 	if fresh and root.map_id != &"map00_crossroads" and DisplayServer.get_name() != "headless":
 		Props.smoke(scar, Vector3.UP * 0.2, 1.2, 3.5, 23)
 		var smoke := scar.get_node("Smoke")
-		root.get_tree().create_timer(23.0).timeout.connect(smoke.queue_free)
+		root.get_tree().create_timer(8.0).timeout.connect(smoke.queue_free)
 	return scar

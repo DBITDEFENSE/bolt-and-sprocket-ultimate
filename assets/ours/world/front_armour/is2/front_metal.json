@@ -1,0 +1,313 @@
+{
+  "config": {
+    "size_m": [
+      3.12,
+      2.98,
+      13.1
+    ],
+    "paint": "82915b",
+    "edge_m": 0.014,
+    "lod_tris": [
+      18000,
+      8000,
+      3000
+    ],
+    "lod_surfaces": [
+      18,
+      14,
+      11
+    ],
+    "lod_m": [
+      25,
+      60
+    ],
+    "turret": [
+      0,
+      1.76,
+      -0.34
+    ],
+    "mantlet": [
+      0,
+      2.13,
+      -1.48
+    ],
+    "muzzle_z": -6.52,
+    "rear_z": 3.3,
+    "track_x": 1.24,
+    "track_width": 0.57,
+    "track_end": 2.72,
+    "wheel_count": 6,
+    "road_end": 1.96,
+    "axle_offset": 0,
+    "link_count": 76
+  },
+  "lods": [
+    {
+      "nodes": {
+        "Hull": {
+          "parent": null,
+          "pivot_m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": true
+        },
+        "Rear": {
+          "parent": "Hull",
+          "pivot_m": [
+            0.0,
+            1.1799999475479126,
+            3.299999952316284
+          ],
+          "mesh": false
+        },
+        "RoadWheel": {
+          "parent": "Hull",
+          "pivot_m": [
+            1.2400000095367432,
+            0.4959999918937683,
+            0.0
+          ],
+          "mesh": true
+        },
+        "TrackLink": {
+          "parent": "Hull",
+          "pivot_m": [
+            1.2400000095367432,
+            0.05400000140070915,
+            0.0
+          ],
+          "mesh": true
+        },
+        "Turret": {
+          "parent": "Hull",
+          "pivot_m": [
+            0.0,
+            1.7599999904632568,
+            -0.3400000035762787
+          ],
+          "mesh": true
+        },
+        "Mantlet": {
+          "parent": "Turret",
+          "pivot_m": [
+            0.0,
+            2.130000114440918,
+            -1.4800000190734863
+          ],
+          "mesh": true
+        },
+        "Barrel": {
+          "parent": "Mantlet",
+          "pivot_m": [
+            0.0,
+            2.130000114440918,
+            -1.4800000190734863
+          ],
+          "mesh": true
+        },
+        "Muzzle": {
+          "parent": "Barrel",
+          "pivot_m": [
+            0.0,
+            2.130000114440918,
+            -6.519999980926514
+          ],
+          "mesh": false
+        }
+      },
+      "triangles": 9764,
+      "surfaces": 17,
+      "min": [
+        -1.537500023841858,
+        0.0,
+        -6.513999938964844
+      ],
+      "max": [
+        1.537500023841858,
+        2.9049999713897705,
+        3.4054999351501465
+      ],
+      "file": "model.glb"
+    },
+    {
+      "nodes": {
+        "Hull": {
+          "parent": null,
+          "pivot_m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": true
+        },
+        "Rear": {
+          "parent": "Hull",
+          "pivot_m": [
+            0.0,
+            1.1799999475479126,
+            3.299999952316284
+          ],
+          "mesh": false
+        },
+        "RoadWheel": {
+          "parent": "Hull",
+          "pivot_m": [
+            1.2400000095367432,
+            0.4959999918937683,
+            0.0
+          ],
+          "mesh": true
+        },
+        "TrackLink": {
+          "parent": "Hull",
+          "pivot_m": [
+            1.2400000095367432,
+            0.05400000140070915,
+            0.0
+          ],
+          "mesh": true
+        },
+        "Turret": {
+          "parent": "Hull",
+          "pivot_m": [
+            0.0,
+            1.7599999904632568,
+            -0.3400000035762787
+          ],
+          "mesh": true
+        },
+        "Mantlet": {
+          "parent": "Turret",
+          "pivot_m": [
+            0.0,
+            2.130000114440918,
+            -1.4800000190734863
+          ],
+          "mesh": true
+        },
+        "Barrel": {
+          "parent": "Mantlet",
+          "pivot_m": [
+            0.0,
+            2.130000114440918,
+            -1.4800000190734863
+          ],
+          "mesh": true
+        },
+        "Muzzle": {
+          "parent": "Barrel",
+          "pivot_m": [
+            0.0,
+            2.130000114440918,
+            -6.519999980926514
+          ],
+          "mesh": false
+        }
+      },
+      "triangles": 5212,
+      "surfaces": 13,
+      "min": [
+        -1.537500023841858,
+        0.0,
+        -6.513999938964844
+      ],
+      "max": [
+        1.537500023841858,
+        2.8954999446868896,
+        3.4054999351501465
+      ],
+      "file": "model_lod1.glb"
+    },
+    {
+      "nodes": {
+        "Hull": {
+          "parent": null,
+          "pivot_m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": true
+        },
+        "Rear": {
+          "parent": "Hull",
+          "pivot_m": [
+            0.0,
+            1.1799999475479126,
+            3.299999952316284
+          ],
+          "mesh": false
+        },
+        "RoadWheel": {
+          "parent": "Hull",
+          "pivot_m": [
+            1.2400000095367432,
+            0.4959999918937683,
+            0.0
+          ],
+          "mesh": true
+        },
+        "TrackLink": {
+          "parent": "Hull",
+          "pivot_m": [
+            1.2400000095367432,
+            0.05400000140070915,
+            0.0
+          ],
+          "mesh": true
+        },
+        "Turret": {
+          "parent": "Hull",
+          "pivot_m": [
+            0.0,
+            1.7599999904632568,
+            -0.3400000035762787
+          ],
+          "mesh": true
+        },
+        "Mantlet": {
+          "parent": "Turret",
+          "pivot_m": [
+            0.0,
+            2.130000114440918,
+            -1.4800000190734863
+          ],
+          "mesh": true
+        },
+        "Barrel": {
+          "parent": "Mantlet",
+          "pivot_m": [
+            0.0,
+            2.130000114440918,
+            -1.4800000190734863
+          ],
+          "mesh": true
+        },
+        "Muzzle": {
+          "parent": "Barrel",
+          "pivot_m": [
+            0.0,
+            2.130000114440918,
+            -6.519999980926514
+          ],
+          "mesh": false
+        }
+      },
+      "triangles": 1196,
+      "surfaces": 10,
+      "min": [
+        -1.537500023841858,
+        0.0,
+        -6.513999938964844
+      ],
+      "max": [
+        1.537500023841858,
+        2.8954999446868896,
+        3.4054999351501465
+      ],
+      "file": "model_lod2.glb"
+    }
+  ]
+}

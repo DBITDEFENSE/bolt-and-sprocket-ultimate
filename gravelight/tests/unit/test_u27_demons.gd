@@ -109,7 +109,7 @@ func _demon(stub: Node3D, at: Vector3, st: int = Nachtmahr.St.FORM, over: Dictio
 
 func test_the_numbers_moved_as_the_order_asks() -> void:
 	var dc: Dictionary = _dc()
-	assert_eq(dc["hit_radius"], {"easy": 6.5, "assisted": 5.5, "direct": 4.5}, "hit volume per level (was 2.4)")
+	assert_eq(dc["hit_radius"], {"easy": 8.0, "assisted": 6.5, "direct": 4.5}, "hit volume per level (was 2.4)")
 	assert_false(dc.has("evade_s") or dc.has("jink_side"), "T-368b: no jink at all (a hit flinches, flinch_s)")
 	assert_gt(float(dc["flinch_s"]), 0.0)
 	for lv: String in ["easy", "assisted", "direct"]:
@@ -142,7 +142,7 @@ func test_target_info_is_the_contract() -> void:
 	assert_false(bool(inf["remote"]), "a simulated demon is not a mirror")
 
 
-func test_a_round_4_m_off_the_centre_hits_and_7_m_misses() -> void:
+func test_a_round_4_m_off_the_centre_hits_and_10_m_misses() -> void:
 	var f: JetFlight = _fly_at(Vector3(0, 200, 0), Vector3(0, 0, -1), 0.0)
 	f.guns().cc["spread_deg"] = 0.0
 	var gun: Vector3 = f.s.pos + f.s.basis * JetGunnery.gun_centre(f.guns().cc)
@@ -158,14 +158,14 @@ func test_a_round_4_m_off_the_centre_hits_and_7_m_misses() -> void:
 	var f2: JetFlight = _fly_at(Vector3(0, 200, 0), Vector3(0, 0, -1), 0.0)
 	f2.guns().cc["spread_deg"] = 0.0
 	var gun2: Vector3 = f2.s.pos + f2.s.basis * JetGunnery.gun_centre(f2.guns().cc)
-	var far: Nachtmahr = f2.spawn_demon(gun2 + Vector3(7.0, -0.5, -250.0))
+	var far: Nachtmahr = f2.spawn_demon(gun2 + Vector3(10.0, -0.5, -250.0))
 	far.manual = true
 	far.vel = Vector3.ZERO
 	for i: int in 6:
 		f2.fire_cannon_once()
 	for i: int in 40:
 		f2.guns().tick(DT)
-	assert_eq(f2.guns().hits_demon, 0, "7 m off: still a miss")
+	assert_eq(f2.guns().hits_demon, 0, "10 m off: still a miss")
 	f2.queue_free()
 
 
@@ -470,3 +470,13 @@ func test_behind_you_geometry() -> void:
 	assert_false(DemonWarning.behind(Vector3(0, 0, 300), 110.0, 75.0), "too far to matter")
 	assert_false(DemonWarning.behind(Vector3(90, 0, 10), 110.0, 75.0), "abeam is not on the tail")
 	assert_gt(DemonWarning.bearing_of(Vector3(40, 0, 40)), 0.0, "right of the tail is positive")
+
+
+func test_late_round_assist_reduces_shots_without_changing_direct() -> void:
+	var stub := _stub(Vector3.UP * 200, Vector3.FORWARD * 80)
+	var demon := _demon(stub, Vector3(0, 200, -100))
+	for level in ["easy", "assisted", "direct"]:
+		GLSettings.values["jet_assist_level"] = level
+		demon.setup(stub, _dc(), 24)
+		assert_eq(demon.hp, float({"easy": 152, "assisted": 318, "direct": 456}[level]))
+		assert_eq(demon.jet_target_info().radius, {"easy": 8.0, "assisted": 6.5, "direct": 4.5}[level])

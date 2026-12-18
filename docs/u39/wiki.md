@@ -1,0 +1,73 @@
+# One Front
+
+Use **Play.bat** to choose the Inn or Kaltenbrunn. Both starts share the round, power grid and economy. To join a running game, enter its exact lobby code. The host needs Fill Bots enabled and a healthy unoccupied AI seat. Disconnected players keep their slots and reconnect with their existing token.
+
+## The Drowned Bell
+
+The ringing comes from below the Inn. Listen before you step up to the altar. Each bell calls one hunter, and the next toll stays locked until that hunter dies.
+
+| Bell | Warning | Survive | Prize |
+|---|---|---|---|
+| Chapel | A breath through bronze, followed by two pulses down the aisle | Step across the marked lane. Aim for the Cantor's throat knot while he draws breath. | Resupply |
+| Sidings | The winding drum spins up | Move off the track before the Rail Warden commits. Fire at the ratchet when he misses and jams. | Double Scrip |
+| Bottom | Knocks under the stone and a wave from the broken mould | Step into the open sector of the ring. Hit the swinging clapper when the shell opens. | Fortify |
+
+The first toll opens the way to the power step. Between the second and last, five kills below the Inn give you the echoes you need. Breaking the Cache seal is another way through. The hunter itself does not pay an echo. If everyone leaves the fight floor for twelve seconds, ring that bell again when you return.
+
+After the last fight, hold the altar prompt to claim the Totenglocke. The first claimant keeps the right to the weapon for this match, even after bleeding out or reconnecting. Look in the locker or Crucible before trying to reclaim it.
+
+## One Front
+
+Choose either starting district in Solo or in the host's map list. The squad shares rounds, doors and power. Running the breaker at the Inn or mine starts both lighting circuits. The Deep pump is still a separate job.
+
+Follow the freight line out of the grounds. The first barrier costs 1,000 Scrip and the gate at the mine costs 1,250. The switching yard has two chalks and room to circle the coal wagons. A squadmate on the far side can open the return path.
+
+For the lower route, power the grid and unlock the Chapel. Use the ticket lever beside the east end of the Galleries or the west end of the Chapel. One ticket costs 500 Scrip for everyone who boards. Get aboard during the countdown, keep a weapon ready and watch for boarders. The train takes 22 seconds and needs 30 seconds before another trip.
+
+For Requiem, carry the quest gun to the Core Vault Crucible. The Inn machine still upgrades ordinary weapons.
+
+### Air crossings
+
+The bomber costs 1,000 Scrip per squad departure. Use your own handle to board, aim from the cabin and hold Fire to defend it. The crossing takes 32 seconds. Ground crews need 75 seconds before another flight. Use the ground or rail route if someone stays behind.
+
+Assemble the Ho 229 for a free solo crossing. Check the airport name on final approach. Touch down on the opposite strip and brake through rollout. Ground crew will move the jet to the apron. Living bots launch their own aircraft once the runway is clear, then regroup after landing. A second human stays on the ground unless they choose their own transport.
+
+Buy flak before departure. Between airship attacks, paid batteries cover the aircraft against airborne demons. The airship takes priority when vulnerable.
+
+### The front closes in
+
+Starting on round 16, an engine and a warning may announce a hostile Tiger or IS-2. It fires on the living, the dead and friendly armour. Move beyond the orange ring, put solid cover between yourself and the burst and watch which way the gun turns. The rear plate takes triple damage. Use the Panzerschreck, grenades, rockets, bombs or a friendly 75 mm gun. Destroying the tank pays 1,500 Scrip and refills squad ammunition.
+
+Defend the friendly Sherman on round 25. It covers the squad through 34 if it survives. Round 30 brings the evacuation vote. Decline to stay in the match. On round 35 watch the sky and get under cover. Passing artillery can thin a pursuing horde in open country.
+
+### Helvetia dispensers
+
+There is one of every tonic in each district. Your purchases follow you across the front. Check the brass strip for the price. When the power is out, the unlit cabinets need the switch. A second counter for a tonic you own offers the same upgrades.
+
+| Tonic | Inn site | Valley site |
+| --- | --- | --- |
+| Ironhide Stout | stable | mess_west |
+| Second Wind | guest_hall | pay_office |
+| Trigger Tonic | yard_west | gen_south |
+| Twin Barrel | taproom_nook | mess_east |
+| Marathon Malt | carters_road | railyard_west |
+| Hawkeye Brandy | behind_stable | admin_upper |
+| Packmule Porter | bay | lab_hall_east |
+| Blastproof Bock | old_vault_south | lift_house |
+| Overclock Cordial | dynamo | Perk_overclock_cordial |
+| Skyhook Sekt | hayloft | Perk_skyhook_sekt |
+| Magpie Mead | vault_south | lab_hall_west |
+| Ledger Lager | old_vault_north | Perk_ledger_lager |
+| Rocket Man | launch_bunker | stairs_foot |
+| Cutthroat Kirsch | Church | chapel_nw |
+| Mole Rat Rum | chapel | chapel_ne |
+
+## Getting straight into a fight
+
+Open Play.bat and choose either district for a normal round-one match. Pick your character, check the kit and set squad size. You can still use Main menu to start a classic map.
+
+- **Bell boss gallery** opens the selected altar. Ring its bell to start the hunt.
+- **Tank test** gives you a launcher at the selected runway. Move clear of the impact circle and work around the rear armour.
+- **Air travel test** has a ready fighter and a boarding radio. The other seat in the squad belongs to a bot.
+
+These three practice choices are offline and do not advance your profile. Restart in the pause menu to repeat an encounter.

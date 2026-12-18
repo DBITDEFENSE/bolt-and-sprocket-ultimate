@@ -34,8 +34,8 @@ func test_health_by_player_count() -> void:
 	assert_almost_eq(R.part_hp(&"flak", 1), 1200.0 * solo, 0.01, "one human: the solo row")
 	assert_almost_eq(R.part_hp(&"flak", 0), 1200.0 * solo, 0.01, "no human (bots alone): the solo row too")
 	assert_lt(solo, 1.0, "the solo row is lighter than the base (T-369's second round)")
-	assert_almost_eq(R.part_hp(&"flak", 2), 1800.0, 0.01, "two humans: x1.5")
-	assert_almost_eq(R.part_hp(&"gondola", 4), 5200.0 * 2.5, 0.01, "four humans: x2.5")
+	assert_almost_eq(R.part_hp(&"flak", 2), 888.0, 0.01, "two humans: x0.74")
+	assert_almost_eq(R.part_hp(&"gondola", 4), 5200.0 * 1.38, 0.01, "four humans: x1.38")
 
 
 func test_one_pilot_weapon_budget() -> void:
@@ -80,23 +80,25 @@ func test_beam_and_kind_mult() -> void:
 # ------------------------------------------------------------------ phases and fail-safes
 
 func test_phase_ends() -> void:
-	assert_false(R.phase_done(1, {&"flak": 3}), "three turrets is not enough")
-	assert_true(R.phase_done(1, {&"flak": 4}), "four of six end the escort")
-	assert_false(R.phase_done(2, {&"engine": 3}), "three pods")
-	assert_true(R.phase_done(2, {&"engine": 4}), "all four end phase 2")
-	assert_true(R.phase_done(3, {&"gas_cell": 5}), "all five cells end the spine")
+	assert_false(R.phase_done(1, {&"flak": 2}), "two turrets leave one")
+	assert_true(R.phase_done(1, {&"flak": 3}), "three turrets end the escort")
+	assert_false(R.phase_done(2, {&"engine": 1}), "one pod")
+	assert_true(R.phase_done(2, {&"engine": 2}), "two pods end phase 2")
+	assert_false(R.phase_done(3, {&"gas_cell": 2}))
+	assert_true(R.phase_done(3, {&"gas_cell": 3}), "three cells end the spine")
 	assert_true(R.phase_done(4, {&"gondola": 1}), "the gondola ends the fall")
 	assert_false(R.phase_done(0, {&"flak": 6}), "the arrival is not a phase to win")
 	assert_eq(R.next_phase(4), R.DOWN)
 
 
 func test_failsafes() -> void:
-	assert_false(R.failsafe_due(1, 149.0, 0), "phase 1: not before 150 s")
-	assert_true(R.failsafe_due(1, 150.0, 0), "phase 1: the first turret overheats at 150 s")
-	assert_false(R.failsafe_due(1, 152.0, 1), "the next 3 s later")
-	assert_true(R.failsafe_due(1, 153.0, 1), "...")
-	assert_true(R.failsafe_due(2, 180.0, 0) and not R.failsafe_due(2, 199.0, 1) and R.failsafe_due(2, 200.0, 1), "phase 2: a pod at 180 s, then every 20 s")
-	assert_true(R.failsafe_due(3, 200.0, 0) and R.failsafe_due(3, 225.0, 1), "phase 3: a cell at 200 s, then every 25 s")
+	for stage: int in [1, 2, 3]:
+		var first: float = [0, 55, 64, 90][stage]
+		var repeat: float = [0, 5, 6, 7][stage]
+		assert_false(R.failsafe_due(stage, first - 0.1, 0))
+		assert_true(R.failsafe_due(stage, first, 0))
+		assert_false(R.failsafe_due(stage, first + repeat - 0.1, 1))
+		assert_true(R.failsafe_due(stage, first + repeat, 1))
 	assert_false(R.failsafe_due(4, 9999.0, 0), "the fall has no fail-safe: it ends by itself")
 	assert_eq(R.failsafe_kind(2), &"engine")
 	assert_true(R.stall_due(240.0) and not R.stall_due(239.0), "nothing destroyed for 240 s: the fail-safe fires")
@@ -105,6 +107,7 @@ func test_failsafes() -> void:
 	for p: int in [1, 2, 3]:
 		var pc: Dictionary = R.phase_cfg(p)
 		worst += float(pc["failsafe_s"]) + float(pc["failsafe_every_s"]) * float(int(pc["end_dead"]) - 1)
+	assert_lt(worst, float(_c()["max_airborne_s"]), "all objectives fit before emergency landing")
 	worst += float(R.sec("fall")["seconds"]) + R.arrive_len() / float(R.sec("path")["arrive_speed"])
 	assert_true(worst < float(_c()["failsafe_seconds"]), "the fail-safes end it (%.0f s) before the leave timer (%.0f s)" % [worst, float(_c()["failsafe_seconds"])])
 

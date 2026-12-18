@@ -278,9 +278,9 @@ func test_one_gun_cannot_stop_the_fall_and_three_can() -> void:
 	var fall_s: float = R.f("fall", "seconds", 120.0)
 	var gondola: float = R.part_hp(&"gondola", 1)
 	var one: float = R.damage(&"gondola", R.FALL, FlakLine.nominal_dps() * fall_s, &"flak", false)
-	assert_lt(one, gondola * 0.75, "one gun in the whole fall: %.0f of the gondola's %.0f" % [one, gondola])
+	assert_lt(one, gondola * 0.9, "one gun in the whole fall: %.0f of the gondola's %.0f" % [one, gondola])
 	assert_gt(one * 3.0, gondola * 1.2, "three guns: %.0f" % (one * 3.0))
-	assert_between(one * 2.0 / gondola, 0.8, 1.25, "two guns: close (%.2f of the gondola)" % (one * 2.0 / gondola))
+	assert_between(one * 2.0 / gondola, 1.25, 1.8, "two guns: enough (%.2f of the gondola)" % (one * 2.0 / gondola))
 
 
 func test_bots_do_not_raise_the_ships_health() -> void:
@@ -290,10 +290,10 @@ func test_bots_do_not_raise_the_ships_health() -> void:
 	var hp: Dictionary = {}
 	for p: TotenvogelPart in solo.parts:
 		hp[p.kind] = p.max_hp
-	assert_almost_eq(float(hp[&"flak"]), 720.0, 0.01, "one human: a turret is 720")
-	assert_almost_eq(float(hp[&"engine"]), 1200.0, 0.01)
-	assert_almost_eq(float(hp[&"gas_cell"]), 1080.0, 0.01)
-	assert_almost_eq(float(hp[&"gondola"]), 3120.0, 0.01)
+	assert_almost_eq(float(hp[&"flak"]), 504.0, 0.01, "one human: a turret is 504")
+	assert_almost_eq(float(hp[&"engine"]), 840.0, 0.01)
+	assert_almost_eq(float(hp[&"gas_cell"]), 756.0, 0.01)
+	assert_almost_eq(float(hp[&"gondola"]), 2184.0, 0.01)
 	var src: String = FileAccess.get_file_as_string("res://gravelight/enemies/totenvogel/totenvogel_encounter.gd")
 	assert_true(src.contains("var humans: int = maxi(1, human_counts().y)"), "the ship's health takes the humans only")
 	var base: String = FileAccess.get_file_as_string("res://gravelight/enemies/homage/homage_encounter.gd")

@@ -236,6 +236,9 @@ func on_player_dropped(pid: int, as_bot: bool) -> void:
 	_loaded.erase(pid)
 	if p == null:
 		return
+	var flight := map.get_node_or_null("JetHub") as JetHub
+	if flight != null and flight.front != null:
+		flight.front.drop(p)
 	if as_bot:
 		_make_bot(p, true)
 	else:
@@ -248,6 +251,9 @@ func on_player_returning(pid: int, was_bot: bool) -> void:
 	if p == null:
 		return
 	if was_bot or p.is_bot:
+		var flight := map.get_node_or_null("JetHub") as JetHub
+		if flight != null and flight.front != null:
+			flight.front.drop(p)
 		_make_bot(p, false)
 	_set_away(p, false)
 	if p.interp != null:
@@ -305,6 +311,15 @@ func resync_peer(pid: int) -> void:
 	if bike != null:
 		d["krad"] = bike.ride_snapshot()
 	Net._rpc_resync.rpc_id(peer, d)
+	var flight := map.get_node_or_null("JetHub") as JetHub
+	if flight != null and flight.front != null:
+		flight.front.resync(peer)
+	var armour := map.get_node_or_null("FrontArmour")
+	if armour != null:
+		armour.resync_peer(peer)
+	var extraction := map.get_node_or_null("Extraction")
+	if extraction != null:
+		extraction.resync_peer(peer)
 	for shuttle: Node in get_tree().get_nodes_in_group(&"rail_carts"):
 		shuttle.resync_peer(peer)
 	var desk := map.get_node_or_null("LaunchDesk")
@@ -341,6 +356,7 @@ func on_resync(d: Dictionary) -> void:
 	Net.applying = true
 	local_player.global_transform = d.get("xf", local_player.global_transform) as Transform3D
 	local_player.velocity = Vector3.ZERO
+	local_player.reset_physics_interpolation()
 	if d.has("inv"):
 		local_player.weapons.apply_carry(d["inv"] as Dictionary)
 	if d.has("hp"):
@@ -385,7 +401,11 @@ func _send_players() -> void:
 		b.put_u8(int(r[0]))
 		_put_state(b, r[1], float(r[2]), float(r[3]), int(r[4]))
 	sent_bytes["players"] = int(sent_bytes["players"]) + b.data_array.size()
-	Net._rpc_players.rpc(b.data_array)
+	if GameState.world_links.is_empty():
+		Net._rpc_players.rpc(b.data_array)
+	else:
+		for peer: int in _ready_peers():
+			Net._rpc_players.rpc_id(peer,b.data_array)
 
 
 static func _put_state(b: StreamPeerBuffer, pos: Vector3, yaw: float, pitch: float, flags: int) -> void:
@@ -489,10 +509,22 @@ func on_hit(pid: int, net_id: int, dmg: float, limb: StringName, weapon_id: Stri
 		return
 	var hv: Dictionary = _cfg.get("hit_validate", {})
 	dmg = clampf(dmg, 0.0, float(hv.get("max_damage_per_hit", 200000.0)))
+	if kind == &"bullet" and z.has_meta(&"bell_stage"):
+		var combat := z.get_node_or_null("BellCombat")
+		if combat != null and limb == combat.weak_limb and combat.weak_open():
+			var target: Vector3 = combat.weak_position() - origin
+			var ray := dir.normalized()
+			var off_axis := target - ray * maxf(0.0, target.dot(ray))
+			if off_axis.length() > float(preload("res://gravelight/world/bell_guardian.gd").rules().weak_ray_slack_m):
+				return
+	var before_hit := z.hp
 	if kind == &"explosive":
 		z.take_blast(dmg, limb, weapon_id, pid, dir, piercing)
-		return
-	z.take_damage(dmg, limb, weapon_id, pid, kind, piercing)
+	else:
+		z.take_damage(dmg, limb, weapon_id, pid, kind, piercing)
+	if kind in [&"bullet", &"wonder", &"explosive", &"fire"] and shooter.weapons != null:
+		var w := shooter.weapons.find_weapon(weapon_id)
+		preload("res://gravelight/weapons/crucible_hit.gd").confirmed(shooter, w, z, before_hit, origin, z.global_position + Vector3.UP)
 
 
 ## Pure (unit-tested): is this claimed hit plausible?
@@ -797,6 +829,9 @@ func local_explosion(pos: Vector3, radius: float, sound: String, db: float, kind
 
 
 func on_fx_of(kind: StringName, args: Array) -> void:
+	if kind == &"crucible" and args.size() == 4:
+		preload("res://gravelight/weapons/crucible_fx.gd").play(args[0], args[1], args[2], args[3])
+		return
 	_show_fx(kind, args)
 
 
@@ -1000,9 +1035,21 @@ func _send_state(delta_since: float) -> void:
 		_quest_hash = qh
 		_quest_force = 2.0
 		d["q"] = QuestManager.net_state()
-	var envelope := NET_BUDGET.pack_world(d)
+	var envelope := NET_BUDGET.pack_world(d, not GameState.world_links.is_empty())
 	sent_bytes["state"] = int(sent_bytes["state"]) + var_to_bytes(envelope).size()
-	Net._rpc_state.rpc(envelope)
+	if GameState.world_links.is_empty():
+		Net._rpc_state.rpc(envelope)
+	else:
+		for peer: int in _ready_peers():
+			Net._rpc_state.rpc_id(peer,envelope)
+
+
+func _ready_peers() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for peer: int in multiplayer.get_peers():
+		if _loaded.has(Net.pid_of_peer(peer)):
+			out.append(peer)
+	return out
 
 
 # ---------------------------------------------------------------- zombies (host)
@@ -1046,7 +1093,7 @@ func _send_zombies() -> void:
 			_budget.forget(int(id))
 			if gone != null and is_instance_valid(gone) and not gone.net_died:
 				Net._rpc_zev.rpc(int(id), &"gone", [])
-	var peers := multiplayer.get_peers()
+	var peers := multiplayer.get_peers() if GameState.world_links.is_empty() else _ready_peers()
 	_budget.begin(peers)
 	if peers.is_empty():
 		return
@@ -1126,6 +1173,10 @@ func _client_tick(delta: float) -> void:
 		_loaded_retry -= delta
 		if _loaded_retry <= 0.0:
 			report_loaded()
+	# Do not transmit a fresh spawn or starter inventory over the actual
+	# body and weapons while the joiner's restore is in flight.
+	if Net.rejoining:
+		return
 	_p_acc += delta
 	if _p_acc >= 1.0 / float(_cfg.get("player_send_hz", 30)) and local_player != null:
 		_p_acc = 0.0
@@ -1464,7 +1515,11 @@ func _send_soldiers() -> void:
 		b.put_u16(int(roundf(wrapf(sd3.rotation.y, -PI, PI) / PI * 32767.0)) + 32768)
 		b.put_u8(sd3.anim_flags & 0xFF)
 		b.put_u8(int(sd3.state))
-	Net._rpc_ssnap.rpc(b.data_array)
+	if GameState.world_links.is_empty():
+		Net._rpc_ssnap.rpc(b.data_array)
+	else:
+		for peer: int in _ready_peers():
+			Net._rpc_ssnap.rpc_id(peer,b.data_array)
 
 
 func soldier_event(net_id: int, ev: StringName, args: Array) -> void:

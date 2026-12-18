@@ -11,6 +11,8 @@ extends Node
 ## Offline and in tests without a hub, JetFlight.begin flies directly.
 
 const DEMON_GAP_S: float = 0.3
+const Front := preload("res://gravelight/world/jet/front_fighter.gd")
+var front: Front
 
 var flights: Dictionary = {}          # pid -> JetFlight (this machine's pilot) or JetFollower
 var terrain: bool = false             # the map's open country is LandscapeTerrain without colliders (jet.json terrain_maps)
@@ -51,6 +53,12 @@ static func find(tree: SceneTree) -> JetHub:
 func _ready() -> void:
 	add_to_group(&"jet_hub")
 	add_to_group(&"play_space")   # (T-331: BoundsGuard leaves a pilot alone, see play_space_has)
+	var map := get_parent() as MapRoot
+	if map != null and map.one_front and map.has_node("Gameplay/Ho229"):
+		front = Front.new()
+		front.name = "FrontFighter"
+		add_child(front)
+		front.setup(self, map.get_node("Gameplay/Ho229"), map.links)
 
 
 ## BoundsGuard's question (group play_space): is `p` somewhere on purpose? A pilot is (in the jet, on this machine or
@@ -113,6 +121,8 @@ func any_flight() -> bool:
 func start(p: Player, airframe: Node3D) -> void:
 	if p == null or airframe == null:
 		return
+	if front != null and (airframe != front.jet or front.runway_busy(front.dock)):
+		return
 	if Net.is_client():
 		if Net.session != null and p.is_local:
 			Net.session.request_call(self, &"net_by_start", [String(get_parent().get_path_to(airframe))])
@@ -121,12 +131,30 @@ func start(p: Player, airframe: Node3D) -> void:
 	_start_here(p, airframe)
 
 
+## Escort aircraft are not human interactables. Only the host's formation
+## controller can launch a bot and its own plane, one pair at a time.
+func start_escort(p: Player, airframe: Node3D) -> JetFlight:
+	if front == null or not Net.is_authority() or not is_instance_valid(p) or not p.is_bot or p.downed or p.spectating or p.carry != null:
+		return null
+	if not is_instance_valid(airframe) or not airframe.is_in_group(&"front_escort") or not get_parent().is_ancestor_of(airframe):
+		return null
+	if airframe.get("owner_pid") != p.player_id:
+		return null
+	if is_flying(p.player_id) or JetFlight.airframe_busy(get_tree(), airframe):
+		return null
+	Net.mirror(self, &"net_start", [p.player_id, String(get_parent().get_path_to(airframe))])
+	_start_here(p, airframe)
+	return flights.get(p.player_id) as JetFlight
+
+
 ## Client -> host: player `pid` wants to fly the airframe at `airframe_path` (validated here: a flyable airframe that
 ## no flight holds, the crew done, the player able to fly).
 func net_by_start(pid: int, airframe_path: String) -> void:
 	var af: Node3D = get_parent().get_node_or_null(NodePath(airframe_path)) as Node3D
 	var p: Player = player_by_id(get_tree(), pid)
 	if af == null or p == null or not JetFlight.can_fly(p, af):
+		return
+	if front != null and (af != front.jet or p.global_position.distance_to(af.global_position) > float(front.cfg.launch_range_m)):
 		return
 	if af.has_method(&"is_flyable") and not bool(af.call(&"is_flyable")):
 		return
@@ -142,9 +170,9 @@ func net_start(pid: int, airframe_path: String) -> void:
 
 
 func _start_here(p: Player, airframe: Node3D) -> void:
-	if is_flying(p.player_id):
+	if is_flying(p.player_id) or (p.is_local and airframe.is_in_group(&"front_escort")):
 		return
-	if p.is_local and not p.is_bot:
+	if (p.is_local and not p.is_bot) or (p.is_bot and Net.is_authority() and front != null and airframe.is_in_group(&"front_escort")):
 		flights[p.player_id] = JetFlight.spawn_local(p, airframe, self)
 	else:
 		var f: JetFollower = JetFollower.new()
@@ -177,6 +205,13 @@ func net_by_end(pid: int, landed: bool, landed_xf: Variant, turnaround: bool = t
 		return   # (no flight of theirs here: nothing to end)
 	var af: Node3D = (f as JetFollower).airframe
 	var xf: Transform3D = landed_xf as Transform3D if landed_xf is Transform3D else Transform3D()
+	if front != null and af == front.jet:
+		# Only climbing back out before departure skips the ground crew.
+		var on_start: bool = is_instance_valid(f.pilot) and f.pilot.global_position.distance_to(front.takeoff(front.dock).origin) <= float(front.cfg.reported_end_range_m)
+		turnaround = turnaround or landed or not on_start
+		if landed and not front.confirmed(f.pilot, xf):
+			landed = false
+			xf = Transform3D.IDENTITY
 	net_end(pid, landed, xf)
 	_host_end(pid, af, landed, xf, turnaround)
 
@@ -185,6 +220,10 @@ func _host_end(pid: int, airframe: Node3D, landed: bool, landed_xf: Transform3D,
 	if airframe != null and turnaround:
 		set_turnaround(airframe, turnaround_seconds())
 	Net.mirror(self, &"net_end", [pid, landed, landed_xf])
+	if front != null and airframe == front.jet:
+		if landed:
+			front.park(front.closest(landed_xf.origin))
+		Net.mirror(front, &"net_park", [front.dock, ready_in(airframe)])
 
 
 func net_end(pid: int, landed: bool, landed_xf: Transform3D) -> void:
@@ -201,6 +240,8 @@ func net_end(pid: int, landed: bool, landed_xf: Transform3D) -> void:
 				else:
 					af.global_transform = landed_xf
 	_end_here(pid)
+	if landed:
+		_chute_until.erase(pid)
 
 
 func _end_here(pid: int) -> void:

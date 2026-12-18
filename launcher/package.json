@@ -8,7 +8,7 @@
   "license": "UNLICENSED",
   "scripts": {
     "start": "electron .",
-    "check": "node tests/check.js && node --test tests/graphics.js",
+    "check": "node tests/check.js && node --test tests/graphics.js tests/playtime.js",
     "check:ui": "electron tests/ui.js",
     "shots": "node tests/shots.js",
     "dist": "electron-builder --win nsis portable",
@@ -23,7 +23,7 @@
     "productName": "CLAUDE ZOMBIES Launcher",
     "directories": { "output": "dist", "buildResources": "build" },
     "files": ["main.js", "preload.js", "config.json", "feed.json", "src/**", "renderer/**", "assets/**", "build/icon.png"],
-    "extraResources": [{ "from": "media/crossroads_gameplay_720p.mp4", "to": "media/crossroads_gameplay_720p.mp4" }],
+    "extraResources": [{ "from": "media/merge/T-490.mp4", "to": "media/merge/T-490.mp4" }],
     "win": { "icon": "build/icon.ico", "target": ["nsis", "portable"] },
     "nsis": {
       "oneClick": true,

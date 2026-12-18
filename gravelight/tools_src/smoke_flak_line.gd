@@ -6,8 +6,8 @@ extends Node
 ##    game then: unmanned stations do nothing): three guns bought before the siren, every pair, every single gun,
 ##    none; then at two and three humans' scaling (gun.damage_follows_ship_hp: a shell's damage follows the ship's
 ##    health scale) three guns, the pair and the single gun that came closest at one human. Asserted: three guns bring
-##    it down in the air in 360..480 s at one, two and three humans, every pair reaches the fall, no single gun stops
-##    it (it lands), and the closest pair and single still land at two and three humans.
+##    it down in the air in 150..240 s without forced parts. Pairs take longer. A single gun allows a landing.
+##    Adding humans must preserve the solo outcome and timing for each gun count.
 ## 2. Map 0 itself: the three emplacements stand on the ground at the table's spots with a stand on the navmesh; the
 ##    player buys one through the real Use (the held interact action through Player._probe_interactable): charged
 ##    once, the Tower says so once; too little Scrip is refused; a zombie sent across each emplacement comes round it
@@ -21,6 +21,10 @@ const R = preload("res://gravelight/enemies/totenvogel/totenvogel_rules.gd")
 const DT: float = 1.0 / 60.0   # literal-ok: the physics tick
 const SIM_LIMIT_S: float = 1100.0   # literal-ok: the smoke's own limit (past the ship's last fail-safe)
 const MATCH_S: float = 60.0   # literal-ok: where the map and the simulation are compared
+const ESCORT_SAMPLE_S := 40.0   # literal-ok: three crews finish the escort at about 53 s
+const FULL_LINE_MIN_S := 150.0   # literal-ok: playtest pacing window
+const FULL_LINE_MAX_S := 240.0   # literal-ok: playtest pacing window
+const SCALE_DRIFT_S := 3.0   # literal-ok: at most a burst of timing drift under matched HP and shell scaling
 const ALL: PackedStringArray = ["airfield", "inn", "east"]
 
 var _fails: PackedStringArray = []
@@ -158,6 +162,14 @@ func ship_down(r: Dictionary) -> bool:
 	return int(r["phase"]) >= R.DOWN
 
 
+func _check_scaled(solo: Dictionary, scaled: Dictionary) -> void:
+	var ids: PackedStringArray = solo.ids
+	_check(ship_down(scaled) and scaled.air == solo.air and scaled.forced == solo.forced
+		and absf(float(scaled.t) - float(solo.t)) <= SCALE_DRIFT_S,
+		"%s at %d humans matches solo outcome, forced parts and timing (%.1f s vs %.1f s)" %
+		["+".join(ids), int(scaled.humans), float(scaled.t), float(solo.t)])
+
+
 func _times() -> void:
 	print("[flakline] the times (simulation, seeded; from the visit's start, the siren is at %.1f s); one gun's nominal rate %.1f a second" % [R.f("arrival", "siren_at", 0.5), FlakLine.nominal_dps()])
 	var t0: int = Time.get_ticks_msec()
@@ -166,14 +178,13 @@ func _times() -> void:
 	var three: Dictionary = _sim(ALL, 1)
 	_sim_at_match = float(three["at_match"])
 	_check(bool(three["air"]), "three guns, no pilot: it comes down in the air")
-	_check(float(three["t"]) >= 360.0 and float(three["t"]) <= 480.0, "three guns: in 360 to 480 s (%.0f s)" % float(three["t"]))   # literal-ok: the brief's target
+	_check(float(three.t) >= FULL_LINE_MIN_S and float(three.t) <= FULL_LINE_MAX_S,
+		"three guns: in %.0f to %.0f s (%.0f s)" % [FULL_LINE_MIN_S, FULL_LINE_MAX_S, float(three.t)])
 	_check(int(three["forced"]) == 0, "three guns: the guns did it, no fail-safe gave a part out (%d)" % int(three["forced"]))
 	var pair_air: int = 0
 	var pair_t: PackedStringArray = []
-	var near_pair: PackedStringArray = []   # the pair and the single gun that came closest at one human
-	var near_pair_left: float = INF
-	var near_one: String = ""
-	var near_one_left: float = INF
+	var near_pair: Dictionary = {}
+	var near_one: Dictionary = {}
 	for skip: String in ALL:
 		var ids: PackedStringArray = []
 		for id: String in ALL:
@@ -183,29 +194,30 @@ func _times() -> void:
 		_check((two["phase_at"] as Dictionary).has(R.FALL), "two guns (%s): it reaches the fall" % "+".join(ids))
 		if bool(two["air"]):
 			pair_air += 1
-		if float(two["gondola_left"]) < near_pair_left:
-			near_pair_left = float(two["gondola_left"])
-			near_pair = ids
+		_check(ship_down(two) and float(two.t) > float(three.t) and float(two.t) < float(none.t),
+			"two guns (%s) resolve between full fire and no cover" % "+".join(ids))
+		if near_pair.is_empty() or float(two.gondola_left) < float(near_pair.gondola_left) or (
+				is_equal_approx(float(two.gondola_left), float(near_pair.gondola_left)) and float(two.t) < float(near_pair.t)):
+			near_pair = two
 		pair_t.append("%s %s at %.0f s (the gondola at %.0f %%)" % ["+".join(ids), "air" if bool(two["air"]) else "landed", float(two["t"]), float(two["gondola_left"]) * 100.0])
 		_check(bool(two["air"]) or float(two["gondola_left"]) < 0.35, "two guns (%s): close (%s, the gondola at %.0f %%)" % ["+".join(ids), "air" if bool(two["air"]) else "landed", float(two["gondola_left"]) * 100.0])   # literal-ok: 'close'
 	print("[flakline]   two guns: %d of 3 pairs bring it down in the air: %s" % [pair_air, "; ".join(pair_t)])
+	_check(pair_air > 0 and float(near_pair.t) > FULL_LINE_MAX_S, "the best pair can finish the airship after the full-line window")
 	for id2: String in ALL:
 		var one: Dictionary = _sim(PackedStringArray([id2]), 1)
 		_check(ship_down(one) and not bool(one["air"]), "one gun (%s): it lands (%.0f s, the gondola at %.0f %%)" % [id2, float(one["t"]), float(one["gondola_left"]) * 100.0])
-		if float(one["gondola_left"]) < near_one_left:
-			near_one_left = float(one["gondola_left"])
-			near_one = id2
+		if near_one.is_empty() or float(one.gondola_left) < float(near_one.gondola_left):
+			near_one = one
 	# round 2 (the lead's call): a shell's damage follows the ship's health scale, so the human count changes nothing
 	for h: int in [2, 3]:
 		print("[flakline]   %d humans: the ship's health x%.2f, a shell's damage x%.2f" % [h, R.part_hp(&"gondola", h) / R.part_hp(&"gondola", 1), FlakLine.damage_scale(h)])
 		var more: Dictionary = _sim(ALL, h)
 		_check(bool(more["air"]) and int(more["forced"]) == 0, "three guns at %d humans: it comes down in the air, no fail-safe (%.0f s)" % [h, float(more["t"])])
-		_check(float(more["t"]) >= 360.0 and float(more["t"]) <= 480.0 and absf(float(more["t"]) - float(three["t"])) <= 30.0,   # literal-ok: the brief's window; 'about the same time'
-			"three guns at %d humans: in about the same time as at one (%.0f s and %.0f s)" % [h, float(more["t"]), float(three["t"])])
-		var two_h: Dictionary = _sim(near_pair, h)
-		_check(ship_down(two_h) and not bool(two_h["air"]), "two guns (%s, the closest pair) at %d humans: it still lands (%.0f s, the gondola at %.0f %%)" % ["+".join(near_pair), h, float(two_h["t"]), float(two_h["gondola_left"]) * 100.0])
-		var one_h: Dictionary = _sim(PackedStringArray([near_one]), h)
-		_check(ship_down(one_h) and not bool(one_h["air"]), "one gun (%s, the closest) at %d humans: it lands (%.0f s, the gondola at %.0f %%)" % [near_one, h, float(one_h["t"]), float(one_h["gondola_left"]) * 100.0])
+		_check(float(more.t) >= FULL_LINE_MIN_S and float(more.t) <= FULL_LINE_MAX_S,
+			"three guns at %d humans stay in the full-line window" % h)
+		_check_scaled(three, more)
+		_check_scaled(near_pair, _sim(near_pair.ids, h))
+		_check_scaled(near_one, _sim(near_one.ids, h))
 	print("[flakline]   (the simulations took %.1f s of wall time)" % (float(Time.get_ticks_msec() - t0) / 1000.0))   # literal-ok: ms
 
 
@@ -373,6 +385,17 @@ func _on_the_map() -> void:
 	var line_at: float = float(FlakLine.sec("tell").get("siren_line_at", 16.0))
 	await _until(func() -> bool: return _enc.t >= line_at + 0.5, line_at + 6.0)   # literal-ok: a margin
 	_check(_enc.lines_said.has("OPR_FL_LINE_3"), "on the siren the Tower counts three guns (%s)" % str(_enc.lines_said))
+	# By the one-minute damage comparison the crews have begun hitting engines.
+	await _until(func() -> bool: return not is_instance_valid(s) or s.t >= ESCORT_SAMPLE_S, MATCH_S)
+	if not is_instance_valid(s):
+		_check(false, "the ship is still up during the escort")
+		return
+	var other: float = 0.0
+	for p: TotenvogelPart in s.parts:
+		if p.kind != &"flak":
+			other += p.max_hp - p.hp
+	_check(s.phase == R.ESCORT and s.hits_by_kind.size() == 1 and float(s.hits_by_kind.get(&"flak", 0.0)) > 0.0 and other < 0.01,
+		"phase 1: only turrets are hurt by flak at %.0f s (%s)" % [s.t, str(s.hits_by_kind)])
 	await _until(func() -> bool: return not is_instance_valid(s) or s.t >= MATCH_S, MATCH_S * 3.0)   # literal-ok: the game may run slow headless
 	if not is_instance_valid(s):
 		_check(false, "the ship is still up after a minute")
@@ -384,11 +407,6 @@ func _on_the_map() -> void:
 		if g3.shots > 0 and g3.shell_hits > 0:
 			firing += 1
 	_check(firing == 3, "all three guns fire and burst on parts (%d)" % firing)
-	var other: float = 0.0
-	for p: TotenvogelPart in s.parts:
-		if p.kind != &"flak":
-			other += p.max_hp - p.hp
-	_check(s.hits_by_kind.size() == 1 and dmg > 0.0 and other < 0.01, "phase 1: only the turrets are hurt, all of it as kind flak (%s)" % str(s.hits_by_kind))   # literal-ok: zero
 	if _sim_at_match > 0.0:
 		_check(absf(dmg - _sim_at_match) <= _sim_at_match * 0.12, "after %.0f s the map and the simulation agree (%.0f and %.0f damage)" % [MATCH_S, dmg, _sim_at_match])   # literal-ok: 12 %
 	var fire_us: float = _tick_cost()

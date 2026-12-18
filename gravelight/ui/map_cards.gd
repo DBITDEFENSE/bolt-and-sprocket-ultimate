@@ -36,6 +36,9 @@ static func ids() -> PackedStringArray:
 
 
 static func row(map_id: String) -> Dictionary:
+	for place: Array in MenuCharacter.FRONTS:
+		if map_id == place[0]:
+			return {"id":map_id,"kicker":"ONE FRONT","name":place[1],"scene":place[2],"date":"December 1944","unlock":"Always open.","egg":"map00_radio"}
 	for r: Array in ROWS:
 		if str(r[0]) == map_id:
 			return {"id": r[0], "kicker": r[1], "name": r[2], "date": r[3], "scene": r[4], "unlock": r[5], "egg": r[6]}
@@ -43,6 +46,9 @@ static func row(map_id: String) -> Dictionary:
 
 
 static func id_for_scene(scene_path: String) -> String:
+	for place: Array in MenuCharacter.FRONTS:
+		if scene_path == place[2]:
+			return place[0]
 	for r: Array in ROWS:
 		if str(r[4]) == scene_path:
 			return str(r[0])
@@ -50,6 +56,8 @@ static func id_for_scene(scene_path: String) -> String:
 
 
 static func preview_path(map_id: String) -> String:
+	if map_id in ["front_inn","front_valley"]:
+		map_id = "map00_crossroads" if map_id == "front_inn" else "map01_kaltenbrunn"
 	return PREVIEW_DIR + map_id + ".png"
 
 

@@ -54,6 +54,7 @@ extends Node
 ## bit-for-bit repeatable: compare averages over several runs.
 
 const MAPS: Dictionary = {
+	"front": "res://gravelight/maps/front_inn.tscn",
 	"map00": "res://gravelight/maps/map00_crossroads/map00.tscn",
 	"map01": "res://gravelight/maps/map01_kaltenbrunn/map01.tscn",
 	"map02": "res://gravelight/maps/map02_totenhafen/map02.tscn",
@@ -296,6 +297,13 @@ func _ready() -> void:
 	GLBus.quest_step_failed.connect(func(q: StringName, st: StringName, r: StringName) -> void:
 		if _live:
 			_ee_events.append("r%d %.0fs %s/%s FAILED (%s)" % [RoundManager.current_round, _game_t, q, st, r]))
+	if map_key == "front":
+		GLBus.player_downed.connect(func(_pid: int) -> void:
+			if _live:
+				_front_downs += 1)
+		GLBus.scrip_changed.connect(func(_pid: int, _sum: int, gain: int) -> void:
+			if _live:
+				_front_gross += maxi(0,gain))
 	ProfileSave.path = "user://_ai_soak_profile.json"
 	ProfileSave.profile = ProfileSave.new_profile()
 	GLSettings.path = "user://_ai_soak_settings.cfg"   # never write the player's own settings file
@@ -425,6 +433,11 @@ func _physics_process(delta: float) -> void:
 	_game_t += delta
 	var now: int = Time.get_ticks_usec()
 	if _last_us > 0:
+		if map_key == "front":
+			if _front_round != RoundManager.current_round:
+				_front_log()
+				_front_round = RoundManager.current_round
+			_front_samples.append(now-_last_us)
 		_phys_us += float(now - _last_us)
 		_frames += 1
 	_last_us = now
@@ -740,7 +753,25 @@ func _main_quest() -> StringName:
 	return q[0] if not q.is_empty() else &""
 
 
+var _front_samples := PackedInt32Array()
+var _front_round := 0
+var _front_downs := 0
+var _front_gross := 0
+
+func _front_log() -> void:
+	if _front_round > 0 and not _front_samples.is_empty():
+		_front_samples.sort()
+		var n := _front_samples.size()
+		print("[front_soak] round=%d downs=%d gross=%d ticks=%d p50_ms=%.2f p95_ms=%.2f" % [
+			_front_round,_front_downs,_front_gross,n,
+			_front_samples[n >> 1]/1000.0,_front_samples[floori(n*0.95)]/1000.0])
+	_front_samples.clear()
+	_front_gross = 0
+	_front_downs = 0
+
 func _end_run(why: String) -> void:
+	if map_key == "front":
+		_front_log()
 	if scenario == "fernflug":
 		_end_run_fernflug(why)
 		return

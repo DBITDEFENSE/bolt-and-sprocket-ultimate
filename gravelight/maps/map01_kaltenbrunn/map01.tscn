@@ -26686,7 +26686,7 @@ spot_id = &"railyard_west"
 zone_id = &"B_RAILYARD"
 outdoor = true
 near = true
-flush = 1
+flush = -1
 
 [node name="PerkSpot_mess_east" type="Node3D" parent="Gameplay" unique_id=778922176]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 32, 0, 32.8)

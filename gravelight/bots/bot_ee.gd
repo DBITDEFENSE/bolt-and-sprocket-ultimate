@@ -314,11 +314,20 @@ var _shop_last_errand: float = -INF
 ## shops around the bot itself (shop_break.range_m), as in a round break, perk_first first, and may buy the doors on
 ## the way to the main egg's open steps (route_doors).
 func shopping() -> bool:
+	if boarding() and GameState.has_flag(&"sailing"):
+		return false
 	if _shop_probe:
 		return true
 	if active() and str(task.get("paused", "")) == "shopping":
 		return true
 	return _now() < free_shop_until
+
+
+## From the curtain opening, a distant shopping trip can strand a defender
+## ashore. Explicit player orders and the player agent keep their own plans.
+func boarding() -> bool:
+	return GameState.map_id == &"map02_totenhafen" and not brain.is_player_bot and not player.is_companion \
+		and hub != null and hub.mode() == "full" and brain.order_id() == &"" and QuestManager.is_active(UboatSail.QUEST, &"s9_sail")
 
 
 ## Would a shopping break buy anything now (the economy's buy / crate list with the break's ranges)? The answer is
@@ -341,7 +350,7 @@ func shop_wanted() -> bool:
 	var b: Dictionary = brain.economy.best(now)
 	_shop_probe = false
 	brain.economy.invalidate()
-	for k: String in ["buy", "crate"]:
+	for k: String in (["resupply", "buy"] if boarding() else ["buy", "crate"]):
 		if not (b.get(k, {}) as Dictionary).is_empty():
 			_shop_label = str((b[k] as Dictionary).get("label", k))
 			_shop_want = true
@@ -380,7 +389,7 @@ var _shop_idle_check_t: float = -INF
 func _pre_hold_shop_due(sb: Dictionary) -> bool:
 	if not bool(sb.get("pre_hold", false)) or brain.is_player_bot or str(task.get("type", "")) != "hold_zone" or bool(task.get("pre_shop", false)):
 		return false
-	if not str(_plan.get("do", "")) in ["use", "near"] or Economy.get_scrip(player.player_id) < int(sb.get("scrip", 3000)):
+	if not str(_plan.get("do", "")) in ["use", "near"] or (not boarding() and Economy.get_scrip(player.player_id) < int(sb.get("scrip", 3000))):
 		return false
 	if brain.perception.pressure >= float(sb.get("max_pressure", 0.5)):
 		return false
@@ -621,6 +630,10 @@ func preview(qid: StringName, sid: StringName, t: Dictionary, ordered: bool, foc
 		return {"ok": false, "code": "done", "do": d}
 	if d == "use":
 		var n: Node3D = p.get("node") as Node3D
+		# Do not ask for a walking path between disconnected map halves.
+		# Once both road gates are open the normal quest planner can cross.
+		if n != null and brain.front != null and not brain.front.connected(n.global_position):
+			return {"ok": false, "code": "unreachable", "do": d}
 		if n != null and brain.stand_point(n) == Vector3.INF and _blocking_door(n.global_position) == null:
 			return {"ok": false, "code": "unreachable", "do": d}
 	var out: Dictionary = p.duplicate()
@@ -1124,6 +1137,9 @@ func _execute(delta: float) -> void:
 		"door":
 			_do_door(delta)
 		"near":
+			if (n is DieselHoldout or n is UboatSail) and _flat(player.global_position, n.global_position) < 7.0 and absf(player.global_position.y - n.global_position.y) < 1.8:
+				brain.actions.defend_hold(n, delta)   # cover the approaches before the starter begins using it
+				return
 			var ns: Vector3 = brain.stand_point(n)
 			if _walk(ns if ns != Vector3.INF else n.global_position, 3.0, delta):
 				_idle(delta)
@@ -1243,7 +1259,13 @@ func _gather_wait(n: Node3D, sp: Vector3, delta: float) -> bool:
 	if now - float(task["gather_t"]) > float(hr.get("gather_max_s", 45.0)):
 		return false
 	var need: int = mini(int(hr.get("gather_need", 3)), gather_count(brain.squad, player, n.global_position, INF))
-	if gather_count(brain.squad, player, n.global_position, float(hr.get("gather_m", 12.0))) >= need:
+	var rally_m: float = float(hr.get("gather_m", 12.0))
+	# A teammate on the gangway directly above the battery can't cover a lift in the lower pens.
+	var deck_or_diesel: bool = n is DieselHoldout or n is UboatSail
+	if deck_or_diesel:
+		rally_m = minf(rally_m, n.radius + 2.0 if n is DieselHoldout else 5.0)
+	var ready: bool = gather_count(brain.squad, player, n.global_position, rally_m, 1.8 if deck_or_diesel else INF) >= need
+	if ready and (not deck_or_diesel or _hold_ready(n, rally_m)):
 		return false
 	task["gathering"] = now
 	_errand = {}   # the use errand starts afresh (its timeout) once they are here
@@ -1251,14 +1273,35 @@ func _gather_wait(n: Node3D, sp: Vector3, delta: float) -> bool:
 	return true
 
 
+## Starting a boosted hold during a boss attack or while the squad is reloading
+## costs lives. Wait for a local lull within the existing rally deadline. Don't
+## interrupt an interaction already being held when a new attacker turns up.
+func _hold_ready(station: Node3D, rally_m: float) -> bool:
+	if float(_errand.get("hold", 0.0)) > 0.0:
+		return true
+	for b: BotBrain in brain.squad.brains:
+		var p: Player = b.player
+		if not is_instance_valid(p) or p.is_companion:
+			continue
+		if station is UboatSail and (p.downed or p.spectating or not UboatSail.aboard(p.global_position, station._aboard_box())):
+			return false   # allow the next round to bring a lost teammate back
+		if p.spectating or p.global_position.distance_to(station.global_position) > rally_m:
+			continue
+		if p.downed or p.hp < p.max_hp * 0.75 or b.perception.boss_near != null or b.perception.n5 > 0:
+			return false
+		if b.aim.reloading or b.aim.swap_t > 0.0:
+			return false
+	return true
+
+
 ## The squad bots standing (not down, not out, not this one) within `r` m of `p` (INF: all of them).
-static func gather_count(squad: BotSquad, me: Player, p: Vector3, r: float) -> int:
+static func gather_count(squad: BotSquad, me: Player, p: Vector3, r: float, max_dy: float = INF) -> int:
 	var n: int = 0
 	for b: BotBrain in squad.brains:
 		var q: Player = b.player
 		if q == me or b.is_player_bot or not is_instance_valid(q) or q.downed or q.spectating or not q.is_alive() or q.is_companion:
 			continue   # (the bot-mode agent is the player: it never joins a rally)
-		if r == INF or Vector2(q.global_position.x - p.x, q.global_position.z - p.z).length() <= r:
+		if absf(q.global_position.y - p.y) <= max_dy and (r == INF or Vector2(q.global_position.x - p.x, q.global_position.z - p.z).length() <= r):
 			n += 1
 	return n
 
@@ -1424,7 +1467,26 @@ static func shoot_walk_budget(dist_m: float, c: Dictionary) -> float:
 	return float(c.get("shoot_walk_s", 30.0)) + float(c.get("shoot_walk_per_m", 0.6)) * maxf(0.0, dist_m)
 
 
+## A fight can win the utility vote even while a hold is running. Both actions need
+## the same movement limits until the station is done or the assignment is lost.
+func defence_station() -> Node3D:
+	if not active() or str(task.get("type", "")) != "hold_zone":
+		return null
+	var n: Variant = _plan.get("node")
+	return n if is_instance_valid(n) and (n is DieselHoldout or n is UboatSail) else null
+
+
+func running_defence() -> Node3D:
+	var n: Node3D = defence_station()
+	return n if n != null and n.call("is_holding") else null
+
+
 func _do_hold(delta: float) -> void:
+	var station: Node3D = running_defence()
+	if station != null:
+		brain.committed = true
+		brain.actions.defend_hold(station, delta)
+		return
 	var nv: Variant = _plan.get("node")
 	var n: Node3D = nv as Node3D if is_instance_valid(nv) else null   # T-153: the node can be freed under the plan (a picked-up key)
 	var pos: Vector3 = _plan.get("pos", Vector3.INF)
@@ -1559,6 +1621,8 @@ func _blocking_door(goal: Vector3, deep: bool = false) -> BuyDoor:
 
 ## The first closed door (the nearest to this bot) the navmesh path to `goal` crosses, over every layer; null none.
 func _door_on_way(goal: Vector3, deep: bool = false) -> BuyDoor:
+	if brain.front != null and not brain.front.connected(goal):
+		return null
 	var nav: RID = player.get_world_3d().navigation_map
 	var dest: Vector3 = Vector3.INF
 	# (U10 T-172: down to the floor under a bell hung 6-10 m up: its door was never found and the Four Bells task

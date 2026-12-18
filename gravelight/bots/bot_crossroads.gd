@@ -1,6 +1,7 @@
 extends RefCounted
 ## A walker uses each shaft as an Interactable. Climb layers are for the
 ## zombie traversal code, not for walking down a vertical path segment.
+const Claim := preload("res://gravelight/world/bell_claim.gd")
 const Bell := preload("res://gravelight/world/deep_bell.gd")
 const Passage := preload("res://gravelight/world/deep_passage.gd")
 const RESERVE := 500 # Don't spend the last ammunition money on optional gates.
@@ -39,6 +40,19 @@ static func floor_id(y: float) -> int:
 	return 0 if y > -6.0 else (1 if y > -14.5 else (2 if y > -23.0 else 3))
 
 
+## Pick up the Cantor's resupply before F6 leaves for the lower galleries.
+## Use the usual reachable pickup and timeout, never award ammunition here.
+func needs_bell_ammo(best: String) -> bool:
+	if brain._powerup_key == null or p.carry != null or best in ["revive", "retreat", "cover", "order", "mark_order", "setpiece"]:
+		return false
+	if floor_id(p.global_position.y) != 1 or brain.perception.nearest_d < 4.0 or brain.actions.reviving():
+		return false
+	if not GameState.has_flag(&"deep_bell_chapel") or GameState.has_flag(&"deep_bell_sidings"):
+		return false
+	var drop: Dictionary = brain.squad.blackboard.powerups.get(brain._powerup_key, {})
+	return drop.get("id", &"") == &"resupply" and p.global_position.distance_to(brain.powerup_pos()) < 14.0
+
+
 func choose(best: String, now: float) -> bool:
 	if brain.action != "crossroads":
 		hold = 0.0
@@ -62,6 +76,10 @@ func choose(best: String, now: float) -> bool:
 		deep.followers.erase(p.player_id)
 		if here != 0:
 			return _guard_chapel(leader)
+	# Stay to hear the threat arrive. Falling back to an idle surface post
+	# here can carry the entire duel out of the bell chamber.
+	if here > 0 and brain.is_player_bot and Bell.Guardian.current() == here - 1 and brain.perception.boss_near == null and brain.perception.nearest_d > 4.0:
+		return _guard(p.global_position, "Listening for the guardian")
 	if brain.order_id() != &"" or brain.perception.nearest_d < 5.0 or brain.perception.boss_near != null or brain.stand_fast():
 		return false
 	if best in ["reload", "resupply", "powerup"] or p.hp < p.max_hp * 0.6 or brain.perception.n10 >= 3:
@@ -72,6 +90,13 @@ func choose(best: String, now: float) -> bool:
 		return _mine(here)
 	if here != 0 or jet == null or not jet.is_inside_tree() or BotFlak.urgent(brain):
 		return false
+	# When the ship is due, the ordinary shop planner reserves the fare
+	# and chooses a reachable gun. Do not replace its walk with a wing
+	# expedition or spend that fare on the descent before the siren.
+	if brain.task.get("kind") == BotFlak.KIND:
+		return false
+	if best == "buy" and brain.economy.best(now).buy.get("kind") == BotFlak.KIND:
+		return false
 	var found := BuildablePart.parts_held(&"ho229")
 	# Finish work in progress before beginning a fresh expedition. The
 	# ordinary plan gets the survivor armed and powers the inn first.
@@ -79,7 +104,7 @@ func choose(best: String, now: float) -> bool:
 		if best == "ee_task" or (brain.is_player_bot and not _equipped()):
 			return false
 	if jet.is_flyable():
-		if brain.is_player_bot and not GameState.has_flag(Bell.claim_key(p.player_id)):
+		if brain.is_player_bot and Claim.owner() == 0:
 			return _start_mine()
 		return false
 	# A human-led squad helps when its leader goes for the wing. Leave the
@@ -194,12 +219,25 @@ func _change_floor(here: int, there: int) -> bool:
 	var shaft: Passage = deep.paths[route + ("_down" if there > here else "_up")]
 	if not shaft.can_interact(p) or (not deep.available(route) and not _afford(shaft.price)):
 		return false
-	return _use(shaft, ("Descending " if shaft.down else "Ascending ") + shaft.target, shaft.global_position, deep.follow_range)
+	var stand := shaft.global_position
+	var distance: float = deep.follow_range
+	if route == "lift":
+		# The solid cage starts in front of its centre. Walk to the actual
+		# nav landing on this floor and use the lift within ordinary reach.
+		var link: NavigationLink3D = deep.climbs[route]
+		stand = link.to_global(link.end_position if shaft.down else link.start_position)
+		var use_range := float(GLData.table("player").interact.range)
+		distance = minf(use_range, stand.distance_to(shaft.global_position) + 0.45)
+	return _use(shaft, ("Descending " if shaft.down else "Ascending ") + shaft.target, stand, distance)
 
 
 func _mine(here: int) -> bool:
-	if GameState.has_flag(Bell.claim_key(p.player_id)):
+	if Claim.owner() != 0:
 		return _change_floor(here, 0)
+	# A rung bell only advances when its own guardian falls. Let the usual
+	# combat actions handle it instead of holding Use at the altar.
+	if Bell.Guardian.current() >= 0:
+		return false
 	var step := Bell.step()
 	var next := 1 if step == 0 else (2 if step < 4 else 3)
 	if next == 3 and here == 2 and not deep.available("winze"):
@@ -219,11 +257,12 @@ func _mine(here: int) -> bool:
 			# Gather echoes here, in sight of the east and west galleries.
 			# A trainer lap on the surface cannot be reached on foot.
 			return _guard(Vector3(18,-19,18), "Defending the Sidings  %d/5" % Bell.echoes())
+		4: return _use(deep.bells[2], "Ringing the last bell")
 		_: return _use(deep.bells[2], "Claiming Totenglocke")
 
 
 func _guard_chapel(leader: Player) -> bool:
-	if brain.order_id() != &"" or leader.downed or brain.perception.nearest_d < 3.0:
+	if Bell.Guardian.current() >= 0 or brain.order_id() != &"" or leader.downed or brain.perception.nearest_d < 3.0:
 		return false
 	var altar: Node3D = deep.bells[0]
 	if leader.global_position.distance_to(altar.global_position) > 6.0 or deep.errands.has(p.player_id):

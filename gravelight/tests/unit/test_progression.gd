@@ -141,10 +141,14 @@ func test_match_xp_from_events() -> void:
 
 func test_no_progress_on_test_range() -> void:
 	GameState.map_id = &"test_range"
+	var before := ProfileSave.profile.duplicate(true)
 	ProfileSave._on_match_started(&"test_range")
+	assert_true(ProfileSave.practice)
+	ProfileSave.add_xp(500)
 	ProfileSave._on_enemy_killed(&"ganger", &"head", &"mp40", 1)
 	ProfileSave.finish_match()
-	assert_eq(int(ProfileSave.profile["xp"]), 0)
+	assert_true(ProfileSave.profile == before, "range XP, records, counters and board unchanged")
+	assert_false(ProfileSave.practice)
 
 
 func test_v1_to_v2_migration() -> void:

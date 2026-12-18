@@ -128,6 +128,12 @@ func _run() -> void:
 	JetWeapons.seed_next = seed_n
 	print("[jw]   the weapons' scatter seed: %d" % seed_n)
 	Campaign.reset()
+	var boss_test := OS.get_cmdline_user_args().has("--airship")
+	if boss_test:
+		GameState.bot_count = 0
+		GLSettings.values["homage_bosses"] = true
+		GLSettings.values["egg_mode"] = "off"
+		GLSettings.values["squad_intro"] = false
 	_map = (load("res://gravelight/maps/map00_crossroads/map00.tscn") as PackedScene).instantiate() as Node3D
 	get_tree().root.add_child(_map)
 	await _frames(12)
@@ -160,6 +166,10 @@ func _run() -> void:
 	if w == null:
 		_finish()
 		return
+	if boss_test:
+		await _airship(w)
+		_finish()
+		return
 	await _missile()
 	if _flying():
 		await _salvo()
@@ -171,6 +181,76 @@ func _run() -> void:
 
 
 # ---------------------------------------------------------------- 1: the Irrlicht
+
+## -- --airship: a boarded solo pilot, a moving ship, the hut and three bought guns.
+func _airship(w: JetWeapons) -> void:
+	var enc := TotenvogelEncounter.dev_start(get_tree())
+	await _frames(3)
+	if enc == null or not is_instance_valid(enc.ship) or enc.stations.is_empty():
+		_check(false, "the encounter spawns the airship and stations")
+		return
+	var ship := enc.ship
+	var gun := enc.stations[0] as TotenvogelStation
+	var line := FlakLine.find(get_tree())
+	ship.d = TotenvogelRules.arrive_len() + 24.0
+	ship.heading = TotenvogelRules.path_point(ship.d)[1]
+	ship._place(0.0)
+	await _frames(4)
+	var pilot := JetTestPilot.new(_f, false)
+	var dir := -ship.global_basis.x
+	var aim := ship.global_position + ship.vel * 1.4
+	_place_jet(aim - dir * 245.0, dir, 82.0)
+	_f.input_override = pilot.toward(dir, 0.6)
+	await _frames(2)
+	var before := ship.hp_fraction()
+	_check(not w.lock.locked and w.fire_missile(), "dumb-fire at the broadside")
+	for i in 140:
+		if w.proj.bursts > 0 or not _flying():
+			break
+		await _frames(1)
+	_check(_flying() and float(ship.hits_by_kind.get(&"missile", 0)) > 0 and ship.hp_fraction() < before,
+		"airship hull hit lowers the escort bar %.4f to %.4f before any gun fires" % [before, ship.hp_fraction()])
+	if not _flying():
+		return
+	var part := ship.part_of(&"flak", 5)
+	if part == null:
+		_check(false, "live aim point")
+		return
+	# Climb clear of the GCAS pull-up from the low broadside pass before
+	# turning in. A pass 36 m over the centreline holds it in the lock cone.
+	_place_jet(Vector3(0, 460, 150), Vector3.FORWARD, 84.0)
+	_f.input_override = {"throttle_set": 0.6}
+	await _frames(90)
+	if not _flying():
+		_check(false, "pilot still flying after the first pass")
+		return
+	# Select a point whose own ship lies between it and the pilot.
+	dir = ship.global_basis.z
+	_place_jet(ship.global_position - dir * 475.0 + Vector3.UP * 36.0, dir, 78.0)
+	w._selected = part
+	w.lock.reset()
+	_check(w._sight_fn().call(_f.s.pos, part.global_position), "lock ray to stern sees its own hull")
+	var fired := false
+	before = ship.hp_fraction()
+	for i in 285:
+		if not _flying() or w.proj.bursts >= 2:
+			break
+		if w.lock.locked and not fired and w.lock.target == part:
+			fired = w.fire_missile()
+		await _frames(1)
+	_check(fired and w.proj.guided_hits == 1 and part.damagers.has(_p.player_id) and ship.hp_fraction() < before, "stern lock, one guided hit and pilot credit (fired %s, guided %s, damage %s)" % [fired, w.proj.guided_hits, part.damagers])
+	if not _flying():
+		return
+	_check(line != null and FlakLine.dev_buy(get_tree()) == 3, "three crewed emplacements")
+	if line == null:
+		return
+	_place_jet(Vector3(0, 440, 390), Vector3.FORWARD, 74.0)
+	_f.input_override = pilot.toward(Vector3.FORWARD, 0.6)
+	await _frames(490)
+	_check(_flying() and _p.carry == _f and gun.operator_id == 0 and gun.shell_hits > 0, "pilot airborne, unmanned hut %d shots / %d hits" % [gun.shots, gun.shell_hits])
+	for g in line.guns:
+		_check(g.shots > 0 and g.damage_done > 0.0, "%s during flight: %d shots, %d hits, %.1f damage" % [g.spot_id, g.shots, g.shell_hits, g.damage_done])
+
 
 func _missile() -> void:
 	var w: JetWeapons = _w()

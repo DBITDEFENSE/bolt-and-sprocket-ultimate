@@ -1,6 +1,6 @@
 extends Node
 ## UPDATE 27b (T-377): bot mode (F6) in the Sherman. Map 0, solo with one squad bot, god mode, headless, silent:
-##   1. round 30: the tank parks; the player climbs in at the hull; F6 (the bot_mode action) switches bot mode on: a
+##   1. round 25: the tank parks; the player climbs in at the hull; F6 (the bot_mode action) switches bot mode on: a
 ##      TankBotDriver drives (the tank's input_override), the on-foot brain sleeps, the HUD tag says so
 ##   2. the assault: it lays and fires the guns by the gunner's rules: shells / machine-gun rounds fired, none near a
 ##      friendly (the squad bot counts), the hull never out of the drive zones and boxes
@@ -100,12 +100,12 @@ func _run() -> void:
 		return
 	ev.cfg = ev.cfg.duplicate(true)
 	ev.cfg["arrival"]["assault_after_park"] = 600.0
-	RoundManager.debug_set_round(30)
+	RoundManager.debug_set_round(25)
 	await _until(func() -> bool: return ev.tank != null, 8.0)
 	var tk: ShermanTank = ev.tank
 	Engine.time_scale = 3.0
 	var parked: bool = await _until(func() -> bool: return tk != null and tk.parked() and tk.route.is_empty() and tk.drivable, 70.0)
-	_check(parked, "round 30: the Sherman parks and may be driven")
+	_check(parked, "round 25: the Sherman parks and may be driven")
 	if not parked:
 		_finish()
 		return

@@ -81,7 +81,9 @@ func jet_target_info() -> Dictionary:
 		"radius": float(pc.get("radius", 4.0)),
 		"kind": kind,
 		"hostile": true,
-		"lock": bool(pc.get("lock", true)),
+		# The HUD still marks plated parts for the pilot's guns. Guide
+		# missiles onto the parts whose loss advances this phase.
+		"lock": bool(pc.get("lock", true)) and is_instance_valid(ship) and kind == StringName(str(TotenvogelRules.phase_cfg(int(ship.get(&"phase"))).get("end_kind", ""))),
 		"lock_mult": 1.0,
 		"air": true,
 		"label": label,

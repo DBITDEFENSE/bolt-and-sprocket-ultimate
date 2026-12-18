@@ -1,9 +1,9 @@
 {
   "_doc": "UPDATE 05 section 6 VFX (T-095). Read by Effects (gravelight/autoload/effects.gd) and the helpers under gravelight/world/vfx/. quality: GLSettings vfx_quality low/medium/high scales particle counts, the pooled flash-light budget, casings per shot, the near snow and the dust motes. flash.classes: one muzzle flash look per weapon class (weapons.json 'class'); size scales the whole flash, length the petals along the barrel, petals the number of radial planes, core the front bloom, light/light_range the pooled OmniLight pulse, life seconds, smoke the wisp strength (0 = none), color the additive HDR tint; skip = no flash (the flamethrower has its own flame). upgraded_fringe tints a Crucible-taught weapon's petals; wonder weapons are violet Nachtglas. first_person: 'effects' = the world-space flash is drawn for the local player too and the viewmodel's own star is suppressed; 'holder' = leave the viewmodel flash to WeaponHolder. casings: the OGA cartridge set (models.json extras.cartridges.casing_for picks the node per weapon); kind_default maps the holder's casing kind (weapons.json feel.casing) to a node when the weapon is unknown. surfaces.name_hints: ordered [substring-of-collider-name, surface] pairs tried after the collider's 'surface' meta; the first match wins (gen_map00 merges the static meshes, so the colliders carry no material: names and metas are all there is). impacts: per surface the decal (an Effects.DECALS key, '' = the plain dark mark), the puff colours [start, end], the chunk mesh (size m, colour, emissive), how many chunks, sparks (bool) and whether the rise's dirt pool is used (snow/earth kind).",
   "quality": {
-    "low": {"gore": 0.5, "particles": 0.5, "flash_lights": 2, "casings": 0.5, "near_snow": 0.35, "motes": 0.35, "smoke": false, "flash_core": false, "blast_lights": 1},
-    "medium": {"gore": 0.75, "particles": 0.75, "flash_lights": 3, "casings": 1.0, "near_snow": 0.65, "motes": 0.65, "smoke": true, "flash_core": true, "blast_lights": 2},
-    "high": {"gore": 1.0, "particles": 1.0, "flash_lights": 4, "casings": 1.0, "near_snow": 1.0, "motes": 1.0, "smoke": true, "flash_core": true, "blast_lights": 3}
+    "low": {"gore": 0.5, "particles": 0.5, "flash_lights": 2, "casings": 0.5, "near_snow": 0.35, "motes": 0.35, "smoke": false, "smoke_limit": 5, "flash_core": false, "blast_lights": 1},
+    "medium": {"gore": 0.75, "particles": 0.75, "flash_lights": 3, "casings": 1.0, "near_snow": 0.65, "motes": 0.65, "smoke": true, "smoke_limit": 8, "flash_core": true, "blast_lights": 2},
+    "high": {"gore": 1.0, "particles": 1.0, "flash_lights": 4, "casings": 1.0, "near_snow": 1.0, "motes": 1.0, "smoke": true, "smoke_limit": 10, "flash_core": true, "blast_lights": 3}
   },
   "blast": {
     "_doc": "T-280 explosions (BlastFx, gravelight/world/vfx/blast_fx.gd). Effects.explosion(pos, radius, kind) picks a kind row ('' = by radius: under 1.5 small, under 6.5 shell, else bomb). A kind: size = the visual scale at ref_radius (clamped by min_k/max_k as the radius differs), count_k the particle share (x Effects.particles_k), flash_m/flash_s the flash sprite, light/light_range_k the one omni (light_energy, light_range_m), life_s how long the slot shows (smoke), speed the emitters' speed_scale, burn the share of a fireball puff's life spent as fire, ring_m/ring_s the dust ring, shake the camera shake at the blast (players scale it by Screen Shake), screen the near flash and blur, parts which emitters run (Fire, Smoke, Spray, Skirt, Debris, Sparks, Embers, Ring), sound the layers over the caller's boom (crack close by, rumble from far, delayed by the distance; debris patter). amounts/lifetimes: the emitters' sizes (the pool is built once). quality rows: blast_lights caps the lights burning at once; Low also drops the skirt and runs the emitters low_speed_k faster. preset_k / preset_lights: the graphics preset's own share of the particles and its light cap on top (Low, handheld, web).",
@@ -16,8 +16,8 @@
     "shake_reach_k": 3.0,
     "screen_reach_k": 1.6,
     "low_speed_k": 1.3,
-    "amounts": {"Fire": 44, "Smoke": 56, "Spray": 36, "Skirt": 28, "Debris": 40, "Sparks": 56, "Embers": 24},
-    "lifetimes": {"Fire": 2.8, "Smoke": 6.0, "Spray": 2.0, "Skirt": 2.6, "Debris": 1.7, "Sparks": 1.0, "Embers": 2.8},
+    "amounts": {"Fire": 44, "Smoke": 18, "Spray": 36, "Skirt": 28, "Debris": 40, "Sparks": 56, "Embers": 24},
+    "lifetimes": {"Fire": 2.8, "Smoke": 2.5, "Spray": 2.0, "Skirt": 2.6, "Debris": 1.7, "Sparks": 1.0, "Embers": 2.8},
     "kinds": {
       "crossroads": {"size": 3.5, "ref_radius": 24, "count_k": 1.0, "flash_m": 12.0, "flash_s": 0.085, "light": 1.35, "light_range_k": 2.2, "life_s": 8.0, "speed": 1.45, "burn": 0.18, "parts": {"Ring": false}, "shake": 0, "screen": 0.7, "sound": {"debris": "blast_debris", "debris_m": 70, "debris_db": -3.0, "debris_delay_s": 0.38}},
       "crossroads_quiet": {"size": 2.5, "ref_radius": 24, "count_k": 0.55, "flash_m": 0.01, "flash_s": 0.01, "light": 0, "life_s": 7.0, "speed": 1.0, "burn": 0.1, "shake": 0, "screen": 0, "parts": {"Ring": false, "Embers": false, "Sparks": false}, "sound": {"debris": "blast_debris", "debris_m": 70, "debris_db": -3.0, "debris_delay_s": 0.38}},
@@ -47,7 +47,7 @@
       "special":  {"skip": true}
     }
   },
-  "smoke": {"slots": 6},
+  "smoke": {"slots": 3},
   "casings": {
     "_doc": "T-354 (UPDATE 25): the Classic casing numbers of T-095, kept unchanged and no longer read: the brass is data/gravelight/gunfeel.json \"brass\" (own meshes per cartridge family, a global cap, ~10 s life, one swept ray per step). Nothing here changes a Classic value.",
     "glb": "res://assets/third_party/opengameart/pichuliru-cartridges/model.glb",
@@ -96,7 +96,7 @@
     "budget": {"splats": 192, "pools": 28, "drips": 48, "prints": 64, "smears": 40, "snow_prints": 96},
     "web_scale": 0.5,
     "per_frame": {"rays": 12, "marks": 6},
-    "horde": {"from": 12, "to": 40, "min": 0.35, "zombie_prints_max": 16},
+    "horde": {"from": 12, "to": 24, "min": 0.35, "zombie_prints_max": 16},
     "wet_color": [0.42, 0.03, 0.035],
     "dry_color": [0.15, 0.028, 0.02],
     "snow_halo": [0.42, 0.07, 0.08],
@@ -175,7 +175,7 @@
     "mid_snow": {"_doc": "T-100: Snowfall's world-fixed mid layer. Every snow layer (near/mid/far) is invisible inside fade[0] m of the camera, fully drawn past fade[1] m, and never wider on screen than max_angle radians (snow_flake.gdshader), so no flake drifts through the lens as a white blur.", "fade": [1.5, 3.5], "max_angle": 0.007},
     "far_snow": {"amount_mult": 0.6, "flake": 0.028, "alpha": 0.55, "fade": [4.0, 8.0], "max_angle": 0.004},
     "motes": {"per_beam": 18, "flake": 0.012, "color": [0.75, 0.8, 1.0, 0.55]},
-    "west_fog": {"position": [-10.0, 1.0, 20.0], "size": [22.0, 2.4, 90.0], "density": 0.045},
+    "west_fog": {"position": [-10.0, 1.0, 20.0], "size": [22.0, 2.4, 90.0], "density": 0.022},
     "breath": {"sprint_interval_mult": 0.5, "sprint_speed_scale": 1.35, "local": {"_doc": "T-100: the first-person puff (camera space, metres): small, faint and low so it never reads as a white blur over the sights", "offset": [0.0, -0.42, -0.5], "size": 0.08, "alpha": 0.05, "amount": 4}},
     "flicker": {"fire_names": ["hearth", "wreck", "candle", "fire", "brazier", "lantern_burnt"], "fire_speed_mult": 1.7, "fire_amount_mult": 1.25, "gutter_threshold": 0.74, "gutter_depth": 0.55}
   }

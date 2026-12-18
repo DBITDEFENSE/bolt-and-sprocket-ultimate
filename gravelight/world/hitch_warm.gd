@@ -49,6 +49,8 @@ static func run(map_root: Node, warm: Node = null) -> void:
 				last_stats["aircraft"] = sky.warm_flights(warm as RenderWarm)
 				last_stats["aircraft_ms"] = snappedf((Time.get_ticks_usec() - begin) / 1000.0, 0.1)
 		if map_root != null and map_root.has_node("LaunchDesk"):
+			var tune: Dictionary = GLData.load_json("res://data/gravelight/crossroads.json").render
+			FirePatch.prepare(map_root, warm, int(tune.fire_pool))
 			preload("res://gravelight/world/rocket/impact_ground.gd").warm(warm)
 	var t0: int = Time.get_ticks_usec()
 	var n: int = warm_cards()

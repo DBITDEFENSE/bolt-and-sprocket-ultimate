@@ -65,7 +65,9 @@ func _physics_process(delta: float) -> void:
 	if col is Hitbox:
 		var z: Zombie = (col as Hitbox).enemy as Zombie
 		if kind == &"bolt" and z != null and z.is_active():
+			var before_hit := z.hp
 			var killed: bool = z.take_damage(direct_damage, (col as Hitbox).limb, weapon_id, by_player, &"wonder")
+			preload("res://gravelight/weapons/crucible_hit.gd").projectile(z, before_hit, by_player, weapon_id, from)
 			GLBus.enemy_hit_feedback.emit(by_player, killed, false)
 			if chain > 0:
 				_chain_from(z, hit_pos)

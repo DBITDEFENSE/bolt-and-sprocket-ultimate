@@ -31,6 +31,8 @@ var n5: int = 0
 var n10: int = 0
 var sprinter_close: bool = false
 var boss_near: Zombie = null
+## Independent of boss_near so a round boss cannot mask a bell telegraph.
+var bell_near: Zombie = null
 ## Gunfire / a boss cue heard: look that way for a moment (the idle look reads it).
 var attention: Vector3 = Vector3.INF
 var attention_until: float = 0.0
@@ -110,6 +112,13 @@ func sense(now: float) -> void:
 
 
 ## The known set, threat, pressure and the distance counts (from the blackboard's knowledge).
+# A snapshot can outlive a despawn between perception ticks. Validate
+# the Variant before any typed assignment or cast of the former node.
+static func _known_zombie(entry: Dictionary) -> Zombie:
+	var node: Variant = entry.get("node")
+	return node as Zombie if is_instance_valid(node) else null
+
+
 func _rebuild(now: float) -> void:
 	var bb: BotBlackboard = squad.blackboard
 	known.clear()
@@ -120,13 +129,14 @@ func _rebuild(now: float) -> void:
 	n10 = 0
 	sprinter_close = false
 	boss_near = null
+	bell_near = null
 	raw_pressure = 0.0
 	var me: Vector3 = player.global_position
 	var fwd: Vector3 = facing_flat()
 	var half_fov: float = deg_to_rad(float(cfg.get("fov_deg", 110.0)) * 0.5)
 	for en: Variant in bb.known(now):
 		var ed: Dictionary = en
-		var z: Zombie = ed.get("node") as Zombie
+		var z: Zombie = _known_zombie(ed)
 		if not targetable(z) or (z.is_reserved() and z.reserved_for != player):   # T-388
 			continue
 		if ignore != null and z == ignore and _flat(ed["pos"], player.global_position) > ignore_within_m:
@@ -149,6 +159,8 @@ func _rebuild(now: float) -> void:
 			sprinter_close = true
 		if is_boss(z) and (boss_near == null or d < _flat(boss_near.global_position, me)):
 			boss_near = z
+		if z.has_meta(&"bell_stage"):
+			bell_near = z
 		var to: Vector3 = Vector3(zp.x - me.x, 0.0, zp.z - me.z)
 		var behind: bool = d > 0.5 and fwd.angle_to(to.normalized()) > half_fov
 		var t: Player = z.target
@@ -198,7 +210,8 @@ static func is_boss(z: Zombie) -> bool:
 
 
 static func targetable(z: Zombie) -> bool:
-	return z != null and is_instance_valid(z) and z.is_active() and z.state != Zombie.State.DEAD and z.state != Zombie.State.EMERGE and not z.is_dormant() \
+	return z != null and is_instance_valid(z) and z.is_active() and (z.visible or not z.has_meta(&"bell_stage")) \
+		and z.state != Zombie.State.DEAD and z.state != Zombie.State.EMERGE and not z.is_dormant() \
 		and z.state != Zombie.State.INACTIVE and z.state != Zombie.State.HELD and not (z is HomageBoss and ((z as HomageBoss).gone or (z as HomageBoss).retreating)) 		and not (z.taken_by != null and is_instance_valid(z.taken_by))   # T-362: a body being taken down is no one else's target
 
 
@@ -224,7 +237,9 @@ func is_visible(z: Zombie) -> bool:
 func threat_near(p: Vector3, r: float) -> float:
 	var s: float = 0.0
 	for en: Variant in known:
-		var z: Zombie = (en as Dictionary)["node"]
+		var z: Zombie = _known_zombie(en)
+		if z == null:
+			continue
 		var zp: Vector3 = (en as Dictionary)["pos"]
 		var d: float = _flat(zp, p)
 		if d >= r or absf(zp.y - p.y) > 2.6:
@@ -236,7 +251,9 @@ func threat_near(p: Vector3, r: float) -> float:
 ## A known sprinter within `r` of `p`.
 func sprinter_near(p: Vector3, r: float) -> bool:
 	for en: Variant in known:
-		var z: Zombie = (en as Dictionary)["node"]
+		var z: Zombie = _known_zombie(en)
+		if z == null:
+			continue
 		if z.tier == &"sprint" and not z.is_crawler and _flat((en as Dictionary)["pos"], p) < r:
 			return true
 	return false
@@ -246,6 +263,8 @@ func sprinter_near(p: Vector3, r: float) -> bool:
 func count_near(p: Vector3, r: float) -> int:
 	var n: int = 0
 	for en: Variant in known:
+		if _known_zombie(en) == null:
+			continue
 		var zp: Vector3 = (en as Dictionary)["pos"]
 		if _flat(zp, p) < r and absf(zp.y - p.y) < 2.6:
 			n += 1
@@ -256,7 +275,9 @@ func count_near(p: Vector3, r: float) -> int:
 func known_nodes() -> Array[Zombie]:
 	var out: Array[Zombie] = []
 	for en: Variant in known:
-		out.append((en as Dictionary)["node"] as Zombie)
+		var z := _known_zombie(en)
+		if z != null:
+			out.append(z)
 	return out
 
 

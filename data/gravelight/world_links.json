@@ -1,0 +1,39 @@
+{
+  "id": "one_front",
+  "name": "One Front",
+  "inn_scene": "res://gravelight/maps/map00_crossroads/map00.tscn",
+  "valley_scene": "res://gravelight/maps/map01_kaltenbrunn/map01.tscn",
+  "valley_origin": [190,0,150],
+  "road": {
+    "type": "walk",
+    "points": [[18,0,48],[37,0,63],[37,0,70],[50,0,74],[120,0,98],[210,0,150]],
+    "costs": [1000,1250], "zones": ["SWITCH","MINE_GATE"],
+    "requires": ["GROUNDS"]
+  },
+  "train": {
+    "type": "rail",
+    "points": [[100,-10,66],[116,-10,66],[132,-10.25,76],[142,-10.5,98],[146,-11.5,198],[153,-11.9,217],[164,-12,227],[174,-12,227]],
+    "cost": 500, "cooldown": 30, "duration": 22, "requires": ["power","F_CHAPEL"]
+  },
+  "bomber": {
+    "type": "transport", "points": [[-150,0,42],[280,0,156]],
+    "cost": 1000, "cooldown": 75, "duration": 32, "requires": ["FLUGFELD","B_RAILYARD"]
+  },
+  "fighter": {
+    "type": "fighter", "points": [[-315,0,66],[440,0,181]],
+    "cost": 0, "cooldown": 0, "requires": ["jet"]
+  },
+  "valley_rect": [162,138,142,163],
+  "strip_rect": [270,173,340,16],
+  "inn_rect": [-485,-70,630,166],
+  "valley_spawns": [[7,0,28.3],[13,0,28.3],[7,0,29.7],[13,0,29.7]],
+  "road_rect": [32,62,181,93],
+  "mine_rect": [97,62,83,169],
+  "mine_depth": -4.0,
+  "horde": {"near_m": 6.0, "far_m": 16.0, "redistribute_s": 2.0, "empty_s": 6.0, "min_hidden_m": 25.0},
+  "crossing": ["FIELD RADIO  /  Crossroads Inn in sight. Hold the road.", "FIELD RADIO  /  Kaltenbrunn ahead. Follow the shafts down to the Chapel."],
+  "crossing_vo": ["OPR_M0_FIRST_01","OPR_EXFIL_GO_M0_01"],
+  "crossing_hold_s": 4.5,
+  "chart": {"pixels_per_m": 3.0, "pad_m": 8, "stroke": 5, "names": ["Workings / Vault","Galleries / Mine","Surface","Upper floors"]},
+  "stream": {"batch_per_frame": 80, "check_s": 0.4, "warm_m": 55.0, "release_m": 75.0}
+}

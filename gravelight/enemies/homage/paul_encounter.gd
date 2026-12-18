@@ -43,6 +43,7 @@ var lamp_swings: int = 0
 
 func _init() -> void:
 	_init_from("bosses/map01", "paul")
+	cfg = preload("res://gravelight/world/front_valley.gd").paul(cfg, GameState.world_links)
 	name = "PaulEncounter"
 	_rng.randomize()
 
@@ -125,8 +126,12 @@ func _spawn_paul() -> void:
 	var p: Paul = Paul.new()
 	p.name = "Paul"
 	adopt(p, HomageEncounter.visit_hp(cfg, RoundManager.players, visits), land)
+	# Keep the headframe leap in its yard. When the fight is across the
+	# map or underground, the same slam and crater start on the spot.
+	if not GameState.world_links.is_empty() and not p._in_yard(land):
+		top = land
 	p.arrive_leap(top, land, float(a.get("leap_s", 1.1)))
-	print("[paul] leaps from the headframe (visit %d, hp %d, bottles %d)" % [visits, int(p.max_hp), p.bottles_left()])
+	print("[paul] arrival (visit %d, hp %d, bottles %d)" % [visits, int(p.max_hp), p.bottles_left()])
 
 
 ## Paul landed from the headframe (the arrival): the crater, the knockdown, the title card.
@@ -280,6 +285,8 @@ func _shake_headframe(seconds: float) -> void:
 	var m: Node = _map()
 	if m == null:
 		return
+	if m.has_node("Kaltenbrunn"):
+		m = m.get_node("Kaltenbrunn")
 	for n: Node in m.find_children("Tower*", "Node3D", true, false):
 		_shaking.append([n, (n as Node3D).position])
 	for n2: Node in m.find_children("*Headframe*", "Node3D", true, false):

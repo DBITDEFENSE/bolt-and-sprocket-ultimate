@@ -37,11 +37,11 @@ func _ready() -> void:
 	white.color = Color("ffefd4")
 	white.hide()
 	layer.add_child(white)
-	Props.smoke(self,Vector3.UP,1.7,8.8,74)
+	Props.smoke(self,Vector3.UP,1.7,8.8,32,false)
 	column = get_node("Smoke")
 	column.emitting = false
 	column.visibility_aabb = AABB(Vector3(-20,-5,-20),Vector3(66,89,60))
-	column.draw_pass_1.size = Vector2(8,8)
+	column.draw_pass_1.size = Vector2(4,4)
 	for i in 5:
 		var at := Vector3.RIGHT.rotated(Vector3.UP,i*2.4)*(2.33+i*0.78)
 		fires.append(_fire(at,false))
@@ -107,7 +107,7 @@ func detonate(at: Vector3, collapse: bool) -> void:
 
 
 func _stop() -> void:
-	column.emitting = false
+	Effects.smoke_budget.stop(column)
 	sparks.emitting = false
 	for fx in fires:
 		fx.emitting = false
@@ -126,8 +126,7 @@ func _process(delta: float) -> void:
 	age += delta
 	if age >= 0.38 and not lit:
 		lit = true
-		column.restart()
-		column.emitting = true
+		Effects.smoke_budget.start(column, true)
 		if not air:
 			# Seat each patch on ground below the strike, never in the air
 			# where a roof panel was before SurfaceDamage opened it.
@@ -143,6 +142,8 @@ func _process(delta: float) -> void:
 		if peak > 0.0:
 			sparks.restart()
 			sparks.emitting = true
+	if age >= 7.0 and age < 7.0+delta:
+		Effects.smoke_budget.stop(column)
 	if age >= 14.0 and sparks.emitting:
 		sparks.emitting = false
 	if age >= 18.0 and age < 18.0+delta:

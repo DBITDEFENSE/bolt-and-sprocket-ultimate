@@ -1,5 +1,11 @@
 # NEEDS DEVIN
 
+## One Front | guardian meshes
+
+The three fronts in [concepts](../docs/u39/concepts/) are design references. No new organic meshes have shipped. For final art, supply three commercially cleared textured A-pose GLBs with source and licence records, fitted to the MZ reference in [MODELS.md](../docs/u39/MODELS.md). Keep the interim performers until they pass the rig and gallery checks.
+
+If you prefer the local TRELLIS.2 route, personally review [Meta's gated DINOv3 model](https://huggingface.co/facebook/dinov3-vitl16-pretrain-lvd1689m) and request access under your account. Do not share a token in chat. The stock pipeline also uses [BRIA's restricted model](https://huggingface.co/briaai/RMBG-2.0) and research components. Access alone does not clear it. Use transparent inputs, a separately audited loader and Blender export before any release. The [Hunyuan3D 2.1 licence](https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1/blob/main/LICENSE) restricts distribution territories. Obtain alternate written terms if using it worldwide. Review the [Steam content survey](https://partner.steamgames.com/doc/gettingstarted/contentsurvey) for any AI-assisted assets players will see.
+
 ## Crossroads two-player playtest | 17 December
 
 Use the [new checklist](../docs/FINAL_REPORT.md#two-player-playtest). Watch for late-round slowdowns at normal resolution, especially on the bridge. Two physical machines, speakers and a controller are still needed to verify reconnects, mix and rumble. No new assets or purchases were made.

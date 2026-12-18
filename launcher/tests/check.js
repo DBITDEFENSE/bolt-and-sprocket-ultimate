@@ -129,7 +129,7 @@ const m = new GameManager({ dataDir: path.join(tmp, 'data'), config, getSettings
     assert.match(calls[0], /^fetch origin /);
     assert.equal(calls[1], 'show origin/master:launcher/feed.json');
     assert.equal(mgr.feed._source, 'origin/master');
-    assert.equal(Feed.visibleNews(mgr.feed, 'stable')[0].id, 'crossroads-aftershock');
+    assert.equal(Feed.visibleNews(mgr.feed, 'stable')[0].id, 'one-front');
     assert.ok(calls.every(command => /^(fetch|show|rev-parse) /.test(command)));
   });
   await t('feed.json parses and every image resolves', () => {
@@ -219,9 +219,9 @@ const m = new GameManager({ dataDir: path.join(tmp, 'data'), config, getSettings
     assert.deepStrictEqual(Feed.visibleNews({ news: 'x' }, 'stable'), []);
     // the real feed leads with today's work on the stable channel
     const real = Feed.visibleNews(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'feed.json'), 'utf8')), 'stable');
-    assert.deepStrictEqual(real.slice(0, 9).map((n) => n.id), ['crossroads-aftershock', 'winter-skies', 'crossroads-crash-trail', 'crossroads-gameplay', 'u36-deep', 'u35-church', 'u34-dead', 'u33-anime-trailer', 'u32-moments']);
+    assert.deepStrictEqual(real.slice(0, 11).map((n) => n.id), ['one-front', 'last-call', 'crossroads-aftershock', 'winter-skies', 'crossroads-crash-trail', 'crossroads-gameplay', 'u36-deep', 'u35-church', 'u34-dead', 'u33-anime-trailer', 'u32-moments']);
     assert.equal(real[0].hero, true);
-    assert.equal(Feed.gallery(real[0]).length, 2);
+    assert.equal(Feed.gallery(real[2]).length, 2);
     assert.ok(real.filter((n) => n.hero).length >= 3, 'a carousel of three or more');
   });
   await t('renderer: the page loads feed.js before app.js and its picture policy allows only bundled and game:// pictures', () => {
@@ -590,10 +590,24 @@ const m = new GameManager({ dataDir: path.join(tmp, 'data'), config, getSettings
     const pre = fs.readFileSync(path.join(__dirname, '..', 'preload.js'), 'utf8');
     for (const c of ["'prepare'", "'gameAction'", "'game'"]) assert.ok(pre.includes(c), 'preload lacks ' + c);
   });
-  await t('the bundled Crossroads trailer works without a game install', () => {
+  await t('the bundled One Front trailer works without a game install and the original remains playable after install', () => {
     const pkg = require('../package.json');
     const pathInRepo = 'launcher/' + pkg.build.extraResources[0].from;
-    const feature = Feed.trailers(require('../feed.json'), 'stable')[0];
+    const trailers = Feed.trailers(require('../feed.json'), 'stable');
+    const feature = trailers[0];
+    assert.equal(feature.id, 'one-front');
+    assert.equal(feature.video.duration, '0:24');
+    for (const id of ['last-call', 'one-front']) {
+      const film = trailers.find(n => n.id === id);
+      const src = path.join(__dirname, '../..', Feed.video(film).src.slice(5));
+      const bytes = fs.statSync(src).size;
+      assert.ok(bytes > 1024 && bytes <= 15000000, id + ' must ship playable media up to 15 MB');
+      const poster = path.join(__dirname, '../..', film.image.slice(5));
+      assert.deepStrictEqual(jpegSize(fs.readFileSync(poster)), [960, 540]);
+    }
+    assert.equal(pkg.build.extraResources[0].to, pkg.build.extraResources[0].from);
+    const previous = Feed.video(trailers.find(n => n.id === 'crossroads-gameplay'));
+    assert.deepStrictEqual(Feed.videoCandidates(previous.src, true, pathInRepo), ['game://media/launcher/media/crossroads_gameplay_720p.mp4']);
     const source = Feed.video(feature).src;
     assert.strictEqual(source, 'repo:' + pathInRepo);
     assert.deepStrictEqual(Feed.videoCandidates(source, false, pathInRepo), ['game://media/' + pathInRepo]);

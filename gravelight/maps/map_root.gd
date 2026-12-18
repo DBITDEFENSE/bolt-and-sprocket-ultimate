@@ -11,6 +11,10 @@ extends Node3D
 ## survivor), an offline NetMatch as the local co-op session (last stand, revives, bleed-out, spectate) and a
 ## BotSquad that drives them. Round scaling counts a bot as bots.json scaling.bot_player_weight of a player.
 
+@export var one_front := false
+@export var valley_start := false
+var links: Dictionary = {}
+var valley: Node3D
 @export var map_id: StringName = &"map00_crossroads"
 @export var display_name: String = "Crossroads Inn"
 @export var start_zone: StringName = &"TAPROOM"
@@ -44,6 +48,7 @@ var pause_menu: PauseMenu
 var session: NetMatch = null
 var squad: BotSquad = null
 var _online: bool = false
+var departure: Node
 
 
 ## `p` pulled inside drop_bounds by `margin` (unchanged when the map has no bounds or `p` is already inside).
@@ -62,13 +67,31 @@ func clamp_inside(p: Vector3, margin: float = 1.5) -> Vector3:
 	return q
 
 
+func joined_chart(source: MapData) -> MapData:
+	if not one_front:
+		return source
+	return preload("res://gravelight/world/front_chart.gd").compose(source,links)
+
+func _reset_world() -> void:
+	GameState.reset_match(map_id, display_name, start_zone)
+	if one_front:
+		GameState.world_links = links
+		GameState.open_zones[&"A_MINEHEAD"] = true
+		GameState.open_zones[&"EAST_STRIP"] = true
+
 func _enter_tree() -> void:
 	# UPDATE 28 (T-384): the match state is this map's before any of its nodes' _ready reads it. A map's children are
 	# ready before its root, so the reset in _ready came after every lever, tonic machine, door, jukebox and the Kranich's
 	# cabin had read the map before's GameState.power_on: a map loaded after one with the power on showed its tonic
 	# panels lit, its powered doors green, its lever's EIN lamp and the Kranich's cabin lamps burning. (_ready resets
 	# again, so what runs after the children is unchanged.)
-	GameState.reset_match(map_id, display_name, start_zone)
+	if one_front:
+		links = GLData.load_json("res://data/gravelight/world_links.json")
+	_reset_world()
+	if one_front:
+		valley = preload("res://gravelight/world/front_valley.gd").mount(self, links)
+		preload("res://gravelight/world/front_road.gd").build(self, links.road, valley)
+		preload("res://gravelight/world/front_strip.gd").build(self, links)
 	LookGrade.attach_scene(self)   # UPDATE 12 (T-208): the grade's `lights` block before any lamp script caches its energy
 
 
@@ -109,7 +132,7 @@ func _ready() -> void:
 	LookGrade.attach(self)   # UPDATE 12 (T-207): the map's colour grade, data/look/<map_id>.json, on its Environment
 	get_tree().paused = false
 	_online = Net.is_online() and Net.in_match
-	GameState.reset_match(map_id, display_name, start_zone)   # (again: T-384 does it in _enter_tree for the children)
+	_reset_world()   # (again: T-384 does it in _enter_tree for the children)
 	GameState.apply_act_physics(RoundManager.act_block_of(map_id))   # Map 4 Act IV: gravity scale, slides, vacuum (T-112)
 	GameState.bot_ids = []
 	for n: Node in get_tree().get_nodes_in_group(&"bake_only"):
@@ -136,7 +159,7 @@ func _ready() -> void:
 	add_child(director)
 	if not nav_zone_bits.is_empty():
 		director.configure_navigation(nav_zone_bits, nav_always_bits, zone_adjacency)
-	ClimbLink.spawn_all(self, map_id, nav_zone_bits)   # authored climb volumes from the map's json (MZ, T-041)
+	ClimbLink.spawn_all(self, map_id, {} if one_front else nav_zone_bits)   # authored climb volumes from the map's json (MZ, T-041)
 	LadderClimb.spawn_all(self, map_id)   # the ladders players climb (T-229), and the zip lines
 	ZipLine.spawn_all(self, map_id)
 	Horse.spawn_all(self, map_id)   # T-240: the rideable horse (the map json's "horses" rows)
@@ -163,6 +186,10 @@ func _ready() -> void:
 		var loft := preload("res://gravelight/world/choir_loft.gd").new()
 		loft.name = "ChoirLoft"
 		add_child(loft)
+	if one_front:
+		preload("res://gravelight/world/front_train.gd").build(self, links.train)
+		preload("res://gravelight/world/front_bomber.gd").build(self, links)
+		preload("res://gravelight/world/front_stream.gd").attach(self, links)
 	MapState.attach(self, map_id)   # what the minimap / pause map know this match (Update 04, T-065)
 	hud = Hud.new()
 	add_child(hud)
@@ -216,10 +243,14 @@ func _ready() -> void:
 	JetpackZombies.attach(self)   # T-295: the Duesenlaeufer (enemies.json "duesenlaeufer": tagged Gangers in rocket packs; every peer, the host decides)
 	if map_id == &"map00_crossroads":
 		preload("res://gravelight/world/motorcycle/krad_garage.gd").attach(self)
+	if one_front:
+		preload("res://gravelight/world/front_armour.gd").attach(self)
+		preload("res://gravelight/world/front_war.gd").attach(self)
+	elif map_id == &"map00_crossroads":
 		var convoy := preload("res://gravelight/world/is2_pass.gd").new()
 		convoy.name = "IS2Pass"
 		add_child(convoy)
-	ShermanEvent.attach(self)   # T-249: the Sherman, rounds 30..40 (the map json's "sherman_event" block; every peer, the host decides)
+	ShermanEvent.attach(self)   # T-249: the Sherman, rounds 25..35 (the map json's "sherman_event" block; every peer, the host decides)
 	LazarusCinema.attach(self)   # T-194: the LAZARUS cutscenes at a match start (every peer; the host decides)
 	MatchMoments.attach(self)   # T-402: the match's best moments, this player's own stills (every peer; nothing on the wire)
 	for q: String in quest_files:
@@ -227,8 +258,11 @@ func _ready() -> void:
 	Campaign.restore_quests(self)   # UPDATE 07 (T-114): the egg's progress from the act before
 	_init_crate()
 	_spawn_intel.call_deferred()
-	if Campaign.active:
+	if Campaign.active and not one_front:
 		ExfilPoint.spawn(self)   # the campaign's exfil beacon, from this map's json "exfil" block (T-033)
+	var extraction := preload("res://gravelight/world/extraction/extraction.gd").new()
+	extraction.name = "Extraction"
+	add_child(extraction)
 	if map_id==&"map00_crossroads" and has_node("Gameplay/RocketLaunch"):
 		preload("res://gravelight/world/field_case.gd").populate(self)
 		var evacuation := preload("res://gravelight/world/airfield/evac_bomber.gd").new()
@@ -246,7 +280,9 @@ func _ready() -> void:
 	ZoneAmbience.attach(self)   # T-145: per-zone beds + one-shots when data/gravelight/ambience/<map>.json exists
 	_attach_map_ambience()   # UPDATE 10 (contract C1): the living world from data/gravelight/<map>_ambience.json
 	DayCycle.attach(self)   # T-259: one day every 24 rounds (data/gravelight/day_cycle.json); presentation only
-	JetHub.attach(self)   # T-295: the Ho 229's flights (data/gravelight/jet.json "maps")
+	JetHub.attach(self)
+	if one_front:
+		preload("res://gravelight/world/jet/front_wing.gd").attach(self)   # T-295: the Ho 229's flights (data/gravelight/jet.json "maps")
 	FlightView.attach(self)   # T-334: the map drawn for the air while a flight camera looks (data/gravelight/flight_view.json)
 	CrucibleRoom.attach(self)   # T-175: the Crucible's room (props, lights, hum, forge fx) from data/gravelight/crucible_rooms.json
 	(func() -> void: LampGlow.attach(self)).call_deferred()   # lamp glass dims with its light (T-057)
@@ -388,6 +424,10 @@ func _spawn_players() -> void:
 
 ## Spawn marker for a player id: PlayerSpawn<pid> when the map has one, else the first marker.
 func spawn_transform(pid: int) -> Transform3D:
+	if one_front and valley_start:
+		var starts: Array = links.valley_spawns
+		var s: Array = starts[(pid - 1) % starts.size()]
+		return valley.global_transform * Transform3D(Basis.IDENTITY, Vector3(s[0],s[1],s[2]))
 	var spawns: Array[Node] = get_tree().get_nodes_in_group(&"player_spawns")
 	if spawns.is_empty():
 		var n: Node3D = get_node_or_null("PlayerSpawn1") as Node3D
@@ -401,7 +441,7 @@ func spawn_transform(pid: int) -> Transform3D:
 
 ## Co-op: each player's own profile decides their Map 1 egg perk slot (the roster carries it), D-069.
 func _apply_coop_egg_slots() -> void:
-	if not Net.is_host() or map_id != &"map01_kaltenbrunn":
+	if not Net.is_host() or (not one_front and map_id != &"map01_kaltenbrunn"):
 		return
 	for pid: int in GameState.player_ids:
 		if bool((Net.roster.get(pid, {}) as Dictionary).get("egg_slot", false)):
@@ -493,6 +533,8 @@ func _init_crate() -> void:
 
 
 func _exit_tree() -> void:
+	if one_front and is_same(GameState.world_links,links):
+		GameState.world_links = {}
 	RoundManager.stop()
 	AudioDirector.stop_all_music()
 	if GLBus.player_downed.is_connected(_on_player_downed):
@@ -529,7 +571,17 @@ func _on_player_downed(pid: int) -> void:
 	_game_over()
 
 
+## One departure can win, even if two ballots complete in one physics tick.
+func claim_departure(provider: Node) -> bool:
+	if departure != null or GameState.phase != GameState.Phase.PLAYING:
+		return false
+	departure = provider
+	return true
+
+
 func _game_over() -> void:
+	if departure != null and not GameState.stats.get("evacuated", false):
+		return
 	if GameState.phase == GameState.Phase.GAME_OVER:
 		return
 	var st: Dictionary = GameState.stats.duplicate()
@@ -548,8 +600,9 @@ func show_game_over(stats: Dictionary, elapsed: float) -> void:
 	ProfileSave.squad_apply(stats.get("squad_orders", {}))   # a client takes the host's final totals before the match is committed
 	RoundManager.stop()
 	AudioDirector.stop_all_music()
-	if bool(stats.get("evacuated",false)) and has_node("EvacBomber"):
-		get_node("EvacBomber").release_controls()
+	if bool(stats.get("evacuated",false)):
+		if is_instance_valid(departure) and departure.has_method("release_controls"):
+			departure.call("release_controls")
 	else:
 		AudioDirector.play_stinger("game_over", 0.0)
 	GLBus.game_over.emit(stats)

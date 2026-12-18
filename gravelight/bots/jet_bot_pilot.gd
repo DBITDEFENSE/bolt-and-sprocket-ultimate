@@ -582,6 +582,7 @@ func _bomb(delta: float) -> Dictionary:
 		# the moment the impact point reaches the pack (no more than bomb_release_m short of it): on line within
 		# bomb_cross_m it goes, else round again
 		if rel.dot(trk) > -n("bomb_release_m", 8.0):
+			_friends = friend_points(_tree,f.pilot)
 			if absf(rel.dot(trk.cross(Vector3.UP))) > n("bomb_cross_m", 6.0):
 				bomb_misses += 1
 			elif bomb_safe(imp, _friends, n("safety_m", 35.0)) and bomb_safe(at, _friends, n("safety_m", 35.0)):
@@ -618,6 +619,7 @@ func _strafe(delta: float) -> Dictionary:
 	var ov: Dictionary = _with(_hand(want, delta), n("cruise_mps", 95.0), -10.0)
 	var off: float = rad_to_deg(f.s.fwd().angle_to(want))
 	if off < n("fire_deg", 3.0) * 1.5 and to3.length() < n("strafe_range_m", 520.0) and f.ammo > 0:
+		_friends = friend_points(_tree,f.pilot)
 		if strafe_safe(at, to, _friends, n("strafe_safety_m", 22.0), n("lane_back_m", 60.0), n("lane_past_m", 30.0)):
 			ov["fire"] = true
 			shots_ticks += 1

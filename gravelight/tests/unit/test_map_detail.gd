@@ -17,7 +17,7 @@ const SCENES: Dictionary = {
 }
 const HORSE_MAPS: Array = ["map01", "map04a", "map04c"]
 const NO_HORSE_MAPS: Array = ["map02", "map04b", "map04d"]
-const RAID_MAPS: Dictionary = {"map01": 40, "map02": 30}   # the raid's round (its zones are checked on the scene)
+const RAID_MAPS: Dictionary = {"map01": 35, "map02": 30}   # the raid's round (its zones are checked on the scene)
 const RAID_ONLY_MAPS: Dictionary = {"map02": 30}            # T-272: Kaltenbrunn has the tank too now
 
 
@@ -176,7 +176,7 @@ func test_raid_only_blocks() -> void:
 		if b.has("stuka_target"):
 			assert_false(str(ShermanEvent.merged(ShermanEvent.table(), b, "stuka")["banner_small"]).contains("SHERMAN"), "%s: the dive bomber's banner does not name a tank" % key)
 	assert_true(_json("map01")["sherman_event"].has("stuka_target"), "Kaltenbrunn: the dive bomber has a landmark (if both its tanks were lost)")
-	assert_eq(int(_json("map01")["sherman_event"]["stuka_round"]), int(RAID_MAPS["map01"]), "Kaltenbrunn: the raid on round 40")
+	assert_eq(int(_json("map01")["sherman_event"]["stuka_round"]), int(RAID_MAPS["map01"]), "Kaltenbrunn: the raid on round 35")
 	assert_true(_json("map02")["sherman_event"].has("stuka_target"), "Totenhafen: the dive bomber has a landmark (T-273: the moored patrol boat)")
 	assert_ne(int(_json("map02")["sherman_event"]["stuka_round"]), int(_json("map02")["exfil"]["round"]), "Totenhafen: not on the campaign's exfil round")
 	for row: Dictionary in _json("map01")["round_bosses"]:
@@ -193,8 +193,8 @@ func test_map0_block_and_behaviour_are_untouched() -> void:
 	assert_true(ShermanEvent.block_has_tank(b))
 	assert_eq(ShermanEvent.merged(ShermanEvent.table(), b, "raid"), ShermanEvent.table()["raid"], "its raid is sherman.json's, row for row")
 	assert_eq(ShermanEvent.merged(ShermanEvent.table(), b, "stuka"), ShermanEvent.table()["stuka"])
-	assert_eq(int(b["arrive_round"]), 30)
-	assert_eq(int(b["stuka_round"]), 40)
+	assert_eq(int(b["arrive_round"]), 25)
+	assert_eq(int(b["stuka_round"]), 35)
 
 
 func test_merged_lays_the_maps_rows_over_the_tables() -> void:
@@ -208,7 +208,7 @@ func test_merged_lays_the_maps_rows_over_the_tables() -> void:
 
 
 func test_a_raid_only_event_holds_no_round_for_a_tank() -> void:
-	RoundManager.unreserve_round(30)
+	RoundManager.unreserve_round(25)
 	RoundManager.unreserve_round(7)
 	var e: ShermanEvent = ShermanEvent.new()
 	e.map_cfg = {"tank": false, "stuka_round": 7, "bomb_zones": ["A"], "shelter_zones": ["B"], "raid": {"warn_small": "GET UNDER A ROOF"}}
@@ -216,11 +216,11 @@ func test_a_raid_only_event_holds_no_round_for_a_tank() -> void:
 	add_child_autofree(e)
 	assert_false(e.has_tank)
 	assert_true(RoundManager.is_reserved(7), "the raid's round is its own")
-	assert_false(RoundManager.is_reserved(30), "no round is held for a tank that never comes")
+	assert_false(RoundManager.is_reserved(25), "no round is held for a tank that never comes")
 	assert_eq(str(e.raid.cfg["warn_small"]), "GET UNDER A ROOF")
 	assert_eq(float(e.raid.cfg["countdown"]), float(ShermanEvent.table()["raid"]["countdown"]))
-	e._on_round_started(30, false)
-	assert_eq(e.phase, ShermanEvent.Phase.IDLE, "round 30 is a round like any other")
+	e._on_round_started(25, false)
+	assert_eq(e.phase, ShermanEvent.Phase.IDLE, "round 25 is a round like any other")
 	assert_null(e.tank)
 	assert_true(e._cmd(PackedStringArray(["drive"])).begins_with("No Sherman"))
 	e.force_assist()
@@ -235,17 +235,17 @@ func test_a_raid_only_event_holds_no_round_for_a_tank() -> void:
 
 
 func test_a_tank_event_still_holds_both_rounds() -> void:
-	RoundManager.unreserve_round(30)
-	RoundManager.unreserve_round(40)
+	RoundManager.unreserve_round(25)
+	RoundManager.unreserve_round(35)
 	var e: ShermanEvent = ShermanEvent.new()
 	e.map_cfg = _json("map00")["sherman_event"]
 	e.cfg = ShermanEvent.table()
 	add_child_autofree(e)
 	assert_true(e.has_tank)
-	assert_true(RoundManager.is_reserved(30) and RoundManager.is_reserved(40), "Map 0: rounds 30 and 40, as before")
+	assert_true(RoundManager.is_reserved(25) and RoundManager.is_reserved(35), "Map 0: rounds 25 and 35")
 	assert_eq(e.raid.cfg, ShermanEvent.table()["raid"])
-	RoundManager.unreserve_round(30)
-	RoundManager.unreserve_round(40)
+	RoundManager.unreserve_round(25)
+	RoundManager.unreserve_round(35)
 
 
 func test_a_roof_is_a_shelter_only_where_the_map_says_so() -> void:

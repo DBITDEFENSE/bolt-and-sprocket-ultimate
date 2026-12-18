@@ -197,7 +197,7 @@ func _ready() -> void:
 	var map: MapRoot = _map()
 	var map_id: StringName = map.map_id if map != null else &""
 	cfg = load_cfg(data_path if data_path != "" else data_path_for(map_id))
-	if cfg.is_empty() or String(map_id) != str(cfg.get("map", "")):
+	if (map != null and map.one_front and map.valley_start) or cfg.is_empty() or String(map_id) != str(cfg.get("map", "")):
 		phase = Phase.CANCELLED
 		return
 	_arriving = Campaign.arriving(map_id)

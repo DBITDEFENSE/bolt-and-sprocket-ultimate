@@ -79,6 +79,9 @@ var signaling_factory: Callable = Callable()
 var ice_override: Dictionary = {}
 ## Client: true while loading back into a running match after a drop.
 var rejoining: bool = false
+# Only original AI slots can be offered for late entry. A departed human
+# keeps their slot closed to strangers even after the grace period expires.
+var _front_reserves: Array[int] = []
 ## The main menu reads this once: open the online lobby screen (after the host left / a drop).
 var reopen_lobby: bool = false
 var _rtc: RtcTransport = null
@@ -468,6 +471,7 @@ func leave(reason: String = "") -> void:
 	_peer_pid.clear()
 	_tokens.clear()
 	_dropped.clear()
+	_front_reserves.clear()
 	in_match = false
 	rejoining = false
 	_connect_left = -1.0
@@ -510,8 +514,11 @@ func start_match(scene: String, campaign: bool = false) -> void:
 		return
 	match_seed = randi()
 	_last_setup = {"scene": scene, "campaign": campaign}   # T-303: Play Again restarts this
+	_front_reserves.clear()
 	if fill_bots:
 		fill_bot_slots()
+		if MapPacks.map_id_of(scene) in ["front_inn","front_valley"]:
+			_front_reserves = bot_pids()
 	_rpc_start.rpc(scene, match_seed, campaign)
 	_begin_match(scene, match_seed, campaign)
 
@@ -670,8 +677,30 @@ func _process(delta: float) -> void:
 				_expire_drop(int(pid))
 
 
-func _on_peer_connected(_peer: int) -> void:
-	pass   # the client introduces itself with _rpc_hello
+func _front_transport(peer: int, loading: bool) -> void:
+	var enet := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if enet == null or not multiplayer.get_peers().has(peer):
+		return
+	var remote := enet.get_peer(peer)
+	if remote == null:
+		return
+	var bounds: Array = _cfg["enet_loading" if loading else "enet_live"]
+	if loading:
+		remote.set_timeout(int(bounds[0]),int(bounds[1]),int(bounds[2]))
+		return
+	# Loading can block a guest's ENet poll for longer than the live
+	# minimum. Drain outstanding reliable packets before shortening the
+	# timeout, and never apply a timer from a previous connection.
+	get_tree().create_timer(float(_cfg["enet_drain_s"]),true,false,true).timeout.connect(func() -> void:
+		if enet != multiplayer.multiplayer_peer or not multiplayer.get_peers().has(peer):
+			return
+		if enet.get_peer(peer) == remote:
+			remote.set_timeout(int(bounds[0]),int(bounds[1]),int(bounds[2])))
+
+
+func _on_peer_connected(peer: int) -> void:
+	if is_host() and in_match and not GameState.world_links.is_empty():
+		_front_transport(peer,true)
 
 
 func _on_peer_disconnected(peer: int) -> void:
@@ -867,7 +896,14 @@ func _on_connection_failed() -> void:
 
 
 func _on_server_disconnected() -> void:
-	if not is_client():
+	# Closing the native ENet peer while poll() is delivering the signal
+	# can invalidate the remainder of its event queue.
+	if is_client():
+		_finish_disconnect.call_deferred(multiplayer.multiplayer_peer)
+
+
+func _finish_disconnect(original: MultiplayerPeer) -> void:
+	if not is_client() or multiplayer.multiplayer_peer != original:
 		return
 	var in_game: bool = in_match
 	var was_webrtc: bool = transport == Transport.WEBRTC
@@ -906,8 +942,20 @@ func _rpc_hello(character: String, egg_slot: bool, token: String = "", pname: St
 		return
 	if in_match:
 		var back: int = rejoin_pid(token)
+		if _peer_pid.has(peer):
+			return
 		if back != 0:
 			_rejoin_peer(peer, back, pname)
+		elif not _tokens.has(token) and front_open_slot() != 0:
+			var slot := front_open_slot()
+			_front_reserves.erase(slot)
+			if not token.is_empty():
+				_tokens[token] = slot
+			var entrant: Dictionary = roster[slot]
+			entrant.erase("identity")
+			entrant["name"] = pname
+			entrant["egg_slot"] = egg_slot
+			_rejoin_peer(peer,slot,pname)
 		else:
 			_rpc_reject.rpc_id(peer, "That game has already started.")
 		return
@@ -932,6 +980,23 @@ func _rpc_hello(character: String, egg_slot: bool, token: String = "", pname: St
 
 ## Host: a dropped client is back within the grace (T-138): same pid, same survivor, same body. Its bot (if any)
 ## hands the body back; the client loads the running match and the session resyncs it (NetMatch.resync_peer).
+func front_open_slot() -> int:
+	if not is_host() or not in_match or not fill_bots or _front_reserves.is_empty():
+		return 0
+	if not is_instance_valid(session) or not session.begun or GameState.world_links.is_empty() or GameState.phase != GameState.Phase.PLAYING:
+		return 0
+	for pid in _front_reserves:
+		if not is_bot_pid(pid) or _dropped.has(pid) or peer_of(pid) != 0:
+			continue
+		var p: Player = session.players.get(pid) as Player
+		if not is_instance_valid(p) or not p.is_bot or not p.is_alive() or p.carry != null or p.downed or p.spectating:
+			continue
+		if pid in GameState.flags.get(&"front_train",{}).get("p",[]) or pid in GameState.flags.get(&"front_bomber",{}).get("p",[]):
+			continue
+		return pid
+	return 0
+
+
 func _rejoin_peer(peer: int, pid: int, pname: String) -> void:
 	pname = PlayerIdentity.clean_name(pname) if pname != "" else ""   # UPDATE 22 (T-298): word-filtered here too
 	var d: Dictionary = _dropped.get(pid, {})
@@ -947,6 +1012,8 @@ func _rejoin_peer(peer: int, pid: int, pname: String) -> void:
 	if session != null:
 		session.on_player_returning(pid, bool(d.get("bot", false)))
 	_rpc_welcome.rpc_id(peer, pid)
+	if not lobby.is_empty():
+		_rpc_lobby.rpc_id(peer, lobby)
 	_broadcast_roster()
 	_rpc_rejoin.rpc_id(peer, map_scene, match_seed, Campaign.active)
 	player_rejoined.emit(pid)
@@ -1231,6 +1298,8 @@ func _rpc_bye(_reason: String) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _rpc_rejoin(scene: String, seed_value: int, campaign: bool) -> void:
 	rejoining = true
+	if MapPacks.map_id_of(scene) in ["front_inn","front_valley"]:
+		_front_transport(1,true)
 	_begin_match(scene, seed_value, campaign)
 
 
@@ -1239,7 +1308,9 @@ func _rpc_rejoin(scene: String, seed_value: int, campaign: bool) -> void:
 func _rpc_resync(d: Dictionary) -> void:
 	if session != null:
 		session.on_resync(d)
-	rejoining = false
+		if not GameState.world_links.is_empty():
+			_front_transport(1,false)
+		rejoining = false
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -1330,6 +1401,8 @@ func _rpc_to_lobby() -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _rpc_loaded() -> void:
 	if is_host() and session != null:
+		if not GameState.world_links.is_empty():
+			_front_transport(multiplayer.get_remote_sender_id(),false)
 		session.on_client_loaded(_sender_pid())
 
 
@@ -1417,7 +1490,7 @@ func _rpc_begin() -> void:
 
 @rpc("authority", "call_remote", "unreliable_ordered", 1)
 func _rpc_players(data: PackedByteArray) -> void:
-	if session != null:
+	if session != null and not rejoining:
 		session.on_players(data)
 
 
@@ -1447,13 +1520,13 @@ func _rpc_event(signal_name: StringName, args: Array) -> void:
 
 @rpc("authority", "call_remote", "unreliable_ordered", 3)
 func _rpc_state(d: Dictionary) -> void:
-	if session != null:
+	if session != null and not rejoining:
 		session.on_state(d)
 
 
 @rpc("authority", "call_remote", "unreliable_ordered", 4)
 func _rpc_zsnap(data: PackedByteArray) -> void:
-	if session != null:
+	if session != null and not rejoining:
 		session.on_zombie_snapshot(data)
 
 
@@ -1467,7 +1540,7 @@ func _rpc_zev(net_id: int, ev: StringName, args: Array) -> void:
 ## channel 4 (RtcTransport declares channels 1-4 only).
 @rpc("authority", "call_remote", "unreliable_ordered", 4)
 func _rpc_ssnap(data: PackedByteArray) -> void:
-	if session != null:
+	if session != null and not rejoining:
 		session.on_soldier_snapshot(data)
 
 

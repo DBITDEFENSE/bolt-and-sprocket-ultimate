@@ -33,6 +33,7 @@ var kyaw: float = 0.0                    # the rudder keys after the ramps
 var keyed: bool = false                  # the keyboard's path ran this tick (reset in jet_step)
 var steering: bool = false               # a move key is held, or still ramping out
 var settle_t: float = 0.0                # after a key turn: the wings are brought level, the aim's heading held
+var level_pitch := false
 var settle_yaw: float = 0.0              # ... this heading (the nose's at the release, led by the turn it still has)
 var turn_yaw: float = 0.0                # while A / D steer: the aim's heading, moving at the key's turn rate
 var turning: bool = false
@@ -344,6 +345,7 @@ static func aim_keys(f: JetFlight, mv: Vector2, delta: float) -> bool:
 	if m.steering:
 		var pitch: float = a.y
 		if absf(mv.y) > 0.0001:
+			m.level_pitch = true
 			pitch = clampf(nose.y + mv.y * deg_to_rad(float(JetAssist.f(f, m.kc, "pitch_lead_deg", 12.0))), -lim, lim)
 		var yaw: float = m._turn_yaw(f, mv.x, delta) if absf(mv.x) > 0.0001 else nose_flat
 		f.aim_dir = JetInstructor.dir_of(yaw, pitch)
@@ -351,6 +353,12 @@ static func aim_keys(f: JetFlight, mv: Vector2, delta: float) -> bool:
 		f.aim_dir = JetInstructor.dir_of(m.settle_yaw, a.y)
 	elif absf(m.kyaw) > 0.0001 and bool(m.kc.get("yaw_aim", true)):
 		f.aim_dir = JetInstructor.dir_of(nose_flat, a.y)
+	# A released pitch key should not leave a dive or climb latched.
+	if m.level_pitch and absf(mv.y) < 0.0001 and f.phase == JetFlight.Phase.AIR:
+		var aim := JetInstructor.angles_of(f.aim_dir)
+		aim.y = move_toward(aim.y, 0.0, deg_to_rad(32.0) * delta)
+		f.aim_dir = JetInstructor.dir_of(aim.x, aim.y)
+		m.level_pitch = not is_zero_approx(aim.y)
 	return true
 
 

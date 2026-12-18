@@ -150,9 +150,9 @@ const PERK_SPOTS: Array = [
 	["lab_south", "H_LAB", Vector3(64, DY, 97.2), 0.0, {"flush": 1}],
 	# the Administration's upper floor, on its east wall at the stair head's end (Reinholt's side of the partition)
 	["admin_upper", "C_ADMIN", Vector3(-0.83, 3.8, 29.0), 90.0, {"near": true, "flush": 1}],
-	# the Rail Yard's west wall near its north end, 3.2 m from the ore-cart trap's track (under the snow). (At z 19 it was
-	# 1.9 m through the wall from the yard horse's rail: smoke_map_detail keeps 2.5 m clear round the horse and its rail)
-	["railyard_west", "B_RAILYARD", Vector3(40.8, 0, 16.6), -90.0, {"outdoor": true, "near": true, "flush": 1}],
+	# The Rail Yard's west wall. Mount the fine print to the north so even the wide
+	# Packmule wagon keeps the required 2.5 m clear of the hitching rail across the wall.
+	["railyard_west", "B_RAILYARD", Vector3(40.8, 0, 16.6), -90.0, {"outdoor": true, "near": true, "flush": -1}],
 	# the mess hall's north wall, east of Ironhide's old place
 	["mess_east", "D_BARRACKS", Vector3(32.0, 0, 32.8), 180.0, {"flush": 1}],
 	# the lift house's west wall, opposite the cage
@@ -760,7 +760,7 @@ func build_surface() -> void:
 	box(geo, "GroundS2", Vector3(30, -0.5, 46), Vector3(46, 0, 58), "snow")
 	box(geo, "GroundS3", Vector3(46, -0.5, 46), Vector3(62, 0, 52), "snow")
 	# A_MINEHEAD yard walls (4 m brick, open sky)
-	# T-272: the north gate is a real gateway now (GATE_X0..GATE_X1, the pillars' inner faces), for the round-30 Sherman
+	# T-272: the north gate is a real gateway now (GATE_X0..GATE_X1, the pillars' inner faces), for the round-25 Sherman
 	# (map01.json sherman_event). Its collider (Gate) stays shut across it for ever, so nobody leaves the yard and the bake
 	# is the same with the leaves open or shut; the leaves are YardGate's drawing (_build_yard_gate, yard_gate.gd)
 	room("Yard", 0, 40, 0, 32, 0, 4.0, {

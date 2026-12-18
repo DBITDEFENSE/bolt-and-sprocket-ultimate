@@ -109,7 +109,7 @@ func setup(flash_cfg: Dictionary, smoke_slots: int) -> void:
 		p.emitting = false
 		p.one_shot = true
 		p.amount = 6
-		p.lifetime = 1.0
+		p.lifetime = 0.38
 		p.explosiveness = 0.9
 		p.direction = Vector3(0, 0, 1)
 		p.spread = 30.0
@@ -125,7 +125,7 @@ func setup(flash_cfg: Dictionary, smoke_slots: int) -> void:
 		c.add_point(Vector2(1.0, 1.0))
 		p.scale_amount_curve = c
 		var g: Gradient = Gradient.new()
-		g.set_color(0, Color(0.7, 0.68, 0.64, 0.38))
+		g.set_color(0, Color(0.7, 0.68, 0.64, 0.055))
 		g.set_color(1, Color(0.55, 0.54, 0.52, 0.0))
 		p.color_ramp = g
 		p.angle_min = -180.0
@@ -211,14 +211,13 @@ func fire(pos: Vector3, dir: Vector3, weapon_class: String, upgraded: bool, scal
 	if smoke_k > 0.05 and bool(quality.get("smoke", true)) and not _smoke.is_empty():
 		var p: CPUParticles3D = _smoke[_nsmoke]
 		_nsmoke = (_nsmoke + 1) % _smoke.size()
-		var amount: int = clampi(int(3.0 + 4.0 * smoke_k), 2, 10)
+		var amount: int = clampi(int(1.5 + 2.0 * smoke_k), 1, 5)
 		if p.amount != amount:
 			p.amount = amount
 		p.initial_velocity_max = 0.6 + 0.6 * smoke_k
 		p.global_position = pos + f * 0.08
 		p.global_basis = Basis.looking_at(-f, up)
-		p.restart()
-		p.emitting = true
+		Effects.smoke_budget.start(p, true)
 
 
 func _process(delta: float) -> void:

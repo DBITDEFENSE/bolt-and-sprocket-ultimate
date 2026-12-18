@@ -1,16 +1,16 @@
 extends Node
-## T-272: the round-30 Sherman on Kaltenbrunn (map01.json sherman_event; ShermanEvent, ShermanTank, YardGate, AirRaid),
+## T-272: the round-25 Sherman on Kaltenbrunn (map01.json sherman_event; ShermanEvent, ShermanTank, YardGate, AirRaid),
 ## headless, solo, silent. The same event as the Inn's (smoke_sherman), on this map's ground:
-##   round 30  the rounds are reserved; der Fuhrmann's round begins too; the Sherman starts on the rail line's terrace
+##   round 25  the rounds are reserved; der Fuhrmann's round begins too; the Sherman starts on the rail line's terrace
 ##             north of the yard; the north gate swings open for it; it comes through the gateway between the pillars
 ##             (its hull clear of both) and the gate shuts behind it; it parks in the forecourt facing the yard; this
-##             map's banner; der Fuhrmann comes in by the gate; every attack point on the hull is on the navmesh; the
+##             map's banner; der Fuhrmann arrives near the squad; every attack point on the hull is on the navmesh; the
 ##             assault rises in the Minehead yard round it (on the navmesh, 10..16 m off), the dead beat on the hull, the
 ##             team kills them: it HOLDS, a Resupply is thrown on walkable ground;
 ##   driving   a player climbs in; driven at the hoist house and back at the gate it stops inside the forecourt both
 ##             ways (never in a lane, never in the gateway); a pivot; out beside the hull on the navmesh;
 ##   assist    the machine gun on the dead coming in through the north-east corner, nothing on the player;
-##   round 40  the dive bomber's bomb lands on the tank: a wreck; the raid: the Kaue's roof shelters, a bomb by a player
+##   round 35  the dive bomber's bomb lands on the tank: a wreck; the raid: the Kaue's roof shelters, a bomb by a player
 ##             in the open forecourt hurts them, one by the Kaue's front spares the same player inside; the all clear.
 ## Prints "[m1sherman] ..." lines and "[m1sherman] RESULT: PASS/FAIL"; exit code 0/1.
 ##   godot --headless --audio-driver Dummy --path . res://gravelight/tools_src/smoke_map01_sherman.tscn
@@ -127,7 +127,7 @@ func _quiet() -> void:
 
 
 func _kill_horse() -> void:
-	var hr: HorseRound = _map.get_node_or_null("HorseRound_30") as HorseRound
+	var hr: HorseRound = _map.get_node_or_null("HorseRound_25") as HorseRound
 	if hr != null:
 		for b: HorseBoss in hr.horses():
 			if is_instance_valid(b) and b.hp > 0.0:
@@ -150,32 +150,39 @@ func _run() -> void:
 	_p().set_process_unhandled_input(false)
 	_dir().kill_all(true)
 	var ev: ShermanEvent = _ev()
-	_check(ev != null and ev.has_tank and ev.arrive_round == 30 and ev.stuka_round == 40, "map01: the full event is on (a tank, rounds 30 and 40)")
+	_check(ev != null and ev.has_tank and ev.arrive_round == 25 and ev.stuka_round == 35, "map01: the full event is on (a tank, rounds 25 and 35)")
 	if ev == null or not ev.has_tank:
 		_finish()
 		return
-	_check(RoundManager.is_reserved(30) and RoundManager.is_reserved(40), "rounds 30 and 40 are reserved")
+	_check(RoundManager.is_reserved(25) and RoundManager.is_reserved(35), "rounds 25 and 35 are reserved")
 	_check(_gate() != null and not bool(_gate().get("opened")), "the north gate is there, shut")
 	_check(str(ev.cfg["arrival"]["banner"]) == "ARMOUR AT THE NORTH GATE" and str(ShermanEvent.table()["arrival"]["banner"]) != "ARMOUR AT THE NORTH GATE",
 		"this map's arrival banner ('%s'); the shared table is untouched" % str(ev.cfg["arrival"]["banner"]))
-	await _round30(ev)
+	await _round25(ev)
 	await _driving(ev)
 	await _assist(ev)
-	await _round40(ev)
+	await _round35(ev)
 	_finish()
 
 
-# ================================================================== round 30
+# ================================================================== round 25
 
-func _round30(ev: ShermanEvent) -> void:
+func _round25(ev: ShermanEvent) -> void:
 	_place(_p(), KAUE)
 	ev.cfg = ev.cfg.duplicate(true)
 	ev.cfg["arrival"]["assault_after_park"] = 600.0   # (begun by hand below, once the gate and the parking are checked)
-	RoundManager.debug_set_round(30)
-	await _until(func() -> bool: return RoundManager.current_round == 30 and RoundManager.state == RoundManager.State.ROUND, 8.0)
-	var hr: HorseRound = _map.get_node_or_null("HorseRound_30") as HorseRound
-	_check(ev.phase == ShermanEvent.Phase.ARRIVING, "round 30: the Sherman is coming")
-	_check(hr != null and hr.phase == HomageEncounter.Phase.ACTIVE, "round 30: der Fuhrmann's round begins too")
+	RoundManager.debug_set_round(25)
+	await _until(func() -> bool: return RoundManager.current_round == 25 and RoundManager.state == RoundManager.State.ROUND, 8.0)
+	var hr: HorseRound = _map.get_node_or_null("HorseRound_25") as HorseRound
+	# Measure at spawn. The horse can close the gap while we watch the gate shut.
+	var arrival := [INF, INF]
+	var on_boss := func(id: StringName) -> void:
+		if id == &"totenross_fuhrmann" and hr != null:
+			arrival[0] = hr.spawn_t
+			arrival[1] = hr.boss.global_position.distance_to(_p().global_position)
+	GLBus.boss_spawned.connect(on_boss)
+	_check(ev.phase == ShermanEvent.Phase.ARRIVING, "round 25: the Sherman is coming")
+	_check(hr != null and hr.phase == HomageEncounter.Phase.ACTIVE, "round 25: der Fuhrmann's round begins too")
 	await _until(func() -> bool: return ev.tank != null, 3.0)
 	var tk: ShermanTank = ev.tank
 	_check(tk != null and tk.global_position.z < -20.0, "it starts on the rail line's terrace north of the yard (z %.1f)" % (tk.global_position.z if tk != null else 0.0))
@@ -212,7 +219,12 @@ func _round30(ev: ShermanEvent) -> void:
 			aps_ok += 1
 	_check(aps_ok == tk.points.size() and aps_ok > 0, "every attack point on the hull is on the yard's navmesh (%d of %d)" % [aps_ok, tk.points.size()])
 	var horse_in: bool = await _until(func() -> bool: return hr != null and not hr.horses().is_empty(), 16.0, _cull_horde)
-	_check(horse_in and hr.horses()[0].global_position.z < 8.0 and hr.t > park_t - 2.0, "der Fuhrmann comes in by the gate as it parks (t %.1f s, z %.1f)" % [hr.t if hr != null else 0.0, hr.horses()[0].global_position.z if horse_in else 99.0])
+	GLBus.boss_spawned.disconnect(on_boss)
+	var band: Dictionary = GLData.table("rounds").boss_spawn
+	var distance := float(arrival[1])
+	_check(horse_in and distance >= float(band.min_m) - 0.2 and distance <= float(band.max_m) + 0.2
+		and float(arrival[0]) > park_t - 2.0 and absf(float(arrival[0]) - float(hr.cfg.arrival.spawn_at)) < 1.0,
+		"der Fuhrmann arrives near the squad as the tank parks (%.1f m at %.1f s)" % [distance, float(arrival[0])])
 	ev._sched.clear()
 	ev.begin_assault()
 	var on: bool = await _until(func() -> bool: return ev.phase == ShermanEvent.Phase.ASSAULT, 12.0, _cull_horde)
@@ -329,15 +341,15 @@ func _assist(ev: ShermanEvent) -> void:
 	_quiet()
 
 
-# ================================================================== round 40
+# ================================================================== round 35
 
-func _round40(ev: ShermanEvent) -> void:
+func _round35(ev: ShermanEvent) -> void:
 	var tk: ShermanTank = ev.tank
 	_dir().kill_all(true)
 	_place(_p(), KAUE)
-	RoundManager.debug_set_round(40)
-	await _until(func() -> bool: return RoundManager.current_round == 40 and RoundManager.state == RoundManager.State.ROUND, 8.0)
-	_check(ev.phase == ShermanEvent.Phase.STUKA, "round 40: the dive bomber")
+	RoundManager.debug_set_round(35)
+	await _until(func() -> bool: return RoundManager.current_round == 35 and RoundManager.state == RoundManager.State.ROUND, 8.0)
+	_check(ev.phase == ShermanEvent.Phase.STUKA, "round 35: the dive bomber")
 	var hit: bool = await _until(func() -> bool: return ev.stuka_hit_at != Vector3.INF, 30.0, _cull_horde)
 	_check(hit and tk != null and ev.stuka_hit_at.distance_to(tk.global_position) < 3.0, "the bomb lands on the Sherman in the forecourt")
 	_check(tk != null and is_instance_valid(tk) and tk.is_wreck(), "it brews up and stays, a burning wreck")

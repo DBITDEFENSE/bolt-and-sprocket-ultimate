@@ -219,7 +219,7 @@ func _process(delta: float) -> void:
 		return   # a co-op client mirrors the host's round state (NetMatch.on_state)
 	if state == State.BREAK:
 		break_left -= delta
-		if not _warned and current_round + 1 == next_special and break_left <= float(_cfg["special_round"].get("warning_seconds", 6.0)):
+		if not _warned and current_round + 1 == next_special and not EggMode.on() and break_left <= float(_cfg["special_round"].get("warning_seconds", 6.0)):
 			_warned = true
 			GLBus.special_round_warning.emit(StringName(str(_cfg["special_round"].get("kind", "bellringer"))))
 		if break_left <= 0.0:

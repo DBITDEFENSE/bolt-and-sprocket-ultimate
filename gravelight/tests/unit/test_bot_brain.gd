@@ -416,3 +416,18 @@ func test_resupply_weighs_the_gun_it_refills() -> void:
 	for c: Variant in ((acts.get("actions", acts) as Dictionary).get("resupply", {}) as Dictionary).get("considerations", []):
 		inputs.append(str((c as Dictionary).get("input", "")))
 	assert_true(inputs.has("resupply_ammo") and not inputs.has("ammo"), "the resupply action reads resupply_ammo (%s)" % str(inputs))
+
+
+func test_perception_skips_zombies_freed_since_the_last_scan() -> void:
+	var perception := BotPerception.new()
+	var lost := Zombie.new()
+	var live := Zombie.new()
+	perception.known = [{"node":lost,"pos":Vector3.ZERO}, {"node":live,"pos":Vector3.RIGHT}]
+	lost.free()
+	assert_eq(perception.known_nodes().size(), 1)
+	assert_eq(perception.known_nodes().front(), live)
+	assert_eq(perception.count_near(Vector3.ZERO, 2.0), 1)
+	live.free()
+	assert_eq(perception.threat_near(Vector3.ZERO, 2.0), 0.0)
+	assert_false(perception.sprinter_near(Vector3.ZERO, 2.0))
+	assert_true(perception.known_nodes().is_empty())

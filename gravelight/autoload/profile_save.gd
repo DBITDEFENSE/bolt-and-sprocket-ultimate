@@ -35,6 +35,9 @@ var _intel: Dictionary = {}     # id -> row
 ## challenges, stats, best round, map unlocks, endings, egg records or egg rewards). Set at match start, cleared
 ## once the match is committed.
 var practice: bool = false
+# Use a monotonic clock, independent of simulation speed and campaign time credit.
+var _play_tick: int = -1
+var _unsaved_play_ms: int = 0
 ## UPDATE 22 (T-300): Squad Order totals of the match in progress (order id -> squad-wide count). The authority (host, or a
 ## solo player) counts every human's events; clients take the host's numbers from the state broadcast
 ## (squad_state / squad_apply). Every peer credits the final totals to its own challenge_board at the match end.
@@ -114,9 +117,41 @@ func _ready() -> void:
 	GLBus.buildable_completed.connect(_on_buildable_completed)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED or what == NOTIFICATION_UNPAUSED:
+		_play_tick = -1
+
+
+func _exit_tree() -> void:
+	if _unsaved_play_ms > 0:
+		save_profile()
+
+
+static func play_seconds(value: Variant) -> float:
+	if not (value is int or value is float) or not is_finite(float(value)):
+		return 0.0
+	return maxf(0.0, float(value))
+
+
+func _advance_playtime(now_ms: int, playing: bool) -> void:
+	var prev := _play_tick
+	_play_tick = now_ms if playing else -1
+	if not playing or prev < 0 or now_ms <= prev:
+		return
+	var elapsed := now_ms - prev
+	profile["playtime_seconds"] = play_seconds(profile.get("playtime_seconds")) + float(elapsed) * 0.001
+	_unsaved_play_ms += elapsed
+	if _unsaved_play_ms >= int(_prog.playtime_checkpoint_seconds) * 1000:
+		save_profile()
+
+
 func _process(_delta: float) -> void:
+	var playing := GameState.phase == GameState.Phase.PLAYING and not practice and _tracked() \
+			and path != HEADLESS_PATH and get_tree().current_scene is MapRoot \
+			and not get_tree().current_scene.has_node(^"ArrivalFade")
+	_advance_playtime(Time.get_ticks_msec(), playing)
 	# Quitting to the menu ends the match without a game-over: commit what was earned.
-	if not cur_match.is_empty() and bool(cur_match.get("active", false)) and GameState.phase == GameState.Phase.MENU:
+	if not cur_match.is_empty() and GameState.phase == GameState.Phase.MENU and (practice or _tracked()):
 		finish_match()
 
 
@@ -125,6 +160,7 @@ func _process(_delta: float) -> void:
 static func new_profile() -> Dictionary:
 	return {
 		"version": CURRENT_VERSION,
+		"playtime_seconds": 0.0,
 		"xp": 0, "xp_lifetime": 0, "rank": 1, "prestige": 0,
 		"dossiers": {"dutch": 0, "peg": 0, "deacon": 0, "wren": 0},
 		"weapon_kills": {},
@@ -200,6 +236,7 @@ static func migrate(data: Dictionary) -> Dictionary:
 		data = _migrate_to_5(data)
 	if int(data.get("version", 0)) < 6:
 		data = _migrate_to_6(data)
+	data["playtime_seconds"] = play_seconds(data.get("playtime_seconds"))
 	return data
 
 
@@ -276,6 +313,8 @@ static func _migrate_to_6(data: Dictionary) -> Dictionary:
 ## loads the newest backup that does (.bak1, then .bak2, then .bak3), keeps the broken file as `.corrupt` and says so
 ## in `load_note` (Settings > Profile shows it). A missing main file is a fresh profile, as before.
 func load_profile() -> void:
+	_play_tick = -1
+	_unsaved_play_ms = 0
 	load_note = ""
 	if not FileAccess.file_exists(path):
 		profile = new_profile()
@@ -528,7 +567,13 @@ func save_profile() -> void:
 	f.store_string(JSON.stringify(profile, "  "))
 	f.close()
 	_rotate_backups()   # UPDATE 22 (T-298): the last 3 good saves stay as .bak1..3
-	DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(path))
+	var result := DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(path))
+	if result != OK:
+		push_error("ProfileSave: cannot replace %s (%s)" % [path, error_string(result)])
+		return
+	_unsaved_play_ms = 0
+	if not is_instance_valid(Net):
+		return
 	Net.invalidate_identity()   # UPDATE 22: the next Net.identity(local) read rebuilds from the saved profile
 
 
@@ -540,6 +585,8 @@ func _ensure_shape() -> void:
 # ================================================================== maps
 
 func is_map_unlocked(map_id: StringName) -> bool:
+	if map_id == &"front_inn" or map_id == &"front_valley":
+		return true
 	return (profile.get("maps_unlocked", []) as Array).has(String(map_id))
 
 
@@ -1440,14 +1487,16 @@ func match_round_from() -> int:
 
 
 func _on_match_started(map_id: StringName) -> void:
+	_play_tick = -1
 	if _tracked():
 		finish_match()
 	_ensure_shape()
 	last_summary = {}
 	var no_prog: Array = _prog.get("no_progress_maps", [])
-	practice = EggMode.on() or GLFeel.deviates() or (Net.is_online() and bool(Net.lobby.get("cheats", false)))   # T-357: a saved feel preset, a hand-tuned value or a Cheats lobby is a practice match too
+	# Practice maps must block direct XP and record writes as well as match tracking.
+	practice = no_prog.has(String(map_id)) or EggMode.on() or GLFeel.deviates() or (Net.is_online() and bool(Net.lobby.get("cheats", false)))   # T-357: a saved feel preset, a hand-tuned value or a Cheats lobby is a practice match too
 	cur_match = {
-		"active": not no_prog.has(String(map_id)) and not practice,
+		"active": not practice,
 		"map": String(map_id), "character": String(GameState.character_id),
 		"xp": 0, "kills": 0, "headshots": 0, "revives": 0, "weapon_kills": {},
 		"perks": false, "doors": false, "special": false, "special_damage": false,
@@ -1678,6 +1727,7 @@ func _on_game_over(_stats: Dictionary) -> void:
 ## T-299: the Squad Bonus on the match XP, weapon XP and challenge counters, Veteran XP, the Deployment, and the full
 ## list of what the match unlocked (cosmetics by rule, camos, map medals, medals, Deployment tiers, tokens).
 func finish_match() -> void:
+	_play_tick = -1
 	var gstats: Dictionary = GameState.stats
 	var map_key: String = String(GameState.map_id)
 	var r: int = match_round()   # T-403: not gstats round alone: a co-op client never writes it
@@ -1687,7 +1737,8 @@ func finish_match() -> void:
 	var snap_before: Dictionary = {}
 	if tracked:
 		snap_before = cur_match["snap"] if cur_match.get("snap", null) is Dictionary else cosmetic_snapshot()
-	if map_key != "" and r > int(profile["best_round"].get(map_key, 0)) and not practice:
+	if map_key != "" and r > int(profile["best_round"].get(map_key, 0)) and not practice \
+			and not _prog.get("no_progress_maps", []).has(map_key):
 		profile["best_round"][map_key] = r
 	medal_judge = null
 	if not tracked:
@@ -1695,7 +1746,8 @@ func finish_match() -> void:
 			last_summary = {"practice": true}
 		practice = false
 		cur_match = {}
-		save_profile()
+		if not _prog.get("no_progress_maps", []).has(map_key):
+			save_profile()
 		return
 	var squad_rows: Array = _credit_squad_orders()   # before the match closes: their XP and rewards join this match
 	var progress_rows: Array = _progress_rows()

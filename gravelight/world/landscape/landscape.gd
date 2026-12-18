@@ -71,6 +71,11 @@ func build() -> void:
 		return
 	built = true
 	LandscapeTerrain.reset_profile()
+	if not GameState.world_links.is_empty():
+		LandscapeTerrain.front = LandscapeTerrain.FrontRelief.new(GameState.world_links,
+			GLData.load_json("res://data/gravelight/front_landscape.json"))
+		# Flight's warm-up may have built the lip meshes on the classic profile.
+		FarCountry._early.erase("skirts")
 	var t0: int = Time.get_ticks_msec()
 	_static = Node3D.new()
 	_static.name = "Static"
@@ -234,6 +239,13 @@ func _build_terrain() -> void:
 		_west_ground.material_override = near
 		_west_ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(_west_ground)
+		if LandscapeTerrain.front != null:
+			var east := MeshInstance3D.new()
+			east.name = "EastApproach"
+			east.mesh = LandscapeTerrain.build_east_approach()
+			east.material_override = near
+			east.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_west_ground.add_child(east)  # Also hidden when aircraft supply the full lattice.
 		_mark_west_edge()
 	if mesh.get_surface_count() > 1:
 		mesh.surface_set_material(1, _far_mat("far_land.gdshader", {"fog_max": 0.84, "fog_k": 0.022}))
@@ -570,6 +582,9 @@ static func _mist_clear_radius(b: float, rr: float, w: float, d: float) -> float
 		for k: float in [-0.5, -0.25, 0.0, 0.25, 0.5]:
 			for m: float in [-0.5, 0.0, 0.5]:
 				var q: Vector3 = c + side * (w * k) + radial * (d * m)
+				if LandscapeTerrain.front != null and LandscapeTerrain.front.cap(q.x, q.z) < 10.0:
+					clear = false
+					break
 				for an: Rect2 in LandscapeTerrain.ANNEX:
 					if an.grow(10.0).has_point(Vector2(q.x, q.z)):
 						clear = false
@@ -598,6 +613,8 @@ func _build_undergrowth() -> void:
 		var b: float = rng.randf() * 360.0
 		var r: float = rng.randf_range(62.0, 150.0)
 		var p: Vector3 = LandscapeTerrain.at_bearing(b, r)
+		if LandscapeTerrain.front != null and LandscapeTerrain.front.by_road(p):
+			continue
 		if LandscapeTerrain.slab_distance(p.x, p.z) < 6.0 or LandscapeTerrain.road_distance(p.x, p.z) < 5.0 or LandscapeTerrain.stream_distance(p.x, p.z) < 4.5:
 			continue
 		var dens: float = LandscapeTerrain.forest_density(p.x, p.z) + 0.25 * LandscapeTerrain._u(LandscapeTerrain._n_forest, p.x * 3.0, p.z * 3.0)
@@ -766,6 +783,7 @@ func _build_town() -> void:
 		town_fires.append(s)
 	var smoke: GPUParticles3D = GPUParticles3D.new()
 	smoke.name = "TownSmoke"
+	Props.register_smoke(smoke)
 	smoke.amount = 16
 	smoke.lifetime = 26.0
 	smoke.preprocess = 26.0
@@ -1045,7 +1063,7 @@ func _build_field_fog() -> void:
 	fn.frequency = 0.05
 	fn.seed = 12
 	noise.noise = fn
-	for f: Array in [[Vector3(52, 1.2, 8), Vector3(44, 3.0, 64), 0.09], [Vector3(18, 0.9, 52), Vector3(52, 2.2, 16), 0.05], [Vector3(10, 1.0, -9), Vector3(90, 2.4, 16), 0.05]]:
+	for f: Array in [[Vector3(52, 1.2, 8), Vector3(44, 3.0, 64), 0.035], [Vector3(18, 0.9, 52), Vector3(52, 2.2, 16), 0.022], [Vector3(10, 1.0, -9), Vector3(90, 2.4, 16), 0.022]]:
 		var fv: FogVolume = FogVolume.new()
 		fv.name = "GroundFog"
 		fv.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX

@@ -3,7 +3,8 @@ extends "res://gravelight/tools_src/m2_smoke_base.gd"
 ## Partner run the whole egg on map02 while the human (god mode, never shooting) stays with the squad. "--until-egg
 ## style forcing", declared: the game runs at TIME_SCALE; rounds are short (SHORT_ROUND zombies) so the floods and
 ## the round holds keep coming; when the lathe step waits for a flood it gets one; the human follows the lead bot (so
-## the final steps and the floating key have a player near). Nothing completes a step for the bots. One run per
+## the final steps and the floating key have a player near). If every bot falls, the human can hold Revive on a
+## teammate already in reach. A squad bleed-out counts as a loss. Nothing completes a step for the bots. One run per
 ## process (PASS = the egg completed within MAX_GAME_MIN); tools run it three times and report the count.
 
 const QUEST: StringName = &"map02_letzte_fahrt"
@@ -15,6 +16,10 @@ var _events: PackedStringArray = []
 var _game_t: float = 0.0
 var _max_min: float = MAX_GAME_MIN
 var _skip_to: StringName = &""
+var _lead: Player
+var _trail: Array[Vector3] = []
+var _rescue: RevivePoint
+var _rescue_time := 0.0
 
 
 func _init() -> void:
@@ -64,6 +69,10 @@ func _body() -> void:
 	while _game_t < _max_min * 60.0 and not QuestManager.is_complete(QUEST):
 		await get_tree().create_timer(1.0).timeout
 		_game_t += 1.0   # create_timer runs in game time (scaled)
+		if RoundManager.state == RoundManager.State.ROUND and RoundManager.alive > 0 and _map.squad.brains.all(
+				func(brain: BotBrain) -> bool: return brain.player.spectating):
+			print("[%s] squad bled out at %.1f game min, %s" % [tag, _game_t / 60.0, _squad_state()])
+			break
 		_follow_lead()
 		if QuestManager.is_active(QUEST, &"s5a_injector") and _tide != null and not _tide.flooded and _tide.target <= -3.9:
 			_tide.force_stage(&"high", 240.0)
@@ -142,7 +151,60 @@ func _active() -> PackedStringArray:
 	return out
 
 
-## The human keeps up with the squad: a few metres behind the nearest living bot (or aboard during the sail).
+## The observer never walks or warps to a casualty. Only hold the real revive
+## point under the Use ray. Stop immediately on loss of sight or range. Use
+## the point's own timer and callbacks so no quest switch can be pressed.
+func _revive_nearby(delta: float) -> void:
+	var point: RevivePoint
+	if _p.is_alive() and _p.carry == null and not _map.squad.brains.any(
+			func(brain: BotBrain) -> bool: return brain.player.is_alive()):
+		var distance := float(GLData.table("net").get("revive_max_distance_m", 3.2))
+		for brain: BotBrain in _map.squad.brains:
+			var bot := brain.player
+			var d := bot.global_position.distance_to(_p.global_position)
+			if bot.spectating or d > distance:
+				continue
+			var rp := bot.get_node_or_null("Revive") as RevivePoint
+			if rp != null and rp.can_interact(_p):
+				distance = d
+				point = rp
+		if point != null:
+			_p.camera.look_at(point.area.global_position)
+			if _p._probe_interactable() != point:
+				point = null
+	if point != _rescue:
+		if _rescue != null:
+			_rescue.hold_changed(_p, false)
+		_rescue = point
+		_rescue_time = 0.0
+		if point != null:
+			point.hold_changed(_p, true)
+	if point == null:
+		return
+	_rescue_time += delta
+	if _rescue_time >= point.hold_time(_p):
+		_p.use_interactable(point)
+		point.hold_changed(_p, false)
+		print("[%s] human held Revive %.2f s on p%d, up=%s" % [tag, _rescue_time, point.owner_player.player_id, point.owner_player.is_alive()])
+		_rescue = null
+		_rescue_time = 0.0
+
+
+## A fixed offset can put the passive human directly in front of the lead bot on
+## stairs. Sample actual footsteps, never an arbitrary point inside a railing.
+func _physics_process(delta: float) -> void:
+	if _game_t > 0 and is_instance_valid(_p):
+		_revive_nearby(delta)
+	if not is_instance_valid(_lead) or not _lead.is_on_floor():
+		return
+	var at := _lead.global_position
+	if _trail.is_empty() or at.distance_to(_trail.back()) > 0.45:
+		_trail.push_back(at)
+		if _trail.size() > 24:
+			_trail.pop_front()
+
+
+## The human keeps up with the squad behind the first living bot (or aboard during the sail).
 func _follow_lead() -> void:
 	if _p == null or not _p.is_alive():
 		return
@@ -156,6 +218,14 @@ func _follow_lead() -> void:
 		var b: Player = n as Player
 		if b != null and b.is_alive() and (best == null or b.player_id < best.player_id):
 			best = b
-	if best != null and _p.global_position.distance_to(best.global_position) > 6.0:
-		_p.global_position = best.global_position + Vector3(1.5, 0.3, 1.5)
-		_p.velocity = Vector3.ZERO
+	if _lead != best:
+		_lead = best
+		_trail.clear()
+	if best == null or _p.global_position.distance_to(best.global_position) <= 6.0:
+		return
+	for i in range(_trail.size() - 1, -1, -1):
+		var distance := _trail[i].distance_to(best.global_position)
+		if distance >= 2.8 and distance <= 5.5:
+			_p.global_position = _trail[i] + Vector3.UP * 0.05
+			_p.velocity = Vector3.ZERO
+			break

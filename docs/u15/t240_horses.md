@@ -1,4 +1,4 @@
-# T-240: a rideable horse on the Inn, and the undead horses of rounds 20 and 30
+# T-240: a rideable horse on the Inn, and the undead horses of rounds 20 and 25
 
 The owner: "also add a rideable horse in map 1. but also add boss zombie horses on round 20 and 30." ("Map 1" is the
 Inn, `map00`.) One horse model and one set of gaits, built in code, used twice: the carters' Noriker tied in the yard,
@@ -101,14 +101,15 @@ groups the bot code shops or interacts from.
 
 ## 3. The undead horses (`gravelight/enemies/homage/horse_boss.gd`, `horse_round.gd`, `data/gravelight/bosses/horse.json`)
 
-**Data.** A map's json: `"round_bosses": [{"round": 20, "boss": "totenross", "count": 1}, {"round": 30, "boss":
+**Data.** A map's json: `"round_bosses": [{"round": 20, "boss": "totenross", "count": 1}, {"round": 25, "boss":
 "totenross_fuhrmann", "count": 1}]` and `"round_boss_arena": {"zones": [...], "arrive": [[x, y, z]], "exit": [...],
 "centre": [...]}`. `MapRoot` attaches one `HorseRound` per row (`HorseRound.attach`). A map without the row has none.
 
 **How the round runs.** There was a precedent, so it is followed: `HorseRound` is a `HomageEncounter` (PAUL's and the
 Slender's shape). The round is reserved (no Bellringer round or Foreman on it; if one sits there the horse moves +1),
 the horde keeps coming at 60% of the round's count, and the horse holds the round open until it dies or leaves. It is
-heard first (hooves down the road at 0.5 s, the scream at 3.5 s) and comes in at 6 s at a gallop. The title card and
+heard first (hooves down the road at 0.5 s, the scream at 3.5 s) and comes in at 6 s at a gallop.
+On round 25 the map schedules these cues with the [Sherman event](../u18/t249_sherman.md). The title card and
 the bar show when it is within 30 m or after 7 s. Bots alone: the standard switch (half health, 0.6 damage, 1.3
 cooldowns). Fail-safe: 300 s after the card it bolts back the way it came and returns two rounds later until killed.
 
@@ -121,14 +122,14 @@ a counter.
 | Stomp | 0.9 s: it rears, the scream | The fore hooves land 1.2 m ahead: 60 within 3.2 m (knocked down 1.0 s within 2.2 m), 30 out to 6.5 m for anyone on the ground. | Back out of the ring, or be in the air as the hooves land. |
 | Kick | 0.5 s: ears flat, the head turns back, the tail lashes, a snort | Someone behind it (over 115 degrees off its nose, within 3.4 m) for 0.35 s: both hind feet into a 60-degree cone behind: 55 and thrown back 9 m/s. | Do not stand behind it; leave the cone. |
 | Trample | 0.6 s: the head low, a snort, it walks on | Onto a knocked-down player within 9 m: up to three stamps of 30, 0.6 s apart. | A teammate's fire for 2.5% of its health, or one hit in the ribs, breaks it off; getting up and away ends it. Bleeding-out players are never trampled. |
-| Whip (round 30, while the carter rides) | 0.7 s: the arm goes up, the whistle | A lash down a 1.2 m lane to 9.5 m: 35 and `whip_slow` for 2.5 s. | Step off the line; it does not reach past 9.5 m. |
+| Whip (round 25, while the carter rides) | 0.7 s: the arm goes up, the whistle | A lash down a 1.2 m lane to 9.5 m: 35 and `whip_slow` for 2.5 s. | Step off the line; it does not reach past 9.5 m. |
 
 Phases by health: 100% 4.2 m/s; at 66% "the traces burn": 5.2 m/s, cooldowns x0.85, the arena's lights to 70%, a
 second charge straight after a charge that hit no wall; at 33% "it runs blind": 6.0 m/s (a sprint still outruns it),
 cooldowns x0.7, lights to 35% so its own glow is the light, the stomp's outer ring 1.5 m wider. One explosive hit of
 4% of its health staggers it 1.4 s.
 
-Round 30 adds one thing: **the dead carter rides it** (a zombie body seated in the saddle, a wide hat, a whip). He
+Round 25 adds one thing: **the dead carter rides it** (a zombie body seated in the saddle, a wide hat, a whip). He
 lashes until the horse is at half its health, then the horse rears and throws him; he gets up beside it as an
 ordinary zombie of the round with four times its health, running, and is counted by the round like any other. A pair
 of horses was the other option; one horse and a rider costs one rig and one zombie, and changes the fight at half
@@ -138,13 +139,13 @@ health instead of doubling it.
 siege: it screams and the dead within 45 m run (every 14 s), so hiding indoors is not free; the fail-safe still ends
 it. Closed doors within 2.6 m on its way are broken open for free (as PAUL does).
 
-**Numbers and why.** Health solo 46,000 (round 20) and 72,000 (round 30), x(1 + 0.75 per extra player). A round-20
-zombie has 2,710 and a round-30 zombie 7,030; PAUL has 30,000 at round 15; the Foreman has 50,000 at round 20 and
-75,000 at round 30. So the horse is worth 17 of its round's zombies at 20 and 10 at 30 (plus the carter's 28,120), sits
+**Numbers and why.** Health solo 46,000 (round 20) and 60,000 (round 25), x(1 + 0.75 per extra player). A round-20
+zombie has 2,710 and a round-25 zombie 4,365; PAUL has 30,000 at round 15; the Foreman has 50,000 at round 20 and
+62,500 at round 25. So the horse is worth 17 of its round's zombies at 20 and about 14 at 25 (plus the carter's 17,460), sits
 between PAUL and the Foreman, and has two weak points (the head x1.6, the lit gaps in the ribs x2.0) and a x1.5 window
 every time it runs into a wall. Damage against 100 health (250 with Ironhide): no single hit downs a healthy player
-(the worst is the charge's 80; round 30 is x1.2, so 96). Rewards follow PAUL's shape: 2,000 Scrip each and Resupply +
-Double Scrip at round 20; 3,000 each and Resupply + Death's Door + Double Scrip at round 30; flags `totenross_down` /
+(the worst is the charge's 80; round 25 is x1.2, so 96). Rewards follow PAUL's shape: 2,000 Scrip each and Resupply +
+Double Scrip at round 20; 3,000 each and Resupply + Death's Door + Double Scrip at round 25; flags `totenross_down` /
 `fuhrmann_down`. No unlocks or intel were added (those need the Archive's rows and VO).
 
 **The living horse and the dead ones.** The boss's body collides with the world and doors only, so it runs through
@@ -161,14 +162,10 @@ with its speed. Death: down on the knees, over on its side, the light fading.
 
 ## 4. Which maps are on
 
-- **Inn (`map00`): on.** Zones `YARD`, `GROUNDS`, `STABLE`. It comes up the carters' road at (18, 0, 57) and breaks
-  the yard's gate open if it is still chained. Not the taproom, the stairs or the cellar: the navmesh is baked for a
-  0.5 m agent and the doors are 2.0 m by 2.4 m, which a horse's 0.8 m barrel passes, but a 2.6 m body among the
-  taproom's tables, on a staircase or at a hatch is not honest.
-- **Kaltenbrunn (`map01`): on, surface only.** Zones `A_MINEHEAD`, `B_RAILYARD`. Same 0.5 m agent and 2 m doors; the
-  lift cage, the stairs and the galleries are excluded. It comes in at the point of those zones farthest from the squad
-  (40 m in the smoke) and paths to the Minehead Yard. Players who go below are besieged, not followed.
-- **Every other map: off.** One "round_bosses" line (and an arena) turns it on.
+- **Inn and Kaltenbrunn.** The horse enters near a living player on a clear path. When the player
+  is indoors at the time of arrival, the horse can engage there. If the squad retreats beyond a
+  surface horse's reach, it can still lay siege.
+- **Other maps.** A map needs a horse round and an arena to enable the encounter.
 
 ## 5. Decisions taken
 
@@ -182,7 +179,7 @@ with its speed. Death: down on the knees, over on its side, the light fading.
 7. A rider knocked down by a boss is unseated, as a downed one is.
 8. The trample credits the rider and costs the horse its gallop; zombies that cannot be flung cost nothing.
 9. The boss follows the `HomageEncounter` precedent rather than "one third into the round's spawns".
-10. Round 30 is one horse with a rider, not a pair.
+10. Round 25 brings one horse with a rider.
 11. The boss stays out of rooms a horse does not fit and lays siege instead.
 12. It breaks closed doors on its way (the yard gate, the stable's doors), as PAUL does.
 13. `horse_neigh` for the living whinny (the bank already had `horse_whinny`).

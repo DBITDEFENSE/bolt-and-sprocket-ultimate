@@ -31,9 +31,6 @@ var _breath_t: float = 0.0
 var _in_horde: bool = false
 var _below_t: float = 0.0
 var _next_swell_ms: int = 0
-var _env: Environment = null
-var _fog_base: float = -1.0
-var _fog_tw: Tween = null
 var _lamps: Array = []   # [FlickerLight, amount, speed] while a horde moment holds them
 var nearest_d: float = INF
 var near_count: int = 0
@@ -179,14 +176,8 @@ func _start_horde(lp: Node3D, h: Dictionary) -> void:
 	if now >= _next_swell_ms:
 		_next_swell_ms = now + int(float(h.get("gap_s", 25.0)) * 1000.0)
 		AudioDirector.play_2d("horde_swell", float(h.get("swell_db", -3.0)), 0.02)
-	# the fog: not over the special round's own (the director tweens the same value then)
 	if not bool(director.get("_special_fx")):
-		if _env == null:
-			_env = director.call("_find_env") as Environment
-		if _env != null:
-			if _fog_base < 0.0:
-				_fog_base = _env.fog_density
-			_tween_fog(_fog_base * float(h.get("fog_mult", 1.5)), float(h.get("fog_in_s", 2.5)))
+		director.call("update_combat_fog", float(h.get("fog_in_s", 2.5)))
 	# the lamps near the player flicker harder (their own wobble; put back when the moment ends)
 	_lamps.clear()
 	var lamp_m: float = float(h.get("lamp_m", 18.0))
@@ -223,37 +214,17 @@ func _find_lamps() -> Array:
 	return out
 
 
-func _tween_fog(to: float, secs: float) -> void:
-	if _env == null:
-		return
-	if _fog_tw != null and _fog_tw.is_valid():
-		_fog_tw.kill()
-	_fog_tw = create_tween()
-	_fog_tw.tween_property(_env, "fog_density", to, secs)
-
-
 func _end_horde(at_once: bool) -> void:
+	if not _in_horde:
+		return
 	_in_horde = false
 	for e: Array in _lamps:
 		if is_instance_valid(e[0]):
 			(e[0] as FlickerLight).amount = float(e[1])
 			(e[0] as FlickerLight).speed = float(e[2])
 	_lamps.clear()
-	if _env != null and _fog_base >= 0.0 and not bool(director.get("_special_fx") if director != null else false):
-		if at_once or not is_inside_tree():
-			if _fog_tw != null and _fog_tw.is_valid():
-				_fog_tw.kill()
-			_env.fog_density = _fog_base
-		else:
-			_tween_fog(_fog_base, float(sec("horde").get("fog_out_s", 3.5)))
-
-
-## The special round is about to thicken the fog from what it finds: put ours back first, at once.
-func release_fog() -> void:
-	if _env != null and _fog_base >= 0.0:
-		if _fog_tw != null and _fog_tw.is_valid():
-			_fog_tw.kill()
-		_env.fog_density = _fog_base
+	if is_instance_valid(director) and not bool(director.get("_special_fx")):
+		director.call("update_combat_fog", 0.0 if at_once else float(sec("horde").get("fog_out_s", 3.5)))
 
 
 func in_horde() -> bool:

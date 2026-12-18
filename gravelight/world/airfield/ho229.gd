@@ -207,6 +207,11 @@ func get_prompt(_player: Player) -> String:
 			var wait: float = float(flight_script().call("ready_in", get_tree(), self)) if is_inside_tree() else 0.0
 			if wait > 0.0:
 				return "The ground crew is refuelling the Ho 229: %d s" % ceili(wait)
+			var link := JetHub.find(get_tree()) if is_inside_tree() else null
+			if link != null and link.front != null:
+				if link.front.runway_busy(link.front.dock):
+					return "Ho 229   /   Waiting for runway clearance"
+				return "Hold [%s] to fly solo   /   %s runway available" % [prompt_key(&"interact"), link.front.strip(1 - link.front.dock).airport]
 			return "Hold [%s] to fly the Ho 229" % prompt_key(&"interact")
 		return "The Ho 229 is repaired. Not ready to fly yet"
 	var nxt: StringName = next_to_fit()
@@ -217,6 +222,9 @@ func get_prompt(_player: Player) -> String:
 
 func can_interact(_player: Player) -> bool:
 	if is_flyable():
+		var link := JetHub.find(get_tree()) if is_inside_tree() else null
+		if link != null and link.front != null:
+			return link.ready_in(self) <= 0.0 and not link.front.runway_busy(link.front.dock)
 		return flight_available()
 	return next_to_fit() != &""
 
@@ -253,6 +261,8 @@ static func flight_script() -> Script:
 
 
 func _fly(player: Player) -> void:
+	if not can_interact(player):
+		return
 	var s: Script = flight_script()
 	if s == null:
 		return
@@ -346,8 +356,8 @@ func build_flight_model() -> Node3D:
 	return m
 
 
-## Landed and stopped: the ground crew tows it back into the hangar (the airframe stays where it stands; JetHub's
-## turnaround timer is the wait before the next flight).
+## JetHub puts the wing at its accepted apron after the rollout. On a
+## classic map the ground crew still returns it to the original hangar.
 func jet_returned(_xf: Transform3D) -> void:
 	visible = true
 	if _model is Ho229Model:

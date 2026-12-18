@@ -101,6 +101,7 @@ var _nsc: int = 0
 # ---- T-095
 var vfx: Dictionary = {}                 # data/gravelight/vfx.json
 var flash: FlashPool
+var smoke_budget := preload("res://gravelight/world/vfx/smoke_budget.gd").new()
 var casings: CasingPool
 var impact_fx: ImpactFx
 var gore: GoreFx
@@ -250,6 +251,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	smoke_budget.tick(delta, int(quality().get("smoke_limit", 10)))
 	if _snow_alive > 0:
 		_fade_snow_holes(delta)
 	for i: int in SHATTERS:
@@ -991,15 +993,14 @@ func muzzle_smoke(at: Vector3, dir: Vector3, strength: float = 1.0) -> void:
 		return
 	var p: CPUParticles3D = flash._smoke[flash._nsmoke]
 	flash._nsmoke = (flash._nsmoke + 1) % flash._smoke.size()
-	var amount: int = clampi(int((4.0 + 4.0 * strength) * particles_k()), 2, 10)
+	var amount: int = clampi(int((2.0 + 2.0 * strength) * particles_k()), 1, 5)
 	if p.amount != amount:
 		p.amount = amount
 	p.initial_velocity_max = 0.7 + 0.8 * strength
 	p.global_position = at
 	var f: Vector3 = dir.normalized() if dir.length_squared() > 0.0001 else Vector3.FORWARD
 	p.global_basis = Basis.looking_at(-f, Vector3.UP if absf(f.dot(Vector3.UP)) < 0.98 else Vector3.RIGHT)
-	p.restart()
-	p.emitting = true
+	smoke_budget.start(p, true)
 
 
 ## A bullet hit on a zombie at `pos`, the spray flying `toward`: blood (gore-gated) plus, from a Crucible-taught
@@ -1276,6 +1277,13 @@ func _attach_atmosphere() -> void:
 	if map == null:
 		return
 	_atmosphere = VfxAtmosphere.attach(map, vfx.get("atmosphere", {}))
+	# The map's two pre-baked plumes predate the runtime smoke budget.
+	for path in ["Dressing/Exterior/Smoke", "Dressing/Grounds/EngineSmoke/Smoke"]:
+		var p := map.get_node_or_null(path) as GPUParticles3D
+		if p != null and p.emitting:
+			p.lifetime = 3.0
+			p.amount_ratio = 0.5
+			smoke_budget.start(p)
 
 
 func atmosphere() -> Node:

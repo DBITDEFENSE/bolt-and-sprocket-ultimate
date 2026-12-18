@@ -243,6 +243,8 @@ func _refresh_power() -> void:
 		_sign.modulate = SurfaceText.tone(Color(c.lightened(0.45), 1.0) if on else Color(0.3, 0.25, 0.35, 0.8))
 	if _cab_neon != null:
 		_cab_refresh(on, c)
+		if _front != null:
+			_front.refresh(on,_panel_mat)
 		return
 	if _lit != null:
 		_lit.visible = on
@@ -422,7 +424,9 @@ func _build_procedural() -> void:
 ## (the sign swings regardless).
 func _process(delta: float) -> void:
 	if _cab_neon != null:
-		if not _gone:
+		if not _gone and (_front == null or _front.tick(delta)):
+			if _front != null and _anim_shape == "register":
+				_tick_register(delta)
 			_cab_idle(delta)
 		return
 	if _anim == null or _gone:
@@ -548,6 +552,9 @@ func _tick_register(delta: float) -> void:
 ## Ledger Lager IV brewed here: the drum's plates turn to gold (T-141).
 func _gild_register() -> void:
 	if _anim == null or _anim_shape != "register":
+		return
+	if _front!=null:
+		_front.gild(_anim)
 		return
 	for c: Node in _anim.get_children():
 		c.queue_free()
@@ -774,6 +781,8 @@ const CAB_SUBLINES: Dictionary = {
 }
 const CAP_PX: int = 256
 
+const FrontCabinet := preload("res://gravelight/world/front_cabinet.gd")
+var _front: FrontCabinet
 var _cab: Node3D = null                 # the model (also _greybox, so a retiring Second Wind sinks it)
 var _cab_neon: MeshInstance3D = null    # the tubes and the lamp globe: lit / dark
 var _cab_parts: Dictionary = {}         # idle part name -> Node3D
@@ -789,7 +798,9 @@ var _cab_steam: CPUParticles3D = null
 
 
 func _build_cabinet() -> bool:
-	var art: Node3D = WorldArt.instance("perk_" + String(perk_id), "Greybox")
+	var folder := "front_perk_"+String(perk_id)
+	var joined := not GameState.world_links.is_empty() and WorldArt.has(folder)
+	var art: Node3D = WorldArt.instance(folder if joined else "perk_" + String(perk_id), "Greybox")
 	if art == null:
 		return false
 	_cab = art
@@ -845,7 +856,11 @@ func _build_cabinet() -> bool:
 		var sl: Label3D = add_label(art, str(sub[0]), Vector3(left + text_w * 0.5 + float(sub[1]), sc.y + float(sub[2]) + 0.03, sc.z - 0.006), 14,
 			Color(neon.lightened(0.6), 1.0) * 1.3)
 		sl.font = MenuKit.font("type")
-	var price: Label3D = add_label(art, "%s  %d" % [d.get("name", perk_id), PerkManager.price(perk_id)], (lay["price"] as Vector3) + Vector3(0, 0, -0.035), 17, Color(1, 0.93, 0.75, 0.95))
+		if joined:
+			var width := text_w-2.0*absf(float(sub[1]))
+			_fit_cabinet_label(sl,width*float(GLData.load_json("res://data/gravelight/front_cabinets.json").text_fill))
+	var row := "%d Scrip"%PerkManager.price(perk_id) if joined else "%s  %d" % [d.get("name", perk_id), PerkManager.price(perk_id)]
+	var price: Label3D = add_label(art, row, (lay["price"] as Vector3) + Vector3(0, 0, -0.035), 17, Color(1, 0.93, 0.75, 0.95))
 	price.font = MenuKit.font("type")
 	# the moving parts
 	for pn: String in ["Arm", "Bellows", "Dome", "Paws", "PompL", "PompR", "FlashL", "FlashR", "Belt", "RollerL", "RollerR", "Head",
@@ -901,6 +916,20 @@ func _build_cabinet() -> bool:
 			if sa != null:
 				_cab_steam = _make_steam(sa.position)
 				art.add_child(_cab_steam)
+	if joined:
+		_front = FrontCabinet.new()
+		_front.install(art,folder,_light)
+		_fit_cabinet_label(price,float(_front.cfg.price_m))
+		match shape:
+			"glider":
+				_anim = WorldArt.part(art,"Prop")
+				GLBus.player_jumped.connect(_on_player_jumped)
+			"bandit":
+				_anim = WorldArt.part(art,"Lever")
+				_needle = WorldArt.part(art,"Reels")
+			"register":
+				_anim = WorldArt.part(art,"Drum")
+				GLBus.scrip_changed.connect(_on_scrip_tally)
 	_anim_shape = shape
 	_cab_next = randf_range(1.0, 4.0)
 	set_process(true)
@@ -908,6 +937,12 @@ func _build_cabinet() -> bool:
 
 
 ## The tonic's bottle cap as the sign's medallion: PerkCap (the HUD's renderer, T-082) drawn once into a texture.
+static func _fit_cabinet_label(label: Label3D, width: float) -> void:
+	var measured := label.font.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,label.font_size).x*label.pixel_size
+	if measured>width:
+		label.scale.x = width/measured
+
+
 func _make_cap(at: Vector3, radius: float) -> Sprite3D:
 	var vp: SubViewport = SubViewport.new()
 	vp.name = "CapViewport"
@@ -987,6 +1022,14 @@ func _cab_refresh(on: bool, c: Color) -> void:
 
 ## A purchase: the tonic's bottle drops into the hatch and is gone when the drink beat ends (drink_seconds).
 func _cab_dispense() -> void:
+	if _front!=null:
+		_front.vend()
+		if _anim_shape=="bandit":
+			_reel_spin = float(_front.cfg.reel_s)
+		elif _anim_shape=="glider":
+			_prop_spin = float(_front.cfg.prop_speed)
+		if Net.is_host():
+			Net.mirror(self,&"_cab_dispense",[])
 	if _cab_dispense_node == null or not is_inside_tree():
 		return
 	var n: Node3D = _cab_dispense_node
@@ -1018,7 +1061,7 @@ func _cab_idle(delta: float) -> void:
 		if _anim_shape == "coil":
 			_tick_coil(delta, false)
 		return
-	if _anim_shape != "coil" and _light != null:
+	if _anim_shape != "coil" and _light != null and (_front == null or not _front.pulsing()):
 		_light.light_energy = 0.9 * (0.9 + 0.1 * sin(t * 1.7))   # the lamp breathes
 	_cab_next -= delta
 	match _anim_shape:

@@ -1,0 +1,3 @@
+Ours (original work)
+
+Project screenshots for documentation and comparison. All in-game material and procedural model credits remain in docs/ASSETS.md.

@@ -197,7 +197,9 @@ static func _strike(z: Zombie, from: Vector3, w: WeaponInstance, pid: int, great
 				out["sounds"] = int(out["sounds"]) + 1
 				AudioDirector.play_3d("totenglocke_shatter", pos + Vector3.UP * 1.1, -2.0, 0.08)
 	else:
+		var before_hit := z.hp
 		killed = z.take_damage(float(o["damage"]), &"torso", w.id, pid, &"explosive", true)
+		preload("res://gravelight/weapons/crucible_hit.gd").projectile(z, before_hit, pid, w.id, from)
 		if not killed:
 			if boss:
 				if float(b.get("stagger_bosses", 0.0)) > 0.0:

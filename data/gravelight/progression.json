@@ -17,6 +17,7 @@
     "egg_complete": 10000,
     "intel": 150
   },
+  "playtime_checkpoint_seconds": 120,
   "no_progress_maps": [
     "test_range",
     "test_gym"

@@ -414,6 +414,8 @@ static func has_option(w: WeaponInstance, slot: String, option: String) -> bool:
 
 ## False for a gun Jakub won't take: one loaded with Nachtglas rounds (data companion_refuses).
 static func companion_accepts(w: WeaponInstance) -> bool:
+	if w != null and preload("res://gravelight/world/bell_claim.gd").sealed(w.id):
+		return false
 	if w == null or w.kit.is_empty():
 		return true
 	var refused: Array = cfg().get("companion_refuses", [])

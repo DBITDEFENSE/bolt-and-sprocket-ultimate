@@ -84,4 +84,11 @@ func test_the_reset_comes_before_the_children_are_ready() -> void:
 	var ready: int = src.find("func _ready()")
 	assert_gt(enter, -1)
 	var body: String = src.substr(enter, ready - enter) if ready > enter else src.substr(enter)
-	assert_true(body.contains("GameState.reset_match("), "MapRoot._enter_tree resets the match state (its children's _ready comes before its own)")
+	# Both entries share the reset so world_links and the two district
+	# starts are restored together. Assert the call and its actual effect.
+	var reset := body.find("\n\t_reset_world()")
+	assert_gt(reset, -1, "an unconditional reset runs during tree entry")
+	assert_gt(body.find(".mount(self, links)"), reset, "reset before adding the valley's children")
+	var helper := src.get_slice("func _reset_world() -> void:", 1).get_slice("\nfunc ", 0)
+	assert_true(helper.strip_edges().begins_with("GameState.reset_match("),
+		"the common reset clears last match's power before any mode-specific state")

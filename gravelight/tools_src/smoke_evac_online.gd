@@ -22,7 +22,7 @@ var _resent_descent := false
 
 func _ready() -> void:
 	if get_parent() != get_tree().root or name != "EvacOnlineSmoke":
-		var d: Node = (load("res://gravelight/tools_src/smoke_evac_online.gd") as GDScript).new() as Node
+		var d: Node = (get_script() as GDScript).new() as Node
 		d.name = "EvacOnlineSmoke"
 		get_tree().root.add_child.call_deferred(d)
 		queue_free.call_deferred()
@@ -33,9 +33,11 @@ func _ready() -> void:
 			_role = a.get_slice("=", 1)
 		elif a.begins_with("--port="):
 			_port = int(a.get_slice("=", 1))
-	ProfileSave.path = "user://_qa_crossonline_%s.json" % _role
+	if _role == "host" and _port == 0:
+		_port = randi_range(27100,27900)
+	ProfileSave.path = "user://_qa_crossonline_%d_%s.json" % [_port,_role]
 	ProfileSave.profile = ProfileSave.new_profile()
-	_log_path = "user://_qa_crossonline_%s.log" % _role
+	_log_path = "user://_qa_crossonline_%d_%s.log" % [_port,_role]
 	var f: FileAccess = FileAccess.open(_log_path, FileAccess.WRITE)
 	if f != null:
 		f.close()
@@ -77,7 +79,7 @@ func _start_host() -> void:
 		_finish()
 		return
 	var args: PackedStringArray = ["--headless", "--audio-driver", "Dummy", "--path", ProjectSettings.globalize_path("res://"),
-		"res://gravelight/tools_src/smoke_evac_online.tscn", "--", "--role=client", "--port=%d" % _port]
+		(get_script() as Script).resource_path.get_basename() + ".tscn", "--", "--role=client", "--port=%d" % _port]
 	_child_pid = OS.create_process(OS.get_executable_path(), args)
 	if _child_pid <= 0:
 		_fail("couldn't start the client process")
@@ -143,6 +145,7 @@ func _host_tick(_delta: float) -> void:
 					_fail("missed the mid-flight restore")
 				if map.get_node("LaunchDesk").history.size()!=1:
 					_fail("missing or repeated environmental impact on host")
+				_check_passages(map)
 				_log("client selected, ruins present on host")
 				_goto("vote")
 			elif _step_t>40:
@@ -250,6 +253,7 @@ func _client_tick(_delta: float) -> void:
 					_fail("client missed the host's Hangar 01 impact")
 				else:
 					_log("client sees one shared Hangar 01 impact")
+				_check_passages(map)
 				_log("client sees ruins and open hangar")
 				_goto("vote")
 		"vote":
@@ -333,7 +337,7 @@ func _finish_host() -> void:
 	_kill_child()
 	var ok: bool = _fails.is_empty()
 	if not ok:
-		var f: FileAccess = FileAccess.open("user://_qa_crossonline_client.log", FileAccess.READ)
+		var f: FileAccess = FileAccess.open("user://_qa_crossonline_%d_client.log"%_port, FileAccess.READ)
 		if f != null:
 			print("[evac_online] --- client log ---")
 			print(f.get_as_text())
@@ -343,3 +347,8 @@ func _finish_host() -> void:
 	print("[evac_online] RESULT: %s" % ("PASS" if ok else "FAIL"))
 	Net.leave("")
 	get_tree().quit(0 if ok else 1)
+
+
+func _check_passages(map: MapRoot) -> void:
+	if not map.has_node("Strike_AIRFIELD/Entry") or not map.has_node("Strike_AIRFIELD/Return") or get_tree().get_nodes_in_group(&"strike_passages").size() != 2:
+		_fail("expected exactly one shared pair of Hangar 01 passage hatches")

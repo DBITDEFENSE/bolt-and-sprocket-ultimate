@@ -715,6 +715,19 @@ func build_c47_debris() -> void:
 		var shape: BoxShape3D = BoxShape3D.new()
 		shape.size = Vector3(float(s[0]), float(s[1]), float(s[2]))
 		cs.shape = shape
+		if body.name == &"C47Col_wing_p_out":
+			# The torn panel lying in the snow is on the walk. Bevel its
+			# 24 cm lip inside the panel's footprint on all four approaches.
+			var half := shape.size * 0.5
+			var hull := ConvexPolygonShape3D.new()
+			var points := PackedVector3Array()
+			for y: float in [-half.y, -body.position.y, half.y]:
+				var inset := 0.46 if y == half.y else 0.0
+				for side: int in [-1, 1]:
+					for end: int in [-1, 1]:
+						points.append(Vector3(side * (half.x - inset), y, end * (half.z - inset)))
+			hull.points = points
+			cs.shape = hull
 		body.add_child(cs)
 		site.add_child(body)
 		_count += 1
@@ -2163,6 +2176,7 @@ func _bake_ruins() -> void:
 	var src := NavigationMeshSourceGeometryData3D.new()
 	NavigationServer3D.parse_source_geometry_data(nm,src,nav)
 	NavigationServer3D.bake_from_source_geometry_data(nm,src)
+	_align_east_well(nm)
 	nav.set_meta("ruins_mesh",nm)
 	print("navmesh (inn ruins) polygons: %d" % nm.get_polygon_count())
 	for piece in removed:
@@ -2179,12 +2193,31 @@ func _bake_breach_open() -> void:
 	var src: NavigationMeshSourceGeometryData3D = NavigationMeshSourceGeometryData3D.new()
 	NavigationServer3D.parse_source_geometry_data(nm, src, nav)
 	NavigationServer3D.bake_from_source_geometry_data(nm, src)
+	_align_east_well(nm)
 	var r: NavigationRegion3D = NavigationRegion3D.new()
 	r.name = "NavigationBreachOpen"
 	r.navigation_mesh = nm
 	r.enabled = false
 	map_root.add_child(r)
 	print("navmesh (breach open) polygons: %d" % nm.get_polygon_count())
+
+
+## Recast cuts the east light well's top corners across the descending flight.
+## Keep the longitudinal path down the steps, but bring the through route
+## back onto flat snow, clear of the two 1.3 m retaining walls.
+func _align_east_well(nm: NavigationMesh) -> void:
+	var vertices := nm.get_vertices()
+	for i in vertices.size():
+		var p := vertices[i]
+		if p.y < 0.0 or p.y > 0.35:
+			continue
+		if p.z == -1.25 and p.x in [24.0, 24.75, 25.5, 26.25, 26.5]:
+			# WellStepsE meets the field at z = -2.1. The north lip
+			# must stay linked to the lower stair vertices at z = 0.
+			vertices[i] = Vector3(26.9 if p.x >= 26.25 else p.x, 0.3, -2.55)
+		elif p.x == 26.5 and p.z in [-0.75, 3.25]:
+			vertices[i] = Vector3(26.9, p.y, 3.85 if p.z > 0.0 else p.z)
+	nm.set_vertices(vertices)
 
 
 func bake_navmesh() -> void:
@@ -2205,6 +2238,7 @@ func bake_navmesh() -> void:
 	var src: NavigationMeshSourceGeometryData3D = NavigationMeshSourceGeometryData3D.new()
 	NavigationServer3D.parse_source_geometry_data(nm, src, nav)
 	NavigationServer3D.bake_from_source_geometry_data(nm, src)
+	_align_east_well(nm)
 	nav.navigation_mesh = nm
 	MapAirfieldGen.bake_region(map_root.get_node("NavigationAirfield") as NavigationRegion3D, nm)   # T-295: the field's own region (before the bake-only pieces go)
 	print("navmesh polygons: %d (source bounds %s)" % [nm.get_polygon_count(), src.get_bounds()])

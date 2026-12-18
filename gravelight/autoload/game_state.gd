@@ -10,6 +10,10 @@ var map_display_name: String = ""
 var player_ids: Array[int] = [1]
 var character_id: StringName = &"dutch"     # the local player's survivor
 var characters: Dictionary = {}           # co-op: player id -> survivor (empty in solo: everyone is character_id)
+var range_damage: float = 1.0
+var range_ability: StringName = &"none"
+var _range_original: StringName = &""
+var _range_roster_entry: StringName = &""
 ## AI teammates (T-031): how many the menu asked for and their skill preset; the ids they got this match.
 var bot_count: int = 0
 var bot_skill: String = "veteran"
@@ -17,6 +21,7 @@ var bot_ids: Array[int] = []
 ## The objective planner on one bot (data/gravelight/bots.json "local_ai"): "off", "scripted" (its own scores)
 ## or "local" (a local LLM through Ollama picks, the scores are the fallback).
 var bot_ai_mode: String = "off"
+var world_links: Dictionary = {}  # Populated for a joined match only.
 var power_on: bool = false
 var open_zones: Dictionary = {}    # zone_id -> true
 var flags: Dictionary = {}         # e.g. {&"crate_has_moved": true}
@@ -55,9 +60,13 @@ func _ready() -> void:
 
 
 func reset_match(new_map_id: StringName, display_name: String, start_zone: StringName) -> void:
+	range_end()
 	map_id = new_map_id
 	map_display_name = display_name
 	phase = Phase.PLAYING
+	if _in_range() and traits_enabled() and range_abilities().has(character_id):
+		range_ability = character_id
+	world_links = {}
 	power_on = false
 	flags.clear()
 	_flag_holders.clear()
@@ -132,12 +141,69 @@ func human_ids() -> Array[int]:
 
 
 
+## Local practice choices never change settings, roster preferences or unlocks.
+func _in_range() -> bool:
+	return map_id == &"test_range" and phase == Phase.PLAYING and not Net.is_online()
+
+
+func range_characters() -> Dictionary:
+	return {&"dutch": "Dutch", &"peg": "Peg", &"deacon": "Deacon", &"wren": "Wren"}
+
+
+func range_abilities() -> Dictionary:
+	return {&"none": "None", &"dutch": "Dutch · Melee +10%", &"peg": "Peg · +1 frag and timer",
+		&"deacon": "Deacon · Work time −15%", &"wren": "Wren · +10 per headshot kill"}
+
+
+func _range_local(p: Player) -> bool:
+	return _in_range() and is_instance_valid(p) and p.is_local and not p.is_bot and p.player_id == 1
+
+
+func range_set_character(p: Player, id: StringName) -> bool:
+	if not _range_local(p) or not range_characters().has(id):
+		return false
+	if _range_original == &"":
+		_range_original = character_id
+		_range_roster_entry = StringName(characters.get(p.player_id, &""))
+	character_id = id
+	if characters.has(p.player_id):
+		characters[p.player_id] = id
+	p.character_id = id
+	if p.weapons != null:
+		p.weapons.refresh_survivor()
+	return true
+
+
+func range_set_ability(p: Player, id: StringName) -> bool:
+	if not _range_local(p) or not range_abilities().has(id):
+		return false
+	var previous_max := p.weapons.grenade_max() if p.weapons != null else 0
+	range_ability = id
+	if p.weapons != null:
+		var capacity := p.weapons.grenade_max()
+		p.weapons.grenades = mini(capacity, p.weapons.grenades + maxi(0, capacity - previous_max))
+	return true
+
+
+func range_end() -> void:
+	range_damage = 1.0
+	range_ability = &"none"
+	if _range_original != &"":
+		character_id = _range_original
+		if _range_roster_entry != &"":
+			characters[1] = _range_roster_entry
+		_range_original = &""
+		_range_roster_entry = &""
+
+
 ## Character traits apply unless Classic Rules is on.
 func traits_enabled() -> bool:
 	return not bool(GLSettings.values.get("classic_rules", false))
 
 
 func has_trait(character: StringName) -> bool:
+	if _in_range():
+		return range_ability != &"none" and range_ability == character
 	return traits_enabled() and character_id == character
 
 
@@ -148,6 +214,8 @@ func character_of(pid: int) -> StringName:
 
 ## Trait check for any player (host-side rules for remote players, e.g. Wren's headshot bonus).
 func player_has_trait(pid: int, character: StringName) -> bool:
+	if pid == 1 and _in_range():
+		return has_trait(character)
 	return traits_enabled() and character_of(pid) == character
 
 

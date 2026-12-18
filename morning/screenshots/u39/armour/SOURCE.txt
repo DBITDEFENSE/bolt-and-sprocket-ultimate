@@ -1,0 +1,7 @@
+Title: Front heavy tank comparison
+Author: GRAVELIGHT
+Source: gravelight/tools_src/gallery_front_armour.tscn in Godot 4.7.2 with project assets
+License: Ours (original work)
+Credit line: none required
+Files used: before_is2_bow.jpg, before_is2_rear.jpg, tiger_bow.jpg, tiger_rear.jpg, is2_bow.jpg, is2_rear.jpg
+Notes: Development comparison captures of the old roadside IS-2, then the new Tiger and IS-2 at the same camera and lighting settings.

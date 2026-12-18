@@ -138,9 +138,10 @@ func _face_player(b: Koloss, dist: float) -> bool:
 		var sn: Vector3 = NavigationServer3D.map_get_closest_point(nav, cand)
 		if Vector2(sn.x - cand.x, sn.z - cand.z).length() > 0.4 or absf(sn.y - b.global_position.y) > 0.5:
 			continue
-		_place(Vector3(sn.x, b.global_position.y + 0.05, sn.z))
-		if dist > 4.0 and not _wide_clear(b, _p().global_position):
+		var stand := Vector3(sn.x, b.global_position.y + 0.05, sn.z)
+		if dist > 4.0 and not _wide_clear(b, stand):
 			continue
+		_place(stand)
 		b.rotation.y = atan2(-dir.x, -dir.z)
 		b.velocity = Vector3.ZERO
 		b.target = _p()
@@ -247,15 +248,30 @@ func _inn() -> void:
 	_hit_on(false)
 	await _idle(b)
 	_hold(b)
-	# ---- the charge hits and knocks down
+	# ---- the charge hits and knocks down. After the real arrival, chase
+	# and slam, use the open taxiway between the bowser and the control hut.
+	# A close spawn in the furnished Taproom can have no 11 m lane at all.
+	GameState.open_zone(&"GROUNDS")
+	(_map.get_node("Gameplay/Door_Airfield") as BuyDoor).open(1)
+	b.global_position = Vector3(-84.0, 0.05, 39.0)
+	b.velocity = Vector3.ZERO
 	var placed: bool = _face_player(b, 11.0)
-	print("[brute_boss] charge case: placed %s, boss %s, player %s" % [str(placed), str(b.global_position.snapped(Vector3.ONE * 0.1)), str(_p().global_position.snapped(Vector3.ONE * 0.1))])
+	_check(placed, "11 m charge lane clear to the player with a teammate behind")
+	if not placed:
+		_bot_frozen(false)
+		return
 	_hit_on(true)
 	var c0: int = b.charge_hits
+	var runs: int = b.charges
 	b.debug_move("charge")
-	await _until(func() -> bool: return b.charge_hits > c0 or b.bstate == HomageBoss.B.RECOVER or b.bstate == HomageBoss.B.STAGGER, 6.0)
+	# Count the local human in this run, never a bot hit or the previous
+	# chase's hit ledger. The boss clears _charge_hit when its run begins.
+	await _until(func() -> bool:
+		var human := b.charges > runs and b._charge_hit.has(_p().player_id)
+		return human or b.bstate == HomageBoss.B.RECOVER or b.bstate == HomageBoss.B.STAGGER, 6.0)
 	print("[brute_boss] charge case after: hit %s, boss %s, player %s, state %d, aim %s" % [str((b.get("_charge_hit") as Dictionary).keys()), str(b.global_position.snapped(Vector3.ONE * 0.1)), str(_p().global_position.snapped(Vector3.ONE * 0.1)), b.bstate, str((b.get("_aim") as Vector3).snapped(Vector3.ONE * 0.01))])
-	_check(placed and b.charge_hits > c0 and _hurt > 0.0, "the charge runs the player down (%.0f damage, %d hits)" % [_hurt, b.charge_hits])
+	_check(b.charges > runs and b._charge_hit.has(_p().player_id) and b.charge_hits > c0 and _hurt > 0.0,
+			"the charge runs the player down (%.0f damage, %d hits)" % [_hurt, b.charge_hits-c0])
 	_check(_p().has_status(&"knockdown"), "and knocks them down")
 	_hit_on(false)
 	await _idle(b)

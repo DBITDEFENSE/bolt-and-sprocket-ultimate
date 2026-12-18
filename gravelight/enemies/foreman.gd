@@ -30,6 +30,7 @@ const BRASS: Color = Color(0.62, 0.5, 0.26)
 const COAT: Color = Color(0.13, 0.1, 0.08)
 
 var fstate: F = F.EMERGE
+var bell_combat: Node
 var enraged: bool = false
 var gone: bool = false                 # out of the match (BossFx reads boss.gone like a HomageBoss's)
 var fx: BossFx = null                  # T-232: the shared effects kit
@@ -192,6 +193,11 @@ func _physics_process(delta: float) -> void:
 	if _frost_t > 0.0:
 		_frost_t -= delta
 	_tick_lights(delta)
+	if bell_combat != null:
+		if state != State.DEAD:
+			bell_combat.tick(delta)
+			_update_audio(delta)
+		return
 	target = _nearest_player()
 	_tick_squad(delta)
 	match fstate:
@@ -559,24 +565,33 @@ func _has_los(p: Node3D) -> bool:
 func take_damage(amount: float, limb: StringName, weapon_id: StringName, by_player: int, kind: StringName = &"bullet", _armor_piercing: bool = false) -> bool:
 	if puppet:
 		return _puppet_damage(amount, limb, weapon_id, by_player, kind, _armor_piercing)
+	if GameState.map_id == &"test_range" and by_player == Net.local_player_id():
+		amount *= GameState.range_damage
 	last_hit_bone = ""   # his body has no rig bones; the weapon's report is simply consumed
 	if not is_active():
 		return false
 	var mult: float = 1.0
-	match limb:
-		&"weakpoint":
-			if fstate == F.STUNNED:
-				mult = float(_fc["stunned_weakpoint_mult"])
-			elif fstate == F.VENT:
-				mult = float((_fc.get("vent", {}) as Dictionary).get("core_mult", 4.0))   # T-232: the core exposed as it flares
-			else:
-				mult = float(_fc["weakpoint_mult"])
+	if bell_combat != null:
+		mult = bell_combat.damage_mult(limb)
+		if mult <= 0.0:
+			return false
+		if limb == &"weakpoint":
 			_core_flash = 1.0
-		&"helmet", &"head":
-			mult = float(_fc["helmet_mult"])
+	elif limb == &"weakpoint":
+		if fstate == F.STUNNED:
+			mult = float(_fc["stunned_weakpoint_mult"])
+		elif fstate == F.VENT:
+			mult = float((_fc.get("vent", {}) as Dictionary).get("core_mult", 4.0))   # T-232: the core exposed as it flares
+		else:
+			mult = float(_fc["weakpoint_mult"])
+		_core_flash = 1.0
+	elif limb in [&"helmet", &"head"]:
+		mult = float(_fc["helmet_mult"])
 	amount *= mult
 	hp -= amount
 	GLBus.enemy_damaged.emit(enemy_id, limb, amount, by_player)
+	if bell_combat != null:
+		damaged.emit(amount, limb, by_player, kind)
 	if fx != null:
 		fx.hit(limb, amount, mult if limb == &"weakpoint" else 1.0, max_hp)   # T-232: iron sparks; the core flashes violet
 	if hp <= 0.0:
@@ -584,6 +599,8 @@ func take_damage(amount: float, limb: StringName, weapon_id: StringName, by_play
 		return true
 	if by_player > 0 and kind != &"fire":
 		Economy.award(by_player, int(GLData.table("economy")["hit_nonlethal"]))
+	if bell_combat != null:
+		return false
 	if limb == &"weakpoint":
 		_weak_log.append([_clock, amount])
 		var sum: float = 0.0
@@ -646,8 +663,9 @@ func _die(limb: StringName, weapon_id: StringName, by_player: int, _kind: String
 	if by_player > 0:
 		for pid: int in GameState.player_ids:
 			Economy.award(pid, int(_fc["kill_scrip"]))
-	var drops: Array = ["resupply", "deaths_door", "double_scrip", "blackout", "fortify"]
-	PowerupManager.spawn(StringName(drops[randi() % drops.size()]), global_position + Vector3.UP * 0.5)
+	if bell_combat == null:
+		var drops: Array = ["resupply", "deaths_door", "double_scrip", "blackout", "fortify"]
+		PowerupManager.spawn(StringName(drops[randi() % drops.size()]), global_position + Vector3.UP * 0.5)
 	_shards(Color(0.6, 0.3, 1.0), 60, 7.0)
 	_sound("grenade_explode", 6.0, 0.4)
 	_sound("foreman_roar", 8.0)
@@ -722,11 +740,12 @@ func _process(delta: float) -> void:
 		_cast_rig.set_bone_pose_rotation(ZombieRig.bone_index("RightUpperArm"), _arm_r.quaternion)
 	_core_flash = maxf(0.0, _core_flash - delta * 2.5)
 	var core_e: float
+	var fit: Dictionary = get_meta(&"bell_fit", {}) if has_meta(&"bell_fit") else {}
 	if fstate == F.STUNNED:
-		_pivot.rotation.x = lerpf(_pivot.rotation.x, -0.35, 0.1)
+		_pivot.rotation.x = lerpf(_pivot.rotation.x, float(fit.get("stun_rad", -0.35)), 0.1)
 		core_e = 6.0 + sin(_clock * 18.0) * 4.0
 	elif state != State.DEAD:
-		_pivot.rotation.x = lerpf(_pivot.rotation.x, -0.72 if _duck else (-0.12 if fstate == F.CHARGE else 0.0), 0.25 if _duck else 0.1)
+		_pivot.rotation.x = lerpf(_pivot.rotation.x, float(fit.get("duck_rad", -0.72)) if _duck else (-0.12 if fstate == F.CHARGE else 0.0), 0.25 if _duck else 0.1)
 		core_e = (13.0 + sin(_clock * 6.0) * 3.0) if enraged else (4.0 + sin(_clock * 4.0))
 		if fstate == F.VENT:
 			core_e = lerpf(core_e, 24.0, _core_flash)

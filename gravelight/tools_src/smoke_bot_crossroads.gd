@@ -3,6 +3,7 @@ extends Node
 ## No switches: F6 from spawn. --team: human-led squad. --deep: start at the well.
 ## --team --deep: two trailing teammates catch a human on all three levels.
 ## --shops: check wall-buy path queries from the airfield and the mines.
+const Bell := preload("res://gravelight/world/deep_bell.gd")
 var map: MapRoot
 var p: Player
 var deep: Node
@@ -13,6 +14,11 @@ var team := shops or "--team" in OS.get_cmdline_user_args()
 var mine := "--deep" in OS.get_cmdline_user_args()
 var fails := 0
 var pickups := {}
+var guardians := []
+var aimed := {}
+var dodged := {}
+var weak_hits := {}
+var took_ammo := false
 var _last := ""
 
 
@@ -38,12 +44,45 @@ func _check(ok: bool, label: String) -> void:
 func _frames(n: int) -> void:
 	for _i in n:
 		await get_tree().physics_frame
+		if not team and Bell.Guardian.current() >= 0:
+			_watch_duel()
+
+
+func _watch_duel() -> void:
+	var b := agent.brain
+	var i := Bell.Guardian.current()
+	var station: Bell = deep.bells[i]
+	if b == null or not is_instance_valid(station.encounter):
+		return
+	var duel := station.encounter.combat
+	if not is_instance_valid(duel):
+		return
+	if b.aim.aim_node != null and b.aim.aim_node == duel.weak_hitbox() and duel.weak_open():
+		aimed[i] = true
+	if duel.state in [&"tell", &"strike"] and duel.hazard(p.global_position):
+		var goal := b.actions._bell_goal
+		if b.actions._bell_replan > 0.0 and goal.is_finite() and p.horizontal_speed() > 0.5 and not duel.hazard(goal):
+			dodged[i] = true
+
+
+func _on_bell_hit(amount: float, limb: StringName, pid: int, kind: StringName, duel: Node) -> void:
+	if amount > 0 and pid == p.player_id and kind == &"bullet" and is_instance_valid(duel) and duel.weak_open() and limb == duel.weak_limb:
+		weak_hits[duel.stage] = int(weak_hits.get(duel.stage, 0)) + 1
 
 
 func _on_pickup(id: StringName, pid: int) -> void:
 	if id in Ho229Airframe.PARTS:
 		pickups[id] = pid
 		print("[bot-crossroads] picked up ", id, " by ", pid)
+
+
+func _on_toll(key: StringName, value: Variant) -> void:
+	if key == Bell.Guardian.ACTIVE and int(value) > 0:
+		guardians.append(int(value))
+		if not team:
+			var station: Bell = deep.bells[int(value) - 1]
+			station.encounter.actor.damaged.connect(_on_bell_hit.bind(station.encounter.combat))
+		print("[bot-crossroads] toll ", value, " ", Bell.Guardian.objective())
 
 
 func _run() -> void:
@@ -66,10 +105,16 @@ func _run() -> void:
 		get_tree().quit(fails)
 		return
 	GLBus.item_picked_up.connect(_on_pickup)
+	GLBus.flag_changed.connect(_on_toll)
+	GLBus.powerup_collected.connect(func(id: StringName, pid: int) -> void:
+		if id == &"resupply" and pid == p.player_id and GameState.has_flag(&"deep_bell_chapel") and not GameState.has_flag(&"deep_bell_sidings"):
+			took_ammo = true)
 	if mine:
 		map.get_node("Gameplay/Door_Stable").open()
 		map.get_node("Gameplay/Door_Yard").open()
 		p.global_position = Vector3(10,0.05,39.5)
+		if not team:
+			p.weapons.give_weapon(&"thompson")
 	elif team:
 		map.get_node("Gameplay/Door_Front").open()
 		p.global_position = Vector3(-15.2,0.05,25.8)
@@ -130,6 +175,12 @@ func _shops(b: BotBrain) -> void:
 
 
 func _trace(i: int) -> void:
+	if i % 5 == 0 and Bell.Guardian.current() >= 0:
+		var station: Bell = deep.bells[Bell.Guardian.current()]
+		if is_instance_valid(station.encounter) and is_instance_valid(station.encounter.actor):
+			var boss := station.encounter.actor
+			print("[bot-crossroads] ", Bell.Guardian.objective(), " at ", boss.global_position,
+				"  ammo ", p.weapons.current().mag, "/", p.weapons.current().reserve, "  weak hits ", weak_hits)
 	for b: BotBrain in _brains():
 		var note := b.action if b.crossroads == null else b.action + " " + b.crossroads.label
 		if i % 5 == 0 or (not team and note != _last):
@@ -196,13 +247,21 @@ func _followers() -> void:
 
 
 func _underground() -> void:
-	for i in 95:
+	# Keep the original travel budgets. Time only the new staged duels separately.
+	var travel := 0
+	var duel_time := 0
+	while travel < 150 and duel_time < 240:
 		await _frames(60)
-		_trace(i)
+		_trace(travel + duel_time)
+		if Bell.Guardian.current() >= 0:
+			duel_time += 1
+		else:
+			travel += 1
 		if GameState.has_flag(&"deep_bell_sidings"):
 			break
-	_check(GameState.has_flag(&"deep_bell_chapel"), "walk from the well to the Chapel and ring")
-	_check(GameState.has_flag(&"deep_bell_sidings"), "use lift, power and Sidings bell")
+	_check(GameState.has_flag(&"deep_bell_chapel"), "reach the Chapel and defeat the Cantor")
+	_check(took_ammo, "F6 collects the Cantor's resupply before the lower duels")
+	_check(GameState.has_flag(&"deep_bell_sidings"), "use lift, restore power and defeat the Rail Warden")
 	if not GameState.has_flag(&"deep_bell_sidings"):
 		return
 	# Exercise the real kill hook without granting quest flags. Feed a small
@@ -211,8 +270,6 @@ func _underground() -> void:
 	RoundManager.state = RoundManager.State.ROUND
 	RoundManager.round_total = 5
 	RoundManager.to_spawn = 5
-	if mine:
-		p.weapons.give_weapon(&"thompson")
 	for j in 5:
 		var spec := RoundManager.take_spawn()
 		spec.health = 45.0
@@ -220,11 +277,22 @@ func _underground() -> void:
 		if z != null:
 			z._enter(Zombie.State.CHASE)
 		await _frames(90)
-	for i in 85:
+	travel = 0
+	duel_time = 0
+	while travel < 125 and duel_time < 120:
 		await _frames(60)
-		_trace(i)
+		_trace(travel + duel_time)
+		if Bell.Guardian.current() >= 0:
+			duel_time += 1
+		else:
+			travel += 1
 		if p.weapons.find_weapon_base(&"totenglocke") != null and p.carry == null and p.global_position.y > -1:
 			break
 	_check(int(GameState.flags.get(&"deep_bell_echoes",0)) >= 5, "five echoes from real enemies")
+	_check(guardians == [1, 2, 3] and GameState.has_flag(Bell.BOTTOM), "all three guardians fought in order")
+	_check(aimed.size() == 3, "F6 tracks all three exposed limbs %s" % str(aimed))
+	_check(weak_hits.size() == 3, "real bullets hit every exposed weak point %s" % str(weak_hits))
+	_check(not dodged.is_empty(), "moves out of a telegraph towards safety %s" % str(dodged))
+	_check(Bell.Claim.owner() == p.player_id, "F6 claims as the local human")
 	_check(deep.available("winze") and p.weapons.find_weapon_base(&"totenglocke") != null, "breach seal, descend and claim Totenglocke")
 	_check(p.global_position.y > -1 and p.carry == null, "return to surface via all three ascents")

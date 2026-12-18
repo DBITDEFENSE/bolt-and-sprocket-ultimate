@@ -1,0 +1,9 @@
+{
+  "_doc":"One Front only. Sight distance in metres, animation seconds and rotations in radians. Bright signs remain visible after the local point light is culled.",
+  "lod_m":[11,24], "hysteresis_m":1.4, "sight_poll_s":0.24, "animate_m":27,
+  "light_end_m":17, "light_fade_m":5, "shadow_end_m":22,
+  "price_m":0.354, "text_fill":0.93, "backlight_energy":0.72, "wake_energy":2.3, "dead_energy":0.03, "dead_colour":"180f0d",
+  "open_s":0.16, "vend_s":0.60, "close_s":0.31, "tilt":1.19,
+  "drawer_m":0.095, "kick_m":0.05, "knife_m":0.12, "turn_rad":1.57,
+  "reel_s":2.5, "prop_speed":19, "gold":"ce9c42", "gold_metal":0.72, "gold_roughness":0.31
+}

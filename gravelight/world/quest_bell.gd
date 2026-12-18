@@ -103,7 +103,7 @@ func _process(delta: float) -> void:
 		_summon_left -= delta
 		if _summon_left <= 0.0 and lit and not QuestManager.boss_alive(&"foreman"):
 			var at: Array = _cfg().get("foreman_summon_point", [25, -12, 63])
-			QuestManager.summon_boss(&"foreman", Vector3(float(at[0]), float(at[1]), float(at[2])))
+			QuestManager.summon_boss(&"foreman", get_parent_node_3d().to_global(Vector3(float(at[0]), float(at[1]), float(at[2]))))
 
 
 func _cfg() -> Dictionary:

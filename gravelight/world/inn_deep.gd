@@ -354,6 +354,12 @@ func build_route(k: String, row: Array) -> void:
 	link.enabled = false
 	link.navigation_layers = ClimbLink.climb_bit(1)
 	link.set_meta(ClimbLink.META,true)
+	# The floor supporting people beside the hatch remains solid. Use the
+	# player's actual shaft line in both directions so pursuers mount the
+	# rungs or drop through the opening instead of walking at a lower floor.
+	var shaft := Vector2(lo.x,lo.z)
+	link.set_meta(ClimbLink.LINE, shaft)
+	link.set_meta(ClimbLink.DROP, true)
 	add_child(link)
 	climbs[k] = link
 	var ladder := Node3D.new()
@@ -423,7 +429,7 @@ func build_route(k: String, row: Array) -> void:
 		passage.deep = self
 		passage.climb_s = row[4]
 		passage.down = down
-		passage.line = Vector2(lo.x,lo.z)
+		passage.line = shaft
 		passage.face_deg = 180
 		if down and k == "winze":
 			passage.exit_face = 0.0   # face the bell, away from the last ladder

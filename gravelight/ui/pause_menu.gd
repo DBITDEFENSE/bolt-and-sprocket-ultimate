@@ -644,6 +644,14 @@ func _build_settings_page(page: Control) -> void:
 	var right: VBoxContainer = VBoxContainer.new()
 	right.add_theme_constant_override("separation", 8)
 	p.add_child(right)
+	var map := get_parent() as MapRoot
+	if map != null and map.map_id == &"test_range" and not Net.is_online():
+		var sandbox := MenuKit.button("Shooting range sandbox", _open_range, 22)
+		sandbox.name = "OpenRangeSandbox"
+		sandbox.icon = GLIcons.texture("workbench", 32)
+		sandbox.add_theme_color_override("font_color", MenuKit.GOLD)
+		right.add_child(sandbox)
+		_buttons.append(sandbox)
 	var all: Button = MenuKit.button("All settings  (Gameplay, Controls, Audio, Video, Accessibility)", _open_settings, 22)
 	right.add_child(all)
 	_buttons.append(all)
@@ -752,6 +760,12 @@ func _elapsed() -> String:
 
 func _open_settings() -> void:
 	_open_page(MenuSettings.new())
+
+
+func _open_range() -> void:
+	var sandbox := preload("res://gravelight/ui/range_sandbox.gd").new()
+	sandbox.resume_requested.connect(toggle)
+	_open_page(sandbox)
 
 
 ## A full-screen menu page (Settings, the Archive) over the pause page; Back returns to the same tab.

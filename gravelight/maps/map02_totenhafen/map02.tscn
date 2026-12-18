@@ -30773,8 +30773,8 @@ end_position = Vector3(42, 0, 42.4)
 
 [node name="Link_12_D_PENHALL" type="NavigationLink3D" parent="Navigation" unique_id=498031598]
 navigation_layers = 8
-start_position = Vector3(17, 0, 49.6)
-end_position = Vector3(17, 0, 50.4)
+start_position = Vector3(16, 0, 49.6)
+end_position = Vector3(16, 0, 50.4)
 
 [node name="Link_13_D_PENHALL" type="NavigationLink3D" parent="Navigation" unique_id=566871574]
 navigation_layers = 8

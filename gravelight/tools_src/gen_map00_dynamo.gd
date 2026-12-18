@@ -56,8 +56,22 @@ static func solids(m) -> void:
 		m.box(geo, "StairCheek", Vector3(34.15, FLOOR, z), Vector3(37.45, -3.02, z + 0.17), "brick_cellar").set_meta("no_mantle", true)
 	for i: int in 2:
 		var y := FLOOR + 0.15 * i
-		m.box(geo, "ForgeDais", Vector3(39.3 + i * 0.38, y, 31.15), Vector3(44.7 - i * 0.38, y + 0.15, 34.92 - i * 0.38),
-			"cellar_stone").set_meta("surface", "stone")
+		var tread: Node3D = m.box(geo, "ForgeDais", Vector3(39.3 + i * 0.38, y, 31.15), Vector3(44.7 - i * 0.38, y + 0.15, 34.92 - i * 0.38),
+			"cellar_stone")
+		tread.set_meta("surface", "stone")
+		# Extend the foot of each riser by one tread on all three approaches.
+		# A square lip stops the bot capsule even though the baked walk is clear.
+		var cs := tread.find_children("*","CollisionShape3D",false,false)[0] as CollisionShape3D
+		var half := (cs.shape as BoxShape3D).size * 0.5
+		var hull := ConvexPolygonShape3D.new()
+		var points := PackedVector3Array()
+		for up in [-1,1]:
+			var reach := 0.38 if up < 0 else 0.0
+			for fore in [-1,1]:
+				for side in [-1,1]:
+					points.append(Vector3(side*(half.x+reach), up*half.y, fore*half.z+maxi(0,fore)*reach))
+		hull.points = points
+		cs.shape = hull
 	for c: Vector2 in PIERS:
 		m.box(geo, "DynamoPost", Vector3(c.x - 0.21, FLOOR, c.y - 0.21), Vector3(c.x + 0.21, -0.2, c.y + 0.21), "beam")
 	# Keep the workstations against the walls. Collision boxes include the

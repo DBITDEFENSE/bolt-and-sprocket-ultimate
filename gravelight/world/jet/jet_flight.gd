@@ -70,6 +70,8 @@ var chocked: bool = true                  # on the brakes at the threshold until
 var last_touchdown_sink: float = 0.0
 var bounces: int = 0                    # T-364: touchdowns past a soft limit that bounced (JetLanding)
 var last_bounce: Dictionary = {}        # the last bounce's verdict {kind, damage, why, excess}
+var _mouse_tail := Vector2.ZERO
+var _scrape_t := 0.0
 var waves: int = 0
 var demons_enabled: bool = true
 var manual: bool = false                 # tests: step() is called by hand, not by the physics loop
@@ -153,7 +155,7 @@ static func begin(player: Player, airframe: Node3D) -> void:
 static func can_fly(player: Player, airframe: Node3D) -> bool:
 	if player == null or airframe == null or not is_instance_valid(player) or not is_instance_valid(airframe):
 		return false
-	if player.is_bot or player.bot_driven or player.downed or player.spectating:
+	if player.is_bot or player.bot_driven or player.downed or player.spectating or airframe.is_in_group(&"front_escort"):
 		return false
 	if player.carry != null and not (player.carry is JetFlight):
 		return false
@@ -235,6 +237,8 @@ func _start() -> void:
 	s.flap_detent = 1 if assist else 0   # (with the assist the crew has set take-off flap)
 	s.flap_pos = 0.5 if assist else 0.0
 	strip = _strip_of(airframe, t)
+	if hub != null and hub.front != null and airframe == hub.front.jet:
+		strip = hub.front.strip(hub.front.dock)
 	var xf: Transform3D = airframe.global_transform.orthonormalized()
 	if airframe.has_method(&"flight_start_transform"):
 		xf = airframe.call(&"flight_start_transform")   # T-295: the airfield's runway threshold, not the hangar
@@ -317,6 +321,7 @@ func _physics_process(delta: float) -> void:
 func step(delta: float) -> void:
 	if phase == Phase.DONE:
 		return
+	_scrape_t = maxf(0.0, _scrape_t - delta)
 	_xf_prev = _xf_cur
 	if phase != Phase.PILOTLESS and (pilot == null or not is_instance_valid(pilot) or pilot.downed or pilot.carry != self):
 		if phase == Phase.AIR:
@@ -332,6 +337,8 @@ func step(delta: float) -> void:
 			_finish(false)
 			return
 	var inp: Dictionary = _read_input(delta)
+	if hub != null and hub.front != null:
+		hub.front.guide(self)
 	JetMods.input(self, inp, delta)
 	_bomb_cd -= delta
 	_hit_flash = maxf(0.0, _hit_flash - delta)
@@ -455,11 +462,16 @@ func _ground_obstacle() -> void:
 	JetPerf.rays += 1
 	if hit.is_empty():
 		return
-	if s.speed > float(_lc.get("bump_speed", 12.0)):
+	var bump := float(_lc.get("bump_speed", 12.0))
+	var limit := float(JetAssist.f(self, JetAssist.table().get("recovery", {}), "ground_stop_mps", bump))
+	if s.speed > limit:
 		_crash(hit["position"])
 	else:
+		var excess := maxf(0, s.speed - bump)
 		s.speed = 0.0
 		s.throttle = 0.0
+		if excess > 0.0:
+			hurt(excess * 0.5, "gear")
 
 
 func _step_air(inp: Dictionary, delta: float, pilotless: bool = false) -> void:
@@ -521,7 +533,39 @@ func _step_air(inp: Dictionary, delta: float, pilotless: bool = false) -> void:
 			if sink > hard:
 				hurt(float(lim.get("hard_damage", 12.0)) * (sink - hard) / maxf(0.1, float(lim.get("max_sink", 5.0)) - hard))
 			return
+	if not pilotless and _recover_graze(at, nrm):
+		return
 	_crash(at)
+
+
+## A glancing strike sheds speed and deflects the flight off the hit
+## surface. A dive, gear-down landing or a head-on strike keeps its verdict.
+func _recover_graze(at: Vector3, normal: Vector3) -> bool:
+	if assist_level == &"direct" or s.speed < 30.0 or s.gear_pos > 0.5 or normal.y < -0.1:
+		return false
+	var cfg: Dictionary = JetAssist.table().get("recovery", {})
+	var speed_in := -s.vel.dot(normal)
+	var limit := float(JetAssist.f(self, cfg, "max_normal_mps", 0.0))
+	var angle := float(JetAssist.f(self, cfg, "max_angle_deg", 0.0))
+	if speed_in <= 0.0 or speed_in > minf(limit, s.speed * sin(deg_to_rad(angle))):
+		return false
+	var away := s.vel.slide(normal) * 0.93 + normal * clampf(speed_in * 0.6, 4.0, 9.0)
+	if Vector2(away.x, away.z).length() < 20.0:
+		return false
+	s.pos = at + normal * 0.55
+	s.vel = away
+	s.basis = Basis.looking_at(away.normalized(), Vector3.UP)
+	s.p = 0.0
+	s.q = 0.0
+	s.r = 0.0
+	aim_dir = (away + Vector3.UP * 6.0).normalized()
+	if easy != null:
+		easy.holding = false
+		easy.still_t = 0.0
+	if _scrape_t <= 0.0:
+		hurt(3.0 + 8.0 * speed_in / limit, "wings")
+	_scrape_t = 0.75
+	return true
 
 
 ## T-364: what a touchdown at `at` is. Direct keeps UPDATE 23's rule (a touchdown past a limit is a crash); Easy and
@@ -581,6 +625,21 @@ func _step_rollout(inp: Dictionary, delta: float) -> void:
 
 func showing_aim() -> bool:
 	return instructor_on or (control_mode == "mouse_aim" and not direct_manual)
+
+
+## Ease mouse deltas over a few ticks without losing the total turn.
+func _smooth_point(point: Vector2, delta: float) -> Vector2:
+	var tau := float(JetAssist.f(self, JetAssist.table().get("recovery", {}), "mouse_tau_s", 0.0))
+	if tau <= 0.0:
+		_mouse_tail = Vector2.ZERO
+		return point
+	_mouse_tail += point
+	var step_point := _mouse_tail * (1.0 - exp(-delta / tau))
+	_mouse_tail -= step_point
+	if _mouse_tail.length_squared() < 0.00000001:
+		step_point += _mouse_tail
+		_mouse_tail = Vector2.ZERO
+	return step_point
 
 
 func _read_input(delta: float) -> Dictionary:
@@ -656,6 +715,16 @@ func _read_input(delta: float) -> Dictionary:
 			aim_dir = s.fwd()
 			direct_manual = false
 		mouse_aim = not direct_manual
+	if free or not mouse_aim or assist_level == &"direct" or phase != Phase.AIR:
+		_mouse_tail = Vector2.ZERO
+	else:
+		var point := _smooth_point(Vector2(dy, dp), delta)
+		dy = point.x
+		dp = point.y
+		var controls := JetControlsMod.of(self)
+		if controls != null and point.length_squared() > 0.00000001:
+			controls.level_pitch = false
+			controls.settle_t = 0.0
 	if easy != null:
 		# T-363 Easy: the mouse moves the aim, the keys / the pad's left stick point (back climbs, sideways turns), still =
 		# hands off; the rudders, the gear and the flaps are the assist's (their keys do nothing here)
@@ -1207,7 +1276,11 @@ func _land_end() -> void:
 	var p: Player = pilot
 	_release_pilot()
 	if p != null and is_instance_valid(p):
-		p.global_position = _safe_spot(s.pos + s.basis.x * -5.0)
+		if hub != null and hub.front != null:
+			p.global_position = hub.front.unload(p, hub.front.closest(s.pos))
+			p.reset_physics_interpolation()
+		else:
+			p.global_position = _safe_spot(s.pos + s.basis.x * -5.0)
 		p.velocity = Vector3.ZERO
 	if airframe != null and is_instance_valid(airframe):
 		airframe.visible = true
@@ -1362,6 +1435,10 @@ func _safe_spot(p: Vector3) -> Vector3:
 ## Beside where the airframe stood (the airfield is open: the pilot got there).
 ## Beside the strip, on the airframe's side of it (the field is open: the pilot took off from it).
 func home_spot() -> Vector3:
+	if hub != null and hub.front != null:
+		# Guide selection can change mid-air. A crash or an unsuccessful
+		# bailout cannot move the pilot to the other field by itself.
+		return hub.front.exit_point(hub.front.closest(airframe.global_position) if pilot != null and pilot.is_bot else hub.front.dock)
 	var c: Vector3 = strip.get("center", s.pos)
 	var d: Vector3 = strip.get("dir", Vector3.FORWARD)
 	var right: Vector3 = Vector3(d.x, 0.0, d.z).normalized().cross(Vector3.UP)
@@ -1513,6 +1590,8 @@ func _warnings() -> void:
 			w = "AIRFRAME DAMAGED"
 	elif phase == Phase.ROLL and s.speed < 1.0 and s.throttle <= 0.01:
 		w = ""
+	if w == "" and _scrape_t > 0.0:
+		w = "SCRAPE   •   AIRFRAME DAMAGED"
 	if easy != null and phase == Phase.AIR and w == "PULL UP" and instructor_floor:
 		w = ""   # (T-363: on Easy the floor is already pulling up; the warning would only alarm)
 	warn = w

@@ -283,7 +283,12 @@ func _lock_ring(f: JetFlight, cam: Camera3D) -> void:
 	if lk.locked:
 		draw_arc(c, r1, 0.0, TAU, 40, DARK, 6.0)
 		draw_arc(c, r1, 0.0, TAU, 40, RED, 4.0)
-		_text(c + Vector2(-r1, -r1 - 8.0), "LOCK", 18, RED, HORIZONTAL_ALIGNMENT_LEFT, _type)
+		var key := JetFlight.key(&"jet_missile", GLSettings.using_pad)
+		var cue := "LOCKED   [%s] FIRE" % key if key != "" else "MISSILE LOCKED"
+		var width := _type.get_string_size(cue, HORIZONTAL_ALIGNMENT_LEFT, -1.0, JetHud.sz(18)).x + 22.0
+		var origin := c + Vector2(-width * 0.5, r1 + 12.0)
+		draw_rect(Rect2(origin, Vector2(width, 30.0)), DARK)
+		_text(origin + Vector2(0, 22), cue, 18, GOLD, HORIZONTAL_ALIGNMENT_CENTER, _type, width)
 		return
 	var r: float = lerpf(r0, r1, lk.progress)
 	var sweep: float = TAU * maxf(0.04, lk.progress)
@@ -371,7 +376,7 @@ func _panel(f: JetFlight, br: Vector2) -> void:
 	_text(Vector2(x, y), "HAGEL", px - 2, rcol, HORIZONTAL_ALIGNMENT_LEFT, _type)
 	_text(Vector2(x, y), "%d" % int(r["rockets"]), px + 4, rcol, HORIZONTAL_ALIGNMENT_RIGHT, null, 172.0)
 	if in_hand == JetWeapons.Mode.MISSILE and int(r["missiles"]) > 0:
-		var st: String = "LOCK" if bool(r["locked"]) else ("LOCKING" if r["lock_target"] != null else "NO LOCK: FIRES STRAIGHT")
+		var st: String = "MISSILE LOCKED" if bool(r["locked"]) else ("HOLD AIM FOR LOCK" if r["lock_target"] != null else "NO LOCK  •  FIRES STRAIGHT")
 		_text(Vector2(x, y + 26.0), st, 16, RED if bool(r["locked"]) else (GOLD if r["lock_target"] != null else DIM), HORIZONTAL_ALIGNMENT_LEFT, _type)
 	elif int(r["missiles"]) <= 0 and bool(_pc.get("on", false)) and f.phase == JetFlight.Phase.AIR:
 		# (T-392: out of Irrlicht: where the next load is, or how long the crew still needs)

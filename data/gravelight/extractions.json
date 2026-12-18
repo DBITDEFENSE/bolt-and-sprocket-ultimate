@@ -1,0 +1,12 @@
+{
+  "army": {
+    "map": "map00_crossroads",
+    "round": 30,
+    "transport": "res://gravelight/world/extraction/army_transport.gd",
+    "title": "ARMY EVACUATION",
+    "arrival": "Army convoy approaching town",
+    "location": "Inn Road",
+    "departure": "Convoy departing. Keep fighting.",
+    "seconds": { "arriving": 5, "offer": 45, "leaving": 5, "evacuating": 7 }
+  }
+}

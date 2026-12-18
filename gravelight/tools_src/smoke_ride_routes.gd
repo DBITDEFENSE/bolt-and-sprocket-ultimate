@@ -25,7 +25,8 @@ const LANES := [
 	["old cellar", Vector3(-1.5,0,9.2), Vector3(-1.5,-3.2,16.5)],
 	["cellar", Vector3(26,0,11.6), Vector3(26,-3.2,20)],
 	["lager", Vector3(26,-3.2,29), Vector3(26,-3.2,33)],
-	["power", Vector3(31,-3.2,35.4), Vector3(37,-3.2,35.4)],
+	# DynamoStairs ends at x=37.45. Ride onto the lower floor and back up.
+	["power", Vector3(31,-3.2,35.4), Vector3(38.4,-4.4,35.4)],
 	["inn stairs", Vector3(1.7,0,14.65), Vector3(1.7,3.8,8)],
 	["attic", Vector3(5,3.8,8.75), Vector3(14,7.1,8.75)],
 	["loft", Vector3(24.3,0,24), Vector3(24.3,3.5,32)],

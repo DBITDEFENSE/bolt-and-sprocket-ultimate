@@ -290,13 +290,11 @@ func set_hands(mode: StringName) -> void:
 	var was: StringName = hands_mode
 	hands_mode = mode
 	if mode != &"":
-		(_hand_r.get_node("Mesh") as MeshInstance3D).mesh = _hand_mesh(false, HANDS_GRIP, "fist")
-		(_hand_l.get_node("Mesh") as MeshInstance3D).mesh = _hand_mesh(true, HANDS_GRIP, "fist")
+		_refresh_grips()
 		ads_t = 0.0
 	elif was != &"":
 		if _model != null:
-			(_hand_r.get_node("Mesh") as MeshInstance3D).mesh = _hand_mesh(false, _grip_r_radius, "trigger")
-			(_hand_l.get_node("Mesh") as MeshInstance3D).mesh = _hand_mesh(true, _lh_radius, "open" if _lh_axis == "z" else "fist")
+			_refresh_grips()
 		_swap_t = maxf(_swap_t, SWAP_TIME * 0.7)
 
 
@@ -448,13 +446,21 @@ func fire_pending() -> bool:
 
 # ---------------------------------------------------------------- inventory
 
-func give_weapon(weapon_id: StringName) -> void:
-	_forward_op(&"give_weapon", [weapon_id])
+func give_weapon(weapon_id: StringName, tier: int = 0) -> void:
+	if player != null and not preload("res://gravelight/world/bell_claim.gd").permits(player.player_id, weapon_id):
+		return
+	_forward_op(&"give_weapon", [weapon_id, tier])
 	var have: WeaponInstance = find_weapon(weapon_id)
 	if have != null:
+		if have.upgraded and tier > have.tier:
+			have.tier = mini(tier, WeaponInstance.max_tier())
+			_rebuild_gun()
 		have.refill()
 		return
 	var w: WeaponInstance = WeaponInstance.create(weapon_id)
+	if w.upgraded and tier > 1:
+		w.tier = mini(tier, WeaponInstance.max_tier())
+		w.refill()
 	if slots.size() < max_slots():
 		slots.append(w)
 		current_index = slots.size() - 1
@@ -469,6 +475,8 @@ func give_weapon(weapon_id: StringName) -> void:
 ## current slot when the slots are full, like a wall-buy.
 func give_instance(w: WeaponInstance) -> void:
 	if w == null:
+		return
+	if player != null and not preload("res://gravelight/world/bell_claim.gd").permits(player.player_id, w.id):
 		return
 	_forward_op(&"give_net_entry", [net_entry(w)])   # online (T-138): a companion hands a teammate's gun back
 	if slots.size() < max_slots():
@@ -693,6 +701,8 @@ func apply_net(d: Dictionary) -> void:
 		var a: Array = e
 		var t: Dictionary = GLData.table("weapons")
 		var wid: String = str(a[0])
+		if player != null and not preload("res://gravelight/world/bell_claim.gd").permits(player.player_id, StringName(wid)):
+			continue
 		if not (t["weapons"] as Dictionary).has(wid) and not (t.get("upgraded", {}) as Dictionary).has(wid):
 			continue
 		var w: WeaponInstance = WeaponInstance.create(StringName(wid))
@@ -701,8 +711,8 @@ func apply_net(d: Dictionary) -> void:
 		w.fire_mode = str(a[3])
 		w.underbarrel_active = bool(a[4])
 		w.underbarrel_ammo = int(a[5])
-		if a.size() > 6:
-			w.tier = maxi(w.tier, int(a[6]))
+		if a.size() > 6 and w.upgraded:
+			w.tier = clampi(int(a[6]), 1, WeaponInstance.max_tier())
 		if a.size() > 7 and WeaponKit.accepts(w):
 			w.kit = WeaponKit.decode(a[7], w)
 			w.finish = StringName(str(a[8])) if a.size() > 8 else &""
@@ -740,7 +750,7 @@ func net_signature() -> Array:
 	var ids: PackedStringArray = []
 	var ammo: int = 0
 	for w: WeaponInstance in slots:
-		ids.append(String(w.id) + w.kit_sig())
+		ids.append(String(w.id) + str(w.tier) + w.kit_sig())
 		ammo = ammo * 31 + w.mag * 1000 + w.reserve
 	return ["%s|%d|%s|%d|%s|%d" % [",".join(ids), current_index, melee_id, grenades, tactical_id, tactical_count], ammo]
 
@@ -985,7 +995,9 @@ func _fire(w: WeaponInstance) -> void:
 		zz.last_hit_bone = str(h.get("bone", ""))
 		if limb == &"marke":
 			limb = zz.marke_host_limb()   # T-137: the feedback below is the host limb's; the zombie sees "marke"
+		var before_hit := zz.hp
 		var killed: bool = zz.take_damage(float(h["dmg"]) * tier_mult, StringName(h["limb"]), w.id, pid, &"bullet", piercing)
+		preload("res://gravelight/weapons/crucible_hit.gd").confirmed(player, w, zz, before_hit, cam.global_position, pos)
 		if not killed and zz.is_active() and PerkManager.shot_is_shock(pid):
 			zz.force_stagger()   # Trigger Tonic IV: a shock round knocks it off its feet
 		var head: bool = limb == &"head"
@@ -1161,7 +1173,9 @@ func _fire_stream(w: WeaponInstance) -> void:
 		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(cam.global_position, chest, 1 | (1 << 8))
 		if not space.intersect_ray(q).is_empty():
 			continue
+		var before_hit := z.hp
 		var killed: bool = z.take_damage(float(nums["tick"]), &"torso", w.id, player.player_id, &"fire")
+		preload("res://gravelight/weapons/crucible_hit.gd").confirmed(player, w, z, before_hit, cam.global_position, chest)
 		if not killed:
 			z.ignite(float(nums["burn_dps"]), float(nums["burn_s"]), player.player_id, int(nums["spread"]))
 		else:
@@ -1285,7 +1299,9 @@ func _ricochet(w: WeaponInstance, hits: Dictionary) -> void:
 			best = z
 	if best == null:
 		return
+	var before_hit := best.hp
 	var killed: bool = best.take_damage(w.f("damage", 120.0) * mult, &"torso", w.id, player.player_id, &"bullet")
+	preload("res://gravelight/weapons/crucible_hit.gd").confirmed(player, w, best, before_hit, origin, best.global_position + Vector3.UP)
 	GLBus.enemy_hit_feedback.emit(player.player_id, killed, false)
 	Effects.tracer(origin, best.global_position + Vector3.UP, true, w.weapon_class())
 	Effects.blood(best.global_position + Vector3.UP * 1.2, Vector3.UP)
@@ -1360,6 +1376,8 @@ func _trace(origin: Vector3, dir: Vector3, w: WeaponInstance, hits: Dictionary) 
 		var pos: Vector3 = res["position"]
 		last_hit = pos
 		var col: Object = res["collider"]
+		if col is StaticBody3D and col.is_in_group(&"hostile_armour"):
+			col.ground_hit(pos,w.f("damage",50.0)*w.falloff(origin.distance_to(pos)),player.player_id,0.0,w.id)
 		if DecorHit.is_decor(col):
 			# set dressing that reacts (a bottle shatters, a lamp swings; T-053): local presentation, and the shot
 			# carries on through it without spending a penetration
@@ -2087,8 +2105,7 @@ func _rebuild_gun_now() -> void:
 	_grip_r_radius = float(_model.get_meta("grip_r_radius", WeaponModels.HAND_R0))
 	_lh_axis = str(_model.get_meta("lh_axis", "z"))
 	_lh_radius = float(_model.get_meta("lh_radius", 0.024))
-	(_hand_r.get_node("Mesh") as MeshInstance3D).mesh = _hand_mesh(false, _grip_r_radius, "trigger")
-	(_hand_l.get_node("Mesh") as MeshInstance3D).mesh = _hand_mesh(true, _lh_radius, "open" if _lh_axis == "z" else "fist")
+	_refresh_grips()
 	_muzzle = _model.get_node("Muzzle") as Node3D
 	# One flash mesh per gun, reused for every shot (re-aimed and re-scaled per shot in _on_shot_fx).
 	_flash_t = 0.0
@@ -2169,6 +2186,23 @@ func cosmetic_entry(base: StringName) -> Dictionary:
 var _arms_char: StringName = &""
 ## T-302: the outfit the arms' sleeves and gloves follow (Arms.outfit_for: the player's equipped outfit).
 var _arms_outfit: String = ""
+
+
+## Swap the sleeves and both grips in place. Preserve the current weapon, reload and aim.
+func refresh_survivor() -> void:
+	if _hand_r == null or _hand_l == null:
+		return
+	_apply_arms()
+	_refresh_grips()
+
+
+func _refresh_grips() -> void:
+	if hands_mode == &"":
+		(_hand_r.get_node("Mesh") as MeshInstance3D).mesh = _hand_mesh(false, _grip_r_radius, "trigger")
+		(_hand_l.get_node("Mesh") as MeshInstance3D).mesh = _hand_mesh(true, _lh_radius, "open" if _lh_axis == "z" else "fist")
+	else:
+		(_hand_r.get_node("Mesh") as MeshInstance3D).mesh = _hand_mesh(false, HANDS_GRIP, "fist")
+		(_hand_l.get_node("Mesh") as MeshInstance3D).mesh = _hand_mesh(true, HANDS_GRIP, "fist")
 
 
 func _apply_arms() -> void:
@@ -2522,31 +2556,32 @@ func _set_prop(kind: String) -> void:
 				nm.top_radius = 0.0045
 				nm.bottom_radius = 0.0022
 				nm.height = 0.01
-				nm.radial_segments = 10
+				nm.radial_segments = bm.radial_segments
 				nose.mesh = nm
 				nose.rotation_degrees = Vector3(90, 0, 0)
-				nose.position = at + Vector3(0, 0, -0.015)
+				nose.position = at + Vector3(0, 0, float(GLData.table("gunfeel").viewmodel_fit.round_nose_z_m))
 				nose.material_override = WeaponModels.base_mat("steel")
 				_prop.add_child(nose)
 		"clip":
 			_prop = Node3D.new()
 			# five rounds stacked in a stripper clip, pointing forward
-			for i: int in 5:
+			var clip: Dictionary = GLData.table("gunfeel").viewmodel_fit.stripper_clip
+			for i: int in int(clip.rounds):
 				var r: MeshInstance3D = MeshInstance3D.new()
 				var rm: CylinderMesh = CylinderMesh.new()
-				rm.top_radius = 0.0055
-				rm.bottom_radius = 0.0035
-				rm.height = 0.075
+				rm.top_radius = float(clip.top_radius_m)
+				rm.bottom_radius = float(clip.base_radius_m)
+				rm.height = float(clip.length_m)
 				r.mesh = rm
-				r.position = Vector3(0, i * 0.0095, -0.01)
+				r.position = Vector3(0, i * float(clip.spacing_m), float(clip.z_m))
 				r.rotation_degrees = Vector3(90, 0, 0)
 				r.material_override = WeaponModels.base_mat("brass")
 				_prop.add_child(r)
 			var strip: MeshInstance3D = MeshInstance3D.new()
 			var sm2: BoxMesh = BoxMesh.new()
-			sm2.size = Vector3(0.014, 0.05, 0.006)
+			sm2.size = _v3(clip.strip_size_m)
 			strip.mesh = sm2
-			strip.position = Vector3(0, 0.019, 0.026)
+			strip.position = _v3(clip.strip_offset_m)
 			strip.material_override = WeaponModels.base_mat("blued")
 			_prop.add_child(strip)
 		"enbloc", "rocket":

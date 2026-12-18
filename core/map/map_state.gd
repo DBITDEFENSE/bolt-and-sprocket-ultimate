@@ -83,6 +83,8 @@ static func attach(root: Node, map_id: StringName, game_id: String = "") -> MapS
 	var annex := root.get_node_or_null("TheDeep")
 	if annex != null and annex.has_method(&"floor_plan"):
 		md = annex.call(&"floor_plan",md)
+	if root.has_method(&"joined_chart"):
+		md = root.call(&"joined_chart",md)
 	var ms: MapState = MapState.new()
 	ms.name = "MapState"
 	# floor_plan already copied this match's data. Copying it again for

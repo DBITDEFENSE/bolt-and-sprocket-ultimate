@@ -1506,3 +1506,165 @@ The Direct flight level defaults to mouse aim. An earlier build wrote the stick 
 - **2.1 follow-up** Add an opt-in live replay of straight-line contacts. Pause the director to isolate each chaser and renew its normal navigation request budget so pooled actors can acquire the new goal.
 - **4.7 follow-up** Warm only the aircraft and fragment spans used on this map. Reuse distance-fade materials by source so low-altitude passes on other maps retain their original paint.
 - **4.1 and 4.3 regression** Keep the original support-hand angles, reach margins and flash variation in gunfeel.json under viewmodel_fit across all maps. Expand the literal check to include the intervening animation code. Let the mine decide its own vertical limits.
+
+## Crossroads Inn playtest, 2026-12-17
+
+The test evidence, lesser adjustments and file lists for these calls are in [Ethan's playtest report](ETHAN_PLAYTEST.md).
+
+**T-434** Limit cold Windows shader workers in project settings. Both launcher and direct Godot starts need the limit before scripts run. Retain the existing renderer and safe retry.
+
+**T-435** Reuse fire fields, drop distant shadows and shorten corpses at peak density. Preserve the live enemy count. Reserve sparse smoke for readable warnings. Resolve the airship hull to its current objective and let the free gun cover an airborne solo pilot after four seconds. Paid guns still need hiring.
+
+**T-436** Keep Direct manual and ease Easy and Assisted turns, glancing contacts and demon aiming. Scale airship HP by humans and stagger stage assistance to leave time for an unaided first missile pass.
+
+**T-437** Use the three Inn altars and confirm guardian kills on the host. Reserve the gun to its first human seat through bleed-out and reconnection. Preserve the separate Requiem puzzle. Use existing replicated enemy actors until the bespoke guardian pass.
+
+**T-438** Open a reusable, labeled two-way hatch at each of thirteen strike districts. A shared first-use reward encourages discovery. Require legal landings so the shortcut cannot skip a locked door.
+
+**T-439** Use a timed, unanimous ballot of standing humans for the round-30 convoy so one player cannot end a friend's run. Use a common departure lock and a non-colliding truck to protect the other extraction routes.
+
+**T-440** Share effect cooldowns across a player's weapons, limit boss damage and control, and share the visual pool. Wild selects eligible elements instead of stacking five rolls. Keep forged tiers authoritative on the host.
+
+**T-441** Keep the sandbox offline and local to the range. Separate appearance from passive. Block all profile progression, limit to nine compatible enemy choices and retain real combat and weapon systems.
+
+**T-442** Count unpaused, tracked match time locally, with two-minute checkpoints. Do not estimate hours from older saves. Show whole hours and minutes in the launcher with seconds for short first runs.
+
+**T-451 | Playtest gate**. Move reload clip dimensions and Undertow movement constants to gunfeel.json with their original values. The file audit now covers those lines after the new hand refresh.
+
+**T-455 | Workings route and bot recovery**. Accept a gap only across a live, verified navigation link with clearance, support and a valid walk between endpoints. Keep a bot in recovery while its long stuck timer is active so a small nudge cannot reset it.
+
+**T-456 | Easy flight**. Ease off upward load near the actual climb limit when energy is low, and give the instructor more turn lead near the perimeter. Leave gear-down flight, other difficulties and the existing flight envelope tests alone.
+
+## One Front
+
+**T-443 | Section 0**. Branch from playtest/ethan-crossroads during trailer work and the 209-scene gate. Preserve the separate local master edits. Require the full base checks before any master merge.
+
+**T-444 | Placement**. Translate Kaltenbrunn by (190,0,150) so the Minehead gate meets the existing southeast road. Retain its local coordinates inside a transformed district. Add a spur and strip instead of relying on an unwalkable scenic rail bed.
+
+**T-445 | Campaign**. Share one grid so either starting side can enable it. Keep the local pump and locked Chapel. Play a first-crossing radio story instead of the obsolete transfer. Keep the onward campaign exit and the optional army vote exclusive.
+
+**T-446 | Routes**. The route table in docs/u39/PLAN.md sets fares and times to keep the free manual fighter, paid squad rides and permanent foot connections distinct. Only passengers opt in. Reassign idle enemies by occupancy and preserve authoritative transactions for reconnects.
+
+**T-447 | Encounters**. Use the three Inn altars and the original workers behind them. Leave all ten frozen JSON quest digests and the separate Requiem punishment untouched. The staged fight designs and counterplay targets are in PLAN.md. Do not promote the joined map before a measured score of at least 78/84.
+
+**T-448 | War**. Preserve the ten-round Sherman arc at 25-35 and army decision at 30. The proposed heavy encounter from 16 uses a 14% roll, four-round lockout and telegraphed weak rear to avoid competing with set pieces. Keep war effects within the combat visibility budget.
+
+**T-449 | Organic art**. Use internal original A-poses. No stock image-to-mesh output ships while gated, noncommercial, research-only or territory restrictions remain unresolved. Use the existing licensed performers as explicit stand-ins. Validate the fitted MZ mesh, weights and baked textures with Blender and separate review LODs. Preserve the animation library.
+
+**T-450 | Metal art**. Reuse the game's UV, pivot and material convention. Export matching named GLB hierarchies at three levels so moving turrets and perk hardware keep their pivots. Fail an oversized export before import.
+
+**T-452 | Guardian identity**. Use the existing replicated Screamer and Foreman actors as stand-ins. Separate rigs for rope, ratchet and mould attach to their actual animated targets. Keep bespoke neck pulses, winding charge and sector wave logic on the host. Mirror the fight cue and actor ID in the match snapshot.
+
+**T-453 | Bells and prizes**. Replace the planned demolition charge, which is bound to a specific blast wall, with Double Scrip. Give Resupply first to sustain the long descent, then Fortify at the Bottom. Bind progress to lethal damage from a player on this actor and floor. Silent cleanup and a second ring pay no progress.
+
+**T-454 | The egg guard**. The Inn ritual was outside the ten frozen JSON quests. Append one fingerprint for its order, power and echo gates, reward and claim. Keep all prior keys, including Kaltenbrunn's separate melody, byte for byte. Leave timing and gear fitting tunable.
+
+**T-459 | One match**. Keep the Inn as the single match root. Mount the Minehead at (190,0,150) with separate navigation masks, collision, local doors and translated quest positions. Keep both authored egg files and both classic scenes intact.
+
+**T-460 | The freight road**. Bend south of the old spawn pocket at (37,70) and (50,74). Keep the existing 750 Inn gate. The 1,000 freight barrier and 1,250 Minehead gate each open in both directions. Localize a paid mine departure to 500 per train to avoid charging every occupied car.
+
+**T-461 | District budgets**. Keep active collision, navmeshes and authority alive for a split party. Stream static mesh instances out of the tree in small batches and retain the backing resources. Apportion ordinary walkers by standing players, rotating fractional ties. Riders face their own boarding waves.
+
+**T-462 | Story and selection**. Add two starting points beside the classic Solo route and to the lobby. The first crossing plays a local Operator line and HUD cue. Keep the existing campaign's standalone transition until One Front earns the default slot. Offer the Heartstorm quest only at the Core Vault machine.
+
+**T-466 | Joined strips**. Keep the original Ho 229 parts, fuel and turnaround. Move the shared airframe after a host-checked landing. Add the eastern runway, apron, approach lights and two-way yard purchase. Keep the two classic runways unchanged.
+
+**T-467 | Bomber boarding**. Charge 1,000 once with a 32-second crossing and 75-second cooldown. Reuse train seats, invites and safe exits. Humans opt in independently. Return the ticket on an interrupted flight and validate gun inputs on the host.
+
+**T-468 | Fighter escorts**. Launch bots on independent aircraft after the runway clears. Prioritise joining formation before a combat pass. Use Easy on departure and assisted throttle for the circuit. Lower only the landing pattern floor to 19 m because the 70 m patrol limit caused repeated missed approaches.
+
+**T-469 | Friendly protection**. Check the firing lane as well as splash clearance. Keep the Totenvogel as the paid guns' priority. Permit anti-demon fire during a fighter or transport sortie between raids. Suspend district-specific automatic errands in transit and never assign airborne seats to the surface horde quota.
+
+**T-457 | Formation**. Temporarily suppress the loose defensive posts in a Groom Lake dust storm. Restore the normal spacing rules as soon as the storm clears.
+
+**T-458 | Forge approach**. Keep the visible treads but use one ramp per riser on the three walk-up sides. Test revival even if shopping fails so two independent checks give useful results.
+
+**T-463 | Launch regression fixture**. Use the round manager's staging API to hold round 6 while the test removes the queue. Keep launch, damage and travel behavior unmodified.
+
+**T-464 | Bot flak priorities**. Let the pilot agent finish buying the selected air defence before it shops for optional wings or mine shafts. Keep costs and urgent sky defence unchanged.
+
+**T-465 | Ammo route and charge fixtures**. Probe both shoulders within use range and validate both sides of the arch trip. Give the Koloss a clear test lane after real pursuit and require a human hit.
+
+**T-471 | Sherman and evacuation**. Move both full Sherman encounters to 25, assist through 34 and air raid at 35. Der Fuhrmann remains at 96 percent of the corresponding Foreman. Keep evacuation on 30 and Totenhafen's independent raid on its existing schedule.
+
+**T-472 | Dead crews**. From wave 16 use a 14 percent roll, four full rest waves, at most one heavy. Keep the full-size Sherman on the squad's side. On One Front replace the decorative IS-2 pass with live encounters. Despawn the hostile if a competing fight or evacuation takes priority.
+
+**T-473 | Counterplay**. Rotate attention between squad, Sherman and walkers. Require nearby cover on foot, mark the shell for 2.6 seconds and check the safety zones again at impact. Reward the killing player with 1,500 Scrip plus an ammunition refill for everyone. Attacks from behind hurt three times as much.
+
+**T-474 | Armour art**. Use original, unmarked scripted meshes with separate turrets and instanced running gear. One heavy at a time, with three detail levels. Budget each as a hero vehicle, with counts reported in the gallery.
+
+**T-475 | Front ambience**. Escalate air traffic and barrage proximity at rounds 6, 12, 19 and 25. Reserve lethal shell decisions for the host. Keep civilians and players safe from ambient crossfire. Give live tank warnings priority over ambient strikes.
+
+**T-477 | Two counters, one perk**. Pin one machine per district in the joined layout. Reuse the three integrated valley mounts and the same perk purchase and upgrade record. Use the nearest source for the hum and complete the joined chart after mounting to avoid phantom markers. Classic seeds keep their deals.
+
+**T-478 | Helvetia cabinet works**. Keep the price readable on a brass strip, cap sign brightness and hide the local lamp beyond 17 m. Three mesh budgets and a common vending cycle with moving levers, needles or blades give each tonic an identity without thirty shadow lights.
+
+**T-479 | Two district packs**. Detect the browser's split install before loading the first district and retain that fact. Otherwise a cached Inn can fool the pack loader into skipping the valley. Keep the shared cabinet files in one delayed game pack. Add a split occupancy option to the existing benchmark.
+
+**T-470 | Curtain route**. Shift the Pier 2 link away from the post. Trail actual footprints so the simulated spectator cannot block the stairs for an entire act.
+
+**T-476 | Balloon timing regression**. Sample turret-only behavior at 40 seconds before the faster ship changes phases. Compare each crew count to the same solo battery and keep the manual stations under test.
+
+**T-481 | Smoke sweep**. Run the 19 joined and bell scenes serially with real-time networking, a fixed physics cadence elsewhere and memory headroom for the child peer. Preserve each terminal verdict and record engine warnings separately. Film opt-ins are excluded from the ordinary sweep.
+
+**T-482 | Endurance evidence**. Compare seeded veteran runs with a realistic scripted human. Keep protected diagnostic runs separate. After the protected scripted human was surrounded alone, switch to four active agents for the protected stress comparison. Score unproven joined features as 1 and keep the classic defaults.
+
+**T-483 | Browser film ownership**. Web Main retains the existing cinema wildcard. Clear the inherited include filter on each delayed pack. A real isolated Godot export showed the raw reel being appended to a district pack even when the manifest assigned it no films.
+
+**T-487 | Shared match, distinct finales**. Use the local switch when a bot shops for power. Keep all original Requiem code and data intact. Anchor the joined runner to the relocated Heart and rail yard. Scope its three synchronous lighting changes to valley lamps so the Inn spotlight cannot break the ending or skip.
+
+**T-486 | Escort final approach**. Grade the western arrival through the ridge too. Let escort pilots intercept the runway centreline, aim farther down the strip and damp their sink rate to clear the offices on the way in. Keep human controls and patrol protection unchanged.
+
+**T-492 | Regression checks**. Match the projectile tip to its existing brass casing subdivision count. Check both the unconditional entry-time reset and its implementation before the joined mount, since the shared world reset now owns the original match reset call. Preserve the real dark-on-restart test.
+
+**T-493 | Disconnected islands**. On private joined copies only, discard the two isolated gatehouse and shelf surfaces if the original geometry and adjacency still match. Neither contains walkable floor. Verify the actual intervening doors from the Salt Chapel after disembarking.
+
+**T-494 | The Bottom**. Share the actual ladder centreline and the downward traversal flag with the zombie navigation links on all nine Deep routes. Retain the solid landing slabs and price gates. Verify a real drop, landing and approach in addition to the path endpoint.
+
+**T-480 | Mystery Crate projectile coverage**. Receiving a duplicate refills a holstered gun. Exercise the real slot input after a guaranteed Panzerschreck draw so a random roll cannot leave the wrong gun in hand. Keep duplicate handling unchanged in matches.
+
+**T-484 | Jakub and the chapel**. Include the runtime chapel in the Inn seed preview. A manual shop order invalidates the earlier standing-point rejection so opening a door lets a companion reach the counter immediately. Keep the live range, floor and line-of-sight checks.
+
+**T-485 | Full Partner wipe diagnostics**. Let the non-shooting test observer hold Revive only on a teammate in reach if the entire squad has fallen. A true bleed-out ends the trial as failed. Do not force any quest objective or revive at range.
+
+**T-491 | Flood and boarding isolation**. Disable the squad during isolated trap and wading measurements, then restore all teammates before the live waves. Verify that the threaded Act II resource is actually ready before exiting the Act I scene.
+
+**T-489 | Player shortcuts and clean practice saves**. Play.bat opens five One Front shortcuts inside the game. Both district starts retain character, kit and squad choices. Use local, unranked replicas for the gallery, heavy lanes and aircraft so an unlocked vehicle or pre-cleared bell cannot affect progression.
+
+**T-497 | Rebalance an occupied district**. A late split should affect a full living wave too. Let a surplus persist for the configured grace period, then move at most one hidden distant pursuer per interval. Exclude allies, lured zombies, attacks, climbs and all players' close ranges. Never issue a replacement kill or spawn.
+
+**T-498 | Valley draw budget**. Apply the existing reversible depth mesh pass to the nested valley before the room occluders are collected. Measure through a player camera. Set the actual depth-only child visible within each cabinet's existing shadow distance, keeping the colour mesh independent.
+
+**T-495 | Rail yard clearance**. Reverse just the rail yard's fine print mounting side. This keeps all eight outdoor machines outside the horse exclusion radius without moving the machine or rail.
+
+**T-496 | Lakebed burrow formation**. Validate actual navmesh snaps against the lake and the 6-12 m ring. Retry up to twelve bearings before retaining the previous burrow. Keep the real round-robin assignments and specify isolated and two-player cases.
+
+**T-500 | Room 2 hinge travel**. Require the real door and its visible leaf to reach the authored stop. With the widened opening the swing starts at 96 degrees and ends at 106, so the legacy 15-degree minimum could never pass.
+
+**T-501 | Wait for navigation and companion readiness**. A new test viewport can expose an empty navigation iteration. Verify both floor samples within 60 physics ticks before testing the portals. Ask for Follow Me explicitly when measuring a companion's tight formation.
+
+**T-502 | Dynamo landing**. Move only the old flat power-lane check to the actual Dynamo landing. The authored slope now gives the test a meaningful reverse climb too.
+
+**T-503 | Music envelope timing**. Measure the score and ducking against actual simulation time. Uncapped headless idle frames can be much shorter than a sixtieth of a second.
+
+**T-504 | Validate both sources of story props and quote the route result clearly**. Count the Tally Room letter and chapel drawing alongside nine JSON props. Preserve identifier uniqueness and archive assertions. Print unambiguous result tokens for both tests.
+
+**T-499 | District packet sizes**. Keep the classic FastLZ envelope. On a joined match try Zstandard if the fast encoding exceeds the existing datagram budget and use it only if smaller. Each snapshot decodes independently with the same size bound.
+
+**T-505 | Active match invitations**. Offer a fresh player a live AI body through an exact One Front code when Fill Bots is enabled. Never offer a dropped person's seat, passengers or incapacitated bots. Keep Quick Match and the classic maps closed after start. Reconnect still requires the same token.
+
+**T-506 | Restoration order**. Hold fast snapshots until the guest reports loaded. Do not replace the saved position or inventory with the client's initial spawn. Allow the joined scene extra ENet loading time in net.json and defer disconnect teardown until polling finishes. Restore ordinary timeouts after loading.
+
+**T-507 | Keep the crew together during Letzte Fahrt**. Keep armed cover during the diesel and boarding steps. Prioritize the rally over optional shopping and avoid using Undertow as a melee fallback in dry aisles.
+
+**T-508 | Walkable church thresholds and wreck**. Bridge the 15 cm church thresholds and bevel the wreck collision in the generator and checked-in Inn scene to keep bots from stalling at shops.
+
+**T-509 | Test the Deep after opening the well**. Use the purchased well state in the tonic route smoke so the navigation query includes the real route into the Deep.
+
+**T-490 | One Front preview**. Cut a 24-second launcher reel from real runs of the Cantor, train, bomber, escort and armour smokes. Use the game sound library and keep the portrait export outside the launcher to avoid delivering duplicate video.
+
+**T-510 | Bot perception lifetime**. Validate stored target references before casting or using them in threat, count and melee queries. A freed enemy remained in the four-agent run's previous scan. Keep the live entries and let the normal scan refresh the list.
+
+**T-511 | Live ENet handoff**. Both ends retain the loading timeout for six real seconds after resync so reliable packets can clear after a long map load. Guard the timer against replacement peers. The host must observe player movement after the shorter timeout is back.
+
+**T-512 | East well gameplay bake**. Pin the new Navigation and NavigationBreachOpen fingerprints after checking T-508 against the prior scene. All 16 changed vertices are at the well lip. Keep the original airfield digest and egg data.

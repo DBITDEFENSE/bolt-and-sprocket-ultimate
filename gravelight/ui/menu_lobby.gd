@@ -352,7 +352,7 @@ func _build_create() -> void:
 	var names: PackedStringArray = []
 	var ids: Array[String] = []
 	var sel: int = 0
-	for m: Array in MenuCharacter.MAPS:
+	for m: Array in MenuCharacter.MAPS + MenuCharacter.FRONTS:
 		if not ProfileSave.is_map_unlocked(StringName(m[0])) or str(m[2]) == "":
 			continue
 		if str(m[0]) == _create_map:
@@ -753,7 +753,7 @@ func _build_host_controls(online: bool) -> void:
 		return
 	var all_ready: bool = Net.all_ready()
 	content.add_child(MenuKit.heading("Start a map"))
-	for m: Array in MenuCharacter.MAPS:
+	for m: Array in MenuCharacter.MAPS + MenuCharacter.FRONTS:
 		var id2: StringName = StringName(m[0])
 		var open: bool = ProfileSave.is_map_unlocked(id2) and str(m[2]) != ""
 		var b2: Button = MenuKit.button(str(m[1]) + ("" if open else "   [locked]"), _start_lan.bind(str(m[2])), MenuKit.size("button"), "ui_confirm")
@@ -840,7 +840,7 @@ func _build_host_settings() -> void:
 	var ids: Array[String] = []
 	var cur: String = str(Net.lobby.get("map_id", LobbyService.DEFAULT_MAP))
 	var sel: int = 0
-	for m: Array in MenuCharacter.MAPS:
+	for m: Array in MenuCharacter.MAPS + MenuCharacter.FRONTS:
 		if not ProfileSave.is_map_unlocked(StringName(m[0])) or str(m[2]) == "":
 			continue
 		if str(m[0]) == cur:

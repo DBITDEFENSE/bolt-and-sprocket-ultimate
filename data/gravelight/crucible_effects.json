@@ -1,0 +1,32 @@
+{
+  "_doc": "The first two tiers use absolute chances per confirmed hit. Wild first rolls wild_chance, then draws from the available effects using chance as a weight. Cooldowns apply per shooter across weapons. Damage is flat plus a share of maximum health per hit or burn tick. Bosses take only the reduced flat amount and cannot be frozen, stunned or turned.",
+  "tiers": [
+    {"name": "", "effects": []},
+    {"name": "Ember", "effects": ["burn"]},
+    {"name": "Storm", "effects": ["burn", "shock"]},
+    {"name": "Wild", "effects": ["burn", "shock", "freeze", "blast", "turn"]}
+  ],
+  "boss_damage_mult": 0.35,
+  "wild_chance": 0.55,
+  "burn": {
+    "chance": 0.25, "cooldown_s": 0.85, "damage": 26, "health_fraction": 0.03,
+    "ticks": 6, "interval_s": 0.5, "radius_m": 1.35, "spread_limit": 2
+  },
+  "shock": {
+    "chance": 0.18, "cooldown_s": 1.8, "damage": 120, "health_fraction": 0.08,
+    "seconds": 1.15, "radius_m": 3.6, "links": 3
+  },
+  "freeze": {
+    "chance": 0.2, "cooldown_s": 2.0, "damage": 300, "health_fraction": 0.35,
+    "seconds": 1.5
+  },
+  "blast": {
+    "chance": 0.23, "cooldown_s": 2.5, "damage": 210, "health_fraction": 0.14,
+    "radius_m": 3.7, "splash_limit": 6
+  },
+  "turn": {
+    "chance": 0.14, "cooldown_s": 12.0, "damage_mult": 0.36,
+    "seconds": 8.0, "radius_m": 14.0, "reach_m": 1.65, "attack_s": 0.9,
+    "retarget_s": 0.35, "allowed_kinds": ["ganger"]
+  }
+}

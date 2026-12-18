@@ -347,12 +347,15 @@ func _raid(block: Dictionary) -> void:
 	if ev == null:
 		return
 	var raid: AirRaid = ev.raid
-	var sr: int = int(block.get("stuka_round", 40))
+	var sr: int = int(block.get("stuka_round", 35))
 	_check(ev.stuka_round == sr and _held.has(sr), "round %d is the raid's (reserved: %s)" % [sr, str(_held)])
-	_check(sr == 30 or block.has("arrive_round") or not _held.has(30) or not (_json(_key).get("round_bosses", []) as Array).is_empty(), "no round is held for a tank's arrival")
+	# Totenhafen's Slender independently reserves 25 in standalone play.
+	var homage := _root().director.homage
+	var boss_reserved := is_instance_valid(homage) and homage.enabled() and homage.event_round == ev.arrive_round
+	_check(not _held.has(ev.arrive_round) or boss_reserved or sr == ev.arrive_round, "no round is held for a tank's arrival")
 	_check(ev.tank == null and ev.phase == ShermanEvent.Phase.IDLE, "no tank stands on the map")
-	_check(str(ev.call("_cmd", PackedStringArray(["30"]))).begins_with("No Sherman") and ev.tank == null, "the console's tank commands are refused")
-	ev.call("_on_round_started", 30 if sr != 30 else 31, false)
+	_check(str(ev.call("_cmd", PackedStringArray(["25"]))).begins_with("No Sherman") and ev.tank == null, "the console's tank commands are refused")
+	ev.call("_on_round_started", 25 if sr != 25 else 26, false)
 	_check(ev.phase == ShermanEvent.Phase.IDLE and ev.tank == null, "another round's start brings nothing")
 	_check(str(raid.cfg.get("warn_small", "")) == str((block.get("raid", {}) as Dictionary).get("warn_small", "?")) and not str(raid.cfg.get("warn_small", "")).contains("INN"), "the warning is this map's own: \"%s\"" % str(raid.cfg.get("warn_small", "")))
 	_check(float(raid.cfg.get("radius", 0.0)) == float((ShermanEvent.table()["raid"] as Dictionary)["radius"]), "the bombs' numbers are sherman.json's")

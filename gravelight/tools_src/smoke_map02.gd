@@ -232,6 +232,11 @@ func _run() -> void:
 	await _frames(3)
 	_check(_p.weapons.find_weapon(&"m1911_up") != null, "Crucible upgraded the M1911 to Last Rites")
 	# traps
+	# Keep teammates from shooting a trap target or the test walker before
+	# the flooded deck can affect it. Resume all three for the live rounds.
+	var team := (_map as MapRoot).squad
+	var prior := team.process_mode
+	team.process_mode = Node.PROCESS_MODE_DISABLED
 	await _tp(Vector3(48.0, 0.2, 24.0), 180.0)
 	var z: Zombie = await _zombie_at(Vector3(46.0, 0, 27.0))
 	(_g("Lever_Trolley") as Interactable).interact(_p)
@@ -265,6 +270,8 @@ func _run() -> void:
 	_check(_p.has_status(&"wading") and _p.status_move_mult() < 0.9, "a player on the flooded deck wades (move x%.2f)" % _p.status_move_mult())
 	z = await _zombie_at(Vector3(44.0, LY, 62.0))
 	await _secs(1.0)
+	_check(z.is_active() and tide.is_wading(z.global_position),
+		"living walker in the flooded volume at %s" % z.global_position)
 	_check(z.frost_speed_mult() < 0.9, "a zombie on the flooded deck is slowed (x%.2f)" % z.frost_speed_mult())
 	_dir.kill_all(true)
 	await _tp(Vector3(24.0, 0.2, 21.0), 180.0)
@@ -272,6 +279,7 @@ func _run() -> void:
 	await _secs(float(tcfg["fall_seconds"]) + 1.5)
 	_check(absf(tide.level - float(tcfg["low_y"])) < 0.01 and not tide.flooded and lower.enabled and not cat.enabled, "round 34: the water fell and the spawns switched back")
 
+	team.process_mode = prior
 	# --- 4. rounds 31-34 with the bots
 	_check(get_tree().get_nodes_in_group(&"players").size() == 4, "the human and 3 bots are in the match")
 	_hits = 0

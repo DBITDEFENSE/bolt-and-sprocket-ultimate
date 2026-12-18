@@ -186,6 +186,13 @@ func _run() -> void:
 	var sd: Vector3 = _strip["dir"]
 	_check(_f.s.pos.distance_to(_strip["center"] - sd * float(_strip["length"]) * 0.5) < 12.0, "the flight starts at the runway's threshold (%s)" % _f.s.pos)
 	_check(_f.s.spool(0) < 0.05 and _f.s.eng_on, "the engines are starting")
+	if _only == "recovery":
+		_recovery()
+		if _alive():
+			_f._finish(false)
+		await _frames(12)
+		_finish()
+		return
 	# ---- 2: the circuit in mouse-aim (Assisted)
 	if _part("circuit", "assisted"):
 		_set_level("assisted")
@@ -221,6 +228,46 @@ func _run() -> void:
 				_log.restart(FlightLog.arg_path() + ".easy.csv" if FlightLog.arg_path() != "" else "")
 			await _circuit(false, true)
 	_finish()
+
+
+## -- --only=recovery: verify input easing and actual runway collision on the boarded jet.
+func _recovery() -> void:
+	var steer := Vector2(0.24, -0.06)
+	for level: String in ["easy", "assisted", "direct"]:
+		_set_level(level)
+		var first := _f._smooth_point(steer, TICK)
+		var total := first
+		for i in 75:
+			total += _f._smooth_point(Vector2.ZERO, TICK)
+		_check(total.distance_to(steer) < 0.0001 and (first == steer if level == "direct" else first.length() < steer.length() * 0.5), "%s mouse turn conserved, first tick %.1f%%" % [level, 100.0 * first.length() / steer.length()])
+	var center: Vector3 = _strip["center"]
+	var heading: Vector3 = _strip["dir"]
+	_place_jet(center + Vector3.UP * 0.5, heading - Vector3.UP * 0.09, 76.0)
+	_check(not _f._recover_graze(center, Vector3.UP), "Direct retains the original landing rules")
+	_set_level("assisted")
+	_check(not _f._recover_graze(center, -heading), "head-on impact still crashes")
+	var before := _f.health
+	for i in 12:
+		_f._step_air({}, TICK)
+		if not _flying() or _f._scrape_t > 0.0:
+			break
+	_check(_flying() and _f.s.vel.y > 0 and _f.health < before and _f.health > before - 12.0, "shallow gear-up runway strike deflects upward, health %.1f" % _f.health)
+	if not _flying():
+		return
+	_place_jet(center + Vector3.UP * 200.0, heading, 76.0)
+	var controls := JetControlsMod.of(_f)
+	controls.steering = true
+	JetControlsMod.aim_keys(_f, Vector2(0, -1), TICK)
+	var dive := _f.aim_dir.y
+	controls.steering = false
+	for i in 40:
+		JetControlsMod.aim_keys(_f, Vector2.ZERO, TICK)
+	_check(dive < -0.1 and absf(_f.aim_dir.y) < 0.001, "releasing assisted pitch brings the aim back to level")
+	_set_level("easy")
+	_f.agl = 200.0
+	for i in 58:
+		_f.aim_dir = JetAssist.easy_aim(_f, Vector2.ZERO, Vector2.ZERO, Vector3.ZERO, TICK)
+	_check(_f.easy.holding, "Easy holds altitude within a second of release")
 
 
 ## One whole circuit (T-364: `east` below is the strip's take-off heading, west on the long Map 0 strip, and `west` the landing

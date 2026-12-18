@@ -41,4 +41,6 @@ void fragment() {
 	ALBEDO = mix(smoke, vec3(0.05, 0.03, 0.02), hot * 0.6);                  // a burning puff is charred under its glow
 	EMISSION = fire * h * (1.2 + 4.5 * hot);
 	ALPHA = clamp(t.a * v_alpha * tint.a * (1.0 + 0.3 * hot), 0.0, 1.0);
+	// Keep the ignition cue. The lingering smoke and dust clear the combat lane.
+	ALPHA *= max(smoothstep(0.15, 0.75, hot), smoothstep(16.0, 30.0, -VERTEX.z));
 }

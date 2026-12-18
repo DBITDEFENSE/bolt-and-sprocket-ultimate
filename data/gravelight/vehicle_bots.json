@@ -1,6 +1,17 @@
 {
   "_doc": "UPDATE 27b (T-377 owns this file): bot mode (PlayerBot, F6) flying the Ho 229 (JetBotPilot, gravelight/bots/jet_bot_pilot.gd) and driving the Sherman (TankBotDriver, gravelight/bots/tank_bot_driver.gd). Both go in through the vehicle's own test door only: JetFlight.input_override (a Dictionary with `aim`, flown by the instructor on every assist level) and ShermanTank.input_override (Vector3 steer, throttle) with the tank's aim_override / fire_wanted / mg_wanted / dismount_wanted. The rule is bot mode's on foot: it plays the human's own seat while they watch, and any real input hands the controls back on the same physics frame (PlayerBot runs before both vehicles). Squad bots (is_bot) stay on foot. jet_mod: none (the pilot is ticked by PlayerBot, not hung on the flight). board_jet / board_tank: whether bot mode on foot may walk to a ready vehicle and climb in by itself (both off by default; `botmode board on|off` in the dev console switches board_tank for the session). board_jet is NOT BUILT: the key is read and ignored (JetFlight.can_fly refuses a bot-driven body and its boarding runs through the airfield's hangar and the ground crew's turnaround; a walk-in there was not cheap or safe enough). See docs/u27b/t377_vehicle_bots.md.",
   "jet_mod": "",
+  "front_escort": {
+    "enabled": true, "assist": "easy", "approach_assist": "assisted", "approach_floor_m": 19.0, "launch_gap_s": 6.0, "departure_timeout_s": 45.0,
+    "join_agl_m": 38.0, "trail_m": 68.0, "lateral_m": 45.0, "vertical_m": 14.0,
+    "lead_s": 1.2, "follow_gain": 0.20, "min_mps": 55.0, "max_mps": 144.0,
+    "join_m": 90.0, "leash_m": 275.0, "support_m": 150.0,
+    "max_run_s": 14.0, "reform_s": 6.0,
+    "air_clearance_m": 35.0, "approach_gap_s": 12.0, "intercept_deg": 10.0,
+    "valley_approach": {"aim_in_m": 110.0, "height_gain": 0.5, "sink_damping": 0.8},
+    "recovery_s": 132.0, "ground_wait_s": 30.0
+  },
+  "front_flak": {"range_m": 780.0, "clearance_m": 18.0, "min_height_m": 6.0},
   "board_jet": false,
   "board_tank": false,
   "takeover": {

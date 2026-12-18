@@ -1,6 +1,6 @@
 extends GutTest
 ## T-240: the undead horses' data and rules (data/gravelight/bosses/horse.json, HorseBoss, HorseRound) as pure logic:
-## the maps' "round_bosses" rows (round, boss id, count) name known bosses on rounds 20 and 30 where they are on, and
+## the maps' "round_bosses" rows (round, boss id, count) name known bosses on rounds 20 and 25 where they are on, and
 ## are absent elsewhere; the blocks inherit; every attack's telegraph is half a second or more and names its counter;
 ## the numbers sit where the design says (health between PAUL's and the Foreman's for the round, damage a healthy
 ## player survives once); the charge's lane, the kick's cone, the stomp's rings, the phases, the rider's fall, where
@@ -20,9 +20,9 @@ func test_round_bosses_rows() -> void:
 			assert_true(HorseRound.row_ok(r), "%s: row %s names a known horse" % [map, str(r.get("boss"))])
 			assert_gte(int(r.get("count", 1)), 1)
 			rounds.append(int(r["round"]))
-		assert_eq(rounds, [20, 30], "%s: rounds 20 and 30" % map)
+		assert_eq(rounds, [20, 25], "%s: rounds 20 and 25" % map)
 		assert_eq(str(rows[0]["boss"]), "totenross")
-		assert_eq(str(rows[1]["boss"]), "totenross_fuhrmann", "%s: round 30 is the worse one" % map)
+		assert_eq(str(rows[1]["boss"]), "totenross_fuhrmann", "%s: round 25 is the worse one" % map)
 		var arena: Dictionary = HorseRound.arena_for(map)
 		assert_false((arena.get("zones", []) as Array).is_empty(), "%s: the arena names the zones a horse may go" % map)
 	for map2: StringName in [&"map02_totenhafen", &"map04a_thalbach", &"map04c_groomlake", &"test_range"]:
@@ -44,7 +44,7 @@ func test_blocks_inherit() -> void:
 	assert_eq(str(f["boss_id"]), "totenross_fuhrmann")
 	assert_true((f["moves"] as Dictionary).has("charge") and (f["moves"] as Dictionary).has("trample"), "the Fuhrmann has the horse's moves")
 	assert_true(f.has("rider") and not a.has("rider"), "only the Fuhrmann rides")
-	assert_gt(float(f["hp_base"]), float(a["hp_base"]), "round 30's has more health")
+	assert_gt(float(f["hp_base"]), float(a["hp_base"]), "round 25's has more health")
 	assert_gt(float(f["damage_mult"]), float(a["damage_mult"]), "and hits harder")
 	assert_eq(float(f["dread"]["radius"]), float(a["dread"]["radius"]), "and the same dread block")
 	assert_true(_b("nobody").is_empty())
@@ -79,11 +79,11 @@ func test_numbers_sit_where_the_design_says() -> void:
 	var f: Dictionary = _b("totenross_fuhrmann")
 	assert_gt(float(a["hp_base"]), paul, "round 20's horse outlasts round 15's PAUL")
 	assert_lte(float(a["hp_base"]), float(RoundManager.foreman_health(20, 1, fm)), "and is no tougher than the Foreman is at round 20")
-	assert_lte(float(f["hp_base"]), float(RoundManager.foreman_health(30, 1, fm)), "round 30's likewise")
+	assert_lte(float(f["hp_base"]), float(RoundManager.foreman_health(25, 1, fm)), "round 25's likewise")
 	var z20: float = float(RoundManager.zombie_health(20, rounds))
-	var z30: float = float(RoundManager.zombie_health(30, rounds))
+	var z25: float = float(RoundManager.zombie_health(25, rounds))
 	assert_between(float(a["hp_base"]) / z20, 10.0, 25.0, "round 20: worth %d of that round's zombies" % int(float(a["hp_base"]) / z20))
-	assert_between(float(f["hp_base"]) / z30, 6.0, 25.0, "round 30: worth %d of that round's zombies (and the carter)" % int(float(f["hp_base"]) / z30))
+	assert_between(float(f["hp_base"]) / z25, 6.0, 25.0, "round 25: worth %d of that round's zombies (and the carter)" % int(float(f["hp_base"]) / z25))
 	assert_eq(HomageBoss.scaled_hp(float(a["hp_base"]), 4, float(a["hp_player_step"])), float(a["hp_base"]) * 3.25, "four players: x3.25")
 	var hp: float = float(GLData.table("player")["max_health"])
 	for id: String in ["totenross", "totenross_fuhrmann"]:

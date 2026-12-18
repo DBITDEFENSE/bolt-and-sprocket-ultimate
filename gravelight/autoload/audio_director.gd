@@ -834,14 +834,36 @@ func _on_powerup_collected(powerup_id: StringName, _by_player: int) -> void:
 		play_2d(prefix + str(powerup_id), 0.0, 0.0)
 
 
-func _on_purchase_made(_player: int, item_id: StringName, _cost: int) -> void:
+func _on_purchase_made(player: int, item_id: StringName, _cost: int) -> void:
 	var key: String = _event_key("perk_bought")
 	if key == "" or not is_inside_tree():
 		return
+	var machine := _perk_source(player, item_id)
+	if machine != null:
+		play_3d(key, machine.global_position + Vector3.UP)
+
+
+## Locate the buyer, including a remote player, before choosing between
+## cabinets that dispense the same drink on opposite sides of One Front.
+func _perk_source(player: int, item_id: StringName) -> Node3D:
+	if not GLData.table("perks").perks.has(String(item_id)):
+		return null
+	var buyer: Node3D
+	for p: Node in get_tree().get_nodes_in_group(&"players"):
+		if p is Node3D and int(p.get("player_id")) == player:
+			buyer = p
+			break
+	var best: Node3D
+	var distance := INF
 	for n: Node in get_tree().get_nodes_in_group(&"perk_machines"):
 		if n is Node3D and StringName(str(n.get("perk_id"))) == item_id:
-			play_3d(key, (n as Node3D).global_position + Vector3.UP)
-			return
+			if buyer == null:
+				return n
+			var d := buyer.global_position.distance_squared_to((n as Node3D).global_position)
+			if d < distance:
+				distance = d
+				best = n
+	return best
 
 
 func _on_crate_opened(by_player: int) -> void:

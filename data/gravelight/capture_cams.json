@@ -12414,7 +12414,7 @@
       "map": "res://gravelight/maps/map00_crossroads/map00.tscn",
       "bots": 0,
       "settle_s": 6.0,
-      "_doc": "T-240 (docs/u15/t240_horses.md): the rideable horse at its rail in the Carters' Yard (front, side, three-quarter, in the open), the undead horses of rounds 20 and 30 posed in the yard through HorseRound.pose(x, y, z, yaw, pose) and HorseBoss.debug_pose(yaw, pose) with callv, and the rider's view (the camera's `use` mounts through Horse.ride, which then rides east). 'bright' frames show the surfaces; their night twins the real light.",
+      "_doc": "T-240 (docs/u15/t240_horses.md): the rideable horse at its rail in the Carters' Yard (front, side, three-quarter, in the open), the undead horses of rounds 20 and 25 posed in the yard through HorseRound.pose(x, y, z, yaw, pose) and HorseBoss.debug_pose(yaw, pose) with callv, and the rider's view (the camera's `use` mounts through Horse.ride, which then rides east). 'bright' frames show the surfaces; their night twins the real light.",
       "cams": [
         {
           "name": "horse_side",
@@ -12636,9 +12636,9 @@
           "bright": true,
           "do": [
             "callv:HorseBoss_totenross_pose:debug_pose:180,none:0.2",
-            "callv:HorseRound_30:pose:22,0,43,180,none:5"
+            "callv:HorseRound_25:pose:22,0,43,180,none:5"
           ],
-          "note": "T-240: DER FUHRMANN (round 30) lit: the dead carter in the saddle, his hat and whip"
+          "note": "T-240: DER FUHRMANN (round 25) lit: the dead carter in the saddle, his hat and whip"
         },
         {
           "name": "fuhrmann_front_quarter_night",

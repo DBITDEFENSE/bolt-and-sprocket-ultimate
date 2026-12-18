@@ -1,0 +1,3 @@
+Ours (original work)
+
+Project screenshots for development review and documentation. In-game material and model credits remain in docs/ASSETS.md.

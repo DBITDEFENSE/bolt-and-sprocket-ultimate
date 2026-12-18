@@ -317,7 +317,18 @@ func best(now: float) -> Dictionary:
 		if ok:
 			return _cache
 	_cache_t = now
-	var all: Array[Dictionary] = candidates(anchor(), 1.0)
+	var boarding: bool = brain.ee != null and brain.ee.boarding()
+	var all: Array[Dictionary] = []
+	if not boarding:
+		all = candidates(anchor(), 1.0)
+	elif not GameState.has_flag(&"sailing"):
+		# Refill or replace a lost gun on the way to the helm, using normal
+		# costs, reserve and reach checks. Save discretionary trips for shore.
+		var nearby: float = 16.0
+		for offer: Dictionary in candidates(player.global_position, minf(1.0, nearby / maxf(1.0, range_m()))):
+			var n: Node3D = offer.get("node") as Node3D
+			if str(offer["kind"]) in ["gun", "ammo", "ammo_box"] and n != null and player.global_position.distance_to(n.global_position) <= nearby:
+				all.append(offer)
 	var out: Dictionary = {"repair": {}, "buy": {}, "crate": {}, "resupply": {}, "all": all}
 	for c2: Dictionary in all:
 		var k: String = str(c2["kind"])
@@ -761,11 +772,7 @@ func power_plan(now: float) -> Dictionary:
 	_power = {}
 	if GameState.power_on:
 		return _power
-	var sw: PowerSwitch = null
-	for n: Node in brain.get_tree().get_nodes_in_group(&"power_switch"):
-		if n is PowerSwitch and (n as PowerSwitch).can_interact(player) and (n as PowerSwitch).is_visible_in_tree():
-			sw = n as PowerSwitch
-			break
+	var sw := _power_switch()
 	if sw == null:
 		return _power
 	var st: Vector3 = brain.stand_point(sw)
@@ -776,6 +783,22 @@ func power_plan(now: float) -> Dictionary:
 	if best != null:
 		_power = {"door": best}
 	return _power
+
+
+## In One Front the Inn lever always enters the tree first. Target the
+## nearest connected breaker instead of routing through closed road gates.
+func _power_switch() -> PowerSwitch:
+	var best: PowerSwitch
+	for n: PowerSwitch in brain.get_tree().get_nodes_in_group(&"power_switch"):
+		if not n.can_interact(player) or not n.is_visible_in_tree():
+			continue
+		if brain.front == null:
+			return n
+		if not brain.front.connected(n.global_position):
+			continue
+		if best == null or player.global_position.distance_squared_to(n.global_position) < player.global_position.distance_squared_to(best.global_position):
+			best = n
+	return best
 
 
 ## T-251: drop the cached way to the power (BotBrain.forget_reach: a door opened).

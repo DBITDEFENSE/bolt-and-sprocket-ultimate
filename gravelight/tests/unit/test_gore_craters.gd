@@ -116,3 +116,19 @@ func test_the_crater_meshes_are_shared_and_built() -> void:
 	assert_ne(a, ZombieBody.crater_mesh(true, 0), "an exit wound is its own mesh")
 	assert_gt(a.surface_get_array_len(0), 100)
 	assert_false(ZombieBody.crater_material().emission_enabled, "never emissive")
+
+
+func test_full_horde_reuses_only_the_current_wound_budget() -> void:
+	var prev := RoundManager.alive
+	var z := _zombie()
+	var c := ZombieGore.crater_cfg()
+	RoundManager.alive = 1
+	for i in int(c.per_body):
+		z._gore_crater(z, Vector3.UP, Vector3.BACK, 0.04, false)
+	assert_eq(_shown(z._craters).size(), int(c.per_body))
+	RoundManager.alive = 24
+	for i in 32:
+		z._gore_crater(z, Vector3.UP, Vector3.BACK, 0.04, false)
+	assert_eq(_shown(z._craters).size(), int(c.min_per_body))
+	assert_eq(z._craters.size(), int(c.per_body), "reuse the hidden slots later")
+	RoundManager.alive = prev

@@ -22,6 +22,20 @@ func test_world_packet_round_trips_and_caps_decode_size() -> void:
 	assert_eq(Budget.unpack_world({"r":[1]}), {"r":[1]})
 
 
+func test_joined_snapshots_keep_small_and_classic_packets_compatible() -> void:
+	var d := {"r":[2,30,1], "f":{}}
+	assert_eq(Budget.pack_world(d,true), d)
+	for i in 240:
+		d.f[StringName("district_barrier_%03d"%i)] = [i, i%5, i%7 == 0]
+	var old := Budget.pack_world(d)
+	var joined := Budget.pack_world(d,true)
+	assert_false(old.has("z"))
+	assert_true(joined.has("z"))
+	assert_lt(var_to_bytes(joined).size(),var_to_bytes(old).size())
+	assert_eq(Budget.unpack_world(old),d)
+	assert_eq(Budget.unpack_world(joined),d)
+
+
 func test_late_duplicate_load_report_never_resyncs_an_active_player() -> void:
 	var session := NetMatch.new()
 	session.on_client_loaded(2)

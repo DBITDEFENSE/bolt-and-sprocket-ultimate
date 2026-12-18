@@ -1,7 +1,7 @@
 extends Node3D
 ## T-272: Kaltenbrunn's north gate, between the brick pillars under the mine's name board. Two iron-framed plank leaves
 ## on hinges at the pillars' inner faces ("LeafW" / "LeafE", pivots built by gen_map01's _build_yard_gate). Shut all
-## match long; the round-30 Sherman (ShermanEvent) comes up the north road and the gate is thrown open for it: while a
+## match long; the round-25 Sherman (ShermanEvent) comes up the north road and the gate is thrown open for it: while a
 ## Sherman on its scripted drive (ShermanTank.Mode.DRIVE) is within `open_m` of the gate, or any part of its hull is
 ## still in the gateway, the leaves swing out (away from the yard, over the open snow, so they never sweep a player);
 ## once it is through they swing shut behind it. Drawing only: the gateway's collider (Geometry/Gate) never moves, so

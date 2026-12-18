@@ -87,6 +87,8 @@ func _process(delta: float) -> void:
 
 
 func get_prompt(player: Player) -> String:
+	if not preload("res://gravelight/world/bell_claim.gd").permits(player.player_id, weapon_id):
+		return "Totenglocke already claimed"
 	if for_pid <= 0:
 		return "Hold [%s] to take the dropped %s" % [prompt_key(&"interact"), _gun_name()]   # T-142
 	if player.player_id != for_pid:
@@ -95,7 +97,7 @@ func get_prompt(player: Player) -> String:
 
 
 func can_interact(player: Player) -> bool:
-	return (for_pid <= 0 or player.player_id == for_pid) and player.weapons != null
+	return (for_pid <= 0 or player.player_id == for_pid) and player.weapons != null and preload("res://gravelight/world/bell_claim.gd").permits(player.player_id, weapon_id)
 
 
 func interact(player: Player) -> void:

@@ -74,6 +74,7 @@ var melee_cd: float = 0.0
 var _grenade_cd: float = 3.0
 var _dome: Node = null
 var _low_ammo_said: bool = false
+var _last_shot: float = -INF
 
 
 func setup(b: BotBrain) -> void:
@@ -147,6 +148,8 @@ func _pick_target(now: float) -> void:
 	if focus_target != null and BotPerception.targetable(focus_target) and (per.is_visible(focus_target) or _los(eye(), aim_point(focus_target), focus_target)):
 		if target != focus_target:
 			_acquire(focus_target, target_value(focus_target))
+		elif target.has_meta(&"bell_stage"):
+			_update_weak_point()
 		return
 	var best: Zombie = null
 	var best_s: float = 0.0
@@ -180,7 +183,8 @@ func target_value(z: Zombie) -> float:
 	var per: BotPerception = brain.perception
 	var c: Dictionary = BotAIData.counter(z.enemy_id)
 	var th: float = float(per.threat.get(z.get_instance_id(), 0.0))
-	if brain.squad != null and brain.squad.ee != null and BotPerception.is_boss(z):
+	var bell := bell_combat(z)
+	if bell == null and brain.squad != null and brain.squad.ee != null and BotPerception.is_boss(z):
 		var kz: StringName = brain.squad.ee.kill_zone_for(z.enemy_id)
 		if kz != &"" and hold_fire_for_zone(ZoneVolume.zone_at(brain.get_tree(), z.global_position), kz, _flat(z.global_position, player.global_position)):
 			return 0.0   # U10 (T-163): not yet: it has to die in its zone (the Foreman in the lit Chapel)
@@ -195,7 +199,9 @@ func target_value(z: Zombie) -> float:
 		s *= 1.0 + float((_pers.get("aim", {}) as Dictionary).get("specials_first", 0.0))
 	if bool(c.get("focus_when_vulnerable", false)) and z is HomageBoss and (z as HomageBoss).damage_taken_mult() > 1.01:
 		s *= float(c.get("vulnerable_priority", 2.0))
-	if bool(c.get("break_grab", false)) and z is HomageBoss and _holds_teammate(z as HomageBoss):
+	if bell != null and bell.weak_open() and (per.nearest == z or per.nearest_d > 1.6):
+		s *= 2.5   # Break the telegraph while the socket is exposed, unless an add is in reach.
+	elif bool(c.get("break_grab", false)) and z is HomageBoss and _holds_teammate(z as HomageBoss):
 		s *= float(c.get("grab_priority", 3.0))
 	elif float(c.get("adds_first_m", 0.0)) > 0.0 and not (z is HomageBoss and (z as HomageBoss).damage_taken_mult() > 1.01) 			and per.nearest != null and per.nearest != z and not BotPerception.is_boss(per.nearest) and per.nearest_d < float(c.get("adds_first_m", 0.0)):
 		s *= float(c.get("adds_first_mult", 0.35))   # T-058: a runner at our heels first; the boss when it's clear (or vulnerable)
@@ -203,11 +209,15 @@ func target_value(z: Zombie) -> float:
 		s += 0.3
 	if cover_point != Vector3.INF and _flat(z.global_position, cover_point) < 7.0:
 		s *= 2.0
+	# In the engine aisle another defender often covers the nearest attacker.
+	# Prefer an open lane over tracking a shot we have to withhold every frame.
+	if brain.ee != null and brain.ee.running_defence() != null and teammate_in_the_way(aim_point(z)):
+		s *= 0.15
 	var esc: Player = brain.escort_target()
 	if esc != null and z.target == esc:
 		s *= float(_a.get("escort_bonus", 1.5))
 	# kill-steal etiquette: early on, a weak zombie the human is shooting is theirs unless it threatens someone
-	if RoundManager.current_round <= int(_a.get("kill_steal_until_round", 6)) and z.max_hp > 0.0 and z.hp / z.max_hp < float(_a.get("kill_steal_hp_frac", 0.4)):
+	if bell == null and RoundManager.current_round <= int(_a.get("kill_steal_until_round", 6)) and z.max_hp > 0.0 and z.hp / z.max_hp < float(_a.get("kill_steal_hp_frac", 0.4)):
 		var h: Player = brain.squad.human()
 		if h != null and h.is_alive() and not h.spectating and h.camera != null and th < 0.5:
 			var near_anyone: bool = false
@@ -243,7 +253,10 @@ func _acquire(z: Zombie, s: float) -> void:
 	# T-058: switching to a zombie right next to the one it was already shooting (within quick_switch_deg of the
 	# aim) is a flick, not a new reaction: a bot whose cover / revive actions re-weighted its targets every think
 	# used to re-roll the full reaction delay each time and never fired
-	if prev != null and is_instance_valid(prev) and _react_t > 0.0:
+	# A kill clears target before the next think. The gun is still trained on
+	# that lane when the next boarder immediately follows the one we just shot.
+	var same_lane: bool = brain.squad.time() - _last_shot <= 0.4 and brain.ee != null and brain.ee.running_defence() != null
+	if (is_instance_valid(prev) or same_lane) and _react_t > 0.0:
 		var to: Vector3 = z.global_position + Vector3.UP * 1.2 - eye()
 		if to.length() > 0.1 and brain.facing().angle_to(to.normalized()) < deg_to_rad(float(_a.get("quick_switch_deg", 20.0))):
 			_react_t = float(_a.get("quick_switch_s", 0.06))
@@ -264,10 +277,30 @@ func _acquire(z: Zombie, s: float) -> void:
 	_update_weak_point()
 
 
-## The Reach holding a teammate: aim at a live wrist (her weak point) instead of the body.
+## A guardian can share an enemy_id with an ordinary boss. Never keep its
+## component on the brain after the actor returns to the director's pool.
+static func bell_combat(z: Zombie) -> Node:
+	return z.get_node_or_null("BellCombat") if is_instance_valid(z) and z.has_meta(&"bell_stage") else null
+
+
+static func bell_socket(z: Zombie) -> Hitbox:
+	var combat := bell_combat(z)
+	if combat == null or not combat.weak_open():
+		return null
+	var hb: Hitbox = combat.weak_hitbox()
+	if not is_instance_valid(hb) or hb.enemy != z or (hb.collision_layer & Hitbox.LAYER_HITBOX) == 0:
+		return null
+	return hb
+
+
+## Aim at the actual moving limb, using the ordinary sight, aim error and weapon rays.
 func _update_weak_point() -> void:
 	aim_node = null
-	if target is CousinReach and _holds_teammate(target as CousinReach):
+	if is_instance_valid(target) and target.has_meta(&"bell_stage"):
+		var socket := bell_socket(target)
+		if socket != null and _los(eye(), socket.global_position, target):
+			aim_node = socket
+	elif target is CousinReach and _holds_teammate(target as CousinReach):
 		var best_d: float = INF
 		for arm: HomageArm in (target as CousinReach).arms:
 			if arm != null and arm.reach_on and arm.hitbox != null and arm.is_visible_in_tree():
@@ -450,6 +483,13 @@ func _fire_if_on(aim_dir: Vector3, aim_p: Vector3, delta: float) -> void:
 		return
 	var tol: float = deg_to_rad(float(_sk.get("fire_tolerance_deg", 3.0)))
 	var d: float = eye().distance_to(aim_p)
+	if target.has_meta(&"bell_stage"):
+		var combat := bell_combat(target)
+		if combat != null and not combat.weak_open() and _flat(player.global_position, target.global_position) < 5.5:
+			# Save ammunition for the tell and recovery. Top up between windows.
+			if not reloading and w.mag < w.mag_size() * 0.5 and w.reserve > 0:
+				start_reload()
+			return
 	if brain.setpieces != null and not brain.setpieces.may_fire_at(target, d):
 		_blk("quiet")   # U10 (T-163): the dust storm: a far stalker hunts by sound; a shot calls them all
 		return
@@ -631,6 +671,7 @@ func throw_gramophone(at: Vector3) -> bool:
 func fire(w: WeaponInstance) -> void:
 	if not PerkManager.round_saved(player.player_id, w):   # Twin Barrel III (T-075)
 		w.mag -= 1
+	_last_shot = brain.squad.time()
 	shots += 1
 	var rpm: float = maxf(1.0, w.f("rpm", 300.0) * float(PerkManager.stat(player.player_id, "fire_rate_mult", 1.0)))
 	if w.fire_mode != "auto":
@@ -681,7 +722,9 @@ func fire(w: WeaponInstance) -> void:
 		var h: Dictionary = hits[z]
 		var limb: StringName = StringName(h["limb"])
 		zz.last_hit_bone = str(h.get("bone", ""))
+		var before_hit := zz.hp
 		var killed: bool = zz.take_damage(float(h["dmg"]) * tier_mult, limb, w.id, pid, &"bullet", piercing)
+		preload("res://gravelight/weapons/crucible_hit.gd").confirmed(player, w, zz, before_hit, origin, zz.global_position + Vector3.UP)
 		if limb == &"marke":
 			limb = zz.marke_host_limb()   # T-137: the callouts below are the host limb's
 		if not killed and zz.is_active() and PerkManager.shot_is_shock(pid):
@@ -909,7 +952,14 @@ func shoot_at(p: Vector3, tol_deg: float) -> bool:
 ## The value of holding slot `i` now (combat.json weapons, the personality's class_pref, the situation).
 func slot_value(i: int) -> float:
 	var w: WeaponInstance = player.weapons.slots[i]
-	return weapon_value(String(w.weapon_class()), w.mag, w.reserve, w.mag_size(), situation(), _w, (_pers.get("aim", {}) as Dictionary).get("class_pref", {}), w.upgraded)
+	var score: float = weapon_value(String(w.weapon_class()), w.mag, w.reserve, w.mag_size(), situation(), _w, (_pers.get("aim", {}) as Dictionary).get("class_pref", {}), w.upgraded)
+	# A basic harpoon on dry ground reels live attackers into the ring and
+	# leaves the shooter pumping an empty gun. Prefer covering fire there.
+	if score > 0.0 and w.data.has("harpoon") and not w.upgraded and brain.ee != null:
+		var n: Node3D = brain.ee.defence_station()
+		if n != null and brain.flat_distance(n.global_position) < 8.0 and not Undertow.is_wet(player, n.global_position):
+			score *= 0.2
+	return score
 
 
 ## The situation for weapon_value: {crowd: zombies within 10 m, boss: a boss near, close: nearest within close_m,
@@ -1001,6 +1051,10 @@ func _weapon_logic() -> void:
 		cancel_reload()
 	# the break: top every gun up
 	var quiet: bool = per.known.is_empty() and brain.in_break()
+	if not quiet and brain.ee != null and per.nearest_d > 10.0 and target == null:
+		var n: Node3D = brain.ee.defence_station()
+		if n != null and not n.call("is_holding") and player.global_position.distance_to(n.global_position) <= 5.5:
+			quiet = true   # top up with real reserves and reload time before committing
 	if quiet and bool(_r.get("top_up_in_break", true)):
 		if w.mag < w.mag_size() and w.reserve > 0:
 			if not reloading:

@@ -1,3 +1,29 @@
+# One Front | 17 December
+
+**One Front** ships with a [24-second preview](../launcher/media/merge/T-490.mp4). Classic maps stay available. Use Play.bat for either start, the three bell fights, air travel or the two tank encounters.
+
+## Ethan's first run
+
+1. Cold-start twice. Try the bell gallery in order. In a real match ring the wrong bell, split up, then kill each hunter. Try to claim the final gun on both players and reconnect as the owner.
+2. Open the road at the Inn and the gate at the mine. Leave one player at the Inn and take the train back. Watch where the next wave appears. Have a passenger fire the bomber turret. Fly the fighter with a bot and watch it land.
+3. Compare visibility and frame pacing inside the Inn and on the apron after round 20. Check missiles and all three flak crews against the airship. Watch for the Sherman on 25, Army evacuation on 30 and dive bomber on 35. Decline the convoy on one run and accept it on the other.
+
+## What changed
+
+One match now spans two districts. The power grid, 15 paired perks, squad, Scrip and rounds are shared. The first crossing gets a short callout instead of another map load. The road costs 1,000 then 1,250. The powered train costs 500, the bomber 1,000. Humans choose to board. AI pilots follow the fighter. Heavy armour can arrive from round 16 with a 14% roll, at most one vehicle and four rest rounds. Aim at the rear.
+
+The Cantor, Rail Warden and Last Toll each gate their own bell. The first claimant keeps the weapon rights through death and reconnect. The bodies use licensed stand-ins. See [model requirements](NEEDS_DEVIN.md), [all decisions](../docs/DECISIONS.md), [route guide](../docs/u39/wiki.md), [screenshots](screenshots/u39/) and [the scorecard](../docs/u39/BAR.md). The joined map scored 53/84, below both classics.
+
+[Ethan's nine phases](../docs/ETHAN_PLAYTEST.md) include the cold shader worker limit, smoke and air combat, rocket passages, Army vote, elemental rounds, sandbox and active match hours. That report lists the files, judgments, individual tests and remaining manual checks.
+
+## Evidence and open issues
+
+- On seed 39 the first ordinary squad fell on round 10. The [repeat with three bots](../docs/u39/soak_after.csv) finished round 30 with 89 downs and 757,397 gross Scrip across the run. The protected four-agent diagnostic got past its round-seven blockage but slowed sharply on 24. Treat these as separate runs.
+- All 19 original joined smoke scenes passed. The additional live-invite test verifies a late guest, deliberate disconnect, token rejoin and movement observed by the host. The [209-scene playtest sweep](../docs/u39/REGRESSIONS.md) needed 29 follow-ups. Two repeated only the affected cases. Read the [test notes](../docs/u39/SECTION_7.md) for scope, warnings and staged checks.
+- The valley split went from 3,819 to 1,400 draw calls per frame, yet averaged only 19.2 FPS under concurrent load. The 60 FPS goal remains open. Min-spec hardware, a live browser, an Internet lobby and two complete quest playthroughs still need verification.
+
+## Previous report
+
 # Crossroads and Shaft III | 17 December
 
 The [seven-part playtest report](../docs/FINAL_REPORT.md) has the new tour, screenshots, benchmarks and two-player checklist. Start a fresh match. The cart, lift and Dynamo passage are live, along with the rocket, cockpit and garage changes. The F6 bot can build the aircraft and return from the Deep.

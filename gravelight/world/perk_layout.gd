@@ -80,12 +80,16 @@ func _collect() -> void:
 	_spots.clear()
 	_machines.clear()
 	for n: Node in get_tree().get_nodes_in_group(&"perk_spots"):
+		if n.is_in_group(&"front_valley_perks"):
+			continue  # Kaltenbrunn has its own cabinets with the same ids as the Inn's.
 		var s: PerkSpot = n as PerkSpot
 		if s != null and (_map == null or _map.is_ancestor_of(s)):
 			_spots[String(s.spot_id)] = s
 	var key: String = str(_map.get("map_id")).get_slice("_", 0) if _map != null else ""
 	var ids: Array = ((rules().get("maps", {}) as Dictionary).get(key, {}) as Dictionary).get("perks", [])
 	for n2: Node in get_tree().get_nodes_in_group(&"perk_machines"):
+		if n2.is_in_group(&"front_valley_perks"):
+			continue
 		var m: PerkMachine = n2 as PerkMachine
 		if m != null and ids.has(String(m.perk_id)) and (_map == null or _map.is_ancestor_of(m)):
 			_machines[String(m.perk_id)] = m
@@ -142,7 +146,11 @@ func apply(seed_now: int) -> void:
 	if _spots.is_empty():
 		_collect()
 	seed_value = seed_now
-	deal = PerkShuffle.assign(seed_now, spot_rows(), perk_rows(), rules())
+	var joined := _map is MapRoot and (_map as MapRoot).one_front
+	if joined:
+		deal = preload("res://gravelight/world/front_perks.gd").mount(_map, rules().one_front, _stand)
+	else:
+		deal = PerkShuffle.assign(seed_now, spot_rows(), perk_rows(), rules())
 	for sid: String in _spots.keys():
 		(_spots[sid] as PerkSpot).set_machine(null)
 	for pid: String in deal.keys():
@@ -150,13 +158,11 @@ func apply(seed_now: int) -> void:
 		var s: PerkSpot = _spots.get(str(deal[pid])) as PerkSpot
 		if m == null or s == null or not is_instance_valid(m):
 			continue
-		m.global_transform = s.stand_transform(m.depth())   # (T-255: a flush spot stands it back on its wall)
-		m.set_panel_side(s.flush)
-		m.set_stand_back(s.stand_offset(m.depth()).z)
-		m.reset_physics_interpolation()
-		s.set_machine(m)
+		_stand(m, s)
 	var ms: MapState = MapState.current()
 	if ms != null:
+		if joined:
+			preload("res://gravelight/world/front_perks.gd").complete_chart(ms)
 		ms.refresh_live_pois(["perk"])
 	for sq: Node in get_tree().get_nodes_in_group(&"bot_squad"):   # where a bot stands to use a machine is cached for a few seconds
 		for b: Variant in (sq.get("brains") as Array):
@@ -164,6 +170,14 @@ func apply(seed_now: int) -> void:
 				(b as Object).call("invalidate_stand_cache")
 	print("[PerkLayout] seed %d: %s" % [seed_value, describe()])
 	applied.emit(seed_value)
+
+
+func _stand(m: PerkMachine, s: PerkSpot) -> void:
+	m.global_transform = s.stand_transform(m.depth())
+	m.set_panel_side(s.flush)
+	m.set_stand_back(s.stand_offset(m.depth()).z)
+	m.reset_physics_interpolation()
+	s.set_machine(m)
 
 
 ## Host / solo: a new deal now (the dev console), mirrored to every client.
@@ -233,10 +247,15 @@ static func map_perk_rows(map_key: String) -> Array:
 ## {perk id -> spot id}. -1 when none of `tries` seeds does.
 static func seed_where(scene_path: String, want: Callable, from: int = 0, tries: int = 3000) -> int:
 	var spots: Array = scene_spot_rows(scene_path)
+	var key := scene_path.get_file().get_basename().get_slice("_", 0)
+	# MapRoot adds InnDeep.chapel_spot() before attach(). Without this seat the
+	# preview puts Mole Rat Rum on a free surface spot and rejects valid seeds.
+	if key == "map00" and not MapRoot.skip_deep and PerkShuffle.fixed_spot("chapel", spots).is_empty():
+		spots.append({"id":"chapel", "zone":"GALLERIES", "node":"PerkSpot_Chapel"})
 	var zone_of: Dictionary = {}
 	for s: Dictionary in spots:
 		zone_of[s["id"]] = s["zone"]
-	var perks: Array = map_perk_rows(scene_path.get_file().get_basename().get_slice("_", 0))
+	var perks: Array = map_perk_rows(key)
 	var r: Dictionary = rules()
 	for seed_now: int in range(from, from + tries):
 		var d: Dictionary = PerkShuffle.assign(seed_now, spots, perks, r)
