@@ -1,0 +1,3 @@
+Ours (original work)
+
+Game screenshots for documentation and comparison. All project assets retain their respective licenses and credits in ASSETS.md.

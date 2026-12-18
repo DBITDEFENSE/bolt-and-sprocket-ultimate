@@ -20,6 +20,10 @@ After the last fight, hold the altar prompt to claim the Totenglocke. The first 
 
 **Quick start.** Run Play.bat and choose **Train & road test** then **Board the express** to start at the lever with a funded ticket. In a normal match use either **Joined map** start. From the regular desktop menu choose **Play** then **One Front**. Classic maps keep their original boundaries.
 
+Look for the **clock tower** at the Inn's south fence. The parcels office and the benches face the square. Read the board beside the ticket gate for the destination, squad fare, boarding state and arrival countdown. The station on the Minehead wall sits between the freight gate and the ore cart. Both stops have train symbols on the surface chart.
+
+To head underground from the station, follow the sign east to **Shaft 02**. Timber marks the gate hatch. The airfield and launch hatches have steel roofs marked **01** and **03**. The old well leads to the Galleries. Look for the painted return boards at the foot of the ladders and the Salt Chapel signs above the mine stairs and lift. Existing gates, unlocks and return trips still apply.
+
 On the pause map choose **Train**, **Drive** or **Fly** for a local marker and directions. **Clear** cancels directions. This does not summon or move the squad.
 
 * **Express.** Buy Out Front at the Inn. Go around the building to the south fence of the Grounds. Look for the lit ticket lever under the raised tracks, just west of the freight gate. In Kaltenbrunn look on the north edge of the Minehead. Hold Use (F by default) for a 500 Scrip squad ticket. Others have six seconds to board. Nearby bots follow. The crossing takes 19 seconds. Wait 12 seconds for service, then call the train free if it is across the valley. No power or Chapel key required.

@@ -126,3 +126,7 @@ Combat feedback reuses the existing hitmarker, kill_confirm and headshot effects
 ## T-545 - All Aboard
 
 The surface service reuses RailStock, project materials, lettering, lamps, ticket levers and the ore train audio. The bridge and coaches are original Godot geometry. The launcher poster and 24-second film use our rendered Godot captures and project music and effects. See launcher/assets/news and launcher/media/merge for source and license. No new external assets.
+
+## T-552 | Station Square
+
+In-house railway buildings, clock, signwork and mine entrance geometry use project materials and existing meshes. The waiting area reuses PropLibrary's bench_painted, suitcase_set and crate_wood_a. No new downloads. The 24-second gameplay film, poster and documentation stills come from the Godot station smoke. See launcher/media/merge, launcher/assets/news and morning/screenshots/u39/stations for their source and license records.

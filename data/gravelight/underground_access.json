@@ -1,0 +1,26 @@
+{
+  "_doc": "Shaft decoration only. The live ladder, doorway or landing supplies the anchor. In metres, -Z is the approach. No extra locks, links or purchases.",
+  "outside_m": 78.0,
+  "inside_m": 27.0,
+  "ink": "ffe8b2", "return_ink": "debc86",
+  "light": {
+    "colour": "ffcd85", "range_m": 4.8, "outside_energy": 1.35, "inside_energy": 0.58,
+    "fade_m": 15.0, "fade_length_m": 8.0
+  },
+  "shelter": {"half_span_m": 1.34, "rear_m": 0.97, "foot_m": 0.4, "eave_m": 3.23},
+  "heads": {
+    "airfield": "AIRFIELD",
+    "grounds": "GATE",
+    "rocket": "LAUNCH"
+  },
+  "landing_yaw_deg": {"grounds": [90,-90], "airfield": [180], "rocket": [180], "dynamo": [180]},
+  "returns": {
+    "airfield": "01   AIRFIELD", "grounds": "02   GATE", "rocket": "03   LAUNCH",
+    "lift": "GALLERIES", "winze": "WORKINGS",
+    "well": "INN   WELL", "ossuary": "CRYPT", "arch": "OLD CELLAR", "dynamo": "04   SERVICE"
+  },
+  "valley": [
+    {"door": "Door_Stairs", "label": "STAIRS   /   SALT CHAPEL", "paint": "enamel:#173d3b"},
+    {"door": "Door_Lift", "label": "LIFT   /   SALT CHAPEL", "paint": "enamel:#81321f"}
+  ]
+}

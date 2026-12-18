@@ -10,6 +10,14 @@ The freight route has two stands in `front_road.json`. Register joined riding vo
 
 The local travel guide looks up service platforms and parked motorcycles. It draws a bearing to the next navigation corner and a straight-line distance to the current destination or locked door. Author the chart, fare and timings with the service. Selectors belong on the joined pause map only.
 
+## Station plots and mine access
+
+Keep the ground-level ticket centre, departure pad and carriage stop synchronized in `front_express.json`. Each `station_square.json` site carries its local footprint, yaw, marker name, canopy, paving and finish. Local negative Z faces pedestrians. The station name takes precedence on the chart only. Gameplay zone IDs, spawn ownership and gate locks remain unchanged.
+
+The timetable reads the replicated train state. The boards never initiate travel or spend Scrip. `transit_site.gd` collects static structures during map setup, then cuts their ground footprints from local navigation meshes, including the alternate breach mesh and the nested valley regions. Overhead signs keep bullet collision without cutting walk lanes. Check the new site with `smoke_station_square.tscn`. Run it rendered with `-- --shots` or `-- --shots --film` for the captures. Use `--survey` only for a baseline.
+
+`underground_access.json` supplies the signed landings. The live entrances anchor the assemblies. Only the metalwork on the cellar lid follows its hinge. Keep permanent roof supports off the interaction pad and verify both the galleries and the shaft movement tests.
+
 ## Author another connection
 
 1. Survey playable floor, lift, roof, spawn and door coordinates in both districts. Store a translation in world metres, padded survey rectangles, starting points, gate positions and the polyline for each route in `data/gravelight/world_links.json`. This first pair uses translations only. Rotation would require rotating destinations, authored look vectors and chart polygons as well. The top level currently names the first mine explicitly. Add a district mount adapter and extend the district index and atlas when adding a third.

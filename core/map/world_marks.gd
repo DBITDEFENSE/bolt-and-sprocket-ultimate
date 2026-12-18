@@ -241,7 +241,9 @@ static func label_fade(dist: float, screen_pos: Vector2, view: Vector2, wc: Dict
 ## The label over a mark: its letter, name and the distance ("$ Ironhide · Dutch · 14 m").
 static func label_text(m: Dictionary, dist: float) -> String:
 	var letter: String = str(MapIcons.MARK_LETTERS.get(str(m.get("kind", "")), "•"))
-	var nm: String = str(m.get("label", ""))
+	# The map tooltip may also carry destinations and fares. Keep the
+	# floating label to one line so it cannot cover the interaction.
+	var nm: String = str(m.get("label", "")).get_slice("\n", 0)
 	if nm.length() > 24:
 		nm = nm.substr(0, 22) + ".."
 	var who: String = ""

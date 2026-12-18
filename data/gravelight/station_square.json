@@ -1,0 +1,17 @@
+{
+  "_doc": "Local +Z points towards the express. Bounds are [x, z, width, depth]. The fare and live lever coordinates belong to front_express.json.",
+  "nav_margin_m": 0.45,
+  "floor_band_m": 0.72,
+  "detail_range_m": 74,
+  "board_refresh_s": 0.4,
+  "timetable_range_m": 22.0,
+  "landmark_range_m": 152,
+  "reading_range_m": 63,
+  "lamp": {"colour": "ffbe78", "energy": 3.1, "radius_m": 7.8, "range_m": 44},
+  "sites": [
+    {"name": "Inn Station", "center": [26,0,62.6], "yaw": 0, "bounds": [-10,-10,16,10.5],
+     "title": "KREUZWEG", "number": "01", "office": [-6.45,0,-2.1], "canopy_span": 5.2, "canopy_depth": 3.72, "paint": "red_paint", "paving": [-9.4,-7.75,15.0,8.05]},
+    {"name": "Minehead Station", "center": [214.55,0,150.8], "yaw": 180, "bounds": [-3.9,-3.5,6.05,4.0],
+     "title": "KALTENBRUNN", "number": "02", "canopy_span": 2.15, "canopy_depth": 2.4, "paint": "enamel_green", "paving": [-3.7,-3.28,7.35,3.43]}
+  ]
+}

@@ -14,6 +14,7 @@ var left := 0.0
 var _update := 0.0
 var _path_left := 0.0
 var _corner := Vector3.INF
+var _stations := PackedStringArray()
 
 static func install(root: MapRoot) -> void:
 	var guide = new()
@@ -39,11 +40,23 @@ func _chart() -> void:
 	if chart == null or chart.data == null:
 		return
 	# Motorcycles already register moving markers through RideRoutes.
-	for slot: int in [0,2]:
-		for i in 2:
-			var label := ("Station" if slot == 0 else "Bomber") + "  /  " + destination(i)
+	for i in 2:
+		_stations.append(chart.data.zone_label_at(targets[0][i]))
+		for slot: int in [0,2]:
+			var service := "Express" if slot == 0 else "Flight"
+			var label := "%s\n%s to %s\n%d Scrip per squad" % [_stop_name(slot, i), service, destination(i), _fare(slot)]
 			chart.add_marker({"pos": targets[slot][i],
 				"label":label, "kind":"note", "color":COLOURS[slot], "owner":0, "target":"any"})
+
+
+func _stop_name(slot: int, origin: int) -> String:
+	if slot == 2:
+		return "Bomber radio"
+	return _stations[origin] if origin < _stations.size() else "Station"
+
+
+func _fare(slot: int) -> int:
+	return int(map.get_node("FrontExpress").link.cost) if slot == 0 else int(map.links.bomber.cost)
 
 
 func district() -> int:
@@ -146,8 +159,9 @@ func _draw() -> void:
 		return
 	var player := map.player
 	var at: Vector3 = targets[mode][side]
-	var price := int(map.get_node("FrontExpress").link.cost) if mode == 0 else int(map.links.bomber.cost)
-	var info := "%d SCRIP   /   SQUAD FARE" % price if mode != 1 else "MOTORCYCLE   /   FREIGHT ROAD"
+	var info := "MOTORCYCLE   /   FREIGHT ROAD"
+	if mode != 1:
+		info = "%s   /   %d SCRIP PER SQUAD" % [_stop_name(mode, side).to_upper(), _fare(mode)]
 	var gate := _gate()
 	if gate:
 		at = gate.global_position

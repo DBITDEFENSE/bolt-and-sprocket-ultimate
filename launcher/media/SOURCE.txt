@@ -32,3 +32,9 @@ places the cameras and chooses the time of day. Score generated locally with
 a synthesizer. The sound mix uses existing jet, Sherman, world, cinema and
 zombie effects. See the script for individual file names. No offsite footage.
 Fonts from assets/third_party/google_fonts, with the original OFL records.
+
+Station Square (T-552) | 18 December 2026 | merge/T-552.mp4
+Original Godot 4.7.2 footage from smoke_station_square.tscn at 24 frames per
+second. tools/trailer/station_square.py mixes its own score and the project
+cart, chain, wind, water and bell sounds. The text uses project OFL fonts.
+1280x720 H.264 High, AAC stereo, 24 seconds. No external footage.

@@ -204,8 +204,12 @@ func _ready() -> void:
 	if one_front:
 		preload("res://gravelight/world/front_train.gd").build(self, links.train)
 		preload("res://gravelight/world/front_express.gd").build(self)
+		preload("res://gravelight/world/station_square.gd").build(self)
 		preload("res://gravelight/world/front_bomber.gd").build(self, links)
 		preload("res://gravelight/world/front_stream.gd").attach(self, links)
+	if has_node("TheDeep") or one_front or map_id == &"map01_kaltenbrunn":
+		preload("res://gravelight/world/underground_access.gd").build(self)
+		preload("res://gravelight/world/transit_site.gd").finish(self)
 	MapState.attach(self, map_id)   # what the minimap / pause map know this match (Update 04, T-065)
 	hud = Hud.new()
 	add_child(hud)
