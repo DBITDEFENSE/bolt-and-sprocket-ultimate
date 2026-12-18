@@ -317,3 +317,7 @@ The pinned sweep failed four tonic checks in smoke_jakub. Reproduced an invalid 
 ## Full Partner wipe diagnostics
 
 In tools_src/smoke_letzte_fahrt.gd the first revised full run reached step 8 of 16 at round 12. Thirty-three real four-second holds kept the last teammate going until 22.4 game minutes. They bled out with two zombies left. This counts as a loss. The earlier isolated physical curtain route remains green.
+
+## Flood and boarding isolation
+
+The pinned map02 smoke measured a x1.00 walker without checking whether it survived bot fire. The isolated repeat measured a living walker and human at x0.55 and finished the live waves with all three bots. The Act I scene printed PASS then hit a parse error in a pending threaded load on teardown. The new check confirmed the Act II PackedScene could instantiate, then exited cleanly. Files are gravelight/tools_src/smoke_map02.gd and smoke_map04a_world.gd.

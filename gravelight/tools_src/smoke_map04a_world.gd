@@ -193,7 +193,15 @@ func _run() -> void:
 	_check(LoadingScreen.transition_line("map04a_thalbach", "map04b_kranich") != "", "the boarding's card has its own transition line")
 	var pre: bool = Campaign.preload_next(&"map04b_kranich")
 	await _frames(5)
-	_check(pre and LoadingScreen.preloaded.ends_with("map04b.tscn"), "the boarding preloads Act II (%s)" % LoadingScreen.preloaded)
+	var path_b := LoadingScreen.preloaded
+	_check(pre and path_b.ends_with("map04b.tscn"), "the boarding preloads Act II (%s)" % path_b)
+	if pre and not path_b.is_empty():
+		# Quitting with a loader still reading the next scene can interrupt
+		# its material dependencies. Verify the packed result before teardown.
+		var scene := ResourceLoader.load_threaded_get(path_b) as PackedScene
+		_check(scene != null and scene.can_instantiate(), "Act II finished loading")
+		LoadingScreen.preloaded = ""
+		Campaign.preloading = ""
 	_finish()
 
 

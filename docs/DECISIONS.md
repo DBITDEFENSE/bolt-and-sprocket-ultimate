@@ -1554,3 +1554,5 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-484 | Jakub and the chapel**. Include the runtime chapel in the Inn seed preview. A manual shop order invalidates the earlier standing-point rejection so opening a door lets a companion reach the counter immediately. Keep the live range, floor and line-of-sight checks.
 
 **T-485 | Full Partner wipe diagnostics**. Let the non-shooting test observer hold Revive only on a teammate in reach if the entire squad has fallen. A true bleed-out ends the trial as failed. Do not force any quest objective or revive at range.
+
+**T-491 | Flood and boarding isolation**. Disable the squad during isolated trap and wading measurements, then restore all teammates before the live waves. Verify that the threaded Act II resource is actually ready before exiting the Act I scene.
