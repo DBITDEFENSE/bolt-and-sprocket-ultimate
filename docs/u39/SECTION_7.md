@@ -1,0 +1,29 @@
+# Verification in progress
+
+## Reproducing the checks
+
+Use a fully imported Godot 4.7.2 project. Launch the following from its root. Keep the engine and pack work in a separate checkout from a player session.
+
+```powershell
+& $g --headless --audio-driver Dummy --path . -s addons/gut/gut_cmdln.gd -gconfig= -gdir=res://gravelight/tests/unit -ginclude_subdirs -gexit
+python tools/u39_smokes.py --godot $g
+python tools/test_web_reels.py $g
+```
+
+The [joined smoke runner](../../tools/u39_smokes.py) records a summary under `.smoke_logs/front`. Each online scene starts its own second process. The Windows memory check leaves room for both peers. Use `--only front_online front_train_online` for a network subset. The complete Ethan preflight is a different run pinned to 79828d553. Do not combine those totals.
+
+## Evidence
+
+- [Scorecard](BAR.md) uses 28 rows. Keep the Inn and Kaltenbrunn available as classic starts.
+- Compared the egg fixture with origin/master at 88a45bae9. All ten existing dictionary entries are identical. The only added key is bell_ritual.json. A fixture comparison alone does not prove live quest completion.
+- [Section 6](SECTION_6.md) covers both start presets and 45 cabinet assets. The web setting on a headless round-25 game with two players in each district ended the sample at 12 and 12 of 24 walkers. The real split frame sample in [section 3](SECTION_3.md) missed budget. Neither result is a browser benchmark.
+- The actual Web exporter copied an unassigned OGV file into a one-scene district pack before T-483. After the fix the web test exported a 1,464-byte district pack without the marker and a 1,552-byte bootstrap pack containing the marker. Twenty child presets inherited the old filter. The main pack retains its original reels.
+- On the initial rendered escort return the pilot lost its aircraft after formation, but its parachute brought it to the right airport. This is a flight failure. The successful pilot and 315 damage from paid flak are independent checks.
+
+## Long runs
+
+See the [run command](../WORLD_LINKS.md#regression-checks). Tables show team downs, gross incoming Scrip, tick count and wall-time percentiles in milliseconds. These are headless fixed-step processes sharing this PC with other workloads. Do not infer display FPS or compare small timing differences.
+
+- Initial joined [normal run](soak_before.csv) ended on 10. No invulnerability. The original build predates the cross-district errand guard.
+- Initial joined [protected diagnostic](soak_before_protected.csv) recorded rounds 1 through 18. On 19 the three bots had bled out. At the five-minute diagnostic the protected scripted player was surrounded at (21.1, 0, 23.9) with 26 active enemies and another 38 pending. The boss and attackers had paths to that exact location. Stopped that stalled synthetic run. This was neither a completed wave nor a drift in the alive count.
+- For a separate stress pair replace `--scenario=player3 --player-kit=realistic` with `--scenario=botmode --bots=3 --god --player-kit=bots`. The player bot buys, changes weapons and helps teammates. No skipped waves. Protection applies to the local slot. Do not count those results as ordinary survival.

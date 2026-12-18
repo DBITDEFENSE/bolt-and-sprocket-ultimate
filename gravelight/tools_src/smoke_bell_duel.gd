@@ -1,12 +1,24 @@
 extends "res://gravelight/tools_src/smoke_u36_deep.gd"
 ## Launch a single altar without requiring an earlier 20 minute bot traversal.
 @export var duel_index := 0
+const FILM_DIR := "res://.smoke_logs/film/bell"
+var _film_tick := 0
+var _film_frames := 0
+var _film_forward := Vector3.ZERO
 
 func frames(n: int) -> void:
 	for i in n:
 		await get_tree().physics_frame
 
 func run() -> void:
+	var film := "--film" in OS.get_cmdline_user_args()
+	if film:
+		if DisplayServer.get_name() == "headless" or Engine.physics_ticks_per_second != 60 \
+				or DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(FILM_DIR)) != OK:
+			push_error("Bell footage needs rendering, 60 physics ticks/s and a writable capture directory.")
+			get_tree().quit(1)
+			return
+		seed(39)
 	ProfileSave.path = "user://_qa_duel_%d.json" % duel_index
 	GLSettings.path = "user://_qa_duel_%d.cfg" % duel_index
 	GameState.bot_count = 0
@@ -50,6 +62,10 @@ func run() -> void:
 		gallery.fov = 68
 		gallery.cull_mask &= ~WeaponHolder.VM_LAYER
 		gallery.current = true
+		if film:
+			gallery.global_transform = p.camera.global_transform
+			for overlay: CanvasLayer in get_tree().root.find_children("*", "CanvasLayer", true, false):
+				overlay.hide()
 	var states := {}
 	var sampled := false
 	var shots := {}
@@ -65,7 +81,10 @@ func run() -> void:
 		if not sampled and c.weak_open():
 			sampled = true
 			check(c.weak_position().is_finite() and is_instance_valid(c.weak_hitbox()),"exposed target")
-		if not shots.has(c.state) and c.state in [&"tell", &"open"] and DisplayServer.get_name() != "headless":
+		if film:
+			if _film_tick < 300:
+				await _film(gallery, z, p)
+		elif not shots.has(c.state) and c.state in [&"tell", &"open"] and DisplayServer.get_name() != "headless":
 			shots[c.state] = true
 			var center := z.global_position + Vector3.UP * (1.15 if duel_index > 0 else 1.0)
 			var view := (p.global_position - z.global_position).slide(Vector3.UP).normalized()
@@ -85,8 +104,10 @@ func run() -> void:
 			gallery.reset_physics_interpolation()
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_jpg("res://.smoke_logs/%s_%s.jpg" % [id,c.state],0.92)
-		if states.has(&"open") and states.has(&"strike"):
+		if states.has(&"open") and states.has(&"strike") and (not film or _film_tick >= 300):
 			break
+	if film:
+		check(_film_frames == 120, "recorded %d of 120 bell frames" % _film_frames)
 	check(states.has(&"tell") and states.has(&"strike") and states.has(&"open") and sampled,"full attack with counterplay "+str(states))
 	check(z.visible and z.has_node("BellPresence"),"guardian visible")
 	for stage in [1,2]:
@@ -101,3 +122,32 @@ func run() -> void:
 	check(p.weapons.find_weapon_base(&"totenglocke") == null,"claim separate")
 	print("RESULT ",id," ", "PASS" if fails == 0 else "FAIL", " ticks ",elapsed)
 	get_tree().quit(int(fails != 0))
+
+
+## Move from a low establishing view into the exposed knot. The fight and
+## state checks above run normally while the camera samples two ticks of five.
+func _film(camera: Camera3D, z: Zombie, player: Player) -> void:
+	var t := _film_tick / 299.0
+	var u := smoothstep(0.0, 1.0, t)
+	var towards := (player.global_position - z.global_position).slide(Vector3.UP).normalized()
+	_film_forward = towards if _film_tick == 0 else _film_forward.lerp(towards, 0.085).normalized()
+	var scale_y := 1.0 if duel_index == 0 else 1.2
+	var target := z.global_position + Vector3.UP * scale_y * lerpf(1.03, 1.64, u)
+	var arc := _film_forward.rotated(Vector3.UP, lerpf(-0.27, 0.19, t))
+	var offset := arc * lerpf(3.05, 1.38, t) - Vector3.UP * lerpf(0.44, 0.07, u)
+	var eye := target + offset
+	var query := PhysicsRayQueryParameters3D.create(target, eye, 1)
+	var hit := map.get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		eye = (hit.position as Vector3).move_toward(target, 0.16)
+	camera.global_position = eye
+	camera.look_at(target)
+	camera.fov = lerpf(52.0, 41.0, u)
+	camera.current = true
+	camera.reset_physics_interpolation()
+	if _film_tick % 5 in [0, 2]:
+		await RenderingServer.frame_post_draw
+		var frame := get_viewport().get_texture().get_image()
+		if frame.get_size() == Vector2i(1280, 720) and frame.save_jpg(FILM_DIR + "/%04d.jpg" % _film_frames, 0.95) == OK:
+			_film_frames += 1
+	_film_tick += 1

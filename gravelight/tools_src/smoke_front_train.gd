@@ -80,6 +80,9 @@ func _run() -> void:
 	_check(train.state == &"ride" and p.carry == train and p.carry_fire, "board with gun available")
 	if with_bot:
 		_check(b.player.carry == train, "escort boards alongside leader")
+	if "--film" in OS.get_cmdline_user_args():
+		await _capture_boarding()
+		return
 	var alive := map.director.active_zombies().size()
 	await _wait(float(train.link.duration) * 0.30)
 	_check(train.raid.landed > 0 and p.global_position.distance_to(train.platforms[0]) > 25.0, "moving train and real boarding attack")
@@ -107,4 +110,34 @@ func _run() -> void:
 	_check(train.dock == 0 and p.carry == null and p.global_position.distance_to(train.platforms[0]) < 4.0, "safe return to the East Galleries")
 	_check(BoundsGuard.rescues_total == prior_rescues, "no off-nav rescues on either leg")
 	print("[train] RESULT ", "PASS" if fails == 0 else "FAIL")
+	get_tree().quit(fails)
+
+
+## Opt-in capture on the real, occupied service. The normal acceptance test
+## continues to exercise both journeys, two ambushes and safe disembarkation.
+func _capture_boarding() -> void:
+	var folder := "res://.smoke_logs/film/rail"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
+	var camera := Camera3D.new()
+	camera.cull_mask &= ~WeaponHolder.VM_LAYER
+	map.add_child(camera)
+	for layer: Node in get_tree().root.find_children("*", "CanvasLayer", true, false):
+		layer.hide()
+	var car: Node3D = train.art.cars[0]
+	await _wait(float(train.link.duration) * float(train.cfg.attack_windows[0]) - 1.0)
+	var frame := 0
+	for i in 300:
+		await get_tree().physics_frame
+		var u := smoothstep(0.0, 1.0, i / 299.0)
+		camera.global_position = car.to_global(Vector3(lerpf(5.4, 1.55, u), lerpf(2.35, 1.66, u), 2.13))
+		camera.look_at(car.to_global(Vector3(0.38, 1.49, 0.1)))
+		camera.current = true
+		if i % 5 in [0, 2]:
+			await RenderingServer.frame_post_draw
+			var result := get_viewport().get_texture().get_image().save_jpg(folder + "/%04d.jpg" % frame, 0.95)
+			if result != OK:
+				break
+			frame += 1
+	_check(frame == 120 and train.raid.landed > 0, "recorded occupied train and attack")
+	print("[train] CAPTURE ", frame)
 	get_tree().quit(fails)

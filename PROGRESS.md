@@ -1,6 +1,8 @@
 # PROGRESS
 
-RESUME HERE: 2026-12-17. Section 7 in u39-07. Fast-forward from u39-06. Run joined GUT, smokes, media, score and soak evidence. Check .smoke_logs/after39.out in u39-06, beforeGod39 in u39-03 and ethan209.out in the playtest tree. Keep master gated.
+RESUME HERE: 2026-12-17. Section 7 verification on u39-07. Check .smoke_logs/live39/summary.json and joinedSuite.out and continue the escort approach and valley quest regressions. Record after39 from u39-06 and the beforeBot39 stress run from u39-03. Check the Ethan sweep and merge latest playtest before release. No master promotion until green.
+
+T-481 through T-483. The three guardian retests, hostile armour and isolated PCK ownership test passed. Initial score 50/84 in docs/u39/BAR.md. Keep both classic maps. See docs/u39/SECTION_7.md.
 
 Section 6 T-477 through T-479. Both starts passed 30 route and facing checks and all 30 sales worked. Gallery, pack list and test evidence in docs/u39/SECTION_6.md.
 
