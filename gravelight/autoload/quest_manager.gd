@@ -52,8 +52,9 @@ func _on_match_started(_m: StringName) -> void:
 		return   # co-op: each player's own profile decides their egg slot (MapRoot._apply_coop_egg_slots)
 	# Permanent Map 1 reward: an extra perk slot (cap + 1) once the main egg has been completed on this profile.
 	var rewards: Dictionary = ProfileSave.profile.get("egg_rewards", {})
+	var has_slot := bool(rewards.get("map01_perk_slot_5", false)) or bool(rewards.get("map01_requiem", false))
 	for pid: int in GameState.player_ids:
-		if GameState.map_id == &"map01_kaltenbrunn" and bool(rewards.get("map01_perk_slot_5", false)):
+		if (GameState.map_id == &"map01_kaltenbrunn" or not GameState.world_links.is_empty()) and has_slot:
 			PerkManager._bonus_slots[pid] = 1
 		else:
 			PerkManager._bonus_slots.erase(pid)
@@ -76,6 +77,8 @@ func clear() -> void:
 
 func load_quest(path: String) -> StringName:
 	var def: Dictionary = GLData.load_json(path)
+	if not GameState.world_links.is_empty():
+		def = preload("res://gravelight/world/front_valley.gd").quest(def,GameState.world_links)
 	var errors: PackedStringArray = validate(def)
 	if not errors.is_empty():
 		push_error("Quest %s invalid: %s" % [path, ", ".join(errors)])
@@ -743,7 +746,17 @@ func summon_boss(enemy_id: StringName, at: Vector3) -> void:
 	if dir == null:
 		return
 	if dir is ZombieDirector and enemy_id in [&"foreman", &"screamer", &"der_kielholer", &"testpilot"]:
-		(dir as ZombieDirector).summon_mobile(enemy_id, self)
+		var anchor := Vector3.INF
+		if not GameState.world_links.is_empty():
+			# The party may be split by hundreds of metres. Use the survivor by
+			# the calling bell or Heartstorm, keeping the usual placement checks.
+			var nearest := INF
+			for player: Player in (dir as ZombieDirector)._alive_players():
+				var d := player.global_position.distance_squared_to(at)
+				if d < nearest:
+					nearest = d
+					anchor = player.global_position
+		(dir as ZombieDirector).summon_mobile(enemy_id, self, Callable(), anchor)
 		return
 	if dir.has_method("summon_boss"):
 		dir.call("summon_boss", enemy_id, at)

@@ -32,6 +32,8 @@ const CLANKS: PackedFloat32Array = [0.17, 0.36, 0.53, 0.68, 0.8, 0.9, 0.97]
 @export var offer_seconds: float = 15.0
 ## Map 0 (T-032): the cellar Crucible waits for the cellar lever, like the Helvetia machines beside it.
 @export var needs_power: bool = false
+## Only the Core Vault furnace can accept Requiem's shard and start its holdout.
+var requiem := true
 
 var phase: Phase = Phase.IDLE
 var _t: float = 0.0
@@ -358,7 +360,7 @@ func _process(delta: float) -> void:
 
 ## Requiem quest targets: placing the Nachtglas shard (step 8) and starting the Heartstorm (step 9).
 func _quest_target() -> StringName:
-	if phase != Phase.IDLE:
+	if not requiem or phase != Phase.IDLE:
 		return &""
 	if QuestManager.interact_ready(&"crucible_shard"):
 		return &"crucible_shard"
@@ -463,7 +465,7 @@ func _forge(fed_by: int, result: String, tier: int = 1, kit: Array = [], finish:
 
 ## The shard glows brighter with every Totenglocke kill near the heart (10-stage ramp).
 func _quest_glow() -> void:
-	if phase != Phase.IDLE or _glow == null:
+	if not requiem or phase != Phase.IDLE or _glow == null:
 		return
 	var q: StringName = &"map01_requiem"
 	if QuestManager.is_active(q, &"s8b_charge"):

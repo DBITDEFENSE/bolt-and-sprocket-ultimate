@@ -1,6 +1,8 @@
 # PROGRESS
 
-RESUME HERE: 2026-12-17. One Front section 2 on u39-02. Continue section 3 in .wt/u39-03 from docs/u39/PLAN.md. Attach Kaltenbrunn once, cut both gates, connect road and train, test a split host and peer. Reconcile playtest validation fixes before release. Check .smoke_logs/preflight_ethan209/summary.json in the gravelight checkout before merging.
+RESUME HERE: 2026-12-17. Section 3 on u39-03. Continue with air travel on u39-04 in .wt/u39-04. See docs/WORLD_LINKS.md and docs/u39/PLAN.md. Check .wt/u39-03/.smoke_logs/before39.out for the ongoing seed 39 soak, .smoke_logs/ethan209.out and ethanSuite2.out in gravelight for the base gate. Pull follow-up bot fixes through from playtest/ethan-crossroads before release.
+
+Section 3 T-459 to T-462. Road, train, bot regroups, two-peer train and split horde, four slots and 10 targeted unit tests passed. Room for improvement remains in frame times and the scenery transition. Classics are the default. See docs/u39/SECTION_3.md.
 
 Section 2 T-452 through T-454. Three duel smokes, Deep ritual, targeted guard and claim tests, bot descent with gunfire through all three and loopback arrival, warning and clear checks passed. See docs/u39/wiki.md. The cast still uses the licensed bodies in morning/NEEDS_DEVIN.md. Four-person duration and performance are unverified.
 

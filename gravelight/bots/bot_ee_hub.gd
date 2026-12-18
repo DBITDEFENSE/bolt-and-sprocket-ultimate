@@ -184,6 +184,8 @@ func step_of_node(node: Node) -> Array:
 
 ## Can this brain do the step now? {"ok", "code", "reason", "as"}.
 func try_brain(b: BotBrain, qid: StringName, sid: StringName, t: Dictionary, ordered: bool, focus: Node) -> Dictionary:
+	if is_instance_valid(b.player.carry) and b.player.carry.is_in_group(&"front_train"):
+		return {"ok": false, "code": "wait", "reason": "Still on the mine train.", "as": ""}
 	if b.player.spectating or b.player.downed or not b.player.is_alive():
 		return {"ok": false, "code": "down", "reason": "%s is down." % Net.display_name(b.player.player_id), "as": ""}
 	var ctx: Dictionary = {"mode": mode(), "ordered": ordered, "active": QuestManager.is_active(qid, sid), "done": QuestManager.is_step_done(qid, sid),
@@ -365,6 +367,8 @@ func _process(delta: float) -> void:
 		_sweep_due = true
 	_pick_t -= delta
 	if _pick_t <= 0.0:
+		if squad.map != null and squad.map.one_front and NavigationServer3D.map_get_iteration_id(squad.map.get_world_3d().navigation_map) == 0:
+			return # Joined navigation still awaits its first sync.
 		_pick_t = float(c.get("pick_every_s", 1.0))
 		if mode() == "full":
 			_full_partner()
@@ -554,6 +558,8 @@ func _full_partner() -> void:
 			return
 		if b2.ee == null or b2.ee.active() or b2.player.downed or b2.player.spectating or _reviving(b2):
 			continue
+		if is_instance_valid(b2.player.carry) and b2.player.carry.is_in_group(&"front_train"):
+			continue   # Rail travel has no navmesh for shopping or quest itineraries.
 		if b2.player.is_companion:
 			continue   # Jakub stays at the side of the one he covers: egg work only when asked
 		if b2.mark != null and b2.mark.active():

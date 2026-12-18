@@ -13,6 +13,8 @@ extends RefCounted
 ## The camera's far plane is 400 m, so nothing here is further than ~345 m from CENTER.
 
 const DEFAULT_CENTER: Vector2 = Vector2(12.0, 20.0)
+const FrontRelief := preload("res://gravelight/world/landscape/front_relief.gd")
+static var front: FrontRelief
 ## Where bearings and radii are measured from. Map 0's plot by default; Kaltenbrunn's landscape (U10 section 5, T-161)
 ## moves it to its own yard with use_profile() and the next Landscape.build() on Map 0 puts it back (reset_profile()).
 static var CENTER: Vector2 = DEFAULT_CENTER
@@ -82,6 +84,7 @@ static var _n_far: FastNoiseLite
 
 
 static func use_profile(center: Vector2, h: Callable, crest: Callable) -> void:
+	front = null
 	CENTER = center
 	height_fn = h
 	crest_fn = crest
@@ -89,7 +92,8 @@ static func use_profile(center: Vector2, h: Callable, crest: Callable) -> void:
 	STRIP_ON = false
 
 
-static func reset_profile() -> void:
+static func reset_profile(cut: FrontRelief = null) -> void:
+	front = cut
 	CENTER = DEFAULT_CENTER
 	height_fn = Callable()
 	crest_fn = Callable()
@@ -135,6 +139,8 @@ static func _u(n: FastNoiseLite, x: float, z: float) -> float:
 ## STRIP_RAMP_X + 20, or on a map with its own profile). `drop` lowers it (the far and ridge meshes lie 0.6 m under
 ## the airfield's floor, the near terrain 0.05 m like its annex hole).
 static func strip_cap(x: float, z: float, drop: float = 0.0) -> float:
+	if front != null and x > 0.0:
+		return front.cap(x, z) - drop
 	if not STRIP_ON or x > STRIP_RAMP_X + 20.0:
 		return INF
 	var across: float = maxf(0.0, maxf(STRIP_Z.x - z, z - STRIP_Z.y))
@@ -156,6 +162,8 @@ static func slab_distance(x: float, z: float) -> float:
 
 ## True when (x, z) is on the slab or an annex (the terrain grid drops its quads there).
 static func on_flat(x: float, z: float) -> bool:
+	if front != null and front.open_shaft(Vector2(x,z)):
+		return true  # Do not roof over the lift and maintenance stairwell.
 	if x > SLAB_MIN.x and x < SLAB_MAX.x and z > SLAB_MIN.y and z < SLAB_MAX.y:
 		return true
 	for r: Rect2 in ANNEX:
@@ -324,7 +332,8 @@ static func build_grid() -> ArrayMesh:
 				var r: float = radius(mid.x, mid.z)
 				if r > GRID_R:
 					continue
-				if (surf == 0) != (r < NEAR_R):
+				var close := r < NEAR_R or (front != null and front.cap(mid.x, mid.z) < 8.0)
+				if (surf == 0) != close:
 					continue
 				var k: int = j * n + i
 				idx.append_array([k, k + 1, k + n + 1, k, k + n + 1, k + n])
@@ -704,6 +713,29 @@ static func highest_ground(r_max: float, step: float = 10.0) -> Vector3:
 			z += step
 		x += step
 	return best
+
+## A sector of the actual flight lattice beyond the ridge rings. The joined
+## east strip sits over that sector even when a ground camera is active.
+static func build_east_approach() -> ArrayMesh:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const ROWS := 25
+	const FIRST := 40
+	for s: int in range(FIRST, 136):
+		var direction := dir_of(360.0 * float(s) / float(FAR_SEGS))
+		for k: int in ROWS:
+			var p := Vector3(CENTER.x, 0, CENTER.y) + direction * far_ring_r(k)
+			p.y = far_height(p.x, p.z)
+			surface.set_color(Color.BLACK)
+			surface.add_vertex(p)
+			if s > FIRST and k > 0:
+				var a := (s - FIRST - 1) * ROWS + k - 1
+				var b := a + ROWS
+				for idx: int in [a, a + 1, b + 1, a, b + 1, b]:
+					surface.add_index(idx)
+	surface.generate_normals()
+	return surface.commit()
+
 
 ## The west strip reaches past both ridge rings. Continue the snow beneath
 ## the trees and approach lamps while on foot. Flight supplies its own mesh.

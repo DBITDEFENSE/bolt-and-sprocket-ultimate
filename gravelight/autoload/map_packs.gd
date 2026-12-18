@@ -16,6 +16,8 @@ signal pack_ready(pack: String, ok: bool)
 const MANIFEST: String = "packs/manifest.json"
 ## map id -> scene path, for callers that hold a scene (the map select, Net, Campaign.travel)
 const SCENE_MAP: Dictionary = {
+	"res://gravelight/maps/front_inn.tscn": "front_inn",
+	"res://gravelight/maps/front_valley.tscn": "front_valley",
 	"res://gravelight/maps/map00_crossroads/map00.tscn": "map00_crossroads",
 	"res://gravelight/maps/map01_kaltenbrunn/map01.tscn": "map01_kaltenbrunn",
 	"res://gravelight/maps/map02_totenhafen/map02.tscn": "map02_totenhafen",
@@ -109,6 +111,10 @@ func ensure(map_or_scene: String) -> bool:
 		return ResourceLoader.exists(scene) or scene == ""
 	if not await _load_manifest():
 		return ResourceLoader.exists(scene)
+	if map_id_of(map_or_scene) in ["front_inn","front_valley"]:
+		if not await ensure("map00_crossroads"):
+			return false
+		return await ensure("map01_kaltenbrunn")
 	var need: Array = (manifest.get("maps", {}) as Dictionary).get(map_id_of(map_or_scene), [])
 	for pack: Variant in need:
 		if not await _mount(str(pack), true):

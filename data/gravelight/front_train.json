@@ -1,0 +1,20 @@
+{
+  "names": ["East Galleries", "Salt Chapel"],
+  "platform_offsets": [[-2.0,0,0],[3.0,0,0]],
+  "boarding_s": 5.0,
+  "bot_call_m": 16.0,
+  "bot_board_m": 4.0,
+  "sync_s": 0.2,
+  "call_s": 10.0,
+  "clearance_m": 4.4,
+  "car_spacing_m": 3.56,
+  "deck_m": 0.46,
+  "attack_windows": [0.19,0.60],
+  "climb_s": 1.25,
+  "defend_s": 5.7,
+  "attack_delay_s": 1.9,
+  "hit_damage": 16.0,
+  "max_boarders": 2,
+  "lamp_spacing_m": 10.0,
+  "track": {"width":5.9, "height":4.3, "sleeper_gap":0.76}
+}

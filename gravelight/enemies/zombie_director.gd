@@ -21,6 +21,7 @@ var zone_bits: Dictionary = {}     # zone_id -> layer bit index (1-based, like t
 var always_bits: int = 0           # layers that are always walkable (outside, closets)
 var adjacency: Dictionary = {}     # zone_id -> Array[StringName]
 
+var _front := preload("res://gravelight/world/front_pressure.gd").new()
 var _pool: Array[Zombie] = []
 var _free: Array[Zombie] = []
 var _spawn_t: float = 0.0
@@ -83,7 +84,7 @@ func _ready() -> void:
 		cousins.director = self
 		add_child(cousins)
 	if not puppet_mode:
-		homage = HomageEncounter.make_for(GameState.map_id)
+		homage = HomageEncounter.make_for(GameState.map_id if GameState.world_links.is_empty() else &"map01_kaltenbrunn")
 		if homage != null:
 			homage.director = self
 			add_child(homage)
@@ -184,6 +185,8 @@ func _physics_process(delta: float) -> void:
 		if RoundManager.state == RoundManager.State.BREAK and living_count() > 0:
 			_update_stranded(delta)
 		return
+	if not GameState.world_links.is_empty():
+		_front.tick(self,delta,_pool,GameState.world_links)
 	if _boss_pending >= 0.0:
 		_boss_pending -= delta
 		if _boss_pending < 0.0:
@@ -373,7 +376,7 @@ func _ecfg(enemy_id: StringName) -> Dictionary:
 
 func _map_allows(enemy_id: StringName) -> bool:
 	var maps: Array = _ecfg(enemy_id).get("maps", [])
-	return maps.is_empty() or maps.has(String(GameState.map_id))
+	return maps.is_empty() or maps.has(String(GameState.map_id)) or (not GameState.world_links.is_empty() and maps.has("map01_kaltenbrunn"))
 
 
 func _count(enemy_id: StringName) -> int:
@@ -750,36 +753,47 @@ func _update_flicker(delta: float) -> void:
 
 # ---------------------------------------------------------------- bosses / screamer
 
-func boss_spawn_point(radius: float = 0.5, height: float = 2.3) -> Vector3:
+func boss_spawn_point(radius: float = 0.5, height: float = 2.3, anchor: Vector3 = Vector3.INF) -> Vector3:
 	var cfg: Dictionary = GLData.table("rounds").get("boss_spawn", {})
 	var near := maxf(radius + 1.0, float(cfg.get("min_m", 5.0)))
 	var far := maxf(near + 0.5, float(cfg.get("max_m", 11.0)))
-	return NearSpawn.find(self, near, far, radius, height, bool(cfg.get("prefer_hidden", true)), true)
+	return NearSpawn.find(self, near, far, radius, height, bool(cfg.get("prefer_hidden", true)), true, anchor)
 
 
-func _mobile_point(id: StringName) -> Vector3:
+func _mobile_point(id: StringName, anchor: Vector3 = Vector3.INF) -> Vector3:
 	if id == &"screamer":
-		return boss_spawn_point(0.4, 1.9)
+		return boss_spawn_point(0.4, 1.9, anchor)
 	if id != &"foreman":
 		return boss_spawn_point()
-	var at := boss_spawn_point(0.48, 3.2)
+	var at := boss_spawn_point(0.48, 3.2, anchor)
 	if at == Vector3.INF:
 		# The Foreman can duck under lintels and low mine ceilings.
-		at = boss_spawn_point(0.48, 1.9)
+		at = boss_spawn_point(0.48, 1.9, anchor)
 	return at
 
 
 # Quest and act triggers can fire before navigation has synced. Avoid
 # consuming an encounter or placing a boss inside a wall on that frame.
-func summon_mobile(id: StringName, owner_node: Node, spawned: Callable = Callable()) -> void:
-	var at := _mobile_point(id)
+func summon_mobile(id: StringName, owner_node: Node, spawned: Callable = Callable(), anchor: Vector3 = Vector3.INF) -> void:
+	var at := _mobile_point(id,anchor)
 	if at == Vector3.INF:
 		RoundManager.stage(owner_node, true)
 		while at == Vector3.INF:
 			await get_tree().create_timer(0.5, false, true).timeout
 			if not is_inside_tree() or not is_instance_valid(owner_node):
 				return
-			at = _mobile_point(id)
+			# A player may have moved since the quest signal. Keep the retry
+			# near the same district when possible, and never hold a deserted room.
+			if anchor.is_finite():
+				var best := INF
+				var next := Vector3.INF
+				for p: Player in _alive_players():
+					var gap := p.global_position.distance_squared_to(anchor)
+					if gap < best:
+						next = p.global_position
+						best = gap
+				anchor = next
+			at = _mobile_point(id,anchor)
 		RoundManager.stage(owner_node, false)
 	var actor := summon_boss(id, at)
 	if spawned.is_valid():
@@ -1035,7 +1049,18 @@ func _spawn_seen(at: Vector3, observers: Array[Player]) -> bool:
 	return false
 
 
+func _near_marker() -> Vector3:
+	if GameState.world_links.is_empty():
+		return NearSpawn.find(self,6.0,16.0)
+	var cfg: Dictionary = GameState.world_links.horde
+	var point := NearSpawn.find(self,float(cfg.near_m),float(cfg.far_m),0.4,1.8,true,false,_front.anchor)
+	return point if point.is_finite() and _front.serves(point,GameState.world_links) else Vector3.INF
+
 func _spawn_one() -> bool:
+	if not GameState.world_links.is_empty():
+		_front.choose(_alive_players(),_pool,GameState.world_links,1)
+		if _front.target < 0:
+			return false
 	var want_glass: bool = _roll_glasshide()
 	var sp: ZombieSpawn = _choose_spawn(want_glass)
 	if sp == null and want_glass:
@@ -1043,8 +1068,8 @@ func _spawn_one() -> bool:
 		sp = _choose_spawn()
 	# A watched local entry needs another approach immediately. A locked
 	# zone still uses the ordinary timeout. Reserve only after validation.
-	if sp == null and _watched_marker:
-		var safe := NearSpawn.find(self,6.0,16.0)
+	if sp == null and (_watched_marker or not GameState.world_links.is_empty()):
+		var safe := _near_marker()
 		if safe.is_finite() and not _spawn_seen(safe,_alive_players()):
 			var nearby := RoundManager.take_spawn()
 			nearby["variant"] = _pick_variant()
@@ -1067,7 +1092,7 @@ func _spawn_one() -> bool:
 		at = _scatter(at, 0, true)
 		var observers := _alive_players()
 		if at == Vector3.INF or not spawn_spot_ok(at) or _spawn_seen(at, observers):
-			at = NearSpawn.find(self, 6.0, 16.0)
+			at = _near_marker()
 			if at == Vector3.INF or _spawn_seen(at, observers):
 				return false
 	no_spawn_t = 0.0
@@ -1159,6 +1184,8 @@ func _choose_spawn(ground_only: bool = false, any_active: bool = false) -> Zombi
 			continue
 		# FLUGFELD stretches over 400 m. Its far pockets used to carry the
 		# same weight as the closest pocket, even for a slow shambler.
+		if not GameState.world_links.is_empty() and not _front.serves(sp.global_position,GameState.world_links):
+			continue
 		var field_only := not field_players.is_empty() and field_players.size() == living_players.size()
 		if field_only and far_from_all(sp.global_position, field_players, 65.0):
 			continue

@@ -80,12 +80,16 @@ func _collect() -> void:
 	_spots.clear()
 	_machines.clear()
 	for n: Node in get_tree().get_nodes_in_group(&"perk_spots"):
+		if n.is_in_group(&"front_valley_perks"):
+			continue  # Kaltenbrunn has its own cabinets with the same ids as the Inn's.
 		var s: PerkSpot = n as PerkSpot
 		if s != null and (_map == null or _map.is_ancestor_of(s)):
 			_spots[String(s.spot_id)] = s
 	var key: String = str(_map.get("map_id")).get_slice("_", 0) if _map != null else ""
 	var ids: Array = ((rules().get("maps", {}) as Dictionary).get(key, {}) as Dictionary).get("perks", [])
 	for n2: Node in get_tree().get_nodes_in_group(&"perk_machines"):
+		if n2.is_in_group(&"front_valley_perks"):
+			continue
 		var m: PerkMachine = n2 as PerkMachine
 		if m != null and ids.has(String(m.perk_id)) and (_map == null or _map.is_ancestor_of(m)):
 			_machines[String(m.perk_id)] = m

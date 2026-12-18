@@ -585,6 +585,8 @@ func _ensure_shape() -> void:
 # ================================================================== maps
 
 func is_map_unlocked(map_id: StringName) -> bool:
+	if map_id == &"front_inn" or map_id == &"front_valley":
+		return true
 	return (profile.get("maps_unlocked", []) as Array).has(String(map_id))
 
 

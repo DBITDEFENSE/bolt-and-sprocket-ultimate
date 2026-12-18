@@ -18,6 +18,10 @@ const CHARACTERS: Array = [
 	["deacon", "Cpl. Elijah \"Deacon\" Brooks", "761st Tank Battalion mechanic", "Repairs, builds and trap cooldowns 15% faster"],
 	["wren", "Zofia \"Wren\" Nowak", "Polish Home Army sniper", "+10 Scrip (the money you spend in a match) on headshot kills"],
 ]
+const FRONTS: Array = [
+	["front_inn","One Front / Inn", "res://gravelight/maps/front_inn.tscn", "Both districts"],
+	["front_valley","One Front / Kaltenbrunn", "res://gravelight/maps/front_valley.tscn", "Both districts"]
+]
 const MAPS: Array = [
 	["map00_crossroads", "Crossroads Inn", "res://gravelight/maps/map00_crossroads/map00.tscn", "Always open."],
 	["map01_kaltenbrunn", "Kaltenbrunn", "res://gravelight/maps/map01_kaltenbrunn/map01.tscn", "Reach round 10 at the inn, or answer the radio."],
@@ -200,6 +204,11 @@ func _build_maps() -> void:
 	bottom.name = "BottomRow"
 	bottom.add_theme_constant_override("separation", 14)
 	content.add_child(bottom)
+	for place: Array in FRONTS:
+		var join := MenuKit.button(str(place[1]), _start_place.bind(str(place[0])), 18)
+		join.name = str(place[0])
+		join.tooltip_text = "Joined map. Cross on foot or by mine train."
+		bottom.add_child(join)
 	_build_egg_mode(bottom)
 	var note: Node = content.get_node_or_null("BotsNote")   # the bots' paragraph goes under the sheet, so the sheet stays in view
 	if note != null:
@@ -211,7 +220,7 @@ func _build_maps() -> void:
 
 ## The scene of a map of the MAPS table ("" = not built).
 static func scene_of(map_id: String) -> String:
-	for m: Array in MAPS:
+	for m: Array in MAPS + FRONTS:
 		if str(m[0]) == map_id:
 			return str(m[2])
 	return ""

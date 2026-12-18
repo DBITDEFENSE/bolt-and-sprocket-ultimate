@@ -1558,3 +1558,11 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-453 | Bells and prizes**. Replace the planned demolition charge, which is bound to a specific blast wall, with Double Scrip. Give Resupply first to sustain the long descent, then Fortify at the Bottom. Bind progress to lethal damage from a player on this actor and floor. Silent cleanup and a second ring pay no progress.
 
 **T-454 | The egg guard**. The Inn ritual was outside the ten frozen JSON quests. Append one fingerprint for its order, power and echo gates, reward and claim. Keep all prior keys, including Kaltenbrunn's separate melody, byte for byte. Leave timing and gear fitting tunable.
+
+**T-459 | One match**. Keep the Inn as the single match root. Mount the Minehead at (190,0,150) with separate navigation masks, collision, local doors and translated quest positions. Keep both authored egg files and both classic scenes intact.
+
+**T-460 | The freight road**. Bend south of the old spawn pocket at (37,70) and (50,74). Keep the existing 750 Inn gate. The 1,000 freight barrier and 1,250 Minehead gate each open in both directions. Localize a paid mine departure to 500 per train to avoid charging every occupied car.
+
+**T-461 | District budgets**. Keep active collision, navmeshes and authority alive for a split party. Stream static mesh instances out of the tree in small batches and retain the backing resources. Apportion ordinary walkers by standing players, rotating fractional ties. Riders face their own boarding waves.
+
+**T-462 | Story and selection**. Add two starting points beside the classic Solo route and to the lobby. The first crossing plays a local Operator line and HUD cue. Keep the existing campaign's standalone transition until One Front earns the default slot. Offer the Heartstorm quest only at the Core Vault machine.

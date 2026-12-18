@@ -149,6 +149,7 @@ func _ready() -> void:
 	super._ready()
 	ecfg = GLData.table("bosses/map01")
 	bcfg = HomageEncounter.block(ecfg, "paul")
+	bcfg = preload("res://gravelight/world/front_valley.gd").paul(bcfg, GameState.world_links)
 	_arena = bcfg.get("arena", {})
 	rage = PaulRage.new(bcfg.get("rage", {}))
 	# T-232: the base built the kit from the Cousins' table (his block lives in map01.json): give it his dread block
@@ -1132,7 +1133,8 @@ func _special(delta: float) -> void:
 	match _special_id:
 		"arrive":
 			var ka: float = clampf(_bt / _arrive_s, 0.0, 1.0)
-			global_position = _leap_from.lerp(_leap_to, ka) + Vector3.UP * sin(ka * PI) * 3.0
+			var arc := 0.0 if _leap_from == _leap_to else 3.0
+			global_position = _leap_from.lerp(_leap_to, ka) + Vector3.UP * sin(ka * PI) * arc
 			velocity = Vector3.ZERO
 			if ka >= 1.0:
 				global_position = _leap_to
@@ -1481,6 +1483,15 @@ func _in_yard(p: Vector3) -> bool:
 ## True when the target is down in the depths and he is up top (or the other way round) and the lift shaft is the
 ## way: he drops the 40 m into F's lift mouth with the crater (or leaps back up it).
 func _wants_shaft(p: Vector3) -> bool:
+	if not GameState.world_links.is_empty():
+		# A descent into the Inn's Deep also crosses this height threshold.
+		# Only use the Kaltenbrunn shaft for a chase within that district.
+		var r: Array = GameState.world_links.valley_rect
+		var mine := Rect2(r[0],r[1],r[2],r[3])
+		if not mine.has_point(Vector2(p.x,p.z)) or not mine.has_point(Vector2(global_position.x,global_position.z)):
+			return false
+		if not GameState.is_zone_open(&"E_LIFT"):
+			return false
 	var top: Array = _arena.get("lift_top", [])
 	var bottom: Array = _arena.get("lift_bottom", [])
 	if top.size() < 3 or bottom.size() < 3:
@@ -1813,6 +1824,11 @@ func _tick_retreat(delta: float) -> void:
 		if not _retreat_roared and _bt > 0.3:
 			_retreat_roared = true
 			sfx("paul_roar", 4.0, 0.85)
+		return
+	if not GameState.world_links.is_empty() and _bt < 3.5 and global_position.distance_to(hf) > 45.0:
+		# He cannot fly back through the whole Inn or the mine roof.
+		BossFx.burst("dust", global_position, get_tree(), 4.0, 2.6)
+		_vanish()
 		return
 	if _bt < 3.5:
 		global_position = global_position.lerp(top, clampf(delta * 1.6, 0.0, 1.0))

@@ -1,0 +1,10 @@
+{
+  "_doc": "Clearance in metres. Distances include terrain vertex spacing, plus the width of trees and road shoulders. Open shafts are in Kaltenbrunn's local X,Z frame.",
+  "road_cut_m": 20.0,
+  "road_props_m": 15.0,
+  "shelf_pad_m": 12.0,
+  "strip_pad_m": 38.0,
+  "approach_slope": 0.035,
+  "bank_slope": 0.65,
+  "shafts": [[-20,45,20,15],[20,45,10,15]]
+}

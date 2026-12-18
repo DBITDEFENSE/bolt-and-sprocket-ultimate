@@ -11,6 +11,10 @@ extends Node3D
 ## survivor), an offline NetMatch as the local co-op session (last stand, revives, bleed-out, spectate) and a
 ## BotSquad that drives them. Round scaling counts a bot as bots.json scaling.bot_player_weight of a player.
 
+@export var one_front := false
+@export var valley_start := false
+var links: Dictionary = {}
+var valley: Node3D
 @export var map_id: StringName = &"map00_crossroads"
 @export var display_name: String = "Crossroads Inn"
 @export var start_zone: StringName = &"TAPROOM"
@@ -63,13 +67,29 @@ func clamp_inside(p: Vector3, margin: float = 1.5) -> Vector3:
 	return q
 
 
+func joined_chart(source: MapData) -> MapData:
+	if not one_front:
+		return source
+	return preload("res://gravelight/world/front_chart.gd").compose(source,links)
+
+func _reset_world() -> void:
+	GameState.reset_match(map_id, display_name, start_zone)
+	if one_front:
+		GameState.world_links = links
+		GameState.open_zones[&"A_MINEHEAD"] = true
+
 func _enter_tree() -> void:
 	# UPDATE 28 (T-384): the match state is this map's before any of its nodes' _ready reads it. A map's children are
 	# ready before its root, so the reset in _ready came after every lever, tonic machine, door, jukebox and the Kranich's
 	# cabin had read the map before's GameState.power_on: a map loaded after one with the power on showed its tonic
 	# panels lit, its powered doors green, its lever's EIN lamp and the Kranich's cabin lamps burning. (_ready resets
 	# again, so what runs after the children is unchanged.)
-	GameState.reset_match(map_id, display_name, start_zone)
+	if one_front:
+		links = GLData.load_json("res://data/gravelight/world_links.json")
+	_reset_world()
+	if one_front:
+		valley = preload("res://gravelight/world/front_valley.gd").mount(self, links)
+		preload("res://gravelight/world/front_road.gd").build(self, links.road, valley)
 	LookGrade.attach_scene(self)   # UPDATE 12 (T-208): the grade's `lights` block before any lamp script caches its energy
 
 
@@ -110,7 +130,7 @@ func _ready() -> void:
 	LookGrade.attach(self)   # UPDATE 12 (T-207): the map's colour grade, data/look/<map_id>.json, on its Environment
 	get_tree().paused = false
 	_online = Net.is_online() and Net.in_match
-	GameState.reset_match(map_id, display_name, start_zone)   # (again: T-384 does it in _enter_tree for the children)
+	_reset_world()   # (again: T-384 does it in _enter_tree for the children)
 	GameState.apply_act_physics(RoundManager.act_block_of(map_id))   # Map 4 Act IV: gravity scale, slides, vacuum (T-112)
 	GameState.bot_ids = []
 	for n: Node in get_tree().get_nodes_in_group(&"bake_only"):
@@ -137,7 +157,7 @@ func _ready() -> void:
 	add_child(director)
 	if not nav_zone_bits.is_empty():
 		director.configure_navigation(nav_zone_bits, nav_always_bits, zone_adjacency)
-	ClimbLink.spawn_all(self, map_id, nav_zone_bits)   # authored climb volumes from the map's json (MZ, T-041)
+	ClimbLink.spawn_all(self, map_id, {} if one_front else nav_zone_bits)   # authored climb volumes from the map's json (MZ, T-041)
 	LadderClimb.spawn_all(self, map_id)   # the ladders players climb (T-229), and the zip lines
 	ZipLine.spawn_all(self, map_id)
 	Horse.spawn_all(self, map_id)   # T-240: the rideable horse (the map json's "horses" rows)
@@ -164,6 +184,9 @@ func _ready() -> void:
 		var loft := preload("res://gravelight/world/choir_loft.gd").new()
 		loft.name = "ChoirLoft"
 		add_child(loft)
+	if one_front:
+		preload("res://gravelight/world/front_train.gd").build(self, links.train)
+		preload("res://gravelight/world/front_stream.gd").attach(self, links)
 	MapState.attach(self, map_id)   # what the minimap / pause map know this match (Update 04, T-065)
 	hud = Hud.new()
 	add_child(hud)
@@ -228,7 +251,7 @@ func _ready() -> void:
 	Campaign.restore_quests(self)   # UPDATE 07 (T-114): the egg's progress from the act before
 	_init_crate()
 	_spawn_intel.call_deferred()
-	if Campaign.active:
+	if Campaign.active and not one_front:
 		ExfilPoint.spawn(self)   # the campaign's exfil beacon, from this map's json "exfil" block (T-033)
 	var extraction := preload("res://gravelight/world/extraction/extraction.gd").new()
 	extraction.name = "Extraction"
@@ -392,6 +415,10 @@ func _spawn_players() -> void:
 
 ## Spawn marker for a player id: PlayerSpawn<pid> when the map has one, else the first marker.
 func spawn_transform(pid: int) -> Transform3D:
+	if one_front and valley_start:
+		var starts: Array = links.valley_spawns
+		var s: Array = starts[(pid - 1) % starts.size()]
+		return valley.global_transform * Transform3D(Basis.IDENTITY, Vector3(s[0],s[1],s[2]))
 	var spawns: Array[Node] = get_tree().get_nodes_in_group(&"player_spawns")
 	if spawns.is_empty():
 		var n: Node3D = get_node_or_null("PlayerSpawn1") as Node3D
@@ -405,7 +432,7 @@ func spawn_transform(pid: int) -> Transform3D:
 
 ## Co-op: each player's own profile decides their Map 1 egg perk slot (the roster carries it), D-069.
 func _apply_coop_egg_slots() -> void:
-	if not Net.is_host() or map_id != &"map01_kaltenbrunn":
+	if not Net.is_host() or (not one_front and map_id != &"map01_kaltenbrunn"):
 		return
 	for pid: int in GameState.player_ids:
 		if bool((Net.roster.get(pid, {}) as Dictionary).get("egg_slot", false)):
@@ -497,6 +524,8 @@ func _init_crate() -> void:
 
 
 func _exit_tree() -> void:
+	if one_front and is_same(GameState.world_links,links):
+		GameState.world_links = {}
 	RoundManager.stop()
 	AudioDirector.stop_all_music()
 	if GLBus.player_downed.is_connected(_on_player_downed):

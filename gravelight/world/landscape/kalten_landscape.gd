@@ -25,6 +25,18 @@ var cable_tower_b: Vector3 = Vector3.ZERO
 var siren_node: Node3D
 var siren_lamp: OmniLight3D
 var tree_counts: Dictionary = {}
+var district_only := false
+
+
+func _ready() -> void:
+	if not district_only:
+		super._ready()
+		return
+	# The Inn owns the sky and altitude profile. Retain local landmarks and
+	# replace the old buried rail line with the actual junction on the road.
+	set_process(false)
+	_build_siren()
+	_build_cable_car.call_deferred()
 
 
 func build() -> void:
@@ -280,7 +292,14 @@ func _build_cable_car() -> void:
 	var ha: float = KaltenTerrain.height(KaltenTerrain.CABLE_A.x, KaltenTerrain.CABLE_A.z)
 	var hb: float = KaltenTerrain.height(KaltenTerrain.CABLE_B.x, KaltenTerrain.CABLE_B.z)
 	cable_tower_a = _lattice_tower(g, Vector3(KaltenTerrain.CABLE_A.x, ha, KaltenTerrain.CABLE_A.z), KaltenTerrain.TOWER_H, 0.0)
-	cable_tower_b = _lattice_tower(g, Vector3(KaltenTerrain.CABLE_B.x, hb, KaltenTerrain.CABLE_B.z), KaltenTerrain.TOWER_H, 0.0)
+	var foot := Vector3(KaltenTerrain.CABLE_B.x, hb, KaltenTerrain.CABLE_B.z)
+	if district_only:
+		# Bring the far pylon forward of the Inn's first ridge and seat it on
+		# the same heightfield as the pilot sees, clear of the east approach.
+		foot = Vector3(110, 0, -96)
+		var at := to_global(foot)
+		foot.y = LandscapeTerrain.ground_height(at.x, at.z) - at.y - 0.4
+	cable_tower_b = _lattice_tower(g, foot, KaltenTerrain.TOWER_H, 0.0)
 	var iron: Material = Mats.get_mat("iron")
 	for off: float in [-1.1, 1.1]:   # the two ropes (the sheaves sit at x = +-1.1 on the crossarm; the span runs oblique, so offset along x)
 		var a: Vector3 = cable_tower_a + Vector3(off, -0.3, 0)
@@ -307,6 +326,8 @@ func _build_cable_car() -> void:
 		Props.block(cable_pivot, Vector3(-1.53, -4.8, z - 0.45), Vector3(-1.49, -4.0, z + 0.45), "iron", false)
 	Props.block(cable_pivot, Vector3(1.47, -5.6, 0.95), Vector3(1.6, -4.0, 1.85), "iron", false)      # the door, ajar
 	Props.block(cable_pivot, Vector3(-1.6, -5.9, -2.1), Vector3(1.6, -5.7, 2.1), "iron")              # the floor
+	if district_only:
+		_batch(g)  # This static silhouette needs no individual tower strut draws.
 
 
 # ================================================================== the minehead siren

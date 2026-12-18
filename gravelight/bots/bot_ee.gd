@@ -621,6 +621,10 @@ func preview(qid: StringName, sid: StringName, t: Dictionary, ordered: bool, foc
 		return {"ok": false, "code": "done", "do": d}
 	if d == "use":
 		var n: Node3D = p.get("node") as Node3D
+		# Do not ask for a walking path between disconnected map halves.
+		# Once both road gates are open the normal quest planner can cross.
+		if n != null and brain.front != null and not brain.front.connected(n.global_position):
+			return {"ok": false, "code": "unreachable", "do": d}
 		if n != null and brain.stand_point(n) == Vector3.INF and _blocking_door(n.global_position) == null:
 			return {"ok": false, "code": "unreachable", "do": d}
 	var out: Dictionary = p.duplicate()

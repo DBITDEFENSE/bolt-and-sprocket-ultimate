@@ -21,6 +21,7 @@ var bot_ids: Array[int] = []
 ## The objective planner on one bot (data/gravelight/bots.json "local_ai"): "off", "scripted" (its own scores)
 ## or "local" (a local LLM through Ollama picks, the scores are the fallback).
 var bot_ai_mode: String = "off"
+var world_links: Dictionary = {}  # Populated for a joined match only.
 var power_on: bool = false
 var open_zones: Dictionary = {}    # zone_id -> true
 var flags: Dictionary = {}         # e.g. {&"crate_has_moved": true}
@@ -65,6 +66,7 @@ func reset_match(new_map_id: StringName, display_name: String, start_zone: Strin
 	phase = Phase.PLAYING
 	if _in_range() and traits_enabled() and range_abilities().has(character_id):
 		range_ability = character_id
+	world_links = {}
 	power_on = false
 	flags.clear()
 	_flag_holders.clear()

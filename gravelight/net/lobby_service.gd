@@ -187,14 +187,14 @@ static func validate_lobby(row: Dictionary) -> String:
 
 
 static func map_scene(map_id: String) -> String:
-	for m: Array in MenuCharacter.MAPS:
+	for m: Array in MenuCharacter.MAPS + MenuCharacter.FRONTS:
 		if str(m[0]) == map_id:
 			return str(m[2])
 	return ""
 
 
 static func map_name(map_id: String) -> String:
-	for m: Array in MenuCharacter.MAPS:
+	for m: Array in MenuCharacter.MAPS + MenuCharacter.FRONTS:
 		if str(m[0]) == map_id:
 			return str(m[1])
 	return map_id
@@ -623,7 +623,7 @@ func set_map_vote(on: bool) -> void:
 ## The vote's maps: `host_map` first, then others the host has unlocked, drawn per lobby code (stable while it's open).
 func vote_maps(host_map: String) -> Array:
 	var pool: Array = []
-	for m: Array in MenuCharacter.MAPS:
+	for m: Array in MenuCharacter.MAPS + MenuCharacter.FRONTS:
 		if str(m[2]) != "" and ProfileSave.is_map_unlocked(StringName(m[0])):
 			pool.append(str(m[0]))
 	return LobbyRules.vote_choices(host_map, pool, int(LobbyRules.cfg().get("vote_maps", 3)), hash(str(current.get("code", ""))))
