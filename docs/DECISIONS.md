@@ -1558,3 +1558,5 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-491 | Flood and boarding isolation**. Disable the squad during isolated trap and wading measurements, then restore all teammates before the live waves. Verify that the threaded Act II resource is actually ready before exiting the Act I scene.
 
 **T-495 | Rail yard clearance**. Reverse just the rail yard's fine print mounting side. This keeps all eight outdoor machines outside the horse exclusion radius without moving the machine or rail.
+
+**T-496 | Lakebed burrow formation**. Validate actual navmesh snaps against the lake and the 6-12 m ring. Retry up to twelve bearings before retaining the previous burrow. Keep the real round-robin assignments and specify isolated and two-player cases.

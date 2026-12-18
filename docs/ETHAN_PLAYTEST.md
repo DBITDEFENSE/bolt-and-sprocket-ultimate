@@ -325,3 +325,7 @@ The pinned map02 smoke measured a x1.00 walker without checking whether it survi
 ## Rail yard clearance
 
 gravelight/maps/map01_kaltenbrunn/map01.tscn and gravelight/tools_src/gen_map01.gd now face the yard plate north. Repeated smoke_map_detail for map01 at seed 297517881. Packmule clearance 3.0 m, 27/27 checks with three leaked objects at shutdown.
+
+## Lakebed burrow formation
+
+gravelight/world/map04/groom_controller.gd, data/gravelight/map04c.json and gravelight/tools_src/smoke_map04c.gd. The old test assumed one player while teammates moved onto the salt. Clamping a point by a berm could also violate the targeting radius. smoke_map04c passed twice through the Act IV transition, with 6/6 burrows around one player, then three for each person. The existing ObjectDB shutdown warning remained.

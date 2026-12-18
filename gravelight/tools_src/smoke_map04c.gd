@@ -171,6 +171,48 @@ func _run_rounds_until(target: int, seconds: float) -> float:
 	return t
 
 
+func _check_burrows() -> void:
+	# The six points are shared round-robin with every survivor on the lake.
+	# Keep the bots at the wreck for one real update, then stage a split squad.
+	var parked := {}
+	var teammate: Player
+	for ally: Player in get_tree().get_nodes_in_group(&"players"):
+		if ally == _p:
+			continue
+		parked[ally] = [ally.global_position, ally.process_mode]
+		ally.process_mode = Node.PROCESS_MODE_DISABLED
+		ally.global_position = (_map as MapRoot).spawn_transform(ally.player_id).origin
+		if ally.is_bot and ally.is_alive():
+			teammate = ally
+	await _tp(Vector3(10.0, 0.2, 30.0), 0.0)
+	await _secs(3.6)
+	var near_me := 0
+	var points: Array[Node3D] = []
+	for n: Node in get_tree().get_nodes_in_group(&"zombie_spawns"):
+		if n.name.begins_with("Catwalk_B_LAKEBED"):
+			var at := (n as Node3D).global_position
+			points.append(n as Node3D)
+			var d := Vector2(at.x - 10.0, at.z - 30.0).length()
+			if d >= 5.0 and d <= 13.0:
+				near_me += 1
+	_check(near_me >= 5, "the burrow points moved to 6-12 m of the player on the salt (%d of 6)" % near_me)
+	var mine := 0
+	var theirs := 0
+	if teammate != null:
+		teammate.global_position = Vector3(-30, 0.05, 30)
+		_gc._tick_burrows(3.6)
+		for point in points:
+			var pos := point.global_position
+			var a := Vector2(pos.x - 10, pos.z - 30).length()
+			var b := Vector2(pos.x + 30, pos.z - 30).length()
+			mine += int(a >= 6.0 and a <= 12.0)
+			theirs += int(b >= 6.0 and b <= 12.0)
+	_check(points.size() == 6 and mine == 3 and theirs == 3, "the six burrows split between players on the salt (%d/%d)" % [mine, theirs])
+	for ally: Player in parked:
+		ally.global_position = parked[ally][0]
+		ally.process_mode = parked[ally][1]
+
+
 func _run() -> void:
 	await _frames(40)
 	_p = _map.get_node("Player1") as Player
@@ -310,16 +352,7 @@ func _run() -> void:
 	# --- 5. the act's dead, driven directly
 	RoundManager.debug_set_round(24)   # act round 4: every kind is in season
 	RoundManager.stop()
-	# the burrow points walk toward a player on the salt
-	await _tp(Vector3(10.0, 0.2, 30.0), 0.0)
-	await _secs(3.6)
-	var near_me: int = 0
-	for n4: Node in get_tree().get_nodes_in_group(&"zombie_spawns"):
-		if n4.name.begins_with("Catwalk_B_LAKEBED"):
-			var d: float = Vector2((n4 as Node3D).global_position.x - 10.0, (n4 as Node3D).global_position.z - 30.0).length()
-			if d >= 5.0 and d <= 13.0:
-				near_me += 1
-	_check(near_me >= 5, "the burrow points moved to 6-12 m of the player on the salt (%d of 6)" % near_me)
+	await _check_burrows()
 	# a Canary: the hood, the head kill's gas
 	await _tp(Vector3(-40.0, LAB_Y + 0.2, 120.0), 0.0)
 	var zc: Zombie = await _zombie_at(Vector3(-40.0, LAB_Y, 123.0))
