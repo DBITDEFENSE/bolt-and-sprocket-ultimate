@@ -32,6 +32,7 @@ func run() -> void:
 	var costs := {}
 	var dark := 0
 	var purchases := 0
+	var proxies := 0
 	for n in get_tree().get_nodes_in_group(&"perk_machines"):
 		if n is PerkMachine:
 			machines.append(n)
@@ -42,6 +43,12 @@ func run() -> void:
 		check(front!=null,"joined art "+str(m.get_path()))
 		if front==null:
 			continue
+		front.tick(1.0)
+		for piece: MeshInstance3D in front.pieces:
+			if piece.has_meta(PropShadows.BASE):
+				var shadow := piece.get_node(NodePath(PropShadows.NAME)) as MeshInstance3D
+				check(shadow.visible==front._cast and shadow.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY,"proxy shadow budget "+str(m.perk_id))
+				proxies += 1
 		check(front.levels.size()==3,"LODs "+str(m.perk_id))
 		var part := WorldArt.part(m._cab,"Hatch")
 		check(part!=null and m._cab_dispense_node!=null and m._cab_neon!=null and m._sign!=null,"moving parts "+str(m.perk_id))
@@ -55,6 +62,7 @@ func run() -> void:
 		if not pairs.has(m.perk_id):
 			pairs[m.perk_id] = []
 		pairs[m.perk_id].append(m)
+	print("[cabinets] ",proxies," shadow proxies")
 	check(dark>0 and pairs.size()==15,"powered classes and pair count")
 	GameState.power_on = true
 	GLBus.power_activated.emit()
@@ -72,6 +80,9 @@ func run() -> void:
 			m._front._next = 0
 			for i in 4:
 				await get_tree().physics_frame
+			for piece: MeshInstance3D in m._front.pieces:
+				if piece.has_meta(PropShadows.BASE):
+					check((piece.get_node(NodePath(PropShadows.NAME)) as MeshInstance3D).visible,"near shadow restored "+str(key))
 			check(m._light.visible and is_equal_approx(m._panel_mat.emission_energy_multiplier,float(m._front.cfg.backlight_energy)) and m.can_interact(p),"live "+str(m.get_path()))
 			var before := Economy.get_scrip(1)
 			var prior := m._front.stage

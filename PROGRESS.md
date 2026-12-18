@@ -1,6 +1,8 @@
 # PROGRESS
 
-RESUME HERE: 2026-12-17. Section 7. Verify valley occlusion and cabinet shadows in compare.py and cabinetDraw, then reconcile suiteDelivery, live39, ethan209, afterBot39 and after39. Integrate into u39-09 after the baseline capture.
+RESUME HERE: 2026-12-17. Section 7. Record before and after from compare.py, check denseWorld and online datagram retest, record the long runs. Reconcile updated playtest work in both remaining branches.
+
+T-498 both districts contribute wall occluders. Late split headless and all 30 cabinet purchases passed. GPU and browser speed remain unproven.
 
 T-497 now redistributes a surplus even when both districts remain occupied. frontLate passed the full-wave split fixture.
 

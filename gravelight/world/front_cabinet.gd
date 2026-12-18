@@ -86,6 +86,13 @@ func tick(delta: float) -> bool:
 			if cast!=_cast:
 				_cast = cast
 				for mi: MeshInstance3D in pieces:
+					# PropShadows transfers the draw to a depth-only child. Hiding a
+					# proxy must never turn it into an opaque duplicate of its parent.
+					if mi.has_meta(PropShadows.BASE):
+						var shadow := mi.get_node_or_null(NodePath(PropShadows.NAME)) as MeshInstance3D
+						if shadow != null:
+							shadow.visible = cast
+							continue
 					if not mi.has_meta(&"close_shadow"):
 						mi.set_meta(&"close_shadow",mi.cast_shadow)
 					mi.cast_shadow = mi.get_meta(&"close_shadow") if cast else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

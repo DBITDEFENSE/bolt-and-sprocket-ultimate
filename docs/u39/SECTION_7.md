@@ -53,3 +53,7 @@ After the change smoke_mine_solids passed 49 checks including 9 routes, 18 capsu
 ## A split after the last spawn
 
 The first version shared new spawns and vacated a district when its last survivor left. If the party split after reaching the cap, a half with one remaining player could keep the entire living wave. The host now measures each surplus once per redistribution interval. The headless frontLate check passed the round 25 starting distribution, staged 16 walkers against one pair and eight against the other, then recovered 12 and 12 with all 24 still alive. A walker one metre from a player stayed put. The fixture advances the redistribution timer directly with the squad stationary. Nine objects were still live at shutdown.
+
+## Valley batches and cabinet shadows
+
+The room pass gathered occluders from shadow proxies. Only the parent district had proxies. Before the fix the joined build merged 864 batches into 224 depth meshes and had 105 wall occluders. The repeated headless walk counted 1,443 batches merged to 392, with 232 wall occluders. This proves the pass runs in both districts. It does not measure GPU cost. The cabinet check exercised 50 shadow children at the distance gate and again at point of sale. All 30 sales completed and 26 machines were initially unpowered. The asset manifest matched all 117 folders.
