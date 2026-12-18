@@ -1,0 +1,15 @@
+{
+  "_doc": "One Front. Keep the hangar and Inn strip dimensions from the live Ho 229. Valley coordinates come from world_links.strip_rect and front_strip. Distances in metres, angles in degrees.",
+  "airports": ["CROSSROADS", "KALTENBRUNN"],
+  "home_pilot": [-72,0.05,24.3],
+  "home_wingmen": [[-74,0.05,25.5],[-72,0.05,25.5],[-70,0.05,25.5]],
+  "valley_yaw": 90.0,
+  "threshold_m": 6.0,
+  "final_width_m": 32.0,
+  "switch_margin_m": 65.0,
+  "taxi_clearance_m": 20.0,
+  "rollout_allowance_m": 48.0,
+  "launch_range_m": 7.0,
+  "reported_end_range_m": 36.0,
+  "exit_gap_m": 1.1
+}

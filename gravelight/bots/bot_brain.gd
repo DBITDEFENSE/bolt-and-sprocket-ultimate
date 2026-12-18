@@ -403,6 +403,13 @@ func _physics_process(delta: float) -> void:
 		_was_out = false
 		action = "idle"
 	player._update_health(delta)
+	if front != null and ee != null and ee.active() and not ee.task.get("ordered",false) and not front.local_quest(ee.task.qid):
+		ee.cancel("district change")
+	if player.carry != null and (player.carry.is_in_group(&"front_bomber") or player.carry is JetFlight or (front != null and player.carry is Parachute)):
+		_pose(delta)
+		_local_view(delta)
+		_account(t0)
+		return
 	if player.carry != null and player.carry.is_in_group(&"front_train"):
 		_ride_train(delta)
 		_pose(delta)

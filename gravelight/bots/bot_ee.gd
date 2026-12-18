@@ -1563,6 +1563,8 @@ func _blocking_door(goal: Vector3, deep: bool = false) -> BuyDoor:
 
 ## The first closed door (the nearest to this bot) the navmesh path to `goal` crosses, over every layer; null none.
 func _door_on_way(goal: Vector3, deep: bool = false) -> BuyDoor:
+	if brain.front != null and not brain.front.connected(goal):
+		return null
 	var nav: RID = player.get_world_3d().navigation_map
 	var dest: Vector3 = Vector3.INF
 	# (U10 T-172: down to the floor under a bell hung 6-10 m up: its door was never found and the Four Bells task

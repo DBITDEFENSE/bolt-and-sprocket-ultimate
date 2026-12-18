@@ -77,6 +77,7 @@ func _reset_world() -> void:
 	if one_front:
 		GameState.world_links = links
 		GameState.open_zones[&"A_MINEHEAD"] = true
+		GameState.open_zones[&"EAST_STRIP"] = true
 
 func _enter_tree() -> void:
 	# UPDATE 28 (T-384): the match state is this map's before any of its nodes' _ready reads it. A map's children are
@@ -90,6 +91,7 @@ func _enter_tree() -> void:
 	if one_front:
 		valley = preload("res://gravelight/world/front_valley.gd").mount(self, links)
 		preload("res://gravelight/world/front_road.gd").build(self, links.road, valley)
+		preload("res://gravelight/world/front_strip.gd").build(self, links)
 	LookGrade.attach_scene(self)   # UPDATE 12 (T-208): the grade's `lights` block before any lamp script caches its energy
 
 
@@ -186,6 +188,7 @@ func _ready() -> void:
 		add_child(loft)
 	if one_front:
 		preload("res://gravelight/world/front_train.gd").build(self, links.train)
+		preload("res://gravelight/world/front_bomber.gd").build(self, links)
 		preload("res://gravelight/world/front_stream.gd").attach(self, links)
 	MapState.attach(self, map_id)   # what the minimap / pause map know this match (Update 04, T-065)
 	hud = Hud.new()
@@ -273,7 +276,9 @@ func _ready() -> void:
 	ZoneAmbience.attach(self)   # T-145: per-zone beds + one-shots when data/gravelight/ambience/<map>.json exists
 	_attach_map_ambience()   # UPDATE 10 (contract C1): the living world from data/gravelight/<map>_ambience.json
 	DayCycle.attach(self)   # T-259: one day every 24 rounds (data/gravelight/day_cycle.json); presentation only
-	JetHub.attach(self)   # T-295: the Ho 229's flights (data/gravelight/jet.json "maps")
+	JetHub.attach(self)
+	if one_front:
+		preload("res://gravelight/world/jet/front_wing.gd").attach(self)   # T-295: the Ho 229's flights (data/gravelight/jet.json "maps")
 	FlightView.attach(self)   # T-334: the map drawn for the air while a flight camera looks (data/gravelight/flight_view.json)
 	CrucibleRoom.attach(self)   # T-175: the Crucible's room (props, lights, hum, forge fx) from data/gravelight/crucible_rooms.json
 	(func() -> void: LampGlow.attach(self)).call_deferred()   # lamp glass dims with its light (T-057)

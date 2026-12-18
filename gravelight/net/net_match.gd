@@ -236,6 +236,9 @@ func on_player_dropped(pid: int, as_bot: bool) -> void:
 	_loaded.erase(pid)
 	if p == null:
 		return
+	var flight := map.get_node_or_null("JetHub") as JetHub
+	if flight != null and flight.front != null:
+		flight.front.drop(p)
 	if as_bot:
 		_make_bot(p, true)
 	else:
@@ -248,6 +251,9 @@ func on_player_returning(pid: int, was_bot: bool) -> void:
 	if p == null:
 		return
 	if was_bot or p.is_bot:
+		var flight := map.get_node_or_null("JetHub") as JetHub
+		if flight != null and flight.front != null:
+			flight.front.drop(p)
 		_make_bot(p, false)
 	_set_away(p, false)
 	if p.interp != null:
@@ -305,6 +311,9 @@ func resync_peer(pid: int) -> void:
 	if bike != null:
 		d["krad"] = bike.ride_snapshot()
 	Net._rpc_resync.rpc_id(peer, d)
+	var flight := map.get_node_or_null("JetHub") as JetHub
+	if flight != null and flight.front != null:
+		flight.front.resync(peer)
 	var extraction := map.get_node_or_null("Extraction")
 	if extraction != null:
 		extraction.resync_peer(peer)

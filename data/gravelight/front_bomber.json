@@ -1,0 +1,24 @@
+{
+  "_doc": "The link in world_links.json owns both parking centres, fare, duration, cooldown and gates. Local offsets in metres. Outbound x points away from the centre of the map. The paired curves share the same circuit in reverse directions, with a turn on the receiving apron. The Courier's nose faces local +Z.",
+  "names": ["Crossroads Inn", "Kaltenbrunn"],
+  "inn_boarding_offset": [-1.0,0.05,4.0],
+  "boarding_s": 8.0,
+  "bot_call_m": 36.0,
+  "bot_board_m": 4.5,
+  "sync_s": 0.20,
+  "runway_z": [66.0,181.0],
+  "cruise_m": 73.0,
+  "bank_deg": 17.0,
+  "seats": [
+    {"name":"Dorsal",     "eye":[0,5.12,0.75],   "yaw":0},
+    {"name":"Tail",       "eye":[0,4.09,-5.99], "yaw":180},
+    {"name":"Port waist", "eye":[1.24,3.37,-1.5],"yaw":90},
+    {"name":"Starboard",  "eye":[-1.24,3.37,-1.5],"yaw":-90}
+  ],
+  "gun": {
+    "range_m": 300.0, "min_agl_m": 3.5, "interval_s": 0.125,
+    "bot_interval_s": 0.28, "bot_scan_s": 0.27, "safe_m": 4.0,
+    "assist_deg": 1.35, "arc_deg": 98.0, "damage": 155.0,
+    "round_frac": 0.38, "air_damage": 48.0
+  }
+}

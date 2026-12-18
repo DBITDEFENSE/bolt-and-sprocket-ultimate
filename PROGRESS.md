@@ -1,6 +1,8 @@
 # PROGRESS
 
-RESUME HERE: 2026-12-17. Section 3 on u39-03. Continue with air travel on u39-04 in .wt/u39-04. See docs/WORLD_LINKS.md and docs/u39/PLAN.md. Check .wt/u39-03/.smoke_logs/before39.out for the ongoing seed 39 soak, .smoke_logs/ethan209.out and ethanSuite2.out in gravelight for the base gate. Pull follow-up bot fixes through from playtest/ethan-crossroads before release.
+RESUME HERE: 2026-12-17. Section 4 on u39-04. Next fast-forward .wt/u39-05 to u39-04 and implement hostile armour, escalating artillery and the 25/35 Sherman. Keep extraction at 30. See docs/u39/PLAN.md. Run the full gates before advancing master. Check .smoke_logs/ethan209.out and ethanSuite3.out under gravelight.
+
+Section 4 T-466 to T-469. Fighter, escort, paid batteries, bomber, east airstrip, host validation and landing evidence in docs/u39/SECTION_4.md. The baseline without invulnerability ended at round 10. Protected beforeGod39 is separate.
 
 Section 3 T-459 to T-462. Road, train, bot regroups, two-peer train and split horde, four slots and 10 targeted unit tests passed. Room for improvement remains in frame times and the scenery transition. Classics are the default. See docs/u39/SECTION_3.md.
 

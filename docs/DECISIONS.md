@@ -1566,3 +1566,11 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-461 | District budgets**. Keep active collision, navmeshes and authority alive for a split party. Stream static mesh instances out of the tree in small batches and retain the backing resources. Apportion ordinary walkers by standing players, rotating fractional ties. Riders face their own boarding waves.
 
 **T-462 | Story and selection**. Add two starting points beside the classic Solo route and to the lobby. The first crossing plays a local Operator line and HUD cue. Keep the existing campaign's standalone transition until One Front earns the default slot. Offer the Heartstorm quest only at the Core Vault machine.
+
+**T-466 | Joined strips**. Keep the original Ho 229 parts, fuel and turnaround. Move the shared airframe after a host-checked landing. Add the eastern runway, apron, approach lights and two-way yard purchase. Keep the two classic runways unchanged.
+
+**T-467 | Bomber boarding**. Charge 1,000 once with a 32-second crossing and 75-second cooldown. Reuse train seats, invites and safe exits. Humans opt in independently. Return the ticket on an interrupted flight and validate gun inputs on the host.
+
+**T-468 | Fighter escorts**. Launch bots on independent aircraft after the runway clears. Prioritise joining formation before a combat pass. Use Easy on departure and assisted throttle for the circuit. Lower only the landing pattern floor to 19 m because the 70 m patrol limit caused repeated missed approaches.
+
+**T-469 | Friendly protection**. Check the firing lane as well as splash clearance. Keep the Totenvogel as the paid guns' priority. Permit anti-demon fire during a fighter or transport sortie between raids. Suspend district-specific automatic errands in transit and never assign airborne seats to the surface horde quota.

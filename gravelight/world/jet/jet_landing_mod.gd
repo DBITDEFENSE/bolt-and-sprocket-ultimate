@@ -328,6 +328,11 @@ func _mark_minimap(flight: Node) -> void:
 	var ms: MapState = MapState.current()
 	if ms == null:
 		return
+	var hub := flight.get(&"hub") as JetHub
+	if hub != null and hub.front != null:
+		for field: Dictionary in hub.front.strips:
+			_marker_ids.append(ms.add_marker({"pos":field.center, "kind":"go", "label":str(field.airport) + "  /  RUNWAY", "color":GOLD, "owner":0, "target":"me"}))
+		return
 	var strip: Dictionary = (flight.get(&"strip") as Dictionary)
 	var ends: Array = JetAutoland.ends(strip)
 	var c: Vector3 = strip.get("center", Vector3.ZERO)
@@ -349,6 +354,9 @@ func paint(c: Control) -> void:
 	if (level == &"easy" or level == &"assisted") and not guide_state.is_empty():
 		_paint_boxes(c, cam, s, strip)
 	_paint_home(c, cam, s, strip, vp)
+	var hub := _flight.get(&"hub") as JetHub
+	if hub != null and hub.front != null and strip.has("side"):
+		_paint_home(c, cam, s, hub.front.strip(1 - int(strip.side)), vp, true)
 
 
 func _paint_boxes(c: Control, cam: Camera3D, s: JetRules.State, strip: Dictionary) -> void:
@@ -384,7 +392,7 @@ func _paint_boxes(c: Control, cam: Camera3D, s: JetRules.State, strip: Dictionar
 		c.draw_polyline(pts, col, 2.0)
 
 
-func _paint_home(c: Control, cam: Camera3D, s: JetRules.State, strip: Dictionary, vp: Vector2) -> void:
+func _paint_home(c: Control, cam: Camera3D, s: JetRules.State, strip: Dictionary, vp: Vector2, alternate := false) -> void:
 	var ctr: Vector3 = strip.get("center", Vector3.ZERO)
 	var dist: float = Vector2(ctr.x - s.pos.x, ctr.z - s.pos.z).length()
 	if dist < float(_hm.get("min_dist_m", 120.0)):
@@ -395,15 +403,15 @@ func _paint_home(c: Control, cam: Camera3D, s: JetRules.State, strip: Dictionary
 	var m: float = float(_hm.get("edge_margin", 90.0))
 	var mid: Vector2 = vp * 0.5
 	var on_screen: bool = not behind and sp.x > m and sp.x < vp.x - m and sp.y > m and sp.y < vp.y - m
-	var txt: String = "HOME  %s" % (("%.1f km" % (dist / 1000.0)) if dist >= 1000.0 else ("%d m" % int(dist)))
+	var txt: String = "%s  %s" % [strip.get("airport", "HOME"), ("%.1f km" % (dist / 1000.0)) if dist >= 1000.0 else ("%d m" % int(dist))]
 	var font: Font = MenuKit.mono_font()
-	var col: Color = Color(GOLD.r, GOLD.g, GOLD.b, 0.9)
+	var col := Color(0.67, 0.83, 0.94, 0.86) if alternate else Color(GOLD.r, GOLD.g, GOLD.b, 0.9)
 	if on_screen:
 		var d: float = 11.0
 		var pts: PackedVector2Array = PackedVector2Array([sp + Vector2(0, -d), sp + Vector2(d, 0), sp + Vector2(0, d), sp + Vector2(-d, 0), sp + Vector2(0, -d)])
 		c.draw_polyline(pts, DARK, 5.0)
 		c.draw_polyline(pts, col, 2.0)
-		_text(c, font, sp + Vector2(0, -d - 8.0), txt, 20, col)
+		_text(c, font, sp + Vector2(0, d + 21.0 if alternate else -d - 8.0), txt, 18 if alternate else 20, col)
 		return
 	# off screen: an arrow on the edge, toward it (a point behind the camera is mirrored through the centre)
 	if behind:
@@ -418,7 +426,7 @@ func _paint_home(c: Control, cam: Camera3D, s: JetRules.State, strip: Dictionary
 	var tri: PackedVector2Array = PackedVector2Array([at + dirv * 16.0, at - dirv * 10.0 + perp * 11.0, at - dirv * 10.0 - perp * 11.0, at + dirv * 16.0])
 	c.draw_colored_polygon(tri, col)
 	c.draw_polyline(tri, DARK, 2.0)
-	_text(c, font, at - dirv * 30.0 + Vector2(0, -6.0 if dirv.y > 0.0 else 22.0), txt, 20, col)
+	_text(c, font, at - dirv * 30.0 + Vector2(0, (-6.0 if dirv.y > 0.0 else 22.0) + (24.0 if alternate else 0.0)), txt, 18 if alternate else 20, col)
 
 
 static func _text(c: Control, font: Font, at: Vector2, s: String, px: int, col: Color) -> void:

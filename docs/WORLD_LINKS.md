@@ -25,3 +25,9 @@ Run Godot from the worktree with the same imported assets as the original checko
 | smoke_front_session | valley start, both schedules and quest graphs, chart, residency, four slots and 24 walkers. Omit headless to record photos and frame samples |
 
 The soak command is `--headless --audio-driver Dummy --fixed-fps 60 --path . res://tools_src/ai_soak.tscn -- --map=front --scenario=player3 --runs=1 --seed=39 --max-round=30 --skill=veteran --player-kit=realistic`. Use the same command for both runs. The front_soak log reports deaths to the downed state, gross incoming Scrip and wall-clock physics tick percentiles. Headless tick timing is not rendered frame rate.
+
+## Airports
+
+The bomber link uses two parking centres. Lay out each boarding station and four separate dismounts on baked walkable ground, clear of landing gear. The stand offset, seat arcs, flight altitude, safety margins and service timings are in front_bomber.json and world_links.json. Register the relevant gate IDs in requires. Reuse the train's consent and seat protocol. Do not bind boarding to the leader's map change.
+
+A fighter airport needs a strip rectangle, centreline, threshold, takeoff direction, dock, pilot exit and three separate wingman exits. The controller in world/jet/front_fighter.gd accepts a touchdown only near a real threshold and verifies pilot proximity on the host. Run smoke_front_strip, smoke_front_fighter, smoke_front_fighter_online, smoke_front_wing and its --loss case plus smoke_front_bomber and smoke_front_bomber_online. All kilometre-scale turns must stay inside the flight model's world radius. The present arrival controllers handle a pair of terminals, so a multi-stop service will need a destination picker.

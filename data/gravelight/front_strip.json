@@ -1,0 +1,19 @@
+{
+  "_doc": "Kaltenbrunn east strip. Coordinates in joined world metres. The flight deck is links.strip_rect with takeoff due east. Apron and parking are separate from the runway.",
+  "fighter": [280,0,202],
+  "pilot": [271,0.05,202],
+  "wingmen": [[268,0.05,200],[268,0.05,202],[268,0.05,204]],
+  "bomber": [280,0,156],
+  "boarding": [281,0.05,160],
+  "apron": [250,140,52,74],
+  "gate_z": 182.2,
+  "gate_width": 3.6,
+  "paint_y": 0.021,
+  "markers_m": 12,
+  "edge_m": 0.65,
+  "operations": [257,0,152],
+  "bowser": [257,0,205],
+  "supplies": [296,0,193],
+  "ground_fittings": [[281.78,154.05,1.0,0.52],[281.78,157.95,1.0,0.52],[275.045,156,0.49,0.29]],
+  "spawns": [[258,146],[259,171],[263,211],[296,208],[295,146],[322,175],[356,187],[401,175],[440,187],[478,175],[510,187],[552,175],[600,187]]
+}

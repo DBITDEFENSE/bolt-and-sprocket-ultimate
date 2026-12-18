@@ -38,7 +38,7 @@ func choose(players: Array[Player], walkers: Array[Zombie], links: Dictionary, r
 	var points := [[],[],[]]
 	var count := reserve
 	for p: Player in players:
-		if p.player_id in GameState.flags.get(&"front_train",{}).get("p",[]):
+		if p.carry is JetFlight or p.carry is Parachute or p.player_id in GameState.flags.get(&"front_bomber",{}).get("p",[]) or p.player_id in GameState.flags.get(&"front_train",{}).get("p",[]):
 			continue
 		var d := Regions.district(p.global_position,links)
 		people[d] += 1

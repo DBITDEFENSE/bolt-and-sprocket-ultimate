@@ -155,7 +155,7 @@ static func begin(player: Player, airframe: Node3D) -> void:
 static func can_fly(player: Player, airframe: Node3D) -> bool:
 	if player == null or airframe == null or not is_instance_valid(player) or not is_instance_valid(airframe):
 		return false
-	if player.is_bot or player.bot_driven or player.downed or player.spectating:
+	if player.is_bot or player.bot_driven or player.downed or player.spectating or airframe.is_in_group(&"front_escort"):
 		return false
 	if player.carry != null and not (player.carry is JetFlight):
 		return false
@@ -237,6 +237,8 @@ func _start() -> void:
 	s.flap_detent = 1 if assist else 0   # (with the assist the crew has set take-off flap)
 	s.flap_pos = 0.5 if assist else 0.0
 	strip = _strip_of(airframe, t)
+	if hub != null and hub.front != null and airframe == hub.front.jet:
+		strip = hub.front.strip(hub.front.dock)
 	var xf: Transform3D = airframe.global_transform.orthonormalized()
 	if airframe.has_method(&"flight_start_transform"):
 		xf = airframe.call(&"flight_start_transform")   # T-295: the airfield's runway threshold, not the hangar
@@ -335,6 +337,8 @@ func step(delta: float) -> void:
 			_finish(false)
 			return
 	var inp: Dictionary = _read_input(delta)
+	if hub != null and hub.front != null:
+		hub.front.guide(self)
 	JetMods.input(self, inp, delta)
 	_bomb_cd -= delta
 	_hit_flash = maxf(0.0, _hit_flash - delta)
@@ -1272,7 +1276,11 @@ func _land_end() -> void:
 	var p: Player = pilot
 	_release_pilot()
 	if p != null and is_instance_valid(p):
-		p.global_position = _safe_spot(s.pos + s.basis.x * -5.0)
+		if hub != null and hub.front != null:
+			p.global_position = hub.front.unload(p, hub.front.closest(s.pos))
+			p.reset_physics_interpolation()
+		else:
+			p.global_position = _safe_spot(s.pos + s.basis.x * -5.0)
 		p.velocity = Vector3.ZERO
 	if airframe != null and is_instance_valid(airframe):
 		airframe.visible = true
@@ -1427,6 +1435,10 @@ func _safe_spot(p: Vector3) -> Vector3:
 ## Beside where the airframe stood (the airfield is open: the pilot got there).
 ## Beside the strip, on the airframe's side of it (the field is open: the pilot took off from it).
 func home_spot() -> Vector3:
+	if hub != null and hub.front != null:
+		# Guide selection can change mid-air. A crash or an unsuccessful
+		# bailout cannot move the pilot to the other field by itself.
+		return hub.front.exit_point(hub.front.closest(airframe.global_position) if pilot != null and pilot.is_bot else hub.front.dock)
 	var c: Vector3 = strip.get("center", s.pos)
 	var d: Vector3 = strip.get("dir", Vector3.FORWARD)
 	var right: Vector3 = Vector3(d.x, 0.0, d.z).normalized().cross(Vector3.UP)

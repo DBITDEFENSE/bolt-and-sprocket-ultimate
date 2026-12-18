@@ -14,6 +14,7 @@ var goal := Vector3.INF
 var target: Interactable
 var _points: Array[Vector3] = []
 var _links: Dictionary
+var _apron: Rect2
 var _cfg: Dictionary
 var _hold := 0.0
 var _refresh := 0.0
@@ -29,10 +30,25 @@ func _init(b: BotBrain) -> void:
 	var root := brain.squad.map
 	road = root.get_node("FrontRoad") as Road
 	_links = root.links
+	_apron = Regions.rect(GLData.load_json("res://data/gravelight/front_strip.json").apron)
 	_cfg = road._cfg.bots
 	_points.append(ClimbLink._v3(road._cfg.link_from))
 	_points.append_array(road.centres)
 	_points.append(ClimbLink._v3(road._cfg.link_to))
+
+
+func local_quest(qid: StringName) -> bool:
+	# Guard the pilots at the aircraft. Resume automatic errands after
+	# leaving the apron. Explicit orders still go through try_brain.
+	var at := Vector2(p.global_position.x,p.global_position.z)
+	if _apron.has_point(at) or Regions.rect(_links.strip_rect).has_point(at):
+		return false
+	var zone := Regions.district(p.global_position, _links)
+	if String(qid).begins_with("map01_"):
+		return zone == Regions.MINE
+	if String(qid).begins_with("map00_"):
+		return zone == Regions.INN
+	return true
 
 
 func connected(other: Vector3) -> bool:
@@ -70,7 +86,7 @@ func choose(best: String, now: float) -> bool:
 		return false
 	var mine := Regions.district(here, _links)
 	var theirs := Regions.district(there, _links)
-	if leader.carry != null and leader.carry.is_in_group(&"front_train"):
+	if leader.carry != null and (leader.carry.is_in_group(&"front_train") or leader.carry.is_in_group(&"front_bomber") or leader.carry is JetFlight):
 		return false
 	_shaft = false
 	if mine == theirs and mine != Regions.ROAD:

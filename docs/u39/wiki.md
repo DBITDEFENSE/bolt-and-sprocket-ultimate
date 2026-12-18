@@ -21,3 +21,11 @@ Follow the freight line out of the grounds. The first barrier costs 1,000 Scrip 
 For the lower route, power the grid and unlock the Chapel. Use the ticket lever beside the east end of the Galleries or the west end of the Chapel. One ticket costs 500 Scrip for everyone who boards. Get aboard during the countdown, keep a weapon ready and watch for boarders. The train takes 22 seconds and needs 30 seconds before another trip.
 
 For Requiem, carry the quest gun to the Core Vault Crucible. The Inn machine still upgrades ordinary weapons.
+
+### Air crossings
+
+The bomber costs 1,000 Scrip per squad departure. Use your own handle to board, aim from the cabin and hold Fire to defend it. The crossing takes 32 seconds. Ground crews need 75 seconds before another flight. Use the ground or rail route if someone stays behind.
+
+Assemble the Ho 229 for a free solo crossing. Check the airport name on final approach. Touch down on the opposite strip and brake through rollout. Ground crew will move the jet to the apron. Living bots launch their own aircraft once the runway is clear, then regroup after landing. A second human stays on the ground unless they choose their own transport.
+
+Buy flak before departure. Between airship attacks, paid batteries cover the aircraft against airborne demons. The airship takes priority when vulnerable.

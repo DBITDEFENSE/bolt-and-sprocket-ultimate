@@ -16,11 +16,11 @@
     "cost": 500, "cooldown": 30, "duration": 22, "requires": ["power","F_CHAPEL"]
   },
   "bomber": {
-    "type": "transport", "points": [[-150,0,8],[310,0,181]],
+    "type": "transport", "points": [[-150,0,42],[280,0,156]],
     "cost": 1000, "cooldown": 75, "duration": 32, "requires": ["FLUGFELD","B_RAILYARD"]
   },
   "fighter": {
-    "type": "fighter", "points": [[-150,0,8],[310,0,181]],
+    "type": "fighter", "points": [[-315,0,66],[440,0,181]],
     "cost": 0, "cooldown": 0, "requires": ["jet"]
   },
   "valley_rect": [162,138,142,163],
