@@ -1,6 +1,8 @@
 # PROGRESS
 
-RESUME HERE: 2026-12-17. Finish the two-peer and full-suite ledger and merge One Front. Keep the classic maps selectable pending a higher joined score.
+RESUME HERE: 2026-12-17. One Front and the nine Ethan phases are integrated. Confirm final GUT totals and the round-25 valley timing in docs/u39/SECTION_7.md, then prioritize split performance and the guardian art in morning/NEEDS_DEVIN.md.
+
+T-490 and T-499 through T-512. The release candidate passed repeat mid-match entry and movement after token rejoin, 100 targeted tests, the 13 map and egg checks, the 117-folder licence manifest and all seven launcher tests. See morning/MORNING_REPORT.md.
 
 T-490. Both 24-second exports decoded successfully. Launcher tests passed 7/7 and the manifest matched 117 folders. See docs/u39/wiki.md for the joined start and lobby rules.
 
