@@ -7,6 +7,9 @@ const Raid := preload("res://gravelight/world/front_train_raid.gd")
 const SEATS := 4
 
 var map: MapRoot
+# Surface and underground services have separate departures and tickets.
+var flag_key: StringName = FLAG
+var ticket_key: StringName = &"mine_train"
 var link: Dictionary
 var cfg: Dictionary
 var platforms: Array[Vector3] = []
@@ -151,7 +154,7 @@ func request(t: Terminal, p: Player) -> void:
 		_set_state(&"call")
 		return
 	if state == &"idle":
-		if not t.try_purchase(p, &"mine_train", int(link.cost)):
+		if not t.try_purchase(p, ticket_key, int(link.cost)):
 			return
 		_exits.clear()
 		riders.append(p.player_id)
@@ -186,11 +189,11 @@ func _present() -> void:
 func _publish() -> void:
 	_serial += 1
 	_sync = float(cfg.sync_s)
-	GameState.flags[FLAG] = {"n":_serial, "d":dock, "s":state, "t":elapsed, "p":riders.duplicate(), "x":_exits.duplicate()}
+	GameState.flags[flag_key] = {"n":_serial, "d":dock, "s":state, "t":elapsed, "p":riders.duplicate(), "x":_exits.duplicate()}
 
 
 func _read_host() -> void:
-	var data: Dictionary = GameState.flags.get(FLAG, {})
+	var data: Dictionary = GameState.flags.get(flag_key, {})
 	if data.is_empty() or int(data.n) <= _serial:
 		return
 	_serial = int(data.n)

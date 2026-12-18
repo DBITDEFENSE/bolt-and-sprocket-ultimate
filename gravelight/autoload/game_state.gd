@@ -219,6 +219,14 @@ func player_has_trait(pid: int, character: StringName) -> bool:
 	return traits_enabled() and character_of(pid) == character
 
 
+## The host may have a remote passenger in the manifest before carry syncs.
+func front_passenger(pid: int) -> bool:
+	for service in [&"front_train", &"front_express", &"front_bomber"]:
+		if pid in flags.get(service, {}).get("p", []):
+			return true
+	return false
+
+
 func is_zone_open(zone_id: StringName) -> bool:
 	return open_zones.has(zone_id)
 

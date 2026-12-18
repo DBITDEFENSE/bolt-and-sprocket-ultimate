@@ -4,6 +4,7 @@
   "inn_scene": "res://gravelight/maps/map00_crossroads/map00.tscn",
   "valley_scene": "res://gravelight/maps/map01_kaltenbrunn/map01.tscn",
   "valley_origin": [190,0,150],
+  "wayfinding": {"initial_s":75.0, "arrival_m":3.0, "refresh_s":0.10, "path_s":0.65, "corner_m":1.8, "screen_y":0.235},
   "road": {
     "type": "walk",
     "points": [[18,0,48],[37,0,63],[37,0,70],[50,0,74],[120,0,98],[210,0,150]],
@@ -17,7 +18,7 @@
   },
   "bomber": {
     "type": "transport", "points": [[-150,0,42],[280,0,156]],
-    "cost": 1000, "cooldown": 75, "duration": 32, "requires": ["FLUGFELD","B_RAILYARD"]
+    "cost": 1000, "cooldown": 75, "duration": 32, "requires": []
   },
   "fighter": {
     "type": "fighter", "points": [[-315,0,66],[440,0,181]],

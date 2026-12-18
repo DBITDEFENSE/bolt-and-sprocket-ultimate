@@ -46,7 +46,8 @@ const TAGLINES: PackedStringArray = [
 ## T-267: what each link opens, shown under the column while it has the focus (keyed by the link's label).
 const LINK_HINTS: Dictionary = {
 	"Play": "Start a match: on your own, with friends, or the story campaign.",
-	"One Front": "Choose your starting district or try an encounter.",
+	"One Front": "Drive, board the express or fly between the Inn and Kaltenbrunn.",
+	"Train & road test": "Start at the station or on the freight road. Practice only.",
 	"Bell boss gallery": "Practice a single duel at its altar. No profile progress.",
 	"Joined map - start at the Inn": "Choose your survivor and squad. Begin a regular match at Crossroads Inn.",
 	"Joined map - start at Kaltenbrunn": "Choose your survivor and squad. Begin a regular match at the minehead.",
@@ -351,15 +352,16 @@ func _open_cutscenes() -> void:
 func column_rows(which: String) -> Array:
 	match which:
 		"One Front":
-			return [["Play", show_column.bind("play")],
-				["Bell boss gallery", show_column.bind("Bell boss gallery")],
-				["Joined map - start at the Inn", _open_front.bind("front_inn")],
+			return [["Joined map - start at the Inn", _open_front.bind("front_inn")],
 				["Joined map - start at Kaltenbrunn", _open_front.bind("front_valley")],
+				["Classic maps & co-op", show_column.bind("play")],
+				["Train & road test", show_column.bind("Train & road test")],
+				["Bell boss gallery", show_column.bind("Bell boss gallery")],
 				["Tank test", show_column.bind("Tank test")],
 				["Air travel test", show_column.bind("Air travel test")],
 				["Main menu", show_column.bind("main")],
 				["Quit", show_column.bind("quit")]]
-		"Bell boss gallery", "Tank test", "Air travel test":
+		"Bell boss gallery", "Tank test", "Air travel test", "Train & road test":
 			var options := []
 			for entry: Array in FrontPractice.LESSONS[which]:
 				options.append([entry[0], FrontPractice.launch.bind(get_tree(), entry[1])])
@@ -368,7 +370,7 @@ func column_rows(which: String) -> Array:
 		"play":
 			var modes := [["Solo", open_screen.bind(MenuCharacter)], ["Co-op", open_screen.bind(MenuLobby)],
 				["Campaign", _open_campaign], ["Back", show_column.bind("main", true)]]
-			if _shortcuts:
+			if not OS.has_feature("web"):
 				modes.insert(3, ["One Front", show_column.bind("One Front")])
 			return modes
 		"extras":

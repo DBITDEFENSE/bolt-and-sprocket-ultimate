@@ -284,6 +284,18 @@ func _build() -> void:
 	_side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_side.add_theme_constant_override("separation", 6)
 	scroll.add_child(_side)
+	var travel := get_tree().get_first_node_in_group(&"front_travel")
+	if travel != null:
+		_side.add_child(_label("DISTRICT TRAVEL", pm_px("side_title_px", 20), _red(), true))
+		var routes := HBoxContainer.new()
+		_side.add_child(routes)
+		for index in 4:
+			var title: String = ["Train", "Drive", "Fly", "Clear"][index]
+			var b := _small_button(title, _show_departure.bind(travel, index), pm_px("help_px",15))
+			b.name = title
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			routes.add_child(b)
+		_side.add_child(HSeparator.new())
 	_side.add_child(_label("SQUAD ORDERS" if skin == "ledger" else "CREW", pm_px("side_title_px", 20), _red(), true))
 	_squad_box = VBoxContainer.new()
 	_squad_box.add_theme_constant_override("separation", 6)
@@ -303,6 +315,16 @@ func _build() -> void:
 
 
 # ================================================================== the PauseMenu hooks
+
+func _show_departure(guide: Node, index: int) -> void:
+	if index == 3:
+		guide.select_route(-1)
+		_highlights.clear()
+		_show_toast("Travel guide cleared")
+		return
+	var pos: Vector3 = guide.select_route(index)
+	highlight_location(pos, &"", ["Express", "Motorcycle", "Bomber"][index] + "  /  " + guide.destination(guide.side))
+
 
 ## Each time the MAP tab opens: the match's map state, the floor you are on, the squad.
 func refresh() -> void:

@@ -19,3 +19,13 @@ func test_underground_and_surface_overlap() -> void:
 	assert_eq(District.district(Vector3(120,0,98),links),District.ROAD)
 	assert_eq(District.district(Vector3(500,0,181),links),District.MINE)
 	assert_eq(District.district(Vector3(10,0,5),links),District.INN)
+
+func test_reserved_passengers_are_not_ground_targets() -> void:
+	var saved := GameState.flags.duplicate()
+	for key in [&"front_train", &"front_bomber", &"front_express"]:
+		GameState.flags[key] = {"p": [2,3]}
+		assert_true(GameState.front_passenger(3),str(key))
+		assert_false(GameState.front_passenger(4))
+		GameState.flags[key] = {"p": []}
+		assert_false(GameState.front_passenger(3))
+	GameState.flags.assign(saved)

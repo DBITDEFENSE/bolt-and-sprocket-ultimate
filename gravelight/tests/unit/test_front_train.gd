@@ -57,3 +57,38 @@ func test_host_packet_occupancy_is_a_snapshot() -> void:
 		GameState.flags.erase(Train.FLAG)
 	else:
 		GameState.flags[Train.FLAG] = prior
+
+
+func test_express_has_an_independent_first_crossing_from_both_ends() -> void:
+	var cfg := GLData.load_json("res://data/gravelight/front_express.json")
+	var links := GLData.load_json("res://data/gravelight/world_links.json")
+	var path := Train.curve(cfg.points)
+	assert_true(cfg.requires.is_empty())
+	assert_true(links.bomber.requires.is_empty())
+	assert_has(links.train.requires,"power")
+	assert_has(links.train.requires,"F_CHAPEL")
+	var start := float(cfg.coach_centre_m[0])
+	var end := path.get_baked_length() - float(cfg.coach_centre_m[1])
+	assert_gt(start, float(cfg.seat_spacing_m))
+	assert_gt(path.get_baked_length() - end, float(cfg.engine_offset_m))
+	for side in 2:
+		var platform := ClimbLink._v3(cfg.platforms[side])
+		var ticket := ClimbLink._v3(cfg.stations[side])
+		assert_lt(ticket.distance_to(platform), 2.0, "operable from the arrival pad")
+		assert_lt(absf(path.sample_baked(start if side == 0 else end).x - ticket.x), 0.5)
+	for i in 100:
+		var at := lerpf(start, end, i / 99.0)
+		var loco := Art.pose(path, at + float(cfg.engine_offset_m))
+		var carriage := Art.pose(path, at + float(cfg.seat_spacing_m)*0.5)
+		assert_gt(loco.origin.distance_to(carriage.origin),9.1,"engine clears passenger coach")
+		assert_gt(carriage.origin.y,4.0,"through traffic clears the deck")
+
+
+func test_road_bikes_cover_both_entrances() -> void:
+	var drive: Dictionary = GLData.load_json("res://data/gravelight/front_road.json").drive
+	var cfg := GLData.load_json("res://data/gravelight/front_express.json")
+	assert_has(drive.zones,"SWITCH")
+	assert_has(drive.zones,"A_MINEHEAD")
+	assert_eq(drive.stands.size(),2)
+	for i in 2:
+		assert_lt(ClimbLink._v3(drive.stands[i].pos).distance_to(ClimbLink._v3(cfg.platforms[i])),12.0)

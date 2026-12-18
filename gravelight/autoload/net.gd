@@ -991,7 +991,7 @@ func front_open_slot() -> int:
 		var p: Player = session.players.get(pid) as Player
 		if not is_instance_valid(p) or not p.is_bot or not p.is_alive() or p.carry != null or p.downed or p.spectating:
 			continue
-		if pid in GameState.flags.get(&"front_train",{}).get("p",[]) or pid in GameState.flags.get(&"front_bomber",{}).get("p",[]):
+		if GameState.front_passenger(pid):
 			continue
 		return pid
 	return 0

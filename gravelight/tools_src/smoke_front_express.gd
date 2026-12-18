@@ -1,0 +1,139 @@
+extends Node
+## --headless --fixed-fps 60 --audio-driver Dummy res://gravelight/tools_src/smoke_front_express.tscn
+const Train := preload("res://gravelight/world/front_train.gd")
+var map: MapRoot
+var train: Train
+var p: Player
+var fails := 0
+var with_bot := not "--solo" in OS.get_cmdline_user_args()
+
+
+func _ready() -> void:
+	ProfileSave.path = "user://_qa_surface_express_profile.json"
+	ProfileSave.profile = ProfileSave.new_profile()
+	GLSettings.path = "user://_qa_surface_express_settings.cfg"
+	GLSettings.values["bot_local_ai"] = false
+	GLSettings.values["homage_bosses"] = false
+	Campaign.reset()
+	GameState.bot_count = 1 if with_bot else 0
+	GameState.bot_ai_mode = "off"
+	_run.call_deferred()
+
+
+func _check(ok: bool, label: String) -> void:
+	if not ok:
+		fails += 1
+	print("[express] ", "PASS " if ok else "FAIL ", label)
+
+
+func _wait(seconds: float) -> void:
+	for i in ceili(seconds * Engine.physics_ticks_per_second):
+		await get_tree().physics_frame
+
+
+func _run() -> void:
+	var origin := 1 if "--valley" in OS.get_cmdline_user_args() else 0
+	map = (load("res://gravelight/maps/front_valley.tscn" if origin else "res://gravelight/maps/front_inn.tscn") as PackedScene).instantiate()
+	map.auto_rounds = false
+	get_tree().root.add_child(map)
+	get_tree().current_scene = map
+	GameState.god_mode = true
+	await _wait(1.3)
+	map.get_node("Gameplay/InnOpening").cancel()
+	p = map.player
+	train = map.get_node("FrontExpress")
+	_check(train.dock == origin and train.has_node("ExpressEngine"), "locomotive starts in the selected district")
+	_check(train.unlocked() and not GameState.is_zone_open(&"F_CHAPEL"), "surface line independent of underground locks")
+	_check(map.get_node("FrontTrain").flag_key != train.flag_key, "separate replication keys")
+	var fare := int(train.link.cost)
+	Economy.grant_raw(p.player_id, fare*3)
+	if origin == 0:
+		(map.get_node("Gameplay/Door_Front") as BuyDoor).open()
+	if "--film" in OS.get_cmdline_user_args():
+		_film()
+	var before := BoundsGuard.rescues_total
+	var bot: Player = map.squad.brains[0].player if with_bot else null
+	for i in 2:
+		var side := (origin + i)%2
+		var t := train.terminals[side]
+		if i == 0:
+			p.global_position = train.platforms[side]+Vector3.UP*0.08
+			p.velocity = Vector3.ZERO
+		p.rotation.y = PI if side == 0 else 0.0
+		p.set_look_pitch(-0.16)
+		if bot != null:
+			bot.global_position = p.global_position+Vector3(-1.4,0.07,0)
+			bot.velocity = Vector3.ZERO
+		await _wait(5.0 if "--shots" in OS.get_cmdline_user_args() else 0.2)
+		if "--shots" in OS.get_cmdline_user_args():
+			await _shot("platform%d" % side, train.platforms[side]+Vector3(-6,2.5,-8) if side == 0 else train.platforms[side]+Vector3(4,2.4,6), t.global_position+Vector3(2,4,0))
+		_check(p._probe_interactable()==t, "ticket reachable from %s, actual target %s" % [p.global_position,p._probe_interactable()])
+		_check(t.get_prompt(p).contains(train.cfg.names[1-side]),"destination in prompt")
+		p.use_interactable(train.terminals[1-side])
+		_check(train.state==&"idle","reject distant fare")
+		var balance := Economy.get_scrip(p.player_id)
+		p.use_interactable(t)
+		p.use_interactable(t)
+		_check(train.state==&"boarding" and Economy.get_scrip(p.player_id)==balance-fare,"one payment")
+		await _wait(float(train.cfg.boarding_s)+float(train.link.duration)*0.43)
+		_check(train.state==&"ride" and p.carry==train and p.global_position.distance_to(t.global_position)>30,"moving passenger")
+		_check(GameState.flags[train.flag_key].p.has(1) and GameState.front_passenger(1),"host manifests the rider")
+		if bot != null:
+			_check(bot.carry == train, "nearby bot boards")
+		if "--shots" in OS.get_cmdline_user_args():
+			await _shot("express%d" % side,p.global_position+Vector3(9,5,-15),p.global_position)
+		await _wait(float(train.link.duration)*0.58)
+		_check(p.carry==null and not GameState.front_passenger(1) and p.global_position.distance_to(train.platforms[1-side])<2.5,"on foot at %s" % p.global_position)
+		if bot != null:
+			_check(bot.carry==null and bot.global_position.distance_to(p.global_position)<5,"bot on platform")
+		if i==0:
+			await _wait(float(train.link.cooldown))
+	_check(GameState.is_zone_open(&"GROUNDS") and map.get_node("Gameplay/Door_Front").is_open, "arrival opens return route")
+	_check(BoundsGuard.rescues_total==before,"no rescue")
+	print("[express] RESULT ", "PASS" if fails==0 else "FAIL")
+	get_tree().quit(0 if fails==0 else 1)
+
+func _shot(tag: String, eye: Vector3, focus: Vector3) -> void:
+	var cam := Camera3D.new()
+	map.add_child(cam)
+	cam.global_position = eye
+	cam.look_at(focus)
+	cam.current = true
+	for i in 5:
+		await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_jpg("res://.smoke_logs/"+tag+".jpg",0.94)
+	p.camera.current = true
+	cam.queue_free()
+
+
+func _film() -> void:
+	var directory := "res://.smoke_logs/film/express"
+	DirAccess.make_dir_recursive_absolute(directory)
+	while train.state != &"ride" or train.elapsed < 9.35:
+		await get_tree().physics_frame
+	for layer: CanvasLayer in get_tree().root.find_children("*","CanvasLayer",true,false):
+		layer.hide()
+		layer.offset = Vector2(9000,0)
+	var eye := Camera3D.new()
+	eye.fov = 48
+	eye.cull_mask &= ~WeaponHolder.VM_LAYER
+	map.add_child(eye)
+	eye.make_current()
+	var count := 0
+	for f in range(-10,300):
+		await get_tree().process_frame
+		var u := clampf(f/299.0,0,1)
+		var center := train.art.cars[0].global_position
+		eye.global_position = center + Vector3(lerpf(14.0,3.0,u),lerpf(4.0,2.0,u),-15.0)
+		eye.look_at(center+Vector3(3.5,1.8,0),Vector3.UP)
+		if f != floori(count*2.5):
+			continue
+		await RenderingServer.frame_post_draw
+		var frame := get_viewport().get_texture().get_image()
+		if frame.save_jpg(directory.path_join("%04d.jpg" % count),.96) != OK:
+			_check(false,"save frame")
+			return
+		count += 1
+	p.camera.make_current()
+	eye.queue_free()
+	_check(count==120, "saved express film")

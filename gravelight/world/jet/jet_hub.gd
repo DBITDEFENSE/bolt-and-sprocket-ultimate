@@ -222,7 +222,10 @@ func _host_end(pid: int, airframe: Node3D, landed: bool, landed_xf: Transform3D,
 	Net.mirror(self, &"net_end", [pid, landed, landed_xf])
 	if front != null and airframe == front.jet:
 		if landed:
-			front.park(front.closest(landed_xf.origin))
+			var destination := front.closest(landed_xf.origin)
+			if destination != front.dock:
+				(get_parent() as MapRoot).front_arrival(destination, true)
+			front.park(destination)
 		Net.mirror(front, &"net_park", [front.dock, ready_in(airframe)])
 
 

@@ -12,6 +12,7 @@ static func build(root: Node3D, links: Dictionary) -> Node3D:
 	shuttle.name = "FrontBomber"
 	shuttle.map = root as MapRoot
 	shuttle.link = links.get("bomber", links)
+	shuttle.dock = 1 if shuttle.map.valley_start else 0
 	shuttle.cfg = GLData.load_json("res://data/gravelight/front_bomber.json")
 	root.add_child(shuttle)
 	shuttle.install()
@@ -76,7 +77,7 @@ class Flight extends Train:
 
 	func prompt(t: Train.Terminal, p: Player) -> String:
 		if not unlocked():
-			return "Squad bomber   /   Open the Airfield and Railyard"
+			return "Squad bomber   /   Airstrip unavailable"
 		var key := Interactable.prompt_key(&"interact")
 		var left := ceili(seconds() - elapsed)
 		if state == &"boarding" and t.side == dock:
@@ -185,6 +186,8 @@ class Flight extends Train:
 	func _arrive() -> void:
 		var paid := state == &"ride"
 		dock = 1 - dock
+		if paid:
+			map.front_arrival(dock, true)
 		_paid = 0
 		_land(&"cooldown" if paid else &"idle")
 

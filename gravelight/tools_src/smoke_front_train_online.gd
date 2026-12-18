@@ -3,6 +3,7 @@ extends "res://gravelight/tools_src/smoke_front_online.gd"
 ## P2 sends a real use request to join a paid train. Check both owners and
 ## the delayed host-side P2 body after the train has stopped.
 const Train := preload("res://gravelight/world/front_train.gd")
+var surface := false
 var saw_attack := false
 var peer_credit := 0
 var rescues := 0
@@ -25,7 +26,7 @@ func _host_tick(_dt: float) -> void:
 		return
 	if map == null or map.session == null or not map.session.begun:
 		return
-	var train: Train = map.get_node("FrontTrain")
+	var train: Train = map.get_node("FrontExpress" if surface else "FrontTrain")
 	var other: Player = map.players[2]
 	if not _client_result.is_empty() and _step != "report":
 		_fail("peer quit before host verified arrival")
@@ -35,9 +36,12 @@ func _host_tick(_dt: float) -> void:
 		"loading":
 			map.director.set_physics_process(false)
 			RoundManager.stop()
-			GameState.open_zone(&"GALLERIES")
-			GameState.open_zone(&"F_CHAPEL")
-			GameState.power_on = true
+			if surface:
+				GameState.open_zone(&"GROUNDS")
+			else:
+				GameState.open_zone(&"GALLERIES")
+				GameState.open_zone(&"F_CHAPEL")
+				GameState.power_on = true
 			Economy.grant_raw(1, 5000)
 			peer_credit = Economy.get_scrip(2)
 			_stage(map, train)
@@ -61,7 +65,7 @@ func _host_tick(_dt: float) -> void:
 				_goto("crossing")
 		"crossing":
 			if train.state == &"cooldown":
-				if train.raid.landed < 2 or train.raid.hits < 1:
+				if not surface and (train.raid.landed < 2 or train.raid.hits < 1):
 					_fail("train attack did not reach the riders")
 				_goto("report")
 		"report":
@@ -76,7 +80,7 @@ func _host_tick(_dt: float) -> void:
 
 
 func _verify(map: MapRoot, train: Train) -> void:
-	var exits: Dictionary = GameState.flags[Train.FLAG].x
+	var exits: Dictionary = GameState.flags[train.flag_key].x
 	if train.dock != 1 or map.player.carry != null or exits.size() != 2 or BoundsGuard.rescues_total != rescues:
 		_fail("invalid landing state " + str(exits))
 		return
@@ -93,7 +97,7 @@ func _client_tick(_dt: float) -> void:
 	var map := get_tree().current_scene as MapRoot
 	if map == null or map.session == null or not map.session.begun:
 		return
-	var train: Train = map.get_node("FrontTrain")
+	var train: Train = map.get_node("FrontExpress" if surface else "FrontTrain")
 	match _step:
 		"lobby":
 			if GameState.has_flag(&"train_qa"):
@@ -108,7 +112,7 @@ func _client_tick(_dt: float) -> void:
 				saw_attack = saw_attack or map.director.living_count() > 0
 				observed = observed or (map.player.carry == train and map.player.carry_fire and map.player.global_position.distance_to(train.platforms[0]) > 50.0)
 			if train.state == &"cooldown":
-				if not observed or not saw_attack:
+				if not observed or (not surface and not saw_attack):
 					_fail("missing live train or attack")
 				_goto("report")
 		"report":

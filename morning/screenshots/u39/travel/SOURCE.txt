@@ -1,0 +1,3 @@
+Title: All Aboard travel checks
+Author: GRAVELIGHT
+Source: Godot 4.7.2, smoke_front_shortcuts --one-front --station --shots and smoke_front_express --film --solo, 18 December 2026.

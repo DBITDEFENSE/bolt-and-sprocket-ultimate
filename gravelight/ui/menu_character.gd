@@ -57,7 +57,7 @@ func _ready() -> void:
 		subtitle = "The story: the maps in order, with their cutscenes. Everything you carry goes with you."
 	elif start_on_front != "":
 		_title = "One Front"
-		subtitle = "Start at %s and fight across both districts." % ("Crossroads Inn" if start_on_front == "front_inn" else "Kaltenbrunn")
+		subtitle = "Start at %s. Take the express, ride the freight road or fly across." % ("Crossroads Inn" if start_on_front == "front_inn" else "Kaltenbrunn")
 	super._ready()
 
 
@@ -224,7 +224,7 @@ func _build_maps() -> void:
 	for place: Array in FRONTS:
 		var join := MenuKit.button(str(place[1]), _start_place.bind(str(place[0])), 18)
 		join.name = str(place[0])
-		join.tooltip_text = "Joined map. Cross on foot or by mine train."
+		join.tooltip_text = "Both districts. Cross by motorcycle, express train, bomber or fighter."
 		bottom.add_child(join)
 	_build_egg_mode(bottom)
 	var note: Node = content.get_node_or_null("BotsNote")   # the bots' paragraph goes under the sheet, so the sheet stays in view

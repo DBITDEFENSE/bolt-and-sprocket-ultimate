@@ -122,3 +122,7 @@ Combat feedback reuses the existing hitmarker, kill_confirm and headshot effects
 | [Crossroads test captures](docs/captures/crossroads_aftermath/SOURCE.txt) | Project screenshots under the [documentation terms](docs/captures/crossroads_aftermath/LICENSE.txt) | Inn, widow, radio, damaged stable, horse and two underground shop displays. |
 | [Crossroads landing effects](gravelight/world/rocket/SOURCE.txt) | [Project terms](gravelight/world/rocket/LICENSE.txt) and existing [sound bank](data/gravelight/audio.json) credits | The impact cloud, new spray shader and debris batches use original procedural art. The [presets](data/gravelight/vfx.json) and [mix](gravelight/world/rocket/impact_feedback.gd) reuse the existing crack, blast, rumble and debris recordings. |
 | [Impact preview](docs/captures/crossroads_aftermath/impact.mp4) | [Source](docs/captures/crossroads_aftermath/SOURCE.txt) and [terms](docs/captures/crossroads_aftermath/LICENSE.txt) | Normal-speed yard capture with in-game audio for visual review. |
+
+## T-545 - All Aboard
+
+The surface service reuses RailStock, project materials, lettering, lamps, ticket levers and the ore train audio. The bridge and coaches are original Godot geometry. The launcher poster and 24-second film use our rendered Godot captures and project music and effects. See launcher/assets/news and launcher/media/merge for source and license. No new external assets.
