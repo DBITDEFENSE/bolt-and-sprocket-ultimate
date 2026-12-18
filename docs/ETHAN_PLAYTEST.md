@@ -341,3 +341,7 @@ The first delivery GUT run sampled an empty map on test_bot_locomotion. Its 19 t
 ## Dynamo landing
 
 gravelight/tools_src/smoke_ride_routes.gd. Krad and YardHorse drove down to y=-4.381 and back to -3.181 without refusal or rescue. Seed 3473712816 passed all 264 checks, with empty stderr.
+
+## Music envelope timing
+
+gravelight/tools_src/smoke_score_pressure.gd. Both variable and fixed 60 passed all 19 checks within 0.15 dB. Fixed timing printed six leaked objects on shutdown. No change to the score.

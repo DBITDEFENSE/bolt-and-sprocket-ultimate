@@ -1566,3 +1566,5 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-501 | Wait for navigation and companion readiness**. A new test viewport can expose an empty navigation iteration. Verify both floor samples within 60 physics ticks before testing the portals. Ask for Follow Me explicitly when measuring a companion's tight formation.
 
 **T-502 | Dynamo landing**. Move only the old flat power-lane check to the actual Dynamo landing. The authored slope now gives the test a meaningful reverse climb too.
+
+**T-503 | Music envelope timing**. Measure the score and ducking against actual simulation time. Uncapped headless idle frames can be much shorter than a sixtieth of a second.
