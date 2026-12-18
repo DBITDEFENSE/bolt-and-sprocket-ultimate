@@ -293,3 +293,7 @@ The fixture emptied round 6 before its delayed launch could start. A later wave 
 ## Bot flak priorities
 
 Updated gravelight/bots/bot_crossroads.gd. All 34 focused tests passed along with smoke_flak_line_bots, its sky and lone-agent variants. The agent paid 4,000 at the Inn after seven seconds. The separate sky scenario brought down the airship in 154 seconds.
+
+## Ammo route and charge fixtures
+
+smoke_ammo_box.gd counted six before the Deep. ammoGateB passed seven boxes including the west arch approach and TallyAmmo plus both other maps. The restock test now measures wall time as the shop does. smoke_brute_boss.gd used a lane through the taproom wall. kolossLaneA passed 32 checks including 65 damage to player one, knockdown and a wall stagger.
