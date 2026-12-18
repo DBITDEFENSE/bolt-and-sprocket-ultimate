@@ -1,6 +1,8 @@
 # PROGRESS
 
-RESUME HERE: 2026-12-17. Section 7 on u39-07. Complete the Deep route and contact tests, monitor live39 and joinedSuite, then consolidate playtest dd3dff04a. afterBot39 is the protected four-bot run. In u39-09 finish the films and launcher verification. Master remains gated.
+RESUME HERE: 2026-12-17. Section 7 verification. Monitor joinedSuite and live39, u39-03 beforeBot39 vs u39-07 afterBot39, u39-06 after39 and the base ethan209 sweep. Merge the playtest branch and finish u39-09 staging, media and final reporting. Do not publish master on a red or unfinished run.
+
+T-494 fixed live zombie descent across all nine Deep routes. See docs/u39/SECTION_7.md and the 49-check mine audit.
 
 T-492 to T-493. Eight guard tests and 23 train checks pass on repeat. See docs/u39/SECTION_7.md.
 

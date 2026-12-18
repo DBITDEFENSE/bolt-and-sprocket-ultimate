@@ -1618,3 +1618,5 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-492 | Regression checks**. Match the projectile tip to its existing brass casing subdivision count. Check both the unconditional entry-time reset and its implementation before the joined mount, since the shared world reset now owns the original match reset call. Preserve the real dark-on-restart test.
 
 **T-493 | Disconnected islands**. On private joined copies only, discard the two isolated gatehouse and shelf surfaces if the original geometry and adjacency still match. Neither contains walkable floor. Verify the actual intervening doors from the Salt Chapel after disembarking.
+
+**T-494 | The Bottom**. Share the actual ladder centreline and the downward traversal flag with the zombie navigation links on all nine Deep routes. Retain the solid landing slabs and price gates. Verify a real drop, landing and approach in addition to the path endpoint.
