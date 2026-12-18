@@ -57,3 +57,35 @@ The first version shared new spawns and vacated a district when its last survivo
 ## Valley batches and cabinet shadows
 
 The room pass gathered occluders from shadow proxies. Only the parent district had proxies. Before the fix the joined build merged 864 batches into 224 depth meshes and had 105 wall occluders. The repeated headless walk counted 1,443 batches merged to 392, with 232 wall occluders. This proves the pass runs in both districts. It does not measure GPU cost. The cabinet check exercised 50 shadow children at the distance gate and again at point of sale. All 30 sales completed and 26 machines were initially unpowered. The asset manifest matched all 117 folders.
+
+### Real-time split sample
+
+Run perf_marks.tscn at 1920 x 1080 without fixed FPS, with VSync off and the following flags.
+
+```text
+-- --map=front_valley --split --round=25 --preset=low --seed=39 --hour=0 --breakdown --secs=12 --bots=3
+```
+
+| Offscreen RTX 5090 | Average FPS | 1% low | Draws | GPU ms | Render CPU ms | Physics ms | Path ms | Final walkers Inn / mine |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| valleyOld | 15.2 | 12.4 | 3819 | 5.05 | 10.25 | 20.55 | 0.12 | 10 / 12 |
+| valleyBatch | 19.2 | 12.8 | 1400 | 2.04 | 7.29 | 16.50 | 0.10 | 12 / 12 |
+
+Both runs kept two players per district. These are real-time staged hordes sharing the machine with the long tests. The runs advanced 3.94 and 3.12 physics steps per frame respectively. Draw submissions and GPU time declined, but the wall times are too slow for the target and the workloads were not identical. Vulkan printed two light unpairing errors during teardown on both runs.
+
+## Joined smoke inventory
+
+The live39 sweep returned a passing result in all 19 original scenes. It covered three bell guardians, both armour encounters and war activity, the bomber, railway, bot, road, strip, district split, fighter, perk layout, cabinets, the four two-peer trips and the escort landing. The repeat of the train cleared the original two navigation errors. The headless fighter also logged four null material messages in the dummy renderer. All four network cases reached the destination or mirrored the correct split. A fighter packet reached 1,564 bytes and a bomber packet 1,440 on a 1,392-byte path. The host accepted 54 remote turret shots. Separate scenes cover the two joined quests, three shafts and the Play shortcuts.
+
+### Fixed camera repeat
+
+The 1080p Low fixture frontSplitP confirmed that the camera is on the player occlusion path. It passed the resident batch checks, shoulder-to-shoulder exclusion and the live 16/8 to 12/12 test.
+
+| View | Median ms | p95 ms | Draw calls |
+| --- | ---: | ---: | ---: |
+| Minehead | 10.97 | 12.71 | 650 |
+| Inn | 14.86 | 16.80 | 1320 |
+| Switching yard | 17.10 | 20.45 | 1220 |
+| R25 split | 22.97 | 37.71 | 661 |
+
+The [earlier split view](SECTION_3.md) recorded 23.15 ms median, 37.82 ms p95 and 942 draws. The similar wall times show why draw calls alone cannot establish a frame rate gain. The two cameras have different occlusion policies. The live39 escort landed at (471.44, 0, 179.64) with 74 health, no bailout or lost aircraft.

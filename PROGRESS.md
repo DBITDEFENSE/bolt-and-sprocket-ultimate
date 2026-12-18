@@ -245,3 +245,7 @@ Checkpoint: 2026-12-17. Playtest through T-491. Check .smoke_logs/ethan209.out f
 ## Section 7 integration checkpoint
 
 Checkpoint: 2026-12-17. Section 7. Record before and after from compare.py, check denseWorld and online datagram retest, record the long runs. Reconcile updated playtest work in both remaining branches.
+
+## Section 7 integration checkpoint
+
+Checkpoint: 2026-12-17. Section 7. Check seatVisitE, denseOnline and the new full-squad regression. Rerun GUT on u39-09 after merging the navigation readiness fix. Finish the standard and protected runs and five-shot film.

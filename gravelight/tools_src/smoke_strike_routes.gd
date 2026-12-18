@@ -81,7 +81,7 @@ func run() -> void:
 		map.queue_free()
 		for i in 5:
 			await get_tree().physics_frame
-	print("[passage] RESULT ", "PASS" if fails == 0 else "FAIL ", fails)
+	print("[passage] RESULT ", "PASS" if fails == 0 else "FAIL %d" % fails)
 	get_tree().quit(int(fails>0))
 
 static func floor_at(map: MapRoot, point: Vector3) -> Vector3:
