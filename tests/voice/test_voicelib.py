@@ -1,13 +1,10 @@
 """Unit tests for the voice pipeline's pure parts (T-101): ID parsing, fuzzy matching, the consent gate, the cast and
 the line collection, the manifest helpers and the TTS fallback."""
 import os
-import re
 import shutil
 
 import voicelib as V
 import pipeline as P
-
-ROOT = V.ROOT
 
 
 # ───────────────────────────── ID parsing
@@ -84,19 +81,24 @@ def test_cast_has_every_slot():
     for code in ["DUT", "PEG", "DEA", "WRN", "OPR", "JAK", "FAS", "REI", "LSL", "WIE", "BRA", "KRO", "SOB", "ROT", "KUB",
                  "TRU", "POH", "HAM", "RCH", "ALX", "CSN", "PAUL", "SLENDER"]:
         assert code in gl, code
-    sp = V.load_json(V.BS_SPEAKERS)["speakers"]
-    for who in sp:
-        assert who in cast["characters"]["bs"], who
     chars = {(ln.game, ln.char) for ln in V.collect_all()}
     for game, code in chars:
         assert code in cast["characters"][game], "%s:%s speaks but has no cast slot" % (game, code)
 
 
-def test_bs_line_sources_match_the_game():
-    src = open(os.path.join(ROOT, "core", "vo_manager.gd"), encoding="utf-8").read()
-    m = re.search(r"LINE_SOURCES: Array = (\[.*?\])\n", src, re.S)
-    game = re.findall(r'\["([^"]+)", "([^"]*)"\]', m.group(1))
-    assert [list(x) for x in game] == V.BS_LINE_SOURCES
+def test_boss_lines_take_their_code_from_the_id():
+    """A boss file's "speaker" is the subtitle label. The Totenvogel labels its rows TOWER, DUTCH, BOLT...; the
+    speaker code is the id's prefix, the way the game picks the row."""
+    codes = {"OPR", "DUT", "PEG", "BLT"}
+    assert V.boss_line_code("OPR_TV_ARRIVE", "TOWER", codes) == "OPR"
+    assert V.boss_line_code("BLT_TV_DOWN", "BOLT", codes) == "BLT"
+    assert V.boss_line_code("PEG_TV_DOWN", "PEG", codes) == "PEG", "a label that is a code stays"
+    assert V.boss_line_code("XYZ_TV_DOWN", "TOWER", codes) == "TOWER", "an unknown prefix keeps the label"
+    by = {ln.file_id: ln for ln in V.collect_gl()}
+    for fid, code in [("OPR_TV_ARRIVE", "OPR"), ("DUT_TV_ARRIVE", "DUT"), ("DEA_TV_DOWN", "DEA"), ("WRN_TV_DOWN", "WRN"),
+                      ("BLT_TV_DOWN", "BLT"), ("VEN_TV_ARRIVE", "VEN"), ("PEG_TV_ARRIVE", "PEG")]:
+        assert by[fid].char == code and by[fid].speaker_dir == code.lower(), fid
+    assert by["HAM_ENRAGE_01_RCH"].char == "HAM" and by["CSN_HUM_01"].char == "CSN", "the Cousins keep their codes"
 
 
 def test_lines_skip_screen_text_and_cover_every_speaker():
@@ -121,10 +123,10 @@ def test_recording_order_puts_shouting_last():
 
 # ───────────────────────────── manifest + TTS fallback
 
-def test_untouched_lines_stay_tts(sandbox):
+def test_untouched_lines_stay_tts(sandbox, bs_line):
     gl = V.load_manifest("gl")
     bs = {}
-    P.ensure_tts_rows(gl["files"], bs, V.collect_all())
+    P.ensure_tts_rows(gl["files"], bs, V.collect_all() + [bs_line])
     # no recorded take is in the game; a baked ElevenLabs take (T-193 / T-201) is the only other source
     assert all(r["source"] in ("tts", "ai_eleven") for r in gl["files"].values())
     assert bs["cs.lrSignal.01"]["source"] == "tts"

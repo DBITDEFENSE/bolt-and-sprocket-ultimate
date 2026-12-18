@@ -5,6 +5,7 @@
 Nothing here stops the work.
 
 - **The main checkout needs one step before it can pull master.** `docs/work_orders/UPDATE_40.md` is now tracked. Your untracked copy in `bolt-and-sprocket-ultimate\docs\work_orders\` is byte-identical, and git refuses to overwrite an untracked file. Delete that copy, then run `git pull --autostash` in that folder. The autostash keeps the uncommitted Unity line in PROGRESS.md. I left that checkout alone because other sessions work in it. The launcher's UPDATE button is not affected.
+- **Seven minor speakers have never had a voice.** Kaltenbrunn's night shift (Gorny, Kania, Pietsch, Mrozek) and Totenhafen's cannery opening (Boldt, Tews, Rahn): 17 lines, subtitle only. The cast file now lists them as not cast (T-520). 21 of the Totenvogel's 23 tower and squad lines have no take either. Casting and baking them spends ElevenLabs credits and is outside this order, so I left it. Say the word and they go in with Part B's bake.
 
 ## One Front | guardian meshes
 

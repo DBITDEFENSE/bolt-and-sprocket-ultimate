@@ -1577,6 +1577,118 @@
      "similarity_boost": 0.75,
      "why": "Hosi - Casual (german, young, male, casual, en): a young German man, plain and conversational: the young sailor."
     }
+   },
+   "GOR": {
+    "name": "Wilhelm Gorny",
+    "who": "Wilhelm Gorny, the oldest hewer of Kaltenbrunn's night shift (50s, T-272): steady, hoarse, a man used to giving orders in the dark; a Silesian German accent",
+    "voice_notes": "",
+    "actor": "[ACTOR]",
+    "eleven": {
+     "voice_id": "",
+     "voice_name": "",
+     "source": "library",
+     "design_prompt": "",
+     "language": "en",
+     "stability": 0.5,
+     "similarity_boost": 0.75,
+     "why": "Not cast yet. Kaltenbrunn's night shift (T-272) was written after the T-201 casting and was not among the five survivors cast in T-417. No take exists: the lines are subtitle only until a voice is picked."
+    }
+   },
+   "KAN": {
+    "name": "Jozef Kania",
+    "who": "Jozef Kania, a young hauler of the night shift (19, T-272): quick, frightened, eager; a light Polish accent",
+    "voice_notes": "",
+    "actor": "[ACTOR]",
+    "eleven": {
+     "voice_id": "",
+     "voice_name": "",
+     "source": "library",
+     "design_prompt": "",
+     "language": "en",
+     "stability": 0.5,
+     "similarity_boost": 0.75,
+     "why": "Not cast yet. Kaltenbrunn's night shift (T-272) was written after the T-201 casting and was not among the five survivors cast in T-417. No take exists: the lines are subtitle only until a voice is picked."
+    }
+   },
+   "PIE": {
+    "name": "Franz Pietsch",
+    "who": "Franz Pietsch, a timberman of the night shift (40s, T-272): broad, plain-spoken; a German accent",
+    "voice_notes": "",
+    "actor": "[ACTOR]",
+    "eleven": {
+     "voice_id": "",
+     "voice_name": "",
+     "source": "library",
+     "design_prompt": "",
+     "language": "en",
+     "stability": 0.5,
+     "similarity_boost": 0.75,
+     "why": "Not cast yet. Kaltenbrunn's night shift (T-272) was written after the T-201 casting and was not among the five survivors cast in T-417. No take exists: the lines are subtitle only until a voice is picked."
+    }
+   },
+   "MRO": {
+    "name": "Karl Mrozek",
+    "who": "Karl Mrozek, a shot-firer of the night shift (30s, T-272): wry, uneasy, quick to joke and quicker to worry; a Silesian accent",
+    "voice_notes": "",
+    "actor": "[ACTOR]",
+    "eleven": {
+     "voice_id": "",
+     "voice_name": "",
+     "source": "library",
+     "design_prompt": "",
+     "language": "en",
+     "stability": 0.5,
+     "similarity_boost": 0.75,
+     "why": "Not cast yet. Kaltenbrunn's night shift (T-272) was written after the T-201 casting and was not among the five survivors cast in T-417. No take exists: the lines are subtitle only until a voice is picked."
+    }
+   },
+   "BOL": {
+    "name": "Hein Boldt",
+    "who": "Hein Boldt, the Totenhafen cannery's night-shift foreman (50s), in the round-1 opening: a big rough harbour voice, used to giving orders over machinery; a North German accent (T-273)",
+    "voice_notes": "",
+    "actor": "[ACTOR]",
+    "eleven": {
+     "voice_id": "",
+     "voice_name": "",
+     "source": "library",
+     "design_prompt": "",
+     "language": "en",
+     "stability": 0.5,
+     "similarity_boost": 0.75,
+     "why": "Not cast yet. Totenhafen's round-1 opening (T-273) was written after the T-201 casting. No take exists: the lines are subtitle only until a voice is picked."
+    }
+   },
+   "TEW": {
+    "name": "Anni Tews",
+    "who": "Anni Tews, a packer on the Totenhafen cannery's can line (30s), in the round-1 opening: tired, dry, quick; a North German accent (T-273)",
+    "voice_notes": "",
+    "actor": "[ACTOR]",
+    "eleven": {
+     "voice_id": "",
+     "voice_name": "",
+     "source": "library",
+     "design_prompt": "",
+     "language": "en",
+     "stability": 0.5,
+     "similarity_boost": 0.75,
+     "why": "Not cast yet. Totenhafen's round-1 opening (T-273) was written after the T-201 casting. No take exists: the lines are subtitle only until a voice is picked."
+    }
+   },
+   "RAH": {
+    "name": "Ole Rahn",
+    "who": "Ole Rahn, a young stevedore on the Totenhafen cannery's night shift (20s), in the round-1 opening: jumpy, light, superstitious; a North German accent (T-273)",
+    "voice_notes": "",
+    "actor": "[ACTOR]",
+    "eleven": {
+     "voice_id": "",
+     "voice_name": "",
+     "source": "library",
+     "design_prompt": "",
+     "language": "en",
+     "stability": 0.5,
+     "similarity_boost": 0.75,
+     "why": "Not cast yet. Totenhafen's round-1 opening (T-273) was written after the T-201 casting. No take exists: the lines are subtitle only until a voice is picked."
+    }
    }
   },
   "bs": {

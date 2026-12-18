@@ -41,8 +41,8 @@ def test_since_pickup(tmp_path):
     assert got == {"DUT_RELOAD_01", "DUT_RELOAD_02"}
 
 
-def test_bs_line_back_to_runtime_tts(sandbox):
-    ln = next(ln for ln in V.collect_all() if ln.file_id == "cs.lrSignal.01")
+def test_bs_line_back_to_runtime_tts(sandbox, bs_line):
+    ln = bs_line
     disk = V.res_to_disk(ln.res_path)
     os.makedirs(os.path.dirname(disk), exist_ok=True)
     open(disk, "wb").write(b"take")

@@ -45,8 +45,8 @@ REVIEW_DIR = os.path.join(ROOT, "voice_review")
 GL_AUDIO_RES = "res://gravelight/audio/vo/"
 BS_AUDIO_RES = "res://audio/vo/"
 
-# Bolt & Sprocket line tables, exactly as core/vo_manager.gd LINE_SOURCES lists them ([table, key]; "" = the table
-# itself). A test checks this matches the game's list.
+# Bolt & Sprocket line tables ([table, key]; "" = the table itself). That game has had its own project since
+# 2026-12-13, so nothing in this repository fills them and collect_bs() returns no lines here.
 BS_LINE_SOURCES = [["bs/story/lines_index", ""], ["bs/ui_lines", ""], ["bs/bosses", "lines"],
                    ["bs/weapons", "lines"], ["bs/levels/scrapheap_lines", "lines"], ["bs/levels/rustvane_lines", "lines"],
                    ["bs/levels/nova_plaza_lines", "lines"], ["bs/levels/verdant_lines", "lines"], ["bs/gadgets", "lines"],
@@ -60,6 +60,15 @@ BS_WHO_ALIAS = {"bail": "sprocket", "fall": "sprocket", "bank": "sprocket", "loo
 GL_CONTAINERS = {"BNT", "TAG"}
 # The Cousins' boss-file speakers -> cast codes.
 COUSIN_CODES = {"hammer": "HAM", "reach": "RCH", "alix": "ALX", "cousins": "CSN"}
+
+
+def boss_line_code(lid: str, label: str, codes: set) -> str:
+    """The speaker code of a boss-file line. Its "speaker" is the subtitle label. When the label is not a speaker
+    code (the Totenvogel's TOWER, DUTCH, BOLT...), the code is the id's prefix, which is how the game picks the row
+    (<CODE>_<suffix>, with the OPR row as the fallback: totenvogel_encounter.gd)."""
+    up = label.upper()
+    head = lid.split("_", 1)[0]
+    return head if up not in codes and head in codes else up
 COUSIN_SLOTS = {"HAM": "cousin_1", "RCH": "cousin_2", "ALX": "cousin_3"}
 DEAD_NAME = "%DEAD_COUSIN_NAME%"
 
@@ -550,8 +559,9 @@ def collect_gl(vcast: dict | None = None) -> list[Line]:
                         context_for(cat, cond), GL_AUDIO_RES + "%s/%s.ogg" % (spk.lower(), lid), cat.replace("_", " "),
                         vocal_only=vocal, speech=str(rec.get("speech", "") or ""),
                         lang=str(rec.get("lang", "") or rec.get("speech_lang", "") or "")))
-    # Boss files: the Cousins (and the Operator's lines for their round)
+    # Boss files: the Cousins (and the Operator's lines for their round), the Totenvogel
     names = cousin_names()
+    codes = {str(r.get("speaker", "")) for r in lines.values() if isinstance(r, dict)}
     for fn in sorted(os.listdir(GL_BOSSES)) if os.path.isdir(GL_BOSSES) else []:
         if not fn.endswith(".json") or fn == "likeness.json":
             continue
@@ -560,7 +570,7 @@ def collect_gl(vcast: dict | None = None) -> list[Line]:
             if lid.startswith("_") or not isinstance(rec, dict) or lid in lines:
                 continue
             spk_raw = str(rec.get("speaker", ""))
-            code = COUSIN_CODES.get(spk_raw, spk_raw.upper())
+            code = COUSIN_CODES.get(spk_raw) or boss_line_code(lid, spk_raw, codes)
             text = str(rec.get("text", ""))
             say = spoken_text(text)
             vocal = not re.search(r"[A-Za-z0-9]", say)

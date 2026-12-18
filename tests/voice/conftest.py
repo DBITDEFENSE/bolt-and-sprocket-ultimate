@@ -16,6 +16,15 @@ import voicelib as V  # noqa: E402
 FIX = os.path.join(ROOT, "tests", "voice", "fixtures")
 
 
+@pytest.fixture
+def bs_line():
+    """A Bolt & Sprocket line made by hand. That game has had its own project since 2026-12-13, so collect_bs()
+    finds none here. The tools still carry its paths (runtime TTS, bake group 8); these tests keep them working."""
+    fid = "cs.lrSignal.01"
+    return V.Line(fid, fid, "bs", "sprocket", "Signal's back. Loop Riot is live.", "cs.lrSignal", "calm", "",
+                  V.BS_AUDIO_RES + fid + ".ogg", "Cutscene: lrSignal")
+
+
 @pytest.fixture(autouse=True)
 def no_live_elevenlabs(tmp_path, monkeypatch):
     """U11 T-193: no test ever sees the owner's ElevenLabs key or the real take cache / log unless it asks for them
