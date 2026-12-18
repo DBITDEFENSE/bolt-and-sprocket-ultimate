@@ -1,5 +1,11 @@
 # NEEDS DEVIN
 
+## Service Record (UPDATE 40) | 17 December
+
+Nothing here stops the work.
+
+- **The main checkout needs one step before it can pull master.** `docs/work_orders/UPDATE_40.md` is now tracked. Your untracked copy in `bolt-and-sprocket-ultimate\docs\work_orders\` is byte-identical, and git refuses to overwrite an untracked file. Delete that copy, then run `git pull --autostash` in that folder. The autostash keeps the uncommitted Unity line in PROGRESS.md. I left that checkout alone because other sessions work in it. The launcher's UPDATE button is not affected.
+
 ## One Front | guardian meshes
 
 The three fronts in [concepts](../docs/u39/concepts/) are design references. No new organic meshes have shipped. For final art, supply three commercially cleared textured A-pose GLBs with source and licence records, fitted to the MZ reference in [MODELS.md](../docs/u39/MODELS.md). Keep the interim performers until they pass the rig and gallery checks.

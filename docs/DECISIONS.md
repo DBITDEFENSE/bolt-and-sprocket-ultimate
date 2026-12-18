@@ -1672,3 +1672,13 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-513 | Idle armour ticks**. Keep the pending roll ahead of the idle check. A late or manually profiled tick must never look up an unselected tank model. Test that it leaves age, state, model and fire count untouched.
 
 **T-514 | Split benchmark interpretation**. Report the live and fixed horde separately. Keep both live measurements because concurrent work affected throughput and even the faster run missed its 1% low target. Count the 150-minute cut-off as an incomplete diagnostic.
+
+**T-515 | Service Record base**. UPDATE 39 reached master while section 0's audit was running, so UPDATE 40 branches from master as its section 0 says. The first-round notes in docs/u40/audit/ were read twelve commits earlier, at cfb03e510. Read `_critic.md` first: it lists every stale line and what changed.
+
+**T-516 | One worktree for every section**. A worktree with its import data needs about 6 GB and the disk has about 100 GB free. Every section gets its own branch, cut in the one worktree `.wt/u40-00`, instead of a new folder each time. Workers write in that folder and the lead commits.
+
+**T-517 | Test runs use their own user folder**. Godot on Windows resolves `user://` from APPDATA. Every run in this update sets APPDATA to `.smoke_logs/u40/appdata` inside the worktree, so no run, headless or rendered, can reach the owner's save or another session's headless profile. Web exports are not run this way.
+
+**T-518 | How a section reaches master**. Commit on the section branch and push it. Then push a merge commit whose first parent is origin/master, built without checking anything out. The shared main checkout is never switched or merged into from this worktree. Take the next free T-numbers from master at merge time.
+
+**T-519 | The polish list from UPDATE 41**. The owner pasted UPDATE 41's section 2 during section 0. Its checks are the acceptance bar for everything UPDATE 40 builds. A polish pass over what UPDATE 39 and UPDATE 40 added runs after Part B and before section 10. The three `polish_` notes in docs/u40/audit/ hold the checks.
