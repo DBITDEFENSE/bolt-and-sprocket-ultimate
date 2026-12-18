@@ -5,7 +5,7 @@
 ## Ethan's first run
 
 1. Cold-start twice. Try the bell gallery in order. In a real match ring the wrong bell, split up, then kill each hunter. Try to claim the final gun on both players and reconnect as the owner.
-2. Open the road at the Inn and the gate at the mine. Leave one player at the Inn and take the train back. Watch where the next wave appears. Have a passenger fire the bomber turret. Fly the fighter with a bot and watch it land.
+2. Open the road at the Inn and the gate at the mine. Leave one player at the Inn and take the train back. Watch where the next wave appears. Check that Peg can collect the second and third gramophone cylinders after the doors open. Have a passenger fire the bomber turret. Fly the fighter with a bot and watch it land.
 3. Compare visibility and frame pacing inside the Inn and on the apron after round 20. Check missiles and all three flak crews against the airship. Watch for the Sherman on 25, Army evacuation on 30 and dive bomber on 35. Decline the convoy on one run and accept it on the other.
 
 ## What changed
@@ -18,9 +18,10 @@ The Cantor, Rail Warden and Last Toll each gate their own bell. The first claima
 
 ## Evidence and open issues
 
-- On seed 39 the first ordinary squad fell on round 10. The [repeat with three bots](../docs/u39/soak_after.csv) finished round 30 with 89 downs and 757,397 gross Scrip across the run. The protected four-agent diagnostic got past its round-seven blockage but slowed sharply on 24. Treat these as separate runs.
-- All 19 original joined smoke scenes passed. The additional live-invite test verifies a late guest, deliberate disconnect, token rejoin and movement observed by the host. The [209-scene playtest sweep](../docs/u39/REGRESSIONS.md) needed 29 follow-ups. Two repeated only the affected cases. Read the [test notes](../docs/u39/SECTION_7.md) for scope, warnings and staged checks.
-- The valley split went from 3,819 to 1,400 draw calls per frame, yet averaged only 19.2 FPS under concurrent load. The 60 FPS goal remains open. Min-spec hardware, a live browser, an Internet lobby and two complete quest playthroughs still need verification.
+- On seed 39 the first ordinary squad fell on round 10. The [repeat with three bots](../docs/u39/soak_after.csv) finished round 30 with 89 downs and 757,397 gross Scrip across the run. The protected four-agent diagnostic hit its 150-minute limit on round 24. Treat these as separate runs.
+- The full suite on f2ad7d82f passed 4,038 tests and 187,433 assertions. The follow-up idle-tank fix passed four focused tests and the live encounter. Godot still reported teardown leaks.
+- All 19 original joined smoke scenes passed. The additional live-invite test verifies a late guest, deliberate disconnect, token rejoin and movement observed by the host. The [209-scene playtest sweep](../docs/u39/REGRESSIONS.md) needed 29 follow-ups. All 29 now have passing reruns, including full Jakub and map-detail runs. Read the [test notes](../docs/u39/SECTION_7.md) for scope, warnings and staged checks.
+- The live round-25 split averaged 38.8 FPS under concurrent load and 73.0 FPS after the long soak finished. The latter had a 26.4 FPS 1% low. Stable 60 FPS remains open. Min-spec hardware, a live browser, an Internet lobby and two complete quest playthroughs still need verification.
 
 ## Previous report
 

@@ -1,6 +1,8 @@
 # PROGRESS
 
-RESUME HERE: 2026-12-17. Finish the fresh master test ledger and merge the review notes. Next performance investigation should examine split-squad bot time and frame spikes with no other processes running.
+RESUME HERE: 2026-12-17. One Front and Ethan's playtest pass are merged. Start with morning/MORNING_REPORT.md. Follow up on split frame spikes, the protected agent's round-24 time cap, the two valley cylinder routes and the cleared guardian models in morning/NEEDS_DEVIN.md.
+
+T-513 and T-514. Main checkout GUT passed 4,038/4,038. Subsequent idle armour change passed its focused tests, encounter smoke and performance probe. See docs/u39/SECTION_7.md for network checks, full Jakub and map-detail repeats, benchmark conditions and warnings.
 
 T-514. The repeat live wave reached 73.0 FPS mean and 26.4 FPS 1% low with one headless suite alongside it. The protected 150-minute run timed out on 24. See docs/u39/SECTION_7.md for the ordinary run through 30, timings and caveats.
 
