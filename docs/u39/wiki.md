@@ -57,3 +57,13 @@ There is one of every tonic in each district. Your purchases follow you across t
 | Rocket Man | launch_bunker | stairs_foot |
 | Cutthroat Kirsch | Church | chapel_nw |
 | Mole Rat Rum | chapel | chapel_ne |
+
+## Getting straight into a fight
+
+Open Play.bat and choose either district for a normal round-one match. Pick your character, check the kit and set squad size. You can still use Main menu to start a classic map.
+
+- **Bell boss gallery** opens the selected altar. Ring its bell to start the hunt.
+- **Tank test** gives you a launcher at the selected runway. Move clear of the impact circle and work around the rear armour.
+- **Air travel test** has a ready fighter and a boarding radio. The other seat in the squad belongs to a bot.
+
+These three practice choices are offline and do not advance your profile. Restart in the pause menu to repeat an encounter.

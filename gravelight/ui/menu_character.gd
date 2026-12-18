@@ -35,6 +35,7 @@ const MAPS: Array = [
 var _picked: String = ""
 ## T-144: PLAY > CAMPAIGN: after the character, only the campaign card.
 var campaign_only: bool = false
+var start_on_front := ""   # Play.bat can preselect one district without bypassing kit and squad selection.
 ## T-267: the character under the focus, in 3D beside the step 1 list.
 var view: MenuModelView = null
 var _who: Label = null
@@ -54,6 +55,9 @@ func _ready() -> void:
 	if campaign_only:
 		_title = "Campaign"
 		subtitle = "The story: the maps in order, with their cutscenes. Everything you carry goes with you."
+	elif start_on_front != "":
+		_title = "One Front"
+		subtitle = "Start at %s and fight across both districts." % ("Crossroads Inn" if start_on_front == "front_inn" else "Kaltenbrunn")
 	super._ready()
 
 
@@ -106,6 +110,8 @@ func build_side() -> Control:
 func build() -> void:
 	if _step != null:
 		_step.text = step_text(str(Net.DISPLAY.get(_picked, _picked.capitalize())) if _picked != "" else "", campaign_only)
+		if _picked != "" and start_on_front != "":
+			_step.text = "STEP 2 OF 2   ·   CHECK YOUR KIT AND SQUAD"
 	if side != null:
 		side.visible = _picked == ""   # the map cards take the whole width; a hidden view draws nothing
 	world = null
@@ -162,6 +168,17 @@ func _pick(id: String) -> void:
 func _build_maps() -> void:
 	_build_muster()   # T-144: the character, the loadout and the bots share one row
 	_build_squad()
+	for place: Array in FRONTS:
+		if place[0] == start_on_front:
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 14)
+			content.add_child(row)
+			var start := MenuKit.button("Start   /   " + str(place[1]), _start_place.bind(start_on_front), 23)
+			start.name = start_on_front
+			row.add_child(start)
+			_build_egg_mode(row)
+			focus_target = start
+			return
 	if campaign_only:
 		# T-267: the campaign's card only on the Campaign page (T-033: the inn, then exfil at round 10 to Kaltenbrunn
 		# and at round 30 onward, kit and all)
