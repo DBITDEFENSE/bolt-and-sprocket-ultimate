@@ -1658,3 +1658,5 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-508 | Walkable church thresholds and wreck**. Bridge the 15 cm church thresholds and bevel the wreck collision in the generator and checked-in Inn scene to keep bots from stalling at shops.
 
 **T-509 | Test the Deep after opening the well**. Use the purchased well state in the tonic route smoke so the navigation query includes the real route into the Deep.
+
+**T-510 | Bot perception lifetime**. Validate stored target references before casting or using them in threat, count and melee queries. A freed enemy remained in the four-agent run's previous scan. Keep the live entries and let the normal scan refresh the list.

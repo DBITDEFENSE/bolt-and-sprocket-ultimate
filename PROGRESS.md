@@ -1,6 +1,8 @@
 # PROGRESS
 
-RESUME HERE: 2026-12-17. Check the new two-peer reserve smoke after the second map load, integrate Ethan's shop and bot fixes, then refresh the joined run ledger.
+RESUME HERE: 2026-12-17. Verify the late guest stays connected after normal timeout settings return, then integrate the launcher reel and finish the release ledger.
+
+T-510. Seed 39 ordinary run reached 31. Four-agent stress reached 24 and revealed a stale perception reference. Added a regression and validated 80 bot and network cases.
 
 T-499, T-505, T-506. Split, rail, fighter and bomber two-peer repeats passed. Joined lobbies admit exact-code guests into eligible AI seats. Live state waits for scene readiness. See docs/u39/SECTION_7.md.
 

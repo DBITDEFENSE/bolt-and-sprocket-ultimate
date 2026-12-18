@@ -112,6 +112,13 @@ func sense(now: float) -> void:
 
 
 ## The known set, threat, pressure and the distance counts (from the blackboard's knowledge).
+# A snapshot can outlive a despawn between perception ticks. Validate
+# the Variant before any typed assignment or cast of the former node.
+static func _known_zombie(entry: Dictionary) -> Zombie:
+	var node: Variant = entry.get("node")
+	return node as Zombie if is_instance_valid(node) else null
+
+
 func _rebuild(now: float) -> void:
 	var bb: BotBlackboard = squad.blackboard
 	known.clear()
@@ -129,7 +136,7 @@ func _rebuild(now: float) -> void:
 	var half_fov: float = deg_to_rad(float(cfg.get("fov_deg", 110.0)) * 0.5)
 	for en: Variant in bb.known(now):
 		var ed: Dictionary = en
-		var z: Zombie = ed.get("node") as Zombie
+		var z: Zombie = _known_zombie(ed)
 		if not targetable(z) or (z.is_reserved() and z.reserved_for != player):   # T-388
 			continue
 		if ignore != null and z == ignore and _flat(ed["pos"], player.global_position) > ignore_within_m:
@@ -230,7 +237,9 @@ func is_visible(z: Zombie) -> bool:
 func threat_near(p: Vector3, r: float) -> float:
 	var s: float = 0.0
 	for en: Variant in known:
-		var z: Zombie = (en as Dictionary)["node"]
+		var z: Zombie = _known_zombie(en)
+		if z == null:
+			continue
 		var zp: Vector3 = (en as Dictionary)["pos"]
 		var d: float = _flat(zp, p)
 		if d >= r or absf(zp.y - p.y) > 2.6:
@@ -242,7 +251,9 @@ func threat_near(p: Vector3, r: float) -> float:
 ## A known sprinter within `r` of `p`.
 func sprinter_near(p: Vector3, r: float) -> bool:
 	for en: Variant in known:
-		var z: Zombie = (en as Dictionary)["node"]
+		var z: Zombie = _known_zombie(en)
+		if z == null:
+			continue
 		if z.tier == &"sprint" and not z.is_crawler and _flat((en as Dictionary)["pos"], p) < r:
 			return true
 	return false
@@ -252,6 +263,8 @@ func sprinter_near(p: Vector3, r: float) -> bool:
 func count_near(p: Vector3, r: float) -> int:
 	var n: int = 0
 	for en: Variant in known:
+		if _known_zombie(en) == null:
+			continue
 		var zp: Vector3 = (en as Dictionary)["pos"]
 		if _flat(zp, p) < r and absf(zp.y - p.y) < 2.6:
 			n += 1
@@ -262,7 +275,9 @@ func count_near(p: Vector3, r: float) -> int:
 func known_nodes() -> Array[Zombie]:
 	var out: Array[Zombie] = []
 	for en: Variant in known:
-		out.append((en as Dictionary)["node"] as Zombie)
+		var z := _known_zombie(en)
+		if z != null:
+			out.append(z)
 	return out
 
 
