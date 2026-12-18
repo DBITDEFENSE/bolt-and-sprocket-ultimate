@@ -27,6 +27,9 @@ const PADS := {
 
 @onready var ride = get_parent()
 var links: Array[LadderClimb] = []
+var gates: Array[BuyDoor] = []
+var gate_reach := 0.0
+var road_zones: Array = []
 var horse := false
 var duck := 0.0
 var grade := 0.0
@@ -46,6 +49,11 @@ func _ready() -> void:
 
 func _collect() -> void:
 	var map: Node = ride.get_parent().get_parent()
+	if map is MapRoot and map.one_front:
+		var drive: Dictionary = GLData.load_json("res://data/gravelight/front_road.json").drive
+		road_zones = drive.zones
+		gate_reach = drive.gate_reach_m
+		gates.assign(map.get_node("FrontRoad").gates)
 	for group: String in ["Ladders", "TheDeep"]:
 		var root := map.get_node_or_null(group)
 		if root != null:
@@ -59,14 +67,14 @@ func can_stand(at: Vector3) -> bool:
 	var sample := at + Vector3.UP * 0.6
 	var z := ZoneVolume.zone_at(get_tree(), sample)
 	if z != &"":
-		return z in ride.zones and GameState.is_zone_open(z)
+		return (z in ride.zones or z in road_zones) and GameState.is_zone_open(z)
 	# There are thin gaps between volumes at thresholds and stair lips.
 	# Only bridge unassigned space. Doors, rails and the perimeter stay solid.
 	for v: ZoneVolume in ZoneVolume.volumes(get_tree()):
 		var d := sample - v.global_position
 		if absf(d.x) <= v.size.x * 0.5 + 0.55 and absf(d.z) <= v.size.z * 0.5 + 0.55 \
 				and d.y >= -1.3 and d.y <= v.size.y + 0.8:
-			if v.zone_id in ride.zones and GameState.is_zone_open(v.zone_id):
+			if (v.zone_id in ride.zones or v.zone_id in road_zones) and GameState.is_zone_open(v.zone_id):
 				return true
 	return false
 
@@ -149,6 +157,16 @@ func _allowed(link: LadderClimb) -> bool:
 			return false
 	return link._open() or (link is Passage and link.down and link.price > 0 and link.deep.permitted(link.route))
 
+func nearby_gate() -> BuyDoor:
+	for gate in gates:
+		if gate.is_open or gate.boss_locked:
+			continue
+		var at := gate.to_local(ride.global_position)
+		if absf(at.y) < 1.0 and absf(at.x) <= gate.size.x * 0.5 and absf(at.z) <= gate_reach:
+			return gate
+	return null
+
+
 func hud(p: Player, delta: float) -> void:
 	p.interact_progress = 0.0
 	# Keep the rider's eyes below a low lintel, including at speed.
@@ -169,6 +187,11 @@ func hud(p: Player, delta: float) -> void:
 		p.carry_head.y -= 0.105 * p.camera_motion_scale() * sin(PI * cooldown / 0.65)
 	if absf(ride.speed) >= 1.25:
 		return
+	var gate := nearby_gate()
+	if gate != null:
+		p.prompt_text = gate.get_prompt(p) + "    [%s] Dismount" % Interactable.prompt_key(&"jump")
+		p.interact_progress = clampf(ride._hold_t / float(ride._r.get("hold_s", 0.4)), 0, 1)
+		return
 	var link := nearest()
 	if notice_time > 0:
 		p.prompt_text = notice
@@ -185,6 +208,13 @@ func hud(p: Player, delta: float) -> void:
 func try_hoist(p: Player) -> bool:
 	if absf(ride.speed) >= 1.25:
 		return false
+	var gate := nearby_gate()
+	if gate != null:
+		if Net.is_client():
+			Net.session.request_call(self, &"net_by_gate", [String(gate.door_id)])
+		else:
+			net_by_gate(p.player_id, String(gate.door_id))
+		return true
 	var link := nearest()
 	if link == null or not _allowed(link):
 		return false
@@ -195,7 +225,18 @@ func try_hoist(p: Player) -> bool:
 	return true
 
 func net_callable() -> Array:
-	return ["net_by_hoist"]
+	return ["net_by_hoist", "net_by_gate"]
+
+
+func net_by_gate(pid: int, key: String) -> void:
+	if not Net.is_authority() or GameState.phase != GameState.Phase.PLAYING or not ride.seated() or absf(ride.speed) >= 1.25:
+		return
+	var p: Player = ride.rider
+	var gate := nearby_gate()
+	if not is_instance_valid(p) or p.player_id != pid or not p.is_alive() or p.downed or p.spectating:
+		return
+	if gate != null and String(gate.door_id) == key and gate.can_interact(p):
+		gate.interact(p)
 
 func net_by_hoist(pid: int, key: String) -> void:
 	if not Net.is_authority() or GameState.phase != GameState.Phase.PLAYING or cooldown > 0 or not ride.seated() or absf(ride.speed) >= 1.25:

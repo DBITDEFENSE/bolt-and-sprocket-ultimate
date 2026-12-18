@@ -24,6 +24,14 @@ func wait_frames(ticks: int) -> void:
 		await get_tree().physics_frame
 
 
+func capture(tag: String) -> void:
+	if not "--shots" in OS.get_cmdline_user_args():
+		return
+	await wait_frames(90)
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_jpg("res://.smoke_logs/"+tag+".jpg",0.95)
+
+
 func run() -> void:
 	var menu = Menu.instantiate()
 	# Batch smoke runners omit user arguments. In that case verify the batch
@@ -37,9 +45,10 @@ func run() -> void:
 	if errors:
 		get_tree().quit(1)
 		return
+	await capture("front-menu")
 	for i in 2:
 		var key: String = MenuCharacter.FRONTS[i][0]
-		menu._links.get_child(i + 2).pressed.emit()
+		menu._links.get_child(i).pressed.emit()
 		var page: MenuCharacter = menu._screen
 		await wait_frames(4)
 		page._pick("dutch")
@@ -54,7 +63,8 @@ func run() -> void:
 		await wait_frames(2)
 		check(menu._links.get_child_count() == Lesson.LESSONS[selector].size() + 1, selector)
 	check(ResourceLoader.exists(Lesson.BELL_MAP), "bell scene present")
-	menu.show_column("Air travel test", false)
+	var station := "--station" in OS.get_cmdline_user_args()
+	menu.show_column("Train & road test" if station else "Air travel test", false)
 	await wait_frames(2)
 	menu._links.get_child(0).pressed.emit()
 	for i in 36000:
@@ -70,6 +80,19 @@ func run() -> void:
 	var scene := map.get_node("PracticeSetup") as Lesson
 	var p := map.player
 	check(ProfileSave.practice and not ProfileSave.cur_match.active and not map.auto_rounds, "no profile progress")
+	if station:
+		var express = map.get_node("FrontExpress")
+		check(not is_instance_valid(SquadSocial.of(get_tree()).lineup), "ticket clear of squad banner")
+		await capture("front-ticket")
+		check(map.get_node("Gameplay/Door_Front").is_open, "practice return to taproom")
+		check(Lesson.choice == "express" and p._probe_interactable() == express.terminals[0], "spawn at live ticket lever")
+		check(Economy.get_scrip(1) >= int(express.link.cost), "funded train practice")
+		p.use_interactable(express.terminals[0])
+		await wait_frames(20)
+		check(p.carry == express, "actually aboard via the menu")
+		print("[shortcuts] RESULT ", "PASS" if errors == 0 else "FAIL")
+		get_tree().quit(0 if errors == 0 else 1)
+		return
 	var bomber = map.get_node("FrontBomber")
 	check(bomber.unlocked() and Economy.get_scrip(1) >= int(bomber.link.cost) and p._probe_interactable() == bomber.terminals[0], "live transport radio")
 	Lesson.choice = "fighter"
@@ -87,6 +110,14 @@ func run() -> void:
 		await wait_frames(12)
 		var altar: Lesson.Bell = map.get_node("TheDeep").bells[i]
 		check(altar.can_interact(p) and p._probe_interactable() == altar, "use ray at altar " + str(i))
+	Lesson.choice = "express"
+	scene._surface()
+	await wait_frames(12)
+	check(p._probe_interactable() == map.get_node("FrontExpress/Inn"), "express ticket in view")
+	Lesson.choice = "drive"
+	scene._surface()
+	await wait_frames(12)
+	check(p._probe_interactable() == map.get_node("Motorcycles/KradInnStation").use, "station bike in reach")
 	var tank = map.get_node("FrontArmour")
 	for model in ["tiger","is2"]:
 		scene._armour(model)

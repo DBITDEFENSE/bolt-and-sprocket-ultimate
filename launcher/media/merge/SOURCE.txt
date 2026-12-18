@@ -1,3 +1,5 @@
 Game captures edited in tools/trailer/ethan_reel.py (T-442) and
 tools/trailer/one_front.py (T-490). Generated scores and project audio.
 Source project and asset credits in the repository. No downloaded footage.
+
+T-545 All Aboard uses in-game express and motorcycle runs with One Front flight and ore railway captures. Original score and project sound effects in tools/trailer/one_front.py --travel.

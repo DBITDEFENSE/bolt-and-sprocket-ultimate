@@ -1732,3 +1732,17 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-543 | The rulings where parts disagreed**. Section 2.0 of docs/u40/PLAN.md holds 24 rulings, R1 to R24, made where two of the eight parts, or a part and section 1, said different things. Each ruling is the plan and overrides the part's text. R1 names the test flag `--qa-profile`. R4 makes round XP for a gun need a kill that round. R16 turns the Deployment's token tiers into calling cards. R19 counts free parts as 0 in the start kit. R24 puts classes that live in a match under `gravelight/world/`. Open points each section settles are listed below the rulings.
 
 **T-544 | Proof: the soak pass rule, six performance gates and one trailer**. Section 7 of docs/u40/PLAN.md fixes the soak rule before any run. From round 10 on, the maximum profile's median over five seeds must sit inside the new profile's range on round, downs, time and Scrip, with a mean advantage under 15 percent, and in a mixed squad a new player keeps at least 80 percent of its share, or a bonus is cut. Six gates bound script cost, draw calls, the Compatibility renderer, the menu and the web pack. One trailer ships at the finish.
+
+**T-545 | All Aboard**. Add a visible surface express beside the freight road. A first crossing should be possible without already reaching the Deep or opening the far Chapel. Preserve the ore train and its ambush.
+
+**T-546 | Express timetable**. Start the locomotive on the selected side. Use a 500 Scrip shared ticket, six seconds to board, 19 seconds in transit, a 12-second cooldown and free empty calls. Keep human boarding voluntary.
+
+**T-547 | Freight motorcycles**. Add one Krad at each end. Share match upgrades and synchronize all three bikes. Check mounted payments on the host so the rider can keep the motorcycle at both barriers.
+
+**T-548 | Arrival gates**. Require local access and the usual fare or fighter repairs. Only successful crossings open the receiving airport gate. Open the actual Inn door on a first return to the Grounds so the squad can enter.
+
+**T-549 | Directions**. Give joined starts priority in Play.bat. Keep classic selection. Show an initial rail bearing for 75 seconds and allow local, cancellable directions for any of the three options from the pause map.
+
+**T-550 | Practice**. Place players at a funded lever or motorcycle for a quick check. Hide the squad intro in practice so it cannot cover the prompt. Keep standard matches and profile rewards separate.
+
+**T-551 | Travel preview**. Combine new rendered road and surface train footage with the original One Front flights and mine railway in a 24-second launcher feature. Re-encode both One Front posters to stay within the 6 MiB news budget.

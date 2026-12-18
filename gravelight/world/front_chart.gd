@@ -109,6 +109,9 @@ func texture(i: int) -> Texture2D:
 		_stroke(canvas,path,int(cfg.chart.stroke),Color("ac966e"))
 		_stroke(canvas,path,1,Color("453928"))
 	if i == FLOORS[2]:
+		var service := GLData.load_json("res://data/gravelight/front_express.json")
+		_stroke(canvas,service.points,int(cfg.chart.stroke),Color("d4b877"))
+		_stroke(canvas,service.points,1,Color("593d2c"))
 		var strip := Region.rect(cfg.strip_rect)
 		canvas.fill_rect(Rect2i(Vector2i((strip.position-bounds.position)*ppm),Vector2i(strip.size*ppm)),Color("ac966e"))
 	return ImageTexture.create_from_image(canvas)

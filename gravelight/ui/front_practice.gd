@@ -12,6 +12,10 @@ const LESSONS := {
 		["Tiger", "tiger", "Crossroads runway. Circle behind the tank to hit the rear plate."],
 		["IS-2", "is2", "Kaltenbrunn runway. Clear the marked blast area before it fires."]
 	],
+	"Train & road test": [
+		["Board the express", "express", "Use the ticket lever. The squad shares one fare."],
+		["Drive to Kaltenbrunn", "drive", "Ride the motorcycle. Stop at the gates and hold Use to pay."]
+	],
 	"Air travel test": [
 		["Squad bomber", "bomber", "Use the radio. One squadmate boards with you. Take a turret on the crossing."],
 		["Ho 229 fighter", "fighter", "Fly the repaired wing to Kaltenbrunn with a bot on your wing."]
@@ -32,7 +36,7 @@ static func launch(tree: SceneTree, lesson: String) -> void:
 		return
 	choice = lesson
 	Campaign.reset()
-	GameState.bot_count = 1 if lesson in AIR else 0
+	GameState.bot_count = 1 if lesson in AIR or lesson == "express" else 0
 	GameState.bot_ai_mode = "off"
 	LazarusCinema.skip_next = true
 	LoadingScreen.go(tree, BELL_MAP if lesson in BELLS else FRONT_MAP, "map00_crossroads",
@@ -59,7 +63,9 @@ func _start(_map_id: StringName) -> void:
 		return
 	map.get_node("Gameplay/Door_Airfield").open()
 	map.get_node("Kaltenbrunn/Gameplay/Door_RailYard").open()
-	if choice in AIR:
+	if choice in ["express", "drive"]:
+		_surface()
+	elif choice in AIR:
 		_air()
 	else:
 		_armour("is2" if choice == "is2" else "tiger")
@@ -102,6 +108,25 @@ func _armour(model: String) -> void:
 		_face(tank.global_position, 0.0)
 	else:
 		map.hud.show_banner("No clear tank lane. Restart to try again.", float(cfg.retry_s))
+
+
+func _surface() -> void:
+	map.front_arrival(0, false)
+	var line = map.get_node("FrontExpress")
+	var gate_costs: Array = map.links.road.costs
+	Economy.grant_raw(p.player_id, int(gate_costs[0]) + int(gate_costs[1]) + 2 * int(line.link.cost))
+	if choice == "express":
+		_place(p, line.platforms[0] + Vector3.FORWARD * float(cfg.express_approach_m) + Vector3.UP * 0.05)
+		_face(line.terminals[0].global_position, float(cfg.altar_pitch))
+		map.hud.show_banner("PRACTICE   /   Hold Use at the ticket lever", float(cfg.banner_s))
+	else:
+		var bike := map.get_node("Motorcycles/KradInnStation") as Motorcycle
+		_place(p, bike.global_position + Vector3.LEFT * 1.3)
+		_face(bike.global_position, float(cfg.bike_pitch))
+		map.hud.show_banner("PRACTICE   /   Stop at each barrier and hold Use", float(cfg.banner_s))
+	for ally: Player in map.players.values():
+		if ally.is_bot:
+			_place(ally, p.global_position + ClimbLink._v3(cfg.wingmate_offset))
 
 
 func _air() -> void:

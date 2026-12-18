@@ -1136,6 +1136,13 @@ static func spawn_all(root: Node3D, map_id: StringName) -> Array[Motorcycle]:
 	if path == "" or not (ResourceLoader.exists(path) or FileAccess.file_exists(path)):
 		return out
 	var rows: Array = GLData.load_json(path).get("motorcycles", [])
+	if root is MapRoot and root.one_front and not rows.is_empty():
+		rows = rows.duplicate(true)
+		var drive: Dictionary = GLData.load_json("res://data/gravelight/front_road.json").drive
+		for stand: Dictionary in drive.stands:
+			var bike: Dictionary = rows[0].duplicate(true)
+			bike.merge(stand, true)
+			rows.append(bike)
 	if rows.is_empty():
 		return out
 	var holder: Node3D = Node3D.new()

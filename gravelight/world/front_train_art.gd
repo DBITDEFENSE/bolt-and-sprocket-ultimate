@@ -15,7 +15,7 @@ static func pose(path: Curve3D, offset: float) -> Transform3D:
 	return Transform3D(Basis(x, z.cross(x), z), path.sample_baked(offset, true))
 
 
-func station(t: Interactable, label: String) -> void:
+func station(t: Interactable, label: String, subtitle := "SCHACHTBAHN") -> void:
 	var g := Node3D.new()
 	g.name = "Visual"
 	t.add_child(g)
@@ -29,7 +29,7 @@ func station(t: Interactable, label: String) -> void:
 	SurfaceText.make(g, label.to_upper(), Vector3(0, 2.56, -0.04), 55, Color("ffd892"), 0.0036)
 	InteractableArt.place(g, "shuttle_post", Shuttle._post)
 	InteractableArt.place(g, "shuttle_lever", Shuttle._handle, Vector3(0, 1.08, -0.219)).rotation.z = 0.75
-	SurfaceText.make(g, "SCHACHTBAHN", Vector3(0, 1.89, -0.051), 42, Color("ffe0ae"), 0.00245)
+	SurfaceText.make(g, subtitle, Vector3(0, 1.89, -0.051), 42, Color("ffe0ae"), 0.00245)
 	signals.append(InteractableArt.ell(g, Vector3(0, 1.53, -0.19), Vector3(0.155, 0.155, 0.097), "lamp_amber"))
 	var block := StaticBody3D.new()
 	t.add_child(block)

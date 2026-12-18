@@ -150,7 +150,7 @@ func test_main_menu_columns() -> void:
 	add_child_autofree(mm)
 	await wait_frames(3)
 	var want: Dictionary = {"main": ["PLAY", "FRIENDS", "LOADOUT", "CUSTOMIZE", "STORE", "COLLECTION", "EXTRAS", "SETTINGS", "QUIT"],   # T-301: Customize; T-396: Friends, Store
-		"play": ["SOLO", "CO-OP", "CAMPAIGN", "BACK"],
+		"play": ["SOLO", "CO-OP", "CAMPAIGN", "ONE FRONT", "BACK"],
 		"extras": ["CUTSCENES", "CHARACTERS", "STATS", "CHALLENGES", "CREDITS", "SHOOTING RANGE", "BACK"]}
 	for col: String in want.keys():
 		mm.call("show_column", col, false)

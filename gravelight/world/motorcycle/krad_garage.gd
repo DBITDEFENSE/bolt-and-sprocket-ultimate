@@ -92,7 +92,10 @@ func _on_flag(key: StringName, _value: Variant) -> void:
 func _apply_upgrades() -> void:
 	for track in TRACKS:
 		levels[track] = clampi(int(GameState.flags.get(StringName(FLAG + track), 0)), 0, 3)
-	bike.fit_upgrades(levels)
+	# The freight stands use the same match-wide Krad upgrade tracks.
+	for vehicle in bike.get_parent().get_children():
+		if vehicle is Motorcycle:
+			vehicle.fit_upgrades(levels)
 
 
 func get_prompt(p: Player) -> String:

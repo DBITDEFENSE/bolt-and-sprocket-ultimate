@@ -2,6 +2,14 @@
 
 One Front is selectable from the two buttons under Solo's war map and the lobby's map list. The original maps and campaign remain available. Use `gravelight/maps/front_inn.tscn` or `front_valley.tscn` for a direct launch. Both scenes inherit the shipped Inn and set the same joined flag. Neither scene loads a second match.
 
+## Travel services added in T-545
+
+The freight route has two stands in `front_road.json`. Register joined riding volumes there, keep the physical doors in the scene, and validate the rider, gate ID, distance and speed on the host. Buying the Inn barricade from the other side must free the actual taproom door as well as the Grounds zone.
+
+`front_express.json` describes a second rail service above the freight road. Keep its two ticket transforms, exit anchors and elevated track points in world coordinates. The shared train controller uses separate ticket and replication keys. Add new services to `GameState.front_passenger` so a reserved seat cannot double as a replacement bot or horde target. Empty recalls never unlock destinations. The ore line retains power, Salt Chapel and boarding attacks.
+
+The local travel guide looks up service platforms and parked motorcycles. It draws a bearing to the next navigation corner and a straight-line distance to the current destination or locked door. Author the chart, fare and timings with the service. Selectors belong on the joined pause map only.
+
 ## Author another connection
 
 1. Survey playable floor, lift, roof, spawn and door coordinates in both districts. Store a translation in world metres, padded survey rectangles, starting points, gate positions and the polyline for each route in `data/gravelight/world_links.json`. This first pair uses translations only. Rotation would require rotating destinations, authored look vectors and chart polygons as well. The top level currently names the first mine explicitly. Add a district mount adapter and extend the district index and atlas when adding a third.
@@ -19,6 +27,11 @@ Run Godot from the worktree with the same imported assets as the original checko
 |---|---|
 | smoke_front_road | collision and purchase at both gates, navigation and physical walks in both directions, the loop, spawn paths and buys |
 | smoke_front_bot | leader separation, real funds, gate crossings and return without recovery |
+| smoke_front_access | two real starts, six marker choices and navigation endpoints |
+| smoke_front_drive | mounted round trip with paid gates, garage armor and taproom access. Pass --valley to reverse the first leg |
+| smoke_front_express | use rays, fare, bot, passenger list and both dismounts. Also test --valley |
+| smoke_front_express_online | host and client board under one fare and arrive separately |
+| smoke_front_shortcuts | use --one-front --station to board from the practice menu. Optional --shots on a rendered run |
 | smoke_front_train | gates, price, voluntary boarding, gun use, ambushes, cooldown, both directions |
 | smoke_front_train_online | independent peers, host-paid ticket, distinct synchronized dismounts |
 | smoke_front_online | one peer per side, round 25, eight live walkers and both gate flags on the client |
@@ -28,6 +41,6 @@ The soak command is `--headless --audio-driver Dummy --fixed-fps 60 --path . res
 
 ## Airports
 
-The bomber link uses two parking centres. Lay out each boarding station and four separate dismounts on baked walkable ground, clear of landing gear. The stand offset, seat arcs, flight altitude, safety margins and service timings are in front_bomber.json and world_links.json. Register the relevant gate IDs in requires. Reuse the train's consent and seat protocol. Do not bind boarding to the leader's map change.
+The bomber link uses two parking centres. Lay out each boarding station and four separate dismounts on baked walkable ground, clear of landing gear. The stand offset, seat arcs, flight altitude, safety margins and service timings are in front_bomber.json and world_links.json. Use physical gates at departure. Leave the remote gate out of `requires` and open it after confirmed arrival. Reuse the train's consent and seat protocol. Do not bind boarding to the leader's map change.
 
 A fighter airport needs a strip rectangle, centreline, threshold, takeoff direction, dock, pilot exit and three separate wingman exits. The controller in world/jet/front_fighter.gd accepts a touchdown only near a real threshold and verifies pilot proximity on the host. Run smoke_front_strip, smoke_front_fighter, smoke_front_fighter_online, smoke_front_wing and its --loss case plus smoke_front_bomber and smoke_front_bomber_online. All kilometre-scale turns must stay inside the flight model's world radius. The present arrival controllers handle a pair of terminals, so a multi-stop service will need a destination picker.

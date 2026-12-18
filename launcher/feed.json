@@ -2,6 +2,25 @@
   "_comment": "The launcher reads this file from the branch of the channel the player is on (origin/<branch>:launcher/feed.json), so news goes live with a push, no launcher rebuild. Images: 'art/<file>' = bundled with the launcher (launcher/assets/art); 'repo:<path>' = a file in the game repo (shown once installed); 'repo:launcher/assets/news/<file>' = both (a launcher built after the picture shows it at once, an older one after UPDATE). 'images' adds a gallery to the article ({src, caption} or a plain path). Items with 'channels' only show on those channels. 'hero': true puts it in the big carousel. 'upcoming' is the Upcoming tab: proposals, no dates. How to add things: launcher/README.md.",
   "news": [
     {
+      "id": "all-aboard",
+      "type": "video",
+      "hero": true,
+      "channels": ["stable"],
+      "date": "2026-12-18",
+      "tag": "UPDATE",
+      "title": "All Aboard",
+      "headline": "All Aboard",
+      "backdrop": "repo:launcher/assets/news/merge_T-545.jpg",
+      "summary": "Ride the express from Crossroads Inn to Kaltenbrunn. One 500 Scrip ticket covers the squad.",
+      "body": "Choose either joined start in One Front. At the Inn, go through Out Front to the south fence. In Kaltenbrunn, head to the north end of the Minehead. Hold Use at the ticket lever. Call the train back for free.\n\nPrefer to drive or fly? Find the motorcycle beside the station or radio the bomber at the airfield. Pause, open Map and choose Train, Drive or Fly to get directions.",
+      "image": "repo:launcher/assets/news/merge_T-545.jpg",
+      "video": {
+        "src": "repo:launcher/media/merge/T-545.mp4",
+        "label": "Watch All Aboard",
+        "duration": "0:24"
+      }
+    },
+    {
       "id": "one-front",
       "type": "video",
       "hero": true,

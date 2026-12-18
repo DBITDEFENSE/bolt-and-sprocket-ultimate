@@ -16,7 +16,15 @@ The first toll opens the way to the power step. Between the second and last, fiv
 
 After the last fight, hold the altar prompt to claim the Totenglocke. The first claimant keeps the right to the weapon for this match, even after bleeding out or reconnecting. Look in the locker or Crucible before trying to reclaim it.
 
-## One Front
+## Getting to Kaltenbrunn
+
+**Quick start.** Run Play.bat and choose **Train & road test** then **Board the express** to start at the lever with a funded ticket. In a normal match use either **Joined map** start. From the regular desktop menu choose **Play** then **One Front**. Classic maps keep their original boundaries.
+
+On the pause map choose **Train**, **Drive** or **Fly** for a local marker and directions. **Clear** cancels directions. This does not summon or move the squad.
+
+* **Express.** Buy Out Front at the Inn. Go around the building to the south fence of the Grounds. Look for the lit ticket lever under the raised tracks, just west of the freight gate. In Kaltenbrunn look on the north edge of the Minehead. Hold Use (F by default) for a 500 Scrip squad ticket. Others have six seconds to board. Nearby bots follow. The crossing takes 19 seconds. Wait 12 seconds for service, then call the train free if it is across the valley. No power or Chapel key required.
+* **Drive.** Mount the Krad near either station. Follow the freight tracks. Stop at each barrier and hold Use to buy it from the saddle. Jump dismounts. Garage upgrades apply to all three motorcycles.
+* **Fly.** Open the local airfield or railyard and use the bomber radio. A first visit to the far side by air now works. See the flight rules below.
 
 Choose either starting district in Solo or in the host's map list. The squad shares rounds, doors and power. Running the breaker at the Inn or mine starts both lighting circuits. The Deep pump is still a separate job.
 

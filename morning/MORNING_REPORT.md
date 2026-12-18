@@ -1,3 +1,11 @@
+# All Aboard | 18 December
+
+Open **Play.bat** and choose **Train & road test** then **Board the express**. Hold Use at the lever. For a regular run pick a **Joined map** start. Pause and open **Map** for **Train / Drive / Fly** directions.
+
+Ethan should try the south fence of the Inn Grounds after buying Out Front, return on a Krad from the Minehead, then take the bomber without visiting the other runway first. The express costs 500 per squad and the bomber costs 1,000. Keep the powered underground train for a fight.
+
+[Travel checks and decisions](../docs/u39/TRAVEL.md) | [24-second film](../launcher/media/merge/T-545.mp4)
+
 # One Front | 17 December
 
 **One Front** ships with a [24-second preview](../launcher/media/merge/T-490.mp4). Classic maps stay available. Use Play.bat for either start, the three bell fights, air travel or the two tank encounters.

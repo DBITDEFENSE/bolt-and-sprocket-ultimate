@@ -2,6 +2,14 @@
   "inn_layer": 1, "mine_layer": 2, "nav_margin": 0.72, "deck_y": 0.018,
   "mine_zone": "A_MINEHEAD",
   "bots": {"waypoint_m":1.75,"regroup_m":6.0,"stand_m":1.15,"use_m":1.83,"wait_m":2.8,"fight_m":2.6,"refresh_s":1.0,"pace":0.94,"stop_m":0.38},
+  "drive": {
+    "zones":["SWITCH","MINE_GATE","A_MINEHEAD","B_RAILYARD","EAST_STRIP"],
+    "gate_reach_m": 3.2,
+    "stands":[
+      {"name":"KradInnStation","pos":[35,0,58],"yaw":-161},
+      {"name":"KradMinehead","pos":[212.5,0,156],"yaw":22}
+    ]
+  },
   "gates": [
     {"id":"Door_Switch","label":"Freight barricade","row":3,"height":3.1},
     {"id":"Door_MineGate","label":"Minehead gate","row":20,"height":4.5}

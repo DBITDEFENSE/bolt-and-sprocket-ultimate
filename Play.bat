@@ -1,5 +1,5 @@
 @echo off
-REM Play and the five One Front shortcuts. Main menu opens every regular page.
+REM One Front travel, joined starts and practice shortcuts. Main menu opens every regular page.
 REM No cutscene plays here: the story cutscenes play in Campaign, and Extras ^> Cutscenes replays every one.
 REM The dev launcher (a button for every map, set-piece and test) is DevLauncher.bat.
 REM The game writes its log to logs\game_last.log (and the usual user log folder).

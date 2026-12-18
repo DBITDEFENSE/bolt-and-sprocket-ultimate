@@ -67,6 +67,21 @@ func clamp_inside(p: Vector3, margin: float = 1.5) -> Vector3:
 	return q
 
 
+## Crews open the receiving gate on a completed trip, even if nobody
+## previously visited that district. Empty recalls and aborts never do.
+func front_arrival(side: int, by_air: bool) -> void:
+	if not one_front or not Net.is_authority():
+		return
+	if by_air:
+		var gate := get_node("Gameplay/Door_Airfield" if side == 0 else "Kaltenbrunn/Gameplay/Door_RailYard") as BuyDoor
+		if not gate.boss_locked:
+			gate.open()
+	if side == 0 and not GameState.is_zone_open(&"GROUNDS"):
+		var inn := get_node("Gameplay/Door_Front") as BuyDoor
+		if not inn.boss_locked:
+			inn.open()
+
+
 func joined_chart(source: MapData) -> MapData:
 	if not one_front:
 		return source
@@ -188,12 +203,15 @@ func _ready() -> void:
 		add_child(loft)
 	if one_front:
 		preload("res://gravelight/world/front_train.gd").build(self, links.train)
+		preload("res://gravelight/world/front_express.gd").build(self)
 		preload("res://gravelight/world/front_bomber.gd").build(self, links)
 		preload("res://gravelight/world/front_stream.gd").attach(self, links)
 	MapState.attach(self, map_id)   # what the minimap / pause map know this match (Update 04, T-065)
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(player)
+	if one_front:
+		preload("res://gravelight/ui/front_travel.gd").install(self)
 	pause_menu = PauseMenu.new()
 	add_child(pause_menu)
 	pause_menu.quit_requested.connect(_to_menu)

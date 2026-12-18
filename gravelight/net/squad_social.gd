@@ -80,7 +80,9 @@ func _ready() -> void:
 	wheel.name = "SquadWheel"
 	wheel.social = self
 	add_child(wheel)
-	if map != null:
+	# PracticeSetup marks the profile later, on match_started. Avoid
+	# covering its first interaction while the player is already in reach.
+	if map != null and not map.has_node("PracticeSetup"):
 		lineup = SquadIntro.new()
 		lineup.name = "SquadIntro"
 		add_child(lineup)

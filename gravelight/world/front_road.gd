@@ -24,7 +24,14 @@ static func build(root: Node3D, road: Dictionary, valley: Node3D) -> Node3D:
 	line.name = "FrontRoad"
 	line._assemble(root, road, valley)
 	root.add_child(line)
+	GLBus.door_opened.connect(line._gate_opened)
 	return line
+
+
+func _gate_opened(id: StringName, _pid: int) -> void:
+	# Opening a zone alone leaves the taproom door physically barred.
+	if id == gates[0].door_id and not GameState.is_zone_open(StringName(_road.requires[0])):
+		(get_parent() as MapRoot).front_arrival(0, false)
 
 
 func _assemble(root: Node3D, road: Dictionary, valley: Node3D) -> void:

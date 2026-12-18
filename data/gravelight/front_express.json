@@ -1,0 +1,17 @@
+{
+  "_doc": "One Front surface express. Stations and exit anchors are in world space. X increases from the Inn to the Minehead. The elevated line stays clear of the road and both gate approaches.",
+  "id": "front_express",
+  "type": "rail",
+  "names": ["Crossroads Inn","Kaltenbrunn"],
+  "stations": [[26,0,62.6],[217,0,150.8]],
+  "platforms": [[26,0,61],[217,0,152.4]],
+  "points": [[16,5.7,67],[40,5.7,67],[55,5.7,68],[78,5.7,71],[105,5.7,81],[129,5.7,91],[153,5.7,105],[176,5.7,122],[197,5.7,138],[210,5.7,144],[217,5.7,145],[243,5.7,145]],
+  "requires": [],
+  "cost": 500, "cooldown": 12, "duration": 19, "boarding_s": 6, "call_s": 14,
+  "sync_s": 0.2, "bot_call_m": 22, "bot_board_m": 4.5, "attack_windows": [],
+  "deck_m": 1.04, "engine_offset_m": 12.5, "coach_centre_m": [10,26],
+  "seat_spacing_m": 6.0, "seat_width_m": 1.12,
+  "pier_spacing_m": 11, "clear_spans_x": [[32,42],[195,214]],
+  "track_span_m": 2.5, "interaction_size": [3.4,2.4,1.2],
+  "sign_distance_m": 95, "bridge_draw_m": 245, "sleeper_spacing_m": 0.8, "rail_gauge_m": 1.55, "span_m": 3.0
+}

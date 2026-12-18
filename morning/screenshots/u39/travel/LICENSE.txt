@@ -1,0 +1,3 @@
+Ours (original work)
+
+Project captures for testing and documentation. Project assets retain their respective licenses and credits in ASSETS.md.
