@@ -213,3 +213,7 @@ brain rewrite (U03 §1–§8, T-055) → U02 §6.2 Jakub on the new brain.
   passed on rerun; handed to the U03 tuning pass.
 
 ## BLOCKED
+
+## Playtest checkpoint prior to integration
+
+Checkpoint: 2026-12-17. Playtest through T-465. Check .smoke_logs/ethan209.out for the 79828d553 sweep and the follow-up reruns in docs/ETHAN_PLAYTEST.md. Repeat the full GUT run with updated Easy flight. Reconcile playtest changes with u39 before release.

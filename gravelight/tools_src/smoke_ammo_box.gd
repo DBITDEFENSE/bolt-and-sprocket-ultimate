@@ -6,7 +6,7 @@ extends Node
 ## Usage: godot --headless --audio-driver Dummy --path . res://gravelight/tools_src/smoke_ammo_box.tscn
 
 const MAPS: Array = [
-	["map00", "res://gravelight/maps/map00_crossroads/map00.tscn", 6],   # + the Old Cellar's (T-051), + the Grounds' (T-080), + the V2 site's (T-276), + the airfield's (T-295)
+	["map00", "res://gravelight/maps/map00_crossroads/map00.tscn", 7],   # + the Deep tally counter, + the Old Cellar's (T-051), + the Grounds' (T-080), + the V2 site's (T-276), + the airfield's (T-295)
 	["map01", "res://gravelight/maps/map01_kaltenbrunn/map01.tscn", 5],   # T-123: + the spawn yard's box
 	["map02", "res://gravelight/maps/map02_totenhafen/map02.tscn", 4],
 ]
@@ -109,7 +109,10 @@ func _run() -> void:
 	before = Economy.get_scrip(1)
 	await _buy(tap)
 	_check(Economy.get_scrip(1) == before and w.reserve == 0, "no sale during the cooldown")
-	await _secs(3.1)
+	# Restocking uses wall time, including under --fixed-fps.
+	var wait_until := Time.get_ticks_msec() + 3100
+	while Time.get_ticks_msec() < wait_until:
+		await get_tree().physics_frame
 	await _frames(2)
 	_check(_p.prompt_text.contains("[250]"), "ready again after 3 s: " + _p.prompt_text)
 	await _buy(tap)
@@ -217,8 +220,22 @@ func _check_reach(tag: String, expect: int) -> void:
 			near = minf(near, (m as Node3D).global_position.distance_to(box.global_position))
 		_check(near >= 4.0, "%s %s: 4 m+ from perks/Crucible (%.1f m)" % [tag, box.name, near])
 		var front: Vector3 = box.global_position + box.global_basis * Vector3(0, 0, -1.2)
-		var path: PackedVector3Array = NavigationServer3D.map_get_path(nav, spawn, front, true, 0xFFFFFFFF)
-		var ok: bool = not path.is_empty() and path[path.size() - 1].distance_to(front) < 1.0
+		var start := spawn
+		if box.name == &"TallyAmmo":
+			# The arch is a ride, not a continuous walkable patch.
+			var arch: Array = preload("res://gravelight/world/inn_deep.gd").ROUTES.arch
+			var inbound := NavigationServer3D.map_get_path(nav,spawn,arch[0],true,0xFFFFFFFF)
+			_check(not inbound.is_empty() and inbound[-1].distance_to(arch[0]) < 1.0, "map00 path to west arch %s"%[inbound[-1] if inbound else Vector3.INF])
+			start = arch[1]
+		var path: PackedVector3Array
+		var ok := false
+		# Either shoulder may face the box. Check the actual interaction reach too.
+		for lateral: float in [0.0,0.8,-0.8]:
+			var aim := front + box.global_basis.x*lateral
+			path = NavigationServer3D.map_get_path(nav,start,aim,true,0xFFFFFFFF)
+			if not path.is_empty() and path[-1].distance_to(aim)<1.0 and path[-1].distance_to(box.global_position)<2.0:
+				ok = true
+				break
 		_check(ok, "%s %s: reachable on the navmesh" % [tag, box.name])
 		if not ok:
 			print("    path %d points, ends at %s, wanted %s (closest navmesh point %s, spawn's %s)" % [path.size(),

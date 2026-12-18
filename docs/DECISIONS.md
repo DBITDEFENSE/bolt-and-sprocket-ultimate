@@ -1574,3 +1574,13 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-468 | Fighter escorts**. Launch bots on independent aircraft after the runway clears. Prioritise joining formation before a combat pass. Use Easy on departure and assisted throttle for the circuit. Lower only the landing pattern floor to 19 m because the 70 m patrol limit caused repeated missed approaches.
 
 **T-469 | Friendly protection**. Check the firing lane as well as splash clearance. Keep the Totenvogel as the paid guns' priority. Permit anti-demon fire during a fighter or transport sortie between raids. Suspend district-specific automatic errands in transit and never assign airborne seats to the surface horde quota.
+
+**T-457 | Formation**. Temporarily suppress the loose defensive posts in a Groom Lake dust storm. Restore the normal spacing rules as soon as the storm clears.
+
+**T-458 | Forge approach**. Keep the visible treads but use one ramp per riser on the three walk-up sides. Test revival even if shopping fails so two independent checks give useful results.
+
+**T-463 | Launch regression fixture**. Use the round manager's staging API to hold round 6 while the test removes the queue. Keep launch, damage and travel behavior unmodified.
+
+**T-464 | Bot flak priorities**. Let the pilot agent finish buying the selected air defence before it shops for optional wings or mine shafts. Keep costs and urgent sky defence unchanged.
+
+**T-465 | Ammo route and charge fixtures**. Probe both shoulders within use range and validate both sides of the arch trip. Give the Koloss a clear test lane after real pursuit and require a human hit.

@@ -90,6 +90,13 @@ func choose(best: String, now: float) -> bool:
 		return _mine(here)
 	if here != 0 or jet == null or not jet.is_inside_tree() or BotFlak.urgent(brain):
 		return false
+	# When the ship is due, the ordinary shop planner reserves the fare
+	# and chooses a reachable gun. Do not replace its walk with a wing
+	# expedition or spend that fare on the descent before the siren.
+	if brain.task.get("kind") == BotFlak.KIND:
+		return false
+	if best == "buy" and brain.economy.best(now).buy.get("kind") == BotFlak.KIND:
+		return false
 	var found := BuildablePart.parts_held(&"ho229")
 	# Finish work in progress before beginning a fresh expedition. The
 	# ordinary plan gets the survivor armed and powers the inn first.

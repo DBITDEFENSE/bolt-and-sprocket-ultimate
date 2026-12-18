@@ -1494,11 +1494,11 @@ size = Vector3(3.2999992, 1.3800001, 0.16999817)
 [sub_resource type="BoxShape3D" id="BoxShape3D_o7kr2"]
 size = Vector3(3.2999992, 1.3800001, 0.16999817)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_hpwph"]
-size = Vector3(5.4000015, 0.1500001, 3.7699986)
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_hpwph"]
+points = PackedVector3Array(-3.08, -0.075, -1.885, 3.08, -0.075, -1.885, -3.08, -0.075, 2.265, 3.08, -0.075, 2.265, -2.7, 0.075, -1.885, 2.7, 0.075, -1.885, -2.7, 0.075, 1.885, 2.7, 0.075, 1.885)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_vi2lm"]
-size = Vector3(4.6399994, 0.1500001, 3.3900013)
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_vi2lm"]
+points = PackedVector3Array(-2.7, -0.075, -1.695, 2.7, -0.075, -1.695, -2.7, -0.075, 2.075, 2.7, -0.075, 2.075, -2.32, 0.075, -1.695, 2.32, 0.075, -1.695, -2.32, 0.075, 1.695, 2.32, 0.075, 1.695)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_bwtkl"]
 size = Vector3(0.41999817, 4.2000003, 0.41999817)
@@ -29897,7 +29897,7 @@ collision_mask = 0
 metadata/surface = "stone"
 
 [node name="@CollisionShape3D@1025" type="CollisionShape3D" parent="Navigation/Geometry/ForgeDais" unique_id=925376313]
-shape = SubResource("BoxShape3D_hpwph")
+shape = SubResource("ConvexPolygonShape3D_hpwph")
 
 [node name="@StaticBody3D@1029" type="StaticBody3D" parent="Navigation/Geometry" unique_id=1593851775]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, -4.175, 32.845)
@@ -29905,7 +29905,7 @@ collision_mask = 0
 metadata/surface = "stone"
 
 [node name="@CollisionShape3D@1027" type="CollisionShape3D" parent="Navigation/Geometry/@StaticBody3D@1029" unique_id=1048579426]
-shape = SubResource("BoxShape3D_vi2lm")
+shape = SubResource("ConvexPolygonShape3D_vi2lm")
 
 [node name="DynamoPost" type="StaticBody3D" parent="Navigation/Geometry" unique_id=7574043]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.25, -2.3, 33.25)

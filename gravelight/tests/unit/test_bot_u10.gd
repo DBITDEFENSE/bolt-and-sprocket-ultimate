@@ -31,6 +31,25 @@ func test_storm_config() -> void:
 	assert_lt(float(st.get("spacing_mult", 1.0)), 1.0, "the storm tightens the formation (stay close)")
 
 
+func test_storm_temporarily_tightens_loose_company() -> void:
+	var squad: BotSquad = autofree(BotSquad.new())
+	squad.map = autofree(MapRoot.new())
+	squad.map.player = autofree(Player.new())
+	var brain: BotBrain = autofree(BotBrain.new())
+	brain.squad = squad
+	brain.setpieces = BotSetPieces.new()
+	assert_true(brain.loose(), "Spread out is the normal stance")
+	brain.setpieces.storm = true
+	assert_false(brain.loose(), "a storm uses formation spacing instead of distant posts")
+	brain.setpieces.storm = false
+	assert_true(brain.loose(), "Spread out resumes without another order")
+	squad.close_follow = true
+	brain.setpieces.storm = true
+	assert_false(brain.loose())
+	brain.setpieces.storm = false
+	assert_false(brain.loose(), "an explicit Follow me survives the storm")
+
+
 func test_locomotion_reads_the_modifiers() -> void:
 	var l: BotLocomotion = BotLocomotion.new()
 	assert_true("no_sprint" in l and "spacing_mult" in l)

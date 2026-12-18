@@ -211,7 +211,7 @@ func _physics_process(delta: float) -> void:
 				_expired.clear()
 			if int(_phase_t * 60.0) % 600 == 0:
 				for b: BotBrain in root.squad.brains:
-					_note("  t+%.0f %s | task %s" % [_phase_t, b.status_line(), str(b.task.get("label", "-"))])
+					_note("  t+%.0f %s | at %s goal %s task %s" % [_phase_t, b.status_line(), str(b.player.global_position), str(b.task.get("stand","-")), str(b.task.get("label", "-"))])
 			if not _upgrades.is_empty() and (_upgrades.size() >= 3 or _phase_t > 100.0):
 				if _yanked_pid != 0 and not _upgrades.any(func(u: Variant) -> bool: return int((u as Array)[0]) == _yanked_pid):
 					_fail("P%d, pulled away mid-forge, never took its gun back" % _yanked_pid)
@@ -252,13 +252,13 @@ func _physics_process(delta: float) -> void:
 				_fail("no bot upgraded a gun at the Crucible within 150 s")
 				for line: String in root.squad.report():
 					print("[bots]   ", line)
-				_phase = 2 if not _crucible_only else 99
+				_phase = 13
 				_phase_t = 0.0
 		12:
 			RoundManager.break_left = maxf(RoundManager.break_left, 30.0)
 			if _ammo_bought:
 				_note("ammo box: P%d refilled its upgraded gun after %.0fs" % [_ammo_pid, _phase_t])
-				_phase = 2 if not _crucible_only else 99
+				_phase = 13
 				_phase_t = 0.0
 			elif _phase_t > 15.0 and not _ammo_diag:
 				_ammo_diag = true
@@ -279,14 +279,17 @@ func _physics_process(delta: float) -> void:
 				_explain_refill(root)   # QA Q-05: why the dry bot found no box
 				for line: String in root.squad.report():
 					print("[bots]   ", line)
-				_phase = 2 if not _crucible_only else 99
+				_phase = 13
 				_phase_t = 0.0
-			if _phase == 2:
+		13:
+			if not _crucible_only:
+				_phase = 2
+				_phase_t = 0.0
 				RoundManager.break_left = 2.0
 				var b: Player = _bots()[0]
 				b.take_hit(9999.0, null)
 				_note("downed %s (P%d) on purpose" % [Net.display_name(b.player_id), b.player_id])
-			elif _phase == 99:
+			else:
 				_finish()
 		2:
 			var b: Player = _bots()[0]
