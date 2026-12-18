@@ -2557,28 +2557,29 @@ func _set_prop(kind: String) -> void:
 				nm.radial_segments = 10
 				nose.mesh = nm
 				nose.rotation_degrees = Vector3(90, 0, 0)
-				nose.position = at + Vector3(0, 0, -0.015)
+				nose.position = at + Vector3(0, 0, float(GLData.table("gunfeel").viewmodel_fit.round_nose_z_m))
 				nose.material_override = WeaponModels.base_mat("steel")
 				_prop.add_child(nose)
 		"clip":
 			_prop = Node3D.new()
 			# five rounds stacked in a stripper clip, pointing forward
-			for i: int in 5:
+			var clip: Dictionary = GLData.table("gunfeel").viewmodel_fit.stripper_clip
+			for i: int in int(clip.rounds):
 				var r: MeshInstance3D = MeshInstance3D.new()
 				var rm: CylinderMesh = CylinderMesh.new()
-				rm.top_radius = 0.0055
-				rm.bottom_radius = 0.0035
-				rm.height = 0.075
+				rm.top_radius = float(clip.top_radius_m)
+				rm.bottom_radius = float(clip.base_radius_m)
+				rm.height = float(clip.length_m)
 				r.mesh = rm
-				r.position = Vector3(0, i * 0.0095, -0.01)
+				r.position = Vector3(0, i * float(clip.spacing_m), float(clip.z_m))
 				r.rotation_degrees = Vector3(90, 0, 0)
 				r.material_override = WeaponModels.base_mat("brass")
 				_prop.add_child(r)
 			var strip: MeshInstance3D = MeshInstance3D.new()
 			var sm2: BoxMesh = BoxMesh.new()
-			sm2.size = Vector3(0.014, 0.05, 0.006)
+			sm2.size = _v3(clip.strip_size_m)
 			strip.mesh = sm2
-			strip.position = Vector3(0, 0.019, 0.026)
+			strip.position = _v3(clip.strip_offset_m)
 			strip.material_override = WeaponModels.base_mat("blued")
 			_prop.add_child(strip)
 		"enbloc", "rocket":
