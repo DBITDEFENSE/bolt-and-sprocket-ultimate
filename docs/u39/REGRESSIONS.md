@@ -1,7 +1,7 @@
 # Regression ledger
 
 First run pinned to 79828d553. 209 of 209 reported. Subsequent checks are separate launches on changed files. Original results are preserved. See the [repair notes](../ETHAN_PLAYTEST.md) for scope. This is not a fresh all-green run on a single build.
-The first run has 180 passes, 28 failures, 1 unparsed results and 0 timeouts. 29 focused follow-ups returned a passing result.
+The first run has 180 passes, 28 failures, 1 unparsed result and 0 timeouts. 29 focused follow-ups returned a passing result.
 
 | Scene | First result | Seconds | Follow-up log | Follow-up result |
 | --- | --- | ---: | --- | --- |
@@ -88,7 +88,7 @@ The first run has 180 passes, 28 failures, 1 unparsed results and 0 timeouts. 29
 | smoke_inn_survivors | PASS | 106.84 |  |  |
 | smoke_interact | PASS | 103.2 |  |  |
 | smoke_is2 | PASS | 87.01 |  |  |
-| smoke_jakub | FAIL | 783.52 | jakubTonicD | PASS (notyet case) |
+| smoke_jakub | FAIL | 783.52 | releaseJakub | PASS (GIVE, NOT YET, CARRY) |
 | smoke_jet_demons_online | PASS | 125.65 |  |  |
 | smoke_jet_flak | PASS | 106.82 |  |  |
 | smoke_jet_flight | PASS | 377.17 |  |  |
@@ -137,7 +137,7 @@ The first run has 180 passes, 28 failures, 1 unparsed results and 0 timeouts. 29
 | smoke_map04d | PASS | 99.97 |  |  |
 | smoke_map04d_world | PASS | 66.82 |  |  |
 | smoke_map_companions | FAIL | 1008.02 | compRoundD | PASS |
-| smoke_map_detail | FAIL | 269.56 | engine | PASS (map01 only) |
+| smoke_map_detail | FAIL | 269.56 | releaseDetail | PASS (all 125 checks) |
 | smoke_marks | PASS | 138.87 |  |  |
 | smoke_match_start | PASS | 155.45 |  |  |
 | smoke_menus | PASS | 67.57 |  |  |

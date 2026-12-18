@@ -97,11 +97,11 @@ The first repeat with the smaller state envelope passed the split match, fighter
 
 ## Late-round bot investigation
 
-The [protected four-agent repeat](soak_after_agents.csv) passed the previous round-seven blockage. By 660 seconds into round 24 all three teammates were out. The invulnerable lead was still moving with 24 active and 10 queued. Enemies could reach and attack it. This is a partial diagnostic, separate from the completed ordinary run. The engine reported one freed target in the melee scan and navigation polygon warnings. The regression now frees targets between perception and action and verifies that nearby counts, threat and melee exclude them. The focused bot and networking run passed 80/80 tests with 1,309 assertions.
+The [protected four-agent repeat](soak_after_agents.csv) passed the previous round-seven blockage. By 660 seconds into round 24 all three teammates were out. The invulnerable lead was still moving with 24 active and 10 queued. Enemies could reach and attack it. The diagnostic hit its 150-game-minute limit on 24. The final sampled wave had 9 alive and 0 queued at 2,520 seconds. The last CSV row is partial. Across the run there were 46 downs and 449,776 gross Scrip. Round 24 alone took 154,465 ticks, with a median of 10.08 ms and a p95 of 16.19 ms. The runner's PASS confirms that it logged the run. Only the ordinary run completed the round-30 target. The engine reported one freed target in the melee scan and navigation polygon warnings. The regression now frees targets between perception and action and verifies that nearby counts, threat and melee exclude them. The focused bot and networking run passed 80/80 tests with 1,309 assertions.
 
 ## Earlier smoke coverage
 
-The [209-scene preflight](REGRESSIONS.md) had 180 direct passes. All 29 exceptions returned passing results in follow-up runs, including a new full rocket intercept. The Jakub and map-detail repeats cover only the affected cases. The full list has not been rerun on a single final commit.
+The [209-scene preflight](REGRESSIONS.md) had 180 direct passes. All 29 exceptions returned passing results in follow-up runs, including a new full rocket intercept. The final Jakub repeat completed GIVE, NOT YET and CARRY. The full map-detail repeat passed 125 checks. The full list has not been rerun on a single final commit.
 
 ## Mid-match entry and reconnect
 
@@ -110,3 +110,25 @@ The host previously lost the returning guest shortly after restoring its body. S
 ## Navigation baseline
 
 The first integrated unit run flagged the two old navigation fingerprints in test_map00_art. Comparing a643a16bc against its parent showed 5, 6 and 5 vertex moves across the well meshes. All 2,078, 1,923 and 2,083 polygon index lists are identical. No duplicate points or flipped polygon areas appeared in any of the three regions. The shop walk used all 42 targets. The updated map art and egg guard checks passed all 13 tests with 652 assertions. A separate integrated run passed all 100 tests covering locomotion, bots, the egg guard, online state and snapshots.
+
+## Merged checkout and live pacing
+
+The off-screen launcher path on master f2ad7d82f drew its posed menu in 5.52 seconds from menu setup. Six ObjectDB instances remained at exit. The release-seat repeat also passed after a second connection and real inbound movement. The host reported seven leaked instances.
+
+These measurements used a single 1920 x 1080 Vulkan view from Kaltenbrunn on an RTX 5090, two players per district, the low preset, midnight, seed 39, three bots and round 25. Other headless tests were running. Different workloads prevent direct comparisons.
+
+| Workload | Mean FPS | 1% low | Worst frame | Zombies at end, Inn / valley |
+| --- | ---: | ---: | ---: | ---: |
+| 12 s fixed horde with breakdown | 41.4 | 16.9 | 69.1 ms | 12 / 12 |
+| 20 s live wave with the Sherman | 38.8 | 16.2 | 82.1 ms | 16 / 12 |
+| Same live command after the long soak and other smokes ended | 73.0 | 26.4 | 82.1 ms | 16 / 12 |
+
+The live run used the previous perf_marks command with --live --secs=20 and no --breakdown. Two light unpairing errors and one object leak appeared at shutdown. The repeat on 10bc845ff had just the full unit process alongside it. It exceeded 60 on average and missed the frame pacing target. Do not attribute that difference to the idle guard. In the repeat Peg reported Cylinder2 and Cylinder3 unreachable in the forced split. Check the valley gramophone quest with gates opened during a normal playthrough. Browser play, real min-spec hardware and an Internet lobby remain unmeasured.
+
+A separate --probe --breakdown run advanced the dormant heavy before model selection. After T-513 the same input recorded 287 frames and 720 physics steps without script errors. The profile attributed 3.502 ms per physics tick to three bot brains and 1.645 ms to 32 zombie nodes. The latter also used 1.345 ms per rendered frame. The 238 flickering lights took 0.522 ms per rendered frame. These timings include profiler overhead. The two armour suites passed four tests with 104 assertions. The encounter smoke passed crossfire, movement, Sherman penetration, a single payout and teardown.
+
+## Release test record
+
+Godot 4.7.2 and GUT 9.6.1 on the main checkout at f2ad7d82f completed all 403 scripts, 4,038 tests and 187,433 assertions with zero failing tests in 1,005 seconds. The map fingerprint regression passed. The headless run reported 24 warnings, 834 deprecated calls, 14,751 orphans, two null material messages and renderer resource leaks at teardown. These counts came from the test process. They do not measure in-match memory growth.
+
+The only subsequent runtime change was T-513, covered separately by the idle-state regression, armour smoke, instrumented split and live repeat. The licence manifest matched all 117 folders. The launcher suite passed 7/7 and ffmpeg decoded both full 24-second exports. The full game trailer is launcher/media/merge/T-490.mp4.

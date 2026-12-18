@@ -23,3 +23,13 @@ func test_armour_and_telegraph() -> void:
 	for id in ["tiger","is2"]:
 		assert_gt(cfg.models[id].health,cfg.damage.sherman_75)
 		assert_gt(cfg.models[id].size[2],cfg.models[id].size[0])
+
+
+func test_idle_tick_never_looks_up_an_unselected_model() -> void:
+	var heavy := Heavy.new()
+	heavy._physics_process(1.0 / 60.0)
+	assert_eq(heavy.state, &"idle")
+	assert_eq(heavy.kind, "")
+	assert_eq(heavy.age, 0.0)
+	assert_eq(heavy.shots, 0)
+	heavy.free()
