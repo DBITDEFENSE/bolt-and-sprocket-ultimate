@@ -218,6 +218,10 @@ func _physics_process(dt: float) -> void:
 			if RoundManager.state!=RoundManager.State.ROUND or not start(cfg.models.keys().pick_random()):
 				set_physics_process(false)
 		return
+	# A queued or instrumented tick can run after a cancelled roll.
+	# Idle armour has no selected model, motion or firing loop.
+	if state == &"idle":
+		return
 	age += dt
 	_scan -= dt
 	if state==&"wreck":

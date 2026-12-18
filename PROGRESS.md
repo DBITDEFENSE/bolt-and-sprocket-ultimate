@@ -1,6 +1,10 @@
 # PROGRESS
 
-RESUME HERE: 2026-12-17. One Front and the nine Ethan phases are integrated. Confirm final GUT totals and the round-25 valley timing in docs/u39/SECTION_7.md, then prioritize split performance and the guardian art in morning/NEEDS_DEVIN.md.
+RESUME HERE: 2026-12-17. Finish the fresh master test ledger and merge the review notes. Next performance investigation should examine split-squad bot time and frame spikes with no other processes running.
+
+T-514. The repeat live wave reached 73.0 FPS mean and 26.4 FPS 1% low with one headless suite alongside it. The protected 150-minute run timed out on 24. See docs/u39/SECTION_7.md for the ordinary run through 30, timings and caveats.
+
+T-513. The full Jakub and map-detail reruns passed. One Front launched on the updated main checkout. A live 2+2 round measured 38.8 FPS on the 5090 with headless work in progress. The rerun with script profiling verified dormant armour no longer engages.
 
 T-490 and T-499 through T-512. The release candidate passed repeat mid-match entry and movement after token rejoin, 100 targeted tests, the 13 map and egg checks, the 117-folder licence manifest and all seven launcher tests. See morning/MORNING_REPORT.md.
 
