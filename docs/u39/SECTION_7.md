@@ -102,3 +102,7 @@ The [protected four-agent repeat](soak_after_agents.csv) passed the previous rou
 ## Earlier smoke coverage
 
 The [209-scene preflight](REGRESSIONS.md) had 180 direct passes. All 29 exceptions returned passing results in follow-up runs, including a new full rocket intercept. The Jakub and map-detail repeats cover only the affected cases. The full list has not been rerun on a single final commit.
+
+## Mid-match entry and reconnect
+
+The host previously lost the returning guest shortly after restoring its body. Shortening ENet timeouts immediately after a blocking load was unsafe. The second visit now waits out the configurable six-second drain, then moves to another mine spawn. In seatVisitH the host saw seat 2 connect, drop and return. It received the new position (197, 0, 179.7) after the client checked round 14, the mine gate, Scrip, the drop flag and the assigned body. Seven ObjectDB instances remained at exit. Earlier native failures had no symbolized stack, so this test cannot rule out every driver or allocator issue.

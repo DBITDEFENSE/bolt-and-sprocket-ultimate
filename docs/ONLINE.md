@@ -303,3 +303,5 @@ in the Vercel project to put the site behind a password; without it the site is 
 Enable Fill Bots before the match and share the exact code with a friend. After the host has loaded, a new player can take a standing bot's position, character, Scrip and equipment. If the bot is a passenger or down, try after the next lobby refresh. Browse and Quick Match skip matches in progress.
 
 The server accepts each original bot seat once. A disconnect does not advertise a new opening. Use Rejoin with the original session within the normal grace period. A new player cannot inherit a disconnected human's seat or their claim to the bell weapon.
+
+One Front uses the loading ENet limits until the guest restores the scene plus enet_drain_s in net.json. This lets pending reliable packets clear. Check the host observes movement after reconnect with smoke_front_reserve_online. A body appearing on the guest alone is insufficient.

@@ -1660,3 +1660,5 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-509 | Test the Deep after opening the well**. Use the purchased well state in the tonic route smoke so the navigation query includes the real route into the Deep.
 
 **T-510 | Bot perception lifetime**. Validate stored target references before casting or using them in threat, count and melee queries. A freed enemy remained in the four-agent run's previous scan. Keep the live entries and let the normal scan refresh the list.
+
+**T-511 | Live ENet handoff**. Both ends retain the loading timeout for six real seconds after resync so reliable packets can clear after a long map load. Guard the timer against replacement peers. The host must observe player movement after the shorter timeout is back.

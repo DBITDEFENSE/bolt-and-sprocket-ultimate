@@ -1,6 +1,8 @@
 # PROGRESS
 
-RESUME HERE: 2026-12-17. Verify the late guest stays connected after normal timeout settings return, then integrate the launcher reel and finish the release ledger.
+RESUME HERE: 2026-12-17. Merge the section 7 evidence and late-entry fix into u39-09. Confirm the full unit result, film and morning handoff before publication.
+
+T-511. Late entry, deliberate disconnect and rejoin passed in two Godot processes. The host received movement in Kaltenbrunn after live timeouts resumed.
 
 T-510. Seed 39 ordinary run reached 31. Four-agent stress reached 24 and revealed a stale perception reference. Added a regression and validated 80 bot and network cases.
 

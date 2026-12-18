@@ -685,7 +685,17 @@ func _front_transport(peer: int, loading: bool) -> void:
 	if remote == null:
 		return
 	var bounds: Array = _cfg["enet_loading" if loading else "enet_live"]
-	remote.set_timeout(int(bounds[0]),int(bounds[1]),int(bounds[2]))
+	if loading:
+		remote.set_timeout(int(bounds[0]),int(bounds[1]),int(bounds[2]))
+		return
+	# Loading can block a guest's ENet poll for longer than the live
+	# minimum. Drain outstanding reliable packets before shortening the
+	# timeout, and never apply a timer from a previous connection.
+	get_tree().create_timer(float(_cfg["enet_drain_s"]),true,false,true).timeout.connect(func() -> void:
+		if enet != multiplayer.multiplayer_peer or not multiplayer.get_peers().has(peer):
+			return
+		if enet.get_peer(peer) == remote:
+			remote.set_timeout(int(bounds[0]),int(bounds[1]),int(bounds[2])))
 
 
 func _on_peer_connected(peer: int) -> void:
