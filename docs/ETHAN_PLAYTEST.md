@@ -329,3 +329,7 @@ gravelight/maps/map01_kaltenbrunn/map01.tscn and gravelight/tools_src/gen_map01.
 ## Lakebed burrow formation
 
 gravelight/world/map04/groom_controller.gd, data/gravelight/map04c.json and gravelight/tools_src/smoke_map04c.gd. The old test assumed one player while teammates moved onto the salt. Clamping a point by a berm could also violate the targeting radius. smoke_map04c passed twice through the Act IV transition, with 6/6 burrows around one player, then three for each person. The existing ObjectDB shutdown warning remained.
+
+## Room 2 hinge travel
+
+gravelight/tools_src/smoke_polish.gd. Verified the hinge and visible leaf both reached 106 degrees from 96, using the original seed 2959010461. 29/29 checks, exit zero and empty stderr. No change to the door.
