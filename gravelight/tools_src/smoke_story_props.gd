@@ -74,16 +74,20 @@ func _run() -> void:
 	RoundManager.stop()
 	GameState.god_mode = true
 
-	# 1. the six props exist, by id, and none of them is in the random pool
+	# 1. Surface documents and the Deep's own placements share the group.
 	var props: Dictionary = {}
-	for n: Node in get_tree().get_nodes_in_group(&"story_props"):
+	var nodes := get_tree().get_nodes_in_group(&"story_props")
+	for n: Node in nodes:
 		props[String((n as StoryProp).intel_id)] = n
-	var want_props: int = 0   # T-137 added the Marke poster: count from story_props.json
+	var expected: Array[String] = []
 	for row: Dictionary in (GLData.load_json(StoryProp.DATA_PATH).get("props", []) as Array):
 		if str(row.get("map", "")) == "0":
-			want_props += 1
-	_check(props.size() == want_props, "story props spawned (%d, data says %d)" % [props.size(), want_props])
-	for id: String in FIXED_IDS:
+			expected.append(str(row.id))
+	for row: Dictionary in preload("res://gravelight/world/inn_deep.gd").STORY:
+		expected.append(str(row.id))
+	_check(nodes.size() == expected.size() and props.size() == nodes.size(),
+		"story props spawned (%d unique, %d nodes, data says %d)" % [props.size(), nodes.size(), expected.size()])
+	for id: String in expected:
 		_check(props.has(id), "story prop %s present" % id)
 		_check(_map.get_node_or_null("Intel_" + id) == null, "%s not spawned as random intel" % id)
 
@@ -150,4 +154,5 @@ func _run() -> void:
 	print("[qa] story props: %d failures" % _fails.size())
 	for f: String in _fails:
 		print("[qa]   FAIL ", f)
+	print("[qa] RESULT ", "PASS" if _fails.is_empty() else "FAIL")
 	get_tree().quit(1 if _fails.size() > 0 else 0)
