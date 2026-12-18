@@ -251,6 +251,11 @@ func on_order(order_id: StringName, at: Vector3 = Vector3.INF, node: Node = null
 	_order_at = at
 	_order_reported = false
 	_order_done = false
+	if order_id == &"buy_tonic" and is_instance_valid(node):
+		# A companion can cache "no stand" during the first navigation update
+		# after a door opens. Recheck the ordered machine on the current floor.
+		_shop_stand_cache.erase(node.get_instance_id())
+		_reach_cache.clear()
 	if BotConfig.COMMANDS.has(order_id):
 		command = order_id
 	_think_t = 0.0

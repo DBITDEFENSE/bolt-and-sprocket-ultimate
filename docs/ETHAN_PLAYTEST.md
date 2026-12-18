@@ -305,3 +305,19 @@ The acceptance run stopped on the way to CurtainLever. The post blocked the navi
 ## Balloon timing regression
 
 smoke_flak_line.gd expected the former six-to-eight-minute raid. fixPhaseFlak passed. Three purchased guns finished at 200.4 seconds, the best pair at 287.6 and a single battery at 352.1 with parity across one to three humans. Live and simulated 60-second damage were 2,153 and 2,163. The full playtest GUT rerun passed 3,999 tests with dummy-renderer and teardown warnings. The separate scene sweep continues.
+
+## Mystery Crate projectile coverage
+
+smoke_m2.gd now checks the shot is from the selected slot after buying, forging and reviving. The M2 rerun passed with the rocket forced into the crate and all four equip assertions green. The previous failing run did not log which gun it drew.
+
+## Jakub and the chapel
+
+The pinned sweep failed four tonic checks in smoke_jakub. Reproduced an invalid seed fallback plus a stale reachability rejection after opening the way. Seed 353 now puts both machines behind the cellar door. A deliberately primed failed route recovered, Jakub drank the tonic, charged the player 3,000 once and lost it on down. The notyet case passed all 26 checks. Four GUT scripts passed 40 tests and 922 assertions with 26 orphan nodes reported. Files in gravelight include bots/bot_brain.gd, world/perk_layout.gd, tests/unit/test_u28_jakub.gd and tools_src/smoke_jakub.gd.
+
+## Full Partner wipe diagnostics
+
+In tools_src/smoke_letzte_fahrt.gd the first revised full run reached step 8 of 16 at round 12. Thirty-three real four-second holds kept the last teammate going until 22.4 game minutes. They bled out with two zombies left. This counts as a loss. The earlier isolated physical curtain route remains green.
+
+## Flood and boarding isolation
+
+The pinned map02 smoke measured a x1.00 walker without checking whether it survived bot fire. The isolated repeat measured a living walker and human at x0.55 and finished the live waves with all three bots. The Act I scene printed PASS then hit a parse error in a pending threaded load on teardown. The new check confirmed the Act II PackedScene could instantiate, then exited cleanly. Files are gravelight/tools_src/smoke_map02.gd and smoke_map04a_world.gd.
