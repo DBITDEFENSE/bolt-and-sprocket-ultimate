@@ -289,3 +289,7 @@ A bot trying to reach the raised machine stopped at X 39.015 against the west ri
 ## Launch regression fixture
 
 The fixture emptied round 6 before its delayed launch could start. A later wave downed the stationary tester. smoke_after_launch.gd now holds only the required stage and asserts the rocket departs in round 6. Passed all 45 checks.
+
+## Bot flak priorities
+
+Updated gravelight/bots/bot_crossroads.gd. All 34 focused tests passed along with smoke_flak_line_bots, its sky and lone-agent variants. The agent paid 4,000 at the Inn after seven seconds. The separate sky scenario brought down the airship in 154 seconds.

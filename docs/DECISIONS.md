@@ -1540,3 +1540,5 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-458 | Forge approach**. Keep the visible treads but use one ramp per riser on the three walk-up sides. Test revival even if shopping fails so two independent checks give useful results.
 
 **T-463 | Launch regression fixture**. Use the round manager's staging API to hold round 6 while the test removes the queue. Keep launch, damage and travel behavior unmodified.
+
+**T-464 | Bot flak priorities**. Let the pilot agent finish buying the selected air defence before it shops for optional wings or mine shafts. Keep costs and urgent sky defence unchanged.
