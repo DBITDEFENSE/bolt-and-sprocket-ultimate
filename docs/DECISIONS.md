@@ -1644,3 +1644,5 @@ The test evidence, lesser adjustments and file lists for these calls are in [Eth
 **T-502 | Dynamo landing**. Move only the old flat power-lane check to the actual Dynamo landing. The authored slope now gives the test a meaningful reverse climb too.
 
 **T-503 | Music envelope timing**. Measure the score and ducking against actual simulation time. Uncapped headless idle frames can be much shorter than a sixtieth of a second.
+
+**T-504 | Validate both sources of story props and quote the route result clearly**. Count the Tally Room letter and chapel drawing alongside nine JSON props. Preserve identifier uniqueness and archive assertions. Print unambiguous result tokens for both tests.

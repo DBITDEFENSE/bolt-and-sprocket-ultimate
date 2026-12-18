@@ -345,3 +345,7 @@ gravelight/tools_src/smoke_ride_routes.gd. Krad and YardHorse drove down to y=-4
 ## Music envelope timing
 
 gravelight/tools_src/smoke_score_pressure.gd. Both variable and fixed 60 passed all 19 checks within 0.15 dB. Fixed timing printed six leaked objects on shutdown. No change to the score.
+
+## Validate both sources of story props and quote the route result clearly
+
+gravelight/tools_src/smoke_story_props.gd and smoke_strike_routes.gd. The first found 11/11 distinct props, passed 51 checks and returned zero. All 13 rocket passages reported success on three maps. A missing space had concatenated PASS and the failure count into PASS0. The repeat emitted RESULT PASS.
