@@ -1,6 +1,8 @@
 # PROGRESS
 
-RESUME HERE: 2026-12-17. Section 7. Record before and after from compare.py, check denseWorld and online datagram retest, record the long runs. Reconcile updated playtest work in both remaining branches.
+RESUME HERE: 2026-12-17. Section 7. Check seatVisitE, denseOnline and the new full-squad regression. Rerun GUT on u39-09 after merging the navigation readiness fix. Finish the standard and protected runs and five-shot film.
+
+All original 19 joined scenes passed. See docs/u39/SECTION_7.md for real-time and fixed camera results and docs/u39/REGRESSIONS.md for the separate preflight and repeats.
 
 T-498 both districts contribute wall occluders. Late split headless and all 30 cabinet purchases passed. GPU and browser speed remain unproven.
 
